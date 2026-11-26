@@ -94,13 +94,6 @@ function flareSolverrBaseUrl(): string | null {
   return url ? url.replace(/\/+$/, "") : null;
 }
 
-/** True when Byparr / Flare-compatible sidecar URL is configured. */
-export function isChallengeSolverConfigured(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return Boolean(env.BYPARR_URL?.trim() || env.FLARESOLVERR_URL?.trim());
-}
-
 /**
  * Take the single Flare slot. Callers that waited longer than the queue cap
  * never reach the browser — `onQueueWaitExceeded` answers for them.

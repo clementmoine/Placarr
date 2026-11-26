@@ -330,7 +330,7 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
   quand le pack déclare `extract.pipelineSteps`. Packs sans étapes
   déclarées (Pokémon, Lorcana…) inchangés.
 - **Conséquences** : une reprise saute les étapes finies ; un crash
-  *intra*-étape rejoue seulement cette étape (idempotente). Pas de
+  _intra_-étape rejoue seulement cette étape (idempotente). Pas de
   migration Prisma — le JSON payload suffit.
 
 ## ADR-018 : Granularité de `ProviderCatalogHooks.refresh`
@@ -436,7 +436,7 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
      à jour l’index (Catalogue **Sync** pack / **Sync tout**). C’est le
      chemin produit par défaut — **pas de CLI** `package.json`.
   2. **Fine-tune CLIP** = chantier **offline rare**, seulement si eval photo
-     réelle plafonne *après* index complet + OCR + gates, avec dataset
+     réelle plafonne _après_ index complet + OCR + gates, avec dataset
      versionné et rebuild total post-FT (`modelId`).
   3. Changer de checkpoint = invalider + re-encoder **tout** le corpus ; ne
      jamais mélanger des vecteurs de deux modèles dans un même index.
@@ -575,3 +575,34 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   `cataloguePacks` interprétée par le core (le core nommerait GUS/Xsolla —
   contraire à la cécité providers) ; garder la sonde FW dans `foil` (deux
   façons de faire la même chose).
+
+## ADR-027 — Fallback Byparr automatique pour les GET qui rencontrent un challenge
+
+- **Date** : 2026-11-25
+- **Statut** : Accepté
+- **Contexte** : le fallback Byparr était appelé explicitement par
+  `scrapeFetch`, mais pas par les GET API du client partagé ; les pages
+  Turnstile renvoyées en HTTP 200 n'étaient pas reconnues.
+- **Décision** :
+  1. `httpGet` détecte les marqueurs connus de challenge dans les réponses et,
+     si Byparr est configuré, retente le GET par `ChallengeSolver`.
+     Les réponses texte/JSON passent par `fetchHtml` ; les `arraybuffer`
+     d'images par le téléchargement navigateur. Un GET ordinaire et ses
+     erreurs réseau/HTTP gardent leur comportement.
+  2. Les chemins qui possèdent déjà une stratégie ordonnée de résolution
+     désactivent le fallback automatique : `scrapeFetch` garde son circuit
+     soft-ban et `remoteFetch` / Booknode gardent leurs séquences spécifiques.
+  3. Le rejeu HTTP déterministe (`PLACARR_HTTP_RESILIENCE=off`) désactive aussi
+     ce fallback, afin de ne pas faire diverger les fixtures.
+- **Conséquences** : les providers et le core qui utilisent `httpGet` couvrent
+  automatiquement les challenges reconnus ; une requête doit toujours passer
+  par le client partagé. Gardes : `httpClient.test.ts` (HTTP 200 Turnstile,
+  image, 403 ordinaire), `scrapeFetch.test.ts` (détection Turnstile) et
+  `sharedClientGuard.test.ts` (pas de fetch brut dans le core serveur).
+  `httpPost`, `httpHead`, les réponses `stream` et les `fetch()` navigateur ne
+  sont pas rejoués : Byparr n'offre qu'un GET navigateur et ces chemins ne
+  peuvent pas préserver leur sémantique ou leur format.
+- **Alternatives écartées** : convertir tous les appels providers en appels
+  explicites à `scrapeFetch` (duplication et oublis futurs) ; rejouer tout 403
+  sans signature de challenge (risque d'envoyer des refus d'authentification
+  aux URLs/API au sidecar).

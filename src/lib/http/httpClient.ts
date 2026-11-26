@@ -11,7 +11,8 @@
  * Résilience par défaut (GET / HEAD, idempotents) : un rejeu sur erreur
  * transitoire (réseau, délai, 5xx — jamais 4xx ni 429, signal de quota) et un
  * circuit breaker par host d'API, ouvert après quelques échecs transitoires
- * consécutifs. Le profil `scrape` garde son propre circuit (`scrapeFetch`).
+ * consécutifs. Les GET retentent aussi les pages de challenge reconnues via
+ * Byparr, si configuré ; le profil `scrape` garde son propre circuit.
  */
 import axios, {
   type AxiosError,
@@ -25,6 +26,11 @@ import {
   recordCircuitFailure,
   recordCircuitSuccess,
 } from "@/lib/http/circuitBreaker";
+import {
+  getChallengeSolver,
+  isChallengePage,
+  isChallengeSolverConfigured,
+} from "@/lib/http/challengeSolver";
 import {
   hostKeyOf,
   waitForHostSlot,
@@ -80,6 +86,11 @@ export type HttpGetOptions = AxiosRequestConfig & {
    * déjà le sien, ou chaque seconde compte).
    */
   retries?: number;
+  /**
+   * Retry a detected anti-bot challenge through the configured browser solver.
+   * Enabled by default for GETs; disable when the caller owns its fallback.
+   */
+  challengeFallback?: boolean;
 };
 
 /** Un rejeu par défaut : assez pour un hoquet réseau, pas de quoi immobiliser un worker. */
@@ -279,7 +290,107 @@ function requestKey(url: string, options: HttpGetOptions): string {
     stableStringify(options.headers),
     options.responseType ?? "",
     options.maxRedirects ?? "",
+    options.challengeFallback ?? true,
   ].join("|");
+}
+
+function responseFromError<T>(error: unknown): AxiosResponse<T> | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const response = (error as AxiosError<T>).response;
+  return response && typeof response.status === "number" ? response : undefined;
+}
+
+function parseChallengeHtml(
+  body: string,
+  responseType: AxiosRequestConfig["responseType"],
+): { ok: true; data: unknown } | { ok: false } {
+  if (responseType === "stream" || responseType === "blob")
+    return { ok: false };
+  if (responseType === "arraybuffer") return { ok: false };
+  if (responseType === "text") return { ok: true, data: body };
+
+  const trimmed = body.trim();
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      return { ok: true, data: JSON.parse(trimmed) };
+    } catch {
+      if (responseType === "json") return { ok: false };
+    }
+  } else if (responseType === "json") {
+    return { ok: false };
+  }
+  return { ok: true, data: body };
+}
+
+/**
+ * Replay only a detected challenge. Ordinary 403s (for example invalid API
+ * credentials) and network failures retain their original HTTP semantics.
+ */
+async function withChallengeSolverFallback<T>(
+  url: string,
+  options: AxiosRequestConfig,
+  signal: AbortSignal | undefined,
+  enabled: boolean,
+  request: () => Promise<AxiosResponse<T>>,
+): Promise<AxiosResponse<T>> {
+  let directResponse: AxiosResponse<T>;
+  let directError: unknown;
+  let failed = false;
+  try {
+    directResponse = await request();
+  } catch (error) {
+    failed = true;
+    directError = error;
+    const response = responseFromError<T>(error);
+    if (!response) throw error;
+    directResponse = response;
+  }
+
+  if (
+    !enabled ||
+    httpResilienceOff() ||
+    options.responseType === "stream" ||
+    options.responseType === "blob" ||
+    !isChallengeSolverConfigured() ||
+    !isChallengePage(directResponse.data)
+  ) {
+    if (failed) throw directError;
+    return directResponse;
+  }
+
+  const validateStatus =
+    options.validateStatus ??
+    ((status: number) => status >= 200 && status < 300);
+  if (!validateStatus(200)) {
+    if (failed) throw directError;
+    return directResponse;
+  }
+
+  const solver = getChallengeSolver();
+  const unresolvedChallengeError = (): Error => {
+    if (failed) throw directError;
+    return new Error("Challenge solver did not resolve the challenge");
+  };
+  let fallbackData: unknown;
+  if (options.responseType === "arraybuffer") {
+    const image = await solver.fetchImage?.(url, { signal });
+    if (!image || isChallengePage(image.buffer))
+      throw unresolvedChallengeError();
+    fallbackData = image.buffer;
+  } else {
+    const html = await solver.fetchHtml(url, { signal });
+    if (html == null || isChallengePage(html)) throw unresolvedChallengeError();
+    const parsed = parseChallengeHtml(html, options.responseType);
+    if (!parsed.ok) throw unresolvedChallengeError();
+    fallbackData = parsed.data;
+  }
+
+  return {
+    ...directResponse,
+    status: 200,
+    statusText: "OK",
+    data: fallbackData as T,
+  };
 }
 
 function rememberEntry<T>(map: Map<string, T>, key: string, value: T): void {
@@ -387,6 +498,7 @@ export async function httpGet<T = unknown>(
     minIntervalMs,
     hostProfile,
     retries = HTTP_DEFAULT_ATTEMPTS,
+    challengeFallback = true,
     signal: explicitSignal,
     ...rest
   } = options;
@@ -412,12 +524,19 @@ export async function httpGet<T = unknown>(
   // Streams have a single consumer — never share or replay them.
   const shareable = !noDedup && axiosOptions.responseType !== "stream";
   if (!shareable) {
-    return withApiCircuit(url, profile, () =>
-      withTransientRetry(retries, signal, async () => {
-        stats.requests += 1;
-        await waitSlot(signal);
-        return axios.get<T>(url, { ...axiosOptions, signal });
-      }),
+    return withChallengeSolverFallback(
+      url,
+      axiosOptions,
+      signal,
+      challengeFallback,
+      () =>
+        withApiCircuit(url, profile, () =>
+          withTransientRetry(retries, signal, async () => {
+            stats.requests += 1;
+            await waitSlot(signal);
+            return axios.get<T>(url, { ...axiosOptions, signal });
+          }),
+        ),
     );
   }
 
@@ -445,19 +564,26 @@ export async function httpGet<T = unknown>(
     waiters: 0,
     // Rejeu et circuit dans la promesse partagée : les appelants joints
     // profitent du même rejeu au lieu d'en relancer chacun un.
-    promise: withApiCircuit(url, profile, () =>
-      withTransientRetry(retries, controller.signal, () =>
-        waitSlot(controller.signal).then(() => {
-          // Tous les waiters sont partis pendant l'attente du créneau : ne pas
-          // émettre une requête que plus personne n'écoute.
-          if (controller.signal.aborted)
-            throw abortError(controller.signal.reason);
-          return axios.get<T>(url, {
-            ...axiosOptions,
-            signal: controller.signal,
-          });
-        }),
-      ),
+    promise: withChallengeSolverFallback(
+      url,
+      axiosOptions,
+      controller.signal,
+      challengeFallback,
+      () =>
+        withApiCircuit(url, profile, () =>
+          withTransientRetry(retries, controller.signal, () =>
+            waitSlot(controller.signal).then(() => {
+              // Tous les waiters sont partis pendant l'attente du créneau : ne pas
+              // émettre une requête que plus personne n'écoute.
+              if (controller.signal.aborted)
+                throw abortError(controller.signal.reason);
+              return axios.get<T>(url, {
+                ...axiosOptions,
+                signal: controller.signal,
+              });
+            }),
+          ),
+        ),
     )
       .then((response) => {
         if (cacheTtlMs > 0 && response.status >= 200 && response.status < 300) {
@@ -481,7 +607,10 @@ export async function httpGet<T = unknown>(
 export async function httpPost<T = unknown>(
   url: string,
   body?: unknown,
-  options: Omit<HttpGetOptions, "cacheTtlMs" | "noDedup" | "retries"> = {},
+  options: Omit<
+    HttpGetOptions,
+    "cacheTtlMs" | "noDedup" | "retries" | "challengeFallback"
+  > = {},
 ): Promise<AxiosResponse<T>> {
   const {
     signal: explicitSignal,
@@ -512,7 +641,10 @@ export async function httpPost<T = unknown>(
  */
 export async function httpHead(
   url: string,
-  options: Omit<HttpGetOptions, "cacheTtlMs" | "noDedup"> = {},
+  options: Omit<
+    HttpGetOptions,
+    "cacheTtlMs" | "noDedup" | "challengeFallback"
+  > = {},
 ): Promise<AxiosResponse<unknown>> {
   const {
     signal: explicitSignal,

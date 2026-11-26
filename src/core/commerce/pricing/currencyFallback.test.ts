@@ -1,5 +1,12 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { AxiosHeaders } from "axios";
 
+vi.mock("@/lib/http/httpClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/httpClient")>()),
+  httpGet: vi.fn(),
+}));
+
+import { httpGet } from "@/lib/http/httpClient";
 import {
   displayEstimatedCentsFromOffers,
   fxFallbackEstimatedBuckets,
@@ -45,20 +52,22 @@ describe("summarizeObservedPrices currency", () => {
 });
 
 describe("fxFallbackEstimatedCents", () => {
-  const fetchMock = vi.fn();
+  const mockedHttpGet = vi.mocked(httpGet);
 
   beforeEach(() => {
     resetCurrencyRateCache();
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({ rates: { EUR: 0.5 } }),
+    mockedHttpGet.mockReset();
+    mockedHttpGet.mockResolvedValue({
+      status: 200,
+      statusText: "OK",
+      data: { rates: { EUR: 0.5 } },
+      headers: new AxiosHeaders(),
+      config: { headers: new AxiosHeaders() },
     });
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("converts foreign new offers when the EUR bucket is empty", async () => {
@@ -77,7 +86,7 @@ describe("fxFallbackEstimatedCents", () => {
       [offer({ source: "Lorcast", priceCents: 1000, currency: "USD" })],
     );
     expect(estimated).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockedHttpGet).not.toHaveBeenCalled();
   });
 
   it("uses foil when that is the only foreign condition", async () => {
@@ -161,20 +170,22 @@ describe("fxFallbackEstimatedCents", () => {
 });
 
 describe("displayEstimatedCentsFromOffers", () => {
-  const fetchMock = vi.fn();
+  const mockedHttpGet = vi.mocked(httpGet);
 
   beforeEach(() => {
     resetCurrencyRateCache();
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({ rates: { EUR: 0.5 } }),
+    mockedHttpGet.mockReset();
+    mockedHttpGet.mockResolvedValue({
+      status: 200,
+      statusText: "OK",
+      data: { rates: { EUR: 0.5 } },
+      headers: new AxiosHeaders(),
+      config: { headers: new AxiosHeaders() },
     });
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("converts USD market offers to EUR when no native EUR exists", async () => {
@@ -205,6 +216,6 @@ describe("displayEstimatedCentsFromOffers", () => {
       }),
     ]);
     expect(estimated).toBe(250);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockedHttpGet).not.toHaveBeenCalled();
   });
 });

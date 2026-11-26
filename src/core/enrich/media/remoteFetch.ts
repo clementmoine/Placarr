@@ -44,6 +44,7 @@ async function tryFetchUrl(
     // Cookie / UA variants must not share in-flight slots with bare GETs
     // (Anubis HTML must not win the race against a Flare-unlocked JPEG).
     noDedup: true,
+    challengeFallback: false,
     headers: {
       ...remoteImageRequestHeaders(url),
       ...extraHeaders,

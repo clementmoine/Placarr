@@ -11,7 +11,11 @@ import { describe, expect, it } from "vitest";
  */
 const GUARDED_ROOTS = ["src/providers", "src/core"];
 const ALLOWED = new Set(["src/lib/http/httpClient.ts"]);
-const DIRECT_CALL = /\baxios\.(get|post|request|put|patch|delete)\s*[<(]/;
+const DIRECT_CALL = /\baxios\.(get|post|request|put|patch|delete|head)\s*[<(]/;
+const CORE_FETCH_ALLOWLIST = new Set([
+  "src/core/enrich/media/localizeImageForSubmit.ts",
+  "src/core/render/foil/cache.ts",
+]);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -49,6 +53,29 @@ describe("shared HTTP client", () => {
             continue;
           }
           if (/\bgit\s+fetch\b/.test(line)) continue;
+          if (nakedFetchCall.test(line)) return true;
+        }
+        return false;
+      });
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("forbids naked fetch() in core except local data URLs and browser fetches", () => {
+    const nakedFetchCall = /(?<![\w.$])fetch\s*\(/;
+    const offenders = walk("src/core")
+      .map((file) => relative(process.cwd(), file))
+      .filter((file) => !CORE_FETCH_ALLOWLIST.has(file))
+      .filter((file) => {
+        for (const line of readFileSync(file, "utf8").split("\n")) {
+          const trimmed = line.trim();
+          if (
+            trimmed.startsWith("//") ||
+            trimmed.startsWith("*") ||
+            trimmed.startsWith("/*")
+          ) {
+            continue;
+          }
           if (nakedFetchCall.test(line)) return true;
         }
         return false;

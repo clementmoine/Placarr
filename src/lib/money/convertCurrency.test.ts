@@ -1,4 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { AxiosHeaders } from "axios";
+
+vi.mock("@/lib/http/httpClient", () => ({
+  httpGet: vi.fn(),
+}));
+
+import { httpGet } from "@/lib/http/httpClient";
 
 import {
   convertCents,
@@ -22,37 +29,39 @@ describe("normalizeCurrencyCode", () => {
 });
 
 describe("fetchCurrencyRate / convertCents", () => {
-  const fetchMock = vi.fn();
+  const mockedHttpGet = vi.mocked(httpGet);
 
   beforeEach(() => {
     resetCurrencyRateCache();
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
+    mockedHttpGet.mockReset();
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("returns 1 when from and to match", async () => {
     expect(await fetchCurrencyRate("EUR", "EUR")).toBe(1);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockedHttpGet).not.toHaveBeenCalled();
   });
 
   it("converts cents with a fetched rate", async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({ rates: { EUR: 0.5 } }),
+    mockedHttpGet.mockResolvedValue({
+      status: 200,
+      statusText: "OK",
+      data: { rates: { EUR: 0.5 } },
+      headers: new AxiosHeaders(),
+      config: { headers: new AxiosHeaders() },
     });
     expect(await convertCents(1000, "USD", "EUR")).toBe(500);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mockedHttpGet).toHaveBeenCalledTimes(1);
     // Cached — second call does not hit the network.
     expect(await convertCents(2000, "USD", "EUR")).toBe(1000);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mockedHttpGet).toHaveBeenCalledTimes(1);
   });
 
   it("returns null when the feed fails", async () => {
-    fetchMock.mockResolvedValue({ ok: false });
+    mockedHttpGet.mockRejectedValue(new Error("feed unavailable"));
     expect(await convertCents(1000, "USD")).toBeNull();
   });
 });

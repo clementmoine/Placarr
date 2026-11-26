@@ -660,6 +660,7 @@ async function fetchWithReader(
       transformResponse: [(data) => data],
       timeout: 12_000,
       validateStatus: () => true,
+      challengeFallback: false,
       signal,
     });
     const markdown = String(response.data || "");
@@ -684,6 +685,7 @@ async function fetchBooknodePage(
       transformResponse: [(data) => data],
       timeout: 6000,
       validateStatus: () => true,
+      challengeFallback: false,
       signal,
     });
     const html = String(response.data || "");

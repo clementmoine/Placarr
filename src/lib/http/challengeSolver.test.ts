@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn(),
   flareSolverrCookiesFor: vi.fn(),
+  flareSolverrDownloadImages: vi.fn(),
 }));
 
 import {
   flareSolverrCookiesFor,
+  flareSolverrDownloadImages,
   flareSolverrRequestGet,
 } from "@/lib/http/flareSolverr";
 
@@ -14,16 +16,40 @@ import {
   type ChallengeSolver,
   flareSolverrChallengeSolver,
   getChallengeSolver,
+  isChallengePage,
   setChallengeSolver,
 } from "./challengeSolver";
 
 const mockedRequestGet = vi.mocked(flareSolverrRequestGet);
 const mockedCookiesFor = vi.mocked(flareSolverrCookiesFor);
+const mockedDownloadImages = vi.mocked(flareSolverrDownloadImages);
+
+describe("isChallengePage", () => {
+  it("detects challenge shells but not product titles containing challenge words", () => {
+    expect(
+      isChallengePage("<title>Just a moment...</title><main>Checking</main>"),
+    ).toBe(true);
+    expect(
+      isChallengePage(
+        "<html><title>Attention required: the game</title><body>Résumé</body></html>",
+      ),
+    ).toBe(false);
+    expect(
+      isChallengePage("<title>Attention Required! | Cloudflare</title>"),
+    ).toBe(true);
+    expect(
+      isChallengePage(
+        '<meta name="anubis-challenge" content="1"><title>Anubis</title>',
+      ),
+    ).toBe(true);
+  });
+});
 
 describe("flareSolverrChallengeSolver (défaut)", () => {
   beforeEach(() => {
     mockedRequestGet.mockReset();
     mockedCookiesFor.mockReset();
+    mockedDownloadImages.mockReset();
     setChallengeSolver(null);
   });
 
@@ -65,6 +91,23 @@ describe("flareSolverrChallengeSolver (défaut)", () => {
     expect(mockedCookiesFor).toHaveBeenCalledWith(
       "https://shop.test/",
       5_000,
+      undefined,
+    );
+  });
+
+  it("delegates fetchImage to the browser-side downloader", async () => {
+    const buffer = Buffer.from("image");
+    mockedDownloadImages.mockResolvedValueOnce([
+      { url: "https://shop.test/cover.jpg", buffer, contentType: "image/jpeg" },
+    ]);
+
+    await expect(
+      getChallengeSolver().fetchImage?.("https://shop.test/cover.jpg"),
+    ).resolves.toEqual({ buffer, contentType: "image/jpeg" });
+    expect(mockedDownloadImages).toHaveBeenCalledWith(
+      "https://shop.test/cover.jpg",
+      ["https://shop.test/cover.jpg"],
+      undefined,
       undefined,
     );
   });

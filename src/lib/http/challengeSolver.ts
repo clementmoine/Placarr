@@ -9,8 +9,64 @@
  */
 import {
   flareSolverrCookiesFor,
+  flareSolverrDownloadImages,
   flareSolverrRequestGet,
 } from "@/lib/http/flareSolverr";
+
+const MAX_CHALLENGE_SCAN_BYTES = 16 * 1024;
+
+function challengeBodyText(body: unknown): string {
+  if (typeof body === "string") return body.slice(0, MAX_CHALLENGE_SCAN_BYTES);
+  if (Buffer.isBuffer(body)) {
+    return body.subarray(0, MAX_CHALLENGE_SCAN_BYTES).toString("utf8");
+  }
+  if (body instanceof ArrayBuffer) {
+    return Buffer.from(
+      body,
+      0,
+      Math.min(body.byteLength, MAX_CHALLENGE_SCAN_BYTES),
+    ).toString("utf8");
+  }
+  if (ArrayBuffer.isView(body)) {
+    return Buffer.from(
+      body.buffer,
+      body.byteOffset,
+      Math.min(body.byteLength, MAX_CHALLENGE_SCAN_BYTES),
+    ).toString("utf8");
+  }
+  if (typeof body === "object" && body !== null) {
+    return Object.values(body as Record<string, unknown>)
+      .filter((value): value is string => typeof value === "string")
+      .slice(0, 20)
+      .join(" ")
+      .slice(0, MAX_CHALLENGE_SCAN_BYTES);
+  }
+  return "";
+}
+
+/** Detect known challenge markers, including Turnstile pages with HTTP 200. */
+export function isChallengePage(body: unknown): boolean {
+  const text = challengeBodyText(body);
+  if (!text) return false;
+  const titleMatch = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch?.[1]?.replace(/<[^>]+>/g, "").trim() ?? "";
+  const titleIsChallenge =
+    /^(?:just a moment(?:\.{3}|…)?(?:\s*\|\s*cloudflare)?|attention required!?(?:\s*\|\s*cloudflare)?|making sure (?:you(?:'re| are) )?not a bot!?|enable javascript and cookies|verify you are human)$/i.test(
+      title,
+    );
+  return (
+    titleIsChallenge ||
+    /cf-browser-verification|techaro\.lol-anubis|anubis-challenge|challenges\.cloudflare\.com\/turnstile|cf-turnstile|cf_chl_|cf-chl-|making sure (?:you(?:'re| are) )?not a bot/i.test(
+      text,
+    )
+  );
+}
+
+export function isChallengeSolverConfigured(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return Boolean(env.BYPARR_URL?.trim() || env.FLARESOLVERR_URL?.trim());
+}
 
 export type ChallengeFetchOptions = {
   maxTimeoutMs?: number;
@@ -21,6 +77,11 @@ export type ChallengeFetchOptions = {
 export type ChallengeCookies = {
   cookie: string;
   userAgent: string;
+};
+
+export type ChallengeImage = {
+  buffer: Buffer;
+  contentType?: string;
 };
 
 export interface ChallengeSolver {
@@ -34,6 +95,11 @@ export interface ChallengeSolver {
     referer: string,
     options?: ChallengeFetchOptions,
   ): Promise<ChallengeCookies | null>;
+  /** Image bytes after browser-side download, `null` if resolution failed. */
+  fetchImage?(
+    url: string,
+    options?: ChallengeFetchOptions,
+  ): Promise<ChallengeImage | null>;
 }
 
 /**
@@ -49,6 +115,17 @@ export const flareSolverrChallengeSolver: ChallengeSolver = {
     }),
   fetchCookies: (referer, options) =>
     flareSolverrCookiesFor(referer, options?.maxTimeoutMs, options?.signal),
+  fetchImage: async (url, options) => {
+    const [image] = await flareSolverrDownloadImages(
+      url,
+      [url],
+      options?.maxTimeoutMs,
+      options?.signal,
+    );
+    return image
+      ? { buffer: image.buffer, contentType: image.contentType }
+      : null;
+  },
 };
 
 let activeChallengeSolver: ChallengeSolver = flareSolverrChallengeSolver;

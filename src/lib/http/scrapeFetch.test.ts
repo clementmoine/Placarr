@@ -42,6 +42,24 @@ describe("scrapeAccessBlocked", () => {
     expect(
       scrapeAccessBlocked(200, '<meta name="anubis-challenge" content="1">'),
     ).toBe(true);
+    expect(
+      scrapeAccessBlocked(
+        200,
+        '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>',
+      ),
+    ).toBe(true);
+    expect(
+      scrapeAccessBlocked(
+        200,
+        "<html><title>Anubis: The Dark Descent</title><body>Un roman.</body></html>",
+      ),
+    ).toBe(false);
+    expect(
+      scrapeAccessBlocked(
+        200,
+        "<html><title>Le livre</title><body>Accès refusé dans le résumé du livre.</body></html>",
+      ),
+    ).toBe(false);
   });
 });
 

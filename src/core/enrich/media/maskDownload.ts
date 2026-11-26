@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 
 import sharp from "sharp";
+import { httpGet } from "@/lib/http/httpClient";
 import {
   applyMaskCoverage,
   type MaskKind,
@@ -100,9 +101,13 @@ export async function localizeMaskImage(
   if (fs.existsSync(targetPath)) return relativePath;
 
   try {
-    const response = await fetch(url, { signal: options.signal });
-    if (!response.ok) return null;
-    const downloaded = Buffer.from(await response.arrayBuffer());
+    const response = await httpGet<ArrayBuffer | Buffer>(url, {
+      responseType: "arraybuffer",
+      signal: options.signal,
+    });
+    const downloaded = Buffer.isBuffer(response.data)
+      ? response.data
+      : Buffer.from(new Uint8Array(response.data));
     const baked = await bakeMask(downloaded, options.kind);
 
     await fs.promises.mkdir(targetDir, { recursive: true });

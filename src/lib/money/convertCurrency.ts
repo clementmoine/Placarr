@@ -1,3 +1,5 @@
+import { httpGet } from "@/lib/http/httpClient";
+
 /**
  * Display / consensus currency for Placarr price summaries.
  *
@@ -53,15 +55,11 @@ export async function fetchCurrencyRate(
 
   try {
     const url = `https://api.frankfurter.app/latest?from=${encodeURIComponent(source)}&to=${encodeURIComponent(target)}`;
-    const response = await fetch(url, {
+    const response = await httpGet<{ rates?: Record<string, number> }>(url, {
       signal: options.signal,
       headers: { Accept: "application/json" },
     });
-    if (!response.ok) return null;
-    const body = (await response.json()) as {
-      rates?: Record<string, number>;
-    };
-    const rate = body.rates?.[target];
+    const rate = response.data.rates?.[target];
     if (typeof rate !== "number" || !(rate > 0)) return null;
     rateCache.set(key, { rate, fetchedAt: Date.now() });
     return rate;

@@ -1,7 +1,10 @@
 import { type AxiosRequestConfig } from "axios";
 
 import { isAbortError } from "@/lib/http/abort";
-import { getChallengeSolver } from "@/lib/http/challengeSolver";
+import {
+  getChallengeSolver,
+  isChallengePage,
+} from "@/lib/http/challengeSolver";
 import {
   circuitAllowsRequest,
   recordCircuitFailure,
@@ -19,6 +22,17 @@ export type ScrapeFetchResponse = {
   responseUrl?: string;
 };
 
+/** True when a scrape response looks blocked (WAF, bot wall, permission page). */
+export function scrapeAccessBlocked(status: number, body: unknown): boolean {
+  if (status === 403 || status === 429 || status === 503) return true;
+  if (isChallengePage(body)) return true;
+  const text = bodyToText(body);
+  return (
+    /don't have permission/i.test(text) ||
+    /<title[^>]*>\s*acc[eè]s refus[eé]\s*!?\s*<\/title>/i.test(text)
+  );
+}
+
 function bodyToText(body: unknown): string {
   if (typeof body === "string") return body;
   if (typeof body === "object" && body !== null) {
@@ -29,16 +43,6 @@ function bodyToText(body: unknown): string {
     }
   }
   return "";
-}
-
-/** True when a scrape response looks blocked (WAF, bot wall, permission page). */
-export function scrapeAccessBlocked(status: number, body: unknown): boolean {
-  if (status === 403 || status === 429 || status === 503) return true;
-  const text = bodyToText(body);
-  if (!text) return false;
-  return /don't have permission|acc[eè]s refus[eé]|just a moment|cf-browser-verification|attention required|enable javascript and cookies|making sure you're not a bot|techaro\.lol-anubis|anubis/i.test(
-    text,
-  );
 }
 
 function parseFlareBody(body: string): unknown {
@@ -118,6 +122,7 @@ export async function fetchGetWithFlareFallback(
         hostProfile: "scrape",
         ...(minIntervalMs != null ? { minIntervalMs } : {}),
         validateStatus: () => true,
+        challengeFallback: false,
         signal,
       });
       directStatus = response.status;

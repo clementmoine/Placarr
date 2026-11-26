@@ -13,6 +13,7 @@ import {
   httpGet,
   resetHttpClient,
 } from "./httpClient";
+import { setChallengeSolver } from "./challengeSolver";
 import { resetHostLimiterForTests } from "./hostLimiter";
 import { resetCircuitBreakersForTests } from "./circuitBreaker";
 import { setCircuitPersistenceRoot } from "./circuitPersistence";
@@ -203,6 +204,52 @@ describe("httpGet", () => {
     expect(config.headers["User-Agent"]).toBeUndefined();
   });
 
+  it("falls back to the challenge solver for a Turnstile page on HTTP 200", async () => {
+    const fetchHtml = vi.fn().mockResolvedValue('{"ok":true}');
+    vi.stubEnv("BYPARR_URL", "http://byparr.test");
+    setChallengeSolver({
+      fetchHtml,
+      fetchCookies: vi.fn().mockResolvedValue(null),
+    });
+    mockedGet.mockResolvedValue(
+      response(
+        '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>',
+      ),
+    );
+
+    try {
+      const result = await httpGet<{ ok: boolean }>(
+        "https://shop.test/search",
+        { minIntervalMs: 0 },
+      );
+
+      expect(result.data).toEqual({ ok: true });
+      expect(result.status).toBe(200);
+      expect(fetchHtml).toHaveBeenCalledWith(
+        "https://shop.test/search",
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+    } finally {
+      setChallengeSolver(null);
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("rejects a challenge page that the solver did not resolve", async () => {
+    const challenge =
+      '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>';
+    vi.stubEnv("BYPARR_URL", "http://byparr.test");
+    setChallengeSolver({
+      fetchHtml: vi.fn().mockResolvedValue(challenge),
+      fetchCookies: vi.fn().mockResolvedValue(null),
+    });
+    mockedGet.mockResolvedValue(response(challenge));
+
+    await expect(
+      httpGet("https://shop.test/search", { minIntervalMs: 0 }),
+    ).rejects.toThrow("Challenge solver did not resolve the challenge");
+  });
+
   it("paces two calls to the same host through the limiter", async () => {
     vi.useFakeTimers();
     try {
@@ -260,6 +307,113 @@ describe("httpGet — résilience par défaut", () => {
   afterEach(() => {
     resetHttpClient();
     resetCircuitBreakersForTests();
+    setChallengeSolver(null);
+    vi.unstubAllEnvs();
+  });
+
+  it("uses the browser downloader for an arraybuffer Turnstile response", async () => {
+    const buffer = Buffer.from("image bytes");
+    const fetchImage = vi.fn().mockResolvedValue({ buffer });
+    vi.stubEnv("BYPARR_URL", "http://byparr.test");
+    setChallengeSolver({
+      fetchHtml: vi.fn(),
+      fetchCookies: vi.fn(),
+      fetchImage,
+    });
+    mockedGet.mockResolvedValue(
+      response(Buffer.from("cf-turnstile challenge"), 200),
+    );
+
+    const result = await httpGet<ArrayBuffer | Buffer>(
+      "https://cdn.test/image.jpg",
+      { responseType: "arraybuffer", minIntervalMs: 0 },
+    );
+
+    expect(result.data).toBe(buffer);
+    expect(fetchImage).toHaveBeenCalledWith(
+      "https://cdn.test/image.jpg",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("falls back after an HTTP 403 carrying a known challenge marker", async () => {
+    const fetchHtml = vi.fn().mockResolvedValue("<html>solved</html>");
+    vi.stubEnv("BYPARR_URL", "http://byparr.test");
+    setChallengeSolver({
+      fetchHtml,
+      fetchCookies: vi.fn(),
+    });
+    mockedGet.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 403,
+        data: "<title>Attention Required! | Cloudflare</title>",
+      },
+    });
+
+    const result = await httpGet<string>("https://shop.test/search", {
+      minIntervalMs: 0,
+      responseType: "text",
+    });
+
+    expect(result).toMatchObject({ status: 200, data: "<html>solved</html>" });
+    expect(fetchHtml).toHaveBeenCalledOnce();
+  });
+
+  it("does not send an ordinary API 403 to the challenge solver", async () => {
+    const fetchHtml = vi.fn();
+    vi.stubEnv("BYPARR_URL", "http://byparr.test");
+    setChallengeSolver({
+      fetchHtml,
+      fetchCookies: vi.fn(),
+    });
+    mockedGet.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 403, data: "Invalid API key" },
+    });
+
+    await expect(
+      httpGet("https://api.test/private", { minIntervalMs: 0 }),
+    ).rejects.toMatchObject({ response: { status: 403 } });
+    expect(fetchHtml).not.toHaveBeenCalled();
+  });
+
+  it("does not mistake ordinary API data for a challenge", async () => {
+    const fetchHtml = vi.fn();
+    vi.stubEnv("BYPARR_URL", "http://byparr.test");
+    setChallengeSolver({
+      fetchHtml,
+      fetchCookies: vi.fn(),
+    });
+    mockedGet.mockResolvedValue(
+      response({ title: "Anubis: The Dark Descent" }),
+    );
+
+    await expect(
+      httpGet("https://api.test/catalogue", { minIntervalMs: 0 }),
+    ).resolves.toMatchObject({
+      data: { title: "Anubis: The Dark Descent" },
+    });
+    expect(fetchHtml).not.toHaveBeenCalled();
+  });
+
+  it("allows callers with their own fallback to disable the shared solver", async () => {
+    const fetchHtml = vi.fn();
+    vi.stubEnv("BYPARR_URL", "http://byparr.test");
+    setChallengeSolver({
+      fetchHtml,
+      fetchCookies: vi.fn(),
+    });
+    const challenge =
+      '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>';
+    mockedGet.mockResolvedValue(response(challenge));
+
+    await httpGet("https://shop.test/search", {
+      minIntervalMs: 0,
+      challengeFallback: false,
+    });
+
+    expect(fetchHtml).not.toHaveBeenCalled();
   });
 
   it("rejoue une fois une erreur transitoire (5xx, réseau) puis rend la réponse", async () => {

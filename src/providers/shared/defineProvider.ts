@@ -49,9 +49,10 @@ import type { ProviderInfo } from "@/types/providerRegistry";
  * Couche HTTP offerte au provider. Un provider qui l'utilise n'importe rien de
  * `@/lib/http` directement.
  *
- * - `get` / `head` : timeout, abort du job ambiant, limiteur par host, dédup
- *   (`get`), un rejeu sur erreur transitoire (réseau, délai, 5xx ; `retries`)
- *   et circuit breaker par host d'API (ouvert après des échecs consécutifs).
+ * - `get` : timeout, abort, limiteur, dédup, rejeu/circuit d'API et fallback
+ *   Byparr lorsqu'une page de challenge connue est détectée (si configuré).
+ *   Le fallback peut être désactivé avec `challengeFallback: false`.
+ * - `head` : timeout, abort, limiteur et circuit breaker par host d'API.
  * - `post` : timeout, abort, limiteur — jamais rejoué (non idempotent).
  * - `scrapeGet` / `scrapeText` : en plus, détection des pages de blocage,
  *   circuit soft-ban persisté par host et repli Byparr / FlareSolverr.

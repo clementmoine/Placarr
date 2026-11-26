@@ -3,6 +3,7 @@
  */
 import { selectCatalogueSteps } from "@/providers/shared/cardCatalogue/catalogueSteps";
 import { runLocalTcgPipeline } from "@/providers/shared/cardCatalogue/localTcgLinePipeline";
+import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
 
 import {
   buildLeclercFromLedgers,
@@ -32,7 +33,8 @@ import {
   harvestCollexLeclercFaces,
   installCollexLeclercFaces,
 } from "./collexFaces";
-import { syncLeclercLedgers } from "./ledgerSync";
+import { syncLeclercLedgers, type LeclercLedgerSyncDeps } from "./ledgerSync";
+import { harvestTcdbLeclercSet, syncTcdbLeclercFaces } from "./tcdbFaces";
 import { colekaLeclercListingForSet } from "./parseColekaLeclerc";
 import { leclercSetLabel } from "./printKey";
 import { ingestLeclercSealedProducts } from "./sealed";
@@ -59,6 +61,11 @@ export function selectLeclercSteps(argv: readonly string[]): LeclercStep[] {
 export async function runLeclercOpPipeline(
   op: LeclercOpSpec,
   argv: readonly string[] = [],
+  deps: {
+    ledgerSyncDeps?: Partial<LeclercLedgerSyncDeps>;
+    fetchColekaListingHtml?: typeof fetchColekaListingHtml;
+    harvestTcdbSet?: typeof harvestTcdbLeclercSet;
+  } = {},
 ): Promise<{ cards: number; products: number }> {
   const label = leclercSetLabel(op.setCode);
   const steps = selectLeclercSteps(argv);
@@ -66,7 +73,7 @@ export async function runLeclercOpPipeline(
     `── ${label} — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
   if (steps.includes("ledgers")) {
-    const ledgers = await syncLeclercLedgers(op.setCode);
+    const ledgers = await syncLeclercLedgers(op.setCode, deps.ledgerSyncDeps);
     if (ledgers) {
       console.log(
         `── ${label} — ledgers : checklist ${ledgers.checklist?.cards ?? "—"} (finitions ${ledgers.checklist?.rarities ?? "—"}), scellés ${ledgers.sealed?.products ?? "—"} (prix ${ledgers.sealed?.prices ?? "—"}), faces CDN ${ledgers.cdnFaces ?? "—"}` +
@@ -103,6 +110,7 @@ export async function runLeclercOpPipeline(
       const hasListing = Boolean(colekaLeclercListingForSet(op.setCode));
       const harvest = await harvestColekaLeclercFacesForSet(op.setCode, {
         packId: op.packId,
+        fetchListingHtml: deps.fetchColekaListingHtml,
       });
       if (harvest) {
         console.log(
@@ -127,7 +135,7 @@ export async function runLeclercOpPipeline(
         );
       } else if (!harvest?.cards) {
         console.log(
-          `── ${label} — Coleka listing murée / vide (dump ?nbpp=240 puis Sync)`,
+          `── ${label} — Coleka listing murée / vide (staging conservé)`,
         );
       }
 
@@ -188,6 +196,25 @@ export async function runLeclercOpPipeline(
         );
         console.log(
           `── ${label} — ColleX faces ${collexHarvest.items} objet(s) (dl ${collexHarvest.downloaded}, skip ${collexHarvest.skipped}, fail ${collexHarvest.failed}) → affichées ${collexInstalled.faces}, candidates gardées ${collexInstalled.kept}, sans correspondance ${collexInstalled.unmatched.length}`,
+        );
+      }
+
+      // TCDB : fetch serveur des galeries/images → staging rejouable
+      // (grand format, repli petit format), puis ledger + faces.
+      const tcdbSync = await syncTcdbLeclercFaces(index, op.setCode, {
+        harvest: deps.harvestTcdbSet,
+      });
+      for (const { sid, report, error } of tcdbSync.harvests) {
+        console.log(
+          report
+            ? `── ${label} — TCDB ${sid} : ${report.cards} carte(s), grand ${report.grand}, petit ${report.small}, refus ${report.refused}`
+            : `── ${label} — TCDB ${sid} : fetch en échec (${error}) — staging conservé`,
+        );
+      }
+      if (tcdbSync.ledger && tcdbSync.installed) {
+        const tcdb = tcdbSync.installed;
+        console.log(
+          `── ${label} — TCDB ${tcdbSync.ledger.items} carte(s) → rectos affichés ${tcdb.faces}, candidats gardés ${tcdb.kept}, versos ${tcdb.backs}, sans image ${tcdb.missingImages.length}, sans correspondance ${tcdb.unmatched.length}`,
         );
       }
 

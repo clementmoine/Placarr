@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { AxiosHeaders, type AxiosResponse } from "axios";
+import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/http/httpClient", () => ({
+  httpGet: vi.fn(),
+}));
+
+import { httpGet } from "@/lib/http/httpClient";
 import {
+  harvestTcdbSet,
+  LECLERC_TCDB_SETS,
   parseColekaListingHtml,
   parseTcdbChecklistHtml,
 } from "./harvestViaFlare";
@@ -26,6 +34,7 @@ describe("leclerc harvestViaFlare parsers", () => {
       number: "042",
       name: "Spider Man",
       rarity: "holographique",
+      href: "https://www.tcdb.com/ViewCard.cfm/sid/454491/cid/1/2022-E-Leclerc-Marvel-Pars-en-Mission-42-Spider-Man",
     });
     expect(cards.find((c) => c.number === "101")?.rarity).toBe("gold");
     expect(cards.find((c) => c.number === "001")?.rarity).toBeUndefined();
@@ -40,5 +49,43 @@ describe("leclerc harvestViaFlare parsers", () => {
     `;
     const cards = parseColekaListingHtml(html);
     expect(cards).toEqual([{ number: "007", name: "Mickey" }]);
+  });
+
+  it("crawls TCDB pages through the shared HTTP client", async () => {
+    const mockedHttpGet = vi.mocked(httpGet);
+    const html = `<tr><a href="/ViewCard.cfm/sid/454652/cid/1/2021-E-Leclerc-Marvel-1-Iron-Man">x</a></tr>`;
+    const response: AxiosResponse<string> = {
+      data: html,
+      status: 200,
+      statusText: "OK",
+      headers: new AxiosHeaders(),
+      config: { headers: new AxiosHeaders() },
+    };
+    mockedHttpGet.mockResolvedValue(response);
+
+    const cards = await harvestTcdbSet(LECLERC_TCDB_SETS[0]!);
+
+    expect(cards).toEqual([
+      {
+        number: "001",
+        name: "Iron Man",
+        href: "https://www.tcdb.com/ViewCard.cfm/sid/454652/cid/1/2021-E-Leclerc-Marvel-1-Iron-Man",
+      },
+    ]);
+    expect(mockedHttpGet).toHaveBeenCalledTimes(2);
+    expect(mockedHttpGet).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining("/Checklist.cfm/sid/454652/"),
+      expect.objectContaining({
+        hostProfile: "scrape",
+        responseType: "text",
+        validateStatus: expect.any(Function),
+      }),
+    );
+    expect(mockedHttpGet).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("?PageIndex=2"),
+      expect.any(Object),
+    );
   });
 });

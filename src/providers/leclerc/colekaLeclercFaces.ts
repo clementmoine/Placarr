@@ -18,6 +18,7 @@ import path from "node:path";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
+import { colekaHtmlIsVerifyWall } from "@/providers/shared/coleka/verifyWall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { leclercFixeezLookupForSet } from "./buildFromLedgers";
@@ -209,7 +210,12 @@ async function harvestCardList(
  */
 export async function harvestColekaLeclercFacesForSet(
   setCode: string,
-  opts: { force?: boolean; stagingDir?: string; packId?: string } = {},
+  opts: {
+    force?: boolean;
+    stagingDir?: string;
+    packId?: string;
+    fetchListingHtml?: typeof fetchColekaListingHtml;
+  } = {},
 ): Promise<ColekaLeclercHarvest | null> {
   const op = leclercOpForSetCode(setCode);
   if (!op) return null;
@@ -218,6 +224,7 @@ export async function harvestColekaLeclercFacesForSet(
   const packId = opts.packId ?? op.packId;
   const staging = opts.stagingDir ?? colekaLeclercFacesStagingDir(packId);
   mkdirSync(staging, { recursive: true });
+  const fetchListingHtml = opts.fetchListingHtml ?? fetchColekaListingHtml;
 
   const pageCards: ColekaLeclercCard[][] = [];
   let pagesOk = 0;
@@ -228,12 +235,19 @@ export async function harvestColekaLeclercFacesForSet(
     for (let page = 1; page <= COLEKA_LECLERC_MAX_LISTING_PAGES; page += 1) {
       const url = colekaLeclercListingUrl(listing, page);
       const dest = path.join(staging, `listing-${page - 1}.html`);
-      const html = await fetchColekaListingHtml(
+      let html = await fetchListingHtml(
         url,
         dest,
         Boolean(opts.force) || page > 1,
       );
+      if (!html || colekaHtmlIsVerifyWall(html)) {
+        const cached = existsSync(dest) ? readFileSync(dest, "utf8") : null;
+        html = cached && !colekaHtmlIsVerifyWall(cached) ? cached : null;
+      }
       if (!html) break;
+      if (!existsSync(dest) || readFileSync(dest, "utf8") !== html) {
+        writeFileSync(dest, html, "utf8");
+      }
       const parsed = parseListingHtml(html, setCode);
       if (!parsed.cards.length) break;
       pageCards.push(parsed.cards);
@@ -248,11 +262,7 @@ export async function harvestColekaLeclercFacesForSet(
   const stagingCards = readStagingListingCards(staging, setCode);
   const cdnCards = cardsFromCdnLedger(setCode);
   // Live pages + browser dumps (`listing-N.html` / `listing-nbpp.html`) + CDN.
-  const cards = mergeCardsByNumber(
-    ...pageCards,
-    ...stagingCards,
-    cdnCards,
-  );
+  const cards = mergeCardsByNumber(...pageCards, ...stagingCards, cdnCards);
   if (!cards.length) {
     return { setCode, cards: 0, ok: 0, skip: 0, fail: 0, pages: pagesOk };
   }

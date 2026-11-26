@@ -19,6 +19,10 @@ import {
   syncLeclercLedgers,
   type LeclercLedgerSyncDeps,
 } from "./ledgerSync";
+import {
+  colekaLeclercListingForSet,
+  colekaLeclercListingUrl,
+} from "./parseColekaLeclerc";
 
 const MICRO =
   "https://www.coleka.com/fr/figurines-de-collection/petites-figurines/stikeez-popz/micropopz-star-wars-leclerc";
@@ -416,6 +420,80 @@ describe("syncLeclercLedgers — marvel20 (Ref. + finitions Paninimania)", () =>
     });
   });
 
+  describe("syncLeclercLedgers — crawler Coleka + TCDB", () => {
+    it("scrapes all Coleka listing pages and merges live TCDB checklist rows", async () => {
+      const colekaPage1 = legacyTile("001", "Coleka One", 1);
+      const colekaPage2 = legacyTile("002", "Coleka Two", 2);
+      const { deps, requested, read } = tmpDeps(
+        {
+          [colekaLeclercListingUrl(colekaLeclercListingForSet("marvel21")!, 1)]:
+            colekaPage1,
+          [colekaLeclercListingUrl(colekaLeclercListingForSet("marvel21")!, 2)]:
+            colekaPage2,
+        },
+        {
+          fetchTcdbSet: async () => [
+            { number: "001", name: "TCDB One", rarity: "gold" },
+            { number: "003", name: "TCDB Three" },
+          ],
+        },
+      );
+
+      const report = await syncLeclercLedgers("marvel21", deps);
+      const checklist = read("leclerc-marvel21-checklist.json");
+
+      expect(requested).toContain(
+        colekaLeclercListingUrl(colekaLeclercListingForSet("marvel21")!, 2),
+      );
+      expect(report?.checklist?.cards).toBe(3);
+      expect(checklist.cards).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            number: "001",
+            name: "Coleka One",
+            rarity: "gold",
+          }),
+          expect.objectContaining({ number: "002", name: "Coleka Two" }),
+          expect.objectContaining({ number: "003", name: "TCDB Three" }),
+        ]),
+      );
+    });
+
+    it("ignores a verification wall and keeps the valid staged listing", async () => {
+      const { deps, requested, read } = tmpDeps({});
+      const listing = colekaLeclercListingForSet("marvel21")!;
+      const listingUrl = colekaLeclercListingUrl(listing, 1);
+      const validHtml = legacyTile("001", "Coleka One", 1);
+      const listingFile = path.join(
+        deps.stagingDir!("marvel21"),
+        "listing-0.html",
+      );
+      mkdirSync(path.dirname(listingFile), { recursive: true });
+      writeFileSync(listingFile, validHtml);
+      deps.fetchColekaPage = async (url) => {
+        requested.push(url);
+        return url === listingUrl
+          ? {
+              html: "<html><title>Vérification</title>Cloudflare</html>",
+              citationUrl: url,
+            }
+          : null;
+      };
+      deps.fetchTcdbSet = async () => [];
+      deps.fetchPaninimania = async () => null;
+      deps.fetchText = async () => null;
+
+      const report = await syncLeclercLedgers("marvel21", deps);
+
+      expect(requested).toContain(listingUrl);
+      expect(report?.checklist?.cards).toBe(1);
+      expect(read("leclerc-marvel21-checklist.json").cards).toEqual([
+        expect.objectContaining({ number: "001", name: "Coleka One" }),
+      ]);
+      expect(readFileSync(listingFile, "utf8")).toBe(validHtml);
+    });
+  });
+
   it("Paninimania injoignable : finitions déjà attestées inchangées", async () => {
     const { deps, sources, read } = tmpDeps({});
     writeFileSync(
@@ -440,6 +518,6 @@ describe("syncLeclercLedgers — marvel20 (Ref. + finitions Paninimania)", () =>
   });
 
   it("hors liste déclarée : pas d'étape", async () => {
-    expect(await syncLeclercLedgers("marvel21", tmpDeps({}).deps)).toBeNull();
+    expect(await syncLeclercLedgers("disney26", tmpDeps({}).deps)).toBeNull();
   });
 });

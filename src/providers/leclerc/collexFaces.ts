@@ -216,8 +216,8 @@ function leclercFaceProvenance(source: string): string {
   return LECLERC_PHOTO_SOURCES.has(source) ? "listing_photo" : "catalog";
 }
 
-/** Face `art.*` gagnante du dossier selon le moteur de priorité. */
-async function bestArtFile(dir: string): Promise<string | null> {
+/** Face `art.*` gagnante du dossier selon le moteur de priorité (toutes sources Leclerc). */
+export async function bestArtFile(dir: string): Promise<string | null> {
   const files = readdirSync(dir).filter((f) =>
     /^art\.[a-z0-9-]+\.[a-z0-9]+$/i.test(f),
   );

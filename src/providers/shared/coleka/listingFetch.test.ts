@@ -1,9 +1,17 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { keepStagedListingCards } from "./listingFetch";
+vi.mock("@/lib/http/scrapeFetch", () => ({
+  fetchTextWithFlareFallback: vi.fn(),
+}));
+
+import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
+
+import { fetchColekaListingHtml, keepStagedListingCards } from "./listingFetch";
+
+const mockedFetchText = vi.mocked(fetchTextWithFlareFallback);
 
 function stagedCards(cards: Array<{ number: string; name: string }>): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), "coleka-listing-"));
@@ -28,6 +36,44 @@ describe("keepStagedListingCards", () => {
       { number: "001", name: "relu" },
       { number: "099", name: "page 2" },
     ]);
+  });
+
+  describe("fetchColekaListingHtml", () => {
+    it("does not replace a valid staged page with a verification wall", async () => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "coleka-listing-cache-"));
+      const dest = path.join(dir, "listing-1.html");
+      const cached = `<html><body>${"valid listing ".repeat(40)}</body></html>`;
+      writeFileSync(dest, cached);
+      mockedFetchText.mockResolvedValueOnce(
+        "<html><title>Vérification</title>Cloudflare</html>",
+      );
+
+      await expect(
+        fetchColekaListingHtml(
+          "https://www.coleka.com/listing?p=2",
+          dest,
+          true,
+        ),
+      ).resolves.toBe(cached);
+      expect(readFileSync(dest, "utf8")).toBe(cached);
+    });
+
+    it("does not stage a verification wall when no valid cache exists", async () => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "coleka-listing-cache-"));
+      const dest = path.join(dir, "listing-2.html");
+      mockedFetchText.mockResolvedValueOnce(
+        "<html><title>Vérification</title>Cloudflare</html>",
+      );
+
+      await expect(
+        fetchColekaListingHtml(
+          "https://www.coleka.com/listing?p=3",
+          dest,
+          true,
+        ),
+      ).resolves.toBeNull();
+      expect(existsSync(dest)).toBe(false);
+    });
   });
 
   it("trusts a complete read (no page missing)", () => {

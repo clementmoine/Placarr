@@ -29,6 +29,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { packStagingDir } from "@/lib/packPaths";
 import { parseColekaItemFacts } from "@/providers/shared/coleka/itemFacts";
 import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
+import { colekaHtmlIsVerifyWall } from "@/providers/shared/coleka/verifyWall";
 import {
   colekaListingItems,
   type ColekaListingItem,
@@ -50,8 +51,15 @@ import type { ColekaCdnFacesLedger } from "./colekaLeclercFaces";
 import { leclercSourcePath, leclercSyncedSourcePath } from "./curatedPaths";
 import { leclercFamilyMeta, leclercOpForSetCode } from "./pack";
 import {
+  harvestTcdbSet,
+  LECLERC_TCDB_SETS,
+  type HarvestedCard,
+  type TcdbSetSpec,
+} from "./harvestViaFlare";
+import {
   COLEKA_LECLERC_LANG,
   COLEKA_LECLERC_ORIGIN,
+  COLEKA_LECLERC_MAX_LISTING_PAGES,
   COLEKA_LECLERC_SOURCE_ID,
   colekaLeclercFaceUrl,
   colekaLeclercListingForSet,
@@ -410,6 +418,7 @@ export type LeclercLedgerSyncDeps = {
   ) => Promise<LeclercPageRead | null>;
   fetchPaninimania: (url: string) => Promise<string | null>;
   fetchText: (url: string) => Promise<string | null>;
+  fetchTcdbSet: (spec: TcdbSetSpec) => Promise<HarvestedCard[]>;
   stagingDir: (setCode: string) => string;
   readJson: <T>(file: string) => T | null;
   writeJson: (file: string, value: unknown) => void;
@@ -447,6 +456,7 @@ const DEFAULT_DEPS: LeclercLedgerSyncDeps = {
   fetchColekaPage: defaultFetchColekaPage,
   fetchPaninimania: fetchPaninimaniaAlbumHtml,
   fetchText: defaultFetchText,
+  fetchTcdbSet: harvestTcdbSet,
   stagingDir: (setCode) => {
     const op = leclercOpForSetCode(setCode);
     return path.join(
@@ -477,7 +487,8 @@ function stagingListingHtml(dir: string): string[] {
   return readdirSync(dir)
     .filter((f) => /^listing-(?:\d+|nbpp)\.html$/.test(f))
     .sort()
-    .map((f) => readFileSync(path.join(dir, f), "utf8"));
+    .map((f) => readFileSync(path.join(dir, f), "utf8"))
+    .filter((html) => !colekaHtmlIsVerifyWall(html));
 }
 
 export type LeclercLedgerSyncReport = {
@@ -493,9 +504,9 @@ export async function syncLeclercLedgers(
   overrides: Partial<LeclercLedgerSyncDeps> = {},
 ): Promise<LeclercLedgerSyncReport | null> {
   const code = setCode.trim().toLowerCase();
-  const spec = leclercLedgerSourceSpec(code);
   const listing = colekaLeclercListingForSet(code);
-  if (!spec || !listing) return null;
+  if (!listing) return null;
+  const spec = leclercLedgerSourceSpec(code) ?? { numbering: "ref" as const };
   const deps = { ...DEFAULT_DEPS, ...overrides };
   const report: LeclercLedgerSyncReport = {
     setCode: code,
@@ -506,16 +517,37 @@ export async function syncLeclercLedgers(
   };
   const staging = deps.stagingDir(code);
   const listingUrl = colekaLeclercListingUrl(listing, 1);
-  const page = await deps.fetchColekaPage(
-    listingUrl,
-    path.join(staging, "listing-0.html"),
-  );
+  const livePages: LeclercPageRead[] = [];
+  for (
+    let pageNumber = 1;
+    pageNumber <= COLEKA_LECLERC_MAX_LISTING_PAGES;
+    pageNumber += 1
+  ) {
+    const url = colekaLeclercListingUrl(listing, pageNumber);
+    const page = await deps.fetchColekaPage(
+      url,
+      path.join(staging, `listing-${pageNumber - 1}.html`),
+    );
+    if (!page || colekaHtmlIsVerifyWall(page.html)) break;
+    livePages.push(page);
+    const hasItems =
+      spec.numbering === "colekaItemOrder"
+        ? colekaListingItems(page.html).length > 0
+        : parseColekaLeclercListing(page.html, code).cards.length > 0;
+    if (!hasItems) {
+      livePages.pop();
+      break;
+    }
+  }
+  const page = livePages[0] ?? null;
 
   // Cartes lues.
   let built: LeclercBuiltCard[] = [];
   const listingCitation = page?.citationUrl ?? listingUrl;
   if (spec.numbering === "colekaItemOrder") {
-    const items = page ? colekaListingItems(page.html) : [];
+    const items = livePages.flatMap((listingPage) =>
+      colekaListingItems(listingPage.html),
+    );
     const cards = leclercCardsByColekaItemOrder(items, {
       excludeHrefs: (spec.sealed?.products ?? [])
         .map((p) => p.colekaItem)
@@ -527,7 +559,7 @@ export async function syncLeclercLedgers(
   } else {
     const htmls = [
       ...stagingListingHtml(staging),
-      ...(page ? [page.html] : []),
+      ...livePages.map((listingPage) => listingPage.html),
     ];
     const byNumber = new Map<string, ColekaLeclercCard>();
     for (const html of htmls) {
@@ -536,6 +568,43 @@ export async function syncLeclercLedgers(
       }
     }
     built = leclercCardsFromListingCards([...byNumber.values()]);
+  }
+
+  const tcdbSpec = LECLERC_TCDB_SETS.find((row) => row.code === code);
+  let tcdbCards: HarvestedCard[] = [];
+  if (tcdbSpec) {
+    try {
+      tcdbCards = await deps.fetchTcdbSet(tcdbSpec);
+    } catch (error) {
+      report.skipped.push(
+        `TCDB indisponible — ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  if (tcdbCards.length) {
+    const tcdbByNumber = new Map(
+      tcdbCards.map((card) => [card.number, card] as const),
+    );
+    const mergedByNumber = new Map<string, LeclercBuiltCard>();
+    for (const card of tcdbCards) {
+      mergedByNumber.set(card.number, {
+        number: card.number,
+        name: card.name,
+        kind: "card",
+        ...(card.href ? { href: card.href } : {}),
+        ...(card.rarity ? { rarity: card.rarity } : {}),
+      });
+    }
+    for (const card of built) {
+      const tcdb = tcdbByNumber.get(card.number);
+      mergedByNumber.set(card.number, {
+        ...card,
+        ...(tcdb?.rarity ? { rarity: tcdb.rarity } : {}),
+      });
+    }
+    built = [...mergedByNumber.values()].sort((a, b) =>
+      a.number.localeCompare(b.number),
+    );
   }
 
   // Finitions + opération (Paninimania).
@@ -601,10 +670,11 @@ export async function syncLeclercLedgers(
   if (built.length || raritySource) {
     const ledger = buildLeclercChecklistLedger({
       setCode: code,
-      source:
-        page && page.citationUrl !== listingUrl
+      source: tcdbCards.length
+        ? "Coleka (listing live / Wayback) + checklist TCDB (crawl live)"
+        : page && page.citationUrl !== listingUrl
           ? "coleka.com listing rubrique — copie Wayback"
-          : "coleka.com listing rubrique (page vivante + dumps navigateur en staging)",
+          : "coleka.com listing rubrique (crawl live + dumps navigateur en staging)",
       url: listingCitation,
       cards,
       existing,

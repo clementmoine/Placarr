@@ -1,0 +1,939 @@
+#457234 2015 E.Leclerc Star Wars Cosmic Shells
+26081148 1 Leia Organa FB
+26081149 2 Han Solo FB
+26081150 3 Chewbacca FB
+26081151 4 Padmé Amidala FB
+26081152 5 R2-D2 FB
+26081153 6 C-3PO FB
+26081154 7 Grand Moff Tarkin FB
+26081155 8 General Grievous FB
+26081156 9 Boba Fett FB
+26081157 10 Snowtroopers FB
+26081158 11 Imperial Royal Guard FB
+26081159 12 Stormtrooper FB
+26081160 13 Obi-Wan Kenobi FB
+26081161 14 Mace Windu FB
+26081162 15 Aayla Secura FB
+26081163 16 Yoda FB
+26081164 17 Luke Skywalker FB
+26081165 18 Qui-Gon Jinn FB
+26081166 19 Dark Vador FB
+26081167 20 Dark Sidious FB
+26081168 21 Dark Maul FB
+26081169 22 Le Sénateur Palpatine FB
+26081170 23 Comte Dooku FB
+26081171 24 Anakin Skywalker FB
+26081172 25 Jar Jar Binks FB
+26081173 26 Sebulba FB
+26081174 27 Jabba the Hutt FB
+26081175 28 Wicket FB
+26081176 29 Wampa FB
+26081177 30 Jawa FB
+26081178 31 Le Faucon Millenium FB
+26081179 32 Étoile de la Mort FB
+26081180 33 Le Chasseur TIE FB
+26081181 34 X-Wing FB
+26081182 35 Imperial Star Destroyer FB
+26081183 36 Naboo Royal Starship FB
+26081184 37 Mustafar FB
+26081185 38 Endor FB
+26081186 39 Naboo FB
+26081187 40 Tatooine FB
+26081188 41 Hoth FB
+26081189 42 Coruscant FB
+26081190 43 Poe Dameron FB
+26081191 44 C-3PO & R2-D2 FB
+26081192 45 TIE Fighter FB
+26081193 46 Chewbacca FB
+26081194 47 Stormtrooper FB
+26081195 48 Flametrooper FB
+26081196 49 Kylo Ren FB
+26081197 50 Stormtrooper FB
+26081198 51 Captain Phasma FB
+26081199 52 Rey FB
+26081200 53 Finn FB
+26081201 54 BB-8 FB
+#457236 2016 E.Leclerc Star Wars Cosmic Shells II
+26081882 1 Poe Dameron FB
+26081883 2 BB-8 FB
+26081884 3 R2-D2 FB
+26081885 4 C-3PO FB
+26081886 5 General Leia FB
+26081887 6 D'Qar FB
+26081888 7 Rey FB
+26081889 8 Finn FB
+26081890 9 Chewbacca FB
+26081891 10 Han Solo FB
+26081892 11 Maz Kanata FB
+26081893 12 Jakku FB
+26081894 13 Kylo Ren FB
+26081895 14 Capitaine Phasma FB
+26081896 15 Stormtrooper du Premier Ordre FB
+26081897 16 Stormtrooper Troupe Anti-Emeute FB
+26081898 17 Flametrooper du Premier Ordre FB
+26081899 18 Base Starkiller FB
+26081900 19 First Order FB
+26081901 20 Resistance FB
+26081902 21 8th Elite Squad TIE Fighters FB
+26081903 22 Stormtrooper FB
+26081904 23 Millennium Falcon FB
+26081905 24 BB-8 FB
+26081906 25 Navette de Kylo Ren FB
+26081907 26 Finalizer FB
+26081908 27 Chasseur TIE D'Elite FB
+26081909 28 Faucon Millenium FB
+26081910 29 Chasseur X-Wing de Poe FB
+26081911 30 Speeder de Rey FB
+26081912 31 X-Wing FB
+26081913 32 Vaisseau Royal de Naboo FB
+26081914 33 Snowspeeder FB
+26081915 34 Slave 1 FB
+26081916 35 TB-TT Transport Blinde Tout Terrain FB
+26081917 36 Étoile de la Mort FB
+26081918 37 Module de course D'Anakin FB
+26081919 38 Croiseur Calamarien FB
+26081920 39 Speeder Bike FB
+26081921 40 Star Destroyer Imperial FB
+26081922 41 TR-TT Walker Transport de Reconnaissance Tout Terrain FB
+26081923 42 Navette Imperiale FB
+26081924 43 Jyn FB
+26081925 44 K-2SO FB
+26081926 45 Chirrut FB
+26081927 46 Baze FB
+26081928 47 Bodhi FB
+26081929 48 Cassian FB
+26081930 49 Dark Vador FB
+26081931 50 Shoretrooper FB
+26081932 51 Death Trooper FB
+26081933 52 Krennic FB
+26081934 53 Stormtrooper FB
+26081935 54 Bistan & Pao FB
+#457201 2018 E.Leclerc Star Wars
+26076959 1 Leia Organa FB
+26076960 2 Luke Skywalker FB
+26076961 3 Han Solo FB
+26076962 4 Padmé Amidala FB
+26076963 5 Yoda FB
+26076964 6 Obi-Wan Kenobi FB
+26076965 7 Jar Jar Binks FB
+26076966 8 Admiral Ackbar FB
+26076967 9 Lando Calrissian FB
+26076968 10 Dark Vador FB
+26076969 11 Empereur Palpatine FB
+26076970 12 Dark Maul FB
+26076971 13 Boba Fett FB
+26076972 14 Comte Dooku FB
+26076973 15 Général Grievous FB
+26076974 16 Grand Moff Tarkin FB
+26076975 17 Greedo FB
+26076976 18 Jango Fett FB
+26076977 19 Jawas FB
+26076978 20 Wampas FB
+26076979 21 Rontos FB
+26076980 22 Dewback FB
+26076981 23 Max Rebo FB
+26076982 24 Jabba le Hutt FB
+26076983 25 Sebulba FB
+26076984 26 Pillard Tusken FB
+26076985 27 Duros FB
+26076986 28 Salacious B. Crumb FB
+26076987 29 Garde Gamorréen FB
+26076988 30 Logray FB
+26076989 31 Figrin D'an et les Modal Nodes FB
+26076990 32 Bib Fortuna FB
+26076991 33 Limace de L'Espace FB
+26076992 34 Tauntaun FB
+26076993 35 Rancor FB
+26076994 36 Bantha FB
+26076995 37 R2-D2 FB
+26076996 38 C-3PO FB
+26076997 39 BB-8 FB
+26076998 40 K-2SO FB
+26076999 41 Droïde de Combat FB
+26077000 42 Droïdeka FB
+26077001 43 Droïde-Sonde Impériale FB
+26077002 44 IG-88 FB
+26077003 45 2-1B FB
+26077004 46 Luke Skywalker FB
+26077005 47 Rey FB
+26077006 48 Finn FB
+26077007 49 Poe Dameron FB
+26077008 50 Chewbacca FB
+26077009 51 Rose FB
+26077010 52 Leia Organa FB
+26077011 53 BB-8 FB
+26077012 54 Porgs FB
+26077013 55 Kylo Ren FB
+26077014 56 Suprême Leader Snoke FB
+26077015 57 Général Hux FB
+26077016 58 Capitaine Phasma FB
+26077017 59 Stormtrooper Executeur FB
+26077018 60 Stormtrooper du Premier Ordre FB
+26077019 61 Garde Prétorien FB
+26077020 62 Garde Prétorien FB
+26077021 63 Garde Prétorien FB
+26077022 64 Anakin Skywalker FB
+26077023 65 Obi-Wan Kenobi FB
+26077024 66 Luke Skywalker FB
+26077025 67 Yoda FB
+26077026 68 Dark Vador FB
+26077027 69 Kylo Ren FB
+26077028 70 Dark Maul FB
+26077029 71 Mace Windu FB
+26077030 72 Comte Dooku FB
+26077031 73 Han Solo FB
+26077032 74 Chewbacca FB
+26077033 75 Qi'ra FB
+26077034 76 Lando Calrissian FB
+26077035 77 Stormtrooper FB
+26077036 78 Han Solo FB
+26077037 79 Enfys Nest FB
+26077038 80 Stormtrooper de la Patrouille Impériale FB
+26077039 81 Moloch FB
+26077040 82 Han Solo FB
+26077041 83 Stormtrooper FB
+26077042 84 Lando Calrissian FB
+26077043 85 Chewbacca FB
+26077044 86 Enfys Nest FB
+26077045 87 Qi'ra FB
+26077046 88 Enfys Nest FB
+26077047 89 Stormtroopers FB
+26077048 90 Han Solo FB
+#465306 2019 Leclerc Star Wars: Maîtriser la Force
+26504370 1 Luke Skywalker FB
+26504371 2 Rey FB
+26504372 3 Obi-Wan Kenobi FB
+26504373 4 Dark Vador FB
+26504374 5 Yoda FB
+26504375 6 Finn FB
+26504376 7 Rose FB
+26504377 8 Poe Dameron FB
+26504378 9 Chewbacca FB
+26504379 10 R2-D2 FB
+26504380 11 C-3PO FB
+26504381 12 Comte Dooko FB
+26504382 13 Dark Sidious FB
+26504383 14 Dark Maul FB
+26504384 15 Général Grievous FB
+26504385 16 Kylo Ren FB
+26504386 17 Stormtrooper FB
+26504387 18 Mace Windu FB
+26504388 19 Obi-Wan Kenobi FB
+26504389 20 Qui-Gon Jinn FB
+26504390 21 Han Solo FB
+26504391 22 Chewbacca FB
+26504392 23 Faucon Millenium FB
+26504393 24 Luke Skywalker FB
+26504394 25 Rey FB
+26504395 26 Porg FB
+26504396 27 Kylo Ren FB
+26504397 28 Suprême Leader Snoke FB
+26504398 29 Navette de commandement de Kylo Ren FB
+26504399 30 Poe Dameron FB
+26504400 31 BB-8 FB
+26504401 32 Rose FB
+26504402 33 Leia Organa FB
+26504403 34 X-wing de la Résistance FB
+26504404 35 Finn FB
+26504405 36 Boba Fett FB
+26504406 37 Jabba le Hutt FB
+26504407 38 Pillard Tusken FB
+26504408 39 Jawa FB
+26504409 40 Yoda FB
+26504410 41 Luke Skywalker FB
+26504411 42 R2-D2 FB
+26504412 43 Rey FB
+26504413 44 Kylo Ren FB
+26504414 45 Chevaliers de Ren FB
+26504415 46 Soldat Sith FB
+26504416 47 Qui-Gon Jinn FB
+26504417 48 Obi-Wan Kenobi FB
+26504418 49 Padmé Amidala FB
+26504419 50 Anakin Skywalker FB
+26504420 51 R2-D2 FB
+26504421 52 C-3PO FB
+26504422 53 Yoda FB
+26504423 54 Général Grievous FB
+26504424 55 Clone Trooper FB
+26504425 56 Luke Skywalker FB
+26504426 57 Leia Organa FB
+26504427 58 Dark Vador FB
+26504428 59 L'Empereur Palpatine FB
+26504429 60 Lando Calrissian FB
+26504430 61 Chasseurs de Primes FB
+26504431 62 Chasseur TIE FB
+26504432 63 Faucon Millenium FB
+26504433 64 Wedge Antilles FB
+26504434 65 Ewok FB
+26504435 66 BB-8 FB
+26504436 67 Rey FB
+26504437 68 Finn FB
+26504438 69 Poe Dameron FB
+26504439 70 Admiral Ackbar FB
+26504440 71 Capitaine Phasma FB
+26504441 72 BB-9E FB
+26504442 73 Kylo Ren FB
+26504443 74 Général Hux FB
+26504444 75 Stormtrooper FB
+26504445 76 Garde Prétorien FB
+26504446 77 Chewbacca FB
+26504447 78 Rey FB
+26504448 79 Lando Calrissian FB
+26504449 80 D-O FB
+26504450 81 Zorii FB
+26504451 82 Jannah FB
+26504452 83 Kylo Ren FB
+26504453 84 Soldat Sith FB
+26504454 85 Chevaliers de Ren FB
+26504455 86 Stormtrooper FB
+26504456 87 Snowtrooper FB
+26504457 88 Resistance vs Premiere Ordre FB
+26504458 A L'Empereur Palpatine FB
+26504459 B Yoda FB
+26504460 C R2-D2 FB
+26504461 D Chewbacca FB
+26504462 E Kylo Ren FB
+26504463 F BB-8 FB
+26504464 G Jabba le Hutt FB
+26504465 H Jawa FB
+#465307 2019 Leclerc Star Wars: Maîtriser la Force - Sticker Backs
+26504618 1 Reste en Équilibre! FB
+26504619 2 Teste ton Amitié FB
+26504620 3 Utilise tes Forces pour Aider les Autres! FB
+26504621 4 Améliore tes Réflexes! FB
+26504622 5 Fais un Compliment! FB
+26504623 6 Défie tes Sens FB
+26504624 7 Apprends la Patience! FB
+26504625 8 Améliore la Précision de tes Tirs! FB
+26504626 9 Défends ta Planète! FB
+26504627 10 Étire-toi et Relaxe-toi! FB
+26504628 11 Explore ton Monde! FB
+26504629 12 Écris tes Objectifs! FB
+26504630 13 Fais du Sport! FB
+26504631 14 Crée ta Propre Créature! FB
+26504632 15 Teste ton Agilité! FB
+26504633 16 Crée une Danse Amusante! FB
+26504634 17 High Five Autant D'Amis que Possible! FB
+26504635 18 Aide la Nature! FB
+#470099 2020 Leclerc Marvel: Deviens un Héros
+26748380 1 Bienvenue dans L'Univers Marvel! FB
+26748381 2 Bienvenue dans L'Univers Marvel! FB
+26748382 3 Bienvenue dans L'Univers Marvel! FB
+26748383 4 Bienvenue dans L'Univers Marvel! FB
+26748384 5 Black Widow FB
+26748385 6 Black Widow FB
+26748386 7 Le Guardien Rouge FB
+26748387 8 Yelena FB
+26748388 9 Taskmaster FB
+26748389 10 Auture du Monde! FB
+26748390 11 L'Equipe des Avengers FB
+26748391 12 L'Equipe des Avengers FB
+26748392 13 L'Equipe des Avengers FB
+26748393 14 L'Equipe des Avengers FB
+26748394 15 Captain America FB
+26748395 16 War Machine FB
+26748396 17 Black Panther FB
+26748397 18 Black Panther FB
+26748398 19 Black Panther FB
+26748399 20 Hulk FB
+26748400 21 Vision FB
+26748401 22 Thor FB
+26748402 23 Mural - Les Avengers FB
+26748403 24 Mural - Les Avengers FB
+26748404 25 Mural - Les Avengers FB
+26748405 26 Mural - Les Avengers FB
+26748406 27 Mural - Les Avengers FB
+26748407 28 Mural - Les Avengers FB
+26748408 29 Black Widow FB
+26748409 30 Black Widow FB
+26748410 31 Iron Man FB
+26748411 32 Iron Man FB
+26748412 33 Mjolnir FB
+26748413 34 Thor FB
+26748414 35 Hawkeye FB
+26748415 36 Mural - Les Avengers FB
+26748416 37 Mural - Les Avengers FB
+26748417 38 Mural - Les Avengers FB
+26748418 39 Mural - Les Avengers FB
+26748419 40 Mural - Les Avengers FB
+26748420 41 Mural - Les Avengers FB
+26748421 42 Hawkeye FB
+26748422 43 Black Panther FB
+26748423 44 Vision FB
+26748424 45 Les Avengers FB
+26748425 46 Les Avengers FB
+26748426 47 Black Widow FB
+26748427 48 Ant-Man FB
+26748428 49 La Guêpe FB
+26748429 50 Falcon FB
+26748430 51 Ant-Man FB
+26748431 52 Ant-Man FB
+26748432 53 Mural - Les Avengers FB
+26748433 54 Mural - Les Avengers FB
+26748434 55 Mural - Les Avengers FB
+26748435 56 Mural - Les Avengers FB
+26748436 57 Thor FB
+26748437 58 Hulk FB
+26748438 59 Smash! FB
+26748439 60 Iron Man FB
+26748440 61 Doctor Strange FB
+26748441 62 Mural - Les Avengers FB
+26748442 63 Mural - Les Avengers FB
+26748443 64 Mural - Les Avengers FB
+26748444 65 Mural - Les Avengers FB
+26748445 66 Hulk FB
+26748446 67 Iron Man FB
+26748447 68 Iron Man FB
+26748448 69 Doctor Strange FB
+26748449 70 Les Avengers FB
+26748450 71 Captain Marvel FB
+26748451 72 Captain America FB
+26748452 73 Black Panther FB
+26748453 74 The Avengers 4-in-1 mask FB
+26748454 75 Mural - Les Avengers FB
+26748455 76 Mural - Les Avengers FB
+26748456 77 Mural - Les Avengers FB
+26748457 78 Mural - Les Avengers FB
+26748458 79 Mural - GOTG FB
+26748459 80 Mural - GOTG FB
+26748460 81 Mural - GOTG FB
+26748461 82 Star-Lord FB
+26748462 83 Cosmo FB
+26748463 84 Rocket Raccoon FB
+26748464 85 Gamora FB
+26748465 86 Mural - GOTG FB
+26748466 87 Mural - GOTG FB
+26748467 88 Mural - GOTG FB
+26748468 89 Rocket Raccoon FB
+26748469 90 Mantis FB
+26748470 91 BZOW FB
+26748471 92 Star-Lord FB
+26748472 93 GOTG FB
+26748473 94 Rocket FB
+26748474 95 Rocket Raccoon FB
+26748475 96 Drax FB
+26748476 97 Gamora FB
+26748477 98 Gamora FB
+26748478 99 Mural - GOTG FB
+26748479 100 Mural - GOTG FB
+26748480 101 Mural - GOTG FB
+26748481 102 Mural - GOTG FB
+26748482 103 Mural - GOTG FB
+26748483 104 Mural - GOTG FB
+26748484 105 Spider-Man FB
+26748485 106 Spider-Man FB
+26748486 107 Spider-Man FB
+26748487 108 Ghost-Spider FB
+26748488 109 Ghost-Spider FB
+26748489 110 Spider-Man FB
+26748490 111 Miles Morales FB
+26748491 112 Le Bouffon Vert FB
+26748492 113 Docteur Octopus FB
+26748493 114 Carnage FB
+26748494 115 Le Vautour FB
+26748495 116 Lézard FB
+26748496 117 Rhino FB
+26748497 118 Spider-Man FB
+26748498 119 Spider-Man FB
+26748499 120 Miles Morales FB
+26748500 121 Ghost-Spider FB
+26748501 122 Spider-Man FB
+26748502 123 Lance-Toiles FB
+26748503 124 Venom FB
+26748504 125 Team Up! FB
+26748505 126 Spider-Girl FB
+26748506 127 Mural - Inhumans FB
+26748507 128 Mural - Inhumans FB
+26748508 129 America Chavez FB
+26748509 130 She-Hulk FB
+26748510 131 Ms. Marvel FB
+26748511 132 Quake FB
+26748512 133 Medusa FB
+26748513 134 Crystal FB
+26748514 135 Madame Masque FB
+26748515 136 Hela FB
+26748516 137 Black Cat FB
+26748517 138 L'Enchanteresse FB
+26748518 139 Mural - The Eternals FB
+26748519 140 Mural - The Eternals FB
+26748520 141 Mural - The Eternals FB
+26748521 142 Mural - The Eternals FB
+26748522 143 Les Éternels FB
+26748523 144 Les Éternels FB
+#470102 2020 Leclerc Marvel: Deviens un Héros - Sticker Backs
+26748220 01 Hulk FB
+26748221 02 Captain America FB
+26748222 03 Iron Man FB
+26748223 04 La Guêpe FB
+26748224 05 Okoye FB
+26748225 06 Captain Marvel FB
+26748226 07 Black Widow FB
+26748227 08 Thor FB
+26748228 09 Black Panther FB
+26748229 10 Doctor Strange FB
+26748230 11 Thanos FB
+26748231 12 Crâne Rouge FB
+26748232 13 Ultron FB
+26748233 14 Fantôme FB
+26748234 15 Klaw FB
+26748235 16 Thunderbolt Ross FB
+26748236 17 Docteur Fatalis FB
+26748237 18 Dormammu FB
+26748238 19 Hela FB
+26748239 20 Yellowjacket FB
+26748240 21 Spider-Man FB
+26748241 22 Ghost-Spider FB
+26748242 23 Miles Morales FB
+26748243 24 Spider-Girl FB
+26748244 25 Iron Spider FB
+26748245 26 Venom FB
+26748246 27 Le Bouffon Vert FB
+26748247 28 Super-Bouffon FB
+26748248 29 Caïd FB
+26748249 30 Le Vautour FB
+26748250 31 Star-Lord FB
+26748251 32 Rocket Raccoon FB
+26748252 33 Groot FB
+26748253 34 Gamora FB
+26748254 35 Drax FB
+26748255 36 Nebula FB
+26748256 37 Mantis FB
+26748257 38 Ronan L'Accusateur FB
+26748258 39 Ego la Planète Vivante FB
+26748259 40 Yondu FB
+#454652 2021 E.Leclerc Marvel: Révèle ton Pouvoir
+25923928 01 Captain America FB
+25923929 02 Iron Man FB
+25923930 03 Hulk FB
+25923931 04 Black Widow FB
+25923932 05 Thor FB
+25923933 06 Hawkeye FB
+25923934 07 Nick Fury FB
+25923935 08 Falcon FB
+25923936 09 War Machine FB
+25923937 10 Ant-Man FB
+25923938 11 La Guèpe FB
+25923939 12 Doctor Strange FB
+25923940 13 Captain Marvel FB
+25923941 14 Vision FB
+25923942 15 Thor FB
+25923943 16 Loki FB
+25923944 17 Miss Hulk FB
+25923945 18 Miss Marvel FB
+25923946 19 Black Panther FB
+25923947 20 Shuri FB
+25923948 21 Okoye FB
+25923949 22 Puissance +1 FB
+25923950 23 Intelligence +1 FB
+25923951 24 Courage +1 FB
+25923952 25 Captain America FB
+25923953 26 Black Widow FB
+25923954 27 Hulk FB
+25923955 28 La Torche Humaine FB
+25923956 29 La Femme Invisible FB
+25923957 30 M. Fantastique FB
+25923958 31 La Chose FB
+25923959 32 Iron Man FB
+25923960 33 Doctor Doom FB
+25923961 34 Black Panther FB
+25923962 35 Giant Man FB
+25923963 36 Spider-Man FB
+25923964 37 Star-Lord FB
+25923965 38 Gamora FB
+25923966 39 Rocket Raccoon FB
+25923967 40 Groot F
+25923968 41 Drax FB
+25923969 42 Thanos FB
+25923970 43 Groot FB
+25923971 44 Peter Quill FB
+25923972 45 Rocket & Groot FB
+25923973 46 Spider-Man FB
+25923974 47 Spider-Girl FB
+25923975 48 Miles Morales FB
+25923976 49 Ghost-Spider FB
+25923977 50 Symbiote Spider-Man FB
+25923978 51 Agent-Venom FB
+25923979 52 Venom FB
+25923980 53 Carnage FB
+25923981 54 Spider-Man FB
+25923982 55 Squirrel Girl FB
+25923983 56 Nova FB
+25923984 57 Gorgone FB
+25923985 58 Gueule D'Or FB
+25923986 59 Black Bolt FB
+25923987 60 Medusa FB
+25923988 61 Karnak FB
+25923989 62 Crystal FB
+25923990 63 Triton FB
+25923991 64 Courage +1 FB
+25923992 65 Courage +2 FB
+25923993 66 Courage +3 FB
+25923994 67 Puissance +1 FB
+25923995 68 Puissance +2 FB
+25923996 69 Puissance +3 FB
+25923997 70 Intelligence +1 FB
+25923998 71 Intelligence +2 FB
+25923999 72 Intelligence +3 FB
+25924000 73 Courage +1 FB
+25924001 74 Courage +2 FB
+25924002 75 Courage +3 FB
+25924003 76 Puissance +1 FB
+25924004 77 Puissance +2 FB
+25924005 78 Puissance +3 FB
+25924006 79 Intelligence +1 FB
+25924007 80 Intelligence +2 FB
+25924008 81 Intelligence +3 FB
+25924009 82 Captain Carter FB
+25924010 83 T'Challa Star-Lord FB
+25924011 84 Doctor Strange Supreme FB
+25924012 85 The Watcher FB
+25924013 86 Black Widow - Post-Apocalypse FB
+25924014 87 Equipe Thor FB
+25924015 88 Killmonger - Forces Speciales FB
+25924016 89 The Hydra Stomper FB
+25924017 90 Zombie Captain America FB
+25924018 91 Red Guardian FB
+25924019 92 Black Widow FB
+25924020 93 Yelena Belova FB
+25924021 94 Shang-Chi FB
+25924022 95 Courage +3 FB
+25924023 96 Death Dealer FB
+25924024 97 Kro FB
+25924025 98 Puissance +4 FB
+25924026 99 Arishem FB
+25924027 100 Wanda Maximoff FB
+25924028 101 Puissance +3 FB
+25924029 102 Vision FB
+25924030 103 Courage +3 FB
+25924031 104 Baron Zemo FB
+25924032 105 Courage +3 FB
+25924033 106 Intelligence +3 FB
+25924034 107 Courage +3 FB
+25924035 108 Puissance +3 FB
+#454491 2022 E.Leclerc Marvel: Pars en Mission
+25884190 1 Thor FB
+25884191 2 Iron Man FB
+25884192 3 Nick Fury FB
+25884193 4 Miss Marvel FB
+25884194 5 Vision FB
+25884195 6 Hawkeye FB
+25884196 7 Doctor Strange FB
+25884197 8 Captain America FB
+25884198 9 La Guêpe FB
+25884199 10 Black Panther FB
+25884200 11 Killmonger FB
+25884201 12 Shuri FB
+25884202 13 Courage +2 FB
+25884203 14 Puissance +2 FB
+25884204 15 Intelligence +2 FB
+25884205 16 Captain America FB
+25884206 17 Courage +3 FB
+25884207 18 Ant-Man FB
+25884208 19 Patriot FB
+25884209 20 Quake FB
+25884210 21 Inferno FB
+25884211 22 Miss Marvel FB
+25884212 23 Captain America FB
+25884213 24 Hela FB
+25884214 25 Courage +1 FB
+25884215 26 Puissance +1 FB
+25884216 27 Intelligence +1 FB
+25884217 28 Spider-Man FB
+25884218 29 Spider-Girl FB
+25884219 30 Miles Morales FB
+25884220 31 Ghost-Spider FB
+25884221 32 Symbiote Spider-Man FB
+25884222 33 Spider Woman FB
+25884223 34 Spider-Ham FB
+25884224 35 Venom FB
+25884225 36 Carnage FB
+25884226 37 Ant-Man FB
+25884227 38 Gant de l’infini FB
+25884228 39 Doctor Strange FB
+25884229 40 Loki FB
+25884230 41 Miss Hulk FB
+25884231 42 Thanos FB
+25884232 43 Courage +2 FB
+25884233 44 Puissance +2 FB
+25884234 45 Intelligence +2 FB
+25884235 46 Star-Lord FB
+25884236 47 Gamora FB
+25884237 48 Rocket Raccoon FB
+25884238 49 Groot FB
+25884239 50 Drax FB
+25884240 51 Thanos FB
+25884241 52 Bébé Groot FB
+25884242 53 Peter Quill FB
+25884243 54 Rocket & Groot FB
+25884244 55 War Machine FB
+25884245 56 Captain Marvel FB
+25884246 57 Thor FB
+25884247 58 Loki FB
+25884248 59 Vision FB
+25884249 60 Black Widow FB
+25884250 61 Faucon FB
+25884251 62 Hulk FB
+25884252 63 Squirrel Girl FB
+25884253 64 Vautour FB
+25884254 65 L’Homme Sable FB
+25884255 66 Le Bouffon Vert FB
+25884256 67 Kraven le Chasseur FB
+25884257 68 Dr. Octopus FB
+25884258 69 Rhino FB
+25884259 70 Le Super-Bouffon FB
+25884260 71 Lézard FB
+25884261 72 Electro FB
+25884262 73 Iron Man FB
+25884263 74 Hulk FB
+25884264 75 La Sorcière Rouge FB
+25884265 76 La Guêpe FB
+25884266 77 Captain Marvel FB
+25884267 78 Jane Foster FB
+25884268 79 Courage +1 FB
+25884269 80 Puissance +1 FB
+25884270 81 Intelligence +1 FB
+25884271 82 Mantis FB
+25884272 83 Drax FB
+25884273 84 Nebula FB
+25884274 85 Yondu FB
+25884275 86 Cosmo FB
+25884276 87 Collectionneur FB
+25884277 88 Ego FB
+25884278 89 Ronan L'Accusateur FB
+25884279 90 Groot FB
+25884280 91 Crâne Rouge FB
+25884281 92 Valkyrie FB
+25884282 93 Korg FB
+25884283 94 Nova FB
+25884284 95 Courage +2 FB
+25884285 96 Dormammu FB
+25884286 97 Courage +3 FB
+25884287 98 Puissance +3 FB
+25884288 99 Intelligence +3 FB
+25884289 100 Shuri FB
+25884290 101 Black Panther FB
+25884291 102 Okoye FB
+25884292 103 Courage +2 FB
+25884293 104 Puissance +2 FB
+25884294 105 Intelligence +2 FB
+25884295 106 Courage +3 FB
+25884296 107 Puissance +3 FB
+25884297 108 Intelligence +3 FB
+#454641 2023 E.Leclerc Marvel: Défie tes Héros
+25923704 1 Nick Fury FB
+25923705 2 Captain America FB
+25923706 3 Faucon FB
+25923707 4 Courage +6 FB
+25923708 5 Crâne Rouge FB
+25923709 6 Puissance +4 FB
+25923710 7 Soldat de L'Hiver FB
+25923711 8 Wanda FB
+25923712 9 Quake FB
+25923713 10 Nebula FB
+25923714 11 Gamora FB
+25923715 12 Drax FB
+25923716 13 Intelligence +2 FB
+25923717 14 Ronan L'Accusateur FB
+25923718 15 Courage +3 FB
+25923719 16 Groot FB
+25923720 17 Star-Lord FB
+25923721 18 Yondu FB
+25923722 19 Okoye FB
+25923723 20 Iron Man FB
+25923724 21 War Machine FB
+25923725 22 Courage +4 FB
+25923726 23 Madame Masque FB
+25923727 24 Puissance +4 FB
+25923728 25 Valkyrie FB
+25923729 26 Black Panther FB
+25923730 27 La Guêpe FB
+25923731 28 Spider-Girl FB
+25923732 29 Peni Parker FB
+25923733 30 Spider Woman FB
+25923734 31 Courage +5 FB
+25923735 32 Le Bouffon Vert FB
+25923736 33 Intelligence +1 FB
+25923737 34 Ghost-Spider FB
+25923738 35 Spider-Man FB
+25923739 36 Miles Morales FB
+25923740 37 La Guêpe FB
+25923741 38 Thor FB
+25923742 39 Captain America FB
+25923743 40 Courage +8 FB
+25923744 41 Loki FB
+25923745 42 Intelligence +3 FB
+25923746 43 Jane Foster FB
+25923747 44 Shang-Chi FB
+25923748 45 Black Widow FB
+25923749 46 Groot FB
+25923750 47 Star-Lord FB
+25923751 48 Rocket Raccoon FB
+25923752 49 Courage +4 FB
+25923753 50 Ego, la Planète Vivante FB
+25923754 51 Intelligence +2 FB
+25923755 52 Mantis FB
+25923756 53 Cosmo FB
+25923757 54 Drax FB
+25923758 55 Doctor Strange FB
+25923759 56 Miss Hulk FB
+25923760 57 Miss Marvel FB
+25923761 58 Courage +6 FB
+25923762 59 Abomination FB
+25923763 60 Puissance +4 FB
+25923764 61 Photon FB
+25923765 62 Hulk FB
+25923766 63 Squirrel Girl FB
+25923767 64 Rhino FB
+25923768 65 Carnage FB
+25923769 66 Homme-Sable FB
+25923770 67 Spider-Girl FB
+25923771 68 Spider-Man FB
+25923772 69 Ghost-Spider FB
+25923773 70 Venom FB
+25923774 71 Dr. Octopus FB
+25923775 72 Vautour FB
+25923776 73 Captain Marvel FB
+25923777 74 Black Widow FB
+25923778 75 Nick Fury FB
+25923779 76 Courage +4 FB
+25923780 77 Madame Hydra FB
+25923781 78 Puissance +6 FB
+25923782 79 Miss Marvel FB
+25923783 80 Moon Girl and Devil Dinosaur FB
+25923784 81 Kate Bishop FB
+25923785 82 Rocket Raccoon FB
+25923786 83 Peter Quill FB
+25923787 84 Bébé Groot FB
+25923788 85 Puissance +2 FB
+25923789 86 Le Collectionneur FB
+25923790 87 Courage +6 FB
+25923791 88 Gamora FB
+25923792 89 Nebula FB
+25923793 90 Drax FB
+25923794 91 Ant-Man FB
+25923795 92 La Guêpe FB
+25923796 93 Hawkeye FB
+25923797 94 Puissance +7 FB
+25923798 95 Le Fantôme FB
+25923799 96 Intelligence +2 FB
+25923800 97 Wanda FB
+25923801 98 Captain Marvel FB
+25923802 99 Shuri FB
+25923803 100 Faucon FB
+25923804 101 Hulk FB
+25923805 102 Thor FB
+25923806 103 Courage +4 FB
+25923807 104 Thanos FB
+25923808 105 Intelligence +1 FB
+25923809 106 Black Widow FB
+25923810 107 Hawkeye FB
+25923811 108 Iron Man FB
+#463876 2024 E.Leclerc Marvel: Explore L'Univers Marvel avec Groot
+26504253 1 Miss Marvel FB
+26504254 2 Captain Marvel FB
+26504255 3 Monica Rambeau FB
+26504256 4 War Machine FB
+26504257 5 Doctor Strange FB
+26504258 6 Groot en Captain Marvel FB
+26504259 7 Captain America FB
+26504260 8 Thor FB
+26504261 9 Hulk FB
+26504262 10 Groot FB
+26504263 11 Star-Lord FB
+26504264 12 Rocket Raccoon FB
+26504265 13 Ronan L'Accusateur FB
+26504266 14 Nebula FB
+26504267 15 Mantis FB
+26504268 16 Drax FB
+26504269 17 Le Collectionneur FB
+26504270 18 Ego FB
+26504271 19 Kate Bishop FB
+26504272 20 Captain Marvel FB
+26504273 21 Nova FB
+26504274 22 Nick Fury FB
+26504275 23 Miss Marvel FB
+26504276 24 Captain America FB
+26504277 25 Monica Rambeau FB
+26504278 26 Iron Man FB
+26504279 27 Groot en Wolverine FB
+26504280 28 Rhino FB
+26504281 29 Miles Morales FB
+26504282 30 Spider-Girl FB
+26504283 31 L'homme-Sable FB
+26504284 32 Spider-Man FB
+26504285 33 Symbiote Spider-Man FB
+26504286 34 Silk FB
+26504287 35 Le Rôdeur FB
+26504288 36 Kraven Le Chasseur FB
+26504289 37 Shang-Chi FB
+26504290 38 Squirrel Girl FB
+26504291 39 Black Panther FB
+26504292 40 Ant-Man FB
+26504293 41 Groot en Iron Man FB
+26504294 42 Captain America FB
+26504295 43 Doctor Strange FB
+26504296 44 Hulk FB
+26504297 45 La Sorcière Rouge FB
+26504298 46 Star-Lord FB
+26504299 47 Gamora FB
+26504300 48 Rocket Raccoon FB
+26504301 49 Groot FB
+26504302 50 Drax FB
+26504303 51 Thanos FB
+26504304 52 Nebula FB
+26504305 53 Peter Quill FB
+26504306 54 Cosmo FB
+26504307 55 Ironheart FB
+26504308 56 La Guêpe FB
+26504309 57 Black Panther FB
+26504310 58 Docteur Fatalis FB
+26504311 59 America Chavez FB
+26504312 60 Kang FB
+26504313 61 Namor FB
+26504314 62 Groot en Black Panther FB
+26504315 63 Okoye FB
+26504316 64 Le Lézard FB
+26504317 65 Spider Woman FB
+26504318 66 Electro FB
+26504319 67 Ghost-Spider FB
+26504320 68 Iron Spider FB
+26504321 69 Le Bouffon Vert FB
+26504322 70 Spider-Rex FB
+26504323 71 Super-Bouffon FB
+26504324 72 Spider-Ham FB
+26504325 73 La Guêpe FB
+26504326 74 Groot en Hulk FB
+26504327 75 Captain America FB
+26504328 76 Black Widow FB
+26504329 77 Hawkeye FB
+26504330 78 Madame Hydra FB
+26504331 79 Iron Man FB
+26504332 80 Daredevil FB
+26504333 81 Thanos FB
+26504334 82 America Chavez FB
+26504335 83 Groot en Captain America FB
+26504336 84 Ultron FB
+26504337 85 Le Soldat de L'Hiver FB
+26504338 86 Captain America FB
+26504339 87 Ant-Man FB
+26504340 88 Crossbones FB
+26504341 89 Le Faucon FB
+26504342 90 Hawkeye FB
+26504343 91 Iron Man FB
+26504344 92 Groot en Thor FB
+26504345 93 Miss Hilk FB
+26504346 94 Nick Fury FB
+26504347 95 Thor FB
+26504348 96 Loki FB
+26504349 97 La Vision FB
+26504350 98 Black Widow FB
+26504351 99 Mighty Thor FB
+26504352 100 Le Vautour FB
+26504353 101 Dr Octopus FB
+26504354 102 Groot en Spider-Man FB
+26504355 103 Spider-Girl FB
+26504356 104 Miles Morales FB
+26504357 105 Ghost-Spider FB
+26504358 106 Spider-Man 2099 FB
+26504359 107 Le Caïd FB
+26504360 108 Spider-Man FB

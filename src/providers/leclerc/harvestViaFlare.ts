@@ -12,12 +12,14 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { flareSolverrRequestGet } from "@/lib/http/flareSolverr";
+import { isChallengePage } from "@/lib/http/challengeSolver";
+import { httpGet } from "@/lib/http/httpClient";
 
 export type HarvestedCard = {
   number: string;
   name: string;
   rarity?: string;
+  href?: string;
 };
 
 export type TcdbSetSpec = {
@@ -53,13 +55,6 @@ export const LECLERC_TCDB_SETS: readonly TcdbSetSpec[] = [
 const COLEKA_DISNEY25 =
   "https://www.coleka.com/fr/cartes-de-collection/cartes-de-supermarche/decouvre-la-magie-de-disney-leclerc_r46879";
 
-function isChallengeHtml(html: string): boolean {
-  const head = html.slice(0, 2500);
-  return /V[ée]rification\s*-\s*COLEKA|Just a moment|Attention Required|cf-browser-verification/i.test(
-    head,
-  );
-}
-
 function decodeEntities(s: string): string {
   return s
     .replace(/&amp;/g, "&")
@@ -87,10 +82,11 @@ export function parseTcdbChecklistHtml(html: string): HarvestedCard[] {
 
   for (const row of rows) {
     const slugMatch = row.match(
-      /\/ViewCard\.cfm\/sid\/\d+\/cid\/\d+\/([^"?]+)/i,
+      /href=["']([^"']*\/ViewCard\.cfm\/sid\/\d+\/cid\/\d+\/([^"?]+))/i,
     );
     if (!slugMatch) continue;
-    const slug = decodeEntities(slugMatch[1] ?? "");
+    const href = decodeEntities(slugMatch[1] ?? "");
+    const slug = decodeEntities(slugMatch[2] ?? "");
     const cardMatch = slug.match(/-(\d+)-([A-Za-z].*)$/);
     if (!cardMatch) continue;
     const number = String(Number(cardMatch[1])).padStart(3, "0");
@@ -111,9 +107,16 @@ export function parseTcdbChecklistHtml(html: string): HarvestedCard[] {
         number,
         name,
         rarity: rarity ?? prev?.rarity,
+        href: href.startsWith("http") ? href : `https://www.tcdb.com${href}`,
       });
     } else if (rarity && !prev.rarity) {
-      byNum.set(number, { ...prev, rarity });
+      byNum.set(number, {
+        ...prev,
+        rarity,
+        href:
+          prev.href ??
+          (href.startsWith("http") ? href : `https://www.tcdb.com${href}`),
+      });
     }
   }
 
@@ -147,14 +150,35 @@ export async function harvestTcdbSet(
       page === 1
         ? `https://www.tcdb.com/Checklist.cfm/sid/${spec.sid}/${spec.slug}`
         : `https://www.tcdb.com/Checklist.cfm/sid/${spec.sid}/${spec.slug}?PageIndex=${page}`;
-    const html = await flareSolverrRequestGet(url, {
-      maxTimeoutMs,
-      waitInSeconds: 3,
+    const response = await httpGet<string>(url, {
+      responseType: "text",
+      transformResponse: [(data) => data],
+      timeout: maxTimeoutMs + 5_000,
+      validateStatus: () => true,
+      hostProfile: "scrape",
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+      },
     });
-    if (!html || isChallengeHtml(html)) {
-      throw new Error(`TCDB ${spec.code} p${page}: FlareSolverr challenge/empty`);
+    const html = String(response.data ?? "");
+    if (
+      response.status < 200 ||
+      response.status >= 300 ||
+      !html ||
+      isChallengePage(html)
+    ) {
+      throw new Error(
+        `TCDB ${spec.code} p${page}: HTTP ${response.status} or unresolved challenge`,
+      );
     }
-    for (const card of parseTcdbChecklistHtml(html)) {
+    const cardsOnPage = parseTcdbChecklistHtml(html);
+    if (cardsOnPage.length === 0) {
+      throw new Error(
+        `TCDB ${spec.code} p${page}: checklist vide ou HTML modifié`,
+      );
+    }
+    for (const card of cardsOnPage) {
       const prev = byNum.get(card.number);
       if (!prev || card.name.length >= prev.name.length) {
         byNum.set(card.number, { ...prev, ...card });
@@ -169,21 +193,28 @@ export async function harvestTcdbSet(
 export async function harvestColekaDisney25Page1(
   opts: { maxTimeoutMs?: number } = {},
 ): Promise<HarvestedCard[]> {
-  const html = await flareSolverrRequestGet(COLEKA_DISNEY25, {
-    maxTimeoutMs: opts.maxTimeoutMs ?? 120_000,
+  const response = await httpGet<string>(COLEKA_DISNEY25, {
+    responseType: "text",
+    transformResponse: [(data) => data],
+    timeout: (opts.maxTimeoutMs ?? 120_000) + 5_000,
+    validateStatus: () => true,
+    hostProfile: "scrape",
   });
-  if (!html || isChallengeHtml(html)) {
-    throw new Error("Coleka disney25: FlareSolverr challenge/empty");
+  const html = String(response.data ?? "");
+  if (
+    response.status < 200 ||
+    response.status >= 300 ||
+    !html ||
+    isChallengePage(html)
+  ) {
+    throw new Error(
+      `Coleka disney25: HTTP ${response.status} or unresolved challenge`,
+    );
   }
   return parseColekaListingHtml(html);
 }
 
 async function main(): Promise<void> {
-  if (!process.env.BYPARR_URL?.trim() && !process.env.FLARESOLVERR_URL?.trim()) {
-    console.error("Set BYPARR_URL (e.g. http://127.0.0.1:8191)");
-    process.exit(1);
-  }
-
   const out: Record<string, unknown> = {};
 
   console.log("── Coleka disney25 (page 1)…");

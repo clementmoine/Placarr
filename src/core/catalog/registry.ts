@@ -85,6 +85,7 @@ import { PRESTASHOP_RETAILER_MODULES } from "@/providers/prestashop";
 import { SHOPIFY_RETAILER_MODULES } from "@/providers/shopify";
 import { wikidataModule } from "@/providers/wikidata";
 import { pricechartingModule } from "@/providers/commerce/pricecharting";
+import { mobygamesModule } from "@/providers/mobygames";
 import { rawgModule } from "@/providers/rawg";
 import { rebrickableModule } from "@/providers/rebrickable";
 import { scandexModule } from "@/providers/scandex";
@@ -108,6 +109,7 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   nointroModule,
   igdbModule,
   rawgModule,
+  mobygamesModule,
   steamgriddbModule,
   steamModule,
   howlongtobeatModule,

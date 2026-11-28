@@ -1,0 +1,55 @@
+{
+  "attributes": [
+    {
+      "attribute_category_id": 6,
+      "attribute_category_name": "Input Devices Supported",
+      "attribute_id": 23,
+      "attribute_name": "Keyboard"
+    },
+    {
+      "attribute_category_id": 6,
+      "attribute_category_name": "Input Devices Supported",
+      "attribute_id": 24,
+      "attribute_name": "Mouse"
+    },
+    {
+      "attribute_category_id": 16,
+      "attribute_category_name": "Business Model",
+      "attribute_id": 124,
+      "attribute_name": "Commercial"
+    },
+    {
+      "attribute_category_id": 21,
+      "attribute_category_name": "Media Type",
+      "attribute_id": 518,
+      "attribute_name": "CD-ROM"
+    },
+    {
+      "attribute_category_id": 40,
+      "attribute_category_name": "Number of Players: Offline",
+      "attribute_id": 489,
+      "attribute_name": "1 Player"
+    }
+  ],
+  "first_release_date": "1995",
+  "game_id": 31910,
+  "patches": [],
+  "platform_id": 5,
+  "platform_name": "Windows 3.x",
+  "ratings": [],
+  "releases": [
+    {
+      "companies": [
+        {
+          "company_id": 10734,
+          "company_name": "MakeItSo Software",
+          "role": "Published by"
+        }
+      ],
+      "countries": ["United States"],
+      "description": null,
+      "product_codes": [],
+      "release_date": "1995"
+    }
+  ]
+}

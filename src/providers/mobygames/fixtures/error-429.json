@@ -1,0 +1,5 @@
+{
+  "code": 429,
+  "error": "Too many requests",
+  "message": "Oy, you're making requests too frequently for us to handle. Please wait at least 1 seconds between requests."
+}

@@ -19,6 +19,7 @@ import { apiCircuitOpen, httpGet } from "@/lib/http/httpClient";
 import { softRetryNull } from "@/lib/http/softRetry";
 import { packCardsDir } from "@/lib/packPaths";
 import { pokemonSourcePath } from "@/providers/pokemon/syncedSources";
+import type { SetCrosswalk } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 import type { DbscardsIndexEntry } from "@/providers/shared/tcgcards/list";
 import {
   PKMCARDS_CARD_SITE,
@@ -921,6 +922,13 @@ export async function fillPkmcardsFaces(
     onProgress?: (message: string) => void;
     /** Log toutes les N tuiles scannées (défaut 500). */
     progressEvery?: number;
+    /**
+     * Crosswalk appris (ADR-027) : tuile → tirage attesté par numéro + titre.
+     * Sans crosswalk (cold start, tests), repli sur l'abréviation TCGdex.
+     */
+    resolveCrosswalk?: (
+      entries: readonly DbscardsIndexEntry[],
+    ) => SetCrosswalk | null;
   } = {},
 ): Promise<FillPkmcardsReport> {
   const lang = (opts.lang ?? "fr").toLowerCase();
@@ -944,6 +952,11 @@ export async function fillPkmcardsFaces(
       entries = loadIndex(scraped.file);
     }
   }
+
+  const crosswalk = opts.resolveCrosswalk?.(entries) ?? null;
+  const attested = crosswalk
+    ? new Map(crosswalk.cards.map((card) => [card.key, card]))
+    : null;
 
   const report: FillPkmcardsReport = {
     lang,
@@ -977,48 +990,45 @@ export async function fillPkmcardsFaces(
     if (opts.limit != null && processed >= opts.limit) break;
     const entry = entries[i]!;
     const parsed = parsePkmcardsPokemonSlug(entry.slug);
-    if (!parsed) {
+    const card = attested?.get(entry.slug) ?? null;
+    const setId = !parsed
+      ? null
+      : attested
+        ? (card?.setId ?? null)
+        : resolvePkmcardsAbbrToLiveStem(parsed.setAbbr, cardsRoot, abbrMap);
+    if (!parsed || !setId) {
       report.unmapped += 1;
     } else {
-      const liveStem = resolvePkmcardsAbbrToLiveStem(
-        parsed.setAbbr,
+      const tileLang = parsed.lang || lang;
+      const cardDir = pokemonPaperCardDir({
+        setId,
+        lang: tileLang,
+        localId: card?.localId ?? parsed.number,
         cardsRoot,
-        abbrMap,
+      });
+      const dest = path.join(
+        cardDir,
+        pokemonFaceFilename("pkmcards", "art", "webp"),
       );
-      if (!liveStem) {
-        report.unmapped += 1;
+      // Per-source skip — same as dbscards: other faces on disk do not block.
+      if (!opts.force && existsSync(dest)) {
+        report.skipped += 1;
       } else {
-        const tileLang = parsed.lang || lang;
-        const cardDir = pokemonPaperCardDir({
-          setId: liveStem,
-          lang: tileLang,
-          localId: parsed.number,
-          cardsRoot,
-        });
-        const dest = path.join(
-          cardDir,
-          pokemonFaceFilename("pkmcards", "art", "webp"),
-        );
-        // Per-source skip — same as dbscards: other faces on disk do not block.
-        if (!opts.force && existsSync(dest)) {
-          report.skipped += 1;
+        const url = entry.imageFront?.trim();
+        if (!url) {
+          report.failed += 1;
         } else {
-          const url = entry.imageFront?.trim();
-          if (!url) {
+          report.tried += 1;
+          processed += 1;
+          if (delay > 0 && report.tried > 1) await sleep(delay);
+          const buf = await download(url);
+          if (!buf) {
             report.failed += 1;
           } else {
-            report.tried += 1;
-            processed += 1;
-            if (delay > 0 && report.tried > 1) await sleep(delay);
-            const buf = await download(url);
-            if (!buf) {
-              report.failed += 1;
-            } else {
-              mkdirSync(cardDir, { recursive: true });
-              writeFileSync(dest, buf);
-              refreshPokemonFaceDecision(cardDir, tileLang);
-              report.written += 1;
-            }
+            mkdirSync(cardDir, { recursive: true });
+            writeFileSync(dest, buf);
+            refreshPokemonFaceDecision(cardDir, tileLang);
+            report.written += 1;
           }
         }
       }

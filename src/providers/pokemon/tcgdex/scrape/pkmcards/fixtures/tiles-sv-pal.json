@@ -1,0 +1,662 @@
+[
+  {
+    "slug": "sv-fr-001-ecarlate-et-violet-promos-poussacha",
+    "name": "Poussacha"
+  },
+  {
+    "slug": "sv-fr-002-ecarlate-et-violet-promos-chochodile",
+    "name": "Chochodile"
+  },
+  {
+    "slug": "sv-fr-003-ecarlate-et-violet-promos-coiffeton",
+    "name": "Coiffeton"
+  },
+  {
+    "slug": "sv-fr-004-ecarlate-et-violet-promos-mimiqui-ex",
+    "name": "Mimiqui EX"
+  },
+  {
+    "slug": "sv-fr-005-ecarlate-et-violet-promos-palmaval",
+    "name": "Palmaval"
+  },
+  {
+    "slug": "sv-fr-006-ecarlate-et-violet-promos-pohmarmotte",
+    "name": "Pohmarmotte"
+  },
+  {
+    "slug": "sv-fr-007-ecarlate-et-violet-promos-brutalibre",
+    "name": "Brutalibré"
+  },
+  {
+    "slug": "sv-fr-008-ecarlate-et-violet-promos-vrombotor",
+    "name": "Vrombotor"
+  },
+  {
+    "slug": "sv-fr-009-ecarlate-et-violet-promos-filentrappe",
+    "name": "Filentrappe"
+  },
+  {
+    "slug": "sv-fr-010-ecarlate-et-violet-promos-cleopsytra",
+    "name": "Cléopsytra"
+  },
+  { "slug": "sv-fr-011-ecarlate-et-violet-promos-arcanin", "name": "Arcanin" },
+  { "slug": "sv-fr-012-ecarlate-et-violet-promos-oyacata", "name": "Oyacata" },
+  {
+    "slug": "sv-fr-013-ecarlate-et-violet-promos-miraidon",
+    "name": "Miraidon"
+  },
+  {
+    "slug": "sv-fr-014-ecarlate-et-violet-promos-koraidon",
+    "name": "Koraidon"
+  },
+  {
+    "slug": "sv-fr-015-ecarlate-et-violet-promos-lainergie",
+    "name": "Lainergie"
+  },
+  {
+    "slug": "sv-fr-016-ecarlate-et-violet-promos-pharamp-ex",
+    "name": "Pharamp EX"
+  },
+  {
+    "slug": "sv-fr-017-ecarlate-et-violet-promos-lucario-ex",
+    "name": "Lucario EX"
+  },
+  {
+    "slug": "sv-fr-018-ecarlate-et-violet-promos-motorizard-ex",
+    "name": "Motorizard EX"
+  },
+  { "slug": "sv-fr-023-ecarlate-et-violet-promos-olivini", "name": "Olivini" },
+  { "slug": "sv-fr-024-ecarlate-et-violet-promos-caninos", "name": "Caninos" },
+  {
+    "slug": "sv-fr-025-ecarlate-et-violet-promos-forgerette",
+    "name": "Forgerette"
+  },
+  { "slug": "sv-fr-026-ecarlate-et-violet-promos-vrombi", "name": "Vrombi" },
+  {
+    "slug": "sv-fr-028-ecarlate-et-violet-promos-miraidon-ex",
+    "name": "Miraidon EX"
+  },
+  {
+    "slug": "sv-fr-029-ecarlate-et-violet-promos-koraidon-ex",
+    "name": "Koraidon EX"
+  },
+  {
+    "slug": "sv-fr-030-ecarlate-et-violet-promos-baojian-ex",
+    "name": "Baojian EX"
+  },
+  {
+    "slug": "sv-fr-031-ecarlate-et-violet-promos-forgelina-ex",
+    "name": "Forgelina EX"
+  },
+  {
+    "slug": "sv-fr-032-ecarlate-et-violet-promos-courrousinge-ex",
+    "name": "Courrousinge EX"
+  },
+  {
+    "slug": "pal-fr-001-ecarlate-et-violet-evolutions-a-paldea-granivol",
+    "name": "Granivol"
+  },
+  {
+    "slug": "pal-fr-001-ecarlate-et-violet-evolutions-a-paldea-reverse-holo-granivol",
+    "name": "Granivol (Reverse Holo)"
+  },
+  {
+    "slug": "pal-fr-002-ecarlate-et-violet-evolutions-a-paldea-floravol",
+    "name": "Floravol"
+  },
+  {
+    "slug": "pal-fr-002-ecarlate-et-violet-evolutions-a-paldea-reverse-holo-floravol",
+    "name": "Floravol (Reverse Holo)"
+  },
+  {
+    "slug": "pal-fr-003-ecarlate-et-violet-evolutions-a-paldea-cotovol",
+    "name": "Cotovol"
+  },
+  {
+    "slug": "pal-fr-003-ecarlate-et-violet-evolutions-a-paldea-reverse-holo-cotovol",
+    "name": "Cotovol (Reverse Holo)"
+  },
+  {
+    "slug": "pal-fr-004-ecarlate-et-violet-evolutions-a-paldea-pomdepik",
+    "name": "Pomdepik"
+  },
+  {
+    "slug": "pal-fr-004-ecarlate-et-violet-evolutions-a-paldea-reverse-holo-pomdepik",
+    "name": "Pomdepik (Reverse Holo)"
+  },
+  {
+    "slug": "pal-fr-005-ecarlate-et-violet-evolutions-a-paldea-foretress-teracristal-ex",
+    "name": "Foretress Téracristal EX"
+  },
+  {
+    "slug": "pal-fr-006-ecarlate-et-violet-evolutions-a-paldea-scarhino",
+    "name": "Scarhino"
+  },
+  {
+    "slug": "pal-fr-006-ecarlate-et-violet-evolutions-a-paldea-reverse-holo-scarhino",
+    "name": "Scarhino (Reverse Holo)"
+  },
+  {
+    "slug": "pal-fr-007-ecarlate-et-violet-evolutions-a-paldea-tropius",
+    "name": "Tropius"
+  },
+  {
+    "slug": "pal-fr-007-ecarlate-et-violet-evolutions-a-paldea-reverse-holo-tropius",
+    "name": "Tropius (Reverse Holo)"
+  },
+  {
+    "slug": "pal-fr-008-ecarlate-et-violet-evolutions-a-paldea-apitrini",
+    "name": "Apitrini"
+  },
+  {
+    "slug": "pal-fr-009-ecarlate-et-violet-evolutions-a-paldea-apireine",
+    "name": "Apireine"
+  },
+  { "slug": "sv-fr-001-platine-vainqueurs-supremes-absol", "name": "Absol" },
+  {
+    "slug": "sv-fr-002-platine-vainqueurs-supremes-brasegali",
+    "name": "Brasegali"
+  },
+  {
+    "slug": "sv-fr-003-platine-vainqueurs-supremes-grodrive",
+    "name": "Grodrive"
+  },
+  {
+    "slug": "sv-fr-004-platine-vainqueurs-supremes-elekable",
+    "name": "Elekable"
+  },
+  {
+    "slug": "sv-fr-005-platine-vainqueurs-supremes-carchacrok",
+    "name": "Carchacrok"
+  },
+  {
+    "slug": "sv-fr-006-platine-vainqueurs-supremes-maganon",
+    "name": "Maganon"
+  },
+  {
+    "slug": "sv-fr-007-platine-vainqueurs-supremes-metalosse",
+    "name": "Metalosse"
+  },
+  {
+    "slug": "sv-fr-008-platine-vainqueurs-supremes-rayquaza",
+    "name": "Rayquaza"
+  },
+  {
+    "slug": "sv-fr-009-platine-vainqueurs-supremes-regigigas",
+    "name": "Regigigas"
+  },
+  {
+    "slug": "sv-fr-010-platine-vainqueurs-supremes-rhinastoc",
+    "name": "Rhinastoc"
+  },
+  {
+    "slug": "sv-fr-011-platine-vainqueurs-supremes-etouraptor",
+    "name": "Etouraptor"
+  },
+  {
+    "slug": "sv-fr-012-platine-vainqueurs-supremes-laggron",
+    "name": "Laggron"
+  },
+  {
+    "slug": "sv-fr-013-platine-vainqueurs-supremes-florizarre",
+    "name": "Florizarre"
+  },
+  {
+    "slug": "sv-fr-014-platine-vainqueurs-supremes-yanmega",
+    "name": "Yanmega"
+  },
+  {
+    "slug": "sv-fr-015-platine-vainqueurs-supremes-arcanin",
+    "name": "Arcanin"
+  },
+  {
+    "slug": "sv-fr-016-platine-vainqueurs-supremes-artikodin",
+    "name": "Artikodin"
+  },
+  {
+    "slug": "sv-fr-017-platine-vainqueurs-supremes-papilusion",
+    "name": "Papilusion"
+  },
+  {
+    "slug": "sv-fr-018-platine-vainqueurs-supremes-camerupt",
+    "name": "Camerupt"
+  },
+  {
+    "slug": "sv-fr-019-platine-vainqueurs-supremes-camerupt",
+    "name": "Camerupt"
+  },
+  {
+    "slug": "sv-fr-020-platine-vainqueurs-supremes-dracaufeu",
+    "name": "Dracaufeu"
+  },
+  { "slug": "sv-fr-021-platine-vainqueurs-supremes-eoko", "name": "Éoko" },
+  {
+    "slug": "sv-fr-022-platine-vainqueurs-supremes-kaorine",
+    "name": "Kaorine"
+  },
+  {
+    "slug": "sv-fr-023-platine-vainqueurs-supremes-colhomard",
+    "name": "Colhomard"
+  },
+  {
+    "slug": "sv-fr-024-platine-vainqueurs-supremes-lamantine",
+    "name": "Lamantine"
+  },
+  { "slug": "sv-fr-025-platine-vainqueurs-supremes-dodrio", "name": "Dodrio" },
+  {
+    "slug": "sv-fr-026-platine-vainqueurs-supremes-noctunoir",
+    "name": "Noctunoir"
+  },
+  {
+    "slug": "sv-fr-027-platine-vainqueurs-supremes-pingoleon",
+    "name": "Pingoléon"
+  },
+  {
+    "slug": "sv-fr-028-platine-vainqueurs-supremes-brouhabam",
+    "name": "Brouhabam"
+  },
+  {
+    "slug": "sv-fr-029-platine-vainqueurs-supremes-corboss",
+    "name": "Corboss"
+  },
+  {
+    "slug": "sv-fr-030-platine-vainqueurs-supremes-coudlangue",
+    "name": "Coudlangue"
+  },
+  {
+    "slug": "sv-fr-031-platine-vainqueurs-supremes-lucario",
+    "name": "Lucario"
+  },
+  {
+    "slug": "sv-fr-032-platine-vainqueurs-supremes-seleroc",
+    "name": "Seleroc"
+  },
+  {
+    "slug": "sv-fr-033-platine-vainqueurs-supremes-mysdibule",
+    "name": "Mysdibule"
+  },
+  {
+    "slug": "sv-fr-034-platine-vainqueurs-supremes-charmina",
+    "name": "Charmina"
+  },
+  {
+    "slug": "sv-fr-035-platine-vainqueurs-supremes-milobellus",
+    "name": "Milobellus"
+  },
+  {
+    "slug": "sv-fr-036-platine-vainqueurs-supremes-sulfura",
+    "name": "Sulfura"
+  },
+  { "slug": "sv-fr-037-platine-vainqueurs-supremes-m-mime", "name": "M. Mime" },
+  {
+    "slug": "sv-fr-038-platine-vainqueurs-supremes-parasect",
+    "name": "Parasect"
+  },
+  {
+    "slug": "sv-fr-039-platine-vainqueurs-supremes-colossinge",
+    "name": "Colossinge"
+  },
+  {
+    "slug": "sv-fr-040-platine-vainqueurs-supremes-roserade",
+    "name": "Roserade"
+  },
+  {
+    "slug": "sv-fr-041-platine-vainqueurs-supremes-tenefix",
+    "name": "Tenefix"
+  },
+  {
+    "slug": "sv-fr-042-platine-vainqueurs-supremes-sablaireau",
+    "name": "Sablaireau"
+  },
+  {
+    "slug": "sv-fr-043-platine-vainqueurs-supremes-poissoroy",
+    "name": "Poissoroy"
+  },
+  { "slug": "sv-fr-044-platine-vainqueurs-supremes-munja", "name": "Munja" },
+  {
+    "slug": "sv-fr-045-platine-vainqueurs-supremes-solaroc",
+    "name": "Solaroc"
+  },
+  { "slug": "sv-fr-046-platine-vainqueurs-supremes-spinda", "name": "Spinda" },
+  {
+    "slug": "sv-fr-047-platine-vainqueurs-supremes-wailord",
+    "name": "Wailord"
+  },
+  {
+    "slug": "sv-fr-048-platine-vainqueurs-supremes-electhor",
+    "name": "Electhor"
+  },
+  {
+    "slug": "sv-fr-049-platine-vainqueurs-supremes-altaria",
+    "name": "Altaria"
+  },
+  {
+    "slug": "sv-fr-050-platine-vainqueurs-supremes-arcanin",
+    "name": "Arcanin"
+  },
+  {
+    "slug": "sv-fr-051-platine-vainqueurs-supremes-castorno",
+    "name": "Castorno"
+  },
+  {
+    "slug": "sv-fr-052-platine-vainqueurs-supremes-chapignon",
+    "name": "Chapignon"
+  },
+  {
+    "slug": "sv-fr-053-platine-vainqueurs-supremes-vortente",
+    "name": "Vortente"
+  },
+  { "slug": "sv-fr-054-platine-vainqueurs-supremes-pijako", "name": "Pijako" },
+  {
+    "slug": "sv-fr-055-platine-vainqueurs-supremes-ceriflor",
+    "name": "Ceriflor"
+  },
+  {
+    "slug": "sv-fr-056-platine-vainqueurs-supremes-dracolosse",
+    "name": "Dracolosse"
+  },
+  {
+    "slug": "sv-fr-057-platine-vainqueurs-supremes-grodrive",
+    "name": "Grodrive"
+  },
+  {
+    "slug": "sv-fr-058-platine-vainqueurs-supremes-musteflott",
+    "name": "Mustéflott"
+  },
+  {
+    "slug": "sv-fr-059-platine-vainqueurs-supremes-carmache",
+    "name": "Carmache"
+  },
+  {
+    "slug": "sv-fr-060-platine-vainqueurs-supremes-carchacrok",
+    "name": "Carchacrok"
+  },
+  {
+    "slug": "sv-fr-061-platine-vainqueurs-supremes-hippopotas",
+    "name": "Hippopotas"
+  },
+  {
+    "slug": "sv-fr-062-platine-vainqueurs-supremes-herbizarre",
+    "name": "Herbizarre"
+  },
+  {
+    "slug": "sv-fr-063-platine-vainqueurs-supremes-lockpin",
+    "name": "Lockpin"
+  },
+  {
+    "slug": "sv-fr-064-platine-vainqueurs-supremes-ramboum",
+    "name": "Ramboum"
+  },
+  { "slug": "sv-fr-065-platine-vainqueurs-supremes-magmar", "name": "Magmar" },
+  {
+    "slug": "sv-fr-066-platine-vainqueurs-supremes-elecsprint",
+    "name": "Elecsprint"
+  },
+  { "slug": "sv-fr-067-platine-vainqueurs-supremes-flobio", "name": "Flobio" },
+  {
+    "slug": "sv-fr-068-platine-vainqueurs-supremes-maskadra",
+    "name": "Maskadra"
+  },
+  { "slug": "sv-fr-069-platine-vainqueurs-supremes-metang", "name": "Metang" },
+  {
+    "slug": "sv-fr-070-platine-vainqueurs-supremes-milobellus",
+    "name": "Milobellus"
+  },
+  { "slug": "sv-fr-071-platine-vainqueurs-supremes-negapi", "name": "Negapi" },
+  {
+    "slug": "sv-fr-072-platine-vainqueurs-supremes-cornebre",
+    "name": "Cornèbre"
+  },
+  {
+    "slug": "sv-fr-073-platine-vainqueurs-supremes-ninjask",
+    "name": "Ninjask"
+  },
+  {
+    "slug": "sv-fr-074-platine-vainqueurs-supremes-chamallot",
+    "name": "Chamallot"
+  },
+  {
+    "slug": "sv-fr-075-platine-vainqueurs-supremes-scarabrute",
+    "name": "Scarabrute"
+  },
+  { "slug": "sv-fr-076-platine-vainqueurs-supremes-posipi", "name": "Posipi" },
+  { "slug": "sv-fr-077-platine-vainqueurs-supremes-raichu", "name": "Raichu" },
+  {
+    "slug": "sv-fr-078-platine-vainqueurs-supremes-rattatac",
+    "name": "Rattatac"
+  },
+  {
+    "slug": "sv-fr-079-platine-vainqueurs-supremes-relicanth",
+    "name": "Relicanth"
+  },
+  {
+    "slug": "sv-fr-080-platine-vainqueurs-supremes-rhinoferos",
+    "name": "Rhinoféros"
+  },
+  {
+    "slug": "sv-fr-081-platine-vainqueurs-supremes-roserade",
+    "name": "Roserade"
+  },
+  {
+    "slug": "sv-fr-082-platine-vainqueurs-supremes-motisma",
+    "name": "Motisma"
+  },
+  {
+    "slug": "sv-fr-083-platine-vainqueurs-supremes-airmure",
+    "name": "Airmure"
+  },
+  {
+    "slug": "sv-fr-084-platine-vainqueurs-supremes-spiritomb",
+    "name": "Spiritomb"
+  },
+  {
+    "slug": "sv-fr-085-platine-vainqueurs-supremes-etourvol",
+    "name": "Etourvol"
+  },
+  {
+    "slug": "sv-fr-086-platine-vainqueurs-supremes-togekiss",
+    "name": "Togekiss"
+  },
+  {
+    "slug": "sv-fr-087-platine-vainqueurs-supremes-wailmer",
+    "name": "Wailmer"
+  },
+  { "slug": "sv-fr-088-platine-vainqueurs-supremes-yanma", "name": "Yanma" },
+  {
+    "slug": "sv-fr-089-platine-vainqueurs-supremes-balbuto",
+    "name": "Balbuto"
+  },
+  { "slug": "sv-fr-090-platine-vainqueurs-supremes-terhal", "name": "Terhal" },
+  {
+    "slug": "sv-fr-091-platine-vainqueurs-supremes-keunotor",
+    "name": "Keunotor"
+  },
+  {
+    "slug": "sv-fr-092-platine-vainqueurs-supremes-mustebouee",
+    "name": "Mustébouée"
+  },
+  {
+    "slug": "sv-fr-093-platine-vainqueurs-supremes-bulbizarre",
+    "name": "Bulbizarre"
+  },
+  {
+    "slug": "sv-fr-094-platine-vainqueurs-supremes-laporeille",
+    "name": "Laporeille"
+  },
+  { "slug": "sv-fr-095-platine-vainqueurs-supremes-pijako", "name": "Pijako" },
+  {
+    "slug": "sv-fr-096-platine-vainqueurs-supremes-ceribou",
+    "name": "Ceribou"
+  },
+  {
+    "slug": "sv-fr-097-platine-vainqueurs-supremes-ouisticram",
+    "name": "Ouisticram"
+  },
+  {
+    "slug": "sv-fr-098-platine-vainqueurs-supremes-korillon",
+    "name": "Korillon"
+  },
+  {
+    "slug": "sv-fr-099-platine-vainqueurs-supremes-apitrini",
+    "name": "Apitrini"
+  },
+  {
+    "slug": "sv-fr-100-platine-vainqueurs-supremes-ecrapince",
+    "name": "Écrapince"
+  },
+  {
+    "slug": "sv-fr-101-platine-vainqueurs-supremes-cradopaud",
+    "name": "Cradopaud"
+  },
+  { "slug": "sv-fr-102-platine-vainqueurs-supremes-doduo", "name": "Doduo" },
+  {
+    "slug": "sv-fr-103-platine-vainqueurs-supremes-baudrive",
+    "name": "Baudrive"
+  },
+  { "slug": "sv-fr-104-platine-vainqueurs-supremes-barpau", "name": "Barpau" },
+  {
+    "slug": "sv-fr-105-platine-vainqueurs-supremes-racaillou",
+    "name": "Racaillou"
+  },
+  {
+    "slug": "sv-fr-106-platine-vainqueurs-supremes-griknot",
+    "name": "Griknot"
+  },
+  {
+    "slug": "sv-fr-107-platine-vainqueurs-supremes-poissirene",
+    "name": "Poissirène"
+  },
+  {
+    "slug": "sv-fr-108-platine-vainqueurs-supremes-caninos",
+    "name": "Caninos"
+  },
+  {
+    "slug": "sv-fr-109-platine-vainqueurs-supremes-crikzik",
+    "name": "Crikzik"
+  },
+  {
+    "slug": "sv-fr-110-platine-vainqueurs-supremes-magicarpe",
+    "name": "Magicarpe"
+  },
+  {
+    "slug": "sv-fr-111-platine-vainqueurs-supremes-magneti",
+    "name": "Magneti"
+  },
+  {
+    "slug": "sv-fr-112-platine-vainqueurs-supremes-ferosinge",
+    "name": "Férosinge"
+  },
+  {
+    "slug": "sv-fr-113-platine-vainqueurs-supremes-meditikka",
+    "name": "Meditikka"
+  },
+  {
+    "slug": "sv-fr-114-platine-vainqueurs-supremes-miaouss",
+    "name": "Miaouss"
+  },
+  {
+    "slug": "sv-fr-115-platine-vainqueurs-supremes-mime-junior",
+    "name": "Mime Junior"
+  },
+  { "slug": "sv-fr-116-platine-vainqueurs-supremes-gobou", "name": "Gobou" },
+  {
+    "slug": "sv-fr-117-platine-vainqueurs-supremes-ningale",
+    "name": "Ningale"
+  },
+  {
+    "slug": "sv-fr-118-platine-vainqueurs-supremes-pachirisu",
+    "name": "Pachirisu"
+  },
+  { "slug": "sv-fr-119-platine-vainqueurs-supremes-paras", "name": "Paras" },
+  {
+    "slug": "sv-fr-120-platine-vainqueurs-supremes-pikachu",
+    "name": "Pikachu"
+  },
+  {
+    "slug": "sv-fr-121-platine-vainqueurs-supremes-tiplouf",
+    "name": "Tiplouf"
+  },
+  {
+    "slug": "sv-fr-122-platine-vainqueurs-supremes-rhinocorne",
+    "name": "Rhinocorne"
+  },
+  {
+    "slug": "sv-fr-123-platine-vainqueurs-supremes-roselia",
+    "name": "Roselia"
+  },
+  {
+    "slug": "sv-fr-124-platine-vainqueurs-supremes-sabelette",
+    "name": "Sabelette"
+  },
+  { "slug": "sv-fr-125-platine-vainqueurs-supremes-otaria", "name": "Otaria" },
+  { "slug": "sv-fr-126-platine-vainqueurs-supremes-lixy", "name": "Lixy" },
+  {
+    "slug": "sv-fr-127-platine-vainqueurs-supremes-balignon",
+    "name": "Balignon"
+  },
+  { "slug": "sv-fr-128-platine-vainqueurs-supremes-rapion", "name": "Rapion" },
+  {
+    "slug": "sv-fr-129-platine-vainqueurs-supremes-etourmi",
+    "name": "Etourmi"
+  },
+  { "slug": "sv-fr-130-platine-vainqueurs-supremes-arakdo", "name": "Arakdo" },
+  {
+    "slug": "sv-fr-131-platine-vainqueurs-supremes-tortipouss",
+    "name": "Tortipouss"
+  },
+  {
+    "slug": "sv-fr-132-platine-vainqueurs-supremes-chuchmur",
+    "name": "Chuchmur"
+  },
+  {
+    "slug": "sv-fr-133-platine-vainqueurs-supremes-nosferapti",
+    "name": "Nosferapti"
+  },
+  {
+    "slug": "sv-fr-134-platine-vainqueurs-supremes-tour-de-combat",
+    "name": "Tour de Combat"
+  },
+  {
+    "slug": "sv-fr-135-platine-vainqueurs-supremes-salle-de-maitre",
+    "name": "Salle de Maître"
+  },
+  {
+    "slug": "sv-fr-136-platine-vainqueurs-supremes-les-conseils-de-cynthia",
+    "name": "Les conseils de Cynthia"
+  },
+  {
+    "slug": "sv-fr-137-platine-vainqueurs-supremes-linitiative-dhelio",
+    "name": "L'initiative d'Hélio"
+  },
+  {
+    "slug": "sv-fr-138-platine-vainqueurs-supremes-teletransporteur-nocturne",
+    "name": "Télétransporteur nocturne"
+  },
+  {
+    "slug": "sv-fr-139-platine-vainqueurs-supremes-la-contribution-de-koner",
+    "name": "La contribution de Koner"
+  },
+  {
+    "slug": "sv-fr-140-platine-vainqueurs-supremes-cherche-vs",
+    "name": "Cherche VS"
+  },
+  { "slug": "sv-fr-141-platine-vainqueurs-supremes-nivx", "name": "NIV.X" },
+  { "slug": "sv-fr-142-platine-vainqueurs-supremes-nivx", "name": "NIV.X" },
+  { "slug": "sv-fr-143-platine-vainqueurs-supremes-nivx", "name": "NIV.X" },
+  { "slug": "sv-fr-144-platine-vainqueurs-supremes-nivx", "name": "NIV.X" },
+  { "slug": "sv-fr-145-platine-vainqueurs-supremes-nivx", "name": "NIV.X" },
+  { "slug": "sv-fr-146-platine-vainqueurs-supremes-nivx", "name": "NIV.X" },
+  { "slug": "sv-fr-147-platine-vainqueurs-supremes-nivx", "name": "NIV.X" },
+  {
+    "slug": "sv-fr-148-platine-vainqueurs-supremes-artikodin",
+    "name": "Artikodin"
+  },
+  {
+    "slug": "sv-fr-149-platine-vainqueurs-supremes-sulfura",
+    "name": "Sulfura"
+  },
+  {
+    "slug": "sv-fr-150-platine-vainqueurs-supremes-electhor",
+    "name": "Electhor"
+  }
+]

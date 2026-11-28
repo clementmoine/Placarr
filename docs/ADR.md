@@ -330,7 +330,7 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
   quand le pack déclare `extract.pipelineSteps`. Packs sans étapes
   déclarées (Pokémon, Lorcana…) inchangés.
 - **Conséquences** : une reprise saute les étapes finies ; un crash
-  *intra*-étape rejoue seulement cette étape (idempotente). Pas de
+  _intra_-étape rejoue seulement cette étape (idempotente). Pas de
   migration Prisma — le JSON payload suffit.
 
 ## ADR-018 : Granularité de `ProviderCatalogHooks.refresh`
@@ -436,7 +436,7 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
      à jour l’index (Catalogue **Sync** pack / **Sync tout**). C’est le
      chemin produit par défaut — **pas de CLI** `package.json`.
   2. **Fine-tune CLIP** = chantier **offline rare**, seulement si eval photo
-     réelle plafonne *après* index complet + OCR + gates, avec dataset
+     réelle plafonne _après_ index complet + OCR + gates, avec dataset
      versionné et rebuild total post-FT (`modelId`).
   3. Changer de checkpoint = invalider + re-encoder **tout** le corpus ; ne
      jamais mélanger des vecteurs de deux modèles dans un même index.
@@ -575,3 +575,69 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   `cataloguePacks` interprétée par le core (le core nommerait GUS/Xsolla —
   contraire à la cécité providers) ; garder la sonde FW dans `foil` (deux
   façons de faire la même chose).
+
+## ADR-027 — Crosswalk de sets appris par le contenu, plus par alias écrit à la main
+
+- **Date** : 2026-11-28
+- **Statut** : Accepté
+- **Contexte** : pour poser une face, chaque source de faces / métadonnées
+  doit savoir quel set et quelle carte du pack correspondent à son propre
+  code. Pokémon le faisait par alias curés
+  (`tcgdex/curated/sources/pokecardex-series.json`) et par abréviation
+  (`officialAbbr` du logo index TCGdex, `buildPkmcardsAbbrToLiveStem`). Mesuré
+  le 2026-11-28 : il a fallu ajouter à la main `dpp`→`PRDP`, `hgssp`→`PRHS`,
+  `np`→`PRNI` pour combler des faces FR ; le rattachement par nom FR
+  normalisé ne couvre que 129 séries PokéCardex sur 251 ; l'abréviation
+  `sv` de pkmcards couvre Vainqueurs Suprêmes **et** les promos Écarlate et
+  Violet (27 promos rangées dans `pl3`) ; chez PokéCardex le fichier scan
+  suit le rang dans la liste, pas le numéro (Aquapolis 144/147 =
+  `AQ/FR/148.jpg`) ; et l'alias curé `basep`→`WBP` était faux (WBP = « WOTC
+  Best Promos », 9 cartes ; les promos Wizards sont `PRWC`).
+- **Décision** :
+  1. Chaque source publie, à sa Sync, un **index** : sets (code, nom, lien
+     profond) et cartes (numéro imprimé, titre, clé propre à la source —
+     fichier scan, slug de tuile — et lien). Le provider le construit et le
+     persiste sous `data/<pack>/sources/` (re-dérivable, ADR-006).
+  2. Un module partagé, aveugle aux sources,
+     `src/providers/shared/setCrosswalk/learnSetCrosswalk.ts`, rattache par
+     **recouvrement de contenu attesté** : même numéro (`crosswalkNumberKey`,
+     préfixe gardé : `H1` ≠ `1`) et même titre (égal normalisé, ou prolongé
+     par mots entiers : `Arcanin` / `Arcanin Niv. 53`, jamais `Mew` /
+     `Mewtwo`). Un lien set ↔ set exige au moins 3 cartes et la moitié du
+     plus petit des deux. Si deux sets source réclament le même set
+     catalogue, celui qui en est fait l'emporte sur un pack de réimpressions.
+  3. Une carte n'est posée que si l'association est **univoque**. Dans un set
+     déjà prouvé par le contenu, le numéro fait foi et un premier mot commun
+     suffit (`Malvalame Téracristal EX` / `Malvalame-ex`) ; jamais pour
+     prouver un set. Doublon chez la source : le titre exact gagne sur la
+     variante entre parenthèses (`(Reverse Holo)`), sinon rien.
+  4. Alias curés et abréviations ne sont que des **indices** : ils départagent
+     des candidats à égalité et repêchent un set où au moins une carte
+     concorde ; un indice sans carte concordante ne rattache rien. Le contenu
+     attesté prime sur un alias curé qui le contredit ; la contradiction est
+     enregistrée (`reconcileCuratedCodes`, champ `curated` du fichier
+     persisté) et affichée dans le journal de Sync.
+  5. Persistance : `data/<pack>/sources/<source>-set-crosswalk.<lang>.json`
+     (`store.ts`), chaque lien avec source, date d'observation, score, base
+     (`content` / `hint`) et lien profond. Sans crosswalk (cold start), les
+     fills gardent leur repli historique (alias / abréviation).
+- **Conséquences** : un nouveau set chez une source se rattache à la Sync
+  suivante sans edit de code ni de `curated/`. Brancher une autre source ou
+  un autre jeu (Lorcana, One Piece, Dragon Ball…) = construire son index et
+  appeler `learnSetCrosswalk` ; rien à ajouter dans le core. Pokémon branche
+  PokéCardex (`scrape/pokecardex/seriesIndex.ts`, bloc SEO de `/series` et
+  `/series/<CODE>` ; `/api/series` reste interdit) et pkmcards
+  (`scrape/pkmcards/crosswalk.ts`, groupes abréviation + série du slug) via
+  `scrape/setCrosswalks.ts`. Une face PokéCardex garde le fichier scan d'où
+  elle vient (`sources/pokecardex-faces.<lang>.json`) : une face prise à une
+  autre URL est re-téléchargée, jamais supprimée. Gardes :
+  `learnSetCrosswalk.test.ts` (collisions, seuils, indices, réimpressions),
+  `seriesIndex.test.ts` (AQ 144/147 → fichier 148, `basep` ≠ `WBP` sur
+  fixtures réelles), `pkmcards/crosswalk.test.ts` et `fillPkmcards.test.ts`
+  (`sv` scindé, aucune promo EV dans `pl3`), `fillSets.test.ts`.
+- **Alternatives écartées** : rattacher par abréviation (faux positifs
+  `sv`, `WBP`) ; par nom de set normalisé (129/251, promos aux noms
+  différents) ; un score par source ou une liste d'équivalences de mots
+  (contraire à la cécité et au « pas de liste globale ») ; garder les alias
+  curés comme vérité (ils se périment et l'un d'eux était faux) ; lire
+  `/api/series` de PokéCardex (403, on ne force pas).

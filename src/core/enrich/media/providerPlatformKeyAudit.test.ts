@@ -14,7 +14,6 @@ const REAL_BOX_GAME_COVER_STAMPED = [
   "hdjv",
   "icollect",
   "launchbox",
-  "mobygames",
   "netgamesretro",
   "pricecharting",
   "screenscraper",

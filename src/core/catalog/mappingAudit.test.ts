@@ -126,7 +126,6 @@ describe("provider mapping probes", () => {
         "lormarket",
         "ludifolie",
         "ludocortex",
-        "mobygames",
         "monsieurde",
         "myludo",
         "narutocarddass",

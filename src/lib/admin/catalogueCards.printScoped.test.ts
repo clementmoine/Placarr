@@ -45,9 +45,7 @@ describe("buildCatalogueCardRows print-scoped soft fill", () => {
     const fr = rows.find(
       (r) => r.printKey === "pokemon:sv1-001" && r.lang === "fr",
     );
-    expect(fr?.artUrl).toBe(
-      "/assets/pokemon/cards/fr/sv1/001/art.mcdn.webp",
-    );
+    expect(fr?.artUrl).toBe("/assets/pokemon/cards/fr/sv1/001/art.mcdn.webp");
     expect(resolvePrintScopedCatalogueFace).toHaveBeenCalledWith({
       packId: "pokemon",
       printKey: "pokemon:sv1-001",

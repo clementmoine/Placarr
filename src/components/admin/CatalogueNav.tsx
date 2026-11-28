@@ -58,7 +58,9 @@ export function CatalogueNav({
       tab.kind === "corpus",
   );
 
-  const activeTop = topTabs.find((tab) => catalogueTopTabValue(tab) === topValue);
+  const activeTop = topTabs.find(
+    (tab) => catalogueTopTabValue(tab) === topValue,
+  );
   const topLabel =
     activeTop?.kind === "franchise"
       ? fr
@@ -82,9 +84,7 @@ export function CatalogueNav({
       ? activePack.lineFamily.labelFr
       : activePack.lineFamily.labelEn
     : null;
-  const lineTrigger = familyLabel
-    ? `${familyLabel} · ${lineLabel}`
-    : lineLabel;
+  const lineTrigger = familyLabel ? `${familyLabel} · ${lineLabel}` : lineLabel;
 
   const showLine = lines.length > 1 && packId !== null;
 
@@ -101,9 +101,7 @@ export function CatalogueNav({
         <SelectContent>
           {franchiseTabs.length > 0 ? (
             <SelectGroup>
-              <SelectLabel>
-                {fr ? "Jeux" : "Games"}
-              </SelectLabel>
+              <SelectLabel>{fr ? "Jeux" : "Games"}</SelectLabel>
               {franchiseTabs.map((tab) => (
                 <SelectItem
                   key={catalogueTopTabValue(tab)}
@@ -116,9 +114,7 @@ export function CatalogueNav({
           ) : null}
           {corpusTabs.length > 0 ? (
             <SelectGroup>
-              <SelectLabel>
-                {fr ? "Indexes" : "Indexes"}
-              </SelectLabel>
+              <SelectLabel>{fr ? "Indexes" : "Indexes"}</SelectLabel>
               {corpusTabs.map((tab) => (
                 <SelectItem
                   key={catalogueTopTabValue(tab)}

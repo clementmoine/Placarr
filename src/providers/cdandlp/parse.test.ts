@@ -66,7 +66,9 @@ describe("isCdandlpBlockedHtml", () => {
 describe("upgradeCdandlpImageUrl", () => {
   it("promotes listing thumbs to large photos", () => {
     expect(
-      upgradeCdandlpImageUrl("https://img.cdandlp.com/2017/09/imgM/118938116.jpg"),
+      upgradeCdandlpImageUrl(
+        "https://img.cdandlp.com/2017/09/imgM/118938116.jpg",
+      ),
     ).toBe("https://img.cdandlp.com/2017/09/imgL/118938116.jpg");
   });
 });
@@ -102,9 +104,7 @@ describe("pickBestCdandlpHit / type gate", () => {
     expect(pickBestCdandlpHit(hits, "3459370676105", "movies")?.id).toBe(
       "118938116",
     );
-    expect(pickBestCdandlpHit(hits, "Some Album", "musics")?.id).toBe(
-      "999001",
-    );
+    expect(pickBestCdandlpHit(hits, "Some Album", "musics")?.id).toBe("999001");
     expect(cdandlpHitMatchesType("laser-disc", "movies")).toBe(true);
     expect(cdandlpHitMatchesType("laser-disc", "musics")).toBe(false);
     expect(cdandlpHitMatchesType("lp", "musics")).toBe(true);

@@ -35,10 +35,7 @@ import {
 
 import { dataRoot } from "@/lib/runtimeData";
 
-import {
-  resolveDbsArtFilenameSync,
-  type DbsFaceRole,
-} from "./disk/faceChoice";
+import { resolveDbsArtFilenameSync, type DbsFaceRole } from "./disk/faceChoice";
 import { DBS_CG_GAME } from "./identity";
 
 /** Bumped when `print_assets` moved `image_url`/`back_url` → `art`/`back`. */
@@ -410,9 +407,7 @@ export function listDbsCgCatalogueBrowsePage(
   const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
   const artSql = printAssetsArtSql(printAssetsColumnNames(db));
   const params: SQLInputValue[] = [];
-  const where: string[] = [
-    `t.lang IN (${langs.map(() => "?").join(",")})`,
-  ];
+  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
   params.push(...langs);
   const missingArtSql = printAssetsMissingLocalArtSql(artSql);
   const missingNameSql = `(t.full_name IS NULL OR TRIM(t.full_name) = '')`;

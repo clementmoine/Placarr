@@ -20,7 +20,9 @@ describe("pressPackshots", () => {
     expect(bySlug.get("part3-starter-1197")?.title).toContain("Retour de Goku");
     expect(bySlug.get("part3-starter-championnat")?.mint).toBe(true);
     expect(bySlug.get("part3-starter-championnat")?.host).toBe("dbzcollection");
-    expect(bySlug.get("part3-starter-championnat")?.url).toContain("1197_packaging");
+    expect(bySlug.get("part3-starter-championnat")?.url).toContain(
+      "1197_packaging",
+    );
     expect(bySlug.get("part4-starter-1200")?.host).toBe("amazon");
     expect(bySlug.get("part4-starter-1200")?.url).toContain("51wbhDW1VSL");
     expect(bySlug.get("part4-starter-forces-du-mal")?.mint).toBe(true);
@@ -88,13 +90,17 @@ describe("pressPackshots", () => {
     expect(rows.every((r) => r.face === false)).toBe(true);
     expect(rows.every((r) => r.url.includes("web.archive.org"))).toBe(true);
     const bySlug = new Map(rows.map((r) => [r.slug, r]));
-    expect(bySlug.get("part1-starter-ennemis")?.url).toMatch(/enemies_starter\.gif/);
+    expect(bySlug.get("part1-starter-ennemis")?.url).toMatch(
+      /enemies_starter\.gif/,
+    );
     expect(bySlug.get("part2-starter-ruban-rouge")?.url).toMatch(/RUBAN/);
     expect(bySlug.get("part8-booster-box-1212")?.kind).toBe("display");
     expect(bySlug.get("tinbox-2008")?.url).toMatch(/Tbox08/);
     // Collages / thumbs stay out of the ingest ledger.
-    expect(rows.some((r) => /packshot_serie|starters_s3|wallpaper|stuffx/i.test(r.url))).toBe(
-      false,
-    );
+    expect(
+      rows.some((r) =>
+        /packshot_serie|starters_s3|wallpaper|stuffx/i.test(r.url),
+      ),
+    ).toBe(false);
   });
 });

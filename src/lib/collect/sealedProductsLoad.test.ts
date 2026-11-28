@@ -8,7 +8,8 @@ import {
 import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
 
 function entry(
-  over: Partial<SealedProductEntry> & Pick<SealedProductEntry, "slug" | "kind" | "behavior">,
+  over: Partial<SealedProductEntry> &
+    Pick<SealedProductEntry, "slug" | "kind" | "behavior">,
 ): SealedProductEntry {
   return {
     path: "",

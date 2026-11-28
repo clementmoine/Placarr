@@ -114,7 +114,9 @@ export function finishesOwnedByBlankVariant(
     const plainKeys = new Set(plain.map(key));
     return options.filter((option) => plainKeys.has(key(option)));
   }
-  return options.filter((option) => FALLBACK_PLAIN_FINISH_KEYS.has(key(option)));
+  return options.filter((option) =>
+    FALLBACK_PLAIN_FINISH_KEYS.has(key(option)),
+  );
 }
 
 /**

@@ -52,9 +52,7 @@ const EVENT_PROMOS_CHECKLIST = "event-promos-checklist.json";
 /** Prefer FR when a single-lang fallback title is needed (LorenZone). */
 export const MYTHOS_TITLE_LANG = "fr";
 
-export function mythosChecklistPath(
-  file: string = LORENZONE_FILES[0],
-): string {
+export function mythosChecklistPath(file: string = LORENZONE_FILES[0]): string {
   return narutoMythosSourcePath(file);
 }
 
@@ -183,9 +181,7 @@ function eventPromosChecklist(): MythosChecklist[] {
       ? curatedPath
       : null;
   if (!file) return [];
-  return [
-    JSON.parse(readFileSync(file, "utf8")) as MythosChecklist,
-  ];
+  return [JSON.parse(readFileSync(file, "utf8")) as MythosChecklist];
 }
 
 /** Officiel CICABOOM + complément LorenZone (trous réels) + promos events. */
@@ -193,11 +189,7 @@ export function readAllMythosChecklists(): MythosChecklist[] {
   const events = eventPromosChecklist();
   const official = officialAsChecklists();
   if (official.length) {
-    return [
-      ...official,
-      ...lorenzoneChecklistSupplement(official),
-      ...events,
-    ];
+    return [...official, ...lorenzoneChecklistSupplement(official), ...events];
   }
   return [...lorenzoneChecklists(), ...events];
 }
@@ -221,11 +213,7 @@ export function attestedMythosPrintKeys(): Set<string> {
     const setCode =
       ledger.set?.code?.trim().toLowerCase() || NARUTO_MYTHOS_KS1_SET_CODE;
     for (const card of ledger.cards) {
-      const printKey = mythosPrintKey(
-        setCode,
-        card.number,
-        card.grouping,
-      );
+      const printKey = mythosPrintKey(setCode, card.number, card.grouping);
       if (printKey) keys.add(printKey);
     }
   }
@@ -243,9 +231,7 @@ export function pruneMythosUnattestedPrints(
   const attested = attestedMythosPrintKeys();
   const db = index.openForWrite();
   const rows = db
-    .prepare(
-      `SELECT print_key AS printKey FROM prints`,
-    )
+    .prepare(`SELECT print_key AS printKey FROM prints`)
     .all() as Array<{ printKey: string }>;
 
   const removed: string[] = [];
@@ -284,7 +270,9 @@ export function pruneMythosComingSoonPlaceholders(
   const removed: string[] = [];
   const del = db.prepare(`DELETE FROM prints WHERE print_key = ?`);
   for (const row of rows) {
-    const number = String(row.number ?? "").trim().toLowerCase();
+    const number = String(row.number ?? "")
+      .trim()
+      .toLowerCase();
     const grouping = row.grouping?.trim().toLowerCase() || null;
     let twin: string | null = null;
     for (const alt of [
@@ -336,8 +324,7 @@ export function buildMythosFromLedgers(
       }
       const rarity = card.rarity?.trim() || null;
       const titles =
-        card.titles?.length &&
-        card.titles.some((t) => t.fullName?.trim())
+        card.titles?.length && card.titles.some((t) => t.fullName?.trim())
           ? card.titles
               .filter((t) => t.fullName?.trim())
               .map((t) => ({

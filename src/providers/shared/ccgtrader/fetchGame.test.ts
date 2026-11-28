@@ -24,7 +24,9 @@ describe("ccgtrader site helpers", () => {
   it("queries Directus under /_/items/game with url_title filter", () => {
     const url = ccgtraderGameApiUrl("dragon-ball-super-card-game");
     expect(url).toContain(`${CCGTRADER_API_ORIGIN}/_/items/game?`);
-    expect(url).toContain("filter%5Burl_title%5D%5Beq%5D=dragon-ball-super-card-game");
+    expect(url).toContain(
+      "filter%5Burl_title%5D%5Beq%5D=dragon-ball-super-card-game",
+    );
     expect(url).toContain(`fields=${CCGTRADER_GAME_FIELDS.join(",")}`);
   });
 });

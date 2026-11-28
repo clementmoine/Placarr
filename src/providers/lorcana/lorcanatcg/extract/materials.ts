@@ -19,18 +19,6 @@ const RUNTIME_ROLES: Record<string, string> = {
 const UNIFORM_RE =
   /(?:UNITY_UNIFORM|uniform)\s+(?:mediump\s+|highp\s+|lowp\s+)?(?:vec[234]|float|int|sampler2D)\s+(_\w+)\s*;/g;
 
-const WRAP_MODE: Record<number, string> = {
-  0: "repeat",
-  1: "clamp",
-  2: "mirror",
-  3: "mirrorOnce",
-};
-const FILTER_MODE: Record<number, string> = {
-  0: "point",
-  1: "bilinear",
-  2: "trilinear",
-};
-
 type TextureSettings = {
   wrap: string;
   filter: string;
@@ -38,35 +26,26 @@ type TextureSettings = {
   aniso: number;
 };
 
-type UnityTextureLike = {
-  name?: string;
-  m_Name?: string;
-  m_MipCount?: number;
-  mipCount?: number;
-  m_TextureSettings?: {
-    m_WrapU?: number;
-    m_FilterMode?: number;
-    m_Aniso?: number;
-  };
-  textureSettings?: {
-    wrapU?: number;
-    filterMode?: number;
-    aniso?: number;
-  };
-};
-
 type UnityMaterialLike = {
   name?: string;
   shader?: { pathID?: bigint | number };
   validKeywords?: string[];
   savedProperties?: {
-    texEnvs?: Array<{ key: string; value: { texture: { pathID?: bigint | number } } }>;
+    texEnvs?: Array<{
+      key: string;
+      value: { texture: { pathID?: bigint | number } };
+    }>;
     floats?: Array<{ key: string; value: number }>;
-    colors?: Array<{ key: string; value: { r: number; g: number; b: number; a: number } }>;
+    colors?: Array<{
+      key: string;
+      value: { r: number; g: number; b: number; a: number };
+    }>;
   };
 };
 
-function pathId(ptr: { pathID?: bigint | number } | null | undefined): string | null {
+function pathId(
+  ptr: { pathID?: bigint | number } | null | undefined,
+): string | null {
   const pid = ptr?.pathID;
   if (pid == null || pid === 0 || pid === 0n) return null;
   return String(pid);
@@ -99,29 +78,6 @@ function resolveVariant(
   return candidates.sort((a, b) => a[0] - b[0])[0]![1];
 }
 
-function textureSettings(tex: UnityTextureLike): TextureSettings {
-  const ts = (tex.textureSettings ?? tex.m_TextureSettings) as
-    | {
-        wrapU?: number;
-        m_WrapU?: number;
-        filterMode?: number;
-        m_FilterMode?: number;
-        aniso?: number;
-        m_Aniso?: number;
-      }
-    | undefined;
-  const wrapU = Number(ts?.wrapU ?? ts?.m_WrapU ?? 0);
-  const filter = Number(ts?.filterMode ?? ts?.m_FilterMode ?? 1);
-  const aniso = Number(ts?.aniso ?? ts?.m_Aniso ?? 1);
-  const mips = Number(tex.mipCount ?? tex.m_MipCount ?? 1);
-  return {
-    wrap: WRAP_MODE[wrapU] ?? "repeat",
-    filter: FILTER_MODE[filter] ?? "bilinear",
-    mipmaps: mips > 1,
-    aniso,
-  };
-}
-
 export function buildLorcanaManifest(
   materials: UnityMaterialLike[],
   texturesByPath: Map<string, string>,
@@ -136,7 +92,7 @@ export function buildLorcanaManifest(
   for (const m of materials) {
     const name = String(m.name ?? "");
     const shaderPid = pathId(m.shader);
-    const graph = shaderPid ? shadersByPath.get(shaderPid) ?? "" : "";
+    const graph = shaderPid ? (shadersByPath.get(shaderPid) ?? "") : "";
     if (!graph || !(graph in maps.tilt)) continue;
 
     const keywords = [...(m.validKeywords ?? [])];
@@ -144,11 +100,15 @@ export function buildLorcanaManifest(
     if (!fragment) continue;
     const fragmentTime = resolveVariant(maps.time[graph] ?? {}, keywords);
 
-    let used = fragmentUniforms(readFileSync(path.join(shadersDir, fragment), "utf8"));
+    let used = fragmentUniforms(
+      readFileSync(path.join(shadersDir, fragment), "utf8"),
+    );
     if (fragmentTime) {
       used = new Set([
         ...used,
-        ...fragmentUniforms(readFileSync(path.join(shadersDir, fragmentTime), "utf8")),
+        ...fragmentUniforms(
+          readFileSync(path.join(shadersDir, fragmentTime), "utf8"),
+        ),
       ]);
     }
     for (const baseFrag of [fragment, fragmentTime]) {
@@ -197,19 +157,23 @@ export function buildLorcanaManifest(
       }
     }
 
-    const donor = Object.entries(entry.textures as Record<string, { file?: string }>).find(
+    const donor = Object.entries(
+      entry.textures as Record<string, { file?: string }>,
+    ).find(
       ([slot, binding]) => slot.includes("DistortionTex") && binding.file,
     )?.[1];
     for (const key of unboundTex) {
       if (donor && key.includes("DistortionTex")) {
-        (entry.textures as Record<string, unknown>)[key] = structuredClone(donor);
+        (entry.textures as Record<string, unknown>)[key] =
+          structuredClone(donor);
         continue;
       }
     }
 
     for (const { key, value } of saved?.floats ?? []) {
       if (used.has(key)) {
-        (entry.floats as Record<string, number>)[key] = Math.round(value * 1_000_000) / 1_000_000;
+        (entry.floats as Record<string, number>)[key] =
+          Math.round(value * 1_000_000) / 1_000_000;
       }
     }
     for (const { key, value } of saved?.colors ?? []) {
@@ -239,8 +203,9 @@ export function applyAstcToManifest(
   );
   let patched = 0;
   for (const entry of Object.values(manifest)) {
-    const textures = (entry as { textures?: Record<string, Record<string, unknown>> })
-      .textures;
+    const textures = (
+      entry as { textures?: Record<string, Record<string, unknown>> }
+    ).textures;
     if (!textures) continue;
     for (const binding of Object.values(textures)) {
       if (binding.role || binding.astc) continue;

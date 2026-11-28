@@ -73,7 +73,9 @@ function commonText(values: readonly string[]): string {
   return values.every((value) => value === first) ? first : "";
 }
 
-function rowFromItem(item: BulkLifecycleSourceItem): ItemModalLifecycleFormSlice {
+function rowFromItem(
+  item: BulkLifecycleSourceItem,
+): ItemModalLifecycleFormSlice {
   const presence = coerceItemPresence(item.presence);
   const base = emptyBulkLifecycleForm();
   if (presence === "owned") {

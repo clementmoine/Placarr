@@ -14,10 +14,7 @@
  */
 import { httpGet } from "@/lib/http/httpClient";
 
-import {
-  lorcastPricesFromRaw,
-  type LorcastUsdPrices,
-} from "./prices";
+import { lorcastPricesFromRaw, type LorcastUsdPrices } from "./prices";
 
 const BASE_URL = "https://api.lorcast.com/v0";
 

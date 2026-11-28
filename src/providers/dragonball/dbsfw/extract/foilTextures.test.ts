@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  clientFoilWebpName,
-  isSharedFoilPlateName,
-} from "./foilTextures";
+import { clientFoilWebpName, isSharedFoilPlateName } from "./foilTextures";
 
 describe("clientFoilWebpName", () => {
   it("slugifies Unity names the way existing client-* files are named", () => {

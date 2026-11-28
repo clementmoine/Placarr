@@ -10,15 +10,14 @@
  * 5. Named sample faces (`Carte SP01` / `D-###`) → card `art.deckcardmania`.
  * 6. Dos gallery documented in BACK.md — never overwrite nikita / FR backs.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { packCardDir, packDataDir, packSealedProductsDir } from "@/lib/packPaths";
+import {
+  packCardDir,
+  packDataDir,
+  packSealedProductsDir,
+} from "@/lib/packPaths";
 import {
   primarySealedSlugForSet,
   sealedSlugFromDeckcardmaniaGalleryTitle,
@@ -39,9 +38,7 @@ import {
 } from "./superSerieMembership";
 
 import type { DbsjccPrintCandidate } from "../harvest/chitoroshop";
-import {
-  matchCarddassFrToDbsjccPrint,
-} from "../harvest/carddassFr";
+import { matchCarddassFrToDbsjccPrint } from "../harvest/carddassFr";
 import {
   dbsJccDeckcardmaniaLedgerPath,
   readDeckcardmaniaLedger,
@@ -188,8 +185,7 @@ export async function installDbsJccDeckcardmaniaPackshots(
             Number.parseInt(partN[1]!, 10) >= 6 &&
             Number.parseInt(partN[1]!, 10) <= 10);
         if (allowAlbumPackshot) {
-          const sealedSlug =
-            primarySealedSlugForSet(set) ?? null;
+          const sealedSlug = primarySealedSlugForSet(set) ?? null;
           if (sealedSlug) {
             const productFr = path.join(
               packSealedProductsDir(DBS_JCC_PACK_ID),
@@ -219,13 +215,14 @@ export async function installDbsJccDeckcardmaniaPackshots(
     for (const img of album.gallery) {
       // Skip anonymous exemples for sealed install; keep liste/dos/named/other packaging.
       if (img.kind === "exemple") continue;
-      const safe = img.title
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/\p{M}/gu, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 48) || "gallery";
+      const safe =
+        img.title
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/\p{M}/gu, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 48) || "gallery";
       const dest = path.join(albumDir, `${safe}.jpg`);
       const dl = await downloadToFile(img.url, dest, { force: opts.force });
       if (dl === "written") galleryStaged += 1;

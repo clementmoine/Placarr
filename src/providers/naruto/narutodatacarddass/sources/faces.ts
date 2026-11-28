@@ -118,8 +118,7 @@ export type DataCarddassMercariFace = MercariFaceRow;
 export function dataCarddassMercariIngestFaces(): DataCarddassMercariFace[] {
   return mercariLedger.faces.filter((row) => {
     if (!row.ingest) return false;
-    const hasCurated =
-      "curated" in row && typeof row.curated === "string";
+    const hasCurated = "curated" in row && typeof row.curated === "string";
     const hasUrl = typeof row.url === "string" && row.url.length > 0;
     return hasCurated || hasUrl;
   });

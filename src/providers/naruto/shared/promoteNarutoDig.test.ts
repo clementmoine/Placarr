@@ -67,9 +67,9 @@ describe("promoteNarutoDig stable contentHash", () => {
     expect(promoted.contentHash).toBe(contentHash);
     expect(existsSync(staging)).toBe(false);
 
-    expect(
-      narutoDigArtefactFresh({ packId, artefactId, contentHash }),
-    ).toBe(true);
+    expect(narutoDigArtefactFresh({ packId, artefactId, contentHash })).toBe(
+      true,
+    );
     expect(
       narutoDigArtefactFresh({
         packId,

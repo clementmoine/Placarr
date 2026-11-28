@@ -112,12 +112,7 @@ export const CONTENT_TYPE_PROFILES: Record<ContentType, ContentTypeProfile> = {
   musics: {
     domain: "music",
     identity: ["barcode", "title"],
-    characteristicFields: [
-      "tracksCount",
-      "releaseDate",
-      "authors",
-      "imageUrl",
-    ],
+    characteristicFields: ["tracksCount", "releaseDate", "authors", "imageUrl"],
   },
   books: {
     domain: "print",

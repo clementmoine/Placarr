@@ -55,6 +55,7 @@ function MentionChip({
       packId,
       mention.kind,
       mention.id,
+      mention.label,
     ],
     enabled: canFetch,
     staleTime: 60_000,
@@ -125,9 +126,7 @@ function MentionChip({
           />
         ) : (
           <p className="text-[11px] text-muted-foreground">
-            {preview?.found === false
-              ? "Aperçu indisponible"
-              : "Chargement…"}
+            {preview?.found === false ? "Aperçu indisponible" : "Chargement…"}
           </p>
         )}
         <p className="text-[11px] font-medium leading-snug">
@@ -155,15 +154,16 @@ export function StoryBodyWithMentions({
 }) {
   const segments = parseStoryMentions(body);
   const enablePreview = Boolean(packId);
-  const [printEnlarge, setPrintEnlarge] = useState<MentionPreview | null>(
+  const [printEnlarge, setPrintEnlarge] = useState<MentionPreview | null>(null);
+  const [sealedEnlarge, setSealedEnlarge] = useState<CatalogueSealedRow | null>(
     null,
   );
-  const [sealedEnlarge, setSealedEnlarge] =
-    useState<CatalogueSealedRow | null>(null);
 
   return (
     <>
-      <p className={cn("whitespace-pre-wrap text-sm leading-relaxed", className)}>
+      <p
+        className={cn("whitespace-pre-wrap text-sm leading-relaxed", className)}
+      >
         {segments.map((seg, i) =>
           seg.type === "text" ? (
             <span key={`t-${i}`}>{seg.value}</span>

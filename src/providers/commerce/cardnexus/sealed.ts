@@ -94,11 +94,7 @@ export async function listSealedForExpansionId(
     if (opts?.gameId) body.gameFilters = { game: opts.gameId };
     if (cursor) body.cursor = cursor;
 
-    const res = await cardnexusPost<SearchPage>(
-      "/products/search",
-      body,
-      opts,
-    );
+    const res = await cardnexusPost<SearchPage>("/products/search", body, opts);
     const rows = res?.data ?? [];
     for (const hit of rows) {
       if (hit.productType && hit.productType !== "sealed") continue;

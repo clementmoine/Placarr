@@ -12,7 +12,6 @@
  * le champ reste vide plutôt que deviné.
  */
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 

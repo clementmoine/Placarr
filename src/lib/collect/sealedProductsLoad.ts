@@ -11,9 +11,7 @@ import {
   type BuyProduct,
   type ProductBehavior,
 } from "@/core/collect/buyAdvice";
-import type {
-  ContainmentProduct,
-} from "@/core/collect/sealedContainment";
+import type { ContainmentProduct } from "@/core/collect/sealedContainment";
 import type { VirtualProductView } from "@/core/collect/sealedLifecycle";
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
 import { existsSync, readFileSync } from "node:fs";
@@ -39,7 +37,10 @@ function printKeys(links: readonly SealedPrintLink[]): string[] {
 
 function sealedEntryRank(
   key: string,
-  entry: Pick<SealedProductEntry, "image" | "contentsKnown" | "guaranteedPrints">,
+  entry: Pick<
+    SealedProductEntry,
+    "image" | "contentsKnown" | "guaranteedPrints"
+  >,
 ): number {
   let score = 0;
   /*
@@ -125,9 +126,7 @@ export function toBuyProduct(entry: SealedProductEntry): BuyProduct {
       const slug = link.slug?.trim();
       if (!slug) return null;
       const qty =
-        typeof link.qty === "number" && link.qty > 0
-          ? Math.floor(link.qty)
-          : 1;
+        typeof link.qty === "number" && link.qty > 0 ? Math.floor(link.qty) : 1;
       return { slug, qty };
     })
     .filter((row): row is { slug: string; qty: number } => row != null);
@@ -185,9 +184,7 @@ export function toContainmentProduct(
 }
 
 /** Projection buyAdvice (garanties / preview comme avant). */
-export function loadBuyProducts(
-  pack: string | null | undefined,
-): BuyProduct[] {
+export function loadBuyProducts(pack: string | null | undefined): BuyProduct[] {
   return withContainerPackSizes(
     loadSealedProductEntries(pack).map(toBuyProduct),
   );

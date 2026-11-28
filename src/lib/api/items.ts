@@ -145,10 +145,13 @@ export const getItemContainment = (
   options?: { shelfId?: string | null },
 ): Promise<{
   childId: string;
-  childRef: { kind: "sealed"; slug: string; skuKey: string } | {
-    kind: "card";
-    printKey: string;
-  } | null;
+  childRef:
+    | { kind: "sealed"; slug: string; skuKey: string }
+    | {
+        kind: "card";
+        printKey: string;
+      }
+    | null;
   currentParent: {
     id: string;
     name: string;

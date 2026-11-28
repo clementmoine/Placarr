@@ -34,10 +34,7 @@ const CARD_IDENTIFIER_RE =
 const SET_ID_RE = /^set(\d+)$/i;
 const QUEST_ID_RE = /^quest(\d+)$/i;
 
-const COLOR_LABELS: Record<
-  string,
-  Partial<Record<LorcanaLanguage, string>>
-> = {
+const COLOR_LABELS: Record<string, Partial<Record<LorcanaLanguage, string>>> = {
   AMBER: { fr: "Ambre", en: "Amber" },
   AMETHYST: { fr: "Améthyste", en: "Amethyst" },
   EMERALD: { fr: "Émeraude", en: "Emerald" },
@@ -199,7 +196,11 @@ function text(value: unknown): string | null {
 
 function numberOrNull(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() && !Number.isNaN(Number(value))) {
+  if (
+    typeof value === "string" &&
+    value.trim() &&
+    !Number.isNaN(Number(value))
+  ) {
     return Number(value);
   }
   return null;
@@ -292,9 +293,7 @@ function pickVariants(variants: OfficialCatalogVariant[]): {
   const maskSource = foiled?.foilMaskUrl ? foiled : regular;
   const foilTypes = [
     ...new Set(
-      variants
-        .map((v) => v.foilType)
-        .filter((v): v is string => Boolean(v)),
+      variants.map((v) => v.foilType).filter((v): v is string => Boolean(v)),
     ),
   ];
   const hot = regular?.hotFoilColor ?? foiled?.hotFoilColor ?? null;
@@ -308,9 +307,7 @@ function pickVariants(variants: OfficialCatalogVariant[]): {
   };
 }
 
-export function parseOfficialCatalogCards(
-  raw: unknown,
-): OfficialCatalogCard[] {
+export function parseOfficialCatalogCards(raw: unknown): OfficialCatalogCard[] {
   if (!raw || typeof raw !== "object") return [];
   const cards = (raw as { cards?: unknown }).cards;
   if (!cards || typeof cards !== "object") return [];
@@ -325,7 +322,10 @@ export function parseOfficialCatalogCards(
       if (!name || !cardIdentifier) continue;
       const variantsRaw = Array.isArray(row.variants) ? row.variants : [];
       const variants: OfficialCatalogVariant[] = variantsRaw
-        .filter((v): v is Record<string, unknown> => Boolean(v) && typeof v === "object")
+        .filter(
+          (v): v is Record<string, unknown> =>
+            Boolean(v) && typeof v === "object",
+        )
         .map((v) => ({
           variantId: text(v.variant_id),
           detailImageUrl: httpsUrl(v.detail_image_url),
@@ -360,9 +360,7 @@ export function parseOfficialCatalogCards(
   return out;
 }
 
-export function parseOfficialSetNames(
-  raw: unknown,
-): Map<string, string> {
+export function parseOfficialSetNames(raw: unknown): Map<string, string> {
   const out = new Map<string, string>();
   if (!raw || typeof raw !== "object") return out;
   const list = (raw as { card_sets?: unknown }).card_sets;
@@ -438,9 +436,7 @@ export function toOfficialCatalogFillPrint(
     promoGrouping: parsed.promoGrouping,
     setCardCount: parsed.setCardCount,
     providerId:
-      card.cultureInvariantId != null
-        ? String(card.cultureInvariantId)
-        : null,
+      card.cultureInvariantId != null ? String(card.cultureInvariantId) : null,
     fullName,
     name: card.name,
     version,

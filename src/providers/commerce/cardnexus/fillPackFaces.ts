@@ -14,10 +14,7 @@ import { parsePrintKey } from "@/core/identify/printKey";
 import { packCardsDir, packCatalogDb } from "@/lib/packPaths";
 
 import { cardnexusApiKey } from "./client";
-import {
-  fillCardnexusFaces,
-  type CardnexusFaceFillReport,
-} from "./fillFaces";
+import { fillCardnexusFaces, type CardnexusFaceFillReport } from "./fillFaces";
 import { cardnexusGameIdForPrintGame } from "./games";
 
 export type CardnexusPackFillReport = CardnexusFaceFillReport & {
@@ -283,17 +280,15 @@ function upsertPackArtBasenames(
 /**
  * Download CardNexus faces for catalogue gaps and upsert `print_assets.art`.
  */
-export async function fillCardnexusPackFaces(
-  opts: {
-    packId: string;
-    printGame: string;
-    force?: boolean;
-    languages?: readonly string[];
-    setIds?: readonly string[];
-    limit?: number;
-    onProgress?: (done: number, total: number) => void;
-  },
-): Promise<CardnexusPackFillReport> {
+export async function fillCardnexusPackFaces(opts: {
+  packId: string;
+  printGame: string;
+  force?: boolean;
+  languages?: readonly string[];
+  setIds?: readonly string[];
+  limit?: number;
+  onProgress?: (done: number, total: number) => void;
+}): Promise<CardnexusPackFillReport> {
   const empty: CardnexusPackFillReport = {
     packId: opts.packId,
     printGame: opts.printGame,
@@ -441,10 +436,8 @@ export function withCardnexusPackFacesStep<T>(
         .filter(Boolean);
     });
     const skipAll = skipTokens.includes("cardnexus");
-    const skipFaces =
-      skipAll || skipTokens.includes("faces-cardnexus");
-    const skipSealed =
-      skipAll || skipTokens.includes("sealed-cardnexus");
+    const skipFaces = skipAll || skipTokens.includes("faces-cardnexus");
+    const skipSealed = skipAll || skipTokens.includes("sealed-cardnexus");
     const onLog = opts.onLog ?? ((line: string) => console.log(line));
     if (!skipFaces) {
       await runCardnexusPackFacesStep({

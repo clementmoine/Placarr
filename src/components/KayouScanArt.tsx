@@ -39,11 +39,6 @@ export function KayouScanArt({
   const sizeRef = useRef({ w: 0, h: 0 });
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    cropRef.current = scanCrop;
-    if (loaded) applyLayoutRef.current();
-  }, [scanCrop, loaded]);
-
   const applyLayout = useCallback(() => {
     const img = imgRef.current;
     const natural = naturalRef.current;
@@ -70,10 +65,10 @@ export function KayouScanArt({
     img.style.top = `${layout.top}px`;
   }, []);
 
-  const applyLayoutRef = useRef(applyLayout);
   useEffect(() => {
-    applyLayoutRef.current = applyLayout;
-  }, [applyLayout]);
+    cropRef.current = scanCrop;
+    if (loaded) applyLayout();
+  }, [scanCrop, loaded, applyLayout]);
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
@@ -84,18 +79,14 @@ export function KayouScanArt({
         const cr = entry.contentRect;
         sizeRef.current = { w: cr.width, h: cr.height };
       }
-      applyLayoutRef.current();
+      applyLayout();
     });
     ro.observe(wrapper);
     const rect = wrapper.getBoundingClientRect();
     sizeRef.current = { w: rect.width, h: rect.height };
 
     return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (loaded) applyLayoutRef.current();
-  }, [loaded]);
+  }, [applyLayout]);
 
   return (
     <div
@@ -156,7 +147,7 @@ export function KayouScanArt({
               sizeRef.current = { w: rect.width, h: rect.height };
             }
           }
-          applyLayoutRef.current();
+          applyLayout();
         }}
       />
     </div>

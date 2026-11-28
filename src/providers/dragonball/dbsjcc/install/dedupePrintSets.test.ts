@@ -42,15 +42,13 @@ describe("strip collapsed art letters", () => {
     expect(stripDbsjccArtLetterFromPrintKey("dbsjcc:part1-d0007a")).toBe(
       "dbsjcc:part1-d0007",
     );
-    expect(
-      stripDbsjccArtLetterFromPrintKey("dbsjcc:part4-d0250b-kaio"),
-    ).toBe("dbsjcc:part4-d0250-kaio");
+    expect(stripDbsjccArtLetterFromPrintKey("dbsjcc:part4-d0250b-kaio")).toBe(
+      "dbsjcc:part4-d0250-kaio",
+    );
     expect(
       stripDbsjccArtLetterFromAssetUrl(
         "/assets/dragonball/jcc/cards/fr/part1/d0007a/art.dbzcollection.jpg",
       ),
-    ).toBe(
-      "/assets/dragonball/jcc/cards/fr/part1/d0007/art.dbzcollection.jpg",
-    );
+    ).toBe("/assets/dragonball/jcc/cards/fr/part1/d0007/art.dbzcollection.jpg");
   });
 });

@@ -17,12 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { httpGet } from "@/lib/http/httpClient";
 import { softRetryNull } from "@/lib/http/softRetry";
 import { toLosslessWebp } from "@/lib/media/losslessWebp";
-import {
-  packCardDir,
-  packCardsDir,
-  packLogsDir,
-  packStagingDir,
-} from "@/lib/packPaths";
+import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import type {
   LocalPrintAssetWrite,
@@ -115,7 +110,8 @@ export function promoteAndPurgePunkRecordsStaging(opts?: {
   stagingDir?: string;
 }): { purged: boolean; contentHash: string | null } {
   const staging = opts?.stagingDir ?? onepiecePunkStagingDir();
-  const contentHash = punkRecordsContentHash(staging) ?? punkRecordsContentHash();
+  const contentHash =
+    punkRecordsContentHash(staging) ?? punkRecordsContentHash();
   if (!contentHash) return { purged: false, contentHash: null };
   ensurePunkRecordsDurable(staging);
   recordCatalogPromoteAndPurgeStaging({
@@ -142,14 +138,10 @@ function decodeHtmlName(raw: string): string {
 /**
  * Parse `cards_by_id.json` — clés = id Bandai (`OP01-001_p1`).
  */
-export function parsePunkRecordsCardsById(
-  json: unknown,
-): PunkRecordsCard[] {
+export function parsePunkRecordsCardsById(json: unknown): PunkRecordsCard[] {
   if (!json || typeof json !== "object" || Array.isArray(json)) return [];
   const out: PunkRecordsCard[] = [];
-  for (const [cardId, row] of Object.entries(
-    json as Record<string, unknown>,
-  )) {
+  for (const [cardId, row] of Object.entries(json as Record<string, unknown>)) {
     if (!row || typeof row !== "object") continue;
     const rec = row as Record<string, unknown>;
     const id =
@@ -266,15 +258,19 @@ export function buildOnepiecePrintWrites(
 }
 
 async function downloadJson(url: string): Promise<unknown | null> {
-  return softRetryNull(async () => {
-    const res = await httpGet<unknown>(url, {
-      headers: { "User-Agent": UA, Accept: "application/json" },
-      timeout: 120_000,
-      noDedup: true,
-      validateStatus: (s: number) => s === 200,
-    });
-    return res.data ?? null;
-  }, 4, 800);
+  return softRetryNull(
+    async () => {
+      const res = await httpGet<unknown>(url, {
+        headers: { "User-Agent": UA, Accept: "application/json" },
+        timeout: 120_000,
+        noDedup: true,
+        validateStatus: (s: number) => s === 200,
+      });
+      return res.data ?? null;
+    },
+    4,
+    800,
+  );
 }
 
 async function downloadImage(
@@ -406,9 +402,9 @@ export async function listOnepieceRemoteSets(opts?: {
  * Titleless parallel keys (`…-pN`) inherit the base print's titles.
  * Ghost parallels minted outside punk-records still get a name this way.
  */
-export function densifyOnepieceParallelTitles(
-  index: LocalPrintsIndex,
-): { filled: number } {
+export function densifyOnepieceParallelTitles(index: LocalPrintsIndex): {
+  filled: number;
+} {
   const dbPath = index.dbPath();
   if (!existsSync(dbPath)) return { filled: 0 };
 
@@ -528,9 +524,7 @@ export async function installOnepieceBandaiFaces(
     ? new Set(opts.sets.map((s) => s.trim().toLowerCase()).filter(Boolean))
     : null;
   const keyFilter = opts.printKeys?.length
-    ? new Set(
-        opts.printKeys.map((k) => k.trim().toLowerCase()).filter(Boolean),
-      )
+    ? new Set(opts.printKeys.map((k) => k.trim().toLowerCase()).filter(Boolean))
     : null;
   const byKeyLang = new Map<string, PunkRecordsCard>();
   for (const locale of locales) {
@@ -558,7 +552,9 @@ export async function installOnepieceBandaiFaces(
       .map((title) => ({ row, title })),
   );
   const total = titleSlots.length;
-  console.log(`   faces — ${total} slot${total === 1 ? "" : "s"} (tirages × langues)`);
+  console.log(
+    `   faces — ${total} slot${total === 1 ? "" : "s"} (tirages × langues)`,
+  );
 
   const progressEvery = total <= 250 ? 25 : 250;
   const maybeProgress = () => {
@@ -570,71 +566,71 @@ export async function installOnepieceBandaiFaces(
   };
 
   for (const { row, title } of titleSlots) {
-      processed += 1;
-      const disk = cardDiskIdFromPrintKey(row.printKey, title.lang);
-      if (!disk) {
-        fail += 1;
-        maybeProgress();
-        continue;
-      }
-      // Contrat universel : cards/{lang}/{set}/{card}/ (pas set/lang).
-      const destDir = packCardDir(ONEPIECE_PACK_ID, disk);
-      mkdirSync(destDir, { recursive: true });
-      const art = `art.${SOURCE_ID}.webp`;
-      const dest = path.join(destDir, art);
-      if (!opts.force && existsSync(dest)) {
-        skip += 1;
-        assets.push({
-          printKey: row.printKey,
-          lang: title.lang,
-          art,
-          sourceUrl:
-            byKeyLang.get(`${row.printKey}:${title.lang}`)?.imgUrl ??
-            row.sourceUrl,
-        });
-        maybeProgress();
-        continue;
-      }
-
-      const preferred =
-        byKeyLang.get(`${row.printKey}:${title.lang}`) ??
-        [...byKeyLang.entries()].find(([k]) =>
-          k.startsWith(`${row.printKey}:`),
-        )?.[1];
-      const imgUrl = preferred?.imgUrl ?? row.sourceUrl;
-      if (!imgUrl) {
-        fail += 1;
-        maybeProgress();
-        continue;
-      }
-      const referer = imgUrl.includes("fr.onepiece")
-        ? "https://fr.onepiece-cardgame.com/cardlist/"
-        : imgUrl.includes("en.onepiece")
-          ? "https://en.onepiece-cardgame.com/cardlist/"
-          : "https://www.onepiece-cardgame.com/cardlist/";
-      const buf = await downloadImage(imgUrl, referer);
-      if (!buf) {
-        fail += 1;
-        maybeProgress();
-        continue;
-      }
-      // Bandai sert du PNG (EN) ou du WebP (FR) — on normalise en lossless WebP.
-      try {
-        writeFileSync(dest, await toLosslessWebp(buf));
-      } catch {
-        fail += 1;
-        maybeProgress();
-        continue;
-      }
-      faces += 1;
+    processed += 1;
+    const disk = cardDiskIdFromPrintKey(row.printKey, title.lang);
+    if (!disk) {
+      fail += 1;
+      maybeProgress();
+      continue;
+    }
+    // Contrat universel : cards/{lang}/{set}/{card}/ (pas set/lang).
+    const destDir = packCardDir(ONEPIECE_PACK_ID, disk);
+    mkdirSync(destDir, { recursive: true });
+    const art = `art.${SOURCE_ID}.webp`;
+    const dest = path.join(destDir, art);
+    if (!opts.force && existsSync(dest)) {
+      skip += 1;
       assets.push({
         printKey: row.printKey,
         lang: title.lang,
         art,
-        sourceUrl: imgUrl,
+        sourceUrl:
+          byKeyLang.get(`${row.printKey}:${title.lang}`)?.imgUrl ??
+          row.sourceUrl,
       });
       maybeProgress();
-      if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+      continue;
+    }
+
+    const preferred =
+      byKeyLang.get(`${row.printKey}:${title.lang}`) ??
+      [...byKeyLang.entries()].find(([k]) =>
+        k.startsWith(`${row.printKey}:`),
+      )?.[1];
+    const imgUrl = preferred?.imgUrl ?? row.sourceUrl;
+    if (!imgUrl) {
+      fail += 1;
+      maybeProgress();
+      continue;
+    }
+    const referer = imgUrl.includes("fr.onepiece")
+      ? "https://fr.onepiece-cardgame.com/cardlist/"
+      : imgUrl.includes("en.onepiece")
+        ? "https://en.onepiece-cardgame.com/cardlist/"
+        : "https://www.onepiece-cardgame.com/cardlist/";
+    const buf = await downloadImage(imgUrl, referer);
+    if (!buf) {
+      fail += 1;
+      maybeProgress();
+      continue;
+    }
+    // Bandai sert du PNG (EN) ou du WebP (FR) — on normalise en lossless WebP.
+    try {
+      writeFileSync(dest, await toLosslessWebp(buf));
+    } catch {
+      fail += 1;
+      maybeProgress();
+      continue;
+    }
+    faces += 1;
+    assets.push({
+      printKey: row.printKey,
+      lang: title.lang,
+      art,
+      sourceUrl: imgUrl,
+    });
+    maybeProgress();
+    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
   }
 
   if (assets.length) index.writeAssets(assets);

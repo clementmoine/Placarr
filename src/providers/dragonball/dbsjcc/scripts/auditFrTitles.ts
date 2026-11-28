@@ -7,15 +7,11 @@
  *   pnpm exec tsx …/auditFrTitles.ts --harvest-dbzc --sets part1,part2
  */
 import { writeFileSync } from "node:fs";
-import path from "node:path";
 
 import { auditDbsjccFrTitles } from "../audit/titleSources";
 import { harvestCarddassFrDbzNames } from "../harvest/carddassFrNames";
 import { harvestDbzcollectionNames } from "../harvest/dbzcollectionNames";
-import {
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { dbsJccSyncedSourcePath } from "../pack";
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
@@ -24,9 +20,14 @@ async function main(): Promise<void> {
     console.log(`── carddass.fr names — ${out.names} → ${out.path}`);
   }
   if (argv.includes("--harvest-dbzc")) {
-    const setsArg = argv.find((a) => a.startsWith("--sets="))?.slice("--sets=".length);
+    const setsArg = argv
+      .find((a) => a.startsWith("--sets="))
+      ?.slice("--sets=".length);
     const setCodes = setsArg
-      ? setsArg.split(",").map((s) => s.trim()).filter(Boolean)
+      ? setsArg
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
       : undefined;
     const out = await harvestDbzcollectionNames({ setCodes });
     console.log(

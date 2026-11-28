@@ -11,11 +11,14 @@ import {
   reconcileNarutoFrChecklistSet,
   resolveNarutoLedgerPrintKeys,
   resolveNarutoLedgerPrintTarget,
-  narutoNumbersEqual,
 } from "../identity";
 import { goatCdnOriginal } from "../sources/packshots";
 import { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import { cardTypeFromCollectorNumber, parseEnCcgPrintedRef, carddasJpVolumeSetCode } from "./bandai";
+import {
+  cardTypeFromCollectorNumber,
+  parseEnCcgPrintedRef,
+  carddasJpVolumeSetCode,
+} from "./bandai";
 import { colekaCarddassPrefixToCollector } from "./coleka";
 import { decodeNarutoHtmlEntities } from "../pipeline";
 import fansetEnTitles from "../curated/sources/fanset-en-titles.json";
@@ -26,7 +29,9 @@ import { readNarutoCarddassSyncedSource } from "../syncedSources";
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
 const ledger = readNarutoCarddassSyncedSource("narutocards-ca.json");
-const vintageNarutoCcg = readNarutoCarddassSyncedSource("vintage-naruto-ccg.json");
+const vintageNarutoCcg = readNarutoCarddassSyncedSource(
+  "vintage-naruto-ccg.json",
+);
 const curated = readNarutoCarddassSyncedSource("cardgameclub-it-cardlist.json");
 
 export const NARUTO_STAGING_DRIVE = path.join("staging", "naruto-ccg-drive");
@@ -368,7 +373,11 @@ export function mergeGoatEnCcgCardsIntoIndex(input: {
   const rarityFilled: string[] = [];
 
   for (const row of input.cards) {
-    const target = resolveNarutoLedgerPrintTarget(row.number, row.setCode, prints);
+    const target = resolveNarutoLedgerPrintTarget(
+      row.number,
+      row.setCode,
+      prints,
+    );
     if (!target) continue;
     const printKey = target.printKey;
     const diskId = narutoDiskCardId(row.number) ?? row.number;
@@ -547,7 +556,9 @@ export function parseHinokunianTable(html: string): HinokunianCard[] {
       ...row[1]!.matchAll(/<T[DH][^>]*>([\s\S]*?)<\/T[DH]>/gi),
     ].map((m) => cellText(m[1]!));
     if (!cells.length) continue;
-    const refAt = cells.findIndex((c) => hinokunian_REF_RE.test(toHalfWidth(c)));
+    const refAt = cells.findIndex((c) =>
+      hinokunian_REF_RE.test(toHalfWidth(c)),
+    );
     if (refAt < 0) continue;
     const card: HinokunianCard = {
       printed: toHalfWidth(cells[refAt]!),
@@ -639,7 +650,8 @@ export type CardgameclubItFace = CardgameclubItCard & {
   imageUrl: string;
 };
 
-const cardgameclubIt_DATA_NAME_RE = /data-name="((?:NI|TE|TA|ST|CL)[-\s]?\d{1,3}\s+[^"]+)"/gi;
+const cardgameclubIt_DATA_NAME_RE =
+  /data-name="((?:NI|TE|TA|ST|CL)[-\s]?\d{1,3}\s+[^"]+)"/gi;
 
 const LINK_TITLE_RE =
   /product-item-link[^>]*>\s*((?:NI|TE|TA|ST|CL)[-\s]?\d{1,3}\s+[^<]{2,120})\s*</gi;
@@ -822,8 +834,7 @@ export type PrimegameItCard = {
   expansionId: number;
 };
 
-const EXPANSION_LINK_RE =
-  /href="\/Single\/Naruto\/(\d+)\/([^"]+)"/gi;
+const EXPANSION_LINK_RE = /href="\/Single\/Naruto\/(\d+)\/([^"]+)"/gi;
 
 /** Primegame expansion ids observed 2026-09-02 — same rubrics as cardgame-club Wayback. */
 export const PRIMEGAME_IT_EXPANSION_SET: Record<number, string | null> = {
@@ -844,8 +855,7 @@ const primegameIt_TITLE_RE =
 const PRODUCT_BLOCK_RE =
   /<div class="product-item[^"]*"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/gi;
 
-const PRODUCT_LINK_RE =
-  /href="(\/Product\/(\d+)\/[^"]+)"/i;
+const PRODUCT_LINK_RE = /href="(\/Product\/(\d+)\/[^"]+)"/i;
 
 const PRODUCT_NAME_RE =
   /<div class="product-name"><a[^>]*>([^<]+)<\/a><\/div>/i;
@@ -862,7 +872,6 @@ export function parsePrimegameExpansions(html: string): PrimegameItExpansion[] {
   for (const match of html.matchAll(EXPANSION_LINK_RE)) {
     const expansionId = Number(match[1]);
     if (!Number.isFinite(expansionId)) continue;
-    const slug = match[2]!.replace(/_/g, " ").trim();
     const name = decodeURIComponent(match[2]!.replace(/_/g, " "));
     byId.set(expansionId, {
       expansionId,
@@ -882,7 +891,10 @@ export function parsePrimegameSinglesResultCount(html: string): number {
 export function parsePrimegameProductTitle(
   raw: string,
   setCode: string,
-): Omit<PrimegameItCard, "productId" | "productUrl" | "thumbUrl" | "expansionId"> | null {
+): Omit<
+  PrimegameItCard,
+  "productId" | "productUrl" | "thumbUrl" | "expansionId"
+> | null {
   const cleaned = raw.replace(/\s+/g, " ").trim();
   const m = primegameIt_TITLE_RE.exec(cleaned);
   if (!m) return null;
@@ -1804,7 +1816,7 @@ function normalizeCollectorsCometPrintedRef(raw: string): string | null {
     /^(NUS|JUS|MUS|CUS|PRUS)-(\d{1,4}[A-Z]?)$/i.exec(trimmed);
   if (!m) return null;
   let letter = m[1]!.toUpperCase();
-  let digits = m[2]!;
+  const digits = m[2]!;
   if (/^NUS$/i.test(letter)) {
     letter = "N";
     return `N-US-${digits.replace(/[^\d]/g, "")}`;
@@ -1826,7 +1838,9 @@ function normalizeCollectorsCometPrintedRef(raw: string): string | null {
     return `PR-US-${digits.replace(/[^\d]/g, "")}`;
   }
   const us = /US/i.test(m[0]!);
-  return us ? `${letter}-US-${digits.replace(/[^\d]/g, "")}` : `${letter}-${digits}`;
+  return us
+    ? `${letter}-US-${digits.replace(/[^\d]/g, "")}`
+    : `${letter}-${digits}`;
 }
 
 export function parseCollectorsCometProduct(
@@ -1861,9 +1875,6 @@ export function mergeCollectorsCometIntoIndex(input: {
 } {
   const prints = [...input.prints];
   const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
   const titleKeys = new Set(
     titles.map(
       (t) =>
@@ -1911,7 +1922,8 @@ const FANSET_DISK_NUMBERS = new Set(
 
 /** Drive fanset collectors (C/N/M/J 5000+ ledger) — not Bandai cardboard. */
 export function isNarutoFansetCollector(diskId: string): boolean {
-  const id = narutoDiskCardId(diskId)?.toLowerCase() ?? diskId.trim().toLowerCase();
+  const id =
+    narutoDiskCardId(diskId)?.toLowerCase() ?? diskId.trim().toLowerCase();
   if (!id) return false;
   if (FANSET_DISK_NUMBERS.has(id)) return true;
   const bare = id.replace(/-(?:promo|prerelease|cdf)$/i, "");
@@ -1946,7 +1958,8 @@ export function mergeFansetEnTitlesIntoIndex(input: {
       (printKey) => printKeys.has(printKey),
     );
     if (!keys.length) {
-      const diskId = narutoDiskCardId(row.number) ?? row.number.trim().toLowerCase();
+      const diskId =
+        narutoDiskCardId(row.number) ?? row.number.trim().toLowerCase();
       const printKey = mintNarutoPrintKey(diskId, "fanset");
       if (!printKey || printKeys.has(printKey)) continue;
       prints.push({

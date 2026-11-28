@@ -28,7 +28,10 @@ export type NikitaDbcCard = {
 function normalizePrinted(
   raw: string,
 ): { printed: string; number: string } | null {
-  const m = raw.trim().toUpperCase().match(/^(D|SP)-?(\d+)$/);
+  const m = raw
+    .trim()
+    .toUpperCase()
+    .match(/^(D|SP)-?(\d+)$/);
   if (!m) return null;
   const prefix = m[1]!;
   const n = Number.parseInt(m[2]!, 10);

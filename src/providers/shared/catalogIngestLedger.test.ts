@@ -18,21 +18,35 @@ function ledgerWith(promotedAt: string) {
 describe("catalogArtefactIsFreshWithin", () => {
   it("is true when hash matches and age < maxAge", () => {
     const l = ledgerWith(new Date(NOW.getTime() - HOUR).toISOString());
-    expect(catalogArtefactIsFreshWithin(l, "a", "h", 12 * HOUR, NOW)).toBe(true);
+    expect(catalogArtefactIsFreshWithin(l, "a", "h", 12 * HOUR, NOW)).toBe(
+      true,
+    );
   });
 
   it("is false when hash matches but age >= maxAge", () => {
     const l = ledgerWith(new Date(NOW.getTime() - 12 * HOUR).toISOString());
-    expect(catalogArtefactIsFreshWithin(l, "a", "h", 12 * HOUR, NOW)).toBe(false);
+    expect(catalogArtefactIsFreshWithin(l, "a", "h", 12 * HOUR, NOW)).toBe(
+      false,
+    );
     expect(catalogArtefactIsFresh(l, "a", "h")).toBe(true); // hash-only unchanged
   });
 
   it("is false on hash mismatch, missing entry or bad date", () => {
     const l = ledgerWith(NOW.toISOString());
-    expect(catalogArtefactIsFreshWithin(l, "a", "x", 12 * HOUR, NOW)).toBe(false);
-    expect(catalogArtefactIsFreshWithin(l, "nope", "h", 12 * HOUR, NOW)).toBe(false);
+    expect(catalogArtefactIsFreshWithin(l, "a", "x", 12 * HOUR, NOW)).toBe(
+      false,
+    );
+    expect(catalogArtefactIsFreshWithin(l, "nope", "h", 12 * HOUR, NOW)).toBe(
+      false,
+    );
     expect(
-      catalogArtefactIsFreshWithin(ledgerWith("garbage"), "a", "h", 12 * HOUR, NOW),
+      catalogArtefactIsFreshWithin(
+        ledgerWith("garbage"),
+        "a",
+        "h",
+        12 * HOUR,
+        NOW,
+      ),
     ).toBe(false);
   });
 });

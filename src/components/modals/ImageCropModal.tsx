@@ -91,6 +91,8 @@ export function ImageCropModal({
   const [quad, setQuad] = useState<[Point2, Point2, Point2, Point2] | null>(
     null,
   );
+  /** Taille native de l'image affichée, pour le viewBox de l'overlay libre. */
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,8 +121,7 @@ export function ImageCropModal({
           url: string;
           suggestion: CropSuggestion | null;
           current:
-            | (CropSuggestion & { kind?: string; points?: Point2[] })
-            | null;
+            (CropSuggestion & { kind?: string; points?: Point2[] }) | null;
         };
         if (cancelled) return;
         setSourceUrl(data.url);
@@ -184,6 +185,7 @@ export function ImageCropModal({
     (event: React.SyntheticEvent<HTMLImageElement>) => {
       const image = event.currentTarget;
       imageRef.current = image;
+      setNatural({ w: image.naturalWidth, h: image.naturalHeight });
 
       if (mode === "free") {
         if (!quad) {
@@ -306,7 +308,6 @@ export function ImageCropModal({
     setIsSaving(true);
     setError(null);
     try {
-
       const response = await fetch("/api/images/crop", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -399,7 +400,9 @@ export function ImageCropModal({
                 onClick={() => setMode("rect")}
                 disabled={isSaving}
                 className={`h-10 px-3 text-sm font-bold cursor-pointer ${
-                  mode === "rect" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent"
+                  mode === "rect"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-card hover:bg-accent"
                 }`}
               >
                 {t("items.cropImage.modeRect")}
@@ -418,7 +421,9 @@ export function ImageCropModal({
                 disabled={isSaving}
                 title={t("items.cropImage.modeFreeHint")}
                 className={`h-10 px-3 text-sm font-bold cursor-pointer ${
-                  mode === "free" ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent"
+                  mode === "free"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-card hover:bg-accent"
                 }`}
               >
                 {t("items.cropImage.modeFree")}
@@ -476,27 +481,24 @@ export function ImageCropModal({
               className="max-h-[55vh] w-auto select-none"
               draggable={false}
             />
-            {quad && imageRef.current && (
+            {quad && natural && (
               <svg
                 className="pointer-events-none absolute inset-0 h-full w-full"
-                viewBox={`0 0 ${imageRef.current.naturalWidth} ${imageRef.current.naturalHeight}`}
+                viewBox={`0 0 ${natural.w} ${natural.h}`}
                 preserveAspectRatio="none"
               >
                 <polygon
                   points={quad.map((p) => `${p.x},${p.y}`).join(" ")}
                   fill="rgba(59,130,246,0.15)"
                   stroke="rgb(59,130,246)"
-                  strokeWidth={Math.max(
-                    2,
-                    imageRef.current.naturalWidth / 200,
-                  )}
+                  strokeWidth={Math.max(2, natural.w / 200)}
                 />
                 {quad.map((p, index) => (
                   <circle
                     key={index}
                     cx={p.x}
                     cy={p.y}
-                    r={Math.max(10, imageRef.current!.naturalWidth / 40)}
+                    r={Math.max(10, natural.w / 40)}
                     fill="white"
                     stroke="rgb(59,130,246)"
                     strokeWidth={3}

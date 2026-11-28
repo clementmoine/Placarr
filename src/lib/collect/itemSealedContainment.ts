@@ -32,9 +32,7 @@ function providersForShelf(input: {
     input.games.size === 0
       ? candidates
       : candidates.filter((pack) =>
-          (pack.printGames ?? []).some((game: string) =>
-            input.games.has(game),
-          ),
+          (pack.printGames ?? []).some((game: string) => input.games.has(game)),
         );
   const scoped = byGame.length > 0 ? byGame : candidates;
   if (!input.catalogueIds || input.catalogueIds.size === 0) return scoped;

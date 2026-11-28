@@ -9,9 +9,9 @@ import { assetsCardUrl, assetsPrintFaceUrl } from "@/lib/packAssetUrls";
 
 describe("localTcgLine print roles ↔ Affiche", () => {
   it("mints print-role shelf URLs (stable across preferred-source changes)", () => {
-    expect(
-      assetsPrintFaceUrl("pokemon", "pokemon:sv1-001", "fr", "face"),
-    ).toBe("/assets/pokemon/prints/sv1-001-fr/face");
+    expect(assetsPrintFaceUrl("pokemon", "pokemon:sv1-001", "fr", "face")).toBe(
+      "/assets/pokemon/prints/sv1-001-fr/face",
+    );
     expect(
       assetsPrintFaceUrl("pokemon", "pokemon:sv1-001", "fr", "thumb"),
     ).toBe("/assets/pokemon/prints/sv1-001-fr/thumb");
@@ -37,12 +37,7 @@ describe("localTcgLine print roles ↔ Affiche", () => {
   });
 
   it("keeps print-role alone when no disk art dump is in the gallery", () => {
-    const printUrl = assetsPrintFaceUrl(
-      "lorcana",
-      "lorcana:1-1",
-      "fr",
-      "face",
-    );
+    const printUrl = assetsPrintFaceUrl("lorcana", "lorcana:1-1", "fr", "face");
     const collapsed = collapsePrintRoleTwinWithDiskArt([
       { type: "cover", url: printUrl },
     ]);

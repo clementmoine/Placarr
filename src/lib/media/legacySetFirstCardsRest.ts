@@ -74,9 +74,7 @@ export function legacyLangFirstCardsRest(
  * plate aliases (`mask.webp` ↔ `mask-ph.webp`) so a missing whiteplate name
  * does not 404 the whole foil init.
  */
-export function pokemonCardsRestFallbacks(
-  rest: readonly string[],
-): string[][] {
+export function pokemonCardsRestFallbacks(rest: readonly string[]): string[][] {
   if (rest.length < 5 || rest[0] !== "cards") return [];
   const a = rest[1]!;
   const b = rest[2]!;
@@ -101,7 +99,9 @@ export function pokemonCardsRestFallbacks(
 
   const files = pokemonFaceFileFallbacks(file);
   const langs =
-    lang === "en" ? ["en"] : [lang, "en"].filter((v, i, all) => all.indexOf(v) === i);
+    lang === "en"
+      ? ["en"]
+      : [lang, "en"].filter((v, i, all) => all.indexOf(v) === i);
 
   const out: string[][] = [];
   const seen = new Set<string>();

@@ -438,7 +438,6 @@ export function FlippableCard({
             </div>
           </div>
         </div>
-
       </div>
       {/*
         Under the object, not on it. Motion is opt-in: the first tap on iOS is

@@ -65,9 +65,7 @@ describe("cardnexus createMetadataAdapter", () => {
     expect(meta?.imageUrl).toContain("img.cardnexus.com");
     expect(meta?.attachments?.[0]?.source).toBe("cardnexus");
     expect(meta?.externalIds?.cardnexus).toBe("42");
-    expect(meta?.facts?.some((fact) => fact.label === "Cardmarket")).toBe(
-      true,
-    );
+    expect(meta?.facts?.some((fact) => fact.label === "Cardmarket")).toBe(true);
     expect(meta?.facts?.some((fact) => fact.kind === "external-link")).toBe(
       true,
     );

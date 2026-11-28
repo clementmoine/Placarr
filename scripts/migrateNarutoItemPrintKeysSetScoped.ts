@@ -95,7 +95,7 @@ function pickRemint(
   keysByCollector: Map<string, string[]>,
 ): string | null {
   const collector = collectorOf(key);
-  const candidates = collector ? keysByCollector.get(collector) ?? [] : [];
+  const candidates = collector ? (keysByCollector.get(collector) ?? []) : [];
 
   /*
     Kana / DVD S6 FR inedites are catalogue `s6-*` only (not s5). Prefer that
@@ -123,7 +123,11 @@ function pickRemint(
     Tempête / Rampage Tornado: Item.setCode `tempete` → s11. Prefer the
     catalogue `s11-*` row over an earlier-series reprint key.
   */
-  if (collector && isRampageTornadoCollector(collector) && preferredSet === "s11") {
+  if (
+    collector &&
+    isRampageTornadoCollector(collector) &&
+    preferredSet === "s11"
+  ) {
     const s11 = mintNarutoPrintKey(collector, "s11");
     if (s11 && candidates.includes(s11)) return s11;
   }
@@ -203,7 +207,11 @@ async function main(): Promise<void> {
       */
       const collector = collectorOf(key);
       const candidates = keysByCollector.get(collector ?? "") ?? [];
-      if (collector && isNarutoS6FrInediteNumber(collector) && parsed.set !== "s6") {
+      if (
+        collector &&
+        isNarutoS6FrInediteNumber(collector) &&
+        parsed.set !== "s6"
+      ) {
         const s6 = mintNarutoPrintKey(collector, "s6");
         if (s6 && candidates.includes(s6)) nextKey = s6;
       }
@@ -230,9 +238,7 @@ async function main(): Promise<void> {
     reminted += nextKey !== key ? 1 : 0;
     clearedSet += nextSet == null && item.setCode ? 1 : 0;
     if (samples.length < 12) {
-      samples.push(
-        `${item.id}: ${key}+${item.setCode ?? "∅"} → ${nextKey}`,
-      );
+      samples.push(`${item.id}: ${key}+${item.setCode ?? "∅"} → ${nextKey}`);
     }
 
     if (apply) {

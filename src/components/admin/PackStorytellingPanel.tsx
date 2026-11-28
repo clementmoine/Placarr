@@ -153,7 +153,10 @@ export function PackStorytellingPanel({
 
               <ul className="mt-3 space-y-1 border-t border-border/50 pt-2">
                 {story.sources.map((src) => (
-                  <li key={src.url} className="text-[11px] text-muted-foreground">
+                  <li
+                    key={src.url}
+                    className="text-[11px] text-muted-foreground"
+                  >
                     <a
                       href={src.url}
                       target="_blank"

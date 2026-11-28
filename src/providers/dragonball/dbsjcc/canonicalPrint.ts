@@ -13,7 +13,6 @@ import {
   dbsjccPrintKey,
   dbsjccSetSortKey,
   normalizeGrouping,
-  parseDbsjccNumber,
   splitDbsjccNumber,
 } from "./printKey";
 
@@ -112,9 +111,9 @@ export function clusterDbsjccCanonicalPrints(
 
     const clusters = [...byHash.entries()]
       .map(([artHash, members]) => {
-        const sets = [
-          ...new Set(members.map((m) => m.setCode)),
-        ].sort((a, b) => setRank(a) - setRank(b) || a.localeCompare(b));
+        const sets = [...new Set(members.map((m) => m.setCode))].sort(
+          (a, b) => setRank(a) - setRank(b) || a.localeCompare(b),
+        );
         return {
           artHash,
           sets,
@@ -133,7 +132,7 @@ export function clusterDbsjccCanonicalPrints(
 
     const multi = clusters.length > 1;
     clusters.forEach((cluster, index) => {
-      const artLetter = multi ? ART_LETTERS[index] ?? `x${index}` : null;
+      const artLetter = multi ? (ART_LETTERS[index] ?? `x${index}`) : null;
       const storedNumber = withArtLetter(cluster.number, artLetter);
       const printKey = dbsjccPrintKey(
         cluster.homeSet,

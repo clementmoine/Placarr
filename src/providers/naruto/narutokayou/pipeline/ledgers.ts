@@ -2,16 +2,10 @@
  * Catalogue Kayou — narutocards.ca + capsulecorpgear + alertehit/narutodex.
  */
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
-import {
-  canonicalizeKayouNumber,
-  type KayouChecklist,
-  type KayouChecklistCard,
-  type KayouChecklistSet,
-} from "../identity";
+import { canonicalizeKayouNumber, type KayouChecklist } from "../identity";
 import {
   KAYOU_TITLE_LANG,
   NARUTO_KAYOU_PACK_ID,
@@ -65,9 +59,7 @@ export function readKayouChecklist(): KayouChecklist {
   const narutodb = readNarutodbChecklist();
   if (narutodb) extras.push({ ledger: narutodb, source: "narutodb" });
   let merged =
-    extras.length > 0
-      ? mergeKayouChecklists(primary, ...extras)
-      : primary;
+    extras.length > 0 ? mergeKayouChecklists(primary, ...extras) : primary;
   const alerte = readAlertehitImageIndex();
   if (alerte) merged = enrichChecklistWithAlertehitFaces(merged, alerte);
   const narutopia = readNarutopiaKayouImageIndex();

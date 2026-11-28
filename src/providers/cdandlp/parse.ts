@@ -128,7 +128,9 @@ export function parseCdandlpSearchHits(html: string): CdandlpSearchHit[] {
     const alt =
       cleanText(
         /<img[^>]+alt=["']([^"']+)["']/i.exec(around)?.[1] ||
-          /alt=["']([^"']+)["'][^>]*class=["'][^"']*afterload/i.exec(around)?.[1],
+          /alt=["']([^"']+)["'][^>]*class=["'][^"']*afterload/i.exec(
+            around,
+          )?.[1],
       ) || undefined;
     const thumb = absoluteUrl(
       /src=["'](https?:\/\/img\.cdandlp\.com\/[^"']+)["']/i.exec(around)?.[1],
@@ -191,7 +193,7 @@ export function pickBestCdandlpHit(
       best = hit;
     }
   }
-  return bestScore > 0 ? best : filtered[0] ?? null;
+  return bestScore > 0 ? best : (filtered[0] ?? null);
 }
 
 function parseJsonLdProduct(html: string): Record<string, unknown> | null {
@@ -337,9 +339,7 @@ export function parseCdandlpProductPage(
   const pressage = parsePressage(propertyValue(product || {}, "Pressage"));
   const brand =
     product?.brand && typeof product.brand === "object"
-      ? cleanText(
-          String((product.brand as { name?: unknown }).name ?? ""),
-        )
+      ? cleanText(String((product.brand as { name?: unknown }).name ?? ""))
       : undefined;
 
   const images = product?.image;
@@ -363,8 +363,7 @@ export function parseCdandlpProductPage(
       cleanText(
         typeof product?.description === "string" ? product.description : "",
       ) || "",
-    ) ||
-    /\b(19|20)\d{2}\b/.exec(html.slice(0, 8000));
+    ) || /\b(19|20)\d{2}\b/.exec(html.slice(0, 8000));
 
   return {
     id,

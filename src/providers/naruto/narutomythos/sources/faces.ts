@@ -19,11 +19,7 @@ import sharp, { type OutputInfo } from "sharp";
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 import { parsePrintKey } from "@/core/identify/printKey";
 import { httpGet } from "@/lib/http/httpClient";
-import {
-  packCardDir,
-  packCardsDir,
-  packStagingDir,
-} from "@/lib/packPaths";
+import { packCardDir, packCardsDir, packStagingDir } from "@/lib/packPaths";
 import {
   downloadCardFaceBytes,
   installCardFace,
@@ -57,7 +53,6 @@ import {
 } from "../parse/catalogues";
 import {
   narutoMythosCuratedDir,
-  narutoMythosSourcePath,
   narutoMythosSyncedSourcePath,
   NARUTO_MYTHOS_PACK_ID,
 } from "../pack";
@@ -425,11 +420,7 @@ export function resolveScanflipMythosAgainstIndex(
   index: LocalPrintsIndex,
 ): ScanflipMythosMapped | null {
   const candidates: ScanflipMythosMapped[] = [];
-  const push = (
-    setCode: string,
-    number: string,
-    grouping: string | null,
-  ) => {
+  const push = (setCode: string, number: string, grouping: string | null) => {
     const printKey = mythosPrintKey(setCode, number, grouping);
     if (!printKey) return;
     if (candidates.some((c) => c.printKey === printKey)) return;
@@ -459,9 +450,11 @@ export function mythosScanflipLedgerPath(): string {
   return narutoMythosSyncedSourcePath(SCANFLIP_LEDGER);
 }
 
-export async function harvestMythosScanflip(opts: {
-  maxPages?: number;
-} = {}): Promise<{ cards: number; path: string }> {
+export async function harvestMythosScanflip(
+  opts: {
+    maxPages?: number;
+  } = {},
+): Promise<{ cards: number; path: string }> {
   const { cards } = await harvestScanflipCards(SCANFLIP_EXPLORER, {
     maxPages: opts.maxPages ?? 2,
   });
@@ -560,12 +553,10 @@ export async function installMythosScanflipFaces(
 
 // ─── siteFaces ──────────────────────────────────────────────────────────────
 
-export const NARUTOMYTHOS_CARDS_API =
-  "https://www.narutomythos.com/api/cards";
+export const NARUTOMYTHOS_CARDS_API = "https://www.narutomythos.com/api/cards";
 export const NARUTOMYTHOS_STORAGE_ORIGIN =
   "https://www.narutomythos.com/storage";
-export const NARUTOMYTHOS_CARDS_PAGE =
-  "https://www.narutomythos.com/fr/cards";
+export const NARUTOMYTHOS_CARDS_PAGE = "https://www.narutomythos.com/fr/cards";
 
 const SITE_LEDGER = "narutomythos-cards-ledger.json";
 const SITE_SOURCE_ID = "narutomythos";
@@ -602,7 +593,12 @@ export function narutomythosStorageUrl(
 export function resolveNarutomythosSiteCardAgainstIndex(
   cardId: string,
   index: LocalPrintsIndex,
-): { printKey: string; setCode: string; number: string; grouping: string | null } | null {
+): {
+  printKey: string;
+  setCode: string;
+  number: string;
+  grouping: string | null;
+} | null {
   for (const printKey of printKeysForNarutomythosSiteCardId(cardId)) {
     if (!index.lookupRow(printKey)) continue;
     const id = parsePrintKey(printKey);
@@ -632,15 +628,20 @@ function preferredSiteArtInDir(destDir: string): string | null {
   return null;
 }
 
-export async function harvestMythosNarutomythosSite(opts: {
-  cards?: readonly NarutomythosSiteCard[];
-} = {}): Promise<{ cards: number; path: string }> {
+export async function harvestMythosNarutomythosSite(
+  opts: {
+    cards?: readonly NarutomythosSiteCard[];
+  } = {},
+): Promise<{ cards: number; path: string }> {
   let cards: NarutomythosSiteCard[] = opts.cards ? [...opts.cards] : [];
   if (!opts.cards) {
     const res = await httpGet<{ data?: NarutomythosSiteCard[] }>(
       NARUTOMYTHOS_CARDS_API,
       {
-        headers: { "User-Agent": MYTHOS_HARVEST_UA, Accept: "application/json" },
+        headers: {
+          "User-Agent": MYTHOS_HARVEST_UA,
+          Accept: "application/json",
+        },
         timeout: 60_000,
         validateStatus: (s) => s === 200,
       },
@@ -821,7 +822,10 @@ const OFFICIAL_ARTEFACT_ID = "mythos:official-faces";
 const OFFICIAL_LANGS = ["fr", "en"] as const;
 
 export function mythosOfficialFacesStagingDir(): string {
-  return path.join(packStagingDir(NARUTO_MYTHOS_PACK_ID), OFFICIAL_STAGING_FOLDER);
+  return path.join(
+    packStagingDir(NARUTO_MYTHOS_PACK_ID),
+    OFFICIAL_STAGING_FOLDER,
+  );
 }
 
 /** Stable hash from official checklist face URLs — survives staging purge. */
@@ -858,7 +862,10 @@ export async function fetchOfficialMythosPrints(): Promise<
   for (const lang of OFFICIAL_LANGS) {
     try {
       const res = await httpGet<unknown>(`${OFFICIAL_API}?lang=${lang}`, {
-        headers: { "User-Agent": MYTHOS_HARVEST_UA, Accept: "application/json" },
+        headers: {
+          "User-Agent": MYTHOS_HARVEST_UA,
+          Accept: "application/json",
+        },
         timeout: 60_000,
         validateStatus: (s: number) => s === 200,
       });
@@ -1174,9 +1181,11 @@ export function mythosNarutopiaLedgerPath(): string {
   return narutoMythosSyncedSourcePath(NARUTOPIA_LEDGER);
 }
 
-export async function harvestMythosNarutopia(opts: {
-  url?: string;
-} = {}): Promise<{ cards: number; path: string }> {
+export async function harvestMythosNarutopia(
+  opts: {
+    url?: string;
+  } = {},
+): Promise<{ cards: number; path: string }> {
   const url = opts.url ?? NARUTOPIA_MYTHOS_S1_URL;
   const res = await httpGet<string>(url, {
     headers: { "User-Agent": MYTHOS_HARVEST_UA, Accept: "text/html" },
@@ -1323,7 +1332,10 @@ const LORENZONE_SOURCE_ID = "lorenzone";
 const LORENZONE_ARTEFACT_ID = "mythos:lorenzone-faces";
 
 export function mythosFacesStagingDir(): string {
-  return path.join(packStagingDir(NARUTO_MYTHOS_PACK_ID), LORENZONE_STAGING_FOLDER);
+  return path.join(
+    packStagingDir(NARUTO_MYTHOS_PACK_ID),
+    LORENZONE_STAGING_FOLDER,
+  );
 }
 
 /** Stable hash from curated checklist face URLs — survives staging purge. */
@@ -1345,14 +1357,20 @@ export function mythosLorenzoneFacesContentHash(
 }
 
 /** Prefixed by set — bare `0001.webp` must never satisfy SS2. */
-function lorenzoneStagingStem(setCode: string, card: MythosChecklistCard): string {
+function lorenzoneStagingStem(
+  setCode: string,
+  card: MythosChecklistCard,
+): string {
   const set = setCode.trim().toLowerCase() || NARUTO_MYTHOS_KS1_SET_CODE;
   const g = card.grouping?.trim().toLowerCase();
   const n = card.number.trim().toLowerCase();
   return g ? `${set}-${n}-${g}` : `${set}-${n}`;
 }
 
-function lorenzoneStagingName(setCode: string, card: MythosChecklistCard): string {
+function lorenzoneStagingName(
+  setCode: string,
+  card: MythosChecklistCard,
+): string {
   return `${lorenzoneStagingStem(setCode, card)}.bin`;
 }
 
@@ -1470,7 +1488,8 @@ export async function harvestMythosFaces(
       const dest = path.join(staging, lorenzoneStagingName(setCode, card));
       if (
         !opts.force &&
-        (existsSync(dest) || resolveLorenzoneStagingFile(staging, setCode, card))
+        (existsSync(dest) ||
+          resolveLorenzoneStagingFile(staging, setCode, card))
       ) {
         skip += 1;
         continue;
@@ -1546,8 +1565,7 @@ export async function installMythosFaces(
       // CDN stem (`…-fr-…` / `…-en-…`) wins over set default — SS2 VV2RE ships
       // FR faces under an EN-title set and used to land wrongly in cards/en/.
       const lang =
-        langFromMythosOfficialFaceUrl(card.faceUrl) ??
-        titleLangForSet(setCode);
+        langFromMythosOfficialFaceUrl(card.faceUrl) ?? titleLangForSet(setCode);
       const destDir = packCardDir(NARUTO_MYTHOS_PACK_ID, {
         lang,
         set: setCode,
@@ -1667,9 +1685,11 @@ export async function installMythosOfficialStampFaces(
  * Skips the WebP encode when trim would not change dimensions — bulk runs
  * cover thousands of faces.
  */
-export async function reencodeMythosDiskFaces(opts: {
-  cardsRoot?: string;
-} = {}): Promise<{ converted: number; skipped: number; failed: number }> {
+export async function reencodeMythosDiskFaces(
+  opts: {
+    cardsRoot?: string;
+  } = {},
+): Promise<{ converted: number; skipped: number; failed: number }> {
   const root = opts.cardsRoot ?? packCardsDir(NARUTO_MYTHOS_PACK_ID);
   let converted = 0;
   let skipped = 0;

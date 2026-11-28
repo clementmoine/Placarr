@@ -30,7 +30,9 @@ export async function GET(req: Request) {
   // trigger briefly (or permanently while loading) has value with no SelectItem.
   const availableLocales = [
     ...new Set(
-      listPackDocuments({ pack: packId }).map((doc) => doc.lang).filter(Boolean),
+      listPackDocuments({ pack: packId })
+        .map((doc) => doc.lang)
+        .filter(Boolean),
     ),
   ].sort((a, b) => a.localeCompare(b));
 

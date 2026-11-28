@@ -97,11 +97,13 @@ async function fetchHtml(url: string): Promise<string | null> {
   }
 }
 
-export async function harvestNarutoMarketCards(opts: {
-  force?: boolean;
-  offline?: boolean;
-  locale?: string;
-} = {}): Promise<{
+export async function harvestNarutoMarketCards(
+  opts: {
+    force?: boolean;
+    offline?: boolean;
+    locale?: string;
+  } = {},
+): Promise<{
   staging: string;
   listed: number;
   details: number;
@@ -191,7 +193,10 @@ function rarityFor(card: NarutoMarketCard): string {
     return "Promo";
   }
   if (/premium/i.test(card.edition)) return "Premium";
-  if (card.state.toLowerCase().includes("exemple") || /gen con/i.test(card.edition)) {
+  if (
+    card.state.toLowerCase().includes("exemple") ||
+    /gen con/i.test(card.edition)
+  ) {
     return "SAMPLE";
   }
   return card.type || "Unknown";
@@ -250,14 +255,13 @@ export async function installNarutoMarketCards(
       : identity.number;
 
     const override = overrides.faces[card.slug];
-    const faceUrl =
-      override?.skipFace
-        ? ""
-        : override?.url
-          ? override.url
-          : card.imagePath
-            ? narutoMarketFaceUrl(card.imagePath)
-            : "";
+    const faceUrl = override?.skipFace
+      ? ""
+      : override?.url
+        ? override.url
+        : card.imagePath
+          ? narutoMarketFaceUrl(card.imagePath)
+          : "";
     const artName = override?.artName ?? ART_NAME;
 
     printRows.push({

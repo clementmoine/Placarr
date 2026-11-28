@@ -93,7 +93,10 @@ export function leclercPrintKey(
   });
 }
 
-export function leclercSetLabel(setCode: string, _language?: string | null): string {
+export function leclercSetLabel(
+  setCode: string,
+  _language?: string | null,
+): string {
   const code = canonicalLeclercSetCode(setCode);
   return SET_LABELS_FR[code] ?? setCode.toUpperCase();
 }

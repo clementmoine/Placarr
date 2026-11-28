@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { kayouOfficialModelSlug, kayouOfficialSealedKind, parseKayouPackagingCounts } from "./sealed";
+import {
+  kayouOfficialModelSlug,
+  kayouOfficialSealedKind,
+  parseKayouPackagingCounts,
+} from "./sealed";
 
 // —— kayouOfficialSealedProducts ——
 {

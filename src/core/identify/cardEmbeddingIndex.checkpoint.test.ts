@@ -2,12 +2,7 @@
  * Mid-build checkpoints must survive a restart: a second build reuses flushed
  * vectors and only encodes the remaining faces.
  */
-import {
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 

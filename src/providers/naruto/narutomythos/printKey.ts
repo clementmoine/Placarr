@@ -13,10 +13,7 @@ export const NARUTO_MYTHOS_SS2_SET_CODE = "ss2";
 /** Akatsuki — Chapitre 3. */
 export const NARUTO_MYTHOS_AK3_SET_CODE = "ak3";
 
-export {
-  NARUTO_MYTHOS_KS1E2_SET_CODE,
-  NARUTO_MYTHOS_KS1PROMO_SET_CODE,
-};
+export { NARUTO_MYTHOS_KS1E2_SET_CODE, NARUTO_MYTHOS_KS1PROMO_SET_CODE };
 
 const SET_DENOMINATOR: Readonly<Record<string, number>> = {
   [NARUTO_MYTHOS_KS1_SET_CODE]: 130,
@@ -72,7 +69,12 @@ export function formatMythosReference(
   if (g === "a" || g.startsWith("a")) return `${base} A`;
   if (g === "v" || g.startsWith("v")) return `${base} V`;
   if (g === "l" || g.startsWith("l")) return `${base} L`;
-  if (g === "s" && !g.startsWith("sv") && !g.startsWith("sp") && !g.startsWith("shinobi")) {
+  if (
+    g === "s" &&
+    !g.startsWith("sv") &&
+    !g.startsWith("sp") &&
+    !g.startsWith("shinobi")
+  ) {
     return `${base} S`;
   }
   if (g.startsWith("sv")) return `${base} SV`;
@@ -122,7 +124,9 @@ export function mythosSetLabel(
     return lang === "en" ? "Mythos Promo Cards" : "Cartes Promo Mythos";
   }
   if (code === NARUTO_MYTHOS_SS2_SET_CODE) {
-    return lang === "en" ? "Shinobi Shiren — Chapter 2" : "Shinobi Shiren — Chapitre 2";
+    return lang === "en"
+      ? "Shinobi Shiren — Chapter 2"
+      : "Shinobi Shiren — Chapitre 2";
   }
   if (code === NARUTO_MYTHOS_AK3_SET_CODE) {
     return "Akatsuki — Chapitre 3";

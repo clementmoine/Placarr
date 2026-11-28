@@ -125,9 +125,11 @@ async function foilStatusFingerprint(dataRoot: string): Promise<string> {
   for (const pack of CATALOGUE_PACKS) {
     const apkDir = path.join(dataRoot, pack.id, "staging", "apks");
     const shadersDir = path.join(dataRoot, pack.id, "foil", "shaders");
-    for (const root of [apkDir, shadersDir, ...pack.extractMarkers.map((m) =>
-      path.join(dataRoot, pack.id, m),
-    )]) {
+    for (const root of [
+      apkDir,
+      shadersDir,
+      ...pack.extractMarkers.map((m) => path.join(dataRoot, pack.id, m)),
+    ]) {
       const info = await safeStat(root);
       parts.push(
         info

@@ -14,9 +14,7 @@ describe("sealedLangCoverageForPack", () => {
 
     expect(reports.length).toBeGreaterThan(0);
 
-    const byPack = Object.fromEntries(
-      reports.map((row) => [row!.pack, row!]),
-    );
+    const byPack = Object.fromEntries(reports.map((row) => [row!.pack, row!]));
 
     // One Piece already harvests multi-lang TCG Cards — EN/FR present.
     if (byPack.onepiece) {

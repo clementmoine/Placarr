@@ -60,8 +60,7 @@ export const senscritiqueModule = defineProvider({
     } satisfies MetadataProviderAdapter;
   },
   // Ping GraphQL (pas le site marketing) — défaut healthCheck via healthCheckUrl.
-  healthCheckUrl:
-    "https://gql.senscritique.com/graphql?query=%7B__typename%7D",
+  healthCheckUrl: "https://gql.senscritique.com/graphql?query=%7B__typename%7D",
   metadataSearch: (query) =>
     fetchFromSensCritique({ name: query, type: "games" }),
   buildTeardownMetadataTasks(ctx) {

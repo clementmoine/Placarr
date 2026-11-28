@@ -106,7 +106,9 @@ export function mythosPromoCuratedAssetsExist(
  * Distribution (+ optional citation) facts for a Mythos printKey.
  * Unknown keys → empty (no invented channel).
  */
-export function mythosPrintFacts(printKey: string | null | undefined): MetadataFact[] {
+export function mythosPrintFacts(
+  printKey: string | null | undefined,
+): MetadataFact[] {
   const key = printKey?.trim() || "";
   if (!key) return [];
   const facts: MetadataFact[] = [...mythosOfficialEventFacts(key)];

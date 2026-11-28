@@ -1,11 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import { dataCarddassChitoroshopIngestFaces, dataCarddassEbayIngestFaces, dataCarddassEbayListingImageFull, dataCarddassMercariIngestFaces, dataCarddassTvTokyoIngestFaces } from "../sources/faces";
-import { extractPrintedFromChitoroshopProduct, facesFromChitoroshopProducts, normalizeChitoroshopImageUrl } from "../harvest";
-import { installDataCarddassFrilFaces, installDataCarddassReconstructedFaces, listCuratedDataCarddassFaces, readDataCarddassReconstructedFacesLedger } from "./faces";
+import {
+  dataCarddassChitoroshopIngestFaces,
+  dataCarddassEbayIngestFaces,
+  dataCarddassEbayListingImageFull,
+  dataCarddassMercariIngestFaces,
+  dataCarddassTvTokyoIngestFaces,
+} from "../sources/faces";
+import {
+  extractPrintedFromChitoroshopProduct,
+  facesFromChitoroshopProducts,
+  normalizeChitoroshopImageUrl,
+} from "../harvest";
+import {
+  installDataCarddassFrilFaces,
+  installDataCarddassReconstructedFaces,
+  listCuratedDataCarddassFaces,
+  readDataCarddassReconstructedFacesLedger,
+} from "./faces";
 import { NARUTO_DATA_CARDDASS_PACK_ID } from "../pack";
 import { parseDataCarddassPrinted } from "../printKey";
 
@@ -18,7 +40,10 @@ import { parseDataCarddassPrinted } from "../printKey";
       for (const number of ["005", "007"]) {
         const curatedDir = path.join(curatedRoot, "cards", "nf", "ja", number);
         mkdirSync(curatedDir, { recursive: true });
-        writeFileSync(path.join(curatedDir, "source.fril.jpg"), `fril-${number}`);
+        writeFileSync(
+          path.join(curatedDir, "source.fril.jpg"),
+          `fril-${number}`,
+        );
         const cardDir = path.join(packRoot, "cards", "nf", "ja", number);
         mkdirSync(cardDir, { recursive: true });
         writeFileSync(path.join(cardDir, "art.ebay.webp"), "ebay-already");
@@ -58,7 +83,14 @@ import { parseDataCarddassPrinted } from "../printKey";
       path.join(curatedRoot, "cards", lang, setCode, number);
 
     const installedCard = (setCode: string, lang: string, number: string) =>
-      path.join(dataDir, NARUTO_DATA_CARDDASS_PACK_ID, "cards", lang, setCode, number);
+      path.join(
+        dataDir,
+        NARUTO_DATA_CARDDASS_PACK_ID,
+        "cards",
+        lang,
+        setCode,
+        number,
+      );
 
     const writeCurated = (
       setCode: string,
@@ -112,7 +144,10 @@ import { parseDataCarddassPrinted } from "../printKey";
           setCode: "dn",
           lang: "ja",
           number: "141t",
-          artSource: path.join(curatedCard("dn", "ja", "141t"), "art.reconstructed.png"),
+          artSource: path.join(
+            curatedCard("dn", "ja", "141t"),
+            "art.reconstructed.png",
+          ),
         },
       ]);
     });
@@ -131,7 +166,10 @@ import { parseDataCarddassPrinted } from "../printKey";
       expect(report.written).toEqual(["dn/ja/141t"]);
       expect(report.failed).toEqual([]);
 
-      const destPath = path.join(installedCard("dn", "ja", "141t"), "art.reconstructed.webp");
+      const destPath = path.join(
+        installedCard("dn", "ja", "141t"),
+        "art.reconstructed.webp",
+      );
       expect(existsSync(destPath)).toBe(true);
 
       const row = index.lookupRow("datacarddass:dn-141t");
@@ -257,9 +295,9 @@ import { parseDataCarddassPrinted } from "../printKey";
       const faces = dataCarddassEbayIngestFaces();
       expect(faces.length).toBeGreaterThanOrEqual(80);
       // NFP promos may omit lang on paste; everything else stays JA.
-      expect(
-        faces.every((row) => row.lang == null || row.lang === "ja"),
-      ).toBe(true);
+      expect(faces.every((row) => row.lang == null || row.lang === "ja")).toBe(
+        true,
+      );
       expect(
         faces.every((row) => parseDataCarddassPrinted(row.printedRef) !== null),
       ).toBe(true);

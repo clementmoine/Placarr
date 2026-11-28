@@ -244,9 +244,7 @@ describe("summarizeShelfItemPrices", () => {
     );
 
     expect(map.get("item-priced")?.priceNew).toBeTruthy();
-    expect(map.get("item-hole")?.priceEstimated).toEqual(
-      expect.any(Number),
-    );
+    expect(map.get("item-hole")?.priceEstimated).toEqual(expect.any(Number));
     expect(map.get("item-hole")?.priceNew ?? null).toBeNull();
   });
 

@@ -72,7 +72,11 @@ function stubModule(
 }
 
 describe("le catalogue d'une étagère se lit dans ses sets", () => {
-  const ranks = stubModule("narutoranks", ["nr", "ff", "nw", "bl"], "Naruto Ninja Ranks");
+  const ranks = stubModule(
+    "narutoranks",
+    ["nr", "ff", "nw", "bl"],
+    "Naruto Ninja Ranks",
+  );
   const ultra = stubModule("narutoultra", ["uc"], "Naruto Ultra Challenge");
   const carddass = stubModule(
     "narutocarddass",
@@ -134,9 +138,9 @@ describe("sealedProductModulesForShelf", () => {
     });
     const ids = sealed.map((pack) => pack.info.id);
     expect(ids).toContain("lorcanatcg");
-    expect(
-      sealed.some((pack) => pack.catalog?.dataPack === "lorcana"),
-    ).toBe(true);
+    expect(sealed.some((pack) => pack.catalog?.dataPack === "lorcana")).toBe(
+      true,
+    );
   });
 
   it("does not pull Carddass sealed into a Ninja Ranks-only allowlist", () => {

@@ -18,9 +18,9 @@ import {
 */
 describe("pickCatalogueSetName", () => {
   it("ignore un tiret décoratif face au vrai libellé promo", () => {
-    expect(pickCatalogueSetName(["-", "Promotion Cartes", "Promotion Cartes"])).toBe(
-      "Promotion Cartes",
-    );
+    expect(
+      pickCatalogueSetName(["-", "Promotion Cartes", "Promotion Cartes"]),
+    ).toBe("Promotion Cartes");
     expect(
       pickCatalogueSetNameByCount([
         { name: "-", count: 1 },
@@ -300,9 +300,7 @@ describe("mergePrintSetOptions", () => {
       [{ id: "sv08", label: "Étincelles Surgissantes" }],
       [{ id: "sv08", label: "Surging Sparks" }],
     );
-    expect(merged).toEqual([
-      { id: "sv08", label: "Étincelles Surgissantes" },
-    ]);
+    expect(merged).toEqual([{ id: "sv08", label: "Étincelles Surgissantes" }]);
   });
 
   it("préfère le libellé local même s'il est plus court", () => {

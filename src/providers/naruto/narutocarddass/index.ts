@@ -91,8 +91,6 @@ export async function refreshNarutoCarddassPriceOffers(
   });
 }
 
-
-
 const DATA_PACK = "naruto/carddass";
 
 const narutocarddassCatalogHooks = cardCatalogueHooks({
@@ -228,9 +226,7 @@ function resolveFromLocal(ctx: MetadataAdapterContext): MetadataResult | null {
   return {
     title,
     ...(face ? { imageUrl: face } : {}),
-    ...(disk.attachments.length > 0
-      ? { attachments: disk.attachments }
-      : {}),
+    ...(disk.attachments.length > 0 ? { attachments: disk.attachments } : {}),
     facts: narutoPrintFacts(row, PROVIDER_ID),
     externalIds: {
       [PROVIDER_ID]: printKey,
@@ -275,7 +271,7 @@ export const narutocarddassModule = defineProvider({
     sourceAliases: [
       // Pre-rename provider id — still stamped on most Carddass fiches/facts.
       "narutoccg",
-  GG_ARCHIVE_PRICE_SOURCE,
+      GG_ARCHIVE_PRICE_SOURCE,
     ],
     factLabel: NARUTO_INDICATIVE_PRICE_SOURCE,
     notes:

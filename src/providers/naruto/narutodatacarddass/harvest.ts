@@ -113,7 +113,9 @@ export function normalizeChitoroshopImageUrl(src: string): string | null {
       u.hostname.endsWith(".chitoroshop.com")
     ) {
       // Drop accidental shop-id segments: /cdn/shop/files/1/…/files/X → /cdn/shop/files/X
-      const nested = u.pathname.match(/\/cdn\/shop\/files\/(?:\d+\/)+\d+\/files\/(.+)$/i);
+      const nested = u.pathname.match(
+        /\/cdn\/shop\/files\/(?:\d+\/)+\d+\/files\/(.+)$/i,
+      );
       if (nested) {
         return `https://chitoroshop.com/cdn/shop/files/${nested[1]!}`;
       }
@@ -279,10 +281,12 @@ async function fetchArticleBytes(url: string): Promise<Buffer | null> {
   }
 }
 
-export async function harvestNaoYoshiSeesaa(opts: {
-  force?: boolean;
-  stagingDir?: string;
-} = {}): Promise<NaoYoshiSeesaaLedger> {
+export async function harvestNaoYoshiSeesaa(
+  opts: {
+    force?: boolean;
+    stagingDir?: string;
+  } = {},
+): Promise<NaoYoshiSeesaaLedger> {
   const staging =
     opts.stagingDir ??
     path.join(packStagingDir(NARUTO_DATA_CARDDASS_PACK_ID), "nao-yoshi-seesaa");
@@ -658,19 +662,19 @@ export function assembleOfficialDataCarddassChecklist(opts?: {
     const printed = normalizeOfficialPrinted(seed.printed);
     if (!printed) continue;
     const nameJa = (seed.nameJa ?? seed.name ?? printed).trim();
-    const card = toChecklistCard(
-      { printed, nameJa },
-      seed.note ?? "ebay seed",
-    );
+    const card = toChecklistCard({ printed, nameJa }, seed.note ?? "ebay seed");
     if (card) mergeCard(byPrinted, card);
   }
 
   const surugaScanGl411Path = narutoDataCarddassSyncedSourcePath(
-    "suruga-scan-gl411.json");
+    "suruga-scan-gl411.json",
+  );
   if (existsSync(surugaScanGl411Path)) {
     sources.push("suruga-scan-gl411.json");
     try {
-      const scan = JSON.parse(readFileSync(surugaScanGl411Path, "utf8")) as Array<{
+      const scan = JSON.parse(
+        readFileSync(surugaScanGl411Path, "utf8"),
+      ) as Array<{
         id: string;
         h1: string;
         isNaruto: boolean;
@@ -682,8 +686,12 @@ export function assembleOfficialDataCarddassChecklist(opts?: {
         if (!printed) continue;
         const parsed = parseDataCarddassPrinted(printed);
         if (!parsed) continue;
-        const colonIdx = item.h1.lastIndexOf("：") !== -1 ? item.h1.lastIndexOf("：") : item.h1.lastIndexOf(":");
-        const nameJa = colonIdx !== -1 ? item.h1.slice(colonIdx + 1).trim() : printed;
+        const colonIdx =
+          item.h1.lastIndexOf("：") !== -1
+            ? item.h1.lastIndexOf("：")
+            : item.h1.lastIndexOf(":");
+        const nameJa =
+          colonIdx !== -1 ? item.h1.slice(colonIdx + 1).trim() : printed;
         const card: DataCarddassChecklistCard = {
           printed: parsed.printed,
           set: parsed.set,
@@ -806,11 +814,14 @@ export function writeOfficialDataCarddassChecklist(opts?: {
     observed: new Date().toISOString().slice(0, 10),
     url: "http://www.carddass.com/naruto/mission/cardlist/battle_card.shtml",
     line: "data-carddass",
-    note:
-      "Catalogue officiel assemblé 2026-09-09. NX hors chapitre 1 encore partiel (Wayback popups). SKU scellés retail non attestés.",
+    note: "Catalogue officiel assemblé 2026-09-09. NX hors chapitre 1 encore partiel (Wayback popups). SKU scellés retail non attestés.",
     cabinets: [
       { code: "dn", titleJa: "ナルティメットカードバトル", prefix: "DN" },
-      { code: "dt", titleJa: "ナルティメットカードバトル（第4弾）", prefix: "DT" },
+      {
+        code: "dt",
+        titleJa: "ナルティメットカードバトル（第4弾）",
+        prefix: "DT",
+      },
       { code: "nm", titleJa: "ナルティメットミッション", prefix: "NM" },
       { code: "nc", titleJa: "疾風クリアカード", prefix: "NC" },
       { code: "nf", titleJa: "ナルティメットフォーメーション", prefix: "NF" },
@@ -951,7 +962,10 @@ export async function harvestSurugaDcd(
   ],
   maxPagesPerQuery = 26,
 ): Promise<void> {
-  if (!process.env.BYPARR_URL?.trim() && !process.env.FLARESOLVERR_URL?.trim()) {
+  if (
+    !process.env.BYPARR_URL?.trim() &&
+    !process.env.FLARESOLVERR_URL?.trim()
+  ) {
     throw new Error(
       "BYPARR_URL (ou FLARESOLVERR_URL) requis pour le crawl Suruga — ex. http://127.0.0.1:8191",
     );
@@ -988,15 +1002,16 @@ export async function harvestSurugaDcd(
     console.log(`\n=== Harvesting query: "${q}" ===`);
     const queryAdded = await harvestSurugaDcdPages(
       `"${q}"`,
-      (page) =>
-        `${SURUGA_DCD_JP_CATEGORY}&search_word=${encoded}&page=${page}`,
+      (page) => `${SURUGA_DCD_JP_CATEGORY}&search_word=${encoded}&page=${page}`,
       maxPagesPerQuery,
     );
     grandTotalAdded += queryAdded;
     console.log(`[suruga-dcd] Query "${q}" finished: added ${queryAdded}.`);
   }
 
-  console.log(`\n[suruga-dcd] Grand total new listings added: ${grandTotalAdded}`);
+  console.log(
+    `\n[suruga-dcd] Grand total new listings added: ${grandTotalAdded}`,
+  );
 }
 
 const isDirectCli =

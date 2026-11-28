@@ -16,9 +16,7 @@ function diskCardOf(row: LocalPrintSearchRow): string {
   return row.grouping ? `${row.number}-${row.grouping}` : row.number;
 }
 
-export function kayouRowHasFoil(row: {
-  rarity?: string | null;
-}): boolean {
+export function kayouRowHasFoil(row: { rarity?: string | null }): boolean {
   return kayouShinyFinish(row.rarity) != null;
 }
 
@@ -27,9 +25,7 @@ function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
   const diskCard = diskCardOf(row);
   const artFile = row.art?.trim() || row.thumb?.trim() || "";
   const thumbFile =
-    row.thumb?.trim() && row.thumb.trim() !== artFile
-      ? row.thumb.trim()
-      : "";
+    row.thumb?.trim() && row.thumb.trim() !== artFile ? row.thumb.trim() : "";
   const artUrl = artFile
     ? assetsCardUrl(
         NARUTO_KAYOU_PACK_ID,
@@ -60,9 +56,7 @@ function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
     label,
     ...(name ? { name } : {}),
     ...(row.rarity?.trim() ? { rarity: row.rarity.trim() } : {}),
-    ...(row.printed === 0 || row.printed === false
-      ? { printed: false }
-      : {}),
+    ...(row.printed === 0 || row.printed === false ? { printed: false } : {}),
     missingArt: !artUrl,
     languageSpecific: true,
     kind: "face",

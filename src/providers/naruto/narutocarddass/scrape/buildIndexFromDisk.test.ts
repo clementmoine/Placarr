@@ -3,10 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import {
-  attachNarutoDiskArtAssets,
-  buildIndexFromDisk,
-} from "./scrapeCards";
+import { attachNarutoDiskArtAssets, buildIndexFromDisk } from "./scrapeCards";
 
 describe("buildIndexFromDisk promo faces", () => {
   it("indexes promo art without pack_documents appearances", () => {

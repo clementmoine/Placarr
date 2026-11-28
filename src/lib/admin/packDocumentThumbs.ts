@@ -76,9 +76,16 @@ function streamPayloadAfter(
   const end = pdf.indexOf("endstream", dataStart);
   if (end < 0) return null;
   let data = pdf.subarray(dataStart, end);
-  if (data.length >= 2 && data[data.length - 2] === 0x0d && data[data.length - 1] === 0x0a) {
+  if (
+    data.length >= 2 &&
+    data[data.length - 2] === 0x0d &&
+    data[data.length - 1] === 0x0a
+  ) {
     data = data.subarray(0, data.length - 2);
-  } else if (data.length >= 1 && (data[data.length - 1] === 0x0a || data[data.length - 1] === 0x0d)) {
+  } else if (
+    data.length >= 1 &&
+    (data[data.length - 1] === 0x0a || data[data.length - 1] === 0x0d)
+  ) {
     data = data.subarray(0, data.length - 1);
   }
   return data;
@@ -140,8 +147,7 @@ function undoPdfPredictor(
         const pa = Math.abs(p - left);
         const pb = Math.abs(p - up);
         const pc = Math.abs(p - upLeft);
-        const pr =
-          pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+        const pr = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
         row[x] = (row[x]! + pr) & 255;
       }
     } else if (filt !== 0) {
@@ -203,10 +209,7 @@ export function extractLargestPdfEmbed(pdf: Buffer): PdfEmbedCandidate | null {
     let i = streamAt - 1;
     while (
       i >= 0 &&
-      (pdf[i] === 0x20 ||
-        pdf[i] === 0x0d ||
-        pdf[i] === 0x0a ||
-        pdf[i] === 0x09)
+      (pdf[i] === 0x20 || pdf[i] === 0x0d || pdf[i] === 0x0a || pdf[i] === 0x09)
     ) {
       i -= 1;
     }
@@ -308,11 +311,7 @@ async function rasterizePdfEmbeddedFallback(
   const embed = extractLargestPdfEmbed(pdfBytes);
   if (!embed) return null;
   if (embed.kind === "jpeg") return embed.buffer;
-  if (
-    embed.width == null ||
-    embed.height == null ||
-    embed.channels == null
-  ) {
+  if (embed.width == null || embed.height == null || embed.channels == null) {
     return null;
   }
   return sharp(embed.buffer, {

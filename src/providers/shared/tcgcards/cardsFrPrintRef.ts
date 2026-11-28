@@ -131,8 +131,9 @@ function printKeyFromShopRef(input: {
     });
   }
 
-  const langNum =
-    /^([a-z0-9]+)-((?:fr|en|de|it|es|pt)\d+[a-z]*)$/i.exec(input.ref);
+  const langNum = /^([a-z0-9]+)-((?:fr|en|de|it|es|pt)\d+[a-z]*)$/i.exec(
+    input.ref,
+  );
   if (langNum) {
     return buildPrintKey({
       game: input.game,

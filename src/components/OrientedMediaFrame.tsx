@@ -239,7 +239,8 @@ export function OrientedMediaFrame({
     ro.observe(host);
     return () => ro.disconnect();
   }, [fit, oriented, ratioW, ratioH]);
-  const containBox = fit === "contain" && ratioW > 0 && ratioH > 0 ? containPx : null;
+  const containBox =
+    fit === "contain" && ratioW > 0 && ratioH > 0 ? containPx : null;
 
   const sizeStyle: CSSProperties = (() => {
     if (fit === "contain" && ratioW > 0 && ratioH > 0) {

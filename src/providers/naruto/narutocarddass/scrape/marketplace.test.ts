@@ -56,7 +56,6 @@ describe("fetchChitoroProducts", () => {
   });
 });
 
-
 // —— scrapeStorm3 ——
 {
   describe("loadStorm3Ledger", () => {
@@ -109,4 +108,3 @@ describe("fetchChitoroProducts", () => {
     });
   });
 }
-

@@ -52,9 +52,11 @@ async function downloadCover(url: string): Promise<Buffer | null> {
  * Ensure packshot on disk, then return a LocalSealedWrite for the Boruto TBV
  * t.6 insert (or null if dig/cover unavailable).
  */
-export async function buildMythosKanaBorutoTbv6SealedWrite(opts: {
-  force?: boolean;
-} = {}): Promise<{
+export async function buildMythosKanaBorutoTbv6SealedWrite(
+  opts: {
+    force?: boolean;
+  } = {},
+): Promise<{
   product: LocalSealedWrite | null;
   cover: "ok" | "skip" | "fail" | "missing";
 }> {

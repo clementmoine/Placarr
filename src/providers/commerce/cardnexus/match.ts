@@ -6,10 +6,7 @@ import { parsePrintKey } from "@/core/identify/printKey";
 
 import { cardnexusGet, cardnexusPost } from "./client";
 import { loadExpansionIndex, matchExpansionId } from "./expansions";
-import {
-  cardnexusGameIdsForPrint,
-  type CardnexusGameId,
-} from "./games";
+import { cardnexusGameIdsForPrint, type CardnexusGameId } from "./games";
 import {
   centsFromPricesByFinish,
   productSourceUrl,

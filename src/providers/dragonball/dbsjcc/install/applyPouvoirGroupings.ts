@@ -21,11 +21,7 @@ import { migrateProductsSchema } from "@/providers/shared/sealedProducts/product
 
 import type { DbzcollectionPouvoirRow } from "../harvest/dbzcollectionPouvoirs";
 import { dbsJccDbzcollectionPouvoirsPath } from "../harvest/dbzcollectionPouvoirs";
-import {
-  DBS_JCC_PACK_ID,
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import { dbsjccPrintKey, splitDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
 

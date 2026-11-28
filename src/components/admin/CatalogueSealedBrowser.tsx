@@ -61,7 +61,10 @@ function formatSealedPriceCents(
   }).format(cents / 100);
 }
 
-function contentsCaption(product: CatalogueSealedRow, fr: boolean): string | null {
+function contentsCaption(
+  product: CatalogueSealedRow,
+  fr: boolean,
+): string | null {
   if (product.contentsKnown) {
     return fr
       ? `${product.printCount} cartes connues`
@@ -78,12 +81,9 @@ function contentsCaption(product: CatalogueSealedRow, fr: boolean): string | nul
         product.packsContained == null &&
         product.declaredCardCount != null);
     if (fixedBundle) {
-      const size =
-        product.declaredCardCount ?? product.cardsPerPack ?? null;
+      const size = product.declaredCardCount ?? product.cardsPerPack ?? null;
       if (size != null) {
-        bits.push(
-          fr ? `deck / fixe ${size} cartes` : `fixed ${size} cards`,
-        );
+        bits.push(fr ? `deck / fixe ${size} cartes` : `fixed ${size} cards`);
       } else {
         bits.push(fr ? "deck construit (fixe)" : "constructed deck (fixed)");
       }
@@ -113,9 +113,7 @@ function contentsCaption(product: CatalogueSealedRow, fr: boolean): string | nul
       );
     } else if (product.cardsPerPack != null) {
       bits.push(
-        fr
-          ? `${product.cardsPerPack} cartes`
-          : `${product.cardsPerPack} cards`,
+        fr ? `${product.cardsPerPack} cartes` : `${product.cardsPerPack} cards`,
       );
       if (product.packsContained != null && product.packsContained > 1) {
         bits.unshift(
@@ -134,16 +132,11 @@ function contentsCaption(product: CatalogueSealedRow, fr: boolean): string | nul
     if (product.randomPoolScope === "set") {
       bits.push(fr ? "hasard du set" : "random from set");
     } else if (product.randomPoolScope === "none") {
-      bits.push(
-        fr ? "hasard dans les sachets" : "random in child packs",
-      );
+      bits.push(fr ? "hasard dans les sachets" : "random in child packs");
     }
     return bits.join(" · ") || (fr ? "structure connue" : "structure known");
   }
-  if (
-    product.containsPrintsIsPreview &&
-    product.declaredCardCount != null
-  ) {
+  if (product.containsPrintsIsPreview && product.declaredCardCount != null) {
     return fr
       ? `aperçu boutique · set ~${product.declaredCardCount} · contenu à renseigner`
       : `shop preview · set ~${product.declaredCardCount} · needs research`;
@@ -244,16 +237,16 @@ export function CatalogueSealedBrowser({
             htmlFor="catalogue-contents-unknown"
             className="cursor-pointer text-xs font-normal text-muted-foreground"
           >
-            {fr ? "Sans structure / inventaire" : "Missing structure / inventory"}
+            {fr
+              ? "Sans structure / inventaire"
+              : "Missing structure / inventory"}
           </Label>
         </div>
         <div className="flex h-8 items-center gap-2">
           <Checkbox
             id="catalogue-missing-price"
             checked={missingPriceOnly}
-            onCheckedChange={(checked) =>
-              setMissingPriceOnly(checked === true)
-            }
+            onCheckedChange={(checked) => setMissingPriceOnly(checked === true)}
           />
           <Label
             htmlFor="catalogue-missing-price"

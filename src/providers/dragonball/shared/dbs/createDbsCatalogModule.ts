@@ -46,8 +46,7 @@ export type DbsCatalogModuleSpec = {
   dbPath: () => string;
   ensureIndex: () => unknown;
   listPrintSets: () =>
-    | { id: string; label: string }[]
-    | Promise<{ id: string; label: string }[]>;
+    { id: string; label: string }[] | Promise<{ id: string; label: string }[]>;
   searchPrints: (
     query: string,
     opts?: {

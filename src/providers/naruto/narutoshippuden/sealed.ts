@@ -45,8 +45,9 @@ type OfficialLedger = {
   }>;
 };
 
-const act1Ledger =
-  readNarutoShippudenSyncedSource<Act1Ledger>("carddas-jp-act1.json");
+const act1Ledger = readNarutoShippudenSyncedSource<Act1Ledger>(
+  "carddas-jp-act1.json",
+);
 const official = readNarutoShippudenSyncedSource<OfficialLedger>(
   "carddass-official-products.json",
 );

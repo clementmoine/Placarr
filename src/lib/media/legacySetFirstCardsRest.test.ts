@@ -16,13 +16,7 @@ describe("legacySetFirstCardsRest", () => {
         "d0270a",
         "art.dbzcollection.jpg",
       ]),
-    ).toEqual([
-      "cards",
-      "fr",
-      "part3",
-      "d0270a",
-      "art.dbzcollection.jpg",
-    ]);
+    ).toEqual(["cards", "fr", "part3", "d0270a", "art.dbzcollection.jpg"]);
   });
 
   it("rewrites Dragon Ball Masters CG set-first URLs to lang-first", () => {

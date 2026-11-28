@@ -139,7 +139,9 @@ describe("residentBudgetForDevice", () => {
     expect(residentBudgetForDevice(undefined)).toBe(
       RESIDENT_BUDGET_CONSTRAINED_BYTES,
     );
-    expect(RESIDENT_BUDGET_CONSTRAINED_BYTES).toBeLessThan(RESIDENT_BUDGET_BYTES);
+    expect(RESIDENT_BUDGET_CONSTRAINED_BYTES).toBeLessThan(
+      RESIDENT_BUDGET_BYTES,
+    );
   });
 });
 
@@ -187,7 +189,7 @@ describe("resident packs: f16 always, hot f32 bounded", () => {
     setHotF32BudgetForTests(f32Bytes(25));
     const a = await shard("a", 10);
     const b = await shard("b", 10);
-    const c = await shard("c", 10);
+    await shard("c", 10);
     await promotePackHot("a");
     await promotePackHot("b");
     expect(a.matrix).toBeInstanceOf(Float32Array);

@@ -36,7 +36,8 @@ export const ABSENCE_REASONS = [
 ] as const;
 
 export type TemporaryAbsenceReason = (typeof TEMPORARY_ABSENCE_REASONS)[number];
-export type DefinitiveAbsenceReason = (typeof DEFINITIVE_ABSENCE_REASONS)[number];
+export type DefinitiveAbsenceReason =
+  (typeof DEFINITIVE_ABSENCE_REASONS)[number];
 export type AbsenceReason = (typeof ABSENCE_REASONS)[number];
 
 export const PRESENCE_EVENT_KINDS = [
@@ -65,7 +66,9 @@ export type PresenceEventKind = (typeof PRESENCE_EVENT_KINDS)[number];
 
 const PRESENCE_EVENT_KIND_SET = new Set<string>(PRESENCE_EVENT_KINDS);
 
-export function isPresenceEventKind(value: unknown): value is PresenceEventKind {
+export function isPresenceEventKind(
+  value: unknown,
+): value is PresenceEventKind {
   return typeof value === "string" && PRESENCE_EVENT_KIND_SET.has(value);
 }
 
@@ -158,9 +161,7 @@ export function presenceForReason(reason: AbsenceReason): "away" | "past" {
 }
 
 /** Checklist / active-collection “I have this” — owned or temporarily away. */
-export function countsAsOwned(
-  item: { presence?: string | null },
-): boolean {
+export function countsAsOwned(item: { presence?: string | null }): boolean {
   const presence = coerceItemPresence(item.presence);
   return presence === "owned" || presence === "away";
 }
@@ -237,9 +238,7 @@ type AbsenceBadgeFields = LoanCompatFields &
   Partial<
     Pick<
       ItemAbsenceFields,
-      | "absenceSource"
-      | "absenceCarrier"
-      | "absencePriceCents"
+      "absenceSource" | "absenceCarrier" | "absencePriceCents"
     >
   > & {
     /** Date from Prisma, ISO string once serialized for the client. */
@@ -503,9 +502,7 @@ export function absenceSinceInputValue(
 }
 
 /** Euros string for a price `<input>`, or empty when unset. */
-export function priceCentsInputValue(
-  cents: number | null | undefined,
-): string {
+export function priceCentsInputValue(cents: number | null | undefined): string {
   if (cents == null || !Number.isFinite(cents)) return "";
   const euros = cents / 100;
   return Number.isInteger(euros) ? String(euros) : euros.toFixed(2);
@@ -575,8 +572,7 @@ function snapshotFromFields(
   ] as const) {
     if (key in fields && fields[key] != null) {
       const value = fields[key];
-      snapshot[key] =
-        value instanceof Date ? value.toISOString() : value;
+      snapshot[key] = value instanceof Date ? value.toISOString() : value;
     }
   }
   return snapshot;
@@ -794,7 +790,10 @@ export type AbsenceWrite = {
  * Field-only edits (note, tracking) keep the current presence and emit no event.
  */
 export function commitAbsenceWrite(
-  current: (Partial<ItemAbsenceFields> & { presence?: string | null }) | null | undefined,
+  current:
+    | (Partial<ItemAbsenceFields> & { presence?: string | null })
+    | null
+    | undefined,
   raw: Record<string, unknown>,
 ): AbsenceWrite | undefined {
   const fields = normalizeItemAbsenceInput(withoutLegacyWanted(raw));
@@ -878,8 +877,7 @@ export function normalizeItemAbsenceInput(
     return ownedAbsenceState();
   }
 
-  const reason =
-    reasonFromBody ?? (recipient ? ("loaned" as const) : null);
+  const reason = reasonFromBody ?? (recipient ? ("loaned" as const) : null);
 
   if (!reason) {
     return ownedAbsenceState();

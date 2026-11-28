@@ -12,10 +12,7 @@ import {
   includesFolded,
   normalizeForTokens,
 } from "@/core/enrich/titles/normalize";
-import {
-  assetsCardUrl,
-  cardDiskIdFromPrintKey,
-} from "@/lib/packAssetUrls";
+import { assetsCardUrl, cardDiskIdFromPrintKey } from "@/lib/packAssetUrls";
 import {
   assetsPackBackUrl,
   assetsPackTierBackUrl,
@@ -24,7 +21,10 @@ import {
   resolvePackBackPath,
   resolveSetBackPath,
 } from "@/lib/packPaths";
-import { tryBuildIdentityCatalogueRows, clearIdentityCatalogueBrowseCache } from "@/lib/admin/catalogueIdentityBrowse";
+import {
+  tryBuildIdentityCatalogueRows,
+  clearIdentityCatalogueBrowseCache,
+} from "@/lib/admin/catalogueIdentityBrowse";
 import {
   catalogueCorpusPack,
   cataloguePackInfo,
@@ -39,7 +39,6 @@ import {
   isNarutoCatalogueSetCode,
   isNarutoFrUnpublishedHtmlNumber,
   isNarutoJapaneseVolumeSet,
-  narutoCollectorKey,
   narutoCollectorNumberKey,
   parseNarutoCollector,
 } from "@/providers/naruto/narutocarddass/identity";
@@ -65,9 +64,7 @@ import {
   listRegisteredFaceBrowsePage,
 } from "@/lib/admin/catalogueBrowseRegistry";
 import { cataloguePackHooks } from "@/lib/admin/cataloguePackHooks";
-import {
-  matchesNarutoPreferredLocaleAxis,
-} from "@/providers/naruto/narutocarddass/preferredLocaleAxis";
+import { matchesNarutoPreferredLocaleAxis } from "@/providers/naruto/narutocarddass/preferredLocaleAxis";
 import {
   createLocalPrintsIndex,
   type LocalPrintSearchRow,
@@ -181,10 +178,10 @@ function langSlotHasContent(files: CardsIndexLangFiles | undefined): boolean {
   if (!files) return false;
   return Boolean(
     files.name?.trim() ||
-      files.art?.trim() ||
-      files.thumb?.trim() ||
-      files.artUrl?.trim() ||
-      files.back?.trim(),
+    files.art?.trim() ||
+    files.thumb?.trim() ||
+    files.artUrl?.trim() ||
+    files.back?.trim(),
   );
 }
 
@@ -238,7 +235,6 @@ export function mergeNarutoCatalogueFaces(
   return groups.flat().sort(compareNarutoCatalogueRows);
 }
 
-
 /**
  * S1 manga prerelease is a French-channel alt (~10 €) — no JA/EN/IT print.
  * Stubs must not invent JA tiles (with borrowed retail art) from sibling titles.
@@ -290,9 +286,7 @@ function isAltChannelPrint(printKey: string, card: string): boolean {
   if (set === "promo" || set === "prerelease") return true;
   const grouping = parseNarutoCollector(card)?.grouping?.toLowerCase();
   return (
-    grouping === "promo" ||
-    grouping === "prerelease" ||
-    grouping === "cdf"
+    grouping === "promo" || grouping === "prerelease" || grouping === "cdf"
   );
 }
 
@@ -563,9 +557,7 @@ function catalogueNames(
       : useNarutoRef
         ? formatNarutoReference(entry.set, entry.card, lang)
         : `${entry.set} · ${diskCard}`;
-  let setTag = useNarutoRef
-    ? narutoCatalogueSetTag(printKey, lang)
-    : null;
+  let setTag = useNarutoRef ? narutoCatalogueSetTag(printKey, lang) : null;
   // Ref already carries « · promo » / PR-… — don't prefix another Promo.
   if (
     setTag === "Promo" &&
@@ -667,17 +659,14 @@ export function buildCatalogueCardRows(
   const corpusPack = catalogueCorpusPack(pack);
   const bestFaceAcrossLocales =
     packInfo?.localeArt?.bestFaceAcrossLocales === true;
-  const countLocalizedNames =
-    packInfo?.localeArt?.countLocalizedNames === true;
+  const countLocalizedNames = packInfo?.localeArt?.countLocalizedNames === true;
   const localeSpecificFaces = bestFaceAcrossLocales
     ? loadLocaleSpecificFaces(corpusPack)
     : null;
   const localeSpecificLocales =
     catalogueLocales ??
     (countLocalizedNames ? (["fr", "ja", "en"] as const) : []);
-  const source = hooks.foldCardsIndex
-    ? hooks.foldCardsIndex(index)
-    : index;
+  const source = hooks.foldCardsIndex ? hooks.foldCardsIndex(index) : index;
 
   const donorsByNumber = new Map<string, ArtDonor[]>();
   if (allowFallback) {
@@ -732,13 +721,7 @@ export function buildCatalogueCardRows(
           (d) =>
             (d.set.toLowerCase() === set.toLowerCase() ||
               isNarutoRetailFamilySet(d.set)) &&
-            acceptArtDonor(
-              tilePrintKey,
-              tileCard,
-              d,
-              artBorrowFrom,
-              tileSet,
-            ),
+            acceptArtDonor(tilePrintKey, tileCard, d, artBorrowFrom, tileSet),
         );
         if (hit) return hit;
       }
@@ -775,10 +758,7 @@ export function buildCatalogueCardRows(
       ) {
         continue;
       }
-      if (
-        isNarutoMangaPrerelease(entry) &&
-        lang.toLowerCase() !== "fr"
-      ) {
+      if (isNarutoMangaPrerelease(entry) && lang.toLowerCase() !== "fr") {
         continue;
       }
       /*
@@ -795,11 +775,7 @@ export function buildCatalogueCardRows(
         continue;
       }
       const languageSpecific = bestFaceAcrossLocales
-        ? isLocaleSpecificFace(
-            localeSpecificFaces,
-            entry.set,
-            entry.card,
-          ) ||
+        ? isLocaleSpecificFace(localeSpecificFaces, entry.set, entry.card) ||
           (countLocalizedNames &&
             entryIsLocaleSpecificFace(entry, localeSpecificLocales, {
               countLocalizedNames: true,
@@ -818,11 +794,18 @@ export function buildCatalogueCardRows(
         ...(names.name ? { name: names.name } : {}),
         ...(names.aka ? { aka: names.aka } : {}),
         ...(entry.rarity ? { rarity: entry.rarity } : {}),
-        ...(cataloguePrintedFlag(pack, printKey, entry.card, lang, slot.files.printed) ===
-        false
+        ...(cataloguePrintedFlag(
+          pack,
+          printKey,
+          entry.card,
+          lang,
+          slot.files.printed,
+        ) === false
           ? { printed: false }
           : {}),
-        ...(entry.lenticularGrid ? { lenticularGrid: entry.lenticularGrid } : {}),
+        ...(entry.lenticularGrid
+          ? { lenticularGrid: entry.lenticularGrid }
+          : {}),
         ...(slot.files.nameSource ? { nameSource: slot.files.nameSource } : {}),
       };
 
@@ -884,11 +867,15 @@ export function buildCatalogueCardRows(
             rows.push({
               ...identity,
               lang,
-              artUrl: packFaceAssetUrl(pack, {
-                set: diskSet,
-                lang,
-                card: diskCard,
-              }, back),
+              artUrl: packFaceAssetUrl(
+                pack,
+                {
+                  set: diskSet,
+                  lang,
+                  card: diskCard,
+                },
+                back,
+              ),
               versoOnly: true,
             });
             continue;
@@ -1094,9 +1081,7 @@ export function mergeCatalogueBackRows(input: {
   const suffixLabel = (tile: CatalogueBackTile) =>
     tile.lang === "—" ? "" : ` · ${tile.lang.toUpperCase()}`;
 
-  const tierUrlSet = new Set(
-    (input.tierBackUrls ?? []).map((row) => row.url),
-  );
+  const tierUrlSet = new Set((input.tierBackUrls ?? []).map((row) => row.url));
 
   const out: CatalogueCardRow[] = [];
   for (const tier of input.tierBackUrls ?? []) {
@@ -1176,7 +1161,7 @@ function distinctBackTilesByDisk(input: {
   for (const [disk, lang] of byDisk) {
     const url =
       lang === "—"
-        ? input.toUrl(undefined) ?? input.toUrl("fr")
+        ? (input.toUrl(undefined) ?? input.toUrl("fr"))
         : input.toUrl(lang);
     if (!url) continue;
     // Guarantees we only emit tiles whose disk we already accepted.
@@ -1315,10 +1300,7 @@ export function matchesCataloguePreferredLang(
      * Provider axis from {@link cataloguePackHooks}.matchesPreferredLocaleAxis.
      * @deprecated `narutoLocaleAxis: true` still maps to Carddass axis.
      */
-    localeAxis?: (
-      row: CatalogueCardRow,
-      preferLang: string,
-    ) => boolean;
+    localeAxis?: (row: CatalogueCardRow, preferLang: string) => boolean;
     /** @deprecated Use {@link opts.localeAxis}. */
     narutoLocaleAxis?: boolean;
     /**
@@ -1470,9 +1452,7 @@ export function catalogueAvailableLocales(
   const measured = [
     ...new Set(
       rows
-        .filter(
-          (row) => row.kind !== "pack-back" && row.kind !== "set-back",
-        )
+        .filter((row) => row.kind !== "pack-back" && row.kind !== "set-back")
         .map((row) => row.lang.trim().toLowerCase())
         .filter((lang) => lang && lang !== "—"),
     ),
@@ -1502,7 +1482,9 @@ export function restrictRowsToCatalogueLocales(
  * presentation merge, not identity SQL). `missingPriceOnly` / `incompleteOnly`
  * stay on the SQL / chunked paths.
  */
-function needsFullCatalogueMaterialize(input: ListCatalogueCardsInput): boolean {
+function needsFullCatalogueMaterialize(
+  input: ListCatalogueCardsInput,
+): boolean {
   return Boolean(input.borrowedArtOnly);
 }
 
@@ -1541,19 +1523,13 @@ function localPrintRowToCatalogueCard(
     skip borrow — FR titles looked « sans image » while EN/JA bytes existed.
     Same contract as buildLocalPrintsBrowseRows.
   */
-  if (
-    missingArt &&
-    bestFaceAcrossLocales &&
-    !languageSpecific &&
-    opts?.index
-  ) {
+  if (missingArt && bestFaceAcrossLocales && !languageSpecific && opts?.index) {
     const borrowed = opts.index.lookupAssets(row.printKey, {
       preferLang: row.lang,
     });
     if (borrowed?.art || borrowed?.thumb) {
       const borrowLang = borrowed.lang;
-      const borrowArt =
-        borrowed.art?.trim() || borrowed.thumb?.trim() || "";
+      const borrowArt = borrowed.art?.trim() || borrowed.thumb?.trim() || "";
       const resolved = resolveCatalogueLocalArtUrl({
         packId: pack,
         set,
@@ -1573,9 +1549,7 @@ function localPrintRowToCatalogueCard(
 
   const thumbRaw = row.thumb?.trim() || "";
   const thumbFile =
-    thumbRaw && thumbRaw !== artFile && !thumbRaw.includes("/")
-      ? thumbRaw
-      : "";
+    thumbRaw && thumbRaw !== artFile && !thumbRaw.includes("/") ? thumbRaw : "";
   const name = row.fullName?.trim() || undefined;
   const label = name
     ? `${set} · ${diskCard} — ${name}`
@@ -1599,9 +1573,7 @@ function localPrintRowToCatalogueCard(
     label,
     ...(name ? { name } : {}),
     ...(row.rarity?.trim() ? { rarity: row.rarity.trim() } : {}),
-    ...(row.printed === 0 || row.printed === false
-      ? { printed: false }
-      : {}),
+    ...(row.printed === 0 || row.printed === false ? { printed: false } : {}),
     missingArt,
     ...(artLang !== row.lang && artUrl ? { artLocaleFrom: artLang } : {}),
     languageSpecific,
@@ -1609,9 +1581,7 @@ function localPrintRowToCatalogueCard(
   };
 }
 
-function declaredCatalogueLocales(
-  pack: CataloguePackId,
-): string[] | null {
+function declaredCatalogueLocales(pack: CataloguePackId): string[] | null {
   const packInfo = cataloguePackInfo(pack);
   if (packInfo?.catalogueLocales?.length) {
     return [...packInfo.catalogueLocales];
@@ -1789,9 +1759,7 @@ async function listSqlPagedCatalogueCards(
     availableLocales.length > 0 &&
     !availableLocales.includes(preferLang)
   ) {
-    preferLang = availableLocales.includes("en")
-      ? "en"
-      : availableLocales[0]!;
+    preferLang = availableLocales.includes("en") ? "en" : availableLocales[0]!;
   }
   const langs =
     localeMode === "all"
@@ -1822,9 +1790,7 @@ async function listSqlPagedCatalogueCards(
   const needsHydratedArtAudit =
     (packInfo?.localeArt?.bestFaceAcrossLocales === true ||
       packInfo?.localeArt?.auditAfterLocalResolve === true) &&
-    (input.missingArtOnly ||
-      input.incompleteOnly ||
-      input.borrowedArtOnly);
+    (input.missingArtOnly || input.incompleteOnly || input.borrowedArtOnly);
 
   if (needsHydratedArtAudit) {
     const probe = listSqlBrowseFacePage(
@@ -1915,10 +1881,7 @@ async function listSqlPagedCatalogueCards(
   const pageKeys = [
     ...new Set(cards.filter(isFaceRow).map((row) => row.printKey)),
   ];
-  const priceByKey = await catalogueCardPriceQuoteByPrintKey(
-    corpus,
-    pageKeys,
-  );
+  const priceByKey = await catalogueCardPriceQuoteByPrintKey(corpus, pageKeys);
   return {
     pack: input.pack,
     total: page.total,
@@ -1952,9 +1915,7 @@ export async function listCatalogueCards(
     availableLocales.length > 0 &&
     !availableLocales.includes(preferLang)
   ) {
-    preferLang = availableLocales.includes("en")
-      ? "en"
-      : availableLocales[0]!;
+    preferLang = availableLocales.includes("en") ? "en" : availableLocales[0]!;
   }
   const packInfo = cataloguePackInfo(input.pack);
   const expandsLocales = packInfo?.expandLocales === true;
@@ -2069,10 +2030,7 @@ export async function listCatalogueCards(
   const pageKeys = [
     ...new Set(page.filter(isFaceRow).map((row) => row.printKey)),
   ];
-  const priceByKey = await catalogueCardPriceQuoteByPrintKey(
-    corpus,
-    pageKeys,
-  );
+  const priceByKey = await catalogueCardPriceQuoteByPrintKey(corpus, pageKeys);
   return {
     pack: input.pack,
     total: rows.length,

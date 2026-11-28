@@ -14,9 +14,7 @@ import {
 describe("fusionWorldCardBundle", () => {
   it("maps a plain card, a parallel and a split front onto catalogue folders", () => {
     expect(
-      fusionWorldCardBundle(
-        "packdata_assets_card_series_st01_st01-004.bundle",
-      ),
+      fusionWorldCardBundle("packdata_assets_card_series_st01_st01-004.bundle"),
     ).toEqual({
       set: "st01",
       number: "004",
@@ -24,9 +22,7 @@ describe("fusionWorldCardBundle", () => {
       partial: false,
     });
     expect(
-      fusionWorldCardBundle(
-        "packdata_assets_card_series_e_e-111_para.bundle",
-      ),
+      fusionWorldCardBundle("packdata_assets_card_series_e_e-111_para.bundle"),
     ).toMatchObject({ set: "e", number: "111", folder: "111-p1" });
     expect(
       fusionWorldCardBundle(
@@ -59,7 +55,9 @@ describe("fusionWorldCardBundle", () => {
       folder: "106-p1",
     });
     expect(fusionWorldMaterialsParaPrint("E-106_Card")).toBeNull();
-    expect(fusionWorldMaterialsParaPrint("FB01-139_SUPERPARA_Front")).toBeNull();
+    expect(
+      fusionWorldMaterialsParaPrint("FB01-139_SUPERPARA_Front"),
+    ).toBeNull();
   });
 });
 
@@ -82,9 +80,9 @@ describe("fusionWorldMaskTexture", () => {
     expect(fusionWorldMaskTexture("ef_mask02_CF")?.file).toBe(
       "mask-ef-02-cf.webp",
     );
-    expect(fusionWorldMaskTexture("FB01-139_Battle_SCR-SUPERPARA_alp_to")?.file).toBe(
-      "mask-alpha-to.webp",
-    );
+    expect(
+      fusionWorldMaskTexture("FB01-139_Battle_SCR-SUPERPARA_alp_to")?.file,
+    ).toBe("mask-alpha-to.webp");
     expect(fusionWorldMaskTexture("ST01-004_PARA_Front")).toBeNull();
     expect(fusionWorldMaskTexture("ST01-004_Text_En")).toBeNull();
     expect(fusionWorldMaskTexture("ST01-004_Thumbnail")).toBeNull();
@@ -154,8 +152,10 @@ describe("catalogue mask urls", () => {
       frameUrl: "/assets/dragonball/fw/cards/en/fb01/001/layer.frame.webp",
       inkUrl: "/assets/dragonball/fw/cards/en/fb01/001/layer.text.webp",
       middleUrl: "/assets/dragonball/fw/cards/en/fb01/001/layer.middle.webp",
-      frameTopUrl: "/assets/dragonball/fw/cards/en/fb01/001/layer.frameTop.webp",
-      costRingUrl: "/assets/dragonball/fw/cards/en/fb01/001/layer.costRing.webp",
+      frameTopUrl:
+        "/assets/dragonball/fw/cards/en/fb01/001/layer.frameTop.webp",
+      costRingUrl:
+        "/assets/dragonball/fw/cards/en/fb01/001/layer.costRing.webp",
       badgeUrl: "/assets/dragonball/fw/cards/en/fb01/001/layer.badge.webp",
       holoMaskUrl: "/assets/dragonball/fw/cards/en/fb01/001/mask.webp",
     });

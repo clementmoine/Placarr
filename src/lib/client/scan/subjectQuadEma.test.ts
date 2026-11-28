@@ -6,9 +6,7 @@ import {
   resetSubjectQuadEma,
 } from "@/lib/client/scan/subjectQuadEma";
 
-const quad = (
-  x: number,
-): Array<{ x: number; y: number }> => [
+const quad = (x: number): Array<{ x: number; y: number }> => [
   { x, y: 0 },
   { x: x + 1, y: 0 },
   { x: x + 1, y: 1 },

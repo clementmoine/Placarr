@@ -57,10 +57,7 @@ export function parseNikitaCardlistRows(
   html: string,
   game: string,
 ): NikitaCardlistRow[] {
-  const imgRe = new RegExp(
-    `/img/card/${game}/(${KEY})(_\\d+)?\\.jpg`,
-    "i",
-  );
+  const imgRe = new RegExp(`/img/card/${game}/(${KEY})(_\\d+)?\\.jpg`, "i");
   const headRe = new RegExp(
     `font-size:120%;'>\\s*(${KEY})\\s*　<a href='\\?name=[^']*'>([^<]+)</a>`,
     "i",
@@ -78,9 +75,7 @@ export function parseNikitaCardlistRows(
     seen.add(key);
     const exp = EXP_RE.exec(row);
     const ctype = CTYPE_RE.exec(row);
-    const faceStem = img
-      ? `${img[1]!.toUpperCase()}${img[2] ?? ""}`
-      : key;
+    const faceStem = img ? `${img[1]!.toUpperCase()}${img[2] ?? ""}` : key;
     out.push({
       printedRef: key,
       nameJa: name,

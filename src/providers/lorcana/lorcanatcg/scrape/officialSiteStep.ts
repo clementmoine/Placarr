@@ -56,9 +56,8 @@ export async function runOfficialSiteProductsStep(
   let spoilerFaces = 0;
   let spoilerUnmatched = 0;
   if (opts.spoilers) {
-    const { applyOfficialSiteSpoilerFaces } = await import(
-      "./officialSiteSpoilers"
-    );
+    const { applyOfficialSiteSpoilerFaces } =
+      await import("./officialSiteSpoilers");
     const spoilers = await applyOfficialSiteSpoilerFaces({
       pages: harvested.pagesParsed,
       onProgress: (message) => log(`   spoiler — ${message}`),

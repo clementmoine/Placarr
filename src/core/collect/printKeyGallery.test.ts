@@ -31,9 +31,9 @@ describe("assetsUrlBelongsToPrintGame", () => {
         "naruto",
       ),
     ).toBe(false);
-    expect(assetsUrlBelongsToPrintGame("https://cdn.example/haku.jpg", "naruto")).toBe(
-      null,
-    );
+    expect(
+      assetsUrlBelongsToPrintGame("https://cdn.example/haku.jpg", "naruto"),
+    ).toBe(null);
   });
 });
 
@@ -75,9 +75,7 @@ describe("filterAttachmentsForPrintKey (client)", () => {
   });
 
   it("keeps everything when there is no printKey", () => {
-    const rows = [
-      { type: "cover", source: "lorcanajson", url: "https://x" },
-    ];
+    const rows = [{ type: "cover", source: "lorcanajson", url: "https://x" }];
     expect(filterAttachmentsForPrintKey(rows, null)).toEqual(rows);
   });
 });
@@ -174,8 +172,7 @@ describe("metadataForPrintKeyImagePicker", () => {
     const merged = metadataForPrintKeyImagePicker(
       {
         title: "Haku",
-        imageUrl:
-          "/assets/naruto/carddass/cards/fr/s1/ni0017/art.carddass.jpg",
+        imageUrl: "/assets/naruto/carddass/cards/fr/s1/ni0017/art.carddass.jpg",
         attachments: [
           {
             type: "cover",
@@ -186,8 +183,7 @@ describe("metadataForPrintKeyImagePicker", () => {
       },
       {
         title: "Haku",
-        imageUrl:
-          "/assets/naruto/carddass/cards/fr/s1/ni0017/art.carddass.jpg",
+        imageUrl: "/assets/naruto/carddass/cards/fr/s1/ni0017/art.carddass.jpg",
         attachments: [
           {
             type: "cover",

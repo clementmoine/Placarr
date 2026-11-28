@@ -27,11 +27,7 @@ import {
   tcgCardsStaticOrigin,
   type ObservedTcgCardsBack,
 } from "./parseCommonBacks";
-import {
-  tcgCardsSite,
-  type TcgCardsSite,
-  type TcgCardsSiteId,
-} from "./sites";
+import { tcgCardsSite, type TcgCardsSite, type TcgCardsSiteId } from "./sites";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
@@ -105,7 +101,9 @@ export async function harvestTcgCardsDistinctBacks(
   let pagesFetched = 0;
 
   for (const listPath of tcgCardsCardListPaths(site)) {
-    const html = await fetchHtml(`${site.origin.replace(/\/$/, "")}${listPath}`);
+    const html = await fetchHtml(
+      `${site.origin.replace(/\/$/, "")}${listPath}`,
+    );
     if (!html) continue;
     pagesFetched += 1;
     mergeObserved(byUrl, parseTcgCardsBackUrls(html));
@@ -162,7 +160,9 @@ export async function harvestTcgCardsDistinctBacks(
   const defaultObs = pickDefaultBackObservation(
     observed.filter((o) => downloaded.has(o.url)),
   );
-  const defaultBytes = defaultObs ? downloaded.get(defaultObs.url) ?? null : null;
+  const defaultBytes = defaultObs
+    ? (downloaded.get(defaultObs.url) ?? null)
+    : null;
   const defaultSlug =
     defaultObs?.kind === "original"
       ? "original"
@@ -172,8 +172,7 @@ export async function harvestTcgCardsDistinctBacks(
 
   // URL-recoverable CDN backs belong under data/ only (ADR-006) — never curated.
   const dataDir =
-    opts?.dataCardsDir ??
-    (site.packId ? packCardsDir(site.packId) : null);
+    opts?.dataCardsDir ?? (site.packId ? packCardsDir(site.packId) : null);
 
   if (defaultBytes && dataDir) {
     mkdirSync(dataDir, { recursive: true });

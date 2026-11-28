@@ -15,9 +15,6 @@ describe("selectNarutoRanksSteps", () => {
       "seed",
       "products",
     ]);
-    expect(selectNarutoRanksSteps(["--offline"])).toEqual([
-      "seed",
-      "products",
-    ]);
+    expect(selectNarutoRanksSteps(["--offline"])).toEqual(["seed", "products"]);
   });
 });

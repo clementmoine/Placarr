@@ -85,14 +85,7 @@ function parseDtDd(html: string): Record<string, string> {
   return out;
 }
 
-const STAT_KEYS = new Set([
-  "DMG",
-  "POW",
-  "HP",
-  "LIFE",
-  "Chakra",
-  "CHAKRA",
-]);
+const STAT_KEYS = new Set(["DMG", "POW", "HP", "LIFE", "Chakra", "CHAKRA"]);
 
 export function parseNarutoNindoDetail(
   html: string,
@@ -113,11 +106,11 @@ export function parseNarutoNindoDetail(
       .trim() ||
     s;
   const faceUrl =
-    html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1]?.trim() ||
-    "";
+    html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1]?.trim() || "";
   const setSlug =
-    html.match(/href="\/(?:en|fr|it|es)\/sets\/([a-z0-9-]+)"/i)?.[1]?.toLowerCase() ||
-    "";
+    html
+      .match(/href="\/(?:en|fr|it|es)\/sets\/([a-z0-9-]+)"/i)?.[1]
+      ?.toLowerCase() || "";
 
   const stats: Record<string, string> = {};
   for (const [k, v] of Object.entries(fields)) {
@@ -130,8 +123,10 @@ export function parseNarutoNindoDetail(
     code: code || s.toUpperCase(),
     setSlug,
     type: fields.Type || fields.Tipo || "",
-    rarity: fields["Rareté"] || fields.Rarity || fields.Rareza || fields.Rarità || "",
-    color: fields.Couleur || fields.Color || fields.Colore || fields.Colour || "",
+    rarity:
+      fields["Rareté"] || fields.Rarity || fields.Rareza || fields.Rarità || "",
+    color:
+      fields.Couleur || fields.Color || fields.Colore || fields.Colour || "",
     illustrator:
       fields.Illustrateur ||
       fields.Illustrator ||
@@ -151,7 +146,10 @@ export function parseNarutoNindoDetail(
 }
 
 function normalizePrintedRef(raw: string): string | null {
-  const m = raw.trim().toUpperCase().match(/^([A-Z]{1,3})-?(\d{1,4})$/);
+  const m = raw
+    .trim()
+    .toUpperCase()
+    .match(/^([A-Z]{1,3})-?(\d{1,4})$/);
   if (!m) return null;
   return canonicalNarutoCardgameCollector(
     `${m[1]!.toLowerCase()}${m[2]!.padStart(3, "0")}`,
@@ -191,7 +189,9 @@ export function narutoNindoIdentity(
     return { setCode: "promo", number: "cp001", grouping: "event" };
   }
 
-  const number = normalizePrintedRef(code.replace(/-CON$/i, "").replace(/-YANKEES$/i, ""));
+  const number = normalizePrintedRef(
+    code.replace(/-CON$/i, "").replace(/-YANKEES$/i, ""),
+  );
   if (!number) return null;
 
   if (setSlug === "pcc00" || setSlug === "premium00") {

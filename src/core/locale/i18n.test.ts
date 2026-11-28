@@ -7,7 +7,9 @@ import fr from "@/messages/fr.json";
 describe("resolveMessage", () => {
   it("reads a nested key and a flat dotted sibling of a string parent", () => {
     expect(resolveMessage(fr, "filters.view")).toBe("Vue");
-    expect(resolveMessage(fr, "filters.view.active")).toBe("Toute la collection");
+    expect(resolveMessage(fr, "filters.view.active")).toBe(
+      "Toute la collection",
+    );
     expect(resolveMessage(fr, "filters.view.away")).toBe(
       "Absents (prêt, commande…)",
     );

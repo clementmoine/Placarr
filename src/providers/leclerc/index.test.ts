@@ -72,9 +72,7 @@ describe("leclerc printKey / ledgers", () => {
     expect(leclercSetLabel("sw19sb")).toBe(
       "2019 Star Wars: Maîtriser la Force",
     );
-    expect(leclercSetLabel("marvel20sb")).toBe(
-      "2020 Marvel: Deviens un Héros",
-    );
+    expect(leclercSetLabel("marvel20sb")).toBe("2020 Marvel: Deviens un Héros");
   });
 
   it("seeds each opération ledger into its own pack", () => {

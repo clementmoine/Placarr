@@ -21,7 +21,6 @@ import { carddasJpCardlistCards } from "../parse/bandai";
 import {
   formatSurugaCarddassListingsTsv,
   loadSurugaCarddassCuratedListings,
-  mergeSurugaCarddassListings,
   parseSurugaCarddassListingsTsv,
   parseSurugaCarddassSearchHtml,
   parseSurugaProductDetailHtml,
@@ -37,9 +36,6 @@ import { NARUTO_STAGING_SURUGA_CARDDASS } from "../scrape/marketplace";
  * Live Suruga-ya product probe for GL6368xx SKUs missing from the curated TSV.
  * CDN JPEGs exist for many vol.1 holes; product HTML yields the 忍/術/作/依 code.
  */
-
-
-
 
 const DEFAULT_DELAY_MS = 400;
 const PROBE_START = 636_800;
@@ -181,10 +177,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
  * Search HTML is Cloudflare-blocked without FLARESOLVERR_URL.
  */
 
-
-
-
-const MISSING_VOL1_DELAY_MS = 450;
 const CARDGAME_RE = /カードゲーム|card game|carddass|carddas|巻ノ/i;
 
 export type ProbeSurugaMissingVol1Options = {
@@ -391,7 +383,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === missingVol1ThisFile) {
  * Works through Japanese VPN or direct connection.
  */
 
-
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
@@ -437,12 +428,14 @@ async function fetchSurugaHtml(url: string): Promise<string> {
   return res.data;
 }
 
-export async function harvestSurugaCarddass(options: {
-  queries?: string[];
-  maxPagesPerQuery?: number;
-  delayMs?: number;
-  tsvPath?: string;
-} = {}): Promise<{
+export async function harvestSurugaCarddass(
+  options: {
+    queries?: string[];
+    maxPagesPerQuery?: number;
+    delayMs?: number;
+    tsvPath?: string;
+  } = {},
+): Promise<{
   before: number;
   after: number;
   added: number;

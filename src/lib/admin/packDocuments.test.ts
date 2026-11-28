@@ -100,10 +100,11 @@ describe("classifyPackDocument", () => {
   });
 
   it("respects curated hints", () => {
-    const got = classifyPackDocument(
-      "https://example.test/mystery.bin",
-      { lang: "it", kind: "other", title: "Mystery" },
-    );
+    const got = classifyPackDocument("https://example.test/mystery.bin", {
+      lang: "it",
+      kind: "other",
+      title: "Mystery",
+    });
     expect(got).toMatchObject({
       lang: "it",
       kind: "other",
@@ -123,9 +124,9 @@ describe("classifyPackDocument", () => {
 
 describe("documentThumbRelativePath", () => {
   it("maps a PDF to a sibling .thumb.webp", () => {
-    expect(
-      documentThumbRelativePath("fr/rulebook/regles_naruto_sc.pdf"),
-    ).toBe("fr/rulebook/regles_naruto_sc.thumb.webp");
+    expect(documentThumbRelativePath("fr/rulebook/regles_naruto_sc.pdf")).toBe(
+      "fr/rulebook/regles_naruto_sc.thumb.webp",
+    );
   });
 
   it("rejects thumbs-of-thumbs and bad paths", () => {

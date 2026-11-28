@@ -3,7 +3,9 @@
  */
 
 export function isHapticSupported(): boolean {
-  return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+  return (
+    typeof navigator !== "undefined" && typeof navigator.vibrate === "function"
+  );
 }
 
 export function hapticShort(): void {

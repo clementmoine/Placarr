@@ -1,10 +1,29 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import { buildMythosFromLedgers, MYTHOS_TITLE_LANG, pruneMythosComingSoonPlaceholders, pruneMythosUnattestedPrints, readAllMythosChecklists, readMythosChecklist } from "./ledgers";
-import { formatMythosReference, mythosPrintKey, NARUTO_MYTHOS_KS1_SET_CODE, normalizeMythosSearchQuery } from "../printKey";
+import {
+  buildMythosFromLedgers,
+  MYTHOS_TITLE_LANG,
+  pruneMythosComingSoonPlaceholders,
+  pruneMythosUnattestedPrints,
+  readAllMythosChecklists,
+  readMythosChecklist,
+} from "./ledgers";
+import {
+  formatMythosReference,
+  mythosPrintKey,
+  NARUTO_MYTHOS_KS1_SET_CODE,
+  normalizeMythosSearchQuery,
+} from "../printKey";
 import { NARUTO_MYTHOS_PACK_ID } from "../pack";
 
 /** Seed synced Mythos ledgers into a temp data root (PLACARR_DATA_DIR). */
@@ -28,9 +47,7 @@ function seedMythosSyncedSources(tmpDataRoot: string): void {
       expect(ledger.set.code).toBe(NARUTO_MYTHOS_KS1_SET_CODE);
       expect(ledger.cards.length).toBeGreaterThan(180);
       const keys = new Set(
-        ledger.cards.map(
-          (c) => `${c.number}:${c.grouping ?? ""}`,
-        ),
+        ledger.cards.map((c) => `${c.number}:${c.grouping ?? ""}`),
       );
       expect(keys.size).toBe(ledger.cards.length);
     });
@@ -63,9 +80,7 @@ function seedMythosSyncedSources(tmpDataRoot: string): void {
     it("reprend le Legendary KS1 absente de l’API CICABOOM", () => {
       const keys = new Set(
         readAllMythosChecklists().flatMap((l) =>
-          l.cards.map(
-            (c) => `${l.set.code}:${c.number}:${c.grouping ?? ""}`,
-          ),
+          l.cards.map((c) => `${l.set.code}:${c.number}:${c.grouping ?? ""}`),
         ),
       );
       expect(keys.has("ks1:lg01:")).toBe(true);
@@ -75,9 +90,7 @@ function seedMythosSyncedSources(tmpDataRoot: string): void {
     it("atteste les promos salon Shippuden / Final Valley (SP 7/147/148)", () => {
       const keys = new Set(
         readAllMythosChecklists().flatMap((l) =>
-          l.cards.map((c) =>
-            mythosPrintKey(l.set.code, c.number, c.grouping),
-          ),
+          l.cards.map((c) => mythosPrintKey(l.set.code, c.number, c.grouping)),
         ),
       );
       expect(keys.has("mythos:ss2-0007-sp")).toBe(true);
@@ -162,7 +175,9 @@ function seedMythosSyncedSources(tmpDataRoot: string): void {
             cardType: "ks1",
             grouping: "a",
             sourceUrl: "https://www.scanflip.fr/fr/naruto-mythos/cards",
-            titles: [{ lang: "fr", fullName: "Kiba", rarity: "Common Full Art" }],
+            titles: [
+              { lang: "fr", fullName: "Kiba", rarity: "Common Full Art" },
+            ],
           },
           {
             printKey: "mythos:ks1-0025-chibi",

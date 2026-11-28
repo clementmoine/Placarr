@@ -20,16 +20,11 @@ vi.mock("@/lib/http/retry", async (importOriginal) => {
   // Immediate retries — no backoff sleep in unit tests.
   return {
     ...actual,
-    retry: async <T>(
-      fn: () => Promise<T>,
-      retries = 3,
-    ): Promise<T> => {
-      let last: unknown;
+    retry: async <T>(fn: () => Promise<T>, retries = 3): Promise<T> => {
       for (let attempt = 1; ; attempt += 1) {
         try {
           return await fn();
         } catch (err) {
-          last = err;
           if (attempt >= retries || !actual.isRetryableError(err)) throw err;
         }
       }
@@ -109,8 +104,7 @@ describe("fetchViewerBytes / scrapeViewer resilience", () => {
     const reset = Object.assign(new Error("read ECONNRESET"), {
       code: "ECONNRESET",
     });
-    const html =
-      '<link rel="stylesheet" href="/assets/routes-DdJjns6d.css">';
+    const html = '<link rel="stylesheet" href="/assets/routes-DdJjns6d.css">';
     vi.mocked(httpGet)
       .mockRejectedValueOnce(reset)
       .mockResolvedValueOnce({ data: ab(html) } as never)

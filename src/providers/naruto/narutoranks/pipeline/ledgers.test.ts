@@ -3,7 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import { buildEuropeanNsFromLedger, buildNinjaRanksFromLedgers, buildSupplementalPromosFromLedger, readEuropeanNsChecklist, readSupplementalPromosChecklist } from "./ledgers";
+import {
+  buildEuropeanNsFromLedger,
+  buildNinjaRanksFromLedgers,
+  buildSupplementalPromosFromLedger,
+  readEuropeanNsChecklist,
+  readSupplementalPromosChecklist,
+} from "./ledgers";
 import { NARUTO_RANKS_PACK_ID } from "../pack";
 import { narutoranksModule } from "../index";
 import { ninjaRanksSetLabel, ninjaRanksSetSortKey } from "../printKey";
@@ -57,7 +63,9 @@ import { ninjaRanksSetLabel, ninjaRanksSetSortKey } from "../printKey";
         lang: "en",
         art: null,
       });
-      expect(index.lookupRow("naruto:ff-0004")?.fullName).toBe("Sasuke - Naruto");
+      expect(index.lookupRow("naruto:ff-0004")?.fullName).toBe(
+        "Sasuke - Naruto",
+      );
       expect(index.lookupRow("naruto:pn-i")?.fullName).toBe(
         "FREE CARD OFFER ON INKWORKS.COM",
       );

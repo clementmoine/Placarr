@@ -30,9 +30,8 @@ describe("onepiece provider hooks", () => {
 
   it("automatic catalogue refresh runs the full pipeline (no product skip)", async () => {
     const ran: string[][] = [];
-    const { cardCatalogueHooks } = await import(
-      "@/providers/shared/cardCatalogue/pipeline"
-    );
+    const { cardCatalogueHooks } =
+      await import("@/providers/shared/cardCatalogue/pipeline");
     const hooks = cardCatalogueHooks({
       packId: "onepiece",
       dbPath: () => "/tmp/missing-onepiece.sqlite",

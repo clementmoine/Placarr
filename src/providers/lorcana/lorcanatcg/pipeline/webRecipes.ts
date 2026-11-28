@@ -73,9 +73,7 @@ function toCamelLookId(name: string): string {
 /**
  * Map a publisher selector to look id + catalogue finish/varnish names.
  */
-export function classifyFoilInnerSelector(
-  selector: string,
-): {
+export function classifyFoilInnerSelector(selector: string): {
   lookId: string;
   finishes: string[];
   varnish?: string;

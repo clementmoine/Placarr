@@ -26,7 +26,9 @@ describe("ebayDisney25Faces mapping", () => {
       name: "Woody",
     });
     expect(
-      parseEbayDisney25VariationLabel("002. Buzz l'Éclair (En rupture de stock)"),
+      parseEbayDisney25VariationLabel(
+        "002. Buzz l'Éclair (En rupture de stock)",
+      ),
     ).toEqual({
       number: "002",
       name: "Buzz l'Éclair",

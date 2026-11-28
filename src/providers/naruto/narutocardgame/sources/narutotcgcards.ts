@@ -60,10 +60,12 @@ async function fetchHtml(url: string): Promise<string | null> {
   }
 }
 
-export async function harvestNarutoTcgCards(opts: {
-  force?: boolean;
-  offline?: boolean;
-} = {}): Promise<{
+export async function harvestNarutoTcgCards(
+  opts: {
+    force?: boolean;
+    offline?: boolean;
+  } = {},
+): Promise<{
   staging: string;
   listed: number;
   details: number;

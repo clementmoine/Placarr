@@ -2,7 +2,6 @@
  * 12 Character SAMPLE — galerie `#artwork` sur naruto-cardgame.com (EN + JP).
  */
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
@@ -13,7 +12,6 @@ import type {
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
-import { narutoCardgameCuratedDir } from "../curatedPaths";
 import { narutoCardgameSourcePath } from "../syncedSources";
 import {
   NARUTO_CARDGAME_PREVIEW_SET,

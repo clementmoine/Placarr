@@ -10,8 +10,7 @@
  * (no package.json alias — foil Sync stays in admin)
  */
 import { execFileSync } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { LORCANA_EFFECT_PACK_ID } from "@/effects/lorcana";
@@ -39,7 +38,10 @@ function adbBin(): string {
 }
 
 function sh(bin: string, args: string[]): string {
-  return execFileSync(bin, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync(bin, args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
 }
 
 function deviceSerial(bin: string, requested?: string): string {
@@ -91,9 +93,7 @@ function pullOne(
   const size = remoteSize(bin, serial, remote);
   mkdirSync(path.dirname(dest), { recursive: true });
   // exec-out streams raw bytes; redirect to file via node.
-  const { execFileSync: exec } = require("node:child_process");
-  const fs = require("node:fs");
-  const buf = exec(bin, ["-s", serial, "exec-out", "cat", remote], {
+  const buf = execFileSync(bin, ["-s", serial, "exec-out", "cat", remote], {
     encoding: "buffer",
     maxBuffer: size + 1024 * 1024,
   }) as Buffer;
@@ -102,7 +102,7 @@ function pullOne(
       `size mismatch for ${remote}: pulled ${buf.length} B, expected ${size} B`,
     );
   }
-  fs.writeFileSync(dest, buf);
+  writeFileSync(dest, buf);
 }
 
 function parseArgs(argv: string[]): { packs: string[]; device?: string } {

@@ -7,9 +7,7 @@ import {
 } from "./CatalogueCorporaPanel";
 import type { CatalogueCorpusRow } from "@/lib/client/catalogueCorpora";
 
-function row(
-  status: CatalogueCorpusRow["status"],
-): CatalogueCorpusRow {
+function row(status: CatalogueCorpusRow["status"]): CatalogueCorpusRow {
   return {
     providerId: "onepiece",
     label: "One Piece",

@@ -151,10 +151,10 @@ export function mergeItemGrade(
 
 /** Short badge text — `PSA 10` / `CGC · WIP` / null when raw. */
 export function formatGradeBadge(
-  grade: Pick<
-    ItemGradeFields,
-    "gradeStatus" | "gradeHouse" | "gradeLabel"
-  > | null | undefined,
+  grade:
+    | Pick<ItemGradeFields, "gradeStatus" | "gradeHouse" | "gradeLabel">
+    | null
+    | undefined,
 ): string | null {
   if (!grade || grade.gradeStatus === "raw") return null;
   const house = grade.gradeHouse?.trim() || null;

@@ -39,7 +39,9 @@ export const nointroModule = defineProvider({
     return {
       ok: Boolean(db),
       latency: Date.now() - start,
-      error: db ? null : "Index unavailable — sync No-Intro from admin Local indexes",
+      error: db
+        ? null
+        : "Index unavailable — sync No-Intro from admin Local indexes",
       configured: true,
     };
   }),

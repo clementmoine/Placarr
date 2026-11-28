@@ -66,7 +66,6 @@ describe("mythosPrintFacts", () => {
     expect(story!.value).toMatch(/premier tirage du tome 6/i);
   });
 
-
   it("emits nothing for an unrelated printKey", () => {
     resetMythosPromoDistributionCache();
     expect(mythosPrintFacts("mythos:ks1-0001")).toEqual([]);

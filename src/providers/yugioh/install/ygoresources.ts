@@ -21,10 +21,7 @@ import type {
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { YUGIOH_PACK_ID } from "../pack";
-import {
-  isYugiohFrRegionalNumber,
-  yugiohPrintKey,
-} from "../printKey";
+import { isYugiohFrRegionalNumber } from "../printKey";
 import { loadYgoprodeckLedger } from "../ygoprodeck";
 
 const MANIFEST_URL = "https://artworks.ygoresources.com/manifest.json";
@@ -40,7 +37,11 @@ type YgoresourcesManifest = {
 };
 
 export function ygoresourcesManifestPath(): string {
-  return path.join(packLogsDir(YUGIOH_PACK_ID), "ygoresources", "manifest.json");
+  return path.join(
+    packLogsDir(YUGIOH_PACK_ID),
+    "ygoresources",
+    "manifest.json",
+  );
 }
 
 export function resolveYgoresourcesFrUrl(
@@ -63,13 +64,17 @@ export function resolveYgoresourcesFrUrl(
   return null;
 }
 
-export async function harvestYgoresourcesManifest(opts: {
-  force?: boolean;
-} = {}): Promise<{ path: string; cards: number }> {
+export async function harvestYgoresourcesManifest(
+  opts: {
+    force?: boolean;
+  } = {},
+): Promise<{ path: string; cards: number }> {
   const out = ygoresourcesManifestPath();
   if (!opts.force && existsSync(out)) {
     try {
-      const parsed = JSON.parse(readFileSync(out, "utf8")) as YgoresourcesManifest;
+      const parsed = JSON.parse(
+        readFileSync(out, "utf8"),
+      ) as YgoresourcesManifest;
       return { path: out, cards: Object.keys(parsed.cards ?? {}).length };
     } catch {
       /* re-fetch */

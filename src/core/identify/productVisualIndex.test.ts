@@ -1,9 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -88,7 +83,13 @@ describe("productKey helpers", () => {
 
 describe("listProductArtFaces", () => {
   it("ranks by criteria — official dump beats listing (face.json ignored)", () => {
-    const dir = path.join(root, ...PACK.split("/"), "products", "booster-box", "fr");
+    const dir = path.join(
+      root,
+      ...PACK.split("/"),
+      "products",
+      "booster-box",
+      "fr",
+    );
     expect(listProductArtFaces(dir)[0]).toBe("art.official.webp");
     expect(listProductArtFaces(dir)).toContain("art.coleka.webp");
   });
@@ -99,9 +100,9 @@ describe("buildProductVisualIndex", () => {
     signalsSpy.mockClear();
     const file = await buildProductVisualIndex({ packId: PACK, write: true });
     expect(file.entries.length).toBeGreaterThanOrEqual(3);
-    expect(file.entries.every((e) => e.productKey.startsWith(`${PACK}::`))).toBe(
-      true,
-    );
+    expect(
+      file.entries.every((e) => e.productKey.startsWith(`${PACK}::`)),
+    ).toBe(true);
     expect(file.entries.every((e) => e.artRel.startsWith("products/"))).toBe(
       true,
     );

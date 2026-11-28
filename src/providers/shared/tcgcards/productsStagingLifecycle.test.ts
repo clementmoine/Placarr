@@ -163,6 +163,8 @@ describe("productsStagingLifecycle", () => {
       stagingFolder: "pkmcards-products",
       keepLedgerTimestamp: true,
     });
-    expect(readCatalogIngestLedger(ledgerPath).entries[id]!.promotedAt).toBe(old);
+    expect(readCatalogIngestLedger(ledgerPath).entries[id]!.promotedAt).toBe(
+      old,
+    );
   });
 });

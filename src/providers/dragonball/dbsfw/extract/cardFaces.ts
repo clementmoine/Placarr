@@ -814,11 +814,7 @@ async function writeCardFaceSides(
           }
           const under = chrome?.[FRAME_ARRAY_SLICE_UNDER];
           if (under) {
-            frameSized = await resizeRgba(
-              under,
-              sized.width,
-              sized.height,
-            );
+            frameSized = await resizeRgba(under, sized.width, sized.height);
             await writeLosslessRgbaWebp(
               frameSized,
               sized.width,
@@ -830,11 +826,7 @@ async function writeCardFaceSides(
           // RGBA WebP = foil/debug sidecar; product bake uses frameTop.dxt5.
           const over = chrome?.[FRAME_ARRAY_SLICE_OVER];
           if (over) {
-            frameTopSized = await resizeRgba(
-              over,
-              sized.width,
-              sized.height,
-            );
+            frameTopSized = await resizeRgba(over, sized.width, sized.height);
             await writeLosslessRgbaWebp(
               frameTopSized,
               sized.width,
@@ -874,11 +866,7 @@ async function writeCardFaceSides(
           );
         }
 
-        const textSized = await resizeRgba(
-          text,
-          sized.width,
-          sized.height,
-        );
+        const textSized = await resizeRgba(text, sized.width, sized.height);
         await writeLosslessRgbaWebp(
           textSized,
           sized.width,
@@ -912,11 +900,7 @@ async function writeCardFaceSides(
           );
         } else if (badgeSprite) {
           // No BC7 layout atlas — stretch sprite (legacy fallback).
-          badgeSized = await resizeRgba(
-            badgeSprite,
-            sized.width,
-            sized.height,
-          );
+          badgeSized = await resizeRgba(badgeSprite, sized.width, sized.height);
           await writeLosslessRgbaWebp(
             badgeSized,
             sized.width,
@@ -924,11 +908,7 @@ async function writeCardFaceSides(
             path.join(cardDirName, layers.badge),
           );
         } else if (badgeLayout) {
-          badgeSized = await resizeRgba(
-            badgeLayout,
-            sized.width,
-            sized.height,
-          );
+          badgeSized = await resizeRgba(badgeLayout, sized.width, sized.height);
           await writeLosslessRgbaWebp(
             badgeSized,
             sized.width,

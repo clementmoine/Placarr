@@ -1,10 +1,45 @@
 import { describe, expect, it } from "vitest";
 import { narutoDiskCardId } from "../identity";
-import { avalonFullImageUrl, avalonListingUrl, cleanAvalonTitle, decodeAvalonHtml, parseAvalonNarutoListing, chitoroVolumeSetCode, chitoroPsDiskOverride, japaneseFamilyOf, normalizeShopName, parseChitoroTitle, resolveChitoroIdentity, resolveChitoroNameFamily, frilFamilyClash, frilLargeImage, frilRefFromTitle, frilRefWithinPublishedRange, frilSearchUrl, parseFrilSearch, parseStorm3Listing, parseStorm3ProductFaceUrl, storm3PrintKey, foldSurugaCarddassListings, loadSurugaCarddassCuratedListings, mergeSurugaCarddassListings, parseSurugaCarddassPrinted, parseSurugaCarddassSearchHtml, parseSurugaProductDetailHtml, parseSurugaCarddassCharacterName, parseSurugaUsedPriceYen, parseSurugaYenAmount, surugaCarddassFaceUrl, surugaPrintedToDiskId } from "./marketplace";
+import {
+  avalonFullImageUrl,
+  avalonListingUrl,
+  cleanAvalonTitle,
+  decodeAvalonHtml,
+  parseAvalonNarutoListing,
+  chitoroVolumeSetCode,
+  chitoroPsDiskOverride,
+  japaneseFamilyOf,
+  normalizeShopName,
+  parseChitoroTitle,
+  resolveChitoroIdentity,
+  resolveChitoroNameFamily,
+  frilFamilyClash,
+  frilLargeImage,
+  frilRefFromTitle,
+  frilRefWithinPublishedRange,
+  frilSearchUrl,
+  parseFrilSearch,
+  parseStorm3Listing,
+  parseStorm3ProductFaceUrl,
+  storm3PrintKey,
+  foldSurugaCarddassListings,
+  loadSurugaCarddassCuratedListings,
+  mergeSurugaCarddassListings,
+  parseSurugaCarddassPrinted,
+  parseSurugaCarddassSearchHtml,
+  parseSurugaProductDetailHtml,
+  parseSurugaCarddassCharacterName,
+  parseSurugaUsedPriceYen,
+  parseSurugaYenAmount,
+  surugaCarddassFaceUrl,
+  surugaPrintedToDiskId,
+} from "./marketplace";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const ledger = readNarutoCarddassSyncedSource("avalon-shop-jp.json");
-const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-carddass.json");
+const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource(
+  "suruga-ya-carddass.json",
+);
 
 // —— parseAvalonShop ——
 {
@@ -129,9 +164,13 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-car
         ["tsunade|354", new Set(["ni"])],
         ["chakra rope|354", new Set(["te"])],
       ]);
-      expect(resolveChitoroNameFamily(index, "tsunade hime ur", 354)).toBe("ni");
+      expect(resolveChitoroNameFamily(index, "tsunade hime ur", 354)).toBe(
+        "ni",
+      );
       expect(resolveChitoroNameFamily(index, "tsunade", 354)).toBe("ni");
-      expect(resolveChitoroNameFamily(index, "gaara of the desert", 295)).toBeNull();
+      expect(
+        resolveChitoroNameFamily(index, "gaara of the desert", 295),
+      ).toBeNull();
     });
 
     /*
@@ -150,7 +189,9 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-car
     });
 
     it("reads the volume the shop prints", () => {
-      expect(chitoroVolumeSetCode("Naruto Card Game Vol.6 (2004)")).toBe("maki6");
+      expect(chitoroVolumeSetCode("Naruto Card Game Vol.6 (2004)")).toBe(
+        "maki6",
+      );
       expect(chitoroVolumeSetCode("Vol. 13 | BANDAI")).toBe("maki13");
       expect(chitoroVolumeSetCode("Naruto Card Game | Promo")).toBeNull();
     });
@@ -213,18 +254,20 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-car
 
   describe("frilRefFromTitle", () => {
     it("takes the single printed ref, hyphen or katakana long mark", () => {
-      expect(frilRefFromTitle("NARUTO カードゲーム 忍-106 赤胴ヨロイ")).toEqual({
-        ref: "忍-106",
-      });
+      expect(frilRefFromTitle("NARUTO カードゲーム 忍-106 赤胴ヨロイ")).toEqual(
+        {
+          ref: "忍-106",
+        },
+      );
       // Sellers type 忍ー257 with the katakana mark; it is the same card.
       expect(
         frilRefFromTitle("NARUTOカードゲーム　うちはサスケ　忍ー257"),
       ).toEqual({ ref: "忍-257" });
-      expect(frilRefFromTitle("NARUTO ナルトカードゲーム PR忍-4 プロモ")).toEqual(
-        {
-          ref: "PR忍-4",
-        },
-      );
+      expect(
+        frilRefFromTitle("NARUTO ナルトカードゲーム PR忍-4 プロモ"),
+      ).toEqual({
+        ref: "PR忍-4",
+      });
     });
 
     it("refuses a lot — a photo of several cards is the face of none", () => {
@@ -235,7 +278,9 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-car
       expect(frilRefFromTitle("ナルトカードゲーム 忍-220 221 222")).toEqual({
         reason: "lot",
       });
-      expect(frilRefFromTitle("【NARUTO】ナルトカードゲーム 忍-25～27")).toEqual({
+      expect(
+        frilRefFromTitle("【NARUTO】ナルトカードゲーム 忍-25～27"),
+      ).toEqual({
         reason: "lot",
       });
       expect(frilRefFromTitle("ナルトカードゲーム 忍-45 まとめ売り")).toEqual({
@@ -409,7 +454,9 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-car
         rarity: "common",
         productPath: "/j1002.html",
       });
-      expect(cards.find((c) => c.number === "n1685")?.rarity).toBe("super rare");
+      expect(cards.find((c) => c.number === "n1685")?.rarity).toBe(
+        "super rare",
+      );
       expect(cards.find((c) => c.number === "m986")?.rarity).toBe("rare");
     });
   });
@@ -631,4 +678,3 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-car
     });
   });
 }
-

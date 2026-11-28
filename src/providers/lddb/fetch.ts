@@ -198,10 +198,7 @@ export async function searchLddbByTitle(
   // aliases; also accept when the hit list itself covers a truncated query
   // ("… Jac" vs "… Jack") that residual identity would reject.
   const aliases = lddbSiblingTitles(hits, hit.id);
-  const aligned = isMetadataTitleAligned(
-    { title: detail.title, aliases },
-    [q],
-  );
+  const aligned = isMetadataTitleAligned({ title: detail.title, aliases }, [q]);
   if (!aligned && !lddbHitListCoversQuery(q, hits)) {
     return null;
   }

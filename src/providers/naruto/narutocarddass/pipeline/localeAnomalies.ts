@@ -10,10 +10,7 @@ import { dataRoot } from "@/lib/runtimeData";
 import { isNarutoJapaneseVolumeSet, NARUTO_PACK_ID } from "../identity";
 import { loadNarutoCardsIndexFromSqlite } from "../indexStore";
 import { isColekaPlaceholderName } from "./index";
-import {
-  buildNarutoCompleteness,
-  type NarutoCompleteness,
-} from "./coverage";
+import { buildNarutoCompleteness, type NarutoCompleteness } from "./coverage";
 
 const LOCALES = ["fr", "en", "ja", "it"] as const;
 type Locale = (typeof LOCALES)[number];
@@ -29,7 +26,11 @@ export type LocaleAnomalyReport = {
   completeness: NarutoCompleteness;
   anomalies: {
     colekaPlaceholders: Array<{ printKey: string; lang: string; name: string }>;
-    frTitlesOnEnOnlySeries: Array<{ printKey: string; set: string; name: string }>;
+    frTitlesOnEnOnlySeries: Array<{
+      printKey: string;
+      set: string;
+      name: string;
+    }>;
     jaTitlesOnEuOnlyPrintKeys: Array<{ printKey: string; name: string }>;
     itTitlesOutsideS1S6: Array<{ printKey: string; set: string; name: string }>;
     imageWithoutTitle: Record<string, number>;
@@ -258,8 +259,7 @@ export function renderLocaleAnomaliesMarkdown(
 export function writeLocaleAnomalyReport(opts?: {
   packRoot?: string;
 }): LocaleAnomalyReport {
-  const packRoot =
-    opts?.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
+  const packRoot = opts?.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
   const index = loadNarutoCardsIndexFromSqlite(NARUTO_PACK_ID);
   if (!index) {
     throw new Error(`No Carddass index at ${packRoot}/catalog.sqlite`);

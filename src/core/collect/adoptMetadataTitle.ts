@@ -122,7 +122,8 @@ export async function syncPrintItemIdentityFromMetadata(input: {
   }
 
   const currentName = (item.name || input.itemName).trim();
-  const effectivePrintKey = (data.printKey ?? item.printKey)?.trim() || printKey;
+  const effectivePrintKey =
+    (data.printKey ?? item.printKey)?.trim() || printKey;
   // Adopt catalogue title when the stored name is still the printKey (scan
   // path) — even if printKey was already persisted on create.
   if (

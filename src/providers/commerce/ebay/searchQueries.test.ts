@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  ebayMarketplaceQueryVariants,
-  ebayPriceSearchQueries,
-} from "./index";
+import { ebayMarketplaceQueryVariants, ebayPriceSearchQueries } from "./index";
 
 describe("ebayMarketplaceQueryVariants", () => {
   it("adds an accent-stripped variant for magazine titles", () => {

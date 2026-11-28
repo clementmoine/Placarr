@@ -63,7 +63,12 @@ function extFromUrl(url: string): string {
 }
 
 function magicExt(buf: Buffer): string {
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+  if (
+    buf.length >= 3 &&
+    buf[0] === 0xff &&
+    buf[1] === 0xd8 &&
+    buf[2] === 0xff
+  ) {
     return ".jpg";
   }
   if (
@@ -171,8 +176,9 @@ export function matchOfficialSpoilersToPrints(
     if (exactKeys.length === 1) return exactKeys[0]!;
     if (exactKeys.length > 1) return null;
     const loose =
-      bySetLoose.get(`${setCode.toUpperCase()}|${search.replace(/\s+/g, "")}`) ??
-      [];
+      bySetLoose.get(
+        `${setCode.toUpperCase()}|${search.replace(/\s+/g, "")}`,
+      ) ?? [];
     const looseKeys = [...new Set(loose.map((c) => c.printKey))];
     return looseKeys.length === 1 ? looseKeys[0]! : null;
   };
@@ -214,19 +220,19 @@ export function matchOfficialSpoilersToPrints(
  * Télécharge les spoilers matchés → `art.official.*`, upsert `print_assets`
  * seulement si aucune face catalogue n'existe encore pour cette langue.
  */
-export async function applyOfficialSiteSpoilerFaces(opts: {
-  packId?: string;
-  dbPath?: string;
-  pages?: readonly OfficialProductPage[];
-  force?: boolean;
-  onProgress?: (message: string) => void;
-} = {}): Promise<ApplyOfficialSiteSpoilersResult> {
+export async function applyOfficialSiteSpoilerFaces(
+  opts: {
+    packId?: string;
+    dbPath?: string;
+    pages?: readonly OfficialProductPage[];
+    force?: boolean;
+    onProgress?: (message: string) => void;
+  } = {},
+): Promise<ApplyOfficialSiteSpoilersResult> {
   const packId = opts.packId ?? "lorcana";
   const dbPath = opts.dbPath ?? lorcanaTcgDbPath();
   const pages =
-    opts.pages ??
-    readOfficialSiteLedger(undefined, packId)?.pages ??
-    [];
+    opts.pages ?? readOfficialSiteLedger(undefined, packId)?.pages ?? [];
 
   const empty: ApplyOfficialSiteSpoilersResult = {
     spoilers: 0,
@@ -240,10 +246,7 @@ export async function applyOfficialSiteSpoilerFaces(opts: {
 
   const titles = loadTitleIndex(dbPath);
   const { matches, unmatched } = matchOfficialSpoilersToPrints(pages, titles);
-  const spoilerCount = pages.reduce(
-    (n, p) => n + (p.spoilers?.length ?? 0),
-    0,
-  );
+  const spoilerCount = pages.reduce((n, p) => n + (p.spoilers?.length ?? 0), 0);
 
   let written = 0;
   let skipped = 0;
@@ -314,8 +317,7 @@ export async function applyOfficialSiteSpoilerFaces(opts: {
       }
 
       const dash = match.title.indexOf(" - ");
-      const name =
-        dash > 0 ? match.title.slice(0, dash).trim() : match.title;
+      const name = dash > 0 ? match.title.slice(0, dash).trim() : match.title;
       const version =
         dash > 0 ? match.title.slice(dash + 3).trim() || null : null;
       upsertTitle.run(

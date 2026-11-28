@@ -8,7 +8,6 @@
  * STEPS (`--only` / `--skip` / `--offline`) : `seed` · `faces` · `products`.
  * `--titles-only` aliases `--skip faces`. Fine-grained `--skip-*` stay.
  */
-import path from "node:path";
 
 import { packCardsDir } from "@/lib/packPaths";
 import {
@@ -86,12 +85,10 @@ export async function runNarutoKayouPackPipeline(
   );
 
   if (steps.includes("documents")) {
-    const { loadKayouCuratedDocuments } = await import(
-      "@/providers/naruto/narutokayou/curated/documents"
-    );
-    const { harvestPackDocuments } = await import(
-      "@/providers/shared/documents/harvestPackDocuments"
-    );
+    const { loadKayouCuratedDocuments } =
+      await import("@/providers/naruto/narutokayou/curated/documents");
+    const { harvestPackDocuments } =
+      await import("@/providers/shared/documents/harvestPackDocuments");
     const docs = await harvestPackDocuments({
       packId: NARUTO_KAYOU_PACK_ID,
       curated: loadKayouCuratedDocuments(),
@@ -118,7 +115,9 @@ export async function runNarutoKayouPackPipeline(
           packId: NARUTO_KAYOU_PACK_ID,
           line: "kayou",
         });
-        console.log(`── narutocardgame.gg kayou — ${gg.cards} carte(s) indexées`);
+        console.log(
+          `── narutocardgame.gg kayou — ${gg.cards} carte(s) indexées`,
+        );
         const prices = await harvestGgArchivePrices({
           packId: NARUTO_KAYOU_PACK_ID,
           line: "kayou",

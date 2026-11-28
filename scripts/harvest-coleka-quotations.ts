@@ -4,7 +4,7 @@
  *
  *   COLEKA_COOKIE='PHPSESSID=…; colekaID2=…' pnpm exec tsx scripts/harvest-coleka-quotations.ts
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpPost } from "@/lib/http/httpClient";

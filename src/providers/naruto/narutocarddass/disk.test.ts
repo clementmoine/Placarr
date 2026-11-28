@@ -1,9 +1,36 @@
 import { describe, expect, it, afterEach } from "vitest";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { NARUTO_FACE_SOURCES, narutoDumpFaceRank, narutoFaceFilename, narutoFaceSourceOf, parseNarutoFaceDecision, pickBestNarutoDumpFace, narutoAssetsCardUrl, narutoCardPathFromCollector, narutoCardRelPath, normalizeNarutoLang, existingNarutoArtForSource, promoteNarutoFace, saveNarutoFace, writeNarutoArtFile, isMarketplacePaddedImage, carddasJpVol1FaceOriginalUrls, carddasJpVol1FaceStem, carddasJpVol1FaceTargets, carddasJpVolumeFaceOriginalUrls, carddasJpVolumeFaceStem, carddasJpVolumeFaceTargets, waybackImageUrl } from "./disk";
-import { canonicalizeNarutoPrintKey, mintNarutoPrintKey, narutoCollectorsMatch, narutoDiskCardId } from "./identity";
+import {
+  narutoDumpFaceRank,
+  narutoFaceFilename,
+  narutoFaceSourceOf,
+  parseNarutoFaceDecision,
+  pickBestNarutoDumpFace,
+  narutoAssetsCardUrl,
+  narutoCardPathFromCollector,
+  narutoCardRelPath,
+  normalizeNarutoLang,
+  existingNarutoArtForSource,
+  promoteNarutoFace,
+  saveNarutoFace,
+  writeNarutoArtFile,
+  isMarketplacePaddedImage,
+  carddasJpVol1FaceOriginalUrls,
+  carddasJpVol1FaceStem,
+  carddasJpVol1FaceTargets,
+  carddasJpVolumeFaceOriginalUrls,
+  carddasJpVolumeFaceStem,
+  carddasJpVolumeFaceTargets,
+  waybackImageUrl,
+} from "./disk";
+import {
+  canonicalizeNarutoPrintKey,
+  mintNarutoPrintKey,
+  narutoCollectorsMatch,
+  narutoDiskCardId,
+} from "./identity";
 import sharp from "sharp";
 
 // —— faceChoice ——
@@ -147,7 +174,9 @@ import sharp from "sharp";
         "art.jpg",
       );
       expect(
-        parseNarutoFaceDecision(JSON.stringify({ art: "art.reconstructed.png" })),
+        parseNarutoFaceDecision(
+          JSON.stringify({ art: "art.reconstructed.png" }),
+        ),
       ).toBe("art.reconstructed.png");
       expect(
         parseNarutoFaceDecision(JSON.stringify({ art: "art.corrected.jpg" })),
@@ -189,8 +218,18 @@ import sharp from "sharp";
       expect(
         pickBestNarutoDumpFace(
           [
-            { source: "nikita", file: "art.nikita.jpg", width: 200, height: 280 },
-            { source: "suruga", file: "art.suruga.jpg", width: 400, height: 560 },
+            {
+              source: "nikita",
+              file: "art.nikita.jpg",
+              width: 200,
+              height: 280,
+            },
+            {
+              source: "suruga",
+              file: "art.suruga.jpg",
+              width: 400,
+              height: 560,
+            },
           ],
           "ja",
         ),
@@ -198,8 +237,18 @@ import sharp from "sharp";
       expect(
         pickBestNarutoDumpFace(
           [
-            { source: "nikita", file: "art.nikita.jpg", width: 400, height: 560 },
-            { source: "suruga", file: "art.suruga.jpg", width: 400, height: 560 },
+            {
+              source: "nikita",
+              file: "art.nikita.jpg",
+              width: 400,
+              height: 560,
+            },
+            {
+              source: "suruga",
+              file: "art.suruga.jpg",
+              width: 400,
+              height: 560,
+            },
           ],
           "ja",
         ),
@@ -480,7 +529,9 @@ import sharp from "sharp";
   describe("narutoFaceFilename", () => {
     it("keeps the source extension", () => {
       expect(narutoFaceFilename("suruga", "art", "jpg")).toBe("art.suruga.jpg");
-      expect(narutoFaceFilename("carddas", "art", "gif")).toBe("art.carddas.gif");
+      expect(narutoFaceFilename("carddas", "art", "gif")).toBe(
+        "art.carddas.gif",
+      );
     });
   });
 }
@@ -529,16 +580,24 @@ import sharp from "sharp";
 
     it("keeps 幕 / 忍者学校 under their set folders with lang first", () => {
       expect(
-        narutoCardRelPath(narutoCardPathFromCollector("gaku0001", "ja", "maki1")!),
+        narutoCardRelPath(
+          narutoCardPathFromCollector("gaku0001", "ja", "maki1")!,
+        ),
       ).toBe("ja/maki1/gaku0001");
       expect(
-        narutoCardRelPath(narutoCardPathFromCollector("shi0001", "ja", "maki3")!),
+        narutoCardRelPath(
+          narutoCardPathFromCollector("shi0001", "ja", "maki3")!,
+        ),
       ).toBe("ja/maki3/shi0001");
       expect(
-        narutoCardRelPath(narutoCardPathFromCollector("mju0062", "ja", "maki5")!),
+        narutoCardRelPath(
+          narutoCardPathFromCollector("mju0062", "ja", "maki5")!,
+        ),
       ).toBe("ja/maki5/mju0062");
       expect(
-        narutoCardRelPath(narutoCardPathFromCollector("msa0044", "ja", "maki4")!),
+        narutoCardRelPath(
+          narutoCardPathFromCollector("msa0044", "ja", "maki4")!,
+        ),
       ).toBe("ja/maki4/msa0044");
     });
   });
@@ -554,7 +613,9 @@ import sharp from "sharp";
       );
       expect(mintNarutoPrintKey("ni023", "promo")).toBe("naruto:promo-ni0023");
       expect(mintNarutoPrintKey("pr011", "promo")).toBe("naruto:promo-pr0011");
-      expect(mintNarutoPrintKey("PR-忍-1", "promo")).toBe("naruto:promo-prni0001");
+      expect(mintNarutoPrintKey("PR-忍-1", "promo")).toBe(
+        "naruto:promo-prni0001",
+      );
       expect(
         narutoCardRelPath(
           narutoCardPathFromCollector("PR-忍-1", "ja", "promo")!,
@@ -576,7 +637,9 @@ import sharp from "sharp";
       expect(canonicalizeNarutoPrintKey("naruto:s28-n1650")).toBe(
         "naruto:s28-n1650",
       );
-      expect(canonicalizeNarutoPrintKey("naruto:ni-0001")).toBe("naruto:ni-0001");
+      expect(canonicalizeNarutoPrintKey("naruto:ni-0001")).toBe(
+        "naruto:ni-0001",
+      );
       expect(canonicalizeNarutoPrintKey("naruto:ni-0001", "s1")).toBe(
         "naruto:s1-ni0001",
       );
@@ -897,4 +960,3 @@ import sharp from "sharp";
     });
   });
 }
-

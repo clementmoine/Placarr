@@ -123,16 +123,14 @@ const FIXTURE: LorcanaSetLogoIndex = {
       id: "set13",
       name: "Invasion Épineuse",
       aliases: ["Attack of the Vine"],
-      sourceUrl:
-        "https://example.test/set13.png",
+      sourceUrl: "https://example.test/set13.png",
       logo: "/assets/lorcana/products/sets/set13/logo.png",
     },
     {
       id: "set14",
       name: "Hyperia City",
       aliases: ["Hyperia City"],
-      sourceUrl:
-        "https://example.test/set14.png",
+      sourceUrl: "https://example.test/set14.png",
       logo: "/assets/lorcana/products/sets/set14/logo.png",
     },
   ],
@@ -411,9 +409,8 @@ describe("persistLorcanaSetLogoIndex sqlite", () => {
   it("round_trips_through_pack_documents", async () => {
     const { persistLorcanaSetLogoIndex, LORCANA_SET_LOGOS_DOC_KEY } =
       await import("./setLogos");
-    const { readPackDocument } = await import(
-      "@/providers/shared/sealedProducts/productsSqlite"
-    );
+    const { readPackDocument } =
+      await import("@/providers/shared/sealedProducts/productsSqlite");
     persistLorcanaSetLogoIndex(FIXTURE, { dbPath });
     const back = readPackDocument<LorcanaSetLogoIndex>(
       "lorcana",

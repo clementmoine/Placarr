@@ -299,11 +299,14 @@ describe("comparePrintKeys", () => {
         const ia = order.indexOf(a.set);
         const ib = order.indexOf(b.set);
         if (ia === -1 && ib === -1) return null;
-        return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib);
+        return (
+          (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib)
+        );
       });
-      expect(
-        [...["demo:a-1", "demo:z-1"]].sort(comparePrintKeys),
-      ).toEqual(["demo:z-1", "demo:a-1"]);
+      expect([...["demo:a-1", "demo:z-1"]].sort(comparePrintKeys)).toEqual([
+        "demo:z-1",
+        "demo:a-1",
+      ]);
       expect(comparePrintKeys("lorcana:1-2", "lorcana:1-10")).toBeLessThan(0);
     });
   });

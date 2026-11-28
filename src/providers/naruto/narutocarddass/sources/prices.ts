@@ -28,7 +28,6 @@ export { NARUTO_INDICATIVE_PRICE_SOURCE } from "./priceSourceId";
  * valoriser la collection, pas des prix marché live ni des facts d'identité.
  */
 
-
 type PremiumRow = { number?: string; priceEur?: number };
 type SeriesQuotes = {
   normalEur?: number;
@@ -140,7 +139,10 @@ function seriesBucket(setCode: string): SeriesQuotes | null {
 }
 
 /** Bulk Normale (communes) — pas les foil-only Rare/SR attestés. */
-function isS24BulkNormal(number: string, rarity: string | null | undefined): boolean {
+function isS24BulkNormal(
+  number: string,
+  rarity: string | null | undefined,
+): boolean {
   if (isHoloRarity(rarity)) return false;
   const finishes = attestedNarutoCarddassFinishes("s24", number);
   if (finishes) return finishes.includes("normal");
@@ -164,10 +166,7 @@ function isHoloRarity(rarity: string | null | undefined): boolean {
   return /holo/i.test(rarity?.trim() ?? "");
 }
 
-function premiumCents(
-  series: SeriesQuotes,
-  number: string,
-): number | null {
+function premiumCents(series: SeriesQuotes, number: string): number | null {
   for (const row of series.premium ?? []) {
     if (
       row.number &&
@@ -207,8 +206,10 @@ function shurikenListTier(number: string): 1 | 2 | 3 | null {
 }
 
 function shurikenEur(promo: PromoQuotes, tier: 1 | 2 | 3): number | null {
-  if (tier === 1) return typeof promo.shuriken1Eur === "number" ? promo.shuriken1Eur : null;
-  if (tier === 2) return typeof promo.shuriken2Eur === "number" ? promo.shuriken2Eur : null;
+  if (tier === 1)
+    return typeof promo.shuriken1Eur === "number" ? promo.shuriken1Eur : null;
+  if (tier === 2)
+    return typeof promo.shuriken2Eur === "number" ? promo.shuriken2Eur : null;
   return typeof promo.shuriken3Eur === "number" ? promo.shuriken3Eur : null;
 }
 
@@ -342,7 +343,6 @@ export function narutoIndicativeQuoteForPrint(input: {
  * étagères / fiche. Corpus sans marché live fiable : ces Estimations sont la
  * référence Placarr pour les tirages Carddass FR concernés.
  */
-
 
 function printKeyFromCtx(ctx: BarcodePriceRefreshContext): string | null {
   const direct = ctx.printKey?.trim();

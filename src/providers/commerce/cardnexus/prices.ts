@@ -72,7 +72,9 @@ export function euroLowCentsFromFinish(
   return null;
 }
 
-export function centsFromPricesByFinish(prices: CardnexusPricesByFinish | null | undefined): {
+export function centsFromPricesByFinish(
+  prices: CardnexusPricesByFinish | null | undefined,
+): {
   newCents: number | null;
   foilCents: number | null;
 } {

@@ -46,9 +46,7 @@ export function isUsableSetLabel(label: string): boolean {
 export function pickCatalogueSetName(
   names: readonly (string | null | undefined)[],
 ): string | null {
-  return pickCatalogueSetNameByCount(
-    names.map((name) => ({ name, count: 1 })),
-  );
+  return pickCatalogueSetNameByCount(names.map((name) => ({ name, count: 1 })));
 }
 
 export function pickCatalogueSetNameByCount(
@@ -179,9 +177,7 @@ export function finalizeSetOptions(
       ...(row.iconUrl?.trim() ? { iconUrl: row.iconUrl.trim() } : {}),
       ...(row.iconUrls?.length
         ? {
-            iconUrls: [...row.iconUrls]
-              .map((u) => u.trim())
-              .filter(Boolean),
+            iconUrls: [...row.iconUrls].map((u) => u.trim()).filter(Boolean),
           }
         : {}),
     });
@@ -302,7 +298,10 @@ export function isAnsweredQuery(
 export function collectorNumberPrefix(
   query: string,
 ): { family: string; digitPrefix: string } | null {
-  const compact = query.trim().toLowerCase().replace(/[\s-_]/g, "");
+  const compact = query
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-_]/g, "");
   const match = /^([a-z]*)(\d+)$/.exec(compact);
   if (!match) return null;
   const family = match[1] ?? "";
@@ -341,9 +340,7 @@ export function mergePrintSetOptions(
           ...(row.iconUrl?.trim() ? { iconUrl: row.iconUrl.trim() } : {}),
           ...(row.iconUrls?.length
             ? {
-                iconUrls: row.iconUrls
-                  .map((u) => u.trim())
-                  .filter(Boolean),
+                iconUrls: row.iconUrls.map((u) => u.trim()).filter(Boolean),
               }
             : {}),
         });

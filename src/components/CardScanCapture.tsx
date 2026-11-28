@@ -4,7 +4,13 @@
  * Live camera card ID — samples the finder, shows a face carousel of
  * probable prints, user confirms. Never auto-accepts.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -45,9 +51,7 @@ export type CardLiveMatch = {
  * Near-full frame (not a tight 63/88 crop). Server multi-window identify
  * finds the card when it's small / off-center in the finder.
  */
-async function grabFinderBlob(
-  video: HTMLVideoElement,
-): Promise<Blob | null> {
+async function grabFinderBlob(video: HTMLVideoElement): Promise<Blob | null> {
   const width = video.videoWidth;
   const height = video.videoHeight;
   if (!width || !height) return null;
@@ -91,10 +95,11 @@ export function CardScanCapture({
   const backoffUntilRef = useRef(0);
   const stableRef = useRef<CardLiveMatch | null>(null);
   const onLiveMatchesRef = useRef(onLiveMatches);
-  onLiveMatchesRef.current = onLiveMatches;
+  useLayoutEffect(() => {
+    onLiveMatchesRef.current = onLiveMatches;
+  });
 
   const [live, setLive] = useState(false);
-  const [starting, setStarting] = useState(false);
   const [sampling, setSampling] = useState(false);
   const [stable, setStable] = useState<CardLiveMatch | null>(null);
   const [matches, setMatches] = useState<CardLiveMatch[]>([]);
@@ -111,23 +116,15 @@ export function CardScanCapture({
   }, []);
 
   useEffect(() => {
-    if (!active || isCameraUnavailable || isCheckingCamera) {
-      stopStream();
-      setStable(null);
-      setMatches([]);
-      lastKeyRef.current = null;
-      streakRef.current = 0;
-      return;
-    }
+    // Inactif : le cleanup du passage actif précédent a déjà tout coupé.
+    if (!active || isCameraUnavailable || isCheckingCamera) return;
 
     let cancelled = false;
-    setStarting(true);
 
     void (async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia(
-          CAMERA_CONSTRAINTS,
-        );
+        const stream =
+          await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
         if (cancelled) {
           for (const track of stream.getTracks()) track.stop();
           return;
@@ -147,14 +144,16 @@ export function CardScanCapture({
           toast.error(t("scanner.error"));
           console.warn("[CardScanCapture] camera", error);
         }
-      } finally {
-        if (!cancelled) setStarting(false);
       }
     })();
 
     return () => {
       cancelled = true;
       stopStream();
+      setStable(null);
+      setMatches([]);
+      lastKeyRef.current = null;
+      streakRef.current = 0;
     };
   }, [active, isCameraUnavailable, isCheckingCamera, stopStream, t]);
 
@@ -348,7 +347,7 @@ export function CardScanCapture({
             muted
             autoPlay
           />
-          {(starting || !live) && (
+          {!live && (
             <div className="absolute inset-0 flex items-center justify-center text-xs text-white/70 bg-zinc-950/80 z-10">
               {t("scanner.cardCameraStarting")}
             </div>

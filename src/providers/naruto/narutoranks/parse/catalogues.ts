@@ -256,7 +256,6 @@ export function parseColekaNinjaRanksListing(
   };
 }
 
-
 // ─── Imadoki sheets ──────────────────────────────────────────────────────
 
 /**
@@ -463,7 +462,6 @@ export function splitAxis(
   }
   return cuts.every(([a, b]) => b - a > size / (expected * 4)) ? cuts : null;
 }
-
 
 // ─── Arcade Game Cards ───────────────────────────────────────────────────
 
@@ -698,4 +696,3 @@ export function parseArcadeListing(
     rejected,
   };
 }
-

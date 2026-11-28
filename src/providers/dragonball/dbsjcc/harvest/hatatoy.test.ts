@@ -103,9 +103,7 @@ describe("preferHatatoyFullImage / hatatoyFullImageUrl", () => {
       preferHatatoyFullImage(
         "https://img07.shop-pro.jp/PA01424/345/product/172757160_th.jpg?cmsp_timestamp=1",
       ),
-    ).toBe(
-      "https://img07.shop-pro.jp/PA01424/345/product/172757160.jpg",
-    );
+    ).toBe("https://img07.shop-pro.jp/PA01424/345/product/172757160.jpg");
   });
 
   it("builds the full-size photo URL from pid", () => {

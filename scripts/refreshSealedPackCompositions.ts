@@ -69,7 +69,8 @@ function installCompositionSeeds(): Map<string, boolean> {
 
 function packHasSealedIndex(packId: string): boolean {
   return (
-    existsSync(packCatalogDb(packId)) || existsSync(packProductsIndexPath(packId))
+    existsSync(packCatalogDb(packId)) ||
+    existsSync(packProductsIndexPath(packId))
   );
 }
 
@@ -171,7 +172,9 @@ function main() {
 
   console.log("\n=== Unknown lottery SKUs (need packComposition) ===");
   if (unknownByPack.length === 0) {
-    console.log("(none — every lottery SKU has a composition or is a container)");
+    console.log(
+      "(none — every lottery SKU has a composition or is a container)",
+    );
   } else {
     for (const row of unknownByPack) {
       console.log(`\n[${row.packId}] ${row.slugs.length} SKU(s)`);
@@ -186,7 +189,9 @@ function main() {
       !existsSync(curatedBoosterCompositionPath(id)),
   );
   if (packsWithoutSeed.length > 0) {
-    console.log("\n=== Packs with sealed index but no booster-composition seed ===");
+    console.log(
+      "\n=== Packs with sealed index but no booster-composition seed ===",
+    );
     for (const id of packsWithoutSeed) console.log(`  - ${id}`);
   }
 }

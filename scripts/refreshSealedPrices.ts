@@ -33,7 +33,8 @@ import {
 
 function packHasSealedIndex(packId: string): boolean {
   return (
-    existsSync(packCatalogDb(packId)) || existsSync(packProductsIndexPath(packId))
+    existsSync(packCatalogDb(packId)) ||
+    existsSync(packProductsIndexPath(packId))
   );
 }
 
@@ -46,7 +47,7 @@ function coalesceEntry(
       ? primary.priceCents
       : typeof fallback.priceCents === "number" && fallback.priceCents > 0
         ? fallback.priceCents
-        : primary.priceCents ?? fallback.priceCents;
+        : (primary.priceCents ?? fallback.priceCents);
   return { ...fallback, ...primary, priceCents: price ?? null };
 }
 
@@ -142,8 +143,7 @@ function main() {
   let totalBefore = 0;
   let totalAfter = 0;
   let totalSkus = 0;
-  const stillMissing: { packId: string; missing: number; total: number }[] =
-    [];
+  const stillMissing: { packId: string; missing: number; total: number }[] = [];
 
   for (const packId of packIds) {
     if (!packHasSealedIndex(packId)) continue;

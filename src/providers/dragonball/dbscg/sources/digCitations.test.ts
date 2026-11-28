@@ -26,7 +26,6 @@ describe("dbscg digCitations", () => {
     ).toBeNull();
   });
 
-
   it("stamps SD8 exclusives as Insert starter with product proof", () => {
     expect(dbsCgSd08InsertCitationForPrintKey("dbscg:sd8-01")?.label).toBe(
       "Insert starter",

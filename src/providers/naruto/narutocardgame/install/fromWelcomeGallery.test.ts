@@ -6,7 +6,6 @@ import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPr
 import { packCardDir } from "@/lib/packPaths";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
-import { narutoCardgameCuratedDir } from "../curatedPaths";
 import { narutoCardgameSourcePath } from "../syncedSources";
 import { installNarutoCardgameWelcomeGallery } from "./fromWelcomeGallery";
 

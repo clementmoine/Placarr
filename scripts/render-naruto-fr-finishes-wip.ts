@@ -96,10 +96,6 @@ function table(
   return lines.join("\n");
 }
 
-function idList(ids: string[]): string {
-  return ids.map(displayId).join(", ");
-}
-
 const s2 = [
   "ni061",
   "ni064",

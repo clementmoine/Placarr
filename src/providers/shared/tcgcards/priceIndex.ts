@@ -156,7 +156,12 @@ function putCard(
 function parsePriceIdentity(
   game: string,
   fullRef: string,
-): { game: string; set: string; number: string; grouping: string | null } | null {
+): {
+  game: string;
+  set: string;
+  number: string;
+  grouping: string | null;
+} | null {
   const match = /^([a-z0-9]+)-(\d+[a-z]*)(?:-(.+))?$/i.exec(fullRef.trim());
   if (!match) return null;
   return {
@@ -228,12 +233,9 @@ export function priceIndexFromMappedTiles(
     if (cents == null) continue;
     const key = opts.printKeyOf(tile);
     if (!key) continue;
-    putCard(
-      index,
-      key,
-      cardFromTile(tile, key, opts.origin, cents),
-      { preferHigherPrice: opts.preferHigherPrice ?? true },
-    );
+    putCard(index, key, cardFromTile(tile, key, opts.origin, cents), {
+      preferHigherPrice: opts.preferHigherPrice ?? true,
+    });
   }
   return index;
 }

@@ -242,9 +242,7 @@ const CURATED_BOOSTER_PACKSHOTS = new Set([6, 8]);
  * `staging/tv-tokyo/booster-volN-jp.jpg`. Toujours moissonnée ; le choix
  * d'affichage peut préférer Bandai / Suruga / carddas — on ne jette plus la source.
  */
-const TVTOKYO_BOOSTER_PACKSHOTS = new Set([
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
-]);
+const TVTOKYO_BOOSTER_PACKSHOTS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 
 /**
  * Sorties hors 巻ノ dont TV Tokyo publie un packshot (hobby/, pas cardimg/).

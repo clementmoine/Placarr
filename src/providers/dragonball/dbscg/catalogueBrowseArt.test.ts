@@ -2,7 +2,10 @@ import { existsSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { listCatalogueCards, resetCatalogueCardsCache } from "@/lib/admin/catalogueCards";
+import {
+  listCatalogueCards,
+  resetCatalogueCardsCache,
+} from "@/lib/admin/catalogueCards";
 
 import {
   clearDbsCgCatalogueBrowseCache,
@@ -25,9 +28,9 @@ describe.skipIf(!hasDb)("dbs cg catalogue browse local faces", () => {
     expect(withArt.every((row) => row.artUrl.startsWith("/assets/"))).toBe(
       true,
     );
-    expect(
-      withArt.every((row) => !/^https?:\/\//i.test(row.artUrl)),
-    ).toBe(true);
+    expect(withArt.every((row) => !/^https?:\/\//i.test(row.artUrl))).toBe(
+      true,
+    );
   });
 
   it("missingArtOnly ignores SAMPLE HTTPS once disk faces resolve", async () => {

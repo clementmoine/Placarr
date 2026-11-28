@@ -277,7 +277,11 @@ export function buildAttachmentDisplayScoreDetails(
 
     const ratio = width / height;
     if (COVER_FRIENDLY_TYPES.has(attachment.type)) {
-      applyCoverAspectFitSignals(ratio, options?.expectedCoverAspectRatio, addSignal);
+      applyCoverAspectFitSignals(
+        ratio,
+        options?.expectedCoverAspectRatio,
+        addSignal,
+      );
     } else if (
       attachment.type === "screenshot" ||
       attachment.type === "background"

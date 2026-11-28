@@ -11,7 +11,9 @@ import { narutoUltraCuratedDir } from "./pack";
   describe("narutoultra provider hooks", () => {
     it("declares the card-database surface of an empty local catalogue", () => {
       expect(narutoultraModule.info.id).toBe("narutoultra");
-      expect(narutoultraModule.catalog?.dataPack).toBe("naruto/ultra-challenge");
+      expect(narutoultraModule.catalog?.dataPack).toBe(
+        "naruto/ultra-challenge",
+      );
       expect(narutoultraModule.searchPrints).toBeTypeOf("function");
       expect(narutoultraModule.lookupPrint).toBeTypeOf("function");
       expect(narutoultraModule.createMetadataAdapter).toBeTypeOf("function");

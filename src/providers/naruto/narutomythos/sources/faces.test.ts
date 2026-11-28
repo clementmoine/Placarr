@@ -50,7 +50,12 @@ import { narutoMythosCuratedDir } from "../pack";
     it("maps KS-001 onto ks1-0001", () => {
       expect(
         mapScanflipMythosCard(
-          row({ code: "KS-001", name: "Hiruzen", slug: "ks-001-fr-x", rarityCode: "C" }),
+          row({
+            code: "KS-001",
+            name: "Hiruzen",
+            slug: "ks-001-fr-x",
+            rarityCode: "C",
+          }),
         ),
       ).toMatchObject({
         setCode: "ks1",
@@ -130,7 +135,12 @@ import { narutoMythosCuratedDir } from "../pack";
     it("maps KS-M## onto official MSS missions, not m#", () => {
       expect(
         mapScanflipMythosCard(
-          row({ code: "KS-M01", name: "Appel", slug: "ks-m01", rarityCode: "M" }),
+          row({
+            code: "KS-M01",
+            name: "Appel",
+            slug: "ks-m01",
+            rarityCode: "M",
+          }),
         )?.printKey,
       ).toBe("mythos:ks1-mss01");
       expect(
@@ -187,23 +197,22 @@ import { narutoMythosCuratedDir } from "../pack";
     });
 
     it("resolves onto an existing catalogue key (promo V before bare ks1)", () => {
-      const index = stubIndex([
-        "mythos:ks1promo-0133-v",
-        "mythos:ks1-0133-v",
-      ]);
-      expect(resolveNarutomythosSiteCardAgainstIndex("KS-133-ES", index)).toEqual(
-        {
-          printKey: "mythos:ks1promo-0133-v",
-          setCode: "ks1promo",
-          number: "0133",
-          grouping: "v",
-        },
-      );
+      const index = stubIndex(["mythos:ks1promo-0133-v", "mythos:ks1-0133-v"]);
+      expect(
+        resolveNarutomythosSiteCardAgainstIndex("KS-133-ES", index),
+      ).toEqual({
+        printKey: "mythos:ks1promo-0133-v",
+        setCode: "ks1promo",
+        number: "0133",
+        grouping: "v",
+      });
     });
 
     it("does not mint when no official printKey exists", () => {
       const index = stubIndex([]);
-      expect(resolveNarutomythosSiteCardAgainstIndex("KS-106-A", index)).toBeNull();
+      expect(
+        resolveNarutomythosSiteCardAgainstIndex("KS-106-A", index),
+      ).toBeNull();
     });
   });
 }
@@ -249,7 +258,9 @@ import { narutoMythosCuratedDir } from "../pack";
 {
   describe("narutomythos.com cardId → printKey", () => {
     it("maps base / alt / mission / legendary ids", () => {
-      expect(printKeyForNarutomythosSiteCardId("KS-001")).toBe("mythos:ks1-0001");
+      expect(printKeyForNarutomythosSiteCardId("KS-001")).toBe(
+        "mythos:ks1-0001",
+      );
       expect(printKeyForNarutomythosSiteCardId("KS-106-A")).toBe(
         "mythos:ks1-0106-a",
       );
@@ -291,9 +302,9 @@ import { narutoMythosCuratedDir } from "../pack";
         contentHash: a,
         promotedAt: "2026-01-01T00:00:00.000Z",
       };
-      expect(
-        catalogArtefactIsFresh(ledger, "mythos:lorenzone-faces", b),
-      ).toBe(true);
+      expect(catalogArtefactIsFresh(ledger, "mythos:lorenzone-faces", b)).toBe(
+        true,
+      );
       expect(
         catalogArtefactIsFresh(ledger, "mythos:lorenzone-faces", "other"),
       ).toBe(false);
@@ -312,9 +323,9 @@ import { narutoMythosCuratedDir } from "../pack";
         contentHash: a,
         promotedAt: "2026-01-01T00:00:00.000Z",
       };
-      expect(
-        catalogArtefactIsFresh(ledger, "mythos:official-faces", b),
-      ).toBe(true);
+      expect(catalogArtefactIsFresh(ledger, "mythos:official-faces", b)).toBe(
+        true,
+      );
     });
   });
 }

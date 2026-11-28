@@ -8,7 +8,20 @@ import { narutoCuratedProductsDir } from "../install/curated";
 import { productSourceFromStagingRel } from "../productChoice";
 import { NARUTO_SEALED_SKUS } from "../sealed";
 import { rakutenIngestPackshots } from "./packshots";
-import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredKinds, japaneseSealedReleases, kanjiVolumeNumber, japaneseReleaseBands, japaneseVolumeForNumber, listJapaneseReleases, japaneseVolumeForPrintNumber, overlappingJapaneseBands, parseJapaneseNumber } from "./sealed";
+import {
+  germanSealedReleases,
+  germanSetCode,
+  classifyJapaneseRelease,
+  declaredKinds,
+  japaneseSealedReleases,
+  kanjiVolumeNumber,
+  japaneseReleaseBands,
+  japaneseVolumeForNumber,
+  listJapaneseReleases,
+  japaneseVolumeForPrintNumber,
+  overlappingJapaneseBands,
+  parseJapaneseNumber,
+} from "./sealed";
 
 // —— germanSealedReleases ——
 {
@@ -124,9 +137,9 @@ import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredK
     it("numérote les volumes comme le SKU déjà écrit à la main", () => {
       const vol5 = rows.find((r) => r.slug === "booster-vol5-jp");
       expect(vol5?.setCode).toBe("maki5");
-      expect(rows.filter((r) => /^booster-vol\d+-jp$/.test(r.slug))).toHaveLength(
-        17,
-      );
+      expect(
+        rows.filter((r) => /^booster-vol\d+-jp$/.test(r.slug)),
+      ).toHaveLength(17);
     });
 
     it("ne confond pas taille du set et cartes par sachet", () => {
@@ -162,13 +175,17 @@ import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredK
       comportement voulu — pas un échec.
     */
     it("pose le visuel Bandai sur les volumes dont la fiche montre un emballage", () => {
-      const official = rows.filter((r) => r.stagingKind === "carddass-official");
+      const official = rows.filter(
+        (r) => r.stagingKind === "carddass-official",
+      );
       expect(official.map((r) => r.slug).sort()).toEqual([
         "booster-vol12-jp",
         "booster-vol16-jp",
         "booster-vol17-jp",
       ]);
-      expect(official.every((r) => r.stagingFile === `${r.slug}.jpg`)).toBe(true);
+      expect(official.every((r) => r.stagingFile === `${r.slug}.jpg`)).toBe(
+        true,
+      );
     });
 
     /*
@@ -229,7 +246,9 @@ import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredK
         "booster-vol9-jp",
         "jp-release-04",
       ]);
-      expect(suruga.every((r) => r.stagingFile === `${r.slug}.webp`)).toBe(true);
+      expect(suruga.every((r) => r.stagingFile === `${r.slug}.webp`)).toBe(
+        true,
+      );
     });
 
     it("garde carddas + TV Tokyo en dumps parallèles même quand Suruga est primaire", () => {
@@ -267,7 +286,10 @@ import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredK
 {
   describe("parseJapaneseNumber", () => {
     it("lit la famille et le numéro", () => {
-      expect(parseJapaneseNumber("ni0041")).toEqual({ family: "ni", number: 41 });
+      expect(parseJapaneseNumber("ni0041")).toEqual({
+        family: "ni",
+        number: 41,
+      });
       expect(parseJapaneseNumber("ta0337")).toEqual({
         family: "ta",
         number: 337,
@@ -428,10 +450,16 @@ import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredK
       expect(dig.ingest).toContain("wrappers/tin-box-hobby.png");
       expect(
         existsSync(
-          path.join(narutoCuratedProductsDir(), "wrappers", "tin-box-hobby.png"),
+          path.join(
+            narutoCuratedProductsDir(),
+            "wrappers",
+            "tin-box-hobby.png",
+          ),
         ),
       ).toBe(true);
-      expect(NARUTO_SEALED_SKUS.find((row) => row.slug === "tin-box-hobby")).toMatchObject({
+      expect(
+        NARUTO_SEALED_SKUS.find((row) => row.slug === "tin-box-hobby"),
+      ).toMatchObject({
         stagingFile: "tin-box-hobby.png",
         stagingKind: "wrappers",
         name: "Tin Box Hobby",
@@ -473,18 +501,32 @@ import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredK
   describe("Kana manga blister 2008 dig", () => {
     it("confirms the official mangakana announcement via Wayback", () => {
       expect(dig_kanaMangaBlister2008.verdict).toBe("confirmed");
-      expect(dig_kanaMangaBlister2008.officialAnnouncement.startDate).toBe("2008-04-25");
-      expect(dig_kanaMangaBlister2008.officialAnnouncement.claim).toMatch(/15 premiers tomes/i);
-      expect(dig_kanaMangaBlister2008.officialAnnouncement.claim).toMatch(/7 cartes inédites/i);
-      expect(dig_kanaMangaBlister2008.officialAnnouncement.wayback).toContain("web.archive.org");
-      expect(dig_kanaMangaBlister2008.tomeMapping).toHaveLength(15);
-      expect(dig_kanaMangaBlister2008.tomeMapping.filter((row) => row.kind === "inedite")).toHaveLength(
-        6,
+      expect(dig_kanaMangaBlister2008.officialAnnouncement.startDate).toBe(
+        "2008-04-25",
       );
+      expect(dig_kanaMangaBlister2008.officialAnnouncement.claim).toMatch(
+        /15 premiers tomes/i,
+      );
+      expect(dig_kanaMangaBlister2008.officialAnnouncement.claim).toMatch(
+        /7 cartes inédites/i,
+      );
+      expect(dig_kanaMangaBlister2008.officialAnnouncement.wayback).toContain(
+        "web.archive.org",
+      );
+      expect(dig_kanaMangaBlister2008.tomeMapping).toHaveLength(15);
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.filter(
+          (row) => row.kind === "inedite",
+        ),
+      ).toHaveLength(6);
     });
 
     it("reads print numbers from collage image filenames on the Kana page", () => {
-      expect(dig_kanaMangaBlister2008.collageImages.files.map((row) => row.number).sort()).toEqual([
+      expect(
+        dig_kanaMangaBlister2008.collageImages.files
+          .map((row) => row.number)
+          .sort(),
+      ).toEqual([
         "ni232",
         "ni236",
         "ni239",
@@ -494,46 +536,65 @@ import { germanSealedReleases, germanSetCode, classifyJapaneseRelease, declaredK
         "ta214",
         "ta219",
       ]);
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 3)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 3),
+      ).toMatchObject({
         number: "ni206",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 4)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 4),
+      ).toMatchObject({
         number: "te192",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 5)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 5),
+      ).toMatchObject({
         number: "ta214",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 8)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 8),
+      ).toMatchObject({
         number: "te205",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 9)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 9),
+      ).toMatchObject({
         number: "ta219",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 11)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 11),
+      ).toMatchObject({
         number: "ni239",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 12)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 12),
+      ).toMatchObject({
         number: "ni240",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 13)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 13),
+      ).toMatchObject({
         number: "ta227",
         kind: "mij-reprint",
       });
-      expect(dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 15)).toMatchObject({
+      expect(
+        dig_kanaMangaBlister2008.tomeMapping.find((row) => row.tome === 15),
+      ).toMatchObject({
         number: "te207",
         kind: "mij-reprint",
       });
       expect(
-        dig_kanaMangaBlister2008.tomeMapping.filter((row) => row.kind === "mij-reprint"),
+        dig_kanaMangaBlister2008.tomeMapping.filter(
+          (row) => row.kind === "mij-reprint",
+        ),
       ).toHaveLength(9);
     });
   });
 }
-

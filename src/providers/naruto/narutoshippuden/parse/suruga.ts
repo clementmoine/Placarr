@@ -11,10 +11,12 @@ import { diskIdFromPrintedReference } from "../search";
 import { shippudenPrintKey } from "../pipeline/ledgers";
 
 export const SURUGA_SHIPPUDEN_ORIGIN = "https://www.suruga-ya.jp";
-export const SURUGA_SHIPPUDEN_CDN = "https://cdn.suruga-ya.jp/database/pics/game";
+export const SURUGA_SHIPPUDEN_CDN =
+  "https://cdn.suruga-ya.jp/database/pics/game";
 
 const LISTINGS_TSV = narutoShippudenSyncedSourcePath(
-  "suruga-ya-shippuden-listings.tsv");
+  "suruga-ya-shippuden-listings.tsv",
+);
 
 const ITEM_RE =
   /item_id:\s*(?:common\.htmlDecode\(\s*)?['"]([A-Za-z0-9]+)['"]\s*\)?\s*,\s*item_name:\s*(?:common\.htmlDecode\(\s*)?['"]([^'"]+)['"]/gi;
@@ -35,7 +37,9 @@ function decodeSurugaHtmlEntities(raw: string): string {
     .replace(/&nbsp;/g, " ");
 }
 
-export function parseSurugaShippudenPrintedFromTitle(title: string): string | null {
+export function parseSurugaShippudenPrintedFromTitle(
+  title: string,
+): string | null {
   const m = PRINTED_IN_TITLE.exec(title);
   if (!m) return null;
   const raw = m[1]!.replace(/\s+/g, "");
@@ -60,13 +64,7 @@ export type SurugaShippudenListing = {
 };
 
 export type SurugaShippudenFamily =
-  | "shi"
-  | "mju"
-  | "msa"
-  | "gaku"
-  | "prshi"
-  | "prmsa"
-  | "prgaku";
+  "shi" | "mju" | "msa" | "gaku" | "prshi" | "prmsa" | "prgaku";
 
 export type SurugaShippudenCard = {
   family: SurugaShippudenFamily;
@@ -100,7 +98,9 @@ function pushListing(
   out.push({ id, printed, title: title.trim() });
 }
 
-export function parseSurugaShippudenHtml(html: string): SurugaShippudenListing[] {
+export function parseSurugaShippudenHtml(
+  html: string,
+): SurugaShippudenListing[] {
   const out: SurugaShippudenListing[] = [];
   const seen = new Set<string>();
 
@@ -121,7 +121,9 @@ export function parseSurugaShippudenHtml(html: string): SurugaShippudenListing[]
   return out;
 }
 
-export function parseSurugaShippudenListingsTsv(tsvText: string): SurugaShippudenListing[] {
+export function parseSurugaShippudenListingsTsv(
+  tsvText: string,
+): SurugaShippudenListing[] {
   const out: SurugaShippudenListing[] = [];
   const seen = new Set<string>();
   for (const line of tsvText.split(/\r?\n/)) {
@@ -153,12 +155,16 @@ export function serializeSurugaShippudenListingsTsv(
 ): string {
   const sorted = [...listings].sort((a, b) => a.id.localeCompare(b.id));
   const lines = sorted.map((row) =>
-    row.title ? `${row.id}\t${row.printed}\t${row.title}` : `${row.id}\t${row.printed}`,
+    row.title
+      ? `${row.id}\t${row.printed}\t${row.title}`
+      : `${row.id}\t${row.printed}`,
   );
   return `${lines.join("\n")}\n`;
 }
 
-export function loadSurugaShippudenCuratedListings(tsvPath = LISTINGS_TSV): SurugaShippudenListing[] {
+export function loadSurugaShippudenCuratedListings(
+  tsvPath = LISTINGS_TSV,
+): SurugaShippudenListing[] {
   try {
     return parseSurugaShippudenListingsTsv(readFileSync(tsvPath, "utf8"));
   } catch {

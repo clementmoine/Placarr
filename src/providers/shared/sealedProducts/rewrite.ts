@@ -4,10 +4,7 @@
  */
 import { rewriteAssetPackUrl } from "@/lib/packAssetUrls";
 
-import {
-  type ProductsIndexV1,
-  type SealedProductEntry,
-} from "./indexFormat";
+import { type ProductsIndexV1, type SealedProductEntry } from "./indexFormat";
 import {
   refineSealedKind,
   sealedBehaviorForKind,
@@ -17,9 +14,7 @@ import { resolveSealedLang } from "./lang";
 import { backfillSealedProductPackshots } from "./packshotUrl";
 import { persistSealedProductsIndexDoc } from "./persistProductsIndex";
 
-function rewriteEntryAssetUrl(
-  url: string | null | undefined,
-): string | null {
+function rewriteEntryAssetUrl(url: string | null | undefined): string | null {
   if (url == null) return null;
   const trimmed = url.trim();
   if (!trimmed) return url;
@@ -124,11 +119,9 @@ function preferMergedSealedEntry(
         ? backImage
         : null),
     poster:
-      rewriteEntryAssetUrl(front.poster) ??
-      rewriteEntryAssetUrl(back.poster),
+      rewriteEntryAssetUrl(front.poster) ?? rewriteEntryAssetUrl(back.poster),
     setLogo:
-      rewriteEntryAssetUrl(front.setLogo) ??
-      rewriteEntryAssetUrl(back.setLogo),
+      rewriteEntryAssetUrl(front.setLogo) ?? rewriteEntryAssetUrl(back.setLogo),
     guaranteedPrints:
       front.guaranteedPrints.length >= back.guaranteedPrints.length
         ? front.guaranteedPrints
@@ -243,9 +236,10 @@ export function dropRedundantQuestTroveSkus(
   return removed;
 }
 
-export function rewriteSealedProductsIndex(
-  index: ProductsIndexV1,
-): { index: ProductsIndexV1; changed: number } {
+export function rewriteSealedProductsIndex(index: ProductsIndexV1): {
+  index: ProductsIndexV1;
+  changed: number;
+} {
   const products: Record<string, SealedProductEntry> = {};
   let changed = 0;
   for (const [key, entry] of Object.entries(index.products)) {

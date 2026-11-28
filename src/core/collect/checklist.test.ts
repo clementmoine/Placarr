@@ -429,41 +429,49 @@ describe("ordre retail puis promos", () => {
       coveredCompletion: 50,
     });
     const cards = list.sets[0]!.cards;
-    expect(
-      cards.map((c) => `${c.reference}|${c.finish}|${c.owned}`),
-    ).toEqual([
+    expect(cards.map((c) => `${c.reference}|${c.finish}|${c.owned}`)).toEqual([
       "NI-001|None|false",
       "NI-001|Silver|true",
       "NI-002|None|true",
       "NI-002|Silver|false",
     ]);
-    expect(list.sets[0]!.missing.map((m) => `${m.reference}|${m.finish}`)).toEqual([
-      "NI-001|None",
-      "NI-002|Silver",
-    ]);
+    expect(
+      list.sets[0]!.missing.map((m) => `${m.reference}|${m.finish}`),
+    ).toEqual(["NI-001|None", "NI-002|Silver"]);
   });
 
   it("ambiguousChecklistPrintKeys flags multi-finish and prerelease siblings", () => {
     expect(
-      [...ambiguousChecklistPrintKeys([
-        print("game:s2-ni0001", "s2", "NI-001", "holo"),
-        print("game:s2-ni0002", "s2", "NI-002", "normal"),
-        print("game:s2-ni0002", "s2", "NI-002", "holo"),
-      ])].sort(),
+      [
+        ...ambiguousChecklistPrintKeys([
+          print("game:s2-ni0001", "s2", "NI-001", "holo"),
+          print("game:s2-ni0002", "s2", "NI-002", "normal"),
+          print("game:s2-ni0002", "s2", "NI-002", "holo"),
+        ]),
+      ].sort(),
     ).toEqual(["game:s2-ni0002"]);
 
     expect(
-      [...ambiguousChecklistPrintKeys([
-        print("naruto:s1-ni0019", "s1", "NI-019", "holo"),
-        print("naruto:s1-ni0019-prerelease", "s1", "NI-019 · prerelease", "normal"),
-        print("naruto:s1-ni0019-prerelease", "s1", "NI-019 · prerelease", "sealed"),
-        print("naruto:s1-ni0001", "s1", "NI-001", "holo"),
-        print("naruto:s2-ni0061-promo", "s2", "NI-061 · promo", "holo"),
-      ])].sort(),
-    ).toEqual([
-      "naruto:s1-ni0019",
-      "naruto:s1-ni0019-prerelease",
-    ]);
+      [
+        ...ambiguousChecklistPrintKeys([
+          print("naruto:s1-ni0019", "s1", "NI-019", "holo"),
+          print(
+            "naruto:s1-ni0019-prerelease",
+            "s1",
+            "NI-019 · prerelease",
+            "normal",
+          ),
+          print(
+            "naruto:s1-ni0019-prerelease",
+            "s1",
+            "NI-019 · prerelease",
+            "sealed",
+          ),
+          print("naruto:s1-ni0001", "s1", "NI-001", "holo"),
+          print("naruto:s2-ni0061-promo", "s2", "NI-061 · promo", "holo"),
+        ]),
+      ].sort(),
+    ).toEqual(["naruto:s1-ni0019", "naruto:s1-ni0019-prerelease"]);
   });
 
   it("checklistShouldShowFinish respects onlyWhenAmbiguous", () => {
@@ -580,8 +588,9 @@ describe("ordre retail puis promos", () => {
     });
     expect(list.totals.owned).toBe(1);
     expect(
-      list.sets.flatMap((s) => s.cards).find((c) => c.printKey.endsWith("d0123d"))
-        ?.owned,
+      list.sets
+        .flatMap((s) => s.cards)
+        .find((c) => c.printKey.endsWith("d0123d"))?.owned,
     ).toBe(false);
   });
 
@@ -599,8 +608,9 @@ describe("ordre retail puis promos", () => {
     });
     expect(list.totals.owned).toBe(1);
     expect(
-      list.sets.flatMap((set) => set.cards).find((c) => c.printKey === "lorcana:2-1")
-        ?.owned,
+      list.sets
+        .flatMap((set) => set.cards)
+        .find((c) => c.printKey === "lorcana:2-1")?.owned,
     ).toBe(false);
   });
 
@@ -617,12 +627,8 @@ describe("ordre retail puis promos", () => {
       owned: new Set([checklistSetOwnedKey("s5", "naruto:ni-0049")]),
     });
     expect(list.totals.owned).toBe(1);
-    expect(
-      list.sets.find((s) => s.id === "s5")?.cards[0]?.owned,
-    ).toBe(true);
-    expect(
-      list.sets.find((s) => s.id === "s1")?.cards[0]?.owned,
-    ).toBe(false);
+    expect(list.sets.find((s) => s.id === "s5")?.cards[0]?.owned).toBe(true);
+    expect(list.sets.find((s) => s.id === "s1")?.cards[0]?.owned).toBe(false);
   });
 
   it("dedupes the same printKey×finish when two catalogues list one set", () => {

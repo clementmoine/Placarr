@@ -58,7 +58,11 @@ export function resolveContentLayers(input: {
   }
 
   if (input.behavior === "known_bundle") {
-    if (input.contentsKnown && !input.containsPrintsIsPreview && prints.length) {
+    if (
+      input.contentsKnown &&
+      !input.containsPrintsIsPreview &&
+      prints.length
+    ) {
       return {
         guaranteedPrints: prints,
         randomPoolScope: "none",

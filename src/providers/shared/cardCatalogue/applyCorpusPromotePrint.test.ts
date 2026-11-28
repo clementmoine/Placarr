@@ -66,7 +66,9 @@ describe("applyCorpusPromotePrint", () => {
     if (!result.written) {
       expect(result.reason).toMatch(/≠ corpus lorcana/);
     }
-    expect(createLocalPrintsIndex(packId).lookupRow("naruto:nr-0001")).toBeNull();
+    expect(
+      createLocalPrintsIndex(packId).lookupRow("naruto:nr-0001"),
+    ).toBeNull();
   });
 
   it("rejects an unparseable printKey", () => {

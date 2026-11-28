@@ -188,13 +188,15 @@ export function parseNarutomythosMarketplacePayload(
   return out;
 }
 
-export async function loadNarutomythosMarketplaceIndex(options: {
-  signal?: AbortSignal;
-  evidenceOnly?: boolean;
-  now?: Date;
-  /** Tests — inject listings without HTTP. */
-  listings?: readonly NarutomythosMarketplaceListing[];
-} = {}): Promise<Map<string, NarutomythosMarketplaceListing[]>> {
+export async function loadNarutomythosMarketplaceIndex(
+  options: {
+    signal?: AbortSignal;
+    evidenceOnly?: boolean;
+    now?: Date;
+    /** Tests — inject listings without HTTP. */
+    listings?: readonly NarutomythosMarketplaceListing[];
+  } = {},
+): Promise<Map<string, NarutomythosMarketplaceListing[]>> {
   const nowMs = (options.now ?? new Date()).getTime();
   if (
     listingsCache &&

@@ -191,8 +191,7 @@ export function buildBleachScbProductsContents(): CuratedSealedContentsFile {
   skus["booster-s1-shinigami-and-ichigo"] = {
     source: SOURCE,
     verifiedAt: VERIFIED,
-    notes:
-      `Booster « Shinigami and Ichigo » — 8 cartes dont 1 spéciale. EAN 3296580052110. Pool loterie = corpus FR S1 hors promos (${boosterPool.length} printKeys a/c/e/z) ; Bandai annonce 58 cartes booster — découpe starter-only non attestée carte-à-carte. Pas le set JA « s ».`,
+    notes: `Booster « Shinigami and Ichigo » — 8 cartes dont 1 spéciale. EAN 3296580052110. Pool loterie = corpus FR S1 hors promos (${boosterPool.length} printKeys a/c/e/z) ; Bandai annonce 58 cartes booster — découpe starter-only non attestée carte-à-carte. Pas le set JA « s ».`,
     cardsPerPack: 8,
     packsContained: 1,
     randomPoolScope: "listed",
@@ -239,7 +238,8 @@ export function buildBleachScbProductsContents(): CuratedSealedContentsFile {
         behavior: "pack_container",
         randomPoolScope: "none",
         contentsKnown: false,
-        notes: "Display S1 — 24 sachets (collectthemall) ; loterie dans les boosters.",
+        notes:
+          "Display S1 — 24 sachets (collectthemall) ; loterie dans les boosters.",
       },
       deck: {
         source: SOURCE,
@@ -258,9 +258,7 @@ export function buildBleachScbProductsContents(): CuratedSealedContentsFile {
   return file;
 }
 
-export function ingestBleachScbSealedProducts(
-  opts: { force?: boolean } = {},
-): {
+export function ingestBleachScbSealedProducts(opts: { force?: boolean } = {}): {
   pack: string;
   written: number;
   skipped: number;
@@ -311,7 +309,8 @@ export function ingestBleachScbSealedProducts(
       kind: "deck",
       category: "starter-deck",
       name: 'Bleach SCB S1 — Starter "Compagnons"',
-      cardsPerPack: contents.skus["starter-compagnons"]?.declaredCardCount ?? 33,
+      cardsPerPack:
+        contents.skus["starter-compagnons"]?.declaredCardCount ?? 33,
       packsContained: 1,
       path: "https://adilsons.mu/products/bleach-serie-1-compagnons",
     },

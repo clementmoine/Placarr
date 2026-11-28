@@ -19,10 +19,7 @@ import {
 } from "./match";
 import { matchExpansionId } from "./expansions";
 import { centsFromPricesByFinish, centsFromSealedPrices } from "./prices";
-import {
-  cardnexusGameIdForPrintGame,
-  cardnexusGameIdsForPrint,
-} from "./games";
+import { cardnexusGameIdForPrintGame, cardnexusGameIdsForPrint } from "./games";
 import { cardnexusImageDownloadUrl } from "./fillFaces";
 import { listSealedForExpansionId } from "./sealed";
 

@@ -13,7 +13,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { resolveAssetManager, resourceBlobsFromAssetManager } from "@/lib/unity/loadUnityFs";
+import {
+  resolveAssetManager,
+  resourceBlobsFromAssetManager,
+} from "@/lib/unity/loadUnityFs";
 import {
   pixelsFromTextureObject,
   rgbaFromTexture2DObject,
@@ -22,12 +25,9 @@ import {
 import {
   extractLorcanaShaders,
   LORCANA_SHADER_FRAG_COUNT,
-  shadersByPathFromManager,
 } from "@/providers/lorcana/lorcanatcg/extract/shaders";
 import { buildLorcanaManifest } from "@/providers/lorcana/lorcanatcg/extract/materials";
-import {
-  dumpLorcanaCardBack,
-} from "@/providers/lorcana/lorcanatcg/extract/textures";
+import { dumpLorcanaCardBack } from "@/providers/lorcana/lorcanatcg/extract/textures";
 import { LORCANA_UNITY_REVISION } from "@/providers/lorcana/lorcanatcg/extract/unityRevision";
 import { foilPackDir, repoRoot } from "@/providers/shared/foilPaths";
 
@@ -78,7 +78,10 @@ describe("lorcana unity extract (Node)", () => {
   it("manifest_keys_match_disk", async () => {
     const repo = repoRoot();
     const dataDir = path.join(repo, "data/lorcana/staging/unity-data");
-    const diskManifest = path.join(foilPackDir(repo, "lorcana"), "manifest.json");
+    const diskManifest = path.join(
+      foilPackDir(repo, "lorcana"),
+      "manifest.json",
+    );
     const bundle = unityBundleIfPresent(dataDir);
     if (!bundle || !existsSync(diskManifest)) return;
 
@@ -160,9 +163,9 @@ describe("lorcana unity extract (Node)", () => {
     };
     expect(tex.data == null || tex.data.byteLength === 0).toBe(true);
     expect(textureFormatId(tex)).toBe(50);
-    expect(pixelsFromTextureObject(tex, resourceBlobs)?.byteLength).toBeGreaterThan(
-      0,
-    );
+    expect(
+      pixelsFromTextureObject(tex, resourceBlobs)?.byteLength,
+    ).toBeGreaterThan(0);
 
     const decoded = await rgbaFromTexture2DObject(tex, "RainbowGradientGold", {
       resourceBlobs,

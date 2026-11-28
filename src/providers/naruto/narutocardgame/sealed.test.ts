@@ -58,9 +58,8 @@ describe("naruto cardgame sealed", () => {
   });
 
   it("writes all sealed SKUs into products-index", async () => {
-    const { ensureBandaiFestPremiumPackshot } = await import(
-      "./sources/bandaiFestPremium"
-    );
+    const { ensureBandaiFestPremiumPackshot } =
+      await import("./sources/bandaiFestPremium");
     await ensureBandaiFestPremiumPackshot();
     const out = ingestNarutoCardgameSealedProducts();
     expect(out.written).toBeGreaterThanOrEqual(EXPECTED_SLUGS.length);

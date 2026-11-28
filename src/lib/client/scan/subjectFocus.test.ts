@@ -100,8 +100,18 @@ describe("subjectFocus", () => {
   });
 
   it("subjectKeyFromAabb is stable under small jitter", () => {
-    const a = subjectKeyFromAabb({ left: 100, top: 200, width: 120, height: 160 });
-    const b = subjectKeyFromAabb({ left: 105, top: 204, width: 120, height: 160 });
+    const a = subjectKeyFromAabb({
+      left: 100,
+      top: 200,
+      width: 120,
+      height: 160,
+    });
+    const b = subjectKeyFromAabb({
+      left: 105,
+      top: 204,
+      width: 120,
+      height: 160,
+    });
     expect(a).toBe(b);
   });
 });

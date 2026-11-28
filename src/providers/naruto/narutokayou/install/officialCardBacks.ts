@@ -62,9 +62,7 @@ function idCodeForSource(src: KayouOfficialBackSource): string {
   ].join("-");
 }
 
-export function readPackTierBackHashes(
-  cardsDir: string,
-): Map<string, string> {
+export function readPackTierBackHashes(cardsDir: string): Map<string, string> {
   const out = new Map<string, string>();
   if (!existsSync(cardsDir)) return out;
   for (const name of readdirSync(cardsDir)) {
@@ -322,9 +320,7 @@ export async function installKayouOfficialCardBacks(opts: {
     const manifest = buildKayouOfficialCardBackManifest([...bySlug.values()], {
       observed,
       seriesIds: [
-        ...new Set(
-          [...bySlug.values()].map((e) => e.seriesId).filter(Boolean),
-        ),
+        ...new Set([...bySlug.values()].map((e) => e.seriesId).filter(Boolean)),
       ],
     });
     if (prior?.source) manifest.source = prior.source;

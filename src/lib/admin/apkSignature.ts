@@ -4,7 +4,6 @@
  * before an APK from a third-party mirror is promoted to staging.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
 
 const APKSIGNER_CANDIDATES = [
   process.env.APKSIGNER_PATH,
@@ -41,11 +40,10 @@ export function apkSignerCertSha256(apkPath: string): string | null {
   const bin = findApksigner();
   if (!bin) return null;
   try {
-    const out = execFileSync(
-      bin,
-      ["verify", "--print-certs", apkPath],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-    );
+    const out = execFileSync(bin, ["verify", "--print-certs", apkPath], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     const m = /Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F:]+)/.exec(
       out,
     );

@@ -120,10 +120,7 @@ describe("withoutImputedPrices", () => {
 describe("pricesWithoutImputed", () => {
   it("omits imputed keys", () => {
     expect(
-      pricesWithoutImputed(
-        { a: 100, b: 200, c: 300 },
-        { b: true },
-      ),
+      pricesWithoutImputed({ a: 100, b: 200, c: 300 }, { b: true }),
     ).toEqual({ a: 100, c: 300 });
   });
 });

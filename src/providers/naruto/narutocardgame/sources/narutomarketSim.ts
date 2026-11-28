@@ -3,12 +3,7 @@
  * Noms localisés (JA kanji) + faces CDN uploads — après tcghub pour
  * écraser les og:image mal nommés (ex. Orochimaru → K-001.webp).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
@@ -63,11 +58,13 @@ async function fetchHtml(url: string): Promise<string | null> {
   }
 }
 
-export async function harvestNarutoMarketSim(opts: {
-  force?: boolean;
-  offline?: boolean;
-  locales?: readonly string[];
-} = {}): Promise<{
+export async function harvestNarutoMarketSim(
+  opts: {
+    force?: boolean;
+    offline?: boolean;
+    locales?: readonly string[];
+  } = {},
+): Promise<{
   staging: string;
   locales: Record<string, { listed: number; fetched: number }>;
 }> {
@@ -139,7 +136,8 @@ export async function installNarutoMarketSim(
       } else {
         cur.titles.push({ lang: locale, name: card.name });
         // Prefer non-empty FR/EN pagePath; keep first imagePath (same CDN).
-        if (!cur.card.pagePath && card.pagePath) cur.card.pagePath = card.pagePath;
+        if (!cur.card.pagePath && card.pagePath)
+          cur.card.pagePath = card.pagePath;
       }
     }
   }

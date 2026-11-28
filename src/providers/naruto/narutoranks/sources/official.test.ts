@@ -4,7 +4,6 @@ import fs, {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -14,7 +13,6 @@ import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPr
 import {
   packCardsDir,
   packCatalogDb,
-  packProductsIndexPath,
   packSealedProductsDir,
 } from "@/lib/packPaths";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";

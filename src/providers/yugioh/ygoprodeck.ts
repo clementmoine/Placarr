@@ -13,7 +13,6 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -48,8 +47,7 @@ import {
 export const YGOPRODECK_CARDINFO =
   "https://db.ygoprodeck.com/api/v7/cardinfo.php";
 
-const UA =
-  "Mozilla/5.0 (compatible; Placarr/1.0; +https://github.com/placarr)";
+const UA = "Mozilla/5.0 (compatible; Placarr/1.0; +https://github.com/placarr)";
 
 export type YgoprodeckCardSet = {
   set_name?: string;
@@ -199,17 +197,17 @@ export function expandYgoprodeckCardPrints(card: YgoprodeckCard): {
   return rows;
 }
 
-export function primaryYgoprodeckImageUrl(
-  card: YgoprodeckCard,
-): string | null {
+export function primaryYgoprodeckImageUrl(card: YgoprodeckCard): string | null {
   const img = card.card_images?.[0];
   return img?.image_url?.trim() || null;
 }
 
-export async function harvestYugiohYgoprodeck(opts: {
-  maxCards?: number;
-  skipFr?: boolean;
-} = {}): Promise<{ path: string; en: number; fr: number; prints: number }> {
+export async function harvestYugiohYgoprodeck(
+  opts: {
+    maxCards?: number;
+    skipFr?: boolean;
+  } = {},
+): Promise<{ path: string; en: number; fr: number; prints: number }> {
   const enCards = await harvestLanguage({
     format: "tcg",
     maxCards: opts.maxCards,
@@ -319,7 +317,8 @@ export async function installYugiohYgoprodeck(
 
   const langs = opts.languages ?? ["en", "fr"];
   let printsList = ledger.prints;
-  if (opts.limit && opts.limit > 0) printsList = printsList.slice(0, opts.limit);
+  if (opts.limit && opts.limit > 0)
+    printsList = printsList.slice(0, opts.limit);
 
   const printRows: LocalPrintWrite[] = [];
   const assets: LocalPrintAssetWrite[] = [];

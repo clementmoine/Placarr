@@ -34,8 +34,7 @@ describe("official-events dig", () => {
     expect(france?.location?.join(" ")).toMatch(/Montreuil/i);
     expect(
       france?.rewards?.some(
-        (r) =>
-          r.tier === "winner" && r.printKey === "mythos:ss2-0149-l",
+        (r) => r.tier === "winner" && r.printKey === "mythos:ss2-0149-l",
       ),
     ).toBe(true);
 
@@ -63,8 +62,7 @@ describe("official-events dig", () => {
     expect(
       faces.some(
         (f) =>
-          f.printKey === "mythos:ss2-0123-vrc" &&
-          f.art === "art.regional.webp",
+          f.printKey === "mythos:ss2-0123-vrc" && f.art === "art.regional.webp",
       ),
     ).toBe(true);
     expect(
@@ -91,9 +89,7 @@ describe("mythosOfficialEventFacts", () => {
     });
     expect(facts[0]!.value).toMatch(/REGIONAL CHAMPIONSHIP/i);
     expect(facts[0]!.value).toMatch(/vainqueur/i);
-    expect(facts[0]!.url).toContain(
-      "narutotcgmythos.com/fr/evenements",
-    );
+    expect(facts[0]!.url).toContain("narutotcgmythos.com/fr/evenements");
   });
 
   it("links GenCon demo / box promos to known printKeys", () => {

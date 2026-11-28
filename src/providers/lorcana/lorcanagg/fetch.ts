@@ -183,10 +183,7 @@ export async function loadDotggPriceIndex(
   } = {},
 ): Promise<DotggPriceIndex> {
   const nowMs = (options.now ?? new Date()).getTime();
-  if (
-    memoryIndex &&
-    nowMs - memoryIndexLoadedAt < DOTGG_PRICE_TTL_MS
-  ) {
+  if (memoryIndex && nowMs - memoryIndexLoadedAt < DOTGG_PRICE_TTL_MS) {
     return memoryIndex;
   }
 

@@ -115,7 +115,12 @@ export type LocalPrintsIndex = {
   lookupAssets: (
     printKey: string,
     opts?: { preferLang?: string },
-  ) => { lang: string; art: string | null; thumb: string | null; back: string | null } | null;
+  ) => {
+    lang: string;
+    art: string | null;
+    thumb: string | null;
+    back: string | null;
+  } | null;
   listSets: (opts?: {
     setLabel?: (setCode: string, language?: string | null) => string;
     setDisplayCode?: (setCode: string) => string | null;
@@ -248,7 +253,9 @@ function migrateTableColumns(
 /** Add columns / tables that older pack DBs may lack. */
 export function migrateLocalPrintsSchema(db: DatabaseSync): void {
   const tables = db
-    .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'prints'`)
+    .prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'prints'`,
+    )
     .all() as { name: string }[];
   if (tables.length === 0) return;
   migrateTableColumns(db, "prints", ADDED_PRINT_COLUMNS);
@@ -626,13 +633,12 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     const db = ensure();
     if (!db) return false;
     try {
-      const cols = db
-        .prepare(`PRAGMA table_info(print_assets)`)
-        .all() as { name: string }[];
+      const cols = db.prepare(`PRAGMA table_info(print_assets)`).all() as {
+        name: string;
+      }[];
       if (!cols.some((c) => c.name === "art")) return false;
-      const row = db
-        .prepare(`SELECT 1 AS ok FROM prints LIMIT 1`)
-        .get() as { ok: number } | undefined;
+      const row = db.prepare(`SELECT 1 AS ok FROM prints LIMIT 1`).get() as
+        { ok: number } | undefined;
       return Boolean(row);
     } catch {
       return false;
@@ -677,9 +683,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     const offset = Math.max(0, Math.floor(opts.offset));
     const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
     const params: SQLInputValue[] = [];
-    const where: string[] = [
-      `t.lang IN (${langs.map(() => "?").join(",")})`,
-    ];
+    const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
     params.push(...langs);
     if (opts.printed === "printed") {
       where.push("COALESCE(a.printed, 1) != 0");
@@ -840,9 +844,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
       const delTitles = db.prepare(
         `DELETE FROM print_titles WHERE print_key = ?`,
       );
-      const delSets = db.prepare(
-        `DELETE FROM print_sets WHERE print_key = ?`,
-      );
+      const delSets = db.prepare(`DELETE FROM print_sets WHERE print_key = ?`);
       const delPrint = db.prepare(`DELETE FROM prints WHERE print_key = ?`);
       db.exec("BEGIN IMMEDIATE");
       try {

@@ -40,10 +40,12 @@ export type SealedContentsSource = {
   /** PrintKeys déjà projetés (BuyProduct.prints). */
   printKeys?: readonly string[] | null;
   /** Liens riches (entry.guaranteedPrints). */
-  guaranteedPrints?: readonly {
-    printKey: string | null;
-    qty?: number;
-  }[] | null;
+  guaranteedPrints?:
+    | readonly {
+        printKey: string | null;
+        qty?: number;
+      }[]
+    | null;
   cardCount?: number | null;
   cardsPerPack?: number | null;
   packsContained?: number | null;
@@ -51,14 +53,18 @@ export type SealedContentsSource = {
   randomPoolScope?: TreeRandomPoolScope | null;
   randomPoolPrints?: readonly string[] | null;
   guaranteedProducts?: readonly { slug: string; qty?: number }[] | null;
-  structureUnits?: readonly {
-    label: string;
-    count: number;
-    cardsEach: number;
-  }[] | null;
+  structureUnits?:
+    | readonly {
+        label: string;
+        count: number;
+        cardsEach: number;
+      }[]
+    | null;
 };
 
-export function toContentsTree(source: SealedContentsSource): SealedContentsTree {
+export function toContentsTree(
+  source: SealedContentsSource,
+): SealedContentsTree {
   const tree: SealedContentsTree = [];
 
   let skuChildCount = 0;
@@ -181,15 +187,9 @@ function collectRandomNodes(
   if (cardsPerPack <= 0) return [];
 
   let packs: number | null = null;
-  if (
-    typeof source.packsContained === "number" &&
-    source.packsContained > 0
-  ) {
+  if (typeof source.packsContained === "number" && source.packsContained > 0) {
     packs = Math.floor(source.packsContained);
-  } else if (
-    source.behavior === "random_pack" ||
-    source.kind === "booster"
-  ) {
+  } else if (source.behavior === "random_pack" || source.kind === "booster") {
     packs = 1;
   }
 
@@ -218,11 +218,13 @@ export function buyProductToContentsSource(product: {
   randomPoolScope?: TreeRandomPoolScope | null;
   randomPoolPrints?: readonly string[] | null;
   guaranteedProducts?: readonly { slug: string; qty?: number }[] | null;
-  structureUnits?: readonly {
-    label: string;
-    count: number;
-    cardsEach: number;
-  }[] | null;
+  structureUnits?:
+    | readonly {
+        label: string;
+        count: number;
+        cardsEach: number;
+      }[]
+    | null;
 }): SealedContentsSource {
   return {
     kind: product.kind,

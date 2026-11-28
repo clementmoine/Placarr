@@ -44,10 +44,7 @@ function carddassDbPath(root = dataRoot()): string {
 }
 
 /** Staging slices that only exist because 疾風伝 lived under Carddass. */
-export const SHIPPUDEN_STAGING_SLICES = [
-  "nikita-nrt",
-  "nikita-backs",
-] as const;
+export const SHIPPUDEN_STAGING_SLICES = ["nikita-nrt", "nikita-backs"] as const;
 
 function countFiles(dir: string): number {
   if (!existsSync(dir)) return 0;
@@ -73,10 +70,12 @@ export type DiskPromoteReport = {
  * Copy face trees + harvest staging from Carddass → Shippuden.
  * Idempotent (`cpSync` overwrite). Pure roots for tests.
  */
-export function promoteShippudenDiskAssetsFromCarddass(opts: {
-  dryRun?: boolean;
-  dataDir?: string;
-} = {}): DiskPromoteReport {
+export function promoteShippudenDiskAssetsFromCarddass(
+  opts: {
+    dryRun?: boolean;
+    dataDir?: string;
+  } = {},
+): DiskPromoteReport {
   const root = opts.dataDir ?? dataRoot();
   const srcPack = carddassPackRoot(root);
   const destPack = shippudenPackRoot(root);
@@ -126,10 +125,12 @@ export type MigrationReport = {
   disk?: DiskPromoteReport;
 };
 
-export function migrateShippudenFromCarddass(opts: {
-  dryRun?: boolean;
-  dataDir?: string;
-} = {}): {
+export function migrateShippudenFromCarddass(
+  opts: {
+    dryRun?: boolean;
+    dataDir?: string;
+  } = {},
+): {
   report: MigrationReport;
   applied: boolean;
 } {

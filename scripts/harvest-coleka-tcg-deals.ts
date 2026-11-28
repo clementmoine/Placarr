@@ -39,9 +39,7 @@ async function main(): Promise<void> {
         `✓ ${label} — ${ledger.withPrintKey} printKey / ${ledger.uniqueItems} items / cote ${ledger.withQuotation} → ${outPath}`,
       );
     } catch (err) {
-      console.error(
-        `✗ ${label} — ${err instanceof Error ? err.message : err}`,
-      );
+      console.error(`✗ ${label} — ${err instanceof Error ? err.message : err}`);
     }
   }
 }

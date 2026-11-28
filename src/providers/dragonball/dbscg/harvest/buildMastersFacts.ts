@@ -25,10 +25,7 @@ import path from "node:path";
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
 import { dataRoot } from "@/lib/runtimeData";
 
-import {
-  dbsCgCardFolder,
-  loadDbsCgIndex,
-} from "../indexStore";
+import { dbsCgCardFolder, loadDbsCgIndex } from "../indexStore";
 import {
   dbsCgBaseNumber,
   normalizeDbsCgNumber,

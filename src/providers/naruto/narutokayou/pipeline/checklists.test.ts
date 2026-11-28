@@ -43,7 +43,8 @@ import type { KayouChecklist } from "../identity";
                 number: "nr.r.001",
                 name: "CCG Naruto",
                 rarity: "R",
-                faceUrl: "https://capsulecorpgear.com/wp-content/uploads/nr-r-001.webp",
+                faceUrl:
+                  "https://capsulecorpgear.com/wp-content/uploads/nr-r-001.webp",
                 faceSource: "capsulecorpgear",
               },
             ],
@@ -78,7 +79,8 @@ import type { KayouChecklist } from "../identity";
                 number: "nr.pr.069",
                 name: "Promo Card",
                 rarity: "PR",
-                faceUrl: "https://capsulecorpgear.com/wp-content/uploads/pr.webp",
+                faceUrl:
+                  "https://capsulecorpgear.com/wp-content/uploads/pr.webp",
               },
             ],
           },

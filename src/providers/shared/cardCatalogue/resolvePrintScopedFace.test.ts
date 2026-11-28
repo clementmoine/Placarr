@@ -26,24 +26,22 @@ describe("resolvePrintScopedCatalogueFace", () => {
 
   it("prefers /cards/…/art.* when the hit carries a basename", () => {
     const disk = { lang: "fr", set: "sv1", card: "001" };
-    resolvePrintFace.mockImplementation(
-      (opts: { role?: string }) => {
-        if (opts.role === "thumb") {
-          return {
-            filePath: "/tmp/art.mcdn.webp",
-            artFile: "art.mcdn.webp",
-            source: "owned" as const,
-            disk,
-          };
-        }
+    resolvePrintFace.mockImplementation((opts: { role?: string }) => {
+      if (opts.role === "thumb") {
         return {
           filePath: "/tmp/art.mcdn.webp",
           artFile: "art.mcdn.webp",
           source: "owned" as const,
           disk,
         };
-      },
-    );
+      }
+      return {
+        filePath: "/tmp/art.mcdn.webp",
+        artFile: "art.mcdn.webp",
+        source: "owned" as const,
+        disk,
+      };
+    });
 
     expect(
       resolvePrintScopedCatalogueFace({
@@ -75,8 +73,7 @@ describe("resolvePrintScopedCatalogueFace", () => {
         lang: "fr",
       }),
     ).toEqual({
-      artUrl:
-        "/assets/naruto/carddass/cards/fr/s1/ni0017/art.carddass.webp",
+      artUrl: "/assets/naruto/carddass/cards/fr/s1/ni0017/art.carddass.webp",
       thumbUrl: "/assets/naruto/carddass/prints/prerelease-ni0017-fr/thumb",
       artFallbackFrom: "naruto:s1-ni0017",
     });

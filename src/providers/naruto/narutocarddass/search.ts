@@ -68,8 +68,9 @@ import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { isNarutoS6FrPrintedNumber } from "./sources/titles";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
-const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.json");
-
+const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource(
+  "carddas-jp-double-illustrations.json",
+);
 
 // Brief `prerelease` catalogue set folds into Série 1 — ownership aliases both keys.
 registerPrereleaseHomeSet("naruto", "s1");
@@ -89,7 +90,6 @@ registerPrereleaseHomeSet("naruto", "s1");
  * 2. Le probe pixel éditorial (`artW`/`artH` + `landscapePrint`),
  *    partagé avec les autres packs locaux, pour tout le reste.
  */
-
 
 export type EditorialLandscapePrint = {
   printKey: string;
@@ -134,7 +134,6 @@ export function narutoCarddassPrintOrientation(
  * is no network call and no pagination to chase.
  */
 
-
 /** Langues catalogue : original japonais + retail EU (FR / EN / IT). */
 export const NARUTO_CATALOGUE_LANGUAGES = ["fr", "en", "ja", "it"] as const;
 
@@ -156,7 +155,9 @@ function artMetaColumnsSql(db: DatabaseSync): string {
       db.prepare("PRAGMA table_info(print_assets)").all() as { name: string }[]
     ).map((col) => col.name),
   );
-  const artKind = cols.has("art_kind") ? "a.art_kind AS artKind" : "NULL AS artKind";
+  const artKind = cols.has("art_kind")
+    ? "a.art_kind AS artKind"
+    : "NULL AS artKind";
   const watermarked = cols.has("watermarked")
     ? "a.watermarked AS watermarked"
     : "NULL AS watermarked";
@@ -268,9 +269,7 @@ function setMembershipScope(
   };
 }
 
-
 // ─── double illustrations (official JP art B) ───────────────────
-
 
 export const NARUTO_ILLUSTRATION_B_LABEL = "illustration B";
 
@@ -338,7 +337,11 @@ function narutoSetListingLine(
   const id = setId?.trim().toLowerCase();
   if (!id || !language) return null;
   if (id === "promo") return null;
-  if (/^s(?:[7-9]|1\d|2[0-8])$/.test(id) || /^tp\d+$/.test(id) || /^tin\d+$/.test(id)) {
+  if (
+    /^s(?:[7-9]|1\d|2[0-8])$/.test(id) ||
+    /^tp\d+$/.test(id) ||
+    /^tin\d+$/.test(id)
+  ) {
     return "en-ccg";
   }
   if (/^s[1-6]$/.test(id)) {
@@ -763,12 +766,7 @@ function europeanSetLanguages(): Map<string, string[]> {
     Retail FR s'arrête à S5, sauf sorties tardives (s24 / s28 / Tempête) et le
     chapitre **S6** des inserts Kana / DVD (pas le retail boosters annulé).
   */
-  const frenchLateSeries = new Set([
-    "s6",
-    "s24",
-    "s28",
-    RAMPAGE_TORNADO_SET,
-  ]);
+  const frenchLateSeries = new Set(["s6", "s24", "s28", RAMPAGE_TORNADO_SET]);
   const found = new Map<string, Set<string>>();
   for (const pack of narutoIndexPacks()) {
     const db = ensureNarutoPackIndex(pack);
@@ -1052,12 +1050,7 @@ export function searchNarutoPrints(
     */
     if (includeUnprinted && requestedLang) {
       rows.push(
-        ...loadUnprintedOrphanLangRows(
-          db,
-          requestedLang,
-          setId,
-          limit * 3,
-        ),
+        ...loadUnprintedOrphanLangRows(db, requestedLang, setId, limit * 3),
       );
     }
   }
@@ -1156,16 +1149,8 @@ export function searchNarutoPrints(
   */
   if (setId) {
     const lang = requestedLang || undefined;
-    let merged = unionNarutoSetPrintsWithOfficialFrChecklist(
-      out,
-      setId,
-      lang,
-    );
-    merged = unionNarutoSetPrintsWithSeriesDeckGuarantees(
-      merged,
-      setId,
-      lang,
-    );
+    let merged = unionNarutoSetPrintsWithOfficialFrChecklist(out, setId, lang);
+    merged = unionNarutoSetPrintsWithSeriesDeckGuarantees(merged, setId, lang);
     if (trimmed) {
       const baseKeys = new Set(out.map((row) => row.printKey));
       merged = merged.filter(
@@ -1266,10 +1251,7 @@ function narutoCollectorRawFromPrintKey(printKey: string): string {
   if (parsed.set === "promo" && !parsed.number.endsWith("-promo")) {
     return `${parsed.number}-promo`;
   }
-  if (
-    parsed.set === "prerelease" &&
-    !parsed.number.endsWith("-prerelease")
-  ) {
+  if (parsed.set === "prerelease" && !parsed.number.endsWith("-prerelease")) {
     return `${parsed.number}-prerelease`;
   }
   return parsed.number;
@@ -1283,9 +1265,7 @@ function isNarutoPromoChannelDetail(row: {
   if (code === "promo") return true;
   const id = parseNarutoCollector(row.number ?? "");
   return (
-    id?.grouping === "promo" ||
-    id?.grouping === "cdf" ||
-    id?.family === "promo"
+    id?.grouping === "promo" || id?.grouping === "cdf" || id?.family === "promo"
   );
 }
 

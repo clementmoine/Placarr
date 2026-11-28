@@ -6,9 +6,7 @@
 export const COVER_MODES = ["auto", "pinned"] as const;
 export type CoverMode = (typeof COVER_MODES)[number];
 
-export function parseCoverMode(
-  value: unknown,
-): CoverMode | null {
+export function parseCoverMode(value: unknown): CoverMode | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim().toLowerCase();
   if (normalized === "auto" || normalized === "pinned") return normalized;

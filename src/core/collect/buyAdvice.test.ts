@@ -259,27 +259,29 @@ describe("comparer les options d'achat", () => {
     });
     expect(options).toHaveLength(1);
     expect(options[0]?.slug).toBe("part1-booster-1188");
-    expect(dedupeBuyProductsForAdvice([
-      {
-        slug: "part1-booster-1189",
-        name: "Part 1 — Booster",
-        kind: "booster",
-        behavior: "random_pack",
-        setId: "part1",
-        language: "fr",
-        packSize: 8,
-        priceCents: 500,
-      },
-      {
-        slug: "part1-booster-1188",
-        name: "Part 1 — Booster",
-        kind: "booster",
-        behavior: "random_pack",
-        setId: "part1",
-        language: "fr",
-        packSize: 8,
-      },
-    ])[0]?.slug).toBe("part1-booster-1189");
+    expect(
+      dedupeBuyProductsForAdvice([
+        {
+          slug: "part1-booster-1189",
+          name: "Part 1 — Booster",
+          kind: "booster",
+          behavior: "random_pack",
+          setId: "part1",
+          language: "fr",
+          packSize: 8,
+          priceCents: 500,
+        },
+        {
+          slug: "part1-booster-1188",
+          name: "Part 1 — Booster",
+          kind: "booster",
+          behavior: "random_pack",
+          setId: "part1",
+          language: "fr",
+          packSize: 8,
+        },
+      ])[0]?.slug,
+    ).toBe("part1-booster-1189");
   });
 
   it("skips ephemera / no_cards products (détecteur, poster)", () => {
@@ -363,7 +365,10 @@ describe("comparer les options d'achat", () => {
     contenu fixe affichait « +12 · au moins » à 0,42 €/carte.
   */
   it("does not floor a blister carton on shop preview tiles (Lorcana chase)", () => {
-    const enchanted = Array.from({ length: 12 }, (_, i) => `lorcana:1-${205 + i}`);
+    const enchanted = Array.from(
+      { length: 12 },
+      (_, i) => `lorcana:1-${205 + i}`,
+    );
     const [option] = buyOptionsForMissing({
       missing: new Set(enchanted),
       poolSize: 216,
@@ -373,7 +378,12 @@ describe("comparer les options d'achat", () => {
           name: "Booster Blister Carton Premier Chapitre - Mickey",
           kind: "blister",
           behavior: "pack_container",
-          prints: [...enchanted, "lorcana:1-21", "lorcana:1-18", "lorcana:1-147"],
+          prints: [
+            ...enchanted,
+            "lorcana:1-21",
+            "lorcana:1-18",
+            "lorcana:1-147",
+          ],
           printsArePreview: true,
           packSize: 12,
           packsInContainer: 1,
@@ -664,14 +674,16 @@ describe("attachCompetitivePriceCaps", () => {
       ],
       products,
     );
-    expect(options.find((row) => row.slug === "booster")?.maxCompetitivePriceCents).toBeNull();
+    expect(
+      options.find((row) => row.slug === "booster")?.maxCompetitivePriceCents,
+    ).toBeNull();
     // 24 × 2 € = 48 € — pas ~17 € via €/neuve × EV.
-    expect(options.find((row) => row.slug === "display")?.maxCompetitivePriceCents).toBe(
-      4800,
-    );
-    expect(options.find((row) => row.slug === "trove")?.maxCompetitivePriceCents).toBe(
-      1600,
-    );
+    expect(
+      options.find((row) => row.slug === "display")?.maxCompetitivePriceCents,
+    ).toBe(4800);
+    expect(
+      options.find((row) => row.slug === "trove")?.maxCompetitivePriceCents,
+    ).toBe(1600);
   });
 
   it("wires pack-parity caps through buyOptionsForMissing", () => {
@@ -941,9 +953,7 @@ describe("projectBuyProductsBySet", () => {
       packComposition: "none" as const,
       priceCents: 399,
     };
-    const memberships = new Map([
-      ["lorcana:10-36-p3", "10"],
-    ]);
+    const memberships = new Map([["lorcana:10-36-p3", "10"]]);
     expect(projectBuyProductForSet(picsou, "7", memberships)).toBeNull();
     expect(projectBuyProductForSet(picsou, "10", memberships)).toMatchObject({
       setId: "10",
@@ -956,7 +966,9 @@ describe("projectBuyProductsBySet", () => {
       ...picsou,
       packsBySet: { "6": 1, "7": 2, "8": 1, "10": 1 },
     };
-    expect(projectBuyProductForSet(legacyInvented, "7", memberships)).toMatchObject({
+    expect(
+      projectBuyProductForSet(legacyInvented, "7", memberships),
+    ).toMatchObject({
       packsInContainer: 2,
       prints: [],
     });
@@ -993,11 +1005,7 @@ describe("projectBuyProductsBySet", () => {
       kind: "deck",
       behavior: "known_bundle" as const,
       setId: "s1",
-      prints: [
-        "naruto:ni-0009",
-        "naruto:ni-0002",
-        "naruto:cl-0004",
-      ],
+      prints: ["naruto:ni-0009", "naruto:ni-0002", "naruto:cl-0004"],
       printsArePreview: false,
     };
     const memberships = new Map<string, Set<string>>([
@@ -1353,7 +1361,10 @@ describe("sealedYieldByProgress", () => {
     expect(yieldCurve.atNow).toBeGreaterThan(yieldCurve.atLate);
     expect(yieldCurve.progressNow).toBeCloseTo(1 - 359 / 980, 5);
     expect(yieldCurve.samples.length).toBeGreaterThanOrEqual(5);
-    expect(yieldCurve.samples[0]).toMatchObject({ progress: 0, expectedNew: 7 });
+    expect(yieldCurve.samples[0]).toMatchObject({
+      progress: 0,
+      expectedNew: 7,
+    });
     expect(yieldCurve.samples.at(-1)).toMatchObject({
       progress: 1,
       expectedNew: 0,
@@ -1384,9 +1395,7 @@ describe("sealedYieldByProgress", () => {
         priceCents: 400,
       },
     ]);
-    const missing = new Set(
-      Array.from({ length: 80 }, (_, i) => `c${i}`),
-    );
+    const missing = new Set(Array.from({ length: 80 }, (_, i) => `c${i}`));
     const option = buyOptionsForMissing({
       missing,
       poolSize: 100,
@@ -1581,7 +1590,10 @@ describe("planSetCompletion", () => {
     ]);
     const missingPrices = new Map<string, number | null>([
       ["promo", 1150],
-      ...Array.from({ length: 12 }, (_, i) => [`enc${i}`, 9000 + i * 1000] as const),
+      ...Array.from(
+        { length: 12 },
+        (_, i) => [`enc${i}`, 9000 + i * 1000] as const,
+      ),
     ]);
     const options = buyOptionsForMissing({
       missing: new Set(missingPrices.keys()),
@@ -1647,9 +1659,7 @@ describe("planSetCompletion", () => {
     expect(plan.buySinglesKeys).toEqual(["elsa", "mickey"]);
     expect(plan.sealedHoles).toBe(40);
     expect(plan.sealedHoleKeys).toHaveLength(40);
-    expect(plan.sealedHoleKeys).toEqual(
-      expect.arrayContaining(["c0", "c39"]),
-    );
+    expect(plan.sealedHoleKeys).toEqual(expect.arrayContaining(["c0", "c39"]));
     expect(plan.sealedHoleKeys).not.toContain("elsa");
     expect(plan.recommendedSlug).toBe("booster");
     expect(plan.packThreshold).toEqual({

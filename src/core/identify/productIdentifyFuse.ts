@@ -122,8 +122,7 @@ function cardBand(matches: readonly FuseCardMatch[]): CardBand {
     return { confidence: "miss", top: null, soft: false };
   }
   const sorted = [...matches].sort(
-    (a, b) =>
-      a.distance - b.distance || a.printKey.localeCompare(b.printKey),
+    (a, b) => a.distance - b.distance || a.printKey.localeCompare(b.printKey),
   );
   const top = sorted[0]!;
   if (top.distance > IDENTIFY_EMBED_SHORTLIST_MAX) {
@@ -153,7 +152,10 @@ function cardBand(matches: readonly FuseCardMatch[]): CardBand {
 /** Cross-kind conflict window (same milli units as card sure margin). */
 const KIND_CONFLICT_MARGIN = IDENTIFY_SURE_MARGIN_EMBED;
 
-function toCardEntry(row: FuseCardMatch, ambiguous?: boolean): FuseShortlistEntry {
+function toCardEntry(
+  row: FuseCardMatch,
+  ambiguous?: boolean,
+): FuseShortlistEntry {
   return {
     kind: "card",
     printKey: row.printKey,

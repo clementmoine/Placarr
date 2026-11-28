@@ -38,11 +38,12 @@ export {
   KAYOU_LENTICULAR_CROP_PROFILE_HEAVEN_2X3,
 };
 
-
 // ─── landscapePrints ───
 
 /** `nrz08.hr.001` / `nr.hr.121` / `nr.ss.hr.011` — rarity token before the number. */
-export function kayouCardNumberIsCompactPivotRarity(cardNumber: string): boolean {
+export function kayouCardNumberIsCompactPivotRarity(
+  cardNumber: string,
+): boolean {
   const parts = cardNumber.trim().toLowerCase().split(".");
   if (parts.length < 2) return false;
   const tier = parts[parts.length - 2] ?? "";
@@ -73,7 +74,9 @@ function kayouCcSeriesTier(cardNumber: string): string | null {
  * Ninja Age story / wedding panels — portrait scan of a landscape card.
  * `r` / `sr` + wedding `mr.*s` (not character `mr.001`–`005`, ptr/qr/sp/ur…).
  */
-export function kayouCardNumberIsCcRotatedLandscapeWave(cardNumber: string): boolean {
+export function kayouCardNumberIsCcRotatedLandscapeWave(
+  cardNumber: string,
+): boolean {
   const tier = kayouCcSeriesTier(cardNumber);
   if (tier === "r" || tier === "sr") return true;
   // Wedding MRs (`cc.mr.001s`) are landscape pivots; Akatsuki MRs stay portrait.
@@ -133,12 +136,7 @@ function kayouScanIsCataloguePrRotatedLandscape(
 ): boolean {
   const num = kayouCataloguePrCollectorNumber(cardNumber);
   if (num == null || !KAYOU_CDN_LANDSCAPE_PROMO_NUMBERS.has(num)) return false;
-  return (
-    width >= 380 &&
-    width <= 420 &&
-    height >= 540 &&
-    height <= 590
-  );
+  return width >= 380 && width <= 420 && height >= 540 && height <= 590;
 }
 
 /** Episode / comic panel titles end with a part number (`… 1`, `… 5`),
@@ -173,12 +171,7 @@ function kayouScanIsStoryPanelRotatedLandscape(
   if (!kayouNameLooksLikeStoryPanel(name)) return false;
   if (!kayouCardNumberIsStoryPanelTier(cardNumber)) return false;
   if (kayouCardNumberIsCcSeries(cardNumber)) return false;
-  return (
-    width >= 250 &&
-    width <= 420 &&
-    height >= 350 &&
-    height <= 590
-  );
+  return width >= 250 && width <= 420 && height >= 350 && height <= 590;
 }
 
 /**
@@ -193,7 +186,10 @@ export function kayouScanIsRotatedLandscape(
   name?: string | null,
 ): boolean {
   if (!(width > 0 && height > 0) || width > height) return false;
-  if (cardNumber && kayouScanIsCcWaveRotatedLandscape(width, height, cardNumber)) {
+  if (
+    cardNumber &&
+    kayouScanIsCcWaveRotatedLandscape(width, height, cardNumber)
+  ) {
     return true;
   }
   if (
@@ -237,7 +233,10 @@ export function kayouScanIsRotatedLandscape(
   // NRZ08-style HR + New Year `nr.ss.hr.*` compact pivots (~257×361).
   const KAYOU_ROTATED_LANDSCAPE_MAX_W = 270;
   const KAYOU_ROTATED_LANDSCAPE_MAX_H = 380;
-  if (width >= KAYOU_ROTATED_LANDSCAPE_MAX_W || height >= KAYOU_ROTATED_LANDSCAPE_MAX_H) {
+  if (
+    width >= KAYOU_ROTATED_LANDSCAPE_MAX_W ||
+    height >= KAYOU_ROTATED_LANDSCAPE_MAX_H
+  ) {
     return false;
   }
   // Compact portrait scan ≈ NRZ08 wave and similar rotated landscape cards.
@@ -308,7 +307,9 @@ export function markKayouRotatedLandscapePrints(
     const rarity =
       entry.rarity ??
       (kayouCardNumberIsCompactPivotRarity(entry.card)
-        ? (entry.card.trim().toLowerCase().split(".").at(-2) ?? "").toUpperCase()
+        ? (
+            entry.card.trim().toLowerCase().split(".").at(-2) ?? ""
+          ).toUpperCase()
         : null);
     const want = kayouScanIsRotatedLandscape(
       dims.width,
@@ -389,7 +390,11 @@ export function kayouRowSeamWhiteFraction(
   const band = Math.max(2, Math.round(height * SEAM_BAND_FRAC));
   let white = 0;
   let total = 0;
-  for (let yy = Math.max(0, Math.round(y) - band); yy <= Math.min(height - 1, Math.round(y) + band); yy += 1) {
+  for (
+    let yy = Math.max(0, Math.round(y) - band);
+    yy <= Math.min(height - 1, Math.round(y) + band);
+    yy += 1
+  ) {
     for (let x = 0; x < width; x += 1) {
       total += 1;
       if (rgbaLuminance(rgba, x, yy, width) >= lumThreshold) white += 1;
@@ -513,7 +518,10 @@ export type KayouArtProbe = {
 };
 
 /** Portrait strip ≈ 320×450 (narutocards.ca), including 2.4× CDN scale. */
-export function kayouScanIsLenticularStrip(width: number, height: number): boolean {
+export function kayouScanIsLenticularStrip(
+  width: number,
+  height: number,
+): boolean {
   return kayouScanIsAttestedLenticularStrip(width, height);
 }
 
@@ -593,10 +601,7 @@ function heavenScrollGrid(entry: CardsIndexEntry): LenticularGrid | null {
   return HEAVEN_SCROLL_HR_GRID[card] ?? null;
 }
 
-function cropEqual(
-  a: LenticularPanelCrop,
-  b: LenticularPanelCrop,
-): boolean {
+function cropEqual(a: LenticularPanelCrop, b: LenticularPanelCrop): boolean {
   return (
     a.left === b.left &&
     a.top === b.top &&

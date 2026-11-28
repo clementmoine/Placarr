@@ -561,7 +561,9 @@ export async function mergeBackgroundWorkJobPayload(
   }
 
   const raw =
-    job.payload && typeof job.payload === "object" && !Array.isArray(job.payload)
+    job.payload &&
+    typeof job.payload === "object" &&
+    !Array.isArray(job.payload)
       ? (job.payload as Record<string, unknown>)
       : {};
 
@@ -586,9 +588,8 @@ export async function mergeCatalogueExtractCompletedStep(
   jobId: string,
   step: string,
 ): Promise<boolean> {
-  const { mergeCompletedSteps } = await import(
-    "@/lib/admin/catalogueExtractCheckpoint"
-  );
+  const { mergeCompletedSteps } =
+    await import("@/lib/admin/catalogueExtractCheckpoint");
   const job = await prisma.backgroundWorkJob.findUnique({
     where: { id: jobId },
     select: { payload: true, status: true, kind: true },
@@ -602,11 +603,15 @@ export async function mergeCatalogueExtractCompletedStep(
   }
 
   const raw =
-    job.payload && typeof job.payload === "object" && !Array.isArray(job.payload)
+    job.payload &&
+    typeof job.payload === "object" &&
+    !Array.isArray(job.payload)
       ? (job.payload as Record<string, unknown>)
       : {};
   const existing = Array.isArray(raw.completedSteps)
-    ? raw.completedSteps.filter((value): value is string => typeof value === "string")
+    ? raw.completedSteps.filter(
+        (value): value is string => typeof value === "string",
+      )
     : [];
   const completedSteps = mergeCompletedSteps(existing, step);
   if (

@@ -5,14 +5,22 @@
 
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
-const mangaNewsLedgerJson = readNarutoCarddassSyncedSource("manga-news-packshots.json");
-const psYoyakuLedgerJson = readNarutoCarddassSyncedSource("ps-yoyaku-tokuten.json");
+const mangaNewsLedgerJson = readNarutoCarddassSyncedSource(
+  "manga-news-packshots.json",
+);
+const psYoyakuLedgerJson = readNarutoCarddassSyncedSource(
+  "ps-yoyaku-tokuten.json",
+);
 
-const atomicempireLedgerJson = readNarutoCarddassSyncedSource("atomicempire.json");
+const atomicempireLedgerJson =
+  readNarutoCarddassSyncedSource("atomicempire.json");
 const potomacLedgerJson = readNarutoCarddassSyncedSource("potomac.json");
-const emporiodimiloLedgerJson = readNarutoCarddassSyncedSource("emporiodimilo.json");
+const emporiodimiloLedgerJson =
+  readNarutoCarddassSyncedSource("emporiodimilo.json");
 const goatLedgerJson = readNarutoCarddassSyncedSource("goat-en-ccg.json");
-const gradedcardcenterLedgerJson = readNarutoCarddassSyncedSource("gradedcardcenter.json");
+const gradedcardcenterLedgerJson = readNarutoCarddassSyncedSource(
+  "gradedcardcenter.json",
+);
 const kinkaiLedgerJson = readNarutoCarddassSyncedSource("kinkai.json");
 const micromaniaLedgerJson = readNarutoCarddassSyncedSource("micromania.json");
 const fnacLedgerJson = readNarutoCarddassSyncedSource("fnac.json");
@@ -21,17 +29,31 @@ const martinaLedgerJson = readNarutoCarddassSyncedSource("martina.json");
 const sunnystoreLedgerJson = readNarutoCarddassSyncedSource("sunnystore.json");
 const toywizLedgerJson = readNarutoCarddassSyncedSource("toywiz.json");
 const trictracLedgerJson = readNarutoCarddassSyncedSource("trictrac.json");
-const bandaiFrUsDriveLedgerJson = readNarutoCarddassSyncedSource("bandai-fr-us-drive.json");
-const colekaEnCcgCoversLedgerJson = readNarutoCarddassSyncedSource("coleka-en-ccg-covers.json");
-const colekaFrStartersLedgerJson = readNarutoCarddassSyncedSource("coleka-fr-starters.json");
-const scifiUniverseLedgerJson = readNarutoCarddassSyncedSource("scifi-universe.json");
-const ultrajeuxSealedLedgerJson = readNarutoCarddassSyncedSource("ultrajeux-sealed.json");
-const vialudibundaLedgerJson = readNarutoCarddassSyncedSource("vialudibunda.json");
+const bandaiFrUsDriveLedgerJson = readNarutoCarddassSyncedSource(
+  "bandai-fr-us-drive.json",
+);
+const colekaEnCcgCoversLedgerJson = readNarutoCarddassSyncedSource(
+  "coleka-en-ccg-covers.json",
+);
+const colekaFrStartersLedgerJson = readNarutoCarddassSyncedSource(
+  "coleka-fr-starters.json",
+);
+const scifiUniverseLedgerJson = readNarutoCarddassSyncedSource(
+  "scifi-universe.json",
+);
+const ultrajeuxSealedLedgerJson = readNarutoCarddassSyncedSource(
+  "ultrajeux-sealed.json",
+);
+const vialudibundaLedgerJson =
+  readNarutoCarddassSyncedSource("vialudibunda.json");
 const amazonFrLedgerJson = readNarutoCarddassSyncedSource("amazon-fr.json");
 const amazonJaLedgerJson = readNarutoCarddassSyncedSource("amazon-ja.json");
-const cardgameclubLedgerJson = readNarutoCarddassSyncedSource("cardgameclub.json");
+const cardgameclubLedgerJson =
+  readNarutoCarddassSyncedSource("cardgameclub.json");
 const ebayLedgerJson = readNarutoCarddassSyncedSource("ebay.json");
-const mangaSanctuaryLedgerJson = readNarutoCarddassSyncedSource("manga-sanctuary-packshots.json");
+const mangaSanctuaryLedgerJson = readNarutoCarddassSyncedSource(
+  "manga-sanctuary-packshots.json",
+);
 const rakutenLedgerJson = readNarutoCarddassSyncedSource("rakuten.json");
 const vintedLedgerJson = readNarutoCarddassSyncedSource("vinted.json");
 
@@ -126,8 +148,7 @@ export function emporiodimiloIngestPackshots(): EmporiodimiloPackshot[] {
 
 // ─── Sunny Store ───────────────────────────────────────────────────────────
 
-export type SunnystorePackshot =
-  (typeof sunnystoreLedgerJson.products)[number];
+export type SunnystorePackshot = (typeof sunnystoreLedgerJson.products)[number];
 
 export function sunnystorePackshotLedger() {
   return sunnystoreLedgerJson;
@@ -147,8 +168,7 @@ export function sunnystoreIngestBacks(): SunnystorePackshot[] {
 
 // ─── Manga-News ────────────────────────────────────────────────────────────
 
-export type MangaNewsPackshot =
-  (typeof mangaNewsLedgerJson.products)[number];
+export type MangaNewsPackshot = (typeof mangaNewsLedgerJson.products)[number];
 
 /** Listing thumbs: `.{name}_medium.jpg` → full `{name}.jpg`. */
 export function mangaNewsFullGoodieUrl(url: string): string {
@@ -356,8 +376,7 @@ export function trictracIngestPackshots(): TrictracPackshot[] {
 
 // ─── Leboncoin ─────────────────────────────────────────────────────────────
 
-export type LeboncoinPackshot =
-  (typeof leboncoinLedgerJson.products)[number];
+export type LeboncoinPackshot = (typeof leboncoinLedgerJson.products)[number];
 
 export function leboncoinPackshotLedger() {
   return leboncoinLedgerJson;
@@ -471,7 +490,8 @@ export function goatMintDisplayPackshots(): GoatDisplayPackshot[] {
 
 // ─── Via Ludibunda Magento packshots ─────────────────────────────────────
 
-export type VialudibundaProduct = (typeof vialudibundaLedgerJson.products)[number];
+export type VialudibundaProduct =
+  (typeof vialudibundaLedgerJson.products)[number];
 
 const MAGENTO_CACHE =
   /\/media\/catalog\/product\/cache\/[^/]+\/[^/]+\/\d+x\d+\/[a-f0-9]+(\/.+)$/i;
@@ -564,7 +584,8 @@ export function potomacIngestPackshots(): PotomacPackshot[] {
 
 // ─── SciFi-Universe packshots ────────────────────────────────────────────
 
-export type ScifiUniverseProduct = (typeof scifiUniverseLedgerJson.products)[number];
+export type ScifiUniverseProduct =
+  (typeof scifiUniverseLedgerJson.products)[number];
 
 export type ScifiUniversePackshot = ScifiUniverseProduct & {
   ingest: true;
@@ -586,7 +607,8 @@ export function scifiUniverseIngestPackshots(): ScifiUniversePackshot[] {
 
 // ─── Coleka EN CCG covers ────────────────────────────────────────────────
 
-export type ColekaEnCcgCover = (typeof colekaEnCcgCoversLedgerJson.covers)[number];
+export type ColekaEnCcgCover =
+  (typeof colekaEnCcgCoversLedgerJson.covers)[number];
 
 /** Coleka serves `_120x120` / `_300x300` thumbs; the catalogue wants the full webp. */
 export function colekaThumbToFull(url: string): string {
@@ -618,14 +640,7 @@ export function colekaCarddassFrBranchCoverUrl(): string {
 export type BandaiFrUsDriveProduct =
   (typeof bandaiFrUsDriveLedgerJson.products)[number];
 
-const DRIVE_NEW_EN_DISPLAYS = [
-  "s7",
-  "s8",
-  "s9",
-  "s10",
-  "s11",
-  "s12",
-] as const;
+const DRIVE_NEW_EN_DISPLAYS = ["s7", "s8", "s9", "s10", "s11", "s12"] as const;
 
 const DRIVE_DISPLAY_TITLES: Record<
   (typeof DRIVE_NEW_EN_DISPLAYS)[number],
@@ -659,7 +674,9 @@ export function bandaiFrUsDriveNewEnDisplays(): Array<{
 }> {
   const held = new Set(
     bandaiFrUsDriveIngestPackshots()
-      .filter((row) => row.kind === "display" && row.slug?.startsWith("display-"))
+      .filter(
+        (row) => row.kind === "display" && row.slug?.startsWith("display-"),
+      )
       .map((row) => row.setCode)
       .filter(Boolean),
   );

@@ -152,11 +152,7 @@ function setCodeForCard(card: OfficialMythosApiCard): string {
   if (sku.includes("S1E0") || (set.includes("Konoha") && !edition.trim())) {
     return NARUTO_MYTHOS_KS1PROMO_SET_CODE;
   }
-  if (
-    sku.includes("S2E1") ||
-    set.includes("Shinobi") ||
-    /^M\d+$/i.test(sku)
-  ) {
+  if (sku.includes("S2E1") || set.includes("Shinobi") || /^M\d+$/i.test(sku)) {
     return "ss2";
   }
   return "ks1";
@@ -174,8 +170,7 @@ function numberAndPrinted(card: OfficialMythosApiCard): {
   }
   const id = String(card.ID ?? "").trim();
   const mss =
-    /^MSS\s*0*(\d+)(?:\s*\/\s*\d+)?$/i.exec(id) ??
-    /^MSS\s*0*(\d+)$/i.exec(id);
+    /^MSS\s*0*(\d+)(?:\s*\/\s*\d+)?$/i.exec(id) ?? /^MSS\s*0*(\d+)$/i.exec(id);
   if (mss) {
     const n = mss[1]!.padStart(2, "0");
     return { number: `mss${n}`, printed: `MSS${n}` };
@@ -194,7 +189,10 @@ function numberAndPrinted(card: OfficialMythosApiCard): {
     .replace(/\s+/g, "")
     .replace(/[^a-z0-9.]+/g, "")
     .replace(/^-+|-+$/g, "");
-  return { number: fallback || "unknown", printed: id || fallback || "unknown" };
+  return {
+    number: fallback || "unknown",
+    printed: id || fallback || "unknown",
+  };
 }
 
 /**
@@ -219,7 +217,9 @@ export function officialMythosGrouping(
   else if (rarity === "Shinobi") parts.push("shinobi");
   else if (rarity === "SP") parts.push("sp");
 
-  const variant = String(card.Variant ?? "").trim().toLowerCase();
+  const variant = String(card.Variant ?? "")
+    .trim()
+    .toLowerCase();
   if (variant === "holo") parts.push("h");
   if (variant === "gold") parts.push("gold");
 
@@ -298,10 +298,7 @@ export function mergeOfficialMythosLangRows(
   preferLang: string = "fr",
 ): MythosOfficialPrint[] {
   const prefer = preferLang.trim().toLowerCase() || "fr";
-  const order = [
-    prefer,
-    ...Object.keys(byLang).filter((l) => l !== prefer),
-  ];
+  const order = [prefer, ...Object.keys(byLang).filter((l) => l !== prefer)];
   const byKey = new Map<string, MythosOfficialPrint>();
 
   for (const lang of order) {
@@ -322,10 +319,7 @@ export function mergeOfficialMythosLangRows(
       if (langName && !prev.titles.some((t) => t.lang === lang)) {
         prev.titles.push({ lang, fullName: langName });
       }
-      if (
-        isPlaceholderName(prev.name, prev.sku) &&
-        langName
-      ) {
+      if (isPlaceholderName(prev.name, prev.sku) && langName) {
         prev.name = langName;
       }
       if (!prev.faceUrl && mapped.faceUrl) prev.faceUrl = mapped.faceUrl;

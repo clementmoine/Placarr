@@ -2,12 +2,7 @@
  * Posters checklist JCC → `poster.<source>.*` sur le deck (+ champ `poster`).
  * Pas de SKU scellé `*-poster-*` : l’art vit sur le starter (comme imageBack).
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { assetsPackFileUrl } from "@/lib/packAssetUrls";
@@ -155,19 +150,19 @@ export function installDbsjccDeckPosters(): InstallDeckPostersReport {
 
   let purged = 0;
   for (const [key, entry] of Object.entries(products)) {
-    if (
-      entry.category === "poster" ||
-      isDbsjccPosterSealedSlug(entry.slug)
-    ) {
+    if (entry.category === "poster" || isDbsjccPosterSealedSlug(entry.slug)) {
       delete products[key];
       purged += 1;
     }
   }
 
   if (attached || purged) {
-    persistSealedProductsIndexDoc({ ...index, products }, {
-      alreadyMerged: true,
-    });
+    persistSealedProductsIndexDoc(
+      { ...index, products },
+      {
+        alreadyMerged: true,
+      },
+    );
   }
   return { attached, purged, missing };
 }

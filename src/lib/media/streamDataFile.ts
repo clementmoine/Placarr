@@ -69,9 +69,12 @@ export function sniffImageContentType(filePath: string): string | null {
     const buf = Buffer.alloc(12);
     const n = readSync(fd, buf, 0, 12, 0);
     if (n < 3) return null;
-    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e) return "image/png";
-    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
-    if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46) return "image/gif";
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e)
+      return "image/png";
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)
+      return "image/jpeg";
+    if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46)
+      return "image/gif";
     if (
       n >= 12 &&
       buf.toString("ascii", 0, 4) === "RIFF" &&

@@ -29,10 +29,7 @@ import {
 
 import { cardnexusApiKey } from "./client";
 import { cardnexusGameIdForPrintGame } from "./games";
-import {
-  listSealedForSetCode,
-  type CardnexusSealedProduct,
-} from "./sealed";
+import { listSealedForSetCode, type CardnexusSealedProduct } from "./sealed";
 
 export type CardnexusPackSealedReport = {
   packId: string;
@@ -140,9 +137,7 @@ export function listPackPrintSetCodes(packId: string): string[] {
           ORDER BY 1`,
       )
       .all() as Array<{ setCode?: string }>;
-    return rows
-      .map((row) => String(row.setCode ?? "").trim())
-      .filter(Boolean);
+    return rows.map((row) => String(row.setCode ?? "").trim()).filter(Boolean);
   } catch {
     return [];
   } finally {
@@ -170,9 +165,7 @@ export async function runCardnexusPackSealedStep(opts: {
   };
 
   if (!cardnexusApiKey()) {
-    opts.onLog?.(
-      `   cardnexus-sealed ${opts.packId}: skip (API key missing)`,
-    );
+    opts.onLog?.(`   cardnexus-sealed ${opts.packId}: skip (API key missing)`);
     return null;
   }
 

@@ -39,8 +39,7 @@ export function lddbCoverUrls(
 } | null {
   const numeric = typeof id === "number" ? id : Number.parseInt(String(id), 10);
   if (!Number.isFinite(numeric) || numeric <= 0) return null;
-  const resolved =
-    typeof format === "string" ? lddbFormatById(format) : format;
+  const resolved = typeof format === "string" ? lddbFormatById(format) : format;
   if (!resolved) return null;
   const padded = String(Math.trunc(numeric)).padStart(5, "0");
   const { start, end } = lddbCoverBucket(numeric);
@@ -58,10 +57,7 @@ export type LddbPathRef = {
 };
 
 export function lddbRefFromPath(pathOrUrl: string): LddbPathRef | null {
-  const re = new RegExp(
-    `\\/(${LDDB_PATH_SEGMENT_RE})\\/(\\d+)(?:\\/|$)`,
-    "i",
-  );
+  const re = new RegExp(`\\/(${LDDB_PATH_SEGMENT_RE})\\/(\\d+)(?:\\/|$)`, "i");
   const match = re.exec(pathOrUrl);
   if (!match?.[1] || !match[2]) return null;
   const format = lddbFormatFromPathSegment(match[1]);

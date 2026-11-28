@@ -23,7 +23,7 @@ import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrint
  * les listes officielles moissonnées s'arrêtent au 第四幕. La moitié des cartes
  * manque donc encore, et c'est le scellé qui l'a révélé — pas le catalogue.
  */
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -301,9 +301,8 @@ export function exportNarutoShippudenCardsIndex(): {
 } | null {
   const db = ensureNarutoShippudenIndex();
   if (!db) return null;
-  const row = db
-    .prepare(`SELECT COUNT(*) AS n FROM prints`)
-    .get() as { n?: number } | undefined;
+  const row = db.prepare(`SELECT COUNT(*) AS n FROM prints`).get() as
+    { n?: number } | undefined;
   return {
     path: path.join(
       dataRoot(),

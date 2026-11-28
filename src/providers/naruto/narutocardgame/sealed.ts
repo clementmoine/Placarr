@@ -9,10 +9,7 @@ import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/loca
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
 import type { PackCompositionField } from "@/providers/shared/sealedProducts/packCompositionTypes";
 
-import {
-  NARUTO_CARDGAME_LAUNCH_SET,
-  narutoCardgameSetLabel,
-} from "./printKey";
+import { NARUTO_CARDGAME_LAUNCH_SET, narutoCardgameSetLabel } from "./printKey";
 import { NARUTO_CARDGAME_PACK_ID } from "./pack";
 import { narutoCardgameCuratedDir } from "./curatedPaths";
 import { narutoCardgameSourcePath } from "./syncedSources";
@@ -92,9 +89,11 @@ export function narutoCardgameSealedSeedProducts(): NarutoCardgameSealedSku[] {
   ];
 }
 
-function mergeSeedWithLedger(
-  ledger: NarutoCardgameSealedLedger | null,
-): { lang: string; source: string; products: NarutoCardgameSealedSku[] } {
+function mergeSeedWithLedger(ledger: NarutoCardgameSealedLedger | null): {
+  lang: string;
+  source: string;
+  products: NarutoCardgameSealedSku[];
+} {
   const seed = narutoCardgameSealedSeedProducts();
   const bySlug = new Map(seed.map((sku) => [sku.slug, sku]));
   for (const row of ledger?.products ?? []) {
@@ -116,8 +115,11 @@ export function ingestNarutoCardgameSealedProducts(): {
   file: string | null;
 } {
   const ledger = readNarutoCardgameSealedLedger();
-  const { lang: defaultLang, source, products: drafts } =
-    mergeSeedWithLedger(ledger);
+  const {
+    lang: defaultLang,
+    source,
+    products: drafts,
+  } = mergeSeedWithLedger(ledger);
 
   const products = drafts.map((sku) => {
     const lang = (sku.lang ?? defaultLang).trim().toLowerCase() || "fr";

@@ -56,9 +56,7 @@ describe("publicCitationUrl", () => {
       ),
     ).toBeNull();
     expect(
-      sanitizePublicCitationUrl(
-        "https://cards.narutotcgmythos.com/api/cards",
-      ),
+      sanitizePublicCitationUrl("https://cards.narutotcgmythos.com/api/cards"),
     ).toBeNull();
     expect(
       sanitizePublicCitationUrl("https://narutocardguide.com/cards-list/"),

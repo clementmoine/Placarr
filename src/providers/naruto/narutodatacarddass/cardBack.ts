@@ -22,9 +22,10 @@ const SET_SLEEVE_ALIASES: Readonly<Record<string, string>> = {
 /**
  * Map printKey / setCode → curated set folder that has `back.webp` installed.
  */
-export function dataCarddassBackSetFromPrint(
-  opts: { setCode?: string | null; printKey?: string | null },
-): string | null {
+export function dataCarddassBackSetFromPrint(opts: {
+  setCode?: string | null;
+  printKey?: string | null;
+}): string | null {
   const fromSet = opts.setCode?.trim().toLowerCase();
   if (fromSet && SET_SLEEVE_ALIASES[fromSet]) {
     return SET_SLEEVE_ALIASES[fromSet]!;

@@ -6,8 +6,7 @@ import { decodeDbzcEntities } from "@/providers/dragonball/shared/dbzcollection/
 
 import { parseDbsjccNumber } from "../printKey";
 
-const NAME_RE =
-  /textBorange[^>]*>\s*::\s*([\s\S]*?)\s*::\s*</i;
+const NAME_RE = /textBorange[^>]*>\s*::\s*([\s\S]*?)\s*::\s*</i;
 
 const PRINTED_FROM_PATH_RE = /\/cartes\/((?:D|SP)[-_]?\d+)\.htm$/i;
 

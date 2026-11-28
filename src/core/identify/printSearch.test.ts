@@ -227,11 +227,10 @@ describe("searchPrintCandidates", () => {
   });
 
   it("pages past the first window with offset", async () => {
-    const searchPrints = vi.fn(
-      async ({ limit }: { limit?: number }) =>
-        Array.from({ length: limit ?? 0 }, (_, index) =>
-          candidate({ printKey: `lorcana:1-${index + 1}` }),
-        ),
+    const searchPrints = vi.fn(async ({ limit }: { limit?: number }) =>
+      Array.from({ length: limit ?? 0 }, (_, index) =>
+        candidate({ printKey: `lorcana:1-${index + 1}` }),
+      ),
     );
     modules.push(fakeModule("lorcanajson", ["tcg"], searchPrints));
 
@@ -253,11 +252,10 @@ describe("searchPrintCandidates", () => {
   });
 
   it("raises the per-provider ceiling when browsing a set", async () => {
-    const searchPrints = vi.fn(
-      async ({ limit }: { limit?: number }) =>
-        Array.from({ length: Math.min(limit ?? 0, 250) }, (_, index) =>
-          candidate({ printKey: `lorcana:1-${index + 1}` }),
-        ),
+    const searchPrints = vi.fn(async ({ limit }: { limit?: number }) =>
+      Array.from({ length: Math.min(limit ?? 0, 250) }, (_, index) =>
+        candidate({ printKey: `lorcana:1-${index + 1}` }),
+      ),
     );
     modules.push(fakeModule("lorcanajson", ["tcg"], searchPrints));
 
@@ -275,11 +273,12 @@ describe("searchPrintCandidates", () => {
   });
 
   it("browses a whole catalogue when a game is chosen without a set", async () => {
-    const searchPrints = vi.fn(
-      async ({ limit }: { limit?: number }) =>
-        Array.from({ length: Math.min(limit ?? 0, 120) }, (_, index) =>
-          candidate({ printKey: `dbsjcc:part1-d${String(index + 1).padStart(4, "0")}` }),
-        ),
+    const searchPrints = vi.fn(async ({ limit }: { limit?: number }) =>
+      Array.from({ length: Math.min(limit ?? 0, 120) }, (_, index) =>
+        candidate({
+          printKey: `dbsjcc:part1-d${String(index + 1).padStart(4, "0")}`,
+        }),
+      ),
     );
     modules.push(fakeModule("dbsjcc", ["tcg"], searchPrints));
 

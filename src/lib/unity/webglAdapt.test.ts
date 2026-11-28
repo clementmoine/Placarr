@@ -78,9 +78,15 @@ void main() {
 `);
     expect(repaired).toContain("gl_FragCoord");
     expect(repaired).not.toContain("mtl_FragCoord");
-    expect(repaired).toContain("equal(vec3(_DistortionChannels), vec3(1.0, 3.0, 2.0))");
-    expect(repaired).toContain("notEqual(vec2(0.0, 0.0), vec2(_UseFront, _Vignette))");
-    expect(repaired).toContain("bvec2(u_xlatb5.y||u_xlatb5.x, u_xlatb5.y||u_xlatb5.z)");
+    expect(repaired).toContain(
+      "equal(vec3(_DistortionChannels), vec3(1.0, 3.0, 2.0))",
+    );
+    expect(repaired).toContain(
+      "notEqual(vec2(0.0, 0.0), vec2(_UseFront, _Vignette))",
+    );
+    expect(repaired).toContain(
+      "bvec2(u_xlatb5.y||u_xlatb5.x, u_xlatb5.y||u_xlatb5.z)",
+    );
     expect(repaired).toContain("1u");
     expect(repaired).not.toContain("get_num_mip_levels");
   });

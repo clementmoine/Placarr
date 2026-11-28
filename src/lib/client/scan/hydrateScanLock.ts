@@ -109,8 +109,7 @@ function emptyHydrated(lock: SessionLock): HydratedScanLock {
     imageUrl: lock.faceUrl ?? null,
     language: lock.language ?? null,
     packId: lock.packId ?? null,
-    shelfType:
-      lock.kind === "card" || lock.kind === "sealed" ? "tcg" : null,
+    shelfType: lock.kind === "card" || lock.kind === "sealed" ? "tcg" : null,
     suggestedShelfId: null,
     shelfSure: false,
     owned: null,
@@ -135,9 +134,7 @@ function mapOwned(
     printKey: item.printKey ?? null,
     imageUrl: item.imageUrl ?? null,
     completable:
-      !receivable &&
-      Boolean(scannedBarcode?.trim()) &&
-      !item.barcode?.trim(),
+      !receivable && Boolean(scannedBarcode?.trim()) && !item.barcode?.trim(),
     receivable,
     presence: item.presence ?? null,
     absenceReason: item.absenceReason ?? null,
@@ -187,9 +184,9 @@ export function pickOwnedScanHit(
   // Prefer an away/wanted copy when several share the barcode/print —
   // scanning the arrival of an order should offer Receive, not "already in".
   const receivableExact = pickPreferredReceivableMatch(
-    exact.filter((item) => isReceivablePresence(item.presence)).map(
-      asReceivableShelfItem,
-    ),
+    exact
+      .filter((item) => isReceivablePresence(item.presence))
+      .map(asReceivableShelfItem),
   );
   if (receivableExact) {
     const full = exact.find((item) => item.id === receivableExact.id);
@@ -199,8 +196,7 @@ export function pickOwnedScanHit(
   const receivableTitle = pickPreferredReceivableMatch(
     byTitle
       .filter(
-        (item) =>
-          !item.barcode?.trim() && isReceivablePresence(item.presence),
+        (item) => !item.barcode?.trim() && isReceivablePresence(item.presence),
       )
       .map(asReceivableShelfItem),
   );
@@ -301,7 +297,9 @@ async function hydrateBarcodeLock(
     | null
     | undefined;
 
-  const matches = (payload.matches as Array<{ name?: string; coverUrl?: string }> | undefined) || [];
+  const matches =
+    (payload.matches as
+      Array<{ name?: string; coverUrl?: string }> | undefined) || [];
   const resolvedShelfType =
     sealed?.confidence === "sure" || sealed?.confidence === "doubt"
       ? "tcg"
@@ -315,7 +313,9 @@ async function hydrateBarcodeLock(
           title: m.name || code,
           imageUrl: hideBarcodeImage ? null : m.coverUrl || null,
           imageSource:
-            m.coverUrl && !hideBarcodeImage ? ("barcode" as const) : ("none" as const),
+            m.coverUrl && !hideBarcodeImage
+              ? ("barcode" as const)
+              : ("none" as const),
           metadataPreview: null,
         }))
       : [
@@ -346,7 +346,9 @@ async function hydrateBarcodeLock(
       ...sealed.hits.map((row) => ({
         title: row.name || row.productKey,
         imageUrl: row.imageUrl || null,
-        imageSource: (row.imageUrl ? "face" : "none") as HydrateHit["imageSource"],
+        imageSource: (row.imageUrl
+          ? "face"
+          : "none") as HydrateHit["imageSource"],
         metadataPreview: null,
       })),
       ...hits,
@@ -396,14 +398,16 @@ async function hydrateBarcodeLock(
     shelfSure: suggestion.confidence === "sure",
     hits,
     sealedSkuKey:
-      sealed?.confidence === "sure" ? sealed.productKey ?? null : null,
+      sealed?.confidence === "sure" ? (sealed.productKey ?? null) : null,
     sealedHits:
-      sealed?.confidence === "doubt" ? sealed.hits ?? [] : undefined,
+      sealed?.confidence === "doubt" ? (sealed.hits ?? []) : undefined,
     status: "loading",
   };
   ctx.onProgress?.(current);
 
-  const ownedExact = await fetchOwnedByBarcode(code, ctx.signal).catch(() => []);
+  const ownedExact = await fetchOwnedByBarcode(code, ctx.signal).catch(
+    () => [],
+  );
   const ownedTitle = await fetchOwnedByQuery(primary.title, ctx.signal).catch(
     () => [],
   );
@@ -473,7 +477,7 @@ async function hydrateCardLock(
 
   let title = lock.label?.trim() || printKey;
   let imageUrl = lock.faceUrl ?? null;
-  let metadataPreview: MetadataResult | null = null;
+  const metadataPreview: MetadataResult | null = null;
 
   try {
     const params = new URLSearchParams({
@@ -494,12 +498,8 @@ async function hydrateCardLock(
       | null
       | undefined;
     if (candidate) {
-      title =
-        candidate.name?.trim() ||
-        candidate.title?.trim() ||
-        title;
-      imageUrl =
-        candidate.imageUrl || candidate.coverUrl || imageUrl;
+      title = candidate.name?.trim() || candidate.title?.trim() || title;
+      imageUrl = candidate.imageUrl || candidate.coverUrl || imageUrl;
     }
   } catch {
     // Catalogue miss — keep printKey / face from identify.
@@ -635,10 +635,7 @@ async function hydrateManualLock(
   const looksLikeBarcode = /^\d{8,14}$/.test(code);
 
   if (looksLikeBarcode) {
-    return hydrateBarcodeLock(
-      { ...lock, kind: "barcode", key: code },
-      ctx,
-    );
+    return hydrateBarcodeLock({ ...lock, kind: "barcode", key: code }, ctx);
   }
 
   const title = lock.note?.trim() || lock.label?.trim() || code || "—";

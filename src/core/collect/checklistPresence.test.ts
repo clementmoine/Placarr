@@ -88,9 +88,7 @@ describe("partitionChecklistOwnership", () => {
       [{ printKey: "game:a", setCode: "s1" }],
       { masterSet: false },
     );
-    expect([...buckets.owned]).toEqual([
-      checklistSetOwnedKey("s1", "game:a"),
-    ]);
+    expect([...buckets.owned]).toEqual([checklistSetOwnedKey("s1", "game:a")]);
   });
 });
 

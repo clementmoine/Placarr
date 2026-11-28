@@ -47,11 +47,10 @@ type ProductsContentsFile = {
 };
 
 let digsCache: DigFile[] | null | undefined;
-let sealedBySlug: Map<string, { label: string; url: string }> | null | undefined;
+let sealedBySlug:
+  Map<string, { label: string; url: string }> | null | undefined;
 let insertByPrintKey:
-  | Map<string, { label: string; value: string; url: string }>
-  | null
-  | undefined;
+  Map<string, { label: string; value: string; url: string }> | null | undefined;
 
 export function resetOnepieceDigCitationCaches(): void {
   digsCache = undefined;

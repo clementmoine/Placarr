@@ -27,10 +27,7 @@ import {
 } from "@/providers/shared/catalogIngestLedger";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
-import {
-  DBS_LAMINCARDS_PACK_ID,
-  dbsLamincardsSyncedSourcePath,
-} from "../pack";
+import { DBS_LAMINCARDS_PACK_ID, dbsLamincardsSyncedSourcePath } from "../pack";
 import {
   DBC_ORIGIN,
   dbcAbsoluteUrl,
@@ -40,10 +37,7 @@ import {
   type DbcListingCard,
   type DbcSeriesSpec,
 } from "../parse/dragonballCenter";
-import {
-  formatLamincardsReference,
-  lamincardsPrintKey,
-} from "../printKey";
+import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
 
 const LEDGER_FILE = "dragonball-center.json";
 const STAGING_FOLDER = "dbc-faces";
@@ -80,7 +74,9 @@ export function dbcFacesLedgerPath(): string {
 }
 
 export function readDbcFacesLedger(): DbcFacesLedger {
-  return JSON.parse(readFileSync(dbcFacesLedgerPath(), "utf8")) as DbcFacesLedger;
+  return JSON.parse(
+    readFileSync(dbcFacesLedgerPath(), "utf8"),
+  ) as DbcFacesLedger;
 }
 
 export function dbcFacesStagingDir(): string {
@@ -93,7 +89,10 @@ export function dbcFacesContentHash(): string {
 }
 
 function seriesStagingDir(setCode: string, stagingRoot?: string): string {
-  return path.join(stagingRoot ?? dbcFacesStagingDir(), setCode.trim().toLowerCase());
+  return path.join(
+    stagingRoot ?? dbcFacesStagingDir(),
+    setCode.trim().toLowerCase(),
+  );
 }
 
 function sleep(ms: number): Promise<void> {
@@ -180,7 +179,12 @@ async function harvestSeries(
   let fail = 0;
 
   for (const card of cards) {
-    const result = await harvestOneCard(series, card, staging, Boolean(opts.force));
+    const result = await harvestOneCard(
+      series,
+      card,
+      staging,
+      Boolean(opts.force),
+    );
     if (result === "ok") ok += 1;
     else if (result === "skip") skip += 1;
     else fail += 1;
@@ -344,7 +348,9 @@ function readManifests(staging: string): DbcCardManifest[] {
     if (!name.endsWith(".json") || name === "cards.json") continue;
     try {
       out.push(
-        JSON.parse(readFileSync(path.join(staging, name), "utf8")) as DbcCardManifest,
+        JSON.parse(
+          readFileSync(path.join(staging, name), "utf8"),
+        ) as DbcCardManifest,
       );
     } catch {
       /* skip */

@@ -27,9 +27,7 @@ const EU_GROUP_SEVEN_LANGS = new Set(["fr", "it"]);
 
 const SET_ORDER = ["nr", "ff", "sd", "nw", "ns", "bl", "pn"] as const;
 
-function usesEuropeanGroupSevenLabel(
-  language?: string | null,
-): boolean {
+function usesEuropeanGroupSevenLabel(language?: string | null): boolean {
   const lang = language?.trim().toLowerCase() ?? "";
   return EU_GROUP_SEVEN_LANGS.has(lang);
 }

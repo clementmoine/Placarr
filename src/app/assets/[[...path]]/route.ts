@@ -36,10 +36,7 @@ function tryResolveRest(pack: string, rest: string[]): string | null {
   return resolveUnderRoot(mapped.root, mapped.relative);
 }
 
-function resolveAssetFile(
-  pack: string,
-  rest: string[],
-): string | null {
+function resolveAssetFile(pack: string, rest: string[]): string | null {
   const hit = tryResolveRest(pack, rest);
   if (hit) return hit;
 

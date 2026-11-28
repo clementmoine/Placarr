@@ -79,7 +79,8 @@ function propagatedItemCountFromPayload(payload: unknown): number | undefined {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return undefined;
   }
-  const value = (payload as { propagatedItemCount?: unknown }).propagatedItemCount;
+  const value = (payload as { propagatedItemCount?: unknown })
+    .propagatedItemCount;
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
     return undefined;
   }
@@ -254,7 +255,10 @@ async function listCatalogIndexJobsForUser(
         {
           kind: { in: [...kinds] },
           status: {
-            in: [BACKGROUND_WORK_STATUS.pending, BACKGROUND_WORK_STATUS.running],
+            in: [
+              BACKGROUND_WORK_STATUS.pending,
+              BACKGROUND_WORK_STATUS.running,
+            ],
           },
           OR: [{ userId }, { userId: null }],
         },

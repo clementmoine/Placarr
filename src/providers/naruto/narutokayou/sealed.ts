@@ -31,7 +31,11 @@ const CATALOGUE_SET_BY_SERIES: Readonly<Record<string, string>> = {
 };
 
 export function kayouOfficialModelSlug(model: string): string {
-  return model.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return model
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 export function parseKayouPackagingCounts(
@@ -56,7 +60,8 @@ export function parseKayouPackagingCounts(
 export function kayouOfficialSealedKind(
   series: Pick<KayouOfficialCatalogSeries, "productName" | "productSpecs">,
 ): SealedKind {
-  const label = `${series.productName ?? ""} ${series.productSpecs["Packaging Specs"] ?? ""}`.toLowerCase();
+  const label =
+    `${series.productName ?? ""} ${series.productSpecs["Packaging Specs"] ?? ""}`.toLowerCase();
   if (/collector box|premium collector/.test(label)) return "coffret";
   if (/packs?\s*(?:\/|per)\s*box|packs per box|1\/box\s*=/.test(label)) {
     return "display";
@@ -72,7 +77,10 @@ export function kayouOfficialSealedDisplayName(
   return model ? `${title} (${model})` : title;
 }
 
-async function downloadImage(url: string, referer: string): Promise<Buffer | null> {
+async function downloadImage(
+  url: string,
+  referer: string,
+): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: { "User-Agent": UA, Referer: referer },
@@ -102,7 +110,9 @@ async function resolveHeroBoxImage(
 ): Promise<string | null> {
   if (series.heroBoxImage?.trim()) return series.heroBoxImage.trim();
   const html = await fetchSeriesHtml(series.url);
-  return parseKayouOfficialSeriesDetail(html, series.seriesId).heroBoxImage ?? null;
+  return (
+    parseKayouOfficialSeriesDetail(html, series.seriesId).heroBoxImage ?? null
+  );
 }
 
 function stagingPath(slug: string): string {
@@ -181,5 +191,9 @@ export async function ingestKayouOfficialSealedProducts(
     source: "kayouofficial",
     products,
   });
-  return { written: result.written, skipped: skipped + result.skipped, file: result.file };
+  return {
+    written: result.written,
+    skipped: skipped + result.skipped,
+    file: result.file,
+  };
 }

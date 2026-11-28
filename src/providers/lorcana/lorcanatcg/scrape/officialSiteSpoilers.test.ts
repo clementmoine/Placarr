@@ -55,7 +55,9 @@ describe("matchOfficialSpoilersToPrints", () => {
     },
   ];
 
-  const page = (spoilers: OfficialProductPage["spoilers"]): OfficialProductPage => ({
+  const page = (
+    spoilers: OfficialProductPage["spoilers"],
+  ): OfficialProductPage => ({
     slug: "hyperia-city",
     title: "Hyperia City",
     logoUrl: null,

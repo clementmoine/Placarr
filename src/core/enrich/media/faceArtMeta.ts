@@ -36,7 +36,10 @@ export function stampFaceArtMetaFromBasename(
   if (/\.reconstructed\.|^(?:art\.)?reconstructed(?:\.|$)/i.test(name)) {
     return { artKind: "reconstructed", watermarked: false };
   }
-  if (/\.sample\.|^(?:art\.)?sample(?:\.|$)/i.test(name) || /\bsample\b/.test(name)) {
+  if (
+    /\.sample\.|^(?:art\.)?sample(?:\.|$)/i.test(name) ||
+    /\bsample\b/.test(name)
+  ) {
     return { artKind: "sample", watermarked: true };
   }
   if (/\.official\.|^(?:art\.)?official(?:\.|$)/i.test(name)) {

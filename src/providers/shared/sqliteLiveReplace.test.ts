@@ -57,7 +57,9 @@ describe("replaceSqliteLiveFile", () => {
 
     const live = new DatabaseSync(livePath);
     live.exec("PRAGMA journal_mode = WAL");
-    live.exec("CREATE TABLE t (id INTEGER PRIMARY KEY); INSERT INTO t VALUES (1)");
+    live.exec(
+      "CREATE TABLE t (id INTEGER PRIMARY KEY); INSERT INTO t VALUES (1)",
+    );
     live.close();
     expect(existsSync(`${livePath}-wal`) || existsSync(livePath)).toBe(true);
 
@@ -66,7 +68,9 @@ describe("replaceSqliteLiveFile", () => {
     writeFileSync(`${livePath}-shm`, "stale-shm");
 
     const build = new DatabaseSync(buildPath);
-    build.exec("CREATE TABLE t (id INTEGER PRIMARY KEY); INSERT INTO t VALUES (2)");
+    build.exec(
+      "CREATE TABLE t (id INTEGER PRIMARY KEY); INSERT INTO t VALUES (2)",
+    );
     build.close();
 
     replaceSqliteLiveFile(livePath, buildPath);

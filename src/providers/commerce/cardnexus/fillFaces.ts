@@ -51,9 +51,10 @@ function extFromUrl(url: string): "jpg" | "png" | "webp" {
 export function cardnexusImageDownloadUrl(imageUrl: string): string {
   const trimmed = imageUrl.trim();
   // `….jpg/p1200.png` → keep the jpg stem (ImageKit-style).
-  const m = /^(https?:\/\/img\.cardnexus\.com\/.+?\.(jpe?g|png|webp))\/p\d+\.png$/i.exec(
-    trimmed,
-  );
+  const m =
+    /^(https?:\/\/img\.cardnexus\.com\/.+?\.(jpe?g|png|webp))\/p\d+\.png$/i.exec(
+      trimmed,
+    );
   return m?.[1] ?? trimmed;
 }
 

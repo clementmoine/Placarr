@@ -20,6 +20,8 @@ const eslintConfig = [
       "public/",
       "coverage/",
       "tests/fixtures/",
+      // Bundles JS tiers capturés tels quels (preuve de source), pas du code Placarr.
+      "src/providers/**/fixtures/**/*.js",
       "scratch/",
       // Dumps / audit locaux (gitignorés) — pas du source produit.
       "data/",

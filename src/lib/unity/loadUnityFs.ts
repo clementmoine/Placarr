@@ -47,7 +47,9 @@ function asAssetManager(raw: unknown): AssetManagerLike {
   return raw as AssetManagerLike;
 }
 
-function toUint8(data: Uint8Array | ArrayBuffer | undefined): Uint8Array | null {
+function toUint8(
+  data: Uint8Array | ArrayBuffer | undefined,
+): Uint8Array | null {
   if (!data) return null;
   return data instanceof Uint8Array ? data : new Uint8Array(data);
 }
@@ -82,7 +84,9 @@ function indexResourceBlob(
  * UnityFS parse — used when typetree is off and Texture2D pixels live in
  * ``m_StreamData``.
  */
-export function resourceBlobsFromAssetManager(am: unknown): Map<string, Uint8Array> {
+export function resourceBlobsFromAssetManager(
+  am: unknown,
+): Map<string, Uint8Array> {
   const mgr = asAssetManager(am);
   const resourceBlobs = new Map<string, Uint8Array>();
   for (const f of mgr.bundleFile?.files ?? []) {
@@ -120,7 +124,9 @@ export async function resolveAssetManager(
 }
 
 /** Parse a UnityFS / AssetBundle buffer; typetree enabled. */
-export function loadUnityFs(data: Uint8Array | ArrayBuffer | Buffer): LoadedUnityFs {
+export function loadUnityFs(
+  data: Uint8Array | ArrayBuffer | Buffer,
+): LoadedUnityFs {
   const bytes =
     data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data);
   const u = new UnityFS(bytes, { enableTypeTree: true });
@@ -161,10 +167,7 @@ export function pathIdOf(obj: object): string | null {
   return String(raw);
 }
 
-function readTree(
-  af: AssetFileLike,
-  obj: object,
-): UnityTypeTree | null {
+function readTree(af: AssetFileLike, obj: object): UnityTypeTree | null {
   let tree: string | UnityTypeTree;
   try {
     tree = af.getObjectUsingTreeJSON(obj);
@@ -185,7 +188,9 @@ function isMonoBehaviour(obj: object): boolean {
   const id = classIdOf(obj);
   if (id === 114) return true;
   const name = classNameOf(obj);
-  return name === "MonoBehaviour" || name === "Class_114" || name.endsWith("_114");
+  return (
+    name === "MonoBehaviour" || name === "Class_114" || name.endsWith("_114")
+  );
 }
 
 /** Yield typetree objects for every MonoBehaviour in the bundle. */

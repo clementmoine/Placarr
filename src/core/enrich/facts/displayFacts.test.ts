@@ -37,7 +37,6 @@ describe("displayFacts", () => {
     });
   });
 
-
   describe("splitTagValues", () => {
     it("splits bullet, semicolon, and comma joined theme lists", () => {
       expect(splitTagValues("Adventure; Stealth")).toEqual([
@@ -48,10 +47,7 @@ describe("displayFacts", () => {
         "Action",
         "Aventure",
       ]);
-      expect(splitTagValues("Story • Assassin")).toEqual([
-        "Story",
-        "Assassin",
-      ]);
+      expect(splitTagValues("Story • Assassin")).toEqual(["Story", "Assassin"]);
     });
   });
 

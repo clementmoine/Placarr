@@ -21,7 +21,10 @@ export function sanitizeMtgCollector(raw: string): string {
 }
 
 export function sanitizeMtgSetCode(raw: string): string {
-  return raw.trim().toLowerCase().replace(/[^a-z0-9.]+/g, "");
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9.]+/g, "");
 }
 
 export function mtgPrintIdentity(

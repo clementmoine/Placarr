@@ -8,7 +8,10 @@
  * - `takeSealedCount` : ouverture partielle de la pile.
  * - Déclaration groupée : {@link planSealedDeclare} (cartes sans booster).
  */
-import { toContentsTree, type SealedContentsSource } from "@/core/collect/sealedContentsTree";
+import {
+  toContentsTree,
+  type SealedContentsSource,
+} from "@/core/collect/sealedContentsTree";
 
 export type SealedOpenChildPlan =
   | {
@@ -151,8 +154,7 @@ export function planSealedOpen(input: {
 
   const pushSealed = (slug: string, qty: number) => {
     if (!packId || !slug || qty <= 0) return;
-    const name =
-      input.titleForSku?.(slug)?.trim() || slug.replace(/-/g, " ");
+    const name = input.titleForSku?.(slug)?.trim() || slug.replace(/-/g, " ");
     for (let i = 0; i < qty; i += 1) {
       sealedChildren.push({
         kind: "sealed",
@@ -173,8 +175,7 @@ export function planSealedOpen(input: {
         if (!printKey) continue;
         const qty =
           typeof row.qty === "number" && row.qty > 0 ? Math.floor(row.qty) : 1;
-        const title =
-          input.titleForPrint?.(printKey)?.trim() || printKey;
+        const title = input.titleForPrint?.(printKey)?.trim() || printKey;
         for (let i = 0; i < qty; i += 1) {
           children.push({
             kind: "card",
@@ -270,11 +271,7 @@ export type SealedDeclarePlanOk = {
 
 export type SealedDeclarePlanErr = {
   ok: false;
-  reason:
-    | "missing_sku"
-    | "not_owned"
-    | "empty_declaration"
-    | "invalid_print";
+  reason: "missing_sku" | "not_owned" | "empty_declaration" | "invalid_print";
 };
 
 export type SealedDeclarePlan = SealedDeclarePlanOk | SealedDeclarePlanErr;
@@ -323,8 +320,6 @@ export function canDeclareSealedPulls(item: {
   countsAsOwned: boolean;
 }): boolean {
   return (
-    item.kind === "sealed" &&
-    Boolean(item.skuKey?.trim()) &&
-    item.countsAsOwned
+    item.kind === "sealed" && Boolean(item.skuKey?.trim()) && item.countsAsOwned
   );
 }

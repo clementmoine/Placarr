@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  catalogueArgList,
-  selectCatalogueSteps,
-} from "./catalogueSteps";
+import { catalogueArgList, selectCatalogueSteps } from "./catalogueSteps";
 
 const STEPS = ["scrape", "faces", "products", "index"] as const;
 const ONLINE = new Set<(typeof STEPS)[number]>(["scrape", "faces"]);
@@ -11,11 +8,9 @@ const OFF_BY_DEFAULT = new Set<(typeof STEPS)[number]>(["products"]);
 
 describe("selectCatalogueSteps", () => {
   it("runs defaults minus off-by-default", () => {
-    expect(selectCatalogueSteps([], STEPS, { offByDefault: OFF_BY_DEFAULT })).toEqual([
-      "scrape",
-      "faces",
-      "index",
-    ]);
+    expect(
+      selectCatalogueSteps([], STEPS, { offByDefault: OFF_BY_DEFAULT }),
+    ).toEqual(["scrape", "faces", "index"]);
   });
 
   it("honours --only and --skip", () => {

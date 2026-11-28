@@ -152,8 +152,12 @@ describe("dbh sealed ingest", () => {
       /\/assets\/dragonball\/heroes\/products\//,
     );
     expect(bySlug.get("ultimate-booster-new-clash")?.cardsPerPack).toBe(3);
-    expect(bySlug.get("ultimate-booster-new-clash-box")?.image ?? null).toBeNull();
-    expect(bySlug.get("ultimate-booster-new-clash-box")?.packsContained).toBe(20);
+    expect(
+      bySlug.get("ultimate-booster-new-clash-box")?.image ?? null,
+    ).toBeNull();
+    expect(bySlug.get("ultimate-booster-new-clash-box")?.packsContained).toBe(
+      20,
+    );
     expect(bySlug.get("ultimate-booster-super-warrior")?.image).toMatch(
       /\/assets\/dragonball\/heroes\/products\//,
     );

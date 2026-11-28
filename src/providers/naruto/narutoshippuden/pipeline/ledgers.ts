@@ -48,7 +48,9 @@ export function narutoShippudenSourcesDir(): string {
 export function readShippudenLedgers(): Ledger[] {
   return LEDGER_FILES.map(
     (file) =>
-      JSON.parse(readFileSync(narutoShippudenSourcePath(file), "utf8")) as Ledger,
+      JSON.parse(
+        readFileSync(narutoShippudenSourcePath(file), "utf8"),
+      ) as Ledger,
   );
 }
 

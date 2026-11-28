@@ -74,7 +74,10 @@ export function localizePackAssetToUploads(url: string): string | null {
   const filePath = assetsFilePath(url);
   if (!filePath) return null;
 
-  const hash = crypto.createHash("md5").update(cleanAssetUrl(url)).digest("hex");
+  const hash = crypto
+    .createHash("md5")
+    .update(cleanAssetUrl(url))
+    .digest("hex");
   const ext = path.extname(filePath).toLowerCase() || ".webp";
   const name = `${hash}${ext}`;
   const dest = path.join(uploadsDir(), name);

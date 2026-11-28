@@ -12,10 +12,7 @@ import { packColekaPricesPath } from "@/lib/packPaths";
 
 import { readColekaBleachLedger } from "./coleka";
 import { BLEACH_SCB_PACK_ID } from "../pack";
-import {
-  bleachScbPrintKey,
-  parseBleachScbPrinted,
-} from "../printKey";
+import { bleachScbPrintKey, parseBleachScbPrinted } from "../printKey";
 
 const RUBRIQUE_ID = "37171";
 
@@ -54,9 +51,6 @@ export async function harvestColekaBleachS1Prices(
     bleachTargets(),
     opts,
   );
-  const outPath = writeColekaPriceLedger(
-    colekaBleachPriceLedgerPath(),
-    ledger,
-  );
+  const outPath = writeColekaPriceLedger(colekaBleachPriceLedgerPath(), ledger);
   return { ledger, outPath };
 }

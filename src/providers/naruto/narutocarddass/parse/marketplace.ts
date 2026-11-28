@@ -14,7 +14,6 @@ import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
 
-
 export {
   parseSurugaYenAmount,
   parseSurugaUsedPriceYen,
@@ -99,7 +98,9 @@ export function parseAvalonNarutoListing(html: string): AvalonCard[] {
   for (const m of html.matchAll(PRODUCT_RE)) {
     const [, pid, thumbUrl, rawTitle] = m;
     if (!pid || !thumbUrl || !rawTitle) continue;
-    const title = avalonShop_TITLE_RE.exec(rawTitle.replace(/\s+/g, " ").trim());
+    const title = avalonShop_TITLE_RE.exec(
+      rawTitle.replace(/\s+/g, " ").trim(),
+    );
     if (!title) continue;
     const printedRef = `${title[1]}-${Number(title[2])}`;
     if (seen.has(pid)) continue;

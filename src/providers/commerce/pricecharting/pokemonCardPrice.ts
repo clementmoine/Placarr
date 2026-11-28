@@ -94,10 +94,7 @@ export function priceChartingRowHasCollectorNumber(
 
   const path = row.gamePath.toLowerCase().split(/[?#]/)[0] ?? "";
   const slugTail = path.match(/\/([^/]+)\/?$/)?.[1] ?? "";
-  return new RegExp(
-    `(?:^|-)0*${escapeRegExp(want)}$`,
-    "i",
-  ).test(slugTail);
+  return new RegExp(`(?:^|-)0*${escapeRegExp(want)}$`, "i").test(slugTail);
 }
 
 function escapeRegExp(value: string): string {
@@ -186,10 +183,7 @@ export function pokemonCardSearchQueries(input: {
   fallbackNames?: readonly string[];
 }): string[] {
   const number = normalizePokemonCollectorNumber(input.collectorNumber);
-  const names = [
-    input.primaryName,
-    ...(input.fallbackNames ?? []),
-  ]
+  const names = [input.primaryName, ...(input.fallbackNames ?? [])]
     .map((name) => name.replace(/\s+/g, " ").trim())
     .filter(Boolean);
   const seen = new Set<string>();
@@ -205,13 +199,11 @@ export function pokemonCardSearchQueries(input: {
   return queries;
 }
 
-function pokemonUngradedOffers(
-  prices: {
-    priceUsed?: number;
-    sourceUrl?: string;
-    productName?: string;
-  },
-): PriceOfferInput[] {
+function pokemonUngradedOffers(prices: {
+  priceUsed?: number;
+  sourceUrl?: string;
+  productName?: string;
+}): PriceOfferInput[] {
   if (prices.priceUsed == null) return [];
   return pricedOffers(PRICE_SOURCE, [
     {
@@ -250,7 +242,10 @@ async function offersFromTcgGameUrl(
   acceptanceTitles: readonly string[],
   options?: { evidenceOnly?: boolean },
 ): Promise<PriceOfferInput[]> {
-  if (!url.includes("/game/") || !priceChartingUrlLooksPrintGame(url, printGame)) {
+  if (
+    !url.includes("/game/") ||
+    !priceChartingUrlLooksPrintGame(url, printGame)
+  ) {
     return [];
   }
   const fromUrl = await fetchPricesFromPriceChartingGameUrl(url, {

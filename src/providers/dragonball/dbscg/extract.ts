@@ -95,12 +95,10 @@ export async function runDbsCgPackPipeline(
   for (const step of steps) {
     if (step === "documents") {
       try {
-        const { loadDbsCgCuratedDocuments } = await import(
-          "@/providers/dragonball/dbscg/curated/documents"
-        );
-        const { harvestPackDocuments } = await import(
-          "@/providers/shared/documents/harvestPackDocuments"
-        );
+        const { loadDbsCgCuratedDocuments } =
+          await import("@/providers/dragonball/dbscg/curated/documents");
+        const { harvestPackDocuments } =
+          await import("@/providers/shared/documents/harvestPackDocuments");
         const docs = await harvestPackDocuments({
           packId: DBS_CG_PACK_ID,
           curated: loadDbsCgCuratedDocuments(),
@@ -190,10 +188,8 @@ export async function runDbsCgPackPipeline(
           packCatalogIngestLedgerPath,
           recordCatalogPromoteAndPurgeStaging,
         } = await import("@/providers/shared/catalogIngestLedger");
-        const {
-          arenaHasMastersSuperset,
-          arenaStagingDir,
-        } = await import("./install/arena");
+        const { arenaHasMastersSuperset, arenaStagingDir } =
+          await import("./install/arena");
         const staging = arenaStagingDir();
         const facts = arenaHasMastersSuperset(staging)
           ? tryBuildDbsCgFacts()
@@ -244,4 +240,3 @@ export async function runDbsCgPackPipeline(
     logCatalogueCheckpoint(step);
   }
 }
-

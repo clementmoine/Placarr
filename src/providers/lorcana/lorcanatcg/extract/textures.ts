@@ -74,9 +74,7 @@ function astcLevel0Bytes(
   return Buffer.from(data.subarray(0, expected));
 }
 
-function textureByPathId(
-  am: AssetManager,
-): Map<string, UnityTexture> {
+function textureByPathId(am: AssetManager): Map<string, UnityTexture> {
   const out = new Map<string, UnityTexture>();
   for (const info of am.getObjectInfosByClass("Texture2D")) {
     try {

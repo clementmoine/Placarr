@@ -4,7 +4,13 @@
 
 import "unityfs-js/decoders/DecoderManager.js";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -36,7 +42,10 @@ function sortSplitNames(names: string[]): string[] {
 }
 
 /** Merge ``name.split0`` + continuations when present. */
-export function readSerializedHeadBytes(dataDir: string, headName: string): Buffer {
+export function readSerializedHeadBytes(
+  dataDir: string,
+  headName: string,
+): Buffer {
   const headPath = path.join(dataDir, headName);
   if (!headName.endsWith(".split0")) {
     return readFileSync(headPath);
@@ -68,7 +77,10 @@ export async function loadSerializedAssets(
   bytes: Buffer | Uint8Array,
 ): Promise<AssetManager> {
   const buf = bytes instanceof Buffer ? bytes : Buffer.from(bytes);
-  return load(buf, { enableTypeTree: true, unityRevision: unityRevisionFromBytes(buf) });
+  return load(buf, {
+    enableTypeTree: true,
+    unityRevision: unityRevisionFromBytes(buf),
+  });
 }
 
 export type ExtractedApkData = {

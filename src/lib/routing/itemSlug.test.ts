@@ -259,9 +259,9 @@ describe("deux langues d'une même carte ne sont pas des copies", () => {
     expect(printKeyItemSlug("naruto:s3-ta0074", "normal", "fr")).toBe(
       "s3-ta0074-fr-normal",
     );
-    expect(
-      printKeyItemSlug("naruto:ta-0074", "normal", "fr", "s3"),
-    ).toBe("s3-ta-0074-fr-normal");
+    expect(printKeyItemSlug("naruto:ta-0074", "normal", "fr", "s3")).toBe(
+      "s3-ta-0074-fr-normal",
+    );
     expect(printKeyItemSlug("lorcana:1-106", null, "fr", "1")).toBe("1-106-fr");
   });
 

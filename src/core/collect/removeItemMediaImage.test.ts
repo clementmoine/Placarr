@@ -35,18 +35,15 @@ function attachment(
 
 describe("mediaUrlMatchesTarget", () => {
   it("matches identical URLs and crop twins", () => {
+    expect(mediaUrlMatchesTarget("/uploads/a.webp", "/uploads/a.webp")).toBe(
+      true,
+    );
     expect(
-      mediaUrlMatchesTarget("/uploads/a.webp", "/uploads/a.webp"),
+      mediaUrlMatchesTarget("/uploads/a_edited.webp", "/uploads/a.webp"),
     ).toBe(true);
-    expect(
-      mediaUrlMatchesTarget(
-        "/uploads/a_edited.webp",
-        "/uploads/a.webp",
-      ),
-    ).toBe(true);
-    expect(
-      mediaUrlMatchesTarget("/uploads/a.webp", "/uploads/b.webp"),
-    ).toBe(false);
+    expect(mediaUrlMatchesTarget("/uploads/a.webp", "/uploads/b.webp")).toBe(
+      false,
+    );
   });
 });
 

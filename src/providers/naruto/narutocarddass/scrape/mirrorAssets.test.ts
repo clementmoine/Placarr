@@ -91,8 +91,7 @@ describe("mirrorNarutoAssetsAcrossCollectorNumbers", () => {
     expect(mirrored).toBe(1);
     expect(
       assets.find(
-        (a) =>
-          a.printKey === "naruto:s1-ni0019-prerelease" && a.lang === "fr",
+        (a) => a.printKey === "naruto:s1-ni0019-prerelease" && a.lang === "fr",
       )?.art,
     ).toBe("art.carddass.jpg");
   });
@@ -129,9 +128,9 @@ describe("mirrorNarutoAssetsAcrossCollectorNumbers", () => {
       ],
     });
     expect(mirrored).toBe(1);
-    expect(
-      assets.find((a) => a.printKey === "naruto:promo-te0034")?.art,
-    ).toBe("art.carddass.jpg");
+    expect(assets.find((a) => a.printKey === "naruto:promo-te0034")?.art).toBe(
+      "art.carddass.jpg",
+    );
   });
 
   it("does not invent FR art on JA-only tourney promos off the checklist", () => {

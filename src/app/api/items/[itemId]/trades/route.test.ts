@@ -31,11 +31,7 @@ import { GET, POST, DELETE } from "./route";
 
 const USER = { user: { id: "u1", role: "user" } };
 
-function req(
-  method: "GET" | "POST" | "DELETE",
-  body?: unknown,
-  search = "",
-) {
+function req(method: "GET" | "POST" | "DELETE", body?: unknown, search = "") {
   return new NextRequest(`http://localhost/api/items/a/trades${search}`, {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),

@@ -8,8 +8,15 @@
  * `ItemContainmentLink` et colonnes SKU viennent à l'étape 2 — ici on prend
  * des vues abstraites pour figer les règles avant la migration.
  */
-import { countsAsOwned, isItemAway, isItemPast } from "@/core/collect/itemAbsence";
-import { toContentsTree, type SealedContentsSource } from "@/core/collect/sealedContentsTree";
+import {
+  countsAsOwned,
+  isItemAway,
+  isItemPast,
+} from "@/core/collect/itemAbsence";
+import {
+  toContentsTree,
+  type SealedContentsSource,
+} from "@/core/collect/sealedContentsTree";
 
 export type ContainmentState = "sealed" | "partial" | "emptied";
 
@@ -171,11 +178,7 @@ export function virtualPrintKeySet(
  * ne redevient pas « dans un scellé »).
  */
 export type CollectionDisplayStatus =
-  | "owned"
-  | "away"
-  | "virtual"
-  | "past"
-  | "missing";
+  "owned" | "away" | "virtual" | "past" | "missing";
 
 export function resolveCollectionDisplayStatus(input: {
   /** Présence d'un item physique pour ce print / SKU, si présent. */
@@ -185,8 +188,7 @@ export function resolveCollectionDisplayStatus(input: {
   /** Item physique existe-t-il (même past) ? */
   hasPhysical?: boolean;
 }): CollectionDisplayStatus {
-  const hasPhysical =
-    input.hasPhysical ?? input.presence != null;
+  const hasPhysical = input.hasPhysical ?? input.presence != null;
   if (hasPhysical) {
     if (isItemPast({ presence: input.presence })) return "past";
     if (isItemAway({ presence: input.presence })) return "away";

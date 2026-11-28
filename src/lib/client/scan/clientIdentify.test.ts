@@ -18,7 +18,7 @@ vi.mock("@/lib/client/scan/cardEmbed.client", () => ({
       opts?: { upsideDown?: boolean; quarterTurns?: number },
     ) => {
       const turn =
-        ((opts?.quarterTurns ?? (opts?.upsideDown ? 2 : 0)) % 4 + 4) % 4;
+        (((opts?.quarterTurns ?? (opts?.upsideDown ? 2 : 0)) % 4) + 4) % 4;
       embedState.reads.push(turn);
       return embedState.byTurn[turn] ?? null;
     },
@@ -290,12 +290,7 @@ describe("identifyCardBlobClient — the footer tells which way up the card is",
     resetClientEmbeddingMemory();
     resetClientIdentifyPackIds();
     embedState.ready = true;
-    embedState.byTurn = [
-      unit([0, 0, 1, 0]),
-      null,
-      unit([1, 0, 0, 0]),
-      null,
-    ];
+    embedState.byTurn = [unit([0, 0, 1, 0]), null, unit([1, 0, 0, 0]), null];
     embedState.reads = [];
     stubManifest([manifest("x", [1, 0, 0, 0]), manifest("y", [0, 1, 0, 0])]);
   });

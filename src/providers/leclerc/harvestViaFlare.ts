@@ -152,7 +152,9 @@ export async function harvestTcdbSet(
       waitInSeconds: 3,
     });
     if (!html || isChallengeHtml(html)) {
-      throw new Error(`TCDB ${spec.code} p${page}: FlareSolverr challenge/empty`);
+      throw new Error(
+        `TCDB ${spec.code} p${page}: FlareSolverr challenge/empty`,
+      );
     }
     for (const card of parseTcdbChecklistHtml(html)) {
       const prev = byNum.get(card.number);
@@ -179,7 +181,10 @@ export async function harvestColekaDisney25Page1(
 }
 
 async function main(): Promise<void> {
-  if (!process.env.BYPARR_URL?.trim() && !process.env.FLARESOLVERR_URL?.trim()) {
+  if (
+    !process.env.BYPARR_URL?.trim() &&
+    !process.env.FLARESOLVERR_URL?.trim()
+  ) {
     console.error("Set BYPARR_URL (e.g. http://127.0.0.1:8191)");
     process.exit(1);
   }

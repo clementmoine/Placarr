@@ -134,7 +134,10 @@ const GAME_BUNDLE = join(
 describe("metal to glsl", () => {
   it("reads a Metal source back out of a Unity segment table", () => {
     const programs = metalSourcesFromBlob(packBlob([SAMPLE, VERTEX]));
-    expect(programs.map((program) => program.stage)).toEqual(["fragment", "vertex"]);
+    expect(programs.map((program) => program.stage)).toEqual([
+      "fragment",
+      "vertex",
+    ]);
     expect(programs[0]?.source).toContain("_Mask.sample");
   });
 
@@ -146,7 +149,9 @@ describe("metal to glsl", () => {
     expect(glsl).toContain("in vec4 INTERP0;");
     expect(glsl).toContain("out vec4 fragColor;");
     expect(glsl).toContain("texture(_Mask, INTERP0.xy, 1.0)");
-    expect(glsl).toContain("mix(vec4(0.0, 0.0, 0.0, 0.0), u_xlat0, vec4(bvec4(u_xlat0.x > 0.0)))");
+    expect(glsl).toContain(
+      "mix(vec4(0.0, 0.0, 0.0, 0.0), u_xlat0, vec4(bvec4(u_xlat0.x > 0.0)))",
+    );
     expect(glsl).toContain("((u_xlat0.x)*(2.0)+(1.0))");
     expect(glsl).toContain("inversesqrt(");
     expect(glsl).toContain("clamp(");
@@ -159,44 +164,55 @@ describe("metal to glsl", () => {
     expect(translated?.stage).toBe("vertex");
     assertGlsl(translated?.glsl ?? "");
     expect(translated?.glsl).toContain("in vec3 POSITION0;");
-    expect(translated?.glsl).toContain("gl_Position = VGlobals.hlslcc_mtx4x4unity_MatrixVP[0] * POSITION0.x;");
+    expect(translated?.glsl).toContain(
+      "gl_Position = VGlobals.hlslcc_mtx4x4unity_MatrixVP[0] * POSITION0.x;",
+    );
   });
 
   describe("Fusion World player shaders", () => {
     const bundle = existsSync(GAME_BUNDLE) ? readFileSync(GAME_BUNDLE) : null;
 
-    it.skipIf(!bundle)("translates UIHologram and Frost/Card into the shader pipeline", () => {
-      const frags = extractShaderFragsFromBytes(bundle!, {
-        resolveName: (input) => {
-          if (input.parsedName === "Shader Graphs/UIHologram") return "UIHologram";
-          if (input.parsedName === "Frost/Card") return "FrostCard";
-          return null;
-        },
-      });
-      const byName = new Map(frags.map((frag) => [frag.foil, frag.frag]));
-      const hologram = byName.get("UIHologram") ?? "";
-      const card = byName.get("FrostCard") ?? "";
-      assertGlsl(hologram);
-      assertGlsl(card);
-      expect(hologram).toContain("uniform sampler2D _Mask;");
-      expect(hologram).toContain("texture(_Mask,");
-      expect(hologram).toContain("discard;");
-      expect(card).toContain("HoloMap");
-      expect(card).toContain("texture(");
-      expect(card).toContain("fragColor");
+    it.skipIf(!bundle)(
+      "translates UIHologram and Frost/Card into the shader pipeline",
+      () => {
+        const frags = extractShaderFragsFromBytes(bundle!, {
+          resolveName: (input) => {
+            if (input.parsedName === "Shader Graphs/UIHologram")
+              return "UIHologram";
+            if (input.parsedName === "Frost/Card") return "FrostCard";
+            return null;
+          },
+        });
+        const byName = new Map(frags.map((frag) => [frag.foil, frag.frag]));
+        const hologram = byName.get("UIHologram") ?? "";
+        const card = byName.get("FrostCard") ?? "";
+        assertGlsl(hologram);
+        assertGlsl(card);
+        expect(hologram).toContain("uniform sampler2D _Mask;");
+        expect(hologram).toContain("texture(_Mask,");
+        expect(hologram).toContain("discard;");
+        expect(card).toContain("HoloMap");
+        expect(card).toContain("texture(");
+        expect(card).toContain("fragColor");
 
-      const loaded = loadUnityFs(bundle!);
-      for (const tree of iterClassTrees(loaded, 48)) {
-        const name = (tree as ShaderTypeTree).m_ParsedForm?.m_Name;
-        if (name !== "Frost/Card") continue;
-        const data = decompressPlatformBlobs(tree).find((chunk) => chunk.data.length > 0)?.data;
-        const programs = metalSourcesFromBlob(data ?? new Uint8Array());
-        expect(programs.filter((program) => program.stage === "fragment").length).toBe(82);
-        const vertex = programs.find((program) => program.stage === "vertex");
-        const vertGlsl = translateMetalSource(vertex?.source ?? "")?.glsl ?? "";
-        assertGlsl(vertGlsl);
-        expect(vertGlsl).toContain("gl_Position");
-      }
-    });
+        const loaded = loadUnityFs(bundle!);
+        for (const tree of iterClassTrees(loaded, 48)) {
+          const name = (tree as ShaderTypeTree).m_ParsedForm?.m_Name;
+          if (name !== "Frost/Card") continue;
+          const data = decompressPlatformBlobs(tree).find(
+            (chunk) => chunk.data.length > 0,
+          )?.data;
+          const programs = metalSourcesFromBlob(data ?? new Uint8Array());
+          expect(
+            programs.filter((program) => program.stage === "fragment").length,
+          ).toBe(82);
+          const vertex = programs.find((program) => program.stage === "vertex");
+          const vertGlsl =
+            translateMetalSource(vertex?.source ?? "")?.glsl ?? "";
+          assertGlsl(vertGlsl);
+          expect(vertGlsl).toContain("gl_Position");
+        }
+      },
+    );
   });
 });

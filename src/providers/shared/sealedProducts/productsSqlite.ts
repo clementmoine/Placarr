@@ -5,12 +5,7 @@
  * local. `products-index.json` may still be written as a projection during
  * transition; runtime prefers sqlite when the tables are present.
  */
-import {
-  existsSync,
-  mkdirSync,
-  renameSync,
-  unlinkSync,
-} from "node:fs";
+import { existsSync, mkdirSync, renameSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
@@ -412,7 +407,9 @@ export function loadProductsIndexFromSqlite(
       .get() as { ok?: number } | undefined;
     if (!has?.ok) return null;
     const rows = db
-      .prepare(`SELECT product_key AS productKey, entry_json AS entryJson FROM products`)
+      .prepare(
+        `SELECT product_key AS productKey, entry_json AS entryJson FROM products`,
+      )
       .all() as Array<{ productKey: string; entryJson: string }>;
     if (!rows.length) {
       return null;
@@ -452,9 +449,8 @@ export function catalogHasProductsCorpus(packId: string): boolean {
   const db = openPackSqliteRead(dbPath);
   if (!db) return false;
   try {
-    const row = db
-      .prepare(`SELECT COUNT(*) AS n FROM products`)
-      .get() as { n: number } | undefined;
+    const row = db.prepare(`SELECT COUNT(*) AS n FROM products`).get() as
+      { n: number } | undefined;
     return (row?.n ?? 0) > 0;
   } catch {
     return false;
@@ -472,9 +468,9 @@ export function catalogHasProductsCorpus(packId: string): boolean {
  * Used as the default scan set for multi-pack GTIN lookup.
  */
 export function sealedCataloguePackIds(): string[] {
-  return CATALOGUE_PACKS.filter(
-    (pack) => pack.hasSealedProducts !== false,
-  ).map((pack) => pack.id);
+  return CATALOGUE_PACKS.filter((pack) => pack.hasSealedProducts !== false).map(
+    (pack) => pack.id,
+  );
 }
 
 /**
@@ -714,8 +710,9 @@ export function loadLocaleSpecificFacesFromSqlite(
       .all() as Array<{ setCode: string; card: string }>;
     if (!rows.length) return null;
     return new Set(
-      rows.map((row) =>
-        `${row.setCode.trim().toLowerCase()}\0${row.card.trim().padStart(4, "0")}`,
+      rows.map(
+        (row) =>
+          `${row.setCode.trim().toLowerCase()}\0${row.card.trim().padStart(4, "0")}`,
       ),
     );
   } finally {

@@ -341,9 +341,7 @@ export async function prepareMetadataGalleryForStore(input: {
     item?.metadata?.attachments ?? undefined,
     injectOrphanUserCoverAttachment(item, storableAttachments),
     requestedPlatformKey ?? undefined,
-    item?.printKey ??
-      metadata.externalIds?.printKey ??
-      null,
+    item?.printKey ?? metadata.externalIds?.printKey ?? null,
   );
   const finalStorableAttachments =
     await retargetUserHonorPinsInAttachmentGallery(withOrphanUserPins);

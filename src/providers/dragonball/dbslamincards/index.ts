@@ -48,7 +48,8 @@ const built = createEmptyLocalTcgProvider({
     formatReference: (set, number) => formatLamincardsReference(set, number),
     setLabel: lamincardsSetLabel,
     syncHint: "Catalogue Sync (admin)",
-    websiteUrl: "https://web.archive.org/web/20070403094745id_/http://www.edibas.com/edibas_it/collezionabili_lista.aspx",
+    websiteUrl:
+      "https://web.archive.org/web/20070403094745id_/http://www.edibas.com/edibas_it/collezionabili_lista.aspx",
     notes:
       "Edibas Lamincards (PVC) → `data/dragonball/lamincards/`. Faces : Dragon Ball Center (`art.dbc.jpg`, séries Nero/Argento/Oro/Platino/Smeraldo/z2008). Coleka r4591 documenté mais mur Verifica. Distinct de Bandai Masters / Fusion World.",
   },

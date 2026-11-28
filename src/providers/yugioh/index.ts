@@ -10,10 +10,7 @@ import {
   YUGIOH_PRINT_GAME,
   YUGIOH_PROVIDER_ID,
 } from "./pack";
-import {
-  formatYugiohReference,
-  normalizeYugiohSearchQuery,
-} from "./printKey";
+import { formatYugiohReference, normalizeYugiohSearchQuery } from "./printKey";
 
 export {
   YUGIOH_EFFECT_PACK_ID,

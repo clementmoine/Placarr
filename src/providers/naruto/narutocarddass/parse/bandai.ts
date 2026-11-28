@@ -29,7 +29,9 @@ import type {
 } from "../sources/officialChecklists";
 
 const carddas20ProLedger = readNarutoCarddassSyncedSource("carddas20-pro.json");
-const noihjpCarddassLedger = readNarutoCarddassSyncedSource("noihjp-carddass.json");
+const noihjpCarddassLedger = readNarutoCarddassSyncedSource(
+  "noihjp-carddass.json",
+);
 const bggEnCcgS1 = readNarutoCarddassSyncedSource("bgg-en-ccg-s1.json");
 const promoLedger = readNarutoCarddassSyncedSource("carddas-jp-promo.json");
 
@@ -38,8 +40,12 @@ const promoLedger = readNarutoCarddassSyncedSource("carddas-jp-promo.json");
  * (`sources/officialChecklists.ts`) dans data/ — lues à la demande, vides tant
  * que la Sync n'a pas tourné (un clone frais démarre sans elles).
  */
-function generatedChecklist<Card>(fileName: string): ChecklistLedger<Card> | null {
-  return readNarutoCarddassSyncedSourceIfPresent<ChecklistLedger<Card>>(fileName);
+function generatedChecklist<Card>(
+  fileName: string,
+): ChecklistLedger<Card> | null {
+  return readNarutoCarddassSyncedSourceIfPresent<ChecklistLedger<Card>>(
+    fileName,
+  );
 }
 
 // ─── parseBandaicgAsset ──────────────────────────────────────────────────────────
@@ -194,7 +200,10 @@ export function parseBandaicgCardlistHtml(
     // y glissent un long `onmouseover`, d'où une fenêtre bornée par la ligne
     // suivante plutôt qu'un nombre fixe de caractères.
     const rowStart = match.index ?? 0;
-    const nextRow = html.indexOf('class="card_row"', rowStart + match[0].length);
+    const nextRow = html.indexOf(
+      'class="card_row"',
+      rowStart + match[0].length,
+    );
     const rarityMatch = html
       .slice(rowStart, nextRow === -1 ? undefined : nextRow)
       .match(/card_col3"[^>]*>\s*([^<]+)\s*</i);

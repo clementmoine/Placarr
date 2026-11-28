@@ -16,7 +16,6 @@ import {
 import {
   installFoilMetaFileReader,
   installFoilMetaFileWriter,
-  resetFoilMetaCache,
 } from "@/lib/foilMetaLoad";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { packShadersDir } from "@/lib/packPaths";

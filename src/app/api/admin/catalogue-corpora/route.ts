@@ -95,7 +95,10 @@ export async function POST(req: NextRequest) {
   // single-provider (debug). `only: identify` may still fan out for tests.
   if (
     body.all &&
-    (refreshOpts.only || refreshOpts.skip || refreshOpts.langs || refreshOpts.limit) &&
+    (refreshOpts.only ||
+      refreshOpts.skip ||
+      refreshOpts.langs ||
+      refreshOpts.limit) &&
     !identifyOnly
   ) {
     return NextResponse.json(

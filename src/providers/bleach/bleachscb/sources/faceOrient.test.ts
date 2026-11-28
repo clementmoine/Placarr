@@ -10,9 +10,9 @@ describe("bleachScbJaFaceRotateDeg", () => {
     expect(
       bleachScbJaFaceRotateDeg({ type: "ブラストソウル", number: "099" }),
     ).toBe(270);
-    expect(bleachScbJaFaceRotateDeg({ type: "アビリティ", number: "029" })).toBe(
-      270,
-    );
+    expect(
+      bleachScbJaFaceRotateDeg({ type: "アビリティ", number: "029" }),
+    ).toBe(270);
     expect(bleachScbJaFaceRotateDeg({ set: "ability", number: "022" })).toBe(
       270,
     );
@@ -25,9 +25,9 @@ describe("bleachScbJaFaceRotateDeg", () => {
     expect(
       bleachScbJaFaceRotateDeg({ type: "ブラストソウル", number: "687" }),
     ).toBe(0);
-    expect(bleachScbJaFaceRotateDeg({ type: "メインソウル", number: "002" })).toBe(
-      0,
-    );
+    expect(
+      bleachScbJaFaceRotateDeg({ type: "メインソウル", number: "002" }),
+    ).toBe(0);
     expect(bleachScbJaFaceRotateDeg({ type: "バトル" })).toBe(0);
   });
 });

@@ -9,7 +9,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import { packCardsDir, packProductsIndexPath } from "@/lib/packPaths";
+import { packCardsDir } from "@/lib/packPaths";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
 import {
   colekaUltraFaceUrl,

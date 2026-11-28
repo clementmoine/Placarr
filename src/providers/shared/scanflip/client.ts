@@ -175,7 +175,8 @@ export async function fetchScanflipCardsPageSsr(
   page = 1,
 ): Promise<ScanflipPageResult> {
   const base = `${SCANFLIP_ORIGIN}${spec.path}`;
-  const url = page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base;
+  const url =
+    page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base;
   const res = await httpGet<string>(url, {
     headers: {
       "User-Agent": UA,
@@ -256,7 +257,9 @@ export async function fetchScanflipCardsPageTelefunc(
   );
   const parsed = extractPageResult(res.data);
   if (!parsed) {
-    throw new Error(`ScanFlip telefunc ${spec.path} page ${page}: empty payload`);
+    throw new Error(
+      `ScanFlip telefunc ${spec.path} page ${page}: empty payload`,
+    );
   }
   return parsed;
 }

@@ -46,38 +46,33 @@ describe.skipIf(!hasPokemon)("bench listCatalogueCards pokemon", () => {
     clearPokemonCatalogueBrowseCache();
   });
 
-  it(
-    "SQL page is fast; warm listCatalogueCards stays interactive",
-    async () => {
-      const { listPokemonCatalogueBrowsePage } = await import(
-        "@/providers/pokemon/tcgdex/catalogueBrowse"
-      );
-      resetCatalogueCardsCache();
-      clearPokemonCatalogueBrowseCache();
-      const sqlCold = await ms(async () => {
-        listPokemonCatalogueBrowsePage({
-          langs: ["fr"],
-          offset: 0,
-          limit: 48,
-        });
+  it("SQL page is fast; warm listCatalogueCards stays interactive", async () => {
+    const { listPokemonCatalogueBrowsePage } =
+      await import("@/providers/pokemon/tcgdex/catalogueBrowse");
+    resetCatalogueCardsCache();
+    clearPokemonCatalogueBrowseCache();
+    const sqlCold = await ms(async () => {
+      listPokemonCatalogueBrowsePage({
+        langs: ["fr"],
+        offset: 0,
+        limit: 48,
       });
-      // First listCatalogueCards may seed *cards.fr (tens of seconds once);
-      // warm must stay snappy after that.
-      const cold = await ms(() =>
-        listCatalogueCards({ pack: "pokemon", preferLang: "fr", limit: 48 }),
-      );
-      const warm = await ms(() =>
-        listCatalogueCards({ pack: "pokemon", preferLang: "fr", limit: 48 }),
-      );
-      expect(sqlCold).toBeLessThan(2_000);
-      expect(warm).toBeLessThan(2_000);
-      // eslint-disable-next-line no-console -- bench visibility
-      console.log(
-        `pokemon sql=${sqlCold.toFixed(0)}ms cards cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
-      );
-    },
-    180_000,
-  );
+    });
+    // First listCatalogueCards may seed *cards.fr (tens of seconds once);
+    // warm must stay snappy after that.
+    const cold = await ms(() =>
+      listCatalogueCards({ pack: "pokemon", preferLang: "fr", limit: 48 }),
+    );
+    const warm = await ms(() =>
+      listCatalogueCards({ pack: "pokemon", preferLang: "fr", limit: 48 }),
+    );
+    expect(sqlCold).toBeLessThan(2_000);
+    expect(warm).toBeLessThan(2_000);
+
+    console.log(
+      `pokemon sql=${sqlCold.toFixed(0)}ms cards cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
+    );
+  }, 180_000);
 });
 
 describe.skipIf(!hasLorcana)("bench listCatalogueCards lorcana", () => {
@@ -86,36 +81,31 @@ describe.skipIf(!hasLorcana)("bench listCatalogueCards lorcana", () => {
     clearLorcanaCatalogueBrowseCache();
   });
 
-  it(
-    "SQL page is fast; warm listCatalogueCards stays interactive",
-    async () => {
-      const { listLorcanaCatalogueBrowsePageRows } = await import(
-        "@/providers/lorcana/lorcanatcg/catalogueBrowse"
-      );
-      resetCatalogueCardsCache();
-      clearLorcanaCatalogueBrowseCache();
-      const sqlCold = await ms(async () => {
-        listLorcanaCatalogueBrowsePageRows({
-          langs: ["en"],
-          offset: 0,
-          limit: 48,
-        });
+  it("SQL page is fast; warm listCatalogueCards stays interactive", async () => {
+    const { listLorcanaCatalogueBrowsePageRows } =
+      await import("@/providers/lorcana/lorcanatcg/catalogueBrowse");
+    resetCatalogueCardsCache();
+    clearLorcanaCatalogueBrowseCache();
+    const sqlCold = await ms(async () => {
+      listLorcanaCatalogueBrowsePageRows({
+        langs: ["en"],
+        offset: 0,
+        limit: 48,
       });
-      const cold = await ms(() =>
-        listCatalogueCards({ pack: "lorcana", preferLang: "en", limit: 48 }),
-      );
-      const warm = await ms(() =>
-        listCatalogueCards({ pack: "lorcana", preferLang: "en", limit: 48 }),
-      );
-      expect(sqlCold).toBeLessThan(2_000);
-      expect(warm).toBeLessThan(2_000);
-      // eslint-disable-next-line no-console -- bench visibility
-      console.log(
-        `lorcana sql=${sqlCold.toFixed(0)}ms cards cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
-      );
-    },
-    180_000,
-  );
+    });
+    const cold = await ms(() =>
+      listCatalogueCards({ pack: "lorcana", preferLang: "en", limit: 48 }),
+    );
+    const warm = await ms(() =>
+      listCatalogueCards({ pack: "lorcana", preferLang: "en", limit: 48 }),
+    );
+    expect(sqlCold).toBeLessThan(2_000);
+    expect(warm).toBeLessThan(2_000);
+
+    console.log(
+      `lorcana sql=${sqlCold.toFixed(0)}ms cards cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
+    );
+  }, 180_000);
 });
 
 describe.skipIf(!hasNaruto)("bench listCatalogueCards naruto/carddass", () => {
@@ -124,37 +114,32 @@ describe.skipIf(!hasNaruto)("bench listCatalogueCards naruto/carddass", () => {
     clearCarddassCatalogueBrowseCache();
   });
 
-  it(
-    "SQL page is fast; warm listCatalogueCards stays interactive",
-    async () => {
-      const { listCarddassCatalogueBrowsePage } = await import(
-        "@/providers/naruto/narutocarddass/catalogueBrowse"
-      );
-      resetCatalogueCardsCache();
-      clearCarddassCatalogueBrowseCache();
-      const sqlCold = await ms(() =>
-        listCarddassCatalogueBrowsePage({
-          langs: ["fr"],
-          offset: 0,
-          limit: 48,
-        }),
-      );
-      const warm = await ms(() =>
-        listCatalogueCards({
-          pack: "naruto/carddass",
-          preferLang: "fr",
-          limit: 48,
-        }),
-      );
-      expect(sqlCold).toBeLessThan(2_000);
-      expect(warm).toBeLessThan(2_000);
-      // eslint-disable-next-line no-console -- bench visibility
-      console.log(
-        `naruto sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms`,
-      );
-    },
-    60_000,
-  );
+  it("SQL page is fast; warm listCatalogueCards stays interactive", async () => {
+    const { listCarddassCatalogueBrowsePage } =
+      await import("@/providers/naruto/narutocarddass/catalogueBrowse");
+    resetCatalogueCardsCache();
+    clearCarddassCatalogueBrowseCache();
+    const sqlCold = await ms(() =>
+      listCarddassCatalogueBrowsePage({
+        langs: ["fr"],
+        offset: 0,
+        limit: 48,
+      }),
+    );
+    const warm = await ms(() =>
+      listCatalogueCards({
+        pack: "naruto/carddass",
+        preferLang: "fr",
+        limit: 48,
+      }),
+    );
+    expect(sqlCold).toBeLessThan(2_000);
+    expect(warm).toBeLessThan(2_000);
+
+    console.log(
+      `naruto sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms`,
+    );
+  }, 60_000);
 });
 
 describe.skipIf(!hasDbsCg)("bench listCatalogueCards dragonball/cg", () => {
@@ -163,37 +148,32 @@ describe.skipIf(!hasDbsCg)("bench listCatalogueCards dragonball/cg", () => {
     clearDbsCgCatalogueBrowseCache();
   });
 
-  it(
-    "SQL page is fast; warm listCatalogueCards stays interactive",
-    async () => {
-      const { listDbsCgCatalogueBrowsePageRows } = await import(
-        "@/providers/dragonball/dbscg/catalogueBrowse"
-      );
-      resetCatalogueCardsCache();
-      clearDbsCgCatalogueBrowseCache();
-      const sqlCold = await ms(() =>
-        listDbsCgCatalogueBrowsePageRows({
-          langs: ["fr"],
-          offset: 0,
-          limit: 48,
-        }),
-      );
-      const warm = await ms(() =>
-        listCatalogueCards({
-          pack: "dragonball/cg",
-          preferLang: "fr",
-          limit: 48,
-        }),
-      );
-      expect(sqlCold).toBeLessThan(2_000);
-      expect(warm).toBeLessThan(2_000);
-      // eslint-disable-next-line no-console -- bench visibility
-      console.log(
-        `dbs cg sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms`,
-      );
-    },
-    60_000,
-  );
+  it("SQL page is fast; warm listCatalogueCards stays interactive", async () => {
+    const { listDbsCgCatalogueBrowsePageRows } =
+      await import("@/providers/dragonball/dbscg/catalogueBrowse");
+    resetCatalogueCardsCache();
+    clearDbsCgCatalogueBrowseCache();
+    const sqlCold = await ms(() =>
+      listDbsCgCatalogueBrowsePageRows({
+        langs: ["fr"],
+        offset: 0,
+        limit: 48,
+      }),
+    );
+    const warm = await ms(() =>
+      listCatalogueCards({
+        pack: "dragonball/cg",
+        preferLang: "fr",
+        limit: 48,
+      }),
+    );
+    expect(sqlCold).toBeLessThan(2_000);
+    expect(warm).toBeLessThan(2_000);
+
+    console.log(
+      `dbs cg sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms`,
+    );
+  }, 60_000);
 });
 
 describe.skipIf(!hasMtg)("bench listCatalogueCards mtg", () => {
@@ -203,92 +183,93 @@ describe.skipIf(!hasMtg)("bench listCatalogueCards mtg", () => {
     clearLocalPrintsIndexSingletons("mtg");
   });
 
-  it(
-    "SQL page is fast; warm listCatalogueCards stays interactive",
-    async () => {
-      const { listMtgCatalogueBrowsePage } = await import(
-        "@/providers/mtg/catalogueBrowse"
-      );
-      resetCatalogueCardsCache();
-      clearMtgCatalogueBrowseCache();
-      clearLocalPrintsIndexSingletons("mtg");
-      const sqlCold = await ms(() =>
-        listMtgCatalogueBrowsePage({
-          langs: ["en"],
-          offset: 0,
-          limit: 48,
-        }),
+  it("SQL page is fast; warm listCatalogueCards stays interactive", async () => {
+    const { listMtgCatalogueBrowsePage } =
+      await import("@/providers/mtg/catalogueBrowse");
+    resetCatalogueCardsCache();
+    clearMtgCatalogueBrowseCache();
+    clearLocalPrintsIndexSingletons("mtg");
+    const sqlCold = await ms(() =>
+      listMtgCatalogueBrowsePage({
+        langs: ["en"],
+        offset: 0,
+        limit: 48,
+      }),
+    );
+    const warm = await ms(() =>
+      listCatalogueCards({
+        pack: "mtg",
+        preferLang: "en",
+        locales: "preferred",
+        limit: 48,
+      }),
+    );
+    const missingWarm = await ms(() =>
+      listCatalogueCards({
+        pack: "mtg",
+        preferLang: "en",
+        locales: "preferred",
+        missingArtOnly: true,
+        limit: 48,
+      }),
+    );
+    expect(sqlCold).toBeLessThan(3_000);
+    expect(warm).toBeLessThan(3_000);
+    expect(missingWarm).toBeLessThan(5_000);
+
+    console.log(
+      `mtg sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms missingArt=${missingWarm.toFixed(0)}ms`,
+    );
+  }, 120_000);
+});
+
+describe.skipIf(!hasPokemonSealed)(
+  "bench listCatalogueProducts pokemon",
+  () => {
+    afterEach(() => {
+      resetCatalogueProductsCache();
+    });
+
+    it("cold then warm for sealed browse", async () => {
+      resetCatalogueProductsCache();
+      const cold = await ms(() =>
+        listCatalogueProducts({ pack: "pokemon", limit: 48 }),
       );
       const warm = await ms(() =>
-        listCatalogueCards({
-          pack: "mtg",
-          preferLang: "en",
-          locales: "preferred",
-          limit: 48,
-        }),
+        listCatalogueProducts({ pack: "pokemon", limit: 48 }),
       );
-      const missingWarm = await ms(() =>
-        listCatalogueCards({
-          pack: "mtg",
-          preferLang: "en",
-          locales: "preferred",
-          missingArtOnly: true,
-          limit: 48,
-        }),
-      );
-      expect(sqlCold).toBeLessThan(3_000);
-      expect(warm).toBeLessThan(3_000);
-      expect(missingWarm).toBeLessThan(5_000);
-      // eslint-disable-next-line no-console -- bench visibility
+      // skipDiskFinalize + role-URL reuse: warm must be cheap; cold under old ~227s.
+      expect(cold).toBeLessThan(30_000);
+      expect(warm).toBeLessThan(2_000);
+
       console.log(
-        `mtg sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms missingArt=${missingWarm.toFixed(0)}ms`,
+        `pokemon sealed cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
       );
-    },
-    120_000,
-  );
-});
+    });
+  },
+);
 
-describe.skipIf(!hasPokemonSealed)("bench listCatalogueProducts pokemon", () => {
-  afterEach(() => {
-    resetCatalogueProductsCache();
-  });
+describe.skipIf(!hasLorcanaSealed)(
+  "bench listCatalogueProducts lorcana",
+  () => {
+    afterEach(() => {
+      resetCatalogueProductsCache();
+    });
 
-  it("cold then warm for sealed browse", async () => {
-    resetCatalogueProductsCache();
-    const cold = await ms(() =>
-      listCatalogueProducts({ pack: "pokemon", limit: 48 }),
-    );
-    const warm = await ms(() =>
-      listCatalogueProducts({ pack: "pokemon", limit: 48 }),
-    );
-    // skipDiskFinalize + role-URL reuse: warm must be cheap; cold under old ~227s.
-    expect(cold).toBeLessThan(30_000);
-    expect(warm).toBeLessThan(2_000);
-    // eslint-disable-next-line no-console -- bench visibility
-    console.log(
-      `pokemon sealed cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
-    );
-  });
-});
+    it("cold then warm for sealed browse", async () => {
+      resetCatalogueProductsCache();
+      const cold = await ms(() =>
+        listCatalogueProducts({ pack: "lorcana", limit: 48 }),
+      );
+      const warm = await ms(() =>
+        listCatalogueProducts({ pack: "lorcana", limit: 48 }),
+      );
+      expect(cold).toBeLessThan(15_000);
+      expect(warm).toBeLessThan(2_000);
 
-describe.skipIf(!hasLorcanaSealed)("bench listCatalogueProducts lorcana", () => {
-  afterEach(() => {
-    resetCatalogueProductsCache();
-  });
-
-  it("cold then warm for sealed browse", async () => {
-    resetCatalogueProductsCache();
-    const cold = await ms(() =>
-      listCatalogueProducts({ pack: "lorcana", limit: 48 }),
-    );
-    const warm = await ms(() =>
-      listCatalogueProducts({ pack: "lorcana", limit: 48 }),
-    );
-    expect(cold).toBeLessThan(15_000);
-    expect(warm).toBeLessThan(2_000);
-    // eslint-disable-next-line no-console -- bench visibility
-    console.log(
-      `lorcana sealed cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
-    );
-  });
-});
+      console.log(
+        `lorcana sealed cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
+      );
+    });
+  },
+);

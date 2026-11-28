@@ -100,13 +100,8 @@ export function parseNarutoTcgCardsDetail(
 ): NarutoTcgCardsEntry | null {
   const h1 = html.match(/<h1[^>]*>([^<]+)<\/h1>/i)?.[1]?.trim();
   const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() ?? "";
-  const name =
-    h1 ||
-    title.replace(/\s*[—|].*$/, "").trim() ||
-    slug;
-  const og = html.match(
-    /property="og:image"\s+content="([^"]+)"/i,
-  )?.[1];
+  const name = h1 || title.replace(/\s*[—|].*$/, "").trim() || slug;
+  const og = html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1];
   const imgPaths = [
     ...(og ? [og.replace(ORIGIN, "")] : []),
     ...Array.from(html.matchAll(/\/images\/cards\/[A-Za-z0-9._-]+\.webp/g)).map(
@@ -126,7 +121,10 @@ export function parseNarutoTcgCardsDetail(
 }
 
 function normalizePrintedRef(raw: string): string | null {
-  const m = raw.trim().toUpperCase().match(/^([A-Z]{1,3})-?(\d{1,4})$/);
+  const m = raw
+    .trim()
+    .toUpperCase()
+    .match(/^([A-Z]{1,3})-?(\d{1,4})$/);
   if (!m) return null;
   return canonicalNarutoCardgameCollector(
     `${m[1]!.toLowerCase()}${m[2]!.padStart(3, "0")}`,

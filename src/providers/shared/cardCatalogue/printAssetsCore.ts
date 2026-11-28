@@ -39,17 +39,14 @@ export function normalizePrintAssetColumns(
       asText(row.imageUrl) ??
       null,
     back:
-      asText(row.back) ??
-      asText(row.back_url) ??
-      asText(row.backUrl) ??
-      null,
+      asText(row.back) ?? asText(row.back_url) ?? asText(row.backUrl) ?? null,
   };
 }
 
 /** Column names present on `print_assets` for one open db. */
-export function printAssetsColumnNames(
-  db: { prepare: (sql: string) => { all: () => unknown[] } },
-): Set<string> {
+export function printAssetsColumnNames(db: {
+  prepare: (sql: string) => { all: () => unknown[] };
+}): Set<string> {
   try {
     const rows = db.prepare(`PRAGMA table_info(print_assets)`).all() as {
       name?: string;

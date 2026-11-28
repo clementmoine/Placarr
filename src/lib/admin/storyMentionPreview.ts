@@ -61,7 +61,9 @@ export async function resolveStoryMentionPreview(input: {
       limit: 24,
     });
     const hit =
-      page.products.find((row) => row.slug.toLowerCase() === id.toLowerCase()) ??
+      page.products.find(
+        (row) => row.slug.toLowerCase() === id.toLowerCase(),
+      ) ??
       page.products[0] ??
       null;
     if (!hit) return base;
@@ -83,9 +85,7 @@ export async function resolveStoryMentionPreview(input: {
     limit: 24,
   });
   const hit =
-    page.cards.find(
-      (row) => row.printKey.toLowerCase() === id.toLowerCase(),
-    ) ??
+    page.cards.find((row) => row.printKey.toLowerCase() === id.toLowerCase()) ??
     page.cards.find((row) =>
       row.printKey.toLowerCase().includes(id.toLowerCase().split(":").pop()!),
     ) ??

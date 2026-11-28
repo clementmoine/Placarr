@@ -164,8 +164,7 @@ export function lorcanaPromoChecklistSeries(
 
   const setNames = options?.setNames ?? readLorcastSetNameMap();
   const lorcastLabel = lorcastSetDisplayName(code, setNames);
-  const label =
-    lorcastLabel ?? structural?.label ?? prettyPromoCodeLabel(code);
+  const label = lorcastLabel ?? structural?.label ?? prettyPromoCodeLabel(code);
 
   return { id, code, label, sortKey };
 }

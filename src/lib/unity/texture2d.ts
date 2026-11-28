@@ -111,10 +111,7 @@ export function webglAstcFormat(format: number): string | null {
  * Preferred WebGL S3TC format name for a Unity TextureFormat + color space.
  * Caller still probes extensions — sRGB name needs `s3tc_srgb`.
  */
-export function webglS3tcFormat(
-  format: number,
-  srgb: boolean,
-): string | null {
+export function webglS3tcFormat(format: number, srgb: boolean): string | null {
   if (format === TextureFormat.DXT1) {
     return srgb
       ? "COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT"
@@ -174,7 +171,11 @@ export function bgraToRgba(data: Buffer): Buffer {
 }
 
 /** Flip vertically (UnityPy/Pillow origin vs ASTC block dump). */
-export function flipRgbaVertical(rgba: Buffer, width: number, height: number): Buffer {
+export function flipRgbaVertical(
+  rgba: Buffer,
+  width: number,
+  height: number,
+): Buffer {
   const stride = width * 4;
   const out = Buffer.allocUnsafe(rgba.length);
   for (let y = 0; y < height; y++) {
@@ -275,7 +276,11 @@ export function decodeTextureFormat(
   }
   if (format === TextureFormat.RGBA32) {
     const bytes = width * height * 4;
-    return flipRgbaVertical(Buffer.from(data.subarray(0, bytes)), width, height);
+    return flipRgbaVertical(
+      Buffer.from(data.subarray(0, bytes)),
+      width,
+      height,
+    );
   }
   const block = ASTC_BLOCK[format];
   if (block == null) {
@@ -307,10 +312,7 @@ export function dxtMipByteSize(
 ): number {
   const block = Math.ceil(width / 4) * Math.ceil(height / 4);
   if (format === TextureFormat.DXT1) return block * 8;
-  if (
-    format === TextureFormat.DXT5 ||
-    format === TextureFormat.BC7
-  ) {
+  if (format === TextureFormat.DXT5 || format === TextureFormat.BC7) {
     return block * 16;
   }
   return 0;
@@ -541,7 +543,8 @@ export function pixelsFromTextureObject(
   if (!sd?.path || sd.size == null) return null;
   const size = Number(sd.size);
   const offset = Number(sd.offset ?? 0);
-  if (!Number.isFinite(size) || size <= 0 || !Number.isFinite(offset)) return null;
+  if (!Number.isFinite(size) || size <= 0 || !Number.isFinite(offset))
+    return null;
   const blob = resolveBlobFromMap(resourceBlobs, String(sd.path));
   if (!blob || offset + size > blob.byteLength) return null;
   return blob.subarray(offset, offset + size);

@@ -248,11 +248,7 @@ export async function harvestColekaLeclercFacesForSet(
   const stagingCards = readStagingListingCards(staging, setCode);
   const cdnCards = cardsFromCdnLedger(setCode);
   // Live pages + browser dumps (`listing-N.html` / `listing-nbpp.html`) + CDN.
-  const cards = mergeCardsByNumber(
-    ...pageCards,
-    ...stagingCards,
-    cdnCards,
-  );
+  const cards = mergeCardsByNumber(...pageCards, ...stagingCards, cdnCards);
   if (!cards.length) {
     return { setCode, cards: 0, ok: 0, skip: 0, fail: 0, pages: pagesOk };
   }

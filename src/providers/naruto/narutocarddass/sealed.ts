@@ -88,9 +88,9 @@ import {
 import starterBoxAccessoriesJson from "./curated/sources/starter-box-accessories.json";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
-const official = readNarutoCarddassSyncedSource("carddass-official-products.json");
-
-
+const official = readNarutoCarddassSyncedSource(
+  "carddass-official-products.json",
+);
 
 // --- from volumeOfficialProducts.ts ---
 
@@ -216,8 +216,6 @@ export function volumeOfficialProducts(): VolumeOfficialSpec[] {
  * Map tin-box / site promo JPEGs (NI-PR##) into `cards/promo/fr/pr0NN/`.
  * Used paths are **moved** out of staging (cards = catalogue; staging = leftovers).
  */
-
-
 
 export type TinPromoMap = {
   /** Collector id under cards/, e.g. pr011 */
@@ -361,9 +359,7 @@ export function materializeTinBoxPromos(root?: string): {
  * n'entrent pas dans `products-index.json`.
  */
 
-
 // ─── starter box accessories ────────────────────────────────────
-
 
 export function starterBoxAccessoriesLedger() {
   return starterBoxAccessoriesJson;
@@ -371,7 +367,11 @@ export function starterBoxAccessoriesLedger() {
 
 export function starterBoxAccessories(setCode: string) {
   const code = setCode.toLowerCase();
-  if (!(starterBoxAccessoriesJson.sku.attestedSets as readonly string[]).includes(code)) {
+  if (
+    !(starterBoxAccessoriesJson.sku.attestedSets as readonly string[]).includes(
+      code,
+    )
+  ) {
     return null;
   }
   return {
@@ -379,8 +379,10 @@ export function starterBoxAccessories(setCode: string) {
     livretDeJeu: starterBoxAccessoriesJson.sku.livretDeJeu,
     plateauDeJeu: starterBoxAccessoriesJson.sku.plateauDeJeu,
     jetons: starterBoxAccessoriesJson.sku.jetons,
-    jetonNarutoAmongTokens: starterBoxAccessoriesJson.sku.jetonNarutoAmongTokens,
-    livretCartesACollectionner: starterBoxAccessoriesJson.sku.livretCartesACollectionner,
+    jetonNarutoAmongTokens:
+      starterBoxAccessoriesJson.sku.jetonNarutoAmongTokens,
+    livretCartesACollectionner:
+      starterBoxAccessoriesJson.sku.livretCartesACollectionner,
   };
 }
 
@@ -952,7 +954,9 @@ export const NARUTO_SEALED_SKUS: readonly NarutoSealedSpec[] = [
     declaredCardCount: 6,
   },
   ...colekaEnCcgNewDisplays().map((row) => enCcgDisplay(row.set, row.title)),
-  ...goatMintDisplayPackshots().map((row) => enCcgDisplay(row.setCode, row.title)),
+  ...goatMintDisplayPackshots().map((row) =>
+    enCcgDisplay(row.setCode, row.title),
+  ),
   ...bandaiFrUsDriveNewEnDisplays().map((row) => ({
     ...enCcgDisplay(row.set, row.title),
     // Drive album is the attestation; Coleka cover path is empty for s7–s12.
@@ -1113,9 +1117,7 @@ export const NARUTO_SEALED_SKUS: readonly NarutoSealedSpec[] = [
     name: "Display Série 28",
     stagingFile: "display-s28.png",
     stagingKind: "wrappers",
-    packshots: [
-      { stagingFile: "set-cover.webp", stagingKind: "coleka-s28" },
-    ],
+    packshots: [{ stagingFile: "set-cover.webp", stagingKind: "coleka-s28" }],
     lang: "EN",
     declaredCardCount: null,
   },
@@ -1330,7 +1332,11 @@ function shopPackshotRows(): readonly { slug: string; staging: string }[] {
   for (const row of rows) {
     const slug = "slug" in row ? row.slug : null;
     const staging = "staging" in row ? row.staging : null;
-    if (typeof slug === "string" && slug.trim() && typeof staging === "string") {
+    if (
+      typeof slug === "string" &&
+      slug.trim() &&
+      typeof staging === "string"
+    ) {
       out.push({ slug, staging });
     }
   }

@@ -97,11 +97,7 @@ export function tcgCardsCardListPaths(site: TcgCardsSite): string[] {
     }
   } else {
     // Shared Symfony routes on OP / Lorcana / … even when not in site.lists.
-    for (const suffix of [
-      "francaises",
-      "anglaises",
-      "japonaises",
-    ] as const) {
+    for (const suffix of ["francaises", "anglaises", "japonaises"] as const) {
       paths.add(`/cards/liste-cartes-${suffix}`);
     }
   }
@@ -118,9 +114,7 @@ export function tcgCardsProbeUrlsForTypeLabel(
   const base = staticOrigin.replace(/\/$/, "");
   const segment = slugifyTcgCardsTypeLabel(label);
   if (!segment) return [];
-  const urls = new Set<string>([
-    `${base}/cards/common/back-${segment}.webp`,
-  ]);
+  const urls = new Set<string>([`${base}/cards/common/back-${segment}.webp`]);
   const local = localBackSlugFromCdnSegment(segment);
   if (local && local !== segment) {
     urls.add(`${base}/cards/common/back-${local}.webp`);

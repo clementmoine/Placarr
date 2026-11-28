@@ -74,12 +74,17 @@ import {
         width: info.width,
         height: info.height,
       };
-      expect(probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height)).toEqual({
+      expect(
+        probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height),
+      ).toEqual({
         cols: 1,
         rows: 2,
       });
       expect(
-        inferKayouLenticularGrid(entry({ set: "t4w4", card: "nr.hr.121" }), probe),
+        inferKayouLenticularGrid(
+          entry({ set: "t4w4", card: "nr.hr.121" }),
+          probe,
+        ),
       ).toEqual({ cols: 1, rows: 2 });
     });
 
@@ -104,7 +109,11 @@ import {
       ).toBeNull();
       expect(
         inferKayouLenticularCropProfile(
-          entry({ set: "t4w1", card: "nr.hr.003", langs: { en: { artW: 282, artH: 411 } } }),
+          entry({
+            set: "t4w1",
+            card: "nr.hr.003",
+            langs: { en: { artW: 282, artH: 411 } },
+          }),
           { cols: 1, rows: 2 },
         ),
       ).toBeNull();
@@ -156,9 +165,14 @@ import {
         width: info.width,
         height: info.height,
       };
-      expect(probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height)).toBeNull();
       expect(
-        inferKayouLenticularGrid(entry({ set: "t4w1", card: "nr.hr.003" }), probe),
+        probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height),
+      ).toBeNull();
+      expect(
+        inferKayouLenticularGrid(
+          entry({ set: "t4w1", card: "nr.hr.003" }),
+          probe,
+        ),
       ).toBeNull();
       const scanCrop = inferKayouScanCrop(
         entry({ set: "t4w1", card: "nr.hr.003" }),
@@ -184,7 +198,9 @@ import {
         height: info.height,
       };
       expect(kayouScanIsLenticularStrip(probe.width, probe.height)).toBe(false);
-      expect(probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height)).toEqual({
+      expect(
+        probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height),
+      ).toEqual({
         cols: 1,
         rows: 2,
       });
@@ -203,7 +219,8 @@ import {
     it("leaves t4w1 Hinata (nr.hr.040) non-lenticular when probed", async () => {
       const sharp = (await import("sharp")).default;
       const { readFileSync, existsSync } = await import("node:fs");
-      const art = "data/naruto/kayou/cards/en/t4w1/nr.hr.040/art.narutocards.webp";
+      const art =
+        "data/naruto/kayou/cards/en/t4w1/nr.hr.040/art.narutocards.webp";
       if (!existsSync(art)) return;
 
       const { data, info } = await sharp(readFileSync(art))
@@ -215,9 +232,14 @@ import {
         width: info.width,
         height: info.height,
       };
-      expect(probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height)).toBeNull();
       expect(
-        inferKayouLenticularGrid(entry({ set: "t4w1", card: "nr.hr.040" }), probe),
+        probeKayouStackedStripGrid(probe.rgba, probe.width, probe.height),
+      ).toBeNull();
+      expect(
+        inferKayouLenticularGrid(
+          entry({ set: "t4w1", card: "nr.hr.040" }),
+          probe,
+        ),
       ).toBeNull();
     });
 
@@ -256,8 +278,7 @@ import {
       const { readFileSync, existsSync } = await import("node:fs");
 
       for (const card of ["nrss.hr.017", "nrss.hr.018"] as const) {
-        const art =
-          `data/naruto/kayou/cards/newyeargiftbox/en/${card}/art.narutocards.webp`;
+        const art = `data/naruto/kayou/cards/newyeargiftbox/en/${card}/art.narutocards.webp`;
         if (!existsSync(art)) continue;
 
         const { data, info } = await sharp(readFileSync(art))
@@ -324,7 +345,10 @@ import {
         { y0: 235, y1: 434 },
       ]);
       expect(kayouRowSeamWhiteFraction(rgba, w, h, h / 2)).toBeGreaterThan(0.9);
-      expect(probeKayouStackedStripGrid(rgba, w, h)).toEqual({ cols: 1, rows: 2 });
+      expect(probeKayouStackedStripGrid(rgba, w, h)).toEqual({
+        cols: 1,
+        rows: 2,
+      });
     });
 
     it("returns null for one continuous portrait face", () => {
@@ -352,7 +376,10 @@ import {
         { y0: 154, y1: 296 },
         { y0: 316, y1: 434 },
       ]);
-      expect(probeKayouStackedStripGrid(rgba, w, h)).toEqual({ cols: 1, rows: 3 });
+      expect(probeKayouStackedStripGrid(rgba, w, h)).toEqual({
+        cols: 1,
+        rows: 3,
+      });
     });
 
     it("classifies real t4w1 Isobu as single-face and t4w4 strip as 1×2", async () => {
@@ -373,13 +400,18 @@ import {
 
       const isobu =
         "data/naruto/kayou/cards/en/t4w1/nr.hr.003/art.narutocards.webp";
-      const dual = "data/naruto/kayou/cards/en/t4w4/nr.hr.121/art.narutocards.webp";
+      const dual =
+        "data/naruto/kayou/cards/en/t4w4/nr.hr.121/art.narutocards.webp";
       if (!existsSync(isobu) || !existsSync(dual)) return;
 
       const iso = await load(isobu);
       const strip = await load(dual);
-      expect(probeKayouStackedStripGrid(iso.rgba, iso.width, iso.height)).toBeNull();
-      expect(probeKayouStackedStripGrid(strip.rgba, strip.width, strip.height)).toEqual({
+      expect(
+        probeKayouStackedStripGrid(iso.rgba, iso.width, iso.height),
+      ).toBeNull();
+      expect(
+        probeKayouStackedStripGrid(strip.rgba, strip.width, strip.height),
+      ).toEqual({
         cols: 1,
         rows: 2,
       });
@@ -388,7 +420,8 @@ import {
     it("does not treat t4w1 Hinata (nr.hr.040) as lenticular", async () => {
       const sharp = (await import("sharp")).default;
       const { readFileSync, existsSync } = await import("node:fs");
-      const art = "data/naruto/kayou/cards/en/t4w1/nr.hr.040/art.narutocards.webp";
+      const art =
+        "data/naruto/kayou/cards/en/t4w1/nr.hr.040/art.narutocards.webp";
       if (!existsSync(art)) return;
 
       const { data, info } = await sharp(readFileSync(art))
@@ -429,8 +462,7 @@ import {
       const { readFileSync, existsSync } = await import("node:fs");
 
       async function load(card: string) {
-        const path =
-          `data/naruto/kayou/cards/newyeargiftbox/en/${card}/art.narutocards.webp`;
+        const path = `data/naruto/kayou/cards/newyeargiftbox/en/${card}/art.narutocards.webp`;
         if (!existsSync(path)) return null;
         const { data, info } = await sharp(readFileSync(path))
           .ensureAlpha()
@@ -455,7 +487,8 @@ import {
     it("detects t4w5 Team 7 (nr.hr.163) as 1×2", async () => {
       const sharp = (await import("sharp")).default;
       const { readFileSync, existsSync } = await import("node:fs");
-      const art = "data/naruto/kayou/cards/en/t4w5/nr.hr.163/art.narutocards.webp";
+      const art =
+        "data/naruto/kayou/cards/en/t4w5/nr.hr.163/art.narutocards.webp";
       if (!existsSync(art)) return;
 
       const { data, info } = await sharp(readFileSync(art))
@@ -565,9 +598,9 @@ import {
       expect(
         kayouScanIsRotatedLandscape(257, 361, "SS-HR", "nr.ss.hr.011"),
       ).toBe(true);
-      expect(
-        kayouScanIsRotatedLandscape(257, 361, "HR", "nr.ss.hr.020"),
-      ).toBe(true);
+      expect(kayouScanIsRotatedLandscape(257, 361, "HR", "nr.ss.hr.020")).toBe(
+        true,
+      );
     });
 
     it("keeps t4w6 MR portrait waves upright (not NRZ08-style pivot)", () => {
@@ -577,23 +610,39 @@ import {
 
     it("keeps t2w7 nrb07 character MRs portrait (~268×378 CapsuleCorp)", () => {
       expect(
-        kayouScanIsRotatedLandscape(268, 378, "MR", "nrb07.mr.069", "Naruto Uzumaki"),
+        kayouScanIsRotatedLandscape(
+          268,
+          378,
+          "MR",
+          "nrb07.mr.069",
+          "Naruto Uzumaki",
+        ),
       ).toBe(false);
       expect(
-        kayouScanIsRotatedLandscape(268, 377, "MR", "nrb07.mr.072", "Kakashi Hatake"),
+        kayouScanIsRotatedLandscape(
+          268,
+          377,
+          "MR",
+          "nrb07.mr.072",
+          "Kakashi Hatake",
+        ),
       ).toBe(false);
     });
 
     it("still flags NRZ08 compact MR pivots as rotated landscape", () => {
-      expect(kayouScanIsRotatedLandscape(186, 264, "MR", "nrz08.mr.003")).toBe(true);
+      expect(kayouScanIsRotatedLandscape(186, 264, "MR", "nrz08.mr.003")).toBe(
+        true,
+      );
     });
 
     it("flags Ninja Age cc.r / cc.sr / wedding mr.*s as rotated landscape", () => {
       expect(kayouScanIsRotatedLandscape(257, 357, "R", "cc.r.001")).toBe(true);
-      expect(kayouScanIsRotatedLandscape(257, 362, "SR", "cc.sr.024")).toBe(true);
-      expect(
-        kayouScanIsRotatedLandscape(257, 357, "CC-R", "nr.cc.r.001"),
-      ).toBe(true);
+      expect(kayouScanIsRotatedLandscape(257, 362, "SR", "cc.sr.024")).toBe(
+        true,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 357, "CC-R", "nr.cc.r.001")).toBe(
+        true,
+      );
       expect(
         kayouScanIsRotatedLandscape(257, 366, "CC-SR", "nr.cc.sr.001"),
       ).toBe(true);
@@ -603,31 +652,59 @@ import {
     });
 
     it("keeps Ninja Age character cc.mr.001–005 portrait", () => {
-      expect(kayouScanIsRotatedLandscape(257, 361, "MR", "cc.mr.001")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(257, 360, "MR", "cc.mr.002")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(257, 361, "MR", "cc.mr.005")).toBe(false);
+      expect(kayouScanIsRotatedLandscape(257, 361, "MR", "cc.mr.001")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 360, "MR", "cc.mr.002")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 361, "MR", "cc.mr.005")).toBe(
+        false,
+      );
     });
 
     it("keeps other Ninja Age cc tiers portrait despite shared scan size", () => {
-      expect(kayouScanIsRotatedLandscape(257, 363, "PTR", "cc.ptr.001")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(257, 361, "QR", "cc.qr.001")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(257, 363, "SP", "cc.sp.001")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(257, 362, "SSR", "cc.ssr.001")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(257, 361, "UR", "cc.ur.001")).toBe(false);
+      expect(kayouScanIsRotatedLandscape(257, 363, "PTR", "cc.ptr.001")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 361, "QR", "cc.qr.001")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 363, "SP", "cc.sp.001")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 362, "SSR", "cc.ssr.001")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 361, "UR", "cc.ur.001")).toBe(
+        false,
+      );
     });
 
     it("auto-manages all cc.* index flags so stale cc.ptr/qr marks clear", () => {
       expect(
-        kayouEntryUsesRotatedLandscapeHeuristic({ card: "cc.mr.001", rarity: "MR" }),
+        kayouEntryUsesRotatedLandscapeHeuristic({
+          card: "cc.mr.001",
+          rarity: "MR",
+        }),
       ).toBe(true);
       expect(
-        kayouEntryUsesRotatedLandscapeHeuristic({ card: "nr.cc.r.001", rarity: "CC-R" }),
+        kayouEntryUsesRotatedLandscapeHeuristic({
+          card: "nr.cc.r.001",
+          rarity: "CC-R",
+        }),
       ).toBe(true);
       expect(
-        kayouEntryUsesRotatedLandscapeHeuristic({ card: "cc.ptr.001", rarity: "PTR" }),
+        kayouEntryUsesRotatedLandscapeHeuristic({
+          card: "cc.ptr.001",
+          rarity: "PTR",
+        }),
       ).toBe(true);
       expect(
-        kayouEntryUsesRotatedLandscapeHeuristic({ card: "cc.r.001", rarity: "R" }),
+        kayouEntryUsesRotatedLandscapeHeuristic({
+          card: "cc.r.001",
+          rarity: "R",
+        }),
       ).toBe(true);
     });
 
@@ -663,31 +740,58 @@ import {
 
     it("keeps character R cards portrait despite CDN scan size", () => {
       expect(
-        kayouScanIsRotatedLandscape(400, 564, "R", "nr.r.001", "Naruto Uzumaki"),
+        kayouScanIsRotatedLandscape(
+          400,
+          564,
+          "R",
+          "nr.r.001",
+          "Naruto Uzumaki",
+        ),
       ).toBe(false);
     });
 
     it("flags t4w7 PR-060 compact pivot scan as rotated landscape", () => {
-      expect(kayouScanIsRotatedLandscape(216, 304, "PR", "nrz07.pr.060")).toBe(true);
+      expect(kayouScanIsRotatedLandscape(216, 304, "PR", "nrz07.pr.060")).toBe(
+        true,
+      );
     });
 
     it("flags attested CDN catalogue promo pivots as rotated landscape", () => {
-      expect(kayouScanIsRotatedLandscape(400, 562, "PR", "nr.pr.058")).toBe(true);
-      expect(kayouScanIsRotatedLandscape(400, 568, "PR", "nr.pr.060")).toBe(true);
-      expect(kayouScanIsRotatedLandscape(400, 562, "PR", "nr.pr.070")).toBe(true);
+      expect(kayouScanIsRotatedLandscape(400, 562, "PR", "nr.pr.058")).toBe(
+        true,
+      );
+      expect(kayouScanIsRotatedLandscape(400, 568, "PR", "nr.pr.060")).toBe(
+        true,
+      );
+      expect(kayouScanIsRotatedLandscape(400, 562, "PR", "nr.pr.070")).toBe(
+        true,
+      );
     });
 
     it("keeps other catalogue nr.pr.* promos portrait (compact + CDN)", () => {
-      expect(kayouScanIsRotatedLandscape(257, 361, "PR", "nr.pr.001")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(257, 361, "PR", "nr.pr.046")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(400, 564, "PR", "nr.pr.055")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(400, 564, "PR", "nr.pr.059")).toBe(false);
-      expect(kayouScanIsRotatedLandscape(400, 561, "PR", "nr.pr.071")).toBe(false);
+      expect(kayouScanIsRotatedLandscape(257, 361, "PR", "nr.pr.001")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(257, 361, "PR", "nr.pr.046")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(400, 564, "PR", "nr.pr.055")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(400, 564, "PR", "nr.pr.059")).toBe(
+        false,
+      );
+      expect(kayouScanIsRotatedLandscape(400, 561, "PR", "nr.pr.071")).toBe(
+        false,
+      );
     });
 
     it("auto-clears stale nr.pr.* landscape flags", () => {
       expect(
-        kayouEntryUsesRotatedLandscapeHeuristic({ card: "nr.pr.001", rarity: "PR" }),
+        kayouEntryUsesRotatedLandscapeHeuristic({
+          card: "nr.pr.001",
+          rarity: "PR",
+        }),
       ).toBe(true);
     });
 

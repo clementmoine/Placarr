@@ -22,7 +22,9 @@ export type PackCompositionCoverage = {
 };
 
 export function packCompositionCoverageForEntries(
-  products: Readonly<Record<string, SealedProductEntry>> | readonly SealedProductEntry[],
+  products:
+    | Readonly<Record<string, SealedProductEntry>>
+    | readonly SealedProductEntry[],
 ): PackCompositionCoverage {
   const rows = Array.isArray(products) ? products : Object.values(products);
   let lotterySkuCount = 0;

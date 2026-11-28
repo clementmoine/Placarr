@@ -100,7 +100,9 @@ describe("isLooseDiscShelfPresentation", () => {
     expect(isLooseDiscShelfPresentation("loose", "games", "gb")).toBe(false);
     expect(isLooseDiscShelfPresentation("loose", "games", "gba")).toBe(false);
     expect(isLooseDiscShelfPresentation("loose", "games", "n64")).toBe(false);
-    expect(isLooseDiscShelfPresentation("loose", "games", "switch")).toBe(false);
+    expect(isLooseDiscShelfPresentation("loose", "games", "switch")).toBe(
+      false,
+    );
     expect(isLooseDiscShelfPresentation("loose", "games", "ds")).toBe(false);
     expect(isLooseDiscShelfPresentation("loose", "games", null)).toBe(false);
   });

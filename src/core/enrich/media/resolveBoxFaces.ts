@@ -40,14 +40,7 @@ export type ResolvedBoxFaces =
       spine?: string;
     };
 
-const REGION_PREFERENCE: LocaleRegion[] = [
-  "fr",
-  "eu",
-  "wor",
-  "uk",
-  "us",
-  "jp",
-];
+const REGION_PREFERENCE: LocaleRegion[] = ["fr", "eu", "wor", "uk", "us", "jp"];
 
 type RankedCandidate = {
   url: string;

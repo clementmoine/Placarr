@@ -95,7 +95,8 @@ export const narutoshippudenModule = {
         "price" as const,
       ]),
     ],
-    notes: `${shippudenBaseModule.info.notes ?? ""} Prix : Suruga-ya yen used (ledger).`.trim(),
+    notes:
+      `${shippudenBaseModule.info.notes ?? ""} Prix : Suruga-ya yen used (ledger).`.trim(),
   },
   refreshBarcodePriceOffers: async (ctx: BarcodePriceRefreshContext) => {
     const { refreshSurugaShippudenYenPriceOffers } = await import(

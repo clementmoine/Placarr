@@ -10,17 +10,13 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 
-import {
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 
 export const DECKCARDMANIA_ORIGIN = "https://www.deckcardmania.com";
 export const DECKCARDMANIA_IDF = 3;
 /** Hub listing for Dragon Ball grandes séries (idd=125). */
-export const DECKCARDMANIA_HUB =
-  `${DECKCARDMANIA_ORIGIN}/?pag=cid508&idf=${DECKCARDMANIA_IDF}&idd=125`;
+export const DECKCARDMANIA_HUB = `${DECKCARDMANIA_ORIGIN}/?pag=cid508&idf=${DECKCARDMANIA_IDF}&idd=125`;
 
 /**
  * Attested Dragon Ball albums under idf=3 (user-curated crawl list).
@@ -35,20 +31,10 @@ const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 export type DeckcardmaniaLine =
-  | "jcc-serie"
-  | "jcc-sp"
-  | "jcc-promo"
-  | "super-serie"
-  | "dbs-cg"
-  | "other";
+  "jcc-serie" | "jcc-sp" | "jcc-promo" | "super-serie" | "dbs-cg" | "other";
 
 export type DeckcardmaniaGalleryKind =
-  | "packshot"
-  | "dos"
-  | "liste"
-  | "exemple"
-  | "named"
-  | "other";
+  "packshot" | "dos" | "liste" | "exemple" | "named" | "other";
 
 export type DeckcardmaniaGalleryImage = {
   title: string;
@@ -131,7 +117,9 @@ function decodeEntities(raw: string): string {
 }
 
 function stripTags(html: string): string {
-  return decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+  return decodeEntities(html.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -140,9 +128,10 @@ function stripTags(html: string): string {
  * SP → sp ; Promo → promo. DBS Super Card Game / Zenzu → null.
  * DCM typo « Tim box » (idm=248) = Tin box métal Bandai — même setHint.
  */
-export function extractSetHintFromDeckcardmaniaTitle(
-  title: string,
-): { setHint: string | null; line: DeckcardmaniaLine } {
+export function extractSetHintFromDeckcardmaniaTitle(title: string): {
+  setHint: string | null;
+  line: DeckcardmaniaLine;
+} {
   const t = title.replace(/\s+/g, " ").trim();
   if (/super\s+card\s+game/i.test(t) || /\bDBS\b.*\bCard\s+Game\b/i.test(t)) {
     return { setHint: null, line: "dbs-cg" };
@@ -204,7 +193,9 @@ export function normalizeDeckcardmaniaPrinted(
     if (!Number.isFinite(n) || n < 1) return null;
     if (db[2]) {
       if (!opts.allowArtVariants) return null;
-      const letter = deckcardmaniaArtLetterFromIndex(Number.parseInt(db[2]!, 10));
+      const letter = deckcardmaniaArtLetterFromIndex(
+        Number.parseInt(db[2]!, 10),
+      );
       if (!letter) return null;
       return `D-${n}${letter}`;
     }
@@ -215,7 +206,9 @@ export function normalizeDeckcardmaniaPrinted(
   if (dArt) {
     if (!opts.allowArtVariants) return null;
     const n = Number.parseInt(dArt[1]!, 10);
-    const letter = deckcardmaniaArtLetterFromIndex(Number.parseInt(dArt[2]!, 10));
+    const letter = deckcardmaniaArtLetterFromIndex(
+      Number.parseInt(dArt[2]!, 10),
+    );
     if (!Number.isFinite(n) || n < 1 || !letter) return null;
     return `D-${n}${letter}`;
   }
@@ -255,7 +248,8 @@ export function parseDeckcardmaniaPrintedList(
       (full, a, b) => {
         const lo = Number.parseInt(a, 10);
         const hi = Number.parseInt(b, 10);
-        if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi < lo) return full;
+        if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi < lo)
+          return full;
         if (hi - lo > 200) return full;
         return Array.from(
           { length: hi - lo + 1 },
@@ -267,7 +261,10 @@ export function parseDeckcardmaniaPrintedList(
 
   const out: string[] = [];
   const seen = new Set<string>();
-  const tokens = text.split(/[,;]/).map((t) => t.trim()).filter(Boolean);
+  const tokens = text
+    .split(/[,;]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
   const normOpts = { allowArtVariants: opts.allowArtVariants === true };
   for (const token of tokens) {
     const cleaned = token
@@ -307,7 +304,9 @@ export function parseDeckcardmaniaPrintedList(
 /**
  * Full Super Série pool from the fiche body (`DB001…` or `Liste des cartes:`).
  */
-export function extractDeckcardmaniaSuperSerieChecklist(html: string): string[] {
+export function extractDeckcardmaniaSuperSerieChecklist(
+  html: string,
+): string[] {
   const liste = html.match(
     /Liste\s+des\s+cartes\s*:?\s*([\s\S]+?)(?:Exemple|Deck\s+de|Booster|Avis\s+des|$)/i,
   );
@@ -318,8 +317,7 @@ export function extractDeckcardmaniaSuperSerieChecklist(html: string): string[] 
     // otherwise steal the checklist start from the real pool (`DB256…`).
     const afterHoloList = afterHolo.replace(/^[\s\S]*?<\/div>/i, "");
     const dbStart = afterHoloList.search(/\bDB\s*[-_]?\s*\d/i);
-    const fromDb =
-      dbStart >= 0 ? afterHoloList.slice(dbStart) : afterHoloList;
+    const fromDb = dbStart >= 0 ? afterHoloList.slice(dbStart) : afterHoloList;
     blob =
       fromDb.split(/Exemple\s+de|Avis\s+des|Deck\s+de|Booster\s+de/i)[0] ??
       fromDb;
@@ -400,9 +398,7 @@ function extractBandaiRange(html: string): string | null {
 }
 
 function extractReleaseText(html: string): string | null {
-  const m = html.match(
-    /Premi[eè]re\s+parution\s*:\s*<\/b>\s*([^<\n]+)/i,
-  );
+  const m = html.match(/Premi[eè]re\s+parution\s*:\s*<\/b>\s*([^<\n]+)/i);
   return m ? stripTags(m[1]!).trim() || null : null;
 }
 
@@ -443,7 +439,10 @@ export function parseDeckcardmaniaAlbumHtml(
   };
 
   const packshotRel = html.match(
-    new RegExp(`(?:src|href)=["'](files/${DECKCARDMANIA_IDF}/${idm}b\\.(?:jpe?g|png|gif))["']`, "i"),
+    new RegExp(
+      `(?:src|href)=["'](files/${DECKCARDMANIA_IDF}/${idm}b\\.(?:jpe?g|png|gif))["']`,
+      "i",
+    ),
   );
   const packshotAbs = packshotRel
     ? deckcardmaniaAbsoluteFileUrl(packshotRel[1]!)
@@ -530,8 +529,7 @@ export function buildDeckcardmaniaLedger(
     observed,
     ingest: "set-fiches",
     crawl: true,
-    note:
-      "Fiches set (pas un dump face-par-face). Packshot files/3/{idm}b.jpg + galerie _iNb.jpg. Listes Cartes Rares / Holographiques (D-###) pour JCC FR. Super Séries : checklist DB### → membership print_sets ssN (reprints partN). Faces sample uniquement quand title/alt nomme clairement une carte (Carte SP01 / D-###). DBS CG / Zenzu = hors corpus.",
+    note: "Fiches set (pas un dump face-par-face). Packshot files/3/{idm}b.jpg + galerie _iNb.jpg. Listes Cartes Rares / Holographiques (D-###) pour JCC FR. Super Séries : checklist DB### → membership print_sets ssN (reprints partN). Faces sample uniquement quand title/alt nomme clairement une carte (Carte SP01 / D-###). DBS CG / Zenzu = hors corpus.",
     hub: DECKCARDMANIA_HUB,
     listed: sorted.length,
     albums: sorted,
@@ -594,7 +592,13 @@ export async function fetchDeckcardmaniaAlbums(
 /** Live harvest → rewrite curated ledger. */
 export async function harvestDbsJccDeckcardmania(
   opts: { idms?: readonly number[]; delayMs?: number } = {},
-): Promise<{ albums: number; rares: number; holos: number; named: number; path: string }> {
+): Promise<{
+  albums: number;
+  rares: number;
+  holos: number;
+  named: number;
+  path: string;
+}> {
   const albums = await fetchDeckcardmaniaAlbums(opts.idms, {
     delayMs: opts.delayMs,
   });

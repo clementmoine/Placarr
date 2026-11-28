@@ -111,4 +111,3 @@ describe("narutocarddass provider hooks", () => {
     expect(story?.url).toContain("kana.fr");
   });
 });
-

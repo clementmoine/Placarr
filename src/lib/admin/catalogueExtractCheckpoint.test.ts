@@ -35,11 +35,10 @@ describe("catalogueExtractCheckpoint", () => {
       "scrape,dbscards",
     ]);
     expect(
-      catalogueExtractSkipArgs(["scrape", "unknown", "faces"], [
-        "scrape",
-        "dbscards",
-        "faces",
-      ]),
+      catalogueExtractSkipArgs(
+        ["scrape", "unknown", "faces"],
+        ["scrape", "dbscards", "faces"],
+      ),
     ).toEqual(["--skip", "scrape,faces"]);
   });
 });

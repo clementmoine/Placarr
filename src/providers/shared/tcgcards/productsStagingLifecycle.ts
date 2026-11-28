@@ -5,12 +5,7 @@
  * Sync suivant : même hash → 0 crawl même si staging vide.
  */
 
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { packLogsDir } from "@/lib/packPaths";
@@ -94,7 +89,8 @@ export function promoteAndPurgeTcgCardsProductsStaging(opts: {
   keepLedgerTimestamp?: boolean;
 }): { purged: boolean; contentHash: string | null } {
   const staging =
-    opts.stagingDir ?? tcgCardsProductsStagingDir(opts.packId, opts.stagingFolder);
+    opts.stagingDir ??
+    tcgCardsProductsStagingDir(opts.packId, opts.stagingFolder);
   const productsPath = path.join(staging, "products.json");
   if (!existsSync(productsPath)) {
     // Already purged — durable may still hold the graph.
@@ -104,7 +100,10 @@ export function promoteAndPurgeTcgCardsProductsStaging(opts: {
     );
     if (!existsSync(durable)) return { purged: false, contentHash: null };
     const contentHash = tcgCardsProductsContentHash(durable);
-    if (opts.keepLedgerTimestamp && tcgCardsProductsLedgerFresh(opts.packId, contentHash)) {
+    if (
+      opts.keepLedgerTimestamp &&
+      tcgCardsProductsLedgerFresh(opts.packId, contentHash)
+    ) {
       purgeStagingArtefact(staging);
       return { purged: true, contentHash };
     }
@@ -122,7 +121,10 @@ export function promoteAndPurgeTcgCardsProductsStaging(opts: {
     stagingFolder: opts.stagingFolder,
     stagingDir: staging,
   });
-  if (opts.keepLedgerTimestamp && tcgCardsProductsLedgerFresh(opts.packId, contentHash)) {
+  if (
+    opts.keepLedgerTimestamp &&
+    tcgCardsProductsLedgerFresh(opts.packId, contentHash)
+  ) {
     purgeStagingArtefact(staging);
     return { purged: true, contentHash };
   }

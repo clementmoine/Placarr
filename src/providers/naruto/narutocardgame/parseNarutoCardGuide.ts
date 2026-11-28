@@ -63,8 +63,7 @@ export function parseNarutoCardGuideListing(
 ): NarutoCardGuideCard[] {
   const out: NarutoCardGuideCard[] = [];
   const seen = new Set<string>();
-  const re =
-    /<article\b[^>]*\bdata-card-item\b[^>]*>[\s\S]*?<\/article>/gi;
+  const re = /<article\b[^>]*\bdata-card-item\b[^>]*>[\s\S]*?<\/article>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(html)) !== null) {
     const tile = m[0] ?? "";
@@ -84,7 +83,10 @@ export function parseNarutoCardGuideListing(
 }
 
 function normalizePrintedRef(raw: string): string | null {
-  const m = raw.trim().toUpperCase().match(/^([A-Z]{1,3})-?(\d{1,4})$/);
+  const m = raw
+    .trim()
+    .toUpperCase()
+    .match(/^([A-Z]{1,3})-?(\d{1,4})$/);
   if (!m) return null;
   return canonicalNarutoCardgameCollector(
     `${m[1]!.toLowerCase()}${m[2]!.padStart(3, "0")}`,

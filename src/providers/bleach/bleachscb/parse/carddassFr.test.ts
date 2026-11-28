@@ -51,7 +51,13 @@ describe("bleachscb parseCarddassFr", () => {
     expect(exclusive15?.localRel).toMatch(/promos\/Promo-15\.gif$/);
     expect(
       existsSync(
-        path.join(bleachScbCuratedDir(), "sources", "wayback", "promos", "Promo-1.gif"),
+        path.join(
+          bleachScbCuratedDir(),
+          "sources",
+          "wayback",
+          "promos",
+          "Promo-1.gif",
+        ),
       ),
     ).toBe(true);
     expect(

@@ -53,10 +53,7 @@ function formatBytes(n: number | null, fr: boolean): string {
   return `${(n / (1024 * 1024)).toFixed(1)} ${fr ? "Mo" : "MB"}`;
 }
 
-const KIND_LABELS: Record<
-  PackDocumentKind,
-  { fr: string; en: string }
-> = {
+const KIND_LABELS: Record<PackDocumentKind, { fr: string; en: string }> = {
   rulebook: { fr: "Règles", en: "Rulebook" },
   set_notes: { fr: "Notes de set", en: "Set notes" },
   checklist: { fr: "Checklist", en: "Checklist" },
@@ -85,13 +82,7 @@ function documentThumbSrc(doc: PackDocumentRow): string | null {
   return `/api/admin/pack-documents/thumb?pack=${encodeURIComponent(doc.packId)}&path=${encodeURIComponent(doc.relativePath)}`;
 }
 
-function DocumentCardArt({
-  doc,
-  fr,
-}: {
-  doc: PackDocumentRow;
-  fr: boolean;
-}) {
+function DocumentCardArt({ doc, fr }: { doc: PackDocumentRow; fr: boolean }) {
   const [failed, setFailed] = useState(false);
   const src = documentThumbSrc(doc);
 
@@ -156,15 +147,17 @@ export function PackDocumentsPanel({
     placeholderData: keepPreviousData,
   });
 
+  const availableLocales = data?.availableLocales;
+  const documents = data?.documents;
   const langs = useMemo(() => {
-    if (data?.availableLocales?.length) {
-      return [...data.availableLocales].sort((a, b) => a.localeCompare(b));
+    if (availableLocales?.length) {
+      return [...availableLocales].sort((a, b) => a.localeCompare(b));
     }
     const set = new Set<string>();
-    for (const doc of data?.documents ?? []) set.add(doc.lang);
+    for (const doc of documents ?? []) set.add(doc.lang);
     if (lang !== "all") set.add(lang);
     return [...set].sort((a, b) => a.localeCompare(b));
-  }, [data?.availableLocales, data?.documents, lang]);
+  }, [availableLocales, documents, lang]);
 
   const kinds = data?.kinds?.length ? data.kinds : PACK_DOCUMENT_KINDS;
 
@@ -284,12 +277,22 @@ export function PackDocumentsPanel({
                     )}
                   </div>
                   <div className="flex gap-1 pt-0.5">
-                    <Button asChild size="sm" variant="outline" className="h-7 px-2 text-[10px]">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2 text-[10px]"
+                    >
                       <a href={openHref} target="_blank" rel="noreferrer">
                         {fr ? "Ouvrir" : "Open"}
                       </a>
                     </Button>
-                    <Button asChild size="sm" variant="ghost" className="h-7 w-7 px-0">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 px-0"
+                    >
                       <a
                         href={doc.sourceUrl}
                         target="_blank"
@@ -299,9 +302,7 @@ export function PackDocumentsPanel({
                             ? `Source : ${doc.sourceUrl}`
                             : `Source: ${doc.sourceUrl}`
                         }
-                        aria-label={
-                          fr ? "Ouvrir la source" : "Open source"
-                        }
+                        aria-label={fr ? "Ouvrir la source" : "Open source"}
                       >
                         <ExternalLink className="size-3.5" />
                       </a>

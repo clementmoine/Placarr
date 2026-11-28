@@ -1,12 +1,7 @@
 /**
  * Seed Yu-Gi-Oh! local catalogue from ScanFlip FR (titles + faces).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
@@ -66,10 +61,12 @@ function legacyYugiohScanflipLedgerPath(): string {
   return path.join(packStagingDir(YUGIOH_PACK_ID), "scanflip", LEDGER);
 }
 
-export async function harvestYugiohScanflip(opts: {
-  maxPages?: number;
-  languages?: string[];
-} = {}): Promise<{ cards: number; path: string; totalCount: number }> {
+export async function harvestYugiohScanflip(
+  opts: {
+    maxPages?: number;
+    languages?: string[];
+  } = {},
+): Promise<{ cards: number; path: string; totalCount: number }> {
   const { cards, totalCount } = await harvestScanflipCards(SCANFLIP_EXPLORER, {
     languages: opts.languages ?? ["fr_FR"],
     maxPages: opts.maxPages,
@@ -109,7 +106,9 @@ function loadLedger(): ScanflipCardRow[] {
       };
       const cards = raw.cards ?? [];
       if (p === legacyYugiohScanflipLedgerPath() && cards.length) {
-        mkdirSync(path.dirname(yugiohScanflipLedgerPath()), { recursive: true });
+        mkdirSync(path.dirname(yugiohScanflipLedgerPath()), {
+          recursive: true,
+        });
         writeFileSync(yugiohScanflipLedgerPath(), readFileSync(p));
       }
       return cards;

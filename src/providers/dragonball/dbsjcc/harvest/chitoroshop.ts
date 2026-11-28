@@ -10,10 +10,7 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 
-import {
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 
 const COLLECTION =
@@ -137,9 +134,7 @@ export function extractSetHintFromChitoroshopProduct(
     product.handle ?? "",
   ].join("\n");
 
-  const part = text.match(
-    /(?:\(|\b)(?:part|series)\s*(\d{1,2})\b/i,
-  );
+  const part = text.match(/(?:\(|\b)(?:part|series)\s*(\d{1,2})\b/i);
   if (part) {
     const n = Number.parseInt(part[1]!, 10);
     if (Number.isFinite(n) && n >= 1 && n <= 10) return `part${n}`;
@@ -169,7 +164,10 @@ export function extractEnTitleFromChitoroshopProduct(
 }
 
 function partRank(setCode: string): number {
-  const m = setCode.trim().toLowerCase().match(/^part(\d+)$/);
+  const m = setCode
+    .trim()
+    .toLowerCase()
+    .match(/^part(\d+)$/);
   if (m) return Number.parseInt(m[1]!, 10);
   if (setCode === "promo") return 100;
   if (setCode === "sp") return 101;
@@ -194,7 +192,12 @@ function preferUngrouped(
  *   ambiguous (multiple ungrouped prints at the preferred rank).
  */
 function numberBase(raw: string): string {
-  return raw.trim().toLowerCase().replace(/[a-z]+$/i, "") || raw.trim().toLowerCase();
+  return (
+    raw
+      .trim()
+      .toLowerCase()
+      .replace(/[a-z]+$/i, "") || raw.trim().toLowerCase()
+  );
 }
 
 export function matchChitoroshopToDbsjccPrint(
@@ -234,7 +237,10 @@ export function matchChitoroshopToDbsjccPrint(
   }
 
   if (unique.length === 0) {
-    return { kind: "skip", reason: `no FR print for ${number} and no set hint` };
+    return {
+      kind: "skip",
+      reason: `no FR print for ${number} and no set hint`,
+    };
   }
 
   let bestRank = Infinity;

@@ -33,8 +33,9 @@ import {
 import { carddasJpCardlistCards } from "./parse/bandai";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
-const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.json");
-
+const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource(
+  "carddas-jp-double-illustrations.json",
+);
 
 // --- from narutoCardPath.ts ---
 
@@ -42,7 +43,6 @@ const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource("carddas-jp-dou
  * Naruto face paths: `cards/{lang}/{set}/{ni0001|n0001}/` — same contract as
  * every other TCG pack (`packCardDir`). Family is identity metadata only.
  */
-
 
 export type NarutoCardPathId = {
   family: NarutoCollectorFamily;
@@ -387,7 +387,8 @@ export function parseNarutoFaceDecision(
     const raw = JSON.parse(json) as FaceDecision;
     const file = raw?.[role]?.trim();
     if (!file || role !== "art") return null;
-    if (narutoFaceSourceOf(file) || NARUTO_SPECIAL_ART_RE.test(file)) return file;
+    if (narutoFaceSourceOf(file) || NARUTO_SPECIAL_ART_RE.test(file))
+      return file;
     return null;
   } catch {
     return null;
@@ -423,7 +424,6 @@ export function narutoDumpFaceRank(filename: string, _lang = "fr"): number {
 /**
  * Absolute card folder: `cards/{lang}/{set}/{diskId}` (universal pack layout).
  */
-
 
 export function narutoCardAbsDir(
   cardsDir: string,
@@ -492,8 +492,6 @@ export function listNarutoCardDirs(
  * Each dump is `art.<source>.<ext>` — never overwrite another source. The
  * displayed file is chosen afterwards (`promoteNarutoFace` / resolve re-rank).
  */
-
-
 
 // ─── marketplace padding detection ───────────────────────────────
 

@@ -40,7 +40,9 @@ import { readLorenzoneProductsLedger } from "./sealed";
     return root;
   }
 
-  const TINY_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const TINY_PNG = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  ]);
   /** Fake packshot large enough to pass `artLooksComplete` without a live download. */
   const STAGED_PNG = Buffer.concat([TINY_PNG, Buffer.alloc(600, 1)]);
 
@@ -50,10 +52,12 @@ import { readLorenzoneProductsLedger } from "./sealed";
       // LorenZone sealed inventory (2026-09): 2 KS1 displays + special packs +
       // Itachi starters + 4 Team Sets + SS2 display + Akatsuki display×2 + Design A×2.
       expect(ledger.products.length).toBe(15);
-      expect(ledger.products.every((row) => row.imageUrl.startsWith("https://"))).toBe(
+      expect(
+        ledger.products.every((row) => row.imageUrl.startsWith("https://")),
+      ).toBe(true);
+      expect(ledger.products.every((row) => Boolean(row.catalogueSetId))).toBe(
         true,
       );
-      expect(ledger.products.every((row) => Boolean(row.catalogueSetId))).toBe(true);
       const slugs = new Set(ledger.products.map((row) => row.slug));
       expect(slugs.has("display-konoha-shido-ch1-ed1-fr")).toBe(true);
       expect(slugs.has("display-konoha-shido-ch1-ed2-fr")).toBe(true);
@@ -61,7 +65,9 @@ import { readLorenzoneProductsLedger } from "./sealed";
       expect(slugs.has("team-set-konoha-shido-sakura")).toBe(true);
       expect(slugs.has("team-set-konoha-shido-sasuke")).toBe(true);
       expect(slugs.has("team-set-konoha-shido-kakashi")).toBe(true);
-      expect(slugs.has("special-pack-akatsuki-design-a-set3-ed1-fr")).toBe(true);
+      expect(slugs.has("special-pack-akatsuki-design-a-set3-ed1-fr")).toBe(
+        true,
+      );
       const bySet = new Map<string, number>();
       for (const row of ledger.products) {
         const id = row.catalogueSetId ?? "";
@@ -117,7 +123,8 @@ import { readLorenzoneProductsLedger } from "./sealed";
         writeFileSync(dest, STAGED_PNG);
       }
       const { ingestMythosSealedProducts } = await import("./sealed");
-      const { MYTHOS_KANA_BORUTO_TBV6_SLUG } = await import("./kanaMangaSealed");
+      const { MYTHOS_KANA_BORUTO_TBV6_SLUG } =
+        await import("./kanaMangaSealed");
       const report = await ingestMythosSealedProducts({ ledger: partial });
       // 2 LorenZone staged + 1 curated Kana Boruto TBV t.6 manga insert
       expect(report.written).toBe(3);
@@ -132,9 +139,11 @@ import { readLorenzoneProductsLedger } from "./sealed";
       expect(kana).toBeDefined();
       expect(kana!.kind).toBe("special");
       expect(kana!.name).toMatch(/Boruto/i);
-      expect(kana!.guaranteedPrints?.some((p) => p.printKey === "mythos:ks1promo-0133-vv2")).toBe(
-        true,
-      );
+      expect(
+        kana!.guaranteedPrints?.some(
+          (p) => p.printKey === "mythos:ks1promo-0133-vv2",
+        ),
+      ).toBe(true);
     });
   });
 }

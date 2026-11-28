@@ -25,7 +25,10 @@ function indexLooksFresh(packId: string): ProductVisualIndexFile | null {
   const productsRoot = packSealedProductsDir(packId);
   try {
     const indexMtime = statSync(indexPath).mtimeMs;
-    if (existsSync(productsRoot) && statSync(productsRoot).mtimeMs > indexMtime) {
+    if (
+      existsSync(productsRoot) &&
+      statSync(productsRoot).mtimeMs > indexMtime
+    ) {
       return null;
     }
   } catch {

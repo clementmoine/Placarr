@@ -80,9 +80,7 @@ export function ItemTradeLinks({
   const links = tradesQuery.data?.links ?? [];
   const candidates = useMemo(() => {
     const rows = searchQuery.data ?? [];
-    return rows
-      .filter((row) => row.id && row.id !== itemId)
-      .slice(0, 8);
+    return rows.filter((row) => row.id && row.id !== itemId).slice(0, 8);
   }, [searchQuery.data, itemId]);
 
   return (
@@ -105,7 +103,9 @@ export function ItemTradeLinks({
       {tradesQuery.isLoading ? (
         <Loader2 className="size-4 animate-spin text-muted-foreground" />
       ) : links.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("items.trade.empty")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("items.trade.empty")}
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {links.map((link) => {

@@ -35,10 +35,7 @@ describe("synthesizeTcgdexImageBase", () => {
 describe("tcgdexImageCandidates", () => {
   it("orders webp → png → jpg, then the other quality", () => {
     expect(
-      tcgdexImageCandidates(
-        "https://assets.tcgdex.net/fr/base/base3/1",
-        "low",
-      ),
+      tcgdexImageCandidates("https://assets.tcgdex.net/fr/base/base3/1", "low"),
     ).toEqual([
       "https://assets.tcgdex.net/fr/base/base3/1/low.webp",
       "https://assets.tcgdex.net/fr/base/base3/1/low.png",
@@ -61,12 +58,8 @@ describe("tcgdexDisplayCandidates", () => {
     const chain = tcgdexDisplayCandidates(
       "https://assets.tcgdex.net/fr/base/base3/1/low.webp",
     );
-    expect(chain[0]).toBe(
-      "https://assets.tcgdex.net/fr/base/base3/1/low.webp",
-    );
-    expect(chain[1]).toBe(
-      "https://assets.tcgdex.net/fr/base/base3/1/low.png",
-    );
+    expect(chain[0]).toBe("https://assets.tcgdex.net/fr/base/base3/1/low.webp");
+    expect(chain[1]).toBe("https://assets.tcgdex.net/fr/base/base3/1/low.png");
     expect(
       nextTcgdexDisplayUrl(
         "https://assets.tcgdex.net/fr/base/base3/1/low.webp",
@@ -85,12 +78,8 @@ describe("tcgdexDisplayCandidates", () => {
     const chain = tcgdexDisplayCandidates(
       "https://assets.tcgdex.net/fr/ex/ex5/53/high.webp",
     );
-    expect(chain[0]).toBe(
-      "https://assets.tcgdex.net/fr/ex/ex5/53/high.webp",
-    );
-    expect(chain).toContain(
-      "https://assets.tcgdex.net/en/ex/ex5/53/high.webp",
-    );
+    expect(chain[0]).toBe("https://assets.tcgdex.net/fr/ex/ex5/53/high.webp");
+    expect(chain).toContain("https://assets.tcgdex.net/en/ex/ex5/53/high.webp");
     expect(
       chain.indexOf("https://assets.tcgdex.net/en/ex/ex5/53/high.webp"),
     ).toBeGreaterThan(0);

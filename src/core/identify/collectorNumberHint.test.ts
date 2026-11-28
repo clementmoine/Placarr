@@ -41,9 +41,7 @@ describe("parseCollectorNumberHint", () => {
 
   it("matches zero-padded One Piece BT01 printKeys", () => {
     const hint = parseCollectorNumberHint("BT01-015");
-    expect(
-      printKeyMatchesCollectorHint("onepiece:bt01-015", hint!),
-    ).toBe(true);
+    expect(printKeyMatchesCollectorHint("onepiece:bt01-015", hint!)).toBe(true);
   });
 
   it("returns null on empty noise", () => {
@@ -65,15 +63,15 @@ describe("printKeyMatchesCollectorHint", () => {
   it("matches DBS TB2-045 despite OCR zero-stripping", () => {
     const hint = parseCollectorNumberHint("TB2-045 SR");
     expect(hint?.needle).toBe("tb2-45");
-    expect(
-      printKeyMatchesCollectorHint("dbscg:tb2-045", hint!, "045"),
-    ).toBe(true);
+    expect(printKeyMatchesCollectorHint("dbscg:tb2-045", hint!, "045")).toBe(
+      true,
+    );
     expect(
       printKeyMatchesCollectorHint("dbscg:tb2-045-spr", hint!, "045-spr"),
     ).toBe(true);
-    expect(
-      printKeyMatchesCollectorHint("dbscg:tb2-044", hint!, "044"),
-    ).toBe(false);
+    expect(printKeyMatchesCollectorHint("dbscg:tb2-044", hint!, "044")).toBe(
+      false,
+    );
   });
 
   it("requireSet keeps Felicia on set 2, not every 107", () => {

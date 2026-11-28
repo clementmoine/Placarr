@@ -27,7 +27,11 @@ import {
   type MangaNewsCardType,
 } from "./parse/catalogues";
 import { listNarutoCardDirs } from "./disk";
-import { type NarutoPrintRow, type NarutoTitleRow, loadNarutoCardsIndexFromSqlite } from "./indexStore";
+import {
+  type NarutoPrintRow,
+  type NarutoTitleRow,
+  loadNarutoCardsIndexFromSqlite,
+} from "./indexStore";
 import {
   facebookProductInsertCitationForNumber,
   kanaMangaInsertCitationForNumber,
@@ -35,10 +39,7 @@ import {
   uns3PromoDistributionCitationForNumber,
   narutoStoryFactsForPrint,
 } from "./sources/digCitations";
-import {
-  attestedPromoCitationUrl,
-  loadAttestedPromos,
-} from "./sources/promos";
+import { attestedPromoCitationUrl, loadAttestedPromos } from "./sources/promos";
 import { NARUTO_INDICATIVE_PRICE_SOURCE } from "./sources/priceSourceId";
 import { narutoIndicativeQuoteForPrint } from "./sources/prices";
 import {
@@ -101,12 +102,7 @@ export {
  * sort with that promo family so the booster number is not a twin tile.
  */
 export type NarutoCollectorFamily =
-  | "ninja"
-  | "jutsu"
-  | "mission"
-  | "client"
-  | "knight"
-  | "promo";
+  "ninja" | "jutsu" | "mission" | "client" | "knight" | "promo";
 
 export type NarutoCollectorId = {
   family: NarutoCollectorFamily;
@@ -763,7 +759,9 @@ export function isNarutoCatalogueSetCode(set: string): boolean {
 }
 
 /** JP Carddass volumes (`maki3` / 巻ノ参) — JA checklist / faces only. */
-export function isNarutoJapaneseVolumeSet(setCode: string | null | undefined): boolean {
+export function isNarutoJapaneseVolumeSet(
+  setCode: string | null | undefined,
+): boolean {
   return !!setCode && /^maki\d+$/i.test(setCode.trim());
 }
 
@@ -837,7 +835,8 @@ export function resolveNarutoLedgerPrintKeys(
   const diskLower = disk.toLowerCase();
   return existingPrints
     .filter(
-      (p) => (narutoDiskCardId(p.number) ?? p.number).toLowerCase() === diskLower,
+      (p) =>
+        (narutoDiskCardId(p.number) ?? p.number).toLowerCase() === diskLower,
     )
     .map((p) => p.printKey);
 }
@@ -967,9 +966,7 @@ export function expandNarutoPrintsToSetScoped(
   const out: NarutoPrintRow[] = [];
   const seen = new Set<string>();
   for (const p of prints) {
-    let sets = appearanceSetsOf(
-      p.setCodes?.length ? p.setCodes : [p.setCode],
-    )
+    let sets = appearanceSetsOf(p.setCodes?.length ? p.setCodes : [p.setCode])
       .map((s) => s.trim().toLowerCase())
       .filter((s) => isNarutoCatalogueSetCode(s));
     void filterPromo;
@@ -1047,7 +1044,6 @@ export function narutoNumbersEqual(a: string, b: string): boolean {
   return left != null && left === right;
 }
 
-
 // --- shared leaf type (owned by identity; search re-exports) ---
 
 export type NarutoPrintDetail = {
@@ -1099,8 +1095,6 @@ export function narutoDetailIsPrinted(
  * not emitted: the faces are scans, never a structured card database, and
  * inventing values would be worse than a shorter table.
  */
-
-
 
 /** Card families, as carddass.fr filed them (`cartes/5/ninjas/`, `tactique/`…). */
 const CARD_FAMILY: Record<string, string> = {
@@ -1240,8 +1234,7 @@ export function narutoSetLabel(
   }
   const entry = loadSets().sets?.[code];
   const cardIsEnCcg =
-    Boolean(card) &&
-    narutoCatalogueLineForCard(card!, setCode) === "en-ccg";
+    Boolean(card) && narutoCatalogueLineForCard(card!, setCode) === "en-ccg";
   const preferEnTitle = lang === "en" || cardIsEnCcg;
   if (preferEnTitle && entry?.enCcgTitle?.trim()) {
     return withNumberedSeries(entry.series, entry.enCcgTitle.trim(), "Series");
@@ -1299,7 +1292,8 @@ function tournamentTierLabel(
   if (shuriken === 2) return "Tournoi — top 5";
   if (shuriken === 3) return "Tournoi — vainqueur";
   const base = PROMO_CHANNEL_LABEL[channel];
-  if (base?.startsWith("Tournoi") || channel === "tournament") return base ?? null;
+  if (base?.startsWith("Tournoi") || channel === "tournament")
+    return base ?? null;
   return null;
 }
 
@@ -1588,7 +1582,6 @@ export function appearanceValueForJson(
   return clean;
 }
 
-
 /**
  * Si une langue a réellement été **imprimée sur carton** pour ce set.
  *
@@ -1653,7 +1646,6 @@ export function preferNarutoAppearanceSet(
  * Série 06 (cancelled FR) and the promos, for which no checklist has ever
  * existed. A handful of S6 names are attested from carddass.fr pre-prod art.
  */
-
 
 type OfficialCard = {
   name: string;
@@ -1769,7 +1761,6 @@ export function applyOfficialNames(
   return { titles: [...byKey.values()], replaced, added };
 }
 
-
 export type NarutoAppearancesFile = {
   generatedAt: string;
   appearances: Record<string, NarutoLangAppearances>;
@@ -1819,7 +1810,6 @@ export function writeNarutoAppearancesFile(
  * Cible : `pack_documents.appearances` dans `catalog.sqlite` (plusieurs sets
  * par langue quand Bandai liste le même numéro dans plusieurs séries).
  */
-
 
 type ChecklistFile = {
   sets?: Record<string, { ids?: readonly string[] }>;
@@ -1906,9 +1896,7 @@ function loadFrAbsentFromPrintedNumbers(): Set<string> {
   if (frAbsentFromPrintedNumbers) return frAbsentFromPrintedNumbers;
   const out = new Set<string>();
   try {
-    const checklist = JSON.parse(
-      readFileSync(checklistPath(), "utf8"),
-    ) as {
+    const checklist = JSON.parse(readFileSync(checklistPath(), "utf8")) as {
       absentFromPrintedChecklists?: { cards?: readonly string[] };
     };
     for (const id of checklist.absentFromPrintedChecklists?.cards ?? []) {
@@ -2049,7 +2037,6 @@ export function syncOfficialFrChecklistAppearances(packRoot: string): number {
   return changed;
 }
 
-
 /** Derived ledger path — shared with pipeline/coverage. */
 export function apacheIndexPath(): string {
   return path.join(dataRoot(), NARUTO_PACK_ID, "logs", "apache-index.json");
@@ -2080,8 +2067,6 @@ export function apacheIndexPath(): string {
  *
  *   Catalogue Sync --only known
  */
-
-
 
 /**
  * Non-replayable Naruto ledgers / faces live under `curated/` (git).
@@ -2114,7 +2099,6 @@ export function narutoCuratedSourcesDir(): string {
 export function narutoCuratedReconstructedProvenancePath(): string {
   return path.join(narutoCuratedSourcesDir(), "reconstructed-provenance.json");
 }
-
 
 export const KNOWN_SOURCES = [
   "carddass-fr-checklist",

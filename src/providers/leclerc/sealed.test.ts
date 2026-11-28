@@ -311,8 +311,8 @@ describe("leclerc sealed seed stubs", () => {
           : setCode === "sw17"
             ? 1
             : setCode === "marvel20"
-            ? 6
-            : 4;
+              ? 6
+              : 4;
       expect(index.products[`leclerc/${setCode}::pochette`]).toMatchObject({
         slug: "pochette",
         kind: "booster",

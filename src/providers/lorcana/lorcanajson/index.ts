@@ -30,10 +30,7 @@ import {
   LORCANA_EFFECT_PACK_ID,
   LORCANA_FULL_FOIL_MASK_URL,
 } from "@/effects/lorcana";
-import {
-  finishCssMap,
-  varnishCssMap,
-} from "@/effects/lorcana/cssRecipes";
+import { finishCssMap, varnishCssMap } from "@/effects/lorcana/cssRecipes";
 import { withPackCardUrls } from "@/effects/lorcana/packAssets";
 import type {
   MetadataAdapterContext,

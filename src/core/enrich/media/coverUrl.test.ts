@@ -228,12 +228,12 @@ describe("coverUrl eligibility", () => {
         url: "/assets/naruto/mythos/prints/ks1promo-0133-vv2-fr/face",
       },
     ];
-    expect(
-      isUrlEligibleDefaultCover(attachments[0]!.url, attachments),
-    ).toBe(false);
-    expect(
-      isUrlEligibleDefaultCover(attachments[1]!.url, attachments),
-    ).toBe(true);
+    expect(isUrlEligibleDefaultCover(attachments[0]!.url, attachments)).toBe(
+      false,
+    );
+    expect(isUrlEligibleDefaultCover(attachments[1]!.url, attachments)).toBe(
+      true,
+    );
   });
 });
 

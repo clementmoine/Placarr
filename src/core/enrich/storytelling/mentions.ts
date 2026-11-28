@@ -12,11 +12,9 @@ export type StoryMention = {
 };
 
 export type StoryBodySegment =
-  | { type: "text"; value: string }
-  | { type: "mention"; mention: StoryMention };
+  { type: "text"; value: string } | { type: "mention"; mention: StoryMention };
 
-const MENTION_RE =
-  /\[\[(print|sealed):([^\]|]+)\|([^\]]+)\]\]/gi;
+const MENTION_RE = /\[\[(print|sealed):([^\]|]+)\|([^\]]+)\]\]/gi;
 
 export function parseStoryMentions(body: string): StoryBodySegment[] {
   const raw = body ?? "";

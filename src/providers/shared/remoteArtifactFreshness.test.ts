@@ -23,8 +23,16 @@ describe("remoteArtifactFreshness", () => {
   it("matches remote validators by etag first", () => {
     expect(
       remoteArtifactUnchanged(
-        { url: "https://ex/a.zip", etag: '"v1"', lastModified: "Mon, 1 Jan 2024" },
-        { url: "https://ex/a.zip", etag: '"v1"', lastModified: "Tue, 2 Jan 2024" },
+        {
+          url: "https://ex/a.zip",
+          etag: '"v1"',
+          lastModified: "Mon, 1 Jan 2024",
+        },
+        {
+          url: "https://ex/a.zip",
+          etag: '"v1"',
+          lastModified: "Tue, 2 Jan 2024",
+        },
       ),
     ).toBe(true);
     expect(

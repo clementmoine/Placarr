@@ -53,6 +53,7 @@ import {
   readChecklistPrefs,
   writeChecklistPrefs,
 } from "@/lib/client/checklistPrefs";
+import { useHydrated } from "@/lib/client/hooks/useHydrated";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
 import { cn } from "@/lib/shared/utils";
@@ -69,12 +70,7 @@ import styles from "./checklist.module.css";
 import { Advice as AdvicePanel, type SetAdvice } from "./AdvicePanel";
 import { ChecklistHoverThumb } from "./ChecklistHoverThumb";
 
-type ChecklistCardPresence =
-  | "owned"
-  | "away"
-  | "virtual"
-  | "past"
-  | "missing";
+type ChecklistCardPresence = "owned" | "away" | "virtual" | "past" | "missing";
 
 type ChecklistPrint = {
   printKey: string;
@@ -255,10 +251,7 @@ function SetRow({
     showVirtual,
   };
   const displayOwned = checklistDisplayOwned(set, visibility);
-  const displayCompletion = checklistDisplayCompletion(
-    displayOwned,
-    set.total,
-  );
+  const displayCompletion = checklistDisplayCompletion(displayOwned, set.total);
 
   const rows = useMemo(() => {
     if (!shouldMountCards) return [];
@@ -267,8 +260,7 @@ function SetRow({
       visibles. Recherche : même pool (pas de contournement des filtres).
     */
     const asRow = (row: ChecklistPrint): ChecklistPrint => {
-      const presence =
-        row.presence ?? (row.owned ? "owned" : "missing");
+      const presence = row.presence ?? (row.owned ? "owned" : "missing");
       return {
         ...row,
         owned: presence === "owned",
@@ -334,10 +326,13 @@ function SetRow({
     if (primary && !out.includes(primary)) out.unshift(primary);
     return out;
   }, [set.iconUrl, set.iconUrls]);
+  const iconKey = iconCandidates.join("\0");
   const [iconIndex, setIconIndex] = useState(0);
-  useEffect(() => {
+  const [iconIndexFor, setIconIndexFor] = useState(iconKey);
+  if (iconIndexFor !== iconKey) {
+    setIconIndexFor(iconKey);
     setIconIndex(0);
-  }, [iconCandidates.join("\0")]);
+  }
   const iconSrc = iconCandidates[iconIndex] ?? null;
   return (
     <li className={styles.setRow}>
@@ -606,14 +601,17 @@ export default function ChecklistPage() {
   const [showZeroSealedExpectation, setShowZeroSealedExpectation] = useState(
     DEFAULT_CHECKLIST_PREFS.showZeroSealedExpectation,
   );
-  const [prefsReady, setPrefsReady] = useState(false);
   const [search, setSearch] = useState("");
   /** Déplie tous les sets le temps d'imprimer (sinon les cartes ne sont pas dans le DOM). */
   const [printing, setPrinting] = useState(false);
   const searchQuery = useMemo(() => normalizeChecklistQuery(search), [search]);
 
-  useEffect(() => {
+  /* Préférences relues (localStorage) après hydratation et à chaque étagère. */
+  const hydrated = useHydrated();
+  const [prefsLoadedFor, setPrefsLoadedFor] = useState<string | null>(null);
+  if (hydrated && prefsLoadedFor !== shelfId) {
     const prefs = readChecklistPrefs(shelfId);
+    setPrefsLoadedFor(shelfId);
     setShowOwned(prefs.showOwned);
     setShowAway(prefs.showAway);
     setShowPast(prefs.showPast);
@@ -624,8 +622,8 @@ export default function ChecklistPage() {
     setShowPrices(prefs.showPrices);
     setShowImputedPrices(prefs.showImputedPrices);
     setShowZeroSealedExpectation(prefs.showZeroSealedExpectation);
-    setPrefsReady(true);
-  }, [shelfId]);
+  }
+  const prefsReady = prefsLoadedFor === shelfId;
 
   useEffect(() => {
     if (!prefsReady || !shelfId) return;
@@ -690,14 +688,12 @@ export default function ChecklistPage() {
     Étagère vide : l'API n'a pas de langue dominante. On part sur la première
     annoncée (souvent `fr` pour Masters) pour ne pas mélanger les territoires.
   */
-  useEffect(() => {
-    if (language != null || !data?.languages?.length) return;
-    if (data.language) {
-      setLanguage(data.language);
-      return;
-    }
-    setLanguage(data.languages.includes("fr") ? "fr" : data.languages[0]!);
-  }, [data, language]);
+  if (language == null && data?.languages?.length) {
+    setLanguage(
+      data.language ??
+        (data.languages.includes("fr") ? "fr" : data.languages[0]!),
+    );
+  }
 
   const adviceBySet = useMemo(
     () => new Map((data?.advice ?? []).map((row) => [row.setId, row])),
@@ -709,17 +705,17 @@ export default function ChecklistPage() {
     [showOwned, showAway, showPast, showVirtual],
   );
 
+  const allSets = data?.sets;
   const filteredSets = useMemo(() => {
-    if (!data?.sets.length) return [];
-    if (!searchQuery) return data.sets;
-    return data.sets.filter((set) => {
+    if (!allSets?.length) return [];
+    if (!searchQuery) return allSets;
+    return allSets.filter((set) => {
       if (checklistTextMatches(searchQuery, set.label, set.group, set.id)) {
         return true;
       }
       const cards = set.cards?.length ? set.cards : set.missing;
       return cards.some((card) => {
-        const presence =
-          card.presence ?? (card.owned ? "owned" : "missing");
+        const presence = card.presence ?? (card.owned ? "owned" : "missing");
         if (!checklistMarkdownPresenceVisible(presence, visibilityPrefs))
           return false;
         return checklistTextMatches(
@@ -731,7 +727,7 @@ export default function ChecklistPage() {
         );
       });
     });
-  }, [data?.sets, searchQuery, visibilityPrefs]);
+  }, [allSets, searchQuery, visibilityPrefs]);
 
   const downloadMarkdown = useCallback(() => {
     if (!data) return;
@@ -874,17 +870,13 @@ export default function ChecklistPage() {
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuCheckboxItem
                     checked={showAway}
-                    onCheckedChange={(checked) =>
-                      setShowAway(checked === true)
-                    }
+                    onCheckedChange={(checked) => setShowAway(checked === true)}
                   >
                     {t("items.checklistShowAway")}
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuCheckboxItem
                     checked={showPast}
-                    onCheckedChange={(checked) =>
-                      setShowPast(checked === true)
-                    }
+                    onCheckedChange={(checked) => setShowPast(checked === true)}
                   >
                     {t("items.checklistShowPast")}
                   </DropdownMenuCheckboxItem>

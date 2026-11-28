@@ -30,13 +30,8 @@ import {
   useImageEdgeColors,
 } from "@/lib/client/hooks/useImageEdgeColors";
 
-import {
-  resolveSharedCardBackSkeleton,
-} from "@/core/render/foil";
-import {
-  isSealedFinish,
-  sealedBagOuterAspect,
-} from "@/core/render/sealedBag";
+import { resolveSharedCardBackSkeleton } from "@/core/render/foil";
+import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
 import {
   effectsRegistered,
   ensureEffects,
@@ -45,8 +40,7 @@ import {
 import { useArtFaceOrientation } from "@/lib/client/hooks/useArtFaceOrientation";
 
 const FoilCardImage = dynamic(
-  () =>
-    import("@/components/FoilCardImage").then((m) => m.FoilCardImage),
+  () => import("@/components/FoilCardImage").then((m) => m.FoilCardImage),
   { ssr: false },
 );
 import { getAspectRatio, faceDisplayAspect } from "@/lib/text/cardFormat";
@@ -214,8 +208,7 @@ function ItemCardInner(props: ItemCardProps) {
     printCardBackUrl: printVariant?.cardBackUrl,
     printKey: props.printKey,
     setCode: printVariant?.setCode,
-    effectPackId:
-      variantView.effectPackId ?? printVariant?.effectPack ?? null,
+    effectPackId: variantView.effectPackId ?? printVariant?.effectPack ?? null,
   });
 
   const foilMaskUrl = useMirroredCropMask(
@@ -388,10 +381,10 @@ function ItemCardInner(props: ItemCardProps) {
           )}
           {props.variant &&
             (variantView.foilMaskUrl || isSealedFinish(props.variant)) && (
-            <span className="text-[9px] font-black px-2 py-0.5 rounded-full border border-amber-300/40 bg-zinc-950/90 text-amber-200 shadow-sm">
-              ✦ {localizeFinishLabel(props.variant, t)}
-            </span>
-          )}
+              <span className="text-[9px] font-black px-2 py-0.5 rounded-full border border-amber-300/40 bg-zinc-950/90 text-amber-200 shadow-sm">
+                ✦ {localizeFinishLabel(props.variant, t)}
+              </span>
+            )}
           {absenceLabel && absenceBadge ? (
             <span
               className={cn(
@@ -440,63 +433,62 @@ function ItemCardInner(props: ItemCardProps) {
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
           </div>
         ) : (
-        <div
-          ref={artFrameRef}
-          className="relative h-full w-full overflow-hidden rounded-[inherit] bg-zinc-200 dark:bg-zinc-950"
-          style={
-            edgeColors && !foilMaskUrl
-              ? { background: edgeGradient(edgeColors) }
-              : undefined
-          }
-        >
-          {/* Bleeding the cover's own edges wins; the back only fills a frame
+          <div
+            ref={artFrameRef}
+            className="relative h-full w-full overflow-hidden rounded-[inherit] bg-zinc-200 dark:bg-zinc-950"
+            style={
+              edgeColors && !foilMaskUrl
+                ? { background: edgeGradient(edgeColors) }
+                : undefined
+            }
+          >
+            {/* Bleeding the cover's own edges wins; the back only fills a frame
               that has nothing else behind it. */}
-          {!(edgeColors && !foilMaskUrl) && (
-            <CardBackSkeleton
-              url={cardBackSkeletonUrl}
+            {!(edgeColors && !foilMaskUrl) && (
+              <CardBackSkeleton
+                url={cardBackSkeletonUrl}
+                faceQuarterTurns={displayQuarterTurns}
+                orientedAspect={aspectRatio}
+              />
+            )}
+            <OrientedMediaRotator
               faceQuarterTurns={displayQuarterTurns}
               orientedAspect={aspectRatio}
-            />
-          )}
-          <OrientedMediaRotator
-            faceQuarterTurns={displayQuarterTurns}
-            orientedAspect={aspectRatio}
-          >
-            {/* Main Cover Image */}
-            {!isMobile && foilMaskUrl ? (
-              <FoilCardImage
-                effectPack={variantView.effectPackId}
-                printKey={props.printKey}
-                title={name}
-                imageUrl={variantView.imageUrl ?? displayImageUrl}
-                alt={name}
-                finish={variantView.finish}
-                sealedBag={printVariant?.sealedBag}
-                materialName={variantView.materialName}
-                varnishType={variantView.varnishType}
-                cssFinishShaderId={variantView.shader?.id ?? null}
-                cssVarnishShaderId={variantView.varnish?.id ?? null}
-                lenticularGrid={variantView.lenticularGrid}
-                lenticularCropProfile={variantView.lenticularCropProfile}
-                scanCrop={variantView.scanCrop}
-                maskUrl={foilMaskUrl}
-                varnishMaskUrl={varnishMaskUrl}
-                varnishColor={variantView.varnishColor}
-                secondVarnishMaskUrl={secondVarnishMaskUrl}
-                secondVarnishColor={variantView.secondVarnishColor}
-                // Cover: TCG scans are ~tile ratio, and `contain` leaves a 1px
-                // letterbox whose edge bleed samples the print's white border.
-                fit="cover"
-                // Grids stay on CSS foil: WebGL is for the detail hero / fullscreen
-                // only (one context, readable art).
-                backend="css"
-                faceQuarterTurns={displayQuarterTurns}
-                // A wall of tiles each tipping under the cursor reads as the page
-                // squirming. The light still drifts, which is what marks the copy.
-                tilt={false}
-              />
-            ) : (
-              isSealedFinish(variantView.finish ?? props.variant) ? (
+            >
+              {/* Main Cover Image */}
+              {!isMobile && foilMaskUrl ? (
+                <FoilCardImage
+                  effectPack={variantView.effectPackId}
+                  printKey={props.printKey}
+                  title={name}
+                  imageUrl={variantView.imageUrl ?? displayImageUrl}
+                  alt={name}
+                  finish={variantView.finish}
+                  sealedBag={printVariant?.sealedBag}
+                  materialName={variantView.materialName}
+                  varnishType={variantView.varnishType}
+                  cssFinishShaderId={variantView.shader?.id ?? null}
+                  cssVarnishShaderId={variantView.varnish?.id ?? null}
+                  lenticularGrid={variantView.lenticularGrid}
+                  lenticularCropProfile={variantView.lenticularCropProfile}
+                  scanCrop={variantView.scanCrop}
+                  maskUrl={foilMaskUrl}
+                  varnishMaskUrl={varnishMaskUrl}
+                  varnishColor={variantView.varnishColor}
+                  secondVarnishMaskUrl={secondVarnishMaskUrl}
+                  secondVarnishColor={variantView.secondVarnishColor}
+                  // Cover: TCG scans are ~tile ratio, and `contain` leaves a 1px
+                  // letterbox whose edge bleed samples the print's white border.
+                  fit="cover"
+                  // Grids stay on CSS foil: WebGL is for the detail hero / fullscreen
+                  // only (one context, readable art).
+                  backend="css"
+                  faceQuarterTurns={displayQuarterTurns}
+                  // A wall of tiles each tipping under the cursor reads as the page
+                  // squirming. The light still drifts, which is what marks the copy.
+                  tilt={false}
+                />
+              ) : isSealedFinish(variantView.finish ?? props.variant) ? (
                 <SealedBagOverlay side="front">
                   <RemoteImage
                     src={displayImageUrl}
@@ -528,12 +520,11 @@ function ItemCardInner(props: ItemCardProps) {
                     ].join(" ")}
                   />
                 </div>
-              )
-            )}
-          </OrientedMediaRotator>
-          {/* subtle dark overlay gradient for title legibility */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
-        </div>
+              )}
+            </OrientedMediaRotator>
+            {/* subtle dark overlay gradient for title legibility */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+          </div>
         )
       ) : (
         /* Premium looking placeholder fallback */

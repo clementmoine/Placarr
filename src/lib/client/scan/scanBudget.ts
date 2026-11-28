@@ -33,7 +33,7 @@ export function createScanBudgetClock(): ScanBudgetClock {
   };
 }
 
-export function minIntervalMs(kind: "barcode"): number {
+export function minIntervalMs(_kind: "barcode"): number {
   return BARCODE_INTERVAL_MS;
 }
 

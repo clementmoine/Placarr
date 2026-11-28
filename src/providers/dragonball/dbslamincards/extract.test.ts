@@ -4,11 +4,7 @@ import { selectDbsLamincardsSteps } from "./extract";
 
 describe("selectDbsLamincardsSteps", () => {
   it("defaults to seed + faces + products", () => {
-    expect(selectDbsLamincardsSteps([])).toEqual([
-      "seed",
-      "faces",
-      "products",
-    ]);
+    expect(selectDbsLamincardsSteps([])).toEqual(["seed", "faces", "products"]);
   });
 
   it("honours --only / --skip / --offline", () => {

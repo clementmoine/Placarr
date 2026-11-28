@@ -70,10 +70,7 @@ import {
   getScanRuntime,
   isScanRuntimeReady,
 } from "@/lib/client/scan/scanRuntime";
-import {
-  releaseInfer,
-  tryAcquireInfer,
-} from "@/lib/client/scan/scanBudget";
+import { releaseInfer, tryAcquireInfer } from "@/lib/client/scan/scanBudget";
 import { pickSubjectAtNorm } from "@/lib/client/scan/subjectFocus";
 import {
   useScanPipeline,
@@ -461,7 +458,6 @@ export function UnifiedScanCapture({
   const subjectsRef = useRef<LiveSubjectHit[]>([]);
 
   const [live, setLive] = useState(false);
-  const [starting, setStarting] = useState(false);
   /** On-device engines (ORT / OCR / DINOv2) — not the camera permission. */
   const [enginesReady, setEnginesReady] = useState(() => isScanRuntimeReady());
   const enginesReadyRef = useRef(enginesReady);
@@ -470,9 +466,7 @@ export function UnifiedScanCapture({
   const [gateHint, setGateHint] = useState<QualityHint>("ok");
   const [identifyMiss, setIdentifyMiss] = useState(false);
   const [matches, setMatches] = useState<CardLiveMatch[]>([]);
-  const [productMatches, setProductMatches] = useState<ProductLiveMatch[]>(
-    [],
-  );
+  const [productMatches, setProductMatches] = useState<ProductLiveMatch[]>([]);
   const [stable, setStable] = useState<CardLiveMatch | null>(null);
   const [stableProduct, setStableProduct] = useState<ProductLiveMatch | null>(
     null,
@@ -510,9 +504,8 @@ export function UnifiedScanCapture({
   const [secondaryQuadsNorm, setSecondaryQuadsNorm] = useState<
     Array<Array<{ x: number; y: number }>>
   >([]);
-  const matchesFpRef = useRef("");
-
-  zoomRef.current = zoom;
+  /* Empreinte des derniers résultats montrés : un nouveau lot rouvre le panneau. */
+  const [shownMatchesFp, setShownMatchesFp] = useState("");
 
   const debugEnabled = useSyncExternalStore(
     subscribeScanDebug,
@@ -533,12 +526,9 @@ export function UnifiedScanCapture({
   }, []);
 
   useEffect(() => {
-    if (!active || isCameraUnavailable || isCheckingCamera) {
-      stopStream();
-      return;
-    }
+    // Inactif : le cleanup du passage actif précédent a déjà coupé le flux.
+    if (!active || isCameraUnavailable || isCheckingCamera) return;
     let cancelled = false;
-    setStarting(true);
     void (async () => {
       try {
         const stream =
@@ -565,8 +555,6 @@ export function UnifiedScanCapture({
           toast.error(t("scanner.error"));
           console.warn("[UnifiedScanCapture] camera", error);
         }
-      } finally {
-        if (!cancelled) setStarting(false);
       }
     })();
     return () => {
@@ -575,8 +563,10 @@ export function UnifiedScanCapture({
     };
   }, [active, isCameraUnavailable, isCheckingCamera, stopStream, t]);
 
+  // Fermeture du scanner (ou démontage) : la session repart de zéro.
   useEffect(() => {
-    if (!active) {
+    if (!active) return;
+    return () => {
       resetScanDebug();
       acceptRef.current = createAcceptState();
       adaptiveRef.current.reset();
@@ -597,7 +587,7 @@ export function UnifiedScanCapture({
       setPanel("camera");
       setReviewIndex(0);
       aimStartedRef.current = null;
-    }
+    };
   }, [active]);
 
   const recordSessionLock = useCallback(
@@ -641,7 +631,10 @@ export function UnifiedScanCapture({
         id: shelf.id,
         name: shelf.name,
         type: shelf.type,
-        slug: "slug" in shelf ? ((shelf as { slug?: string | null }).slug ?? null) : null,
+        slug:
+          "slug" in shelf
+            ? ((shelf as { slug?: string | null }).slug ?? null)
+            : null,
       }));
 
       setHydrations((prev) => ({
@@ -1538,14 +1531,8 @@ export function UnifiedScanCapture({
   // camera permission round-trip. Fail open so a download glitch never
   // traps the user on the preparing screen.
   useEffect(() => {
-    if (!active) return;
-    if (isScanRuntimeReady()) {
-      enginesReadyRef.current = true;
-      setEnginesReady(true);
-      return;
-    }
-    enginesReadyRef.current = false;
-    setEnginesReady(false);
+    // Déjà prêt (ou démarré par un autre écran) : `bootScanRuntime` résout vite.
+    if (!active || enginesReadyRef.current) return;
     let cancelled = false;
     void bootScanRuntime([])
       .catch(() => null)
@@ -1858,24 +1845,25 @@ export function UnifiedScanCapture({
   const reviewOpen = panel === "review";
   const resultsOpen = hasCardMatches && panel === "results" && !reviewOpen;
   const cameraCompact = resultsOpen || reviewOpen;
-  const reviewLock = reviewOpen ? sessionLocks[reviewIndex] ?? null : null;
+  const reviewLock = reviewOpen ? (sessionLocks[reviewIndex] ?? null) : null;
   const reviewHydrated = reviewLock ? hydrations[reviewLock.id] : null;
 
   const matchesFp = [
     ...matches.map((m) => `c:${m.printKey}`),
     ...productMatches.map((m) => `p:${m.productKey}`),
   ].join("|");
-  useEffect(() => {
+  const panelSyncKey = `${hasCardMatches}|${matchesFp}`;
+  const [panelSyncedFor, setPanelSyncedFor] = useState("");
+  if (panelSyncedFor !== panelSyncKey) {
+    setPanelSyncedFor(panelSyncKey);
     if (!hasCardMatches) {
-      matchesFpRef.current = "";
+      setShownMatchesFp("");
       setPanel("camera");
-      return;
-    }
-    if (matchesFp && matchesFp !== matchesFpRef.current) {
-      matchesFpRef.current = matchesFp;
+    } else if (matchesFp && matchesFp !== shownMatchesFp) {
+      setShownMatchesFp(matchesFp);
       setPanel("results");
     }
-  }, [hasCardMatches, matchesFp]);
+  }
 
   const overlayHint = scanOverlayHint(
     t,
@@ -1953,14 +1941,12 @@ export function UnifiedScanCapture({
             muted
             autoPlay
           />
-          {(starting || !live || !enginesReady) && (
+          {(!live || !enginesReady) && (
             <div
               className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center"
               role="status"
               aria-live="polite"
-              data-preparing={
-                !starting && live && !enginesReady ? "engines" : "camera"
-              }
+              data-preparing={live && !enginesReady ? "engines" : "camera"}
             >
               <span
                 className="inline-flex items-center gap-1.5"
@@ -1977,7 +1963,7 @@ export function UnifiedScanCapture({
                 />
               </span>
               <p className="text-xs text-white/75 leading-snug">
-                {starting || !live
+                {!live
                   ? t("scanner.cardCameraStarting")
                   : t("scanner.enginesPreparing")}
               </p>
@@ -2186,8 +2172,7 @@ export function UnifiedScanCapture({
               })}
               {matches.map((row, index) => {
                 const suggestedKey = stable?.printKey ?? matches[0]?.printKey;
-                const isBest =
-                  row.printKey === suggestedKey && !stableProduct;
+                const isBest = row.printKey === suggestedKey && !stableProduct;
                 return (
                   <button
                     key={`${row.printKey}:${row.lang}:${index}`}
@@ -2255,7 +2240,9 @@ export function UnifiedScanCapture({
       {reviewOpen && reviewLock ? (
         <div className="flex-1 min-h-0 flex flex-col bg-background text-foreground rounded-t-3xl overflow-hidden">
           <div className="px-4 pt-4 pb-2 space-y-1 shrink-0">
-            <p className="text-sm font-bold">{t("scanner.sessionReviewTitle")}</p>
+            <p className="text-sm font-bold">
+              {t("scanner.sessionReviewTitle")}
+            </p>
             <p className="text-xs text-muted-foreground">
               {t("scanner.sessionReviewHint")}
             </p>

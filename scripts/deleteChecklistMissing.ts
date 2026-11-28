@@ -34,8 +34,7 @@ type MissingRow = {
   label: string;
 };
 
-const SET_HEADING =
-  /^##\s+(S\d+|PROMO|TEMPETE|PRERELEASE)\b/i;
+const SET_HEADING = /^##\s+(S\d+|PROMO|TEMPETE|PRERELEASE)\b/i;
 
 function setCodeFromHeading(heading: string): string | null {
   const m = /^##\s+(\S+)/i.exec(heading);

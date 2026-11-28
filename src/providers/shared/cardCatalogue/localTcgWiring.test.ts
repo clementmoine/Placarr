@@ -79,16 +79,11 @@ describe("local TCG wiring (hub + effect)", () => {
 
   it("effects/index.ts side-imports every effects/*/index.ts pack", () => {
     const effectsRoot = path.join(process.cwd(), "src/effects");
-    const indexText = readFileSync(
-      path.join(effectsRoot, "index.ts"),
-      "utf8",
-    );
+    const indexText = readFileSync(path.join(effectsRoot, "index.ts"), "utf8");
     const dirs = readdirSync(effectsRoot, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
-      .filter((name) =>
-        existsSync(path.join(effectsRoot, name, "index.ts")),
-      )
+      .filter((name) => existsSync(path.join(effectsRoot, name, "index.ts")))
       .sort();
     const missing = dirs.filter(
       (name) => !indexText.includes(`@/effects/${name}`),

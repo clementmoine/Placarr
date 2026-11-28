@@ -128,39 +128,59 @@ export function parseDbzcollectionListing(html: string): DbzcListingParse {
   return { cards, packs };
 }
 
-export function parseDbzcCardDetail(html: string, cardId: string): DbzcCardDetail {
+export function parseDbzcCardDetail(
+  html: string,
+  cardId: string,
+): DbzcCardDetail {
   const hdMatch = html.match(HD_LINK_RE);
   const hdPath = hdMatch ? hdMatch[1]!.trim() : null;
 
   return {
     cardId,
     collection: extractDbzcTableField(html, "Collection"),
-    serie: extractDbzcTableField(html, "S&eacute;rie") ?? extractDbzcTableField(html, "Série"),
-    printed: extractDbzcTableField(html, "Num&eacute;ro") ?? extractDbzcTableField(html, "Numéro"),
-    rarity: extractDbzcTableField(html, "Raret&eacute;") ?? extractDbzcTableField(html, "Rareté"),
+    serie:
+      extractDbzcTableField(html, "S&eacute;rie") ??
+      extractDbzcTableField(html, "Série"),
+    printed:
+      extractDbzcTableField(html, "Num&eacute;ro") ??
+      extractDbzcTableField(html, "Numéro"),
+    rarity:
+      extractDbzcTableField(html, "Raret&eacute;") ??
+      extractDbzcTableField(html, "Rareté"),
     name: extractDbzcTableField(html, "Nom"),
-    cost: extractDbzcTableField(html, "Prix d'appel") ?? extractDbzcTableField(html, "Energie/Cout"),
+    cost:
+      extractDbzcTableField(html, "Prix d'appel") ??
+      extractDbzcTableField(html, "Energie/Cout"),
     characteristics:
       extractDbzcTableField(html, "Caracteristiques") ??
       extractDbzcTableField(html, "Caractéristiques"),
-    powerCost: extractDbzcTableField(html, "Prix pouvoir") ?? extractDbzcTableField(html, "Cout pouvoir"),
+    powerCost:
+      extractDbzcTableField(html, "Prix pouvoir") ??
+      extractDbzcTableField(html, "Cout pouvoir"),
     power: extractDbzcTableField(html, "Pouvoir"),
     pouvoirCache:
       extractDbzcTableField(html, "Pouvoir cach&eacute;") ??
       extractDbzcTableField(html, "Pouvoir caché"),
-    nature: extractDbzcTableField(html, "Nature") ?? extractDbzcTableField(html, "Couleur"),
+    nature:
+      extractDbzcTableField(html, "Nature") ??
+      extractDbzcTableField(html, "Couleur"),
     otherInfo: extractDbzcTableField(html, "Autres infos"),
     hdPath,
   };
 }
 
-export function parseDbzcPackDetail(html: string, packId: string): DbzcPackDetail {
+export function parseDbzcPackDetail(
+  html: string,
+  packId: string,
+): DbzcPackDetail {
   const hdMatch = html.match(HD_LINK_RE);
   const hdPath = hdMatch ? hdMatch[1]!.trim() : null;
 
   return {
     packId,
-    serie: extractDbzcTableField(html, "S&eacute;rie") ?? extractDbzcTableField(html, "Série"),
+    serie:
+      extractDbzcTableField(html, "S&eacute;rie") ??
+      extractDbzcTableField(html, "Série"),
     name: extractDbzcTableField(html, "Nom"),
     otherInfo: extractDbzcTableField(html, "Autres infos"),
     hdPath,

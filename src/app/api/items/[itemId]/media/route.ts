@@ -31,20 +31,12 @@ export async function DELETE(
 
     try {
       const body = await req.json().catch(() => ({}));
-      const url =
-        typeof body.url === "string" ? body.url.trim() : "";
+      const url = typeof body.url === "string" ? body.url.trim() : "";
       if (!url) {
-        return NextResponse.json(
-          { error: "url is required" },
-          { status: 400 },
-        );
+        return NextResponse.json({ error: "url is required" }, { status: 400 });
       }
 
-      const resolvedItemId = await resolveItemId(
-        itemId,
-        shelfId,
-        auth.user.id,
-      );
+      const resolvedItemId = await resolveItemId(itemId, shelfId, auth.user.id);
       const item = await prisma.item.findUnique({
         where: { id: resolvedItemId },
         select: { id: true, userId: true },

@@ -61,10 +61,7 @@ function narutoBrowseIdentityKey(row: CatalogueCardRow): string {
   return `${collector}\0${lang}\0${band}`;
 }
 
-function membershipLocaleScore(
-  setCode: string | null,
-  lang: string,
-): number {
+function membershipLocaleScore(setCode: string | null, lang: string): number {
   if (!setCode) return 0;
   const ja = lang.toLowerCase() === "ja";
   if (isNarutoJapaneseVolumeSet(setCode)) return ja ? 100 : -40;
@@ -82,10 +79,7 @@ function catalogueRowScore(row: CatalogueCardRow): number {
   if (row.artUrl && !row.missingArt && !row.artFallbackFrom) score += 10;
   if (!row.artFallbackFrom) score += 3;
   if (row.name?.trim()) score += 50;
-  score += membershipLocaleScore(
-    narutoPrintKeySetCode(row.printKey),
-    row.lang,
-  );
+  score += membershipLocaleScore(narutoPrintKeySetCode(row.printKey), row.lang);
   return score;
 }
 
@@ -175,9 +169,7 @@ export function collapseNarutoCatalogueIdentityRows(
       const only = list[0]!;
       const set = appearanceSetOfRow(only);
       collapsed.push(
-        set && !only.appearanceSets
-          ? { ...only, appearanceSets: [set] }
-          : only,
+        set && !only.appearanceSets ? { ...only, appearanceSets: [set] } : only,
       );
       continue;
     }

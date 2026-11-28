@@ -5,14 +5,15 @@
  */
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 import { artOrientationForPackPrint } from "@/providers/shared/cardCatalogue/cardsIndexOrientation";
-import type {
-  FoilPlayroomNeed,
-  PrintCandidate,
-} from "@/types/providerModule";
+import type { FoilPlayroomNeed, PrintCandidate } from "@/types/providerModule";
 
 import { kayouSetLabelFromLedger } from "./pipeline/ledgers";
 import { stampKayouFoil } from "./finishes";
-import { kayouLenticularCropProfileForPrintKey, kayouLenticularGridForPrintKey, kayouScanCropForPrintKey } from "./pipeline/lenticular";
+import {
+  kayouLenticularCropProfileForPrintKey,
+  kayouLenticularGridForPrintKey,
+  kayouScanCropForPrintKey,
+} from "./pipeline/lenticular";
 import { stampKayouBack } from "./sources/backs";
 import {
   NARUTO_KAYOU_EFFECT_PACK_ID,
@@ -104,7 +105,8 @@ export const narutokayouModule = {
     referencePriceSource: true,
     evidenceOnlyPriceRefresh: true,
     sourceAliases: ["narutocardgame.gg"],
-    notes: `${built.module.info.notes ?? ""} Prix : côtes narutocardgame.gg (staging).`.trim(),
+    notes:
+      `${built.module.info.notes ?? ""} Prix : côtes narutocardgame.gg (staging).`.trim(),
   },
   refreshBarcodePriceOffers: async (
     ...args: Parameters<

@@ -4,12 +4,7 @@ import { selectDbhSteps } from "./extract";
 
 describe("selectDbhSteps", () => {
   it("defaults to scrape + seed + faces + products", () => {
-    expect(selectDbhSteps([])).toEqual([
-      "scrape",
-      "seed",
-      "faces",
-      "products",
-    ]);
+    expect(selectDbhSteps([])).toEqual(["scrape", "seed", "faces", "products"]);
   });
 
   it("honours --only and --skip", () => {

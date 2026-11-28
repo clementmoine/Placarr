@@ -257,11 +257,11 @@ function applyPatch(
   const products = productLinksFromCurated(patch.guaranteedProducts);
   const hasProductBundle = Boolean(
     (products && products.length > 0) ||
-      (!products && entry.guaranteedProducts?.length),
+    (!products && entry.guaranteedProducts?.length),
   );
   const hasPrintInventory = Boolean(
     (guaranteed && guaranteed.length > 0) ||
-      (!guaranteed && entry.guaranteedPrints?.length),
+    (!guaranteed && entry.guaranteedPrints?.length),
   );
   const inventoryKnown = hasProductBundle || hasPrintInventory;
   return {
@@ -306,10 +306,7 @@ function applyPatch(
       patch.structureUnits !== undefined
         ? patch.structureUnits
             .filter(
-              (row) =>
-                row.label.trim() &&
-                row.count > 0 &&
-                row.cardsEach > 0,
+              (row) => row.label.trim() && row.count > 0 && row.cardsEach > 0,
             )
             .map((row) => ({
               label: row.label.trim(),
@@ -344,8 +341,8 @@ function applyPatch(
 function curatedHasInventory(patch: CuratedSealedSku): boolean {
   return Boolean(
     (patch.guaranteedPrintKeys && patch.guaranteedPrintKeys.length > 0) ||
-      (patch.guaranteedPrints && patch.guaranteedPrints.length > 0) ||
-      (patch.guaranteedProducts && patch.guaranteedProducts.length > 0),
+    (patch.guaranteedPrints && patch.guaranteedPrints.length > 0) ||
+    (patch.guaranteedProducts && patch.guaranteedProducts.length > 0),
   );
 }
 

@@ -108,8 +108,7 @@ describe("GET /api/media/remote", () => {
   });
 
   it("allows LDDb covers through the proxy allowlist", async () => {
-    const lddbUrl =
-      "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
+    const lddbUrl = "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
     h.fetchRemoteImageBuffer.mockResolvedValue({
       buffer: Buffer.from("lddb-jpeg"),
       contentType: "image/jpeg",

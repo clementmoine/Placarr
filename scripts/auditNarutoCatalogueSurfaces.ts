@@ -36,10 +36,7 @@ function collectorFromPrintKey(printKey: string): string {
     if (id?.family === "promo") return parsed.number;
     return `${parsed.number}-promo`;
   }
-  if (
-    parsed.set === "prerelease" &&
-    !parsed.number.endsWith("-prerelease")
-  ) {
+  if (parsed.set === "prerelease" && !parsed.number.endsWith("-prerelease")) {
     return `${parsed.number}-prerelease`;
   }
   return parsed.number;
@@ -144,14 +141,7 @@ async function main(): Promise<void> {
     }
   }
   // Catch unfiltered search hits that checklist gating might still miss.
-  for (const q of [
-    "TE-107",
-    "TE-108",
-    "TA-074",
-    "NI-023",
-    "NI-309",
-    "promo",
-  ]) {
+  for (const q of ["TE-107", "TE-108", "TA-074", "NI-023", "NI-309", "promo"]) {
     for (const row of searchNarutoPrints(q, { language: "fr", limit: 100 })) {
       pickerByKey.set(row.printKey, row);
     }
@@ -260,9 +250,7 @@ async function main(): Promise<void> {
   }
 
   // ── Admin FR tiles ──────────────────────────────────────────────────────
-  const adminRows: Awaited<
-    ReturnType<typeof listCatalogueCards>
-  >["cards"] = [];
+  const adminRows: Awaited<ReturnType<typeof listCatalogueCards>>["cards"] = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await listCatalogueCards({
       pack: "naruto/carddass",

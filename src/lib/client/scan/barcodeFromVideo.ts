@@ -39,9 +39,7 @@ export type BarcodeHit = {
   box?: { x: number; y: number; width: number; height: number };
 };
 
-type DetectorCtor = new (opts?: {
-  formats?: string[];
-}) => DetectorInstance;
+type DetectorCtor = new (opts?: { formats?: string[] }) => DetectorInstance;
 
 let detector: DetectorInstance | null | undefined;
 let detectorPromise: Promise<DetectorInstance | null> | null = null;

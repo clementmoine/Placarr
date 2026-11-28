@@ -72,9 +72,7 @@ const catalogues = [
 
 describe("inferPrintPickerDefaults", () => {
   it("matches an exact catalogue label", () => {
-    expect(
-      inferPrintPickerDefaults("Naruto Ninja Ranks", catalogues),
-    ).toEqual({
+    expect(inferPrintPickerDefaults("Naruto Ninja Ranks", catalogues)).toEqual({
       catalogueId: "narutoranks",
       language: "fr",
       setId: null,

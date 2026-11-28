@@ -2,10 +2,44 @@ import { describe, expect, it } from "vitest";
 import enCcgSeries from "../curated/sources/en-ccg-series.json";
 import tcdb from "../curated/sources/tcdb-en-ccg.json";
 import { mintNarutoPrintKey, parseNarutoCollector } from "../identity";
-import { canonicalizeCarddassUrl, siteRelPathFromOriginal } from "../scrape/scrapeCards";
+import {
+  canonicalizeCarddassUrl,
+  siteRelPathFromOriginal,
+} from "../scrape/scrapeCards";
 import { pickLatestCdxRow } from "@/providers/shared/wayback/cdx";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
-import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaicgEnCardlistCards, mergeBandaicgEnNamesIntoIndex, parseBandaicgCardlistHtml, bggEnCcgPrinted, bggEnCcgS1Cards, bggEnCcgS1Ledger, mergeBggEnCcgS1IntoIndex, parseCarddasJpAssetPath, carddasJpStagingFaceToDiskId, carddasJpStagingFaceInstallTarget, carddasJpCardlistCards, carddasJpVolumeSetCode, mergeCarddasJpNamesIntoIndex, parseCarddasJpCardlistHtml, carddas20ProCards, carddasJpPromoCards, mergeCarddas20ProIntoIndex, mergeCarddasJpPromoIntoIndex, noihjpCarddassCards, mergeNoihjpCarddassIntoIndex, NARUTO_GAME, carddassFaceFilename, parseCarddassAssetPath, parseCarddassMedThumbFilename, faceArtRank, pickPreferredFaceArtFilename, parseEnCcgPrintedRef } from "./bandai";
+import {
+  cardTypeFromCollectorNumber,
+  enSetCode,
+  parseBandaicgAssetPath,
+  bandaicgEnCardlistCards,
+  mergeBandaicgEnNamesIntoIndex,
+  parseBandaicgCardlistHtml,
+  bggEnCcgPrinted,
+  bggEnCcgS1Cards,
+  bggEnCcgS1Ledger,
+  mergeBggEnCcgS1IntoIndex,
+  parseCarddasJpAssetPath,
+  carddasJpStagingFaceToDiskId,
+  carddasJpStagingFaceInstallTarget,
+  carddasJpCardlistCards,
+  carddasJpVolumeSetCode,
+  mergeCarddasJpNamesIntoIndex,
+  parseCarddasJpCardlistHtml,
+  carddas20ProCards,
+  carddasJpPromoCards,
+  mergeCarddas20ProIntoIndex,
+  mergeCarddasJpPromoIntoIndex,
+  noihjpCarddassCards,
+  mergeNoihjpCarddassIntoIndex,
+  NARUTO_GAME,
+  carddassFaceFilename,
+  parseCarddassAssetPath,
+  parseCarddassMedThumbFilename,
+  faceArtRank,
+  pickPreferredFaceArtFilename,
+  parseEnCcgPrintedRef,
+} from "./bandai";
 
 // —— parseBandaicgAsset ——
 {
@@ -46,17 +80,20 @@ import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaic
         cardType: "m",
         role: "art" as const,
       },
-    ])("$url → $set/$number ($role)", ({ url, set, number, cardType, role }) => {
-      const parsed = parseBandaicgAssetPath(url);
-      expect(parsed).toMatchObject({
-        set,
-        number,
-        cardType,
-        role,
-        cardId: number,
-        printKey: `naruto:${set}-${number}`,
-      });
-    });
+    ])(
+      "$url → $set/$number ($role)",
+      ({ url, set, number, cardType, role }) => {
+        const parsed = parseBandaicgAssetPath(url);
+        expect(parsed).toMatchObject({
+          set,
+          number,
+          cardType,
+          role,
+          cardId: number,
+          printKey: `naruto:${set}-${number}`,
+        });
+      },
+    );
 
     it("rejects chrome and FR paths", () => {
       expect(
@@ -344,7 +381,9 @@ import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaic
 
   describe("carddasJpStagingFaceToDiskId", () => {
     it("maps sparse official GIFs onto collector disk ids", () => {
-      expect(carddasJpStagingFaceToDiskId("shinobi-393_spc2.gif")).toBe("ni0393");
+      expect(carddasJpStagingFaceToDiskId("shinobi-393_spc2.gif")).toBe(
+        "ni0393",
+      );
       expect(carddasJpStagingFaceToDiskId("shinobi-003_1.gif")).toBe("ni0003");
       expect(carddasJpStagingFaceToDiskId("jutsu-015_1.gif")).toBe("te0015");
       expect(carddasJpStagingFaceToDiskId("shinobi-146_7.gif")).toBe("ni0146");
@@ -366,7 +405,9 @@ import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaic
       expect(carddasJpStagingFaceInstallTarget("shinobi-146_7.gif")).toBe(
         "ni0146",
       );
-      expect(carddasJpStagingFaceInstallTarget("shinobi-352.gif")).toBe("ni0352");
+      expect(carddasJpStagingFaceInstallTarget("shinobi-352.gif")).toBe(
+        "ni0352",
+      );
       expect(carddasJpStagingFaceInstallTarget("shinobi-393_spc2.gif")).toBe(
         "ni0393",
       );
@@ -519,13 +560,19 @@ import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaic
         number: 1,
         grouping: "ps",
       });
-      expect(mintNarutoPrintKey("忍-1（PS）", "s1")).toBe("naruto:s1-ni0001-ps");
+      expect(mintNarutoPrintKey("忍-1（PS）", "s1")).toBe(
+        "naruto:s1-ni0001-ps",
+      );
     });
 
     it("does not fold 幕 ju-001 onto CCG J-001", () => {
-      expect(mintNarutoPrintKey("mju0001", "maki1")).toBe("naruto:maki1-mju0001");
+      expect(mintNarutoPrintKey("mju0001", "maki1")).toBe(
+        "naruto:maki1-mju0001",
+      );
       expect(mintNarutoPrintKey("J-001", "s1")).toBe("naruto:s1-j0001");
-      expect(mintNarutoPrintKey("shi0001", "maki1")).toBe("naruto:maki1-shi0001");
+      expect(mintNarutoPrintKey("shi0001", "maki1")).toBe(
+        "naruto:maki1-shi0001",
+      );
       expect(mintNarutoPrintKey("ni0001", "s1")).toBe("naruto:s1-ni0001");
     });
   });
@@ -554,7 +601,11 @@ import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaic
           },
         ],
         titles: [
-          { printKey: "naruto:ni-0001", lang: "ja", fullName: "うずまきナルト" },
+          {
+            printKey: "naruto:ni-0001",
+            lang: "ja",
+            fullName: "うずまきナルト",
+          },
         ],
       });
       expect(merged.addedPrints).toContain("naruto:promo-prni0001");
@@ -774,7 +825,9 @@ import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaic
   describe("corrected face filenames", () => {
     it("maps roles to disk names", () => {
       expect(carddassFaceFilename("art", ".jpg")).toBe("art.carddass.jpg");
-      expect(carddassFaceFilename("corrected", "jpg")).toBe("art.corrected.jpg");
+      expect(carddassFaceFilename("corrected", "jpg")).toBe(
+        "art.corrected.jpg",
+      );
     });
 
     it("prefers art.corrected over art for serving", () => {
@@ -952,4 +1005,3 @@ import { cardTypeFromCollectorNumber, enSetCode, parseBandaicgAssetPath, bandaic
     });
   });
 }
-

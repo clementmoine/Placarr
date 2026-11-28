@@ -12,8 +12,5 @@ export function embeddingCheckpointInterval(
 ): number {
   if (override != null && override > 0) return Math.floor(override);
   if (todoCount <= 0) return CHECKPOINT_MIN;
-  return Math.max(
-    CHECKPOINT_MIN,
-    Math.ceil(todoCount / CHECKPOINT_PCT_DENOM),
-  );
+  return Math.max(CHECKPOINT_MIN, Math.ceil(todoCount / CHECKPOINT_PCT_DENOM));
 }

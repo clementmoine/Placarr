@@ -20,9 +20,7 @@ import type {
   LocalPrintWrite,
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
-import {
-  NARUTO_CARDGAME_MISREAD_KAKASHI_PRINT_KEY,
-} from "../canonicalCollector";
+import { NARUTO_CARDGAME_MISREAD_KAKASHI_PRINT_KEY } from "../canonicalCollector";
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import { narutoCardgamePrintKey } from "../printKey";
 import {
@@ -68,12 +66,14 @@ async function fetchHtml(url: string): Promise<string | null> {
   }
 }
 
-export async function harvestNarutoNindo(opts: {
-  force?: boolean;
-  offline?: boolean;
-  locales?: readonly string[];
-  limit?: number;
-} = {}): Promise<{
+export async function harvestNarutoNindo(
+  opts: {
+    force?: boolean;
+    offline?: boolean;
+    locales?: readonly string[];
+    limit?: number;
+  } = {},
+): Promise<{
   staging: string;
   locales: Record<string, { listed: number; details: number; fetched: number }>;
 }> {
@@ -235,7 +235,10 @@ export async function installNarutoNindo(
         if (!cur.card.faceUrl && card.faceUrl) cur.card = card;
       }
 
-      if (locale === "en" || !ledgerCards.some((c) => c.printKey === printKey)) {
+      if (
+        locale === "en" ||
+        !ledgerCards.some((c) => c.printKey === printKey)
+      ) {
         ledgerCards.push({
           ...card,
           printKey,

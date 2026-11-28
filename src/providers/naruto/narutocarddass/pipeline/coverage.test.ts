@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
-import { buildNarutoCompleteness, faceSourceOfFilename, renderCompletenessMarkdown, parseApacheIndexHtml } from "./coverage";
+import {
+  buildNarutoCompleteness,
+  faceSourceOfFilename,
+  renderCompletenessMarkdown,
+  parseApacheIndexHtml,
+} from "./coverage";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const cardlist = readNarutoCarddassSyncedSource("bandaicg-en-cardlist.json");
 const home = readNarutoCarddassSyncedSource("bandaicg-home.json");
-
 
 // —— buildCompleteness ——
 {
@@ -160,4 +164,3 @@ const home = readNarutoCarddassSyncedSource("bandaicg-home.json");
     });
   });
 }
-

@@ -468,9 +468,7 @@ export async function scrapeLorcanaCards(
   }
 
   // Catalogue Companion (cards.disneylorcana.com) — langues manquantes seulement.
-  const coveredTitles = new Set(
-    titles.map((t) => `${t.printKey}\0${t.lang}`),
-  );
+  const coveredTitles = new Set(titles.map((t) => `${t.printKey}\0${t.lang}`));
   const officialFill = await loadOfficialCatalogFill(
     coveredTitles,
     new Set(prints.keys()),
@@ -592,10 +590,11 @@ export async function scrapeLorcanaCards(
   // Spoilers site (ledger durable) après rebuild — faces FR manquantes etc.
   let officialSpoilers: Record<string, unknown> = {};
   try {
-    const { applyOfficialSiteSpoilerFaces } = await import(
-      "./officialSiteSpoilers"
-    );
-    const spoilers = await applyOfficialSiteSpoilerFaces({ force: !skipExisting });
+    const { applyOfficialSiteSpoilerFaces } =
+      await import("./officialSiteSpoilers");
+    const spoilers = await applyOfficialSiteSpoilerFaces({
+      force: !skipExisting,
+    });
     officialSpoilers = {
       officialSpoilerFaces: spoilers.written,
       officialSpoilerMatched: spoilers.matched,

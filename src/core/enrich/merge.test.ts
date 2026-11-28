@@ -1010,8 +1010,7 @@ describe("mergeMetadata generic function", () => {
   });
 
   it("does not duplicate gallery covers when imageUrl matches an attachment", () => {
-    const cover =
-      "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
+    const cover = "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
     const merged = mergeMetadata("movies", [
       {
         providerId: "lddb",

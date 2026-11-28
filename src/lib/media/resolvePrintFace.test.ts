@@ -30,7 +30,9 @@ describe("printKeyGameForPack", () => {
 
 describe("matchPrintsAssetRest", () => {
   it("parses shelf-stem URLs for any pack game", () => {
-    expect(matchPrintsAssetRest("pokemon", ["prints", "sv1-001-fr", "face"])).toEqual({
+    expect(
+      matchPrintsAssetRest("pokemon", ["prints", "sv1-001-fr", "face"]),
+    ).toEqual({
       printKey: "pokemon:sv1-001",
       lang: "fr",
       role: "face",
@@ -106,7 +108,12 @@ describe("resolvePrintFace (owned packs)", () => {
     );
     fs.mkdirSync(dir, { recursive: true });
     await writeFace(path.join(dir, "art.coleka.webp"), 400, 560);
-    await writeFace(path.join(dir, "art.animecollection.jpg"), 800, 1120, "jpeg");
+    await writeFace(
+      path.join(dir, "art.animecollection.jpg"),
+      800,
+      1120,
+      "jpeg",
+    );
 
     const hit = resolvePrintFace({
       pack: "naruto/ninja-ranks",
@@ -191,7 +198,12 @@ describe("resolvePrintFace (owned packs)", () => {
     );
     fs.mkdirSync(dir, { recursive: true });
     await writeFace(path.join(dir, "art.coleka.webp"), 900, 1260);
-    await writeFace(path.join(dir, "art.animecollection.jpg"), 400, 560, "jpeg");
+    await writeFace(
+      path.join(dir, "art.animecollection.jpg"),
+      400,
+      560,
+      "jpeg",
+    );
     fs.writeFileSync(
       path.join(dir, "face.json"),
       `${JSON.stringify({ art: "art.animecollection.jpg" }, null, 2)}\n`,

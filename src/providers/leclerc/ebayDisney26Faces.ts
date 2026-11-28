@@ -158,29 +158,33 @@ async function fetchEbayItemGroupItems(
   if (!credentials) return [];
   const token = await getEbayBrowseAccessToken(credentials);
   if (!token) return [];
-  const items = await softRetryNull(async () => {
-    const res = await httpGet<JsonObject>(
-      `https://api.ebay.com/buy/browse/v1/item/get_items_by_item_group?item_group_id=${encodeURIComponent(itemGroupId)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR",
-          Accept: "application/json",
+  const items = await softRetryNull(
+    async () => {
+      const res = await httpGet<JsonObject>(
+        `https://api.ebay.com/buy/browse/v1/item/get_items_by_item_group?item_group_id=${encodeURIComponent(itemGroupId)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR",
+            Accept: "application/json",
+          },
+          timeout: EBAY_REQUEST_TIMEOUT_MS,
+          noDedup: true,
+          validateStatus: () => true,
         },
-        timeout: EBAY_REQUEST_TIMEOUT_MS,
-        noDedup: true,
-        validateStatus: () => true,
-      },
-    );
-    if (res.status >= 500) {
-      throw new Error(`eBay item group ${itemGroupId} → HTTP ${res.status}`);
-    }
-    if (res.status !== 200 || !res.data || typeof res.data !== "object") {
-      return [];
-    }
-    const rows = (res.data as { items?: EbayGroupItem[] }).items;
-    return Array.isArray(rows) ? rows : [];
-  }, 3, 500);
+      );
+      if (res.status >= 500) {
+        throw new Error(`eBay item group ${itemGroupId} → HTTP ${res.status}`);
+      }
+      if (res.status !== 200 || !res.data || typeof res.data !== "object") {
+        return [];
+      }
+      const rows = (res.data as { items?: EbayGroupItem[] }).items;
+      return Array.isArray(rows) ? rows : [];
+    },
+    3,
+    500,
+  );
   return items ?? [];
 }
 
@@ -197,8 +201,8 @@ function variationsFromItemGroup(
     const aspect =
       kind === "fixeez"
         ? aspectValue(item.localizedAspects, /^numéro$/i)
-        : aspectValue(item.localizedAspects, /numéro\s+de\s+cartes/i) ??
-          aspectValue(item.localizedAspects, /^numéro$/i);
+        : (aspectValue(item.localizedAspects, /numéro\s+de\s+cartes/i) ??
+          aspectValue(item.localizedAspects, /^numéro$/i));
     if (!aspect) continue;
     const parsed = parseEbayDisney26GroupNumber(aspect, kind);
     if (!parsed || seen.has(parsed.number)) continue;
@@ -218,11 +222,13 @@ function variationsFromItemGroup(
  * Bootstrap album + Fixeez ledgers from live eBay item groups.
  * Safe no-op when Browse returns nothing (credentials / rate / expired MSKU).
  */
-export async function bootstrapEbayDisney26FacesLedger(opts: {
-  legacyItemId?: string;
-  fixeezLegacyItemId?: string;
-  force?: boolean;
-} = {}): Promise<EbayDisney25FacesLedger | null> {
+export async function bootstrapEbayDisney26FacesLedger(
+  opts: {
+    legacyItemId?: string;
+    fixeezLegacyItemId?: string;
+    force?: boolean;
+  } = {},
+): Promise<EbayDisney25FacesLedger | null> {
   const existing = readEbayDisney26FacesLedger();
   const existingFixeez = readEbayDisney26FixeezFacesLedger();
   if (
@@ -245,7 +251,8 @@ export async function bootstrapEbayDisney26FacesLedger(opts: {
     );
     if (variations.length) {
       albumLedger = {
-        source: "eBay Browse get_items_by_item_group — Disney Leclerc 2026 album",
+        source:
+          "eBay Browse get_items_by_item_group — Disney Leclerc 2026 album",
         sourceId: EBAY_LECLERC_DISNEY26_SOURCE_ID,
         lang: EBAY_LECLERC_DISNEY26_LANG,
         setCode: SET,
@@ -266,7 +273,8 @@ export async function bootstrapEbayDisney26FacesLedger(opts: {
     );
     if (variations.length) {
       const ledger: EbayDisney25FacesLedger = {
-        source: "eBay Browse get_items_by_item_group — Disney Leclerc 2026 Fixeez",
+        source:
+          "eBay Browse get_items_by_item_group — Disney Leclerc 2026 Fixeez",
         sourceId: EBAY_LECLERC_DISNEY26_SOURCE_ID,
         lang: EBAY_LECLERC_DISNEY26_LANG,
         setCode: SET,

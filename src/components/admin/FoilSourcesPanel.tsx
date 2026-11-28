@@ -209,10 +209,9 @@ export function FoilPackSources({
     }
     return false;
   });
-  const propagatedItemCount =
-    catalogSyncRunning
-      ? catalogSyncJobs.find((job) => !job.done)?.propagatedItemCount
-      : catalogSyncDone?.propagatedItemCount;
+  const propagatedItemCount = catalogSyncRunning
+    ? catalogSyncJobs.find((job) => !job.done)?.propagatedItemCount
+    : catalogSyncDone?.propagatedItemCount;
   const toastedPropagateJobIdRef = useRef<string | null>(null);
 
   const { data: statusPayload, refetch: refetchStatus } = useQuery({
@@ -237,9 +236,7 @@ export function FoilPackSources({
     const n = catalogSyncDone.propagatedItemCount;
     if (typeof n === "number" && n > 0) {
       toast.success(
-        fr
-          ? `Propagé ${n} item(s) étagère`
-          : `Propagated ${n} shelf item(s)`,
+        fr ? `Propagé ${n} item(s) étagère` : `Propagated ${n} shelf item(s)`,
       );
     }
   }, [catalogSyncDone, fr]);

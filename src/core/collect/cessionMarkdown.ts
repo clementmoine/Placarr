@@ -42,9 +42,7 @@ function formatSince(value: Date | string | null | undefined): string | null {
 
 function cessionLine(item: CessionMarkdownItem): string {
   const presence = isItemPresence(item.presence) ? item.presence : "past";
-  const reason = isAbsenceReason(item.absenceReason)
-    ? item.absenceReason
-    : "—";
+  const reason = isAbsenceReason(item.absenceReason) ? item.absenceReason : "—";
   const ref = item.reference?.trim();
   const name = item.name.trim() || "—";
   const title =

@@ -52,8 +52,7 @@ export function parseCollectorNumberHint(
       // Prefer the card number (left of slash), zero-padded loosely.
       const num = m[1]!.replace(/^0+/, "") || "0";
       const total = m[2]!.replace(/^0+/, "") || "0";
-      const set =
-        m[3] != null ? m[3].replace(/^0+/, "") || "0" : null;
+      const set = m[3] != null ? m[3].replace(/^0+/, "") || "0" : null;
       return {
         needle: num,
         raw: m[0]!,
@@ -99,9 +98,7 @@ export function printKeyMatchesCollectorHint(
     const baseNum = normalizeCollectorDigits(
       parsed.number.split(/[^a-z0-9]/i)[0] ?? parsed.number,
     );
-    const setNum = normalizeCollectorDigits(
-      `${parsed.set}-${parsed.number}`,
-    );
+    const setNum = normalizeCollectorDigits(`${parsed.set}-${parsed.number}`);
 
     if (hint.set) {
       const hintSet = normalizeCollectorDigits(hint.set);
@@ -138,10 +135,7 @@ export function printKeyMatchesCollectorHint(
  */
 export function rerankMatchesByCollectorHint<
   T extends { printKey: string; distance: number },
->(
-  matches: readonly T[],
-  hint: CollectorNumberHint | null | undefined,
-): T[] {
+>(matches: readonly T[], hint: CollectorNumberHint | null | undefined): T[] {
   if (!hint || !matches.length) return [...matches];
   const scored = matches.map((row, index) => {
     const strong = printKeyMatchesCollectorHint(row.printKey, hint, null, {

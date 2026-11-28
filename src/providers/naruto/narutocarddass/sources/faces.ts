@@ -21,12 +21,15 @@ import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
-const bandaiFrSerie1DetailleeJson = readNarutoCarddassSyncedSource("bandai-fr-serie-1-detaillee.json");
+const bandaiFrSerie1DetailleeJson = readNarutoCarddassSyncedSource(
+  "bandai-fr-serie-1-detaillee.json",
+);
 const mercariLedgerJson = readNarutoCarddassSyncedSource("mercari.json");
 const slabzLedgerJson = readNarutoCarddassSyncedSource("slab-z-ja.json");
 const tvtokyoLedgerJson = readNarutoCarddassSyncedSource("tvtokyo.json");
-const yahooAuctionsLedgerJson = readNarutoCarddassSyncedSource("yahoo-auctions.json");
-
+const yahooAuctionsLedgerJson = readNarutoCarddassSyncedSource(
+  "yahoo-auctions.json",
+);
 
 // ─── Bandai FR Série 1 détaillée ─────────────────────────────────────────
 
@@ -35,11 +38,14 @@ export function bandaiFrSerie1DetailleeLedger() {
 }
 
 export function bandaiFrSerie1DetailleePrintKeys(): string[] {
-  return [...new Set(bandaiFrSerie1DetailleeJson.cards.map((row) => row.printKey))].sort();
+  return [
+    ...new Set(bandaiFrSerie1DetailleeJson.cards.map((row) => row.printKey)),
+  ].sort();
 }
 
 export function bandaiFrSerie1DetailleeHoloCount(): number {
-  return bandaiFrSerie1DetailleeJson.cards.filter((row) => row.holoMarker).length;
+  return bandaiFrSerie1DetailleeJson.cards.filter((row) => row.holoMarker)
+    .length;
 }
 
 const PLAIN = "normal";
@@ -169,7 +175,8 @@ export function mercariIngestFaces(): MercariIngestFace[] {
   return mercariLedgerJson.faces.filter((row): row is MercariIngestFace => {
     if (row.ingest !== true) return false;
     const hasCurated =
-      "curated" in row && typeof (row as { curated?: unknown }).curated === "string";
+      "curated" in row &&
+      typeof (row as { curated?: unknown }).curated === "string";
     const hasUrl = typeof row.url === "string" && row.url.length > 0;
     return hasCurated || hasUrl;
   });
@@ -230,7 +237,10 @@ export function narutoCcgTvTokyoIngestFaces(): NarutoCcgTvTokyoFace[] {
 export function tvTokyoFaceSourceFromFile(
   file: string,
 ): "tvtokyo" | "tvtokyo-a" | "tvtokyo-b" {
-  const stem = file.trim().toLowerCase().replace(/\.[^.]+$/, "");
+  const stem = file
+    .trim()
+    .toLowerCase()
+    .replace(/\.[^.]+$/, "");
   if (stem.endsWith("a")) return "tvtokyo-a";
   if (stem.endsWith("b")) return "tvtokyo-b";
   return "tvtokyo";

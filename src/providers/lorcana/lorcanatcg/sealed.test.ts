@@ -71,22 +71,22 @@ describe("lorcana sealed products-contents (starter / gateway)", () => {
   });
 
   it("Gateway breaks down into decks + reward packs", () => {
-    expect(load().skus["coffret-prelude-pour-apprendre-a-jouer"]?.structureUnits).toEqual([
+    expect(
+      load().skus["coffret-prelude-pour-apprendre-a-jouer"]?.structureUnits,
+    ).toEqual([
       { label: "Starting decks", count: 2, cardsEach: 30 },
       { label: "Reward packs", count: 4, cardsEach: 18 },
     ]);
   });
 
   it("2-player starter is 2×60 ready-to-play decks (FR + set-page EN alias)", () => {
-    const units = [
-      { label: "Ready-to-play decks", count: 2, cardsEach: 60 },
-    ];
+    const units = [{ label: "Ready-to-play decks", count: 2, cardsEach: 60 }];
     expect(
       load().skus["coffret-de-demarrage-2-joueurs-set-12-contrees-inconnues"]
         ?.structureUnits,
     ).toEqual(units);
-    expect(load().skus["wilds-unknown-collector_box-en"]?.structureUnits).toEqual(
-      units,
-    );
+    expect(
+      load().skus["wilds-unknown-collector_box-en"]?.structureUnits,
+    ).toEqual(units);
   });
 });

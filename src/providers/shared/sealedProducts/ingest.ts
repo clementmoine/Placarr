@@ -341,8 +341,10 @@ export async function ingestSealedProducts(
     Plusieurs modules peuvent partager le dataPack (Pokémon Live + TCGdex) :
     prendre le hook où il est déclaré, pas le premier du registre.
   */
-  const resolveSetLogo = providerModuleProviding(packId, "resolveSetLogo")
-    ?.resolveSetLogo;
+  const resolveSetLogo = providerModuleProviding(
+    packId,
+    "resolveSetLogo",
+  )?.resolveSetLogo;
   const resolveCatalogueSetId = providerModuleProviding(
     packId,
     "resolveCatalogueSetId",

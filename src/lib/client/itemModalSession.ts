@@ -14,10 +14,7 @@ import {
   priceCentsInputValue,
   type ItemPresence,
 } from "@/core/collect/itemAbsence";
-import {
-  isGradeStatus,
-  type GradeStatus,
-} from "@/core/collect/itemGrade";
+import { isGradeStatus, type GradeStatus } from "@/core/collect/itemGrade";
 import type { ItemWithMetadata } from "@/types/items";
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { Locale } from "@/types/i18n";

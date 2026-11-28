@@ -51,10 +51,7 @@ function shelfFromPathname(
   const key = decodeURIComponent(match[1]);
   return (
     shelves.find(
-      (shelf) =>
-        shelf.id === key ||
-        shelf.slug === key ||
-        shelf.name === key,
+      (shelf) => shelf.id === key || shelf.slug === key || shelf.name === key,
     ) ?? null
   );
 }

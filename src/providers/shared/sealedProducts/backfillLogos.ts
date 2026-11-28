@@ -307,7 +307,11 @@ export function backfillSealedProductSetLogos(
     );
     for (const entry of group) {
       let touched = false;
-      if (logoDonor && entry !== logoDonor && copyLogoFields(logoDonor, entry)) {
+      if (
+        logoDonor &&
+        entry !== logoDonor &&
+        copyLogoFields(logoDonor, entry)
+      ) {
         touched = true;
       }
       for (const donor of group) {
@@ -394,8 +398,7 @@ export function backfillSealedProductSetLogos(
     for (const entry of entries) {
       if (entry.setLogo && entry.catalogueSetId) continue;
       const chapter =
-        entry.catalogueSetId?.trim() ||
-        uniqueChapterSetFromGuarantees(entry);
+        entry.catalogueSetId?.trim() || uniqueChapterSetFromGuarantees(entry);
       /*
         Boutique D23 / D100 sans chapitre catalogue : ne pas inventer un
         logo de set principal. Dès qu'on a un catalogueSetId (garanties ou

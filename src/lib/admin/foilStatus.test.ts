@@ -4,10 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  clearFoilPackStatusesCache,
-  readFoilPackStatuses,
-} from "./foilStatus";
+import { clearFoilPackStatusesCache, readFoilPackStatuses } from "./foilStatus";
 import { CATALOGUE_PACKS } from "./cataloguePacks";
 
 const tmpDirs: string[] = [];

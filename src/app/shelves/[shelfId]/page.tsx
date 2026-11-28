@@ -58,10 +58,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import Header from "@/components/Header";
 import { ItemCard } from "@/components/ItemCard";
-import {
-  filterDuplicateGroups,
-  groupCopies,
-} from "@/core/collect/groupCopies";
+import { filterDuplicateGroups, groupCopies } from "@/core/collect/groupCopies";
 import {
   ItemCollectionSortSelect,
   ItemCollectionViewFilter,
@@ -72,8 +69,7 @@ import { ScannerButton } from "@/components/ScannerButton";
 import { ScanFAB } from "@/components/ScanFAB";
 
 const ItemModal = dynamic(
-  () =>
-    import("@/components/modals/ItemModal").then((m) => m.ItemModal),
+  () => import("@/components/modals/ItemModal").then((m) => m.ItemModal),
   { ssr: false },
 );
 const PrintPickerModal = dynamic(
@@ -91,8 +87,7 @@ const SealedPickerModal = dynamic(
   { ssr: false },
 );
 const BulkAddModal = dynamic(
-  () =>
-    import("@/components/modals/BulkAddModal").then((m) => m.BulkAddModal),
+  () => import("@/components/modals/BulkAddModal").then((m) => m.BulkAddModal),
   { ssr: false },
 );
 const BulkMoveModal = dynamic(
@@ -113,8 +108,7 @@ const BulkEditModal = dynamic(
   { ssr: false },
 );
 const ShelfModal = dynamic(
-  () =>
-    import("@/components/modals/ShelfModal").then((m) => m.ShelfModal),
+  () => import("@/components/modals/ShelfModal").then((m) => m.ShelfModal),
   { ssr: false },
 );
 
@@ -158,7 +152,10 @@ import type { Shelf, Prisma, Item } from "@/generated/prisma/browser";
 import type { ShelfWithItemCount } from "@/types/shelves";
 import { usesPrintSearch } from "@/lib/printSearchTypes";
 import { prefetchPrintCatalogues } from "@/lib/client/printCataloguesCache";
-import { itemsAddLabelKey, itemsCountNounKey } from "@/core/identify/shelfLabels";
+import {
+  itemsAddLabelKey,
+  itemsCountNounKey,
+} from "@/core/identify/shelfLabels";
 import type { ItemWithMetadata } from "@/types/items";
 
 const itemSearchSchema = z.object({
@@ -554,8 +551,8 @@ function ShelfComponent() {
   /** All print/barcode copies — ordered anti-doublon vs owned twins. */
   const identityPeerItems = useMemo(
     () =>
-      ((shelf?.items ?? []) as unknown as ItemWithMetadata[]).filter(
-        (item) => Boolean(item.printKey || item.barcode),
+      ((shelf?.items ?? []) as unknown as ItemWithMetadata[]).filter((item) =>
+        Boolean(item.printKey || item.barcode),
       ),
     [shelf?.items],
   );
@@ -935,9 +932,7 @@ function ShelfComponent() {
             receivableItems={receivableItems}
             identityPeerItems={identityPeerItems}
             entryKind={
-              visibleModal === "itemFree" && !editingItemId
-                ? "free"
-                : undefined
+              visibleModal === "itemFree" && !editingItemId ? "free" : undefined
             }
           />
           {shelf?.type && (
@@ -1257,7 +1252,8 @@ function ShelfComponent() {
                     {formatAbsencePriceEuros(soldStats.cents)}
                   </span>
                   <span className="opacity-70 font-semibold">
-                    ({t("items.cession.salesCount", { count: soldStats.count })})
+                    ({t("items.cession.salesCount", { count: soldStats.count })}
+                    )
                   </span>
                 </div>
               ) : null}

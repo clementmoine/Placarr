@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import { packCardsDir, packStagingDir } from "@/lib/packPaths";
+import { packCardsDir } from "@/lib/packPaths";
 
 import { canonicalizeKayouNumber } from "../identity";
 import { NARUTO_KAYOU_PACK_ID } from "../pack";

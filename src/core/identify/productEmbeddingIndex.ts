@@ -559,8 +559,7 @@ export async function buildProductEmbeddingIndex(opts: {
   };
 
   const scheduleCheckpoint = (force: boolean) => {
-    const crossed =
-      todoDone >= nextCheckpointAt || (force && todoDone > 0);
+    const crossed = todoDone >= nextCheckpointAt || (force && todoDone > 0);
     if (!crossed && !force) return;
     while (todoDone >= nextCheckpointAt) {
       nextCheckpointAt += checkpointEvery;
@@ -629,10 +628,7 @@ export async function buildProductEmbeddingIndex(opts: {
 
   if (entries.length === lastFlushedVectors) {
     const loaded = loadProductEmbeddingIndex(opts.packId);
-    if (
-      loaded &&
-      productEmbeddingEntriesEqual(loaded.meta.entries, entries)
-    ) {
+    if (loaded && productEmbeddingEntriesEqual(loaded.meta.entries, entries)) {
       return loaded.meta;
     }
   }

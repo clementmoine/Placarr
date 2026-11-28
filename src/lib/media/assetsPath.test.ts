@@ -22,8 +22,7 @@ vi.mock("@/lib/runtimeData", async (importOriginal) => {
   };
 });
 
-const SAMPLE =
-  "/assets/naruto/ninja-ranks/cards/fr/nr/0001/art.coleka.webp";
+const SAMPLE = "/assets/naruto/ninja-ranks/cards/fr/nr/0001/art.coleka.webp";
 
 describe("assetsPath", () => {
   beforeEach(() => {
@@ -43,9 +42,8 @@ describe("assetsPath", () => {
   });
 
   it("copies a pack asset into uploads once, keyed by URL", async () => {
-    const { assetsFilePath, localizePackAssetToUploads } = await import(
-      "./assetsPath"
-    );
+    const { assetsFilePath, localizePackAssetToUploads } =
+      await import("./assetsPath");
     const disk = assetsFilePath(SAMPLE);
     expect(disk).toBeTruthy();
 
@@ -55,15 +53,14 @@ describe("assetsPath", () => {
     const hash = createHash("md5").update(SAMPLE).digest("hex");
     expect(first).toBe(`/uploads/${hash}.webp`);
     expect(second).toBe(first);
-    expect(
-      fs.readFileSync(path.join(uploadsRoot, `${hash}.webp`)),
-    ).toEqual(fs.readFileSync(disk!));
+    expect(fs.readFileSync(path.join(uploadsRoot, `${hash}.webp`))).toEqual(
+      fs.readFileSync(disk!),
+    );
   });
 
   it("rejects path traversal and unknown prefixes", async () => {
-    const { assetsFilePath, localizePackAssetToUploads } = await import(
-      "./assetsPath"
-    );
+    const { assetsFilePath, localizePackAssetToUploads } =
+      await import("./assetsPath");
     expect(assetsFilePath("/uploads/abc.webp")).toBeNull();
     expect(assetsFilePath("/assets/../etc/passwd")).toBeNull();
     expect(

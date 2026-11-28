@@ -60,10 +60,7 @@ export async function requireOwner(_req?: NextRequest) {
     );
   }
 
-  if (
-    session.user.role === UserRole.guest ||
-    session.user.role === "guest"
-  ) {
+  if (session.user.role === UserRole.guest || session.user.role === "guest") {
     return NextResponse.json(
       { error: "Write access not allowed" },
       { status: 403 },

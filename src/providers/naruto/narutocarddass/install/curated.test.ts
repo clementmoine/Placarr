@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, writeFileSync, utimesSync, mkdirSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  mkdtempSync,
+  writeFileSync,
+  utimesSync,
+  mkdirSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { curatedCardsDir, destBackWebpName, listCuratedBackSources } from "@/providers/shared/curatedCardsInstall";
+import {
+  curatedCardsDir,
+  destBackWebpName,
+  listCuratedBackSources,
+} from "@/providers/shared/curatedCardsInstall";
 import chatLinks from "../curated/sources/chat-links-2026-08-16.json";
 import enCcgSeries from "../curated/sources/en-ccg-series.json";
 import puja39 from "../curated/sources/puja39-deviantart.json";
@@ -25,14 +38,24 @@ import {
 } from "./curated";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
-const mangaNewsPackshots = readNarutoCarddassSyncedSource("manga-news-packshots.json");
+const mangaNewsPackshots = readNarutoCarddassSyncedSource(
+  "manga-news-packshots.json",
+);
 const narutoCcgApp = readNarutoCarddassSyncedSource("naruto-ccg-app.json");
 const narutoCcgDrive = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
-const narutoCcgFansetsDrive = readNarutoCarddassSyncedSource("naruto-ccg-fansets-drive.json");
-const neokyoGuide = readNarutoCarddassSyncedSource("neokyo-naruto-cards-guide.json");
-const primalMarketplace = readNarutoCarddassSyncedSource("primal-tcg-marketplace.json");
+const narutoCcgFansetsDrive = readNarutoCarddassSyncedSource(
+  "naruto-ccg-fansets-drive.json",
+);
+const neokyoGuide = readNarutoCarddassSyncedSource(
+  "neokyo-naruto-cards-guide.json",
+);
+const primalMarketplace = readNarutoCarddassSyncedSource(
+  "primal-tcg-marketplace.json",
+);
 
-const aventurasAventurescas7 = readNarutoCarddassSyncedSource("aventurasaventurescas7.json");
+const aventurasAventurescas7 = readNarutoCarddassSyncedSource(
+  "aventurasaventurescas7.json",
+);
 const hawk = readNarutoCarddassSyncedSource("band-of-the-hawk.json");
 const bandaiCom = readNarutoCarddassSyncedSource("bandai-com-naruto.json");
 const bggEnCcgS1 = readNarutoCarddassSyncedSource("bgg-en-ccg-s1.json");
@@ -52,19 +75,31 @@ const mawo = readNarutoCarddassSyncedSource("mawo-cards.json");
 const montreal = readNarutoCarddassSyncedSource("naruto-montreal.json");
 const narutocardsCa = readNarutoCarddassSyncedSource("narutocards-ca.json");
 const narutozabuza = readNarutoCarddassSyncedSource("narutozabuza.json");
-const tradecardsonline = readNarutoCarddassSyncedSource("tradecardsonline.json");
+const tradecardsonline = readNarutoCarddassSyncedSource(
+  "tradecardsonline.json",
+);
 const trictrac = readNarutoCarddassSyncedSource("trictrac.json");
 const vialudibunda = readNarutoCarddassSyncedSource("vialudibunda.json");
 const vintageNaruto = readNarutoCarddassSyncedSource("vintage-naruto-ccg.json");
-const bandaicgEnCardlist = readNarutoCarddassSyncedSource("bandaicg-en-cardlist.json");
+const bandaicgEnCardlist = readNarutoCarddassSyncedSource(
+  "bandaicg-en-cardlist.json",
+);
 const carddasCom = readNarutoCarddassSyncedSource("carddas-com-naruto.json");
-const carddasJpCardlist = readNarutoCarddassSyncedSource("carddas-jp-cardlist.json");
+const carddasJpCardlist = readNarutoCarddassSyncedSource(
+  "carddas-jp-cardlist.json",
+);
 const carddasJpPromo = readNarutoCarddassSyncedSource("carddas-jp-promo.json");
-const cardgameclubItCardlist = readNarutoCarddassSyncedSource("cardgameclub-it-cardlist.json");
+const cardgameclubItCardlist = readNarutoCarddassSyncedSource(
+  "cardgameclub-it-cardlist.json",
+);
 const coleka = readNarutoCarddassSyncedSource("coleka.json");
 const ebay = readNarutoCarddassSyncedSource("ebay.json");
-const surugaCarddass = readNarutoCarddassSyncedSource("suruga-ya-carddass.json");
-const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-carddass.json");
+const surugaCarddass = readNarutoCarddassSyncedSource(
+  "suruga-ya-carddass.json",
+);
+const surugaDataCarddass = readNarutoCarddassSyncedSource(
+  "suruga-ya-data-carddass.json",
+);
 
 // —— curated ——
 {
@@ -137,7 +172,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       writeFileSync(path.join(cards, "back.fr.png"), "back");
 
       expect(
-        listCuratedReconstructedFaces(cards).map((f) => `${f.cardId}/${f.lang}`),
+        listCuratedReconstructedFaces(cards).map(
+          (f) => `${f.cardId}/${f.lang}`,
+        ),
       ).toEqual(["n0001/en", "ni0001/fr"]);
     });
 
@@ -285,11 +322,7 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
         .map((name) => destBackWebpName(name))
         .filter((name): name is string => Boolean(name))
         .sort();
-      expect(dests).toEqual([
-        "back.en.webp",
-        "back.fr.webp",
-        "back.ja.webp",
-      ]);
+      expect(dests).toEqual(["back.en.webp", "back.fr.webp", "back.ja.webp"]);
     });
 
     /*
@@ -315,9 +348,7 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       const rel = (f: (typeof faces)[number]) =>
         path.relative(cards, path.dirname(f.source)).replaceAll("\\", "/");
       for (const face of faces) {
-        expect(rel(face)).toMatch(
-          /^(fr|ja|en|it)\/[a-z0-9-]+\/[a-z0-9-]+$/i,
-        );
+        expect(rel(face)).toMatch(/^(fr|ja|en|it)\/[a-z0-9-]+\/[a-z0-9-]+$/i);
         expect(path.basename(face.source)).toMatch(
           /^art\.reconstructed\.(png|webp)$/i,
         );
@@ -371,7 +402,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       expect(vintageNaruto.ingest).toBe("faces");
       expect(vintageNaruto.lang).toBe("en");
       expect(vintageNaruto.servedPixels).toEqual({ width: 750, height: 1050 });
-      expect(vintageNaruto.urls.browse).toBe("https://vintagenaruto.com/browse");
+      expect(vintageNaruto.urls.browse).toBe(
+        "https://vintagenaruto.com/browse",
+      );
       expect(vintageNaruto.skip).toContain("shinobis-dream");
       expect(vintageNaruto.not).toContain("carddass");
     });
@@ -428,7 +461,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       expect(goat.sealed.boosterBoxes.id).toBe(3970);
       expect(goat.sealed.boosterBoxes.pages).toBe(2);
       expect(goat.sealed.boosterBoxes.ingest).toBe("none");
-      expect(goat.sealed.boosterBoxes.packshots.ingest).toBe("all-cdn-displays");
+      expect(goat.sealed.boosterBoxes.packshots.ingest).toBe(
+        "all-cdn-displays",
+      );
       expect(goat.sealed.boosterBoxes.packshots.mintSku).toEqual([
         "s16",
         "s19",
@@ -587,7 +622,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       const amigo = redditNarutoccg.threads.find((row) => row.id === "1ucmepn");
       expect(amigo?.line).toBe("carddass-eu-amigo");
       expect(amigo?.visual?.logo).toContain("Amigo");
-      const deSale = redditNarutoccg.threads.find((row) => row.id === "1vk1j0c");
+      const deSale = redditNarutoccg.threads.find(
+        (row) => row.id === "1vk1j0c",
+      );
       expect(deSale?.attests?.[0]).toMatchObject({
         ref: "PR-095",
         deNamePrinted: "Naruto Uzumaki",
@@ -596,16 +633,22 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       expect(psa?.attests?.[0]).toMatchObject({
         variant: expect.stringMatching(/Europe/i),
       });
-      const pr096de = redditNarutoccg.threads.find((row) => row.id === "ugdgqq");
+      const pr096de = redditNarutoccg.threads.find(
+        (row) => row.id === "ugdgqq",
+      );
       expect(pr096de?.attests?.some((a) => a.ref === "PR-096")).toBe(true);
-      const inventory = redditNarutoccg.threads.find((row) => row.id === "1uhfnge");
+      const inventory = redditNarutoccg.threads.find(
+        (row) => row.id === "1uhfnge",
+      );
       expect(inventory?.kind).toBe("inventory-sheet");
       expect(inventory?.line).toBe("en-ccg");
       expect(inventory?.sheet?.rowsClaimed).toBe(17800);
       expect(inventory?.ingestSheet).toBe(false);
-      expect(redditNarutoccg.stillWanted.some((s) => s.startsWith("inventory-sheets"))).toBe(
-        true,
-      );
+      expect(
+        redditNarutoccg.stillWanted.some((s) =>
+          s.startsWith("inventory-sheets"),
+        ),
+      ).toBe(true);
       expect(redditNarutoccg["findings2026-08-26"].pr096De).toContain("foil");
     });
 
@@ -645,7 +688,10 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       );
       expect(collectorsComet.system.editions).toBe(33);
       expect(collectorsComet.system.s1Cards).toBe(127);
-      expect(collectorsComet.servedPixels).toEqual({ width: 750, height: 1050 });
+      expect(collectorsComet.servedPixels).toEqual({
+        width: 750,
+        height: 1050,
+      });
       expect(collectorsComet.sample).toMatchObject({
         printed: "N-001",
         diskHint: "n0001",
@@ -669,7 +715,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       expect(narutoCcgApp.ios.bundleId).toBe("com.Dattebayo-Labs.NarutoCCG");
       expect(narutoCcgApp.medium.deckThreshold).toBe(50);
       expect(narutoCcgApp.traps.unofficialSet29).toBe(true);
-      expect(narutoCcgApp.sameAuthorAs).toContain("primal-tcg-marketplace.json");
+      expect(narutoCcgApp.sameAuthorAs).toContain(
+        "primal-tcg-marketplace.json",
+      );
       expect(narutoCcgApp.not).toContain("apk-faces");
     });
 
@@ -867,7 +915,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       );
       expect(trictrac.faces.ingest).toBe("none");
       expect(
-        trictrac.products.filter((row) => row.kind === "deck").map((row) => row.slug),
+        trictrac.products
+          .filter((row) => row.kind === "deck")
+          .map((row) => row.slug),
       ).toEqual([
         "starter-pays-du-vent",
         "starter-maitre-hokage",
@@ -893,7 +943,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
         "http://narutozabuza.centerblog.net/14-cartes-naruto",
       );
       expect(urls).toContain("https://www.suruga-ya.com/en/category/501080113");
-      expect(urls).toContain("https://www.suruga-ya.jp/product/detail/GL636976");
+      expect(urls).toContain(
+        "https://www.suruga-ya.jp/product/detail/GL636976",
+      );
       // Provider dédié `narutodatacarddass` (2026-09-03) — ledger Suruga = note
       // de chasse ; checklist seed sous le nouveau module. Pas de mint Carddass.
       expect(surugaDataCarddass.ingest).toContain("model-ready");
@@ -940,19 +992,25 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       expect(urls).toContain(
         "https://naruto.fandom.com/wiki/Naruto_Collectible_Card_Game",
       );
-      expect(urls).toContain("https://narutocarddass.fandom.com/wiki/Naruto_CCG_wiki");
+      expect(urls).toContain(
+        "https://narutocarddass.fandom.com/wiki/Naruto_CCG_wiki",
+      );
       expect(fandomEnCcg.ingest).toBe("none");
       expect(fandomEnCcg.crawl).toBe(false);
       expect(fandomEnCcg.line).toBe("en-ccg");
       expect(fandomEnCcg.narutopedia.setListPaste).toHaveLength(31);
       expect(fandomEnCcg.narutopedia.setListPaste[12]).toBe("Faithful Reunion");
       expect(fandomEnCcg.narutopedia.setListPaste[23]).toBe("Kage Summit");
-      expect(fandomEnCcg.narutopedia.setListPaste).not.toContain("Sage's Legacy");
+      expect(fandomEnCcg.narutopedia.setListPaste).not.toContain(
+        "Sage's Legacy",
+      );
       expect(fandomEnCcg.narutopedia.setListPaste).not.toContain(
         "Fateful Reunion",
       );
       expect(
-        fandomEnCcg.narutopedia.setListErrors.some((row) => row.includes("s24")),
+        fandomEnCcg.narutopedia.setListErrors.some((row) =>
+          row.includes("s24"),
+        ),
       ).toBe(true);
       expect(fandomEnCcg.fanWiki.inventedPrefixes).toContain("PTHN-001");
       expect(fandomEnCcg.fanWiki.sample.diskHint).toBe("n001");
@@ -1007,9 +1065,9 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       expect(noihjpCarddass.ingest).toBe("titles");
       expect(noihjpCarddass.counts.coins).toBe(16);
       expect(noihjpCarddass.not).toContain("faces");
-      expect(
-        noihjpCarddass.cards.some((row) => row.printed === "COIN-9"),
-      ).toBe(true);
+      expect(noihjpCarddass.cards.some((row) => row.printed === "COIN-9")).toBe(
+        true,
+      );
       expect(bandaicgEnCardlist.ingest).toBe("titles");
       expect(bandaicgEnCardlist.counts.cards).toBeGreaterThan(1500);
       expect(bandaicgEnCardlist.not).toContain("carddass");
@@ -1032,10 +1090,12 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
       expect(narutocardsCa.note).toMatch(/N-1715/);
       expect(narutocardsCa.skip).toContain("bandai-ccg-29");
       expect(narutocardsCa.skip).toContain("kayou");
-      expect(narutocardsCa.sets.some((row) => row.setCode === "s28")).toBe(true);
-      expect(narutocardsCa.sets.some((row) => row.slug === "bandai-ccg-29")).toBe(
-        false,
+      expect(narutocardsCa.sets.some((row) => row.setCode === "s28")).toBe(
+        true,
       );
+      expect(
+        narutocardsCa.sets.some((row) => row.slug === "bandai-ccg-29"),
+      ).toBe(false);
       expect(narutozabuza.ingest).toBe("faces");
       expect(narutozabuza.disk).toBe("cards/ja/promo/prni0001-R/");
       expect(narutozabuza.crawlBlog).toBe(false);
@@ -1062,4 +1122,3 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource("suruga-ya-data-cardda
     });
   });
 }
-

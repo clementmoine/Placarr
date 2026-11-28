@@ -54,7 +54,12 @@ import { writeSealedContentsFromDbzc } from "./install/sealedContentsFromDbzc";
 import { installDbsJccJaTitles } from "./install/nikitaJa";
 import { DBS_JCC_PACK_ID, dbsJccCuratedDir } from "./pack";
 
-export const DBS_JCC_STEPS = ["seed", "faces", "products", "documents"] as const;
+export const DBS_JCC_STEPS = [
+  "seed",
+  "faces",
+  "products",
+  "documents",
+] as const;
 export type DbsJccStep = (typeof DBS_JCC_STEPS)[number];
 /** Face CDN / Wayback harvests are network; seed from local staging stays. */
 const DBS_JCC_ONLINE = new Set<DbsJccStep>(["faces", "documents"]);
@@ -91,12 +96,10 @@ export async function runDbsJccPackPipeline(
   );
 
   if (steps.includes("documents") && !offline) {
-    const { loadDbsJccCuratedDocuments } = await import(
-      "@/providers/dragonball/dbsjcc/curated/documents"
-    );
-    const { harvestPackDocuments } = await import(
-      "@/providers/shared/documents/harvestPackDocuments"
-    );
+    const { loadDbsJccCuratedDocuments } =
+      await import("@/providers/dragonball/dbsjcc/curated/documents");
+    const { harvestPackDocuments } =
+      await import("@/providers/shared/documents/harvestPackDocuments");
     const docs = await harvestPackDocuments({
       packId: DBS_JCC_PACK_ID,
       curated: loadDbsJccCuratedDocuments(),
@@ -158,8 +161,9 @@ export async function runDbsJccPackPipeline(
       `── nikita DBC JA — ${ja.cards.length} titre(s) → ${ja.outPath}`,
     );
 
-    let chitoro: Awaited<ReturnType<typeof harvestDbsJccChitoroshopFaces>> | null =
-      null;
+    let chitoro: Awaited<
+      ReturnType<typeof harvestDbsJccChitoroshopFaces>
+    > | null = null;
     try {
       chitoro = await harvestDbsJccChitoroshopFaces();
       console.log(
@@ -230,7 +234,8 @@ export async function runDbsJccPackPipeline(
               console.log(
                 `── dedupe print_sets — ${dedupe.canonical} canonique(s), ${dedupe.aliasesRemoved} alias retiré(s), ${dedupe.printSets} membership(s), items ${dedupe.itemsRemapped}, contents ${dedupe.productsRemapped}`,
               );
-              const pouvoirs = await applyDbsjccPouvoirGroupings(DBS_JCC_PACK_ID);
+              const pouvoirs =
+                await applyDbsjccPouvoirGroupings(DBS_JCC_PACK_ID);
               console.log(
                 `── pouvoirs groupings — ${pouvoirs.remapped} remap(s), skip ${pouvoirs.skipped}, items ${pouvoirs.itemsRemapped}, aliases +${pouvoirs.aliasesAdded}`,
               );

@@ -143,7 +143,9 @@ describe("localTcgLine face URLs", () => {
       syncHint: "test",
       notes: "test",
     });
-    expect(without.lookupPrint("naruto:nr-0002", "fr")?.imageUrl).toBeUndefined();
+    expect(
+      without.lookupPrint("naruto:nr-0002", "fr")?.imageUrl,
+    ).toBeUndefined();
 
     const withBorrow = createLocalTcgLine({
       providerId: "narutoranks",
@@ -234,14 +236,14 @@ describe("localTcgLine metadata adapter", () => {
       syncHint: "test",
       notes: "test",
     });
-    const module = line.attachCatalog({
+    const attached = line.attachCatalog({
       dataPack: packId,
       status: async () => ({ empty: false, stale: false, lastSyncAt: null }),
       refresh: async () => {},
     });
 
-    expect(typeof module.createMetadataAdapter).toBe("function");
-    const adapter = module.createMetadataAdapter!();
+    expect(typeof attached.createMetadataAdapter).toBe("function");
+    const adapter = attached.createMetadataAdapter!();
     expect(adapter).not.toBeNull();
     const hit = await adapter!.resolve({
       name: "ignored",
@@ -407,12 +409,12 @@ describe("localTcgLine listPrintSets remote merge", () => {
         { id: "mh3", label: "Modern Horizons 3" },
       ],
     });
-    const module = line.attachCatalog({
+    const attached = line.attachCatalog({
       dataPack: packId,
       status: async () => ({ empty: false, stale: false, lastSyncAt: null }),
       refresh: async () => {},
     });
-    const sets = await module.listPrintSets!("tcg", "en");
+    const sets = await attached.listPrintSets!("tcg", "en");
     expect(sets.map((s) => s.id).sort()).toEqual(["mh2", "mh3"]);
   });
 });

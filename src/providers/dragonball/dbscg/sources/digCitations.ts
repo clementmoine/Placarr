@@ -101,8 +101,9 @@ function loadSealedFromProducts(): Map<string, { label: string; url: string }> {
       const url = firstHttpUrl(sku.source);
       if (!url || !isBandaiProductCitation(url)) continue;
       const code =
-        slug.match(/^(sd\d+|es\d+|ts\d+|ge\d+|gc\d+|xd\d+)/i)?.[1]?.toUpperCase() ??
-        slug;
+        slug
+          .match(/^(sd\d+|es\d+|ts\d+|ge\d+|gc\d+|xd\d+)/i)?.[1]
+          ?.toUpperCase() ?? slug;
       map.set(slug.trim().toLowerCase(), {
         label: `Canal — ${code} (dbs-cardgame.com)`,
         url,
@@ -123,8 +124,7 @@ export function dbsCgSealedDistributionCitation(
   if (!key) return null;
 
   if (key === "sd08-rising-broly") {
-    const url =
-      digSourceUrl("asia-product") ?? digSourceUrl("europe-product");
+    const url = digSourceUrl("asia-product") ?? digSourceUrl("europe-product");
     if (url) {
       return {
         label: "Canal — Starter Deck 08 Rising Broly (dbs-cardgame.com)",
@@ -142,8 +142,7 @@ export function dbsCgSd08InsertCitationForPrintKey(
 ): { label: string; value: string; url: string } | null {
   const pk = printKey?.trim().toLowerCase() || "";
   if (!/^dbscg:sd8-\d{2}$/.test(pk)) return null;
-  const url =
-    digSourceUrl("asia-product") ?? digSourceUrl("europe-product");
+  const url = digSourceUrl("asia-product") ?? digSourceUrl("europe-product");
   if (!url) return null;
   return {
     label: "Insert starter",

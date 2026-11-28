@@ -182,11 +182,7 @@ describe("apiProvidersForMetadataPass", () => {
             imageUrl: "/assets/naruto/carddass/cards/fr/s1/ni0001/art.webp",
           },
         ],
-        candidateApiProviderIds: [
-          "narutocarddass",
-          "lorcanatcg",
-          "igdb",
-        ],
+        candidateApiProviderIds: ["narutocarddass", "lorcanatcg", "igdb"],
         printKey: "naruto:s1-ni001",
         hasCapability,
       }),

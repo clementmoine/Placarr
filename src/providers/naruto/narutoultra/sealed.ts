@@ -78,9 +78,7 @@ export function ingestUltraSealedProducts(
   const colekaDump = existsSync(colekaArt)
     ? [{ source: coleka.sourceId, artPath: colekaArt }]
     : [];
-  const contentHash = hashCatalogArtefactBytes(
-    readFileSync(colekaAlbumPath()),
-  );
+  const contentHash = hashCatalogArtefactBytes(readFileSync(colekaAlbumPath()));
   const purgeStaging = {
     artefactId: "sealed:coleka-album",
     stagingPath: colekaStaging,

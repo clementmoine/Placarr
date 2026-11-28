@@ -59,8 +59,7 @@ describe("freakxy refreshBarcodePriceOffers", () => {
       },
     ]);
 
-    const offers =
-      await freakxyModule.refreshBarcodePriceOffers!(refreshCtx());
+    const offers = await freakxyModule.refreshBarcodePriceOffers!(refreshCtx());
 
     expect(fetchFromFreakxy).toHaveBeenCalledWith("711719541226");
     expect(offers).toHaveLength(1);

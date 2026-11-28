@@ -71,14 +71,16 @@ export function loadDbscardsPriceIndexFromDisk(): DbscardsPriceIndex {
  * Load (or reuse) the compact dbscards price index.
  * Never throws — empty index when dumps are missing.
  */
-export async function loadDbscardsPriceIndex(options: {
-  now?: Date;
-  /**
-   * Rejoue uniquement un index déjà chargé en mémoire — aucun I/O.
-   * Miss ⇒ index vide (les autres providers de prix peuvent encore répondre).
-   */
-  evidenceOnly?: boolean;
-} = {}): Promise<DbscardsPriceIndex> {
+export async function loadDbscardsPriceIndex(
+  options: {
+    now?: Date;
+    /**
+     * Rejoue uniquement un index déjà chargé en mémoire — aucun I/O.
+     * Miss ⇒ index vide (les autres providers de prix peuvent encore répondre).
+     */
+    evidenceOnly?: boolean;
+  } = {},
+): Promise<DbscardsPriceIndex> {
   const nowMs = (options.now ?? new Date()).getTime();
   if (memoryIndex && nowMs - memoryLoadedAt < DBSCARDS_PRICE_TTL_MS) {
     return memoryIndex;

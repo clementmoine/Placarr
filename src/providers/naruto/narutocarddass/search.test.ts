@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { parsePrintKey } from "@/core/identify/printKey";
-import { NARUTO_CARDDASS_FINISHES, narutoCarddassEffectPack } from "@/effects/narutocarddass";
-import { narutoSetsUnreleasedInFrench, isNarutoLangPrinted, preferNarutoAppearanceSet } from "./identity";
+import {
+  NARUTO_CARDDASS_FINISHES,
+  narutoCarddassEffectPack,
+} from "@/effects/narutocarddass";
+import {
+  narutoSetsUnreleasedInFrench,
+  isNarutoLangPrinted,
+  preferNarutoAppearanceSet,
+} from "./identity";
 import {
   formatNarutoReference,
   listNarutoPrintSets,
@@ -89,7 +96,8 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
    * S1 = Bandai détailée; S2–S6 / S11 / S24 / S28 = physical FR ledgers.
    */
   describe("finishes", () => {
-    const finishes = (printKey: string) => lookupNarutoPrint(printKey)?.finishes;
+    const finishes = (printKey: string) =>
+      lookupNarutoPrint(printKey)?.finishes;
 
     it("attests S1 FR finishes from Bandai détailée (not dual everywhere)", () => {
       expect(finishes("naruto:s1-cl0001")).toEqual(["normal"]);
@@ -228,7 +236,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
     });
 
     it("does not invent a ghost S1 key when FR checklist is S2-only (CL-5)", () => {
-      expect(lookupNarutoPrint("naruto:s1-cl0005", { language: "fr" })).toBeNull();
+      expect(
+        lookupNarutoPrint("naruto:s1-cl0005", { language: "fr" }),
+      ).toBeNull();
       expect(
         lookupNarutoPrint("naruto:s2-cl0005", { language: "fr" })?.imageUrl,
       ).toBe("/assets/naruto/carddass/prints/s2-cl0005-fr/face");
@@ -259,7 +269,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
 
     it("leaves the neighbouring prints on the single finish axis", () => {
       // TE-358 n'existe qu'en JA (巻ノ十七) — c'est le voisin qui témoin.
-      const plain = lookupNarutoPrint("naruto:maki17-te0359", { language: "ja" });
+      const plain = lookupNarutoPrint("naruto:maki17-te0359", {
+        language: "ja",
+      });
       expect(plain?.finishes).toEqual(["normal", "holo"]);
       expect(plain?.variantImageUrls).toBeUndefined();
     });
@@ -280,9 +292,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       expect(narutoCandidateCardBackUrl("ni0206", "s6", "fr")).toBe(
         "/assets/naruto/carddass/backs/fr/sets/s6",
       );
-      expect(lookupNarutoPrint("naruto:s6-ni0206", { language: "fr" })?.cardBackUrl).toBe(
-        "/assets/naruto/carddass/backs/fr/sets/s6",
-      );
+      expect(
+        lookupNarutoPrint("naruto:s6-ni0206", { language: "fr" })?.cardBackUrl,
+      ).toBe("/assets/naruto/carddass/backs/fr/sets/s6");
       expect(lookupNarutoPrint("naruto:s1-ni0001")?.effectPack).toBe(
         "naruto-carddass",
       );
@@ -293,13 +305,17 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       est couchée : un quart de tour vient du relevé éditorial, pas des pixels.
     */
     it("rotates the landscape Clash promo whose displayed scan lies on its side", () => {
-      const clash = lookupNarutoPrint("naruto:promo-pr0060", { language: "en" });
+      const clash = lookupNarutoPrint("naruto:promo-pr0060", {
+        language: "en",
+      });
       expect(clash?.landscapePrint).toBe(true);
       expect(clash?.faceQuarterTurns).toBe(1);
     });
 
     it("leaves ordinary portrait promos upright", () => {
-      const plain = lookupNarutoPrint("naruto:promo-pr0061", { language: "en" });
+      const plain = lookupNarutoPrint("naruto:promo-pr0061", {
+        language: "en",
+      });
       expect(plain?.faceQuarterTurns).toBeUndefined();
       expect(plain?.landscapeFace).toBeUndefined();
       expect(plain?.landscapePrint).toBeUndefined();
@@ -483,9 +499,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       // Cancelled S6 FR (asset without FR title) stay out of checklist but in admin.
       expect(s6Admin.length).toBeGreaterThan(s6Checklist.length);
       expect(s6Admin.some((row) => row.printed === false)).toBe(true);
-      expect(
-        s6Admin.some((row) => row.printKey === "naruto:s6-ni0264"),
-      ).toBe(true);
+      expect(s6Admin.some((row) => row.printKey === "naruto:s6-ni0264")).toBe(
+        true,
+      );
     });
 
     it("FR checklists have no retail·promo bleed or EN series titles", () => {
@@ -548,9 +564,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       expect(NARUTO_CATALOGUE_LANGUAGES).toContain("it");
       const rows = listNarutoSetPrints({ setId: "s1", language: "it" });
       expect(rows.length).toBeGreaterThan(0);
-      expect(listNarutoSetPrints({ setId: "s6", language: "it" }).length).toBeGreaterThan(
-        0,
-      );
+      expect(
+        listNarutoSetPrints({ setId: "s6", language: "it" }).length,
+      ).toBeGreaterThan(0);
     });
 
     /*
@@ -676,20 +692,32 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
         label: "S11 — Série 11 — La Tempête Approche",
         languages: ["en", "fr"],
       });
-      expect(listNarutoPrintSets("en").find((s) => s.id === "s1")).toMatchObject({
+      expect(
+        listNarutoPrintSets("en").find((s) => s.id === "s1"),
+      ).toMatchObject({
         label: "S1 — Series 1 — The Path to Hokage",
       });
-      expect(listNarutoPrintSets("en").find((s) => s.id === "s6")).toMatchObject({
+      expect(
+        listNarutoPrintSets("en").find((s) => s.id === "s6"),
+      ).toMatchObject({
         label: "S6 — Series 6 — Eternal Rivalry",
       });
-      expect(listNarutoPrintSets("en").find((s) => s.id === "s24")).toMatchObject({
+      expect(
+        listNarutoPrintSets("en").find((s) => s.id === "s24"),
+      ).toMatchObject({
         label: "S24 — Series 24 — Sage's Legacy",
       });
-      expect(listNarutoPrintSets("en").find((s) => s.id === "promo")).toMatchObject({
+      expect(
+        listNarutoPrintSets("en").find((s) => s.id === "promo"),
+      ).toMatchObject({
         label: "PROMO — Promo (off-series)",
       });
-      expect(listNarutoPrintSets("fr").find((s) => s.id === "prerelease")).toBeUndefined();
-      expect(listNarutoPrintSets("it").find((s) => s.id === "s1")).toBeDefined();
+      expect(
+        listNarutoPrintSets("fr").find((s) => s.id === "prerelease"),
+      ).toBeUndefined();
+      expect(
+        listNarutoPrintSets("it").find((s) => s.id === "s1"),
+      ).toBeDefined();
     });
 
     it("lists manga prerelease cards under Série 1, not a separate series", () => {
@@ -699,13 +727,11 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       );
       expect(prerelease.length).toBe(10);
       expect(
-        prerelease.every((row) =>
-          row.printKey.startsWith("naruto:s1-"),
-        ),
+        prerelease.every((row) => row.printKey.startsWith("naruto:s1-")),
       ).toBe(true);
-      expect(listNarutoSetPrints({ setId: "prerelease", language: "fr" })).toEqual(
-        [],
-      );
+      expect(
+        listNarutoSetPrints({ setId: "prerelease", language: "fr" }),
+      ).toEqual([]);
     });
 
     /*
@@ -823,7 +849,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
         expect(set.languages, set.id).toEqual(["ja"]);
       }
       // …et jamais l'inverse : le japonais est retiré des séries européennes.
-      for (const set of sets.filter((s) => s.group === "Séries (Europe / US)")) {
+      for (const set of sets.filter(
+        (s) => s.group === "Séries (Europe / US)",
+      )) {
         expect(set.languages ?? [], set.id).not.toContain("ja");
       }
     });
@@ -847,13 +875,7 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       const eu = listNarutoPrintSets()
         .filter((s) => s.group === "Séries (Europe / US)")
         .map((s) => s.id);
-      expect(eu.slice(0, 5)).toEqual([
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-      ]);
+      expect(eu.slice(0, 5)).toEqual(["s1", "s2", "s3", "s4", "s5"]);
     });
 
     it("orders the volumes by their number, not by their kanji", () => {
@@ -868,7 +890,10 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       un volume japonais qu'on le cherche en japonais ou non.
     */
     it("reads the cut from the set asked for, not from the language", () => {
-      const sansLangue = searchNarutoPrints("", { setId: "maki10", limit: 300 });
+      const sansLangue = searchNarutoPrints("", {
+        setId: "maki10",
+        limit: 300,
+      });
       const enFrancais = searchNarutoPrints("", {
         setId: "maki10",
         language: "fr",
@@ -884,9 +909,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
       Complete volumes meet the source count; known gaps (maki17) stay below.
     */
     it("matches the source's announced counts where the catalogue is complete", () => {
-      expect(searchNarutoPrints("", { setId: "maki1", limit: 300 }).length).toBe(
-        70,
-      );
+      expect(
+        searchNarutoPrints("", { setId: "maki1", limit: 300 }).length,
+      ).toBe(70);
       expect(
         searchNarutoPrints("", { setId: "maki10", limit: 300 }).length,
       ).toBeGreaterThanOrEqual(81);
@@ -930,10 +955,9 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
           ),
         );
         for (const n of contested) {
-          expect(
-            keys.has(`naruto:${setId}-ni0${n}`),
-            `${setId} ni-0${n}`,
-          ).toBe(true);
+          expect(keys.has(`naruto:${setId}-ni0${n}`), `${setId} ni-0${n}`).toBe(
+            true,
+          );
         }
       }
     });
@@ -990,4 +1014,3 @@ import { japaneseVolumeForNumber } from "./sources/sealed";
     });
   });
 }
-

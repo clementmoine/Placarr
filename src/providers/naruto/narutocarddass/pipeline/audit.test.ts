@@ -8,7 +8,14 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { collisionsFrom, titleMismatches, type FaceRef, foldUnsourcedNarutoArt, inferUnsourcedNarutoSource, planUnsourcedNarutoArt } from "./audit";
+import {
+  collisionsFrom,
+  titleMismatches,
+  type FaceRef,
+  foldUnsourcedNarutoArt,
+  inferUnsourcedNarutoSource,
+  planUnsourcedNarutoArt,
+} from "./audit";
 import sharp from "sharp";
 
 // —— auditFaceCollisions ——
@@ -264,10 +271,9 @@ import sharp from "sharp";
       expect(out).toEqual({ deleted: 1, renamed: 1, kept: 0 });
       expect(existsSync(path.join(ja, "art.jpg"))).toBe(false);
       expect(existsSync(path.join(ja, "art.suruga.jpg"))).toBe(true);
-      expect(readFileSync(path.join(ni2, "art.nikita.jpg")).equals(nikita)).toBe(
-        true,
-      );
+      expect(
+        readFileSync(path.join(ni2, "art.nikita.jpg")).equals(nikita),
+      ).toBe(true);
     });
   });
 }
-

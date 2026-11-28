@@ -3,10 +3,7 @@
  */
 declare module "unityfs-js/unityfs/unityFile.js" {
   export class UnityFS {
-    constructor(
-      data: Uint8Array,
-      opts?: { enableTypeTree?: boolean },
-    );
+    constructor(data: Uint8Array, opts?: { enableTypeTree?: boolean });
     parse(): void;
     readonly assetManager: unknown;
   }

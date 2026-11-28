@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  resolveContentLayers,
-  sealedStructureAttested,
-} from "./contentLayers";
+import { resolveContentLayers, sealedStructureAttested } from "./contentLayers";
 
 const link = (printKey: string) => ({
   name: printKey,

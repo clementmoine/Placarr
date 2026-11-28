@@ -3,13 +3,11 @@
  * Sourced from pack_documents or curated ledger written by dedupePrintSets.
  */
 import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { packCatalogDb } from "@/lib/packPaths";
 
-import { DBS_JCC_PACK_ID, dbsJccCuratedDir,
-  dbsJccSyncedSourcePath} from "./pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "./pack";
 
 let cache: Map<string, string> | null = null;
 

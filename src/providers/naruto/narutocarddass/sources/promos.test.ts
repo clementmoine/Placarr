@@ -6,7 +6,25 @@ import dig from "../curated/sources/ebay-tin-metal-hunt-2026-08-29.json";
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { NARUTO_SEALED_SKUS } from "../sealed";
 import { ebayIngestPackshots } from "./packshots";
-import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, attestedPromoPrintKey, groupingFromDiskCardId, mergeAttestedPromos, type AttestedPromoRow, colekaUsPromoLedgerPath, loadColekaUsPromoLedger, mergeColekaUsPromosIntoIndex, parseColekaUsPromoLedgerFromStaging, loadS1FrPrerelease, materializeS1FrPrereleaseIdenticalRetailFaces, mergeS1FrPrerelease, s1FrPrereleasePrintKey, belongsOnNarutoPromoChecklist, digCollectorForm } from "./promos";
+import {
+  narutoAttestedPairOf,
+  narutoIsAttestedPair,
+  attestedPromoCitationUrl,
+  attestedPromoPrintKey,
+  groupingFromDiskCardId,
+  mergeAttestedPromos,
+  type AttestedPromoRow,
+  colekaUsPromoLedgerPath,
+  loadColekaUsPromoLedger,
+  mergeColekaUsPromosIntoIndex,
+  parseColekaUsPromoLedgerFromStaging,
+  loadS1FrPrerelease,
+  materializeS1FrPrereleaseIdenticalRetailFaces,
+  mergeS1FrPrerelease,
+  s1FrPrereleasePrintKey,
+  belongsOnNarutoPromoChecklist,
+  digCollectorForm,
+} from "./promos";
 
 // —— attestedPairs ——
 {
@@ -42,7 +60,9 @@ import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, a
       ).toBe(
         "https://narutocarddassfrance.1fr1.net/t544-les-cartes-promotionnelles",
       );
-      expect(attestedPromoCitationUrl([{ id: "only-path", path: "x" }])).toBeNull();
+      expect(
+        attestedPromoCitationUrl([{ id: "only-path", path: "x" }]),
+      ).toBeNull();
       expect(attestedPromoCitationUrl(undefined)).toBeNull();
     });
 
@@ -50,9 +70,9 @@ import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, a
       expect(attestedPromoPrintKey({ number: "ni063", name: "Iruka" })).toBe(
         "naruto:promo-ni0063",
       );
-      expect(attestedPromoPrintKey({ number: "pr011", name: "Orochimaru" })).toBe(
-        "naruto:promo-pr0011",
-      );
+      expect(
+        attestedPromoPrintKey({ number: "pr011", name: "Orochimaru" }),
+      ).toBe("naruto:promo-pr0011");
       expect(
         attestedPromoPrintKey({
           number: "te030",
@@ -197,7 +217,10 @@ import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, a
       );
       const staging = path.join(packDir, "staging", "coleka-us-promos");
       mkdirSync(staging, { recursive: true });
-      writeFileSync(path.join(staging, "cards.json"), JSON.stringify({ cards: [] }));
+      writeFileSync(
+        path.join(staging, "cards.json"),
+        JSON.stringify({ cards: [] }),
+      );
       writeFileSync(
         path.join(staging, "listing-0.html"),
         `<a class="lib_has_2_lines" data-id="1624573" href="/fr/x_i1624573">
@@ -218,7 +241,9 @@ import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, a
 
   describe("mergeColekaUsPromosIntoIndex", () => {
     it("adds missing promo prints and English titles without inventing a French name", () => {
-      const packDir = mkdtempSync(path.join(tmpdir(), "naruto-us-promo-merge-"));
+      const packDir = mkdtempSync(
+        path.join(tmpdir(), "naruto-us-promo-merge-"),
+      );
       const dest = colekaUsPromoLedgerPath(packDir);
       mkdirSync(path.dirname(dest), { recursive: true });
       writeFileSync(
@@ -293,8 +318,12 @@ import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, a
 {
   describe("s1FrPrerelease", () => {
     it("mints distinct prerelease printKeys under Série 1", () => {
-      expect(s1FrPrereleasePrintKey("ni019")).toBe("naruto:s1-ni0019-prerelease");
-      expect(s1FrPrereleasePrintKey("ta005")).toBe("naruto:s1-ta0005-prerelease");
+      expect(s1FrPrereleasePrintKey("ni019")).toBe(
+        "naruto:s1-ni0019-prerelease",
+      );
+      expect(s1FrPrereleasePrintKey("ta005")).toBe(
+        "naruto:s1-ta0005-prerelease",
+      );
       expect(s1FrPrereleasePrintKey("te036-prerelease")).toBe(
         "naruto:s1-te0036-prerelease",
       );
@@ -422,9 +451,9 @@ import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, a
         rarity: "prerelease",
         lang: "fr",
       });
-      expect(merged.prints.find((p) => p.printKey === "naruto:ni-0019")).toEqual(
-        existing,
-      );
+      expect(
+        merged.prints.find((p) => p.printKey === "naruto:ni-0019"),
+      ).toEqual(existing);
     });
 
     it("remints legacy prerelease-series prints onto Série 1", () => {
@@ -520,4 +549,3 @@ import { narutoAttestedPairOf, narutoIsAttestedPair, attestedPromoCitationUrl, a
     });
   });
 }
-

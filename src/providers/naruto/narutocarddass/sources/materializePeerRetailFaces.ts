@@ -93,9 +93,7 @@ export function materializePeerRetailFaces(
       for (const cardId of readdirSync(setDir)) {
         const cardDir = path.join(setDir, cardId);
         if (!statSync(cardDir).isDirectory()) continue;
-        const diskId = (
-          narutoDiskCardId(cardId, set) ?? cardId
-        ).toLowerCase();
+        const diskId = (narutoDiskCardId(cardId, set) ?? cardId).toLowerCase();
         dirsBySetCard.set(`${set}|${diskId}`, cardDir);
         const artFile = resolveNarutoDiskArtFilename(cardDir);
         if (!artFile) continue;
@@ -129,8 +127,7 @@ export function materializePeerRetailFaces(
       const diskId = key.slice(sep + 1);
       if (!isPeerRetailSet(set)) continue;
 
-      const destDir =
-        dirsBySetCard.get(key) ?? path.join(langDir, set, diskId);
+      const destDir = dirsBySetCard.get(key) ?? path.join(langDir, set, diskId);
       const ownArt = resolveNarutoDiskArtFilename(destDir);
       if (ownArt) {
         skipped.push(`${lang}/${set}/${diskId}`);

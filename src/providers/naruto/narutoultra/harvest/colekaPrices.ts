@@ -9,10 +9,7 @@ import {
 } from "@/providers/shared/coleka/dealsHarvest";
 import { packColekaPricesPath } from "@/lib/packPaths";
 
-import {
-  COLEKA_ULTRA_CARD_COUNT,
-  parseColekaUltraRef,
-} from "../parse/coleka";
+import { COLEKA_ULTRA_CARD_COUNT, parseColekaUltraRef } from "../parse/coleka";
 import { NARUTO_ULTRA_PACK_ID } from "../pack";
 import { ultraChallengePrintKey } from "../printKey";
 
@@ -33,7 +30,8 @@ function ultraTargets(): ColekaDealsRubriqueTarget[] {
         if (!parsed) return null;
         return ultraChallengePrintKey(parsed.number);
       },
-      resolvePrinted: (deal) => parseColekaUltraRef(deal.refItem ?? "")?.printed ?? null,
+      resolvePrinted: (deal) =>
+        parseColekaUltraRef(deal.refItem ?? "")?.printed ?? null,
     },
   ];
 }

@@ -25,7 +25,9 @@ describe("lorcanaUnityArtifactsFresh", () => {
 
   it("is false when the foil dump is incomplete", () => {
     const repo = mkdtempSync(path.join(tmpdir(), "lorcana-stale-"));
-    mkdirSync(path.join(repo, "data/lorcana/staging/apks"), { recursive: true });
+    mkdirSync(path.join(repo, "data/lorcana/staging/apks"), {
+      recursive: true,
+    });
     writeFileSync(path.join(repo, "data/lorcana/staging/apks/base.apk"), "apk");
     expect(lorcanaUnityArtifactsFresh(repo)).toBe(false);
   });

@@ -82,7 +82,9 @@ function fit(
   return [a, b, residual];
 }
 
-export function unityStFromQuad(quad: Pick<CardQuadPayload, "uvRect">): CardQuadPayload["st"] {
+export function unityStFromQuad(
+  quad: Pick<CardQuadPayload, "uvRect">,
+): CardQuadPayload["st"] {
   const rect = quad.uvRect;
   return {
     scale: [rect.u1 - rect.u0, rect.v1 - rect.v0],
@@ -91,7 +93,9 @@ export function unityStFromQuad(quad: Pick<CardQuadPayload, "uvRect">): CardQuad
 }
 
 /** UV rect of the front face from Wavefront OBJ text, or null. */
-export function cardQuadFromObjText(text: string): Omit<CardQuadPayload, "st"> | null {
+export function cardQuadFromObjText(
+  text: string,
+): Omit<CardQuadPayload, "st"> | null {
   const { positions, uvs, normals } = parseObj(text);
   if (
     positions.length === 0 ||
@@ -186,7 +190,11 @@ export async function cardQuadFromExtractedData(
 ): Promise<CardQuadPayload | null> {
   const heads = listApkSerializedHeads(extracted.dataDir).sort((a, b) => {
     const rank = (name: string) =>
-      name.startsWith("sharedassets1") ? 0 : name.startsWith("sharedassets") ? 1 : 2;
+      name.startsWith("sharedassets1")
+        ? 0
+        : name.startsWith("sharedassets")
+          ? 1
+          : 2;
     return rank(a) - rank(b) || a.localeCompare(b);
   });
   console.log(`  card quad scan: ${heads.length} serialized heads`);
@@ -202,7 +210,9 @@ export async function cardQuadFromExtractedData(
   return null;
 }
 
-export async function cardQuadFromApk(apkPath: string): Promise<CardQuadPayload | null> {
+export async function cardQuadFromApk(
+  apkPath: string,
+): Promise<CardQuadPayload | null> {
   const extracted = openApkUnityData(apkPath);
   try {
     return await cardQuadFromExtractedData(extracted);

@@ -31,7 +31,11 @@ describe("onepiece sealed products-contents (Tier One Pieces)", () => {
     ["st31-deck-pour-debutant-monkey-d-luffy-rouge", "onepiece:st21-001", 1],
     ["st32-deck-pour-debutant-roronoa-zoro-vert", "onepiece:op12-023", 4],
     ["st33-deck-pour-debutant-kuzan-bleu", "onepiece:op12-040", 1],
-    ["st34-deck-pour-debutant-charlotte-katakuri-violet", "onepiece:st34-001", 2],
+    [
+      "st34-deck-pour-debutant-charlotte-katakuri-violet",
+      "onepiece:st34-001",
+      2,
+    ],
     ["st35-deck-pour-debutant-rouge-noir-sabo", "onepiece:p-105", 4],
   ] as const)("%s — Σ=51 known", (slug, sampleKey, sampleQty) => {
     const sku = load().skus[slug];
@@ -39,9 +43,9 @@ describe("onepiece sealed products-contents (Tier One Pieces)", () => {
     expect(sku?.declaredCardCount).toBe(51);
     expect(sku?.containsPrintsIsPreview).toBe(false);
     expect(qtySum(sku!)).toBe(51);
-    expect(sku!.guaranteedPrints?.find((r) => r.printKey === sampleKey)?.qty).toBe(
-      sampleQty,
-    );
+    expect(
+      sku!.guaranteedPrints?.find((r) => r.printKey === sampleKey)?.qty,
+    ).toBe(sampleQty);
     // Regression: ST-31–36 preview mistakenly copied OP16 keys.
     expect(sku!.guaranteedPrintKeys).not.toContain("onepiece:op16-065");
   });
@@ -56,7 +60,8 @@ describe("onepiece sealed products-contents (Tier One Pieces)", () => {
   });
 
   it("ST-36 — membership 15, qty still unknown", () => {
-    const sku = load().skus["st36-deck-pour-debutant-eustass-captain-kidd-jaune"];
+    const sku =
+      load().skus["st36-deck-pour-debutant-eustass-captain-kidd-jaune"];
     expect(sku?.declaredCardCount).toBe(51);
     expect(sku?.contentsKnown).toBe(false);
     expect(sku?.guaranteedPrintKeys).toContain("onepiece:op10-099");
@@ -68,7 +73,12 @@ describe("onepiece sealed products-contents (Tier One Pieces)", () => {
   it.each([
     ["starter-deck-01-straw-hat-crew", "onepiece:st01-001", 1, 51],
     ["starter-deck-02-worst-generation", "onepiece:st02-001", 1, 51],
-    ["starter-deck-03-the-seven-warlords-of-the-sea", "onepiece:st03-001", 1, 51],
+    [
+      "starter-deck-03-the-seven-warlords-of-the-sea",
+      "onepiece:st03-001",
+      1,
+      51,
+    ],
     ["starter-deck-04-animal-kingdom-pirates", "onepiece:st04-001", 1, 51],
     ["starter-deck-05-one-piece-film-edition", "onepiece:st05-011", 2, 51],
     ["starter-deck-06-absolute-justice", "onepiece:st06-001", 1, 51],
@@ -79,7 +89,12 @@ describe("onepiece sealed products-contents (Tier One Pieces)", () => {
     ["starter-deck-14-3d2y", "onepiece:st14-003", 2, 51],
     // Decks JA (anniversaire 2/3 ans) — Tier One 収録枚数, clés Punk Records.
     ["japanese-starter-deck-st19-smoker", "onepiece:op02-093", 1, 51],
-    ["japanese-starter-deck-st20-charlotte-katakuri", "onepiece:st20-001", 2, 51],
+    [
+      "japanese-starter-deck-st20-charlotte-katakuri",
+      "onepiece:st20-001",
+      2,
+      51,
+    ],
     ["japanese-starter-deck-st22-edward-and-ace", "onepiece:st22-002", 2, 51],
     ["japanese-starter-deck-st23-shanks", "onepiece:st23-001", 2, 51],
     // ST-24 : table Tier One inversait 004/005 — Punk Records: 004=Law&Bepo SR ×2.
@@ -95,16 +110,24 @@ describe("onepiece sealed products-contents (Tier One Pieces)", () => {
     // Mirrors JA / pré-release des decks FR attestés.
     ["japanese-starter-deck-st29-egghead", "onepiece:st29-002", 4, 51],
     ["starter-deck-ex-st21-gear-5th", "onepiece:st21-001", 1, 51],
-    ["super-pre-release-starter-deck-04-animal-kingdom-pirates", "onepiece:st04-001", 1, 51],
-  ] as const)("%s — Tier One legacy Pieces", (slug, sampleKey, sampleQty, sum) => {
-    const sku = load().skus[slug];
-    expect(sku?.contentsKnown).toBe(true);
-    expect(sku?.declaredCardCount).toBe(sum);
-    expect(qtySum(sku!)).toBe(sum);
-    expect(sku!.guaranteedPrints?.find((r) => r.printKey === sampleKey)?.qty).toBe(
-      sampleQty,
-    );
-  });
+    [
+      "super-pre-release-starter-deck-04-animal-kingdom-pirates",
+      "onepiece:st04-001",
+      1,
+      51,
+    ],
+  ] as const)(
+    "%s — Tier One legacy Pieces",
+    (slug, sampleKey, sampleQty, sum) => {
+      const sku = load().skus[slug];
+      expect(sku?.contentsKnown).toBe(true);
+      expect(sku?.declaredCardCount).toBe(sum);
+      expect(qtySum(sku!)).toBe(sum);
+      expect(
+        sku!.guaranteedPrints?.find((r) => r.printKey === sampleKey)?.qty,
+      ).toBe(sampleQty);
+    },
+  );
 
   it("ST-05 uses ST05-011/013 not ST06 typos", () => {
     const sku = load().skus["starter-deck-05-one-piece-film-edition"]!;

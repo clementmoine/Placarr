@@ -31,10 +31,7 @@ export function DiscOpticalBack({ recipe, className }: DiscOpticalBackProps) {
 
   return (
     <div
-      className={cn(
-        "absolute inset-0 overflow-hidden rounded-full",
-        className,
-      )}
+      className={cn("absolute inset-0 overflow-hidden rounded-full", className)}
       style={{
         ...style,
         maskImage: hubMask,
@@ -170,9 +167,7 @@ export function DiscOpticalBack({ recipe, className }: DiscOpticalBackProps) {
       />
 
       {/* Thin lip just outside the punched hub */}
-      <div
-        className="pointer-events-none absolute left-1/2 top-1/2 size-[15%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25"
-      />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 size-[15%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25" />
 
       {/* Rim — white hairline only (no inset dark ring) */}
       <div

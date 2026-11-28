@@ -112,9 +112,7 @@ export function parseCcgtraderGame(
     publisher: raw.publisher ?? null,
     publicationDate: raw.publication_date ?? null,
     inPrint: raw.in_print ?? null,
-    languages: Array.isArray(raw.languages)
-      ? raw.languages.map(String)
-      : [],
+    languages: Array.isArray(raw.languages) ? raw.languages.map(String) : [],
     website: raw.website ?? null,
     description: raw.description ?? null,
     pageUrl: ccgtraderGamePageUrl(String(raw.url_title ?? urlTitle)),

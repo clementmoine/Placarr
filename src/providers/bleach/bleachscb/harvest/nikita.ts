@@ -1,15 +1,11 @@
 /**
  * Harvest JA Bleach Soul Card Battle ledger from nikita.jp.
  */
-import path from "node:path";
 
 import { harvestNikitaCardlist } from "@/providers/shared/nikita/harvest";
 
 import { bleachScbSyncedSourcePath } from "../pack";
-import {
-  parseNikitaBlcCardlist,
-  type NikitaBlcCard,
-} from "../parse/nikita";
+import { parseNikitaBlcCardlist, type NikitaBlcCard } from "../parse/nikita";
 
 export function bleachJaLedgerPath(): string {
   return bleachScbSyncedSourcePath("soul-card-battle-ja.json");

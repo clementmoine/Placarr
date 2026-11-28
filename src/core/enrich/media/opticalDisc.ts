@@ -8,12 +8,7 @@
 import { platformHasOpticalDiscMedia } from "@/core/identify/platforms/platformList";
 
 export type OpticalDiscKind =
-  | "ps1-cd"
-  | "ps2-cd"
-  | "dvd"
-  | "bluray"
-  | "audio-cd"
-  | "generic";
+  "ps1-cd" | "ps2-cd" | "dvd" | "bluray" | "audio-cd" | "generic";
 
 /** CD capacity ceiling; PS2 DVD dumps sit well above this. */
 export const OPTICAL_CD_MAX_BYTES = 800_000_000;
@@ -98,10 +93,7 @@ export function isCdRomFormatLabel(value?: string | null): boolean {
   const n = normalizeFormat(value);
   if (isDvdFormatLabel(n) || isBluRayFormatLabel(n)) return false;
   return (
-    n.includes("cd-rom") ||
-    n === "cdrom" ||
-    n === "cd" ||
-    n.startsWith("cd ")
+    n.includes("cd-rom") || n === "cdrom" || n === "cd" || n.startsWith("cd ")
   );
 }
 

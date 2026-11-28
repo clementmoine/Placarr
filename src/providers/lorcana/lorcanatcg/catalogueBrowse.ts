@@ -42,12 +42,7 @@ function catalogMtimeMs(): number {
 export function resolveLorcanaCatalogueArtUrl(
   row: Pick<
     LorcanaTcgSearchRow,
-    | "printKey"
-    | "lang"
-    | "art"
-    | "imageUrl"
-    | "thumbnailUrl"
-    | "fullFoilUrl"
+    "printKey" | "lang" | "art" | "imageUrl" | "thumbnailUrl" | "fullFoilUrl"
   >,
 ): string {
   const lang = (row.lang ?? "en").trim().toLowerCase() || "en";

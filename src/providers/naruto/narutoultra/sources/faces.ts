@@ -26,11 +26,7 @@ import {
   promoteAndPurgeNarutoDig,
 } from "@/providers/naruto/shared/promoteNarutoDig";
 
-import {
-  narutoUltraSourcePath,
-  NARUTO_ULTRA_PACK_ID,
-  narutoUltraCuratedDir,
-} from "../pack";
+import { narutoUltraSourcePath, NARUTO_ULTRA_PACK_ID } from "../pack";
 import {
   COLEKA_ULTRA_LANG,
   COLEKA_ULTRA_LISTING_PATH,

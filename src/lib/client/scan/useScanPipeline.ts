@@ -216,10 +216,7 @@ export function useScanPipeline(opts?: UseScanPipelineOptions) {
           ...onnx.hit,
           cornersNorm: smoothed ?? onnx.hit.cornersNorm,
         };
-        ordered = [
-          primary,
-          ...ordered.filter((s) => s.key !== primary!.key),
-        ];
+        ordered = [primary, ...ordered.filter((s) => s.key !== primary!.key)];
       } else if (primary) {
         const smoothed = pushSubjectQuadEma(
           emaRef.current,
@@ -266,7 +263,10 @@ export function useScanPipeline(opts?: UseScanPipelineOptions) {
       if (durationMs != null) {
         markIdentifyComplete(budgetRef.current, durationMs);
       } else {
-        markIdentifyComplete(budgetRef.current, budgetRef.current.identifyPaceMs);
+        markIdentifyComplete(
+          budgetRef.current,
+          budgetRef.current.identifyPaceMs,
+        );
       }
       publish({ identify: patch });
     },

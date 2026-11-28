@@ -23,9 +23,7 @@ import { usesPrintSearch } from "@/lib/printSearchTypes";
 import { itemSlugSetCode } from "@/providers/shared/cardCatalogue/sets";
 import type { ItemWithMetadata } from "@/types/items";
 
-export type {
-  ItemCollectionShelfView,
-} from "@/core/collect/shelfView";
+export type { ItemCollectionShelfView } from "@/core/collect/shelfView";
 export {
   DEFAULT_ITEM_COLLECTION_SHELF_VIEW,
   ITEM_COLLECTION_SHELF_VIEWS,
@@ -47,10 +45,7 @@ function itemCatalogueSetCode(item: ItemWithMetadata): string {
  * Binder shelf order: catalogue set (Item.setCode or printKey set segment)
  * then printKey.
  */
-function compareItemsByPrint(
-  a: ItemWithMetadata,
-  b: ItemWithMetadata,
-): number {
+function compareItemsByPrint(a: ItemWithMetadata, b: ItemWithMetadata): number {
   const setA = itemCatalogueSetCode(a);
   const setB = itemCatalogueSetCode(b);
   if (setA || setB) {

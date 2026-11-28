@@ -106,7 +106,8 @@ describe("extractSetHintFromChitoroshopProduct", () => {
     expect(
       extractSetHintFromChitoroshopProduct(
         {
-          title: "Spirit Sword! D-516 (Gold Rare / Glossy) | Dragon Ball Card Game",
+          title:
+            "Spirit Sword! D-516 (Gold Rare / Glossy) | Dragon Ball Card Game",
           body_html:
             "<h1>Carte Super Dragon Ball Heroes | DRAGON BALL CARD GAME | Filing Sheet Promo | BANDAI</h1>",
           handle: "x",
@@ -126,7 +127,8 @@ describe("extractEnTitleFromChitoroshopProduct", () => {
     ).toBe("Emperor Pilaf");
     expect(
       extractEnTitleFromChitoroshopProduct({
-        title: "Spirit Sword! D-516 (Gold Rare / Glossy) | Dragon Ball Card Game",
+        title:
+          "Spirit Sword! D-516 (Gold Rare / Glossy) | Dragon Ball Card Game",
       }),
     ).toBe("Spirit Sword!");
   });
@@ -166,9 +168,7 @@ describe("facesFromChitoroshopProducts", () => {
     expect(faces[0]!.number).toBe("d0205");
     expect(faces[0]!.setHint).toBe("part2");
     expect(faces[0]!.titleEn).toBe("Emperor Pilaf");
-    expect(faces[0]!.url).toBe(
-      "https://chitoroshop.com/cdn/shop/files/a.jpg",
-    );
+    expect(faces[0]!.url).toBe("https://chitoroshop.com/cdn/shop/files/a.jpg");
   });
 });
 

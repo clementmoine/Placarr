@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildLocaleSpecificFacesFromIndex,
   entryIsLocaleSpecificFace,
-  localeSpecificFaceKey,
 } from "./localeSpecificFaces";
 
 describe("localeSpecificFaces", () => {
@@ -63,12 +62,9 @@ describe("localeSpecificFaces", () => {
       buildLocaleSpecificFacesFromIndex(index, ["fr", "ja", "en"]).faces,
     ).toEqual([]);
     expect(
-      buildLocaleSpecificFacesFromIndex(
-        index,
-        ["fr", "ja", "en"],
-        undefined,
-        { countLocalizedNames: true },
-      ).faces,
+      buildLocaleSpecificFacesFromIndex(index, ["fr", "ja", "en"], undefined, {
+        countLocalizedNames: true,
+      }).faces,
     ).toEqual([{ set: "mission", card: "ta0090" }]);
     expect(
       entryIsLocaleSpecificFace(

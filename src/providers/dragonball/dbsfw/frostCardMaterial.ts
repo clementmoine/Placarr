@@ -21,13 +21,7 @@ export const UNITY_TEXTURE2D_CLASS_ID = 28;
 
 /** Catalogue layer kinds driven by the material (+ product inserts). */
 export type FrostCatalogueLayer =
-  | "picture"
-  | "frame"
-  | "middle"
-  | "frameTop"
-  | "text"
-  | "costRing"
-  | "badge";
+  "picture" | "frame" | "middle" | "frameTop" | "text" | "costRing" | "badge";
 
 /**
  * Frost gate → catalogue mapping. FrameTex is a Texture2DArray: z=0 under
@@ -63,7 +57,11 @@ function pairsFromUnityArray(raw: unknown): [string, unknown][] {
   if (!Array.isArray(raw)) return [];
   const out: [string, unknown][] = [];
   for (const item of raw) {
-    if (Array.isArray(item) && item.length >= 2 && typeof item[0] === "string") {
+    if (
+      Array.isArray(item) &&
+      item.length >= 2 &&
+      typeof item[0] === "string"
+    ) {
       out.push([item[0], item[1]]);
     }
   }
@@ -223,7 +221,9 @@ export function isFrostComposeOrderCurrent(
 }
 
 /** Fallback when the bundle has no Card material (name-heuristic picture). */
-export function frostCardMaterialFallback(pictureName: string): FrostCardMaterial {
+export function frostCardMaterialFallback(
+  pictureName: string,
+): FrostCardMaterial {
   return {
     frontTex: pictureName || null,
     middleTex: null,

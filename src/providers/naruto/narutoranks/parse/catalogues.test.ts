@@ -77,7 +77,11 @@ import { NARUTO_RANKS_PACK_ID } from "../pack";
 
     it("accepte les suffixes personnages sur les puzzles Groupe 7", () => {
       const { cards } = parseArcadeListing(
-        product("02", "Group 7 Naruto Sakura", "naruto2002paninicard02front.jpg"),
+        product(
+          "02",
+          "Group 7 Naruto Sakura",
+          "naruto2002paninicard02front.jpg",
+        ),
         nameCheck,
       );
       expect(cards).toMatchObject([{ setCode: "nr", number: "0002" }]);
@@ -198,7 +202,8 @@ import { NARUTO_RANKS_PACK_ID } from "../pack";
             readFileSync(path.join(STAGING, f), "utf8"),
             check,
           );
-          for (const c of cards) found.set(`${c.setCode}-${c.number}`, c.printed);
+          for (const c of cards)
+            found.set(`${c.setCode}-${c.number}`, c.printed);
           rejected.push(...pageRejected);
         }
 
@@ -330,9 +335,9 @@ import { NARUTO_RANKS_PACK_ID } from "../pack";
       expect(
         colekaNinjaRanksFaceUrl("https://thumbs.coleka.com/a/b_250x250.webp"),
       ).toBe("https://thumbs.coleka.com/a/b.webp");
-      expect(colekaNinjaRanksFaceUrl("https://thumbs.coleka.com/a/b.webp")).toBe(
-        "https://thumbs.coleka.com/a/b.webp",
-      );
+      expect(
+        colekaNinjaRanksFaceUrl("https://thumbs.coleka.com/a/b.webp"),
+      ).toBe("https://thumbs.coleka.com/a/b.webp");
     });
 
     it("dérive le verso sur www.coleka.com avec le suffixe -001", () => {
@@ -467,8 +472,7 @@ import { NARUTO_RANKS_PACK_ID } from "../pack";
     const listings = existsSync(stagingDir)
       ? readdirSync(stagingDir, { withFileTypes: true })
           .filter(
-            (entry) =>
-              entry.isFile() && /^listing-\d+\.html$/.test(entry.name),
+            (entry) => entry.isFile() && /^listing-\d+\.html$/.test(entry.name),
           )
           .map((entry) => path.join(stagingDir, entry.name))
       : [];
@@ -498,7 +502,9 @@ import { NARUTO_RANKS_PACK_ID } from "../pack";
   describe("manifeste des planches", () => {
     it("déclare autant de cases que la grille en porte", () => {
       for (const sheet of IMADOKI_SHEETS) {
-        expect(sheet.slots, sheet.file).toHaveLength(sheet.columns * sheet.rows);
+        expect(sheet.slots, sheet.file).toHaveLength(
+          sheet.columns * sheet.rows,
+        );
       }
     });
 

@@ -1,4 +1,9 @@
-import { AsyncQueue, type QueuePriority, runWithConcurrency, yieldToEventLoop } from "@/lib/async";
+import {
+  AsyncQueue,
+  type QueuePriority,
+  runWithConcurrency,
+  yieldToEventLoop,
+} from "@/lib/async";
 import { recordProviderResolve } from "@/core/enrich/providerRuntimeStats";
 import type {
   MetadataAdapterContext,

@@ -58,10 +58,7 @@ export async function recordAffinitySuccess(
   const scopeKey = input.scopeKey.trim();
   const providerId = input.providerId.trim();
   if (!scopeKey || !providerId) return;
-  const confidence = Math.min(
-    1,
-    Math.max(0.1, input.confidence ?? 0.6),
-  );
+  const confidence = Math.min(1, Math.max(0.1, input.confidence ?? 0.6));
   try {
     await prisma.providerAffinity.upsert({
       where: {
@@ -187,9 +184,7 @@ export function orderByAffinity<T>(
   affinities: readonly AffinityRow[],
 ): T[] {
   if (affinities.length === 0 || items.length <= 1) return [...items];
-  const rank = new Map(
-    affinities.map((row, index) => [row.providerId, index]),
-  );
+  const rank = new Map(affinities.map((row, index) => [row.providerId, index]));
   return [...items].sort((a, b) => {
     const aRank = rank.get(providerIdOf(a));
     const bRank = rank.get(providerIdOf(b));

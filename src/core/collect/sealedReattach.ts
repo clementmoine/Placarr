@@ -6,9 +6,7 @@
  * choisit. Virtuels = dérivation lecture — ici on ne lie que des items réels
  * sous un parent **déjà ouvert** (partial / emptied).
  */
-import {
-  parseSealedSkuKey,
-} from "@/core/collect/sealedOpen";
+import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
 import {
   toContentsTree,
   type SealedContentsSource,
@@ -118,8 +116,7 @@ export type PlanContainmentAttachErr = {
 };
 
 export type PlanContainmentAttach =
-  | PlanContainmentAttachOk
-  | PlanContainmentAttachErr;
+  PlanContainmentAttachOk | PlanContainmentAttachErr;
 
 /**
  * Valide un rattachement child → parent. Le parent doit être un scellé

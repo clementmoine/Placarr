@@ -26,16 +26,22 @@ export function matchAssetsBacksRest(rest: readonly string[]): {
   tier?: string;
 } | null {
   if (rest.length < 2 || rest[0] !== "backs") return null;
-  const lang = decodeURIComponent(rest[1] ?? "").trim().toLowerCase();
+  const lang = decodeURIComponent(rest[1] ?? "")
+    .trim()
+    .toLowerCase();
   if (!lang || !/^[a-z]{2}([a-z]{2})?$/.test(lang)) return null;
   if (rest.length === 2) return { lang };
   if (rest.length === 4 && rest[2] === "sets") {
-    const set = decodeURIComponent(rest[3] ?? "").trim().toLowerCase();
+    const set = decodeURIComponent(rest[3] ?? "")
+      .trim()
+      .toLowerCase();
     if (!set || set.includes("..") || set.includes("/")) return null;
     return { lang, set };
   }
   if (rest.length === 4 && rest[2] === "tiers") {
-    const tier = decodeURIComponent(rest[3] ?? "").trim().toLowerCase();
+    const tier = decodeURIComponent(rest[3] ?? "")
+      .trim()
+      .toLowerCase();
     if (!tier || !/^[a-z0-9][a-z0-9-]*$/.test(tier)) return null;
     return { lang, tier };
   }

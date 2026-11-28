@@ -191,9 +191,7 @@ describe("dbscardsSlugToPrintRef", () => {
       }),
     ).toBe("cyac-fr042");
     expect(
-      dbscardsSlugToPrintRef(
-        "disney-100-18-p1-mickey-mouse-visage-amica",
-      ),
+      dbscardsSlugToPrintRef("disney-100-18-p1-mickey-mouse-visage-amica"),
     ).toBeNull();
   });
 });

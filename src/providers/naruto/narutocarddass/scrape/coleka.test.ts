@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { colekaCarddassFrLedgerPath, loadColekaCarddassFrLedger, colekaS6ItLedgerPath, loadColekaS6ItLedger, mergeColekaS6ItIntoIndex, colekaSagesLegacyLedgerPath, colekaStorm3LedgerPath, loadColekaSagesLegacyLedger, loadColekaStorm3Ledger } from "./coleka";
+import {
+  colekaCarddassFrLedgerPath,
+  loadColekaCarddassFrLedger,
+  colekaS6ItLedgerPath,
+  loadColekaS6ItLedger,
+  mergeColekaS6ItIntoIndex,
+  colekaSagesLegacyLedgerPath,
+  colekaStorm3LedgerPath,
+  loadColekaSagesLegacyLedger,
+  loadColekaStorm3Ledger,
+} from "./coleka";
 
 // —— scrapeColekaCarddassFr ——
 {
@@ -209,10 +219,9 @@ import { colekaCarddassFrLedgerPath, loadColekaCarddassFrLedger, colekaS6ItLedge
         }),
         "utf8",
       );
-      expect(loadColekaSagesLegacyLedger(packDir).map((c) => c.number)).toEqual([
-        "j895",
-      ]);
+      expect(loadColekaSagesLegacyLedger(packDir).map((c) => c.number)).toEqual(
+        ["j895"],
+      );
     });
   });
 }
-

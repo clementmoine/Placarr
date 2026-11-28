@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildUltraChallengeFromLedgers, readUltraChecklist, ULTRA_TITLE_LANG } from "./ledgers";
-import { formatUltraChallengeReference, ultraChallengePrintKey } from "../printKey";
+import {
+  buildUltraChallengeFromLedgers,
+  readUltraChecklist,
+  ULTRA_TITLE_LANG,
+} from "./ledgers";
+import {
+  formatUltraChallengeReference,
+  ultraChallengePrintKey,
+} from "../printKey";
 
 // —— buildFromLedgers ——
 {

@@ -13,8 +13,7 @@ export type BleachStarterDeck = {
   lines: BleachStarterLine[];
 };
 
-const LINE_RE =
-  /(\d+)\s+([^\n\r]*?)\s+([ACEZP])-?(\d{3})\b/gi;
+const LINE_RE = /(\d+)\s+([^\n\r]*?)\s+([ACEZP])-?(\d{3})\b/gi;
 
 /** Extract `qty Name CODE` rows from a deck-contents HTML/text block. */
 export function parseBleachStarterLines(block: string): BleachStarterLine[] {
@@ -82,7 +81,10 @@ export function parseBleachS1StarterDecks(html: string): BleachStarterDeck[] {
 }
 
 export function bleachPrintedToPrintKey(printed: string): string | null {
-  const m = printed.trim().toUpperCase().match(/^([ACEZP])(\d{3})$/);
+  const m = printed
+    .trim()
+    .toUpperCase()
+    .match(/^([ACEZP])(\d{3})$/);
   if (!m) return null;
   return `bleachscb:${m[1]!.toLowerCase()}-${m[2]!}`;
 }

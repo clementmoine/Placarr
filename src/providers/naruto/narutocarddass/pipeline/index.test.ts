@@ -2,8 +2,26 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { decodeNarutoHtmlEntities, foldNarutoCardsIndex, foldNarutoCatalogueRecords, isImplausibleNarutoTitle, pickBetterNarutoTitle, planNarutoCardMove, planNarutoCanonicalDiskRename, planNarutoLayoutMovesFromTree, relocateMiskeyedPromoAppearances, THUMB_RATIO_TOLERANCE, correctedThumbSize, thumbRatioDeviation, upsertNarutoAppearances } from ".";
-import { loadNarutoAppearancesFile, narutoDiskCardId, writeNarutoAppearancesFile } from "../identity";
+import {
+  decodeNarutoHtmlEntities,
+  foldNarutoCardsIndex,
+  foldNarutoCatalogueRecords,
+  isImplausibleNarutoTitle,
+  pickBetterNarutoTitle,
+  planNarutoCardMove,
+  planNarutoCanonicalDiskRename,
+  planNarutoLayoutMovesFromTree,
+  relocateMiskeyedPromoAppearances,
+  THUMB_RATIO_TOLERANCE,
+  correctedThumbSize,
+  thumbRatioDeviation,
+  upsertNarutoAppearances,
+} from ".";
+import {
+  loadNarutoAppearancesFile,
+  narutoDiskCardId,
+  writeNarutoAppearancesFile,
+} from "../identity";
 import { migrateNarutoVcBacksToCorrectedArt } from "../scrape/scrapeCards";
 
 // —— foldNarutoIndex ——
@@ -347,7 +365,9 @@ import { migrateNarutoVcBacksToCorrectedArt } from "../scrape/scrapeCards";
         diskId: "nus0097",
         family: "ninja",
       });
-      expect(planNarutoCanonicalDiskRename("ninja", "nus0097", "en")).toBeNull();
+      expect(
+        planNarutoCanonicalDiskRename("ninja", "nus0097", "en"),
+      ).toBeNull();
     });
 
     it("lifts leftover PR忍 scans onto lang/promo/…", () => {
@@ -444,7 +464,9 @@ import { migrateNarutoVcBacksToCorrectedArt } from "../scrape/scrapeCards";
       migrateNarutoVcBacksToCorrectedArt(root);
       // Both are real versos, and the pack back is what the card flips to.
       expect(existsSync(path.join(root, "cards", "back.webp"))).toBe(true);
-      expect(existsSync(path.join(root, "cards", "s5", "back.webp"))).toBe(true);
+      expect(existsSync(path.join(root, "cards", "s5", "back.webp"))).toBe(
+        true,
+      );
       expect(existsSync(path.join(root, "cards", "art.corrected.webp"))).toBe(
         false,
       );
@@ -531,4 +553,3 @@ import { migrateNarutoVcBacksToCorrectedArt } from "../scrape/scrapeCards";
     });
   });
 }
-

@@ -3,7 +3,10 @@ import type {
   BarcodeLookupType,
 } from "@/types/providerModule";
 import { defineProvider } from "@/providers/shared/defineProvider";
-import { matchPrimaryBarcode, matchPriceSeekQueries } from "@/core/catalog/matchContext";
+import {
+  matchPrimaryBarcode,
+  matchPriceSeekQueries,
+} from "@/core/catalog/matchContext";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { listProbe, probeErrorResult, retry } from "@/lib/dev/mappingProbe";
 import {
@@ -20,7 +23,11 @@ import {
 } from "@/core/catalog/healthUtils";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 
-import { EBAY_ENV_NAMES, ebayCoverDownloadCandidates, getEbayEnv } from "./ebayConfig";
+import {
+  EBAY_ENV_NAMES,
+  ebayCoverDownloadCandidates,
+  getEbayEnv,
+} from "./ebayConfig";
 import {
   fetchEbayProductsByQuery,
   fetchFromEbay,

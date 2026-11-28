@@ -3,10 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  cardnexusImageDownloadUrl,
-  fillCardnexusFaces,
-} from "./fillFaces";
+import { cardnexusImageDownloadUrl, fillCardnexusFaces } from "./fillFaces";
 
 vi.mock("./client", () => ({
   cardnexusApiKey: () => "cnk_live_test",

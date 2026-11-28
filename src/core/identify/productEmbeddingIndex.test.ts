@@ -1,9 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -28,7 +23,8 @@ import {
 } from "./productVisualIndex";
 
 vi.mock("@/core/identify/cardEmbed", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@/core/identify/cardEmbed")>();
+  const mod =
+    await importOriginal<typeof import("@/core/identify/cardEmbed")>();
   return {
     ...mod,
     embedFullFrameBuffer: vi.fn(async () => {
@@ -210,7 +206,10 @@ describe("buildProductEmbeddingIndex (mocked DINOv2)", () => {
     const artDir = path.join(root, PACK, "products", "box", "fr");
     mkdirSync(artDir, { recursive: true });
     // Tiny jpeg so the path exists; mock skips real decode of the buffer.
-    writeFileSync(path.join(artDir, "art.webp"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    writeFileSync(
+      path.join(artDir, "art.webp"),
+      Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+    );
 
     vi.mocked(embedFullFrameBuffer).mockClear();
     vi.mocked(embedArtBandBuffer).mockClear();
@@ -259,10 +258,7 @@ describe("buildProductEmbeddingIndex (mocked DINOv2)", () => {
         },
       ],
     };
-    writeFileSync(
-      productEmbeddingIndexMetaPath(PACK),
-      JSON.stringify(prior),
-    );
+    writeFileSync(productEmbeddingIndexMetaPath(PACK), JSON.stringify(prior));
     const { productEmbeddingIndexBinPath, productEmbeddingIndexF16Path } =
       await import("./productEmbeddingIndex");
     writeFileSync(

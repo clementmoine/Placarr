@@ -19,7 +19,6 @@ import {
 } from "../identity";
 import { belongsOnNarutoPromoChecklist } from "../sources/promos";
 import { isNarutoS6FrPrintedNumber } from "../sources/titles";
-import { narutoCuratedSourcesDir } from "../install/curated";
 import { isColekaPlaceholderName } from "./index";
 import enCcgSeries from "../curated/sources/en-ccg-series.json";
 import titleCorrections from "../curated/sources/title-corrections.json";
@@ -64,10 +63,10 @@ import {
   readNarutoCarddassSyncedSource,
 } from "../syncedSources";
 
-const itArchiveRarities = readNarutoCarddassSyncedSource("cardgameclub-it-archive-rarities.json");
+const itArchiveRarities = readNarutoCarddassSyncedSource(
+  "cardgameclub-it-archive-rarities.json",
+);
 const coleka = readNarutoCarddassSyncedSource("coleka.json");
-
-
 
 // --- from mergeAttestedLedgers.ts ---
 
@@ -75,8 +74,6 @@ const coleka = readNarutoCarddassSyncedSource("coleka.json");
  * Catalogue titles / stubs from ledgers we already hold.
  * Names stay as the source wrote them. No faces, no NI=N merge.
  */
-
-
 
 export type FoundCatalogueMerge = {
   prints: NarutoPrintRow[];

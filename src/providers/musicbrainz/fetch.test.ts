@@ -74,13 +74,11 @@ describe("fetchFromMusicBrainz", () => {
             {
               front: true,
               types: ["Front"],
-              image:
-                "http://coverartarchive.org/release/mbid-1/front.jpg",
+              image: "http://coverartarchive.org/release/mbid-1/front.jpg",
             },
             {
               types: ["Spine"],
-              image:
-                "http://coverartarchive.org/release/mbid-1/spine.jpg",
+              image: "http://coverartarchive.org/release/mbid-1/spine.jpg",
             },
           ],
         },

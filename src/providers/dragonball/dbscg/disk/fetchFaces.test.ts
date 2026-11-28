@@ -117,7 +117,10 @@ describe("exportDbsCgCardsIndexJson local art", () => {
     prevData = process.env.PLACARR_DATA_DIR;
     prevDb = process.env.PLACARR_DBSCG_DB;
     process.env.PLACARR_DATA_DIR = tmp;
-    process.env.PLACARR_DBSCG_DB = path.join(tmp, "dragonball/cg/catalog.sqlite");
+    process.env.PLACARR_DBSCG_DB = path.join(
+      tmp,
+      "dragonball/cg/catalog.sqlite",
+    );
     resetDbsCgDbCache();
   });
 
@@ -264,7 +267,10 @@ describe("fetchDbsCgFaces", () => {
     prevData = process.env.PLACARR_DATA_DIR;
     prevDb = process.env.PLACARR_DBSCG_DB;
     process.env.PLACARR_DATA_DIR = tmp;
-    process.env.PLACARR_DBSCG_DB = path.join(tmp, "dragonball/cg/catalog.sqlite");
+    process.env.PLACARR_DBSCG_DB = path.join(
+      tmp,
+      "dragonball/cg/catalog.sqlite",
+    );
     resetDbsCgDbCache();
     writeDbsCgIndex({
       prints: [{ printKey: "dbscg:bt1-001", setCode: "bt1", number: "001" }],
@@ -316,7 +322,9 @@ describe("fetchDbsCgFaces", () => {
       "static.dbscards.fr",
     );
     expect(
-      existsSync(path.join(tmp, "dragonball/cg/cards/fr/bt1/001/art.dbscards.webp")),
+      existsSync(
+        path.join(tmp, "dragonball/cg/cards/fr/bt1/001/art.dbscards.webp"),
+      ),
     ).toBe(true);
   });
 

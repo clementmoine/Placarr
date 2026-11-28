@@ -1,7 +1,4 @@
-import {
-  isStemLeadingGrouping,
-  parsePrintKey,
-} from "@/core/identify/printKey";
+import { isStemLeadingGrouping, parsePrintKey } from "@/core/identify/printKey";
 import {
   normalizeVolumeNumber,
   unpaddedVolumeNumbersInTitle,
@@ -179,9 +176,7 @@ export function printKeyItemSlug(
     !grouping && catalogue && catalogue !== identity.set
       ? `${catalogue}-${reference}`
       : reference;
-  return [head, slugify(language), slugify(variant)]
-    .filter(Boolean)
-    .join("-");
+  return [head, slugify(language), slugify(variant)].filter(Boolean).join("-");
 }
 
 export function itemLookupSlugs(item: {

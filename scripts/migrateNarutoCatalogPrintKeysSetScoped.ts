@@ -10,7 +10,6 @@
 import "dotenv/config";
 
 import { existsSync, copyFileSync } from "node:fs";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import {
@@ -53,7 +52,9 @@ function main(): void {
   const memberships = new Map<string, string[]>();
   try {
     for (const row of db
-      .prepare(`SELECT print_key AS printKey, set_code AS setCode FROM print_sets`)
+      .prepare(
+        `SELECT print_key AS printKey, set_code AS setCode FROM print_sets`,
+      )
       .all() as Array<{ printKey: string; setCode: string }>) {
       const list = memberships.get(row.printKey) ?? [];
       list.push(row.setCode.trim().toLowerCase());

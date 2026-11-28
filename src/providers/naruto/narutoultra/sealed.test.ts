@@ -1,10 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { packCardsDir, packProductsIndexPath, packSealedProductsDir } from "@/lib/packPaths";
+import { packCardsDir, packSealedProductsDir } from "@/lib/packPaths";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
-import { ingestUltraSealedProducts, readUltraReconstructedLedger } from "./sealed";
+import {
+  ingestUltraSealedProducts,
+  readUltraReconstructedLedger,
+} from "./sealed";
 import { NARUTO_ULTRA_PACK_ID } from "./pack";
 
 // —— sealedProducts ——
@@ -24,7 +33,9 @@ import { NARUTO_ULTRA_PACK_ID } from "./pack";
     return root;
   }
 
-  const TINY_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const TINY_PNG = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  ]);
   const TINY_WEBP = Buffer.from("RIFF....WEBP", "ascii");
 
   function stageReconstructed(): { curated: string; coleka: string } {
@@ -70,8 +81,7 @@ import { NARUTO_ULTRA_PACK_ID } from "./pack";
       expect(index.products["naruto/ultra-challenge::booster"]).toMatchObject({
         kind: "booster",
         setCode: "uc",
-        image:
-          "/assets/naruto/ultra-challenge/products/booster/fr/face",
+        image: "/assets/naruto/ultra-challenge/products/booster/fr/face",
       });
 
       const albumDir = path.join(
@@ -79,7 +89,9 @@ import { NARUTO_ULTRA_PACK_ID } from "./pack";
         "collector-album",
         "fr",
       );
-      expect(existsSync(path.join(albumDir, "art.reconstructed.png"))).toBe(true);
+      expect(existsSync(path.join(albumDir, "art.reconstructed.png"))).toBe(
+        true,
+      );
       expect(existsSync(path.join(albumDir, "back.reconstructed.png"))).toBe(
         true,
       );
@@ -108,9 +120,7 @@ import { NARUTO_ULTRA_PACK_ID } from "./pack";
       const index = loadSealedProductsIndex(NARUTO_ULTRA_PACK_ID);
       expect(
         index.products["naruto/ultra-challenge::collector-album"]?.image,
-      ).toBe(
-        "/assets/naruto/ultra-challenge/products/collector-album/fr/face",
-      );
+      ).toBe("/assets/naruto/ultra-challenge/products/collector-album/fr/face");
     });
   });
 }

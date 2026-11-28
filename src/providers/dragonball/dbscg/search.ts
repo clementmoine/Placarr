@@ -129,7 +129,9 @@ function toCandidate(row: DbsPrintDetail): PrintCandidate {
   };
 }
 
-function detailSql(db: { prepare: (sql: string) => { all: () => unknown[] } }): string {
+function detailSql(db: {
+  prepare: (sql: string) => { all: () => unknown[] };
+}): string {
   const cols = printAssetsColumnNames(db);
   const artSql = printAssetsArtSql(cols);
   const backSql = printAssetsBackSql(cols);

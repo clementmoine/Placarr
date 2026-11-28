@@ -45,9 +45,9 @@ import {
         "PR学-009",
         "PR学-010",
       ]);
-      expect(prgaku.every((row) => row.listingUrl.includes("m89472003355"))).toBe(
-        true,
-      );
+      expect(
+        prgaku.every((row) => row.listingUrl.includes("m89472003355")),
+      ).toBe(true);
     });
 
     it("includes PR忍伝-2 Sakura gap fill (m81667697805)", () => {
@@ -90,7 +90,9 @@ import {
         shippudenMercariIngestFaces().map((row) => [row.printedRef, row]),
       );
       expect(byRef["忍伝-002"]?.listingUrl).toContain("m63730673755");
-      expect(byRef["忍伝-002"]?.curated).toBe("sources/digs/shi0002.mercari.jpg");
+      expect(byRef["忍伝-002"]?.curated).toBe(
+        "sources/digs/shi0002.mercari.jpg",
+      );
       expect(diskIdFromPrintedReference("忍伝-002")).toBe("shi0002");
       expect(byRef["忍伝-016"]?.listingUrl).toContain("m17059616523");
       expect(diskIdFromPrintedReference("忍伝-016")).toBe("shi0016");

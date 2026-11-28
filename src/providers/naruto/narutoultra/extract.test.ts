@@ -13,9 +13,6 @@ describe("selectNarutoUltraSteps", () => {
       "seed",
       "products",
     ]);
-    expect(selectNarutoUltraSteps(["--offline"])).toEqual([
-      "seed",
-      "products",
-    ]);
+    expect(selectNarutoUltraSteps(["--offline"])).toEqual(["seed", "products"]);
   });
 });

@@ -45,9 +45,9 @@ describe("dbslamincards provider hooks", () => {
 describe("dbslamincards curated back", () => {
   it("ships only the IT series sleeve (no fake FR pack back)", () => {
     expect(
-      listCuratedBackSources(
-        path.join(dbsLamincardsCuratedDir(), "cards"),
-      ).map((row) => row.destRel),
+      listCuratedBackSources(path.join(dbsLamincardsCuratedDir(), "cards")).map(
+        (row) => row.destRel,
+      ),
     ).toEqual(["back.it.webp"]);
   });
 

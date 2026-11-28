@@ -5,12 +5,7 @@
  * Shared by Naruto Carddass / Data Carddass / 疾風伝. Each line supplies its
  * listings, printed→diskId mapper, packId, and ledger path.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { pricedOffers } from "@/core/catalog/priceOffers";
@@ -90,8 +85,7 @@ export function parseSurugaUsedPriceYen(html: string): number | null {
   const usedBlock =
     /data-label="[^"]*中古[^"]*"[\s\S]{0,500}?class="[^"]*price-buy[^"]*"[^>]*>([^<]+)/i.exec(
       html,
-    ) ??
-    /中古[\s\S]{0,200}?([0-9,]+)\s*円(?:\s*\(?\s*税込)?/i.exec(html);
+    ) ?? /中古[\s\S]{0,200}?([0-9,]+)\s*円(?:\s*\(?\s*税込)?/i.exec(html);
   if (usedBlock) {
     const yen = parseSurugaYenAmount(usedBlock[0]!);
     if (yen != null) return yen;
@@ -285,7 +279,9 @@ export async function refreshSurugaYenPriceOffersFromLedger(
 }
 
 /** Curated sources dir under a Naruto provider folder (attested maps only). */
-export function narutoProviderCuratedSourcesDir(providerFolder: string): string {
+export function narutoProviderCuratedSourcesDir(
+  providerFolder: string,
+): string {
   return path.join(
     process.cwd(),
     "src/providers/naruto",
@@ -307,7 +303,9 @@ export function surugaPriceLedgerPathForProvider(
 ): string {
   const pack = SURUGA_PROVIDER_DATA_PACK[providerFolder];
   if (!pack) {
-    throw new Error(`No Suruga data pack for provider folder ${providerFolder}`);
+    throw new Error(
+      `No Suruga data pack for provider folder ${providerFolder}`,
+    );
   }
   return packSurugaPricesPath(pack);
 }

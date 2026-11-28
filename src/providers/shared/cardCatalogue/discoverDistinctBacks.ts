@@ -6,7 +6,13 @@
  * Several keys that share one distinct hash collapse to a single file + aliases.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 export type DistinctBackCandidate = {
@@ -73,7 +79,11 @@ export function collapseDistinctBackCandidates(
     }
     const existing = byHash.get(hash);
     if (!existing) {
-      byHash.set(hash, { canonicalSlug: slug, bytes: cand.bytes, keys: [...keys] });
+      byHash.set(hash, {
+        canonicalSlug: slug,
+        bytes: cand.bytes,
+        keys: [...keys],
+      });
       continue;
     }
     for (const k of keys) {
@@ -116,7 +126,12 @@ export function installDistinctBacks(
     opts.defaultBytes !== undefined
       ? opts.defaultBytes
       : (() => {
-          for (const name of ["back.webp", "back.png", "back.jpg", "back.jpeg"]) {
+          for (const name of [
+            "back.webp",
+            "back.png",
+            "back.jpg",
+            "back.jpeg",
+          ]) {
             const p = path.join(cardsDir, name);
             if (existsSync(p)) return readFileSync(p);
           }

@@ -1,9 +1,54 @@
 import { describe, expect, it, afterEach } from "vitest";
-import { mkdirSync, writeFileSync, mkdtempSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { comparePrintKeys } from "@/core/identify/printKey";
-import { collectPhotoFallbackArt, formatKnownCardsMarkdown, isCollectorPhotoFallbackFace, isNarutoFrAbsentFromPrintedChecklistNumber, isNarutoFrUnpublishedHtmlNumber, isUnpublishedHtmlRef, PHYSICAL_KNOWN_SOURCES, type KnownCardsReport, type KnownSource, canonicalNarutoDiskPrefix, compareNarutoCollectors, canonicalizeNarutoPrintKey, formatNarutoReference, isJpOnlyNarutoArtwork, isNarutoS6FrPreprodNamedNumber, mintNarutoPrintKey, narutoCollectorKey, narutoCollectorNumberKey, narutoCollectorSearchNeedles, narutoCollectorsMatch, narutoDiskCardId, parseNarutoCollector, applyOfficialNames, collectorNumberOf, loadOfficialNames, type OfficialNames, appearanceSetsOf, appearanceValueForJson, mergeAppearanceValues, primaryAppearanceSet, NARUTO_PACK_ID, isNarutoDataCarddassPrintedRef, narutoCatalogueLineForCard, narutoCatalogueLineForSealed, narutoDataPackForCard, checklistIdToNumberForms, officialFrChecklistSetsForNumber, reconcileNarutoFrChecklistSet, resolveNarutoLedgerPrintTarget, resetOfficialFrChecklistCache, syncOfficialFrChecklistAppearances, loadNarutoAppearancesFile, narutoPrintFacts, narutoSetLabel, keepNarutoFrSeriesMembership } from "./identity";
+import {
+  collectPhotoFallbackArt,
+  formatKnownCardsMarkdown,
+  isCollectorPhotoFallbackFace,
+  isNarutoFrAbsentFromPrintedChecklistNumber,
+  isNarutoFrUnpublishedHtmlNumber,
+  isUnpublishedHtmlRef,
+  PHYSICAL_KNOWN_SOURCES,
+  type KnownCardsReport,
+  type KnownSource,
+  compareNarutoCollectors,
+  canonicalizeNarutoPrintKey,
+  formatNarutoReference,
+  isJpOnlyNarutoArtwork,
+  isNarutoS6FrPreprodNamedNumber,
+  mintNarutoPrintKey,
+  narutoCollectorKey,
+  narutoCollectorNumberKey,
+  narutoCollectorSearchNeedles,
+  narutoCollectorsMatch,
+  narutoDiskCardId,
+  parseNarutoCollector,
+  applyOfficialNames,
+  collectorNumberOf,
+  loadOfficialNames,
+  type OfficialNames,
+  appearanceSetsOf,
+  appearanceValueForJson,
+  mergeAppearanceValues,
+  primaryAppearanceSet,
+  NARUTO_PACK_ID,
+  isNarutoDataCarddassPrintedRef,
+  narutoCatalogueLineForCard,
+  narutoCatalogueLineForSealed,
+  narutoDataPackForCard,
+  checklistIdToNumberForms,
+  officialFrChecklistSetsForNumber,
+  reconcileNarutoFrChecklistSet,
+  resolveNarutoLedgerPrintTarget,
+  resetOfficialFrChecklistCache,
+  syncOfficialFrChecklistAppearances,
+  loadNarutoAppearancesFile,
+  narutoPrintFacts,
+  narutoSetLabel,
+  keepNarutoFrSeriesMembership,
+} from "./identity";
 import type { NarutoPrintRow, NarutoTitleRow } from "./indexStore";
 import type { NarutoPrintDetail } from "./search";
 
@@ -160,12 +205,18 @@ import type { NarutoPrintDetail } from "./search";
       expect(id?.printedPrefix).toBe(prefix);
     });
 
-    it.each(["NR-1", "NR-0001", "FF-1", "SD-1", "NW-1", "BL-1", "PN-1", "UC-1"])(
-      "does not swallow Panini Ninja Ranks / Ultra %s as Carddass",
-      (raw) => {
-        expect(parseNarutoCollector(raw)).toBeNull();
-      },
-    );
+    it.each([
+      "NR-1",
+      "NR-0001",
+      "FF-1",
+      "SD-1",
+      "NW-1",
+      "BL-1",
+      "PN-1",
+      "UC-1",
+    ])("does not swallow Panini Ninja Ranks / Ultra %s as Carddass", (raw) => {
+      expect(parseNarutoCollector(raw)).toBeNull();
+    });
 
     /*
       Data Carddass arcade vit dans `narutodatacarddass`. Hors Carddass :
@@ -585,7 +636,9 @@ import type { NarutoPrintDetail } from "./search";
       expect(narutoDiskCardId("COIN-1")).toBe("coin0001");
       expect(narutoDiskCardId("COIN-16")).toBe("coin0016");
       expect(narutoDiskCardId("COIN-17")).toBeNull();
-      expect(mintNarutoPrintKey("COIN-8", "promo")).toBe("naruto:promo-coin0008");
+      expect(mintNarutoPrintKey("COIN-8", "promo")).toBe(
+        "naruto:promo-coin0008",
+      );
       expect(formatNarutoReference("promo", "coin0001", "ja")).toBe("COIN-1");
     });
   });
@@ -621,7 +674,12 @@ import type { NarutoPrintDetail } from "./search";
     rarity: string | null = null,
     set = "s5",
   ): NarutoTitleRow {
-    return { printKey: `naruto:${set}-${number}`, lang: "fr", fullName, rarity };
+    return {
+      printKey: `naruto:${set}-${number}`,
+      lang: "fr",
+      fullName,
+      rarity,
+    };
   }
 
   const official: OfficialNames = new Map([
@@ -962,9 +1020,9 @@ import type { NarutoPrintDetail } from "./search";
     });
 
     it("ne filtre pas s6 / maki / promo", () => {
-      expect(
-        keepNarutoFrSeriesMembership({ set: "s6", frChecklist: [] }),
-      ).toBe(true);
+      expect(keepNarutoFrSeriesMembership({ set: "s6", frChecklist: [] })).toBe(
+        true,
+      );
       expect(
         keepNarutoFrSeriesMembership({ set: "maki3", frChecklist: [] }),
       ).toBe(true);
@@ -1014,21 +1072,31 @@ import type { NarutoPrintDetail } from "./search";
 
   describe("narutoSetLabel", () => {
     it("names a series by its two starters, which is what a collector recognises", () => {
-      expect(narutoSetLabel("s5")).toBe("Série 5 — La quête / Un nouveau départ");
-      expect(narutoSetLabel("s1")).toBe("Série 1 — Maître Hokage / Pays du Vent");
+      expect(narutoSetLabel("s5")).toBe(
+        "Série 5 — La quête / Un nouveau départ",
+      );
+      expect(narutoSetLabel("s1")).toBe(
+        "Série 1 — Maître Hokage / Pays du Vent",
+      );
       expect(narutoSetLabel("s1", "ni001")).toBe(
         "Série 1 — Maître Hokage / Pays du Vent",
       );
     });
 
     it("names EN CCG Series 1 Path to Hokage without colliding with Carddass s1", () => {
-      expect(narutoSetLabel("s1", "n001")).toBe("Series 1 — The Path to Hokage");
-      expect(narutoSetLabel("s1", "j001")).toBe("Series 1 — The Path to Hokage");
+      expect(narutoSetLabel("s1", "n001")).toBe(
+        "Series 1 — The Path to Hokage",
+      );
+      expect(narutoSetLabel("s1", "j001")).toBe(
+        "Series 1 — The Path to Hokage",
+      );
     });
 
     it("names Série 6 with the French Rivalité éternelle title", () => {
       expect(narutoSetLabel("s6")).toBe("Série 6 — Rivalité éternelle");
-      expect(narutoSetLabel("s6", "ni0236")).toBe("Série 6 — Rivalité éternelle");
+      expect(narutoSetLabel("s6", "ni0236")).toBe(
+        "Série 6 — Rivalité éternelle",
+      );
       expect(narutoSetLabel("s6", "n0236")).toBe("Series 6 — Eternal Rivalry");
     });
 
@@ -1061,12 +1129,18 @@ import type { NarutoPrintDetail } from "./search";
         "Series 4 — Revenge and Rebirth",
       );
       expect(narutoSetLabel("s5", null, "en")).toBe("Series 5 — Dream Legacy");
-      expect(narutoSetLabel("s6", null, "en")).toBe("Series 6 — Eternal Rivalry");
-      expect(narutoSetLabel("s24", null, "en")).toBe("Series 24 — Sage's Legacy");
+      expect(narutoSetLabel("s6", null, "en")).toBe(
+        "Series 6 — Eternal Rivalry",
+      );
+      expect(narutoSetLabel("s24", null, "en")).toBe(
+        "Series 24 — Sage's Legacy",
+      );
       expect(narutoSetLabel("s28", null, "en")).toBe(
         "Series 28 — Ultimate Ninja Storm 3",
       );
-      expect(narutoSetLabel("s7", null, "en")).toBe("Series 7 — Quest for Power");
+      expect(narutoSetLabel("s7", null, "en")).toBe(
+        "Series 7 — Quest for Power",
+      );
     });
 
     it("uses Serie N — Italian retail titles when the checklist language is it", () => {
@@ -1085,7 +1159,9 @@ import type { NarutoPrintDetail } from "./search";
       expect(narutoSetLabel("s5", null, "it")).toBe(
         "Serie 5 — L'Eredità del Sogno",
       );
-      expect(narutoSetLabel("s6", null, "it")).toBe("Serie 6 — Rivalità Eterna");
+      expect(narutoSetLabel("s6", null, "it")).toBe(
+        "Serie 6 — Rivalità Eterna",
+      );
       expect(narutoSetLabel("s7", null, "it")).toBe("Serie 7 — Sete di Potere");
       expect(narutoSetLabel("s8", null, "it")).toBe(
         "Serie 8 — Il Vento del Cambiamento",
@@ -1118,7 +1194,9 @@ import type { NarutoPrintDetail } from "./search";
       expect(narutoSetLabel("maki17")).toBe("巻ノ十七");
       expect(narutoSetLabel("maku1")).toBe("第一幕");
       expect(narutoSetLabel("gaku")).toBe("忍者学校");
-      expect(narutoSetLabel("maku5")).toBe("第五幕 — 再会、忌まわしき写輪眼！編");
+      expect(narutoSetLabel("maku5")).toBe(
+        "第五幕 — 再会、忌まわしき写輪眼！編",
+      );
     });
   });
 
@@ -1130,9 +1208,14 @@ import type { NarutoPrintDetail } from "./search";
     });
 
     it("spells the card family the way the site filed it", () => {
-      expect(value(narutoPrintFacts(row(), "narutocarddass"), "Type")).toBe("Ninja");
+      expect(value(narutoPrintFacts(row(), "narutocarddass"), "Type")).toBe(
+        "Ninja",
+      );
       expect(
-        value(narutoPrintFacts(row({ cardType: "ta" }), "narutocarddass"), "Type"),
+        value(
+          narutoPrintFacts(row({ cardType: "ta" }), "narutocarddass"),
+          "Type",
+        ),
       ).toBe("Tactique");
     });
 
@@ -1326,4 +1409,3 @@ import type { NarutoPrintDetail } from "./search";
     });
   });
 }
-

@@ -132,7 +132,9 @@ export function auditSealedBarcodes(
   opts: AuditSealedBarcodesOpts = {},
 ): SealedBarcodeAuditReport {
   const packIds = opts.packIds ?? sealedCataloguePackIds();
-  const packs = packIds.map((packId) => auditSealedBarcodesForPack(packId, opts));
+  const packs = packIds.map((packId) =>
+    auditSealedBarcodesForPack(packId, opts),
+  );
   const packsWithZeroGtins = packs
     .filter((row) => row.skuCount > 0 && row.skusWithBarcodes === 0)
     .map((row) => row.packId);

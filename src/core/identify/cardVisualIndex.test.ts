@@ -37,7 +37,10 @@ describe("matchCardVisualHash", () => {
   it("returns nearest neighbours under maxDistance, never invents keys", () => {
     const near = "0".repeat(60) + "1111";
     expect(hammingDistance(near, "0".repeat(64))).toBe(4);
-    const hits = matchCardVisualHash(near, index, { limit: 3, maxDistance: 10 });
+    const hits = matchCardVisualHash(near, index, {
+      limit: 3,
+      maxDistance: 10,
+    });
     expect(hits[0]?.printKey).toBe("naruto:s1-ni0001");
     expect(hits[0]?.distance).toBe(4);
     expect(hits.every((h) => h.printKey.startsWith("naruto:"))).toBe(true);

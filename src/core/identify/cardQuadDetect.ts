@@ -41,7 +41,11 @@ export type DetectedCardQuad = {
 
 export { extremePointQuad, insetQuad, isNearAxisAligned };
 
-function toDetected(c: ClassicalCardQuad, fullW: number, fullH: number): DetectedCardQuad {
+function toDetected(
+  c: ClassicalCardQuad,
+  fullW: number,
+  fullH: number,
+): DetectedCardQuad {
   return {
     quad: {
       kind: "quad",
@@ -105,20 +109,22 @@ export async function dewarpCardFace(
       const box = detection.aabb;
       const longEdge = Math.max(box.width, box.height);
       const pipeline = sharp(buffer).extract(box);
-      jpeg = await (longEdge < 500
-        ? pipeline.resize({
-            width:
-              box.width >= box.height
-                ? 520
-                : Math.round(520 * (box.width / box.height)),
-            height:
-              box.height > box.width
-                ? 520
-                : Math.round(520 * (box.height / box.width)),
-            fit: "fill",
-            kernel: "lanczos3",
-          })
-        : pipeline)
+      jpeg = await (
+        longEdge < 500
+          ? pipeline.resize({
+              width:
+                box.width >= box.height
+                  ? 520
+                  : Math.round(520 * (box.width / box.height)),
+              height:
+                box.height > box.width
+                  ? 520
+                  : Math.round(520 * (box.height / box.width)),
+              fit: "fill",
+              kernel: "lanczos3",
+            })
+          : pipeline
+      )
         .jpeg({ quality: 92 })
         .toBuffer();
     } else {

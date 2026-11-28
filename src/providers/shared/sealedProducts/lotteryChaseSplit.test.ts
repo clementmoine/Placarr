@@ -108,7 +108,9 @@ describe("lotteryChaseSplit", () => {
       ),
     ).toEqual([FIXEEZ.printKey]);
     expect(
-      sealedLotteryPoolForSku([CARD, FIXEEZ], POCHETTE_4).map((p) => p.printKey),
+      sealedLotteryPoolForSku([CARD, FIXEEZ], POCHETTE_4).map(
+        (p) => p.printKey,
+      ),
     ).toEqual([CARD.printKey]);
     expect(
       sealedLotteryPoolForSku([CARD, FIXEEZ], POCHETTE_4_CHASE).map(
@@ -117,5 +119,3 @@ describe("lotteryChaseSplit", () => {
     ).toEqual([CARD.printKey, FIXEEZ.printKey]);
   });
 });
-
-

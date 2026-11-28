@@ -256,7 +256,11 @@ describe("writeNarutoCcgIndex", () => {
         },
       ],
       titles: [
-        { printKey: "naruto:s1-ni0008", lang: "fr", fullName: "Naruto Uzumaki" },
+        {
+          printKey: "naruto:s1-ni0008",
+          lang: "fr",
+          fullName: "Naruto Uzumaki",
+        },
       ],
       assets: [],
       dbPath,
@@ -420,20 +424,16 @@ describe("writeNarutoCcgIndex", () => {
       dbPath,
     });
     const db = new DatabaseSync(dbPath);
-    const frTitles = (
-      db
-        .prepare(
-          `SELECT print_key AS printKey, full_name AS name FROM print_titles WHERE lang='fr' ORDER BY print_key`,
-        )
-        .all() as { printKey: string; name: string }[]
-    );
-    const frArts = (
-      db
-        .prepare(
-          `SELECT print_key AS printKey, art FROM print_assets WHERE lang='fr' ORDER BY print_key`,
-        )
-        .all() as { printKey: string; art: string }[]
-    );
+    const frTitles = db
+      .prepare(
+        `SELECT print_key AS printKey, full_name AS name FROM print_titles WHERE lang='fr' ORDER BY print_key`,
+      )
+      .all() as { printKey: string; name: string }[];
+    const frArts = db
+      .prepare(
+        `SELECT print_key AS printKey, art FROM print_assets WHERE lang='fr' ORDER BY print_key`,
+      )
+      .all() as { printKey: string; art: string }[];
     db.close();
     expect(frTitles).toEqual([
       { printKey: "naruto:s4-te0191", name: "Les lames de chakra" },

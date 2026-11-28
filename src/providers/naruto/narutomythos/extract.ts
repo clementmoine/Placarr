@@ -85,12 +85,16 @@ export async function runNarutoMythosPackPipeline(
         packId: NARUTO_MYTHOS_PACK_ID,
         line: "mythos",
       });
-      console.log(`── narutocardgame.gg mythos — ${gg.cards} carte(s) indexées`);
+      console.log(
+        `── narutocardgame.gg mythos — ${gg.cards} carte(s) indexées`,
+      );
       const prices = await harvestGgArchivePrices({
         packId: NARUTO_MYTHOS_PACK_ID,
         line: "mythos",
       });
-      console.log(`── narutocardgame.gg mythos prices — ${prices.rows} ligne(s)`);
+      console.log(
+        `── narutocardgame.gg mythos prices — ${prices.rows} ligne(s)`,
+      );
     } catch (err) {
       console.warn(
         `── narutocardgame.gg mythos — échec : ${err instanceof Error ? err.message : err}`,
@@ -100,9 +104,8 @@ export async function runNarutoMythosPackPipeline(
 
   if (steps.includes("documents")) {
     const { loadMythosCuratedDocuments } = await import("./curated/documents");
-    const { harvestPackDocuments } = await import(
-      "@/providers/shared/documents/harvestPackDocuments"
-    );
+    const { harvestPackDocuments } =
+      await import("@/providers/shared/documents/harvestPackDocuments");
     const docs = await harvestPackDocuments({
       packId: NARUTO_MYTHOS_PACK_ID,
       curated: loadMythosCuratedDocuments(),
@@ -137,7 +140,9 @@ export async function runNarutoMythosPackPipeline(
     if (!skipNarutopia) {
       try {
         const nt = await harvestMythosNarutopia();
-        console.log(`── Narutopia mythos S1 — ${nt.cards} carte(s) → ${nt.path}`);
+        console.log(
+          `── Narutopia mythos S1 — ${nt.cards} carte(s) → ${nt.path}`,
+        );
       } catch (err) {
         console.warn(
           `── Narutopia mythos S1 — échec : ${err instanceof Error ? err.message : err}`,

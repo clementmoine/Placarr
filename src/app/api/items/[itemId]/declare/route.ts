@@ -24,9 +24,7 @@ import { randomUUID } from "node:crypto";
 function eventSnapshot(
   snap: Record<string, unknown> | null,
 ): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  return snap == null
-    ? Prisma.JsonNull
-    : (snap as Prisma.InputJsonValue);
+  return snap == null ? Prisma.JsonNull : (snap as Prisma.InputJsonValue);
 }
 
 export async function POST(
@@ -48,11 +46,7 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
     const rawPrints: unknown[] = Array.isArray(body?.prints) ? body.prints : [];
 
-    const resolvedId = await resolveItemId(
-      rawId,
-      shelfIdParam,
-      auth.user.id,
-    );
+    const resolvedId = await resolveItemId(rawId, shelfIdParam, auth.user.id);
     const item = await prisma.item.findUnique({
       where: { id: resolvedId },
       include: { shelf: true },
@@ -90,14 +84,20 @@ export async function POST(
         };
       })
       .filter(
-        (row): row is { printKey: string; name: string | null; language: string | null } =>
-          row != null,
+        (
+          row,
+        ): row is {
+          printKey: string;
+          name: string | null;
+          language: string | null;
+        } => row != null,
       );
 
     const titleCache = new Map<string, string>();
     await Promise.all(
-      [...new Set(printsInput.map((p) => p.printKey))].slice(0, 80).map(
-        async (printKey) => {
+      [...new Set(printsInput.map((p) => p.printKey))]
+        .slice(0, 80)
+        .map(async (printKey) => {
           try {
             const hit = await lookupPrintCandidate(printKey, item.shelf.type, {
               language: item.skuLanguage ?? item.language ?? undefined,
@@ -107,8 +107,7 @@ export async function POST(
           } catch {
             /* keep printKey */
           }
-        },
-      ),
+        }),
     );
 
     const plan = planSealedDeclare({

@@ -103,7 +103,9 @@ export async function extractFusionWorldShaders(
       }
       const path = join(opts.bundlesDir, DBS_FW_SHADER_BUNDLE);
       if (!existsSync(path)) {
-        throw new Error(`Missing ${DBS_FW_SHADER_BUNDLE} under ${opts.bundlesDir}`);
+        throw new Error(
+          `Missing ${DBS_FW_SHADER_BUNDLE} under ${opts.bundlesDir}`,
+        );
       }
       return readFileSync(path);
     })();

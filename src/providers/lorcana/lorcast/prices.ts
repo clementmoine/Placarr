@@ -46,19 +46,22 @@ export function lorcastUsdToCents(value: unknown): number | null {
   return null;
 }
 
-export function lorcastPricesFromRaw(raw: {
-  usd?: unknown;
-  usd_foil?: unknown;
-} | null | undefined): LorcastUsdPrices {
+export function lorcastPricesFromRaw(
+  raw:
+    | {
+        usd?: unknown;
+        usd_foil?: unknown;
+      }
+    | null
+    | undefined,
+): LorcastUsdPrices {
   return {
     usd: lorcastUsdToCents(raw?.usd),
     usdFoil: lorcastUsdToCents(raw?.usd_foil),
   };
 }
 
-export function lorcastFillPriceLedgerPath(
-  root: string = dataRoot(),
-): string {
+export function lorcastFillPriceLedgerPath(root: string = dataRoot()): string {
   return path.join(root, "lorcana", "lorcast-fill-prices.json");
 }
 
@@ -69,10 +72,14 @@ export function readLorcastFillPriceLedger(
     return { version: 1, updatedAt: new Date(0).toISOString(), byPrintKey: {} };
   }
   try {
-    const raw = JSON.parse(readFileSync(ledgerPath, "utf8")) as Partial<
-      LorcastFillPriceLedger
-    >;
-    if (raw?.version !== 1 || !raw.byPrintKey || typeof raw.byPrintKey !== "object") {
+    const raw = JSON.parse(
+      readFileSync(ledgerPath, "utf8"),
+    ) as Partial<LorcastFillPriceLedger>;
+    if (
+      raw?.version !== 1 ||
+      !raw.byPrintKey ||
+      typeof raw.byPrintKey !== "object"
+    ) {
       return {
         version: 1,
         updatedAt: new Date(0).toISOString(),

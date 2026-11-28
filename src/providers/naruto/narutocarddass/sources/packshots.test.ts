@@ -5,7 +5,64 @@ import dig from "../curated/sources/pack-decouverte-packshot-2026-08-30.json";
 import { narutoCatalogueLineForSealed, narutoDiskCardId } from "../identity";
 import { narutoCuratedProductsDir } from "../install/curated";
 import { NARUTO_SEALED_SKUS } from "../sealed";
-import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, gradedcardcenterIngestPackshots, gradedcardcenterLedger, gradedcardcenterOriginalUrl, ebayIngestFaces, ebayIngestPackshots, ebayListingImageFull, ebayPackshotLedger, martinaIngestPackshots, martinaLedger, toywizIngestPackshots, toywizPackshotLedger, atomicempireIngestPackshots, atomicempirePackshotLedger, vintedIngestBacks, vintedIngestPackshots, vintedLedger, mangaSanctuaryIngestPackshots, mangaSanctuaryPackshotLedger, sunnystoreIngestBacks, sunnystoreIngestPackshots, sunnystorePackshotLedger, leboncoinIngestBacks, leboncoinIngestPackshots, leboncoinPackshotImageFull, leboncoinPackshotLedger, kinkaiIngestBacks, kinkaiIngestPackshots, kinkaiPackshotLedger, micromaniaIngestPackshots, micromaniaPackshotLedger, fnacIngestPackshots, fnacPackshotLedger, goatCdnOriginal, goatIngestPackshots, goatMintDisplayPackshots, goatPackshotLedger, trictracCdnOriginal, trictracIngestPackshots, trictracLedger, mangaNewsFullGoodieUrl, mangaNewsIngestPackshots, mangaNewsPackshotLedger, magentoCatalogOriginal, amazonFrIngestPackshots, amazonJaIngestPackshots, colekaFrStartersIngestPackshots, potomacIngestPackshots, potomacPackshotLedger, ultrajeuxSealedIngestPackshots, vialudibundaIngestPackshots, vialudibundaLedger, scifiUniverseIngestPackshots, scifiUniverseLedger } from "./packshots";
+import {
+  cardgameclubImageUrl,
+  cardgameclubIngestPackshots,
+  cardgameclubLedger,
+  gradedcardcenterIngestPackshots,
+  gradedcardcenterLedger,
+  gradedcardcenterOriginalUrl,
+  ebayIngestFaces,
+  ebayIngestPackshots,
+  ebayListingImageFull,
+  ebayPackshotLedger,
+  martinaIngestPackshots,
+  martinaLedger,
+  toywizIngestPackshots,
+  toywizPackshotLedger,
+  atomicempireIngestPackshots,
+  atomicempirePackshotLedger,
+  vintedIngestBacks,
+  vintedIngestPackshots,
+  vintedLedger,
+  mangaSanctuaryIngestPackshots,
+  mangaSanctuaryPackshotLedger,
+  sunnystoreIngestBacks,
+  sunnystoreIngestPackshots,
+  sunnystorePackshotLedger,
+  leboncoinIngestBacks,
+  leboncoinIngestPackshots,
+  leboncoinPackshotImageFull,
+  leboncoinPackshotLedger,
+  kinkaiIngestBacks,
+  kinkaiIngestPackshots,
+  kinkaiPackshotLedger,
+  micromaniaIngestPackshots,
+  micromaniaPackshotLedger,
+  fnacIngestPackshots,
+  fnacPackshotLedger,
+  goatCdnOriginal,
+  goatIngestPackshots,
+  goatMintDisplayPackshots,
+  goatPackshotLedger,
+  trictracCdnOriginal,
+  trictracIngestPackshots,
+  trictracLedger,
+  mangaNewsFullGoodieUrl,
+  mangaNewsIngestPackshots,
+  mangaNewsPackshotLedger,
+  magentoCatalogOriginal,
+  amazonFrIngestPackshots,
+  amazonJaIngestPackshots,
+  colekaFrStartersIngestPackshots,
+  potomacIngestPackshots,
+  potomacPackshotLedger,
+  ultrajeuxSealedIngestPackshots,
+  vialudibundaIngestPackshots,
+  vialudibundaLedger,
+  scifiUniverseIngestPackshots,
+  scifiUniverseLedger,
+} from "./packshots";
 
 // —— cardgameclubPackshots ——
 {
@@ -116,12 +173,16 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
         gradedcardcenterOriginalUrl(
           "https://cdn.gradedcardcenter.com/cdn-cgi/image/width=800,fit=contain,format=webp,quality=65/item_recto_MBFCqKzG6LDJwmCWOP7Un",
         ),
-      ).toBe("https://cdn.gradedcardcenter.com/item_recto_MBFCqKzG6LDJwmCWOP7Un");
+      ).toBe(
+        "https://cdn.gradedcardcenter.com/item_recto_MBFCqKzG6LDJwmCWOP7Un",
+      );
       expect(
         gradedcardcenterOriginalUrl(
           "https://cdn.gradedcardcenter.com/item_verso_cmXWHyO66GQ69MEEJz399",
         ),
-      ).toBe("https://cdn.gradedcardcenter.com/item_verso_cmXWHyO66GQ69MEEJz399");
+      ).toBe(
+        "https://cdn.gradedcardcenter.com/item_verso_cmXWHyO66GQ69MEEJz399",
+      );
     });
 
     it("files the JP volume on Carddass, not Bandai CCG", () => {
@@ -188,7 +249,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
     });
 
     it("ingests Italian retail faces into the catalogue (staging/ebay + CDN)", () => {
-      const italian = ebayPackshotLedger().faces.filter((row) => row.lang === "it");
+      const italian = ebayPackshotLedger().faces.filter(
+        (row) => row.lang === "it",
+      );
       const byRef = new Map(italian.map((row) => [row.printedRef, row]));
       expect(byRef.get("NI-01")?.imageId).toBe("jw4AAOSwIQdZEbr1");
       expect(byRef.get("NI-02")?.imageId).toBe("iZoAAOSwDiBZEbxd");
@@ -196,7 +259,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
       expect(byRef.get("NI-19")?.imageId).toBe("KGoAAOSwrhBZEb16");
       expect(byRef.get("NI-20")?.imageId).toBe("gPYAAOSwNDFf8LI9");
       expect(byRef.get("NI-01")?.staging).toBe("staging/ebay/ni0001-it.webp");
-      expect(italian.filter((row) => row.ingest).length).toBeGreaterThanOrEqual(45);
+      expect(italian.filter((row) => row.ingest).length).toBeGreaterThanOrEqual(
+        45,
+      );
       expect(ebayIngestFaces().some((row) => row.lang === "it")).toBe(true);
       // eBay CDN large size — pinimg / local paste faces use other hosts.
       expect(
@@ -222,7 +287,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
       expect(new Set(ids).size).toBe(ids.length);
       // ST is the Italian tactique prefix — it files under mission, never `st`.
       const strategia = italian.find((row) => row.printedRef === "ST-69");
-      expect(strategia && narutoDiskCardId(strategia.printedRef)).toBe("ta0069");
+      expect(strategia && narutoDiskCardId(strategia.printedRef)).toBe(
+        "ta0069",
+      );
       // Errecards batch: eight jutsu scans were pasted as NI-N; corrected to TE-N.
       expect(byRef.has("NI-18")).toBe(false);
       expect(byRef.get("TE-18")?.title).toBe("Tecnica Del Mimetismo");
@@ -380,7 +447,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
       expect(row.lang).toBe("IT");
       expect(row.printedRef).toBe("93214");
       expect(row.url).toContain("141556-product_main_2x");
-      expect(row.staging).toBe("staging/martina/starter-il-fascino-del-male.jpg");
+      expect(row.staging).toBe(
+        "staging/martina/starter-il-fascino-del-male.jpg",
+      );
     });
 
     it("files the Italian S6 starter on CACG, not Bandai CCG", () => {
@@ -526,9 +595,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
         "starter-la-quete",
         "starter-un-nouveau-depart",
       ]);
-      expect(rows.every((r) => r.staging.startsWith("staging/manga-sanctuary/"))).toBe(
-        true,
-      );
+      expect(
+        rows.every((r) => r.staging.startsWith("staging/manga-sanctuary/")),
+      ).toBe(true);
       expect(ledger.skip.length).toBeGreaterThanOrEqual(2);
     });
   });
@@ -601,7 +670,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
         "staging/leboncoin/pack-decouverte-03.jpg",
         "staging/leboncoin/tin-box-02.jpg",
       ]);
-      const art = leboncoinIngestPackshots().find((row) => row.slug === "tin-box")!;
+      const art = leboncoinIngestPackshots().find(
+        (row) => row.slug === "tin-box",
+      )!;
       expect(art).toMatchObject({
         slug: "tin-box",
         role: "art",
@@ -613,7 +684,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
         "rule=classified-1200x800-jpg",
       );
       expect(
-        leboncoinIngestPackshots().some((row) => row.slug === "pack-decouverte"),
+        leboncoinIngestPackshots().some(
+          (row) => row.slug === "pack-decouverte",
+        ),
       ).toBe(false);
       expect(
         leboncoinIngestBacks().find((row) => row.slug === "pack-decouverte"),
@@ -634,9 +707,7 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
       expect(ledger.listing).toContain("/article/5274");
       expect(kinkaiIngestPackshots()).toEqual([]);
       expect(kinkaiIngestBacks()).toEqual([]);
-      expect(
-        ledger.products.find((row) => row.role === "back"),
-      ).toMatchObject({
+      expect(ledger.products.find((row) => row.role === "back")).toMatchObject({
         slug: "duopack-s28",
         ean: "3391891970488",
         ingest: false,
@@ -736,7 +807,9 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
       expect(minted.some((row) => /^s[1-6]$/.test(row.setCode))).toBe(false);
 
       const ledger = goatPackshotLedger();
-      expect(ledger.sealed.boosterBoxes.packshots.ingest).toBe("all-cdn-displays");
+      expect(ledger.sealed.boosterBoxes.packshots.ingest).toBe(
+        "all-cdn-displays",
+      );
       expect(ledger.ingest).toBe("faces");
       expect(
         ledger.sealed.boosterBoxes.products.filter(
@@ -912,11 +985,15 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
       expect(amazonJaIngestPackshots().map((row) => row.slug)).toEqual([
         "starter-gorai-vol16-jp",
       ]);
-      expect(ultrajeuxSealedIngestPackshots().map((row) => row.slug).sort()).toEqual(
-        ["starter-detruire-konoha", "starter-sceller-le-malefice"],
-      );
       expect(
-        colekaFrStartersIngestPackshots().map((row) => row.slug).sort(),
+        ultrajeuxSealedIngestPackshots()
+          .map((row) => row.slug)
+          .sort(),
+      ).toEqual(["starter-detruire-konoha", "starter-sceller-le-malefice"]);
+      expect(
+        colekaFrStartersIngestPackshots()
+          .map((row) => row.slug)
+          .sort(),
       ).toEqual(["starter-detruire-konoha", "starter-pays-du-vent"]);
     });
   });
@@ -967,4 +1044,3 @@ import { cardgameclubImageUrl, cardgameclubIngestPackshots, cardgameclubLedger, 
     });
   });
 }
-

@@ -26,21 +26,21 @@ export function resolveUnityDataFile(dataDir: string): string {
     const candidate = path.join(dataDir, name);
     if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
   }
-  throw new Error(
-    `No data.unity3d or datapack.unity3d under ${dataDir}`,
-  );
+  throw new Error(`No data.unity3d or datapack.unity3d under ${dataDir}`);
 }
 
 function apkHasUnityData(apkPath: string): boolean {
   try {
     const out = execFileSync("unzip", ["-Z1", apkPath], { encoding: "utf8" });
-    return out.split("\n").some(
-      (n) =>
-        n.endsWith("/data.unity3d") ||
-        n.endsWith("/datapack.unity3d") ||
-        n === "assets/bin/Data/data.unity3d" ||
-        n === "assets/bin/Data/datapack.unity3d",
-    );
+    return out
+      .split("\n")
+      .some(
+        (n) =>
+          n.endsWith("/data.unity3d") ||
+          n.endsWith("/datapack.unity3d") ||
+          n === "assets/bin/Data/data.unity3d" ||
+          n === "assets/bin/Data/datapack.unity3d",
+      );
   } catch {
     return false;
   }
@@ -145,16 +145,22 @@ function extractUnityDataFromApk(apkPath: string, dataDir: string): number {
   return n;
 }
 
-export function mergeApksToUnityData(apkPaths: string[], persistDir: string): string {
+export function mergeApksToUnityData(
+  apkPaths: string[],
+  persistDir: string,
+): string {
   const tmp = mkdtempSync(path.join(tmpdir(), "placarr-lorcana-apk-"));
   const extracted = path.join(tmp, "Data");
   mkdirSync(extracted, { recursive: true });
   let total = 0;
   for (const apk of apkPaths) {
     total += extractUnityDataFromApk(apk, extracted);
-    console.log(`  Extracted files from ${path.basename(apk)} (total=${total})`);
+    console.log(
+      `  Extracted files from ${path.basename(apk)} (total=${total})`,
+    );
   }
-  if (existsSync(persistDir)) rmSync(persistDir, { recursive: true, force: true });
+  if (existsSync(persistDir))
+    rmSync(persistDir, { recursive: true, force: true });
   cpSync(extracted, persistDir, { recursive: true });
   rmSync(tmp, { recursive: true, force: true });
   return persistDir;

@@ -35,7 +35,10 @@ import {
   isPrintKey,
   parsePrintKey,
 } from "@/core/identify/printKey";
-import { lookupPrintCandidate, supportsPrintSearch } from "@/core/identify/printSearch";
+import {
+  lookupPrintCandidate,
+  supportsPrintSearch,
+} from "@/core/identify/printSearch";
 import { isPrintKeyPlaceholderItemName } from "@/core/collect/adoptMetadataTitle";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { parseItemCondition } from "@/core/collect/condition";
@@ -413,10 +416,7 @@ export async function POST(req: NextRequest) {
             language: language ?? undefined,
           });
           const title = hit?.title?.trim();
-          if (
-            title &&
-            isPrintKeyPlaceholderItemName(resolvedName, printKey)
-          ) {
+          if (title && isPrintKeyPlaceholderItemName(resolvedName, printKey)) {
             resolvedName = title;
           }
         } catch (error) {
@@ -506,23 +506,22 @@ export async function POST(req: NextRequest) {
         { print: { printKey, variant, language, setCode } },
       );
 
-      const committed =
-        commitAbsenceWrite(null, {
-          loanedTo: rawLoanedTo,
-          loanedAt: rawLoanedAt,
-          presence: rawPresence,
-          absenceReason: rawAbsenceReason,
-          absenceSince: rawAbsenceSince,
-          absenceRecipient: rawAbsenceRecipient,
-          absenceSource: rawAbsenceSource,
-          absenceCarrier: rawAbsenceCarrier,
-          absenceTracking: rawAbsenceTracking,
-          absenceOrderRef: rawAbsenceOrderRef,
-          absenceOrderUrl: rawAbsenceOrderUrl,
-          absenceNote: rawAbsenceNote,
-          absencePriceCents: rawAbsencePriceCents,
-          absenceExpectedAt: rawAbsenceExpectedAt,
-        }) ?? { fields: ownedAbsenceState(), event: null };
+      const committed = commitAbsenceWrite(null, {
+        loanedTo: rawLoanedTo,
+        loanedAt: rawLoanedAt,
+        presence: rawPresence,
+        absenceReason: rawAbsenceReason,
+        absenceSince: rawAbsenceSince,
+        absenceRecipient: rawAbsenceRecipient,
+        absenceSource: rawAbsenceSource,
+        absenceCarrier: rawAbsenceCarrier,
+        absenceTracking: rawAbsenceTracking,
+        absenceOrderRef: rawAbsenceOrderRef,
+        absenceOrderUrl: rawAbsenceOrderUrl,
+        absenceNote: rawAbsenceNote,
+        absencePriceCents: rawAbsencePriceCents,
+        absenceExpectedAt: rawAbsenceExpectedAt,
+      }) ?? { fields: ownedAbsenceState(), event: null };
       const absence: ItemAbsenceFields = committed.fields;
 
       const grade: ItemGradeFields =
@@ -541,8 +540,7 @@ export async function POST(req: NextRequest) {
             skuLanguage,
             purchasePriceCents,
             purchasedAt,
-            imageUrl:
-              typeof localImageUrl === "string" ? localImageUrl : null,
+            imageUrl: typeof localImageUrl === "string" ? localImageUrl : null,
             catalogueKind,
           })
         : null;

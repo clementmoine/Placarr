@@ -40,9 +40,16 @@ describe("ScanSession", () => {
 
   it("keeps card language on the lock for create", () => {
     const s = new ScanSession();
-    const lock = s.tryLock("card", "naruto:ns-0003", "naruto:ns-0003", null, 0, {
-      language: "FR",
-    });
+    const lock = s.tryLock(
+      "card",
+      "naruto:ns-0003",
+      "naruto:ns-0003",
+      null,
+      0,
+      {
+        language: "FR",
+      },
+    );
     expect(lock?.language).toBe("fr");
   });
 

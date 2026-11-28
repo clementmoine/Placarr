@@ -54,9 +54,7 @@ async function extractBundle(
     if (!mask) continue;
     stats.masks += 1;
     const dests = mask.langs
-      .filter((lang) =>
-        (DBS_FW_FACE_LANGS as readonly string[]).includes(lang),
-      )
+      .filter((lang) => (DBS_FW_FACE_LANGS as readonly string[]).includes(lang))
       .map((lang) =>
         path.join(
           packCardDir(DBS_FW_PACK_ID, {
@@ -110,7 +108,9 @@ export async function extractMaterialsParaMasks(
   const seriesPara = new Set(
     bundleNames(bundlesDir)
       .map((name) => fusionWorldCardBundle(name))
-      .filter((c): c is NonNullable<typeof c> => Boolean(c?.folder.endsWith("-p1")))
+      .filter((c): c is NonNullable<typeof c> =>
+        Boolean(c?.folder.endsWith("-p1")),
+      )
       .map((c) => `${c.set}/${c.folder}`),
   );
   let loaded;
@@ -132,9 +132,7 @@ export async function extractMaterialsParaMasks(
     found = true;
     stats.masks += 1;
     const dests = mask.langs
-      .filter((lang) =>
-        (DBS_FW_FACE_LANGS as readonly string[]).includes(lang),
-      )
+      .filter((lang) => (DBS_FW_FACE_LANGS as readonly string[]).includes(lang))
       .map((lang) =>
         path.join(
           packCardDir(DBS_FW_PACK_ID, {
@@ -193,10 +191,6 @@ export async function extractFusionWorldCardMasks(opts: {
       opts.onProgress?.(done, selected.length, stats);
     }
   }
-  await extractMaterialsParaMasks(
-    opts.bundlesDir,
-    opts.force === true,
-    stats,
-  );
+  await extractMaterialsParaMasks(opts.bundlesDir, opts.force === true, stats);
   return stats;
 }

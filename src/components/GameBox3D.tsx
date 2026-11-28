@@ -9,7 +9,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import { keepCasePlasticRecipe, usesKeepCaseShell } from "@/core/enrich/media/keepCasePlastic";
+import {
+  keepCasePlasticRecipe,
+  usesKeepCaseShell,
+} from "@/core/enrich/media/keepCasePlastic";
 import { cn } from "@/lib/shared/utils";
 
 /** Keep the box readable — never belly-up. */
@@ -80,8 +83,7 @@ export function boxDimensions(
   spineLandscape: boolean,
 ): { heightPx: number; depthPx: number } {
   const heightPx = frontRatio > 0 ? widthPx / frontRatio : 0;
-  const depthPx =
-    (spineLandscape ? widthPx : heightPx) * spineRatio;
+  const depthPx = (spineLandscape ? widthPx : heightPx) * spineRatio;
   return { heightPx, depthPx };
 }
 
@@ -233,9 +235,7 @@ export function GameBox3D({
     velX.current = e.clientX - lastX.current;
     velY.current = e.clientY - lastY.current;
     setYaw((y) => y + velX.current * DRAG_SENSITIVITY);
-    setPitch((p) =>
-      clampBoxPitch(p - velY.current * DRAG_SENSITIVITY),
-    );
+    setPitch((p) => clampBoxPitch(p - velY.current * DRAG_SENSITIVITY));
     lastX.current = e.clientX;
     lastY.current = e.clientY;
     lastMoveAt.current = performance.now();
@@ -406,9 +406,7 @@ export function GameBox3D({
    * and spine share an identical height band (edge-to-edge wraparound).
    * `opening`: local edge at the case opening (front=right, back=left).
    */
-  const insertFrame = (
-    opening: "right" | "left" | "none",
-  ): CSSProperties => ({
+  const insertFrame = (opening: "right" | "left" | "none"): CSSProperties => ({
     position: "absolute",
     top: lipY,
     bottom: lipY,
@@ -549,9 +547,7 @@ export function GameBox3D({
         draggable={false}
         className={artClass}
         onLoad={
-          opts?.measure
-            ? (e) => measureSpine(e.currentTarget)
-            : undefined
+          opts?.measure ? (e) => measureSpine(e.currentTarget) : undefined
         }
       />
     </div>
@@ -674,12 +670,7 @@ export function GameBox3D({
             style={{ ...backStyle, ...shellFace() }}
           >
             <div style={insertFrame(keepCase ? "left" : "none")}>
-              <img
-                src={back}
-                alt=""
-                draggable={false}
-                className={artClass}
-              />
+              <img src={back} alt="" draggable={false} className={artClass} />
             </div>
           </div>
           <div
@@ -708,9 +699,21 @@ export function GameBox3D({
                 style={{ ...bottomStyle, ...shellFace() }}
               />
               {/* Hairline U-seam + opening-edge finger notch */}
-              <div aria-hidden data-box-groove="right" style={grooveEdge("right")} />
-              <div aria-hidden data-box-groove="top" style={grooveEdge("top")} />
-              <div aria-hidden data-box-groove="bottom" style={grooveEdge("bottom")} />
+              <div
+                aria-hidden
+                data-box-groove="right"
+                style={grooveEdge("right")}
+              />
+              <div
+                aria-hidden
+                data-box-groove="top"
+                style={grooveEdge("top")}
+              />
+              <div
+                aria-hidden
+                data-box-groove="bottom"
+                style={grooveEdge("bottom")}
+              />
               <div aria-hidden data-box-finger style={fingerRecess()} />
             </>
           ) : (

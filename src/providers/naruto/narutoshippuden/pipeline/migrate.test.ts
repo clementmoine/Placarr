@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promoteShippudenDiskAssetsFromCarddass } from "./migrate";
@@ -64,7 +71,14 @@ import { promoteShippudenDiskAssetsFromCarddass } from "./migrate";
       expect(readFileSync(destFace, "utf8")).toBe("face");
       expect(
         existsSync(
-          path.join(root, "naruto", "shippuden", "staging", "nikita-nrt", "cards.json"),
+          path.join(
+            root,
+            "naruto",
+            "shippuden",
+            "staging",
+            "nikita-nrt",
+            "cards.json",
+          ),
         ),
       ).toBe(true);
     });

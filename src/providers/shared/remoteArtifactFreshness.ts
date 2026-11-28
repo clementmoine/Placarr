@@ -41,7 +41,11 @@ function headerString(
   for (const [key, value] of Object.entries(headers)) {
     if (key.toLowerCase() !== want) continue;
     if (typeof value === "string" && value.trim()) return value.trim();
-    if (Array.isArray(value) && typeof value[0] === "string" && value[0].trim()) {
+    if (
+      Array.isArray(value) &&
+      typeof value[0] === "string" &&
+      value[0].trim()
+    ) {
       return value[0].trim();
     }
   }
@@ -137,7 +141,9 @@ export function hashArtifactBytes(buf: Buffer | string): string {
   return createHash("sha256").update(buf).digest("hex");
 }
 
-export async function hashArtifactFile(absPath: string): Promise<string | null> {
+export async function hashArtifactFile(
+  absPath: string,
+): Promise<string | null> {
   try {
     const buf = await fs.readFile(absPath);
     return hashArtifactBytes(buf);
@@ -157,9 +163,7 @@ export async function filesListFingerprint(
   const parts: string[] = [];
   for (const file of sorted) {
     const st = await fs.stat(file);
-    parts.push(
-      `${path.basename(file)}:${st.size}:${Math.trunc(st.mtimeMs)}`,
-    );
+    parts.push(`${path.basename(file)}:${st.size}:${Math.trunc(st.mtimeMs)}`);
   }
   return hashArtifactBytes(parts.join("|"));
 }
@@ -275,7 +279,7 @@ export async function downloadRemoteArtifactIfChanged(opts: {
       url: opts.url,
       checkedAt: new Date().toISOString(),
       sha256: hashArtifactBytes(buf),
-      localFp: await localFileFingerprintAsync(opts.destPath) ?? undefined,
+      localFp: (await localFileFingerprintAsync(opts.destPath)) ?? undefined,
       ...(fromHeaders.etag ? { etag: fromHeaders.etag } : {}),
       ...(fromHeaders.lastModified
         ? { lastModified: fromHeaders.lastModified }

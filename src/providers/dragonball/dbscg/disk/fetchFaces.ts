@@ -19,7 +19,6 @@ import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { packCardDir } from "@/lib/packPaths";
 import { foilPackDataDir } from "@/lib/runtimeData";
-import { dataPackPath } from "@/providers/shared/catalogCorpus";
 
 import {
   clearSoftbanState,

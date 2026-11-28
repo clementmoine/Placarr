@@ -16,9 +16,7 @@ export function displayFactCitationUrl(
 /** Dig-attested storytelling encart (`Le saviez-vous ?`) — never invent prose. */
 export const STORY_DISPLAY_FACT_KIND = "story";
 
-export function isStoryDisplayFact(fact: {
-  kind?: string | null;
-}): boolean {
+export function isStoryDisplayFact(fact: { kind?: string | null }): boolean {
   return fact.kind === STORY_DISPLAY_FACT_KIND;
 }
 

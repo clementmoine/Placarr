@@ -46,9 +46,7 @@ describe("stampOnepieceBack", () => {
       category: "Leader",
       rarity: "Leader",
     });
-    expect(leader.cardBackUrl).toBe(
-      "/assets/onepiece/backs/en/tiers/leader",
-    );
+    expect(leader.cardBackUrl).toBe("/assets/onepiece/backs/en/tiers/leader");
 
     const don = stampOnepieceBack({
       printKey: "onepiece:don-001",

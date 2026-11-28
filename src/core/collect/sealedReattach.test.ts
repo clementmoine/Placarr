@@ -33,10 +33,12 @@ describe("reattachChildRef", () => {
       slug: "booster-s1",
       skuKey: "lorcana::booster-s1",
     });
+    expect(reattachChildRef({ kind: "card", printKey: "lorcana:1-1" })).toEqual(
+      { kind: "card", printKey: "lorcana:1-1" },
+    );
     expect(
-      reattachChildRef({ kind: "card", printKey: "lorcana:1-1" }),
-    ).toEqual({ kind: "card", printKey: "lorcana:1-1" });
-    expect(reattachChildRef({ kind: "shell", skuKey: "lorcana::x" })).toBeNull();
+      reattachChildRef({ kind: "shell", skuKey: "lorcana::x" }),
+    ).toBeNull();
   });
 });
 

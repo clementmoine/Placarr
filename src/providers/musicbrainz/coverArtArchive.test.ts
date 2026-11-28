@@ -8,11 +8,9 @@ import {
 
 describe("normalizeCaaUrl", () => {
   it("upgrades CAA http to https", () => {
-    expect(
-      normalizeCaaUrl(
-        "http://coverartarchive.org/release/x/1.jpg",
-      ),
-    ).toBe("https://coverartarchive.org/release/x/1.jpg");
+    expect(normalizeCaaUrl("http://coverartarchive.org/release/x/1.jpg")).toBe(
+      "https://coverartarchive.org/release/x/1.jpg",
+    );
   });
 });
 
@@ -25,9 +23,7 @@ describe("caaImageRole", () => {
   });
 
   it("treats Back+Spine wraparound as back, not spine", () => {
-    expect(caaImageRole({ types: ["Back", "Spine"], back: true })).toBe(
-      "back",
-    );
+    expect(caaImageRole({ types: ["Back", "Spine"], back: true })).toBe("back");
   });
 
   it("ignores booklet / tray", () => {

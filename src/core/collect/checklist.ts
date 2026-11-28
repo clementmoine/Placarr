@@ -190,10 +190,7 @@ export function resolveMasterSetOwned(input: {
 }): Set<string> {
   const resolved = new Set<string>();
 
-  const expandBlank = (
-    setCode: string | null,
-    printKey: string,
-  ): void => {
+  const expandBlank = (setCode: string | null, printKey: string): void => {
     const pk = printKey.trim().toLowerCase();
     const finishes = input.finishesByPrintKey.get(pk);
     const plains = input.plainFinishesByPrintKey?.get(pk);
@@ -353,9 +350,7 @@ export function referenceWithinSet(
   for (const candidate of candidates) {
     if (!candidate) continue;
     if (!trimmed.toLowerCase().startsWith(candidate.toLowerCase())) continue;
-    const stripped = trimmed
-      .slice(candidate.length)
-      .replace(/^[\s·\-—:]+/, "");
+    const stripped = trimmed.slice(candidate.length).replace(/^[\s·\-—:]+/, "");
     if (stripped) return stripped;
   }
   return reference;

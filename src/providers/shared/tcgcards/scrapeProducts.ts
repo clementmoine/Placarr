@@ -440,9 +440,8 @@ export async function scrapeTcgCardsProducts(
     );
   }
   if (opts.curatedContentsPath) {
-    const { installProviderProductsContents } = await import(
-      "@/providers/shared/sealedProducts/curatedContents"
-    );
+    const { installProviderProductsContents } =
+      await import("@/providers/shared/sealedProducts/curatedContents");
     installProviderProductsContents(site.packId, opts.curatedContentsPath);
   }
   const catalog =

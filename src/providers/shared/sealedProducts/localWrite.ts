@@ -246,9 +246,7 @@ export function writeLocalSealedProducts(input: {
       ...(spec.barcodes?.length
         ? { barcodes: mergeSealedBarcodes([], spec.barcodes) }
         : {}),
-      ...(spec.barcodeSources
-        ? { barcodeSources: spec.barcodeSources }
-        : {}),
+      ...(spec.barcodeSources ? { barcodeSources: spec.barcodeSources } : {}),
     };
     index.products[sealedProductKey(input.packId, spec.slug)] = entry;
   }

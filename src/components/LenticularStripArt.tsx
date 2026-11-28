@@ -336,9 +336,7 @@ export const LenticularStripArt = forwardRef<
       return;
     }
 
-    const dt = lastTsRef.current
-      ? Math.min(48, ts - lastTsRef.current)
-      : 16;
+    const dt = lastTsRef.current ? Math.min(48, ts - lastTsRef.current) : 16;
     lastTsRef.current = ts;
     const follow =
       reduceMotionRef.current || draggingRef.current
@@ -351,8 +349,7 @@ export const LenticularStripArt = forwardRef<
       x: current.x + (target.x - current.x) * follow,
       y: current.y + (target.y - current.y) * follow,
     };
-    const delta =
-      Math.abs(target.x - next.x) + Math.abs(target.y - next.y);
+    const delta = Math.abs(target.x - next.x) + Math.abs(target.y - next.y);
 
     if (delta < IDLE_SETTLE_EPS) {
       normRef.current = target;
@@ -525,12 +522,7 @@ export const LenticularStripArt = forwardRef<
       const ctx = canvas.getContext("2d");
       if (ctx) {
         ctx.drawImage(img, 0, 0);
-        const { data } = ctx.getImageData(
-          0,
-          0,
-          canvas.width,
-          canvas.height,
-        );
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const layout = resolveLenticularStripLayoutFromRgba(
           data,
           canvas.width,

@@ -34,7 +34,6 @@ import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
 
-
 export { apacheIndexPath };
 
 // --- from buildApacheIndex.ts ---
@@ -49,8 +48,6 @@ export { apacheIndexPath };
  *
  *   Catalogue Sync --only sources
  */
-
-
 
 const INDEX_TITLE_RE =
   /<title>\s*Index of\s+(\/naruto\/images(?:\/[^<\s]*)?)\s*<\/title>/i;
@@ -267,8 +264,6 @@ export function runNarutoSources(opts?: { dryRun?: boolean }): void {
  * FR / IT / EN have no equivalent published list, so their "numéro" axis is
  * reported against what the catalogue holds, and flagged as such.
  */
-
-
 
 export type CompletenessAxis = {
   held: number;
@@ -508,8 +503,6 @@ export function writeNarutoCompleteness(root?: string): {
  *   Catalogue Sync --only checklist
  *     HTML decks + photos (`staging/manga-news/images/`). Pas un grab manuel.
  */
-
-
 
 export type CoverageSource = "manga-news" | "local-index";
 

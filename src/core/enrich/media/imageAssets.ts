@@ -17,10 +17,7 @@ import {
 } from "@/core/enrich/media/coverUrl";
 import { resolveAttachmentDisplayRegion } from "@/core/enrich/media/attachmentDisplayLabels";
 import { measureCoverExposureFromBuffer } from "@/core/enrich/media/coverExposure.server";
-import {
-  cardArtBandRect,
-  type EmbedCropMode,
-} from "@/core/identify/embedMath";
+import { cardArtBandRect, type EmbedCropMode } from "@/core/identify/embedMath";
 import { regionRank } from "@/core/locale/preference";
 import { localMediaFilePath } from "@/lib/media/localMediaPath";
 

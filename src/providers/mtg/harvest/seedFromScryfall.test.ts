@@ -166,7 +166,10 @@ describe("mtg seed helpers (fixture, no live data/ write)", () => {
       }),
     ).toBe("kept");
     expect(
-      byKey.get("mtg:4bb-276")?.titles.map((t: { lang: string }) => t.lang).sort(),
+      byKey
+        .get("mtg:4bb-276")
+        ?.titles.map((t: { lang: string }) => t.lang)
+        .sort(),
     ).toEqual(["es", "ja"]);
     expect(artByKey["mtg:4bb-276"]).toEqual({
       ja: "https://example.test/4bb-ja.jpg",

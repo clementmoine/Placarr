@@ -14,9 +14,7 @@ import { listDbsCgCatalogueBrowsePageRows } from "@/providers/dragonball/dbscg/c
 import { DBS_CG_PACK_ID } from "@/providers/dragonball/dbscg/indexStore";
 import { listDbsFwCatalogueBrowsePageRows } from "@/providers/dragonball/dbsfw/catalogueBrowse";
 import { DBS_FW_PACK_ID } from "@/providers/dragonball/dbsfw/indexStore";
-import {
-  listLorcanaCatalogueBrowsePageRows,
-} from "@/providers/lorcana/lorcanatcg/catalogueBrowse";
+import { listLorcanaCatalogueBrowsePageRows } from "@/providers/lorcana/lorcanatcg/catalogueBrowse";
 import { LORCANA_PACK_ID } from "@/providers/lorcana/lorcanatcg/indexStore";
 import { listMtgCatalogueBrowsePage } from "@/providers/mtg/catalogueBrowse";
 import { MTG_PACK_ID } from "@/providers/mtg/pack";
@@ -56,9 +54,7 @@ type BrowsePageFn = (
   input: CatalogueFaceBrowsePageInput,
 ) => CatalogueFaceBrowsePage;
 
-const FACE_BROWSE_PAGES: Partial<
-  Record<CataloguePackId, BrowsePageFn>
-> = {
+const FACE_BROWSE_PAGES: Partial<Record<CataloguePackId, BrowsePageFn>> = {
   [POKEMON_PACK_ID]: (input) =>
     listPokemonCatalogueBrowsePage({
       langs: input.langs,

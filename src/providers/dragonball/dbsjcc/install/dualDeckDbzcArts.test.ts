@@ -40,8 +40,8 @@ describe("dbsjcc dual-deck dbzc arts", () => {
   });
 
   it("does not keep a Super-Saiyans front mislabeled as imageBack", () => {
-    expect(existsSync(artPath("part1-starter-1190", "back.dbzcollection.jpg"))).toBe(
-      false,
-    );
+    expect(
+      existsSync(artPath("part1-starter-1190", "back.dbzcollection.jpg")),
+    ).toBe(false);
   });
 });

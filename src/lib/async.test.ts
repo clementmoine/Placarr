@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  AsyncQueue,
-  runWithConcurrency,
-  yieldToEventLoop,
-} from "./async";
+import { AsyncQueue, runWithConcurrency, yieldToEventLoop } from "./async";
 
 describe("AsyncQueue priority", () => {
   it("runs high-priority tasks before queued normal tasks", async () => {

@@ -19,7 +19,9 @@ import type { NikitaDbcCard } from "../parse/nikitaDbc";
 function loadJaCards(): NikitaDbcCard[] {
   const p = dbsJccJaLedgerPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as { cards?: NikitaDbcCard[] };
+  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+    cards?: NikitaDbcCard[];
+  };
   return raw.cards ?? [];
 }
 
@@ -43,8 +45,7 @@ export async function installDbsJccJaTitles(
     const hits = index
       .searchRows(card.number, { language: "fr", limit: 20 })
       .filter((row) => row.number === card.number);
-    const hit =
-      hits.find((row) => !row.grouping) ?? hits[0] ?? null;
+    const hit = hits.find((row) => !row.grouping) ?? hits[0] ?? null;
     if (!hit) {
       unmatched.push(card.printed);
       continue;

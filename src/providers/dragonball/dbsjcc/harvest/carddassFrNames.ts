@@ -8,10 +8,7 @@ import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 
-import {
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { dbsJccCuratedDir, dbsJccSyncedSourcePath } from "../pack";
 import {
   parseCarddassFrCardPageName,
   printedFromCarddassFrCardPath,
@@ -114,7 +111,9 @@ export async function harvestCarddassFrDbzNames(opts?: {
     if (delayMs > 0) await sleep(delayMs);
   }
 
-  rows.sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
+  rows.sort((a, b) =>
+    a.number.localeCompare(b.number, "en", { numeric: true }),
+  );
   writeFileSync(
     outPath,
     `${JSON.stringify(

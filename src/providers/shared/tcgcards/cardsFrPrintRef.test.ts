@@ -14,9 +14,9 @@ import {
 
 describe("cardsFrPrintRef", () => {
   it("maps mtgcards slugs to Scryfall printKeys", () => {
-    expect(mtgcardsSlugToPrintKey("tdm-fr-0001-m-ugin-loeil-des-tempetes")).toBe(
-      "mtg:tdm-1",
-    );
+    expect(
+      mtgcardsSlugToPrintKey("tdm-fr-0001-m-ugin-loeil-des-tempetes"),
+    ).toBe("mtg:tdm-1");
     expect(mtgcardsSlugToPrintKey("blb-fr-0280-c-somewhere")).toBe(
       "mtg:blb-280",
     );
@@ -68,9 +68,9 @@ describe("cardsFrPrintRef", () => {
       }),
     ).toBe("pokemon:me02.5-276");
 
-    expect(
-      printKeyFromBandaiCollectorRef("onepiece", "st25-001"),
-    ).toBe("onepiece:st25-001");
+    expect(printKeyFromBandaiCollectorRef("onepiece", "st25-001")).toBe(
+      "onepiece:st25-001",
+    );
 
     expect(
       cardsFrShopPrintKey({

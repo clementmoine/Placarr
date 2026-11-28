@@ -7,7 +7,12 @@ import {
 
 describe("resolveCatalogueArtPath", () => {
   it("resolves Lorcana lang-first art from print_assets basename", () => {
-    const hit = resolveCatalogueArtPath("lorcana", "lorcana:1-1", "fr", "art.jpg");
+    const hit = resolveCatalogueArtPath(
+      "lorcana",
+      "lorcana:1-1",
+      "fr",
+      "art.jpg",
+    );
     expect(hit?.artRel).toBe("cards/fr/1/1/art.jpg");
     expect(hit?.set).toBe("1");
     expect(hit?.card).toBe("1");
@@ -22,9 +27,7 @@ describe("resolveCatalogueArtPath", () => {
     );
     // May be missing on CI without data — skip soft when absent.
     if (!hit) return;
-    expect(hit.artRel).toMatch(
-      /^cards\/(en\/eb01\/001|eb01\/en\/001)\//,
-    );
+    expect(hit.artRel).toMatch(/^cards\/(en\/eb01\/001|eb01\/en\/001)\//);
     expect(hit.set).toBe("eb01");
     expect(hit.card).toBe("001");
   });
@@ -47,10 +50,7 @@ describe("listSiblingFaceBasenames", () => {
     if (!hit) return;
     const arts = listSiblingFaceBasenames(hit.abs, "art");
     expect(arts).toEqual(
-      expect.arrayContaining([
-        "art.animecollection.jpg",
-        "art.coleka.webp",
-      ]),
+      expect.arrayContaining(["art.animecollection.jpg", "art.coleka.webp"]),
     );
     expect(arts.length).toBeGreaterThanOrEqual(2);
   });

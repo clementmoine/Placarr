@@ -63,24 +63,30 @@ export function SealedDeclareModal({
   const [error, setError] = useState<string | null>(null);
   const searchAbort = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setQuery("");
-    setCandidates([]);
-    setSelected(new Map());
-    setHasSearched(false);
-    setError(null);
-    setIsSearching(false);
-  }, [isOpen]);
+  // Chaque ouverture repart d'un formulaire vide.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setQuery("");
+      setCandidates([]);
+      setSelected(new Map());
+      setHasSearched(false);
+      setError(null);
+      setIsSearching(false);
+    }
+  }
 
   const trimmedQuery = query.trim();
+  if (isOpen && !trimmedQuery && (candidates.length > 0 || isSearching)) {
+    setCandidates([]);
+    setIsSearching(false);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
     if (!trimmedQuery) {
       searchAbort.current?.abort();
-      setCandidates([]);
-      setIsSearching(false);
       return;
     }
 

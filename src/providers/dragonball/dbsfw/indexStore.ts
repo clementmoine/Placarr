@@ -69,12 +69,10 @@ export type DbsFwAssetRow = {
 };
 
 function assetArt(row: DbsFwAssetRow): string | null {
-  return (
-    normalizePrintAssetColumns({
-      art: row.art,
-      imageUrl: row.imageUrl,
-    }).art
-  );
+  return normalizePrintAssetColumns({
+    art: row.art,
+    imageUrl: row.imageUrl,
+  }).art;
 }
 
 let activeDb: DatabaseSync | null = null;
@@ -344,7 +342,9 @@ export function exportDbsFwCardsIndexJson(
     for (const lang of langs) {
       const files: CardsIndexLangFiles = {};
       const name = titlesFor?.get(lang)?.fullName?.trim();
-      const imageUrl = assetArt(assetsFor?.get(lang) ?? { printKey: "", lang: "" });
+      const imageUrl = assetArt(
+        assetsFor?.get(lang) ?? { printKey: "", lang: "" },
+      );
       const art = dbsFwLocalArtFilename(print, lang);
       const back = dbsFwLocalBackFilename(print, lang);
       if (name) files.name = name;
@@ -449,9 +449,7 @@ export function listDbsFwCatalogueBrowsePage(
   const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
   const artSql = printAssetsArtSql(printAssetsColumnNames(db));
   const params: SQLInputValue[] = [];
-  const where: string[] = [
-    `t.lang IN (${langs.map(() => "?").join(",")})`,
-  ];
+  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
   params.push(...langs);
   const missingArtSql = printAssetsMissingLocalArtSql(artSql);
   const missingNameSql = `(t.full_name IS NULL OR TRIM(t.full_name) = '')`;

@@ -88,9 +88,7 @@ describe("printKey", () => {
 
 describe("parseDbzcollection", () => {
   it("decodes HTML entities properly", () => {
-    expect(decodeDbzcEntities("Cartes &Agrave; Jouer")).toBe(
-      "Cartes À Jouer",
-    );
+    expect(decodeDbzcEntities("Cartes &Agrave; Jouer")).toBe("Cartes À Jouer");
     expect(decodeDbzcEntities("S&eacute;rie")).toBe("Série");
     expect(decodeDbzcEntities("Mal&eacute;fique")).toBe("Maléfique");
     expect(decodeDbzcEntities("Ka&iuml;o")).toBe("Kaïo");
@@ -146,8 +144,12 @@ describe("parseDbzcollection", () => {
     expect(parsed.packs).toHaveLength(1);
     expect(parsed.packs[0]!.packId).toBe("1188");
     expect(parsed.packs[0]!.label).toBe("Booster");
-    expect(parsed.packs[0]!.thumbPath).toBe("packagings/1/1/h100_1188_packaging.jpg");
-    expect(parsed.packs[0]!.facePath).toBe("packagings/1/1/h400_1188_packaging.jpg");
+    expect(parsed.packs[0]!.thumbPath).toBe(
+      "packagings/1/1/h100_1188_packaging.jpg",
+    );
+    expect(parsed.packs[0]!.facePath).toBe(
+      "packagings/1/1/h400_1188_packaging.jpg",
+    );
   });
 
   it("parses card details from Ajax table", () => {

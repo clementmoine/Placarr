@@ -82,6 +82,16 @@ d'enrichissement actuel), ou saisie libre.
 
 ## 5. Liaison automatique a posteriori
 
+> **Livré 2026-11-29 (§4 + §5)** — `src/core/collect/catalogLink.ts` (décisions
+> pures), `jobs/catalogAutoLink.ts` (job après `catalogProviderSync`, accepter /
+> refuser / annuler), table `ItemCatalogLink` (historique + propositions,
+> `previous` = identité restaurée par l'annulation), API
+> `/api/items/[itemId]/catalog-link`, panneau fiche `ItemCatalogOrigin`.
+> Portée d'une Sync : étagères `dataPack` = pack synchronisé, ou sans pack et
+> d'un type servi par le provider. Une cible refusée ou annulée n'est plus
+> jamais reproposée. Pas encore : ids externes ; l'annulation ne retire pas
+> les métadonnées déjà rafraîchies depuis le catalogue.
+
 Quand une Sync fait entrer dans le catalogue un objet qu'un item manuel décrit
 déjà, l'item doit être **relié automatiquement** puis rafraîchi depuis le
 catalogue.

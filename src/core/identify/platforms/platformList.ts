@@ -33,6 +33,11 @@ type VideoGamePlatformDefinition = {
    * rectangular instead of a fake disc.
    */
   opticalDiscMedia?: boolean;
+  /**
+   * Cartouche / carte de jeu au détail (DS, Switch, GBA, Mega Drive…).
+   * Absent = on ne sait pas ; ce n'est **pas** l'inverse de `opticalDiscMedia`.
+   */
+  cartridgeMedia?: boolean;
 };
 
 export const VIDEO_GAME_PLATFORMS = [
@@ -137,6 +142,7 @@ export const VIDEO_GAME_PLATFORMS = [
     launchBoxNames: ["Sony Playstation Vita", "Sony PlayStation Vita"],
     theGamesDbId: 39,
     screenScraperSystemId: 62,
+    cartridgeMedia: true,
   },
   {
     key: "ps1",
@@ -182,6 +188,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 4971,
     screenScraperSystemId: 225,
     coverProject: [{ folder: "nintendo_switch", prefix: "switch_" }],
+    cartridgeMedia: true,
   },
   {
     key: "switch2",
@@ -189,6 +196,7 @@ export const VIDEO_GAME_PLATFORMS = [
     aliases: ["nintendo switch 2", "switch 2", "switch2"],
     launchBoxNames: ["Nintendo Switch 2"],
     screenScraperSystemId: 296,
+    cartridgeMedia: true,
   },
   {
     key: "gamecube",
@@ -211,6 +219,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 3,
     screenScraperSystemId: 14,
     coverProject: [{ folder: "nintendo_64", prefix: "n64_" }],
+    cartridgeMedia: true,
   },
   {
     key: "snes",
@@ -225,6 +234,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 6,
     screenScraperSystemId: 4,
     coverProject: [{ folder: "super_nintendo", prefix: "snes_" }],
+    cartridgeMedia: true,
   },
   {
     key: "nes",
@@ -234,6 +244,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 7,
     screenScraperSystemId: 3,
     coverProject: [{ folder: "nintendo", prefix: "nes_" }],
+    cartridgeMedia: true,
   },
   {
     key: "3ds",
@@ -243,6 +254,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 4912,
     screenScraperSystemId: 17,
     coverProject: [{ folder: "nintendo_3ds", prefix: "3ds_" }],
+    cartridgeMedia: true,
   },
   {
     key: "ds",
@@ -252,6 +264,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 8,
     screenScraperSystemId: 15,
     coverProject: [{ folder: "nintendo_ds", prefix: "ds_" }],
+    cartridgeMedia: true,
   },
   {
     key: "gba",
@@ -261,6 +274,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 5,
     screenScraperSystemId: 12,
     coverProject: [{ folder: "gameboy_advance", prefix: "gba_" }],
+    cartridgeMedia: true,
   },
   {
     key: "gbc",
@@ -270,6 +284,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 41,
     screenScraperSystemId: 10,
     coverProject: [{ folder: "gameboy_color", prefix: "gbc_" }],
+    cartridgeMedia: true,
   },
   {
     key: "gb",
@@ -279,6 +294,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 4,
     screenScraperSystemId: 9,
     coverProject: [{ folder: "gameboy", prefix: "gb_" }],
+    cartridgeMedia: true,
   },
   {
     key: "gameandwatch",
@@ -328,6 +344,7 @@ export const VIDEO_GAME_PLATFORMS = [
     launchBoxNames: ["Sega Genesis", "Sega Mega Drive"],
     theGamesDbId: 36,
     screenScraperSystemId: 1,
+    cartridgeMedia: true,
   },
   {
     key: "mastersystem",
@@ -336,6 +353,7 @@ export const VIDEO_GAME_PLATFORMS = [
     launchBoxNames: ["Sega Master System"],
     theGamesDbId: 35,
     screenScraperSystemId: 2,
+    cartridgeMedia: true,
   },
   {
     key: "gamegear",
@@ -344,6 +362,7 @@ export const VIDEO_GAME_PLATFORMS = [
     launchBoxNames: ["Sega Game Gear"],
     theGamesDbId: 20,
     screenScraperSystemId: 21,
+    cartridgeMedia: true,
   },
   {
     key: "neogeo",
@@ -371,6 +390,7 @@ export const VIDEO_GAME_PLATFORMS = [
     launchBoxNames: ["Atari 2600"],
     theGamesDbId: 22,
     screenScraperSystemId: 26,
+    cartridgeMedia: true,
   },
   {
     key: "atari5200",
@@ -379,6 +399,7 @@ export const VIDEO_GAME_PLATFORMS = [
     launchBoxNames: ["Atari 5200"],
     theGamesDbId: 26,
     screenScraperSystemId: 40,
+    cartridgeMedia: true,
   },
   {
     key: "atari7800",
@@ -387,6 +408,7 @@ export const VIDEO_GAME_PLATFORMS = [
     launchBoxNames: ["Atari 7800"],
     theGamesDbId: 27,
     screenScraperSystemId: 41,
+    cartridgeMedia: true,
   },
   {
     key: "saturn",
@@ -446,6 +468,19 @@ export function getVideoGamePlatform(
 }
 
 /** True when retail copies ship as a circular optical disc (not cart / card). */
+/**
+ * Média de vente de la plateforme, seulement s'il est déclaré :
+ * `optical`, `cartridge`, sinon `null` (inconnu).
+ */
+export function platformRetailMedia(
+  key: VideoGamePlatformKey | string | null | undefined,
+): "optical" | "cartridge" | null {
+  const platform = getVideoGamePlatform(key);
+  if (platform?.opticalDiscMedia === true) return "optical";
+  if (platform?.cartridgeMedia === true) return "cartridge";
+  return null;
+}
+
 export function platformHasOpticalDiscMedia(
   key: VideoGamePlatformKey | string | null | undefined,
 ): boolean {

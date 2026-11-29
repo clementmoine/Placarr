@@ -119,6 +119,8 @@ export const screenscraperModule = defineProvider({
     defaultLanguage: "fr",
     isRealBoxCover: true,
     authoritative3dCoverRole: true,
+    // box-2D et box-3D sont deux types de média distincts côté API.
+    flatCoverScans: true,
     websiteUrl: "https://www.screenscraper.fr/",
     apiKeyDashboardUrl: "https://www.screenscraper.fr/",
     metadataMatchRecheck: true,

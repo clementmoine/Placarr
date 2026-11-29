@@ -1,5 +1,6 @@
 import {
   isCoverCandidateKind,
+  isGameMediumKind,
   isPhysicalNonCoverKind,
 } from "@/core/enrich/media/attachmentDisplayLabels";
 import {
@@ -30,7 +31,7 @@ export function isDiscOrSupportCoverCandidate(
 export function isDiscCoverAttachment(
   attachment: ScoredAttachmentInput,
 ): boolean {
-  return attachmentSemantics(attachment).kind === "disc";
+  return isGameMediumKind(attachmentSemantics(attachment).kind);
 }
 
 /**

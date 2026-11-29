@@ -89,37 +89,47 @@ export async function enqueuePrintCatalogPropagate(input: {
   let enqueued = 0;
   for (const bucket of byShelf.values()) {
     for (const next of bucket.rows) {
-      try {
-        const existing = await prisma.item.findUnique({
-          where: { id: next.itemId },
-          select: { userId: true, coverMode: true },
-        });
-        const session = await stampItemMetadataRefresh(next.itemId);
-        await enqueueItemMetadataRefresh(
-          {
-            itemId: next.itemId,
-            lookupQuery: next.lookupQuery,
-            barcode: next.barcode,
-            shelfType: bucket.shelf.type,
-            shelfName: bucket.shelf.name,
-            // Soft densify: never wipe remote cover. Keep local crop only when
-            // Affiche is pinned — auto tracks the engine on re-rank.
-            clearRemoteCover: false,
-            preserveUserCover: existing?.coverMode === "pinned",
-            bypassMetadataCache: false,
-            forceRefresh: false,
-            userId: existing?.userId,
-          },
-          session,
-        );
-        enqueued += 1;
-      } catch (error) {
-        console.error(
-          `[printCatalogPropagate] failed for ${next.itemId}:`,
-          error,
-        );
-      }
+      if (await enqueueSoftCatalogRefresh(next, bucket.shelf)) enqueued += 1;
     }
   }
   return enqueued;
+}
+
+/**
+ * Refresh doux après un changement côté catalogue : jamais de wipe de la cover
+ * distante, crop local gardé seulement si l'Affiche est épinglée. Partagé avec
+ * la liaison a posteriori (`catalogAutoLink`).
+ */
+export async function enqueueSoftCatalogRefresh(
+  next: BatchMetadataRefreshItem,
+  shelf: { type: Type; name: string },
+): Promise<boolean> {
+  try {
+    const existing = await prisma.item.findUnique({
+      where: { id: next.itemId },
+      select: { userId: true, coverMode: true },
+    });
+    const session = await stampItemMetadataRefresh(next.itemId);
+    await enqueueItemMetadataRefresh(
+      {
+        itemId: next.itemId,
+        lookupQuery: next.lookupQuery,
+        barcode: next.barcode,
+        shelfType: shelf.type,
+        shelfName: shelf.name,
+        // Soft densify: never wipe remote cover. Keep local crop only when
+        // Affiche is pinned — auto tracks the engine on re-rank.
+        clearRemoteCover: false,
+        preserveUserCover: existing?.coverMode === "pinned",
+        bypassMetadataCache: false,
+        forceRefresh: false,
+        userId: existing?.userId,
+      },
+      session,
+    );
+    return true;
+  } catch (error) {
+    console.error(`[printCatalogPropagate] failed for ${next.itemId}:`, error);
+    return false;
+  }
 }

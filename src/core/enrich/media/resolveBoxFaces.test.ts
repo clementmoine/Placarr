@@ -48,9 +48,24 @@ describe("resolveBoxFaces", () => {
 
   it("does not flat-flip when CaseBox3D already has a real spine", () => {
     const faces = resolveBoxFaces([
-      { type: "cover", role: "fr", url: "https://ex/front.jpg" },
-      { type: "image", role: "back-fr", url: "https://ex/back.jpg" },
-      { type: "image", role: "spine-fr", url: "https://ex/spine.jpg" },
+      {
+        type: "cover",
+        role: "fr",
+        url: "https://ex/front.jpg",
+        flatCoverScansSource: true,
+      },
+      {
+        type: "image",
+        role: "back-fr",
+        url: "https://ex/back.jpg",
+        flatCoverScansSource: true,
+      },
+      {
+        type: "image",
+        role: "spine-fr",
+        url: "https://ex/spine.jpg",
+        flatCoverScansSource: true,
+      },
     ]);
     expect(faces.complete).toBe(true);
     expect(resolveFlatSleeveFlip(faces)).toBeNull();
@@ -113,12 +128,42 @@ describe("resolveBoxFaces", () => {
     expect(
       resolveBoxFaces(
         [
-          { type: "cover", role: "us", url: "https://ex/front-us.jpg" },
-          { type: "cover", role: "fr", url: "https://ex/front-fr.jpg" },
-          { type: "image", role: "back-us", url: "https://ex/back-us.jpg" },
-          { type: "image", role: "back-fr", url: "https://ex/back-fr.jpg" },
-          { type: "image", role: "spine-us", url: "https://ex/spine-us.jpg" },
-          { type: "image", role: "spine-fr", url: "https://ex/spine-fr.jpg" },
+          {
+            type: "cover",
+            role: "us",
+            url: "https://ex/front-us.jpg",
+            flatCoverScansSource: true,
+          },
+          {
+            type: "cover",
+            role: "fr",
+            url: "https://ex/front-fr.jpg",
+            flatCoverScansSource: true,
+          },
+          {
+            type: "image",
+            role: "back-us",
+            url: "https://ex/back-us.jpg",
+            flatCoverScansSource: true,
+          },
+          {
+            type: "image",
+            role: "back-fr",
+            url: "https://ex/back-fr.jpg",
+            flatCoverScansSource: true,
+          },
+          {
+            type: "image",
+            role: "spine-us",
+            url: "https://ex/spine-us.jpg",
+            flatCoverScansSource: true,
+          },
+          {
+            type: "image",
+            role: "spine-fr",
+            url: "https://ex/spine-fr.jpg",
+            flatCoverScansSource: true,
+          },
         ],
         { preferredRegion: "fr" },
       ),
@@ -134,8 +179,18 @@ describe("resolveBoxFaces", () => {
     expect(
       resolveBoxFaces(
         [
-          { type: "image", role: "back-eu", url: "https://ex/back.jpg" },
-          { type: "image", role: "spine-eu", url: "https://ex/spine.jpg" },
+          {
+            type: "image",
+            role: "back-eu",
+            url: "https://ex/back.jpg",
+            flatCoverScansSource: true,
+          },
+          {
+            type: "image",
+            role: "spine-eu",
+            url: "https://ex/spine.jpg",
+            flatCoverScansSource: true,
+          },
         ],
         { fallbackFrontUrl: "https://ex/hero.jpg" },
       ),
@@ -148,7 +203,14 @@ describe("resolveBoxFaces", () => {
 
     expect(
       resolveBoxFaces(
-        [{ type: "image", role: "back-eu", url: "https://ex/back.jpg" }],
+        [
+          {
+            type: "image",
+            role: "back-eu",
+            url: "https://ex/back.jpg",
+            flatCoverScansSource: true,
+          },
+        ],
         { fallbackFrontUrl: "https://ex/hero.jpg" },
       ).complete,
     ).toBe(false);
@@ -162,6 +224,7 @@ describe("resolveBoxFaces", () => {
           title: "Box - Front",
           role: "eu",
           url: "https://ex/front.jpg",
+          flatCoverScansSource: true,
           source: "launchbox",
         },
         {
@@ -169,6 +232,7 @@ describe("resolveBoxFaces", () => {
           title: "Box - Back",
           role: "back-eu",
           url: "https://ex/back.jpg",
+          flatCoverScansSource: true,
           source: "launchbox",
         },
         {
@@ -176,6 +240,7 @@ describe("resolveBoxFaces", () => {
           title: "Box - Spine",
           role: "spine-eu",
           url: "https://ex/spine.jpg",
+          flatCoverScansSource: true,
           source: "launchbox",
         },
       ]).complete,
@@ -190,12 +255,14 @@ describe("resolveBoxFaces", () => {
           type: "cover",
           role: "fr",
           url: "https://ex/front-ps2.jpg",
+          flatCoverScansSource: true,
           platformKey: "ps2",
         },
         {
           type: "image",
           role: "back-fr",
           url: "https://ex/back-ps2.jpg",
+          flatCoverScansSource: true,
           platformKey: "ps2",
         },
         {
@@ -203,6 +270,7 @@ describe("resolveBoxFaces", () => {
           role: "spine-fr",
           title: "Box - Spine",
           url: "https://ex/spine-pc.jpg",
+          flatCoverScansSource: true,
           platformKey: "pc",
         },
         {
@@ -210,6 +278,7 @@ describe("resolveBoxFaces", () => {
           role: "spine-fr",
           title: "Box - Spine",
           url: "https://ex/spine-ps2.jpg",
+          flatCoverScansSource: true,
           platformKey: "ps2",
         },
       ],
@@ -308,5 +377,91 @@ describe("resolveDiscFace", () => {
         { type: "cover", role: "fr", url: "https://ex/front.jpg" },
       ]),
     ).toBeNull();
+  });
+
+  it("never builds a box from a front whose view the source does not declare", () => {
+    // NetGamesRetro-like packshot: same region as the shelf, view unknown.
+    const faces = resolveBoxFaces(
+      [
+        { type: "cover", role: "fr", url: "https://ex/shop-packshot.jpg" },
+        {
+          type: "cover",
+          role: "eu",
+          title: "Box - Front",
+          url: "https://ex/lb-front.jpg",
+          flatCoverScansSource: true,
+        },
+        {
+          type: "image",
+          role: "back-eu",
+          url: "https://ex/back.jpg",
+          flatCoverScansSource: true,
+        },
+        {
+          type: "image",
+          role: "spine-eu",
+          url: "https://ex/spine.jpg",
+          flatCoverScansSource: true,
+        },
+      ],
+      { preferredRegion: "fr" },
+    );
+    expect(faces).toEqual({
+      complete: true,
+      front: "https://ex/lb-front.jpg",
+      back: "https://ex/back.jpg",
+      spine: "https://ex/spine.jpg",
+    });
+  });
+
+  it("does not fall back to a ranked cover of unknown view", () => {
+    const faces = resolveBoxFaces(
+      [
+        { type: "cover", role: "fr", url: "https://ex/shop-packshot.jpg" },
+        {
+          type: "image",
+          role: "back-eu",
+          url: "https://ex/back.jpg",
+          flatCoverScansSource: true,
+        },
+        {
+          type: "image",
+          role: "spine-eu",
+          url: "https://ex/spine.jpg",
+          flatCoverScansSource: true,
+        },
+      ],
+      { fallbackFrontUrl: "https://ex/shop-packshot.jpg" },
+    );
+    expect(faces.complete).toBe(false);
+  });
+
+  it("uses the user's chosen back and spine over the automatic ones", () => {
+    const faces = resolveBoxFaces(
+      [
+        {
+          type: "cover",
+          role: "eu",
+          url: "https://ex/front.jpg",
+          flatCoverScansSource: true,
+        },
+        {
+          type: "image",
+          role: "back-eu",
+          url: "https://ex/back.jpg",
+          flatCoverScansSource: true,
+        },
+      ],
+      {
+        backOverrideUrl: "/uploads/my-back.webp",
+        spineOverrideUrl: "/uploads/my-spine.webp",
+      },
+    );
+    expect(faces).toEqual({
+      complete: true,
+      front: "https://ex/front.jpg",
+      back: "/uploads/my-back.webp",
+      spine: "/uploads/my-spine.webp",
+    });
   });
 });

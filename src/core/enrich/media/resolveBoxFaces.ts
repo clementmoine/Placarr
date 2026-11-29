@@ -1,6 +1,7 @@
 import {
   resolveAttachmentDisplayKind,
   resolveAttachmentDisplayRegion,
+  resolveCoverView,
   type AttachmentDisplayKind,
 } from "@/core/enrich/media/attachmentDisplayLabels";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/core/enrich/media/attachmentPlatformGate";
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
+import { platformRetailMedia } from "@/core/identify/platforms/platformList";
 import type { LocaleRegion } from "@/core/locale/preference";
 import type { AttachmentType } from "@/generated/prisma/browser";
 
@@ -24,7 +26,22 @@ export type BoxFaceAttachment = {
   source?: string | null;
   /** Persisted at enrichment — survives /uploads localization. */
   platformKey?: string | null;
+  /** Trait provider estampillé : jaquettes non-3D = scans à plat. */
+  flatCoverScansSource?: boolean | null;
 };
+
+function isKnownFlatFace(attachment: BoxFaceAttachment): boolean {
+  return (
+    resolveCoverView({
+      type: attachment.type || "image",
+      role: attachment.role,
+      title: attachment.title,
+      url: attachment.url,
+      source: attachment.source,
+      flatCoverScansSource: attachment.flatCoverScansSource,
+    }) === "2d"
+  );
+}
 
 export type ResolvedBoxFaces =
   | {
@@ -152,43 +169,74 @@ export function resolveBoxFaces(
     preferredRegion?: LocaleRegion | null;
     /** Shelf / metadata platform — drop foreign PC spines on a PS2 item, etc. */
     preferredPlatformKey?: string | null;
+    /** Dos / tranche choisis par l'utilisateur (`Item.backImageUrl`…). */
+    backOverrideUrl?: string | null;
+    spineOverrideUrl?: string | null;
   },
 ): ResolvedBoxFaces {
-  const fronts: RankedCandidate[] = [];
-  const backs: RankedCandidate[] = [];
-  const spines: RankedCandidate[] = [];
-  const seen = new Set<string>();
-
-  for (const attachment of attachments) {
-    const candidate = toCandidate(attachment);
-    if (!candidate || seen.has(candidate.url)) continue;
-    const slot = faceKind(attachment);
-    if (!slot) continue;
-    seen.add(candidate.url);
-    if (slot === "front") fronts.push(candidate);
-    else if (slot === "back") backs.push(candidate);
-    else spines.push(candidate);
-  }
-
   const preferred = options?.preferredRegion ?? null;
   const platform = options?.preferredPlatformKey ?? null;
-  let front = pickBestUrl(fronts, preferred, platform);
-  const back = pickBestUrl(backs, preferred, platform);
-  const spine = pickBestUrl(spines, preferred, platform);
-
   const fallback = options?.fallbackFrontUrl?.trim() || undefined;
-  if (!front && fallback && back && spine) {
-    front = fallback;
+  // Le choix de l'utilisateur est une donnée : il passe avant l'automatique.
+  const backOverride = options?.backOverrideUrl?.trim() || undefined;
+  const spineOverride = options?.spineOverrideUrl?.trim() || undefined;
+
+  const pick = (eligible: (a: BoxFaceAttachment) => boolean) => {
+    const fronts: RankedCandidate[] = [];
+    const backs: RankedCandidate[] = [];
+    const spines: RankedCandidate[] = [];
+    const seen = new Set<string>();
+    for (const attachment of attachments) {
+      const candidate = toCandidate(attachment);
+      if (!candidate || seen.has(candidate.url)) continue;
+      const slot = faceKind(attachment);
+      if (!slot || !eligible(attachment)) continue;
+      seen.add(candidate.url);
+      if (slot === "front") fronts.push(candidate);
+      else if (slot === "back") backs.push(candidate);
+      else spines.push(candidate);
+    }
+    return {
+      front: pickBestUrl(fronts, preferred, platform),
+      back: backOverride ?? pickBestUrl(backs, preferred, platform),
+      spine: spineOverride ?? pickBestUrl(spines, preferred, platform),
+    };
+  };
+
+  /*
+    Boîtier 3D : uniquement des faces que la source déclare à plat. Une vue
+    inconnue peut être un packshot en perspective — le replier sur une boîte
+    donnerait une perspective dans la perspective. Mieux vaut pas de boîte.
+  */
+  const flat = pick(isKnownFlatFace);
+  let flatFront = flat.front;
+  if (!flatFront && fallback && flat.back && flat.spine) {
+    // L'Affiche classée ne sert de face que si elle n'est pas une image de
+    // vue inconnue ou 3D de la galerie (une image propre à l'utilisateur, hors
+    // galerie, reste son choix).
+    const match = attachments.find(
+      (attachment) =>
+        attachment.url?.trim() &&
+        urlsReferToSameLocalizedImage(attachment.url.trim(), fallback),
+    );
+    if (!match || isKnownFlatFace(match)) flatFront = fallback;
+  }
+  if (flatFront && flat.back && flat.spine) {
+    return {
+      complete: true,
+      front: flatFront,
+      back: flat.back,
+      spine: flat.spine,
+    };
   }
 
-  if (front && back && spine) {
-    return { complete: true, front, back, spine };
-  }
+  // Pas de boîte : faces partielles pour le retournement de pochette à plat.
+  const any = pick(() => true);
   return {
     complete: false,
-    ...(front ? { front } : {}),
-    ...(back ? { back } : {}),
-    ...(spine ? { spine } : {}),
+    ...(any.front ? { front: any.front } : {}),
+    ...(any.back ? { back: any.back } : {}),
+    ...(any.spine ? { spine: any.spine } : {}),
   };
 }
 
@@ -211,6 +259,19 @@ export function resolveFlatSleeveFlip(
   if (!front) return null;
   if (urlsReferToSameLocalizedImage(front, faces.back)) return null;
   return { front, back: faces.back };
+}
+
+/**
+ * Un vrai disque pour le Disc3D : déclaré disque, ou « support » sur une
+ * plateforme à disque optique (l'image elle-même ne portait pas sa plateforme).
+ * Une cartouche n'est jamais un disque.
+ */
+function isDiscKindFor(
+  kind: AttachmentDisplayKind,
+  platformKey?: string | null,
+): boolean {
+  if (kind === "disc") return true;
+  return kind === "media" && platformRetailMedia(platformKey) === "optical";
 }
 
 /**
@@ -237,8 +298,9 @@ export function resolveDiscFace(
       role: attachment.role,
       title: attachment.title,
       source: attachment.source,
+      platformKey: attachment.platformKey,
     });
-    if (kind !== "disc") continue;
+    if (!isDiscKindFor(kind, options?.preferredPlatformKey)) continue;
     seen.add(candidate.url);
     candidates.push(candidate);
   }
@@ -260,7 +322,7 @@ export function resolveDiscFace(
         title: attachment.title,
         source: attachment.source,
       });
-      if (kind === "disc") return preferred;
+      if (isDiscKindFor(kind, options?.preferredPlatformKey)) return preferred;
     }
   }
 

@@ -282,6 +282,12 @@ export interface ProviderInfo {
   platformAgnosticMetadata?: boolean;
   /** Provider-declared 3D box roles are authoritative (never demoted). */
   authoritative3dCoverRole?: boolean;
+  /**
+   * La source distingue ses vues : une jaquette qu'elle ne marque pas 3D est un
+   * scan **à plat** (2D). Sans ce trait, la vue reste inconnue — on ne la
+   * devine jamais des pixels. Voir `resolveCoverView`.
+   */
+  flatCoverScans?: boolean;
   /** Grid-style cover labels include a style token in attachment title. */
   gridStyleCoverLabels?: boolean;
   /** Collector age-rating facts map to cover region (e.g. PEGI → EU). */

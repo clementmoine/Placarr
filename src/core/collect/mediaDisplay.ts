@@ -16,6 +16,9 @@ export type MediaDisplayItem = {
   providerLabel?: string | null;
   sourceNames?: string[] | null;
   gridStyleCoverLabelsSource?: boolean | null;
+  flatCoverScansSource?: boolean | null;
+  coverProvenance?: string | null;
+  platformKey?: string | null;
 };
 
 type MediaDisplayInput = {
@@ -32,6 +35,9 @@ type MediaDisplayInput = {
       providerLabel?: string | null;
       sourceNames?: string[] | null;
       gridStyleCoverLabelsSource?: boolean | null;
+      flatCoverScansSource?: boolean | null;
+      coverProvenance?: string | null;
+      platformKey?: string | null;
     }> | null;
   } | null;
 };
@@ -83,6 +89,9 @@ export function getGalleryImagesLight(
       providerLabel: attachment.providerLabel,
       sourceNames: attachment.sourceNames,
       gridStyleCoverLabelsSource: attachment.gridStyleCoverLabelsSource,
+      flatCoverScansSource: attachment.flatCoverScansSource,
+      coverProvenance: attachment.coverProvenance,
+      platformKey: attachment.platformKey,
     });
     if (max != null && result.length >= max) return result;
   }

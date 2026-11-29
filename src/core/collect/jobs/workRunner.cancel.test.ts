@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   refresh: vi.fn(),
   ensurePackClient: vi.fn(),
   enqueuePrintCatalogPropagate: vi.fn(),
+  runCatalogAutoLink: vi.fn(),
   enqueue: vi.fn(),
   findWaiting: vi.fn(),
 }));
@@ -60,6 +61,10 @@ vi.mock("@/core/collect/jobs/printCatalogPropagate", () => ({
   enqueuePrintCatalogPropagate: h.enqueuePrintCatalogPropagate,
 }));
 
+vi.mock("@/core/collect/jobs/catalogAutoLink", () => ({
+  runCatalogAutoLink: h.runCatalogAutoLink,
+}));
+
 import { noteHostCut, withSyncStep } from "@/lib/http/syncResume";
 import { isBackgroundWorkInterruptedError } from "./workJobOutcome";
 import { executeBackgroundWorkJob } from "./workRunner";
@@ -100,6 +105,9 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
     h.refresh.mockReset();
     h.ensurePackClient.mockReset().mockResolvedValue({ status: "none" });
     h.enqueuePrintCatalogPropagate.mockReset().mockResolvedValue(0);
+    h.runCatalogAutoLink
+      .mockReset()
+      .mockResolvedValue({ linked: 0, proposed: 0 });
     h.enqueue.mockReset().mockResolvedValue({ id: "job-resume" });
     h.findWaiting.mockReset().mockResolvedValue(null);
   });
@@ -117,6 +125,15 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
     await expect(run).resolves.toBeUndefined();
     // Cancelled mid-run: no shelf propagation of a half Sync.
     expect(h.enqueuePrintCatalogPropagate).not.toHaveBeenCalled();
+    expect(h.runCatalogAutoLink).not.toHaveBeenCalled();
+  });
+
+  it("links manual shelf items once a Sync completes", async () => {
+    h.refresh.mockResolvedValue(undefined);
+    await executeBackgroundWorkJob(job);
+    expect(h.runCatalogAutoLink).toHaveBeenCalledWith({
+      providerId: "testpack",
+    });
   });
 
   it("hands the game client step the job signal", async () => {

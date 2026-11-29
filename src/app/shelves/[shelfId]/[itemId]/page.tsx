@@ -107,6 +107,7 @@ import {
 } from "@/core/enrich/media/attachmentDisplayLabels";
 import { AttachmentSourceChip } from "@/components/AttachmentSourceChip";
 import { ItemPresenceTimeline } from "@/components/ItemPresenceTimeline";
+import { ItemCatalogOrigin } from "@/components/ItemCatalogOrigin";
 import { ItemTradeLinks } from "@/components/ItemTradeLinks";
 import { formatGradeBadge } from "@/core/collect/itemGrade";
 import {
@@ -2039,6 +2040,8 @@ export default function ItemDetailsPage() {
       fallbackFrontUrl: coverImage,
       preferredRegion: preferredCoverRegion,
       preferredPlatformKey: itemPlatformKey,
+      backOverrideUrl: item.backImageUrl,
+      spineOverrideUrl: item.spineImageUrl,
     });
   }, [
     item,
@@ -2190,6 +2193,9 @@ export default function ItemDetailsPage() {
             sourceNames: img.sourceNames,
             gridStyleCoverLabelsSource:
               img.gridStyleCoverLabelsSource ?? undefined,
+            flatCoverScansSource: img.flatCoverScansSource ?? undefined,
+            coverProvenance: img.coverProvenance ?? undefined,
+            platformKey: img.platformKey ?? undefined,
           },
           displayLocale,
         );
@@ -3769,6 +3775,16 @@ export default function ItemDetailsPage() {
             item.presence === "past" ||
             (itemTrades?.links?.length ?? 0) > 0) ? (
             <ItemTradeLinks
+              itemId={item.id}
+              shelfId={
+                typeof item.shelfId === "string" ? item.shelfId : shelfId
+              }
+              canEdit={Boolean(isAuthenticated && !isGuest && canEdit)}
+            />
+          ) : null}
+
+          {item?.id ? (
+            <ItemCatalogOrigin
               itemId={item.id}
               shelfId={
                 typeof item.shelfId === "string" ? item.shelfId : shelfId

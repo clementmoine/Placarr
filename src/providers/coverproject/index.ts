@@ -25,6 +25,8 @@ export const coverprojectModule = defineProvider({
     // Covers are full front+back wraps, so the display scorer penalises them and
     // ranks them below standard 2D/3D fronts.
     fullWrapCover: true,
+    // Scans de jaquettes complètes, toujours à plat.
+    flatCoverScans: true,
     platformAgnosticMetadata: true,
     websiteUrl: "https://www.thecoverproject.net/",
     notes: "Jaquettes custom haute qualité (souvent PAL/EU).",

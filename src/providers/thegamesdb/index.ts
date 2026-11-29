@@ -40,6 +40,8 @@ export const thegamesdbModule = defineProvider({
     canonical: true,
     defaultLanguage: "en",
     isRealBoxCover: true,
+    // Boxart `front` / `back` : scans à plat (pas de rendu 3D côté API).
+    flatCoverScans: true,
     websiteUrl: "https://thegamesdb.net/",
     apiKeyDashboardUrl: "https://api.thegamesdb.net/key.php",
     mappingProbeConfigHint:

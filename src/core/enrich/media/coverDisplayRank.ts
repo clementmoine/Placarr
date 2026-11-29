@@ -1,5 +1,6 @@
 import {
   isCoverCandidateKind,
+  isGameMediumKind,
   isPhysicalNonCoverKind,
   isPromoFlyerKind,
   parsePrintLanguageCodeFromRole,
@@ -42,7 +43,7 @@ export function coverDisplayTypeRank(
   attachment: ScoredAttachmentInput,
   options?: AttachmentDisplayScoreOptions,
 ): number {
-  if (options?.preferDiscCover && semantics.kind === "disc") {
+  if (options?.preferDiscCover && isGameMediumKind(semantics.kind)) {
     return 0;
   }
   if (options?.preferSystemOnlyCover) {
@@ -391,7 +392,8 @@ export function pickBestAcceptableCoverFromAttachments<
 
     const semantics = attachmentSemantics(attachment);
     if (isPhysicalNonCoverKind(semantics.kind)) {
-      if (!(options?.preferDiscCover && semantics.kind === "disc")) continue;
+      if (!(options?.preferDiscCover && isGameMediumKind(semantics.kind)))
+        continue;
     } else if (
       !isCoverCandidateKind(semantics.kind) &&
       attachment.type !== "image" &&
@@ -544,7 +546,7 @@ export function rankCoverGalleryAttachments<T extends ScoredAttachmentInput>(
     const semantics = attachmentSemantics(attachment);
     // Disc / support art belongs in the cover tab (picker + gallery). Default
     // ranking still puts box fronts first; preferDiscCover promotes discs.
-    if (semantics.kind === "disc") {
+    if (isGameMediumKind(semantics.kind)) {
       coverCandidates.push(attachment);
       continue;
     }

@@ -34,6 +34,8 @@ export type ScoredAttachmentInput = {
    * in `getAttachmentGalleryLabels` (stamped via provider traits).
    */
   gridStyleCoverLabelsSource?: boolean;
+  /** Jaquettes non-3D déclarées à plat par la source (`resolveCoverView`). */
+  flatCoverScansSource?: boolean;
   /**
    * Provider-declared cover traits, stamped server-side (the scorer is client-safe
    * and cannot read the registry). `isFullWrapCoverSource` marks a full front+back
@@ -141,5 +143,6 @@ export function attachmentSemantics(attachment: ScoredAttachmentInput) {
     title: attachment.title,
     url: attachment.url,
     source: attachment.source,
+    platformKey: attachment.platformKey,
   });
 }

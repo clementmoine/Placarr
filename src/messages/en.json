@@ -536,7 +536,13 @@
       "search": "Search",
       "associateThis": "Associate this product",
       "currentAssociation": "Current association",
-      "noAssociation": "No metadata association yet. Search below."
+      "noAssociation": "No metadata association yet. Search below.",
+      "back": "Back",
+      "spine": "Spine",
+      "backHint": "The 3D case back. Automatic = the best “Back” image from sources.",
+      "spineHint": "The 3D case spine. Automatic = the best “Spine” image from sources.",
+      "autoFace": "Automatic",
+      "customFace": "Custom image"
     },
     "enterName": "Enter name",
     "hashDump": "Identify from dump",
@@ -852,7 +858,6 @@
     "checklistAdviceYieldPrice": "Price",
     "checklistAdviceYieldNewCards": "New cards",
     "checklistAdviceYieldPerCard": "€ / new card",
-    "checklistAdviceVirtualBuyHint": "{count, plural, one {# card already covered by your sealed products — advice assumes you will open them.} other {# cards already covered by your sealed products — advice assumes you will open them.}}",
     "checklistAdviceVirtualBuyHint": "{count} card(s) already covered by your sealed products — advice assumes you will open them.",
     "checklistAdviceIndependenceAssumed": "Packs assumed independent (no per-box guarantee).",
     "checklistAdviceImputedNote": "{count} prices estimated from rarity median (~ italic).",
@@ -882,6 +887,24 @@
       "reverse": "Reverse Holofoil",
       "firstEdition": "1st Edition",
       "wPromo": "W Promo"
+    },
+    "catalogLink": {
+      "title": "Origin",
+      "catalogue": "Added from the catalogue",
+      "linked": "Linked to the catalogue on {date}",
+      "linkedByBarcode": "by barcode",
+      "linkedByTitle": "from a suggestion",
+      "manual": "Manual entry — not in the catalogue yet",
+      "manualEnriched": "Manual entry, completed from sources — not in the catalogue yet",
+      "proposalsTitle": "Might be",
+      "proposalsHint": "Found in the catalogue by title only: please confirm.",
+      "accept": "That's it",
+      "reject": "No",
+      "revert": "Undo link",
+      "accepted": "Linked to the catalogue",
+      "rejected": "Suggestion dismissed",
+      "reverted": "Link undone",
+      "failed": "Could not change the catalogue link"
     }
   },
   "sorting": {

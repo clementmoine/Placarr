@@ -724,6 +724,8 @@ export async function PATCH(req: NextRequest) {
         imageUrl?: string | null;
         coverMode?: string | null;
         backgroundImageUrl?: string | null;
+        backImageUrl?: string | null;
+        spineImageUrl?: string | null;
         barcode?: string | null;
         variant?: string | null;
         condition?: NonNullable<ReturnType<typeof parseItemCondition>>;
@@ -772,6 +774,13 @@ export async function PATCH(req: NextRequest) {
           raw.backgroundImageUrl === null)
       ) {
         data.backgroundImageUrl = raw.backgroundImageUrl;
+      }
+      // Dos / tranche du boîtier : null = retour au choix automatique.
+      for (const field of ["backImageUrl", "spineImageUrl"] as const) {
+        if (!(field in raw)) continue;
+        const value = raw[field];
+        if (typeof value === "string") data[field] = value.trim() || null;
+        else if (value === null) data[field] = null;
       }
       if (
         "barcode" in raw &&
@@ -918,6 +927,12 @@ export async function PATCH(req: NextRequest) {
           data.backgroundImageUrl,
           { budgetMs: 8_000 },
         );
+      }
+      for (const field of ["backImageUrl", "spineImageUrl"] as const) {
+        const value = data[field];
+        if (value) {
+          data[field] = await downloadRemoteImage(value, { budgetMs: 8_000 });
+        }
       }
 
       const gradePatch = mergeItemGrade(item, {

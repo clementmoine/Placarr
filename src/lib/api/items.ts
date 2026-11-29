@@ -522,3 +522,52 @@ export const removeItemMediaImage = (
     .delete(url.toString(), { data: { url: imageUrl } })
     .then((res) => res.data);
 };
+
+export type ItemCatalogOriginDto =
+  | { kind: "catalogue" }
+  | { kind: "linked"; linkId: string; method: string; linkedAt: string }
+  | { kind: "manual"; enriched: boolean; pendingProposals: number };
+
+export type ItemCatalogLinkDto = {
+  id: string;
+  status: string;
+  method: string;
+  targetKind: string;
+  targetKey: string;
+  title: string | null;
+  reference: string | null;
+  imageUrl: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+export type ItemCatalogLinkState = {
+  itemId: string;
+  origin: ItemCatalogOriginDto;
+  proposals: ItemCatalogLinkDto[];
+  links: ItemCatalogLinkDto[];
+};
+
+function catalogLinkUrl(id: Item["id"], shelfId?: string | null): string {
+  const url = new URL(
+    `/api/items/${encodeURIComponent(id)}/catalog-link`,
+    window.location.origin,
+  );
+  if (shelfId) url.searchParams.set("shelfId", shelfId);
+  return url.toString();
+}
+
+export const getItemCatalogLink = (
+  id: Item["id"],
+  shelfId?: string | null,
+): Promise<ItemCatalogLinkState> =>
+  axios.get(catalogLinkUrl(id, shelfId)).then((response) => response.data);
+
+export const decideItemCatalogLink = (
+  id: Item["id"],
+  data: { linkId: string; action: "accept" | "reject" | "revert" },
+  shelfId?: string | null,
+): Promise<ItemCatalogLinkState> =>
+  axios
+    .post(catalogLinkUrl(id, shelfId), data)
+    .then((response) => response.data);

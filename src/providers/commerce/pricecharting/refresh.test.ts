@@ -100,6 +100,27 @@ describe("pricecharting refreshBarcodePriceOffers", () => {
     expect(offers[0]?.priceCents).toBe(5000);
   });
 
+  it("hands the name seek every title already known for the object", async () => {
+    fetchPricesFromPriceCharting.mockResolvedValue(null);
+
+    await pricechartingModule.refreshBarcodePriceOffers!(
+      refreshCtx({
+        shelfType: "games",
+        primaryTitle: "Professeur Layton et la boîte de Pandore",
+        primaryName: "Professeur Layton et la boîte de Pandore",
+        titles: [
+          "Professeur Layton et la boîte de Pandore",
+          "Professor Layton and Pandora's Box",
+        ],
+      }),
+    );
+
+    const options = fetchPricesFromPriceCharting.mock.calls[0]?.[5] as {
+      knownTitles?: string[];
+    };
+    expect(options.knownTitles).toContain("Professor Layton and Pandora's Box");
+  });
+
   it("skips a finish-mismatched stored fiche after rename", async () => {
     fetchPricesFromPriceChartingGameUrl.mockResolvedValue({
       priceUsed: 12000,

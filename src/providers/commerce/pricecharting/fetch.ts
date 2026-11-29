@@ -2439,7 +2439,7 @@ export async function fetchPricesFromPriceCharting(
   fallbackPlatform?: string,
   isPal?: boolean,
   isClassics?: boolean,
-  options?: { mediaType?: string | null },
+  options?: { mediaType?: string | null; knownTitles?: readonly string[] },
 ): Promise<PriceChartingPrices | null> {
   return runWithPriceChartingFetchStore(() =>
     fetchPricesFromPriceChartingUncached(
@@ -2459,7 +2459,7 @@ async function fetchPricesFromPriceChartingUncached(
   fallbackPlatform?: string,
   isPal?: boolean,
   isClassics?: boolean,
-  options?: { mediaType?: string | null },
+  options?: { mediaType?: string | null; knownTitles?: readonly string[] },
 ): Promise<PriceChartingPrices | null> {
   const cleanedBarcode = barcode.replace(/[^\d]/g, "").trim();
   const fallbackNames = Array.isArray(fallbackName)
@@ -2486,7 +2486,7 @@ async function fetchPricesFromPriceChartingUncached(
           preferPal,
           isClassics,
           cleanedBarcode,
-          { mediaType: options?.mediaType },
+          { mediaType: options?.mediaType, knownTitles: options?.knownTitles },
         );
         if (!html) return null;
         if (
@@ -2494,7 +2494,7 @@ async function fetchPricesFromPriceChartingUncached(
           !isAcceptedPriceChartingDetailHtml(
             html,
             "",
-            fallbackNames,
+            [...fallbackNames, ...(options?.knownTitles ?? [])],
             fallbackPlatform,
             acceptOpts,
           )
@@ -2563,7 +2563,7 @@ async function fetchPricesFromPriceChartingUncached(
           isPal,
           isClassics,
           cleanedBarcode,
-          { mediaType: options?.mediaType },
+          { mediaType: options?.mediaType, knownTitles: options?.knownTitles },
         );
         if (!fallbackHtml) return null;
         html = fallbackHtml;
@@ -2597,7 +2597,7 @@ async function fetchPricesFromPriceChartingUncached(
         isPal,
         isClassics,
         cleanedBarcode,
-        { mediaType: options?.mediaType },
+        { mediaType: options?.mediaType, knownTitles: options?.knownTitles },
       );
       if (!fallbackHtml) return null;
       html = fallbackHtml;
@@ -2641,7 +2641,7 @@ async function fetchPricesFromPriceChartingUncached(
         false,
         isClassics,
         cleanedBarcode,
-        { mediaType: options?.mediaType },
+        { mediaType: options?.mediaType, knownTitles: options?.knownTitles },
       );
       if (
         ntscHtml &&
@@ -2649,7 +2649,7 @@ async function fetchPricesFromPriceChartingUncached(
           isAcceptedPriceChartingDetailHtml(
             ntscHtml,
             "",
-            fallbackNames,
+            [...fallbackNames, ...(options?.knownTitles ?? [])],
             fallbackPlatform,
             { allowFranchiseStem: true, mediaType: options?.mediaType },
           ))

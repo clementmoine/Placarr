@@ -386,9 +386,19 @@ export function titleLanguagePreference(
   };
 }
 
-export function inferTextLanguage(text: string): LocaleLanguage | "unknown" {
-  if (FRENCH_DIACRITICS.test(text)) return "fr";
+const FRENCH_FUNCTION_WORDS =
+  /\b(le|la|les|un|une|des|du|de|en|et|pour|sur|au|aux|avec|sans|dans|jeu|jeux|film|serie|saison|episode)\b/g;
+const ENGLISH_FUNCTION_WORDS =
+  /\b(the|and|with|from|this|that|game|movie|series|season|episode)\b/g;
 
+/**
+ * Langue d'un texte, par **majorité** de mots-outils de chaque langue.
+ *
+ * Un accent seul ne décide plus : un nom propre (« Altaïr », « Pokémon »)
+ * faisait passer un texte anglais pour du français. Les accents ne servent
+ * qu'à départager un texte sans aucun mot-outil reconnu.
+ */
+export function inferTextLanguage(text: string): LocaleLanguage | "unknown" {
   if (/[¿¡]/.test(text)) return "unknown";
 
   const normalized = text
@@ -396,22 +406,11 @@ export function inferTextLanguage(text: string): LocaleLanguage | "unknown" {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  if (
-    /\b(le|la|les|un|une|des|du|de|en|et|pour|sur|au|aux|avec|sans|dans|jeu|jeux|film|serie|saison|episode)\b/.test(
-      normalized,
-    )
-  ) {
-    return "fr";
-  }
-
-  if (
-    /\b(the|and|with|from|this|that|game|movie|series|season|episode)\b/.test(
-      normalized,
-    )
-  ) {
-    return "en";
-  }
-
+  const french = normalized.match(FRENCH_FUNCTION_WORDS)?.length ?? 0;
+  const english = normalized.match(ENGLISH_FUNCTION_WORDS)?.length ?? 0;
+  if (french > english) return "fr";
+  if (english > french) return "en";
+  if (french === 0 && FRENCH_DIACRITICS.test(text)) return "fr";
   return "unknown";
 }
 

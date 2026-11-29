@@ -97,10 +97,9 @@ describe("pokemon CSS foil fallback", () => {
       const id = resolveCssRecipe(name, null).finishShaderId;
       expect(LIVE_FINISH_CSS[name], name).toBeTruthy();
       expect(id, name).toBe(LIVE_FINISH_CSS[name]);
-      expect(
-        isPokemonHoloShaderId(id) || isSimeyHoloShaderId(id),
-        name,
-      ).toBe(true);
+      expect(isPokemonHoloShaderId(id) || isSimeyHoloShaderId(id), name).toBe(
+        true,
+      );
     }
     const backedIds = foiled.map(
       (n) => resolveCssRecipe(n, null).finishShaderId,
@@ -195,7 +194,7 @@ describe("pokemon CSS foil fallback", () => {
     expect(look.backgroundImage).toContain("FX_T_Celeb_Confetti");
     // StitchedRings is WebGL CC only — CSS plate reads as Poké-Ball discs.
     expect(look.backgroundImage).not.toContain("TEX_StitchedRings");
-    expect(look.backgroundImage).not.toContain("TEX_CC_PB");
+    expect(look.backgroundImage).not.toContain("TEX_SVPokeBall");
   });
 
   it("maps ClassicFoil to Live star / rainbow dump plates (not flatSilver)", () => {
@@ -291,8 +290,8 @@ describe("pokemon textured recipes", () => {
         T_Holofoil_Cosmos_Dots_RGBA_Gradient   luminance 0
         T_Holofoil_Galaxy_Stars                          1
         T_Holofoil_Mask_Cracked_Ice_RGB                  9
-        FX_T_Northern_Cross                             13
-        TEX_CC_PB                                       28
+        TEX_SouthernCross        RGB stars on black (ex Northern Cross)
+        TEX_SVPokeBall                                       28
 
       Painted as layers they can only darken the card — the Poké Ball laminate
       showed no balls at all, just a grey wash. They belong in `carve`.
@@ -301,9 +300,9 @@ describe("pokemon textured recipes", () => {
       "T_Holofoil_Cosmos_Dots_RGBA_Gradient",
       "T_Holofoil_Galaxy_Stars",
       "T_Holofoil_Mask_Cracked_Ice_RGB",
-      "FX_T_Northern_Cross",
-      "TEX_CC_PB",
-      "TEX_CC_MB",
+      "TEX_SouthernCross",
+      "TEX_SVPokeBall",
+      "TEX_SVMasterBall",
     ];
     for (const id of POKEMON_HOLO_SHADER_IDS) {
       const look = pokemonHoloShader(id);
@@ -316,7 +315,11 @@ describe("pokemon textured recipes", () => {
     // And the ones that need a stencil actually carry one.
     // amazingRare: no Galaxy_Stars carve on its (historically dark) invert.
     // galaxyHoloCoat: stars carve a *bright* fill → light circles, not black.
-    for (const id of ["crackedIce", "sunPillarCcGlitter", "galaxyHoloCoat"] as const) {
+    for (const id of [
+      "crackedIce",
+      "sunPillarCcGlitter",
+      "galaxyHoloCoat",
+    ] as const) {
       expect(holoShader(id)!.carve?.url, id).toBeTruthy();
     }
     expect(holoShader("amazingRare")!.carve).toBeUndefined();
@@ -339,9 +342,11 @@ describe("pokemon textured recipes", () => {
     expect(pokemonHoloShader("sunPillar").carve).toBeUndefined();
     expect(pokemonHoloShader("sunPillarCc").carve).toBeUndefined();
     expect(pokemonHoloShader("sunPillarCcCoat").carve).toBeUndefined();
-    expect(pokemonHoloShader("flatSilverCc").carve?.url).toContain("TEX_CC_PB");
+    expect(pokemonHoloShader("flatSilverCc").carve?.url).toContain(
+      "TEX_SVPokeBall",
+    );
     expect(pokemonHoloShader("flatSilverCcMb").carve?.url).toContain(
-      "TEX_CC_MB",
+      "TEX_SVMasterBall",
     );
   });
 
@@ -676,7 +681,7 @@ describe("pokemon CSS opacity dose", () => {
     expect(cc.carve).toBeUndefined();
     expect(ccCoat.carve).toBeUndefined();
     expect(ccGlitter.backgroundImage).toContain("FX_T_Spectrum_SVHolo2");
-    expect(ccGlitter.carve?.url).toContain("FX_T_Northern_Cross");
+    expect(ccGlitter.carve?.url).toContain("TEX_SouthernCross");
     expect(ccGlitter.mixBlendMode).toBe("color-dodge");
     expect(ccGlitter.opacity).toBeLessThanOrEqual(
       POKEMON_CSS_DODGE_OPACITY_CEILING,
@@ -695,7 +700,9 @@ describe("pokemon CSS opacity dose", () => {
     const coat = simeyHoloShader("exFullArtCoat");
     expect(shine.overlay).toBe("exFullArtCoat");
     // Live foil_mask = clip only; blend uses neutral white soft-light stand-in.
-    expect(shine.backgroundImage).toContain("linear-gradient(#ffffff, #ffffff)");
+    expect(shine.backgroundImage).toContain(
+      "linear-gradient(#ffffff, #ffffff)",
+    );
     expect(shine.backgroundImage).not.toContain("--foil-mask");
     expect(shine.backgroundImage).toContain("--foil-etch");
     expect(shine.backgroundImage).toContain("simey_illusion");

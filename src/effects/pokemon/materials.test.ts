@@ -4,10 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { foilTextureFile } from "@/effects/foilTextureFile";
-import {
-  FOIL_META_KEYS,
-  resetFoilMetaCache,
-} from "@/lib/foilMetaLoad";
+import { FOIL_META_KEYS, resetFoilMetaCache } from "@/lib/foilMetaLoad";
 
 import { POKEMON_FOIL_NAMES } from "./foilNames";
 import {
@@ -133,9 +130,9 @@ describe("pokemon materials shared motifs", () => {
     );
   });
 
-  it("SunPillar: Northern Cross lié, UseCCFoil off jusqu'au foil_mask", () => {
+  it("SunPillar: Southern Cross lié, UseCCFoil off jusqu'au foil_mask", () => {
     const m = paperMaterial("SunPillar")!;
-    expect(m.textures._CCPatternTex?.file).toContain("FX_T_Northern_Cross");
+    expect(m.textures._CCPatternTex?.file).toContain("TEX_SouthernCross");
     expect(m.floats._UseCCFoil).toBe(0);
     expect(
       paperMaterial("SunPillar", { foilMask: "CastAndCure" })!.floats
@@ -151,9 +148,9 @@ describe("pokemon materials shared motifs", () => {
   });
 
   it("GlobalReducedMotion defaults to 1 (not on MAT sheets)", () => {
-    expect(paperMaterial("FlatSilver")!.floats._GlobalReducedMotionSetting).toBe(
-      1,
-    );
+    expect(
+      paperMaterial("FlatSilver")!.floats._GlobalReducedMotionSetting,
+    ).toBe(1);
     expect(paperMaterial("SvHolo")!.floats._GlobalReducedMotionSetting).toBe(1);
   });
 
@@ -163,7 +160,7 @@ describe("pokemon materials shared motifs", () => {
       expect(m.fragment).toBe(`${frag}.frag`);
     }
     const flatCc = paperMaterial("FlatSilver_CC")!;
-    expect(flatCc.textures._CCPatternTex?.file).toContain("TEX_CC_PB");
+    expect(flatCc.textures._CCPatternTex?.file).toContain("TEX_SVPokeBall");
     // Parent FlatSilver sheet leaves `_UseCCFoil = 0`; CC leaf must arm it
     // or Poké Balls stay gated off in FlatSilver.frag.
     expect(flatCc.floats._UseCCFoil).toBe(1);
@@ -208,7 +205,9 @@ describe("pokemon materials shared motifs", () => {
     expect(stems._DirectionTexture).toBe("T_SunLava_Distortion_1");
     const m = paperMaterial("SunLava")!;
     expect(m.textures._SpectrumBright?.file).toContain("FX_T_Spectrum_SunLava");
-    expect(m.textures._DirectionTexture?.file).toContain("T_SunLava_Distortion_1");
+    expect(m.textures._DirectionTexture?.file).toContain(
+      "T_SunLava_Distortion_1",
+    );
     expect(m.textures._Spectrum).toBeUndefined();
     // No etch TexEnv — unbound varnishMask must stay Unity-white (not black).
     expect(m.textures._CardEtch?.role).toBe("varnishMask");
@@ -241,20 +240,20 @@ describe("applyLiveFoilMask", () => {
     expect(applyLiveFoilMask(base, "CastAndCure").floats._UseCCFoil).toBe(1);
   });
 
-  it("ReverseLaminate* bind TEX_CC_PB / TEX_CC_MB", () => {
+  it("ReverseLaminate* bind TEX_SVPokeBall / TEX_SVMasterBall", () => {
     const base = paperMaterial("FlatSilver")!;
     // Plain reverse: MAT leaves CC pattern unbound and `_UseCCFoil` off —
     // laminate masks flip CC on and bind the ball plate.
     expect(base.textures._CCPatternTex).toBeUndefined();
     expect(base.floats._UseCCFoil).toBe(0);
     expect(
-      applyLiveFoilMask(base, "ReverseLaminatePokeBall").textures
-        ._CCPatternTex?.file,
-    ).toContain("TEX_CC_PB");
+      applyLiveFoilMask(base, "ReverseLaminatePokeBall").textures._CCPatternTex
+        ?.file,
+    ).toContain("TEX_SVPokeBall");
     expect(
       applyLiveFoilMask(base, "ReverseLaminateMasterBall").textures
         ._CCPatternTex?.file,
-    ).toContain("TEX_CC_MB");
+    ).toContain("TEX_SVMasterBall");
   });
 });
 
@@ -279,14 +278,14 @@ describe("mergeMaterialFloats", () => {
 });
 
 describe("PikachuFoil motifs", () => {
-  it("binds StitchedRings on _CCPatternTex and never TEX_CC_PB", () => {
+  it("binds StitchedRings on _CCPatternTex and never TEX_SVPokeBall", () => {
     const stems = sharedMotifStems("PikachuFoil");
     expect(stems._CCPatternTex).toBe("TEX_StitchedRings");
-    expect(Object.values(stems)).not.toContain("TEX_CC_PB");
+    expect(Object.values(stems)).not.toContain("TEX_SVPokeBall");
     const m = paperMaterial("PikachuFoil")!;
     expect(m).toBeTruthy();
     expect(m.textures._CCPatternTex?.file).toContain("TEX_StitchedRings");
-    expect(JSON.stringify(m.textures)).not.toContain("TEX_CC_PB");
+    expect(JSON.stringify(m.textures)).not.toContain("TEX_SVPokeBall");
     expect(m.floats._UseCCFoil).toBe(1);
     // ReverseLaminate must not be applied by default
     expect(m.textures._Tex_CC).toBeUndefined();
@@ -294,7 +293,7 @@ describe("PikachuFoil motifs", () => {
 
   it("override wins over a Poké Ball entry in shared-motifs hydrate", () => {
     /*
-      Server foil-meta cache once served `_CCPatternTex: TEX_CC_PB` for this
+      Server foil-meta cache once served `_CCPatternTex: TEX_SVPokeBall` for this
       leaf (bad pathid). Override must still force StitchedRings.
     */
     resetFoilMetaCache();
@@ -304,7 +303,7 @@ describe("PikachuFoil motifs", () => {
     g.__PLACARR_FOIL_META__ = {
       [FOIL_META_KEYS.sharedMotifs]: {
         PikachuFoil: {
-          _CCPatternTex: "TEX_CC_PB",
+          _CCPatternTex: "TEX_SVPokeBall",
           _SpectrumTex: "T_Holofoil_Pikachu_Spectrum",
           _TexDistort: "FX_T_Celeb_Confetti",
           _TexDots: "T_Holofoil_Pikachu_Dot",

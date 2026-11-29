@@ -117,7 +117,9 @@ describe("holoShadersSimey", () => {
     expect(sparkle.backgroundImage).toContain("FX_T_SVUltra_Glitter");
     expect(sparkle.opacity).toBe(0.28);
     expect(sparkle.clipPath).toBeUndefined();
-    expect(simeyHoloShader("pokeBallHolo").carve?.url).toContain("TEX_CC_PB");
+    expect(simeyHoloShader("pokeBallHolo").carve?.url).toContain(
+      "TEX_SVPokeBall",
+    );
     expect(simeyHoloShader("pokeBallHolo").backgroundImage).toContain(
       "FX_T_Spectrum_FlatSilver",
     );
@@ -155,7 +157,9 @@ describe("holoShadersSimey", () => {
     expect(vStar.overlay).toBe("vStarCoat");
     const vStarCoat = simeyHoloShader("vStarCoat");
     expect(vStarCoat.mixBlendMode).toBe("soft-light");
-    expect(vStarCoat.backgroundImage).toMatch(/repeating-linear-gradient\(\s*0deg/);
+    expect(vStarCoat.backgroundImage).toMatch(
+      /repeating-linear-gradient\(\s*0deg/,
+    );
     expect(vStarCoat.backgroundPosition).toBe(vStar.backgroundPosition);
     expect(vStarCoat.backgroundPosition).not.toMatch(/\*\s*-1\)/);
     // Tinsel / shiny-rare: sunpillar + soft-light coat, same pan.
@@ -165,7 +169,9 @@ describe("holoShadersSimey", () => {
     expect(shiny.overlay).toBe("shinyRareCoat");
     const shinyCoat = simeyHoloShader("shinyRareCoat");
     expect(shinyCoat.mixBlendMode).toBe("soft-light");
-    expect(shinyCoat.backgroundImage).toMatch(/repeating-linear-gradient\(\s*0deg/);
+    expect(shinyCoat.backgroundImage).toMatch(
+      /repeating-linear-gradient\(\s*0deg/,
+    );
     expect(shinyCoat.backgroundSize).toContain("200% 400%");
     expect(shinyCoat.backgroundPosition).toBe(shiny.backgroundPosition);
     expect(shinyCoat.backgroundPosition).not.toMatch(/\*\s*-1\)/);

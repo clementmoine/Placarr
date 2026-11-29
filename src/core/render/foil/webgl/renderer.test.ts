@@ -157,7 +157,7 @@ describe("aspectCorrectSquareMotifUv", () => {
     );
   });
 
-  it("corrige les deux samples SunPillar Northern Cross", () => {
+  it("corrige les deux samples SunPillar Southern Cross", () => {
     const source = `
     u_xlat1.xy = vs_TEXCOORD0.xy * vec2(3.0, 3.0) + u_xlat1.xy;
     u_xlat16_1.x = texture(_CCPatternTex, u_xlat1.xy).x;

@@ -6,12 +6,12 @@
 
 ## 1. Sources de vérité (fidélité)
 
-| Pack        | Surface | Source                                                                                      | Où ça vit                                                                                  |
-| ----------- | ------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Pokémon** | WebGL   | TCG Live (Unity / HoloFoil GLES3)                                                           | `data/pokemon/foil/shaders` + `effects/pokemon/materials*`                                 |
-| **Pokémon** | CSS     | **Chorégraphie Simey** + **paint multi-locale Live** (faces / masks / FX) ; sinon `flare` | `holoShadersSimey` + ports ; `HoloCardImage` (`--foil-etch`, wp) |
-| **Lorcana** | CSS     | Site officiel `cards.disneylorcana.com`                                                     | `dumpWeb` → textures **+** `recipes.json` ; runtime `holoShader` / `cssRecipes` (pas le radial Simey) |
-| **Lorcana** | WebGL   | App Lorcana TCG (Unity)                                                                     | `data/lorcana/foil/shaders` + `manifest.json`                                              |
+| Pack        | Surface | Source                                                                                    | Où ça vit                                                                                             |
+| ----------- | ------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Pokémon** | WebGL   | TCG Live (Unity / HoloFoil GLES3)                                                         | `data/pokemon/foil/shaders` + `effects/pokemon/materials*`                                            |
+| **Pokémon** | CSS     | **Chorégraphie Simey** + **paint multi-locale Live** (faces / masks / FX) ; sinon `flare` | `holoShadersSimey` + ports ; `HoloCardImage` (`--foil-etch`, wp)                                      |
+| **Lorcana** | CSS     | Site officiel `cards.disneylorcana.com`                                                   | `dumpWeb` → textures **+** `recipes.json` ; runtime `holoShader` / `cssRecipes` (pas le radial Simey) |
+| **Lorcana** | WebGL   | App Lorcana TCG (Unity)                                                                   | `data/lorcana/foil/shaders` + `manifest.json`                                                         |
 
 **Règles :**
 
@@ -27,6 +27,15 @@
    (b) **données** = faces + masks + textures FX **Live multi-locale**
    (jamais rasters EN Simey) ; (c) pas d’amont Simey → **`flare`**.
    WebGL = Live. Voir [foil_css_sources.md](foil_css_sources.md) §0.
+
+**Plaques CastAndCure Live (vérifié 2026-11-28) :** le `shadersbundle` actuel
+ne livre plus `FX_T_Northern_Cross`, `TEX_CC_PB` ni `TEX_CC_MB`. Ses plaques
+sont `TEX_SouthernCross` (étoiles, SunPillar CC), `TEX_SVPokeBall`,
+`TEX_SVMasterBall` et `TEX_StitchedRings`, les mêmes noms que les suffixes de
+`longFormId` (`…_CastAndCure_SouthernCross`). `TEX_SouthernCross` arrive en RGB
+sur noir (étoiles R + G, une par sample du frag) : l'extract cuit le canal le
+plus fort en alpha pour le `carve` CSS (`ensureCssStencilAlpha`), à chaque
+Sync. Les deux plaques Poké Ball ont déjà leur alpha.
 
 **Statut Pokémon (2026-09-06) :** WebGL = Live ; CSS = Simey-backed only
 (`LIVE_FINISH_CSS`), sinon `flare`. Pas d’invention CSS pour leaves sans

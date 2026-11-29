@@ -6,9 +6,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import {
-  foilPackDir,
-} from "@/providers/shared/foilPaths";
+import { foilPackDir } from "@/providers/shared/foilPaths";
 import {
   buildKeyedCards,
   writeFoilManifestDump,
@@ -16,7 +14,10 @@ import {
 } from "@/providers/pokemon/live/extract/buildRuntimeCards";
 import { dumpPokemonCardApk } from "@/providers/pokemon/live/extract/dumpCardApk";
 import { extractCardsNode } from "@/providers/pokemon/live/extract/extractCardsNode";
-import { extractShadersBundle } from "@/providers/pokemon/live/foil/extractShadersBundle";
+import {
+  ensureCssStencilAlpha,
+  extractShadersBundle,
+} from "@/providers/pokemon/live/foil/extractShadersBundle";
 import { writeMaterialSheets } from "@/providers/pokemon/live/foil/writeMaterialSheets";
 import { pokemonShadersDumpFresh } from "@/providers/pokemon/live/foil/shadersDumpFresh";
 import type { TextureMode } from "@/providers/pokemon/live/extract/extractCardTextures";
@@ -52,9 +53,8 @@ export async function extractAllNode(
   const packDir = foilPackDir(opts.repo, "pokemon");
   mkdirSync(packDir, { recursive: true });
 
-  const { installFullFoilMask } = await import(
-    "@/providers/shared/cardCatalogue/curatedAssets"
-  );
+  const { installFullFoilMask } =
+    await import("@/providers/shared/cardCatalogue/curatedAssets");
   const mask = await installFullFoilMask("pokemon");
   if (mask.installed) {
     console.log(`  full foil mask → ${mask.dest}`);
@@ -107,6 +107,11 @@ export async function extractAllNode(
         );
       }
     }
+  }
+
+  const carved = await ensureCssStencilAlpha(path.join(packDir, "textures"));
+  if (carved.length > 0) {
+    console.log(`  stencils CSS → alpha : ${carved.join(", ")}`);
   }
 
   console.log(`── extract card textures (Node, ADR-021 B) mode=${textureMode}`);

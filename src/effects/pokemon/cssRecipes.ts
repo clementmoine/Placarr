@@ -18,9 +18,7 @@ export const POKEMON_CSS_FOIL_SHIPPED = true;
 
 import type { HouseHoloShaderId } from "@/core/render/holoShadersHouse";
 import type { PokemonHoloShaderId } from "@/core/render/holoShadersPokemon";
-import {
-  type SimeyHoloShaderId,
-} from "@/core/render/holoShadersSimey";
+import { type SimeyHoloShaderId } from "@/core/render/holoShadersSimey";
 
 import { foilManifestToShader } from "./foilNames";
 import { HOUSE_FOIL_FALLBACK_CSS_ID } from "@/core/render/foil/backend";
@@ -135,7 +133,7 @@ export type ResolveCssRecipeOpts = {
 };
 
 /**
- * Mirror WebGL `applyLiveFoilMask`: CastAndCure enables Northern Cross;
+ * Mirror WebGL `applyLiveFoilMask`: CastAndCure enables Southern Cross;
  * ReverseLaminate* swaps FlatSilver onto Poké / Master Ball carves.
  */
 export function applyFoilMaskCss(

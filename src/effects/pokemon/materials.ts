@@ -127,7 +127,7 @@ const SHARED_MOTIF_OVERRIDES: Record<string, Record<string, string>> = {
   // Celebrations / AceFoil / Rainbow: dump shared-motifs is complete — no
   // override. Prior Celebration / Desaturate / wrong-slot plates washed foils.
   /**
-   * me5-5 PikachuFoil — CC plate is StitchedRings, never TEX_CC_PB.
+   * me5-5 PikachuFoil — CC plate is StitchedRings, never TEX_SVPokeBall.
    * A bad pathid resolve once wrote Poké Ball laminate into shared-motifs;
    * override wins over stale server hydrate too.
    */
@@ -191,7 +191,7 @@ const SHARED_MOTIF_OVERRIDES: Record<string, Record<string, string>> = {
     _Sampler5739: "FX_T_Noise_Dim",
     _Sampler5769: "FX_T_Noise_Dim",
     _Sampler5777: "FX_T_Noise_Dim",
-    _CCPatternTex: "TEX_CC_PB",
+    _CCPatternTex: "TEX_SVPokeBall",
     _CCGlitterTex: "FX_T_SVUltra_Glitter",
     _CCSpectrumPatternTex: "FX_T_Spectrum_SVHolo2",
     _Tex_Shine: "T_Holofoil_Mask_Bar_Wide_Single",
@@ -245,12 +245,12 @@ const SHARED_MOTIF_OVERRIDES: Record<string, Record<string, string>> = {
     _SpectrumBright: "FX_T_Spectrum_SunLava",
   },
   SunPillar: {
-    // Northern Cross is on the MAT, but `_UseCCFoil` defaults to 0 — CastAndCure
+    // CC star plate (ex `FX_T_Northern_Cross`); `_UseCCFoil` defaults to 0 — CastAndCure
     // prints turn the layer on at runtime (see `applyLiveFoilMask`).
     // GLES frag samples `_CCPatternTex` (not MAT `_Tex_CC`).
     _Sampler51931: "FX_T_Noise_Dim",
     _SpectrumTexture: "FX_T_Spectrum_Sunpillar",
-    _CCPatternTex: "FX_T_Northern_Cross",
+    _CCPatternTex: "TEX_SouthernCross",
     _CCSpectrumPatternTex: "FX_T_Spectrum_SVHolo2",
   },
   SvHolo: {
@@ -367,11 +367,11 @@ export function applyLiveFoilMask(
   } else if (mask === "ReverseLaminatePokeBall") {
     floats._UseCCFoil = 1;
     // GLES FlatSilver.frag samples `_CCPatternTex` (MAT name was `_Tex_CC`).
-    textures._CCPatternTex = shared("TEX_CC_PB");
+    textures._CCPatternTex = shared("TEX_SVPokeBall");
     changed = true;
   } else if (mask === "ReverseLaminateMasterBall") {
     floats._UseCCFoil = 1;
-    textures._CCPatternTex = shared("TEX_CC_MB");
+    textures._CCPatternTex = shared("TEX_SVMasterBall");
     changed = true;
   }
 

@@ -492,7 +492,7 @@ function plate(tex: string, size = "100% 100%"): Layer {
  * A stencil that cuts the finish into shapes instead of being painted with it.
  *
  * Five plates in the extract measure near-black with the shape held in alpha —
- * cosmos dots (luminance 0), galaxy stars (1), cracked ice (9), Northern Cross
+ * cosmos dots (luminance 0), galaxy stars (1), cracked ice (9), Southern Cross
  * (13), the Poké Ball laminate (28). Drawn as layers they can only darken the
  * card, which is exactly what they were doing. See `HoloShader.carve`.
  */
@@ -1113,7 +1113,7 @@ const POKEMON_SHADERS: Readonly<Record<PokemonHoloShaderId, HoloShader>> = {
    * ribs → pointer spot; `:after` opposite pan; `.card__glitter` hard-light.
    * Live paint: raw dump hues + darkened ribs. Avoid `screen`/`lighten`/
    * `difference` on full-card plates — they milk dark Live art grey-white.
-   * CastAndCure stars = Northern Cross carve + dodge (Unity's CC punch).
+   * CastAndCure stars = Southern Cross carve + dodge (Unity's CC punch).
    */
   sunPillar: {
     ...look(
@@ -1232,7 +1232,7 @@ const POKEMON_SHADERS: Readonly<Record<PokemonHoloShaderId, HoloShader>> = {
   ),
 
   /**
-   * CastAndCure — same ex-regular shine/coat; glitter pass adds Northern Cross
+   * CastAndCure — same ex-regular shine/coat; glitter pass adds Southern Cross
    * × SVHolo2 (Live `_Tex_CC` / `_Tex_CC_Spectrum`).
    */
   sunPillarCc: {
@@ -1331,7 +1331,7 @@ const POKEMON_SHADERS: Readonly<Record<PokemonHoloShaderId, HoloShader>> = {
       brightness: [0.42, 0.35],
       contrast: [1.55, 0.3],
       saturate: [2.0, 0.4],
-      carve: carve("FX_T_Northern_Cross", "160px 160px"),
+      carve: carve("TEX_SouthernCross", "160px 160px"),
       pointerFalloff: false,
     },
   ),
@@ -1447,7 +1447,7 @@ const POKEMON_SHADERS: Readonly<Record<PokemonHoloShaderId, HoloShader>> = {
       brightness: [0.55, 0.2],
       contrast: [1.1, 0.4],
       saturate: [1.1, 0.6],
-      carve: carve("TEX_CC_PB", "190px 190px"),
+      carve: carve("TEX_SVPokeBall", "190px 190px"),
       pointerFalloff: false,
     },
   ),
@@ -1474,7 +1474,7 @@ const POKEMON_SHADERS: Readonly<Record<PokemonHoloShaderId, HoloShader>> = {
       brightness: [0.55, 0.2],
       contrast: [1.1, 0.4],
       saturate: [1.1, 0.6],
-      carve: carve("TEX_CC_MB", "190px 190px"),
+      carve: carve("TEX_SVMasterBall", "190px 190px"),
       pointerFalloff: false,
     },
   ),

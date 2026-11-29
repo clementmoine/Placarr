@@ -77,7 +77,7 @@ describe("pokemon materialForPrint foil_mask (product)", () => {
       finish: "holo",
     });
     expect(m?.floats._UseCCFoil).toBe(1);
-    expect(m?.textures._CCPatternTex?.file).toContain("TEX_CC_PB");
+    expect(m?.textures._CCPatternTex?.file).toContain("TEX_SVPokeBall");
   });
 
   it("binds Master Ball laminate from mask-mph URL stem", () => {
@@ -95,7 +95,7 @@ describe("pokemon materialForPrint foil_mask (product)", () => {
       finish: "holo",
     });
     expect(m?.floats._UseCCFoil).toBe(1);
-    expect(m?.textures._CCPatternTex?.file).toContain("TEX_CC_MB");
+    expect(m?.textures._CCPatternTex?.file).toContain("TEX_SVMasterBall");
   });
 
   it("explicit foilMask wins over printKey lookup", () => {

@@ -695,7 +695,7 @@ const SIMEY_SHADERS: Readonly<Record<SimeyHoloShaderId, HoloShader>> = {
     pointerFalloff: false,
   }),
 
-  /** FlatSilver_CC — TEX_CC_PB carve + FlatSilver spectrum + glitter. */
+  /** FlatSilver_CC — TEX_SVPokeBall carve + FlatSilver spectrum + glitter. */
   pokeBallHolo: L("pokeBallHolo", {
     backgroundImage: `${FOIL_FLAT}, ${GLITTER_GOLD}, ${BAR_WIDE}`,
     backgroundRepeat: "no-repeat, repeat, no-repeat",
@@ -708,7 +708,7 @@ const SIMEY_SHADERS: Readonly<Record<SimeyHoloShaderId, HoloShader>> = {
     pointerFalloff: false,
     overlay: "pokeBallHoloCoat",
     carve: {
-      url: `${T}/TEX_CC_PB.webp`,
+      url: `${T}/TEX_SVPokeBall.webp`,
       size: "190px 190px",
       repeat: "repeat",
     },

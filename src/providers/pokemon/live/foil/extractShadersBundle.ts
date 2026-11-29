@@ -50,8 +50,15 @@ function texturePath(directory: string, name: string): string {
   return path.join(directory, `${name}.webp`);
 }
 
-/** Bake RGB luma into alpha for CSS `mask-mode: alpha` (Northern Cross). */
-async function bakeLumaToAlphaWebp(dest: string): Promise<void> {
+/**
+ * Shared plates that CSS uses as a `carve` (`mask-mode: alpha`) but Live ships
+ * as RGB on black: the CastAndCure stars (red + green, one per frag sample).
+ * The game replaced `FX_T_Northern_Cross` (gone from the 2026-11 bundle) with it.
+ */
+export const CSS_STENCIL_TEXTURES = ["TEX_SouthernCross"] as const;
+
+/** Bake the brightest channel into alpha; RGB stays as the frag samples it. */
+async function bakeChannelsToAlphaWebp(dest: string): Promise<void> {
   const { default: sharp } = await import("sharp");
   const { data, info } = await sharp(dest)
     .ensureAlpha()
@@ -63,8 +70,11 @@ async function bakeLumaToAlphaWebp(dest: string): Promise<void> {
     const r = data[i]!;
     const g = data[i + 1]!;
     const b = data[i + 2]!;
-    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-    const alpha = Math.max(0, Math.min(255, Math.round((luma - 8) * (255 / 120))));
+    const peak = Math.max(r, g, b);
+    const alpha = Math.max(
+      0,
+      Math.min(255, Math.round((peak - 8) * (255 / 120))),
+    );
     const o = px * 4;
     out[o] = r;
     out[o + 1] = g;
@@ -72,6 +82,24 @@ async function bakeLumaToAlphaWebp(dest: string): Promise<void> {
     out[o + 3] = alpha;
   }
   await writeLosslessRgbaWebp(out, width, height, dest);
+}
+
+/**
+ * Carve every {@link CSS_STENCIL_TEXTURES} plate still opaque on disk. Runs on
+ * each extract, even when the shaders dump is fresh and the bundle is skipped.
+ */
+export async function ensureCssStencilAlpha(texDir: string): Promise<string[]> {
+  const { default: sharp } = await import("sharp");
+  const baked: string[] = [];
+  for (const name of CSS_STENCIL_TEXTURES) {
+    const dest = texturePath(texDir, name);
+    if (!webpReady(dest)) continue;
+    const stats = await sharp(dest).stats();
+    if (!stats.isOpaque) continue;
+    await bakeChannelsToAlphaWebp(dest);
+    baked.push(name);
+  }
+  return baked;
 }
 
 function webpReady(dest: string): boolean {
@@ -137,7 +165,9 @@ export async function extractShadersBundle(
 
     // Resume: ne pas recharger AssetManager si les WebP sont déjà là —
     // le typetree sync bloque la boucle d’événements (heartbeat foil → abandon).
-    const pending = trees.filter(({ name }) => !webpReady(texturePath(texDir, name)));
+    const pending = trees.filter(
+      ({ name }) => !webpReady(texturePath(texDir, name)),
+    );
     const already = texTotal - pending.length;
     if (already > 0) {
       texN += already;
@@ -173,7 +203,9 @@ export async function extractShadersBundle(
             am = await resolveAssetManager(bytes, { enableTypeTree: false });
             objectBlobs = resourceBlobsFromAssetManager(am);
             for (const info of am.getObjectInfosByClass("Texture2D")) {
-              const texName = String(info.name || info.object?.name || "").trim();
+              const texName = String(
+                info.name || info.object?.name || "",
+              ).trim();
               if (texName) objectByName.set(texName, info.object);
             }
           }
@@ -200,9 +232,6 @@ export async function extractShadersBundle(
 
         const dest = texturePath(texDir, name);
         await writeLosslessRgbaWebp(rgba, width, height, dest);
-        if (name === "FX_T_Northern_Cross") {
-          await bakeLumaToAlphaWebp(dest);
-        }
         texN++;
         if (texN % 25 === 0 || seen === texTotal) {
           console.log(`  shared textures ${seen}/${texTotal} écrites=${texN}`);

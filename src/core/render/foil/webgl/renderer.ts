@@ -234,7 +234,7 @@ export function restoreOpaqueFoilOutput(source: string): string {
 }
 
 /**
- * Square / isotropic motifs (`TEX_CC_PB`, `TEX_StitchedRings`, stars, confetti
+ * Square / isotropic motifs (`TEX_SVPokeBall`, `TEX_StitchedRings`, stars, confetti
  * dots, Radiant cross lattice, …) are authored for equal UV scales. Live frags
  * use `vec2(s, s)`, which stretches them tall on the portrait card. CSS tiles
  * in square pixels; scale.x *= aspect so WebGL matches that isotropy.

@@ -121,7 +121,7 @@ function main(): void {
       `_Tex_CC*` feeds the laminate layer, and `_UseCCFoil` defaults to 0 on the
       material sheet — only `CastAndCure` / `ReverseLaminate*` prints flip it at
       runtime (`applyLiveFoilMask`). Counting those plates as unpainted made the
-      audit report Northern Cross and the CC spectrum as forgotten on SunPillar
+      audit report Southern Cross and the CC spectrum as forgotten on SunPillar
       and FlatSilver, when the shader does not sample them either.
     */
     const ccOn = Number(material.floats?._UseCCFoil ?? 0) > 0;

@@ -4,7 +4,6 @@
  * WebGL leaf has a dumped `.frag` when the shader tree is present.
  */
 import { existsSync, readdirSync } from "node:fs";
-import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -68,9 +67,10 @@ describe("finish → CSS matrix (Pokémon Live)", () => {
       for (const name of POKEMON_MATERIAL_NAMES) {
         const fragStem =
           POKEMON_MAT_ALIASES[name as keyof typeof POKEMON_MAT_ALIASES] ?? name;
-        expect(stems.has(fragStem), `missing frag ${fragStem} for ${name}`).toBe(
-          true,
-        );
+        expect(
+          stems.has(fragStem),
+          `missing frag ${fragStem} for ${name}`,
+        ).toBe(true);
       }
     },
   );
@@ -79,7 +79,9 @@ describe("finish → CSS matrix (Pokémon Live)", () => {
     "every LIVE_FINISH_CSS Unity leaf maps to a dumped .frag when known as a material",
     () => {
       const stems = listFragStems(POKEMON_SHADERS);
-      const materialSet = new Set<string>(POKEMON_MATERIAL_NAMES as readonly string[]);
+      const materialSet = new Set<string>(
+        POKEMON_MATERIAL_NAMES as readonly string[],
+      );
       for (const leaf of Object.keys(LIVE_FINISH_CSS)) {
         if (leaf === "25thConfetti") continue; // deprecated dump alias
         if (!materialSet.has(leaf)) continue;

@@ -156,7 +156,7 @@ export function writeMaterialSheets(
     "utf8",
   );
   // Drop stale in-memory hydrate so `/api/admin/foil-meta` re-reads disk
-  // (otherwise a bad pathid resolve sticks as TEX_CC_PB until process restart).
+  // (otherwise a bad pathid resolve sticks as TEX_SVPokeBall until process restart).
   resetFoilMetaCache();
   return { materialSheetsPath, sharedMotifsPath };
 }

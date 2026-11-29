@@ -13,12 +13,9 @@ import {
 } from "@/core/render/foil/webgl/renderer";
 import { foilTextureFile } from "@/effects/foilTextureFile";
 import "@/lib/foilMetaLoad.server";
-import {
-  packLiveFoilMasksPath,
-  packMaterialSheetsPath,
-} from "@/lib/packPaths";
+import { packLiveFoilMasksPath, packMaterialSheetsPath } from "@/lib/packPaths";
 
-import { listPokemonEffectFoilNames, POKEMON_FOIL_NAMES } from "./foilNames";
+import { listPokemonEffectFoilNames } from "./foilNames";
 import { liveFoilMaskForBundle } from "./liveFoilMasks";
 import {
   POKEMON_MAT_ALIASES,
@@ -64,7 +61,7 @@ const INTENTIONAL_UNBOUND: Readonly<Record<string, ReadonlySet<string>>> = {
 const hasDump =
   existsSync(SHADERS_DIR) &&
   existsSync(SHEETS_PATH) &&
-  existsSync(path.join(SHARED_DIR, "FX_T_Northern_Cross.webp"));
+  existsSync(path.join(SHARED_DIR, "TEX_SouthernCross.webp"));
 
 describe("pokemon foil layer audit", () => {
   it.skipIf(!hasDump)("every pack material has a dumped frag + sheet", () => {
@@ -105,7 +102,7 @@ describe("pokemon foil layer audit", () => {
 
   it.skipIf(!hasDump)("SunPillar / FlatSilver_CC CC layers wired", () => {
     const sun = paperMaterial("SunPillar")!;
-    expect(sun.textures._CCPatternTex?.file).toContain("FX_T_Northern_Cross");
+    expect(sun.textures._CCPatternTex?.file).toContain("TEX_SouthernCross");
     expect(sun.floats._UseCCFoil).toBe(0);
     expect(
       paperMaterial("SunPillar", { foilMask: "CastAndCure" })!.floats
@@ -114,15 +111,14 @@ describe("pokemon foil layer audit", () => {
 
     const cc = paperMaterial("FlatSilver_CC")!;
     expect(cc.fragment).toBe("FlatSilver.frag");
-    expect(cc.textures._CCPatternTex?.file).toContain("TEX_CC_PB");
+    expect(cc.textures._CCPatternTex?.file).toContain("TEX_SVPokeBall");
     expect(cc.floats._UseCCFoil).toBe(1);
   });
 
   it.skipIf(!hasDump)(
     "every frag sampler is bound (except intentional CC gaps)",
     () => {
-      const samplerRe =
-        /uniform\s+(?:mediump\s+)?sampler2D\s+(\w+)\s*;/g;
+      const samplerRe = /uniform\s+(?:mediump\s+)?sampler2D\s+(\w+)\s*;/g;
       const unbound: string[] = [];
       for (const name of POKEMON_MATERIAL_NAMES) {
         const mat = paperMaterial(name);
@@ -155,9 +151,7 @@ describe("pokemon foil layer audit", () => {
         if (!name.endsWith(".frag")) continue;
         const raw = readFileSync(path.join(SHADERS_DIR, name), "utf8");
         const prepared = restoreOpaqueFoilOutput(raw);
-        const matches = [
-          ...prepared.matchAll(/SV_Target0\.w\s*=\s*([^;]+);/g),
-        ];
+        const matches = [...prepared.matchAll(/SV_Target0\.w\s*=\s*([^;]+);/g)];
         const last = matches.at(-1)?.[1]?.trim();
         if (last !== "1.0" && last !== "1") {
           translucent.push(`${name}: w=${last ?? "missing"}`);
@@ -183,9 +177,7 @@ describe("pokemon foil layer audit", () => {
       const castKey = keys.find((k) => map[k] === "CastAndCure");
       if (castKey) {
         const [stem, variant] = castKey.split("::");
-        expect(
-          liveFoilMaskForBundle(stem, { variant }),
-        ).toBe("CastAndCure");
+        expect(liveFoilMaskForBundle(stem, { variant })).toBe("CastAndCure");
       }
       // Laminate siblings must not overwrite each other when both present.
       const sph = liveFoilMaskForBundle("rsv10-5_de_001", { variant: "sph" });
@@ -215,8 +207,7 @@ describe("pokemon foil layer audit", () => {
         role; ROLE_TEXTURE_FALLBACK must stay white.
       */
       expect(ROLE_TEXTURE_FALLBACK.varnishMask).toEqual([255, 255, 255, 255]);
-      const samplerRe =
-        /uniform\s+(?:mediump\s+)?sampler2D\s+_CardEtch\s*;/;
+      const samplerRe = /uniform\s+(?:mediump\s+)?sampler2D\s+_CardEtch\s*;/;
       for (const name of POKEMON_MATERIAL_NAMES) {
         const mat = paperMaterial(name);
         if (!mat?.fragment || mat.webgl === false) continue;

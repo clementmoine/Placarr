@@ -8,7 +8,6 @@
 import { loadReprintMeta } from "@/lib/foilMetaLoad";
 import type { FaceQuarterTurns } from "@/lib/text/cardFormat";
 
-import type { PokemonPaperFoilName } from "./foilNames";
 import type { LiveCardRow } from "./liveCardsLookups";
 import { lookupByBundle } from "./liveCardsLookups";
 import {
@@ -216,4 +215,3 @@ export function remapCollectorNumberForLive(
 
   return raw;
 }
-

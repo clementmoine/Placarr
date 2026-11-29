@@ -394,7 +394,7 @@ function parseRegionFromRole(role?: string | null): LocaleRegion | null {
   if (!normalized) return null;
 
   const compoundMatch =
-    normalized.match(/^(?:back|disc|spine|3d)-(.+)$/) ||
+    normalized.match(/^(?:back|disc|label|spine|3d)-(.+)$/) ||
     normalized.match(/^(.+)-(?:back|support|3d)$/);
   if (compoundMatch?.[1]) {
     return parseRegionToken(compoundMatch[1]);
@@ -415,6 +415,11 @@ function parseKindFromRole(role?: string | null): AttachmentDisplayKind | null {
     return "back";
   }
   if (normalized.startsWith("disc-") || normalized.includes("disc")) {
+    return "disc";
+  }
+  // Étiquette seule du support (impression à plat) : face du disque ou de la
+  // cartouche selon la plateforme, comme `disc-…`.
+  if (normalized.startsWith("label-") || normalized === "label") {
     return "disc";
   }
   if (normalized === "cart") return "cart";

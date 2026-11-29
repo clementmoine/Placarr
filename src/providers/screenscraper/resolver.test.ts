@@ -147,6 +147,21 @@ describe("isScreenScraperPlaceholderMedia", () => {
 });
 
 describe("screenScraperMediaAttachmentSemantics", () => {
+  it("declares support-texture as a label print, support-2D as a medium photo", () => {
+    expect(
+      screenScraperMediaAttachmentSemantics({
+        type: "support-texture",
+        region: "eu",
+      }),
+    ).toEqual({ type: "image", role: "label-eu" });
+    expect(
+      screenScraperMediaAttachmentSemantics({
+        type: "support-2D",
+        region: "eu",
+      }),
+    ).toEqual({ type: "image", role: "disc-eu" });
+  });
+
   it("maps box-2D-side to a spine role for the CSS 3D box", () => {
     expect(
       screenScraperMediaAttachmentSemantics({
@@ -675,6 +690,28 @@ describe("screenScraperLookupHasCanonicalCover", () => {
 });
 
 describe("mergeScreenScraperLookupWithGame", () => {
+  it("relabels a cached media with the current mapping (support-texture → label)", () => {
+    const url =
+      "https://api.screenscraper.fr/api2/mediaJeu.php?systemeid=15&jeuid=5773&media=support-texture(eu)";
+    const merged = mergeScreenScraperLookupWithGame(
+      {
+        title: "Professeur Layton",
+        attachments: [
+          { source: "screenscraper", type: "image", role: "disc-eu", url },
+        ],
+      },
+      {
+        id: 5773,
+        noms: [{ region: "wor", text: "Professeur Layton" }],
+        medias: [{ type: "support-texture", region: "eu", url }],
+      },
+      "Professeur Layton",
+    );
+    expect(merged.attachments?.find((a) => a.url === url)?.role).toBe(
+      "label-eu",
+    );
+  });
+
   it("adds box cover attachments from cached game data without dropping screenshots", () => {
     const merged = mergeScreenScraperLookupWithGame(
       {

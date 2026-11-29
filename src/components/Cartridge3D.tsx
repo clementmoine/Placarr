@@ -8,6 +8,7 @@ import { caseTurnToward, usePhysicalRotation, idleSway } from "./CaseBox3D";
 import { physicalPerspective } from "@/core/render/physicalPerspective";
 import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
 import { RemoteImage } from "./RemoteImage";
+import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 
 const cartridgeShapes: Record<string, { aspect: string; depth: string }> = {
   ds: { aspect: "33 / 36", depth: "7px" },
@@ -28,6 +29,7 @@ const edge =
 
 export function Cartridge3D({
   frontUrl,
+  frontFit = "photo",
   platformKey,
   alt,
   actionLabel,
@@ -37,6 +39,8 @@ export function Cartridge3D({
   pausePreview = false,
 }: {
   frontUrl?: string | null;
+  /** `label` : étiquette seule, posée sur tout l'autocollant (`cartridgeFaceFit`). */
+  frontFit?: CartridgeFaceFit;
   platformKey?: string | null;
   alt: string;
   actionLabel: string;
@@ -52,6 +56,10 @@ export function Cartridge3D({
   useEffect(() => {
     paused.current = pausePreview;
   }, [pausePreview]);
+  const fit = useRef(frontFit);
+  useEffect(() => {
+    fit.current = frontFit;
+  }, [frontFit]);
   const viewer = !onOpen;
   const rotation = usePhysicalRotation(viewer, onOpen);
   const [webgl, setWebgl] = useState(false);
@@ -85,7 +93,7 @@ export function Cartridge3D({
         image.naturalWidth &&
         image.currentSrc !== uploaded
       ) {
-        if (renderer.texture(image)) uploaded = image.currentSrc;
+        if (renderer.texture(image, fit.current)) uploaded = image.currentSrc;
       }
       // Only the shelf preview sways. Inspection follows input exactly, even
       // on the first frame after release or after a long pause between frames.

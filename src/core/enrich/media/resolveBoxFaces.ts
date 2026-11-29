@@ -370,3 +370,19 @@ export function resolveCartridgeFace(
   }
   return pickBestUrl(candidates, options?.preferredRegion, platform) ?? null;
 }
+
+/** Le rendu 3D cadre une étiquette seule (`label-…`) sur tout l'autocollant ;
+ * une photo du support entier est recadrée sur sa zone d'étiquette. */
+export type CartridgeFaceFit = "label" | "photo";
+
+export function cartridgeFaceFit(
+  attachments: readonly BoxFaceAttachment[],
+  url: string | null | undefined,
+): CartridgeFaceFit {
+  if (!url) return "photo";
+  const face = attachments.find((attachment) =>
+    urlsReferToSameLocalizedImage(attachment.url ?? "", url),
+  );
+  const role = face?.role?.trim().toLowerCase() ?? "";
+  return role === "label" || role.startsWith("label-") ? "label" : "photo";
+}

@@ -140,6 +140,37 @@ describe("localePreference", () => {
     expect(inferTextLanguage("The monkey game")).toBe("en");
   });
 
+  it("does not call English text French because of one accented proper name", () => {
+    // Descriptions réelles (LaunchBox / IGDB, 2026-11-29) : le « ï » d'Altaïr
+    // faisait passer l'anglais pour du français.
+    expect(
+      inferTextLanguage(
+        "Assassin's Creed: Altaïr's Chronicles is a prequel to the 2007 video game Assassin's Creed, and the game follows Altaïr on a quest for the Chalice.",
+      ),
+    ).toBe("en");
+    expect(
+      inferTextLanguage(
+        "Pokémon Mystery Dungeon is a game where you become a Pokémon and explore dungeons with your partner.",
+      ),
+    ).toBe("en");
+  });
+
+  it("keeps French text French, accents or not", () => {
+    expect(
+      inferTextLanguage(
+        "Assassin's Creed : Altair's Chronicles sur DS trouve ses racines en 1191 alors que la troisième croisade secoue la Terre sainte.",
+      ),
+    ).toBe("fr");
+    expect(inferTextLanguage("Un jeu de plateforme avec des singes")).toBe(
+      "fr",
+    );
+  });
+
+  it("uses accents only to settle text without function words", () => {
+    expect(inferTextLanguage("Énigmes, réflexion, 150 casse-tête")).toBe("fr");
+    expect(inferTextLanguage("Layton 2009 DS")).toBe("unknown");
+  });
+
   it("maps BGG edition languages to attachment locale roles", () => {
     expect(mapLanguageNameToAttachmentRole("French")).toBe("fr");
     expect(mapLanguageNameToAttachmentRole("English")).toBe("wor");

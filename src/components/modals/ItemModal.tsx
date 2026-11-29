@@ -195,6 +195,7 @@ function attachmentTraitsOf(attachment: unknown) {
         isGameMediaGallerySource?: boolean;
         isMusicGallerySource?: boolean;
         providerImageScoreAdjustment?: number;
+        platformKey?: string | null;
         coverProvenance?: string | null;
         providerLabel?: string | null;
         gridStyleCoverLabelsSource?: boolean;
@@ -207,6 +208,7 @@ function attachmentTraitsOf(attachment: unknown) {
     isGameMediaGallerySource: traits?.isGameMediaGallerySource,
     isMusicGallerySource: traits?.isMusicGallerySource,
     providerImageScoreAdjustment: traits?.providerImageScoreAdjustment,
+    platformKey: traits?.platformKey,
     coverProvenance: traits?.coverProvenance,
     providerLabel: traits?.providerLabel,
     gridStyleCoverLabelsSource: traits?.gridStyleCoverLabelsSource,
@@ -1285,6 +1287,7 @@ export function ItemModal({
     const attachments: Array<{
       type: AttachmentType;
       url: string;
+      platformKey?: string | null;
       source?: string | null;
       role?: string | null;
       title?: string | null;
@@ -1310,6 +1313,7 @@ export function ItemModal({
     const addAttachment = (entry: {
       type: AttachmentType | string;
       url: string;
+      platformKey?: string | null;
       source?: string | null;
       role?: string | null;
       title?: string | null;
@@ -1361,6 +1365,7 @@ export function ItemModal({
         isGameMediaGallerySource: entry.isGameMediaGallerySource,
         isMusicGallerySource: entry.isMusicGallerySource,
         providerImageScoreAdjustment: entry.providerImageScoreAdjustment,
+        platformKey: entry.platformKey,
         coverProvenance: entry.coverProvenance,
         providerLabel: entry.providerLabel,
         sourceNames: entry.sourceNames,
@@ -1524,8 +1529,11 @@ export function ItemModal({
           flatCoverScansSource:
             attachmentTraitsOf(attachment).flatCoverScansSource,
           coverProvenance: attachmentTraitsOf(attachment).coverProvenance,
-          platformKey: (attachment as { platformKey?: string | null })
-            .platformKey,
+          platformKey:
+            attachment.platformKey ??
+            (activeShelfType === "games"
+              ? detectShelfGamePlatformKey(activeShelfForMedia?.name)
+              : null),
         },
         displayLocale,
       );

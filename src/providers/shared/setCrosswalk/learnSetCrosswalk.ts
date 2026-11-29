@@ -1,6 +1,6 @@
 /**
  * Table de correspondance apprise entre les sets d'un pack et ceux d'une
- * source de faces / métadonnées (ADR-027).
+ * source de faces / métadonnées (ADR-029).
  *
  * Chaque source publie son propre index (code de set, cartes avec numéro
  * imprimé et titre, clé propre à la source : fichier scan, slug de tuile…).

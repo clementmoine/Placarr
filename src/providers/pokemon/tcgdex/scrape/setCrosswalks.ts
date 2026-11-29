@@ -1,6 +1,6 @@
 /**
  * Crosswalks Pokémon : sets TCGdex ↔ séries PokéCardex / tuiles pkmcards
- * (ADR-027). Le provider fournit les deux index et les indices ; le
+ * (ADR-029). Le provider fournit les deux index et les indices ; le
  * rattachement est décidé par `providers/shared/setCrosswalk`.
  *
  * Indices = alias curés (`curated/sources/pokecardex-series.json`) et

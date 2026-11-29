@@ -1,5 +1,5 @@
 /**
- * Tuiles pkmcards.fr → sets source du crosswalk partagé (ADR-027).
+ * Tuiles pkmcards.fr → sets source du crosswalk partagé (ADR-029).
  *
  * Le slug d'une tuile est `abbr-lang-num-<série>-<nom>` : l'abréviation seule
  * ne suffit pas (`sv` = Vainqueurs Suprêmes **et** promos Écarlate et Violet),

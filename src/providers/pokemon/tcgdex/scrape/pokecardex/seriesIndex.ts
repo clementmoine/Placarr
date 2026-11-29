@@ -8,7 +8,7 @@
  * `AQ/FR/148.jpg` (vérifié sur `/carte/5791` le 2026-11-28, qui pointe ce
  * fichier). `/api/series` répond 403 : on ne le force pas.
  *
- * Cet index nourrit le crosswalk partagé (ADR-027) : le rattachement série ↔
+ * Cet index nourrit le crosswalk partagé (ADR-029) : le rattachement série ↔
  * set catalogue se fait par le contenu, plus par alias écrit à la main.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

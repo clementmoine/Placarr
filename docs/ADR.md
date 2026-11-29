@@ -576,7 +576,7 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   contraire à la cécité providers) ; garder la sonde FW dans `foil` (deux
   façons de faire la même chose).
 
-## ADR-027 — Crosswalk de sets appris par le contenu, plus par alias écrit à la main
+## ADR-029 — Crosswalk de sets appris par le contenu, plus par alias écrit à la main
 
 - **Date** : 2026-11-28
 - **Statut** : Accepté

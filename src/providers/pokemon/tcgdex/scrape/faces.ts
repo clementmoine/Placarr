@@ -923,7 +923,7 @@ export async function fillPkmcardsFaces(
     /** Log toutes les N tuiles scannées (défaut 500). */
     progressEvery?: number;
     /**
-     * Crosswalk appris (ADR-027) : tuile → tirage attesté par numéro + titre.
+     * Crosswalk appris (ADR-029) : tuile → tirage attesté par numéro + titre.
      * Sans crosswalk (cold start, tests), repli sur l'abréviation TCGdex.
      */
     resolveCrosswalk?: (

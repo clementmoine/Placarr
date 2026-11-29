@@ -246,7 +246,7 @@ export async function runPokemonPaperFacesHarvest(
     cardsRoot: opts.cardsRoot,
     lang: "fr",
     onProgress: (message) => console.log(`   ${message}`),
-    // Tuile → tirage par le contenu (ADR-027), plus par l'abréviation.
+    // Tuile → tirage par le contenu (ADR-029), plus par l'abréviation.
     resolveCrosswalk: (entries) => {
       const learned = learnPkmcardsSetCrosswalk({ entries, lang: "fr" });
       if (learned) {

@@ -1,7 +1,7 @@
 /**
  * Paper faces from PokéCardex scans (any retail set) → `art.pokecardex.jpg`.
  *
- * Fichier scan = crosswalk appris par le contenu (ADR-027) : série et rang de
+ * Fichier scan = crosswalk appris par le contenu (ADR-029) : série et rang de
  * la carte chez PokéCardex. Sans lien appris pour le set (cold start, set
  * absent de l'index), repli historique : alias curé, sinon `officialAbbr` du
  * logo index (`dp2` → `MT`) et numéro = fichier. Zone `FR` pour l'étagère FR.

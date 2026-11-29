@@ -183,7 +183,7 @@ Priorités source (`faceChoice`) = **provider only**. Core reste agnostique pour
 
 ## Crosswalk de sets — sources de faces ↔ sets du pack
 
-Décision : [ADR-027](ADR.md). Module partagé :
+Décision : [ADR-029](ADR.md). Module partagé :
 [`src/providers/shared/setCrosswalk/`](../src/providers/shared/setCrosswalk/).
 
 Une source de faces / métadonnées ne se rattache plus au pack par alias écrit

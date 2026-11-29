@@ -2,7 +2,7 @@
  * Cover Art Archive (coverartarchive.org) — Front / Back / Spine / Medium.
  *
  * MusicBrainz release MBID → typed scans. A combined `Back`+`Spine` image is
- * treated as **back only** (wraparound scan ≠ a narrow GameBox3D spine strip).
+ * treated as **back only** (wraparound scan ≠ a narrow CaseBox3D spine strip).
  * Dedicated `Spine`-only images become `role: spine`.
  */
 

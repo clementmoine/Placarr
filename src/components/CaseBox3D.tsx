@@ -9,21 +9,54 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import { keepCasePlasticRecipe, usesKeepCaseShell } from "@/core/enrich/media/keepCasePlastic";
+import {
+  keepCasePlasticRecipe,
+  usesKeepCaseShell,
+} from "@/core/enrich/media/keepCasePlastic";
+import {
+  SideTab,
+  turnAfterPush,
+  turnTowardBack,
+  turnTowardFace,
+} from "@/components/FlippableCard";
 import { cn } from "@/lib/shared/utils";
 
 /** Keep the box readable — never belly-up. */
 export const BOX_PITCH_LIMIT = 32;
 const DRAG_SENSITIVITY = 0.45;
 const KEY_STEP = 14;
-const AUTO_SPIN_SPEED = 0.18;
 const IDLE_RESUME_MS = 2000;
 const FLICK_WINDOW_MS = 60;
 const MOMENTUM_FRAMES = 12;
 const MOMENTUM_MAX = 540;
+/** Under this travel (px) a press is a tap — it turns the box over. */
+const TAP_SLOP_PX = 6;
 const DEFAULT_FRONT_RATIO = 0.715;
 const DEFAULT_SPINE_RATIO = 0.12;
 const MAX_SPINE_RATIO = 0.3;
+/**
+ * Pose at rest on the detail page: face toward the viewer, a sliver of spine
+ * on the left so it still reads as an object rather than a flat cover.
+ */
+export const HERO_REST_YAW = 14;
+const HERO_REST_PITCH = -4;
+/**
+ * Share of the stage the box may use. The rest is headroom for the sway, the
+ * spine coming round and perspective — the box must never leave its frame
+ * (it used to lean over the title below it).
+ */
+const HERO_FIT = 0.9;
+const VIEWER_FIT = 0.74;
+/** Room between the Face / Dos tabs and the top of the box (tab + gap). */
+const TABS_GAP_PX = 48;
+/** Camera distance in box widths — keeps the distortion size-independent. */
+const PERSPECTIVE_PER_WIDTH = 4;
+/** Sway amplitudes (°) and float (fraction of the box height). */
+const SWAY_YAW = 7;
+const SWAY_PITCH = 3;
+const SWAY_LIFT = 0.012;
+/** Per-frame easing of the sway amplitude — no jump when it starts or stops. */
+const SWAY_EASE = 0.05;
 /** Soft keep-case corner. */
 const KEEP_CASE_RADIUS_PX = 6;
 /** Cardboard retail boxes stay closer to square. */
@@ -53,6 +86,58 @@ export function clampBoxPitch(pitch: number, limit = BOX_PITCH_LIMIT): number {
   return Math.max(-limit, Math.min(limit, pitch));
 }
 
+/** Widest box that fits the stage (contain), less the {@link HERO_FIT} margin. */
+export function fitBoxWidth(
+  stageWidth: number,
+  stageHeight: number,
+  frontRatio: number,
+  fit: number,
+): number {
+  if (stageWidth <= 0 || stageHeight <= 0 || frontRatio <= 0) return 0;
+  return Math.min(stageWidth, stageHeight * frontRatio) * fit;
+}
+
+/**
+ * Idle offsets at `t` seconds: a slow sway and float around the rest pose.
+ * Small, unsynchronised sines — the face always stays the side we see, and
+ * every term is zero at `t = 0` so the sway starts from rest.
+ */
+export function idleSway(t: number): {
+  yaw: number;
+  pitch: number;
+  lift: number;
+} {
+  return {
+    yaw: SWAY_YAW * Math.sin((t * 2 * Math.PI) / 6.5),
+    pitch: SWAY_PITCH * Math.sin((t * 2 * Math.PI) / 9),
+    lift: SWAY_LIFT * Math.sin((t * 2 * Math.PI) / 4.5),
+  };
+}
+
+/** Whether the back is the side looking at the viewer. */
+export function caseShowsBack(yaw: number): boolean {
+  return Math.cos((yaw * Math.PI) / 180) < 0;
+}
+
+/** Nearest half-turn: the box squared up on its face or its back. */
+function snapHalfTurn(yaw: number): number {
+  return Math.round(yaw / 180) * 180;
+}
+
+/**
+ * A tap turns the box over, pushed from the side that was tapped — same rule
+ * as {@link turnAfterPush} for cards, from wherever the drag left it.
+ */
+export function caseTurnAfterTap(yaw: number, fromRightHalf: boolean): number {
+  return turnAfterPush(snapHalfTurn(yaw), fromRightHalf);
+}
+
+/** Face / Dos tabs: square up on the requested side, the shortest way. */
+export function caseTurnToward(yaw: number, side: "face" | "back"): number {
+  const snapped = snapHalfTurn(yaw);
+  return side === "face" ? turnTowardFace(snapped) : turnTowardBack(snapped);
+}
+
 /**
  * Depth as a fraction of the box edge the spine's long side maps onto.
  * Portrait spines (tall) → depth vs height; landscape (N64 strip) → vs width.
@@ -80,69 +165,89 @@ export function boxDimensions(
   spineLandscape: boolean,
 ): { heightPx: number; depthPx: number } {
   const heightPx = frontRatio > 0 ? widthPx / frontRatio : 0;
-  const depthPx =
-    (spineLandscape ? widthPx : heightPx) * spineRatio;
+  const depthPx = (spineLandscape ? widthPx : heightPx) * spineRatio;
   return { heightPx, depthPx };
 }
 
-export type GameBox3DProps = {
+export type CaseBox3DProps = {
   front: string;
   back: string;
   spine: string;
   alt?: string;
   /** Video-game platform key → keep-case plastic tint (PS2 blue, Switch red…). */
   platformKey?: string | null;
-  /** Slow idle yaw when the pointer is quiet. Honours prefers-reduced-motion. */
-  autoSpin?: boolean;
-  initialYaw?: number;
-  initialPitch?: number;
+  /**
+   * `hero`: on the detail page — sways at rest, face forward, and a click calls
+   * {@link onOpen}. `viewer`: fullscreen — drag to turn it, tap to turn it over,
+   * Face / Dos tabs on top.
+   */
+  mode?: "hero" | "viewer";
+  /** Hero only: open the fullscreen viewer. */
+  onOpen?: () => void;
+  /** Hero: accessible name of the open action. Viewer: of the turn-over tap. */
+  actionLabel?: string;
+  /** Viewer: Face / Dos tab labels (tabs hidden without both). */
+  faceTabLabel?: string;
+  backTabLabel?: string;
   className?: string;
   /** Front failed to decode — parent should fall back to a flat cover. */
   onError?: () => void;
 };
 
 /**
- * Fake-but-believable 3D game box from three flat scans (front, back, spine).
+ * Fake-but-believable 3D case from three flat scans (front, back, spine) —
+ * game boxes, DVD / Blu-ray keep-cases, CD cases alike.
  *
  * Keep-case platforms: polycarbonate shell, printed insert with lips, opening
  * slit + finger notch. Cardboard-era platforms: spine art wraps all four edge
  * faces (ROMM-style), full-bleed covers, no plastic tray. Proportions come from
  * the artwork — chunky N64 and slim DS both look right without per-platform
  * tuning.
+ *
+ * The box is fitted (contain) inside its stage with a margin, so turning it
+ * never spills over neighbouring content. Two nested 3D layers: the outer one
+ * carries the pose (drag, taps, tabs — CSS transitions), the inner one the idle
+ * sway written straight to the DOM every frame, so the sway never re-renders
+ * React nor fights a transition.
  */
-export function GameBox3D({
+export function CaseBox3D({
   front,
   back,
   spine,
   alt = "",
   platformKey = null,
-  autoSpin = true,
-  initialYaw = 32,
-  initialPitch = -6,
+  mode = "hero",
+  onOpen,
+  actionLabel,
+  faceTabLabel,
+  backTabLabel,
   className,
   onError,
-}: GameBox3DProps) {
+}: CaseBox3DProps) {
+  const viewer = mode === "viewer";
   const keepCase = usesKeepCaseShell(platformKey);
   const shell = keepCase ? keepCasePlasticRecipe(platformKey) : CARDBOARD;
   const caseRadius = keepCase ? KEEP_CASE_RADIUS_PX : CARDBOARD_RADIUS_PX;
-  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const swayRef = useRef<HTMLDivElement>(null);
   const frontImgRef = useRef<HTMLImageElement>(null);
   const spineImgRef = useRef<HTMLImageElement>(null);
 
-  const [yaw, setYaw] = useState(initialYaw);
-  const [pitch, setPitch] = useState(initialPitch);
-  const [widthPx, setWidthPx] = useState(0);
+  const [yaw, setYaw] = useState(HERO_REST_YAW);
+  const [pitch, setPitch] = useState(HERO_REST_PITCH);
+  const [stage, setStage] = useState({ width: 0, height: 0 });
   const [frontRatio, setFrontRatio] = useState(DEFAULT_FRONT_RATIO);
   const [spineRatio, setSpineRatio] = useState(DEFAULT_SPINE_RATIO);
   const [spineLandscape, setSpineLandscape] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [coasting, setCoasting] = useState(false);
-  const [autoSpinning, setAutoSpinning] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const lastInteractAt = useRef(0);
   const lastMoveAt = useRef(0);
   const dragPointerId = useRef<number | null>(null);
+  const downX = useRef(0);
+  const downY = useRef(0);
   const lastX = useRef(0);
   const lastY = useRef(0);
   const velX = useRef(0);
@@ -161,14 +266,16 @@ export function GameBox3D({
   }, []);
 
   useEffect(() => {
-    const el = rootRef.current;
+    const el = stageRef.current;
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width ?? 0;
-      if (w > 0) setWidthPx(w);
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        setStage({ width: rect.width, height: rect.height });
+      }
     });
     ro.observe(el);
-    setWidthPx(el.clientWidth);
+    setStage({ width: el.clientWidth, height: el.clientHeight });
     return () => ro.disconnect();
   }, []);
 
@@ -191,27 +298,56 @@ export function GameBox3D({
     measureSpine(spineImgRef.current);
   }, [front, spine, measureFront, measureSpine]);
 
-  // Idle auto-spin + keep refs live without re-binding listeners every frame.
+  const widthPx = fitBoxWidth(
+    stage.width,
+    stage.height,
+    frontRatio,
+    viewer ? VIEWER_FIT : HERO_FIT,
+  );
+  const { heightPx, depthPx } = boxDimensions(
+    widthPx,
+    frontRatio,
+    spineRatio,
+    spineLandscape,
+  );
+
+  // Idle sway: amplitude eases toward 1 when nobody is touching the box and
+  // toward 0 while they are, so it never jumps. Written to the DOM directly.
+  const heightRef = useRef(heightPx);
   useEffect(() => {
+    heightRef.current = heightPx;
+  }, [heightPx]);
+  useEffect(() => {
+    const el = swayRef.current;
+    if (!el) return;
+    if (reducedMotion) {
+      el.style.transform = "";
+      return;
+    }
     let frame = 0;
-    const tick = () => {
-      const idle = performance.now() - lastInteractAt.current > IDLE_RESUME_MS;
-      const spin =
-        autoSpin &&
-        !reducedMotion &&
-        !dragging &&
+    let amp = 0;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const idle =
         dragPointerId.current === null &&
-        idle;
-      setAutoSpinning(spin);
-      if (spin) {
-        setCoasting(false);
-        setYaw((y) => y + AUTO_SPIN_SPEED);
-      }
+        now - lastInteractAt.current > IDLE_RESUME_MS;
+      amp += ((idle ? 1 : 0) - amp) * SWAY_EASE;
+      const sway = idleSway((now - startedAt) / 1000);
+      const lift = sway.lift * heightRef.current * amp;
+      el.style.transform = `translateY(${lift}px) rotateX(${sway.pitch * amp}deg) rotateY(${sway.yaw * amp}deg)`;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [autoSpin, reducedMotion, dragging]);
+  }, [reducedMotion]);
+
+  const flipped = caseShowsBack(yaw);
+  const turnTo = (next: number) => {
+    setCoasting(false);
+    setYaw(next);
+    setPitch(HERO_REST_PITCH);
+    markInteract();
+  };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (dragPointerId.current !== null) return;
@@ -222,8 +358,8 @@ export function GameBox3D({
     setCoasting(false);
     velX.current = 0;
     velY.current = 0;
-    lastX.current = e.clientX;
-    lastY.current = e.clientY;
+    downX.current = lastX.current = e.clientX;
+    downY.current = lastY.current = e.clientY;
     e.currentTarget.setPointerCapture(e.pointerId);
     markInteract();
   };
@@ -233,9 +369,7 @@ export function GameBox3D({
     velX.current = e.clientX - lastX.current;
     velY.current = e.clientY - lastY.current;
     setYaw((y) => y + velX.current * DRAG_SENSITIVITY);
-    setPitch((p) =>
-      clampBoxPitch(p - velY.current * DRAG_SENSITIVITY),
-    );
+    setPitch((p) => clampBoxPitch(p - velY.current * DRAG_SENSITIVITY));
     lastX.current = e.clientX;
     lastY.current = e.clientY;
     lastMoveAt.current = performance.now();
@@ -246,7 +380,14 @@ export function GameBox3D({
     if (e.pointerId !== dragPointerId.current) return;
     dragPointerId.current = null;
     setDragging(false);
-    if (performance.now() - lastMoveAt.current < FLICK_WINDOW_MS) {
+    const travel = Math.hypot(
+      e.clientX - downX.current,
+      e.clientY - downY.current,
+    );
+    if (e.type === "pointerup" && travel < TAP_SLOP_PX) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      turnTo(caseTurnAfterTap(yaw, e.clientX >= rect.left + rect.width / 2));
+    } else if (performance.now() - lastMoveAt.current < FLICK_WINDOW_MS) {
       const coast = (v: number) =>
         Math.max(
           -MOMENTUM_MAX,
@@ -266,6 +407,12 @@ export function GameBox3D({
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!viewer) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      onOpen?.();
+      return;
+    }
     switch (e.key) {
       case "ArrowLeft":
         setYaw((y) => y - KEY_STEP);
@@ -279,6 +426,10 @@ export function GameBox3D({
       case "ArrowDown":
         setPitch((p) => clampBoxPitch(p + KEY_STEP));
         break;
+      case "Enter":
+      case " ":
+        turnTo(caseTurnAfterTap(yaw, true));
+        break;
       default:
         return;
     }
@@ -288,19 +439,11 @@ export function GameBox3D({
     markInteract();
   };
 
-  const { heightPx, depthPx } = boxDimensions(
-    widthPx,
-    frontRatio,
-    spineRatio,
-    spineLandscape,
-  );
-
-  const liveMotion = dragging || autoSpinning;
-  const boxTransition = liveMotion
+  const boxTransition = dragging
     ? "none"
     : coasting
       ? "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)"
-      : "transform 0.28s ease-out";
+      : "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
 
   // Overlap scales with radius so AA fringes still meet on soft keep-case corners.
   const faceOverlap = Math.max(FACE_OVERLAP_PX, caseRadius * 0.55);
@@ -406,9 +549,7 @@ export function GameBox3D({
    * and spine share an identical height band (edge-to-edge wraparound).
    * `opening`: local edge at the case opening (front=right, back=left).
    */
-  const insertFrame = (
-    opening: "right" | "left" | "none",
-  ): CSSProperties => ({
+  const insertFrame = (opening: "right" | "left" | "none"): CSSProperties => ({
     position: "absolute",
     top: lipY,
     bottom: lipY,
@@ -542,6 +683,7 @@ export function GameBox3D({
 
   const spineArt = (opts?: { measure?: boolean }) => (
     <div style={spineInsertFrame()}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
       <img
         ref={opts?.measure ? spineImgRef : undefined}
         src={spine}
@@ -549,196 +691,264 @@ export function GameBox3D({
         draggable={false}
         className={artClass}
         onLoad={
-          opts?.measure
-            ? (e) => measureSpine(e.currentTarget)
-            : undefined
+          opts?.measure ? (e) => measureSpine(e.currentTarget) : undefined
         }
       />
     </div>
   );
 
+  const showTabs = viewer && Boolean(faceTabLabel && backTabLabel);
+
   return (
     <div
-      ref={rootRef}
-      role="img"
+      role="group"
       aria-label={alt || undefined}
-      tabIndex={0}
-      data-no-item-swipe=""
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      onKeyDown={onKeyDown}
-      onClick={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
-      onTouchEnd={(e) => e.stopPropagation()}
-      onTouchCancel={(e) => e.stopPropagation()}
-      className={cn(
-        "relative w-full overflow-visible select-none touch-none outline-none cursor-grab active:cursor-grabbing",
-        "focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950",
-        className,
-      )}
-      style={{ aspectRatio: String(frontRatio) }}
+      className={cn("relative flex w-full flex-col select-none", className)}
+      // Hero: the frame takes the artwork's ratio, so the page lays out around
+      // the box instead of the box spilling over the page. Viewer: fills.
+      style={viewer ? undefined : { aspectRatio: String(frontRatio) }}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-[12%] right-[12%] bottom-[-4%] h-[10%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.38),transparent_70%)] blur-md"
-      />
-      <div
-        className="absolute inset-0 grid place-items-center"
-        style={{ perspective: 1400 }}
-      >
+      {showTabs && (
         <div
-          className="relative size-full"
+          className="absolute inset-x-0 z-20 flex justify-center gap-1"
+          // Just above the squared-up box, wherever the stage centres it — a
+          // landscape box in a tall phone frame otherwise left them stranded.
           style={{
-            transformStyle: "preserve-3d",
-            transform: `rotateX(${pitch}deg) rotateY(${yaw}deg)`,
-            transition: reducedMotion ? "none" : boxTransition,
-            willChange: "transform",
+            top: Math.max(0, stage.height / 2 - heightPx / 2 - TABS_GAP_PX),
           }}
         >
-          {/* Opaque square core — AA at outer rounded corners blends against
+          <SideTab
+            label={faceTabLabel}
+            active={!flipped}
+            onSelect={() => turnTo(caseTurnToward(yaw, "face"))}
+          />
+          <SideTab
+            label={backTabLabel}
+            active={flipped}
+            onSelect={() => turnTo(caseTurnToward(yaw, "back"))}
+          />
+        </div>
+      )}
+      <div
+        ref={stageRef}
+        role="button"
+        tabIndex={0}
+        aria-label={actionLabel}
+        aria-pressed={viewer ? flipped : undefined}
+        {...(viewer
+          ? {
+              "data-no-item-swipe": "",
+              onPointerDown,
+              onPointerMove,
+              onPointerUp: endDrag,
+              onPointerCancel: endDrag,
+              onTouchStart: (e: React.TouchEvent) => e.stopPropagation(),
+              onTouchEnd: (e: React.TouchEvent) => e.stopPropagation(),
+              onTouchCancel: (e: React.TouchEvent) => e.stopPropagation(),
+            }
+          : {})}
+        onKeyDown={onKeyDown}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!viewer) onOpen?.();
+        }}
+        className={cn(
+          "relative min-h-0 flex-1 overflow-visible rounded-xl outline-none",
+          "focus-visible:ring-2 focus-visible:ring-white/40",
+          viewer
+            ? "touch-none cursor-grab active:cursor-grabbing"
+            : "cursor-zoom-in",
+        )}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.38),transparent_70%)] blur-md"
+          style={{
+            width: widthPx * 0.8,
+            height: heightPx * 0.1,
+            marginTop: heightPx / 2,
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0 grid place-items-center"
+          // Perspective scales with the box: a fixed 1400px suits the hero
+          // but made the fullscreen box's near edge balloon over the tabs.
+          style={{
+            perspective: Math.max(1400, widthPx * PERSPECTIVE_PER_WIDTH),
+          }}
+        >
+          <div
+            className="relative size-full"
+            style={{
+              transformStyle: "preserve-3d",
+              transform: `rotateX(${pitch}deg) rotateY(${yaw}deg)`,
+              transition: reducedMotion ? "none" : boxTransition,
+              willChange: "transform",
+            }}
+          >
+            <div
+              ref={swayRef}
+              className="relative size-full"
+              style={{ transformStyle: "preserve-3d", willChange: "transform" }}
+            >
+              {/* Opaque square core — AA at outer rounded corners blends against
               shell plastic instead of the page (near-black). Radius unchanged. */}
-          <div
-            aria-hidden
-            data-box-core="front"
-            style={coreFace(coreW, coreH, `translateZ(${coreD / 2}px)`)}
-          />
-          <div
-            aria-hidden
-            data-box-core="back"
-            style={coreFace(
-              coreW,
-              coreH,
-              `rotateY(180deg) translateZ(${coreD / 2}px)`,
-            )}
-          />
-          <div
-            aria-hidden
-            data-box-core="left"
-            style={coreFace(
-              coreD,
-              coreH,
-              `rotateY(-90deg) translateZ(${coreW / 2}px)`,
-            )}
-          />
-          <div
-            aria-hidden
-            data-box-core="right"
-            style={coreFace(
-              coreD,
-              coreH,
-              `rotateY(90deg) translateZ(${coreW / 2}px)`,
-            )}
-          />
-          <div
-            aria-hidden
-            data-box-core="top"
-            style={coreFace(
-              coreW,
-              coreD,
-              `rotateX(90deg) translateZ(${coreH / 2}px)`,
-            )}
-          />
-          <div
-            aria-hidden
-            data-box-core="bottom"
-            style={coreFace(
-              coreW,
-              coreD,
-              `rotateX(-90deg) translateZ(${coreH / 2}px)`,
-            )}
-          />
+              <div
+                aria-hidden
+                data-box-core="front"
+                style={coreFace(coreW, coreH, `translateZ(${coreD / 2}px)`)}
+              />
+              <div
+                aria-hidden
+                data-box-core="back"
+                style={coreFace(
+                  coreW,
+                  coreH,
+                  `rotateY(180deg) translateZ(${coreD / 2}px)`,
+                )}
+              />
+              <div
+                aria-hidden
+                data-box-core="left"
+                style={coreFace(
+                  coreD,
+                  coreH,
+                  `rotateY(-90deg) translateZ(${coreW / 2}px)`,
+                )}
+              />
+              <div
+                aria-hidden
+                data-box-core="right"
+                style={coreFace(
+                  coreD,
+                  coreH,
+                  `rotateY(90deg) translateZ(${coreW / 2}px)`,
+                )}
+              />
+              <div
+                aria-hidden
+                data-box-core="top"
+                style={coreFace(
+                  coreW,
+                  coreD,
+                  `rotateX(90deg) translateZ(${coreH / 2}px)`,
+                )}
+              />
+              <div
+                aria-hidden
+                data-box-core="bottom"
+                style={coreFace(
+                  coreW,
+                  coreD,
+                  `rotateX(-90deg) translateZ(${coreH / 2}px)`,
+                )}
+              />
 
-          {/* Front / back / spine — keep-case insert or full-bleed cardboard */}
-          <div
-            aria-hidden
-            data-box-face="front"
-            style={{ ...frontStyle, ...shellFace() }}
-          >
-            <div style={insertFrame(keepCase ? "right" : "none")}>
-              <img
-                ref={frontImgRef}
-                src={front}
-                alt=""
-                draggable={false}
-                className={artClass}
-                onLoad={(e) => measureFront(e.currentTarget)}
-                onError={() => onError?.()}
-              />
+              {/* Front / back / spine — keep-case insert or full-bleed cardboard */}
+              <div
+                aria-hidden
+                data-box-face="front"
+                style={{ ...frontStyle, ...shellFace() }}
+              >
+                <div style={insertFrame(keepCase ? "right" : "none")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
+                  <img
+                    ref={frontImgRef}
+                    src={front}
+                    alt=""
+                    draggable={false}
+                    className={artClass}
+                    onLoad={(e) => measureFront(e.currentTarget)}
+                    onError={() => onError?.()}
+                  />
+                </div>
+              </div>
+              <div
+                aria-hidden
+                data-box-face="back"
+                style={{ ...backStyle, ...shellFace() }}
+              >
+                <div style={insertFrame(keepCase ? "left" : "none")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
+                  <img
+                    src={back}
+                    alt=""
+                    draggable={false}
+                    className={artClass}
+                  />
+                </div>
+              </div>
+              <div
+                aria-hidden
+                data-box-face="left"
+                style={{ ...leftStyle, ...shellFace() }}
+              >
+                {spineArt({ measure: true })}
+              </div>
+              {keepCase ? (
+                <>
+                  {/* Opening edge + top/bottom: keep-case plastic, not spine art */}
+                  <div
+                    aria-hidden
+                    data-box-face="right"
+                    style={{ ...rightStyle, ...shellFace() }}
+                  />
+                  <div
+                    aria-hidden
+                    data-box-face="top"
+                    style={{ ...topStyle, ...shellFace() }}
+                  />
+                  <div
+                    aria-hidden
+                    data-box-face="bottom"
+                    style={{ ...bottomStyle, ...shellFace() }}
+                  />
+                  {/* Hairline U-seam + opening-edge finger notch */}
+                  <div
+                    aria-hidden
+                    data-box-groove="right"
+                    style={grooveEdge("right")}
+                  />
+                  <div
+                    aria-hidden
+                    data-box-groove="top"
+                    style={grooveEdge("top")}
+                  />
+                  <div
+                    aria-hidden
+                    data-box-groove="bottom"
+                    style={grooveEdge("bottom")}
+                  />
+                  <div aria-hidden data-box-finger style={fingerRecess()} />
+                </>
+              ) : (
+                <>
+                  {/* Cardboard: spine scan wraps all four edge faces */}
+                  <div
+                    aria-hidden
+                    data-box-face="right"
+                    style={{ ...rightStyle, ...shellFace() }}
+                  >
+                    {spineArt()}
+                  </div>
+                  <div
+                    aria-hidden
+                    data-box-face="top"
+                    style={{ ...topStyle, ...shellFace() }}
+                  >
+                    {spineArt()}
+                  </div>
+                  <div
+                    aria-hidden
+                    data-box-face="bottom"
+                    style={{ ...bottomStyle, ...shellFace() }}
+                  >
+                    {spineArt()}
+                  </div>
+                </>
+              )}
             </div>
           </div>
-          <div
-            aria-hidden
-            data-box-face="back"
-            style={{ ...backStyle, ...shellFace() }}
-          >
-            <div style={insertFrame(keepCase ? "left" : "none")}>
-              <img
-                src={back}
-                alt=""
-                draggable={false}
-                className={artClass}
-              />
-            </div>
-          </div>
-          <div
-            aria-hidden
-            data-box-face="left"
-            style={{ ...leftStyle, ...shellFace() }}
-          >
-            {spineArt({ measure: true })}
-          </div>
-          {keepCase ? (
-            <>
-              {/* Opening edge + top/bottom: keep-case plastic, not spine art */}
-              <div
-                aria-hidden
-                data-box-face="right"
-                style={{ ...rightStyle, ...shellFace() }}
-              />
-              <div
-                aria-hidden
-                data-box-face="top"
-                style={{ ...topStyle, ...shellFace() }}
-              />
-              <div
-                aria-hidden
-                data-box-face="bottom"
-                style={{ ...bottomStyle, ...shellFace() }}
-              />
-              {/* Hairline U-seam + opening-edge finger notch */}
-              <div aria-hidden data-box-groove="right" style={grooveEdge("right")} />
-              <div aria-hidden data-box-groove="top" style={grooveEdge("top")} />
-              <div aria-hidden data-box-groove="bottom" style={grooveEdge("bottom")} />
-              <div aria-hidden data-box-finger style={fingerRecess()} />
-            </>
-          ) : (
-            <>
-              {/* Cardboard: spine scan wraps all four edge faces */}
-              <div
-                aria-hidden
-                data-box-face="right"
-                style={{ ...rightStyle, ...shellFace() }}
-              >
-                {spineArt()}
-              </div>
-              <div
-                aria-hidden
-                data-box-face="top"
-                style={{ ...topStyle, ...shellFace() }}
-              >
-                {spineArt()}
-              </div>
-              <div
-                aria-hidden
-                data-box-face="bottom"
-                style={{ ...bottomStyle, ...shellFace() }}
-              >
-                {spineArt()}
-              </div>
-            </>
-          )}
         </div>
       </div>
     </div>

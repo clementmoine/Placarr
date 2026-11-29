@@ -556,6 +556,7 @@
     "saveFailed": "Failed to save item",
     "fetching": "Fetching",
     "flipCard": "Show the back",
+    "openCase3d": "View the case in 3D",
     "tiltPrompt": "Tilt",
     "cardFace": "Front",
     "cardBack": "Back",

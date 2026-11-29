@@ -1,9 +1,9 @@
 /**
- * Keep-case polycarbonate tint for GameBox3D plastic edges.
+ * Keep-case polycarbonate tint for CaseBox3D plastic edges.
  *
  * Distinctive shell colours (PS2 blue, Switch 2 red, Wii U blue…) only when the
  * platform ships a polycarbonate keep-case — cardboard-era keys are handled by
- * GameBox3D's spine-wrap mode instead (`usesKeepCaseShell`).
+ * CaseBox3D's spine-wrap mode instead (`usesKeepCaseShell`).
  */
 
 export type KeepCasePlasticRecipe = {

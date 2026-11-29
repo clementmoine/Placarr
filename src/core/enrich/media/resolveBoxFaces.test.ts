@@ -46,7 +46,7 @@ describe("resolveBoxFaces", () => {
     });
   });
 
-  it("does not flat-flip when GameBox3D already has a real spine", () => {
+  it("does not flat-flip when CaseBox3D already has a real spine", () => {
     const faces = resolveBoxFaces([
       { type: "cover", role: "fr", url: "https://ex/front.jpg" },
       { type: "image", role: "back-fr", url: "https://ex/back.jpg" },

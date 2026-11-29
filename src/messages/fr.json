@@ -556,6 +556,7 @@
     "saveFailed": "Échec de l'enregistrement de l'objet",
     "fetching": "Récupération",
     "flipCard": "Voir le dos",
+    "openCase3d": "Voir le boîtier en 3D",
     "tiltPrompt": "Inclinaison",
     "cardFace": "Face",
     "cardBack": "Dos",

@@ -102,8 +102,8 @@ export function cardPlaneLeanStyle(
   return { x: `${lean.tiltX}deg`, y: `${lean.tiltY}deg` };
 }
 
-/** One of the Face / Dos pills above the card. */
-function SideTab({
+/** One of the Face / Dos pills above the card (also the 3D case viewer). */
+export function SideTab({
   label,
   active,
   onSelect,

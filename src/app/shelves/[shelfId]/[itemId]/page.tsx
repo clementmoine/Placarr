@@ -134,7 +134,7 @@ import { itemsBarcodeLabelKey } from "@/core/identify/shelfLabels";
 import { cn } from "@/lib/shared/utils";
 import { RemoteImage } from "@/components/RemoteImage";
 import { FlippableCard } from "@/components/FlippableCard";
-import { GameBox3D } from "@/components/GameBox3D";
+import { CaseBox3D } from "@/components/CaseBox3D";
 import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
 import { Disc3D } from "@/components/Disc3D";
 import {
@@ -1271,6 +1271,12 @@ export default function ItemDetailsPage() {
     "general" | "poster" | "background" | "info"
   >("general");
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
+  /** Fullscreen 3D case — same lightbox shell as the card zoom. */
+  const [caseViewerOpen, setCaseViewerOpen] = useState(false);
+  const closeZoom = useCallback(() => {
+    setZoomImageUrl(null);
+    setCaseViewerOpen(false);
+  }, []);
   const [coverImageFit, setCoverImageFit] = useState<"cover" | "contain">(
     "contain",
   );
@@ -2041,7 +2047,7 @@ export default function ItemDetailsPage() {
     variantView.foilMaskUrl,
     showDisc3d,
   ]);
-  const showGameBox =
+  const showCaseBox =
     boxFaces.complete &&
     !box3dFailed &&
     !variantView.foilMaskUrl &&
@@ -2050,12 +2056,12 @@ export default function ItemDetailsPage() {
   /** Vinyl / LaserDisc jackets: front + back, no honest spine to invent. */
   const flatSleeve = useMemo(
     () =>
-      showGameBox || showDisc3d
+      showCaseBox || showDisc3d
         ? null
         : resolveFlatSleeveFlip(boxFaces, {
             preferredFrontUrl: coverImage,
           }),
-    [boxFaces, showGameBox, showDisc3d, coverImage],
+    [boxFaces, showCaseBox, showDisc3d, coverImage],
   );
   const showFlatSleeve =
     Boolean(flatSleeve) && !variantView.foilMaskUrl && !box3dFailed;
@@ -2069,6 +2075,7 @@ export default function ItemDetailsPage() {
   if (prevBoxFaceKey !== boxFaceKey) {
     setPrevBoxFaceKey(boxFaceKey);
     if (box3dFailed) setBox3dFailed(false);
+    if (caseViewerOpen) setCaseViewerOpen(false);
   }
 
   const [prevDiscFaceUrl, setPrevDiscFaceUrl] = useState<string | null>(null);
@@ -2134,7 +2141,7 @@ export default function ItemDetailsPage() {
   */
   const cardBackBehind =
     !(coverEdgeColors && !variantView.foilMaskUrl) &&
-    !showGameBox &&
+    !showCaseBox &&
     !showDisc3d &&
     !showFlatSleeve;
 
@@ -2804,7 +2811,7 @@ export default function ItemDetailsPage() {
               <div
                 onClick={() =>
                   heroArtworkUrl &&
-                  !showGameBox &&
+                  !showCaseBox &&
                   !showDisc3d &&
                   !showFlatSleeve &&
                   setZoomImageUrl(heroArtworkUrl)
@@ -2814,20 +2821,25 @@ export default function ItemDetailsPage() {
                   // `tilt={false}` below. The 3D box / disc must bleed past
                   // their footprint while turning, so overflow stays visible.
                   "relative mx-auto md:mx-0 rounded-2xl shrink-0 select-none transition-all duration-300",
-                  showGameBox || showDisc3d || showFlatSleeve
+                  showCaseBox || showDisc3d || showFlatSleeve
                     ? "overflow-visible"
                     : "overflow-hidden",
                   coverImage || showDisc3d || showFlatSleeve
                     ? // No plate behind the cover: card art is opaque and edge
                       // to edge, so a white slab only framed it. Anything else
                       // gets its own edges bled outwards, see `style` below.
-                      showGameBox || showDisc3d || showFlatSleeve
+                      showCaseBox || showDisc3d || showFlatSleeve
                       ? "cursor-grab"
                       : "cursor-pointer group/cover"
                     : "bg-zinc-950/20",
                   showDisc3d
                     ? "aspect-square w-[240px] md:w-[320px]"
-                    : coverAspectRatio,
+                    : showCaseBox
+                      ? // The box frames itself from its artwork's ratio — a
+                        // shelf aspect here left it taller or wider than its
+                        // slot, and it spilled over the title.
+                        "w-full max-w-[280px] md:max-w-[320px]"
+                      : coverAspectRatio,
                 )}
                 /**
                  * Bleed the cover's own edges into the letterbox. Skipped for a
@@ -2838,10 +2850,14 @@ export default function ItemDetailsPage() {
                 style={{
                   // Always set aspect-ratio in style: Tailwind classes for
                   // formats live in `cardFormat.ts` and can miss the CSS scan.
-                  aspectRatio: showDisc3d ? "1 / 1" : coverOrientedAspect,
+                  aspectRatio: showDisc3d
+                    ? "1 / 1"
+                    : showCaseBox
+                      ? undefined
+                      : coverOrientedAspect,
                   ...(coverEdgeColors &&
                   !variantView.foilMaskUrl &&
-                  !showGameBox &&
+                  !showCaseBox &&
                   !showDisc3d &&
                   !showFlatSleeve
                     ? { background: edgeGradient(coverEdgeColors) }
@@ -2869,15 +2885,17 @@ export default function ItemDetailsPage() {
                       onError={() => setDisc3dFailed(true)}
                       className="w-full"
                     />
-                  ) : showGameBox && boxFaces.complete ? (
-                    <GameBox3D
+                  ) : showCaseBox && boxFaces.complete ? (
+                    <CaseBox3D
                       front={boxFaces.front}
                       back={boxFaces.back}
                       spine={boxFaces.spine}
                       platformKey={itemPlatformKey}
                       alt={itemDisplayName ?? ""}
+                      actionLabel={t("items.openCase3d")}
+                      onOpen={() => setCaseViewerOpen(true)}
                       onError={() => setBox3dFailed(true)}
-                      className="w-full max-w-[240px] md:max-w-[480px]"
+                      className="max-h-[340px] md:max-h-[400px]"
                     />
                   ) : showFlatSleeve && flatSleeve ? (
                     <FlippableCard
@@ -3778,9 +3796,9 @@ export default function ItemDetailsPage() {
 
       {/* Lightbox Zoom Dialog */}
       <Dialog
-        open={!!zoomImageUrl}
+        open={!!zoomImageUrl || (caseViewerOpen && showCaseBox)}
         onOpenChange={(open) => {
-          if (!open) setZoomImageUrl(null);
+          if (!open) closeZoom();
         }}
       >
         {/* Transparent: the blur alone separates the card from the page, and a
@@ -3793,7 +3811,7 @@ export default function ItemDetailsPage() {
         */}
         <DialogContent
           showClose={false}
-          onClick={() => setZoomImageUrl(null)}
+          onClick={closeZoom}
           className="fixed inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-none bg-transparent p-0 shadow-none sm:max-w-none"
         >
           <DialogTitle className="sr-only">Zoom Image</DialogTitle>
@@ -3801,13 +3819,38 @@ export default function ItemDetailsPage() {
             type="button"
             onClick={(event) => {
               event.stopPropagation();
-              setZoomImageUrl(null);
+              closeZoom();
             }}
             aria-label={t("common.close")}
             className="absolute top-4 right-4 z-50 rounded-full bg-black/60 p-2 text-white opacity-90 shadow-md backdrop-blur-sm transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-white/40"
           >
             <X className="size-4" />
           </button>
+          {caseViewerOpen && showCaseBox && boxFaces.complete && (
+            /*
+              Fullscreen case: drag turns it, a tap turns it over, Face / Dos
+              on top — the card viewer's gestures for a box. The stage is sized
+              against the viewport (see the card branch below for why `dvh`);
+              the box fits itself inside with headroom to turn.
+            */
+            <div
+              className="animate-zoom-in h-[min(80dvh,720px)] w-[min(calc(100vw-2rem),640px)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <CaseBox3D
+                mode="viewer"
+                front={boxFaces.front}
+                back={boxFaces.back}
+                spine={boxFaces.spine}
+                platformKey={itemPlatformKey}
+                alt={itemDisplayName ?? ""}
+                actionLabel={t("items.flipCard")}
+                faceTabLabel={t("items.cardFace")}
+                backTabLabel={t("items.cardBack")}
+                className="h-full"
+              />
+            </div>
+          )}
           {zoomImageUrl &&
             /* Fullscreen is where a foil card is worth looking at, so the
                holographic layers belong here above all — but only for the

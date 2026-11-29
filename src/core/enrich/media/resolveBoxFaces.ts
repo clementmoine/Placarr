@@ -40,14 +40,7 @@ export type ResolvedBoxFaces =
       spine?: string;
     };
 
-const REGION_PREFERENCE: LocaleRegion[] = [
-  "fr",
-  "eu",
-  "wor",
-  "uk",
-  "us",
-  "jp",
-];
+const REGION_PREFERENCE: LocaleRegion[] = ["fr", "eu", "wor", "uk", "us", "jp"];
 
 type RankedCandidate = {
   url: string;
@@ -202,7 +195,7 @@ export function resolveBoxFaces(
 /**
  * Flat sleeve / jacket flip (vinyl, LaserDisc, …): front + back only.
  * Never invents a spine — when all three faces exist, {@link resolveBoxFaces}
- * owns the GameBox3D path instead.
+ * owns the CaseBox3D path instead.
  *
  * `preferredFrontUrl` (usually the ranked `coverImage`) keeps the hero face
  * aligned with Affiche / shelf aspect ranking when several fronts compete.

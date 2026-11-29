@@ -1,8 +1,9 @@
 /**
  * Limitless TCG Pocket faces → `art.limitless.webp` under cards/{lang}/{set}/{num}/.
  *
- * CDN: `…/pocket/{Set}/{Set}_{nnn}_EN.webp` (FR often 403 — EN art is the
- * available scan; write into the requested lang folder so FR catalogue resolves).
+ * CDN: `…/pocket/{Set}/{Set}_{nnn}_{LANG}.webp`. Only the scan in the folder's
+ * own language is fetched: when the FR scan 403s the FR print stays without a
+ * face rather than showing the English card.
  *
  * Harvest targets every unprinted TCGdex row still missing local art (B1, A3b…),
  * not a single hard-coded set — Pocket ships often.
@@ -49,12 +50,12 @@ export type LimitlessPocketGapsReport = {
 export function limitlessPocketFaceUrl(
   setId: string,
   localId: string,
-  locale: "EN" | "FR" = "EN",
+  locale = "EN",
 ): string {
   const set = setId.trim();
   const digits = localId.replace(/\D/g, "") || localId;
   const n = String(Number.parseInt(digits, 10) || digits).padStart(3, "0");
-  return `${LIMITLESS_POCKET_CDN}/${set}/${set}_${n}_${locale}.webp`;
+  return `${LIMITLESS_POCKET_CDN}/${set}/${set}_${n}_${locale.toUpperCase()}.webp`;
 }
 
 /**
@@ -92,10 +93,12 @@ async function download(url: string): Promise<Buffer | null> {
 export async function fillLimitlessPocketFacesForSet(opts: {
   setId: string;
   localIds: readonly string[];
-  /** Catalogue folder lang (default fr). CDN prefers EN when FR 403s. */
+  /** Catalogue folder lang (default fr) — also the only scan locale fetched. */
   lang?: string;
   force?: boolean;
   cardsRoot?: string;
+  /** Test seam — defaults to the shared download with the Limitless referer. */
+  downloadImage?: (url: string) => Promise<Buffer | null>;
 }): Promise<LimitlessPocketFillReport> {
   const setId = opts.setId.trim();
   const lang = (opts.lang ?? "fr").trim().toLowerCase() || "fr";
@@ -107,6 +110,7 @@ export async function fillLimitlessPocketFacesForSet(opts: {
     failed: 0,
   };
   if (!setId) return report;
+  const fetchImage = opts.downloadImage ?? download;
 
   for (const localId of opts.localIds) {
     report.tried += 1;
@@ -125,9 +129,7 @@ export async function fillLimitlessPocketFacesForSet(opts: {
       refreshPokemonFaceDecision(cardDir, lang);
       continue;
     }
-    const buf =
-      (await download(limitlessPocketFaceUrl(setId, localId, "EN"))) ??
-      (await download(limitlessPocketFaceUrl(setId, localId, "FR")));
+    const buf = await fetchImage(limitlessPocketFaceUrl(setId, localId, lang));
     if (!buf) {
       report.failed += 1;
       continue;
@@ -144,12 +146,14 @@ export async function fillLimitlessPocketFacesForSet(opts: {
  * Densify every unprinted (Pocket) title still missing local art for `lang`.
  * Groups by Limitless CDN set casing derived from `image_base_url`.
  */
-export async function fillLimitlessPocketMissingFaces(opts: {
-  lang?: string;
-  force?: boolean;
-  cardsRoot?: string;
-  syncAssets?: boolean;
-} = {}): Promise<LimitlessPocketGapsReport> {
+export async function fillLimitlessPocketMissingFaces(
+  opts: {
+    lang?: string;
+    force?: boolean;
+    cardsRoot?: string;
+    syncAssets?: boolean;
+  } = {},
+): Promise<LimitlessPocketGapsReport> {
   const lang = (opts.lang ?? "fr").trim().toLowerCase() || "fr";
   const rows = listTcgdexUnprintedMissingArt({ lang });
   const bySet = new Map<string, string[]>();

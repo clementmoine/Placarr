@@ -12,6 +12,7 @@
  * Catalogue Sync / CLI — take every available source face; faceChoice ranks
  * which one the UI shows.
  */
+import { syncResumeActive } from "@/lib/http/syncResume";
 import { rebuildPokemonCardsIndex } from "@/providers/pokemon/live/pipeline/rebuildCardsIndex";
 import { syncTcgdexPrintAssetsFromDisk } from "@/providers/pokemon/tcgdex/indexStore";
 
@@ -25,6 +26,7 @@ import {
   fillPokemontcgIoFacesForSet,
   fillTcgdexCatalogueFaces,
   fillTcgplayerMcdo2023,
+  POKEMONTCG_IO_LANGS,
   POKEMONTCG_MCDO_STEMS,
 } from "./faces";
 import { fillAlamedyangJaFaces } from "./alamedyang/fillJaFaces";
@@ -101,8 +103,13 @@ export async function runPokemonPaperFacesHarvest(
       `   tcgdex: ${tcgdex.written} écrites / ${tcgdex.skipped} skip / ${tcgdex.failed} fail (${tcgdex.prints} tirages × ${tcgdex.langs.join("+")})`,
     );
     if (tcgdex.interrupted === "circuit-open") {
+      // La couche réseau a noté le CDN coupé : dans une Sync, le worker la
+      // remet dans la file pour l'heure où le circuit rouvre.
       console.warn(
-        `   tcgdex: CDN coupé (circuit ouvert) après ${tcgdex.tried} faces — reprise à la prochaine Sync`,
+        `   tcgdex: CDN coupé (circuit ouvert) après ${tcgdex.tried} faces — ` +
+          (syncResumeActive()
+            ? "reprise automatique quand le circuit rouvre"
+            : "reprise à la prochaine Sync"),
       );
     }
   } else {
@@ -205,7 +212,7 @@ export async function runPokemonPaperFacesHarvest(
   for (const setId of Object.keys(POKEMONTCG_MCDO_STEMS)) {
     const count = setId === "2021swsh" ? 25 : /swsh$/.test(setId) ? 15 : 12;
     const localIds = Array.from({ length: count }, (_, i) => String(i + 1));
-    for (const lang of ["fr", "en"] as const) {
+    for (const lang of POKEMONTCG_IO_LANGS) {
       const row = await fillPokemontcgIoFacesForSet({
         setId,
         localIds,

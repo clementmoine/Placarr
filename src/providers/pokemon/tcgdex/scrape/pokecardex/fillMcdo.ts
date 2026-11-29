@@ -4,12 +4,7 @@
  * Complements Coleka photos / pokemon.com marketing tiles; faceChoice ranks
  * which file the UI shows (scans preferred over Coleka photos).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -127,7 +122,6 @@ export async function fillPokecardexMcdoCampaign(opts: {
       seriesCode: opts.campaign.seriesCode,
       zone: opts.campaign.zone,
       localId: n,
-      imageClass: "original",
       origin,
     });
     const buf = await downloadImage(url);

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cardFromLocalRow } from "./index";
 import {
+  listTcgdexLangImageBases,
   lookupTcgdexSearchRow,
   resetTcgdexIndexCache,
   syncTcgdexPrintAssetsFromDisk,
@@ -30,7 +31,9 @@ afterEach(() => {
 });
 
 function tmpPokemonData(): { dataRoot: string; cardsRoot: string } {
-  const dataRoot = mkdtempSync(path.join(os.tmpdir(), "placarr-tcgdex-assets-"));
+  const dataRoot = mkdtempSync(
+    path.join(os.tmpdir(), "placarr-tcgdex-assets-"),
+  );
   roots.push(dataRoot);
   vi.stubEnv("PLACARR_DATA_DIR", dataRoot);
   const cardsRoot = path.join(dataRoot, "pokemon", "cards");
@@ -83,9 +86,7 @@ describe("tcgdex print_assets", () => {
 
     const row = lookupTcgdexSearchRow("pokemon:swsh3-1", { language: "fr" });
     expect(row?.art).toBe("art.coleka.png");
-    expect(row?.imageBaseUrl).toBe(
-      "https://assets.tcgdex.net/fr/swsh/swsh3/1",
-    );
+    expect(row?.imageBaseUrl).toBe("https://assets.tcgdex.net/fr/swsh/swsh3/1");
 
     const card = cardFromLocalRow(row!);
     expect(card.imageUrl).toBe(
@@ -128,15 +129,11 @@ describe("tcgdex print_assets", () => {
 
     const row = lookupTcgdexSearchRow("pokemon:swsh3-1", { language: "fr" });
     expect(row?.art).toBeNull();
-    expect(row?.imageBaseUrl).toBe(
-      "https://assets.tcgdex.net/fr/swsh/swsh3/1",
-    );
+    expect(row?.imageBaseUrl).toBe("https://assets.tcgdex.net/fr/swsh/swsh3/1");
     const card = cardFromLocalRow(row!);
     expect(card.imageUrl).toBeNull();
     expect(card.thumbnailUrl).toBeNull();
-    expect(card.imageBaseUrl).toBe(
-      "https://assets.tcgdex.net/fr/swsh/swsh3/1",
-    );
+    expect(card.imageBaseUrl).toBe("https://assets.tcgdex.net/fr/swsh/swsh3/1");
   });
 
   it("backfills art onto an existing row via syncTcgdexPrintAssetsFromDisk", () => {
@@ -244,5 +241,56 @@ describe("tcgdex print_assets", () => {
     );
     expect(card.imageUrl).toBeNull();
     expect(card.thumbnailUrl).toBeNull();
+  });
+
+  it("lists a face to mirror only for languages whose own TCGdex CDN has it", () => {
+    const { cardsRoot } = tmpPokemonData();
+    writeTcgdexSet({
+      cardsRoot,
+      set: {
+        setId: "pl1",
+        lang: "en",
+        name: "Platinum",
+        serieName: "Platinum",
+        releasedAt: "2009-02-11",
+        totalCount: 1,
+        officialCount: 1,
+      },
+      prints: [
+        {
+          printKey: "pokemon:pl1-1",
+          setId: "pl1",
+          localId: "1",
+          providerId: "pl1-1",
+          imageBaseUrl: "https://assets.tcgdex.net/en/pl/pl1/1",
+        },
+      ],
+      titles: [
+        {
+          printKey: "pokemon:pl1-1",
+          lang: "en",
+          name: "Arceus",
+          setName: "Platinum",
+          serieName: "Platinum",
+        },
+        // Same harvest, other title language: the base is the EN one.
+        {
+          printKey: "pokemon:pl1-1",
+          lang: "ja",
+          name: "アルセウス",
+          setName: "Platinum",
+          serieName: "Platinum",
+        },
+      ],
+    });
+
+    expect(listTcgdexLangImageBases(["fr", "en", "ja"])).toEqual([
+      {
+        setId: "pl1",
+        localId: "1",
+        lang: "en",
+        imageBaseUrl: "https://assets.tcgdex.net/en/pl/pl1/1",
+      },
+    ]);
   });
 });

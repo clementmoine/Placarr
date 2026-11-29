@@ -4,11 +4,7 @@
  * Series folder = curated alias, else TCGdex `officialAbbr` from the logo index
  * (e.g. `dp2` → `MT`). Zone `FR` for the French shelf.
  */
-import {
-  existsSync,
-  mkdirSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -23,14 +19,12 @@ import { ensureTcgdexIndex } from "../../indexStore";
 import { loadTcgdexSetLogoIndex } from "../../setLogos";
 import {
   loadPokecardexSeriesAliases,
+  loadPokecardexForeignScanKeys,
   loadPokecardexNoScanSetIds,
   isPokecardexSeriesCode,
   pokecardexAliasCodeForSet,
 } from "./seriesCodes";
-import {
-  pokecardexScanUrl,
-  type PokecardexScanZone,
-} from "./scanUrl";
+import { pokecardexScanUrl, type PokecardexScanZone } from "./scanUrl";
 
 export { loadPokecardexSeriesAliases } from "./seriesCodes";
 
@@ -52,7 +46,11 @@ export function pokecardexSeriesCodeForSet(
 
   const index = loadTcgdexSetLogoIndex();
   const row = index?.sets.find((s) => s.id.toLowerCase() === id);
-  for (const candidate of [row?.officialAbbr, row?.localizedAbbr, row?.tcgOnline]) {
+  for (const candidate of [
+    row?.officialAbbr,
+    row?.localizedAbbr,
+    row?.tcgOnline,
+  ]) {
     const code = candidate?.trim();
     if (code && isPokecardexSeriesCode(code) && !code.includes(":")) {
       return code.toUpperCase();
@@ -141,7 +139,6 @@ export async function fillPokecardexFacesForSet(opts: {
       seriesCode,
       zone,
       localId,
-      imageClass: "original",
     });
     const buf = await downloadImage(url);
     if (!buf) {
@@ -171,6 +168,8 @@ export function listPokecardexRetailFillTargets(opts?: {
   const aliases = loadPokecardexSeriesAliases();
   const aliasIds = new Set(Object.keys(aliases).map((id) => id.toLowerCase()));
   const noScans = loadPokecardexNoScanSetIds();
+  // Une face EN n'entre jamais dans un dossier FR, même servie sous /FR/.
+  const foreign = loadPokecardexForeignScanKeys(lang);
 
   const rows = db
     .prepare(
@@ -188,16 +187,15 @@ export function listPokecardexRetailFillTargets(opts?: {
     imageBaseUrl: string | null;
   }[];
 
-  const bySet = new Map<
-    string,
-    { localIds: string[]; anyFrImage: boolean }
-  >();
+  const bySet = new Map<string, { localIds: string[]; anyFrImage: boolean }>();
   for (const row of rows) {
     const entry = bySet.get(row.setId) ?? {
       localIds: [],
       anyFrImage: false,
     };
-    entry.localIds.push(row.localId);
+    if (!foreign.has(`${row.setId}/${row.localId.trim().toLowerCase()}`)) {
+      entry.localIds.push(row.localId);
+    }
     const url = row.imageBaseUrl?.trim() ?? "";
     if (url.includes("://assets.tcgdex.net/fr/")) entry.anyFrImage = true;
     bySet.set(row.setId, entry);

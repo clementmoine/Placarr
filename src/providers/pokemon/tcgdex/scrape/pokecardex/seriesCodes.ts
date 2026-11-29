@@ -11,6 +11,13 @@ type SeriesAliasLedger = {
   aliases?: Readonly<Record<string, string>>;
   /** Catalogue set ids with no intl scan folder on PokéCardex. */
   noScans?: Readonly<Record<string, string>>;
+  /**
+   * Scans PokéCardex rangés sous une langue qui n'est pas la leur :
+   * `{ fr: { hgssp: ["HGSS06"] } }` = le fichier FR est la carte anglaise.
+   */
+  foreignScans?: Readonly<
+    Record<string, Readonly<Record<string, readonly string[]>>>
+  >;
 };
 
 function aliasLedgerPath(): string {
@@ -26,9 +33,7 @@ function aliasLedgerPath(): string {
   );
 }
 
-function readSeriesLedger(
-  filePath = aliasLedgerPath(),
-): SeriesAliasLedger {
+function readSeriesLedger(filePath = aliasLedgerPath()): SeriesAliasLedger {
   try {
     return JSON.parse(readFileSync(filePath, "utf8")) as SeriesAliasLedger;
   } catch {
@@ -48,8 +53,26 @@ export function loadPokecardexNoScanSetIds(
 ): ReadonlySet<string> {
   const noScans = readSeriesLedger(filePath).noScans ?? {};
   return new Set(
-    Object.keys(noScans).map((id) => id.trim().toLowerCase()).filter(Boolean),
+    Object.keys(noScans)
+      .map((id) => id.trim().toLowerCase())
+      .filter(Boolean),
   );
+}
+
+/** `setId/localId` (minuscules) dont le scan de `lang` est d'une autre langue. */
+export function loadPokecardexForeignScanKeys(
+  lang: string,
+  filePath = aliasLedgerPath(),
+): ReadonlySet<string> {
+  const bySet =
+    readSeriesLedger(filePath).foreignScans?.[lang.trim().toLowerCase()] ?? {};
+  const keys = new Set<string>();
+  for (const [setId, localIds] of Object.entries(bySet)) {
+    for (const localId of localIds) {
+      keys.add(`${setId.trim().toLowerCase()}/${localId.trim().toLowerCase()}`);
+    }
+  }
+  return keys;
 }
 
 /** PokéCardex accepts `POP1`, `DP`, and hyphenated kits (`TK1-LA`). */

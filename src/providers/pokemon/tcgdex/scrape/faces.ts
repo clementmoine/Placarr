@@ -32,7 +32,10 @@ import {
   refreshPokemonFaceDecision,
 } from "../disk/faceChoice";
 import { pokemonPaperCardDir } from "../disk/paperCardDisk";
-import { listTcgdexPrintsWithImages, type TcgdexPrintRow } from "../indexStore";
+import {
+  listTcgdexLangImageBases,
+  type TcgdexLangImageBase,
+} from "../indexStore";
 import { loadTcgdexSetLogoIndex } from "../setLogos";
 
 /** TCGdex REST root (absorbed from former api.ts stub). */
@@ -366,6 +369,12 @@ export const POKEMONTCG_MCDO_STEMS: Readonly<Record<string, string>> = {
   "2022swsh": "mcd22",
 };
 
+/**
+ * Languages images.pokemontcg.io actually scans: its API is the English
+ * card list, so a FR/JA print must never get one of its faces.
+ */
+export const POKEMONTCG_IO_LANGS: readonly string[] = ["en"];
+
 /** Extra TCGdex sets with pokemontcg.io coverage (not McDo). */
 export const POKEMONTCG_SET_STEMS: Readonly<Record<string, string>> = {
   ...POKEMONTCG_MCDO_STEMS,
@@ -468,6 +477,8 @@ export async function fillPokemontcgIoFacesForSet(opts: {
   cardsRoot?: string;
   /** Override stem map lookup (defaults {@link POKEMONTCG_SET_STEMS}). */
   stem?: string | null;
+  /** Test seam — defaults to the shared paced download. */
+  downloadImage?: (url: string) => Promise<Buffer | null>;
 }): Promise<PokemontcgFillReport> {
   const stem =
     opts.stem?.trim() ||
@@ -483,7 +494,8 @@ export async function fillPokemontcgIoFacesForSet(opts: {
     skipped: 0,
     failed: 0,
   };
-  if (!stem) return report;
+  if (!stem || !POKEMONTCG_IO_LANGS.includes(lang)) return report;
+  const fetchImage = opts.downloadImage ?? download;
 
   for (const localId of opts.localIds) {
     report.tried += 1;
@@ -504,7 +516,7 @@ export async function fillPokemontcgIoFacesForSet(opts: {
     }
     let buf: Buffer | null = null;
     for (const url of pokemontcgIoImageUrls(stem, localId)) {
-      buf = await download(url);
+      buf = await fetchImage(url);
       if (buf) break;
     }
     if (!buf) {
@@ -1308,7 +1320,13 @@ export async function fillTcgdexCatalogueFaces(
     cardsRoot?: string;
     /** Default `fr` (checklist principale). Pass `["fr","en"]` for both. */
     langs?: readonly string[];
+    /** Tirages explicites : chaque langue est tentée sur leur base CDN. */
     prints?: readonly TcgdexCatalogueFaceTarget[];
+    /**
+     * Défaut sans `prints` : seulement les (tirage, langue) dont la langue a
+     * sa propre image TCGdex (`listTcgdexLangImageBases`).
+     */
+    langImageBases?: readonly TcgdexLangImageBase[];
     downloadImage?: (url: string) => Promise<Buffer | null>;
     /** Host coupé ? (défaut : circuit du client HTTP) — arrête le miroir. */
     hostCircuitOpen?: (url: string) => boolean;
@@ -1320,37 +1338,47 @@ export async function fillTcgdexCatalogueFaces(
   const langs = (opts.langs ?? ["fr"])
     .map((l) => l.trim().toLowerCase())
     .filter(Boolean);
-  const prints: TcgdexCatalogueFaceTarget[] =
-    opts.prints?.map((p) => ({
-      setId: p.setId,
-      localId: p.localId,
-      imageBaseUrl: p.imageBaseUrl,
-    })) ??
-    listTcgdexPrintsWithImages()
-      .filter((row): row is TcgdexPrintRow & { imageBaseUrl: string } =>
-        Boolean(row.imageBaseUrl?.trim()),
-      )
-      .map((row) => ({
-        setId: row.setId,
-        localId: row.localId,
-        imageBaseUrl: row.imageBaseUrl.trim(),
-      }));
+  type Job = { print: TcgdexCatalogueFaceTarget; lang: string };
+  const jobs: Job[] = [];
+  if (opts.prints) {
+    for (const p of opts.prints) {
+      const print = {
+        setId: p.setId,
+        localId: p.localId,
+        imageBaseUrl: p.imageBaseUrl,
+      };
+      for (const lang of langs) jobs.push({ print, lang });
+    }
+  } else {
+    const bases = opts.langImageBases ?? listTcgdexLangImageBases(langs);
+    for (const b of bases) {
+      const lang = b.lang.trim().toLowerCase();
+      if (!langs.includes(lang)) continue;
+      jobs.push({
+        print: {
+          setId: b.setId,
+          localId: b.localId,
+          imageBaseUrl: b.imageBaseUrl,
+        },
+        lang,
+      });
+    }
+    // Langue par langue, dans l'ordre demandé : le CDN coupe le miroir bien
+    // avant la fin (503 → circuit ouvert), une Sync interrompue remplit donc
+    // d'abord la checklist principale (FR) au lieu des premiers sets par id.
+    jobs.sort((a, b) => langs.indexOf(a.lang) - langs.indexOf(b.lang));
+  }
 
   const report: TcgdexCatalogueFillReport = {
     langs: [...langs],
-    prints: prints.length,
+    prints: new Set(jobs.map((j) => `${j.print.setId}/${j.print.localId}`))
+      .size,
     tried: 0,
     written: 0,
     skipped: 0,
     failed: 0,
   };
-  if (langs.length === 0 || prints.length === 0) return report;
-
-  type Job = { print: TcgdexCatalogueFaceTarget; lang: string };
-  const jobs: Job[] = [];
-  for (const print of prints) {
-    for (const lang of langs) jobs.push({ print, lang });
-  }
+  if (jobs.length === 0) return report;
 
   const downloadImage = opts.downloadImage ?? downloadTcgdexFace;
   // Default 3: 6 parallel GETs to assets.tcgdex.net (×3 langs) tripped enough

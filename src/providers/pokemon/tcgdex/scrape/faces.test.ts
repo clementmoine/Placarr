@@ -38,6 +38,7 @@ import {
   pokemonMcdnCms3Url,
   pokemonMcdnGalleryCodes,
   POKEMONTCG_MCDO_STEMS,
+  fillPokemontcgIoFacesForSet,
   pokemontcgIoMcdoImageUrl,
   tcgplayerApiCardId,
   tcgplayerIdFromCardPayload,
@@ -400,6 +401,51 @@ describe("fillTcgplayerFacesForSet", () => {
   });
 });
 
+describe("fillPokemontcgIoFacesForSet", () => {
+  const png = Buffer.alloc(600, 1);
+
+  it("never files its English scans under another language", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "poke-ptcg-fr-"));
+    const urls: string[] = [];
+    const report = await fillPokemontcgIoFacesForSet({
+      setId: "2011bw",
+      localIds: ["1"],
+      lang: "fr",
+      cardsRoot: path.join(root, "cards"),
+      downloadImage: async (url) => {
+        urls.push(url);
+        return png;
+      },
+    });
+
+    expect(report.written).toBe(0);
+    expect(urls).toEqual([]);
+    expect(
+      existsSync(
+        path.join(root, "cards", "fr", "2011bw", "001", "art.pokemontcg.png"),
+      ),
+    ).toBe(false);
+  });
+
+  it("writes art.pokemontcg.png for an English print", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "poke-ptcg-en-"));
+    const report = await fillPokemontcgIoFacesForSet({
+      setId: "2011bw",
+      localIds: ["1"],
+      lang: "en",
+      cardsRoot: path.join(root, "cards"),
+      downloadImage: async () => png,
+    });
+
+    expect(report.written).toBe(1);
+    expect(
+      existsSync(
+        path.join(root, "cards", "en", "2011bw", "001", "art.pokemontcg.png"),
+      ),
+    ).toBe(true);
+  });
+});
+
 describe("pokemontcgIoMcdoImageUrl", () => {
   it("maps known stems and skips 2023", () => {
     expect(POKEMONTCG_MCDO_STEMS["2022swsh"]).toBe("mcd22");
@@ -552,6 +598,64 @@ describe("fillTcgdexCatalogueFaces", () => {
     });
     expect(second.skipped).toBe(1);
     expect(second.written).toBe(0);
+  });
+
+  it("by default asks only for the faces each language's own CDN has", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "poke-tcgdex-langbase-"));
+    const seen: string[] = [];
+    const report = await fillTcgdexCatalogueFaces({
+      cardsRoot: root,
+      langs: ["fr", "en", "ja"],
+      concurrency: 1,
+      langImageBases: [
+        {
+          setId: "pl1",
+          localId: "1",
+          lang: "fr",
+          imageBaseUrl: "https://assets.tcgdex.net/fr/pl/pl1/1",
+        },
+      ],
+      downloadImage: async (url) => {
+        seen.push(url);
+        return url.endsWith("/high.webp") ? Buffer.alloc(600, 3) : null;
+      },
+    });
+    expect(seen).toEqual(["https://assets.tcgdex.net/fr/pl/pl1/1/high.webp"]);
+    expect(report.written).toBe(1);
+    expect(report.failed).toBe(0);
+    expect(
+      existsSync(path.join(root, "fr", "pl1", "001", "art.tcgdex.webp")),
+    ).toBe(true);
+  });
+
+  it("mirrors the languages in the order asked, so a cut-off Sync still fills FR", async () => {
+    // Le CDN coupe le miroir vers 17 800 / 48 847 : trié par set, les FR de
+    // pl1/pl2/pl3 et xyp n'étaient jamais atteints.
+    const root = mkdtempSync(path.join(os.tmpdir(), "poke-tcgdex-order-"));
+    const seen: string[] = [];
+    const base = (setId: string, lang: string) => ({
+      setId,
+      localId: "1",
+      lang,
+      imageBaseUrl: `https://assets.tcgdex.net/${lang}/x/${setId}/1`,
+    });
+    await fillTcgdexCatalogueFaces({
+      cardsRoot: root,
+      langs: ["fr", "en", "ja"],
+      concurrency: 1,
+      langImageBases: [
+        base("a1", "en"),
+        base("a1", "ja"),
+        base("pl1", "en"),
+        base("pl1", "fr"),
+        base("xyp", "fr"),
+      ],
+      downloadImage: async (url) => {
+        if (url.endsWith("/high.webp")) seen.push(url.split("/")[3]!);
+        return url.endsWith("/high.webp") ? Buffer.alloc(600, 4) : null;
+      },
+    });
+    expect(seen).toEqual(["fr", "fr", "en", "en", "ja"]);
   });
 
   it("does not copy a JA CDN face into the FR folder", async () => {

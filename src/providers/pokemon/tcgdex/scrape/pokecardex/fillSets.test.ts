@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, existsSync, mkdirSync } from "node:fs";
+import { mkdtempSync, existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -18,6 +18,20 @@ describe("pokecardexSeriesCodeForSet", () => {
   it("maps Call of Legends and SM Black Star to intl scan folders", () => {
     expect(pokecardexSeriesCodeForSet("col1")).toBe("CL");
     expect(pokecardexSeriesCodeForSet("smp")).toBe("PRSM");
+  });
+
+  it("maps the DP, HGSS and Nintendo Black Star promos to their PR* folders", () => {
+    // Vérifié 2026-11-28 : PRDP/FR/1 Tortipouss (dpp DP01), PRHS/FR/1 Ho-Oh
+    // (hgssp HGSS01), PRNI/FR/3 Arcko (np 3).
+    expect(pokecardexSeriesCodeForSet("dpp")).toBe("PRDP");
+    expect(pokecardexSeriesCodeForSet("hgssp")).toBe("PRHS");
+    expect(pokecardexSeriesCodeForSet("np")).toBe("PRNI");
+  });
+
+  it("keeps XY Black Star off PokéCardex: its FR folder mixes English scans", () => {
+    // PRXY/FR/199 est la carte anglaise (Camerupt Spirit Link) ; la vraie
+    // FR est sur TCGdex (fr/xy/xyp/XY199). Une face EN n'entre jamais en FR.
+    expect(pokecardexSeriesCodeForSet("xyp")).not.toBe("PRXY");
   });
 
   it("uses hyphenated PokéCardex codes for trainer kits", () => {
@@ -70,5 +84,17 @@ describe("listPokecardexRetailFillTargets", () => {
       (t) => t.setId,
     );
     expect(ids).not.toContain("sm3.5");
+  });
+
+  it("leaves out the English scans PokéCardex files under FR", () => {
+    // Vérifié 2026-11-28 sur la planche : PRHS/FR/6, 12, 13, 16, 17 sont les
+    // cartes anglaises (Noctowl, Cleffa, Smoochum, Plusle, Minun).
+    const hgssp = listPokecardexRetailFillTargets({ language: "fr" }).find(
+      (t) => t.setId === "hgssp",
+    );
+    expect(hgssp?.localIds).toContain("HGSS01");
+    for (const id of ["HGSS06", "HGSS12", "HGSS13", "HGSS16", "HGSS17"]) {
+      expect(hgssp?.localIds).not.toContain(id);
+    }
   });
 });

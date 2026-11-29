@@ -3,17 +3,13 @@ import { describe, expect, it } from "vitest";
 import { pokecardexScanLocalId, pokecardexScanUrl } from "./scanUrl";
 
 describe("pokecardexScanUrl", () => {
-  it("builds unpadded FR/US original scan URLs", () => {
+  it("builds unpadded FR/US hd scan URLs (the largest class still served)", () => {
     expect(
       pokecardexScanUrl({ seriesCode: "M23", zone: "FR", localId: 1 }),
-    ).toBe(
-      "https://pokecardex-scans.b-cdn.net/sets/M23/FR/1.jpg?class=original",
-    );
+    ).toBe("https://pokecardex-scans.b-cdn.net/sets/M23/FR/1.jpg?class=hd");
     expect(
       pokecardexScanUrl({ seriesCode: "m24", zone: "US", localId: "015" }),
-    ).toBe(
-      "https://pokecardex-scans.b-cdn.net/sets/M24/US/15.jpg?class=original",
-    );
+    ).toBe("https://pokecardex-scans.b-cdn.net/sets/M24/US/15.jpg?class=hd");
   });
 
   it("strips leading zeros and honours image class", () => {
@@ -22,9 +18,9 @@ describe("pokecardexScanUrl", () => {
         seriesCode: "M23",
         zone: "FR",
         localId: "001",
-        imageClass: "hd",
+        imageClass: "md",
       }),
-    ).toBe("https://pokecardex-scans.b-cdn.net/sets/M23/FR/1.jpg?class=hd");
+    ).toBe("https://pokecardex-scans.b-cdn.net/sets/M23/FR/1.jpg?class=md");
   });
 
   it("maps Black Star promo collector ids to bare decimals", () => {
@@ -36,8 +32,6 @@ describe("pokecardexScanUrl", () => {
         zone: "FR",
         localId: "SM01",
       }),
-    ).toBe(
-      "https://pokecardex-scans.b-cdn.net/sets/PRSM/FR/1.jpg?class=original",
-    );
+    ).toBe("https://pokecardex-scans.b-cdn.net/sets/PRSM/FR/1.jpg?class=hd");
   });
 });

@@ -1,6 +1,11 @@
+import { existsSync, mkdtempSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
+  fillLimitlessPocketFacesForSet,
   limitlessPocketFaceUrl,
   limitlessPocketSetCodeFromImageBase,
 } from "./fillPocketFaces";
@@ -34,5 +39,46 @@ describe("limitlessPocketSetCodeFromImageBase", () => {
   it("falls back to set id when CDN base is absent", () => {
     expect(limitlessPocketSetCodeFromImageBase(null, "b2a")).toBe("b2a");
     expect(limitlessPocketSetCodeFromImageBase("")).toBe("");
+  });
+});
+
+describe("fillLimitlessPocketFacesForSet", () => {
+  const webp = Buffer.alloc(600, 1);
+
+  it("asks only for the scan in the folder's language", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "poke-pocket-fr-"));
+    const urls: string[] = [];
+    const report = await fillLimitlessPocketFacesForSet({
+      setId: "A4a",
+      localIds: ["104"],
+      lang: "fr",
+      cardsRoot: path.join(root, "cards"),
+      downloadImage: async (url) => {
+        urls.push(url);
+        return url.endsWith("_FR.webp") ? webp : null;
+      },
+    });
+
+    expect(urls).toEqual([limitlessPocketFaceUrl("A4a", "104", "FR")]);
+    expect(report.written).toBe(1);
+  });
+
+  it("leaves the FR print empty when only the English scan exists", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "poke-pocket-en-only-"));
+    const report = await fillLimitlessPocketFacesForSet({
+      setId: "A4a",
+      localIds: ["104"],
+      lang: "fr",
+      cardsRoot: path.join(root, "cards"),
+      downloadImage: async (url) => (url.endsWith("_EN.webp") ? webp : null),
+    });
+
+    expect(report.written).toBe(0);
+    expect(report.failed).toBe(1);
+    expect(
+      existsSync(
+        path.join(root, "cards", "fr", "A4a", "104", "art.limitless.webp"),
+      ),
+    ).toBe(false);
   });
 });

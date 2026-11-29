@@ -4,7 +4,10 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { pokemonFaceSourceOf, pickBestPokemonFace } from "../../disk/faceChoice";
+import {
+  pokemonFaceSourceOf,
+  pickBestPokemonFace,
+} from "../../disk/faceChoice";
 import { fillPokecardexMcdoCampaign } from "./fillMcdo";
 
 describe("fillPokecardexMcdoCampaign", () => {
@@ -36,8 +39,8 @@ describe("fillPokecardexMcdoCampaign", () => {
 
     expect(report.written).toBe(2);
     expect(report.failed).toBe(0);
-    expect(seen[0]).toContain("/sets/M23/FR/1.jpg?class=original");
-    expect(seen[1]).toContain("/sets/M23/FR/2.jpg?class=original");
+    expect(seen[0]).toContain("/sets/M23/FR/1.jpg?class=hd");
+    expect(seen[1]).toContain("/sets/M23/FR/2.jpg?class=hd");
 
     const cardDir = path.join(root, "fr", "2023sv", "001");
     expect(existsSync(path.join(cardDir, "art.pokecardex.jpg"))).toBe(true);
@@ -63,8 +66,6 @@ describe("fillPokecardexMcdoCampaign", () => {
     expect(refreshPokemonFaceDecision(cardDir, "fr")).toBe(
       "art.pokecardex.jpg",
     );
-    expect(resolvePokemonArtFilename(cardDir, "fr")).toBe(
-      "art.pokecardex.jpg",
-    );
+    expect(resolvePokemonArtFilename(cardDir, "fr")).toBe("art.pokecardex.jpg");
   });
 });

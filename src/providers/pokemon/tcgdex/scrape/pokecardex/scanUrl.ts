@@ -2,8 +2,10 @@
  * PokéCardex scan CDN URLs (Bunny).
  *
  * Discovered 2026-09-18 from the React sets bundle:
- *   `https://pokecardex-scans.b-cdn.net/sets/{code}/{FR|US|DE}/{n}.jpg?class={original|hd|md}`
- * Card numbers are unpadded (`1`…`15`). `class=original` returns full JPEG.
+ *   `https://pokecardex-scans.b-cdn.net/sets/{code}/{FR|US|DE}/{n}.jpg?class={hd|md}`
+ * Card numbers are unpadded (`1`…`15`). `class=hd` (444×620) is the largest
+ * class served: `class=original` answers 403 since at least 2026-11-27, even
+ * from the site itself, whose card page uses `hd`.
  *
  * Black Star / era promos use collector ids like `SM01` / `XY12` in TCGdex;
  * PokéCardex files are still bare decimals (`1`, `12`).
@@ -12,7 +14,7 @@
 export const POKECARDEX_SCANS_ORIGIN = "https://pokecardex-scans.b-cdn.net";
 
 export type PokecardexScanZone = "FR" | "US" | "DE";
-export type PokecardexScanClass = "original" | "hd" | "md";
+export type PokecardexScanClass = "hd" | "md";
 
 /**
  * TCGdex `local_id` → PokéCardex scan file stem (unpadded decimal).
@@ -38,7 +40,7 @@ export function pokecardexScanUrl(opts: {
 }): string {
   const code = opts.seriesCode.trim().toUpperCase();
   const n = pokecardexScanLocalId(opts.localId);
-  const cls = opts.imageClass ?? "original";
+  const cls = opts.imageClass ?? "hd";
   const origin = (opts.origin ?? POKECARDEX_SCANS_ORIGIN).replace(/\/$/, "");
   return `${origin}/sets/${code}/${opts.zone}/${n}.jpg?class=${cls}`;
 }

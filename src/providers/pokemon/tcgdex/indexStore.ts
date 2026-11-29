@@ -316,9 +316,7 @@ function migrateTableColumns(
     );
     for (const column of columns) {
       if (present.has(column.name)) continue;
-      db.exec(
-        `ALTER TABLE ${table} ADD COLUMN ${column.name} ${column.ddl}`,
-      );
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column.name} ${column.ddl}`);
     }
   } catch {
     /* illisible / verrouillée — la lecture retombera sans la colonne */
@@ -504,17 +502,19 @@ export function syncTcgdexPrintAssetsFromDisk(input: {
     const printKeys =
       input.printKeys?.map((key) => key.trim()).filter(Boolean) ??
       (
-        db
-          .prepare(`SELECT print_key AS printKey FROM prints`)
-          .all() as { printKey: string }[]
+        db.prepare(`SELECT print_key AS printKey FROM prints`).all() as {
+          printKey: string;
+        }[]
       ).map((row) => row.printKey);
 
     const languages =
-      input.languages?.map((lang) => lang.trim().toLowerCase()).filter(Boolean) ??
+      input.languages
+        ?.map((lang) => lang.trim().toLowerCase())
+        .filter(Boolean) ??
       (
-        db
-          .prepare(`SELECT DISTINCT lang FROM print_titles`)
-          .all() as { lang: string }[]
+        db.prepare(`SELECT DISTINCT lang FROM print_titles`).all() as {
+          lang: string;
+        }[]
       ).map((row) => row.lang.trim().toLowerCase());
 
     if (printKeys.length === 0 || languages.length === 0) return 0;
@@ -722,26 +722,6 @@ export function ensureTcgdexIndex(): DatabaseSync | null {
     if (isSqliteBusy(error)) return null;
     throw error;
   }
-}
-
-/**
- * Tirages locaux avec une base CDN TCGdex — cible du filler
- * `art.tcgdex.*` (paper faces). Kits / misc sans image sont exclus.
- */
-export function listTcgdexPrintsWithImages(): TcgdexPrintRow[] {
-  const db = ensureTcgdexIndex();
-  if (!db) return [];
-  return db
-    .prepare(
-      `SELECT print_key AS printKey, set_id AS setId,
-              local_id AS localId, provider_id AS providerId,
-              image_base_url AS imageBaseUrl
-         FROM prints
-        WHERE image_base_url IS NOT NULL
-          AND TRIM(image_base_url) != ''
-        ORDER BY set_id, CAST(local_id AS INTEGER), local_id`,
-    )
-    .all() as Omit<TcgdexPrintRow, "printed">[];
 }
 
 /**
@@ -964,9 +944,7 @@ export function listTcgdexCatalogueBrowsePage(
   const offset = Math.max(0, Math.floor(opts.offset));
   const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
   const params: SQLInputValue[] = [];
-  const where: string[] = [
-    `t.lang IN (${langs.map(() => "?").join(",")})`,
-  ];
+  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
   params.push(...langs);
 
   if (opts.printedOnly) {
@@ -1218,6 +1196,47 @@ export function listTcgdexPrintsMissingArtWithLocaleCdn(opts: {
   }
 }
 
+export type TcgdexLangImageBase = {
+  setId: string;
+  localId: string;
+  lang: string;
+  imageBaseUrl: string;
+};
+
+/**
+ * (tirage, langue) dont la langue a sa propre image sur le CDN TCGdex :
+ * `print_assets.source_url` pointe sur `assets.tcgdex.net/<lang>/`. Le
+ * miroir de faces ne demande que ceux-là — les autres langues répondent 404
+ * (×6 URL candidates), et cette rafale à chaque Sync faisait couper le CDN.
+ */
+export function listTcgdexLangImageBases(
+  langs: readonly string[],
+  dbPath?: string,
+): TcgdexLangImageBase[] {
+  const wanted = [
+    ...new Set(langs.map((l) => l.trim().toLowerCase()).filter(Boolean)),
+  ];
+  if (wanted.length === 0) return [];
+  const pathToDb = dbPath ?? tcgdexDbPath();
+  if (!existsSync(pathToDb)) return [];
+  const db = openTcgdexSqliteRead(pathToDb);
+  try {
+    return db
+      .prepare(
+        `SELECT p.set_id AS setId, p.local_id AS localId,
+                LOWER(a.lang) AS lang, TRIM(a.source_url) AS imageBaseUrl
+           FROM print_assets a
+           JOIN prints p ON p.print_key = a.print_key
+          WHERE LOWER(a.lang) IN (${wanted.map(() => "?").join(", ")})
+            AND a.source_url LIKE '%://assets.tcgdex.net/' || LOWER(a.lang) || '/%'
+          ORDER BY p.set_id, CAST(p.local_id AS INTEGER), p.local_id, LOWER(a.lang)`,
+      )
+      .all(...wanted) as TcgdexLangImageBase[];
+  } finally {
+    db.close();
+  }
+}
+
 /** JA printed titles still without any CDN base (for CDN HEAD backfill). */
 export function listTcgdexJaPrintsMissingImageBase(opts?: {
   dbPath?: string;
@@ -1249,9 +1268,7 @@ export function listTcgdexJaPrintsMissingImageBase(opts?: {
        ORDER BY LOWER(p.set_id), CAST(p.local_id AS INTEGER), p.local_id
        ${lim != null ? "LIMIT ?" : ""}
     `;
-    return (
-      lim != null ? db.prepare(sql).all(lim) : db.prepare(sql).all()
-    ) as {
+    return (lim != null ? db.prepare(sql).all(lim) : db.prepare(sql).all()) as {
       printKey: string;
       setId: string;
       localId: string;
@@ -1496,8 +1513,10 @@ export function tcgdexBlockAwareSortKeys(
       const rankA = WITHIN_BLOCK_RANK[tcgdexWithinBlockKind(a, rowA?.name)];
       const rankB = WITHIN_BLOCK_RANK[tcgdexWithinBlockKind(b, rowB?.name)];
       if (rankA !== rankB) return rankA - rankB;
-      const msA = tcgdexReleaseSortKey(rowA?.releasedAt) ?? Number.MAX_SAFE_INTEGER;
-      const msB = tcgdexReleaseSortKey(rowB?.releasedAt) ?? Number.MAX_SAFE_INTEGER;
+      const msA =
+        tcgdexReleaseSortKey(rowA?.releasedAt) ?? Number.MAX_SAFE_INTEGER;
+      const msB =
+        tcgdexReleaseSortKey(rowB?.releasedAt) ?? Number.MAX_SAFE_INTEGER;
       if (msA !== msB) return msA - msB;
       return a.localeCompare(b);
     });
@@ -1635,9 +1654,7 @@ export function tcgdexSetDisplayLabel(opts: {
 
   // « Énergies Écarlate et Violet » / « Promos Noir & Blanc » under that
   // serie → short kind label (… — Énergie / … — Promo).
-  const kindStem = setName.match(
-    /^(energies?|énergies?|promos?)\b/i,
-  )?.[1];
+  const kindStem = setName.match(/^(energies?|énergies?|promos?)\b/i)?.[1];
   if (
     kindStem ||
     tcgdexWithinBlockKind(opts.setId) === "energy" ||
@@ -1646,10 +1663,16 @@ export function tcgdexSetDisplayLabel(opts: {
     const withoutSerie = setName
       .replace(new RegExp(`${escapeRegExpLiteral(serie)}\\s*$`, "i"), "")
       .trim();
-    if (/^(energies?|énergies?)$/i.test(withoutSerie) || (!withoutSerie && tcgdexWithinBlockKind(opts.setId) === "energy")) {
+    if (
+      /^(energies?|énergies?)$/i.test(withoutSerie) ||
+      (!withoutSerie && tcgdexWithinBlockKind(opts.setId) === "energy")
+    ) {
       return `${serie} — Énergie`;
     }
-    if (/^promos?$/i.test(withoutSerie) || (!withoutSerie && tcgdexWithinBlockKind(opts.setId) === "promo")) {
+    if (
+      /^promos?$/i.test(withoutSerie) ||
+      (!withoutSerie && tcgdexWithinBlockKind(opts.setId) === "promo")
+    ) {
       return `${serie} — Promo`;
     }
     if (kindStem && /^(energies?|énergies?|promos?)$/i.test(withoutSerie)) {
@@ -1720,12 +1743,11 @@ function isBlockEponymousSet(foldedName: string, foldedSerie: string): boolean {
  */
 export function polishTcgdexSetName(
   name: string,
-  opts: { eraKey?: string | null; setId?: string | null } | string | null = null,
+  opts:
+    { eraKey?: string | null; setId?: string | null } | string | null = null,
 ): string {
   const eraKey =
-    typeof opts === "string" || opts == null
-      ? opts
-      : (opts.eraKey ?? null);
+    typeof opts === "string" || opts == null ? opts : (opts.eraKey ?? null);
   const setId =
     typeof opts === "string" || opts == null ? null : (opts.setId ?? null);
 
@@ -1765,10 +1787,7 @@ export function polishTcgdexSetName(
   }
 
   // `MEP Black Star Promos` / `SVP Black Star Promos` → le code est déjà le bloc.
-  out = out.replace(
-    /^[A-Za-z0-9]{2,6}\s+(Black Star Promos)$/i,
-    "$1",
-  );
+  out = out.replace(/^[A-Za-z0-9]{2,6}\s+(Black Star Promos)$/i, "$1");
 
   out = out
     .replace(/\bKit\s+dresseur\b/gi, "Kit du Dresseur")
@@ -1808,10 +1827,7 @@ export function tcgdexEraSerieForKey(
 }
 
 function foldLabel(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
 /**

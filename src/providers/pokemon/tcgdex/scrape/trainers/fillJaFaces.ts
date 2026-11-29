@@ -5,7 +5,7 @@
  * (`resultAPI.php?pg=`) + detail collector numbers (`001 / 051`). Limitless /
  * TCGdex omit many BW–XY JP scans that the Trainers CDN still hosts.
  */
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -151,7 +151,10 @@ export async function listTrainersProductCards(
   const first = await fetchTrainersProductPage(pg, 1, opts);
   if (!first?.cardList?.length) return [];
   const out = [...first.cardList];
-  const maxPage = Math.max(1, Math.min(first.maxPage ?? 1, opts?.maxPages ?? 40));
+  const maxPage = Math.max(
+    1,
+    Math.min(first.maxPage ?? 1, opts?.maxPages ?? 40),
+  );
   for (let page = 2; page <= maxPage; page += 1) {
     const payload = await fetchTrainersProductPage(pg, page, opts);
     if (!payload?.cardList?.length) break;

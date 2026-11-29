@@ -6,6 +6,7 @@ import { presentItemFromStorage } from "@/core/collect/present";
 import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQuery";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
+import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
 
 export async function POST(
   req: NextRequest,
@@ -44,10 +45,16 @@ export async function POST(
         return NextResponse.json({ error: "Access denied" }, { status: 403 });
       }
 
+      // `reset: true` : refaire la recherche entièrement — la fiche est
+      // détachée et la mémoire des sources oubliée avant le rafraîchissement.
+      const reset = body.reset === true;
+      if (reset) await resetItemMetadata(item.id);
+
       const lookupQuery = resolveItemMetadataLookupQuery({
         name: item.name,
         barcode: item.barcode,
-        metadataTitle: item.metadata?.title,
+        // Après un reset, l'ancien titre fusionné ne doit pas guider la recherche.
+        metadataTitle: reset ? null : item.metadata?.title,
         explicitQuery:
           typeof body.lookupQuery === "string" ? body.lookupQuery : undefined,
       });
@@ -59,9 +66,9 @@ export async function POST(
           shelfType: item.shelf.type,
           barcode: item.barcode,
           shelfName: item.shelf.name,
-          clearRemoteCover: Boolean(
-            item.imageUrl && item.imageUrl.startsWith("http"),
-          ),
+          clearRemoteCover:
+            !reset &&
+            Boolean(item.imageUrl && item.imageUrl.startsWith("http")),
           bypassMetadataCache: true,
           forceRefresh: true,
         });

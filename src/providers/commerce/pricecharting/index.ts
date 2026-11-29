@@ -1,7 +1,10 @@
 import type { BarcodeLookupType } from "@/types/providerModule";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
-import { matchPrimaryBarcode } from "@/core/catalog/matchContext";
+import {
+  matchLookupTitles,
+  matchPrimaryBarcode,
+} from "@/core/catalog/matchContext";
 import {
   probeBarcodeMetadataSamples,
   rawProbe,
@@ -318,7 +321,9 @@ async function refreshPriceChartingOffers(ctx: BarcodePriceRefreshContext) {
     fallbackPlatform,
     ctx.isPal,
     ctx.isClassics,
-    { mediaType },
+    // Titres déjà connus de l'objet : départagent les épisodes d'une série
+    // cherchée dans une autre langue (même règle que la fiche).
+    { mediaType, knownTitles: matchLookupTitles(ctx) },
   );
   if (!result) return [];
   return priceChartingScanOffers(result);

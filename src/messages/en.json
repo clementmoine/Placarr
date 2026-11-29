@@ -899,6 +899,13 @@
       "rejected": "Suggestion dismissed",
       "reverted": "Link undone",
       "failed": "Could not change the catalogue link"
+    },
+    "resetMetadata": {
+      "action": "Reset",
+      "hint": "Redo the search from scratch, keeping nothing from the current record",
+      "title": "Reset this record?",
+      "description": "The search starts over from the item's name: what sources had found (description, titles, links, observed prices, remembered records) is forgotten and searched again. Your input stays: name, barcode, condition, purchase price, uploaded photos, chosen Front, Back and Spine.",
+      "confirm": "Reset"
     }
   },
   "sorting": {

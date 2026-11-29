@@ -899,6 +899,13 @@
       "rejected": "Proposition écartée",
       "reverted": "Lien annulé",
       "failed": "Impossible de modifier le lien catalogue"
+    },
+    "resetMetadata": {
+      "action": "Réinitialiser",
+      "hint": "Refaire la recherche entièrement, sans rien reprendre de la fiche actuelle",
+      "title": "Réinitialiser la fiche ?",
+      "description": "La recherche repart de zéro avec le nom de l'objet : ce que les sources avaient trouvé (description, titres, liens, prix constatés, fiches mémorisées) est oublié puis recherché à nouveau. Ta saisie reste : nom, code-barres, état, prix d'achat, photos envoyées, Face, Dos et Tranche choisis.",
+      "confirm": "Réinitialiser"
     }
   },
   "sorting": {

@@ -15,6 +15,7 @@ import {
   parseFrenchPriceCents,
   parseIqitRenderedProducts,
   parsePrestashopProductPageBarcode,
+  parsePrestashopProductPageDescription,
   parsePrestashopShortDescription,
   pickPrestashopCoverUrl,
   resolvePrestashopSearchProductBarcode,
@@ -95,20 +96,28 @@ export function parsePrestashopGallery(html: string): string[] {
   return images;
 }
 
-/** Récupère la galerie produit en chargeant la page (chemin métadonnée only). */
-export async function fetchPrestashopGallery(
-  productUrl: string,
-): Promise<string[]> {
-  if (!productUrl || !/^https?:\/\//i.test(productUrl)) return [];
+/**
+ * Charge la page produit une fois (chemin métadonnée only) : galerie et
+ * description longue, que la recherche ne renvoie pas.
+ */
+export async function fetchPrestashopProductPage(productUrl: string): Promise<{
+  gallery: string[];
+  description?: string;
+}> {
+  if (!productUrl || !/^https?:\/\//i.test(productUrl)) return { gallery: [] };
   try {
     const response = await fetchGetWithFlareFallback(productUrl, {
       headers: HTML_HEADERS,
       timeout: 10000,
       validateStatus: (status) => status >= 200 && status < 400,
     });
-    return parsePrestashopGallery(String(response.data));
+    const html = String(response.data);
+    return {
+      gallery: parsePrestashopGallery(html),
+      description: parsePrestashopProductPageDescription(html),
+    };
   } catch {
-    return [];
+    return { gallery: [] };
   }
 }
 

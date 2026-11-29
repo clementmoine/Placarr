@@ -23,7 +23,7 @@ import type {
 } from "@/types/metadataObservation";
 
 import {
-  fetchPrestashopGallery,
+  fetchPrestashopProductPage,
   mapPrestashopSearchProduct,
   prestashopImageId,
   PrestashopAccessDeniedError,
@@ -280,8 +280,12 @@ async function acceptPrestashopCatalogProduct(
     return null;
   }
 
-  const galleryImages = await fetchPrestashopGallery(product.productUrl);
-  return mapPrestashopMetadata(product, config.label, galleryImages, {
+  const page = await fetchPrestashopProductPage(product.productUrl);
+  // Description courte vide (fréquent) : la description longue de la page.
+  const withDescription = product.description
+    ? product
+    : { ...product, description: page.description };
+  return mapPrestashopMetadata(withDescription, config.label, page.gallery, {
     shelfName: input.shelfName,
   });
 }

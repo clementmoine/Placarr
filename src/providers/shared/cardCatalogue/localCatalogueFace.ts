@@ -84,11 +84,7 @@ export function resolveCatalogueLocalArtUrl(
     return { artUrl: "", artFile: null, missingArt: true };
   }
   return {
-    artUrl: assetsCardUrl(
-      input.packId,
-      { set, lang, card },
-      artFile,
-    ),
+    artUrl: assetsCardUrl(input.packId, { set, lang, card }, artFile),
     artFile,
     missingArt: false,
   };

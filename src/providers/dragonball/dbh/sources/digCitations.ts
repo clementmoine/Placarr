@@ -64,13 +64,9 @@ const MARKETPLACE_SEALED_DIG_FILES = [
 
 let namekCache: NamekDigFile | null | undefined;
 let fullaheadBySlug:
-  | Map<string, { label: string; url: string }>
-  | null
-  | undefined;
+  Map<string, { label: string; url: string }> | null | undefined;
 let marketplaceBySlug:
-  | Map<string, { label: string; url: string }>
-  | null
-  | undefined;
+  Map<string, { label: string; url: string }> | null | undefined;
 
 export function resetDbhDigCitationCaches(): void {
   namekCache = undefined;
@@ -101,7 +97,9 @@ function loadNamekDig(): NamekDigFile | null {
       namekCache = null;
       return null;
     }
-    const raw = JSON.parse(readFileSync(namekDigPath(), "utf8")) as NamekDigFile;
+    const raw = JSON.parse(
+      readFileSync(namekDigPath(), "utf8"),
+    ) as NamekDigFile;
     namekCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     namekCache = null;
@@ -141,7 +139,7 @@ function loadFullaheadBySlug(): Map<string, { label: string; url: string }> {
         const slug = slugRaw.trim().toLowerCase();
         if (!slug || map.has(slug)) continue;
         const isBox = /-box$/i.test(slug);
-        const url = isBox ? boxUrl ?? packUrl : packUrl ?? boxUrl;
+        const url = isBox ? (boxUrl ?? packUrl) : (packUrl ?? boxUrl);
         if (!url) continue;
         map.set(slug, {
           label: `Canal — ${title} (Full Ahead)`,
@@ -254,7 +252,10 @@ export function dbhSealedDistributionCitation(
 }
 
 function normalizeBattleId(raw: string): string {
-  return raw.trim().toUpperCase().replace(/^UGMPS-0*/, "UGMPS-");
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/^UGMPS-0*/, "UGMPS-");
 }
 
 /** UGMPS-01…06 battle cards from the Namek starter dig. */
@@ -305,8 +306,7 @@ export function dbhPrintFacts(
     (entry) => entry.id === "retail-structure",
   );
   const claim = retail?.finding?.trim() || "";
-  const storyUrl =
-    sanitizePublicCitationUrl(retail?.url) ?? insert.url;
+  const storyUrl = sanitizePublicCitationUrl(retail?.url) ?? insert.url;
   if (claim && storyUrl) {
     facts.push({
       kind: "story",

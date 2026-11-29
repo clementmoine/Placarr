@@ -1,9 +1,4 @@
-import {
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -146,7 +141,9 @@ describe("rebuildPokemonCardsIndex", () => {
   });
 
   it("joins live_cards titles onto matching stems (and EN fallback)", () => {
-    const tmp = mkdtempSync(path.join(os.tmpdir(), "placarr-poke-index-names-"));
+    const tmp = mkdtempSync(
+      path.join(os.tmpdir(), "placarr-poke-index-names-"),
+    );
     process.env.PLACARR_DATA_DIR = tmp;
 
     const frDir = path.join(tmp, "pokemon", "cards", "sv1", "fr", "019");

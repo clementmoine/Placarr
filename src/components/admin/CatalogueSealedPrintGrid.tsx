@@ -25,7 +25,9 @@ export function sealedPrintQty(print: SealedPrintLink): number {
   return print.qty != null && print.qty > 0 ? Math.floor(print.qty) : 1;
 }
 
-export function sealedPrintCopyCount(prints: readonly SealedPrintLink[]): number {
+export function sealedPrintCopyCount(
+  prints: readonly SealedPrintLink[],
+): number {
   return prints.reduce((n, print) => n + sealedPrintQty(print), 0);
 }
 
@@ -74,8 +76,10 @@ function SealedPrintThumb({
           width: "4.5rem",
           height: "6.3rem",
           // Room for the offset stack so it doesn't clip neighbours.
-          paddingRight: stackDepth > 1 ? `${(stackDepth - 1) * 3}px` : undefined,
-          paddingBottom: stackDepth > 1 ? `${(stackDepth - 1) * 3}px` : undefined,
+          paddingRight:
+            stackDepth > 1 ? `${(stackDepth - 1) * 3}px` : undefined,
+          paddingBottom:
+            stackDepth > 1 ? `${(stackDepth - 1) * 3}px` : undefined,
         }}
         title={[
           label,
@@ -193,7 +197,9 @@ function SealedPrintThumb({
 
 function isHoloish(finish: string): boolean {
   const n = finish.trim().toLowerCase();
-  return n === "holo" || n === "foil" || n.includes("holo") || n.includes("foil");
+  return (
+    n === "holo" || n === "foil" || n.includes("holo") || n.includes("foil")
+  );
 }
 
 /**
@@ -275,10 +281,7 @@ export function CatalogueSealedContainedGrid({
   onSelectProduct?: (product: CatalogueSealedContainedProduct) => void;
 }) {
   if (products.length === 0) return null;
-  const copies = products.reduce(
-    (n, row) => n + sealedProductQty(row.qty),
-    0,
-  );
+  const copies = products.reduce((n, row) => n + sealedProductQty(row.qty), 0);
 
   return (
     <section className="space-y-2">
@@ -323,16 +326,12 @@ export function CatalogueSealedContainedGrid({
                   "relative mx-auto",
                   clickable &&
                     "cursor-pointer rounded-md ring-offset-background transition hover:ring-2 hover:ring-ring/60",
-                  !clickable &&
-                    onSelectProduct &&
-                    "opacity-70",
+                  !clickable && onSelectProduct && "opacity-70",
                 )}
                 role={clickable ? "button" : undefined}
                 tabIndex={clickable ? 0 : undefined}
                 onClick={
-                  clickable
-                    ? () => onSelectProduct?.(product)
-                    : undefined
+                  clickable ? () => onSelectProduct?.(product) : undefined
                 }
                 onKeyDown={
                   clickable

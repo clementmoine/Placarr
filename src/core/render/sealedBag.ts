@@ -152,8 +152,7 @@ export function sealedBagOuterAspect(opts: {
    */
   faceAspect?: string | number | null;
 }): string | null {
-  const wants =
-    Boolean(opts.sealedBag) || isSealedFinish(opts.finish);
+  const wants = Boolean(opts.sealedBag) || isSealedFinish(opts.finish);
   if (!wants) return null;
   const face =
     typeof opts.faceAspect === "number"

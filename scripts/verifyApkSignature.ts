@@ -9,9 +9,7 @@ import path from "node:path";
 import { LORCANA_EFFECT_PACK_ID } from "@/effects/lorcana";
 import { POKEMON_EFFECT_PACK_ID } from "@/effects/pokemon";
 import { packApksDir } from "@/lib/packPaths";
-import {
-  APK_SIGNER_CERT_SHA256 as PINS,
-} from "@/lib/admin/apkStoreFetch";
+import { APK_SIGNER_CERT_SHA256 as PINS } from "@/lib/admin/apkStoreFetch";
 import { verifyApkSignature } from "@/lib/admin/apkSignature";
 
 function main() {

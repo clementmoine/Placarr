@@ -80,9 +80,7 @@ function normalizeEntry(
       sealed: (raw.targets?.sealed ?? [])
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean),
-      prints: (raw.targets?.prints ?? [])
-        .map((s) => s.trim())
-        .filter(Boolean),
+      prints: (raw.targets?.prints ?? []).map((s) => s.trim()).filter(Boolean),
     },
   };
 }

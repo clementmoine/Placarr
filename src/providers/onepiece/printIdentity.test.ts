@@ -3,10 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  formatOnepieceReference,
-  onepiecePrintKey,
-} from "./printIdentity";
+import { formatOnepieceReference, onepiecePrintKey } from "./printIdentity";
 import {
   buildOnepiecePrintWrites,
   parsePunkRecordsCardsById,
@@ -50,9 +47,7 @@ describe("parsePunkRecordsCardsById", () => {
     const cards = parsePunkRecordsCardsById(SAMPLE);
     expect(cards).toHaveLength(2);
     expect(cards[0]!.cardId).toBe("EB01-009_p1");
-    expect(cards[0]!.name).toBe(
-      "Arrête de discuter et viens avec nous !!",
-    );
+    expect(cards[0]!.name).toBe("Arrête de discuter et viens avec nous !!");
     expect(cards[1]!.cardId).toBe("OP01-001");
   });
 

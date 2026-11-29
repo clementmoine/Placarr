@@ -31,14 +31,8 @@ import {
   recordFaceDecision,
 } from "../disk/faceChoice";
 import { promoteBestFace } from "../disk/fetchFaces";
-import {
-  DBS_CG_PACK_ID,
-  dbsCgCardFolder,
-} from "../indexStore";
-import {
-  formatDbsCollectorNumber,
-  parseDbsCollectorNumber,
-} from "../identity";
+import { DBS_CG_PACK_ID, dbsCgCardFolder } from "../indexStore";
+import { formatDbsCollectorNumber, parseDbsCollectorNumber } from "../identity";
 
 export const DBS_CG_ARENA_REPO =
   "https://github.com/vitorjcorreia/Dragon-Ball-Masters-Arena.git";
@@ -356,7 +350,9 @@ export function ensureArenaClone(opts: EnsureArenaCloneOptions = {}): boolean {
       return true;
     }
     if (recoverArenaMastersSupersetFromPartials(dest)) {
-      console.log("── arena : dump local complété via partial, on range tel quel");
+      console.log(
+        "── arena : dump local complété via partial, on range tel quel",
+      );
       return true;
     }
     console.warn(

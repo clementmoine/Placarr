@@ -393,8 +393,11 @@ export function mergeDbscardsTokensIntoCatalog(): {
   if (!tokens.length) {
     return { added: 0, printCount: current.prints.length };
   }
-  const { prints: tokenPrints, titles: tokenTitles, assets: tokenAssets } =
-    rowsFromCards(tokens);
+  const {
+    prints: tokenPrints,
+    titles: tokenTitles,
+    assets: tokenAssets,
+  } = rowsFromCards(tokens);
   const known = new Set(current.prints.map((p) => p.printKey));
   const prints: DbsPrintRow[] = [...current.prints];
   const titles: DbsTitleRow[] = [...current.titles];

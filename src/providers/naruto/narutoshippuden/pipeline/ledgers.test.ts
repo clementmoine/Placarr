@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildShippudenFromLedgers, readShippudenChecklist, readShippudenLedgers, releaseForNumber, shippudenPrintKey } from "./ledgers";
+import {
+  buildShippudenFromLedgers,
+  readShippudenChecklist,
+  readShippudenLedgers,
+  releaseForNumber,
+  shippudenPrintKey,
+} from "./ledgers";
 
 // —— buildFromLedgers ——
 {
@@ -12,7 +18,6 @@ import { buildShippudenFromLedgers, readShippudenChecklist, readShippudenLedgers
    * autre jeu. Ici la confusion n'est plus possible, mais les gardes restent :
    * c'est leur numérotation repartant de 1 qui rendait la confusion facile.
    */
-
 
   describe("registres du 疾風伝", () => {
     const [maku, gaku, noihjp] = readShippudenLedgers();
@@ -42,11 +47,15 @@ import { buildShippudenFromLedgers, readShippudenChecklist, readShippudenLedgers
 
     it("names 第五幕・第六幕 from noihjp (shi/mju/msa)", () => {
       expect(noihjp.cards.length).toBe(116);
-      expect(noihjp.cards.find((row) => row.number === "shi0144")).toMatchObject({
+      expect(
+        noihjp.cards.find((row) => row.number === "shi0144"),
+      ).toMatchObject({
         name: "九尾の狐",
         setCode: "maku5",
       });
-      expect(noihjp.cards.find((row) => row.number === "mju0128")).toMatchObject({
+      expect(
+        noihjp.cards.find((row) => row.number === "mju0128"),
+      ).toMatchObject({
         name: "模擬戦闘訓練",
         setCode: "maku6",
       });

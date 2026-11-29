@@ -160,8 +160,7 @@ export function listSiblingFaceBasenames(
   try {
     return readdirSync(dir)
       .filter(
-        (name) =>
-          prefix.test(name) && /\.(webp|jpg|jpeg|png|gif)$/i.test(name),
+        (name) => prefix.test(name) && /\.(webp|jpg|jpeg|png|gif)$/i.test(name),
       )
       .sort((a, b) => a.localeCompare(b));
   } catch {

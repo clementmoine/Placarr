@@ -140,9 +140,7 @@ const SLUG_SET_IDS: Record<string, string> = {
   gateway: "gateway1",
 };
 
-export function officialSiteHomeUrl(
-  locale = OFFICIAL_SITE_LOCALE,
-): string {
+export function officialSiteHomeUrl(locale = OFFICIAL_SITE_LOCALE): string {
   return `${OFFICIAL_SITE_ORIGIN}/${locale}/`;
 }
 
@@ -219,7 +217,10 @@ export function parseOfficialSpoilerTitle(alt: string): string | null {
   // Une vraie carte spoile un personnage / sort : tiret version ou nom composé.
   if (!/[–—-]/.test(title) && title.split(/\s+/).length < 2) return null;
   // Collage fréquent `Aurora -Delightful` → espace après tiret.
-  title = title.replace(/\s*([–—-])\s*/g, " - ").replace(/\s+/g, " ").trim();
+  title = title
+    .replace(/\s*([–—-])\s*/g, " - ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (title.length < 4 || title.length > 120) return null;
   return title;
 }
@@ -270,11 +271,13 @@ export function persistOfficialSitePagesDurable(
   return dest;
 }
 
-export function promoteOfficialSiteAndPurgeStaging(opts: {
-  packId?: string;
-  pages?: readonly OfficialProductPage[];
-  force?: boolean;
-} = {}): boolean {
+export function promoteOfficialSiteAndPurgeStaging(
+  opts: {
+    packId?: string;
+    pages?: readonly OfficialProductPage[];
+    force?: boolean;
+  } = {},
+): boolean {
   const packId = opts.packId ?? "lorcana";
   const staging = officialSiteStagingDir(packId);
   const pages =
@@ -310,9 +313,7 @@ function decodeEntities(value: string): string {
     .replace(/&#x([0-9a-f]+);/gi, (_, h: string) =>
       String.fromCharCode(parseInt(h, 16)),
     )
-    .replace(/&#(\d+);/g, (_, n: string) =>
-      String.fromCharCode(Number(n)),
-    )
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
     .replace(/&apos;/g, "'")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
@@ -336,7 +337,10 @@ export function metaPropertyContent(
       new RegExp(`<meta\\b[^>]*\\bproperty=["']${esc}["'][^>]*>`, "i"),
     )?.[0] ??
     html.match(
-      new RegExp(`<meta\\b[^>]*\\bcontent=(["']).*?\\1[^>]*\\bproperty=["']${esc}["'][^>]*>`, "i"),
+      new RegExp(
+        `<meta\\b[^>]*\\bcontent=(["']).*?\\1[^>]*\\bproperty=["']${esc}["'][^>]*>`,
+        "i",
+      ),
     )?.[0];
   if (!tag) return null;
   const m = /\bcontent=(["'])([\s\S]*?)\1/i.exec(tag);
@@ -419,9 +423,7 @@ export function isDecorativeHeroImage(alt: string, url: string): boolean {
     return true;
   }
   if (
-    /giftbox_headers?|_1920x1080|_1080x1375|_1080x1350|\/headers?\//i.test(
-      url,
-    )
+    /giftbox_headers?|_1920x1080|_1080x1375|_1080x1350|\/headers?\//i.test(url)
   ) {
     return true;
   }
@@ -446,7 +448,10 @@ export function packshotQuality(alt: string, url: string): number {
     Penalize wordmarks / teasers — but IQ3 box art lives under `…/logo/en_….png`
     with alt « great hunny rescue », so only punish when alt/filename say logo.
   */
-  if (/\blogo\b/i.test(alt) || /(?:^|[_/-])logo(?:[_./-]|$)/i.test(url.split("/").pop() ?? "")) {
+  if (
+    /\blogo\b/i.test(alt) ||
+    /(?:^|[_/-])logo(?:[_./-]|$)/i.test(url.split("/").pop() ?? "")
+  ) {
     score -= 40;
   }
   if (/teaser|double[-_]?teaser/i.test(hay)) score -= 40;
@@ -495,7 +500,12 @@ export function parseOfficialProductContents(
   const identity = `${opts.slug} ${opts.title ?? ""}`.toLowerCase();
   const blob = bullets.join(" ").toLowerCase();
   let trusted = bullets.length > 0;
-  if (trusted && /elsa/.test(identity) && /mickey|tinker\s*bell/.test(blob) && !/elsa/.test(blob)) {
+  if (
+    trusted &&
+    /elsa/.test(identity) &&
+    /mickey|tinker\s*bell/.test(blob) &&
+    !/elsa/.test(blob)
+  ) {
     trusted = false;
   }
   if (
@@ -544,20 +554,15 @@ export function parseOfficialProductContents(
   if (ready) {
     declaredFromDecks = Number(ready[1]) * Number(ready[2]);
   }
-  const reward =
-    /(\d+)\s+reward packs?\s*\((\d+)\s+cards?\s+each\)/i.exec(
-      trusted ? blob : plain,
-    );
+  const reward = /(\d+)\s+reward packs?\s*\((\d+)\s+cards?\s+each\)/i.exec(
+    trusted ? blob : plain,
+  );
   if (reward) {
     declaredFromDecks =
       (declaredFromDecks ?? 0) + Number(reward[1]) * Number(reward[2]);
   }
 
-  if (
-    packsContained == null &&
-    !bullets.length &&
-    declaredFromDecks == null
-  ) {
+  if (packsContained == null && !bullets.length && declaredFromDecks == null) {
     return null;
   }
   return {
@@ -791,15 +796,12 @@ export function parseOfficialProductPage(
   opts: { sourceUrl?: string; locale?: string; lang?: string } = {},
 ): OfficialProductPage {
   const locale = opts.locale ?? OFFICIAL_SITE_LOCALE;
-  const lang =
-    opts.lang ?? officialSiteLocaleToLang(locale);
+  const lang = opts.lang ?? officialSiteLocaleToLang(locale);
   const imgs: { alt: string; url: string }[] = [];
   for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
     const tag = match[0];
     const src = tag.match(/\bsrc=["']([^"']+)["']/i)?.[1];
-    const alt = decodeEntities(
-      tag.match(/\balt=["']([^"']*)["']/i)?.[1] ?? "",
-    );
+    const alt = decodeEntities(tag.match(/\balt=["']([^"']*)["']/i)?.[1] ?? "");
     const url = src ? absUrl(src) : null;
     if (!url) continue;
     imgs.push({ alt, url });
@@ -808,9 +810,7 @@ export function parseOfficialProductPage(
   const allUrls = imgs.map((i) => i.url);
   const setId = inferOfficialSetId(slug, allUrls);
 
-  const logoCandidates = imgs.filter((img) =>
-    isSetWordmark(img.alt, img.url),
-  );
+  const logoCandidates = imgs.filter((img) => isSetWordmark(img.alt, img.url));
   const logo = pickPreferredLogo(logoCandidates, setId);
 
   const spoilers: OfficialSpoilerCard[] = [];
@@ -841,7 +841,11 @@ export function parseOfficialProductPage(
     if (!kind) continue;
     // Skip tiny card / glimmer art (déjà couvert ci-dessus ; ce filet évite
     // qu'un alt produit ambigu tombe en packshot).
-    if (/\/cards\/|\/glimmers\/|\/vinelings\/|card-reveal|first-look/i.test(img.url))
+    if (
+      /\/cards\/|\/glimmers\/|\/vinelings\/|card-reveal|first-look/i.test(
+        img.url,
+      )
+    )
       continue;
     /*
       Une variante par kind×langue — une page EN liste souvent en/de/it box
@@ -871,7 +875,9 @@ export function parseOfficialProductPage(
 
   // Title: og:title first, but never keep a truncated apostrophe cut
   // (`Illumineer` from `Illumineer's Quest…`). Prefer the longer <title>.
-  const ogTitle = cleanOfficialProductTitle(metaPropertyContent(html, "og:title"));
+  const ogTitle = cleanOfficialProductTitle(
+    metaPropertyContent(html, "og:title"),
+  );
   const docTitle = cleanOfficialProductTitle(
     html.match(/<title[^>]*>([^<]+)/i)?.[1] ?? null,
   );
@@ -947,15 +953,17 @@ export type OfficialSiteHarvest = {
 /**
  * Home + chaque page produit (toutes les locales catalogue) → staging + ledger.
  */
-export async function harvestOfficialLorcanaSite(opts: {
-  force?: boolean;
-  stagingDir?: string;
-  delayMs?: number;
-  limit?: number;
-  locales?: readonly string[];
-  onProgress?: (message: string) => void;
-  packId?: string;
-} = {}): Promise<OfficialSiteHarvest> {
+export async function harvestOfficialLorcanaSite(
+  opts: {
+    force?: boolean;
+    stagingDir?: string;
+    delayMs?: number;
+    limit?: number;
+    locales?: readonly string[];
+    onProgress?: (message: string) => void;
+    packId?: string;
+  } = {},
+): Promise<OfficialSiteHarvest> {
   const packId = opts.packId ?? "lorcana";
   const staging = opts.stagingDir ?? officialSiteStagingDir(packId);
 
@@ -1100,8 +1108,7 @@ export async function harvestOfficialLorcanaSite(opts: {
 
       for (const [i, shot] of parsed.packshots.entries()) {
         if (!shot.kind) continue;
-        const shotLang =
-          inferLangFromPackshotUrl(shot.url) ?? lang;
+        const shotLang = inferLangFromPackshotUrl(shot.url) ?? lang;
         const ext =
           path.extname(new URL(shot.url).pathname).replace(/\.png$/i, ".png") ||
           ".png";

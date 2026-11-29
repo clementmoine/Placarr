@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { shippudenAct, shippudenFormat, shippudenSchoolLine, shippudenSealedReleases } from "./sealed";
+import {
+  shippudenAct,
+  shippudenFormat,
+  shippudenSchoolLine,
+  shippudenSealedReleases,
+} from "./sealed";
 
 // —— sealedReleases ——
 {
@@ -27,7 +32,9 @@ import { shippudenAct, shippudenFormat, shippudenSchoolLine, shippudenSealedRele
     it("distingue le distributeur du sachet, malgré le mot commun", () => {
       expect(shippudenFormat("第八幕 ブースターパック")).toBe("booster");
       expect(shippudenFormat("第八幕 自販機ブースター")).toBe("vending");
-      expect(shippudenFormat("第七幕 構築済みスターターセット")).toBe("starter");
+      expect(shippudenFormat("第七幕 構築済みスターターセット")).toBe(
+        "starter",
+      );
       expect(shippudenFormat("カードゲーム Coin＋")).toBe("coin");
     });
 
@@ -38,9 +45,9 @@ import { shippudenAct, shippudenFormat, shippudenSchoolLine, shippudenSealedRele
       expect(
         shippudenFormat("疾風伝 忍者学校ルール スターティングブースター"),
       ).toBe("booster");
-      expect(shippudenSchoolLine("疾風伝 忍者学校ルール スターティングパック")).toBe(
-        true,
-      );
+      expect(
+        shippudenSchoolLine("疾風伝 忍者学校ルール スターティングパック"),
+      ).toBe(true);
     });
   });
 
@@ -54,8 +61,12 @@ import { shippudenAct, shippudenFormat, shippudenSchoolLine, shippudenSealedRele
       c'est ainsi que l'acte 5 manquait.
     */
     it("porte l'acte 5, trouvé seulement par la recherche en katakana", () => {
-      expect(rows.some((r) => r.slug === "booster-shippuden-act5-jp")).toBe(true);
-      expect(rows.some((r) => r.slug === "vending-shippuden-act5-jp")).toBe(true);
+      expect(rows.some((r) => r.slug === "booster-shippuden-act5-jp")).toBe(
+        true,
+      );
+      expect(rows.some((r) => r.slug === "vending-shippuden-act5-jp")).toBe(
+        true,
+      );
     });
 
     it("rend la ligne 疾風伝 depuis le relevé officiel", () => {
@@ -66,7 +77,9 @@ import { shippudenAct, shippudenFormat, shippudenSchoolLine, shippudenSealedRele
         L'acte 1 n'a pas de fiche : il est reconstitué depuis le site de jeu, et
         exiger un JAN de lui reviendrait à en inventer un.
       */
-      const official = rows.filter((r) => r.stagingKind === "carddass-official");
+      const official = rows.filter(
+        (r) => r.stagingKind === "carddass-official",
+      );
       expect(official.every((r) => (r.jan ?? "").length >= 10)).toBe(true);
     });
 
@@ -88,9 +101,9 @@ import { shippudenAct, shippudenFormat, shippudenSchoolLine, shippudenSealedRele
       expect(
         act1.find((r) => r.slug === "vending-shippuden-act1-jp")?.format,
       ).toBe("vending");
-      expect(act1.find((r) => r.slug === "starter-shippuden-act1-jp")?.kind).toBe(
-        "deck",
-      );
+      expect(
+        act1.find((r) => r.slug === "starter-shippuden-act1-jp")?.kind,
+      ).toBe("deck");
     });
 
     /*
@@ -125,9 +138,7 @@ import { shippudenAct, shippudenFormat, shippudenSchoolLine, shippudenSealedRele
       expect(
         rows.every(
           (r) =>
-            !r.setCode ||
-            r.setCode.startsWith("maku") ||
-            r.setCode === "gaku",
+            !r.setCode || r.setCode.startsWith("maku") || r.setCode === "gaku",
         ),
       ).toBe(true);
     });

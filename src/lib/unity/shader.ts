@@ -6,7 +6,11 @@
 import { decompressBlock } from "unityfs-js/decoders/drivers/lz4.js";
 
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
-import { iterClassTrees, loadUnityFs, type LoadedUnityFs } from "@/lib/unity/loadUnityFs";
+import {
+  iterClassTrees,
+  loadUnityFs,
+  type LoadedUnityFs,
+} from "@/lib/unity/loadUnityFs";
 import {
   preferredMetalFragment,
   translateMetalSource,
@@ -159,7 +163,8 @@ function pickFragmentSource(programs: string[]): string | null {
 }
 
 function shaderParsedName(tree: ShaderTypeTree): string {
-  const form = tree.m_ParsedForm as { m_Name?: string; name?: string } | undefined;
+  const form = tree.m_ParsedForm as
+    { m_Name?: string; name?: string } | undefined;
   const alt = tree as ShaderTypeTree & {
     parsedForm?: { name?: string; m_Name?: string };
     name?: string;
@@ -186,7 +191,8 @@ export function extractShaderFragFromTree(
   if (!chosen || chosen.length === 0) return null;
 
   const parsedName = shaderParsedName(tree);
-  const resolveName = options?.resolveName ?? ((input) => shaderNameFromPath(input.parsedName));
+  const resolveName =
+    options?.resolveName ?? ((input) => shaderNameFromPath(input.parsedName));
   const foil = resolveName({ parsedName, chunks });
   if (!foil) return null;
 
@@ -218,7 +224,10 @@ export function extractShaderFragsFromLoaded(
 ): ExtractedShaderFrag[] {
   const out: ExtractedShaderFrag[] = [];
   for (const tree of iterClassTrees(loaded, SHADER_CLASS_ID)) {
-    const extracted = extractShaderFragFromTree(tree as ShaderTypeTree, options);
+    const extracted = extractShaderFragFromTree(
+      tree as ShaderTypeTree,
+      options,
+    );
     if (extracted) out.push(extracted);
   }
   return out;

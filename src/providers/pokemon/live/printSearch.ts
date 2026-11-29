@@ -54,9 +54,7 @@ function checklistPrintsForLanguage(
   if (hit) return hit;
 
   const rows = listTcgdexRowsForLanguage(lang, { includeUnprinted });
-  const presentIds = new Set(
-    rows.map((row) => row.setId.trim().toLowerCase()),
-  );
+  const presentIds = new Set(rows.map((row) => row.setId.trim().toLowerCase()));
   const bySet = new Map<string, PrintCandidate[]>();
   for (const row of rows) {
     const setId = row.setId.trim().toLowerCase();
@@ -116,9 +114,7 @@ export async function listPokemonLivePrintSetsMerged(
     mergePrintSetOptions(local, logos, remote),
   );
   const ids = new Set(merged.map((row) => row.id.toLowerCase()));
-  return merged.filter(
-    (row) => !isLegacyTcgdexTrainerGalleryId(row.id, ids),
-  );
+  return merged.filter((row) => !isLegacyTcgdexTrainerGalleryId(row.id, ids));
 }
 
 export function searchPokemonLivePrints(

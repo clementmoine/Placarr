@@ -107,12 +107,11 @@ export async function bakeCostNumberBadge(
   supersample = PASTE_SPRITE_SUPERSAMPLE,
 ): Promise<Buffer> {
   const layout = opaqueDiscLayout(layoutRgba, layoutW, layoutH);
-  const trimmed =
-    trimOpaqueRgba(spriteRgba, spriteW, spriteH) ?? {
-      rgba: spriteRgba,
-      width: spriteW,
-      height: spriteH,
-    };
+  const trimmed = trimOpaqueRgba(spriteRgba, spriteW, spriteH) ?? {
+    rgba: spriteRgba,
+    width: spriteW,
+    height: spriteH,
+  };
   const scaleX = cardW / layoutW;
   const scaleY = cardH / layoutH;
   const cx = layout ? layout.cx * scaleX : cardW * 0.12;
@@ -197,12 +196,11 @@ export async function bakeCostRingFill(
   const bigW = ringWidth * ss;
   const bigH = ringHeight * ss;
   const fillDraw = drawSize * ss;
-  const trimmed =
-    trimOpaqueRgba(fillRgba, fillWidth, fillHeight) ?? {
-      rgba: fillRgba,
-      width: fillWidth,
-      height: fillHeight,
-    };
+  const trimmed = trimOpaqueRgba(fillRgba, fillWidth, fillHeight) ?? {
+    rgba: fillRgba,
+    width: fillWidth,
+    height: fillHeight,
+  };
 
   const ringBig = await sharp(ringRgba, {
     raw: { width: ringWidth, height: ringHeight, channels: 4 },

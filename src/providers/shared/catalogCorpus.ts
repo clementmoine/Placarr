@@ -43,7 +43,9 @@ export type CatalogCorpusSnapshot = {
 const ADDED_SETS_CAP = 24;
 
 function finiteNumber(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined;
 }
 
 function deltaOrUndef(
@@ -69,9 +71,8 @@ function sqliteTableExists(db: DatabaseSync, table: string): boolean {
 
 function sqliteCount(db: DatabaseSync, table: string): number {
   try {
-    const row = db
-      .prepare(`SELECT COUNT(*) AS n FROM ${table}`)
-      .get() as { n: number } | undefined;
+    const row = db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as
+      { n: number } | undefined;
     return Number(row?.n) || 0;
   } catch {
     return 0;
@@ -209,9 +210,7 @@ export function buildCatalogLastGrowth(input: {
     ...(products != null && products > 0 ? { products } : {}),
     ...(sets != null && sets > 0 ? { sets } : {}),
     ...(cardsDelta != null && cardsDelta !== 0 ? { cardsDelta } : {}),
-    ...(productsDelta != null && productsDelta !== 0
-      ? { productsDelta }
-      : {}),
+    ...(productsDelta != null && productsDelta !== 0 ? { productsDelta } : {}),
     ...(setsDelta != null && setsDelta !== 0 ? { setsDelta } : {}),
     ...(addedSets.length ? { addedSets } : {}),
   };

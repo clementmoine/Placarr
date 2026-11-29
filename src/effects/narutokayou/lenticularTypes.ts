@@ -13,13 +13,7 @@ import {
  * crop + tilt); single-panel types keep the house `flare` sheen.
  */
 export type KayouLenticularTypeId =
-  | "hr-2x2"
-  | "hr-3x2"
-  | "hr-3x1"
-  | "hr-2x1"
-  | "bp"
-  | "mr"
-  | "holo";
+  "hr-2x2" | "hr-3x2" | "hr-3x1" | "hr-2x1" | "bp" | "mr" | "holo";
 
 export type KayouLenticularType = {
   id: KayouLenticularTypeId;

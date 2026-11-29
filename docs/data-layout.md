@@ -88,12 +88,12 @@ Carddass : `card` = id collector (`ni0001`, `nus0097`) ; `set` = série / canal
 
 **URLs de rôle (pas de filename en URL)** :
 
-| Rôle | Forme |
-|------|--------|
-| Face / thumb / illust. B | `/assets/<pack>/prints/{set}-{id}-{lang}/face\|thumb\|face-b` (stem étagère sans finish). **Émis** aujourd’hui par Naruto Carddass ; résolveur HTTP pack-agnostique (emprunt = Carddass seulement). |
-| Scellé face / thumb / dos / logo | `/assets/<pack>/products/{slug}/{lang}/face\|thumb\|back\|logo` — basename sur disque (`art.*` / `back.*` / `logo.*` ; `face.json` audit opt-in), jamais dans l’URL. |
-| Dos pack | `/assets/<pack>/backs/{lang}` |
-| Dos set | `/assets/<pack>/backs/{lang}/sets/{set}` |
+| Rôle                             | Forme                                                                                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Face / thumb / illust. B         | `/assets/<pack>/prints/{set}-{id}-{lang}/face\|thumb\|face-b` (stem étagère sans finish). **Émis** aujourd’hui par Naruto Carddass ; résolveur HTTP pack-agnostique (emprunt = Carddass seulement). |
+| Scellé face / thumb / dos / logo | `/assets/<pack>/products/{slug}/{lang}/face\|thumb\|back\|logo` — basename sur disque (`art.*` / `back.*` / `logo.*` ; `face.json` audit opt-in), jamais dans l’URL.                                |
+| Dos pack                         | `/assets/<pack>/backs/{lang}`                                                                                                                                                                       |
+| Dos set                          | `/assets/<pack>/backs/{lang}/sets/{set}`                                                                                                                                                            |
 
 Le résolveur HTTP choisit le meilleur fichier sur disque (re-rank catalogue /
 Affiche pour les faces ; `back.{lang}.*` / `back.*` pour les dos) et
@@ -103,11 +103,11 @@ expose `X-Placarr-Art-Source` / `X-Placarr-Art-Disk`. SQLite / index : présence
 
 **Héritage art** :
 
-| Couche | Opt-in | Portée |
-|--------|--------|--------|
-| `artBorrowFrom` | chaîne set→set sur le pack | **même locale**. S2–S5 soft-borrow **peers bidirectionnels** puis **S1 en affichage seulement** (deck reprints). Promo / prerelease / S6 / maki empruntent aussi S1. |
-| Sync materialize | `materializePeerRetailFaces` | Copie disque S2↔S5 (peers only, **jamais S1**) pour officialiser les rectos partagés → `owned`. Cibles = checklist FR **+** deck guarantees (ex. Temari NI-114 S2→S4 ; S5→S3 OK). |
-| `localeArt.bestFaceAcrossLocales` | pack / série ; denylist carte via `locale-specific-faces.json` | cross-lang seulement si faces neutres (pas de texte / art identique) |
+| Couche                            | Opt-in                                                         | Portée                                                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `artBorrowFrom`                   | chaîne set→set sur le pack                                     | **même locale**. S2–S5 soft-borrow **peers bidirectionnels** puis **S1 en affichage seulement** (deck reprints). Promo / prerelease / S6 / maki empruntent aussi S1.              |
+| Sync materialize                  | `materializePeerRetailFaces`                                   | Copie disque S2↔S5 (peers only, **jamais S1**) pour officialiser les rectos partagés → `owned`. Cibles = checklist FR **+** deck guarantees (ex. Temari NI-114 S2→S4 ; S5→S3 OK). |
+| `localeArt.bestFaceAcrossLocales` | pack / série ; denylist carte via `locale-specific-faces.json` | cross-lang seulement si faces neutres (pas de texte / art identique)                                                                                                              |
 
 Soft-borrow S1 ≠ materialize : la tuile S2 peut afficher le scan S1
 (`artFallbackFrom`) sans créer `fr/s2/{id}/`. S6 emprunte S5→S1 tant que
@@ -130,8 +130,9 @@ Produits scellés : même contrat sous `products/{slug}/{lang}/` (`art` +
 série est recopié dans chaque SKU (Pokémon / Lorcana déjà un logo par produit ;
 Naruto S1–S5 partagent un GIF — on duplique).
 Documents officiels (rulebooks, set notes, OP) : `documents/{lang}/{kind}/`
-+ `documents/index.json` — Sync harvest depuis curated provider ; admin
-onglet Documents.
+
+- `documents/index.json` — Sync harvest depuis curated provider ; admin
+  onglet Documents.
 
 Titres attestés sans face (BGG EN S1, Coleka FR, Slab-Z JA) : print +
 `langs.*.name` dans `cards-index.json`, pas de dossier vide.
@@ -178,16 +179,16 @@ Voir [provider_supply_modes.md](provider_supply_modes.md) :
 
 **Trous correctibles (régénération incomplète, pas curated) :**
 
-| Artefact                              | Gap                                                                                                                                                                   |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data/pokemon/cards-index.json`       | Rebuild via `rebuildPokemonCardsIndex` — `catalog.refresh` + Catalogue Sync Pokémon                                                                                    |
-| `data/<pack>/products-index.json`     | **Appendix legacy** — tables `products` / `product_contents` dans `catalog.sqlite` = SSOT. Écriture projection encore via `persistSealedProductsIndex` (merge curated) tant que l’admin lit le JSON ; cible = sqlite-only. |
-| `data/<pack>/curated/products-contents.json` | Overlay runtime (graine git ± rebuild Sync). Sync ne réécrit pas `providers/.../curated/products-contents.json`. |
-| `reprintMeta.json` | Régénéré à chaque Sync Pokémon (TCGdex + dump Live) — `liveOwned.json` retiré 2026-11-22                                                                                           |
-| `catalog.refresh` Pokémon/Lorcana     | Identités/scrape + faces index ; foil Unity = Catalogue Extract (admin / worker)                                                                                      |
-| Naruto `curated/sources/*.json`       | Digs / maps d’ids / Wayback durable. **Pas** ledgers crawlés ni cotes. **`apache-index`** → `data/naruto/carddass/logs/` |
-| `data/<pack>/sources/*.json`          | Ledgers syncés (checklists, `observed`, harvests). |
-| `data/<pack>/coleka-prices.json` / `suruga-prices.json` | Cotes marketplace syncées (rejouables). Ancrage printKey via curated. |
+| Artefact                                                | Gap                                                                                                                                                                                                                        |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data/pokemon/cards-index.json`                         | Rebuild via `rebuildPokemonCardsIndex` — `catalog.refresh` + Catalogue Sync Pokémon                                                                                                                                        |
+| `data/<pack>/products-index.json`                       | **Appendix legacy** — tables `products` / `product_contents` dans `catalog.sqlite` = SSOT. Écriture projection encore via `persistSealedProductsIndex` (merge curated) tant que l’admin lit le JSON ; cible = sqlite-only. |
+| `data/<pack>/curated/products-contents.json`            | Overlay runtime (graine git ± rebuild Sync). Sync ne réécrit pas `providers/.../curated/products-contents.json`.                                                                                                           |
+| `reprintMeta.json`                                      | Régénéré à chaque Sync Pokémon (TCGdex + dump Live) — `liveOwned.json` retiré 2026-11-22                                                                                                                                   |
+| `catalog.refresh` Pokémon/Lorcana                       | Identités/scrape + faces index ; foil Unity = Catalogue Extract (admin / worker)                                                                                                                                           |
+| Naruto `curated/sources/*.json`                         | Digs / maps d’ids / Wayback durable. **Pas** ledgers crawlés ni cotes. **`apache-index`** → `data/naruto/carddass/logs/`                                                                                                   |
+| `data/<pack>/sources/*.json`                            | Ledgers syncés (checklists, `observed`, harvests).                                                                                                                                                                         |
+| `data/<pack>/coleka-prices.json` / `suruga-prices.json` | Cotes marketplace syncées (rejouables). Ancrage printKey via curated.                                                                                                                                                      |
 
 Certains corpus **ne grandissent plus** (TCG Bandai arrêté, etc.) : base locale
 terminée sous `data/<pack>/`. Candidat : Naruto CACG FR
@@ -197,10 +198,10 @@ terminée sous `data/<pack>/`. Candidat : Naruto CACG FR
 
 Contrat runtime + sources de vérité (CSS vs WebGL) : [foil_effects.md](foil_effects.md).
 
-| Pack id   | Label   | CSS                       | WebGL            | Sync produit                          |
-| --------- | ------- | ------------------------- | ---------------- | ------------------------------------- |
-| `lorcana` | Lorcana | Site Lorcana (`foil/web`) | App TCG Unity    | Catalogue Extract (admin / worker)    |
-| `pokemon` | Pokémon | Simey → `HoloShader`      | TCG Live CDN/APK | Catalogue Extract (admin / worker)    |
+| Pack id   | Label   | CSS                       | WebGL            | Sync produit                       |
+| --------- | ------- | ------------------------- | ---------------- | ---------------------------------- |
+| `lorcana` | Lorcana | Site Lorcana (`foil/web`) | App TCG Unity    | Catalogue Extract (admin / worker) |
+| `pokemon` | Pokémon | Simey → `HoloShader`      | TCG Live CDN/APK | Catalogue Extract (admin / worker) |
 
 URLs are **`/assets/<pack>/…`**; disk render kit is `data/<pack>/foil/…`, catalogue
 faces are `data/<pack>/cards/…`. Unity dumps write **lossless WebP**.
@@ -224,13 +225,13 @@ Provider ingest lives under `src/providers/<id>/` (see
 [provider_supply_modes.md](provider_supply_modes.md)). **Utilisateur final = admin
 web**, jamais `tsx` métier.
 
-| Path                                     | Role             | Entrypoint / classe                |
-| ---------------------------------------- | ---------------- | ---------------------------------- |
-| `scripts/backgroundWorker.ts`            | Background jobs  | `pnpm worker` — **ops**            |
-| `scripts/providerMappingAudit.ts`        | Mapping audit    | `pnpm providers:audit:mapping` — **dev** |
-| `scripts/record-all-barcode-fixtures.ts` | Barcode fixtures | `pnpm test:record:all` — **dev**  |
-| `scripts/buildTitleIdfIndex.ts`          | Title IDF corpus | `tsx scripts/…` — **dev-only**     |
-| `scripts/refreshSealed*.ts`, `migrate*`, `harvest-*`, `audit*` | One-shots | **dev-only** — densif via Sync admin |
+| Path                                                           | Role             | Entrypoint / classe                      |
+| -------------------------------------------------------------- | ---------------- | ---------------------------------------- |
+| `scripts/backgroundWorker.ts`                                  | Background jobs  | `pnpm worker` — **ops**                  |
+| `scripts/providerMappingAudit.ts`                              | Mapping audit    | `pnpm providers:audit:mapping` — **dev** |
+| `scripts/record-all-barcode-fixtures.ts`                       | Barcode fixtures | `pnpm test:record:all` — **dev**         |
+| `scripts/buildTitleIdfIndex.ts`                                | Title IDF corpus | `tsx scripts/…` — **dev-only**           |
+| `scripts/refreshSealed*.ts`, `migrate*`, `harvest-*`, `audit*` | One-shots        | **dev-only** — densif via Sync admin     |
 
 Pack extracts: in-process via `catalogueExtractRunner` (admin Catalogue Sync /
 worker). Audits locaux optionnels : `tsx src/providers/pokemon/live/audit*.ts` (**dev**).

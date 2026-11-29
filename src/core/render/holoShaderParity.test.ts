@@ -25,17 +25,15 @@ function shaderOf(id: string): HoloShader {
 }
 
 function normalize(value: string | undefined): string {
-  return (
-    (value ?? "")
-      .replace(/\btransparent\b/g, "#0000")
-      .replace(/rgba\(255,\s*255\s*,\s*255\s*,\s*0?\.8\)/g, "#fffc")
-      .replace(/(^|[^\d])0\.(\d)/g, "$1.$2")
-      .replace(/\s+/g, " ")
-      .replace(/\s*,\s*/g, ",")
-      .replace(/\)\s*(?=[a-z])/g, ")")
-      .trim()
-      .toLowerCase()
-  );
+  return (value ?? "")
+    .replace(/\btransparent\b/g, "#0000")
+    .replace(/rgba\(255,\s*255\s*,\s*255\s*,\s*0?\.8\)/g, "#fffc")
+    .replace(/(^|[^\d])0\.(\d)/g, "$1.$2")
+    .replace(/\s+/g, " ")
+    .replace(/\s*,\s*/g, ",")
+    .replace(/\)\s*(?=[a-z])/g, ")")
+    .trim()
+    .toLowerCase();
 }
 
 function normalizeRepeat(value: string | undefined): string {
@@ -106,9 +104,7 @@ describe("Lorcana recipes dump ↔ holoShader", () => {
         expect(normalize(look.backgroundBlendMode)).toBe(
           normalize(decl.backgroundBlendMode),
         );
-        expect(normalize(look.mixBlendMode)).toBe(
-          normalize(decl.mixBlendMode),
-        );
+        expect(normalize(look.mixBlendMode)).toBe(normalize(decl.mixBlendMode));
         expect(normalize(look.filter)).toBe(normalize(decl.filter));
         expect(look.opacity).toBe(decl.opacity);
       });

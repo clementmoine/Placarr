@@ -33,7 +33,9 @@ function remoteSetIdFromProvider(providerId: string, fallback: string): string {
   return fallback;
 }
 
-async function fetchSetDetail(remoteSetId: string): Promise<RawSetDetail | null> {
+async function fetchSetDetail(
+  remoteSetId: string,
+): Promise<RawSetDetail | null> {
   try {
     const response = await httpGet<RawSetDetail>(
       `${API_BASE}/ja/sets/${encodeURIComponent(remoteSetId)}`,

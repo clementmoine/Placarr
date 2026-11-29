@@ -24,7 +24,10 @@ import {
   buildLorcanaCatalogueBrowseRows,
   clearLorcanaCatalogueBrowseCache,
 } from "@/providers/lorcana/lorcanatcg/catalogueBrowse";
-import { lorcanaTcgDbPath, LORCANA_PACK_ID } from "@/providers/lorcana/lorcanatcg/indexStore";
+import {
+  lorcanaTcgDbPath,
+  LORCANA_PACK_ID,
+} from "@/providers/lorcana/lorcanatcg/indexStore";
 import {
   buildDbsCgCatalogueBrowseRows,
   clearDbsCgCatalogueBrowseCache,
@@ -162,9 +165,7 @@ function buildLocalPrintsBrowseRows(
           ? { printed: false }
           : {}),
         missingArt: !artUrl,
-        ...(artLang !== row.lang && artUrl
-          ? { artLocaleFrom: artLang }
-          : {}),
+        ...(artLang !== row.lang && artUrl ? { artLocaleFrom: artLang } : {}),
         languageSpecific,
         kind: "face",
       });

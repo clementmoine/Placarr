@@ -15,9 +15,12 @@ import {
 const STRUCTURAL = { setNames: new Map<string, string>() };
 
 describe("isLorcanaMainCatalogueSetCode", () => {
-  it.each(["1", "13", "Q1", "q2", "Q3"])("keeps %s as main catalogue", (code) => {
-    expect(isLorcanaMainCatalogueSetCode(code)).toBe(true);
-  });
+  it.each(["1", "13", "Q1", "q2", "Q3"])(
+    "keeps %s as main catalogue",
+    (code) => {
+      expect(isLorcanaMainCatalogueSetCode(code)).toBe(true);
+    },
+  );
 
   it.each(["P2", "C2", "Coconut", "p1", ""])(
     "does not treat %s as a main chapter",

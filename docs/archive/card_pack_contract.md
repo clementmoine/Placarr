@@ -34,14 +34,14 @@ dans une abstraction. Aucun garde ne le vérifie — `privateRuntimeDataGuard` e
 65 providers partagent `providerModule`. Les 5 packs cartes ne partagent
 **rien de formel**, et réimplémentent pourtant les mêmes concepts :
 
-| fichier           | packs qui l'ont |
-| ----------------- | --------------- |
-| `pipeline.ts`     | 5/5             |
+| fichier           | packs qui l'ont   |
+| ----------------- | ----------------- |
+| `pipeline.ts`     | 5/5               |
 | `extract.ts`      | 5/5 (ex-`cli.ts`) |
-| `index.ts`        | 5/5             |
-| `indexStore.ts`   | 4/5             |
-| `searchPrints.ts` | 3/5             |
-| `facts.ts`        | 3/5             |
+| `index.ts`        | 5/5               |
+| `indexStore.ts`   | 4/5               |
+| `searchPrints.ts` | 3/5               |
+| `facts.ts`        | 3/5               |
 
 **Pourquoi ça ne converge jamais.** Le code partagé est extrait _à la seconde
 utilisation_, depuis le pack qui en a eu besoin en deuxième. `cardFaces` existe
@@ -83,8 +83,8 @@ fichier déplacé, aucun téléchargement.
 
 | pack            | colonnes                                                   |
 | --------------- | ---------------------------------------------------------- |
-| dragonball/cg          | `image_url, back_url`                                      |
-| dragonball/fw          | `image_url`                                                |
+| dragonball/cg   | `image_url, back_url`                                      |
+| dragonball/fw   | `image_url`                                                |
 | lorcana         | `art, thumb, foil_mask, varnish_mask, second_varnish_mask` |
 | naruto/carddass | `art, thumb, back, source_url, wayback_timestamp`          |
 
@@ -106,7 +106,7 @@ source a servie (voir §4).
 | pokemon         | 214 355  | ~94 000 `art.webp`      | 1 (dump Live)   |
 | lorcana         | 37 898   | ~19 000 `art/thumb.jpg` | 1 (dump Unity)  |
 | naruto/carddass | 844      | ~830                    | 1, sauf 16      |
-| dragonball/cg          | 40 849   | 24 754                  | **3**           |
+| dragonball/cg   | 40 849   | 24 754                  | **3**           |
 
 Nuance mesurée : le gros des fichiers Pokémon et Lorcana n'est **pas** des
 faces, ce sont des couches de rendu (`mask.webp`, `etch.webp`,

@@ -34,17 +34,9 @@ import {
 import { scrapeYgocardsProducts } from "./sources/ygocards";
 import { harvestYgocardsDistinctBacks } from "./ygocardsBacks";
 import { fillYgoresourcesFrFaces } from "./install/ygoresources";
-import {
-  harvestYugiohYgoprodeck,
-  installYugiohYgoprodeck,
-} from "./ygoprodeck";
+import { harvestYugiohYgoprodeck, installYugiohYgoprodeck } from "./ygoprodeck";
 
-export const YUGIOH_STEPS = [
-  "seed",
-  "faces",
-  "products",
-  "documents",
-] as const;
+export const YUGIOH_STEPS = ["seed", "faces", "products", "documents"] as const;
 export type YugiohStep = (typeof YUGIOH_STEPS)[number];
 /** Seed harvest + face CDN + documents need the network; products accept `--offline`. */
 const YUGIOH_ONLINE = new Set<YugiohStep>(["seed", "faces", "documents"]);
@@ -108,12 +100,10 @@ export async function runYugiohPackPipeline(
 
   if (steps.includes("documents")) {
     try {
-      const { loadYugiohCuratedDocuments } = await import(
-        "@/providers/yugioh/curated/documents"
-      );
-      const { harvestPackDocuments } = await import(
-        "@/providers/shared/documents/harvestPackDocuments"
-      );
+      const { loadYugiohCuratedDocuments } =
+        await import("@/providers/yugioh/curated/documents");
+      const { harvestPackDocuments } =
+        await import("@/providers/shared/documents/harvestPackDocuments");
       const docs = await harvestPackDocuments({
         packId: YUGIOH_PACK_ID,
         curated: loadYugiohCuratedDocuments(),
@@ -137,8 +127,7 @@ export async function runYugiohPackPipeline(
   const wantYgoresourcesFaces = argv.includes("--ygoresources-faces");
   const skipYgocardsList =
     argv.includes("--skip-ygocards-list") || skipToken(argv, "ygocards-list");
-  const skipBacks =
-    argv.includes("--skip-backs") || skipToken(argv, "backs");
+  const skipBacks = argv.includes("--skip-backs") || skipToken(argv, "backs");
   const maxPagesRaw = argValue(argv, "--max-pages");
   const maxCardsRaw = argValue(argv, "--max-cards");
   const limitRaw = argValue(argv, "--limit");
@@ -193,12 +182,10 @@ export async function runYugiohPackPipeline(
   if (steps.includes("seed") && !skipToken(argv, "fullset")) {
     if (!offline) {
       try {
-        const { harvestFullsetSets } = await import(
-          "@/providers/shared/fullset/harvestSets"
-        );
-        const { installFullsetSetLabelsFromLedger } = await import(
-          "@/providers/shared/fullset/setLabels"
-        );
+        const { harvestFullsetSets } =
+          await import("@/providers/shared/fullset/harvestSets");
+        const { installFullsetSetLabelsFromLedger } =
+          await import("@/providers/shared/fullset/setLabels");
         const ledger = await harvestFullsetSets({
           packId: YUGIOH_PACK_ID,
           game: "yugioh",
@@ -215,9 +202,8 @@ export async function runYugiohPackPipeline(
           `── Fullset.fr sets — échec : ${err instanceof Error ? err.message : err}`,
         );
         try {
-          const { installFullsetSetLabelsFromDisk } = await import(
-            "@/providers/shared/fullset/setLabels"
-          );
+          const { installFullsetSetLabelsFromDisk } =
+            await import("@/providers/shared/fullset/setLabels");
           const fallback = installFullsetSetLabelsFromDisk(YUGIOH_PACK_ID);
           if (fallback) {
             console.log(
@@ -230,9 +216,8 @@ export async function runYugiohPackPipeline(
       }
     } else {
       try {
-        const { installFullsetSetLabelsFromDisk } = await import(
-          "@/providers/shared/fullset/setLabels"
-        );
+        const { installFullsetSetLabelsFromDisk } =
+          await import("@/providers/shared/fullset/setLabels");
         const fallback = installFullsetSetLabelsFromDisk(YUGIOH_PACK_ID);
         if (fallback) {
           console.log(

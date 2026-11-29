@@ -16,16 +16,16 @@ Comme **Lorcana Web CSS** : on porte une adaptation CSS amont, on ne
 réinvente pas. Différence critique — **Simey est EN** ; Placarr est
 **multilingue**.
 
-| Couche | Source | Interdit |
-| ------ | ------ | -------- |
-| **Compositing** (ordre shine / `:after` / `:before`, mixes, glare, pointer `adjust`) | Simey poke-holo / poke-151 (staging) | Inventer un leaf sans amont Simey |
-| **Face** carte | Dump Live locale du print (FR/DE/…) | CDN `poke-holo.simey.me` / foils EN |
-| **Masks / etch** (`--foil-etch`, white-plate) | Live `_CardEtch`, `_CardWhitePlateMask`, … **même locale** | Scans foil EN Simey en runtime |
-| **FX partagés** (spectrum, noise) | `data/pokemon/foil/textures` (extract Live) | CDN Simey pour art locale |
-| **Glitter / grain partagés** | vendored `simey_glitter`, `simey_grain` | inventer / dimmer Live noise |
-| **Cosmos stack** | vendored `simey_cosmos-{bottom,middle-trans,top-trans}` | scans foil EN par carte |
-| **Motifs finish** (illusion, pokeball, iri, …) | vendored `simey_*` (étape Sync `simey`) | CDN Simey en runtime |
-| **Pas d’amont Simey** | house **`flare`** | « CSS Live-fidèle » inventé |
+| Couche                                                                               | Source                                                     | Interdit                            |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------- |
+| **Compositing** (ordre shine / `:after` / `:before`, mixes, glare, pointer `adjust`) | Simey poke-holo / poke-151 (staging)                       | Inventer un leaf sans amont Simey   |
+| **Face** carte                                                                       | Dump Live locale du print (FR/DE/…)                        | CDN `poke-holo.simey.me` / foils EN |
+| **Masks / etch** (`--foil-etch`, white-plate)                                        | Live `_CardEtch`, `_CardWhitePlateMask`, … **même locale** | Scans foil EN Simey en runtime      |
+| **FX partagés** (spectrum, noise)                                                    | `data/pokemon/foil/textures` (extract Live)                | CDN Simey pour art locale           |
+| **Glitter / grain partagés**                                                         | vendored `simey_glitter`, `simey_grain`                    | inventer / dimmer Live noise        |
+| **Cosmos stack**                                                                     | vendored `simey_cosmos-{bottom,middle-trans,top-trans}`    | scans foil EN par carte             |
+| **Motifs finish** (illusion, pokeball, iri, …)                                       | vendored `simey_*` (étape Sync `simey`)                    | CDN Simey en runtime                |
+| **Pas d’amont Simey**                                                                | house **`flare`**                                          | « CSS Live-fidèle » inventé         |
 
 **Intégration = matériaux d’abord.** Les recettes staging restent la cible.
 On ne fork pas les blends pour « corriger » un paint Live brut — on
@@ -94,28 +94,28 @@ Placarr (`HoloCardImage`) :
 Tout leaf foiled Live a une entrée dans `LIVE_FINISH_CSS`. On branche la
 recette Simey la plus proche (tels quels quand l’id staging existe).
 
-| Leaf Live | CSS Placarr | Amont Simey |
-| --------- | ----------- | ----------- |
-| `RadiantHolo` | `radiantHolo` | `radiant-holo` |
-| `Rainbow` / `Rainbow02` | `rainbowHolo` / `rainbowAlt` | `rainbow-holo` / `rainbow-alt` |
-| `SwSecret` / `SwSecreT02` | `secretRare` | `secret-rare` |
-| `Cosmos` | `cosmosHolo` | `cosmos-holo` |
-| `Galaxy` | `amazingRare` | `amazing-rare` |
-| `FlatSilver` (+ masks) | `flatSilver` (+ Cc / Mb) | `reverse-holo` |
-| `FlatSilver_CC` | `pokeBallHolo` | `poke-ball-holo` |
-| `SvUltra` / `SvHolo` / `SwHolo` | `vFullArt` / `vStar` / `vRegular` | V-family |
-| `AceFoil` | `vMax` | `v-max` |
-| `AngledPillars` | `exFullArt` (stack `ex-full-art.css` : mask/foil/sunpillar/ribs) | `ex-full-art` |
-| `SunPillar` (+ CastAndCure) | `sunPillar` (+ Cc) | `ex-regular` |
-| `CrackedIce` | `illustrationRare` | `illustration-rare` |
-| `SvUltraScodix` / `SvUltraGoldRainbow` | `hyperRare` | `hyper-rare` |
-| `SunBeam` | `regularHolo` | `regular-holo` |
-| `SunLava` / `Squares` | `shinyV` | `shiny-v` |
-| `Tinsel` / `Stamped` | `shinyRare` | `shiny-rare` |
-| `Thatch` / `25thConfetti` | `trainerGalleryHolo` | `trainer-gallery-holo` |
-| `SolidColor` | `reverseHolo` | `reverse-holo` |
-| Catalogue `holo` | `regularHolo` | `regular-holo` |
-| Catalogue `reverse` | `reverseHolo` | `reverse-holo` |
+| Leaf Live                              | CSS Placarr                                                      | Amont Simey                    |
+| -------------------------------------- | ---------------------------------------------------------------- | ------------------------------ |
+| `RadiantHolo`                          | `radiantHolo`                                                    | `radiant-holo`                 |
+| `Rainbow` / `Rainbow02`                | `rainbowHolo` / `rainbowAlt`                                     | `rainbow-holo` / `rainbow-alt` |
+| `SwSecret` / `SwSecreT02`              | `secretRare`                                                     | `secret-rare`                  |
+| `Cosmos`                               | `cosmosHolo`                                                     | `cosmos-holo`                  |
+| `Galaxy`                               | `amazingRare`                                                    | `amazing-rare`                 |
+| `FlatSilver` (+ masks)                 | `flatSilver` (+ Cc / Mb)                                         | `reverse-holo`                 |
+| `FlatSilver_CC`                        | `pokeBallHolo`                                                   | `poke-ball-holo`               |
+| `SvUltra` / `SvHolo` / `SwHolo`        | `vFullArt` / `vStar` / `vRegular`                                | V-family                       |
+| `AceFoil`                              | `vMax`                                                           | `v-max`                        |
+| `AngledPillars`                        | `exFullArt` (stack `ex-full-art.css` : mask/foil/sunpillar/ribs) | `ex-full-art`                  |
+| `SunPillar` (+ CastAndCure)            | `sunPillar` (+ Cc)                                               | `ex-regular`                   |
+| `CrackedIce`                           | `illustrationRare`                                               | `illustration-rare`            |
+| `SvUltraScodix` / `SvUltraGoldRainbow` | `hyperRare`                                                      | `hyper-rare`                   |
+| `SunBeam`                              | `regularHolo`                                                    | `regular-holo`                 |
+| `SunLava` / `Squares`                  | `shinyV`                                                         | `shiny-v`                      |
+| `Tinsel` / `Stamped`                   | `shinyRare`                                                      | `shiny-rare`                   |
+| `Thatch` / `25thConfetti`              | `trainerGalleryHolo`                                             | `trainer-gallery-holo`         |
+| `SolidColor`                           | `reverseHolo`                                                    | `reverse-holo`                 |
+| Catalogue `holo`                       | `regularHolo`                                                    | `regular-holo`                 |
+| Catalogue `reverse`                    | `reverseHolo`                                                    | `reverse-holo`                 |
 
 ### ISO compare (playroom) — **user-gated**
 
@@ -173,20 +173,20 @@ Voir `LIVE_FINISH_CSS` + `holoShadersSimey.ts` / ports Radiant & co dans
 
 ### Radiant — exemple (Simey stack × Live paint)
 
-| Rôle Simey | Simey | Placarr |
-| ---------- | ----- | ------- |
-| shine spot / bars | CSS | idem + pan FPTI ; lattice sans mask etch |
-| `:after` foil | scan EN `--foil` | Live `_CardEtch` invert → `--foil-etch` |
+| Rôle Simey        | Simey              | Placarr                                       |
+| ----------------- | ------------------ | --------------------------------------------- |
+| shine spot / bars | CSS                | idem + pan FPTI ; lattice sans mask etch      |
+| `:after` foil     | scan EN `--foil`   | Live `_CardEtch` invert → `--foil-etch`       |
 | `:before` glitter | `glitter.png` μ≈51 | vendored `simey_glitter` (+ filter poke-holo) |
 
 ---
 
 ## 4. Staging
 
-| Upstream | Path | Pin |
-| -------- | ---- | --- |
+| Upstream                                                             | Path                 | Pin               |
+| -------------------------------------------------------------------- | -------------------- | ----------------- |
 | [pokemon-cards-css](https://github.com/simeydotme/pokemon-cards-css) | `…/simey/poke-holo/` | `UPSTREAM_COMMIT` |
-| [pokemon-cards-151](https://github.com/simeydotme/pokemon-cards-151) | `…/simey/poke-151/` | `UPSTREAM_COMMIT` |
+| [pokemon-cards-151](https://github.com/simeydotme/pokemon-cards-151) | `…/simey/poke-151/`  | `UPSTREAM_COMMIT` |
 
 Refresh : Sync catalogue Pokémon (étape `simey`) ; CLI de dev `tsx src/providers/pokemon/live/foil/syncSimeyCss.ts -- --force`.
 

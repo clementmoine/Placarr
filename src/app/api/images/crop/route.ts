@@ -91,9 +91,7 @@ function readStoredCrop(
       box?.height > 0;
     // Normalized on the way out: a sidecar written by an older build has no
     // rotation at all, and a hand-edited one could say anything.
-    return usable
-      ? { ...box, rotate: normalizeRotation(box.rotate) }
-      : null;
+    return usable ? { ...box, rotate: normalizeRotation(box.rotate) } : null;
   } catch {
     return null;
   }
@@ -187,7 +185,9 @@ type CropRequest = {
   quad?: { points?: unknown };
 };
 
-function parseQuadPoints(raw: unknown): [Point2, Point2, Point2, Point2] | null {
+function parseQuadPoints(
+  raw: unknown,
+): [Point2, Point2, Point2, Point2] | null {
   if (!Array.isArray(raw) || raw.length !== 4) return null;
   const points: Point2[] = [];
   for (const entry of raw) {
@@ -296,7 +296,10 @@ export async function POST(req: NextRequest) {
         left: Math.min(left!, imageWidth - 1),
         top: Math.min(top!, imageHeight - 1),
         width: Math.min(width!, imageWidth - Math.min(left!, imageWidth - 1)),
-        height: Math.min(height!, imageHeight - Math.min(top!, imageHeight - 1)),
+        height: Math.min(
+          height!,
+          imageHeight - Math.min(top!, imageHeight - 1),
+        ),
         imageWidth,
         imageHeight,
         rotate,

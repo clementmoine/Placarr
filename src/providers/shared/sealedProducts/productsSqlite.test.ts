@@ -188,31 +188,29 @@ describe("productsSqlite", () => {
     // Shared retail EAN on Bleach S1 booster face + display (press-packshots).
     const sharedEan = "3296580052110";
     const index = emptyProductsIndex("bleach/scb");
-    index.products["bleach/scb::booster-s1-shinigami-and-ichigo"] = minimalEntry(
-      "booster-s1-shinigami-and-ichigo",
-      {
+    index.products["bleach/scb::booster-s1-shinigami-and-ichigo"] =
+      minimalEntry("booster-s1-shinigami-and-ichigo", {
         kind: "booster",
         category: "booster",
         barcodes: [sharedEan],
         barcodeSources: { [sharedEan]: "tempslibre" },
-      },
-    );
-    index.products["bleach/scb::display-s1-shinigami-and-ichigo"] = minimalEntry(
-      "display-s1-shinigami-and-ichigo",
-      {
+      });
+    index.products["bleach/scb::display-s1-shinigami-and-ichigo"] =
+      minimalEntry("display-s1-shinigami-and-ichigo", {
         kind: "display",
         category: "display",
         behavior: "pack_container",
         packsContained: 24,
         barcodes: [sharedEan],
         barcodeSources: { [sharedEan]: "ultrajeux" },
-      },
-    );
+      });
 
     const written = writeProductsIndexToSqlite("bleach/scb", index, { dbPath });
     expect(written.barcodes).toBe(2);
 
-    const keys = lookupProductKeysByBarcode("bleach/scb", sharedEan, { dbPath });
+    const keys = lookupProductKeysByBarcode("bleach/scb", sharedEan, {
+      dbPath,
+    });
     expect(keys).toEqual([
       "bleach/scb::booster-s1-shinigami-and-ichigo",
       "bleach/scb::display-s1-shinigami-and-ichigo",

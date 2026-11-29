@@ -15,8 +15,7 @@ export type ApplyCorpusPromotePrintInput = {
 };
 
 export type ApplyCorpusPromotePrintResult =
-  | { written: true; printKey: string }
-  | { written: false; reason: string };
+  { written: true; printKey: string } | { written: false; reason: string };
 
 export function applyCorpusPromotePrint(
   input: ApplyCorpusPromotePrintInput,

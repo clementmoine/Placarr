@@ -9,13 +9,13 @@ foil pour les cartes.
 
 Collection **générale** : TCG n’est qu’un domaine. Même boucle partout.
 
-| Idée | Règle |
-|------|--------|
-| **Étagère ↔ catalogue** | Densités du même objet (item shelf vs ligne corpus). Corpus densifie → items `printKey` / barcode suivent ; succès shelf peut **promouvoir** vers le corpus (confirm admin). |
-| **Providers = modules** | Adaptateurs branchables (`providers/` + registry). Comportement répété → **un** endroit core/shared — un fix s’applique partout. |
+| Idée                        | Règle                                                                                                                                                                                                                                                     |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Étagère ↔ catalogue**     | Densités du même objet (item shelf vs ligne corpus). Corpus densifie → items `printKey` / barcode suivent ; succès shelf peut **promouvoir** vers le corpus (confirm admin).                                                                              |
+| **Providers = modules**     | Adaptateurs branchables (`providers/` + registry). Comportement répété → **un** endroit core/shared — un fix s’applique partout.                                                                                                                          |
 | **Apprendre des réussites** | Un provider qui a alimenté un item (prix, cover, faces…) est mémorisé au **scope catalogue** (admin + ordre d’appel soft). Refresh interroge **tous** les capables ; le consensus reste multi-source / agnostique — jamais une gate qui coupe les autres. |
-| **Provenance** | Chaque fait = provider + quand + confiance + **citation ouvrable** (deep link public, ou Wayback du même lien — jamais la homepage). Ranking faces/covers = **critères** (pixels, provenance), pas listes de noms de sources. |
-| **Admin-only** | Sync / refresh / indexes via **admin web + worker**. Zéro CLI utilisateur (CLI = debug dev). |
+| **Provenance**              | Chaque fait = provider + quand + confiance + **citation ouvrable** (deep link public, ou Wayback du même lien — jamais la homepage). Ranking faces/covers = **critères** (pixels, provenance), pas listes de noms de sources.                             |
+| **Admin-only**              | Sync / refresh / indexes via **admin web + worker**. Zéro CLI utilisateur (CLI = debug dev).                                                                                                                                                              |
 
 Ce fichier répond ensuite à : **par où commencer la lecture ?**
 
@@ -47,19 +47,19 @@ Ensuite seulement : `src/core/enrich/index.ts` (consensus, covers) et
 
 ## Carte des dossiers
 
-| Dossier           | Rôle                                                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/core/`       | Métier aveugle aux sources : `schemas` (content-types), `catalog`, `identify`, `enrich`, `collect`, `commerce`, `render`, `locale` |
+| Dossier     | Rôle                                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/` | Métier aveugle aux sources : `schemas` (content-types), `catalog`, `identify`, `enrich`, `collect`, `commerce`, `render`, `locale` |
 
-| `src/providers/`  | Une source = un dossier. `shared/` : fabriques et plomberie mutualisées (`defineProvider`, cardCatalogue, softban…)                               |
-| `src/effects/`    | Packs d'effets foil par TCG (contrat `EffectPackModule`, auto-enregistrement)                                                                     |
-| `src/lib/`        | Infrastructure : `http/` (client, retry, circuit breaker persisté, Byparr/Flare-compat), `admin/` (catalogue, foil status), `client/` (hooks React) |
-| `src/app/`        | Routes Next.js (pages + `api/`). L'admin catalogue vit sous `app/admin/`                                                                          |
-| `src/components/` | UI. `admin/` : playroom foil, catalogue browser                                                                                                   |
-| `data/`           | Données runtime **non commitées**, re-dérivables via les pipelines (voir `docs/data-layout.md`)                                                   |
-| `prisma/`         | Schéma + migrations                                                                                                                               |
-| `scripts/`        | Worker de fond (`backgroundWorker.ts`), outils repo-wide                                                                                          |
-| `docs/`           | Références vivantes + `archive/`. Décisions : `docs/ADR.md`                                                                                       |
+| `src/providers/` | Une source = un dossier. `shared/` : fabriques et plomberie mutualisées (`defineProvider`, cardCatalogue, softban…) |
+| `src/effects/` | Packs d'effets foil par TCG (contrat `EffectPackModule`, auto-enregistrement) |
+| `src/lib/` | Infrastructure : `http/` (client, retry, circuit breaker persisté, Byparr/Flare-compat), `admin/` (catalogue, foil status), `client/` (hooks React) |
+| `src/app/` | Routes Next.js (pages + `api/`). L'admin catalogue vit sous `app/admin/` |
+| `src/components/` | UI. `admin/` : playroom foil, catalogue browser |
+| `data/` | Données runtime **non commitées**, re-dérivables via les pipelines (voir `docs/data-layout.md`) |
+| `prisma/` | Schéma + migrations |
+| `scripts/` | Worker de fond (`backgroundWorker.ts`), outils repo-wide |
+| `docs/` | Références vivantes + `archive/`. Décisions : `docs/ADR.md` |
 
 ## Les flux à connaître
 

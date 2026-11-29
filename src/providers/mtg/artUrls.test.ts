@@ -98,9 +98,7 @@ describe("decorateMtgCandidate", () => {
         back: null,
       },
     );
-    expect(decorated.imageUrl).toBe(
-      "https://cards.scryfall.io/fr/tdm-1.jpg",
-    );
+    expect(decorated.imageUrl).toBe("https://cards.scryfall.io/fr/tdm-1.jpg");
   });
 
   it("does not override an existing local imageUrl", () => {

@@ -9,7 +9,9 @@ import {
 
 describe("liveBundleIdToPokemonPrintKey", () => {
   it("maps Catalogue Live bundle ids to pokemon printKeys", () => {
-    expect(liveBundleIdToPokemonPrintKey("me5_fr_001")).toBe("pokemon:me05-001");
+    expect(liveBundleIdToPokemonPrintKey("me5_fr_001")).toBe(
+      "pokemon:me05-001",
+    );
     expect(liveBundleIdToPokemonPrintKey("bw10_en_005")).toBe(
       "pokemon:bw10-005",
     );

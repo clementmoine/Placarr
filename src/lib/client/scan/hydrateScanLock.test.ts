@@ -194,7 +194,8 @@ describe("prefillFromHydrated", () => {
           hits: [
             {
               title: "Into the Inklands Booster",
-              imageUrl: "/assets/lorcana/products/into-the-inklands-booster/fr/face",
+              imageUrl:
+                "/assets/lorcana/products/into-the-inklands-booster/fr/face",
               imageSource: "face",
               metadataPreview: null,
             },

@@ -4,11 +4,7 @@
  * SSOT: `locale_specific_faces` in `catalog.sqlite`. JSON file is legacy
  * fallback only. Any catalogue pack can opt in via `CataloguePackInfo.localeArt`.
  */
-import {
-  existsSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
 import { packLocaleSpecificFacesPath } from "@/lib/packPaths";
@@ -83,7 +79,9 @@ export function buildLocaleSpecificFacesFromIndex(
     .filter(Boolean);
   const countNames = opts?.countLocalizedNames === true;
   const slotPresent = (
-    files: { art?: string | null; thumb?: string | null; name?: string | null } | undefined,
+    files:
+      | { art?: string | null; thumb?: string | null; name?: string | null }
+      | undefined,
   ): boolean =>
     slotHasArt(files) || (countNames && slotHasLocalizedName(files));
   const faces: { set: string; card: string }[] = [];
@@ -166,7 +164,8 @@ export function entryIsLocaleSpecificFace(
   entry: {
     langs: Record<
       string,
-      { art?: string | null; thumb?: string | null; name?: string | null } | undefined
+      | { art?: string | null; thumb?: string | null; name?: string | null }
+      | undefined
     >;
   },
   catalogueLocales: readonly string[],
@@ -178,9 +177,7 @@ export function entryIsLocaleSpecificFace(
   const countNames = opts?.countLocalizedNames === true;
   const present = (lang: string): boolean => {
     const files = entry.langs[lang];
-    return (
-      slotHasArt(files) || (countNames && slotHasLocalizedName(files))
-    );
+    return slotHasArt(files) || (countNames && slotHasLocalizedName(files));
   };
   const hitCount = locales.length
     ? locales.filter(present).length

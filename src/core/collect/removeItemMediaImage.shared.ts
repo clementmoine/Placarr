@@ -18,9 +18,10 @@ export function mediaUrlMatchesTarget(
   return urlsReferToSameLocalizedImage(left, right);
 }
 
-export function filterAttachmentsRemovingUrl<
-  T extends { url?: string | null },
->(attachments: readonly T[], targetUrl: string): T[] {
+export function filterAttachmentsRemovingUrl<T extends { url?: string | null }>(
+  attachments: readonly T[],
+  targetUrl: string,
+): T[] {
   return attachments.filter(
     (attachment) => !mediaUrlMatchesTarget(attachment.url, targetUrl),
   );
@@ -31,8 +32,7 @@ export function nextCoverUrlAfterRemoval(
   requestedPlatformKey?: string | null,
 ): string | null {
   const coverPool = remaining.filter(
-    (attachment) =>
-      attachment.url?.trim() && COVER_TYPES.has(attachment.type),
+    (attachment) => attachment.url?.trim() && COVER_TYPES.has(attachment.type),
   );
   if (coverPool.length === 0) return null;
   return pickBestCoverFromAttachments(coverPool, undefined, {

@@ -11,9 +11,7 @@ import type { ProductBehavior } from "./buyAdvice";
 import { sealedProductAllowed } from "./buyAdvice";
 
 export type SealedContainmentRelation =
-  | "guaranteed"
-  | "listed_pool"
-  | "set_pool";
+  "guaranteed" | "listed_pool" | "set_pool";
 
 export type SealedContainmentSource = {
   slug: string;
@@ -24,11 +22,7 @@ export type SealedContainmentSource = {
   relation: SealedContainmentRelation;
 };
 
-export type RandomPoolScope =
-  | "set"
-  | "listed"
-  | "none"
-  | "unknown";
+export type RandomPoolScope = "set" | "listed" | "none" | "unknown";
 
 /** Produit scellé tel que le loader check-list / fiche le publie. */
 export type ContainmentProduct = {
@@ -104,8 +98,7 @@ function compareSources(
   a: SealedContainmentSource,
   b: SealedContainmentSource,
 ): number {
-  const byRelation =
-    RELATION_RANK[a.relation] - RELATION_RANK[b.relation];
+  const byRelation = RELATION_RANK[a.relation] - RELATION_RANK[b.relation];
   if (byRelation !== 0) return byRelation;
   const byKind = kindRank(a.kind) - kindRank(b.kind);
   if (byKind !== 0) return byKind;

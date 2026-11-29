@@ -29,7 +29,8 @@ export type PokemonCatalogueLanguage =
   (typeof POKEMON_CATALOGUE_LANGUAGES)[number];
 
 /** Comma form for catalogue extract ``--langs`` (EN+FR only). */
-export const POKEMON_CATALOGUE_LANGS_CSV = POKEMON_CATALOGUE_LANGUAGES.join(",");
+export const POKEMON_CATALOGUE_LANGS_CSV =
+  POKEMON_CATALOGUE_LANGUAGES.join(",");
 
 export const POKEMON_LIVE_DEFAULT_LANGUAGE: PokemonLiveLanguage = "fr";
 
@@ -64,9 +65,7 @@ export function isPokemonLiveLanguage(
 export function pokemonCardLangsToKeep(
   scrapeLangs: readonly string[],
 ): string[] {
-  const extra = scrapeLangs
-    .map((l) => l.trim().toLowerCase())
-    .filter(Boolean);
+  const extra = scrapeLangs.map((l) => l.trim().toLowerCase()).filter(Boolean);
   return [...new Set([...POKEMON_CATALOGUE_LANGUAGES, ...extra])].sort();
 }
 

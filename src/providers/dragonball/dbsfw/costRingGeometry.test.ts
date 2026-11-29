@@ -122,7 +122,12 @@ describe("costRingGeometry", () => {
     const w = 64;
     const h = 96;
     const rgba = Buffer.alloc(w * h * 4, 0);
-    const paintRing = (cx: number, cy: number, inner: number, outer: number) => {
+    const paintRing = (
+      cx: number,
+      cy: number,
+      inner: number,
+      outer: number,
+    ) => {
       for (let y = 0; y < h; y += 1) {
         for (let x = 0; x < w; x += 1) {
           const d = Math.hypot(x - cx, y - cy);

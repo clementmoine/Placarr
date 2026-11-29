@@ -121,7 +121,10 @@ export async function ensureScryfallBulkFile(
   const dir = scryfallStagingDir();
   mkdirSync(dir, { recursive: true });
   const isJsonl = downloadUri.includes(".jsonl");
-  const dest = path.join(dir, `${type}-${stamp}${isJsonl ? ".jsonl" : ".json"}`);
+  const dest = path.join(
+    dir,
+    `${type}-${stamp}${isJsonl ? ".jsonl" : ".json"}`,
+  );
   const metaPath = path.join(dir, `${type}.meta.json`);
   const ledgerPath = packCatalogIngestLedgerPath(MTG_PACK_ID);
   const ledger = readCatalogIngestLedger(ledgerPath);
@@ -143,11 +146,7 @@ export async function ensureScryfallBulkFile(
   if (!opts.force && existsSync(dest)) {
     writeFileSync(
       metaPath,
-      JSON.stringify(
-        { type, updatedAt: row.updated_at, path: dest },
-        null,
-        2,
-      ),
+      JSON.stringify({ type, updatedAt: row.updated_at, path: dest }, null, 2),
     );
     return { path: dest, cardsApprox: 0, updatedAt: row.updated_at };
   }
@@ -232,9 +231,8 @@ function scryfallCatalogueLooksSeeded(): boolean {
   try {
     const db = new DatabaseSync(dbPath, { readOnly: true });
     try {
-      const row = db
-        .prepare(`SELECT COUNT(*) AS n FROM prints`)
-        .get() as { n?: number } | undefined;
+      const row = db.prepare(`SELECT COUNT(*) AS n FROM prints`).get() as
+        { n?: number } | undefined;
       return (row?.n ?? 0) > 1000;
     } finally {
       db.close();

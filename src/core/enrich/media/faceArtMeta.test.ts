@@ -48,9 +48,10 @@ describe("resolveFaceArtMetaForDig", () => {
   });
 
   it("fills gaps from basename when dig omits fields", () => {
-    expect(
-      resolveFaceArtMetaForDig({ artFile: "art.corrected.jpg" }),
-    ).toEqual({ artKind: "corrected", watermarked: false });
+    expect(resolveFaceArtMetaForDig({ artFile: "art.corrected.jpg" })).toEqual({
+      artKind: "corrected",
+      watermarked: false,
+    });
   });
 });
 

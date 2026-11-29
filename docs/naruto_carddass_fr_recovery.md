@@ -10,12 +10,12 @@ staging `data/naruto/carddass/staging/` (README).
 
 ## 0. Règles (catalogue vs staging)
 
-| Destination                                                       | Contenu                                                                 |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **`cards/{lang}/{set}/{id}/`**                                    | Faces **utilisées** (art, `art.corrected`, `art.reconstructed`, thumb)  |
-| **`staging/carddass-fr/`**                                        | Miroir site non utilisé + pages/PDF/CDX (inspectable)                   |
+| Destination                                                                | Contenu                                                                 |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **`cards/{lang}/{set}/{id}/`**                                             | Faces **utilisées** (art, `art.corrected`, `art.reconstructed`, thumb)  |
+| **`staging/carddass-fr/`**                                                 | Miroir site non utilisé + pages/PDF/CDX (inspectable)                   |
 | **`src/providers/naruto/narutocarddass/curated/cards/{lang}/{set}/{id}/`** | Reconstruct hand-made (`art.reconstructed.png`) + preuve (`source.jpg`) |
-| **`staging/bandaicg-en/`**, **`carddas-jp/`**                     | Autres lignes (≠ CACG FR)                                               |
+| **`staging/bandaicg-en/`**, **`carddas-jp/`**                              | Autres lignes (≠ CACG FR)                                               |
 
 Med / tin **mappés** quittent staging (**move**). Re-scrape **ne re-télécharge
 pas** un med/tin déjà présent sous `cards/` (sauf `--force`).
@@ -130,12 +130,12 @@ Spotlights stratégie (pas promos tournoi). Staging :
 
 ## 6. Fichiers de référence
 
-| Fichier                        | Rôle                                           |
-| ------------------------------ | ---------------------------------------------- |
-| `logs/known-cards.{md,json}`   | Ledger toutes sources + photo-fallback / trous |
-| `logs/carte-semaine.{md,json}` | Focus + IDs extraits des archives CdF          |
-| `logs/coverage.*`              | MN ↔ index                                     |
-| `staging/README.md`            | Layout staging                                 |
-| `src/providers/naruto/narutocarddass/`     | Pipeline + curated                             |
+| Fichier                                | Rôle                                           |
+| -------------------------------------- | ---------------------------------------------- |
+| `logs/known-cards.{md,json}`           | Ledger toutes sources + photo-fallback / trous |
+| `logs/carte-semaine.{md,json}`         | Focus + IDs extraits des archives CdF          |
+| `logs/coverage.*`                      | MN ↔ index                                     |
+| `staging/README.md`                    | Layout staging                                 |
+| `src/providers/naruto/narutocarddass/` | Pipeline + curated                             |
 
 _Dernière màj : 2026-08-13 — carte-semaine → noms/stubs catalogue._

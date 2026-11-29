@@ -47,13 +47,13 @@ Ne pas ajouter `frida-il2cpp-bridge` aux deps Placarr. Proxy mitm off pendant la
 
 ## 3. Placarr
 
-| Fichier                                | Rôle                                                            |
-| -------------------------------------- | --------------------------------------------------------------- |
-| `scripts/pokemon/liveCard.ts`          | Nom → sqlite → `fridaGotoCard` → tilt → vérif                   |
-| `src/lib/admin/liveNavFrida.ts`        | Shell `nav.py` (`goto` / `select` / `open`)                     |
-| `src/app/api/admin/live-open`          | Admin bouton playroom → `openCardInLive`                        |
-| `scripts/pokemon/liveCardVerify.ts`    | Screenshot ↔ `cardTex` (complément)                             |
-| `src/effects/pokemon/resolveEffect.ts` | `printKey` → bundle                                             |
+| Fichier                                | Rôle                                                          |
+| -------------------------------------- | ------------------------------------------------------------- |
+| `scripts/pokemon/liveCard.ts`          | Nom → sqlite → `fridaGotoCard` → tilt → vérif                 |
+| `src/lib/admin/liveNavFrida.ts`        | Shell `nav.py` (`goto` / `select` / `open`)                   |
+| `src/app/api/admin/live-open`          | Admin bouton playroom → `openCardInLive`                      |
+| `scripts/pokemon/liveCardVerify.ts`    | Screenshot ↔ `cardTex` (complément)                           |
+| `src/effects/pokemon/resolveEffect.ts` | `printKey` → bundle                                           |
 | Admin                                  | `/admin?tab=catalogue` (`FoilPlayroom` / `packArts.bundleId`) |
 
 ```bash

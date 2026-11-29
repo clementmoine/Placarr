@@ -1,7 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { catalogueCollectorKey } from "@/lib/admin/catalogueCards";
 import { colekaHtmlIsVerifyWall } from "@/providers/shared/coleka/verifyWall";
-import { COLEKA_CARDDASS_FR_SERIES, colekaCarddassFrListingPageUrls, colekaCarddassFrParentUrl, parseColekaCarddassFrListing, colekaCarddassPrefixToCollector, colekaS6ItListingPageUrls, colekaS6ItNameIsPlaceholder, colekaS6ItPrintedRef, parseColekaS6ItListing, colekaEuPrefixToCollector, COLEKA_SAGES_LEGACY_SET_COVER_URL, COLEKA_STORM3_SET_COVER_URL, colekaRampagePrefixToCollector, colekaFullFaceUrl, colekaSagesLegacyListingPageUrls, colekaStorm3ListingPageUrls, parseColekaStorm3Listing, parseColekaRampageTornadoListing, colekaUsPromoCanonicalRef, colekaUsPromoListingPageUrls, colekaUsPromoRefToCollector, parseColekaUsPromoListing } from "./coleka";
+import {
+  COLEKA_CARDDASS_FR_SERIES,
+  colekaCarddassFrListingPageUrls,
+  colekaCarddassFrParentUrl,
+  parseColekaCarddassFrListing,
+  colekaCarddassPrefixToCollector,
+  colekaS6ItListingPageUrls,
+  colekaS6ItNameIsPlaceholder,
+  colekaS6ItPrintedRef,
+  parseColekaS6ItListing,
+  colekaEuPrefixToCollector,
+  COLEKA_SAGES_LEGACY_SET_COVER_URL,
+  COLEKA_STORM3_SET_COVER_URL,
+  colekaRampagePrefixToCollector,
+  colekaFullFaceUrl,
+  colekaSagesLegacyListingPageUrls,
+  colekaStorm3ListingPageUrls,
+  parseColekaStorm3Listing,
+  parseColekaRampageTornadoListing,
+  colekaUsPromoCanonicalRef,
+  colekaUsPromoListingPageUrls,
+  colekaUsPromoRefToCollector,
+  parseColekaUsPromoListing,
+} from "./coleka";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const colekaS24 = readNarutoCarddassSyncedSource("coleka-s24.json");
@@ -55,7 +78,9 @@ const coleka = readNarutoCarddassSyncedSource("coleka.json");
 
   describe("Coleka Carddass FR series leaves", () => {
     it("walks S1–S5 rubriques, never the umbrella or S6 IT", () => {
-      const ids = COLEKA_CARDDASS_FR_SERIES.map((row) => row.rubrique).join(" ");
+      const ids = COLEKA_CARDDASS_FR_SERIES.map((row) => row.rubrique).join(
+        " ",
+      );
       expect(ids).toBe("_r4108 _r4109 _r4110 _r4111 _r4112");
       expect(colekaCarddassFrParentUrl()).toContain("_r41705");
       expect(coleka.seriesFrancaises.scrape).toBe(false);
@@ -96,7 +121,9 @@ const coleka = readNarutoCarddassSyncedSource("coleka.json");
       );
       expect(cards.find((c) => c.number === "cl099")?.name).toBeNull();
       expect(cards.find((c) => c.number === "cl099")?.faceUrl).toBeNull();
-      expect(cards.find((c) => c.number === "ni002")?.name).toBe("Sakuke Uchiwa");
+      expect(cards.find((c) => c.number === "ni002")?.name).toBe(
+        "Sakuke Uchiwa",
+      );
       expect(cards.some((c) => c.number === "n1650")).toBe(false);
     });
   });
@@ -331,9 +358,9 @@ const coleka = readNarutoCarddassSyncedSource("coleka.json");
 
   describe("colekaHtmlIsVerifyWall", () => {
     it("detects the Cloudflare interstitial so the scrape can stop honestly", () => {
-      expect(colekaHtmlIsVerifyWall("<title>Vérification - COLEKA</title>")).toBe(
-        true,
-      );
+      expect(
+        colekaHtmlIsVerifyWall("<title>Vérification - COLEKA</title>"),
+      ).toBe(true);
       expect(colekaHtmlIsVerifyWall("<title>Verifica - COLEKA</title>")).toBe(
         true,
       );
@@ -418,7 +445,9 @@ const coleka = readNarutoCarddassSyncedSource("coleka.json");
         "mus0086",
         "n0393",
       ]);
-      expect(cards.find((c) => c.number === "c0045")?.name).toBe("Michiru Tsuki");
+      expect(cards.find((c) => c.number === "c0045")?.name).toBe(
+        "Michiru Tsuki",
+      );
       expect(cards.find((c) => c.number === "mus0086")?.faceUrl).not.toContain(
         "_250x250",
       );
@@ -509,4 +538,3 @@ const coleka = readNarutoCarddassSyncedSource("coleka.json");
     });
   });
 }
-

@@ -5,7 +5,10 @@
 import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { listCatalogueCards, resetCatalogueCardsCache } from "@/lib/admin/catalogueCards";
+import {
+  listCatalogueCards,
+  resetCatalogueCardsCache,
+} from "@/lib/admin/catalogueCards";
 import { narutoPackDbPath } from "@/providers/naruto/narutocarddass/indexStore";
 import { NARUTO_PACK_ID } from "@/providers/naruto/narutocarddass/identity";
 import { dbsCgDbPath } from "@/providers/dragonball/dbscg/indexStore";
@@ -23,53 +26,66 @@ const buildDbsCg = vi.hoisted(() => vi.fn());
 const buildPokemon = vi.hoisted(() => vi.fn());
 const buildMtg = vi.hoisted(() => vi.fn());
 
-vi.mock("@/providers/naruto/narutocarddass/catalogueBrowse", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/providers/naruto/narutocarddass/catalogueBrowse")
-    >();
-  return {
-    ...actual,
-    buildCarddassCatalogueBrowseRows: (...args: unknown[]) => {
-      buildCarddass(...args);
-      return actual.buildCarddassCatalogueBrowseRows(
-        ...(args as Parameters<typeof actual.buildCarddassCatalogueBrowseRows>),
-      );
-    },
-  };
-});
+vi.mock(
+  "@/providers/naruto/narutocarddass/catalogueBrowse",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/providers/naruto/narutocarddass/catalogueBrowse")
+      >();
+    return {
+      ...actual,
+      buildCarddassCatalogueBrowseRows: (...args: unknown[]) => {
+        buildCarddass(...args);
+        return actual.buildCarddassCatalogueBrowseRows(
+          ...(args as Parameters<
+            typeof actual.buildCarddassCatalogueBrowseRows
+          >),
+        );
+      },
+    };
+  },
+);
 
-vi.mock("@/providers/dragonball/dbscg/catalogueBrowse", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/providers/dragonball/dbscg/catalogueBrowse")
-    >();
-  return {
-    ...actual,
-    buildDbsCgCatalogueBrowseRows: (...args: unknown[]) => {
-      buildDbsCg(...args);
-      return actual.buildDbsCgCatalogueBrowseRows(
-        ...(args as Parameters<typeof actual.buildDbsCgCatalogueBrowseRows>),
-      );
-    },
-  };
-});
+vi.mock(
+  "@/providers/dragonball/dbscg/catalogueBrowse",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/providers/dragonball/dbscg/catalogueBrowse")
+      >();
+    return {
+      ...actual,
+      buildDbsCgCatalogueBrowseRows: (...args: unknown[]) => {
+        buildDbsCg(...args);
+        return actual.buildDbsCgCatalogueBrowseRows(
+          ...(args as Parameters<typeof actual.buildDbsCgCatalogueBrowseRows>),
+        );
+      },
+    };
+  },
+);
 
-vi.mock("@/providers/pokemon/tcgdex/catalogueBrowse", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/providers/pokemon/tcgdex/catalogueBrowse")
-    >();
-  return {
-    ...actual,
-    buildPokemonCatalogueBrowseRows: (...args: unknown[]) => {
-      buildPokemon(...args);
-      return actual.buildPokemonCatalogueBrowseRows(
-        ...(args as Parameters<typeof actual.buildPokemonCatalogueBrowseRows>),
-      );
-    },
-  };
-});
+vi.mock(
+  "@/providers/pokemon/tcgdex/catalogueBrowse",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/providers/pokemon/tcgdex/catalogueBrowse")
+      >();
+    return {
+      ...actual,
+      buildPokemonCatalogueBrowseRows: (...args: unknown[]) => {
+        buildPokemon(...args);
+        return actual.buildPokemonCatalogueBrowseRows(
+          ...(args as Parameters<
+            typeof actual.buildPokemonCatalogueBrowseRows
+          >),
+        );
+      },
+    };
+  },
+);
 
 vi.mock("@/providers/mtg/catalogueBrowse", async (importOriginal) => {
   const actual =
@@ -138,8 +154,7 @@ describe.skipIf(!existsSync(narutoPackDbPath(NARUTO_PACK_ID)))(
       expect(faces.every((row) => row.lang === "ja")).toBe(true);
       expect(
         faces.every(
-          (row) =>
-            /^maki/i.test(row.set) || /:maki/i.test(row.printKey),
+          (row) => /^maki/i.test(row.set) || /:maki/i.test(row.printKey),
         ),
       ).toBe(true);
       expect(buildCarddass).not.toHaveBeenCalled();
@@ -272,9 +287,9 @@ describe.skipIf(!existsSync(tcgdexDbPath()))(
         foilOnly: true,
         limit: 12,
       });
-      expect(page.cards.filter((row) => row.kind === "face").length).toBeGreaterThan(
-        0,
-      );
+      expect(
+        page.cards.filter((row) => row.kind === "face").length,
+      ).toBeGreaterThan(0);
       expect(
         page.cards
           .filter((row) => row.kind === "face")

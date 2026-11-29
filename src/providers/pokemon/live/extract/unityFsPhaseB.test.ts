@@ -1,12 +1,22 @@
 /**
  * UnityFS Texture2D ASTC → WebP (Node, ADR-021 phase B).
  */
-import { existsSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { cropCardRgba, cropRgbaRect, loadUvRectFromJson } from "@/core/render/unity/cardCrop";
+import {
+  cropCardRgba,
+  cropRgbaRect,
+  loadUvRectFromJson,
+} from "@/core/render/unity/cardCrop";
 import {
   decodeTexturesFromUnityFs,
   webglAstcFormat,
@@ -64,7 +74,10 @@ describe("unity Texture2D (Node)", () => {
     // A face judged stale (crop rect back, CDN hash moved) used to be kept
     // as-is because art.webp already existed — bwalt stayed square atlases.
     const repo = repoRoot();
-    const card = path.join(repo, "data/pokemon/staging/cdn-bundles/bwalt_fr_038");
+    const card = path.join(
+      repo,
+      "data/pokemon/staging/cdn-bundles/bwalt_fr_038",
+    );
     const uvPath = path.join(repo, "data/pokemon/foil/card-uv-rect.json");
     if (!existsSync(card) || !existsSync(uvPath)) return;
 

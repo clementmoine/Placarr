@@ -40,8 +40,7 @@ export type NarutoCardLine = "carddass-fr" | "en-ccg";
 const CARDDASS_PREFIX =
   /^(ni|te|ta|cl|ki|prni|prte|prta|prcl|prki|opni|pr)[-]?\d/i;
 /** `nus` / `jus` / `prus` before bare `n` / `j` / `m` / `c` / `ps`. */
-const EN_CCG_PREFIX =
-  /^(nus|jus|mus|cus|prus|n|j|m|c|ps)[-]?\d/i;
+const EN_CCG_PREFIX = /^(nus|jus|mus|cus|prus|n|j|m|c|ps)[-]?\d/i;
 /** Arcade Data Carddass — autre provider ; ne jamais router vers en-ccg (N/M). */
 const DATA_CARDDASS_PREFIX = /^(dn|nm|nx)[-]?\d/i;
 
@@ -94,4 +93,3 @@ export function narutoCatalogueLineForSealed(entry: {
 export function narutoDataPackForCard(_card: string, _set?: string): string {
   return NARUTO_PACK_ID;
 }
-

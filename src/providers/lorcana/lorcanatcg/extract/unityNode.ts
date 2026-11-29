@@ -27,10 +27,7 @@ import {
   primaryUnityBundlePath,
   resolveLorcanaUnityDataDir,
 } from "@/providers/lorcana/lorcanatcg/extract/unityApk";
-import {
-  foilPackDir,
-  packCardsDir,
-} from "@/providers/shared/foilPaths";
+import { foilPackDir, packCardsDir } from "@/providers/shared/foilPaths";
 
 const PLAY_HINT =
   "https://play.google.com/store/apps/details?id=com.ravensburger.disney.lorcana";
@@ -84,15 +81,25 @@ function indexObjects(
     try {
       const tex = info.object as {
         name?: string;
-        textureSettings?: { wrapU?: number; filterMode?: number; aniso?: number };
+        textureSettings?: {
+          wrapU?: number;
+          filterMode?: number;
+          aniso?: number;
+        };
         mipCount?: number;
       };
       const name = String(tex.name ?? info.name ?? "");
       if (!name) continue;
       texturesByPath.set(String(info.pathID), name);
       textureSettingsByName.set(name, {
-        wrap: ["repeat", "clamp", "mirror", "mirrorOnce"][tex.textureSettings?.wrapU ?? 0] ?? "repeat",
-        filter: ["point", "bilinear", "trilinear"][tex.textureSettings?.filterMode ?? 1] ?? "bilinear",
+        wrap:
+          ["repeat", "clamp", "mirror", "mirrorOnce"][
+            tex.textureSettings?.wrapU ?? 0
+          ] ?? "repeat",
+        filter:
+          ["point", "bilinear", "trilinear"][
+            tex.textureSettings?.filterMode ?? 1
+          ] ?? "bilinear",
         mipmaps: (tex.mipCount ?? 1) > 1,
         aniso: tex.textureSettings?.aniso ?? 1,
       });

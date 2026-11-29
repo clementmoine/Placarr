@@ -92,7 +92,9 @@ describe("playroomArtForMaterial", () => {
     const art = playroomArtForMaterial("SunPillar");
     // ME05 faces are harvested — prefer local pack art over TCGdex seed.
     expect(art?.imageUrl).toBe("/assets/pokemon/cards/fr/me5/045/art.webp");
-    expect(art?.maskUrl).toMatch(/\/assets\/pokemon\/cards\/fr\/me5\/045\/mask/);
+    expect(art?.maskUrl).toMatch(
+      /\/assets\/pokemon\/cards\/fr\/me5\/045\/mask/,
+    );
     expect(art?.label).toMatch(/Charkos-ex/);
     expect(art?.label).toMatch(/Nuit Noire/);
     expect(art?.foilMask).toBe("CastAndCure");
@@ -237,7 +239,10 @@ describe("listPlayroomArtsForMaterial", () => {
         expect(art.maskUrl, `${name} ${art.bundleId}`).toMatch(
           /\/mask(-ph|-mph|-sph)?\.webp$/i,
         );
-        if (/_foil_/i.test(art.bundleId ?? "") || /bsp_/i.test(art.bundleId ?? "")) {
+        if (
+          /_foil_/i.test(art.bundleId ?? "") ||
+          /bsp_/i.test(art.bundleId ?? "")
+        ) {
           foilNamed += 1;
         }
       }

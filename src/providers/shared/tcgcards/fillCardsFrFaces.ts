@@ -13,9 +13,7 @@ import {
   downloadCardFaceBytes,
 } from "@/providers/shared/cardCatalogue/faceInstall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import {
-  cardsFrShopPrintKey,
-} from "@/providers/shared/tcgcards/cardsFrPrintRef";
+import { cardsFrShopPrintKey } from "@/providers/shared/tcgcards/cardsFrPrintRef";
 import type { DbscardsIndexEntry } from "@/providers/shared/tcgcards/list";
 import {
   MTGCARDS_CARD_SITE,
@@ -212,44 +210,38 @@ async function fillCardsFrFaces(opts: {
   return report;
 }
 
-export async function fillYgocardsFaces(
-  opts: {
-    index: LocalPrintsIndex;
-    force?: boolean;
-    refreshIndex?: boolean;
-    maxPages?: number;
-    delayMs?: number;
-    downloadDelayMs?: number;
-    limit?: number;
-  },
-): Promise<FillCardsFrFacesReport> {
+export async function fillYgocardsFaces(opts: {
+  index: LocalPrintsIndex;
+  force?: boolean;
+  refreshIndex?: boolean;
+  maxPages?: number;
+  delayMs?: number;
+  downloadDelayMs?: number;
+  limit?: number;
+}): Promise<FillCardsFrFacesReport> {
   return fillCardsFrFaces({ ...opts, host: "ygocards" });
 }
 
-export async function fillMtgcardsFaces(
-  opts: {
-    index: LocalPrintsIndex;
-    force?: boolean;
-    refreshIndex?: boolean;
-    maxPages?: number;
-    delayMs?: number;
-    downloadDelayMs?: number;
-    limit?: number;
-  },
-): Promise<FillCardsFrFacesReport> {
+export async function fillMtgcardsFaces(opts: {
+  index: LocalPrintsIndex;
+  force?: boolean;
+  refreshIndex?: boolean;
+  maxPages?: number;
+  delayMs?: number;
+  downloadDelayMs?: number;
+  limit?: number;
+}): Promise<FillCardsFrFacesReport> {
   return fillCardsFrFaces({ ...opts, host: "mtgcards" });
 }
 
-export async function fillOpecardsFaces(
-  opts: {
-    index: LocalPrintsIndex;
-    force?: boolean;
-    refreshIndex?: boolean;
-    maxPages?: number;
-    delayMs?: number;
-    downloadDelayMs?: number;
-    limit?: number;
-  },
-): Promise<FillCardsFrFacesReport> {
+export async function fillOpecardsFaces(opts: {
+  index: LocalPrintsIndex;
+  force?: boolean;
+  refreshIndex?: boolean;
+  maxPages?: number;
+  delayMs?: number;
+  downloadDelayMs?: number;
+  limit?: number;
+}): Promise<FillCardsFrFacesReport> {
   return fillCardsFrFaces({ ...opts, host: "opecards" });
 }

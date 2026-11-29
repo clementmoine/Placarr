@@ -217,8 +217,7 @@ export function promoteAndPurgeLiveStaging(opts: {
   ledgerPath?: string;
 }): PromoteLiveStagingResult {
   const packId = opts.packId ?? "pokemon";
-  const ledgerPath =
-    opts.ledgerPath ?? packCatalogIngestLedgerPath(packId);
+  const ledgerPath = opts.ledgerPath ?? packCatalogIngestLedgerPath(packId);
   const bundlesDir = path.join(opts.stagingDir, "cdn-bundles");
   const manifestsDir = path.join(opts.stagingDir, "cdn-manifests");
   const malieDbDir = path.join(opts.stagingDir, "malie-databases");
@@ -327,7 +326,10 @@ export function promoteAndPurgeLiveStaging(opts: {
   const configCachePurged = purgeStagingConfigCache(opts.stagingDir);
 
   // Stale legacy ledger under staging (canonical is logs/).
-  const legacyLedger = path.join(opts.stagingDir, "cdn-bundle-versions.json.gz");
+  const legacyLedger = path.join(
+    opts.stagingDir,
+    "cdn-bundle-versions.json.gz",
+  );
   if (existsSync(legacyLedger)) {
     try {
       unlinkSync(legacyLedger);

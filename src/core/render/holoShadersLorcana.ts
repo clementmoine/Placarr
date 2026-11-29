@@ -55,9 +55,7 @@ export function lorcanaWebHoloShader(id: string): HoloShader | null {
     mixBlendMode: decl.mixBlendMode || "normal",
     ...(decl.opacity != null ? { opacity: decl.opacity } : {}),
     ...(decl.filter ? { filter: spacedCssFilter(decl.filter) } : {}),
-    ...(OVERLAY_BY_FINISH[id]
-      ? { overlay: OVERLAY_BY_FINISH[id] }
-      : {}),
+    ...(OVERLAY_BY_FINISH[id] ? { overlay: OVERLAY_BY_FINISH[id] } : {}),
     pointerFalloff: false,
   };
 }

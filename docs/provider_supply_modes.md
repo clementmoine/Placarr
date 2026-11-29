@@ -24,15 +24,15 @@ Companion to [provider_integration_checklist.md](provider_integration_checklist.
 Same spine for games, music, film, board games, TCG… Domain extras (prints,
 sealed, foil) are **optional hooks**, not a second type.
 
-| Step | Contract |
-| ---- | -------- |
-| Declare | `info` + `supplyMode` + capabilities |
-| Resolve | observations / barcode / search |
-| Enrich | if `cover` / metadata: **`createMetadataAdapter` required** — same face URL the picker would use |
-| Local corpus | optional `catalog.{dataPack,status,refresh}` |
-| Serve media | admin browse (`cards-index.json`) = **projection** of runtime corpus, not a second truth |
-| Products | optional `products-index.json` (+ git seed `curated/products-contents.json`) |
-| Curated vs data | recoverable → `data/` ; hand-made → `curated/` installed at refresh |
+| Step            | Contract                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| Declare         | `info` + `supplyMode` + capabilities                                                             |
+| Resolve         | observations / barcode / search                                                                  |
+| Enrich          | if `cover` / metadata: **`createMetadataAdapter` required** — same face URL the picker would use |
+| Local corpus    | optional `catalog.{dataPack,status,refresh}`                                                     |
+| Serve media     | admin browse (`cards-index.json`) = **projection** of runtime corpus, not a second truth         |
+| Products        | optional `products-index.json` (+ git seed `curated/products-contents.json`)                     |
+| Curated vs data | recoverable → `data/` ; hand-made → `curated/` installed at refresh                              |
 
 Factories (`createLocalTcgLine`, DBS, scrapers) must implement the enrich bridge
 when they claim `cover`. Gap fixed 2026-08-30: local TCG line ships
@@ -40,20 +40,20 @@ when they claim `cover`. Gap fixed 2026-08-30: local TCG line ships
 
 ## `supplyMode` (on `ProviderInfo`)
 
-| Mode            | Meaning                             | Examples                                                   |
-| --------------- | ----------------------------------- | ---------------------------------------------------------- |
-| `api_live`      | Remote API / static HTTP JSON       | TCGdex, IGDB, LorcanaJSON                                  |
-| `scrape_cache`  | Scraper + durable local cache       | iCollect, shop scrapes                                     |
+| Mode            | Meaning                             | Examples                                                        |
+| --------------- | ----------------------------------- | --------------------------------------------------------------- |
+| `api_live`      | Remote API / static HTTP JSON       | TCGdex, IGDB, LorcanaJSON                                       |
+| `scrape_cache`  | Scraper + durable local cache       | iCollect, shop scrapes                                          |
 | `local_catalog` | Owned local corpus (SQLite / cards) | LaunchBox, No-Intro, lorcanatcg, pokemontcglive, narutocarddass |
 
 Default when unset after materialize: `api_live`.
 
 ## `catalogLifecycle` (on `ProviderInfo`)
 
-| Value      | Meaning                                                         | Auto-sync                         |
-| ---------- | --------------------------------------------------------------- | --------------------------------- |
-| `living`   | New prints / APK / API still arrive                             | Enqueue when `status().stale`     |
-| `finished` | Closed historical line (no new official product expected)       | **Skip** auto-enqueue; manual OK  |
+| Value      | Meaning                                                   | Auto-sync                        |
+| ---------- | --------------------------------------------------------- | -------------------------------- |
+| `living`   | New prints / APK / API still arrive                       | Enqueue when `status().stale`    |
+| `finished` | Closed historical line (no new official product expected) | **Skip** auto-enqueue; manual OK |
 
 Unset ⇒ treated as living for auto-sync. **Never** branch on provider ids in
 core / admin — read the trait only (`catalogSkipsAutoSync`).
@@ -65,10 +65,10 @@ Examples: Pokémon Live / TCGdex / Lorcana = `living`; Naruto Carddass /
 
 A still-updating game may own **two** providers:
 
-| Role            | Typical `supplyMode` | Example                          |
-| --------------- | -------------------- | -------------------------------- |
+| Role            | Typical `supplyMode` | Example                            |
+| --------------- | -------------------- | ---------------------------------- |
 | Corpus owner    | `local_catalog`      | `pokemontcglive` → `data/pokemon/` |
-| Live enrichment | `api_live` / scrape  | `tcgdex` API + paper faces       |
+| Live enrichment | `api_live` / scrape  | `tcgdex` API + paper faces         |
 
 Same `printGames` (e.g. `["pokemon"]`), distinct ids, consensus on enrich —
 **not** one hybrid module.

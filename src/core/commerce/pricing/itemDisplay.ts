@@ -693,9 +693,7 @@ export function itemPricesContextFromPresentedShelfItem(
       ? [metadataBarcode]
       : null;
   const printKey =
-    item.printKey?.trim() ||
-    externalIds.printKey?.trim() ||
-    null;
+    item.printKey?.trim() || externalIds.printKey?.trim() || null;
 
   return {
     id: item.id,

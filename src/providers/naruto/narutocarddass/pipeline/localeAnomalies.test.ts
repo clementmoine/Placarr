@@ -15,7 +15,10 @@ describe("localeAnomalies", () => {
         "naruto:s8-n0100": {
           set: "ninja",
           card: "n0100",
-          langs: { fr: { name: "Ghost", art: "art.jpg" }, en: { name: "Ghost" } },
+          langs: {
+            fr: { name: "Ghost", art: "art.jpg" },
+            en: { name: "Ghost" },
+          },
         },
         "naruto:s1-ni0001": {
           set: "ninja",
@@ -29,12 +32,14 @@ describe("localeAnomalies", () => {
         },
       },
     });
-    expect(report.anomalies.frTitlesOnEnOnlySeries.map((r) => r.printKey)).toEqual([
-      "naruto:s8-n0100",
-    ]);
-    expect(report.anomalies.itTitlesOutsideS1S6.map((r) => r.printKey)).toEqual([
-      "naruto:s12-n0500",
-    ]);
-    expect(renderLocaleAnomaliesMarkdown(report)).toContain("anomalies multi-locales");
+    expect(
+      report.anomalies.frTitlesOnEnOnlySeries.map((r) => r.printKey),
+    ).toEqual(["naruto:s8-n0100"]);
+    expect(report.anomalies.itTitlesOutsideS1S6.map((r) => r.printKey)).toEqual(
+      ["naruto:s12-n0500"],
+    );
+    expect(renderLocaleAnomaliesMarkdown(report)).toContain(
+      "anomalies multi-locales",
+    );
   });
 });

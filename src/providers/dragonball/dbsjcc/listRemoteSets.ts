@@ -17,9 +17,7 @@ import {
 } from "./printKey";
 
 /** Sets announced for the print picker / checklist. */
-export function listDbsjccRemoteSets(
-  _language?: string | null,
-): SetOption[] {
+export function listDbsjccRemoteSets(_language?: string | null): SetOption[] {
   const index = loadProductsIndexFromSqlite(DBS_JCC_PACK_ID);
   const setCodes = new Set<string>();
   if (index) {

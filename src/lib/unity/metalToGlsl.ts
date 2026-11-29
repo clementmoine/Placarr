@@ -163,8 +163,10 @@ function lodCall(receiver: string, args: string[]): string {
   const coord = args[1] ?? "vec2(0.0)";
   const extra = args[2]?.trim();
   const wrapped = extra ? /^(bias|level)\(([\s\S]*)\)$/.exec(extra) : null;
-  if (wrapped?.[1] === "level") return `textureLod(${receiver}, ${coord}, ${wrapped[2]})`;
-  if (wrapped?.[1] === "bias") return `texture(${receiver}, ${coord}, ${wrapped[2]})`;
+  if (wrapped?.[1] === "level")
+    return `textureLod(${receiver}, ${coord}, ${wrapped[2]})`;
+  if (wrapped?.[1] === "bias")
+    return `texture(${receiver}, ${coord}, ${wrapped[2]})`;
   return `texture(${receiver}, ${coord})`;
 }
 
@@ -177,13 +179,25 @@ function compareCall(receiver: string, args: string[]): string {
 function selectMask(first: string, cond: string): string {
   const swizzle = /\.([xyzw]{2,4})\s*$/.exec(cond.trim());
   const width = swizzle?.[1]?.length;
-  if (/\bbvec4\b|\bvec4\s*\(/.test(first) || /\bbvec4\b/.test(cond) || width === 4) {
+  if (
+    /\bbvec4\b|\bvec4\s*\(/.test(first) ||
+    /\bbvec4\b/.test(cond) ||
+    width === 4
+  ) {
     return `vec4(${cond})`;
   }
-  if (/\bbvec3\b|\bvec3\s*\(/.test(first) || /\bbvec3\b/.test(cond) || width === 3) {
+  if (
+    /\bbvec3\b|\bvec3\s*\(/.test(first) ||
+    /\bbvec3\b/.test(cond) ||
+    width === 3
+  ) {
     return `vec3(${cond})`;
   }
-  if (/\bbvec2\b|\bvec2\s*\(/.test(first) || /\bbvec2\b/.test(cond) || width === 2) {
+  if (
+    /\bbvec2\b|\bvec2\s*\(/.test(first) ||
+    /\bbvec2\b/.test(cond) ||
+    width === 2
+  ) {
     return `vec2(${cond})`;
   }
   return `float(${cond})`;
@@ -198,16 +212,21 @@ function replaceTypes(src: string): string {
 }
 
 function preprocess(source: string): string {
-  const lines = source.replace(/\r\n/g, "\n").split("\n").filter((line) => {
-    const trimmed = line.trim();
-    if (trimmed.startsWith("#include")) return false;
-    if (trimmed.startsWith("using namespace")) return false;
-    if (trimmed.startsWith("constant uint")) return false;
-    if (trimmed.startsWith("constant const")) return false;
-    if (trimmed.startsWith("#ifndef") || trimmed.startsWith("#define")) return false;
-    if (trimmed.startsWith("#endif") || trimmed.startsWith("constexpr")) return false;
-    return true;
-  });
+  const lines = source
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("#include")) return false;
+      if (trimmed.startsWith("using namespace")) return false;
+      if (trimmed.startsWith("constant uint")) return false;
+      if (trimmed.startsWith("constant const")) return false;
+      if (trimmed.startsWith("#ifndef") || trimmed.startsWith("#define"))
+        return false;
+      if (trimmed.startsWith("#endif") || trimmed.startsWith("constexpr"))
+        return false;
+      return true;
+    });
   let src = lines.join("\n");
   src = src.replace(/\[\[\s*stage_in\s*\]\]/g, " /*stage_in*/ ");
   src = src.replace(/\[\[[^\]]*\]\]/g, " ");
@@ -231,7 +250,11 @@ function preprocess(source: string): string {
   src = src.replace(/as_type\s*<\s*half\s*>\s*\(/g, "intBitsToFloat(");
   src = src.replace(/as_type\s*<\s*int\s*>\s*\(/g, "floatBitsToInt(");
   src = src.replace(/as_type\s*<\s*uint\s*>\s*\(/g, "floatBitsToUint(");
-  src = rewriteNamedCalls(src, "saturate", ([value]) => `clamp(${value ?? "0.0"}, 0.0, 1.0)`);
+  src = rewriteNamedCalls(
+    src,
+    "saturate",
+    ([value]) => `clamp(${value ?? "0.0"}, 0.0, 1.0)`,
+  );
   src = rewriteNamedCalls(
     src,
     "fma",
@@ -240,7 +263,8 @@ function preprocess(source: string): string {
   src = rewriteNamedCalls(
     src,
     "select",
-    ([a, b, c]) => `mix(${a ?? "0.0"}, ${b ?? "0.0"}, ${selectMask(a ?? "", c ?? "false")})`,
+    ([a, b, c]) =>
+      `mix(${a ?? "0.0"}, ${b ?? "0.0"}, ${selectMask(a ?? "", c ?? "false")})`,
   );
   src = rewriteNamedCalls(src, "discard_fragment", () => "discard");
   src = src.replace(/\brsqrt\s*\(/g, "inversesqrt(");
@@ -271,7 +295,10 @@ function structFields(src: string, structName: string): Field[] {
   if (open < 0 || close < 0) return [];
   const fields: Field[] = [];
   for (const raw of src.slice(open + 1, close).split(";")) {
-    const line = raw.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
+    const line = raw
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .trim()
+      .replace(/\s+/g, " ");
     const match = /^([\w]+)\s+([\w]+)(\[[^\]]+\])?$/.exec(line);
     if (!match) continue;
     fields.push({ type: match[1]!, name: match[2]!, array: match[3] ?? "" });
@@ -313,7 +340,12 @@ function findEntry(src: string): Entry | null {
   };
 }
 
-function replaceMemberAccess(body: string, owner: string, fields: Field[], rename: (name: string) => string): string {
+function replaceMemberAccess(
+  body: string,
+  owner: string,
+  fields: Field[],
+  rename: (name: string) => string,
+): string {
   const ordered = [...fields].sort((a, b) => b.name.length - a.name.length);
   let out = body;
   for (const field of ordered) {
@@ -331,7 +363,10 @@ function translatePrepared(src: string): TranslatedMetal | null {
   let inputType = "";
   let inputName = "";
   for (const arg of args) {
-    const cleaned = arg.replace(/\/\*stage_in\*\//, "").trim().replace(/\s+/g, " ");
+    const cleaned = arg
+      .replace(/\/\*stage_in\*\//, "")
+      .trim()
+      .replace(/\s+/g, " ");
     const isInput = arg.includes("stage_in");
     const match = /^([\w]+)\s+([\w]+)$/.exec(cleaned);
     if (!match) continue;
@@ -347,7 +382,9 @@ function translatePrepared(src: string): TranslatedMetal | null {
   }
 
   const inputs = inputName ? structFields(entry.preamble, inputType) : [];
-  const outputMatch = /\b(Mtl_FragmentOut|Mtl_VertexOut)\s+(\w+)\s*;/.exec(entry.body);
+  const outputMatch = /\b(Mtl_FragmentOut|Mtl_VertexOut)\s+(\w+)\s*;/.exec(
+    entry.body,
+  );
   const outputType = outputMatch?.[1] ?? "";
   const outputName = outputMatch?.[2] ?? "";
   const outputs = outputType ? structFields(entry.preamble, outputType) : [];
@@ -355,12 +392,20 @@ function translatePrepared(src: string): TranslatedMetal | null {
   let body = entry.body;
   if (outputMatch) body = body.replace(outputMatch[0], "");
   body = body.replace(/return\s+output\s*;/g, "");
-  if (inputName) body = replaceMemberAccess(body, inputName, inputs, (name) => name);
+  if (inputName)
+    body = replaceMemberAccess(body, inputName, inputs, (name) => name);
   if (outputName) {
-    body = replaceMemberAccess(body, outputName, outputs, (name) => targetName(name) ?? name);
+    body = replaceMemberAccess(
+      body,
+      outputName,
+      outputs,
+      (name) => targetName(name) ?? name,
+    );
   }
 
-  const inLines = inputs.map((field) => `in ${field.type} ${field.name}${field.array};`);
+  const inLines = inputs.map(
+    (field) => `in ${field.type} ${field.name}${field.array};`,
+  );
   const outLines: string[] = [];
   for (const field of outputs) {
     const target = targetName(field.name);
@@ -370,7 +415,12 @@ function translatePrepared(src: string): TranslatedMetal | null {
   }
 
   let preamble = entry.preamble;
-  for (const structName of ["Mtl_FragmentIn", "Mtl_FragmentOut", "Mtl_VertexIn", "Mtl_VertexOut"]) {
+  for (const structName of [
+    "Mtl_FragmentIn",
+    "Mtl_FragmentOut",
+    "Mtl_VertexIn",
+    "Mtl_VertexOut",
+  ]) {
     preamble = dropStruct(preamble, structName);
   }
 
@@ -386,7 +436,9 @@ function translatePrepared(src: string): TranslatedMetal | null {
     body.trim(),
     "}",
     "",
-  ].filter((part) => part !== "").join("\n");
+  ]
+    .filter((part) => part !== "")
+    .join("\n");
 
   return { stage: entry.stage, glsl };
 }
@@ -407,7 +459,9 @@ function scoreFragment(source: string): number {
  * or mask texture when there is one, otherwise the longest fragment.
  */
 export function preferredMetalFragment(data: Uint8Array): string | null {
-  const fragments = metalSourcesFromBlob(data).filter((program) => program.stage === "fragment");
+  const fragments = metalSourcesFromBlob(data).filter(
+    (program) => program.stage === "fragment",
+  );
   if (fragments.length === 0) return null;
   fragments.sort((a, b) => scoreFragment(b.source) - scoreFragment(a.source));
   return fragments[0]!.source;

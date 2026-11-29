@@ -1,11 +1,11 @@
 # Pack card back — provenance
 
-| Fichier curated | `src/providers/dragonball/dbsfw/curated/cards/back.webp`                                         |
-| --------------- | ------------------------------------------------------------------------------------- |
-| Fichier data    | `cards/back.webp` (copie)                                                             |
-| URL             | `/assets/dragonball/fw/cards/back.webp`                                                      |
-| Taille          | 841×1186 WebP                                                                         |
-| Source          | client officiel, texture `Default` de `packdata_assets_card_sleeve.bundle`           |
+| Fichier curated | `src/providers/dragonball/dbsfw/curated/cards/back.webp`                   |
+| --------------- | -------------------------------------------------------------------------- |
+| Fichier data    | `cards/back.webp` (copie)                                                  |
+| URL             | `/assets/dragonball/fw/cards/back.webp`                                    |
+| Taille          | 841×1186 WebP                                                              |
+| Source          | client officiel, texture `Default` de `packdata_assets_card_sleeve.bundle` |
 
 ## Client
 

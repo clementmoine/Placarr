@@ -3,7 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { NikitaCardFacts } from "../parse/catalogues";
-import { hinokunianPages, CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER, cardgameclubItShouldAbortFaceDownloads, mergeGgClassicTitlesIntoIndex, loadNarutoCardsCaLedger, factsByDiskId } from "./catalogues";
+import {
+  hinokunianPages,
+  CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER,
+  cardgameclubItShouldAbortFaceDownloads,
+  mergeGgClassicTitlesIntoIndex,
+  loadNarutoCardsCaLedger,
+  factsByDiskId,
+} from "./catalogues";
 
 // —— scrapeHinokunian ——
 {
@@ -281,7 +288,10 @@ import { hinokunianPages, CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER, cardgameclubItShou
         facts({ setLabel: "※確認中2", setCode: null }),
       ]);
       expect(volumeFirst.ni0001?.setLabel).toBe("巻ノ壱");
-      expect(volumeFirst.ni0001?.alsoListedIn).toEqual(["※確認中1", "※確認中2"]);
+      expect(volumeFirst.ni0001?.alsoListedIn).toEqual([
+        "※確認中1",
+        "※確認中2",
+      ]);
     });
 
     it("does not repeat the kept label in alsoListedIn", () => {
@@ -293,4 +303,3 @@ import { hinokunianPages, CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER, cardgameclubItShou
     });
   });
 }
-

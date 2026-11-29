@@ -8,9 +8,7 @@ import { existsSync } from "node:fs";
 import { createMetadataHealthCheck } from "@/core/catalog/healthUtils";
 import { parsePrintKey } from "@/core/identify/printKey";
 import type { MetadataResult } from "@/types/metadataProvider";
-import type {
-  MetadataAdapterContext,
-} from "@/types/providerModule";
+import type { MetadataAdapterContext } from "@/types/providerModule";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import type { BoosterCompositionFile } from "@/providers/shared/sealedProducts/boosterComposition";
 import {

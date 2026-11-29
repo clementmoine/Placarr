@@ -28,9 +28,9 @@ pas de nouvel `if` core. **Nouveau jeu** : registry + effects + entrée
 `CATALOGUE_PACKS` (les ids hub sont dérivés de ce tableau ; Leclerc = ops).
 Garde `localTcgWiring.test.ts`.
 
-| Factory | Quand |
-| ------- | ----- |
-| `createEmptyLocalTcgProvider` | Onglet avant la première moisson + hooks sync |
+| Factory                                     | Quand                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `createEmptyLocalTcgProvider`               | Onglet avant la première moisson + hooks sync                       |
 | `createLocalTcgLine` + `cardCatalogueHooks` | Même chose, si le pack compose les hooks lui-même (ex. Ninja Ranks) |
 
 Les deux passent par `LocalTcgLineSpec`. Le core consomme uniquement
@@ -39,19 +39,19 @@ Les deux passent par `LocalTcgLineSpec`. Le core consomme uniquement
 
 ## `LocalTcgLineSpec` — surface générique
 
-| Champ | Rôle |
-| ----- | ---- |
-| `providerId` / labels / `notes` | Identité onglet + facts |
-| `packId` / `effectPackId` | Disque `data/<pack>/` + foil pack |
-| `printGame` | Segment jeu du `printKey` (`game:set-number`) |
-| `catalogueSetCodes` | Chapitres alphabétiques (`nr`, `uc`, `a`…) — dériver via `alphabeticCatalogueSetCodes([...])` |
-| `defaultLanguage` / `listSetLanguages` / `searchPreferLanguage` | Locales |
-| `catalogLifecycle` | `finished` → pas d’auto-sync Plex-like |
-| `formatReference` / `setLabel` / `setSortKey` / `normalizeSearchQuery` | Affichage + recherche |
-| `cardAssetUrl` / `borrowFaceAcrossLocales` | Faces disque |
-| `listRemotePrintSets` | Sets annoncés hors DB locale |
-| `decorateCandidate` | Post-traitement (dos, catégorie) |
-| `probePrintKey` | Sonde mapping / admin (printKey réel du jeu) |
+| Champ                                                                  | Rôle                                                                                          |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `providerId` / labels / `notes`                                        | Identité onglet + facts                                                                       |
+| `packId` / `effectPackId`                                              | Disque `data/<pack>/` + foil pack                                                             |
+| `printGame`                                                            | Segment jeu du `printKey` (`game:set-number`)                                                 |
+| `catalogueSetCodes`                                                    | Chapitres alphabétiques (`nr`, `uc`, `a`…) — dériver via `alphabeticCatalogueSetCodes([...])` |
+| `defaultLanguage` / `listSetLanguages` / `searchPreferLanguage`        | Locales                                                                                       |
+| `catalogLifecycle`                                                     | `finished` → pas d’auto-sync Plex-like                                                        |
+| `formatReference` / `setLabel` / `setSortKey` / `normalizeSearchQuery` | Affichage + recherche                                                                         |
+| `cardAssetUrl` / `borrowFaceAcrossLocales`                             | Faces disque                                                                                  |
+| `listRemotePrintSets`                                                  | Sets annoncés hors DB locale                                                                  |
+| `decorateCandidate`                                                    | Post-traitement (dos, catégorie)                                                              |
+| `probePrintKey`                                                        | Sonde mapping / admin (printKey réel du jeu)                                                  |
 
 **`printGame`** : un slug par univers de checklist. Partager (`naruto` pour
 Carddass / Ranks / Ultra / 疾風伝) seulement si la possession doit se croiser ;
@@ -87,15 +87,15 @@ offByDefault })` dans `catalogueSteps.ts` — même contrat `--only` / `--skip` 
 
 ## Ce qui reste pack-spécifique (volontaire)
 
-| Zone | Où | Pourquoi |
-| ---- | -- | -------- |
-| Parse des refs imprimées | `printKey.ts` / `parse/*` | Format éditeur |
-| Harvest / ledgers | `harvest/`, `install/` | Sources hétérogènes |
-| Faces & dos | curated + install | CDN / scrape / dump |
-| Scellé + contenus | `sealed.ts` + `products-contents.json` | SKU réels |
-| Prix | `sources/prices.ts` ou market provider | Retailer |
-| Foil | `effects/<id>` + finish pack | Rendu |
-| Orientation paysage | `cardsIndex` / faceOrient | Maquette |
+| Zone                     | Où                                     | Pourquoi            |
+| ------------------------ | -------------------------------------- | ------------------- |
+| Parse des refs imprimées | `printKey.ts` / `parse/*`              | Format éditeur      |
+| Harvest / ledgers        | `harvest/`, `install/`                 | Sources hétérogènes |
+| Faces & dos              | curated + install                      | CDN / scrape / dump |
+| Scellé + contenus        | `sealed.ts` + `products-contents.json` | SKU réels           |
+| Prix                     | `sources/prices.ts` ou market provider | Retailer            |
+| Foil                     | `effects/<id>` + finish pack           | Rendu               |
+| Orientation paysage      | `cardsIndex` / faceOrient              | Maquette            |
 
 Ne **pas** ajouter de `if (providerId === …)` dans `core/` pour ces écarts :
 étendre `LocalTcgLineSpec` ou un hook `ProviderModule` si le besoin est
@@ -110,13 +110,13 @@ le **bootstrap** d’un nouveau jeu. Détail : [catalogue_contract.md](catalogue
 
 Une fois le pack branché, **ne pas** retoucher le core pour étendre le corpus :
 
-| Donnée | Chemin |
-| ------ | ------ |
-| Sets | harvest autoritaire → `listPrintSets` / `listRemotePrintSets` ; alpha → `catalogueSetCodes` |
-| Cartes + noms | seed / install → `searchPrints` / `lookupPrint` / checklist |
-| Scellés + compositions | `seedProducts` + `product_contents` / `products-contents.json` |
-| Faces / dos | curated + install sous `data/<pack>/cards/` ; `effectPack` déjà sur `catalog` |
-| Foil materials | dump / kit déjà enregistré sur le pack d’effets |
+| Donnée                 | Chemin                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| Sets                   | harvest autoritaire → `listPrintSets` / `listRemotePrintSets` ; alpha → `catalogueSetCodes` |
+| Cartes + noms          | seed / install → `searchPrints` / `lookupPrint` / checklist                                 |
+| Scellés + compositions | `seedProducts` + `product_contents` / `products-contents.json`                              |
+| Faces / dos            | curated + install sous `data/<pack>/cards/` ; `effectPack` déjà sur `catalog`               |
+| Foil materials         | dump / kit déjà enregistré sur le pack d’effets                                             |
 
 **Defaults extract** : si le pack a un step `products`, il est **dans** le
 chemin Sync (manuel **et** auto) — pas d’opt-in / opt-out CLI. Détail :
@@ -137,12 +137,12 @@ dans le core.
 7. [ ] `extract.ts` — `runLocalTcgPipeline` (seed peut écrire 0 cartes)
 8. [ ] Curated minimal (`cards/back.*`, éventuellement `products/`)
 9. [ ] Quand les données arrivent : ledgers → install → faces → sealed →
-   `products-contents.json` (conseil d’achat)
+       `products-contents.json` (conseil d’achat)
 10. [ ] Test : `catalogueSetFromPrintKey` sur un printKey réel du jeu
 11. [ ] Ajouter l’id provider à `FACTORY_LOCAL_TCG_IDS` dans
-      `localTcgContract.test.ts` (garde search / lookup / sets / catalog)
+        `localTcgContract.test.ts` (garde search / lookup / sets / catalog)
 12. [ ] `pnpm test` vert — dont `localTcgWiring.test.ts` ; pas de literal
-      provider hors `providers/`
+        provider hors `providers/`
 
 ## Packs hors factory (héritage — même contrat app)
 
@@ -153,21 +153,21 @@ catalog / `printGames`) — garde `legacyTcgContract.test.ts`.
 
 Nouveau jeu → `createEmptyLocalTcgProvider`, pas une copie de ces packs.
 
-| Pack | Index | STEPS |
-| ---- | ----- | ----- |
-| Carddass / Lorcana / Pokémon / DBS | pack `indexStore` | `selectCatalogueSteps` |
-| DBS FW | `art`/`back` core | idem |
-| DBS CG | `art`/`back` (ex-`image_url`) | idem |
+| Pack                               | Index                         | STEPS                  |
+| ---------------------------------- | ----------------------------- | ---------------------- |
+| Carddass / Lorcana / Pokémon / DBS | pack `indexStore`             | `selectCatalogueSteps` |
+| DBS FW                             | `art`/`back` core             | idem                   |
+| DBS CG                             | `art`/`back` (ex-`image_url`) | idem                   |
 
 **Dual owners** : le module `dataPack` porte search+sets ; le sibling API
 (`lorcanajson`, `tcgdex`) garde le repli distant.
 
 ## Exemples de référence
 
-| Pack | Fabrique | Notes |
-| ---- | -------- | ----- |
-| `bleach/bleachscb` | empty | Sets alpha + FR/JA |
-| `naruto/narutoranks` | localTcgLine | `catalogueSetCodes` + borrow faces |
-| `naruto/narutoultra` | localTcgLine | Un seul set `uc` |
-| `onepiece` | empty | `listRemotePrintSets` + decorate back |
-| `mtg` / `yugioh` | empty | Onglets avant moisson |
+| Pack                 | Fabrique     | Notes                                 |
+| -------------------- | ------------ | ------------------------------------- |
+| `bleach/bleachscb`   | empty        | Sets alpha + FR/JA                    |
+| `naruto/narutoranks` | localTcgLine | `catalogueSetCodes` + borrow faces    |
+| `naruto/narutoultra` | localTcgLine | Un seul set `uc`                      |
+| `onepiece`           | empty        | `listRemotePrintSets` + decorate back |
+| `mtg` / `yugioh`     | empty        | Onglets avant moisson                 |

@@ -78,13 +78,15 @@ describe("shelfPrintSearchScope", () => {
       sets: [],
     });
     modules.push(
-      fakeModule("narutoultra", "Naruto Ultra Challenge", ["uc"], ["naruto"], [
-        "Ultra Challenge",
-      ]),
+      fakeModule(
+        "narutoultra",
+        "Naruto Ultra Challenge",
+        ["uc"],
+        ["naruto"],
+        ["Ultra Challenge"],
+      ),
     );
-    modules.push(
-      fakeModule("lorcanajson", "Lorcana", ["1"], ["lorcana"]),
-    );
+    modules.push(fakeModule("lorcanajson", "Lorcana", ["1"], ["lorcana"]));
 
     await expect(
       shelfPrintSearchScope({
@@ -114,9 +116,7 @@ describe("shelfPrintSearchScope", () => {
       languages: ["fr"],
       sets: [],
     });
-    modules.push(
-      fakeModule("narutoultra", "Naruto Ultra Challenge", ["uc"]),
-    );
+    modules.push(fakeModule("narutoultra", "Naruto Ultra Challenge", ["uc"]));
     modules.push(fakeModule("narutoranks", "Naruto Ninja Ranks", ["nr"]));
 
     await expect(

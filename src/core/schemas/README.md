@@ -3,8 +3,8 @@
 Point d'entrée pour la question « qu'est-ce qu'un item Placarr ? »,
 inspiré du `content-types.js` de tako-firehouse.
 
-| Fichier | Rôle |
-| --- | --- |
+| Fichier                                  | Rôle                                              |
+| ---------------------------------------- | ------------------------------------------------- |
 | [`content-types.ts`](./content-types.ts) | Types de contenu, domaines, profils, Zod identité |
 
 La **persistance** reste `prisma/schema.prisma` (`Item`, `Metadata`, `Type`).

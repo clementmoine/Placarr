@@ -125,8 +125,7 @@ export async function installStagingPackshots(input: {
       if (seen.has(dest)) continue;
       seen.add(dest);
     }
-    const id =
-      idKey === "staging" ? row.staging : (row.slug ?? row.staging);
+    const id = idKey === "staging" ? row.staging : (row.slug ?? row.staging);
     if (!input.options?.force && existsSync(dest)) {
       skipped.push(id);
       continue;

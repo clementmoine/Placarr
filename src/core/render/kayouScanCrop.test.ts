@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { detectKayouScanContentCrop, kayouScanContentAspectRatio } from "./kayouScanCrop";
+import {
+  detectKayouScanContentCrop,
+  kayouScanContentAspectRatio,
+} from "./kayouScanCrop";
 
 describe("kayouScanCrop", () => {
   it("computes aspect ratio from crop insets", () => {
-    expect(kayouScanContentAspectRatio(320, 450, { left: 0, top: 0, right: 0, bottom: 4 })).toBe(
-      "320 / 446",
-    );
+    expect(
+      kayouScanContentAspectRatio(320, 450, {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 4,
+      }),
+    ).toBe("320 / 446");
   });
 
   it("detects gutter crop on Isobu single-face HR scan when art is present", async () => {

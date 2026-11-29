@@ -281,9 +281,7 @@ let youtubeGapsCache: YoutubeGapsDigFile | null | undefined;
 let facebookCache: FacebookDigFile | null | undefined;
 let uns3Cache: Uns3DigFile | null | undefined;
 let sealedHuntBySlug:
-  | Map<string, SealedDistributionCitation>
-  | null
-  | undefined;
+  Map<string, SealedDistributionCitation> | null | undefined;
 let sealedHuntStoryBySlug: Map<string, DigStoryFact> | null | undefined;
 let euPackMathCache: EuPackMathDigFile | null | undefined;
 let tinBoxVersoCache: TinBoxVersoDigFile | null | undefined;
@@ -413,9 +411,7 @@ function detruireKonohaUltrajeuxSource(slug: string): {
   const dig = loadDetruireKonohaDig();
   const key = slug.trim().toLowerCase();
   const row =
-    dig?.sources?.find(
-      (entry) => entry.slug?.trim().toLowerCase() === key,
-    ) ??
+    dig?.sources?.find((entry) => entry.slug?.trim().toLowerCase() === key) ??
     (key === "starter-detruire-konoha"
       ? dig?.sources?.find((entry) => entry.id === "ultrajeux-fiche")
       : undefined);
@@ -512,20 +508,14 @@ function loadRakutenTinHobbyDig(): RakutenTinHobbyDigFile | null {
 function s5UltrajeuxDistributionCitation(
   key: string,
 ): SealedDistributionCitation | null {
-  if (
-    key !== "starter-la-quete" &&
-    key !== "starter-un-nouveau-depart"
-  ) {
+  if (key !== "starter-la-quete" && key !== "starter-un-nouveau-depart") {
     return null;
   }
   const dig = loadS5ContentsHuntDig();
   const row = dig?.sourcesTried?.find(
     (entry) => entry.id === "ultrajeux-product-pages",
   );
-  const urls = [
-    ...(row?.urls ?? []),
-    ...(row?.url ? [row.url] : []),
-  ];
+  const urls = [...(row?.urls ?? []), ...(row?.url ? [row.url] : [])];
   const pick =
     key === "starter-la-quete"
       ? urls.find((u) => /la-quete/i.test(u))
@@ -542,10 +532,7 @@ function s5UltrajeuxDistributionCitation(
  * FR S5 starters — UltraJeux / Leboncoin dig claims, proof = Distribution URL.
  */
 function s5FrStarterStoryFact(slug: string): DigStoryFact | null {
-  if (
-    slug !== "starter-la-quete" &&
-    slug !== "starter-un-nouveau-depart"
-  ) {
+  if (slug !== "starter-la-quete" && slug !== "starter-un-nouveau-depart") {
     return null;
   }
   const url = s5FrSealedDistributionCitation(slug)?.url;
@@ -594,7 +581,9 @@ function s5FrSealedDistributionCitation(
   const sources = dig?.newSourcesEvaluated ?? [];
 
   if (key === "starter-la-quete" || key === "starter-un-nouveau-depart") {
-    const joueur = sources.find((row) => row.id === "joueur-ch-2026-10-recheck");
+    const joueur = sources.find(
+      (row) => row.id === "joueur-ch-2026-10-recheck",
+    );
     const urls = joueur?.urls ?? [];
     const pick =
       key === "starter-la-quete"
@@ -698,12 +687,7 @@ function loadSealedHuntMaps(): {
             row.id?.toLowerCase().includes(sku.toLowerCase()) ||
             row.id?.toLowerCase().endsWith(sku.toLowerCase()),
         );
-        rememberSealedHunt(
-          map,
-          sku,
-          source?.url,
-          `Canal — dig ${sku}`,
-        );
+        rememberSealedHunt(map, sku, source?.url, `Canal — dig ${sku}`);
         rememberSealedHuntStory(
           stories,
           sku,
@@ -977,7 +961,9 @@ function loadUns3Dig(): Uns3DigFile | null {
   return uns3Cache;
 }
 
-function firstOpenable(...candidates: Array<string | null | undefined>): string | null {
+function firstOpenable(
+  ...candidates: Array<string | null | undefined>
+): string | null {
   for (const candidate of candidates) {
     const url = sanitizePublicCitationUrl(candidate);
     if (url) return url;
@@ -1117,16 +1103,13 @@ export function uns3StoryFactForNumber(
   }
 
   const retail = map.retailDuopack;
-  if (
-    retail?.promoWindow &&
-    narutoNumbersEqual(retail.promoWindow, needle)
-  ) {
+  if (retail?.promoWindow && narutoNumbersEqual(retail.promoWindow, needle)) {
     const claim = retail.contents?.trim() || "";
     const url =
       uns3DuopackAttestationUrl() ??
       facebookDigFallbackPermalink() ??
       (retail.slug
-        ? narutoSealedDistributionCitation(retail.slug)?.url ?? null
+        ? (narutoSealedDistributionCitation(retail.slug)?.url ?? null)
         : null);
     if (claim && url) return makeStoryFact(claim, url, 27);
   }
@@ -1244,17 +1227,13 @@ export function narutoStoryFactsForSealedSlug(
 /**
  * Facebook packshot dig `labelText` → sealed storytelling (DVD / jeu inserts).
  */
-function facebookPackshotLabelStoryForSlug(
-  slug: string,
-): DigStoryFact | null {
+function facebookPackshotLabelStoryForSlug(slug: string): DigStoryFact | null {
   const row = facebookAttestationForSealedSlug(slug);
   const claim = row?.labelText?.trim() || "";
   if (!claim || !row) return null;
   const url =
     facebookAttestationProofUrlOrAlbum(row) ??
-    (slug.startsWith("kana-dvd-")
-      ? youtubeInventoryUrlAtStamp("10:02")
-      : null);
+    (slug.startsWith("kana-dvd-") ? youtubeInventoryUrlAtStamp("10:02") : null);
   if (!url) return null;
   return makeStoryFact(claim, url, 26);
 }
@@ -1315,9 +1294,7 @@ function binderWalkthroughUrl(): string | null {
 /**
  * Tournament shuriken / tin promo dig notes (Collection Naruto 7r7 lists).
  */
-function tournamentOrTinPromoStoryFact(
-  number: string,
-): DigStoryFact | null {
+function tournamentOrTinPromoStoryFact(number: string): DigStoryFact | null {
   const dig = loadYoutubeDig();
   const promos = dig?.promos;
   if (!promos) return null;
@@ -1390,8 +1367,7 @@ export function narutoStoryFactsForPrint(input: {
   if (dvdFb) return [dvdFb];
 
   const grouping = input.grouping?.trim().toLowerCase() || "";
-  const isPrerelease =
-    grouping === "prerelease" || /prerelease/i.test(number);
+  const isPrerelease = grouping === "prerelease" || /prerelease/i.test(number);
   if (isPrerelease) {
     const dig = loadYoutubeDig();
     const fullTen = dig?.prerelease?.fullTen ?? [];
@@ -1456,7 +1432,11 @@ function slugMatchesAttestationId(slug: string, id: string): boolean {
   const key = slug.trim().toLowerCase();
   const rowId = id.trim().toLowerCase();
   if (!key || !rowId) return false;
-  if (rowId === key || rowId === `${key}-packshot` || rowId.startsWith(`${key}-`)) {
+  if (
+    rowId === key ||
+    rowId === `${key}-packshot` ||
+    rowId.startsWith(`${key}-`)
+  ) {
     return true;
   }
   if (rowId.includes(key)) return true;
@@ -1486,7 +1466,8 @@ function insertLabelForAttestationId(id: string): string {
   if (id.startsWith("game-") || id.includes("xbox") || id.includes("ps2")) {
     return "Insert jeu";
   }
-  if (id.includes("duopack") || id.includes("duo-pack")) return "Insert duopack";
+  if (id.includes("duopack") || id.includes("duo-pack"))
+    return "Insert duopack";
   if (id.includes("promo") || id.includes("uns3")) return "Insert promo";
   return "Insert produit";
 }
@@ -1540,10 +1521,7 @@ function chapterOffsetSeconds(stamp: string): number | null {
   return minutes * 60 + seconds;
 }
 
-function youtubeUrlAtChapter(
-  videoUrl: string,
-  stamp: string,
-): string | null {
+function youtubeUrlAtChapter(videoUrl: string, stamp: string): string | null {
   const base = sanitizePublicCitationUrl(videoUrl);
   if (!base) return null;
   const offset = chapterOffsetSeconds(stamp);

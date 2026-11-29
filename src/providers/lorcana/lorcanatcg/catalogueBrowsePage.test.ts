@@ -40,9 +40,8 @@ describe.skipIf(!hasDb)("lorcana catalogue SQL browse page", () => {
   });
 
   it("serves local /assets only — never CDN in the admin grid", async () => {
-    const { resolveLorcanaCatalogueArtUrl } = await import(
-      "@/providers/lorcana/lorcanatcg/catalogueBrowse"
-    );
+    const { resolveLorcanaCatalogueArtUrl } =
+      await import("@/providers/lorcana/lorcanatcg/catalogueBrowse");
     expect(
       resolveLorcanaCatalogueArtUrl({
         printKey: "lorcana:1-1",
@@ -75,9 +74,7 @@ describe.skipIf(!hasDb)("lorcana catalogue SQL browse page", () => {
     });
     expect(page.total).toBeGreaterThan(500);
     expect(page.cards.length).toBeGreaterThanOrEqual(48);
-    expect(page.availableLocales).toEqual(
-      expect.arrayContaining(["en", "fr"]),
-    );
+    expect(page.availableLocales).toEqual(expect.arrayContaining(["en", "fr"]));
   });
 
   it("incompleteOnly stays on SQL page (no full materialize)", async () => {
@@ -88,9 +85,7 @@ describe.skipIf(!hasDb)("lorcana catalogue SQL browse page", () => {
       limit: 24,
     });
     expect(
-      incomplete.rows.every(
-        (row) => row.missingArt || !row.name?.trim(),
-      ),
+      incomplete.rows.every((row) => row.missingArt || !row.name?.trim()),
     ).toBe(true);
 
     const viaRouter = await listCatalogueCards({
@@ -122,7 +117,9 @@ describe.skipIf(!hasDb)("lorcana catalogue SQL browse page", () => {
     });
     expect(viaRouter.total).toBe(foil.total);
     expect(
-      viaRouter.cards.filter((row) => row.kind === "face").every((row) => row.hasFoil),
+      viaRouter.cards
+        .filter((row) => row.kind === "face")
+        .every((row) => row.hasFoil),
     ).toBe(true);
   });
 });

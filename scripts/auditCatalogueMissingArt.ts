@@ -24,11 +24,7 @@ import {
 
 function preferLangForPack(pack: CataloguePackId): string {
   const info = cataloguePackInfo(pack);
-  return (
-    info?.catalogueLocales?.[0] ??
-    info?.browseLocales?.[0] ??
-    "fr"
-  );
+  return info?.catalogueLocales?.[0] ?? info?.browseLocales?.[0] ?? "fr";
 }
 
 async function auditPack(pack: CataloguePackId): Promise<{
@@ -53,18 +49,14 @@ async function auditPack(pack: CataloguePackId): Promise<{
     missing: page.total,
     sample: faces
       .slice(0, 40)
-      .map(
-        (row) => `${row.printKey}\t${row.lang}\t${row.set}\t${row.card}`,
-      ),
+      .map((row) => `${row.printKey}\t${row.lang}\t${row.set}\t${row.card}`),
   };
 }
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2).filter((a) => !a.startsWith("-"));
   const packs = (
-    argv.length
-      ? argv.filter(isCataloguePackId)
-      : [...CATALOGUE_PACK_IDS]
+    argv.length ? argv.filter(isCataloguePackId) : [...CATALOGUE_PACK_IDS]
   ) as CataloguePackId[];
 
   const outDir = path.join(process.cwd(), "logs", "catalogue-missing-art");

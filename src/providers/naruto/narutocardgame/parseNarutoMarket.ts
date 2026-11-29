@@ -108,7 +108,8 @@ function decodeDataCardAttr(raw: string): NarutoMarketCard | null {
       name: typeof row.name === "string" ? row.name.trim() : slug,
       ref: typeof row.ref === "string" ? row.ref.trim() : "",
       imagePath: typeof row.image === "string" ? row.image.trim() : "",
-      pagePath: typeof row.url === "string" ? row.url.trim() : `/fr/cards/${slug}`,
+      pagePath:
+        typeof row.url === "string" ? row.url.trim() : `/fr/cards/${slug}`,
       type: typeof row.type === "string" ? row.type.trim() : "",
       kind: typeof row.kind === "string" ? row.kind.trim() : "",
       artwork: row.artwork === true,

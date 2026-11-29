@@ -9,10 +9,7 @@ import path from "node:path";
 
 import { packSyncedSourcesDir } from "@/lib/packPaths";
 
-import {
-  collectBarcodesFromLedgerRow,
-  mergeSealedBarcodes,
-} from "./barcodes";
+import { collectBarcodesFromLedgerRow, mergeSealedBarcodes } from "./barcodes";
 import type { SealedProductEntry } from "./indexFormat";
 
 export type LedgerBarcodeRow = {
@@ -57,9 +54,7 @@ function citationFromLedgerRow(
   return fallback;
 }
 
-function productSlugFromLedgerRow(
-  row: Record<string, unknown>,
-): string | null {
+function productSlugFromLedgerRow(row: Record<string, unknown>): string | null {
   for (const field of ["slug", "stem"] as const) {
     const value = row[field];
     if (typeof value === "string" && value.trim()) return value.trim();
@@ -195,11 +190,12 @@ function visitObjects(
 export function mineSourceBarcodes(
   packDataDirOrSources: string,
 ): Map<string, MinedSlugBarcodes> {
-  const sourcesDir = packDataDirOrSources.endsWith(`${path.sep}sources`)
-    || packDataDirOrSources.endsWith("/sources")
-    || packDataDirOrSources.endsWith("\\sources")
-    ? packDataDirOrSources
-    : path.join(packDataDirOrSources, "sources");
+  const sourcesDir =
+    packDataDirOrSources.endsWith(`${path.sep}sources`) ||
+    packDataDirOrSources.endsWith("/sources") ||
+    packDataDirOrSources.endsWith("\\sources")
+      ? packDataDirOrSources
+      : path.join(packDataDirOrSources, "sources");
   const mined = new Map<string, MinedSlugBarcodes>();
   for (const file of walkJsonFiles(sourcesDir)) {
     let raw: unknown;

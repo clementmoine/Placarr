@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  malieCardLayerUrls,
-  parsePokemonBundleStem,
-} from "./malieCardLayers";
+import { malieCardLayerUrls, parsePokemonBundleStem } from "./malieCardLayers";
 
 describe("malieCardLayerUrls", () => {
   it("parses Live bundle stems", () => {

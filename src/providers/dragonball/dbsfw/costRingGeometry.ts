@@ -56,8 +56,7 @@ function innerRimCenter(
       if (x < 0 || y < 0 || x >= width || y >= height) break;
       const i = (y * width + x) * 4;
       const a = rgba[i + 3] ?? 0;
-      const L =
-        ((rgba[i] ?? 0) + (rgba[i + 1] ?? 0) + (rgba[i + 2] ?? 0)) / 3;
+      const L = ((rgba[i] ?? 0) + (rgba[i + 1] ?? 0) + (rgba[i + 2] ?? 0)) / 3;
       const dark = a > 20 && L < 50;
       const bright = a > 80 && L >= 70;
       if (sawDark && bright) {
@@ -144,8 +143,7 @@ export function deriveCostRingHoleCenters(
       const i = (y * width + x) * 4;
       const a = rgba[i + 3] ?? 0;
       if (a < alphaThreshold) continue;
-      const L =
-        ((rgba[i] ?? 0) + (rgba[i + 1] ?? 0) + (rgba[i + 2] ?? 0)) / 3;
+      const L = ((rgba[i] ?? 0) + (rgba[i + 1] ?? 0) + (rgba[i + 2] ?? 0)) / 3;
       if (L >= lumaThreshold) continue;
       points.push({ x, y });
     }
@@ -164,9 +162,10 @@ export function deriveCostRingHoleCenters(
     const ys = points.map((p) => p.y).sort((a, b) => a - b);
     for (let band = 0; band < n; band += 1) {
       const lo = ys[Math.floor((band * ys.length) / n)]!;
-      const hi = ys[
-        Math.min(ys.length - 1, Math.floor(((band + 1) * ys.length) / n) - 1)
-      ]!;
+      const hi =
+        ys[
+          Math.min(ys.length - 1, Math.floor(((band + 1) * ys.length) / n) - 1)
+        ]!;
       let sx = 0;
       let sy = 0;
       let count = 0;

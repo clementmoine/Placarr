@@ -250,9 +250,7 @@ export function kayouOfficialIdSlug(idCode: string): string {
 export function kayouOfficialIdToCcNumber(idCode: string): string | null {
   const raw = idCode.trim();
   // `NRCCNA-◇MR-001` (diamond glued to rarity) vs `NRCCNA-MR-001`.
-  const m = raw.match(
-    /^NRCCNA-((?:\u25C7|◇))?([A-Za-z]+)-(\d+[A-Za-z0-9]*)$/i,
-  );
+  const m = raw.match(/^NRCCNA-((?:\u25C7|◇))?([A-Za-z]+)-(\d+[A-Za-z0-9]*)$/i);
   if (!m) return null;
   const special = Boolean(m[1]);
   const tier = m[2]!.toLowerCase();

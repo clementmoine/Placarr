@@ -224,7 +224,8 @@ async function resolveShelfItemPriceFields(
 
   // Strict resolve already filtered observations — re-align only on the
   // cache/relaxed path (empty observations) where FR/EN title gates still apply.
-  const needsAlign = resolved.priceObservations.length === 0 && offers.length > 0;
+  const needsAlign =
+    resolved.priceObservations.length === 0 && offers.length > 0;
   const needsFx = !shelfResultHasMarketPrice(resolved);
   let priced = resolved;
   if (needsFx) {
@@ -472,8 +473,7 @@ async function estimatedCentsForPrintKey(input: {
   });
   const observations: PriceObservation[] = offers
     .filter(
-      (offer) =>
-        typeof offer.priceCents === "number" && offer.priceCents > 0,
+      (offer) => typeof offer.priceCents === "number" && offer.priceCents > 0,
     )
     .map((offer) => ({
       source: offer.source,

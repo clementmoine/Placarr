@@ -171,7 +171,9 @@ export function parseDbzcPrintedNumber(raw: string): {
   printed: string | null;
   grouping: string | null;
 } {
-  const text = decodeDbzcEntities(raw).replace(/\u00a0/g, " ").trim();
+  const text = decodeDbzcEntities(raw)
+    .replace(/\u00a0/g, " ")
+    .trim();
   if (!text) return { printed: null, grouping: null };
   const prefixed = text.match(/^([SGs])\s*(\d+)$/i);
   if (prefixed) {

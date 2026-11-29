@@ -84,7 +84,6 @@ export {
   narutoCuratedReconstructedProvenancePath,
 };
 
-
 /** Official S5 face geometry — every reconstruction is normalised to it. */
 export const RECONSTRUCTED_WIDTH = 843;
 export const RECONSTRUCTED_HEIGHT = 1206;
@@ -540,7 +539,12 @@ export async function installNarutoReconstructed(opts?: {
       const legacyPng = path.join(path.dirname(dest), "art.reconstructed.png");
       if (existsSync(legacyPng)) unlinkSync(legacyPng);
       await promoteNarutoFace(path.dirname(dest), face.lang);
-      bumpPrintAssetArt(face.cardId, face.lang, setCode, RECONSTRUCTED_FILENAME);
+      bumpPrintAssetArt(
+        face.cardId,
+        face.lang,
+        setCode,
+        RECONSTRUCTED_FILENAME,
+      );
     }
 
     installs.push({

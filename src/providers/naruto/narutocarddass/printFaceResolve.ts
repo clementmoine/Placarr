@@ -8,10 +8,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-import {
-  isStemLeadingGrouping,
-  parsePrintKey,
-} from "@/core/identify/printKey";
+import { isStemLeadingGrouping, parsePrintKey } from "@/core/identify/printKey";
 import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
 import { packCardsDir } from "@/lib/packPaths";
 
@@ -27,8 +24,9 @@ import { narutoCatalogueLineForCard } from "./packs";
 import { belongsOnNarutoPromoChecklist } from "./sources/promos";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
-const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.json");
-
+const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource(
+  "carddas-jp-double-illustrations.json",
+);
 
 const ART_B_BY_DISK = new Map(
   (ledgerDoubleIllustrations.cards as { number: string; artB: string }[]).map(
@@ -393,9 +391,15 @@ export function matchNarutoPrintsAssetRest(rest: readonly string[]): {
 
   // Legacy: prints/{lang}/{set}/{card}/role
   if (rest.length === 5) {
-    const lang = decodeURIComponent(rest[1] ?? "").trim().toLowerCase();
-    const set = decodeURIComponent(rest[2] ?? "").trim().toLowerCase();
-    const card = decodeURIComponent(rest[3] ?? "").trim().toLowerCase();
+    const lang = decodeURIComponent(rest[1] ?? "")
+      .trim()
+      .toLowerCase();
+    const set = decodeURIComponent(rest[2] ?? "")
+      .trim()
+      .toLowerCase();
+    const card = decodeURIComponent(rest[3] ?? "")
+      .trim()
+      .toLowerCase();
     const roleRaw = (rest[4] ?? "").trim().toLowerCase();
     if (!LANG_SEGMENT.test(lang) || !PRINT_ROLE.test(roleRaw)) return null;
     if (

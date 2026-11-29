@@ -22,7 +22,11 @@ export const BLEACH_SCB_STEPS = [
 ] as const;
 export type BleachScbStep = (typeof BLEACH_SCB_STEPS)[number];
 /** Ledger harvest + face CDN downloads need the network. */
-const BLEACH_SCB_ONLINE = new Set<BleachScbStep>(["seed", "faces", "documents"]);
+const BLEACH_SCB_ONLINE = new Set<BleachScbStep>([
+  "seed",
+  "faces",
+  "documents",
+]);
 
 export function selectBleachScbSteps(argv: readonly string[]): BleachScbStep[] {
   return selectCatalogueSteps(argv, BLEACH_SCB_STEPS, {
@@ -39,12 +43,10 @@ export async function runBleachScbPackPipeline(
   );
 
   if (steps.includes("documents")) {
-    const { loadBleachScbCuratedDocuments } = await import(
-      "@/providers/bleach/bleachscb/curated/documents"
-    );
-    const { harvestPackDocuments } = await import(
-      "@/providers/shared/documents/harvestPackDocuments"
-    );
+    const { loadBleachScbCuratedDocuments } =
+      await import("@/providers/bleach/bleachscb/curated/documents");
+    const { harvestPackDocuments } =
+      await import("@/providers/shared/documents/harvestPackDocuments");
     const docs = await harvestPackDocuments({
       packId: BLEACH_SCB_PACK_ID,
       curated: loadBleachScbCuratedDocuments(),

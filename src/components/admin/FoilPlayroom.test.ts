@@ -109,7 +109,9 @@ describe("playroomSurfaceUrls", () => {
   it("uses the pack face mask when that print has one", () => {
     expect(
       playroomSurfaceUrls({
-        packArt: { maskUrl: "/assets/dragonball/fw/cards/en/st01/001/mask.webp" },
+        packArt: {
+          maskUrl: "/assets/dragonball/fw/cards/en/st01/001/mask.webp",
+        },
         borrowed: lorcana,
         needsVarnishMask: true,
         needsSecondVarnishMask: true,
@@ -154,7 +156,8 @@ describe("printInfoFromSample", () => {
       variant: "hr-2x2",
       printKey: "kayou:smritiheavenscrolls1-nrss.hr.002",
       shelfType: "tcg",
-      imageUrl: "/assets/naruto/kayou/cards/en/smritiheavenscrolls1/nrss.hr.002/art.narutocards.webp",
+      imageUrl:
+        "/assets/naruto/kayou/cards/en/smritiheavenscrolls1/nrss.hr.002/art.narutocards.webp",
       foilMaskUrl: "/assets/naruto/kayou/full_foil_mask.webp",
       effectPack: "naruto-kayou",
     };
@@ -164,11 +167,7 @@ describe("printInfoFromSample", () => {
       effectPack: "naruto-kayou",
     });
     expect(merged?.finishes).toContain("hr-2x2");
-    const rendered = variantRendering(
-      "hr-2x2",
-      merged,
-      sample.imageUrl,
-    );
+    const rendered = variantRendering("hr-2x2", merged, sample.imageUrl);
     expect(rendered.imageUrl).toBe(sample.imageUrl);
     expect(rendered.foilMaskUrl).toBe(sample.foilMaskUrl);
     expect(rendered.shader?.id).toBe("kayouLenticular");

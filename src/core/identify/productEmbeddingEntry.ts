@@ -91,10 +91,7 @@ export function compactProductEmbeddingEntry(
 }
 
 export function expandProductEmbeddingEntries(
-  raw: readonly (
-    | ProductEmbeddingIndexEntryWire
-    | ProductEmbeddingIndexEntry
-  )[],
+  raw: readonly (ProductEmbeddingIndexEntryWire | ProductEmbeddingIndexEntry)[],
 ): ProductEmbeddingIndexEntry[] {
   const out: ProductEmbeddingIndexEntry[] = [];
   for (const row of raw) {

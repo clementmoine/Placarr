@@ -212,9 +212,9 @@ describe("isSealedProductRoleUrl", () => {
         "face",
       ),
     ).toBe(false);
-    expect(
-      isSealedProductRoleUrl("https://cdn.example/face.jpg", "face"),
-    ).toBe(false);
+    expect(isSealedProductRoleUrl("https://cdn.example/face.jpg", "face")).toBe(
+      false,
+    );
   });
 });
 
@@ -672,8 +672,7 @@ describe("catalogue sealed rows", () => {
         slug: "starter-pays-du-vent",
         qty: 1,
         name: "Starter Pays du Vent",
-        image:
-          "/assets/naruto/carddass/products/starter-pays-du-vent/fr/face",
+        image: "/assets/naruto/carddass/products/starter-pays-du-vent/fr/face",
         contentsKnown: true,
         resolvable: true,
       }),

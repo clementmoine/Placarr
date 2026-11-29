@@ -9,10 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { packMaterialSheetsPath } from "@/lib/packPaths";
 
-import {
-  paperMaterial,
-  sharedMotifStems,
-} from "./materials";
+import { paperMaterial, sharedMotifStems } from "./materials";
 
 const SHARED_MOTIFS_PATH = path.join(
   path.dirname(packMaterialSheetsPath("pokemon")),
@@ -55,7 +52,12 @@ describe("Pokémon foil motif audit", () => {
   });
 
   it("dump spectrum leaves stay vivid (no DesaturateOneSide wash)", () => {
-    for (const leaf of ["CrackedIce", "SolidColor", "Celebrations", "Rainbow"]) {
+    for (const leaf of [
+      "CrackedIce",
+      "SolidColor",
+      "Celebrations",
+      "Rainbow",
+    ]) {
       const m = paperMaterial(leaf);
       expect(m, leaf).toBeTruthy();
       const files = Object.values(m!.textures)

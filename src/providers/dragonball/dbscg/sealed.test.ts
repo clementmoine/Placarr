@@ -31,9 +31,9 @@ describe("dbscg sealed products-contents (Bandai Asia)", () => {
     expect(sku?.declaredCardCount).toBe(51);
     expect(sku?.containsPrintsIsPreview).toBe(false);
     expect(qtySum(sku!)).toBe(51);
-    expect(sku!.guaranteedPrints?.find((r) => r.printKey === "dbscg:sd1-02")?.qty).toBe(
-      4,
-    );
+    expect(
+      sku!.guaranteedPrints?.find((r) => r.printKey === "dbscg:sd1-02")?.qty,
+    ).toBe(4);
     expect(sku!.source).toContain("dbs-sd01.php");
   });
 
@@ -45,9 +45,9 @@ describe("dbscg sealed products-contents (Bandai Asia)", () => {
     expect(sku?.contentsKnown).toBe(true);
     expect(sku?.declaredCardCount).toBe(51);
     expect(qtySum(sku!)).toBe(51);
-    expect(sku!.guaranteedPrints?.find((r) => r.printKey === "dbscg:ex20-01")?.qty).toBe(
-      1,
-    );
+    expect(
+      sku!.guaranteedPrints?.find((r) => r.printKey === "dbscg:ex20-01")?.qty,
+    ).toBe(1);
     expect(
       sku!.guaranteedPrints?.some((r) => r.printKey === "dbscg:bt11-063"),
     ).toBe(true);
@@ -62,8 +62,14 @@ describe("dbscg sealed products-contents (Bandai Asia)", () => {
   });
 
   it.each([
-    ["coffret-dragon-ball-super-card-game-theme-selection-history-of-son-goku", "dbscg:bt9-131"],
-    ["coffret-dragon-ball-super-card-game-theme-selection-vegeta", "dbscg:ex12-02"],
+    [
+      "coffret-dragon-ball-super-card-game-theme-selection-history-of-son-goku",
+      "dbscg:bt9-131",
+    ],
+    [
+      "coffret-dragon-ball-super-card-game-theme-selection-vegeta",
+      "dbscg:ex12-02",
+    ],
   ] as const)("%s — 15 réimpressions fixes (Bandai)", (slug, sampleKey) => {
     const sku = load().skus[slug];
     expect(sku?.contentsKnown).toBe(true);

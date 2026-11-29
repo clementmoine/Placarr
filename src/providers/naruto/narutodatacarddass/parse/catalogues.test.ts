@@ -109,7 +109,8 @@ import {
         "二位ユギト（人柱力）",
       ];
       expect(
-        repairMojibakeJa(simulateUtf8AsShiftJis("うちはイタチ"), corpus)?.nameJa,
+        repairMojibakeJa(simulateUtf8AsShiftJis("うちはイタチ"), corpus)
+          ?.nameJa,
       ).toBe("うちはイタチ");
       expect(
         repairMojibakeJa(simulateUtf8AsShiftJis("犬塚キバ"), corpus)?.nameJa,
@@ -272,7 +273,7 @@ import {
         ),
       ).toBe("NX-SP-I");
       expect(
-        parseSurugaDataCarddassPrintedFromTitle('NFM-SP[R]：撃破”暁”'),
+        parseSurugaDataCarddassPrintedFromTitle("NFM-SP[R]：撃破”暁”"),
       ).toBe("NFM-SP");
     });
 
@@ -395,7 +396,10 @@ import {
 
     it("curated TSV binds GL344283–285 → NF-151…153 (was hole after NF-150)", () => {
       const byId = Object.fromEntries(
-        loadSurugaDataCarddassCuratedListings().map((row) => [row.id, row.printed]),
+        loadSurugaDataCarddassCuratedListings().map((row) => [
+          row.id,
+          row.printed,
+        ]),
       );
       expect(byId.GL344283).toBe("NF-151");
       expect(byId.GL344284).toBe("NF-152");

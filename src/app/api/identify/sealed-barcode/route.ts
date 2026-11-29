@@ -23,9 +23,7 @@ function enrichHit(productKey: string, packId: string) {
     name: (entry?.name ?? "").trim() || slug?.replace(/-/g, " ") || productKey,
     imageUrl:
       entry?.image?.trim() ||
-      (slug
-        ? assetsSealedProductRoleUrl(packId, slug, lang, "face")
-        : null),
+      (slug ? assetsSealedProductRoleUrl(packId, slug, lang, "face") : null),
     language: entry?.lang ?? null,
     kind: entry?.kind ?? null,
   };

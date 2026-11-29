@@ -55,12 +55,12 @@ describe("sealedSlugFromDeckcardmaniaGalleryTitle", () => {
     );
     // Live data tree — primary S5 booster exists.
     expect(slug).toBe("part5-booster-1202");
-    expect(
-      sealedSlugFromDeckcardmaniaGalleryTitle("part2", "Booster"),
-    ).toBe("part2-booster-1192");
-    expect(
-      sealedSlugFromDeckcardmaniaGalleryTitle("part6", "Pochette"),
-    ).toBe("part6-booster-1205");
+    expect(sealedSlugFromDeckcardmaniaGalleryTitle("part2", "Booster")).toBe(
+      "part2-booster-1192",
+    );
+    expect(sealedSlugFromDeckcardmaniaGalleryTitle("part6", "Pochette")).toBe(
+      "part6-booster-1205",
+    );
   });
 });
 
@@ -109,8 +109,8 @@ describe("Super Série / Tin box captions", () => {
     expect(
       sealedSlugFromDeckcardmaniaGalleryTitle("part6", "Deck Fusion"),
     ).toBe("part6-starter-1206");
-    expect(
-      sealedSlugFromDeckcardmaniaGalleryTitle("part9", "Deck Heros"),
-    ).toBe("part9-starter-1216");
+    expect(sealedSlugFromDeckcardmaniaGalleryTitle("part9", "Deck Heros")).toBe(
+      "part9-starter-1216",
+    );
   });
 });

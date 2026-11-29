@@ -44,15 +44,15 @@ describe("collectionUserIdFor", () => {
       collectionUserIdFor({ id: "guest-1", role: "guest" }),
     ).resolves.toBe("admin-1");
     await expect(collectionUserIdFor(null)).resolves.toBe("admin-1");
-    await expect(
-      collectionUserIdFor({ id: "", role: "guest" }),
-    ).resolves.toBe("admin-1");
+    await expect(collectionUserIdFor({ id: "", role: "guest" })).resolves.toBe(
+      "admin-1",
+    );
   });
 
   it("keeps non-guest ids unchanged", async () => {
-    await expect(
-      collectionUserIdFor({ id: "u1", role: "user" }),
-    ).resolves.toBe("u1");
+    await expect(collectionUserIdFor({ id: "u1", role: "user" })).resolves.toBe(
+      "u1",
+    );
     expect(h.user.findFirst).not.toHaveBeenCalled();
   });
 });

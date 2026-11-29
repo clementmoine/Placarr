@@ -67,10 +67,10 @@ comparé à `art.client.webp`. Seules les cartes dont `layers.compose.json`
 dit `bake: "gpu"` servent de vérité (les autres faces sur disque sont des
 rendus CPU tramés).
 
-| 60 cartes à vrai bake GPU | PSNR moyen | PSNR min | écart max | pixels > 8 |
-| ------------------------- | ---------: | -------: | --------: | ---------: |
-| paquet actuel | 30,3 dB | 21,2 dB | 255 | jusqu'à 7,8 % |
-| **décodeur conforme (spec D3D10, ~60 lignes)** | **59,8 dB** | **57,7 dB** | **3** | **0** |
+| 60 cartes à vrai bake GPU                      |  PSNR moyen |    PSNR min | écart max |    pixels > 8 |
+| ---------------------------------------------- | ----------: | ----------: | --------: | ------------: |
+| paquet actuel                                  |     30,3 dB |     21,2 dB |       255 | jusqu'à 7,8 % |
+| **décodeur conforme (spec D3D10, ~60 lignes)** | **59,8 dB** | **57,7 dB** |     **3** |         **0** |
 
 - ~50 ms par face sur un cœur, sans navigateur.
 - Les 3 niveaux résiduels = arrondi de l'interpolation BC1/BC3, sur lequel
@@ -109,8 +109,7 @@ probablement touchés — à mesurer en croisant deux décodeurs indépendants.
 
 1. **Décodeur maison BC1 / BC3** (TypeScript, conforme D3D10, ~60 lignes,
    déjà validé à 59,8 dB face au GPU) dans `src/lib/unity/`, avec tests sur
-   blocs piégeux (`c0 <= c1`, alpha 6 et 8 valeurs, indices au-delà du bit
-   32) et un test de régression contre le bug constaté.
+   blocs piégeux (`c0 <= c1`, alpha 6 et 8 valeurs, indices au-delà du bit 32) et un test de régression contre le bug constaté.
 2. **BC7 / ETC / ASTC** : remplacer le paquet par un décodeur sans ce défaut
    (bcdec compilé WASM ou Rust/napi, ou texture2ddecoder-wasm), validé en
    croisant deux implémentations indépendantes sur les textures réelles

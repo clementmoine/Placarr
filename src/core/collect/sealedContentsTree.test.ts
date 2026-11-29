@@ -96,9 +96,7 @@ describe("toContentsTree", () => {
         packsContained: 2,
         randomPoolScope: "none",
       }),
-    ).toEqual([
-      { kind: "random", packs: 2, cardsPerPack: 8, pool: "set" },
-    ]);
+    ).toEqual([{ kind: "random", packs: 2, cardsPerPack: 8, pool: "set" }]);
   });
 
   it("maps Naruto starter to fixed prints", () => {
@@ -217,9 +215,7 @@ describe("toContentsTree", () => {
         packsContained: 8,
         randomPoolScope: "none",
       }),
-    ).toEqual([
-      { kind: "random", packs: 8, cardsPerPack: 12, pool: "set" },
-    ]);
+    ).toEqual([{ kind: "random", packs: 8, cardsPerPack: 12, pool: "set" }]);
   });
 
   it("does not re-emit packsContained lottery when composition SKUs are present", () => {
@@ -287,9 +283,7 @@ describe("expandBuyImpact", () => {
   });
 
   it("blister ×1 matches booster EV", () => {
-    const missing = new Set(
-      Array.from({ length: 40 }, (_, i) => `c${i}`),
-    );
+    const missing = new Set(Array.from({ length: 40 }, (_, i) => `c${i}`));
     const booster = expandBuyImpact({
       tree: toContentsTree({
         kind: "booster",

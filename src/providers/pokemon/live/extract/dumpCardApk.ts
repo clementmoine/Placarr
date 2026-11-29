@@ -2,7 +2,13 @@
  * Node dump of Live card UV rect + card back (ADR-021 phase D).
  */
 
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import { dumpCardBackFromDataDir } from "@/lib/unity/cardBack";
@@ -83,7 +89,9 @@ export function resolvePokemonClientSource(input: {
 
 function loadExistingQuad(uvRectPath: string): CardQuadPayload | null {
   try {
-    const parsed = JSON.parse(readFileSync(uvRectPath, "utf8")) as CardQuadPayload;
+    const parsed = JSON.parse(
+      readFileSync(uvRectPath, "utf8"),
+    ) as CardQuadPayload;
     if (!parsed?.uvRect || typeof parsed.aspect !== "number") return null;
     return parsed;
   } catch {

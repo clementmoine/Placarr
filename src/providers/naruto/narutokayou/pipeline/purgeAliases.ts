@@ -27,7 +27,9 @@ export function purgeKayouAliasPrints(
 
   try {
     const rows = db
-      .prepare(`SELECT print_key AS printKey, set_code AS setCode, number FROM prints`)
+      .prepare(
+        `SELECT print_key AS printKey, set_code AS setCode, number FROM prints`,
+      )
       .all() as { printKey: string; setCode: string; number: string }[];
 
     const byKey = new Map(rows.map((r) => [r.printKey, r]));
@@ -37,8 +39,12 @@ export function purgeKayouAliasPrints(
     });
 
     const deletePrint = db.prepare(`DELETE FROM prints WHERE print_key = ?`);
-    const deleteTitles = db.prepare(`DELETE FROM print_titles WHERE print_key = ?`);
-    const deleteAssets = db.prepare(`DELETE FROM print_assets WHERE print_key = ?`);
+    const deleteTitles = db.prepare(
+      `DELETE FROM print_titles WHERE print_key = ?`,
+    );
+    const deleteAssets = db.prepare(
+      `DELETE FROM print_assets WHERE print_key = ?`,
+    );
     const insertPrint = db.prepare(
       `INSERT INTO prints (print_key, set_code, number, card_type, grouping, source_url)
        SELECT ?, set_code, ?, card_type, grouping, source_url

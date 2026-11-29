@@ -105,9 +105,7 @@ function preferredOffer(
         typeof o.priceCents === "number" &&
         o.priceCents > 0,
     ) ??
-    offers.find(
-      (o) => typeof o.priceCents === "number" && o.priceCents > 0,
-    ) ??
+    offers.find((o) => typeof o.priceCents === "number" && o.priceCents > 0) ??
     null
   );
 }
@@ -135,9 +133,7 @@ export async function catalogueCardPriceQuoteByPrintKey(
   printKeys: readonly string[],
 ): Promise<Map<string, CatalogueCardPriceQuote>> {
   const prices = new Map<string, CatalogueCardPriceQuote>();
-  const unique = [
-    ...new Set(printKeys.map((k) => k.trim()).filter(Boolean)),
-  ];
+  const unique = [...new Set(printKeys.map((k) => k.trim()).filter(Boolean))];
   if (unique.length === 0) return prices;
 
   /** Original Catalogue key → pricer key (Pokémon Live bundle → printKey). */

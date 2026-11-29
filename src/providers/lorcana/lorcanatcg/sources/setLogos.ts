@@ -129,9 +129,13 @@ function readIndexFile(file: string): LorcanaSetLogoIndex | null {
 }
 
 function readIndexFromSqlite(dbPath?: string): LorcanaSetLogoIndex | null {
-  const raw = readPackDocument<unknown>(LORCANA_PACK, LORCANA_SET_LOGOS_DOC_KEY, {
-    dbPath,
-  });
+  const raw = readPackDocument<unknown>(
+    LORCANA_PACK,
+    LORCANA_SET_LOGOS_DOC_KEY,
+    {
+      dbPath,
+    },
+  );
   return isValidIndex(raw) ? raw : null;
 }
 

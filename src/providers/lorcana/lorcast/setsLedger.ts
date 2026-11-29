@@ -29,9 +29,9 @@ export function readLorcastSetsLedger(
     return { version: 1, updatedAt: new Date(0).toISOString(), byCode: {} };
   }
   try {
-    const raw = JSON.parse(readFileSync(ledgerPath, "utf8")) as Partial<
-      LorcastSetsLedger
-    >;
+    const raw = JSON.parse(
+      readFileSync(ledgerPath, "utf8"),
+    ) as Partial<LorcastSetsLedger>;
     if (raw?.version !== 1 || !raw.byCode || typeof raw.byCode !== "object") {
       return { version: 1, updatedAt: new Date(0).toISOString(), byCode: {} };
     }

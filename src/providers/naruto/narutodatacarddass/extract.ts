@@ -48,9 +48,7 @@ export const NARUTO_DATA_CARDDASS_STEPS = [
 ] as const;
 export type NarutoDataCarddassStep =
   (typeof NARUTO_DATA_CARDDASS_STEPS)[number];
-const NARUTO_DATA_CARDDASS_ONLINE = new Set<NarutoDataCarddassStep>([
-  "faces",
-]);
+const NARUTO_DATA_CARDDASS_ONLINE = new Set<NarutoDataCarddassStep>(["faces"]);
 
 export function selectNarutoDataCarddassSteps(
   argv: readonly string[],
@@ -304,14 +302,10 @@ export async function runNarutoDataCarddassPackPipeline(
         }
         if (!offline && !argv.includes("--skip-narutocardjp")) {
           try {
-            const {
-              harvestNarutocardjpFaces,
-              installNarutocardjpFaces,
-            } = await import("@/providers/naruto/shared/narutocardjp/harvest");
-            const {
-              dataCarddassPrintKey,
-              parseDataCarddassPrinted,
-            } = await import("./printKey");
+            const { harvestNarutocardjpFaces, installNarutocardjpFaces } =
+              await import("@/providers/naruto/shared/narutocardjp/harvest");
+            const { dataCarddassPrintKey, parseDataCarddassPrinted } =
+              await import("./printKey");
             const harvested = await harvestNarutocardjpFaces({
               packId: NARUTO_DATA_CARDDASS_PACK_ID,
               line: "data-carddass",
@@ -374,12 +368,10 @@ export async function runNarutoDataCarddassPackPipeline(
 
   if (steps.includes("documents")) {
     try {
-      const { loadDataCarddassCuratedDocuments } = await import(
-        "@/providers/naruto/narutodatacarddass/curated/documents"
-      );
-      const { harvestPackDocuments } = await import(
-        "@/providers/shared/documents/harvestPackDocuments"
-      );
+      const { loadDataCarddassCuratedDocuments } =
+        await import("@/providers/naruto/narutodatacarddass/curated/documents");
+      const { harvestPackDocuments } =
+        await import("@/providers/shared/documents/harvestPackDocuments");
       const docs = await harvestPackDocuments({
         packId: NARUTO_DATA_CARDDASS_PACK_ID,
         curated: loadDataCarddassCuratedDocuments(),

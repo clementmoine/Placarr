@@ -13,7 +13,7 @@ autre licence, ou un sous-catalogue comme Masters / Fusion World.
 
 | Provider         | Fichiers |    Lignes |
 | ---------------- | -------: | --------: |
-| `narutocarddass`      |      120 |    23 077 |
+| `narutocarddass` |      120 |    23 077 |
 | `pokemontcglive` |       31 |     8 262 |
 | `dbscg`          |       17 |     3 727 |
 | `dbsfw`          |       15 |     2 316 |
@@ -258,13 +258,13 @@ disparaître des logos **en silence**. À reprendre à froid, avant l'étape 3.
 Une seule demande produit — « pouvoir choisir un catalogue et un set dans la
 modale d'ajout » — a demandé de toucher **les cinq packs**, un par un :
 
-| Pack          | Lister ses extensions      | Chercher dans une extension    |
-| ------------- | -------------------------- | ------------------------------ |
-| `narutocarddass`   | SQL `DISTINCT set_code`    | `WHERE set_code = ?`           |
-| `dbscg`       | SQL + `set_name`           | `WHERE set_code = ?`           |
-| `dbsfw`       | idem, **fichier séparé**   | idem, **fichier séparé**       |
-| `lorcanajson` | dérivé des cartes chargées | filtre sur `card.setCode`      |
-| `tcgdex`      | index de logos local       | **appel distant** `/sets/{id}` |
+| Pack             | Lister ses extensions      | Chercher dans une extension    |
+| ---------------- | -------------------------- | ------------------------------ |
+| `narutocarddass` | SQL `DISTINCT set_code`    | `WHERE set_code = ?`           |
+| `dbscg`          | SQL + `set_name`           | `WHERE set_code = ?`           |
+| `dbsfw`          | idem, **fichier séparé**   | idem, **fichier séparé**       |
+| `lorcanajson`    | dérivé des cartes chargées | filtre sur `card.setCode`      |
+| `tcgdex`         | index de logos local       | **appel distant** `/sets/{id}` |
 
 C'est exactement le coût que cet audit annonçait : cinq implémentations pour un
 comportement, et `dbscg` / `dbsfw` en ont écrit deux quasi identiques.
@@ -282,13 +282,13 @@ recherche :
 
 ### Ce que l'état du disque révèle
 
-| Pack        |          `catalog.sqlite` | Cherche dans…                                   |
-| ----------- | ------------------------: | ----------------------------------------------- |
+| Pack             |          `catalog.sqlite` | Cherche dans…                                   |
+| ---------------- | ------------------------: | ----------------------------------------------- |
 | `narutocarddass` |             5 959 tirages | le local                                        |
-| `dbscg`     |             8 434 tirages | le local                                        |
-| `dbsfw`     |             4 112 tirages | le local                                        |
-| `lorcana`   |         **3 241 tirages** | ⚠️ les **JSON** de lorcanajson.org, pas la base |
-| `pokemon`   | _(pas de table `prints`)_ | ⚠️ l'**API distante** tcgdex                    |
+| `dbscg`          |             8 434 tirages | le local                                        |
+| `dbsfw`          |             4 112 tirages | le local                                        |
+| `lorcana`        |         **3 241 tirages** | ⚠️ les **JSON** de lorcanajson.org, pas la base |
+| `pokemon`        | _(pas de table `prints`)_ | ⚠️ l'**API distante** tcgdex                    |
 
 Lorcana a une base locale que son provider n'interrogeait pas — corrigé.
 
@@ -659,13 +659,13 @@ distributeurs, starters, un Coin+. Trois choses les produisaient, toutes logées
 chez le mauvais jeu : un module de relevé, deux registres curés, et dix-neuf
 visuels de staging.
 
-| Ce qui a bougé      | Avant                                      | Après                                    |
-| ------------------- | ------------------------------------------ | ---------------------------------------- |
-| Module de specs     | `narutocarddass/shippudenSealedReleases.ts`     | `narutoshippuden/sealedReleases.ts`      |
-| Base produit Bandai | 28 fiches mêlées                           | 11 chez Carddass, 17 chez 疾風伝         |
-| Packshots du 第一幕 | clé `shippudenAct1` d'un registre Carddass | son propre registre                      |
-| Visuels de staging  | `carddass/staging/`                        | `shippuden/staging/`                     |
-| Index scellé        | 105 chez Carddass                          | **86** chez Carddass, **19** chez 疾風伝 |
+| Ce qui a bougé      | Avant                                       | Après                                    |
+| ------------------- | ------------------------------------------- | ---------------------------------------- |
+| Module de specs     | `narutocarddass/shippudenSealedReleases.ts` | `narutoshippuden/sealedReleases.ts`      |
+| Base produit Bandai | 28 fiches mêlées                            | 11 chez Carddass, 17 chez 疾風伝         |
+| Packshots du 第一幕 | clé `shippudenAct1` d'un registre Carddass  | son propre registre                      |
+| Visuels de staging  | `carddass/staging/`                         | `shippuden/staging/`                     |
+| Index scellé        | 105 chez Carddass                           | **86** chez Carddass, **19** chez 疾風伝 |
 
 Vérifié au diff : exactement 19 partis, **aucun** qui ne soit du 疾風伝, aucun
 perdu en route.

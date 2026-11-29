@@ -45,14 +45,19 @@ describe("discoverDistinctBacks", () => {
         { slug: "leader", bytes: leader },
         { slug: "don", bytes: Buffer.from("DON-BACK") },
       ],
-      { cardsDir: root, pruneDefaultDuplicates: true, ext: "webp", force: true },
+      {
+        cardsDir: root,
+        pruneDefaultDuplicates: true,
+        ext: "webp",
+        force: true,
+      },
     );
 
     expect(result.skippedDefault.sort()).toEqual(["event", "stage"]);
     expect(result.installed.sort()).toEqual(["don", "leader"]);
-    expect(readFileSync(path.join(root, "back.leader.webp")).equals(leader)).toBe(
-      true,
-    );
+    expect(
+      readFileSync(path.join(root, "back.leader.webp")).equals(leader),
+    ).toBe(true);
     expect(() => readFileSync(path.join(root, "back.event.webp"))).toThrow();
     expect(resolveBackAlias(result.aliases, "leader")).toBe("leader");
   });

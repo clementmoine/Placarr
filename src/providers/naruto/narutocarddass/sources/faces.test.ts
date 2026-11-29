@@ -4,15 +4,38 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { narutoDiskCardId } from "../identity";
 import { planTvTokyoFaceSources } from "../install/faces";
-import { mercariIngestFaces, mercariLedger, yahooAuctionLedger, yahooIngestFaces, slabzFaceLedger, slabzFaceUrl, slabzIngestFaces, tvTokyoFaceSourceFromFile, bandaiFrSerie1DetailleeHoloCount, bandaiFrSerie1DetailleeLedger, bandaiFrSerie1DetailleePrintKeys, attestedNarutoCarddassFinishes } from "./faces";
-import { rakutenFaceLedger, rakutenIngestFaces, rakutenIngestPackshots, bandaiFrUsDriveIngestPackshots, bandaiFrUsDriveLedger, bandaiFrUsDriveNewEnDisplays, colekaCarddassFrBranchCoverUrl, colekaEnCcgCoverLedger, colekaEnCcgNewDisplays, colekaThumbToFull } from "./packshots";
+import {
+  mercariIngestFaces,
+  mercariLedger,
+  yahooAuctionLedger,
+  yahooIngestFaces,
+  slabzFaceLedger,
+  slabzFaceUrl,
+  slabzIngestFaces,
+  tvTokyoFaceSourceFromFile,
+  bandaiFrSerie1DetailleeHoloCount,
+  bandaiFrSerie1DetailleeLedger,
+  bandaiFrSerie1DetailleePrintKeys,
+  attestedNarutoCarddassFinishes,
+} from "./faces";
+import {
+  rakutenFaceLedger,
+  rakutenIngestFaces,
+  rakutenIngestPackshots,
+  bandaiFrUsDriveIngestPackshots,
+  bandaiFrUsDriveLedger,
+  bandaiFrUsDriveNewEnDisplays,
+  colekaCarddassFrBranchCoverUrl,
+  colekaEnCcgCoverLedger,
+  colekaEnCcgNewDisplays,
+  colekaThumbToFull,
+} from "./packshots";
 import {
   narutoCarddassSyncedSourcePath,
   readNarutoCarddassSyncedSource,
 } from "../syncedSources";
 
 const coleka = readNarutoCarddassSyncedSource("coleka.json");
-
 
 vi.mock("@/lib/http/scrapeFetch", () => ({
   fetchTextWithFlareFallback: vi.fn(),
@@ -268,9 +291,9 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
         yahooIngestFaces().find((row) => row.printedRef === "忍-1")?.listing,
       ).toBe("https://paypayfleamarket.yahoo.co.jp/item/z680858402");
       expect(
-        yahooIngestFaces().filter((row) =>
-          (row.listing ?? "").includes("z647535466"),
-        ).map((row) => row.printedRef),
+        yahooIngestFaces()
+          .filter((row) => (row.listing ?? "").includes("z647535466"))
+          .map((row) => row.printedRef),
       ).toEqual([
         "忍-399",
         "忍-405",
@@ -355,7 +378,9 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
       expect(faces.length).toBeGreaterThan(50);
       for (const row of faces) {
         expect(row.ingest).toBe(true);
-        expect(row.url).toMatch(/^https:\/\/fr\.shopping\.rakuten\.com\/pictures\//);
+        expect(row.url).toMatch(
+          /^https:\/\/fr\.shopping\.rakuten\.com\/pictures\//,
+        );
         expect(row.url).toMatch(/_NOPAD\.jpg$/i);
         const disk =
           String(row.diskId ?? "").trim() ||
@@ -387,7 +412,9 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
       expect(ledger.branches.us.folders.Decks.empty).toBe(true);
       expect(ledger.branches.us.folders["Tin box"].empty).toBe(true);
       expect(ledger.relatedOutsideHub.kayou.not).toContain("carddass");
-      expect(ledger.relatedOutsideHub.paniniNinjaRanks.not).toContain("carddass");
+      expect(ledger.relatedOutsideHub.paniniNinjaRanks.not).toContain(
+        "carddass",
+      );
       expect(ledger.not).toContain("mint-display-s1-s6");
     });
 
@@ -432,7 +459,8 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
       expect(keys).toHaveLength(184);
 
       const checklistPath = narutoCarddassSyncedSourcePath(
-        "carddass-fr-checklist.json");
+        "carddass-fr-checklist.json",
+      );
       const checklist = JSON.parse(readFileSync(checklistPath, "utf8")) as {
         sets: { s1: { ids: string[] } };
       };
@@ -449,24 +477,36 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
       expect(attestedNarutoCarddassFinishes("s2", "ni084")).toEqual(["holo"]);
       expect(attestedNarutoCarddassFinishes("s2", "ni0061")).toEqual(["holo"]);
       // Site-listed holo that is physically Normale.
-      expect(attestedNarutoCarddassFinishes("s2", "ni0062")).toEqual(["normal"]);
-      expect(attestedNarutoCarddassFinishes("s2", "cl0006")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s2", "ni0062")).toEqual([
+        "normal",
+      ]);
+      expect(attestedNarutoCarddassFinishes("s2", "cl0006")).toEqual([
+        "normal",
+      ]);
       // Unlisted rarity on site → still Normale (physical ledger, no dual).
-      expect(attestedNarutoCarddassFinishes("s2", "cl0005")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s2", "cl0005")).toEqual([
+        "normal",
+      ]);
     });
 
     it("gates S4 / S5 from physical shelf ledgers", () => {
       expect(attestedNarutoCarddassFinishes("s5", "ni0217")).toEqual(["holo"]);
       expect(attestedNarutoCarddassFinishes("s5", "ni0223")).toEqual(["holo"]);
       // Site-listed holo that is physically Normale.
-      expect(attestedNarutoCarddassFinishes("s5", "te0226")).toEqual(["normal"]);
-      expect(attestedNarutoCarddassFinishes("s5", "cl0028")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s5", "te0226")).toEqual([
+        "normal",
+      ]);
+      expect(attestedNarutoCarddassFinishes("s5", "cl0028")).toEqual([
+        "normal",
+      ]);
       expect(attestedNarutoCarddassFinishes("s4", "ta0158")).toEqual(["holo"]);
       expect(attestedNarutoCarddassFinishes("s4", "ni0127")).toEqual([
         "normal",
         "holo",
       ]);
-      expect(attestedNarutoCarddassFinishes("s4", "ni0146")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s4", "ni0146")).toEqual([
+        "normal",
+      ]);
     });
 
     it("keeps S1 retail foil-only when a manga non-holo alt exists", () => {
@@ -489,11 +529,19 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
         "holo",
       ]);
       // Site-listed holo that is physically Normale.
-      expect(attestedNarutoCarddassFinishes("s3", "ni0079")).toEqual(["normal"]);
-      expect(attestedNarutoCarddassFinishes("s3", "te0110")).toEqual(["normal"]);
-      expect(attestedNarutoCarddassFinishes("s3", "cl0014")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s3", "ni0079")).toEqual([
+        "normal",
+      ]);
+      expect(attestedNarutoCarddassFinishes("s3", "te0110")).toEqual([
+        "normal",
+      ]);
+      expect(attestedNarutoCarddassFinishes("s3", "cl0014")).toEqual([
+        "normal",
+      ]);
       // Starter reprint on S3 (outside paper checklist) — Normale, never dual.
-      expect(attestedNarutoCarddassFinishes("s3", "ni0009")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s3", "ni0009")).toEqual([
+        "normal",
+      ]);
     });
 
     it("gates S24 FR as EN Super Rare + Rare foil-only (no C/U dual)", () => {
@@ -504,8 +552,12 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
       expect(attestedNarutoCarddassFinishes("s24", "m0855")).toEqual(["holo"]);
       expect(attestedNarutoCarddassFinishes("s24", "n1370")).toEqual(["holo"]);
       // EN Common / Uncommon — Normale only (no invented foil parallel).
-      expect(attestedNarutoCarddassFinishes("s24", "n1358")).toEqual(["normal"]);
-      expect(attestedNarutoCarddassFinishes("s24", "j0913")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s24", "n1358")).toEqual([
+        "normal",
+      ]);
+      expect(attestedNarutoCarddassFinishes("s24", "j0913")).toEqual([
+        "normal",
+      ]);
       expect(attestedNarutoCarddassFinishes("s24", "j896")).toEqual(["normal"]);
     });
 
@@ -514,12 +566,20 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
       expect(attestedNarutoCarddassFinishes("s28", "j1031")).toEqual(["holo"]);
       expect(attestedNarutoCarddassFinishes("s28", "n1647")).toEqual(["holo"]);
       expect(attestedNarutoCarddassFinishes("s28", "m0978")).toEqual(["holo"]);
-      expect(attestedNarutoCarddassFinishes("s28", "n1621")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s28", "n1621")).toEqual([
+        "normal",
+      ]);
       expect(attestedNarutoCarddassFinishes("s11", "n0406")).toEqual(["holo"]);
-      expect(attestedNarutoCarddassFinishes("s11", "n0407")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s11", "n0407")).toEqual([
+        "normal",
+      ]);
       // S6 chapter — Normale only (no FR foil cardboard).
-      expect(attestedNarutoCarddassFinishes("s6", "ni0103")).toEqual(["normal"]);
-      expect(attestedNarutoCarddassFinishes("s6", "te0207")).toEqual(["normal"]);
+      expect(attestedNarutoCarddassFinishes("s6", "ni0103")).toEqual([
+        "normal",
+      ]);
+      expect(attestedNarutoCarddassFinishes("s6", "te0207")).toEqual([
+        "normal",
+      ]);
     });
   });
 }
@@ -527,9 +587,8 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
 // —— colekaListingFetch ——
 {
   const { fetchTextWithFlareFallback } = await import("@/lib/http/scrapeFetch");
-  const { fetchColekaListingHtml } = await import(
-    "@/providers/shared/coleka/listingFetch"
-  );
+  const { fetchColekaListingHtml } =
+    await import("@/providers/shared/coleka/listingFetch");
 
   const WALL = "<title>Vérification</title><p>/verify/?lang=fr</p>";
   const LISTING = `<html>${"x".repeat(500)}<a class="lib_has_2_lines">ok</a></html>`;
@@ -696,4 +755,3 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
     });
   });
 }
-

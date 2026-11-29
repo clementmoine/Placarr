@@ -9,9 +9,7 @@ import { parsePrintKey } from "@/core/identify/printKey";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
 import { overscanFilterPage } from "@/lib/admin/catalogueOverscan";
 import "@/effects/pokemon/cardFoilIndex";
-import {
-  isPokemonPlainPrintLeaf,
-} from "@/effects/pokemon/foilNames";
+import { isPokemonPlainPrintLeaf } from "@/effects/pokemon/foilNames";
 import { resolveEffectForPrintKey } from "@/effects/pokemon/resolveEffect";
 import { localPokemonCatalogueArtUrl } from "@/providers/pokemon/tcgdex/disk/paperCardDisk";
 import {
@@ -253,8 +251,13 @@ export function listPokemonCatalogueBrowsePage(
       Overscan raw SQL rows (Live hasFoil only) then hydrate the window —
       full disk art on 16k rows was ~20s+ of existsSync.
     */
-    const { foilOnly: _f, incompleteOnly: _i, missingArtOnly: _m, identityOnly: _id, ...base } =
-      input;
+    const {
+      foilOnly: _f,
+      incompleteOnly: _i,
+      missingArtOnly: _m,
+      identityOnly: _id,
+      ...base
+    } = input;
     const overscan = overscanFilterPage({
       offset: input.offset,
       limit: input.limit,

@@ -27,12 +27,12 @@ import type { SealedProductEntry } from "@/providers/shared/sealedProducts/index
 function eventSnapshot(
   snap: Record<string, unknown> | null,
 ): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  return snap == null
-    ? Prisma.JsonNull
-    : (snap as Prisma.InputJsonValue);
+  return snap == null ? Prisma.JsonNull : (snap as Prisma.InputJsonValue);
 }
 
-function entryToContentsSource(entry: SealedProductEntry): SealedContentsSource {
+function entryToContentsSource(
+  entry: SealedProductEntry,
+): SealedContentsSource {
   return {
     behavior: entry.behavior,
     contentsKnown: entry.contentsKnown,
@@ -77,7 +77,9 @@ async function loadChildItem(
       containmentAsChild: {
         where: { role: "content" },
         include: {
-          parent: { select: { id: true, name: true, skuKey: true, slug: true } },
+          parent: {
+            select: { id: true, name: true, skuKey: true, slug: true },
+          },
         },
       },
     },
@@ -154,7 +156,9 @@ export async function GET(
     const parents = shelfSealed.flatMap((parent) => {
       const product = loadProductForSku(parent.skuKey);
       if (!product) return [];
-      const attachedChildren = parent.containmentAsParent.map((link) => link.child);
+      const attachedChildren = parent.containmentAsParent.map(
+        (link) => link.child,
+      );
       return [
         {
           parent: {

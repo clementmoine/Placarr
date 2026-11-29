@@ -15,9 +15,7 @@ import type { DbsjccPrintCandidate } from "../harvest/chitoroshop";
 describe("parseCarddassFrCardImagePath", () => {
   it("accepts Part 3 category folders that the flat JPEG regex missed", () => {
     expect(
-      parseCarddassFrCardImagePath(
-        "/dbz/images/cartes/3/CHARACTER/D-215.jpg",
-      ),
+      parseCarddassFrCardImagePath("/dbz/images/cartes/3/CHARACTER/D-215.jpg"),
     ).toEqual({
       series: "3",
       category: "CHARACTER",
@@ -27,8 +25,14 @@ describe("parseCarddassFrCardImagePath", () => {
       parseCarddassFrCardImagePath("/dbz/images/cartes/3/ACTION/D-268.jpg"),
     ).toMatchObject({ series: "3", category: "ACTION", file: "D-268.jpg" });
     expect(
-      parseCarddassFrCardImagePath("/dbz/images/cartes/4/JPEG/D-021 PA copie.jpg"),
-    ).toMatchObject({ series: "4", category: "JPEG", file: "D-021 PA copie.jpg" });
+      parseCarddassFrCardImagePath(
+        "/dbz/images/cartes/4/JPEG/D-021 PA copie.jpg",
+      ),
+    ).toMatchObject({
+      series: "4",
+      category: "JPEG",
+      file: "D-021 PA copie.jpg",
+    });
     expect(
       parseCarddassFrCardImagePath("/dbz/images/cartes/1/D-001.jpg"),
     ).toMatchObject({ series: "1", category: null, file: "D-001.jpg" });
@@ -138,7 +142,8 @@ describe("selectCarddassFrInstallRows", () => {
         series: "4",
         file: "D-099 copie.jpg",
         timestamp: "1",
-        waybackUrl: "https://web.archive.org/web/1id_/http://x/D-099%20copie.jpg",
+        waybackUrl:
+          "https://web.archive.org/web/1id_/http://x/D-099%20copie.jpg",
       },
       {
         series: "4",

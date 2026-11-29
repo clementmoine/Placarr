@@ -31,7 +31,9 @@ describe("resolveCatalogueFrontS3tc", () => {
     expect(
       resolveCatalogueFrontS3tc(
         "/assets/dragonball/fw/cards/en/st01/004-p1/art.client.webp",
-        { frame: { file: "layer.frame.dxt5", width: 1, height: 1, format: "x" } },
+        {
+          frame: { file: "layer.frame.dxt5", width: 1, height: 1, format: "x" },
+        },
       ),
     ).toBeNull();
   });

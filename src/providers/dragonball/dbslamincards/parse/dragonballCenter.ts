@@ -39,8 +39,7 @@ export type DbcObjectFaces = {
 const OBJETOS_PATH_ONE =
   /^\/files\/module_dbc\/objetos\/\d+\/[a-z0-9]+\.jpe?g$/i;
 
-const OBJETOS_PATH_RE =
-  /\/files\/module_dbc\/objetos\/\d+\/[a-z0-9]+\.jpe?g/gi;
+const OBJETOS_PATH_RE = /\/files\/module_dbc\/objetos\/\d+\/[a-z0-9]+\.jpe?g/gi;
 
 /**
  * Tuile FR / riches : `visor(front, 1, gallery, true, objetoId, 'Lamincard N', 'Silver||…', …)`

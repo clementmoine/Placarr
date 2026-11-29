@@ -138,9 +138,13 @@ export function persistTcgdexSetLogoIndex(
 }
 
 function readIndexFromSqlite(dbPath?: string): TcgdexSetLogoIndex | null {
-  const raw = readPackDocument<unknown>(POKEMON_PACK, TCGDEX_SET_LOGOS_DOC_KEY, {
-    dbPath,
-  });
+  const raw = readPackDocument<unknown>(
+    POKEMON_PACK,
+    TCGDEX_SET_LOGOS_DOC_KEY,
+    {
+      dbPath,
+    },
+  );
   if (!isValidIndex(raw)) return null;
   return normalizeIndex(raw);
 }
@@ -259,9 +263,7 @@ function codesOf(row: TcgdexSetLogoRow): string[] {
   ];
   return [
     ...new Set(
-      ids
-        .filter((value): value is string => Boolean(value))
-        .map(normalizeCode),
+      ids.filter((value): value is string => Boolean(value)).map(normalizeCode),
     ),
   ];
 }
@@ -293,11 +295,7 @@ export function tcgdexSetSymbolCandidates(
   index: TcgdexSetLogoIndex | null | undefined = loadTcgdexSetLogoIndex(),
 ): string[] {
   const row = tcgdexSetRowForCode(setCode, index);
-  const catalogueId = (
-    canonicalTcgdexSetId(setCode) ??
-    setCode ??
-    row?.id
-  )
+  const catalogueId = (canonicalTcgdexSetId(setCode) ?? setCode ?? row?.id)
     ?.trim()
     .toLowerCase();
   if (!catalogueId) return [];
@@ -720,13 +718,10 @@ function tcgdexSetRowForProduct(input: {
     if (new Set(inName.map((hit) => hit.row.id)).size > 1) return null;
   }
 
-  hits.sort(
-    (a, b) => b.wordCount - a.wordCount || b.lastPos - a.lastPos,
-  );
+  hits.sort((a, b) => b.wordCount - a.wordCount || b.lastPos - a.lastPos);
   const best = hits[0]!;
   const tied = hits.filter(
-    (hit) =>
-      hit.wordCount === best.wordCount && hit.lastPos === best.lastPos,
+    (hit) => hit.wordCount === best.wordCount && hit.lastPos === best.lastPos,
   );
   if (new Set(tied.map((hit) => hit.row.id)).size > 1) return null;
   return best.row;

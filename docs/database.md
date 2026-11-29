@@ -5,12 +5,12 @@
 
 ## Principe
 
-| Quoi | Où | Pourquoi |
-|------|----|----------|
-| Base **vivante** | volume Docker `placarr-db` | Un cluster PostgreSQL en marche ne doit jamais être dans un dossier synchronisé (Synology Drive, iCloud, Dropbox) : `fsync` non garanti, fichiers copiés à moitié → corruption. Le volume est aussi le chemin rapide sous macOS. |
-| **Sauvegardes** | `./backups/postgres/placarr-YYYYmmdd-HHMMSS.dump` | Dumps `pg_dump -Fc` : fichiers statiques, seuls éléments à copier vers le NAS. Ignorés par Git. `PLACARR_BACKUP_DIR` permet de les écrire ailleurs (ex. partage NAS monté). |
-| Code | Git (GitHub) | Clone de travail hors dossier synchronisé (`~/Documents/Projets/Placarr`). |
-| `.env` | local uniquement | Non versionné : en garder une copie dans un gestionnaire de mots de passe. |
+| Quoi             | Où                                                | Pourquoi                                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base **vivante** | volume Docker `placarr-db`                        | Un cluster PostgreSQL en marche ne doit jamais être dans un dossier synchronisé (Synology Drive, iCloud, Dropbox) : `fsync` non garanti, fichiers copiés à moitié → corruption. Le volume est aussi le chemin rapide sous macOS. |
+| **Sauvegardes**  | `./backups/postgres/placarr-YYYYmmdd-HHMMSS.dump` | Dumps `pg_dump -Fc` : fichiers statiques, seuls éléments à copier vers le NAS. Ignorés par Git. `PLACARR_BACKUP_DIR` permet de les écrire ailleurs (ex. partage NAS monté).                                                      |
+| Code             | Git (GitHub)                                      | Clone de travail hors dossier synchronisé (`~/Documents/Projets/Placarr`).                                                                                                                                                       |
+| `.env`           | local uniquement                                  | Non versionné : en garder une copie dans un gestionnaire de mots de passe.                                                                                                                                                       |
 
 Le volume n'est **pas** une sauvegarde : seuls les dumps le sont.
 

@@ -157,9 +157,7 @@ export function matchCardVisualSignals(
   const scored: Array<CardVisualMatch & { votes: number; fused: number }> = [];
   for (const entry of index.entries) {
     const dDist = hammingDistance(query.dHash, entry.hash);
-    const aDist = entry.aHash
-      ? hammingDistance(query.aHash, entry.aHash)
-      : 64;
+    const aDist = entry.aHash ? hammingDistance(query.aHash, entry.aHash) : 64;
     const cDist = entry.color
       ? colorGridDistance(query.color, entry.color)
       : 255;
@@ -253,10 +251,7 @@ export function matchCardVisualSignalsAcrossPacks(
     unique.push(row);
   }
   const top = unique.slice(0, limit);
-  if (
-    top.length >= 2 &&
-    top[1]!.distance - top[0]!.distance < minMargin
-  ) {
+  if (top.length >= 2 && top[1]!.distance - top[0]!.distance < minMargin) {
     return top.map((row) => ({ ...row, ambiguous: true }));
   }
   return top.map(({ ambiguous: _a, ...row }) => row);

@@ -29,9 +29,7 @@ describe("Kayou lenticular e2e", () => {
     );
   });
 
-  it.each(
-    KAYOU_LENTICULAR_TYPES.filter((t) => t.panelCols * t.panelRows > 1),
-  )(
+  it.each(KAYOU_LENTICULAR_TYPES.filter((t) => t.panelCols * t.panelRows > 1))(
     "$id → multi-panel CSS recipe for FoilCardImage",
     (typed) => {
       const recipe = narutoKayouEffectPack.resolveCss(typed.finish, null);
@@ -47,14 +45,15 @@ describe("Kayou lenticular e2e", () => {
     },
   );
 
-  it.each(
-    KAYOU_LENTICULAR_TYPES.filter((t) => t.panelCols * t.panelRows <= 1),
-  )("$id → single-panel house flare, no lenticular grid", (typed) => {
-    const recipe = narutoKayouEffectPack.resolveCss(typed.finish, null);
-    expect(recipe.finishShaderId).toBe(typed.shader);
-    expect(recipe.lenticularGrid).toBeNull();
-    expect(recipe.lenticularCropProfile).toBeUndefined();
-  });
+  it.each(KAYOU_LENTICULAR_TYPES.filter((t) => t.panelCols * t.panelRows <= 1))(
+    "$id → single-panel house flare, no lenticular grid",
+    (typed) => {
+      const recipe = narutoKayouEffectPack.resolveCss(typed.finish, null);
+      expect(recipe.finishShaderId).toBe(typed.shader);
+      expect(recipe.lenticularGrid).toBeNull();
+      expect(recipe.lenticularCropProfile).toBeUndefined();
+    },
+  );
 
   it("accepts × spelling aliases on finish resolve", () => {
     const recipe = narutoKayouEffectPack.resolveCss("HR-2×2", null);

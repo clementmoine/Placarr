@@ -17,7 +17,9 @@ describe("simeyIsoCompare", () => {
       expect(t, leaf).toBeTruthy();
       expect(t!.cssId).toBe(cssId);
       expect(t!.stem.length).toBeGreaterThan(0);
-      expect(simeyDemoUrl(t!)).toMatch(/^https:\/\/poke-(holo|151)\.simey\.me\//);
+      expect(simeyDemoUrl(t!)).toMatch(
+        /^https:\/\/poke-(holo|151)\.simey\.me\//,
+      );
       expect(simeyStagingCssPath(t!)).toContain(`/${t!.stem}.css`);
     }
   });

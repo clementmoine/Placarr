@@ -28,8 +28,7 @@ function ensureRanksCardsIndexFromPrints(): boolean {
       const key = row.printKey.trim().toLowerCase();
       const entry = index.cards[key] ?? {
         set:
-          row.cardType.trim().toLowerCase() ||
-          row.setCode.trim().toLowerCase(),
+          row.cardType.trim().toLowerCase() || row.setCode.trim().toLowerCase(),
         card: row.grouping
           ? `${row.number}-${row.grouping}`
           : row.number.trim().toLowerCase(),

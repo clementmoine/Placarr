@@ -15,11 +15,7 @@ export function ensureSqliteFold(db: DatabaseSync): void {
   try {
     db.function("placarr_fold", (value: unknown) =>
       normalizeForTokens(
-        typeof value === "string"
-          ? value
-          : value == null
-            ? ""
-            : String(value),
+        typeof value === "string" ? value : value == null ? "" : String(value),
       ),
     );
   } catch {

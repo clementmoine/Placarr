@@ -34,9 +34,10 @@ describe("webRecipes", () => {
   });
 
   it("classifies finish / varnish / shine selectors", () => {
-    expect(
-      classifyFoilInnerSelector(".Lava .foil-shine .foil-inner"),
-    ).toEqual({ lookId: "lava", finishes: ["Lava"] });
+    expect(classifyFoilInnerSelector(".Lava .foil-shine .foil-inner")).toEqual({
+      lookId: "lava",
+      finishes: ["Lava"],
+    });
     expect(
       classifyFoilInnerSelector(
         ".FreeForm1 .foil-shine .foil-inner,.FreeForm2 .foil-shine .foil-inner",

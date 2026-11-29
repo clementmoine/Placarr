@@ -220,7 +220,9 @@ export function parseDataCarddassPrinted(raw: string): {
   };
 }
 
-export function isDataCarddassSetCode(value: string): value is DataCarddassSetCode {
+export function isDataCarddassSetCode(
+  value: string,
+): value is DataCarddassSetCode {
   return SET_CODES.has(value.trim().toLowerCase());
 }
 
@@ -258,7 +260,11 @@ export function resolveDataCarddassNumberAgainstKnown(
   for (const key of knownSetNumberKeys) {
     if (!key.startsWith(prefix)) continue;
     const kn = key.slice(prefix.length);
-    if (kn.length === num.length + 1 && kn.startsWith(num) && /[a-z]$/.test(kn)) {
+    if (
+      kn.length === num.length + 1 &&
+      kn.startsWith(num) &&
+      /[a-z]$/.test(kn)
+    ) {
       hits.push(kn);
     }
   }

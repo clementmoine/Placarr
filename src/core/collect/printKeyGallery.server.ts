@@ -18,12 +18,7 @@ import type { MetadataAttachment } from "@/types/metadataProvider";
 
 const COVER_TYPES = new Set(["cover", "artwork", "image"]);
 
-const PASSTHROUGH_SOURCES = new Set([
-  "user",
-  "barcode",
-  "metadata",
-  "scan",
-]);
+const PASSTHROUGH_SOURCES = new Set(["user", "barcode", "metadata", "scan"]);
 
 function attachmentBelongsViaRegistry(
   attachment: { source?: string | null; url?: string | null },
@@ -48,7 +43,11 @@ function attachmentBelongsViaRegistry(
 }
 
 export function filterAttachmentsForPrintKey<
-  T extends { source?: string | null; type?: string | null; url?: string | null },
+  T extends {
+    source?: string | null;
+    type?: string | null;
+    url?: string | null;
+  },
 >(attachments: readonly T[] | null | undefined, printKey?: string | null): T[] {
   if (!attachments?.length) return attachments ? [...attachments] : [];
   const game = parsePrintKey(printKey)?.game?.trim().toLowerCase();

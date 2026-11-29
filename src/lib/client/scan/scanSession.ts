@@ -98,7 +98,9 @@ export class ScanSession {
   /** Patch display fields after async hydrate (title / face). */
   patch(
     id: string,
-    patch: Partial<Pick<SessionLock, "label" | "faceUrl" | "language" | "packId">>,
+    patch: Partial<
+      Pick<SessionLock, "label" | "faceUrl" | "language" | "packId">
+    >,
   ): SessionLock | null {
     const idx = this.locks.findIndex((row) => row.id === id);
     if (idx < 0) return null;

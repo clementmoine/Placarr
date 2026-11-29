@@ -238,9 +238,13 @@ describe("extractNamedCardFromDeckcardmaniaTitle", () => {
   });
 
   it("rejects ambiguous variant suffixes and bare Super Série numbers", () => {
-    expect(extractNamedCardFromDeckcardmaniaTitle("Cartes N°: D 933-1")).toBeNull();
+    expect(
+      extractNamedCardFromDeckcardmaniaTitle("Cartes N°: D 933-1"),
+    ).toBeNull();
     expect(extractNamedCardFromDeckcardmaniaTitle("Carte 189-1")).toBeNull();
-    expect(extractNamedCardFromDeckcardmaniaTitle("Exemple de cards")).toBeNull();
+    expect(
+      extractNamedCardFromDeckcardmaniaTitle("Exemple de cards"),
+    ).toBeNull();
   });
 });
 
@@ -266,9 +270,7 @@ describe("parseDeckcardmaniaAlbumHtml", () => {
       "liste",
     ]);
     const dos = album.gallery.find((g) => g.kind === "dos")!;
-    expect(dos.url).toBe(
-      "https://www.deckcardmania.com/files/3/120_i1b.jpg",
-    );
+    expect(dos.url).toBe("https://www.deckcardmania.com/files/3/120_i1b.jpg");
   });
 
   it("keeps named sample faces and drops non-card gallery noise", () => {
@@ -281,9 +283,9 @@ describe("parseDeckcardmaniaAlbumHtml", () => {
       "SP-4",
     ]);
     expect(album.gallery.some((g) => /symbole/i.test(g.title))).toBe(true);
-    expect(
-      album.gallery.find((g) => /symbole/i.test(g.title))!.kind,
-    ).toBe("other");
+    expect(album.gallery.find((g) => /symbole/i.test(g.title))!.kind).toBe(
+      "other",
+    );
   });
 
   it("does not treat D-933-1 style titles as installable named faces", () => {

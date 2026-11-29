@@ -103,12 +103,12 @@ droit, 6–85 % du cadre, convexe) ; sinon retour AABB / plein cadre.
 
 Quand un extract Sync ramène un nouveau set :
 
-| Étape                                   | Automatique ?             | Coût                                     |
-| --------------------------------------- | ------------------------- | ---------------------------------------- |
-| Faces sur disque / ledger               | Extract / refresh admin   | I/O + réseau                             |
-| Visual index                            | Sync                      | CPU léger                                |
+| Étape                                   | Automatique ?           | Coût                                     |
+| --------------------------------------- | ----------------------- | ---------------------------------------- |
+| Faces sur disque / ledger               | Extract / refresh admin | I/O + réseau                             |
+| Visual index                            | Sync                    | CPU léger                                |
 | CLIP embeddings des **nouvelles** faces | Sync (pack / Sync tout) | ONNX CPU/GPU — **pas** de training       |
-| Fine-tune CLIP                          | **Non**                   | Dataset + GPU + eval + re-embed **tout** |
+| Fine-tune CLIP                          | **Non**                 | Dataset + GPU + eval + re-embed **tout** |
 
 Donc : « on aura de nouvelles cartes régulièrement » → **ops d’index**, pas
 de retrain. Le produit doit garantir que Sync laisse l’embedding index à jour

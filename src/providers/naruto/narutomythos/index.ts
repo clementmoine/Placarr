@@ -91,7 +91,8 @@ export const narutomythosModule: ProviderModule = {
     referencePriceSource: true,
     evidenceOnlyPriceRefresh: true,
     sourceAliases: ["narutocardgame.gg", "narutomythos.com"],
-    notes: `${built.module.info.notes ?? ""} Prix : côtes narutocardgame.gg (staging) + annonces narutomythos.com/marketplace (EUR).`.trim(),
+    notes:
+      `${built.module.info.notes ?? ""} Prix : côtes narutocardgame.gg (staging) + annonces narutomythos.com/marketplace (EUR).`.trim(),
   },
   createMetadataAdapter: () => ({
     id: NARUTO_MYTHOS_PROVIDER_ID,
@@ -101,9 +102,8 @@ export const narutomythosModule: ProviderModule = {
         ctx.printKey?.trim() || ctx.externalIds?.printKey?.trim() || "";
       if (!printKey) return base;
 
-      const { mythosPrintFacts, mythosPromoProofAttachments } = await import(
-        "./sources/promoDistribution"
-      );
+      const { mythosPrintFacts, mythosPromoProofAttachments } =
+        await import("./sources/promoDistribution");
       const facts = mythosPrintFacts(printKey);
       const proof = mythosPromoProofAttachments(printKey);
       if (!facts.length && !proof.length) return base;

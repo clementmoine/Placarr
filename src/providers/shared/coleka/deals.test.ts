@@ -73,7 +73,11 @@ describe("coleka deals", () => {
   it("collapses duplicate id_item keeping the latest observedAt", () => {
     const older = parseColekaDealEntry({
       ...SAMPLE_DEAL,
-      op: { ...SAMPLE_DEAL.op, price_in_euro: "1.00", dt_op: "2026-09-01 00:00:00" },
+      op: {
+        ...SAMPLE_DEAL.op,
+        price_in_euro: "1.00",
+        dt_op: "2026-09-01 00:00:00",
+      },
       raw: { ...SAMPLE_DEAL.raw, price_in_euro: "1.00" },
     })!;
     const newer = parseColekaDealEntry(SAMPLE_DEAL)!;

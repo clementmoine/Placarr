@@ -620,8 +620,7 @@ export function formatAttachmentLanguageLabel(
   url?: string | null,
 ): string | null {
   const code =
-    parsePrintLanguageCodeFromRole(role) ??
-    parsePrintLanguageCodeFromUrl(url);
+    parsePrintLanguageCodeFromRole(role) ?? parsePrintLanguageCodeFromUrl(url);
   if (!code) return null;
   return LANGUAGE_LABELS[locale][code] ?? null;
 }
@@ -708,17 +707,13 @@ export function getAttachmentGalleryLabels(
   caption: string;
 } {
   const kindKey = resolveAttachmentDisplayKind(input);
-  const language = formatAttachmentLanguageLabel(
-    input.role,
-    locale,
-    input.url,
-  );
+  const language = formatAttachmentLanguageLabel(input.role, locale, input.url);
   const regionKey = language ? null : resolveAttachmentDisplayRegion(input);
   const kind = formatAttachmentKindLabel(kindKey, locale);
   const region = language ?? formatAttachmentRegionLabel(regionKey, locale);
   const dumpToken = parseFaceDumpToken(input.role, input.url);
   const siteDumpLabel = dumpToken
-    ? FACE_SITE_DUMP_LABELS[normalizeToken(dumpToken)] ?? null
+    ? (FACE_SITE_DUMP_LABELS[normalizeToken(dumpToken)] ?? null)
     : null;
   // Catalogue line providers stamp `providerLabel` ("Naruto Ninja Ranks") while
   // the bytes come from AnimeCollection / Coleka / … — prefer the dump site.

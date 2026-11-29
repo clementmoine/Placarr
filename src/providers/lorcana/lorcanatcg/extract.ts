@@ -83,12 +83,10 @@ export function selectLorcanaSteps(argv: readonly string[]): LorcanaStep[] {
 async function runDocumentsHarvest(
   signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
-  const { loadLorcanaCuratedDocuments } = await import(
-    "@/providers/lorcana/lorcanatcg/curated/documents"
-  );
-  const { harvestPackDocuments } = await import(
-    "@/providers/shared/documents/harvestPackDocuments"
-  );
+  const { loadLorcanaCuratedDocuments } =
+    await import("@/providers/lorcana/lorcanatcg/curated/documents");
+  const { harvestPackDocuments } =
+    await import("@/providers/shared/documents/harvestPackDocuments");
   const docs = await harvestPackDocuments({
     packId: "lorcana",
     curated: loadLorcanaCuratedDocuments(),
@@ -102,9 +100,8 @@ async function runDocumentsHarvest(
 }
 
 async function runCardVisualIndex(): Promise<Record<string, unknown>> {
-  const { runDataPackCardIdentifyIndexes } = await import(
-    "@/providers/shared/cardCatalogue/identifyIndexesStep"
-  );
+  const { runDataPackCardIdentifyIndexes } =
+    await import("@/providers/shared/cardCatalogue/identifyIndexesStep");
   const { visual, embedding } = await runDataPackCardIdentifyIndexes("lorcana");
   if (!visual) {
     return {
@@ -126,9 +123,8 @@ async function runCardVisualIndex(): Promise<Record<string, unknown>> {
 async function runOfficialSiteOnly(
   force: boolean,
 ): Promise<Record<string, unknown>> {
-  const { runOfficialSiteProductsStep } = await import(
-    "./scrape/officialSiteStep"
-  );
+  const { runOfficialSiteProductsStep } =
+    await import("./scrape/officialSiteStep");
   const out = await runOfficialSiteProductsStep({
     force,
     spoilers: true,
@@ -163,13 +159,10 @@ async function runLorcardsProducts(
 
   let listDump: Record<string, unknown> = {};
   if (!offline) {
-    const { ensureCardsFrListDump } = await import(
-      "@/providers/shared/tcgcards/ensureListDump"
-    );
-    const {
-      LORCARDS_CARD_SITE,
-      lorcardsIndexPath,
-    } = await import("@/providers/shared/tcgcards/scrapeList");
+    const { ensureCardsFrListDump } =
+      await import("@/providers/shared/tcgcards/ensureListDump");
+    const { LORCARDS_CARD_SITE, lorcardsIndexPath } =
+      await import("@/providers/shared/tcgcards/scrapeList");
     const list = await ensureCardsFrListDump({
       packId: "lorcana",
       site: LORCARDS_CARD_SITE,
@@ -217,10 +210,8 @@ function isTransientNetworkError(error: unknown): boolean {
     typeof (error as { code?: unknown }).code === "string"
       ? (error as { code: string }).code
       : "";
-  return (
-    /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|socket hang up|network/i.test(
-      `${code} ${msg}`,
-    )
+  return /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|socket hang up|network/i.test(
+    `${code} ${msg}`,
   );
 }
 
@@ -269,9 +260,8 @@ async function runUnity(
   apk: string | null,
   data: string | null,
 ): Promise<Record<string, unknown>> {
-  const { extractUnityNode } = await import(
-    "@/providers/lorcana/lorcanatcg/extract/unityNode"
-  );
+  const { extractUnityNode } =
+    await import("@/providers/lorcana/lorcanatcg/extract/unityNode");
   return extractUnityNode({ repo, apk, data });
 }
 
@@ -306,21 +296,17 @@ export async function runLorcanaFoilExtract(
   if (signal?.aborted) throw new Error("foil extract cancelled");
   ensureEffectsLayout(repo);
 
-  console.log(
-    `── Lorcana — étapes : ${steps.join(" → ") || "(masks only)"}`,
-  );
+  console.log(`── Lorcana — étapes : ${steps.join(" → ") || "(masks only)"}`);
 
-  const { installFullFoilMask } = await import(
-    "@/providers/shared/cardCatalogue/curatedAssets"
-  );
+  const { installFullFoilMask } =
+    await import("@/providers/shared/cardCatalogue/curatedAssets");
   const fullMask = await installFullFoilMask("lorcana");
   if (fullMask.installed) {
     console.log(`── full foil mask → ${fullMask.dest}`);
   }
 
-  const { installAttestedArtMasks } = await import(
-    "@/providers/lorcana/lorcanatcg/curated/installAttestedArtMasks"
-  );
+  const { installAttestedArtMasks } =
+    await import("@/providers/lorcana/lorcanatcg/curated/installAttestedArtMasks");
   for (const row of await installAttestedArtMasks()) {
     if (row.installed && row.dest) {
       console.log(`── attested art mask ${row.printKey} → ${row.dest}`);

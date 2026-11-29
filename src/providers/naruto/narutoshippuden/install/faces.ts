@@ -50,7 +50,12 @@ const sleep = (ms: number) =>
   });
 
 function extFromMagic(buf: Buffer): string {
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+  if (
+    buf.length >= 3 &&
+    buf[0] === 0xff &&
+    buf[1] === 0xd8 &&
+    buf[2] === 0xff
+  ) {
     return ".jpg";
   }
   if (buf.length >= 8 && buf.subarray(1, 4).toString("ascii") === "PNG") {
@@ -95,8 +100,7 @@ export function upsertShippudenFaceArt(
         `SELECT art, source_url FROM print_assets WHERE print_key = ? AND lang = ?`,
       )
       .get(printKey, LANG) as
-      | { art: string | null; source_url: string | null }
-      | undefined;
+      { art: string | null; source_url: string | null } | undefined;
     const art = preferShippudenArt(existing?.art, destName);
     const source =
       art === destName
@@ -153,7 +157,10 @@ export async function installShippudenMercariFaces(
     options.packRoot ?? path.join(dataRoot(), NARUTO_SHIPPUDEN_PACK_ID);
   const curatedRoot = options.curatedRoot ?? narutoShippudenCuratedDir();
   const fetchImage = options.fetchImage ?? downloadMercariOrigPhoto;
-  const staging = path.join(packStagingDir(NARUTO_SHIPPUDEN_PACK_ID), "mercari");
+  const staging = path.join(
+    packStagingDir(NARUTO_SHIPPUDEN_PACK_ID),
+    "mercari",
+  );
   mkdirSync(staging, { recursive: true });
 
   const written: string[] = [];
@@ -180,7 +187,9 @@ export async function installShippudenMercariFaces(
     if (!destName || options.force) {
       let buf: Buffer | null = null;
       const curatedRel =
-        "curated" in row && typeof row.curated === "string" ? row.curated : null;
+        "curated" in row && typeof row.curated === "string"
+          ? row.curated
+          : null;
       if (curatedRel) {
         const src = path.join(curatedRoot, curatedRel);
         if (existsSync(src)) buf = readFileSync(src);
@@ -447,9 +456,7 @@ export async function installShippudenSurugaFaces(
   );
   mkdirSync(staging, { recursive: true });
 
-  let cards = foldSurugaShippudenListings(
-    loadSurugaShippudenCuratedListings(),
-  );
+  let cards = foldSurugaShippudenListings(loadSurugaShippudenCuratedListings());
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
 
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
@@ -497,7 +504,10 @@ export async function installShippudenSurugaFaces(
       destName = writeHostArt(cardDir, "suruga", buf);
       const stagingExt = extFromMagic(buf);
       writeFileSync(
-        path.join(staging, `${card.diskId}${stagingExt === ".bin" ? ".jpg" : stagingExt}`),
+        path.join(
+          staging,
+          `${card.diskId}${stagingExt === ".bin" ? ".jpg" : stagingExt}`,
+        ),
         buf,
       );
       written.push(key);

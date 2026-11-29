@@ -117,9 +117,7 @@ export function parseFreakxySearchHits(html: string): FreakxyProduct[] {
       results.push({
         name: title,
         coverUrl,
-        ...(priceCents != null
-          ? { priceCents, priceNew: priceCents }
-          : {}),
+        ...(priceCents != null ? { priceCents, priceNew: priceCents } : {}),
         ...(sourceUrl ? { sourceUrl, productUrl: sourceUrl } : {}),
       });
     }

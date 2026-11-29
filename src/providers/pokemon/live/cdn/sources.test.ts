@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  parseVersionFromNotesPayload,
-  VERSION_RE,
-} from "./sources";
+import { parseVersionFromNotesPayload, VERSION_RE } from "./sources";
 
 describe("pokemontcglive VERSION_RE / notes parse", () => {
   it("accepts Version with build paren (legacy notes)", () => {

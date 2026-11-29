@@ -29,9 +29,8 @@ describe("finalizeProductIdentifyConfidence", () => {
 
   it("misses far neighbors", () => {
     expect(
-      finalizeProductIdentifyConfidence([
-        { productKey: "x::a", distance: 420 },
-      ]).confidence,
+      finalizeProductIdentifyConfidence([{ productKey: "x::a", distance: 420 }])
+        .confidence,
     ).toBe("miss");
   });
 });

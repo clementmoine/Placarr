@@ -440,7 +440,8 @@ describe("upsertOfficialSiteProducts product-shot upgrade", () => {
             ],
             spoilers: [],
             contents: null,
-            sourceUrl: "https://www.disneylorcana.com/en-US/product/elsa-gift-box",
+            sourceUrl:
+              "https://www.disneylorcana.com/en-US/product/elsa-gift-box",
             lang: "en",
           },
         ],
@@ -473,11 +474,7 @@ describe("upsertOfficialSiteProducts product-shot upgrade", () => {
     shot.writeUInt32BE(1354, 20);
     shot.write("PRODUCT", 24);
     writeFileSync(
-      path.join(
-        staging,
-        "packshots",
-        "elsa-gift-box.collector_box.0.en.png",
-      ),
+      path.join(staging, "packshots", "elsa-gift-box.collector_box.0.en.png"),
       shot,
     );
 
@@ -488,8 +485,7 @@ describe("upsertOfficialSiteProducts product-shot upgrade", () => {
       behavior: sealedBehaviorForKind("collector_box"),
       category: "official-site",
       name: "Elsa Gift Box",
-      image:
-        "/assets/lorcana/products/elsa-gift-box-collector_box-en/en/face",
+      image: "/assets/lorcana/products/elsa-gift-box-collector_box-en/en/face",
       imageBack: null,
       setLogo: null,
       setCode: null,
@@ -525,9 +521,9 @@ describe("upsertOfficialSiteProducts product-shot upgrade", () => {
     const out = upsertOfficialSiteProducts({ setLogoIndex: null });
     expect(out.written).toBeGreaterThanOrEqual(1);
 
-    const row = Object.values(
-      loadSealedProductsIndex("lorcana").products,
-    ).find((p) => p.slug === "elsa-gift-box-collector_box-en");
+    const row = Object.values(loadSealedProductsIndex("lorcana").products).find(
+      (p) => p.slug === "elsa-gift-box-collector_box-en",
+    );
     expect(row?.image).toBe(
       "/assets/lorcana/products/elsa-gift-box-collector_box-en/en/face",
     );

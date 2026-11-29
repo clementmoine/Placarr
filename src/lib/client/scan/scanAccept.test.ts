@@ -74,9 +74,16 @@ describe("observeWinner / lock run", () => {
       rivalScore: 0.2,
     };
     const w = alignedFrameWeight(winner);
-    const locked = observeWinner(state, 1, 0.1, winner, DEFAULT_ACCEPT_OPTIONS, {
-      weight: w,
-    });
+    const locked = observeWinner(
+      state,
+      1,
+      0.1,
+      winner,
+      DEFAULT_ACCEPT_OPTIONS,
+      {
+        weight: w,
+      },
+    );
     expect(locked).toBeNull();
   });
 
@@ -91,7 +98,9 @@ describe("observeWinner / lock run", () => {
     const w = alignedFrameWeight(winner);
     expect(w).toBeLessThan(2);
     expect(
-      observeWinner(state, 1, 0.1, winner, DEFAULT_ACCEPT_OPTIONS, { weight: w }),
+      observeWinner(state, 1, 0.1, winner, DEFAULT_ACCEPT_OPTIONS, {
+        weight: w,
+      }),
     ).toBeNull();
     const locked = observeWinner(
       state,
@@ -113,9 +122,16 @@ describe("observeWinner / lock run", () => {
       score: 0.7,
       rivalScore: 0,
     };
-    observeWinner(state, 1, 0.1, winner, { lockRun: 2, maxGapFrames: 2 }, {
-      weight: 1,
-    });
+    observeWinner(
+      state,
+      1,
+      0.1,
+      winner,
+      { lockRun: 2, maxGapFrames: 2 },
+      {
+        weight: 1,
+      },
+    );
     // Gap of 5 > maxGap 2 → reset
     const locked = observeWinner(
       state,

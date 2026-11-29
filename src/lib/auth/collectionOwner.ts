@@ -25,10 +25,12 @@ export async function getCollectionOwnerId(): Promise<string | null> {
  * User id used to scope shelf/item reads.
  * Anonymous / guest → instance owner; unlocked sessions keep their own id.
  */
-export async function collectionUserIdFor(auth: {
-  id?: string | null;
-  role?: UserRole | string | null;
-} | null): Promise<string> {
+export async function collectionUserIdFor(
+  auth: {
+    id?: string | null;
+    role?: UserRole | string | null;
+  } | null,
+): Promise<string> {
   const role = auth?.role;
   const id = auth?.id ?? "";
   if (

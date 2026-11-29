@@ -199,7 +199,8 @@ export async function runNarutoRanksPackPipeline(
         }
         if (reconstructed.faces || reconstructed.backs) {
           seeded.exportIndex();
-          const dims = await enrichCardsIndexArtDimensions(NARUTO_RANKS_PACK_ID);
+          const dims =
+            await enrichCardsIndexArtDimensions(NARUTO_RANKS_PACK_ID);
           if (dims.probed) {
             console.log(
               `── Naruto Ninja Ranks — ${dims.probed} face(s) re-dimensionnée(s) après scans curés`,
@@ -214,7 +215,8 @@ export async function runNarutoRanksPackPipeline(
         }
         if (cut.faces) {
           seeded.exportIndex();
-          const dims = await enrichCardsIndexArtDimensions(NARUTO_RANKS_PACK_ID);
+          const dims =
+            await enrichCardsIndexArtDimensions(NARUTO_RANKS_PACK_ID);
           if (dims.probed) {
             console.log(
               `── Naruto Ninja Ranks — ${dims.probed} face(s) re-dimensionnée(s) après Imadoki`,

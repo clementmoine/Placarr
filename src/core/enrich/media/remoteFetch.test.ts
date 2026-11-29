@@ -233,8 +233,7 @@ describe("fetchRemoteImageBuffer", () => {
   });
 
   it("unlocks Anubis JPEG hosts by solving the challenge on the asset URL", async () => {
-    const lddbUrl =
-      "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
+    const lddbUrl = "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
     const jpeg = await jpegBuffer(260, 390);
     const anubisHtml = Buffer.from(
       "<!doctype html><html><title>Making sure you're not a bot!</title></html>",

@@ -40,7 +40,9 @@ export type ApplyFullsetSetTitlesResult = {
 function readLedger(filePath: string): FullsetPokemonSetsLedger | null {
   if (!existsSync(filePath)) return null;
   try {
-    const raw = JSON.parse(readFileSync(filePath, "utf8")) as FullsetPokemonSetsLedger;
+    const raw = JSON.parse(
+      readFileSync(filePath, "utf8"),
+    ) as FullsetPokemonSetsLedger;
     if (!raw || !Array.isArray(raw.sets)) return null;
     return raw;
   } catch {
@@ -67,7 +69,8 @@ function buildEnNameIndex(db: DatabaseSync): {
     const key = foldFullsetSetName(row.name);
     if (!key) continue;
     if (!byFoldedName.has(key)) byFoldedName.set(key, row.setId);
-    if (!foldedNameBySetId.has(row.setId)) foldedNameBySetId.set(row.setId, key);
+    if (!foldedNameBySetId.has(row.setId))
+      foldedNameBySetId.set(row.setId, key);
   }
   return { byFoldedName, foldedNameBySetId };
 }
@@ -194,7 +197,8 @@ export function applyFullsetPokemonSetTitles(opts?: {
           unmatched += 1;
           continue;
         }
-        const prevRow = readFr.get(hit.setId) as { name: string | null } | undefined;
+        const prevRow = readFr.get(hit.setId) as
+          { name: string | null } | undefined;
         const previousFr = prevRow?.name?.trim() || null;
         const nextFr = row.nameFr.trim();
         matches.push({

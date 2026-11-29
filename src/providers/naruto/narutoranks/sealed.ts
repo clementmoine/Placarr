@@ -26,7 +26,11 @@ import {
   inkworksSealedSpecs,
   inkworksStagingDir,
 } from "./sources/faces";
-import { narutoRanksSourcePath, NARUTO_RANKS_PACK_ID, narutoRanksCuratedDir } from "./pack";
+import {
+  narutoRanksSourcePath,
+  NARUTO_RANKS_PACK_ID,
+  narutoRanksCuratedDir,
+} from "./pack";
 
 const LEDGER_FILE = "panini-eu-products.json";
 

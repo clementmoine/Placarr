@@ -20,14 +20,14 @@ type FaceRow = {
 
 type FacesLedger = { faces: FaceRow[] };
 
-const mercariLedger = readNarutoShippudenSyncedSource<FacesLedger>("mercari.json");
+const mercariLedger =
+  readNarutoShippudenSyncedSource<FacesLedger>("mercari.json");
 const frilLedger = readNarutoShippudenSyncedSource<FacesLedger>("fril.json");
 const ebayCardjpstoreLedger = readNarutoShippudenSyncedSource<FacesLedger>(
   "ebay-cardjpstore.json",
 );
-const ebayHmzkhytLedger = readNarutoShippudenSyncedSource<FacesLedger>(
-  "ebay-hmzkhyt.json",
-);
+const ebayHmzkhytLedger =
+  readNarutoShippudenSyncedSource<FacesLedger>("ebay-hmzkhyt.json");
 
 export type ShippudenMercariFace = FaceRow & {
   ingest: true;
@@ -52,8 +52,7 @@ export type ShippudenEbayFace = {
 export function shippudenMercariIngestFaces(): ShippudenMercariFace[] {
   return mercariLedger.faces.filter((row): row is ShippudenMercariFace => {
     if (row.ingest !== true) return false;
-    const hasCurated =
-      "curated" in row && typeof row.curated === "string";
+    const hasCurated = "curated" in row && typeof row.curated === "string";
     const hasUrl = typeof row.url === "string" && row.url.length > 0;
     return hasCurated || hasUrl;
   });
@@ -67,17 +66,23 @@ export function shippudenFrilIngestFaces(): ShippudenFrilFace[] {
 }
 
 export function shippudenEbayIngestFaces(): ShippudenEbayFace[] {
-  const rows = [
-    ...ebayCardjpstoreLedger.faces,
-    ...ebayHmzkhytLedger.faces,
-  ];
-  return rows.filter((row): row is FaceRow & { ingest: true; printedRef: string; listingUrl: string; url: string } => {
-    if (row.ingest !== true) return false;
-    return (
-      typeof row.url === "string" &&
-      row.url.length > 0 &&
-      typeof row.printedRef === "string" &&
-      typeof row.listingUrl === "string"
-    );
-  }) as ShippudenEbayFace[];
+  const rows = [...ebayCardjpstoreLedger.faces, ...ebayHmzkhytLedger.faces];
+  return rows.filter(
+    (
+      row,
+    ): row is FaceRow & {
+      ingest: true;
+      printedRef: string;
+      listingUrl: string;
+      url: string;
+    } => {
+      if (row.ingest !== true) return false;
+      return (
+        typeof row.url === "string" &&
+        row.url.length > 0 &&
+        typeof row.printedRef === "string" &&
+        typeof row.listingUrl === "string"
+      );
+    },
+  ) as ShippudenEbayFace[];
 }

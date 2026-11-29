@@ -18,10 +18,10 @@ Provider (stamps effectPack id only)
   → FoilCardImage / HoloCardImage, admin playroom
 ```
 
-| Pack | CSS source of truth | WebGL source of truth |
-| ---- | ------------------- | --------------------- |
+| Pack    | CSS source of truth                                                                            | WebGL source of truth              |
+| ------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- |
 | Pokémon | Simey structure (vendored, adapted in `HoloShader`, never loaded as `.css`) + Live plate paint | TCG Live HoloFoil `.frag` + sheets |
-| Lorcana | cards.disneylorcana.com | Lorcana TCG Unity app |
+| Lorcana | cards.disneylorcana.com                                                                        | Lorcana TCG Unity app              |
 
 - Fidelity to the source first; Lorcana/Pokémon duplication is accepted (ADR-005). No CSS ↔ WebGL bijection — map by visual intent. No "mega-shader".
 - No provider id literal in `src/effects/` or core; the core never picks a default finish for a pack.

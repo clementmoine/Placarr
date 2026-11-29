@@ -36,11 +36,7 @@ export async function shelfPrintSearchScope(input: {
 }): Promise<PrintSearchOptions> {
   const owned = input.owned ?? [];
   const catalogues = await printSearchCatalogues(input.type);
-  const inferred = inferPrintPickerDefaults(
-    input.shelfName,
-    catalogues,
-    owned,
-  );
+  const inferred = inferPrintPickerDefaults(input.shelfName, catalogues, owned);
 
   const ownedKeys = new Set(
     owned

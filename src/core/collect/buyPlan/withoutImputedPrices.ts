@@ -34,7 +34,10 @@ function stripSinglesTrack(singles: SinglesTrack): SinglesTrack {
  * et sortent du total singles / du reste mixte.
  */
 export function withoutImputedPrices(plan: CompletionPlan): CompletionPlan {
-  if (plan.singles.imputedCount === 0 && !plan.flags.includes("imputedPrices")) {
+  if (
+    plan.singles.imputedCount === 0 &&
+    !plan.flags.includes("imputedPrices")
+  ) {
     return plan;
   }
 

@@ -29,9 +29,7 @@ describe("productSourceFromStagingRel", () => {
       productSourceFromStagingRel("staging/leboncoin/tin-box-01.jpg"),
     ).toBe("leboncoin");
     expect(
-      productSourceFromStagingRel(
-        "staging/rakuten/tin-box-hobby/01-face.webp",
-      ),
+      productSourceFromStagingRel("staging/rakuten/tin-box-hobby/01-face.webp"),
     ).toBe("rakuten");
     expect(
       productSourceFromStagingRel("staging/kinkai/duopack-s28-02.webp"),

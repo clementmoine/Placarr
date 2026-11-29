@@ -75,7 +75,8 @@ export const narutodatacarddassModule = {
     capabilities: [
       ...new Set([...(built.module.info.capabilities ?? []), "price" as const]),
     ],
-    notes: `${built.module.info.notes ?? ""} Prix : Suruga-ya yen used (ledger).`.trim(),
+    notes:
+      `${built.module.info.notes ?? ""} Prix : Suruga-ya yen used (ledger).`.trim(),
   },
   refreshBarcodePriceOffers: async (ctx: BarcodePriceRefreshContext) => {
     const { refreshSurugaDataCarddassYenPriceOffers } = await import(

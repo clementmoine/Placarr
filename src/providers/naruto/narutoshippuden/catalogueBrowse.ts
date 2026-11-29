@@ -12,18 +12,13 @@ import {
   type LocalPrintSearchRow,
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
-import {
-  narutoShippudenAssetsCardUrl,
-} from "./assets";
+import { narutoShippudenAssetsCardUrl } from "./assets";
 import {
   NARUTO_SHIPPUDEN_PACK_ID,
   narutoShippudenDbPath,
   shippudenSetLabel,
 } from "./indexStore";
-import {
-  formatShippudenReference,
-  shippudenFamilyLabel,
-} from "./search";
+import { formatShippudenReference, shippudenFamilyLabel } from "./search";
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
@@ -48,9 +43,7 @@ function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
   const lang = (row.lang ?? "ja").trim().toLowerCase() || "ja";
   const artFile = row.art?.trim() || row.thumb?.trim() || "";
   const thumbFile =
-    row.thumb?.trim() && row.thumb.trim() !== artFile
-      ? row.thumb.trim()
-      : "";
+    row.thumb?.trim() && row.thumb.trim() !== artFile ? row.thumb.trim() : "";
   const artUrl = artFile
     ? narutoShippudenAssetsCardUrl(family, diskCard, lang, artFile)
     : "";

@@ -71,9 +71,7 @@ export async function runDbhPackPipeline(
   );
 
   const maxCatArg = argv.find((a) => a.startsWith("--max-categories="));
-  const maxCategories = maxCatArg
-    ? Number(maxCatArg.split("=")[1])
-    : undefined;
+  const maxCategories = maxCatArg ? Number(maxCatArg.split("=")[1]) : undefined;
 
   if (steps.includes("scrape")) {
     const scraped = await scrapeDbhCardlists({

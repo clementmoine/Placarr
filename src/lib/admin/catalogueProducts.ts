@@ -9,7 +9,10 @@ import {
   cataloguePackInfo,
   type CataloguePackId,
 } from "@/lib/admin/cataloguePacks";
-import { includesFolded, normalizeForTokens } from "@/core/enrich/titles/normalize";
+import {
+  includesFolded,
+  normalizeForTokens,
+} from "@/core/enrich/titles/normalize";
 import { toContentsTree } from "@/core/collect/sealedContentsTree";
 import { parsePrintKey } from "@/core/identify/printKey";
 import { isCatalogueProductLang } from "@/providers/shared/cardCatalogue/catalogueLangs";
@@ -206,7 +209,9 @@ function rowFromEntry(
     resolveSealedLang({
       lang: entry.lang,
       slug: entry.slug,
-    })?.trim().toLowerCase() || "fr";
+    })
+      ?.trim()
+      .toLowerCase() || "fr";
   const name = sealedProductDisplayName({
     name: entry.name,
     kind: entry.kind,
@@ -257,10 +262,7 @@ function rowFromEntry(
     entry.randomPoolScope === "set"
   ) {
     count = String(entry.cardsPerPack);
-  } else if (
-    structureAttested &&
-    entry.randomPoolScope === "set"
-  ) {
+  } else if (structureAttested && entry.randomPoolScope === "set") {
     // Pokémon etc. — pool known, pack size not attested → set size hint only.
     count =
       entry.declaredCardCount != null
@@ -285,13 +287,14 @@ function rowFromEntry(
         : printCount > 0
           ? String(printCount)
           : "deck";
-  } else if (entry.declaredCardCount != null && !entry.containsPrintsIsPreview) {
+  } else if (
+    entry.declaredCardCount != null &&
+    !entry.containsPrintsIsPreview
+  ) {
     count = `${printCount}/${entry.declaredCardCount}`;
   } else if (entry.containsPrintsIsPreview) {
     count =
-      entry.declaredCardCount != null
-        ? `~${entry.declaredCardCount}`
-        : "—";
+      entry.declaredCardCount != null ? `~${entry.declaredCardCount}` : "—";
   } else {
     count = String(printCount);
   }
@@ -365,8 +368,7 @@ function labelPrintSetFn(
 ): ((setCode: string) => string | null) | null {
   const owner = providerModuleProviding(corpusPack, "labelPrintSet");
   if (!owner?.labelPrintSet) return null;
-  return (setCode: string) =>
-    owner.labelPrintSet!({ setCode })?.trim() || null;
+  return (setCode: string) => owner.labelPrintSet!({ setCode })?.trim() || null;
 }
 
 export function buildCatalogueSealedRows(
@@ -739,11 +741,11 @@ export function listCatalogueProducts(
     const corpus = catalogueCorpusPack(input.pack);
     const locales = cataloguePackInfo(input.pack)?.catalogueLocales;
     const langs = [
-      ...new Set([
-        ...(locales ?? ["ja"]),
-        "fr",
-        "en",
-      ].map((lang) => lang.trim().toLowerCase()).filter(Boolean)),
+      ...new Set(
+        [...(locales ?? ["ja"]), "fr", "en"]
+          .map((lang) => lang.trim().toLowerCase())
+          .filter(Boolean),
+      ),
     ];
     const page = listProductsCataloguePage(corpus, {
       offset,

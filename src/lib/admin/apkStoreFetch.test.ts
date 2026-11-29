@@ -110,7 +110,11 @@ describe("apkEntriesFromZipListing", () => {
         "nested/dir/fake.apk",
         "AndroidManifest.xml",
       ]),
-    ).toEqual(["base.apk", "split_UnityDataAssetPack.apk", "config.arm64_v8a.apk"]);
+    ).toEqual([
+      "base.apk",
+      "split_UnityDataAssetPack.apk",
+      "config.arm64_v8a.apk",
+    ]);
   });
 
   it("empty listing → no entries", () => {
@@ -124,9 +128,15 @@ describe("normalizedApkFileName", () => {
     // (preferredLorcanaApk wants split_UnityDataAssetPack.apk exactly).
     { entry: `${PKG}.apk`, expected: "base.apk" },
     { entry: "base.apk", expected: "base.apk" },
-    { entry: "UnityDataAssetPack.apk", expected: "split_UnityDataAssetPack.apk" },
+    {
+      entry: "UnityDataAssetPack.apk",
+      expected: "split_UnityDataAssetPack.apk",
+    },
     { entry: "config.arm64_v8a.apk", expected: "split_config.arm64_v8a.apk" },
-    { entry: "split_config.arm64_v8a.apk", expected: "split_config.arm64_v8a.apk" },
+    {
+      entry: "split_config.arm64_v8a.apk",
+      expected: "split_config.arm64_v8a.apk",
+    },
   ])("$entry → $expected", ({ entry, expected }) => {
     expect(normalizedApkFileName(entry, PKG)).toBe(expected);
   });

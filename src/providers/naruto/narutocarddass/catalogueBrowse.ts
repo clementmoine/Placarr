@@ -237,9 +237,7 @@ export function carddassSqlRowHasFoil(row: {
   }
   const attested = attestedNarutoCarddassFinishes(set, number);
   const finishes = attested ?? ["normal", ...NARUTO_CARDDASS_FINISHES];
-  return finishes.some(
-    (finish) => finish !== "normal" && finish !== "sealed",
-  );
+  return finishes.some((finish) => finish !== "normal" && finish !== "sealed");
 }
 
 /**
@@ -256,9 +254,7 @@ function sqlRowToCatalogueCardIdentity(
     cardFromPrintKey(row.printKey) ??
     row.number;
   const name = row.fullName?.trim() || undefined;
-  const label = name
-    ? `${set} · ${card} — ${name}`
-    : `${set} · ${card}`;
+  const label = name ? `${set} · ${card} — ${name}` : `${set} · ${card}`;
   return {
     printKey: row.printKey,
     set,
@@ -287,9 +283,7 @@ function sqlRowToCatalogueCardIdentity(
  * Resolve face URLs honestly (existsSync + artBorrowFrom), never mint a
  * lang-first `/cards/…` ghost from sqlite `art` alone.
  */
-function hydrateCarddassCatalogueCard(
-  row: CatalogueCardRow,
-): CatalogueCardRow {
+function hydrateCarddassCatalogueCard(row: CatalogueCardRow): CatalogueCardRow {
   const lang = row.lang.trim().toLowerCase() || "fr";
   const face = resolveNarutoPrintFace({
     printKey: row.printKey,
@@ -354,9 +348,10 @@ type CarddassSqlPageInput = Omit<
 };
 
 /** Identity SQL only — lang / printed / name / q. Art truth is post-hydrate. */
-function listCarddassCatalogueBrowsePageSql(
-  input: CarddassSqlPageInput,
-): { rows: CatalogueCardRow[]; total: number } {
+function listCarddassCatalogueBrowsePageSql(input: CarddassSqlPageInput): {
+  rows: CatalogueCardRow[];
+  total: number;
+} {
   const db = ensureNarutoPackIndex(NARUTO_PACK_ID);
   if (!db) return { rows: [], total: 0 };
   const langs = [
@@ -368,9 +363,7 @@ function listCarddassCatalogueBrowsePageSql(
   const offset = Math.max(0, Math.floor(input.offset));
   const limit = Math.max(1, Math.min(1000, Math.floor(input.limit)));
   const params: SQLInputValue[] = [];
-  const where: string[] = [
-    `t.lang IN (${langs.map(() => "?").join(",")})`,
-  ];
+  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
   params.push(...langs);
   if (input.printed === "printed") {
     // Title without asset still counts as printed until a printed=0 shell exists.

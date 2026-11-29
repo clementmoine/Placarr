@@ -28,8 +28,7 @@ export const UPDATER_NOTES_URL =
  * From 1.42+ the build paren is often omitted (``Version 1.42.0`` only) —
  * requiring it forced ``default-fallback`` onto a dead CDN path.
  */
-export const VERSION_RE =
-  /Version\s+(\d+\.\d+\.\d+)(?:\s*\((\d+)\))?/i;
+export const VERSION_RE = /Version\s+(\d+\.\d+\.\d+)(?:\s*\((\d+)\))?/i;
 
 export const SOURCE_MATRIX = [
   {

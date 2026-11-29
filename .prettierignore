@@ -7,3 +7,9 @@ tests/fixtures
 src/generated
 # Scraped HTML — not source; Prettier's HTML parser rejects truncated pages.
 src/providers/dragonball/shared/dbscards/fixtures/
+# Captures et fixtures : comparées octet pour octet ou parsées par regex.
+**/fixtures/
+**/__fixtures__/
+*.html
+# Ledgers et sources curated : écrits par JSON.stringify, gardent leur forme.
+**/curated/**/*.json

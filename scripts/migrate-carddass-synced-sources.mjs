@@ -85,7 +85,10 @@ function rewriteFile(filePath) {
   let out = next;
   if (!/from ["'].*syncedSources["']/.test(out)) {
     const rel = path
-      .relative(path.dirname(filePath), path.join(providerRoot, "syncedSources.ts"))
+      .relative(
+        path.dirname(filePath),
+        path.join(providerRoot, "syncedSources.ts"),
+      )
       .replace(/\\/g, "/")
       .replace(/\.ts$/, "");
     const spec = rel.startsWith(".") ? rel : `./${rel}`;

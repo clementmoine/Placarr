@@ -10,11 +10,7 @@ import { existsSync, renameSync, unlinkSync } from "node:fs";
 
 /** Best-effort drop of WAL / SHM / rollback-journal sidecars next to `dbPath`. */
 export function unlinkSqliteSidecars(dbPath: string): void {
-  for (const side of [
-    `${dbPath}-wal`,
-    `${dbPath}-shm`,
-    `${dbPath}-journal`,
-  ]) {
+  for (const side of [`${dbPath}-wal`, `${dbPath}-shm`, `${dbPath}-journal`]) {
     try {
       unlinkSync(side);
     } catch {

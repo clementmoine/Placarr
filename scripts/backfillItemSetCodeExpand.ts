@@ -47,14 +47,14 @@ async function membershipsByPrintKey(input: {
     ) {
       continue;
     }
-    const type = (pack.info.types.includes(input.shelfType)
-      ? input.shelfType
-      : pack.info.types[0] ?? "tcg") as MediaType;
+    const type = (
+      pack.info.types.includes(input.shelfType)
+        ? input.shelfType
+        : (pack.info.types[0] ?? "tcg")
+    ) as MediaType;
     let sets: Awaited<ReturnType<NonNullable<typeof pack.listPrintSets>>>;
     try {
-      sets = await Promise.resolve(
-        pack.listPrintSets!(type, input.language),
-      );
+      sets = await Promise.resolve(pack.listPrintSets!(type, input.language));
     } catch {
       continue;
     }
@@ -252,7 +252,9 @@ async function main(): Promise<void> {
   }
 
   console.log(`\nstamp (1 set)     : ${stamped}`);
-  console.log(`expand (N sets)   : ${expandedItems} item(s) → +${clones} clone(s)`);
+  console.log(
+    `expand (N sets)   : ${expandedItems} item(s) → +${clones} clone(s)`,
+  );
   console.log(`indécidables      : ${unknown}`);
   for (const row of samples) console.log(`  ${row}`);
   if (!apply) {

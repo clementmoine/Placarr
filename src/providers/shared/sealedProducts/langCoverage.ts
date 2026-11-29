@@ -23,7 +23,9 @@ function measureCardLangs(pack: string): string[] {
   const index = createLocalPrintsIndex(pack);
   if (!index.hasIdentityCorpus()) return [];
   for (const lang of ["fr", "en", "ja", "it", "de", "es"] as const) {
-    if (index.listRowsForLanguage(lang).some((row) => row.fullName || row.art)) {
+    if (
+      index.listRowsForLanguage(lang).some((row) => row.fullName || row.art)
+    ) {
       const n = normalizeSealedLang(lang);
       if (n) langs.add(n);
     }
@@ -40,13 +42,17 @@ function measureSkuLangs(index: ProductsIndexV1): string[] {
   return [...langs].sort();
 }
 
-export function sealedLangCoverageForPack(pack: string): SealedLangCoverage | null {
+export function sealedLangCoverageForPack(
+  pack: string,
+): SealedLangCoverage | null {
   try {
     const loaded = loadSealedProductsIndex(pack);
     if (Object.keys(loaded.products).length === 0) return null;
     const cardLangs = measureCardLangs(pack);
     const skuLangs = measureSkuLangs(loaded);
-    const missingSkuLangs = cardLangs.filter((lang) => !skuLangs.includes(lang));
+    const missingSkuLangs = cardLangs.filter(
+      (lang) => !skuLangs.includes(lang),
+    );
     return { pack, cardLangs, skuLangs, missingSkuLangs };
   } catch {
     return null;

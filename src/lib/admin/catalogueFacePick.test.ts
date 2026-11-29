@@ -10,9 +10,9 @@ import {
 
 describe("catalogueFacePick", () => {
   it("marks corrected / reconstructed without provider-name lists", () => {
-    expect(
-      catalogueFaceQualityMarker({ artFile: "art.carddass-fr.gif" }),
-    ).toBe(50);
+    expect(catalogueFaceQualityMarker({ artFile: "art.carddass-fr.gif" })).toBe(
+      50,
+    );
     expect(
       catalogueFaceQualityMarker({ artFile: "art.reconstructed.webp" }),
     ).toBe(95);

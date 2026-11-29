@@ -104,12 +104,28 @@ export async function cropStudioMatte(
       {
         x: w - 1,
         y: 0,
-        color: seedMean(data, w, h, ch, Math.max(0, w - SEED_SIZE), 0, SEED_SIZE),
+        color: seedMean(
+          data,
+          w,
+          h,
+          ch,
+          Math.max(0, w - SEED_SIZE),
+          0,
+          SEED_SIZE,
+        ),
       },
       {
         x: 0,
         y: h - 1,
-        color: seedMean(data, w, h, ch, 0, Math.max(0, h - SEED_SIZE), SEED_SIZE),
+        color: seedMean(
+          data,
+          w,
+          h,
+          ch,
+          0,
+          Math.max(0, h - SEED_SIZE),
+          SEED_SIZE,
+        ),
       },
       {
         x: w - 1,
@@ -197,15 +213,16 @@ export async function cropStudioMatte(
     const cropW = maxX - minX + 1;
     const cropH = maxY - minY + 1;
     if (cropW === w && cropH === h && bgRatio < 0.08) return buffer;
-    if (
-      cropW / w < MIN_RETAINED_RATIO ||
-      cropH / h < MIN_RETAINED_RATIO
-    ) {
+    if (cropW / w < MIN_RETAINED_RATIO || cropH / h < MIN_RETAINED_RATIO) {
       return buffer;
     }
     const removedX = w - cropW;
     const removedY = h - cropH;
-    if (removedX < MIN_CROP_PIXELS && removedY < MIN_CROP_PIXELS && bgRatio < 0.12) {
+    if (
+      removedX < MIN_CROP_PIXELS &&
+      removedY < MIN_CROP_PIXELS &&
+      bgRatio < 0.12
+    ) {
       return buffer;
     }
 

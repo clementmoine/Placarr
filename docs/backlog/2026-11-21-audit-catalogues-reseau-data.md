@@ -7,22 +7,22 @@
 
 ## Synthèse par priorité
 
-| Prio | Constat | Risque |
-| ---- | ------- | ------ |
-| ~~P0~~ | 92 ledgers Carddass (+ 7 Shippuden) lus dans `data/…/sources/` mais **écrits par aucun code** | **Corrigé 2026-11-21** : 123 + 15 ledgers revenus dans `curated/sources/`, lecteurs avec repli, test de contrat (ADR-006 précisé) |
-| ~~P0~~ | ~45 lectures de ledgers **au chargement des modules** (Carddass, Shippuden) | **Neutralisé** : chaque ledger lu au démarrage est versionné (test de contrat) — un `data/` vide ne fait plus planter le démarrage |
-| P2 | 3 scans Leclerc Disney 25 (`*.scan.png`) retirés de `curated/` le 2026-10-24 (`aa531dd9`) et retrouvés égarés sous `data/dragonball/cg/src/…` | **Remis en `curated/`** (toutes les faces candidates sont gardées). Reste : le seed scellé Leclerc déclare **une seule** face par produit au lieu de passer par `pickBestCatalogueFace` |
-| P1 | Ledgers Carddass / Shippuden : données **publiques** (Wayback, sites, annonces) mais **6 853 entrées sur 8 486 sans URL**, 21 fichiers sans aucune URL | Impossible de dire d'où elles viennent ni de les re-récupérer ; en `curated/` seulement comme filet de sécurité, leur place est `data/` + scraper |
-| P1 | `httpGet` / `httpPost` (API) : **ni retry ni circuit breaker** par défaut — **fait** (ADR-024) | Une erreur 5xx / reset réseau transitoire = échec direct ; aucun frein sur une API qui tombe |
-| P1 | (**corrigé**) Doc de `providerHttp` (`defineProvider.ts`) annonçait « circuit breaker soft-ban et fallback FlareSolverr déjà branchés » pour tout | Vrai seulement pour `scrapeGet` / `scrapeText` |
-| P1 | `fetch()` nu dans 2 providers (lint + `sharedClientGuard` rouges) | Hors limiteur / UA / abort du job |
-| P2 | `fetch()` nu côté serveur hors providers (`core/enrich/media/maskDownload.ts`, `lib/money/convertCurrency.ts`) ; `axios` direct dans `lib/admin/apkStoreFetch.ts` | Pas de limiteur par host ni d'UA commun |
-| P2 | Lorcana : `exportLorcanaCardsIndexJson` supposait la table `meta` présente | **Corrigé** (test + garde) — base créée par l'étape scellé avant le scrape cartes |
-| P2 | TCGdex : `ensureTcgdexIndex` renvoyait une base sans tables `sets` / `prints` (créée par l'étape scellé) | **Corrigé** (test `indexStoreBootstrap.test.ts`) — même bug d'amorçage que Lorcana ; la Sync Pokémon échouait en `no such table: sets` |
-| P2 | `pnpm dev` relance les workers à chaque modification de `src/` | Les Sync en cours sont remises en file (Yu-Gi-Oh! à 30 tentatives le 2026-11-21) : ne pas éditer le code pendant une grosse Sync, ou lancer les workers sans watch |
-| P2 | API `catalog-index-sync` : `replaceOpenForKind` sans filtre `providerId` | **Corrigé** (test) — chaque lancement annulait les Sync de tous les autres catalogues |
-| P3 | Une Sync réécrit `narutocarddass/curated/sources/reconstructed-provenance.json` (seul `generatedAt` change) | Contredit ADR-006 (« un Sync ne dirty pas `src/providers/` ») |
-| P3 | `data/<pack>/curated/` = contenus scellés **générés** (`rebuildFromStaging`) | Nom trompeur à côté du vrai `src/providers/<id>/curated/` |
+| Prio   | Constat                                                                                                                                                           | Risque                                                                                                                                                                                  |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ~~P0~~ | 92 ledgers Carddass (+ 7 Shippuden) lus dans `data/…/sources/` mais **écrits par aucun code**                                                                     | **Corrigé 2026-11-21** : 123 + 15 ledgers revenus dans `curated/sources/`, lecteurs avec repli, test de contrat (ADR-006 précisé)                                                       |
+| ~~P0~~ | ~45 lectures de ledgers **au chargement des modules** (Carddass, Shippuden)                                                                                       | **Neutralisé** : chaque ledger lu au démarrage est versionné (test de contrat) — un `data/` vide ne fait plus planter le démarrage                                                      |
+| P2     | 3 scans Leclerc Disney 25 (`*.scan.png`) retirés de `curated/` le 2026-10-24 (`aa531dd9`) et retrouvés égarés sous `data/dragonball/cg/src/…`                     | **Remis en `curated/`** (toutes les faces candidates sont gardées). Reste : le seed scellé Leclerc déclare **une seule** face par produit au lieu de passer par `pickBestCatalogueFace` |
+| P1     | Ledgers Carddass / Shippuden : données **publiques** (Wayback, sites, annonces) mais **6 853 entrées sur 8 486 sans URL**, 21 fichiers sans aucune URL            | Impossible de dire d'où elles viennent ni de les re-récupérer ; en `curated/` seulement comme filet de sécurité, leur place est `data/` + scraper                                       |
+| P1     | `httpGet` / `httpPost` (API) : **ni retry ni circuit breaker** par défaut — **fait** (ADR-024)                                                                    | Une erreur 5xx / reset réseau transitoire = échec direct ; aucun frein sur une API qui tombe                                                                                            |
+| P1     | (**corrigé**) Doc de `providerHttp` (`defineProvider.ts`) annonçait « circuit breaker soft-ban et fallback FlareSolverr déjà branchés » pour tout                 | Vrai seulement pour `scrapeGet` / `scrapeText`                                                                                                                                          |
+| P1     | `fetch()` nu dans 2 providers (lint + `sharedClientGuard` rouges)                                                                                                 | Hors limiteur / UA / abort du job                                                                                                                                                       |
+| P2     | `fetch()` nu côté serveur hors providers (`core/enrich/media/maskDownload.ts`, `lib/money/convertCurrency.ts`) ; `axios` direct dans `lib/admin/apkStoreFetch.ts` | Pas de limiteur par host ni d'UA commun                                                                                                                                                 |
+| P2     | Lorcana : `exportLorcanaCardsIndexJson` supposait la table `meta` présente                                                                                        | **Corrigé** (test + garde) — base créée par l'étape scellé avant le scrape cartes                                                                                                       |
+| P2     | TCGdex : `ensureTcgdexIndex` renvoyait une base sans tables `sets` / `prints` (créée par l'étape scellé)                                                          | **Corrigé** (test `indexStoreBootstrap.test.ts`) — même bug d'amorçage que Lorcana ; la Sync Pokémon échouait en `no such table: sets`                                                  |
+| P2     | `pnpm dev` relance les workers à chaque modification de `src/`                                                                                                    | Les Sync en cours sont remises en file (Yu-Gi-Oh! à 30 tentatives le 2026-11-21) : ne pas éditer le code pendant une grosse Sync, ou lancer les workers sans watch                      |
+| P2     | API `catalog-index-sync` : `replaceOpenForKind` sans filtre `providerId`                                                                                          | **Corrigé** (test) — chaque lancement annulait les Sync de tous les autres catalogues                                                                                                   |
+| P3     | Une Sync réécrit `narutocarddass/curated/sources/reconstructed-provenance.json` (seul `generatedAt` change)                                                       | Contredit ADR-006 (« un Sync ne dirty pas `src/providers/` »)                                                                                                                           |
+| P3     | `data/<pack>/curated/` = contenus scellés **générés** (`rebuildFromStaging`)                                                                                      | Nom trompeur à côté du vrai `src/providers/<id>/curated/`                                                                                                                               |
 
 ## 1. `data/` régénérable ? (ADR-006)
 
@@ -36,11 +36,11 @@ considérant « syncables ». Pour Carddass, `narutoCarddassSyncedSourcePath` n'
 **aucun appelant** : 92 fichiers lus (155 lectures), 0 écrits. Ils sont donc
 des digs non rejouables rangés côté `data/`.
 
-| Pack | Lectures `read*SyncedSource` | Écritures `*SyncedSourcePath` |
-| ---- | ---: | ---: |
-| `naruto/narutocarddass` | 155 | 0 |
-| `naruto/narutoshippuden` | 7 | 2 |
-| autres packs (Kayou, Mythos, Data, JCC, Heroes, Bleach…) | 0 | écrivent leurs ledgers |
+| Pack                                                     | Lectures `read*SyncedSource` | Écritures `*SyncedSourcePath` |
+| -------------------------------------------------------- | ---------------------------: | ----------------------------: |
+| `naruto/narutocarddass`                                  |                          155 |                             0 |
+| `naruto/narutoshippuden`                                 |                            7 |                             2 |
+| autres packs (Kayou, Mythos, Data, JCC, Heroes, Bleach…) |                            0 |        écrivent leurs ledgers |
 
 Récupération possible : l'historique git avant `ab86fb92`
 (`git show ab86fb92^:src/providers/naruto/narutocarddass/curated/sources/<f>`)
@@ -165,13 +165,13 @@ Pistes :
 
 ## 4. Réseau (`src/lib/http/`)
 
-| Brique | Où elle s'applique |
-| ------ | ------------------ |
-| Timeout 15 s, UA commun, abort du job, dédup en vol, limiteur par host | `httpGet` (et `httpPost` / `httpHead`) |
-| Circuit breaker persisté (`data/http/circuits/`) | **seulement** `fetchGetWithFlareFallback` / `fetchTextWithFlareFallback` |
-| Fallback Byparr (FlareSolverr-compatible, 1 slot sérialisé, `BYPARR_URL`) | idem — sidecar `placarr-byparr` up, worker plafonné en conséquence |
-| Retry exponentiel + jitter (`retry()`) | **opt-in** : 9 fichiers ; `softRetryNull` : 16 |
-| Soft-ban CDN (`shared/softban.ts`) | Pokémon Live CDN, faces DBS, quelques installs |
+| Brique                                                                    | Où elle s'applique                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Timeout 15 s, UA commun, abort du job, dédup en vol, limiteur par host    | `httpGet` (et `httpPost` / `httpHead`)                                   |
+| Circuit breaker persisté (`data/http/circuits/`)                          | **seulement** `fetchGetWithFlareFallback` / `fetchTextWithFlareFallback` |
+| Fallback Byparr (FlareSolverr-compatible, 1 slot sérialisé, `BYPARR_URL`) | idem — sidecar `placarr-byparr` up, worker plafonné en conséquence       |
+| Retry exponentiel + jitter (`retry()`)                                    | **opt-in** : 9 fichiers ; `softRetryNull` : 16                           |
+| Soft-ban CDN (`shared/softban.ts`)                                        | Pokémon Live CDN, faces DBS, quelques installs                           |
 
 Constats :
 

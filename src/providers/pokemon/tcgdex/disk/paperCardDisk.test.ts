@@ -83,9 +83,9 @@ describe("localPokemonCatalogueArtUrl", () => {
     writeFace(path.join(root, "fr", "me5-5c", "002"), "art.webp");
     writeFace(path.join(root, "fr", "me5-5c", "001"), "art.webp");
 
-    expect(
-      localPokemonCatalogueArtUrl("pokemon:me05.5c-001", "fr", root),
-    ).toBe("/assets/pokemon/cards/fr/me5-5c/002/art.webp");
+    expect(localPokemonCatalogueArtUrl("pokemon:me05.5c-001", "fr", root)).toBe(
+      "/assets/pokemon/cards/fr/me5-5c/002/art.webp",
+    );
   });
 
   it("counts Live set-first dumps as catalogue art (same print)", () => {
@@ -93,9 +93,9 @@ describe("localPokemonCatalogueArtUrl", () => {
     // Live extract layout: cards/{set}/{lang}/{num}/art.webp
     writeFace(path.join(root, "bw2", "fr", "024"), "art.webp");
 
-    expect(
-      localPokemonCatalogueArtUrl("pokemon:bw2-24", "fr", root),
-    ).toBe("/assets/pokemon/cards/fr/bw2/024/art.webp");
+    expect(localPokemonCatalogueArtUrl("pokemon:bw2-24", "fr", root)).toBe(
+      "/assets/pokemon/cards/fr/bw2/024/art.webp",
+    );
   });
 });
 
@@ -118,13 +118,9 @@ describe("buildPokemonDiskArtAttachments", () => {
     expect(attachments).toHaveLength(3);
     expect(attachments.every((a) => a.source === "tcgdex")).toBe(true);
     // Larger catalog mcdn beats tiny live + listing coleka — face.json ignored.
-    expect(defaultUrl).toBe(
-      "/assets/pokemon/cards/fr/2023sv/004/art.mcdn.png",
-    );
+    expect(defaultUrl).toBe("/assets/pokemon/cards/fr/2023sv/004/art.mcdn.png");
     expect(attachments[0]?.url).toBe(defaultUrl);
-    expect(
-      attachments.map((a) => a.role).sort(),
-    ).toEqual(
+    expect(attachments.map((a) => a.role).sort()).toEqual(
       [
         "pokemon-face-fr-coleka",
         "pokemon-face-fr-live",

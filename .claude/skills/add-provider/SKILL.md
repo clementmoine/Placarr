@@ -11,7 +11,7 @@ Worked examples: `src/providers/bedetheque/` (`defineProvider` pilot), `src/prov
 
 ## Golden rules
 
-- A provider may hardcode what is specific to **its own** API/format. It never injects app-global logic (language, shelf type, provider privilege). It *declares* what it offers; the engine ranks.
+- A provider may hardcode what is specific to **its own** API/format. It never injects app-global logic (language, shelf type, provider privilege). It _declares_ what it offers; the engine ranks.
 - No `providerId === "<id>"` branch anywhere outside `src/providers/`. The engine reaches providers via `providersForType` / capability coverage.
 - Every extracted value keeps its role and context (reference fiche vs listing vs offer vs gallery vs user photo, + language/region). Keep noisy observations, mark them weak — never drop them.
 - Barcode is trusted only after a gtin/id confirmation on the page; explicit mismatch = rejection evidence. Confident false positives are the worst bug in this app.

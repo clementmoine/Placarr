@@ -85,10 +85,8 @@ export function probeFaceFileDimensionsSync(
   ) {
     const kind = buf.toString("ascii", 12, 16);
     if (kind === "VP8X" && buf.length >= 30) {
-      const w =
-        1 + buf[24]! + (buf[25]! << 8) + (buf[26]! << 16);
-      const h =
-        1 + buf[27]! + (buf[28]! << 8) + (buf[29]! << 16);
+      const w = 1 + buf[24]! + (buf[25]! << 8) + (buf[26]! << 16);
+      const h = 1 + buf[27]! + (buf[28]! << 8) + (buf[29]! << 16);
       return { width: w, height: h };
     }
     if (kind === "VP8 " && buf.length >= 30) {

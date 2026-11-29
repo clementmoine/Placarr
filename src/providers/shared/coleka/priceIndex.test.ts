@@ -39,8 +39,8 @@ describe("coleka priceIndex", () => {
   it("loads Lamincards deals quotes by printKey after harvest", () => {
     const quotes = catalogueColekaPriceQuoteByPrintKey("dragonball/lamincards");
     expect(quotes.size).toBeGreaterThan(100);
-    expect(quotes.get("dbslamincards:argento-0010")?.priceCents).toBeGreaterThan(
-      0,
-    );
+    expect(
+      quotes.get("dbslamincards:argento-0010")?.priceCents,
+    ).toBeGreaterThan(0);
   });
 });

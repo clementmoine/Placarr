@@ -64,7 +64,7 @@ Sans APK : produit CSS (web + cards) reste auto.
 
 | Étape | Action                                                                           |
 | ----- | -------------------------------------------------------------------------------- |
-| 1     | Catalogue Sync Lorcana (admin / worker)                                      |
+| 1     | Catalogue Sync Lorcana (admin / worker)                                          |
 | 2     | Gaps → `foilType` / `varnishType` en **fallback only** (silver / hotFoil)        |
 | 3     | Nouveau look : recette `HoloShader` + alias `cssRecipes.ts` si le camelCase rate |
 | 4     | Stem web inconnu (hors chrome `frame`/`menu`) → texture ou skip                  |

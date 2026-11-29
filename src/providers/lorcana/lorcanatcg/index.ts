@@ -170,8 +170,10 @@ export const lorcanatcgModule = defineProvider({
     if (!logos && offline) return "lorcana set logos : indisponible";
 
     if (!offline) {
-      const { harvestOfficialLorcanaSite } = await import("./scrape/officialSite");
-      const { applyOfficialSiteLogos } = await import("./scrape/officialSiteApply");
+      const { harvestOfficialLorcanaSite } =
+        await import("./scrape/officialSite");
+      const { applyOfficialSiteLogos } =
+        await import("./scrape/officialSiteApply");
       const harvested = await harvestOfficialLorcanaSite({
         force,
         onProgress: (message) => console.log(`   official — ${message}`),

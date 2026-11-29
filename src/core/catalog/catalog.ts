@@ -354,7 +354,6 @@ export function providerProductUrlsFromMetadataFacts(
   return results;
 }
 
-
 // ── coalesced from src/core/catalog/materializeProviderInfo.ts ──
 /** Apply stable defaults to a provider's self-declared `info` (no central overrides). */
 export function materializeProviderInfo(info: ProviderInfo): ProviderInfo {

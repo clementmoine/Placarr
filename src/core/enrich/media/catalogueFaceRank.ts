@@ -134,7 +134,10 @@ export function catalogueFaceQualityMarker(input: {
 }
 
 /** Near-1:1 embeds (DOCX / padded squares) lose to real packshot aspect. */
-export function catalogueNearSquareScale(width: number, height: number): number {
+export function catalogueNearSquareScale(
+  width: number,
+  height: number,
+): number {
   if (width <= 0 || height <= 0) return 1;
   const ratio = Math.min(width, height) / Math.max(width, height);
   return ratio >= 0.92 ? 0.15 : 1;
@@ -148,9 +151,7 @@ export function catalogueFaceRankScore(input: CatalogueFaceRankInput): number {
   const obs = observeCatalogueFace(input);
   if (!obs) return -1;
 
-  const marker = obs.watermarked
-    ? 20
-    : faceArtKindQuality(obs.artKind);
+  const marker = obs.watermarked ? 20 : faceArtKindQuality(obs.artKind);
   /*
     Provenance demotion: listing_photo / user_photo shrink the score so a
     slightly larger seller photo does not beat a catalog scan of similar size.
@@ -177,10 +178,7 @@ function candidateArea(c: CatalogueFaceCandidate): number {
   return w > 0 && h > 0 ? w * h : 0;
 }
 
-function tieBreakIndex(
-  id: string,
-  order: readonly string[],
-): number {
+function tieBreakIndex(id: string, order: readonly string[]): number {
   const idx = order.indexOf(id);
   return idx >= 0 ? idx : order.length;
 }
@@ -200,8 +198,7 @@ export function pickBestCatalogueFace(
   const stubFloor =
     opts?.provenanceStubFloor ??
     (areaFloor > 0 ? Math.min(100_000, areaFloor) : 100_000);
-  const tieOrder =
-    opts?.tieBreakIds ?? measurable.map((c) => c.id);
+  const tieOrder = opts?.tieBreakIds ?? measurable.map((c) => c.id);
 
   let best: {
     face: CatalogueFaceCandidate;
@@ -250,10 +247,7 @@ export function pickBestCatalogueFace(
     if (best && provenanceRank > best.provenanceRank) continue;
 
     const bothTiny =
-      best != null &&
-      areaFloor > 0 &&
-      area < areaFloor &&
-      bestArea < areaFloor;
+      best != null && areaFloor > 0 && area < areaFloor && bestArea < areaFloor;
     if (bothTiny) {
       if (area > bestArea) best = { face, score, provenanceRank };
       else if (area === bestArea) {

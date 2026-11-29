@@ -3,9 +3,9 @@
 Un dossier = un jeu. Contrat : `EffectPackModule` (`core/render/foil/types`).
 Architecture et sources de vérité : [`docs/foil_effects.md`](../../docs/foil_effects.md).
 
-| Pack | CSS | WebGL |
-|------|-----|-------|
-| `lorcana/` | Site Lorcana (`data/…/web`) | App TCG Unity (`manifest` + `.frag`) |
+| Pack       | CSS                           | WebGL                                |
+| ---------- | ----------------------------- | ------------------------------------ |
+| `lorcana/` | Site Lorcana (`data/…/web`)   | App TCG Unity (`manifest` + `.frag`) |
 | `pokemon/` | Simey vendored → `HoloShader` | TCG Live HoloFoil (`.frag` + sheets) |
 
 Nouveau finish upstream → admin foil-status (`computeFoilGaps`) +

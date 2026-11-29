@@ -329,9 +329,8 @@ async function resolveDatRootForBuild(
   options?: NoIntroIndexBuildOptions,
 ): Promise<NoIntroDatRootResolution | null> {
   const explicit = options?.datPath?.trim() || configuredDatPath();
-  const { syncNoIntroDatPack, resolveNoIntroDatPackSource } = await import(
-    "./syncDatPack"
-  );
+  const { syncNoIntroDatPack, resolveNoIntroDatPackSource } =
+    await import("./syncDatPack");
   const packSource = resolveNoIntroDatPackSource({
     allowDownload: options?.allowDownload,
     packPath: options?.packPath,
@@ -404,15 +403,9 @@ export async function buildNoIntroIndex(
   const prior = readBuildMeta();
   const packUnchanged = resolved.packChanged !== true;
   const datsUnchanged = prior?.datsFp === datsFp;
-  const schemaMatches =
-    prior?.schemaVersion === NOINTRO_INDEX_SCHEMA_VERSION;
+  const schemaMatches = prior?.schemaVersion === NOINTRO_INDEX_SCHEMA_VERSION;
 
-  if (
-    !options?.force &&
-    packUnchanged &&
-    datsUnchanged &&
-    schemaMatches
-  ) {
+  if (!options?.force && packUnchanged && datsUnchanged && schemaMatches) {
     const existing = await openExistingNoIntroIndex();
     if (existing) {
       console.info(
@@ -496,7 +489,9 @@ export async function ensureNoIntroIndex(): Promise<DatabaseSync | null> {
 
   const file = indexPath();
   if (!(await fileExists(file))) {
-    console.info("[No-Intro] Index unavailable — sync No-Intro from admin Local indexes");
+    console.info(
+      "[No-Intro] Index unavailable — sync No-Intro from admin Local indexes",
+    );
     return null;
   }
 

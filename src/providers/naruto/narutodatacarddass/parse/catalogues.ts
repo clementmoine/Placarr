@@ -25,7 +25,9 @@ const PRINTED_RE =
   /^(NXPF|NX-CAM|NX-MAC|VJCF|NFP|NFM|NFC|NFF|NXP|DNP|DMP|CAN|DN|DT|NM|NC|NF|NX)-?(\d+)(?:-?([A-Za-z]))?$/i;
 
 function toHalfWidth(s: string): string {
-  return s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  return s.replace(/[！-～]/g, (c) =>
+    String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+  );
 }
 
 /** `NF001` / `DN-001T` → `NF-001` / `DN-001T`. */
@@ -154,7 +156,10 @@ export function parseFormationCardlistHtml(html: string): OfficialDcdCard[] {
     const printed = normalizeOfficialPrinted(match[1]!);
     if (!printed) continue;
     let nameJa = unescapeHtml(match[2]!.replace(/<[^>]+>/g, " "));
-    nameJa = nameJa.replace(/\s+/g, " ").replace(/\([^)]*\)\s*$/u, "").trim();
+    nameJa = nameJa
+      .replace(/\s+/g, " ")
+      .replace(/\([^)]*\)\s*$/u, "")
+      .trim();
     if (!nameJa) continue;
     cards.push({ printed, nameJa });
   }
@@ -178,7 +183,6 @@ export function parseCrossCardlistHtml(html: string): OfficialDcdCard[] {
   }
   return dedupe(cards);
 }
-
 
 // ─── eBay search HTML paste ───────────────────────────────────────────────
 
@@ -210,9 +214,7 @@ function normalizePrinted(raw: string): string | null {
  * Best-effort: scan HTML for /itm/N + nearby title + ebayimg g/{id}.
  * Dedupes by printedRef (first wins).
  */
-export function parseEbayDataCarddassSearchHtml(
-  html: string,
-): EbayPasteFace[] {
+export function parseEbayDataCarddassSearchHtml(html: string): EbayPasteFace[] {
   const faces: EbayPasteFace[] = [];
   const seenPrinted = new Set<string>();
   const seenListing = new Set<string>();
@@ -273,7 +275,6 @@ export function parseEbayDataCarddassSearchHtml(
   faces.sort((a, b) => a.printedRef.localeCompare(b.printedRef));
   return faces;
 }
-
 
 // ─── nao-yoshi Seesaa ─────────────────────────────────────────────────────
 
@@ -354,7 +355,9 @@ function decodeHtmlBytes(raw: Buffer | string): string {
  * Map blog rarity glyphs to catalogue labels.
  * Fullwidth Ｎ/Ｒ and abbreviations 激/爆 expand to collector-facing forms.
  */
-export function normalizeNaoYoshiRarity(raw: string | null | undefined): string | null {
+export function normalizeNaoYoshiRarity(
+  raw: string | null | undefined,
+): string | null {
   if (raw == null) return null;
   const t = raw.trim();
   if (!t || t === "-" || t === "－" || t === "—") return null;
@@ -436,9 +439,16 @@ export function parseNaoYoshiSeesaaArticle(
 
     const rarityRaw = rest[1] ?? null;
     let barcodeData: string | null = null;
-    if (rest.length > 3 && (rest[2] === "A" || rest[2] === "start" || rest[2] === "-")) {
+    if (
+      rest.length > 3 &&
+      (rest[2] === "A" || rest[2] === "start" || rest[2] === "-")
+    ) {
       barcodeData = rest[3] && rest[3] !== "-" ? rest[3] : null;
-    } else if (rest.length > 2 && rest[2] && !["A", "start", "-"].includes(rest[2])) {
+    } else if (
+      rest.length > 2 &&
+      rest[2] &&
+      !["A", "start", "-"].includes(rest[2])
+    ) {
       barcodeData = rest[2];
     }
 
@@ -621,7 +631,6 @@ export function repairMojibakeJa(
   return null;
 }
 
-
 // ─── Suruga Data Carddass listings ────────────────────────────────────────
 
 export const SURUGA_DCD_ORIGIN = "https://www.suruga-ya.com";
@@ -655,8 +664,7 @@ const KAITORI_ITEM_RE =
 const PRINTED_IN_TITLE =
   /(?:[\b\s]|^)((?:NFP|NFM|NFC|NFF|NXPF|NX-CAM|NXCAM|NX-MAC|VJCF|NXP|DNP|DMP|CAN|DN|DT|NM|NC|NF|NX|ＮＦM|ＮＦF|ＮＦP|ＮＦ|ＮＭ|ＤＮ)\s*-?\s*\d+\s*[A-Za-z]?)(?:[\b\s：:\[\]]|$)/i;
 
-const SP_IN_TITLE =
-  /\b((?:NXP|NX)-?\s*SP-?\s*(?:III|II|I)|NFM-?\s*SP)\b/i;
+const SP_IN_TITLE = /\b((?:NXP|NX)-?\s*SP-?\s*(?:III|II|I)|NFM-?\s*SP)\b/i;
 
 function decodeSurugaHtmlEntities(raw: string): string {
   return raw
@@ -705,7 +713,9 @@ export function surugaDataCarddassProductUrl(productId: string): string {
 }
 
 function toHalfWidthSuruga(s: string): string {
-  return s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  return s.replace(/[！-～]/g, (c) =>
+    String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+  );
 }
 
 export function parseSurugaDataCarddassPrintedFromTitle(
@@ -852,6 +862,9 @@ export function foldSurugaDataCarddassListings(
 export function formatSurugaDataCarddassListingsTsv(
   listings: readonly SurugaDataCarddassListing[],
 ): string {
-  const lines = ["# productId\tprinted", ...listings.map((row) => `${row.id}\t${row.printed}`)];
+  const lines = [
+    "# productId\tprinted",
+    ...listings.map((row) => `${row.id}\t${row.printed}`),
+  ];
   return `${lines.join("\n")}\n`;
 }

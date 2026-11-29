@@ -11,9 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dataDir = path.join(root, "data/naruto/carddass/sources");
 const providerRoot = path.join(root, "src/providers/naruto/narutocarddass");
 
-const moved = new Set(
-  readdirSync(dataDir).filter((n) => n.endsWith(".json")),
-);
+const moved = new Set(readdirSync(dataDir).filter((n) => n.endsWith(".json")));
 
 const importLineRe =
   /^import\s+(\w+)\s+from\s+["']((?:\.\.\/)+|\.\/)curated\/sources\/([^"']+\.json)["']\s*;\s*$/;
@@ -64,7 +62,10 @@ function rewriteFile(filePath) {
   if (!touched) return false;
 
   const rel = path
-    .relative(path.dirname(filePath), path.join(providerRoot, "syncedSources.ts"))
+    .relative(
+      path.dirname(filePath),
+      path.join(providerRoot, "syncedSources.ts"),
+    )
     .replace(/\\/g, "/")
     .replace(/\.ts$/, "");
   const spec = rel.startsWith(".") ? rel : `./${rel}`;

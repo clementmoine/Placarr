@@ -2,13 +2,86 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { catalogueCollectorKey } from "@/lib/admin/catalogueCards";
-import { ggCardName, ggCardsMissingFrom, ggSetLabel, parseGgCardIndex, splitCompoundGgId } from "@/providers/naruto/shared/gg/parseNarutoCardGameGg";
+import {
+  ggCardName,
+  ggCardsMissingFrom,
+  ggSetLabel,
+  parseGgCardIndex,
+  splitCompoundGgId,
+} from "@/providers/naruto/shared/gg/parseNarutoCardGameGg";
 import tcdbEnCcg from "../curated/sources/tcdb-en-ccg.json";
 import { narutoDiskCardId } from "../identity";
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { goatEnCcgSetsToScrape } from "../scrape/catalogues";
 import { pickTitleForNumber, titlesForPrints } from "../sources/titles";
-import { goatLastPage, parseGoatCataloguePage, parseGoatProductName, mergeGoatEnCcgCardsIntoIndex, parseGoatEnCcgListing, decodeHinokunianHtml, hinokunianPageUrl, parseHinokunianAlts, parseHinokunianPage, parseHinokunianTable, toHalfWidth, cardgameclubItCuratedCards, mergeCardgameclubItCardsIntoIndex, parseCardgameclubItListing, parseCardgameclubItListingFaces, parseCardgameclubItTitle, parsePrimegameExpansions, parsePrimegameSinglesAjax, parsePrimegameSinglesResultCount, primegameExpansionSetCode, parseNikitaCardlist, nikitaNrtFaceUrl, nikitaNrtFileToDiskId, nikitaNrtVolumeSetCode, parseNikitaNrtImgList, mergeNarutoCardsCaIntoIndex, narutoCardsCaHintBelongsOnDisk, narutoCardsCaMayMintPrint, narutoCardsCaSetsToScrape, parseNarutoCardsCaLabel, parseNarutoCardsCaSetHtml, mergeNarutoCardsNetIntoIndex, parseNarutoCardsNetCardUrl, parseNarutoCardsNetSitemap, printedRefFromNarutoCardsNetSuffix, slugToNarutoCardsNetName, assignVintageNarutoDiskIds, normalizeVintageNarutoName, parseVintageNarutoCcgBundle, vintageNarutoCcgFaceUrl, cleanCollectorsCometProductName, collectorsCometEditionSetCode, mergeCollectorsCometIntoIndex, parseCollectorsCometProduct, fansetEnTitleCards, mergeFansetEnTitlesIntoIndex, htmlToChecklistText, mangaNewsDeckImageUrl, normalizeCardNumber, parseMangaNewsChecklistText, uniqueNumbers, parseTcdbNarutoRef, parseTcdbSidFromUrl, tcdbAcronymToSeries, tcdbNarutoSidIngestPolicy, tcdbNarutoSidKind, driveFaceAppearanceSet, driveFaceDiskId, driveFolderSetCode, driveHubHarvestRoots, driveOfficialSetCodeInPath, drivePathIsFanset, driveStagingSegment, parseDriveEmbeddedFolderHtml, parseDriveNarutoFaceFilename, pickDriveFaceWinner } from "./catalogues";
+import {
+  goatLastPage,
+  parseGoatCataloguePage,
+  parseGoatProductName,
+  mergeGoatEnCcgCardsIntoIndex,
+  parseGoatEnCcgListing,
+  decodeHinokunianHtml,
+  hinokunianPageUrl,
+  parseHinokunianAlts,
+  parseHinokunianPage,
+  parseHinokunianTable,
+  toHalfWidth,
+  cardgameclubItCuratedCards,
+  mergeCardgameclubItCardsIntoIndex,
+  parseCardgameclubItListing,
+  parseCardgameclubItListingFaces,
+  parseCardgameclubItTitle,
+  parsePrimegameExpansions,
+  parsePrimegameSinglesAjax,
+  parsePrimegameSinglesResultCount,
+  primegameExpansionSetCode,
+  parseNikitaCardlist,
+  nikitaNrtFaceUrl,
+  nikitaNrtFileToDiskId,
+  nikitaNrtVolumeSetCode,
+  parseNikitaNrtImgList,
+  mergeNarutoCardsCaIntoIndex,
+  narutoCardsCaHintBelongsOnDisk,
+  narutoCardsCaMayMintPrint,
+  narutoCardsCaSetsToScrape,
+  parseNarutoCardsCaLabel,
+  parseNarutoCardsCaSetHtml,
+  mergeNarutoCardsNetIntoIndex,
+  parseNarutoCardsNetCardUrl,
+  parseNarutoCardsNetSitemap,
+  printedRefFromNarutoCardsNetSuffix,
+  slugToNarutoCardsNetName,
+  assignVintageNarutoDiskIds,
+  normalizeVintageNarutoName,
+  parseVintageNarutoCcgBundle,
+  vintageNarutoCcgFaceUrl,
+  cleanCollectorsCometProductName,
+  collectorsCometEditionSetCode,
+  mergeCollectorsCometIntoIndex,
+  parseCollectorsCometProduct,
+  fansetEnTitleCards,
+  mergeFansetEnTitlesIntoIndex,
+  htmlToChecklistText,
+  mangaNewsDeckImageUrl,
+  normalizeCardNumber,
+  parseMangaNewsChecklistText,
+  uniqueNumbers,
+  parseTcdbNarutoRef,
+  parseTcdbSidFromUrl,
+  tcdbAcronymToSeries,
+  tcdbNarutoSidIngestPolicy,
+  tcdbNarutoSidKind,
+  driveFaceAppearanceSet,
+  driveFaceDiskId,
+  driveFolderSetCode,
+  driveHubHarvestRoots,
+  driveOfficialSetCodeInPath,
+  drivePathIsFanset,
+  driveStagingSegment,
+  parseDriveEmbeddedFolderHtml,
+  parseDriveNarutoFaceFilename,
+  pickDriveFaceWinner,
+} from "./catalogues";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const vintage = readNarutoCarddassSyncedSource("vintage-naruto-ccg.json");
@@ -228,7 +301,9 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     it("comble la rareté d'un titre déjà connu au lieu de sauter la ligne", () => {
       const merged = mergeGoatEnCcgCardsIntoIndex({
         prints: [],
-        titles: [{ printKey: "naruto:s1-n0041", lang: "en", fullName: "Rock Lee" }],
+        titles: [
+          { printKey: "naruto:s1-n0041", lang: "en", fullName: "Rock Lee" },
+        ],
         cards: [
           {
             number: "n0041",
@@ -485,9 +560,9 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       expect(
         parseCardgameclubItTitle("ST74 Segno di riconoscenza comune", "s2"),
       ).toMatchObject({ number: "ta074", name: "Segno di riconoscenza" });
-      expect(parseCardgameclubItTitle("TE-231 Juken comune", "s5")).toMatchObject(
-        { number: "te231", name: "Juken" },
-      );
+      expect(
+        parseCardgameclubItTitle("TE-231 Juken comune", "s5"),
+      ).toMatchObject({ number: "te231", name: "Juken" });
     });
   });
 
@@ -562,7 +637,11 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
           },
         ],
         titles: [
-          { printKey: "naruto:ni-0001", lang: "fr", fullName: "Naruto Uzumaki" },
+          {
+            printKey: "naruto:ni-0001",
+            lang: "fr",
+            fullName: "Naruto Uzumaki",
+          },
         ],
         cards: [
           {
@@ -844,13 +923,15 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
 
   describe("parseNarutoCardsCaLabel", () => {
     it("reads Bandai N/J and keeps N-US off n001", () => {
-      expect(parseNarutoCardsCaLabel("Naruto Uzumaki, N-001, C", "s1")).toEqual({
-        number: "n001",
-        name: "Naruto Uzumaki",
-        setCode: "s1",
-        printedRef: "N-001",
-        usExclusive: false,
-      });
+      expect(parseNarutoCardsCaLabel("Naruto Uzumaki, N-001, C", "s1")).toEqual(
+        {
+          number: "n001",
+          name: "Naruto Uzumaki",
+          setCode: "s1",
+          printedRef: "N-001",
+          usExclusive: false,
+        },
+      );
       expect(
         parseNarutoCardsCaLabel("Shadow Clone Jutsu, J-US001, UR", "s6"),
       ).toMatchObject({
@@ -863,7 +944,10 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
 
     it("decodes HTML entities from aria-labels", () => {
       expect(
-        parseNarutoCardsCaLabel("Let&#x27;s Take it Outside, PR-022, C", "promo"),
+        parseNarutoCardsCaLabel(
+          "Let&#x27;s Take it Outside, PR-022, C",
+          "promo",
+        ),
       ).toMatchObject({
         number: "pr022",
         name: "Let's Take it Outside",
@@ -905,10 +989,16 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
         narutoCardsCaMayMintPrint({ usExclusive: false, setCode: "s1" }, false),
       ).toBe(true);
       expect(
-        narutoCardsCaMayMintPrint({ usExclusive: false, setCode: "tp2" }, false),
+        narutoCardsCaMayMintPrint(
+          { usExclusive: false, setCode: "tp2" },
+          false,
+        ),
       ).toBe(false);
       expect(
-        narutoCardsCaMayMintPrint({ usExclusive: true, setCode: "tin1" }, false),
+        narutoCardsCaMayMintPrint(
+          { usExclusive: true, setCode: "tin1" },
+          false,
+        ),
       ).toBe(true);
       expect(
         narutoCardsCaHintBelongsOnDisk(
@@ -1079,7 +1169,8 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
             name: "Gaara Of The Desert",
             printedRef: "N-US069",
             slug: "gaara-of-the-desert-n-us069",
-            pageUrl: "https://narutocards.net/card/gaara-of-the-desert-n-us069/",
+            pageUrl:
+              "https://narutocards.net/card/gaara-of-the-desert-n-us069/",
           },
           {
             number: "n9999",
@@ -1182,9 +1273,9 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
   describe("collectorsCometEditionSetCode", () => {
     it("maps booster and tournament editions", () => {
       expect(collectorsCometEditionSetCode("Set 9 - The Chosen")).toBe("s9");
-      expect(collectorsCometEditionSetCode("Set 21.5 - Tournament Pack 3")).toBe(
-        "tp3",
-      );
+      expect(
+        collectorsCometEditionSetCode("Set 21.5 - Tournament Pack 3"),
+      ).toBe("tp3");
       expect(collectorsCometEditionSetCode("Promos")).toBe("promo");
     });
   });
@@ -1240,7 +1331,9 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
             family: "ninja",
           },
         ],
-        titles: [{ printKey: "naruto:s3-n0087", lang: "en", fullName: "Sakura" }],
+        titles: [
+          { printKey: "naruto:s3-n0087", lang: "en", fullName: "Sakura" },
+        ],
         cards: [
           {
             number: "nus0087",
@@ -1278,11 +1371,15 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     it("covers validated C/N/M/J 5000+ fanset batches", () => {
       const cards = fansetEnTitleCards();
       expect(cards).toHaveLength(119);
-      expect(cards.find((r) => r.number === "c5003")?.name).toBe("Izuna Uchiha");
+      expect(cards.find((r) => r.number === "c5003")?.name).toBe(
+        "Izuna Uchiha",
+      );
       expect(cards.find((r) => r.number === "n5000")?.name).toBe(
         "The Second Mizukage",
       );
-      expect(cards.find((r) => r.number === "m5000")?.name).toBe("A New Arrival");
+      expect(cards.find((r) => r.number === "m5000")?.name).toBe(
+        "A New Arrival",
+      );
       expect(cards.find((r) => r.number === "j5000")?.name).toBe(
         "Earth Style: Mud Fall",
       );
@@ -1633,7 +1730,9 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     it("records that the N-index does not list Storm 3", () => {
       expect(tcdbEnCcg.nIndex.missingOnIndex).toContain(28);
       expect(tcdbEnCcg.nIndex.listedSeriesTitles).not.toHaveProperty("13");
-      expect(tcdbEnCcg.nIndex.listedSeriesTitles["1"]).toBe("The Path to Hokage");
+      expect(tcdbEnCcg.nIndex.listedSeriesTitles["1"]).toBe(
+        "The Path to Hokage",
+      );
       expect(
         parseTcdbSidFromUrl(
           "https://www.tcdb.com/ViewSet.cfm/sid/256824/2002-Bandai-Naruto-The-Path-to-Hokage",
@@ -1657,16 +1756,18 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
         diskHint: "j020",
         tag: "errata",
       });
-      expect(parseDriveNarutoFaceFilename("m621 [Foil Print].png")).toMatchObject(
-        {
-          diskHint: "m621",
-          tag: "foil",
-        },
+      expect(
+        parseDriveNarutoFaceFilename("m621 [Foil Print].png"),
+      ).toMatchObject({
+        diskHint: "m621",
+        tag: "foil",
+      });
+      expect(parseDriveNarutoFaceFilename("nUS020.png")?.diskHint).toBe(
+        "nus020",
       );
-      expect(parseDriveNarutoFaceFilename("nUS020.png")?.diskHint).toBe("nus020");
-      expect(parseDriveNarutoFaceFilename("prUS010 [Errata].png")?.diskHint).toBe(
-        "prus010",
-      );
+      expect(
+        parseDriveNarutoFaceFilename("prUS010 [Errata].png")?.diskHint,
+      ).toBe("prus010");
       expect(parseDriveNarutoFaceFilename("n1646.png")?.diskHint).toBe("n1646");
       expect(parseDriveNarutoFaceFilename("pr068.png")?.diskHint).toBe("pr068");
       expect(narutoDiskCardId("j001")).toBe("j0001");
@@ -1684,7 +1785,9 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       expect(driveFolderSetCode("Set 17.5 - Tournament  Pack  1")).toBe("tp1");
       expect(driveFolderSetCode("Set 23.5 - Tournament Pack 4")).toBe("tp4");
       expect(driveFolderSetCode("Promos")).toBe("promo");
-      expect(driveFolderSetCode("Set 31 - Silent Humming (Fan Made)")).toBeNull();
+      expect(
+        driveFolderSetCode("Set 31 - Silent Humming (Fan Made)"),
+      ).toBeNull();
       expect(
         driveFolderSetCode("Set 29 - Shinobi's Dreams (Fan Made - Mardo)"),
       ).toBeNull();
@@ -1769,7 +1872,9 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
           "Rules",
         ]),
       );
-      expect(roots.every((row) => row.stagingRel.startsWith("hub/"))).toBe(true);
+      expect(roots.every((row) => row.stagingRel.startsWith("hub/"))).toBe(
+        true,
+      );
     });
   });
 
@@ -1898,4 +2003,3 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     });
   });
 }
-

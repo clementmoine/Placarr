@@ -14,9 +14,9 @@ describe("pokemonApkDumpFresh", () => {
     writeFileSync(apk, "apk");
     writeFileSync(uv, "{}");
     writeFileSync(back, "webp");
-    expect(pokemonApkDumpFresh({ apkPath: apk, uvRectPath: uv, cardBackPath: back })).toBe(
-      true,
-    );
+    expect(
+      pokemonApkDumpFresh({ apkPath: apk, uvRectPath: uv, cardBackPath: back }),
+    ).toBe(true);
   });
 
   it("is false when the APK is newer than the dump", () => {
@@ -30,9 +30,9 @@ describe("pokemonApkDumpFresh", () => {
     const older = new Date("2020-01-01T00:00:00Z");
     utimesSync(uv, older, older);
     utimesSync(back, older, older);
-    expect(pokemonApkDumpFresh({ apkPath: apk, uvRectPath: uv, cardBackPath: back })).toBe(
-      false,
-    );
+    expect(
+      pokemonApkDumpFresh({ apkPath: apk, uvRectPath: uv, cardBackPath: back }),
+    ).toBe(false);
   });
 
   it("is false when a required artifact is missing", () => {

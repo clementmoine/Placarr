@@ -82,10 +82,13 @@ export function blobEntryGlsl(data: Uint8Array, index: number): string | null {
 }
 
 function subProgramsFromProg(
-  prog: {
-    playerSubPrograms?: ParsedSubProgram[][];
-    subPrograms?: ParsedSubProgram[];
-  } | null | undefined,
+  prog:
+    | {
+        playerSubPrograms?: ParsedSubProgram[][];
+        subPrograms?: ParsedSubProgram[];
+      }
+    | null
+    | undefined,
 ): ParsedSubProgram[] {
   if (!prog) return [];
   const tiers = prog.playerSubPrograms ?? [];
@@ -97,7 +100,9 @@ function subProgramsFromProg(
   return prog.subPrograms ?? [];
 }
 
-export function variantMap(parsedForm: NonNullable<UnityShaderLike["parsedForm"]>): Map<number, string[]> {
+export function variantMap(
+  parsedForm: NonNullable<UnityShaderLike["parsedForm"]>,
+): Map<number, string[]> {
   const kwNames = parsedForm.keywordNames ?? [];
   const mapping = new Map<number, string[]>();
   for (const sub of parsedForm.subShaders ?? []) {
@@ -130,9 +135,10 @@ export function variantKey(keywords: string[]): string {
     .join("__");
 }
 
-export function extractLorcanaShaderFrags(
-  shaders: UnityShaderLike[],
-): { maps: LorcanaVariantMaps; files: Map<string, string> } {
+export function extractLorcanaShaderFrags(shaders: UnityShaderLike[]): {
+  maps: LorcanaVariantMaps;
+  files: Map<string, string>;
+} {
   const tiltGraphs: LorcanaVariantMaps["tilt"] = {};
   const timeGraphs: LorcanaVariantMaps["time"] = {};
   const files = new Map<string, string>();
@@ -153,7 +159,11 @@ export function extractLorcanaShaderFrags(
     for (const [blobIndex, keywords] of [...variants.entries()].sort(
       (a, b) => a[0] - b[0],
     )) {
-      if (keywords.some((k) => k.startsWith("UNITY_UI_") || k.startsWith("STEREO"))) {
+      if (
+        keywords.some(
+          (k) => k.startsWith("UNITY_UI_") || k.startsWith("STEREO"),
+        )
+      ) {
         continue;
       }
       const isTilt = keywords.includes(SCROLL_TILT);

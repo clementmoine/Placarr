@@ -180,9 +180,9 @@ describe("workQueue", () => {
 
   it("cancels catalogue Sync jobs visible in the menu (user or system)", async () => {
     h.updateMany.mockResolvedValueOnce({ count: 4 });
-    await expect(
-      cancelOpenCatalogueJobsVisibleToUser("user-1"),
-    ).resolves.toBe(4);
+    await expect(cancelOpenCatalogueJobsVisibleToUser("user-1")).resolves.toBe(
+      4,
+    );
     expect(h.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -358,7 +358,9 @@ describe("mergeBackgroundWorkJobPayload", () => {
       status: BACKGROUND_WORK_STATUS.completed,
     });
     expect(
-      await mergeBackgroundWorkJobPayload("job-done", { propagatedItemCount: 1 }),
+      await mergeBackgroundWorkJobPayload("job-done", {
+        propagatedItemCount: 1,
+      }),
     ).toBe(false);
     expect(h.updateMany).not.toHaveBeenCalled();
   });

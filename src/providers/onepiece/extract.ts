@@ -54,7 +54,9 @@ export type OnepieceStep = (typeof ONEPIECE_STEPS)[number];
 const ONEPIECE_ONLINE = new Set<OnepieceStep>(["documents"]);
 
 export function selectOnepieceSteps(argv: readonly string[]): OnepieceStep[] {
-  return selectCatalogueSteps(argv, ONEPIECE_STEPS, { online: ONEPIECE_ONLINE });
+  return selectCatalogueSteps(argv, ONEPIECE_STEPS, {
+    online: ONEPIECE_ONLINE,
+  });
 }
 
 export async function runOnepiecePackPipeline(
@@ -69,12 +71,10 @@ export async function runOnepiecePackPipeline(
 
   if (steps.includes("documents")) {
     try {
-      const { loadOnepieceCuratedDocuments } = await import(
-        "@/providers/onepiece/curated/documents"
-      );
-      const { harvestPackDocuments } = await import(
-        "@/providers/shared/documents/harvestPackDocuments"
-      );
+      const { loadOnepieceCuratedDocuments } =
+        await import("@/providers/onepiece/curated/documents");
+      const { harvestPackDocuments } =
+        await import("@/providers/shared/documents/harvestPackDocuments");
       const docs = await harvestPackDocuments({
         packId: ONEPIECE_PACK_ID,
         curated: loadOnepieceCuratedDocuments(),
@@ -92,8 +92,7 @@ export async function runOnepiecePackPipeline(
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
 
-  const skipBacks =
-    argv.includes("--skip-backs") || skipToken(argv, "backs");
+  const skipBacks = argv.includes("--skip-backs") || skipToken(argv, "backs");
   const skipOpecardsList =
     argv.includes("--skip-opecards-list") || skipToken(argv, "opecards-list");
   const maxPagesRaw = (() => {

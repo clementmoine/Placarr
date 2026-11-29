@@ -4,10 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  foilLeanAmplitude,
-  foilScrollModeForInteraction,
-} from "./leanPolicy";
+import { foilLeanAmplitude, foilScrollModeForInteraction } from "./leanPolicy";
 import { foilMaterialHasTimeSibling } from "./resolveCardMaterial";
 import type { FoilMaterial } from "./types";
 

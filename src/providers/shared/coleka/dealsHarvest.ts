@@ -4,18 +4,10 @@
  *
  * One rubrique = one deals ajax call. Packs supply `resolvePrintKey`.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import {
-  fetchColekaRubriqueDeals,
-  type ColekaDealOffer,
-} from "./deals";
+import { fetchColekaRubriqueDeals, type ColekaDealOffer } from "./deals";
 
 export type ColekaPriceRow = {
   printKey: string | null;
@@ -102,10 +94,7 @@ export function dealToColekaPriceRow(
 }
 
 /** Prefer row with quotation; else newer observedAt. */
-function mergePriceRows(
-  a: ColekaPriceRow,
-  b: ColekaPriceRow,
-): ColekaPriceRow {
+function mergePriceRows(a: ColekaPriceRow, b: ColekaPriceRow): ColekaPriceRow {
   const aQ = a.quotationCents != null;
   const bQ = b.quotationCents != null;
   if (aQ !== bQ) return bQ ? b : a;
@@ -114,9 +103,7 @@ function mergePriceRows(
   return bTs >= aTs ? b : a;
 }
 
-export function mergeColekaPriceRows(
-  rows: ColekaPriceRow[],
-): ColekaPriceRow[] {
+export function mergeColekaPriceRows(rows: ColekaPriceRow[]): ColekaPriceRow[] {
   const byKey = new Map<string, ColekaPriceRow>();
   for (const row of rows) {
     const key =
@@ -150,9 +137,7 @@ export async function harvestColekaDealsForPack(
       cookie: opts.cookie,
     });
     offerCount += result.offerCount;
-    const rows = result.items.map((deal) =>
-      dealToColekaPriceRow(deal, target),
-    );
+    const rows = result.items.map((deal) => dealToColekaPriceRow(deal, target));
     const withQuotation = rows.filter((r) => r.quotationCents != null).length;
     rubriqueSummaries.push({
       id: target.rubriqueId,

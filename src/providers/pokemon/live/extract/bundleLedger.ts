@@ -188,9 +188,9 @@ export function bundleFreshness(
  * remove on-disk bundles that were only adopted (local file reused, treatments
  * done). Does not touch hashes.
  */
-export function promoteAssumedBundlesToVerified(
-  cacheRoot: string,
-): { promoted: number } {
+export function promoteAssumedBundlesToVerified(cacheRoot: string): {
+  promoted: number;
+} {
   const ledger = loadBundleLedger(cacheRoot);
   let promoted = 0;
   for (const row of Object.values(ledger.entries)) {

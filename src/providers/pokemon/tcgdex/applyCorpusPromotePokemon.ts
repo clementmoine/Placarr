@@ -12,11 +12,7 @@ import type {
 } from "@/types/providerModule";
 
 import { POKEMON_GAME } from "./fetch";
-import {
-  tcgdexDbPath,
-  writeTcgdexSet,
-  type TcgdexSetRow,
-} from "./indexStore";
+import { tcgdexDbPath, writeTcgdexSet, type TcgdexSetRow } from "./indexStore";
 
 function readExistingSet(
   dbPath: string,

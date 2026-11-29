@@ -92,9 +92,10 @@ describe("Lorcana dual-frag tilt drivers", () => {
         }
       }
       // At least one dumped tilt sibling must read the uniform the renderer sets.
-      expect(tiltFrags.length, "expected Lorcana frags that sample _Tilt").toBeGreaterThan(
-        0,
-      );
+      expect(
+        tiltFrags.length,
+        "expected Lorcana frags that sample _Tilt",
+      ).toBeGreaterThan(0);
       for (const name of tiltFrags) {
         const src = readFileSync(path.join(LORCANA_SHADERS_DIR, name), "utf8");
         expect(src, name).toMatch(/\b_Tilt\b/);
@@ -244,7 +245,10 @@ describe("WebGL fragment ↔ shared VS varyings", () => {
     "FlatSilver / SvUltra vec4 TEXCOORD0 is aligned before link",
     () => {
       for (const stem of ["FlatSilver", "SvUltra"]) {
-        const raw = readFileSync(path.join(SHADERS_DIR, `${stem}.frag`), "utf8");
+        const raw = readFileSync(
+          path.join(SHADERS_DIR, `${stem}.frag`),
+          "utf8",
+        );
         expect(raw).toMatch(/in\s+highp\s+vec4\s+vs_TEXCOORD0/);
         expect(alignFragmentVaryings(raw)).toMatch(
           /in highp vec2 vs_TEXCOORD0;/,
@@ -273,10 +277,7 @@ describe("WebGL fragment ↔ shared VS varyings", () => {
       if (!existsSync(dir)) continue;
       for (const name of readdirSync(dir)) {
         if (!name.endsWith(".frag")) continue;
-        const out = prepare(
-          readFileSync(path.join(dir, name), "utf8"),
-          linear,
-        );
+        const out = prepare(readFileSync(path.join(dir, name), "utf8"), linear);
         if (!out.includes("#version 300 es")) {
           problems.push(`${name}: lost #version`);
         }

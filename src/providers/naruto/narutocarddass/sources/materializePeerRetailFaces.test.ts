@@ -82,9 +82,7 @@ describe("materializePeerRetailFaces", () => {
 
     const { installed } = materializePeerRetailFaces(root, {
       checklistSetsForNumber: () => ["s1", "s5"],
-      deckSetsByCollector: new Map([
-        ["ni0029", new Set(["s1", "s3", "s5"])],
-      ]),
+      deckSetsByCollector: new Map([["ni0029", new Set(["s1", "s3", "s5"])]]),
     });
     expect(installed).toContain("fr/s3/ni0029");
     expect(

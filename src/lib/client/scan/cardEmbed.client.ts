@@ -155,7 +155,7 @@ async function cropArtBand(
   if (!bitmap) return null;
   try {
     const turns =
-      ((opts?.quarterTurns ?? (opts?.upsideDown ? 2 : 0)) % 4 + 4) % 4;
+      (((opts?.quarterTurns ?? (opts?.upsideDown ? 2 : 0)) % 4) + 4) % 4;
     let src: ImageBitmap | HTMLCanvasElement = bitmap;
     let srcW = bitmap.width;
     let srcH = bitmap.height;

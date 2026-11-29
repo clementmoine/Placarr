@@ -42,10 +42,7 @@ describe("Lorcana Promo Year checklist ownership", () => {
       ),
     ]);
 
-    expect([...owned]).toEqual([
-      "p4|lorcana:13-16-p4",
-      "p3|lorcana:9-34-p3",
-    ]);
+    expect([...owned]).toEqual(["p4|lorcana:13-16-p4", "p3|lorcana:9-34-p3"]);
     expect(
       isChecklistPrintOwned(
         owned,

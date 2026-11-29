@@ -12,13 +12,15 @@ import {
 describe("resolveArtFaceOrientation", () => {
   it("does not rotate a portrait scan unless the print is landscape", () => {
     expect(resolveArtFaceOrientation(320, 450)).toEqual({});
-    expect(resolveArtFaceOrientation(320, 450, { printIsLandscape: true })).toEqual(
-      { faceQuarterTurns: 1 },
-    );
+    expect(
+      resolveArtFaceOrientation(320, 450, { printIsLandscape: true }),
+    ).toEqual({ faceQuarterTurns: 1 });
   });
 
   it("frames a landscape scan wide without rotation", () => {
-    expect(resolveArtFaceOrientation(450, 320)).toEqual({ landscapeFace: true });
+    expect(resolveArtFaceOrientation(450, 320)).toEqual({
+      landscapeFace: true,
+    });
   });
 });
 
@@ -46,21 +48,27 @@ describe("orientationFromIndexSlot", () => {
     expect(orientationFromIndexSlot(entry, entry.langs.en)).toEqual({
       landscapeFace: true,
     });
-    expect(
-      mergeArtFaceOrientation({ landscapeFace: true }, 320, 450),
-    ).toEqual({ landscapeFace: true });
+    expect(mergeArtFaceOrientation({ landscapeFace: true }, 320, 450)).toEqual({
+      landscapeFace: true,
+    });
   });
 });
 
 describe("orientationFromLenticularGrid", () => {
   it("marks stacked landscape panels wide and leaves 2×2 portrait quadrants upright", () => {
-    expect(orientationFromLenticularGrid(320, 450, { cols: 1, rows: 2 })).toEqual({
+    expect(
+      orientationFromLenticularGrid(320, 450, { cols: 1, rows: 2 }),
+    ).toEqual({
       landscapeFace: true,
     });
-    expect(orientationFromLenticularGrid(320, 450, { cols: 1, rows: 3 })).toEqual({
+    expect(
+      orientationFromLenticularGrid(320, 450, { cols: 1, rows: 3 }),
+    ).toEqual({
       landscapeFace: true,
     });
-    expect(orientationFromLenticularGrid(320, 450, { cols: 2, rows: 2 })).toEqual({
+    expect(
+      orientationFromLenticularGrid(320, 450, { cols: 2, rows: 2 }),
+    ).toEqual({
       landscapeFace: true,
     });
   });

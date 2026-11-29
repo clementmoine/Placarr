@@ -88,7 +88,9 @@ export function parseColekaEuro(value: unknown): number | null {
  * Coleka listing refs (`A 001`, `Z 002`, `P 007`) → compact printed (`A001`).
  * Pads 1–2 digit numbers to 3 digits (Bleach / Carddass style).
  */
-export function normalizeColekaRefItem(ref: string | null | undefined): string | null {
+export function normalizeColekaRefItem(
+  ref: string | null | undefined,
+): string | null {
   const raw = asTrimmedString(ref);
   if (!raw) return null;
   const m = raw.match(/^([A-Za-z]+)\s*(\d{1,4})$/);
@@ -99,9 +101,7 @@ export function normalizeColekaRefItem(ref: string | null | undefined): string |
   return `${prefix}${padded}`;
 }
 
-export function parseColekaDealEntry(
-  entry: unknown,
-): ColekaDealOffer | null {
+export function parseColekaDealEntry(entry: unknown): ColekaDealOffer | null {
   if (!entry || typeof entry !== "object") return null;
   const row = entry as ColekaDealRawPayload;
   const op = row.op;
@@ -180,8 +180,7 @@ export async function fetchColekaRubriqueDeals(
     lang,
     nbs: String(nbs),
   });
-  const cookie =
-    opts.cookie?.trim() || process.env.COLEKA_COOKIE?.trim() || "";
+  const cookie = opts.cookie?.trim() || process.env.COLEKA_COOKIE?.trim() || "";
   const res = await httpPost<unknown>(COLEKA_DEALS_URL, params.toString(), {
     signal: opts.signal,
     headers: {

@@ -97,9 +97,10 @@ export function BaseModal({
     }
   };
 
-  const blockDismissEvent = (
-    event: { preventDefault: () => void; target?: EventTarget | null },
-  ): void => {
+  const blockDismissEvent = (event: {
+    preventDefault: () => void;
+    target?: EventTarget | null;
+  }): void => {
     // Nested BaseModals (close confirm / awaited receipt) sit in another
     // portal. Interacting with them fires interact-outside on this dialog —
     // that must not run onDismissRequest ("Fermer sans ajouter" on Add).

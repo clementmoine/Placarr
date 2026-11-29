@@ -213,9 +213,7 @@ describe("buildNarutoDiskArtAttachments", () => {
       watermarked: true,
     });
 
-    const coleka = attachments.find((a) =>
-      a.url?.includes("art.coleka.webp"),
-    );
+    const coleka = attachments.find((a) => a.url?.includes("art.coleka.webp"));
     const carddass = attachments.find((a) =>
       a.url?.includes("art.carddass.jpg"),
     );

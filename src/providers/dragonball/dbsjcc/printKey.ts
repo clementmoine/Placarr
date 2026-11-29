@@ -218,8 +218,10 @@ export function formatDbsjccCollectorReference(
     ? `${disk[1]!.toUpperCase()}-${disk[2]!}${disk[3]?.toLowerCase() ?? ""}`
     : raw
         .toUpperCase()
-        .replace(/^([A-Z]+)\s*[-_]?\s*(\d+)([A-Z]?)$/, (_, p, n, l) =>
-          `${p}-${Number.parseInt(n, 10)}${(l ?? "").toLowerCase()}`,
+        .replace(
+          /^([A-Z]+)\s*[-_]?\s*(\d+)([A-Z]?)$/,
+          (_, p, n, l) =>
+            `${p}-${Number.parseInt(n, 10)}${(l ?? "").toLowerCase()}`,
         );
   const group = grouping?.trim();
   // Lettres d'art vivent dans le numéro ; le grouping reste le pouvoir (kaio…).

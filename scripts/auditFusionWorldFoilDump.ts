@@ -50,10 +50,9 @@ async function main(): Promise<void> {
       const name = String(info.name ?? "");
       if (key !== "premiumtex" && !isSharedFoilPlateName(name)) continue;
       names.push(name);
-      const candidates = [
-        seedWebp.get(name),
-        clientFoilWebpName(name),
-      ].filter(Boolean) as string[];
+      const candidates = [seedWebp.get(name), clientFoilWebpName(name)].filter(
+        Boolean,
+      ) as string[];
       if (candidates.some((c) => onDiskShared.has(c))) {
         sharedPresent.push(`${key}:${name}`);
       } else {

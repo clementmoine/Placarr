@@ -11,7 +11,11 @@ import { parseSurugaDataCarddassListingsTsv } from "../parse/catalogues";
     it("appends new product ids from category HTML", () => {
       const tmp = mkdtempSync(path.join(os.tmpdir(), "placarr-suruga-merge-"));
       const tsvPath = path.join(tmp, "listings.tsv");
-      writeFileSync(tsvPath, "# productId\tprinted\nG8903919\tNM-031\n", "utf8");
+      writeFileSync(
+        tsvPath,
+        "# productId\tprinted\nG8903919\tNM-031\n",
+        "utf8",
+      );
 
       const html = `
         items.push({ item_id: "G8903919", item_name: "NM - 031: already" });
@@ -29,7 +33,9 @@ import { parseSurugaDataCarddassListingsTsv } from "../parse/catalogues";
     });
 
     it("merges kaitori search_buy rows into the TSV", () => {
-      const tmp = mkdtempSync(path.join(os.tmpdir(), "placarr-suruga-kaitori-"));
+      const tmp = mkdtempSync(
+        path.join(os.tmpdir(), "placarr-suruga-kaitori-"),
+      );
       const tsvPath = path.join(tmp, "listings.tsv");
       writeFileSync(tsvPath, "# productId\tprinted\n", "utf8");
       const html = `

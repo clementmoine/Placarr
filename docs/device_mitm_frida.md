@@ -11,12 +11,12 @@ Ne **jamais** committer `flows/tokens.json` / captures `.mitm`.
 
 ## 1. Appareil validé (2026-09-27)
 
-| | |
-|---|---|
-| Device | Redmi Note 8 Pro (`hm5ln7vklnfa8dbu`), Android 10, **Magisk** |
-| Packages | `com.pokemon.pokemontcgl`, `com.ravensburger.disney.lorcana` |
-| Host | mitmproxy 12.x, Frida **17.16.4**, `frida-server` android-arm64 dans scratch `bin/` |
-| LAN (ex.) | Mac `192.168.1.7` ← proxy ; téléphone `192.168.1.11` (wlan0) |
+|           |                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------- |
+| Device    | Redmi Note 8 Pro (`hm5ln7vklnfa8dbu`), Android 10, **Magisk**                               |
+| Packages  | `com.pokemon.pokemontcgl`, `com.ravensburger.disney.lorcana`                                |
+| Host      | mitmproxy 12.x, Frida **17.16.4**, `frida-server` android-arm64 dans scratch `bin/`         |
+| LAN (ex.) | Mac `192.168.1.7` ← proxy ; téléphone `192.168.1.11` (wlan0)                                |
 | Magisk CA | module `placarr_mitm_ca` → `/system/etc/security/cacerts/c8750f0d.0` **monté** après reboot |
 
 Healthcheck : `~/.cache/placarr-device-mitm/scripts/status.sh`
@@ -27,11 +27,11 @@ Healthcheck : `~/.cache/placarr-device-mitm/scripts/status.sh`
 
 **Non : ce n’est pas magique pour 100 % des APK.** Trois filtres :
 
-| Couche | Effet |
-|---|---|
+| Couche                                     | Effet                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------- |
 | **Proxy global** (`http_proxy` → Mac:8080) | Seules les apps qui **respectent** le proxy système passent par mitm |
-| **CA Magisk** (`c8750f0d.0` system) | Apps qui **trustent** le magasin système → HTTPS en clair |
-| **Pinning / Cronet / anti-Frida** | Rejet TLS ou besoin Frida `--unpin` |
+| **CA Magisk** (`c8750f0d.0` system)        | Apps qui **trustent** le magasin système → HTTPS en clair            |
+| **Pinning / Cronet / anti-Frida**          | Rejet TLS ou besoin Frida `--unpin`                                  |
 
 **DenyList Magisk** : si l’app y est, elle **ne voit pas** le CA. Sur ce téléphone :
 `com.grandfrais.app` est deny-listé → sans `--undylist`, Grand Frais restera opaque.
@@ -48,11 +48,11 @@ Healthcheck : `~/.cache/placarr-device-mitm/scripts/status.sh`
 
 Validé jeux :
 
-| Trafic | État |
-|---|---|
-| Lorcana | ✅ CA seul |
+| Trafic                 | État                       |
+| ---------------------- | -------------------------- |
+| Lorcana                | ✅ CA seul                 |
 | Pokémon Live (libcurl) | ✅ CA seul — **pas** Frida |
-| Chrome / Google | ❌ pin / Cronet |
+| Chrome / Google        | ❌ pin / Cronet            |
 
 ### Pokémon — raffiné
 
@@ -76,12 +76,12 @@ cd ~/.cache/placarr-device-mitm
 
 Artefacts d’analyse :
 
-| Fichier | Contenu |
-|---|---|
-| `flows/http_log.jsonl` | Chaque requête/réponse : headers + body texte |
-| `flows/bodies/*.req.txt` / `*.res.txt` | Corps texte complets |
-| `flows/capture_*.mitm` | Capture mitmproxy rejouable |
-| `flows/tokens.json` | OAuth Pokemon (`ory_at_` / `ory_rt_`) |
+| Fichier                                | Contenu                                       |
+| -------------------------------------- | --------------------------------------------- |
+| `flows/http_log.jsonl`                 | Chaque requête/réponse : headers + body texte |
+| `flows/bodies/*.req.txt` / `*.res.txt` | Corps texte complets                          |
+| `flows/capture_*.mitm`                 | Capture mitmproxy rejouable                   |
+| `flows/tokens.json`                    | OAuth Pokemon (`ory_at_` / `ory_rt_`)         |
 
 Stop :
 
@@ -95,22 +95,22 @@ Env : `PLACARR_MITM_MODE=all|games`, `PLACARR_MITM_DUMP_BODIES=0|1`,
 
 ## 4. Fichiers scratch
 
-| Path | Rôle |
-|---|---|
-| `scripts/klarna_sniff.sh` | Klarna + Frida unpin keep-alive → `app-api` |
-| `scripts/klarna_unpin.js` | OkHttp / TrustManager ciblés Klarna |
-| `scripts/audit_app.sh` | **Audit générique** (`--undylist`, `--unpin`) |
-| `scripts/pokemon_sniff.sh` | Pokemon sans Frida |
-| `scripts/ssl_unpin.js` + `htk-*.js` | Unpin générique |
-| `scripts/mitm_addon.py` | Capture → jsonl + bodies + OAuth |
-| `scripts/listen.sh` | Arme / coupe mitm + proxy |
-| `scripts/tail_flows.sh` | Lecture live / filtre |
-| `scripts/start_frida_server.sh` | Push + run `fs-placarr` |
-| `scripts/start_mitm.sh` / `proxy.sh` / `status.sh` | mitm / proxy / health |
-| `scripts/attach_unpin.sh` | attach Frida |
-| `scripts/install_*_ca.sh` | User CA / Magisk system CA |
-| `bin/frida-server` | Binaire arm64 |
-| `flows/` | Captures + tokens (ne pas committer) |
+| Path                                               | Rôle                                          |
+| -------------------------------------------------- | --------------------------------------------- |
+| `scripts/klarna_sniff.sh`                          | Klarna + Frida unpin keep-alive → `app-api`   |
+| `scripts/klarna_unpin.js`                          | OkHttp / TrustManager ciblés Klarna           |
+| `scripts/audit_app.sh`                             | **Audit générique** (`--undylist`, `--unpin`) |
+| `scripts/pokemon_sniff.sh`                         | Pokemon sans Frida                            |
+| `scripts/ssl_unpin.js` + `htk-*.js`                | Unpin générique                               |
+| `scripts/mitm_addon.py`                            | Capture → jsonl + bodies + OAuth              |
+| `scripts/listen.sh`                                | Arme / coupe mitm + proxy                     |
+| `scripts/tail_flows.sh`                            | Lecture live / filtre                         |
+| `scripts/start_frida_server.sh`                    | Push + run `fs-placarr`                       |
+| `scripts/start_mitm.sh` / `proxy.sh` / `status.sh` | mitm / proxy / health                         |
+| `scripts/attach_unpin.sh`                          | attach Frida                                  |
+| `scripts/install_*_ca.sh`                          | User CA / Magisk system CA                    |
+| `bin/frida-server`                                 | Binaire arm64                                 |
+| `flows/`                                           | Captures + tokens (ne pas committer)          |
 
 > Tout ce dossier scratch est **hors git** (ni Placarr ni Pockett).  
 > Loyalty Klarna côté app → repo **Pockett** (`docs/handoff-klarna-pockett.md`).
@@ -119,11 +119,11 @@ Env : `PLACARR_MITM_MODE=all|games`, `PLACARR_MITM_DUMP_BODIES=0|1`,
 
 ## 5. Lien Placarr
 
-| Placarr | Usage |
-|---|---|
-| `docs/pokemon_live_rainier.md` | Auth / commerce Rainier |
-| `docs/archive/handoff-live-owned-craft.md` | Owned + craft (archivé) |
-| `docs/archive/handoff-live-frida-nav.md` | Nav uGUI Card-Dex (autre sujet) |
+| Placarr                                    | Usage                           |
+| ------------------------------------------ | ------------------------------- |
+| `docs/pokemon_live_rainier.md`             | Auth / commerce Rainier         |
+| `docs/archive/handoff-live-owned-craft.md` | Owned + craft (archivé)         |
+| `docs/archive/handoff-live-frida-nav.md`   | Nav uGUI Card-Dex (autre sujet) |
 
 Synchro « owned » (`syncLiveOwned.ts`) et bouton Live du playroom (nav Frida) : **retirés 2026-11-22** — ils servaient à comparer 1:1 les foils pendant la première implémentation.
 
@@ -131,13 +131,13 @@ Synchro « owned » (`syncLiveOwned.ts`) et bouton Live du playroom (nav Frida) 
 
 ## 6. Checklist reprise (autre chat)
 
-1. `adb devices` → téléphone Magisk OK  
-2. `./scripts/status.sh` → Magisk CA `SYSTEM_CA_OK`  
-3. `./scripts/listen.sh on` (proxy Wi‑Fi → Mac:8080)  
-4. **Pokémon Live** : `./scripts/pokemon_sniff.sh` — **pas** Frida (anti-tamper). Naviguer titre → home → Card Dex / collection pour forcer commerce.  
-5. **Lorcana** : CA seul suffit en général ; `./scripts/audit_app.sh com.ravensburger.disney.lorcana` puis ouvrir collection / shop dans le jeu.  
-6. Vérifier `flows/tokens.json` (OAuth Pokemon) + lignes `studio-prod` / `api.lorcana` dans `http_log.jsonl`  
-7. Si 0 hit API : proxy pas pris / app en cellulaire / écran titre sans réseau — forcer navigation UI ; IP Wi‑Fi = LAN du Mac  
+1. `adb devices` → téléphone Magisk OK
+2. `./scripts/status.sh` → Magisk CA `SYSTEM_CA_OK`
+3. `./scripts/listen.sh on` (proxy Wi‑Fi → Mac:8080)
+4. **Pokémon Live** : `./scripts/pokemon_sniff.sh` — **pas** Frida (anti-tamper). Naviguer titre → home → Card Dex / collection pour forcer commerce.
+5. **Lorcana** : CA seul suffit en général ; `./scripts/audit_app.sh com.ravensburger.disney.lorcana` puis ouvrir collection / shop dans le jeu.
+6. Vérifier `flows/tokens.json` (OAuth Pokemon) + lignes `studio-prod` / `api.lorcana` dans `http_log.jsonl`
+7. Si 0 hit API : proxy pas pris / app en cellulaire / écran titre sans réseau — forcer navigation UI ; IP Wi‑Fi = LAN du Mac
 8. Fin de session : `./scripts/listen.sh off` (ne pas laisser le proxy armé hors sniff)
 
 ---

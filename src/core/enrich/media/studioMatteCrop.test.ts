@@ -83,7 +83,9 @@ describe("cropStudioMatte", () => {
     const meta = await sharp(output).metadata();
     expect(meta.width).toBeLessThan(160);
     expect(meta.height).toBeLessThan(160);
-    expect((meta.width ?? 0) * (meta.height ?? 0)).toBeLessThan(160 * 160 * 0.6);
+    expect((meta.width ?? 0) * (meta.height ?? 0)).toBeLessThan(
+      160 * 160 * 0.6,
+    );
   });
 
   it("leaves near-full-bleed images alone", async () => {

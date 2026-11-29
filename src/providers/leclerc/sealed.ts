@@ -83,9 +83,11 @@ function curatedFile(
 }
 
 /** Produits à écrire : seed ∪ ledger curated (si présent). */
-export function resolveLeclercSealedSkus(
-  setCode: string,
-): { lang: string; source: string; products: LeclercSealedSkuDraft[] } {
+export function resolveLeclercSealedSkus(setCode: string): {
+  lang: string;
+  source: string;
+  products: LeclercSealedSkuDraft[];
+} {
   const code = setCode.trim().toLowerCase();
   const ledger = readLeclercSealedLedger(code);
   return {
@@ -99,9 +101,11 @@ export function resolveLeclercSealedSkus(
  * Installe les SKUs scellés seed (+ curated) pour une op connue.
  * Art manquant OK (`allowMissingArt`) — stubs catalogue sans packshot.
  */
-export function ingestLeclercSealedProducts(
-  setCode: string,
-): { written: number; skipped: number; file: string | null } {
+export function ingestLeclercSealedProducts(setCode: string): {
+  written: number;
+  skipped: number;
+  file: string | null;
+} {
   const code = setCode.trim().toLowerCase();
   const op = leclercOpForSetCode(code);
   if (!op) {

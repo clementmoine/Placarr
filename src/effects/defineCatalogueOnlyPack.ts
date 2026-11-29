@@ -73,7 +73,7 @@ export function defineCatalogueOnlyPack(
     resolveMaterial: () => null,
     resolveMaterialForPrint: () => null,
     ...(fallbackFoilMaskUrl ? { fallbackFoilMaskUrl } : {}),
-      resolveCss:
+    resolveCss:
       resolveCssOverride ??
       (finishShader
         ? (finish) => {

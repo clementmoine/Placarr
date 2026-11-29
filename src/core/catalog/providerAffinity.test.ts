@@ -36,47 +36,34 @@ describe("providerAffinity scopes", () => {
 
 describe("orderByAffinity", () => {
   it("moves affine providers first while keeping relative order of the rest", () => {
-    const modules = [
-      { id: "a" },
-      { id: "b" },
-      { id: "c" },
-      { id: "d" },
-    ];
-    const ordered = orderByAffinity(
-      modules,
-      (m) => m.id,
-      [
-        {
-          providerId: "c",
-          successCount: 3,
-          confidence: 0.8,
-          lastAt: new Date(),
-        },
-        {
-          providerId: "a",
-          successCount: 1,
-          confidence: 0.5,
-          lastAt: new Date(),
-        },
-      ],
-    );
+    const modules = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
+    const ordered = orderByAffinity(modules, (m) => m.id, [
+      {
+        providerId: "c",
+        successCount: 3,
+        confidence: 0.8,
+        lastAt: new Date(),
+      },
+      {
+        providerId: "a",
+        successCount: 1,
+        confidence: 0.5,
+        lastAt: new Date(),
+      },
+    ]);
     expect(ordered.map((m) => m.id)).toEqual(["c", "a", "b", "d"]);
   });
 
   it("never drops non-affine providers (consensus stays multi-source)", () => {
     const modules = [{ id: "proven" }, { id: "other" }, { id: "third" }];
-    const ordered = orderByAffinity(
-      modules,
-      (m) => m.id,
-      [
-        {
-          providerId: "proven",
-          successCount: 10,
-          confidence: 0.9,
-          lastAt: new Date(),
-        },
-      ],
-    );
+    const ordered = orderByAffinity(modules, (m) => m.id, [
+      {
+        providerId: "proven",
+        successCount: 10,
+        confidence: 0.9,
+        lastAt: new Date(),
+      },
+    ]);
     expect(ordered.map((m) => m.id).sort()).toEqual(
       ["other", "proven", "third"].sort(),
     );

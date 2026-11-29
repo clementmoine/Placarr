@@ -13,10 +13,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import {
-  assetsCardUrl,
-  assetsPackTierBackRoleUrl,
-} from "@/lib/packAssetUrls";
+import { assetsCardUrl, assetsPackTierBackRoleUrl } from "@/lib/packAssetUrls";
 import { createHash } from "node:crypto";
 
 import { packCardsDir, packStagingDir } from "@/lib/packPaths";
@@ -55,7 +52,6 @@ import type { KayouOfficialCatalog } from "./crawl";
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
-
 // ─── kayouOfficialCardBacks ───
 
 /** Where the verso lives after hash classify (installOfficialCardBacks). */
@@ -88,9 +84,7 @@ export function kayouOfficialCardBackManifestPath(): string {
   return narutoKayouSourcePath(MANIFEST);
 }
 
-export function readKayouOfficialCardBackManifest():
-  | KayouOfficialCardBackManifest
-  | null {
+export function readKayouOfficialCardBackManifest(): KayouOfficialCardBackManifest | null {
   if (cached !== undefined) return cached;
   const manifestPath = kayouOfficialCardBackManifestPath();
   if (!existsSync(manifestPath)) {
@@ -404,7 +398,8 @@ export function listKayouPerCardBackRows(
 ): KayouOfficialCardBack[] {
   const bySeriesTier = new Map<string, KayouOfficialCardBack[]>();
   for (const row of rows) {
-    const tier = kayouBackTierSlug(row.rarity) ?? row.rarity.trim().toLowerCase();
+    const tier =
+      kayouBackTierSlug(row.rarity) ?? row.rarity.trim().toLowerCase();
     const key = `${row.seriesId}|${tier}`;
     const list = bySeriesTier.get(key) ?? [];
     list.push(row);
@@ -453,7 +448,9 @@ async function downloadKayouBackUrls(
     out.set(url, buf);
     fetched += 1;
   }
-  opts.report(`${out.size}/${urls.length} verso(s) distincts lus (${fetched} téléchargé(s))`);
+  opts.report(
+    `${out.size}/${urls.length} verso(s) distincts lus (${fetched} téléchargé(s))`,
+  );
   return out;
 }
 
@@ -492,15 +489,17 @@ export type KayouOfficialBackHarvest = {
   };
 };
 
-export async function harvestKayouOfficialTierBacks(opts: {
-  force?: boolean;
-  curatedCardsDir?: string;
-  onProgress?: (message: string) => void;
-  catalog?: KayouOfficialCatalog | null;
-} = {}): Promise<KayouOfficialBackHarvest> {
-  const report = opts.onProgress ?? ((m: string) => console.log(`   kayou backs — ${m}`));
-  const cardsDir =
-    opts.curatedCardsDir ?? packCardsDir(NARUTO_KAYOU_PACK_ID);
+export async function harvestKayouOfficialTierBacks(
+  opts: {
+    force?: boolean;
+    curatedCardsDir?: string;
+    onProgress?: (message: string) => void;
+    catalog?: KayouOfficialCatalog | null;
+  } = {},
+): Promise<KayouOfficialBackHarvest> {
+  const report =
+    opts.onProgress ?? ((m: string) => console.log(`   kayou backs — ${m}`));
+  const cardsDir = opts.curatedCardsDir ?? packCardsDir(NARUTO_KAYOU_PACK_ID);
   mkdirSync(cardsDir, { recursive: true });
 
   const catalog = opts.catalog ?? null;
@@ -585,7 +584,9 @@ export async function harvestKayouOfficialTierBacks(opts: {
         const p = path.join(cardsDir, stale);
         if (existsSync(p)) unlinkSync(p);
       }
-      report(`dos pack = le plus partagé (${shared.votes} cartes) ← ${shared.url}`);
+      report(
+        `dos pack = le plus partagé (${shared.votes} cartes) ← ${shared.url}`,
+      );
     }
   }
 
@@ -736,8 +737,7 @@ export function dedupeKayouCuratedTierBacks(
 
 /** True when pack tier PNG is older than the manifest (re-harvest hint). */
 export function kayouOfficialBacksStale(curatedCardsDir: string): boolean {
-  const manifestPath = narutoKayouSourcePath(
-    "kayou-official-tier-backs.json");
+  const manifestPath = narutoKayouSourcePath("kayou-official-tier-backs.json");
   if (!existsSync(manifestPath)) return true;
   const manifestMtime = statSync(manifestPath).mtimeMs;
   for (const name of ["back.r.png", "back.ur.png"]) {
@@ -795,15 +795,17 @@ export async function harvestNarutodbMissingCardBacks(opts?: {
   fail: number;
 }> {
   const report =
-    opts?.onProgress ?? ((m: string) => console.log(`   narutodb backs — ${m}`));
-  const cardsDir =
-    opts?.curatedCardsDir ?? packCardsDir(NARUTO_KAYOU_PACK_ID);
+    opts?.onProgress ??
+    ((m: string) => console.log(`   narutodb backs — ${m}`));
+  const cardsDir = opts?.curatedCardsDir ?? packCardsDir(NARUTO_KAYOU_PACK_ID);
   const officialDir = path.join(cardsDir, "official");
   mkdirSync(officialDir, { recursive: true });
 
   let cardsBySet = opts?.cardsBySet;
   if (!cardsBySet) {
-    const sets = parseNarutodbSetsJson(await narutodbFetchJson(narutodbSetsApiUrl()));
+    const sets = parseNarutodbSetsJson(
+      await narutodbFetchJson(narutodbSetsApiUrl()),
+    );
     const map: Record<string, NarutodbCardListRow[]> = {};
     for (const set of sets) {
       map[set.id] = parseNarutodbCardsJson(
@@ -890,7 +892,9 @@ export async function runNarutodbKayouCrawl(opts?: {
   const crawled = await crawlNarutodbKayouChecklist({
     onProgress: opts?.onProgress,
   });
-  const sets = parseNarutodbSetsJson(await narutodbFetchJson(narutodbSetsApiUrl()));
+  const sets = parseNarutodbSetsJson(
+    await narutodbFetchJson(narutodbSetsApiUrl()),
+  );
   const cardsBySet: Record<string, NarutodbCardListRow[]> = {};
   for (const set of sets) {
     cardsBySet[set.id] = parseNarutodbCardsJson(

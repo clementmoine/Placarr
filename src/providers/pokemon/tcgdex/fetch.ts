@@ -7,9 +7,7 @@
  * this module only supplies catalogue metadata, covers, and market prices.
  */
 import { httpGet } from "@/lib/http/httpClient";
-import {
-  tcgdexImageUrl,
-} from "@/core/enrich/media/tcgdexAssetUrls";
+import { tcgdexImageUrl } from "@/core/enrich/media/tcgdexAssetUrls";
 
 import { buildPrintKey, parsePrintKey } from "@/core/identify/printKey";
 import { digitalOnlySetIds } from "./digitalOnly";
@@ -562,8 +560,7 @@ export function tcgdexCardDisplayName(name: string, localId: string): string {
   const form = normalizeTcgdexLocalId(localId);
   if (!trimmed || !form) return trimmed;
   if (!/^(zarbi|unown)$/i.test(trimmed)) return trimmed;
-  const shown =
-    form === "!" || form === "?" ? form : form.toUpperCase();
+  const shown = form === "!" || form === "?" ? form : form.toUpperCase();
   if (trimmed.endsWith(` ${shown}`) || trimmed.endsWith(` ${form}`)) {
     return trimmed;
   }

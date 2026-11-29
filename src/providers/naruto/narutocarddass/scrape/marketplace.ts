@@ -2,12 +2,7 @@
  * Naruto Carddass marketplace scrapers.
  */
 
-import {
-  mkdirSync,
-  writeFileSync,
-  existsSync,
-  readFileSync,
-} from "node:fs";
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { retry } from "@/lib/http/retry";
@@ -20,7 +15,11 @@ import {
   narutoFamilyForPrefix,
 } from "../identity";
 import { narutoCardAbsDir } from "../disk";
-import { existingNarutoArtForSource, extFromMagic, saveNarutoFace } from "../disk";
+import {
+  existingNarutoArtForSource,
+  extFromMagic,
+  saveNarutoFace,
+} from "../disk";
 import { NARUTO_PACK_ID, NARUTO_LEGACY_EN_CCG_DISK } from "../identity";
 import { loadNarutoCardsIndexFromSqlite } from "../indexStore";
 import {
@@ -71,7 +70,6 @@ import { promoteAndPurgeNarutoDig } from "@/providers/naruto/shared/promoteNarut
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const ledger = readNarutoCarddassSyncedSource("ultrajeux-s5.json");
-
 
 // ─── shared helpers ─────────────────────────────────────────────────────
 
@@ -739,12 +737,7 @@ export async function downloadChitoroFaces(input: {
     const cardId = chitoroPsDiskOverride(retailId) ?? retailId;
     const diskFolder = narutoFamilyForPrefix(row.family);
     if (!diskFolder) continue;
-    const dir = path.join(
-      input.cardsDir,
-      diskFolder,
-      cardId,
-      "ja",
-    );
+    const dir = path.join(input.cardsDir, diskFolder, cardId, "ja");
     if (!input.force && existsSync(path.join(dir, "art.chitoroshop.jpg"))) {
       skipped += 1;
       continue;

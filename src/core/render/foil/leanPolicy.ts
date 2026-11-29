@@ -127,7 +127,9 @@ export function foilEffectsLeanTimePhase(
   floats: Readonly<Record<string, number>>,
 ): number {
   if (!foilEffectsLayersScroll(floats)) return 0;
-  return tilt[0] * FOIL_EFFECTS_LEAN_TIME_X + tilt[1] * FOIL_EFFECTS_LEAN_TIME_Y;
+  return (
+    tilt[0] * FOIL_EFFECTS_LEAN_TIME_X + tilt[1] * FOIL_EFFECTS_LEAN_TIME_Y
+  );
 }
 
 /** Wall clock + lean phase — what Frost EffectsLayers sample as `_Time`. */

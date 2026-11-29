@@ -59,7 +59,10 @@ export function readRuntimeCards(repo: string): KeyedCards {
   }
 }
 
-export function mergeKeyedCards(base: KeyedCards, overlay: KeyedCards): KeyedCards {
+export function mergeKeyedCards(
+  base: KeyedCards,
+  overlay: KeyedCards,
+): KeyedCards {
   const out: KeyedCards = { ...base };
   for (const [bundle, variants] of Object.entries(overlay)) {
     out[bundle] = { ...out[bundle], ...variants } as Record<

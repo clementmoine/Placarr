@@ -262,9 +262,9 @@ describe("pickBestLddbHit", () => {
     });
     expect(hits.find((h) => h.id === "27958")?.cancelled).toBeUndefined();
     // French query would otherwise prefer 27959 on title tokens alone.
-    expect(
-      pickBestLddbHit(hits, "L'Etrange Noel de Monsieur Jack")?.id,
-    ).toBe("27958");
+    expect(pickBestLddbHit(hits, "L'Etrange Noel de Monsieur Jack")?.id).toBe(
+      "27958",
+    );
     expect(pickBestLddbHit(hits, "Nightmare Before Christmas")?.id).toBe(
       "27958",
     );
@@ -280,7 +280,9 @@ describe("pickBestLddbHit", () => {
   <td><b>Cancelled</b></td>
 </tr>
 </table></body></html>`;
-    expect(pickBestLddbHit(parseLddbSearchHits(html), "Etrange Noel")).toBeNull();
+    expect(
+      pickBestLddbHit(parseLddbSearchHits(html), "Etrange Noel"),
+    ).toBeNull();
   });
 });
 
@@ -347,10 +349,7 @@ describe("lddbHitListCoversQuery / siblings", () => {
   it("IMDb search rows + FR Affiche title still prefer released 27958", () => {
     // Shape of https://www.lddb.com/search/IMDb/0107688
     expect(
-      pickBestLddbHit(
-        nightmareHits,
-        "L'Étrange Noël de monsieur Jac",
-      )?.id,
+      pickBestLddbHit(nightmareHits, "L'Étrange Noël de monsieur Jac")?.id,
     ).toBe("27958");
   });
 });

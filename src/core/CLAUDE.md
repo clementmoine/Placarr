@@ -4,17 +4,17 @@ Principles and history: `docs/core_architecture.md`. Where to look per bug: `doc
 
 ## Where new code goes
 
-| Concern | Pillar |
-| ------- | ------ |
-| Scan / type / platform, barcode or printKey → what is it | `identify/` |
-| Fetch / merge / persist metadata, covers, titles, facts, links | `enrich/` |
-| Item lifecycle, polling, refresh, background jobs | `collect/` |
-| Prices, retailer URLs | `commerce/` |
-| Registry, bootstrap, `MatchContext` builder | `catalog/` (+ `src/providers/<id>/`) |
-| UI/region preferences | `locale/` |
-| Foil runtime, holo looks | `render/` |
-| Logical item contract (ADR-020) | `schemas/content-types.ts` |
-| Auth / DB / HTTP | `src/lib/`, not core |
+| Concern                                                        | Pillar                               |
+| -------------------------------------------------------------- | ------------------------------------ |
+| Scan / type / platform, barcode or printKey → what is it       | `identify/`                          |
+| Fetch / merge / persist metadata, covers, titles, facts, links | `enrich/`                            |
+| Item lifecycle, polling, refresh, background jobs              | `collect/`                           |
+| Prices, retailer URLs                                          | `commerce/`                          |
+| Registry, bootstrap, `MatchContext` builder                    | `catalog/` (+ `src/providers/<id>/`) |
+| UI/region preferences                                          | `locale/`                            |
+| Foil runtime, holo looks                                       | `render/`                            |
+| Logical item contract (ADR-020)                                | `schemas/content-types.ts`           |
+| Auth / DB / HTTP                                               | `src/lib/`, not core                 |
 
 Public facade `@/core`; otherwise import `@/core/<pillar>/…` directly. Stable entry points: `@/core/enrich/fetch`, `@/core/commerce/pricing/resolver`, `@/core/identify/evidence/compile`.
 

@@ -69,7 +69,9 @@ describe("cataloguePacks", () => {
     expect(resolveCataloguePackId("masters")).toBe("dragonball/cg");
     expect(resolveCataloguePackId("fusionworld")).toBe("dragonball/fw");
     expect(resolveCataloguePackId("edibas")).toBe("dragonball/lamincards");
-    expect(resolveCataloguePackId("dbzlamincards")).toBe("dragonball/lamincards");
+    expect(resolveCataloguePackId("dbzlamincards")).toBe(
+      "dragonball/lamincards",
+    );
     expect(resolveCataloguePackId("jcc")).toBe("dragonball/jcc");
     expect(resolveCataloguePackId("cjc")).toBe("dragonball/jcc");
     expect(resolveCataloguePackId("dbzjcc")).toBe("dragonball/jcc");
@@ -85,7 +87,9 @@ describe("cataloguePacks", () => {
     expect(resolveCataloguePackId("leclercdisney26")).toBe("leclerc/disney26");
     expect(resolveCataloguePackId("leclercsw19")).toBe("leclerc/sw19");
     expect(resolveCataloguePackId("leclercsw19sb")).toBe("leclerc/sw19");
-    expect(resolveCataloguePackId("leclercmarvel20sb")).toBe("leclerc/marvel20");
+    expect(resolveCataloguePackId("leclercmarvel20sb")).toBe(
+      "leclerc/marvel20",
+    );
     expect(resolveCataloguePackId("nope")).toBeNull();
   });
 
@@ -99,7 +103,9 @@ describe("cataloguePacks", () => {
     expect(cataloguePackInfo("leclerc/disney26")?.hasSealedProducts).toBe(true);
     expect(cataloguePackInfo("leclerc/sw19")?.hasSealedProducts).toBe(true);
     expect(cataloguePackInfo("leclerc/sw15")?.lineFamily?.id).toBe("starwars");
-    expect(cataloguePackInfo("dragonball/heroes")?.hasSealedProducts).not.toBe(false);
+    expect(cataloguePackInfo("dragonball/heroes")?.hasSealedProducts).not.toBe(
+      false,
+    );
     expect(cataloguePackInfo("onepiece")?.hasSealedProducts).not.toBe(false);
   });
 
@@ -227,7 +233,15 @@ describe("cataloguePacks", () => {
         lines: family.lines.map((line) => line.id),
       })),
     ).toEqual([
-      { id: "bandai", lines: ["dragonball/cg", "dragonball/fw", "dragonball/jcc", "dragonball/heroes"] },
+      {
+        id: "bandai",
+        lines: [
+          "dragonball/cg",
+          "dragonball/fw",
+          "dragonball/jcc",
+          "dragonball/heroes",
+        ],
+      },
       { id: "edibas", lines: ["dragonball/lamincards"] },
     ]);
   });
@@ -391,7 +405,6 @@ describe("cataloguePacks", () => {
     expect(naruto.gatePromoLocaleTiles).toBe(true);
   });
 
-
   it("CCG S11 FR garde Coleka — pas de Drive EN ; Carddass NI-100 garde carddass.fr", () => {
     const index = {
       version: 1 as const,
@@ -478,9 +491,9 @@ describe("cataloguePacks", () => {
     expect(resolveCatalogueScope(null, pokemon)).toBe("foils");
     expect(resolveCatalogueScope("all", pokemon)).toBe("all");
     expect(resolveCatalogueScope("sealed", pokemon)).toBe("sealed");
-    expect(resolveCatalogueScope(null, cataloguePackInfo("naruto/kayou")!)).toBe(
-      "foils",
-    );
+    expect(
+      resolveCatalogueScope(null, cataloguePackInfo("naruto/kayou")!),
+    ).toBe("foils");
   });
 
   it("keeps the sealed tab when switching packs", () => {
@@ -494,7 +507,9 @@ describe("cataloguePacks", () => {
     // Both packs default to foils — omit scope so the UI keeps that default.
     expect(foilsToNaruto.get("scope")).toBeNull();
 
-    const sealedToPokemon = new URLSearchParams("pack=dragonball/cg&scope=sealed");
+    const sealedToPokemon = new URLSearchParams(
+      "pack=dragonball/cg&scope=sealed",
+    );
     applyCataloguePackParams(sealedToPokemon, "pokemon");
     expect(sealedToPokemon.get("scope")).toBe("sealed");
   });
@@ -733,15 +748,15 @@ describe("Naruto catalogue lines", () => {
       "naruto:s3-ni0009",
       "naruto:s4-ni0009",
     ]);
-    expect(fr.find((row) => row.printKey === "naruto:s1-ni0009")?.appearanceSets).toEqual([
-      "s1",
-    ]);
-    expect(fr.find((row) => row.printKey === "naruto:s3-ni0009")?.appearanceSets).toEqual([
-      "s3",
-    ]);
-    expect(fr.find((row) => row.printKey === "naruto:s4-ni0009")?.appearanceSets).toEqual([
-      "s4",
-    ]);
+    expect(
+      fr.find((row) => row.printKey === "naruto:s1-ni0009")?.appearanceSets,
+    ).toEqual(["s1"]);
+    expect(
+      fr.find((row) => row.printKey === "naruto:s3-ni0009")?.appearanceSets,
+    ).toEqual(["s3"]);
+    expect(
+      fr.find((row) => row.printKey === "naruto:s4-ni0009")?.appearanceSets,
+    ).toEqual(["s4"]);
     const ja = rows.filter(
       (row) => /ni0*009/i.test(row.card) && row.lang === "ja",
     );
@@ -831,7 +846,12 @@ describe("Naruto catalogue lines", () => {
     ).toBe(false);
     expect(
       matchesCataloguePreferredLang(
-        { ...row, printKey: "naruto:s1-ni0001", appearanceSets: ["s1"], card: "ni0001" },
+        {
+          ...row,
+          printKey: "naruto:s1-ni0001",
+          appearanceSets: ["s1"],
+          card: "ni0001",
+        },
         "fr",
         { expandLocales: true, narutoLocaleAxis: true },
       ),
@@ -1054,9 +1074,11 @@ describe("Naruto catalogue lines", () => {
     };
     const rows = buildCatalogueCardRows("naruto/carddass", index);
     const te259 = rows.filter((row) => row.card.startsWith("te0259"));
-    expect(
-      te259.map((row) => `${row.card}:${row.lang}`).sort(),
-    ).toEqual(["te0259-a:ja", "te0259-b:ja", "te0259:fr"]);
+    expect(te259.map((row) => `${row.card}:${row.lang}`).sort()).toEqual([
+      "te0259-a:ja",
+      "te0259-b:ja",
+      "te0259:fr",
+    ]);
   });
 
   it("keeps bare + -a when there is no -b (雪姫), and keeps bare JA", () => {
@@ -1082,9 +1104,11 @@ describe("Naruto catalogue lines", () => {
     };
     const rows = buildCatalogueCardRows("naruto/carddass", index);
     const ni1 = rows.filter((row) => row.card.startsWith("ni0001"));
-    expect(
-      ni1.map((row) => `${row.card}:${row.lang}`).sort(),
-    ).toEqual(["ni0001-a:ja", "ni0001:fr", "ni0001:ja"]);
+    expect(ni1.map((row) => `${row.card}:${row.lang}`).sort()).toEqual([
+      "ni0001-a:ja",
+      "ni0001:fr",
+      "ni0001:ja",
+    ]);
   });
 
   it("keeps S6 FR unprinted as its own printKey; borrows S5→S1 face until owned", () => {
@@ -1182,67 +1206,59 @@ describe("Naruto catalogue lines", () => {
     expect(s4?.artFallbackFrom).toBe("naruto:s3-ni0063");
   });
 
-  it(
-    "live S2 starter reprints soft-borrow S1 faces for browse",
-    () => {
-      clearCarddassCatalogueBrowseCache();
-      const rows = buildCarddassCatalogueBrowseRows() ?? [];
-      const fr = rows.filter((row) => row.lang === "fr");
-      const s1 = fr.find((row) => row.printKey === "naruto:s1-ni0008");
-      const s2 = fr.find((row) => row.printKey === "naruto:s2-ni0008");
-      expect(s1?.artFallbackFrom).toBeUndefined();
-      expect(s1?.artUrl).toBeTruthy();
-      expect(s2).toBeTruthy();
-      // Role URLs are printKey-scoped (no `/fr/s2/` path). Soft-borrow is
-      // signalled only via `artFallbackFrom` when the resolver used a donor.
-      if (s2?.artFallbackFrom) {
-        expect(s2.artFallbackFrom).toMatch(/s1-ni0*8/);
-      } else {
-        expect(s2?.artUrl).toBeTruthy();
-      }
-    },
-    120_000,
-  );
+  it("live S2 starter reprints soft-borrow S1 faces for browse", () => {
+    clearCarddassCatalogueBrowseCache();
+    const rows = buildCarddassCatalogueBrowseRows() ?? [];
+    const fr = rows.filter((row) => row.lang === "fr");
+    const s1 = fr.find((row) => row.printKey === "naruto:s1-ni0008");
+    const s2 = fr.find((row) => row.printKey === "naruto:s2-ni0008");
+    expect(s1?.artFallbackFrom).toBeUndefined();
+    expect(s1?.artUrl).toBeTruthy();
+    expect(s2).toBeTruthy();
+    // Role URLs are printKey-scoped (no `/fr/s2/` path). Soft-borrow is
+    // signalled only via `artFallbackFrom` when the resolver used a donor.
+    if (s2?.artFallbackFrom) {
+      expect(s2.artFallbackFrom).toMatch(/s1-ni0*8/);
+    } else {
+      expect(s2?.artUrl).toBeTruthy();
+    }
+  }, 120_000);
 
-  it(
-    "live FR admin covers every FR checklist printKey",
-    async () => {
-      clearCarddassCatalogueBrowseCache();
-      resetCatalogueCardsCache();
-      const adminKeys = new Set<string>();
-      for (let offset = 0; ; offset += 1000) {
-        const page = await listCatalogueCards({
-          pack: "naruto/carddass",
-          preferLang: "fr",
-          locales: "preferred",
-          offset,
-          limit: 1000,
-        });
-        for (const card of page.cards) {
-          if (card.kind === "pack-back" || card.kind === "set-back") continue;
-          adminKeys.add(card.printKey);
-        }
-        if (
-          page.cards.length < 1000 ||
-          offset + page.cards.length >= page.total
-        ) {
-          break;
-        }
+  it("live FR admin covers every FR checklist printKey", async () => {
+    clearCarddassCatalogueBrowseCache();
+    resetCatalogueCardsCache();
+    const adminKeys = new Set<string>();
+    for (let offset = 0; ; offset += 1000) {
+      const page = await listCatalogueCards({
+        pack: "naruto/carddass",
+        preferLang: "fr",
+        locales: "preferred",
+        offset,
+        limit: 1000,
+      });
+      for (const card of page.cards) {
+        if (card.kind === "pack-back" || card.kind === "set-back") continue;
+        adminKeys.add(card.printKey);
       }
-      const missing: string[] = [];
-      for (const set of listNarutoPrintSets("fr")) {
-        if (!/^(s\d+|promo)$/.test(set.id)) continue;
-        for (const row of listNarutoSetPrints({
-          setId: set.id,
-          language: "fr",
-        })) {
-          if (!adminKeys.has(row.printKey)) missing.push(row.printKey);
-        }
+      if (
+        page.cards.length < 1000 ||
+        offset + page.cards.length >= page.total
+      ) {
+        break;
       }
-      expect(missing).toEqual([]);
-    },
-    120_000,
-  );
+    }
+    const missing: string[] = [];
+    for (const set of listNarutoPrintSets("fr")) {
+      if (!/^(s\d+|promo)$/.test(set.id)) continue;
+      for (const row of listNarutoSetPrints({
+        setId: set.id,
+        language: "fr",
+      })) {
+        if (!adminKeys.has(row.printKey)) missing.push(row.printKey);
+      }
+    }
+    expect(missing).toEqual([]);
+  }, 120_000);
 });
 
 describe("same-number art fallback (Naruto)", () => {
@@ -1608,7 +1624,9 @@ describe("same-number art fallback (Naruto)", () => {
     const rows = buildCatalogueCardRows("pokemon", index);
     const stub = rows.find((r) => r.printKey === "pokemon:sv2-001");
     expect(stub).toBeUndefined();
-    expect(rows.find((r) => r.printKey === "pokemon:sv1-001")?.artFallbackFrom).toBeUndefined();
+    expect(
+      rows.find((r) => r.printKey === "pokemon:sv1-001")?.artFallbackFrom,
+    ).toBeUndefined();
   });
 
   it("does not invent FR incompletes for Pokémon Live stems without a lang slot", () => {
@@ -1722,7 +1740,9 @@ describe("same-number art fallback (Naruto)", () => {
       },
     };
     const rows = buildCatalogueCardRows("dragonball/cg", index);
-    expect(rows[0]?.artUrl).toBe("/assets/dragonball/cg/cards/fr/bt1/001/art.webp");
+    expect(rows[0]?.artUrl).toBe(
+      "/assets/dragonball/cg/cards/fr/bt1/001/art.webp",
+    );
   });
 
   it("shows the English name when preferLang is en, and keeps FR searchable", () => {
@@ -1980,13 +2000,12 @@ describe("same-number art fallback (Naruto)", () => {
       "fr",
       "en",
     ]);
-    expect(cataloguePackInfo("dragonball/lamincards")?.catalogueLocales).toEqual([
-      "it",
-      "fr",
-    ]);
-    expect(cataloguePackInfo("onepiece")?.localeArt?.bestFaceAcrossLocales).toBe(
-      true,
-    );
+    expect(
+      cataloguePackInfo("dragonball/lamincards")?.catalogueLocales,
+    ).toEqual(["it", "fr"]);
+    expect(
+      cataloguePackInfo("onepiece")?.localeArt?.bestFaceAcrossLocales,
+    ).toBe(true);
     expect(
       cataloguePackInfo("yugioh")?.localeArt?.bestFaceAcrossLocales,
     ).not.toBe(true);
@@ -2148,7 +2167,10 @@ describe("same-number art fallback (Naruto)", () => {
             set: "ks1",
             card: "0120",
             langs: {
-              fr: { name: "GAARA – Le Sarcophage de Sable", art: "art.lorenzone.webp" },
+              fr: {
+                name: "GAARA – Le Sarcophage de Sable",
+                art: "art.lorenzone.webp",
+              },
             },
             name: "GAARA – Le Sarcophage de Sable",
             rarity: "R",
@@ -2157,7 +2179,10 @@ describe("same-number art fallback (Naruto)", () => {
             set: "ks1",
             card: "0120",
             langs: {
-              fr: { name: "GAARA – Le Sarcophage de Sable", art: "art.lorenzone.webp" },
+              fr: {
+                name: "GAARA – Le Sarcophage de Sable",
+                art: "art.lorenzone.webp",
+              },
             },
             name: "GAARA – Le Sarcophage de Sable",
             rarity: "R-A",

@@ -45,7 +45,9 @@ export function AttachmentSourceChip({
 
   const sourceBadgeClassName = cn(
     "bg-black/75 backdrop-blur text-[9px] font-bold border-none text-amber-400 uppercase px-1.5 py-0.5 rounded",
-    href ? "underline decoration-dotted underline-offset-2 hover:text-amber-300" : null,
+    href
+      ? "underline decoration-dotted underline-offset-2 hover:text-amber-300"
+      : null,
     badgeClassName,
   );
 
@@ -80,7 +82,8 @@ export function AttachmentSourceChip({
               variant="secondary"
               className={cn(
                 sourceBadgeClassName,
-                !href && "cursor-help underline decoration-dotted underline-offset-2",
+                !href &&
+                  "cursor-help underline decoration-dotted underline-offset-2",
               )}
             >
               {t("items.info.sourcesCount", { count: names.length })}

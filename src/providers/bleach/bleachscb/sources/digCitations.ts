@@ -42,8 +42,10 @@ const SEALED_SLUG_LABELS: Record<string, string> = {
 };
 
 let s1CatalogueUrlCache: string | null | undefined;
-let insertByPrintKeyCache: Map<string, { label: string; value: string }> | null =
-  null;
+let insertByPrintKeyCache: Map<
+  string,
+  { label: string; value: string }
+> | null = null;
 
 export function resetBleachScbDigCitationCaches(): void {
   s1CatalogueUrlCache = undefined;
@@ -82,7 +84,10 @@ export function bleachScbS1CatalogueCitationUrl(): string | null {
       s1CatalogueUrlCache = null;
       return null;
     }
-    const built = waybackPublicCitationUrl(hit.timestamp, S1_CATALOGUE_ORIGINAL);
+    const built = waybackPublicCitationUrl(
+      hit.timestamp,
+      S1_CATALOGUE_ORIGINAL,
+    );
     s1CatalogueUrlCache = sanitizePublicCitationUrl(built);
   } catch {
     s1CatalogueUrlCache = null;
@@ -101,10 +106,7 @@ export function bleachScbSealedDistributionCitation(
   return { label, url };
 }
 
-function loadInsertByPrintKey(): Map<
-  string,
-  { label: string; value: string }
-> {
+function loadInsertByPrintKey(): Map<string, { label: string; value: string }> {
   if (insertByPrintKeyCache) return insertByPrintKeyCache;
   const map = new Map<string, { label: string; value: string }>();
   try {

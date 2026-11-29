@@ -76,13 +76,11 @@ export function promoteAndPurgeNarutoDig(opts: {
   stagingDir?: string;
 }): { purged: boolean; contentHash: string | null } {
   const staging =
-    opts.stagingDir ??
-    path.join(packStagingDir(opts.packId), opts.stagingRel);
+    opts.stagingDir ?? path.join(packStagingDir(opts.packId), opts.stagingRel);
   if (!existsSync(staging)) {
     return { purged: false, contentHash: null };
   }
-  const contentHash =
-    opts.contentHash ?? narutoDigFolderFingerprint(staging);
+  const contentHash = opts.contentHash ?? narutoDigFolderFingerprint(staging);
   recordCatalogPromoteAndPurgeStaging({
     ledgerPath: packCatalogIngestLedgerPath(opts.packId),
     artefactId: opts.artefactId,

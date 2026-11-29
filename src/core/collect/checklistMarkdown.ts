@@ -95,8 +95,7 @@ const MIXED_PRESENCES = new Set(["away", "past", "virtual"]);
 export function checklistMarkdownMark(
   card: Pick<ChecklistMarkdownCard, "owned" | "presence">,
 ): ChecklistMarkdownMark {
-  const presence =
-    card.presence?.trim() || (card.owned ? "owned" : "missing");
+  const presence = card.presence?.trim() || (card.owned ? "owned" : "missing");
   if (presence === "owned") return "checked";
   if (MIXED_PRESENCES.has(presence)) return "mixed";
   return "unchecked";
@@ -276,9 +275,7 @@ function cardLine(card: ChecklistMarkdownCard): string {
 }
 
 /** Document Markdown prêt à télécharger ou coller. */
-export function formatChecklistMarkdown(
-  input: ChecklistMarkdownInput,
-): string {
+export function formatChecklistMarkdown(input: ChecklistMarkdownInput): string {
   const lines: string[] = [];
 
   const shelf = input.shelfName?.trim();
@@ -291,9 +288,7 @@ export function formatChecklistMarkdown(
       /* Set complet hors lignes visibles (ex. possédées masquées). */
       lines.push(`## ${escapeMd(set.label)}`);
       lines.push("");
-      lines.push(
-        progressLine(set.owned, set.total, set.completion, "Complet"),
-      );
+      lines.push(progressLine(set.owned, set.total, set.completion, "Complet"));
       lines.push("");
       continue;
     }

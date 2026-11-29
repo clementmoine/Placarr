@@ -4,19 +4,11 @@
  * Sync suivant : même fingerprint → load hashOf/bucketOf sans re-dumper les manifests.
  */
 
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 
-import {
-  emptyCdnCatalogue,
-  type CdnCatalogue,
-} from "./cdnManifest";
+import { emptyCdnCatalogue, type CdnCatalogue } from "./cdnManifest";
 
 export const DURABLE_CDN_CATALOGUE_VERSION = 1;
 export const DURABLE_CDN_CATALOGUE_FILE = "cdn-catalogue-hashof.json.gz";
@@ -116,6 +108,7 @@ export function loadCdnCatalogueFromDurable(
 ): CdnCatalogue {
   const raw = loadDurableCdnCatalogue(cacheRoot);
   if (!raw) return emptyCdnCatalogue();
-  if (fingerprint && raw.fingerprint !== fingerprint) return emptyCdnCatalogue();
+  if (fingerprint && raw.fingerprint !== fingerprint)
+    return emptyCdnCatalogue();
   return durableToCdnCatalogue(raw);
 }

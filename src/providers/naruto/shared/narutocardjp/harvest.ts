@@ -9,12 +9,7 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { flareSolverrRequestGet } from "@/lib/http/flareSolverr";
@@ -35,10 +30,7 @@ import {
 
 export const NARUTOCARDJP_SOURCE = "narutocardjp";
 
-export type NarutocardjpLine =
-  | "carddass-ja"
-  | "shippuden"
-  | "data-carddass";
+export type NarutocardjpLine = "carddass-ja" | "shippuden" | "data-carddass";
 
 const LINE_ARCHIVES: Record<
   NarutocardjpLine,
@@ -49,7 +41,10 @@ const LINE_ARCHIVES: Record<
   "data-carddass": ["dataNm", "dataNf", "dataNx"],
 };
 
-export function narutocardjpBlobDir(packId: string, line: NarutocardjpLine): string {
+export function narutocardjpBlobDir(
+  packId: string,
+  line: NarutocardjpLine,
+): string {
   return path.join(packStagingDir(packId), "narutocardjp", "blobs", line);
 }
 
@@ -271,11 +266,7 @@ export async function installNarutocardjpFaces(
       skipped += 1;
       continue;
     }
-    const blobPath = narutocardjpBlobPath(
-      opts.packId,
-      opts.line,
-      hit.imageUrl,
-    );
+    const blobPath = narutocardjpBlobPath(opts.packId, opts.line, hit.imageUrl);
     const installed = await installCardFace({
       destDir,
       artName: `art.${NARUTOCARDJP_SOURCE}.webp`,

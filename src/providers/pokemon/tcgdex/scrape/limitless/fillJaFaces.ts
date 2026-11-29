@@ -194,7 +194,10 @@ export async function fillLimitlessJaFaces(
       cardsRoot: opts.cardsRoot,
     });
     if (!opts.force) {
-      if (existingLimitlessArt(cardDir) || resolvePokemonArtFilename(cardDir, "ja")) {
+      if (
+        existingLimitlessArt(cardDir) ||
+        resolvePokemonArtFilename(cardDir, "ja")
+      ) {
         refreshPokemonFaceDecision(cardDir, "ja");
         return "skipped";
       }

@@ -1,23 +1,23 @@
 # Absence étagère — reste du plan (2026-11-08)
 
 **Statut :** plan absence **clos** (P1–P3 livrés 2026-11-08).  
-**Plan source :** Cursor *Absence étagère* (`absence_étagère_f0ec5d36`).  
+**Plan source :** Cursor _Absence étagère_ (`absence_étagère_f0ec5d36`).  
 **Lié :** [cycle scellé](./2026-11-07-cycle-de-vie-scelle-possession-virtuelle.md), [passation](./2026-11-07-passation-cycle-scelle.md).
 
 ---
 
 ## Déjà livré (ne pas rouvrir)
 
-| Surface | Preuve |
-| ------- | ------ |
-| Schéma `presence` / `absence*` / `ItemPresenceEvent` / `ItemTradeLink` | `prisma/schema.prisma` + migrations 2026-11-07 |
-| Core + API PATCH (+ bulk lifecycle) | `itemAbsence.ts`, `api/items`, `api/items/batch/lifecycle` |
-| ItemModal : présence, raisons, retour / annuler / récupéré / trouvé | `ItemModalLifecycleFields` |
-| Badges prêt / commande / past / wanted… | `formatAbsenceBadge` → ItemCard + fiche |
-| Filtre grille étagère | `shelfView` + `ItemCollectionViewFilter` (active / away / wanted / past / all / doubles) |
-| Bulk edit (valeurs communes, champs mixtes vides, dirty only) | `BulkEditModal` + `bulkLifecycleForm` |
-| Checklist past / virtuels / possessionView | prefs + `partitionChecklistOwnership` |
-| Scellé : picker, open known, containment, virtuels checklist | `sealedLifecycle`, `…/open`, `SealedPickerModal` |
+| Surface                                                                | Preuve                                                                                   |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Schéma `presence` / `absence*` / `ItemPresenceEvent` / `ItemTradeLink` | `prisma/schema.prisma` + migrations 2026-11-07                                           |
+| Core + API PATCH (+ bulk lifecycle)                                    | `itemAbsence.ts`, `api/items`, `api/items/batch/lifecycle`                               |
+| ItemModal : présence, raisons, retour / annuler / récupéré / trouvé    | `ItemModalLifecycleFields`                                                               |
+| Badges prêt / commande / past / wanted…                                | `formatAbsenceBadge` → ItemCard + fiche                                                  |
+| Filtre grille étagère                                                  | `shelfView` + `ItemCollectionViewFilter` (active / away / wanted / past / all / doubles) |
+| Bulk edit (valeurs communes, champs mixtes vides, dirty only)          | `BulkEditModal` + `bulkLifecycleForm`                                                    |
+| Checklist past / virtuels / possessionView                             | prefs + `partitionChecklistOwnership`                                                    |
+| Scellé : picker, open known, containment, virtuels checklist           | `sealedLifecycle`, `…/open`, `SealedPickerModal`                                         |
 
 ---
 
@@ -91,12 +91,12 @@
 
 **Statut 2026-11-08 :** **livré**
 
-| Idée | Preuve |
-| ---- | ------ |
-| Rappel commandes anciennes (≥14 j) | `ordered_ago` / `expected_ago` via `resolveAbsenceReminder` |
-| Rappel `absenceExpectedAt` | `return_today` / `tomorrow` / `in_days` / `overdue` |
-| Anti-doublon commande | `findOwnedIdentityPeers` + warning ItemModal |
-| Rompre troc à la récupération | Dialog « Contrepartie toujours chez toi ? » (garder / rompre) |
+| Idée                               | Preuve                                                        |
+| ---------------------------------- | ------------------------------------------------------------- |
+| Rappel commandes anciennes (≥14 j) | `ordered_ago` / `expected_ago` via `resolveAbsenceReminder`   |
+| Rappel `absenceExpectedAt`         | `return_today` / `tomorrow` / `in_days` / `overdue`           |
+| Anti-doublon commande              | `findOwnedIdentityPeers` + warning ItemModal                  |
+| Rompre troc à la récupération      | Dialog « Contrepartie toujours chez toi ? » (garder / rompre) |
 
 ---
 

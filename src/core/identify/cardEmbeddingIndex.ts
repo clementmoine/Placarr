@@ -633,8 +633,7 @@ export async function buildCardEmbeddingIndex(opts: {
   };
 
   const scheduleCheckpoint = (force: boolean) => {
-    const crossed =
-      todoDone >= nextCheckpointAt || (force && todoDone > 0);
+    const crossed = todoDone >= nextCheckpointAt || (force && todoDone > 0);
     if (!crossed && !force) return;
     while (todoDone >= nextCheckpointAt) {
       nextCheckpointAt += checkpointEvery;

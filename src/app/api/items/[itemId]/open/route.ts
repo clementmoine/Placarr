@@ -13,10 +13,7 @@ import { allocatePurchasePriceCents } from "@/core/collect/costBasis";
 import { countsAsOwned } from "@/core/collect/itemAbsence";
 import { buildPresenceEvent } from "@/core/collect/itemAbsence";
 import { presentItemFromStorage } from "@/core/collect/present";
-import {
-  parseSealedSkuKey,
-  planSealedOpen,
-} from "@/core/collect/sealedOpen";
+import { parseSealedSkuKey, planSealedOpen } from "@/core/collect/sealedOpen";
 import { lookupPrintCandidate } from "@/core/identify/printSearch";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireGuestOrHigher } from "@/lib/auth";
@@ -29,9 +26,7 @@ import { randomUUID } from "node:crypto";
 function eventSnapshot(
   snap: Record<string, unknown> | null,
 ): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  return snap == null
-    ? Prisma.JsonNull
-    : (snap as Prisma.InputJsonValue);
+  return snap == null ? Prisma.JsonNull : (snap as Prisma.InputJsonValue);
 }
 
 export async function POST(
@@ -65,11 +60,7 @@ export async function POST(
         ? Math.floor(body.takeSealedCount)
         : null;
 
-    const resolvedId = await resolveItemId(
-      rawId,
-      shelfIdParam,
-      auth.user.id,
-    );
+    const resolvedId = await resolveItemId(rawId, shelfIdParam, auth.user.id);
     const item = await prisma.item.findUnique({
       where: { id: resolvedId },
       include: { shelf: true },
@@ -148,8 +139,7 @@ export async function POST(
         guaranteedPrints: entry.guaranteedPrints,
         guaranteedProducts: entry.guaranteedProducts,
         printKeys: entry.prints?.map((p) => p.printKey).filter(Boolean) as
-          | string[]
-          | undefined,
+          string[] | undefined,
         packsContained: entry.packsContained,
         cardsPerPack: entry.cardsPerPack,
         randomPoolScope: entry.randomPoolScope,

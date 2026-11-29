@@ -32,11 +32,18 @@ import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { narutoPackDbPath } from "../indexStore";
 import { upsertNarutoAppearances } from "../pipeline";
 import { narutoCardAbsDir, recordNarutoFaceDecision } from "../disk";
-import { existingNarutoArtForSource, extFromMagic, saveNarutoFace } from "../disk";
+import {
+  existingNarutoArtForSource,
+  extFromMagic,
+  saveNarutoFace,
+} from "../disk";
 import { resolveNarutoDiskArtFilename } from "../diskArtAttachments";
 import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { COLEKA_ORIGIN } from "../parse/coleka";
-import { narutoCarddassSourcePath, readNarutoCarddassSyncedSource} from "../syncedSources";
+import {
+  narutoCarddassSourcePath,
+  readNarutoCarddassSyncedSource,
+} from "../syncedSources";
 import {
   COLEKA_US_PROMO_LANG,
   COLEKA_US_PROMO_LISTING_PATH,
@@ -99,7 +106,11 @@ function loadDigTournamentNumbers(): Set<string> {
     const dig = JSON.parse(readFileSync(filePath, "utf8")) as DigFile;
     const lists = dig.promos?.lists;
     cached = new Set(
-      [...(lists?.["1"] ?? []), ...(lists?.["2"] ?? []), ...(lists?.["3"] ?? [])]
+      [
+        ...(lists?.["1"] ?? []),
+        ...(lists?.["2"] ?? []),
+        ...(lists?.["3"] ?? []),
+      ]
         .map((entry) => digCollectorForm(entry) ?? entry.trim().toLowerCase())
         .filter(Boolean),
     );
@@ -259,7 +270,10 @@ export function mergeAttestedPromos(input: {
     const raw = row.diskCardId?.trim() || row.number.trim();
     const number = narutoDiskCardId(raw, "promo") ?? raw.toLowerCase();
     // Refuse S6 insert twins and other non-checklist minting.
-    if (!belongsOnNarutoPromoChecklist(number) && !belongsOnNarutoPromoChecklist(raw)) {
+    if (
+      !belongsOnNarutoPromoChecklist(number) &&
+      !belongsOnNarutoPromoChecklist(raw)
+    ) {
       continue;
     }
     const grouping =
@@ -377,7 +391,9 @@ export function loadS1FrPrerelease(
 ): S1FrPrereleaseRow[] {
   if (!existsSync(filePath)) return [];
   try {
-    const raw = JSON.parse(readFileSync(filePath, "utf8")) as S1FrPrereleaseFile;
+    const raw = JSON.parse(
+      readFileSync(filePath, "utf8"),
+    ) as S1FrPrereleaseFile;
     return (raw.cards ?? []).filter(
       (row) =>
         typeof row?.number === "string" &&
@@ -392,7 +408,10 @@ export function loadS1FrPrerelease(
 
 /** `ni019` → `naruto:s1-ni0019-prerelease`. */
 export function s1FrPrereleasePrintKey(number: string): string | null {
-  const bare = number.trim().toLowerCase().replace(/-prerelease$/i, "");
+  const bare = number
+    .trim()
+    .toLowerCase()
+    .replace(/-prerelease$/i, "");
   return mintNarutoPrintKey(`${bare}-${GROUPING}`, SET_CODE);
 }
 
@@ -415,7 +434,10 @@ export function materializeS1FrPrereleaseIdenticalRetailFaces(
   const missing: string[] = [];
   for (const row of loadS1FrPrerelease()) {
     if (!row.identicalRetailArt) continue;
-    const bare = row.number.trim().toLowerCase().replace(/-prerelease$/i, "");
+    const bare = row.number
+      .trim()
+      .toLowerCase()
+      .replace(/-prerelease$/i, "");
     const preId =
       narutoDiskCardId(`${bare}-${GROUPING}`, SET_CODE) ??
       `${narutoRetailDiskNumber(bare) ?? bare}-prerelease`;
@@ -488,7 +510,10 @@ export function mergeS1FrPrerelease(input: {
   for (const row of cards) {
     const printKey = s1FrPrereleasePrintKey(row.number);
     if (!printKey) continue;
-    const bare = row.number.trim().toLowerCase().replace(/-prerelease$/i, "");
+    const bare = row.number
+      .trim()
+      .toLowerCase()
+      .replace(/-prerelease$/i, "");
     const disk =
       narutoDiskCardId(`${bare}-${GROUPING}`, SET_CODE) ??
       `${bare}-${GROUPING}`;
@@ -511,10 +536,7 @@ export function mergeS1FrPrerelease(input: {
           (p) =>
             (p.grouping?.toLowerCase() === GROUPING ||
               /-prerelease$/i.test(p.number)) &&
-            narutoNumbersEqual(
-              p.number.replace(/-prerelease$/i, ""),
-              bare,
-            ),
+            narutoNumbersEqual(p.number.replace(/-prerelease$/i, ""), bare),
         ) ?? null;
     }
     if (existingPrint) {
@@ -683,9 +705,7 @@ export function parseColekaUsPromoLedgerFromStaging(
   );
 }
 
-function readColekaUsPromoLedgerJson(
-  packDir?: string,
-): ColekaUsPromoCard[] {
+function readColekaUsPromoLedgerJson(packDir?: string): ColekaUsPromoCard[] {
   const file = colekaUsPromoLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {

@@ -86,10 +86,7 @@ export function buildCatalogueDiskFaceAttachments(
   const preferred = input.preferredArt?.trim() || null;
   const defaultArt =
     (preferred && arts.includes(preferred) ? preferred : null) ?? arts[0]!;
-  const ordered = [
-    defaultArt,
-    ...arts.filter((file) => file !== defaultArt),
-  ];
+  const ordered = [defaultArt, ...arts.filter((file) => file !== defaultArt)];
   const indexedWinner =
     input.indexedWinnerArt?.trim() || preferred || defaultArt;
 
@@ -99,8 +96,7 @@ export function buildCatalogueDiskFaceAttachments(
 
   const attachments: MetadataAttachment[] = ordered.map((file) => {
     const sourceHint = file.replace(/^art\./i, "").replace(/\.[^.]+$/, "");
-    const sourceToken =
-      input.sourceTokenForFile?.(file) || sourceHint || "art";
+    const sourceToken = input.sourceTokenForFile?.(file) || sourceHint || "art";
     const meta = resolveDiskFaceAttachmentMeta({
       artFile: file,
       isIndexedWinner: file === indexedWinner,
@@ -117,8 +113,7 @@ export function buildCatalogueDiskFaceAttachments(
         source: sourceToken,
       }),
       source: input.providerId,
-      coverProvenance:
-        input.coverProvenanceForFile?.(file) ?? "catalog",
+      coverProvenance: input.coverProvenanceForFile?.(file) ?? "catalog",
       ...(proofUrl ? { sourceUrl: proofUrl } : {}),
       artKind: meta.artKind,
       watermarked: meta.watermarked,

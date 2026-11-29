@@ -60,7 +60,12 @@ export type PrintVariantInfo = {
   landscapeFace?: boolean;
   landscapePrint?: boolean;
   /** Kayou portrait scan gutter trim — single-face strips. */
-  scanCrop?: { left: number; top: number; right: number; bottom: number } | null;
+  scanCrop?: {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  } | null;
   /** Kayou HR lenticular sprite grid from the catalogue index. */
   lenticularGrid?: { cols: number; rows: number } | null;
   /** Kayou fixed lenticular crop profile — skips auto pixel detection. */
@@ -179,8 +184,7 @@ function resolveFaceUrl(
 ): string | null {
   const thumb = info?.thumbnailUrl?.trim() || null;
   const face = info?.imageUrl?.trim() || null;
-  const catalogue =
-    opts?.preferThumb && thumb ? thumb : face ?? thumb;
+  const catalogue = opts?.preferThumb && thumb ? thumb : (face ?? thumb);
   const fallback = fallbackImageUrl?.trim() || null;
   const finishArt =
     finish && info?.variantImageUrls?.[finish]
@@ -306,8 +310,7 @@ export function variantRendering(
   const lenticularPanels =
     lenticularGrid && lenticularGrid.cols * lenticularGrid.rows > 1;
   const effectiveFinishShaderId =
-    lenticularPanels &&
-    (!finishShaderId || finishShaderId === "flare")
+    lenticularPanels && (!finishShaderId || finishShaderId === "flare")
       ? "kayouLenticular"
       : finishShaderId;
 
@@ -316,9 +319,7 @@ export function variantRendering(
     foilMaskUrl:
       info.finishFoilMaskUrls?.[resolved] ?? info.foilMaskUrl ?? null,
     varnishMaskUrl: info.varnishMaskUrl ?? null,
-    shader: effectiveFinishShaderId
-      ? { id: effectiveFinishShaderId }
-      : null,
+    shader: effectiveFinishShaderId ? { id: effectiveFinishShaderId } : null,
     varnish: varnishShaderId ? { id: varnishShaderId } : null,
     lenticularGrid,
     lenticularCropProfile: info.lenticularCropProfile ?? null,

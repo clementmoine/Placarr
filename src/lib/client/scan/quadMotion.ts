@@ -163,10 +163,7 @@ export function scaleQuadAboutCentre(
  * should use {@link closedCirclePath} instead — quadratic rounds never
  * make a true circle.
  */
-export function morphingFrameRadius(
-  q: MotionQuad,
-  cardRadius = 18,
-): number {
+export function morphingFrameRadius(q: MotionQuad, cardRadius = 18): number {
   const w = Math.hypot(q[1]!.x - q[0]!.x, q[1]!.y - q[0]!.y);
   const h = Math.hypot(q[2]!.x - q[1]!.x, q[2]!.y - q[1]!.y);
   const short = Math.min(w, h);
@@ -191,10 +188,7 @@ export function closedCirclePath(
 }
 
 /** Prefer a true circle while the springing quad is still nearly square. */
-export function frameOutlinePath(
-  q: MotionQuad,
-  cardRadius = 18,
-): string {
+export function frameOutlinePath(q: MotionQuad, cardRadius = 18): string {
   const w = Math.hypot(q[1]!.x - q[0]!.x, q[1]!.y - q[0]!.y);
   const h = Math.hypot(q[2]!.x - q[1]!.x, q[2]!.y - q[1]!.y);
   const short = Math.min(w, h);

@@ -61,4 +61,3 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
     });
   });
 }
-

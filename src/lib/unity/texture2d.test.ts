@@ -136,7 +136,8 @@ describe("texture2d compressed formats", () => {
     );
     // Retournement vertical : la 2e ligne Unity passe en haut.
     expect([...rgba]).toEqual([
-      255, 255, 255, 128, 255, 255, 255, 255, 255, 255, 255, 0, 255, 255, 255, 64,
+      255, 255, 255, 128, 255, 255, 255, 255, 255, 255, 255, 0, 255, 255, 255,
+      64,
     ]);
   });
 
@@ -192,7 +193,11 @@ describe("texture2d compressed formats", () => {
       // Plate is not flat black — concentric rings carry luminance.
       let bright = 0;
       for (let i = 0; i < decoded!.rgba.length; i += 64) {
-        if ((decoded!.rgba[i]! + decoded!.rgba[i + 1]! + decoded!.rgba[i + 2]!) / 3 > 40) {
+        if (
+          (decoded!.rgba[i]! + decoded!.rgba[i + 1]! + decoded!.rgba[i + 2]!) /
+            3 >
+          40
+        ) {
           bright += 1;
         }
       }

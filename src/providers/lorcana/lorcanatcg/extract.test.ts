@@ -44,11 +44,7 @@ describe("selectLorcanaSteps", () => {
 
   it("maps legacy --providers onto steps", () => {
     expect(
-      selectLorcanaSteps([
-        "--providers",
-        "lorcanacards",
-        "lorcanaproducts",
-      ]),
+      selectLorcanaSteps(["--providers", "lorcanacards", "lorcanaproducts"]),
     ).toEqual(["cards", "products"]);
   });
 });

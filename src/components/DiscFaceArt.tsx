@@ -32,8 +32,7 @@ export function DiscFaceArt({
   onLoad,
   onError,
 }: DiscFaceArtProps) {
-  const imageClass =
-    "size-full select-none object-cover object-center";
+  const imageClass = "size-full select-none object-cover object-center";
 
   const hubMask =
     "radial-gradient(circle closest-side, transparent 0 14%, #000 14.5%)";

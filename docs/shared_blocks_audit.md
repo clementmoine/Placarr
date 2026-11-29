@@ -6,12 +6,12 @@
 
 ## Boussole
 
-| Couche | Rôle |
-| ------ | ---- |
-| `core/` | Moteurs (rank Affiche, foil WebGL/CSS, identify, enrich…) |
+| Couche              | Rôle                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `core/`             | Moteurs (rank Affiche, foil WebGL/CSS, identify, enrich…)                                 |
 | `providers/shared/` | Digs & coques catalogue réutilisables (Wayback, Coleka, tcgcards, sealed, cardCatalogue…) |
-| `providers/<pack>/` | **Adapter** : capacités / sources / parsers uniques |
-| `effects/<pack>/` | Materials / recipes foil — le runtime reste dans `core/render/foil` |
+| `providers/<pack>/` | **Adapter** : capacités / sources / parsers uniques                                       |
+| `effects/<pack>/`   | Materials / recipes foil — le runtime reste dans `core/render/foil`                       |
 
 Règle : **amélioration une fois → toute l’app**. Pack = traits + observations, pas de second moteur.
 
@@ -21,27 +21,27 @@ Règle : **amélioration une fois → toute l’app**. Pack = traits + observati
 
 ### Blocs cibles (garder)
 
-| Brick | Path | Scope |
-| ----- | ---- | ----- |
-| Affiche / shelf rank | `core/enrich/media/coverDisplayRank.ts` + `collect/media.ts` (`getCoverImage`) | Galerie stamped + pin utilisateur |
-| Catalogue disk score | `core/enrich/media/catalogueFaceRank.ts` | Façade TCG sur observations Affiche (`observeCatalogueFace`) + adaptateur area/stub |
-| `face.json` factory | `providers/shared/cardFaces.ts` (`mergeWriteFaceDecision`) | Dig audit **opt-in** (`PLACARR_WRITE_FACE_JSON=1`) ; plus SSOT display |
-| URL mint | `lib/packAssetUrls.ts` | prints / cards / products |
-| HTTP print role | `lib/media/resolvePrintFace.ts` (+ hook pack) | Foil/HTTP ; pas display SSOT Affiche |
+| Brick                | Path                                                                           | Scope                                                                               |
+| -------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Affiche / shelf rank | `core/enrich/media/coverDisplayRank.ts` + `collect/media.ts` (`getCoverImage`) | Galerie stamped + pin utilisateur                                                   |
+| Catalogue disk score | `core/enrich/media/catalogueFaceRank.ts`                                       | Façade TCG sur observations Affiche (`observeCatalogueFace`) + adaptateur area/stub |
+| `face.json` factory  | `providers/shared/cardFaces.ts` (`mergeWriteFaceDecision`)                     | Dig audit **opt-in** (`PLACARR_WRITE_FACE_JSON=1`) ; plus SSOT display              |
+| URL mint             | `lib/packAssetUrls.ts`                                                         | prints / cards / products                                                           |
+| HTTP print role      | `lib/media/resolvePrintFace.ts` (+ hook pack)                                  | Foil/HTTP ; pas display SSOT Affiche                                                |
 
 ### Merge / delete
 
-| Fork | Statut | Notes |
-| ---- | ------ | ----- |
-| `faceArtRank` / Carddass ladder | **Merged** | → `catalogueFaceRankScore` + dump order |
-| Resolve sans `face.json` SSOT (Naruto / PK / DBS CG / FW) | **Fait** | Re-rank sync / async |
-| Admin `/prints` vs `/cards/art.*` | **Fait** | Soft-fill + Carddass exclusive ; shelf garde `/prints` |
-| `SPECIAL_ART` tripliqué | **Fait** | `NARUTO_SPECIAL_ART_RE` unique |
-| `writeSealedProductFaceDecision` / ranks writer | **Fait** | Appels → `mergeWriteFaceDecision` direct |
-| Basename markers → `artKind` / `watermarked` | **Fait** | Emitters / resolve → `resolveFaceArtMetaForDig` (basename gap-fill only) |
-| Promote Naruto / Pokémon / DBS CG / FW | **Fait** | `promoteResolvedFace` (écrit `face.json` opt-in) |
-| Ninja Ranks `preferredNinjaRanksDisplayArt` | **Fait** | `createCardFaceChoice` + `artKind` (hors Coleka) |
-| `catalogueFaceRank` → Affiche observations | **Fait** | `observeCatalogueFace` + stamps ; area/stub = adaptateur TCG |
+| Fork                                                      | Statut     | Notes                                                                    |
+| --------------------------------------------------------- | ---------- | ------------------------------------------------------------------------ |
+| `faceArtRank` / Carddass ladder                           | **Merged** | → `catalogueFaceRankScore` + dump order                                  |
+| Resolve sans `face.json` SSOT (Naruto / PK / DBS CG / FW) | **Fait**   | Re-rank sync / async                                                     |
+| Admin `/prints` vs `/cards/art.*`                         | **Fait**   | Soft-fill + Carddass exclusive ; shelf garde `/prints`                   |
+| `SPECIAL_ART` tripliqué                                   | **Fait**   | `NARUTO_SPECIAL_ART_RE` unique                                           |
+| `writeSealedProductFaceDecision` / ranks writer           | **Fait**   | Appels → `mergeWriteFaceDecision` direct                                 |
+| Basename markers → `artKind` / `watermarked`              | **Fait**   | Emitters / resolve → `resolveFaceArtMetaForDig` (basename gap-fill only) |
+| Promote Naruto / Pokémon / DBS CG / FW                    | **Fait**   | `promoteResolvedFace` (écrit `face.json` opt-in)                         |
+| Ninja Ranks `preferredNinjaRanksDisplayArt`               | **Fait**   | `createCardFaceChoice` + `artKind` (hors Coleka)                         |
+| `catalogueFaceRank` → Affiche observations                | **Fait**   | `observeCatalogueFace` + stamps ; area/stub = adaptateur TCG             |
 
 ### Produit (après merges)
 
@@ -55,20 +55,20 @@ Règle : **amélioration une fois → toute l’app**. Pack = traits + observati
 
 ### Keep
 
-| Brick | Notes |
-| ----- | ----- |
-| `core/render/foil/*` + `FoilCardImage` / `HoloCardImage` | Moteur commun |
-| `lib/unity/*` | Extract Unity → WebGL |
+| Brick                                                       | Notes                            |
+| ----------------------------------------------------------- | -------------------------------- |
+| `core/render/foil/*` + `FoilCardImage` / `HoloCardImage`    | Moteur commun                    |
+| `lib/unity/*`                                               | Extract Unity → WebGL            |
 | `effects/pokemon`, `effects/lorcana`, `effects/narutokayou` | Materials / recipes / lenticular |
-| `defineCatalogueOnlyPack` | Packs sans dump Unity |
+| `defineCatalogueOnlyPack`                                   | Packs sans dump Unity            |
 
 ### Statut
 
-| Item | Statut |
-| ---- | ------ |
-| `leanPolicy` / finishMatrix / ASTC / Linear-sRGB / second varnish / hydrate / Kayou e2e | **Fait** |
-| Dual CSS PK (Simey+Live) vs Lor (`recipes.json`) | **Keep** ingestions distinctes |
-| Playroom-gated leaf Comparer (Pokémon) | **Reste** produit (hors architecture) |
+| Item                                                                                    | Statut                                |
+| --------------------------------------------------------------------------------------- | ------------------------------------- |
+| `leanPolicy` / finishMatrix / ASTC / Linear-sRGB / second varnish / hydrate / Kayou e2e | **Fait**                              |
+| Dual CSS PK (Simey+Live) vs Lor (`recipes.json`)                                        | **Keep** ingestions distinctes        |
+| Playroom-gated leaf Comparer (Pokémon)                                                  | **Reste** produit (hors architecture) |
 
 ---
 
@@ -76,20 +76,20 @@ Règle : **amélioration une fois → toute l’app**. Pack = traits + observati
 
 ### Keep
 
-| Brick | Path |
-| ----- | ---- |
-| tcgcards / Coleka / sealed / cardCatalogue pipeline | `providers/shared/*` |
-| Wayback | `providers/shared/wayback/{waybackRawUrl,cdx}` |
-| Curated documents | `loadCuratedDocumentsJson` |
+| Brick                                               | Path                                           |
+| --------------------------------------------------- | ---------------------------------------------- |
+| tcgcards / Coleka / sealed / cardCatalogue pipeline | `providers/shared/*`                           |
+| Wayback                                             | `providers/shared/wayback/{waybackRawUrl,cdx}` |
+| Curated documents                                   | `loadCuratedDocumentsJson`                     |
 
 ### Dette restante
 
-| Dette | Action | Priorité |
-| ----- | ------ | -------- |
-| Bleach vs DBS scout carddass.fr parsers | Pattern only — path/PK dialects différents ; garder séparés | P3 (defer) |
-| ~~Fullset Pokémon vs `shared/fullset`~~ | **Fait** — `harvestFullsetSets` ; apply PK reste adapter | — |
-| ~~Coleka Carddass `fetchColekaListingHtml` re-export~~ | **Fait** — imports → `shared/coleka/listingFetch` | — |
-| ~~Carddass `parse/bandai` re-export `waybackRawUrl`~~ | **Fait** — imports → `shared/wayback/*` | — |
+| Dette                                                  | Action                                                      | Priorité   |
+| ------------------------------------------------------ | ----------------------------------------------------------- | ---------- |
+| Bleach vs DBS scout carddass.fr parsers                | Pattern only — path/PK dialects différents ; garder séparés | P3 (defer) |
+| ~~Fullset Pokémon vs `shared/fullset`~~                | **Fait** — `harvestFullsetSets` ; apply PK reste adapter    | —          |
+| ~~Coleka Carddass `fetchColekaListingHtml` re-export~~ | **Fait** — imports → `shared/coleka/listingFetch`           | —          |
+| ~~Carddass `parse/bandai` re-export `waybackRawUrl`~~  | **Fait** — imports → `shared/wayback/*`                     | —          |
 
 ---
 

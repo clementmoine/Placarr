@@ -208,9 +208,7 @@ export function foilTextureInternalFormat(opts: {
 }
 
 /** Frag prep: Linear packs need OETF encode; Gamma packs leave GLSL as-is. */
-export function foilFragmentNeedsLinearEncode(
-  linearOutput?: boolean,
-): boolean {
+export function foilFragmentNeedsLinearEncode(linearOutput?: boolean): boolean {
   return Boolean(linearOutput);
 }
 

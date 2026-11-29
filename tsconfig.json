@@ -1,12 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext",
-      "webworker"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext", "webworker"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -20,9 +15,7 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "plugins": [
       {
         "name": "next"
@@ -31,9 +24,7 @@
     // `baseUrl` a été retiré des options en TypeScript 7. Les chemins ci-dessus
     // sont déjà relatifs au tsconfig, la résolution est donc inchangée.
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
@@ -45,8 +36,5 @@
     ".next-verify/types/**/*.ts",
     ".next-verify/dev/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "scratch"
-  ]
+  "exclude": ["node_modules", "scratch"]
 }

@@ -3,7 +3,13 @@
  */
 
 import { execFile } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  unlinkSync,
+} from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -37,13 +43,15 @@ function isUnityAssetHashName(name: string): boolean {
   return /^[0-9a-f]{32}$/i.test(name);
 }
 
-async function unzipEntry(apkPath: string, entry: string): Promise<Buffer | null> {
+async function unzipEntry(
+  apkPath: string,
+  entry: string,
+): Promise<Buffer | null> {
   try {
-    const { stdout } = await execFileAsync(
-      "unzip",
-      ["-p", apkPath, entry],
-      { encoding: "buffer", maxBuffer: 256 * 1024 * 1024 },
-    );
+    const { stdout } = await execFileAsync("unzip", ["-p", apkPath, entry], {
+      encoding: "buffer",
+      maxBuffer: 256 * 1024 * 1024,
+    });
     const bytes = stdout as Buffer;
     return bytes.length ? bytes : null;
   } catch {
@@ -53,11 +61,10 @@ async function unzipEntry(apkPath: string, entry: string): Promise<Buffer | null
 
 async function listApkDataEntries(apkPath: string): Promise<string[]> {
   try {
-    const { stdout } = await execFileAsync(
-      "unzip",
-      ["-Z1", apkPath],
-      { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-    );
+    const { stdout } = await execFileAsync("unzip", ["-Z1", apkPath], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
     return String(stdout)
       .split(/\r?\n/)
       .map((s) => s.trim())
@@ -67,12 +74,19 @@ async function listApkDataEntries(apkPath: string): Promise<string[]> {
   }
 }
 
-async function loadCardBackBytesFromApk(apkPath: string): Promise<Buffer | null> {
+async function loadCardBackBytesFromApk(
+  apkPath: string,
+): Promise<Buffer | null> {
   const started = Date.now();
   console.log(`  card back: unzip ${CARD_BACK_ASSET_HASH} from APK…`);
-  const direct = await unzipEntry(apkPath, `assets/bin/Data/${CARD_BACK_ASSET_HASH}`);
+  const direct = await unzipEntry(
+    apkPath,
+    `assets/bin/Data/${CARD_BACK_ASSET_HASH}`,
+  );
   if (direct?.length) {
-    console.log(`  card back: unzip ok (${direct.length} B, ${elapsedSec(started)})`);
+    console.log(
+      `  card back: unzip ok (${direct.length} B, ${elapsedSec(started)})`,
+    );
     return direct;
   }
   console.log(`  card back: unzip miss — scanning APK Data/ entries…`);
@@ -202,7 +216,9 @@ async function cardBackRgbaFromBytes(
   });
   const info = am.getObjectInfoByName("cardBack");
   if (!info?.object) {
-    console.log(`  card back: no Texture2D cardBack (${elapsedSec(parseStarted)})`);
+    console.log(
+      `  card back: no Texture2D cardBack (${elapsedSec(parseStarted)})`,
+    );
     return null;
   }
   console.log(`  card back: parse ok (${elapsedSec(parseStarted)})`);
@@ -275,12 +291,7 @@ async function writeCardBackWebp(
   console.log(
     `  card back: write lossless webp ${decoded.width}×${decoded.height}…`,
   );
-  await writeLosslessRgbaWebp(
-    decoded.rgba,
-    decoded.width,
-    decoded.height,
-    out,
-  );
+  await writeLosslessRgbaWebp(decoded.rgba, decoded.width, decoded.height, out);
   console.log(`  card back: write ok (${elapsedSec(started)})`);
   const legacy = out.replace(/\.webp$/i, ".png");
   try {

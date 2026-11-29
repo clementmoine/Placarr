@@ -1,10 +1,10 @@
 # One Piece Card Game — verso sleeve
 
-| Fichier curated | URL `/assets/onepiece/cards/…` | Source |
-| --------------- | ------------------------------ | ------ |
-| `back.webp` | `back.webp` | opecards `back-character.webp` — défaut pack (Character / Event / Stage) |
-| `back.leader.webp` | `back.leader.webp` | opecards `back-leader.webp` (rouge) |
-| `back.don.webp` | `back.don.webp` | opecards `back-don!!.webp` (crème) |
+| Fichier curated    | URL `/assets/onepiece/cards/…` | Source                                                                   |
+| ------------------ | ------------------------------ | ------------------------------------------------------------------------ |
+| `back.webp`        | `back.webp`                    | opecards `back-character.webp` — défaut pack (Character / Event / Stage) |
+| `back.leader.webp` | `back.leader.webp`             | opecards `back-leader.webp` (rouge)                                      |
+| `back.don.webp`    | `back.don.webp`                | opecards `back-don!!.webp` (crème)                                       |
 
 Taille cible : 400×560 WebP. **Event / Stage** sont byte-identiques à Character sur opecards — pas de fichiers séparés ; le stamp laisse le défaut pack.
 

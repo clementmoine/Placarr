@@ -131,10 +131,7 @@ export function isPrintKey(value: string | null | undefined): boolean {
  */
 const prereleaseHomeSetByGame = new Map<string, string>();
 
-export function registerPrereleaseHomeSet(
-  game: string,
-  homeSet: string,
-): void {
+export function registerPrereleaseHomeSet(game: string, homeSet: string): void {
   const slug = game.trim().toLowerCase();
   const home = homeSet.trim().toLowerCase();
   if (!slug || !home) return;
@@ -225,10 +222,7 @@ export function alphabeticCatalogueSetCodes(
   for (const raw of codes) {
     const code = raw.trim().toLowerCase();
     if (!code || seen.has(code)) continue;
-    if (
-      /^[a-z]{1,6}$/i.test(code) &&
-      !/^(promo|prerelease)$/i.test(code)
-    ) {
+    if (/^[a-z]{1,6}$/i.test(code) && !/^(promo|prerelease)$/i.test(code)) {
       seen.add(code);
       out.push(code);
     }
@@ -275,10 +269,7 @@ export function catalogueSetFromPrintKey(
     (Ninja Ranks `nr`, Ultra `uc`…). Unregistered alpha stubs (`ni`, `ta`)
     stay null — Carddass family-as-set legacy.
   */
-  if (
-    /^[a-z]{1,6}$/i.test(id.set) &&
-    !/^(promo|prerelease)$/i.test(id.set)
-  ) {
+  if (/^[a-z]{1,6}$/i.test(id.set) && !/^(promo|prerelease)$/i.test(id.set)) {
     return catalogueAlphaSetsByGame.get(id.game)?.has(id.set) ? id.set : null;
   }
   return id.set;
@@ -317,10 +308,7 @@ export function comparePrintSetCodes(left: string, right: string): number {
   }
   if (leftNumber != null) return -1;
   if (rightNumber != null) return 1;
-  return left
-    .trim()
-    .toLowerCase()
-    .localeCompare(right.trim().toLowerCase());
+  return left.trim().toLowerCase().localeCompare(right.trim().toLowerCase());
 }
 
 /** Collector number with optional variant letter (`4`, `4a`, `20`). */

@@ -27,10 +27,7 @@ import {
   type LocalSealedWrite,
 } from "@/providers/shared/sealedProducts/localWrite";
 
-import {
-  DBS_LAMINCARDS_PACK_ID,
-  dbsLamincardsSyncedSourcePath,
-} from "../pack";
+import { DBS_LAMINCARDS_PACK_ID, dbsLamincardsSyncedSourcePath } from "../pack";
 import { dbcCardFolderName } from "../parse/dragonballCenter";
 import {
   DBZC_COLLECTION_IDC,
@@ -44,10 +41,7 @@ import {
   type DbzcCard,
   type DbzcPack,
 } from "../parse/dbzcollection";
-import {
-  formatLamincardsReference,
-  lamincardsPrintKey,
-} from "../printKey";
+import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
 
 const LEDGER_FILE = "dbzcollection.json";
 const STAGING_FOLDER = "dbzcollection";
@@ -80,11 +74,7 @@ export type DbzcLedger = {
 };
 
 function setIdc(set: DbzcSetSpec, ledger: DbzcLedger): string {
-  return (
-    set.idc?.trim() ||
-    ledger.collectionIdc?.trim() ||
-    DBZC_COLLECTION_IDC
-  );
+  return set.idc?.trim() || ledger.collectionIdc?.trim() || DBZC_COLLECTION_IDC;
 }
 
 function setLang(set: DbzcSetSpec, ledger: DbzcLedger): string {
@@ -106,7 +96,10 @@ export function dbzcollectionStagingDir(): string {
 }
 
 function setStagingDir(setCode: string, root?: string): string {
-  return path.join(root ?? dbzcollectionStagingDir(), setCode.trim().toLowerCase());
+  return path.join(
+    root ?? dbzcollectionStagingDir(),
+    setCode.trim().toLowerCase(),
+  );
 }
 
 function sleep(ms: number): Promise<void> {
@@ -175,7 +168,13 @@ async function harvestSet(
   set: DbzcSetSpec,
   ledger: DbzcLedger,
   opts: { force?: boolean; stagingRoot?: string },
-): Promise<{ cards: number; packs: number; ok: number; skip: number; fail: number }> {
+): Promise<{
+  cards: number;
+  packs: number;
+  ok: number;
+  skip: number;
+  fail: number;
+}> {
   const staging = setStagingDir(set.setCode, opts.stagingRoot);
   mkdirSync(staging, { recursive: true });
   const idc = setIdc(set, ledger);
@@ -270,18 +269,12 @@ async function harvestSet(
         minLength: 80,
       });
       await sleep(DELAY_MS);
-      characterName = infoHtml
-        ? (parseDbzcCardInfo(infoHtml).name ?? "")
-        : "";
+      characterName = infoHtml ? (parseDbzcCardInfo(infoHtml).name ?? "") : "";
     }
 
     const title = characterName
       ? characterName
-      : formatLamincardsReference(
-          set.setCode,
-          card.printed,
-          card.rarityLabel,
-        );
+      : formatLamincardsReference(set.setCode, card.printed, card.rarityLabel);
 
     writeFileSync(
       path.join(staging, `${folder}.json`),
@@ -310,7 +303,10 @@ async function harvestSet(
       skip += 1;
       continue;
     }
-    const buf = await downloadDbzcImage(dbzcAbsoluteUrl(pack.facePath), listingUrl);
+    const buf = await downloadDbzcImage(
+      dbzcAbsoluteUrl(pack.facePath),
+      listingUrl,
+    );
     if (!buf) {
       fail += 1;
       continue;
@@ -353,7 +349,13 @@ async function harvestNamesOnlySet(
   lang: string,
   staging: string,
   opts: { force?: boolean },
-): Promise<{ cards: number; packs: number; ok: number; skip: number; fail: number }> {
+): Promise<{
+  cards: number;
+  packs: number;
+  ok: number;
+  skip: number;
+  fail: number;
+}> {
   const tiles = parseDbzcListingTiles(html);
   writeFileSync(
     path.join(staging, "cards.json"),
@@ -506,7 +508,9 @@ function readFaceManifests(staging: string): FaceManifest[] {
     if (!name.endsWith(".json") || name === "cards.json") continue;
     try {
       out.push(
-        JSON.parse(readFileSync(path.join(staging, name), "utf8")) as FaceManifest,
+        JSON.parse(
+          readFileSync(path.join(staging, name), "utf8"),
+        ) as FaceManifest,
       );
     } catch {
       /* skip */
@@ -579,13 +583,13 @@ export function installDbzcollectionFaces(
           {
             lang,
             fullName:
-              (row.characterName?.trim() ||
-                row.title?.trim() ||
-                formatLamincardsReference(
-                  row.setCode,
-                  row.printed,
-                  row.rarityLabel,
-                )),
+              row.characterName?.trim() ||
+              row.title?.trim() ||
+              formatLamincardsReference(
+                row.setCode,
+                row.printed,
+                row.rarityLabel,
+              ),
             rarity: row.rarityLabel ?? null,
           },
         ],
@@ -727,7 +731,10 @@ export function ingestDbzcollectionSealedProducts(
   const products: LocalSealedWrite[] = [];
 
   for (const set of sets) {
-    const packsDir = path.join(setStagingDir(set.setCode, stagingRoot), "packs");
+    const packsDir = path.join(
+      setStagingDir(set.setCode, stagingRoot),
+      "packs",
+    );
     if (!existsSync(packsDir)) continue;
     for (const name of readdirSync(packsDir)) {
       if (!name.endsWith(".json")) continue;
@@ -752,8 +759,7 @@ export function ingestDbzcollectionSealedProducts(
         lang: setLang(set, ledger),
         releaseDate: set.setCode === "fr2008" ? "2008-11-01" : "2009-11-19",
         declaredCardCount: null,
-        cardsPerPack:
-          kind === "booster" ? (set.cardsPerBooster ?? null) : null,
+        cardsPerPack: kind === "booster" ? (set.cardsPerBooster ?? null) : null,
         path: row.listingUrl || dbzcSetListingUrl(set.ids, setIdc(set, ledger)),
         artPath,
       });

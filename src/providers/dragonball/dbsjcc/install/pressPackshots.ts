@@ -140,10 +140,7 @@ function rowClaimsFace(row: PressPackshotRow): boolean {
   return !("face" in row && row.face === false);
 }
 
-function installArt(
-  row: PressPackshotRow,
-  staged: string,
-): string {
+function installArt(row: PressPackshotRow, staged: string): string {
   const artName = artFileName(row.host, row.staging);
   const dir = productArtDir(row.slug, row.lang);
   mkdirSync(dir, { recursive: true });
@@ -206,8 +203,7 @@ function mintDeckTemplate(
     cardsPerPack,
     packsContained,
     guaranteedPrints: [],
-    randomPoolScope:
-      kind === "booster" || kind === "display" ? "set" : "none",
+    randomPoolScope: kind === "booster" || kind === "display" ? "set" : "none",
     randomPoolPrints: [],
     declaredCardCount: sibling?.declaredCardCount ?? null,
     setCardCount: sibling?.setCardCount ?? null,

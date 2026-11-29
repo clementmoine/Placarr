@@ -20,9 +20,9 @@ describe("isAllowedRemoteImageProxyTarget", () => {
   });
 
   it("rejects unrelated hosts", () => {
-    expect(
-      isAllowedRemoteImageProxyTarget("https://evil.example/x.jpg"),
-    ).toBe(false);
+    expect(isAllowedRemoteImageProxyTarget("https://evil.example/x.jpg")).toBe(
+      false,
+    );
   });
 
   it("rejects non-HTTPS", () => {

@@ -224,7 +224,9 @@ describe("s3tc helpers", () => {
     expect(s3tcFormatConstant(gl, "COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT")).toBe(
       0x8c4f,
     );
-    expect(s3tcFormatConstant(gl, "COMPRESSED_RGBA_S3TC_DXT5_EXT")).toBe(0x83f3);
+    expect(s3tcFormatConstant(gl, "COMPRESSED_RGBA_S3TC_DXT5_EXT")).toBe(
+      0x83f3,
+    );
   });
 
   it("prefers S3TC upload when GPU + dump + raster sibling are present", () => {
@@ -252,8 +254,7 @@ describe("foilForceRasterOverride", () => {
 
   it("reads localStorage placarrForceFoilRaster=1", () => {
     vi.stubGlobal("localStorage", {
-      getItem: (key: string) =>
-        key === "placarrForceFoilRaster" ? "1" : null,
+      getItem: (key: string) => (key === "placarrForceFoilRaster" ? "1" : null),
     });
     expect(foilForceRasterOverride()).toBe(true);
   });

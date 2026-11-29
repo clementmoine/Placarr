@@ -24,9 +24,7 @@ describe("dbsjcc provider hooks", () => {
     });
     expect(hit?.language).toBe("fr");
     // Print-scoped face role (HTTP resolves disk under cards/{lang|set}/…).
-    expect(hit?.imageUrl).toMatch(
-      /\/prints\/part2-d0172-fr\/(face|thumb)$/,
-    );
+    expect(hit?.imageUrl).toMatch(/\/prints\/part2-d0172-fr\/(face|thumb)$/);
     expect(hit?.imageUrl).not.toMatch(/\/ja\//);
     expect(hit?.title).toBe("Cell");
   });
@@ -117,9 +115,9 @@ describe("dbsjcc provider hooks", () => {
 describe("dbsjcc curated back", () => {
   it("ships FR Shenron + nikita EN/JA sleeves", () => {
     expect(
-      listCuratedBackSources(
-        path.join(dbsJccCuratedDir(), "cards"),
-      ).map((row) => row.destRel),
+      listCuratedBackSources(path.join(dbsJccCuratedDir(), "cards")).map(
+        (row) => row.destRel,
+      ),
     ).toEqual(["back.en.webp", "back.ja.webp", "back.webp"]);
   });
 

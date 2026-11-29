@@ -222,12 +222,7 @@ function withFaceUrl(hit: ClientEmbedHit): ClientIdentifyMatch {
 
 function withProductFaceUrl(hit: ClientProductHit): ClientProductIdentifyMatch {
   const faceUrl = hit.packId
-    ? assetsSealedProductRoleUrl(
-        hit.packId,
-        hit.slug,
-        hit.lang || "fr",
-        "face",
-      )
+    ? assetsSealedProductRoleUrl(hit.packId, hit.slug, hit.lang || "fr", "face")
     : null;
   return {
     productKey: hit.productKey,
@@ -614,7 +609,7 @@ export async function identifyCardBlobClient(
   const matches =
     fused.kind === "product"
       ? []
-      : fused.cards
+      : (fused.cards
           .map((row) => {
             const base = cardMatches.find((m) => m.printKey === row.printKey);
             if (!base) return null;
@@ -624,7 +619,7 @@ export async function identifyCardBlobClient(
               confidence: fused.confidence,
             };
           })
-          .filter(Boolean) as ClientIdentifyMatch[];
+          .filter(Boolean) as ClientIdentifyMatch[]);
 
   const products = fused.products.map((row) => {
     const hit = productHits.find((h) => h.productKey === row.productKey);

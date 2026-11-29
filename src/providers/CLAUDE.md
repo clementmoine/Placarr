@@ -13,14 +13,14 @@ Workflows: `add-provider` skill (metadata / price / retailer), `add-tcg-line` sk
 
 ## Domain notes (read before touching a franchise)
 
-| Area | Docs |
-| ---- | ---- |
-| Naruto (Carddass / CACG, Ranks, Ultra, 疾風伝, Data) | `docs/naruto_carddass_tcg.md`, `docs/naruto_carddass_fr_recovery.md`, `docs/naruto_source_sites_backlog.md`, `naruto/README.md` |
-| Dragon Ball (Masters, Fusion World, JCC, Heroes) | `docs/dragon_ball_super_card_game.md`, `docs/fusion_world_digital.md`, `dragonball/README.md` |
-| Pokémon (TCG Live, TCGdex) | `docs/pokemon_live_rainier.md`, `docs/tcg_support.md`, `pokemon/README.md` |
-| Lorcana | `docs/tcg_support.md` (§6 bis LorcanaJSON pitfalls), `lorcana/README.md` |
-| One Piece | `docs/one_piece_tcg.md` |
-| Sealed products / SKUs | `docs/sealed_product_contents.md`, `docs/sealed_sku_lang_coverage.md` |
-| Catalogue sources still under-used | `docs/catalogue_sources_underexploited.md` |
-| Retailer links, price refresh by stored URL | `docs/provider_external_links.md`, `commerce/README.md` |
-| Supply modes, local corpora (LaunchBox, iCollect, No-Intro) | `docs/provider_supply_modes.md` |
+| Area                                                        | Docs                                                                                                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Naruto (Carddass / CACG, Ranks, Ultra, 疾風伝, Data)        | `docs/naruto_carddass_tcg.md`, `docs/naruto_carddass_fr_recovery.md`, `docs/naruto_source_sites_backlog.md`, `naruto/README.md` |
+| Dragon Ball (Masters, Fusion World, JCC, Heroes)            | `docs/dragon_ball_super_card_game.md`, `docs/fusion_world_digital.md`, `dragonball/README.md`                                   |
+| Pokémon (TCG Live, TCGdex)                                  | `docs/pokemon_live_rainier.md`, `docs/tcg_support.md`, `pokemon/README.md`                                                      |
+| Lorcana                                                     | `docs/tcg_support.md` (§6 bis LorcanaJSON pitfalls), `lorcana/README.md`                                                        |
+| One Piece                                                   | `docs/one_piece_tcg.md`                                                                                                         |
+| Sealed products / SKUs                                      | `docs/sealed_product_contents.md`, `docs/sealed_sku_lang_coverage.md`                                                           |
+| Catalogue sources still under-used                          | `docs/catalogue_sources_underexploited.md`                                                                                      |
+| Retailer links, price refresh by stored URL                 | `docs/provider_external_links.md`, `commerce/README.md`                                                                         |
+| Supply modes, local corpora (LaunchBox, iCollect, No-Intro) | `docs/provider_supply_modes.md`                                                                                                 |

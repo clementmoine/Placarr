@@ -107,9 +107,7 @@ describe("client page import graph", () => {
     (_label, pagePath) => {
       const files = walkValueImports(pagePath);
       const hits = [...files]
-        .filter((f) =>
-          FORBIDDEN_SUFFIXES.some((suffix) => f.endsWith(suffix)),
-        )
+        .filter((f) => FORBIDDEN_SUFFIXES.some((suffix) => f.endsWith(suffix)))
         .map((f) => path.relative(ROOT, f));
       expect(hits).toEqual([]);
     },

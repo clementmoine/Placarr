@@ -97,8 +97,9 @@ export function liveBundleIdToPokemonPrintKey(
 ): string | null {
   const raw = bundleId?.trim() ?? "";
   if (!raw) return null;
-  const match =
-    /^([a-z0-9.-]+)_([a-z]{2,4})_(\d+[a-z]*)(?:_[a-z])?$/i.exec(raw);
+  const match = /^([a-z0-9.-]+)_([a-z]{2,4})_(\d+[a-z]*)(?:_[a-z])?$/i.exec(
+    raw,
+  );
   if (!match) return null;
   const set = preferPokemonCatalogueStem(match[1]!.toLowerCase());
   const number = match[3]!.toLowerCase();
@@ -128,7 +129,9 @@ export function pkmcardsTileToPrintKey(
   // No inventing stems: Live folder when present, else TCGdex set id from the
   // logo index (pbl → me05) so prices still join when the Live dump is pruned.
   const stem =
-    liveStem ?? abbrMap.get(parsed.setAbbr)?.tcgdexId?.trim().toLowerCase() ?? null;
+    liveStem ??
+    abbrMap.get(parsed.setAbbr)?.tcgdexId?.trim().toLowerCase() ??
+    null;
   if (!stem) return null;
   const set = preferPokemonCatalogueStem(stem);
   return buildPrintKey({

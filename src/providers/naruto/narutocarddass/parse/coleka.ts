@@ -340,7 +340,9 @@ export function colekaRampagePrefixToCollector(raw: string): string | null {
   const us = /^(NI|JU|MI)[\s-]*US[\s-]*(\d{2,4})$/i.exec(trimmed);
   if (us) {
     const letter =
-      colekaStorm3_PREFIX_TO_TYPE[us[1]!.toLowerCase() as keyof typeof colekaStorm3_PREFIX_TO_TYPE];
+      colekaStorm3_PREFIX_TO_TYPE[
+        us[1]!.toLowerCase() as keyof typeof colekaStorm3_PREFIX_TO_TYPE
+      ];
     const digits = String(Number.parseInt(us[2]!, 10)).padStart(4, "0");
     return `${letter}us${digits}`;
   }
@@ -357,9 +359,7 @@ export function colekaRampagePrefixToCollector(raw: string): string | null {
   return `${letter}${digits}`;
 }
 
-function cardTypeOfNumber(
-  number: string,
-): ColekaStorm3Card["cardType"] | null {
+function cardTypeOfNumber(number: string): ColekaStorm3Card["cardType"] | null {
   if (/^(?:[njm]us)/i.test(number)) return "mus";
   const letter = number[0]?.toLowerCase();
   if (letter === "n" || letter === "j" || letter === "m" || letter === "c") {

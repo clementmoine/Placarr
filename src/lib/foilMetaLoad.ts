@@ -277,9 +277,7 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
   },
 ];
 
-async function runFoilMetaHydrate(
-  fetchImpl: typeof fetch,
-): Promise<void> {
+async function runFoilMetaHydrate(fetchImpl: typeof fetch): Promise<void> {
   for (const entry of FOIL_META_PACK_HYDRATE) {
     try {
       const res = await fetchImpl(
@@ -290,9 +288,7 @@ async function runFoilMetaHydrate(
         for (const field of entry.apiFields) {
           const value = body[field.field];
           if (value == null) continue;
-          cache()[field.key] = field.asStems
-            ? { stems: value }
-            : value;
+          cache()[field.key] = field.asStems ? { stems: value } : value;
         }
       }
     } catch {
@@ -340,13 +336,11 @@ export async function hydrateFoilMetaFromAssets(
   }
 
   if (!g.__PLACARR_FOIL_META_HYDRATE__) {
-    g.__PLACARR_FOIL_META_HYDRATE__ = runFoilMetaHydrate(fetch).catch(
-      (err) => {
-        // Allow a later mount to retry after a hard failure.
-        g.__PLACARR_FOIL_META_HYDRATE__ = undefined;
-        throw err;
-      },
-    );
+    g.__PLACARR_FOIL_META_HYDRATE__ = runFoilMetaHydrate(fetch).catch((err) => {
+      // Allow a later mount to retry after a hard failure.
+      g.__PLACARR_FOIL_META_HYDRATE__ = undefined;
+      throw err;
+    });
   }
   await g.__PLACARR_FOIL_META_HYDRATE__;
 }

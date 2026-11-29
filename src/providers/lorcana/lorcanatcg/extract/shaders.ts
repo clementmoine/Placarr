@@ -19,14 +19,17 @@ import { LORCANA_UNITY_REVISION } from "@/providers/lorcana/lorcanatcg/extract/u
 /** Golden parity target for ``data/lorcana/foil/shaders/``. */
 export const LORCANA_SHADER_FRAG_COUNT = 58;
 
-function nodeShaderExtract(
-  am: AssetManager,
-): { maps: LorcanaVariantMaps; files: Map<string, string> } {
+function nodeShaderExtract(am: AssetManager): {
+  maps: LorcanaVariantMaps;
+  files: Map<string, string>;
+} {
   const parsed = iterParsedShaders((c) => am.getObjectInfosByClass(c));
   return extractLorcanaShaderFrags(parsed);
 }
 
-export function shadersByPathFromManager(am: AssetManager): Map<string, string> {
+export function shadersByPathFromManager(
+  am: AssetManager,
+): Map<string, string> {
   const shadersByPath = new Map<string, string>();
   for (const info of am.getObjectInfosByClass("Shader")) {
     try {

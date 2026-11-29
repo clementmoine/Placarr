@@ -34,7 +34,9 @@ export function matchSealedProductsAssetRest(
 ): { slug: string; lang: string; role: AssetsSealedProductRole } | null {
   if (rest[0] !== "products" || rest.length !== 4) return null;
   const slug = decodeURIComponent(rest[1] ?? "").trim();
-  const lang = decodeURIComponent(rest[2] ?? "").trim().toLowerCase();
+  const lang = decodeURIComponent(rest[2] ?? "")
+    .trim()
+    .toLowerCase();
   const roleRaw = (rest[3] ?? "").trim().toLowerCase();
   if (!safeSegment(slug) || !safeSegment(lang) || !ROLE_RE.test(roleRaw)) {
     return null;
@@ -82,8 +84,7 @@ export function resolveSealedProductFace(input: {
   if (!slug) return null;
   const lang =
     resolveSealedLang({ lang: input.lang, slug })?.trim().toLowerCase() || "fr";
-  const productsDir =
-    input.productsDir ?? packSealedProductsDir(input.packId);
+  const productsDir = input.productsDir ?? packSealedProductsDir(input.packId);
   const dir = path.join(productsDir, slug, lang);
   if (!existsSync(dir)) return null;
 
@@ -105,4 +106,3 @@ export function resolveSealedProductFace(input: {
     disk: { slug, lang },
   };
 }
-

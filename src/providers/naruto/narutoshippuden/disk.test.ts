@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { curatedCardsDir, listCuratedBackSources } from "@/providers/shared/curatedCardsInstall";
+import {
+  curatedCardsDir,
+  listCuratedBackSources,
+} from "@/providers/shared/curatedCardsInstall";
 import { narutoShippudenEffectPack } from "@/effects/narutoshippuden";
-import { narutoShippudenAssetsCardUrl, narutoShippudenCuratedDir, normalizeShippudenDiskId } from "./assets";
+import {
+  narutoShippudenAssetsCardUrl,
+  narutoShippudenCuratedDir,
+  normalizeShippudenDiskId,
+} from "./assets";
 
 // —— assets ——
 {
@@ -24,14 +31,15 @@ import { narutoShippudenAssetsCardUrl, narutoShippudenCuratedDir, normalizeShipp
     it("joins set/lang/diskId — matching packCardDir on disk", () => {
       expect(
         narutoShippudenAssetsCardUrl("gaku", "0038", "ja", "art.suruga.jpg"),
-      ).toBe(
-        "/assets/naruto/shippuden/cards/ja/gaku/gaku0038/art.suruga.jpg",
-      );
+      ).toBe("/assets/naruto/shippuden/cards/ja/gaku/gaku0038/art.suruga.jpg");
       expect(
-        narutoShippudenAssetsCardUrl("gaku", "gaku0038", "ja", "art.suruga.jpg"),
-      ).toBe(
-        "/assets/naruto/shippuden/cards/ja/gaku/gaku0038/art.suruga.jpg",
-      );
+        narutoShippudenAssetsCardUrl(
+          "gaku",
+          "gaku0038",
+          "ja",
+          "art.suruga.jpg",
+        ),
+      ).toBe("/assets/naruto/shippuden/cards/ja/gaku/gaku0038/art.suruga.jpg");
     });
   });
 }
@@ -49,8 +57,6 @@ import { narutoShippudenAssetsCardUrl, narutoShippudenCuratedDir, normalizeShipp
    * - nommé `back.png`, il produisait `back.webp`, que rien ne lit — les dos sont
    *   servis par langue et ce jeu n'existe qu'en japonais.
    */
-
-
 
   describe("verso curé du 疾風伝", () => {
     const cards = curatedCardsDir(narutoShippudenCuratedDir());

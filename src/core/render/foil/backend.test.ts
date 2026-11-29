@@ -180,9 +180,9 @@ describe("cssFinishResolveKey", () => {
   });
 
   it("keeps the leaf when no peeler is available", () => {
-    expect(
-      cssFinishResolveKey({ materialName: "PikachuFoil" }),
-    ).toBe("PikachuFoil");
+    expect(cssFinishResolveKey({ materialName: "PikachuFoil" })).toBe(
+      "PikachuFoil",
+    );
   });
 });
 

@@ -36,7 +36,11 @@ import {
   type DriveFolderEntry,
 } from "./parse/catalogues";
 import { harvestBandaiPackshots } from "@/providers/naruto/shared/bandaiPackshots";
-import { volumeNumber, volumeOfficialProducts, volumeProductFormat } from "./sealed";
+import {
+  volumeNumber,
+  volumeOfficialProducts,
+  volumeProductFormat,
+} from "./sealed";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
 export { NARUTO_STAGING_DRIVE };
@@ -50,7 +54,6 @@ const tvtokyo = readNarutoCarddassSyncedSource("tvtokyo-goods.json");
 const official = readNarutoCarddassSyncedSource(
   "carddass-official-products.json",
 );
-
 
 // ─── shared helpers ─────────────────────────────────────────────────────
 
@@ -154,7 +157,9 @@ async function tryDownload(
 function selectCarddasVolumeFaceTargets(
   opts: HarvestCarddasVolumeFacesOptions,
 ): CarddasJpVol1FaceTarget[] {
-  const setCodes = opts.setCodes?.map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const setCodes = opts.setCodes
+    ?.map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
   const numbers = new Set(
     (opts.numbers ?? []).map((n) => n.trim().toLowerCase()).filter(Boolean),
   );
@@ -786,7 +791,11 @@ async function main(): Promise<void> {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes("--product-packshots")) {
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) &&
+  process.argv.includes("--product-packshots")
+) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

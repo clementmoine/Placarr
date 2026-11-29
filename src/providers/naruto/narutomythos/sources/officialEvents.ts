@@ -11,10 +11,7 @@ import path from "node:path";
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 import type { MetadataFact } from "@/types/metadataProvider";
 
-import {
-  NARUTO_MYTHOS_PROVIDER_ID,
-  narutoMythosCuratedDir,
-} from "../pack";
+import { NARUTO_MYTHOS_PROVIDER_ID, narutoMythosCuratedDir } from "../pack";
 
 export const OFFICIAL_EVENTS_DIG_FILE = "official-events.json";
 
@@ -78,9 +75,7 @@ const TIER_FR: Record<string, string> = {
 };
 
 let digCache: MythosOfficialEventsDig | null | undefined;
-let factsByPrint:
-  | Map<string, MetadataFact[]>
-  | undefined;
+let factsByPrint: Map<string, MetadataFact[]> | undefined;
 
 export function resetMythosOfficialEventsCache(): void {
   digCache = undefined;
@@ -143,10 +138,7 @@ function formatEventFactValue(
   const when =
     event.dateStart && event.dateEnd && event.dateStart !== event.dateEnd
       ? `${event.dateStart} → ${event.dateEnd}`
-      : event.dateStart ||
-        event.dateLabel?.fr ||
-        event.dateLabel?.en ||
-        null;
+      : event.dateStart || event.dateLabel?.fr || event.dateLabel?.en || null;
   const place = event.location?.filter(Boolean).slice(0, 2).join(" · ") || null;
   const tier = tierLabel(reward.tier);
   const parts = [

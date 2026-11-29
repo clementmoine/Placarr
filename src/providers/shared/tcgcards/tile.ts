@@ -46,8 +46,7 @@ export function dbscardsSlugToPrintRef(slug: string): string | null {
   /*
     Lorcana: `223-204-fr-12-jessie-…` → set 12, number 223 → `12-223`.
   */
-  const lorcana =
-    /^(\d+)-\d+-(?:fr|en|de|it|es|pt)-(\d+)-/i.exec(trimmed);
+  const lorcana = /^(\d+)-\d+-(?:fr|en|de|it|es|pt)-(\d+)-/i.exec(trimmed);
   if (lorcana) {
     return `${lorcana[2]!.toLowerCase()}-${lorcana[1]!.toLowerCase()}`;
   }
@@ -66,8 +65,7 @@ export function dbscardsSlugToPrintRef(slug: string): string | null {
   /*
     Yu-Gi-Oh: `cyac-fr042-str-…` → `cyac-fr042` (set + locale+number).
   */
-  const ygo =
-    /^([a-z0-9]+)-((?:fr|en|de|it)\d{3,})(?:-|$)/i.exec(trimmed);
+  const ygo = /^([a-z0-9]+)-((?:fr|en|de|it)\d{3,})(?:-|$)/i.exec(trimmed);
   if (ygo) {
     return `${ygo[1]!.toLowerCase()}-${ygo[2]!.toLowerCase()}`;
   }
@@ -265,8 +263,7 @@ function parseTile(itemId: string, body: string): DbscardsTile | null {
     ? `${lorcanaTitle[2]!}-${lorcanaTitle[1]!}`
     : null;
   const ygoSku = YGO_SKU_FROM_TITLE.exec(body)?.[1]?.toUpperCase() ?? null;
-  const sku =
-    bandaiSku ?? pokeSku ?? pokeSkuFromSlug ?? lorcanaSku ?? ygoSku;
+  const sku = bandaiSku ?? pokeSku ?? pokeSkuFromSlug ?? lorcanaSku ?? ygoSku;
   const nameMatch = NAME.exec(body);
   const priceText = (() => {
     const match = PRICE.exec(body);

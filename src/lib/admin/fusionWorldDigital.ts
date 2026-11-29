@@ -50,12 +50,19 @@ export function defaultFusionWorldRoot(): string {
   );
 }
 
-export function fusionWorldCardVariant(fileName: string): FusionWorldCardVariant | null {
+export function fusionWorldCardVariant(
+  fileName: string,
+): FusionWorldCardVariant | null {
   const match = /^packdata_assets_card_series_.+\.bundle$/.exec(fileName);
   if (!match) return null;
   const stem = fileName.slice(0, -".bundle".length);
   if (stem.endsWith("_superpara")) return "superpara";
-  if (stem.endsWith("_para") || stem.includes("_para_") || stem.includes("_para")) return "para";
+  if (
+    stem.endsWith("_para") ||
+    stem.includes("_para_") ||
+    stem.includes("_para")
+  )
+    return "para";
   if (stem.includes("_front")) return "front";
   return "plain";
 }

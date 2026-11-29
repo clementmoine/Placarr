@@ -42,9 +42,8 @@ describe("carddass curated documents", () => {
   });
 
   it("stages curated/documents binaries under sources/curated-documents", async () => {
-    const { stageCarddassCuratedDocumentFiles: stage } = await import(
-      "./documents"
-    );
+    const { stageCarddassCuratedDocumentFiles: stage } =
+      await import("./documents");
     const report = stage();
     expect(report.staged).toEqual(
       expect.arrayContaining([
@@ -63,7 +62,9 @@ describe("carddass curated documents", () => {
 
   it("keeps hand-made poster PNGs committed under curated/documents", () => {
     const dir = path.join(CURATED_DIR, "documents");
-    const names = readdirSync(dir).filter((n) => n.endsWith(".png")).sort();
+    const names = readdirSync(dir)
+      .filter((n) => n.endsWith(".png"))
+      .sort();
     expect(names).toEqual(["poster_s5_back.png", "poster_s5_face.png"]);
   });
 });

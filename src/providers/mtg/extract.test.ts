@@ -45,8 +45,6 @@ describe("selectMtgSteps", () => {
   });
 
   it("does not add faces when --offline", () => {
-    expect(selectMtgSteps(["--offline", "--mtgcards-faces"])).toEqual([
-      "seed",
-    ]);
+    expect(selectMtgSteps(["--offline", "--mtgcards-faces"])).toEqual(["seed"]);
   });
 });

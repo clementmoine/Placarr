@@ -1172,10 +1172,7 @@ describe("attachmentDisplayScore", () => {
       metrics,
       { expectedCoverAspectRatio: 1 },
     );
-    expect(ranked.map((a) => a.url)).toEqual([
-      squareLd.url,
-      tallPoster.url,
-    ]);
+    expect(ranked.map((a) => a.url)).toEqual([squareLd.url, tallPoster.url]);
     const squareScore = explainAttachmentScoreForDisplay(
       squareLd,
       metrics.get(squareLd.url),
@@ -1188,7 +1185,9 @@ describe("attachmentDisplayScore", () => {
     );
     expect(squareScore.score).toBeGreaterThan(tallScore.score);
     expect(
-      tallScore.signals.some((s) => s.includes("tall portrait vs square shelf")),
+      tallScore.signals.some((s) =>
+        s.includes("tall portrait vs square shelf"),
+      ),
     ).toBe(true);
   });
 
@@ -1246,11 +1245,9 @@ describe("attachmentDisplayScore", () => {
       [squareCd.url, { width: 801, height: 801 }],
       [tallHiRes.url, { width: 1280, height: 1882 }],
     ]);
-    const ranked = rankCoverGalleryAttachments(
-      [tallHiRes, squareCd],
-      metrics,
-      { expectedCoverAspectRatio: 1 },
-    );
+    const ranked = rankCoverGalleryAttachments([tallHiRes, squareCd], metrics, {
+      expectedCoverAspectRatio: 1,
+    });
     expect(ranked[0]?.url).toBe(squareCd.url);
   });
 
@@ -1304,11 +1301,9 @@ describe("attachmentDisplayScore", () => {
       [back.url, { width: 800, height: 800 }],
       [spine.url, { width: 200, height: 800 }],
     ]);
-    const ranked = rankCoverGalleryAttachments(
-      [back, spine, front],
-      metrics,
-      { expectedCoverAspectRatio: 1 },
-    );
+    const ranked = rankCoverGalleryAttachments([back, spine, front], metrics, {
+      expectedCoverAspectRatio: 1,
+    });
     expect(ranked.map((a) => a.url)).toEqual([front.url, back.url]);
     expect(ranked).not.toContainEqual(spine);
   });
@@ -1340,7 +1335,9 @@ describe("attachmentDisplayScore", () => {
     );
     const urls = ranked.map((attachment) => attachment.url);
     expect(urls.indexOf(frBack.url)).toBeGreaterThan(urls.indexOf(frFront.url));
-    expect(urls.indexOf(frBack.url)).toBeLessThan(urls.indexOf(worldPosters[0]!.url));
+    expect(urls.indexOf(frBack.url)).toBeLessThan(
+      urls.indexOf(worldPosters[0]!.url),
+    );
   });
 
   it("keeps LaunchBox disc/back/spine when reordering for persist", () => {

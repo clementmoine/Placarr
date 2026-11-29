@@ -94,7 +94,9 @@ describe("alamedyangFaceUrl", () => {
 
 describe("fillAlamedyangJaFaces", () => {
   it("writes art.alamedyang.jpg via unique dexLevel match", async () => {
-    const cardsRoot = mkdtempSync(path.join(os.tmpdir(), "placarr-alamedyang-"));
+    const cardsRoot = mkdtempSync(
+      path.join(os.tmpdir(), "placarr-alamedyang-"),
+    );
     roots.push(cardsRoot);
     const jpg = Buffer.from([0xff, 0xd8, 0xff, ...Array(1200).fill(1)]);
     const report = await fillAlamedyangJaFaces({
@@ -128,7 +130,9 @@ describe("fillAlamedyangJaFaces", () => {
   });
 
   it("writes via localPad for vs1", async () => {
-    const cardsRoot = mkdtempSync(path.join(os.tmpdir(), "placarr-alamedyang-"));
+    const cardsRoot = mkdtempSync(
+      path.join(os.tmpdir(), "placarr-alamedyang-"),
+    );
     roots.push(cardsRoot);
     const jpg = Buffer.from([0xff, 0xd8, 0xff, ...Array(1200).fill(2)]);
     const report = await fillAlamedyangJaFaces({
@@ -143,8 +147,7 @@ describe("fillAlamedyangJaFaces", () => {
         },
       ],
       fetchIndex: async () => `<a href="001.jpg">001.jpg</a>`,
-      downloadImage: async (url) =>
-        url.endsWith("/vs/001.jpg") ? jpg : null,
+      downloadImage: async (url) => (url.endsWith("/vs/001.jpg") ? jpg : null),
     });
     expect(report.written).toBe(1);
     expect(
@@ -155,7 +158,9 @@ describe("fillAlamedyangJaFaces", () => {
   });
 
   it("counts unmapped when dex has multiple archive files", async () => {
-    const cardsRoot = mkdtempSync(path.join(os.tmpdir(), "placarr-alamedyang-"));
+    const cardsRoot = mkdtempSync(
+      path.join(os.tmpdir(), "placarr-alamedyang-"),
+    );
     roots.push(cardsRoot);
     const report = await fillAlamedyangJaFaces({
       cardsRoot,

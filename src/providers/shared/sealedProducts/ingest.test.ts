@@ -31,9 +31,15 @@ describe("sealedPriceCentsFromShop", () => {
   });
 
   it("ignores non-EUR and empty prices", () => {
-    expect(sealedPriceCentsFromShop({ price: "4.90", currency: "USD" })).toBeNull();
-    expect(sealedPriceCentsFromShop({ price: null, currency: "EUR" })).toBeNull();
-    expect(sealedPriceCentsFromShop({ price: "0", currency: "EUR" })).toBeNull();
+    expect(
+      sealedPriceCentsFromShop({ price: "4.90", currency: "USD" }),
+    ).toBeNull();
+    expect(
+      sealedPriceCentsFromShop({ price: null, currency: "EUR" }),
+    ).toBeNull();
+    expect(
+      sealedPriceCentsFromShop({ price: "0", currency: "EUR" }),
+    ).toBeNull();
   });
 });
 
@@ -257,9 +263,7 @@ describe("sealed lang", () => {
     expect(
       inferSealedLangFromSlug("display-24-boosters-set-8-le-regne-de-jafar"),
     ).toBeNull();
-    expect(
-      resolveSealedLang({ lang: "EN", slug: "booster-woody" }),
-    ).toBe("en");
+    expect(resolveSealedLang({ lang: "EN", slug: "booster-woody" })).toBe("en");
     expect(
       resolveSealedLang({ lang: null, slug: "en-floodborn-booster" }),
     ).toBe("en");
@@ -268,9 +272,9 @@ describe("sealed lang", () => {
 
 describe("sealed ingest", () => {
   it("builds a product key that is not a printKey", () => {
-    expect(sealedProductKey("dragonball/cg", "sd23-starter-deck-final-radiance")).toBe(
-      "dragonball/cg::sd23-starter-deck-final-radiance",
-    );
+    expect(
+      sealedProductKey("dragonball/cg", "sd23-starter-deck-final-radiance"),
+    ).toBe("dragonball/cg::sd23-starter-deck-final-radiance");
   });
 
   it("round-trips a Bandai collector ref and leaves a shop ref alone", () => {
@@ -769,10 +773,7 @@ describe("sealed ingest", () => {
 });
 
 describe("backfillPacksBySetFromGuaranteedProducts", () => {
-  function booster(
-    slug: string,
-    catalogueSetId: string,
-  ): SealedProductEntry {
+  function booster(slug: string, catalogueSetId: string): SealedProductEntry {
     return {
       path: `/products/boosters/${slug}`,
       slug,

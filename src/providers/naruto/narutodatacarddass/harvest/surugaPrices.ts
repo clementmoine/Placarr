@@ -14,7 +14,10 @@ import {
   type SurugaYenListing,
 } from "@/providers/naruto/shared/surugaYenPrices";
 
-import { NARUTO_DATA_CARDDASS_PACK_ID, NARUTO_DATA_CARDDASS_PRINT_GAME } from "../pack";
+import {
+  NARUTO_DATA_CARDDASS_PACK_ID,
+  NARUTO_DATA_CARDDASS_PRINT_GAME,
+} from "../pack";
 import {
   loadSurugaDataCarddassCuratedListings,
   type SurugaDataCarddassListing,

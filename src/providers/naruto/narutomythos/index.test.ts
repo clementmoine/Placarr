@@ -31,18 +31,18 @@ import { narutoMythosCuratedDir } from "./pack";
   describe("narutomythos curated back", () => {
     it("ships an attested pack back from narutotcgmythos.com", () => {
       expect(
-        listCuratedBackSources(path.join(narutoMythosCuratedDir(), "cards")).map(
-          (row) => row.destRel,
-        ),
+        listCuratedBackSources(
+          path.join(narutoMythosCuratedDir(), "cards"),
+        ).map((row) => row.destRel),
       ).toEqual(["back.webp"]);
     });
 
     it("registers a catalogue-only effect pack with house holo flare", () => {
       expect(narutoMythosEffectPack.id).toBe("naruto-mythos");
       expect(narutoMythosEffectPack.listMaterials()).toEqual(["holo"]);
-      expect(narutoMythosEffectPack.resolveCss("holo", null).finishShaderId).toBe(
-        "flare",
-      );
+      expect(
+        narutoMythosEffectPack.resolveCss("holo", null).finishShaderId,
+      ).toBe("flare");
       expect(narutoMythosEffectPack.resolveMaterial("foil", null)).toBeNull();
       expect(narutoMythosEffectPack.fallbackFoilMaskUrl).toContain(
         "full_foil_mask",

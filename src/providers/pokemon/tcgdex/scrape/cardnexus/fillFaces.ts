@@ -18,10 +18,7 @@ import {
   resolvePokemonArtFilename,
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
-import {
-  syncTcgdexPrintAssetsFromDisk,
-  tcgdexDbPath,
-} from "../../indexStore";
+import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
 
 export type PokemonCardnexusFillReport = CardnexusFaceFillReport & {
   assetsSynced: number;
@@ -64,7 +61,10 @@ export function listPokemonCardnexusGapTargets(opts?: {
         ORDER BY t.lang, p.set_id, p.local_id
         `,
       )
-      .all(...langs, ...(opts?.setIds ?? []).map((s) => s.toLowerCase())) as Array<{
+      .all(
+        ...langs,
+        ...(opts?.setIds ?? []).map((s) => s.toLowerCase()),
+      ) as Array<{
       printKey: string;
       setId: string;
       localId: string;

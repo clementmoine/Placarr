@@ -26,10 +26,9 @@ export function decorateMtgCandidate(
   const finishes = finishesCache[base.printKey];
   const plain = finishes?.filter((f) => f === "nonfoil") ?? [];
   const lang = (row?.lang ?? base.language ?? "en").trim().toLowerCase();
-  const remote =
-    !base.imageUrl
-      ? resolveMtgArtUrl(loadMtgArtUrlMap(), base.printKey, lang)
-      : null;
+  const remote = !base.imageUrl
+    ? resolveMtgArtUrl(loadMtgArtUrlMap(), base.printKey, lang)
+    : null;
   return {
     ...base,
     ...(finishes?.length ? { finishes } : {}),

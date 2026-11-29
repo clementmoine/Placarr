@@ -700,8 +700,8 @@ function MaterialTile({
             : // WebGL leaf (Frost / Live dump): do not borrow another pack's
               // catalogue finish — that routed Unity tiles through house flare.
               material
-                ? null
-                : (own?.finish ?? materialName))
+              ? null
+              : (own?.finish ?? materialName))
         }
         sealedBag={sealedBag}
         // Only pass varnish from the material under test — not from a random
@@ -813,9 +813,7 @@ function SimeyIsoCompareRow({
     <div className="flex flex-col gap-3">
       {target ? (
         <p className="mx-auto max-w-3xl text-center text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">
-            {target.stem}.css
-          </span>
+          <span className="font-medium text-foreground">{target.stem}.css</span>
           {" · "}
           {target.demoPick}
           {" · "}
@@ -905,8 +903,7 @@ export function FoilPlayroom({
   const packs = listEffectPacks();
   const packFromUrl =
     resolveCataloguePackId(searchParams.get("pack")) ?? CATALOGUE_PACKS[0]!.id;
-  const cataloguePackId: CataloguePackId =
-    cataloguePackIdProp ?? packFromUrl;
+  const cataloguePackId: CataloguePackId = cataloguePackIdProp ?? packFromUrl;
   /** URL still on the previous pack while the parent already switched. */
   const urlPackInSync = packFromUrl === cataloguePackId;
   const catalogueInfo =
@@ -1459,30 +1456,30 @@ export function FoilPlayroom({
                       */
                       const stacked = focusedArts.length > 1;
                       return (
-                      <div
-                        key={
-                          art?.bundleId ??
-                          art?.imageUrl ??
-                          `${focusedMaterial}:face-${artIndex}`
-                        }
-                        className={
-                          stacked
-                            ? "flex w-full shrink-0 flex-col items-center gap-2"
-                            : "flex min-h-0 w-full flex-1 flex-col items-center gap-2"
-                        }
-                      >
-                        <MaterialTile
-                          key={`${pack?.id ?? packId}:${focusedMaterial}:${art?.bundleId ?? artIndex}`}
-                          packId={pack?.id ?? packId}
-                          materialName={focusedMaterial!}
-                          samples={samples}
-                          backend={backend}
-                          tilt={tilt}
-                          locale={locale}
-                          size={stacked ? "stack" : "focus"}
-                          packArt={art}
-                        />
-                      </div>
+                        <div
+                          key={
+                            art?.bundleId ??
+                            art?.imageUrl ??
+                            `${focusedMaterial}:face-${artIndex}`
+                          }
+                          className={
+                            stacked
+                              ? "flex w-full shrink-0 flex-col items-center gap-2"
+                              : "flex min-h-0 w-full flex-1 flex-col items-center gap-2"
+                          }
+                        >
+                          <MaterialTile
+                            key={`${pack?.id ?? packId}:${focusedMaterial}:${art?.bundleId ?? artIndex}`}
+                            packId={pack?.id ?? packId}
+                            materialName={focusedMaterial!}
+                            samples={samples}
+                            backend={backend}
+                            tilt={tilt}
+                            locale={locale}
+                            size={stacked ? "stack" : "focus"}
+                            packArt={art}
+                          />
+                        </div>
                       );
                     },
                   )}

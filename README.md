@@ -40,17 +40,17 @@ default and the file documents each one next to its value.
 
 What you may actually want to change:
 
-| Variable                            | Default                    | Why you would touch it                                                                                                                  |
-| ----------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `ADMIN_PASSWORD` | `admin` | **Change before exposing an instance** — unlocks write access; browsing is public. |
-| `BYPARR_URL`                        | unset                      | Enables Cloudflare-protected retailers (Byparr sidecar). `FLARESOLVERR_URL` still works as a legacy alias.                              |
-| `WORKER_CONCURRENCY`                | `6`                        | Jobs the `pnpm worker` process runs at once. Automatically capped to 3 when Byparr is configured — one browser, one serial queue.       |
-| `BACKGROUND_IO_CONCURRENCY`         | `4`                        | In-process work the Next server does itself (a separate pool from the worker).                                                          |
-| `BACKGROUND_CPU_CONCURRENCY`        | `2`                        | Image localization (`sharp`). Raise only if the host has cores to spare.                                                                |
-| `PRISMA_PG_POOL_MAX`                | `10`                       | Connections per process. Keep (processes × pool) under Postgres `max_connections`.                                                      |
-| `PRISMA_PG_CONNECT_TIMEOUT_MS`      | `15000`                    | Wait for a free pool client (enrich fans out many durable-evidence reads).                                                              |
-| `DATABASE_URL` host                 | `127.0.0.1`                | Prefer over `localhost` — compose binds IPv4 loopback only.                                                                             |
-| Provider API keys                   | unset                      | Each missing key simply disables that provider (shown as `blocked` in the admin). Sign-up URL next to each key in `.env.example`.                                                    |
+| Variable                       | Default     | Why you would touch it                                                                                                            |
+| ------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `ADMIN_PASSWORD`               | `admin`     | **Change before exposing an instance** — unlocks write access; browsing is public.                                                |
+| `BYPARR_URL`                   | unset       | Enables Cloudflare-protected retailers (Byparr sidecar). `FLARESOLVERR_URL` still works as a legacy alias.                        |
+| `WORKER_CONCURRENCY`           | `6`         | Jobs the `pnpm worker` process runs at once. Automatically capped to 3 when Byparr is configured — one browser, one serial queue. |
+| `BACKGROUND_IO_CONCURRENCY`    | `4`         | In-process work the Next server does itself (a separate pool from the worker).                                                    |
+| `BACKGROUND_CPU_CONCURRENCY`   | `2`         | Image localization (`sharp`). Raise only if the host has cores to spare.                                                          |
+| `PRISMA_PG_POOL_MAX`           | `10`        | Connections per process. Keep (processes × pool) under Postgres `max_connections`.                                                |
+| `PRISMA_PG_CONNECT_TIMEOUT_MS` | `15000`     | Wait for a free pool client (enrich fans out many durable-evidence reads).                                                        |
+| `DATABASE_URL` host            | `127.0.0.1` | Prefer over `localhost` — compose binds IPv4 loopback only.                                                                       |
+| Provider API keys              | unset       | Each missing key simply disables that provider (shown as `blocked` in the admin). Sign-up URL next to each key in `.env.example`. |
 
 Provider credentials are all optional and all free tiers. A provider without its
 key reports as `blocked` and is skipped at runtime rather than failing a scan.

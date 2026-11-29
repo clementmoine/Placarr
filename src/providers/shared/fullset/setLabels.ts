@@ -10,10 +10,7 @@ import {
 } from "@/providers/shared/sealedProducts/productsSqlite";
 
 import { fullsetSetsLedgerReadPath } from "./harvestSets";
-import {
-  normalizeFullsetSetRef,
-  type FullsetSetsLedger,
-} from "./parseSets";
+import { normalizeFullsetSetRef, type FullsetSetsLedger } from "./parseSets";
 
 export const FULLSET_SET_LABELS_DOC_KEY = "fullset-set-labels";
 

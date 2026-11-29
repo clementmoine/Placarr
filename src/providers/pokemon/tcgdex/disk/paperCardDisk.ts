@@ -78,10 +78,7 @@ export function resolvePokemonCatalogueArtFilename(opts: {
   localId: string;
   cardsRoot?: string;
 }): string | null {
-  const paper = resolvePokemonArtFilename(
-    pokemonPaperCardDir(opts),
-    opts.lang,
-  );
+  const paper = resolvePokemonArtFilename(pokemonPaperCardDir(opts), opts.lang);
   if (paper) return paper;
   return resolvePokemonArtFilename(pokemonLiveCardDir(opts), opts.lang);
 }

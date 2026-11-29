@@ -32,9 +32,7 @@ type McdoSetTarget = {
 };
 
 /** Unique McDo set ids from PokéCardex ledger + pokemontcg.io stems. */
-export function tcgdexMcdoPriceTargets(
-  ledgerPath?: string,
-): McdoSetTarget[] {
+export function tcgdexMcdoPriceTargets(ledgerPath?: string): McdoSetTarget[] {
   const bySet = new Map<string, McdoSetTarget>();
   for (const campaign of loadPokecardexMcdoLedger(ledgerPath).campaigns) {
     const setId = campaign.setId.trim().toLowerCase();

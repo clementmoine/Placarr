@@ -25,10 +25,7 @@ import { parseMaterialName } from "./resolveMaterial";
  * recipe `lava` sat unused. Parity tests prove the declarations; this proves
  * the wire from material name → look id.
  */
-const MANIFEST = path.join(
-  process.cwd(),
-  "data/lorcana/foil/manifest.json",
-);
+const MANIFEST = path.join(process.cwd(), "data/lorcana/foil/manifest.json");
 
 function dumpedMaterialNames(): string[] {
   const raw = JSON.parse(readFileSync(MANIFEST, "utf8")) as Record<

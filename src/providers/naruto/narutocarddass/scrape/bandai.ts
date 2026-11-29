@@ -6,7 +6,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { dataRoot } from "@/lib/runtimeData";
 import { NARUTO_PACK_ID } from "../indexStore";
-import { parseBandaicgAssetPath, parseCarddasJpAssetPath } from "../parse/bandai";
+import {
+  parseBandaicgAssetPath,
+  parseCarddasJpAssetPath,
+} from "../parse/bandai";
 import { ScrapeNarutoOptions } from "./scrapeCards";
 import {
   dedupeLatest,
@@ -135,7 +138,11 @@ async function sweepEn(): Promise<{
   const merged = dedupeLatest([...siteRows, ...imageRows]);
   const byRel = new Map<string, MirrorHit>();
   for (const row of merged) {
-    const hit = bandaicgCards_toMirrorHit(row.timestamp, row.original, row.mimetype);
+    const hit = bandaicgCards_toMirrorHit(
+      row.timestamp,
+      row.original,
+      row.mimetype,
+    );
     if (!hit) continue;
     const prev = byRel.get(hit.relPath);
     if (!prev || hit.timestamp > prev.timestamp) byRel.set(hit.relPath, hit);
@@ -363,7 +370,11 @@ async function sweepJp(): Promise<{
   for (const row of primary) {
     const key = narutoPathKey(row.original);
     if (key) primaryKeys.add(key);
-    const hit = carddasJp_toMirrorHit(row.timestamp, row.original, row.mimetype);
+    const hit = carddasJp_toMirrorHit(
+      row.timestamp,
+      row.original,
+      row.mimetype,
+    );
     if (!hit) continue;
     const prev = byRel.get(hit.relPath);
     if (!prev || hit.timestamp > prev.timestamp) byRel.set(hit.relPath, hit);
@@ -373,7 +384,11 @@ async function sweepJp(): Promise<{
   for (const row of alias) {
     const key = narutoPathKey(row.original);
     if (key && primaryKeys.has(key)) continue;
-    const hit = carddasJp_toMirrorHit(row.timestamp, row.original, row.mimetype);
+    const hit = carddasJp_toMirrorHit(
+      row.timestamp,
+      row.original,
+      row.mimetype,
+    );
     if (!hit) continue;
     aliasExtra += 1;
     const prev = byRel.get(hit.relPath);

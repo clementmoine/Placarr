@@ -11,9 +11,9 @@ import {
 describe("applyResolvedTitle", () => {
   it("writes attested names without provenance", () => {
     const files = {};
-    expect(
-      applyResolvedTitle(files, { kind: "attested", name: "Ariel" }),
-    ).toBe(true);
+    expect(applyResolvedTitle(files, { kind: "attested", name: "Ariel" })).toBe(
+      true,
+    );
     expect(files).toEqual({ name: "Ariel" });
   });
 
@@ -93,7 +93,7 @@ describe("attachTitlesToCardsIndex", () => {
       pack: "demo",
       generatedAt: "2026-01-01T00:00:00.000Z",
       cards: {
-        "sv1_fr_019": {
+        sv1_fr_019: {
           set: "sv1",
           card: "019",
           langs: { fr: { art: "art.webp" } },

@@ -29,9 +29,11 @@ import {
     it("indexes hitmarket images by rarity folder", () => {
       const rows = parseAlertehitImages(js);
       expect(rows.length).toBeGreaterThan(1600);
-      expect(rows.some((r) => r.faceUrl.includes("naruto.hitmarket.fr/UR/NRSS-UR-001.webp"))).toBe(
-        true,
-      );
+      expect(
+        rows.some((r) =>
+          r.faceUrl.includes("naruto.hitmarket.fr/UR/NRSS-UR-001.webp"),
+        ),
+      ).toBe(true);
     });
 
     it("enriches merged rows with short-ref hitmarket URLs", () => {
@@ -59,9 +61,11 @@ import {
       };
       const enriched = enrichChecklistWithAlertehitFaces(base, index);
       const card = enriched.sets[0]?.cards[0];
-      expect(card?.faceUrlAlternates?.some((u) => u.includes("hitmarket.fr/SP/SP-2.webp"))).toBe(
-        true,
-      );
+      expect(
+        card?.faceUrlAlternates?.some((u) =>
+          u.includes("hitmarket.fr/SP/SP-2.webp"),
+        ),
+      ).toBe(true);
     });
   });
 }
@@ -84,7 +88,12 @@ import {
 
     it("builds a checklist set for Earth Scroll 1", () => {
       const sets = parseNarutodbSetsJson([
-        { id: "NREA01", name: "Earth Scroll", subtitle: "Series 1", total_cards: 132 },
+        {
+          id: "NREA01",
+          name: "Earth Scroll",
+          subtitle: "Series 1",
+          total_cards: 132,
+        },
       ]);
       const cards = parseNarutodbCardsJson([
         {
@@ -186,7 +195,9 @@ import {
 {
   describe("capsulecorpgearParse", () => {
     it("decodes base64 card fields", () => {
-      expect(decodeCapsulecorpField("TmFydXRvIFV6dW1ha2k=")).toBe("Naruto Uzumaki");
+      expect(decodeCapsulecorpField("TmFydXRvIFV6dW1ha2k=")).toBe(
+        "Naruto Uzumaki",
+      );
       expect(decodeCapsulecorpField("VDRXOA==")).toBe("T4W8");
     });
 
@@ -202,7 +213,9 @@ import {
       const t4w8 = ledger.sets.find((s) => s.code === "t4w8");
       const boruto = t4w8?.cards.find((c) => c.number === "nrz08.asp.001");
       expect(boruto?.name).toMatch(/Naruto|Sasuke/i);
-      expect(boruto?.faceUrl).toContain("capsulecorpgear.com/wp-content/uploads/");
+      expect(boruto?.faceUrl).toContain(
+        "capsulecorpgear.com/wp-content/uploads/",
+      );
     });
 
     it("dedupes reprints in the same set", () => {

@@ -27,11 +27,7 @@ export {
   shelfSuggestsLddbCatalog,
   shelfSuggestsLddbFormat,
 } from "./coverUrl";
-export {
-  LDDB_FORMATS,
-  type LddbFormat,
-  type LddbFormatId,
-} from "./formats";
+export { LDDB_FORMATS, type LddbFormat, type LddbFormatId } from "./formats";
 export {
   isLddbBlockedHtml,
   lddbHitListCoversQuery,
@@ -85,7 +81,9 @@ function buildAttachments(title: LddbTitle): MetadataAttachment[] {
 }
 
 /** @internal exported for unit tests */
-export function mapLddbMetadata(title: LddbTitle | null): MetadataResult | null {
+export function mapLddbMetadata(
+  title: LddbTitle | null,
+): MetadataResult | null {
   if (!title?.title) return null;
 
   const facts: MetadataFact[] = [
@@ -119,11 +117,9 @@ export function mapLddbMetadata(title: LddbTitle | null): MetadataResult | null 
       priority: 50,
     });
   }
-  const formatBits = [
-    title.formatLabel,
-    title.video,
-    title.specs,
-  ].filter(Boolean);
+  const formatBits = [title.formatLabel, title.video, title.specs].filter(
+    Boolean,
+  );
   facts.push({
     kind: "media-format",
     label: "Support",

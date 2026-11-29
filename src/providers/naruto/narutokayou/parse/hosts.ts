@@ -20,7 +20,6 @@ import {
   type KayouChecklistSet,
 } from "../identity";
 
-
 // ─── kayouOfficialParse ───
 
 /** Naruto on the US storefront. */
@@ -107,11 +106,14 @@ export function parseKayouOfficialIpSeriesIndex(
   const out: KayouOfficialSeriesIndexEntry[] = [];
   let sectionEyebrow = "";
   let sectionTitle = "";
-  for (const m of block.matchAll(/\\"(eyebrow|title|seriesId)\\":\\"([^\\]+)/g)) {
+  for (const m of block.matchAll(
+    /\\"(eyebrow|title|seriesId)\\":\\"([^\\]+)/g,
+  )) {
     const kind = m[1]!;
     const value = m[2]!;
     if (kind === "eyebrow") sectionEyebrow = value;
-    else if (kind === "title" && !value.startsWith("series-")) sectionTitle = value;
+    else if (kind === "title" && !value.startsWith("series-"))
+      sectionTitle = value;
     else if (kind === "seriesId") {
       out.push({ ipId, seriesId: value, sectionEyebrow, sectionTitle });
     }
@@ -136,7 +138,9 @@ export function parseKayouOfficialProductSpecs(
   )?.[1];
   if (!block) return {};
   const out: Record<string, string> = {};
-  for (const m of block.matchAll(/\\"label\\":\\"([^\\]+)\\",\\"value\\":\\"([^\\]+)/g)) {
+  for (const m of block.matchAll(
+    /\\"label\\":\\"([^\\]+)\\",\\"value\\":\\"([^\\]+)/g,
+  )) {
     if (PRODUCT_SPEC_LABELS.has(m[1]!)) out[m[1]!] = m[2]!;
   }
   return out;
@@ -144,8 +148,7 @@ export function parseKayouOfficialProductSpecs(
 
 function parseKayouOfficialCardChunk(chunk: string): KayouOfficialCard | null {
   const idCode =
-    chunk.match(/idCode\\":\\"([^\\]+)/)?.[1] ??
-    chunk.match(/^([^\\]+)/)?.[1];
+    chunk.match(/idCode\\":\\"([^\\]+)/)?.[1] ?? chunk.match(/^([^\\]+)/)?.[1];
   const rarity = chunk.match(/rarity\\":\\"([^\\]+)/)?.[1];
   const backImage = chunk.match(/backImage\\":\\"([^\\]+)/)?.[1];
   if (!idCode || !rarity || !backImage) return null;
@@ -284,7 +287,9 @@ export function parseNarutodbSetsJson(raw: unknown): NarutodbSet[] {
 export function parseNarutodbCardsJson(raw: unknown): NarutodbCardListRow[] {
   const list = Array.isArray(raw)
     ? raw
-    : raw && typeof raw === "object" && Array.isArray((raw as { cards?: unknown }).cards)
+    : raw &&
+        typeof raw === "object" &&
+        Array.isArray((raw as { cards?: unknown }).cards)
       ? (raw as { cards: unknown[] }).cards
       : [];
   const out: NarutodbCardListRow[] = [];
@@ -307,7 +312,8 @@ export function parseNarutodbCardsJson(raw: unknown): NarutodbCardListRow[] {
           ? (row as { character_name: string }).character_name
           : null,
       image_front_url:
-        typeof (row as { image_front_url?: unknown }).image_front_url === "string"
+        typeof (row as { image_front_url?: unknown }).image_front_url ===
+        "string"
           ? (row as { image_front_url: string }).image_front_url
           : null,
       image_back_url:
@@ -315,7 +321,8 @@ export function parseNarutodbCardsJson(raw: unknown): NarutodbCardListRow[] {
           ? (row as { image_back_url: string }).image_back_url
           : null,
       image_thumb_url:
-        typeof (row as { image_thumb_url?: unknown }).image_thumb_url === "string"
+        typeof (row as { image_thumb_url?: unknown }).image_thumb_url ===
+        "string"
           ? (row as { image_thumb_url: string }).image_thumb_url
           : null,
     });
@@ -802,7 +809,9 @@ export function decodeCapsulecorpField(value: string): string {
   }
 }
 
-export function decodeCapsulecorpCards(raw: CapsulecorpRawCard[]): CapsulecorpRawCard[] {
+export function decodeCapsulecorpCards(
+  raw: CapsulecorpRawCard[],
+): CapsulecorpRawCard[] {
   return raw.map((row) => ({
     name: decodeCapsulecorpField(row.name),
     id: decodeCapsulecorpField(row.id),
@@ -816,7 +825,9 @@ export function decodeCapsulecorpCards(raw: CapsulecorpRawCard[]): CapsulecorpRa
   }));
 }
 
-export function extractCapsulecorpCardsJson(html: string): CapsulecorpRawCard[] {
+export function extractCapsulecorpCardsJson(
+  html: string,
+): CapsulecorpRawCard[] {
   const match = html.match(/let cards = (\[[\s\S]*?\]);/);
   if (!match?.[1]) {
     throw new Error("capsulecorpgear: cards payload not found");

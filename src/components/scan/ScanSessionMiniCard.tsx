@@ -30,8 +30,7 @@ export function ScanSessionMiniCard({
   const thumb = hydrated?.imageUrl || faceUrl || null;
   const owned = hydrated?.owned;
   const loading = hydrated?.status === "loading";
-  const initials =
-    title.trim().substring(0, 2).toUpperCase() || "??";
+  const initials = title.trim().substring(0, 2).toUpperCase() || "??";
 
   return (
     <div

@@ -166,7 +166,10 @@ describe("installArenaFaces", () => {
     prevData = process.env.PLACARR_DATA_DIR;
     prevDb = process.env.PLACARR_DBSCG_DB;
     process.env.PLACARR_DATA_DIR = tmp;
-    process.env.PLACARR_DBSCG_DB = path.join(tmp, "dragonball/cg/catalog.sqlite");
+    process.env.PLACARR_DBSCG_DB = path.join(
+      tmp,
+      "dragonball/cg/catalog.sqlite",
+    );
     resetDbsCgDbCache();
   });
 

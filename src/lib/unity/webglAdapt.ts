@@ -12,7 +12,10 @@ type Field = { type: string; name: string; array: string };
 function structFields(body: string): Field[] {
   const fields: Field[] = [];
   for (const raw of body.split(";")) {
-    const line = raw.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
+    const line = raw
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .trim()
+      .replace(/\s+/g, " ");
     const match = /^([\w]+)\s+([\w]+)(\[[^\]]+\])?$/.exec(line);
     if (!match) continue;
     fields.push({ type: match[1]!, name: match[2]!, array: match[3] ?? "" });
@@ -34,7 +37,9 @@ function vectorCompare(src: string): string {
     out = out.replace(
       new RegExp(`\\((${expr})\\s*${escaped}\\s*(${expr})\\)`, "g"),
       (full, left: string, right: string) => {
-        const vector = /\.[xyzw]{2,}|^vec[234]\(/.test(left) || /\.[xyzw]{2,}|^vec[234]\(/.test(right);
+        const vector =
+          /\.[xyzw]{2,}|^vec[234]\(/.test(left) ||
+          /\.[xyzw]{2,}|^vec[234]\(/.test(right);
         if (!vector) return full;
         return `${fn}(${left}, ${right})`;
       },
@@ -120,10 +125,7 @@ export function packFrostEffectsLayers(src: string): string {
   let out = src;
   const decls: string[] = [];
   if (texLayers.length > 0) {
-    out = out.replace(
-      /^uniform sampler2D _EffectsLayer[1-6]Tex;\n/gm,
-      "",
-    );
+    out = out.replace(/^uniform sampler2D _EffectsLayer[1-6]Tex;\n/gm, "");
     decls.push("uniform sampler2DArray _EffectsLayersTex;");
     for (const m of texLayers) {
       const name = m[1]!;
@@ -132,10 +134,7 @@ export function packFrostEffectsLayers(src: string): string {
     }
   }
   if (motionLayers.length > 0) {
-    out = out.replace(
-      /^uniform sampler2D _EffectsLayer[1-6]Motion;\n/gm,
-      "",
-    );
+    out = out.replace(/^uniform sampler2D _EffectsLayer[1-6]Motion;\n/gm, "");
     decls.push("uniform sampler2DArray _EffectsLayersMotion;");
     for (const m of motionLayers) {
       const name = m[1]!;
@@ -143,7 +142,9 @@ export function packFrostEffectsLayers(src: string): string {
       out = rewriteLayerSamples(out, name, "_EffectsLayersMotion", layer);
     }
   }
-  return decls.length ? insertAfterGlslPreamble(out, `${decls.join("\n")}\n`) : out;
+  return decls.length
+    ? insertAfterGlslPreamble(out, `${decls.join("\n")}\n`)
+    : out;
 }
 
 function rewriteLayerSamples(
@@ -184,9 +185,9 @@ function rewriteLayerSamples(
 }
 
 function capSamplers(src: string, max = 16): string {
-  const arrayDecls = [
-    ...src.matchAll(/^uniform sampler2DArray (\w+);/gm),
-  ].map((m) => m[1]!);
+  const arrayDecls = [...src.matchAll(/^uniform sampler2DArray (\w+);/gm)].map(
+    (m) => m[1]!,
+  );
   const decls = [...src.matchAll(/^uniform sampler2D (\w+);/gm)].map(
     (m) => m[1]!,
   );
@@ -239,20 +240,33 @@ export function repairClientGlsl(src: string): string {
   out = out.replace(/uniform\s+vec4\s+gl_FragCoord\s*;\s*/g, "");
   out = out.replace(/[\w.]+\.get_num_mip_levels\(\)/g, "1u");
   out = vectorCompare(out);
-  out = out.replace(
-    /\((\w+)\s*>=\s*\(-\1\)\)/g,
-    "greaterThanEqual($1, -$1)",
-  );
+  out = out.replace(/\((\w+)\s*>=\s*\(-\1\)\)/g, "greaterThanEqual($1, -$1)");
   out = out.replace(
     /\((vec[234])\(([^()]*)\)\s*(==|!=)\s*(vec[234])\(([^()]*)\)\)/g,
-    (_all, leftType: string, left: string, op: string, rightType: string, right: string) => {
+    (
+      _all,
+      leftType: string,
+      left: string,
+      op: string,
+      rightType: string,
+      right: string,
+    ) => {
       const fn = op === "==" ? "equal" : "notEqual";
       return `${fn}(${leftType}(${left}), ${rightType}(${right}))`;
     },
   );
   out = out.replace(
     /(\w+)\.([xyzw]{2,4})\s*=\s*(\w+)\.([xyzw]+)\s*(\|\||&&)\s*(\w+)\.([xyzw]+)\s*;/g,
-    (_all, dest: string, destSw: string, left: string, leftSw: string, op: string, right: string, rightSw: string) => {
+    (
+      _all,
+      dest: string,
+      destSw: string,
+      left: string,
+      leftSw: string,
+      op: string,
+      right: string,
+      rightSw: string,
+    ) => {
       const n = destSw.length;
       const glue = op === "||" ? "||" : "&&";
       const terms: string[] = [];
@@ -334,10 +348,13 @@ export function adaptClientFragment(source: string): string {
   }
 
   const inputs: { type: string; name: string }[] = [];
-  src = src.replace(/^in\s+([\w]+)\s+([\w]+)\s*;\s*$/gm, (_all, type: string, name: string) => {
-    inputs.push({ type, name });
-    return "";
-  });
+  src = src.replace(
+    /^in\s+([\w]+)\s+([\w]+)\s*;\s*$/gm,
+    (_all, type: string, name: string) => {
+      inputs.push({ type, name });
+      return "";
+    },
+  );
 
   const locals: string[] = [];
   let needsUv = false;
@@ -386,10 +403,7 @@ export function adaptClientFragment(source: string): string {
   // arrays (FrameTex) / cubemaps — those still become sampler2D plates.
   src = packFrostEffectsLayers(src);
 
-  const keepArray = new Set([
-    "_EffectsLayersTex",
-    "_EffectsLayersMotion",
-  ]);
+  const keepArray = new Set(["_EffectsLayersTex", "_EffectsLayersMotion"]);
   const demoted = new Set<string>();
   src = src.replace(
     /uniform\s+(sampler2DArray|samplerCube|sampler2DShadow)\s+(\w+)\s*;/g,

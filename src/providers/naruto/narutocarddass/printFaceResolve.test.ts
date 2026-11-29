@@ -1,9 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -24,10 +19,7 @@ function seedFace(
   const dir = path.join(cards, lang, set, card);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, file), `bytes-${card}`);
-  writeFileSync(
-    path.join(dir, "face.json"),
-    JSON.stringify({ art: file }),
-  );
+  writeFileSync(path.join(dir, "face.json"), JSON.stringify({ art: file }));
 }
 
 describe("matchNarutoPrintsAssetRest", () => {
@@ -57,11 +49,7 @@ describe("matchNarutoPrintsAssetRest", () => {
       role: "thumb",
     });
     expect(
-      matchNarutoPrintsAssetRest([
-        "prints",
-        "prerelease-ni0019-fr",
-        "face",
-      ]),
+      matchNarutoPrintsAssetRest(["prints", "prerelease-ni0019-fr", "face"]),
     ).toEqual({
       printKey: "naruto:s1-ni0019-prerelease",
       lang: "fr",

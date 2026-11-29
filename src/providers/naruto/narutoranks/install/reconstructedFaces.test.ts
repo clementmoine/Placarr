@@ -1,9 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import { installReconstructedFaces, listCuratedReconstructedFaces } from "./reconstructedFaces";
+import {
+  installReconstructedFaces,
+  listCuratedReconstructedFaces,
+} from "./reconstructedFaces";
 import { NARUTO_RANKS_PACK_ID } from "../pack";
 
 // —— installReconstructedFaces ——
@@ -175,7 +184,11 @@ import { NARUTO_RANKS_PACK_ID } from "../pack";
       const found = listCuratedReconstructedFaces(curatedRoot);
 
       expect(found).toHaveLength(1);
-      expect(found[0]).toMatchObject({ setCode: "pn", lang: "en", number: "t" });
+      expect(found[0]).toMatchObject({
+        setCode: "pn",
+        lang: "en",
+        number: "t",
+      });
       expect(found[0]?.backSource).toBeUndefined();
     });
   });

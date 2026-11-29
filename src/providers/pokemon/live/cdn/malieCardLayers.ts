@@ -11,8 +11,7 @@
 export const MALIE_CARD_PNG_BASE =
   "https://cdn.malie.io/file/malie-io/tcgl/cards/png";
 
-const BUNDLE_STEM_RE =
-  /^([a-z0-9.-]+)_([a-z]{2,4})_(\d{3})(?:_([a-z]+))?$/i;
+const BUNDLE_STEM_RE = /^([a-z0-9.-]+)_([a-z]{2,4})_(\d{3})(?:_([a-z]+))?$/i;
 
 export type PokemonBundleStemParts = {
   set: string;

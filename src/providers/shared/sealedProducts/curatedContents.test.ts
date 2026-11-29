@@ -34,7 +34,9 @@ function stubPack(packId: string, curated: unknown) {
   );
 }
 
-function entry(partial: Partial<SealedProductEntry> & { slug: string }): SealedProductEntry {
+function entry(
+  partial: Partial<SealedProductEntry> & { slug: string },
+): SealedProductEntry {
   return {
     path: "",
     kind: "booster",
@@ -274,7 +276,11 @@ describe("mergeCuratedSealedContents", () => {
       },
     });
     const merged = mergeCuratedSealedContents("naruto/carddass", {
-      a: entry({ slug: "starter-demo", kind: "deck", behavior: "known_bundle" }),
+      a: entry({
+        slug: "starter-demo",
+        kind: "deck",
+        behavior: "known_bundle",
+      }),
     });
     expect(merged.a?.guaranteedPrints).toEqual([
       {

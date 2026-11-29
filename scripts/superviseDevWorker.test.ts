@@ -30,9 +30,9 @@ describe("superviseDevWorkerLogic", () => {
     expect(shouldIgnoreWatchPath("/app/data/pokemon/x.ts")).toBe(true);
     expect(shouldIgnoreWatchPath("/app/node_modules/tsx/cli.ts")).toBe(true);
     expect(shouldIgnoreWatchPath("/app/.next/server/chunk.ts")).toBe(true);
-    expect(
-      shouldIgnoreWatchPath("src\\providers\\foo\\data\\cache.ts"),
-    ).toBe(true);
+    expect(shouldIgnoreWatchPath("src\\providers\\foo\\data\\cache.ts")).toBe(
+      true,
+    );
   });
 
   it("ignores tests and fixtures the worker never imports", () => {

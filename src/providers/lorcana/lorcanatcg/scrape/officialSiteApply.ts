@@ -78,16 +78,17 @@ const SOURCE = "disneysite";
  * N'écrase un logo API existant que si le fichier officiel ressemble à un
  * wordmark (pas un header 1920×…).
  */
-export function applyOfficialSiteLogos(opts: {
-  stagingDir?: string;
-  packId?: string;
-  index?: LorcanaSetLogoIndex | null;
-} = {}): { updated: number; added: number; index: LorcanaSetLogoIndex | null } {
+export function applyOfficialSiteLogos(
+  opts: {
+    stagingDir?: string;
+    packId?: string;
+    index?: LorcanaSetLogoIndex | null;
+  } = {},
+): { updated: number; added: number; index: LorcanaSetLogoIndex | null } {
   const staging = opts.stagingDir ?? officialSiteStagingDir(opts.packId);
   const logosDir = path.join(staging, "logos");
   const ledger = readOfficialSiteLedger(staging, opts.packId ?? "lorcana");
-  let index =
-    opts.index ?? loadLorcanaSetLogoIndex(lorcanaSetLogoCachePath());
+  let index = opts.index ?? loadLorcanaSetLogoIndex(lorcanaSetLogoCachePath());
   if (!index) {
     index = {
       version: LORCANA_SET_LOGO_CACHE_VERSION,
@@ -510,11 +511,13 @@ function resolveDurableOfficialArtPath(
  * Orphan `products/{slug}/{lang}/art.*` dirs are promoted even when the ledger
  * is empty (bytes survived a covering/rebuild that dropped the SKU row).
  */
-export function upsertOfficialSiteProducts(opts: {
-  stagingDir?: string;
-  packId?: string;
-  setLogoIndex?: LorcanaSetLogoIndex | null;
-} = {}): { written: number; skipped: number } {
+export function upsertOfficialSiteProducts(
+  opts: {
+    stagingDir?: string;
+    packId?: string;
+    setLogoIndex?: LorcanaSetLogoIndex | null;
+  } = {},
+): { written: number; skipped: number } {
   const packId = opts.packId ?? "lorcana";
   const staging = opts.stagingDir ?? officialSiteStagingDir(packId);
   const shotsDir = path.join(staging, "packshots");
@@ -540,8 +543,7 @@ export function upsertOfficialSiteProducts(opts: {
         inferPackshotKind(shot.alt, shot.url, { setId: page.setId }) ?? null;
       if (!kind) {
         if (shot.kind) {
-          const dropLang =
-            inferLangFromPackshotUrl(shot.url) ?? pageLang;
+          const dropLang = inferLangFromPackshotUrl(shot.url) ?? pageLang;
           const dropSlug = slugForOfficialPackshot(page, shot.kind, dropLang);
           const dropKey = sealedProductKey(packId, dropSlug);
           suppressedKeys.add(dropKey);
@@ -554,8 +556,7 @@ export function upsertOfficialSiteProducts(opts: {
         skipped += 1;
         continue;
       }
-      const lang =
-        inferLangFromPackshotUrl(shot.url) ?? pageLang;
+      const lang = inferLangFromPackshotUrl(shot.url) ?? pageLang;
       const ext =
         path.extname(new URL(shot.url).pathname).toLowerCase() || ".png";
       const safeExt = ext === ".jpeg" ? ".jpg" : ext;
@@ -687,11 +688,13 @@ export function upsertOfficialSiteProducts(opts: {
         continue;
       }
 
-      const destDir = path.join(packSealedProductsDir(packId), productSlug, lang);
+      const destDir = path.join(
+        packSealedProductsDir(packId),
+        productSlug,
+        lang,
+      );
       mkdirSync(destDir, { recursive: true });
-      const artFile = stagingArt
-        ? `art.${SOURCE}${safeExt}`
-        : durableArtFile!;
+      const artFile = stagingArt ? `art.${SOURCE}${safeExt}` : durableArtFile!;
       if (stagingArt) copyFileSync(stagingArt, path.join(destDir, artFile));
 
       const setRow = page.setId

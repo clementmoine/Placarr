@@ -38,10 +38,7 @@ export type ScryfallFaceFillReport = {
   failed: number;
 };
 
-function diskCardOf(row: {
-  number: string;
-  grouping: string | null;
-}): string {
+function diskCardOf(row: { number: string; grouping: string | null }): string {
   return row.grouping ? `${row.number}-${row.grouping}` : row.number;
 }
 
@@ -131,9 +128,7 @@ export async function fillScryfallCatalogueFaces(opts: {
 }): Promise<ScryfallFaceFillReport> {
   const map = loadMtgArtUrlMap();
   const langs = opts.langs?.length
-    ? new Set(
-        opts.langs.map((l) => l.trim().toLowerCase()).filter(Boolean),
-      )
+    ? new Set(opts.langs.map((l) => l.trim().toLowerCase()).filter(Boolean))
     : null;
   const limit = opts.limit ?? Number.POSITIVE_INFINITY;
   const { jobs, unknownPrint } = buildJobs(opts.index, map, langs, limit);

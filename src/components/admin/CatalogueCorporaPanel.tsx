@@ -110,11 +110,14 @@ function formatGrowthPart(
   labels: { one: string; many: string },
 ): string | null {
   const hasTotal = typeof total === "number" && Number.isFinite(total);
-  const hasDelta = typeof delta === "number" && Number.isFinite(delta) && delta !== 0;
+  const hasDelta =
+    typeof delta === "number" && Number.isFinite(delta) && delta !== 0;
   if (!hasTotal && !hasDelta) return null;
   const n = hasTotal ? total : Math.abs(delta!);
   const label = n === 1 ? labels.one : labels.many;
-  const head = hasTotal ? `${total} ${label}` : `${delta! > 0 ? "+" : ""}${delta} ${label}`;
+  const head = hasTotal
+    ? `${total} ${label}`
+    : `${delta! > 0 ? "+" : ""}${delta} ${label}`;
   if (hasTotal && hasDelta) {
     const sign = delta! > 0 ? "+" : "";
     return `${head} (${sign}${delta})`;

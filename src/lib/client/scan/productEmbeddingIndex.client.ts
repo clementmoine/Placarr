@@ -168,7 +168,9 @@ export function admitProductShardForTests(
 
 const LOW_PRIORITY = { priority: "low" } as RequestInit;
 
-async function fetchPack(packId: string): Promise<ClientLoadedProductPack | null> {
+async function fetchPack(
+  packId: string,
+): Promise<ClientLoadedProductPack | null> {
   try {
     const metaRes = await fetch(
       assetsPackFileUrl(packId, PRODUCT_EMBED_SHARD_FILES.meta),

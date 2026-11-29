@@ -82,11 +82,7 @@ export function tcgdexApiCardIdCandidates(
     `exu-%3F` qui 404 — le 200 veut `exu-%253F` (= encode de `%3F`).
   */
   const numbers =
-    number === "?"
-      ? ["%3F", "?"]
-      : number === "!"
-        ? ["!", "%21"]
-        : [number];
+    number === "?" ? ["%3F", "?"] : number === "!" ? ["!", "%21"] : [number];
   for (const num of numbers) {
     push(api, num);
     if (api !== local) push(local, num);

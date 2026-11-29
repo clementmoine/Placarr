@@ -2,7 +2,13 @@
  * Freshness ledger: the cache key that decides whether an on-disk bundle
  * still matches the manifest (no network).
  */
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -110,7 +116,9 @@ describe("bundleLedger", () => {
     recordBundleVersion(ledger, "assumed.bin", "h2", { assumed: true });
     saveBundleLedger(root, ledger);
     expect(promoteAssumedBundlesToVerified(root).promoted).toBe(1);
-    expect(loadBundleLedger(root).entries["assumed.bin"]?.assumed).toBeUndefined();
+    expect(
+      loadBundleLedger(root).entries["assumed.bin"]?.assumed,
+    ).toBeUndefined();
     const out = purgeVerifiedCdnBundles(root, bundles);
     expect(out.purged).toBe(1);
     expect(out.kept).toBe(0);

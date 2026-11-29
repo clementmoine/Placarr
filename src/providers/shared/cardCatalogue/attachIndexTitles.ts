@@ -26,7 +26,15 @@ export type ResolvedIndexTitle =
       from: string;
     };
 
-const DEFAULT_SIBLING_PREFER = ["fr", "en", "de", "it", "es", "ptbr", "ja"] as const;
+const DEFAULT_SIBLING_PREFER = [
+  "fr",
+  "en",
+  "de",
+  "it",
+  "es",
+  "ptbr",
+  "ja",
+] as const;
 
 /** Write a resolved title onto a lang slot (clears the other provenance field). */
 export function applyResolvedTitle(

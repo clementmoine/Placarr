@@ -4,9 +4,11 @@
  */
 
 /** Unité d'ouverture : « pochette » Disney Leclerc, sinon sachet / pack. */
-export function sealedOpenUnitNoun(
-  opts: { slug?: string | null; fr: boolean; count: number },
-): string {
+export function sealedOpenUnitNoun(opts: {
+  slug?: string | null;
+  fr: boolean;
+  count: number;
+}): string {
   const slug = (opts.slug ?? "").trim().toLowerCase();
   const n = Math.max(0, Math.floor(opts.count));
   if (slug === "pochette" || slug.startsWith("pochette-")) {
@@ -75,7 +77,7 @@ export function formatPackCompositionSlotLabel(
       ? `${count} ${count <= 1 ? "carte" : "cartes"}`
       : fr && idKey === "fixeez"
         ? `${count} Fixeez`
-        : `${count}× ${fr ? SLOT_ID_LABEL_FR[idKey] ?? slot.id : slot.id}`;
+        : `${count}× ${fr ? (SLOT_ID_LABEL_FR[idKey] ?? slot.id) : slot.id}`;
   if (!slot.rarities.length) return head;
   const rarityKeys = [
     ...new Set(

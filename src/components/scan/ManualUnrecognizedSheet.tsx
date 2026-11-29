@@ -49,7 +49,9 @@ export function ManualUnrecognizedSheet({
           <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
         </button>
         <div className="px-4 pb-3 space-y-1">
-          <h2 className="text-sm font-bold">{t("scanner.unrecognizedTitle")}</h2>
+          <h2 className="text-sm font-bold">
+            {t("scanner.unrecognizedTitle")}
+          </h2>
           <p className="text-[11px] text-white/60">
             {t("scanner.unrecognizedHint")}
           </p>

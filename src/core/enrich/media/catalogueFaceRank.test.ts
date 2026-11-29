@@ -33,9 +33,9 @@ describe("catalogueFaceRank", () => {
   });
 
   it("marks corrected / reconstructed / sample without naming providers", () => {
-    expect(catalogueFaceQualityMarker({ artFile: "art.foo.corrected.jpg" })).toBe(
-      100,
-    );
+    expect(
+      catalogueFaceQualityMarker({ artFile: "art.foo.corrected.jpg" }),
+    ).toBe(100);
     expect(
       catalogueFaceQualityMarker({ artFile: "art.reconstructed.webp" }),
     ).toBe(95);
@@ -160,9 +160,9 @@ describe("catalogueFaceRank", () => {
   });
 
   it("treats unknown sources equally when dims are missing", () => {
-    expect(
-      catalogueFaceRankScore({ artFile: "art.alpha.webp" }),
-    ).toBe(catalogueFaceRankScore({ artFile: "art.beta.webp" }));
+    expect(catalogueFaceRankScore({ artFile: "art.alpha.webp" })).toBe(
+      catalogueFaceRankScore({ artFile: "art.beta.webp" }),
+    );
   });
 
   it("pickBestCatalogueFace skips unmeasurable and prefers catalog over listing", () => {

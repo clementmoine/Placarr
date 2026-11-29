@@ -20,7 +20,5 @@ export function sealedGuaranteedPrintsSectionTitle(input: {
       ? "Cartes des decks (décomposées)"
       : "Deck cards (expanded)";
   }
-  return input.fr
-    ? "Garanties (toujours dedans)"
-    : "Guaranteed (always in)";
+  return input.fr ? "Garanties (toujours dedans)" : "Guaranteed (always in)";
 }

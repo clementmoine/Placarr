@@ -9,15 +9,17 @@ import {
 describe("sealedContents", () => {
   it("reads cards per pack from the shop name", () => {
     expect(
-      cardsPerPackFromShopText("Booster 12 cartes Premier Chapitre - Maléfique"),
+      cardsPerPackFromShopText(
+        "Booster 12 cartes Premier Chapitre - Maléfique",
+      ),
     ).toBe(12);
     expect(cardsPerPackFromShopText("Booster 452 cartes")).toBeNull();
   });
 
   it("reads packs in a display from name or slug", () => {
-    expect(packsContainedFromShopText("Display 24 boosters Premier Chapitre")).toBe(
-      24,
-    );
+    expect(
+      packsContainedFromShopText("Display 24 boosters Premier Chapitre"),
+    ).toBe(24);
     expect(
       packsContainedFromShopText("display-24-boosters-premier-chapitre"),
     ).toBe(24);

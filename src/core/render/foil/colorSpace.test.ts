@@ -18,15 +18,15 @@ import { listPokemonMaterialNames } from "@/effects/pokemon/materials";
 
 describe("foilTextureInternalFormat / linear encode", () => {
   it("decodes sRGB only for Linear + srgb bindings", () => {
-    expect(
-      foilTextureInternalFormat({ linearOutput: true, srgb: true }),
-    ).toBe("srgb8_alpha8");
-    expect(
-      foilTextureInternalFormat({ linearOutput: true, srgb: false }),
-    ).toBe("rgba8");
-    expect(
-      foilTextureInternalFormat({ linearOutput: false, srgb: true }),
-    ).toBe("rgba8");
+    expect(foilTextureInternalFormat({ linearOutput: true, srgb: true })).toBe(
+      "srgb8_alpha8",
+    );
+    expect(foilTextureInternalFormat({ linearOutput: true, srgb: false })).toBe(
+      "rgba8",
+    );
+    expect(foilTextureInternalFormat({ linearOutput: false, srgb: true })).toBe(
+      "rgba8",
+    );
     expect(foilTextureInternalFormat({})).toBe("rgba8");
   });
 
@@ -61,9 +61,7 @@ describe("pack color-space goldens", () => {
           }),
           name,
         ).toBe("srgb8_alpha8");
-        expect(foilFragmentNeedsLinearEncode(m?.linearOutput), name).toBe(
-          true,
-        );
+        expect(foilFragmentNeedsLinearEncode(m?.linearOutput), name).toBe(true);
       }
     },
   );

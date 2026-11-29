@@ -27,9 +27,9 @@ export function directoriesFromDirsManifest(dirsManifest: string): string[] {
     const raw = JSON.parse(readFileSync(dirsManifest, "utf8")) as {
       keys?: { manifest?: { contentString?: string } };
     };
-    const inner = JSON.parse(
-      raw.keys?.manifest?.contentString ?? "{}",
-    ) as { directories?: unknown[] };
+    const inner = JSON.parse(raw.keys?.manifest?.contentString ?? "{}") as {
+      directories?: unknown[];
+    };
     return (inner.directories ?? []).map(String);
   } catch {
     return [];
@@ -42,9 +42,7 @@ export function resolveBuckets(
   dirsManifest: string | undefined,
   extraBuckets?: readonly string[],
 ): string[] {
-  const extras = (extraBuckets ?? [])
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const extras = (extraBuckets ?? []).map((s) => s.trim()).filter(Boolean);
   if (!bucketsArg) {
     return extras.length ? [...new Set([fallback, ...extras])] : [fallback];
   }
@@ -65,10 +63,7 @@ export function resolveBuckets(
   return extras.length ? [...new Set([fallback, ...extras])] : [fallback];
 }
 
-async function fetchBytes(
-  url: string,
-  timeoutMs: number,
-): Promise<Uint8Array> {
+async function fetchBytes(url: string, timeoutMs: number): Promise<Uint8Array> {
   const res = await httpGet<ArrayBuffer>(url, {
     responseType: "arraybuffer",
     timeout: timeoutMs,
@@ -121,7 +116,8 @@ export async function dumpCdnManifests(
         .map((s) => s.trim())
         .filter(Boolean)
     : [opts.locale ?? "fr"];
-  const single = Boolean(opts.out) && buckets.length === 1 && locales.length === 1;
+  const single =
+    Boolean(opts.out) && buckets.length === 1 && locales.length === 1;
   const timeoutMs = opts.timeoutMs ?? 60_000;
 
   const written: string[] = [];
@@ -167,14 +163,12 @@ export async function dumpCdnManifests(
         locale,
         assetCount: entries.length,
         assets: entries.map((e) => e.name),
-        entries: entries.map(
-          (e): ManifestAssetEntry => ({
-            name: e.name,
-            crc: e.crc,
-            hash: e.hash,
-            dependencies: e.dependencies,
-          }),
-        ),
+        entries: entries.map((e): ManifestAssetEntry => ({
+          name: e.name,
+          crc: e.crc,
+          hash: e.hash,
+          dependencies: e.dependencies,
+        })),
         source: url,
       };
       mkdirSync(path.dirname(outPath), { recursive: true });

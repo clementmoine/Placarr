@@ -11,11 +11,11 @@ Les orchestrateurs restent à la **racine** du dossier ; le détail métier vit 
 
 ## Sous-dossiers
 
-| Dossier | Rôle |
-|---------|------|
-| `titles/` | Scoring / normalisation / matching de titres |
-| `media/` | Covers, galleries, download, trim, proxy, display image |
-| `facts/` | Projection / merge de faits metadata typés |
+| Dossier   | Rôle                                                                        |
+| --------- | --------------------------------------------------------------------------- |
+| `titles/` | Scoring / normalisation / matching de titres                                |
+| `media/`  | Covers, galleries, download, trim, proxy, display image                     |
+| `facts/`  | Projection / merge de faits metadata typés                                  |
 | `search/` | Requêtes livre, alias de search, helpers providers (`query`, `searchUtils`) |
 
 ## Racine (intentionnel)

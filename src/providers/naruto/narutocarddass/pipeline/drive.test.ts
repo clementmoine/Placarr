@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { GOOGLE_DRIVE_MULTI_ZIP_RE, googleDriveExportLabel, listGoogleDriveExportZips } from "./drive";
+import {
+  GOOGLE_DRIVE_MULTI_ZIP_RE,
+  googleDriveExportLabel,
+  listGoogleDriveExportZips,
+} from "./drive";
 
 // —— ingestNarutoCcgDriveLocalExport ——
 {
@@ -21,12 +25,23 @@ import { GOOGLE_DRIVE_MULTI_ZIP_RE, googleDriveExportLabel, listGoogleDriveExpor
 
     it("lists and sorts multi-part zips by part number", () => {
       const dir = mkdtempSync(path.join(tmpdir(), "drive-export-"));
-      writeFileSync(path.join(dir, "Naruto CCG-20260817T223052Z-1-003.zip"), "");
-      writeFileSync(path.join(dir, "Naruto CCG-20260817T223052Z-1-001.zip"), "");
-      writeFileSync(path.join(dir, "Naruto CCG-20260817T223052Z-1-002.zip"), "");
+      writeFileSync(
+        path.join(dir, "Naruto CCG-20260817T223052Z-1-003.zip"),
+        "",
+      );
+      writeFileSync(
+        path.join(dir, "Naruto CCG-20260817T223052Z-1-001.zip"),
+        "",
+      );
+      writeFileSync(
+        path.join(dir, "Naruto CCG-20260817T223052Z-1-002.zip"),
+        "",
+      );
       writeFileSync(path.join(dir, "readme.txt"), "skip");
 
-      const listed = listGoogleDriveExportZips(dir).map((p) => path.basename(p));
+      const listed = listGoogleDriveExportZips(dir).map((p) =>
+        path.basename(p),
+      );
       expect(listed).toEqual([
         "Naruto CCG-20260817T223052Z-1-001.zip",
         "Naruto CCG-20260817T223052Z-1-002.zip",
@@ -36,4 +51,3 @@ import { GOOGLE_DRIVE_MULTI_ZIP_RE, googleDriveExportLabel, listGoogleDriveExpor
     });
   });
 }
-

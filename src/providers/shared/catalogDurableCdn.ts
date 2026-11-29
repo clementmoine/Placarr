@@ -60,6 +60,8 @@ export function catalogUrlMayStayRemote(urlOrHost: string): boolean {
   return catalogAssetDurability(urlOrHost) === "durable_cdn";
 }
 
-export function catalogUrlRequiresLocalConservation(urlOrHost: string): boolean {
+export function catalogUrlRequiresLocalConservation(
+  urlOrHost: string,
+): boolean {
   return catalogAssetDurability(urlOrHost) === "ephemeral";
 }

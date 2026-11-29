@@ -15,11 +15,7 @@ import {
 } from "@/core/collect/itemAbsence";
 
 export type ChecklistCardPresence =
-  | "owned"
-  | "away"
-  | "virtual"
-  | "past"
-  | "missing";
+  "owned" | "away" | "virtual" | "past" | "missing";
 
 export type ChecklistPresenceItem = {
   printKey: string | null;
@@ -143,9 +139,5 @@ export function checklistCardCountsAsInHand(
 export function checklistCardCountsAsCovered(
   presence: ChecklistCardPresence,
 ): boolean {
-  return (
-    presence === "owned" ||
-    presence === "away" ||
-    presence === "virtual"
-  );
+  return presence === "owned" || presence === "away" || presence === "virtual";
 }

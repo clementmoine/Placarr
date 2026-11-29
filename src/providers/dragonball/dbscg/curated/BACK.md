@@ -1,9 +1,9 @@
 # Pack card back — provenance
 
-| Fichier curated | `src/providers/dragonball/dbscg/curated/cards/back.webp`                                                      |
+| Fichier curated | `src/providers/dragonball/dbscg/curated/cards/back.webp`                                           |
 | --------------- | -------------------------------------------------------------------------------------------------- |
 | Fichier data    | `cards/back.webp` (copie)                                                                          |
-| URL             | `/assets/dragonball/cg/cards/back.webp`                                                                   |
+| URL             | `/assets/dragonball/cg/cards/back.webp`                                                            |
 | Taille          | 400×560 WebP                                                                                       |
 | Source          | [dbscards.fr](https://www.dbscards.fr/) `static.dbscards.fr/cards/original/back.webp` (2026-08-14) |
 

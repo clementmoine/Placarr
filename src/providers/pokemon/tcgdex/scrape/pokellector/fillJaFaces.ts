@@ -19,10 +19,7 @@ import {
   resolvePokemonArtFilename,
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
-import {
-  syncTcgdexPrintAssetsFromDisk,
-  tcgdexDbPath,
-} from "../../indexStore";
+import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
 import { DatabaseSync } from "node:sqlite";
 
 const POKELLECTOR_ORIGIN = "https://jp.pokellector.com";
@@ -266,9 +263,8 @@ export async function fillPokellectorJaFaces(
     }
 
     await Promise.all(
-      Array.from(
-        { length: Math.min(concurrency, setPrints.length) },
-        () => worker(),
+      Array.from({ length: Math.min(concurrency, setPrints.length) }, () =>
+        worker(),
       ),
     );
   }

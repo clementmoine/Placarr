@@ -84,7 +84,9 @@ export function isLddbBlockedHtml(html: string): boolean {
 function titleFromLddbPath(href: string): string | undefined {
   try {
     const path = new URL(href, LDDB_ORIGIN).pathname;
-    if (new RegExp(`\\/(?:${LDDB_PATH_SEGMENT_RE})\\/shop\\/`, "i").test(path)) {
+    if (
+      new RegExp(`\\/(?:${LDDB_PATH_SEGMENT_RE})\\/shop\\/`, "i").test(path)
+    ) {
       return undefined;
     }
     const parts = path.split("/").filter(Boolean);
@@ -289,18 +291,14 @@ export function parseLddbTitlePage(
 ): LddbTitle | null {
   if (!html || isLddbBlockedHtml(html)) return null;
 
-  const ref =
-    lddbRefFromPath(sourceUrl) ||
-    lddbRefFromPath(html) ||
-    null;
+  const ref = lddbRefFromPath(sourceUrl) || lddbRefFromPath(html) || null;
   if (!ref) return null;
   const { id, format } = ref;
 
   let title: string | undefined;
   let year: number | undefined;
-  const h2 = /<h2[^>]*class=["'][^"']*lddb[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i.exec(
-    html,
-  );
+  const h2 =
+    /<h2[^>]*class=["'][^"']*lddb[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i.exec(html);
   const heading = cleanText(h2?.[1]);
   if (heading) {
     const full = /^(.+?)\s*\((\d{4})\)\s*(?:\[[^\]]*\])?$/.exec(heading);
@@ -313,14 +311,16 @@ export function parseLddbTitlePage(
   }
 
   if (!title) {
-    const og = /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(
-      html,
-    );
+    const og =
+      /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(
+        html,
+      );
     title = cleanText(og?.[1]);
   }
   if (!title) return null;
 
-  const reference = fieldValue(html, "Reference") || fieldValue(html, "Cat\\. No");
+  const reference =
+    fieldValue(html, "Reference") || fieldValue(html, "Cat\\. No");
   const country = fieldValue(html, "Country");
   const video = fieldValue(html, "Video");
   const specs = fieldValue(html, "Specs") || fieldValue(html, "Sound");
@@ -329,7 +329,8 @@ export function parseLddbTitlePage(
     fieldValue(html, "UPC") ||
     fieldValue(html, "EAN") ||
     fieldValue(html, "Barcode");
-  const released = fieldValue(html, "Released") || fieldValue(html, "Release Date");
+  const released =
+    fieldValue(html, "Released") || fieldValue(html, "Release Date");
   const status = fieldValue(html, "Status");
   // Detail pages for cancelled SKUs — refuse rather than ship a ghost sleeve.
   if (
@@ -453,7 +454,7 @@ export function pickBestLddbHit(
       best = hit;
     }
   }
-  return bestScore > 0 ? best : pool[0] ?? null;
+  return bestScore > 0 ? best : (pool[0] ?? null);
 }
 
 function normalizeLddbMatchText(value: string): string {

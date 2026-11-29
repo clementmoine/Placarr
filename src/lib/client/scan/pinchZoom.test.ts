@@ -9,9 +9,9 @@ import {
 
 describe("pinchZoom", () => {
   it("measures touch distance", () => {
-    expect(touchDistance({ clientX: 0, clientY: 0 }, { clientX: 3, clientY: 4 })).toBe(
-      5,
-    );
+    expect(
+      touchDistance({ clientX: 0, clientY: 0 }, { clientX: 3, clientY: 4 }),
+    ).toBe(5);
   });
 
   it("zooms in on wheel up", () => {
@@ -21,9 +21,7 @@ describe("pinchZoom", () => {
   });
 
   it("scales pinch from start distance", () => {
-    expect(
-      nextZoomFromPinch(1, 100, 200, { min: 1, max: 5 }),
-    ).toBe(2);
+    expect(nextZoomFromPinch(1, 100, 200, { min: 1, max: 5 })).toBe(2);
   });
 
   it("falls back to digital zoom when the track has no zoom", () => {

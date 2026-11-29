@@ -67,8 +67,7 @@ describe("dbh", () => {
         rarity: "★★",
         categoryId: "133001",
         categoryLabel: "第1弾",
-        faceUrl:
-          "https://www.carddass.com/dbh/image/cardlist/dummys/H1-01.jpg",
+        faceUrl: "https://www.carddass.com/dbh/image/cardlist/dummys/H1-01.jpg",
       },
     ]);
   });

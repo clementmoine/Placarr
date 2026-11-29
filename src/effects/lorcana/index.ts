@@ -19,8 +19,7 @@ export const LORCANA_CARD_BACK_URL = "/assets/lorcana/backs/en";
  * Opaque full-face foil plate — last-resort CSS coverage when an attested
  * Lorcast fill has no greyscale art facsimile yet.
  */
-export const LORCANA_FULL_FOIL_MASK_URL =
-  "/assets/lorcana/full_foil_mask.webp";
+export const LORCANA_FULL_FOIL_MASK_URL = "/assets/lorcana/full_foil_mask.webp";
 
 /** Solid full-face plate only — hand-authored `mask.attested.webp` drives WebGL. */
 export function isLorcanaCssOnlyFoilMask(maskUrl: string): boolean {

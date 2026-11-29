@@ -183,9 +183,11 @@ describe("projectLedgerBarcodes", () => {
         slug: "extra-booster-pack-4",
       }),
     };
-    const applied = attachBarcodesFromLedgerRows(products, "dragonball/heroes", [
-      { stem: "extra-booster-pack-4", jan: "4570118213631" },
-    ]);
+    const applied = attachBarcodesFromLedgerRows(
+      products,
+      "dragonball/heroes",
+      [{ stem: "extra-booster-pack-4", jan: "4570118213631" }],
+    );
     expect(applied).toBe(1);
     expect(
       products["dragonball/heroes::extra-booster-pack-4"]?.barcodes,

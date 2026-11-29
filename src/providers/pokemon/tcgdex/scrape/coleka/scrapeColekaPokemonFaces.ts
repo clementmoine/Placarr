@@ -153,10 +153,12 @@ export function promoteAndPurgeColekaMcdoStaging(opts: {
 }
 
 /** Purge every FR/EN McDo branch whose faces are already complete. */
-export function promoteAndPurgeAllColekaMcdoStaging(opts: {
-  cardsRoot?: string;
-  packId?: string;
-} = {}): { purged: string[] } {
+export function promoteAndPurgeAllColekaMcdoStaging(
+  opts: {
+    cardsRoot?: string;
+    packId?: string;
+  } = {},
+): { purged: string[] } {
   const purged: string[] = [];
   for (const ledger of [readColekaMcdoFrLedger(), readColekaMcdoEnLedger()]) {
     const observed = ledger.observed ?? "unknown";

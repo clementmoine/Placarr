@@ -40,8 +40,7 @@ const built = createEmptyLocalTcgProvider({
     borrowFaceAcrossLocales: true,
     decorateCandidate: (base) => decorateMtgCandidate(base),
     setLabel: (code, language) =>
-      fullsetSetLabel(MTG_PACK_ID, code, language) ??
-      code.trim().toUpperCase(),
+      fullsetSetLabel(MTG_PACK_ID, code, language) ?? code.trim().toUpperCase(),
     listRemotePrintSets: async (language) => {
       const { listScryfallRemoteSets } = await import(
         /* webpackIgnore: true */

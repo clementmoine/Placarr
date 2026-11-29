@@ -59,15 +59,16 @@ describe("createLocalPrintsIndex", () => {
       },
     ]);
     expect(
-      index.searchRows("", { setId: "part4", language: "fr", limit: 5 }).map(
-        (row) => row.printKey,
-      ),
+      index
+        .searchRows("", { setId: "part4", language: "fr", limit: 5 })
+        .map((row) => row.printKey),
     ).toEqual(["dbsjcc:part2-d0123b"]);
-    expect(index.listSets().map((row) => row.id).sort()).toEqual([
-      "part2",
-      "part3",
-      "part4",
-    ]);
+    expect(
+      index
+        .listSets()
+        .map((row) => row.id)
+        .sort(),
+    ).toEqual(["part2", "part3", "part4"]);
   });
 
   it("expands a padded collector prefix (d-15 → d0150, not d0115)", () => {
@@ -208,10 +209,12 @@ describe("createLocalPrintsIndex", () => {
         sourceUrl: "https://cardnexus.com/product/212092",
       },
     ]);
-    expect(index.lookupRow("naruto:sd-hub", { language: "en" })?.sourceUrl).toBeNull();
-    expect(index.lookupRow("naruto:sd-deep", { language: "en" })?.sourceUrl).toBe(
-      "https://cardnexus.com/product/212092",
-    );
+    expect(
+      index.lookupRow("naruto:sd-hub", { language: "en" })?.sourceUrl,
+    ).toBeNull();
+    expect(
+      index.lookupRow("naruto:sd-deep", { language: "en" })?.sourceUrl,
+    ).toBe("https://cardnexus.com/product/212092");
   });
 
   it("la provenance suit la face : changer d'art ne garde pas l'URL d'une autre source", () => {
@@ -235,10 +238,12 @@ describe("createLocalPrintsIndex", () => {
       },
     ]);
     // Même face réécrite sans URL : on garde la citation existante.
-    index.writeAssets([{ printKey: "naruto:sd-0200", lang: "en", art: "art.ebay.jpg" }]);
-    expect(index.lookupRow("naruto:sd-0200", { language: "en" })?.sourceUrl).toBe(
-      "https://www.ebay.fr/itm/237160946134?var=1",
-    );
+    index.writeAssets([
+      { printKey: "naruto:sd-0200", lang: "en", art: "art.ebay.jpg" },
+    ]);
+    expect(
+      index.lookupRow("naruto:sd-0200", { language: "en" })?.sourceUrl,
+    ).toBe("https://www.ebay.fr/itm/237160946134?var=1");
     // Autre face dont l'URL est refusée (image nue) : pas d'URL plutôt qu'eBay.
     index.writeAssets([
       {
@@ -282,16 +287,20 @@ describe("createLocalPrintsIndex", () => {
         watermarked: true,
       },
     ]);
-    expect(index.lookupRow("naruto:sd-0002", { language: "en" })).toMatchObject({
-      art: "art.sample.jpg",
-      artKind: "sample",
-      watermarked: 1,
-    });
-    expect(index.lookupRow("naruto:sd-0003", { language: "en" })).toMatchObject({
-      art: "art.coleka.webp",
-      artKind: "sample",
-      watermarked: 1,
-    });
+    expect(index.lookupRow("naruto:sd-0002", { language: "en" })).toMatchObject(
+      {
+        art: "art.sample.jpg",
+        artKind: "sample",
+        watermarked: 1,
+      },
+    );
+    expect(index.lookupRow("naruto:sd-0003", { language: "en" })).toMatchObject(
+      {
+        art: "art.coleka.webp",
+        artKind: "sample",
+        watermarked: 1,
+      },
+    );
   });
 
   it("lookupAssets prefers the requested lang then any art", () => {
@@ -313,11 +322,15 @@ describe("createLocalPrintsIndex", () => {
       { printKey: "naruto:nr-0003", lang: "en", art: "art.en.webp" },
       { printKey: "naruto:nr-0003", lang: "it", art: "art.it.webp" },
     ]);
-    expect(index.lookupAssets("naruto:nr-0003", { preferLang: "fr" })).toMatchObject({
+    expect(
+      index.lookupAssets("naruto:nr-0003", { preferLang: "fr" }),
+    ).toMatchObject({
       lang: "en",
       art: "art.en.webp",
     });
-    expect(index.lookupAssets("naruto:nr-0003", { preferLang: "it" })).toMatchObject({
+    expect(
+      index.lookupAssets("naruto:nr-0003", { preferLang: "it" }),
+    ).toMatchObject({
       lang: "it",
       art: "art.it.webp",
     });
@@ -428,18 +441,18 @@ describe("faces sans titre dans leur langue", () => {
     expect(index.fillMissingTitlesFromEnglish(["fr", "it", "en"])).toEqual({
       copied: 3,
     });
-    expect(index.lookupRow("naruto:nw-0001", { language: "fr" })?.fullName).toBe(
-      "Naruto",
-    );
-    expect(index.lookupRow("naruto:nw-0001", { language: "it" })?.fullName).toBe(
-      "Naruto",
-    );
-    expect(index.lookupRow("naruto:nr-0001", { language: "fr" })?.fullName).toBe(
-      "Et voici les ninjas !",
-    );
-    expect(index.lookupRow("naruto:nr-0001", { language: "it" })?.fullName).toBe(
-      "Title Card",
-    );
+    expect(
+      index.lookupRow("naruto:nw-0001", { language: "fr" })?.fullName,
+    ).toBe("Naruto");
+    expect(
+      index.lookupRow("naruto:nw-0001", { language: "it" })?.fullName,
+    ).toBe("Naruto");
+    expect(
+      index.lookupRow("naruto:nr-0001", { language: "fr" })?.fullName,
+    ).toBe("Et voici les ninjas !");
+    expect(
+      index.lookupRow("naruto:nr-0001", { language: "it" })?.fullName,
+    ).toBe("Title Card");
     // Seconde passe : rien à ajouter.
     expect(index.fillMissingTitlesFromEnglish(["fr", "it"])).toEqual({
       copied: 0,
@@ -497,9 +510,9 @@ describe("faces sans titre dans leur langue", () => {
     ]);
     expect(index.lookupRow("mtg:plst-cmm40")?.fullName).toBe("Clue");
 
-    expect(
-      index.prunePrintsExcept(new Set(["mtg:plst-tcmm40"])),
-    ).toEqual({ removed: 1 });
+    expect(index.prunePrintsExcept(new Set(["mtg:plst-tcmm40"]))).toEqual({
+      removed: 1,
+    });
     expect(index.lookupRow("mtg:plst-cmm40")).toBeNull();
     expect(index.lookupRow("mtg:plst-tcmm40")?.fullName).toBe("Clue");
   });

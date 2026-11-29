@@ -78,10 +78,9 @@ export function matchesNarutoPreferredLocaleAxis(
   if (row.kind === "back") return true;
   const want = preferLang.trim().toLowerCase();
   if (!want) return true;
-  const sets =
-    row.appearanceSets?.length
-      ? [...row.appearanceSets]
-      : ([narutoPrintKeySetCode(row.printKey)].filter(Boolean) as string[]);
+  const sets = row.appearanceSets?.length
+    ? [...row.appearanceSets]
+    : ([narutoPrintKeySetCode(row.printKey)].filter(Boolean) as string[]);
   const line = narutoCatalogueLineForCard(
     row.card,
     sets[0] ?? narutoPrintKeySetCode(row.printKey) ?? undefined,

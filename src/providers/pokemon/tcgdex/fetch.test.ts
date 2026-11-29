@@ -143,23 +143,17 @@ describe("tcgdexImageUrl", () => {
 describe("tcgdexLocalizedImageBase", () => {
   it("rewrites the CDN locale to the checklist language", () => {
     expect(
-      tcgdexLocalizedImageBase(
-        "https://assets.tcgdex.net/en/ex/ex5/53",
-        "fr",
-      ),
+      tcgdexLocalizedImageBase("https://assets.tcgdex.net/en/ex/ex5/53", "fr"),
     ).toBe("https://assets.tcgdex.net/fr/ex/ex5/53");
     expect(
-      tcgdexLocalizedImageBase(
-        "https://assets.tcgdex.net/fr/ex/ex5/53",
-        "en",
-      ),
+      tcgdexLocalizedImageBase("https://assets.tcgdex.net/fr/ex/ex5/53", "en"),
     ).toBe("https://assets.tcgdex.net/en/ex/ex5/53");
   });
 
   it("leaves non-CDN bases alone", () => {
-    expect(
-      tcgdexLocalizedImageBase("https://cdn.example/card.png", "fr"),
-    ).toBe("https://cdn.example/card.png");
+    expect(tcgdexLocalizedImageBase("https://cdn.example/card.png", "fr")).toBe(
+      "https://cdn.example/card.png",
+    );
   });
 });
 
@@ -371,9 +365,9 @@ describe("tcgdexPrintLabel", () => {
       "fr",
     )!;
     expect(tcgdexPrintLabel(brief)).toBe("014");
-    expect(
-      tcgdexPrintLabel({ ...brief, setOfficialCount: 108 }),
-    ).toBe("014/108");
+    expect(tcgdexPrintLabel({ ...brief, setOfficialCount: 108 })).toBe(
+      "014/108",
+    );
     expect(
       tcgdexPrintLabel({
         ...brief,
@@ -389,9 +383,7 @@ describe("tcgdexPrintLabel", () => {
       "fr",
     )!;
     expect(brief.name).toBe("Zarbi A");
-    expect(
-      tcgdexPrintLabel({ ...brief, setOfficialCount: 28 }),
-    ).toBe("A/028");
+    expect(tcgdexPrintLabel({ ...brief, setOfficialCount: 28 })).toBe("A/028");
     expect(
       tcgdexPrintLabel({
         ...brief,
@@ -401,10 +393,8 @@ describe("tcgdexPrintLabel", () => {
       }),
     ).toBe("?/028");
     expect(
-      mapTcgdexBrief(
-        { id: "exu-%3F", localId: "%3F", name: "Zarbi" },
-        "fr",
-      )?.printKey,
+      mapTcgdexBrief({ id: "exu-%3F", localId: "%3F", name: "Zarbi" }, "fr")
+        ?.printKey,
     ).toBe("pokemon:exu-?");
   });
 });

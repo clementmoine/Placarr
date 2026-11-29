@@ -181,10 +181,14 @@ describe("POST /api/items/batch", () => {
       shelfName: "Lorcana",
       owned: [],
     });
-    expect(h.resolveUniquePrintCandidate).toHaveBeenCalledWith("TFC#001", "tcg", {
-      providerId: "lorcanajson",
-      language: "fr",
-    });
+    expect(h.resolveUniquePrintCandidate).toHaveBeenCalledWith(
+      "TFC#001",
+      "tcg",
+      {
+        providerId: "lorcanajson",
+        language: "fr",
+      },
+    );
     expect(h.item.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

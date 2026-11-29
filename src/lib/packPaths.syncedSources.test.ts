@@ -11,10 +11,14 @@ describe("packSyncedSourcePath", () => {
     expect(packSyncedSourcesDir("naruto/kayou")).toMatch(
       /data[/\\]naruto[/\\]kayou[/\\]sources$/,
     );
-    expect(packSyncedSourcePath("naruto/kayou", "narutodb-kayou-checklist.json")).toMatch(
+    expect(
+      packSyncedSourcePath("naruto/kayou", "narutodb-kayou-checklist.json"),
+    ).toMatch(
       /data[/\\]naruto[/\\]kayou[/\\]sources[/\\]narutodb-kayou-checklist\.json$/,
     );
-    expect(packSyncedSourcePath("bleach/scb", "carddass-fr-bleach.json")).toMatch(
+    expect(
+      packSyncedSourcePath("bleach/scb", "carddass-fr-bleach.json"),
+    ).toMatch(
       /data[/\\]bleach[/\\]scb[/\\]sources[/\\]carddass-fr-bleach\.json$/,
     );
     expect(packSyncedSourcePath("dragonball/jcc", "hatatoy.json")).toMatch(
@@ -24,7 +28,8 @@ describe("packSyncedSourcePath", () => {
 
   it("resolvePackSyncedSourcePath falls back to cwd/data when override is empty", () => {
     const prev = process.env.PLACARR_DATA_DIR;
-    process.env.PLACARR_DATA_DIR = "/tmp/placarr-empty-data-root-does-not-exist";
+    process.env.PLACARR_DATA_DIR =
+      "/tmp/placarr-empty-data-root-does-not-exist";
     try {
       const resolved = resolvePackSyncedSourcePath(
         "naruto/shippuden",

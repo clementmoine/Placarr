@@ -2,8 +2,17 @@ import { describe, expect, it } from "vitest";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { DRIVE_HUB_POPULATED_MIN_FILES, driveStagingHubFileCount, driveStagingHubPopulated, NARUTO_STAGING_DRIVE, officialFilesByJan } from "./harvest";
-import { VINTAGE_NARUTO_SET_SLUGS, driveHubHarvestRoots } from "./parse/catalogues";
+import {
+  DRIVE_HUB_POPULATED_MIN_FILES,
+  driveStagingHubFileCount,
+  driveStagingHubPopulated,
+  NARUTO_STAGING_DRIVE,
+  officialFilesByJan,
+} from "./harvest";
+import {
+  VINTAGE_NARUTO_SET_SLUGS,
+  driveHubHarvestRoots,
+} from "./parse/catalogues";
 import { volumeNumber, volumeOfficialProducts } from "./sealed";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
@@ -12,12 +21,17 @@ const comicplanet = readNarutoCarddassSyncedSource("comicplanet-de.json");
 const gamexfood = readNarutoCarddassSyncedSource("gamexfood.json");
 const liveinternet = readNarutoCarddassSyncedSource("liveinternet.json");
 const retrotcg = readNarutoCarddassSyncedSource("retrotcg.json");
-const suruga = readNarutoCarddassSyncedSource("suruga-ya-kaitori-packshots.json");
-const tradecardsonline = readNarutoCarddassSyncedSource("tradecardsonline.json");
+const suruga = readNarutoCarddassSyncedSource(
+  "suruga-ya-kaitori-packshots.json",
+);
+const tradecardsonline = readNarutoCarddassSyncedSource(
+  "tradecardsonline.json",
+);
 const tvtokyo = readNarutoCarddassSyncedSource("tvtokyo-goods.json");
 const vintage = readNarutoCarddassSyncedSource("vintage-naruto-ccg.json");
-const official = readNarutoCarddassSyncedSource("carddass-official-products.json");
-
+const official = readNarutoCarddassSyncedSource(
+  "carddass-official-products.json",
+);
 
 // —— harvestIndexes ——
 {
@@ -25,12 +39,9 @@ const official = readNarutoCarddassSyncedSource("carddass-official-products.json
     it("only keeps attachments named on archived posts, not brute-forced ids", () => {
       expect(liveinternet.ingest).toBe("none");
       expect(liveinternet.skip).toContain("brute-force-attach-ids");
-      expect(liveinternet.postsFromHub.map((row) => row.number).sort()).toEqual([
-        "ni089",
-        "ni142",
-        "ni155",
-        "ta151",
-      ]);
+      expect(liveinternet.postsFromHub.map((row) => row.number).sort()).toEqual(
+        ["ni089", "ni142", "ni155", "ta151"],
+      );
       expect(liveinternet.holesNotOnArchivedHub).toEqual([
         "ni232",
         "ni236",
@@ -49,7 +60,9 @@ const official = readNarutoCarddassSyncedSource("carddass-official-products.json
       expect(retrotcg.skip).toContain("shinobis-dream");
       expect(retrotcg.sameAssetsAs).toBe("vintage-naruto-ccg.json");
       expect(retrotcg.sampleAssetId).toBe("7le1t5u9evswcck4");
-      const official = retrotcg.sets.filter((slug) => slug !== "shinobis-dream");
+      const official = retrotcg.sets.filter(
+        (slug) => slug !== "shinobis-dream",
+      );
       expect(new Set(official)).toEqual(
         new Set(Object.keys(VINTAGE_NARUTO_SET_SLUGS)),
       );
@@ -227,12 +240,12 @@ const official = readNarutoCarddassSyncedSource("carddass-official-products.json
       expect([...vols].sort((a, b) => a - b)).toEqual([
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
       ]);
-      expect(tvtokyo.products.some((row) => row.file === "card_package5s.jpg")).toBe(
-        true,
-      );
-      expect(tvtokyo.products.some((row) => row.file === "card_package6s.jpg")).toBe(
-        true,
-      );
+      expect(
+        tvtokyo.products.some((row) => row.file === "card_package5s.jpg"),
+      ).toBe(true);
+      expect(
+        tvtokyo.products.some((row) => row.file === "card_package6s.jpg"),
+      ).toBe(true);
     });
 
     it("maps ラムネ カードスタンド hobby packshot to jp-release-17 (not cardimg/)", () => {
@@ -250,4 +263,3 @@ const official = readNarutoCarddassSyncedSource("carddass-official-products.json
     });
   });
 }
-

@@ -8,10 +8,7 @@ import { affinityScopePackFromPrintKey } from "@/core/catalog/providerAffinity";
 import { discoverCatalogProviderModules } from "@/core/catalog/catalog";
 
 export type PromoteCandidateStatus =
-  | "pending"
-  | "accepted"
-  | "rejected"
-  | "applied";
+  "pending" | "accepted" | "rejected" | "applied";
 
 export async function enqueueCorpusPromoteCandidate(itemId: string): Promise<{
   id: string;
@@ -97,9 +94,7 @@ function catalogModuleForDataPack(dataPack: string) {
   // Dual owners (e.g. pokemon Live + TCGdex) share dataPack — prefer the
   // module that can actually write the promote.
   return (
-    matches.find((mdl) => mdl.catalog?.applyCorpusPromote) ??
-    matches[0] ??
-    null
+    matches.find((mdl) => mdl.catalog?.applyCorpusPromote) ?? matches[0] ?? null
   );
 }
 

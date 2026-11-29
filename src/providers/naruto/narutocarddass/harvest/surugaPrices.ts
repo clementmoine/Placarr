@@ -33,7 +33,10 @@ export {
   writeSurugaPriceLedger,
   surugaYenByDiskId,
 };
-export type { SurugaPriceLedger, SurugaPriceRow } from "@/providers/naruto/shared/surugaYenPrices";
+export type {
+  SurugaPriceLedger,
+  SurugaPriceRow,
+} from "@/providers/naruto/shared/surugaYenPrices";
 
 export function surugaPriceLedgerPath(): string {
   return surugaPriceLedgerPathForProvider("narutocarddass");

@@ -19,10 +19,7 @@ export function fullsetPokemonSetsIndexUrl(): string {
   return fullsetSetsIndexUrl("pokemon");
 }
 
-export {
-  foldFullsetSetName,
-  normalizeFullsetSetRef,
-};
+export { foldFullsetSetName, normalizeFullsetSetRef };
 
 export function parseFullsetPokemonSetsHtml(
   html: string,

@@ -32,10 +32,12 @@ export function shippudenOfficialFilesByJan(): Map<string, string> {
   return out;
 }
 
-export async function harvestShippudenOfficialPackshots(opts: {
-  packRoot?: string;
-  force?: boolean;
-} = {}): Promise<{ folder: string; written: number; failed: number }> {
+export async function harvestShippudenOfficialPackshots(
+  opts: {
+    packRoot?: string;
+    force?: boolean;
+  } = {},
+): Promise<{ folder: string; written: number; failed: number }> {
   const packRoot =
     opts.packRoot ??
     path.join(dataRoot(), ...NARUTO_SHIPPUDEN_PACK_ID.split("/"));

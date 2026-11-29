@@ -66,13 +66,7 @@ describe("fillTrainersJaFaces", () => {
     });
     expect(report.written).toBe(1);
     expect(report.unmapped).toBe(0);
-    const dest = path.join(
-      cardsRoot,
-      "ja",
-      "bw8a",
-      "001",
-      "art.trainers.jpg",
-    );
+    const dest = path.join(cardsRoot, "ja", "bw8a", "001", "art.trainers.jpg");
     expect(readFileSync(dest).equals(jpg)).toBe(true);
   });
 
@@ -93,7 +87,8 @@ describe("fillTrainersJaFaces", () => {
       listProductCards: async () => [{ cardID: "28565" }],
       fetchCardFace: async () => ({
         cardId: "28565",
-        imageUrl: "https://www.pokemon-card.com/assets/images/card_images/large/BW8-Brn/x.jpg",
+        imageUrl:
+          "https://www.pokemon-card.com/assets/images/card_images/large/BW8-Brn/x.jpg",
         collectorNumber: "001",
         setTotal: "051",
       }),

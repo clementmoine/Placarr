@@ -13,10 +13,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import {
-  packDocumentsDir,
-  packDocumentsIndexPath,
-} from "@/lib/packPaths";
+import { packDocumentsDir, packDocumentsIndexPath } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import type { PackDocumentKind } from "@/lib/shared/packDocumentKinds";
 
@@ -119,14 +116,14 @@ export function classifyPackDocument(
   const lower = `${url} ${file}`.toLowerCase();
 
   const lang =
-    hints.lang?.trim().toLowerCase() ||
-    detectLang(url, file) ||
-    "und";
+    hints.lang?.trim().toLowerCase() || detectLang(url, file) || "und";
 
   const kind = hints.kind ?? detectKind(lower, url);
   const title =
     hints.title?.trim() ||
-    decodeURIComponent(file).replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ");
+    decodeURIComponent(file)
+      .replace(/\.[a-z0-9]+$/i, "")
+      .replace(/[_-]+/g, " ");
   const ext = extFromUrl(url);
   const filename = `${stem}.${ext}`;
   const id = `${lang}-${kind}-${stem}`;
@@ -148,9 +145,7 @@ function detectLang(url: string, file: string): string | null {
 
   // Mid-stem locale segment: `CRUpdate_EN_Oct-2026.pdf`, `notes_fr_v2.pdf`.
   // Never match bare `de` here — `guide-de-demarrage` is French, not German.
-  const mid = fileLower.match(
-    /(?:^|[_\-.])(en|fr|nl|it|es|pt|ja)(?=[_\-.]|$)/,
-  );
+  const mid = fileLower.match(/(?:^|[_\-.])(en|fr|nl|it|es|pt|ja)(?=[_\-.]|$)/);
   if (mid) return mid[1]!;
 
   if (/[_\-]fran[cç]ais|_french/i.test(file)) return "fr";
@@ -251,9 +246,7 @@ export function documentRelativePath(
 }
 
 /** `fr/rulebook/foo.pdf` → `fr/rulebook/foo.thumb.webp` (or null). */
-export function documentThumbRelativePath(
-  relativePath: string,
-): string | null {
+export function documentThumbRelativePath(relativePath: string): string | null {
   const cleaned = relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
   const match = cleaned.match(
     /^([a-z0-9_-]+\/[a-z0-9_-]+\/)(.+)\.([a-z0-9]{2,5})$/i,

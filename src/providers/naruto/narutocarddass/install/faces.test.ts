@@ -1,18 +1,37 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  existsSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NARUTO_STAGING_DRIVE } from "../harvest";
 import { promoteNarutoFace } from "../disk";
 import { narutoDiskCardId } from "../identity";
 import { driveEnhancedFolders } from "../parse/catalogues";
-import { installMercariFaces, installTvTokyoFaces, installYahooAuctionFaces, installNarutoCcgDriveFansetFallbacks, carddasDoubleGifBasename, goatLocalePromoFaceLedger, goatLocalePromoIngestFaces, leboncoinFaceLedger, leboncoinIngestFaces, leboncoinListingImageFull } from "./faces";
+import {
+  installMercariFaces,
+  installTvTokyoFaces,
+  installYahooAuctionFaces,
+  installNarutoCcgDriveFansetFallbacks,
+  carddasDoubleGifBasename,
+  goatLocalePromoFaceLedger,
+  goatLocalePromoIngestFaces,
+  leboncoinFaceLedger,
+  leboncoinIngestFaces,
+  leboncoinListingImageFull,
+} from "./faces";
 import sharp from "sharp";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
-const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.json");
+const ledger = readNarutoCarddassSyncedSource(
+  "carddas-jp-double-illustrations.json",
+);
 
 // —— installMercariFaces ——
 {
@@ -51,8 +70,7 @@ const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.j
       const result = await installMercariFaces({
         packRoot,
         force: true,
-        fetchImage: async (url) =>
-          url.includes("m63902869042") ? jpeg : null,
+        fetchImage: async (url) => (url.includes("m63902869042") ? jpeg : null),
       });
       expect(result.written).toContain("ni0003/ja");
       const dest = path.join(
@@ -64,9 +82,9 @@ const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.j
         "art.mercari.jpg",
       );
       expect(readFileSync(dest).equals(jpeg)).toBe(true);
-      expect(
-        await promoteNarutoFace(path.dirname(dest), "ja"),
-      ).toBe("art.mercari.jpg");
+      expect(await promoteNarutoFace(path.dirname(dest), "ja")).toBe(
+        "art.mercari.jpg",
+      );
     });
   });
 }
@@ -134,9 +152,9 @@ const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.j
         "art.tvtokyo.jpg",
       );
       expect(existsSync(installedFile)).toBe(true);
-      expect(
-        await promoteNarutoFace(path.dirname(installedFile), "ja"),
-      ).toBe("art.tvtokyo.jpg");
+      expect(await promoteNarutoFace(path.dirname(installedFile), "ja")).toBe(
+        "art.tvtokyo.jpg",
+      );
     }, 30_000);
   });
 }
@@ -195,9 +213,9 @@ const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.j
         "art.yahoo.jpg",
       );
       expect(readFileSync(dest).equals(jpeg)).toBe(true);
-      expect(
-        await promoteNarutoFace(path.dirname(dest), "ja"),
-      ).toBe("art.yahoo.jpg");
+      expect(await promoteNarutoFace(path.dirname(dest), "ja")).toBe(
+        "art.yahoo.jpg",
+      );
     });
   });
 }
@@ -243,7 +261,9 @@ const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.j
       expect(driveEnhancedFolders()).toHaveLength(33);
       expect(driveEnhancedFolders().map((row) => row.setCode)).toContain("s28");
       expect(driveEnhancedFolders().map((row) => row.setCode)).toContain("tp4");
-      expect(driveEnhancedFolders().map((row) => row.setCode)).toContain("promo");
+      expect(driveEnhancedFolders().map((row) => row.setCode)).toContain(
+        "promo",
+      );
     });
 
     it("content hash is observed|folderId for harvest skip after purge", () => {
@@ -311,11 +331,7 @@ const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.j
         ledger.cards
           .filter((c) => c.gif)
           .map((c) => carddasDoubleGifBasename(c.gif!)),
-      ).toEqual([
-        "jutsu-192_10.gif",
-        "jutsu-348_17.gif",
-        "jutsu-358_17.gif",
-      ]);
+      ).toEqual(["jutsu-192_10.gif", "jutsu-348_17.gif", "jutsu-358_17.gif"]);
       expect(ledger.cards.find((c) => c.number === "ta0257")).toMatchObject({
         artA: "art.suruga.jpg",
         artB: "art.chitoroshop.jpg",
@@ -363,8 +379,9 @@ const ledger = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.j
       });
       expect(faces[0]?.listing).toContain("/ad/collection/3233037633");
       expect(narutoDiskCardId(faces[0]!.printedRef)).toBe("pr0096");
-      expect(leboncoinListingImageFull(faces[0]!.url)).toContain("rule=ad-large");
+      expect(leboncoinListingImageFull(faces[0]!.url)).toContain(
+        "rule=ad-large",
+      );
     });
   });
 }
-

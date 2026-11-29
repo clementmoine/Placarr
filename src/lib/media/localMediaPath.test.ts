@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -49,9 +55,7 @@ describe("localMediaFilePath", () => {
     );
     writeFileSync(file, "y");
     expect(
-      localMediaFilePath(
-        "/assets/naruto/carddass/cards/fr/s1/ni0001/art.webp",
-      ),
+      localMediaFilePath("/assets/naruto/carddass/cards/fr/s1/ni0001/art.webp"),
     ).toBe(file);
   });
 

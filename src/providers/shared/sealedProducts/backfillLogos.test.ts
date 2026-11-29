@@ -42,12 +42,12 @@ function entry(
 
 describe("sealedProductSlugFamily", () => {
   it("strips locale suffixes so FR/EN twins share a family", () => {
-    expect(sealedProductSlugFamily("collection-starter-set-collector_box-en")).toBe(
-      "collection-starter-set-collector_box",
-    );
-    expect(sealedProductSlugFamily("collection-starter-set-collector_box")).toBe(
-      "collection-starter-set-collector_box",
-    );
+    expect(
+      sealedProductSlugFamily("collection-starter-set-collector_box-en"),
+    ).toBe("collection-starter-set-collector_box");
+    expect(
+      sealedProductSlugFamily("collection-starter-set-collector_box"),
+    ).toBe("collection-starter-set-collector_box");
   });
 });
 

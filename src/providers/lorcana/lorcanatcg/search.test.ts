@@ -87,18 +87,18 @@ describe.skipIf(!hasLocalCatalogue)("recherche Lorcana locale", () => {
     expect(
       browsed.every((row) => row.promoGrouping?.trim().toUpperCase() === "P1"),
     ).toBe(true);
-    expect(
-      browsed.some((row) => row.printKey === "lorcana:2-17-p1"),
-    ).toBe(true);
+    expect(browsed.some((row) => row.printKey === "lorcana:2-17-p1")).toBe(
+      true,
+    );
   });
 
   it("exclut les promos du parcours d'un chapitre retail", () => {
     const browsed = searchLorcanaTcgRows("", { setId: "2", limit: 500 });
     expect(browsed.length).toBeGreaterThan(0);
     expect(browsed.every((row) => !row.promoGrouping?.trim())).toBe(true);
-    expect(
-      browsed.some((row) => row.printKey === "lorcana:2-17-p1"),
-    ).toBe(false);
+    expect(browsed.some((row) => row.printKey === "lorcana:2-17-p1")).toBe(
+      false,
+    );
   });
 
   /*

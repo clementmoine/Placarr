@@ -88,11 +88,8 @@ export function refineSealedKind(input: {
   const slug = (input.slug ?? "").trim().toLowerCase();
   const name = (input.name ?? "").trim().toLowerCase();
   const hay = `${slug} ${name}`;
-  const fromCat = input.category
-    ? sealedKindForCategory(input.category)
-    : null;
-  const existing =
-    input.kind && isSealedKind(input.kind) ? input.kind : null;
+  const fromCat = input.category ? sealedKindForCategory(input.category) : null;
+  const existing = input.kind && isSealedKind(input.kind) ? input.kind : null;
 
   // Strong title/slug signals win over a stale coffret / booster.
   /*
@@ -364,12 +361,23 @@ const KIND_TITLE_MARKERS: Record<SealedKind, readonly string[]> = {
   case: ["case", "casier", "shipping"],
   blister_case: ["blister case", "carton blister", "blister carton"],
   deck: ["deck", "starter"],
-  deck_bundle: ["multi-deck", "pack decouverte", "pack découverte", "discovery"],
+  deck_bundle: [
+    "multi-deck",
+    "pack decouverte",
+    "pack découverte",
+    "discovery",
+  ],
   multipack: ["multipack", "duopack", "double pack", "tripack", "triple pack"],
   tin: ["tin", "boite metal", "boîte métal"],
   etb: ["elite trainer", "etb"],
   trove: ["trove", "tresor", "illumineer's trove", "illumineers trove"],
-  collector_box: ["collector", "coffret cadeau", "gift box", "gift set", "collection box"],
+  collector_box: [
+    "collector",
+    "coffret cadeau",
+    "gift box",
+    "gift set",
+    "collection box",
+  ],
   quest: [
     "quest",
     "quete",
@@ -448,9 +456,7 @@ export function sealedProductDisplayName(input: {
     : "en";
   const fromSlug = slugAsSealedTitle(input.slug);
   const raw =
-    (input.name ?? "").trim() ||
-    fromSlug ||
-    sealedKindLabel(kind, locale);
+    (input.name ?? "").trim() || fromSlug || sealedKindLabel(kind, locale);
   let title = sealedNameMentionsKind(raw, kind, locale)
     ? raw
     : `${sealedKindLabel(kind, locale)} — ${raw}`;
@@ -464,8 +470,7 @@ export function sealedProductDisplayName(input: {
     KINDS_WITH_PACK_COUNT.has(kind) &&
     !sealedNameMentionsPackCount(title, packs)
   ) {
-    const packBit =
-      locale === "fr" ? `${packs} boosters` : `${packs} boosters`;
+    const packBit = locale === "fr" ? `${packs} boosters` : `${packs} boosters`;
     if (title.includes(" — ")) {
       const head = title.slice(0, title.indexOf(" — "));
       const tail = title.slice(title.indexOf(" — ") + 3);

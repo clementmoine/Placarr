@@ -7,7 +7,11 @@ import { describe, expect, it } from "vitest";
 
 import { cardQuadFromApk, cardQuadFromObjText } from "@/lib/unity/cardQuad";
 import { dumpPokemonCardApk } from "@/providers/pokemon/live/extract/dumpCardApk";
-import { foilPackDir, packStagingDir, repoRoot } from "@/providers/shared/foilPaths";
+import {
+  foilPackDir,
+  packStagingDir,
+  repoRoot,
+} from "@/providers/shared/foilPaths";
 
 describe("unity card quad (Node)", () => {
   it("cardQuadFromObjText_rejects_non_card_aspect", () => {
@@ -31,7 +35,10 @@ describe("unity card quad (Node)", () => {
   it("cardQuadFromApk_matches_disk_card_uv_rect", async () => {
     const repo = repoRoot();
     const apk = path.join(packStagingDir(repo, "pokemon"), "apks", "base.apk");
-    const diskPath = path.join(foilPackDir(repo, "pokemon"), "card-uv-rect.json");
+    const diskPath = path.join(
+      foilPackDir(repo, "pokemon"),
+      "card-uv-rect.json",
+    );
     if (!existsSync(apk) || !existsSync(diskPath)) return;
 
     const quad = await cardQuadFromApk(apk);
@@ -43,7 +50,9 @@ describe("unity card quad (Node)", () => {
     };
 
     for (const key of ["u0", "u1", "v0", "v1"] as const) {
-      expect(Math.abs(quad!.uvRect[key] - disk.uvRect[key]!)).toBeLessThan(1e-5);
+      expect(Math.abs(quad!.uvRect[key] - disk.uvRect[key]!)).toBeLessThan(
+        1e-5,
+      );
     }
     expect(Math.abs(quad!.aspect - disk.aspect)).toBeLessThan(1e-5);
     expect(quad!.frontVertices).toBe(disk.frontVertices);

@@ -54,7 +54,10 @@ describe("mergeSealedBarcodes", () => {
 
   it("drops ISSN-shaped and bad check digits", () => {
     expect(
-      mergeSealedBarcodes([], ["9771129462918", "3296580052111", "3296580052110"]),
+      mergeSealedBarcodes(
+        [],
+        ["9771129462918", "3296580052111", "3296580052110"],
+      ),
     ).toEqual(["3296580052110"]);
   });
 });

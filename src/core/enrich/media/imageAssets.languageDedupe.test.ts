@@ -71,8 +71,7 @@ describe("dedupeByPerceptualHash language roles", () => {
   });
 
   it("collapses exact remote URL twins when no perceptual hash is available", () => {
-    const cover =
-      "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
+    const cover = "https://www.lddb.com/cover/ld/33801-33900/33828.jpg";
     const kept = dedupeByPerceptualHash(
       [
         {

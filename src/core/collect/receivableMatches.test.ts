@@ -19,9 +19,9 @@ const base = {
 
 describe("printIdentityKey", () => {
   it("is set + print + language + finish", () => {
-    expect(
-      printIdentityKey("lorcana:1-7", "Normal", "fr", "1"),
-    ).toBe("1|lorcana:1-7|fr|normal");
+    expect(printIdentityKey("lorcana:1-7", "Normal", "fr", "1")).toBe(
+      "1|lorcana:1-7|fr|normal",
+    );
   });
 });
 
@@ -164,7 +164,9 @@ describe("findReceivableByBarcode", () => {
       },
     ];
     expect(
-      findReceivableByBarcode(items, "0827912079678").map((h) => h.id).sort(),
+      findReceivableByBarcode(items, "0827912079678")
+        .map((h) => h.id)
+        .sort(),
     ).toEqual(["ordered", "wanted"]);
   });
 });

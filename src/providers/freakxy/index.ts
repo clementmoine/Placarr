@@ -13,7 +13,11 @@ import { matchPrimaryBarcode } from "@/core/catalog/matchContext";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import { defineProvider } from "@/providers/shared/defineProvider";
 
-import { fetchFromFreakxy, freakxySearchUrl, type FreakxyProduct } from "./fetch";
+import {
+  fetchFromFreakxy,
+  freakxySearchUrl,
+  type FreakxyProduct,
+} from "./fetch";
 import { readFreakxySearchEvidence } from "./durableEvidence";
 
 export { fetchFromFreakxy };

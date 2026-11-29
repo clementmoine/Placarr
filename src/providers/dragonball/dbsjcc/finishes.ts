@@ -27,13 +27,13 @@ export function dbsjccFinishFromRarity(
 export function isDbsjccHorsSerieRarityLabel(
   rarity: string | null | undefined,
 ): boolean {
-  const key = rarity
-    ?.trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[-\s]+/g, " ")
-    ?? "";
+  const key =
+    rarity
+      ?.trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .replace(/[-\s]+/g, " ") ?? "";
   return key === "hors serie";
 }
 

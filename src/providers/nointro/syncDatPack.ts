@@ -266,11 +266,7 @@ export async function syncNoIntroDatPack(
     zipPath = downloaded.path;
     packMeta = downloaded.meta;
     packChanged = downloaded.changed || options?.force === true;
-    if (
-      !packChanged &&
-      existing.length > 0 &&
-      !options?.force
-    ) {
+    if (!packChanged && existing.length > 0 && !options?.force) {
       console.info(
         `[No-Intro] Remote DAT pack unchanged — reusing ${existing.length} DAT file(s)`,
       );

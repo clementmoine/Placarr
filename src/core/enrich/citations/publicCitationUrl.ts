@@ -90,7 +90,9 @@ export function waybackPublicCitationUrl(
   const ts = timestamp.replace(/\D/g, "");
   const original = originalUrl.trim();
   if (!ts || !/^https?:\/\//i.test(original)) {
-    throw new Error("waybackPublicCitationUrl requires timestamp + http(s) URL");
+    throw new Error(
+      "waybackPublicCitationUrl requires timestamp + http(s) URL",
+    );
   }
   return `https://web.archive.org/web/${ts}/${original}`;
 }

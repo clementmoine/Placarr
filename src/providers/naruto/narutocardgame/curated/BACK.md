@@ -1,11 +1,11 @@
 # Naruto Card Game (Bandai 2027) — versos « logo side »
 
-| Fichier curated | Rôle |
-| --------------- | ---- |
-| `cards/back.webp` | Character / EX Character (blanc) — dos pack défaut |
-| `cards/back.leader.webp` | Leader (rouge) |
-| `cards/back.chakra.webp` | Chakra / CP (orange) |
-| `cards/back.summon.webp` | Summon (noir) |
+| Fichier curated          | Rôle                                               |
+| ------------------------ | -------------------------------------------------- |
+| `cards/back.webp`        | Character / EX Character (blanc) — dos pack défaut |
+| `cards/back.leader.webp` | Leader (rouge)                                     |
+| `cards/back.chakra.webp` | Chakra / CP (orange)                               |
+| `cards/back.summon.webp` | Summon (noir)                                      |
 
 ## Source
 

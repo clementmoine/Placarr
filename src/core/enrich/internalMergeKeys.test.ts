@@ -51,7 +51,8 @@ describe("metadataForCachedFicheMerge", () => {
     const seeded = metadataForCachedFicheMerge({
       title: "Kin Tsuchi",
       imageUrl: "/assets/naruto/carddass/cards/fr/s1/ni0057/art.coleka.webp",
-      heroImageUrl: "/assets/naruto/carddass/cards/fr/s1/ni0057/art.coleka.webp",
+      heroImageUrl:
+        "/assets/naruto/carddass/cards/fr/s1/ni0057/art.coleka.webp",
       attachments: [
         {
           type: "cover",

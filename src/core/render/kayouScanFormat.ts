@@ -4,7 +4,10 @@ export const KAYOU_PORTRAIT_STRIP_H = 450;
 const STRIP_ASPECT = KAYOU_PORTRAIT_STRIP_W / KAYOU_PORTRAIT_STRIP_H;
 
 /** Portrait 320×450 (or CDN scale with the same aspect). */
-export function kayouScanIsPortraitStrip(width: number, height: number): boolean {
+export function kayouScanIsPortraitStrip(
+  width: number,
+  height: number,
+): boolean {
   if (!(width > 0 && height > 0) || width >= height) return false;
   return Math.abs(width / height - STRIP_ASPECT) < 0.04;
 }

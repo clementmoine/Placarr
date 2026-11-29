@@ -70,8 +70,7 @@ export const NARUTO_CARDDASS_FINISHES = Object.keys(FINISH_SHADER);
 export const NARUTO_CCG_FINISHES = NARUTO_CARDDASS_FINISHES;
 
 /** Demo face for the foils / bag playroom (S1 FR NI-019). */
-const PLAYROOM_DEMO_ART =
-  `${ASSET_BASE}/cards/fr/s1/ni0019/art.carddass.jpg`;
+const PLAYROOM_DEMO_ART = `${ASSET_BASE}/cards/fr/s1/ni0019/art.carddass.jpg`;
 
 function playroomArtForMaterial(name: string): PlayroomArt | null {
   const n = name.trim().toLowerCase();
@@ -133,8 +132,7 @@ const SHIPPUDEN_JA_BACK_URL = `${ASSET_BASE}/backs/ja/sets/shi`;
 */
 const CARDDASS_PRINTED_PREFIX =
   /^(ni|te|ta|cl|ki|prni|prte|prta|prcl|prki|opni)[-]?\d/i;
-const EN_CCG_PRINTED_PREFIX =
-  /^(nus|jus|mus|cus|prus|n|j|m|c|pr|ps)[-]?\d/i;
+const EN_CCG_PRINTED_PREFIX = /^(nus|jus|mus|cus|prus|n|j|m|c|pr|ps)[-]?\d/i;
 const DATA_CARDDASS_PRINTED_PREFIX = /^(dn|nm|nx)[-]?\d/i;
 
 function isEnCcgPrintedRef(card: string, setCode: string): boolean {

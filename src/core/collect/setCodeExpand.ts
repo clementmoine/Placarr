@@ -7,9 +7,7 @@
  */
 
 /** Memberships triées, dédupliquées, prêtes à assigner. */
-export function normalizeSetMemberships(
-  setIds: readonly string[],
-): string[] {
+export function normalizeSetMemberships(setIds: readonly string[]): string[] {
   const out = new Set<string>();
   for (const raw of setIds) {
     const id = raw.trim().toLowerCase();

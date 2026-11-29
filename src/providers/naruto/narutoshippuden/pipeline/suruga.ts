@@ -20,7 +20,8 @@ const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 const TSV_PATH = narutoShippudenSyncedSourcePath(
-  "suruga-ya-shippuden-listings.tsv");
+  "suruga-ya-shippuden-listings.tsv",
+);
 
 const QUERIES = [
   { word: "NARUTO 忍伝-", maxPages: 13 },
@@ -42,7 +43,10 @@ const sleep = (ms: number) =>
 
 async function fetchSurugaHtml(url: string): Promise<string> {
   // Suruga serves Cloudflare on direct GET — same path as Data Carddass.
-  if (!process.env.BYPARR_URL?.trim() && !process.env.FLARESOLVERR_URL?.trim()) {
+  if (
+    !process.env.BYPARR_URL?.trim() &&
+    !process.env.FLARESOLVERR_URL?.trim()
+  ) {
     throw new Error(
       "BYPARR_URL (ou FLARESOLVERR_URL) requis pour le crawl Suruga 疾風伝 (Cloudflare)",
     );
@@ -61,12 +65,14 @@ async function fetchSurugaHtml(url: string): Promise<string> {
   return html ?? "";
 }
 
-export async function harvestSurugaShippuden(options: {
-  delayMs?: number;
-  tsvPath?: string;
-  /** Cap pages per query (densif chunks / CI). */
-  maxPagesPerQuery?: number;
-} = {}): Promise<{
+export async function harvestSurugaShippuden(
+  options: {
+    delayMs?: number;
+    tsvPath?: string;
+    /** Cap pages per query (densif chunks / CI). */
+    maxPagesPerQuery?: number;
+  } = {},
+): Promise<{
   crawledPages: number;
   totalListings: number;
   newListings: number;
@@ -103,7 +109,9 @@ export async function harvestSurugaShippuden(options: {
         const html = await fetchSurugaHtml(url);
 
         if (!html || html.includes("Just a moment...")) {
-          console.warn(`[suruga-shippuden] Cloudflare challenge on page ${p}, stopping query.`);
+          console.warn(
+            `[suruga-shippuden] Cloudflare challenge on page ${p}, stopping query.`,
+          );
           break;
         }
 
@@ -150,7 +158,9 @@ export async function harvestSurugaShippuden(options: {
       await sleep(delayMs);
     }
 
-    console.log(`[suruga-shippuden] Query "${q.word}" finished: +${queryAdded} new.`);
+    console.log(
+      `[suruga-shippuden] Query "${q.word}" finished: +${queryAdded} new.`,
+    );
   }
 
   const merged = serializeSurugaShippudenListingsTsv(Array.from(byId.values()));

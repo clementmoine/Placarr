@@ -177,7 +177,8 @@ export function createPrintKeyPriceModule<TCard>(
 
   const priceSourceAlias =
     spec.priceSource.trim() &&
-    spec.priceSource.trim().toLowerCase() !== spec.providerId.trim().toLowerCase()
+    spec.priceSource.trim().toLowerCase() !==
+      spec.providerId.trim().toLowerCase()
       ? [spec.priceSource.trim()]
       : [];
 

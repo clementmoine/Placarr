@@ -99,9 +99,7 @@ export function narutoDeckGuaranteeSetsByCollector(
         ),
       );
       if (!parsed || parsed.game !== "naruto") continue;
-      const setFromKey = isNarutoCatalogueSetCode(parsed.set)
-        ? parsed.set
-        : "";
+      const setFromKey = isNarutoCatalogueSetCode(parsed.set) ? parsed.set : "";
       const set =
         setFromKey ||
         (productSet && isNarutoCatalogueSetCode(productSet) ? productSet : "");
@@ -407,7 +405,8 @@ export function writeNarutoCcgIndex(input: {
     Deck / deck_bundle guarantees (ex. S2 starter reprints NI-008) — sets that
     appearances.json never lists. Mint `s2-ni0008` beside `s1-ni0008`.
   */
-  const deckSetsByCollector = narutoDeckGuaranteeSetsByCollector(NARUTO_PACK_ID);
+  const deckSetsByCollector =
+    narutoDeckGuaranteeSetsByCollector(NARUTO_PACK_ID);
 
   const collectorOf = (number: string, printKey: string) =>
     (narutoDiskCardId(number) ?? printKey).toLowerCase();
@@ -429,9 +428,7 @@ export function writeNarutoCcgIndex(input: {
   const rampageCollectors = rampageTornadoCollectors();
 
   const prepared = folded.prints.map((p) => {
-    let sets = appearanceSetsOf(
-      p.setCodes?.length ? p.setCodes : [p.setCode],
-    );
+    let sets = appearanceSetsOf(p.setCodes?.length ? p.setCodes : [p.setCode]);
     if (isNarutoS6FrPrintedNumber(p.number) && !sets.includes("s6")) {
       sets = [...sets, "s6"];
     }
@@ -541,10 +538,8 @@ export function writeNarutoCcgIndex(input: {
         */
         const asset = row as T & { lang?: string };
         const target = expandedPrintByKey.get(printKey);
-        const targetSet =
-          target?.setCode ?? parsePrintKey(printKey)?.set ?? "";
-        const number =
-          target?.number ?? collectorFromPrintKey(printKey) ?? "";
+        const targetSet = target?.setCode ?? parsePrintKey(printKey)?.set ?? "";
+        const number = target?.number ?? collectorFromPrintKey(printKey) ?? "";
         const lang = (asset.lang ?? "").trim().toLowerCase();
         out.push({
           ...row,
@@ -664,9 +659,7 @@ export function writeNarutoCcgIndex(input: {
         print?.setCode ?? parsePrintKey(title.printKey)?.set ?? "";
       const number =
         print?.number ?? collectorFromPrintKey(title.printKey) ?? "";
-      if (
-        resolveNarutoLocalePrinted({ setCode, lang, number })
-      ) {
+      if (resolveNarutoLocalePrinted({ setCode, lang, number })) {
         continue;
       }
       expandedAssets.push({
@@ -877,8 +870,7 @@ function copyCatalogSideTablesFromPrevious(
     const probe = new DatabaseSync(previousPath, { readOnly: true });
     try {
       const row = probe.prepare("PRAGMA integrity_check").get() as
-        | { integrity_check?: string }
-        | undefined;
+        { integrity_check?: string } | undefined;
       if ((row?.integrity_check ?? "").toLowerCase() !== "ok") {
         console.warn(
           `[naruto] skip side-table copy — previous catalog integrity: ${row?.integrity_check ?? "?"}`,
@@ -956,8 +948,7 @@ export function exportNarutoCardsIndexJson(
 
   for (const p of folded.prints) {
     const jaOnly =
-      isJpOnlyNarutoArtwork(p.number) ||
-      isNarutoJapaneseVolumeSet(p.setCode);
+      isJpOnlyNarutoArtwork(p.number) || isNarutoJapaneseVolumeSet(p.setCode);
     const printTitles = (titlesByPrint.get(p.printKey) ?? []).filter(
       (t) => !jaOnly || t.lang.toLowerCase() === "ja",
     );
@@ -1151,7 +1142,11 @@ export function lookupNarutoTitle(
 }
 
 /** Folder family for locale-specific ledger keys + labels (`ninja`, not `ni`). */
-function catalogueSetOf(number: string, cardType: string, setCode: string): string {
+function catalogueSetOf(
+  number: string,
+  cardType: string,
+  setCode: string,
+): string {
   const family = parseNarutoCollector(number)?.family;
   if (
     family === "ninja" ||
@@ -1254,8 +1249,7 @@ export function loadNarutoCardsIndexFromSqlite(
     );
     for (const p of prints) {
       const jaOnly =
-        isJpOnlyNarutoArtwork(p.number) ||
-        isNarutoJapaneseVolumeSet(p.setCode);
+        isJpOnlyNarutoArtwork(p.number) || isNarutoJapaneseVolumeSet(p.setCode);
       const printTitles = (titlesByPrint.get(p.printKey) ?? []).filter(
         (t) => !jaOnly || t.lang.toLowerCase() === "ja",
       );
@@ -1279,7 +1273,8 @@ export function loadNarutoCardsIndexFromSqlite(
         const slot = entry.langs[code] ?? {};
         if (t.fullName?.trim()) slot.name = t.fullName.trim();
         if (code === "ja" && japaneseSet) slot.set = japaneseSet;
-        if (isNarutoLangPrinted(p.setCode, code) === false) slot.printed = false;
+        if (isNarutoLangPrinted(p.setCode, code) === false)
+          slot.printed = false;
         entry.langs[code] = slot;
       }
       index.cards[p.printKey] = entry;

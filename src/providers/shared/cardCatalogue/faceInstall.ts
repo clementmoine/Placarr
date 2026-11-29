@@ -33,16 +33,16 @@ export const CARD_FACE_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 /** Réexport contrat — harvests décident remote vs local avant install. */
-export {
-  catalogUrlMayStayRemote,
-  catalogUrlRequiresLocalConservation,
-};
+export { catalogUrlMayStayRemote, catalogUrlRequiresLocalConservation };
 
 /**
  * Après promote d'un fichier staging → data/ : enregistre le hash puis purge.
  * Skip re-fetch au sync suivant si {@link catalogArtefactIsFresh}.
  */
-export { recordCatalogPromoteAndPurgeStaging, catalogArtefactIsFresh } from "@/providers/shared/catalogIngestLedger";
+export {
+  recordCatalogPromoteAndPurgeStaging,
+  catalogArtefactIsFresh,
+} from "@/providers/shared/catalogIngestLedger";
 
 export type DownloadCardFaceOptions = {
   referer?: string;

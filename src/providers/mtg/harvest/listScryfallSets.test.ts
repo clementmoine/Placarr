@@ -22,9 +22,24 @@ describe("listScryfallRemoteSets", () => {
     vi.mocked(httpGet).mockResolvedValue({
       data: {
         data: [
-          { code: "mh3", name: "Modern Horizons 3", digital: false, set_type: "expansion" },
-          { code: "tmh3", name: "MH3 Tokens", digital: false, set_type: "token" },
-          { code: "ymh3", name: "Alchemy MH3", digital: true, set_type: "alchemy" },
+          {
+            code: "mh3",
+            name: "Modern Horizons 3",
+            digital: false,
+            set_type: "expansion",
+          },
+          {
+            code: "tmh3",
+            name: "MH3 Tokens",
+            digital: false,
+            set_type: "token",
+          },
+          {
+            code: "ymh3",
+            name: "Alchemy MH3",
+            digital: true,
+            set_type: "alchemy",
+          },
         ],
       },
     } as never);

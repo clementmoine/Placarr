@@ -81,9 +81,7 @@ export function lddbFormatById(id: string): LddbFormat | null {
   return BY_ID.get(id as LddbFormatId) ?? null;
 }
 
-export function lddbFormatFromPathSegment(
-  segment: string,
-): LddbFormat | null {
+export function lddbFormatFromPathSegment(segment: string): LddbFormat | null {
   return BY_PATH.get(segment.toLowerCase()) ?? null;
 }
 

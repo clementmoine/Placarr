@@ -11,7 +11,9 @@ describe("effect pack card-back contract", () => {
       expect(pack.cardBackUrl.trim().length).toBeGreaterThan(0);
       expect(pack.cardBackUrl.startsWith(`${pack.assetBase}/`)).toBe(true);
       // Role URL — HTTP picks back.{lang}.* / back.* on disk.
-      expect(pack.cardBackUrl).toMatch(/\/backs\/[a-z]{2}(?:\/sets\/[a-z0-9-]+)?$/i);
+      expect(pack.cardBackUrl).toMatch(
+        /\/backs\/[a-z]{2}(?:\/sets\/[a-z0-9-]+)?$/i,
+      );
     }
   });
 

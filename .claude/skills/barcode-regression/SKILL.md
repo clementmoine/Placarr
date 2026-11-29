@@ -9,14 +9,14 @@ Product rule: **an honest empty result is fine, a confident false positive is fo
 
 ## 1. Locate the stage
 
-| Symptom | Start in |
-| ------- | -------- |
-| Wrong type at scan | `src/core/identify/evidence/compile.ts`, `src/core/identify/resolver.ts` |
-| Wrong platform | `src/core/identify/platformPick.ts`, `platforms/platforms.ts` |
-| Metadata / cover | `src/core/enrich/fetch.ts`, `storage.ts`, `media/attachmentDisplayScore.ts` |
+| Symptom                                   | Start in                                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Wrong type at scan                        | `src/core/identify/evidence/compile.ts`, `src/core/identify/resolver.ts`                 |
+| Wrong platform                            | `src/core/identify/platformPick.ts`, `platforms/platforms.ts`                            |
+| Metadata / cover                          | `src/core/enrich/fetch.ts`, `storage.ts`, `media/attachmentDisplayScore.ts`              |
 | Title identity (hardware, residual words) | `src/core/enrich/titles/residualIdentity.ts`, `src/core/commerce/retailer/titleMatch.ts` |
-| Price | `src/core/commerce/pricing/resolver.ts`, `pricing/itemDisplay.ts` |
-| Jobs stuck / refresh | `src/core/collect/jobs/workQueue.ts`, `workRunner.ts`, `pnpm worker` |
+| Price                                     | `src/core/commerce/pricing/resolver.ts`, `pricing/itemDisplay.ts`                        |
+| Jobs stuck / refresh                      | `src/core/collect/jobs/workQueue.ts`, `workRunner.ts`, `pnpm worker`                     |
 
 Get the real inputs first: `rawNames` from the `BarcodeCache` table or the `/api/barcode` response.
 

@@ -164,20 +164,22 @@ describe("tcgdexSetSymbolUrl", () => {
       "https://assets.tcgdex.net/fr/sv/sv08.5/logo.png",
       "https://assets.tcgdex.net/en/sv/sv08.5/logo.png",
     ]);
-    expect(tcgdexSetSymbolCandidates("neo1", {
-      ...FIXTURE,
-      sets: [
-        {
-          id: "neo1",
-          name: "Neo Genesis",
-          officialAbbr: "N1",
-          localizedAbbr: "NGS",
-          tcgOnline: null,
-          logo: "https://assets.tcgdex.net/fr/neo/neo1/logo.png",
-          symbol: "https://assets.tcgdex.net/univ/neo/neo1/symbol.png",
-        },
-      ],
-    })).toEqual([
+    expect(
+      tcgdexSetSymbolCandidates("neo1", {
+        ...FIXTURE,
+        sets: [
+          {
+            id: "neo1",
+            name: "Neo Genesis",
+            officialAbbr: "N1",
+            localizedAbbr: "NGS",
+            tcgOnline: null,
+            logo: "https://assets.tcgdex.net/fr/neo/neo1/logo.png",
+            symbol: "https://assets.tcgdex.net/univ/neo/neo1/symbol.png",
+          },
+        ],
+      }),
+    ).toEqual([
       "https://pokecardex.b-cdn.net/assets/images/symboles/N1.png",
       "https://pokecardex.b-cdn.net/assets/images/symboles/NGS.png",
       "https://assets.tcgdex.net/fr/neo/neo1/symbol.png",
@@ -445,7 +447,7 @@ describe("tcgdexLogoUrlForProduct", () => {
         id: "sv04",
         name: "Faille Paradoxe",
         officialAbbr: "PAR",
-      localizedAbbr: null,
+        localizedAbbr: null,
         tcgOnline: null,
         logo: "https://assets.tcgdex.net/fr/sv/sv04/logo.png",
         symbol: null,
@@ -454,7 +456,7 @@ describe("tcgdexLogoUrlForProduct", () => {
         id: "sv08",
         name: "Étincelles Déferlantes",
         officialAbbr: "SSP",
-      localizedAbbr: null,
+        localizedAbbr: null,
         tcgOnline: null,
         logo: "https://assets.tcgdex.net/fr/sv/sv08/logo.png",
         symbol: null,
@@ -463,7 +465,7 @@ describe("tcgdexLogoUrlForProduct", () => {
         id: "sv02",
         name: "Évolutions à Paldea",
         officialAbbr: "PAL",
-      localizedAbbr: null,
+        localizedAbbr: null,
         tcgOnline: null,
         logo: "https://assets.tcgdex.net/fr/sv/sv02/logo.png",
         symbol: null,
@@ -472,7 +474,7 @@ describe("tcgdexLogoUrlForProduct", () => {
         id: "xy12",
         name: "Évolutions",
         officialAbbr: "EVO",
-      localizedAbbr: null,
+        localizedAbbr: null,
         tcgOnline: null,
         logo: "https://assets.tcgdex.net/fr/xy/xy12/logo.png",
         symbol: null,
@@ -481,7 +483,7 @@ describe("tcgdexLogoUrlForProduct", () => {
         id: "bw1",
         name: "Noir & Blanc",
         officialAbbr: "BLW",
-      localizedAbbr: null,
+        localizedAbbr: null,
         tcgOnline: null,
         logo: "https://assets.tcgdex.net/fr/bw/bw1/logo.png",
         symbol: null,
@@ -490,7 +492,7 @@ describe("tcgdexLogoUrlForProduct", () => {
         id: "sv10.5b",
         name: "Foudre Noire",
         officialAbbr: "BLK",
-      localizedAbbr: null,
+        localizedAbbr: null,
         tcgOnline: null,
         logo: "https://assets.tcgdex.net/fr/sv/sv10.5b/logo.png",
         symbol: null,
@@ -499,7 +501,7 @@ describe("tcgdexLogoUrlForProduct", () => {
         id: "sv10.5w",
         name: "Flamme Blanche",
         officialAbbr: "WHT",
-      localizedAbbr: null,
+        localizedAbbr: null,
         tcgOnline: null,
         logo: "https://assets.tcgdex.net/fr/sv/sv10.5w/logo.png",
         symbol: null,
@@ -671,9 +673,13 @@ describe("persistTcgdexSetLogoIndex sqlite", () => {
 
   it("round_trips_through_pack_documents", () => {
     persistTcgdexSetLogoIndex(FIXTURE, { dbPath });
-    const back = readPackDocument<TcgdexSetLogoIndex>("pokemon", TCGDEX_SET_LOGOS_DOC_KEY, {
-      dbPath,
-    });
+    const back = readPackDocument<TcgdexSetLogoIndex>(
+      "pokemon",
+      TCGDEX_SET_LOGOS_DOC_KEY,
+      {
+        dbPath,
+      },
+    );
     expect(back?.sets).toHaveLength(FIXTURE.sets.length);
     expect(back?.sets[0]?.officialAbbr).toBe(FIXTURE.sets[0]?.officialAbbr);
   });

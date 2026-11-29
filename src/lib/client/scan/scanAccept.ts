@@ -124,10 +124,7 @@ export function continuesRun(
   return frame - track.lastFrame <= options.maxGapFrames;
 }
 
-export function rearmLockedTracks(
-  state: AcceptState,
-  except?: ArtTrack,
-): void {
+export function rearmLockedTracks(state: AcceptState, except?: ArtTrack): void {
   for (const track of state.values()) {
     if (track.lockedAt !== null && track !== except) {
       track.runLength = 0;

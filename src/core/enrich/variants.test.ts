@@ -164,9 +164,9 @@ describe("variantUsesFoilMarketPrice", () => {
 
 describe("finishesOwnedByBlankVariant", () => {
   it("maps unset copies to plain only", () => {
-    expect(
-      finishesOwnedByBlankVariant(["None", "Silver"], ["None"]),
-    ).toEqual(["None"]);
+    expect(finishesOwnedByBlankVariant(["None", "Silver"], ["None"])).toEqual([
+      "None",
+    ]);
     expect(finishesOwnedByBlankVariant(["Silver"])).toEqual(["Silver"]);
     expect(finishesOwnedByBlankVariant(["None", "Silver"])).toEqual(["None"]);
     expect(finishesOwnedByBlankVariant([])).toEqual([]);

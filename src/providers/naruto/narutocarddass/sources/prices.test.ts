@@ -2,7 +2,12 @@ import { describe, expect, it, afterEach } from "vitest";
 import { isReferencePriceSource } from "@/core/catalog/catalog";
 import { priceProbeContext } from "@/providers/shared/createPrintKeyPriceModule";
 import { narutocarddassModule } from "../index";
-import { NARUTO_INDICATIVE_PRICE_SOURCE, refreshNarutoIndicativePriceOffers, narutoIndicativeQuoteForPrint, resetNarutoIndicativeQuotesCache } from "./prices";
+import {
+  NARUTO_INDICATIVE_PRICE_SOURCE,
+  refreshNarutoIndicativePriceOffers,
+  narutoIndicativeQuoteForPrint,
+  resetNarutoIndicativeQuotesCache,
+} from "./prices";
 
 // —— collectionNarutoPriceOffers ——
 {
@@ -255,4 +260,3 @@ import { NARUTO_INDICATIVE_PRICE_SOURCE, refreshNarutoIndicativePriceOffers, nar
     });
   });
 }
-

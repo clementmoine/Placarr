@@ -18,7 +18,12 @@ import { cn } from "@/lib/shared/utils";
 
 import { DiscFaceArt } from "./DiscFaceArt";
 import { DiscOpticalBack } from "./DiscOpticalBack";
-import { showsBack, turnAfterPush, turnTowardBack, turnTowardFace } from "./FlippableCard";
+import {
+  showsBack,
+  turnAfterPush,
+  turnTowardBack,
+  turnTowardFace,
+} from "./FlippableCard";
 
 const MAX_TILT = 14;
 

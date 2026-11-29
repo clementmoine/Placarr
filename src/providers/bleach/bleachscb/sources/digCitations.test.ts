@@ -18,14 +18,15 @@ describe("bleachscb digCitations", () => {
   });
 
   it("stamps Compagnons / Rivaux sealed SKUs to S1 catalogue proof", () => {
-    expect(bleachScbSealedDistributionCitation("starter-compagnons")?.label).toContain(
-      "Compagnons",
-    );
-    expect(bleachScbSealedDistributionCitation("starter-rivaux")?.url).toContain(
-      "catalogue_S1_Bleach.html",
-    );
     expect(
-      bleachScbSealedDistributionCitation("display-s1-shinigami-and-ichigo")?.url,
+      bleachScbSealedDistributionCitation("starter-compagnons")?.label,
+    ).toContain("Compagnons");
+    expect(
+      bleachScbSealedDistributionCitation("starter-rivaux")?.url,
+    ).toContain("catalogue_S1_Bleach.html");
+    expect(
+      bleachScbSealedDistributionCitation("display-s1-shinigami-and-ichigo")
+        ?.url,
     ).toContain("catalogue_S1_Bleach.html");
   });
 

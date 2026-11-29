@@ -169,8 +169,7 @@ export function pickPreferredReceivableMatch(
 ): ReceivableShelfItem | null {
   if (matches.length === 0) return null;
   const awaiting = matches.find(
-    (item) =>
-      isItemAway(item) && isAwaitingReceiptReason(item.absenceReason),
+    (item) => isItemAway(item) && isAwaitingReceiptReason(item.absenceReason),
   );
   if (awaiting) return awaiting;
   const away = matches.find((item) => isItemAway(item));

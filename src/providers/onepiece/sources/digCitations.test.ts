@@ -13,9 +13,7 @@ describe("onepiece digCitations", () => {
     const hit = onepieceSealedDistributionCitation(
       "starter-deck-01-straw-hat-crew",
     );
-    expect(hit?.url).toBe(
-      "https://tier-one-onepiece.jp/blog/st01-cardlists/",
-    );
+    expect(hit?.url).toBe("https://tier-one-onepiece.jp/blog/st01-cardlists/");
     expect(hit?.label).toMatch(/ST01/i);
     expect(
       onepieceSealedDistributionCitation("random-booster-something"),
@@ -67,14 +65,12 @@ describe("onepiece digCitations", () => {
 
   it("stamps ST19–28 Tier One harvest onto starter SKUs + Insert qty maps", () => {
     expect(
-      onepieceSealedDistributionCitation(
-        "st19-deck-pour-debutant-noir-smoker",
-      )?.url,
+      onepieceSealedDistributionCitation("st19-deck-pour-debutant-noir-smoker")
+        ?.url,
     ).toBe("https://tier-one-onepiece.jp/blog/st19_cardlists/");
     expect(
-      onepieceSealedDistributionCitation(
-        "japanese-starter-deck-st19-smoker",
-      )?.url,
+      onepieceSealedDistributionCitation("japanese-starter-deck-st19-smoker")
+        ?.url,
     ).toContain("st19_cardlists");
     expect(
       onepieceSealedDistributionCitation(
@@ -162,5 +158,3 @@ describe("onepiece digCitations", () => {
     ).toEqual([]);
   });
 });
-
-

@@ -144,9 +144,9 @@ import { narutokayouModule } from "./index";
         finish: "hr-3x1",
         varnish: null,
       });
-      expect(narutoKayouEffectPack.resolveCss("holo", null).finishShaderId).toBe(
-        "flare",
-      );
+      expect(
+        narutoKayouEffectPack.resolveCss("holo", null).finishShaderId,
+      ).toBe("flare");
       expect(narutoKayouEffectPack.resolveCss("hr-2x2", null)).toEqual({
         finishShaderId: "kayouLenticular",
         varnishShaderId: null,
@@ -174,7 +174,9 @@ import { narutokayouModule } from "./index";
     });
 
     it("suggests foil playroom samples", () => {
-      expect(narutokayouModule.suggestFoilPlayroomSamples).toBeTypeOf("function");
+      expect(narutokayouModule.suggestFoilPlayroomSamples).toBeTypeOf(
+        "function",
+      );
     });
   });
 }

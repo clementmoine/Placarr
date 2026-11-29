@@ -14,7 +14,10 @@ import {
   parseOfficialProductPage,
   type OfficialProductPage,
 } from "./officialSite";
-import { catalogArtefactIsFresh, emptyCatalogIngestLedger } from "@/providers/shared/catalogIngestLedger";
+import {
+  catalogArtefactIsFresh,
+  emptyCatalogIngestLedger,
+} from "@/providers/shared/catalogIngestLedger";
 
 const MENU_HTML = `
 <div class="links">
@@ -122,9 +125,9 @@ describe("inferOfficialSetId", () => {
 
 describe("inferPackshotKind", () => {
   it("classe trove / display / gift", () => {
-    expect(inferPackshotKind("Illumineer's Trove", "/products/trove/x.png")).toBe(
-      "trove",
-    );
+    expect(
+      inferPackshotKind("Illumineer's Trove", "/products/trove/x.png"),
+    ).toBe("trove");
     expect(
       inferPackshotKind("Booster Display", "/products/booster-display/x.png"),
     ).toBe("display");
@@ -310,9 +313,9 @@ describe("isNonCardOfficialAccessory", () => {
     const url =
       "https://ravensburger.cloud/cms/gallery/lorcana-web/products/jafar/skus/misc/dlc_s8_playmats_product-photography-hades.png";
     expect(isNonCardOfficialAccessory("Hadès Tapis de jeu", url)).toBe(true);
-    expect(inferPackshotKind("Hadès Tapis de jeu", url, { setId: "set8" })).toBe(
-      null,
-    );
+    expect(
+      inferPackshotKind("Hadès Tapis de jeu", url, { setId: "set8" }),
+    ).toBe(null);
   });
 
   it("rejects Fabled deck-box lifestyle shots", () => {
@@ -351,12 +354,7 @@ describe("official site locales", () => {
   });
 
   it("lists catalogue locales for harvest (FR/EN/DE/IT)", () => {
-    expect(OFFICIAL_SITE_LOCALES).toEqual([
-      "fr-FR",
-      "en-US",
-      "de-DE",
-      "it-IT",
-    ]);
+    expect(OFFICIAL_SITE_LOCALES).toEqual(["fr-FR", "en-US", "de-DE", "it-IT"]);
   });
 });
 

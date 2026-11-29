@@ -15,7 +15,6 @@ const resolve = narutoCarddassEffectPack.resolveCardBack!;
   `back.ja.webp` — le dos Carddass, triskèle 忍/術/幻, sans un 疾風伝 dessus.
 */
 describe("le dos du 疾風伝", () => {
-
   it("sert son propre dos aux quatre familles de la ligne", () => {
     for (const card of ["shi0061", "mju0065", "msa0026", "gaku0001"]) {
       expect(resolve({ printKey: `naruto:${card}`, setCode: null })).toContain(

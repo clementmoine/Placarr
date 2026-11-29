@@ -73,12 +73,30 @@ describe("fillScryfallCatalogueFaces", () => {
     expect(fetched).toHaveLength(2);
     expect(
       existsSync(
-        path.join(root, "data", "mtg", "cards", "en", "lea", "1", "art.scryfall.jpg"),
+        path.join(
+          root,
+          "data",
+          "mtg",
+          "cards",
+          "en",
+          "lea",
+          "1",
+          "art.scryfall.jpg",
+        ),
       ),
     ).toBe(true);
     expect(
       existsSync(
-        path.join(root, "data", "mtg", "cards", "fr", "lea", "1", "art.scryfall.jpg"),
+        path.join(
+          root,
+          "data",
+          "mtg",
+          "cards",
+          "fr",
+          "lea",
+          "1",
+          "art.scryfall.jpg",
+        ),
       ),
     ).toBe(true);
 
@@ -118,7 +136,16 @@ describe("fillScryfallCatalogueFaces", () => {
     expect(report.failed).toBe(0);
     expect(
       existsSync(
-        path.join(root, "data", "mtg", "cards", "en", "lea", "1", "art.scryfall.jpg"),
+        path.join(
+          root,
+          "data",
+          "mtg",
+          "cards",
+          "en",
+          "lea",
+          "1",
+          "art.scryfall.jpg",
+        ),
       ),
     ).toBe(true);
   });

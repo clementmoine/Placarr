@@ -33,16 +33,16 @@ pnpm vitest run path/to/file.test.ts -t "name"   # one test
 
 ## Skills (`.claude/skills/`)
 
-| Skill | Use for |
-| ----- | ------- |
-| `add-provider` | New or under-exploited metadata / price / retailer source |
-| `add-tcg-line` | New card game line, growing a pack's sets / cards / faces / sealed |
-| `foil-finish` | Foil CSS/WebGL, effect packs, new upstream finish |
-| `barcode-regression` | Wrong scan result, golden-master tests, recording fixtures |
-| `catalogue-sync` | Admin Sync / Extract, job queue, workers, stale `data/` |
-| `source-research` | Probing a site, archive or app before writing code |
-| `db-ops` | Prisma migrations, backups, restores, Docker volumes |
-| `write-adr` | Recording or checking an architecture decision |
+| Skill                | Use for                                                            |
+| -------------------- | ------------------------------------------------------------------ |
+| `add-provider`       | New or under-exploited metadata / price / retailer source          |
+| `add-tcg-line`       | New card game line, growing a pack's sets / cards / faces / sealed |
+| `foil-finish`        | Foil CSS/WebGL, effect packs, new upstream finish                  |
+| `barcode-regression` | Wrong scan result, golden-master tests, recording fixtures         |
+| `catalogue-sync`     | Admin Sync / Extract, job queue, workers, stale `data/`            |
+| `source-research`    | Probing a site, archive or app before writing code                 |
+| `db-ops`             | Prisma migrations, backups, restores, Docker volumes               |
+| `write-adr`          | Recording or checking an architecture decision                     |
 
 Folder-scoped rules load automatically from `src/core/CLAUDE.md`, `src/providers/CLAUDE.md`, `src/effects/CLAUDE.md`.
 

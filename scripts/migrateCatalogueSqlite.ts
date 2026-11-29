@@ -42,7 +42,8 @@ function listPackIdsWithProductsIndex(): string[] {
     const dir = path.join(root, rel);
     if (!existsSync(dir)) return;
     for (const name of readdirSync(dir)) {
-      if (name.startsWith(".") || name === "staging" || name === "logs") continue;
+      if (name.startsWith(".") || name === "staging" || name === "logs")
+        continue;
       const abs = path.join(dir, name);
       let st;
       try {
@@ -118,9 +119,13 @@ function migrateCarddassDocs(): string[] {
   }
 
   const facts = loadNarutoJaFacts(packRoot);
-  const factsInDb = readPackDocument<NarutoJaFactsFile>(NARUTO_PACK_ID, "facts-ja", {
-    dbPath,
-  });
+  const factsInDb = readPackDocument<NarutoJaFactsFile>(
+    NARUTO_PACK_ID,
+    "facts-ja",
+    {
+      dbPath,
+    },
+  );
   if (facts?.cards && !factsInDb?.cards) {
     writePackDocument(NARUTO_PACK_ID, "facts-ja", facts, { dbPath });
     lines.push(`ok facts-ja → pack_documents (${facts.count})`);

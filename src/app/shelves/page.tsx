@@ -27,8 +27,7 @@ import { ScannerButton } from "@/components/ScannerButton";
 import { ManualBarcodeEntry } from "@/components/ManualBarcodeEntry";
 
 const ShelfModal = dynamic(
-  () =>
-    import("@/components/modals/ShelfModal").then((m) => m.ShelfModal),
+  () => import("@/components/modals/ShelfModal").then((m) => m.ShelfModal),
   { ssr: false },
 );
 const QuickScanModal = dynamic(
@@ -37,8 +36,7 @@ const QuickScanModal = dynamic(
   { ssr: false },
 );
 const ItemModal = dynamic(
-  () =>
-    import("@/components/modals/ItemModal").then((m) => m.ItemModal),
+  () => import("@/components/modals/ItemModal").then((m) => m.ItemModal),
   { ssr: false },
 );
 import {

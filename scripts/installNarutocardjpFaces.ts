@@ -67,12 +67,10 @@ async function installLine(line: NarutocardjpLine) {
   }
 
   if (line === "shippuden") {
-    const { diskIdFromPrintedReference } = await import(
-      "@/providers/naruto/narutoshippuden/search"
-    );
-    const { shippudenPrintKey } = await import(
-      "@/providers/naruto/narutoshippuden/pipeline/ledgers"
-    );
+    const { diskIdFromPrintedReference } =
+      await import("@/providers/naruto/narutoshippuden/search");
+    const { shippudenPrintKey } =
+      await import("@/providers/naruto/narutoshippuden/pipeline/ledgers");
     return installNarutocardjpFaces({
       packId: "naruto/shippuden",
       line,
@@ -94,12 +92,10 @@ async function installLine(line: NarutocardjpLine) {
     });
   }
 
-  const { NARUTO_DATA_CARDDASS_PACK_ID } = await import(
-    "@/providers/naruto/narutodatacarddass/pack"
-  );
-  const { dataCarddassPrintKey, parseDataCarddassPrinted } = await import(
-    "@/providers/naruto/narutodatacarddass/printKey"
-  );
+  const { NARUTO_DATA_CARDDASS_PACK_ID } =
+    await import("@/providers/naruto/narutodatacarddass/pack");
+  const { dataCarddassPrintKey, parseDataCarddassPrinted } =
+    await import("@/providers/naruto/narutodatacarddass/printKey");
   return installNarutocardjpFaces({
     packId: NARUTO_DATA_CARDDASS_PACK_ID,
     line: "data-carddass",

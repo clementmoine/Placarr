@@ -35,10 +35,7 @@ describe("tcgdexApiCardIdCandidates", () => {
   });
 
   it("adds TCGdex Unown ? encoding candidates", () => {
-    expect(tcgdexApiCardIdCandidates("exu", "?")).toEqual([
-      "exu-%3F",
-      "exu-?",
-    ]);
+    expect(tcgdexApiCardIdCandidates("exu", "?")).toEqual(["exu-%3F", "exu-?"]);
   });
 });
 

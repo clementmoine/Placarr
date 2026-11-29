@@ -78,7 +78,10 @@ function artLooksComplete(dest: string): boolean {
   }
 }
 
-async function downloadImage(url: string, referer: string): Promise<Buffer | null> {
+async function downloadImage(
+  url: string,
+  referer: string,
+): Promise<Buffer | null> {
   return downloadCardFaceBytes(url, {
     referer,
     minBytes: 501,
@@ -86,10 +89,12 @@ async function downloadImage(url: string, referer: string): Promise<Buffer | nul
   });
 }
 
-export async function harvestLorenzoneProductImages(opts: {
-  force?: boolean;
-  ledger?: LorenzoneProductsLedger;
-} = {}): Promise<{ ok: number; skip: number; fail: number }> {
+export async function harvestLorenzoneProductImages(
+  opts: {
+    force?: boolean;
+    ledger?: LorenzoneProductsLedger;
+  } = {},
+): Promise<{ ok: number; skip: number; fail: number }> {
   const ledger = opts.ledger ?? readLorenzoneProductsLedger();
   let ok = 0;
   let skip = 0;
@@ -112,10 +117,12 @@ export async function harvestLorenzoneProductImages(opts: {
   return { ok, skip, fail };
 }
 
-export async function ingestMythosSealedProducts(opts: {
-  force?: boolean;
-  ledger?: LorenzoneProductsLedger;
-} = {}): Promise<{ written: number; skipped: number; file: string }> {
+export async function ingestMythosSealedProducts(
+  opts: {
+    force?: boolean;
+    ledger?: LorenzoneProductsLedger;
+  } = {},
+): Promise<{ written: number; skipped: number; file: string }> {
   const ledger = opts.ledger ?? readLorenzoneProductsLedger();
   await harvestLorenzoneProductImages({ force: opts.force, ledger });
 

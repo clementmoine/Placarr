@@ -344,8 +344,7 @@ export function Advice({
   const [selected, setSelected] = useState<Track | null>(null);
   const [yieldLimit, setYieldLimit] = useState(YIELD_PAGE);
   const plan = useMemo(
-    () =>
-      showImputedPrices ? advice.plan : withoutImputedPrices(advice.plan),
+    () => (showImputedPrices ? advice.plan : withoutImputedPrices(advice.plan)),
     [advice.plan, showImputedPrices],
   );
   const { singles, mixed, sealed, recommendation } = plan;

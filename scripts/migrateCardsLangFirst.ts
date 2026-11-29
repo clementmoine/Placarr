@@ -59,7 +59,9 @@ function planMove(from: string, to: string, out: Move[]): void {
 function applyMoves(moves: Move[]): void {
   for (const { from, to } of moves) {
     if (DRY) {
-      console.log(`  MOVE ${path.relative(dataRoot(), from)} → ${path.relative(dataRoot(), to)}`);
+      console.log(
+        `  MOVE ${path.relative(dataRoot(), from)} → ${path.relative(dataRoot(), to)}`,
+      );
       continue;
     }
     ensureParent(to);
@@ -144,8 +146,7 @@ function migrateSetBacks(cardsDir: string): void {
  */
 function migrateFamilyTree(cardsDir: string): Move[] {
   const packRoot = path.dirname(cardsDir);
-  const appearances =
-    loadNarutoAppearancesFile(packRoot)?.appearances ?? {};
+  const appearances = loadNarutoAppearancesFile(packRoot)?.appearances ?? {};
   const moves: Move[] = [];
   for (const family of dirs(cardsDir)) {
     if (!isNarutoFamilyFolder(family)) continue;
@@ -185,9 +186,7 @@ function looksLangFirst(cardsDir: string): boolean {
 }
 
 function looksFamilyTree(cardsDir: string): boolean {
-  return dirs(cardsDir).some(
-    (d) => isNarutoFamilyFolder(d) && d !== "promo",
-  );
+  return dirs(cardsDir).some((d) => isNarutoFamilyFolder(d) && d !== "promo");
 }
 
 function findCardsDirs(root: string): string[] {

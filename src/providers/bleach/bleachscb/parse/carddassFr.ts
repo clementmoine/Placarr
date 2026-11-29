@@ -386,13 +386,7 @@ export function buildBleachFrLedger(): {
       if (!promo) continue;
       const faceUrlFr = waybackIdUrl(row.timestamp, row.original);
       for (const num of promo.numbers) {
-        assignPromoFace(
-          byPrinted,
-          faceScore,
-          num,
-          faceUrlFr,
-          promo.exclusive,
-        );
+        assignPromoFace(byPrinted, faceScore, num, faceUrlFr, promo.exclusive);
       }
     }
   }

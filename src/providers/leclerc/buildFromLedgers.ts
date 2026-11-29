@@ -15,7 +15,6 @@ import {
 } from "./parseColekaLeclerc";
 import { leclercPrintKey } from "./printKey";
 
-
 export type LeclercChecklistCard = {
   number: string;
   name: string;
@@ -119,13 +118,11 @@ export type LeclercLedgerBuildReport = {
   placeholders: number;
 };
 
-export function buildLeclercFromLedgers(
-  opts: {
-    setCode: string;
-    dryRun?: boolean;
-    index?: ReturnType<typeof createLocalPrintsIndex>;
-  },
-): LeclercLedgerBuildReport {
+export function buildLeclercFromLedgers(opts: {
+  setCode: string;
+  dryRun?: boolean;
+  index?: ReturnType<typeof createLocalPrintsIndex>;
+}): LeclercLedgerBuildReport {
   const setCode = opts.setCode.trim().toLowerCase();
   const op = leclercOpForSetCode(setCode);
   const ledger = readLeclercChecklistForSet(setCode);

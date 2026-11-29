@@ -9,9 +9,7 @@ import { runPokemonPaperFacesHarvest } from "@/providers/pokemon/tcgdex/scrape/p
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const tcgdexCatalogue = !argv.includes("--no-catalogue");
-  console.log(
-    `── Pokémon paper-faces — catalogueCdn=${tcgdexCatalogue}`,
-  );
+  console.log(`── Pokémon paper-faces — catalogueCdn=${tcgdexCatalogue}`);
   const report = await runPokemonPaperFacesHarvest({
     rebuildIndex: true,
     tcgdexCatalogue,

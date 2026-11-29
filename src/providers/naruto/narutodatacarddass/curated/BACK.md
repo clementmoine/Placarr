@@ -14,11 +14,11 @@ Ex. `cards/dn/ja/032t/back.suruga.jpg` → `print_assets.back`.
 Sans corpus verso carte-par-carte, on affiche un **dos numéroté
 représentatif** (motif + CODE128 + id imprimé) pour le flip :
 
-| Curated | Data | Rôle |
-| ------- | ---- | ---- |
-| `cards/back.jpg` | `cards/back.webp` | Pack défaut (`/assets/…/backs/ja`) |
+| Curated                   | Data                       | Rôle                                      |
+| ------------------------- | -------------------------- | ----------------------------------------- |
+| `cards/back.jpg`          | `cards/back.webp`          | Pack défaut (`/assets/…/backs/ja`)        |
 | `cards/ja/dn/back.ja.jpg` | `cards/ja/dn/back.ja.webp` | Série DN (+ DT tant qu’aucun DT distinct) |
-| `cards/ja/nm/back.ja.jpg` | `cards/ja/nm/back.ja.webp` | Série NM (Narutimet Mission) |
+| `cards/ja/nm/back.ja.jpg` | `cards/ja/nm/back.ja.webp` | Série NM (Narutimet Mission)              |
 
 Sources Amazon JP (scans produit, dos visible) :
 

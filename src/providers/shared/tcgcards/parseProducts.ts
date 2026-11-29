@@ -312,12 +312,10 @@ const LD_BARCODE_FIELDS = [
  * Product-table labels seen (or expected) on TCG Cards hosts. Match on the
  * normalized key — French « Code-barres » / « EAN / UPC » included.
  */
-const TABLE_BARCODE_LABEL = /^(gtin(?:13|12|14|8)?|ean(?:\/?\s*upc)?|upc|jan|barcode|code[-\s]?barres?)$/i;
+const TABLE_BARCODE_LABEL =
+  /^(gtin(?:13|12|14|8)?|ean(?:\/?\s*upc)?|upc|jan|barcode|code[-\s]?barres?)$/i;
 
-function pushBarcodeCandidates(
-  into: string[],
-  value: unknown,
-): void {
+function pushBarcodeCandidates(into: string[], value: unknown): void {
   if (typeof value === "string" || typeof value === "number") {
     into.push(String(value));
     return;
@@ -413,14 +411,12 @@ function relatedProducts(html: string, selfPath: string): string[] {
  * Section « Composition du produit » — children with qty badges.
  * Stops at the next `<h2>` so associés / prix charts stay out.
  */
-const COMPOSITION_HEADING =
-  /<h2[^>]*>\s*Composition du produit\s*<\/h2>/i;
+const COMPOSITION_HEADING = /<h2[^>]*>\s*Composition du produit\s*<\/h2>/i;
 const NEXT_H2 = /<h2\b/i;
 /** Main tile link; qty badge lives inside the same `<a>` when present. */
 const COMPOSITION_CHILD =
   /<a\b[^>]*\bhref="(\/products\/[a-z0-9-]+\/([^"?#]+))"[^>]*>([\s\S]*?)<\/a>/gi;
-const COMPOSITION_QTY =
-  /item-image-multiple-number-value[^>]*>(\d+)/i;
+const COMPOSITION_QTY = /item-image-multiple-number-value[^>]*>(\d+)/i;
 
 /** @internal exported for unit tests */
 export function parseContainedProducts(

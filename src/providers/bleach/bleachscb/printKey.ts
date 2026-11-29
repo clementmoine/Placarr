@@ -99,10 +99,7 @@ export function bleachScbPrintKey(set: string, number: string): string | null {
   });
 }
 
-export function formatBleachScbReference(
-  set: string,
-  number: string,
-): string {
+export function formatBleachScbReference(set: string, number: string): string {
   const s = set.trim().toLowerCase();
   const n = number.replace(/^0+/, "") || number;
   const padded = number.padStart(3, "0");

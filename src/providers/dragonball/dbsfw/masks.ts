@@ -109,12 +109,11 @@ export function fusionWorldMaskTexture(name: string): FwMaskTexture | null {
     file = "mask-alpha.webp";
   }
 
-  const langs: readonly ("en" | "ja")[] =
-    /_ja(?:_|$)/.test(normalized)
-      ? ["ja"]
-      : /_en(?:_|$)/.test(normalized)
-        ? ["en"]
-        : ["en", "ja"];
+  const langs: readonly ("en" | "ja")[] = /_ja(?:_|$)/.test(normalized)
+    ? ["ja"]
+    : /_en(?:_|$)/.test(normalized)
+      ? ["en"]
+      : ["en", "ja"];
   return { file, langs };
 }
 
@@ -216,7 +215,10 @@ export function dbsFwMasksReady(): boolean {
   return knownMaskUrls != null;
 }
 
-export function dbsFwKnownMaskUrl(faceUrl: string, file: string): string | null {
+export function dbsFwKnownMaskUrl(
+  faceUrl: string,
+  file: string,
+): string | null {
   if (!knownMaskUrls) return null;
   const url = dbsFwCatalogueMaskUrl(faceUrl, file);
   if (!url || !knownMaskUrls.has(url)) return null;

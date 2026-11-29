@@ -29,10 +29,7 @@ export function itemsAddLabelKey(type?: string | null): string {
  * i18n key for the countable noun after a shelf total (`12 cartes`, `1 jeu`).
  * Singular when `count === 1`, plural otherwise (including 0).
  */
-export function itemsCountNounKey(
-  type?: string | null,
-  count = 0,
-): string {
+export function itemsCountNounKey(type?: string | null, count = 0): string {
   const singular = count === 1;
   switch (type) {
     case "tcg":

@@ -18,9 +18,7 @@ describe("digCitations", () => {
 
   it("stamps the Collection Naruto Pré-release chapter on S1 avant-première", () => {
     const url = narutoPrereleaseDistributionCitationUrl();
-    expect(url).toMatch(
-      /^https:\/\/www\.youtube\.com\/watch\?v=JYwlXQQlooI/,
-    );
+    expect(url).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=JYwlXQQlooI/);
     expect(url).toContain("t=1156");
   });
 
@@ -147,7 +145,9 @@ describe("digCitations", () => {
 
     const s6 = narutoStoryFactsForPrint({ number: "ni236", setCode: "s6" });
     // Kana canal wins over S6 territory when both apply (ni236 is tome 2).
-    expect(s6[0]?.value).toMatch(/15 premiers tomes|S6 FR starters|made in japan/i);
+    expect(s6[0]?.value).toMatch(
+      /15 premiers tomes|S6 FR starters|made in japan/i,
+    );
 
     // Pure S6 territory (not in Kana tome map) → FB MIJ claim.
     const s6Only = narutoStoryFactsForPrint({
@@ -302,7 +302,6 @@ describe("digCitations", () => {
     );
   });
 
-
   it("emits sealed-hunt claims[] as storytelling for ES / IT SKUs", () => {
     expect(narutoStoryFactsForSealedSlug("booster-s3-es")[0]?.value).toMatch(
       /8 CARTAS|HOLOGRÁFICA|castellano|Serie 3/i,
@@ -313,9 +312,9 @@ describe("digCitations", () => {
     expect(
       narutoStoryFactsForSealedSlug("starter-il-fascino-del-male")[0]?.value,
     ).toMatch(/Mazzo|Fascino|Italie|40 carte/i);
-    expect(
-      narutoStoryFactsForSealedSlug("booster-s6-it")[0]?.value,
-    ).toMatch(/bustina|Serie 6|holo/i);
+    expect(narutoStoryFactsForSealedSlug("booster-s6-it")[0]?.value).toMatch(
+      /bustina|Serie 6|holo/i,
+    );
     expect(narutoStoryFactsForSealedSlug("booster-s7-it")[0]?.value).toMatch(
       /8 Carte|Booster da 8/i,
     );
@@ -353,9 +352,9 @@ describe("digCitations", () => {
     expect(narutoSealedDistributionCitation("booster-s8-it")?.url).toContain(
       "ebay.it",
     );
-    expect(narutoSealedDistributionCitation("starter-tradimento")?.url).toContain(
-      "emporiodimilo.it/prodotti/",
-    );
+    expect(
+      narutoSealedDistributionCitation("starter-tradimento")?.url,
+    ).toContain("emporiodimilo.it/prodotti/");
     expect(narutoSealedDistributionCitation("starter-lealta")?.url).toContain(
       "emporiodimilo.it/prodotti/",
     );
@@ -365,5 +364,3 @@ describe("digCitations", () => {
     expect(itStory[0]?.url).toContain("emporiodimilo.it");
   });
 });
-
-

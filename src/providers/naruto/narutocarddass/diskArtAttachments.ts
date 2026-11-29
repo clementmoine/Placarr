@@ -39,7 +39,9 @@ export function resolveNarutoDiskArtFilename(cardDir: string): string | null {
   if (!existsSync(cardDir) || !statSync(cardDir).isDirectory()) return null;
   const files = readdirSync(cardDir);
   return (
-    pickPreferredFaceArtFilename(files) ?? listNarutoArtFiles(cardDir)[0] ?? null
+    pickPreferredFaceArtFilename(files) ??
+    listNarutoArtFiles(cardDir)[0] ??
+    null
   );
 }
 
@@ -63,7 +65,9 @@ function faceProvenanceOf(file: string): "catalog" | "listing_photo" {
  * Stale Metadata rows store the stub path; the bytes live under retail.
  * Returns a rewritten `rest` for {@link resolveAssetsDiskRoot}, or null.
  */
-export function narutoRetailAssetsRest(rest: readonly string[]): string[] | null {
+export function narutoRetailAssetsRest(
+  rest: readonly string[],
+): string[] | null {
   // cards / lang / set / diskId / file
   if (rest.length < 5 || rest[0] !== "cards") return null;
   const diskId = rest[3];
@@ -186,9 +190,7 @@ export function resolveNarutoArtDiskNumber(opts: {
       })
     : [];
   // Prefer the print's set, then every other set under the locale (promo→retail).
-  const sets = [
-    ...new Set([...(setHint ? [setHint] : []), ...listed]),
-  ];
+  const sets = [...new Set([...(setHint ? [setHint] : []), ...listed])];
   for (const candidate of candidates) {
     for (const set of sets) {
       const dir = path.join(langDir, set, candidate);

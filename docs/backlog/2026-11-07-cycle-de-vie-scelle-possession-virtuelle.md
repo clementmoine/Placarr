@@ -2,7 +2,7 @@
 
 **Statut :** plan produit validé — **étapes 0–7 livrées** (slabs / WIP grading inclus, 2026-11-07). **Décisions 8–9** (liens bi-sens + remontage) livrées 2026-11-07 via `sealedReattach` + `GET/POST/DELETE …/containment`. **Risques ouverts tranchés** (blister ×1 / hint buy virtuels / prompts open lacunaire) 2026-11-07. Cycle scellé & possession virtuelle clos pour le MVP.  
 **Passation détaillée :** [`2026-11-07-passation-cycle-scelle.md`](./2026-11-07-passation-cycle-scelle.md).  
-**Lié :** plan Cursor *Absence étagère* ; [`collection_checklist.md`](../collection_checklist.md) § scellé (2026-08-15/16) ; [`sealed_product_contents.md`](../sealed_product_contents.md).
+**Lié :** plan Cursor _Absence étagère_ ; [`collection_checklist.md`](../collection_checklist.md) § scellé (2026-08-15/16) ; [`sealed_product_contents.md`](../sealed_product_contents.md).
 
 ## Intention
 
@@ -21,10 +21,10 @@ Seuls les items à `printKey` entrent dans `owned` : un scellé sans printKey es
 
 ## Ce que font les autres apps
 
-| Famille | Exemples | Sealed | Rip | Grade | Virtuel / timeline |
-|---|---|---|---|---|---|
-| Portfolio | Collectr, PK.TCG, Eyevo, Rarebox | Ligne inventaire à côté des singles | Retirer scellé + ajouter cartes à part | PSA ≠ raw | Non |
-| Rip + cost basis | TCG Ledger, Manapulse, Sleeve | Boxes valués | Coût réparti sur les hits | Slabs / WIP | Non |
+| Famille          | Exemples                         | Sealed                              | Rip                                    | Grade       | Virtuel / timeline |
+| ---------------- | -------------------------------- | ----------------------------------- | -------------------------------------- | ----------- | ------------------ |
+| Portfolio        | Collectr, PK.TCG, Eyevo, Rarebox | Ligne inventaire à côté des singles | Retirer scellé + ajouter cartes à part | PSA ≠ raw   | Non                |
+| Rip + cost basis | TCG Ledger, Manapulse, Sleeve    | Boxes valués                        | Coût réparti sur les hits              | Slabs / WIP | Non                |
 
 **Différenciateur Placarr :** display progressive, pile, shell, virtuels garantis, timeline de contenance + Absence — sans devenir un pur portfolio.
 

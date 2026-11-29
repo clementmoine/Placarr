@@ -20,7 +20,7 @@ Wayback durable non rejouable.
 
 **Garder toutes les sources (sous `data/`).** Faces et packshots : chaque hôte
 attesté s'installe en `art.<source>.*` (cartes) ou `art.<source>.*` (produits).
-On ne skippe que si *cette* source est déjà sur disque — jamais « on a déjà
+On ne skippe que si _cette_ source est déjà sur disque — jamais « on a déjà
 mieux ailleurs ». `faceChoice` / `productChoice` choisissent l'affichage.
 Resume ≠ suppression d'un dump concurrent. **Pas** de miroir CDN dans
 `curated/cards` — seulement l’irremplaçable (`art.reconstructed.*`, verso
@@ -28,16 +28,16 @@ découpé à la main, packshot sans URL stable).
 
 Trois sous-rôles constatés, un provider ne prend que ceux dont il a besoin :
 
-| Provider          | `cards/`                | `products/` | `sources/` | `BACK.md` |
-| ----------------- | ----------------------- | ----------- | ---------- | --------- |
-| `dbscg`           | ✓ (+ `template/` foil)  | —           | —          | ✓         |
-| `dbsfw`           | ✓                       | —           | —          | ✓         |
-| `lorcanatcg`      | ledger à la racine\*    | —           | —          | —         |
-| `narutocarddass`       | ✓ (backs + reconstruct lang-first) | ✓           | ✓          | —         |
-| `narutoshippuden` | ✓                       | —           | ✓ (+ digs) | ✓         |
-| `narutoranks`     | ✓ (lang-first faces)    | ✓           | ✓          | ✓         |
-| `narutodatacarddass` | ✓ (lang-first faces) | —           | ✓          | ✓         |
-| `narutoultra`     | —                       | ✓           | ✓          | ✓         |
+| Provider             | `cards/`                           | `products/` | `sources/` | `BACK.md` |
+| -------------------- | ---------------------------------- | ----------- | ---------- | --------- |
+| `dbscg`              | ✓ (+ `template/` foil)             | —           | —          | ✓         |
+| `dbsfw`              | ✓                                  | —           | —          | ✓         |
+| `lorcanatcg`         | ledger à la racine\*               | —           | —          | —         |
+| `narutocarddass`     | ✓ (backs + reconstruct lang-first) | ✓           | ✓          | —         |
+| `narutoshippuden`    | ✓                                  | —           | ✓ (+ digs) | ✓         |
+| `narutoranks`        | ✓ (lang-first faces)               | ✓           | ✓          | ✓         |
+| `narutodatacarddass` | ✓ (lang-first faces)               | —           | ✓          | ✓         |
+| `narutoultra`        | —                                  | ✓           | ✓          | ✓         |
 
 \* `lorcanatcg/curated/attestedFinishes.json` : ledger plat importé en TS
 (`scrapeCards.ts`) — le rôle `sources/` n'impose pas de dossier.

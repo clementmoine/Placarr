@@ -33,7 +33,8 @@ export const leclercDisneyEffectPack = defineCatalogueOnlyPack({
 export const leclercStarWarsEffectPack = defineCatalogueOnlyPack({
   id: LECLERC_STARWARS_EFFECT_PACK_ID,
   label: "Leclerc Star Wars",
-  blurb: "Catalogue local opérations Star Wars Leclerc — dos à curer, sans foil",
+  blurb:
+    "Catalogue local opérations Star Wars Leclerc — dos à curer, sans foil",
   assetBase: STARWARS_ASSET_BASE,
   cardBackUrl: `${STARWARS_ASSET_BASE}/backs/en`,
 });

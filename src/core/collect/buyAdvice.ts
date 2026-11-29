@@ -47,7 +47,10 @@ export type {
   SealedContentsSource,
   SealedContentsTree,
 } from "./sealedContentsTree";
-export { buyProductToContentsSource, toContentsTree } from "./sealedContentsTree";
+export {
+  buyProductToContentsSource,
+  toContentsTree,
+} from "./sealedContentsTree";
 
 /** Ce qu'un produit fait des cartes qu'il contient. */
 export type ProductBehavior =
@@ -66,11 +69,13 @@ export type BuyProduct = {
   /** SKUs scellés inclus (pack découverte, …) — expand via l'arbre. */
   guaranteedProducts?: readonly { slug: string; qty?: number }[] | null;
   /** Unités taille connue sans liste (Gateway decks, …). */
-  structureUnits?: readonly {
-    label: string;
-    count: number;
-    cardsEach: number;
-  }[] | null;
+  structureUnits?:
+    | readonly {
+        label: string;
+        count: number;
+        cardsEach: number;
+      }[]
+    | null;
   /**
    * Combien de cartes le produit annonce.
    *
@@ -272,10 +277,7 @@ export function sealedYieldByProgress(input: {
   const progressNow =
     input.poolSize <= 0
       ? 0
-      : Math.min(
-          1,
-          Math.max(0, 1 - input.missingNow / input.poolSize),
-        );
+      : Math.min(1, Math.max(0, 1 - input.missingNow / input.poolSize));
   const sampleProgress = [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] as const;
   const samples = sampleProgress.map((progress) => {
     const missing =
@@ -343,7 +345,9 @@ export function expectedNewCards(input: {
 }): number {
   const packsOpened = Math.max(1, input.packsOpened ?? 1);
   const physicalCap =
-    input.packSize > 0 ? input.packSize * packsOpened : Number.POSITIVE_INFINITY;
+    input.packSize > 0
+      ? input.packSize * packsOpened
+      : Number.POSITIVE_INFINITY;
   const rates = input.packsPerHitByPrint;
   const keys = input.missingKeys;
   if (rates && keys && keys.length > 0) {
@@ -461,8 +465,8 @@ export function printBelongsToSet(
 ): boolean {
   const sid = setId.trim();
   if (!sid) return false;
-  const value = printSetIds.get(printKey.trim().toLowerCase())
-    ?? printSetIds.get(printKey);
+  const value =
+    printSetIds.get(printKey.trim().toLowerCase()) ?? printSetIds.get(printKey);
   if (value == null) return false;
   if (typeof value === "string") return value === sid;
   return value.has(sid);
@@ -472,8 +476,8 @@ function membershipSetIds(
   printSetIds: PrintSetMemberships,
   printKey: string,
 ): string[] {
-  const value = printSetIds.get(printKey.trim().toLowerCase())
-    ?? printSetIds.get(printKey);
+  const value =
+    printSetIds.get(printKey.trim().toLowerCase()) ?? printSetIds.get(printKey);
   if (value == null) return [];
   if (typeof value === "string") return value.trim() ? [value] : [];
   return [...value];
@@ -564,10 +568,10 @@ export function projectBuyProductForSet(
     même pour un reprint au même printKey. Sans setId, les garanties mappées
     suffisent (SKU multi-set).
   */
-  const attach = hasPacksBySet || hasGuaranteeSets
-    ? (packsInContainer ?? 0) > 0 || printsForSet.length > 0
-    : productSetId === sid ||
-      (!productSetId && printsForSet.length > 0);
+  const attach =
+    hasPacksBySet || hasGuaranteeSets
+      ? (packsInContainer ?? 0) > 0 || printsForSet.length > 0
+      : productSetId === sid || (!productSetId && printsForSet.length > 0);
 
   if (!attach) return null;
 
@@ -706,7 +710,10 @@ export function withSealedLanguageFlags(
     if (!langs || langs.size < 2 || !lang) return option;
     const { flag } = printLanguageLabel(lang);
     const prefix = flag || lang.toUpperCase();
-    if (option.name.startsWith(`${prefix} `) || option.name.startsWith(prefix)) {
+    if (
+      option.name.startsWith(`${prefix} `) ||
+      option.name.startsWith(prefix)
+    ) {
       return option;
     }
     return { ...option, name: `${prefix} ${option.name}` };
@@ -991,7 +998,11 @@ export function expandBuyImpact(input: {
   let lotteryPacks = 0;
   let lotteryPackSize = 0;
 
-  const addLotteryPacks = (packs: number, cardsPerPack: number, label: string) => {
+  const addLotteryPacks = (
+    packs: number,
+    cardsPerPack: number,
+    label: string,
+  ) => {
     if (!(packs > 0) || !(cardsPerPack > 0)) {
       certainty = mergeCertainty(certainty, "unknown");
       basisParts.push(label);
@@ -1138,8 +1149,7 @@ export function expandBuyImpact(input: {
     });
   }
 
-  const capped =
-    Math.round(Math.min(newCards, input.missing.size) * 10) / 10;
+  const capped = Math.round(Math.min(newCards, input.missing.size) * 10) / 10;
   return {
     newCards: capped,
     certainty: capped <= 0 && certainty === "exact" ? "unknown" : certainty,
@@ -1206,7 +1216,7 @@ function scoreBuyOptions(input: {
     const language = normalizeLang(product.language);
     const languageMismatch = Boolean(
       input.forceLanguageMismatch ||
-        (preferred && language && language !== preferred),
+      (preferred && language && language !== preferred),
     );
 
     /*
@@ -1300,8 +1310,7 @@ function scoreBuyOptions(input: {
         certainty = "unknown";
         basis = "Pool listé vide — rien à estimer.";
       } else {
-        newCards =
-          Math.round((missingInPool / pool.length) * draws * 10) / 10;
+        newCards = Math.round((missingInPool / pool.length) * draws * 10) / 10;
         certainty = "expected";
         basis = `Pool listé : ${draws} carte(s) parmi ${pool.length} (${missingInPool} manquante(s) dans le pool).`;
       }
@@ -1341,9 +1350,7 @@ function scoreBuyOptions(input: {
           });
         }
         newCards =
-          Math.round(
-            Math.min(hits + randomNew, input.missing.size) * 10,
-          ) / 10;
+          Math.round(Math.min(hits + randomNew, input.missing.size) * 10) / 10;
         if (cardsPerPack > 0 && packs > 0) {
           certainty = "expected";
           basis =
@@ -1473,31 +1480,31 @@ function scoreBuyOptions(input: {
 
   return withSealedLanguageFlags(
     options.sort((a, b) => {
-    /*
+      /*
       Un produit qui n'apporte rien n'est pas une option, quel que soit son
       prix : il tombe en fin de liste avant même la comparaison des coûts.
     */
-    if (a.newCards > 0 !== b.newCards > 0) return a.newCards > 0 ? -1 : 1;
-    // Même set, autre langue : visible, jamais devant un produit aligné.
-    if (a.languageMismatch !== b.languageMismatch) {
-      return a.languageMismatch ? 1 : -1;
-    }
-    if (a.centsPerNewCard != null && b.centsPerNewCard != null) {
-      if (a.centsPerNewCard !== b.centsPerNewCard) {
-        return a.centsPerNewCard - b.centsPerNewCard;
+      if (a.newCards > 0 !== b.newCards > 0) return a.newCards > 0 ? -1 : 1;
+      // Même set, autre langue : visible, jamais devant un produit aligné.
+      if (a.languageMismatch !== b.languageMismatch) {
+        return a.languageMismatch ? 1 : -1;
       }
-      // À € / carte égal : le plus de neuves d'abord (aligné sur
-      // {@link bestValueSealedOption} — sinon un deck 0,25 € passe devant
-      // le trove « Recommandé » à 0,25 €).
-      return b.newCards - a.newCards;
-    }
-    // Sans prix des deux côtés, le plus de cartes neuves gagne.
-    if (a.centsPerNewCard == null && b.centsPerNewCard == null) {
-      return b.newCards - a.newCards;
-    }
-    // Un prix connu passe devant un prix inconnu : il est comparable.
-    return a.centsPerNewCard == null ? 1 : -1;
-  }),
+      if (a.centsPerNewCard != null && b.centsPerNewCard != null) {
+        if (a.centsPerNewCard !== b.centsPerNewCard) {
+          return a.centsPerNewCard - b.centsPerNewCard;
+        }
+        // À € / carte égal : le plus de neuves d'abord (aligné sur
+        // {@link bestValueSealedOption} — sinon un deck 0,25 € passe devant
+        // le trove « Recommandé » à 0,25 €).
+        return b.newCards - a.newCards;
+      }
+      // Sans prix des deux côtés, le plus de cartes neuves gagne.
+      if (a.centsPerNewCard == null && b.centsPerNewCard == null) {
+        return b.newCards - a.newCards;
+      }
+      // Un prix connu passe devant un prix inconnu : il est comparable.
+      return a.centsPerNewCard == null ? 1 : -1;
+    }),
   );
 }
 
@@ -1694,8 +1701,7 @@ export function withContainerPackCompositions(
       (packSize == null || packSize === product.packSize) &&
       (packsInContainer == null ||
         packsInContainer === product.packsInContainer) &&
-      (packComposition == null ||
-        packComposition === product.packComposition)
+      (packComposition == null || packComposition === product.packComposition)
     ) {
       return product;
     }
@@ -1794,8 +1800,7 @@ export function sealedUnitsForPacks(
   packsPerUnit: number | null | undefined,
 ): number | null {
   if (packsNeeded == null || packsNeeded <= 0) return null;
-  const per =
-    packsPerUnit != null && packsPerUnit > 1 ? packsPerUnit : 1;
+  const per = packsPerUnit != null && packsPerUnit > 1 ? packsPerUnit : 1;
   if (per === 1) return packsNeeded;
   return Math.max(1, Math.ceil(packsNeeded / per));
 }
@@ -1877,9 +1882,7 @@ export function planSetCompletion(input: {
     option.kind === "booster" || option.kind === "blister";
   const sizedBooster = pool.find(
     (option) =>
-      isUnitPack(option) &&
-      option.newCards > 0 &&
-      packSizeOf(option.slug) > 0,
+      isUnitPack(option) && option.newCards > 0 && packSizeOf(option.slug) > 0,
   );
   const pricedBooster = pool.find(
     (option) =>
@@ -1935,8 +1938,7 @@ export function planSetCompletion(input: {
   }
   if (packSize <= 0) {
     const anyPack = input.products.find(
-      (product) =>
-        isUnitPackProduct(product) && (product.packSize ?? 0) > 0,
+      (product) => isUnitPackProduct(product) && (product.packSize ?? 0) > 0,
     );
     packSize = anyPack?.packSize ?? 0;
   }
@@ -1980,8 +1982,7 @@ export function planSetCompletion(input: {
   const anyPriced = [...input.missingPrices.values()].some(
     (price) => price != null,
   );
-  const boostersToComplete =
-    endgame && anyPriced ? null : paniniComplete;
+  const boostersToComplete = endgame && anyPriced ? null : paniniComplete;
 
   let buySinglesCount = 0;
   let buySinglesCents = 0;
@@ -2034,10 +2035,7 @@ export function planSetCompletion(input: {
   };
 
   const withUnits = (
-    plan: Omit<
-      CompletionPlan,
-      "sealedUnitsExpected" | "sealedUnitsToComplete"
-    >,
+    plan: Omit<CompletionPlan, "sealedUnitsExpected" | "sealedUnitsToComplete">,
   ): CompletionPlan => {
     /*
       Unités « k boîtes » calées sur le *fill* (seuil), pas sur le badge :
@@ -2091,7 +2089,9 @@ export function planSetCompletion(input: {
   }
 
   const sealedKeys = [...input.missingPrices.entries()]
-    .filter(([, price]) => price != null && threshold != null && price <= threshold)
+    .filter(
+      ([, price]) => price != null && threshold != null && price <= threshold,
+    )
     .map(([key]) => key);
 
   const boostersExpected = boostersToExpectNearComplete({

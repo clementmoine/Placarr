@@ -16,10 +16,7 @@ import type {
 } from "@/types/metadataProvider";
 
 import { resolveCdandlpListing } from "./fetch";
-import {
-  cdandlpHitMatchesType,
-  type CdandlpListing,
-} from "./parse";
+import { cdandlpHitMatchesType, type CdandlpListing } from "./parse";
 
 export {
   cdandlpHitMatchesType,
@@ -119,9 +116,7 @@ export function mapCdandlpMetadata(
     title: listing.title,
     barcode: listing.barcode || undefined,
     releaseDate,
-    publishers: listing.publisher
-      ? [{ name: listing.publisher }]
-      : undefined,
+    publishers: listing.publisher ? [{ name: listing.publisher }] : undefined,
     imageUrl: listing.imageUrl || undefined,
     attachments: attachments.length > 0 ? attachments : undefined,
     facts,
@@ -195,8 +190,7 @@ export const cdandlpModule = defineProvider({
     } satisfies MetadataProviderAdapter;
   },
   healthCheckUrl: "https://www.cdandlp.com/",
-  metadataSearch: (query) =>
-    fetchFromCdandlp({ name: query, type: "musics" }),
+  metadataSearch: (query) => fetchFromCdandlp({ name: query, type: "musics" }),
   buildTeardownMetadataTasks(ctx) {
     return [
       ...teardownMetadataWhen(

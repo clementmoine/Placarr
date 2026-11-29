@@ -20,10 +20,7 @@ import { matchesNarutoPreferredLocaleAxis } from "@/providers/naruto/narutocardd
 
 export type CataloguePackHooks = {
   foldCardsIndex?: (index: CardsIndexV1) => CardsIndexV1;
-  resolvePrintScopedFace?: (opts: {
-    printKey: string;
-    lang: string;
-  }) => {
+  resolvePrintScopedFace?: (opts: { printKey: string; lang: string }) => {
     artUrl: string;
     thumbUrl?: string;
     artFallbackFrom?: string;
@@ -50,9 +47,7 @@ const CARDDASS_HOOKS: CataloguePackHooks = {
   matchesPreferredLocaleAxis: matchesNarutoPreferredLocaleAxis,
 };
 
-export function cataloguePackHooks(
-  pack: CataloguePackId,
-): CataloguePackHooks {
+export function cataloguePackHooks(pack: CataloguePackId): CataloguePackHooks {
   if (pack === NARUTO_PACK_ID) return CARDDASS_HOOKS;
   return {};
 }

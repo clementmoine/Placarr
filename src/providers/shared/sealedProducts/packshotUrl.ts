@@ -44,7 +44,10 @@ function sealedProductAssetExists(
         return part;
       }
     });
-  if (!rel.length || rel.some((part) => !part || part === ".." || part === ".")) {
+  if (
+    !rel.length ||
+    rel.some((part) => !part || part === ".." || part === ".")
+  ) {
     return false;
   }
   // Role URL: products/{slug}/{lang}/face

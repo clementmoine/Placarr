@@ -3,7 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { emptyProductsIndex, type SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
+import {
+  emptyProductsIndex,
+  type SealedProductEntry,
+} from "@/providers/shared/sealedProducts/indexFormat";
 import { writeProductsIndexToSqlite } from "@/providers/shared/sealedProducts/productsSqlite";
 import { resolveSealedSkuByBarcode } from "@/core/identify/resolveSealedSkuByBarcode";
 

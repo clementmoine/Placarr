@@ -174,11 +174,7 @@ describe("formatChecklistMarkdown", () => {
       undefined,
       true,
       (presence) =>
-        presence === "away"
-          ? "Absent"
-          : presence === "past"
-            ? "Déjà eu"
-            : null,
+        presence === "away" ? "Absent" : presence === "past" ? "Déjà eu" : null,
     );
     const md = formatChecklistMarkdown({
       totals: { owned: 2, total: 4, completion: 50 },
@@ -461,12 +457,10 @@ describe("checklistSetHasVisibleCards", () => {
   });
 
   it("does not expand a name-matched set whose cards are all hidden", () => {
-    expect(
-      checklistSetHasVisibleCards(complete, HIDE_OWNED, "serie"),
-    ).toBe(false);
-    expect(checklistSetHasVisibleCards(complete, SHOW_ALL, "serie")).toBe(
-      true,
+    expect(checklistSetHasVisibleCards(complete, HIDE_OWNED, "serie")).toBe(
+      false,
     );
+    expect(checklistSetHasVisibleCards(complete, SHOW_ALL, "serie")).toBe(true);
     expect(checklistSetHasVisibleCards(complete, HIDE_OWNED, "sasuke")).toBe(
       false,
     );

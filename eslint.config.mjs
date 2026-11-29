@@ -20,6 +20,8 @@ const eslintConfig = [
       "public/",
       "coverage/",
       "tests/fixtures/",
+      // Captures de sites (HTML, bundles JS minifiés) à côté des tests.
+      "**/fixtures/",
       "scratch/",
       // Dumps / audit locaux (gitignorés) — pas du source produit.
       "data/",

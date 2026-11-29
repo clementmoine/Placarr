@@ -35,7 +35,9 @@ describe("bleachscb sealed press packshots", () => {
         expect.objectContaining({ source: "ultrajeux" }),
       ]),
     );
-    expect(BLEACH_SCB_CURATED_ART["booster-s1-shinigami-and-ichigo"]).toMatchObject({
+    expect(
+      BLEACH_SCB_CURATED_ART["booster-s1-shinigami-and-ichigo"],
+    ).toMatchObject({
       primary: "booster_s1_tempslibre.jpg",
       source: "tempslibre",
     });
@@ -50,7 +52,9 @@ describe("bleachscb sealed press packshots", () => {
       primary: "rivaux_ultrajeux.jpg",
       source: "ultrajeux",
     });
-    expect(BLEACH_SCB_CURATED_ART["display-s1-shinigami-and-ichigo"]).toMatchObject({
+    expect(
+      BLEACH_SCB_CURATED_ART["display-s1-shinigami-and-ichigo"],
+    ).toMatchObject({
       primary: "display_s1_ultrajeux.jpg",
       source: "ultrajeux",
     });

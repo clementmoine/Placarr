@@ -33,9 +33,9 @@ describe("liveFoilMaskFromMap", () => {
 
   it("falls back to EN Live stem when playroom uses a FR dump stem", () => {
     const enOnly = { "me5_en_045::std": "CastAndCure" };
-    expect(
-      liveFoilMaskFromMap(enOnly, "me5_fr_045", { variant: "std" }),
-    ).toBe("CastAndCure");
+    expect(liveFoilMaskFromMap(enOnly, "me5_fr_045", { variant: "std" })).toBe(
+      "CastAndCure",
+    );
     expect(liveFoilMaskFromMap(enOnly, "me5_fr_045")).toBe("CastAndCure");
   });
 
@@ -98,7 +98,9 @@ describe("liveFoilMaskFromMaskTex", () => {
       "ReverseLaminateMasterBall",
     );
     expect(
-      liveFoilMaskFromMaskTex("/assets/pokemon/cards/fr/rsv10-5/001/mask-sph.webp"),
+      liveFoilMaskFromMaskTex(
+        "/assets/pokemon/cards/fr/rsv10-5/001/mask-sph.webp",
+      ),
     ).toBe("ReverseLaminatePokeBall");
     expect(liveFoilMaskFromMaskTex("mask-mph.webp")).toBe(
       "ReverseLaminateMasterBall",

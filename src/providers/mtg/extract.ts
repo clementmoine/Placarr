@@ -28,7 +28,10 @@ import {
 } from "@/providers/shared/tcgcards/scrapeList";
 
 import { MTG_PACK_ID, mtgCuratedDir } from "./pack";
-import { ensureScryfallBulkFile, recordScryfallBulkPromotedAndPurge } from "./harvest/scryfallBulk";
+import {
+  ensureScryfallBulkFile,
+  recordScryfallBulkPromotedAndPurge,
+} from "./harvest/scryfallBulk";
 import {
   applyMtgScryfallArtUrls,
   seedMtgFromScryfallBulk,
@@ -136,12 +139,10 @@ export async function runMtgPackPipeline(
 
   if (steps.includes("documents")) {
     try {
-      const { loadMtgCuratedDocuments } = await import(
-        "@/providers/mtg/curated/documents"
-      );
-      const { harvestPackDocuments } = await import(
-        "@/providers/shared/documents/harvestPackDocuments"
-      );
+      const { loadMtgCuratedDocuments } =
+        await import("@/providers/mtg/curated/documents");
+      const { harvestPackDocuments } =
+        await import("@/providers/shared/documents/harvestPackDocuments");
       const docs = await harvestPackDocuments({
         packId: MTG_PACK_ID,
         curated: loadMtgCuratedDocuments(),
@@ -159,8 +160,7 @@ export async function runMtgPackPipeline(
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
 
-  const skipBacks =
-    argv.includes("--skip-backs") || skipToken(argv, "backs");
+  const skipBacks = argv.includes("--skip-backs") || skipToken(argv, "backs");
   const skipMtgcardsList =
     argv.includes("--skip-mtgcards-list") || skipToken(argv, "mtgcards-list");
   const maxPagesRaw = (() => {
@@ -204,12 +204,10 @@ export async function runMtgPackPipeline(
       }
       if (!skipToken(argv, "fullset")) {
         try {
-          const { harvestFullsetSets } = await import(
-            "@/providers/shared/fullset/harvestSets"
-          );
-          const { installFullsetSetLabelsFromLedger } = await import(
-            "@/providers/shared/fullset/setLabels"
-          );
+          const { harvestFullsetSets } =
+            await import("@/providers/shared/fullset/harvestSets");
+          const { installFullsetSetLabelsFromLedger } =
+            await import("@/providers/shared/fullset/setLabels");
           const ledger = await harvestFullsetSets({
             packId: MTG_PACK_ID,
             game: "magic",
@@ -226,9 +224,8 @@ export async function runMtgPackPipeline(
             `── Fullset.fr sets — échec : ${err instanceof Error ? err.message : err}`,
           );
           try {
-            const { installFullsetSetLabelsFromDisk } = await import(
-              "@/providers/shared/fullset/setLabels"
-            );
+            const { installFullsetSetLabelsFromDisk } =
+              await import("@/providers/shared/fullset/setLabels");
             const fallback = installFullsetSetLabelsFromDisk(MTG_PACK_ID);
             if (fallback) {
               console.log(
@@ -249,9 +246,8 @@ export async function runMtgPackPipeline(
       }
       if (!skipToken(argv, "fullset")) {
         try {
-          const { installFullsetSetLabelsFromDisk } = await import(
-            "@/providers/shared/fullset/setLabels"
-          );
+          const { installFullsetSetLabelsFromDisk } =
+            await import("@/providers/shared/fullset/setLabels");
           const fallback = installFullsetSetLabelsFromDisk(MTG_PACK_ID);
           if (fallback) {
             console.log(
@@ -315,9 +311,8 @@ export async function runMtgPackPipeline(
       }
 
       if (steps.includes("scryfall-faces") && !offline) {
-        const { fillScryfallCatalogueFaces } = await import(
-          "./harvest/fillScryfallFaces"
-        );
+        const { fillScryfallCatalogueFaces } =
+          await import("./harvest/fillScryfallFaces");
         let lastLog = 0;
         const scryfall = await fillScryfallCatalogueFaces({
           index,

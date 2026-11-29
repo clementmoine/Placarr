@@ -40,7 +40,5 @@ export function resolveSealedLang(input: {
   lang?: string | null;
   slug?: string | null;
 }): string | null {
-  return (
-    normalizeSealedLang(input.lang) ?? inferSealedLangFromSlug(input.slug)
-  );
+  return normalizeSealedLang(input.lang) ?? inferSealedLangFromSlug(input.slug);
 }

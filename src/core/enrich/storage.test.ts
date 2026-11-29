@@ -34,11 +34,9 @@ describe("shouldRewriteCatalogTwinOntoLocalizedUpload", () => {
   it("allows folding a UUID onto a still-remote LDDb twin", () => {
     expect(
       shouldRewriteCatalogTwinOntoLocalizedUpload({
-        catalogTwinUrl:
-          "https://www.lddb.com/cover/ld/33801-33900/33828.jpg",
+        catalogTwinUrl: "https://www.lddb.com/cover/ld/33801-33900/33828.jpg",
         localizedUploadUrl: "/uploads/uuid-from-lddb.webp",
-        selectedImageUrl:
-          "https://www.lddb.com/cover/ld/33801-33900/33828.jpg",
+        selectedImageUrl: "https://www.lddb.com/cover/ld/33801-33900/33828.jpg",
       }),
     ).toBe(true);
   });
@@ -47,9 +45,9 @@ describe("shouldRewriteCatalogTwinOntoLocalizedUpload", () => {
     expect(
       shouldRewriteCatalogTwinOntoLocalizedUpload({
         catalogTwinUrl: "/uploads/1c4d1153f7a40fd22fd0338f4ed9fecf.webp",
-        localizedUploadUrl: "/uploads/df9b2c99-09cf-4892-ba2e-d1de44c05243.webp",
-        selectedImageUrl:
-          "https://www.lddb.com/cover/ld/33801-33900/33828.jpg",
+        localizedUploadUrl:
+          "/uploads/df9b2c99-09cf-4892-ba2e-d1de44c05243.webp",
+        selectedImageUrl: "https://www.lddb.com/cover/ld/33801-33900/33828.jpg",
       }),
     ).toBe(false);
   });

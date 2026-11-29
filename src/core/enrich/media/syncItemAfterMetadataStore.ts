@@ -63,20 +63,14 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     imageMetricsByUrl,
   } = input;
 
-  if (
-    item &&
-    croppedImageUrl &&
-    !coverModeIsPinned(item.coverMode)
-  ) {
+  if (item && croppedImageUrl && !coverModeIsPinned(item.coverMode)) {
     const previousMetadataImage = item.metadata?.imageUrl || null;
     const itemCoverStillInGallery = finalStorableAttachments.some(
       (attachment) => attachment.url === item.imageUrl,
     );
     const itemCoverMetrics = item.imageUrl?.startsWith("/uploads/")
       ? (imageMetricsByUrl.get(item.imageUrl) ??
-        (await readFileImageMetrics(
-          localMediaFilePath(item.imageUrl) ?? "",
-        )))
+        (await readFileImageMetrics(localMediaFilePath(item.imageUrl) ?? "")))
       : null;
     const itemCoverIsLowRes =
       Boolean(item.imageUrl) && !isCoverResolutionAcceptable(itemCoverMetrics);

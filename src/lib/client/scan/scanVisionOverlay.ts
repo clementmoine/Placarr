@@ -4,13 +4,7 @@
  */
 
 export type ScanVisionTone =
-  | "guide"
-  | "ocr"
-  | "live"
-  | "barcode"
-  | "hit"
-  | "roi"
-  | "quad";
+  "guide" | "ocr" | "live" | "barcode" | "hit" | "roi" | "quad";
 
 export type ScanVisionRect = {
   id: string;

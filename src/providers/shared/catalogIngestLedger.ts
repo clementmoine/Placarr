@@ -46,7 +46,9 @@ export function hashCatalogArtefactBytes(buf: Buffer | string): string {
 export function readCatalogIngestLedger(filePath: string): CatalogIngestLedger {
   try {
     if (!existsSync(filePath)) return emptyCatalogIngestLedger();
-    const raw = JSON.parse(readFileSync(filePath, "utf8")) as CatalogIngestLedger;
+    const raw = JSON.parse(
+      readFileSync(filePath, "utf8"),
+    ) as CatalogIngestLedger;
     if (raw?.version !== 1 || typeof raw.entries !== "object" || !raw.entries) {
       return emptyCatalogIngestLedger();
     }

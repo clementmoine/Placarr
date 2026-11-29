@@ -244,33 +244,29 @@ describe.skipIf(!hasDb)("pokemon catalogue SQL browse page", () => {
     );
   });
 
-  it(
-    "foilOnly without q skips leading NonFoil rows (not a false-empty page)",
-    async () => {
-      const foil = listPokemonCatalogueBrowsePage({
-        langs: ["fr"],
-        foilOnly: true,
-        offset: 0,
-        limit: 12,
-      });
-      expect(foil.rows.length).toBeGreaterThan(0);
-      expect(foil.rows.every((row) => row.hasFoil)).toBe(true);
+  it("foilOnly without q skips leading NonFoil rows (not a false-empty page)", async () => {
+    const foil = listPokemonCatalogueBrowsePage({
+      langs: ["fr"],
+      foilOnly: true,
+      offset: 0,
+      limit: 12,
+    });
+    expect(foil.rows.length).toBeGreaterThan(0);
+    expect(foil.rows.every((row) => row.hasFoil)).toBe(true);
 
-      const viaRouter = await listCatalogueCards({
-        pack: "pokemon",
-        preferLang: "fr",
-        foilOnly: true,
-        limit: 12,
-      });
-      expect(
-        viaRouter.cards.filter((row) => row.kind === "face").length,
-      ).toBeGreaterThan(0);
-      expect(
-        viaRouter.cards
-          .filter((row) => row.kind === "face")
-          .every((row) => row.hasFoil),
-      ).toBe(true);
-    },
-    120_000,
-  );
+    const viaRouter = await listCatalogueCards({
+      pack: "pokemon",
+      preferLang: "fr",
+      foilOnly: true,
+      limit: 12,
+    });
+    expect(
+      viaRouter.cards.filter((row) => row.kind === "face").length,
+    ).toBeGreaterThan(0);
+    expect(
+      viaRouter.cards
+        .filter((row) => row.kind === "face")
+        .every((row) => row.hasFoil),
+    ).toBe(true);
+  }, 120_000);
 });

@@ -16,11 +16,11 @@ CDN = URL-récupérable → **`data/naruto/kayou/cards/` only** (pas de miroir
 
 ## Fichiers
 
-| Pattern data | URL |
-| ------------ | --- |
-| `cards/back.<tier>.webp` | `/assets/…/cards/back.<tier>.webp` |
+| Pattern data                                                               | URL                                           |
+| -------------------------------------------------------------------------- | --------------------------------------------- |
+| `cards/back.<tier>.webp`                                                   | `/assets/…/cards/back.<tier>.webp`            |
 | `cards/official/<slug>.png` (≠ tier) → `cards/{set}/en/{number}/back.webp` | `/assets/…/cards/{set}/en/{number}/back.webp` |
-| `cards/back.webp` (pack) | tuile « Dos · pack » |
+| `cards/back.webp` (pack)                                                   | tuile « Dos · pack »                          |
 
 Ledgers syncés : `data/naruto/kayou/sources/kayou-official-*.json`. Faces checklist FR :
 [Narutopia](https://narutopia.fr/liste-de-cartes-kayou/) → `narutopia-kayou-images.json`.

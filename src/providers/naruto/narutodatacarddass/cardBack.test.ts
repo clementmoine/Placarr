@@ -27,8 +27,8 @@ describe("resolveDataCarddassCardBack", () => {
     expect(
       resolveDataCarddassCardBack({ printKey: "datacarddass:dn-029t" }),
     ).toBe("/assets/naruto/data-carddass/backs/ja/sets/dn");
-    expect(
-      resolveDataCarddassCardBack({ setCode: "nm" }),
-    ).toBe("/assets/naruto/data-carddass/backs/ja/sets/nm");
+    expect(resolveDataCarddassCardBack({ setCode: "nm" })).toBe(
+      "/assets/naruto/data-carddass/backs/ja/sets/nm",
+    );
   });
 });

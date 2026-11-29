@@ -30,8 +30,7 @@ function pickFaceFromWindow(windowHtml: string): string | null {
     (m) => m[1]!,
   );
   for (let i = srcsets.length - 1; i >= 0; i -= 1) {
-    const urls = srcsets[i]!
-      .split(",")
+    const urls = srcsets[i]!.split(",")
       .map((p) => p.trim().split(/\s+/)[0]!)
       .filter(Boolean);
     const hit = preferFullWebp(urls);
@@ -77,11 +76,12 @@ export function splitNarutopiaHeading(heading: string): {
     };
   }
 
-  const rarityCode = h.match(
-    /^([A-Z]{1,6}-\d{1,4}(?:\s*[A-Z]+)?)$/i,
-  );
+  const rarityCode = h.match(/^([A-Z]{1,6}-\d{1,4}(?:\s*[A-Z]+)?)$/i);
   if (rarityCode) {
-    return { code: rarityCode[1]!.replace(/\s+/g, " ").toUpperCase(), name: null };
+    return {
+      code: rarityCode[1]!.replace(/\s+/g, " ").toUpperCase(),
+      name: null,
+    };
   }
 
   return { code: h, name: null };

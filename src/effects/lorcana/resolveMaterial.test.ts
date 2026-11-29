@@ -21,7 +21,10 @@ describe("parseMaterialName", () => {
   it.each([
     ["CardFoilLava", { finish: "Lava", varnish: null }],
     ["CardFoilVertWave", { finish: "VerticalWave", varnish: null }],
-    ["CardFreeForm2VarnishFoil", { finish: "FreeForm2", varnish: "VarnishFoil" }],
+    [
+      "CardFreeForm2VarnishFoil",
+      { finish: "FreeForm2", varnish: "VarnishFoil" },
+    ],
     [
       "CardFreeForm2RainbowHotFoil",
       { finish: "FreeForm2", varnish: "RainbowHotFoil" },

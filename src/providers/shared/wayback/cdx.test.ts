@@ -18,8 +18,6 @@ describe("pickLatestCdxRow", () => {
 
   it("skips incomplete rows", () => {
     expect(pickLatestCdxRow([["20200101000000"], []])).toBeNull();
-    expect(
-      pickLatestCdxRow([["", "https://a.example/x.jpg"]]),
-    ).toBeNull();
+    expect(pickLatestCdxRow([["", "https://a.example/x.jpg"]])).toBeNull();
   });
 });

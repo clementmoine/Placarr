@@ -85,7 +85,9 @@ export function parseNarutocardjpPrintedRef(raw: string): {
  * Walk HTML: prefer `<img alt="… 作-245のカード写真">` (gallery tiles), then
  * heading/card blocks with a nearby src / data-src / srcset.
  */
-export function parseNarutocardjpArchiveHtml(html: string): NarutocardjpFaceHit[] {
+export function parseNarutocardjpArchiveHtml(
+  html: string,
+): NarutocardjpFaceHit[] {
   const hits: NarutocardjpFaceHit[] = [];
   const seen = new Set<string>();
 
@@ -142,8 +144,7 @@ export function parseNarutocardjpArchiveHtml(html: string): NarutocardjpFaceHit[
     const img =
       chunk.match(
         /<(?:img|source)[^>]+(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i,
-      ) ??
-      chunk.match(/srcset=["']([^"' ]+)/i);
+      ) ?? chunk.match(/srcset=["']([^"' ]+)/i);
     const imageUrl = img ? narutocardjpAbsImageUrl(img[1]!) : null;
     if (!imageUrl) continue;
     push(parsed, imageUrl);

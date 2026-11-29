@@ -23,10 +23,7 @@ import type {
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { ONEPIECE_PACK_ID } from "./pack";
-import {
-  formatOnepieceReference,
-  onepiecePrintKey,
-} from "./printIdentity";
+import { formatOnepieceReference, onepiecePrintKey } from "./printIdentity";
 
 const SOURCE_ID = "don-cardlist";
 const SOURCE_URL = "https://www.onepiece-cardgame.com/pdf/don-cardlist.pdf";
@@ -239,7 +236,10 @@ export async function installOnepieceDonCardlistFaces(
 
 /** Keep a durable copy of the extract script output reference for Sync logs. */
 export function donCardlistReference(entry: DonCardlistEntry): string {
-  return formatOnepieceReference("don", String(entry.donIndex).padStart(3, "0"));
+  return formatOnepieceReference(
+    "don",
+    String(entry.donIndex).padStart(3, "0"),
+  );
 }
 
 /** Test helper — copy a fixture jpeg into extract layout. */

@@ -66,7 +66,10 @@ describe("cardCatalogueHooks", () => {
     });
     await hooks.refresh();
     const lastRun = JSON.parse(
-      fs.readFileSync(path.join(packLogsDir("test/growth"), "last-run.json"), "utf8"),
+      fs.readFileSync(
+        path.join(packLogsDir("test/growth"), "last-run.json"),
+        "utf8",
+      ),
     ) as { cards?: number; products?: number };
     expect(lastRun.cards).toBe(42);
     expect(lastRun.products).toBe(3);

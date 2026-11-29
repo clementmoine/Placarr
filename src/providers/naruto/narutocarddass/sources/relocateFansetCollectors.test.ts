@@ -1,9 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -25,9 +20,9 @@ describe("relocateFansetCollectors", () => {
     const { moved, skipped } = relocateFansetCollectors(cards);
     expect(skipped).toEqual([]);
     expect(moved).toEqual(["en/s1/c5000→fanset/c5000"]);
-    expect(existsSync(path.join(cards, "en", "fanset", "c5000", "art.fanset.webp"))).toBe(
-      true,
-    );
+    expect(
+      existsSync(path.join(cards, "en", "fanset", "c5000", "art.fanset.webp")),
+    ).toBe(true);
     expect(existsSync(from)).toBe(false);
     expect(existsSync(path.join(official, "art.drive.webp"))).toBe(true);
   });

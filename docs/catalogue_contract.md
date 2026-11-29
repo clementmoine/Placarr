@@ -32,18 +32,18 @@ Sync suivant : même hash → **0 re-download** même si staging vide.
 
 ## Stockage
 
-| Couche | Rôle |
-|--------|------|
-| Sqlite SSOT | `prints` / `print_titles` / assets / produits ; faits **langués + provenance** |
-| `data/<pack>/cards/`… | Octets locaux (WebP…) quand conservation requise |
-| URL distante | OK **seulement** si source **durableCdn** (trait host / provider) |
-| Staging | Jamais vérité ; consommé puis purgé |
-| `cards-index.json` | **Plus écrit** — identité = sqlite ; Kayou sidecar (lenticular) → `pack_documents.cards-index` |
-| `products-index.json` | **Plus écrit** par défaut — projection legacy optionnelle |
-| `locale-specific-faces.json` | Remplacé par table `locale_specific_faces` dans `catalog.sqlite` |
-| `appearances.json` / `facts-ja.json` (Carddass) | Remplacés par `pack_documents` |
-| `tcgdex-set-logos.json` (Pokémon) | Remplacé par `pack_documents.tcgdex-set-logos` |
-| `set-logos.json` (Lorcana) | Remplacé par `pack_documents.lorcana-set-logos` |
+| Couche                                          | Rôle                                                                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Sqlite SSOT                                     | `prints` / `print_titles` / assets / produits ; faits **langués + provenance**                 |
+| `data/<pack>/cards/`…                           | Octets locaux (WebP…) quand conservation requise                                               |
+| URL distante                                    | OK **seulement** si source **durableCdn** (trait host / provider)                              |
+| Staging                                         | Jamais vérité ; consommé puis purgé                                                            |
+| `cards-index.json`                              | **Plus écrit** — identité = sqlite ; Kayou sidecar (lenticular) → `pack_documents.cards-index` |
+| `products-index.json`                           | **Plus écrit** par défaut — projection legacy optionnelle                                      |
+| `locale-specific-faces.json`                    | Remplacé par table `locale_specific_faces` dans `catalog.sqlite`                               |
+| `appearances.json` / `facts-ja.json` (Carddass) | Remplacés par `pack_documents`                                                                 |
+| `tcgdex-set-logos.json` (Pokémon)               | Remplacé par `pack_documents.tcgdex-set-logos`                                                 |
+| `set-logos.json` (Lorcana)                      | Remplacé par `pack_documents.lorcana-set-logos`                                                |
 
 Projections **supprimées du disque** (2026-09-22+) : `products-index.json`, `locale-specific-faces.json`, Carddass `appearances` / `facts-ja`, DBS `facts.json`, **`cards-index.json`**.
 
@@ -51,17 +51,17 @@ Projections **supprimées du disque** (2026-09-22+) : `products-index.json`, `lo
 
 Ledger durable : `data/<pack>/logs/catalog-ingest-ledger.json` (jamais sous `staging/`).
 
-| Pack | Artefact | Hash | Après promote |
-|------|----------|------|----------------|
-| MTG | `scryfall:all_cards` | Scryfall `updated_at` | Purge bulk staging ; sync suivant = meta seule si frais |
-| Pokémon Live | `cdn-bundle-versions.json.gz` + `catalog-ingest-ledger.json` sous `logs/` | Hash128 manifeste (cartes + shaders/attack) ; fingerprint manifests ; Malie revision fingerprint ; APK `versionCode` ; Coleka McDo `observed\|branch\|set\|lang\|count` ; TCG Cards `sha256(products.json)` | Après extract OK → promote assumed→verified → purge `cdn-bundles` / `cdn-manifests` / `malie-databases` / `.apk` / `apk-store-meta` staging / **`config-cache`** ; inventaire Malie + catalogue compact + **`logs/apk-store-meta.json`** durables ; Coleka McDo + **pkmcards-products** ; Simey → `foil/simey/` ; cold-start = Malie + CDN epoch probe |
-| Lorcana | `catalog-ingest-ledger.json` + `logs/lorcards-products/` + `logs/apk-store-meta.json` | TCG Cards `sha256(products.json)` ; APK `versionCode` ; `lorcana:official-site` | Après Sync OK → purge `lorcards-products` staging / `.apk` / `unity-data` ; logos → `pack_documents.lorcana-set-logos` ; cold-start = store APK + API logos + scrape |
-| DBS CG / FW | ledger + `logs/dbscards-products/` | TCG Cards hash ; `dbs-cg:arena-clone` (git HEAD) | Purge `dbscards-products` + arena clone après promote ; digs `tts` / Chitoro inchangés |
-| One Piece | ledger + `logs/opecards-products/` + `logs/punk-records/` | TCG Cards hash ; `onepiece:punk-records` | Purge `opecards-products` + `punk-records` staging après seed |
-| MTG | ledger + `logs/mtgcards-products/` | `scryfall:all_cards` (`updated_at`) ; TCG Cards hash | Purge bulk Scryfall + `mtgcards-products` staging |
-| YGO | ledger + `logs/ygoprodeck/` + `logs/scanflip/` | `yugioh:ygoprodeck-tcg` ; `yugioh:scanflip-fr` ; TCG Cards | Purge staging JSON après install faces |
-| Naruto Kayou / DCD / Drive | ledger | `kayou:*` ; `faces:*` ; `drive:naruto-ccg` | Purge digs valorisés ; face-gap digs (Suruga, Mercari, …) inchangés |
-| Carddass | `drive:naruto-ccg` | `observed\|folderId` curated | Purge `staging/naruto-ccg-drive` après install faces OK |
+| Pack                       | Artefact                                                                              | Hash                                                                                                                                                                                                        | Après promote                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MTG                        | `scryfall:all_cards`                                                                  | Scryfall `updated_at`                                                                                                                                                                                       | Purge bulk staging ; sync suivant = meta seule si frais                                                                                                                                                                                                                                                                                                |
+| Pokémon Live               | `cdn-bundle-versions.json.gz` + `catalog-ingest-ledger.json` sous `logs/`             | Hash128 manifeste (cartes + shaders/attack) ; fingerprint manifests ; Malie revision fingerprint ; APK `versionCode` ; Coleka McDo `observed\|branch\|set\|lang\|count` ; TCG Cards `sha256(products.json)` | Après extract OK → promote assumed→verified → purge `cdn-bundles` / `cdn-manifests` / `malie-databases` / `.apk` / `apk-store-meta` staging / **`config-cache`** ; inventaire Malie + catalogue compact + **`logs/apk-store-meta.json`** durables ; Coleka McDo + **pkmcards-products** ; Simey → `foil/simey/` ; cold-start = Malie + CDN epoch probe |
+| Lorcana                    | `catalog-ingest-ledger.json` + `logs/lorcards-products/` + `logs/apk-store-meta.json` | TCG Cards `sha256(products.json)` ; APK `versionCode` ; `lorcana:official-site`                                                                                                                             | Après Sync OK → purge `lorcards-products` staging / `.apk` / `unity-data` ; logos → `pack_documents.lorcana-set-logos` ; cold-start = store APK + API logos + scrape                                                                                                                                                                                   |
+| DBS CG / FW                | ledger + `logs/dbscards-products/`                                                    | TCG Cards hash ; `dbs-cg:arena-clone` (git HEAD)                                                                                                                                                            | Purge `dbscards-products` + arena clone après promote ; digs `tts` / Chitoro inchangés                                                                                                                                                                                                                                                                 |
+| One Piece                  | ledger + `logs/opecards-products/` + `logs/punk-records/`                             | TCG Cards hash ; `onepiece:punk-records`                                                                                                                                                                    | Purge `opecards-products` + `punk-records` staging après seed                                                                                                                                                                                                                                                                                          |
+| MTG                        | ledger + `logs/mtgcards-products/`                                                    | `scryfall:all_cards` (`updated_at`) ; TCG Cards hash                                                                                                                                                        | Purge bulk Scryfall + `mtgcards-products` staging                                                                                                                                                                                                                                                                                                      |
+| YGO                        | ledger + `logs/ygoprodeck/` + `logs/scanflip/`                                        | `yugioh:ygoprodeck-tcg` ; `yugioh:scanflip-fr` ; TCG Cards                                                                                                                                                  | Purge staging JSON après install faces                                                                                                                                                                                                                                                                                                                 |
+| Naruto Kayou / DCD / Drive | ledger                                                                                | `kayou:*` ; `faces:*` ; `drive:naruto-ccg`                                                                                                                                                                  | Purge digs valorisés ; face-gap digs (Suruga, Mercari, …) inchangés                                                                                                                                                                                                                                                                                    |
+| Carddass                   | `drive:naruto-ccg`                                                                    | `observed\|folderId` curated                                                                                                                                                                                | Purge `staging/naruto-ccg-drive` après install faces OK                                                                                                                                                                                                                                                                                                |
 
 `--force` contourne le ledger. Digs face-gap / staging non mappé : **ne pas purger** tant que non valorisés.
 
@@ -75,10 +75,10 @@ Ledger durable : `data/<pack>/logs/catalog-ingest-ledger.json` (jamais sous `sta
 
 Fait **langué / canal** sur le tirage (`PrintCandidate.printed`, tuile admin, colonne sqlite quand le pack l’a) :
 
-| Valeur | Sens |
-|--------|------|
-| omis / `true` | Carton collectible (checklist, shelf, search) |
-| `false` | Pas de papier dans ce canal (jamais édité, digital-only, série annulée) |
+| Valeur        | Sens                                                                    |
+| ------------- | ----------------------------------------------------------------------- |
+| omis / `true` | Carton collectible (checklist, shelf, search)                           |
+| `false`       | Pas de papier dans ce canal (jamais édité, digital-only, série annulée) |
 
 Surfaces :
 
@@ -104,12 +104,12 @@ Après promote réussi d’un artefact : enregistrer le hash puis **supprimer** 
 
 ## Exploitation
 
-| Surface | Lecture |
-|---------|---------|
-| Admin browse | Même énumération identité (`listSetPrints` / browse sqlite) avec `includeUnprinted: true` |
-| Checklist / `listSetPrints` | Même sqlite, `includeUnprinted: false` (filtre `printed`) |
-| Ajout / `searchPrints` | Même sqlite, masque `printed: false` |
-| Scellés | Tables `products` / `product_contents` dans le **même** `catalog.sqlite` (jointures printKeys) ; `products-index.json` projection optionnelle |
+| Surface                     | Lecture                                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin browse                | Même énumération identité (`listSetPrints` / browse sqlite) avec `includeUnprinted: true`                                                     |
+| Checklist / `listSetPrints` | Même sqlite, `includeUnprinted: false` (filtre `printed`)                                                                                     |
+| Ajout / `searchPrints`      | Même sqlite, masque `printed: false`                                                                                                          |
+| Scellés                     | Tables `products` / `product_contents` dans le **même** `catalog.sqlite` (jointures printKeys) ; `products-index.json` projection optionnelle |
 
 Test de garde : [`catalogContract.test.ts`](../src/providers/shared/catalogContract.test.ts) — durableCdn, ledger purge, **checklist ⊆ admin**, **admin − checklist ⊆ printed:false**.
 
@@ -144,11 +144,11 @@ Source vivante (API / cardlist / CDN / *cards.fr / punk-records / …)
   → même base → search / checklist / admin
 ```
 
-| Mode source | Exemples | Comportement |
-| ----------- | -------- | ------------ |
-| **Autoritaire** | TCGdex, Bandai cardlist, Scryfall, punk-records, LorcanaJSON | Sync **insert** dans la sqlite pack |
-| **Éphémère / marché** | Coleka, Suruga, shops | Faces/prix → ledger local ; identité seulement si corroborée |
-| **Fermée** | Carddass, 疾風伝, Leclerc ops passées (`finished`) | Pas d’auto-sync ; densification manuelle / ledgers OK |
+| Mode source           | Exemples                                                     | Comportement                                                 |
+| --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| **Autoritaire**       | TCGdex, Bandai cardlist, Scryfall, punk-records, LorcanaJSON | Sync **insert** dans la sqlite pack                          |
+| **Éphémère / marché** | Coleka, Suruga, shops                                        | Faces/prix → ledger local ; identité seulement si corroborée |
+| **Fermée**            | Carddass, 疾風伝, Leclerc ops passées (`finished`)           | Pas d’auto-sync ; densification manuelle / ledgers OK        |
 
 **Wiring** (registry / hub / effects) = bootstrap d’un **nouveau jeu**.
 **Croissance** (nouveaux sets / cartes / scellés / faces) = Sync seul — garde
@@ -159,14 +159,14 @@ Source vivante (API / cardlist / CDN / *cards.fr / punk-records / …)
 Un Sync **manuel** (admin Catalogue / extract) doit, dès qu’une source est
 câblée, enrichir **la même** sqlite pack avec :
 
-| Surface | Exemples |
-| ------- | -------- |
-| Sets / chapitres | harvest → `listPrintSets` / `catalogueSetCodes` |
-| Cartes + noms | seed / API / scrape → `prints` / `print_titles` |
-| Faces / dos | CDN, cardlist, curated → `data/<pack>/cards/` |
-| Effets foil | dump web / Unity / shaders → `foil/` + `effectPack` |
-| Produits scellés | `*cards.fr`, TCG Cards, packshots → `products` |
-| Compositions | `product_contents` / `products-contents.json` |
+| Surface          | Exemples                                            |
+| ---------------- | --------------------------------------------------- |
+| Sets / chapitres | harvest → `listPrintSets` / `catalogueSetCodes`     |
+| Cartes + noms    | seed / API / scrape → `prints` / `print_titles`     |
+| Faces / dos      | CDN, cardlist, curated → `data/<pack>/cards/`       |
+| Effets foil      | dump web / Unity / shaders → `foil/` + `effectPack` |
+| Produits scellés | `*cards.fr`, TCG Cards, packshots → `products`      |
+| Compositions     | `product_contents` / `products-contents.json`       |
 
 Pas d’opt-out produits : admin Sync et lancement automatique font la même
 surface. `--skip` ne sert qu’à la **reprise** (steps déjà terminés d’un job).

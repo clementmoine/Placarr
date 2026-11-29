@@ -74,7 +74,10 @@ export function matchPrintsAssetRest(
   pack: string,
   rest: readonly string[],
 ): { printKey: string; lang: string; role: PrintFaceRole } | null {
-  const hookMod = providerModuleProviding(canonicalAssetPack(pack), "matchPrintsAssetRest");
+  const hookMod = providerModuleProviding(
+    canonicalAssetPack(pack),
+    "matchPrintsAssetRest",
+  );
   if (hookMod?.matchPrintsAssetRest) {
     return hookMod.matchPrintsAssetRest(rest);
   }
@@ -92,9 +95,15 @@ export function matchPrintsAssetRest(
   }
 
   if (rest.length === 5) {
-    const lang = decodeURIComponent(rest[1] ?? "").trim().toLowerCase();
-    const set = decodeURIComponent(rest[2] ?? "").trim().toLowerCase();
-    const card = decodeURIComponent(rest[3] ?? "").trim().toLowerCase();
+    const lang = decodeURIComponent(rest[1] ?? "")
+      .trim()
+      .toLowerCase();
+    const set = decodeURIComponent(rest[2] ?? "")
+      .trim()
+      .toLowerCase();
+    const card = decodeURIComponent(rest[3] ?? "")
+      .trim()
+      .toLowerCase();
     const roleRaw = (rest[4] ?? "").trim().toLowerCase();
     if (!LANG_SEGMENT.test(lang) || !PRINT_ROLE.test(roleRaw)) return null;
     if (

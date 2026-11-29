@@ -20,9 +20,7 @@ import {
   liveFoilMaskForBundle,
   liveLaminatePreferForBundle,
 } from "./liveFoilMasks";
-import {
-  faceQuarterTurnsForPokemonPrint,
-} from "./liveJoin";
+import { faceQuarterTurnsForPokemonPrint } from "./liveJoin";
 import { POKEMON_MAT_ALIASES } from "./materials";
 import { lookupByBundle } from "./liveCardsLookups";
 import {
@@ -309,9 +307,7 @@ function liveMaskUrl(pick: BundlePick | null): string | null {
     return pokemonCardTextureUrl(pick.bundleId, pick.maskTex, "mask");
   }
   const stem =
-    pick.variant === "ph"
-      ? `${pick.bundleId}_wp_ph`
-      : `${pick.bundleId}_wp`;
+    pick.variant === "ph" ? `${pick.bundleId}_wp_ph` : `${pick.bundleId}_wp`;
   return pokemonCardTextureUrl(pick.bundleId, stem, "mask");
 }
 
@@ -525,9 +521,7 @@ function artFromDump(
     imageUrl,
     // Skip broken /assets mask URLs for unharvested stems (black plate kills WebGL foil).
     maskUrl: useSeedArt ? null : liveMaskUrl(dumped),
-    varnishMaskUrl: useSeedArt
-      ? null
-      : textureUrlFor(dumped, dumped?.etchTex),
+    varnishMaskUrl: useSeedArt ? null : textureUrlFor(dumped, dumped?.etchTex),
     secondVarnishMaskUrl: useSeedArt
       ? null
       : textureUrlFor(dumped, dumped?.coldFoilTex),

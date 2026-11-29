@@ -22,7 +22,9 @@ function kayouCardIndex(): Map<string, string> {
   if (cardToPrintKey) return cardToPrintKey;
   const map = new Map<string, string>();
   try {
-    const index = loadCardsIndexDoc(NARUTO_KAYOU_PACK_ID) as CardsIndexV1 | null;
+    const index = loadCardsIndexDoc(
+      NARUTO_KAYOU_PACK_ID,
+    ) as CardsIndexV1 | null;
     for (const [printKey, entry] of Object.entries(index?.cards ?? {})) {
       const card = entry.card?.trim().toLowerCase();
       if (card) map.set(card, printKey);
@@ -42,7 +44,10 @@ export function resolveKayouGgPricePrintKey(row: GgPriceRow): string | null {
   const card =
     kayouGgNumberToCard(row.number ?? "") ||
     kayouGgNumberToCard(
-      row.href?.split("/").pop()?.replace(/-[a-z].*$/i, "") ?? "",
+      row.href
+        ?.split("/")
+        .pop()
+        ?.replace(/-[a-z].*$/i, "") ?? "",
     );
   if (!card) return null;
   return kayouCardIndex().get(card) ?? null;

@@ -81,10 +81,7 @@ function listFiles(dir: string): string[] {
   });
 }
 
-function langFilesFromDir(
-  cardDir: string,
-  lang: string,
-): CardsIndexLangFiles {
+function langFilesFromDir(cardDir: string, lang: string): CardsIndexLangFiles {
   const langFiles: CardsIndexLangFiles = {};
   const variants: NonNullable<CardsIndexLangFiles["variants"]> = {};
 
@@ -102,7 +99,8 @@ function langFilesFromDir(
       // Prefer bare live `art.webp` over `art.<source>.*` when ranking failed
       // (tiny fixture files have no probeable dimensions).
       if (!langFiles.art) langFiles.art = file;
-      else if (isLiveArt(file) && !isLiveArt(langFiles.art)) langFiles.art = file;
+      else if (isLiveArt(file) && !isLiveArt(langFiles.art))
+        langFiles.art = file;
     } else if (low === "mask.webp" || low === "mask.png") langFiles.mask = file;
     else if (low.startsWith("mask-ph.")) {
       variants.ph = { ...(variants.ph ?? {}), mask: file };

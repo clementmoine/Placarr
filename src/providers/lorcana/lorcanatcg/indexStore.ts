@@ -7,12 +7,7 @@ import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrint
  *
  * Server/worker only — do not import from client bundles.
  */
-import {
-  existsSync,
-  mkdirSync,
-  statSync,
-  unlinkSync,
-} from "node:fs";
+import { existsSync, mkdirSync, statSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
@@ -1022,9 +1017,7 @@ export function listLorcanaCatalogueBrowsePage(
   const offset = Math.max(0, Math.floor(opts.offset));
   const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
   const params: SQLInputValue[] = [];
-  const where: string[] = [
-    `t.lang IN (${langs.map(() => "?").join(",")})`,
-  ];
+  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
   params.push(...langs);
   const missingArtSql = `(a.art IS NULL OR TRIM(a.art) = '')
        AND (t.image_url IS NULL OR TRIM(t.image_url) = '')
@@ -1202,10 +1195,10 @@ export function listLorcanaTcgSets(
         GROUP BY p.set_code`,
     )
     .all(lang) as {
-      setCode: string;
-      setName: string | null;
-      langs: string | null;
-    }[];
+    setCode: string;
+    setName: string | null;
+    langs: string | null;
+  }[];
 
   const promoRows = db
     .prepare(

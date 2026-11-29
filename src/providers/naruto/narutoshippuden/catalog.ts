@@ -50,11 +50,10 @@ const hooks = cardCatalogueHooks({
       installShippudenSurugaFaces,
       installShippudenFrilFaces,
       installShippudenEbayFaces,
-    } =
-      await import(
-        /* webpackIgnore: true */
-        "./install/faces"
-      );
+    } = await import(
+      /* webpackIgnore: true */
+      "./install/faces"
+    );
     const mercari = await installShippudenMercariFaces();
     const fril = await installShippudenFrilFaces();
     const ebay = await installShippudenEbayFaces();
@@ -99,7 +98,16 @@ const hooks = cardCatalogueHooks({
       "./indexStore"
     );
     exportNarutoShippudenCardsIndex();
-    return { ...migrated, ledgers, mercari, fril, ebay, suruga, packshots, sealed };
+    return {
+      ...migrated,
+      ledgers,
+      mercari,
+      fril,
+      ebay,
+      suruga,
+      packshots,
+      sealed,
+    };
   },
 });
 

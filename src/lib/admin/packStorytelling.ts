@@ -36,10 +36,7 @@ export type PackStoryRow = {
   sources: readonly PackStorySource[];
 };
 
-function fromLedger(
-  packId: string,
-  entry: StorytellingEntry,
-): PackStoryRow {
+function fromLedger(packId: string, entry: StorytellingEntry): PackStoryRow {
   return {
     packId,
     id: entry.id,
@@ -118,7 +115,9 @@ export function listPackStorytelling(
   if (q) {
     rows = rows.filter((row) => {
       if (row.status === "editorial") {
-        const entry = listNarutoStorytellingEntries().find((e) => e.id === row.id);
+        const entry = listNarutoStorytellingEntries().find(
+          (e) => e.id === row.id,
+        );
         if (entry && storytellingSearchBlob(entry).includes(q)) return true;
       }
       return (

@@ -282,12 +282,7 @@ describe("selectOfficialCatalogFill", () => {
     ];
     const existing = new Set(["lorcana:14-23"]);
     const covered = new Set<string>();
-    const selected = selectOfficialCatalogFill(
-      cards,
-      "fr",
-      covered,
-      existing,
-    );
+    const selected = selectOfficialCatalogFill(cards, "fr", covered, existing);
     expect(selected.map((c) => c.printKey)).toEqual(["lorcana:14-23"]);
   });
 

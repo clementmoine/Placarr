@@ -5,7 +5,13 @@
  * Community edits listings over time; a forever cache would freeze old HTML.
  * Default max-age refreshes good caches after a day (override via opts).
  */
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";

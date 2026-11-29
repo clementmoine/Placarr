@@ -211,7 +211,13 @@ export function lenticularFrontStripPathHorizontal(
     }
     any = true;
     if (backHeight >= 0.5) fullCover = false;
-    path = appendHorizontalFrontSlice(path, i, sliceHeight, stripeHeight, width);
+    path = appendHorizontalFrontSlice(
+      path,
+      i,
+      sliceHeight,
+      stripeHeight,
+      width,
+    );
   }
 
   if (!any) return "";

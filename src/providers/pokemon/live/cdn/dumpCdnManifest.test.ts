@@ -14,13 +14,16 @@ describe("resolveBuckets", () => {
   });
 
   it("cold_start_all_without_dirs_manifest_uses_fallback_and_probe_extras", () => {
-    expect(resolveBuckets("all", "10101_0000", undefined, ["20260915_1700"])).toEqual([
-      "10101_0000",
-      "20260915_1700",
-    ]);
-    expect(resolveBuckets("all", "10101_0000", "/missing/asset-bundle-manifest_0.0.json")).toEqual([
-      "10101_0000",
-    ]);
+    expect(
+      resolveBuckets("all", "10101_0000", undefined, ["20260915_1700"]),
+    ).toEqual(["10101_0000", "20260915_1700"]);
+    expect(
+      resolveBuckets(
+        "all",
+        "10101_0000",
+        "/missing/asset-bundle-manifest_0.0.json",
+      ),
+    ).toEqual(["10101_0000"]);
   });
 
   it("all_with_dirs_manifest_unions_manifest_dirs_and_extras", () => {
@@ -39,10 +42,8 @@ describe("resolveBuckets", () => {
       }),
       "utf8",
     );
-    expect(resolveBuckets("all", "10101_0000", manifest, ["20260915_1700"])).toEqual([
-      "10101_0000",
-      "20260521_1700",
-      "20260915_1700",
-    ]);
+    expect(
+      resolveBuckets("all", "10101_0000", manifest, ["20260915_1700"]),
+    ).toEqual(["10101_0000", "20260521_1700", "20260915_1700"]);
   });
 });

@@ -14,7 +14,6 @@ import {
 export type { CatalogEstimateObservationDisplay } from "./catalogEstimateDisplay";
 export { formatCatalogEstimateObservationRange } from "./catalogEstimateDisplay";
 
-
 function parseEuroAmountCents(token: string): number | null {
   const amount = Number.parseFloat(token.replace(",", "."));
   if (!Number.isFinite(amount) || amount <= 0) return null;

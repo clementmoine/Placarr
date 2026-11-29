@@ -166,8 +166,7 @@ export async function fetchFromMusicBrainz(
       typeof best.title === "string" ? best.title.trim() : "";
     const aliases = await fetchMusicBrainzReleaseAliases(best.id);
     const attachments = await fetchCoverArtArchiveAttachments(best.id);
-    const frontUrl =
-      attachments.find((a) => a.role === "front")?.url ?? null;
+    const frontUrl = attachments.find((a) => a.role === "front")?.url ?? null;
 
     return {
       title: formatMusicTitle(artist, releaseTitle),

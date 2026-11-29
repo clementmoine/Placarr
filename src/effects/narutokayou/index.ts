@@ -30,7 +30,10 @@ const FINISH_SHADER = kayouLenticularFinishShader();
 /** Finish names this pack renders, lower-cased as they are stored. */
 export const NARUTO_KAYOU_FINISHES = KAYOU_LENTICULAR_TYPE_IDS;
 
-export { KAYOU_LENTICULAR_TYPES, kayouLenticularTypeForFinish } from "./lenticularTypes";
+export {
+  KAYOU_LENTICULAR_TYPES,
+  kayouLenticularTypeForFinish,
+} from "./lenticularTypes";
 
 function resolveKayouCss(finish: string): FoilCssRecipe {
   // Catalogue finishes may use × (HR-2×2); shader map keys are ascii `x`.

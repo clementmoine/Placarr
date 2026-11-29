@@ -34,11 +34,7 @@ export class SharpestBurst<T> {
   }
 
   /** Push a candidate. Returns the winner once the window elapsed, else null. */
-  push(
-    payload: T,
-    sharpness: number,
-    now = Date.now(),
-  ): BurstFrame<T> | null {
+  push(payload: T, sharpness: number, now = Date.now()): BurstFrame<T> | null {
     if (this.openedAt === null) {
       this.open(now);
     }

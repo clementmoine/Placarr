@@ -12,10 +12,7 @@
  * Luminance itself lives in `@/core/render/foil/luminance`.
  */
 
-import {
-  luminanceRgb,
-  meanLuminanceRgba,
-} from "@/core/render/foil/luminance";
+import { luminanceRgb, meanLuminanceRgba } from "@/core/render/foil/luminance";
 
 export { luminanceRgb, meanLuminanceRgba };
 
@@ -68,7 +65,10 @@ export function projectRgbToSimeyFoil(
     polarity === "darkOnLight" || polarity === "ambiguous"
       ? 255 - sourceMu
       : sourceMu;
-  const gain = Math.min(1.35, Math.max(0.45, targetMu / Math.max(postInvertMu, 1)));
+  const gain = Math.min(
+    1.35,
+    Math.max(0.45, targetMu / Math.max(postInvertMu, 1)),
+  );
   return [clampByte(pr * gain), clampByte(pg * gain), clampByte(pb * gain)];
 }
 
@@ -87,7 +87,10 @@ export function projectRgbaBufferToSimeyFoil(
     polarity === "darkOnLight" || polarity === "ambiguous"
       ? 255 - sourceMu
       : sourceMu;
-  const gain = Math.min(1.35, Math.max(0.45, targetMu / Math.max(postInvertMu, 1)));
+  const gain = Math.min(
+    1.35,
+    Math.max(0.45, targetMu / Math.max(postInvertMu, 1)),
+  );
 
   for (let i = 0; i < data.length; i += 4) {
     let r = data[i] ?? 0;

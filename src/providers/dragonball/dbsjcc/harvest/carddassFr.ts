@@ -7,10 +7,7 @@ import path from "node:path";
 
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 
-import {
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { dbsJccCuratedDir, dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import {
   matchChitoroshopToDbsjccPrint,
@@ -179,9 +176,7 @@ export function parseCarddassFrFaceFile(file: string): {
   }
   const base = trimmed.replace(/\.[^.]+$/, "");
   const leading = base.match(/^((?:SP|D)[-_]?\d+)(.*)$/i);
-  const embedded = leading
-    ? null
-    : base.match(/\b((?:SP|D)[-_]?\d+)\b/i);
+  const embedded = leading ? null : base.match(/\b((?:SP|D)[-_]?\d+)\b/i);
   const token = leading?.[1] ?? embedded?.[1];
   if (!token) return null;
   const number = parseDbsjccNumber(token);
@@ -296,8 +291,7 @@ export function selectCarddassFrInstallRows(
     .map(({ quality: _q, ...row }) => row)
     .sort(
       (a, b) =>
-        a.setHint.localeCompare(b.setHint) ||
-        a.number.localeCompare(b.number),
+        a.setHint.localeCompare(b.setHint) || a.number.localeCompare(b.number),
     );
 }
 
@@ -386,8 +380,8 @@ export function buildCarddassFrDbzLedgerFromScout(): {
     });
   }
 
-  faces.sort((a, b) =>
-    a.series.localeCompare(b.series) || a.file.localeCompare(b.file),
+  faces.sort(
+    (a, b) => a.series.localeCompare(b.series) || a.file.localeCompare(b.file),
   );
 
   writeFileSync(
@@ -414,8 +408,7 @@ export function buildCarddassFrDbzLedgerFromScout(): {
         source: "carddass.fr/dbz Wayback — PA/PB/vc filenames",
         lang: "fr",
         observed: new Date().toISOString().slice(0, 10),
-        note:
-          "Filename markers only. Faces are still unrevealed (red DRAGON BALL zone). Does not map to Monde de kaio / Enfer / Main.",
+        note: "Filename markers only. Faces are still unrevealed (red DRAGON BALL zone). Does not map to Monde de kaio / Enfer / Main.",
         markers,
       },
       null,

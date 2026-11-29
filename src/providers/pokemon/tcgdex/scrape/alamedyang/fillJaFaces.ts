@@ -19,10 +19,7 @@ import {
   resolvePokemonArtFilename,
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
-import {
-  syncTcgdexPrintAssetsFromDisk,
-  tcgdexDbPath,
-} from "../../indexStore";
+import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
 
 const ALAMEDYANG_ORIGIN = "http://alamedyang.tejat.net";
 const ALAMEDYANG_SCANS = `${ALAMEDYANG_ORIGIN}/cards/scans/jap`;
@@ -246,7 +243,9 @@ async function fetchJson<T>(url: string): Promise<T | null> {
 export async function fetchAlamedyangSetDexMap(
   setId: string,
   opts?: {
-    fetchSet?: (setId: string) => Promise<{ cards?: TcgdexJaCardBrief[] } | null>;
+    fetchSet?: (
+      setId: string,
+    ) => Promise<{ cards?: TcgdexJaCardBrief[] } | null>;
     fetchCard?: (cardId: string) => Promise<TcgdexJaCardBrief | null>;
   },
 ): Promise<Map<string, number>> {
@@ -296,8 +295,9 @@ export async function fetchAlamedyangSetDexMap(
   }
 
   await Promise.all(
-    Array.from({ length: Math.min(concurrency, Math.max(1, briefs.length)) }, () =>
-      worker(),
+    Array.from(
+      { length: Math.min(concurrency, Math.max(1, briefs.length)) },
+      () => worker(),
     ),
   );
   return out;
@@ -480,9 +480,8 @@ export async function fillAlamedyangJaFaces(
     }
 
     await Promise.all(
-      Array.from(
-        { length: Math.min(concurrency, setPrints.length) },
-        () => worker(),
+      Array.from({ length: Math.min(concurrency, setPrints.length) }, () =>
+        worker(),
       ),
     );
   }

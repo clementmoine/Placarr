@@ -35,10 +35,7 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
     .object({
       password: z
         .string()
-        .min(
-          MIN_PASSWORD_LENGTH,
-          t("auth.passwordMinLength"),
-        ),
+        .min(MIN_PASSWORD_LENGTH, t("auth.passwordMinLength")),
       confirmPassword: z.string().min(1, t("auth.passwordRequired")),
     })
     .refine((values) => values.password === values.confirmPassword, {
@@ -88,7 +85,9 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
     >
       <Form {...form}>
         <form
-          onSubmit={form.handleSubmit((values) => changePassword.mutate(values))}
+          onSubmit={form.handleSubmit((values) =>
+            changePassword.mutate(values),
+          )}
           className="flex flex-col flex-1 overflow-hidden"
         >
           <div className="flex-1 overflow-y-auto p-4 md:p-6 min-h-0 space-y-5">

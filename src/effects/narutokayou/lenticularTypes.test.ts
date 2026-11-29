@@ -19,7 +19,9 @@ describe("kayouLenticularTypes", () => {
   });
 
   it("curates Heaven Scroll HR grid exemplars", () => {
-    const hr = KAYOU_LENTICULAR_TYPES.filter((row) => row.finish.startsWith("hr-"));
+    const hr = KAYOU_LENTICULAR_TYPES.filter((row) =>
+      row.finish.startsWith("hr-"),
+    );
     expect(hr).toEqual([
       expect.objectContaining({
         finish: "hr-2x2",

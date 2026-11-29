@@ -25,8 +25,7 @@ import path from "node:path";
 const OUT_DIR = path.resolve(
   "data/naruto/carddass/staging/facebook-naruto-collection-france",
 );
-const GROUP =
-  "https://www.facebook.com/groups/805799330361374";
+const GROUP = "https://www.facebook.com/groups/805799330361374";
 
 const PRIORITY_POSTS = [
   { id: "1246941432913826", slug: "ni236-ptite-info", path: "permalink" },
@@ -83,7 +82,8 @@ function norm(s) {
 }
 
 function parseCdpPayload(raw) {
-  if (typeof raw.result?.value === "string") return JSON.parse(raw.result.value);
+  if (typeof raw.result?.value === "string")
+    return JSON.parse(raw.result.value);
   if (raw.result?.value && typeof raw.result.value === "object") {
     return raw.result.value;
   }

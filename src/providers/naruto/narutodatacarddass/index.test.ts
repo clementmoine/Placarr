@@ -130,9 +130,9 @@ import {
 
     it("résout DN-080 Suruga → DN-080T checklist (suffixe unique)", () => {
       const known = new Set(["dn:080t", "dn:051r", "dn:051t", "nm:031"]);
-      expect(
-        resolveDataCarddassNumberAgainstKnown("dn", "080", known),
-      ).toEqual({ set: "dn", number: "080t" });
+      expect(resolveDataCarddassNumberAgainstKnown("dn", "080", known)).toEqual(
+        { set: "dn", number: "080t" },
+      );
       expect(
         resolveDataCarddassNumberAgainstKnown("dn", "080t", known),
       ).toEqual({ set: "dn", number: "080t" });
@@ -184,11 +184,7 @@ import {
         listCuratedBackSources(
           path.join(narutoDataCarddassCuratedDir(), "cards"),
         ).map((row) => row.destRel),
-      ).toEqual([
-        "back.webp",
-        "ja/dn/back.ja.webp",
-        "ja/nm/back.ja.webp",
-      ]);
+      ).toEqual(["back.webp", "ja/dn/back.ja.webp", "ja/nm/back.ja.webp"]);
     });
 
     it("resolves DN/NM set sleeves from printKey, else pack default", () => {

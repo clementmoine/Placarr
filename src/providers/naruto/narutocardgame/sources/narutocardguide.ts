@@ -2,12 +2,7 @@
  * narutocardguide.com/cards-list/ — hub listing + faces CDN `/Cards/…`.
  * Dump HTML staging → install Sync (fusion demo/promo/premium00 + SAMPLE n01).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
@@ -58,10 +53,12 @@ async function fetchHtml(url: string): Promise<string | null> {
   }
 }
 
-export async function harvestNarutoCardGuide(opts: {
-  force?: boolean;
-  offline?: boolean;
-} = {}): Promise<{
+export async function harvestNarutoCardGuide(
+  opts: {
+    force?: boolean;
+    offline?: boolean;
+  } = {},
+): Promise<{
   staging: string;
   listed: number;
   fetched: number;

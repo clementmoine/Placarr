@@ -13,10 +13,7 @@ import {
   type ItemModalLifecycleFormSlice,
 } from "@/components/modals/ItemModalLifecycleFields";
 import { Form } from "@/components/ui/form";
-import {
-  ITEM_PRESENCES,
-  parsePriceCents,
-} from "@/core/collect/itemAbsence";
+import { ITEM_PRESENCES, parsePriceCents } from "@/core/collect/itemAbsence";
 import { GRADE_STATUSES } from "@/core/collect/itemGrade";
 import {
   bulkLifecyclePatchFromDirty,

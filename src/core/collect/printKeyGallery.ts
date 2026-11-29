@@ -9,16 +9,14 @@
  */
 import { parsePrintKey } from "@/core/identify/printKey";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import type { MetadataAttachment, MetadataResult } from "@/types/metadataProvider";
+import type {
+  MetadataAttachment,
+  MetadataResult,
+} from "@/types/metadataProvider";
 
 const COVER_TYPES = new Set(["cover", "artwork", "image"]);
 
-const PASSTHROUGH_SOURCES = new Set([
-  "user",
-  "barcode",
-  "metadata",
-  "scan",
-]);
+const PASSTHROUGH_SOURCES = new Set(["user", "barcode", "metadata", "scan"]);
 
 /**
  * Whether an `/assets/…` URL belongs to `game`. `null` = not a local pack URL
@@ -69,7 +67,11 @@ export function attachmentBelongsToPrintGame(
  * `/assets/{game}/…`. Non-cover attachments and user/barcode rows pass through.
  */
 export function filterAttachmentsForPrintKey<
-  T extends { source?: string | null; type?: string | null; url?: string | null },
+  T extends {
+    source?: string | null;
+    type?: string | null;
+    url?: string | null;
+  },
 >(attachments: readonly T[] | null | undefined, printKey?: string | null): T[] {
   if (!attachments?.length) return attachments ? [...attachments] : [];
   const game = parsePrintKey(printKey)?.game?.trim().toLowerCase();
@@ -146,9 +148,7 @@ export function metadataForPrintKeyImagePicker(
   for (const incoming of filteredPreview.attachments ?? []) {
     if (!incoming.url) continue;
     if (
-      attachments.some((existing) =>
-        sameGalleryUrl(existing.url, incoming.url),
-      )
+      attachments.some((existing) => sameGalleryUrl(existing.url, incoming.url))
     ) {
       continue;
     }

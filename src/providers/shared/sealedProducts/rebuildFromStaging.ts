@@ -3,7 +3,13 @@
  *
  * `pnpm exec tsx src/providers/shared/sealedProducts/rebuildFromStaging.ts`
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -68,9 +74,9 @@ function isDeckish(page: DbscardsProductPage): boolean {
   const declared = page.declaredCardCount;
   return Boolean(
     page.containsPrints?.length &&
-      declared != null &&
-      declared > 0 &&
-      declared < 100,
+    declared != null &&
+    declared > 0 &&
+    declared < 100,
   );
 }
 
@@ -97,8 +103,7 @@ function rebuildPack(
     return;
   }
   const raw = JSON.parse(readFileSync(productsPath, "utf8")) as
-    | DbscardsProductPage[]
-    | { products?: DbscardsProductPage[] };
+    DbscardsProductPage[] | { products?: DbscardsProductPage[] };
   const items: DbscardsProductPage[] = Array.isArray(raw)
     ? raw
     : Array.isArray(raw.products)
@@ -128,7 +133,8 @@ function rebuildPack(
     }
     if (!keys.length) continue;
 
-    const declared = completed.declaredCardCount ?? page.declaredCardCount ?? null;
+    const declared =
+      completed.declaredCardCount ?? page.declaredCardCount ?? null;
     const preview = Boolean(completed.containsPrintsIsPreview);
     const nearComplete =
       declared != null &&
@@ -199,13 +205,17 @@ async function main() {
     randomPoolScope: "set" as const,
   };
 
-  rebuildPack("dragonball/cg", { display: display24, booster: boosterSet }, "fr");
-  rebuildPack("dragonball/fw", { display: display24, booster: boosterSet }, "en");
   rebuildPack(
-    "onepiece",
+    "dragonball/cg",
     { display: display24, booster: boosterSet },
     "fr",
   );
+  rebuildPack(
+    "dragonball/fw",
+    { display: display24, booster: boosterSet },
+    "en",
+  );
+  rebuildPack("onepiece", { display: display24, booster: boosterSet }, "fr");
 
   for (const pack of ["dragonball/cg", "dragonball/fw", "onepiece"] as const) {
     const r = await ingestSealedProducts(pack);

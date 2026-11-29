@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildKayouFromLedgers, KAYOU_TITLE_LANG, readKayouChecklist } from "./ledgers";
-import { formatKayouReference, kayouPrintKey, normalizeKayouSearchQuery } from "../printKey";
+import {
+  buildKayouFromLedgers,
+  KAYOU_TITLE_LANG,
+  readKayouChecklist,
+} from "./ledgers";
+import {
+  formatKayouReference,
+  kayouPrintKey,
+  normalizeKayouSearchQuery,
+} from "../printKey";
 
 // —— buildFromLedgers ——
 {

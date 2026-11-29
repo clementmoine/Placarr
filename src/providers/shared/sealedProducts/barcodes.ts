@@ -11,13 +11,7 @@ import {
 } from "@/core/identify/normalize";
 
 /** Ledger / dig field names that may hold a retail GTIN. */
-const LEDGER_BARCODE_FIELDS = [
-  "ean",
-  "upc",
-  "jan",
-  "gtin",
-  "barcode",
-] as const;
+const LEDGER_BARCODE_FIELDS = ["ean", "upc", "jan", "gtin", "barcode"] as const;
 
 /**
  * GS1 / EAN check digit (mod-10, weights 3/1 from the right of the body).
@@ -103,7 +97,10 @@ export function mergeSealedBarcodes(
     const key = barcodeMatchKey(normalized);
     if (!key) continue;
     const prev = byKey.get(key);
-    if (!prev || sealedBarcodeFormRank(normalized) > sealedBarcodeFormRank(prev)) {
+    if (
+      !prev ||
+      sealedBarcodeFormRank(normalized) > sealedBarcodeFormRank(prev)
+    ) {
       byKey.set(key, normalized);
     }
   }

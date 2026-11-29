@@ -18,10 +18,7 @@ import {
   resolvePokemonArtFilename,
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
-import {
-  syncTcgdexPrintAssetsFromDisk,
-  tcgdexDbPath,
-} from "../../indexStore";
+import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
 
 const DITTOBASE_ORIGIN = "https://www.dittobase.com";
 const DITTOBASE_CARDS = "https://assets.dittobase.com/tcg/cards/ja";
@@ -77,7 +74,10 @@ export function dittobaseLocalIdStem(localId: string): string | null {
   return null;
 }
 
-export function dittobaseJaFaceUrl(folder: string, localId: string): string | null {
+export function dittobaseJaFaceUrl(
+  folder: string,
+  localId: string,
+): string | null {
   const stem = dittobaseLocalIdStem(localId);
   if (!stem) return null;
   return `${DITTOBASE_CARDS}/${folder}/${stem}.webp`;

@@ -130,7 +130,9 @@ export function CorpusPromotePanel() {
           toast.success(fr ? "Rejeté" : "Rejected");
         } else if (result.appliedToCorpus) {
           toast.success(
-            fr ? "Accepté et écrit dans le corpus" : "Accepted and written to corpus",
+            fr
+              ? "Accepté et écrit dans le corpus"
+              : "Accepted and written to corpus",
           );
         } else {
           toast.message(
@@ -169,7 +171,11 @@ export function CorpusPromotePanel() {
           <Input
             value={itemId}
             onChange={(e) => setItemId(e.target.value)}
-            placeholder={fr ? "itemId (barcode ou printKey requis)" : "itemId (barcode or printKey required)"}
+            placeholder={
+              fr
+                ? "itemId (barcode ou printKey requis)"
+                : "itemId (barcode or printKey required)"
+            }
             className="max-w-md font-mono text-sm"
           />
           <Button

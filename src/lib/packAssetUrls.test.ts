@@ -16,9 +16,7 @@ import {
 describe("isPrintRoleAssetUrl / isDiskCardArtUrl", () => {
   it("distinguishes print roles from disk art paths", () => {
     expect(
-      isPrintRoleAssetUrl(
-        "/assets/naruto/carddass/prints/s1-ni0017-fr/face",
-      ),
+      isPrintRoleAssetUrl("/assets/naruto/carddass/prints/s1-ni0017-fr/face"),
     ).toBe(true);
     expect(
       isDiskCardArtUrl(
@@ -53,7 +51,11 @@ describe("assetsPrintFaceUrl", () => {
       ),
     ).toBe("/assets/naruto/carddass/prints/promo-te0107-ja/thumb");
     expect(
-      assetsPrintFaceUrl("naruto/carddass", "naruto:s1-ni0019-prerelease", "fr"),
+      assetsPrintFaceUrl(
+        "naruto/carddass",
+        "naruto:s1-ni0019-prerelease",
+        "fr",
+      ),
     ).toBe("/assets/naruto/carddass/prints/prerelease-ni0019-fr/face");
   });
 
@@ -84,9 +86,9 @@ describe("identifyMatchFaceUrl", () => {
     // (hyphen inside the real set code). The stem keeps set+number+grouping so
     // it round-trips; the disk folder is `sv3-5/001`, so callers with artRel
     // must prefer that path or the tile stays gray.
-    expect(
-      identifyMatchDisplayUrl("pokemon", "pokemon:sv3-5-001", "fr"),
-    ).toBe("/assets/pokemon/prints/sv3-5-001-fr/thumb");
+    expect(identifyMatchDisplayUrl("pokemon", "pokemon:sv3-5-001", "fr")).toBe(
+      "/assets/pokemon/prints/sv3-5-001-fr/thumb",
+    );
     expect(
       identifyMatchFaceUrl({
         pack: "pokemon",
@@ -225,7 +227,9 @@ describe("pokemonFaceFileFromTex — the role decides, not the spelling", () => 
       ["svbsp_fr_045", "svbsp_foil_fr_045"],
       ["bwbsp_fr_050", "bwbsp_foil_fr_050"],
     ] as const) {
-      expect(pokemonCardTextureUrl(bundle, tex, "mask")).toMatch(/\/mask\.webp$/);
+      expect(pokemonCardTextureUrl(bundle, tex, "mask")).toMatch(
+        /\/mask\.webp$/,
+      );
       expect(pokemonCardTextureUrl(bundle, tex, "mask")).not.toMatch(
         /\/art\.webp$/,
       );

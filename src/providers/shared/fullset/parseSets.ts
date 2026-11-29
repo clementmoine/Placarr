@@ -36,9 +36,7 @@ export function fullsetSetsIndexUrl(game: FullsetGameSlug): string {
 
 function decodeEntities(raw: string): string {
   return raw
-    .replace(/&#(\d+);/g, (_, n: string) =>
-      String.fromCharCode(Number(n)),
-    )
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
       String.fromCharCode(Number.parseInt(n, 16)),
     )

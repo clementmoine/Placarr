@@ -2,7 +2,13 @@
  * CDN AssetManifest dump freshness — skip or resume when Rainier target is unchanged.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 export const CDN_MANIFEST_TARGET_META = ".cdn-target.json";
@@ -26,7 +32,10 @@ export function cdnManifestTargetFingerprint(opts: {
   langs: readonly string[];
   buckets?: readonly string[];
 }): string {
-  const langs = [...opts.langs].map((l) => l.trim().toLowerCase()).filter(Boolean).sort();
+  const langs = [...opts.langs]
+    .map((l) => l.trim().toLowerCase())
+    .filter(Boolean)
+    .sort();
   const buckets = [...(opts.buckets ?? [])]
     .map((b) => b.trim())
     .filter(Boolean)
@@ -46,7 +55,9 @@ export function readCdnManifestTargetMeta(
   const file = path.join(outDir, CDN_MANIFEST_TARGET_META);
   if (!existsSync(file)) return null;
   try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as CdnManifestTargetMeta;
+    const parsed = JSON.parse(
+      readFileSync(file, "utf8"),
+    ) as CdnManifestTargetMeta;
     if (
       typeof parsed.version !== "string" ||
       typeof parsed.contentDir !== "string" ||
@@ -126,7 +137,9 @@ export function shouldReuseCdnManifestDump(opts: {
   const meta = readCdnManifestTargetMeta(opts.outDir);
   if (!meta || meta.complete === false) return false;
   if (!fingerprintMatches(meta, opts)) return false;
-  return countCdnManifestJsonFiles(opts.outDir) >= Math.max(1, opts.langs.length);
+  return (
+    countCdnManifestJsonFiles(opts.outDir) >= Math.max(1, opts.langs.length)
+  );
 }
 
 /**

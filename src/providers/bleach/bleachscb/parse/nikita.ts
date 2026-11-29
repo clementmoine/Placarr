@@ -13,10 +13,7 @@ import {
   parseNikitaCardlistRows,
 } from "@/providers/shared/nikita/cardlist";
 
-import {
-  BLEACH_SCB_ABILITY_SET,
-  parseBleachScbPrinted,
-} from "../printKey";
+import { BLEACH_SCB_ABILITY_SET, parseBleachScbPrinted } from "../printKey";
 
 export const NIKITA_BLC_ORIGIN = NIKITA_TCG_DB_ORIGIN;
 export const NIKITA_BLC_CARDLIST_PATH = nikitaCardlistPath("blc");
@@ -43,9 +40,7 @@ export function parseNikitaBlcCardlist(html: string): NikitaBlcCard[] {
       row.cardTypeLabel === "アビリティ";
     const set = isAbility ? BLEACH_SCB_ABILITY_SET : parsed.set;
     const printed =
-      set === BLEACH_SCB_ABILITY_SET
-        ? `A-${parsed.number}`
-        : parsed.printed;
+      set === BLEACH_SCB_ABILITY_SET ? `A-${parsed.number}` : parsed.printed;
     if (seen.has(printed)) continue;
     seen.add(printed);
     out.push({

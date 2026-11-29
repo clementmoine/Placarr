@@ -23,7 +23,10 @@ async function loadOwnedItem(
     where: { id: resolvedId },
     select: { id: true, userId: true, shelfId: true, name: true },
   });
-  if (!item) return { error: NextResponse.json({ error: "Item not found" }, { status: 404 }) };
+  if (!item)
+    return {
+      error: NextResponse.json({ error: "Item not found" }, { status: 404 }),
+    };
   if (role !== "admin" && item.userId !== userId) {
     return {
       error: NextResponse.json({ error: "Access denied" }, { status: 403 }),
@@ -215,7 +218,10 @@ export async function DELETE(
       (existing.itemOutId !== loaded.item.id &&
         existing.itemInId !== loaded.item.id)
     ) {
-      return NextResponse.json({ error: "Trade link not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Trade link not found" },
+        { status: 404 },
+      );
     }
     await prisma.itemTradeLink.delete({ where: { id: existing.id } });
     return NextResponse.json({ ok: true });

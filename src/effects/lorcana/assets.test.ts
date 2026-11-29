@@ -5,10 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FoilMaterial } from "@/core/render/foil/types";
 
-import {
-  isLorcanaCssOnlyFoilMask,
-  LORCANA_FULL_FOIL_MASK_URL,
-} from "./index";
+import { isLorcanaCssOnlyFoilMask, LORCANA_FULL_FOIL_MASK_URL } from "./index";
 
 const PACK_ROOT = path.join(process.cwd(), "data", "lorcana", "foil");
 const TEXTURES_DIR = path.join(PACK_ROOT, "textures");

@@ -70,9 +70,7 @@ export function parseNarutoMarketSimCards(html: string): NarutoMarketSimCard[] {
   if (!raw || typeof raw !== "object") return [];
 
   const out: NarutoMarketSimCard[] = [];
-  for (const [code, value] of Object.entries(
-    raw as Record<string, unknown>,
-  )) {
+  for (const [code, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!value || typeof value !== "object") continue;
     const row = value as Record<string, unknown>;
     const name = typeof row.name === "string" ? row.name.trim() : "";

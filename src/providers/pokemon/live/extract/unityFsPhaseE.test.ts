@@ -55,7 +55,10 @@ describe("unity full extract (Node)", () => {
       repo,
       "data/pokemon/staging/cdn-bundles/shadersbundle",
     );
-    const diskPath = path.join(foilPackDir(repo, "pokemon"), "materialSheets.json");
+    const diskPath = path.join(
+      foilPackDir(repo, "pokemon"),
+      "materialSheets.json",
+    );
     if (!existsSync(bundle) || !existsSync(diskPath)) return;
 
     const node = buildMaterialSheetsFromBytes(readFileSync(bundle)).sheets;
@@ -78,7 +81,8 @@ describe("unity full extract (Node)", () => {
     const apk = path.join(packStagingDir(repo, "pokemon"), "apks", "base.apk");
     const diskPath = path.join(packCardsDir(repo, "pokemon"), "back.webp");
     const uvPath = path.join(foilPackDir(repo, "pokemon"), "card-uv-rect.json");
-    if (!existsSync(apk) || !existsSync(diskPath) || !existsSync(uvPath)) return;
+    if (!existsSync(apk) || !existsSync(diskPath) || !existsSync(uvPath))
+      return;
 
     const uv = loadUvRectFromJson(JSON.parse(readFileSync(uvPath, "utf8")));
     const decoded = await cardBackRgbaFromApk(apk, uv);

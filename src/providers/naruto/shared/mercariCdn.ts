@@ -19,7 +19,8 @@ export function mercariOrigPhotoUrl(
   listingOrItemId: string,
   photoIndex = 1,
 ): string | null {
-  const id = mercariItemIdFromListing(listingOrItemId) ??
+  const id =
+    mercariItemIdFromListing(listingOrItemId) ??
     (/^m\d{8,}$/i.test(listingOrItemId) ? listingOrItemId.toLowerCase() : null);
   if (!id) return null;
   const n = Math.max(1, Math.floor(photoIndex));
@@ -27,7 +28,12 @@ export function mercariOrigPhotoUrl(
 }
 
 function looksLikeImage(buf: Buffer): boolean {
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+  if (
+    buf.length >= 3 &&
+    buf[0] === 0xff &&
+    buf[1] === 0xd8 &&
+    buf[2] === 0xff
+  ) {
     return true;
   }
   if (buf.length >= 8 && buf.subarray(1, 4).toString("ascii") === "PNG") {

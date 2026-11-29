@@ -109,11 +109,11 @@ export function canReuseProductVisualEntry(
 ): prior is ProductVisualIndexEntry {
   return Boolean(
     prior &&
-      prior.artRel === artRel &&
-      fp &&
-      prior.fp === fp &&
-      prior.aHash &&
-      prior.color,
+    prior.artRel === artRel &&
+    fp &&
+    prior.fp === fp &&
+    prior.aHash &&
+    prior.color,
   );
 }
 
@@ -272,8 +272,7 @@ function listArtFiles(dir: string): string[] {
   return readdirSync(dir)
     .filter(
       (name) =>
-        /^art(\.|$)/i.test(name) &&
-        /\.(webp|jpg|jpeg|png|gif)$/i.test(name),
+        /^art(\.|$)/i.test(name) && /\.(webp|jpg|jpeg|png|gif)$/i.test(name),
     )
     .sort((a, b) => {
       const metaA = resolveFaceArtMetaForDig({ artFile: a });
@@ -347,8 +346,7 @@ export async function buildProductVisualIndex(opts: {
   const productsRoot = packSealedProductsDir(packId);
   const entries: ProductVisualIndexEntry[] = [];
   const seen = new Set<string>();
-  const onDisk =
-    opts.prior === null ? null : loadProductVisualIndex(packId);
+  const onDisk = opts.prior === null ? null : loadProductVisualIndex(packId);
   const prior = productIndexEntriesByKey(
     opts.prior === undefined ? onDisk?.entries : opts.prior,
   );

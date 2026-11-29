@@ -8,11 +8,7 @@ import {
   parseColekaPokemonMcdoListing,
 } from "./parseColekaPokemon";
 
-const FIXTURE = path.join(
-  __dirname,
-  "fixtures",
-  "m23fr-listing.html",
-);
+const FIXTURE = path.join(__dirname, "fixtures", "m23fr-listing.html");
 
 describe("colekaMcdoLocalId", () => {
   it("strips leading zeros from Ref. NNN/MMM", () => {

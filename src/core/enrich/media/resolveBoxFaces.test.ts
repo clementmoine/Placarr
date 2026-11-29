@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   resolveBoxFaces,
+  cartridgeFaceFit,
   resolveCartridgeFace,
   resolveDiscFace,
   resolveFlatSleeveFlip,
@@ -468,6 +469,33 @@ describe("resolveDiscFace", () => {
 });
 
 describe("resolveCartridgeFace", () => {
+  const ltd = [
+    {
+      type: "image",
+      url: "https://ex/photo-eu.png",
+      role: "disc-eu",
+      platformKey: "ds",
+    },
+    {
+      type: "image",
+      url: "https://ex/label-eu.png",
+      role: "label-eu",
+      platformKey: "ds",
+    },
+  ];
+
+  it("treats a label print as a cartridge face on a cartridge platform", () => {
+    expect(resolveCartridgeFace([ltd[1]], { preferredPlatformKey: "ds" })).toBe(
+      "https://ex/label-eu.png",
+    );
+  });
+
+  it("tells the renderer whether the face is a label print or a photo", () => {
+    expect(cartridgeFaceFit(ltd, "https://ex/label-eu.png")).toBe("label");
+    expect(cartridgeFaceFit(ltd, "https://ex/photo-eu.png")).toBe("photo");
+    expect(cartridgeFaceFit(ltd, null)).toBe("photo");
+  });
+
   it("uses the stored cartridge scan instead of the case or top of the cartridge", () => {
     expect(
       resolveCartridgeFace(

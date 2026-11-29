@@ -128,7 +128,12 @@ export function screenScraperMediaAttachmentSemantics(media: {
   if (mediaType === "box-2D-side" || mediaType === "box-side") {
     return { type: "image", role: region ? `spine-${region}` : "spine" };
   }
-  if (mediaType === "support-2D" || mediaType === "support-texture") {
+  // `support-texture` : l'étiquette seule (impression à plat) ; `support-2D` :
+  // photo du support entier. Le rendu 3D cadre l'une et l'autre différemment.
+  if (mediaType === "support-texture") {
+    return { type: "image", role: region ? `label-${region}` : "label" };
+  }
+  if (mediaType === "support-2D") {
     return { type: "image", role: region ? `disc-${region}` : "disc" };
   }
   if (mediaType === "ss") {

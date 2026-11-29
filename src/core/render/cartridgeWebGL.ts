@@ -121,7 +121,8 @@ export function createCartridgeRenderer(
   let lastAspect = 0;
   return {
     dispose,
-    texture(image: HTMLImageElement) {
+    // The flat scan covers the whole face: a label print and a photo map alike.
+    texture(image: HTMLImageElement, _fit?: "label" | "photo") {
       try {
         gl.texImage2D(
           gl.TEXTURE_2D,

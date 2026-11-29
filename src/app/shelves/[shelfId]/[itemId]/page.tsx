@@ -142,6 +142,7 @@ import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
 import { Disc3D } from "@/components/Disc3D";
 import {
   resolveBoxFaces,
+  cartridgeFaceFit,
   resolveCartridgeFace,
   resolveDiscFace,
   resolveFlatSleeveFlip,
@@ -2048,6 +2049,10 @@ export default function ItemDetailsPage() {
     itemPlatformKey,
     coverImage,
   ]);
+  const cartridgeFit = useMemo(
+    () => cartridgeFaceFit(item?.metadata?.attachments ?? [], cartridgeFaceUrl),
+    [item?.metadata?.attachments, cartridgeFaceUrl],
+  );
   const showCartridge3d =
     isLooseGame && (gameMedium === "cartridge" || Boolean(cartridgeFaceUrl));
   const opticalKind = useMemo(() => {
@@ -2942,6 +2947,7 @@ export default function ItemDetailsPage() {
                     <Cartridge3D
                       key={item.id}
                       frontUrl={cartridgeFaceUrl}
+                      frontFit={cartridgeFit}
                       platformKey={itemPlatformKey}
                       alt={itemDisplayName ?? ""}
                       actionLabel={t("items.openCartridge3d")}
@@ -3922,6 +3928,7 @@ export default function ItemDetailsPage() {
             <Cartridge3D
               key={item?.id}
               frontUrl={cartridgeFaceUrl}
+              frontFit={cartridgeFit}
               platformKey={itemPlatformKey}
               alt={itemDisplayName ?? ""}
               actionLabel={t("items.inspectCartridge")}

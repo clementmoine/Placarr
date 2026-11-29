@@ -623,7 +623,18 @@ export function mergeScreenScraperLookupWithGame(
       const semantics = screenScraperMediaAttachmentSemantics(media);
       if (!semantics) continue;
       const url = media.url?.trim();
-      if (!url || attachmentByUrl.has(url)) continue;
+      if (!url) continue;
+      const known = attachmentByUrl.get(url);
+      if (known) {
+        // Le cache garde l'image ; le rôle suit le mapping actuel (un rôle
+        // affiné, comme l'étiquette seule, ne doit pas attendre une purge).
+        attachmentByUrl.set(url, {
+          ...known,
+          type: semantics.type,
+          role: semantics.role,
+        });
+        continue;
+      }
       attachmentByUrl.set(url, {
         type: semantics.type,
         role: semantics.role,

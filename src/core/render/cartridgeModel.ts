@@ -18,6 +18,7 @@ import {
 } from "three";
 import { cartridgeCameraProjection } from "./physicalPerspective";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 
 function traceLabel(
   path: Pick<
@@ -201,10 +202,15 @@ export async function createCartridgeModel(
     let previous = "";
     return {
       dispose,
-      texture(image: HTMLImageElement) {
+      texture(image: HTMLImageElement, fit: CartridgeFaceFit = "photo") {
         // Draw the entire decoded candidate into the clipped label. A responsive
         // image's naturalWidth is density-corrected and can differ from its pixels.
-        const crop = { left: 0.09, top: 0.045, width: 0.82, height: 0.84 };
+        // A photo of the whole cartridge is cropped to its sticker area; a
+        // label print already is the sticker and fills it edge to edge.
+        const crop =
+          fit === "label"
+            ? { left: 0, top: 0, width: 1, height: 1 }
+            : { left: 0.09, top: 0.045, width: 0.82, height: 0.84 };
         ctx.drawImage(
           image,
           -crop.left / crop.width,

@@ -2130,6 +2130,9 @@ export function ItemModal({
         setUserPickedCoverUrl(file);
         form.setValue("imageUrl", file);
       }
+      // Une image envoyée ou collée est un choix explicite : le moteur ne doit
+      // plus la remplacer au prochain rafraîchissement (`coverMode.ts`).
+      form.setValue("coverMode", "pinned", { shouldDirty: true });
     } else {
       setUserPickedCoverUrl(null);
       form.setValue("imageUrl", null);

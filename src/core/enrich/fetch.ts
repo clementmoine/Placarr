@@ -360,6 +360,12 @@ export async function fetchMetadata(
     apiIdsAllowed.has(p.id),
   );
 
+  // Noms connus du code-barres scanné : servent à juger l'alignement des
+  // résultats (relance des sources muettes, puis fusion).
+  const barcodeAlternateNames = cleanedBarcode
+    ? await loadBarcodeAlternateNames(cleanedBarcode)
+    : [];
+
   if (apiProvidersToResolve.length > 0) {
     throwIfAborted(options?.signal);
     /*
@@ -436,6 +442,74 @@ export async function fetchMetadata(
       for (const [id, res] of apiResults.entries()) {
         byProvider.set(id, res);
       }
+
+      /*
+        Relance des sources muettes : ce qu'une source a appris de l'objet
+        (titre canonique d'un jeu demandé sous son nom français) est redonné
+        à celles qui n'ont rien trouvé avec le nom saisi. Seulement des
+        résultats alignés sur le titre demandé, seulement des titres nouveaux.
+      */
+      const triedQueries = remoteContext.lookupQueries ?? lookupQueries;
+      const acceptedRemote = Array.from(apiResults.values()).filter(
+        (res): res is MetadataResult =>
+          Boolean(res?.title?.trim()) &&
+          isMetadataTitleAligned(
+            res!,
+            metadataAlignmentNames(name, barcodeAlternateNames),
+            METADATA_TITLE_ALIGN_FLOOR,
+            {
+              shelfType: type,
+            },
+          ),
+      );
+      const learnedFromRemote = learnedLookupTitles(
+        acceptedRemote,
+        triedQueries,
+      );
+      const silentIds = remoteIds.filter((id) => !byProvider.get(id));
+      if (learnedFromRemote.length > 0 && silentIds.length > 0) {
+        throwIfAborted(options?.signal);
+        const learnedMatch = matchInputsFromMetadataResults(acceptedRemote);
+        const retryContext = withMatchOnAdapterContext(
+          {
+            ...remoteContext,
+            lookupQueries: [...triedQueries, ...learnedFromRemote],
+          },
+          buildMatchContext({
+            shelfType: type,
+            shelfName: options?.shelfName,
+            primaryTitle: name,
+            printKey: options?.printKey,
+            titles: [
+              ...(remoteContext.match?.titles ?? lookupQueries),
+              ...(learnedMatch.titles ?? []),
+            ],
+            barcodes: [
+              barcode,
+              ...(remoteContext.match?.barcodes ?? []),
+              ...(learnedMatch.barcodes ?? []),
+            ],
+            platformKey:
+              remoteContext.match?.platformKey ??
+              resolvedPlatform ??
+              learnedMatch.platformKey,
+            releaseDate: learnedMatch.releaseDate,
+            externalIds: {
+              ...(remoteContext.externalIds ?? {}),
+              ...(learnedMatch.externalIds ?? {}),
+            },
+          }),
+        );
+        const retryResults = await resolveMetadataProvidersInOrder(
+          resolveIds(silentIds),
+          retryContext,
+          metadataProviderResolverMap,
+          resolvePassOptions,
+        );
+        for (const [id, res] of retryResults.entries()) {
+          if (res) byProvider.set(id, res);
+        }
+      }
     }
   }
 
@@ -458,9 +532,6 @@ export async function fetchMetadata(
     ];
   }
 
-  const barcodeAlternateNames = cleanedBarcode
-    ? await loadBarcodeAlternateNames(cleanedBarcode)
-    : [];
   alignmentNames = metadataAlignmentNames(name, barcodeAlternateNames);
 
   if (options?.onApiPassComplete && stage1Active.length > 0) {

@@ -650,7 +650,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v50: titres appris de la passe 0 ajoutés aux requêtes de toutes les sources ;
 //      description d'une autre langue = capacité manquante ; PrestaShop lit la
 //      description longue ; ScreenScraper signale un refus d'identifiants.
-export const BARCODE_CACHE_VERSION = "canonical-v50";
+// v51: les sources muettes après la passe API sont relancées avec les titres
+//      appris des résultats alignés (titre canonique d'un jeu demandé en FR).
+export const BARCODE_CACHE_VERSION = "canonical-v51";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

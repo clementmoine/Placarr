@@ -78,6 +78,10 @@ export function SealedDeclareModal({
   }
 
   const trimmedQuery = query.trim();
+  if (isOpen && !trimmedQuery && (candidates.length > 0 || isSearching)) {
+    setCandidates([]);
+    setIsSearching(false);
+  }
 
   // Query cleared: drop the previous results during render.
   const [resultsQuery, setResultsQuery] = useState(trimmedQuery);

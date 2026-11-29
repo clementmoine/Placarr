@@ -472,9 +472,9 @@ export function ItemModal({
     clearAbsenceToOwned();
   }, [watchedAbsenceReason, item?.id, tradeRecoverOpen, clearAbsenceToOwned]);
 
+  const tradeItemId = item?.id;
   const finishTradeRecover = useCallback(
     async (breakLinks: boolean) => {
-      const tradeItemId = item?.id;
       if (!tradeItemId) {
         clearAbsenceToOwned();
         setTradeRecoverOpen(false);
@@ -496,7 +496,7 @@ export function ItemModal({
         setTradeRecoverBusy(false);
       }
     },
-    [item?.id, shelfId, clearAbsenceToOwned, t],
+    [tradeItemId, shelfId, clearAbsenceToOwned, t],
   );
 
   // Radix SelectValue stays blank until a matching SelectItem exists — seed the

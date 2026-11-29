@@ -53,6 +53,7 @@ import {
   readChecklistPrefs,
   writeChecklistPrefs,
 } from "@/lib/client/checklistPrefs";
+import { useHydrated } from "@/lib/client/hooks/useHydrated";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
 import { cn } from "@/lib/shared/utils";
@@ -325,12 +326,11 @@ function SetRow({
     if (primary && !out.includes(primary)) out.unshift(primary);
     return out;
   }, [set.iconUrl, set.iconUrls]);
-  const [iconIndex, setIconIndex] = useState(0);
-  // Other icon list: restart from the first candidate during render.
   const iconKey = iconCandidates.join("\0");
-  const [iconKeySeen, setIconKeySeen] = useState(iconKey);
-  if (iconKey !== iconKeySeen) {
-    setIconKeySeen(iconKey);
+  const [iconIndex, setIconIndex] = useState(0);
+  const [iconIndexFor, setIconIndexFor] = useState(iconKey);
+  if (iconIndexFor !== iconKey) {
+    setIconIndexFor(iconKey);
     setIconIndex(0);
   }
   const iconSrc = iconCandidates[iconIndex] ?? null;
@@ -601,17 +601,17 @@ export default function ChecklistPage() {
   const [showZeroSealedExpectation, setShowZeroSealedExpectation] = useState(
     DEFAULT_CHECKLIST_PREFS.showZeroSealedExpectation,
   );
-  const [prefsReady, setPrefsReady] = useState(false);
   const [search, setSearch] = useState("");
   /** Déplie tous les sets le temps d'imprimer (sinon les cartes ne sont pas dans le DOM). */
   const [printing, setPrinting] = useState(false);
   const searchQuery = useMemo(() => normalizeChecklistQuery(search), [search]);
 
-  useEffect(() => {
-    // Les préférences vivent dans le stockage du navigateur : lues après
-    // l'hydratation, sinon le rendu serveur et le client divergent.
+  /* Préférences relues (localStorage) après hydratation et à chaque étagère. */
+  const hydrated = useHydrated();
+  const [prefsLoadedFor, setPrefsLoadedFor] = useState<string | null>(null);
+  if (hydrated && prefsLoadedFor !== shelfId) {
     const prefs = readChecklistPrefs(shelfId);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture du stockage navigateur après hydratation
+    setPrefsLoadedFor(shelfId);
     setShowOwned(prefs.showOwned);
     setShowAway(prefs.showAway);
     setShowPast(prefs.showPast);
@@ -622,8 +622,8 @@ export default function ChecklistPage() {
     setShowPrices(prefs.showPrices);
     setShowImputedPrices(prefs.showImputedPrices);
     setShowZeroSealedExpectation(prefs.showZeroSealedExpectation);
-    setPrefsReady(true);
-  }, [shelfId]);
+  }
+  const prefsReady = prefsLoadedFor === shelfId;
 
   useEffect(() => {
     if (!prefsReady || !shelfId) return;

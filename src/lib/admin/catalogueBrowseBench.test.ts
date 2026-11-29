@@ -68,7 +68,6 @@ describe.skipIf(!hasPokemon)("bench listCatalogueCards pokemon", () => {
     );
     expect(sqlCold).toBeLessThan(2_000);
     expect(warm).toBeLessThan(2_000);
-    // eslint-disable-next-line no-console -- bench visibility
     console.log(
       `pokemon sql=${sqlCold.toFixed(0)}ms cards cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
     );
@@ -101,7 +100,6 @@ describe.skipIf(!hasLorcana)("bench listCatalogueCards lorcana", () => {
     );
     expect(sqlCold).toBeLessThan(2_000);
     expect(warm).toBeLessThan(2_000);
-    // eslint-disable-next-line no-console -- bench visibility
     console.log(
       `lorcana sql=${sqlCold.toFixed(0)}ms cards cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
     );
@@ -135,7 +133,6 @@ describe.skipIf(!hasNaruto)("bench listCatalogueCards naruto/carddass", () => {
     );
     expect(sqlCold).toBeLessThan(2_000);
     expect(warm).toBeLessThan(2_000);
-    // eslint-disable-next-line no-console -- bench visibility
     console.log(
       `naruto sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms`,
     );
@@ -169,7 +166,6 @@ describe.skipIf(!hasDbsCg)("bench listCatalogueCards dragonball/cg", () => {
     );
     expect(sqlCold).toBeLessThan(2_000);
     expect(warm).toBeLessThan(2_000);
-    // eslint-disable-next-line no-console -- bench visibility
     console.log(
       `dbs cg sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms`,
     );
@@ -216,7 +212,6 @@ describe.skipIf(!hasMtg)("bench listCatalogueCards mtg", () => {
     expect(sqlCold).toBeLessThan(3_000);
     expect(warm).toBeLessThan(3_000);
     expect(missingWarm).toBeLessThan(5_000);
-    // eslint-disable-next-line no-console -- bench visibility
     console.log(
       `mtg sql=${sqlCold.toFixed(0)}ms cards warm=${warm.toFixed(0)}ms missingArt=${missingWarm.toFixed(0)}ms`,
     );
@@ -241,7 +236,6 @@ describe.skipIf(!hasPokemonSealed)(
       // skipDiskFinalize + role-URL reuse: warm must be cheap; cold under old ~227s.
       expect(cold).toBeLessThan(30_000);
       expect(warm).toBeLessThan(2_000);
-      // eslint-disable-next-line no-console -- bench visibility
       console.log(
         `pokemon sealed cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
       );
@@ -266,7 +260,6 @@ describe.skipIf(!hasLorcanaSealed)(
       );
       expect(cold).toBeLessThan(15_000);
       expect(warm).toBeLessThan(2_000);
-      // eslint-disable-next-line no-console -- bench visibility
       console.log(
         `lorcana sealed cold=${cold.toFixed(0)}ms warm=${warm.toFixed(0)}ms`,
       );

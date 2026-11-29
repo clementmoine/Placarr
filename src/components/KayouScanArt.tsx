@@ -88,10 +88,6 @@ export function KayouScanArt({
     return () => ro.disconnect();
   }, [applyLayout]);
 
-  useEffect(() => {
-    if (loaded) applyLayout();
-  }, [loaded, applyLayout]);
-
   return (
     <div
       ref={wrapperRef}

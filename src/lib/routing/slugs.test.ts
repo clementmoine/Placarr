@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   findShelfByRouteKey,
+  itemMovedToAnotherShelf,
   itemPath,
   itemMatchesVolumeItemSlug,
   itemSlugLookupVariants,
@@ -116,5 +117,22 @@ describe("itemPath", () => {
         { id: "i1", name: "Super Picsou Géant n°036", slug: null },
       ),
     ).toBe("/shelves/super-picsou-geant/super-picsou-geant-n-36");
+  });
+});
+
+describe("itemMovedToAnotherShelf", () => {
+  it("compares shelf ids, never the URL slug", () => {
+    // `/shelves/e-leclerc/…` — the route segment is a slug, the saved item
+    // carries the id: same shelf, no navigation.
+    expect(itemMovedToAnotherShelf("cmshelf1", "cmshelf1")).toBe(false);
+  });
+
+  it("detects a real move", () => {
+    expect(itemMovedToAnotherShelf("cmshelf1", "cmshelf2")).toBe(true);
+  });
+
+  it("stays put when either side is unknown", () => {
+    expect(itemMovedToAnotherShelf(undefined, "cmshelf2")).toBe(false);
+    expect(itemMovedToAnotherShelf("cmshelf1", null)).toBe(false);
   });
 });

@@ -131,6 +131,7 @@ vi.mock("@/core/commerce/pricing/itemDisplay", () => ({
 }));
 
 import { GET, POST, PATCH, DELETE } from "./route";
+import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
 
 const USER = { user: { id: "u1", role: "user" } };
 const ADMIN = { user: { id: "admin", role: "admin" } };
@@ -514,6 +515,59 @@ describe("PATCH /api/items — autorisation", () => {
 
     expect(res.status).toBe(200);
     expect(h.item.update).toHaveBeenCalled();
+  });
+
+  it("garde le slug quand le nom envoyé n'a pas changé", async () => {
+    // Enregistrer la modale renvoie le nom tel quel : réallouer le slug
+    // changeait l'URL d'un tirage (`disney25-f21-fr` → `fixeez-woody`) et la
+    // page se renvoyait l'adresse en boucle.
+    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.item.findUnique.mockResolvedValue({
+      userId: "u1",
+      shelfId: "s1",
+      name: "Fixeez — Woody",
+      printKey: "disney25-f21",
+      shelf: { type: "tcg" },
+    });
+    h.item.update.mockResolvedValue({ id: "i1", shelf: { type: "tcg" } });
+
+    vi.mocked(allocateUniqueItemSlug).mockClear();
+    const res = await PATCH(
+      withBody("PATCH", { id: "i1", name: "Fixeez — Woody" }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(allocateUniqueItemSlug).not.toHaveBeenCalled();
+    expect(h.item.update.mock.calls[0]?.[0]?.data).not.toHaveProperty("slug");
+  });
+
+  it("réalloue le slug d'un tirage renommé avec son identité de tirage", async () => {
+    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.item.findUnique.mockResolvedValue({
+      userId: "u1",
+      shelfId: "s1",
+      name: "Fixeez — Woody",
+      printKey: "disney25-f21",
+      variant: null,
+      language: "fr",
+      setCode: null,
+      shelf: { type: "tcg" },
+    });
+    h.item.update.mockResolvedValue({ id: "i1", shelf: { type: "tcg" } });
+
+    vi.mocked(allocateUniqueItemSlug).mockClear();
+    await PATCH(withBody("PATCH", { id: "i1", name: "Woody" }));
+
+    expect(allocateUniqueItemSlug).toHaveBeenCalledWith(
+      "s1",
+      "Woody",
+      expect.objectContaining({
+        print: expect.objectContaining({
+          printKey: "disney25-f21",
+          language: "fr",
+        }),
+      }),
+    );
   });
 
   it("mappe les états retirés (likeNew) et refuse les valeurs inconnues", async () => {

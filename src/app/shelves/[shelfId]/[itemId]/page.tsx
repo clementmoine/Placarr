@@ -188,6 +188,7 @@ import {
 import { localizeFinishLabel } from "@/lib/text/finishLabel";
 import { prepareDescriptionMarkdown } from "@/lib/text/descriptionMarkdown";
 import {
+  itemMovedToAnotherShelf,
   itemPath,
   itemSlugLookupVariants,
   shelfPath,
@@ -1793,7 +1794,7 @@ export default function ItemDetailsPage() {
           },
           {
             onSuccess: (savedItem) => {
-              if (savedItem.shelfId && savedItem.shelfId !== shelfId) {
+              if (itemMovedToAnotherShelf(item?.shelfId, savedItem.shelfId)) {
                 router.replace(
                   itemPath(
                     (savedItem as ItemWithMetadata).shelf || {

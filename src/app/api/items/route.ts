@@ -35,7 +35,10 @@ import {
   isPrintKey,
   parsePrintKey,
 } from "@/core/identify/printKey";
-import { lookupPrintCandidate, supportsPrintSearch } from "@/core/identify/printSearch";
+import {
+  lookupPrintCandidate,
+  supportsPrintSearch,
+} from "@/core/identify/printSearch";
 import { isPrintKeyPlaceholderItemName } from "@/core/collect/adoptMetadataTitle";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { parseItemCondition } from "@/core/collect/condition";
@@ -413,10 +416,7 @@ export async function POST(req: NextRequest) {
             language: language ?? undefined,
           });
           const title = hit?.title?.trim();
-          if (
-            title &&
-            isPrintKeyPlaceholderItemName(resolvedName, printKey)
-          ) {
+          if (title && isPrintKeyPlaceholderItemName(resolvedName, printKey)) {
             resolvedName = title;
           }
         } catch (error) {
@@ -506,23 +506,22 @@ export async function POST(req: NextRequest) {
         { print: { printKey, variant, language, setCode } },
       );
 
-      const committed =
-        commitAbsenceWrite(null, {
-          loanedTo: rawLoanedTo,
-          loanedAt: rawLoanedAt,
-          presence: rawPresence,
-          absenceReason: rawAbsenceReason,
-          absenceSince: rawAbsenceSince,
-          absenceRecipient: rawAbsenceRecipient,
-          absenceSource: rawAbsenceSource,
-          absenceCarrier: rawAbsenceCarrier,
-          absenceTracking: rawAbsenceTracking,
-          absenceOrderRef: rawAbsenceOrderRef,
-          absenceOrderUrl: rawAbsenceOrderUrl,
-          absenceNote: rawAbsenceNote,
-          absencePriceCents: rawAbsencePriceCents,
-          absenceExpectedAt: rawAbsenceExpectedAt,
-        }) ?? { fields: ownedAbsenceState(), event: null };
+      const committed = commitAbsenceWrite(null, {
+        loanedTo: rawLoanedTo,
+        loanedAt: rawLoanedAt,
+        presence: rawPresence,
+        absenceReason: rawAbsenceReason,
+        absenceSince: rawAbsenceSince,
+        absenceRecipient: rawAbsenceRecipient,
+        absenceSource: rawAbsenceSource,
+        absenceCarrier: rawAbsenceCarrier,
+        absenceTracking: rawAbsenceTracking,
+        absenceOrderRef: rawAbsenceOrderRef,
+        absenceOrderUrl: rawAbsenceOrderUrl,
+        absenceNote: rawAbsenceNote,
+        absencePriceCents: rawAbsencePriceCents,
+        absenceExpectedAt: rawAbsenceExpectedAt,
+      }) ?? { fields: ownedAbsenceState(), event: null };
       const absence: ItemAbsenceFields = committed.fields;
 
       const grade: ItemGradeFields =
@@ -541,8 +540,7 @@ export async function POST(req: NextRequest) {
             skuLanguage,
             purchasePriceCents,
             purchasedAt,
-            imageUrl:
-              typeof localImageUrl === "string" ? localImageUrl : null,
+            imageUrl: typeof localImageUrl === "string" ? localImageUrl : null,
             catalogueKind,
           })
         : null;
@@ -838,6 +836,10 @@ export async function PATCH(req: NextRequest) {
           shelfId: true,
           metadataId: true,
           name: true,
+          printKey: true,
+          variant: true,
+          language: true,
+          setCode: true,
           barcode: true,
           imageUrl: true,
           backgroundImageUrl: true,
@@ -859,12 +861,28 @@ export async function PATCH(req: NextRequest) {
 
       const shelfChanged =
         typeof data.shelfId === "string" && data.shelfId !== item.shelfId;
+      // The modal always sends the name back: only a real rename moves the
+      // slug, or every save rewrote the URL under the open page.
+      const nameChanged =
+        typeof data.name === "string" && data.name !== item.name;
 
-      if (typeof data.name === "string" || shelfChanged) {
+      if (nameChanged || shelfChanged) {
         data.slug = await allocateUniqueItemSlug(
           typeof data.shelfId === "string" ? data.shelfId : item.shelfId,
           typeof data.name === "string" ? data.name : item.name,
-          { excludeItemId: resolvedId },
+          {
+            excludeItemId: resolvedId,
+            // Same identity as on create: a print keeps its print slug.
+            print: {
+              printKey: item.printKey,
+              variant:
+                "variant" in data
+                  ? (data.variant as string | null)
+                  : item.variant,
+              language: item.language,
+              setCode: item.setCode,
+            },
+          },
         );
       }
 

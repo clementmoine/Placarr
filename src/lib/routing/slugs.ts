@@ -270,3 +270,18 @@ export function itemPath(
 ): string {
   return `${shelfPath(shelf)}/${item.slug || slugifyItemName(item.name) || item.id}`;
 }
+
+/**
+ * True when a save moved the item to another shelf, so the page must follow
+ * it. Compares ids only: the `[shelfId]` route segment is usually a slug, and
+ * comparing it with the saved item's id re-navigated (and remounted) the page
+ * on every save.
+ */
+export function itemMovedToAnotherShelf(
+  previousShelfId: string | null | undefined,
+  savedShelfId: string | null | undefined,
+): boolean {
+  return Boolean(
+    previousShelfId && savedShelfId && previousShelfId !== savedShelfId,
+  );
+}

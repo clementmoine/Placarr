@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bootstrapMalieCatalogue,
   bundleStemFromCardId,
   bundleStemFromMalieImagePath,
   canReuseMalieDatabaseFile,
@@ -8,6 +9,7 @@ import {
   identityFromMalieRow,
   listMalieDatabaseKeysForLangs,
   liveLangFromMalieLocale,
+  malieCacheMetaPath,
   malieDatabaseFileUrl,
   malieDatabaseGzPath,
   malieRevisionFingerprint,
@@ -236,6 +238,76 @@ describe("pokemontcglive malie naming", () => {
         setnums: 1,
       });
       expect(readMalieIdentitiesCache(dir)).toEqual(sample);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("bootstrap_keeps_the_en_and_fr_identity_of_one_card", async () => {
+    const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const dir = await mkdtemp(path.join(os.tmpdir(), "malie-langs-"));
+    // Same card in both language tables: `longFormID` is language-blind.
+    const row = (name: string) => ({
+      cardID: "me5-5_23",
+      longFormID: "Pikachu_me5-5_23_std_Rare_Holo_PikachuFoil",
+      "EN Card Name": "Pikachu",
+      LocalizedCardName: name,
+      "Foil Effect": "PikachuFoil",
+    });
+    const index = {
+      "card-database-me5-5_0_en_0.0": { data: "en.json", revision: "r1" },
+      "card-database-me5-5_0_fr_0.0": { data: "fr.json", revision: "r1" },
+    };
+    const tables: Record<string, unknown> = {
+      "en.json": { rows: [row("Pikachu")] },
+      "fr.json": { rows: [row("Pikachu")] },
+    };
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input);
+      const body = url.endsWith("/index.json")
+        ? index
+        : tables[url.split("/").pop()!];
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as typeof fetch;
+    try {
+      // A cache written before languages were kept apart (same revisions,
+      // EN only) must not be served again.
+      writeMalieIdentitiesCache(
+        dir,
+        [identityFromMalieRow(row("Pikachu"), "en")!],
+        {
+          fingerprint: malieRevisionFingerprint(
+            listMalieDatabaseKeysForLangs(index, ["en", "fr"]),
+            index,
+          ),
+          langs: ["en", "fr"],
+          bundleStems: 1,
+          setnums: 1,
+        },
+      );
+      await writeFile(
+        path.join(dir, "malie-bundle-stems.txt"),
+        "me5-5_en_023\n",
+      );
+      await writeFile(
+        path.join(dir, "cdn-catalogue-setnum.txt"),
+        "me5-5_023\n",
+      );
+      expect(malieCacheMetaPath(dir)).toContain(dir);
+
+      const out = await bootstrapMalieCatalogue({
+        outDir: dir,
+        langs: ["en", "fr"],
+        fetchImpl,
+        onProgress: null,
+      });
+      expect(out.identities.map((id) => id.bundle_stem).sort()).toEqual([
+        "me5-5_en_023",
+        "me5-5_fr_023",
+      ]);
+      expect(out.bundleStems).toEqual(["me5-5_en_023", "me5-5_fr_023"]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

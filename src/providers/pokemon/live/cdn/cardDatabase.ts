@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS live_cards (
   foil_mask TEXT,
   rarity_code TEXT,
   set_code TEXT,
-  PRIMARY KEY (long_form_id)
+  PRIMARY KEY (long_form_id, lang)
 );
 CREATE INDEX IF NOT EXISTS idx_live_bundle ON live_cards(bundle_stem);
 CREATE INDEX IF NOT EXISTS idx_live_set_num ON live_cards(live_set, num);
@@ -299,6 +299,17 @@ export function extractIdentitiesFromFile(
   });
 }
 
+/**
+ * One Live card in one language. ``long_form_id`` is language-blind (built on
+ * the EN name), so EN and FR rows of the same card share it.
+ */
+export function liveIdentityKey(row: {
+  long_form_id: string;
+  lang: string;
+}): string {
+  return `${row.lang}\0${row.long_form_id}`;
+}
+
 export function collectIdentitiesFromConfigCache(
   configCache: string,
 ): LiveCardIdentity[] {
@@ -310,8 +321,9 @@ export function collectIdentitiesFromConfigCache(
     .sort();
   for (const name of files) {
     for (const row of extractIdentitiesFromFile(path.join(configCache, name))) {
-      if (seen.has(row.long_form_id)) continue;
-      seen.add(row.long_form_id);
+      const key = liveIdentityKey(row);
+      if (seen.has(key)) continue;
+      seen.add(key);
       rows.push(row);
     }
   }

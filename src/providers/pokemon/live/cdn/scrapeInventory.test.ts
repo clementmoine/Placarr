@@ -91,14 +91,26 @@ describe("scrapeInventory", () => {
 
   it("merges_identities_with_primary_wins", () => {
     const rows = mergeLiveIdentities(
-      [{ long_form_id: "a", name: "malie" }],
+      [{ long_form_id: "a", lang: "fr", name: "malie" }],
       [
-        { long_form_id: "a", name: "apk" },
-        { long_form_id: "b", name: "apk-only" },
+        { long_form_id: "a", lang: "fr", name: "apk" },
+        { long_form_id: "b", lang: "fr", name: "apk-only" },
       ],
     );
     expect(rows).toHaveLength(2);
     expect(rows.find((r) => r.long_form_id === "a")!.name).toBe("malie");
     expect(rows.find((r) => r.long_form_id === "b")!.name).toBe("apk-only");
+  });
+
+  it("keeps_each_language_of_the_same_card", () => {
+    // `long_form_id` is language-blind (EN name): EN and FR share it.
+    const rows = mergeLiveIdentities(
+      [
+        { long_form_id: "Pikachu_me5-5_23_std", lang: "en", name: "Pikachu" },
+        { long_form_id: "Pikachu_me5-5_23_std", lang: "fr", name: "Pikachu" },
+      ],
+      [],
+    );
+    expect(rows.map((r) => r.lang).sort()).toEqual(["en", "fr"]);
   });
 });

@@ -3,7 +3,7 @@
  * Full orchestration: {@link extractAllNode}.
  */
 
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { packCardsDir, foilPackDir } from "@/providers/shared/foilPaths";
@@ -83,8 +83,7 @@ export async function extractCardsNode(
     const st = statSync(bundlePath);
     const mtime = st.mtimeMs / 1000;
     const bundleSize = st.size;
-    const bundleHash =
-      ledger.entries[stem.toLowerCase()]?.hash?.trim() || null;
+    const bundleHash = ledger.entries[stem.toLowerCase()]?.hash?.trim() || null;
     const sidecar = readExtractSidecarMeta(faceDir);
     const upToDate = isCardTextureExtractFresh({
       artPath: art,

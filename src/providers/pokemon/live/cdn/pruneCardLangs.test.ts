@@ -66,6 +66,31 @@ describe("prunePokemonCardLangs", () => {
     expect(existsSync(liveDe)).toBe(false);
   });
 
+  it("keeps a lang-first paper tree whose sets have locale-shaped ids", () => {
+    // `cards/ja/mc` and `cards/ja/mf` are Japanese paper sets: two letters
+    // looked like a locale, `ja` passed for a set and every JA face
+    // written earlier in the same Sync was deleted.
+    const root = mkdtempSync(path.join(os.tmpdir(), "poke-prune-ja-"));
+    const paperJaMc = path.join(root, "ja", "mc", "001");
+    const paperJaNeo = path.join(root, "ja", "neo1", "001");
+    const liveDe = path.join(root, "me5", "de", "001");
+    for (const dir of [paperJaMc, paperJaNeo, liveDe]) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(dir, "art.webp"), "x");
+    }
+
+    const out = prunePokemonCardLangs({
+      keepLangs: ["en", "fr"],
+      cardsRoot: root,
+      apply: true,
+    });
+    expect(out.removedLangs).toEqual(["de"]);
+    expect(out.removedDirs).toBe(1);
+    expect(existsSync(path.join(paperJaMc, "art.webp"))).toBe(true);
+    expect(existsSync(path.join(paperJaNeo, "art.webp"))).toBe(true);
+    expect(existsSync(liveDe)).toBe(false);
+  });
+
   it("no-ops when keep list is empty", () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "poke-prune-empty-"));
     mkdirSync(path.join(root, "me5", "fr"), { recursive: true });

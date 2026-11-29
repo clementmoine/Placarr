@@ -8,7 +8,6 @@ import {
   mkdirSync,
   readFileSync,
   statSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -37,19 +36,13 @@ export type MaterialManifestRow = {
   etch: string;
 };
 
-const BUNDLE_STEM_RE =
-  /^([a-z0-9.-]+)_([a-z]{2,4})_(\d{3})(?:_[a-z]+)?$/i;
+const BUNDLE_STEM_RE = /^([a-z0-9.-]+)_([a-z]{2,4})_(\d{3})(?:_[a-z]+)?$/i;
 
 /** ``cards/{set}/{lang}/{num}`` — mirrors Python ``card_face_dir``. */
 export function cardFaceDir(cardsRoot: string, bundleName: string): string {
   const m = BUNDLE_STEM_RE.exec(bundleName);
   if (!m) return path.join(cardsRoot, "_unparsed", bundleName);
-  return path.join(
-    cardsRoot,
-    m[1]!.toLowerCase(),
-    m[2]!.toLowerCase(),
-    m[3]!,
-  );
+  return path.join(cardsRoot, m[1]!.toLowerCase(), m[2]!.toLowerCase(), m[3]!);
 }
 
 /** Mirrors ``canonical_face_filename`` in ``extract.py``. */
@@ -225,7 +218,12 @@ export async function extractCardBundleTextures(
     // Called only for stale faces (isCardTextureExtractFresh): always write.
     // Keeping an existing art.webp here silently defeated every re-extract.
     const cropped = cropCardRgba(tex.rgba, tex.width, tex.height, cropRect);
-    await writeLosslessRgbaWebp(cropped.rgba, cropped.width, cropped.height, dest);
+    await writeLosslessRgbaWebp(
+      cropped.rgba,
+      cropped.width,
+      cropped.height,
+      dest,
+    );
     written.push(dest);
   }
 
@@ -283,18 +281,28 @@ export function readExtractSidecarMeta(faceDir: string): ExtractSidecar | null {
   const dest = path.join(faceDir, EXTRACT_SIDECAR);
   if (!existsSync(dest)) return null;
   try {
-    const parsed = JSON.parse(readFileSync(dest, "utf8")) as Partial<ExtractSidecar>;
+    const parsed = JSON.parse(
+      readFileSync(dest, "utf8"),
+    ) as Partial<ExtractSidecar>;
     if (!Array.isArray(parsed.rows)) return null;
     return {
       bundleMtime: Number(parsed.bundleMtime) || 0,
       textureMode: String(parsed.textureMode ?? ""),
       rows: parsed.rows,
       ...(parsed.bundleHash ? { bundleHash: String(parsed.bundleHash) } : {}),
-      ...(parsed.bundleSize != null && Number.isFinite(Number(parsed.bundleSize))
+      ...(parsed.bundleSize != null &&
+      Number.isFinite(Number(parsed.bundleSize))
         ? { bundleSize: Number(parsed.bundleSize) }
         : {}),
       ...(parsed.cropRect !== undefined
-        ? { cropRect: parsed.cropRect ? loadUvRectFromJson(parsed.cropRect) : null }
+        ? {
+            // The sidecar stamps the bare rect, not the `{ uvRect }` file
+            // shape: reading it as the file shape gave null and re-decoded
+            // every Live bundle on each Sync.
+            cropRect: parsed.cropRect
+              ? loadUvRectFromJson({ uvRect: parsed.cropRect })
+              : null,
+          }
         : {}),
     };
   } catch {

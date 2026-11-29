@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -8,6 +14,7 @@ import { BUNDLE_LEDGER_VERSION } from "./bundleLedger";
 import { extractCardsNode } from "./extractCardsNode";
 import {
   isCardTextureExtractFresh,
+  readExtractSidecarMeta,
   writeExtractSidecar,
 } from "./extractCardTextures";
 import { mergeKeyedCards, type KeyedCardVariant } from "./buildRuntimeCards";
@@ -94,6 +101,29 @@ describe("isCardTextureExtractFresh", () => {
     ).toBe(true);
   });
 
+  it("reads back the crop rect it stamped, so the next Sync skips the face", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "fresh-crop-rt-"));
+    const art = path.join(dir, "art.webp");
+    webpOfSize(art, 736, 1024);
+    writeExtractSidecar(dir, 1, "cards", [SAMPLE_ROW], {
+      bundleSize: 99,
+      cropRect: RECT,
+    });
+    const sidecar = readExtractSidecarMeta(dir);
+    expect(sidecar?.cropRect).toEqual(RECT);
+    expect(
+      isCardTextureExtractFresh({
+        artPath: art,
+        bundleMtimeSec: 1,
+        bundleSize: 99,
+        textureMode: "cards",
+        bundleHash: null,
+        cropRect: RECT,
+        sidecar,
+      }),
+    ).toBe(true);
+  });
+
   it("re-extracts a legacy square face once a crop rect is known", () => {
     // Pre-stamp sidecars: a square art.webp means no crop was applied.
     const dir = mkdtempSync(path.join(tmpdir(), "fresh-legacy-"));
@@ -113,9 +143,9 @@ describe("isCardTextureExtractFresh", () => {
     const portraitDir = mkdtempSync(path.join(tmpdir(), "fresh-legacy-ok-"));
     const portrait = path.join(portraitDir, "art.webp");
     webpOfSize(portrait, 732, 1024);
-    expect(
-      isCardTextureExtractFresh({ ...input, artPath: portrait }),
-    ).toBe(true);
+    expect(isCardTextureExtractFresh({ ...input, artPath: portrait })).toBe(
+      true,
+    );
   });
 
   it("trusts CDN hash even when art mtime is older than the bundle", () => {

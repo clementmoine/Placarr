@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   clientFoilMaskOverrideFromLongForm,
+  collectIdentitiesFromConfigCache,
   extractIdentitiesFromBlob,
   extractIdentitiesFromFile,
   liveFoilMaskOverrideMap,
@@ -135,6 +136,69 @@ describe("cardDatabase", () => {
     } finally {
       db.close();
     }
+  });
+
+  it("writeLiveCardsSqlite keeps the EN and FR rows of one card", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "card-db-"));
+    tmpDirs.push(dir);
+    const blob = makeBlob({
+      nameEn: "Pineco",
+      nameFr: "Pomdepik",
+      collector: "1",
+      longForm: "Pineco_sv1_1_ph_Common_FlatSilver_Reverse",
+      extraSearch: "pomdepik",
+    });
+    const rows = [
+      ...extractIdentitiesFromBlob(blob, { lang: "en" }),
+      ...extractIdentitiesFromBlob(blob, { lang: "fr" }),
+    ];
+    const dest = path.join(dir, "live.sqlite");
+    expect(writeLiveCardsSqlite(rows, dest).rows).toBe(2);
+
+    const db = new DatabaseSync(dest, { readOnly: true });
+    try {
+      const stems = db
+        .prepare("SELECT bundle_stem FROM live_cards ORDER BY lang")
+        .all() as { bundle_stem: string }[];
+      expect(stems.map((r) => r.bundle_stem)).toEqual([
+        "sv1_en_001",
+        "sv1_fr_001",
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("collectIdentitiesFromConfigCache keeps one row per card and language", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "card-cache-"));
+    tmpDirs.push(dir);
+    const blob = makeBlob({
+      nameEn: "Pineco",
+      nameFr: "Pomdepik",
+      collector: "1",
+      longForm: "Pineco_sv1_1_ph_Common_FlatSilver_Reverse",
+      extraSearch: "pomdepik",
+    });
+    for (const id of [
+      "card-database-sv1_0_en_0.0",
+      "card-database-sv1_0_fr_0.0",
+      "card-database-sv1_1_fr_0.0",
+    ]) {
+      const payload = {
+        id,
+        keys: { table: { contentBinary: blob.toString("base64") } },
+      };
+      fs.writeFileSync(
+        path.join(dir, `${id}.json`),
+        JSON.stringify(payload),
+        "utf8",
+      );
+    }
+    const rows = collectIdentitiesFromConfigCache(dir);
+    expect(rows.map((r) => r.bundle_stem).sort()).toEqual([
+      "sv1_en_001",
+      "sv1_fr_001",
+    ]);
   });
 
   it("writeLiveCardsSqlite replaces atomically while a reader holds the old file", () => {

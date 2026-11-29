@@ -5,12 +5,16 @@
  * pruned: a full six-locale dump is tens of GB. Paper harvests sit lang-first
  * (`cards/{lang}/{set}/…`) in the same folder and are never touched — read
  * as set-first, `fr/2012bw` looked like set `fr` + locale `2012bw`, and the
- * whole paper corpus was deleted at the end of a Live Sync.
+ * whole paper corpus was deleted at the end of a Live Sync. Only Live locales
+ * (`POKEMON_LIVE_LANGUAGES`) are ever candidates: JA paper sets `mc` / `mf`
+ * looked like locales too, and `cards/ja` was wiped the same way.
  */
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { dataRoot } from "@/lib/runtimeData";
+
+import { isPokemonLiveLanguage } from "./languages";
 
 export type PrunePokemonCardLangsResult = {
   removedDirs: number;
@@ -47,19 +51,19 @@ function dirBytes(root: string): number {
   return total;
 }
 
-function looksLikeLang(name: string): boolean {
-  return /^(?:[a-z]{2}(?:-[a-z]{2})?|ptbr)$/i.test(name.trim());
+/** A Live dump locale folder (`cards/{set}/{lang}`); nothing else is pruned. */
+function isLiveLocaleDir(name: string): boolean {
+  return isPokemonLiveLanguage(name.trim().toLowerCase());
 }
 
 /**
  * Top-level `cards/` entry that is a language (lang-first paper tree), not a
- * set: locale-shaped name whose children are sets, not locales (`ec/fr/…`
- * is the e-Card set, `fr/2012bw/…` is the French paper tree).
+ * set: no Live locale among its children (`ec/fr/…` is the e-Card set,
+ * `fr/2012bw/…` and `ja/mc/…` are paper trees).
  */
-function isLangFirstRoot(dir: string, name: string): boolean {
-  if (!looksLikeLang(name)) return false;
+function isLangFirstRoot(dir: string): boolean {
   try {
-    return !readdirSync(dir).some((child) => looksLikeLang(child));
+    return !readdirSync(dir).some((child) => isLiveLocaleDir(child));
   } catch {
     return true;
   }
@@ -100,7 +104,7 @@ export function prunePokemonCardLangs(input: {
 
   for (const setName of readdirSync(root)) {
     const setDir = path.join(root, setName);
-    if (isLangFirstRoot(setDir, setName)) continue;
+    if (isLangFirstRoot(setDir)) continue;
     let setStat;
     try {
       setStat = statSync(setDir);
@@ -111,7 +115,7 @@ export function prunePokemonCardLangs(input: {
 
     for (const langName of readdirSync(setDir)) {
       const lang = langName.trim().toLowerCase();
-      if (!lang || keep.has(lang)) continue;
+      if (!lang || keep.has(lang) || !isLiveLocaleDir(lang)) continue;
       const langDir = path.join(setDir, langName);
       let langStat;
       try {

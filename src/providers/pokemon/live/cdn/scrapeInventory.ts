@@ -24,6 +24,7 @@ import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { setnumToBundleNames, type BundleResult } from ".";
+import { liveIdentityKey } from "./cardDatabase";
 import { MALIE_CDN_BASE } from "./malie";
 
 function writeJsonGzip(filePath: string, data: unknown): string {
@@ -375,13 +376,12 @@ export function loadScrapeInventoryStems(outDir: string): string[] {
     .filter((l) => l && !l.startsWith("#"));
 }
 
-/** Merge identity rows by ``long_form_id`` (Malie wins on field clash). */
-export function mergeLiveIdentities<T extends { long_form_id: string }>(
-  primary: readonly T[],
-  secondary: readonly T[],
-): T[] {
+/** Merge identity rows per card and language (Malie wins on field clash). */
+export function mergeLiveIdentities<
+  T extends { long_form_id: string; lang: string },
+>(primary: readonly T[], secondary: readonly T[]): T[] {
   const map = new Map<string, T>();
-  for (const row of secondary) map.set(row.long_form_id, row);
-  for (const row of primary) map.set(row.long_form_id, row);
+  for (const row of secondary) map.set(liveIdentityKey(row), row);
+  for (const row of primary) map.set(liveIdentityKey(row), row);
   return [...map.values()];
 }

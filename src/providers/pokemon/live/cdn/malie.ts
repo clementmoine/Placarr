@@ -29,7 +29,7 @@ import {
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 
-import type { LiveCardIdentity } from "./cardDatabase";
+import { liveIdentityKey, type LiveCardIdentity } from "./cardDatabase";
 import { isPokemonLiveLanguage, type PokemonLiveLanguage } from "./languages";
 
 export const MALIE_CDN_BASE = "https://cdn.malie.io/file/malie-io/tcgl";
@@ -110,6 +110,11 @@ export async function yieldMalieEventLoop(): Promise<void> {
 }
 
 export const MALIE_IDENTITIES_CACHE = "malie-identities.json.gz";
+/**
+ * Bumped when the identities derived from the same Malie tables change.
+ * v2: one identity per card *and language* (v1 kept only the first language).
+ */
+export const MALIE_IDENTITIES_FORMAT = 2;
 export const MALIE_CACHE_META = "malie-cache-meta.json";
 export const MALIE_BUNDLE_STEMS = "malie-bundle-stems.txt";
 export const MALIE_CATALOGUE_SETNUM = "cdn-catalogue-setnum.txt";
@@ -663,7 +668,7 @@ export async function bootstrapMalieCatalogue(opts: {
   if (opts.limitFiles && opts.limitFiles > 0) {
     keys = keys.slice(0, opts.limitFiles);
   }
-  const fingerprint = malieRevisionFingerprint(keys, index);
+  const fingerprint = `identities-v${MALIE_IDENTITIES_FORMAT}\n${malieRevisionFingerprint(keys, index)}`;
   log(
     `  Malie: ${keys.length} database files` +
       ` langs=${opts.langs.join(",")}` +
@@ -878,8 +883,9 @@ export async function bootstrapMalieCatalogue(opts: {
     for (const row of table.rows) {
       const id = identityFromMalieRow(row, key.lang);
       if (!id) continue;
-      if (seenLong.has(id.long_form_id)) continue;
-      seenLong.add(id.long_form_id);
+      const identityKey = liveIdentityKey(id);
+      if (seenLong.has(identityKey)) continue;
+      seenLong.add(identityKey);
       identities.push(id);
       stemSet.add(id.bundle_stem);
       setnumSet.add(`${id.live_set}_${String(id.num).padStart(3, "0")}`);

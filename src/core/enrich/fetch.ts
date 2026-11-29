@@ -70,6 +70,7 @@ import {
 } from "@/core/enrich/scrapePassGate";
 import { normalizeRomChecksums } from "@/core/enrich/romChecksums";
 import { learnedLookupTitles } from "@/core/enrich/learnedLookupTitles";
+import { corroboratedExtendedTitles } from "@/core/enrich/titles/corroboratedTitles";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 
 export type FetchMetadataOptions = {
@@ -536,7 +537,19 @@ export async function fetchMetadata(
     ];
   }
 
-  alignmentNames = metadataAlignmentNames(name, barcodeAlternateNames);
+  // Un titre complet que plusieurs sources donnent à l'identique vaut un nom
+  // connu de l'objet, comme ceux du code-barres (voir corroboratedTitles).
+  const corroboratedTitles = corroboratedExtendedTitles(
+    name,
+    Array.from(byProvider.entries()).map(([providerId, res]) => ({
+      providerId,
+      title: res?.title,
+    })),
+  );
+  alignmentNames = metadataAlignmentNames(name, [
+    ...barcodeAlternateNames,
+    ...corroboratedTitles,
+  ]);
 
   if (options?.onApiPassComplete && stage1Active.length > 0) {
     await progressive.persistFromByProvider(byProvider);

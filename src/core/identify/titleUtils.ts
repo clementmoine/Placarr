@@ -679,7 +679,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v53: un GTIN valide recopié dans un titre d'annonce est retiré du nom ; la
 //      langue d'un texte se décide à la majorité des mots-outils (un nom
 //      accentué ne rend plus une description anglaise « française »).
-export const BARCODE_CACHE_VERSION = "canonical-v53";
+// v54: un titre complet donné à l'identique par plusieurs sources, qui
+//      prolonge le nom demandé sans suite concurrente, devient un nom
+//      d'alignement (sous-titre non saisi : « Alexandra Ledermann 2 »).
+export const BARCODE_CACHE_VERSION = "canonical-v54";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

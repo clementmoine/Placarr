@@ -8,7 +8,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Package, Search } from "lucide-react";
 
 import { BaseModal } from "@/components/modals/BaseModal";
-import { includesFolded, normalizeForTokens } from "@/core/enrich/titles/normalize";
+import {
+  includesFolded,
+  normalizeForTokens,
+} from "@/core/enrich/titles/normalize";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
 import { cn } from "@/lib/shared/utils";
@@ -45,13 +48,22 @@ export function SealedPickerModal({
   const [products, setProducts] = useState<ShelfSealedProductRow[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
+  // Fresh picker on each opening, reset during render (no effect pass).
+  const openShelfId = isOpen && shelfId ? shelfId : null;
+  const [loadedShelfId, setLoadedShelfId] = useState<string | null>(null);
+  if (openShelfId !== loadedShelfId) {
+    setLoadedShelfId(openShelfId);
+    if (openShelfId) {
+      setLoading(true);
+      setError(null);
+      setSelected(new Set());
+      setQuery("");
+    }
+  }
+
   useEffect(() => {
     if (!isOpen || !shelfId) return;
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setSelected(new Set());
-    setQuery("");
     void (async () => {
       try {
         const res = await fetch(

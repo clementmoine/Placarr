@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { CSSProperties, SyntheticEvent } from "react";
 import Image from "next/image";
 
@@ -80,10 +80,12 @@ export function RemoteImage({
 }) {
   const chain = useMemo(() => tcgdexDisplayCandidates(src), [src]);
   const [activeSrc, setActiveSrc] = useState(chain[0] ?? src);
-
-  useEffect(() => {
+  // New source: restart the fallback chain during render (no effect pass).
+  const [chainSrc, setChainSrc] = useState(src);
+  if (chainSrc !== src) {
+    setChainSrc(src);
     setActiveSrc(chain[0] ?? src);
-  }, [chain, src]);
+  }
 
   const handleError = useCallback(
     (event: SyntheticEvent<HTMLImageElement>) => {

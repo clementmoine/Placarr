@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import {
@@ -40,10 +40,12 @@ export function ChecklistHoverThumb({
 } & ChecklistArtOrientation) {
   const chain = useMemo(() => tcgdexDisplayCandidates(src), [src]);
   const [current, setCurrent] = useState(chain[0] ?? src);
-
-  useEffect(() => {
+  // New source: restart the fallback chain during render (no effect pass).
+  const [chainSrc, setChainSrc] = useState(src);
+  if (chainSrc !== src) {
+    setChainSrc(src);
     setCurrent(chain[0] ?? src);
-  }, [chain, src]);
+  }
 
   const advance = useCallback(() => {
     setCurrent((prev) => nextTcgdexDisplayUrl(prev, chain) ?? prev);

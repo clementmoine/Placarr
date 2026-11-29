@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -78,14 +78,13 @@ export function CatalogueSealedDetailDialog({
   const fr = locale === "fr";
   const rootKey = product?.productKey ?? null;
   const [stack, setStack] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!open || !rootKey) {
-      setStack([]);
-      return;
-    }
-    setStack([rootKey]);
-  }, [open, rootKey]);
+  // Opening or switching product restarts the drill-down, during render.
+  const openRootKey = open && rootKey ? rootKey : null;
+  const [stackRoot, setStackRoot] = useState<string | null>(null);
+  if (openRootKey !== stackRoot) {
+    setStackRoot(openRootKey);
+    setStack(openRootKey ? [openRootKey] : []);
+  }
 
   const productKey = stack[stack.length - 1] ?? null;
 
@@ -136,9 +135,7 @@ export function CatalogueSealedDetailDialog({
                 {fr ? "Retour" : "Back"}
               </Button>
               <span className="truncate text-[11px] text-muted-foreground">
-                {fr
-                  ? `${stack.length} niveaux`
-                  : `${stack.length} levels`}
+                {fr ? `${stack.length} niveaux` : `${stack.length} levels`}
               </span>
             </div>
           ) : null}
@@ -269,7 +266,8 @@ export function CatalogueSealedDetailDialog({
                   })() ||
                     (fr ? "structure non renseignée" : "no structure yet")}
                 </p>
-                {detail.packsBySet && Object.keys(detail.packsBySet).length > 0 ? (
+                {detail.packsBySet &&
+                Object.keys(detail.packsBySet).length > 0 ? (
                   <p className="tabular-nums">
                     {fr ? "par set : " : "by set: "}
                     {Object.entries(detail.packsBySet)
@@ -407,7 +405,9 @@ export function CatalogueSealedDetailDialog({
             {detail.contentsUnits?.length ? (
               <section className="space-y-1.5">
                 <h3 className="text-xs font-medium text-foreground">
-                  {fr ? "Structure (sans liste carte-à-carte)" : "Structure (no card list yet)"}
+                  {fr
+                    ? "Structure (sans liste carte-à-carte)"
+                    : "Structure (no card list yet)"}
                 </h3>
                 <ul className="space-y-1 rounded-md border border-border/60 bg-muted/15 px-3 py-2 text-xs text-muted-foreground">
                   {detail.contentsUnits.map((unit, index) => (

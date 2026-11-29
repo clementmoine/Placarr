@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -110,21 +110,17 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
   /** Pending non-pack corpus click (indexes). */
   const [pendingCorpusId, setPendingCorpusId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (pendingPackId != null && packFromUrl === pendingPackId) {
-      setPendingPackId(null);
-    }
-  }, [packFromUrl, pendingPackId]);
-
-  useEffect(() => {
-    if (
-      pendingCorpusId != null &&
-      (corpusFromUrl?.providerId === pendingCorpusId ||
-        corpusFromUrl?.dataPack === pendingCorpusId)
-    ) {
-      setPendingCorpusId(null);
-    }
-  }, [corpusFromUrl, pendingCorpusId]);
+  // The URL caught up: drop the pending clicks during render (no effect pass).
+  if (pendingPackId != null && packFromUrl === pendingPackId) {
+    setPendingPackId(null);
+  }
+  if (
+    pendingCorpusId != null &&
+    (corpusFromUrl?.providerId === pendingCorpusId ||
+      corpusFromUrl?.dataPack === pendingCorpusId)
+  ) {
+    setPendingCorpusId(null);
+  }
 
   const activePackId: CataloguePackId | null =
     pendingPackId ??
@@ -268,11 +264,7 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
       ) : activeCorpus ? (
         <>
           {nav}
-          <CorpusPanel
-            corpus={activeCorpus}
-            busy={busy}
-            onRefresh={refresh}
-          />
+          <CorpusPanel corpus={activeCorpus} busy={busy} onRefresh={refresh} />
         </>
       ) : (
         nav

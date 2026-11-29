@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 /**
  * Instant UI value while `router.replace` catches up the URL search params.
@@ -16,11 +16,10 @@ export function useOptimisticUrlValue<T>(urlValue: T): {
 } {
   const [pending, setPending] = useState<{ value: T } | null>(null);
 
-  useEffect(() => {
-    if (pending != null && Object.is(pending.value, urlValue)) {
-      setPending(null);
-    }
-  }, [urlValue, pending]);
+  // The URL caught up: drop the pending value during render (no effect pass).
+  if (pending != null && Object.is(pending.value, urlValue)) {
+    setPending(null);
+  }
 
   const setOptimistic = useCallback((next: T) => {
     setPending({ value: next });

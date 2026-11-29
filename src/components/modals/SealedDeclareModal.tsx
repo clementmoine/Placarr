@@ -63,24 +63,36 @@ export function SealedDeclareModal({
   const [error, setError] = useState<string | null>(null);
   const searchAbort = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setQuery("");
-    setCandidates([]);
-    setSelected(new Map());
-    setHasSearched(false);
-    setError(null);
-    setIsSearching(false);
-  }, [isOpen]);
+  // Fresh form on each opening, reset during render (no effect pass).
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setQuery("");
+      setCandidates([]);
+      setSelected(new Map());
+      setHasSearched(false);
+      setError(null);
+      setIsSearching(false);
+    }
+  }
 
   const trimmedQuery = query.trim();
+
+  // Query cleared: drop the previous results during render.
+  const [resultsQuery, setResultsQuery] = useState(trimmedQuery);
+  if (resultsQuery !== trimmedQuery) {
+    setResultsQuery(trimmedQuery);
+    if (!trimmedQuery) {
+      setCandidates([]);
+      setIsSearching(false);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
     if (!trimmedQuery) {
       searchAbort.current?.abort();
-      setCandidates([]);
-      setIsSearching(false);
       return;
     }
 

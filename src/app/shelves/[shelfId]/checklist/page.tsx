@@ -69,12 +69,7 @@ import styles from "./checklist.module.css";
 import { Advice as AdvicePanel, type SetAdvice } from "./AdvicePanel";
 import { ChecklistHoverThumb } from "./ChecklistHoverThumb";
 
-type ChecklistCardPresence =
-  | "owned"
-  | "away"
-  | "virtual"
-  | "past"
-  | "missing";
+type ChecklistCardPresence = "owned" | "away" | "virtual" | "past" | "missing";
 
 type ChecklistPrint = {
   printKey: string;
@@ -255,10 +250,7 @@ function SetRow({
     showVirtual,
   };
   const displayOwned = checklistDisplayOwned(set, visibility);
-  const displayCompletion = checklistDisplayCompletion(
-    displayOwned,
-    set.total,
-  );
+  const displayCompletion = checklistDisplayCompletion(displayOwned, set.total);
 
   const rows = useMemo(() => {
     if (!shouldMountCards) return [];
@@ -267,8 +259,7 @@ function SetRow({
       visibles. Recherche : même pool (pas de contournement des filtres).
     */
     const asRow = (row: ChecklistPrint): ChecklistPrint => {
-      const presence =
-        row.presence ?? (row.owned ? "owned" : "missing");
+      const presence = row.presence ?? (row.owned ? "owned" : "missing");
       return {
         ...row,
         owned: presence === "owned",
@@ -335,9 +326,13 @@ function SetRow({
     return out;
   }, [set.iconUrl, set.iconUrls]);
   const [iconIndex, setIconIndex] = useState(0);
-  useEffect(() => {
+  // Other icon list: restart from the first candidate during render.
+  const iconKey = iconCandidates.join("\0");
+  const [iconKeySeen, setIconKeySeen] = useState(iconKey);
+  if (iconKey !== iconKeySeen) {
+    setIconKeySeen(iconKey);
     setIconIndex(0);
-  }, [iconCandidates.join("\0")]);
+  }
   const iconSrc = iconCandidates[iconIndex] ?? null;
   return (
     <li className={styles.setRow}>
@@ -613,7 +608,10 @@ export default function ChecklistPage() {
   const searchQuery = useMemo(() => normalizeChecklistQuery(search), [search]);
 
   useEffect(() => {
+    // Les préférences vivent dans le stockage du navigateur : lues après
+    // l'hydratation, sinon le rendu serveur et le client divergent.
     const prefs = readChecklistPrefs(shelfId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture du stockage navigateur après hydratation
     setShowOwned(prefs.showOwned);
     setShowAway(prefs.showAway);
     setShowPast(prefs.showPast);
@@ -690,18 +688,17 @@ export default function ChecklistPage() {
     Étagère vide : l'API n'a pas de langue dominante. On part sur la première
     annoncée (souvent `fr` pour Masters) pour ne pas mélanger les territoires.
   */
-  useEffect(() => {
-    if (language != null || !data?.languages?.length) return;
-    if (data.language) {
-      setLanguage(data.language);
-      return;
-    }
-    setLanguage(data.languages.includes("fr") ? "fr" : data.languages[0]!);
-  }, [data, language]);
+  if (language == null && data?.languages?.length) {
+    setLanguage(
+      data.language ??
+        (data.languages.includes("fr") ? "fr" : data.languages[0]!),
+    );
+  }
 
+  const advice = data?.advice;
   const adviceBySet = useMemo(
-    () => new Map((data?.advice ?? []).map((row) => [row.setId, row])),
-    [data?.advice],
+    () => new Map((advice ?? []).map((row) => [row.setId, row])),
+    [advice],
   );
 
   const visibilityPrefs: ChecklistVisibilityPrefs = useMemo(
@@ -709,17 +706,17 @@ export default function ChecklistPage() {
     [showOwned, showAway, showPast, showVirtual],
   );
 
+  const allSets = data?.sets;
   const filteredSets = useMemo(() => {
-    if (!data?.sets.length) return [];
-    if (!searchQuery) return data.sets;
-    return data.sets.filter((set) => {
+    if (!allSets?.length) return [];
+    if (!searchQuery) return allSets;
+    return allSets.filter((set) => {
       if (checklistTextMatches(searchQuery, set.label, set.group, set.id)) {
         return true;
       }
       const cards = set.cards?.length ? set.cards : set.missing;
       return cards.some((card) => {
-        const presence =
-          card.presence ?? (card.owned ? "owned" : "missing");
+        const presence = card.presence ?? (card.owned ? "owned" : "missing");
         if (!checklistMarkdownPresenceVisible(presence, visibilityPrefs))
           return false;
         return checklistTextMatches(
@@ -731,7 +728,7 @@ export default function ChecklistPage() {
         );
       });
     });
-  }, [data?.sets, searchQuery, visibilityPrefs]);
+  }, [allSets, searchQuery, visibilityPrefs]);
 
   const downloadMarkdown = useCallback(() => {
     if (!data) return;
@@ -874,17 +871,13 @@ export default function ChecklistPage() {
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuCheckboxItem
                     checked={showAway}
-                    onCheckedChange={(checked) =>
-                      setShowAway(checked === true)
-                    }
+                    onCheckedChange={(checked) => setShowAway(checked === true)}
                   >
                     {t("items.checklistShowAway")}
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuCheckboxItem
                     checked={showPast}
-                    onCheckedChange={(checked) =>
-                      setShowPast(checked === true)
-                    }
+                    onCheckedChange={(checked) => setShowPast(checked === true)}
                   >
                     {t("items.checklistShowPast")}
                   </DropdownMenuCheckboxItem>

@@ -813,7 +813,7 @@ export function HoloCardImage({
           look can use more than one mix-blend-mode — simey’s shine/:after/:before.
           Radiant coat is rendered above (under the lattice); only sparkle here.
           Ultra Gold etch layer is full-card (no white-plate mask).
-          Overlay `carve` (e.g. SunPillar CastAndCure Northern Cross) must apply
+          Overlay `carve` (e.g. SunPillar CastAndCure Southern Cross) must apply
           here — coats carry the stencil, not the base shine.
         */}
               {overlayLooks

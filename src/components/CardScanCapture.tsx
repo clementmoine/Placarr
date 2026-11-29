@@ -45,9 +45,7 @@ export type CardLiveMatch = {
  * Near-full frame (not a tight 63/88 crop). Server multi-window identify
  * finds the card when it's small / off-center in the finder.
  */
-async function grabFinderBlob(
-  video: HTMLVideoElement,
-): Promise<Blob | null> {
+async function grabFinderBlob(video: HTMLVideoElement): Promise<Blob | null> {
   const width = video.videoWidth;
   const height = video.videoHeight;
   if (!width || !height) return null;
@@ -91,7 +89,9 @@ export function CardScanCapture({
   const backoffUntilRef = useRef(0);
   const stableRef = useRef<CardLiveMatch | null>(null);
   const onLiveMatchesRef = useRef(onLiveMatches);
-  onLiveMatchesRef.current = onLiveMatches;
+  useEffect(() => {
+    onLiveMatchesRef.current = onLiveMatches;
+  }, [onLiveMatches]);
 
   const [live, setLive] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -99,7 +99,8 @@ export function CardScanCapture({
   const [stable, setStable] = useState<CardLiveMatch | null>(null);
   const [matches, setMatches] = useState<CardLiveMatch[]>([]);
 
-  const stopStream = useCallback(() => {
+  /** Stops the camera tracks (refs only — safe inside an effect body). */
+  const releaseStream = useCallback(() => {
     const stream = streamRef.current;
     streamRef.current = null;
     if (stream) {
@@ -107,27 +108,42 @@ export function CardScanCapture({
     }
     const video = videoRef.current;
     if (video) video.srcObject = null;
-    setLive(false);
   }, []);
 
-  useEffect(() => {
-    if (!active || isCameraUnavailable || isCheckingCamera) {
-      stopStream();
+  const stopStream = useCallback(() => {
+    releaseStream();
+    setLive(false);
+  }, [releaseStream]);
+
+  // Camera switched on / off: update the UI state during render (no effect
+  // pass); the effect below only drives the stream itself.
+  const cameraOn = active && !isCameraUnavailable && !isCheckingCamera;
+  const [cameraWasOn, setCameraWasOn] = useState(false);
+  if (cameraOn !== cameraWasOn) {
+    setCameraWasOn(cameraOn);
+    if (cameraOn) {
+      setStarting(true);
+    } else {
+      setLive(false);
       setStable(null);
       setMatches([]);
+    }
+  }
+
+  useEffect(() => {
+    if (!cameraOn) {
+      releaseStream();
       lastKeyRef.current = null;
       streakRef.current = 0;
       return;
     }
 
     let cancelled = false;
-    setStarting(true);
 
     void (async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia(
-          CAMERA_CONSTRAINTS,
-        );
+        const stream =
+          await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
         if (cancelled) {
           for (const track of stream.getTracks()) track.stop();
           return;
@@ -156,7 +172,7 @@ export function CardScanCapture({
       cancelled = true;
       stopStream();
     };
-  }, [active, isCameraUnavailable, isCheckingCamera, stopStream, t]);
+  }, [cameraOn, releaseStream, stopStream, t]);
 
   const applyMatches = useCallback(
     (

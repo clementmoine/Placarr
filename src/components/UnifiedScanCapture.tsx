@@ -70,10 +70,7 @@ import {
   getScanRuntime,
   isScanRuntimeReady,
 } from "@/lib/client/scan/scanRuntime";
-import {
-  releaseInfer,
-  tryAcquireInfer,
-} from "@/lib/client/scan/scanBudget";
+import { releaseInfer, tryAcquireInfer } from "@/lib/client/scan/scanBudget";
 import { pickSubjectAtNorm } from "@/lib/client/scan/subjectFocus";
 import {
   useScanPipeline,
@@ -470,9 +467,7 @@ export function UnifiedScanCapture({
   const [gateHint, setGateHint] = useState<QualityHint>("ok");
   const [identifyMiss, setIdentifyMiss] = useState(false);
   const [matches, setMatches] = useState<CardLiveMatch[]>([]);
-  const [productMatches, setProductMatches] = useState<ProductLiveMatch[]>(
-    [],
-  );
+  const [productMatches, setProductMatches] = useState<ProductLiveMatch[]>([]);
   const [stable, setStable] = useState<CardLiveMatch | null>(null);
   const [stableProduct, setStableProduct] = useState<ProductLiveMatch | null>(
     null,
@@ -510,9 +505,10 @@ export function UnifiedScanCapture({
   const [secondaryQuadsNorm, setSecondaryQuadsNorm] = useState<
     Array<Array<{ x: number; y: number }>>
   >([]);
-  const matchesFpRef = useRef("");
 
-  zoomRef.current = zoom;
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
 
   const debugEnabled = useSyncExternalStore(
     subscribeScanDebug,
@@ -520,7 +516,8 @@ export function UnifiedScanCapture({
     () => false,
   );
 
-  const stopStream = useCallback(() => {
+  /** Stops the camera tracks (refs only — safe inside an effect body). */
+  const releaseStream = useCallback(() => {
     const stream = streamRef.current;
     streamRef.current = null;
     if (stream) {
@@ -528,17 +525,34 @@ export function UnifiedScanCapture({
     }
     const video = videoRef.current;
     if (video) video.srcObject = null;
-    setLive(false);
-    setTorchOn(false);
   }, []);
 
+  const stopStream = useCallback(() => {
+    releaseStream();
+    setLive(false);
+    setTorchOn(false);
+  }, [releaseStream]);
+
+  // Camera switched on / off: update the UI state during render (no effect
+  // pass); the effect below only drives the stream itself.
+  const cameraOn = active && !isCameraUnavailable && !isCheckingCamera;
+  const [cameraWasOn, setCameraWasOn] = useState(false);
+  if (cameraOn !== cameraWasOn) {
+    setCameraWasOn(cameraOn);
+    if (cameraOn) {
+      setStarting(true);
+    } else {
+      setLive(false);
+      setTorchOn(false);
+    }
+  }
+
   useEffect(() => {
-    if (!active || isCameraUnavailable || isCheckingCamera) {
-      stopStream();
+    if (!cameraOn) {
+      releaseStream();
       return;
     }
     let cancelled = false;
-    setStarting(true);
     void (async () => {
       try {
         const stream =
@@ -573,20 +587,16 @@ export function UnifiedScanCapture({
       cancelled = true;
       stopStream();
     };
-  }, [active, isCameraUnavailable, isCheckingCamera, stopStream, t]);
+  }, [cameraOn, releaseStream, stopStream, t]);
 
-  useEffect(() => {
+  // Scanner closed: clear the session UI during render (no effect pass); the
+  // effect below resets the non-React state (refs, debug store, aborts).
+  const [wasActive, setWasActive] = useState(active);
+  if (active !== wasActive) {
+    setWasActive(active);
     if (!active) {
-      resetScanDebug();
-      acceptRef.current = createAcceptState();
-      adaptiveRef.current.reset();
-      sessionRef.current.clear();
       setSessionLocks([]);
       setHydrations({});
-      for (const controller of hydrateAbortRef.current.values()) {
-        controller.abort();
-      }
-      hydrateAbortRef.current.clear();
       setMatches([]);
       setProductMatches([]);
       setStable(null);
@@ -596,6 +606,19 @@ export function UnifiedScanCapture({
       setManualOpen(false);
       setPanel("camera");
       setReviewIndex(0);
+    }
+  }
+
+  useEffect(() => {
+    if (!active) {
+      resetScanDebug();
+      acceptRef.current = createAcceptState();
+      adaptiveRef.current.reset();
+      sessionRef.current.clear();
+      for (const controller of hydrateAbortRef.current.values()) {
+        controller.abort();
+      }
+      hydrateAbortRef.current.clear();
       aimStartedRef.current = null;
     }
   }, [active]);
@@ -641,7 +664,10 @@ export function UnifiedScanCapture({
         id: shelf.id,
         name: shelf.name,
         type: shelf.type,
-        slug: "slug" in shelf ? ((shelf as { slug?: string | null }).slug ?? null) : null,
+        slug:
+          "slug" in shelf
+            ? ((shelf as { slug?: string | null }).slug ?? null)
+            : null,
       }));
 
       setHydrations((prev) => ({
@@ -1537,15 +1563,20 @@ export function UnifiedScanCapture({
   // Warm the on-device stack as soon as the scanner opens — not after the
   // camera permission round-trip. Fail open so a download glitch never
   // traps the user on the preparing screen.
+  // Scanner opened: show the on-device stack state during render.
+  const [enginesCheckedFor, setEnginesCheckedFor] = useState(active);
+  if (active !== enginesCheckedFor) {
+    setEnginesCheckedFor(active);
+    if (active) setEnginesReady(isScanRuntimeReady());
+  }
+
   useEffect(() => {
     if (!active) return;
     if (isScanRuntimeReady()) {
       enginesReadyRef.current = true;
-      setEnginesReady(true);
       return;
     }
     enginesReadyRef.current = false;
-    setEnginesReady(false);
     let cancelled = false;
     void bootScanRuntime([])
       .catch(() => null)
@@ -1858,24 +1889,21 @@ export function UnifiedScanCapture({
   const reviewOpen = panel === "review";
   const resultsOpen = hasCardMatches && panel === "results" && !reviewOpen;
   const cameraCompact = resultsOpen || reviewOpen;
-  const reviewLock = reviewOpen ? sessionLocks[reviewIndex] ?? null : null;
+  const reviewLock = reviewOpen ? (sessionLocks[reviewIndex] ?? null) : null;
   const reviewHydrated = reviewLock ? hydrations[reviewLock.id] : null;
 
   const matchesFp = [
     ...matches.map((m) => `c:${m.printKey}`),
     ...productMatches.map((m) => `p:${m.productKey}`),
   ].join("|");
-  useEffect(() => {
-    if (!hasCardMatches) {
-      matchesFpRef.current = "";
-      setPanel("camera");
-      return;
-    }
-    if (matchesFp && matchesFp !== matchesFpRef.current) {
-      matchesFpRef.current = matchesFp;
-      setPanel("results");
-    }
-  }, [hasCardMatches, matchesFp]);
+  // New matches open the results panel, none sends back to the camera —
+  // decided during render (no effect pass).
+  const panelFp = hasCardMatches ? matchesFp : "";
+  const [panelFpSeen, setPanelFpSeen] = useState("");
+  if (panelFp !== panelFpSeen) {
+    setPanelFpSeen(panelFp);
+    setPanel(panelFp ? "results" : "camera");
+  }
 
   const overlayHint = scanOverlayHint(
     t,
@@ -2186,8 +2214,7 @@ export function UnifiedScanCapture({
               })}
               {matches.map((row, index) => {
                 const suggestedKey = stable?.printKey ?? matches[0]?.printKey;
-                const isBest =
-                  row.printKey === suggestedKey && !stableProduct;
+                const isBest = row.printKey === suggestedKey && !stableProduct;
                 return (
                   <button
                     key={`${row.printKey}:${row.lang}:${index}`}
@@ -2255,7 +2282,9 @@ export function UnifiedScanCapture({
       {reviewOpen && reviewLock ? (
         <div className="flex-1 min-h-0 flex flex-col bg-background text-foreground rounded-t-3xl overflow-hidden">
           <div className="px-4 pt-4 pb-2 space-y-1 shrink-0">
-            <p className="text-sm font-bold">{t("scanner.sessionReviewTitle")}</p>
+            <p className="text-sm font-bold">
+              {t("scanner.sessionReviewTitle")}
+            </p>
             <p className="text-xs text-muted-foreground">
               {t("scanner.sessionReviewHint")}
             </p>

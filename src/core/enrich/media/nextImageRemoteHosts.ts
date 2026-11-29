@@ -73,6 +73,7 @@ export const REGISTRY_COVER_IMAGE_EXACT_HOSTS = [
   "bdovore.com",
   "bedetheque.com",
   "canalbd.b-cdn.net",
+  "cdn.mobygames.com",
   "cdandlp.com",
   "cdn.myanimelist.net",
   "cdn.rebrickable.com",
@@ -105,6 +106,7 @@ export const REGISTRY_COVER_IMAGE_EXACT_HOSTS = [
   "www.bdfugue.com",
   "www.bdovore.com",
   "www.cdandlp.com",
+  "www.gamesdatabase.org",
   "www.gibert.com",
   "www.lddb.com",
 ] as const;

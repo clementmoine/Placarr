@@ -80,6 +80,8 @@ import { planetebdModule } from "@/providers/planetebd";
 import { okkazeoModule } from "@/providers/okkazeo";
 import { espritjeuModule } from "@/providers/espritjeu";
 import { myludoModule } from "@/providers/myludo";
+import { gamesdatabaseModule } from "@/providers/gamesdatabase";
+import { mobygamesModule } from "@/providers/mobygames";
 import { playinModule } from "@/providers/playin";
 import { PRESTASHOP_RETAILER_MODULES } from "@/providers/prestashop";
 import { SHOPIFY_RETAILER_MODULES } from "@/providers/shopify";
@@ -144,6 +146,8 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   okkazeoModule,
   espritjeuModule,
   myludoModule,
+  gamesdatabaseModule,
+  mobygamesModule,
   playinModule,
   senscritiqueModule,
   fullsetModule,

@@ -30,7 +30,12 @@ export function faceDisplayAspect(
   opts: { faceQuarterTurns?: number | null; landscapeFace?: boolean },
 ): string {
   if (opts.landscapeFace) {
-    return orientAspectRatio(aspect, 1);
+    // A landscape scan wants a wide frame — swap only a portrait format, or a
+    // format that is already wide (DS, 16/9) ends up standing on its side.
+    const ratio = parseAspectRatioNumber(aspect);
+    return ratio !== undefined && ratio >= 1
+      ? aspect
+      : orientAspectRatio(aspect, 1);
   }
   return orientAspectRatio(aspect, opts.faceQuarterTurns);
 }

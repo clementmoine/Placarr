@@ -223,7 +223,7 @@
     "deleteNotEmpty": "Cannot delete a shelf that still has {count} item(s). Move them first.",
     "nameRequired": "Name is required",
     "nameNotEmpty": "Name cannot be empty spaces",
-    "imageRequired": "Image is required",
+    "imageInvalid": "Image is not valid",
     "colorRequired": "Color is required",
     "invalidColorFormat": "Invalid color format",
     "shelfDeleted": "Shelf {name} deleted",

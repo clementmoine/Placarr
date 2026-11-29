@@ -49,7 +49,6 @@ export function useArtFaceOrientation(
     }
     const img = new Image();
     img.decoding = "async";
-    img.loading = "lazy";
     img.onload = () => {
       if (img.naturalWidth > 0 && img.naturalHeight > 0) {
         setPixels({ width: img.naturalWidth, height: img.naturalHeight });

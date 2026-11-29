@@ -208,15 +208,17 @@ export function ShelfModal({
       .trim()
       .min(1, t("shelves.nameRequired"))
       .refine((value) => value.trim().length > 0, t("shelves.nameNotEmpty")),
+    // Optional: a shelf without a logo shows its type icon instead.
     imageUrl: z.any().refine((url) => {
-      if (url instanceof File) return true;
-      if (typeof url !== "string" || url.trim() === "") return false;
+      if (url == null || url instanceof File) return true;
+      if (typeof url !== "string") return false;
+      if (url.trim() === "") return true;
       return (
         url.startsWith("/uploads/") ||
         isUrl(url) ||
         /^data:image\/[a-zA-Z+]+;base64,[^\s]+$/.test(url)
       );
-    }, t("shelves.imageRequired")),
+    }, t("shelves.imageInvalid")),
     color: z
       .string()
       .trim()
@@ -587,6 +589,7 @@ export function ShelfModal({
                             name={displayName}
                             color={watchedColor}
                             imageUrl={previewImageSrc}
+                            type={selectedType}
                             bestItem={previewBestItem}
                             className="shadow-md"
                             logoAccessory={

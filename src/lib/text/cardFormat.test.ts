@@ -119,6 +119,10 @@ describe("face orientation", () => {
     ["5 / 7", { faceQuarterTurns: 1 }, "7 / 5"],
     ["5 / 7", { faceQuarterTurns: 1, landscapeFace: true }, "7 / 5"],
     ["5 / 7", {}, "5 / 7"],
+    // A shelf format already wide stays wide: a landscape scan must not turn
+    // the DS frame on its side.
+    ["1.12 / 1", { landscapeFace: true }, "1.12 / 1"],
+    ["16 / 9", { landscapeFace: true }, "16 / 9"],
   ] as const)("faceDisplayAspect(%s, %j) → %s", (aspect, opts, expected) => {
     expect(faceDisplayAspect(aspect, opts)).toBe(expected);
   });

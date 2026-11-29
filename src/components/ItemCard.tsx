@@ -49,6 +49,7 @@ import {
 } from "@/core/collect/itemAbsence";
 import { isLooseDiscShelfPresentation } from "@/core/enrich/media/opticalDisc";
 import { DiscFaceArt } from "@/components/DiscFaceArt";
+import { fluidTitleScale } from "@/components/fluidTitle";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platformList";
 import { cn } from "@/lib/shared/utils";
 
@@ -164,6 +165,8 @@ function ItemCardInner(props: ItemCardProps) {
     / — ([A-Za-z][\w]*)$/u,
     (_match, finish: string) => ` — ${localizeFinishLabel(finish, t)}`,
   );
+  const shownTitle =
+    titledName.trim().length > 0 ? titledName : t("common.noName");
   /**
    * A foil copy has to be recognisable in the grid, not only once opened —
    * otherwise the one thing that separates it from an ordinary copy is
@@ -343,12 +346,7 @@ function ItemCardInner(props: ItemCardProps) {
   ]);
 
   return (
-    <div
-      className="cv-card-item group relative flex flex-col w-full select-none overflow-hidden rounded-2xl shadow-md bg-card/45 dark:bg-zinc-950/30 md:backdrop-blur-md border border-border dark:border-zinc-800/65 cursor-pointer hover:-translate-y-1 transition-all duration-300 ease-out"
-      style={{
-        aspectRatio,
-      }}
-    >
+    <div className="cv-card-item group relative flex flex-col w-full select-none overflow-hidden rounded-2xl shadow-md bg-card/45 dark:bg-zinc-950/30 md:backdrop-blur-md border border-border dark:border-zinc-800/65 cursor-pointer hover:-translate-y-1 transition-all duration-300 ease-out">
       {/* Top-right badges — price + condition stay visible even while enriching */}
       {(estimatedPrice !== null ||
         (condition && shelfShowsItemCondition(shelfType)) ||
@@ -408,87 +406,100 @@ function ItemCardInner(props: ItemCardProps) {
         </div>
       )}
 
-      {displayImageUrl ? (
-        looseDiscTile ? (
-          <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]">
-            <div className="relative aspect-square w-full max-h-full">
-              <DiscFaceArt
-                src={displayImageUrl}
+      {/* The art keeps the tile's whole ratio: the title sits under it, not on
+        it, so a cover is seen edge to edge. */}
+      <div
+        className="relative w-full shrink-0 overflow-hidden rounded-t-[inherit]"
+        style={{ aspectRatio }}
+      >
+        {displayImageUrl ? (
+          looseDiscTile ? (
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]">
+              <div className="relative aspect-square w-full max-h-full">
+                <DiscFaceArt
+                  src={displayImageUrl}
+                  alt={name}
+                  priority={priority}
+                  onLoad={handleImageLoad}
+                />
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={artFrameRef}
+              className="relative h-full w-full overflow-hidden rounded-[inherit] bg-zinc-200 dark:bg-zinc-950"
+              style={
+                edgeColors && !foilMaskUrl
+                  ? { background: edgeGradient(edgeColors) }
+                  : undefined
+              }
+            >
+              {/* Bleeding the cover's own edges wins; the back only fills a frame
+              that has nothing else behind it. */}
+              <CardFace
+                imageUrl={displayImageUrl}
                 alt={name}
-                priority={priority}
+                view={variantView}
+                finish={props.variant}
+                printKey={props.printKey}
+                title={name}
+                sealedBag={printVariant?.sealedBag}
+                cardBackUrl={cardBackSkeletonUrl}
+                showBack={!(edgeColors && !foilMaskUrl)}
+                // Mobile tiles stay on plain art: CSS foil on a long grid is heavy.
+                foilEnabled={!isMobile}
+                faceQuarterTurns={displayQuarterTurns}
+                orientedAspect={aspectRatio}
+                image={{
+                  priority,
+                  className: cn(
+                    "object-center",
+                    imageFit === "contain" ? "object-contain" : "object-cover",
+                  ),
+                }}
+                foil={{
+                  // Cover: TCG scans are ~tile ratio, and `contain` leaves a 1px
+                  // letterbox whose edge bleed samples the print's white border.
+                  fit: "cover",
+                  // Grids stay on CSS foil: WebGL is for the detail hero /
+                  // fullscreen only (one context, readable art).
+                  backend: "css",
+                  // A wall of tiles each tipping under the cursor reads as the
+                  // page squirming. The light still drifts, which marks the copy.
+                  tilt: false,
+                  maskUrl: foilMaskUrl,
+                  varnishMaskUrl,
+                  secondVarnishMaskUrl,
+                }}
                 onLoad={handleImageLoad}
               />
             </div>
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-          </div>
+          )
         ) : (
-          <div
-            ref={artFrameRef}
-            className="relative h-full w-full overflow-hidden rounded-[inherit] bg-zinc-200 dark:bg-zinc-950"
-            style={
-              edgeColors && !foilMaskUrl
-                ? { background: edgeGradient(edgeColors) }
-                : undefined
-            }
-          >
-            {/* Bleeding the cover's own edges wins; the back only fills a frame
-              that has nothing else behind it. */}
-            <CardFace
-              imageUrl={displayImageUrl}
-              alt={name}
-              view={variantView}
-              finish={props.variant}
-              printKey={props.printKey}
-              title={name}
-              sealedBag={printVariant?.sealedBag}
-              cardBackUrl={cardBackSkeletonUrl}
-              showBack={!(edgeColors && !foilMaskUrl)}
-              // Mobile tiles stay on plain art: CSS foil on a long grid is heavy.
-              foilEnabled={!isMobile}
-              faceQuarterTurns={displayQuarterTurns}
-              orientedAspect={aspectRatio}
-              image={{
-                priority,
-                className: cn(
-                  "object-center",
-                  imageFit === "contain" ? "object-contain" : "object-cover",
-                ),
-              }}
-              foil={{
-                // Cover: TCG scans are ~tile ratio, and `contain` leaves a 1px
-                // letterbox whose edge bleed samples the print's white border.
-                fit: "cover",
-                // Grids stay on CSS foil: WebGL is for the detail hero /
-                // fullscreen only (one context, readable art).
-                backend: "css",
-                // A wall of tiles each tipping under the cursor reads as the
-                // page squirming. The light still drifts, which marks the copy.
-                tilt: false,
-                maskUrl: foilMaskUrl,
-                varnishMaskUrl,
-                secondVarnishMaskUrl,
-              }}
-              onLoad={handleImageLoad}
-            />
-            {/* subtle dark overlay gradient for title legibility */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+          /* Premium looking placeholder fallback */
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-900 dark:to-zinc-950 text-muted-foreground gap-3">
+            {placeholderIcon}
+            <span className="text-[10px] font-extrabold tracking-wide uppercase text-zinc-400 dark:text-zinc-550">
+              {name.trim().substring(0, 2).toUpperCase() || "??"}
+            </span>
           </div>
-        )
-      ) : (
-        /* Premium looking placeholder fallback */
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-900 dark:to-zinc-950 text-muted-foreground gap-3">
-          {placeholderIcon}
-          <span className="text-[10px] font-extrabold tracking-wide uppercase text-zinc-400 dark:text-zinc-550">
-            {name.trim().substring(0, 2).toUpperCase() || "??"}
+        )}
+      </div>
+
+      {/* Title strip under the art (stays above the enriching overlay). Its
+        type follows the tile width and shrinks a little for long titles; two
+        lines at base size are always reserved so a row keeps one height. */}
+      <div className="@container relative z-20 px-2.5 py-2 bg-zinc-950/75 border-t border-white/10">
+        <div className="h-[calc(var(--title-base)*2.5)] [--title-base:clamp(9px,8.5cqi,12px)]">
+          <span
+            className="block font-extrabold line-clamp-2 text-white leading-tight"
+            style={{
+              fontSize: `calc(var(--title-base) * ${fluidTitleScale(shownTitle)})`,
+            }}
+          >
+            {shownTitle}
           </span>
         </div>
-      )}
-
-      {/* Glassmorphic bottom panel — title (stays above the enriching overlay) */}
-      <div className="absolute bottom-0 left-0 right-0 z-20 px-2.5 py-2 bg-zinc-950/75 md:backdrop-blur-md border-t border-white/10">
-        <span className="text-[10px] font-extrabold line-clamp-2 text-white leading-tight">
-          {titledName.trim().length > 0 ? titledName : t("common.noName")}
-        </span>
       </div>
     </div>
   );

@@ -354,6 +354,26 @@ function stripAccessorySegments(value: string): string {
     .trim();
 }
 
+// A GTIN (EAN-8, UPC-A, EAN-13, GTIN-14) is an identifier, never part of a
+// title: sellers paste the scanned code into their listing name. Structural
+// rule (GS1 check digit), not a word list — a long number that fails the
+// checksum ("Pi 3141592653589") stays.
+function isValidGtin(digits: string): boolean {
+  if (![8, 12, 13, 14].includes(digits.length)) return false;
+  let sum = 0;
+  for (let i = 0; i < digits.length - 1; i += 1) {
+    const weight = (digits.length - 1 - i) % 2 === 1 ? 3 : 1;
+    sum += Number(digits[i]) * weight;
+  }
+  return (10 - (sum % 10)) % 10 === Number(digits[digits.length - 1]);
+}
+
+function stripGtinTokens(text: string): string {
+  return text.replace(/\b\d{8,14}\b/g, (token) =>
+    isValidGtin(token) ? " " : token,
+  );
+}
+
 export function cleanTitleForDisplay(
   name: string,
   options: {
@@ -372,6 +392,8 @@ export function cleanTitleForDisplay(
 
   // Replace escaped SQL single quotes or doubled single quotes with a single quote
   cleaned = cleaned.replace(/''/g, "'");
+
+  cleaned = stripGtinTokens(cleaned).replace(/\s+/g, " ").trim();
 
   // Strip emoji / pictographs / dingbats / arrows and stray double-quotes that
   // marketplace listings sprinkle into titles ("Laserdisc📀 …", '… " WALT DISNEY "').
@@ -654,7 +676,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //      appris des résultats alignés (titre canonique d'un jeu demandé en FR).
 // v52: la galerie garde les images des sources acceptées via les noms du
 //      code-barres ; les catalogues locaux muets sont relancés aussi.
-export const BARCODE_CACHE_VERSION = "canonical-v52";
+// v53: un GTIN valide recopié dans un titre d'annonce est retiré du nom ; la
+//      langue d'un texte se décide à la majorité des mots-outils (un nom
+//      accentué ne rend plus une description anglaise « française »).
+export const BARCODE_CACHE_VERSION = "canonical-v53";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

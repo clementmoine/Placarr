@@ -19,6 +19,18 @@ import {
 import { isCanonicalProvider } from "@/core/catalog/evidence";
 
 describe("cleanTitleForDisplay — bruit de listing → nom propre", () => {
+  it("retire un code GTIN valide recopié dans le titre (#3307210263636)", () => {
+    expect(
+      cleanTitleForDisplay(
+        "Assassin S Creed Altairs Chronicles Import 3307210263636",
+      ),
+    ).not.toMatch(/\d{8,}/);
+  });
+
+  it("garde un long nombre qui n'est pas un GTIN valide", () => {
+    expect(cleanTitleForDisplay("Pi 3141592653589")).toContain("3141592653589");
+  });
+
   it("retire le préfixe de listing 'Jeu Vidéo'", () => {
     expect(
       cleanTitleForDisplay("Jeu Vidéo Mario Kart Wii", {

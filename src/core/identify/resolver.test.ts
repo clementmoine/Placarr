@@ -63,6 +63,22 @@ beforeEach(() => {
 });
 
 describe("resolveBarcode — cache-hit (déterministe, sans réseau)", () => {
+  it("ne garde jamais le code-barres scanné dans le nom (Assassin's Creed DS)", async () => {
+    // Cache réel (2026-11-29) : seule une annonce répondait, avec le GTIN
+    // recopié en fin de titre.
+    h.cache = makeCache({
+      platformKey: "ds",
+      rawNames: [
+        "Assassin S Creed Altairs Chronicles Nintendo Ds Import Anglais 3307210263636",
+      ],
+    });
+
+    const res = await resolveBarcode("3307210263636", "games");
+
+    expect(res.cleanName).not.toMatch(/3307210263636/);
+    expect(res.cleanName.toLowerCase()).toContain("altairs chronicles");
+  });
+
   it("nettoie le bruit de listing et conserve le suffixe plateforme (Mario Kart Wii)", async () => {
     h.cache = makeCache({
       platformKey: "wii",

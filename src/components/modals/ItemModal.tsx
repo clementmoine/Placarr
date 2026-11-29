@@ -137,6 +137,7 @@ import {
   MediaPickerTile,
   ShowAllImagesToggle,
 } from "@/components/modals/MediaPickerTile";
+import { getHeroImageLight } from "@/core/collect/mediaDisplay";
 import { resolveBoxFaces } from "@/core/enrich/media/resolveBoxFaces";
 import { cn } from "@/lib/shared/utils";
 import type { ItemWithMetadata } from "@/types/items";
@@ -1076,6 +1077,8 @@ export function ItemModal({
       gallerySourceNames?: string[];
       galleryDetail?: string | null;
       proofUrl?: string | null;
+      /** Tuile « Meilleure source » (fond automatique). */
+      isAppChoice?: boolean;
     }[] = [];
 
     const displayLocale: AttachmentDisplayLocale =
@@ -1238,8 +1241,25 @@ export function ItemModal({
     ],
   );
 
+  /** Le fond que la fiche affiche sans choix de l'utilisateur (image héro). */
+  // Même calcul que la fiche (`item.backgroundImageUrl || getHeroImageLight(item)`).
+  const itemMetadataForHero = item?.metadata ?? null;
+  const itemImageForHero = item?.imageUrl ?? null;
+  const autoBackgroundUrl = useMemo(
+    () =>
+      itemMetadataForHero || itemImageForHero
+        ? getHeroImageLight({
+            metadata: itemMetadataForHero,
+            imageUrl: itemImageForHero,
+          })
+        : null,
+    [itemMetadataForHero, itemImageForHero],
+  );
+
   const finalBackgrounds = useMemo(() => {
-    const list = [...availableBackgrounds];
+    const list: (typeof availableBackgrounds)[number][] = [
+      ...availableBackgrounds,
+    ];
 
     if (currentBackgroundUrl && typeof currentBackgroundUrl === "string") {
       /**
@@ -1264,8 +1284,22 @@ export function ItemModal({
       }
     }
 
+    // « Meilleure source » en tête, comme Face / Dos / Tranche : le choix
+    // automatique (valeur vide) a sa tuile, sélectionnée par défaut.
+    if (autoBackgroundUrl) {
+      list.unshift({
+        url: autoBackgroundUrl,
+        type: "app-choice",
+        label: t("items.editTabs.appChoiceCover"),
+        galleryProvider: t("items.editTabs.appChoiceCover"),
+        gallerySourceNames: [t("items.editTabs.appChoiceCover")],
+        galleryDetail: t("items.editTabs.appChoiceCoverDetail"),
+        isAppChoice: true,
+      });
+    }
+
     return list;
-  }, [availableBackgrounds, currentBackgroundUrl, t]);
+  }, [availableBackgrounds, autoBackgroundUrl, currentBackgroundUrl, t]);
 
   const availableImages = useMemo(() => {
     const printKey = item?.printKey ?? null;
@@ -3486,12 +3520,33 @@ export function ItemModal({
                                 currentBgPage * 12,
                               )
                               .map((img, i) => {
-                                const isSelected =
-                                  currentBackgroundUrl === img.url;
+                                const isAppChoice = Boolean(
+                                  "isAppChoice" in img && img.isAppChoice,
+                                );
+                                // L'enrichissement recopie l'image héro dans
+                                // le fond : égal à elle, il suit l'automatique.
+                                const followsAuto =
+                                  !currentBackgroundUrl ||
+                                  (typeof currentBackgroundUrl === "string" &&
+                                    Boolean(autoBackgroundUrl) &&
+                                    urlsReferToSameLocalizedImage(
+                                      currentBackgroundUrl,
+                                      autoBackgroundUrl!,
+                                    ));
+                                const isSelected = isAppChoice
+                                  ? followsAuto
+                                  : !followsAuto &&
+                                    typeof currentBackgroundUrl === "string" &&
+                                    urlsReferToSameLocalizedImage(
+                                      currentBackgroundUrl,
+                                      img.url,
+                                    );
                                 const pickBackground = () =>
-                                  form.setValue("backgroundImageUrl", img.url, {
-                                    shouldDirty: true,
-                                  });
+                                  form.setValue(
+                                    "backgroundImageUrl",
+                                    isAppChoice ? null : img.url,
+                                    { shouldDirty: true },
+                                  );
                                 return (
                                   <MediaPickerTile
                                     key={i}
@@ -3508,22 +3563,29 @@ export function ItemModal({
                                       "proofUrl" in img ? img.proofUrl : null
                                     }
                                     selected={isSelected}
+                                    isAppChoice={isAppChoice}
                                     aspectClassName="aspect-[1.7/1]"
                                     fit="cover"
                                     backgroundClassName="bg-zinc-950/20"
                                     onSelect={pickBackground}
                                     onZoom={() => setZoomImageUrl(img.url)}
-                                    onCrop={() =>
-                                      setCropTarget({
-                                        url: img.url,
-                                        field: "backgroundImageUrl",
-                                      })
+                                    onCrop={
+                                      isAppChoice
+                                        ? undefined
+                                        : () =>
+                                            setCropTarget({
+                                              url: img.url,
+                                              field: "backgroundImageUrl",
+                                            })
                                     }
-                                    onRemove={() =>
-                                      void handleRemoveMediaImage(
-                                        img.url,
-                                        "backgroundImageUrl",
-                                      )
+                                    onRemove={
+                                      isAppChoice
+                                        ? undefined
+                                        : () =>
+                                            void handleRemoveMediaImage(
+                                              img.url,
+                                              "backgroundImageUrl",
+                                            )
                                     }
                                     removing={removingMediaUrl === img.url}
                                     cropTitle={t("items.cropImage.action")}

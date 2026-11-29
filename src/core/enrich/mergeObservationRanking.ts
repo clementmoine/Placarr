@@ -9,6 +9,7 @@ import {
   observationEvidenceRank,
 } from "@/core/enrich/observations";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
+import { languageRank, regionRank } from "@/core/locale/preference";
 import {
   factObservationRankScore,
   pickBestFactObservationsByGroup,
@@ -77,6 +78,8 @@ interface RankedObservationTitle {
   key: string;
   value: string;
   tier: ObservationTitleTier;
+  /** Rang de préférence de la locale déclarée (0 = la locale préférée). */
+  localeRank: number;
   evidenceRank: number;
   cleanliness: TitleCleanliness;
 }
@@ -118,6 +121,19 @@ function titleObservationTier(
   if (isAliasOrEditionRole(observation.role)) return "alias_or_edition";
   if (localeHint) return "locale_hint";
   return "listing_or_user";
+}
+
+/**
+ * Rang de la locale qu'une observation déclare, selon la préférence de
+ * l'utilisateur (`core/locale`) : la région, sinon la langue. Une observation
+ * sans locale passe après toutes celles qui en ont une.
+ */
+function observationLocaleRank(observation: TitleObservation): number {
+  const region = observation.region?.trim();
+  if (region) return regionRank(region);
+  const language = observation.language?.toLowerCase().trim();
+  if (language && language !== "unknown") return languageRank(language);
+  return Number.MAX_SAFE_INTEGER;
 }
 
 function titleCleanliness(value: string): TitleCleanliness {
@@ -187,6 +203,7 @@ function observationTitlesFromMetadata(
       key: normalizeTitleKey(value),
       value,
       tier: titleObservationTier(observation),
+      localeRank: observationLocaleRank(observation),
       evidenceRank: observationEvidenceRank(observation.usage.evidence),
       cleanliness: titleCleanliness(value),
     });
@@ -319,6 +336,7 @@ export function pickBestMetadataObservationTitle(
       compareCandidatePriority(candidate, previous) < 0 ? candidate : previous;
     byKey.set(candidate.key, {
       ...preferred,
+      localeRank: Math.min(candidate.localeRank, previous.localeRank),
       mentions: previous.mentions + 1,
     });
   }
@@ -337,6 +355,12 @@ export function pickBestMetadataObservationTitle(
   if (tierCandidates.length === 0) return undefined;
 
   return tierCandidates.slice().sort((a, b) => {
+    /*
+      La locale préférée d'abord. Sans elle, les titres régionaux d'une même
+      source (Italie, Espagne, France…) étaient départagés par leur
+      ressemblance mutuelle, et le plus « moyen » entre les langues gagnait.
+    */
+    if (a.localeRank !== b.localeRank) return a.localeRank - b.localeRank;
     const consensusA = consensusScoreForTitle(a.value, consensusPool);
     const consensusB = consensusScoreForTitle(b.value, consensusPool);
     if (consensusA !== consensusB) return consensusB - consensusA;

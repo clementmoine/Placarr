@@ -8,6 +8,14 @@
 
 **Code livré 2026-11-26** : fetchers TCDB / Coleka branchés dans la Sync, test golden (928 cartes) vert. **Reste** : lancer la première moisson réelle et comparer `gallery.txt` à la référence + compteurs du journal (coût réseau, murs Coleka). Détail : **[backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md](backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md)**.
 
+## P3 — Voir les données inutilisées dans `data/` (2026-11-29)
+
+Une vue admin qui liste ce qui, sous `data/`, n'est plus référencé par rien, pour **diagnostiquer** (une image détachée par erreur, un pack qui écrit à côté) et **purger** en connaissance de cause. Aujourd'hui rien ne le fait : retirer une image d'une fiche, réinitialiser une fiche ou recadrer laisse le fichier sur le disque.
+
+- **Mesure de départ** (2026-11-29, lecture seule) : `data/uploads/` = 4 053 fichiers, 3 778 référencés en base (`Attachment.url`, `Item.imageUrl` / `backgroundImageUrl` / `backImageUrl` / `spineImageUrl`, `Metadata.imageUrl` / `heroImageUrl`, `Shelf.imageUrl`) → **~275 orphelins, 27 Mo**. À affiner : sidecars de recadrage (`*.json`) et dérivés `_edited` liés à leur original, références dans les faits / preuves / offres.
+- **Portée** : `uploads/` d'abord, puis les packs (`data/<pack>/` : faces, staging, sqlite) avec leurs propres règles de référence — déclarées par le pack, jamais listées dans le core.
+- **Règles** : liste à blanc (chemin, taille, date, raison « non référencé »), filtres par dossier / âge ; purge seulement sur confirmation explicite, jamais de `rm -rf` d'un dossier (CLAUDE.md, ~120 Go sous `data/`) ; un `pnpm db:backup` récent avant toute purge de fichiers référençables par la base.
+
 ## P3 — Objectif de collection par étagère (2026-11-29)
 
 **À réfléchir, rien de codé.** Chaque étagère doit pouvoir dire ce que le collectionneur traque : master set (Naruto : toutes les cartes dans toutes les finitions), « toutes en normale, foil et Enchantées en bonus » (Lorcana : **avoir la foil ne coche pas la normale**), ou « toute version coche la carte ». Aujourd'hui seul un booléen `masterSet` en `localStorage` existe, et le cas Lorcana n'est exprimable dans aucun des deux modes. Piste : objectif persistant sur `Shelf`, lignes `print × finish` classées requis / bonus / ignoré, axes fournis par le catalogue ; ADR avant code. Détail : **[backlog/2026-11-29-objectif-collection-par-etagere.md](backlog/2026-11-29-objectif-collection-par-etagere.md)**.

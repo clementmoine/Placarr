@@ -488,6 +488,8 @@ export const refreshItemMetadata = (
   itemId: string,
   shelfId?: string | null,
   lookupQuery?: string | null,
+  /** Réinitialiser la fiche : refaire la recherche entièrement. */
+  options?: { reset?: boolean },
 ): Promise<RefreshItemMetadataResponse> => {
   const url = new URL(`/api/items/${itemId}/metadata`, window.location.origin);
   if (shelfId) {
@@ -495,7 +497,10 @@ export const refreshItemMetadata = (
   }
 
   return axios
-    .post(url.toString(), lookupQuery ? { lookupQuery } : {})
+    .post(url.toString(), {
+      ...(lookupQuery ? { lookupQuery } : {}),
+      ...(options?.reset ? { reset: true } : {}),
+    })
     .then((res) => res.data);
 };
 

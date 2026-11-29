@@ -108,6 +108,7 @@ import {
 import { AttachmentSourceChip } from "@/components/AttachmentSourceChip";
 import { ItemPresenceTimeline } from "@/components/ItemPresenceTimeline";
 import { ItemCatalogOrigin } from "@/components/ItemCatalogOrigin";
+import { ResetMetadataButton } from "@/components/ResetMetadataButton";
 import { ItemTradeLinks } from "@/components/ItemTradeLinks";
 import { formatGradeBadge } from "@/core/collect/itemGrade";
 import {
@@ -1627,7 +1628,10 @@ export default function ItemDetailsPage() {
 
   const { mutate: refreshMetadata, isPending: isRefreshingMetadata } =
     useMutation({
-      mutationFn: () => refreshItemMetadata(itemId, shelfId),
+      mutationFn: (variables?: { reset?: boolean }) =>
+        refreshItemMetadata(itemId, shelfId, null, {
+          reset: variables?.reset,
+        }),
       onMutate: () => {
         metadataRefreshToastArmedRef.current = true;
         cancelledMetadataRefreshRef.current = false;
@@ -1713,6 +1717,18 @@ export default function ItemDetailsPage() {
         toast.error(t("items.refreshMetadataFailed"));
       },
     });
+  }, [refreshMetadata, t]);
+
+  /** Réinitialiser la fiche : refaire la recherche sans rien reprendre. */
+  const handleResetMetadata = useCallback(() => {
+    refreshMetadata(
+      { reset: true },
+      {
+        onError: () => {
+          toast.error(t("items.refreshMetadataFailed"));
+        },
+      },
+    );
   }, [refreshMetadata, t]);
 
   const {
@@ -1941,7 +1957,7 @@ export default function ItemDetailsPage() {
     }
 
     autoMetadataRefreshAttemptedRef.current = true;
-    refreshMetadata();
+    refreshMetadata(undefined);
   }, [
     isFetched,
     isPending,
@@ -3424,6 +3440,12 @@ export default function ItemDetailsPage() {
                           </>
                         )}
                       </Button>
+                      {!isMetadataRefreshing ? (
+                        <ResetMetadataButton
+                          disabled={isEnrichingOnly || isRefreshingMetadata}
+                          onConfirm={handleResetMetadata}
+                        />
+                      ) : null}
                     </div>
                   )
                 )}

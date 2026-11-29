@@ -20,7 +20,11 @@ export type DbsFwMaterialRecipe = {
   unityMaterial?: string;
   profile: DbsFwMaterialProfile;
   keywords: readonly string[];
-  /** Discriminating floats merged over {@link DBS_FW_CARD_FLOATS}. */
+  /**
+   * Discriminating floats merged over {@link DBS_FW_CARD_FLOATS}.
+   * `_ShowMiddleTex` is per-print (the print's own Material Card, mirrored by
+   * the presence of `layer.middle.webp`), never a template value.
+   */
   floats: Readonly<Record<string, number>>;
   /**
    * Colour overrides merged over {@link DBS_FW_CARD_COLORS}.
@@ -41,9 +45,7 @@ export type DbsFwMaterialRecipe = {
 
 /** Card Tabac_holo dump — Layer1 tint (Foil_holo leaves this at 0). */
 export const DBS_FW_TABAC_EFFECTS_LAYER1_COLOR = [
-  0.6132075786590576,
-  0.6132075786590576,
-  0.6132075786590576,
+  0.6132075786590576, 0.6132075786590576, 0.6132075786590576,
   0.5098039507865906,
 ] as const;
 
@@ -85,7 +87,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 0,
       _FoilType: 0,
       _FoilShadow: 0,
-      _ShowMiddleTex: 0,
       _UseFrame: 1,
       _UseFront: 1,
       _RainbowScale: 4,
@@ -103,7 +104,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 1,
       _FoilType: 2,
       _FoilShadow: 1,
-      _ShowMiddleTex: 1,
       _UseFrame: 1,
       _UseFront: 1,
       _RainbowScale: 2,
@@ -124,7 +124,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 1,
       _FoilType: 0,
       _FoilShadow: 0,
-      _ShowMiddleTex: 0,
       _UseFrame: 1,
       _UseFront: 1,
       _RainbowScale: 2,
@@ -142,7 +141,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 1,
       _FoilType: 0,
       _FoilShadow: 0,
-      _ShowMiddleTex: 1,
       _UseFrame: 1,
       _UseFront: 1,
       _RainbowScale: 4,
@@ -162,7 +160,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 1,
       _FoilType: 0,
       _FoilShadow: 0,
-      _ShowMiddleTex: 0,
       _UseFrame: 1,
       _UseFront: 1,
       _RainbowScale: 2,
@@ -179,7 +176,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 1,
       _FoilType: 2,
       _FoilShadow: 1,
-      _ShowMiddleTex: 1,
       _UseFrame: 1,
       _UseFront: 1,
       _RainbowScale: 2,
@@ -201,7 +197,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 0,
       _FoilType: 0,
       _FoilShadow: 0,
-      _ShowMiddleTex: 0,
       _UseFrame: 1,
       _UseFront: 1,
       // Speed 0 → card UVs (Pivot/Scale); plate α gates via reused motion.
@@ -221,7 +216,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 0,
       _FoilType: 0,
       _FoilShadow: 0,
-      _ShowMiddleTex: 0,
       _UseFrame: 1,
       _UseFront: 1,
       _EffectsLayer1MotionSpeed: 0,
@@ -242,7 +236,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 0,
       _FoilType: 0,
       _FoilShadow: 0,
-      _ShowMiddleTex: 0,
       _UseFrame: 1,
       _UseFront: 1,
       _EffectsLayer1MotionSpeed: 6,
@@ -273,7 +266,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _FoilType: 2,
       _FoilShadow: 1,
       _FoilPakipaki: 1,
-      _ShowMiddleTex: 1,
       _UseFrame: 1,
       _UseFront: 1,
       EFFECTS_LAYER_COUNT: 0,
@@ -288,7 +280,6 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
       _HoloFoilEnabled: 1,
       _FoilType: 0,
       _ChampionshipHologram: 1,
-      _ShowMiddleTex: 1,
       _UseFrame: 1,
       _UseFront: 1,
       EFFECTS_LAYER_COUNT: 0,

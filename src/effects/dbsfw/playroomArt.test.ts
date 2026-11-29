@@ -86,6 +86,17 @@ describe("dbsFwEffectPack playroom arts", () => {
       "client-ef-mask01.webp",
     );
     expect(tabac?.colors._EffectsLayer1Color?.[3]).toBeGreaterThan(0);
+  });
+
+  it("binds the face's Middle layer on every Frost leaf (character lives there)", () => {
+    // FS02-15 PARA : Vegeta est dans layer.middle — sans bind, la tuile ne
+    // montre que le fond + le calque texte (silhouette fantôme).
+    for (const id of materials) {
+      const m = dbsFwEffectPack.material?.(id);
+      if (m?.graph !== "Frost/Card") continue;
+      expect(m.textures._MiddleTex, id).toEqual({ role: "middle" });
+      expect(m.floats._ShowMiddleTex, id).toBe(1);
+    }
 
     const shine = dbsFwEffectPack.material?.("effects-uv-shine");
     expect(shine?.fragment).toBe(
@@ -197,7 +208,9 @@ describe("dbsFwEffectPack playroom arts", () => {
   });
 
   it("materials-only PARA (E-106) shares the unique para leaf — no second tile", () => {
-    expect(DBS_FW_CLIENT_RENDERS.find((r) => r.id === "e106-para")).toBeUndefined();
+    expect(
+      DBS_FW_CLIENT_RENDERS.find((r) => r.id === "e106-para"),
+    ).toBeUndefined();
     expect(dbsFwMaterialRecipe("e106-para")).toBeFalsy();
     const mat = dbsFwEffectPack.resolveMaterialForPrint?.("foil", null, {
       printKey: "dbsfw:e-106-p1",

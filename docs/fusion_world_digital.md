@@ -196,15 +196,19 @@ La face catalogue est l’aplat `art.client.webp` : c’est l’image affichée,
 
 Ordre produit = **Material `Card`** du bundle (`frostCatalogueComposeOrder`) — gates Frost + inserts catalogue. Fallback sans material : `CLIENT_FACE_COMPOSE_ORDER` (Front→Frame→costRing→text→badge).
 
-| Calque   | Source dump / gate              | Pos @ print  | Taille      | Notes                                              |
-| -------- | ------------------------------- | ------------ | ----------- | -------------------------------------------------- |
-| picture  | `_FrontTex` si `_UseFront`      | 0,0          | card W×H    | souvent `*_Card` **ou** `*_Back` (énergie)         |
-| frame    | FrameTex array **z=0**          | 0,0          | card W×H    | bordure or sous le Middle                          |
-| middle   | `_MiddleTex` si `_ShowMiddleTex`| 0,0          | card W×H    | perso/FX (`layer.middle`)                          |
-| frameTop | FrameTex array **z=2**          | 0,0          | card W×H    | footer chrome **par-dessus** le perso              |
-| text     | `*_Text_En` / `_Ja`             | 0,0          | card W×H    | rôle Frame2/Chara (souvent unbound dans le dump)   |
-| costRing | `Cost_0N` + `CostFrame_{Color}` | Frost centre | scale×atlas | insert catalogue **au-dessus** du Middle           |
-| badge    | `BattleCard_{Color}_01_cost{n}` (RGBA) posé via layout BC7 `{Color}_0N_cost{n}` | centre layout | diam layout | CostNumber print (pas le BC7 à dorures) |
+| Calque   | Source dump / gate                                                              | Pos @ print   | Taille      | Notes                                            |
+| -------- | ------------------------------------------------------------------------------- | ------------- | ----------- | ------------------------------------------------ |
+| picture  | `_FrontTex` si `_UseFront`                                                      | 0,0           | card W×H    | souvent `*_Card` **ou** `*_Back` (énergie)       |
+| frame    | FrameTex array **z=0**                                                          | 0,0           | card W×H    | bordure or sous le Middle                        |
+| middle   | `_MiddleTex` si `_ShowMiddleTex`                                                | 0,0           | card W×H    | perso/FX (`layer.middle`)                        |
+| frameTop | FrameTex array **z=2**                                                          | 0,0           | card W×H    | footer chrome **par-dessus** le perso            |
+| text     | `*_Text_En` / `_Ja`                                                             | 0,0           | card W×H    | rôle Frame2/Chara (souvent unbound dans le dump) |
+| costRing | `Cost_0N` + `CostFrame_{Color}`                                                 | Frost centre  | scale×atlas | insert catalogue **au-dessus** du Middle         |
+| badge    | `BattleCard_{Color}_01_cost{n}` (RGBA) posé via layout BC7 `{Color}_0N_cost{n}` | centre layout | diam layout | CostNumber print (pas le BC7 à dorures)          |
+
+**Gates par print, pas par gabarit** : `_ShowMiddleTex` vient du Material `Card` du print (`layers.compose.json` → `material`), jamais du gabarit Unity (`Card Tabac_holo`, `Card Foil_holo`…). WebGL (catalogue **et** playroom) lie toujours `_MiddleTex` en role `middle` avec `_ShowMiddleTex: 1` : le fichier n'existe que si le print l'affiche, absent = transparent. Sans ça, FS02-15 PARA (Vegeta dans `layer.middle`) perdait son perso dans le playroom (2026-11-28).
+
+**`_UseFrame` est runtime sur les prints de base** : le dump laisse `_UseFrame: 0` et `_FrameTex` non lié sur les prints de base (`*_Card` = illustration nue, ex. FB01-030, FB01-084, FB07-103), comme `_UseChara` / `_UseCostNumberTex` ; Bandai imprime pourtant le cadre couleur. Les **variantes** (dossier ≠ numéro : `-p1`, `-para-*`, `-superpara`) portent leur encart et leur cartouche dans la plaque texte et déclarent `_UseFrame: 1` + `_FrameTex` quand elles veulent un cadre (FB01-049 PARA BST5, FB04-129 PARA) — un cadre ajouté masque le nom (FB01-049 PARA EVE7). Les full-art Front+Middle gardent leur habillage dans leurs plaques. Règle : `frostUsesFrame(mat, { variantPrint })` = `useFrame || (!variantPrint && !(showMiddle && middleTex))`. Entre le 2026-11-16 (`a259fe28`) et le 2026-11-28, le gate brut a retiré le cadre de ~1 700 aplats de base (EN+JA). `isClientFaceExtractCurrent(…, expectsFrame)` rejette un ordre dont la présence de `frame` ne correspond pas au print, et un `layer.frame*` resté sur un print sans cadre (élagué par `extract/stalePlates.ts`) ; la Sync ne recuit que ces faces. Un cadre attendu absent de `packdata_assets_card_frame` est compté dans `framesMissing` (30 promos `fp` / faces sans facts au 2026-11-28, sans cadre avant comme après). Vérification du 2026-11-28 : simulation sur les 5 411 faces + planches client/Bandai par set et type.
 
 `N` = longueur de `specifiedCost` (1–3) : Bandai imprime `Y Y` → `YY` → `Cost_02` + `{Color}_02_cost{n}`. Frost (`FrostCard.frag`) : Main→Front→Frame(z0)→Middle→**Frame(z2)**→Chara→Frame2→CostNumber. Sans z=2 le perso enterre le nameplate (« entrelacé ») ; sans costRing au-dessus du Middle, les pips aussi.
 

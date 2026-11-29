@@ -9,6 +9,7 @@ import { loadUnityFs } from "@/lib/unity/loadUnityFs";
 import {
   frostCardMaterialFallback,
   frostCatalogueComposeOrder,
+  frostUsesFrame,
   isFrostComposeOrderCurrent,
   parseFrostCardMaterial,
   type FrostCardMaterial,
@@ -45,7 +46,10 @@ describe("frostCatalogueComposeOrder", () => {
     ).toEqual(["picture", "frame", "text", "costRing", "badge"]);
   });
 
-  it("skips frame when Material Card gates _UseFrame off (mono baked chrome)", () => {
+  it("keeps frame when Material Card leaves _UseFrame off without a Middle", () => {
+    // FB01-084 / FB01-030 / FB07-103 : `_Card` est l'illustration nue, le
+    // FrameTex est lié au runtime (Bandai imprime le cadre couleur). Le dump
+    // laisse `_UseFrame: 0` comme `_UseChara` / `_UseCostNumberTex`.
     expect(
       frostCatalogueComposeOrder({
         material: mat({
@@ -57,7 +61,52 @@ describe("frostCatalogueComposeOrder", () => {
         hasCostRing: false,
         hasBadge: false,
       }),
-    ).toEqual(["picture", "text"]);
+    ).toEqual(["picture", "frame", "text"]);
+  });
+
+  it("skips frame on a variant print that does not declare _UseFrame", () => {
+    // FB01-049 PARA EVE7, FB04-129 SUPERPARA, leaders -p1 : la plaque texte
+    // porte son propre encart / cartouche ; un cadre ajouté masque le nom.
+    const variant = mat({
+      frontTex: "FB04-129_SUPERPARA_Card",
+      useFront: true,
+      useFrame: false,
+    });
+    expect(frostUsesFrame(variant, { variantPrint: true })).toBe(false);
+    expect(
+      frostCatalogueComposeOrder({
+        material: variant,
+        variantPrint: true,
+        hasText: true,
+        hasCostRing: true,
+        hasBadge: true,
+        hasFrameTop: true,
+      }),
+    ).toEqual(["picture", "text", "costRing", "badge"]);
+    // Une variante qui déclare son cadre (FB01-049 PARA BST5) le garde.
+    expect(
+      frostUsesFrame({ ...variant, useFrame: true }, { variantPrint: true }),
+    ).toBe(true);
+  });
+
+  it("skips frame on a Front+Middle full-art that gates _UseFrame off", () => {
+    // FS09-03 : Back + Front (Middle), chrome dans les plaques — sans cadre
+    // comme la face Bandai.
+    expect(
+      frostCatalogueComposeOrder({
+        material: mat({
+          frontTex: "FS09-03_Back",
+          middleTex: "FS09-03_Front",
+          useFront: true,
+          showMiddle: true,
+          useFrame: false,
+        }),
+        hasText: true,
+        hasCostRing: false,
+        hasBadge: false,
+        hasFrameTop: true,
+      }),
+    ).toEqual(["picture", "middle", "text"]);
   });
 
   it("stacks Back→Frame→Middle→frameTop→text→costRing→badge", () => {

@@ -65,6 +65,93 @@ describe("isClientFaceExtractCurrent", () => {
     expect(isClientFaceExtractCurrent(base, "front", false, true)).toBe(true);
   });
 
+  it("rejects a flat missing the frame its print expects", () => {
+    // FB01-030 : print de base, cadre runtime retiré entre le 16 et le 28/11.
+    const base = new Set([
+      "art.client.webp",
+      "layer.picture.webp",
+      "layer.text.webp",
+      "layer.picture.dxt5",
+      "layers.s3tc.json",
+      "layers.compose.json",
+    ]);
+    const frameless = ["picture", "text"];
+    expect(
+      isClientFaceExtractCurrent(
+        base,
+        "front",
+        false,
+        false,
+        frameless,
+        undefined,
+        undefined,
+        undefined,
+        true,
+      ),
+    ).toBe(false);
+    // Variante sans cadre déclaré : à jour, pas de recuisson à chaque Sync.
+    expect(
+      isClientFaceExtractCurrent(
+        base,
+        "front",
+        false,
+        false,
+        frameless,
+        undefined,
+        undefined,
+        undefined,
+        false,
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects a variant flat that stacks a frame its print does not declare", () => {
+    const base = new Set([
+      "art.client.webp",
+      "layer.picture.webp",
+      "layer.text.webp",
+      "layer.picture.dxt5",
+      "layers.s3tc.json",
+      "layers.compose.json",
+    ]);
+    const framed = ["picture", "frame", "text"];
+    expect(
+      isClientFaceExtractCurrent(
+        base,
+        "front",
+        false,
+        false,
+        framed,
+        undefined,
+        undefined,
+        undefined,
+        false,
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects a frame plate left on disk when the compose order has no frame", () => {
+    // FS02-15 PARA : full-art Front+Middle sans cadre, mais un layer.frame
+    // d'une extraction antérieure restait servi au WebGL (cadre blanc).
+    const base = new Set([
+      "art.client.webp",
+      "layer.picture.webp",
+      "layer.middle.webp",
+      "layer.text.webp",
+      "layer.picture.dxt5",
+      "layers.s3tc.json",
+      "layers.compose.json",
+    ]);
+    const order = ["picture", "middle", "text"];
+    expect(isClientFaceExtractCurrent(base, "front", false, true, order)).toBe(
+      true,
+    );
+    base.add("layer.frame.webp");
+    expect(isClientFaceExtractCurrent(base, "front", false, true, order)).toBe(
+      false,
+    );
+  });
+
   it("requires frameTop.dxt5 when frameTop.webp is present", () => {
     const base = new Set([
       "art.client.webp",

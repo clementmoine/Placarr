@@ -287,10 +287,10 @@ function clientMaterial(
     textures: {
       _MainTex: { role: "art" },
       _FrontTex: { role: "front" },
-      // Catalogue: per-print `layer.middle.webp` via role. Playroom leaves that
-      // reuse Middle for foil plates (pakipaki / championship) keep recipe binds
-      // from holoTextures / effects — those spread after and win when set.
-      ...(catalogue ? { _MiddleTex: { role: "middle" as const } } : {}),
+      // Per-print `layer.middle.webp` via role (catalogue and playroom faces
+      // alike — FS02-15 PARA keeps its character there). Leaves that reuse
+      // Middle for foil plates spread holoTextures / effects after and win.
+      _MiddleTex: { role: "middle" as const },
       _FrameTex: { role: "frame" },
       _CharaTex: { role: "ink" },
       ...holoTextures,
@@ -309,11 +309,10 @@ function clientMaterial(
       _UseFrame2: 0,
       _UseChara: 1,
       _AlphaToMaskAvailable: 0,
-      // Catalogue: Middle plate is per-print (`layer.middle.webp`); missing →
-      // transparent. Playroom keeps the Unity template gate.
-      _ShowMiddleTex: catalogue
-        ? 1
-        : (recipe?.floats._ShowMiddleTex ?? 0),
+      // Middle plate is per-print (`layer.middle.webp`, gated by the print's
+      // own `showMiddle`); missing → transparent. The template gate would
+      // hide the character on playroom faces.
+      _ShowMiddleTex: 1,
     },
     colors: {
       ...DBS_FW_CARD_COLORS,

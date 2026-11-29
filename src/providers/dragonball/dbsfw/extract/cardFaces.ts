@@ -65,9 +65,11 @@ import {
   composeClientFaceRgba,
   resizeClientFaceLayer,
 } from "./composeClientFace";
+import { pruneStaleFramePlates } from "./stalePlates";
 import {
   frostCardMaterialFallback,
   frostCatalogueComposeOrder,
+  frostUsesFrame,
   parseFrostCardMaterial,
   type FrostCardMaterial,
   type FrostCatalogueLayer,
@@ -82,6 +84,8 @@ export type FwFaceExtractStats = {
   written: number;
   skipped: number;
   failed: number;
+  /** Faces whose print expects a FrameTex the frame library lacks. */
+  framesMissing: number;
 };
 
 type DecodedLayer = {
@@ -638,6 +642,10 @@ async function writeCardFaceSides(
     if (langs.length === 0) continue;
     stats.faces += langs.length;
     const expectsMiddle = Boolean(slot.middle);
+    const variantPrint = card.folder !== card.number;
+    const expectsFrame = slot.material
+      ? frostUsesFrame(slot.material, { variantPrint })
+      : true;
     for (const lang of langs) {
       const cardDir = packCardDir(DBS_FW_PACK_ID, {
         set: card.set,
@@ -697,6 +705,7 @@ async function writeCardFaceSides(
             side === "front" ? bakeMode : undefined,
             side === "front" ? layoutId : undefined,
             side === "front" ? toneId : undefined,
+            side === "front" ? expectsFrame : undefined,
           )
         ) {
           stats.skipped += 1;
@@ -771,7 +780,7 @@ async function writeCardFaceSides(
           };
         }
 
-        const useFrame = slot.material?.useFrame ?? true;
+        const useFrame = expectsFrame;
         const frameCard = {
           cardType: facts?.cardType ?? null,
           color: facts?.color ?? null,
@@ -814,11 +823,7 @@ async function writeCardFaceSides(
           }
           const under = chrome?.[FRAME_ARRAY_SLICE_UNDER];
           if (under) {
-            frameSized = await resizeRgba(
-              under,
-              sized.width,
-              sized.height,
-            );
+            frameSized = await resizeRgba(under, sized.width, sized.height);
             await writeLosslessRgbaWebp(
               frameSized,
               sized.width,
@@ -830,11 +835,7 @@ async function writeCardFaceSides(
           // RGBA WebP = foil/debug sidecar; product bake uses frameTop.dxt5.
           const over = chrome?.[FRAME_ARRAY_SLICE_OVER];
           if (over) {
-            frameTopSized = await resizeRgba(
-              over,
-              sized.width,
-              sized.height,
-            );
+            frameTopSized = await resizeRgba(over, sized.width, sized.height);
             await writeLosslessRgbaWebp(
               frameTopSized,
               sized.width,
@@ -842,6 +843,18 @@ async function writeCardFaceSides(
               path.join(cardDirName, layers.frameTop),
             );
           }
+        }
+        if (!useFrame) {
+          // Frameless print: drop chrome a previous pass left behind.
+          pruneStaleFramePlates(cardDirName, layers, {
+            frame: false,
+            frameTop: false,
+            frameS3tc: false,
+            frameTopS3tc: false,
+          });
+        } else if (!frameSized) {
+          // Expected FrameTex not in the library — count it, never silent.
+          stats.framesMissing += 1;
         }
 
         const ring = badgeName
@@ -874,11 +887,7 @@ async function writeCardFaceSides(
           );
         }
 
-        const textSized = await resizeRgba(
-          text,
-          sized.width,
-          sized.height,
-        );
+        const textSized = await resizeRgba(text, sized.width, sized.height);
         await writeLosslessRgbaWebp(
           textSized,
           sized.width,
@@ -912,11 +921,7 @@ async function writeCardFaceSides(
           );
         } else if (badgeSprite) {
           // No BC7 layout atlas — stretch sprite (legacy fallback).
-          badgeSized = await resizeRgba(
-            badgeSprite,
-            sized.width,
-            sized.height,
-          );
+          badgeSized = await resizeRgba(badgeSprite, sized.width, sized.height);
           await writeLosslessRgbaWebp(
             badgeSized,
             sized.width,
@@ -924,11 +929,7 @@ async function writeCardFaceSides(
             path.join(cardDirName, layers.badge),
           );
         } else if (badgeLayout) {
-          badgeSized = await resizeRgba(
-            badgeLayout,
-            sized.width,
-            sized.height,
-          );
+          badgeSized = await resizeRgba(badgeLayout, sized.width, sized.height);
           await writeLosslessRgbaWebp(
             badgeSized,
             sized.width,
@@ -939,6 +940,7 @@ async function writeCardFaceSides(
 
         const order = frostCatalogueComposeOrder({
           material: slot.material,
+          variantPrint,
           hasText: true,
           hasCostRing: ringLayer != null,
           hasBadge: badgeSized != null,
@@ -1122,6 +1124,7 @@ export async function extractFusionWorldCardFaces(opts: {
     faces: 0,
     written: 0,
     skipped: 0,
+    framesMissing: 0,
     failed: 0,
   };
   let done = 0;

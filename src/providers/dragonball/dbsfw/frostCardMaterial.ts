@@ -21,13 +21,7 @@ export const UNITY_TEXTURE2D_CLASS_ID = 28;
 
 /** Catalogue layer kinds driven by the material (+ product inserts). */
 export type FrostCatalogueLayer =
-  | "picture"
-  | "frame"
-  | "middle"
-  | "frameTop"
-  | "text"
-  | "costRing"
-  | "badge";
+  "picture" | "frame" | "middle" | "frameTop" | "text" | "costRing" | "badge";
 
 /**
  * Frost gate → catalogue mapping. FrameTex is a Texture2DArray: z=0 under
@@ -63,7 +57,11 @@ function pairsFromUnityArray(raw: unknown): [string, unknown][] {
   if (!Array.isArray(raw)) return [];
   const out: [string, unknown][] = [];
   for (const item of raw) {
-    if (Array.isArray(item) && item.length >= 2 && typeof item[0] === "string") {
+    if (
+      Array.isArray(item) &&
+      item.length >= 2 &&
+      typeof item[0] === "string"
+    ) {
       out.push([item[0], item[1]]);
     }
   }
@@ -164,6 +162,23 @@ export function parseFrostCardMaterial(
 }
 
 /**
+ * Whether the print wears a FrameTex. The dumped `Card` material leaves
+ * `_UseFrame: 0` on base prints (`*_Card` = bare illustration) because the
+ * game binds FrameTex at runtime, like Chara / CostNumber. Variant prints
+ * (`-p1`, `-para-*`, `-superpara`) carry their own text box in the text
+ * plate and declare `_UseFrame` when they want one; Front+Middle full-arts
+ * keep their chrome in their own plates.
+ */
+export function frostUsesFrame(
+  mat: FrostCardMaterial,
+  opts?: { variantPrint?: boolean },
+): boolean {
+  if (mat.useFrame) return true;
+  if (opts?.variantPrint) return false;
+  return !(mat.showMiddle && mat.middleTex);
+}
+
+/**
  * Build the catalogue flatten order from material gates + available plates.
  *
  * Frost: Front → Frame(z0) → Middle → Frame(z2) → text → costRing → badge.
@@ -171,6 +186,8 @@ export function parseFrostCardMaterial(
  */
 export function frostCatalogueComposeOrder(opts: {
   material: FrostCardMaterial | null;
+  /** Print folder differs from the card number (`-p1`, `-para-*`…). */
+  variantPrint?: boolean;
   hasText: boolean;
   hasCostRing: boolean;
   hasBadge: boolean;
@@ -192,10 +209,11 @@ export function frostCatalogueComposeOrder(opts: {
     return out;
   }
 
+  const frame = frostUsesFrame(mat, { variantPrint: opts.variantPrint });
   if (mat.useFront) push("picture");
-  if (mat.useFrame) push("frame");
+  if (frame) push("frame");
   if (mat.showMiddle && mat.middleTex) push("middle");
-  if (mat.useFrame && opts.hasFrameTop) push("frameTop");
+  if (frame && opts.hasFrameTop) push("frameTop");
   if (opts.hasText || mat.useFrame2 || mat.useChara) push("text");
   if (opts.hasCostRing) push("costRing");
   if (opts.hasBadge || mat.useCostNumber) push("badge");
@@ -223,7 +241,9 @@ export function isFrostComposeOrderCurrent(
 }
 
 /** Fallback when the bundle has no Card material (name-heuristic picture). */
-export function frostCardMaterialFallback(pictureName: string): FrostCardMaterial {
+export function frostCardMaterialFallback(
+  pictureName: string,
+): FrostCardMaterial {
   return {
     frontTex: pictureName || null,
     middleTex: null,

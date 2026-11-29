@@ -476,6 +476,8 @@ export function isClientFaceExtractCurrent(
   layout?: string | null,
   /** When provided, must match {@link CLIENT_FACE_TONE_ID} (srgb-linear). */
   tone?: string | null,
+  /** The print wears a FrameTex (`frostUsesFrame`) — order must stack it. */
+  expectsFrame?: boolean,
 ): boolean {
   const face = DBS_FW_CLIENT_FACE_FILES[side];
   const layers = DBS_FW_CLIENT_LAYER_FILES[side];
@@ -486,6 +488,23 @@ export function isClientFaceExtractCurrent(
   if (expectsMiddle && !basenames.has(layers.middle)) return false;
   if (expectsCostRing && !basenames.has(layers.costRing)) return false;
   if (expectsCostRing && !basenames.has(layers.badge)) return false;
+  // Runtime FrameTex dropped (2026-11-16 → 11-28 base prints): rebake.
+  if (
+    expectsFrame !== undefined &&
+    composeOrder &&
+    composeOrder.includes("frame") !== expectsFrame
+  ) {
+    return false;
+  }
+  // Frameless print (no `frame` in the order) must not keep a frame plate
+  // from an older pass — WebGL would paint it over the illustration.
+  if (
+    composeOrder &&
+    !composeOrder.includes("frame") &&
+    (basenames.has(layers.frame) || basenames.has(layers.frameTop))
+  ) {
+    return false;
+  }
   // Footer chrome must be raw S3TC too — CPU WebP frameTop = tramage seam.
   if (basenames.has(layers.frameTop) && !basenames.has(layers.frameTopS3tc)) {
     return false;

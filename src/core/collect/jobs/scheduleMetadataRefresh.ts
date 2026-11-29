@@ -21,6 +21,7 @@ export type ScheduleItemMetadataRefreshInput = {
   preserveUserCover?: boolean;
   bypassMetadataCache?: boolean;
   forceRefresh?: boolean;
+  discoverAllEligibleProviders?: boolean;
   userId?: string | null;
 };
 
@@ -86,6 +87,7 @@ function toMetadataRefreshPayload(
     preserveUserCover: input.preserveUserCover,
     bypassMetadataCache: input.bypassMetadataCache,
     forceRefresh: input.forceRefresh,
+    discoverAllEligibleProviders: input.discoverAllEligibleProviders,
     generation,
   };
 }

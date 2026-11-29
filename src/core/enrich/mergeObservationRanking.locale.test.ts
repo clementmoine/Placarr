@@ -25,6 +25,7 @@ function asReferenceRecord(
       imageRole: "cover_front",
       factRole: "structured_fact",
       externalIdRole: "provider_record_id",
+      evidenceSignals: ["structured_data"],
       language: "unknown",
     }),
   };

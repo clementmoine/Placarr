@@ -284,6 +284,10 @@ export async function executeMetadataRefreshJob(
       true,
       payload.shelfName,
       adopted,
+      {
+        discoverAllEligibleProviders:
+          payload.discoverAllEligibleProviders ?? false,
+      },
     );
     stored = Boolean(result);
     if (adopted.signal.aborted && !stored) {

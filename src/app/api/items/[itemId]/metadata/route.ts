@@ -71,6 +71,7 @@ export async function POST(
             Boolean(item.imageUrl && item.imageUrl.startsWith("http")),
           bypassMetadataCache: true,
           forceRefresh: true,
+          discoverAllEligibleProviders: true,
         });
 
       const refreshedItem = await prisma.item.findUnique({

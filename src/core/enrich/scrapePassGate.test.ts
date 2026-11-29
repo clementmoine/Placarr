@@ -172,6 +172,18 @@ describe("apiProvidersForMetadataPass", () => {
     ).toEqual([]);
   });
 
+  it("discovers all API providers on an explicit refresh despite a complete seed", () => {
+    expect(
+      apiProvidersForMetadataPass({
+        type: "games",
+        activeResults: [completeGame],
+        candidateApiProviderIds: ["igdb", "screenscraper", "launchbox"],
+        discoverAllEligibleProviders: true,
+        hasCapability,
+      }),
+    ).toEqual(["igdb", "screenscraper", "launchbox"]);
+  });
+
   it("keeps local_catalog packs for the printKey game even when the seed looks complete", () => {
     expect(
       apiProvidersForMetadataPass({
@@ -233,6 +245,19 @@ describe("scrapeProvidersForMetadataPass", () => {
         hasCapability,
       }),
     ).toEqual([]);
+  });
+
+  it("discovers all scrape providers on explicit refresh, even during light refresh", () => {
+    expect(
+      scrapeProvidersForMetadataPass({
+        type: "games",
+        activeResults: [completeGame],
+        candidateScrapeProviderIds: ["pricecharting", "howlongtobeat"],
+        lightRefresh: true,
+        discoverAllEligibleProviders: true,
+        hasCapability,
+      }),
+    ).toEqual(["pricecharting", "howlongtobeat"]);
   });
 
   it("still seeks all book scrapes when only a secondary API cover exists", () => {

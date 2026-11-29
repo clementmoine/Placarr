@@ -55,6 +55,39 @@ describe("fetchMetadataByType generic routing", () => {
     ).toBe(true);
   });
 
+  it("discovers providers on manual refresh even when the seeded game is complete", async () => {
+    await fetchMetadataByType(
+      "Professeur Layton et la Boîte de Pandore",
+      "games",
+      undefined,
+      "ds",
+      {
+        seededActiveResults: [
+          {
+            title: "Professeur Layton et la Boîte de Pandore",
+            imageUrl: "https://example.com/cover.jpg",
+            description:
+              "Le professeur Layton revient pour une nouvelle enquête.",
+            attachments: [
+              {
+                type: "screenshot",
+                url: "https://example.com/screenshot.jpg",
+                source: "hdjv",
+              },
+            ],
+          },
+        ],
+        existingScrapeProviderIds: ["hdjv"],
+        lightRefresh: true,
+        discoverAllEligibleProviders: true,
+      },
+    );
+
+    expect(
+      mockResolve.mock.calls.some((call) => call[1] === "screenscraper"),
+    ).toBe(true);
+  });
+
   it("ecarte les providers fuzzy non alignes avec le nom original", async () => {
     mockResolve.mockImplementation(async (_ctx, id) => {
       if (id === "openlibrary") {
@@ -784,6 +817,10 @@ describe("fetchMetadataByType generic routing", () => {
       "Professor Layton and the Diabolical Box",
     );
     expect(order.indexOf("launchbox")).toBeLessThan(order.indexOf("rawg"));
+    // …et la cherchent : le titre appris s'ajoute aux requêtes, après le nom.
+    const queries = rawgCall![0]?.lookupQueries ?? [];
+    expect(queries[0]).toContain("Professeur Layton");
+    expect(queries).toContain("Professor Layton and the Diabolical Box");
   });
 
   it("passes romChecksums on the initial Pass1 adapter context", async () => {

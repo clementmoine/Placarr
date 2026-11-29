@@ -647,7 +647,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //      voisin passait au hasard des lettres).
 // v49: titre fusionné — parmi les titres régionaux, la locale préférée passe
 //      avant le « consensus » de ressemblance (l'italien gagnait sur le FR).
-export const BARCODE_CACHE_VERSION = "canonical-v49";
+// v50: titres appris de la passe 0 ajoutés aux requêtes de toutes les sources ;
+//      description d'une autre langue = capacité manquante ; PrestaShop lit la
+//      description longue ; ScreenScraper signale un refus d'identifiants.
+export const BARCODE_CACHE_VERSION = "canonical-v50";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

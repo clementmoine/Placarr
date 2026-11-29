@@ -44,4 +44,32 @@ describe("itemMetadataResetPatch", () => {
       }),
     ).toEqual({ metadataId: null });
   });
+
+  it("drops a local copy of a source image, not just remote URLs", () => {
+    // Les jaquettes des sources sont copiées dans /uploads : une telle copie
+    // gardée après reset devenait une image « Perso » prise pour un choix.
+    expect(
+      itemMetadataResetPatch(
+        {
+          imageUrl: "/uploads/provider-cover.webp",
+          backgroundImageUrl: null,
+          coverMode: null,
+        },
+        [{ url: "/uploads/provider-cover.webp", source: "steamgriddb" }],
+      ),
+    ).toEqual({ metadataId: null, imageUrl: null, coverMode: null });
+  });
+
+  it("keeps a local image the user uploaded", () => {
+    expect(
+      itemMetadataResetPatch(
+        {
+          imageUrl: "/uploads/my-photo.webp",
+          backgroundImageUrl: null,
+          coverMode: null,
+        },
+        [{ url: "/uploads/my-photo.webp", source: "user" }],
+      ),
+    ).toEqual({ metadataId: null });
+  });
 });

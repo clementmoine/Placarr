@@ -652,7 +652,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //      description longue ; ScreenScraper signale un refus d'identifiants.
 // v51: les sources muettes après la passe API sont relancées avec les titres
 //      appris des résultats alignés (titre canonique d'un jeu demandé en FR).
-export const BARCODE_CACHE_VERSION = "canonical-v51";
+// v52: la galerie garde les images des sources acceptées via les noms du
+//      code-barres ; les catalogues locaux muets sont relancés aussi.
+export const BARCODE_CACHE_VERSION = "canonical-v52";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

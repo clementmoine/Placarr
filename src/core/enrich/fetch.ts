@@ -466,7 +466,11 @@ export async function fetchMetadata(
         acceptedRemote,
         triedQueries,
       );
-      const silentIds = remoteIds.filter((id) => !byProvider.get(id));
+      // Catalogues locaux compris : ils ne connaissent souvent l'objet que
+      // sous son titre canonique (« Flash Focus » pour « Gym des Yeux »).
+      const silentIds = [...localIds, ...remoteIds].filter(
+        (id) => !byProvider.get(id),
+      );
       if (learnedFromRemote.length > 0 && silentIds.length > 0) {
         throwIfAborted(options?.signal);
         const learnedMatch = matchInputsFromMetadataResults(acceptedRemote);
@@ -1167,6 +1171,7 @@ async function buildMergedMetadataFromByProvider(input: {
     requestedPlatformKey: resolvedPlatform,
     requestedTitle: name,
     itemBarcode: cleanedBarcode || barcode,
+    galleryAlignmentNames: alignmentNames,
   });
 
   let finalMerged = merged;

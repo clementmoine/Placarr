@@ -205,6 +205,8 @@ function providerMetadataAlignsForGallery(
   requestedTitle: string | null | undefined,
   metadata: MetadataResult,
   shelfType?: string | null,
+  /** Autres noms qui ont fait accepter le résultat (code-barres scanné…). */
+  extraAlignmentNames: readonly string[] = [],
 ): boolean {
   const requested = requestedTitle?.trim();
   if (!requested) return true;
@@ -224,6 +226,7 @@ function providerMetadataAlignsForGallery(
   const alignmentNames = [
     requested,
     ...buildEditionPhraseEquivalentVariants(requested),
+    ...extraAlignmentNames.filter((name) => name.trim()),
   ];
   // Use aliases + regionalTitles too — LaunchBox often keeps the EN primary
   // title while the FR shelf name only appears as an alternate (Oddworld,
@@ -302,6 +305,12 @@ export function mergeMetadata(
     requestedPlatformKey?: string | null;
     requestedTitle?: string | null;
     itemBarcode?: string | null;
+    /**
+     * Les noms qui ont servi à accepter les résultats (titre demandé + noms du
+     * code-barres scanné). Sans eux, une source acceptée grâce au code-barres
+     * gardait son titre et sa description mais perdait toutes ses images.
+     */
+    galleryAlignmentNames?: readonly string[];
   } = {},
 ): MetadataResult {
   const activeResults = withoutSecondaryBookCoverSources(
@@ -416,6 +425,7 @@ export function mergeMetadata(
           options.requestedTitle,
           result.metadata,
           mediaType,
+          options.galleryAlignmentNames,
         ),
       )
     : orderedResults;

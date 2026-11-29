@@ -836,6 +836,11 @@ describe("fetchMetadataByType generic routing", () => {
           aliases: [fr],
         } as MetadataResult;
       }
+      if (id === "launchbox") {
+        return (ctx.lookupQueries ?? []).includes(en)
+          ? ({ title: en } as MetadataResult)
+          : null;
+      }
       if (id === "screenscraper") {
         return (ctx.lookupQueries ?? []).includes(en)
           ? ({
@@ -852,6 +857,13 @@ describe("fetchMetadataByType generic routing", () => {
     const ssCalls = mockResolve.mock.calls.filter(
       (call) => call[1] === "screenscraper",
     );
+    // Le catalogue local muet est relancé lui aussi.
+    const lbCalls = mockResolve.mock.calls.filter(
+      (call) => call[1] === "launchbox",
+    );
+    expect(
+      lbCalls.some((call) => (call[0]?.lookupQueries ?? []).includes(en)),
+    ).toBe(true);
     // Premier essai (nom FR), puis la relance avec le titre appris.
     expect(ssCalls.length).toBeGreaterThanOrEqual(2);
     expect(ssCalls[0]![0]?.lookupQueries).not.toContain(en);

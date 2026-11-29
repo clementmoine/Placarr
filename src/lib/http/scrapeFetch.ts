@@ -7,12 +7,15 @@ import {
 } from "@/lib/http/challengeSolver";
 import {
   circuitAllowsRequest,
+  circuitRetryAfterMs,
+  circuitStateOf,
   recordCircuitFailure,
   recordCircuitSuccess,
 } from "@/lib/http/circuitBreaker";
 import { hostKeyOf } from "@/lib/http/hostLimiter";
 import { httpGet } from "@/lib/http/httpClient";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
+import { noteHostCut } from "@/lib/http/syncResume";
 import { yieldToEventLoop } from "@/lib/async";
 
 export type ScrapeFetchResponse = {
@@ -172,6 +175,11 @@ export async function fetchGetWithFlareFallback(
     };
   }
 
+  // Ni le direct ni le solver ne passent, et l'hôte nous bloque (circuit
+  // ouvert) : la Sync en cours reprendra quand le circuit rouvre.
+  if (circuitStateOf(host) === "open") {
+    noteHostCut(host, circuitRetryAfterMs(host));
+  }
   return {
     status: directStatus,
     data: directData,

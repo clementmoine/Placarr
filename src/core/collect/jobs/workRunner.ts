@@ -8,6 +8,7 @@ import {
 } from "@/core/collect/jobs/metadataRefreshSession";
 import {
   BACKGROUND_WORK_KIND,
+  BACKGROUND_WORK_STATUS,
   enqueueBackgroundWorkJob,
   isBackgroundWorkJobCancelled,
   mergeBackgroundWorkJobPayload,
@@ -20,6 +21,11 @@ import {
   type PriceRefreshJobPayload,
 } from "@/core/collect/jobs/workQueue";
 import { runCancellableJob } from "@/core/collect/jobs/jobCancellation";
+import {
+  planCatalogSyncResume,
+  runWithCatalogSyncResumeScope,
+  type CatalogSyncResume,
+} from "@/core/collect/jobs/syncResume";
 import {
   BackgroundWorkAbandonedError,
   BackgroundWorkInterruptedError,
@@ -508,12 +514,21 @@ export async function executeBackgroundWorkJob(
         signal,
       });
       throwIfJobAborted(signal);
-      await mdl.catalog!.refresh({
-        ...catalogRefreshOptsFromPayload(catalogPayload),
-        signal,
-      });
+      const { resume } = await runWithCatalogSyncResumeScope(() =>
+        mdl.catalog!.refresh({
+          ...catalogRefreshOptsFromPayload(catalogPayload),
+          signal,
+        }),
+      );
       // Annulé pendant la dernière étape : pas de propagation d'une Sync à moitié.
       throwIfJobAborted(signal);
+      await enqueueCatalogSyncResume({
+        jobId: job.id,
+        userId: job.userId,
+        providerId,
+        payload: catalogPayload,
+        resume,
+      });
       // Corpus densified → soft-refresh shelf items sharing those printKeys.
       const { enqueuePrintCatalogPropagate } =
         await import("@/core/collect/jobs/printCatalogPropagate");
@@ -772,4 +787,55 @@ async function executeFoilExtractJob(
   } finally {
     clearInterval(heartbeat);
   }
+}
+
+/**
+ * Une étape coupée par un hôte a demandé une reprise : la même Sync revient
+ * dans la file pour l'heure où l'hôte rouvre. Une seule à la fois par
+ * provider — une Sync déjà en attente (clic admin, reprise précédente) suffit.
+ */
+async function enqueueCatalogSyncResume(input: {
+  jobId: string;
+  userId: string | null;
+  providerId: string;
+  payload: Record<string, unknown>;
+  resume: CatalogSyncResume | null;
+}): Promise<void> {
+  if (!input.resume) return;
+  const plan = planCatalogSyncResume({
+    payload: input.payload,
+    resume: input.resume,
+  });
+  if (!plan) {
+    console.warn(
+      `[catalogProviderSync] ${input.providerId}: reprise abandonnée après ` +
+        `${String(input.payload.resumeAttempt ?? 0)} tentative(s) — ${input.resume.reasons.join(" ; ")}`,
+    );
+    return;
+  }
+  const waiting = await prisma.backgroundWorkJob.findFirst({
+    where: {
+      id: { not: input.jobId },
+      kind: BACKGROUND_WORK_KIND.catalogProviderSync,
+      status: BACKGROUND_WORK_STATUS.pending,
+      payload: { path: ["providerId"], equals: input.providerId },
+    },
+    select: { id: true },
+  });
+  if (waiting) {
+    console.log(
+      `[catalogProviderSync] ${input.providerId}: reprise inutile, une Sync attend déjà (${waiting.id})`,
+    );
+    return;
+  }
+  await enqueueBackgroundWorkJob({
+    kind: BACKGROUND_WORK_KIND.catalogProviderSync,
+    payload: plan.payload as Prisma.InputJsonValue,
+    userId: input.userId,
+    runAfter: plan.runAfter,
+  });
+  console.log(
+    `[catalogProviderSync] ${input.providerId}: reprise programmée à ` +
+      `${plan.runAfter.toISOString()} (tentative ${String(plan.payload.resumeAttempt)}) — ${input.resume.reasons.join(" ; ")}`,
+  );
 }

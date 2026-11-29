@@ -7,6 +7,7 @@ vi.mock("axios", () => ({
 import axios from "axios";
 
 import {
+  apiCircuitOpen,
   HTTP_DEFAULT_TIMEOUT_MS,
   HTTP_DEFAULT_USER_AGENT,
   httpClientStats,
@@ -17,6 +18,7 @@ import { setChallengeSolver } from "./challengeSolver";
 import { resetHostLimiterForTests } from "./hostLimiter";
 import { resetCircuitBreakersForTests } from "./circuitBreaker";
 import { setCircuitPersistenceRoot } from "./circuitPersistence";
+import { runWithSyncResumeScope, withSyncStep } from "./syncResume";
 
 const mockedGet = vi.mocked(axios.get);
 
@@ -472,6 +474,33 @@ describe("httpGet — résilience par défaut", () => {
     ).resolves.toMatchObject({ data: "fine" });
   });
 
+  it("apiCircuitOpen ne fait que lire : en half-open, la sonde reste à la vraie requête", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      mockedGet.mockRejectedValue(httpError(503));
+      for (let i = 0; i < 5; i += 1) {
+        await expect(
+          httpGet(`https://cdn.test/${i}`, { minIntervalMs: 0, retries: 1 }),
+        ).rejects.toThrow("HTTP 503");
+      }
+      expect(apiCircuitOpen("https://cdn.test/x")).toBe(true);
+
+      // Cooldown passé : half-open. Une boucle de masse vérifie avant chaque
+      // téléchargement — ces lectures ne doivent pas prendre la sonde.
+      vi.setSystemTime(Date.now() + 24 * 60 * 60_000);
+      expect(apiCircuitOpen("https://cdn.test/x")).toBe(false);
+      expect(apiCircuitOpen("https://cdn.test/x")).toBe(false);
+
+      mockedGet.mockResolvedValueOnce(response("face"));
+      await expect(
+        httpGet("https://cdn.test/probe", { minIntervalMs: 0, retries: 1 }),
+      ).resolves.toMatchObject({ data: "face" });
+      expect(apiCircuitOpen("https://cdn.test/y")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("PLACARR_HTTP_RESILIENCE=off (rejeu déterministe) : ni rejeu ni circuit", async () => {
     vi.stubEnv("PLACARR_HTTP_RESILIENCE", "off");
     try {
@@ -510,6 +539,57 @@ describe("httpGet — résilience par défaut", () => {
     await expect(
       httpGet("https://flaky.test/last", { minIntervalMs: 0 }),
     ).resolves.toMatchObject({ data: "still closed" });
+  });
+
+  it("note l'hôte coupé pour la Sync en cours : elle reprendra à sa réouverture", async () => {
+    mockedGet.mockRejectedValue(httpError(503));
+    const { resume } = await runWithSyncResumeScope(() =>
+      withSyncStep("faces", async () => {
+        for (let i = 0; i < 6; i += 1) {
+          await httpGet(`https://cut.test/${i}`, {
+            minIntervalMs: 0,
+            retries: 1,
+          }).catch(() => null);
+        }
+      }),
+    );
+    expect(resume?.only).toEqual(["faces"]);
+    expect(resume?.reasons).toEqual(["cut.test coupé (faces)"]);
+    // Premier palier du circuit : 2 min.
+    expect(resume?.afterMs).toBeGreaterThan(60_000);
+    expect(resume?.afterMs).toBeLessThanOrEqual(2 * 60_000);
+  });
+
+  it("ne note rien quand le host répond, même en erreur franche", async () => {
+    mockedGet.mockRejectedValue(httpError(404));
+    const { resume } = await runWithSyncResumeScope(async () => {
+      for (let i = 0; i < 6; i += 1) {
+        await httpGet(`https://alive.test/${i}`, { minIntervalMs: 0 }).catch(
+          () => null,
+        );
+      }
+    });
+    expect(resume).toBeNull();
+  });
+
+  it("une page anti-bot en 503 n'est pas une panne du host : ni rejeu ni circuit", async () => {
+    const challenge = Object.assign(new Error("HTTP 503"), {
+      isAxiosError: true,
+      response: {
+        status: 503,
+        headers: {},
+        data: "<html><title>Just a moment...</title></html>",
+      },
+    });
+    mockedGet.mockRejectedValue(challenge);
+    for (let i = 0; i < 6; i += 1) {
+      await expect(
+        httpGet(`https://guarded.test/${i}`, { minIntervalMs: 0 }),
+      ).rejects.toThrow("HTTP 503");
+    }
+    // Un seul appel par requête (pas de rejeu), et le host reste ouvert.
+    expect(mockedGet).toHaveBeenCalledTimes(6);
+    expect(apiCircuitOpen("https://guarded.test/x")).toBe(false);
   });
 
   it("laisse le profil `scrape` à son propre circuit (scrapeFetch)", async () => {

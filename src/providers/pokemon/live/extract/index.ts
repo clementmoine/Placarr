@@ -874,10 +874,16 @@ export async function runUpdate(
     try {
       const { runPokemonPaperFacesHarvest } =
         await import("@/providers/pokemon/tcgdex/scrape/paperFacesHarvest");
-      const paper = await runPokemonPaperFacesHarvest({
-        force: Boolean((opts as { forcePaperFaces?: boolean }).forcePaperFaces),
-        rebuildIndex: false,
-      });
+      const { withSyncStep } = await import("@/lib/http/syncResume");
+      // Étape déclarée : un hôte coupé ici ne fait rejouer que `paper-faces`.
+      const paper = await withSyncStep("paper-faces", () =>
+        runPokemonPaperFacesHarvest({
+          force: Boolean(
+            (opts as { forcePaperFaces?: boolean }).forcePaperFaces,
+          ),
+          rebuildIndex: false,
+        }),
+      );
       (summary as { paperFaces?: unknown }).paperFaces = paper;
     } catch (err) {
       console.warn(

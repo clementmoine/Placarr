@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
   refresh: vi.fn(),
   ensurePackClient: vi.fn(),
   enqueuePrintCatalogPropagate: vi.fn(),
+  enqueue: vi.fn(),
+  findWaiting: vi.fn(),
 }));
 
 vi.mock("@/core/collect/jobs/workQueue", () => ({
@@ -26,14 +28,17 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
     catalogueExtract: "foilExtract",
     apkStoreFetch: "apkStoreFetch",
   },
-  enqueueBackgroundWorkJob: vi.fn(),
+  BACKGROUND_WORK_STATUS: { pending: "pending", running: "running" },
+  enqueueBackgroundWorkJob: h.enqueue,
   isBackgroundWorkJobCancelled: vi.fn(async () => h.cancelled),
   touchBackgroundWorkJobLock: vi.fn(async () => true),
   mergeBackgroundWorkJobPayload: vi.fn(async () => undefined),
   mergeCatalogueExtractCompletedStep: vi.fn(async () => undefined),
 }));
 
-vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { backgroundWorkJob: { findFirst: h.findWaiting } },
+}));
 
 vi.mock("@/core/catalog/catalog", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -55,6 +60,7 @@ vi.mock("@/core/collect/jobs/printCatalogPropagate", () => ({
   enqueuePrintCatalogPropagate: h.enqueuePrintCatalogPropagate,
 }));
 
+import { noteHostCut, withSyncStep } from "@/lib/http/syncResume";
 import { isBackgroundWorkInterruptedError } from "./workJobOutcome";
 import { executeBackgroundWorkJob } from "./workRunner";
 import type { BackgroundWorkJobRow } from "./workQueue";
@@ -94,6 +100,8 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
     h.refresh.mockReset();
     h.ensurePackClient.mockReset().mockResolvedValue({ status: "none" });
     h.enqueuePrintCatalogPropagate.mockReset().mockResolvedValue(0);
+    h.enqueue.mockReset().mockResolvedValue({ id: "job-resume" });
+    h.findWaiting.mockReset().mockResolvedValue(null);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -128,5 +136,44 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
     outer.abort(new Error("drain deadline"));
     const error = await run.catch((e: unknown) => e);
     expect(isBackgroundWorkInterruptedError(error)).toBe(true);
+  });
+
+  it("queues the same Sync for when a cut-off host reopens", async () => {
+    // La couche réseau note l'hôte coupé ; le provider n'appelle rien.
+    h.refresh.mockImplementation(() =>
+      withSyncStep("faces", async () => noteHostCut("cdn.test", 15 * 60_000)),
+    );
+    const started = Date.now();
+    await executeBackgroundWorkJob(job);
+    expect(h.enqueue).toHaveBeenCalledTimes(1);
+    const queued = h.enqueue.mock.calls[0]?.[0] as {
+      kind: string;
+      payload: Record<string, unknown>;
+      runAfter: Date;
+    };
+    expect(queued.kind).toBe("catalogProviderSync");
+    expect(queued.payload).toEqual({
+      providerId: "testpack",
+      only: ["faces"],
+      auto: true,
+      resumeAttempt: 1,
+    });
+    expect(queued.runAfter.getTime()).toBeGreaterThanOrEqual(
+      started + 15 * 60_000,
+    );
+  });
+
+  it("does not stack a resume on a Sync already waiting", async () => {
+    h.findWaiting.mockResolvedValue({ id: "job-admin" });
+    h.refresh.mockImplementation(async () => noteHostCut("cdn.test", 0));
+    await executeBackgroundWorkJob(job);
+    expect(h.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("queues nothing when no step asked for a resume", async () => {
+    h.refresh.mockResolvedValue(undefined);
+    await executeBackgroundWorkJob(job);
+    expect(h.enqueue).not.toHaveBeenCalled();
+    expect(h.findWaiting).not.toHaveBeenCalled();
   });
 });

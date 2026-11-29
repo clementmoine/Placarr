@@ -606,3 +606,42 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   explicites à `scrapeFetch` (duplication et oublis futurs) ; rejouer tout 403
   sans signature de challenge (risque d'envoyer des refus d'authentification
   aux URLs/API au sidecar).
+
+## ADR-028 — Une Sync coupée par un hôte se reprend d'elle-même, depuis la couche réseau
+
+- **Date** : 2026-11-29
+- **Statut** : Accepté
+- **Contexte** : rejeu, limiteur, circuit par hôte (ADR-024) et fallback
+  Byparr (ADR-027) sont automatiques dans `@/lib/http`. La suite ne l'était
+  pas : une étape de Sync qui s'arrêtait sur un circuit ouvert (miroir TCGdex,
+  `e8f212d6`) annonçait « reprise à la prochaine Sync », et rien ne relançait
+  cette Sync sans clic admin. Une page anti-bot servie en 503 comptait en plus
+  comme une panne : rejouée, elle poussait le circuit d'un hôte que Byparr
+  savait passer.
+- **Décision** :
+  1. La couche réseau note l'hôte coupé pendant une Sync
+     (`src/lib/http/syncResume.ts`, AsyncLocalStorage comme `jobAbort`). C'est
+     fait quand le circuit d'API s'ouvre ou refuse une requête (`httpClient`)
+     et quand ni le direct ni le solver ne passent un hôte bloqué
+     (`scrapeFetch`). La note garde le délai de réouverture. Hors d'une Sync,
+     rien n'est noté.
+  2. Le worker exécute `catalog.refresh` dans cette portée. À la fin, s'il y a
+     une note, il remet la même Sync dans la file
+     (`core/collect/jobs/syncResume.ts`) : `runAfter` = réouverture + 30 s,
+     `auto`, `resumeAttempt` (6 au plus), et rien si une Sync de ce provider
+     attend déjà.
+  3. Une étape de pack peut se déclarer (`withSyncStep("paper-faces", …)`) :
+     la reprise passe alors `only` sur les étapes coupées. Une étape non
+     déclarée fait reprendre la Sync entière.
+  4. `isTransientHttpError` exclut les pages anti-bot reconnues : pas de rejeu,
+     pas de point de circuit. Le fallback challenge s'en charge.
+- **Conséquences** : un provider n'appelle rien. Tout ce qui passe par
+  `@/lib/http` profite de la reprise. Les exemptions assumées restent hors de
+  ce filet : le CDN UnityFS de TCG Live (`pokemon/live/cdn`, exemption ESLint)
+  et les téléchargements d'APK (`lib/admin/apkStoreFetch`, axios direct).
+  Gardes : `syncResume.test.ts` (lib et core), `httpClient.test.ts`,
+  `scrapeFetch.test.ts`, `workRunner.cancel.test.ts`.
+- **Alternatives écartées** : la reprise demandée par chaque étape (c'était le
+  premier jet, sur le seul miroir TCGdex : tous les autres providers l'auraient
+  oubliée) ; ouvrir la reprise dès qu'un circuit `scrape` s'ouvre (Byparr passe
+  souvent : on aurait relancé des Syncs complètes pour rien).

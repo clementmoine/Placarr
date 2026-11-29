@@ -12,6 +12,7 @@ vi.mock("@/lib/http/flareSolverr", () => ({
 import { flareSolverrRequestGet } from "@/lib/http/flareSolverr";
 import { resetCircuitBreakersForTests } from "@/lib/http/circuitBreaker";
 import { resetHostLimiterForTests } from "@/lib/http/hostLimiter";
+import { runWithSyncResumeScope } from "@/lib/http/syncResume";
 import { fetchGetWithFlareFallback, scrapeAccessBlocked } from "./scrapeFetch";
 
 const mockedGet = vi.mocked(axios.get);
@@ -130,6 +131,25 @@ describe("fetchGetWithFlareFallback", () => {
     expect(second.viaFlareSolverr).toBe(true);
     expect(mockedGet).toHaveBeenCalledTimes(1);
     expect(mockedFlare).toHaveBeenCalledTimes(2);
+  });
+
+  it("notes the cut host for the running Sync when the solver cannot pass either", async () => {
+    mockedGet.mockResolvedValueOnce({ status: 403, data: "Forbidden" });
+    mockedFlare.mockResolvedValue(null);
+    const { resume } = await runWithSyncResumeScope(() =>
+      fetchGetWithFlareFallback("https://banned.test/a"),
+    );
+    expect(resume?.reasons).toEqual(["banned.test coupé"]);
+    expect(resume?.afterMs).toBeGreaterThan(0);
+  });
+
+  it("notes nothing when the solver gets through the blocked host", async () => {
+    mockedGet.mockResolvedValueOnce({ status: 403, data: "Forbidden" });
+    mockedFlare.mockResolvedValue("<html><body>ok</body></html>");
+    const { resume } = await runWithSyncResumeScope(() =>
+      fetchGetWithFlareFallback("https://solved.test/a"),
+    );
+    expect(resume).toBeNull();
   });
 
   it("does not open the breaker on an honest miss (404)", async () => {

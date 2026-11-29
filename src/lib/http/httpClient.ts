@@ -23,6 +23,7 @@ import axios, {
 import {
   circuitAllowsRequest,
   circuitRetryAfterMs,
+  circuitStateOf,
   recordCircuitFailure,
   recordCircuitSuccess,
 } from "@/lib/http/circuitBreaker";
@@ -37,6 +38,7 @@ import {
   type HostLimiterProfile,
 } from "@/lib/http/hostLimiter";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
+import { noteHostCut } from "@/lib/http/syncResume";
 
 /** Third-party JSON object whose members the caller narrows itself. */
 export type JsonObject = { [key: string]: unknown };
@@ -116,6 +118,12 @@ export function isTransientHttpError(error: unknown): boolean {
   if (e.name === "AbortError" || e.name === "CanceledError") return false;
   if (e.code === "ERR_CANCELED" || e.code === CIRCUIT_OPEN_CODE) return false;
   if (!e.isAxiosError) return false;
+  // Une page anti-bot (même servie en 503) n'est pas une panne : le host
+  // répond, il demande un navigateur. Pas de rejeu, pas de circuit — le
+  // fallback challenge s'en charge.
+  if (isChallengePage((e.response as { data?: unknown } | undefined)?.data)) {
+    return false;
+  }
   const status = e.response?.status;
   if (status == null) return true;
   return status >= 500 && status < 600;
@@ -192,6 +200,7 @@ async function withApiCircuit<T>(
   if (profile === "scrape" || httpResilienceOff()) return fn();
   const key = `api:${hostKeyOf(url)}`;
   if (apiOpened.has(key) && !circuitAllowsRequest(key)) {
+    noteHostCut(hostKeyOf(url), circuitRetryAfterMs(key));
     throw circuitOpenError(url, key);
   }
   try {
@@ -199,7 +208,7 @@ async function withApiCircuit<T>(
     noteApiAlive(key);
     return result;
   } catch (error) {
-    if (isTransientHttpError(error)) noteApiFailure(key);
+    if (isTransientHttpError(error)) noteApiFailure(key, url);
     else if ((error as { response?: unknown })?.response) noteApiAlive(key);
     throw error;
   }
@@ -212,7 +221,9 @@ async function withApiCircuit<T>(
 export function apiCircuitOpen(url: string): boolean {
   if (httpResilienceOff()) return false;
   const key = `api:${hostKeyOf(url)}`;
-  return apiOpened.has(key) && !circuitAllowsRequest(key);
+  // Lecture seule : `circuitAllowsRequest` prendrait la sonde half-open, et
+  // la vraie requête qui suit serait refusée sans jamais refermer le circuit.
+  return apiOpened.has(key) && circuitStateOf(key) === "open";
 }
 
 function noteApiAlive(key: string): void {
@@ -220,10 +231,10 @@ function noteApiAlive(key: string): void {
   if (apiOpened.delete(key)) recordCircuitSuccess(key);
 }
 
-function noteApiFailure(key: string): void {
+function noteApiFailure(key: string, url: string): void {
   // Sonde half-open ratée : le circuit se rouvre au palier suivant.
   if (apiOpened.has(key)) {
-    recordCircuitFailure(key);
+    openApiCircuit(key, url);
     return;
   }
   const failures = (apiFailures.get(key) ?? 0) + 1;
@@ -233,7 +244,17 @@ function noteApiFailure(key: string): void {
   }
   apiFailures.delete(key);
   apiOpened.add(key);
-  recordCircuitFailure(key);
+  openApiCircuit(key, url);
+}
+
+/**
+ * Ouvre (ou rouvre) le circuit et le signale à la Sync en cours : elle se
+ * remettra dans la file pour l'heure de réouverture, sans que le provider ait
+ * rien à faire.
+ */
+function openApiCircuit(key: string, url: string): void {
+  const { until } = recordCircuitFailure(key);
+  noteHostCut(hostKeyOf(url), until - Date.now());
 }
 
 type InFlight = {

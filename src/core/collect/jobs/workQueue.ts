@@ -230,6 +230,8 @@ export async function enqueueBackgroundWorkJob(input: {
    * its neighbours.
    */
   replaceOpenPayloadMatch?: { path: string[]; equals: string };
+  /** Pas avant cette heure (reprise après un hôte coupé). Défaut : tout de suite. */
+  runAfter?: Date;
 }): Promise<BackgroundWorkJobRow> {
   /**
    * Preserve FIFO `createdAt` when replacing. Cancel+recreate with a fresh
@@ -265,7 +267,7 @@ export async function enqueueBackgroundWorkJob(input: {
       itemId: input.itemId ?? null,
       userId: input.userId ?? null,
       payload: input.payload,
-      runAfter: new Date(),
+      runAfter: input.runAfter ?? new Date(),
       ...(preserveCreatedAt ? { createdAt: preserveCreatedAt } : {}),
     },
   });
@@ -561,7 +563,9 @@ export async function mergeBackgroundWorkJobPayload(
   }
 
   const raw =
-    job.payload && typeof job.payload === "object" && !Array.isArray(job.payload)
+    job.payload &&
+    typeof job.payload === "object" &&
+    !Array.isArray(job.payload)
       ? (job.payload as Record<string, unknown>)
       : {};
 
@@ -586,9 +590,8 @@ export async function mergeCatalogueExtractCompletedStep(
   jobId: string,
   step: string,
 ): Promise<boolean> {
-  const { mergeCompletedSteps } = await import(
-    "@/lib/admin/catalogueExtractCheckpoint"
-  );
+  const { mergeCompletedSteps } =
+    await import("@/lib/admin/catalogueExtractCheckpoint");
   const job = await prisma.backgroundWorkJob.findUnique({
     where: { id: jobId },
     select: { payload: true, status: true, kind: true },
@@ -602,11 +605,15 @@ export async function mergeCatalogueExtractCompletedStep(
   }
 
   const raw =
-    job.payload && typeof job.payload === "object" && !Array.isArray(job.payload)
+    job.payload &&
+    typeof job.payload === "object" &&
+    !Array.isArray(job.payload)
       ? (job.payload as Record<string, unknown>)
       : {};
   const existing = Array.isArray(raw.completedSteps)
-    ? raw.completedSteps.filter((value): value is string => typeof value === "string")
+    ? raw.completedSteps.filter(
+        (value): value is string => typeof value === "string",
+      )
     : [];
   const completedSteps = mergeCompletedSteps(existing, step);
   if (

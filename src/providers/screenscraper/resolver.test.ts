@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import {
+  composeScreenScraperSearchQueries,
+  screenScraperApiRefusal,
   buildScreenScraperFacts,
   buildScreenScraperObservations,
   buildScreenScraperSearchQueries,
@@ -29,11 +31,11 @@ import {
 } from "./mediaUrl";
 
 const SCREEN_SCRAPER_ENV_KEYS = [
-  "SCREENSCRAPER_DEV_ID",
-  "SCREENSCRAPER_DEV_PASSWORD",
-  "SCREENSCRAPER_USER",
+  "SCREENSCRAPER_DEV_PSEUDO",
   "SCREENSCRAPER_PASSWORD",
-  "SCREENSCRAPER_DEV_DEBUG_PASSWORD",
+  "SCREENSCRAPER_MEMBER",
+  "SCREENSCRAPER_ACCOUNT_PASSWORD",
+  "SCREENSCRAPER_DEBUG_PASSWORD",
   "SCREENSCRAPER_FORCE_UPDATE",
 ] as const;
 
@@ -404,13 +406,13 @@ describe("createScreenScraperResolver", () => {
   it(
     "requires the ScreenScraper developer credentials from the API docs",
     withCleanScreenScraperEnv(() => {
-      process.env.SCREENSCRAPER_DEV_ID = "dev-id";
-      process.env.SCREENSCRAPER_DEV_PASSWORD = "dev-pass";
-      process.env.SCREENSCRAPER_USER = "screen-user";
-      process.env.SCREENSCRAPER_PASSWORD = "screen-pass";
+      process.env.SCREENSCRAPER_DEV_PSEUDO = "dev-pseudo";
+      process.env.SCREENSCRAPER_PASSWORD = "dev-pass";
+      process.env.SCREENSCRAPER_MEMBER = "screen-user";
+      process.env.SCREENSCRAPER_ACCOUNT_PASSWORD = "screen-pass";
 
       expect(getScreenScraperEnv()).toEqual({
-        devId: "dev-id",
+        devId: "dev-pseudo",
         devPass: "dev-pass",
         ssUser: "screen-user",
         ssPass: "screen-pass",
@@ -782,5 +784,37 @@ describe("hydrateScreenScraperLookupFromGameCache", () => {
     // Intentional SS seed policy — not listing taxonomies.
     expect(broad.has("club")).toBe(true);
     expect(nonDistinctive.has("force")).toBe(true);
+  });
+});
+
+describe("composeScreenScraperSearchQueries", () => {
+  it("also searches the titles other sources already know for the object", () => {
+    // ScreenScraper ne trouve rien avec le titre français ; le titre anglais
+    // appris d'un catalogue local (MatchContext) doit faire partie des essais.
+    const queries = composeScreenScraperSearchQueries(
+      ["Professeur Layton et la Boîte de Pandore"],
+      "Professeur Layton et la Boîte de Pandore",
+      ["Professor Layton and the Diabolical Box"],
+      cleanSearchQuery,
+    );
+    expect(queries).toContain("Professor Layton and the Diabolical Box");
+    expect(queries[0]).toBe("Professeur Layton et la Boîte de Pandore");
+  });
+});
+
+describe("screenScraperApiRefusal", () => {
+  it("recognises a plain-text refusal answered with HTTP 200", () => {
+    // Réponse réelle (2026-11-29) quand les identifiants développeur sont refusés :
+    // traitée jusque-là comme « aucun résultat », sans alerte.
+    expect(
+      screenScraperApiRefusal(
+        "Erreur de login : Vérifier vos identifiants développeur !  ",
+      ),
+    ).toBe("Erreur de login : Vérifier vos identifiants développeur !");
+  });
+
+  it("ignores a normal JSON payload", () => {
+    expect(screenScraperApiRefusal({ response: { jeux: [] } })).toBeNull();
+    expect(screenScraperApiRefusal(null)).toBeNull();
   });
 });

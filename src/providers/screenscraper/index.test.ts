@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const quotaBlocked = vi.hoisted(() => vi.fn(() => false));
+const mockHttpGet = vi.hoisted(() => vi.fn());
 
 vi.mock("./cache", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./cache")>();
@@ -8,6 +9,11 @@ vi.mock("./cache", async (importOriginal) => {
     ...actual,
     isScreenScraperQuotaBlocked: quotaBlocked,
   };
+});
+
+vi.mock("@/lib/http/httpClient", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/http/httpClient")>();
+  return { ...actual, httpGet: mockHttpGet };
 });
 
 import { screenscraperModule } from "./index";
@@ -38,5 +44,19 @@ describe("screenscraperModule runMappingProbe", () => {
 
     expect(result?.statusHint).toBe("blocked");
     expect(result?.reason).toContain("quota exceeded");
+  });
+
+  it("reports plain-text API credential refusals as down", async () => {
+    vi.stubEnv("SCREENSCRAPER_DEV_PSEUDO", "dev-pseudo");
+    vi.stubEnv("SCREENSCRAPER_PASSWORD", "dev-pass");
+    mockHttpGet.mockResolvedValue({
+      status: 200,
+      data: "Erreur de login : Vérifier vos identifiants développeur !",
+    });
+
+    const result = await screenscraperModule.healthCheck?.run();
+
+    expect(result?.status).toBe("down");
+    expect(result?.error).toContain("identifiants développeur");
   });
 });

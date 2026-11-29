@@ -36,6 +36,7 @@ import { fillLimitlessJaFaces } from "./limitless/fillJaFaces";
 import { fillLimitlessPocketMissingFaces } from "./limitless/fillPocketFaces";
 import { fillPokecardexMcdoFaces } from "./pokecardex/fillMcdo";
 import { fillPokecardexRetailFaces } from "./pokecardex/fillSets";
+import { learnPkmcardsSetCrosswalk } from "./setCrosswalks";
 import { fillPokellectorJaFaces } from "./pokellector/fillJaFaces";
 import { fillTrainersJaFaces } from "./trainers/fillJaFaces";
 
@@ -252,6 +253,17 @@ export async function runPokemonPaperFacesHarvest(
     cardsRoot: opts.cardsRoot,
     lang: "fr",
     onProgress: (message) => console.log(`   ${message}`),
+    // Tuile → tirage par le contenu (ADR-029), plus par l'abréviation.
+    resolveCrosswalk: (entries) => {
+      const learned = learnPkmcardsSetCrosswalk({ entries, lang: "fr" });
+      if (learned) {
+        const sets = new Set(learned.crosswalk.links.map((l) => l.setId)).size;
+        console.log(
+          `   pkmcards crosswalk : ${sets} sets rattachés, ${learned.crosswalk.cards.length} tuiles attestées`,
+        );
+      }
+      return learned?.crosswalk ?? null;
+    },
   });
   console.log(
     `   pkmcards: ${pkmcards.written} écrites / ${pkmcards.skipped} skip / ${pkmcards.unmapped} hors map / ${pkmcards.failed} fail (${pkmcards.indexCards} tuiles)`,

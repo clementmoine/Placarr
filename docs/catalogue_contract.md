@@ -180,3 +180,59 @@ Inventaire des sources encore sous-exploitées :
 ## Face choice
 
 Priorités source (`faceChoice`) = **provider only**. Core reste agnostique pour les étagères classiques.
+
+## Crosswalk de sets — sources de faces ↔ sets du pack
+
+Décision : [ADR-029](ADR.md). Module partagé :
+[`src/providers/shared/setCrosswalk/`](../src/providers/shared/setCrosswalk/).
+
+Une source de faces / métadonnées ne se rattache plus au pack par alias écrit
+à la main : à sa Sync, elle publie un **index** (sets + cartes : numéro
+imprimé, titre, clé propre — fichier scan, slug — et lien profond), et
+`learnSetCrosswalk` décide par **contenu attesté** (même numéro, même titre).
+Résultat persisté : `data/<pack>/sources/<source>-set-crosswalk.<lang>.json`
+(liens avec score, base `content` / `hint`, date, lien ; cartes avec leur clé
+source ; confrontation aux alias curés sous `curated`).
+
+| Règle                                                      | Pourquoi                                                       |
+| ---------------------------------------------------------- | -------------------------------------------------------------- |
+| Lien set ↔ set : ≥ 3 cartes et ≥ moitié du plus petit set  | une coïncidence de deux cartes ne fait pas un set              |
+| Numéro comparé avec son préfixe (`H1` ≠ `1`)               | holos Aquapolis, promos `SM01`                                 |
+| Titre égal ou prolongé par mots entiers                    | `Arcanin` / `Arcanin Niv. 53` ; jamais `Mew` / `Mewtwo`        |
+| Dans un set prouvé : même numéro + même premier mot        | conventions (`Téracristal EX` / `-ex`, `Escouade` / `GX`)      |
+| Carte ambiguë (deux sets, deux tuiles) → rien              | absence honnête > faux positif                                 |
+| Alias curé / abréviation = indice, jamais preuve           | `sv` (pkmcards) couvre deux sets ; `basep`→`WBP` était faux    |
+| Set source surtout fait d'autre chose (réimpressions) cède | « Pack Récompense » PokéCardex (747 cartes) ne prend pas `mee` |
+
+Brancher une source : construire son index, appeler `learnSetCrosswalk`
+(indices facultatifs), persister avec `writeSetCrosswalk`, puis lire la clé
+source par carte (`crosswalkCardForPrint` / `crosswalkCardForSourceKey`). Le
+core et `shared/` ne nomment aucune source.
+
+### Pokémon (2026-11-28)
+
+Branché sur PokéCardex (`scrape/pokecardex/seriesIndex.ts` : bloc SEO
+rendu serveur de `/series` et `/series/<CODE>`, fichier scan = rang dans la
+liste, relu au-delà de 30 jours) et pkmcards (`scrape/pkmcards/crosswalk.ts` :
+groupes abréviation + série tirée du slug). Orchestration :
+`scrape/setCrosswalks.ts`, appelé par la récolte des faces papier.
+
+Mesure sur les données du 2026-11-28 (simulation, rien téléchargé) :
+
+| Source     | Avant                | Après                                                                                                                                                                                     |
+| ---------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PokéCardex | 1 833 cartes visées  | 2 372 ; 191 liens, 19 970 cartes attestées ; 470 cartes FR sans image gagnent une face, 0 perdue                                                                                          |
+| pkmcards   | 8 950 tuiles placées | 16 089 ; 7 106 cartes FR sans image gagnent une face ; 2 perdues : `sm12/083` (faute « Slenénox » chez pkmcards) et `sm6/130` (l'ancien code y aurait posé Noadkoko d'Alola sur Dianthéa) |
+
+Alias curés de `pokecardex-series.json` confrontés au contenu :
+
+| Cas                                                              | Alias                                                                                                  | Suite                                                                                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Confirmés (redondants, gardés comme indices et repli cold start) | `col1`, `smp`, `pop1-4`, `pop7`, `pop9`, 21 kits `tk-*`, et `dpp` / `hgssp` / `np` (appris sans alias) | rien à écrire pour un nouveau set                                                                                |
+| Contredit                                                        | `basep`→`WBP` : le contenu dit `PRWC` (25 cartes, score 0,96)                                          | le contenu l'emporte ; les faces `fr/basep/*/art.pokecardex.jpg` prises sur WBP sont re-téléchargées depuis PRWC |
+| Non attestés (exceptions justifiées)                             | `pop5`, `pop6`, `pop8`                                                                                 | pas de titre FR au catalogue : rien à comparer, inertes pour l'étagère FR                                        |
+
+Les fichiers scan changent aussi pour `col1` / `dp7` (cartes `SL*` / `SH*` :
+`CL/96`, `SF/104` au lieu de `CL/SL1`) et pour `sm7.5`, `sm115`, `det1`
+(dossiers canoniques `SM75`, `SM115`, `DPK` que PokéCardex référence
+lui-même, au lieu de l'abréviation TCGdex).

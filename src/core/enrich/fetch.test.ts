@@ -823,6 +823,42 @@ describe("fetchMetadataByType generic routing", () => {
     expect(queries).toContain("Professor Layton and the Diabolical Box");
   });
 
+  it("retries silent sources with titles learned from accepted pass-1 results", async () => {
+    // Jeu demandé sous son nom français : une source API le trouve sous son
+    // titre anglais (alias FR) ; une autre, muette sur le nom FR, doit être
+    // relancée avec ce titre appris.
+    const fr = "Gym des Yeux";
+    const en = "Flash Focus: Vision Training in Minutes a Day";
+    mockResolve.mockImplementation(async (ctx, id) => {
+      if (id === "igdb") {
+        return {
+          title: en,
+          aliases: [fr],
+        } as MetadataResult;
+      }
+      if (id === "screenscraper") {
+        return (ctx.lookupQueries ?? []).includes(en)
+          ? ({
+              title: en,
+              regionalTitles: [{ text: fr, region: "fr" }],
+            } as MetadataResult)
+          : null;
+      }
+      return null;
+    });
+
+    await fetchMetadataByType(fr, "games", null, "ds");
+
+    const ssCalls = mockResolve.mock.calls.filter(
+      (call) => call[1] === "screenscraper",
+    );
+    // Premier essai (nom FR), puis la relance avec le titre appris.
+    expect(ssCalls.length).toBeGreaterThanOrEqual(2);
+    expect(ssCalls[0]![0]?.lookupQueries).not.toContain(en);
+    expect(ssCalls[1]![0]?.lookupQueries?.[0]).toBe(fr);
+    expect(ssCalls[1]![0]?.lookupQueries).toContain(en);
+  });
+
   it("passes romChecksums on the initial Pass1 adapter context", async () => {
     await fetchMetadataByType("Completely Unrelated", "games", null, "gb", {
       romChecksums: { crc: "46DF91AD" },

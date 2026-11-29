@@ -312,12 +312,15 @@ export function apiProvidersForMetadataPass(options: {
   activeResults: MetadataResult[];
   candidateApiProviderIds: readonly string[];
   pinnedNonScrapeProviderIds?: readonly string[];
+  discoverAllEligibleProviders?: boolean;
   /** When set, local_catalog providers for that game stay in the pass. */
   printKey?: string | null;
   hasCapability: MetadataCapabilityProbe;
 }): string[] {
   const candidates = options.candidateApiProviderIds;
   if (candidates.length === 0) return [];
+
+  if (options.discoverAllEligibleProviders) return [...candidates];
 
   if (metadataPassCapabilitiesIncomplete(options)) {
     return [...candidates];
@@ -347,12 +350,15 @@ export function scrapeProvidersForMetadataPass(options: {
   activeResults: MetadataResult[];
   existingScrapeProviderIds?: readonly string[];
   candidateScrapeProviderIds: readonly string[];
+  discoverAllEligibleProviders?: boolean;
   hasCapability: MetadataCapabilityProbe;
   /** Stored fiche already complete (see `isLightRefreshEligible`). */
   lightRefresh?: boolean;
 }): string[] {
   const candidates = options.candidateScrapeProviderIds;
   if (candidates.length === 0) return [];
+
+  if (options.discoverAllEligibleProviders) return [...candidates];
 
   if (metadataPassCapabilitiesIncomplete(options)) {
     return [...candidates];
@@ -377,6 +383,7 @@ export function shouldRunScrapeMetadataPass(options: {
   activeResults: MetadataResult[];
   existingScrapeProviderIds?: readonly string[];
   candidateScrapeProviderIds: readonly string[];
+  discoverAllEligibleProviders?: boolean;
   hasCapability: MetadataCapabilityProbe;
   lightRefresh?: boolean;
 }): boolean {

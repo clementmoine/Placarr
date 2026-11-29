@@ -87,6 +87,7 @@ describe("nextImageRemoteHosts", () => {
       "https://imagedelivery.net/account/image/public",
       "https://storage.googleapis.com/images.pricecharting.com/abc/1600.jpg",
       "https://cdn.thegamesdb.net/images/original/boxart/front/1.jpg",
+      "https://cdn.mobygames.com/covers/sample-front.webp",
       "https://chocobonplan.com/wp-content/uploads/cover.png",
       "https://www.okkazeo.com/images/jeux/1_1.jpg",
       "https://www.espritjeu.com/upload/image/sample-grande.jpg",

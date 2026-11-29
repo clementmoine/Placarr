@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import {
+  composeScreenScraperSearchQueries,
+  scrubScreenScraperCredentials,
+  stripScreenScraperCredentials,
+  screenScraperApiRefusal,
   buildScreenScraperFacts,
   buildScreenScraperObservations,
   buildScreenScraperSearchQueries,
@@ -29,11 +33,11 @@ import {
 } from "./mediaUrl";
 
 const SCREEN_SCRAPER_ENV_KEYS = [
-  "SCREENSCRAPER_DEV_ID",
-  "SCREENSCRAPER_DEV_PASSWORD",
-  "SCREENSCRAPER_USER",
+  "SCREENSCRAPER_DEV_PSEUDO",
   "SCREENSCRAPER_PASSWORD",
-  "SCREENSCRAPER_DEV_DEBUG_PASSWORD",
+  "SCREENSCRAPER_MEMBER",
+  "SCREENSCRAPER_ACCOUNT_PASSWORD",
+  "SCREENSCRAPER_DEBUG_PASSWORD",
   "SCREENSCRAPER_FORCE_UPDATE",
 ] as const;
 
@@ -404,13 +408,13 @@ describe("createScreenScraperResolver", () => {
   it(
     "requires the ScreenScraper developer credentials from the API docs",
     withCleanScreenScraperEnv(() => {
-      process.env.SCREENSCRAPER_DEV_ID = "dev-id";
-      process.env.SCREENSCRAPER_DEV_PASSWORD = "dev-pass";
-      process.env.SCREENSCRAPER_USER = "screen-user";
-      process.env.SCREENSCRAPER_PASSWORD = "screen-pass";
+      process.env.SCREENSCRAPER_DEV_PSEUDO = "dev-pseudo";
+      process.env.SCREENSCRAPER_PASSWORD = "dev-pass";
+      process.env.SCREENSCRAPER_MEMBER = "screen-user";
+      process.env.SCREENSCRAPER_ACCOUNT_PASSWORD = "screen-pass";
 
       expect(getScreenScraperEnv()).toEqual({
-        devId: "dev-id",
+        devId: "dev-pseudo",
         devPass: "dev-pass",
         ssUser: "screen-user",
         ssPass: "screen-pass",
@@ -782,5 +786,62 @@ describe("hydrateScreenScraperLookupFromGameCache", () => {
     // Intentional SS seed policy — not listing taxonomies.
     expect(broad.has("club")).toBe(true);
     expect(nonDistinctive.has("force")).toBe(true);
+  });
+});
+
+describe("composeScreenScraperSearchQueries", () => {
+  it("also searches the titles other sources already know for the object", () => {
+    // ScreenScraper ne trouve rien avec le titre français ; le titre anglais
+    // appris d'un catalogue local (MatchContext) doit faire partie des essais.
+    const queries = composeScreenScraperSearchQueries(
+      ["Professeur Layton et la Boîte de Pandore"],
+      "Professeur Layton et la Boîte de Pandore",
+      ["Professor Layton and the Diabolical Box"],
+      cleanSearchQuery,
+    );
+    expect(queries).toContain("Professor Layton and the Diabolical Box");
+    expect(queries[0]).toBe("Professeur Layton et la Boîte de Pandore");
+  });
+});
+
+describe("screenScraperApiRefusal", () => {
+  it("recognises a plain-text refusal answered with HTTP 200", () => {
+    // Réponse réelle (2026-11-29) quand les identifiants développeur sont refusés :
+    // traitée jusque-là comme « aucun résultat », sans alerte.
+    expect(
+      screenScraperApiRefusal(
+        "Erreur de login : Vérifier vos identifiants développeur !  ",
+      ),
+    ).toBe("Erreur de login : Vérifier vos identifiants développeur !");
+  });
+
+  it("ignores a normal JSON payload", () => {
+    expect(screenScraperApiRefusal({ response: { jeux: [] } })).toBeNull();
+    expect(screenScraperApiRefusal(null)).toBeNull();
+  });
+});
+
+describe("ScreenScraper credentials never leave the server", () => {
+  const leaked =
+    "https://neoclone.screenscraper.fr/api2/mediaJeu.php?devid=DEV&devpassword=SECRET&softname=Placarr&ssid=USER&sspassword=SECRET2&systemeid=15&jeuid=5742&media=box-2D(fr)";
+
+  it("strips credential params and keeps the media params verbatim", () => {
+    expect(stripScreenScraperCredentials(leaked)).toBe(
+      "https://neoclone.screenscraper.fr/api2/mediaJeu.php?systemeid=15&jeuid=5742&media=box-2D(fr)",
+    );
+  });
+
+  it("leaves other URLs alone", () => {
+    const other = "https://example.com/a.jpg?devpassword=keep";
+    expect(stripScreenScraperCredentials(other)).toBe(other);
+  });
+
+  it("scrubs every ScreenScraper URL inside a metadata result", () => {
+    const scrubbed = scrubScreenScraperCredentials({
+      imageUrl: leaked,
+      attachments: [{ type: "cover", url: leaked }],
+      observations: [{ value: leaked, provenance: { sourceUrl: leaked } }],
+    });
+    expect(JSON.stringify(scrubbed)).not.toMatch(/password|devid|ssid/);
   });
 });

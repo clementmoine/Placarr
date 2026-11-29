@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   resolveBoxFaces,
+  resolveCartridgeFace,
   resolveDiscFace,
   resolveFlatSleeveFlip,
 } from "./resolveBoxFaces";
@@ -463,5 +464,56 @@ describe("resolveDiscFace", () => {
       back: "/uploads/my-back.webp",
       spine: "/uploads/my-spine.webp",
     });
+  });
+});
+
+describe("resolveCartridgeFace", () => {
+  it("uses the stored cartridge scan instead of the case or top of the cartridge", () => {
+    expect(
+      resolveCartridgeFace(
+        [
+          { type: "cover", url: "/box.jpg", platformKey: "ds" },
+          {
+            type: "artwork",
+            url: "/top.jpg",
+            title: "Top of cartridge artwork for Tingle",
+          },
+          {
+            type: "image",
+            url: "/other.jpg",
+            role: "cart",
+            platformKey: "gba",
+          },
+          {
+            type: "artwork",
+            url: "/uploads/front.webp",
+            title: "Cartridge artwork for Tingle",
+            platformKey: "ds",
+          },
+        ],
+        { preferredPlatformKey: "ds", preferredUrl: "/box.jpg" },
+      ),
+    ).toBe("/uploads/front.webp");
+  });
+
+  it("keeps a cartridge back out of the box faces", () => {
+    expect(
+      resolveBoxFaces([
+        { type: "cover", url: "/front.jpg", flatCoverScansSource: true },
+        {
+          type: "image",
+          url: "/cartridge-back.jpg",
+          role: "back-eu",
+          title: "Cart - Back",
+          flatCoverScansSource: true,
+        },
+        {
+          type: "image",
+          url: "/spine.jpg",
+          role: "spine-eu",
+          flatCoverScansSource: true,
+        },
+      ]),
+    ).toEqual({ complete: false, front: "/front.jpg", spine: "/spine.jpg" });
   });
 });

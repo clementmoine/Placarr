@@ -1,6 +1,7 @@
 /**
  * Gating + shaping helpers for the metadata fetch orchestrator.
  */
+import { inferTextLanguage, languageRank } from "@/core/locale/preference";
 import type {
   MediaType,
   Capability,
@@ -141,6 +142,19 @@ export function shouldSkipRateLimitedStageOneFallback(
   return true;
 }
 
+/**
+ * Une description dans une autre langue que la langue préférée ne « remplit »
+ * pas la capacité : sinon les sources dans la langue de l'utilisateur
+ * (boutiques FR…) ne sont jamais interrogées dès qu'une source étrangère a
+ * répondu. Une langue indéterminée compte (on ne prétend pas savoir).
+ */
+function descriptionIsInPreferredLanguage(
+  description: string | null | undefined,
+): boolean {
+  const language = inferTextLanguage(description ?? "");
+  return language === "unknown" || languageRank(language) === 0;
+}
+
 export function stage1HasMetadataCapability(
   results: Array<MetadataResult | null | undefined>,
   capability: Capability,
@@ -151,7 +165,10 @@ export function stage1HasMetadataCapability(
       case "cover":
         return metadataHasDisplayImage(result);
       case "description":
-        return metadataHasDescription(result);
+        return (
+          metadataHasDescription(result) &&
+          descriptionIsInPreferredLanguage(result.description)
+        );
       case "duration":
         return typeof result.duration === "number" && result.duration > 0;
       case "identify":

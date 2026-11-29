@@ -159,6 +159,36 @@ export function parsePrestashopShortDescription(html: string): {
   return result;
 }
 
+/** Contenu d'un `<div>` à partir de sa balise ouvrante, divs imbriqués compris. */
+function balancedDivInner(html: string, openTagEnd: number): string {
+  const tag = /<\/?div\b[^>]*>/gi;
+  tag.lastIndex = openTagEnd;
+  let depth = 1;
+  for (let match = tag.exec(html); match; match = tag.exec(html)) {
+    depth += match[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return html.slice(openTagEnd, match.index);
+  }
+  return html.slice(openTagEnd);
+}
+
+/**
+ * Description longue d'une page produit PrestaShop (`div.product-description`,
+ * onglet « Description » du thème standard). Beaucoup de boutiques laissent la
+ * description courte vide et mettent le texte ici. Le premier bloc est celui du
+ * produit courant ; les suivants appartiennent aux produits associés.
+ */
+export function parsePrestashopProductPageDescription(
+  html: string,
+): string | undefined {
+  const open =
+    /<div\b[^>]*\bclass="(?:[^"]*\s)?product-description(?:\s[^"]*)?"[^>]*>/i.exec(
+      html,
+    );
+  if (!open) return undefined;
+  const text = stripHtml(balancedDivInner(html, open.index + open[0].length));
+  return text.length >= 20 ? text : undefined;
+}
+
 /** EAN / GTIN from a PrestaShop product page (JSON-LD or `data-product` reference). */
 export function parsePrestashopProductPageBarcode(
   html: string,

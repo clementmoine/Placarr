@@ -28,7 +28,7 @@ import {
 const MAX_TILT = 14;
 
 export type Disc3DProps = {
-  frontUrl: string;
+  frontUrl?: string | null;
   kind?: OpticalDiscKind;
   alt?: string;
   flipLabel: string;
@@ -205,13 +205,24 @@ export function Disc3D({
         >
           {/* Front — printed disc art */}
           <div style={{ ...faceStyle, transform: "translateZ(1px)" }}>
-            <DiscFaceArt
-              src={frontUrl}
-              alt={alt}
-              mode="img"
-              sheen
-              onError={onError}
-            />
+            {frontUrl ? (
+              <DiscFaceArt
+                src={frontUrl}
+                alt={alt}
+                mode="img"
+                sheen
+                onError={onError}
+              />
+            ) : (
+              <div
+                aria-hidden
+                className="absolute inset-0 rounded-full bg-gradient-to-br from-zinc-300 via-zinc-400 to-zinc-600"
+                style={{
+                  maskImage:
+                    "radial-gradient(circle closest-side, transparent 14%, black 14.5%)",
+                }}
+              />
+            )}
           </div>
 
           {/* Back — synthetic optical underside */}

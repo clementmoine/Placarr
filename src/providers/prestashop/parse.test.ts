@@ -8,6 +8,7 @@ import {
   parseFrenchPriceCents,
   parseIqitRenderedProducts,
   parsePrestashopProductPageBarcode,
+  parsePrestashopProductPageDescription,
   parsePrestashopShortDescription,
   resolvePrestashopSearchProductBarcode,
 } from "./parse";
@@ -197,5 +198,33 @@ describe("parsePrestashopProductPageBarcode", () => {
     expect(
       parsePrestashopProductPageBarcode(`"reference":"5035224124367_1"`),
     ).toBe("5035224124367");
+  });
+});
+
+describe("parsePrestashopProductPageDescription", () => {
+  it("reads the long product description of a PrestaShop product page", () => {
+    // Extrait de la fiche NetGamesRetro (2026-11-29) : description courte vide,
+    // le texte vit dans la description longue (onglet « Description »).
+    const html = `
+      <div id="product-description-short-4013" class="product-description-short"></div>
+      <div class="tab-pane fade in active" id="description" role="tabpanel">
+        <div class="product-description">
+          <p>Professeur Layton et la Boîte de Pandore sur <strong>DS</strong> est le
+          second volet de la série d'enquêtes de Level-5.</p>
+          <div class="note"><p>150 énigmes.</p></div>
+        </div>
+      </div>
+      <div class="product-description"><p>Autre produit (cross-sell)</p></div>`;
+    expect(parsePrestashopProductPageDescription(html)).toBe(
+      "Professeur Layton et la Boîte de Pandore sur DS est le second volet de la série d'enquêtes de Level-5. 150 énigmes.",
+    );
+  });
+
+  it("stays empty when the page has no long description", () => {
+    expect(
+      parsePrestashopProductPageDescription(
+        '<div class="product-description">  </div>',
+      ),
+    ).toBeUndefined();
   });
 });

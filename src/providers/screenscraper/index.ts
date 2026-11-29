@@ -1,3 +1,4 @@
+import { matchLookupTitles } from "@/core/catalog/matchContext";
 import {
   createMetadataHealthCheck,
   createUnconfiguredHealthCheck,
@@ -13,6 +14,7 @@ import { cleanSearchQuery } from "@/core/enrich/search/searchUtils";
 import {
   createScreenScraperResolver,
   rewriteScreenScraperGameInfoUrl,
+  screenScraperApiRefusal,
 } from "./resolver";
 import { getScreenScraperSystemId } from "@/core/identify/platforms/platforms";
 import {
@@ -149,33 +151,39 @@ export const screenscraperModule = defineProvider({
         isBackground,
         lookupQueries,
         signal,
+        match,
       }) {
         return fetchFromScreenScraper(name, barcode, platform, {
           isBackground,
           signal,
           lookupQueries,
+          // Ce que les autres sources savent déjà (titre anglais, régionaux).
+          knownTitles: match ? matchLookupTitles(match) : [],
         });
       },
     } satisfies MetadataProviderAdapter;
   },
-  healthCheck: (() => {
-    const credentials = getScreenScraperEnv();
-    if (!credentials) {
-      return createUnconfiguredHealthCheck(
+  healthCheck: {
+    providerId: "screenscraper",
+    async run() {
+      const credentials = getScreenScraperEnv();
+      if (!credentials) {
+        return createUnconfiguredHealthCheck(
+          "screenscraper",
+          "ScreenScraper",
+          "ScreenScraper credentials missing",
+        ).run();
+      }
+
+      return createMetadataHealthCheck(
         "screenscraper",
         "ScreenScraper",
-        "ScreenScraper credentials missing",
-      );
-    }
-    return createMetadataHealthCheck(
-      "screenscraper",
-      "ScreenScraper",
-      async () => {
-        const start = Date.now();
-        try {
-          const response = await httpGet<{ response?: { error?: unknown } }>(
-            "https://api.screenscraper.fr/api2/jeuRecherche.php",
-            {
+        async () => {
+          const start = Date.now();
+          try {
+            const response = await httpGet<{
+              response?: { error?: unknown };
+            }>("https://api.screenscraper.fr/api2/jeuRecherche.php", {
               params: {
                 ...buildScreenScraperBaseParams(credentials),
                 recherche: "zelda",
@@ -183,30 +191,28 @@ export const screenscraperModule = defineProvider({
               },
               timeout: SCREEN_SCRAPER_REQUEST_TIMEOUT_MS,
               validateStatus: () => true,
-            },
-          );
-          const latency = Date.now() - start;
-          const apiError = response.data?.response?.error;
-          const ok = response.status === 200 && !apiError;
-          return {
-            ok,
-            latency,
-            error: ok
-              ? null
-              : apiError
-                ? String(apiError)
-                : `HTTP ${response.status}`,
-          };
-        } catch (error) {
-          return {
-            ok: false,
-            latency: Date.now() - start,
-            error: error instanceof Error ? error.message : "Request failed",
-          };
-        }
-      },
-    );
-  })(),
+            });
+            const latency = Date.now() - start;
+            const apiError = response.data?.response?.error;
+            const refusal = screenScraperApiRefusal(response.data);
+            const error = apiError ? String(apiError) : refusal;
+            const ok = response.status === 200 && !error;
+            return {
+              ok,
+              latency,
+              error: ok ? null : error || `HTTP ${response.status}`,
+            };
+          } catch (error) {
+            return {
+              ok: false,
+              latency: Date.now() - start,
+              error: error instanceof Error ? error.message : "Request failed",
+            };
+          }
+        },
+      ).run();
+    },
+  },
   testHandlers: {
     "screenscraper-barcode": {
       label: "ScreenScraper - Barcode cache",

@@ -78,6 +78,7 @@ function regionRank(
 function faceKind(
   attachment: BoxFaceAttachment,
 ): "front" | "back" | "spine" | null {
+  if (/^cart\s*-\s*back\b/i.test(attachment.title?.trim() ?? "")) return null;
   const kind: AttachmentDisplayKind = resolveAttachmentDisplayKind({
     type: attachment.type || "image",
     role: attachment.role,
@@ -333,4 +334,39 @@ export function resolveDiscFace(
       options?.preferredPlatformKey ?? null,
     ) ?? null
   );
+}
+
+/** Select a cartridge front without treating a box or the cartridge's top as its face. */
+export function resolveCartridgeFace(
+  attachments: readonly BoxFaceAttachment[],
+  options?: Parameters<typeof resolveDiscFace>[1],
+): string | null {
+  const platform = options?.preferredPlatformKey;
+  const candidates = attachments.flatMap((attachment) => {
+    const kind = resolveAttachmentDisplayKind({
+      ...attachment,
+      type: attachment.type || "image",
+    });
+    if (
+      kind !== "cart" &&
+      !(kind === "media" && platformRetailMedia(platform) === "cartridge")
+    ) {
+      return [];
+    }
+    const candidate = toCandidate(attachment);
+    return candidate ? [candidate] : [];
+  });
+  const pinned = options?.preferredUrl;
+  if (pinned) {
+    const candidate = candidates.find(
+      ({ url, attachment }) =>
+        urlsReferToSameLocalizedImage(url, pinned) &&
+        !isAttachmentCoverPlatformMismatch(
+          scoredBoxFace(attachment)!,
+          platform,
+        ),
+    );
+    if (candidate) return candidate.url;
+  }
+  return pickBestUrl(candidates, options?.preferredRegion, platform) ?? null;
 }

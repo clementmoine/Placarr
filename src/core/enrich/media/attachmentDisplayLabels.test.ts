@@ -352,6 +352,31 @@ describe("attachmentDisplayLabels", () => {
     });
   });
 
+  it("labels legacy media scans by physical platform without losing their region", () => {
+    const scan = {
+      type: "image",
+      role: "disc-fr",
+      title: "Media — France",
+      source: "mobygames",
+    };
+    expect(
+      getAttachmentGalleryLabels({ ...scan, platformKey: "ds" }),
+    ).toMatchObject({
+      kind: "Cartouche",
+      region: "France",
+    });
+    expect(
+      getAttachmentGalleryLabels({ ...scan, platformKey: "ps2" }).kind,
+    ).toBe("Disque");
+    expect(
+      getAttachmentGalleryLabels({
+        ...scan,
+        role: "fr-support",
+        platformKey: "ds",
+      }).detail,
+    ).toBe("Cartouche · France");
+  });
+
   it("normalise LaunchBox Europe cover", () => {
     expect(
       getAttachmentGalleryLabels({

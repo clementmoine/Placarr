@@ -322,7 +322,8 @@ function parseKindFromTitle(
   // Disque ou cartouche selon la plateforme (voir `refineMediaKind`).
   if (/\bmedia\s+du\s+jeu\b/.test(normalized)) return "media";
   if (/box\s*-\s*3d|cart\s*-\s*3d/.test(normalized)) return "cover3d";
-  if (/cart\s*-\s*(?:front|back)/.test(normalized)) return "cart";
+  if (/cart\s*-\s*front|^cartridge artwork for\b/.test(normalized))
+    return "cart";
   if (/box\s*-\s*front|fanart\s*-\s*box\s*-\s*front/.test(normalized)) {
     return "cover";
   }
@@ -416,6 +417,7 @@ function parseKindFromRole(role?: string | null): AttachmentDisplayKind | null {
   if (normalized.startsWith("disc-") || normalized.includes("disc")) {
     return "disc";
   }
+  if (normalized === "cart") return "cart";
   // ScreenScraper `support-2D` : disque ou cartouche selon la plateforme.
   if (normalized.endsWith("-support") || normalized === "support") {
     return "media";
@@ -525,7 +527,14 @@ export function resolveAttachmentDisplayKind(
     parseKindFromUrl(input.url) ||
     parseKindFromTitle(input.title) ||
     parseKindFromType(input.type);
-  return kind === "media" ? refineMediaKind(input.platformKey) : kind;
+  if (kind === "media") return refineMediaKind(input.platformKey);
+  if (
+    kind === "disc" &&
+    platformRetailMedia(input.platformKey) === "cartridge"
+  ) {
+    return "cart";
+  }
+  return kind;
 }
 
 /** Un « support » est un disque ou une cartouche si la plateforme le déclare. */

@@ -60,6 +60,7 @@ describe("scheduleItemMetadataRefresh", () => {
       lookupQuery: "Test Book",
       shelfType: "books",
       shelfName: "Livres",
+      discoverAllEligibleProviders: true,
     });
 
     expect(result.startedAt).toBeInstanceOf(Date);
@@ -76,6 +77,7 @@ describe("scheduleItemMetadataRefresh", () => {
             itemId: "item-1",
             lookupQuery: "Test Book",
             generation: 1,
+            discoverAllEligibleProviders: true,
           }),
         }),
       );

@@ -23,6 +23,63 @@ export function isScreenScraperPlaceholderMedia(media: SSMedia): boolean {
 }
 
 /**
+ * Paramètres d'identification que l'API ScreenScraper recopie dans les URL de
+ * médias qu'elle renvoie. Ils ne doivent jamais être enregistrés ni envoyés au
+ * navigateur : le proxy serveur (`screenScraperMediaFetchUrl`) les rajoute au
+ * moment de télécharger l'image.
+ */
+const SCREENSCRAPER_CREDENTIAL_PARAMS = new Set([
+  "devid",
+  "devpassword",
+  "softname",
+  "ssid",
+  "sspassword",
+  "output",
+]);
+
+/**
+ * Retire les identifiants d'une URL ScreenScraper, sans réencoder les autres
+ * paramètres (`media=box-2D(fr)` garde ses parenthèses littérales).
+ */
+export function stripScreenScraperCredentials(url: string): string {
+  if (!/^https?:\/\/[^/?#]*screenscraper\.fr\//i.test(url)) return url;
+  const hashIndex = url.indexOf("#");
+  const hash = hashIndex >= 0 ? url.slice(hashIndex) : "";
+  const withoutHash = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+  const queryIndex = withoutHash.indexOf("?");
+  if (queryIndex < 0) return url;
+  const base = withoutHash.slice(0, queryIndex);
+  const kept = withoutHash
+    .slice(queryIndex + 1)
+    .split("&")
+    .filter((pair) => {
+      if (!pair) return false;
+      const key = decodeURIComponent(pair.split("=")[0] ?? "").toLowerCase();
+      return !SCREENSCRAPER_CREDENTIAL_PARAMS.has(key);
+    });
+  return `${base}${kept.length > 0 ? `?${kept.join("&")}` : ""}${hash}`;
+}
+
+/** Applique `stripScreenScraperCredentials` à toute chaîne d'une valeur. */
+export function scrubScreenScraperCredentials<T>(value: T): T {
+  if (typeof value === "string") {
+    return stripScreenScraperCredentials(value) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => scrubScreenScraperCredentials(entry)) as T;
+  }
+  if (value && typeof value === "object" && !(value instanceof Date)) {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+        key,
+        scrubScreenScraperCredentials(entry),
+      ]),
+    ) as T;
+  }
+  return value;
+}
+
+/**
  * Picks the best cover image URL from ScreenScraper medias array.
  * Prefers a true front cover first, then the best region inside that type.
  * This keeps box-2D(eu) above decorative mix images such as mixrbv2(fr).
@@ -35,13 +92,13 @@ export function pickSSCover(allMedias: SSMedia[]): string | null {
   for (const type of preferredTypes) {
     for (const region of regionOrder) {
       const found = medias.find((m) => m.type === type && m.region === region);
-      if (found) return found.url;
+      if (found) return stripScreenScraperCredentials(found.url);
     }
   }
 
   for (const type of preferredTypes) {
     const found = medias.find((m) => m.type === type);
-    if (found) return found.url;
+    if (found) return stripScreenScraperCredentials(found.url);
   }
 
   return null;

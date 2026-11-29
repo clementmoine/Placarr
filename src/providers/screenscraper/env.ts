@@ -1,6 +1,6 @@
 export const SCREEN_SCRAPER_ENV_NAMES = [
-  "SCREENSCRAPER_DEV_ID",
-  "SCREENSCRAPER_DEV_PASSWORD",
+  "SCREENSCRAPER_DEV_PSEUDO",
+  "SCREENSCRAPER_PASSWORD",
 ];
 
 /** jeuRecherche/jeuInfos can exceed 8s on broad queries (observed ~13s unscoped). */
@@ -20,11 +20,11 @@ function env(name: string): string {
 }
 
 export function getScreenScraperEnv(): ScreenScraperEnv | null {
-  const devId = env("SCREENSCRAPER_DEV_ID");
-  const devPass = env("SCREENSCRAPER_DEV_PASSWORD");
-  const ssUser = env("SCREENSCRAPER_USER");
-  const ssPass = env("SCREENSCRAPER_PASSWORD");
-  const devDebugPassword = env("SCREENSCRAPER_DEV_DEBUG_PASSWORD");
+  const devId = env("SCREENSCRAPER_DEV_PSEUDO");
+  const devPass = env("SCREENSCRAPER_PASSWORD");
+  const ssUser = env("SCREENSCRAPER_MEMBER");
+  const ssPass = env("SCREENSCRAPER_ACCOUNT_PASSWORD");
+  const devDebugPassword = env("SCREENSCRAPER_DEBUG_PASSWORD");
 
   if (!devId || !devPass) return null;
 

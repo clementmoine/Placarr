@@ -207,6 +207,7 @@ export async function getMetadata(
     existingFicheProviderIds?: readonly string[];
     romChecksums?: RomChecksums;
     seededActiveResults?: MetadataResult[];
+    discoverAllEligibleProviders?: boolean;
     lightRefresh?: boolean;
     onApiPassComplete?: (partial: MetadataResult) => Promise<void>;
     /** Print identity for barcode-less objects. See `@/core/identify/printKey`. */
@@ -235,6 +236,7 @@ export async function getMetadata(
   // cache: a cancelled refresh would otherwise poison concurrent previews.
   const shareableCache =
     !options.bypassCache &&
+    !options.discoverAllEligibleProviders &&
     !options.signal &&
     !options.onApiPassComplete &&
     !options.existingScrapeProviderIds?.length &&
@@ -269,6 +271,7 @@ export async function getMetadata(
           existingFicheProviderIds: options.existingFicheProviderIds,
           romChecksums: options.romChecksums,
           seededActiveResults: options.seededActiveResults,
+          discoverAllEligibleProviders: options.discoverAllEligibleProviders,
           lightRefresh: options.lightRefresh,
           onApiPassComplete: options.onApiPassComplete,
           printKey: options.printKey,
@@ -320,6 +323,7 @@ export async function fetchAndStoreMetadata(
   isBackground = false,
   shelfName?: string | null,
   refreshSession?: ItemMetadataRefreshSession,
+  refreshOptions?: { discoverAllEligibleProviders?: boolean },
 ): Promise<MetadataResult | null> {
   if (
     refreshSession &&
@@ -434,6 +438,8 @@ export async function fetchAndStoreMetadata(
         romChecksumsFromIdentifierFacts(seededActiveResults?.[0]?.facts),
       ),
       seededActiveResults,
+      discoverAllEligibleProviders:
+        refreshOptions?.discoverAllEligibleProviders,
       lightRefresh,
       onApiPassComplete: persistPartial,
     });

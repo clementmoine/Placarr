@@ -69,6 +69,7 @@ import {
   metadataPassCapabilitiesIncomplete,
 } from "@/core/enrich/scrapePassGate";
 import { normalizeRomChecksums } from "@/core/enrich/romChecksums";
+import { learnedLookupTitles } from "@/core/enrich/learnedLookupTitles";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 
 export type FetchMetadataOptions = {
@@ -94,6 +95,8 @@ export type FetchMetadataOptions = {
    * gating so Tier 0+1 does not blank-slate when identify+cover already exist.
    */
   seededActiveResults?: MetadataResult[];
+  /** Manual refresh: discover eligible providers, not only those already pinned. */
+  discoverAllEligibleProviders?: boolean;
   /**
    * The stored fiche is already complete and fresh (`isLightRefreshEligible`),
    * so the scrape pass is skipped unless Tier 0+1 leaves a capability gap.
@@ -295,8 +298,8 @@ export async function fetchMetadata(
   );
 
   // 1. Pass 1 — API / key / none. Seed from prior fiche when force-refreshing so
-  // we gap-fill instead of blank-slating Tier 0+1. Persist ASAP via onApiPassComplete;
-  // Pass 2 scrapes only when useful fields are missing or the fiche cites scrapes.
+  // we gap-fill instead of blank-slating Tier 0+1. Manual discovery explicitly
+  // expands this pass to all eligible providers.
   const apiProviders = canonicalProviders.filter(
     (p) => p.auth.kind !== "scrape",
   );
@@ -348,6 +351,7 @@ export async function fetchMetadata(
       activeResults: seededActiveResults,
       candidateApiProviderIds: apiProviders.map((p) => p.id),
       pinnedNonScrapeProviderIds,
+      discoverAllEligibleProviders: options?.discoverAllEligibleProviders,
       printKey: options?.printKey,
       hasCapability: stage1HasMetadataCapability,
     }),
@@ -394,7 +398,15 @@ export async function fetchMetadata(
       if (localActive.length > 0) {
         const learned = matchInputsFromMetadataResults(localActive);
         remoteContext = withMatchOnAdapterContext(
-          adapterContextBase,
+          {
+            ...adapterContextBase,
+            // Après les requêtes tirées du nom : le titre canonique et le titre
+            // de la région préférée que le catalogue local connaît.
+            lookupQueries: [
+              ...lookupQueries,
+              ...learnedLookupTitles(localActive, lookupQueries),
+            ],
+          },
           buildMatchContext({
             shelfType: type,
             shelfName: options?.shelfName,
@@ -465,6 +477,7 @@ export async function fetchMetadata(
     activeResults: stage1Active,
     existingScrapeProviderIds: options?.existingScrapeProviderIds,
     candidateScrapeProviderIds: scrapeCandidateIds,
+    discoverAllEligibleProviders: options?.discoverAllEligibleProviders,
     hasCapability: stage1HasMetadataCapability,
     lightRefresh: options?.lightRefresh,
   };
@@ -601,6 +614,7 @@ export async function fetchMetadata(
 
     const toResolve = secondaryProviders.filter((p) => {
       if (isMetadataProviderQuotaBlocked(p.id)) return false;
+      if (options?.discoverAllEligibleProviders) return true;
       if (
         shouldFetchGameGallerySourceInStage2(
           type,

@@ -106,6 +106,7 @@ export type MetadataRefreshJobPayload = {
   preserveUserCover?: boolean;
   bypassMetadataCache?: boolean;
   forceRefresh?: boolean;
+  discoverAllEligibleProviders?: boolean;
   generation: number;
 };
 

@@ -1,3 +1,4 @@
+import { scrubScreenScraperCredentials } from "./mediaUrl";
 import { httpGet, isAxiosError } from "@/lib/http/httpClient";
 import { prisma } from "@/lib/db/prisma";
 import levenshtein from "fast-levenshtein";
@@ -296,6 +297,18 @@ function hasCachedCandidateSystemConflict(
   if (!requestedSystemId) return false;
   const candidateSystemId = detectCachedCandidateSystemId(name);
   return !!candidateSystemId && candidateSystemId !== requestedSystemId;
+}
+
+/**
+ * ScreenScraper répond parfois en 200 avec un texte brut au lieu du JSON
+ * (identifiants refusés, API fermée…). Sans ce contrôle, toutes les
+ * recherches passaient pour « aucun résultat » sans que rien ne le signale.
+ */
+export function screenScraperApiRefusal(data: unknown): string | null {
+  if (typeof data !== "string") return null;
+  const text = data.trim();
+  if (!text || text.startsWith("{") || text.startsWith("[")) return null;
+  return text;
 }
 
 function isScreenScraperQuotaError(error: unknown): boolean {
@@ -672,6 +685,25 @@ function screenScraperLookupAttachmentSignature(
     .join("|");
 }
 
+/**
+ * Requêtes de recherche, dans l'ordre : variantes du nom demandé, puis les
+ * titres déjà connus de l'objet (une autre source a pu donner le titre
+ * anglais d'un jeu demandé en français, que ScreenScraper ne trouve pas sous
+ * son nom français), puis les variantes élargies du nom.
+ */
+export function composeScreenScraperSearchQueries(
+  lookupQueries: readonly string[],
+  name: string,
+  knownTitles: readonly string[],
+  cleanSearchQuery: (name: string) => string,
+): string[] {
+  return uniqueScreenScraperSearchQueries([
+    ...lookupQueries,
+    ...knownTitles,
+    ...buildScreenScraperSearchQueries(name, cleanSearchQuery),
+  ]).slice(0, MAX_SCREENSCRAPER_SEARCH_ATTEMPTS);
+}
+
 export function buildScreenScraperSearchQueries(
   name: string,
   cleanSearchQuery: (name: string) => string,
@@ -760,6 +792,15 @@ async function searchScreenScraperGames(
       options?.isBackground ? 1500 : 1000,
       options?.signal,
     );
+
+    const refusal = screenScraperApiRefusal(searchRes.data);
+    if (refusal) {
+      // Pas un « rien trouvé » : on suspend les appels et on ne met pas en
+      // cache un résultat vide qui ferait croire que le jeu n'existe pas.
+      markScreenScraperQuotaHit();
+      console.warn(`[ScreenScraper] API refuse la requête : ${refusal}`);
+      return [];
+    }
 
     let results = searchRes.data?.response?.jeux;
     if (results && !Array.isArray(results)) {
@@ -1020,7 +1061,25 @@ export function buildScreenScraperObservations(
   return observations;
 }
 
+export {
+  scrubScreenScraperCredentials,
+  stripScreenScraperCredentials,
+} from "./mediaUrl";
+
+/**
+ * Point de sortie commun des résultats ScreenScraper (frais et en cache) :
+ * aucune URL n'en sort avec les identifiants de l'API.
+ */
 function withScreenScraperObservations(
+  metadata: MetadataResult,
+  context: Partial<ScreenScraperObservationContext> = {},
+): MetadataResult {
+  return scrubScreenScraperCredentials(
+    withScreenScraperObservationsUnscrubbed(metadata, context),
+  );
+}
+
+function withScreenScraperObservationsUnscrubbed(
   metadata: MetadataResult,
   context: Partial<ScreenScraperObservationContext> = {},
 ): MetadataResult {
@@ -1077,6 +1136,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
       isBackground?: boolean;
       signal?: AbortSignal;
       lookupQueries?: string[];
+      /** Titres déjà connus de l'objet (`MatchContext`) : requêtes et notation. */
+      knownTitles?: readonly string[];
     },
   ): Promise<MetadataResult | null> {
     const credentials = getScreenScraperEnv();
@@ -1146,10 +1207,15 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
           );
 
         let validResults: SSGame[] = [];
-        const searchQueries = uniqueScreenScraperSearchQueries([
-          ...(options?.lookupQueries ?? []),
-          ...buildScreenScraperSearchQueries(name, deps.cleanSearchQuery),
-        ]).slice(0, MAX_SCREENSCRAPER_SEARCH_ATTEMPTS);
+        const knownTitles = (options?.knownTitles ?? []).filter((title) =>
+          title.trim(),
+        );
+        const searchQueries = composeScreenScraperSearchQueries(
+          options?.lookupQueries ?? [],
+          name,
+          knownTitles,
+          deps.cleanSearchQuery,
+        );
         let searchAttempts = 0;
         for (const query of searchQueries) {
           if (isScreenScraperQuotaBlocked()) break;
@@ -1307,12 +1373,19 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
 
         const targetNameForRanking =
           name.trim() || cleanedName || searchNameUsed;
+        // Noté contre le nom demandé et les titres connus : un jeu sans nom
+        // français chez ScreenScraper reste reconnaissable par son titre anglais.
+        const scoreAgainstKnownTitles = (noms: SSGame["noms"]) =>
+          Math.max(
+            scoreScreenScraperGameTitleMatch(targetNameForRanking, noms),
+            ...knownTitles.map((title) =>
+              scoreScreenScraperGameTitleMatch(title, noms),
+            ),
+          );
         const titleMatchedResults = validResults.filter(
           (result) =>
-            scoreScreenScraperGameTitleMatch(
-              targetNameForRanking,
-              result.noms,
-            ) >= SCREENSCRAPER_TITLE_MATCH_MIN_SCORE,
+            scoreAgainstKnownTitles(result.noms) >=
+            SCREENSCRAPER_TITLE_MATCH_MIN_SCORE,
         );
         if (titleMatchedResults.length > 0) {
           validResults = titleMatchedResults;
@@ -1340,10 +1413,7 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
             pickSSTitleForTarget(r.noms, targetNameForRanking) ||
             pickSSTitle(r.noms) ||
             "";
-          const matchScore = scoreScreenScraperGameTitleMatch(
-            targetNameForRanking,
-            r.noms,
-          );
+          const matchScore = scoreAgainstKnownTitles(r.noms);
           const dist = levenshtein.get(
             collapseScreenScraperTitlePunctuation(
               targetNameForRanking,
@@ -1547,11 +1617,22 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
       isBackground?: boolean;
       signal?: AbortSignal;
       lookupQueries?: string[];
+      /** Titres déjà connus de l'objet (`MatchContext`) : requêtes et notation. */
+      knownTitles?: readonly string[];
     },
   ): Promise<MetadataResult | null> {
     const lookupKey = buildScreenScraperLookupKey(name, barcode, platform);
+    // Un « rien trouvé » ne vaut que pour les titres essayés : de nouveaux
+    // titres connus (MatchContext) méritent une nouvelle recherche.
+    const missKey = [
+      lookupKey,
+      ...[...(options?.knownTitles ?? [])]
+        .map((title) => title.trim().toLowerCase())
+        .filter(Boolean)
+        .sort(),
+    ].join("|");
 
-    if (isScreenScraperLookupMissCached(lookupKey)) {
+    if (isScreenScraperLookupMissCached(missKey)) {
       return null;
     }
 
@@ -1610,7 +1691,7 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
       if (normalizedResult) {
         cacheScreenScraperLookup(lookupKey, normalizedResult);
       } else {
-        markScreenScraperLookupMiss(lookupKey);
+        markScreenScraperLookupMiss(missKey);
       }
       return normalizedResult;
     } finally {

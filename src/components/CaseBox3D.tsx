@@ -19,6 +19,7 @@ import {
   turnTowardBack,
   turnTowardFace,
 } from "@/components/FlippableCard";
+import { physicalPerspective } from "@/core/render/physicalPerspective";
 import { cn } from "@/lib/shared/utils";
 
 /** Keep the box readable — never belly-up. */
@@ -49,8 +50,7 @@ const HERO_FIT = 0.9;
 const VIEWER_FIT = 0.74;
 /** Room between the Face / Dos tabs and the top of the box (tab + gap). */
 const TABS_GAP_PX = 48;
-/** Camera distance in box widths — keeps the distortion size-independent. */
-const PERSPECTIVE_PER_WIDTH = 4;
+
 /** Sway amplitudes (°) and float (fraction of the box height). */
 const SWAY_YAW = 7;
 const SWAY_PITCH = 3;
@@ -233,38 +233,24 @@ export function CaseBox3D({
   const frontImgRef = useRef<HTMLImageElement>(null);
   const spineImgRef = useRef<HTMLImageElement>(null);
 
-  const [yaw, setYaw] = useState(HERO_REST_YAW);
-  const [pitch, setPitch] = useState(HERO_REST_PITCH);
+  const {
+    yaw,
+    pitch,
+    flipped,
+    turnTo,
+    onPointerDown,
+    onPointerMove,
+    endDrag,
+    onKeyDown,
+    boxTransition,
+    reducedMotion,
+    dragPointerId,
+    lastInteractAt,
+  } = usePhysicalRotation(viewer, onOpen);
   const [stage, setStage] = useState({ width: 0, height: 0 });
   const [frontRatio, setFrontRatio] = useState(DEFAULT_FRONT_RATIO);
   const [spineRatio, setSpineRatio] = useState(DEFAULT_SPINE_RATIO);
   const [spineLandscape, setSpineLandscape] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [coasting, setCoasting] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  const lastInteractAt = useRef(0);
-  const lastMoveAt = useRef(0);
-  const dragPointerId = useRef<number | null>(null);
-  const downX = useRef(0);
-  const downY = useRef(0);
-  const lastX = useRef(0);
-  const lastY = useRef(0);
-  const velX = useRef(0);
-  const velY = useRef(0);
-
-  const markInteract = useCallback(() => {
-    lastInteractAt.current = performance.now();
-  }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedMotion(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -339,111 +325,7 @@ export function CaseBox3D({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [reducedMotion]);
-
-  const flipped = caseShowsBack(yaw);
-  const turnTo = (next: number) => {
-    setCoasting(false);
-    setYaw(next);
-    setPitch(HERO_REST_PITCH);
-    markInteract();
-  };
-
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragPointerId.current !== null) return;
-    // Keep page sibling-swipe from stealing this drag (mobile touch).
-    e.stopPropagation();
-    dragPointerId.current = e.pointerId;
-    setDragging(true);
-    setCoasting(false);
-    velX.current = 0;
-    velY.current = 0;
-    downX.current = lastX.current = e.clientX;
-    downY.current = lastY.current = e.clientY;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    markInteract();
-  };
-
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerId !== dragPointerId.current) return;
-    velX.current = e.clientX - lastX.current;
-    velY.current = e.clientY - lastY.current;
-    setYaw((y) => y + velX.current * DRAG_SENSITIVITY);
-    setPitch((p) => clampBoxPitch(p - velY.current * DRAG_SENSITIVITY));
-    lastX.current = e.clientX;
-    lastY.current = e.clientY;
-    lastMoveAt.current = performance.now();
-    markInteract();
-  };
-
-  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerId !== dragPointerId.current) return;
-    dragPointerId.current = null;
-    setDragging(false);
-    const travel = Math.hypot(
-      e.clientX - downX.current,
-      e.clientY - downY.current,
-    );
-    if (e.type === "pointerup" && travel < TAP_SLOP_PX) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      turnTo(caseTurnAfterTap(yaw, e.clientX >= rect.left + rect.width / 2));
-    } else if (performance.now() - lastMoveAt.current < FLICK_WINDOW_MS) {
-      const coast = (v: number) =>
-        Math.max(
-          -MOMENTUM_MAX,
-          Math.min(MOMENTUM_MAX, v * DRAG_SENSITIVITY * MOMENTUM_FRAMES),
-        );
-      const dy = coast(velX.current);
-      const dp = coast(-velY.current);
-      if (Math.abs(dy) > 1 || Math.abs(dp) > 1) {
-        setCoasting(true);
-        setYaw((y) => y + dy);
-        setPitch((p) => clampBoxPitch(p + dp));
-      }
-    }
-    velX.current = 0;
-    velY.current = 0;
-    markInteract();
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!viewer) {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault();
-      onOpen?.();
-      return;
-    }
-    switch (e.key) {
-      case "ArrowLeft":
-        setYaw((y) => y - KEY_STEP);
-        break;
-      case "ArrowRight":
-        setYaw((y) => y + KEY_STEP);
-        break;
-      case "ArrowUp":
-        setPitch((p) => clampBoxPitch(p - KEY_STEP));
-        break;
-      case "ArrowDown":
-        setPitch((p) => clampBoxPitch(p + KEY_STEP));
-        break;
-      case "Enter":
-      case " ":
-        turnTo(caseTurnAfterTap(yaw, true));
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    setCoasting(false);
-    markInteract();
-  };
-
-  const boxTransition = dragging
-    ? "none"
-    : coasting
-      ? "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)"
-      : "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
+  }, [reducedMotion, dragPointerId, lastInteractAt]);
 
   // Overlap scales with radius so AA fringes still meet on soft keep-case corners.
   const faceOverlap = Math.max(FACE_OVERLAP_PX, caseRadius * 0.55);
@@ -774,7 +656,7 @@ export function CaseBox3D({
           // Perspective scales with the box: a fixed 1400px suits the hero
           // but made the fullscreen box's near edge balloon over the tabs.
           style={{
-            perspective: Math.max(1400, widthPx * PERSPECTIVE_PER_WIDTH),
+            perspective: physicalPerspective(widthPx),
           }}
         >
           <div
@@ -953,4 +835,160 @@ export function CaseBox3D({
       </div>
     </div>
   );
+}
+
+/** Shared gestures and CSS easing for the box and WebGL cartridge viewers. */
+export function usePhysicalRotation(viewer: boolean, onOpen?: () => void) {
+  const [yaw, setYaw] = useState(HERO_REST_YAW);
+  const [pitch, setPitch] = useState(HERO_REST_PITCH);
+  const [dragging, setDragging] = useState(false);
+  const [coasting, setCoasting] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const lastInteractAt = useRef(0);
+  const lastMoveAt = useRef(0);
+  const dragPointerId = useRef<number | null>(null);
+  const downX = useRef(0);
+  const downY = useRef(0);
+  const lastX = useRef(0);
+  const lastY = useRef(0);
+  const velX = useRef(0);
+  const velY = useRef(0);
+
+  const markInteract = useCallback(() => {
+    lastInteractAt.current = performance.now();
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const flipped = caseShowsBack(yaw);
+  const turnTo = (next: number) => {
+    setCoasting(false);
+    setYaw(next);
+    setPitch(HERO_REST_PITCH);
+    markInteract();
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    if (dragPointerId.current !== null) return;
+    // Keep page sibling-swipe from stealing this drag (mobile touch).
+    e.stopPropagation();
+    dragPointerId.current = e.pointerId;
+    setDragging(true);
+    setCoasting(false);
+    velX.current = 0;
+    velY.current = 0;
+    downX.current = lastX.current = e.clientX;
+    downY.current = lastY.current = e.clientY;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    markInteract();
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.pointerId !== dragPointerId.current) return;
+    velX.current = e.clientX - lastX.current;
+    velY.current = e.clientY - lastY.current;
+    const dyaw = velX.current * DRAG_SENSITIVITY;
+    const dpitch = -velY.current * DRAG_SENSITIVITY;
+    setYaw((y) => y + dyaw);
+    setPitch((p) => clampBoxPitch(p + dpitch));
+    lastX.current = e.clientX;
+    lastY.current = e.clientY;
+    lastMoveAt.current = performance.now();
+    markInteract();
+  };
+
+  const endDrag = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.pointerId !== dragPointerId.current) return;
+    dragPointerId.current = null;
+    setDragging(false);
+    const travel = Math.hypot(
+      e.clientX - downX.current,
+      e.clientY - downY.current,
+    );
+    if (e.type === "pointerup" && travel < TAP_SLOP_PX) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      turnTo(caseTurnAfterTap(yaw, e.clientX >= rect.left + rect.width / 2));
+    } else if (
+      e.type === "pointerup" &&
+      !reducedMotion &&
+      performance.now() - lastMoveAt.current < FLICK_WINDOW_MS
+    ) {
+      const coast = (v: number) =>
+        Math.max(
+          -MOMENTUM_MAX,
+          Math.min(MOMENTUM_MAX, v * DRAG_SENSITIVITY * MOMENTUM_FRAMES),
+        );
+      const dy = coast(velX.current);
+      const dp = coast(-velY.current);
+      if (Math.abs(dy) > 1 || Math.abs(dp) > 1) {
+        setCoasting(true);
+        setYaw((y) => y + dy);
+        setPitch((p) => clampBoxPitch(p + dp));
+      }
+    }
+    velX.current = 0;
+    velY.current = 0;
+    markInteract();
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (!viewer) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      onOpen?.();
+      return;
+    }
+    switch (e.key) {
+      case "ArrowLeft":
+        setYaw((y) => y - KEY_STEP);
+        break;
+      case "ArrowRight":
+        setYaw((y) => y + KEY_STEP);
+        break;
+      case "ArrowUp":
+        setPitch((p) => clampBoxPitch(p - KEY_STEP));
+        break;
+      case "ArrowDown":
+        setPitch((p) => clampBoxPitch(p + KEY_STEP));
+        break;
+      case "Enter":
+      case " ":
+        turnTo(caseTurnAfterTap(yaw, true));
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    setCoasting(false);
+    markInteract();
+  };
+
+  const boxTransition = dragging
+    ? "none"
+    : coasting
+      ? "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)"
+      : "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
+
+  return {
+    yaw,
+    pitch,
+    flipped,
+    turnTo,
+    onPointerDown,
+    onPointerMove,
+    endDrag,
+    onKeyDown,
+    boxTransition,
+    reducedMotion,
+    dragPointerId,
+    lastInteractAt,
+  };
 }

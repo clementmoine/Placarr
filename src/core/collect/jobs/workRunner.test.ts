@@ -179,10 +179,14 @@ describe("executeMetadataRefreshJob", () => {
         generation: 1,
         forceRefresh: true,
         bypassMetadataCache: true,
+        discoverAllEligibleProviders: true,
       },
     );
 
     expect(h.fetchAndStoreMetadata).toHaveBeenCalled();
+    expect(h.fetchAndStoreMetadata.mock.calls[0]?.[10]).toEqual({
+      discoverAllEligibleProviders: true,
+    });
     expect(h.refreshItemPricesFromContext).not.toHaveBeenCalled();
     expect(h.enqueueBackgroundWorkJob).toHaveBeenCalledWith(
       expect.objectContaining({

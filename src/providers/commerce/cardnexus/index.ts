@@ -31,10 +31,7 @@ import {
 } from "./client";
 import { supportedPrintGames } from "./games";
 import { fetchCardnexusCardForPrintKey } from "./match";
-import {
-  primaryExternalSku,
-  type CardnexusPriceCard,
-} from "./prices";
+import { primaryExternalSku, type CardnexusPriceCard } from "./prices";
 
 const PROBE_PRINT_KEY = "lorcana:12-223";
 const PROBE_NAME = "Jessie, Lively Cowgirl";
@@ -130,9 +127,7 @@ function mapCardnexusMetadata(card: CardnexusPriceCard): MetadataResult {
     imageUrl,
     externalIds: {
       cardnexus: String(card.id),
-      ...(card.expansionCode
-        ? { cardnexusExpansion: card.expansionCode }
-        : {}),
+      ...(card.expansionCode ? { cardnexusExpansion: card.expansionCode } : {}),
     },
     attachments: imageUrl
       ? [
@@ -228,7 +223,7 @@ export {
   fetchCardnexusProductForPrintKey,
 } from "./match";
 export { listSealedForSetCode, listSealedForExpansionId } from "./sealed";
-export { fillCardnexusFaces, cardnexusImageDownloadUrl } from "./fillFaces";
+export { fillCardnexusFaces } from "./fillFaces";
 export {
   fillCardnexusPackFaces,
   listCardnexusPackGapTargets,

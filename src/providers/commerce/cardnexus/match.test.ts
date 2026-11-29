@@ -19,11 +19,7 @@ import {
 } from "./match";
 import { matchExpansionId } from "./expansions";
 import { centsFromPricesByFinish, centsFromSealedPrices } from "./prices";
-import {
-  cardnexusGameIdForPrintGame,
-  cardnexusGameIdsForPrint,
-} from "./games";
-import { cardnexusImageDownloadUrl } from "./fillFaces";
+import { cardnexusGameIdForPrintGame, cardnexusGameIdsForPrint } from "./games";
 import { listSealedForExpansionId } from "./sealed";
 
 const getMock = vi.mocked(cardnexusGet);
@@ -141,16 +137,6 @@ describe("centsFromSealedPrices", () => {
         cardnexus: { low: { amount: 151.29, currency: "EUR" } },
       }),
     ).toBe(15129);
-  });
-});
-
-describe("cardnexusImageDownloadUrl", () => {
-  it("strips ImageKit /p1200.png suffix", () => {
-    expect(
-      cardnexusImageDownloadUrl(
-        "https://img.cardnexus.com/pokemon-japan/sv4a.jpg/p1200.png",
-      ),
-    ).toBe("https://img.cardnexus.com/pokemon-japan/sv4a.jpg");
   });
 });
 
@@ -295,6 +281,30 @@ describe("fetchCardnexusCardForPrintKey", () => {
     expect(card?.id).toBe(200368);
     expect(card?.newCents).toBeNull();
     expect(card?.imageUrl).toContain("img.cardnexus.com");
+  });
+
+  it("asks no catalogue for a French print when only same-language faces will do", async () => {
+    const hit = await fetchCardnexusProductForPrintKey("pokemon:sv03-001", {
+      language: "fr",
+      sameLanguageOnly: true,
+    });
+    expect(hit).toBeNull();
+    expect(getMock).not.toHaveBeenCalled();
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it("never answers an English print from the Japanese catalogue for its face", async () => {
+    getMock.mockResolvedValueOnce({
+      data: [{ id: 9, code: "sv3", name: "EN only" }],
+      pagination: { hasMore: false },
+    });
+    const hit = await fetchCardnexusProductForPrintKey("pokemon:sv4a-001", {
+      language: "en",
+      sameLanguageOnly: true,
+    });
+    expect(hit).toBeNull();
+    expect(getMock).toHaveBeenCalledTimes(1);
+    expect(getMock.mock.calls[0]![0]).toContain("/games/pokemon/");
   });
 
   it("returns null without a supported game", async () => {

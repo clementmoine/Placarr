@@ -95,6 +95,21 @@ export function cardnexusGameIdsForPrint(opts: {
   return [primary];
 }
 
+/**
+ * Language the catalogue's card scans are printed in, for the locale forks
+ * CardNexus splits by language. Null = not declared (one catalogue for all).
+ */
+const CARDNEXUS_PRINT_LANGUAGE: Partial<Record<CardnexusGameId, string>> = {
+  pokemon: "en",
+  "pokemon-japan": "ja",
+  ygo: "en",
+  "ygo-ocg": "ja",
+};
+
+export function cardnexusPrintLanguage(gameId: CardnexusGameId): string | null {
+  return CARDNEXUS_PRINT_LANGUAGE[gameId] ?? null;
+}
+
 export function supportedPrintGames(): readonly string[] {
   return Object.keys(PRINT_GAME_TO_CARDNEXUS);
 }

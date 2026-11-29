@@ -40,27 +40,19 @@ export type CardnexusFaceTarget = {
 };
 
 function extFromUrl(url: string): "jpg" | "png" | "webp" {
-  // Prefer the catalogue stem (`….jpg/p1200.png` → jpg), not the ImageKit suffix.
-  const stem = cardnexusImageDownloadUrl(url).toLowerCase();
-  if (stem.endsWith(".webp")) return "webp";
-  if (stem.endsWith(".png")) return "png";
+  // The served suffix decides the bytes: `….jpg/p1200.png` is a PNG.
+  const clean = url.trim().toLowerCase().split(/[?#]/)[0]!;
+  if (clean.endsWith(".webp")) return "webp";
+  if (clean.endsWith(".png")) return "png";
   return "jpg";
-}
-
-/** Prefer the full-resolution stem when CardNexus serves `/p1200.png` variants. */
-export function cardnexusImageDownloadUrl(imageUrl: string): string {
-  const trimmed = imageUrl.trim();
-  // `….jpg/p1200.png` → keep the jpg stem (ImageKit-style).
-  const m = /^(https?:\/\/img\.cardnexus\.com\/.+?\.(jpe?g|png|webp))\/p\d+\.png$/i.exec(
-    trimmed,
-  );
-  return m?.[1] ?? trimmed;
 }
 
 export async function downloadCardnexusImage(
   imageUrl: string,
 ): Promise<Buffer | null> {
-  const url = cardnexusImageDownloadUrl(imageUrl);
+  // Download the URL as the API serves it: img.cardnexus.com only answers
+  // sized variants (`/p1200.png` = full 600×835 PNG); the bare stem is a 404.
+  const url = imageUrl.trim();
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
@@ -143,6 +135,7 @@ export async function fillCardnexusFaces(
     const product = await fetchProduct(target.printKey, {
       language: target.language,
       requirePrices: false,
+      sameLanguageOnly: true,
     });
     const imageUrl = product?.imageUrl?.trim();
     if (!imageUrl) {

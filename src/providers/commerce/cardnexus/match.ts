@@ -8,6 +8,7 @@ import { cardnexusGet, cardnexusPost } from "./client";
 import { loadExpansionIndex, matchExpansionId } from "./expansions";
 import {
   cardnexusGameIdsForPrint,
+  cardnexusPrintLanguage,
   type CardnexusGameId,
 } from "./games";
 import {
@@ -42,6 +43,12 @@ export type FetchCardnexusOpts = {
    * (faces / SKU harvest). Default true for price refresh.
    */
   requirePrices?: boolean;
+  /**
+   * Faces: only ask catalogues whose cards are printed in `language`
+   * (an English scan never fills a French print). Catalogues with no
+   * declared print language stay eligible.
+   */
+  sameLanguageOnly?: boolean;
 };
 
 /** Normalize collector numbers so `001` ≡ `1` and case drops out. */
@@ -154,9 +161,16 @@ export async function fetchCardnexusProductForPrintKey(
     printGame: parsed.game,
     language: opts?.language,
   });
-  if (gameIds.length === 0) return null;
+  const rawLang = opts?.language?.trim().toLowerCase() || null;
+  const wantLang = rawLang === "jp" ? "ja" : rawLang;
+  const eligible = opts?.sameLanguageOnly
+    ? gameIds.filter((id) => {
+        const printed = cardnexusPrintLanguage(id);
+        return !printed || printed === wantLang;
+      })
+    : gameIds;
 
-  for (const gameId of gameIds) {
+  for (const gameId of eligible) {
     const expansions = await loadExpansionIndex(gameId, opts);
     const expansionId = matchExpansionId(expansions, parsed.set);
     if (expansionId == null) continue;

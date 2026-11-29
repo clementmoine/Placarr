@@ -3,31 +3,24 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  cardnexusImageDownloadUrl,
-  fillCardnexusFaces,
-} from "./fillFaces";
+import { downloadCardnexusImage, fillCardnexusFaces } from "./fillFaces";
 
 vi.mock("./client", () => ({
   cardnexusApiKey: () => "cnk_live_test",
 }));
 
-describe("cardnexusImageDownloadUrl", () => {
-  it.each([
-    [
-      "https://img.cardnexus.com/pokemon/x.jpg/p1200.png",
-      "https://img.cardnexus.com/pokemon/x.jpg",
-    ],
-    [
-      "https://img.cardnexus.com/pokemon/x.png/p600.png",
-      "https://img.cardnexus.com/pokemon/x.png",
-    ],
-    [
-      "https://img.cardnexus.com/pokemon/plain.webp",
-      "https://img.cardnexus.com/pokemon/plain.webp",
-    ],
-  ])("%s → %s", (input, expected) => {
-    expect(cardnexusImageDownloadUrl(input)).toBe(expected);
+vi.mock("@/lib/http/httpClient", () => ({
+  httpGet: vi.fn(async () => ({ data: new Uint8Array(1200).buffer })),
+}));
+
+import { httpGet } from "@/lib/http/httpClient";
+
+describe("downloadCardnexusImage", () => {
+  it("fetches the image URL as served — the bare stem is a 404 on img.cardnexus.com", async () => {
+    const url = "https://img.cardnexus.com/pokemon/x.jpg/p1200.png";
+    const buf = await downloadCardnexusImage(url);
+    expect(buf?.length).toBe(1200);
+    expect(vi.mocked(httpGet).mock.calls[0]![0]).toBe(url);
   });
 });
 
@@ -37,20 +30,24 @@ describe("fillCardnexusFaces", () => {
     dirs.length = 0;
   });
 
-  it("writes art.cardnexus.jpg from product imageUrl", async () => {
+  it("writes the served PNG as art.cardnexus.png and asks for same-language faces only", async () => {
     const cardDir = mkdtempSync(path.join(os.tmpdir(), "cn-face-"));
     dirs.push(cardDir);
+    const seen: Array<boolean | undefined> = [];
 
     const report = await fillCardnexusFaces(
       [{ printKey: "lorcana:12-223", cardDir, language: "en" }],
       {
-        fetchProduct: async () => ({
-          id: 1,
-          gameId: "lorcana",
-          name: "Jessie",
-          imageUrl: "https://img.cardnexus.com/lorcana/j.jpg/p1200.png",
-          productType: "card",
-        }),
+        fetchProduct: async (_key, fetchOpts) => {
+          seen.push(fetchOpts?.sameLanguageOnly);
+          return {
+            id: 1,
+            gameId: "lorcana",
+            name: "Jessie",
+            imageUrl: "https://img.cardnexus.com/lorcana/j.jpg/p1200.png",
+            productType: "card",
+          };
+        },
         downloadImage: async () => Buffer.alloc(1200, 7),
       },
     );
@@ -59,8 +56,9 @@ describe("fillCardnexusFaces", () => {
     expect(report.productUrlsByPrintKey["lorcana:12-223"]).toBe(
       "https://cardnexus.com/product/1",
     );
-    expect(existsSync(path.join(cardDir, "art.cardnexus.jpg"))).toBe(true);
-    expect(readFileSync(path.join(cardDir, "art.cardnexus.jpg")).length).toBe(
+    expect(seen).toEqual([true]);
+    expect(existsSync(path.join(cardDir, "art.cardnexus.png"))).toBe(true);
+    expect(readFileSync(path.join(cardDir, "art.cardnexus.png")).length).toBe(
       1200,
     );
   });

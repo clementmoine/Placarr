@@ -358,18 +358,72 @@ export async function fetchMetadata(
 
   if (apiProvidersToResolve.length > 0) {
     throwIfAborted(options?.signal);
-    const apiResults = await resolveMetadataProvidersInOrder(
+    /*
+      Passe 0 : les catalogues locaux (`supplyMode: local_catalog`, sans
+      réseau) d'abord. Ce qu'ils savent de l'objet — titre canonique, titres
+      régionaux, alias — entre dans le MatchContext avant que les sources API
+      ne cherchent : un titre demandé en français ne départage pas, à lui seul,
+      les noms anglais d'une même série.
+    */
+    const resolveIds = (ids: string[]) =>
       orderMetadataResolveIds(
-        metadataProvidersReadyToResolve(apiProvidersToResolve.map((p) => p.id)),
+        metadataProvidersReadyToResolve(ids),
         type,
         options,
-      ),
-      adapterContextBase,
-      metadataProviderResolverMap,
-      resolvePassOptions,
-    );
-    for (const [id, res] of apiResults.entries()) {
-      byProvider.set(id, res);
+      );
+    const localIds = apiProvidersToResolve
+      .filter((p) => p.supplyMode === "local_catalog")
+      .map((p) => p.id);
+    const remoteIds = apiProvidersToResolve
+      .filter((p) => p.supplyMode !== "local_catalog")
+      .map((p) => p.id);
+
+    let remoteContext = adapterContextBase;
+    if (localIds.length > 0) {
+      const localResults = await resolveMetadataProvidersInOrder(
+        resolveIds(localIds),
+        adapterContextBase,
+        metadataProviderResolverMap,
+        resolvePassOptions,
+      );
+      const localActive: MetadataResult[] = [];
+      for (const [id, res] of localResults.entries()) {
+        byProvider.set(id, res);
+        if (res) localActive.push(res);
+      }
+      if (localActive.length > 0) {
+        const learned = matchInputsFromMetadataResults(localActive);
+        remoteContext = withMatchOnAdapterContext(
+          adapterContextBase,
+          buildMatchContext({
+            shelfType: type,
+            shelfName: options?.shelfName,
+            primaryTitle: name,
+            printKey: options?.printKey,
+            titles: [...lookupQueries, ...(learned.titles ?? [])],
+            barcodes: [barcode, ...(learned.barcodes ?? [])],
+            platformKey: resolvedPlatform ?? learned.platformKey,
+            releaseDate: learned.releaseDate,
+            externalIds: {
+              ...(options?.existingExternalIds ?? {}),
+              ...(learned.externalIds ?? {}),
+            },
+          }),
+        );
+      }
+      throwIfAborted(options?.signal);
+    }
+
+    if (remoteIds.length > 0) {
+      const apiResults = await resolveMetadataProvidersInOrder(
+        resolveIds(remoteIds),
+        remoteContext,
+        metadataProviderResolverMap,
+        resolvePassOptions,
+      );
+      for (const [id, res] of apiResults.entries()) {
+        byProvider.set(id, res);
+      }
     }
   }
 

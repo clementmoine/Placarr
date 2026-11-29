@@ -150,6 +150,31 @@ describe("parsePriceChartingSearchRows + pickBestRow", () => {
     expect(best?.title).toBe("Tony Hawk 4");
   });
 
+  it("picks the series episode matching a title other sources already know", () => {
+    // Recherche par titre français : PriceCharting PAL ne connaît que les noms
+    // européens anglais, trois épisodes DS de la même série.
+    const row = (id: string, title: string) => ({
+      id,
+      title,
+      platform: "PAL Nintendo DS",
+      gamePath: `/game/pal-nintendo-ds/${id}`,
+    });
+    const rows = [
+      row("lost-future", "Professor Layton and the Lost Future"),
+      row("pandora", "Professor Layton and Pandora's Box"),
+      row("spectre", "Professor Layton and the Spectre's Call"),
+    ];
+    const best = pickBestPriceChartingSearchRowForTests(
+      rows,
+      "Professeur Layton et la boîte de Pandore",
+      "Nintendo DS",
+      true,
+      false,
+      ["Professor Layton and Pandora's Box"],
+    );
+    expect(best?.id).toBe("pandora");
+  });
+
   it("prefers Switch OLED console over Zelda game on hardware seeks", () => {
     const rows = [
       {

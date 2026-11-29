@@ -1,9 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
 
-import {
-  isMetadataTitleAligned,
-  metadataTitleSimilarity,
-} from "@/core/enrich/titleMatching";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 
 type RawgNamedEntry = { name?: string };
@@ -41,7 +37,7 @@ import {
 } from "@/core/enrich/media/platformKeyStamp";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 import { isRawgQuotaBlocked, markRawgQuotaHit } from "./quota";
-import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import { pickBestKnownTitleMatch } from "@/core/enrich/titles/knownTitleMatch";
 
 type RawgResolverDeps = {
   formatScore: (value: number, scale: number) => string | null;
@@ -126,24 +122,17 @@ export function pickRawgSearchMatch(
   results: readonly Pick<RawgGame, "name" | "platforms">[],
   query: string,
   platform?: string | null,
+  /** Titres déjà connus de l'objet (`MatchContext`) : alias, titres régionaux. */
+  knownTitles: readonly string[] = [],
 ): Pick<RawgGame, "name" | "platforms"> | null {
   const cleanedQuery = query.trim();
   if (!cleanedQuery || results.length === 0) return null;
 
   const requestedKey = platform ? detectVideoGamePlatformKey(platform) : null;
 
-  const aligned = results.filter((game) =>
-    isMetadataTitleAligned(
-      { title: game.name },
-      [cleanedQuery],
-      METADATA_TITLE_ALIGN_FLOOR,
-    ),
-  );
-  if (aligned.length === 0) return null;
-
-  let pool = aligned;
+  let pool = results;
   if (requestedKey) {
-    const onShelf = aligned.filter((game) =>
+    const onShelf = results.filter((game) =>
       rawgGamePlatformKeys(game).has(requestedKey),
     );
     // Honest empty beats a confident wrong product (fangame / wrong platform).
@@ -151,16 +140,12 @@ export function pickRawgSearchMatch(
     pool = onShelf;
   }
 
-  let best = pool[0];
-  let bestScore = metadataTitleSimilarity(cleanedQuery, best.name);
-  for (const game of pool.slice(1)) {
-    const score = metadataTitleSimilarity(cleanedQuery, game.name);
-    if (score > bestScore) {
-      bestScore = score;
-      best = game;
-    }
-  }
-  return best;
+  // Comparé à tous les titres connus, pas seulement à la requête : un titre
+  // français face à des noms anglais d'une même série ne départage rien.
+  return pickBestKnownTitleMatch(pool, (game) => game.name, [
+    cleanedQuery,
+    ...knownTitles,
+  ]);
 }
 
 /** First gameplay / trailer clip from a RAWG game detail payload. */
@@ -214,6 +199,8 @@ export function createRawgResolver(deps: RawgResolverDeps) {
   return async function fetchFromRawg(
     name: string,
     platform?: string | null,
+    /** Titres déjà connus de l'objet (`MatchContext`) pour choisir le résultat. */
+    knownTitles: readonly string[] = [],
   ): Promise<MetadataResult | null> {
     if (!process.env.RAWG_API_KEY?.trim() || isRawgQuotaBlocked()) {
       return null;
@@ -270,6 +257,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
       data.results,
       name,
       platform,
+      knownTitles,
     ) as RawgGame | null;
     if (!bestMatch) return null;
 

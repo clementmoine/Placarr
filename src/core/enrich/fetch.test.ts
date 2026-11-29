@@ -753,6 +753,39 @@ describe("fetchMetadataByType generic routing", () => {
     );
   });
 
+  it("feeds local-catalog titles to API providers before they search", async () => {
+    // Le catalogue local (sans réseau) connaît le titre anglais d'un jeu
+    // demandé en français : les sources API doivent l'avoir pour choisir leur
+    // résultat (sinon un épisode voisin de la série passe au hasard des lettres).
+    const order: string[] = [];
+    mockResolve.mockImplementation(async (ctx, id) => {
+      order.push(id);
+      if (id === "launchbox") {
+        return {
+          title: "Professor Layton and the Diabolical Box",
+          regionalTitles: [
+            { text: "Professeur Layton et la boîte de Pandore", region: "fr" },
+          ],
+        } as MetadataResult;
+      }
+      return null;
+    });
+
+    await fetchMetadataByType(
+      "Professeur Layton et la boîte de Pandore",
+      "games",
+      null,
+      "ds",
+    );
+
+    const rawgCall = mockResolve.mock.calls.find((call) => call[1] === "rawg");
+    expect(rawgCall).toBeDefined();
+    expect(rawgCall![0]?.match?.titles).toContain(
+      "Professor Layton and the Diabolical Box",
+    );
+    expect(order.indexOf("launchbox")).toBeLessThan(order.indexOf("rawg"));
+  });
+
   it("passes romChecksums on the initial Pass1 adapter context", async () => {
     await fetchMetadataByType("Completely Unrelated", "games", null, "gb", {
       romChecksums: { crc: "46DF91AD" },

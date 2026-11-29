@@ -1,5 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
-import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
+import { pickBestKnownTitleMatch } from "@/core/enrich/titles/knownTitleMatch";
 import {
   resolveGameAttachmentPlatformKey,
   withMetadataPlatformKeys,
@@ -9,7 +9,6 @@ import type {
   MetadataAttachment,
   MetadataResult,
 } from "@/types/metadataProvider";
-import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 
 const STEAMGRIDDB_API_BASE = "https://www.steamgriddb.com/api/v2";
 const REQUEST_TIMEOUT_MS = 8000;
@@ -66,26 +65,25 @@ async function fetchSteamGridDbJson<T>(
   return res.data?.data ?? null;
 }
 
-function pickBestGame(
+/**
+ * Le jeu le plus proche d'un titre connu de l'objet (requête + `MatchContext`),
+ * puis le « vérifié » à score égal. Trier sur « vérifié » seul prenait le
+ * premier épisode venu d'une série dont tous les titres se ressemblent.
+ */
+export function pickBestGame(
   games: SteamGridDbGame[],
   requestedName: string,
+  knownTitles: readonly string[] = [],
 ): SteamGridDbGame | null {
-  if (games.length === 0) return null;
-
-  const aligned = games.filter(
-    (game) =>
-      game.name &&
-      isMetadataTitleAligned(
-        { title: game.name },
-        [requestedName],
-        METADATA_TITLE_ALIGN_FLOOR,
-      ),
+  return pickBestKnownTitleMatch(
+    games,
+    (game) => game.name,
+    [requestedName, ...knownTitles],
+    {
+      preferOnTie: (a, b) =>
+        Number(Boolean(b.verified)) - Number(Boolean(a.verified)),
+    },
   );
-  if (aligned.length === 0) return null;
-
-  return [...aligned].sort(
-    (a, b) => Number(Boolean(b.verified)) - Number(Boolean(a.verified)),
-  )[0];
 }
 
 function assetUrl(asset: SteamGridDbAsset): string | null {
@@ -163,6 +161,8 @@ export async function fetchFromSteamGridDB(
   context: {
     platform?: string | null;
     shelfName?: string | null;
+    /** Titres déjà connus de l'objet (`MatchContext`). */
+    knownTitles?: readonly string[];
   } = {},
 ): Promise<MetadataResult | null> {
   if (!getSteamGridDbApiKey()) return null;
@@ -171,7 +171,7 @@ export async function fetchFromSteamGridDB(
     const games = await fetchSteamGridDbJson<SteamGridDbGame[]>(
       `/search/autocomplete/${encodeURIComponent(name)}`,
     );
-    const game = pickBestGame(games || [], name);
+    const game = pickBestGame(games || [], name, context.knownTitles);
     if (!game?.id) return null;
 
     const [gridsResult, heroesResult, logosResult] = await Promise.allSettled([

@@ -2,6 +2,7 @@ import {
   createMetadataHealthCheck,
   createUnconfiguredHealthCheck,
 } from "@/core/catalog/healthUtils";
+import { matchLookupTitles } from "@/core/catalog/matchContext";
 import { fetchFromSteamGridDB, pingSteamGridDB } from "./fetch";
 import {
   mappingRawKeysFromFetch,
@@ -32,10 +33,11 @@ export const steamgriddbModule = defineProvider({
   },
   createMetadataAdapter: () => ({
     id: "steamgriddb",
-    async resolve({ name, platform, shelfName }) {
+    async resolve({ name, platform, shelfName, match }) {
       return (await fetchFromSteamGridDB(name, {
         platform,
         shelfName,
+        knownTitles: match ? matchLookupTitles(match) : [],
       })) as MetadataResult | null;
     },
   }),

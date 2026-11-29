@@ -437,7 +437,9 @@ export const pricechartingModule = defineProvider({
             platform,
             isPal,
             undefined,
-            { mediaType },
+            // Ce que les autres sources savent déjà de l'objet départage les
+            // épisodes d'une série cherchée dans une autre langue.
+            { mediaType, knownTitles: ctx.match?.titles ?? [] },
           );
         }
         if (!pcMeta) return null;

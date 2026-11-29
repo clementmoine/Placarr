@@ -11,7 +11,6 @@ import fs, {
   mkdirSync,
 } from "node:fs";
 import path from "node:path";
-import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import {
   appearanceSetsOf,
@@ -48,8 +47,6 @@ import { downloadRaw, runPool } from "../scrape/scrapeCards";
  * Resolve FR titles/rarities from cached Manga-News deck HTML → print_titles rows.
  * Reads `staging/manga-news/` (no network).
  */
-
-
 
 export type MangaNewsTitleHit = {
   number: string;
@@ -170,8 +167,6 @@ export function titlesForPrints(
  * Parse carddass.fr « archiveN_carte_semaine_*.html » (staging) into structured
  * card-number / name / date rows. Strategy spotlights — not tournament promos.
  */
-
-
 
 export type CarteSemaineFeature = {
   week: number;
@@ -535,9 +530,7 @@ export function mergeCarteSemaineIntoIndex(input: {
       setAcceptsTitleLang dropped the FR title — S6 title-only stubs vanished.
     */
     let rows = wantKey
-      ? prints.filter(
-          (p) => canonicalizeNarutoPrintKey(p.printKey) === wantKey,
-        )
+      ? prints.filter((p) => canonicalizeNarutoPrintKey(p.printKey) === wantKey)
       : [];
     if (!rows.length && setGuess !== "unknown") {
       /*
@@ -592,7 +585,6 @@ export function mergeCarteSemaineIntoIndex(input: {
  * Cartes S6 physiquement imprimées en français alors que le retail (boosters /
  * starters) a été annulé. Le registre `sets.json` reste `released: false`.
  */
-
 
 type S6FrPrintedFile = {
   retailFr?: boolean;
@@ -783,7 +775,9 @@ export function syncNarutoS6FrPrintedAppearances(packRoot: string): number {
       const langs = appearances[diskId];
       if (!langs) continue;
       const before = appearanceSetsOf(langs.fr).join(",");
-      const withoutS6 = appearanceSetsOf(langs.fr).filter((set) => set !== "s6");
+      const withoutS6 = appearanceSetsOf(langs.fr).filter(
+        (set) => set !== "s6",
+      );
       if (!withoutS6.length && !langs.fr) continue;
       langs.fr = appearanceValueForJson(withoutS6);
       appearances[diskId] = langs;
@@ -804,8 +798,6 @@ export function syncNarutoS6FrPrintedAppearances(packRoot: string): number {
  * Shared Wayback CDX → staging mirror helpers for official Naruto sites.
  * Staging only — never writes under `cards/`.
  */
-
-
 
 export const WAYBACK_UA = "PlacarrNarutoScrape/1.0 (local collection)";
 
@@ -905,9 +897,8 @@ export async function fetchCdxRows(
   cdxUrl: string,
   label: string,
 ): Promise<CdxRow[]> {
-  const { fetchCdxRows: fetchShared } = await import(
-    "@/providers/shared/wayback/cdx"
-  );
+  const { fetchCdxRows: fetchShared } =
+    await import("@/providers/shared/wayback/cdx");
   return fetchShared(cdxUrl, label, { userAgent: WAYBACK_UA });
 }
 

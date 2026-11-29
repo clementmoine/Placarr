@@ -7,7 +7,6 @@
  * depuis l'anglais ensuite — jamais inventés, jamais écrasés.
  */
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import {
   createLocalPrintsIndex,
@@ -170,7 +169,9 @@ export function buildFrenchNinjaRanksTitles(
     Noms partagés (Naruto, Sakura, NW-*, …) : le titre Inkworks EN vaut pour
     FR/IT tant qu'aucune attestation locale ne l'a remplacé ci-dessus.
   */
-  const shared = index.fillMissingTitlesFromEnglish(NINJA_RANKS_SHARED_TITLE_LANGS);
+  const shared = index.fillMissingTitlesFromEnglish(
+    NINJA_RANKS_SHARED_TITLE_LANGS,
+  );
   report.sharedFromEnglish = shared.copied;
   return report;
 }

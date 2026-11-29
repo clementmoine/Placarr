@@ -2,24 +2,15 @@
  * ArcadeGameCards — Narutimate Ninja Fight (Data Carddass singles).
  * SKU boutique `DNI1-08` → ref imprimée `DN-008T`.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { httpGet } from "@/lib/http/httpClient";
-import { packCardsDir, packStagingDir } from "@/lib/packPaths";
+import { packStagingDir } from "@/lib/packPaths";
 
 import { NARUTO_DATA_CARDDASS_PACK_ID } from "./pack";
-import {
-  dataCarddassPrintKey,
-  parseDataCarddassPrinted,
-} from "./printKey";
+import { parseDataCarddassPrinted } from "./printKey";
 
 export const ARCADE_DCD_CATEGORY =
   "https://www.arcadegamecards.com/product-category/naruto-narutimate-ninja-fight/";
@@ -52,7 +43,10 @@ export function arcadeNormalizeFaceUrl(
   raw: string | null | undefined,
 ): string | null {
   if (!raw) return null;
-  const decoded = raw.replace(/&amp;/g, "&").replace(/&#038;/g, "&").trim();
+  const decoded = raw
+    .replace(/&amp;/g, "&")
+    .replace(/&#038;/g, "&")
+    .trim();
   const m =
     /^(https?:\/\/(?:i\d+\.wp\.com\/)?www\.arcadegamecards\.com\/wp-content\/uploads\/\d{4}\/\d{2}\/narutimate[^?]+\.(?:jpe?g|png|webp))/i.exec(
       decoded,

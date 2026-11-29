@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import dig_collectionNarutoYoutube from "../curated/sources/collection-naruto-youtube-2026-08-29.json";
@@ -9,7 +9,21 @@ import dig_youtubeGapsWebHunt from "../curated/sources/youtube-gaps-web-hunt-202
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { NARUTO_SEALED_SKUS } from "../sealed";
 import { loadNarutoAppearancesFile } from "../identity";
-import { carteSemaineCardId, guessSetForCarteSemaineId, mergeCarteSemaineIntoIndex, parseCarteSemaineHtml, isNarutoS6FrInediteNumber, isNarutoS6FrPrintedNumber, keepsNarutoS6FrTitle, narutoS6FrPrintedDiskNumbers, narutoS6FrInediteNumbers, resetNarutoS6FrPrintedCache, syncNarutoS6FrPrintedAppearances, canonicalizeUrl, stagingRelFromUrl } from "./titles";
+import {
+  carteSemaineCardId,
+  guessSetForCarteSemaineId,
+  mergeCarteSemaineIntoIndex,
+  parseCarteSemaineHtml,
+  isNarutoS6FrInediteNumber,
+  isNarutoS6FrPrintedNumber,
+  keepsNarutoS6FrTitle,
+  narutoS6FrPrintedDiskNumbers,
+  narutoS6FrInediteNumbers,
+  resetNarutoS6FrPrintedCache,
+  syncNarutoS6FrPrintedAppearances,
+  canonicalizeUrl,
+  stagingRelFromUrl,
+} from "./titles";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const dreamHobby = readNarutoCarddassSyncedSource("dream-hobby.json");
@@ -493,7 +507,9 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
     });
 
     it("records Jordan thread permalink and Made in Japan identification", () => {
-      const post = dig.posts.find((p) => p.id === "jordan-blue-back-made-in-japan");
+      const post = dig.posts.find(
+        (p) => p.id === "jordan-blue-back-made-in-japan",
+      );
       expect(post?.permalink).toContain("permalink/1248487462759223");
       const victor = post?.thread?.find((t) => t.author === "Victor Husson");
       expect(victor?.claim).toMatch(/made in japan/i);
@@ -537,9 +553,7 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
         (c) => c.id === "game-xbox360-uns3-collector-card",
       );
       expect(uns3?.cards).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ number: "pr095" }),
-        ]),
+        expect.arrayContaining([expect.objectContaining({ number: "pr095" })]),
       );
     });
 
@@ -586,8 +600,9 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
     });
 
     it("flags open conflict manga t1185 vs DVD vol. 15 for NI-236", () => {
-      expect(dig.openConflicts.some((c) => c.id === "ni236-manga-t2-vs-dvd-vol15"))
-        .toBe(true);
+      expect(
+        dig.openConflicts.some((c) => c.id === "ni236-manga-t2-vs-dvd-vol15"),
+      ).toBe(true);
     });
 
     it("records DVD SKUs minted with packshots; blisters S6 still attestation-only", () => {
@@ -602,15 +617,20 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
 {
   describe("youtube-gaps-web-hunt", () => {
     it("closes the Supplication S2 ghost against S3 TA-108", () => {
-      const finding = dig_youtubeGapsWebHunt.findings.find((row) => row.id === "supplication-not-s2-ghost");
+      const finding = dig_youtubeGapsWebHunt.findings.find(
+        (row) => row.id === "supplication-not-s2-ghost",
+      );
       expect(finding?.status).toBe("resolved");
       expect(checklist.sets.s3.ids).toContain("ta108");
-      expect(checklist.sets.s3.names?.ta108 ?? checklist.sets.s2.names).toBeTruthy();
+      expect(
+        checklist.sets.s3.names?.ta108 ?? checklist.sets.s2.names,
+      ).toBeTruthy();
       expect(
         (checklist.sets.s3.names as Record<string, string> | undefined)?.ta108,
       ).toBe("Supplication");
       expect(
-        (sets.sets.s2.collectorCount as { checklistGhost?: string }).checklistGhost,
+        (sets.sets.s2.collectorCount as { checklistGhost?: string })
+          .checklistGhost,
       ).toBeUndefined();
     });
 
@@ -618,9 +638,15 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
       expect(dig_youtubeGapsWebHunt.stillBlockedOnPackshot).toEqual(
         expect.arrayContaining(["display-s1…s5"]),
       );
-      expect(dig_youtubeGapsWebHunt.stillBlockedOnPackshot).not.toContain("pack-decouverte");
-      expect(dig_youtubeGapsWebHunt.stillBlockedOnPackshot).not.toContain("tin-box-hobby");
-      const hobby = dig_youtubeGapsWebHunt.findings.find((row) => row.id === "tin-box-hobby");
+      expect(dig_youtubeGapsWebHunt.stillBlockedOnPackshot).not.toContain(
+        "pack-decouverte",
+      );
+      expect(dig_youtubeGapsWebHunt.stillBlockedOnPackshot).not.toContain(
+        "tin-box-hobby",
+      );
+      const hobby = dig_youtubeGapsWebHunt.findings.find(
+        (row) => row.id === "tin-box-hobby",
+      );
       expect(hobby?.status).toBe("minted");
       expect(hobby?.renamedFrom).toBe("tin-box-obi");
       expect(hobby?.sku).toBe("tin-box-hobby");
@@ -632,14 +658,14 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
 {
   describe("collection-naruto youtube dig", () => {
     it("covers both master-set videos and mints pack-decouverte + tin-box-hobby", () => {
-      expect(dig_collectionNarutoYoutube.videos.map((v) => v.id).sort()).toEqual([
-        "7r7LwtIENKs",
-        "JYwlXQQlooI",
-      ]);
-      expect(dig_collectionNarutoYoutube.sealedFrCarddass.attestedNow.map((r) => r.slug).sort()).toEqual([
-        "pack-decouverte",
-        "tin-box-hobby",
-      ]);
+      expect(
+        dig_collectionNarutoYoutube.videos.map((v) => v.id).sort(),
+      ).toEqual(["7r7LwtIENKs", "JYwlXQQlooI"]);
+      expect(
+        dig_collectionNarutoYoutube.sealedFrCarddass.attestedNow
+          .map((r) => r.slug)
+          .sort(),
+      ).toEqual(["pack-decouverte", "tin-box-hobby"]);
       expect(
         dig_collectionNarutoYoutube.sealedFrCarddass.skuGapsNeedPackshot.some(
           (g) => g.slug === "display-s1",
@@ -677,8 +703,12 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
     });
 
     it("lists the 10 S1 manga prerelease true variants at ~10 €", () => {
-      expect(dig_collectionNarutoYoutube.setCardCounts.s1.prereleaseAlts).toBe(10);
-      expect(dig_collectionNarutoYoutube.indicativePrices.s1.prereleaseEur).toBe(10);
+      expect(dig_collectionNarutoYoutube.setCardCounts.s1.prereleaseAlts).toBe(
+        10,
+      );
+      expect(
+        dig_collectionNarutoYoutube.indicativePrices.s1.prereleaseEur,
+      ).toBe(10);
       expect(dig_collectionNarutoYoutube.prerelease.fullTen).toEqual([
         "ni025",
         "ni019",
@@ -692,28 +722,50 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
         "te036",
       ]);
       expect(
-        dig_collectionNarutoYoutube.prerelease.nonHoloAltsOfHolos.cards.map((c) => c.number).sort(),
+        dig_collectionNarutoYoutube.prerelease.nonHoloAltsOfHolos.cards
+          .map((c) => c.number)
+          .sort(),
       ).toEqual(["ni019", "ta005", "te007", "te036"]);
-      expect(dig_collectionNarutoYoutube.indicativePrices.s2.premium.map((p) => p.number).sort()).toEqual(
-        ["ni064", "ni068", "te073"],
-      );
-      expect(dig_collectionNarutoYoutube.indicativePrices.s3.premium.map((p) => p.number).sort()).toEqual(
-        ["ni063", "ni128", "ni129", "ni153"],
-      );
+      expect(
+        dig_collectionNarutoYoutube.indicativePrices.s2.premium
+          .map((p) => p.number)
+          .sort(),
+      ).toEqual(["ni064", "ni068", "te073"]);
+      expect(
+        dig_collectionNarutoYoutube.indicativePrices.s3.premium
+          .map((p) => p.number)
+          .sort(),
+      ).toEqual(["ni063", "ni128", "ni129", "ni153"]);
       expect(dig_collectionNarutoYoutube.indicativePrices.s4).toMatchObject({
         normalEur: 0.3,
         holoEur: 10,
       });
-      expect(dig_collectionNarutoYoutube.indicativePrices.s4.premium.map((p) => p.number).sort()).toEqual(
-        ["ni167", "ni168", "ni172", "ni203"],
-      );
-      expect(dig_collectionNarutoYoutube.indicativePrices.s5).toMatchObject({ normalEur: 0.5 });
-      expect(dig_collectionNarutoYoutube.indicativePrices.s5.premium.map((p) => p.number).sort()).toEqual(
-        ["ni221", "ni247", "ni254"],
-      );
-      expect(dig_collectionNarutoYoutube.indicativePrices.s6.premium.map((p) => p.number).sort()).toEqual(
-        ["ni236", "ni240", "ni252", "ni253", "ta221", "ta226", "ta227"],
-      );
+      expect(
+        dig_collectionNarutoYoutube.indicativePrices.s4.premium
+          .map((p) => p.number)
+          .sort(),
+      ).toEqual(["ni167", "ni168", "ni172", "ni203"]);
+      expect(dig_collectionNarutoYoutube.indicativePrices.s5).toMatchObject({
+        normalEur: 0.5,
+      });
+      expect(
+        dig_collectionNarutoYoutube.indicativePrices.s5.premium
+          .map((p) => p.number)
+          .sort(),
+      ).toEqual(["ni221", "ni247", "ni254"]);
+      expect(
+        dig_collectionNarutoYoutube.indicativePrices.s6.premium
+          .map((p) => p.number)
+          .sort(),
+      ).toEqual([
+        "ni236",
+        "ni240",
+        "ni252",
+        "ni253",
+        "ta221",
+        "ta226",
+        "ta227",
+      ]);
     });
 
     it("records promo shuriken lists and CdF / tin specials", () => {
@@ -732,7 +784,10 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
         shuriken3Eur: 50,
       });
       expect(
-        dig_collectionNarutoYoutube.indicativePrices.promo.special.map((p) => [p.number, p.priceEur]),
+        dig_collectionNarutoYoutube.indicativePrices.promo.special.map((p) => [
+          p.number,
+          p.priceEur,
+        ]),
       ).toEqual(
         expect.arrayContaining([
           ["pr016", 5],
@@ -781,9 +836,7 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
       expect(row.url).toBe(
         "https://m.media-amazon.com/images/I/61ZBR2RJEBL.jpg",
       );
-      expect(row.staging).toBe(
-        "staging/amazon-ja/starter-gorai-vol16-jp.jpg",
-      );
+      expect(row.staging).toBe("staging/amazon-ja/starter-gorai-vol16-jp.jpg");
     });
   });
 }
@@ -841,4 +894,3 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
     });
   });
 }
-

@@ -264,7 +264,12 @@ function panelRowBottom(
   return Math.floor((row + 1) * (height / rows));
 }
 
-function rgbaLuminance(rgba: Uint8ClampedArray, x: number, y: number, width: number): number {
+function rgbaLuminance(
+  rgba: Uint8ClampedArray,
+  x: number,
+  y: number,
+  width: number,
+): number {
   const i = (y * width + x) * 4;
   return (rgba[i]! + rgba[i + 1]! + rgba[i + 2]!) / 3;
 }
@@ -370,9 +375,7 @@ function refineStackedStripSeamCrops(
   for (let row = 0; row < rows - 1; row += 1) {
     const panelBottom = panelRowBottom(row, height, rows, rowBounds);
     const panelTop = panelRowTop(row + 1, height, rows, rowBounds);
-    const boundary = rowBounds
-      ? panelBottom
-      : Math.floor((row + 1) * nominalH);
+    const boundary = rowBounds ? panelBottom : Math.floor((row + 1) * nominalH);
     const yMin = Math.max(0, boundary - search);
     const yMax = Math.min(height - 1, boundary + search);
 
@@ -495,7 +498,10 @@ function trimStackedPanelWhiteEdges(
     }
 
     const initialRight = crop.right;
-    while (crop.right < maxRight && crop.right - initialRight < maxLateralExtra) {
+    while (
+      crop.right < maxRight &&
+      crop.right - initialRight < maxLateralExtra
+    ) {
       const x = x1 - crop.right - 1;
       if (
         edgeWhiteFraction(rgba, width, x, contentY0, contentY1, lumThreshold) <=
@@ -507,23 +513,6 @@ function trimStackedPanelWhiteEdges(
       contentX1 = x1 - crop.right;
     }
   }
-}
-
-function rowContentFraction(
-  rgba: Uint8ClampedArray,
-  width: number,
-  y: number,
-  x0: number,
-  x1: number,
-  lumThreshold: number,
-): number {
-  let dark = 0;
-  let total = 0;
-  for (let x = x0; x < x1; x += 1) {
-    total += 1;
-    if (rgbaLuminance(rgba, x, y, width) < lumThreshold) dark += 1;
-  }
-  return total > 0 ? dark / total : 0;
 }
 
 function columnContentFraction(
@@ -605,15 +594,38 @@ function relaxAggressivePanelCropsWithFamilyFallback(
     if (probeY1 <= probeY0) continue;
     const bottomBandY0 =
       probeY1 -
-      Math.max(1, Math.floor((probeY1 - probeY0) * LENTICULAR_FAMILY_CAP_BOTTOM_BAND_FRAC));
+      Math.max(
+        1,
+        Math.floor(
+          (probeY1 - probeY0) * LENTICULAR_FAMILY_CAP_BOTTOM_BAND_FRAC,
+        ),
+      );
 
     const paleLeft = Math.max(
       columnPaleArtFraction(rgba, width, x0 + family.left, probeY0, probeY1),
-      columnPaleArtFraction(rgba, width, x0 + family.left, bottomBandY0, probeY1),
+      columnPaleArtFraction(
+        rgba,
+        width,
+        x0 + family.left,
+        bottomBandY0,
+        probeY1,
+      ),
     );
     const paleRight = Math.max(
-      columnPaleArtFraction(rgba, width, x1 - 1 - family.right, probeY0, probeY1),
-      columnPaleArtFraction(rgba, width, x1 - 1 - family.right, bottomBandY0, probeY1),
+      columnPaleArtFraction(
+        rgba,
+        width,
+        x1 - 1 - family.right,
+        probeY0,
+        probeY1,
+      ),
+      columnPaleArtFraction(
+        rgba,
+        width,
+        x1 - 1 - family.right,
+        bottomBandY0,
+        probeY1,
+      ),
     );
 
     crop.left = capAggressiveCropWithFamilyFallback(
@@ -656,8 +668,10 @@ export function detectLenticularPanelCropsFromRgba(
     const x1 = Math.floor((col + 1) * panelW);
     const y1 = panelRowBottom(row, height, rows, rowBounds);
     const panelH = Math.max(1, y1 - y0);
-    const marginX = Math.max(1, Math.floor(panelW * LENTICULAR_DETECT_EDGE_MARGIN_FRAC));
-    const marginY = Math.max(1, Math.floor(panelH * LENTICULAR_DETECT_EDGE_MARGIN_FRAC));
+    const marginY = Math.max(
+      1,
+      Math.floor(panelH * LENTICULAR_DETECT_EDGE_MARGIN_FRAC),
+    );
 
     let top = 0;
     let bottom = 0;
@@ -717,8 +731,24 @@ export function detectLenticularPanelCropsFromRgba(
     }
   }
 
-  refineStackedStripSeamCrops(rgba, width, height, grid, crops, lumThreshold, rowBounds);
-  trimStackedPanelWhiteEdges(rgba, width, height, grid, crops, lumThreshold, rowBounds);
+  refineStackedStripSeamCrops(
+    rgba,
+    width,
+    height,
+    grid,
+    crops,
+    lumThreshold,
+    rowBounds,
+  );
+  trimStackedPanelWhiteEdges(
+    rgba,
+    width,
+    height,
+    grid,
+    crops,
+    lumThreshold,
+    rowBounds,
+  );
   relaxAggressivePanelCropsWithFamilyFallback(
     rgba,
     width,
@@ -738,7 +768,13 @@ export function resolveLenticularStripLayoutFromRgba(
   lumThreshold = LENTICULAR_DETECT_LUM,
   options?: LenticularStripLayoutOptions,
 ): { crops: LenticularPanelCrop[]; rowBounds: StackedStripRowBounds | null } {
-  const rowBounds = detectStackedStripRowBounds(rgba, width, height, grid, lumThreshold);
+  const rowBounds = detectStackedStripRowBounds(
+    rgba,
+    width,
+    height,
+    grid,
+    lumThreshold,
+  );
   const profile = options?.cropProfile?.trim();
   const fixed =
     profile && profile.length > 0
@@ -982,14 +1018,8 @@ export function lenticularPointerNorm(
   const idle = lenticularIdleNorm(grid);
   const cols = Math.max(1, grid.cols);
   const rows = Math.max(1, grid.rows);
-  const tx = lenticularTravelOffset(
-    Math.max(0, Math.min(1, normX)),
-    travel,
-  );
-  const ty = lenticularTravelOffset(
-    Math.max(0, Math.min(1, normY)),
-    travel,
-  );
+  const tx = lenticularTravelOffset(Math.max(0, Math.min(1, normX)), travel);
+  const ty = lenticularTravelOffset(Math.max(0, Math.min(1, normY)), travel);
   if (cols === 1 && rows > 1) return { x: idle.x, y: ty };
   if (rows === 1 && cols > 1) return { x: tx, y: idle.y };
   return { x: tx, y: ty };
@@ -1002,12 +1032,7 @@ export function lenticularNormFromLean(
   lightY: number,
   travel = 0.72,
 ): { x: number; y: number } {
-  return lenticularPointerNorm(
-    grid,
-    lightX / 100,
-    lightY / 100,
-    travel,
-  );
+  return lenticularPointerNorm(grid, lightX / 100, lightY / 100, travel);
 }
 
 /**
@@ -1024,8 +1049,7 @@ export function lenticularNormFromIdleLean(
   const idle = lenticularIdleNorm(grid);
   const cols = Math.max(1, grid.cols);
   const rows = Math.max(1, grid.rows);
-  const clamp01 = (value: number) =>
-    value < 0 ? 0 : value > 1 ? 1 : value;
+  const clamp01 = (value: number) => (value < 0 ? 0 : value > 1 ? 1 : value);
   // Expand soft idle light back to the full fake-pointer range.
   const fullX =
     IDLE_POINTER_CENTER +
@@ -1085,14 +1109,7 @@ export function lenticularPanelImgLayout(
   );
   const scale =
     sharedScale ??
-    lenticularGridImgScale(
-      natural,
-      grid,
-      boxW,
-      boxH,
-      panelCrops,
-      rowBounds,
-    );
+    lenticularGridImgScale(natural, grid, boxW, boxH, panelCrops, rowBounds);
   const imgW = natural.w * scale;
   const imgH = natural.h * scale;
   const viewportLeft = (boxW - viewport.w * scale) / 2;

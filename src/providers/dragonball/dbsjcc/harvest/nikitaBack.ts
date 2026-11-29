@@ -5,7 +5,7 @@
  * EN and JA share https://tcg-db.nikita.jp/img/card/dbc/back.jpg as
  * `back.en.webp` / `back.ja.webp` under data (URL-recoverable — not curated).
  */
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";

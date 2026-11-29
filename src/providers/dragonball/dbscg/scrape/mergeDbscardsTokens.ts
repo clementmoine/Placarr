@@ -7,7 +7,6 @@
  * jetons physiques que le joueur a en main.
  */
 import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 
 import { foilPackDataDir } from "@/lib/runtimeData";
 import { dbscardsIndexPath } from "@/providers/shared/tcgcards/scrapeList";
@@ -112,10 +111,7 @@ export function tokenCardsFromDbscardsEntries(
     if (!parsed) continue;
     const fr = bucket.fr;
     const en = bucket.en;
-    const source =
-      fr ??
-      en ??
-      null;
+    const source = fr ?? en ?? null;
     if (!source) continue;
     const sourceUrl = `${DBSCARDS_ORIGIN}/cards/${source.slug}`;
 

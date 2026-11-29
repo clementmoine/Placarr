@@ -5,8 +5,24 @@ import path from "node:path";
 import type { CuratedSealedContentsFile } from "@/providers/shared/sealedProducts/curatedContents";
 import type { NarutoAssetRow, NarutoPrintRow } from "./indexStore";
 import { narutoCuratedProductsDir } from "./install/curated";
-import { mapSiteMedThumbsOntoAssets, collectorNumbersWithThumb, installedTinStagingPaths } from "./scrape/scrapeCards";
-import { NARUTO_SEALED_SKUS, narutoCatalogueSealedSpecs, narutoSealedSpecs, NARUTO_SET_LOGOS, ingestNarutoSealedProducts, starterBook, volumeNumber, volumeOfficialProducts, volumeProductFormat, materializeTinBoxPromos, starterBoxAccessories, starterBoxAccessoriesLedger } from "./sealed";
+import {
+  mapSiteMedThumbsOntoAssets,
+  collectorNumbersWithThumb,
+  installedTinStagingPaths,
+} from "./scrape/scrapeCards";
+import {
+  NARUTO_SEALED_SKUS,
+  narutoCatalogueSealedSpecs,
+  NARUTO_SET_LOGOS,
+  ingestNarutoSealedProducts,
+  starterBook,
+  volumeNumber,
+  volumeOfficialProducts,
+  volumeProductFormat,
+  materializeTinBoxPromos,
+  starterBoxAccessories,
+  starterBoxAccessoriesLedger,
+} from "./sealed";
 import { NARUTO_PACK_ID } from "./identity";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
 import productsContentsLedger from "./curated/products-contents.json";
@@ -21,7 +37,6 @@ const MEASURABLE_IMAGE = Buffer.from([
 // —— sealedProducts ——
 {
   const roots: string[] = [];
-
 
   function tmpPack(): string {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "naruto-sealed-"));
@@ -47,7 +62,9 @@ const MEASURABLE_IMAGE = Buffer.from([
    * Les sorties japonaises attestées entrent sans visuel : les compter ici
    * noierait ce que ces tests vérifient — quel dump produit quel SKU.
    */
-  function packshotKeys(index: { products: Record<string, unknown> }): string[] {
+  function packshotKeys(index: {
+    products: Record<string, unknown>;
+  }): string[] {
     return Object.entries(index.products)
       .filter(([, raw]) => {
         const entry = raw as { image?: unknown; path?: unknown } | null;
@@ -115,11 +132,9 @@ const MEASURABLE_IMAGE = Buffer.from([
     }>(productsContentsLedger.skus)
       .filter(([slug, patch]) => {
         const hasInventory = Boolean(
-          (patch.guaranteedPrintKeys &&
-            patch.guaranteedPrintKeys.length > 0) ||
-            (patch.guaranteedPrints && patch.guaranteedPrints.length > 0) ||
-            (patch.guaranteedProducts &&
-              patch.guaranteedProducts.length > 0),
+          (patch.guaranteedPrintKeys && patch.guaranteedPrintKeys.length > 0) ||
+          (patch.guaranteedPrints && patch.guaranteedPrints.length > 0) ||
+          (patch.guaranteedProducts && patch.guaranteedProducts.length > 0),
         );
         if (!hasInventory) return false;
         if (ATTESTED_SLUGS.has(slug)) return false;
@@ -142,10 +157,7 @@ const MEASURABLE_IMAGE = Buffer.from([
       CURATED_INVENTORY_STUB_SLUGS.has(slug),
     ).length;
     return (
-      n +
-      ATTESTED +
-      CURATED_ALWAYS +
-      (CURATED_INVENTORY_STUBS - coveredStubs)
+      n + ATTESTED + CURATED_ALWAYS + (CURATED_INVENTORY_STUBS - coveredStubs)
     );
   }
 
@@ -366,7 +378,9 @@ const MEASURABLE_IMAGE = Buffer.from([
         stagingBackFile: "duopack-s24-back.png",
         attested: true,
       });
-      const duopack = NARUTO_SEALED_SKUS.find((row) => row.slug === "duopack-s28");
+      const duopack = NARUTO_SEALED_SKUS.find(
+        (row) => row.slug === "duopack-s28",
+      );
       expect(duopack).toMatchObject({
         setCode: "s28",
         kind: "multipack",
@@ -425,7 +439,8 @@ const MEASURABLE_IMAGE = Buffer.from([
         NARUTO_SEALED_SKUS.find((row) => row.slug === "booster-s1-it")?.name,
       ).toBe("Booster Serie 1 — La Forza della Foglia");
       expect(
-        NARUTO_SEALED_SKUS.find((row) => row.slug === "starter-tradimento")?.name,
+        NARUTO_SEALED_SKUS.find((row) => row.slug === "starter-tradimento")
+          ?.name,
       ).toBe("Mazzo Tradimento — L'Eredità del Sogno");
       expect(
         NARUTO_SEALED_SKUS.find((row) => row.slug === "starter-lealta")?.name,
@@ -467,9 +482,18 @@ const MEASURABLE_IMAGE = Buffer.from([
         "packshots",
       );
       fs.mkdirSync(path.join(packshots, "logos_series"), { recursive: true });
-      fs.writeFileSync(path.join(packshots, "booster_s1.gif"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(packshots, "starter_hokage_s1.gif"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(packshots, "logos_series", "logo_s1.gif"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(packshots, "booster_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(packshots, "starter_hokage_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(packshots, "logos_series", "logo_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(
@@ -539,16 +563,34 @@ const MEASURABLE_IMAGE = Buffer.from([
         "packshots",
       );
       fs.mkdirSync(packshots, { recursive: true });
-      fs.writeFileSync(path.join(packshots, "starter_hokage_s1.gif"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(packshots, "starter_vent_s1.gif"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(packshots, "starter_hokage_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(packshots, "starter_vent_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
       const shop = path.join(root, "staging", "vialudibunda");
       fs.mkdirSync(shop, { recursive: true });
-      fs.writeFileSync(path.join(shop, "naruto-serie-1-deck-pays-du-vent.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(shop, "starter-naruto-serie-1-maitre-hokage.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(shop, "naruto-serie-1-deck-pays-du-vent.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(shop, "starter-naruto-serie-1-maitre-hokage.jpg"),
+        MEASURABLE_IMAGE,
+      );
       const tt = path.join(root, "staging", "trictrac");
       fs.mkdirSync(tt, { recursive: true });
-      fs.writeFileSync(path.join(tt, "starter-pays-du-vent.jpeg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(tt, "starter-maitre-hokage.jpeg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(tt, "starter-pays-du-vent.jpeg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(tt, "starter-maitre-hokage.jpeg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(
@@ -613,7 +655,10 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const shop = path.join(root, "staging", "scifi-universe", "images");
       fs.mkdirSync(shop, { recursive: true });
-      fs.writeFileSync(path.join(shop, "11650-maitre-hokage.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(shop, "11650-maitre-hokage.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(
@@ -622,9 +667,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       const index = JSON.parse(
         fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
       ) as { products: Record<string, { path: string }> };
-      expect(index.products["naruto/carddass::starter-maitre-hokage"]?.path).toBe(
-        "staging/scifi-universe/images/11650-maitre-hokage.jpg",
-      );
+      expect(
+        index.products["naruto/carddass::starter-maitre-hokage"]?.path,
+      ).toBe("staging/scifi-universe/images/11650-maitre-hokage.jpg");
     });
 
     it("keeps Tric Trac over SciFi-Universe when both dumps exist", async () => {
@@ -650,9 +695,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       const index = JSON.parse(
         fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
       ) as { products: Record<string, { path: string }> };
-      expect(index.products["naruto/carddass::starter-maitre-hokage"]?.path).toBe(
-        "staging/trictrac/starter-maitre-hokage.jpeg",
-      );
+      expect(
+        index.products["naruto/carddass::starter-maitre-hokage"]?.path,
+      ).toBe("staging/trictrac/starter-maitre-hokage.jpeg");
     });
 
     it("prefers the Via Ludibunda S1 booster JPEG over the carddass.fr GIF", async () => {
@@ -665,11 +710,20 @@ const MEASURABLE_IMAGE = Buffer.from([
         "packshots",
       );
       fs.mkdirSync(packshots, { recursive: true });
-      fs.writeFileSync(path.join(packshots, "booster_s1.gif"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(packshots, "booster_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
       const shop = path.join(root, "staging", "vialudibunda");
       fs.mkdirSync(shop, { recursive: true });
-      fs.writeFileSync(path.join(shop, "naruto-serie-1-booster.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(shop, "naruto-serie-1-deck-pays-du-vent.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(shop, "naruto-serie-1-booster.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(shop, "naruto-serie-1-deck-pays-du-vent.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(
@@ -694,7 +748,13 @@ const MEASURABLE_IMAGE = Buffer.from([
       );
       expect(
         fs.existsSync(
-          path.join(root, "products", "booster-s1", "fr", "art.vialudibunda.jpg"),
+          path.join(
+            root,
+            "products",
+            "booster-s1",
+            "fr",
+            "art.vialudibunda.jpg",
+          ),
         ),
       ).toBe(true);
       expect(
@@ -750,15 +810,30 @@ const MEASURABLE_IMAGE = Buffer.from([
         "packshots",
       );
       fs.mkdirSync(packshots, { recursive: true });
-      fs.writeFileSync(path.join(packshots, "booster_s1.gif"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(packshots, "booster_s3.gif"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(packshots, "booster_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(packshots, "booster_s3.gif"),
+        MEASURABLE_IMAGE,
+      );
       const shop = path.join(root, "staging", "vialudibunda");
       fs.mkdirSync(shop, { recursive: true });
-      fs.writeFileSync(path.join(shop, "naruto-serie-1-booster.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(shop, "naruto-serie-1-booster.jpg"),
+        MEASURABLE_IMAGE,
+      );
       const mn = path.join(root, "staging", "manga-news", "images");
       fs.mkdirSync(mn, { recursive: true });
-      fs.writeFileSync(path.join(mn, "tcg-naruto-deck-serie-1.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(mn, "tcg-naruto-deck-serie-3.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(mn, "tcg-naruto-deck-serie-1.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(mn, "tcg-naruto-deck-serie-3.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(2));
@@ -782,7 +857,7 @@ const MEASURABLE_IMAGE = Buffer.from([
       fs.mkdirSync(coverDir, { recursive: true });
       fs.writeFileSync(path.join(coverDir, "set-cover.webp"), MEASURABLE_IMAGE);
 
-    // Face catalogue = wrappers/display-s28.png (CURATED_ALWAYS) ; Coleka reste dump.
+      // Face catalogue = wrappers/display-s28.png (CURATED_ALWAYS) ; Coleka reste dump.
       const result = await ingestNarutoSealedProducts({ enPackRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
       expect(
@@ -911,11 +986,20 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const shop = path.join(root, "staging", "martina");
       fs.mkdirSync(shop, { recursive: true });
-      fs.writeFileSync(path.join(shop, "starter-il-fascino-del-male.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(shop, "starter-il-fascino-del-male.jpg"),
+        MEASURABLE_IMAGE,
+      );
       const vinted = path.join(root, "staging", "vinted");
       fs.mkdirSync(vinted, { recursive: true });
-      fs.writeFileSync(path.join(vinted, "starter-il-fascino-del-male-01.webp"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(vinted, "starter-il-fascino-del-male-02.webp"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(vinted, "starter-il-fascino-del-male-01.webp"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(vinted, "starter-il-fascino-del-male-02.webp"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
@@ -971,8 +1055,12 @@ const MEASURABLE_IMAGE = Buffer.from([
       // Curated products-contents : 40 deck + 8 + 8 + 1 promo.
       expect(tin.declaredCardCount).toBe(57);
       expect(tin.path).toBe("curated/products/wrappers/tin-box.png");
-      expect(tin.image).toBe("/assets/naruto/carddass/products/tin-box/fr/face");
-      expect(tin.imageBack).toBe("/assets/naruto/carddass/products/tin-box/fr/back");
+      expect(tin.image).toBe(
+        "/assets/naruto/carddass/products/tin-box/fr/face",
+      );
+      expect(tin.imageBack).toBe(
+        "/assets/naruto/carddass/products/tin-box/fr/back",
+      );
       expect(index.products["naruto/carddass::tin-box-hobby"]!.path).toBe(
         "curated/products/wrappers/tin-box-hobby.png",
       );
@@ -1022,8 +1110,14 @@ const MEASURABLE_IMAGE = Buffer.from([
       fs.writeFileSync(path.join(ebay, "duopack-s28.webp"), MEASURABLE_IMAGE);
       const kinkai = path.join(root, "staging", "kinkai");
       fs.mkdirSync(kinkai, { recursive: true });
-      fs.writeFileSync(path.join(kinkai, "duopack-s28-01.webp"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(kinkai, "duopack-s28-02.webp"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(kinkai, "duopack-s28-01.webp"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(kinkai, "duopack-s28-02.webp"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       // Attested + curated wrappers — eBay/Kinkai dumps stay archival (ingest false).
@@ -1080,8 +1174,14 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const sunny = path.join(root, "staging", "sunnystore");
       fs.mkdirSync(sunny, { recursive: true });
-      fs.writeFileSync(path.join(sunny, "booster-s28-01.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(sunny, "booster-s28-02.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(sunny, "booster-s28-01.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(sunny, "booster-s28-02.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
@@ -1102,15 +1202,23 @@ const MEASURABLE_IMAGE = Buffer.from([
       expect(booster.lang).toBe("FR");
       expect(booster.declaredCardCount).toBe(8);
       expect(booster.path).toBe("staging/sunnystore/booster-s28-01.jpg");
-      expect(booster.imageBack).toBe("/assets/naruto/carddass/products/booster-s28/fr/back");
+      expect(booster.imageBack).toBe(
+        "/assets/naruto/carddass/products/booster-s28/fr/back",
+      );
     });
 
     it("keeps ES Carddass Serie 3 off the catalogue index (JA+FR+EN contract)", async () => {
       const root = tmpPack();
       const sunny = path.join(root, "staging", "sunnystore");
       fs.mkdirSync(sunny, { recursive: true });
-      fs.writeFileSync(path.join(sunny, "booster-s3-es-01.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(sunny, "booster-s3-es-02.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(sunny, "booster-s3-es-01.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(sunny, "booster-s3-es-02.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
@@ -1127,9 +1235,18 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const sunny = path.join(root, "staging", "sunnystore");
       fs.mkdirSync(sunny, { recursive: true });
-      fs.writeFileSync(path.join(sunny, "booster-tp3-01.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(sunny, "booster-tp3-02.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(sunny, "booster-tp3-display.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(sunny, "booster-tp3-01.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(sunny, "booster-tp3-02.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(sunny, "booster-tp3-display.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
@@ -1154,7 +1271,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       expect(booster.declaredCardCount).toBe(10);
       expect(booster.cardsPerPack).toBe(10);
       expect(booster.path).toBe("staging/sunnystore/booster-tp3-01.jpg");
-      expect(booster.imageBack).toBe("/assets/naruto/carddass/products/booster-tp3/en/back");
+      expect(booster.imageBack).toBe(
+        "/assets/naruto/carddass/products/booster-tp3/en/back",
+      );
       expect(index.products["naruto/carddass::display-tp3"]).toBeUndefined();
     });
 
@@ -1162,8 +1281,14 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const sunny = path.join(root, "staging", "sunnystore");
       fs.mkdirSync(sunny, { recursive: true });
-      fs.writeFileSync(path.join(sunny, "booster-s5-en-01.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(sunny, "booster-s5-en-02.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(sunny, "booster-s5-en-01.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(sunny, "booster-s5-en-02.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
@@ -1208,8 +1333,14 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const sunny = path.join(root, "staging", "sunnystore");
       fs.mkdirSync(sunny, { recursive: true });
-      fs.writeFileSync(path.join(sunny, "booster-s28-en-01.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(sunny, "booster-s28-en-02.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(sunny, "booster-s28-en-01.jpg"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(sunny, "booster-s28-en-02.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
@@ -1259,7 +1390,10 @@ const MEASURABLE_IMAGE = Buffer.from([
       const toywiz = path.join(root, "staging", "toywiz");
       fs.mkdirSync(toywiz, { recursive: true });
       fs.writeFileSync(path.join(toywiz, "booster-s14.jpg"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(toywiz, "booster-s14-alt.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(toywiz, "booster-s14-alt.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
@@ -1304,7 +1438,10 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const shop = path.join(root, "staging", "gradedcardcenter");
       fs.mkdirSync(shop, { recursive: true });
-      fs.writeFileSync(path.join(shop, "booster-vol5-jp.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(shop, "booster-vol5-jp.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(1));
@@ -1397,7 +1534,10 @@ const MEASURABLE_IMAGE = Buffer.from([
         "packshots",
       );
       fs.mkdirSync(packshots, { recursive: true });
-      fs.writeFileSync(path.join(packshots, "booster_s1.gif"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(packshots, "booster_s1.gif"),
+        MEASURABLE_IMAGE,
+      );
       const coverDir = path.join(root, "staging", "coleka-s28");
       fs.mkdirSync(coverDir, { recursive: true });
       fs.writeFileSync(path.join(coverDir, "set-cover.webp"), MEASURABLE_IMAGE);
@@ -1446,13 +1586,19 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       fs.mkdirSync(path.join(root, "staging", "tv-tokyo"), { recursive: true });
       fs.mkdirSync(path.join(root, "staging", "mercari"), { recursive: true });
-      fs.writeFileSync(path.join(root, "staging", "tv-tokyo", "ps-yoyaku-tokuten.gif"), MEASURABLE_IMAGE);
-      fs.writeFileSync(path.join(
+      fs.writeFileSync(
+        path.join(root, "staging", "tv-tokyo", "ps-yoyaku-tokuten.gif"),
+        MEASURABLE_IMAGE,
+      );
+      fs.writeFileSync(
+        path.join(
           root,
           "staging",
           "mercari",
           "ps-yoyaku-tokuten-wrapper-back.jpg",
-        ), MEASURABLE_IMAGE);
+        ),
+        MEASURABLE_IMAGE,
+      );
 
       await ingestNarutoSealedProducts({ packRoot: root });
       const index = JSON.parse(
@@ -1484,7 +1630,10 @@ const MEASURABLE_IMAGE = Buffer.from([
     it("garde le verso curé même quand le pack ne contient rien", async () => {
       const root = tmpPack();
       fs.mkdirSync(path.join(root, "staging", "tv-tokyo"), { recursive: true });
-      fs.writeFileSync(path.join(root, "staging", "tv-tokyo", "ps-yoyaku-tokuten.gif"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(root, "staging", "tv-tokyo", "ps-yoyaku-tokuten.gif"),
+        MEASURABLE_IMAGE,
+      );
 
       await ingestNarutoSealedProducts({ packRoot: root });
       const index = JSON.parse(
@@ -1499,9 +1648,7 @@ const MEASURABLE_IMAGE = Buffer.from([
       */
       expect(
         index.products["naruto/carddass::ps-yoyaku-tokuten"]?.imageBack,
-      ).toBe(
-        "/assets/naruto/carddass/products/ps-yoyaku-tokuten/ja/back",
-      );
+      ).toBe("/assets/naruto/carddass/products/ps-yoyaku-tokuten/ja/back");
       expect(
         fs.existsSync(
           path.join(
@@ -1565,9 +1712,7 @@ const MEASURABLE_IMAGE = Buffer.from([
         return series >= 13 && series <= 28;
       });
       expect(shippuden.length).toBeGreaterThanOrEqual(3);
-      expect(
-        shippuden.every((p) => p.setLogo?.endsWith("/logo")),
-      ).toBe(true);
+      expect(shippuden.every((p) => p.setLogo?.endsWith("/logo"))).toBe(true);
       const earlyOrTp = Object.values(index.products).filter(
         (p) =>
           (p.lang ?? "").toLowerCase() === "en" &&
@@ -1609,7 +1754,10 @@ const MEASURABLE_IMAGE = Buffer.from([
       // Ce que la moisson précédente avait posé, du temps où la fiche servait.
       const dest = path.join(root, "products", "booster-vol4-jp", "ja");
       fs.mkdirSync(dest, { recursive: true });
-      fs.writeFileSync(path.join(dest, "art.carddassofficial.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(dest, "art.carddassofficial.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       await ingestNarutoSealedProducts({ packRoot: root });
 
@@ -1628,7 +1776,10 @@ const MEASURABLE_IMAGE = Buffer.from([
       const root = tmpPack();
       const dest = path.join(root, "products", "booster-vol4-jp", "ja");
       fs.mkdirSync(dest, { recursive: true });
-      fs.writeFileSync(path.join(dest, "art.carddassofficial.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(dest, "art.carddassofficial.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       await ingestNarutoSealedProducts({ packRoot: root });
 
@@ -1670,7 +1821,12 @@ const MEASURABLE_IMAGE = Buffer.from([
       for (const set of ["s6", "s7", "s8", "s9"] as const) {
         expect(
           fs.existsSync(
-            path.join(narutoCuratedProductsDir(), "series-badges", "de", `${set}.png`),
+            path.join(
+              narutoCuratedProductsDir(),
+              "series-badges",
+              "de",
+              `${set}.png`,
+            ),
           ),
           set,
         ).toBe(true);
@@ -1828,9 +1984,7 @@ const MEASURABLE_IMAGE = Buffer.from([
         { printKey: "naruto:s4-ni0145", qty: 1, finish: "holo" },
         { printKey: "naruto:s4-ni0177", qty: 1, finish: "holo" },
       ]);
-      expect(
-        ledger.skus["starter-esprit-du-sable"]!.guaranteedPrints,
-      ).toEqual([
+      expect(ledger.skus["starter-esprit-du-sable"]!.guaranteedPrints).toEqual([
         { printKey: "naruto:s4-ni0009", qty: 2 },
         { printKey: "naruto:s4-ni0010", qty: 1 },
         { printKey: "naruto:s4-ni0038", qty: 1 },
@@ -1866,9 +2020,7 @@ const MEASURABLE_IMAGE = Buffer.from([
         { printKey: "naruto:s4-ni0176", qty: 1, finish: "holo" },
         { printKey: "naruto:s4-ni0204", qty: 1, finish: "holo" },
       ]);
-      expect(
-        ledger.skus["starter-invocation"]!.guaranteedPrints,
-      ).toEqual([
+      expect(ledger.skus["starter-invocation"]!.guaranteedPrints).toEqual([
         { printKey: "naruto:s4-ni0027", qty: 1 },
         { printKey: "naruto:s4-ni0028", qty: 2 },
         { printKey: "naruto:s4-ni0049", qty: 1 },
@@ -2038,9 +2190,9 @@ const MEASURABLE_IMAGE = Buffer.from([
         cardsPerPack: 8,
         packsContained: 1,
       });
-      expect(ledger.skus["starter-il-fascino-del-male"]?.declaredCardCount).toBe(
-        40,
-      );
+      expect(
+        ledger.skus["starter-il-fascino-del-male"]?.declaredCardCount,
+      ).toBe(40);
       expect(ledger.skus["starter-tradimento"]?.declaredCardCount).toBe(40);
       expect(ledger.skus["starter-lealta"]?.declaredCardCount).toBe(40);
       expect(ledger.skus["tin-box"]).toMatchObject({
@@ -2077,8 +2229,12 @@ const MEASURABLE_IMAGE = Buffer.from([
         { slug: "starter-maitre-hokage", qty: 1 },
         { slug: "booster-s1", qty: 2 },
       ]);
-      expect(ledger.skus["pack-decouverte"]?.guaranteedPrints?.length).toBeGreaterThan(70);
-      expect(ledger.skus["pack-decouverte"]?.notes).toMatch(/guaranteedProducts/i);
+      expect(
+        ledger.skus["pack-decouverte"]?.guaranteedPrints?.length,
+      ).toBeGreaterThan(70);
+      expect(ledger.skus["pack-decouverte"]?.notes).toMatch(
+        /guaranteedProducts/i,
+      );
       expect(ledger.skus["tin-box"]?.guaranteedProducts).toEqual([
         { slug: "starter-invocation", qty: 1 },
         { slug: "booster-s1", qty: 1 },
@@ -2140,17 +2296,19 @@ const MEASURABLE_IMAGE = Buffer.from([
         contentsKnown: true,
         guaranteedPrintKeys: [],
       });
-      expect(ledger.skus["kana-dvd-naruto-vol15"]?.randomPoolPrintKeys).toEqual([
-        "naruto:s6-ta0221",
-        "naruto:s6-ni0236",
-        "naruto:s6-ni0253",
-        "naruto:s6-ni0252",
-        "naruto:s6-ni0232",
-        "naruto:s6-ta0226",
-      ]);
-      expect(ledger.skus["kana-dvd-shippuden-vol21"]?.guaranteedPrintKeys).toEqual(
-        ["naruto:promo-pr0100"],
+      expect(ledger.skus["kana-dvd-naruto-vol15"]?.randomPoolPrintKeys).toEqual(
+        [
+          "naruto:s6-ta0221",
+          "naruto:s6-ni0236",
+          "naruto:s6-ni0253",
+          "naruto:s6-ni0252",
+          "naruto:s6-ni0232",
+          "naruto:s6-ta0226",
+        ],
       );
+      expect(
+        ledger.skus["kana-dvd-shippuden-vol21"]?.guaranteedPrintKeys,
+      ).toEqual(["naruto:promo-pr0100"]);
       expect(ledger.skus["xbox360-uns3"]?.guaranteedPrintKeys).toEqual([
         "naruto:promo-pr0095",
       ]);
@@ -2188,18 +2346,20 @@ const MEASURABLE_IMAGE = Buffer.from([
         packsContained: 1,
         contentsKnown: true,
       });
-      expect(ledger.skus["kana-manga-pack-1-2-3"]?.randomPoolPrintKeys).toEqual([
-        "naruto:s1-ni0025-prerelease",
-        "naruto:s1-ni0019-prerelease",
-        "naruto:s1-ni0047-prerelease",
-        "naruto:s1-ni0027-prerelease",
-        "naruto:s1-ta0005-prerelease",
-        "naruto:s1-ta0004-prerelease",
-        "naruto:s1-te0015-prerelease",
-        "naruto:s1-te0007-prerelease",
-        "naruto:s1-te0003-prerelease",
-        "naruto:s1-te0036-prerelease",
-      ]);
+      expect(ledger.skus["kana-manga-pack-1-2-3"]?.randomPoolPrintKeys).toEqual(
+        [
+          "naruto:s1-ni0025-prerelease",
+          "naruto:s1-ni0019-prerelease",
+          "naruto:s1-ni0047-prerelease",
+          "naruto:s1-ni0027-prerelease",
+          "naruto:s1-ta0005-prerelease",
+          "naruto:s1-ta0004-prerelease",
+          "naruto:s1-te0015-prerelease",
+          "naruto:s1-te0007-prerelease",
+          "naruto:s1-te0003-prerelease",
+          "naruto:s1-te0036-prerelease",
+        ],
+      );
       expect(ledger.skus["booster-vol1-jp"]).toMatchObject({
         cardsPerPack: 10,
         packsContained: 1,
@@ -2461,7 +2621,10 @@ const MEASURABLE_IMAGE = Buffer.from([
       );
       fs.mkdirSync(path.dirname(art16), { recursive: true });
       fs.writeFileSync(art16, "pr016-art");
-      fs.writeFileSync(path.join(staging, "images/packshots/carte-promo-tb-N1.jpg"), MEASURABLE_IMAGE);
+      fs.writeFileSync(
+        path.join(staging, "images/packshots/carte-promo-tb-N1.jpg"),
+        MEASURABLE_IMAGE,
+      );
 
       const { installed } = materializeTinBoxPromos(root);
       expect(installed).toEqual(["pr011", "pr016"]);
@@ -2511,4 +2674,3 @@ const MEASURABLE_IMAGE = Buffer.from([
     });
   });
 }
-

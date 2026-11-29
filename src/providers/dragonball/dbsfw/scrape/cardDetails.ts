@@ -14,7 +14,7 @@
  * is shared by every pack, and a Fusion World stat block has no business in
  * Lorcana's. Same call as the Naruto `facts-ja.json`.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { CardsIndexV1 } from "@/effects/cardsIndex";

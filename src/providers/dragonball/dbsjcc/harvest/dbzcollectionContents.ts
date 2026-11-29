@@ -8,8 +8,7 @@ import path from "node:path";
 import { packDataDir } from "@/lib/packPaths";
 import { fetchDbzcText } from "@/providers/dragonball/shared/dbzcollection/site";
 
-import { DBS_JCC_PACK_ID, dbsJccCuratedDir,
-  dbsJccSyncedSourcePath} from "../pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import {
   dbzcCardInfoUrl,
   dbzcSetListingUrl,
@@ -224,13 +223,16 @@ export async function harvestDbzcollectionContents(
         await sleep(DELAY_MS);
         if (!ajax) continue;
         detail = parseDbzcCardDetail(ajax, tile.cardId);
-        writeFileSync(detailDest, `${JSON.stringify(detail, null, 2)}\n`, "utf8");
+        writeFileSync(
+          detailDest,
+          `${JSON.stringify(detail, null, 2)}\n`,
+          "utf8",
+        );
       }
 
       const printed = detail.printed ?? tile.printed ?? null;
       const number = printed ? parseDbsjccNumber(printed) : null;
-      const printKey =
-        number != null ? dbsjccPrintKey(setCode, number) : null;
+      const printKey = number != null ? dbsjccPrintKey(setCode, number) : null;
       const otherInfo = detail.otherInfo?.trim() || null;
       const channel = normalizeDbzcDistributionChannel(otherInfo, setCode);
       const key = otherInfo ?? "(empty)";

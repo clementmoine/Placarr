@@ -12,7 +12,6 @@ import { dataRoot, foilDataRoot } from "./runtimeData";
 import {
   ASSET_PACK_ALIASES,
   assetsPackBackRoleUrl,
-  assetsPackFileUrl,
   assetsPackTierBackRoleUrl,
   assetsSetBackRoleUrl,
   isIdentifyEmbedShardFile,

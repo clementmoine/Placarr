@@ -38,7 +38,7 @@ import { readDataCarddassChecklist } from "../pipeline/ledgers";
 import {
   NARUTO_DATA_CARDDASS_PACK_ID,
   narutoDataCarddassCuratedDir,
-  narutoDataCarddassSyncedSourcePath, narutoDataCarddassSourcePath,
+  narutoDataCarddassSourcePath,
 } from "../pack";
 import {
   dataCarddassPrintKey,
@@ -81,12 +81,6 @@ type InstallReport = {
   skipped: string[];
   failed: string[];
 };
-
-function curatedSourceBytes(file: string): Buffer {
-  return readFileSync(
-    path.join(narutoDataCarddassCuratedDir(), "sources", file),
-  );
-}
 
 function syncedSourceBytes(file: string): Buffer {
   return readFileSync(narutoDataCarddassSourcePath(file));
@@ -137,7 +131,12 @@ function promoteDataCarddassStaging(input: {
 // ─── shared helpers ────────────────────────────────────────────────────────
 
 function extFromMagic(buf: Buffer, allowGif = false): string {
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+  if (
+    buf.length >= 3 &&
+    buf[0] === 0xff &&
+    buf[1] === 0xd8 &&
+    buf[2] === 0xff
+  ) {
     return ".jpg";
   }
   if (buf.length >= 8 && buf.subarray(1, 4).toString("ascii") === "PNG") {
@@ -162,7 +161,12 @@ function existingHostArt(cardDir: string, host: string): string | null {
   return readdirSync(cardDir).find((name) => re.test(name)) ?? null;
 }
 
-function writeHostArt(cardDir: string, host: string, buf: Buffer, allowGif = false): string {
+function writeHostArt(
+  cardDir: string,
+  host: string,
+  buf: Buffer,
+  allowGif = false,
+): string {
   const ext = extFromMagic(buf, allowGif);
   const destName = `art.${host}${ext === ".bin" ? ".bin" : ext}`;
   const re = new RegExp(`^art\\.${host}\\.`, "i");
@@ -298,7 +302,10 @@ export async function installDataCarddassEbayFaces(
     packStagingDir(NARUTO_DATA_CARDDASS_PACK_ID),
     "ebay",
   );
-  if (!options.force && dataCarddassArtefactFresh("faces:ebay-dcd", contentHash)) {
+  if (
+    !options.force &&
+    dataCarddassArtefactFresh("faces:ebay-dcd", contentHash)
+  ) {
     return { written: [], skipped: ["ledger-fresh"], failed: [] };
   }
 
@@ -545,7 +552,6 @@ export async function installDataCarddassTvTokyoFaces(
 // ─── Mercari ───────────────────────────────────────────────────────────────
 
 export type InstallDataCarddassMercariFacesOptions = {
-  packRoot?: string;
   curatedRoot?: string;
   force?: boolean;
   index?: ReturnType<typeof createLocalPrintsIndex>;
@@ -557,8 +563,6 @@ export type InstallDataCarddassMercariFacesOptions = {
 export async function installDataCarddassMercariFaces(
   options: InstallDataCarddassMercariFacesOptions = {},
 ): Promise<InstallReport> {
-  const packRoot =
-    options.packRoot ?? path.join(dataRoot(), NARUTO_DATA_CARDDASS_PACK_ID);
   const curatedRoot = options.curatedRoot ?? narutoDataCarddassCuratedDir();
   const fetchImage = options.fetchImage ?? downloadMercariOrigPhoto;
   const staging = path.join(
@@ -1112,9 +1116,8 @@ export async function settleDataCarddassFaces(
     index?: ReturnType<typeof createLocalPrintsIndex>;
   } = {},
 ): Promise<{ settled: number; assets: number }> {
-  const { promoteNarutoFace } = await import(
-    "@/providers/naruto/narutocarddass/disk"
-  );
+  const { promoteNarutoFace } =
+    await import("@/providers/naruto/narutocarddass/disk");
   const packRoot =
     options.packRoot ?? path.join(dataRoot(), NARUTO_DATA_CARDDASS_PACK_ID);
   const cardsRoot = path.join(packRoot, "cards");

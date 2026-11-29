@@ -10,7 +10,6 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { retry } from "@/lib/http/retry";
-import { dataPackPath } from "@/providers/shared/catalogCorpus";
 
 import {
   DBS_FW_DEFAULT_LOCALES,
@@ -23,7 +22,6 @@ import {
   type DbsFwParsedCard,
 } from "../parse/cardlist";
 import {
-  DBS_FW_PACK_ID,
   writeDbsFwIndex,
   type DbsFwAssetRow,
   type DbsFwPrintRow,
@@ -96,16 +94,20 @@ async function fetchHtml(
 ): Promise<string> {
   // Bandai drops keep-alive mid-scrape (ECONNRESET / socket hang up). Three
   // attempts with jitter beat failing a whole locale after 10 series.
-  return retry(async () => {
-    const response = await httpGet<string>(url, {
-      headers: { ...HEADERS, Referer: referer },
-      timeout: SEARCH_TIMEOUT_MS,
-      responseType: "text",
-    });
-    return typeof response.data === "string"
-      ? response.data
-      : String(response.data);
-  }, 3, 800);
+  return retry(
+    async () => {
+      const response = await httpGet<string>(url, {
+        headers: { ...HEADERS, Referer: referer },
+        timeout: SEARCH_TIMEOUT_MS,
+        responseType: "text",
+      });
+      return typeof response.data === "string"
+        ? response.data
+        : String(response.data);
+    },
+    3,
+    800,
+  );
 }
 
 export async function scrapeDbsFwCardlist(

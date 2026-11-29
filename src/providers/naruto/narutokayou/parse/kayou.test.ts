@@ -10,7 +10,6 @@ import {
   kayouBoxToSetCode,
   kayouCleanPrintedId,
   kayouHitmarketFileToNumber,
-  kayouHitmarketRelativePath,
   kayouOfficialIdSlug,
   kayouOfficialIdSuffixKeys,
   kayouOfficialIdToCcNumber,
@@ -182,7 +181,9 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
           ],
         },
       ];
-      expect(hashKayouOfficialCatalog(rows)).toBe(hashKayouOfficialCatalog(rows));
+      expect(hashKayouOfficialCatalog(rows)).toBe(
+        hashKayouOfficialCatalog(rows),
+      );
     });
 
     it("changes when a card back URL changes", () => {
@@ -227,7 +228,9 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
     it("normalizes official id codes", () => {
       expect(kayouOfficialIdSlug("NREA02-UR-015L3")).toBe("nrea02-ur-015l3");
       expect(kayouOfficialIdSlug("NRI01-AR-006L4")).toBe("nri01-ar-006l4");
-      expect(kayouOfficialIdSlug("NREA02-◇UR-001L3")).toBe("nrea02-shin-ur-001l3");
+      expect(kayouOfficialIdSlug("NREA02-◇UR-001L3")).toBe(
+        "nrea02-shin-ur-001l3",
+      );
     });
   });
 
@@ -308,11 +311,15 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
     });
 
     it("strips lenticular diamond entities", () => {
-      expect(kayouCleanPrintedId("NRZ08-&#x25C7;ASP-001")).toBe("NRZ08-ASP-001");
+      expect(kayouCleanPrintedId("NRZ08-&#x25C7;ASP-001")).toBe(
+        "NRZ08-ASP-001",
+      );
     });
 
     it("reads hitmarket filenames with full prefixes", () => {
-      expect(kayouHitmarketFileToNumber("NRSS-UR-001.webp")).toBe("nrss.ur.001");
+      expect(kayouHitmarketFileToNumber("NRSS-UR-001.webp")).toBe(
+        "nrss.ur.001",
+      );
       expect(kayouHitmarketFileToNumber("HR-1.webp")).toBeNull();
     });
 
@@ -334,7 +341,9 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
       expect(canonicalizeKayouNumberForSet("t4w6", "nr.bp.028")).toBe(
         "nrz06.bp.028",
       );
-      expect(canonicalizeKayouNumberForSet("t1w1", "nr.r.001")).toBe("nr.r.001");
+      expect(canonicalizeKayouNumberForSet("t1w1", "nr.r.001")).toBe(
+        "nr.r.001",
+      );
     });
   });
 }
@@ -389,7 +398,10 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
       }
 
       it("maps a tier onto the sleeve it collapsed into", () => {
-        withAliasLedger({ aliases: { bp: "ar", ar: "ar" }, skippedDefault: [] });
+        withAliasLedger({
+          aliases: { bp: "ar", ar: "ar" },
+          skippedDefault: [],
+        });
         expect(kayouBackTierSlug("BP")).toBe("bp");
         expect(kayouCardBackUrlForRarity("naruto/kayou", "BP")).toBe(
           "/assets/naruto/kayou/backs/en/tiers/ar",
@@ -429,24 +441,50 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
         backImage: "https://cdn/hokage-shippuden.png",
         seriesId: "series-1",
       })),
-      { idCode: "c", rarity: "R", backImage: "https://cdn/hokage-s2.png", seriesId: "series-2" },
-      { idCode: "d", rarity: "R", backImage: "https://cdn/hokage-s3.png", seriesId: "series-3" },
-      { idCode: "e", rarity: "R", backImage: "https://cdn/hokage-s4.png", seriesId: "series-4" },
-      { idCode: "f", rarity: "UR", backImage: "https://cdn/ur.png", seriesId: "series-1" },
+      {
+        idCode: "c",
+        rarity: "R",
+        backImage: "https://cdn/hokage-s2.png",
+        seriesId: "series-2",
+      },
+      {
+        idCode: "d",
+        rarity: "R",
+        backImage: "https://cdn/hokage-s3.png",
+        seriesId: "series-3",
+      },
+      {
+        idCode: "e",
+        rarity: "R",
+        backImage: "https://cdn/hokage-s4.png",
+        seriesId: "series-4",
+      },
+      {
+        idCode: "f",
+        rarity: "UR",
+        backImage: "https://cdn/ur.png",
+        seriesId: "series-1",
+      },
     ];
     const contentKeyOf = (url: string) =>
       /hokage-s\d\.png$/.test(url) ? "sha-hokage" : `sha-${url}`;
 
     it("votes on image bytes, not URLs", () => {
-      const r = pickKayouTierBacks(rows, contentKeyOf).find((p) => p.tier === "r");
+      const r = pickKayouTierBacks(rows, contentKeyOf).find(
+        (p) => p.tier === "r",
+      );
       expect(r).toMatchObject({ votes: 3, conflict: true });
       expect(r?.url).toMatch(/hokage-s\d\.png$/);
       expect(r?.seriesIds).toEqual(["series-2", "series-3", "series-4"]);
     });
 
     it("finds the back shared by the most cards across tiers", () => {
-      expect(mostSharedKayouBack(rows, contentKeyOf)).toMatchObject({ votes: 3 });
-      expect(mostSharedKayouBack(rows, contentKeyOf)?.url).toMatch(/hokage-s\d/);
+      expect(mostSharedKayouBack(rows, contentKeyOf)).toMatchObject({
+        votes: 3,
+      });
+      expect(mostSharedKayouBack(rows, contentKeyOf)?.url).toMatch(
+        /hokage-s\d/,
+      );
       expect(mostSharedKayouBack([], contentKeyOf)).toBeNull();
     });
   });
@@ -558,9 +596,7 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
       );
       expect(
         kayouCardBackUrlForOfficialReference("NREA02-UR-015L3", "UR"),
-      ).toBe(
-        "/assets/naruto/kayou/cards/en/nrea02/nrea02.ur.015l3/back.webp",
-      );
+      ).toBe("/assets/naruto/kayou/cards/en/nrea02/nrea02.ur.015l3/back.webp");
       expect(kayouCardBackUrlForOfficialReference("NR-UR-015L3", "UR")).toBe(
         "/assets/naruto/kayou/cards/en/nrea02/nrea02.ur.015l3/back.webp",
       );

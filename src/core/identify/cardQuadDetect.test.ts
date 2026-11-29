@@ -29,7 +29,6 @@ describe("insetQuad", () => {
 describe("extremePointQuad", () => {
   it("recovers corners of a filled axis-aligned rectangle", () => {
     const width = 40;
-    const height = 60;
     const pixels: number[] = [];
     for (let y = 10; y <= 50; y++) {
       for (let x = 8; x <= 28; x++) {

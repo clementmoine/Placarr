@@ -26,7 +26,10 @@ async function getFlareSession(): Promise<{ cookies: string; ua: string }> {
             const parsed = JSON.parse(body);
             if (parsed.status === "ok") {
               const cookies = parsed.solution.cookies
-                .map((c: any) => `${c.name}=${c.value}`)
+                .map(
+                  (c: { name: string; value: string }) =>
+                    `${c.name}=${c.value}`,
+                )
                 .join("; ");
               resolve({ cookies, ua: parsed.solution.userAgent });
             } else {
@@ -66,7 +69,7 @@ async function fetchOne(
         method: "GET",
         headers: {
           "User-Agent": session.ua,
-          "Cookie": session.cookies,
+          Cookie: session.cookies,
           Accept:
             "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
           "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
@@ -80,9 +83,7 @@ async function fetchOne(
         res.on("end", () => {
           const h1Match = body.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
           const titleMatch = body.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-          const h1 = h1Match
-            ? h1Match[1].replace(/<[^>]+>/g, "").trim()
-            : "";
+          const h1 = h1Match ? h1Match[1].replace(/<[^>]+>/g, "").trim() : "";
           const title = titleMatch ? titleMatch[1].trim() : "";
           const fullText = `${h1} ${title}`;
           const isNaruto =
@@ -100,7 +101,8 @@ async function fetchOne(
           else if (/ガッシュ/i.test(fullText)) franchise = "Gash Bell";
           else if (/ドラゴンボール|DRAGON BALL/i.test(fullText))
             franchise = "Dragon Ball";
-          else if (/ワンピース|ONE PIECE/i.test(fullText)) franchise = "One Piece";
+          else if (/ワンピース|ONE PIECE/i.test(fullText))
+            franchise = "One Piece";
           else if (/BLEACH/i.test(fullText)) franchise = "Bleach";
           else if (res.statusCode === 302 || res.statusCode === 404)
             franchise = "empty";
@@ -167,10 +169,10 @@ async function main() {
 
   // Analysis
   const narutoItems = results.filter((r) => r.isNaruto);
-  const nonNarutoItems = results.filter(
-    (r) => !r.isNaruto && r.status === 200,
+  const nonNarutoItems = results.filter((r) => !r.isNaruto && r.status === 200);
+  const emptyItems = results.filter(
+    (r) => r.status === 302 || r.status === 404,
   );
-  const emptyItems = results.filter((r) => r.status === 302 || r.status === 404);
 
   console.log("\n=== SUMMARY ===");
   console.log(`Total scanned: ${results.length}`);

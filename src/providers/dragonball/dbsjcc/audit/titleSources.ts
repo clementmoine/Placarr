@@ -3,7 +3,6 @@
  * (carddass.fr Wayback, dbzcollection Nom, Hatatoy JA / Chitoroshop EN).
  */
 import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 
 import { DatabaseSync } from "node:sqlite";
 
@@ -13,8 +12,7 @@ import type { CarddassFrNameRow } from "../harvest/carddassFrNames";
 import { dbsJccCarddassFrNamesLedgerPath } from "../harvest/carddassFrNames";
 import type { DbzcollectionNameRow } from "../harvest/dbzcollectionNames";
 import { dbsJccDbzcollectionNamesLedgerPath } from "../harvest/dbzcollectionNames";
-import { DBS_JCC_PACK_ID, dbsJccCuratedDir,
-  dbsJccSyncedSourcePath} from "../pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import {
   formatDbsjccCollectorReference,
   formatDbsjccReference,
@@ -53,11 +51,7 @@ function readJson<T>(file: string): T | null {
   }
 }
 
-function isWeakTitle(
-  title: string,
-  setCode: string,
-  number: string,
-): boolean {
+function isWeakTitle(title: string, setCode: string, number: string): boolean {
   const t = title.trim();
   if (!t) return true;
   const collector = formatDbsjccCollectorReference(setCode, number);
@@ -151,15 +145,11 @@ export function auditDbsjccFrTitles(opts?: {
     for (const row of catalog) {
       const key = `${row.setCode}:${row.number}`;
       const sources = {
-        ...(dbzcByKey.has(key)
-          ? { dbzcollection: dbzcByKey.get(key)! }
-          : {}),
+        ...(dbzcByKey.has(key) ? { dbzcollection: dbzcByKey.get(key)! } : {}),
         ...(row.setCode === "part1" && carddassByNumber.has(row.number)
           ? { carddassFr: carddassByNumber.get(row.number)! }
           : {}),
-        ...(hatatoyByKey.has(key)
-          ? { hatatoyJa: hatatoyByKey.get(key)! }
-          : {}),
+        ...(hatatoyByKey.has(key) ? { hatatoyJa: hatatoyByKey.get(key)! } : {}),
         ...(chitoroByKey.has(key)
           ? { chitoroshopEn: chitoroByKey.get(key)! }
           : {}),
@@ -177,10 +167,7 @@ export function auditDbsjccFrTitles(opts?: {
       ) {
         flags.push("differs-dbzcollection");
       }
-      if (
-        sources.carddassFr &&
-        norm(sources.carddassFr) !== norm(row.title)
-      ) {
+      if (sources.carddassFr && norm(sources.carddassFr) !== norm(row.title)) {
         flags.push("differs-carddass-fr");
       }
       if (

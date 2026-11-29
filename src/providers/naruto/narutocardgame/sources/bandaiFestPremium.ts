@@ -1,7 +1,7 @@
 /**
  * BANDAI CARD GAMES Fest — Premium Card Collection vol.00 (JP faces).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
@@ -111,7 +111,9 @@ export async function installBandaiFestPremiumVol00(
 }
 
 /** Copy Fest packshot into curated products for sealed ingest. */
-export async function ensureBandaiFestPremiumPackshot(): Promise<string | null> {
+export async function ensureBandaiFestPremiumPackshot(): Promise<
+  string | null
+> {
   const ledger = loadLedger() as FestLedger & { packshotUrl?: string };
   const url = ledger.packshotUrl?.trim();
   if (!url) return null;

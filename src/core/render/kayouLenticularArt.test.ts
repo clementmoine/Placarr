@@ -1,20 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { leanFromPointer } from "@/core/render/deviceTilt";
 import { idleLeanFromSeconds } from "@/core/render/foil/idleLean";
 
 import {
   KAYOU_LENTICULAR_PANEL_CROPS,
   detectLenticularPanelCropsFromRgba,
   detectLenticularStripLayoutFromRgba,
-  detectStackedStripRowBounds,
   KAYOU_LENTICULAR_CROP_PROFILE_DUAL_WAVE,
   KAYOU_LENTICULAR_CROP_PROFILE_HEAVEN_2X2,
   KAYOU_LENTICULAR_CROP_PROFILE_HEAVEN_2X3,
   KAYOU_LENTICULAR_FIXED_PANEL_CROPS,
   resolveLenticularStripLayoutFromRgba,
   lenticularArtAspectRatio,
-  lenticularArtStyle,
   lenticularBackgroundPosition,
   lenticularPanelCrop,
   lenticularPanelIndex,
@@ -82,118 +79,6 @@ function maxLateralWhiteEdgeFraction(
   }
 
   return worst;
-}
-
-/** Max white-pixel fraction on any cropped edge for one panel. */
-function maxPanelEdgeWhiteFraction(
-  rgba: Uint8ClampedArray,
-  width: number,
-  height: number,
-  grid: LenticularGrid,
-  crops: ReadonlyArray<LenticularPanelCrop>,
-  panelIndex: number,
-  lumThreshold = 235,
-): number {
-  const cols = Math.max(1, grid.cols);
-  const rows = Math.max(1, grid.rows);
-  const panelW = width / cols;
-  const crop = crops[panelIndex];
-  if (!crop) return 1;
-  const col = panelIndex % cols;
-  const row = Math.floor(panelIndex / cols);
-  const rowBounds = detectStackedStripRowBounds(rgba, width, height, grid);
-  const yPanel0 =
-    rowBounds && rowBounds.length === rows + 1
-      ? rowBounds[row]!
-      : Math.floor(row * (height / rows));
-  const yPanel1 =
-    rowBounds && rowBounds.length === rows + 1
-      ? rowBounds[row + 1]!
-      : Math.floor((row + 1) * (height / rows));
-  const x0 = Math.floor(col * panelW) + crop.left;
-  const x1 = Math.floor((col + 1) * panelW) - crop.right;
-  const y0 = yPanel0 + crop.top;
-  const y1 = yPanel1 - crop.bottom;
-  const boxW = Math.max(1, x1 - x0);
-  const boxH = Math.max(1, y1 - y0);
-
-  let top = 0;
-  for (let x = x0; x < x1; x += 1) {
-    if (rgbaLuminance(rgba, x, y0, width) >= lumThreshold) top += 1;
-  }
-  let bottom = 0;
-  for (let x = x0; x < x1; x += 1) {
-    if (rgbaLuminance(rgba, x, y1 - 1, width) >= lumThreshold) bottom += 1;
-  }
-  let left = 0;
-  for (let y = y0; y < y1; y += 1) {
-    if (rgbaLuminance(rgba, x0, y, width) >= lumThreshold) left += 1;
-  }
-  let right = 0;
-  for (let y = y0; y < y1; y += 1) {
-    if (rgbaLuminance(rgba, x1 - 1, y, width) >= lumThreshold) right += 1;
-  }
-  return Math.max(left / boxH, right / boxH, top / boxW, bottom / boxW);
-}
-
-function panelEdgeWhite(
-  rgba: Uint8ClampedArray,
-  width: number,
-  height: number,
-  grid: LenticularGrid,
-  crops: ReadonlyArray<LenticularPanelCrop>,
-  panelIndex: number,
-  edge: "left" | "right" | "top" | "bottom",
-  lumThreshold = 235,
-): number {
-  const cols = Math.max(1, grid.cols);
-  const rows = Math.max(1, grid.rows);
-  const panelW = width / cols;
-  const crop = crops[panelIndex];
-  if (!crop) return 1;
-  const col = panelIndex % cols;
-  const row = Math.floor(panelIndex / cols);
-  const rowBounds = detectStackedStripRowBounds(rgba, width, height, grid);
-  const yPanel0 =
-    rowBounds && rowBounds.length === rows + 1
-      ? rowBounds[row]!
-      : Math.floor(row * (height / rows));
-  const yPanel1 =
-    rowBounds && rowBounds.length === rows + 1
-      ? rowBounds[row + 1]!
-      : Math.floor((row + 1) * (height / rows));
-  const x0 = Math.floor(col * panelW) + crop.left;
-  const x1 = Math.floor((col + 1) * panelW) - crop.right;
-  const y0 = yPanel0 + crop.top;
-  const y1 = yPanel1 - crop.bottom;
-  const boxW = Math.max(1, x1 - x0);
-  const boxH = Math.max(1, y1 - y0);
-  if (edge === "left") {
-    let white = 0;
-    for (let y = y0; y < y1; y += 1) {
-      if (rgbaLuminance(rgba, x0, y, width) >= lumThreshold) white += 1;
-    }
-    return white / boxH;
-  }
-  if (edge === "right") {
-    let white = 0;
-    for (let y = y0; y < y1; y += 1) {
-      if (rgbaLuminance(rgba, x1 - 1, y, width) >= lumThreshold) white += 1;
-    }
-    return white / boxH;
-  }
-  if (edge === "top") {
-    let white = 0;
-    for (let x = x0; x < x1; x += 1) {
-      if (rgbaLuminance(rgba, x, y0, width) >= lumThreshold) white += 1;
-    }
-    return white / boxW;
-  }
-  let white = 0;
-  for (let x = x0; x < x1; x += 1) {
-    if (rgbaLuminance(rgba, x, y1 - 1, width) >= lumThreshold) white += 1;
-  }
-  return white / boxW;
 }
 
 async function loadHeavenScrollRgba(path: string) {
@@ -381,10 +266,7 @@ describe("kayouLenticularArt", () => {
 
   it("maps idle lean across the full face flip on 1×2", () => {
     const grid1x2 = { cols: 1, rows: 2 };
-    const top = lenticularNormFromIdleLean(
-      grid1x2,
-      idleLeanFromSeconds(0, 18),
-    );
+    const top = lenticularNormFromIdleLean(grid1x2, idleLeanFromSeconds(0, 18));
     const bottom = lenticularNormFromIdleLean(
       grid1x2,
       idleLeanFromSeconds(Math.PI, 18),
@@ -406,7 +288,10 @@ describe("kayouLenticularArt", () => {
   it("flips stacked rows on a 1×2 strip with vertical pointer (hr-2x1)", () => {
     const grid1x2 = { cols: 1, rows: 2 };
     expect(lenticularStripAxis(grid1x2)).toBe("horizontal");
-    expect(lenticularPointerNorm(grid1x2, 0, 0.25)).toEqual({ x: 0.5, y: expect.any(Number) });
+    expect(lenticularPointerNorm(grid1x2, 0, 0.25)).toEqual({
+      x: 0.5,
+      y: expect.any(Number),
+    });
     expect(lenticularPointerNorm(grid1x2, 0.9, 0.25).x).toBe(0.5);
     expect(resolveLenticularStripPair(grid1x2, 0.5, 0)).toEqual({
       panelA: 0,
@@ -610,7 +495,12 @@ describe("kayouLenticularArt", () => {
         `${HEAVEN_SCROLL_HR}/nrss.hr.003/art.narutocards.webp`,
       );
       const grid = { cols: 1, rows: 3 };
-      const crops = detectLenticularPanelCropsFromRgba(rgba, width, height, grid);
+      const crops = detectLenticularPanelCropsFromRgba(
+        rgba,
+        width,
+        height,
+        grid,
+      );
       expect(crops).toEqual([
         { left: 70, top: 20, right: 70, bottom: 1 },
         { left: 70, top: 11, right: 70, bottom: 11 },
@@ -626,7 +516,12 @@ describe("kayouLenticularArt", () => {
         `${HEAVEN_SCROLL_HR}/nrss.hr.008/art.narutocards.webp`,
       );
       const grid = { cols: 1, rows: 2 };
-      const crops = detectLenticularPanelCropsFromRgba(rgba, width, height, grid);
+      const crops = detectLenticularPanelCropsFromRgba(
+        rgba,
+        width,
+        height,
+        grid,
+      );
       expect(crops).toEqual([
         { left: 20, top: 20, right: 20, bottom: 5 },
         { left: 20, top: 5, right: 20, bottom: 20 },
@@ -717,7 +612,6 @@ describe("kayouLenticularArt", () => {
       );
       const grid = { cols: 2, rows: 2 };
       const profile = KAYOU_LENTICULAR_CROP_PROFILE_HEAVEN_2X2;
-      const auto = detectLenticularStripLayoutFromRgba(rgba, width, height, grid);
       const fixed = resolveLenticularStripLayoutFromRgba(
         rgba,
         width,
@@ -727,7 +621,9 @@ describe("kayouLenticularArt", () => {
         { cropProfile: profile },
       );
       expect(fixed.crops).toEqual(KAYOU_LENTICULAR_FIXED_PANEL_CROPS[profile]);
-      expect(lenticularViewportContentSize(width, height, grid, fixed.crops)).toEqual({
+      expect(
+        lenticularViewportContentSize(width, height, grid, fixed.crops),
+      ).toEqual({
         w: 134,
         h: 158,
       });
@@ -746,7 +642,12 @@ describe("kayouLenticularArt", () => {
       );
       const grid = { cols: 2, rows: 3 };
       const profile = KAYOU_LENTICULAR_CROP_PROFILE_HEAVEN_2X3;
-      const auto = detectLenticularStripLayoutFromRgba(rgba, width, height, grid);
+      const auto = detectLenticularStripLayoutFromRgba(
+        rgba,
+        width,
+        height,
+        grid,
+      );
       const fixed = resolveLenticularStripLayoutFromRgba(
         rgba,
         width,
@@ -756,7 +657,9 @@ describe("kayouLenticularArt", () => {
         { cropProfile: profile },
       );
       expect(fixed.crops).toEqual(KAYOU_LENTICULAR_FIXED_PANEL_CROPS[profile]);
-      expect(lenticularViewportContentSize(width, height, grid, fixed.crops)).toEqual({
+      expect(
+        lenticularViewportContentSize(width, height, grid, fixed.crops),
+      ).toEqual({
         w: 134,
         h: 142,
       });
@@ -793,7 +696,12 @@ describe("kayouLenticularArt", () => {
       );
       const boxW = 374;
       const boxH = 252;
-      const viewport = lenticularViewportContentSize(width, height, grid, crops);
+      const viewport = lenticularViewportContentSize(
+        width,
+        height,
+        grid,
+        crops,
+      );
       const scale = Math.max(boxW / viewport.w, boxH / viewport.h);
       const layout0Base = lenticularPanelImgLayout(
         { w: width, h: height },
@@ -869,8 +777,7 @@ describe("kayouLenticularArt", () => {
         for (let panel = 0; panel < 2; panel += 1) {
           const crop = crops[panel]!;
           const contentW = info.width - crop.left - crop.right;
-          const panelH =
-            rowBounds![panel + 1]! - rowBounds![panel]!;
+          const panelH = rowBounds![panel + 1]! - rowBounds![panel]!;
           const contentH = panelH - crop.top - crop.bottom;
           expect(contentW).toBeGreaterThanOrEqual(240);
           expect(contentH).toBeGreaterThanOrEqual(190);
@@ -886,9 +793,9 @@ describe("kayouLenticularArt", () => {
         if (path.includes("nr.hr.163")) {
           expect(crops[0]?.left).toBeLessThanOrEqual(22);
           expect(crops[0]?.right).toBeLessThanOrEqual(22);
-          expect(info.width - crops[0]!.left - crops[0]!.right).toBeGreaterThanOrEqual(
-            276,
-          );
+          expect(
+            info.width - crops[0]!.left - crops[0]!.right,
+          ).toBeGreaterThanOrEqual(276);
           expect(crops[1]?.left).toBeLessThanOrEqual(22);
         }
       }
@@ -910,11 +817,18 @@ describe("kayouLenticularArt", () => {
         `${HEAVEN_SCROLL_HR}/nrss.hr.003/art.narutocards.webp`,
       );
       const grid = { cols: 1, rows: 3 };
-      const crops = detectLenticularPanelCropsFromRgba(rgba, width, height, grid);
-      expect(lenticularViewportContentSize(width, height, grid, crops)).toEqual({
-        w: 180,
-        h: 129,
-      });
+      const crops = detectLenticularPanelCropsFromRgba(
+        rgba,
+        width,
+        height,
+        grid,
+      );
+      expect(lenticularViewportContentSize(width, height, grid, crops)).toEqual(
+        {
+          w: 180,
+          h: 129,
+        },
+      );
     });
   });
 

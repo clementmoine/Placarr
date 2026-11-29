@@ -38,17 +38,12 @@ export {
 } from "@/core/identify/platforms/platformList";
 
 import {
-  VIDEO_GAME_PLATFORMS,
   VIDEO_GAME_PLATFORM_TERMS,
-  isVideoGamePlatformKey,
   normalizeVideoGamePlatformText,
   detectVideoGamePlatformKey,
   getVideoGamePlatform,
   getScreenScraperSystemId,
-  type VideoGamePlatformKey,
 } from "@/core/identify/platforms/platformList";
-
-type VideoGamePlatform = (typeof VIDEO_GAME_PLATFORMS)[number];
 
 const SCREEN_SCRAPER_SYSTEM_IDS_BY_NORMALIZED_NAME = new Map<
   string,

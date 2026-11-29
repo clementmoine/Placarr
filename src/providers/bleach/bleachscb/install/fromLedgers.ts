@@ -29,11 +29,7 @@ import {
   applyBleachExclusivePromoFacesFromCurated,
   buildBleachFrLedger,
 } from "../parse/carddassFr";
-import {
-  BLEACH_SCB_PACK_ID,
-  bleachScbCuratedDir,
-  bleachScbSyncedSourcePath,
-} from "../pack";
+import { BLEACH_SCB_PACK_ID, bleachScbSyncedSourcePath } from "../pack";
 import {
   bleachScbPrintKey,
   formatBleachScbReference,
@@ -43,7 +39,9 @@ import {
 function loadCards(rel: string): BleachScbCard[] {
   const p = bleachScbSyncedSourcePath(rel);
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as { cards?: BleachScbCard[] };
+  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+    cards?: BleachScbCard[];
+  };
   return raw.cards ?? [];
 }
 

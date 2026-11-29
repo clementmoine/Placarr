@@ -2,7 +2,6 @@
  * Catalogue Data Carddass depuis la checklist seed (cabinets DN / NM / NX).
  */
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
@@ -103,13 +102,13 @@ export function buildDataCarddassFromLedgers(
       cardType: parsed.set,
       grouping: null,
       sourceUrl: ledger.url,
-        titles: [
-          {
-            lang: DATA_CARDDASS_TITLE_LANG,
-            fullName: name,
-            rarity: card.rarity?.trim() || null,
-          },
-        ],
+      titles: [
+        {
+          lang: DATA_CARDDASS_TITLE_LANG,
+          fullName: name,
+          rarity: card.rarity?.trim() || null,
+        },
+      ],
     });
   }
 

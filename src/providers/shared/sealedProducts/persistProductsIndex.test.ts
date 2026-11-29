@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -23,7 +23,9 @@ function withDataRoot(root: string, run: () => void) {
   }
 }
 
-function entry(partial: Partial<SealedProductEntry> & { slug: string }): SealedProductEntry {
+function entry(
+  partial: Partial<SealedProductEntry> & { slug: string },
+): SealedProductEntry {
   return {
     path: "",
     kind: "deck",
@@ -190,13 +192,13 @@ describe("persistSealedProductsIndex", () => {
       );
 
       const loaded = loadSealedProductsIndex("naruto/carddass");
-      expect(loaded.products["naruto/carddass::starter-pays-du-vent"]?.name).toBe(
-        "Pays du Vent",
-      );
+      expect(
+        loaded.products["naruto/carddass::starter-pays-du-vent"]?.name,
+      ).toBe("Pays du Vent");
       // Sqlite row wins when both exist — do not clobber with JSON.
-      expect(loaded.products["naruto/carddass::pack-decouverte"]?.name).not.toBe(
-        "Pack Découverte (stale json name)",
-      );
+      expect(
+        loaded.products["naruto/carddass::pack-decouverte"]?.name,
+      ).not.toBe("Pack Découverte (stale json name)");
     });
   });
 
@@ -300,4 +302,3 @@ describe("persistSealedProductsIndex", () => {
     expect(merged.barcodeSources?.["3296580051137"]).toBe("ultrajeux");
   });
 });
-

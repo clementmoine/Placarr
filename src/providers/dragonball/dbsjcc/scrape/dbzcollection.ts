@@ -37,11 +37,7 @@ import {
 } from "@/providers/shared/sealedProducts/localWrite";
 import { sealedSlugHostId } from "@/providers/shared/sealedProducts/rewrite";
 
-import {
-  DBS_JCC_PACK_ID,
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import {
   DBZC_COLLECTION_IDC,
   dbzcAbsoluteUrl,
@@ -54,7 +50,6 @@ import {
   type DbzcCardDetail,
   type DbzcCardTile,
   type DbzcPackDetail,
-  type DbzcPackTile,
 } from "../parse/dbzcollection";
 import {
   buildDbsjccCanonicalMap,
@@ -860,7 +855,7 @@ export function installDbzcollectionFaces(
     );
     mkdirSync(homeDir, { recursive: true });
     let artName: string | null = null;
-    let sourceUrl = print.sourceUrl ?? "";
+    const sourceUrl = print.sourceUrl ?? "";
     for (const setCode of print.setCodes ?? [print.setCode]) {
       const baseNum = print.number.replace(/[a-z]+$/i, "");
       const candidates = [

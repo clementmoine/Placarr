@@ -1,20 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import fs, {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import fs, { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { ebayBrowseItemId } from "@/providers/commerce/ebay/browseItem";
-import {
-  packCardsDir,
-  packProductsIndexPath,
-  packSealedProductsDir,
-} from "@/lib/packPaths";
+import { packCardsDir, packSealedProductsDir } from "@/lib/packPaths";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
 import {
   animeCollectionRanksContentHash,

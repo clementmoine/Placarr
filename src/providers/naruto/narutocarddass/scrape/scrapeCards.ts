@@ -104,7 +104,6 @@ import {
   preferNarutoAppearanceSet,
 } from "../identity";
 import { isNarutoLangDir, normalizeNarutoLang } from "../disk";
-import { japaneseCatalogueSetsForPrintNumber } from "../sources/sealed";
 import {
   medThumbRank,
   parseCarddassAssetPath,
@@ -681,8 +680,7 @@ function ingestNarutoCardDir(input: {
     number: existing?.number ?? input.diskId,
     cardType: existing?.cardType ?? cardTypeFromCollectorNumber(input.diskId),
     family: existing?.family ?? input.family,
-    grouping:
-      existing?.grouping ?? parsed.grouping ?? groupingFromKey ?? null,
+    grouping: existing?.grouping ?? parsed.grouping ?? groupingFromKey ?? null,
   });
   const fanset = isNarutoFansetCollector(input.diskId);
   input.assets.push({
@@ -1124,9 +1122,7 @@ export function mapSiteMedThumbsOntoAssets(
               ?.trim()
               .toLowerCase();
             const cardFolder = parts.at(-1) ?? "";
-            return (
-              appearanceSet !== "promo" && !/-promo$/i.test(cardFolder)
-            );
+            return appearanceSet !== "promo" && !/-promo$/i.test(cardFolder);
           })
         : destPaths;
     if (medDestPaths.length === 0) continue;
@@ -1397,7 +1393,9 @@ function assembleNarutoCatalogue(
   const keptTitles = withUsPromos.titles.filter((title) => {
     if (!keptKeys.has(title.printKey)) return false;
     if (title.lang.trim().toLowerCase() !== "fr") return true;
-    const set = /^naruto:([a-z0-9]+)-/i.exec(title.printKey)?.[1]?.toLowerCase();
+    const set = /^naruto:([a-z0-9]+)-/i
+      .exec(title.printKey)?.[1]
+      ?.toLowerCase();
     if (set !== "s6") return true;
     const number = title.printKey.slice(title.printKey.indexOf("-") + 1);
     return keepsNarutoS6FrTitle(number);
@@ -1516,9 +1514,8 @@ export async function scrapeNarutoCards(
     indexNarutoEnPackFromDisk();
     // `writeNarutoCompleteness` joins `dataRoot()` + pack id — do not pass pack root.
     const completeness = writeNarutoCompleteness();
-    const { writeLocaleAnomalyReport } = await import(
-      "../pipeline/localeAnomalies"
-    );
+    const { writeLocaleAnomalyReport } =
+      await import("../pipeline/localeAnomalies");
     const anomalies = writeLocaleAnomalyReport();
     console.log(
       JSON.stringify(

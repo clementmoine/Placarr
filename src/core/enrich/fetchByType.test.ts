@@ -285,6 +285,13 @@ vi.mock("@/core/catalog/bootstrap", async () => {
     fetchFromRawg: h.fetchFromRawg,
   };
 });
+// Book aliases come from an Open Library author search: keep the suite off
+// the network (it made each book test wait on openlibrary.org).
+vi.mock("@/core/enrich/search/bookSearchAliases", () => ({
+  supplementBookSearchAliases: async () => [],
+  withBookSearchAliases: async <T>(metadata: T) => metadata,
+}));
+
 vi.mock("@/core/enrich/selection", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/core/enrich/selection")>();

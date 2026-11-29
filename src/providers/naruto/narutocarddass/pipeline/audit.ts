@@ -6,13 +6,11 @@
 import { createHash } from "node:crypto";
 import {
   existsSync,
-  mkdirSync,
   readFileSync,
   readdirSync,
   renameSync,
   statSync,
   unlinkSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -53,9 +51,6 @@ import { loadNarutoAppearancesFile, NARUTO_PACK_ID } from "../identity";
  * Ce que l'outil ne fait pas : trancher. Il rend la paire et les deux titres ;
  * lire le numéro imprimé sur l'image reste la seule preuve.
  */
-
-
-
 
 export type FaceRef = {
   card: string;
@@ -202,7 +197,6 @@ if (process.argv[1]?.endsWith("auditFaceCollisions.ts")) main();
  * files get a source when locale + size identify the host; the rest stay
  * `legacy` until that host is scraped.
  */
-
 
 export const UNSOURCED_ART_NAME = /^art\.(jpe?g|png|gif|webp)$/i;
 

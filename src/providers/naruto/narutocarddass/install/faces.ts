@@ -18,7 +18,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import { downloadMercariOrigPhoto } from "@/providers/naruto/shared/mercariCdn";
 
-import { parseNarutoCollector, narutoDiskCardId } from "../identity";
+import { narutoDiskCardId } from "../identity";
 import { narutoCuratedDir } from "../identity";
 import type { NarutoFaceSource } from "../disk";
 import { upsertNarutoAppearances } from "../pipeline";
@@ -71,11 +71,15 @@ import {
 } from "../sources/faces";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
-const goatLocalePromoLedger = readNarutoCarddassSyncedSource("goat-locale-promos.json");
+const goatLocalePromoLedger = readNarutoCarddassSyncedSource(
+  "goat-locale-promos.json",
+);
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
 const leboncoinLedger = readNarutoCarddassSyncedSource("leboncoin.json");
-const carddasDoubleIllustrations = readNarutoCarddassSyncedSource("carddas-jp-double-illustrations.json");
+const carddasDoubleIllustrations = readNarutoCarddassSyncedSource(
+  "carddas-jp-double-illustrations.json",
+);
 
 /** Local copy — importing from harvest/catalogues creates install ↔ scrape cycles. */
 const NARUTO_STAGING_DRIVE = path.join("staging", "naruto-ccg-drive");
@@ -93,7 +97,9 @@ function diskIdOf(row: {
   diskId?: string | null;
   printedRef?: string | null;
 }): string | null {
-  const fromDisk = String(row.diskId ?? "").trim().toLowerCase();
+  const fromDisk = String(row.diskId ?? "")
+    .trim()
+    .toLowerCase();
   if (fromDisk) return fromDisk;
   const printed = String(row.printedRef ?? "").trim();
   return printed ? narutoDiskCardId(printed) : null;
@@ -115,7 +121,8 @@ async function downloadFaceImage(
       validateStatus: (status) => status === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);
-    if (opts.requireMagic !== false && extFromMagic(buf) === ".bin") return null;
+    if (opts.requireMagic !== false && extFromMagic(buf) === ".bin")
+      return null;
     const min = opts.minBytes ?? 8_000;
     return buf.byteLength >= min ? buf : null;
   } catch {
@@ -189,7 +196,8 @@ export async function installEbayFaces(
     }
     if (!buf) {
       buf = await downloadFaceImage(ebayListingImageFull(row.url), {
-        referer: lang === "it" ? "https://www.ebay.it/" : "https://www.ebay.fr/",
+        referer:
+          lang === "it" ? "https://www.ebay.it/" : "https://www.ebay.fr/",
       });
     }
     if (!buf) {
@@ -762,10 +770,7 @@ export async function installCarddasDoubleIllustrationFaces(
     ];
     for (const halfRow of halves) {
       const key = `${diskId}/${halfRow.source}`;
-      if (
-        !opts.force &&
-        existingNarutoArtForSource(cardDir, halfRow.source)
-      ) {
+      if (!opts.force && existingNarutoArtForSource(cardDir, halfRow.source)) {
         skipped.push(key);
         continue;
       }
@@ -1189,10 +1194,8 @@ export async function installNarutoCcgDriveFaces(
     stats.failed.length === 0 &&
     winners.length > 0
   ) {
-    const {
-      packCatalogIngestLedgerPath,
-      recordCatalogPromoteAndPurgeStaging,
-    } = await import("@/providers/shared/catalogIngestLedger");
+    const { packCatalogIngestLedgerPath, recordCatalogPromoteAndPurgeStaging } =
+      await import("@/providers/shared/catalogIngestLedger");
     recordCatalogPromoteAndPurgeStaging({
       ledgerPath: packCatalogIngestLedgerPath(NARUTO_PACK_ID),
       artefactId: "drive:naruto-ccg",
@@ -1280,7 +1283,9 @@ export async function installColekaEnCcgCovers(
   mkdirSync(frDir, { recursive: true });
   const frDest = path.join(frDir, "branch-cover.webp");
   if (options.force || !existsSync(frDest)) {
-    const frBuf = await downloadColekaCoverWebp(colekaCarddassFrBranchCoverUrl());
+    const frBuf = await downloadColekaCoverWebp(
+      colekaCarddassFrBranchCoverUrl(),
+    );
     if (frBuf) {
       writeFileSync(frDest, frBuf);
       written.push("carddass-fr");

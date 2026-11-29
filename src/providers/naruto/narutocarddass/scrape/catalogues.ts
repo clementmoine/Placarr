@@ -3,12 +3,7 @@
  */
 
 import { fileURLToPath } from "node:url";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
@@ -19,7 +14,11 @@ import {
 } from "@/providers/shared/sealedProducts/productsSqlite";
 import { narutoCardAbsDir } from "../disk";
 import { upsertNarutoAppearances } from "../pipeline";
-import { existingNarutoArtForSource, extFromMagic, saveNarutoFace } from "../disk";
+import {
+  existingNarutoArtForSource,
+  extFromMagic,
+  saveNarutoFace,
+} from "../disk";
 import {
   mergeGoatEnCcgCardsIntoIndex,
   parseGoatEnCcgListing,
@@ -73,7 +72,6 @@ import {
   narutoDiskCardId,
   narutoCardDiskFolder,
   parseNarutoCollector,
-  mintNarutoPrintKey,
   narutoFamilyForPrefix,
   resolveNarutoLedgerPrintKeys,
 } from "../identity";
@@ -512,7 +510,9 @@ export function vintageNarutoBundleSrc(html: string): string | null {
   return hit ? `https://vintagenaruto.com${hit[1]}` : null;
 }
 
-async function vintageNarutoCcg_downloadBytes(url: string): Promise<Buffer | null> {
+async function vintageNarutoCcg_downloadBytes(
+  url: string,
+): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
@@ -550,7 +550,10 @@ async function vintageNarutoCcg_mapPool<T>(
   );
 }
 
-function vintageNarutoCcg_writeLedger(dest: string, cards: VintageNarutoCcgCard[]): void {
+function vintageNarutoCcg_writeLedger(
+  dest: string,
+  cards: VintageNarutoCcgCard[],
+): void {
   mkdirSync(path.dirname(dest), { recursive: true });
   writeFileSync(
     dest,
@@ -1132,7 +1135,9 @@ async function fetchListingHtml(
   delayMs: number,
 ): Promise<string | null> {
   const rel = listingPath(series.slug, page);
-  let html = await cardgameclubIt_fetchHtml(waybackListingUrl(series.wayback, rel));
+  let html = await cardgameclubIt_fetchHtml(
+    waybackListingUrl(series.wayback, rel),
+  );
   if (html && listingHasCards(html, series.setCode)) {
     return html;
   }
@@ -1154,7 +1159,9 @@ async function fetchListingHtml(
   return null;
 }
 
-async function cardgameclubIt_downloadFace(url: string): Promise<Buffer | null> {
+async function cardgameclubIt_downloadFace(
+  url: string,
+): Promise<Buffer | null> {
   const candidates = [url];
   if (url.includes("web.archive.org/web/") && url.includes("im_/")) {
     candidates.push(url.replace("im_/", "id_/"));
@@ -1592,8 +1599,9 @@ export async function scrapePrimegameIt(
       `── Primegame IT : ${existing.length} cartes en staging (skip — --force pour refetch)`,
     );
     return {
-      expansions: JSON.parse(readFileSync(expansionsPath, "utf8")).expansions
-        ?.length ?? 0,
+      expansions:
+        JSON.parse(readFileSync(expansionsPath, "utf8")).expansions?.length ??
+        0,
       listed: existing.length,
       downloaded: 0,
       skipped: existing.length,
@@ -1623,7 +1631,11 @@ export async function scrapePrimegameIt(
 
   const byNumber = new Map<string, PrimegameItCard>();
   for (const expansion of expansions) {
-    if (!expansion.setCode || expansion.setCode === "s7" || expansion.setCode === "s8") {
+    if (
+      !expansion.setCode ||
+      expansion.setCode === "s7" ||
+      expansion.setCode === "s8"
+    ) {
       console.log(
         `   Primegame ${expansion.slug} (${expansion.expansionId}) → skip titres (set ${expansion.setCode ?? "?"} hors catalogue)`,
       );
@@ -1656,7 +1668,9 @@ export async function scrapePrimegameIt(
       2,
     )}\n`,
   );
-  console.log(`── Primegame IT : ${cards.length} cartes, ${expansions.length} rubriques`);
+  console.log(
+    `── Primegame IT : ${cards.length} cartes, ${expansions.length} rubriques`,
+  );
 
   if (opts.faces !== true || cards.length === 0) {
     return {
@@ -1854,7 +1868,9 @@ export async function scrapeNikitaNrtCards(
   const concurrency = opts.concurrency ?? nikitaNrt_DEFAULT_CONCURRENCY;
 
   console.log("── JA nikita.jp Carddass → cards/{family}/{id}/ja/");
-  const html = await nikitaNrt_fetchHtml(`${NIKITA_NRT_ORIGIN}${NIKITA_NRT_IMG_PATH}`);
+  const html = await nikitaNrt_fetchHtml(
+    `${NIKITA_NRT_ORIGIN}${NIKITA_NRT_IMG_PATH}`,
+  );
   if (!html) {
     console.warn("── JA nikita : listing absente, on s'arrête là");
     return { listed: 0, downloaded: 0, skipped: 0, failed: 0 };
@@ -2186,7 +2202,9 @@ async function fetchPath(pathname: string): Promise<string | null> {
   }
 }
 
-async function nikitaCardlist_downloadFace(url: string): Promise<Buffer | null> {
+async function nikitaCardlist_downloadFace(
+  url: string,
+): Promise<Buffer | null> {
   const buf = await downloadCardFaceBytes(url, {
     referer: NIKITA_NRT_ORIGIN,
     minBytes: 3_000,
@@ -2429,9 +2447,7 @@ export function narutoCardsNetSitemapPath(packDir?: string): string {
   );
 }
 
-function readNarutoCardsNetLedgerJson(
-  packDir?: string,
-): NarutoCardsNetCard[] {
+function readNarutoCardsNetLedgerJson(packDir?: string): NarutoCardsNetCard[] {
   const file = narutoCardsNetLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
@@ -2544,7 +2560,9 @@ export async function scrapeNarutoCardsNetTitles(
   mkdirSync(path.dirname(dest), { recursive: true });
   writeFileSync(sitemapDest, xml, "utf8");
   syncNarutoCardsNetLedger(packDir, cards);
-  console.log(`── narutocards.net titles : ${cards.length} écrits (slug-derived)`);
+  console.log(
+    `── narutocards.net titles : ${cards.length} écrits (slug-derived)`,
+  );
   return { written: cards.length };
 }
 
@@ -2643,10 +2661,10 @@ export async function downloadGgFaces(input: {
     }
     try {
       const response = await httpGet(ggClassicImageUrl(card), {
-          headers: { "User-Agent": UA },
-          responseType: "arraybuffer",
-          timeout: 30_000,
-        });
+        headers: { "User-Agent": UA },
+        responseType: "arraybuffer",
+        timeout: 30_000,
+      });
       const data = (response as { data?: ArrayBuffer }).data;
       if (!data) throw new Error("vide");
       const buf = Buffer.from(data);
@@ -2724,9 +2742,7 @@ export function mergeGgClassicTitlesIntoIndex(input: {
   const cards = input.cards ?? loadGgClassicTitleLedger(input.packDir);
   const prints = [...input.prints];
   const titles = [...input.titles];
-  const printKeys = new Set(
-    prints.map((p) => p.printKey),
-  );
+  const printKeys = new Set(prints.map((p) => p.printKey));
   const titledEn = new Set(
     titles
       .filter((t) => t.lang.toLowerCase() === "en" && t.fullName.trim())
@@ -2766,8 +2782,7 @@ export type ScrapeNarutoCardGameGgOptions = {
 export async function scrapeNarutoCardGameGgCards(
   options: ScrapeNarutoCardGameGgOptions = {},
 ): Promise<{ written: number; skipped: number; failed: string[] }> {
-  const packRoot =
-    options.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
+  const packRoot = options.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
   const cards = await fetchGgCardIndex();
   writeGgIndex(cards, packRoot);
   const slice =

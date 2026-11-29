@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
-import type { NarutoAssetRow, NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import { isColekaPlaceholderName, fillNarutoTitlesFromSiblingLocales, mergeBrasilUsExclusivesIntoIndex, mergeChecklistFrNamesIntoIndex, mergeColekaFrNamesIntoIndex, mergeCardgameclubItRarities, mergeFoundCatalogueLedgers, mergeHinokunianJaNamesIntoIndex, copyNarutoTitlesOntoGroupedPrints, mergeTitleCorrections, mergeSlabZJaNamesIntoIndex, mergeUserPhysicalCcgIntoIndex } from "./ledgers";
+import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
+import {
+  isColekaPlaceholderName,
+  fillNarutoTitlesFromSiblingLocales,
+  mergeBrasilUsExclusivesIntoIndex,
+  mergeChecklistFrNamesIntoIndex,
+  mergeColekaFrNamesIntoIndex,
+  mergeCardgameclubItRarities,
+  mergeFoundCatalogueLedgers,
+  mergeHinokunianJaNamesIntoIndex,
+  copyNarutoTitlesOntoGroupedPrints,
+  mergeTitleCorrections,
+  mergeSlabZJaNamesIntoIndex,
+  mergeUserPhysicalCcgIntoIndex,
+} from "./ledgers";
 
 // —— mergeAttestedLedgers ——
 {
@@ -111,7 +124,11 @@ import { isColekaPlaceholderName, fillNarutoTitlesFromSiblingLocales, mergeBrasi
       const merged = mergeSlabZJaNamesIntoIndex({
         prints: [ni001],
         titles: [
-          { printKey: "naruto:ni-0001", lang: "fr", fullName: "Naruto Uzumaki" },
+          {
+            printKey: "naruto:ni-0001",
+            lang: "fr",
+            fullName: "Naruto Uzumaki",
+          },
         ],
       });
       expect(
@@ -196,7 +213,11 @@ import { isColekaPlaceholderName, fillNarutoTitlesFromSiblingLocales, mergeBrasi
       const merged = mergeFoundCatalogueLedgers({
         prints: [ni001],
         titles: [
-          { printKey: "naruto:ni-0001", lang: "fr", fullName: "Naruto Uzumaki" },
+          {
+            printKey: "naruto:ni-0001",
+            lang: "fr",
+            fullName: "Naruto Uzumaki",
+          },
         ],
       });
       expect(merged.prints.some((p) => p.printKey === "naruto:s1-n0001")).toBe(
@@ -266,7 +287,11 @@ import { isColekaPlaceholderName, fillNarutoTitlesFromSiblingLocales, mergeBrasi
       const merged = mergeHinokunianJaNamesIntoIndex({
         prints,
         titles: [
-          { printKey: "naruto:ni-0025", lang: "ja", fullName: "うずまきナルト" },
+          {
+            printKey: "naruto:ni-0025",
+            lang: "ja",
+            fullName: "うずまきナルト",
+          },
         ] as never[],
         names: [{ diskHint: "ni0025", name: "風花小雪" }],
       });
@@ -751,4 +776,3 @@ import { isColekaPlaceholderName, fillNarutoTitlesFromSiblingLocales, mergeBrasi
     });
   });
 }
-

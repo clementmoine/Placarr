@@ -39,7 +39,6 @@ import {
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
-
 // ─── kayouOfficialCrawl ───
 
 export const KAYOU_OFFICIAL_CATALOG_FILE = "kayou-official-catalog.json";
@@ -77,7 +76,9 @@ export function readKayouOfficialCatalog(): KayouOfficialCatalog | null {
   const manifestPath = kayouOfficialCatalogPath();
   if (!existsSync(manifestPath)) return null;
   try {
-    return JSON.parse(readFileSync(manifestPath, "utf8")) as KayouOfficialCatalog;
+    return JSON.parse(
+      readFileSync(manifestPath, "utf8"),
+    ) as KayouOfficialCatalog;
   } catch {
     return null;
   }
@@ -93,10 +94,15 @@ export function hashKayouOfficialCatalog(
   )) {
     lines.push(row.seriesId);
     for (const card of row.cards) {
-      lines.push(`${card.idCode}|${card.rarity}|${card.backImage}|${card.frontImage}`);
+      lines.push(
+        `${card.idCode}|${card.rarity}|${card.backImage}|${card.frontImage}`,
+      );
     }
   }
-  return createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 16);
+  return createHash("sha256")
+    .update(lines.join("\n"))
+    .digest("hex")
+    .slice(0, 16);
 }
 
 async function fetchText(url: string): Promise<string> {
@@ -109,12 +115,15 @@ async function fetchText(url: string): Promise<string> {
   return res.data;
 }
 
-export async function crawlKayouOfficialNaruto(opts: {
-  ipId?: string;
-  onProgress?: (message: string) => void;
-  delayMs?: number;
-} = {}): Promise<KayouOfficialCatalog> {
-  const report = opts.onProgress ?? ((m: string) => console.log(`   kayou crawl — ${m}`));
+export async function crawlKayouOfficialNaruto(
+  opts: {
+    ipId?: string;
+    onProgress?: (message: string) => void;
+    delayMs?: number;
+  } = {},
+): Promise<KayouOfficialCatalog> {
+  const report =
+    opts.onProgress ?? ((m: string) => console.log(`   kayou crawl — ${m}`));
   const ipId = opts.ipId ?? KAYOU_NARUTO_IP_ID;
   const delayMs = opts.delayMs ?? 0;
   const sleep = (ms: number) =>
@@ -245,14 +254,12 @@ export async function crawlNarutodbKayouChecklist(opts?: {
   report("sets…");
   const sets = parseNarutodbSetsJson(await fetchJson(narutodbSetsApiUrl()));
   const cardsBySet: Record<string, NarutodbCardListRow[]> = {};
-  let cards = 0;
   for (const set of sets) {
     report(`set ${set.id} (${set.name})…`);
     const rows = parseNarutodbCardsJson(
       await fetchJson(narutodbSetCardsApiUrl(set.id)),
     );
     cardsBySet[set.id] = rows;
-    cards += rows.length;
   }
   const observed = new Date().toISOString().slice(0, 10);
   const checklist = buildNarutodbKayouChecklist({
@@ -294,14 +301,18 @@ export function readNarutopiaKayouImageIndex(): NarutopiaKayouImageIndex | null 
   }
 }
 
-export async function crawlNarutopiaKayouImageIndex(opts: {
-  urls?: readonly string[];
-  delayMs?: number;
-} = {}): Promise<NarutopiaKayouImageIndex> {
+export async function crawlNarutopiaKayouImageIndex(
+  opts: {
+    urls?: readonly string[];
+    delayMs?: number;
+  } = {},
+): Promise<NarutopiaKayouImageIndex> {
   const urls = opts.urls ?? NARUTOPIA_KAYOU_PAGE_URLS;
   const delayMs = opts.delayMs ?? 120;
-  const pages: { url: string; entries: ReturnType<typeof parseNarutopiaChecklistHtml> }[] =
-    [];
+  const pages: {
+    url: string;
+    entries: ReturnType<typeof parseNarutopiaChecklistHtml>;
+  }[] = [];
   for (const url of urls) {
     try {
       const res = await httpGet<string>(url, {
@@ -342,7 +353,8 @@ export async function runNarutopiaKayouCrawl(): Promise<{
 
 // ─── kayouExternalCrawl ───
 
-export const CAPSULECORPGEAR_CHECKLIST_FILE = "capsulecorpgear-kayou-checklist.json";
+export const CAPSULECORPGEAR_CHECKLIST_FILE =
+  "capsulecorpgear-kayou-checklist.json";
 export const ALERTEHIT_IMAGE_INDEX_FILE = "alertehit-narutodex-images.json";
 
 export function capsulecorpgearChecklistPath(): string {

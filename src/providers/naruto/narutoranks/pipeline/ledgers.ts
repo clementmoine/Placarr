@@ -6,7 +6,6 @@
  * ils vivent dans `european-ns-checklist.json` et sont semés à part.
  */
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 

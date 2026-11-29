@@ -2,7 +2,6 @@
  * Merge Kayou ledgers — narutocards.ca + capsulecorpgear + alertehit.
  */
 import {
-  canonicalizeKayouNumber,
   canonicalizeKayouNumberForSet,
   type KayouChecklist,
   type KayouChecklistCard,
@@ -140,13 +139,11 @@ export function mergeKayouChecklists(
     sets = mergeSets(sets, ledger.sets, source);
   }
   return {
-    source: [
-      primary.source,
-      ...extras.map((e) => e.ledger.source),
-    ].join(" + "),
+    source: [primary.source, ...extras.map((e) => e.ledger.source)].join(" + "),
     url: primary.url,
     observed: primary.observed,
-    ingest: "merged narutocards.ca + capsulecorpgear + kayouofficial + narutodb + alertehit",
+    ingest:
+      "merged narutocards.ca + capsulecorpgear + kayouofficial + narutodb + alertehit",
     sets,
   };
 }

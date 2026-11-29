@@ -1,10 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { packProductsIndexPath } from "@/lib/packPaths";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
-import { ingestNinjaRanksSealedProducts, readPaniniEuProductsLedger } from "./sealed";
+import {
+  ingestNinjaRanksSealedProducts,
+  readPaniniEuProductsLedger,
+} from "./sealed";
 import { NARUTO_RANKS_PACK_ID } from "./pack";
 import { readInkworksProductsLedger } from "./sources/faces";
 
@@ -107,8 +116,7 @@ import { readInkworksProductsLedger } from "./sources/faces";
         kind: "coffret",
         lang: "fr",
         priceCents: 260,
-        image:
-          "/assets/naruto/ninja-ranks/products/collector-album-eu/fr/face",
+        image: "/assets/naruto/ninja-ranks/products/collector-album-eu/fr/face",
         imageBack:
           "/assets/naruto/ninja-ranks/products/collector-album-eu/fr/back",
       });

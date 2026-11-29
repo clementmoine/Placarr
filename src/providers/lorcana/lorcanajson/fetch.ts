@@ -896,11 +896,8 @@ export async function searchLorcanaCards(
   const setId = options.setId?.trim().toLowerCase();
   if (!normalized && !setId) return [];
 
-  const {
-    isLorcanaMainCatalogueSetCode,
-    lorcanaPromoChecklistSeries,
-    lorcanaPromoGroupingForSetId,
-  } = await import("@/providers/lorcana/lorcanatcg/sources/promoSeries");
+  const { isLorcanaMainCatalogueSetCode, lorcanaPromoGroupingForSetId } =
+    await import("@/providers/lorcana/lorcanatcg/sources/promoSeries");
 
   const indexes = await loadLorcanaIndexes(options.language, options);
   const catalog = buildSetCatalog(indexes);
@@ -918,8 +915,7 @@ export async function searchLorcanaCards(
     }
     if (!isLorcanaMainCatalogueSetCode(setId)) return false;
     return (
-      card.setCode.trim().toLowerCase() === setId &&
-      !card.promoGrouping?.trim()
+      card.setCode.trim().toLowerCase() === setId && !card.promoGrouping?.trim()
     );
   };
 
@@ -992,10 +988,8 @@ export async function listLorcanaPrintSets(
   options: LorcanaSearchOptions = {},
 ): Promise<{ id: string; label: string; sortKey?: number }[]> {
   const indexes = await loadLorcanaIndexes(options.language, options);
-  const {
-    isLorcanaMainCatalogueSetCode,
-    lorcanaPromoChecklistSeries,
-  } = await import("@/providers/lorcana/lorcanatcg/sources/promoSeries");
+  const { isLorcanaMainCatalogueSetCode, lorcanaPromoChecklistSeries } =
+    await import("@/providers/lorcana/lorcanatcg/sources/promoSeries");
   const byCode = new Map<string, string>();
   const promoSeries = new Map<
     string,
@@ -1017,9 +1011,8 @@ export async function listLorcanaPrintSets(
       byCode.set(code, card.setName?.trim() || code);
     }
   }
-  const { finalizeSetOptions } = await import(
-    "@/providers/shared/cardCatalogue/sets"
-  );
+  const { finalizeSetOptions } =
+    await import("@/providers/shared/cardCatalogue/sets");
   const rows = [
     ...[...byCode.entries()].map(([id, label]) => ({
       id,

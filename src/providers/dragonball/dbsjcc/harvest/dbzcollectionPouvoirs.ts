@@ -13,8 +13,7 @@ import {
 } from "@/providers/dragonball/shared/dbzcollection/site";
 
 import { parseDbzcCardDetail } from "../parse/dbzcollection";
-import { DBS_JCC_PACK_ID, dbsJccCuratedDir,
-  dbsJccSyncedSourcePath} from "../pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import { normalizeGrouping, parseDbsjccNumber } from "../printKey";
 import { powerToGroupingSlug } from "../scrape/dbzcollection";
 

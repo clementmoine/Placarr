@@ -14,10 +14,7 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 
-import {
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import {
   matchChitoroshopToDbsjccPrint,
@@ -27,8 +24,7 @@ import {
 
 export const HATATOY_ORIGIN = "https://hatatoy.shop";
 /** ColorMe CDN for this shop (PA01424/345). */
-export const HATATOY_IMAGE_ORIGIN =
-  "https://img07.shop-pro.jp/PA01424/345";
+export const HATATOY_IMAGE_ORIGIN = "https://img07.shop-pro.jp/PA01424/345";
 export const HATATOY_CATEGORY = {
   cbid: 2849233,
   csid: 31,
@@ -44,8 +40,7 @@ const PRINTED_RE = /\b((?:SP|D)\s*[-_]?\s*\d+)\b/i;
 const NAME_ROW_RE =
   /<div class="name"><a href="\?pid=(\d+)">([^<]+)<\/a><\/div>/gi;
 
-const THUMB_IN_ROW_RE =
-  /<img src="(https:\/\/img\d+\.shop-pro\.jp\/[^"]+)"/i;
+const THUMB_IN_ROW_RE = /<img src="(https:\/\/img\d+\.shop-pro\.jp\/[^"]+)"/i;
 
 export type HatatoyFaceRow = {
   printed: string;
@@ -286,9 +281,7 @@ async function resolveHatatoyHttpsAgent(): Promise<https.Agent | undefined> {
   }
 }
 
-export async function fetchHatatoyCategoryPage(
-  page: number,
-): Promise<string> {
+export async function fetchHatatoyCategoryPage(page: number): Promise<string> {
   const agent = await resolveHatatoyHttpsAgent();
   const res = await httpGet<ArrayBuffer>(hatatoyListingUrl(page), {
     headers: {

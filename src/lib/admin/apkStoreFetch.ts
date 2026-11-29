@@ -36,10 +36,7 @@ import axios from "axios";
 
 import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
 import { flareSolverrCookiesFor } from "@/lib/http/flareSolverr";
-import {
-  apkSignerCertSha256,
-  verifyApkSignature,
-} from "@/lib/admin/apkSignature";
+import { verifyApkSignature } from "@/lib/admin/apkSignature";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { packApksDir, packLogsDir } from "@/lib/packPaths";
 
@@ -399,12 +396,7 @@ async function fileIsZip(filePath: string): Promise<boolean> {
   try {
     const handle = await open(filePath, "r");
     try {
-      const { buffer, bytesRead } = await handle.read(
-        Buffer.alloc(2),
-        0,
-        2,
-        0,
-      );
+      const { buffer, bytesRead } = await handle.read(Buffer.alloc(2), 0, 2, 0);
       return bytesRead === 2 && buffer[0] === 0x50 && buffer[1] === 0x4b;
     } finally {
       await handle.close();
@@ -467,13 +459,13 @@ async function listZipEntries(filePath: string): Promise<string[]> {
   const { stdout } = await execFileAsync("unzip", ["-Z1", filePath], {
     maxBuffer: 16 * 1024 * 1024,
   });
-  return stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+  return stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
-async function readZipEntry(
-  filePath: string,
-  entry: string,
-): Promise<string> {
+async function readZipEntry(filePath: string, entry: string): Promise<string> {
   const { stdout } = await execFileAsync("unzip", ["-p", filePath, entry], {
     maxBuffer: 16 * 1024 * 1024,
   });
@@ -594,7 +586,9 @@ export async function fetchStoreApksForPack(
   log(`latest ${latest.source} versionCode=${latest.versionCode}`);
 
   const hasApks = (await listInstalledApks(pack)).length > 0;
-  if (!shouldDownloadStoreApk(meta, latest, { force: options.force, hasApks })) {
+  if (
+    !shouldDownloadStoreApk(meta, latest, { force: options.force, hasApks })
+  ) {
     await writeApkStoreMeta(pack, { ...meta!, checkedAt: now });
     log(`up to date (versionCode=${meta!.versionCode})`);
     return { status: "up-to-date", versionCode: meta!.versionCode! };

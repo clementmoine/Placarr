@@ -54,7 +54,6 @@ import {
   parseNarutoCollector,
   preferNarutoAppearanceSet,
   writeNarutoAppearancesFile,
-  type NarutoAppearanceValue,
   type NarutoAppearancesFile,
   type NarutoLangAppearances,
 } from "../identity";
@@ -138,7 +137,7 @@ function narutoFoldGroupKey(printKey: string, numberHint?: string): string {
     hint.toLowerCase().includes(`-${grouping}`) ||
     (narutoDiskCardId(hint) ?? "").toLowerCase().includes(`-${grouping}`);
   const candidate = hint && hintKeepsGrouping ? hint : fromParsed;
-  const disk = narutoDiskCardId(candidate) ?? candidate
+  const disk = narutoDiskCardId(candidate) ?? candidate;
   /*
     Attested FR S6 inserts keep their own set-scoped identity so they are not
     folded onto a retail reprint of the same number. Unattested s6 ghosts stay
@@ -174,10 +173,20 @@ function preferNarutoFoldPrintKey(a: string, b: string): string {
   // Drop unattested s6 ghosts in favour of retail / family keys.
   if (aS6 && !bS6 && !isNarutoS6FrPrintedNumber(pa?.number ?? "")) return b;
   if (bS6 && !aS6 && !isNarutoS6FrPrintedNumber(pb?.number ?? "")) return a;
-  if (pa && !isNarutoCatalogueSetCode(pa.set) && pb && isNarutoCatalogueSetCode(pb.set)) {
+  if (
+    pa &&
+    !isNarutoCatalogueSetCode(pa.set) &&
+    pb &&
+    isNarutoCatalogueSetCode(pb.set)
+  ) {
     return a; // prefer legacy family key for cards-index tiles
   }
-  if (pb && !isNarutoCatalogueSetCode(pb.set) && pa && isNarutoCatalogueSetCode(pa.set)) {
+  if (
+    pb &&
+    !isNarutoCatalogueSetCode(pb.set) &&
+    pa &&
+    isNarutoCatalogueSetCode(pa.set)
+  ) {
     return b;
   }
   return a.localeCompare(b) <= 0 ? a : b;
@@ -497,7 +506,9 @@ export function foldNarutoCatalogueRecords(input: {
       lang,
       fullName: name,
       rarity: prev?.rarity ?? raw.rarity ?? null,
-      ...(winner.nameLocaleFrom ? { nameLocaleFrom: winner.nameLocaleFrom } : {}),
+      ...(winner.nameLocaleFrom
+        ? { nameLocaleFrom: winner.nameLocaleFrom }
+        : {}),
       ...(winner.nameSource ? { nameSource: winner.nameSource } : {}),
     });
   }
@@ -533,8 +544,6 @@ export function foldNarutoCatalogueRecords(input: {
  * Language versos now live in `curated/cards/back.{lang}.png`. Storm 3 FR
  * stays `n1650`, never `ni1650`.
  */
-
-
 
 function physicalPackDir(packId: string): string {
   return path.join(dataRoot(), packId);
@@ -580,7 +589,6 @@ export type NarutoLayoutMove = {
   diskId: string;
   family: string;
 };
-
 
 const SKIP_DIR = /^(back|__)/i;
 
@@ -947,8 +955,7 @@ export function migrateNarutoCardLayout(opts?: {
   productsMerged: number;
 } {
   const carddassRoot = opts?.carddassRoot ?? physicalPackDir(NARUTO_PACK_ID);
-  const enRoot =
-    opts?.enCcgRoot ?? physicalPackDir(NARUTO_LEGACY_EN_CCG_DISK);
+  const enRoot = opts?.enCcgRoot ?? physicalPackDir(NARUTO_LEGACY_EN_CCG_DISK);
   const destCards = path.join(carddassRoot, "cards");
   const enCards = path.join(enRoot, "cards");
 
@@ -1038,9 +1045,6 @@ export function migrateNarutoCardLayout(opts?: {
  *   Catalogue Sync --only thumbs
  *   Catalogue Sync --only thumbs --dry-run
  */
-
-
-
 
 /** A thumb may drift this far from its face before we call it distorted. */
 export const THUMB_RATIO_TOLERANCE = 0.02;

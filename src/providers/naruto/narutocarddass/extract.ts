@@ -51,10 +51,7 @@ import {
   installTvTokyoFaces,
 } from "./install/faces";
 import { NARUTO_PACK_ID } from "./identity";
-import {
-  harvestGgArchiveCards,
-  harvestGgArchivePrices,
-} from "@/providers/naruto/shared/gg/ggArchiveHarvest";
+import { harvestGgArchivePrices } from "@/providers/naruto/shared/gg/ggArchiveHarvest";
 import { scrapeNarutoCardGameGgCards } from "./scrape/catalogues";
 import { harvestColekaCarddassPrices } from "./harvest/colekaPrices";
 import { harvestSurugaCarddassPrices } from "./harvest/surugaPrices";
@@ -150,7 +147,9 @@ async function runScrape(argv: readonly string[]): Promise<void> {
       : undefined,
   };
   const raw =
-    catalogueArgValue(argv, "--locale") ?? catalogueArgValue(argv, "--lang") ?? "fr";
+    catalogueArgValue(argv, "--locale") ??
+    catalogueArgValue(argv, "--lang") ??
+    "fr";
   const locales = raw
     .split(",")
     .map((s) => s.trim().toLowerCase())
@@ -168,13 +167,10 @@ async function runScrape(argv: readonly string[]): Promise<void> {
         });
         if (!argv.includes("--skip-narutocardjp")) {
           try {
-            const {
-              harvestNarutocardjpFaces,
-              installNarutocardjpFaces,
-            } = await import("@/providers/naruto/shared/narutocardjp/harvest");
-            const { narutoDiskCardId, mintNarutoPrintKey } = await import(
-              "./identity"
-            );
+            const { harvestNarutocardjpFaces, installNarutocardjpFaces } =
+              await import("@/providers/naruto/shared/narutocardjp/harvest");
+            const { narutoDiskCardId, mintNarutoPrintKey } =
+              await import("./identity");
             const { readdirSync, existsSync } = await import("node:fs");
             const { packCardsDir } = await import("@/lib/packPaths");
             const harvested = await harvestNarutocardjpFaces({
@@ -581,17 +577,15 @@ export async function runNarutoPackPipeline(
         break;
       case "checklists": {
         if (dryRun) break;
-        const { syncOfficialChecklists } = await import(
-          "./sources/officialChecklists"
-        );
+        const { syncOfficialChecklists } =
+          await import("./sources/officialChecklists");
         await syncOfficialChecklists({ offline: argv.includes("--offline") });
         break;
       }
       case "index": {
         await scrapeNarutoCards({ indexOnly: true });
-        const { runDataPackCardIdentifyIndexes } = await import(
-          "@/providers/shared/cardCatalogue/identifyIndexesStep"
-        );
+        const { runDataPackCardIdentifyIndexes } =
+          await import("@/providers/shared/cardCatalogue/identifyIndexesStep");
         await runDataPackCardIdentifyIndexes("naruto/carddass");
         break;
       }
@@ -785,18 +779,15 @@ export async function runNarutoPackPipeline(
         const {
           loadCarddassCuratedDocuments,
           stageCarddassCuratedDocumentFiles,
-        } = await import(
-          "@/providers/naruto/narutocarddass/curated/documents"
-        );
+        } = await import("@/providers/naruto/narutocarddass/curated/documents");
         const staged = stageCarddassCuratedDocumentFiles();
         if (staged.staged.length) {
           console.log(
             `── curated documents staged : ${staged.staged.length} → sources/curated-documents/`,
           );
         }
-        const { harvestPackDocuments } = await import(
-          "@/providers/shared/documents/harvestPackDocuments"
-        );
+        const { harvestPackDocuments } =
+          await import("@/providers/shared/documents/harvestPackDocuments");
         const docs = await harvestPackDocuments({
           packId: "naruto/carddass",
           curated: loadCarddassCuratedDocuments(),
@@ -812,4 +803,3 @@ export async function runNarutoPackPipeline(
     logCatalogueCheckpoint(step);
   }
 }
-

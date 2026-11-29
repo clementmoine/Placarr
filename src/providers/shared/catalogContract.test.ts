@@ -39,9 +39,9 @@ import { getProviderModule } from "@/core/catalog/catalog";
 
 describe("catalogDurableCdn", () => {
   it("marks known encyclopaedia / static hosts as durable", () => {
-    expect(catalogAssetDurability("https://assets.tcgdex.net/fr/swsh/swsh3/136")).toBe(
-      "durable_cdn",
-    );
+    expect(
+      catalogAssetDurability("https://assets.tcgdex.net/fr/swsh/swsh3/136"),
+    ).toBe("durable_cdn");
     expect(
       catalogUrlMayStayRemote(
         "https://api.lorcana.ravensburger.com/images/example.webp",
@@ -97,12 +97,12 @@ describe("catalogIngestLedger", () => {
     expect(catalogArtefactIsFresh(ledger, "demo/bundle", contentHash)).toBe(
       true,
     );
-    expect(
-      catalogArtefactIsFresh(ledger, "demo/bundle", "deadbeef"),
-    ).toBe(false);
-    expect(readCatalogIngestLedger(ledgerPath).entries["demo/bundle"]?.contentHash).toBe(
-      contentHash,
+    expect(catalogArtefactIsFresh(ledger, "demo/bundle", "deadbeef")).toBe(
+      false,
     );
+    expect(
+      readCatalogIngestLedger(ledgerPath).entries["demo/bundle"]?.contentHash,
+    ).toBe(contentHash);
   });
 
   it("purges staging directories and keeps ledger durable", () => {
@@ -139,51 +139,47 @@ describe("catalogue identity browse anti-désync", () => {
     expect(cataloguePackInfo("pokemon")?.expandLocales).toBe(true);
   });
 
-  it(
-    "Pokémon admin ⊇ checklist; admin−checklist ⊆ printed=false",
-    async () => {
-      const checklistRows = listTcgdexRowsForLanguage("fr");
-      if (checklistRows.length === 0) return; // no local corpus in CI sandbox
+  it("Pokémon admin ⊇ checklist; admin−checklist ⊆ printed=false", async () => {
+    const checklistRows = listTcgdexRowsForLanguage("fr");
+    if (checklistRows.length === 0) return; // no local corpus in CI sandbox
 
-      const checklist = new Set(checklistRows.map((r) => r.printKey));
-      const browse = tryBuildIdentityCatalogueRows("pokemon");
-      expect(browse).not.toBeNull();
-      const faces = (browse ?? []).filter(
-        (r) => r.kind !== "pack-back" && r.lang === "fr",
-      );
-      expect(faces.length).toBeGreaterThan(0);
+    const checklist = new Set(checklistRows.map((r) => r.printKey));
+    const browse = tryBuildIdentityCatalogueRows("pokemon");
+    expect(browse).not.toBeNull();
+    const faces = (browse ?? []).filter(
+      (r) => r.kind !== "pack-back" && r.lang === "fr",
+    );
+    expect(faces.length).toBeGreaterThan(0);
 
-      const adminAll = new Set(faces.map((r) => r.printKey));
-      for (const key of [...checklist].slice(0, 80)) {
-        expect(adminAll.has(key)).toBe(true);
-      }
+    const adminAll = new Set(faces.map((r) => r.printKey));
+    for (const key of [...checklist].slice(0, 80)) {
+      expect(adminAll.has(key)).toBe(true);
+    }
 
-      const adminPrinted = new Set(
-        faces.filter((r) => r.printed !== false).map((r) => r.printKey),
-      );
-      for (const key of [...checklist].slice(0, 80)) {
-        expect(adminPrinted.has(key)).toBe(true);
-      }
+    const adminPrinted = new Set(
+      faces.filter((r) => r.printed !== false).map((r) => r.printKey),
+    );
+    for (const key of [...checklist].slice(0, 80)) {
+      expect(adminPrinted.has(key)).toBe(true);
+    }
 
-      for (const row of faces) {
-        if (checklist.has(row.printKey)) continue;
-        expect(row.printed).toBe(false);
-      }
+    for (const row of faces) {
+      if (checklist.has(row.printKey)) continue;
+      expect(row.printed).toBe(false);
+    }
 
-      const mod = getProviderModule("tcgdex");
-      if (mod?.listSetPrints) {
-        const setId = checklistRows[0]!.setId;
-        const listed = await mod.listSetPrints({
-          setId,
-          language: "fr",
-          includeUnprinted: false,
-        });
-        expect(listed.every((c) => c.printed !== false)).toBe(true);
-      }
-    },
+    const mod = getProviderModule("tcgdex");
+    if (mod?.listSetPrints) {
+      const setId = checklistRows[0]!.setId;
+      const listed = await mod.listSetPrints({
+        setId,
+        language: "fr",
+        includeUnprinted: false,
+      });
+      expect(listed.every((c) => c.printed !== false)).toBe(true);
+    }
     // Solo ~250s; under full-suite load the identity browse needs headroom.
-    600_000,
-  );
+  }, 600_000);
 
   it("Lorcana identity browse printKeys ⊆ checklist sqlite (same corpus)", () => {
     const checklist = new Set(
@@ -259,83 +255,67 @@ describe("catalogue identity browse anti-désync", () => {
     },
   );
 
-  it(
-    "Carddass identity browse is non-null when catalog.sqlite exists",
-    () => {
-      const db = ensureNarutoPackIndex(NARUTO_PACK_ID);
-      if (!db) return; // no local corpus in CI sandbox
+  it("Carddass identity browse is non-null when catalog.sqlite exists", () => {
+    const db = ensureNarutoPackIndex(NARUTO_PACK_ID);
+    if (!db) return; // no local corpus in CI sandbox
 
-      const browse = tryBuildIdentityCatalogueRows("naruto/carddass");
-      expect(browse).not.toBeNull();
-      expect((browse ?? []).length).toBeGreaterThan(0);
-      expect(browse!.every((r) => r.printKey.includes(":"))).toBe(true);
-    },
-    120_000,
-  );
+    const browse = tryBuildIdentityCatalogueRows("naruto/carddass");
+    expect(browse).not.toBeNull();
+    expect((browse ?? []).length).toBeGreaterThan(0);
+    expect(browse!.every((r) => r.printKey.includes(":"))).toBe(true);
+  }, 120_000);
 
-  it(
-    "Carddass admin browse printKeys ⊆ catalog.sqlite (same corpus)",
-    () => {
-      const index = loadNarutoCardsIndexFromSqlite(NARUTO_PACK_ID);
-      if (!index || Object.keys(index.cards).length === 0) return;
+  it("Carddass admin browse printKeys ⊆ catalog.sqlite (same corpus)", () => {
+    const index = loadNarutoCardsIndexFromSqlite(NARUTO_PACK_ID);
+    if (!index || Object.keys(index.cards).length === 0) return;
 
-      const checklist = new Set(Object.keys(index.cards));
-      const browse = tryBuildIdentityCatalogueRows("naruto/carddass");
-      expect(browse).not.toBeNull();
-      const faces = (browse ?? []).filter((r) => r.kind !== "pack-back");
-      expect(faces.length).toBeGreaterThan(0);
-      for (const row of faces.slice(0, 80)) {
-        expect(checklist.has(row.printKey)).toBe(true);
+    const checklist = new Set(Object.keys(index.cards));
+    const browse = tryBuildIdentityCatalogueRows("naruto/carddass");
+    expect(browse).not.toBeNull();
+    const faces = (browse ?? []).filter((r) => r.kind !== "pack-back");
+    expect(faces.length).toBeGreaterThan(0);
+    for (const row of faces.slice(0, 80)) {
+      expect(checklist.has(row.printKey)).toBe(true);
+    }
+  }, 120_000);
+
+  it("Carddass checklist ⊆ admin enum; admin−checklist ⊆ printed=false (FR)", () => {
+    const db = ensureNarutoPackIndex(NARUTO_PACK_ID);
+    if (!db) return;
+
+    const checklistKeys = new Set<string>();
+    for (const set of listNarutoPrintSets("fr")) {
+      for (const row of listNarutoSetPrints({
+        setId: set.id,
+        language: "fr",
+        includeUnprinted: false,
+      })) {
+        checklistKeys.add(row.printKey);
       }
-    },
-    120_000,
-  );
+    }
+    if (checklistKeys.size === 0) return;
 
-  it(
-    "Carddass checklist ⊆ admin enum; admin−checklist ⊆ printed=false (FR)",
-    () => {
-      const db = ensureNarutoPackIndex(NARUTO_PACK_ID);
-      if (!db) return;
+    const adminFaces = enumerateNarutoSetPrints({
+      includeUnprinted: true,
+    }).filter((r) => r.lang.toLowerCase() === "fr");
+    const adminAll = new Map(adminFaces.map((r) => [r.printKey, r] as const));
 
-      const checklistKeys = new Set<string>();
-      for (const set of listNarutoPrintSets("fr")) {
-        for (const row of listNarutoSetPrints({
-          setId: set.id,
-          language: "fr",
-          includeUnprinted: false,
-        })) {
-          checklistKeys.add(row.printKey);
-        }
-      }
-      if (checklistKeys.size === 0) return;
+    for (const key of checklistKeys) {
+      expect(adminAll.has(key), key).toBe(true);
+    }
 
-      const adminFaces = enumerateNarutoSetPrints({
-        includeUnprinted: true,
-      }).filter((r) => r.lang.toLowerCase() === "fr");
-      const adminAll = new Map(
-        adminFaces.map((r) => [r.printKey, r] as const),
-      );
+    const adminPrinted = new Set(
+      adminFaces.filter((r) => r.printed !== false).map((r) => r.printKey),
+    );
+    for (const key of checklistKeys) {
+      expect(adminPrinted.has(key), key).toBe(true);
+    }
 
-      for (const key of checklistKeys) {
-        expect(adminAll.has(key), key).toBe(true);
-      }
-
-      const adminPrinted = new Set(
-        adminFaces
-          .filter((r) => r.printed !== false)
-          .map((r) => r.printKey),
-      );
-      for (const key of checklistKeys) {
-        expect(adminPrinted.has(key), key).toBe(true);
-      }
-
-      for (const [key, row] of adminAll) {
-        if (checklistKeys.has(key)) continue;
-        expect(row.printed, key).toBe(false);
-      }
-    },
-    120_000,
-  );
+    for (const [key, row] of adminAll) {
+      if (checklistKeys.has(key)) continue;
+      expect(row.printed, key).toBe(false);
+    }
+  }, 120_000);
 
   it("TCG packs do not require cards-index.json as emptyUnless / extractMarkers", () => {
     const tcgPacks = [

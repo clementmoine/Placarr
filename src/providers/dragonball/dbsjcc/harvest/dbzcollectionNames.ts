@@ -8,8 +8,7 @@ import path from "node:path";
 import { fetchDbzcText } from "@/providers/dragonball/shared/dbzcollection/site";
 import { packStagingDir } from "@/lib/packPaths";
 
-import { DBS_JCC_PACK_ID, dbsJccCuratedDir,
-  dbsJccSyncedSourcePath} from "../pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import {
   dbzcCardInfoUrl,
   dbzcSetListingUrl,
@@ -47,7 +46,9 @@ function loadSets(): Array<{ ids: string; setCode: string }> {
   return (doc.sets ?? [])
     .map((row) => ({
       ids: String(row.ids ?? "").trim(),
-      setCode: String(row.setCode ?? "").trim().toLowerCase(),
+      setCode: String(row.setCode ?? "")
+        .trim()
+        .toLowerCase(),
     }))
     .filter((row) => row.ids && row.setCode);
 }
@@ -117,8 +118,7 @@ export async function harvestDbzcollectionNames(opts?: {
         parseDbsjccNumber(card.printed);
       if (!number) continue;
       const printed =
-        (detail.printed ?? card.printed).trim().toUpperCase() ||
-        card.printed;
+        (detail.printed ?? card.printed).trim().toUpperCase() || card.printed;
       const row: DbzcollectionNameRow = {
         setCode: set.setCode,
         printed,

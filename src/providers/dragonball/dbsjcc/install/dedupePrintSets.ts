@@ -31,11 +31,7 @@ import {
   preferredFaceFile,
   type DbsjccCanonicalPrint,
 } from "../canonicalPrint";
-import {
-  DBS_JCC_PACK_ID,
-  dbsJccCuratedDir,
-  dbsJccSyncedSourcePath,
-} from "../pack";
+import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 
 export type DedupePrintSetsReport = {
   canonical: number;

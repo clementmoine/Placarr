@@ -87,6 +87,8 @@ export const hdjvModule = defineProvider({
     defaultLanguage: "fr",
     gameMediaGallerySource: true,
     isRealBoxCover: true,
+    // Galerie de scans : « Recto / Verso de la pochette », à plat.
+    flatCoverScans: true,
     coverDefaultRegion: "fr",
     imageScoreAdjustment: 140,
     coverUrlHost: "historiquedesjeuxvideo.com",

@@ -4,6 +4,7 @@ import { createKeyHealthCheck } from "@/core/catalog/healthUtils";
 
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 import { formatScore } from "@/core/enrich/search/searchUtils";
+import { matchLookupTitles } from "@/core/catalog/matchContext";
 import { resolveWithLookupQueries } from "@/core/enrich/search/searchUtils";
 import { fetchCoverFromCoverProject } from "@/providers/coverproject/resolver";
 import { createRawgResolver } from "./resolver";
@@ -51,9 +52,12 @@ export const rawgModule = defineProvider({
   createMetadataAdapter() {
     return {
       id: "rawg",
-      async resolve({ name, lookupQueries, platform }) {
+      async resolve({ name, lookupQueries, platform, match }) {
+        // Ce que les autres sources savent déjà de l'objet (titres anglais,
+        // régionaux…) départage les résultats d'une recherche multilingue.
+        const knownTitles = match ? matchLookupTitles(match) : [];
         return resolveWithLookupQueries(lookupQueries, name, (query) =>
-          fetchFromRawg(query, platform),
+          fetchFromRawg(query, platform, knownTitles),
         );
       },
     } satisfies MetadataProviderAdapter;

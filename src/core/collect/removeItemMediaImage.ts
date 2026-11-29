@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db/prisma";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 
 import {
+  boxFaceOverridesClearedBy,
   filterAttachmentsRemovingUrl,
   mediaUrlMatchesTarget,
   nextCoverUrlAfterRemoval,
@@ -44,6 +45,8 @@ export async function removeItemMediaImage(input: {
       id: true,
       imageUrl: true,
       backgroundImageUrl: true,
+      backImageUrl: true,
+      spineImageUrl: true,
       metadataId: true,
       shelf: { select: { name: true, type: true } },
       metadata: {
@@ -74,7 +77,14 @@ export async function removeItemMediaImage(input: {
     targetUrl,
   );
 
-  if (removed.length === 0 && !clearedCover && !clearedBackground) {
+  const clearedBoxFaces = boxFaceOverridesClearedBy(item, targetUrl);
+
+  if (
+    removed.length === 0 &&
+    !clearedCover &&
+    !clearedBackground &&
+    Object.keys(clearedBoxFaces).length === 0
+  ) {
     throw new Error("Image not found on item");
   }
 
@@ -98,7 +108,9 @@ export async function removeItemMediaImage(input: {
   const itemPatch: {
     imageUrl?: string | null;
     backgroundImageUrl?: string | null;
-  } = {};
+    backImageUrl?: null;
+    spineImageUrl?: null;
+  } = { ...clearedBoxFaces };
   if (clearedCover) {
     itemPatch.imageUrl = nextImageUrl;
   }

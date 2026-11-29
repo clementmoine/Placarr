@@ -1,6 +1,5 @@
 import axios, { isAxiosError } from "axios";
 import type { MetadataResult } from "@/types/metadataProvider";
-import type { RomChecksums } from "@/types/providerModule";
 
 /** Cap interactive preview so Flare fan-out cannot hang the UI indefinitely. */
 const METADATA_PREVIEW_TIMEOUT_MS = 45_000;
@@ -11,7 +10,6 @@ type MetadataLookupParams = {
   barcode?: string | null;
   platform?: string | null;
   shelfName?: string | null;
-  romChecksums?: RomChecksums | null;
   printKey?: string | null;
 };
 
@@ -21,7 +19,6 @@ function metadataQueryParams({
   barcode,
   platform,
   shelfName,
-  romChecksums,
   printKey,
 }: MetadataLookupParams): Record<string, string> {
   const params: Record<string, string> = { name, type };
@@ -29,9 +26,6 @@ function metadataQueryParams({
   if (platform) params.platform = platform;
   if (shelfName) params.shelfName = shelfName;
   if (printKey) params.printKey = printKey;
-  if (romChecksums?.crc) params.crc = romChecksums.crc;
-  if (romChecksums?.md5) params.md5 = romChecksums.md5;
-  if (romChecksums?.sha1) params.sha1 = romChecksums.sha1;
   return params;
 }
 
@@ -51,7 +45,6 @@ export async function getMetadataPreview(
   barcode?: string | null,
   platform?: string | null,
   shelfName?: string | null,
-  romChecksums?: RomChecksums | null,
   printKey?: string | null,
 ): Promise<MetadataResult | null> {
   try {
@@ -62,7 +55,6 @@ export async function getMetadataPreview(
         barcode,
         platform,
         shelfName,
-        romChecksums,
         printKey,
       }),
       timeout: METADATA_PREVIEW_TIMEOUT_MS,

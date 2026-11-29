@@ -514,7 +514,7 @@
     "multipleMatchesTitle": "Plusieurs produits associés à ce code",
     "editTabs": {
       "general": "Général",
-      "poster": "Affiche",
+      "poster": "Face",
       "background": "Fond d'écran",
       "association": "Association",
       "info": "Info",
@@ -541,16 +541,10 @@
       "spine": "Tranche",
       "backHint": "Le dos du boîtier 3D. Automatique = la meilleure image « Dos » des sources.",
       "spineHint": "La tranche du boîtier 3D. Automatique = la meilleure image « Tranche » des sources.",
-      "autoFace": "Automatique",
-      "customFace": "Image perso"
+      "customFace": "Image perso",
+      "showAllImages": "Tout afficher"
     },
     "enterName": "Entrer le nom",
-    "hashDump": "Identifier depuis un dump",
-    "hashDumpProgress": "Hachage du dump… {percent} %",
-    "hashDumpHint": "Hachage local par chunks (CRC / MD5 / SHA-1) — le fichier n’est pas envoyé.",
-    "hashDumpDone": "Dump haché — recherche des métadonnées…",
-    "hashDumpFailed": "Impossible de hacher ce fichier dump",
-    "hashDumpLargeWarn": "Dump volumineux ({size} Mo) — hachage local (streamé), peut prendre du temps.",
     "enterDescription": "Entrer la description",
     "cover": "Couverture",
     "itemCover": "Couverture de l'objet",

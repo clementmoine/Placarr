@@ -1835,7 +1835,14 @@ async function fetchDetailHtmlFromNameFallback(
   isPal?: boolean,
   isClassics?: boolean,
   barcode?: string,
-  options?: { mediaType?: string | null },
+  options?: {
+    mediaType?: string | null;
+    /**
+     * Titres déjà connus de l'objet (`MatchContext`) : notent et valident les
+     * lignes de résultat sans devenir des recherches en plus.
+     */
+    knownTitles?: readonly string[];
+  },
 ): Promise<string | null> {
   const primaryTitle = fallbackNames[0] ?? "";
   const rankedNames = rankPriceChartingSeekTitles(fallbackNames, primaryTitle);
@@ -1857,8 +1864,16 @@ async function fetchDetailHtmlFromNameFallback(
     allowFranchiseStem: true as const,
     mediaType: options?.mediaType,
   };
-  const acceptNames =
-    acceptanceNames.length > 0 ? acceptanceNames : fallbackNames;
+  const knownTitles = (options?.knownTitles ?? []).filter((title) =>
+    title.trim(),
+  );
+  const acceptNames = [
+    ...(acceptanceNames.length > 0 ? acceptanceNames : fallbackNames),
+    ...knownTitles,
+  ];
+  // Un titre demandé dans une langue ne départage pas, seul, les épisodes
+  // d'une série nommés dans une autre : les titres connus notent aussi.
+  const scoringNames = [...expandedNames, ...knownTitles];
 
   const trySearchNames = async (): Promise<string | null> => {
     const seen = new Set<string>();
@@ -1885,7 +1900,7 @@ async function fetchDetailHtmlFromNameFallback(
           fallbackPlatform,
           isPal,
           isClassics,
-          expandedNames,
+          scoringNames,
           {
             mediaType: options?.mediaType,
             acceptHtml: (body, finalUrl) =>
@@ -2206,7 +2221,7 @@ export async function fetchMetadataFromPriceChartingByName(
   fallbackPlatform?: string,
   isPal?: boolean,
   isClassics?: boolean,
-  options?: { mediaType?: string | null },
+  options?: { mediaType?: string | null; knownTitles?: readonly string[] },
 ): Promise<PriceChartingMetadata | null> {
   return runWithPriceChartingFetchStore(() =>
     fetchMetadataFromPriceChartingByNameUncached(
@@ -2224,7 +2239,7 @@ async function fetchMetadataFromPriceChartingByNameUncached(
   fallbackPlatform?: string,
   isPal?: boolean,
   isClassics?: boolean,
-  options?: { mediaType?: string | null },
+  options?: { mediaType?: string | null; knownTitles?: readonly string[] },
 ): Promise<PriceChartingMetadata | null> {
   const cleanedName = name.replace(/\s+/g, " ").trim();
   if (!cleanedName) return null;
@@ -2238,12 +2253,12 @@ async function fetchMetadataFromPriceChartingByNameUncached(
       isPal,
       isClassics,
       undefined,
-      { mediaType: options?.mediaType },
+      { mediaType: options?.mediaType, knownTitles: options?.knownTitles },
     );
     if (!html) return null;
     const parsed = rejectMismatchedPriceChartingMetadata(
       parsePriceChartingDetailHtml(html, cleanedName),
-      cleanedName,
+      [cleanedName, ...(options?.knownTitles ?? [])],
       fallbackPlatform,
       {
         allowFranchiseStem: true,

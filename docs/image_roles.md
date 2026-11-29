@@ -11,16 +11,16 @@ vendeur prises de face). **Si la source ne le dit pas, on ne le dit pas.**
 
 ## Libellés
 
-| Libellé              | Quand                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Jaquette**         | Face de boîte **à plat** : indice `box-2D` ou provider `flatCoverScans` (ScreenScraper, LaunchBox, TheGamesDB, IGDB, Cover Project). |
-| **Packshot**         | Rendu **3D** déclaré : rôle `3d-*`, titre « Box - 3D » / « Cart - 3D ».                                                              |
-| **Visuel**           | Face de boîte dont la vue n'est **pas** déclarée (boutiques, eBay, RAWG…). Ni jaquette ni packshot.                                  |
-| **Photo**            | Provenance déclarée `listing_photo` / `user_photo` (`coverProvenanceRules` du provider).                                             |
-| **Dos**, **Tranche** | Rôles `back-*` / `spine-*`, titres « Box - Back » / « Box - Spine », « Verso »…                                                      |
-| **Cartouche**        | Titre « Cart - Front/Back », ou « support » sur une plateforme `cartridgeMedia`.                                                     |
-| **Disque**           | Rôle `disc-*`, ou « support » sur une plateforme `opticalDiscMedia`.                                                                 |
-| **Support**          | « Support » (ScreenScraper `-support`, HDJV « Média du jeu ») sur une plateforme dont le média n'est pas déclaré.                    |
+| Libellé              | Quand                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Jaquette**         | Face de boîte **à plat** : indice `box-2D` ou provider `flatCoverScans` (ScreenScraper, LaunchBox, TheGamesDB, IGDB, Cover Project, HDJV). |
+| **Packshot**         | Rendu **3D** déclaré : rôle `3d-*`, titre « Box - 3D » / « Cart - 3D ».                                                                    |
+| **Visuel**           | Face de boîte dont la vue n'est **pas** déclarée (boutiques, eBay, RAWG…). Ni jaquette ni packshot.                                        |
+| **Photo**            | Provenance déclarée `listing_photo` / `user_photo` (`coverProvenanceRules` du provider).                                                   |
+| **Dos**, **Tranche** | Rôles `back-*` / `spine-*`, titres « Box - Back » / « Box - Spine », « Verso »…                                                            |
+| **Cartouche**        | Titre « Cart - Front/Back », ou « support » sur une plateforme `cartridgeMedia`.                                                           |
+| **Disque**           | Rôle `disc-*`, ou « support » sur une plateforme `opticalDiscMedia`.                                                                       |
+| **Support**          | « Support » (ScreenScraper `-support`, HDJV « Média du jeu ») sur une plateforme dont le média n'est pas déclaré.                          |
 
 Grille, Bannière, Logo, Capture, Fond, Flyer, Face (cartes) : inchangés.
 
@@ -30,13 +30,33 @@ Grille, Bannière, Logo, Capture, Fond, Flyer, Face (cartes) : inchangés.
   une face « Visuel » peut être un packshot, la replier sur une boîte donnerait
   une perspective dans la perspective. Le retournement de pochette à plat
   (vinyle, LaserDisc) garde toutes les faces.
-- **Affiche d'un objet sans boîte** : disque, cartouche et support sont « le
+- **Face d'un objet sans boîte** : disque, cartouche et support sont « le
   média du jeu » (`isGameMediumKind`) ; le Disc3D ne prend que de vrais
   disques.
 - **Dos / tranche personnalisés** : onglets **Dos** et **Tranche** de
   l'édition, visibles pour un objet qui n'est pas une carte et qui a des dos /
   tranches dans ses sources (ou un choix déjà fait). Stockés dans
   `Item.backImageUrl` / `Item.spineImageUrl` ; vide = automatique.
+
+## Onglets d'image de l'édition
+
+Ordre : **Général, Face, Dos, Tranche, Fond d'écran**. Les quatre onglets
+d'image partagent la même tuile (`MediaPickerTile` : sélection, zoom,
+recadrage, suppression, source + preuve) et la même tuile « Meilleure source »
+(choix automatique).
+
+Par défaut, un onglet ne montre que les images de **son rôle**
+(`kindFitsImageRole`) ; la case **Tout afficher (+N)** lève le filtre.
+
+| Onglet       | Natures affichées par défaut                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| Face         | Jaquette, Visuel, Photo, Packshot, Face (carte), Disque, Cartouche, Support |
+| Dos          | Dos                                                                         |
+| Tranche      | Tranche                                                                     |
+| Fond d'écran | Fond, Artwork, Capture, Bannière, Grille                                    |
+
+L'image sélectionnée, le choix automatique et une image sans provenance
+(fichier envoyé, URL saisie) restent toujours visibles.
 
 ## Étendre
 

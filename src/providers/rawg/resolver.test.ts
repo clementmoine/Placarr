@@ -55,6 +55,26 @@ describe("readRawgCatalogAliases", () => {
 });
 
 describe("pickRawgSearchMatch", () => {
+  // Recherche RAWG par titre français : RAWG ne renvoie que des noms anglais,
+  // trois épisodes DS de la même série (réponse réelle du 2026-11-29).
+  const ds = [{ platform: { name: "Nintendo DS" } }];
+  const seriesHits = [
+    { name: "Professor Layton and the Diabolical Box", platforms: ds },
+    { name: "Professor Layton and the Last Specter", platforms: ds },
+    { name: "Professor Layton and the Unwound Future", platforms: ds },
+  ];
+
+  it("picks the episode matching a title other sources already know", () => {
+    expect(
+      pickRawgSearchMatch(
+        seriesHits,
+        "Professeur Layton et la boîte de Pandore",
+        "Nintendo DS",
+        ["Professor Layton and the Diabolical Box"],
+      )?.name,
+    ).toBe("Professor Layton and the Diabolical Box");
+  });
+
   const retailYellow = {
     name: "Pokémon Yellow Version: Special Pikachu Edition",
     platforms: [

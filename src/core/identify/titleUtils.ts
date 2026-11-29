@@ -641,7 +641,11 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v47: PriceCharting — une carte ne prend une fiche que sur une ligne couverte,
 //      sous le chemin du jeu, au numéro imprimé du printKey et au même nom
 //      (« Bing Bong » devenait « Hit Bit » MSX, la N-406 une carte n°1234).
-export const BARCODE_CACHE_VERSION = "canonical-v47";
+// v48: catalogues locaux en passe 0 ; RAWG / SteamGridDB choisissent leur
+//      résultat contre tous les titres connus de l'objet (MatchContext), plus
+//      contre la seule requête (titre FR ↔ noms EN d'une série : un épisode
+//      voisin passait au hasard des lettres).
+export const BARCODE_CACHE_VERSION = "canonical-v48";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

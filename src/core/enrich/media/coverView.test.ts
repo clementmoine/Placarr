@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getAttachmentGalleryLabels,
+  kindFitsImageRole,
   resolveCoverView,
 } from "./attachmentDisplayLabels";
 
@@ -137,5 +138,43 @@ describe("image nature labels — what the image is, from the data", () => {
 
   it("keeps an explicit disc a disc", () => {
     expect(kind({ type: "image", role: "disc-eu" })).toBe("Disque");
+  });
+});
+
+describe("kindFitsImageRole — which images each edit tab shows by default", () => {
+  it("keeps object faces and the game medium in the face tab", () => {
+    for (const kind of [
+      "cover",
+      "cover3d",
+      "face",
+      "disc",
+      "cart",
+      "media",
+    ] as const) {
+      expect(kindFitsImageRole(kind, "face")).toBe(true);
+    }
+    expect(kindFitsImageRole("back", "face")).toBe(false);
+    expect(kindFitsImageRole("artwork", "face")).toBe(false);
+  });
+
+  it("keeps only backs and spines in their tabs", () => {
+    expect(kindFitsImageRole("back", "back")).toBe(true);
+    expect(kindFitsImageRole("cover", "back")).toBe(false);
+    expect(kindFitsImageRole("spine", "spine")).toBe(true);
+    expect(kindFitsImageRole("back", "spine")).toBe(false);
+  });
+
+  it("keeps art and screenshots for the background, never box faces", () => {
+    for (const kind of [
+      "background",
+      "artwork",
+      "screenshot",
+      "banner",
+      "grid",
+      "grid3d",
+    ] as const) {
+      expect(kindFitsImageRole(kind, "background")).toBe(true);
+    }
+    expect(kindFitsImageRole("cover", "background")).toBe(false);
   });
 });

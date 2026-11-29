@@ -5,7 +5,18 @@ vi.mock("@/lib/http/httpClient", async (importOriginal) => {
   return { ...actual, httpGet: vi.fn() };
 });
 
+// Catalogue folder art is gitignored runtime data: tests that need it stub
+// this lookup instead of depending on what the last Sync left on disk.
+vi.mock("./disk/paperCardDisk", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./disk/paperCardDisk")>();
+  return {
+    ...actual,
+    localPokemonCatalogueArtUrl: vi.fn(actual.localPokemonCatalogueArtUrl),
+  };
+});
+
 import { httpGet } from "@/lib/http/httpClient";
+import { localPokemonCatalogueArtUrl } from "./disk/paperCardDisk";
 import {
   mapTcgdexMetadata,
   tcgdexModule,
@@ -192,12 +203,15 @@ describe("toPrintCandidate / mapTcgdexMetadata", () => {
       printKey: "pokemon:me05.5c-001",
       setId: "me05.5c",
     };
+    const tcgplayerArt =
+      "/assets/pokemon/cards/fr/me05.5c/001/art.tcgplayer.jpg";
+    vi.mocked(localPokemonCatalogueArtUrl).mockImplementationOnce((printKey) =>
+      printKey === "pokemon:me05.5c-001" ? tcgplayerArt : null,
+    );
     const light = toChecklistPrintCandidate(classic);
     // Catalogue folder art wins when present (TCGPlayer dump); Live remap is
     // only the fallback when that folder has no face.
-    expect(light.thumbnailUrl).toBe(
-      "/assets/pokemon/cards/fr/me05.5c/001/art.tcgplayer.jpg",
-    );
+    expect(light.thumbnailUrl).toBe(tcgplayerArt);
     expect(light.finishShaders).toBeUndefined();
   });
 

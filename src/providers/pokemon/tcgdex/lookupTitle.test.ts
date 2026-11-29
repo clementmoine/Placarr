@@ -1,8 +1,4 @@
-import {
-  mkdtempSync,
-  mkdirSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";

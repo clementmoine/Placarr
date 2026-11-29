@@ -42,7 +42,9 @@ import { appendUnreachableLiveFinishes } from "@/effects/pokemon/liveFinishVaria
  * Codes Live → libellés alignés sur `booster-composition.json` (TCGdex / FR).
  * Le brief set local n'a pas de rareté ; Live en porte une pour beaucoup de tirages.
  */
-function rarityLabelFromLiveCode(code: string | null | undefined): string | null {
+function rarityLabelFromLiveCode(
+  code: string | null | undefined,
+): string | null {
   if (!code?.trim()) return null;
   const map: Record<string, string> = {
     IllustrationRare: "Illustration rare",
@@ -88,7 +90,6 @@ import {
   tcgdexCardDisplayName,
   tcgdexImageUrl,
   tcgdexLocalizedImageBase,
-  tcgdexLanguageFromLiveOrDex,
   tcgdexPrintLabel,
   type TcgdexCard,
   type TcgdexLanguage,
@@ -643,9 +644,9 @@ const refreshTcgdexOffers = createPrintKeyPriceRefresh<TcgdexCard>({
  */
 /** @internal also used by `pokemontcglive` print search (same identity corpus). */
 export function cardFromLocalRow(row: TcgdexSearchRow): TcgdexCard {
-  const language = (isTcgdexLanguage(row.lang)
-    ? row.lang
-    : "fr") as TcgdexCard["language"];
+  const language = (
+    isTcgdexLanguage(row.lang) ? row.lang : "fr"
+  ) as TcgdexCard["language"];
   const imageBaseUrl = tcgdexLocalizedImageBase(row.imageBaseUrl, language);
   /*
     Local-first (same gate as catalogue browse): existsSync via
@@ -665,7 +666,8 @@ export function cardFromLocalRow(row: TcgdexSearchRow): TcgdexCard {
     serieName: row.serieName,
     serieId: null,
     setOfficialCount:
-      row.setOfficialCount != null && Number.isFinite(Number(row.setOfficialCount))
+      row.setOfficialCount != null &&
+      Number.isFinite(Number(row.setOfficialCount))
         ? Number(row.setOfficialCount)
         : null,
     setTotalCount: null,

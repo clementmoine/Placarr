@@ -112,6 +112,12 @@ const AUTHORITATIVE_3D_COVER_ROLE_PROVIDER_IDS = new Set(
   ),
 );
 
+const FLAT_COVER_SCAN_PROVIDER_IDS = new Set(
+  PROVIDERS.filter((provider) => provider.flatCoverScans).map(
+    (provider) => provider.id,
+  ),
+);
+
 const GRID_STYLE_COVER_LABEL_PROVIDER_IDS = new Set(
   PROVIDERS.filter((provider) => provider.gridStyleCoverLabels).map(
     (provider) => provider.id,
@@ -278,6 +284,12 @@ export function authoritative3dCoverRoleSource(
   return id !== null && AUTHORITATIVE_3D_COVER_ROLE_PROVIDER_IDS.has(id);
 }
 
+/** La source déclare ses jaquettes non-3D comme des scans à plat. */
+export function flatCoverScansSource(source?: string | null): boolean {
+  const id = canonicalProviderIdForSource(source);
+  return id !== null && FLAT_COVER_SCAN_PROVIDER_IDS.has(id);
+}
+
 export function gridStyleCoverLabelSource(source?: string | null): boolean {
   const id = canonicalProviderIdForSource(source);
   return id !== null && GRID_STYLE_COVER_LABEL_PROVIDER_IDS.has(id);
@@ -350,6 +362,7 @@ export function withProviderAttachmentTraits<
   catalogCoverTitlesSource: boolean;
   strictShelfPlatformCoverSource: boolean;
   authoritative3dCoverRoleSource: boolean;
+  flatCoverScansSource: boolean;
   gridStyleCoverLabelsSource: boolean;
   collectorCoverRegionFromAgeRatingSource: boolean;
   coverDefaultRegion?: string;
@@ -383,6 +396,7 @@ export function withProviderAttachmentTraits<
       strictShelfPlatformCoverSource(resolvedSource),
     authoritative3dCoverRoleSource:
       authoritative3dCoverRoleSource(resolvedSource),
+    flatCoverScansSource: flatCoverScansSource(resolvedSource),
     gridStyleCoverLabelsSource: gridStyleCoverLabelSource(resolvedSource),
     collectorCoverRegionFromAgeRatingSource:
       collectorCoverRegionFromAgeRatingSource(resolvedSource),

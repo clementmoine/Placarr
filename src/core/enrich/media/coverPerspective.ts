@@ -12,6 +12,10 @@
  *
  * Past raster-inferred `3d-*` tags on eBay, PriceCharting, ChocoBonPlan, etc.
  * are demoted back to their plain region on re-enrich.
+ *
+ * La vue lue par l'affichage a **trois** états (`resolveCoverView`) : `3d`
+ * (déclarée), `2d` (indice `box-2D` ou source `flatCoverScans`), sinon inconnue.
+ * Le boîtier `CaseBox3D` n'est monté qu'avec des faces `2d`.
  */
 import { resolveLocaleRegion } from "@/core/locale/preference";
 

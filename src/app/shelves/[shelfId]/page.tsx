@@ -365,6 +365,8 @@ function ShelfComponent() {
             slug: null,
             imageUrl: null,
             backgroundImageUrl: null,
+            backImageUrl: null,
+            spineImageUrl: null,
             createdAt: new Date(),
             updatedAt: new Date(),
             shelfId: shelfId,

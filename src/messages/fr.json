@@ -536,7 +536,13 @@
       "search": "Rechercher",
       "associateThis": "Associer ce produit",
       "currentAssociation": "Association actuelle",
-      "noAssociation": "Aucune association de métadonnées pour le moment. Recherchez ci-dessous."
+      "noAssociation": "Aucune association de métadonnées pour le moment. Recherchez ci-dessous.",
+      "back": "Dos",
+      "spine": "Tranche",
+      "backHint": "Le dos du boîtier 3D. Automatique = la meilleure image « Dos » des sources.",
+      "spineHint": "La tranche du boîtier 3D. Automatique = la meilleure image « Tranche » des sources.",
+      "autoFace": "Automatique",
+      "customFace": "Image perso"
     },
     "enterName": "Entrer le nom",
     "hashDump": "Identifier depuis un dump",
@@ -852,7 +858,6 @@
     "checklistAdviceYieldPrice": "Prix",
     "checklistAdviceYieldNewCards": "Cartes neuves",
     "checklistAdviceYieldPerCard": "€ / carte neuve",
-    "checklistAdviceVirtualBuyHint": "{count, plural, one {# carte déjà couverte par tes scellés fermés — le conseil suppose que tu les ouvriras.} other {# cartes déjà couvertes par tes scellés fermés — le conseil suppose que tu les ouvriras.}}",
     "checklistAdviceVirtualBuyHint": "{count} carte(s) déjà couverte(s) par tes scellés fermés — le conseil suppose que tu les ouvriras.",
     "checklistAdviceIndependenceAssumed": "Sachets supposés indépendants (pas de garantie par boîte).",
     "checklistAdviceImputedNote": "{count} cotes estimées par médiane de rareté (~ en italique).",
@@ -882,6 +887,24 @@
       "reverse": "Reverse Holofoil",
       "firstEdition": "1ère édition",
       "wPromo": "Promo W"
+    },
+    "catalogLink": {
+      "title": "Origine",
+      "catalogue": "Ajouté depuis le catalogue",
+      "linked": "Relié au catalogue le {date}",
+      "linkedByBarcode": "par code-barres",
+      "linkedByTitle": "sur proposition",
+      "manual": "Saisie manuelle — pas encore au catalogue",
+      "manualEnriched": "Ajout manuel, fiche complétée par les sources — pas encore au catalogue",
+      "proposalsTitle": "Correspond peut-être à",
+      "proposalsHint": "Trouvé au catalogue par le titre seulement : à confirmer.",
+      "accept": "C'est lui",
+      "reject": "Non",
+      "revert": "Annuler le lien",
+      "accepted": "Relié au catalogue",
+      "rejected": "Proposition écartée",
+      "reverted": "Lien annulé",
+      "failed": "Impossible de modifier le lien catalogue"
     }
   },
   "sorting": {

@@ -54,6 +54,8 @@ export type ItemModalFormValues = {
   imageUrl: string | File | null;
   coverMode: "auto" | "pinned" | null;
   backgroundImageUrl: string | File | null;
+  backImageUrl: string | File | null;
+  spineImageUrl: string | File | null;
 };
 
 export type ItemModalShelfMediaContext = {
@@ -151,6 +153,8 @@ function defaultFormValues(
     imageUrl: prefilledValues?.imageUrl || null,
     coverMode: null,
     backgroundImageUrl: null,
+    backImageUrl: null,
+    spineImageUrl: null,
     description: "",
     barcode: prefilledValues?.barcode || "",
     variant: null,
@@ -282,6 +286,8 @@ export function buildItemModalSessionInit(input: {
       coverMode: seededCoverMode,
       backgroundImageUrl:
         item.backgroundImageUrl || defaults.backgroundImageUrl,
+      backImageUrl: item.backImageUrl ?? null,
+      spineImageUrl: item.spineImageUrl ?? null,
       barcode: item.barcode || defaults.barcode,
       purchasePrice: priceCentsInputValue(item.purchasePriceCents),
       purchasedAt: absenceSinceInputValue(item.purchasedAt),

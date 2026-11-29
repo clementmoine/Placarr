@@ -45,6 +45,8 @@ export const igdbModule = defineProvider({
     supplyMode: "api_live",
     canonical: true,
     defaultLanguage: "en",
+    // L'API `covers` ne sert que l'illustration de face, à plat.
+    flatCoverScans: true,
     websiteUrl: "https://www.igdb.com/",
     apiKeyDashboardUrl: "https://dev.twitch.tv/console/apps",
   },

@@ -541,6 +541,19 @@ export async function executeBackgroundWorkJob(
           `[catalogProviderSync] ${providerId}: propagated soft refresh to ${n} shelf item(s)`,
         );
       }
+      // Items manuels que la Sync permet désormais de relier (P0 §5).
+      const { runCatalogAutoLink } =
+        await import("@/core/collect/jobs/catalogAutoLink");
+      const linkResult = await runCatalogAutoLink({ providerId });
+      await mergeBackgroundWorkJobPayload(job.id, {
+        catalogLinkedItemCount: linkResult.linked,
+        catalogLinkProposalCount: linkResult.proposed,
+      });
+      if (linkResult.linked > 0 || linkResult.proposed > 0) {
+        console.log(
+          `[catalogProviderSync] ${providerId}: linked ${linkResult.linked} manual item(s), ${linkResult.proposed} proposal(s)`,
+        );
+      }
     };
 
     try {

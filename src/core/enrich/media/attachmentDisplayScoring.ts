@@ -1,6 +1,7 @@
 import type { AttachmentType } from "@/generated/prisma/browser";
 import {
   isCoverCandidateKind,
+  isGameMediumKind,
   isPhysicalNonCoverKind,
   resolveAttachmentDisplayRegion,
 } from "@/core/enrich/media/attachmentDisplayLabels";
@@ -150,7 +151,7 @@ export function buildAttachmentDisplayScoreDetails(
   }
 
   if (isPhysicalNonCoverKind(semantics.kind)) {
-    if (options?.preferDiscCover && semantics.kind === "disc") {
+    if (options?.preferDiscCover && isGameMediumKind(semantics.kind)) {
       addSignal(280, "loose prefers disc");
     } else {
       addSignal(-320, `${semantics.kind} media`);

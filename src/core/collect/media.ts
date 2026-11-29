@@ -29,6 +29,7 @@ import {
   type ScoredAttachmentInput,
 } from "@/core/enrich/media/attachmentDisplayScore";
 import {
+  isGameMediumKind,
   isPhysicalNonCoverKind,
   resolveAttachmentSemantics,
 } from "@/core/enrich/media/attachmentDisplayLabels";
@@ -91,6 +92,8 @@ export interface MediaItem {
   sourceNames?: string[] | null;
   /** SteamGridDB-style cover sources — enables style/variant chip labels. */
   gridStyleCoverLabelsSource?: boolean;
+  /** Jaquettes non-3D déclarées à plat par la source (`resolveCoverView`). */
+  flatCoverScansSource?: boolean;
   // Persisted image metrics (computed once at enrichment) so the read-time cover
   // ranking can sort by resolution + exposure without re-decoding image files.
   width?: number | null;
@@ -1324,8 +1327,13 @@ export function getGalleryImages(
       role: attachment.role,
       title: attachment.title,
       source: attachment.source,
+      platformKey: attachment.platformKey,
     });
-    if (!isPhysicalNonCoverKind(kind) || kind === "disc" || kind === "back")
+    if (
+      !isPhysicalNonCoverKind(kind) ||
+      isGameMediumKind(kind) ||
+      kind === "back"
+    )
       continue;
     add({
       url: attachment.url,

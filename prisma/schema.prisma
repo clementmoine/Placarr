@@ -315,6 +315,10 @@ model Item {
   createdAt                 DateTime        @default(now())
   updatedAt                 DateTime        @updatedAt
   backgroundImageUrl        String?
+  /// Dos et tranche choisis par l'utilisateur pour le boîtier 3D (objets en
+  /// boîte). Null = choix automatique parmi les images de la fiche.
+  backImageUrl              String?
+  spineImageUrl             String?
   metadataRefreshStartedAt  DateTime?
   metadataRefreshGeneration Int             @default(0)
   // Shelf presence — replaces the old loanedTo/loanedAt personal-loan note.
@@ -366,6 +370,7 @@ model Item {
   tradeLinksIn              ItemTradeLink[] @relation("TradeIn")
   containmentAsParent      ItemContainmentLink[] @relation("ContainmentParent")
   containmentAsChild        ItemContainmentLink[] @relation("ContainmentChild")
+  catalogLinks              ItemCatalogLink[]
 
   @@index([shelfId])
   @@index([userId])
@@ -422,6 +427,35 @@ model ItemTradeLink {
 }
 
 /// Parent → child containment (display → boosters, sealed → cards, parent → shell).
+/// Liaison a posteriori d'un item manuel au catalogue (backlog P0 §5) :
+/// lien automatique tracé et réversible, ou proposition à confirmer.
+/// Voir core/collect/catalogLink.ts.
+model ItemCatalogLink {
+  id         String    @id @default(cuid())
+  itemId     String
+  /// proposed | linked | rejected | reverted
+  status     String    @default("proposed")
+  /// barcode | title
+  method     String
+  /// print | sealed
+  targetKind String
+  /// printKey (print) ou skuKey `packId::slug` (sealed)
+  targetKey  String
+  providerId String?
+  packId     String?
+  title      String?
+  reference  String?
+  imageUrl   String?
+  /// Identité de l'item avant le lien (JSON) — restaurée par une annulation.
+  previous   String?
+  createdAt  DateTime  @default(now())
+  decidedAt  DateTime?
+  item       Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, targetKey])
+  @@index([status, createdAt])
+}
+
 model ItemContainmentLink {
   id        String          @id @default(cuid())
   parentId  String

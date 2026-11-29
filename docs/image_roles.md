@@ -1,0 +1,48 @@
+# Nature des images d'une fiche
+
+> Vivant — 2026-11-29. Code : `src/core/enrich/media/attachmentDisplayLabels.ts`
+> (`resolveAttachmentDisplayKind`, `resolveCoverView`), `coverPerspective.ts`,
+> `resolveBoxFaces.ts`.
+
+Chaque image dit **ce qu'elle est** d'après les données de sa source — rôle,
+titre, URL, trait du provider, plateforme. Rien n'est deviné des pixels : la
+détection de perspective a été retirée (trop de faux positifs sur des photos
+vendeur prises de face). **Si la source ne le dit pas, on ne le dit pas.**
+
+## Libellés
+
+| Libellé              | Quand                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Jaquette**         | Face de boîte **à plat** : indice `box-2D` ou provider `flatCoverScans` (ScreenScraper, LaunchBox, TheGamesDB, IGDB, Cover Project). |
+| **Packshot**         | Rendu **3D** déclaré : rôle `3d-*`, titre « Box - 3D » / « Cart - 3D ».                                                              |
+| **Visuel**           | Face de boîte dont la vue n'est **pas** déclarée (boutiques, eBay, RAWG…). Ni jaquette ni packshot.                                  |
+| **Photo**            | Provenance déclarée `listing_photo` / `user_photo` (`coverProvenanceRules` du provider).                                             |
+| **Dos**, **Tranche** | Rôles `back-*` / `spine-*`, titres « Box - Back » / « Box - Spine », « Verso »…                                                      |
+| **Cartouche**        | Titre « Cart - Front/Back », ou « support » sur une plateforme `cartridgeMedia`.                                                     |
+| **Disque**           | Rôle `disc-*`, ou « support » sur une plateforme `opticalDiscMedia`.                                                                 |
+| **Support**          | « Support » (ScreenScraper `-support`, HDJV « Média du jeu ») sur une plateforme dont le média n'est pas déclaré.                    |
+
+Grille, Bannière, Logo, Capture, Fond, Flyer, Face (cartes) : inchangés.
+
+## Conséquences
+
+- **Boîtier 3D (`CaseBox3D`)** : monté seulement avec des faces `2d` connues ;
+  une face « Visuel » peut être un packshot, la replier sur une boîte donnerait
+  une perspective dans la perspective. Le retournement de pochette à plat
+  (vinyle, LaserDisc) garde toutes les faces.
+- **Affiche d'un objet sans boîte** : disque, cartouche et support sont « le
+  média du jeu » (`isGameMediumKind`) ; le Disc3D ne prend que de vrais
+  disques.
+- **Dos / tranche personnalisés** : onglets **Dos** et **Tranche** de
+  l'édition, visibles pour un objet qui n'est pas une carte et qui a des dos /
+  tranches dans ses sources (ou un choix déjà fait). Stockés dans
+  `Item.backImageUrl` / `Item.spineImageUrl` ; vide = automatique.
+
+## Étendre
+
+- Un provider dont les jaquettes non-3D sont des scans à plat déclare
+  `flatCoverScans: true` dans son `info` — seulement si la source distingue
+  vraiment ses vues.
+- Une plateforme déclare `opticalDiscMedia` ou `cartridgeMedia` dans
+  `src/core/identify/platforms/platformList.ts`. Absent = inconnu, jamais
+  « l'autre ».

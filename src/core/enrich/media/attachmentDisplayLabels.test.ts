@@ -9,6 +9,7 @@ describe("attachmentDisplayLabels", () => {
         type: "image",
         role: "back-eu",
         source: "screenscraper",
+        flatCoverScansSource: true,
         providerLabel: "ScreenScraper",
       }),
     ).toMatchObject({
@@ -72,9 +73,9 @@ describe("attachmentDisplayLabels", () => {
         providerLabel: "LorcanaJSON",
       }),
     ).toMatchObject({
-      kind: "Jaquette",
+      kind: "Visuel",
       region: "Allemand",
-      detail: "Jaquette · Allemand",
+      detail: "Visuel · Allemand",
     });
     expect(
       getAttachmentGalleryLabels({
@@ -85,7 +86,7 @@ describe("attachmentDisplayLabels", () => {
       }),
     ).toMatchObject({
       region: "Anglais",
-      detail: "Jaquette · Anglais",
+      detail: "Visuel · Anglais",
     });
   });
 
@@ -95,6 +96,7 @@ describe("attachmentDisplayLabels", () => {
         type: "image",
         role: "back-eu",
         source: "screenscraper",
+        flatCoverScansSource: true,
         providerLabel: "ScreenScraper",
       }),
     ).toMatchObject({
@@ -249,6 +251,7 @@ describe("attachmentDisplayLabels", () => {
         title: "Box - Front",
         url: "https://www.screenscraper.fr/image.php?gameid=1",
         source: "screenscraper",
+        flatCoverScansSource: true,
       }),
     ).toMatchObject({
       kind: "Jaquette",
@@ -265,6 +268,7 @@ describe("attachmentDisplayLabels", () => {
         type: "cover",
         role: "au",
         source: "screenscraper",
+        flatCoverScansSource: true,
         providerLabel: "ScreenScraper",
       }),
     ).toMatchObject({
@@ -281,6 +285,7 @@ describe("attachmentDisplayLabels", () => {
         type: "image",
         role: "back-sp",
         source: "screenscraper",
+        flatCoverScansSource: true,
         providerLabel: "ScreenScraper",
       }),
     ).toMatchObject({ kind: "Dos", region: "Europe", detail: "Dos · Europe" });
@@ -290,12 +295,13 @@ describe("attachmentDisplayLabels", () => {
         type: "cover",
         role: "3d-au",
         source: "screenscraper",
+        flatCoverScansSource: true,
         providerLabel: "ScreenScraper",
       }),
     ).toMatchObject({
-      kind: "Jaquette 3D",
+      kind: "Packshot",
       region: "Europe",
-      detail: "Jaquette 3D · Europe",
+      detail: "Packshot · Europe",
     });
 
     expect(
@@ -303,6 +309,7 @@ describe("attachmentDisplayLabels", () => {
         type: "image",
         role: "disc-br",
         source: "screenscraper",
+        flatCoverScansSource: true,
         providerLabel: "ScreenScraper",
       }),
     ).toMatchObject({
@@ -312,7 +319,7 @@ describe("attachmentDisplayLabels", () => {
     });
   });
 
-  it("normalise HDJV Media du jeu en disque", () => {
+  it("normalise HDJV Media du jeu en support quand la plateforme est inconnue", () => {
     expect(
       getAttachmentGalleryLabels({
         type: "image",
@@ -322,9 +329,9 @@ describe("attachmentDisplayLabels", () => {
       }),
     ).toMatchObject({
       provider: "HDJV",
-      kind: "Disque",
+      kind: "Support",
       region: null,
-      detail: "Disque",
+      detail: "Support",
     });
   });
 
@@ -352,6 +359,7 @@ describe("attachmentDisplayLabels", () => {
         role: "europe",
         title: "Box - Front",
         source: "launchbox",
+        flatCoverScansSource: true,
         providerLabel: "LaunchBox",
       }),
     ).toMatchObject({
@@ -369,6 +377,7 @@ describe("attachmentDisplayLabels", () => {
         role: "europe",
         title: "Box - Back",
         source: "launchbox",
+        flatCoverScansSource: true,
         providerLabel: "LaunchBox",
       }),
     ).toMatchObject({
@@ -384,6 +393,7 @@ describe("attachmentDisplayLabels", () => {
         type: "cover",
         role: "eu",
         source: "thegamesdb",
+        flatCoverScansSource: true,
         providerLabel: "TheGamesDB",
       }),
     ).toMatchObject({
@@ -462,6 +472,7 @@ describe("attachmentDisplayLabels", () => {
           type: "cover",
           role: "us",
           source: "igdb",
+          flatCoverScansSource: true,
           providerLabel: "IGDB",
         },
         "en",
@@ -525,7 +536,7 @@ describe("attachmentDisplayLabels", () => {
     ).toMatchObject({
       provider: null,
       sourceNames: [],
-      kind: "Jaquette",
+      kind: "Visuel",
     });
   });
 
@@ -534,6 +545,7 @@ describe("attachmentDisplayLabels", () => {
       getAttachmentGalleryLabels({
         type: "cover",
         source: "screenscraper",
+        flatCoverScansSource: true,
         providerLabel: "ScreenScraper",
         sourceNames: ["screenscraper", "launchbox"],
       }).sourceNames,
@@ -551,7 +563,7 @@ describe("attachmentDisplayLabels", () => {
     ).toMatchObject({
       provider: "Booknode",
       sourceNames: ["Booknode"],
-      kind: "Jaquette",
+      kind: "Visuel",
     });
   });
 });

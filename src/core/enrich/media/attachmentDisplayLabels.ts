@@ -2,6 +2,8 @@ import {
   resolveLocaleRegion,
   type LocaleRegion,
 } from "@/core/locale/preference";
+import { coverSourceHintsIndicate2d } from "@/core/enrich/media/coverPerspective";
+import { platformRetailMedia } from "@/core/identify/platforms/platformList";
 import { FACE_SITE_DUMP_LABELS } from "@/providers/shared/faceDumpSiteLabels";
 
 export type AttachmentDisplayLocale = "fr" | "en";
@@ -11,6 +13,10 @@ export type AttachmentDisplayKind =
   | "face"
   | "back"
   | "disc"
+  /** Cartouche / carte de jeu. */
+  | "cart"
+  /** Support (disque ou cartouche) dont le média n'est pas connu. */
+  | "media"
   | "spine"
   | "cover3d"
   | "grid"
@@ -48,7 +54,22 @@ export type AttachmentLabelInput = {
    */
   sourceNames?: string[] | null;
   gridStyleCoverLabelsSource?: boolean;
+  /**
+   * La source déclare ses jaquettes non-3D comme des scans à plat (trait
+   * `flatCoverScans`, estampillé côté serveur). Voir `resolveCoverView`.
+   */
+  flatCoverScansSource?: boolean | null;
+  /**
+   * Plateforme de l'image (persistée à l'enrichissement) : départage un
+   * « support » en disque ou cartouche via `platformRetailMedia`.
+   */
+  platformKey?: string | null;
+  /** `listing_photo` / `user_photo` ⇒ c'est une photo (provenance déclarée). */
+  coverProvenance?: string | null;
 };
+
+/** Vue d'une jaquette : à plat, packshot 3D, ou inconnue (`null`). */
+export type CoverView = "2d" | "3d";
 
 // Synthetic, non-provider attachment sources (not registry providers, so no
 // `info.label`); these keep an explicit display label here — except `merged`,
@@ -70,8 +91,10 @@ const KIND_LABELS: Record<
     face: "Face",
     back: "Dos",
     disc: "Disque",
+    cart: "Cartouche",
+    media: "Support",
     spine: "Tranche",
-    cover3d: "Jaquette 3D",
+    cover3d: "Packshot",
     grid: "Grille",
     grid3d: "Grille 3D",
     screenshot: "Capture",
@@ -88,8 +111,10 @@ const KIND_LABELS: Record<
     face: "Face",
     back: "Back",
     disc: "Disc",
+    cart: "Cartridge",
+    media: "Media",
     spine: "Spine",
-    cover3d: "3D cover",
+    cover3d: "Packshot",
     grid: "Grid",
     grid3d: "3D grid",
     screenshot: "Screenshot",
@@ -102,6 +127,26 @@ const KIND_LABELS: Record<
     barcode: "Scan",
   },
 };
+
+/**
+ * Une image de face de boîte dont la vue n'est pas connue : ni « jaquette »
+ * (à plat) ni « packshot » (3D) tant que la source ne l'a pas dit.
+ */
+const UNKNOWN_VIEW_COVER_LABELS: Record<AttachmentDisplayLocale, string> = {
+  fr: "Visuel",
+  en: "Product image",
+};
+
+const PHOTO_LABELS: Record<AttachmentDisplayLocale, string> = {
+  fr: "Photo",
+  en: "Photo",
+};
+
+function isDeclaredPhoto(coverProvenance?: string | null): boolean {
+  return (
+    coverProvenance === "listing_photo" || coverProvenance === "user_photo"
+  );
+}
 
 const REGION_LABELS: Record<
   AttachmentDisplayLocale,
@@ -274,13 +319,11 @@ function parseKindFromTitle(
   if (/\bdisc\b|fanart\s*-\s*disc/.test(normalized)) return "disc";
   if (/\bdisque\b/.test(normalized)) return "disc";
   // HDJV gallery label for optical disc / cartridge face art.
-  if (/\bmedia\s+du\s+jeu\b/.test(normalized)) return "disc";
+  // Disque ou cartouche selon la plateforme (voir `refineMediaKind`).
+  if (/\bmedia\s+du\s+jeu\b/.test(normalized)) return "media";
   if (/box\s*-\s*3d|cart\s*-\s*3d/.test(normalized)) return "cover3d";
-  if (
-    /box\s*-\s*front|cart\s*-\s*front|fanart\s*-\s*box\s*-\s*front/.test(
-      normalized,
-    )
-  ) {
+  if (/cart\s*-\s*(?:front|back)/.test(normalized)) return "cart";
+  if (/box\s*-\s*front|fanart\s*-\s*box\s*-\s*front/.test(normalized)) {
     return "cover";
   }
   if (/\bbox\s+(?:view|art|front art|back art)\b/.test(normalized)) {
@@ -370,12 +413,12 @@ function parseKindFromRole(role?: string | null): AttachmentDisplayKind | null {
   ) {
     return "back";
   }
-  if (
-    normalized.startsWith("disc-") ||
-    normalized.endsWith("-support") ||
-    normalized.includes("disc")
-  ) {
+  if (normalized.startsWith("disc-") || normalized.includes("disc")) {
     return "disc";
+  }
+  // ScreenScraper `support-2D` : disque ou cartouche selon la plateforme.
+  if (normalized.endsWith("-support") || normalized === "support") {
+    return "media";
   }
   if (normalized.startsWith("spine-") || normalized === "spine") {
     return "spine";
@@ -477,12 +520,41 @@ export function resolveAttachmentDisplayKind(
   // carry `*-face-*` roles / `/cards|prints/…` URLs. Title-first wrongly kept
   // them as « Jaquette » whenever a gallery caption looked cover-like, and
   // bare `type: cover` won when role was missing.
-  return (
+  const kind =
     parseKindFromRole(input.role) ||
     parseKindFromUrl(input.url) ||
     parseKindFromTitle(input.title) ||
-    parseKindFromType(input.type)
-  );
+    parseKindFromType(input.type);
+  return kind === "media" ? refineMediaKind(input.platformKey) : kind;
+}
+
+/** Un « support » est un disque ou une cartouche si la plateforme le déclare. */
+function refineMediaKind(platformKey?: string | null): AttachmentDisplayKind {
+  const media = platformRetailMedia(platformKey);
+  if (media === "optical") return "disc";
+  if (media === "cartridge") return "cart";
+  return "media";
+}
+
+/**
+ * 2D ou 3D **seulement d'après ce que la source déclare** — jamais des pixels
+ * (voir `coverPerspective.ts`) :
+ *
+ * - rôle / titre / URL marqués 3D (`3d-eu`, « Box - 3D ») ⇒ `3d` ;
+ * - indice explicite à plat (`box-2D`…) ou source `flatCoverScans` ⇒ `2d` ;
+ * - sinon `null` : on ne sait pas, et on ne le prétend pas.
+ *
+ * Seules les faces de boîte (jaquette, dos, tranche) ont une vue ; grilles,
+ * captures, disques… restent `null`.
+ */
+export function resolveCoverView(
+  input: AttachmentLabelInput,
+): CoverView | null {
+  const kind = resolveAttachmentDisplayKind(input);
+  if (kind === "cover3d") return "3d";
+  if (kind !== "cover" && kind !== "back" && kind !== "spine") return null;
+  if (coverSourceHintsIndicate2d(input.url, input.title)) return "2d";
+  return input.flatCoverScansSource ? "2d" : null;
 }
 
 export function resolveAttachmentDisplayRegion(
@@ -516,8 +588,22 @@ export function isPromoFlyerKind(kind: AttachmentDisplayKind): boolean {
   return kind === "flyer";
 }
 
+/**
+ * Le média du jeu lui-même : disque, cartouche, ou support de média inconnu.
+ * C'est lui qu'on promeut en Affiche pour un objet sans boîte.
+ */
+export function isGameMediumKind(kind: AttachmentDisplayKind): boolean {
+  return kind === "disc" || kind === "cart" || kind === "media";
+}
+
 export function isPhysicalNonCoverKind(kind: AttachmentDisplayKind): boolean {
-  return kind === "back" || kind === "disc" || kind === "spine";
+  return (
+    kind === "back" ||
+    kind === "disc" ||
+    kind === "cart" ||
+    kind === "media" ||
+    kind === "spine"
+  );
 }
 
 export function formatProviderDisplayName(
@@ -709,7 +795,14 @@ export function getAttachmentGalleryLabels(
   const kindKey = resolveAttachmentDisplayKind(input);
   const language = formatAttachmentLanguageLabel(input.role, locale, input.url);
   const regionKey = language ? null : resolveAttachmentDisplayRegion(input);
-  const kind = formatAttachmentKindLabel(kindKey, locale);
+  const kind =
+    kindKey !== "cover"
+      ? formatAttachmentKindLabel(kindKey, locale)
+      : isDeclaredPhoto(input.coverProvenance)
+        ? PHOTO_LABELS[locale]
+        : resolveCoverView(input) === "2d"
+          ? formatAttachmentKindLabel(kindKey, locale)
+          : UNKNOWN_VIEW_COVER_LABELS[locale];
   const region = language ?? formatAttachmentRegionLabel(regionKey, locale);
   const dumpToken = parseFaceDumpToken(input.role, input.url);
   const siteDumpLabel = dumpToken

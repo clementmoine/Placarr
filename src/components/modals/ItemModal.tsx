@@ -15,6 +15,8 @@ import {
   Crop,
   HardDrive,
   Trash2,
+  BookOpen,
+  PanelLeft,
 } from "lucide-react";
 import { RemoteImage } from "@/components/RemoteImage";
 import { useRouter } from "next/navigation";
@@ -142,8 +144,13 @@ import {
 import { localizeImageFieldForSubmit } from "@/core/enrich/media/localizeImageForSubmit";
 import {
   getAttachmentGalleryLabels,
+  resolveAttachmentDisplayKind,
   type AttachmentDisplayLocale,
 } from "@/core/enrich/media/attachmentDisplayLabels";
+import {
+  BoxFacePickerTab,
+  type BoxFaceCandidate,
+} from "@/components/modals/BoxFacePickerTab";
 import { AttachmentSourceChip } from "@/components/AttachmentSourceChip";
 import { cn } from "@/lib/shared/utils";
 import type { ItemWithMetadata } from "@/types/items";
@@ -184,6 +191,7 @@ function attachmentTraitsOf(attachment: unknown) {
         coverProvenance?: string | null;
         providerLabel?: string | null;
         gridStyleCoverLabelsSource?: boolean;
+        flatCoverScansSource?: boolean;
       }
     | null
     | undefined;
@@ -195,6 +203,7 @@ function attachmentTraitsOf(attachment: unknown) {
     coverProvenance: traits?.coverProvenance,
     providerLabel: traits?.providerLabel,
     gridStyleCoverLabelsSource: traits?.gridStyleCoverLabelsSource,
+    flatCoverScansSource: traits?.flatCoverScansSource,
   };
 }
 
@@ -316,6 +325,37 @@ export function ItemModal({
         t("items.invalidImage"),
       )
       .optional(),
+    /** Dos / tranche du boîtier 3D — null = automatique. */
+    backImageUrl: z
+      .any()
+      .refine(
+        (url) =>
+          url == null ||
+          url instanceof File ||
+          // Every path this app serves, not just `/uploads/`: a card from a
+          // local pack lives under `/assets/`, and rejecting it failed the
+          // whole form from a hidden tab — Enregistrer looked inert.
+          (typeof url === "string" && isServedLocalPath(url)) ||
+          isUrl(url) ||
+          /^data:image\/[a-zA-Z+]+;base64,[^\s]+$/.test(url),
+        t("items.invalidImage"),
+      )
+      .optional(),
+    spineImageUrl: z
+      .any()
+      .refine(
+        (url) =>
+          url == null ||
+          url instanceof File ||
+          // Every path this app serves, not just `/uploads/`: a card from a
+          // local pack lives under `/assets/`, and rejecting it failed the
+          // whole form from a hidden tab — Enregistrer looked inert.
+          (typeof url === "string" && isServedLocalPath(url)) ||
+          isUrl(url) ||
+          /^data:image\/[a-zA-Z+]+;base64,[^\s]+$/.test(url),
+        t("items.invalidImage"),
+      )
+      .optional(),
   });
 
   type FormValues = z.infer<typeof itemSchema>;
@@ -327,6 +367,8 @@ export function ItemModal({
       imageUrl: prefilledValues?.imageUrl || null,
       coverMode: null,
       backgroundImageUrl: null,
+      backImageUrl: null,
+      spineImageUrl: null,
       description: "",
       barcode: prefilledValues?.barcode || "",
       variant: null,
@@ -727,7 +769,7 @@ export function ItemModal({
   const [selectedMatch, setSelectedMatch] = useState<GameMatch | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "general" | "poster" | "background" | "info"
+    "general" | "poster" | "background" | "back" | "spine" | "info"
   >("general");
 
   const [showUrlInput, setShowUrlInput] = useState(false);
@@ -1092,6 +1134,9 @@ export function ItemModal({
           providerLabel: a.providerLabel,
           sourceNames: a.sourceNames,
           gridStyleCoverLabelsSource: a.gridStyleCoverLabelsSource,
+          flatCoverScansSource: attachmentTraitsOf(a).flatCoverScansSource,
+          coverProvenance: attachmentTraitsOf(a).coverProvenance,
+          platformKey: (a as { platformKey?: string | null }).platformKey,
         },
         displayLocale,
       );
@@ -1114,6 +1159,67 @@ export function ItemModal({
     control: form.control,
     name: "backgroundImageUrl",
   });
+  const currentBackImage = useWatch({
+    control: form.control,
+    name: "backImageUrl",
+  });
+  const currentSpineImage = useWatch({
+    control: form.control,
+    name: "spineImageUrl",
+  });
+
+  /**
+   * Dos et tranches connus de la fiche, pour les onglets du boîtier. Une carte
+   * est plate : elle n'a ni dos de boîte ni tranche, les onglets restent cachés.
+   */
+  const boxFaceCandidates = useMemo(() => {
+    const empty = { back: [], spine: [] } as {
+      back: BoxFaceCandidate[];
+      spine: BoxFaceCandidate[];
+    };
+    if (!item?.id || item.kind === "card") return empty;
+    const metadata = filterMetadataForShelfPlatform(
+      item.metadata,
+      activeShelfForMedia,
+    );
+    const displayLocale: AttachmentDisplayLocale =
+      locale === "en" ? "en" : "fr";
+    const seen = new Set<string>();
+    for (const a of metadata?.attachments ?? []) {
+      if (!a.url || seen.has(a.url)) continue;
+      const input = {
+        type: a.type,
+        role: a.role,
+        title: a.title,
+        url: a.url,
+        source: a.source,
+        platformKey: (a as { platformKey?: string | null }).platformKey,
+      };
+      const kind = resolveAttachmentDisplayKind(input);
+      if (kind !== "back" && kind !== "spine") continue;
+      seen.add(a.url);
+      const gallery = getAttachmentGalleryLabels(
+        {
+          ...input,
+          providerLabel: attachmentTraitsOf(a).providerLabel,
+          flatCoverScansSource: attachmentTraitsOf(a).flatCoverScansSource,
+          coverProvenance: attachmentTraitsOf(a).coverProvenance,
+        },
+        displayLocale,
+      );
+      empty[kind].push({
+        url: a.url,
+        label: gallery.caption,
+        sourceNames: gallery.sourceNames,
+        detail: gallery.detail,
+      });
+    }
+    return empty;
+  }, [item, activeShelfForMedia, locale]);
+  const showBackTab =
+    boxFaceCandidates.back.length > 0 || Boolean(currentBackImage);
+  const showSpineTab =
+    boxFaceCandidates.spine.length > 0 || Boolean(currentSpineImage);
 
   /**
    * Re-cropping rewrites the same filename, so the URL alone tells the browser
@@ -1442,6 +1548,11 @@ export function ItemModal({
           gridStyleCoverLabelsSource:
             attachment.gridStyleCoverLabelsSource ??
             attachmentTraitsOf(attachment).gridStyleCoverLabelsSource,
+          flatCoverScansSource:
+            attachmentTraitsOf(attachment).flatCoverScansSource,
+          coverProvenance: attachmentTraitsOf(attachment).coverProvenance,
+          platformKey: (attachment as { platformKey?: string | null })
+            .platformKey,
         },
         displayLocale,
       );
@@ -1658,6 +1769,11 @@ export function ItemModal({
               providerLabel: attachmentTraitsOf(provenance).providerLabel,
               gridStyleCoverLabelsSource:
                 attachmentTraitsOf(provenance).gridStyleCoverLabelsSource,
+              flatCoverScansSource:
+                attachmentTraitsOf(provenance).flatCoverScansSource,
+              coverProvenance: attachmentTraitsOf(provenance).coverProvenance,
+              platformKey: (provenance as { platformKey?: string | null })
+                .platformKey,
             },
             displayLocale,
           )
@@ -1977,6 +2093,14 @@ export function ItemModal({
         values.backgroundImageUrl,
         { trim: false },
       );
+      const backImageUrl = await localizeImageFieldForSubmit(
+        values.backImageUrl,
+        { trim: false },
+      );
+      const spineImageUrl = await localizeImageFieldForSubmit(
+        values.spineImageUrl,
+        { trim: false },
+      );
 
       const {
         purchasePrice,
@@ -2010,6 +2134,8 @@ export function ItemModal({
         imageUrl: imageUrl,
         coverMode: restValues.coverMode ?? null,
         backgroundImageUrl: backgroundImageUrl,
+        backImageUrl: backImageUrl ?? null,
+        spineImageUrl: spineImageUrl ?? null,
         purchasePriceCents: parsePriceCents(purchasePrice),
         purchasedAt: purchasedAt?.trim() || null,
         absenceReason: absenceReason?.trim() || null,
@@ -2452,6 +2578,40 @@ export function ItemModal({
                       {t("items.editTabs.background")}
                     </span>
                   </button>
+
+                  {(
+                    [
+                      showBackTab && (["back", BookOpen] as const),
+                      showSpineTab && (["spine", PanelLeft] as const),
+                    ].filter(Boolean) as (readonly [
+                      "back" | "spine",
+                      typeof BookOpen,
+                    ])[]
+                  ).map(([tab, TabIcon]) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setActiveTab(tab)}
+                      className={cn(
+                        "group flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg select-none cursor-pointer whitespace-nowrap transition-all flex-1 border border-transparent",
+                        activeTab === tab
+                          ? "bg-white text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50 shadow-sm border-zinc-200/50 dark:border-zinc-700/50"
+                          : "text-muted-foreground hover:text-foreground hover:bg-zinc-300/30 dark:hover:bg-zinc-800/40",
+                      )}
+                    >
+                      <TabIcon
+                        className={cn(
+                          "size-4 shrink-0",
+                          activeTab === tab
+                            ? "text-violet-500"
+                            : "text-muted-foreground group-hover:text-violet-500",
+                        )}
+                      />
+                      <span className="hidden sm:inline">
+                        {t(`items.editTabs.${tab}`)}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
 
@@ -3530,6 +3690,27 @@ export function ItemModal({
                       )}
                     </div>
                   )}
+
+                {(activeTab === "back" || activeTab === "spine") && (
+                  <BoxFacePickerTab
+                    key={activeTab}
+                    face={activeTab}
+                    value={
+                      activeTab === "back"
+                        ? currentBackImage
+                        : currentSpineImage
+                    }
+                    onChange={(next) =>
+                      form.setValue(
+                        activeTab === "back" ? "backImageUrl" : "spineImageUrl",
+                        next,
+                        { shouldDirty: true },
+                      )
+                    }
+                    candidates={boxFaceCandidates[activeTab]}
+                    displayUrlFor={displayUrlFor}
+                  />
+                )}
               </div>
             </div>
 

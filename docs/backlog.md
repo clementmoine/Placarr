@@ -8,6 +8,10 @@
 
 **Code livré 2026-11-26** : fetchers TCDB / Coleka branchés dans la Sync, test golden (928 cartes) vert. **Reste** : lancer la première moisson réelle et comparer `gallery.txt` à la référence + compteurs du journal (coût réseau, murs Coleka). Détail : **[backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md](backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md)**.
 
+## P3 — Objectif de collection par étagère (2026-11-29)
+
+**À réfléchir, rien de codé.** Chaque étagère doit pouvoir dire ce que le collectionneur traque : master set (Naruto : toutes les cartes dans toutes les finitions), « toutes en normale, foil et Enchantées en bonus » (Lorcana : **avoir la foil ne coche pas la normale**), ou « toute version coche la carte ». Aujourd'hui seul un booléen `masterSet` en `localStorage` existe, et le cas Lorcana n'est exprimable dans aucun des deux modes. Piste : objectif persistant sur `Shelf`, lignes `print × finish` classées requis / bonus / ignoré, axes fournis par le catalogue ; ADR avant code. Détail : **[backlog/2026-11-29-objectif-collection-par-etagere.md](backlog/2026-11-29-objectif-collection-par-etagere.md)**.
+
 ## P0 — Reconstruction des étagères : ajout sans friction + catalogues (2026-11-21)
 
 **Juste après la remise en route** de l'environnement et des données. Les étagères utilisateur ont été perdues avec la base (recréée vide le 2026-11-18) ; tout est à ressaisir. Détail : **[backlog/2026-11-21-reconstruction-etageres.md](backlog/2026-11-21-reconstruction-etageres.md)**.
@@ -556,7 +560,7 @@ Le reste du fichier = journal / historique.
 | ~~**P3**~~ | ~~Local full-set / dump sync~~               | **First cut 2026-07-24** — iCollect + LaunchBox. **No-Intro Tier0 + checksum path + DAT sync + enrich wire + client dump hash 2026-07-24**.                                                                                                                                                                                                   |
 | ~~**P3**~~ | ~~LaunchBox / dumps~~                        | **LB prebuild 2026-07-24** ; **No-Intro multi-DAT Tier0 2026-07-24** ; **FTS measure 2026-07-24** (`pnpm launchbox:bench-fts`).                                                                                                                                                                                                               |
 | ~~**P4**~~ | ~~Table GS1 audio~~                          | **Différé 2026-07-24** — GS1 n’a pas de plage type « Bookland » pour la musique (seulement des company prefixes). Les heuristiques audio ont été **supprimées** (2026-07-05) ; le typage musique = spécialistes Discogs/MusicBrainz/Deezer. Réouvrir seulement avec une allowlist prouvée + goldens untyped (pas une table GS1 « complète »). |
-| ~~**P4**~~ | ~~Server dump hashing~~                      | **Différé 2026-07-24** — `hashRomFile` client suffit ; dumps ne vivent pas sur le serveur. Réouvrir seulement si upload / worker / batch folder ingest devient un besoin produit.                                                                                                                                                             |
+| ~~**P4**~~ | ~~Server dump hashing~~                      | **Différé 2026-07-24** ; **bouton client « Identifier depuis un dump » retiré 2026-11-29** (pas utilisé). Le chemin No-Intro par checksum reste côté serveur (faits des sources).                                                                                                                                                             |
 
 **Ne plus rouvrir sans raison** : blindness allowlist vide, merge dé-biaisé, workers hors Next, URL-first prix + external-links, corpus barcode 21/21, debias covers traits, cluster confidence + platform pick decide-late, GENERIC→IDENTITY, title-IDF offline index, No-Intro dump path, AUDIO-1/GS1, server dump hashing.
 

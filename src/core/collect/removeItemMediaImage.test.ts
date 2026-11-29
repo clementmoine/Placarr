@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  boxFaceOverridesClearedBy,
   filterAttachmentsRemovingUrl,
   mediaUrlMatchesTarget,
   nextCoverUrlAfterRemoval,
@@ -90,5 +91,28 @@ describe("nextCoverUrlAfterRemoval", () => {
       }),
     ]);
     expect(next).toBeTruthy();
+  });
+});
+
+describe("boxFaceOverridesClearedBy", () => {
+  it("resets a chosen back or spine that points at the removed image", () => {
+    expect(
+      boxFaceOverridesClearedBy(
+        {
+          backImageUrl: "/uploads/back.webp",
+          spineImageUrl: "/uploads/spine.webp",
+        },
+        "/uploads/spine.webp",
+      ),
+    ).toEqual({ spineImageUrl: null });
+  });
+
+  it("leaves unrelated choices alone", () => {
+    expect(
+      boxFaceOverridesClearedBy(
+        { backImageUrl: "/uploads/back.webp", spineImageUrl: null },
+        "/uploads/other.webp",
+      ),
+    ).toEqual({});
   });
 });

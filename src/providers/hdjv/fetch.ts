@@ -229,12 +229,13 @@ function galleryLabelToAttachment(
   if (normalized.includes("screen")) {
     return { type: "screenshot" };
   }
-  // HDJV uses both "Disque du jeu" and "Media du jeu" for optical/cart art.
-  if (
-    normalized.includes("disque") ||
-    /\bmedia\s+du\s+jeu\b/.test(normalized)
-  ) {
+  // « Disque du jeu » dit disque ; « Media du jeu » vaut pour disque OU
+  // cartouche : un support, que la plateforme départage (`platformRetailMedia`).
+  if (normalized.includes("disque")) {
     return { type: "image", role: "disc-fr" };
+  }
+  if (/\bmedia\s+du\s+jeu\b/.test(normalized)) {
+    return { type: "image", role: "fr-support" };
   }
   return { type: "image" };
 }

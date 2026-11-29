@@ -8,26 +8,13 @@ import {
   Loader2,
   Upload,
   Link as LinkIcon,
-  Check,
   Settings,
   Image as ImageIcon,
-  Maximize2,
-  Crop,
-  HardDrive,
-  Trash2,
   BookOpen,
   PanelLeft,
 } from "lucide-react";
-import { RemoteImage } from "@/components/RemoteImage";
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
@@ -86,13 +73,6 @@ import { isUrl } from "@/lib/shared/isUrl";
 import { useDebounce } from "@/lib/client/hooks/useDebounce";
 import { useItemModalMetadataMutations } from "@/lib/client/hooks/useItemModalMetadataMutations";
 import {
-  dumpTitleFromFileName,
-  formatRomHashSizeMiB,
-  hashRomFile,
-  romHashProgressPercent,
-  shouldWarnRomHashSize,
-} from "@/lib/client/hashRomFile";
-import {
   buildItemModalSessionInit,
   itemModalSessionKey,
 } from "@/lib/client/itemModalSession";
@@ -144,14 +124,20 @@ import {
 import { localizeImageFieldForSubmit } from "@/core/enrich/media/localizeImageForSubmit";
 import {
   getAttachmentGalleryLabels,
+  kindFitsImageRole,
   resolveAttachmentDisplayKind,
   type AttachmentDisplayLocale,
+  type ImageRole,
 } from "@/core/enrich/media/attachmentDisplayLabels";
 import {
   BoxFacePickerTab,
   type BoxFaceCandidate,
 } from "@/components/modals/BoxFacePickerTab";
-import { AttachmentSourceChip } from "@/components/AttachmentSourceChip";
+import {
+  MediaPickerTile,
+  ShowAllImagesToggle,
+} from "@/components/modals/MediaPickerTile";
+import { resolveBoxFaces } from "@/core/enrich/media/resolveBoxFaces";
 import { cn } from "@/lib/shared/utils";
 import type { ItemWithMetadata } from "@/types/items";
 import type { ShelfWithItemCount } from "@/types/shelves";
@@ -180,6 +166,27 @@ function ShelfIcon({ type, className }: { type: string; className?: string }) {
     <ShelfTypeIcon type={type} className={cn("size-4 shrink-0", className)} />
   );
 }
+
+/** Images de galerie (pas de masque foil ni d'audio) proposables en dos / tranche. */
+const BOX_FACE_GALLERY_TYPES = new Set([
+  "cover",
+  "image",
+  "artwork",
+  "background",
+  "screenshot",
+]);
+
+/** Champs d'image de l'édition : Face, Fond, Dos, Tranche. */
+type MediaImageField =
+  "imageUrl" | "backgroundImageUrl" | "backImageUrl" | "spineImageUrl";
+
+/** Rôle du dérivé de recadrage (`/api/images/crop`), un par champ. */
+const CROP_ROLE_BY_FIELD: Record<MediaImageField, string> = {
+  imageUrl: "cover",
+  backgroundImageUrl: "background",
+  backImageUrl: "back",
+  spineImageUrl: "spine",
+};
 
 function attachmentTraitsOf(attachment: unknown) {
   const traits = attachment as
@@ -757,9 +764,6 @@ export function ItemModal({
     return suggestions.some((s) => s.trim().toLowerCase() === val);
   }, [watchedName, nameSuggestion, suggestions]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const [isHashingDump, setIsHashingDump] = useState(false);
-  const [hashDumpPercent, setHashDumpPercent] = useState(0);
-  const dumpFileInputRef = useRef<HTMLInputElement>(null);
   interface GameMatch {
     name: string;
     suggestions: string[];
@@ -771,6 +775,10 @@ export function ItemModal({
   const [activeTab, setActiveTab] = useState<
     "general" | "poster" | "background" | "back" | "spine" | "info"
   >("general");
+  /** « Tout afficher » par onglet d'image (filtre par rôle levé). */
+  const [showAllImages, setShowAllImages] = useState<
+    Partial<Record<ImageRole, boolean>>
+  >({});
 
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [urlInputValue, setUrlInputValue] = useState("");
@@ -839,7 +847,7 @@ export function ItemModal({
    */
   const [cropTarget, setCropTarget] = useState<{
     url: string;
-    field: "imageUrl" | "backgroundImageUrl";
+    field: MediaImageField;
   } | null>(null);
 
   /**
@@ -1043,52 +1051,6 @@ export function ItemModal({
     [form, debounce, fetchMetadataPreview, fetchNameSuggestions],
   );
 
-  const handleDumpFileSelect = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
-      if (!file || activeShelfType !== "games") return;
-
-      if (shouldWarnRomHashSize(file.size)) {
-        toast.warning(
-          t("items.hashDumpLargeWarn").replace(
-            "{size}",
-            formatRomHashSizeMiB(file.size),
-          ),
-        );
-      }
-
-      setIsHashingDump(true);
-      setHashDumpPercent(0);
-      try {
-        const checksums = await hashRomFile(file, {
-          onProgress: (progress) => {
-            setHashDumpPercent(romHashProgressPercent(progress.ratio));
-          },
-        });
-        const currentName = (form.getValues("name") || "").trim();
-        const lookupName = currentName || dumpTitleFromFileName(file.name);
-        if (!currentName && lookupName) {
-          form.setValue("name", lookupName, { shouldDirty: true });
-        }
-        fetchMetadataPreview(
-          lookupName,
-          form.getValues("barcode") || "",
-          true,
-          checksums,
-        );
-        toast.success(t("items.hashDumpDone"));
-      } catch (error) {
-        console.error("Dump hash failed:", error);
-        toast.error(t("items.hashDumpFailed"));
-      } finally {
-        setIsHashingDump(false);
-        setHashDumpPercent(0);
-      }
-    },
-    [activeShelfType, fetchMetadataPreview, form, t],
-  );
-
   const availableBackgrounds = useMemo(() => {
     const metadata = filterMetadataForShelfPlatform(
       item?.metadata || fetchedMetadata,
@@ -1173,9 +1135,11 @@ export function ItemModal({
    * est plate : elle n'a ni dos de boîte ni tranche, les onglets restent cachés.
    */
   const boxFaceCandidates = useMemo(() => {
-    const empty = { back: [], spine: [] } as {
+    const empty = { back: [], spine: [], all: [] } as {
       back: BoxFaceCandidate[];
       spine: BoxFaceCandidate[];
+      /** Toutes les images de la fiche, pour « Tout afficher ». */
+      all: BoxFaceCandidate[];
     };
     if (!item?.id || item.kind === "card") return empty;
     const metadata = filterMetadataForShelfPlatform(
@@ -1195,8 +1159,8 @@ export function ItemModal({
         source: a.source,
         platformKey: (a as { platformKey?: string | null }).platformKey,
       };
+      if (!BOX_FACE_GALLERY_TYPES.has(a.type)) continue;
       const kind = resolveAttachmentDisplayKind(input);
-      if (kind !== "back" && kind !== "spine") continue;
       seen.add(a.url);
       const gallery = getAttachmentGalleryLabels(
         {
@@ -1207,15 +1171,33 @@ export function ItemModal({
         },
         displayLocale,
       );
-      empty[kind].push({
+      const candidate: BoxFaceCandidate = {
         url: a.url,
         label: gallery.caption,
         sourceNames: gallery.sourceNames,
         detail: gallery.detail,
-      });
+        proofUrl: (a as { sourceUrl?: string | null }).sourceUrl ?? null,
+      };
+      empty.all.push(candidate);
+      if (kind === "back" || kind === "spine") empty[kind].push(candidate);
     }
     return empty;
   }, [item, activeShelfForMedia, locale]);
+
+  /** Ce que le boîtier prendrait sans choix de l'utilisateur (« Meilleure source »). */
+  const boxFaceAutoUrls = useMemo(() => {
+    if (!item?.id || item.kind === "card") return { back: null, spine: null };
+    const metadata = filterMetadataForShelfPlatform(
+      item.metadata,
+      activeShelfForMedia,
+    );
+    const faces = resolveBoxFaces(metadata?.attachments ?? [], {
+      preferredPlatformKey: detectShelfGamePlatformKey(
+        activeShelfForMedia?.name,
+      ),
+    });
+    return { back: faces.back ?? null, spine: faces.spine ?? null };
+  }, [item, activeShelfForMedia]);
   const showBackTab =
     boxFaceCandidates.back.length > 0 || Boolean(currentBackImage);
   const showSpineTab =
@@ -1282,15 +1264,6 @@ export function ItemModal({
 
     return list;
   }, [availableBackgrounds, currentBackgroundUrl, t]);
-
-  const totalBgPages = useMemo(
-    () => Math.ceil(finalBackgrounds.length / 12) || 1,
-    [finalBackgrounds.length],
-  );
-  const currentBgPage = useMemo(
-    () => Math.min(bgPage, totalBgPages),
-    [bgPage, totalBgPages],
-  );
 
   const availableImages = useMemo(() => {
     const printKey = item?.printKey ?? null;
@@ -1812,9 +1785,86 @@ export function ItemModal({
     t,
   ]);
 
+  /**
+   * Nature de chaque image de la fiche, lue avec tous ses champs (titre,
+   * plateforme) : les tuiles n'en portent qu'une partie.
+   */
+  const imageRoleFits = useCallback(
+    (
+      img: { url: string; type?: string; isAppChoice?: boolean },
+      role: ImageRole,
+      selectedUrl: unknown,
+    ): boolean => {
+      if (img.isAppChoice || img.type === "custom") return true;
+      if (
+        typeof selectedUrl === "string" &&
+        urlsReferToSameLocalizedImage(selectedUrl, img.url)
+      ) {
+        return true;
+      }
+      const metadata = filterMetadataForShelfPlatform(
+        item?.metadata ?? fetchedMetadata,
+        activeShelfForMedia,
+      );
+      const attachment = findAttachmentForUrl(
+        metadata?.attachments ?? [],
+        img.url,
+      );
+      // Image sans provenance (envoi, URL saisie) : c'est un choix, on la garde.
+      if (!attachment) return true;
+      const kind = resolveAttachmentDisplayKind({
+        type: attachment.type,
+        role: attachment.role,
+        title: attachment.title,
+        url: attachment.url,
+        source: attachment.source,
+        platformKey: (attachment as { platformKey?: string | null })
+          .platformKey,
+      });
+      return kindFitsImageRole(kind, role);
+    },
+    [item?.metadata, fetchedMetadata, activeShelfForMedia],
+  );
+
+  const visiblePosterImages = useMemo(
+    () =>
+      showAllImages.face
+        ? finalImages
+        : finalImages.filter((img) =>
+            imageRoleFits(img, "face", currentImageUrl),
+          ),
+    [finalImages, showAllImages.face, imageRoleFits, currentImageUrl],
+  );
+  const hiddenPosterCount = finalImages.length - visiblePosterImages.length;
+
+  const visibleBackgrounds = useMemo(
+    () =>
+      showAllImages.background
+        ? finalBackgrounds
+        : finalBackgrounds.filter((img) =>
+            imageRoleFits(img, "background", currentBackgroundUrl),
+          ),
+    [
+      finalBackgrounds,
+      showAllImages.background,
+      imageRoleFits,
+      currentBackgroundUrl,
+    ],
+  );
+  const hiddenBackgroundCount =
+    finalBackgrounds.length - visibleBackgrounds.length;
+  const totalBgPages = useMemo(
+    () => Math.ceil(visibleBackgrounds.length / 12) || 1,
+    [visibleBackgrounds.length],
+  );
+  const currentBgPage = useMemo(
+    () => Math.min(bgPage, totalBgPages),
+    [bgPage, totalBgPages],
+  );
+
   const totalPosterPages = useMemo(
-    () => Math.ceil(finalImages.length / 12) || 1,
-    [finalImages.length],
+    () => Math.ceil(visiblePosterImages.length / 12) || 1,
+    [visiblePosterImages.length],
   );
   const currentPosterPage = useMemo(
     () => Math.min(posterPage, totalPosterPages),
@@ -2265,10 +2315,7 @@ export function ItemModal({
   const [removingMediaUrl, setRemovingMediaUrl] = useState<string | null>(null);
 
   const handleRemoveMediaImage = useCallback(
-    async (
-      url: string,
-      field: "imageUrl" | "backgroundImageUrl" = "imageUrl",
-    ) => {
+    async (url: string, field: MediaImageField = "imageUrl") => {
       const target = url.trim();
       if (!target || removingMediaUrl) return;
       setRemovingMediaUrl(target);
@@ -2330,6 +2377,16 @@ export function ItemModal({
             form.setValue("imageUrl", response.nextImageUrl, {
               shouldDirty: true,
             });
+          }
+        }
+        // Un dos / une tranche choisis sur l'image retirée reviennent en auto.
+        for (const boxField of ["backImageUrl", "spineImageUrl"] as const) {
+          const current = form.getValues(boxField);
+          if (
+            typeof current === "string" &&
+            urlsReferToSameLocalizedImage(current, target)
+          ) {
+            form.setValue(boxField, null, { shouldDirty: true });
           }
         }
         if (response.clearedBackground || field === "backgroundImageUrl") {
@@ -2556,29 +2613,6 @@ export function ItemModal({
                     </span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("background")}
-                    className={cn(
-                      "group flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg select-none cursor-pointer whitespace-nowrap transition-all flex-1 border border-transparent",
-                      activeTab === "background"
-                        ? "bg-white text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50 shadow-sm border-zinc-200/50 dark:border-zinc-700/50"
-                        : "text-muted-foreground hover:text-foreground hover:bg-zinc-300/30 dark:hover:bg-zinc-800/40",
-                    )}
-                  >
-                    <ImageIcon
-                      className={cn(
-                        "size-4 shrink-0 transition-all duration-500 ease-out group-hover:-rotate-6 group-hover:scale-105",
-                        activeTab === "background"
-                          ? "text-blue-500"
-                          : "text-muted-foreground group-hover:text-blue-500",
-                      )}
-                    />
-                    <span className="hidden sm:inline">
-                      {t("items.editTabs.background")}
-                    </span>
-                  </button>
-
                   {(
                     [
                       showBackTab && (["back", BookOpen] as const),
@@ -2612,6 +2646,29 @@ export function ItemModal({
                       </span>
                     </button>
                   ))}
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("background")}
+                    className={cn(
+                      "group flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg select-none cursor-pointer whitespace-nowrap transition-all flex-1 border border-transparent",
+                      activeTab === "background"
+                        ? "bg-white text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50 shadow-sm border-zinc-200/50 dark:border-zinc-700/50"
+                        : "text-muted-foreground hover:text-foreground hover:bg-zinc-300/30 dark:hover:bg-zinc-800/40",
+                    )}
+                  >
+                    <ImageIcon
+                      className={cn(
+                        "size-4 shrink-0 transition-all duration-500 ease-out group-hover:-rotate-6 group-hover:scale-105",
+                        activeTab === "background"
+                          ? "text-blue-500"
+                          : "text-muted-foreground group-hover:text-blue-500",
+                      )}
+                    />
+                    <span className="hidden sm:inline">
+                      {t("items.editTabs.background")}
+                    </span>
+                  </button>
                 </div>
               )}
 
@@ -2896,40 +2953,6 @@ export function ItemModal({
                       )}
                     />
 
-                    {activeShelfType === "games" && (
-                      <div className="flex flex-col gap-1.5 -mt-1">
-                        <input
-                          ref={dumpFileInputRef}
-                          type="file"
-                          className="hidden"
-                          onChange={handleDumpFileSelect}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="w-fit rounded-lg text-xs font-semibold"
-                          disabled={isHashingDump || isFetchingMetadata}
-                          onClick={() => dumpFileInputRef.current?.click()}
-                        >
-                          {isHashingDump ? (
-                            <Loader2 className="size-3.5 animate-spin" />
-                          ) : (
-                            <HardDrive className="size-3.5" />
-                          )}
-                          {isHashingDump
-                            ? t("items.hashDumpProgress").replace(
-                                "{percent}",
-                                String(hashDumpPercent),
-                              )
-                            : t("items.hashDump")}
-                        </Button>
-                        <p className="text-[11px] text-muted-foreground leading-snug">
-                          {t("items.hashDumpHint")}
-                        </p>
-                      </div>
-                    )}
-
                     {/* Description */}
                     <FormField
                       control={form.control}
@@ -3151,6 +3174,17 @@ export function ItemModal({
                           <LinkIcon className="size-4" />
                           {t("items.editTabs.enterUrl")}
                         </Button>
+                        <ShowAllImagesToggle
+                          checked={Boolean(showAllImages.face)}
+                          onChange={(next) =>
+                            setShowAllImages((prev) => ({
+                              ...prev,
+                              face: next,
+                            }))
+                          }
+                          hiddenCount={hiddenPosterCount}
+                          label={t("items.editTabs.showAllImages")}
+                        />
                       </div>
 
                       {showUrlInput && (
@@ -3189,10 +3223,10 @@ export function ItemModal({
                       )}
 
                       {/* Poster Grid */}
-                      {finalImages.length > 0 ? (
+                      {visiblePosterImages.length > 0 ? (
                         <div className="flex flex-col gap-4">
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-2">
-                            {finalImages
+                            {visiblePosterImages
                               .slice(
                                 (currentPosterPage - 1) * 12,
                                 currentPosterPage * 12,
@@ -3237,121 +3271,45 @@ export function ItemModal({
                                   });
                                 };
                                 return (
-                                  <div
+                                  <MediaPickerTile
                                     key={i}
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={pickCover}
-                                    onKeyDown={(event) => {
-                                      if (
-                                        event.key === "Enter" ||
-                                        event.key === " "
-                                      ) {
-                                        event.preventDefault();
-                                        pickCover();
-                                      }
+                                    displaySrc={displayUrlFor(img.url)}
+                                    label={img.label}
+                                    sourceNames={
+                                      img.gallerySourceNames ??
+                                      (img.galleryProvider
+                                        ? [img.galleryProvider]
+                                        : [])
+                                    }
+                                    detail={img.galleryDetail}
+                                    proofUrl={
+                                      "proofUrl" in img ? img.proofUrl : null
+                                    }
+                                    selected={isSelected}
+                                    isAppChoice={isAppChoice}
+                                    aspectStyle={{
+                                      aspectRatio: itemAspectRatio,
                                     }}
-                                    className={cn(
-                                      "group relative overflow-hidden rounded-xl border-2 bg-white text-left transition-all duration-200 outline-none flex flex-col items-center justify-center cursor-pointer",
-                                      isAppChoice &&
-                                        "border-dashed border-zinc-400 dark:border-zinc-500",
-                                      isSelected
-                                        ? "border-amber-600 dark:border-amber-500 shadow-md ring-2 ring-amber-600/30"
-                                        : "border-border/60 hover:border-border hover:shadow-sm",
+                                    onSelect={pickCover}
+                                    onZoom={() => setZoomImageUrl(img.url)}
+                                    onCrop={() =>
+                                      setCropTarget({
+                                        url: img.url,
+                                        field: "imageUrl",
+                                      })
+                                    }
+                                    onRemove={() =>
+                                      void handleRemoveMediaImage(
+                                        img.url,
+                                        "imageUrl",
+                                      )
+                                    }
+                                    removing={removingMediaUrl === img.url}
+                                    cropTitle={t("items.cropImage.action")}
+                                    removeTitle={t(
+                                      "items.editTabs.removeImage",
                                     )}
-                                    style={{ aspectRatio: itemAspectRatio }}
-                                  >
-                                    <RemoteImage
-                                      src={displayUrlFor(img.url)}
-                                      alt={img.label}
-                                      sizes="180px"
-                                      className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
-                                    />
-
-                                    {/* Hover Zoom Button */}
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setZoomImageUrl(img.url);
-                                      }}
-                                      className="absolute bottom-2 right-2 bg-black/60 hover:bg-black/85 text-white backdrop-blur-md p-1.5 rounded-lg border border-white/10 shadow-md active:scale-95 transition-all opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 z-30 cursor-pointer"
-                                    >
-                                      <Maximize2 className="size-3.5" />
-                                    </button>
-
-                                    {/* Hover Crop Button */}
-                                    <button
-                                      type="button"
-                                      title={t("items.cropImage.action")}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setCropTarget({
-                                          url: img.url,
-                                          field: "imageUrl",
-                                        });
-                                      }}
-                                      className="absolute bottom-11 right-2 bg-black/60 hover:bg-black/85 text-white backdrop-blur-md p-1.5 rounded-lg border border-white/10 shadow-md active:scale-95 transition-all opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 z-30 cursor-pointer"
-                                    >
-                                      <Crop className="size-3.5" />
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      title={t("items.editTabs.removeImage")}
-                                      disabled={removingMediaUrl === img.url}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        void handleRemoveMediaImage(
-                                          img.url,
-                                          "imageUrl",
-                                        );
-                                      }}
-                                      className="absolute bottom-20 right-2 bg-black/60 hover:bg-red-700/90 text-white backdrop-blur-md p-1.5 rounded-lg border border-white/10 shadow-md active:scale-95 transition-all opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 z-30 cursor-pointer disabled:opacity-50"
-                                    >
-                                      {removingMediaUrl === img.url ? (
-                                        <Loader2 className="size-3.5 animate-spin" />
-                                      ) : (
-                                        <Trash2 className="size-3.5" />
-                                      )}
-                                    </button>
-
-                                    {/* Selected overlay checkmark */}
-                                    {isSelected && (
-                                      <div className="absolute top-1.5 right-1.5 bg-amber-600 dark:bg-amber-500 text-white rounded-full p-1 shadow-md z-20">
-                                        <Check className="size-3" />
-                                      </div>
-                                    )}
-
-                                    {/* Source & Type Badges */}
-                                    <div
-                                      className="absolute top-1.5 left-1.5 z-30"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      <AttachmentSourceChip
-                                        className="items-start"
-                                        badgeClassName="text-[8px] font-extrabold bg-black/85 tracking-wider leading-none"
-                                        detailClassName="text-[8px] bg-black/85 text-zinc-300 leading-none"
-                                        sourceNames={
-                                          img.gallerySourceNames ??
-                                          (img.galleryProvider
-                                            ? [img.galleryProvider]
-                                            : [])
-                                        }
-                                        detail={img.galleryDetail}
-                                        proofUrl={
-                                          "proofUrl" in img
-                                            ? img.proofUrl
-                                            : null
-                                        }
-                                      />
-                                    </div>
-
-                                    {/* Source label */}
-                                    <div className="absolute bottom-0 left-0 right-0 p-1.5 bg-zinc-950/80 backdrop-blur-sm text-[10px] text-zinc-300 font-semibold text-center truncate">
-                                      {img.label}
-                                    </div>
-                                  </div>
+                                  />
                                 );
                               })}
                           </div>
@@ -3462,6 +3420,17 @@ export function ItemModal({
                           <LinkIcon className="size-4" />
                           {t("items.editTabs.enterUrl")}
                         </Button>
+                        <ShowAllImagesToggle
+                          checked={Boolean(showAllImages.background)}
+                          onChange={(next) =>
+                            setShowAllImages((prev) => ({
+                              ...prev,
+                              background: next,
+                            }))
+                          }
+                          hiddenCount={hiddenBackgroundCount}
+                          label={t("items.editTabs.showAllImages")}
+                        />
                       </div>
 
                       {showBgUrlInput && (
@@ -3500,10 +3469,10 @@ export function ItemModal({
                       )}
 
                       {/* Background Grid */}
-                      {finalBackgrounds.length > 0 ? (
+                      {visibleBackgrounds.length > 0 ? (
                         <div className="flex flex-col gap-4">
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-2">
-                            {finalBackgrounds
+                            {visibleBackgrounds
                               .slice(
                                 (currentBgPage - 1) * 12,
                                 currentBgPage * 12,
@@ -3511,133 +3480,49 @@ export function ItemModal({
                               .map((img, i) => {
                                 const isSelected =
                                   currentBackgroundUrl === img.url;
+                                const pickBackground = () =>
+                                  form.setValue("backgroundImageUrl", img.url, {
+                                    shouldDirty: true,
+                                  });
                                 return (
-                                  <div
+                                  <MediaPickerTile
                                     key={i}
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={() =>
-                                      form.setValue(
-                                        "backgroundImageUrl",
+                                    displaySrc={displayUrlFor(img.url)}
+                                    label={img.label}
+                                    sourceNames={
+                                      img.gallerySourceNames ??
+                                      (img.galleryProvider
+                                        ? [img.galleryProvider]
+                                        : [])
+                                    }
+                                    detail={img.galleryDetail}
+                                    proofUrl={
+                                      "proofUrl" in img ? img.proofUrl : null
+                                    }
+                                    selected={isSelected}
+                                    aspectClassName="aspect-[1.7/1]"
+                                    fit="cover"
+                                    backgroundClassName="bg-zinc-950/20"
+                                    onSelect={pickBackground}
+                                    onZoom={() => setZoomImageUrl(img.url)}
+                                    onCrop={() =>
+                                      setCropTarget({
+                                        url: img.url,
+                                        field: "backgroundImageUrl",
+                                      })
+                                    }
+                                    onRemove={() =>
+                                      void handleRemoveMediaImage(
                                         img.url,
-                                        {
-                                          shouldDirty: true,
-                                        },
+                                        "backgroundImageUrl",
                                       )
                                     }
-                                    onKeyDown={(event) => {
-                                      if (
-                                        event.key === "Enter" ||
-                                        event.key === " "
-                                      ) {
-                                        event.preventDefault();
-                                        form.setValue(
-                                          "backgroundImageUrl",
-                                          img.url,
-                                          {
-                                            shouldDirty: true,
-                                          },
-                                        );
-                                      }
-                                    }}
-                                    className={cn(
-                                      "group relative aspect-[1.7/1] overflow-hidden rounded-xl border-2 bg-zinc-950/20 text-left transition-all duration-200 outline-none flex flex-col items-center justify-center cursor-pointer",
-                                      isSelected
-                                        ? "border-amber-600 dark:border-amber-500 shadow-md ring-2 ring-amber-600/30"
-                                        : "border-border/60 hover:border-border hover:shadow-sm",
+                                    removing={removingMediaUrl === img.url}
+                                    cropTitle={t("items.cropImage.action")}
+                                    removeTitle={t(
+                                      "items.editTabs.removeImage",
                                     )}
-                                  >
-                                    <RemoteImage
-                                      src={displayUrlFor(img.url)}
-                                      alt={img.label}
-                                      sizes="180px"
-                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                    />
-
-                                    {/* Hover Zoom Button */}
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setZoomImageUrl(img.url);
-                                      }}
-                                      className="absolute bottom-2 right-2 bg-black/60 hover:bg-black/85 text-white backdrop-blur-md p-1.5 rounded-lg border border-white/10 shadow-md active:scale-95 transition-all opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 z-30 cursor-pointer"
-                                    >
-                                      <Maximize2 className="size-3.5" />
-                                    </button>
-
-                                    {/* Hover Crop Button */}
-                                    <button
-                                      type="button"
-                                      title={t("items.cropImage.action")}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setCropTarget({
-                                          url: img.url,
-                                          field: "backgroundImageUrl",
-                                        });
-                                      }}
-                                      className="absolute bottom-11 right-2 bg-black/60 hover:bg-black/85 text-white backdrop-blur-md p-1.5 rounded-lg border border-white/10 shadow-md active:scale-95 transition-all opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 z-30 cursor-pointer"
-                                    >
-                                      <Crop className="size-3.5" />
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      title={t("items.editTabs.removeImage")}
-                                      disabled={removingMediaUrl === img.url}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        void handleRemoveMediaImage(
-                                          img.url,
-                                          "backgroundImageUrl",
-                                        );
-                                      }}
-                                      className="absolute bottom-20 right-2 bg-black/60 hover:bg-red-700/90 text-white backdrop-blur-md p-1.5 rounded-lg border border-white/10 shadow-md active:scale-95 transition-all opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 z-30 cursor-pointer disabled:opacity-50"
-                                    >
-                                      {removingMediaUrl === img.url ? (
-                                        <Loader2 className="size-3.5 animate-spin" />
-                                      ) : (
-                                        <Trash2 className="size-3.5" />
-                                      )}
-                                    </button>
-
-                                    {/* Selected overlay checkmark */}
-                                    {isSelected && (
-                                      <div className="absolute top-1.5 right-1.5 bg-amber-600 dark:bg-amber-500 text-white rounded-full p-1 shadow-md z-20">
-                                        <Check className="size-3" />
-                                      </div>
-                                    )}
-
-                                    {/* Source & Type Badges */}
-                                    <div
-                                      className="absolute top-1.5 left-1.5 z-30"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      <AttachmentSourceChip
-                                        className="items-start"
-                                        badgeClassName="text-[8px] font-extrabold bg-black/85 tracking-wider leading-none"
-                                        detailClassName="text-[8px] bg-black/85 text-zinc-300 leading-none"
-                                        sourceNames={
-                                          img.gallerySourceNames ??
-                                          (img.galleryProvider
-                                            ? [img.galleryProvider]
-                                            : [])
-                                        }
-                                        detail={img.galleryDetail}
-                                        proofUrl={
-                                          "proofUrl" in img
-                                            ? img.proofUrl
-                                            : null
-                                        }
-                                      />
-                                    </div>
-
-                                    {/* Source label */}
-                                    <div className="absolute bottom-0 left-0 right-0 p-1.5 bg-zinc-950/80 backdrop-blur-sm text-[10px] text-zinc-300 font-semibold text-center truncate">
-                                      {img.label}
-                                    </div>
-                                  </div>
+                                  />
                                 );
                               })}
                           </div>
@@ -3708,7 +3593,26 @@ export function ItemModal({
                       )
                     }
                     candidates={boxFaceCandidates[activeTab]}
+                    allCandidates={boxFaceCandidates.all}
+                    autoUrl={boxFaceAutoUrls[activeTab]}
                     displayUrlFor={displayUrlFor}
+                    onZoom={setZoomImageUrl}
+                    onCrop={(url) =>
+                      setCropTarget({
+                        url,
+                        field:
+                          activeTab === "back"
+                            ? "backImageUrl"
+                            : "spineImageUrl",
+                      })
+                    }
+                    onRemove={(url) =>
+                      void handleRemoveMediaImage(
+                        url,
+                        activeTab === "back" ? "backImageUrl" : "spineImageUrl",
+                      )
+                    }
+                    removingUrl={removingMediaUrl}
                   />
                 )}
               </div>
@@ -3798,9 +3702,7 @@ export function ItemModal({
       <ImageCropModal
         imageUrl={cropTarget?.url ?? null}
         isOpen={!!cropTarget}
-        role={
-          cropTarget?.field === "backgroundImageUrl" ? "background" : "cover"
-        }
+        role={CROP_ROLE_BY_FIELD[cropTarget?.field ?? "imageUrl"]}
         onClose={() => setCropTarget(null)}
         onCropped={(url) => {
           form.setValue(cropTarget?.field ?? "imageUrl", url, {

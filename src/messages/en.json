@@ -514,7 +514,7 @@
     "multipleMatchesTitle": "Multiple products associated with this code",
     "editTabs": {
       "general": "General",
-      "poster": "Poster",
+      "poster": "Front",
       "background": "Background",
       "association": "Association",
       "info": "Info",
@@ -541,16 +541,10 @@
       "spine": "Spine",
       "backHint": "The 3D case back. Automatic = the best “Back” image from sources.",
       "spineHint": "The 3D case spine. Automatic = the best “Spine” image from sources.",
-      "autoFace": "Automatic",
-      "customFace": "Custom image"
+      "customFace": "Custom image",
+      "showAllImages": "Show all"
     },
     "enterName": "Enter name",
-    "hashDump": "Identify from dump",
-    "hashDumpProgress": "Hashing dump… {percent}%",
-    "hashDumpHint": "Hashes the file locally in chunks (CRC / MD5 / SHA-1) — nothing is uploaded.",
-    "hashDumpDone": "Dump hashed — looking up metadata…",
-    "hashDumpFailed": "Could not hash this dump file",
-    "hashDumpLargeWarn": "Large dump ({size} MiB) — hashing stays local (streamed) but may take a while.",
     "enterDescription": "Enter description",
     "cover": "Cover",
     "itemCover": "Item cover",

@@ -588,6 +588,37 @@ export function isPromoFlyerKind(kind: AttachmentDisplayKind): boolean {
   return kind === "flyer";
 }
 
+/** Rôle d'une image dans l'édition : Face, Dos, Tranche, Fond d'écran. */
+export type ImageRole = "face" | "back" | "spine" | "background";
+
+const IMAGE_ROLE_KINDS: Record<
+  ImageRole,
+  ReadonlySet<AttachmentDisplayKind>
+> = {
+  face: new Set(["cover", "cover3d", "face", "disc", "cart", "media"]),
+  back: new Set(["back"]),
+  spine: new Set(["spine"]),
+  background: new Set([
+    "background",
+    "artwork",
+    "screenshot",
+    "banner",
+    "grid",
+    "grid3d",
+  ]),
+};
+
+/**
+ * L'image a-t-elle la nature attendue pour ce rôle ? Les onglets d'image
+ * n'affichent par défaut que celles-là (« Tout afficher » lève le filtre).
+ */
+export function kindFitsImageRole(
+  kind: AttachmentDisplayKind,
+  role: ImageRole,
+): boolean {
+  return IMAGE_ROLE_KINDS[role].has(kind);
+}
+
 /**
  * Le média du jeu lui-même : disque, cartouche, ou support de média inconnu.
  * C'est lui qu'on promeut en Affiche pour un objet sans boîte.

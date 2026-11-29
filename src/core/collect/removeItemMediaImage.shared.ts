@@ -39,3 +39,21 @@ export function nextCoverUrlAfterRemoval(
     requestedPlatformKey: requestedPlatformKey ?? undefined,
   });
 }
+
+/**
+ * Dos / tranche choisis par l'utilisateur qui désignent l'image retirée :
+ * ils reviennent au choix automatique (`null`).
+ */
+export function boxFaceOverridesClearedBy(
+  item: { backImageUrl?: string | null; spineImageUrl?: string | null },
+  target: string,
+): { backImageUrl?: null; spineImageUrl?: null } {
+  const patch: { backImageUrl?: null; spineImageUrl?: null } = {};
+  if (mediaUrlMatchesTarget(item.backImageUrl, target)) {
+    patch.backImageUrl = null;
+  }
+  if (mediaUrlMatchesTarget(item.spineImageUrl, target)) {
+    patch.spineImageUrl = null;
+  }
+  return patch;
+}

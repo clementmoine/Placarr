@@ -645,7 +645,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //      résultat contre tous les titres connus de l'objet (MatchContext), plus
 //      contre la seule requête (titre FR ↔ noms EN d'une série : un épisode
 //      voisin passait au hasard des lettres).
-export const BARCODE_CACHE_VERSION = "canonical-v48";
+// v49: titre fusionné — parmi les titres régionaux, la locale préférée passe
+//      avant le « consensus » de ressemblance (l'italien gagnait sur le FR).
+export const BARCODE_CACHE_VERSION = "canonical-v49";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

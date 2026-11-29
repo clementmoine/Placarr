@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { Layers, Loader2, Search } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import {
+  CatalogueCardFacesDialog,
+  catalogueFaceBadgeLabel,
+} from "@/components/admin/CatalogueCardFacesDialog";
 import { OrientedMediaFrame } from "@/components/OrientedMediaFrame";
 import { LenticularStripArt } from "@/components/LenticularStripArt";
 import { Button } from "@/components/ui/button";
@@ -75,10 +79,7 @@ function catalogueIncompleteTags(
 }
 
 /** Évite « sans image » en double quand la tuile affiche déjà le placeholder. */
-function catalogueCaptionTags(
-  card: CatalogueCardRow,
-  fr: boolean,
-): string[] {
+function catalogueCaptionTags(card: CatalogueCardRow, fr: boolean): string[] {
   return catalogueIncompleteTags(card, fr).filter(
     (tag) => !(card.missingArt && tag === (fr ? "sans image" : "no art")),
   );
@@ -101,6 +102,7 @@ function CatalogueCardArt({
   const lenticular =
     card.lenticularGrid &&
     card.lenticularGrid.cols * card.lenticularGrid.rows > 1;
+  const badge = catalogueFaceBadgeLabel(card, fr);
 
   return (
     <div
@@ -140,6 +142,19 @@ function CatalogueCardArt({
           )}
         </OrientedMediaFrame>
       )}
+      {badge ? (
+        <span
+          title={badge.title}
+          className={`pointer-events-none absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums shadow-sm backdrop-blur-sm ${
+            card.faceCount === 0
+              ? "bg-amber-500/85 text-white"
+              : "bg-background/85 text-foreground"
+          }`}
+        >
+          <Layers className="h-2.5 w-2.5" aria-hidden />
+          {badge.short}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -228,20 +243,25 @@ export function CatalogueBrowser({
   const [borrowedArtOnly, setBorrowedArtOnly] = useState(false);
   const [printedFilter, setPrintedFilter] =
     useState<CataloguePrintedFilter>("all");
+  const [facesCard, setFacesCard] = useState<CatalogueCardRow | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQ(query), 250);
     return () => clearTimeout(timer);
   }, [query]);
 
-  useEffect(() => {
+  // Another pack (or its default language): reset the filters during render.
+  const filtersKey = `${packId}\0${defaultLang}`;
+  const [filtersFor, setFiltersFor] = useState(filtersKey);
+  if (filtersFor !== filtersKey) {
+    setFiltersFor(filtersKey);
     setLangFilter(defaultLang);
     setMissingArtOnly(false);
     setMissingNameOnly(false);
     setMissingPriceOnly(false);
     setBorrowedArtOnly(false);
     setPrintedFilter("all");
-  }, [packId, defaultLang]);
+  }
 
   const auditActive =
     missingArtOnly ||
@@ -265,10 +285,12 @@ export function CatalogueBrowser({
   } = useInfiniteQuery({
     queryKey: [
       "catalogueCards",
-      "v3-price-delta",
+      "v4-face-files",
       packId,
       debouncedQ,
       langFilter,
+      preferLang,
+      allLocales,
       missingArtOnly,
       missingNameOnly,
       missingPriceOnly,
@@ -306,18 +328,20 @@ export function CatalogueBrowser({
     availableLocales.length > 0 ? availableLocales : [defaultLang];
   const awaitingFirstPage = isPending || (isFetching && !data);
 
-  useEffect(() => {
-    if (availableLocales.length === 0) return;
-    if (langFilter === ALL_LOCALES) return;
-    if (!availableLocales.includes(langFilter)) {
-      const fallback = availableLocales.includes(defaultLang)
+  // The pack has no card in the picked language: fall back during render.
+  if (
+    availableLocales.length > 0 &&
+    langFilter !== ALL_LOCALES &&
+    !availableLocales.includes(langFilter)
+  ) {
+    setLangFilter(
+      availableLocales.includes(defaultLang)
         ? defaultLang
         : availableLocales.includes("en")
           ? "en"
-          : availableLocales[0]!;
-      setLangFilter(fallback);
-    }
-  }, [availableLocales, langFilter, defaultLang]);
+          : availableLocales[0]!,
+    );
+  }
 
   const hasMore = Boolean(hasNextPage);
   const loadMore = () => {
@@ -343,20 +367,20 @@ export function CatalogueBrowser({
                 ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans prix`
                 : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing price`
               : missingArtOnly && missingNameOnly
-              ? fr
-                ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} incomplets`
-                : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} incomplete`
-              : missingArtOnly
                 ? fr
-                  ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans image`
-                  : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing art`
-                : missingNameOnly
+                  ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} incomplets`
+                  : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} incomplete`
+                : missingArtOnly
                   ? fr
-                    ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans nom`
-                    : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing name`
-                  : fr
-                    ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} filtrés`
-                    : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} filtered`
+                    ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans image`
+                    : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing art`
+                  : missingNameOnly
+                    ? fr
+                      ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans nom`
+                      : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing name`
+                    : fr
+                      ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} filtrés`
+                      : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} filtered`
             : fr
               ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} cartes`
               : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} cards`}
@@ -367,9 +391,7 @@ export function CatalogueBrowser({
               aria-label={fr ? "Langue du catalogue" : "Catalogue language"}
               className="h-8 w-[11rem] text-xs"
             >
-              <SelectValue
-                placeholder={fr ? "Langue" : "Language"}
-              />
+              <SelectValue placeholder={fr ? "Langue" : "Language"} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL_LOCALES}>
@@ -400,9 +422,7 @@ export function CatalogueBrowser({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">
-              {fr ? "Toutes" : "All"}
-            </SelectItem>
+            <SelectItem value="all">{fr ? "Toutes" : "All"}</SelectItem>
             <SelectItem value="printed">
               {fr ? "Imprimées" : "Printed"}
             </SelectItem>
@@ -415,9 +435,7 @@ export function CatalogueBrowser({
           <Checkbox
             id="catalogue-missing-art"
             checked={missingArtOnly}
-            onCheckedChange={(checked) =>
-              setMissingArtOnly(checked === true)
-            }
+            onCheckedChange={(checked) => setMissingArtOnly(checked === true)}
           />
           <Label
             htmlFor="catalogue-missing-art"
@@ -430,9 +448,7 @@ export function CatalogueBrowser({
           <Checkbox
             id="catalogue-borrowed-art"
             checked={borrowedArtOnly}
-            onCheckedChange={(checked) =>
-              setBorrowedArtOnly(checked === true)
-            }
+            onCheckedChange={(checked) => setBorrowedArtOnly(checked === true)}
           />
           <Label
             htmlFor="catalogue-borrowed-art"
@@ -445,9 +461,7 @@ export function CatalogueBrowser({
           <Checkbox
             id="catalogue-missing-name"
             checked={missingNameOnly}
-            onCheckedChange={(checked) =>
-              setMissingNameOnly(checked === true)
-            }
+            onCheckedChange={(checked) => setMissingNameOnly(checked === true)}
           />
           <Label
             htmlFor="catalogue-missing-name"
@@ -460,9 +474,7 @@ export function CatalogueBrowser({
           <Checkbox
             id="catalogue-missing-card-price"
             checked={missingPriceOnly}
-            onCheckedChange={(checked) =>
-              setMissingPriceOnly(checked === true)
-            }
+            onCheckedChange={(checked) => setMissingPriceOnly(checked === true)}
           />
           <Label
             htmlFor="catalogue-missing-card-price"
@@ -528,7 +540,22 @@ export function CatalogueBrowser({
                     : ""
                 }`}
               >
-                <CatalogueCardArt card={card} fr={fr} />
+                {card.faceFiles ? (
+                  <button
+                    type="button"
+                    onClick={() => setFacesCard(card)}
+                    aria-label={
+                      fr
+                        ? `Voir les faces de ${card.label}`
+                        : `Show faces of ${card.label}`
+                    }
+                    className="block w-full cursor-pointer rounded-md text-left transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <CatalogueCardArt card={card} fr={fr} />
+                  </button>
+                ) : (
+                  <CatalogueCardArt card={card} fr={fr} />
+                )}
                 <figcaption className="truncate text-[11px] text-muted-foreground">
                   {card.label}
                   {/*
@@ -603,6 +630,14 @@ export function CatalogueBrowser({
           </Button>
         </div>
       ) : null}
+
+      <CatalogueCardFacesDialog
+        card={facesCard}
+        fr={fr}
+        onOpenChange={(open) => {
+          if (!open) setFacesCard(null);
+        }}
+      />
     </div>
   );
 }

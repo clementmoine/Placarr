@@ -1,0 +1,191 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  attachCatalogueFaceFiles,
+  listCatalogueCardFaceFiles,
+} from "@/lib/admin/catalogueCardFaces";
+import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+
+const roots: string[] = [];
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const root of roots.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function dataRootWith(files: string[]): string {
+  const root = mkdtempSync(path.join(os.tmpdir(), "cat-faces-"));
+  roots.push(root);
+  vi.stubEnv("PLACARR_DATA_DIR", root);
+  vi.stubEnv("PLACARR_EFFECTS_DIR", root);
+  for (const rel of files) {
+    const abs = path.join(root, rel);
+    mkdirSync(path.dirname(abs), { recursive: true });
+    writeFileSync(abs, "img");
+  }
+  return root;
+}
+
+function row(over: Partial<CatalogueCardRow>): CatalogueCardRow {
+  return {
+    printKey: "lorcana:1-001",
+    set: "1",
+    card: "001",
+    lang: "fr",
+    artUrl: "",
+    hasFoil: false,
+    label: "1 · 001",
+    ...over,
+  };
+}
+
+describe("listCatalogueCardFaceFiles", () => {
+  it("lists every recto host per locale, tile locale and shown face first", () => {
+    dataRootWith([
+      "lorcana/cards/fr/1/001/art.coleka.webp",
+      "lorcana/cards/fr/1/001/art.carddass.jpg",
+      "lorcana/cards/fr/1/001/thumb.webp",
+      "lorcana/cards/fr/1/001/mask.webp",
+      "lorcana/cards/en/1/001/art.webp",
+      "lorcana/cards/fr/1/002/art.other.webp",
+    ]);
+    const files = listCatalogueCardFaceFiles(
+      "lorcana",
+      row({ artUrl: "/assets/lorcana/cards/fr/1/001/art.coleka.webp" }),
+    );
+    expect(files.map((f) => `${f.lang}:${f.role}:${f.file}`)).toEqual([
+      "fr:face:art.coleka.webp",
+      "fr:face:art.carddass.jpg",
+      "en:face:art.webp",
+    ]);
+    expect(files[0]).toMatchObject({ shown: true, source: "coleka" });
+    expect(files[1]).toMatchObject({ shown: false, source: "carddass" });
+    expect(files[2]).toMatchObject({ source: "legacy" });
+    expect(files[2]!.url).toBe("/assets/lorcana/cards/en/1/001/art.webp");
+  });
+
+  it("keeps card-specific backs and illustration B, never pack/set backs", () => {
+    dataRootWith([
+      "lorcana/cards/back.webp",
+      "lorcana/cards/fr/1/back.fr.webp",
+      "lorcana/cards/fr/1/001/art.tcdb.jpg",
+      "lorcana/cards/fr/1/001/art.tcdb-b.jpg",
+      "lorcana/cards/fr/1/001/back.tcdb.jpg",
+    ]);
+    const files = listCatalogueCardFaceFiles("lorcana", row({}));
+    expect(files.map((f) => `${f.role}:${f.file}:${f.source}`)).toEqual([
+      "face:art.tcdb.jpg:tcdb",
+      "face-b:art.tcdb-b.jpg:tcdb",
+      "back:back.tcdb.jpg:tcdb",
+    ]);
+  });
+
+  it("reads set-first trees (Pokémon) and the folder the art URL points at", () => {
+    dataRootWith([
+      "pokemon/cards/sv1/en/001/art.webp",
+      "pokemon/cards/sv1/fr/001/art.tcgdex.webp",
+    ]);
+    const files = listCatalogueCardFaceFiles(
+      "pokemon",
+      row({ printKey: "pokemon:sv1-001", set: "sv1", card: "001" }),
+    );
+    expect(files.map((f) => `${f.lang}:${f.file}`)).toEqual([
+      "fr:art.tcgdex.webp",
+      "en:art.webp",
+    ]);
+  });
+
+  it("marks the file a /prints/ role URL resolves to as shown", () => {
+    dataRootWith([
+      "lorcana/cards/fr/1/001/art.only.webp",
+      "lorcana/cards/fr/1/001/back.x.webp",
+    ]);
+    const files = listCatalogueCardFaceFiles(
+      "lorcana",
+      row({ artUrl: "/assets/lorcana/prints/1-001-fr/face" }),
+    );
+    expect(files.map((f) => `${f.file}:${f.shown}`)).toEqual([
+      "art.only.webp:true",
+      "back.x.webp:false",
+    ]);
+  });
+
+  it("lists a face borrowed from another print as shown, outside the counts", () => {
+    dataRootWith([
+      "lorcana/cards/fr/1/001/back.x.webp",
+      "lorcana/cards/fr/2/001/art.donor.webp",
+      "lorcana/cards/fr/2/001/art.other.webp",
+    ]);
+    const tile = row({
+      artUrl: "/assets/lorcana/cards/fr/2/001/art.donor.webp",
+      artFallbackFrom: "lorcana:2-001",
+    });
+    const files = listCatalogueCardFaceFiles("lorcana", tile);
+    expect(files.map((f) => `${f.file}:${f.shown}:${f.borrowedFrom}`)).toEqual([
+      "art.donor.webp:true:lorcana:2-001",
+      "back.x.webp:false:undefined",
+    ]);
+    const [counted] = attachCatalogueFaceFiles("lorcana", [tile]);
+    expect(counted).toMatchObject({
+      faceCount: 0,
+      faceCountAllLangs: 0,
+      specificBackCount: 1,
+    });
+  });
+
+  it("counts a remote-only face (no disk bytes) once", () => {
+    dataRootWith([]);
+    const files = listCatalogueCardFaceFiles(
+      "lorcana",
+      row({ artUrl: "https://cdn.example.test/cards/001.png" }),
+    );
+    expect(files).toEqual([
+      expect.objectContaining({
+        lang: "fr",
+        role: "face",
+        source: "cdn.example.test",
+        url: "https://cdn.example.test/cards/001.png",
+        shown: true,
+      }),
+    ]);
+  });
+
+  it("ignores traversal in set / card segments", () => {
+    dataRootWith(["lorcana/cards/fr/1/001/art.webp"]);
+    expect(
+      listCatalogueCardFaceFiles(
+        "lorcana",
+        row({ set: "..", card: "../1/001" }),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("attachCatalogueFaceFiles", () => {
+  it("adds tile / all-locale face counts and specific back count", () => {
+    dataRootWith([
+      "lorcana/cards/fr/1/001/art.a.webp",
+      "lorcana/cards/fr/1/001/art.b.webp",
+      "lorcana/cards/fr/1/001/back.x.webp",
+      "lorcana/cards/en/1/001/art.c.webp",
+    ]);
+    const [face, back] = attachCatalogueFaceFiles("lorcana", [
+      row({}),
+      row({ kind: "pack-back", printKey: "back", card: "back" }),
+    ]);
+    expect(face).toMatchObject({
+      faceCount: 2,
+      faceCountAllLangs: 3,
+      specificBackCount: 1,
+    });
+    expect(face!.faceFiles).toHaveLength(4);
+    expect(back!.faceFiles).toBeUndefined();
+    expect(back!.faceCount).toBeUndefined();
+  });
+});

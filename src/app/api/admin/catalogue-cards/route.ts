@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth";
+import { attachCatalogueFaceFiles } from "@/lib/admin/catalogueCardFaces";
 import { listCatalogueCards } from "@/lib/admin/catalogueCards";
 import {
   isCataloguePackId,
@@ -75,5 +76,8 @@ export async function GET(req: Request) {
     locales,
   });
 
-  return NextResponse.json(result);
+  return NextResponse.json({
+    ...result,
+    cards: attachCatalogueFaceFiles(pack, result.cards),
+  });
 }

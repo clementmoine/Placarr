@@ -23,6 +23,8 @@ const eslintConfig = [
       // Captures de sites (HTML, bundles JS minifiés) à côté des tests.
       "**/fixtures/",
       "scratch/",
+      // Worktrees des sessions Claude : d'autres branches, lintées chez elles.
+      ".claude/worktrees/",
       // Dumps / audit locaux (gitignorés) — pas du source produit.
       "data/",
       ".tmp-foil-audit/",

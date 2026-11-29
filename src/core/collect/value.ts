@@ -35,10 +35,15 @@ function withProvenance(
   return null;
 }
 
+/**
+ * Prix d'occasion **observés** seulement. Un prix neuf n'est pas la valeur
+ * d'un exemplaire d'occasion (même règle que le loose) : sans offre
+ * d'occasion, on retombe sur une cote catalogue (`~`) ou sur rien.
+ */
 function usedMarketObserved(item: ItemPriceValues): number | null | undefined {
   return shelfSupportsLooseCondition(item.shelfType)
-    ? (item.priceUsedCIB ?? item.priceUsed ?? item.priceNew)
-    : (item.priceUsed ?? item.priceNew);
+    ? (item.priceUsedCIB ?? item.priceUsed)
+    : item.priceUsed;
 }
 
 /** Loose / cartouche-disque / console seule — only true loose market observations. */

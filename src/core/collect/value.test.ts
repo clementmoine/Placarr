@@ -8,16 +8,37 @@ import {
 } from "@/core/collect/value";
 
 describe("getEstimatedItemValueCents", () => {
-  it("falls back to new price for used games when no used market data exists", () => {
+  it("never presents a new price as the value of a used copy", () => {
+    // Animal Crossing DS (2026-11-29) : 140 € neuf affiché comme « Prix
+    // constaté » d'un exemplaire d'occasion, sans source attribuée.
     expect(
       getEstimatedItemValueCents({
         condition: "used",
         shelfType: "games",
-        priceNew: 2728,
+        priceNew: 14000,
         priceUsed: null,
         priceUsedCIB: null,
       }),
-    ).toBe(2728);
+    ).toBeNull();
+    expect(
+      getEstimatedItemValueCents({
+        condition: "used",
+        shelfType: "books",
+        priceNew: 2000,
+        priceUsed: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("still uses a catalog estimate for a used copy without used offers", () => {
+    expect(
+      getItemValueEstimate({
+        condition: "used",
+        shelfType: "games",
+        priceNew: 14000,
+        priceEstimated: 3000,
+      }),
+    ).toEqual({ cents: 3000, isEstimate: true });
   });
 
   it("prefers used CIB over new for used games", () => {

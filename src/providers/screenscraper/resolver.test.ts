@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import {
   composeScreenScraperSearchQueries,
+  scrubScreenScraperCredentials,
+  stripScreenScraperCredentials,
   screenScraperApiRefusal,
   buildScreenScraperFacts,
   buildScreenScraperObservations,
@@ -816,5 +818,30 @@ describe("screenScraperApiRefusal", () => {
   it("ignores a normal JSON payload", () => {
     expect(screenScraperApiRefusal({ response: { jeux: [] } })).toBeNull();
     expect(screenScraperApiRefusal(null)).toBeNull();
+  });
+});
+
+describe("ScreenScraper credentials never leave the server", () => {
+  const leaked =
+    "https://neoclone.screenscraper.fr/api2/mediaJeu.php?devid=DEV&devpassword=SECRET&softname=Placarr&ssid=USER&sspassword=SECRET2&systemeid=15&jeuid=5742&media=box-2D(fr)";
+
+  it("strips credential params and keeps the media params verbatim", () => {
+    expect(stripScreenScraperCredentials(leaked)).toBe(
+      "https://neoclone.screenscraper.fr/api2/mediaJeu.php?systemeid=15&jeuid=5742&media=box-2D(fr)",
+    );
+  });
+
+  it("leaves other URLs alone", () => {
+    const other = "https://example.com/a.jpg?devpassword=keep";
+    expect(stripScreenScraperCredentials(other)).toBe(other);
+  });
+
+  it("scrubs every ScreenScraper URL inside a metadata result", () => {
+    const scrubbed = scrubScreenScraperCredentials({
+      imageUrl: leaked,
+      attachments: [{ type: "cover", url: leaked }],
+      observations: [{ value: leaked, provenance: { sourceUrl: leaked } }],
+    });
+    expect(JSON.stringify(scrubbed)).not.toMatch(/password|devid|ssid/);
   });
 });

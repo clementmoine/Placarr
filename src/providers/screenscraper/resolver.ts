@@ -1,3 +1,4 @@
+import { scrubScreenScraperCredentials } from "./mediaUrl";
 import { httpGet, isAxiosError } from "@/lib/http/httpClient";
 import { prisma } from "@/lib/db/prisma";
 import levenshtein from "fast-levenshtein";
@@ -1060,7 +1061,25 @@ export function buildScreenScraperObservations(
   return observations;
 }
 
+export {
+  scrubScreenScraperCredentials,
+  stripScreenScraperCredentials,
+} from "./mediaUrl";
+
+/**
+ * Point de sortie commun des résultats ScreenScraper (frais et en cache) :
+ * aucune URL n'en sort avec les identifiants de l'API.
+ */
 function withScreenScraperObservations(
+  metadata: MetadataResult,
+  context: Partial<ScreenScraperObservationContext> = {},
+): MetadataResult {
+  return scrubScreenScraperCredentials(
+    withScreenScraperObservationsUnscrubbed(metadata, context),
+  );
+}
+
+function withScreenScraperObservationsUnscrubbed(
   metadata: MetadataResult,
   context: Partial<ScreenScraperObservationContext> = {},
 ): MetadataResult {

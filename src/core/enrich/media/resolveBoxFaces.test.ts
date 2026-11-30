@@ -6,6 +6,7 @@ import {
   resolveCartridgeFace,
   resolveDiscFace,
   resolveSpinelessCaseFaces,
+  editableBoxFaceSlots,
 } from "./resolveBoxFaces";
 
 describe("resolveBoxFaces", () => {
@@ -536,5 +537,28 @@ describe("resolveCartridgeFace", () => {
         },
       ]),
     ).toEqual({ complete: false, front: "/front.jpg", spine: "/spine.jpg" });
+  });
+});
+
+describe("editableBoxFaceSlots", () => {
+  it("une boîte de jeu ou de film : dos et tranche, même vides", () => {
+    expect(
+      editableBoxFaceSlots({ shelfType: "games", condition: "used" }),
+    ).toEqual(["back", "spine"]);
+    expect(
+      editableBoxFaceSlots({ shelfType: "movies", condition: "new" }),
+    ).toEqual(["back", "spine"]);
+  });
+
+  it("un CD ou un vinyle : un dos, pas de tranche", () => {
+    expect(
+      editableBoxFaceSlots({ shelfType: "musics", condition: "used" }),
+    ).toEqual(["back"]);
+  });
+
+  it("un objet loose (cartouche, disque nu) n'a ni dos ni tranche de boîte", () => {
+    expect(
+      editableBoxFaceSlots({ shelfType: "games", condition: "loose" }),
+    ).toEqual([]);
   });
 });

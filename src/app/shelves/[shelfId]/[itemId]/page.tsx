@@ -2947,12 +2947,13 @@ export default function ItemDetailsPage() {
                     />
                   ) : showDisc3d ? (
                     <Disc3D
+                      mode="hero"
                       frontUrl={disc3dFailed ? null : discFaceUrl}
                       kind={opticalKind}
                       alt={itemDisplayName ?? ""}
                       flipLabel={t("items.flipCard")}
-                      faceTabLabel={t("items.cardFace")}
-                      backTabLabel={t("items.cardBack")}
+                      actionLabel={t("items.openDisc3d")}
+                      onOpen={() => setCaseViewerOpen(true)}
                       onError={() => setDisc3dFailed(true)}
                       className="w-full"
                     />
@@ -3855,7 +3856,8 @@ export default function ItemDetailsPage() {
       {/* Lightbox Zoom Dialog */}
       <Dialog
         open={
-          !!zoomImageUrl || (caseViewerOpen && (showCaseBox || showCartridge3d))
+          !!zoomImageUrl ||
+          (caseViewerOpen && (showCaseBox || showCartridge3d || showDisc3d))
         }
         onOpenChange={(open) => {
           if (!open) closeZoom();
@@ -3897,6 +3899,22 @@ export default function ItemDetailsPage() {
               faceLabel={t("items.cardFace")}
               backLabel={t("items.cardBack")}
             />
+          )}
+          {caseViewerOpen && !showCartridge3d && showDisc3d && (
+            <div
+              className="animate-zoom-in w-[min(calc(100vw-2rem),560px)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Disc3D
+                mode="viewer"
+                frontUrl={disc3dFailed ? null : discFaceUrl}
+                kind={opticalKind}
+                alt={itemDisplayName ?? ""}
+                flipLabel={t("items.flipCard")}
+                faceTabLabel={t("items.cardFace")}
+                backTabLabel={t("items.cardBack")}
+              />
+            </div>
           )}
           {caseViewerOpen && !showCartridge3d && showCaseBox && caseFaces && (
             /*

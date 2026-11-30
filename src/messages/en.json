@@ -560,6 +560,7 @@
     "openCartridge3d": "Enlarge the cartridge",
     "inspectCartridge": "Drag or use the arrow keys to rotate the cartridge. Click to flip it.",
     "openCase3d": "View the case in 3D",
+    "openDisc3d": "Enlarge the disc",
     "tiltPrompt": "Tilt",
     "cardFace": "Front",
     "cardBack": "Back",

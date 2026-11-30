@@ -241,6 +241,31 @@ export function resolveBoxFaces(
   };
 }
 
+export type BoxFaceSlot = "back" | "spine";
+
+/**
+ * Faces d'emballage que l'édition propose toujours, qu'une source les ait
+ * fournies ou non : un onglet vide est l'endroit où l'utilisateur dépose la
+ * pièce manquante (une tranche, un dos). Selon le support et son état :
+ * boîte de jeu ou de film → dos et tranche ; CD, vinyle → dos (pas de
+ * tranche) ; objet loose (cartouche, disque nu) → aucune.
+ */
+export function editableBoxFaceSlots(input: {
+  shelfType?: string | null;
+  condition?: string | null;
+}): BoxFaceSlot[] {
+  if (input.condition === "loose") return [];
+  switch (input.shelfType) {
+    case "games":
+    case "movies":
+      return ["back", "spine"];
+    case "musics":
+      return ["back"];
+    default:
+      return [];
+  }
+}
+
 /**
  * Recto + dos sans tranche connue (jeu dont aucune source ne donne la
  * tranche, pochette de vinyle, CD…) : un objet 3D avec son épaisseur et un

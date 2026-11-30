@@ -36,6 +36,15 @@ export type Disc3DProps = {
   backTabLabel?: string;
   className?: string;
   onError?: () => void;
+  /**
+   * `hero` : sur la fiche, on ne manipule pas l'objet — ni onglets, ni
+   * retournement, ni inclinaison au survol ; un clic appelle {@link onOpen}.
+   * `viewer` : vue agrandie, onglets Face / Dos et retournement.
+   */
+  mode?: "hero" | "viewer";
+  onOpen?: () => void;
+  /** Libellé du clic d'ouverture en mode `hero`. */
+  actionLabel?: string;
 };
 
 function SideTab({
@@ -78,7 +87,11 @@ export function Disc3D({
   backTabLabel,
   className,
   onError,
+  mode = "viewer",
+  onOpen,
+  actionLabel,
 }: Disc3DProps) {
+  const hero = mode === "hero";
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [turn, setTurn] = useState(0);
   const flipped = showsBack(turn);
@@ -135,7 +148,7 @@ export function Disc3D({
     overflow: "hidden",
   };
 
-  const showTabs = Boolean(faceTabLabel && backTabLabel);
+  const showTabs = !hero && Boolean(faceTabLabel && backTabLabel);
 
   return (
     <div className={cn("flex w-full flex-col items-center gap-3", className)}>
@@ -158,25 +171,33 @@ export function Disc3D({
         role="button"
         tabIndex={0}
         data-no-item-swipe=""
-        aria-label={flipLabel}
-        aria-pressed={flipped}
+        aria-label={hero ? (actionLabel ?? flipLabel) : flipLabel}
+        aria-pressed={hero ? undefined : flipped}
         onClick={(e) => {
           e.stopPropagation();
+          if (hero) {
+            onOpen?.();
+            return;
+          }
           const rect = e.currentTarget.getBoundingClientRect();
           push(e.clientX > rect.left + rect.width / 2);
         }}
-        onTouchStart={(e) => e.stopPropagation()}
-        onTouchEnd={(e) => e.stopPropagation()}
+        onTouchStart={hero ? undefined : (e) => e.stopPropagation()}
+        onTouchEnd={hero ? undefined : (e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            push(true);
+            if (hero) onOpen?.();
+            else push(true);
           }
         }}
-        onPointerMove={onPointerMove}
-        onPointerLeave={onPointerLeave}
+        onPointerMove={hero ? undefined : onPointerMove}
+        onPointerLeave={hero ? undefined : onPointerLeave}
         className={cn(
-          "relative aspect-square w-full max-w-[240px] md:max-w-[320px] cursor-pointer select-none touch-none",
+          "relative aspect-square w-full select-none",
+          hero
+            ? "max-w-[240px] md:max-w-[320px] cursor-zoom-in"
+            : "max-w-[min(80vw,520px)] cursor-pointer touch-none",
           "outline-none focus-visible:ring-2 focus-visible:ring-white/40",
           "[perspective:900px]",
         )}

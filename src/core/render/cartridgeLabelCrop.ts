@@ -9,6 +9,9 @@
  *   médiane sur ses lignes extérieures ;
  * - une ligne d'étiquette a du grain (art, texte) ou une autre couleur
  *   (aplat, bandeau blanc, bande du code) ;
+ * - une étiquette posée en creux peut être ombrée sous son rebord haut ou
+ *   bas : un dégradé uni qui s'assombrit vers l'extérieur jusqu'à une rainure
+ *   sombre en fait encore partie ;
  * - depuis chaque bord, l'étiquette commence où une nette majorité d'une
  *   fenêtre de lignes lui appartient (une encoche moulée n'y suffit pas).
  *
@@ -40,6 +43,10 @@ const SHELL_COLOR_TOLERANCE = 30;
 /** Les lignes sont mesurées sur la partie centrale, loin des coins. */
 const CENTER_FROM = 0.3;
 const CENTER_TO = 0.7;
+/** Pas maximal (luminance) d'une ligne à la suivante dans un dégradé d'ombre. */
+const SHADING_STEP = 25;
+/** Remontée de luminance qui marque la rainure sombre au bord de l'étiquette. */
+const GROOVE_DEPTH = 20;
 
 type Line = { opaque: boolean; mean: [number, number, number]; std: number };
 
@@ -93,8 +100,55 @@ function medianColor(colors: Line["mean"][]): Line["mean"] {
   return [channel(0), channel(1), channel(2)];
 }
 
+function luminance(line: Line): number {
+  return (line.mean[0] + line.mean[1] + line.mean[2]) / 3;
+}
+
+/**
+ * Prolonge l'étiquette vers l'extérieur à travers l'ombre de son rebord : des
+ * lignes unies qui s'assombrissent pas à pas jusqu'à une rainure sombre, au-delà
+ * de laquelle la coque redevient claire. Sans rainure franche, le bord reste.
+ */
+function extendThroughShading(
+  lines: Line[],
+  edge: number,
+  step: 1 | -1,
+  limit: number,
+): number {
+  let at = edge;
+  for (let k = 0; k < limit; k++) {
+    const next = lines[at - step];
+    if (!next?.opaque || next.std >= LABEL_TEXTURE_STDDEV) break;
+    const drop = luminance(lines[at]) - luminance(next);
+    if (drop < 0 || drop > SHADING_STEP) break;
+    at -= step;
+  }
+  if (at === edge) return edge;
+  // La rainure elle-même peut tomber plus franchement que le dégradé.
+  const groove = lines[at - step];
+  const pastGroove = lines[at - 2 * step];
+  if (
+    groove?.opaque &&
+    pastGroove?.opaque &&
+    luminance(groove) < luminance(lines[at]) &&
+    luminance(pastGroove) - luminance(groove) >= GROOVE_DEPTH
+  ) {
+    at -= step;
+  }
+  const beyond = lines[at - step];
+  return beyond?.opaque &&
+    luminance(beyond) - luminance(lines[at]) >= GROOVE_DEPTH
+    ? at
+    : edge;
+}
+
 /** Index du premier côté d'étiquette en partant de `start` dans le sens `step`. */
-function labelEdge(lines: Line[], start: number, step: 1 | -1): number | null {
+function labelEdge(
+  lines: Line[],
+  start: number,
+  step: 1 | -1,
+  shaded: boolean,
+): number | null {
   // Un relief de coque (encoche, flèche moulée) fait quelques lignes
   // texturées ; l'art d'une étiquette en fait bien plus.
   const run = Math.max(2, Math.round(lines.length * 0.06));
@@ -134,16 +188,22 @@ function labelEdge(lines: Line[], start: number, step: 1 | -1): number | null {
   };
   let edge = index;
   while (Math.abs(edge - start) < half && !labelStarts(edge)) edge += step;
-  return Math.abs(edge - start) < half ? edge : null;
+  if (Math.abs(edge - start) >= half) return null;
+  return shaded
+    ? extendThroughShading(lines, edge, step, Math.abs(edge - index))
+    : edge;
 }
 
 export function detectCartridgeLabelCrop(pixels: Pixels): LabelCrop | null {
   const columns = measureLines(pixels, false);
   const rows = measureLines(pixels, true);
-  const left = labelEdge(columns, 0, 1);
-  const right = labelEdge(columns, columns.length - 1, -1);
-  const top = labelEdge(rows, 0, 1);
-  const bottom = labelEdge(rows, rows.length - 1, -1);
+  // L'ombre du rebord tombe sur les bandeaux du haut et du bas ; sur les
+  // côtés, l'art est coupé net par la rainure et le fond du creux, lui aussi
+  // en dégradé, n'est pas l'étiquette.
+  const left = labelEdge(columns, 0, 1, false);
+  const right = labelEdge(columns, columns.length - 1, -1, false);
+  const top = labelEdge(rows, 0, 1, true);
+  const bottom = labelEdge(rows, rows.length - 1, -1, true);
   if (left == null || right == null || top == null || bottom == null) {
     return null;
   }

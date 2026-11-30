@@ -53,7 +53,7 @@ import {
   isCoverEligibleAttachmentType,
   isEditDerivativeUrl,
   isUrlEligibleDefaultCover,
-  stripEditSuffixFromUrl,
+  imageIdentityKey,
   urlsReferToSameLocalizedImage,
 } from "@/core/enrich/media/coverUrl";
 import {
@@ -251,7 +251,7 @@ function pinUserCoversFirst(
     ranked
       .filter((attachment) => normalizeSourceKey(attachment.source) !== "user")
       .map((attachment) =>
-        attachment.url ? stripEditSuffixFromUrl(attachment.url) : "",
+        attachment.url ? imageIdentityKey(attachment.url) : "",
       )
       .filter(Boolean),
   );
@@ -259,7 +259,7 @@ function pinUserCoversFirst(
   const rest: ScoredAttachmentInput[] = [];
   for (const attachment of ranked) {
     if (attachment.source === "user") {
-      const key = attachment.url ? stripEditSuffixFromUrl(attachment.url) : "";
+      const key = attachment.url ? imageIdentityKey(attachment.url) : "";
       // Honor pin sharing the catalog file must not appear as a leading "Perso"
       // card — URL dedupe already prefers the provider row.
       if (key && catalogKeys.has(key)) {
@@ -748,7 +748,7 @@ function dedupeAttachmentsByImageUrl(
 
   for (const attachment of list) {
     if (!attachment.url) continue;
-    const key = stripEditSuffixFromUrl(attachment.url);
+    const key = imageIdentityKey(attachment.url);
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, attachment);

@@ -39,14 +39,32 @@ const UPLOADS_PREFIX = "/uploads/";
  * extension: two files on a provider CDN that differ only by extension are not
  * ours to declare identical.
  */
-function localizedImageKey(url: string): string {
+export function imageIdentityKey(url: string): string {
   const stripped = stripEditSuffixFromUrl(url);
-  if (!stripped.startsWith(UPLOADS_PREFIX)) return stripped;
+  if (!stripped.startsWith(UPLOADS_PREFIX)) return remoteImageKey(url);
   return stripped.replace(/\.[^./]+$/, "");
 }
 
+/**
+ * Une URL distante garde sa query : un script de médias
+ * (`mediaJeu.php?…&media=…`) sert une image différente par paramètre, et les
+ * confondre fusionnait étiquette, photo et jaquette en une seule. Seuls
+ * l'ancre et le cache-buster `v` sont ignorés.
+ */
+function remoteImageKey(url: string): string {
+  const [withoutHash] = url.split("#");
+  const queryStart = withoutHash.indexOf("?");
+  if (queryStart < 0) return withoutHash;
+  const params = withoutHash
+    .slice(queryStart + 1)
+    .split("&")
+    .filter((param) => param && !/^v(?:=|$)/.test(param));
+  const base = withoutHash.slice(0, queryStart);
+  return params.length > 0 ? `${base}?${params.join("&")}` : base;
+}
+
 export function urlsReferToSameLocalizedImage(a: string, b: string): boolean {
-  return localizedImageKey(a) === localizedImageKey(b);
+  return imageIdentityKey(a) === imageIdentityKey(b);
 }
 
 /**

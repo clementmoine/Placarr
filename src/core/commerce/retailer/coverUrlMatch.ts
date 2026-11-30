@@ -18,26 +18,29 @@ function servedByScript(coverUrl: string): boolean {
   return Boolean(extension) && !IMAGE_FILE_EXTENSION.test(filename);
 }
 
-/** Rejects marketplace logos and cover filenames that belong to another product. */
+/**
+ * Un nom de fichier ne dit quelque chose du produit que s'il contient des mots.
+ * Un identifiant (`r2_c3f338dd-5f21-…`), une empreinte ou un numéro ne se
+ * compare pas au titre : jeté à tort, il emportait des images honnêtes.
+ */
+function slugCarriesWords(slug: string): boolean {
+  return slug
+    .split(/\s+/)
+    .some((token) => /\p{L}{3,}/u.test(token) && !/^[a-f0-9]+$/i.test(token));
+}
+
+/** Rejette une jaquette dont le nom de fichier désigne un autre produit. */
 export function isRetailerCoverUrlAlignedWithTitle(
   coverUrl: string,
   catalogTitle: string,
 ): boolean {
-  const lowerUrl = coverUrl.toLowerCase();
-  if (lowerUrl.includes("achatmoinscher.com/img/")) return false;
-
-  // Content-addressed catalog CDNs (PriceCharting) put no product identity in
-  // the path — hashing them against the title would drop every honest cover.
-  if (/images\.pricecharting\.com/i.test(lowerUrl)) return true;
-
   // Image servie par un script (`…/media.php?id=…&media=…`) : le nom de
   // fichier est celui du script, l'identité du produit est dans la requête.
   // Rien à comparer au titre.
   if (servedByScript(coverUrl)) return true;
 
   const slug = coverSlugFromUrl(coverUrl);
-  if (!slug || slug.length < 4) return true;
-  if (/^[a-f0-9]{16,}$/i.test(slug.replace(/\s+/g, ""))) return true;
+  if (!slug || slug.length < 4 || !slugCarriesWords(slug)) return true;
 
   return retailerCatalogSharesRequestedIdentity(catalogTitle, slug);
 }

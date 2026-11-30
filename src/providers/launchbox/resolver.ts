@@ -95,6 +95,25 @@ export function stripLaunchBoxMarketingTokens(tokens: string[]): string[] {
   return tokens.filter((token) => !LAUNCHBOX_MARKETING_QUERY_TOKENS.has(token));
 }
 
+/**
+ * Titres courts : chaque paire de mots voisins aussi écrite collée. LaunchBox
+ * indexe « MySims » quand on cherche « My Sims » ; l'index plein texte ne
+ * rapproche pas deux mots d'un seul. Limité aux titres de 2–3 mots pour tenir
+ * le budget de requêtes.
+ */
+function joinedPairTokenSets(tokens: string[]): string[][] {
+  if (tokens.length < 2 || tokens.length > 3) return [];
+  const sets: string[][] = [];
+  for (let i = 0; i < tokens.length - 1; i++) {
+    sets.push([
+      ...tokens.slice(0, i),
+      tokens[i] + tokens[i + 1],
+      ...tokens.slice(i + 2),
+    ]);
+  }
+  return sets;
+}
+
 /** Full title tokens plus a marketing-stripped variant for edition-heavy queries. */
 export function buildLaunchBoxSearchTokenSets(name: string): string[][] {
   const tokens = tokenizeLaunchBoxQuery(name);
@@ -109,7 +128,7 @@ export function buildLaunchBoxSearchTokenSets(name: string): string[][] {
     return [tokens, stripped];
   }
 
-  return [tokens];
+  return [tokens, ...joinedPairTokenSets(tokens)];
 }
 
 /** Per-MATCH row cap inside `collectLaunchBoxCandidateIds`. */

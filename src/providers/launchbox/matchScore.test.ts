@@ -42,6 +42,22 @@ describe("installmentAlignmentAdjustment", () => {
 });
 
 describe("scoreLaunchBoxTitleMatch", () => {
+  it("traite un titre collé comme le même titre en deux mots", () => {
+    expect(
+      scoreLaunchBoxTitleMatch("My Sims", "MySims", "ds", "Nintendo DS"),
+    ).toBeGreaterThanOrEqual(minimumLaunchBoxMatchScore("My Sims"));
+    expect(
+      scoreLaunchBoxTitleMatch("My Sims", "MySims", "ds", "Nintendo DS"),
+    ).toBeGreaterThan(
+      scoreLaunchBoxTitleMatch(
+        "My Sims",
+        "MySims Kingdom",
+        "ds",
+        "Nintendo DS",
+      ),
+    );
+  });
+
   it("prefers the exact game over a sequel on the same platform", () => {
     const tekken = scoreLaunchBoxTitleMatch(
       "Tekken",

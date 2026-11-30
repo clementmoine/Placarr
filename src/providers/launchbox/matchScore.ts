@@ -176,6 +176,8 @@ function exactTitleAdjustment(
 
   if (!requested || !candidate) return 0;
   if (requested === candidate) return 0.34;
+  // Même titre à l'espacement près (« My Sims » / « MySims »).
+  if (requested.replace(/ /g, "") === candidate.replace(/ /g, "")) return 0.34;
 
   if (
     installmentAlignmentAdjustment(requestedName, candidateName) === 0 &&

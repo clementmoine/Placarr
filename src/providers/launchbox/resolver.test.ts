@@ -66,6 +66,15 @@ describe("buildLaunchBoxSearchTokenSets", () => {
   });
 });
 
+describe("buildLaunchBoxSearchTokenSets — titre en un mot", () => {
+  it("ajoute la graphie collée de deux mots voisins", () => {
+    expect(buildLaunchBoxSearchTokenSets("My Sims")).toEqual([
+      ["my", "sims"],
+      ["mysims"],
+    ]);
+  });
+});
+
 describe("LaunchBox FTS match-plan budget (P4)", () => {
   beforeEach(() => {
     __resetLaunchBoxIndexForTests();
@@ -388,6 +397,28 @@ describe("fetchFromLaunchBox integration with SQLite", () => {
     expect(result).not.toBeNull();
     expect(result?.title).toBe("GoldenEye: Rogue Agent");
     expect(result?.imageUrl).toContain("cover.jpg");
+  });
+
+  it("trouve un titre écrit en un mot quand on le cherche en deux", async () => {
+    __setLaunchBoxIndexForTests([
+      {
+        databaseId: 14925,
+        name: "MySims",
+        platform: "Nintendo DS",
+        alternateNames: [],
+        images: [],
+      },
+      {
+        databaseId: 14926,
+        name: "MySims Kingdom",
+        platform: "Nintendo DS",
+        alternateNames: [],
+        images: [],
+      },
+    ]);
+
+    const result = await fetchFromLaunchBox("My Sims", "Nintendo DS");
+    expect(result?.title).toBe("MySims");
   });
 
   it("finds Rainbow Six 3 on Xbox when the title uses an apostrophe", async () => {

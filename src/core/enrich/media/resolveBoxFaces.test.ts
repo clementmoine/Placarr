@@ -6,6 +6,7 @@ import {
   resolveCartridgeFace,
   resolveDiscFace,
   resolveFlatSleeveFlip,
+  resolveSpinelessCaseFaces,
 } from "./resolveBoxFaces";
 
 describe("resolveBoxFaces", () => {
@@ -31,6 +32,34 @@ describe("resolveBoxFaces", () => {
       front: "https://ex/front.jpg",
       back: "https://ex/back.jpg",
     });
+  });
+
+  it("un jeu en boîtier plastique sans tranche reste un boîtier, pas une pochette", () => {
+    const faces = resolveBoxFaces([
+      { type: "cover", role: "eu", url: "https://ex/front.jpg" },
+      { type: "image", role: "back-eu", url: "https://ex/back.jpg" },
+    ]);
+    expect(resolveFlatSleeveFlip(faces, { platformKey: "ds" })).toBeNull();
+    expect(
+      resolveSpinelessCaseFaces(faces, {
+        platformKey: "ds",
+        preferredFrontUrl: "https://ex/ranked.jpg",
+      }),
+    ).toEqual({ front: "https://ex/ranked.jpg", back: "https://ex/back.jpg" });
+  });
+
+  it("pas de boîtier sans tranche hors boîtier plastique ni sans dos", () => {
+    const sleeve = resolveBoxFaces([
+      { type: "cover", role: "fr", url: "https://ex/front.jpg" },
+      { type: "image", role: "back-fr", url: "https://ex/back.jpg" },
+    ]);
+    expect(resolveSpinelessCaseFaces(sleeve, { platformKey: null })).toBeNull();
+    const frontOnly = resolveBoxFaces([
+      { type: "cover", role: "eu", url: "https://ex/front.jpg" },
+    ]);
+    expect(
+      resolveSpinelessCaseFaces(frontOnly, { platformKey: "ds" }),
+    ).toBeNull();
   });
 
   it("prefers the ranked cover as flat-sleeve face when provided", () => {

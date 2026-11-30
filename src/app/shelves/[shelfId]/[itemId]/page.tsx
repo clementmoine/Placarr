@@ -146,6 +146,7 @@ import {
   resolveCartridgeFace,
   resolveDiscFace,
   resolveFlatSleeveFlip,
+  resolveSpinelessCaseFaces,
 } from "@/core/enrich/media/resolveBoxFaces";
 import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
 import {
@@ -2099,8 +2100,28 @@ export default function ItemDetailsPage() {
     showDisc3d,
     isLooseGame,
   ]);
+  /** Faces du boîtier 3D ; tranche `null` = plastique nu (aucune source). */
+  const caseFaces = useMemo(() => {
+    if (boxFaces.complete) return boxFaces;
+    if (!item || variantView.foilMaskUrl || isLooseGame || showDisc3d) {
+      return null;
+    }
+    const spineless = resolveSpinelessCaseFaces(boxFaces, {
+      preferredFrontUrl: coverImage,
+      platformKey: itemPlatformKey,
+    });
+    return spineless ? { ...spineless, spine: null } : null;
+  }, [
+    boxFaces,
+    item,
+    variantView.foilMaskUrl,
+    isLooseGame,
+    showDisc3d,
+    coverImage,
+    itemPlatformKey,
+  ]);
   const showCaseBox =
-    boxFaces.complete &&
+    Boolean(caseFaces) &&
     !box3dFailed &&
     !variantView.foilMaskUrl &&
     !showDisc3d;
@@ -2112,15 +2133,16 @@ export default function ItemDetailsPage() {
         ? null
         : resolveFlatSleeveFlip(boxFaces, {
             preferredFrontUrl: coverImage,
+            platformKey: itemPlatformKey,
           }),
-    [boxFaces, showCaseBox, showDisc3d, coverImage],
+    [boxFaces, showCaseBox, showDisc3d, coverImage, itemPlatformKey],
   );
   const showFlatSleeve =
     Boolean(flatSleeve) && !variantView.foilMaskUrl && !box3dFailed;
 
   const [prevBoxFaceKey, setPrevBoxFaceKey] = useState<string | null>(null);
-  const boxFaceKey = boxFaces.complete
-    ? `${boxFaces.front}|${boxFaces.back}|${boxFaces.spine}`
+  const boxFaceKey = caseFaces
+    ? `${caseFaces.front}|${caseFaces.back}|${caseFaces.spine ?? ""}`
     : flatSleeve
       ? `${flatSleeve.front}|${flatSleeve.back}`
       : null;
@@ -2964,11 +2986,11 @@ export default function ItemDetailsPage() {
                       onError={() => setDisc3dFailed(true)}
                       className="w-full"
                     />
-                  ) : showCaseBox && boxFaces.complete ? (
+                  ) : showCaseBox && caseFaces ? (
                     <CaseBox3D
-                      front={boxFaces.front}
-                      back={boxFaces.back}
-                      spine={boxFaces.spine}
+                      front={caseFaces.front}
+                      back={caseFaces.back}
+                      spine={caseFaces.spine}
                       platformKey={itemPlatformKey}
                       alt={itemDisplayName ?? ""}
                       actionLabel={t("items.openCase3d")}
@@ -3935,34 +3957,31 @@ export default function ItemDetailsPage() {
               backLabel={t("items.cardBack")}
             />
           )}
-          {caseViewerOpen &&
-            !showCartridge3d &&
-            showCaseBox &&
-            boxFaces.complete && (
-              /*
+          {caseViewerOpen && !showCartridge3d && showCaseBox && caseFaces && (
+            /*
               Fullscreen case: drag turns it, a tap turns it over, Face / Dos
               on top — the card viewer's gestures for a box. The stage is sized
               against the viewport (see the card branch below for why `dvh`);
               the box fits itself inside with headroom to turn.
             */
-              <div
-                className="animate-zoom-in h-[min(80dvh,720px)] w-[min(calc(100vw-2rem),640px)]"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <CaseBox3D
-                  mode="viewer"
-                  front={boxFaces.front}
-                  back={boxFaces.back}
-                  spine={boxFaces.spine}
-                  platformKey={itemPlatformKey}
-                  alt={itemDisplayName ?? ""}
-                  actionLabel={t("items.flipCard")}
-                  faceTabLabel={t("items.cardFace")}
-                  backTabLabel={t("items.cardBack")}
-                  className="h-full"
-                />
-              </div>
-            )}
+            <div
+              className="animate-zoom-in h-[min(80dvh,720px)] w-[min(calc(100vw-2rem),640px)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <CaseBox3D
+                mode="viewer"
+                front={caseFaces.front}
+                back={caseFaces.back}
+                spine={caseFaces.spine}
+                platformKey={itemPlatformKey}
+                alt={itemDisplayName ?? ""}
+                actionLabel={t("items.flipCard")}
+                faceTabLabel={t("items.cardFace")}
+                backTabLabel={t("items.cardBack")}
+                className="h-full"
+              />
+            </div>
+          )}
           {zoomImageUrl &&
             /* Fullscreen is where a foil card is worth looking at, so the
                holographic layers belong here above all — but only for the

@@ -10,6 +10,7 @@ import {
 } from "@/core/enrich/media/attachmentPlatformGate";
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
+import { usesKeepCaseShell } from "@/core/enrich/media/keepCasePlastic";
 import { platformRetailMedia } from "@/core/identify/platforms/platformList";
 import type { LocaleRegion } from "@/core/locale/preference";
 import type { AttachmentType } from "@/generated/prisma/browser";
@@ -249,17 +250,39 @@ export function resolveBoxFaces(
  * `preferredFrontUrl` (usually the ranked `coverImage`) keeps the hero face
  * aligned with Affiche / shelf aspect ranking when several fronts compete.
  */
-export function resolveFlatSleeveFlip(
+function frontAndBackOnly(
   faces: ResolvedBoxFaces,
-  options?: { preferredFrontUrl?: string | null },
+  preferredFrontUrl?: string | null,
 ): { front: string; back: string } | null {
   if (faces.complete) return null;
   if (!faces.back) return null;
-  const preferred = options?.preferredFrontUrl?.trim() || undefined;
+  const preferred = preferredFrontUrl?.trim() || undefined;
   const front = preferred || faces.front;
   if (!front) return null;
   if (urlsReferToSameLocalizedImage(front, faces.back)) return null;
   return { front, back: faces.back };
+}
+
+export function resolveFlatSleeveFlip(
+  faces: ResolvedBoxFaces,
+  options?: { preferredFrontUrl?: string | null; platformKey?: string | null },
+): { front: string; back: string } | null {
+  // Un jeu en boîtier plastique n'est pas une pochette : sans tranche, il
+  // reste un boîtier (`resolveSpinelessCaseFaces`).
+  if (usesKeepCaseShell(options?.platformKey)) return null;
+  return frontAndBackOnly(faces, options?.preferredFrontUrl);
+}
+
+/**
+ * Boîtier plastique dont aucune source ne donne la tranche : recto + dos sur
+ * le boîtier 3D, tranche de plastique nue (rien n'est inventé).
+ */
+export function resolveSpinelessCaseFaces(
+  faces: ResolvedBoxFaces,
+  options?: { preferredFrontUrl?: string | null; platformKey?: string | null },
+): { front: string; back: string } | null {
+  if (!usesKeepCaseShell(options?.platformKey)) return null;
+  return frontAndBackOnly(faces, options?.preferredFrontUrl);
 }
 
 /**

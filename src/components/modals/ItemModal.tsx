@@ -154,6 +154,7 @@ import {
 } from "@/core/collect/queryCache";
 import { filterAttachmentsRemovingUrl } from "@/core/collect/removeItemMediaImage.shared";
 import { ShelfTypeIcon } from "@/components/ShelfTypeIcon";
+import { coverFieldsForSubmit } from "@/components/modals/coverSubmit";
 import {
   Select,
   SelectContent,
@@ -2226,8 +2227,14 @@ export function ItemModal({
       const updatedItem: any = {
         ...restValues,
         id: item ? item?.id : undefined,
-        imageUrl: imageUrl,
-        coverMode: restValues.coverMode ?? null,
+        ...coverFieldsForSubmit({
+          imageUrl,
+          coverMode: restValues.coverMode,
+          imageTouched:
+            form.getFieldState("imageUrl").isDirty ||
+            (values.imageUrl !== (item?.imageUrl ?? null) &&
+              values.imageUrl !== afficheSelectedCoverUrl),
+        }),
         backgroundImageUrl: backgroundImageUrl,
         backImageUrl: backImageUrl ?? null,
         spineImageUrl: spineImageUrl ?? null,
@@ -3186,8 +3193,7 @@ export function ItemModal({
                                   toast.error(t("items.invalidImageFile"));
                                   return;
                                 }
-                                setUserPickedCoverUrl(null);
-                                form.setValue("imageUrl", file);
+                                void handleLogoChange(file);
                                 toast.success(t("common.success"));
                               }
                             }}
@@ -3247,11 +3253,7 @@ export function ItemModal({
                             onClick={() => {
                               if (urlInputValue.trim()) {
                                 if (isUrl(urlInputValue.trim())) {
-                                  form.setValue(
-                                    "imageUrl",
-                                    urlInputValue.trim(),
-                                    { shouldDirty: true },
-                                  );
+                                  void handleLogoChange(urlInputValue.trim());
                                   setUrlInputValue("");
                                   setShowUrlInput(false);
                                   toast.success(t("common.success"));

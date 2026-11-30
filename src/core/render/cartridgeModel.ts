@@ -19,6 +19,32 @@ import {
 import { cartridgeCameraProjection } from "./physicalPerspective";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
+import {
+  detectCartridgeLabelCrop,
+  type LabelCrop,
+} from "@/core/render/cartridgeLabelCrop";
+
+/** Cadre de l'étiquette lu dans la photo ; `null` si l'image est illisible. */
+function readLabelCrop(image: HTMLImageElement): LabelCrop | null {
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  if (!width || !height) return null;
+  // Une image réduite suffit à situer l'étiquette.
+  const scale = Math.min(1, 256 / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  try {
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    return detectCartridgeLabelCrop(pixels);
+  } catch {
+    // Image d'une autre origine sans CORS : pixels illisibles.
+    return null;
+  }
+}
 
 function traceLabel(
   path: Pick<
@@ -205,12 +231,18 @@ export async function createCartridgeModel(
       texture(image: HTMLImageElement, fit: CartridgeFaceFit = "photo") {
         // Draw the entire decoded candidate into the clipped label. A responsive
         // image's naturalWidth is density-corrected and can differ from its pixels.
-        // A photo of the whole cartridge is cropped to its sticker area; a
-        // label print already is the sticker and fills it edge to edge.
+        // A label print already is the sticker and fills it edge to edge. A
+        // photo of the whole cartridge is cropped to the label read from its
+        // pixels (sources frame the shell differently), else to a typical box.
         const crop =
           fit === "label"
             ? { left: 0, top: 0, width: 1, height: 1 }
-            : { left: 0.09, top: 0.045, width: 0.82, height: 0.84 };
+            : (readLabelCrop(image) ?? {
+                left: 0.09,
+                top: 0.045,
+                width: 0.82,
+                height: 0.84,
+              });
         ctx.drawImage(
           image,
           -crop.left / crop.width,

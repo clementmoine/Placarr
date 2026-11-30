@@ -163,7 +163,7 @@ import {
 } from "@/core/render/foil";
 import { useMirroredCropMask } from "@/lib/client/hooks/useMirroredCropMask";
 import {
-  stripEditSuffixFromUrl,
+  imageIdentityKey,
   urlsReferToSameLocalizedImage,
 } from "@/core/enrich/media/coverUrl";
 import { resolveStoredVariant } from "@/core/enrich/variants";
@@ -2222,12 +2222,11 @@ export default function ItemDetailsPage() {
     // Exclude the cover, including its unedited twin: the cover is a derivative
     // of a gallery image, so its source must not show again. Through the shared
     // helper — a local copy of the rule went stale the moment the suffix moved.
-    const coverKey = coverImage ? stripEditSuffixFromUrl(coverImage) : null;
+    const coverKey = coverImage ? imageIdentityKey(coverImage) : null;
     return allImages
       .filter(
         (img) =>
-          img.url !== coverImage &&
-          stripEditSuffixFromUrl(img.url) !== coverKey,
+          img.url !== coverImage && imageIdentityKey(img.url) !== coverKey,
       )
       .slice(0, 24)
       .map((img) => {

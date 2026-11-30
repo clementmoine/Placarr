@@ -1726,6 +1726,46 @@ describe("collapseCroppedUserPinWithCatalogOriginal", () => {
   });
 });
 
+describe("mergeCoverAttachmentsForPicker URL de script de médias", () => {
+  it("garde jaquette, étiquette et cartouche servies par le même script", () => {
+    const media = "https://ex/api/mediaJeu.php?jeuid=1&media=";
+    const urls = [
+      `${media}box-2D(us)`,
+      `${media}support-texture(us)`,
+      `${media}support-2D(us)`,
+    ];
+    const picker = mergeCoverAttachmentsForPicker(
+      {
+        imageUrl: null,
+        condition: "loose",
+        metadata: {
+          attachments: [
+            { type: "cover" as const, source: "s", url: urls[0], role: "us" },
+            {
+              type: "image" as const,
+              source: "s",
+              url: urls[1],
+              role: "label-us",
+            },
+            {
+              type: "image" as const,
+              source: "s",
+              url: urls[2],
+              role: "disc-us",
+            },
+          ],
+        },
+        shelf: { type: "games" as const, name: "Nintendo DS" },
+      },
+      [],
+      "fr",
+    );
+    for (const url of urls) {
+      expect(picker.some((a) => a.url === url)).toBe(true);
+    }
+  });
+});
+
 describe("mergeCoverAttachmentsForPicker Perso/jaquette twin", () => {
   it("keeps Booknode in Affiche but prefers the local twin for display cover", () => {
     const booknode =

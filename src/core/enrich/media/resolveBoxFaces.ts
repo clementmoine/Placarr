@@ -380,9 +380,13 @@ export function cartridgeFaceFit(
   url: string | null | undefined,
 ): CartridgeFaceFit {
   if (!url) return "photo";
-  const face = attachments.find((attachment) =>
-    urlsReferToSameLocalizedImage(attachment.url ?? "", url),
-  );
+  // L'URL exacte d'abord : la comparaison « même image » ignore la query, et
+  // un script de médias (`…php?media=…`) y range l'étiquette et la photo.
+  const face =
+    attachments.find((attachment) => attachment.url === url) ??
+    attachments.find((attachment) =>
+      urlsReferToSameLocalizedImage(attachment.url ?? "", url),
+    );
   const role = face?.role?.trim().toLowerCase() ?? "";
   return role === "label" || role.startsWith("label-") ? "label" : "photo";
 }

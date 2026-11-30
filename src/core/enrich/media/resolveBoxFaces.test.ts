@@ -496,6 +496,18 @@ describe("resolveCartridgeFace", () => {
     expect(cartridgeFaceFit(ltd, null)).toBe("photo");
   });
 
+  it("distingue deux médias qui ne diffèrent que par la query (même script)", () => {
+    const media = "https://ex/mediaJeu.php?jeuid=1&media=";
+    const faces = [
+      { type: "image", url: `${media}support-2D(us)`, role: "disc-us" },
+      { type: "image", url: `${media}support-texture(us)`, role: "label-us" },
+    ];
+    expect(cartridgeFaceFit(faces, `${media}support-texture(us)`)).toBe(
+      "label",
+    );
+    expect(cartridgeFaceFit(faces, `${media}support-2D(us)`)).toBe("photo");
+  });
+
   it("uses the stored cartridge scan instead of the case or top of the cartridge", () => {
     expect(
       resolveCartridgeFace(

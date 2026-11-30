@@ -183,6 +183,28 @@ describe("urlsReferToSameLocalizedImage", () => {
       urlsReferToSameLocalizedImage("/uploads/a_edited.jpg", "/uploads/b.jpg"),
     ).toBe(false);
   });
+
+  it("garde la query d'une URL distante : un script de médias sert des images différentes", () => {
+    const media = "https://ex/api/mediaJeu.php?jeuid=1&media=";
+    expect(
+      urlsReferToSameLocalizedImage(
+        `${media}support-2D(us)`,
+        `${media}support-texture(us)`,
+      ),
+    ).toBe(false);
+    expect(
+      urlsReferToSameLocalizedImage(`${media}box-2D(us)`, `${media}box-2D(us)`),
+    ).toBe(true);
+  });
+
+  it("ignore seulement le cache-buster `v` et l'ancre d'une URL distante", () => {
+    expect(
+      urlsReferToSameLocalizedImage(
+        "https://ex/a.jpg?id=1&v=3#top",
+        "https://ex/a.jpg?id=1",
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("coverUrl eligibility", () => {

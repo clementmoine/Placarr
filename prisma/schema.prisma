@@ -259,6 +259,10 @@ model Metadata {
   sourceType    Type
   sourceQuery   String
   lastFetched   DateTime        @default(now())
+  /// Révision des règles d'enrichissement qui a produit cette fiche
+  /// (`ENRICHMENT_REVISION`). Plus ancienne ou nulle → le worker la rafraîchit
+  /// d'elle-même : un correctif de règle profite à toutes les fiches.
+  enrichmentRevision Int?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   aliases       String?

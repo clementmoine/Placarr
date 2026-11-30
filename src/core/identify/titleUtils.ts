@@ -684,7 +684,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //      d'alignement (sous-titre non saisi : « Alexandra Ledermann 2 »).
 // v55: résidu bilatéral dont les deux têtes divergent (seul un mot de queue
 // commun : « Cats Academy » / « Beauty Academy ») → rejet, plus d'incertain.
-export const BARCODE_CACHE_VERSION = "canonical-v55";
+// v56: LaunchBox retrouve un titre écrit en un mot quand on le cherche en
+// deux (« My Sims » → « MySims ») et le compte comme le même titre.
+export const BARCODE_CACHE_VERSION = "canonical-v56";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

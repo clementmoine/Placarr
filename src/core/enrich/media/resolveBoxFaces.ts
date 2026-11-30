@@ -10,7 +10,6 @@ import {
 } from "@/core/enrich/media/attachmentPlatformGate";
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import { usesKeepCaseShell } from "@/core/enrich/media/keepCasePlastic";
 import { platformRetailMedia } from "@/core/identify/platforms/platformList";
 import type { LocaleRegion } from "@/core/locale/preference";
 import type { AttachmentType } from "@/generated/prisma/browser";
@@ -232,7 +231,7 @@ export function resolveBoxFaces(
     };
   }
 
-  // Pas de boîte : faces partielles pour le retournement de pochette à plat.
+  // Pas de boîte complète : faces partielles (objet 3D sans tranche).
   const any = pick(() => true);
   return {
     complete: false,
@@ -242,47 +241,47 @@ export function resolveBoxFaces(
   };
 }
 
+export type BoxFaceSlot = "back" | "spine";
+
 /**
- * Flat sleeve / jacket flip (vinyl, LaserDisc, …): front + back only.
- * Never invents a spine — when all three faces exist, {@link resolveBoxFaces}
- * owns the CaseBox3D path instead.
- *
- * `preferredFrontUrl` (usually the ranked `coverImage`) keeps the hero face
- * aligned with Affiche / shelf aspect ranking when several fronts compete.
+ * Faces d'emballage que l'édition propose toujours, qu'une source les ait
+ * fournies ou non : un onglet vide est l'endroit où l'utilisateur dépose la
+ * pièce manquante (une tranche, un dos). Selon le support et son état :
+ * boîte de jeu ou de film → dos et tranche ; CD, vinyle → dos (pas de
+ * tranche) ; objet loose (cartouche, disque nu) → aucune.
  */
-function frontAndBackOnly(
+export function editableBoxFaceSlots(input: {
+  shelfType?: string | null;
+  condition?: string | null;
+}): BoxFaceSlot[] {
+  if (input.condition === "loose") return [];
+  switch (input.shelfType) {
+    case "games":
+    case "movies":
+      return ["back", "spine"];
+    case "musics":
+      return ["back"];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Recto + dos sans tranche connue (jeu dont aucune source ne donne la
+ * tranche, pochette de vinyle, CD…) : un objet 3D avec son épaisseur et un
+ * chant nu — rien n'est inventé. Plus de vue recto/verso à plat.
+ */
+export function resolveSpinelessCaseFaces(
   faces: ResolvedBoxFaces,
-  preferredFrontUrl?: string | null,
+  options?: { preferredFrontUrl?: string | null },
 ): { front: string; back: string } | null {
   if (faces.complete) return null;
   if (!faces.back) return null;
-  const preferred = preferredFrontUrl?.trim() || undefined;
+  const preferred = options?.preferredFrontUrl?.trim() || undefined;
   const front = preferred || faces.front;
   if (!front) return null;
   if (urlsReferToSameLocalizedImage(front, faces.back)) return null;
   return { front, back: faces.back };
-}
-
-export function resolveFlatSleeveFlip(
-  faces: ResolvedBoxFaces,
-  options?: { preferredFrontUrl?: string | null; platformKey?: string | null },
-): { front: string; back: string } | null {
-  // Un jeu en boîtier plastique n'est pas une pochette : sans tranche, il
-  // reste un boîtier (`resolveSpinelessCaseFaces`).
-  if (usesKeepCaseShell(options?.platformKey)) return null;
-  return frontAndBackOnly(faces, options?.preferredFrontUrl);
-}
-
-/**
- * Boîtier plastique dont aucune source ne donne la tranche : recto + dos sur
- * le boîtier 3D, tranche de plastique nue (rien n'est inventé).
- */
-export function resolveSpinelessCaseFaces(
-  faces: ResolvedBoxFaces,
-  options?: { preferredFrontUrl?: string | null; platformKey?: string | null },
-): { front: string; back: string } | null {
-  if (!usesKeepCaseShell(options?.platformKey)) return null;
-  return frontAndBackOnly(faces, options?.preferredFrontUrl);
 }
 
 /**

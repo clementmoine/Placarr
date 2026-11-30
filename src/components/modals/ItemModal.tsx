@@ -138,7 +138,10 @@ import {
   ShowAllImagesToggle,
 } from "@/components/modals/MediaPickerTile";
 import { getHeroImageLight } from "@/core/collect/mediaDisplay";
-import { resolveBoxFaces } from "@/core/enrich/media/resolveBoxFaces";
+import {
+  editableBoxFaceSlots,
+  resolveBoxFaces,
+} from "@/core/enrich/media/resolveBoxFaces";
 import { cn } from "@/lib/shared/utils";
 import type { ItemWithMetadata } from "@/types/items";
 import type { ShelfWithItemCount } from "@/types/shelves";
@@ -1204,10 +1207,31 @@ export function ItemModal({
     });
     return { back: faces.back ?? null, spine: faces.spine ?? null };
   }, [item, activeShelfForMedia]);
+  // Toujours là pour une boîte, même vides : c'est là que l'utilisateur
+  // dépose la tranche ou le dos qu'aucune source ne fournit. Hors boîte
+  // connue, ils suivent les images trouvées ; jamais pour un objet loose.
+  const isLooseCondition = watchedCondition === "loose";
+  const boxFaceSlots = editableBoxFaceSlots({
+    shelfType: activeShelfType,
+    condition: watchedCondition,
+  });
   const showBackTab =
-    boxFaceCandidates.back.length > 0 || Boolean(currentBackImage);
+    !isLooseCondition &&
+    (boxFaceSlots.includes("back") ||
+      boxFaceCandidates.back.length > 0 ||
+      Boolean(currentBackImage));
   const showSpineTab =
-    boxFaceCandidates.spine.length > 0 || Boolean(currentSpineImage);
+    !isLooseCondition &&
+    (boxFaceSlots.includes("spine") ||
+      boxFaceCandidates.spine.length > 0 ||
+      Boolean(currentSpineImage));
+  // Passé en loose sur l'onglet Dos ou Tranche : revenir à la Face.
+  if (
+    (activeTab === "back" && !showBackTab) ||
+    (activeTab === "spine" && !showSpineTab)
+  ) {
+    setActiveTab("poster");
+  }
 
   /**
    * Re-cropping rewrites the same filename, so the URL alone tells the browser

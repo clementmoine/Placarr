@@ -54,6 +54,12 @@ const DEFAULT_FRONT_RATIO = 0.715;
 const DEFAULT_SPINE_RATIO = 0.12;
 const MAX_SPINE_RATIO = 0.3;
 /**
+ * Sans tranche, hors boîtier plastique de jeu (pochette de vinyle, CD…) : une
+ * épaisseur fine, d'un ordre de grandeur plausible, plutôt que celle d'un
+ * boîtier de jeu.
+ */
+const SPINELESS_DEPTH_RATIO = 0.025;
+/**
  * Pose at rest on the detail page: face toward the viewer, a sliver of spine
  * on the left so it still reads as an object rather than a flat cover.
  */
@@ -174,6 +180,16 @@ export function spineDepthFraction(
     MAX_SPINE_RATIO,
   );
   return { landscape, ratio };
+}
+
+/** Épaisseur relative : lue sur la tranche, sinon selon le type de boîtier. */
+export function caseDepthRatio(input: {
+  hasSpine: boolean;
+  keepCase: boolean;
+  measured: number;
+}): number {
+  if (input.hasSpine) return input.measured;
+  return input.keepCase ? DEFAULT_SPINE_RATIO : SPINELESS_DEPTH_RATIO;
 }
 
 export function boxDimensions(
@@ -317,8 +333,12 @@ export function CaseBox3D({
   const { heightPx, depthPx } = boxDimensions(
     widthPx,
     frontRatio,
-    spineRatio,
-    spineLandscape,
+    caseDepthRatio({
+      hasSpine: Boolean(spine),
+      keepCase,
+      measured: spineRatio,
+    }),
+    spine ? spineLandscape : false,
   );
 
   // Idle sway: amplitude eases toward 1 when nobody is touching the box and

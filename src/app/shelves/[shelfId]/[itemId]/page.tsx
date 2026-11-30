@@ -145,10 +145,8 @@ import {
   cartridgeFaceFit,
   resolveCartridgeFace,
   resolveDiscFace,
-  resolveFlatSleeveFlip,
   resolveSpinelessCaseFaces,
 } from "@/core/enrich/media/resolveBoxFaces";
-import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
 import {
   resolveOpticalDiscKind,
   isLooseDiscShelfPresentation,
@@ -2108,7 +2106,6 @@ export default function ItemDetailsPage() {
     }
     const spineless = resolveSpinelessCaseFaces(boxFaces, {
       preferredFrontUrl: coverImage,
-      platformKey: itemPlatformKey,
     });
     return spineless ? { ...spineless, spine: null } : null;
   }, [
@@ -2118,7 +2115,6 @@ export default function ItemDetailsPage() {
     isLooseGame,
     showDisc3d,
     coverImage,
-    itemPlatformKey,
   ]);
   const showCaseBox =
     Boolean(caseFaces) &&
@@ -2126,26 +2122,10 @@ export default function ItemDetailsPage() {
     !variantView.foilMaskUrl &&
     !showDisc3d;
 
-  /** Vinyl / LaserDisc jackets: front + back, no honest spine to invent. */
-  const flatSleeve = useMemo(
-    () =>
-      showCaseBox || showDisc3d
-        ? null
-        : resolveFlatSleeveFlip(boxFaces, {
-            preferredFrontUrl: coverImage,
-            platformKey: itemPlatformKey,
-          }),
-    [boxFaces, showCaseBox, showDisc3d, coverImage, itemPlatformKey],
-  );
-  const showFlatSleeve =
-    Boolean(flatSleeve) && !variantView.foilMaskUrl && !box3dFailed;
-
   const [prevBoxFaceKey, setPrevBoxFaceKey] = useState<string | null>(null);
   const boxFaceKey = caseFaces
     ? `${caseFaces.front}|${caseFaces.back}|${caseFaces.spine ?? ""}`
-    : flatSleeve
-      ? `${flatSleeve.front}|${flatSleeve.back}`
-      : null;
+    : null;
   if (prevBoxFaceKey !== boxFaceKey) {
     setPrevBoxFaceKey(boxFaceKey);
     if (box3dFailed) setBox3dFailed(false);
@@ -2217,8 +2197,7 @@ export default function ItemDetailsPage() {
     !(coverEdgeColors && !variantView.foilMaskUrl) &&
     !showCaseBox &&
     !showDisc3d &&
-    !isLooseGame &&
-    !showFlatSleeve;
+    !isLooseGame;
 
   // Réinitialisation quand la cover change — ajustée pendant le render.
   const [prevCoverImage, setPrevCoverImage] = useState(coverImage);
@@ -2891,7 +2870,6 @@ export default function ItemDetailsPage() {
                   !isLooseGame &&
                   !showCaseBox &&
                   !showDisc3d &&
-                  !showFlatSleeve &&
                   setZoomImageUrl(heroArtworkUrl)
                 }
                 className={cn(
@@ -2899,20 +2877,14 @@ export default function ItemDetailsPage() {
                   // `tilt={false}` below. The 3D box / disc must bleed past
                   // their footprint while turning, so overflow stays visible.
                   "relative mx-auto md:mx-0 rounded-2xl shrink-0 select-none transition-all duration-300",
-                  showCaseBox || showDisc3d || showCartridge3d || showFlatSleeve
+                  showCaseBox || showDisc3d || showCartridge3d
                     ? "overflow-visible"
                     : "overflow-hidden",
-                  (coverImage && !isLooseGame) ||
-                    showDisc3d ||
-                    showCartridge3d ||
-                    showFlatSleeve
+                  (coverImage && !isLooseGame) || showDisc3d || showCartridge3d
                     ? // No plate behind the cover: card art is opaque and edge
                       // to edge, so a white slab only framed it. Anything else
                       // gets its own edges bled outwards, see `style` below.
-                      showCaseBox ||
-                      showDisc3d ||
-                      showCartridge3d ||
-                      showFlatSleeve
+                      showCaseBox || showDisc3d || showCartridge3d
                       ? "cursor-grab"
                       : "cursor-pointer group/cover"
                     : "bg-zinc-950/20",
@@ -2945,8 +2917,7 @@ export default function ItemDetailsPage() {
                   !variantView.foilMaskUrl &&
                   !showCaseBox &&
                   !showDisc3d &&
-                  !isLooseGame &&
-                  !showFlatSleeve
+                  !isLooseGame
                     ? { background: edgeGradient(coverEdgeColors) }
                     : {}),
                 }}
@@ -2962,8 +2933,7 @@ export default function ItemDetailsPage() {
                 )}
                 {(coverImage && !isLooseGame) ||
                 showDisc3d ||
-                showCartridge3d ||
-                showFlatSleeve ? (
+                showCartridge3d ? (
                   showCartridge3d ? (
                     <Cartridge3D
                       key={item.id}
@@ -2977,12 +2947,13 @@ export default function ItemDetailsPage() {
                     />
                   ) : showDisc3d ? (
                     <Disc3D
+                      mode="hero"
                       frontUrl={disc3dFailed ? null : discFaceUrl}
                       kind={opticalKind}
                       alt={itemDisplayName ?? ""}
                       flipLabel={t("items.flipCard")}
-                      faceTabLabel={t("items.cardFace")}
-                      backTabLabel={t("items.cardBack")}
+                      actionLabel={t("items.openDisc3d")}
+                      onOpen={() => setCaseViewerOpen(true)}
                       onError={() => setDisc3dFailed(true)}
                       className="w-full"
                     />
@@ -2998,35 +2969,6 @@ export default function ItemDetailsPage() {
                       onError={() => setBox3dFailed(true)}
                       className="max-h-[340px] md:max-h-[400px]"
                     />
-                  ) : showFlatSleeve && flatSleeve ? (
-                    <FlippableCard
-                      backUrl={remoteImageDisplaySrc(flatSleeve.back)}
-                      backAlt={itemDisplayName ?? ""}
-                      flipLabel={t("items.flipCard")}
-                      tiltPromptLabel={t("items.tiltPrompt")}
-                      faceTabLabel={t("items.cardFace")}
-                      backTabLabel={t("items.cardBack")}
-                      orientedAspect={coverOrientedAspect}
-                      className="h-full w-full"
-                    >
-                      <RemoteImage
-                        src={flatSleeve.front}
-                        alt={itemDisplayName ?? ""}
-                        width={768}
-                        height={768}
-                        sizes="(max-width: 768px) 240px, 480px"
-                        loading="eager"
-                        fetchPriority="high"
-                        onLoad={handleCoverImageLoad}
-                        onError={() => setBox3dFailed(true)}
-                        className={cn(
-                          "w-full h-full",
-                          coverImageFit === "contain"
-                            ? "object-contain"
-                            : "object-cover",
-                        )}
-                      />
-                    </FlippableCard>
                   ) : coverImage ? (
                     <>
                       <CardFace
@@ -3914,7 +3856,8 @@ export default function ItemDetailsPage() {
       {/* Lightbox Zoom Dialog */}
       <Dialog
         open={
-          !!zoomImageUrl || (caseViewerOpen && (showCaseBox || showCartridge3d))
+          !!zoomImageUrl ||
+          (caseViewerOpen && (showCaseBox || showCartridge3d || showDisc3d))
         }
         onOpenChange={(open) => {
           if (!open) closeZoom();
@@ -3956,6 +3899,22 @@ export default function ItemDetailsPage() {
               faceLabel={t("items.cardFace")}
               backLabel={t("items.cardBack")}
             />
+          )}
+          {caseViewerOpen && !showCartridge3d && showDisc3d && (
+            <div
+              className="animate-zoom-in w-[min(calc(100vw-2rem),560px)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Disc3D
+                mode="viewer"
+                frontUrl={disc3dFailed ? null : discFaceUrl}
+                kind={opticalKind}
+                alt={itemDisplayName ?? ""}
+                flipLabel={t("items.flipCard")}
+                faceTabLabel={t("items.cardFace")}
+                backTabLabel={t("items.cardBack")}
+              />
+            </div>
           )}
           {caseViewerOpen && !showCartridge3d && showCaseBox && caseFaces && (
             /*

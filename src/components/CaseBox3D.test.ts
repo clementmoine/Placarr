@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   boxDimensions,
   caseFaceSources,
+  caseDepthRatio,
   caseShowsBack,
   caseTurnAfterTap,
   caseTurnToward,
@@ -131,5 +132,29 @@ describe("caseFaceSources", () => {
     expect(faces.spine).toBe(
       `/api/media/remote?url=${encodeURIComponent(spine)}`,
     );
+  });
+});
+
+describe("caseDepthRatio", () => {
+  it("garde l'épaisseur lue sur la tranche quand elle existe", () => {
+    expect(
+      caseDepthRatio({ hasSpine: true, keepCase: false, measured: 0.2 }),
+    ).toBe(0.2);
+  });
+
+  it("sans tranche : boîtier plastique épais, pochette ou CD fins", () => {
+    const keepCase = caseDepthRatio({
+      hasSpine: false,
+      keepCase: true,
+      measured: 0.2,
+    });
+    const sleeve = caseDepthRatio({
+      hasSpine: false,
+      keepCase: false,
+      measured: 0.2,
+    });
+    expect(keepCase).toBeGreaterThan(sleeve);
+    expect(sleeve).toBeGreaterThan(0);
+    expect(sleeve).toBeLessThan(0.05);
   });
 });

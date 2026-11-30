@@ -492,7 +492,7 @@ function ItemCardInner(props: ItemCardProps) {
       <div className="@container relative z-20 px-2.5 py-2 bg-zinc-950/75 border-t border-white/10">
         <div className="h-[calc(var(--title-base)*2.5)] [--title-base:clamp(9px,8.5cqi,12px)]">
           <span
-            className="block font-extrabold line-clamp-2 text-white leading-tight"
+            className="font-extrabold line-clamp-2 text-white leading-tight"
             style={{
               fontSize: `calc(var(--title-base) * ${fluidTitleScale(shownTitle)})`,
             }}

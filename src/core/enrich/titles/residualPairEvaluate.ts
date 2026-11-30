@@ -43,6 +43,19 @@ import {
   orderedSeriesLineConflict,
 } from "@/core/enrich/titles/residualSeriesLine";
 
+/** Premier mot significatif du titre absent des mots partagés. */
+function leadTokenUnmatched(
+  tokens: string[],
+  matched: string[],
+  shelfType?: string | null,
+): boolean {
+  const lead = significantTokens(tokens)[0];
+  if (!lead) return false;
+  return !matched.some((token) =>
+    tokensEquivalentForShelf(lead, token, shelfType),
+  );
+}
+
 export function evaluatePair(
   requestTitle: string,
   candidateTitle: string,
@@ -390,6 +403,24 @@ export function evaluatePair(
         decision: "reject",
         residualTokens: residual,
         requestResidualTokens: unexplainedRequestIdentity,
+        reasons,
+      };
+    }
+    // Bilatéral où les deux têtes divergent : le seul mot commun est en
+    // queue (« Cats Academy » / « Beauty Academy »), donc deux produits
+    // distincts. Une paire FR↔EN ou un sous-titre traduit partage la tête
+    // (Ni no Kuni, La Révélation Finale) et reste incertaine.
+    if (
+      residual.length > 0 &&
+      matched.length > 0 &&
+      leadTokenUnmatched(requestTokens, matched, shelfType) &&
+      leadTokenUnmatched(candidateTokens, matched, shelfType)
+    ) {
+      reasons.push("lead_identity_diverges");
+      return {
+        decision: "reject",
+        residualTokens: residual,
+        requestResidualTokens: requestUnmatchedSignificant,
         reasons,
       };
     }

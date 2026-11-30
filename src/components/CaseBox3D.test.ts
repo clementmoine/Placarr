@@ -11,6 +11,7 @@ import {
   fitBoxWidth,
   idleSway,
   spineDepthFraction,
+  swayAmplitudeStep,
   BOX_PITCH_LIMIT,
   HERO_REST_YAW,
 } from "./CaseBox3D";
@@ -156,5 +157,16 @@ describe("caseDepthRatio", () => {
     expect(keepCase).toBeGreaterThan(sleeve);
     expect(sleeve).toBeGreaterThan(0);
     expect(sleeve).toBeLessThan(0.05);
+  });
+});
+
+describe("swayAmplitudeStep", () => {
+  it("revient doucement au balancement au repos, s'efface pendant la prise en main", () => {
+    let amp = 0;
+    for (let i = 0; i < 200; i++) amp = swayAmplitudeStep(amp, true);
+    expect(amp).toBeGreaterThan(0.99);
+    const next = swayAmplitudeStep(amp, false);
+    expect(next).toBeLessThan(amp);
+    expect(next).toBeGreaterThan(0.9);
   });
 });

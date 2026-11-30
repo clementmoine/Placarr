@@ -19,8 +19,26 @@ import {
   turnTowardBack,
   turnTowardFace,
 } from "@/components/FlippableCard";
+import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
 import { physicalPerspective } from "@/core/render/physicalPerspective";
 import { cn } from "@/lib/shared/utils";
+
+/**
+ * Sources affichables des trois faces : une image d'un CDN protégé (Referer,
+ * identifiants ajoutés côté serveur) passe par le proxy, comme partout
+ * ailleurs ; liée en direct, elle renvoie une page d'erreur au lieu de l'image.
+ */
+export function caseFaceSources(faces: {
+  front: string;
+  back: string;
+  spine: string;
+}): { front: string; back: string; spine: string } {
+  return {
+    front: remoteImageDisplaySrc(faces.front),
+    back: remoteImageDisplaySrc(faces.back),
+    spine: remoteImageDisplaySrc(faces.spine),
+  };
+}
 
 /** Keep the box readable — never belly-up. */
 export const BOX_PITCH_LIMIT = 32;
@@ -211,9 +229,9 @@ export type CaseBox3DProps = {
  * React nor fights a transition.
  */
 export function CaseBox3D({
-  front,
-  back,
-  spine,
+  front: frontUrl,
+  back: backUrl,
+  spine: spineUrl,
   alt = "",
   platformKey = null,
   mode = "hero",
@@ -224,6 +242,11 @@ export function CaseBox3D({
   className,
   onError,
 }: CaseBox3DProps) {
+  const { front, back, spine } = caseFaceSources({
+    front: frontUrl,
+    back: backUrl,
+    spine: spineUrl,
+  });
   const viewer = mode === "viewer";
   const keepCase = usesKeepCaseShell(platformKey);
   const shell = keepCase ? keepCasePlasticRecipe(platformKey) : CARDBOARD;

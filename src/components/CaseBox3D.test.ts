@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   boxDimensions,
+  caseFaceSources,
   caseShowsBack,
   caseTurnAfterTap,
   caseTurnToward,
@@ -113,5 +114,22 @@ describe("case turns", () => {
     expect(caseTurnToward(170, "back")).toBe(180);
     expect(caseTurnToward(20, "face")).toBe(0);
     expect(caseTurnToward(20, "back")).toBe(180);
+  });
+});
+
+describe("caseFaceSources", () => {
+  it("passe par le proxy les médias qui exigent des identifiants", () => {
+    const spine =
+      "https://neoclone.screenscraper.fr/api2/mediaJeu.php?systemeid=15&jeuid=5796&media=box-2D-side(fr)";
+    const faces = caseFaceSources({
+      front: "/uploads/front.png",
+      back: "https://cdn.example.org/back.jpg",
+      spine,
+    });
+    expect(faces.front).toBe("/uploads/front.png");
+    expect(faces.back).toBe("https://cdn.example.org/back.jpg");
+    expect(faces.spine).toBe(
+      `/api/media/remote?url=${encodeURIComponent(spine)}`,
+    );
   });
 });

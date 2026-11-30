@@ -32,7 +32,7 @@ import type {
 } from "@/types/metadataProvider";
 import type { StoreItemContext } from "@/core/enrich/media/prepareMetadataGallery";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
-import { coverModeIsPinned } from "@/core/collect/coverMode";
+import { coverModeIsPinned, parseCoverMode } from "@/core/collect/coverMode";
 
 export async function syncItemFieldsAfterMetadataStore(input: {
   itemId: string;
@@ -126,7 +126,13 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     if (shouldSyncItemCover) {
       await prisma.item.update({
         where: { id: itemId },
-        data: { imageUrl: visualCatalogMatchUrl ?? croppedImageUrl },
+        data: {
+          imageUrl: visualCatalogMatchUrl ?? croppedImageUrl,
+          // Écrite par le moteur : sans mode, l'horodatage la ferait passer
+          // pour un choix de l'utilisateur (isHonoredUserCoverPin) et
+          // bloquerait le classement (cartouche d'un jeu loose…).
+          ...(parseCoverMode(item.coverMode) ? {} : { coverMode: "auto" }),
+        },
       });
     }
   } else if (item && previousLocalCover && !item.imageUrl) {

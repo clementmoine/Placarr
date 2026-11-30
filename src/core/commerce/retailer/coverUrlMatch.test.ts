@@ -36,13 +36,19 @@ describe("isRetailerCoverUrlAlignedWithTitle", () => {
     ).toBe(false);
   });
 
-  it("rejects AchatMoinsCher marketplace logo assets", () => {
+  it("ne juge pas un nom de fichier opaque (identifiant, empreinte)", () => {
     expect(
       isRetailerCoverUrlAlignedWithTitle(
-        "https://www.achatmoinscher.com/img/M6.png",
-        "Outer Wilds Archaeologist Edition PS5",
+        "https://images.example.org/r2_c3f338dd-5f21-46c7-8919-f3e185fa1d7d.png",
+        "Let's Play: Pet Hospitals",
       ),
-    ).toBe(false);
+    ).toBe(true);
+    expect(
+      isRetailerCoverUrlAlignedWithTitle(
+        "https://cdn.example.org/6f4849d5bcf38701de45e381443bcb1276/1600.jpg",
+        "Let's Play: Pet Hospitals",
+      ),
+    ).toBe(true);
   });
 
   it("rejects a Sirènes cover slug for Black Stories Femmes Fatales", () => {

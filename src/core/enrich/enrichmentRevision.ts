@@ -11,8 +11,11 @@
  * 1 : révision initiale (cartouche LaunchBox rangée en support, titre collé
  *     LaunchBox, tranches ScreenScraper étroites, images servies par un script
  *     plus prises pour un autre produit).
+ * 2 : un nom de fichier opaque (`r2_c3f338dd-…`, empreinte, numéro) n'est
+ *     plus comparé au titre — la cartouche LaunchBox de Pet Hospitals était
+ *     jetée comme d'un autre produit.
  */
-export const ENRICHMENT_REVISION = 1;
+export const ENRICHMENT_REVISION = 2;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

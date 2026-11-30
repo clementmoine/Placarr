@@ -213,8 +213,18 @@ async function extractBestCover(
   // Sort candidates by score descending
   candidates.sort((a, b) => b.score - a.score);
 
-  // Deduplicate
-  const uniqueUrls = Array.from(new Set(candidates.map((c) => c.url)));
+  // Deduplicate. Les images d'interface du site (`/img/` : logos de
+  // marchands…) ne sont jamais une jaquette, d'où qu'elles viennent (image
+  // principale, og:image ou balise img).
+  const uniqueUrls = Array.from(
+    new Set(
+      candidates
+        .map((c) => c.url)
+        .filter(
+          (url) => !url.toLowerCase().includes("achatmoinscher.com/img/"),
+        ),
+    ),
+  );
 
   // Test top candidates with HTTP validation and title alignment.
   for (const url of uniqueUrls.slice(0, 8)) {

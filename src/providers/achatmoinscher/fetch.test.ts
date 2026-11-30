@@ -186,6 +186,24 @@ describe("fetchFromAchatMoinsCher", () => {
     expect(products[0]?.coverUrl).toBeNull();
   });
 
+  it("n'utilise jamais une image d'interface du site comme jaquette", async () => {
+    mockedPost.mockResolvedValue({ data: "491080872" } as never);
+    mockedGet.mockResolvedValue({
+      status: 200,
+      data: `
+        <h1>Outer Wilds Archaeologist Edition PS5</h1>
+        <meta property="og:image" content="https://www.achatmoinscher.com/img/M6.png" />
+        <div class="col-md-12 imgIco">
+          <img src="/img/M6.png" />
+        </div>
+      `,
+    } as never);
+    mockedHead.mockResolvedValue({ status: 200 } as never);
+
+    const products = await fetchFromAchatMoinsCher("5056635607447");
+    expect(products[0]?.coverUrl).toBeNull();
+  });
+
   it("rejette Sirènes quand Femmes Fatales est attendu", async () => {
     const wrongProductHtml = `
       <h1>Sirènes : femmes fatales</h1>

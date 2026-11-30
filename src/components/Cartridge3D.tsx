@@ -4,7 +4,13 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { SideTab } from "./FlippableCard";
 
-import { caseTurnToward, usePhysicalRotation, idleSway } from "./CaseBox3D";
+import {
+  caseTurnToward,
+  IDLE_RESUME_MS,
+  idleSway,
+  swayAmplitudeStep,
+  usePhysicalRotation,
+} from "./CaseBox3D";
 import { physicalPerspective } from "@/core/render/physicalPerspective";
 import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
 import { RemoteImage } from "./RemoteImage";
@@ -62,6 +68,7 @@ export function Cartridge3D({
   }, [frontFit]);
   const viewer = !onOpen;
   const rotation = usePhysicalRotation(viewer, onOpen);
+  const { dragPointerId, lastInteractAt } = rotation;
   const [webgl, setWebgl] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const shape = cartridgeShapes[platformKey ?? ""] ?? genericShape;
@@ -80,6 +87,9 @@ export function Cartridge3D({
       platformKey === "ds" || platformKey === "3ds" ? platformKey : null;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let previewTime = 0;
+    // Sur la fiche, le balancement est plein ; en vue agrandie il s'efface
+    // pendant qu'on tourne la cartouche et revient au repos, comme le boîtier.
+    let amplitude = viewer ? 0 : 1;
     let lastFrame = performance.now();
     let animation = 0;
     let uploaded = "";
@@ -95,18 +105,22 @@ export function Cartridge3D({
       ) {
         if (renderer.texture(image, fit.current)) uploaded = image.currentSrc;
       }
-      // Only the shelf preview sways. Inspection follows input exactly, even
-      // on the first frame after release or after a long pause between frames.
-      if (!viewer && !paused.current && !motion.matches) {
+      if (viewer) {
+        const idle =
+          dragPointerId.current === null &&
+          now - lastInteractAt.current > IDLE_RESUME_MS;
+        amplitude = swayAmplitudeStep(amplitude, idle);
+      }
+      if (!paused.current && !motion.matches) {
         previewTime += Math.min(now - lastFrame, 64) / 1000;
       }
       lastFrame = now;
-      const sway = idleSway(viewer || motion.matches ? 0 : previewTime);
-      button.style.setProperty("--idle-yaw", `${sway.yaw}deg`);
-      button.style.setProperty("--idle-pitch", `${sway.pitch}deg`);
+      const sway = idleSway(motion.matches ? 0 : previewTime);
+      button.style.setProperty("--idle-yaw", `${sway.yaw * amplitude}deg`);
+      button.style.setProperty("--idle-pitch", `${sway.pitch * amplitude}deg`);
       button.style.setProperty(
         "--cart-lift",
-        `${sway.lift * button.clientHeight}px`,
+        `${sway.lift * amplitude * button.clientHeight}px`,
       );
       if (renderer && surfacePose.current) {
         // Sample the same browser-interpolated Rx * Ry transform as the CSS box.
@@ -153,7 +167,15 @@ export function Cartridge3D({
       renderer?.dispose();
       setWebgl(false);
     };
-  }, [frontUrl, shape.depth, isCard, platformKey, viewer]);
+  }, [
+    frontUrl,
+    shape.depth,
+    isCard,
+    platformKey,
+    viewer,
+    dragPointerId,
+    lastInteractAt,
+  ]);
 
   const cartridge = (
     <button

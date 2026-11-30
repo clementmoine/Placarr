@@ -44,7 +44,7 @@ export function caseFaceSources(faces: {
 export const BOX_PITCH_LIMIT = 32;
 const DRAG_SENSITIVITY = 0.45;
 const KEY_STEP = 14;
-const IDLE_RESUME_MS = 2000;
+export const IDLE_RESUME_MS = 2000;
 const FLICK_WINDOW_MS = 60;
 const MOMENTUM_FRAMES = 12;
 const MOMENTUM_MAX = 540;
@@ -81,6 +81,15 @@ const SWAY_PITCH = 3;
 const SWAY_LIFT = 0.012;
 /** Per-frame easing of the sway amplitude — no jump when it starts or stops. */
 const SWAY_EASE = 0.05;
+
+/**
+ * Amplitude du balancement à l'image suivante : elle tend vers 1 au repos,
+ * vers 0 pendant qu'on manipule l'objet, sans à-coup. Partagée par tous les
+ * objets 3D (boîtier, cartouche) pour qu'ils vivent pareil en vue agrandie.
+ */
+export function swayAmplitudeStep(amplitude: number, idle: boolean): number {
+  return amplitude + ((idle ? 1 : 0) - amplitude) * SWAY_EASE;
+}
 /** Soft keep-case corner. */
 const KEEP_CASE_RADIUS_PX = 6;
 /** Cardboard retail boxes stay closer to square. */
@@ -361,7 +370,7 @@ export function CaseBox3D({
       const idle =
         dragPointerId.current === null &&
         now - lastInteractAt.current > IDLE_RESUME_MS;
-      amp += ((idle ? 1 : 0) - amp) * SWAY_EASE;
+      amp = swayAmplitudeStep(amp, idle);
       const sway = idleSway((now - startedAt) / 1000);
       const lift = sway.lift * heightRef.current * amp;
       el.style.transform = `translateY(${lift}px) rotateX(${sway.pitch * amp}deg) rotateY(${sway.yaw * amp}deg)`;

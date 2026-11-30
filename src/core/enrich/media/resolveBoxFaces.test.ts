@@ -5,7 +5,6 @@ import {
   cartridgeFaceFit,
   resolveCartridgeFace,
   resolveDiscFace,
-  resolveFlatSleeveFlip,
   resolveSpinelessCaseFaces,
 } from "./resolveBoxFaces";
 
@@ -23,83 +22,36 @@ describe("resolveBoxFaces", () => {
     });
   });
 
-  it("exposes a flat sleeve flip when only front + back exist (vinyl / LD)", () => {
+  it("recto + dos sans tranche donnent un objet 3D, pour tout support", () => {
     const faces = resolveBoxFaces([
       { type: "cover", role: "fr", url: "https://ex/front.jpg" },
       { type: "image", role: "back-fr", url: "https://ex/back.jpg" },
     ]);
-    expect(resolveFlatSleeveFlip(faces)).toEqual({
+    // Jeu en boîtier plastique, pochette de vinyle, CD : même règle.
+    expect(resolveSpinelessCaseFaces(faces)).toEqual({
       front: "https://ex/front.jpg",
       back: "https://ex/back.jpg",
     });
-  });
-
-  it("un jeu en boîtier plastique sans tranche reste un boîtier, pas une pochette", () => {
-    const faces = resolveBoxFaces([
-      { type: "cover", role: "eu", url: "https://ex/front.jpg" },
-      { type: "image", role: "back-eu", url: "https://ex/back.jpg" },
-    ]);
-    expect(resolveFlatSleeveFlip(faces, { platformKey: "ds" })).toBeNull();
     expect(
       resolveSpinelessCaseFaces(faces, {
-        platformKey: "ds",
         preferredFrontUrl: "https://ex/ranked.jpg",
       }),
     ).toEqual({ front: "https://ex/ranked.jpg", back: "https://ex/back.jpg" });
   });
 
-  it("pas de boîtier sans tranche hors boîtier plastique ni sans dos", () => {
-    const sleeve = resolveBoxFaces([
-      { type: "cover", role: "fr", url: "https://ex/front.jpg" },
-      { type: "image", role: "back-fr", url: "https://ex/back.jpg" },
-    ]);
-    expect(resolveSpinelessCaseFaces(sleeve, { platformKey: null })).toBeNull();
+  it("rien sans dos, rien quand la tranche existe déjà", () => {
     const frontOnly = resolveBoxFaces([
       { type: "cover", role: "eu", url: "https://ex/front.jpg" },
     ]);
-    expect(
-      resolveSpinelessCaseFaces(frontOnly, { platformKey: "ds" }),
-    ).toBeNull();
-  });
-
-  it("prefers the ranked cover as flat-sleeve face when provided", () => {
-    const faces = resolveBoxFaces([
-      { type: "cover", role: "fr", url: "https://ex/front-lddb.jpg" },
-      { type: "image", role: "back-fr", url: "https://ex/back.jpg" },
+    expect(resolveSpinelessCaseFaces(frontOnly)).toBeNull();
+    const scan = { flatCoverScansSource: true };
+    const complete = resolveBoxFaces([
+      { type: "cover", role: "fr", url: "https://ex/front.jpg", ...scan },
+      { type: "image", role: "back-fr", url: "https://ex/back.jpg", ...scan },
+      { type: "image", role: "spine-fr", url: "https://ex/spine.jpg", ...scan },
     ]);
-    expect(
-      resolveFlatSleeveFlip(faces, {
-        preferredFrontUrl: "https://ex/ranked-cdandlp.jpg",
-      }),
-    ).toEqual({
-      front: "https://ex/ranked-cdandlp.jpg",
-      back: "https://ex/back.jpg",
-    });
-  });
-
-  it("does not flat-flip when CaseBox3D already has a real spine", () => {
-    const faces = resolveBoxFaces([
-      {
-        type: "cover",
-        role: "fr",
-        url: "https://ex/front.jpg",
-        flatCoverScansSource: true,
-      },
-      {
-        type: "image",
-        role: "back-fr",
-        url: "https://ex/back.jpg",
-        flatCoverScansSource: true,
-      },
-      {
-        type: "image",
-        role: "spine-fr",
-        url: "https://ex/spine.jpg",
-        flatCoverScansSource: true,
-      },
-    ]);
-    expect(faces.complete).toBe(true);
-    expect(resolveFlatSleeveFlip(faces)).toBeNull();
+    expect(complete.complete).toBe(true);
+    expect(resolveSpinelessCaseFaces(complete)).toBeNull();
   });
 
   it("completes when ScreenScraper-style front/back/spine are present", () => {

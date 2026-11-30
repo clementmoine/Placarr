@@ -183,6 +183,39 @@ describe("buildLaunchBoxAttachments", () => {
     expect(attachments.some((entry) => entry.type === "screenshot")).toBe(true);
   });
 
+  it("range la cartouche (« Cart - Front ») avec les supports, pas avec les jaquettes", () => {
+    const attachments = buildLaunchBoxAttachments([
+      {
+        databaseId: 1,
+        fileName: "box-eu.jpg",
+        type: "Box - Front",
+        region: "Europe",
+      },
+      {
+        databaseId: 1,
+        fileName: "cart-eu.png",
+        type: "Cart - Front",
+        region: "Europe",
+      },
+    ]);
+
+    expect(attachments).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "cover",
+          url: "https://images.launchbox-app.com/box-eu.jpg",
+          role: "eu",
+        }),
+        expect.objectContaining({
+          type: "image",
+          title: "Cart - Front",
+          url: "https://images.launchbox-app.com/cart-eu.png",
+          role: "disc-eu",
+        }),
+      ]),
+    );
+  });
+
   it("tags box backs, spines and discs explicitly per region", () => {
     const attachments = buildLaunchBoxAttachments([
       {

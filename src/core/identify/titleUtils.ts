@@ -682,7 +682,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v54: un titre complet donné à l'identique par plusieurs sources, qui
 //      prolonge le nom demandé sans suite concurrente, devient un nom
 //      d'alignement (sous-titre non saisi : « Alexandra Ledermann 2 »).
-export const BARCODE_CACHE_VERSION = "canonical-v54";
+// v55: résidu bilatéral dont les deux têtes divergent (seul un mot de queue
+// commun : « Cats Academy » / « Beauty Academy ») → rejet, plus d'incertain.
+export const BARCODE_CACHE_VERSION = "canonical-v55";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

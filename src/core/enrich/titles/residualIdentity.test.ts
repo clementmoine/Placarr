@@ -133,6 +133,16 @@ describe("residualIdentityMatch", () => {
     expect(result.reasons).toContain("bilateral_unexplained");
   });
 
+  it("rejette deux titres qui ne partagent qu'un mot de queue, tête différente (Cats / Beauty Academy)", () => {
+    const result = residualIdentityMatch({
+      requestTitles: ["Cats Academy"],
+      candidateTitles: ["Beauty Academy"],
+      shelfType: "games",
+    });
+    expect(result.decision).toBe("reject");
+    expect(result.reasons).toContain("lead_identity_diverges");
+  });
+
   it("sous-titre album avec volume matché → uncertain (pas reject)", () => {
     const result = residualIdentityMatch({
       requestTitles: ["Dragon Ball n°01"],
@@ -172,6 +182,19 @@ describe("isMetadataTitleAligned via residual", () => {
         { title: "Dragon Ball, tome 2" },
         ["Dragon Ball Z - Tome 2"],
         0.58,
+      ),
+    ).toBe(false);
+  });
+
+  it("n'aligne pas Beauty Academy sur une demande Cats Academy", () => {
+    expect(
+      isMetadataTitleAligned(
+        { title: "Beauty Academy" },
+        ["Cats Academy"],
+        0.58,
+        {
+          shelfType: "games",
+        },
       ),
     ).toBe(false);
   });

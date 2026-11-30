@@ -27,6 +27,7 @@ describe("presentItemFromStorage identity gates (golden)", () => {
         sourceType: "hardware",
         sourceQuery: "",
         lastFetched: new Date("2026-01-01T00:00:00.000Z"),
+        enrichmentRevision: null,
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
         updatedAt: new Date("2026-01-01T00:00:00.000Z"),
         attachments: [
@@ -123,6 +124,7 @@ describe("presentItemFromStorage identity gates (golden)", () => {
         sourceType: "hardware",
         sourceQuery: "",
         lastFetched: new Date("2026-01-01T00:00:00.000Z"),
+        enrichmentRevision: null,
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
         updatedAt: new Date("2026-01-01T00:00:00.000Z"),
         // Cover already persisted at price-offer write — list present has no

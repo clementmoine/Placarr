@@ -341,6 +341,7 @@ describe("formatMetadataFromStorage attachment traits", () => {
       sourceType: "musics",
       sourceQuery: "",
       lastFetched: new Date("2026-06-01T00:00:00.000Z"),
+      enrichmentRevision: null,
       createdAt: new Date("2026-06-01T00:00:00.000Z"),
       updatedAt: new Date("2026-06-01T00:00:00.000Z"),
       attachments: [
@@ -402,6 +403,7 @@ describe("formatMetadataFromStorage fact traits", () => {
       sourceType: "boardgames",
       sourceQuery: "",
       lastFetched: new Date("2026-06-01T00:00:00.000Z"),
+      enrichmentRevision: null,
       createdAt: new Date("2026-06-01T00:00:00.000Z"),
       updatedAt: new Date("2026-06-01T00:00:00.000Z"),
       attachments: [],

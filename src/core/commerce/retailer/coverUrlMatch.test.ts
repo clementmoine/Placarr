@@ -12,6 +12,21 @@ describe("isRetailerCoverUrlAlignedWithTitle", () => {
     ).toBe(true);
   });
 
+  it("ne juge pas une image servie par un script : le nom ne dit rien du produit", () => {
+    expect(
+      isRetailerCoverUrlAlignedWithTitle(
+        "https://media.example.org/api/mediaJeu.php?gameid=86670&media=box-2D(fr)",
+        "Alexandra Ledermann 2",
+      ),
+    ).toBe(true);
+    expect(
+      isRetailerCoverUrlAlignedWithTitle(
+        "https://shop.example.org/image.aspx?sku=123",
+        "Alexandra Ledermann 2",
+      ),
+    ).toBe(true);
+  });
+
   it("rejects a cover filename for a different game", () => {
     expect(
       isRetailerCoverUrlAlignedWithTitle(

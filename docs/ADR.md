@@ -711,3 +711,39 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   (contraire à la cécité et au « pas de liste globale ») ; garder les alias
   curés comme vérité (ils se périment et l'un d'eux était faux) ; lire
   `/api/series` de PokéCardex (403, on ne force pas).
+
+## ADR-030 — Un correctif d'enrichissement s'applique à toutes les fiches
+
+- **Date** : 2026-11-30
+- **Statut** : Accepté
+- **Contexte** : une fiche garde ce que son dernier enrichissement a
+  enregistré. Corriger une règle (cartouche LaunchBox rangée en support, titre
+  collé « MySims », tranche ScreenScraper de 3 Ko, images servies par
+  `mediaJeu.php` prises pour un autre produit) ne changeait que les fiches
+  rafraîchies à la main ensuite : Pet Hospitals ou Les Sims 2 : Animaux
+  restaient sans cartouche alors que le code savait la trouver. Rafraîchir
+  ou corriger en base au cas par cas est éphémère et ne passe pas à l'échelle.
+- **Décision** :
+  1. `ENRICHMENT_REVISION` (`src/core/enrich/enrichmentRevision.ts`) numérote
+     les règles d'enrichissement ; on l'incrémente, avec une ligne de
+     journal, dès qu'un changement modifie ce qu'un enrichissement enregistre.
+  2. Chaque enregistrement de fiche écrit sa révision
+     (`Metadata.enrichmentRevision`).
+  3. Le worker qui traite `metadataRefresh` balaie les fiches d'une révision
+     plus ancienne (ou nulle) et les rafraîchit comme le bouton
+     « Rafraîchir » : choix de l'utilisateur gardés, rien de réinitialisé,
+     image affichée conservée jusqu'au nouvel enregistrement. Lots de 5 toutes
+     les 5 min, seulement quand aucun rafraîchissement n'attend
+     (`PLACARR_ENRICHMENT_SWEEP`, `PLACARR_ENRICHMENT_SWEEP_MS`).
+- **Conséquences** : un correctif de règle + une incrémentation suffisent ;
+  toute la collection suit, sans script ni retouche en base. Les caches de
+  provider gardent leur propre version (ScreenScraper `v5`, codes-barres
+  `BARCODE_CACHE_VERSION`) : les incrémenter avec la révision quand leur
+  sortie change, sinon le balayage relirait l'ancien résultat. Coût : environ
+  60 fiches à l'heure, la collection entière en une à deux journées après une
+  incrémentation.
+- **Alternatives écartées** : réinitialiser les fiches (perd les choix et
+  l'historique des sources) ; corriger les lignes en base (éphémère, à refaire
+  à chaque règle) ; rafraîchir toute la collection d'un coup (sature la file
+  et les quotas des sources).
+

@@ -30,8 +30,12 @@ import {
   releaseRunningJobsForWorker,
   resolveWorkerKinds,
   INTERACTIVE_WORKER_KINDS,
+  BACKGROUND_WORK_KIND,
   type BackgroundWorkKind,
 } from "../src/core/collect/jobs/workQueue";
+
+const BACKGROUND_WORK_KIND_METADATA_REFRESH =
+  BACKGROUND_WORK_KIND.metadataRefresh;
 import {
   abandonBackgroundWorkJob,
   isBackgroundWorkAbandonedError,
@@ -290,6 +294,16 @@ async function main(): Promise<void> {
     const { startCatalogueAutoSyncLoop } =
       await import("../src/lib/admin/catalogueAutoSync");
     startCatalogueAutoSyncLoop();
+  }
+
+  // Fiches produites par des règles d'enrichissement plus anciennes : le
+  // worker qui traite les rafraîchissements les reprend de lui-même.
+  const runsMetadataRefresh =
+    !claimKinds || claimKinds.includes(BACKGROUND_WORK_KIND_METADATA_REFRESH);
+  if (runsMetadataRefresh) {
+    const { startEnrichmentRevisionSweepLoop } =
+      await import("../src/core/collect/jobs/enrichmentRevisionSweep");
+    startEnrichmentRevisionSweepLoop();
   }
 
   let shuttingDown: Promise<void> | null = null;

@@ -1,3 +1,4 @@
+import { ENRICHMENT_REVISION } from "@/core/enrich/enrichmentRevision";
 import {
   Attachment,
   Author,
@@ -240,6 +241,7 @@ export async function storeMetadata(
     imageUrl: croppedImageUrl,
     heroImageUrl,
     lastFetched: now,
+    enrichmentRevision: ENRICHMENT_REVISION,
     updatedAt: now,
   };
 

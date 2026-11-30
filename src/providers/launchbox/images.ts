@@ -24,7 +24,6 @@ const REGION_PRIORITY = [
 const COVER_TYPE_PRIORITY = [
   "Box - Front",
   "Box - Front - Reconstructed",
-  "Cart - Front",
   "Fanart - Box - Front",
   "Box - 3D",
   "Square",
@@ -50,7 +49,9 @@ const BACK_TYPE_PRIORITY = [
 
 const SPINE_TYPE_PRIORITY = ["Box - Spine"];
 
-const DISC_TYPE_PRIORITY = ["Disc", "Fanart - Disc"];
+// « Cart - Front » : la cartouche elle-même, un support comme le disque
+// (rôle `disc-<région>`), pas une jaquette — le classement loose s'y fie.
+const DISC_TYPE_PRIORITY = ["Disc", "Cart - Front", "Fanart - Disc"];
 
 const HANDLED_IMAGE_TYPES = new Set([
   ...COVER_TYPE_PRIORITY,

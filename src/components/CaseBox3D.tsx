@@ -31,12 +31,12 @@ import { cn } from "@/lib/shared/utils";
 export function caseFaceSources(faces: {
   front: string;
   back: string;
-  spine: string;
-}): { front: string; back: string; spine: string } {
+  spine?: string | null;
+}): { front: string; back: string; spine: string | null } {
   return {
     front: remoteImageDisplaySrc(faces.front),
     back: remoteImageDisplaySrc(faces.back),
-    spine: remoteImageDisplaySrc(faces.spine),
+    spine: faces.spine ? remoteImageDisplaySrc(faces.spine) : null,
   };
 }
 
@@ -190,7 +190,8 @@ export function boxDimensions(
 export type CaseBox3DProps = {
   front: string;
   back: string;
-  spine: string;
+  /** Absente : tranche de plastique nue (aucune source ne la fournit). */
+  spine?: string | null;
   alt?: string;
   /** Video-game platform key → keep-case plastic tint (PS2 blue, Switch red…). */
   platformKey?: string | null;
@@ -588,17 +589,19 @@ export function CaseBox3D({
 
   const spineArt = (opts?: { measure?: boolean }) => (
     <div style={spineInsertFrame()}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
-      <img
-        ref={opts?.measure ? spineImgRef : undefined}
-        src={spine}
-        alt=""
-        draggable={false}
-        className={artClass}
-        onLoad={
-          opts?.measure ? (e) => measureSpine(e.currentTarget) : undefined
-        }
-      />
+      {spine ? (
+        // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
+        <img
+          ref={opts?.measure ? spineImgRef : undefined}
+          src={spine}
+          alt=""
+          draggable={false}
+          className={artClass}
+          onLoad={
+            opts?.measure ? (e) => measureSpine(e.currentTarget) : undefined
+          }
+        />
+      ) : null}
     </div>
   );
 

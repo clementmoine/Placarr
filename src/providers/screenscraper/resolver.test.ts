@@ -139,6 +139,33 @@ describe("isScreenScraperPlaceholderMedia", () => {
     ).toBe(false);
   });
 
+  it("garde une vraie tranche étroite de 3 à 4 Ko, écarte les dos vides", () => {
+    // Tranches réelles observées (empreintes uniques) : 2963 à 3827 octets.
+    expect(
+      isScreenScraperPlaceholderMedia({
+        type: "box-2D-side",
+        region: "eu",
+        url: "x",
+        size: "3579",
+      }),
+    ).toBe(false);
+    // Dos vides partagés par des dizaines de jeux : 1996 et 323 octets.
+    expect(
+      isScreenScraperPlaceholderMedia({
+        type: "box-2D-back",
+        url: "x",
+        size: "1996",
+      }),
+    ).toBe(true);
+    expect(
+      isScreenScraperPlaceholderMedia({
+        type: "box-2D-side",
+        url: "x",
+        size: "323",
+      }),
+    ).toBe(true);
+  });
+
   it("keeps media with no size info (cannot judge → never dropped)", () => {
     expect(isScreenScraperPlaceholderMedia({ type: "box-2D", url: "x" })).toBe(
       false,

@@ -10,16 +10,26 @@ export interface SSMedia {
 
 // ScreenScraper lists media it doesn't really have and serves a tiny solid
 // "no image" placeholder for them (observed at 2742 bytes, e.g. box-2D-back(jp)
-// on jeuid 14825). Real box art is always far larger (the smallest legitimate
-// spine/side seen is ~8.7 KB), so a small `size` is a reliable, download-free
-// signal to drop these before they reach the gallery or cover picker.
+// on jeuid 14825; 1996 and 323 bytes for backs shared, same hash, by dozens of
+// games). Real box art is far larger, so a small `size` is a reliable,
+// download-free signal to drop these before they reach the gallery or cover
+// picker.
 const SS_PLACEHOLDER_MAX_SIZE_BYTES = 4096;
+// Une tranche est une bande étroite (~1/8 de la surface d'une face) : les
+// vraies pèsent dès ~3 Ko (2963 à 3827 octets observés, empreintes uniques).
+// Seuil réduit d'autant ; une image vide reste bien en dessous.
+const SS_SIDE_PLACEHOLDER_MAX_SIZE_BYTES = 1024;
+
+function isSideMediaType(type: string): boolean {
+  return /(^|-)side$/i.test(type);
+}
 
 export function isScreenScraperPlaceholderMedia(media: SSMedia): boolean {
   const size = Number(media.size);
-  return (
-    Number.isFinite(size) && size > 0 && size < SS_PLACEHOLDER_MAX_SIZE_BYTES
-  );
+  const max = isSideMediaType(media.type)
+    ? SS_SIDE_PLACEHOLDER_MAX_SIZE_BYTES
+    : SS_PLACEHOLDER_MAX_SIZE_BYTES;
+  return Number.isFinite(size) && size > 0 && size < max;
 }
 
 /**

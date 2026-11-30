@@ -34,8 +34,9 @@ function normalizeLookupPart(value?: string | null): string {
 
 // Bump when the resolver's output shape changes so stale cached results are
 // re-resolved instead of served. v4: reject lookups cached without gallery
-// images (poisoned Alan Wake / empty-media entries).
-const SCREENSCRAPER_LOOKUP_CACHE_VERSION = "v4";
+// images (poisoned Alan Wake / empty-media entries). v5: les tranches
+// étroites de 1 à 4 Ko ne sont plus prises pour des images vides.
+const SCREENSCRAPER_LOOKUP_CACHE_VERSION = "v5";
 
 export function buildScreenScraperLookupKey(
   name: string,

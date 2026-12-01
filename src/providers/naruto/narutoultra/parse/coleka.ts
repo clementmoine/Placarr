@@ -6,6 +6,7 @@
  */
 
 import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
+import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 export const COLEKA_ULTRA_ORIGIN = "https://www.coleka.com";
 export const COLEKA_ULTRA_LISTING_PATH =
   "/en/trading-cards/panini-cards/naruto-ultra-challenge_r18770";
@@ -28,22 +29,6 @@ export type ColekaUltraParse = {
   cards: ColekaUltraCard[];
   rejected: { ref: string; name: string; reason: string }[];
 };
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
-      String.fromCharCode(Number.parseInt(n, 16)),
-    )
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** `Ref. 001` → `0001` ; hors 1–100 → null. */
 export function parseColekaUltraRef(raw: string): {

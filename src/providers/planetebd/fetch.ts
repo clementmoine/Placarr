@@ -18,6 +18,7 @@ import {
   readPlanetebdSearchEvidence,
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import { metaContent } from "@/providers/shared/jsonLdHtml";
 
 const PLANETEBD_BASE_URL = "https://www.planetebd.com";
 const PLANETEBD_HEADERS = {
@@ -71,21 +72,6 @@ function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function metaContent(html: string, property: string): string | undefined {
-  const re = new RegExp(
-    `<meta[^>]+(?:property|name)=["']${property}["'][^>]+content=["']([^"']+)["']`,
-    "i",
-  );
-  const match = html.match(re);
-  if (match?.[1]) return cleanText(decodeHTMLEntities(match[1]));
-  const re2 = new RegExp(
-    `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${property}["']`,
-    "i",
-  );
-  const match2 = html.match(re2);
-  return match2?.[1] ? cleanText(decodeHTMLEntities(match2[1])) : undefined;
 }
 
 function cleanSearchTitle(raw: string): string {

@@ -3,6 +3,7 @@
  * printKey (set + collector number), not by EAN.
  */
 import { parsePrintKey, type PrintIdentity } from "@/core/identify/printKey";
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 
 const BASE_URL = "https://www.play-in.com";
 const LORCANA_GAME = "lorcana";
@@ -51,17 +52,6 @@ const PLAYIN_SET_SLUG_TO_CODE: Record<string, string> = {
   // Observed on « Invasion Épineuse ! Chapitre 13 » (Belle 132).
   aov: "13",
 };
-
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
-}
 
 export function playInCardSearchUrl(query: string): string {
   const params = new URLSearchParams({

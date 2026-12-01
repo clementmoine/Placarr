@@ -20,6 +20,7 @@ import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresho
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
+import { responseBodyText as decodeHtml } from "@/lib/http/bodyText";
 
 const NAUTILJON_BASE = "https://www.nautiljon.com";
 
@@ -80,18 +81,6 @@ function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function decodeHtml(data: unknown): string {
-  if (typeof data === "string") return data;
-  if (Buffer.isBuffer(data)) return data.toString("utf8");
-  if (data instanceof ArrayBuffer) return Buffer.from(data).toString("utf8");
-  if (ArrayBuffer.isView(data)) {
-    return Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString(
-      "utf8",
-    );
-  }
-  return String(data || "");
 }
 
 function parseEuroCents(raw?: string | null): number | undefined {

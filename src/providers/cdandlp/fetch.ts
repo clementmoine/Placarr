@@ -16,6 +16,7 @@ import {
   type CdandlpListing,
   type CdandlpSearchHit,
 } from "./parse";
+import { responseBodyText as decodeHtml } from "@/lib/http/bodyText";
 
 const CDANDLP_ORIGIN = "https://www.cdandlp.com";
 
@@ -26,18 +27,6 @@ const CDANDLP_HEADERS = {
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
   "Accept-Language": "en-US,en;q=0.9,fr;q=0.8",
 };
-
-function decodeHtml(data: unknown): string {
-  if (typeof data === "string") return data;
-  if (Buffer.isBuffer(data)) return data.toString("utf8");
-  if (data instanceof ArrayBuffer) return Buffer.from(data).toString("utf8");
-  if (ArrayBuffer.isView(data)) {
-    return Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString(
-      "utf8",
-    );
-  }
-  return String(data || "");
-}
 
 async function fetchCdandlpHtml(
   url: string,

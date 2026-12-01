@@ -18,6 +18,7 @@ import {
 import type { ICollectMetadata } from "./types";
 
 import { icollectCoverRegionFromAgeRating } from "./imageLabels";
+import { parseJsonLdBlocks, schemaTypes } from "@/providers/shared/jsonLdHtml";
 
 /**
  * Chemin frais (enregistrement / rejeu des fixtures code-barres) : on ne lit
@@ -82,32 +83,6 @@ function cleanText(value?: string | null): string | undefined {
     .replace(/\s+/g, " ")
     .trim();
   return text || undefined;
-}
-
-type JsonLdSchema = Record<string, unknown>;
-
-function parseJsonLdBlocks(html: string): JsonLdSchema[] {
-  const blocks: JsonLdSchema[] = [];
-  for (const match of html.matchAll(
-    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  )) {
-    try {
-      const parsed = JSON.parse(decodeHTMLEntities(match[1].trim()));
-      if (Array.isArray(parsed)) blocks.push(...parsed);
-      else if (parsed && typeof parsed === "object") {
-        if (Array.isArray(parsed["@graph"])) blocks.push(...parsed["@graph"]);
-        else blocks.push(parsed);
-      }
-    } catch {
-      // Ignore malformed schema snippets.
-    }
-  }
-  return blocks;
-}
-
-function schemaTypes(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  return value ? [String(value)] : [];
 }
 
 function readAdditionalProperty(

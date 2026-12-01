@@ -18,6 +18,13 @@ import {
   readVivlioSearchEvidence,
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import {
+  parseJsonLdBlocks,
+  schemaTypes,
+  schemaNames,
+  firstSchemaStringValue as firstName,
+  type JsonLdSchema as JsonLd,
+} from "@/providers/shared/jsonLdHtml";
 
 const VIVLIO_BASE_URL = "https://shop.vivlio.com";
 const VIVLIO_HEADERS = {
@@ -53,8 +60,6 @@ export type VivlioProduct = {
   currency?: string;
 };
 
-type JsonLd = Record<string, unknown>;
-
 function cleanText(value?: string | null): string | undefined {
   if (!value) return undefined;
   const text = decodeHTMLEntities(String(value))
@@ -76,49 +81,6 @@ function absoluteUrl(pathOrUrl?: string | null): string | undefined {
 export function vivlioSearchUrl(query: string): string {
   const params = new URLSearchParams({ search: query.trim() });
   return `${VIVLIO_BASE_URL}/search?${params.toString()}`;
-}
-
-function parseJsonLdBlocks(html: string): JsonLd[] {
-  const blocks: JsonLd[] = [];
-  for (const match of html.matchAll(
-    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  )) {
-    try {
-      const parsed = JSON.parse(decodeHTMLEntities(match[1].trim()));
-      if (Array.isArray(parsed)) blocks.push(...parsed);
-      else if (parsed && typeof parsed === "object") blocks.push(parsed);
-    } catch {
-      // ignore
-    }
-  }
-  return blocks;
-}
-
-function schemaTypes(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  return value ? [String(value)] : [];
-}
-
-function firstName(value: unknown): string | undefined {
-  if (typeof value === "string") return cleanText(value);
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const name = firstName(item);
-      if (name) return name;
-    }
-  }
-  if (value && typeof value === "object") {
-    const record = value as JsonLd;
-    return firstName(record.name || record.value);
-  }
-  return undefined;
-}
-
-function schemaNames(value: unknown): string[] {
-  const raw = Array.isArray(value) ? value : value ? [value] : [];
-  return Array.from(
-    new Set(raw.map(firstName).filter((name): name is string => Boolean(name))),
-  );
 }
 
 function parseEuroCents(value: unknown): number | undefined {

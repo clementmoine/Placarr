@@ -9,6 +9,7 @@ import {
   colekaListingTemplate,
 } from "@/providers/shared/coleka/listingItems";
 import { parseBleachScbPrinted } from "../printKey";
+import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 
 export const COLEKA_BLEACH_ORIGIN = "https://www.coleka.com";
 export const COLEKA_BLEACH_S1_LISTING_PATH =
@@ -31,26 +32,6 @@ export type ColekaBleachParse = {
   cards: ColekaBleachCard[];
   rejected: { name: string; reason: string }[];
 };
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
-      String.fromCharCode(Number.parseInt(n, 16)),
-    )
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&ocirc;/gi, "ô")
-    .replace(/&ucirc;/gi, "û")
-    .replace(/&eacute;/gi, "é")
-    .replace(/&egrave;/gi, "è")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Thumb `_250x250.webp` → full CDN face. */
 export function colekaBleachFaceUrl(thumbUrl: string): string {

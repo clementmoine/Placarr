@@ -5,6 +5,7 @@
  * Complément CDN : `data/leclerc/sources/coleka-cdn-faces.json` (index Bing → thumbs.coleka.com).
  */
 import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
+import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 
 export const COLEKA_LECLERC_ORIGIN = "https://www.coleka.com";
 export const COLEKA_LECLERC_LANG = "fr";
@@ -99,22 +100,6 @@ export type ColekaLeclercParse = {
   cards: ColekaLeclercCard[];
   rejected: { name: string; reason: string }[];
 };
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
-      String.fromCharCode(Number.parseInt(n, 16)),
-    )
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Thumb `_250x250.webp` → full CDN face. */
 export function colekaLeclercFaceUrl(thumbUrl: string): string {

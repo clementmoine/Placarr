@@ -15,9 +15,8 @@ import {
   absoluteUrlFromBase,
   cleanHtmlText,
   firstSchemaStringValue,
-  type JsonLdSchema,
-  parseJsonLdBlocks,
-  schemaTypes,
+  schemaNames,
+  schemaOfType as bookSchema,
 } from "@/providers/shared/jsonLdHtml";
 
 import {
@@ -54,17 +53,6 @@ export function furetSearchUrl(query: string): string {
   return `${FURET_BASE_URL}/rechercher/result?${params.toString()}`;
 }
 
-function schemaNames(value: unknown): string[] {
-  const raw = Array.isArray(value) ? value : value ? [value] : [];
-  return Array.from(
-    new Set(
-      raw
-        .map(firstSchemaStringValue)
-        .filter((name): name is string => Boolean(name)),
-    ),
-  );
-}
-
 function parseEuroCents(value?: string | number | null): number | undefined {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {
     return Math.round(value * 100);
@@ -93,15 +81,6 @@ export function furetAttributeValue(
 function barcodeFromProductUrl(url: string): string | undefined {
   const match = url.match(/-(\d{10,13})(?:_[A-Z0-9]+)*\.html(?:[?#]|$)/i);
   return normalizeProductBarcode(match?.[1]) || undefined;
-}
-
-function bookSchema(html: string): JsonLdSchema | undefined {
-  return parseJsonLdBlocks(html).find((schema) => {
-    const types = schemaTypes(schema?.["@type"]).map((type) =>
-      type.toLowerCase(),
-    );
-    return types.includes("book") || types.includes("product");
-  });
 }
 
 export function parseFuretSearchHits(html: string): FuretSearchHit[] {

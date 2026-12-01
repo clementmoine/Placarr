@@ -42,6 +42,7 @@ import {
 } from "../parse/catalogues";
 import type { MangaNewsChecklistLine } from "../parse/catalogues";
 import { downloadRaw, runPool } from "../scrape/scrapeCards";
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 
 /**
  * Resolve FR titles/rarities from cached Manga-News deck HTML → print_titles rows.
@@ -212,28 +213,6 @@ function stripHtml(raw: string): string {
     .replace(/&nbsp;/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&agrave;/gi, "à")
-    .replace(/&acirc;/gi, "â")
-    .replace(/&eacute;/gi, "é")
-    .replace(/&egrave;/gi, "è")
-    .replace(/&ecirc;/gi, "ê")
-    .replace(/&icirc;/gi, "î")
-    .replace(/&ocirc;/gi, "ô")
-    .replace(/&ugrave;/gi, "ù")
-    .replace(/&ucirc;/gi, "û")
-    .replace(/&ccedil;/gi, "ç")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&apos;/gi, "'")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&oeuml;|&ouml;/gi, "ö")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 }
 
 function cleanName(name: string): string {

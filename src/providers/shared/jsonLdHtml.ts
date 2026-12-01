@@ -41,7 +41,11 @@ export function parseJsonLdBlocks(html: string): JsonLdSchema[] {
     try {
       const parsed = JSON.parse(decodeHTMLEntities(match[1].trim()));
       if (Array.isArray(parsed)) blocks.push(...parsed);
-      else if (parsed && typeof parsed === "object") blocks.push(parsed);
+      else if (parsed && typeof parsed === "object") {
+        // `@graph` : plusieurs entités dans un seul bloc (WordPress, Yoast…).
+        if (Array.isArray(parsed["@graph"])) blocks.push(...parsed["@graph"]);
+        else blocks.push(parsed);
+      }
     } catch {
       // Ignore malformed schema snippets.
     }
@@ -67,8 +71,69 @@ export function firstSchemaStringValue(value: unknown): string | undefined {
     return (
       firstSchemaStringValue(record.name) ||
       firstSchemaStringValue(record.title) ||
+      firstSchemaStringValue(record.value) ||
+      firstSchemaStringValue(record.text) ||
       firstSchemaStringValue(record["@value"])
     );
+  }
+  return undefined;
+}
+
+/** Noms distincts d'une valeur schema.org (auteur, éditeur… simple ou liste). */
+export function schemaNames(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : value ? [value] : [];
+  return Array.from(
+    new Set(
+      raw
+        .map(firstSchemaStringValue)
+        .filter((name): name is string => Boolean(name)),
+    ),
+  );
+}
+
+/** Premier bloc JSON-LD dont le `@type` est l'un de ceux demandés. */
+export function schemaOfType(
+  html: string,
+  types: readonly string[] = ["book", "product"],
+): JsonLdSchema | undefined {
+  const wanted = types.map((type) => type.toLowerCase());
+  return parseJsonLdBlocks(html).find((schema) =>
+    schemaTypes(schema?.["@type"]).some((type) =>
+      wanted.includes(type.toLowerCase()),
+    ),
+  );
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Valeur d'un attribut dans une balise (guillemets doubles, simples ou nus). */
+export function htmlAttribute(tag: string, name: string): string | undefined {
+  const match = tag.match(
+    new RegExp(
+      `\\b${escapeRegExp(name)}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
+      "i",
+    ),
+  );
+  return match?.[1] ?? match?.[2] ?? match?.[3];
+}
+
+/**
+ * Contenu d'une balise `<meta>` repérée par `property`, `name` ou `itemprop`
+ * (insensible à la casse), entités décodées, espaces regroupés. Lit les
+ * attributs un par un : une apostrophe dans le contenu (« l'appel ») ne
+ * coupe pas la valeur.
+ */
+export function metaContent(html: string, key: string): string | undefined {
+  const wanted = key.toLowerCase();
+  for (const tag of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const keys = ["property", "name", "itemprop"].map((attr) =>
+      htmlAttribute(tag[0], attr)?.toLowerCase(),
+    );
+    if (!keys.includes(wanted)) continue;
+    const content = cleanHtmlText(htmlAttribute(tag[0], "content"));
+    if (content) return content;
   }
   return undefined;
 }

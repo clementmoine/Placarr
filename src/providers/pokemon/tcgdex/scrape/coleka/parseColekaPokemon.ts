@@ -6,6 +6,7 @@ import {
   colekaFullFaceUrl,
 } from "@/providers/naruto/narutocarddass/parse/coleka";
 import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
+import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 
 export { COLEKA_ORIGIN, colekaFullFaceUrl };
 
@@ -18,17 +19,6 @@ export type ColekaPokemonMcdoCard = {
   thumbUrl: string;
   faceUrl: string;
 };
-
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .trim();
-}
 
 /** `004/015` or `4/15` → localId `4` (TCGdex style, unpadded). */
 export function colekaMcdoLocalId(printed: string): string | null {

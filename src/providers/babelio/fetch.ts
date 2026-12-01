@@ -23,6 +23,7 @@ import {
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { foldDiacritics } from "@/lib/text/fold";
+import { metaContent } from "@/providers/shared/jsonLdHtml";
 
 const BABELIO_BASE_URL = "https://www.babelio.com";
 const BABELIO_SEARCH_URL = `${BABELIO_BASE_URL}/aj_recherche.php`;
@@ -224,21 +225,6 @@ function mergeBabelioHits(...groups: BabelioSearchHit[][]): BabelioSearchHit[] {
     }
   }
   return merged;
-}
-
-function metaContent(html: string, property: string): string | undefined {
-  const re = new RegExp(
-    `<meta[^>]+(?:property|name)=["']${property}["'][^>]+content=["']([^"']+)["']`,
-    "i",
-  );
-  const match = html.match(re);
-  if (match?.[1]) return cleanText(decodeHTMLEntities(match[1]));
-  const re2 = new RegExp(
-    `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${property}["']`,
-    "i",
-  );
-  const match2 = html.match(re2);
-  return match2?.[1] ? cleanText(decodeHTMLEntities(match2[1])) : undefined;
 }
 
 function extractItempropText(html: string, prop: string): string | undefined {

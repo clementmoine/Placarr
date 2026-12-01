@@ -7,6 +7,7 @@ import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
 import { STORM3_SET } from "./marketplace";
 import { narutoDiskCardId } from "../identity";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 
 const ledger = readNarutoCarddassSyncedSource("coleka-s6-it.json");
 const colekaUsPromos = readNarutoCarddassSyncedSource("coleka-us-promos.json");
@@ -15,22 +16,6 @@ const coleka = readNarutoCarddassSyncedSource("coleka.json");
 // ─── shared helpers ─────────────────────────────────────────────────────
 
 const NO_IMAGE_RE = /\/css\/assets\/default\/no-image/i;
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
-      String.fromCharCode(Number.parseInt(n, 16)),
-    )
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 // ─── parseColekaCarddassFr ──────────────────────────────────────────────────────────
 

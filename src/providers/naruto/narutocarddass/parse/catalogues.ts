@@ -25,6 +25,7 @@ import fansetEnTitles from "../curated/sources/fanset-en-titles.json";
 import tcdbLedger from "../curated/sources/tcdb-en-ccg.json";
 import path from "node:path";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -138,15 +139,6 @@ export function normalizeGoatValue(value: string | null): string | null {
     "holo foil": "Holo Foil",
   };
   return canon[key] ?? trimmed;
-}
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
 }
 
 export function parseGoatProductName(raw: string): GoatCatalogueRow | null {

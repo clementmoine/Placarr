@@ -12,6 +12,7 @@ import {
   type JsonLdSchema,
   parseJsonLdBlocks,
   schemaTypes,
+  schemaNames,
 } from "@/providers/shared/jsonLdHtml";
 
 import {
@@ -47,17 +48,6 @@ export type GibertProduct = {
 export function gibertSearchUrl(query: string): string {
   const params = new URLSearchParams({ q: String(query || "").trim() });
   return `${GIBERT_BASE_URL}/catalogsearch/result/?${params.toString()}`;
-}
-
-function schemaNames(value: unknown): string[] {
-  const raw = Array.isArray(value) ? value : value ? [value] : [];
-  return Array.from(
-    new Set(
-      raw
-        .map(firstSchemaStringValue)
-        .filter((name): name is string => Boolean(name)),
-    ),
-  );
 }
 
 function parseEuroCents(value?: string | number | null): number | undefined {

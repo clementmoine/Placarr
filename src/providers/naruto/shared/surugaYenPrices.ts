@@ -13,6 +13,7 @@ import type { PriceOfferInput } from "@/core/enrich/evidence";
 import { packSurugaPricesPath } from "@/lib/packPaths";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
+import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
 
 export const SURUGA_YEN_PRICE_SOURCE = "Suruga-ya";
 
@@ -54,14 +55,6 @@ export type SurugaDetailParsed = {
   printed?: string;
   priceYen: number | null;
 };
-
-function decodeSurugaHtmlEntities(raw: string): string {
-  return raw
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"');
-}
 
 /**
  * Yen amount from Suruga copy. Prefer 税込 when both bare and tax-in are shown

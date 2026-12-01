@@ -34,6 +34,7 @@ export const gametdbModule = defineProvider({
     defaultLanguage: "en",
     isRealBoxCover: true,
     flatCoverScans: true,
+    coverUrlHost: "art.gametdb.com",
     websiteUrl: "https://www.gametdb.com/",
     notes:
       "Bases XML GameTDB (DS, 3DS, Wii/GameCube, Wii U, Switch, PS3) indexées en SQLite par la Sync catalogue. Une sortie par code produit (YHZP) avec son titre dans chaque langue, éditeur, développeur, date, genres, PEGI, joueurs ; jaquettes art.gametdb.com vérifiées avant usage. Écrit le code produit dans externalIds.productCode.",

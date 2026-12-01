@@ -14,8 +14,13 @@
  * 2 : un nom de fichier opaque (`r2_c3f338dd-…`, empreinte, numéro) n'est
  *     plus comparé au titre — la cartouche LaunchBox de Pet Hospitals était
  *     jetée comme d'un autre produit.
+ * 3 : le titre mondial d'une source alignée est redonné aux sources muettes
+ *     et compte comme nom de l'objet (LaunchBox connaît « Alexandra
+ *     Ledermann 2 » sous « Petz: Horsez 2 ») ; un numéro d'épisode
+ *     contradictoire est un rejet chez LaunchBox ; un catalogue local qui a
+ *     trouvé un autre jeu n'enseigne plus rien aux sources en ligne.
  */
-export const ENRICHMENT_REVISION = 2;
+export const ENRICHMENT_REVISION = 3;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

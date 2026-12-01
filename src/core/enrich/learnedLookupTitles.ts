@@ -5,11 +5,14 @@
  * Elles s'ajoutent **après** les requêtes tirées du nom saisi, pour toutes les
  * sources qui cherchent par titre : un catalogue anglophone qui ne connaît pas
  * « Professeur Layton et la boîte de Pandore » trouve « Professor Layton and
- * the Diabolical Box ». Les titres d'autres régions ne sont pas des requêtes
- * utiles (ils restent dans le MatchContext pour la notation). Bornées : une
+ * the Diabolical Box ». Le titre mondial (`wor`) aussi : quand la source a
+ * retenu le titre régional (« Alexandra Ledermann 2 : … »), c'est sous lui
+ * (« Petz - Horsez 2 ») qu'un catalogue international connaît l'objet. Les
+ * titres des autres régions ne sont pas des requêtes utiles (ils restent dans
+ * le MatchContext pour la notation). Bornées : une
  * source essaie ses requêtes une par une jusqu'au premier résultat.
  */
-import { regionRank } from "@/core/locale/preference";
+import { regionRank, resolveLocaleRegion } from "@/core/locale/preference";
 
 export const MAX_LEARNED_LOOKUP_TITLES = 3;
 
@@ -47,8 +50,12 @@ export function learnedLookupTitles(
   for (const source of sources) {
     add(source.title);
     for (const regional of source.regionalTitles ?? []) {
-      // Seulement la région préférée (rang 0 de `core/locale`).
-      if (regional.region && regionRank(regional.region) === 0) {
+      // La région préférée (rang 0 de `core/locale`) et le titre mondial.
+      if (
+        regional.region &&
+        (regionRank(regional.region) === 0 ||
+          resolveLocaleRegion(regional.region) === "wor")
+      ) {
         add(regional.text);
       }
     }

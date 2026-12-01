@@ -27,6 +27,22 @@ describe("learnedLookupTitles", () => {
     ]);
   });
 
+  it("ajoute le titre mondial quand la source a retenu le titre régional", () => {
+    // ScreenScraper retient « Alexandra Ledermann 2 : … » (FR) ; LaunchBox ne
+    // connaît le jeu que sous son titre mondial « Petz - Horsez 2 ».
+    const source = {
+      title: "Alexandra Ledermann 2 : Mon Aventure au Haras",
+      regionalTitles: [
+        { region: "fr", text: "Alexandra Ledermann 2 : Mon Aventure au Haras" },
+        { region: "wor", text: "Petz - Horsez 2" },
+      ],
+    };
+    expect(learnedLookupTitles([source], ["Alexandra Ledermann 2"])).toEqual([
+      "Alexandra Ledermann 2 : Mon Aventure au Haras",
+      "Petz - Horsez 2",
+    ]);
+  });
+
   it("never repeats a query already tried, accents and case aside", () => {
     expect(
       learnedLookupTitles(

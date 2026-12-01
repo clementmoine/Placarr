@@ -318,6 +318,9 @@ export async function fetchMetadata(
   ).filter((id) => !scrapeIdsOf.has(id));
 
   let alignmentNames = metadataAlignmentNames(name, []);
+  // Titres appris de sources alignées sur la demande (titre canonique, titre
+  // mondial) : des noms attestés de l'objet, gardés pour la fusion finale.
+  const learnedObjectTitles: string[] = [];
   const progressive = createProgressiveMergePersister({
     type,
     name,
@@ -402,8 +405,19 @@ export async function fetchMetadata(
         byProvider.set(id, res);
         if (res) localActive.push(res);
       }
-      if (localActive.length > 0) {
-        const learned = matchInputsFromMetadataResults(localActive);
+      // Seul un catalogue local qui a trouvé l'objet demandé enseigne quelque
+      // chose aux sources en ligne : le premier épisode d'une série renvoyé
+      // pour sa suite ne doit pas devenir leur requête ni leur contexte.
+      const localAligned = localActive.filter((res) =>
+        isMetadataTitleAligned(
+          res,
+          metadataAlignmentNames(name, barcodeAlternateNames),
+          METADATA_TITLE_ALIGN_FLOOR,
+          { shelfType: type },
+        ),
+      );
+      if (localAligned.length > 0) {
+        const learned = matchInputsFromMetadataResults(localAligned);
         remoteContext = withMatchOnAdapterContext(
           {
             ...adapterContextBase,
@@ -411,7 +425,7 @@ export async function fetchMetadata(
             // de la région préférée que le catalogue local connaît.
             lookupQueries: [
               ...lookupQueries,
-              ...learnedLookupTitles(localActive, lookupQueries),
+              ...learnedLookupTitles(localAligned, lookupQueries),
             ],
           },
           buildMatchContext({
@@ -451,12 +465,26 @@ export async function fetchMetadata(
         résultats alignés sur le titre demandé, seulement des titres nouveaux.
       */
       const triedQueries = remoteContext.lookupQueries ?? lookupQueries;
+      // Un titre complet que plusieurs sources donnent à l'identique est un
+      // nom connu de l'objet dès ici (« Alexandra Ledermann 2 : Mon Aventure
+      // au Haras ») : sans lui, la source qui le porte n'est pas retenue et
+      // son titre mondial n'est jamais appris.
+      const retryAlignmentNames = metadataAlignmentNames(name, [
+        ...barcodeAlternateNames,
+        ...corroboratedExtendedTitles(
+          name,
+          Array.from(byProvider.entries()).map(([providerId, res]) => ({
+            providerId,
+            title: res?.title,
+          })),
+        ),
+      ]);
       const acceptedRemote = Array.from(apiResults.values()).filter(
         (res): res is MetadataResult =>
           Boolean(res?.title?.trim()) &&
           isMetadataTitleAligned(
             res!,
-            metadataAlignmentNames(name, barcodeAlternateNames),
+            retryAlignmentNames,
             METADATA_TITLE_ALIGN_FLOOR,
             {
               shelfType: type,
@@ -467,6 +495,7 @@ export async function fetchMetadata(
         acceptedRemote,
         triedQueries,
       );
+      learnedObjectTitles.push(...learnedFromRemote);
       // Catalogues locaux compris : ils ne connaissent souvent l'objet que
       // sous son titre canonique (« Flash Focus » pour « Gym des Yeux »).
       const silentIds = [...localIds, ...remoteIds].filter(
@@ -549,6 +578,7 @@ export async function fetchMetadata(
   alignmentNames = metadataAlignmentNames(name, [
     ...barcodeAlternateNames,
     ...corroboratedTitles,
+    ...learnedObjectTitles,
   ]);
 
   if (options?.onApiPassComplete && stage1Active.length > 0) {

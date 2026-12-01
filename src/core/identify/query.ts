@@ -4,6 +4,7 @@ import {
 } from "@/core/identify/platforms/platformList";
 import { detectShelfGamePlatformKey } from "@/core/enrich/platform";
 import { LISTING_PHYSICAL_SHELF_FORMAT_TERMS } from "@/core/identify/listingTerms";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type { VideoGamePlatformKey } from "@/core/identify/platforms/platformList";
 
@@ -106,9 +107,7 @@ const GENERIC_SHELF_NAME_HINTS: Record<string, string[]> = {
 };
 
 function normalizeShelfName(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -517,4 +516,57 @@ export function shelfSearchHintsFromBarcodePayload(payload: {
     }
   }
   return hints;
+}
+
+/** Ce que les écrans lisent d'une réponse de scan (provisoire ou finale). */
+export type BarcodeLookupView = {
+  matches?: Array<{
+    name?: string;
+    coverUrl?: string | null;
+    suggestions?: string[];
+  }> | null;
+  cleanName?: string | null;
+  displayName?: string | null;
+  suggestions?: string[] | null;
+  rawNames?: string[] | null;
+  mediaFormat?: string | null;
+  observations?: Array<{
+    kind?: string;
+    factKind?: string;
+    value?: string;
+  }> | null;
+};
+
+/** Titre principal d'une réponse de scan : premier choix, sinon nom nettoyé. */
+export function barcodeLookupTitle(
+  payload: BarcodeLookupView | null | undefined,
+): string | null {
+  return (
+    payload?.matches?.[0]?.name?.trim() ||
+    payload?.cleanName?.trim() ||
+    payload?.displayName?.trim() ||
+    null
+  );
+}
+
+/**
+ * Tous les noms d'une réponse de scan pour deviner l'étagère : indices de
+ * format / marque, puis noms de la réponse, puis ceux que l'écran ajoute.
+ */
+export function barcodeShelfSearchNames(
+  payload: BarcodeLookupView | null | undefined,
+  extraNames: Array<string | null | undefined> = [],
+): string[] {
+  const names = [
+    ...shelfSearchHintsFromBarcodePayload(payload ?? {}),
+    payload?.displayName,
+    payload?.cleanName,
+    ...(payload?.rawNames ?? []),
+    ...(payload?.suggestions ?? []),
+    ...(payload?.matches ?? []).map((match) => match.name),
+    ...extraNames,
+  ];
+  return Array.from(
+    new Set(names.filter((name): name is string => Boolean(name?.trim()))),
+  );
 }

@@ -4,6 +4,7 @@
  */
 
 import { decode as decodeHTMLEntities } from "html-entities";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const CDANDLP_ORIGIN = "https://www.cdandlp.com";
 
@@ -164,9 +165,7 @@ export function pickBestCdandlpHit(
   );
   if (filtered.length === 0) return null;
 
-  const q = query
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  const q = foldDiacritics(query)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -178,9 +177,7 @@ export function pickBestCdandlpHit(
   let best: CdandlpSearchHit | null = null;
   let bestScore = -1;
   for (const hit of filtered) {
-    const title = hit.title
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    const title = foldDiacritics(hit.title)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ");
     let score = 0;

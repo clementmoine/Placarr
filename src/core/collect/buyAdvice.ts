@@ -41,6 +41,7 @@ import {
   type SealedContentsSource,
   type SealedContentsTree,
 } from "./sealedContentsTree";
+import { foldMarks } from "@/lib/text/fold";
 
 export type {
   SealedContentNode,
@@ -891,11 +892,7 @@ export function buyAdviceEquivalenceKey(product: BuyProduct): string {
       structureUnitsFingerprint(product.structureUnits),
     ].join("\0");
   }
-  const name = product.name
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+  const name = foldMarks(product.name.trim().toLowerCase())
     .replace(/[\s—–_-]+/g, " ")
     .trim();
   return [

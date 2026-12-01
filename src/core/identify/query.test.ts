@@ -428,3 +428,26 @@ describe("isShelfCompatibleWithPlatformKey", () => {
     ).toBe(false);
   });
 });
+
+describe("barcodeLookupTitle / barcodeShelfSearchNames", () => {
+  it("lit le titre principal puis tous les noms d'une réponse de scan", async () => {
+    const { barcodeLookupTitle, barcodeShelfSearchNames } =
+      await import("./query");
+    const payload = {
+      matches: [{ name: "Hotel Giant DS" }],
+      cleanName: "Hotel Giant",
+      rawNames: ["Hotel Giant (Nintendo DS)"],
+      mediaFormat: "Cartouche",
+    };
+    expect(barcodeLookupTitle(payload)).toBe("Hotel Giant DS");
+    expect(barcodeLookupTitle({ cleanName: " x " })).toBe("x");
+    expect(barcodeLookupTitle(null)).toBeNull();
+    expect(barcodeShelfSearchNames(payload, ["Extra"])).toEqual([
+      "Cartouche",
+      "Hotel Giant",
+      "Hotel Giant (Nintendo DS)",
+      "Hotel Giant DS",
+      "Extra",
+    ]);
+  });
+});

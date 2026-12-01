@@ -10,6 +10,7 @@ import { DBS_JCC_FULL_FOIL_MASK_URL } from "@/effects/dbsjcc";
 import type { PrintCandidate } from "@/types/providerModule";
 
 import type { LocalPrintSearchRow } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { foldMarks } from "@/lib/text/fold";
 
 /** Canonical finish keys declared on the effect pack. */
 export function dbsjccFinishFromRarity(
@@ -28,12 +29,9 @@ export function isDbsjccHorsSerieRarityLabel(
   rarity: string | null | undefined,
 ): boolean {
   const key =
-    rarity
-      ?.trim()
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .replace(/[-\s]+/g, " ") ?? "";
+    (rarity != null
+      ? foldMarks(rarity.trim().toLowerCase()).replace(/[-\s]+/g, " ")
+      : undefined) ?? "";
   return key === "hors serie";
 }
 

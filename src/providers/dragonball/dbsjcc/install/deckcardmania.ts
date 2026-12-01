@@ -49,6 +49,7 @@ import {
 import { DBS_JCC_PACK_ID } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
+import { foldMarks } from "@/lib/text/fold";
 
 const SOURCE = "deckcardmania";
 const REFERER = "https://www.deckcardmania.com/";
@@ -216,10 +217,7 @@ export async function installDbsJccDeckcardmaniaPackshots(
       // Skip anonymous exemples for sealed install; keep liste/dos/named/other packaging.
       if (img.kind === "exemple") continue;
       const safe =
-        img.title
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/\p{M}/gu, "")
+        foldMarks(img.title.toLowerCase())
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "")
           .slice(0, 48) || "gallery";

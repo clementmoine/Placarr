@@ -23,6 +23,7 @@ import {
   readBooknodeSearchEvidence,
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export interface BooknodeBook {
   id?: string;
@@ -205,14 +206,8 @@ function stripBooknodeTitleSuffix(value: string): string {
 }
 
 function hasUnrequestedVariant(query: string, title: string): boolean {
-  const normalizedQuery = query
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-  const normalizedTitle = title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const normalizedQuery = foldDiacritics(query).toLowerCase();
+  const normalizedTitle = foldDiacritics(title).toLowerCase();
   const variantTerms = [/\bcollect'?or\b/, /\bhors\s*serie\b/];
   return variantTerms.some(
     (term) => term.test(normalizedTitle) && !term.test(normalizedQuery),

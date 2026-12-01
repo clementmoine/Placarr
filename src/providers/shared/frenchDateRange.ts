@@ -1,3 +1,4 @@
+import { foldMarks } from "@/lib/text/fold";
 /**
  * « du 3 novembre au 20 décembre 2020 » / « du 24 octobre au 9 décembre »
  * → dates ISO. Taxonomie calendaire fermée (mois), pas un vocabulaire produit.
@@ -21,7 +22,7 @@ const MONTHS: Readonly<Record<string, number>> = {
 };
 
 function fold(raw: string): string {
-  return raw.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return foldMarks(raw).toLowerCase();
 }
 
 function iso(year: number, month: number, day: number): string {

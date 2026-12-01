@@ -1,3 +1,4 @@
+import { foldDiacritics } from "@/lib/text/fold";
 /**
  * LDDb catalog formats (main site nav).
  *
@@ -86,9 +87,7 @@ export function lddbFormatFromPathSegment(segment: string): LddbFormat | null {
 }
 
 export function normalizeLddbShelfKey(shelfName?: string | null): string {
-  return (shelfName || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(shelfName || "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 }

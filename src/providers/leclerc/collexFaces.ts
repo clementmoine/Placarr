@@ -32,6 +32,7 @@ import { parseCollexCollectionItems } from "@/providers/shared/collexstash/parse
 import { leclercSourcePath, leclercSyncedSourcePath } from "./curatedPaths";
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export const COLLEX_LECLERC_SOURCE_ID = "collex";
 const LANG = "fr";
@@ -93,9 +94,7 @@ function stagingFile(item: { slug: string; imageUrl: string }): string {
 
 /** Comparaison de noms : sans accents, casse, ponctuation ni « Fixeez — ». */
 function nameKey(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return foldDiacritics(name)
     .toLowerCase()
     .replace(/^fixeez\s*[—–-]\s*/, "")
     .replace(/[^a-z0-9]+/g, " ")

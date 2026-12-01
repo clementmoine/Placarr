@@ -5,7 +5,6 @@
  * Sync skips unzip when remote ETag / local size:mtime still matches the prior
  * pack-source meta and DAT files are already on disk.
  */
-import { spawn } from "node:child_process";
 import { existsSync, promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,6 +18,8 @@ import {
   type ArtifactSourceMeta,
 } from "@/providers/shared/remoteArtifactFreshness";
 
+import { fileExists } from "@/lib/fs/fileExists";
+import { extractZipToDir } from "@/providers/shared/zipArchive";
 const DAT_FILE_RE = /\.(dat|xml)$/i;
 
 export type NoIntroDatSyncOptions = {
@@ -118,30 +119,8 @@ export function isNoIntroDatSourceConfigured(
   );
 }
 
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 async function unzipToDir(zipPath: string, destDir: string): Promise<void> {
-  await fs.mkdir(destDir, { recursive: true });
-  await new Promise<void>((resolve, reject) => {
-    const unzip = spawn("unzip", ["-o", zipPath, "-d", destDir], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    unzip.stderr.on("data", (chunk) => {
-      console.warn("[No-Intro] unzip:", String(chunk));
-    });
-    unzip.on("error", reject);
-    unzip.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`unzip exited with code ${code}`));
-    });
-  });
+  await extractZipToDir(zipPath, destDir, "No-Intro");
 }
 
 async function collectDatFiles(root: string): Promise<string[]> {

@@ -42,6 +42,7 @@ import {
   type DbzcPack,
 } from "../parse/dbzcollection";
 import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
+import { foldMarks } from "@/lib/text/fold";
 
 const LEDGER_FILE = "dbzcollection.json";
 const STAGING_FOLDER = "dbzcollection";
@@ -134,11 +135,7 @@ function cardFolder(card: DbzcCard): string {
 
 function packSlug(setCode: string, label: string): string {
   const base = setCode.trim().toLowerCase();
-  const slug = label
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+  const slug = foldMarks(label.trim().toLowerCase())
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   return `${base}-${slug || "sku"}`;

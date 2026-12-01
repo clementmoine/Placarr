@@ -17,6 +17,7 @@ import {
   VIDEO_GAME_PLATFORM_TOKEN_TERMS,
   detectVideoGamePlatformKey,
 } from "@/core/identify/platforms/platformList";
+import { foldDiacritics } from "@/lib/text/fold";
 
 /**
  * Closed function-word taxonomy (articles / light prepositions).
@@ -458,9 +459,7 @@ const HARDWARE_FINISH_QUALIFIER_TOKENS: ReadonlySet<string> = new Set([
 ]);
 
 function normalizeHardwareFinishToken(token: string): string {
-  return token
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(token)
     .replace(/^[\[\(\{]+|[\]\)\}]+$/g, "")
     .toLowerCase();
 }

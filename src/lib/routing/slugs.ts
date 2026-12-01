@@ -5,13 +5,12 @@ import {
   volumeNumberFromTitle,
 } from "@/core/enrich/titles/volumeNumber";
 import { itemSlugSetCode } from "@/providers/shared/cardCatalogue/sets";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export function slugify(value?: string | null): string {
   if (!value) return "";
 
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, "-")

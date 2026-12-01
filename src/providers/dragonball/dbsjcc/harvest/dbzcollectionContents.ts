@@ -17,6 +17,7 @@ import {
 } from "../parse/dbzcollection";
 import { dbsjccPrintKey, parseDbsjccNumber } from "../printKey";
 import { readDbzcollectionLedger } from "../scrape/dbzcollection";
+import { foldMarks } from "@/lib/text/fold";
 
 const DELAY_MS = 140;
 const SOURCE = "dbzcollection-contents";
@@ -70,12 +71,7 @@ export function normalizeDbzcDistributionChannel(
 ): string {
   const raw = (otherInfo ?? "").trim();
   if (!raw) return "unknown";
-  let t = raw
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  let t = foldMarks(raw.toLowerCase()).replace(/\s+/g, " ").trim();
 
   // Typos fréquents dans les fiches dbzc
   t = t

@@ -7,6 +7,7 @@ import {
   needsLegacyPriceOfferNormalization,
 } from "@/core/commerce/pricing/normalizeLegacyPriceOffer";
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
+import { foldDiacritics } from "@/lib/text/fold";
 
 type EvidenceScope = {
   itemId?: string | null;
@@ -59,12 +60,7 @@ function hasScope(scope: EvidenceScope) {
 }
 
 function normalizeEvidenceValue(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  return foldDiacritics(value).toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 export async function replaceFieldEvidence(

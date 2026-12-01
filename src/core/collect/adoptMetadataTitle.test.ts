@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { foldDiacritics } from "@/lib/text/fold";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
@@ -14,9 +15,7 @@ vi.mock("@/lib/db/prisma", () => ({
 
 vi.mock("@/lib/routing/itemSlug", () => ({
   allocateUniqueItemSlug: vi.fn(async (_shelfId: string, title: string) =>
-    title
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    foldDiacritics(title)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, ""),

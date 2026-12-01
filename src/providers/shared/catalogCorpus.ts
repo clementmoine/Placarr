@@ -317,3 +317,30 @@ export function dataPackPath(dataPack: string, ...parts: string[]): string {
 export function pathExists(...parts: string[]): boolean {
   return existsSync(path.join(...parts));
 }
+
+/**
+ * État d'un catalogue local tenu dans un seul fichier d'index (SQLite) :
+ * absent = vide, sinon périmé selon l'âge du fichier (la Sync ne refait rien
+ * si sa source n'a pas changé). `syncConfigured: false` = pas de source à
+ * synchroniser, un index absent n'est alors pas « à rafraîchir » (sinon la
+ * Sync auto le relancerait sans fin).
+ */
+export function indexFileCatalogStatus(
+  file: string,
+  opts: { syncConfigured?: boolean } = {},
+): ProviderCatalogStatus {
+  const canSync = opts.syncConfigured ?? true;
+  if (!existsSync(file)) {
+    return { empty: true, stale: canSync, lastSyncAt: null };
+  }
+  try {
+    const mtime = statSync(file).mtimeMs;
+    return {
+      empty: false,
+      stale: Date.now() - mtime > catalogMaxAgeMs(),
+      lastSyncAt: new Date(mtime).toISOString(),
+    };
+  } catch {
+    return { empty: true, stale: canSync, lastSyncAt: null };
+  }
+}

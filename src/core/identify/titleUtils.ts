@@ -51,6 +51,7 @@ import { normalizeForTokens } from "@/core/enrich/titles/normalize";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
 import { englishNumberWordToDigits } from "@/core/enrich/titles/numberWords";
 import { priceListingSharesItemIdentity } from "@/core/commerce/retailer/titleMatch";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export { moveTrailingSortArticleToFront } from "@/core/enrich/titles/sort";
 export { normalizeForTokens } from "@/core/enrich/titles/normalize";
@@ -124,9 +125,7 @@ function escapeRegExp(string: string) {
 
 /** True when the whole phrase is a known platform label ("Game & Watch"). */
 function isKnownPlatformPhrase(value: string): boolean {
-  const normalized = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  const normalized = foldDiacritics(value)
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")
@@ -134,9 +133,7 @@ function isKnownPlatformPhrase(value: string): boolean {
     .trim();
   if (!normalized) return false;
   return VIDEO_GAME_PLATFORM_TERMS.some((term) => {
-    const termNorm = term
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    const termNorm = foldDiacritics(term)
       .toLowerCase()
       .replace(/&/g, " and ")
       .replace(/[^a-z0-9]+/g, " ")

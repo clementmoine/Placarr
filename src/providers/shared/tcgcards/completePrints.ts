@@ -26,6 +26,7 @@ import type {
   DbscardsProductPrintLink,
 } from "./parseProducts";
 import { tcgCardsCategoryRole } from "./sites";
+import { foldMarks } from "@/lib/text/fold";
 
 /**
  * Smallest Bandai booster series in the local catalogues is 119 (Masters
@@ -180,7 +181,7 @@ const TITLE_STOP = new Set([
 ]);
 
 export function titleTokens(value: string): Set<string> {
-  const folded = value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const folded = foldMarks(value).toLowerCase();
   const out = new Set<string>();
   for (const token of folded.split(/[^a-z0-9]+/)) {
     if (token.length < 2 || TITLE_STOP.has(token)) continue;

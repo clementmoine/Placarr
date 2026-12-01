@@ -8,6 +8,7 @@ import {
   variantIdentityTokens,
 } from "@/core/enrich/titles/variantIdentity";
 import { isIdentityVolumeStopWord } from "@/core/enrich/titles/identityNoise";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const SERIES_LINE_REJECT_REASONS = new Set([
   "request_series_line_unexplained",
@@ -45,11 +46,9 @@ export function hasUnrequestedPreVolumeProductLine(
   ).filter((token) => !isProductLineContextNoiseToken(token));
   if (requestSeries.length === 0) return false;
 
-  const tokens = normalizeMetadataCandidateTitle(
-    stripProductLinePackaging(candidateTitle),
+  const tokens = foldDiacritics(
+    normalizeMetadataCandidateTitle(stripProductLinePackaging(candidateTitle)),
   )
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(Boolean);

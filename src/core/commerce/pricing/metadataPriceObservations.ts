@@ -10,6 +10,7 @@ import {
   type PriceObservation,
   type SerializedPriceObservation,
 } from "./resolver";
+import { foldMarks } from "@/lib/text/fold";
 
 export type { CatalogEstimateObservationDisplay } from "./catalogEstimateDisplay";
 export { formatCatalogEstimateObservationRange } from "./catalogEstimateDisplay";
@@ -54,11 +55,7 @@ export type CatalogEstimatePricing = {
 };
 
 function isAbsentCatalogEstimateValue(value: string): boolean {
-  const normalized = value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  const normalized = foldMarks(value.trim().toLowerCase());
   return /^non\s+cotee?$/.test(normalized);
 }
 

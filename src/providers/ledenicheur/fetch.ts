@@ -20,6 +20,7 @@ import {
   readLeDenicheurSearchEvidence,
   type LeDenicheurSearchEvidenceHit,
 } from "./durableEvidence";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type { LeDenicheurPrices } from "@/core/identify/lookup/providerTypes";
 
@@ -140,10 +141,7 @@ function cleanQuery(value: string) {
 }
 
 function normalizeForMatch(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  return foldDiacritics(value).toLowerCase();
 }
 
 function meaningfulTokens(query: string) {

@@ -22,6 +22,7 @@ import type {
   LaunchBoxGameRecord,
   LaunchBoxImageRecord,
 } from "./parse";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const LAUNCHBOX_STOP_WORDS = new Set([
   "a",
@@ -47,9 +48,7 @@ const LAUNCHBOX_STOP_WORDS = new Set([
 ]);
 
 export function tokenizeLaunchBoxQuery(name: string): string[] {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(name)
     .toLowerCase()
     .replace(/[\u0027\u0060\u00B4\u2018\u2019\u201B\u2032]/g, " ")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")

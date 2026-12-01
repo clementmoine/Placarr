@@ -6,12 +6,11 @@
 
 import { franchiseSequelNumbersConflict } from "@/core/enrich/titleMatching";
 import { residualIdentityMatch } from "@/core/enrich/titles/residualIdentity";
+import { foldDiacritics } from "@/lib/text/fold";
 
 function normalizeTitleTokens(value: string): string[] {
   return (
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    foldDiacritics(value)
       .toLowerCase()
       // Keep franchise compounds aligned: Spider-Man ↔ Spiderman.
       .replace(/-/g, "")

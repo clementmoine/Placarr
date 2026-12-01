@@ -33,6 +33,7 @@ import {
 import { digitalOnlySetIds } from "./digitalOnly";
 import { canonicalTcgdexSetId, tcgdexApiSetId } from "./localSetIds";
 import { pokecardexAliasCodeForSet } from "./scrape/pokecardex/seriesCodes";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const API_BASE = "https://api.tcgdex.net/v2";
 
@@ -633,9 +634,7 @@ const SET_NAME_SKIP = new Set([
 
 /** Fold accents / `&` so « Noir & Blanc » meets slug `noir-et-blanc`. */
 export function normalizeTcgdexSetText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/&/g, " et ")
     .replace(/[^a-z0-9]+/g, " ")

@@ -17,6 +17,7 @@ import {
   formatDbsjccCollectorReference,
   formatDbsjccReference,
 } from "../printKey";
+import { foldMarks } from "@/lib/text/fold";
 
 export type TitleAuditRow = {
   printKey: string;
@@ -34,12 +35,7 @@ export type TitleAuditRow = {
 };
 
 function norm(s: string): string {
-  return s
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/\s+/g, " ");
+  return foldMarks(s.trim().toLowerCase()).replace(/\s+/g, " ");
 }
 
 function readJson<T>(file: string): T | null {

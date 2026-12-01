@@ -1,3 +1,4 @@
+import { foldDiacritics } from "@/lib/text/fold";
 /**
  * Canonical video-game platform list — **client-safe** (no ScreenScraper /
  * LaunchBox JSON snapshots). Import from here for key membership / labels;
@@ -431,9 +432,7 @@ const VIDEO_GAME_PLATFORM_DEFINITIONS =
   VIDEO_GAME_PLATFORMS as readonly VideoGamePlatform[];
 
 export function normalizeVideoGamePlatformText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[._/-]+/g, " ")
     .replace(/[^a-z0-9]+/g, " ")

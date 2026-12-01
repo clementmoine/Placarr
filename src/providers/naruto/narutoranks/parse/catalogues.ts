@@ -4,6 +4,7 @@
  */
 
 import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
+import { foldDiacritics } from "@/lib/text/fold";
 
 // ─── Coleka Ninja Ranks ──────────────────────────────────────────────────
 
@@ -546,9 +547,7 @@ export function arcadeReferenceToCard(
 }
 
 function foldCardName(raw: string): string {
-  return raw
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return foldDiacritics(raw)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

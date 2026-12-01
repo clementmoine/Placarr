@@ -5,6 +5,7 @@ import {
   platformMatchesLaunchBoxEntry,
   resolveLaunchBoxPlatformNames,
 } from "./platformMap";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const TOKEN_SYNONYMS: Record<string, string[]> = {
   football: ["soccer"],
@@ -26,9 +27,7 @@ export function decodeLaunchBoxTitle(value: string): string {
 }
 
 export function normalizeLaunchBoxTitle(value: string): string {
-  return decodeLaunchBoxTitle(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(decodeLaunchBoxTitle(value))
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")

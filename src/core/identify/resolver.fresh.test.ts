@@ -12,6 +12,7 @@ import {
   HttpReplay,
   type Interaction,
 } from "../../../tests/helpers/httpReplay";
+import { foldDiacritics } from "@/lib/text/fold";
 
 /**
  * Golden-master du CHEMIN FRAIS (premier scan : cache vide → providers →
@@ -89,14 +90,14 @@ const RECORD_INTER_CASE_DELAY_MS = RECORD_CASES.length > 1 ? 4_000 : 0;
 const REPLAY_CASES = DEFAULT_BARCODE_REGRESSION_CASES;
 
 function norm(value: unknown): string {
-  return String(value ?? "")
-    .replace(/[\u2018\u2019\u2032]/g, "'")
-    .replace(/\|/g, " ")
-    .replace(/[:;,'\-–—.]/g, " ")
-    .replace(/\bii\b/gi, "2")
-    .replace(/\biii\b/gi, "3")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return foldDiacritics(
+    String(value ?? "")
+      .replace(/[\u2018\u2019\u2032]/g, "'")
+      .replace(/\|/g, " ")
+      .replace(/[:;,'\-–—.]/g, " ")
+      .replace(/\bii\b/gi, "2")
+      .replace(/\biii\b/gi, "3"),
+  )
     .replace(/\s+/g, " ")
     .toLowerCase()
     .trim();

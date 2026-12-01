@@ -37,7 +37,7 @@ describe("hydrateScanLock — scan progressif", () => {
       {
         shelves: [],
         pathname: "/shelves",
-        onProgress: (state) => seen.push(state),
+        onProgress: (state: HydratedScanLock) => seen.push(state),
       } as unknown as Parameters<typeof hydrateScanLock>[1],
     );
     const provisional = seen.find(

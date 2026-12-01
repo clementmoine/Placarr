@@ -1,13 +1,11 @@
 import {
   createReadStream,
-  createWriteStream,
   existsSync,
   mkdirSync,
   promises as fs,
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -34,6 +32,8 @@ import {
   type LaunchBoxGameRecord,
 } from "./parse";
 
+import { fileExists } from "@/lib/fs/fileExists";
+import { extractZipEntryToFile } from "@/providers/shared/zipArchive";
 export type { LaunchBoxGameRecord };
 
 const DEFAULT_ZIP_URL = "https://gamesdb.launchbox-app.com/Metadata.zip";
@@ -137,15 +137,6 @@ export function shouldBuildLaunchBoxIndex(
   );
 }
 
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 async function extractMetadataXmlFromZipFile(
   zipFile: string,
 ): Promise<string | null> {
@@ -154,21 +145,7 @@ async function extractMetadataXmlFromZipFile(
   await fs.mkdir(cacheDir(), { recursive: true });
   const target = metadataXmlPath();
 
-  await new Promise<void>((resolve, reject) => {
-    const unzip = spawn("unzip", ["-p", zipFile, "Metadata.xml"], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const output = createWriteStream(target);
-    unzip.stdout.pipe(output);
-    unzip.stderr.on("data", (chunk) => {
-      console.warn("[LaunchBox] unzip:", String(chunk));
-    });
-    unzip.on("error", reject);
-    unzip.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`unzip exited with code ${code}`));
-    });
-  });
+  await extractZipEntryToFile(zipFile, "Metadata.xml", target, "LaunchBox");
 
   return target;
 }

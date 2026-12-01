@@ -30,6 +30,7 @@ import {
   readPackDocument,
   writePackDocument,
 } from "@/providers/shared/sealedProducts/productsSqlite";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export const LORCANA_SET_LOGO_CACHE_VERSION = 3;
 export const LORCANA_SET_LOGOS_DOC_KEY = "lorcana-set-logos";
@@ -227,9 +228,7 @@ export function lorcanaSetLogoAssetUrl(id: string, ext = ".png"): string {
  * local so this module does not import the JSON catalogue.
  */
 export function normalizeLorcanaSetText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

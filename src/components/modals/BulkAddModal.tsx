@@ -1,6 +1,7 @@
 "use client";
 
 import { fetchBarcodeProgressive } from "@/lib/client/scan/barcodeStream";
+import { barcodeLookupTitle } from "@/core/identify/query";
 import axios from "axios";
 import { toast } from "sonner";
 import { useCallback, useMemo, useState } from "react";
@@ -161,7 +162,7 @@ export function BulkAddModal({
             matches?: Array<{ name?: string }>;
             cleanName?: string;
           } | null;
-          const name = preview?.matches?.[0]?.name || preview?.cleanName;
+          const name = barcodeLookupTitle(preview);
           if (!name) return;
           setScannedRows((rows) =>
             rows.map((row) =>
@@ -175,10 +176,8 @@ export function BulkAddModal({
           cleanName?: string;
         } | null;
         const matches = lookup?.matches || [];
-        const cleanName = lookup?.cleanName;
         const title =
-          matches[0]?.name ||
-          cleanName ||
+          barcodeLookupTitle(lookup) ||
           t("items.bulkAdd.unnamedItem").replace("{barcode}", barcode);
 
         if (matches.length > 1) {

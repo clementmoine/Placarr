@@ -22,6 +22,8 @@ import {
   promoteBedethequeSeriesEvidence,
   readBedethequeSeriesEvidence,
 } from "./durableEvidence";
+import { foldDiacritics } from "@/lib/text/fold";
+import { foldMarks } from "@/lib/text/fold";
 
 export type BedethequeCreditEntry = {
   role: string;
@@ -167,10 +169,7 @@ export function isKnownBedethequePriceEstimate(
   const trimmed = value?.trim();
   if (!trimmed) return false;
 
-  const normalized = trimmed
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  const normalized = foldMarks(trimmed.toLowerCase());
   return !/^non\s+cotee?$/.test(normalized);
 }
 
@@ -498,9 +497,7 @@ export function pickBedethequeHorsSerieAlbumPath(
 }
 
 function bedethequeAlbumsPageUrl(series: BedethequeSeriesCandidate): string {
-  const slug = series.label
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  const slug = foldDiacritics(series.label)
     .replace(/['’]/g, "-")
     .replace(/[^A-Za-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");

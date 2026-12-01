@@ -3,7 +3,6 @@
  * depuis l'export `/barcodes/` (≈ 78 000 disques). Le scan n'ouvre que cet
  * index ; seule la fiche du disque trouvé est lue en ligne (et mise en cache).
  */
-import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -20,6 +19,7 @@ import {
   type RedumpBarcodeRow,
 } from "./parse";
 
+import { readZipText } from "@/providers/shared/zipArchive";
 export const REDUMP_INDEX_SCHEMA_VERSION = "1";
 
 let activeDb: DatabaseSync | null = null;
@@ -70,20 +70,6 @@ export function loadRedumpBarcodesIntoDb(
   return count;
 }
 
-async function unzipText(zipFile: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const unzip = spawn("unzip", ["-p", zipFile], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const chunks: Buffer[] = [];
-    unzip.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
-    unzip.on("error", () => resolve(null));
-    unzip.on("close", (code) =>
-      resolve(code === 0 ? Buffer.concat(chunks).toString("utf8") : null),
-    );
-  });
-}
-
 function closeActive(): void {
   if (!activeDb) return;
   try {
@@ -113,7 +99,7 @@ export async function buildRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
     if (existing) return existing;
   }
   if (!existsSync(zipPath)) return null;
-  const content = await unzipText(zipPath);
+  const content = await readZipText(zipPath, "Redump");
   const rows = content ? parseRedumpBarcodeExport(content) : [];
   if (rows.length === 0) {
     console.warn("[Redump] Export des codes-barres vide ou illisible");

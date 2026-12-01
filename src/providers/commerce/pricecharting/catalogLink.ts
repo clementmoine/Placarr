@@ -1,12 +1,10 @@
 import { cleanCode } from "@/core/identify/query";
 
 import type { CatalogExternalLinkContext } from "@/types/providerModule";
+import { foldDiacritics } from "@/lib/text/fold";
 
 function scorePriceChartingTitle(value: string) {
-  const normalized = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const normalized = foldDiacritics(value).toLowerCase();
   let score = 0;
 
   if (/^[\x00-\x7F]+$/.test(value)) score += 20;

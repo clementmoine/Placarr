@@ -28,7 +28,10 @@ import {
   type NoIntroDatGame,
   type NoIntroDatRom,
 } from "./parseDat";
+import { foldDiacritics } from "@/lib/text/fold";
 
+import { fileExists } from "@/lib/fs/fileExists";
+import { searchableText } from "@/lib/text/fold";
 // v2 : région, langues, code produit et groupe de clones Retool.
 export const NOINTRO_INDEX_SCHEMA_VERSION = "2";
 
@@ -76,15 +79,6 @@ function configuredDatPath(): string | null {
   return process.env.NOINTRO_DAT_PATH?.trim() || null;
 }
 
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function normalizeChecksum(value?: string | null): string | null {
   const cleaned = value
     ?.trim()
@@ -94,15 +88,7 @@ function normalizeChecksum(value?: string | null): string | null {
 }
 
 /** FTS-facing text: strip diacritics so "Pokémon" matches "pokemon". */
-export function ftsNormalizeNoIntroText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export const ftsNormalizeNoIntroText = searchableText;
 
 function createIndexSchema(db: DatabaseSync): void {
   db.exec(`
@@ -734,9 +720,7 @@ export function lookupNoIntroGamesByChecksum(
 }
 
 function tokenizeTitleQuery(name: string): string[] {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(name)
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)

@@ -2,13 +2,12 @@ import {
   coverRegionFromAgeRatingBoard,
   roleWithoutCollectorRegion,
 } from "@/core/enrich/media/collectorCoverRegion";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type ICollectImageKind = "cover" | "back" | "disc";
 
 function normalizeICollectLabel(value?: string | null): string {
-  return (value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value || "")
     .toLowerCase()
     .trim();
 }

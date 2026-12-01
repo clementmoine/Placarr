@@ -1,7 +1,6 @@
+import { foldDiacritics } from "@/lib/text/fold";
 function normalizePriceChartingLabel(value?: string | null): string {
-  return (value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value || "")
     .toLowerCase()
     .trim();
 }

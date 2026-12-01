@@ -61,6 +61,7 @@ import {
 import nextDynamic from "next/dynamic";
 import { ConditionIcon } from "@/components/ConditionIcon";
 import { ItemCard } from "@/components/ItemCard";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const ItemModal = nextDynamic(
   () => import("@/components/modals/ItemModal").then((m) => m.ItemModal),
@@ -745,19 +746,13 @@ function sortDetailFacts(a: DetailFact, b: DetailFact) {
 
 function isPcLikeGameShelf(shelfName?: string | null) {
   if (!shelfName) return false;
-  const normalized = shelfName
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const normalized = foldDiacritics(shelfName).toLowerCase();
   return /\b(pc|windows|steam)\b/.test(normalized);
 }
 
 function isNtscLikeGameShelf(shelfName?: string | null) {
   if (!shelfName) return false;
-  const normalized = shelfName
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const normalized = foldDiacritics(shelfName).toLowerCase();
   return /\b(ntsc|usa?|canada|japan|jp|jpn)\b/.test(normalized);
 }
 

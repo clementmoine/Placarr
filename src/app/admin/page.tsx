@@ -57,6 +57,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RemoteImage } from "@/components/RemoteImage";
+import { foldDiacritics } from "@/lib/text/fold";
 
 /** Catalogue / foil playroom — heavy; only load when that admin tab is open. */
 const TcgEffectsPanel = dynamic(
@@ -269,9 +270,7 @@ const matrixCapabilities: ProviderCapability[] = [
 ];
 
 const normalizeProviderKey = (value: string) =>
-  value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  foldDiacritics(value)
     .replace(/[^a-z0-9]+/gi, "")
     .toLowerCase();
 

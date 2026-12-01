@@ -40,6 +40,7 @@ import {
   resolvePokemonCatalogueArtFilename,
 } from "./disk/paperCardDisk";
 import { POKEMON_GAME } from "./fetch";
+import { foldMarks } from "@/lib/text/fold";
 
 const TCGDEX_SQLITE_BUSY_MS = 30_000;
 
@@ -1827,7 +1828,7 @@ export function tcgdexEraSerieForKey(
 }
 
 function foldLabel(value: string): string {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return foldMarks(value).toLowerCase();
 }
 
 /**

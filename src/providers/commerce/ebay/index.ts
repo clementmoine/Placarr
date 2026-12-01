@@ -43,6 +43,7 @@ import {
   resolveGameAttachmentPlatformKey,
 } from "@/core/enrich/media/platformKeyStamp";
 import { resolveGameMetadataPlatform } from "@/core/enrich/platform";
+import { foldDiacritics } from "@/lib/text/fold";
 
 /** Extra marketplace query shapes (accents stripped, n° → N) for Browse API search. */
 export function ebayMarketplaceQueryVariants(queries: string[]): string[] {
@@ -60,9 +61,7 @@ export function ebayMarketplaceQueryVariants(queries: string[]): string[] {
 
   for (const query of queries) {
     add(query);
-    const ascii = query
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    const ascii = foldDiacritics(query)
       .replace(/\bn[°º]\s*/gi, " N ")
       .replace(/\s+/g, " ")
       .trim();

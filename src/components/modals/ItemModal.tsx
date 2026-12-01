@@ -96,7 +96,8 @@ import {
 } from "@/core/identify/shelfLabels";
 import {
   guessShelfFromBarcodeLookup,
-  shelfSearchHintsFromBarcodePayload,
+  barcodeLookupTitle,
+  barcodeShelfSearchNames,
 } from "@/core/identify/query";
 import { isAbortError } from "@/lib/http/abort";
 import { shelfPath } from "@/lib/routing/slugs";
@@ -1995,11 +1996,10 @@ export function ItemModal({
             displayName?: string;
             cleanName?: string;
           } | null;
-          const first = preview?.matches?.[0];
-          const name =
-            first?.name || preview?.displayName || preview?.cleanName;
+          const name = barcodeLookupTitle(preview);
           if (!name) return;
           setNameSuggestion(name);
+          const first = preview?.matches?.[0];
           if (first?.suggestions?.length) setSuggestions(first.suggestions);
         })) as BarcodeApiPayload | null;
         const displayName = data?.displayName || data?.cleanName;
@@ -2007,25 +2007,10 @@ export function ItemModal({
 
         // Set guessed shelf
         if (shelves && shelves.length > 0) {
-          const matches: GameMatch[] = data?.matches || [];
-          const suggestions = data?.suggestions || [];
-          const cleanName = data?.cleanName;
-          const rawNames = data?.rawNames || [];
           const platformKey = data?.platformKey;
-          // Physical-format + brand clues ("DVD", "DISNEY JUNIOR") lead so a
-          // matching format shelf is recommended over a generic same-type one.
-          const shelfHints = shelfSearchHintsFromBarcodePayload(data || {});
-
-          const allSearchNames = Array.from(
-            new Set([
-              ...shelfHints,
-              ...(displayName ? [displayName] : []),
-              ...(cleanName ? [cleanName] : []),
-              ...rawNames,
-              ...suggestions,
-              ...matches.map((m) => m.name),
-            ]),
-          ).filter(Boolean) as string[];
+          // Indices de format / marque d'abord, puis tous les noms de la
+          // réponse (lecture commune à tous les écrans de scan).
+          const allSearchNames = barcodeShelfSearchNames(data);
 
           const shelfGuess = guessShelfFromBarcodeLookup({
             platformKey,

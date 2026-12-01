@@ -13,6 +13,7 @@ import {
 import { titleTokensEquivalent } from "@/core/enrich/titles/tokenEquivalents";
 import { VOLUME_NUMBER_SUFFIX_PATTERN } from "@/core/enrich/titles/volumeNumber";
 import { extractBaseTitleVariant } from "@/core/enrich/titles/gameEditionVariant";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const PRODUCT_LINE_LEADING_ARTICLES = IDENTITY_LEADING_ARTICLES;
 
@@ -142,9 +143,7 @@ export function variantIdentityTokens(title: string): string[] {
   for (const marker of VARIANT_VOLUME_MARKER_RES) {
     withoutVolume = withoutVolume.replace(marker, " ");
   }
-  return withoutVolume
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(withoutVolume)
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(

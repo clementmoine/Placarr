@@ -21,6 +21,7 @@ import {
   promoteBdovoreSeriesEvidence,
   readBdovoreSeriesEvidence,
 } from "./durableEvidence";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const BDOVORE_BASE_URL = "https://www.bdovore.com";
 const BDOVORE_HEADERS = {
@@ -82,9 +83,7 @@ const BDOVORE_PLACEHOLDER_NAMES = new Set(["aucun", "indetermine"]);
 
 function isRealBdovoreName(name?: string): name is string {
   if (!name) return false;
-  const normalized = name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  const normalized = foldDiacritics(name)
     .toLowerCase()
     .replace(/[<>]/g, "")
     .trim();

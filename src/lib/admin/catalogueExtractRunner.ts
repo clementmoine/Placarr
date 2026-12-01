@@ -5,7 +5,6 @@
  * entrypoint; Catalogue Sync / Extract is the product path.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { access } from "node:fs/promises";
 import { inspect } from "node:util";
 import path from "node:path";
 
@@ -28,6 +27,7 @@ import {
   type CatalogueExtractTarget,
 } from "@/lib/admin/cataloguePacks";
 
+import { fileExists } from "@/lib/fs/fileExists";
 /** Same vocabulary as Catalogue packs — adding a pack is enough. */
 export type { CatalogueExtractScope, CatalogueExtractTarget };
 export {
@@ -83,15 +83,6 @@ export function catalogueExtractTimeoutMs(
 
 function repoRoot(): string {
   return path.dirname(dataRoot());
-}
-
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function preferredLorcanaApk(): Promise<string | null> {

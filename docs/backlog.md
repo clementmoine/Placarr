@@ -8,6 +8,15 @@
 
 **Code livré 2026-11-26** : fetchers TCDB / Coleka branchés dans la Sync, test golden (928 cartes) vert. **Reste** : lancer la première moisson réelle et comparer `gallery.txt` à la référence + compteurs du journal (coût réseau, murs Coleka). Détail : **[backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md](backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md)**.
 
+## P2 — Jeux : Redump (codes-barres disques) et GameTDB (titres régionaux) (2026-12-01)
+
+**Rien de codé.** Deux corpus locaux à brancher via le contrat `local_catalog` (comme LaunchBox / No-Intro, Sync admin) :
+
+- **Redump** : export `redump.org/barcodes/` (78 k disques, 81 k codes) + listes par système pour id → titre / série / édition → résolution code-barres → jeu sur disque, avec un lien profond `redump.org/disc/<id>/`.
+- **GameTDB** : XML par plateforme, avec le code produit et les titres par langue. Une fois écrits dans le `MatchContext` (alias régionaux), ils donnent à LaunchBox, IGDB, etc. le titre que chacun connaît. Couvertures régionales en plus ; usage public des images à clarifier (FAQ).
+
+Mesures et limites dans [catalogue_sources_underexploited.md](catalogue_sources_underexploited.md) § « codes-barres et titres régionaux ».
+
 ## P3 — Voir les données inutilisées dans `data/` (2026-11-29)
 
 Une vue admin qui liste ce qui, sous `data/`, n'est plus référencé par rien, pour **diagnostiquer** (une image détachée par erreur, un pack qui écrit à côté) et **purger** en connaissance de cause. Aujourd'hui rien ne le fait : retirer une image d'une fiche, réinitialiser une fiche ou recadrer laisse le fichier sur le disque.

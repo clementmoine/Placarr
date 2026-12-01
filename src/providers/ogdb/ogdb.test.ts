@@ -75,7 +75,8 @@ describe("fetchOgdbMetadataByBarcode", () => {
     expect(ogdbBarcodeQuery("0045496462321")).toBe("045496462321");
     expect(ogdbBarcodeQuery("3760137145179")).toBe("3760137145179");
     expect(ogdbRegionCode("Frankreich")).toBe("fr");
-    expect(ogdbRegionCode("Deutschland/Österreich/Schweiz")).toBe("eu");
+    expect(ogdbRegionCode("Deutschland/Österreich/Schweiz")).toBe("de");
+    expect(ogdbRegionCode("Europa")).toBe("eu");
     expect(ogdbRegionCode("Mars")).toBeUndefined();
   });
 });

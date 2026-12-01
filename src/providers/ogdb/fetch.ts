@@ -40,15 +40,21 @@ const LANGUAGE_NAMES: Record<string, string> = {
   japanisch: "Japanese",
 };
 
-/** Pays de version de la source → région d'affichage. */
+/**
+ * Pays de version de la source. Un pays reste un pays (`de`, `at`…) : seule
+ * une version « Europa » vaut pour toute l'Europe.
+ */
 const REGION_CODES: Array<[RegExp, string]> = [
   [/^frankreich/i, "fr"],
   [/^(vereinigtes königreich|großbritannien|england)/i, "uk"],
   [/^europa/i, "eu"],
-  [
-    /^(deutschland|österreich|schweiz|spanien|italien|niederlande|benelux|skandinavien|australien)/i,
-    "eu",
-  ],
+  [/^deutschland/i, "de"],
+  [/^österreich/i, "at"],
+  [/^schweiz/i, "ch"],
+  [/^spanien/i, "es"],
+  [/^italien/i, "it"],
+  [/^(niederlande|benelux)/i, "nl"],
+  [/^australien/i, "au"],
   [/^(usa|nordamerika|kanada)/i, "us"],
   [/^japan/i, "jp"],
 ];

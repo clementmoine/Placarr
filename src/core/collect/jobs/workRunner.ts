@@ -200,6 +200,20 @@ async function enqueuePricesAfterMetadata(itemId: string): Promise<void> {
   }
 }
 
+/** Code-barres manquant : candidats des sources, confirmés par l'identification. */
+async function fillBarcodeAfterMetadata(itemId: string): Promise<void> {
+  try {
+    const { fillItemBarcodeFromCandidates } =
+      await import("@/core/collect/barcodeFill");
+    // Code posé : les prix se cherchent mieux par code-barres.
+    if (await fillItemBarcodeFromCandidates(itemId)) {
+      await enqueuePricesAfterMetadata(itemId);
+    }
+  } catch (error) {
+    console.error(`[BarcodeFill] Échec pour l'objet ${itemId}:`, error);
+  }
+}
+
 /** Seed ISBN → series siblings EANs → soft price enqueue for newly barcoded. */
 async function attachSeriesBarcodesAfterMetadata(
   itemId: string,
@@ -318,6 +332,9 @@ export async function executeMetadataRefreshJob(
   if (stored) {
     await attachSeriesBarcodesAfterMetadata(payload.itemId);
     await enqueuePricesAfterMetadata(payload.itemId);
+    // Après les prix : la confirmation interroge les sources par code-barres
+    // et ne doit pas retarder le reste de la fiche.
+    await fillBarcodeAfterMetadata(payload.itemId);
   }
 
   if (abandoned && !stored) {

@@ -780,3 +780,42 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   main (liste globale, interdite) ; faire appeler un provider par un autre
   (silos et couplage) ; relancer les sources en ligne sur tout identifiant
   appris (un IMDb appris à chaque film coûterait une passe réseau de plus).
+
+## ADR-032 — Un code-barres manquant n'est posé que confirmé et vendu sur le marché
+
+- **Date** : 2026-12-01
+- **Statut** : Accepté
+- **Contexte** : beaucoup d'objets sont ajoutés sans code-barres (36 jeux DS
+  sur 61). Un même jeu a plusieurs codes (pays, rééditions) et les bases
+  communautaires contiennent des codes mal saisis. Un premier essai qui
+  retenait le seul code « même jeu, même plateforme, deux sources » a posé
+  4 codes faux sur 10 : un autre jeu sur PC, l'édition américaine de My Sims
+  pour une boîte française, deux codes fantaisistes d'iCollect (pourtant
+  valides au chiffre de contrôle).
+- **Décision** :
+  1. Les sources proposent des **candidats**, comme faits `barcode-candidate`
+     avec leur source : chaque code qu'une source retenue donne pour le jeu
+     pendant l'enrichissement, et les codes trouvés par titre dans l'index
+     local iCollect. Les codes contradictoires restent tous candidats : c'est
+     ce qui bloque un mauvais choix (WarioWare : `045496462048` européen
+     contre `0045496735180` américain, vendu aussi sur des sites français).
+  2. Après l'enrichissement (`core/collect/barcodeFill.ts`), chaque candidat
+     au chiffre de contrôle valide passe par l'identification par
+     code-barres, **sans indice de plateforme** (sinon la confirmation tourne
+     en rond), et doit identifier le même jeu, sur la même plateforme
+     attestée, avec au moins deux sources.
+  3. Il doit en plus être **vendu sur le marché de l'utilisateur** : une
+     source qui cote des produits (`price`) dans sa langue l'a trouvé. Une
+     base mondiale (titres régionaux d'un jeu) n'atteste pas l'édition d'une
+     boîte.
+  4. Posé seulement s'il est le seul dans ce cas ; sinon rien. Jamais
+     par-dessus une saisie (écriture conditionnelle).
+- **Conséquences** : essai sur 10 jeux DS, 3 codes posés, aucun faux connu ;
+  les autres restent vides (plusieurs éditions françaises, ou aucune vue
+  par une source française). Une identification non encore en cache coûte
+  une à deux minutes par candidat : étape en arrière-plan, après la mise en
+  file des prix, qui sont relancés si un code est posé.
+- **Alternatives écartées** : départager par préfixe GS1 (les boîtes
+  Nintendo Europe portent un préfixe américain) ; poser le code le mieux
+  noté (faux positifs confiants) ; demander une confirmation manuelle pour
+  tout (reste possible pour les cas ambigus, en complément).

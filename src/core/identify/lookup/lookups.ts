@@ -23,6 +23,7 @@ import {
 } from "@/core/identify/lookup/payload";
 import type { PriceChartingMetadata } from "@/core/identify/lookup/providerTypes";
 import type { BarcodeLookupTaskBuilder } from "@/core/catalog/barcode";
+import { scrapeCatalogRetailerLookupEntries } from "@/core/catalog/catalog";
 import type { BarcodeLookupType } from "@/types/providerModule";
 import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
 
@@ -31,92 +32,205 @@ type BarcodeLookupTaskBuilders = Record<
   BarcodeLookupTaskBuilder
 >;
 
-export async function runBarcodeLookups(params: {
-  cleanedBarcode: string;
-  type: string | null;
-  contextPlatformKey: string | null;
-  taskBuilders: BarcodeLookupTaskBuilders;
-}): Promise<BarcodeLookupPayload> {
-  const { cleanedBarcode, type, contextPlatformKey, taskBuilders } = params;
-  const payload = createEmptyBarcodeLookupPayload(barcodeLookupSlotDefaults());
+type MappedLookups = {
+  payload: BarcodeLookupPayload;
+  catalogTitleHint: string | null;
+};
 
-  if (type === "games") {
-    const lookups = await resolveBarcodeLookupTasks(
-      taskBuilders.games({
-        barcode: cleanedBarcode,
-        platformKey: contextPlatformKey,
-      }),
-    );
-    if (process.env.RECORD) {
-      console.log("[record step] lookups:tasks-settled");
-    }
-    payload.pc = asPriceChartingHit(lookups.pc);
+/**
+ * Slots qu'un provider déclare lui-même (`declare module … BarcodeLookupSlots`)
+ * et que le mapping par type ne lit pas : sa tâche rend déjà la forme de son
+ * slot, on la recopie telle quelle. Sans ça, la réponse d'une source ajoutée
+ * par un provider (OGDB, Redump…) était calculée puis jetée.
+ */
+function assignProviderOwnedSlots(
+  payload: BarcodeLookupPayload,
+  lookups: Record<string, unknown>,
+  read: Set<string>,
+): void {
+  const defaults = barcodeLookupSlotDefaults() as Record<string, unknown>;
+  const slots = payload as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(lookups)) {
+    if (read.has(key) || !(key in defaults) || value == null) continue;
+    slots[key] = value;
+  }
+}
+
+/**
+ * Résultats des tâches → payload, sans appel réseau. Rejoué à chaque vague de
+ * réponses (scan progressif) puis une dernière fois quand tout est arrivé ;
+ * une source qui n'a pas encore répondu laisse son slot vide.
+ */
+export function mapBarcodeLookups(
+  type: string | null,
+  lookups: Record<string, unknown>,
+  contextPlatformKey: string | null,
+): MappedLookups {
+  const payload = createEmptyBarcodeLookupPayload(barcodeLookupSlotDefaults());
+  const read = new Set<string>(
+    scrapeCatalogRetailerLookupEntries().map((entry) => entry.lookupKey),
+  );
+  // Lecture suivie : chaque slot lu par le mapping du type est noté, les
+  // autres (déclarés par un provider) sont recopiés tels quels à la fin.
+  const seen = new Proxy(lookups, {
+    get(target, key) {
+      if (typeof key === "string") read.add(key);
+      return target[key as string];
+    },
+  }) as Record<string, unknown>;
+  let catalogTitleHint: string | null = null;
+  const ice = () => {
     const iceCatalog = catalogIceBarcodeHit(
-      asICollectHit(lookups.ice),
+      asICollectHit(seen.ice),
       contextPlatformKey,
     );
-    payload.ice = iceCatalog.ice;
-    payload.calJeuxVideo = asNamedListings(lookups.cal);
-    payload.sd = asScanDexHit(lookups.sd);
-    payload.amc = asNamedListings(lookups.amc);
-    payload.freakxy = asNamedListings(lookups.freakxy);
-    payload.ebay = asNamedListings(lookups.ebay);
-    payload.leDenicheur = asLeDenicheurHit(lookups.leDenicheur);
-    payload.retailers = collectRetailerBarcodeHits(lookups);
+    catalogTitleHint = iceCatalog.catalogTitleHint;
+    return iceCatalog.ice;
+  };
 
+  if (type === "games" || type === "hardware") {
+    payload.pc = asPriceChartingHit(seen.pc);
+    payload.ice = ice();
+    payload.calJeuxVideo = asNamedListings(seen.cal);
+    if (type === "games") payload.sd = asScanDexHit(seen.sd);
+    payload.amc = asNamedListings(seen.amc);
+    payload.freakxy = asNamedListings(seen.freakxy);
+    payload.ebay = asNamedListings(seen.ebay);
+    payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
+    payload.retailers = collectRetailerBarcodeHits(lookups);
+  } else if (type === "books") {
+    payload.ol = asMetadataHit(seen.ol);
+    payload.calFr = asNamedListings(seen.cal);
+    payload.amc = asNamedListings(seen.amc);
+    payload.ebay = asNamedListings(seen.ebay);
+    payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
+  } else if (type === "musics") {
+    payload.mb = asMetadataHit(seen.mb);
+    payload.discogs = asMetadataHit(seen.discogs);
+    payload.deezer = asMetadataHit(seen.deezer);
+    payload.calMusic = asNamedListings(seen.cal);
+    payload.amc = asNamedListings(seen.amc);
+    payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
+  } else if (type === "movies") {
+    payload.calDvd = asNamedListings(seen.cal);
+    payload.amc = asNamedListings(seen.amc);
+    payload.ebay = asNamedListings(seen.ebay);
+    payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
+  } else if (type === "boardgames") {
+    payload.sd = asScanDexHit(seen.sd);
+    payload.calToys = asNamedListings(seen.cal);
+    payload.amc = asNamedListings(seen.amc);
+    payload.ebay = asNamedListings(seen.ebay);
+    payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
+    payload.philibert = asMetadataHit(seen.philibert);
+    payload.okkazeo = asMetadataHit(seen.okkazeo);
+    payload.espritjeu = asMetadataHit(seen.espritjeu);
+    payload.playin = asMetadataHit(seen.playin);
+    payload.myludo = asMetadataHit(seen.myludo);
+    payload.retailers = collectRetailerBarcodeHits(lookups);
+  } else if (type === "tcg" || type === "toys") {
+    // Pas encore de chemin code-barres spécialisé : vide honnête.
+    return { payload, catalogTitleHint };
+  } else {
+    payload.ol = asMetadataHit(seen.ol);
+    payload.deezer = asMetadataHit(seen.deezer);
+    payload.pc = asPriceChartingHit(seen.pc);
+    payload.ice = ice();
+    payload.calGeneric = asNamedListings(seen.cal);
+    payload.sd = asScanDexHit(seen.sd);
+    payload.amc = asNamedListings(seen.amc);
+    payload.freakxy = asNamedListings(seen.freakxy);
+    payload.ebay = asNamedListings(seen.ebay);
+    payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
+    // Board-game anchors (Okkazeo + Philibert + retailers), in parity with the
+    // video-game stack above, so a board game scanned without a type has a
+    // trusted source and is not misclassified as "games". Retailers are routed
+    // by their declared types.
+    payload.philibert = asMetadataHit(seen.philibert);
+    payload.okkazeo = asMetadataHit(seen.okkazeo);
+    payload.espritjeu = asMetadataHit(seen.espritjeu);
+    payload.playin = asMetadataHit(seen.playin);
+    payload.myludo = asMetadataHit(seen.myludo);
+    payload.retailers = collectRetailerBarcodeHits(lookups);
+  }
+  assignProviderOwnedSlots(payload, lookups, read);
+  return { payload, catalogTitleHint };
+}
+
+function lookupTasksFor(
+  type: string | null,
+  taskBuilders: BarcodeLookupTaskBuilders,
+  cleanedBarcode: string,
+  contextPlatformKey: string | null,
+): Record<string, Promise<unknown>> | null {
+  if (type === "tcg" || type === "toys") return null;
+  if (type === "games") {
+    return taskBuilders.games({
+      barcode: cleanedBarcode,
+      platformKey: contextPlatformKey,
+    });
+  }
+  if (
+    type === "books" ||
+    type === "musics" ||
+    type === "movies" ||
+    type === "boardgames" ||
+    type === "hardware"
+  ) {
+    return taskBuilders[type]({ barcode: cleanedBarcode });
+  }
+  return taskBuilders.generic({ barcode: cleanedBarcode });
+}
+
+/** Étapes qui demandent tout ce qui est arrivé (recherches secondaires). */
+async function finishBarcodeLookups(
+  type: string | null,
+  mapped: MappedLookups,
+  cleanedBarcode: string,
+  contextPlatformKey: string | null,
+): Promise<BarcodeLookupPayload> {
+  const { payload, catalogTitleHint } = mapped;
+  // Jeux, et le chemin générique (sans type ou type inconnu).
+  if (type === "games" || type === null || !KNOWN_TYPES.has(type)) {
+    const generic = type !== "games";
+    const calListings = generic ? payload.calGeneric : payload.calJeuxVideo;
     const enriched = await enrichGameBarcodeLookups({
       cleanedBarcode,
       contextPlatformKey,
       pc: payload.pc,
-      searchLabel: "games",
+      searchLabel: generic ? "generic" : "games",
       inputs: buildGameLookupInputs(
         payload,
-        payload.calJeuxVideo,
+        calListings,
         contextPlatformKey,
-        iceCatalog.catalogTitleHint,
+        catalogTitleHint,
       ),
       enrichmentDeps: buildBarcodeRecordEnrichmentDeps(),
     });
     payload.pc = enriched.pc as PriceChartingMetadata | null;
-    if (!isBarcodeRecordSlimMode()) {
-      payload.ss = asMetadataHit(enriched.ss);
+    if (isBarcodeRecordSlimMode()) {
+      if (generic) {
+        payload.ss = null;
+        payload.tmdb = null;
+      }
+      return payload;
+    }
+    payload.ss = asMetadataHit(enriched.ss);
+    if (generic) {
+      payload.tmdb = asMetadataHit(
+        await fetchTmdbForMovieTitle(
+          pickMovieTitleFromListings(
+            payload.ebay,
+            payload.amc,
+            payload.calGeneric,
+          ),
+          "Generic Lookup",
+        ),
+      );
     }
     return payload;
   }
-
-  if (type === "books") {
-    const lookups = await resolveBarcodeLookupTasks(
-      taskBuilders.books({ barcode: cleanedBarcode }),
-    );
-    payload.ol = asMetadataHit(lookups.ol);
-    payload.calFr = asNamedListings(lookups.cal);
-    payload.amc = asNamedListings(lookups.amc);
-    payload.ebay = asNamedListings(lookups.ebay);
-    payload.leDenicheur = asLeDenicheurHit(lookups.leDenicheur);
-    return payload;
-  }
-
-  if (type === "musics") {
-    const lookups = await resolveBarcodeLookupTasks(
-      taskBuilders.musics({ barcode: cleanedBarcode }),
-    );
-    payload.mb = asMetadataHit(lookups.mb);
-    payload.discogs = asMetadataHit(lookups.discogs);
-    payload.deezer = asMetadataHit(lookups.deezer);
-    payload.calMusic = asNamedListings(lookups.cal);
-    payload.amc = asNamedListings(lookups.amc);
-    payload.leDenicheur = asLeDenicheurHit(lookups.leDenicheur);
-    return payload;
-  }
-
   if (type === "movies") {
-    const lookups = await resolveBarcodeLookupTasks(
-      taskBuilders.movies({ barcode: cleanedBarcode }),
-    );
-    payload.calDvd = asNamedListings(lookups.cal);
-    payload.amc = asNamedListings(lookups.amc);
-    payload.ebay = asNamedListings(lookups.ebay);
-    payload.leDenicheur = asLeDenicheurHit(lookups.leDenicheur);
     payload.tmdb = asMetadataHit(
       isBarcodeRecordSlimMode()
         ? null
@@ -129,113 +243,66 @@ export async function runBarcodeLookups(params: {
             "Movie Lookup",
           ),
     );
-    return payload;
-  }
-
-  if (type === "boardgames") {
-    const lookups = await resolveBarcodeLookupTasks(
-      taskBuilders.boardgames({ barcode: cleanedBarcode }),
-    );
-    payload.sd = asScanDexHit(lookups.sd);
-    payload.calToys = asNamedListings(lookups.cal);
-    payload.amc = asNamedListings(lookups.amc);
-    payload.ebay = asNamedListings(lookups.ebay);
-    payload.leDenicheur = asLeDenicheurHit(lookups.leDenicheur);
-    payload.philibert = asMetadataHit(lookups.philibert);
-    payload.okkazeo = asMetadataHit(lookups.okkazeo);
-    payload.espritjeu = asMetadataHit(lookups.espritjeu);
-    payload.playin = asMetadataHit(lookups.playin);
-    payload.myludo = asMetadataHit(lookups.myludo);
-    payload.retailers = collectRetailerBarcodeHits(lookups);
-    return payload;
-  }
-
-  if (type === "hardware") {
-    const lookups = await resolveBarcodeLookupTasks(
-      taskBuilders.hardware({ barcode: cleanedBarcode }),
-    );
-    payload.pc = asPriceChartingHit(lookups.pc);
-    // Collector catalog can name console SKUs ("… Console …"); keep the hit so
-    // catalogTitleAnchor can confirm hardware when PriceCharting misses the UPC.
-    const iceCatalog = catalogIceBarcodeHit(
-      asICollectHit(lookups.ice),
-      contextPlatformKey,
-    );
-    payload.ice = iceCatalog.ice;
-    payload.calJeuxVideo = asNamedListings(lookups.cal);
-    payload.amc = asNamedListings(lookups.amc);
-    payload.freakxy = asNamedListings(lookups.freakxy);
-    payload.ebay = asNamedListings(lookups.ebay);
-    payload.leDenicheur = asLeDenicheurHit(lookups.leDenicheur);
-    payload.retailers = collectRetailerBarcodeHits(lookups);
-    return payload;
-  }
-
-  // tcg / toys: no specialist barcode path yet — honest empty (UI blocked).
-  if (type === "tcg" || type === "toys") {
-    return payload;
-  }
-
-  const lookups = await resolveBarcodeLookupTasks(
-    taskBuilders.generic({ barcode: cleanedBarcode }),
-  );
-  payload.ol = asMetadataHit(lookups.ol);
-  payload.deezer = asMetadataHit(lookups.deezer);
-  payload.pc = asPriceChartingHit(lookups.pc);
-  const iceCatalog = catalogIceBarcodeHit(
-    asICollectHit(lookups.ice),
-    contextPlatformKey,
-  );
-  payload.ice = iceCatalog.ice;
-  payload.calGeneric = asNamedListings(lookups.cal);
-  payload.sd = asScanDexHit(lookups.sd);
-  payload.amc = asNamedListings(lookups.amc);
-  payload.freakxy = asNamedListings(lookups.freakxy);
-  payload.ebay = asNamedListings(lookups.ebay);
-  payload.leDenicheur = asLeDenicheurHit(lookups.leDenicheur);
-  // Board-game anchors (Okkazeo + Philibert + retailers), in parity with the
-  // video-game stack above, so a board game scanned without a type has a trusted
-  // source and is not misclassified as "games". Retailers are routed by their
-  // declared types (a games shop feeds game sources, a board-game shop board-game
-  // sources).
-  payload.philibert = asMetadataHit(lookups.philibert);
-  payload.okkazeo = asMetadataHit(lookups.okkazeo);
-  payload.espritjeu = asMetadataHit(lookups.espritjeu);
-  payload.playin = asMetadataHit(lookups.playin);
-  payload.myludo = asMetadataHit(lookups.myludo);
-  payload.retailers = collectRetailerBarcodeHits(lookups);
-
-  const enriched = await enrichGameBarcodeLookups({
-    cleanedBarcode,
-    contextPlatformKey,
-    pc: payload.pc,
-    searchLabel: "generic",
-    inputs: buildGameLookupInputs(
-      payload,
-      payload.calGeneric,
-      contextPlatformKey,
-      iceCatalog.catalogTitleHint,
-    ),
-    enrichmentDeps: buildBarcodeRecordEnrichmentDeps(),
-  });
-  payload.pc = enriched.pc as PriceChartingMetadata | null;
-  if (isBarcodeRecordSlimMode()) {
-    payload.ss = null;
-    payload.tmdb = null;
-  } else {
-    payload.ss = asMetadataHit(enriched.ss);
-    payload.tmdb = asMetadataHit(
-      await fetchTmdbForMovieTitle(
-        pickMovieTitleFromListings(
-          payload.ebay,
-          payload.amc,
-          payload.calGeneric,
-        ),
-        "Generic Lookup",
-      ),
-    );
   }
   return payload;
+}
+
+const KNOWN_TYPES = new Set([
+  "games",
+  "books",
+  "musics",
+  "movies",
+  "boardgames",
+  "hardware",
+  "tcg",
+  "toys",
+]);
+
+export async function runBarcodeLookups(params: {
+  cleanedBarcode: string;
+  type: string | null;
+  contextPlatformKey: string | null;
+  taskBuilders: BarcodeLookupTaskBuilders;
+  /**
+   * Scan progressif : payload partiel à chaque source qui répond (sans les
+   * recherches secondaires, faites à la fin).
+   */
+  onPartialPayload?: (payload: BarcodeLookupPayload) => void;
+}): Promise<BarcodeLookupPayload> {
+  const {
+    cleanedBarcode,
+    type,
+    contextPlatformKey,
+    taskBuilders,
+    onPartialPayload,
+  } = params;
+  const tasks = lookupTasksFor(
+    type,
+    taskBuilders,
+    cleanedBarcode,
+    contextPlatformKey,
+  );
+  if (!tasks) {
+    return createEmptyBarcodeLookupPayload(barcodeLookupSlotDefaults());
+  }
+  const lookups = await resolveBarcodeLookupTasks(
+    tasks,
+    onPartialPayload
+      ? (settledSoFar) =>
+          onPartialPayload(
+            mapBarcodeLookups(type, settledSoFar, contextPlatformKey).payload,
+          )
+      : undefined,
+  );
+  if (process.env.RECORD && type === "games") {
+    console.log("[record step] lookups:tasks-settled");
+  }
+  return finishBarcodeLookups(
+    type,
+    mapBarcodeLookups(type, lookups, contextPlatformKey),
+    cleanedBarcode,
+    contextPlatformKey,
+  );
 }
 
 function buildGameLookupInputs(

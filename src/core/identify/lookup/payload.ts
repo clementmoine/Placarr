@@ -128,10 +128,24 @@ export function withBarcodeLookupDeadline<T>(
 
 export async function resolveSettledLookups(
   tasks: Record<string, Promise<unknown>>,
+  /** Appelé à chaque source qui répond, avec tout ce qui est arrivé jusque-là. */
+  onSettled?: (settledSoFar: Record<string, unknown>) => void,
 ): Promise<Record<string, unknown>> {
   const entries = Object.entries(tasks);
+  const soFar: Record<string, unknown> = {};
   const settled = await Promise.allSettled(
-    entries.map(([, task]) => withBarcodeLookupDeadline(task)),
+    entries.map(async ([key, task]) => {
+      try {
+        const value = await withBarcodeLookupDeadline(task);
+        soFar[key] = value;
+        return value;
+      } catch (error) {
+        soFar[key] = null;
+        throw error;
+      } finally {
+        onSettled?.({ ...soFar });
+      }
+    }),
   );
   return entries.reduce<Record<string, unknown>>((acc, [key], index) => {
     const result = settled[index];

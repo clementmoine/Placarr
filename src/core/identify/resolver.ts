@@ -11,6 +11,7 @@ import {
   type ResolvedMatch,
 } from "@/core/identify/evidence";
 import { runBarcodeLookups } from "@/core/identify/lookup/lookups";
+import type { BarcodeLookupPayload } from "@/core/identify/lookup/payload";
 import {
   collectPayloadListingNames,
   collectPayloadShelfHints,
@@ -114,6 +115,8 @@ export type BarcodeResolveResult = {
   platformKey?: string | null;
   refreshed?: boolean;
   staleCache?: boolean;
+  /** Scan progressif : résultat provisoire, d'autres sources vont répondre. */
+  partial?: boolean;
   priceNew?: number | null;
   priceUsed?: number | null;
   priceUsedCIB?: number | null;
@@ -258,10 +261,118 @@ function selectBarcodeTypeResult(
   return { selectedType: best[0], selectedResult: best[1] };
 }
 
+/** Compile les résultats par type et choisit celui de l'objet scanné. */
+async function compileBarcodeSelection(
+  cleanedBarcode: string,
+  type: string | null,
+  payload: BarcodeLookupPayload,
+) {
+  const typeResults = await compileAllBarcodeTypeResults({
+    cleanedBarcode,
+    type,
+    payload,
+  });
+  const listingNames = collectPayloadListingNames(payload);
+  const boardGameSignal = Math.max(
+    detectBoardGameSignal(listingNames),
+    detectSpecialistSignal(
+      typeResults.boardgames,
+      BOARD_GAME_SPECIALIST_LABELS,
+    ),
+  );
+  const videoFormatSignal = detectVideoFormatSignal(listingNames);
+  const videoGameSignal = detectVideoGameSignal(listingNames);
+  const musicSpecialistSignal = detectSpecialistSignal(
+    typeResults.musics,
+    MUSIC_SPECIALIST_LABELS,
+  );
+  const { selectedType, selectedResult } = selectBarcodeTypeResult(
+    type,
+    typeResults,
+    cleanedBarcode,
+    boardGameSignal,
+    videoFormatSignal,
+    videoGameSignal,
+    musicSpecialistSignal,
+  );
+  const mediaFormat = detectMediaFormat(listingNames);
+  const shelfHintObservations = shelfHintObservationsFromHints(
+    collectPayloadShelfHints(payload),
+    mediaFormat,
+  );
+  return { selectedType, selectedResult, mediaFormat, shelfHintObservations };
+}
+
+/**
+ * Scan progressif : à chaque vague de réponses, recompile et publie le
+ * résultat provisoire. Un seul calcul à la fois (les vagues arrivées pendant
+ * un calcul sont regroupées), rien n'est publié après le résultat final, et un
+ * provisoire identique au précédent n'est pas republié.
+ */
+function createProgressEmitter(
+  cleanedBarcode: string,
+  type: string | null,
+  onProgress: (result: BarcodeResolveResult) => void,
+) {
+  let pending: BarcodeLookupPayload | null = null;
+  let running = false;
+  let closed = false;
+  let lastKey = "";
+  const run = async () => {
+    running = true;
+    while (pending && !closed) {
+      const payload = pending;
+      pending = null;
+      try {
+        const { selectedType, selectedResult, mediaFormat } =
+          await compileBarcodeSelection(cleanedBarcode, type, payload);
+        if (closed || !selectedResult || !selectedType) continue;
+        const cleaned = cleanCompiledResultForResponse(
+          selectedResult,
+          selectedType,
+        );
+        const result: BarcodeResolveResult = {
+          ...selectedResult,
+          ...cleaned,
+          shelfType: selectedType,
+          mediaFormat,
+          partial: true,
+        };
+        const key = JSON.stringify([
+          result.displayName,
+          result.platformKey,
+          result.matches.map((match) => [match.name, match.coverUrl]),
+        ]);
+        if (key === lastKey) continue;
+        lastKey = key;
+        onProgress(result);
+      } catch (error) {
+        console.warn("[Barcode] Résultat provisoire non calculé", error);
+      }
+    }
+    running = false;
+  };
+  return {
+    push(payload: BarcodeLookupPayload) {
+      if (closed) return;
+      pending = payload;
+      if (!running) void run();
+    },
+    close() {
+      closed = true;
+    },
+  };
+}
+
 export async function resolveBarcode(
   cleanedBarcode: string,
   type: string | null,
-  opts: { refresh?: boolean; platformHint?: string | null } = {},
+  opts: {
+    refresh?: boolean;
+    platformHint?: string | null;
+    /** Scan progressif : résultats provisoires au fil des réponses. */
+    onProgress?: (result: BarcodeResolveResult) => void;
+  } = {},
 ): Promise<BarcodeResolveResult> {
   const shouldRefresh = opts.refresh ?? false;
   const contextPlatformKey = opts.platformHint
@@ -286,53 +397,24 @@ export async function resolveBarcode(
   }
 
   recordStep("lookups:start");
+  const progress = opts.onProgress
+    ? createProgressEmitter(cleanedBarcode, type, opts.onProgress)
+    : null;
   const payload = await runBarcodeLookups({
     cleanedBarcode,
     type,
     contextPlatformKey,
     taskBuilders: barcodeLookupTaskBuilders,
+    onPartialPayload: progress?.push,
   });
+  progress?.close();
   recordStep("lookups:done");
-  const typeResults = await compileAllBarcodeTypeResults({
-    cleanedBarcode,
-    type,
-    payload,
-  });
+  const { selectedType, selectedResult, mediaFormat, shelfHintObservations } =
+    await compileBarcodeSelection(cleanedBarcode, type, payload);
   recordStep("compile:done");
   if (process.env.RECORD) {
-    console.log(
-      `[record step] compile:games=${typeResults.games ? "hit" : "miss"} pc=${payload.pc?.title ?? "null"}`,
-    );
+    console.log(`[record step] compile:pc=${payload.pc?.title ?? "null"}`);
   }
-  const listingNames = collectPayloadListingNames(payload);
-  const boardGameSignal = Math.max(
-    detectBoardGameSignal(listingNames),
-    detectSpecialistSignal(
-      typeResults.boardgames,
-      BOARD_GAME_SPECIALIST_LABELS,
-    ),
-  );
-  const videoFormatSignal = detectVideoFormatSignal(listingNames);
-  const videoGameSignal = detectVideoGameSignal(listingNames);
-  const musicSpecialistSignal = detectSpecialistSignal(
-    typeResults.musics,
-    MUSIC_SPECIALIST_LABELS,
-  );
-  const { selectedType, selectedResult } = selectBarcodeTypeResult(
-    type,
-    typeResults,
-    cleanedBarcode,
-    boardGameSignal,
-    videoFormatSignal,
-    videoGameSignal,
-    musicSpecialistSignal,
-  );
-
-  const mediaFormat = detectMediaFormat(listingNames);
-  const shelfHintObservations = shelfHintObservationsFromHints(
-    collectPayloadShelfHints(payload),
-    mediaFormat,
-  );
 
   if (selectedResult && selectedType) {
     const resultWithShelfHints: CompiledResult = {

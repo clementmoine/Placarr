@@ -2,6 +2,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { fetchBarcodeProgressive } from "@/lib/client/scan/barcodeStream";
 import {
   Search,
   Barcode,
@@ -458,10 +459,22 @@ export function QuickScanModal({
       try {
         const params = new URLSearchParams({ q: code });
         if (type) params.set("type", type);
-        const res = await axios.get(`/api/barcode?${params.toString()}`);
+        // Scan progressif : chaque vague de réponses s'affiche tout de suite,
+        // en état de chargement ; le résultat final, complet et trié, la
+        // remplace.
+        const data = await fetchBarcodeProgressive(params, (partial) => {
+          if (activeLookupKeyRef.current !== lookupKey) return;
+          applyLookupResponse(partial, lookupKey, code, type, {
+            suppressNoMatchToast: true,
+            keepPreviousResultsOnNoMatches: true,
+          });
+          setIsSearching(false);
+          setIsRevalidating(true);
+        });
         if (activeLookupKeyRef.current !== lookupKey) return;
 
-        const initial = applyLookupResponse(res.data, lookupKey, code, type);
+        setIsRevalidating(false);
+        const initial = applyLookupResponse(data, lookupKey, code, type);
         if (activeLookupKeyRef.current !== lookupKey) return;
         setIsSearching(false);
 

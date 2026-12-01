@@ -82,6 +82,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing barcode" }, { status: 400 });
   }
 
+  const streamParam = req.nextUrl.searchParams.get("stream") || "";
+  if (["1", "true", "yes"].includes(streamParam.toLowerCase())) {
+    return streamBarcodeResolution(cleanedBarcode, type, {
+      refresh: shouldRefresh,
+      platformHint,
+    });
+  }
+
   const result = await resolveBarcode(cleanedBarcode, type, {
     refresh: shouldRefresh,
     platformHint,
@@ -89,5 +97,58 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     ...result,
     sealed: sealedPayload(cleanedBarcode),
+  });
+}
+
+/**
+ * Scan progressif : une ligne JSON par vague de réponses
+ * (`{"phase":"partial","result":…}`), puis `{"phase":"final","result":…}`
+ * avec le résultat complet, trié et mis en cache comme d'habitude.
+ */
+function streamBarcodeResolution(
+  cleanedBarcode: string,
+  type: string | null,
+  opts: { refresh: boolean; platformHint: string | null },
+): Response {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let open = true;
+      const send = (line: unknown) => {
+        if (!open) return;
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+        } catch {
+          open = false;
+        }
+      };
+      try {
+        const result = await resolveBarcode(cleanedBarcode, type, {
+          ...opts,
+          onProgress: (partial) => send({ phase: "partial", result: partial }),
+        });
+        send({
+          phase: "final",
+          result: { ...result, sealed: sealedPayload(cleanedBarcode) },
+        });
+      } catch (error) {
+        console.error("[Barcode] Scan progressif interrompu", error);
+        send({ phase: "error", error: "Barcode lookup failed" });
+      } finally {
+        open = false;
+        try {
+          controller.close();
+        } catch {
+          /* déjà fermé (client parti) */
+        }
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no",
+    },
   });
 }

@@ -83,10 +83,11 @@ export function buildBarcodeRecordEnrichmentDeps():
 
 export async function resolveBarcodeLookupTasks(
   tasks: Record<string, Promise<unknown>>,
+  onSettled?: (settledSoFar: Record<string, unknown>) => void,
 ): Promise<Record<string, unknown>> {
   const filtered = filterBarcodeLookupTasksForRecord(tasks);
   if (!process.env.RECORD) {
-    return resolveSettledLookups(filtered);
+    return resolveSettledLookups(filtered, onSettled);
   }
 
   const entries = Object.entries(filtered);

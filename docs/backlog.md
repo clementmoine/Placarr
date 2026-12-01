@@ -8,14 +8,19 @@
 
 **Code livré 2026-11-26** : fetchers TCDB / Coleka branchés dans la Sync, test golden (928 cartes) vert. **Reste** : lancer la première moisson réelle et comparer `gallery.txt` à la référence + compteurs du journal (coût réseau, murs Coleka). Détail : **[backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md](backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md)**.
 
-## P2 — Jeux : Redump (codes-barres disques) et GameTDB (titres régionaux) (2026-12-01)
+## P2 — Jeux : code produit, titres régionaux et codes-barres (2026-12-01)
 
-**Rien de codé.** Deux corpus locaux à brancher via le contrat `local_catalog` (comme LaunchBox / No-Intro, Sync admin) :
+**Rien de codé.** Le pivot est le **code produit** du jeu (`YHZP`, `AMCP`), présent dans les numéros de série boîte et cartouche. Corpus à brancher via `local_catalog` (Sync admin), puis écrits dans le `MatchContext` :
 
-- **Redump** : export `redump.org/barcodes/` (78 k disques, 81 k codes) + listes par système pour id → titre / série / édition → résolution code-barres → jeu sur disque, avec un lien profond `redump.org/disc/<id>/`.
-- **GameTDB** : XML par plateforme, avec le code produit et les titres par langue. Une fois écrits dans le `MatchContext` (alias régionaux), ils donnent à LaunchBox, IGDB, etc. le titre que chacun connaît. Couvertures régionales en plus ; usage public des images à clarifier (FAQ).
+- **Retool clone lists** (BSD-3) : groupes du même jeu entre régions (« Petz - Horsez 2 » ↔ « Pippa Funnell 2 ») → alias.
+- **libretro-database** : nom No-Intro, région, langues, code produit (URL git stable).
+- **GameTDB** : titres par langue et jaquettes par région pour chaque code produit. L'usage public des images est à clarifier (FAQ).
+- **OGDB** à la demande : code-barres → codes boîte et cartouche + langues ; 7 des 25 codes DS de la collection trouvés.
+- **Redump** : export `redump.org/barcodes/` (78 000 disques) pour les jeux sur disque.
 
-Mesures et limites dans [catalogue_sources_underexploited.md](catalogue_sources_underexploited.md) § « codes-barres et titres régionaux ».
+**Données de la collection** : le code `5060138433502` est porté par « Mario & Sonic aux Jeux Olympiques » et par « …D'Hiver » ; OGDB l'attribue au jeu d'été.
+
+Mesures, URLs et pièges dans [catalogue_sources_underexploited.md](catalogue_sources_underexploited.md) § « codes-barres et titres régionaux ».
 
 ## P3 — Voir les données inutilisées dans `data/` (2026-11-29)
 

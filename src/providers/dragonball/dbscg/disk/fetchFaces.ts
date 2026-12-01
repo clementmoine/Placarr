@@ -69,6 +69,7 @@ import {
 } from "../indexStore";
 import { formatDbsCollectorNumber } from "../identity";
 
+import { runWithConcurrency } from "@/lib/async";
 export const DBS_MASTERS_DECKPLANET_BASE =
   "https://multi-deckplanet.us-southeast-1.linodeobjects.com/dbs_masters";
 export const DBS_MASTERS_GITHUB_PAGES_BASE =
@@ -284,27 +285,6 @@ export function isWebpBuffer(buf: Buffer): boolean {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function runPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  delayMs: number,
-  worker: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const runners = Array.from(
-    { length: Math.min(concurrency, items.length || 1) },
-    async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await worker(items[idx]!);
-        if (delayMs > 0) await sleep(delayMs);
-      }
-    },
-  );
-  await Promise.all(runners);
 }
 
 function toBuffer(data: unknown): Buffer {
@@ -657,40 +637,43 @@ export async function fetchDbsCgFaces(
   const PROGRESS_EVERY_MS = 30_000;
   let lastProgressAt = Date.now();
 
-  await runPool(jobs, concurrency, delayMs, async ({ print, lang }) => {
-    const cardDir = packCardDir(DBS_CG_PACK_ID, {
-      set: print.setCode,
-      lang,
-      card: dbsCgCardFolder(print),
-    });
-    const collector = formatDbsCollectorNumber(
-      print.setCode,
-      print.number,
-      print.grouping,
-    );
-    const titlesFor = titlesByPrint.get(print.printKey);
-    const title = titlesFor?.get(lang) ?? titlesFor?.get("fr");
-    const candidates = dbsCgFaceCandidates({
-      setCode: print.setCode,
-      number: print.number,
-      collector,
-      lang,
-      rarity: title?.rarity,
-      fullName: title?.fullName,
-      awakenedName: title?.awakenedName,
-    });
+  await runWithConcurrency(
+    jobs,
+    concurrency,
+    async ({ print, lang }) => {
+      const cardDir = packCardDir(DBS_CG_PACK_ID, {
+        set: print.setCode,
+        lang,
+        card: dbsCgCardFolder(print),
+      });
+      const collector = formatDbsCollectorNumber(
+        print.setCode,
+        print.number,
+        print.grouping,
+      );
+      const titlesFor = titlesByPrint.get(print.printKey);
+      const title = titlesFor?.get(lang) ?? titlesFor?.get("fr");
+      const candidates = dbsCgFaceCandidates({
+        setCode: print.setCode,
+        number: print.number,
+        collector,
+        lang,
+        rarity: title?.rarity,
+        fullName: title?.fullName,
+        awakenedName: title?.awakenedName,
+      });
 
-    let fetched = 0;
-    let throttledHere = false;
-    for (const candidate of candidates) {
-      /*
+      let fetched = 0;
+      let throttledHere = false;
+      for (const candidate of candidates) {
+        /*
         Skip is per *source*, not per card. That is what lets a later pass fill
         in only what is missing — a card already holding Bandai's face still
         gets asked for the dbscards one, so a run interrupted by a ban is
         repaired by simply running again, no `--force` needed.
       */
-      if (!force && storedFaceFile(cardDir, candidate.source)) continue;
-      /*
+        if (!force && storedFaceFile(cardDir, candidate.source)) continue;
+        /*
         Try the pool that has been answering for this set first.
 
         A set lives entirely in one of dbscards' two pools — measured, three
@@ -698,34 +681,34 @@ export async function fetchDbsCgFaces(
         card's answer settles the rest of its set, turning a wasted request per
         card into one per set.
       */
-      const orderKey = `${candidate.source}:${lang}:${print.setCode}`;
-      const urls =
-        candidate.source === "dbscards"
-          ? rankAttempts(order, orderKey, candidate.urls, dbscardsPoolOf)
-          : candidate.urls;
-      const { buf, ext, throttled } = await downloadFace(
-        urls,
-        banned,
-        retryBackoffMs,
-        candidate.source === "dbscards"
-          ? (url, hit) =>
-              recordAttempt(order, orderKey, dbscardsPoolOf(url), hit)
-          : undefined,
-      );
-      if (throttled) throttledHere = true;
-      if (!buf) continue;
-      const file = path.join(
-        cardDir,
-        dbsFaceFilename(candidate.source, "art", ext ?? "webp"),
-      );
-      try {
-        writeAtomic(file, buf);
-        fetched += 1;
-      } catch {
-        stats.fail += 1;
+        const orderKey = `${candidate.source}:${lang}:${print.setCode}`;
+        const urls =
+          candidate.source === "dbscards"
+            ? rankAttempts(order, orderKey, candidate.urls, dbscardsPoolOf)
+            : candidate.urls;
+        const { buf, ext, throttled } = await downloadFace(
+          urls,
+          banned,
+          retryBackoffMs,
+          candidate.source === "dbscards"
+            ? (url, hit) =>
+                recordAttempt(order, orderKey, dbscardsPoolOf(url), hit)
+            : undefined,
+        );
+        if (throttled) throttledHere = true;
+        if (!buf) continue;
+        const file = path.join(
+          cardDir,
+          dbsFaceFilename(candidate.source, "art", ext ?? "webp"),
+        );
+        try {
+          writeAtomic(file, buf);
+          fetched += 1;
+        } catch {
+          stats.fail += 1;
+        }
       }
-    }
-    /*
+      /*
       The awakened verso, for the Leaders that have one.
 
       `dbscardsFaceUrls({ face: "back" })` was written with the front URLs and
@@ -734,82 +717,84 @@ export async function fetchDbsCgFaces(
       copies them out of the local clone. Same filename `arena` uses, so both
       routes land on one name.
     */
-    if (
-      title?.awakenedName &&
-      (force || !storedFaceFile(cardDir, "dbscards", "back"))
-    ) {
-      // Their listed `-back` when we have it, constructed otherwise.
-      const listedBack = lookupDbscardsEntry(
-        dbscardsIndex(lang),
-        `${print.setCode}-${print.number}`.toLowerCase(),
-        dbscardsRarityCode(title.rarity),
-      );
-      /*
+      if (
+        title?.awakenedName &&
+        (force || !storedFaceFile(cardDir, "dbscards", "back"))
+      ) {
+        // Their listed `-back` when we have it, constructed otherwise.
+        const listedBack = lookupDbscardsEntry(
+          dbscardsIndex(lang),
+          `${print.setCode}-${print.number}`.toLowerCase(),
+          dbscardsRarityCode(title.rarity),
+        );
+        /*
         Their listed verso when we have it, constructed otherwise — including
         when the tile carries a front but no verso. Our catalogue is what says
         this print has an awakened side, so a tile without one is a gap in
         their markup, not evidence the side does not exist.
       */
-      const listedBackUrls = listedBack
-        ? dbscardsListedUrls(listedBack, "back")
-        : [];
-      const backUrls = listedBackUrls.length
-        ? listedBackUrls
-        : dbscardsFaceUrls(
-            {
-              setCode: print.setCode,
-              number: print.number,
-              lang,
-              rarity: title.rarity,
-              fullName: title.fullName,
-              awakenedName: title.awakenedName,
-            },
-            { face: "back" },
+        const listedBackUrls = listedBack
+          ? dbscardsListedUrls(listedBack, "back")
+          : [];
+        const backUrls = listedBackUrls.length
+          ? listedBackUrls
+          : dbscardsFaceUrls(
+              {
+                setCode: print.setCode,
+                number: print.number,
+                lang,
+                rarity: title.rarity,
+                fullName: title.fullName,
+                awakenedName: title.awakenedName,
+              },
+              { face: "back" },
+            );
+        const back = await downloadFace(backUrls, banned, retryBackoffMs);
+        if (back.throttled) throttledHere = true;
+        // A Leader without a published verso is ordinary, not a failure: it is
+        // not counted as a miss.
+        if (back.buf) {
+          const awakenedDest = path.join(
+            cardDir,
+            dbsFaceFilename("dbscards", "back", back.ext ?? "webp"),
           );
-      const back = await downloadFace(backUrls, banned, retryBackoffMs);
-      if (back.throttled) throttledHere = true;
-      // A Leader without a published verso is ordinary, not a failure: it is
-      // not counted as a miss.
-      if (back.buf) {
-        const awakenedDest = path.join(
-          cardDir,
-          dbsFaceFilename("dbscards", "back", back.ext ?? "webp"),
-        );
-        try {
-          writeAtomic(awakenedDest, back.buf);
-          // Same convention as the front: role + source, then a recorded
-          // winner. A fixed single name had no room for a second source
-          // and would have been silently overwritten by whichever ran last.
-          recordFaceDecision(cardDir, "back", path.basename(awakenedDest));
-        } catch {
-          stats.fail += 1;
+          try {
+            writeAtomic(awakenedDest, back.buf);
+            // Same convention as the front: role + source, then a recorded
+            // winner. A fixed single name had no room for a second source
+            // and would have been silently overwritten by whichever ran last.
+            recordFaceDecision(cardDir, "back", path.basename(awakenedDest));
+          } catch {
+            stats.fail += 1;
+          }
         }
       }
-    }
 
-    if (throttledHere) stats.throttled += 1;
-    done += 1;
-    const now = Date.now();
-    if (now - lastProgressAt >= PROGRESS_EVERY_MS || done === jobs.length) {
-      lastProgressAt = now;
-      const pct = Math.round((done / jobs.length) * 100);
-      console.log(
-        `   ${done}/${jobs.length} (${pct}%) ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} bridé=${stats.throttled}`,
-      );
-    }
-
-    try {
-      const best = await promoteBestFace(cardDir, lang);
-      if (!best) {
-        stats.miss += 1;
-        return;
+      if (throttledHere) stats.throttled += 1;
+      done += 1;
+      const now = Date.now();
+      if (now - lastProgressAt >= PROGRESS_EVERY_MS || done === jobs.length) {
+        lastProgressAt = now;
+        const pct = Math.round((done / jobs.length) * 100);
+        console.log(
+          `   ${done}/${jobs.length} (${pct}%) ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} bridé=${stats.throttled}`,
+        );
       }
-      if (fetched > 0) stats.ok += 1;
-      else stats.skip += 1;
-    } catch {
-      stats.fail += 1;
-    }
-  });
+
+      try {
+        const best = await promoteBestFace(cardDir, lang);
+        if (!best) {
+          stats.miss += 1;
+          return;
+        }
+        if (fetched > 0) stats.ok += 1;
+        else stats.skip += 1;
+      } catch {
+        stats.fail += 1;
+      }
+    },
+    { delayMs: delayMs },
+  );
 
   saveAttemptOrder(
     foilPackDataDir(DBS_CG_PACK_ID),

@@ -43,6 +43,7 @@ import {
 } from "./sealed";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
+import { runWithConcurrency } from "@/lib/async";
 export { NARUTO_STAGING_DRIVE };
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
@@ -425,25 +426,6 @@ async function downloadDriveFile(fileId: string): Promise<Buffer | null> {
   }
 }
 
-async function runPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  delayMs: number,
-  worker: (item: T) => Promise<void>,
-): Promise<void> {
-  let index = 0;
-  async function next(): Promise<void> {
-    while (index < items.length) {
-      const item = items[index++]!;
-      await worker(item);
-      if (delayMs > 0) await sleep(delayMs);
-    }
-  }
-  await Promise.all(
-    Array.from({ length: Math.max(1, concurrency) }, () => next()),
-  );
-}
-
 type HarvestJob = {
   fileId: string;
   destAbs: string;
@@ -529,26 +511,31 @@ export async function harvestNarutoCcgDriveStaging(
       skipped: 0,
       failed: 0,
     };
-    await runPool(batch, concurrency, delayMs, async (job) => {
-      if (!options.force && existsSync(job.destAbs)) {
-        const size = statSync(job.destAbs).size;
-        if (size > 0) {
-          stats.skipped.push(job.rel);
-          perRoot.skipped += 1;
+    await runWithConcurrency(
+      batch,
+      concurrency,
+      async (job) => {
+        if (!options.force && existsSync(job.destAbs)) {
+          const size = statSync(job.destAbs).size;
+          if (size > 0) {
+            stats.skipped.push(job.rel);
+            perRoot.skipped += 1;
+            return;
+          }
+        }
+        const buf = await downloadDriveFile(job.fileId);
+        if (!buf) {
+          stats.failed.push(job.rel);
+          perRoot.failed += 1;
           return;
         }
-      }
-      const buf = await downloadDriveFile(job.fileId);
-      if (!buf) {
-        stats.failed.push(job.rel);
-        perRoot.failed += 1;
-        return;
-      }
-      mkdirSync(path.dirname(job.destAbs), { recursive: true });
-      writeFileSync(job.destAbs, buf);
-      stats.downloaded.push(job.rel);
-      perRoot.downloaded += 1;
-    });
+        mkdirSync(path.dirname(job.destAbs), { recursive: true });
+        writeFileSync(job.destAbs, buf);
+        stats.downloaded.push(job.rel);
+        perRoot.downloaded += 1;
+      },
+      { delayMs: delayMs },
+    );
     rootStats.push(perRoot);
     console.log(
       `── ${root.label} : ${perRoot.downloaded} DL, ${perRoot.skipped} déjà là, ${perRoot.failed} échecs`,

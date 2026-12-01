@@ -29,6 +29,7 @@ import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import { parsePrintKey } from "@/core/identify/printKey";
 import { printKeyGameForPack } from "@/lib/media/resolvePrintFace";
 import { packCardsDir, packCatalogDb, packDataDir } from "@/lib/packPaths";
+import { runWithConcurrency as mapPool } from "@/lib/async";
 
 const HASH_CONCURRENCY = 8;
 
@@ -166,26 +167,6 @@ export function listSiblingFaceBasenames(
   } catch {
     return [];
   }
-}
-
-async function mapPool<T, R>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  const workers = Array.from(
-    { length: Math.min(concurrency, Math.max(1, items.length)) },
-    async () => {
-      while (next < items.length) {
-        const index = next++;
-        out[index] = await fn(items[index]!, index);
-      }
-    },
-  );
-  await Promise.all(workers);
-  return out;
 }
 
 export type VisualIndexBuildStats = {

@@ -9,7 +9,7 @@
  * vient de l'identité de la tuile et de l'URL d'art qu'elle affiche (la face
  * peut vivre sous un autre set que `row.set`).
  */
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -28,6 +28,7 @@ import {
 } from "@/lib/media/resolvePrintFace";
 import { assetsCardUrl } from "@/lib/packAssetUrls";
 import { packCardsDir, splitAssetsPackPath } from "@/lib/packPaths";
+import { isDirectory as isDir } from "@/lib/fs/dirs";
 
 const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/;
 const IMAGE_FILE = /\.(jpe?g|png|webp|gif|avif)$/i;
@@ -70,14 +71,6 @@ function safeSegment(value: string | undefined): value is string {
     !value.includes("/") &&
     !value.includes("\\"),
   );
-}
-
-function isDir(abs: string): boolean {
-  try {
-    return statSync(abs).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 function langDirsUnder(abs: string): string[] {

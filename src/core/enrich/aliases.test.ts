@@ -5,7 +5,7 @@ import {
   catalogAliasesFromNames,
   promoteTitleKeepingAliases,
 } from "@/core/enrich/aliases";
-import { collectMergedSearchAliases } from "@/core/enrich/aliasesSearch";
+import { collectMergedSearchAliases } from "@/core/enrich/aliases";
 
 describe("catalogAliasesFromNames", () => {
   it("keeps official alternates distinct from the display title", () => {

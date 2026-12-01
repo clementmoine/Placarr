@@ -22,6 +22,7 @@ import {
 import path from "node:path";
 
 import { isFaceLang } from "@/core/identify/cardVisualIndex";
+import { isDirectory as isDir } from "@/lib/fs/dirs";
 
 export type SetFirstRelocateReport = {
   /** Fichiers déplacés vers un emplacement libre. */
@@ -31,14 +32,6 @@ export type SetFirstRelocateReport = {
   /** Copie set-first plus ancienne écartée, la lang-first reste. */
   keptCanonical: number;
 };
-
-function isDir(p: string): boolean {
-  try {
-    return statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 function mergeInto(
   src: string,

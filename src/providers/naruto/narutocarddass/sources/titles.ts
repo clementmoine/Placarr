@@ -41,12 +41,13 @@ import {
   parseMangaNewsChecklistText,
 } from "../parse/catalogues";
 import type { MangaNewsChecklistLine } from "../parse/catalogues";
-import { downloadRaw, runPool } from "../scrape/scrapeCards";
+import { downloadRaw } from "../scrape/scrapeCards";
 import {
   decodeHtmlEntities as decodeEntities,
   htmlToLine as stripHtml,
 } from "@/lib/text/html";
 
+import { runWithConcurrency } from "@/lib/async";
 /**
  * Resolve FR titles/rarities from cached Manga-News deck HTML → print_titles rows.
  * Reads `staging/manga-news/` (no network).
@@ -903,25 +904,30 @@ export async function downloadMirrorHits(
   const total = hits.length;
   const progressEvery = Math.max(10, Math.floor(total / 50) || 1);
 
-  await runPool(hits, opts.concurrency, opts.delayMs, async (hit) => {
-    const dest = path.join(stagingDir, hit.relPath);
-    const url = waybackRawUrl(hit.timestamp, hit.original);
-    const result = await downloadRaw(url, dest, !opts.force);
-    if (result === "ok") ok += 1;
-    else if (result === "skip") skip += 1;
-    else fail += 1;
-    done += 1;
-    if (
-      done === 1 ||
-      done === total ||
-      done % progressEvery === 0 ||
-      result === "fail"
-    ) {
-      console.log(
-        `${opts.label} ${done}/${total} (ok=${ok} skip=${skip} fail=${fail}) · ${hit.relPath}${result === "fail" ? " FAIL" : ""}`,
-      );
-    }
-  });
+  await runWithConcurrency(
+    hits,
+    opts.concurrency,
+    async (hit) => {
+      const dest = path.join(stagingDir, hit.relPath);
+      const url = waybackRawUrl(hit.timestamp, hit.original);
+      const result = await downloadRaw(url, dest, !opts.force);
+      if (result === "ok") ok += 1;
+      else if (result === "skip") skip += 1;
+      else fail += 1;
+      done += 1;
+      if (
+        done === 1 ||
+        done === total ||
+        done % progressEvery === 0 ||
+        result === "fail"
+      ) {
+        console.log(
+          `${opts.label} ${done}/${total} (ok=${ok} skip=${skip} fail=${fail}) · ${hit.relPath}${result === "fail" ? " FAIL" : ""}`,
+        );
+      }
+    },
+    { delayMs: opts.delayMs },
+  );
 
   return { ok, skip, fail };
 }

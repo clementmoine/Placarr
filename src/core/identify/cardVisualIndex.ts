@@ -28,8 +28,9 @@ import {
 } from "@/core/enrich/media/imageAssets";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import { packDataDir } from "@/lib/packPaths";
-import { dataRoot } from "@/lib/runtimeData";
 
+import { listPackIdsContaining } from "@/lib/packPaths";
+import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
 export type CardVisualIndexEntry = {
   printKey: string;
   lang: string;
@@ -261,33 +262,7 @@ export function writeCardVisualIndex(
  * Walks `data/` up to depth 3 for `card-visual-index.json`.
  */
 export function listCardVisualIndexPackIds(): string[] {
-  const root = dataRoot();
-  if (!existsSync(root)) return [];
-  const found: string[] = [];
-
-  const walk = (rel: string, depth: number) => {
-    if (depth > 3) return;
-    const abs = rel ? path.join(root, rel) : root;
-    let entries;
-    try {
-      entries = readdirSync(abs, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const ent of entries) {
-      if (ent.name.startsWith(".")) continue;
-      if (ent.isFile() && ent.name === INDEX_NAME && rel) {
-        found.push(rel.split(path.sep).join("/"));
-        continue;
-      }
-      if (ent.isDirectory()) {
-        walk(rel ? path.join(rel, ent.name) : ent.name, depth + 1);
-      }
-    }
-  };
-
-  walk("", 0);
-  return found.sort();
+  return listPackIdsContaining(INDEX_NAME);
 }
 
 async function signalsFromFile(
@@ -333,18 +308,6 @@ function listFaceNames(dir: string, role: "art" | "back"): string[] {
     return one ? [one] : [];
   }
   return [...files].sort((a, b) => a.localeCompare(b));
-}
-
-function listSubdirs(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  try {
-    return readdirSync(dir, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((d) => d.name)
-      .sort();
-  } catch {
-    return [];
-  }
 }
 
 async function pushFaceFile(opts: {

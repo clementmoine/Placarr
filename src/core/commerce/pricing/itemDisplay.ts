@@ -30,6 +30,7 @@ import { mergeMetadataPricesIntoResult } from "@/core/commerce/pricing/metadataP
 import { repairProviderExternalLinksForItem } from "@/core/enrich/persistProviderExternalLinks";
 import { aliasBelongsInPriceLookup } from "@/core/identify/titleUtils";
 import { prisma } from "@/lib/db/prisma";
+import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
 
 export type ItemPricesContext = {
   id: string;
@@ -458,19 +459,6 @@ export type ReadItemPricesOptions = {
   /** When false, missing cache returns null and schedules a background refresh. */
   blockWhenMissing?: boolean;
 };
-
-function hasPriceSummary(
-  prices: BarcodePricesResult | null | undefined,
-): boolean {
-  if (!prices) return false;
-  return (
-    prices.priceNew != null ||
-    prices.priceUsed != null ||
-    prices.priceUsedCIB != null ||
-    prices.priceEstimated != null ||
-    prices.priceEstimatedFoil != null
-  );
-}
 
 function finalizeItemPrices(
   context: ItemPricesContext,

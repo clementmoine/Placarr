@@ -20,6 +20,7 @@ import { NARUTO_STAGING_DRIVE, type DriveHarvestManifest } from "../harvest";
 import { driveHubHarvestRoots } from "../parse/catalogues";
 import { NARUTO_PACK_ID } from "../identity";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { countFilesRecursive as countFiles } from "@/lib/fs/dirs";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -60,19 +61,6 @@ function packRoot(dataDir?: string): string {
 
 function stagingBase(packRootDir: string): string {
   return path.join(packRootDir, NARUTO_STAGING_DRIVE);
-}
-
-function countFiles(dir: string): number {
-  if (!existsSync(dir)) return 0;
-  let n = 0;
-  for (const name of readdirSync(dir)) {
-    if (name.startsWith(".")) continue;
-    const abs = path.join(dir, name);
-    const st = statSync(abs);
-    if (st.isDirectory()) n += countFiles(abs);
-    else n += 1;
-  }
-  return n;
 }
 
 /** Sorted zip paths under `sourceDir` (multi-part exports first, then any `.zip`). */

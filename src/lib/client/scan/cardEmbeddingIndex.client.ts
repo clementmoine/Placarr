@@ -44,6 +44,7 @@ import {
   clientEmbedModelId,
 } from "@/lib/client/scan/cardEmbed.client";
 
+import { createIdbStore } from "@/lib/client/idbStore";
 export type ClientEmbeddingMeta = {
   version: 1;
   packId: string;
@@ -84,6 +85,14 @@ export type ClientLoadedPack = {
 const IDB_NAME = "placarr-embed-shards";
 const IDB_STORE = "packs";
 const IDB_VERSION = 1;
+const shardStore = createIdbStore<IdbRecord>({
+  dbName: IDB_NAME,
+  storeName: IDB_STORE,
+  version: IDB_VERSION,
+  keyPath: "packId",
+});
+const idbGet = (packId: string) => shardStore.get(packId);
+const idbPut = (rec: IdbRecord) => shardStore.put(rec);
 
 type IdbRecord = {
   packId: string;
@@ -95,40 +104,6 @@ type IdbRecord = {
   /** ETag of the meta JSON when fetched — validator for revalidation. */
   etag?: string;
 };
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) {
-        db.createObjectStore(IDB_STORE, { keyPath: "packId" });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error("idb open failed"));
-  });
-}
-
-async function idbGet(packId: string): Promise<IdbRecord | null> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, "readonly");
-    const req = tx.objectStore(IDB_STORE).get(packId);
-    req.onsuccess = () => resolve((req.result as IdbRecord) ?? null);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function idbPut(rec: IdbRecord): Promise<void> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, "readwrite");
-    tx.objectStore(IDB_STORE).put(rec);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
 
 /**
  * Hot f32 copies kept beside the f16 residents. On a desktop-class device

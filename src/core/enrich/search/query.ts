@@ -51,3 +51,27 @@ export function cleanSearchQuery(name: string): string {
   cleaned = cleaned.replace(/\s+/g, " ");
   return cleaned.trim();
 }
+
+/**
+ * Liste ordonnée de requêtes de recherche sans doublon : espaces regroupés,
+ * marques déposées retirées, doublons repérés sur la forme nettoyée.
+ */
+export function createSearchQueryCollector(): {
+  push(value: string): void;
+  queries: string[];
+} {
+  const seen = new Set<string>();
+  const queries: string[] = [];
+  return {
+    push(value: string) {
+      const collapsed = value.replace(/\s+/g, " ").trim();
+      const candidate = stripLegalMarkSymbols(collapsed) || collapsed;
+      if (!candidate) return;
+      const key = cleanSearchQuery(candidate).toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      queries.push(candidate);
+    },
+    queries,
+  };
+}

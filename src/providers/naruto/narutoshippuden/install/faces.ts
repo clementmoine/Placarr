@@ -36,6 +36,7 @@ import {
   shippudenMercariIngestFaces,
 } from "../sources/faces";
 import { preferShippudenArt } from "./faceHost";
+import { runWithConcurrency as mapPool } from "@/lib/async";
 
 const LANG = "ja";
 const UA =
@@ -116,24 +117,6 @@ export function upsertShippudenFaceArt(
   } catch {
     /* ignore db errors in dry runs or headless tests */
   }
-}
-
-async function mapPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const n = Math.max(1, concurrency);
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length) }, async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await fn(items[idx]!);
-      }
-    }),
-  );
 }
 
 // ─── Mercari ───────────────────────────────────────────────────────────────

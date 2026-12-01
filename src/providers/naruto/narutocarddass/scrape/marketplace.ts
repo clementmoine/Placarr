@@ -68,6 +68,7 @@ import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInst
 import { upsertNarutoAppearances } from "../pipeline";
 import { promoteAndPurgeNarutoDig } from "@/providers/naruto/shared/promoteNarutoDig";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { runWithConcurrency as mapPool } from "@/lib/async";
 
 const ledger = readNarutoCarddassSyncedSource("ultrajeux-s5.json");
 
@@ -354,24 +355,6 @@ export function loadSurugaResolvedJaNames(
   } catch {
     return [];
   }
-}
-
-async function mapPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const n = Math.max(1, concurrency);
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length) }, async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await fn(items[idx]!);
-      }
-    }),
-  );
 }
 
 async function downloadBytes(url: string): Promise<Buffer | null> {

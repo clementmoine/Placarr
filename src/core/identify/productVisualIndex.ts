@@ -24,8 +24,9 @@ import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import { faceFingerprint } from "@/core/identify/cardVisualIndex";
 import { packDataDir, packSealedProductsDir } from "@/lib/packPaths";
-import { dataRoot } from "@/lib/runtimeData";
 
+import { listPackIdsContaining } from "@/lib/packPaths";
+import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
 export type ProductVisualIndexEntry = {
   /** `${packId}::${slug}` */
   productKey: string;
@@ -222,33 +223,7 @@ export function writeProductVisualIndex(
 
 /** Pack ids that already have a product visual index on disk. */
 export function listProductVisualIndexPackIds(): string[] {
-  const root = dataRoot();
-  if (!existsSync(root)) return [];
-  const found: string[] = [];
-
-  const walk = (rel: string, depth: number) => {
-    if (depth > 3) return;
-    const abs = rel ? path.join(root, rel) : root;
-    let entries;
-    try {
-      entries = readdirSync(abs, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const ent of entries) {
-      if (ent.name.startsWith(".")) continue;
-      if (ent.isFile() && ent.name === INDEX_NAME && rel) {
-        found.push(rel.split(path.sep).join("/"));
-        continue;
-      }
-      if (ent.isDirectory()) {
-        walk(rel ? path.join(rel, ent.name) : ent.name, depth + 1);
-      }
-    }
-  };
-
-  walk("", 0);
-  return found.sort();
+  return listPackIdsContaining(INDEX_NAME);
 }
 
 async function signalsFromFile(
@@ -298,18 +273,6 @@ function listArtFiles(dir: string): string[] {
  */
 export function listProductArtFaces(dir: string): string[] {
   return listArtFiles(dir);
-}
-
-function listSubdirs(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  try {
-    return readdirSync(dir, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((d) => d.name)
-      .sort();
-  } catch {
-    return [];
-  }
 }
 
 export function productIndexEntriesByKey(

@@ -31,6 +31,7 @@ import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPri
 
 import { ninjaRanksPrintKey } from "../printKey";
 import { NARUTO_RANKS_PACK_ID, narutoRanksCuratedDir } from "../pack";
+import { isDirectory as isDir } from "@/lib/fs/dirs";
 
 const LEDGER_FILE = "reconstructed-faces.json";
 const ART_BASENAME = "art.reconstructed";
@@ -88,10 +89,6 @@ function isSafeSegment(name: string): boolean {
     !name.includes("/") &&
     !name.includes("\\")
   );
-}
-
-function isDir(abs: string): boolean {
-  return existsSync(abs) && statSync(abs).isDirectory();
 }
 
 function candidateKey(setCode: string, lang: string, number: string): string {

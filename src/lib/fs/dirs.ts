@@ -1,0 +1,37 @@
+import { existsSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+
+/** Le chemin est un dossier (faux s'il n'existe pas). */
+export function isDirectory(abs: string): boolean {
+  try {
+    return statSync(abs).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** Noms des sous-dossiers, triés (vide si le dossier n'existe pas). */
+export function listSubdirectories(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+/** Nombre de fichiers sous un dossier, récursivement, fichiers cachés exclus. */
+export function countFilesRecursive(dir: string): number {
+  if (!existsSync(dir)) return 0;
+  let count = 0;
+  for (const name of readdirSync(dir)) {
+    if (name.startsWith(".")) continue;
+    const abs = path.join(dir, name);
+    if (statSync(abs).isDirectory()) count += countFilesRecursive(abs);
+    else count += 1;
+  }
+  return count;
+}

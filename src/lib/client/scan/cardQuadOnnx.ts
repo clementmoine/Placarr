@@ -12,6 +12,7 @@
 import { configureOrt, runOrtExclusive } from "@/lib/client/scan/ortRuntime";
 import { isDocAlignerEnabled } from "@/lib/client/scan/scanDebugStore";
 
+import { createIdbStore } from "@/lib/client/idbStore";
 /** Official DocAligner 1.1.1 LCNet-100 heatmap (matches GitHub release name). */
 export const DEFAULT_DOCALIGNER_URL =
   "/models/lcnet100_h_e_bifpn_256_fp32.onnx";
@@ -45,6 +46,13 @@ type OrtModule = {
 
 const IDB_NAME = "placarr-scan-models";
 const IDB_STORE = "onnx";
+const modelCache = createIdbStore<ArrayBuffer>({
+  dbName: IDB_NAME,
+  storeName: IDB_STORE,
+  failSilently: true,
+});
+const idbGet = (key: string) => modelCache.get(key);
+const idbSet = (key: string, buf: ArrayBuffer) => modelCache.put(buf, key);
 const INPUT_SIZE = 256;
 
 let sessionPromise: Promise<OrtSession | null> | null = null;
@@ -60,50 +68,6 @@ function modelUrl(): string {
   } catch {
     return DEFAULT_DOCALIGNER_URL;
   }
-}
-
-async function idbGet(key: string): Promise<ArrayBuffer | null> {
-  if (typeof indexedDB === "undefined") return null;
-  return new Promise((resolve) => {
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(IDB_STORE);
-    };
-    req.onerror = () => resolve(null);
-    req.onsuccess = () => {
-      try {
-        const db = req.result;
-        const tx = db.transaction(IDB_STORE, "readonly");
-        const get = tx.objectStore(IDB_STORE).get(key);
-        get.onsuccess = () => resolve((get.result as ArrayBuffer) ?? null);
-        get.onerror = () => resolve(null);
-      } catch {
-        resolve(null);
-      }
-    };
-  });
-}
-
-async function idbSet(key: string, buf: ArrayBuffer): Promise<void> {
-  if (typeof indexedDB === "undefined") return;
-  return new Promise((resolve) => {
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(IDB_STORE);
-    };
-    req.onerror = () => resolve();
-    req.onsuccess = () => {
-      try {
-        const db = req.result;
-        const tx = db.transaction(IDB_STORE, "readwrite");
-        tx.objectStore(IDB_STORE).put(buf, key);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      } catch {
-        resolve();
-      }
-    };
-  });
 }
 
 async function loadOrt(): Promise<OrtModule | null> {

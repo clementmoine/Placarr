@@ -1,20 +1,10 @@
-import {
-  cleanSearchQuery,
-  stripLegalMarkSymbols,
-} from "@/core/enrich/search/query";
-import { normalizeDisplayTitle } from "@/core/enrich/titles/displayScore";
-import { IDENTITY_FUNCTION_WORDS } from "@/core/enrich/titles/identityNoise";
+import { createSearchQueryCollector } from "@/core/enrich/search/query";
+import { distinctiveTitleTokens as distinctiveTokens } from "@/core/enrich/titles/displayScore";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
 import { titleTokenPresentInSet } from "@/core/enrich/titles/tokenEquivalents";
 
 /** Splits user bundle labels on +, &, "and", or /. */
 const BUNDLE_PART_SEPARATOR = /\s*(?:\+|&|\band\b)\s*|\s*\/\s*/i;
-
-function distinctiveTokens(value: string): string[] {
-  return normalizeDisplayTitle(value).filter(
-    (token) => token.length >= 3 && !IDENTITY_FUNCTION_WORDS.has(token),
-  );
-}
 
 function catalogMatchTokens(value: string): Set<string> {
   const tokens = new Set(distinctiveTokens(value));
@@ -159,19 +149,7 @@ export function buildBundleMetadataSearchQueries(
   const trimmed = name.trim();
   if (!trimmed) return [];
 
-  const seen = new Set<string>();
-  const ordered: string[] = [];
-
-  const push = (value: string) => {
-    const candidate =
-      stripLegalMarkSymbols(value.replace(/\s+/g, " ").trim()) ||
-      value.replace(/\s+/g, " ").trim();
-    if (!candidate) return;
-    const key = cleanSearchQuery(candidate).toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    ordered.push(candidate);
-  };
+  const { push, queries: ordered } = createSearchQueryCollector();
 
   if (isBundleTitle(trimmed)) {
     for (const query of bundleSearchQueries(

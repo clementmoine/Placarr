@@ -22,6 +22,7 @@ import {
   promoteDecitreSearchEvidence,
   readDecitreSearchEvidence,
 } from "./durableEvidence";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const DECITRE_BASE_URL = "https://www.decitre.fr";
 const DECITRE_HEADERS = { ...BROWSER_HTML_HEADERS };
@@ -54,21 +55,6 @@ export type DecitreProduct = {
 export function decitreSearchUrl(query: string): string {
   const params = new URLSearchParams({ search: query.trim() });
   return `${DECITRE_BASE_URL}/search?${params.toString()}`;
-}
-
-function parseEuroPriceCents(
-  value?: string | number | null,
-): number | undefined {
-  if (value == null) return undefined;
-  if (typeof value === "number") {
-    if (!Number.isFinite(value) || value <= 0) return undefined;
-    return Math.round(value * 100);
-  }
-  const match = String(value).match(/([0-9]+(?:[.,][0-9]{1,2})?)/);
-  if (!match) return undefined;
-  const amount = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
-  return Math.round(amount * 100);
 }
 
 /** Product-attribute row: `<span class="caption title">EAN</span><span …>978…</span>`. */

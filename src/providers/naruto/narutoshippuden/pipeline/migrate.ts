@@ -18,7 +18,7 @@
  * pack se reconstruise sans lire `carddass/staging/` (audit tcg_pack §« Ce qui
  * reste chez le Carddass »).
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -30,6 +30,7 @@ import {
   resetNarutoShippudenIndexCache,
   SHIPPUDEN_FAMILIES,
 } from "../indexStore";
+import { countFilesRecursive as countFiles } from "@/lib/fs/dirs";
 
 function carddassPackRoot(root = dataRoot()): string {
   return path.join(root, "naruto", "carddass");
@@ -45,19 +46,6 @@ function carddassDbPath(root = dataRoot()): string {
 
 /** Staging slices that only exist because 疾風伝 lived under Carddass. */
 export const SHIPPUDEN_STAGING_SLICES = ["nikita-nrt", "nikita-backs"] as const;
-
-function countFiles(dir: string): number {
-  if (!existsSync(dir)) return 0;
-  let n = 0;
-  for (const name of readdirSync(dir)) {
-    if (name.startsWith(".")) continue;
-    const abs = path.join(dir, name);
-    const st = statSync(abs);
-    if (st.isDirectory()) n += countFiles(abs);
-    else n += 1;
-  }
-  return n;
-}
 
 export type DiskPromoteReport = {
   faceFamilies: string[];

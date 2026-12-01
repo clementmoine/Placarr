@@ -134,3 +134,17 @@ export type CacheSummaryFields = {
   priceUsedCIB: number | null;
   priceLastUpdated: Date | null;
 };
+
+/** Au moins un prix (neuf, occasion, complet, estimé) est connu. */
+export function hasPriceSummary(
+  prices: BarcodePricesResult | null | undefined,
+): boolean {
+  if (!prices) return false;
+  return (
+    prices.priceNew != null ||
+    prices.priceUsed != null ||
+    prices.priceUsedCIB != null ||
+    prices.priceEstimated != null ||
+    prices.priceEstimatedFoil != null
+  );
+}

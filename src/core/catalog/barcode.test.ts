@@ -54,6 +54,8 @@ describe("createBarcodeLookupTaskBuilders", () => {
         "ice",
         "netgamesretro",
         "tokyogamestory",
+        "ogdb",
+        "redump",
       ].sort(),
     );
     expect(Object.keys(builders.books({ barcode: "1" })).sort()).toEqual(
@@ -120,6 +122,8 @@ describe("createBarcodeLookupTaskBuilders", () => {
         "ice",
         "netgamesretro",
         "tokyogamestory",
+        "ogdb",
+        "redump",
         // Board-game anchors fire in generic too (parity), so a typeless scan
         // of a board game has a trusted source and isn't misclassified.
         "philibert",

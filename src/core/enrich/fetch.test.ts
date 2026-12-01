@@ -948,6 +948,105 @@ describe("fetchMetadataByType generic routing", () => {
     ).toBe(true);
   });
 
+  it("chaîne les catalogues locaux par le code produit qu'ils partagent", async () => {
+    // GameTDB connaît le titre français (avec sous-titre) et le code produit ;
+    // deux sources en ligne corroborent ce titre complet ; No-Intro ne
+    // connaît la sortie que sous son nom européen et la trouve par ce code.
+    const requested = "Alexandra Ledermann 2";
+    mockResolve.mockImplementation(async (ctx, id) => {
+      if (id === "gametdb") {
+        return {
+          title: "Pippa Funnell 2: Farm Adventures",
+          platformKey: "ds",
+          regionalTitles: [
+            {
+              region: "fr",
+              text: "Alexandra Ledermann 2 - Mon Aventure au Haras",
+            },
+          ],
+          externalIds: { gametdb: "ds/YHZP", productCode: "YHZP" },
+        } as MetadataResult;
+      }
+      if (id === "screenscraper") {
+        return {
+          title: "Alexandra Ledermann 2 : Mon Aventure au Haras",
+          platformKey: "ds",
+          description: "Description de ScreenScraper",
+        } as MetadataResult;
+      }
+      if (id === "thegamesdb") {
+        return {
+          title: "Alexandra Ledermann 2 - Mon Aventure Au Haras",
+          platformKey: "ds",
+        } as MetadataResult;
+      }
+      if (id === "nointro") {
+        const code =
+          ctx.externalIds?.productCode ?? ctx.match?.externalIds?.productCode;
+        return code === "YHZP"
+          ? ({
+              title: "Pippa Funnell 2 - Farm Adventures",
+              platformKey: "ds",
+              regionalTitles: [{ region: "USA", text: "Petz - Horsez 2" }],
+              externalIds: { nointro: "7", productCode: "YHZP" },
+            } as MetadataResult)
+          : null;
+      }
+      return null;
+    });
+
+    await fetchMetadataByType(requested, "games", null, "ds");
+
+    const noIntroCalls = mockResolve.mock.calls.filter(
+      (call) => call[1] === "nointro",
+    );
+    // Relancé avec le code produit appris, sans titre nouveau à lui donner.
+    expect(
+      noIntroCalls.some(
+        (call) => call[0]?.match?.externalIds?.productCode === "YHZP",
+      ),
+    ).toBe(true);
+  });
+
+  it("relance un catalogue local avec le code produit d'un autre catalogue aligné", async () => {
+    mockResolve.mockImplementation(async (ctx, id) => {
+      if (id === "gametdb") {
+        return {
+          title: "Mario Kart DS",
+          platformKey: "ds",
+          externalIds: { gametdb: "ds/AMCP", productCode: "AMCP" },
+        } as MetadataResult;
+      }
+      if (id === "nointro") {
+        return ctx.match?.externalIds?.productCode === "AMCP"
+          ? ({
+              title: "Mario Kart DS",
+              platformKey: "ds",
+              externalIds: { nointro: "3", productCode: "AMCP" },
+            } as MetadataResult)
+          : null;
+      }
+      return null;
+    });
+
+    await fetchMetadataByType("Mario Kart DS", "games", null, "ds");
+
+    const noIntroCalls = mockResolve.mock.calls.filter(
+      (call) => call[1] === "nointro",
+    );
+    expect(noIntroCalls[1]?.[0]?.match?.externalIds?.productCode).toBe("AMCP");
+    // Chaîné dans la passe locale : avant toute source en ligne.
+    const firstRemote = mockResolve.mock.calls.findIndex(
+      (call) => call[1] === "igdb",
+    );
+    const chained = mockResolve.mock.calls.findIndex(
+      (call) =>
+        call[1] === "nointro" &&
+        call[0]?.match?.externalIds?.productCode === "AMCP",
+    );
+    expect(chained).toBeLessThan(firstRemote);
+  });
+
   it("passes romChecksums on the initial Pass1 adapter context", async () => {
     await fetchMetadataByType("Completely Unrelated", "games", null, "gb", {
       romChecksums: { crc: "46DF91AD" },

@@ -51,7 +51,13 @@ describe("nointro resolver", () => {
       datName: "Nintendo - Game Boy",
       roms: [{ name: "Tetris.gb", size: 32768, crc: "46df91ad" }],
     });
-    expect(metadata.title).toBe("Tetris (World) (Rev 1)");
+    // Titre court : celui que les autres catalogues connaissent ; le nom du
+    // dump reste un alias.
+    expect(metadata.title).toBe("Tetris");
+    expect(
+      metadata.facts?.find((fact) => fact.label === "Dump No-Intro")?.value,
+    ).toBe("Tetris (World) (Rev 1)");
+    expect(metadata.aliases).toBeUndefined();
     expect(metadata.attachments).toBeUndefined();
     expect(metadata.externalIds).toEqual({ nointro: "1", crc: "46df91ad" });
     expect(metadata.facts?.some((fact) => fact.label === "CRC")).toBe(true);
@@ -149,7 +155,7 @@ describe("nointro resolver", () => {
       metadata.facts
         ?.filter((fact) => fact.kind === "identifier")
         .map((f) => f.label),
-    ).toEqual(["CRC", "MD5", "SHA1"]);
+    ).toEqual(["CRC", "MD5", "SHA1", "Dump No-Intro"]);
   });
 
   it("resolve via index FTS", async () => {

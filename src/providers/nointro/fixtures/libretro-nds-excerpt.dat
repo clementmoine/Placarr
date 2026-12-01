@@ -1,0 +1,57 @@
+clrmamepro (
+	name "Nintendo - Nintendo DS"
+	description "Nintendo - Nintendo DS"
+	version "2026.11.14"
+	extensions "bcn|bin|ids|nds"
+	homepage "http://github.com/robloach/libretro-dats"
+)
+
+game (
+	name "Horsez (USA) (En,Fr,Es)"
+	region "USA"
+	language "English / French / Spanish"
+	serial "AHZE"
+	rom ( name "Horsez (USA) (En,Fr,Es).nds" size 67108864 crc 357C69B2 md5 A58234B8E9756552F7674091C277F1CF sha1 8A34CC8368ECA0DFB391F9F4B5D0713394723F9B serial "AHZE" )
+)
+game (
+	name "Mario Kart DS (Europe) (En,Fr,De,Es,It)"
+	region "Europe"
+	language "English / French / German / Spanish / Italian"
+	serial "AMCP"
+	rom ( name "Mario Kart DS (Europe) (En,Fr,De,Es,It).nds" size 33554432 crc 94E8127E md5 18635A82108149B46FE276C6FAC44EE6 sha1 CE97D9B43F0D3CA0D48B781983E8A16F6393378F serial "AMCP" )
+)
+game (
+	name "Mario Kart DS (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console)"
+	region "Europe"
+	language "English / French / German / Spanish / Italian"
+	serial "WUP-N-DACP"
+	rom ( name "Mario Kart DS (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console).nds" size 33554432 crc A3653797 md5 DD03D7BAE41B5FD075202415D7B5D8D5 sha1 795B959B9267A964AAD53B610742F38E0E8215FD serial "WUP-N-DACP" )
+)
+game (
+	name "Petz - Horsez 2 (USA) (En,Fr,Es)"
+	region "USA"
+	language "English / French / Spanish"
+	serial "YHZE"
+	rom ( name "Petz - Horsez 2 (USA) (En,Fr,Es).nds" size 67108864 crc 57A90726 md5 D01BF8021E495141CA7F0E3A5F6B3DBC sha1 0D2105384C29DC6C60D8D1C41A9306590D86838B serial "YHZE" )
+)
+game (
+	name "Pippa Funnell (Europe) (En,Fr,De,Es)"
+	region "Europe"
+	language "English / French / German / Spanish"
+	serial "AHZP"
+	rom ( name "Pippa Funnell (Europe) (En,Fr,De,Es).nds" size 67108864 crc D3F9E7DB md5 3D23716A82CD97DE4B5556D29693C95F sha1 41B9ECE86F63FF3E89185DDB2312E4215A9924EC serial "AHZP" )
+)
+game (
+	name "Pippa Funnell (Europe) (En,Fr,De,Es,Nl)"
+	region "Europe"
+	language "English / French / German / Spanish / Dutch"
+	serial "AHZH"
+	rom ( name "Pippa Funnell (Europe) (En,Fr,De,Es,Nl).nds" size 67108864 crc CC3CB56E md5 7E5C1638BEFB61AD3B954CE8437117E1 sha1 CCEFAEC1F4CD6857DBACC2A5914C3D1FFC955971 serial "AHZH" )
+)
+game (
+	name "Pippa Funnell 2 - Farm Adventures (Europe) (En,Fr,De,Es,It,Nl,Sv,No,Da)"
+	region "Europe"
+	language "English / French / German / Spanish / Italian / Dutch / Swedish / Norwegian / Danish"
+	serial "YHZP"
+	rom ( name "Pippa Funnell 2 - Farm Adventures (Europe) (En,Fr,De,Es,It,Nl,Sv,No,Da).nds" size 67108864 crc F81006A4 md5 3F527116F33C35F8811BC93B1B5D82C9 sha1 5060421B1E22780CF5431A508A2F6A800DE8B6CA serial "YHZP" )
+)

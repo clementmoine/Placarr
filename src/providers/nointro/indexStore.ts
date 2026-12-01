@@ -19,13 +19,18 @@ import {
 } from "@/providers/shared/remoteArtifactFreshness";
 import { unlinkSqliteSidecars } from "@/providers/shared/sqliteLiveReplace";
 
+import { productCodeFromSerial } from "@/providers/shared/productCode";
+
+import { parseRetoolCloneList } from "./cloneLists";
 import {
-  parseNoIntroDatXml,
+  parseNoIntroDatText,
+  stripNoIntroReleaseFlags,
   type NoIntroDatGame,
   type NoIntroDatRom,
 } from "./parseDat";
 
-export const NOINTRO_INDEX_SCHEMA_VERSION = "1";
+// v2 : région, langues, code produit et groupe de clones Retool.
+export const NOINTRO_INDEX_SCHEMA_VERSION = "2";
 
 export type NoIntroIndexedGame = {
   id: number;
@@ -33,6 +38,11 @@ export type NoIntroIndexedGame = {
   description?: string;
   cloneOf?: string;
   datName: string;
+  region?: string;
+  languages?: string[];
+  productCode?: string;
+  /** Groupe Retool : même jeu sous d'autres noms selon les régions. */
+  cloneGroup?: string;
   roms: NoIntroDatRom[];
 };
 
@@ -111,8 +121,16 @@ function createIndexSchema(db: DatabaseSync): void {
       name TEXT NOT NULL,
       description TEXT,
       cloneOf TEXT,
-      datName TEXT NOT NULL
+      datName TEXT NOT NULL,
+      baseName TEXT NOT NULL,
+      region TEXT,
+      languages TEXT,
+      productCode TEXT,
+      cloneGroup TEXT
     );
+    CREATE INDEX idx_games_productCode ON games(productCode);
+    CREATE INDEX idx_games_base ON games(datName, baseName);
+    CREATE INDEX idx_games_cloneGroup ON games(datName, cloneGroup);
 
     CREATE TABLE roms (
       id INTEGER PRIMARY KEY,
@@ -179,8 +197,11 @@ function insertDatGames(
   startId: number,
 ): { nextId: number; games: number; roms: number } {
   const insertGame = db.prepare(`
-    INSERT INTO games (id, name, description, cloneOf, datName)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO games (
+      id, name, description, cloneOf, datName, baseName, region, languages,
+      productCode
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertRom = db.prepare(`
     INSERT INTO roms (gameId, name, size, crc, md5, sha1, status)
@@ -196,6 +217,10 @@ function insertDatGames(
       game.description ?? null,
       game.cloneOf ?? null,
       datName,
+      stripNoIntroReleaseFlags(game.name).toLowerCase(),
+      game.region ?? null,
+      game.languages?.length ? JSON.stringify(game.languages) : null,
+      productCodeFromSerial(game.serial),
     );
     for (const rom of game.roms) {
       insertRom.run(
@@ -223,7 +248,7 @@ export function loadNoIntroDatIntoDb(
   if (options?.replaceSchema !== false) {
     createIndexSchema(db);
   }
-  const parsed = parseNoIntroDatXml(xml);
+  const parsed = parseNoIntroDatText(xml);
   const datName =
     options?.datName?.trim() || parsed.header.name?.trim() || "Unknown DAT";
   const startId = options?.startId ?? 1;
@@ -319,6 +344,8 @@ type NoIntroDatRootResolution = {
   datPath: string;
   packChanged: boolean | null;
   packMeta?: ArtifactSourceMeta;
+  /** Clone lists Retool à appliquer après le chargement des DAT. */
+  cloneListFiles?: string[];
 };
 
 /**
@@ -359,9 +386,40 @@ async function resolveDatRootForBuild(
     if (existing.length > 0) {
       return { datPath: explicit, packChanged: null };
     }
+    return { datPath: explicit, packChanged: null };
   }
 
-  return explicit ? { datPath: explicit, packChanged: null } : null;
+  return resolveLibretroDatRoot(options);
+}
+
+/** Source par défaut : copie locale de libretro-database + clone lists Retool. */
+async function resolveLibretroDatRoot(
+  options?: NoIntroIndexBuildOptions,
+): Promise<NoIntroDatRootResolution | null> {
+  const {
+    isLibretroNoIntroSourceEnabled,
+    libretroDatDir,
+    retoolCloneListDir,
+    RETOOL_NOINTRO_LIST_RE,
+    syncLibretroNoIntroSources,
+  } = await import("./libretroSource");
+  if (!isLibretroNoIntroSourceEnabled()) return null;
+  if (options?.allowDownload) {
+    const synced = await syncLibretroNoIntroSources();
+    if (synced.datFiles.length === 0) return null;
+    return {
+      datPath: synced.datDir,
+      packChanged: synced.changed,
+      cloneListFiles: synced.cloneListFiles,
+    };
+  }
+  const local = await resolveNoIntroDatFiles(libretroDatDir());
+  if (local.length === 0) return null;
+  const entries = await fs.readdir(retoolCloneListDir()).catch(() => []);
+  const cloneListFiles = entries
+    .filter((entry) => RETOOL_NOINTRO_LIST_RE.test(entry))
+    .map((entry) => path.join(retoolCloneListDir(), entry));
+  return { datPath: libretroDatDir(), packChanged: null, cloneListFiles };
 }
 
 async function openExistingNoIntroIndex(): Promise<DatabaseSync | null> {
@@ -399,7 +457,8 @@ export async function buildNoIntroIndex(
     return null;
   }
 
-  const datsFp = await filesListFingerprint(files);
+  const cloneListFiles = resolved.cloneListFiles ?? [];
+  const datsFp = await filesListFingerprint([...files, ...cloneListFiles]);
   const prior = readBuildMeta();
   const packUnchanged = resolved.packChanged !== true;
   const datsUnchanged = prior?.datsFp === datsFp;
@@ -458,6 +517,18 @@ export async function buildNoIntroIndex(
     }
 
     db.exec("BEGIN TRANSACTION");
+    let cloneTagged = 0;
+    for (const listFile of cloneListFiles) {
+      cloneTagged += applyRetoolCloneListToDb(
+        db,
+        await fs.readFile(listFile, "utf8"),
+      );
+    }
+    if (cloneTagged > 0) {
+      console.info(
+        `[No-Intro] ${cloneTagged} sortie(s) rattachée(s) à un groupe Retool`,
+      );
+    }
     rebuildGamesFts(db);
     db.prepare(
       "INSERT INTO index_meta (key, value) VALUES ('schema_version', ?)",
@@ -535,24 +606,98 @@ function loadRomsForGame(db: DatabaseSync, gameId: number): NoIntroDatRom[] {
   }));
 }
 
-function mapGameRow(
-  db: DatabaseSync,
-  row: {
-    id: number;
-    name: string;
-    description: string | null;
-    cloneOf: string | null;
-    datName: string;
-  },
-): NoIntroIndexedGame {
+type NoIntroGameRow = {
+  id: number;
+  name: string;
+  description: string | null;
+  cloneOf: string | null;
+  datName: string;
+  region: string | null;
+  languages: string | null;
+  productCode: string | null;
+  cloneGroup: string | null;
+};
+
+const GAME_COLUMNS =
+  "g.id, g.name, g.description, g.cloneOf, g.datName, g.region, g.languages, g.productCode, g.cloneGroup";
+
+function parseLanguages(raw: string | null): string[] | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === "string")
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function mapGameRow(db: DatabaseSync, row: NoIntroGameRow): NoIntroIndexedGame {
   return {
     id: row.id,
     name: row.name,
     description: row.description ?? undefined,
     cloneOf: row.cloneOf ?? undefined,
     datName: row.datName,
+    region: row.region ?? undefined,
+    languages: parseLanguages(row.languages),
+    productCode: row.productCode ?? undefined,
+    cloneGroup: row.cloneGroup ?? undefined,
     roms: loadRomsForGame(db, row.id),
   };
+}
+
+/** Sorties portant ce code produit (exact, la région en fait partie). */
+export function lookupNoIntroGamesByProductCode(
+  db: DatabaseSync,
+  productCode: string,
+): NoIntroIndexedGame[] {
+  const code = productCode.trim().toUpperCase();
+  if (!code) return [];
+  const rows = db
+    .prepare(
+      `SELECT ${GAME_COLUMNS} FROM games g WHERE g.productCode = ? ORDER BY g.id LIMIT 20`,
+    )
+    .all(code) as NoIntroGameRow[];
+  return rows.map((row) => mapGameRow(db, row));
+}
+
+/** Autres sorties du même jeu (groupe Retool), toutes régions. */
+export function listNoIntroCloneSiblings(
+  db: DatabaseSync,
+  game: Pick<NoIntroIndexedGame, "id" | "datName" | "cloneGroup">,
+): NoIntroIndexedGame[] {
+  if (!game.cloneGroup) return [];
+  const rows = db
+    .prepare(
+      `SELECT ${GAME_COLUMNS} FROM games g WHERE g.datName = ? AND g.cloneGroup = ? AND g.id <> ? ORDER BY g.id LIMIT 40`,
+    )
+    .all(game.datName, game.cloneGroup, game.id) as NoIntroGameRow[];
+  return rows.map((row) => mapGameRow(db, row));
+}
+
+/**
+ * Pose le groupe Retool sur chaque sortie dont le nom court figure dans un
+ * groupe de la clone list de son système.
+ */
+export function applyRetoolCloneListToDb(
+  db: DatabaseSync,
+  json: string,
+): number {
+  const { system, groups } = parseRetoolCloneList(json);
+  if (!system || groups.length === 0) return 0;
+  const update = db.prepare(
+    "UPDATE games SET cloneGroup = ? WHERE datName = ? AND baseName = ?",
+  );
+  let tagged = 0;
+  for (const group of groups) {
+    for (const title of group.titles) {
+      const result = update.run(group.group, system, title.toLowerCase());
+      tagged += Number(result.changes ?? 0);
+    }
+  }
+  return tagged;
 }
 
 /** Exact checksum lookup (crc / md5 / sha1). Prefers sha1 > md5 > crc. */
@@ -566,7 +711,7 @@ export function lookupNoIntroGamesByChecksum(
   if (!sha1 && !md5 && !crc) return [];
 
   let sql = `
-    SELECT DISTINCT g.id, g.name, g.description, g.cloneOf, g.datName
+    SELECT DISTINCT ${GAME_COLUMNS}
     FROM games g
     INNER JOIN roms r ON r.gameId = g.id
     WHERE
@@ -584,13 +729,7 @@ export function lookupNoIntroGamesByChecksum(
   }
   sql += " ORDER BY g.id LIMIT 20";
 
-  const rows = db.prepare(sql).all(...params) as Array<{
-    id: number;
-    name: string;
-    description: string | null;
-    cloneOf: string | null;
-    datName: string;
-  }>;
+  const rows = db.prepare(sql).all(...params) as NoIntroGameRow[];
   return rows.map((row) => mapGameRow(db, row));
 }
 
@@ -625,20 +764,14 @@ export function searchNoIntroGamesByTitle(
   const rows = db
     .prepare(
       `
-      SELECT g.id, g.name, g.description, g.cloneOf, g.datName
+      SELECT ${GAME_COLUMNS}
       FROM games_fts
       INNER JOIN games g ON g.id = games_fts.gameId
       WHERE games_fts MATCH ?
       LIMIT ?
     `,
     )
-    .all(match, Math.max(1, Math.min(limit, 50))) as Array<{
-    id: number;
-    name: string;
-    description: string | null;
-    cloneOf: string | null;
-    datName: string;
-  }>;
+    .all(match, Math.max(1, Math.min(limit, 50))) as NoIntroGameRow[];
   return rows.map((row) => mapGameRow(db, row));
 }
 
@@ -648,9 +781,13 @@ export function __resetNoIntroIndexForTests(): void {
 }
 
 /** In-memory index from DAT XML for unit tests. */
-export function __setNoIntroIndexFromXmlForTests(xml: string): DatabaseSync {
+export function __setNoIntroIndexFromXmlForTests(
+  xml: string,
+  cloneListJson?: string,
+): DatabaseSync {
   memoryDb = new DatabaseSync(":memory:");
   loadNoIntroDatIntoDb(memoryDb, xml);
+  if (cloneListJson) applyRetoolCloneListToDb(memoryDb, cloneListJson);
   return memoryDb;
 }
 

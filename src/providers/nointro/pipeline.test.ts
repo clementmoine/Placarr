@@ -8,6 +8,7 @@ describe("nointro catalog pipeline", () => {
   const originalUrl = process.env.NOINTRO_DAT_PACK_URL;
   const originalIndex = process.env.NOINTRO_INDEX_PATH;
   const originalCache = process.env.NOINTRO_CACHE_DIR;
+  const originalLibretro = process.env.NOINTRO_LIBRETRO;
 
   afterEach(() => {
     if (originalDat === undefined) delete process.env.NOINTRO_DAT_PATH;
@@ -20,12 +21,29 @@ describe("nointro catalog pipeline", () => {
     else process.env.NOINTRO_INDEX_PATH = originalIndex;
     if (originalCache === undefined) delete process.env.NOINTRO_CACHE_DIR;
     else process.env.NOINTRO_CACHE_DIR = originalCache;
+    if (originalLibretro === undefined) delete process.env.NOINTRO_LIBRETRO;
+    else process.env.NOINTRO_LIBRETRO = originalLibretro;
   });
 
-  it("does not mark empty index stale when no DAT source is configured", () => {
+  it("a une source par défaut (libretro-database) sans configuration", () => {
     delete process.env.NOINTRO_DAT_PATH;
     delete process.env.NOINTRO_DAT_PACK;
     delete process.env.NOINTRO_DAT_PACK_URL;
+    delete process.env.NOINTRO_LIBRETRO;
+    process.env.NOINTRO_CACHE_DIR = "/tmp/placarr-nointro-pipeline-default";
+    process.env.NOINTRO_INDEX_PATH =
+      "/tmp/placarr-nointro-pipeline-default/missing.sqlite";
+
+    const status = noIntroCatalogStatus();
+    expect(status.empty).toBe(true);
+    expect(status.stale).toBe(true);
+  });
+
+  it("does not mark empty index stale when every DAT source is off", () => {
+    delete process.env.NOINTRO_DAT_PATH;
+    delete process.env.NOINTRO_DAT_PACK;
+    delete process.env.NOINTRO_DAT_PACK_URL;
+    process.env.NOINTRO_LIBRETRO = "off";
     process.env.NOINTRO_CACHE_DIR = "/tmp/placarr-nointro-pipeline-empty";
     process.env.NOINTRO_INDEX_PATH =
       "/tmp/placarr-nointro-pipeline-empty/missing.sqlite";
@@ -39,6 +57,7 @@ describe("nointro catalog pipeline", () => {
     delete process.env.NOINTRO_DAT_PATH;
     delete process.env.NOINTRO_DAT_PACK;
     delete process.env.NOINTRO_DAT_PACK_URL;
+    process.env.NOINTRO_LIBRETRO = "off";
     process.env.NOINTRO_CACHE_DIR = "/tmp/placarr-nointro-pipeline-auto";
 
     await expect(
@@ -50,6 +69,7 @@ describe("nointro catalog pipeline", () => {
     delete process.env.NOINTRO_DAT_PATH;
     delete process.env.NOINTRO_DAT_PACK;
     delete process.env.NOINTRO_DAT_PACK_URL;
+    process.env.NOINTRO_LIBRETRO = "off";
     process.env.NOINTRO_CACHE_DIR = "/tmp/placarr-nointro-pipeline-manual";
 
     await expect(refreshNoIntroCatalog()).resolves.toBeUndefined();

@@ -10,6 +10,7 @@ import { existsSync, promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { isLibretroNoIntroSourceEnabled } from "./libretroSource";
 import {
   downloadRemoteArtifactIfChanged,
   localArtifactUnchanged,
@@ -106,6 +107,8 @@ export function isNoIntroDatSourceConfigured(
   options?: NoIntroDatSyncOptions,
 ): boolean {
   if (process.env.NOINTRO_DAT_PATH?.trim()) return true;
+  // Source par défaut : libretro-database (voir libretroSource.ts).
+  if (isLibretroNoIntroSourceEnabled()) return true;
   return (
     resolveNoIntroDatPackSource({
       ...options,

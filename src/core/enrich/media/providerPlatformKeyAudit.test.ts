@@ -11,6 +11,7 @@ const REAL_BOX_GAME_COVER_STAMPED = [
   "chocobonplan",
   "coverproject",
   "gamesdatabase",
+  "gametdb",
   "geedie",
   "hdjv",
   "icollect",

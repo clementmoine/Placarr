@@ -52,6 +52,9 @@ import { ledenicheurModule } from "@/providers/ledenicheur";
 import { nautiljonModule } from "@/providers/nautiljon";
 import { musicbrainzModule } from "@/providers/musicbrainz";
 import { nointroModule } from "@/providers/nointro";
+import { gametdbModule } from "@/providers/gametdb";
+import { ogdbModule } from "@/providers/ogdb";
+import { redumpModule } from "@/providers/redump";
 import { narutocarddassModule } from "@/providers/naruto/narutocarddass";
 import { narutoshippudenModule } from "@/providers/naruto/narutoshippuden";
 import { narutoranksModule } from "@/providers/naruto/narutoranks";
@@ -108,6 +111,9 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   thegamesdbModule,
   launchboxModule,
   nointroModule,
+  gametdbModule,
+  ogdbModule,
+  redumpModule,
   igdbModule,
   rawgModule,
   steamgriddbModule,

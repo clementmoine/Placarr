@@ -15,9 +15,17 @@ import {
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 
+import { stripNoIntroReleaseFlags } from "./parseDat";
+import {
+  PRODUCT_CODE_EXTERNAL_ID,
+  productCodeFromContext,
+} from "@/providers/shared/productCode";
+
 import {
   ensureNoIntroIndex,
+  listNoIntroCloneSiblings,
   lookupNoIntroGamesByChecksum,
+  lookupNoIntroGamesByProductCode,
   searchNoIntroGamesByTitle,
   type NoIntroChecksumQuery,
   type NoIntroIndexedGame,
@@ -63,19 +71,7 @@ export function romChecksumsFromMetadataContext(input: {
   return query;
 }
 
-/**
- * Strip trailing No-Intro parentheticals (region, language, Rev, Proto…).
- * Used for title alignment only — display keeps the full dump name.
- */
-export function stripNoIntroReleaseFlags(name: string): string {
-  let cleaned = name.trim();
-  for (let i = 0; i < 8; i++) {
-    const next = cleaned.replace(/\s*\([^)]*\)\s*$/u, "").trim();
-    if (next === cleaned) break;
-    cleaned = next;
-  }
-  return cleaned || name.trim();
-}
+export { stripNoIntroReleaseFlags };
 
 function datMatchesPlatform(
   datName: string,
@@ -127,6 +123,7 @@ export function pickBestNoIntroGame(
 
 export function mapNoIntroGameToMetadata(
   game: NoIntroIndexedGame,
+  siblings: NoIntroIndexedGame[] = [],
 ): MetadataResult {
   const facts: MetadataFact[] = [
     {
@@ -182,24 +179,72 @@ export function mapNoIntroGameToMetadata(
     });
   }
 
-  const aliases = [game.cloneOf].filter(
-    (alias): alias is string =>
-      Boolean(alias?.trim()) &&
-      alias!.toLowerCase().trim() !== game.name.toLowerCase().trim(),
+  if (game.languages?.length) {
+    facts.push({
+      kind: "languages",
+      label: "Langues",
+      value: game.languages.join(", "),
+      source: "nointro",
+      confidence: 0.75,
+      priority: 42,
+    });
+  }
+
+  // Titre court (sans région / langues) : c'est le nom que les autres
+  // catalogues connaissent. Le nom complet du dump n'est pas un titre : il
+  // reste un identifiant.
+  const title = stripNoIntroReleaseFlags(game.name);
+  if (game.name !== title) {
+    facts.push({
+      kind: "identifier",
+      label: "Dump No-Intro",
+      value: game.name,
+      source: "nointro",
+      confidence: 0.8,
+      priority: 34,
+    });
+  }
+  const aliases = Array.from(
+    new Set(
+      [game.cloneOf]
+        .map((alias) => (alias ? stripNoIntroReleaseFlags(alias) : alias))
+        .filter(
+          (alias): alias is string =>
+            Boolean(alias?.trim()) &&
+            alias!.toLowerCase().trim() !== title.toLowerCase().trim(),
+        ),
+    ),
   );
+
+  // Même jeu sous d'autres noms selon les régions (clone lists Retool).
+  const seenRegional = new Set([title.toLowerCase()]);
+  const regionalTitles: { region?: string; text: string }[] = [];
+  for (const sibling of siblings) {
+    const text = stripNoIntroReleaseFlags(sibling.name);
+    if (seenRegional.has(text.toLowerCase())) continue;
+    seenRegional.add(text.toLowerCase());
+    regionalTitles.push({ region: sibling.region, text });
+  }
 
   const externalIds: Record<string, string> = {
     nointro: String(game.id),
   };
+  if (game.productCode) {
+    externalIds[PRODUCT_CODE_EXTERNAL_ID] = game.productCode;
+  }
   if (primaryRom?.crc) externalIds.crc = primaryRom.crc;
   if (primaryRom?.md5) externalIds.md5 = primaryRom.md5;
   if (primaryRom?.sha1) externalIds.sha1 = primaryRom.sha1;
 
   return withMetadataPlatformKeys({
-    title: game.name,
+    title,
     platformKey: detectVideoGamePlatformKey(game.datName) || undefined,
-    description: game.description,
+    description:
+      game.description && game.description !== game.name
+        ? game.description
+        : undefined,
     aliases: aliases.length > 0 ? aliases : undefined,
+    regionalTitles: regionalTitles.length > 0 ? regionalTitles : undefined,
     facts,
     externalIds,
   });
@@ -217,7 +262,30 @@ export async function fetchFromNoIntro(
 
   const candidates = searchNoIntroGamesByTitle(db, query, 24);
   const best = pickBestNoIntroGame(candidates, query, platform);
-  return best ? mapNoIntroGameToMetadata(best) : null;
+  return best
+    ? mapNoIntroGameToMetadata(best, listNoIntroCloneSiblings(db, best))
+    : null;
+}
+
+/** Sortie exacte désignée par son code produit, sur la plateforme demandée. */
+export async function fetchFromNoIntroByProductCode(
+  productCode: string,
+  platform?: string | null,
+): Promise<MetadataResult | null> {
+  const db = await ensureNoIntroIndex();
+  if (!db) return null;
+  const hits = lookupNoIntroGamesByProductCode(db, productCode).filter((game) =>
+    datMatchesPlatform(game.datName, platform),
+  );
+  // Préférer le dump de la cartouche d'origine aux rééditions (console
+  // virtuelle…) qui reprennent le même code.
+  const best =
+    hits.find(
+      (game) => !/\((?:[^)]*Virtual Console|Rev [^)]*)\)/i.test(game.name),
+    ) ?? hits[0];
+  return best
+    ? mapNoIntroGameToMetadata(best, listNoIntroCloneSiblings(db, best))
+    : null;
 }
 
 /** Checksum path when a ROM hash is known (file ingest / prior enrich). */
@@ -233,18 +301,35 @@ export async function fetchFromNoIntroByChecksum(
     datMatchesPlatform(game.datName, platform),
   );
   const best = scoped[0] ?? hits[0];
-  return best ? mapNoIntroGameToMetadata(best) : null;
+  return best
+    ? mapNoIntroGameToMetadata(best, listNoIntroCloneSiblings(db, best))
+    : null;
 }
 
 /**
- * Adapter entry: prefer exact ROM checksum lookup, then title FTS.
+ * Adapter entry: code produit (sortie exacte), puis empreinte ROM, puis
+ * chaque titre connu de l'objet (nom saisi, puis titres appris).
  */
 export async function resolveNoIntroMetadata(
   ctx: Pick<
     MetadataAdapterContext,
-    "name" | "platform" | "romChecksums" | "externalIds" | "match"
+    | "name"
+    | "platform"
+    | "romChecksums"
+    | "externalIds"
+    | "match"
+    | "lookupQueries"
   >,
 ): Promise<MetadataResult | null> {
+  const productCode = productCodeFromContext(ctx);
+  if (productCode) {
+    const byCode = await fetchFromNoIntroByProductCode(
+      productCode,
+      ctx.platform,
+    );
+    if (byCode) return byCode;
+  }
+
   const checksum = romChecksumsFromMetadataContext({
     romChecksums: ctx.romChecksums,
     externalIds: {
@@ -256,5 +341,13 @@ export async function resolveNoIntroMetadata(
     const byHash = await fetchFromNoIntroByChecksum(checksum, ctx.platform);
     if (byHash) return byHash;
   }
-  return fetchFromNoIntro(ctx.name, ctx.platform);
+  const seen = new Set<string>();
+  for (const query of [ctx.name, ...(ctx.lookupQueries ?? [])]) {
+    const key = query?.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const byTitle = await fetchFromNoIntro(query, ctx.platform);
+    if (byTitle) return byTitle;
+  }
+  return null;
 }

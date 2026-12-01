@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<datafile xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="dstdb.xsd">
+	<DSTDB version="20261201184733" filter="EN" games="8460"/>
+	<!--
+ GameTDB: DS, Database started in 2015 (https://www.gametdb.com)
+ Never modify this file manually, it will get overwritten when you update. You can add games and fixes on the website.
+	-->
+	
+	
+	<game name="Horsez (USA) (EN)">
+		<id>AHZE</id>
+		<type>DS</type>
+		<region>NTSC-U</region>
+		<languages>EN</languages>
+		<locale lang="EN">
+			<title>Horsez</title>
+			<synopsis/>
+		</locale>
+		<publisher/>
+		<date year="" month="" day=""/>
+		<rating type="ESRB" value=""/>
+		<wi-fi players="0"/>
+		<input players-multi-cart="1" players-single-cart="1"/>
+		<rom version="0" name="Horsez (USA) (EN).ds" size="67108864" crc="6010657b" md5="ff980137eb536800ecc70618a9eb9987" sha1="fb9c5135297a2a8ccca4d8604b25958ed0cc4e1c"/>
+		<case color="000000"/>
+	</game>
+	<game name="Pippa Funnell (Europe) (EN)">
+		<id>AHZP</id>
+		<type>DS</type>
+		<region>PAL</region>
+		<languages>EN</languages>
+		<locale lang="EN">
+			<title>Pippa Funnell</title>
+			<synopsis/>
+		</locale>
+		<locale lang="FR">
+			<title>Alexandra Ledermann</title>
+			<synopsis/>
+		</locale>
+		<locale lang="DE">
+			<title>Abenteuer auf dem Reiterhof</title>
+			<synopsis/>
+		</locale>
+		<publisher>Ubisoft</publisher>
+		<date year="" month="" day=""/>
+		<rating type="PEGI" value=""/>
+		<wi-fi players="0"/>
+		<input players-multi-cart="2" players-single-cart="1"/>
+		<rom version="0" name="Pippa Funnell (Europe) (EN).ds" size="67108864" crc="936d0d4d" md5="399061d14154ce554887e7994997a613" sha1="15029882858fb39682b3ec73ed87d28d7032778a"/>
+	</game>
+	<game name="Mario Kart DS (Europe) (EN,FR,DE,ES,IT)">
+		<id>AMCP</id>
+		<type>DS</type>
+		<region>PAL</region>
+		<languages>EN,FR,DE,ES,IT</languages>
+		<locale lang="EN">
+			<title>Mario Kart DS</title>
+			<synopsis>Rev up your engines and buckle up for Mario Kart DS! An all-star cast of karting veterans and newcomers compete for glory across 32 fiendishly-designed courses, including Grand Prix, Time Trial, VS., Battle and Mission modes.
+
+The first game in the series to feature classic courses from previous Mario Kart titles, it also introduced the new items Blooper and Bullet Bill and an emblem editor for customising your karts. Mario Kart DS is packed with more content than you can shake a Spiny Shell at!</synopsis>
+		</locale>
+		<locale lang="FR">
+			<title>Mario Kart DS</title>
+			<synopsis/>
+		</locale>
+		<locale lang="DE">
+			<title>Mario Kart DS</title>
+			<synopsis/>
+		</locale>
+		<locale lang="ES">
+			<title>Mario Kart DS</title>
+			<synopsis/>
+		</locale>
+		<locale lang="IT">
+			<title>Mario Kart DS</title>
+			<synopsis/>
+		</locale>
+		<locale lang="NL">
+			<title>Mario Kart DS</title>
+			<synopsis/>
+		</locale>
+		<locale lang="PT">
+			<title>Mario Kart DS</title>
+			<synopsis/>
+		</locale>
+		<locale lang="FI">
+			<title>Mario Kart DS</title>
+			<synopsis/>
+		</locale>
+		<developer>Nintendo EAD</developer>
+		<publisher>Nintendo</publisher>
+		<date year="2005" month="11" day="24"/>
+		<genre>racing,party,kart racing</genre>
+		<rating type="PEGI" value="3">
+			<descriptor>online</descriptor>
+		</rating>
+		<wi-fi players="8">
+			<feature>online</feature>
+		</wi-fi>
+		<input players-multi-cart="8" players-single-cart="8"/>
+		<rom version="" name="Mario Kart DS (Europe) (EN,FR,DE,ES,IT).ds"/>
+		<case versions="2"/>
+	</game>
+	<game name="Petz: Horsez 2 (USA) (EN)">
+		<id>YHZE</id>
+		<type>DS</type>
+		<region>NTSC-U</region>
+		<languages>EN</languages>
+		<locale lang="EN">
+			<title>Petz: Horsez 2</title>
+			<synopsis>Become a world champion horse trainer and save your friend's ranch from closure in Pippa Funnell 2: Farm Adventures. The second game in the series once again puts you in the role of a trainer and rider as she looks after her horses and tries to put together a stable of champions.
+
+You will have care for up to three different and unique foals, raising them to adulthood and doing everything from brushing and washing them to cleaning out their stables. It will also be up to you to turn them into champions by training them to learn new skills before riding them in cross, jump and dressage events around the world. When you go into competition, you'll have a 3D view of the course as you try to navigate your way to victory.
+
+The DS microphone means you can talk to your horses and watch them respond, while the option of interacting with Pet Vet 2 DS allows you to send sick horses to the vet and unlock special new treats like saddles and brushes in the process.
+
+As well as letting you look after every detail of running your own stable, Pippa Funnell 2: Farm Adventures features a strong storyline that sees you trying to help your friend Kevin; an injured horse rider whose ranch in the south of France will be closed unless you can win events and earn the money needed to keep it open. So saddle up and prepare to prove your worth as an all-round horse expert!
+
+- Look after every aspect of owning a horse, from brushing them to riding them in prestigious competitions.
+- Save your friend's ranch from closure by training up to three unique foals into champions and earning money at cross, jump and dressage events.
+- Voice recognition lets you talk to your horses via the DS microphone.</synopsis>
+		</locale>
+		<locale lang="FR">
+			<title>Alexandra Ledermann 2 - Mon aventure au haras</title>
+			<synopsis/>
+		</locale>
+		<locale lang="DE">
+			<title>Abenteuer auf dem Reiterhof - Wiedersehen im Tal</title>
+			<synopsis/>
+		</locale>
+		<locale lang="ES">
+			<title>Horsez: Mi aventura en el rancho</title>
+			<synopsis/>
+		</locale>
+		<locale lang="IT">
+			<title>Horsez: avventure nella scuderia</title>
+			<synopsis/>
+		</locale>
+		<locale lang="NL">
+			<title>Horsez: mijn avonturen op de manege</title>
+			<synopsis/>
+		</locale>
+		<developer>Virtual Toys</developer>
+		<publisher>Ubisoft</publisher>
+		<date year="2007" month="" day=""/>
+		<genre>simulation</genre>
+		<rating type="ESRB" value=""/>
+		<wi-fi players="0"/>
+		<input players-multi-cart="1" players-single-cart="1"/>
+		<rom version="0" name="Petz: Horsez 2 (USA) (EN).ds" size="67108864" crc="19816919" md5="b7aa5ba3556bce70392707189fe06900" sha1="3bde64a1d5e72cd29c5aac9f6ee2211a6d44f245"/>
+		<case color="000000" versions="3"/>
+	</game>
+	<game name="Pippa Funnell 2: Farm Adventures (Europe) (EN,FR,DE,ES,IT,NL,DK,NO,FI)">
+		<id>YHZP</id>
+		<type>DS</type>
+		<region>PAL</region>
+		<languages>EN,FR,DE,ES,IT,NL,DK,NO,FI</languages>
+		<locale lang="EN">
+			<title>Pippa Funnell 2: Farm Adventures</title>
+			<synopsis>Become a world champion horse trainer and save your friend's ranch from closure in Pippa Funnell 2: Farm Adventures. The second game in the series once again puts you in the role of a trainer and rider as she looks after her horses and tries to put together a stable of champions.
+
+You will have care for up to three different and unique foals, raising them to adulthood and doing everything from brushing and washing them to cleaning out their stables. It will also be up to you to turn them into champions by training them to learn new skills before riding them in cross, jump and dressage events around the world. When you go into competition, you'll have a 3D view of the course as you try to navigate your way to victory.
+
+The DS microphone means you can talk to your horses and watch them respond, while the option of interacting with Pet Vet 2 DS allows you to send sick horses to the vet and unlock special new treats like saddles and brushes in the process.
+
+As well as letting you look after every detail of running your own stable, Pippa Funnell 2: Farm Adventures features a strong storyline that sees you trying to help your friend Kevin; an injured horse rider whose ranch in the south of France will be closed unless you can win events and earn the money needed to keep it open. So saddle up and prepare to prove your worth as an all-round horse expert!
+
+- Look after every aspect of owning a horse, from brushing them to riding them in prestigious competitions.
+- Save your friend's ranch from closure by training up to three unique foals into champions and earning money at cross, jump and dressage events.
+- Voice recognition lets you talk to your horses via the DS microphone.</synopsis>
+		</locale>
+		<locale lang="FR">
+			<title>Alexandra Ledermann 2 - Mon aventure au haras</title>
+			<synopsis/>
+		</locale>
+		<locale lang="DE">
+			<title>Abenteuer auf dem Reiterhof 2 - Wiedersehen im Tal</title>
+			<synopsis/>
+		</locale>
+		<locale lang="ES">
+			<title>Horsez: Mi aventura en el rancho</title>
+			<synopsis/>
+		</locale>
+		<locale lang="IT">
+			<title>Horsez: avventure nella scuderia</title>
+			<synopsis/>
+		</locale>
+		<locale lang="NL">
+			<title>Horsez: mijn avonturen op de manege</title>
+			<synopsis/>
+		</locale>
+		<developer>Virtual Toys</developer>
+		<publisher>Ubisoft</publisher>
+		<date year="2007" month="10" day="25"/>
+		<genre>sports,simulation,virtual pet</genre>
+		<rating type="PEGI" value="3"/>
+		<wi-fi players="0"/>
+		<input players-multi-cart="1" players-single-cart="1"/>
+		<rom version="" name="Pippa Funnell 2: Farm Adventures (Europe) (EN,FR,DE,ES,IT,NL,DK,NO,FI).ds"/>
+	</game>
+</datafile>

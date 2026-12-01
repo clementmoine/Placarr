@@ -1,0 +1,62 @@
+{
+  "description": {
+    "name": "Nintendo - Nintendo DS (No-Intro)",
+    "lastUpdated": "2026-01-02 11:07:19",
+    "minimumVersion": "2.4.8"
+  },
+  "variants": [
+    {
+      "group": "Horsez",
+      "titles": [
+        {
+          "searchTerm": "Horsez"
+        },
+        {
+          "searchTerm": "Pippa Funnell"
+        }
+      ]
+    },
+    {
+      "group": "Petz - Horsez 2",
+      "titles": [
+        {
+          "searchTerm": "Petz - Horsez 2"
+        },
+        {
+          "searchTerm": "Pippa Funnell 2 - Farm Adventures"
+        }
+      ]
+    },
+    {
+      "group": "Petz - Horsez Family",
+      "titles": [
+        {
+          "searchTerm": "Imagine - Champion Rider",
+          "filters": [
+            {
+              "conditions": {
+                "matchLanguages": [
+                  "Da",
+                  "De",
+                  "En",
+                  "Es",
+                  "Fr",
+                  "It",
+                  "Nl",
+                  "No",
+                  "Sv"
+                ]
+              },
+              "results": {
+                "group": "Ener-G - Horse Riders"
+              }
+            }
+          ]
+        },
+        {
+          "searchTerm": "Petz - Horsez Family"
+        }
+      ]
+    }
+  ]
+}

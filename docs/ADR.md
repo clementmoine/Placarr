@@ -747,3 +747,36 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   à chaque règle) ; rafraîchir toute la collection d'un coup (sature la file
   et les quotas des sources).
 
+## ADR-031 — Le code produit, identifiant partagé des jeux
+
+- **Date** : 2026-12-01
+- **Statut** : Accepté
+- **Contexte** : un même jeu porte un nom différent par pays (« Alexandra
+  Ledermann 2 », « Pippa Funnell 2 », « Petz: Horsez 2 ») ; chaque catalogue
+  n'en connaît qu'un. Il a fallu quatre correctifs de rapprochement de titres
+  pour que LaunchBox retrouve ce jeu. Or la sortie a un identifiant imprimé
+  sur la boîte et la cartouche, le code produit (`NTR-YHZP-EUR` → `YHZP`),
+  que plusieurs sources ouvertes connaissent : GameTDB (titres de chaque
+  langue), No-Intro via libretro-database, OGDB (code-barres → numéro de
+  série), Redump (code-barres → disque).
+- **Décision** :
+  1. `externalIds.productCode` est un espace d'identifiants partagé, comme
+     `imdb`. Format canonique et lecture du contexte :
+     `providers/shared/productCode.ts` ; le core ne l'interprète pas.
+  2. Une source qui connaît le code l'écrit ; une source qui sait chercher
+     par code le lit en premier (sortie exacte), avant tout titre.
+  3. Même identifiant = même objet (`core/enrich/sharedExternalIdentity.ts`) :
+     un résultat qui partage une valeur d'`externalIds` avec un résultat
+     aligné est retenu même si son titre diffère.
+  4. Les catalogues locaux s'enseignent entre eux dans la passe locale (deux
+     tours au plus, sans réseau) avant les sources en ligne ; un identifiant
+     partagé appris relance les catalogues locaux muets, un titre appris
+     relance aussi les sources en ligne.
+- **Conséquences** : le rapprochement d'un jeu passe par un identifiant
+  attesté au lieu de déductions de titres ; les catalogues locaux répondent en
+  quelques millisecondes. Clés propres à une source (id d'enregistrement)
+  exclues des relances : elles ne servent à aucune autre source.
+- **Alternatives écartées** : une table d'équivalences de titres écrite à la
+  main (liste globale, interdite) ; faire appeler un provider par un autre
+  (silos et couplage) ; relancer les sources en ligne sur tout identifiant
+  appris (un IMDb appris à chaque film coûterait une passe réseau de plus).

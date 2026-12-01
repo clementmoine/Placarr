@@ -687,7 +687,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v56: LaunchBox retrouve un titre écrit en un mot quand on le cherche en
 // deux (« My Sims » → « MySims ») et le compte comme le même titre.
 // v57: le titre mondial d'une source est redonné aux sources muettes.
-export const BARCODE_CACHE_VERSION = "canonical-v57";
+// v58: OGDB (cartouches et disques européens) et Redump (disques) identifient
+//      par code-barres, après confirmation sur la fiche.
+export const BARCODE_CACHE_VERSION = "canonical-v58";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

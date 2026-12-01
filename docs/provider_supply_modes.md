@@ -40,11 +40,11 @@ when they claim `cover`. Gap fixed 2026-08-30: local TCG line ships
 
 ## `supplyMode` (on `ProviderInfo`)
 
-| Mode            | Meaning                             | Examples                                                        |
-| --------------- | ----------------------------------- | --------------------------------------------------------------- |
-| `api_live`      | Remote API / static HTTP JSON       | TCGdex, IGDB, LorcanaJSON                                       |
-| `scrape_cache`  | Scraper + durable local cache       | iCollect, shop scrapes                                          |
-| `local_catalog` | Owned local corpus (SQLite / cards) | LaunchBox, No-Intro, lorcanatcg, pokemontcglive, narutocarddass |
+| Mode            | Meaning                             | Examples                                                                         |
+| --------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
+| `api_live`      | Remote API / static HTTP JSON       | TCGdex, IGDB, LorcanaJSON                                                        |
+| `scrape_cache`  | Scraper + durable local cache       | iCollect, shop scrapes                                                           |
+| `local_catalog` | Owned local corpus (SQLite / cards) | LaunchBox, No-Intro, GameTDB, Redump, lorcanatcg, pokemontcglive, narutocarddass |
 
 Default when unset after materialize: `api_live`.
 
@@ -126,8 +126,12 @@ src/providers/<id>/   # or soft-nest providers/<franchise>/<id>/
 ```
 
 Repo-wide tools stay under `scripts/` (`backgroundWorker`, shared media audits).
-Local indexes (iCollect / LaunchBox / No-Intro): `pipeline` + admin
-**Local indexes** / worker catalog — no CLI.
+Local indexes (iCollect / LaunchBox / No-Intro / GameTDB / Redump): `pipeline`
+
+- admin **Local indexes** / worker catalog — no CLI. No-Intro n'exige plus de
+  configuration : sans pack ni chemin, la Sync copie les DAT de
+  `libretro/libretro-database` et les clone lists Retool (fichiers dont le `sha`
+  git a changé seulement, `providers/shared/githubDirectoryMirror.ts`).
 
 ## Ultimate catalog provider checklist
 

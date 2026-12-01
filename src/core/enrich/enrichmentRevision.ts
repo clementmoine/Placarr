@@ -19,8 +19,12 @@
  *     Ledermann 2 » sous « Petz: Horsez 2 ») ; un numéro d'épisode
  *     contradictoire est un rejet chez LaunchBox ; un catalogue local qui a
  *     trouvé un autre jeu n'enseigne plus rien aux sources en ligne.
+ * 4 : code produit partagé (`externalIds.productCode`) : GameTDB (titres de
+ *     chaque langue, jaquettes), No-Intro depuis libretro-database avec ses
+ *     clones Retool, OGDB et Redump par code-barres ; les catalogues locaux
+ *     s'enseignent entre eux avant les sources en ligne.
  */
-export const ENRICHMENT_REVISION = 3;
+export const ENRICHMENT_REVISION = 4;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

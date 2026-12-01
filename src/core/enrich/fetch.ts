@@ -70,6 +70,10 @@ import {
 } from "@/core/enrich/scrapePassGate";
 import { normalizeRomChecksums } from "@/core/enrich/romChecksums";
 import { learnedLookupTitles } from "@/core/enrich/learnedLookupTitles";
+import {
+  newSharedExternalIds,
+  sharesExternalIdentity,
+} from "@/core/enrich/sharedExternalIdentity";
 import { corroboratedExtendedTitles } from "@/core/enrich/titles/corroboratedTitles";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 
@@ -408,24 +412,22 @@ export async function fetchMetadata(
       // Seul un catalogue local qui a trouvé l'objet demandé enseigne quelque
       // chose aux sources en ligne : le premier épisode d'une série renvoyé
       // pour sa suite ne doit pas devenir leur requête ni leur contexte.
-      const localAligned = localActive.filter((res) =>
-        isMetadataTitleAligned(
-          res,
-          metadataAlignmentNames(name, barcodeAlternateNames),
-          METADATA_TITLE_ALIGN_FLOOR,
-          { shelfType: type },
-        ),
-      );
-      if (localAligned.length > 0) {
-        const learned = matchInputsFromMetadataResults(localAligned);
-        remoteContext = withMatchOnAdapterContext(
+      const requestNames = metadataAlignmentNames(name, barcodeAlternateNames);
+      const isRequestAligned = (res: MetadataResult) =>
+        isMetadataTitleAligned(res, requestNames, METADATA_TITLE_ALIGN_FLOOR, {
+          shelfType: type,
+        });
+      let localAligned = localActive.filter(isRequestAligned);
+      const learnedContext = (aligned: MetadataResult[]) => {
+        const learned = matchInputsFromMetadataResults(aligned);
+        return withMatchOnAdapterContext(
           {
             ...adapterContextBase,
             // Après les requêtes tirées du nom : le titre canonique et le titre
             // de la région préférée que le catalogue local connaît.
             lookupQueries: [
               ...lookupQueries,
-              ...learnedLookupTitles(localAligned, lookupQueries),
+              ...learnedLookupTitles(aligned, lookupQueries),
             ],
           },
           buildMatchContext({
@@ -443,6 +445,46 @@ export async function fetchMetadata(
             },
           }),
         );
+      };
+      if (localAligned.length > 0) {
+        remoteContext = learnedContext(localAligned);
+      }
+      /*
+        Les catalogues locaux s'enseignent aussi entre eux, sans coût réseau :
+        le code produit ou le titre qu'un catalogue connaît (titre français →
+        code produit) permet à un autre de trouver la même sortie sous son
+        nom à lui. Retenu s'il est aligné sur la demande ou s'il partage un
+        identifiant avec un résultat aligné (même code produit = même objet).
+      */
+      for (let round = 0; round < 2 && localAligned.length > 0; round++) {
+        const silentLocalIds = localIds.filter((id) => !byProvider.get(id));
+        if (silentLocalIds.length === 0) break;
+        const chained = await resolveMetadataProvidersInOrder(
+          resolveIds(silentLocalIds),
+          remoteContext,
+          metadataProviderResolverMap,
+          resolvePassOptions,
+        );
+        const newlyAligned: MetadataResult[] = [];
+        for (const [id, res] of chained.entries()) {
+          if (!res) continue;
+          if (
+            isRequestAligned(res) ||
+            sharesExternalIdentity(res, localAligned)
+          ) {
+            byProvider.set(id, res);
+            newlyAligned.push(res);
+          }
+        }
+        if (newlyAligned.length === 0) break;
+        learnedObjectTitles.push(
+          ...learnedLookupTitles(newlyAligned, [
+            ...lookupQueries,
+            ...learnedObjectTitles,
+          ]),
+        );
+        localAligned = [...localAligned, ...newlyAligned];
+        remoteContext = learnedContext(localAligned);
       }
       throwIfAborted(options?.signal);
     }
@@ -479,17 +521,31 @@ export async function fetchMetadata(
           })),
         ),
       ]);
-      const acceptedRemote = Array.from(apiResults.values()).filter(
-        (res): res is MetadataResult =>
-          Boolean(res?.title?.trim()) &&
+      // Catalogues locaux compris : un résultat local qui n'était pas aligné
+      // sur le nom saisi (titre avec sous-titre) peut l'être sur le titre
+      // complet corroboré, et enseigne alors son code produit.
+      const acceptedRemoteEntries = Array.from(byProvider.entries()).filter(
+        (entry): entry is [string, MetadataResult] =>
+          Boolean(entry[1]?.title?.trim()) &&
           isMetadataTitleAligned(
-            res!,
+            entry[1]!,
             retryAlignmentNames,
             METADATA_TITLE_ALIGN_FLOOR,
             {
               shelfType: type,
             },
           ),
+      );
+      const acceptedRemote = acceptedRemoteEntries.map(([, res]) => res);
+      // Un identifiant partagé appris (code produit…) vaut un titre appris :
+      // un catalogue qui cherche par code trouve la sortie exacte.
+      const knownExternalIds = {
+        ...(remoteContext.externalIds ?? {}),
+        ...(remoteContext.match?.externalIds ?? {}),
+      };
+      const learnedSharedIds = acceptedRemoteEntries.some(
+        ([providerId, res]) =>
+          newSharedExternalIds(providerId, res, knownExternalIds).length > 0,
       );
       const learnedFromRemote = learnedLookupTitles(
         acceptedRemote,
@@ -498,10 +554,16 @@ export async function fetchMetadata(
       learnedObjectTitles.push(...learnedFromRemote);
       // Catalogues locaux compris : ils ne connaissent souvent l'objet que
       // sous son titre canonique (« Flash Focus » pour « Gym des Yeux »).
-      const silentIds = [...localIds, ...remoteIds].filter(
-        (id) => !byProvider.get(id),
-      );
-      if (learnedFromRemote.length > 0 && silentIds.length > 0) {
+      // Un identifiant appris seul ne relance que les catalogues locaux
+      // (immédiats) ; un titre appris relance aussi les sources en ligne.
+      const silentIds = (
+        learnedFromRemote.length > 0
+          ? [...localIds, ...remoteIds]
+          : learnedSharedIds
+            ? localIds
+            : []
+      ).filter((id) => !byProvider.get(id));
+      if (silentIds.length > 0) {
         throwIfAborted(options?.signal);
         const learnedMatch = matchInputsFromMetadataResults(acceptedRemote);
         const retryContext = withMatchOnAdapterContext(

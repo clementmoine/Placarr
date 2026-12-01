@@ -13,6 +13,7 @@ import {
   promoteShopifySearchEvidence,
   readShopifySearchEvidence,
 } from "./durableEvidence";
+import { cleanHtmlLine as stripHtml } from "@/lib/text/html";
 
 const HTML_HEADERS = {
   "User-Agent":
@@ -26,18 +27,6 @@ const JSON_HEADERS = {
   Accept: "application/json, text/javascript, */*; q=0.01",
   "Accept-Language": "fr-FR,fr;q=0.9",
 };
-
-export function stripHtml(html?: string | null): string | undefined {
-  if (!html) return undefined;
-  const text = html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&[a-z]+;/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 /**
  * Shopify's predictive search (`/search/suggest.json`) does NOT index the
@@ -277,3 +266,5 @@ export async function fetchShopifyProductByUrl(
   if (!handle) return null;
   return fetchShopifyProductByHandle(config, handle, barcode);
 }
+
+export { stripHtml };

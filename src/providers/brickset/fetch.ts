@@ -9,6 +9,7 @@ import {
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { httpGet } from "@/lib/http/httpClient";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const BRICKSET_BASE = "https://brickset.com/api/v3.asmx";
 
@@ -67,12 +68,6 @@ type BricksetGetSetsResponse = {
 
 export function bricksetApiKey(): string | undefined {
   return process.env.BRICKSET_API_KEY?.trim() || undefined;
-}
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = String(value).replace(/\s+/g, " ").trim();
-  return text || undefined;
 }
 
 function formatSetNumber(raw: BricksetRawSet): string | undefined {

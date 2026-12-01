@@ -20,6 +20,7 @@ import {
   readIzneoSearchEvidence,
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const IZNEO_WEB_API = "https://www.izneo.com/api/web";
 const IZNEO_HEADERS = {
@@ -69,16 +70,6 @@ export type IzneoAlbum = {
   ratingCount?: number;
   priceCents?: number;
 };
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = String(value)
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function absoluteIzneoUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;

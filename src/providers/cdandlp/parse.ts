@@ -1,10 +1,5 @@
-/**
- * Pure HTML parsers for CDandLP search + product pages.
- * Live transport lives in `fetch.ts` (FlareSolverr when blocked).
- */
-
-import { decode as decodeHTMLEntities } from "html-entities";
 import { foldDiacritics } from "@/lib/text/fold";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const CDANDLP_ORIGIN = "https://www.cdandlp.com";
 
@@ -33,17 +28,6 @@ export type CdandlpListing = {
   priceEur?: number;
   imageUrl?: string;
 };
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;

@@ -8,6 +8,7 @@
 import { httpGet } from "@/lib/http/httpClient";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const JIKAN_BASE = "https://api.jikan.moe/v4";
 
@@ -60,15 +61,6 @@ type JikanRawManga = {
     string?: string | null;
   };
 };
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = String(value)
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function yearFromIso(value?: string | null): string | undefined {
   if (!value) return undefined;

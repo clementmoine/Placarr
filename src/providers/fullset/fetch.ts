@@ -6,6 +6,7 @@ import {
   promoteFullSetSearchEvidence,
   readFullSetSearchEvidence,
 } from "./durableEvidence";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const BASE_URL = "https://full-set.net";
 const HEADERS = {
@@ -43,23 +44,6 @@ export interface FullSetItem {
   medianPrice?: string;
   /** Number of marketplace listings behind the median price. */
   listingCount?: number;
-}
-
-function decodeFullSetHtmlEntities(value: string): string {
-  return value
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ");
-}
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const cleaned = decodeFullSetHtmlEntities(value).replace(/\s+/g, " ").trim();
-  return cleaned || undefined;
 }
 
 export function fullSetConsoleSlugFromUrl(url: string): string | undefined {

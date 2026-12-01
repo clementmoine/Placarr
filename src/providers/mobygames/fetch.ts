@@ -1,5 +1,3 @@
-import { decode as decodeHtmlEntities } from "html-entities";
-
 import { isAbortError } from "@/lib/http/abort";
 import {
   circuitAllowsRequest,
@@ -11,6 +9,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { isChallengePage } from "@/lib/http/challengeSolver";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 export type MobyGamesPlatformRef = {
   platform_id: number;
@@ -109,17 +108,6 @@ const RATE_LIMIT_CIRCUIT_KEY = "mobygames:rate-limit";
 const MOBYGAMES_HEADERS = {
   Accept: "text/html,application/xhtml+xml",
 };
-
-function stripHtml(value: string): string {
-  return decodeHtmlEntities(
-    value
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " "),
-  )
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

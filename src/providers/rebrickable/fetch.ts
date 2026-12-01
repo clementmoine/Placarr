@@ -5,6 +5,7 @@
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { httpGet } from "@/lib/http/httpClient";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const REBRICKABLE_BASE = "https://rebrickable.com/api/v3";
 
@@ -35,12 +36,6 @@ type RebrickableListResponse = {
 
 export function rebrickableApiKey(): string | undefined {
   return process.env.REBRICKABLE_API_KEY?.trim() || undefined;
-}
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = String(value).replace(/\s+/g, " ").trim();
-  return text || undefined;
 }
 
 /** @internal exported for unit tests */

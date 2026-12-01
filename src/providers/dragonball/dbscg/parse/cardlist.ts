@@ -1,20 +1,9 @@
-/**
- * Bandai cardlist HTML → structured cards.
- *
- * FR: POST `/europe-fr/cartes/index.php?search=true`
- * EN: POST `/us-en/cardlist/index.php?search=true`
- *
- * Category ids differ per locale — scrape each independently and merge on
- * printKey. Each `<li>` is one print; Leaders add a `.cardBack` sibling with
- * the awakened face (`_b.png`) — verso of the same print, not a second card.
- */
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import {
   dbsPrintKey,
   formatDbsCollectorNumber,
   parseDbsCollectorNumber,
 } from "../identity";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 export const DBS_CG_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
 
@@ -75,16 +64,6 @@ export type DbsParsedCard = {
   backImageUrl: string | null;
   sourceUrl: string;
 };
-
-export function stripHtml(value: string): string {
-  return decodeHTMLEntities(
-    value
-      .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
-}
 
 export function resolveCardlistUrl(
   src: string | null | undefined,
@@ -213,3 +192,5 @@ export function parseDbsSeriesOptions(html: string): DbsSeriesOption[] {
   }
   return options;
 }
+
+export { stripHtml };

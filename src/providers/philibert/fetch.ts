@@ -13,6 +13,7 @@ import {
   promotePhilibertSearchEvidence,
   readPhilibertSearchEvidence,
 } from "./durableEvidence";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 const BASE_URL = "https://www.philibertnet.com";
 
@@ -67,15 +68,6 @@ export interface PhilibertProduct {
   /** Visuel large retenu comme arrière-plan (résolu via mesure d'aspect). */
   backgroundImageUrl?: string;
   productUrl: string;
-}
-
-function stripHtml(value: string): string {
-  return decodeHTMLEntities(
-    value
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
 }
 
 function parseFrenchPrice(value: string): number | undefined {

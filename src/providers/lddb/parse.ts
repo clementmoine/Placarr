@@ -1,10 +1,3 @@
-/**
- * Pure HTML parsers for LDDb search + title pages.
- * Live transport lives in `fetch.ts` (FlareSolverr when Anubis blocks).
- */
-
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import { resolveLocaleRegion } from "@/core/locale/preference";
 
 import { lddbCoverUrls, lddbRefFromPath } from "./coverUrl";
@@ -15,6 +8,7 @@ import {
   type LddbFormatId,
 } from "./formats";
 import { foldDiacritics } from "@/lib/text/fold";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const LDDB_ORIGIN = "https://www.lddb.com";
 
@@ -51,17 +45,6 @@ export type LddbTitle = {
   /** Localized sibling rows from the same search (often Cancelled FR titles). */
   aliases?: string[];
 };
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;

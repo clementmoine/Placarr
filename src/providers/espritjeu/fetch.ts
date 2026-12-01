@@ -1,5 +1,4 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
 
 import {
   barcodesEquivalent,
@@ -10,6 +9,7 @@ import {
   readEspritJeuSearchEvidence,
 } from "./durableEvidence";
 import { metaContent as parseMetaContent } from "@/providers/shared/jsonLdHtml";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 const BASE_URL = "https://www.espritjeu.com";
 const HEADERS = {
@@ -34,15 +34,6 @@ export interface EspritJeuProduct {
   priceCents?: number;
   productUrl: string;
   listingTitles?: string[];
-}
-
-function stripHtml(value: string): string {
-  return decodeHTMLEntities(
-    value
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
 }
 
 function parseFrenchPrice(html: string): number | undefined {

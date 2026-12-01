@@ -20,6 +20,7 @@ import {
   schemaNames,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 export interface ChasseAuxLivresProduct {
   name: string;
@@ -270,13 +271,6 @@ function chasseProductUrlFromQuery(query: string): string | null {
   } catch {
     return null;
   }
-}
-
-function cleanText(value?: string | null): string | undefined {
-  const text = decodeHTMLEntities(String(value || ""))
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
 }
 
 function isProtectedLoginPage(html: string, finalUrl = ""): boolean {

@@ -1,5 +1,4 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHtmlEntities } from "html-entities";
 
 import { cleanCode } from "@/core/identify/query";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
@@ -17,6 +16,7 @@ import {
 } from "./durableEvidence";
 import { HDJV_PLATFORM_BY_KEY, resolveHdjvPlatform } from "./platforms";
 import { foldDiacritics } from "@/lib/text/fold";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 export const HDJV_BASE_URL = "https://www.historiquedesjeuxvideo.com";
 const HDJV_SEARCH_URL = `${HDJV_BASE_URL}/ajax_recherche_jeu.php`;
@@ -113,16 +113,6 @@ export function upgradeHdjvImageUrl(url?: string | null): string | undefined {
     return normalized.replace("/miniature/", "/");
   }
   return normalized;
-}
-
-function stripHtml(value: string): string {
-  return decodeHtmlEntities(
-    value
-      .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
 }
 
 function parseFicheTitle(html: string): string | undefined {

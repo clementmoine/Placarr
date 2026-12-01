@@ -9,6 +9,7 @@ import {
   promoteOkkazeoSearchEvidence,
   readOkkazeoSearchEvidence,
 } from "./durableEvidence";
+import { metaContent as parseMetaContent } from "@/providers/shared/jsonLdHtml";
 
 const BASE_URL = "https://www.okkazeo.com";
 const HEADERS = {
@@ -108,26 +109,6 @@ export function parseOkkazeoJsonLd(html: string): OkkazeoJsonLd {
     }
   }
   return {};
-}
-
-function parseMetaContent(html: string, property: string): string | undefined {
-  const tagMatch = html.match(
-    new RegExp(`<meta[^>]+(?:property|name)=["']${property}["'][^>]*>`, "i"),
-  );
-  if (!tagMatch) return undefined;
-
-  const tag = tagMatch[0];
-  const doubleQuoted = tag.match(/\bcontent\s*=\s*"([^"]*)"/i);
-  if (doubleQuoted) {
-    return decodeHTMLEntities(doubleQuoted[1].trim());
-  }
-
-  const singleQuoted = tag.match(/\bcontent\s*=\s*'([^']*)'/i);
-  if (singleQuoted) {
-    return decodeHTMLEntities(singleQuoted[1].trim());
-  }
-
-  return undefined;
 }
 
 export function parseOkkazeoCategoriesFromDescription(

@@ -14,9 +14,8 @@ import {
   absoluteUrlFromBase,
   cleanHtmlText,
   firstSchemaStringValue,
-  type JsonLdSchema,
-  parseJsonLdBlocks,
-  schemaTypes,
+  schemaNames,
+  schemaOfType as bookSchema,
 } from "@/providers/shared/jsonLdHtml";
 
 import {
@@ -57,17 +56,6 @@ export function decitreSearchUrl(query: string): string {
   return `${DECITRE_BASE_URL}/search?${params.toString()}`;
 }
 
-function schemaNames(value: unknown): string[] {
-  const raw = Array.isArray(value) ? value : value ? [value] : [];
-  return Array.from(
-    new Set(
-      raw
-        .map(firstSchemaStringValue)
-        .filter((item): item is string => Boolean(item)),
-    ),
-  );
-}
-
 function parseEuroPriceCents(
   value?: string | number | null,
 ): number | undefined {
@@ -101,15 +89,6 @@ export function decitreAttributeValue(
 function barcodeFromProductUrl(url: string): string | undefined {
   const match = url.match(/-(\d{10,13})(?:_\d+)*\.html(?:[?#]|$)/i);
   return normalizeProductBarcode(match?.[1]) || undefined;
-}
-
-function bookSchema(html: string): JsonLdSchema | undefined {
-  return parseJsonLdBlocks(html).find((schema) => {
-    const types = schemaTypes(schema?.["@type"]).map((type) =>
-      type.toLowerCase(),
-    );
-    return types.includes("book") || types.includes("product");
-  });
 }
 
 export function parseDecitreSearchHits(html: string): DecitreSearchHit[] {

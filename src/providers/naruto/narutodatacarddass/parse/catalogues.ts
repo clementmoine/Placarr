@@ -13,6 +13,7 @@ import {
   formatDataCarddassReference,
   parseDataCarddassPrinted,
 } from "../printKey";
+import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
 
 // ─── Official cardlists ───────────────────────────────────────────────────
 
@@ -665,16 +666,6 @@ const PRINTED_IN_TITLE =
   /(?:[\b\s]|^)((?:NFP|NFM|NFC|NFF|NXPF|NX-CAM|NXCAM|NX-MAC|VJCF|NXP|DNP|DMP|CAN|DN|DT|NM|NC|NF|NX|ＮＦM|ＮＦF|ＮＦP|ＮＦ|ＮＭ|ＤＮ)\s*-?\s*\d+\s*[A-Za-z]?)(?:[\b\s：:\[\]]|$)/i;
 
 const SP_IN_TITLE = /\b((?:NXP|NX)-?\s*SP-?\s*(?:III|II|I)|NFM-?\s*SP)\b/i;
-
-function decodeSurugaHtmlEntities(raw: string): string {
-  return raw
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
-}
 
 function pushListing(
   out: SurugaDataCarddassListing[],

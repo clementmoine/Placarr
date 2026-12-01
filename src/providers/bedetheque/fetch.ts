@@ -24,6 +24,7 @@ import {
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
 import { foldMarks } from "@/lib/text/fold";
+import { metaContent } from "@/providers/shared/jsonLdHtml";
 
 export type BedethequeCreditEntry = {
   role: string;
@@ -108,25 +109,6 @@ function cleanText(value?: string | null): string | undefined {
     .replace(/[ \t]{2,}/g, " ")
     .trim();
   return text || undefined;
-}
-
-function metaContent(html: string, key: string): string | undefined {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const patterns = [
-    new RegExp(
-      `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["']`,
-      "i",
-    ),
-    new RegExp(
-      `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["']`,
-      "i",
-    ),
-  ];
-  for (const pattern of patterns) {
-    const match = html.match(pattern);
-    if (match?.[1]) return decodeHTMLEntities(match[1]).trim();
-  }
-  return undefined;
 }
 
 function hiddenInputValue(html: string, id: string): string | undefined {

@@ -1,4 +1,5 @@
 import { foldMarks } from "@/lib/text/fold";
+import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 /**
  * Parse Fullset.fr TCG set index HTML (`/{game}/sets`).
  * Public grids expose `data-set-*` — `/api` is robots-Disallow.
@@ -33,21 +34,6 @@ export type FullsetSetsLedger = {
 
 export function fullsetSetsIndexUrl(game: FullsetGameSlug): string {
   return `https://fullset.fr/${game}/sets?display=grid&sort=type&order=desc`;
-}
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
-      String.fromCharCode(Number.parseInt(n, 16)),
-    )
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .trim();
 }
 
 function attr(block: string, name: string): string | null {

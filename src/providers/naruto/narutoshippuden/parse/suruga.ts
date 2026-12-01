@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { narutoShippudenSyncedSourcePath } from "../assets";
 import { diskIdFromPrintedReference } from "../search";
 import { shippudenPrintKey } from "../pipeline/ledgers";
+import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
 
 export const SURUGA_SHIPPUDEN_ORIGIN = "https://www.suruga-ya.jp";
 export const SURUGA_SHIPPUDEN_CDN =
@@ -26,16 +27,6 @@ const DOM_ITEM_RE =
 
 const PRINTED_IN_TITLE =
   /(?:^|[^ァ-ヴーa-zA-Z0-9])(PR学\s*-?\s*\d+|PR作伝\s*-?\s*\d+|PR忍伝\s*-?\s*\d+|忍伝-学\s*-?\s*\d+|忍伝\s*-?\s*\d+|術伝\s*-?\s*\d+|作伝\s*-?\s*\d+)(?=[^0-9]|$)/i;
-
-function decodeSurugaHtmlEntities(raw: string): string {
-  return raw
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
-}
 
 export function parseSurugaShippudenPrintedFromTitle(
   title: string,

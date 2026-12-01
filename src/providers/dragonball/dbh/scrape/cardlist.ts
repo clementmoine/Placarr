@@ -8,6 +8,7 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import { dbhSyncedSourcePath } from "../pack";
 import { parseDbhPrinted } from "../printKey";
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 
 const ORIGIN = "https://www.carddass.com";
 const UA =
@@ -41,16 +42,6 @@ async function fetchHtml(url: string): Promise<string> {
     validateStatus: (s) => s === 200,
   });
   return typeof res.data === "string" ? res.data : "";
-}
-
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
 }
 
 /** Discover category ids from the cardlist hub. */

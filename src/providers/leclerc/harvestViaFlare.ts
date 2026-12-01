@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 
 import { isChallengePage } from "@/lib/http/challengeSolver";
 import { httpGet } from "@/lib/http/httpClient";
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 
 export type HarvestedCard = {
   number: string;
@@ -54,15 +55,6 @@ export const LECLERC_TCDB_SETS: readonly TcdbSetSpec[] = [
 
 const COLEKA_DISNEY25 =
   "https://www.coleka.com/fr/cartes-de-collection/cartes-de-supermarche/decouvre-la-magie-de-disney-leclerc_r46879";
-
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
-}
 
 const TCDB_RARITY: Record<string, string> = {
   GOLD: "gold",

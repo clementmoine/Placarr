@@ -9,6 +9,7 @@
 import { httpGet } from "@/lib/http/httpClient";
 
 import { parseFrenchDayMonthRange } from "../frenchDateRange";
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 
 export type PaninimaniaFinish = {
   /** Libellé tel qu'imprimé (« Images Brillantes »). */
@@ -26,15 +27,6 @@ export type PaninimaniaAlbumFacts = {
   albumEur: number | null;
   packSize: number | null;
 };
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&");
-}
 
 /** Texte brut de la page (balises retirées, espaces repliés). */
 export function paninimaniaPageText(html: string): string {

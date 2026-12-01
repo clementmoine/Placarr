@@ -10,6 +10,7 @@ import {
 import { httpGet } from "@/lib/http/httpClient";
 import { isChallengePage } from "@/lib/http/challengeSolver";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
+import { metaContent } from "@/providers/shared/jsonLdHtml";
 
 export type MobyGamesPlatformRef = {
   platform_id: number;
@@ -405,19 +406,6 @@ function stringValues(value: unknown): string[] {
     }
     return [];
   });
-}
-
-function metaContent(html: string, key: string): string | undefined {
-  for (const tag of html.matchAll(/<meta\b[^>]*>/gi)) {
-    const name = attributeValue(tag[0], "name");
-    const property = attributeValue(tag[0], "property");
-    if (name?.toLowerCase() !== key && property?.toLowerCase() !== key) {
-      continue;
-    }
-    const content = attributeValue(tag[0], "content")?.trim();
-    if (content) return decodeHtmlEntities(content);
-  }
-  return undefined;
 }
 
 function extractCompanyNames(

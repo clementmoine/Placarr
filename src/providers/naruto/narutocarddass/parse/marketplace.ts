@@ -12,6 +12,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { foldDiacritics } from "@/lib/text/fold";
+import {
+  decodeHtmlEntities as decodeEntities,
+  decodeHtmlEntities as decodeSurugaHtmlEntities,
+} from "@/lib/text/html";
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
 
@@ -338,15 +342,6 @@ export type FrilParse = {
   rejected: { title: string; reason: string }[];
 };
 
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
-}
-
 export function frilLargeImage(url: string): string {
   return url.replace(/\/img\/(\d+)\/[a-z]\//, "/img/$1/l/");
 }
@@ -629,14 +624,6 @@ export function parseSurugaCarddassPrinted(raw: string): string | null {
   const m = PRINTED_RE.exec(raw.replace(/\s+/g, ""));
   if (!m) return null;
   return m[3] ? `${m[1]}-${m[2]}-${m[3]}` : `${m[1]}-${m[2]}`;
-}
-
-function decodeSurugaHtmlEntities(raw: string): string {
-  return raw
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"');
 }
 
 /**

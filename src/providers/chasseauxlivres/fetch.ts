@@ -13,6 +13,13 @@ import {
   promoteChasseSearchEvidence,
   readChasseSearchEvidence,
 } from "./durableEvidence";
+import {
+  parseJsonLdBlocks,
+  schemaTypes,
+  firstSchemaStringValue as firstSchemaValue,
+  schemaNames,
+  metaContent,
+} from "@/providers/shared/jsonLdHtml";
 
 export interface ChasseAuxLivresProduct {
   name: string;
@@ -294,76 +301,12 @@ function parseRedirProduct(redir: string): ChasseAuxLivresProduct | null {
   return title ? { name: title } : null;
 }
 
-type JsonLdSchema = Record<string, unknown>;
-
-function parseJsonLdBlocks(html: string): JsonLdSchema[] {
-  const blocks: JsonLdSchema[] = [];
-  for (const match of html.matchAll(
-    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  )) {
-    try {
-      const parsed = JSON.parse(decodeHTMLEntities(match[1].trim()));
-      if (Array.isArray(parsed)) blocks.push(...parsed);
-      else if (parsed && typeof parsed === "object") blocks.push(parsed);
-    } catch {
-      // Ignore malformed schema snippets.
-    }
-  }
-  return blocks;
-}
-
-function schemaTypes(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  return value ? [String(value)] : [];
-}
-
-function firstSchemaValue(value: unknown): string | undefined {
-  if (typeof value === "string") return cleanText(value);
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const parsed = firstSchemaValue(item);
-      if (parsed) return parsed;
-    }
-  }
-  if (value && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    return firstSchemaValue(record.name || record.value || record.text);
-  }
-  return undefined;
-}
-
-function schemaNames(value: unknown): string[] {
-  const raw = Array.isArray(value) ? value : value ? [value] : [];
-  return raw
-    .map(firstSchemaValue)
-    .filter((item): item is string => Boolean(item));
-}
-
 function parseNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   const text = cleanText(String(value || ""));
   if (!text) return undefined;
   const parsed = Number(text.replace(",", "."));
   return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function metaContent(html: string, key: string): string | undefined {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const propertyFirst = html.match(
-    new RegExp(
-      `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["'][^>]*>`,
-      "i",
-    ),
-  );
-  if (propertyFirst?.[1]) return cleanText(propertyFirst[1]);
-
-  const contentFirst = html.match(
-    new RegExp(
-      `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["'][^>]*>`,
-      "i",
-    ),
-  );
-  return cleanText(contentFirst?.[1]);
 }
 
 function parsePublisherFromHtml(html: string): string | undefined {

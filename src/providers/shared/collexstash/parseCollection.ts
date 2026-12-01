@@ -1,4 +1,4 @@
-/**
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html"; /**
  * ColleX (collexstash.com) — page collection publique → visuels d'objets.
  *
  * Source principale : le flux RSC de la page (`self.__next_f`), qui porte
@@ -20,19 +20,6 @@ export type CollexCollectionItem = {
 
 const IMG_RE =
   /<img[^>]*\bsrc="(https:\/\/img\.collexstash\.com\/([^/"]+)\/items\/([a-z0-9-]+)\.(?:webp|png|jpe?g)(?:\?[^"#]*)?)"[^>]*>/gi;
-
-function decodeEntities(text: string): string {
-  return text
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-      String.fromCodePoint(parseInt(hex, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-}
 
 /** Mots de fin communs à tous les libellés (le titre de la collection). */
 function commonWordSuffix(labels: readonly string[]): string[] {

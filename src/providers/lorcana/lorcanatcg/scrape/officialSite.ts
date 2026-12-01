@@ -20,6 +20,7 @@ import {
   recordCatalogPromoteAndPurgeStaging,
 } from "@/providers/shared/catalogIngestLedger";
 import { TCG_CARDS_PRODUCTS_MAX_AGE_MS } from "@/providers/shared/tcgcards/productsStagingLifecycle";
+import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 
 export const OFFICIAL_SITE_ORIGIN = "https://www.disneylorcana.com";
 /** Default locale (legacy FR harvest paths). */
@@ -305,22 +306,6 @@ export function promoteOfficialSiteAndPurgeStaging(
     stagingPath: staging,
   });
   return true;
-}
-
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) =>
-      String.fromCharCode(parseInt(h, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /**

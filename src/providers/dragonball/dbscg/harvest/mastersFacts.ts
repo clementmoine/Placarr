@@ -1,4 +1,4 @@
-/**
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html"; /**
  * Dragon Ball Super CG — les données de jeu que le catalogue laissait au sol.
  *
  * `staging/dragon-ball-masters-arena/masters_superset.json` est déjà sur disque :
@@ -72,17 +72,6 @@ export type DbsCgCardFacts = {
 };
 
 const PLACEHOLDER = new Set(["", "-", "－", "—"]);
-
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&apos;/g, "'")
-    .replace(/&#0*39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&");
-}
 
 function text(value: unknown): string | null {
   if (typeof value !== "string") return null;

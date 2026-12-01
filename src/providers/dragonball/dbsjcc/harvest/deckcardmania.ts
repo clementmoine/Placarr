@@ -12,6 +12,7 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
+import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 
 export const DECKCARDMANIA_ORIGIN = "https://www.deckcardmania.com";
 export const DECKCARDMANIA_IDF = 3;
@@ -104,16 +105,6 @@ export function preferDeckcardmaniaBigImage(src: string): string {
   return src
     .replace(/(_i\d+)s\.(jpe?g|png|gif|webp)$/i, "$1b.$2")
     .replace(/(\/\d+)s\.(jpe?g|png|gif|webp)$/i, "$1b.$2");
-}
-
-function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&nbsp;/gi, " ");
 }
 
 function stripTags(html: string): string {

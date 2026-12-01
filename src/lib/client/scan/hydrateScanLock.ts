@@ -3,6 +3,7 @@
  * lookup + owned inventory. Used by tray mini-cards, in-scanner review,
  * manual unrecognized sheet, and ItemModal prefill.
  */
+import { fetchBarcodeProgressive } from "@/lib/client/scan/barcodeStream";
 import axios from "axios";
 
 import { getCoverImage } from "@/core/collect/media";
@@ -265,10 +266,35 @@ async function hydrateBarcodeLock(
   let payload: Record<string, unknown> = {};
   try {
     const params = new URLSearchParams({ q: code });
-    const res = await axios.get(`/api/barcode?${params.toString()}`, {
-      signal: ctx.signal,
-    });
-    payload = res.data || {};
+    // Scan progressif : la carte montre le jeu dès la première vague, en
+    // chargement ; la suite (étagère, possédé, aperçu) part du résultat final.
+    const final = await fetchBarcodeProgressive(
+      params,
+      (partial) => {
+        if (ctx.signal?.aborted) return;
+        const preview = partial as {
+          matches?: Array<{ name?: string; coverUrl?: string }>;
+          cleanName?: string;
+          displayName?: string;
+          shelfType?: string;
+        } | null;
+        const first = preview?.matches?.[0];
+        const title = first?.name || preview?.cleanName || preview?.displayName;
+        if (!title) return;
+        const hideImage = preview?.shelfType === "games";
+        ctx.onProgress?.({
+          ...base,
+          title,
+          imageUrl: hideImage
+            ? base.imageUrl
+            : first?.coverUrl || base.imageUrl,
+          shelfType: preview?.shelfType ?? base.shelfType,
+          status: "loading",
+        });
+      },
+      ctx.signal,
+    );
+    payload = (final as Record<string, unknown> | null) || {};
   } catch {
     return {
       ...base,

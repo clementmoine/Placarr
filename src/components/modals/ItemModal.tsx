@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchBarcodeProgressive } from "@/lib/client/scan/barcodeStream";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useForm, useWatch } from "react-hook-form";
@@ -220,6 +221,25 @@ function attachmentTraitsOf(attachment: unknown) {
     flatCoverScansSource: traits?.flatCoverScansSource,
   };
 }
+
+interface GameMatch {
+  name: string;
+  suggestions: string[];
+  coverUrl?: string | null;
+}
+
+/** Réponse de `/api/barcode` lue par la fiche (résultat final). */
+type BarcodeApiPayload = {
+  displayName?: string;
+  cleanName?: string;
+  matches?: GameMatch[];
+  suggestions?: string[];
+  rawNames?: string[];
+  platformKey?: string;
+  shelfType?: string;
+  mediaFormat?: string | null;
+  [key: string]: unknown;
+};
 
 export function ItemModal({
   isOpen,
@@ -771,11 +791,6 @@ export function ItemModal({
     return suggestions.some((s) => s.trim().toLowerCase() === val);
   }, [watchedName, nameSuggestion, suggestions]);
   const [showDropdown, setShowDropdown] = useState(false);
-  interface GameMatch {
-    name: string;
-    suggestions: string[];
-    coverUrl?: string | null;
-  }
   const [matches, setMatches] = useState<GameMatch[]>([]);
   const [selectedMatch, setSelectedMatch] = useState<GameMatch | null>(null);
 
@@ -1969,11 +1984,24 @@ export function ItemModal({
       }
 
       try {
-        const typeParam = activeShelfType ? `&type=${activeShelfType}` : "";
-        const response = await axios.get(
-          `/api/barcode?q=${barcode}${typeParam}`,
-        );
-        const data = response.data;
+        const params = new URLSearchParams({ q: barcode });
+        if (activeShelfType) params.set("type", activeShelfType);
+        // Scan progressif : les vagues ne font que montrer la suggestion ;
+        // le formulaire (nom, jaquette, étagère) n'est rempli qu'avec le
+        // résultat final, complet et trié.
+        const data = (await fetchBarcodeProgressive(params, (partial) => {
+          const preview = partial as {
+            matches?: GameMatch[];
+            displayName?: string;
+            cleanName?: string;
+          } | null;
+          const first = preview?.matches?.[0];
+          const name =
+            first?.name || preview?.displayName || preview?.cleanName;
+          if (!name) return;
+          setNameSuggestion(name);
+          if (first?.suggestions?.length) setSuggestions(first.suggestions);
+        })) as BarcodeApiPayload | null;
         const displayName = data?.displayName || data?.cleanName;
         const metadataTitle = data?.cleanName || data?.displayName;
 

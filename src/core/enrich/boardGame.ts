@@ -1,6 +1,6 @@
 import {
-  cleanSearchQuery,
   stripLegalMarkSymbols,
+  createSearchQueryCollector,
 } from "@/core/enrich/search/query";
 import {
   buildBundleMetadataSearchQueries,
@@ -55,19 +55,7 @@ export function buildBoardGameMetadataSearchQueries(
   const trimmed = name.trim();
   if (!trimmed) return [];
 
-  const seen = new Set<string>();
-  const ordered: string[] = [];
-
-  const push = (value: string) => {
-    const candidate =
-      stripLegalMarkSymbols(value.replace(/\s+/g, " ").trim()) ||
-      value.replace(/\s+/g, " ").trim();
-    if (!candidate) return;
-    const key = cleanSearchQuery(candidate).toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    ordered.push(candidate);
-  };
+  const { push, queries: ordered } = createSearchQueryCollector();
 
   push(stripLegalMarkSymbols(trimmed) || trimmed);
 

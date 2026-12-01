@@ -158,6 +158,7 @@ import {
 } from "@/core/identify/shelfLabels";
 import type { ItemWithMetadata } from "@/types/items";
 
+import { replaceUrlQuietly, searchWithParam } from "@/lib/client/urlQuery";
 const itemSearchSchema = z.object({
   search: z.string(),
 });
@@ -639,13 +640,7 @@ function ShelfComponent() {
   const handleSearch = (values: FormValues) => {
     const value = values.search;
     setSearchQuery(value);
-    const params = new URLSearchParams(window.location.search);
-    if (value) {
-      params.set("q", value);
-    } else {
-      params.delete("q");
-    }
-    router.replace(`?${params.toString()}`, { scroll: false });
+    router.replace(searchWithParam("q", value), { scroll: false });
   };
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -653,27 +648,7 @@ function ShelfComponent() {
     form.setValue("search", value);
     debounce(() => {
       setSearchQuery(value);
-      const params = new URLSearchParams(window.location.search);
-      if (value) {
-        params.set("q", value);
-      } else {
-        params.delete("q");
-      }
-      const newUrl = `${window.location.pathname}?${params.toString()}`;
-      try {
-        History.prototype.replaceState.call(
-          window.history,
-          { ...window.history.state, as: newUrl, url: newUrl },
-          "",
-          newUrl,
-        );
-      } catch {
-        window.history.replaceState(
-          { ...window.history.state, as: newUrl, url: newUrl },
-          "",
-          newUrl,
-        );
-      }
+      replaceUrlQuietly(searchWithParam("q", value));
     });
   };
 

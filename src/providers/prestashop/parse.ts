@@ -6,21 +6,14 @@ import {
 
 import type { PrestashopSearchProduct } from "./types";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
+/** Prix PrestaShop : montant numérique s'il est donné, sinon le libellé. */
 export function parseFrenchPriceCents(
   priceAmount?: number,
   priceLabel?: string,
 ): number | undefined {
-  if (priceAmount != null && Number.isFinite(priceAmount)) {
-    return Math.round(priceAmount * 100);
-  }
-
-  if (!priceLabel) return undefined;
-  const match = priceLabel.match(/([0-9]+(?:[.,][0-9]{1,2})?)/);
-  if (!match) return undefined;
-  const amount = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(amount)) return undefined;
-  return Math.round(amount * 100);
+  return parseEuroPriceCents(priceAmount ?? priceLabel);
 }
 
 export function extractEditionYearFromProductName(

@@ -1,18 +1,11 @@
 /**
  * Book/manga metadata search query construction from title + shelf.
  */
-import { normalizeDisplayTitle } from "@/core/enrich/titles/displayScore";
-import { IDENTITY_FUNCTION_WORDS } from "@/core/enrich/titles/identityNoise";
+import { distinctiveTitleTokens as distinctiveTokens } from "@/core/enrich/titles/displayScore";
 import {
-  cleanSearchQuery,
   stripLegalMarkSymbols,
+  createSearchQueryCollector,
 } from "@/core/enrich/search/query";
-
-function distinctiveTokens(value: string): string[] {
-  return normalizeDisplayTitle(value).filter(
-    (token) => token.length >= 3 && !IDENTITY_FUNCTION_WORDS.has(token),
-  );
-}
 
 function shelfAlreadyInTitle(shelfName: string, title: string): boolean {
   const shelfTokens = distinctiveTokens(shelfName);
@@ -47,19 +40,7 @@ export function buildBookMetadataSearchQueries(
   const trimmed = name.trim();
   if (!trimmed) return [];
 
-  const seen = new Set<string>();
-  const ordered: string[] = [];
-
-  const push = (value: string) => {
-    const candidate =
-      stripLegalMarkSymbols(value.replace(/\s+/g, " ").trim()) ||
-      value.replace(/\s+/g, " ").trim();
-    if (!candidate) return;
-    const key = cleanSearchQuery(candidate).toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    ordered.push(candidate);
-  };
+  const { push, queries: ordered } = createSearchQueryCollector();
 
   push(stripLegalMarkSymbols(trimmed) || trimmed);
 

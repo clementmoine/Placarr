@@ -1,4 +1,4 @@
-import { normalizeDisplayTitle } from "@/core/enrich/titles/displayScore";
+import { distinctiveTitleTokens as distinctiveTokens } from "@/core/enrich/titles/displayScore";
 import {
   extractBaseTitleVariant,
   franchiseSequelNumbersConflict,
@@ -8,7 +8,6 @@ import {
 } from "@/core/enrich/titleMatching";
 import {
   IDENTITY_EDITION_PACKAGING_TOKENS,
-  IDENTITY_FUNCTION_WORDS,
   IDENTITY_PLATFORM_NOISE_TOKENS,
 } from "@/core/enrich/titles/identityNoise";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
@@ -34,12 +33,6 @@ export const NAME_ONLY_RETAILER_TITLE_MIN_SIMILARITY =
 export type PriceListingIdentityOptions = {
   shelfType?: string | null;
 };
-
-function distinctiveTokens(value: string): string[] {
-  return normalizeDisplayTitle(value).filter(
-    (token) => token.length >= 3 && !IDENTITY_FUNCTION_WORDS.has(token),
-  );
-}
 
 /** Edition / platform chrome — platforms stay identity on hardware shelves. */
 function isRetailerListingChromeToken(

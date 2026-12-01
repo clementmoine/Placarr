@@ -2,6 +2,7 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { decode as decodeHTMLEntities } from "html-entities";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const ABEBOOKS_BASE_URL = "https://www.abebooks.fr";
 const ABEBOOKS_HEADERS = {
@@ -62,15 +63,6 @@ export function abebooksCoverDownloadCandidates(url: string): string[] {
     out.push(candidate);
   }
   return out;
-}
-
-function parseEuroPriceCents(label?: string | null): number | undefined {
-  if (!label) return undefined;
-  const match = String(label).match(/([0-9]+(?:[.,][0-9]{1,2})?)/);
-  if (!match) return undefined;
-  const amount = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
-  return Math.round(amount * 100);
 }
 
 function parseSummaryBlock(

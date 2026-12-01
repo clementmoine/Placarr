@@ -6,7 +6,7 @@
 import { decode } from "html-entities";
 
 export function decodeHtmlEntities(raw: string): string {
-  return decode(raw).replace(/ /g, " ");
+  return decode(raw).replace(/\u00a0/g, " ");
 }
 
 /** Entités décodées, espaces regroupés, bords rognés (libellés, titres). */

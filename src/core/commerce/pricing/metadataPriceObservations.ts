@@ -11,6 +11,7 @@ import {
   type SerializedPriceObservation,
 } from "./resolver";
 import { foldMarks } from "@/lib/text/fold";
+import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
 
 export type { CatalogEstimateObservationDisplay } from "./catalogEstimateDisplay";
 export { formatCatalogEstimateObservationRange } from "./catalogEstimateDisplay";
@@ -259,19 +260,6 @@ function dedupePriceObservations(
   }
 
   return deduped;
-}
-
-function hasPriceSummary(
-  prices: BarcodePricesResult | null | undefined,
-): boolean {
-  if (!prices) return false;
-  return (
-    prices.priceNew != null ||
-    prices.priceUsed != null ||
-    prices.priceUsedCIB != null ||
-    prices.priceEstimated != null ||
-    prices.priceEstimatedFoil != null
-  );
 }
 
 function serializeMergedObservations(

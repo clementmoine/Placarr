@@ -118,6 +118,7 @@ import { isNarutoFansetCollector } from "../parse/catalogues";
 import { relocateFansetCollectors } from "../sources/relocateFansetCollectors";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 
+import { runWithConcurrency } from "@/lib/async";
 const CDX_URL =
   "https://web.archive.org/cdx/search/cdx?url=www.carddass.fr/naruto/images/*&output=json&fl=timestamp,original,mimetype,statuscode&filter=statuscode:200&collapse=urlkey&limit=20000";
 
@@ -488,27 +489,6 @@ export async function downloadRaw(
   } catch {
     return "fail";
   }
-}
-
-export async function runPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  delayMs: number,
-  worker: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const runners = Array.from(
-    { length: Math.min(concurrency, items.length || 1) },
-    async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await worker(items[idx]!);
-        if (delayMs > 0) await sleep(delayMs);
-      }
-    },
-  );
-  await Promise.all(runners);
 }
 
 function extFromUrl(url: string): string {
@@ -1658,74 +1638,80 @@ export async function scrapeNarutoCards(
     appearanceSet: string;
   }[] = [];
 
-  await runPool(hits, concurrency, delayMs, async (hit) => {
-    const { parsed, timestamp, original } = hit;
-    const ext = extFromUrl(original);
-    const destName = carddassFaceFilename(parsed.role, ext);
-    const destDir =
-      narutoCardAbsDir(cardsDir, parsed.cardId, LANG, parsed.set) ??
-      path.join(cardsDir, parsed.set, LANG, parsed.cardId);
-    const dest = path.join(destDir, destName);
-    const url = waybackRawUrl(timestamp, original);
-    const result = await downloadRaw(url, dest, !force);
-    if (result === "ok") {
-      ok += 1;
-      await promoteNarutoFace(destDir, LANG);
-    } else if (result === "skip") {
-      skip += 1;
-      await promoteNarutoFace(destDir, LANG);
-    } else fail += 1;
+  await runWithConcurrency(
+    hits,
+    concurrency,
+    async (hit) => {
+      const { parsed, timestamp, original } = hit;
+      const ext = extFromUrl(original);
+      const destName = carddassFaceFilename(parsed.role, ext);
+      const destDir =
+        narutoCardAbsDir(cardsDir, parsed.cardId, LANG, parsed.set) ??
+        path.join(cardsDir, parsed.set, LANG, parsed.cardId);
+      const dest = path.join(destDir, destName);
+      const url = waybackRawUrl(timestamp, original);
+      const result = await downloadRaw(url, dest, !force);
+      if (result === "ok") {
+        ok += 1;
+        await promoteNarutoFace(destDir, LANG);
+      } else if (result === "skip") {
+        skip += 1;
+        await promoteNarutoFace(destDir, LANG);
+      } else fail += 1;
 
-    doneHits += 1;
-    if (
-      doneHits === 1 ||
-      doneHits === totalHits ||
-      doneHits % progressEvery === 0 ||
-      result === "fail"
-    ) {
-      console.log(
-        `cards ${doneHits}/${totalHits} (ok=${ok} skip=${skip} fail=${fail}) · ${parsed.printKey}${result === "fail" ? " FAIL" : ""}`,
-      );
-    }
+      doneHits += 1;
+      if (
+        doneHits === 1 ||
+        doneHits === totalHits ||
+        doneHits % progressEvery === 0 ||
+        result === "fail"
+      ) {
+        console.log(
+          `cards ${doneHits}/${totalHits} (ok=${ok} skip=${skip} fail=${fail}) · ${parsed.printKey}${result === "fail" ? " FAIL" : ""}`,
+        );
+      }
 
-    if (result === "fail") return;
+      if (result === "fail") return;
 
-    const printKey =
-      mintNarutoPrintKey(parsed.cardId, parsed.set) ?? parsed.printKey;
-    const diskId = narutoDiskCardId(parsed.cardId, parsed.set) ?? parsed.number;
-    appearanceRows.push({
-      diskId,
-      lang: LANG,
-      appearanceSet: parsed.set,
-    });
-    prints.set(printKey, {
-      printKey,
-      setCode: parsed.set,
-      number: diskId,
-      cardType: parsed.type,
-      grouping: parsed.grouping,
-      sourceUrl: original,
-    });
+      const printKey =
+        mintNarutoPrintKey(parsed.cardId, parsed.set) ?? parsed.printKey;
+      const diskId =
+        narutoDiskCardId(parsed.cardId, parsed.set) ?? parsed.number;
+      appearanceRows.push({
+        diskId,
+        lang: LANG,
+        appearanceSet: parsed.set,
+      });
+      prints.set(printKey, {
+        printKey,
+        setCode: parsed.set,
+        number: diskId,
+        cardType: parsed.type,
+        grouping: parsed.grouping,
+        sourceUrl: original,
+      });
 
-    const aKey = assetMapKey(printKey, LANG);
-    const prev = assetsByKey.get(aKey) ?? {
-      printKey,
-      lang: LANG,
-      art: null,
-      back: null,
-      sourceUrl: original,
-      waybackTimestamp: timestamp,
-    };
-    // Prefer corrected face for the indexed `art` URL (served by catalogue).
-    if (parsed.role === "corrected") {
-      prev.art = destName;
-    } else if (!prev.art || !/\.corrected\./i.test(prev.art)) {
-      prev.art = destName;
-    }
-    prev.sourceUrl = original;
-    prev.waybackTimestamp = timestamp;
-    assetsByKey.set(aKey, prev);
-  });
+      const aKey = assetMapKey(printKey, LANG);
+      const prev = assetsByKey.get(aKey) ?? {
+        printKey,
+        lang: LANG,
+        art: null,
+        back: null,
+        sourceUrl: original,
+        waybackTimestamp: timestamp,
+      };
+      // Prefer corrected face for the indexed `art` URL (served by catalogue).
+      if (parsed.role === "corrected") {
+        prev.art = destName;
+      } else if (!prev.art || !/\.corrected\./i.test(prev.art)) {
+        prev.art = destName;
+      }
+      prev.sourceUrl = original;
+      prev.waybackTimestamp = timestamp;
+      assetsByKey.set(aKey, prev);
+    },
+    { delayMs: delayMs },
+  );
 
   if (appearanceRows.length) upsertNarutoAppearances(root, appearanceRows);
   console.log(`── cards pass done (ok=${ok} skip=${skip} fail=${fail})`);
@@ -1745,42 +1731,47 @@ export async function scrapeNarutoCards(
     );
     let siteDone = 0;
     const siteEvery = Math.max(5, Math.floor(siteHits.length / 20) || 1);
-    await runPool(siteHits, concurrency, delayMs, async (hit) => {
-      // Already moved into cards/ on a prior run — don't re-fetch into staging.
-      if (!force && hit.kind === "thumb_med") {
-        const med = parseCarddassMedThumbFilename(path.basename(hit.relPath));
-        if (med && thumbsReady.has(med.number)) {
+    await runWithConcurrency(
+      siteHits,
+      concurrency,
+      async (hit) => {
+        // Already moved into cards/ on a prior run — don't re-fetch into staging.
+        if (!force && hit.kind === "thumb_med") {
+          const med = parseCarddassMedThumbFilename(path.basename(hit.relPath));
+          if (med && thumbsReady.has(med.number)) {
+            siteMappedSkip += 1;
+            siteSkip += 1;
+            siteDone += 1;
+            return;
+          }
+        }
+        if (!force && tinReady.has(hit.relPath)) {
           siteMappedSkip += 1;
           siteSkip += 1;
           siteDone += 1;
           return;
         }
-      }
-      if (!force && tinReady.has(hit.relPath)) {
-        siteMappedSkip += 1;
-        siteSkip += 1;
-        siteDone += 1;
-        return;
-      }
 
-      const dest = path.join(siteDir, ...hit.relPath.split("/"));
-      const url = waybackRawUrl(hit.timestamp, hit.original);
-      const result = await downloadRaw(url, dest, !force);
-      if (result === "ok") siteOk += 1;
-      else if (result === "skip") siteSkip += 1;
-      else siteFail += 1;
-      siteDone += 1;
-      if (
-        siteDone === 1 ||
-        siteDone === siteHits.length ||
-        siteDone % siteEvery === 0 ||
-        result === "fail"
-      ) {
-        console.log(
-          `site ${siteDone}/${siteHits.length} (ok=${siteOk} skip=${siteSkip} fail=${siteFail}) · ${hit.relPath}${result === "fail" ? " FAIL" : ""}`,
-        );
-      }
-    });
+        const dest = path.join(siteDir, ...hit.relPath.split("/"));
+        const url = waybackRawUrl(hit.timestamp, hit.original);
+        const result = await downloadRaw(url, dest, !force);
+        if (result === "ok") siteOk += 1;
+        else if (result === "skip") siteSkip += 1;
+        else siteFail += 1;
+        siteDone += 1;
+        if (
+          siteDone === 1 ||
+          siteDone === siteHits.length ||
+          siteDone % siteEvery === 0 ||
+          result === "fail"
+        ) {
+          console.log(
+            `site ${siteDone}/${siteHits.length} (ok=${siteOk} skip=${siteSkip} fail=${siteFail}) · ${hit.relPath}${result === "fail" ? " FAIL" : ""}`,
+          );
+        }
+      },
+      { delayMs: delayMs },
+    );
     console.log(
       `── site pass done (ok=${siteOk} skip=${siteSkip} fail=${siteFail}${siteMappedSkip ? ` mappedSkip=${siteMappedSkip}` : ""})`,
     );

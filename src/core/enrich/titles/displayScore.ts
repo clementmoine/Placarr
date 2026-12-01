@@ -15,6 +15,7 @@ import {
 } from "@/core/identify/platforms/platformList";
 import { foldDiacritics } from "@/lib/text/fold";
 
+import { IDENTITY_FUNCTION_WORDS } from "@/core/enrich/titles/identityNoise";
 const DISPLAY_MARKETPLACE_NOISE = createDisplayTitleNoiseMatcher();
 const DISPLAY_SUFFIX_NOISE = createDisplayTitleSuffixNoiseMatcher();
 const TRAILING_PLATFORM_SUFFIX = createVideoGamePlatformMatcher("i");
@@ -266,4 +267,11 @@ export function pickBestCatalogDisplayTitle(
     if (scoreDiff !== 0) return scoreDiff;
     return a.localeCompare(b, preferredLanguage(options));
   })[0];
+}
+
+/** Mots qui distinguent un titre : 3 lettres et plus, hors mots-outils. */
+export function distinctiveTitleTokens(value: string): string[] {
+  return normalizeDisplayTitle(value).filter(
+    (token) => token.length >= 3 && !IDENTITY_FUNCTION_WORDS.has(token),
+  );
 }

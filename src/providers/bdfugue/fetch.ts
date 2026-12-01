@@ -21,6 +21,7 @@ import {
   readBdFugueSearchEvidence,
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const BDFUGUE_BASE_URL = "https://www.bdfugue.com";
 const BDFUGUE_HEADERS = { ...BROWSER_HTML_HEADERS };
@@ -87,21 +88,6 @@ export type BdFugueProduct = {
 export function bdfugueSearchUrl(query: string): string {
   const params = new URLSearchParams({ q: query.trim() });
   return `${BDFUGUE_BASE_URL}/catalogsearch/result/?${params.toString()}`;
-}
-
-function parseEuroPriceCents(
-  value?: string | number | null,
-): number | undefined {
-  if (value == null) return undefined;
-  if (typeof value === "number") {
-    if (!Number.isFinite(value) || value <= 0) return undefined;
-    return Math.round(value * 100);
-  }
-  const match = String(value).match(/([0-9]+(?:[.,][0-9]{1,2})?)/);
-  if (!match) return undefined;
-  const amount = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
-  return Math.round(amount * 100);
 }
 
 /** Magento detail row: `Référence :</div><div class="… product-attribute-value …">978…`. */

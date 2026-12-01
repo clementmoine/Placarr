@@ -11,13 +11,13 @@ import {
   readdirSync,
   renameSync,
   rmSync,
-  statSync,
 } from "node:fs";
 import path from "node:path";
 
 import { packCardsDir } from "@/lib/packPaths";
 
 import { ONEPIECE_PACK_ID } from "./pack";
+import { isDirectory as isDir } from "@/lib/fs/dirs";
 
 const FACE_LANGS = new Set(["en", "fr", "ja"]);
 
@@ -26,14 +26,6 @@ export type MigrateOnepieceCardLayoutResult = {
   skippedExisting: number;
   emptyDirsRemoved: number;
 };
-
-function isDir(p: string): boolean {
-  try {
-    return statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 function listNames(dir: string): string[] {
   try {

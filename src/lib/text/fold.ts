@@ -3,7 +3,7 @@
  * cette règle : chaque comparaison, recherche ou clé de texte l'utilise.
  */
 export function foldDiacritics(value: string): string {
-  return value.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
 /**

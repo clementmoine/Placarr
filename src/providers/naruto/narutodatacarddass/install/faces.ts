@@ -63,6 +63,7 @@ import {
   dataCarddassMercariIngestFaces,
   dataCarddassTvTokyoIngestFaces,
 } from "../sources/faces";
+import { runWithConcurrency as mapPool } from "@/lib/async";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
@@ -651,24 +652,6 @@ const sleep = (ms: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
-
-async function mapPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const n = Math.max(1, concurrency);
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length) }, async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await fn(items[idx]!);
-      }
-    }),
-  );
-}
 
 export type InstallDataCarddassSurugaFacesOptions = {
   packRoot?: string;

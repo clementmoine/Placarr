@@ -11,7 +11,7 @@ import {
 } from "@/core/enrich/media/attachmentDisplayScore";
 import { refineCatalogDisplayTitle } from "@/core/enrich/titles/refineCatalogDisplayTitle";
 import { promoteTitleKeepingAliases } from "@/core/enrich/aliases";
-import { collectMergedSearchAliases } from "@/core/enrich/aliasesSearch";
+import { collectMergedSearchAliases } from "@/core/enrich/aliases";
 import {
   dedupeFieldEvidence,
   dedupeFacts,

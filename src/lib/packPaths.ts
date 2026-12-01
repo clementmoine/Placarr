@@ -535,3 +535,35 @@ export function resolveAssetsDiskRoot(
   }
   return { root: foilPackDir(disk), relative: rest };
 }
+
+/**
+ * Packs (`data/<pack>/…`, jusqu'à 3 niveaux) qui contiennent ce fichier :
+ * découverte sur disque, aucun pack nommé. Ids au format `a/b`, triés.
+ */
+export function listPackIdsContaining(fileName: string): string[] {
+  const root = dataRoot();
+  if (!existsSync(root)) return [];
+  const found: string[] = [];
+  const walk = (rel: string, depth: number) => {
+    if (depth > 3) return;
+    const abs = rel ? path.join(root, rel) : root;
+    let entries;
+    try {
+      entries = readdirSync(abs, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      if (entry.isFile() && entry.name === fileName && rel) {
+        found.push(rel.split(path.sep).join("/"));
+        continue;
+      }
+      if (entry.isDirectory()) {
+        walk(rel ? path.join(rel, entry.name) : entry.name, depth + 1);
+      }
+    }
+  };
+  walk("", 0);
+  return found.sort();
+}

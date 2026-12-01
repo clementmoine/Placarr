@@ -62,7 +62,11 @@ export async function runWithConcurrency<T, R>(
   items: readonly T[],
   concurrency: number,
   worker: (item: T, index: number) => Promise<R>,
-  options?: { signal?: AbortSignal },
+  options?: {
+    signal?: AbortSignal;
+    /** Pause après chaque élément, par file (politesse envers un site). */
+    delayMs?: number;
+  },
 ): Promise<R[]> {
   if (items.length === 0) return [];
 
@@ -75,6 +79,9 @@ export async function runWithConcurrency<T, R>(
       const currentIndex = nextIndex;
       nextIndex += 1;
       results[currentIndex] = await worker(items[currentIndex], currentIndex);
+      if (options?.delayMs && options.delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+      }
     }
   }
 

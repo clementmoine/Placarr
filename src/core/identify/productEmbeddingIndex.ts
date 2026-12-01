@@ -5,13 +5,7 @@
  * Vectors are **full-frame** — never CARD_ART_BAND. Prefer over dHash when
  * present; caller still requires user confirm.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -44,9 +38,10 @@ import {
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { PRODUCT_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 import { packDataDir } from "@/lib/packPaths";
-import { dataRoot } from "@/lib/runtimeData";
 import { encodeFloat16Matrix } from "@/lib/shared/float16";
+import { runWithConcurrency as mapPool } from "@/lib/async";
 
+import { listPackIdsContaining } from "@/lib/packPaths";
 export type {
   ProductEmbeddingIndexEntry,
   ProductEmbeddingIndexEntryWire,
@@ -162,31 +157,7 @@ export function loadProductEmbeddingIndex(
 }
 
 export function listProductEmbeddingIndexPackIds(): string[] {
-  const root = dataRoot();
-  if (!existsSync(root)) return [];
-  const found: string[] = [];
-  const walk = (rel: string, depth: number) => {
-    if (depth > 3) return;
-    const abs = rel ? path.join(root, rel) : root;
-    let entries;
-    try {
-      entries = readdirSync(abs, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const ent of entries) {
-      if (ent.name.startsWith(".")) continue;
-      if (ent.isFile() && ent.name === META_NAME && rel) {
-        found.push(rel.split(path.sep).join("/"));
-        continue;
-      }
-      if (ent.isDirectory()) {
-        walk(rel ? path.join(rel, ent.name) : ent.name, depth + 1);
-      }
-    }
-  };
-  walk("", 0);
-  return found.sort();
+  return listPackIdsContaining(META_NAME);
 }
 
 export const PRODUCT_EMBED_LANG_TIE_EPS = 25;
@@ -344,26 +315,6 @@ export function matchProductEmbeddingAcrossPacks(
     return top.map((row) => ({ ...row, ambiguous: true }));
   }
   return top.map(({ ambiguous: _a, ...row }) => row);
-}
-
-async function mapPool<T, R>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  const workers = Array.from(
-    { length: Math.min(concurrency, Math.max(1, items.length)) },
-    async () => {
-      while (next < items.length) {
-        const index = next++;
-        out[index] = await fn(items[index]!, index);
-      }
-    },
-  );
-  await Promise.all(workers);
-  return out;
 }
 
 export function productEmbeddingReuseKey(

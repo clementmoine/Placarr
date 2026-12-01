@@ -14,6 +14,7 @@ import { runWithConcurrency } from "@/lib/async";
 import { metadataProviderResolverMap } from "@/core/catalog/bootstrap";
 import { loadBarcodeAlternateNames } from "@/core/identify/alternateNames";
 import { cleanCode } from "@/core/identify/query";
+import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   buildGameMetadataFallbackNames,
   buildGameMetadataSearchQueries,
@@ -70,6 +71,7 @@ import {
 } from "@/core/enrich/scrapePassGate";
 import { normalizeRomChecksums } from "@/core/enrich/romChecksums";
 import { learnedLookupTitles } from "@/core/enrich/learnedLookupTitles";
+import { barcodeCandidateFact } from "@/core/collect/barcodeCandidates";
 import {
   newSharedExternalIds,
   sharesExternalIdentity,
@@ -1358,6 +1360,18 @@ async function buildMergedMetadataFromByProvider(input: {
         aggregatedFieldEvidence,
         finalMerged.facts ?? [],
       ),
+      // Objet sans code-barres : chaque code qu'une source retenue donne pour
+      // ce jeu est un candidat (voir core/collect/barcodeFill), y compris
+      // quand les sources se contredisent — c'est ce qui bloque un mauvais
+      // choix.
+      ...(cleanedBarcode
+        ? []
+        : mergeInputs.flatMap(({ providerId, metadata }) => {
+            const code = normalizeProductBarcode(metadata.barcode);
+            return code
+              ? [barcodeCandidateFact({ barcode: code, source: providerId })]
+              : [];
+          })),
     ]) ?? [],
   );
 

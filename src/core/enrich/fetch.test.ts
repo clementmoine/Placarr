@@ -1047,6 +1047,46 @@ describe("fetchMetadataByType generic routing", () => {
     expect(chained).toBeLessThan(firstRemote);
   });
 
+  it("garde comme candidats les codes-barres que les sources donnent à un objet sans code", async () => {
+    mockResolve.mockImplementation(async (ctx, id) =>
+      id === "igdb" || id === "launchbox"
+        ? ({
+            title: ctx.name,
+            platformKey: "ds",
+            barcode: id === "igdb" ? "045496462048" : "0045496735180",
+          } as MetadataResult)
+        : null,
+    );
+    const result = await fetchMetadataByType(
+      "WarioWare: Touched!",
+      "games",
+      null,
+      "ds",
+    );
+    const candidates = (result?.facts ?? [])
+      .filter((fact) => fact.kind === "barcode-candidate")
+      .map((fact) => [fact.value, fact.source]);
+    // Les deux, même contradictoires : c'est ce qui bloque un mauvais choix.
+    expect(candidates).toEqual(
+      expect.arrayContaining([
+        ["045496462048", "igdb"],
+        ["0045496735180", "launchbox"],
+      ]),
+    );
+
+    const withBarcode = await fetchMetadataByType(
+      "WarioWare: Touched!",
+      "games",
+      "0045496462048",
+      "ds",
+    );
+    expect(
+      (withBarcode?.facts ?? []).some(
+        (fact) => fact.kind === "barcode-candidate",
+      ),
+    ).toBe(false);
+  });
+
   it("passes romChecksums on the initial Pass1 adapter context", async () => {
     await fetchMetadataByType("Completely Unrelated", "games", null, "gb", {
       romChecksums: { crc: "46DF91AD" },

@@ -59,8 +59,19 @@ export async function fetchRedumpDiscByBarcode(
   return null;
 }
 
+/**
+ * Région de la sortie : un pays reste un pays (« Germany » → `germany`) ;
+ * seules les régions d'affichage connues sont traduites (« Europe » → `eu`).
+ */
 function regionCode(disc: RedumpDisc): string | undefined {
-  return resolveLocaleRegion(disc.region ?? "") ?? undefined;
+  const raw = disc.region?.trim();
+  if (!raw) return undefined;
+  const display = resolveLocaleRegion(raw);
+  return display && display !== "eu"
+    ? display
+    : /^europe$/i.test(raw)
+      ? "eu"
+      : raw.toLowerCase();
 }
 
 export function mapRedumpDiscToMetadata(disc: RedumpDisc): MetadataResult {

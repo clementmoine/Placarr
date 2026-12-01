@@ -23,8 +23,11 @@
  *     chaque langue, jaquettes), No-Intro depuis libretro-database avec ses
  *     clones Retool, OGDB et Redump par code-barres ; les catalogues locaux
  *     s'enseignent entre eux avant les sources en ligne.
+ * 5 : un objet sans code-barres reçoit celui que l'identification confirme
+ *     parmi les candidats des sources (même jeu, même plateforme, deux
+ *     sources d'accord, édition unique).
  */
-export const ENRICHMENT_REVISION = 4;
+export const ENRICHMENT_REVISION = 5;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

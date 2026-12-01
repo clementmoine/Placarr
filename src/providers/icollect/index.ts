@@ -26,6 +26,9 @@ import {
 } from "./fetch";
 import { icollectAttachmentRole } from "./imageLabels";
 import { icollectCatalog } from "./pipeline";
+import { searchICollectBarcodeCandidates } from "./titleBarcodes";
+import { ensureICollectIndex } from "./indexStore";
+import { barcodeCandidateFact } from "@/core/collect/barcodeCandidates";
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 
 export {
@@ -86,6 +89,34 @@ function buildICollectAttachments(metadata: ICollectMetadata) {
   }
 
   return attachments.length > 0 ? attachments : undefined;
+}
+
+/** Codes-barres candidats d'après les titres de l'objet (premier titre qui en trouve). */
+async function icollectBarcodeCandidatesResult(
+  queries: Array<string | null | undefined>,
+  platform?: string | null,
+): Promise<MetadataResult | null> {
+  const db = await ensureICollectIndex();
+  if (!db) return null;
+  const seen = new Set<string>();
+  for (const query of queries) {
+    const key = query?.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const candidates = searchICollectBarcodeCandidates(db, query!, platform);
+    if (candidates.length === 0) continue;
+    return {
+      facts: candidates.map((candidate) =>
+        barcodeCandidateFact({
+          barcode: candidate.barcode,
+          url: candidate.url,
+          source: "icollect",
+          title: candidate.title,
+        }),
+      ),
+    };
+  }
+  return null;
 }
 
 function metadataToResult(metadata: ICollectMetadata): MetadataResult {
@@ -295,8 +326,18 @@ export const icollectModule = defineProvider({
       id: "icollect",
       async resolve({
         barcode,
+        name,
+        platform,
+        lookupQueries,
       }: Parameters<MetadataProviderAdapter["resolve"]>[0]) {
-        if (!barcode) return null;
+        if (!barcode) {
+          // Sans code-barres : seulement des codes candidats (faits), à
+          // confirmer par l'identification avant d'être posés sur l'objet.
+          return icollectBarcodeCandidatesResult(
+            [name, ...(lookupQueries ?? [])],
+            platform,
+          );
+        }
         const metadata = await fetchICollectMetadataByBarcode(barcode);
         return metadata ? metadataToResult(metadata) : null;
       },

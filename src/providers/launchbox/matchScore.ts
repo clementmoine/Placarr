@@ -94,6 +94,45 @@ function franchiseConflictAdjustment(
   return adjustment;
 }
 
+/** Le candidat est le titre demandé, numéro d'épisode retiré (le premier jeu). */
+function candidateIsRequestedBaseTitle(
+  requestedName: string,
+  candidateName: string,
+): boolean {
+  const requestedWithoutInstallments = normalizeLaunchBoxTitle(requestedName)
+    .replace(/\b\d+\b/g, " ")
+    .replace(/\b(?:i{1,3}|iv|v|vi{0,3}|ix|x|xi|xii)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const candidateNormalized = normalizeLaunchBoxTitle(candidateName);
+  // En mots entiers, où qu'il soit : une requête peut porter la plateforme en
+  // préfixe (« Nintendo DS Alexandra Ledermann 2 »).
+  return Boolean(
+    candidateNormalized &&
+    ` ${requestedWithoutInstallments} `.includes(` ${candidateNormalized} `),
+  );
+}
+
+/**
+ * Numéros d'épisode contradictoires : la suite demandée face au premier jeu du
+ * même nom (« Alexandra Ledermann 2 » / « Alexandra Ledermann »), ou deux
+ * numéros sans rien de commun (« Rayman 2 » / « Rayman 3 »). Ce n'est pas le
+ * même jeu, quel que soit le reste du score : rejet, pas pénalité. Une demande
+ * sans numéro face à une suite reste une simple pénalité (« Tekken »).
+ */
+export function installmentsContradict(
+  requestedName: string,
+  candidateName: string,
+): boolean {
+  const requested = extractTitleInstallments(requestedName);
+  const candidate = extractTitleInstallments(candidateName);
+  if (requested.size === 0) return false;
+  if (candidate.size > 0) {
+    return ![...requested].some((value) => candidate.has(value));
+  }
+  return candidateIsRequestedBaseTitle(requestedName, candidateName);
+}
+
 export function installmentAlignmentAdjustment(
   requestedName: string,
   candidateName: string,
@@ -104,22 +143,9 @@ export function installmentAlignmentAdjustment(
   if (requested.size === 0 && candidate.size > 0) return -0.38;
 
   if (requested.size > 0 && candidate.size === 0) {
-    const requestedWithoutInstallments = normalizeLaunchBoxTitle(requestedName)
-      .replace(/\b\d+\b/g, " ")
-      .replace(/\b(?:i{1,3}|iv|v|vi{0,3}|ix|x|xi|xii)\b/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    const candidateNormalized = normalizeLaunchBoxTitle(candidateName);
-
-    if (
-      candidateNormalized &&
-      (requestedWithoutInstallments === candidateNormalized ||
-        requestedWithoutInstallments.startsWith(`${candidateNormalized} `))
-    ) {
-      return -0.65;
-    }
-
-    return -0.28;
+    return candidateIsRequestedBaseTitle(requestedName, candidateName)
+      ? -0.65
+      : -0.28;
   }
 
   if (requested.size > 0 && candidate.size > 0) {
@@ -197,6 +223,7 @@ export function scoreLaunchBoxTitleMatch(
   candidatePlatform?: string,
 ): number {
   const decodedCandidate = decodeLaunchBoxTitle(candidateName);
+  if (installmentsContradict(requestedName, decodedCandidate)) return 0;
   let score = metadataTitleSimilarity(requestedName, decodedCandidate);
 
   score += exactTitleAdjustment(requestedName, decodedCandidate);

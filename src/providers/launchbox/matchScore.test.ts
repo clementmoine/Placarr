@@ -42,6 +42,35 @@ describe("installmentAlignmentAdjustment", () => {
 });
 
 describe("scoreLaunchBoxTitleMatch", () => {
+  it("rejette le premier jeu quand on demande sa suite (ou l'inverse de numéros)", () => {
+    // « Alexandra Ledermann » est le nom alternatif de Horsez (le 1).
+    expect(
+      scoreLaunchBoxTitleMatch(
+        "Alexandra Ledermann 2",
+        "Alexandra Ledermann",
+        "ds",
+        "Nintendo DS",
+      ),
+    ).toBe(0);
+    expect(
+      scoreLaunchBoxTitleMatch(
+        "Rayman 2",
+        "Rayman 3",
+        "ps2",
+        "Sony Playstation 2",
+      ),
+    ).toBe(0);
+    // Même contradiction quand la requête porte la plateforme en préfixe.
+    expect(
+      scoreLaunchBoxTitleMatch(
+        "Nintendo DS Alexandra Ledermann 2",
+        "Alexandra Ledermann",
+        "ds",
+        "Nintendo DS",
+      ),
+    ).toBe(0);
+  });
+
   it("traite un titre collé comme le même titre en deux mots", () => {
     expect(
       scoreLaunchBoxTitleMatch("My Sims", "MySims", "ds", "Nintendo DS"),

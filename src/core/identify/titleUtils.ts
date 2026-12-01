@@ -686,7 +686,8 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // commun : « Cats Academy » / « Beauty Academy ») → rejet, plus d'incertain.
 // v56: LaunchBox retrouve un titre écrit en un mot quand on le cherche en
 // deux (« My Sims » → « MySims ») et le compte comme le même titre.
-export const BARCODE_CACHE_VERSION = "canonical-v56";
+// v57: le titre mondial d'une source est redonné aux sources muettes.
+export const BARCODE_CACHE_VERSION = "canonical-v57";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

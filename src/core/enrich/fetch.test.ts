@@ -823,6 +823,23 @@ describe("fetchMetadataByType generic routing", () => {
     expect(queries).toContain("Professor Layton and the Diabolical Box");
   });
 
+  it("ne transmet pas le titre d'un catalogue local qui a trouvé un autre jeu", async () => {
+    // Le catalogue local répond le premier épisode pour la suite demandée :
+    // son titre ne doit pas devenir une requête des sources en ligne.
+    mockResolve.mockImplementation(async (_ctx, id) => {
+      if (id === "launchbox") {
+        return { title: "Horsez", platformKey: "ds" } as MetadataResult;
+      }
+      return null;
+    });
+
+    await fetchMetadataByType("Alexandra Ledermann 2", "games", null, "ds");
+
+    const rawgCall = mockResolve.mock.calls.find((call) => call[1] === "rawg");
+    expect(rawgCall).toBeDefined();
+    expect(rawgCall![0]?.lookupQueries ?? []).not.toContain("Horsez");
+  });
+
   it("retries silent sources with titles learned from accepted pass-1 results", async () => {
     // Jeu demandé sous son nom français : une source API le trouve sous son
     // titre anglais (alias FR) ; une autre, muette sur le nom FR, doit être
@@ -869,6 +886,66 @@ describe("fetchMetadataByType generic routing", () => {
     expect(ssCalls[0]![0]?.lookupQueries).not.toContain(en);
     expect(ssCalls[1]![0]?.lookupQueries?.[0]).toBe(fr);
     expect(ssCalls[1]![0]?.lookupQueries).toContain(en);
+  });
+
+  it("relance une source muette avec le titre mondial d'un titre complet corroboré", async () => {
+    // Demandé « Alexandra Ledermann 2 » ; deux sources donnent le même titre
+    // complet avec sous-titre, l'une porte le titre mondial. LaunchBox ne
+    // connaît le jeu que sous ce titre mondial.
+    const requested = "Alexandra Ledermann 2";
+    const world = "Petz - Horsez 2";
+    mockResolve.mockImplementation(async (ctx, id) => {
+      if (id === "screenscraper") {
+        return {
+          title: "Alexandra Ledermann 2 : Mon Aventure au Haras",
+          platformKey: "ds",
+          description: "Description de ScreenScraper",
+          regionalTitles: [
+            {
+              text: "Alexandra Ledermann 2 : Mon Aventure au Haras",
+              region: "fr",
+            },
+            { text: world, region: "wor" },
+          ],
+        } as MetadataResult;
+      }
+      if (id === "thegamesdb") {
+        return {
+          title: "Alexandra Ledermann 2 - Mon Aventure Au Haras",
+          platformKey: "ds",
+        } as MetadataResult;
+      }
+      if (id === "launchbox") {
+        return (ctx.lookupQueries ?? []).includes(world)
+          ? ({
+              title: "Petz: Horsez 2",
+              platformKey: "ds",
+              attachments: [
+                {
+                  type: "cover",
+                  role: "eu",
+                  url: "https://images.example.org/3f9a1c2e-5b7d-4e8f-9a0b-1c2d3e4f5a6b.png",
+                },
+              ],
+            } as MetadataResult)
+          : null;
+      }
+      return null;
+    });
+
+    const result = await fetchMetadataByType(requested, "games", null, "ds");
+    // Le titre mondial attesté par une source alignée est un nom de l'objet :
+    // la cartouche trouvée sous ce titre est gardée.
+    expect(result?.attachments?.map((attachment) => attachment.url)).toContain(
+      "https://images.example.org/3f9a1c2e-5b7d-4e8f-9a0b-1c2d3e4f5a6b.png",
+    );
+
+    const lbCalls = mockResolve.mock.calls.filter(
+      (call) => call[1] === "launchbox",
+    );
+    expect(
+      lbCalls.some((call) => (call[0]?.lookupQueries ?? []).includes(world)),
+    ).toBe(true);
   });
 
   it("passes romChecksums on the initial Pass1 adapter context", async () => {

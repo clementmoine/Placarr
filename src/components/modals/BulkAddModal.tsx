@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchBarcodeProgressive } from "@/lib/client/scan/barcodeStream";
 import axios from "axios";
 import { toast } from "sonner";
 import { useCallback, useMemo, useState } from "react";
@@ -153,9 +154,28 @@ export function BulkAddModal({
       try {
         const params = new URLSearchParams({ q: barcode });
         if (shelfType) params.set("type", shelfType);
-        const lookup = await axios.get(`/api/barcode?${params.toString()}`);
-        const matches = lookup.data?.matches || [];
-        const cleanName = lookup.data?.cleanName as string | undefined;
+        // Scan progressif : la ligne affiche le jeu dès la première vague ;
+        // l'objet est créé avec le résultat final.
+        const lookup = (await fetchBarcodeProgressive(params, (partial) => {
+          const preview = partial as {
+            matches?: Array<{ name?: string }>;
+            cleanName?: string;
+          } | null;
+          const name = preview?.matches?.[0]?.name || preview?.cleanName;
+          if (!name) return;
+          setScannedRows((rows) =>
+            rows.map((row) =>
+              row.id === rowId && row.status === "pending"
+                ? { ...row, name }
+                : row,
+            ),
+          );
+        })) as {
+          matches?: Array<{ name?: string }>;
+          cleanName?: string;
+        } | null;
+        const matches = lookup?.matches || [];
+        const cleanName = lookup?.cleanName;
         const title =
           matches[0]?.name ||
           cleanName ||

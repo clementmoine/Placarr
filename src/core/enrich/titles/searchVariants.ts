@@ -8,6 +8,7 @@ import {
 } from "@/core/identify/listingTerms";
 import { isBundleTitle, splitBundleTitle } from "@/core/enrich/bundleTitle";
 import { stripLegalMarkSymbols } from "@/core/enrich/search/query";
+import { foldDiacritics } from "@/lib/text/fold";
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -62,10 +63,7 @@ const CONNECTOR_WORD =
   /^(au|aux|de|du|des|en|a|of|the|in|on|for|et|and|sur|dans|chez|par|pour|with|versus|vs)$/i;
 
 function normalizeConnectorToken(word: string): string {
-  return word
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  return foldDiacritics(word).toLowerCase();
 }
 
 function suffixHasConnectorPreposition(words: string[]): boolean {
@@ -192,7 +190,7 @@ export function buildSeparatorTitleVariants(title: string): string[] {
 
 /** Accent-stripped form ("Pokémon" → "Pokemon") for accent-less provider indexes. */
 function buildAccentInsensitiveVariants(title: string): string[] {
-  const stripped = title.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const stripped = foldDiacritics(title);
   return stripped !== title ? [stripped] : [];
 }
 

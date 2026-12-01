@@ -55,6 +55,7 @@ import {
 } from "./durableEvidence";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import type { NormalizablePriceOffer } from "@/providers/commerce/ebay/normalizeLegacyPriceOffer";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type {
   PriceChartingMetadata,
@@ -100,9 +101,7 @@ export function resetPriceChartingQuotaBlockForTests(): void {
 export function priceChartingTitleSlug(value?: string | null): string {
   if (!value) return "";
 
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9'’]+/g, "-")
@@ -115,9 +114,7 @@ export function priceChartingTitleSlug(value?: string | null): string {
 export function priceChartingAmpersandTitleSlug(value?: string | null): string {
   if (!value) return "";
 
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9'’&]+/g, "-")
     .replace(/^[-'’&]+|[-'’&]+$/g, "")
@@ -782,9 +779,7 @@ export function decodePriceChartingHtmlEntities(value: string): string {
 
 function normalizeTitleForComparison(value: string): string {
   return (
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    foldDiacritics(value)
       .toLowerCase()
       .replace(/\s*\/\s*/g, " and ")
       .replace(/\s*&\s*/g, " and ")
@@ -870,9 +865,7 @@ function buildTitleSlugCandidates(
 
   const compactSlugs = slugSourceTitles
     .map((value) =>
-      value
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
+      foldDiacritics(value)
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, ""),
     )

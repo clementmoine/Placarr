@@ -14,6 +14,7 @@ import {
   type LddbFormat,
   type LddbFormatId,
 } from "./formats";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const LDDB_ORIGIN = "https://www.lddb.com";
 
@@ -416,9 +417,7 @@ export function pickBestLddbHit(
   const pool = hits.filter((hit) => !hit.cancelled);
   if (pool.length === 0) return null;
 
-  const q = query
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  const q = foldDiacritics(query)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -431,9 +430,7 @@ export function pickBestLddbHit(
   let best: LddbSearchHit | null = null;
   let bestScore = -1;
   for (const hit of pool) {
-    const title = hit.title
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    const title = foldDiacritics(hit.title)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ");
     let score = 0;
@@ -458,9 +455,7 @@ export function pickBestLddbHit(
 }
 
 function normalizeLddbMatchText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

@@ -18,6 +18,7 @@ import {
 } from "@/providers/pokemon/paths";
 
 import { installLiveCardsLookups, type LiveCardRow } from "./liveCardsLookups";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type { LiveCardRow } from "./liveCardsLookups";
 
@@ -167,9 +168,7 @@ export function lookupBySetNum(
 }
 
 function normalizeName(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

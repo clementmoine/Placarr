@@ -1,9 +1,8 @@
 import { getIGDBSuggestions } from "./fetch";
+import { foldDiacritics } from "@/lib/text/fold";
 
 function normalizeSuggestionTitle(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "")
     .trim();

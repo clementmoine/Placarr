@@ -9,6 +9,7 @@ import type {
   MetadataAdapterContext,
   ProviderProductUrlRef,
 } from "@/types/providerModule";
+import { foldDiacritics } from "@/lib/text/fold";
 
 function uniqueNonEmpty(values: Array<string | null | undefined>): string[] {
   const seen = new Set<string>();
@@ -16,10 +17,7 @@ function uniqueNonEmpty(values: Array<string | null | undefined>): string[] {
   for (const value of values) {
     const trimmed = value?.trim();
     if (!trimmed) continue;
-    const key = trimmed
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
+    const key = foldDiacritics(trimmed).toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(trimmed);
@@ -185,15 +183,9 @@ export function toBarcodePriceRefreshContext(
     ? buildPriceSearchQueries(titleSeed, match.shelfName)
     : titleSeed;
   const searchTitles = expanded.slice(0, 4);
-  const primaryKey = match.primaryTitle
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const primaryKey = foldDiacritics(match.primaryTitle).toLowerCase();
   const fallbackNames = searchTitles.filter((title) => {
-    const key = title
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
+    const key = foldDiacritics(title).toLowerCase();
     return key !== primaryKey;
   });
   const leDenicheurQueries = uniqueNonEmpty([
@@ -233,14 +225,8 @@ export function withMatchOnAdapterContext(
     platform: match.platformKey ?? base.platform,
     shelfName: match.shelfName ?? base.shelfName,
     fallbackNames: titles.filter((title) => {
-      const key = title
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
-      const primary = match.primaryTitle
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
+      const key = foldDiacritics(title).toLowerCase();
+      const primary = foldDiacritics(match.primaryTitle).toLowerCase();
       return key !== primary;
     }),
     lookupQueries:

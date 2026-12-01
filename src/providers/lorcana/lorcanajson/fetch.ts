@@ -28,6 +28,7 @@ import path from "node:path";
 import { buildPrintKey, comparePrintSetCodes } from "@/core/identify/printKey";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
+import { foldDiacritics } from "@/lib/text/fold";
 
 /** Game slug used in every print key this provider emits. */
 export const LORCANA_GAME = "lorcana";
@@ -246,9 +247,7 @@ function optionalBool(value: unknown): boolean | null {
 
 /** Fold to a comparable form: unaccented, lowercase, alphanumeric words only. */
 export function normalizeLorcanaSearchText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

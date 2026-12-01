@@ -15,7 +15,9 @@ import {
 } from "@/core/collect/receivableMatches";
 import {
   guessShelfFromBarcodeLookup,
-  shelfSearchHintsFromBarcodePayload,
+  barcodeLookupTitle,
+  barcodeShelfSearchNames,
+  type BarcodeLookupView,
 } from "@/core/identify/query";
 import { getMetadataPreview } from "@/lib/api/metadata";
 import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
@@ -279,7 +281,7 @@ async function hydrateBarcodeLock(
           shelfType?: string;
         } | null;
         const first = preview?.matches?.[0];
-        const title = first?.name || preview?.cleanName || preview?.displayName;
+        const title = barcodeLookupTitle(preview);
         if (!title) return;
         const hideImage = preview?.shelfType === "games";
         ctx.onProgress?.({
@@ -381,16 +383,10 @@ async function hydrateBarcodeLock(
     ];
   }
 
-  const shelfHints = shelfSearchHintsFromBarcodePayload(payload || {});
-  const searchNames = Array.from(
-    new Set([
-      ...shelfHints,
-      ...(payload.cleanName ? [String(payload.cleanName)] : []),
-      ...((payload.rawNames as string[] | undefined) || []),
-      ...((payload.suggestions as string[] | undefined) || []),
-      ...hits.map((h) => h.title),
-    ]),
-  ).filter(Boolean);
+  const searchNames = barcodeShelfSearchNames(
+    payload as BarcodeLookupView,
+    hits.map((h) => h.title),
+  );
 
   const barcodeGuess =
     ctx.shelves.length > 0

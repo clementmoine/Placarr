@@ -40,7 +40,7 @@ import { RemoteImage } from "@/components/RemoteImage";
 import { ShelfTypeIcon } from "@/components/ShelfTypeIcon";
 import {
   guessShelfFromBarcodeLookup,
-  shelfSearchHintsFromBarcodePayload,
+  barcodeShelfSearchNames,
 } from "@/core/identify/query";
 import { buildBarcodePlaceholderItemName } from "@/core/collect/placeholderName";
 import { saveItem } from "@/lib/api/items";
@@ -317,9 +317,6 @@ export function QuickScanModal({
       }
 
       const matches = payload?.matches || [];
-      const suggestions = payload?.suggestions || [];
-      const cleanName = payload?.cleanName;
-      const rawNames = payload?.rawNames || [];
       const resolvedShelfType = payload?.shelfType as string | undefined;
       const platformKey = payload?.platformKey;
       const metadataType = requestedType || resolvedShelfType;
@@ -385,16 +382,7 @@ export function QuickScanModal({
       // cached `mediaFormat` field (NOT in rawNames, so it never shows as a
       // candidate item); brand/category facts (Disney Junior, DVD) join it so a
       // matching format shelf is recommended over a generic same-type one.
-      const shelfHints = shelfSearchHintsFromBarcodePayload(payload || {});
-      const allSearchNames = Array.from(
-        new Set([
-          ...shelfHints,
-          ...(cleanName ? [cleanName] : []),
-          ...rawNames,
-          ...suggestions,
-          ...matches.map((m: any) => m.name),
-        ]),
-      ).filter(Boolean) as string[];
+      const allSearchNames = barcodeShelfSearchNames(payload);
       let guessedId: string | null = null;
       let guessedPlatformContext = platformContext;
       if (shelves && shelves.length > 0) {

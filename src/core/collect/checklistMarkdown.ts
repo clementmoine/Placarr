@@ -10,6 +10,7 @@ import {
   ambiguousChecklistPrintKeys,
   checklistShouldShowFinish,
 } from "./checklist";
+import { foldMarks } from "@/lib/text/fold";
 
 /** Case Markdown : pleine / intermédiaire / vide. */
 export type ChecklistMarkdownMark = "checked" | "mixed" | "unchecked";
@@ -114,7 +115,7 @@ export function checklistMarkdownPresenceVisible(
 }
 
 export function normalizeChecklistQuery(value: string): string {
-  return value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  return foldMarks(value.trim().toLowerCase());
 }
 
 /** `query` est déjà normalisé (`normalizeChecklistQuery`). Vide = tout passe. */

@@ -16,6 +16,7 @@ import {
   readHdjvSearchEvidence,
 } from "./durableEvidence";
 import { HDJV_PLATFORM_BY_KEY, resolveHdjvPlatform } from "./platforms";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export const HDJV_BASE_URL = "https://www.historiquedesjeuxvideo.com";
 const HDJV_SEARCH_URL = `${HDJV_BASE_URL}/ajax_recherche_jeu.php`;
@@ -216,10 +217,7 @@ export function parseHdjvFichePage(
 function galleryLabelToAttachment(
   label: string,
 ): Pick<HdjvGalleryItem, "type" | "role"> {
-  const normalized = label
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+  const normalized = foldDiacritics(label.toLowerCase());
   if (normalized.includes("verso")) {
     return { type: "cover", role: "back-fr" };
   }

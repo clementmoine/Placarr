@@ -1,3 +1,4 @@
+import { foldMarks } from "@/lib/text/fold";
 /**
  * Parse Fullset.fr TCG set index HTML (`/{game}/sets`).
  * Public grids expose `data-set-*` — `/api` is robots-Disallow.
@@ -61,9 +62,7 @@ function attr(block: string, name: string): string | null {
  * Punctuation / diacritics stripped so « Sword & Shield » ≈ « Sword and Shield ».
  */
 export function foldFullsetSetName(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+  return foldMarks(value)
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")

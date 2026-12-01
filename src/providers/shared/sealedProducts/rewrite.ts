@@ -13,6 +13,7 @@ import {
 import { resolveSealedLang } from "./lang";
 import { backfillSealedProductPackshots } from "./packshotUrl";
 import { persistSealedProductsIndexDoc } from "./persistProductsIndex";
+import { foldMarks } from "@/lib/text/fold";
 
 function rewriteEntryAssetUrl(url: string | null | undefined): string | null {
   if (url == null) return null;
@@ -73,11 +74,7 @@ export function normalizeSealedSetCode(
 }
 
 function normalizeSealedPairName(name: string | null | undefined): string {
-  return (name ?? "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+  return foldMarks((name ?? "").trim().toLowerCase())
     .replace(/[\s—–_-]+/g, " ")
     .trim();
 }

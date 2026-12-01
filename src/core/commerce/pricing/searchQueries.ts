@@ -4,12 +4,10 @@ import {
   stripVolumeMarkersKeepingNumber,
 } from "@/core/enrich/titles/volumeNumber";
 import { stripTitleIntentYear } from "@/core/enrich/titles/intentYear";
+import { foldDiacritics } from "@/lib/text/fold";
 
 function normalizedShelfName(shelfName?: string | null): string {
-  return (shelfName || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  return foldDiacritics(shelfName || "").toLowerCase();
 }
 
 export function physicalMediaHintsFromShelfName(

@@ -1,12 +1,11 @@
+import { foldDiacritics } from "@/lib/text/fold";
 /**
  * Shared diacritic-stripped lowercase form for title tokenization.
  * Leaf under enrich/titles so identify + enrich can share without cycles
  * (displayScore must not import identify/titleUtils).
  */
 export function normalizeForTokens(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // strip accent marks
+  return foldDiacritics(s) // strip accent marks
     .toLowerCase();
 }
 

@@ -1,4 +1,5 @@
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
+import { foldDiacritics } from "@/lib/text/fold";
 
 /**
  * Équivalence de tokens pour le matching de titres.
@@ -14,7 +15,7 @@ import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
  * Forme canonique d'un token : accents retirés, casse neutralisée.
  */
 function normalizeEquivalentToken(token: string): string {
-  return token.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return foldDiacritics(token).toLowerCase();
 }
 
 function arabicSequelValue(token: string): number | null {

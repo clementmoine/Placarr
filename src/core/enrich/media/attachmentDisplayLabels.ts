@@ -5,6 +5,7 @@ import {
 import { coverSourceHintsIndicate2d } from "@/core/enrich/media/coverPerspective";
 import { platformRetailMedia } from "@/core/identify/platforms/platformList";
 import { FACE_SITE_DUMP_LABELS } from "@/providers/shared/faceDumpSiteLabels";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type AttachmentDisplayLocale = "fr" | "en";
 
@@ -226,9 +227,7 @@ const REGION_TOKEN_ALIASES: Record<string, LocaleRegion> = {
 };
 
 function normalizeToken(value?: string | null): string {
-  return (value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value || "")
     .toLowerCase()
     .trim();
 }

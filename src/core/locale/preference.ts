@@ -1,5 +1,6 @@
 import { scoreMetadataDisplayTitle } from "@/core/enrich/titles/displayScore";
 import type { Locale } from "@/types/i18n";
+import { foldDiacritics } from "@/lib/text/fold";
 
 /**
  * The display-region taxonomy, defined once. These are cover/edition regions in
@@ -194,9 +195,7 @@ const LOCALE_REGION_ALIASES: Record<string, LocaleRegion> = {
 };
 
 function normalizeRegionToken(region?: string | null): string {
-  return (region || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(region || "")
     .toLowerCase()
     .trim();
 }
@@ -289,11 +288,7 @@ export function mapLanguageNameToAttachmentRole(
   const candidates = [language, editionName].filter(Boolean) as string[];
 
   for (const candidate of candidates) {
-    const normalized = candidate
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
+    const normalized = foldDiacritics(candidate).toLowerCase().trim();
 
     if (LANGUAGE_NAME_TO_ATTACHMENT_ROLE[normalized]) {
       return LANGUAGE_NAME_TO_ATTACHMENT_ROLE[normalized];
@@ -401,10 +396,7 @@ const ENGLISH_FUNCTION_WORDS =
 export function inferTextLanguage(text: string): LocaleLanguage | "unknown" {
   if (/[¿¡]/.test(text)) return "unknown";
 
-  const normalized = text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const normalized = foldDiacritics(text).toLowerCase();
 
   const french = normalized.match(FRENCH_FUNCTION_WORDS)?.length ?? 0;
   const english = normalized.match(ENGLISH_FUNCTION_WORDS)?.length ?? 0;

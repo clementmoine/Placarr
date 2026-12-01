@@ -25,6 +25,7 @@ import {
   extractTitleIntentYear,
   titleIntentYearScoreDelta,
 } from "@/core/enrich/titles/intentYear";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const IGDB_BASE = "https://api.igdb.com/v4";
 const TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
@@ -241,9 +242,7 @@ function isPrimaryGameCategory(game: IGDBGame): boolean {
 }
 
 function normalizePlatformForCompare(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

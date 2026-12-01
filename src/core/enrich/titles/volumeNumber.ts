@@ -1,3 +1,4 @@
+import { foldDiacritics } from "@/lib/text/fold";
 export const VOLUME_KEYWORD_PATTERN =
   "(?:tome|vol(?:ume)?|numero|num|chapitre|chapter|ch|partie|part|pt)";
 
@@ -18,9 +19,7 @@ const VOLUME_NUMBER_VALUE_RE = new RegExp(
 );
 
 export function normalizeVolumeTitleText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/\bn[°º]\s*/g, "n ")
@@ -51,10 +50,7 @@ function pushVolumeNumber(target: string[], raw: string | undefined) {
  */
 export function explicitVolumeNumbers(value: string): string[] {
   const numbers: string[] = [];
-  const hashSource = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const hashSource = foldDiacritics(value).toLowerCase();
 
   for (const match of hashSource.matchAll(
     new RegExp(`#\\s*0*(${VOLUME_NUMBER_PATTERN})\\b`, "g"),
@@ -265,9 +261,7 @@ export function stripVolumeMarkersKeepingNumber(value: string): string {
 }
 
 export function stripVolumeMarkersFromTitle(value: string): string {
-  const withoutHash = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  const withoutHash = foldDiacritics(value)
     .toLowerCase()
     .replace(new RegExp(`#\\s*0*${VOLUME_NUMBER_PATTERN}\\b`, "g"), " ");
 

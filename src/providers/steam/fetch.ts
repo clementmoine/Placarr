@@ -6,6 +6,7 @@ import type {
   MetadataResult,
 } from "@/types/metadataProvider";
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
+import { foldDiacritics } from "@/lib/text/fold";
 
 interface SteamSearchItem {
   id: number;
@@ -72,9 +73,7 @@ interface SteamAppDetails {
 }
 
 function normalizeForComparison(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")

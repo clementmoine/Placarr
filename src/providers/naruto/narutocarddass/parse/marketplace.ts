@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
 
@@ -179,10 +180,7 @@ export function japaneseFamilyOf(family: string): string | null {
 
 /** Accents retirés, ponctuation aplatie : « Kidōmaru » et « Kidomaru ». */
 export function normalizeShopName(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return foldDiacritics(value.toLowerCase())
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

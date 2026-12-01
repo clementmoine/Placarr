@@ -72,6 +72,7 @@ import { isWeakMetadataSearchFragment } from "@/core/enrich/titles/searchVariant
 import { metadataHasDisplayImage } from "@/core/enrich/media/displayImage";
 import { resolveAttachmentDisplayRegion } from "@/core/enrich/media/attachmentDisplayLabels";
 import { opticalMediaFormatFromRomBytes } from "@/core/enrich/media/opticalDisc";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export { parseScreenScraperMediaUrl } from "./mediaUrl";
 export {
@@ -436,10 +437,9 @@ export function collapseScreenScraperTitlePunctuation(value: string): string {
 }
 
 function screenScraperSearchQueryKey(value: string): string {
-  return collapseScreenScraperTitlePunctuation(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  return foldDiacritics(
+    collapseScreenScraperTitlePunctuation(value),
+  ).toLowerCase();
 }
 
 function uniqueScreenScraperSearchQueries(values: string[]): string[] {
@@ -508,9 +508,7 @@ function screenScraperSignificantTokens(
   value: string,
   cleanSearchQuery: (name: string) => string,
 ): Set<string> {
-  const tokens = cleanSearchQuery(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  const tokens = foldDiacritics(cleanSearchQuery(value))
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(
@@ -757,7 +755,7 @@ export function buildScreenScraperSearchQueries(
       collapseScreenScraperTitlePunctuation(base),
       base.replace(/\s*[!?]+$/g, ""),
       base.replace(/[!?]+/g, " "),
-      base.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+      foldDiacritics(base),
     );
   }
 

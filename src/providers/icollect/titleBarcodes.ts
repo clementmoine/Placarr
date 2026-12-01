@@ -11,9 +11,13 @@ import {
   METADATA_TITLE_ALIGN_FLOOR,
   catalogLabelSimilarity,
 } from "@/core/enrich/titleMatching";
-import { franchiseSequelNumbersConflict } from "@/core/enrich/titles/franchiseSequel";
+import {
+  franchiseSequelNumbersAreAligned,
+  franchiseSequelNumbersConflict,
+} from "@/core/enrich/titles/franchiseSequel";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type ICollectBarcodeCandidate = {
   barcode: string;
@@ -26,24 +30,10 @@ const MAX_ROWS = 80;
 const MAX_CANDIDATES = 4;
 
 function tokens(title: string): string[] {
-  return title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(title)
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((token) => token.length >= 4);
-}
-
-/** Numéros d'épisode demandés (1–99) : tous présents dans le titre candidat. */
-function installmentsPresent(query: string, title: string): boolean {
-  const numbers = (text: string) =>
-    new Set(
-      (text.match(/\b\d{1,2}\b/g) ?? []).filter((value) => Number(value) > 0),
-    );
-  const wanted = numbers(query);
-  if (wanted.size === 0) return true;
-  const got = numbers(title);
-  return [...wanted].every((value) => got.has(value));
 }
 
 /** Plateforme nommée dans le titre ou le champ plateforme, si elle contredit. */
@@ -108,8 +98,10 @@ export function searchICollectBarcodeCandidates(
     ) {
       continue;
     }
+    // Même règle d'épisode que le reste de l'enrichissement : la suite
+    // demandée doit figurer dans le titre, sans autre numéro.
     if (franchiseSequelNumbersConflict([query], title)) continue;
-    if (!installmentsPresent(query, title)) continue;
+    if (!franchiseSequelNumbersAreAligned(title, [query])) continue;
     const score = catalogLabelSimilarity(query, title);
     if (score < METADATA_TITLE_ALIGN_FLOOR) continue;
     const existing = byBarcode.get(barcode);

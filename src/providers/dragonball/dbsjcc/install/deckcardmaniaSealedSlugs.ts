@@ -11,6 +11,7 @@ import path from "node:path";
 import { packSealedProductsDir } from "@/lib/packPaths";
 
 import { DBS_JCC_PACK_ID } from "../pack";
+import { foldMarks } from "@/lib/text/fold";
 
 /** Explicit deck captions attested on DCM set fiches (Série 1–10 dual decks). */
 const DECK_CAPTION_SLUGS: Readonly<Record<string, string>> = {
@@ -33,12 +34,7 @@ const DECK_CAPTION_SLUGS: Readonly<Record<string, string>> = {
 };
 
 function normalizeCaption(title: string): string {
-  return title
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return foldMarks(title.toLowerCase()).replace(/\s+/g, " ").trim();
 }
 
 function isBoosterCaption(norm: string): boolean {

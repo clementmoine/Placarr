@@ -3,7 +3,6 @@
  * Sync catalogue (zips téléchargés seulement s'ils ont changé) ; le scan ne
  * fait qu'ouvrir l'index, jamais de téléchargement.
  */
-import { spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -30,6 +29,8 @@ import {
   type GameTdbLocale,
 } from "./parse";
 
+import { readZipText } from "@/providers/shared/zipArchive";
+import { searchableText } from "@/lib/text/fold";
 export const GAMETDB_INDEX_SCHEMA_VERSION = "1";
 
 /** Bases publiées par GameTDB : fichier, dossier d'images, plateforme. */
@@ -73,17 +74,6 @@ function zipUrl(file: string): string {
     process.env.GAMETDB_BASE_URL?.trim() || "https://www.gametdb.com";
   // LANG=EN : base complète (tous les titres régionaux), libellés en anglais.
   return `${base}/${file}.zip?LANG=EN`;
-}
-
-/** Texte normalisé pour le FTS : sans accents ni ponctuation. */
-export function ftsNormalizeGameTdbText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /** Plateforme d'une sortie : la base, sauf GameCube rangé avec la Wii. */
@@ -178,27 +168,13 @@ export function loadGameTdbGamesIntoDb(
     }
     insertFts.run(
       rowId,
-      ftsNormalizeGameTdbText(
+      searchableText(
         [...new Set(game.locales.map((locale) => locale.title))].join(" "),
       ),
     );
     rowId += 1;
   }
   return rowId;
-}
-
-async function readXmlFromZip(zipFile: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const unzip = spawn("unzip", ["-p", zipFile, "*.xml"], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const chunks: Buffer[] = [];
-    unzip.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
-    unzip.on("error", () => resolve(null));
-    unzip.on("close", (code) =>
-      resolve(code === 0 ? Buffer.concat(chunks).toString("utf8") : null),
-    );
-  });
 }
 
 type BuildMeta = { schemaVersion: string; zipsFp: string; builtAt: string };
@@ -287,7 +263,7 @@ export async function buildGameTdbIndex(options?: {
   let total = 0;
   db.exec("BEGIN TRANSACTION");
   for (const zip of zips) {
-    const xml = await readXmlFromZip(zip.path);
+    const xml = await readZipText(zip.path, "GameTDB", "*.xml");
     if (!xml) {
       console.warn(`[GameTDB] ${zip.database.file}.zip illisible, ignoré`);
       continue;
@@ -437,7 +413,7 @@ export function searchGameTdbByTitle(
   query: string,
   limit = 30,
 ): GameTdbIndexedGame[] {
-  const tokens = ftsNormalizeGameTdbText(query)
+  const tokens = searchableText(query)
     .split(" ")
     .filter((token) => token.length > 1 || /^\d+$/.test(token))
     .map((token) => `"${token}"*`);

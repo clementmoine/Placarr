@@ -14,6 +14,7 @@
  * `ephemera` is printed matter with **no cards** (sell sheet, poster).
  */
 import { tcgCardsCategoryRole } from "@/providers/shared/tcgcards/sites";
+import { foldMarks } from "@/lib/text/fold";
 
 export const SEALED_KINDS = [
   "booster",
@@ -342,12 +343,7 @@ export function sealedKindLabel(
 }
 
 function foldSealedLabelText(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/['’]/g, "'");
+  return foldMarks(value.trim().toLowerCase()).replace(/['’]/g, "'");
 }
 
 /**

@@ -75,6 +75,7 @@ import {
 } from "./ledgerSources";
 import { leclercSetLabel } from "./printKey";
 import { leclercCampaignTitle } from "./sealedSeed";
+import { foldMarks } from "@/lib/text/fold";
 
 export { LECLERC_LEDGER_SOURCES, leclercLedgerSourceSpec };
 
@@ -82,9 +83,7 @@ export { LECLERC_LEDGER_SOURCES, leclercLedgerSourceSpec };
 
 /** « Images Pailletées » → `pailletee` (libellé Paninimania, singulier). */
 export function leclercFinishRarity(label: string): string {
-  return label
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+  return foldMarks(label)
     .toLowerCase()
     .replace(/^images?\s+/, "")
     .trim()

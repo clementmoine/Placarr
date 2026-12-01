@@ -23,6 +23,7 @@ import {
   buildTeardownBarcodeProviderTasks,
   buildTeardownMetadataProviderTasks,
 } from "@/core/catalog/teardown";
+import { foldDiacritics } from "@/lib/text/fold";
 
 type ProviderPhase = "barcode" | "metadata" | "merged";
 type ProviderStatus = "hit" | "empty" | "error" | "skipped";
@@ -96,9 +97,7 @@ const ALL_METADATA_TYPES = [
 ];
 
 function normalizeProviderToken(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 }

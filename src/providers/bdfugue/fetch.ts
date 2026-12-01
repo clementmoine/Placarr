@@ -20,6 +20,7 @@ import {
   promoteBdFugueSearchEvidence,
   readBdFugueSearchEvidence,
 } from "./durableEvidence";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const BDFUGUE_BASE_URL = "https://www.bdfugue.com";
 const BDFUGUE_HEADERS = { ...BROWSER_HTML_HEADERS };
@@ -148,11 +149,7 @@ export function parseBdFugueFrenchDate(
   const match = cleaned.match(/(\d{1,2})\s+([A-Za-zÀ-ÿ.]+)\s+(\d{4})/i);
   if (!match) return cleaned;
   const day = match[1].padStart(2, "0");
-  const monthKey = match[2]
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\./g, "")
-    .toLowerCase();
+  const monthKey = foldDiacritics(match[2]).replace(/\./g, "").toLowerCase();
   const month =
     FR_MONTHS[monthKey] ||
     FR_MONTHS[monthKey.slice(0, 4)] ||

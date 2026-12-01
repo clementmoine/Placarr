@@ -61,6 +61,7 @@ import {
   normalizeGrouping,
   parseDbsjccNumber,
 } from "../printKey";
+import { foldMarks } from "@/lib/text/fold";
 
 const LEDGER_FILE = "dbzcollection.json";
 const SUPER_LEDGER_FILE = "dbzcollection-super.json";
@@ -159,7 +160,7 @@ export function enabledDbzcSets(
 
 /** Slugifies a power / scouter variant descriptor into a clean grouping segment. */
 export function powerToGroupingSlug(power: string): string {
-  const clean = power.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const clean = foldMarks(power.toLowerCase());
   if (clean.includes("kaio")) return "kaio";
   if (clean.includes("enfer")) return "enfer";
   if (clean.includes("main")) return "main";
@@ -259,11 +260,7 @@ export function cardFolderName(
 
 function packSlug(setCode: string, label: string, packId: string): string {
   const base = setCode.trim().toLowerCase();
-  const slug = label
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+  const slug = foldMarks(label.trim().toLowerCase())
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   return `${base}-${slug || "pack"}-${packId}`;
@@ -955,11 +952,7 @@ export function pairDbzcFaceBackPackWrites(
       (product.setCode ?? "").trim().toLowerCase(),
       product.kind,
       product.lang.trim().toLowerCase(),
-      product.name
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/\p{M}/gu, "")
+      foldMarks(product.name.trim().toLowerCase())
         .replace(/[\s—–_-]+/g, " ")
         .trim(),
     ].join("\0");

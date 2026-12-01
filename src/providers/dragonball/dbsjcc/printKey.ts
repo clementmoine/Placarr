@@ -1,6 +1,7 @@
 import { buildPrintKey } from "@/core/identify/printKey";
 
 import { DBS_JCC_PRINT_GAME } from "./pack";
+import { foldMarks } from "@/lib/text/fold";
 
 /** Libellé court packaging / refs (`Série 1 D-1`) — terme Bandai FR, pas dbzc « Part ». */
 const SET_LABELS_SHORT: Readonly<Record<string, string>> = {
@@ -93,12 +94,7 @@ export function splitDbsjccNumber(raw: string): {
  * Ne doit contenir aucun séparateur (`:` ou `-`) pour respecter le format printKey.
  */
 export function normalizeGrouping(raw: string): string | null {
-  const clean = raw
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9.]+/g, "");
+  const clean = foldMarks(raw.trim().toLowerCase()).replace(/[^a-z0-9.]+/g, "");
   return clean || null;
 }
 

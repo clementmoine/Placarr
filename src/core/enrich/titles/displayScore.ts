@@ -13,6 +13,7 @@ import {
   createVideoGamePlatformMatcher,
   VIDEO_GAME_PLATFORM_TERMS,
 } from "@/core/identify/platforms/platformList";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const DISPLAY_MARKETPLACE_NOISE = createDisplayTitleNoiseMatcher();
 const DISPLAY_SUFFIX_NOISE = createDisplayTitleSuffixNoiseMatcher();
@@ -219,10 +220,7 @@ export function scoreMetadataDisplayTitle(
   title: string,
   options?: LocalePreferenceOptions,
 ): number {
-  const normalized = title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const normalized = foldDiacritics(title).toLowerCase();
   let score = 0;
 
   const language = titleLanguagePreference(title, options);

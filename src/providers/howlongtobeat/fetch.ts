@@ -10,6 +10,7 @@ import {
   promoteHowLongToBeatSearchEvidence,
   readHowLongToBeatSearchEvidence,
 } from "./durableEvidence";
+import { foldDiacritics } from "@/lib/text/fold";
 
 interface HLTBInitResponse {
   token?: string;
@@ -60,9 +61,7 @@ const HLTB_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 function normalizeForComparison(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value)
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")
@@ -278,9 +277,7 @@ function normalizePlatformForHLTB(platform?: string | null): string {
 }
 
 function tokenizeHLTBQuery(query: string): string[] {
-  return query
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(query)
     .replace(/[^\p{L}\p{N}\s-]/gu, " ")
     .split(/\s+/)
     .filter(Boolean);

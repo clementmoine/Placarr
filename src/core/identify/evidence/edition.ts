@@ -5,6 +5,7 @@ import {
 } from "@/core/identify/listingTerms";
 
 import type { ProductEvidence } from "./types";
+import { foldDiacritics } from "@/lib/text/fold";
 
 const EDITION_PATTERNS: Array<{ pattern: RegExp; label: string }> =
   GAME_EDITION_DEFINITIONS.map(({ label, terms }) => ({
@@ -39,7 +40,7 @@ export function extractEditionFromText(text: string): string | null {
   // limitee" term and falls through to the generic "Edition" label, dropping the
   // qualifier. Every definition carries a non-accented form, so stripping
   // accents from the text lets the most specific pattern win.
-  const normalized = text.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const normalized = foldDiacritics(text);
 
   for (const { pattern, label } of EDITION_PATTERNS) {
     if (pattern.test(normalized)) return label;

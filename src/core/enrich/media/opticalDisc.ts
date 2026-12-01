@@ -6,6 +6,7 @@
  */
 
 import { platformHasOpticalDiscMedia } from "@/core/identify/platforms/platformList";
+import { foldDiacritics } from "@/lib/text/fold";
 
 export type OpticalDiscKind =
   "ps1-cd" | "ps2-cd" | "dvd" | "bluray" | "audio-cd" | "generic";
@@ -65,9 +66,7 @@ export function opticalDiscBackRecipe(
 }
 
 function normalizeFormat(value?: string | null): string {
-  return (value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return foldDiacritics(value || "")
     .toLowerCase()
     .trim();
 }

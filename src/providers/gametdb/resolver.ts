@@ -11,7 +11,7 @@ import type {
 } from "@/types/metadataProvider";
 import type { MetadataAdapterContext } from "@/types/providerModule";
 
-import { httpHead } from "@/lib/http/httpClient";
+import { remoteAssetExists } from "@/lib/http/assetExists";
 import {
   METADATA_TITLE_ALIGN_FLOOR,
   catalogLabelSimilarity,
@@ -122,26 +122,7 @@ export function pickBestGameTdbGame(
   return best;
 }
 
-const artExists = new Map<string, { at: number; ok: boolean }>();
-const ART_CACHE_MS = 24 * 60 * 60 * 1000;
-
-async function artAvailable(url: string): Promise<boolean> {
-  const cached = artExists.get(url);
-  if (cached && Date.now() - cached.at < ART_CACHE_MS) return cached.ok;
-  let ok = false;
-  try {
-    const response = await httpHead(url, {
-      timeout: 5000,
-      retries: 1,
-      validateStatus: () => true,
-    });
-    ok = response.status >= 200 && response.status < 300;
-  } catch {
-    ok = false;
-  }
-  artExists.set(url, { at: Date.now(), ok });
-  return ok;
-}
+const artAvailable = (url: string) => remoteAssetExists(url);
 
 /** Dossiers d'images où chercher selon la région de la sortie. */
 function artLanguages(game: GameTdbIndexedGame): string[] {

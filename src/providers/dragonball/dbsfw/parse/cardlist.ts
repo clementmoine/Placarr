@@ -1,19 +1,10 @@
-/**
- * Bandai Fusion World cardlist HTML (`fw/en/cardlist/`) → structured cards.
- *
- * Categories are `<a data-val="583301">… [ST01]</a>`. Each print is a
- * `.cardItem` whose `detail.php?card_no=` carries the collector number and
- * optional `p=_p1` parallel. Leader faces use `_f` in the filename — that is
- * the same print, not a grouping. `_p1` is.
- */
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import {
   dbsFwPrintKey,
   formatDbsFwCollectorNumber,
   normalizeDbsFwParallel,
   parseDbsFwCollectorNumber,
 } from "../identity";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 export const DBS_FW_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
 
@@ -89,16 +80,6 @@ export type DbsFwParsedCard = {
   imageUrl: string | null;
   sourceUrl: string;
 };
-
-export function stripHtml(value: string): string {
-  return decodeHTMLEntities(
-    value
-      .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
-}
 
 export function resolveFwCardlistUrl(
   src: string | null | undefined,
@@ -202,3 +183,5 @@ export function dbsFwSeriesSearchUrl(
   });
   return `${dbsFwCardlistUrls(locale).index}?${params.toString()}`;
 }
+
+export { stripHtml };

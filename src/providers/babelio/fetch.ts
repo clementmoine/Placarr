@@ -24,6 +24,7 @@ import {
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { foldDiacritics } from "@/lib/text/fold";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
+import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 
 const BABELIO_BASE_URL = "https://www.babelio.com";
 const BABELIO_SEARCH_URL = `${BABELIO_BASE_URL}/aj_recherche.php`;
@@ -69,19 +70,6 @@ export type BabelioBook = {
 };
 
 type BabelioAjaxItem = Record<string, unknown>;
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\u00a0/g, " ")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function absoluteBabelioUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;

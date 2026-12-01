@@ -7,6 +7,7 @@ import type {
 } from "@/types/metadataProvider";
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 import { foldDiacritics } from "@/lib/text/fold";
+import { cleanHtmlParagraphs as stripHtml } from "@/lib/text/html";
 
 interface SteamSearchItem {
   id: number;
@@ -91,21 +92,6 @@ function titleSimilarity(a: string, b: string): number {
   const dist = levenshtein.get(normA, normB);
   const maxLen = Math.max(normA.length, normB.length);
   return maxLen > 0 ? 1 - dist / maxLen : 0;
-}
-
-function stripHtml(value?: string): string | undefined {
-  if (!value) return undefined;
-  const cleaned = value
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/\s+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-  return cleaned || undefined;
 }
 
 function formatNumber(value?: number): string | null {

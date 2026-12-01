@@ -12,6 +12,7 @@ import {
   horsSerieSeriesPart,
 } from "@/core/enrich/titles/horsSerie";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
+import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 
 const BDPHILE_BASE_URL = "https://www.bdphile.fr";
 const BDPHILE_HEADERS = {
@@ -69,15 +70,6 @@ const VOLUME_SUFFIX_TOKEN_RE = new RegExp(
   `^${VOLUME_NUMBER_SUFFIX_PATTERN}$`,
   "i",
 );
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 async function fetchBdphileHtml(url: string): Promise<string | null> {
   try {

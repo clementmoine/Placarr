@@ -31,6 +31,7 @@ import {
   schemaNames,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
+import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 
 export interface BooknodeBook {
   id?: string;
@@ -122,17 +123,6 @@ async function loadBooknodeSearchCandidates(
   const candidates = parseBooknodeSearchCandidates(searchHtml);
   await promoteBooknodeSearchEvidence(searchUrl, candidates);
   return candidates;
-}
-
-function cleanText(value?: string | null): string | undefined {
-  const text = decodeHTMLEntities(String(value || ""))
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-  return text || undefined;
 }
 
 function cleanMarkdownText(value?: string | null): string | undefined {

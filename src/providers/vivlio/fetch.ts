@@ -1,5 +1,3 @@
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import {
   barcodesEquivalent,
   normalizeProductBarcode,
@@ -25,6 +23,7 @@ import {
   firstSchemaStringValue as firstName,
   type JsonLdSchema as JsonLd,
 } from "@/providers/shared/jsonLdHtml";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const VIVLIO_BASE_URL = "https://shop.vivlio.com";
 const VIVLIO_HEADERS = {
@@ -59,15 +58,6 @@ export type VivlioProduct = {
   priceCents?: number;
   currency?: string;
 };
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;

@@ -25,6 +25,7 @@ import {
   promoteChocoBonPlanSearchEvidence,
   readChocoBonPlanSearchEvidence,
 } from "./durableEvidence";
+import { htmlToParagraphs as stripHtml } from "@/lib/text/html";
 
 const ALGOLIA_APP_ID = "MQTBESKZQM";
 const ALGOLIA_SEARCH_KEY = "b8aee761e824091520134191a14d5adc";
@@ -95,22 +96,6 @@ function euroToCents(value: string): number | null {
   const amount = Number(value.replace(/\s/g, "").replace(",", "."));
   if (!Number.isFinite(amount) || amount <= 0) return null;
   return Math.round(amount * 100);
-}
-
-function stripHtml(value: string): string {
-  return decodeHTMLEntities(
-    value
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/p>/gi, "\n\n")
-      .replace(/<\/h\d>/gi, "\n\n")
-      .replace(/<li>/gi, "• ")
-      .replace(/<\/li>/gi, "\n")
-      .replace(/<[^>]+>/g, "")
-      .replace(/\n{3,}/g, "\n\n")
-      .replace(/[ \t]+\n/g, "\n")
-      .replace(/\n[ \t]+/g, "\n")
-      .trim(),
-  );
 }
 
 function upgradeImageUrl(url?: string | null): string | undefined {

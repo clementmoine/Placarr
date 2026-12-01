@@ -1,10 +1,3 @@
-/**
- * Nautiljon — encyclopédie FR anime/manga (Cloudflare).
- * Cible métier : **volumes manga VF** (EAN, prix €, éditeur, couverture).
- * Transport : `fetchGetWithFlareFallback` (FlareSolverr requis en live).
- */
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import {
   barcodesEquivalent,
   normalizeProductBarcode,
@@ -21,6 +14,7 @@ import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { responseBodyText as decodeHtml } from "@/lib/http/bodyText";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const NAUTILJON_BASE = "https://www.nautiljon.com";
 
@@ -62,17 +56,6 @@ export type NautiljonVolume = {
   demographic?: string;
   authors: string[];
 };
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;

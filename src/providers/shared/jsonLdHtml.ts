@@ -1,4 +1,5 @@
 import { decode as decodeHTMLEntities } from "html-entities";
+import { cleanHtmlLine as cleanHtmlText } from "@/lib/text/html";
 
 /** Shared HTML / JSON-LD helpers for retailer scrapers (Decitre-class). */
 
@@ -11,15 +12,6 @@ export const BROWSER_HTML_HEADERS = {
 } as const;
 
 export type JsonLdSchema = Record<string, unknown>;
-
-export function cleanHtmlText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 export function absoluteUrlFromBase(
   baseUrl: string,
@@ -137,3 +129,5 @@ export function metaContent(html: string, key: string): string | undefined {
   }
   return undefined;
 }
+
+export { cleanHtmlText };

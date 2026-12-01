@@ -1,4 +1,4 @@
-/**
+import { cleanHtmlLine as cleanText } from "@/lib/text/html"; /**
  * Logiqx / No-Intro (and Redump-compatible) DAT XML parser.
  * First cut: typed rows only — no SQLite index, registry, or scan wiring.
  */
@@ -38,25 +38,6 @@ export type NoIntroDatFile = {
   header: NoIntroDatHeader;
   games: NoIntroDatGame[];
 };
-
-function decodeXmlEntities(value: string): string {
-  return value
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) =>
-      String.fromCharCode(Number.parseInt(hex, 16)),
-    )
-    .replace(/&amp;/g, "&");
-}
-
-function cleanText(value?: string | null): string | undefined {
-  if (value == null) return undefined;
-  const cleaned = decodeXmlEntities(value).replace(/\s+/g, " ").trim();
-  return cleaned || undefined;
-}
 
 /**
  * Strip trailing No-Intro parentheticals (region, language, Rev, Proto…).

@@ -1,5 +1,3 @@
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import {
   barcodesEquivalent,
   normalizeProductBarcode,
@@ -19,6 +17,7 @@ import {
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 const CANALBD_BASE_URL = "https://www.canalbd.net";
 const CANALBD_HEADERS = {
@@ -53,16 +52,6 @@ export type CanalbdArticle = {
   ratingValue?: number;
   ratingCount?: number;
 };
-
-function cleanText(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;

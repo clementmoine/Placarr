@@ -1,5 +1,3 @@
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import { pickDiscoveredBarcode } from "@/core/identify/normalize";
 import {
   formatBoardGamePlayerCount,
@@ -7,15 +5,7 @@ import {
 } from "@/core/enrich/boardGame";
 
 import type { PrestashopSearchProduct } from "./types";
-
-export function stripHtml(value: string): string {
-  return decodeHTMLEntities(
-    value
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
-}
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 export function parseFrenchPriceCents(
   priceAmount?: number,
@@ -293,3 +283,5 @@ export function parseIqitRenderedProducts(
 
   return products;
 }
+
+export { stripHtml };

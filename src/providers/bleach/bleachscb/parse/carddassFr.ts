@@ -19,6 +19,7 @@ import {
   bleachScbSyncedSourcePath,
 } from "../pack";
 import { parseBleachScbPrinted } from "../printKey";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
 
 function filesIdentical(a: string, b: string): boolean {
   if (!existsSync(a) || !existsSync(b)) return false;
@@ -85,17 +86,6 @@ const TYPE_FROM_DIR: Record<string, string> = {
 /** Exclusive face beats a dual Promo-N-M collage. */
 const FACE_SCORE_EXCLUSIVE = 2;
 const FACE_SCORE_COMPOSITE = 1;
-
-function stripHtml(s: string): string {
-  return s
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /**
  * Parse a carddass.fr promo filename stem (`Promo-1`, `Promo-15-16`).

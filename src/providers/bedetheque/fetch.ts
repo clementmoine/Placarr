@@ -1,5 +1,4 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
@@ -25,6 +24,7 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 import { foldMarks } from "@/lib/text/fold";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
+import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 
 export type BedethequeCreditEntry = {
   role: string;
@@ -102,14 +102,6 @@ const ALBUM_TOME_LINK_RE = new RegExp(
   `BD-[^"'\\s]+-Tome-(${ALBUM_URL_ISSUE_PATTERN})-[^"'\\s]+-(\\d+)\\.html`,
   "gi",
 );
-
-function cleanText(value?: string | null): string | undefined {
-  const text = decodeHTMLEntities(String(value || ""))
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 function hiddenInputValue(html: string, id: string): string | undefined {
   const match = html.match(

@@ -42,7 +42,10 @@ import {
 } from "../parse/catalogues";
 import type { MangaNewsChecklistLine } from "../parse/catalogues";
 import { downloadRaw, runPool } from "../scrape/scrapeCards";
-import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import {
+  decodeHtmlEntities as decodeEntities,
+  htmlToLine as stripHtml,
+} from "@/lib/text/html";
 
 /**
  * Resolve FR titles/rarities from cached Manga-News deck HTML → print_titles rows.
@@ -203,16 +206,6 @@ export function carteSemaineCardId(raw: string): string {
   const m = /^([a-z]+)(\d+)$/.exec(s);
   if (!m) return s;
   return `${m[1]}${Number(m[2]).toString().padStart(3, "0")}`;
-}
-
-function stripHtml(raw: string): string {
-  return raw
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function cleanName(name: string): string {

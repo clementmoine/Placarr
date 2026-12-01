@@ -1,7 +1,6 @@
 import { httpGet } from "@/lib/http/httpClient";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
 import { Readable } from "node:stream";
 import type { DatabaseSync } from "node:sqlite";
 
@@ -19,6 +18,7 @@ import type { ICollectMetadata } from "./types";
 
 import { icollectCoverRegionFromAgeRating } from "./imageLabels";
 import { parseJsonLdBlocks, schemaTypes } from "@/providers/shared/jsonLdHtml";
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 /**
  * Chemin frais (enregistrement / rejeu des fixtures code-barres) : on ne lit
@@ -76,13 +76,6 @@ export function barcodeSearchNeedles(barcode: string): string[] {
   }
 
   return [...needles].filter(Boolean).sort((a, b) => b.length - a.length);
-}
-
-function cleanText(value?: string | null): string | undefined {
-  const text = decodeHTMLEntities(String(value || ""))
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
 }
 
 function readAdditionalProperty(

@@ -4,7 +4,7 @@
 
 import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
-import { buildPrintKey } from "@/core/identify/printKey";
+import { buildPrintKey, printCardFolder } from "@/core/identify/printKey";
 import {
   canonicalizeNarutoPrintKey,
   narutoDiskCardId,
@@ -884,7 +884,7 @@ export function parseCarddassAssetPath(
   const printKey = buildKey(resolvedSet, number, grouping);
   if (!printKey) return null;
 
-  const cardId = grouping ? `${number}-${grouping}` : number;
+  const cardId = printCardFolder(number, grouping);
 
   return {
     set: resolvedSet,

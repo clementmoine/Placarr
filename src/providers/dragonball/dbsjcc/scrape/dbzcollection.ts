@@ -63,6 +63,8 @@ import {
 } from "../printKey";
 import { foldMarks } from "@/lib/text/fold";
 import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { printCardFolder } from "@/core/identify/printKey";
 
 const LEDGER_FILE = "dbzcollection.json";
 const SUPER_LEDGER_FILE = "dbzcollection-super.json";
@@ -102,15 +104,11 @@ export function dbzcollectionSuperLedgerPath(): string {
 }
 
 export function readDbzcollectionLedger(): DbzcLedger {
-  return JSON.parse(
-    readFileSync(dbzcollectionLedgerPath(), "utf8"),
-  ) as DbzcLedger;
+  return readJsonFile<DbzcLedger>(dbzcollectionLedgerPath());
 }
 
 export function readDbzcollectionSuperLedger(): DbzcLedger {
-  return JSON.parse(
-    readFileSync(dbzcollectionSuperLedgerPath(), "utf8"),
-  ) as DbzcLedger;
+  return readJsonFile<DbzcLedger>(dbzcollectionSuperLedgerPath());
 }
 
 export function dbzcollectionStagingDir(): string {
@@ -245,7 +243,7 @@ export function cardFolderName(
   grouping: string | null,
 ): string {
   const num = number.trim().toLowerCase();
-  return grouping ? `${num}-${grouping}` : num;
+  return printCardFolder(num, grouping);
 }
 
 function packSlug(setCode: string, label: string, packId: string): string {
@@ -323,7 +321,7 @@ export async function harvestSet(
     let detail: DbzcCardDetail | null = null;
     if (!opts.force && existsSync(detailDest)) {
       try {
-        detail = JSON.parse(readFileSync(detailDest, "utf8")) as DbzcCardDetail;
+        detail = readJsonFile<DbzcCardDetail>(detailDest);
       } catch {
         detail = null;
       }
@@ -335,11 +333,7 @@ export async function harvestSet(
       await sleep(DELAY_MS);
       if (ajaxHtml) {
         detail = parseDbzcCardDetail(ajaxHtml, card.cardId);
-        writeFileSync(
-          detailDest,
-          JSON.stringify(detail, null, 2) + "\n",
-          "utf8",
-        );
+        writeJsonFile(detailDest, detail);
       }
     }
     cardsWithDetails.push({ ...card, detail });
@@ -349,32 +343,24 @@ export async function harvestSet(
   const groupings = assignCardGroupings(cardsWithDetails);
 
   // 3. Write cards manifest
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    JSON.stringify(
-      {
-        setCode: set.setCode,
-        ids: set.ids,
-        idc,
-        lang: "fr",
-        listingUrl,
-        cards: cardsWithDetails.map((c) => ({
-          cardId: c.cardId,
-          printed: c.printed,
-          normalizedNumber: parseDbsjccNumber(c.printed),
-          grouping: groupings.get(c.cardId) ?? null,
-          name: c.detail?.name ?? null,
-          rarity: c.detail?.rarity ?? c.rarityTile,
-          pouvoirCache: c.detail?.pouvoirCache ?? null,
-        })),
-        packs: parsed.packs,
-        harvestedAt: new Date().toISOString(),
-      },
-      null,
-      2,
-    ) + "\n",
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    setCode: set.setCode,
+    ids: set.ids,
+    idc,
+    lang: "fr",
+    listingUrl,
+    cards: cardsWithDetails.map((c) => ({
+      cardId: c.cardId,
+      printed: c.printed,
+      normalizedNumber: parseDbsjccNumber(c.printed),
+      grouping: groupings.get(c.cardId) ?? null,
+      name: c.detail?.name ?? null,
+      rarity: c.detail?.rarity ?? c.rarityTile,
+      pouvoirCache: c.detail?.pouvoirCache ?? null,
+    })),
+    packs: parsed.packs,
+    harvestedAt: new Date().toISOString(),
+  });
 
   let ok = 0;
   let skip = 0;
@@ -427,33 +413,25 @@ export async function harvestSet(
       ? characterName
       : formatDbsjccCollectorReference(set.setCode, card.printed);
 
-    writeFileSync(
-      manifestDest,
-      JSON.stringify(
-        {
-          setCode: set.setCode,
-          lang: "fr",
-          cardId: card.cardId,
-          printed: card.printed,
-          normalizedNumber,
-          grouping,
-          rarity,
-          name: characterName || null,
-          title,
-          cost: card.detail?.cost ?? null,
-          characteristics: card.detail?.characteristics ?? null,
-          power: card.detail?.power ?? null,
-          pouvoirCache,
-          nature: card.detail?.nature ?? null,
-          otherInfo: card.detail?.otherInfo ?? null,
-          faceUrl: dbzcAbsoluteUrl(chosenFacePath),
-          listingUrl,
-        },
-        null,
-        2,
-      ) + "\n",
-      "utf8",
-    );
+    writeJsonFile(manifestDest, {
+      setCode: set.setCode,
+      lang: "fr",
+      cardId: card.cardId,
+      printed: card.printed,
+      normalizedNumber,
+      grouping,
+      rarity,
+      name: characterName || null,
+      title,
+      cost: card.detail?.cost ?? null,
+      characteristics: card.detail?.characteristics ?? null,
+      power: card.detail?.power ?? null,
+      pouvoirCache,
+      nature: card.detail?.nature ?? null,
+      otherInfo: card.detail?.otherInfo ?? null,
+      faceUrl: dbzcAbsoluteUrl(chosenFacePath),
+      listingUrl,
+    });
     ok += 1;
   }
 
@@ -498,24 +476,16 @@ export async function harvestSet(
     }
 
     writeFileSync(dest, buf);
-    writeFileSync(
-      packManifestDest,
-      JSON.stringify(
-        {
-          setCode: set.setCode,
-          lang: "fr",
-          slug,
-          packId: pack.packId,
-          label: pack.label,
-          otherInfo: detail?.otherInfo ?? null,
-          faceUrl: dbzcAbsoluteUrl(chosenPath),
-          listingUrl,
-        },
-        null,
-        2,
-      ) + "\n",
-      "utf8",
-    );
+    writeJsonFile(packManifestDest, {
+      setCode: set.setCode,
+      lang: "fr",
+      slug,
+      packId: pack.packId,
+      label: pack.label,
+      otherInfo: detail?.otherInfo ?? null,
+      faceUrl: dbzcAbsoluteUrl(chosenPath),
+      listingUrl,
+    });
     ok += 1;
     await sleep(DELAY_MS);
   }
@@ -656,11 +626,7 @@ function readCardManifests(staging: string): CardManifest[] {
       continue;
     }
     try {
-      out.push(
-        JSON.parse(
-          readFileSync(path.join(staging, name), "utf8"),
-        ) as CardManifest,
-      );
+      out.push(readJsonFile<CardManifest>(path.join(staging, name)));
     } catch {
       /* skip */
     }
@@ -831,9 +797,7 @@ export function installDbzcollectionFaces(
     `cardDiskIdFromPrintKey` resolves.
   */
   for (const print of printByKey.values()) {
-    const card = print.grouping
-      ? `${print.number}-${print.grouping}`
-      : print.number;
+    const card = printCardFolder(print.number, print.grouping);
     const homeDir = path.join(
       packCardsDir(DBS_JCC_PACK_ID),
       "fr",
@@ -851,7 +815,7 @@ export function installDbzcollectionFaces(
           packCardsDir(DBS_JCC_PACK_ID),
           "fr",
           setCode,
-          print.grouping ? `${baseNum}-${print.grouping}` : baseNum,
+          printCardFolder(baseNum, print.grouping),
         ),
       ];
       for (const dir of candidates) {
@@ -1009,9 +973,7 @@ export function ingestDbzcollectionSealedProducts(
       if (!name.endsWith(".json")) continue;
       let row: PackManifest;
       try {
-        row = JSON.parse(
-          readFileSync(path.join(packsDir, name), "utf8"),
-        ) as PackManifest;
+        row = readJsonFile<PackManifest>(path.join(packsDir, name));
       } catch {
         continue;
       }

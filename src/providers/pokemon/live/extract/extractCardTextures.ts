@@ -21,6 +21,7 @@ import { writeLosslessRgbaWebp } from "@/lib/media/losslessWebp";
 import { probeFaceFileDimensionsSync } from "@/providers/shared/faceFileDimensions";
 import { parseMaterialManifests } from "@/lib/unity/materialManifest";
 import { decodeTexturesFromUnityFs } from "@/lib/unity/texture2d";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type TextureMode = "cards" | "masks" | "all" | "none";
 
@@ -97,7 +98,7 @@ export function loadUvRectFile(packFoilDir: string): UvRect | null {
   const p = path.join(packFoilDir, "card-uv-rect.json");
   if (!existsSync(p)) return null;
   try {
-    return loadUvRectFromJson(JSON.parse(readFileSync(p, "utf8")));
+    return loadUvRectFromJson(readJsonFile(p));
   } catch {
     return null;
   }
@@ -281,9 +282,7 @@ export function readExtractSidecarMeta(faceDir: string): ExtractSidecar | null {
   const dest = path.join(faceDir, EXTRACT_SIDECAR);
   if (!existsSync(dest)) return null;
   try {
-    const parsed = JSON.parse(
-      readFileSync(dest, "utf8"),
-    ) as Partial<ExtractSidecar>;
+    const parsed = readJsonFile<Partial<ExtractSidecar>>(dest);
     if (!Array.isArray(parsed.rows)) return null;
     return {
       bundleMtime: Number(parsed.bundleMtime) || 0,

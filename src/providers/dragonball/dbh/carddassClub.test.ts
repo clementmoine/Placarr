@@ -1,11 +1,7 @@
-/**
- * Carddass club (sec.carddass.com) — official SDBH product ledger.
- */
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { dbhSourcePath } from "./pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type ClubProduct = {
   jan: string;
@@ -18,9 +14,11 @@ type ClubProduct = {
 
 describe("dbh carddass club ledger", () => {
   it("lists official SDBH products with JAN + title (packshots often absent)", () => {
-    const raw = JSON.parse(
-      readFileSync(dbhSourcePath("carddass-official-products.json"), "utf8"),
-    ) as { count: number; products: ClubProduct[]; url: string };
+    const raw = readJsonFile<{
+      count: number;
+      products: ClubProduct[];
+      url: string;
+    }>(dbhSourcePath("carddass-official-products.json"));
 
     expect(raw.url).toContain("sec.carddass.com/club/products");
     expect(raw.count).toBeGreaterThanOrEqual(80);

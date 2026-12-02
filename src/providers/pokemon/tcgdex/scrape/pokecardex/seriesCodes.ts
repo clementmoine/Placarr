@@ -1,11 +1,5 @@
-/**
- * Curated TCGdex set id → PokéCardex `nom_court` (scan / symbole).
- *
- * Logo-index abbr lookup stays in `fillSets` / callers — this module stays
- * free of `setLogos` so symbol candidates can import aliases safely.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type SeriesAliasLedger = {
   aliases?: Readonly<Record<string, string>>;
@@ -35,7 +29,7 @@ function aliasLedgerPath(): string {
 
 function readSeriesLedger(filePath = aliasLedgerPath()): SeriesAliasLedger {
   try {
-    return JSON.parse(readFileSync(filePath, "utf8")) as SeriesAliasLedger;
+    return readJsonFile<SeriesAliasLedger>(filePath);
   } catch {
     return {};
   }

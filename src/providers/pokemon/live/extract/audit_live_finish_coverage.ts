@@ -10,7 +10,7 @@
  *   tsx scripts/pokemon/audit_live_finish_coverage.ts -- --strict
  */
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { LIVE_SET_NON_CATALOGUE } from "@/effects/pokemon/setAliases";
@@ -27,6 +27,7 @@ import { dataRoot } from "@/lib/runtimeData";
 // Without it the pack answers empty and every audit reports zero.
 import "@/effects/pokemon/cardFoilIndex";
 import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const REPORT_PATH = path.join(
   dataRoot(),
@@ -106,9 +107,7 @@ function main() {
     reverseOnlyMissesStd,
     samples,
   };
-
-  mkdirSync(path.dirname(REPORT_PATH), { recursive: true });
-  writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2));
+  writeJsonFile(REPORT_PATH, report);
 
   console.log(`Live finish coverage (FR dump)`);
   console.log(`  Bundles:                 ${bundles.length}`);

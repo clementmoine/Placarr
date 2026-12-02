@@ -42,6 +42,7 @@ import { encodeFloat16Matrix } from "@/lib/shared/float16";
 import { runWithConcurrency as mapPool } from "@/lib/async";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 export type {
   ProductEmbeddingIndexEntry,
   ProductEmbeddingIndexEntryWire,
@@ -121,12 +122,13 @@ export function loadProductEmbeddingIndex(
     const cached = indexCache.get(packId);
     if (cached && cached.mtimeMs === mtimeMs) return cached;
 
-    const raw = JSON.parse(readFileSync(metaPath, "utf8")) as Omit<
-      ProductEmbeddingIndexMeta,
-      "entries"
-    > & {
-      entries: (ProductEmbeddingIndexEntry | ProductEmbeddingIndexEntryWire)[];
-    };
+    const raw = readJsonFile<
+      Omit<ProductEmbeddingIndexMeta, "entries"> & {
+        entries: (
+          ProductEmbeddingIndexEntry | ProductEmbeddingIndexEntryWire
+        )[];
+      }
+    >(metaPath);
     if (
       raw?.version !== 1 ||
       raw.model !== CARD_EMBED_MODEL ||

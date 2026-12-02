@@ -1,8 +1,8 @@
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { retailerProductBarcodeConfirmed } from "@/core/commerce/retailer/productUrl";
 import { acceptRetailerCatalogCandidate } from "@/core/commerce/retailer/metadataLookup";
-import { isAbortError, throwIfAborted } from "@/lib/http/abort";
-import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
+import { throwIfAborted } from "@/lib/http/abort";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import {
   BROWSER_HTML_HEADERS,
@@ -21,7 +21,6 @@ import {
 } from "./durableEvidence";
 
 const GIBERT_BASE_URL = "https://www.gibert.com";
-const GIBERT_HEADERS = { ...BROWSER_HTML_HEADERS };
 
 export type GibertSearchHit = {
   title: string;
@@ -184,30 +183,15 @@ export function parseGibertProductPage(
   };
 }
 
-async function fetchHtml(
-  url: string,
-  signal?: AbortSignal,
-): Promise<string | null> {
-  try {
-    const response = await fetchGetWithFlareFallback(url, {
-      headers: GIBERT_HEADERS,
-      responseType: "text",
-      transformResponse: [(data) => data],
-      timeout: 25_000,
-      flareMaxTimeoutMs: 35_000,
-      validateStatus: () => true,
-      signal,
-    });
-    if (response.status >= 400) return null;
-    const html = String(response.data || "");
-    if (!html.trim() || /just a moment|cf-browser-verification/i.test(html)) {
-      return null;
-    }
-    return html;
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    return null;
-  }
+const HTML_PAGE = {
+  headers: BROWSER_HTML_HEADERS,
+  timeoutMs: 25_000,
+  flareMaxTimeoutMs: 35_000,
+  flare: true,
+} as const;
+
+function fetchHtml(url: string, signal?: AbortSignal) {
+  return fetchHtmlPage(url, { ...HTML_PAGE, signal });
 }
 
 export async function searchGibertHits(

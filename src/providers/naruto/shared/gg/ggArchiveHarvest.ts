@@ -1,7 +1,7 @@
 /**
  * Shared harvest of narutocardgame.gg archive pages (cards + prices staging).
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -14,6 +14,7 @@ import {
   type GgCard,
 } from "./parseNarutoCardGameGg";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const GG_STAGING_FOLDER = "narutocardgame-gg";
 
@@ -40,20 +41,13 @@ export function writeGgArchiveIndex(
   const dir = ggPackStagingDir(packId);
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "cards.json");
-  writeFileSync(
-    file,
-    `${JSON.stringify(
-      {
-        source: ggArchiveIndexUrl(line),
-        line,
-        observed: new Date().toISOString().slice(0, 10),
-        cards: cards.length,
-        rows: cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(file, {
+    source: ggArchiveIndexUrl(line),
+    line,
+    observed: new Date().toISOString().slice(0, 10),
+    cards: cards.length,
+    rows: cards,
+  });
   return file;
 }
 
@@ -138,19 +132,12 @@ export async function harvestGgArchivePrices(input: {
   const dir = ggPackStagingDir(input.packId);
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "prices.json");
-  writeFileSync(
-    file,
-    `${JSON.stringify(
-      {
-        source: ggArchivePricesUrl(input.line),
-        line: input.line,
-        observed: new Date().toISOString().slice(0, 10),
-        rows,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(file, {
+    source: ggArchivePricesUrl(input.line),
+    line: input.line,
+    observed: new Date().toISOString().slice(0, 10),
+    rows,
+  });
   return { rows: rows.length, file };
 }
 

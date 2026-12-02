@@ -6,7 +6,7 @@
  * absent de l'index), repli historique : alias curé, sinon `officialAbbr` du
  * logo index (`dp2` → `MT`) et numéro = fichier. Zone `FR` pour l'étagère FR.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   pokemonSourcePath,
@@ -45,6 +45,7 @@ import {
 } from "./scanUrl";
 import { refreshPokecardexSeriesIndex } from "./seriesIndex";
 import { downloadScan } from "@/providers/pokemon/tcgdex/scrape/pokecardex/downloadScan";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export { loadPokecardexSeriesAliases } from "./seriesCodes";
 
@@ -149,9 +150,7 @@ function readFaceProvenance(
   cardsRoot: string | undefined,
 ): FaceProvenance {
   try {
-    const raw = JSON.parse(
-      readFileSync(faceProvenancePath(lang, cardsRoot, "read"), "utf8"),
-    ) as unknown;
+    const raw = readJsonFile(faceProvenancePath(lang, cardsRoot, "read"));
     return raw && typeof raw === "object" ? (raw as FaceProvenance) : {};
   } catch {
     return {};

@@ -2,16 +2,16 @@
  * narutocardguide.com/cards-list/ — hub listing + faces CDN `/Cards/…`.
  * Dump HTML staging → install Sync (fusion demo/promo/premium00 + SAMPLE n01).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { printCardFolder } from "@/core/identify/printKey";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
+import { stagedPage } from "@/providers/shared/stagedPage";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import {
@@ -24,7 +24,6 @@ import {
 } from "../parseNarutoCardGuide";
 import { narutoCardgamePrintKey } from "../printKey";
 
-import { fetchHtml } from "./fetchHtml";
 const STAGING_FOLDER = "narutocardguide-faces";
 const ART_NAME = "art.narutocardguide.webp";
 const REFERER = "https://narutocardguide.com/cards-list/";
@@ -44,38 +43,21 @@ export async function harvestNarutoCardGuide(
   fetched: number;
 }> {
   const dir = stagingDir();
-  mkdirSync(dir, { recursive: true });
-  const listingPath = path.join(dir, "listing.html");
-  let fetched = 0;
-
-  if (!opts.offline && (opts.force || !existsSync(listingPath))) {
-    const html = await fetchHtml(narutoCardGuideListingUrl(), REFERER);
-    if (html) {
-      writeFileSync(listingPath, html, "utf8");
-      fetched += 1;
-    }
-  }
-
-  const listingHtml = existsSync(listingPath)
-    ? readFileSync(listingPath, "utf8")
-    : "";
-  const listed = listingHtml
-    ? parseNarutoCardGuideListing(listingHtml).length
+  const listing = await stagedPage(
+    path.join(dir, "listing.html"),
+    () => fetchHtmlPage(narutoCardGuideListingUrl(), { referer: REFERER }),
+    opts,
+  );
+  const fetched = listing.fetched ? 1 : 0;
+  const listed = listing.text
+    ? parseNarutoCardGuideListing(listing.text).length
     : 0;
 
-  writeFileSync(
-    path.join(dir, "meta.json"),
-    `${JSON.stringify(
-      {
-        harvestedAt: new Date().toISOString(),
-        listed,
-        fetched,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(dir, "meta.json"), {
+    harvestedAt: new Date().toISOString(),
+    listed,
+    fetched,
+  });
 
   return { staging: dir, listed, fetched };
 }
@@ -86,10 +68,9 @@ function loadHarvestedCards(): NarutoCardGuideCard[] {
   return parseNarutoCardGuideListing(readFileSync(listingPath, "utf8"));
 }
 
-function rarityFor(card: NarutoCardGuideCard, setCode: string): string {
+function rarityFor(setCode: string): string {
   if (setCode === "premium00") return "Premium";
   if (setCode === "promo") return "Promo";
-  if (setCode === "n01" || /^sample-/i.test(card.id)) return "SAMPLE";
   return "SAMPLE";
 }
 
@@ -97,36 +78,28 @@ export async function installNarutoCardGuide(
   index: LocalPrintsIndex,
   opts: { downloadFaces?: boolean } = {},
 ): Promise<{ prints: number; titles: number; faces: number; skipped: number }> {
-  const cards = loadHarvestedCards();
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
   let skipped = 0;
 
-  for (const card of cards) {
+  for (const card of loadHarvestedCards()) {
     const identity = narutoCardGuideIdentity(card);
-    if (!identity) {
-      skipped += 1;
-      continue;
-    }
-    const printKey = narutoCardgamePrintKey(
-      identity.setCode,
-      identity.number,
-      identity.grouping,
-    );
-    if (!printKey) {
+    const printKey = identity
+      ? narutoCardgamePrintKey(
+          identity.setCode,
+          identity.number,
+          identity.grouping,
+        )
+      : null;
+    if (!identity || !printKey) {
       skipped += 1;
       continue;
     }
 
-    const diskNumber = identity.grouping
-      ? `${identity.number}-${identity.grouping}`
-      : identity.number;
     const faceUrl = absoluteNarutoCardGuideUrl(card.facePath);
     const display = narutoCardGuideDisplayName(card);
-    const rarity = rarityFor(card, identity.setCode);
+    const rarity = rarityFor(identity.setCode);
 
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode: identity.setCode,
       number: identity.number,
@@ -149,36 +122,21 @@ export async function installNarutoCardGuide(
         ? (["en", "fr", "ja"] as const)
         : (["en", "fr"] as const);
     for (const lang of faceLangs) {
-      const destDir = packCardDir(NARUTO_CARDGAME_PACK_ID, {
-        set: identity.setCode,
+      await batch.installFace({
+        printKey,
         lang,
-        card: diskNumber,
-      });
-      const installed = await installCardFace({
-        destDir,
+        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+          set: identity.setCode,
+          lang,
+          card: printCardFolder(identity.number, identity.grouping),
+        }),
         artName: ART_NAME,
         url: faceUrl,
         referer: REFERER,
         minBytes: 4_000,
       });
-      if (!installed) continue;
-      faces += installed.downloaded ? 1 : 0;
-      assets.push({
-        printKey,
-        lang,
-        art: installed.art,
-        sourceUrl: faceUrl,
-      });
     }
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
-  return { prints, titles, faces, skipped };
+  return { ...batch.commit(), skipped };
 }

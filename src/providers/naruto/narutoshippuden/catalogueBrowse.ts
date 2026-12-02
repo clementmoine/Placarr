@@ -19,6 +19,7 @@ import {
   shippudenSetLabel,
 } from "./indexStore";
 import { formatShippudenReference, shippudenFamilyLabel } from "./search";
+import { printCardFolder } from "@/core/identify/printKey";
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
@@ -33,13 +34,9 @@ function sqliteMtimeMs(): number {
   }
 }
 
-function diskCardOf(row: LocalPrintSearchRow): string {
-  return row.grouping ? `${row.number}-${row.grouping}` : row.number;
-}
-
 function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
   const family = row.cardType.trim().toLowerCase() || "—";
-  const diskCard = diskCardOf(row);
+  const diskCard = printCardFolder(row.number, row.grouping);
   const lang = (row.lang ?? "ja").trim().toLowerCase() || "ja";
   const artFile = row.art?.trim() || row.thumb?.trim() || "";
   const thumbFile =

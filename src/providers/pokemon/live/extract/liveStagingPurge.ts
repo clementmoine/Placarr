@@ -46,6 +46,7 @@ import {
   removeDirIfEmpty,
   saveBundleLedger,
 } from "./bundleLedger";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const POKEMON_CDN_MANIFESTS_ARTEFACT = "pokemon:cdn-manifests";
 export const POKEMON_MALIE_DBS_ARTEFACT = "pokemon:malie-databases";
@@ -296,12 +297,9 @@ export function promoteAndPurgeLiveStaging(opts: {
   let apkHash = opts.apkVersionHash;
   if (!apkHash && durableApkMeta) {
     try {
-      const meta = JSON.parse(
-        readFileSync(
-          path.join(opts.cacheRoot, "logs", APK_STORE_META_FILE),
-          "utf8",
-        ),
-      ) as { versionCode?: number };
+      const meta = readJsonFile<{ versionCode?: number }>(
+        path.join(opts.cacheRoot, "logs", APK_STORE_META_FILE),
+      );
       if (typeof meta.versionCode === "number") {
         apkHash = `versionCode:${meta.versionCode}`;
       }

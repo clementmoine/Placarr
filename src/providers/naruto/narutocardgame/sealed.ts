@@ -2,7 +2,7 @@
  * Scellés Naruto Card Game (Bandai 2027) — curated sous
  * `curated/products/…`, index dans `data/naruto/cardgame/`.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/localWrite";
@@ -13,6 +13,7 @@ import { NARUTO_CARDGAME_LAUNCH_SET, narutoCardgameSetLabel } from "./printKey";
 import { NARUTO_CARDGAME_PACK_ID } from "./pack";
 import { narutoCardgameCuratedDir } from "./curatedPaths";
 import { narutoCardgameSourcePath } from "./syncedSources";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type NarutoCardgameSealedSku = {
   slug: string;
@@ -47,7 +48,7 @@ export function narutoCardgameSealedLedgerPath(): string {
 export function readNarutoCardgameSealedLedger(): NarutoCardgameSealedLedger | null {
   const file = narutoCardgameSealedLedgerPath();
   if (!existsSync(file)) return null;
-  return JSON.parse(readFileSync(file, "utf8")) as NarutoCardgameSealedLedger;
+  return readJsonFile<NarutoCardgameSealedLedger>(file);
 }
 
 function curatedFile(

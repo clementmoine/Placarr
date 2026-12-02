@@ -2,7 +2,7 @@
  * OPTCG research digs → sealed Distribution / Insert citations (Tier One Pieces).
  * Dig proof URLs are matched onto curated `products-contents` SKUs (incl. JA twins).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
@@ -11,6 +11,7 @@ import type { MetadataFact } from "@/types/metadataProvider";
 
 import { onepieceCuratedDir } from "../pack";
 import { onepiecePrintKey } from "../printIdentity";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type DigIngestRow = {
   sum?: number;
@@ -80,7 +81,7 @@ function loadDigs(): DigFile[] {
   for (const digPath of digPaths()) {
     try {
       if (!existsSync(digPath)) continue;
-      const raw = JSON.parse(readFileSync(digPath, "utf8")) as DigFile;
+      const raw = readJsonFile<DigFile>(digPath);
       // ST13–28 harvest omits `kind` but carries Tier One `urls` + deck qty maps.
       if (raw?.kind === "research-dig" || raw?.urls) out.push(raw);
     } catch {
@@ -143,9 +144,7 @@ function collectDigProofUrls(digs: DigFile[]): Map<string, string> {
 function loadProductsContents(): ProductsContentsFile | null {
   try {
     if (!existsSync(productsContentsPath())) return null;
-    return JSON.parse(
-      readFileSync(productsContentsPath(), "utf8"),
-    ) as ProductsContentsFile;
+    return readJsonFile<ProductsContentsFile>(productsContentsPath());
   } catch {
     return null;
   }

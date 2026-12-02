@@ -3,19 +3,13 @@
  * + `index.json` appendix. Sync harvest writes; admin reads.
  */
 
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { packDocumentsDir, packDocumentsIndexPath } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import type { PackDocumentKind } from "@/lib/shared/packDocumentKinds";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export {
   isPackDocumentKind,
@@ -208,7 +202,7 @@ export function readPackDocumentsIndex(pack: string): PackDocumentsIndex {
   const file = packDocumentsIndexPath(pack);
   if (!existsSync(file)) return emptyPackDocumentsIndex();
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as PackDocumentsIndex;
+    const raw = readJsonFile<PackDocumentsIndex>(file);
     if (raw?.version !== 1 || !Array.isArray(raw.documents)) {
       return emptyPackDocumentsIndex();
     }
@@ -229,11 +223,7 @@ export function writePackDocumentsIndex(
     updatedAt: new Date().toISOString(),
     documents: index.documents,
   };
-  writeFileSync(
-    packDocumentsIndexPath(pack),
-    `${JSON.stringify(next, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(packDocumentsIndexPath(pack), next);
 }
 
 /** Relative path under `documents/` — `en/rulebook/foo.pdf`. */

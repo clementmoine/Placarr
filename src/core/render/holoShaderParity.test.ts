@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -10,6 +9,7 @@ import {
 } from "@/providers/lorcana/lorcanatcg/pipeline/webRecipes";
 
 import { holoShader, type HoloShader } from "./holoShaders";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * Field-by-field parity: runtime holoShader ≡ dumped recipes.json.
@@ -52,9 +52,7 @@ const FIXTURE_PATH = path.join(
 
 describe("Lorcana recipes dump ↔ holoShader", () => {
   it("loads recipes.json with the publisher finish set", () => {
-    const recipes = JSON.parse(
-      readFileSync(RECIPES_PATH, "utf8"),
-    ) as LorcanaWebRecipesFile;
+    const recipes = readJsonFile<LorcanaWebRecipesFile>(RECIPES_PATH);
     expect(recipes.finishMap.Lava).toBe("lava");
     expect(recipes.finishMap.Tinsel).toBe("tinsel");
     expect(recipes.looks.lava).toBeTruthy();
@@ -62,14 +60,10 @@ describe("Lorcana recipes dump ↔ holoShader", () => {
   });
 
   it("keeps recipes.json in sync with the foil-inner fixture parser", () => {
-    const fixture = JSON.parse(readFileSync(FIXTURE_PATH, "utf8")) as Record<
-      string,
-      Record<string, string>
-    >;
+    const fixture =
+      readJsonFile<Record<string, Record<string, string>>>(FIXTURE_PATH);
     const fromFixture = recipesFromSelectorRules(fixture);
-    const onDisk = JSON.parse(
-      readFileSync(RECIPES_PATH, "utf8"),
-    ) as LorcanaWebRecipesFile;
+    const onDisk = readJsonFile<LorcanaWebRecipesFile>(RECIPES_PATH);
     expect(onDisk.finishMap).toEqual(fromFixture.finishMap);
     expect(Object.keys(onDisk.looks).sort()).toEqual(
       Object.keys(fromFixture.looks).sort(),

@@ -1,11 +1,4 @@
-import {
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  promises as fs,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { createReadStream, existsSync, promises as fs } from "node:fs";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -35,6 +28,7 @@ import {
 import { fileExists } from "@/lib/fs/fileExists";
 import { extractZipEntryToFile } from "@/providers/shared/zipArchive";
 import { packCacheDir } from "@/lib/packPaths";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 export type { LaunchBoxGameRecord };
 
 const DEFAULT_ZIP_URL = "https://gamesdb.launchbox-app.com/Metadata.zip";
@@ -96,9 +90,7 @@ type LaunchBoxBuildMeta = {
 function readBuildMeta(): LaunchBoxBuildMeta | null {
   try {
     if (!existsSync(buildMetaPath())) return null;
-    const parsed = JSON.parse(
-      readFileSync(buildMetaPath(), "utf8"),
-    ) as LaunchBoxBuildMeta;
+    const parsed = readJsonFile<LaunchBoxBuildMeta>(buildMetaPath());
     if (parsed?.version !== 1) return null;
     return parsed;
   } catch {
@@ -107,8 +99,7 @@ function readBuildMeta(): LaunchBoxBuildMeta | null {
 }
 
 function writeBuildMeta(meta: LaunchBoxBuildMeta): void {
-  mkdirSync(path.dirname(buildMetaPath()), { recursive: true });
-  writeFileSync(buildMetaPath(), `${JSON.stringify(meta, null, 2)}\n`, "utf8");
+  writeJsonFile(buildMetaPath(), meta);
 }
 
 /** Opt-in network fetch of Metadata.zip (env or build options). Default: off. */

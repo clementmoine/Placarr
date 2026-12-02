@@ -5,10 +5,11 @@
  * gap-fill path used to drop them. Persist fill rows so barcode price refresh
  * can serve USD without a second HTTP round-trip for Lorcast-only prints.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { dataRoot } from "@/lib/runtimeData";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type LorcastUsdPrices = {
   /** Market USD in cents. */
@@ -72,9 +73,7 @@ export function readLorcastFillPriceLedger(
     return { version: 1, updatedAt: new Date(0).toISOString(), byPrintKey: {} };
   }
   try {
-    const raw = JSON.parse(
-      readFileSync(ledgerPath, "utf8"),
-    ) as Partial<LorcastFillPriceLedger>;
+    const raw = readJsonFile<Partial<LorcastFillPriceLedger>>(ledgerPath);
     if (
       raw?.version !== 1 ||
       !raw.byPrintKey ||
@@ -114,8 +113,7 @@ export function writeLorcastFillPriceLedger(
     updatedAt: new Date().toISOString(),
     byPrintKey,
   };
-  mkdirSync(path.dirname(ledgerPath), { recursive: true });
-  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(ledgerPath, ledger);
   return ledger;
 }
 

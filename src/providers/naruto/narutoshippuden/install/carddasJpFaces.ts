@@ -17,6 +17,7 @@ import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 import { narutoShippudenCuratedDir } from "../assets";
 import { NARUTO_SHIPPUDEN_PACK_ID } from "../indexStore";
 import { shippudenPrintKey } from "../pipeline/ledgers";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type CarddasJpMakuFace = {
   number: string;
@@ -29,9 +30,9 @@ export function loadCarddasJpMakuFaces(
 ): CarddasJpMakuFace[] {
   const file = path.join(curatedRoot, "sources", "carddas-jp-maku-faces.json");
   if (!existsSync(file)) return [];
-  const raw = JSON.parse(readFileSync(file, "utf8")) as {
+  const raw = readJsonFile<{
     faces?: CarddasJpMakuFace[];
-  };
+  }>(file);
   return raw.faces ?? [];
 }
 

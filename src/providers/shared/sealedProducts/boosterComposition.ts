@@ -13,7 +13,7 @@
  *
  * Types / helpers purs (client-safe) : {@link ./packCompositionTypes}.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { packDataDir } from "@/lib/packPaths";
@@ -39,6 +39,7 @@ import type {
   BoosterCompositionProfile,
   RarityHitRate,
 } from "./packCompositionTypes";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export function curatedBoosterCompositionPath(packId: string): string {
   return path.join(packDataDir(packId), "curated", "booster-composition.json");
@@ -50,9 +51,7 @@ export function readBoosterCompositionFile(
   const file = curatedBoosterCompositionPath(packId);
   if (!existsSync(file)) return null;
   try {
-    const parsed = JSON.parse(
-      readFileSync(file, "utf8"),
-    ) as BoosterCompositionFile;
+    const parsed = readJsonFile<BoosterCompositionFile>(file);
     if (parsed?.version !== 1 || !parsed.default?.rarityHits) return null;
     return parsed;
   } catch {

@@ -3,9 +3,10 @@
  * Digs stay curated; crawl ledgers live under `data/naruto/data-carddass/sources/`.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { narutoDataCarddassSourcePath } from "../pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /*
  * Lignes telles qu'écrites par les étapes Sync de chaque hôte (data/ seul,
@@ -65,7 +66,7 @@ type FacesLedger<Row> = { faces: Row[] };
 function loadSyncedFacesLedger<Row>(fileName: string): FacesLedger<Row> {
   const p = narutoDataCarddassSourcePath(fileName);
   if (!existsSync(p)) return { faces: [] };
-  return JSON.parse(readFileSync(p, "utf8")) as FacesLedger<Row>;
+  return readJsonFile<FacesLedger<Row>>(p);
 }
 
 const ebayLedger = loadSyncedFacesLedger<EbayFaceRow>("ebay.json");

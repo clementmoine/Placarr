@@ -16,6 +16,7 @@ import {
   circuitPersistencePath,
   setCircuitPersistenceRoot,
 } from "./circuitPersistence";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const MIN = 60_000;
 
@@ -39,10 +40,10 @@ describe("circuit breaker persistence", () => {
     recordCircuitFailure("cdn.example", now);
     const file = circuitPersistencePath("cdn.example");
     expect(file).toBeTruthy();
-    const raw = JSON.parse(readFileSync(file!, "utf8")) as {
+    const raw = readJsonFile<{
       until: string;
       openings: number;
-    };
+    }>(file!);
     expect(raw.openings).toBe(1);
     expect(Date.parse(raw.until)).toBe(now + 2 * MIN);
   });

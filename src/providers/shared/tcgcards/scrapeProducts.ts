@@ -58,6 +58,7 @@ import {
   type TcgCardsSiteId,
 } from "./sites";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const PAGE_TIMEOUT_MS = 60_000;
 const DEFAULT_DELAY_MS = 300;
@@ -160,7 +161,7 @@ function loadPackCardIndex(packId: string, lang: string): DbscardsIndex | null {
   const file = dbscardsIndexPath(packId, lang);
   if (!existsSync(file)) return null;
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     const entries = Array.isArray(raw)
       ? raw
       : ((raw as { cards?: DbscardsIndexEntry[] }).cards ?? []);
@@ -402,16 +403,8 @@ export async function scrapeDbscardsProducts(opts: {
       "Accessoires exclus.",
   };
 
-  writeFileSync(
-    path.join(dir, "listings.json"),
-    `${JSON.stringify({ meta, products: listings }, null, 2)}\n`,
-    "utf8",
-  );
-  writeFileSync(
-    path.join(dir, "products.json"),
-    `${JSON.stringify({ meta, products }, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(dir, "listings.json"), { meta, products: listings });
+  writeJsonFile(path.join(dir, "products.json"), { meta, products });
   writeReadme(dir, opts.packId);
   /*
     Les logos de set se rafraîchissent avant l'ingest scellé, et **le pack sait

@@ -10,6 +10,7 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { retry } from "@/lib/http/retry";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type WebFoilAsset = { name: string; url: string };
 
@@ -95,9 +96,5 @@ export function writeWebFoilSourceLedger(
   payload: Record<string, unknown>,
 ): void {
   fs.mkdirSync(logsDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(logsDir, fileName),
-    `${JSON.stringify(sortDeep(payload), null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(logsDir, fileName), sortDeep(payload));
 }

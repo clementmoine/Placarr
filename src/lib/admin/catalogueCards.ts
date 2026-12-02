@@ -71,6 +71,7 @@ import {
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { resolveCatalogueLocalArtUrl } from "@/providers/shared/cardCatalogue/localCatalogueFace";
 import { resolvePrintScopedCatalogueFace } from "@/providers/shared/cardCatalogue/resolvePrintScopedFace";
+import { printCardFolder } from "@/core/identify/printKey";
 export { isNarutoJapaneseVolumeSet };
 /** @deprecated Prefer {@link cataloguePackHooks}.matchesPreferredLocaleAxis. */
 export { matchesNarutoPreferredLocaleAxis };
@@ -1520,10 +1521,6 @@ function needsFullCatalogueMaterialize(
   return Boolean(input.borrowedArtOnly);
 }
 
-function localPrintDiskCard(row: LocalPrintSearchRow): string {
-  return row.grouping ? `${row.number}-${row.grouping}` : row.number;
-}
-
 function localPrintRowToCatalogueCard(
   pack: CataloguePackId,
   row: LocalPrintSearchRow,
@@ -1534,7 +1531,7 @@ function localPrintRowToCatalogueCard(
   },
 ): CatalogueCardRow {
   const set = (row.setCode || row.cardType || "").trim() || "—";
-  const diskCard = localPrintDiskCard(row);
+  const diskCard = printCardFolder(row.number, row.grouping);
   const bestFaceAcrossLocales = opts?.bestFaceAcrossLocales === true;
   const languageSpecific = bestFaceAcrossLocales
     ? isLocaleSpecificFace(opts?.localeSpecificFaces ?? null, set, diskCard)

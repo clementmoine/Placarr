@@ -9,7 +9,6 @@ import {
   existsSync,
   mkdirSync,
   utimesSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
@@ -58,6 +57,7 @@ import {
   keepStagedListingCards,
 } from "@/providers/shared/coleka/listingFetch";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const ledger = readNarutoCarddassSyncedSource("coleka-us-promos.json");
 
@@ -105,7 +105,7 @@ function loadDigTournamentNumbers(): Set<string> {
     "collection-naruto-youtube-2026-08-29.json",
   );
   try {
-    const dig = JSON.parse(readFileSync(filePath, "utf8")) as DigFile;
+    const dig = readJsonFile<DigFile>(filePath);
     const lists = dig.promos?.lists;
     cached = new Set(
       [
@@ -204,9 +204,7 @@ export function loadAttestedPromos(
 ): AttestedPromoRow[] {
   if (!existsSync(filePath)) return [];
   try {
-    const raw = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as AttestedPromosFile;
+    const raw = readJsonFile<AttestedPromosFile>(filePath);
     const rows = raw.promos ?? [];
     return rows.filter(
       (row) =>
@@ -393,9 +391,7 @@ export function loadS1FrPrerelease(
 ): S1FrPrereleaseRow[] {
   if (!existsSync(filePath)) return [];
   try {
-    const raw = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as S1FrPrereleaseFile;
+    const raw = readJsonFile<S1FrPrereleaseFile>(filePath);
     return (raw.cards ?? []).filter(
       (row) =>
         typeof row?.number === "string" &&
@@ -709,7 +705,7 @@ function readColekaUsPromoLedgerJson(packDir?: string): ColekaUsPromoCard[] {
   const file = colekaUsPromoLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter(isColekaUsPromoCard);
   } catch {
@@ -733,21 +729,13 @@ function syncColekaUsPromoLedger(
   mkdirSync(path.join(root, NARUTO_STAGING_COLEKA_US_PROMOS), {
     recursive: true,
   });
-  writeFileSync(
-    colekaUsPromoLedgerPath(root),
-    `${JSON.stringify(
-      {
-        source: `${COLEKA_ORIGIN}${COLEKA_US_PROMO_LISTING_PATH}`,
-        set: COLEKA_US_PROMO_SET,
-        lang: COLEKA_US_PROMO_LANG,
-        capturedAt: new Date().toISOString(),
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(colekaUsPromoLedgerPath(root), {
+    source: `${COLEKA_ORIGIN}${COLEKA_US_PROMO_LISTING_PATH}`,
+    set: COLEKA_US_PROMO_SET,
+    lang: COLEKA_US_PROMO_LANG,
+    capturedAt: new Date().toISOString(),
+    cards,
+  });
 }
 
 async function downloadBytes(
@@ -902,21 +890,13 @@ export async function scrapeNarutoColekaUsPromoCards(
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
   console.log(`── Coleka US promos listing : ${cards.length} singles`);
 
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: `${COLEKA_ORIGIN}${COLEKA_US_PROMO_LISTING_PATH}`,
-        set: COLEKA_US_PROMO_SET,
-        lang: COLEKA_US_PROMO_LANG,
-        capturedAt: new Date().toISOString(),
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: `${COLEKA_ORIGIN}${COLEKA_US_PROMO_LISTING_PATH}`,
+    set: COLEKA_US_PROMO_SET,
+    lang: COLEKA_US_PROMO_LANG,
+    capturedAt: new Date().toISOString(),
+    cards,
+  });
 
   if (options.cdxOnly) return;
 
@@ -1009,12 +989,9 @@ function loadPairs(): Map<string, string> {
   if (cache) return cache;
   const map = new Map<string, string>();
   try {
-    const file = JSON.parse(
-      readFileSync(
-        path.join(narutoCuratedSourcesDir(), "attested-pairs.json"),
-        "utf8",
-      ),
-    ) as PairsFile;
+    const file = readJsonFile<PairsFile>(
+      path.join(narutoCuratedSourcesDir(), "attested-pairs.json"),
+    );
     for (const row of file.pairs ?? []) {
       const a = diskId(row.a);
       const b = diskId(row.b);

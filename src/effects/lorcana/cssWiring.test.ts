@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -16,6 +15,7 @@ import {
   resolveCssRecipe,
 } from "./cssRecipes";
 import { parseMaterialName } from "./resolveMaterial";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * Every dumped Unity leaf must hit its publisher CSS look when the playroom
@@ -28,10 +28,7 @@ import { parseMaterialName } from "./resolveMaterial";
 const MANIFEST = path.join(process.cwd(), "data/lorcana/foil/manifest.json");
 
 function dumpedMaterialNames(): string[] {
-  const raw = JSON.parse(readFileSync(MANIFEST, "utf8")) as Record<
-    string,
-    unknown
-  >;
+  const raw = readJsonFile<Record<string, unknown>>(MANIFEST);
   return Object.keys(raw).sort();
 }
 

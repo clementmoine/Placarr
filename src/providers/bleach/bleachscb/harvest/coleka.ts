@@ -1,7 +1,7 @@
 /**
  * Harvest Coleka Bleach Serie 1 FR (`_r37171`) → curated ledger + face install.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
@@ -23,6 +23,7 @@ import {
   type ColekaBleachCard,
 } from "../parse/coleka";
 import { bleachScbPrintKey } from "../printKey";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const STAGING_FOLDER = "coleka";
 const LEDGER_FILE = "coleka-bleach-s1.json";
@@ -47,7 +48,7 @@ export function colekaBleachStagingDir(): string {
 export function readColekaBleachLedger(): ColekaBleachLedger | null {
   const p = colekaBleachLedgerPath();
   if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8")) as ColekaBleachLedger;
+  return readJsonFile<ColekaBleachLedger>(p);
 }
 
 function mergeByPrinted(...lists: ColekaBleachCard[][]): ColekaBleachCard[] {
@@ -88,7 +89,7 @@ export async function harvestColekaBleachS1(
     listedCount: cards.length,
     cards,
   };
-  writeFileSync(outPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, ledger);
   return { cards, outPath };
 }
 

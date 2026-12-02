@@ -1,24 +1,21 @@
 /**
  * Install DBH ledger into local prints index + optional face download.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { packCardDir } from "@/lib/packPaths";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 
 import { DBH_PACK_ID, dbhSyncedSourcePath } from "../pack";
 import { dbhPrintKey } from "../printKey";
 import type { DbhCard } from "../scrape/cardlist";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function loadLedger(): DbhCard[] {
   const p = dbhSyncedSourcePath("carddass-dbh.json");
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as { cards?: DbhCard[] };
+  const raw = readJsonFile<{ cards?: DbhCard[] }>(p);
   return raw.cards ?? [];
 }
 
@@ -27,9 +24,7 @@ export async function installDbhFromLedger(
   opts: { downloadFaces?: boolean; faceLimit?: number } = {},
 ): Promise<{ prints: number; titles: number; faces: number }> {
   const cards = loadLedger();
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
   let faceAttempts = 0;
   const faceLimit = opts.faceLimit ?? Number.POSITIVE_INFINITY;
 
@@ -38,7 +33,7 @@ export async function installDbhFromLedger(
     if (!printKey) continue;
     const nameJa = (card.nameJa ?? "").trim();
     if (!nameJa) continue;
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode: card.set,
       number: card.number,
@@ -58,35 +53,20 @@ export async function installDbhFromLedger(
     if (faceAttempts >= faceLimit) continue;
     faceAttempts += 1;
 
-    const destDir = packCardDir(DBH_PACK_ID, {
-      set: card.set,
+    await batch.installFace({
+      printKey,
       lang: "ja",
-      card: card.number,
-    });
-    const installed = await installCardFace({
-      destDir,
+      destDir: packCardDir(DBH_PACK_ID, {
+        set: card.set,
+        lang: "ja",
+        card: card.number,
+      }),
       artName: "art.jpg",
       url: card.faceUrl,
       minBytes: 1_500,
       timeoutMs: 30_000,
     });
-    if (!installed) continue;
-    if (installed.downloaded) faces += 1;
-    assets.push({
-      printKey,
-      lang: "ja",
-      art: installed.art,
-      sourceUrl: card.faceUrl,
-    });
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
-  return { prints, titles, faces };
+  return batch.commit();
 }

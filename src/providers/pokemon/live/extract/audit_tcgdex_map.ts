@@ -1,17 +1,3 @@
-/**
- * Live-first audit: every stem in `cards.json` must be reachable from TCGdex
- * (or classified as non-catalogue). TCGdex-only sets without Live data are OK.
- *
- * Optional `--malie` cross-checks Malie.io TCGL export stems (SV+ME era today)
- * against our aliases + dump.
- *
- *   tsx scripts/pokemon/audit_tcgdex_map.ts
- *   tsx scripts/pokemon/audit_tcgdex_map.ts -- --fetch-sets
- *   tsx scripts/pokemon/audit_tcgdex_map.ts -- --fetch-sets --malie
- *   tsx scripts/pokemon/audit_tcgdex_map.ts -- --fetch-sets --write-reprint-meta
- */
-
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -30,6 +16,7 @@ import {
   liveSetToTcgdexSets,
   TCGDEX_TO_LIVE_SETS,
 } from "@/effects/pokemon/setAliases";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const CARDS_PATH = path.join(dataRoot(), "pokemon", "cards.json");
 const REPORT_PATH = path.join(
@@ -207,7 +194,7 @@ async function main() {
   if (writeReprintMeta && !fetchSets && !setsArg) {
     throw new Error("--write-reprint-meta requires --fetch-sets (or --sets)");
   }
-  const cards = JSON.parse(readFileSync(CARDS_PATH, "utf8")) as CardsFile;
+  const cards = readJsonFile<CardsFile>(CARDS_PATH);
   const liveBundles = loadLiveSets(cards);
   const liveStems = [...liveBundles.keys()].sort();
   const reverse = liveSetToTcgdexSets();
@@ -341,9 +328,7 @@ async function main() {
       .filter(Boolean)
       .join("; "),
   };
-
-  mkdirSync(path.dirname(REPORT_PATH), { recursive: true });
-  writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  writeJsonFile(REPORT_PATH, report);
 
   console.log(
     `Live dump coverage: ${mapped + nonCatalogue}/${liveStems.length} (${(

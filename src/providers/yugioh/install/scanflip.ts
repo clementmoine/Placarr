@@ -5,12 +5,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 import {
   harvestScanflipCards,
   scanflipFaceUrl,
@@ -29,6 +25,7 @@ import {
   parseYugiohPrintedCode,
   yugiohPrintKey,
 } from "../printKey";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Explorateur Yu-Gi-Oh! sur ScanFlip — spec passée au client partagé. */
 const SCANFLIP_EXPLORER: ScanflipExplorerSpec = {
@@ -73,24 +70,15 @@ export async function harvestYugiohScanflip(
     delayMs: 150,
   });
   const out = yugiohScanflipLedgerPath();
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(
-    out,
-    `${JSON.stringify(
-      {
-        source: "scanflip.fr/fr/yugioh/cards",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        totalCount,
-        count: cards.length,
-        note: "FR TCG prints via ScanFlip telefunc. Original EN/JA not invented.",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(out, {
+    source: "scanflip.fr/fr/yugioh/cards",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    totalCount,
+    count: cards.length,
+    note: "FR TCG prints via ScanFlip telefunc. Original EN/JA not invented.",
+    cards,
+  });
   return { cards: cards.length, path: out, totalCount };
 }
 
@@ -101,9 +89,9 @@ function loadLedger(): ScanflipCardRow[] {
   ]) {
     if (!existsSync(p)) continue;
     try {
-      const raw = JSON.parse(readFileSync(p, "utf8")) as {
+      const raw = readJsonFile<{
         cards?: ScanflipCardRow[];
-      };
+      }>(p);
       const cards = raw.cards ?? [];
       if (p === legacyYugiohScanflipLedgerPath() && cards.length) {
         mkdirSync(path.dirname(yugiohScanflipLedgerPath()), {
@@ -148,9 +136,7 @@ export async function installYugiohScanflip(
   let cards = loadLedger();
   if (opts.limit && opts.limit > 0) cards = cards.slice(0, opts.limit);
 
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
 
   for (const card of cards) {
     const parsed = parseYugiohPrintedCode(card.code);
@@ -162,7 +148,7 @@ export async function installYugiohScanflip(
       ? `${card.name.trim()} — ${card.version.trim()}`
       : card.name.trim();
 
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode: parsed.set,
       number: parsed.number,
@@ -186,32 +172,18 @@ export async function installYugiohScanflip(
       card: parsed.number,
     });
     const artName = "art.scanflip.webp";
-    const installed = await installCardFace({
+    await batch.installFace({
+      printKey,
+      lang: "fr",
       destDir,
       artName,
       url: faceUrl,
       webpQuality: 85,
       referer: SCANFLIP_REFERER,
     });
-    if (!installed) continue;
-    if (installed.downloaded) faces += 1;
-    assets.push({
-      printKey,
-      lang: "fr",
-      art: installed.art,
-      sourceUrl: faceUrl,
-    });
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
-  return { prints, titles, faces };
+  return batch.commit();
 }
 
 /**

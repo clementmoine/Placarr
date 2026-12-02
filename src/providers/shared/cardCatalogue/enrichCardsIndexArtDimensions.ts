@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import { readFileRawImageDimensions } from "@/core/enrich/media/imageMetrics";
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { isCardsIndexV1 } from "@/effects/cardsIndex";
 import { packCardDir } from "@/lib/packPaths";
 import {
@@ -40,7 +40,7 @@ export async function enrichCardsIndexArtDimensions(
     let printLandscape = false;
     let probedThis = 0;
     const grouping = parsePrintKey(printKey)?.grouping?.trim().toLowerCase();
-    const diskCard = grouping ? `${entry.card}-${grouping}` : entry.card;
+    const diskCard = printCardFolder(entry.card, grouping);
     for (const [lang, slot] of Object.entries(entry.langs)) {
       const art = slot.art?.trim();
       if (!art) continue;

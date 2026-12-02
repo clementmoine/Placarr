@@ -24,6 +24,7 @@ import type {
 
 import { ONEPIECE_PACK_ID } from "./pack";
 import { formatOnepieceReference, onepiecePrintKey } from "./printIdentity";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SOURCE_ID = "don-cardlist";
 const SOURCE_URL = "https://www.onepiece-cardgame.com/pdf/don-cardlist.pdf";
@@ -59,7 +60,7 @@ export function loadDonCardlistLedger(
   const ledgerPath = path.join(root, "ledger.json");
   if (!existsSync(ledgerPath)) return null;
   try {
-    const raw = JSON.parse(readFileSync(ledgerPath, "utf8")) as unknown;
+    const raw = readJsonFile(ledgerPath);
     if (!raw || typeof raw !== "object") return null;
     const cards = (raw as { cards?: unknown }).cards;
     if (!Array.isArray(cards)) return null;

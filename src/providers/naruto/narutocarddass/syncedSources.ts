@@ -2,13 +2,14 @@
  * Synced Carddass ledgers under `data/naruto/carddass/sources/`.
  * Digs / attested maps stay in `curated/sources/` (static import OK).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { definePackSyncedSources } from "@/providers/shared/syncedSources";
 
 import { NARUTO_PACK_ID } from "./packs";
 import type { NarutoCarddassSyncedLedgers } from "./syncedSourceTypes";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const cache = new Map<string, unknown>();
 const synced = definePackSyncedSources(NARUTO_PACK_ID);
@@ -57,7 +58,7 @@ export function readNarutoCarddassSyncedSource(fileName: string): unknown {
   if (!existsSync(p)) {
     throw new Error(`missing synced Carddass source: ${fileName} (${p})`);
   }
-  const data: unknown = JSON.parse(readFileSync(p, "utf8"));
+  const data: unknown = readJsonFile(p);
   cache.set(fileName, data);
   return data;
 }

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -9,6 +9,7 @@ import {
   readLorcastSetNameMap,
   writeLorcastSetsLedger,
 } from "./setsLedger";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("lorcast sets ledger", () => {
   it("persists code → name and reads them back uppercased", () => {
@@ -28,9 +29,9 @@ describe("lorcast sets ledger", () => {
     expect(map.get("DIS")).toBe("EPCOT Festival of the Arts");
     expect(map.get("PD1")).toBe("PD1");
     expect(map.has("X")).toBe(false);
-    const raw = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
+    const raw = readJsonFile<{
       version: number;
-    };
+    }>(ledgerPath);
     expect(raw.version).toBe(1);
   });
 });

@@ -17,6 +17,7 @@ import {
   packStagingDir,
   repoRoot,
 } from "@/providers/shared/foilPaths";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("unity full extract (Node)", () => {
   it("buildKeyedCards_merges_std_and_ph", () => {
@@ -62,7 +63,7 @@ describe("unity full extract (Node)", () => {
     if (!existsSync(bundle) || !existsSync(diskPath)) return;
 
     const node = buildMaterialSheetsFromBytes(readFileSync(bundle)).sheets;
-    const disk = JSON.parse(readFileSync(diskPath, "utf8")) as typeof node;
+    const disk = readJsonFile<typeof node>(diskPath);
 
     // Sample leaves that exist on both Node extract and disk (FlatSilver_CC is
     // a MAT alias, not a dumped sheet key — use FlatSilver instead).
@@ -84,7 +85,7 @@ describe("unity full extract (Node)", () => {
     if (!existsSync(apk) || !existsSync(diskPath) || !existsSync(uvPath))
       return;
 
-    const uv = loadUvRectFromJson(JSON.parse(readFileSync(uvPath, "utf8")));
+    const uv = loadUvRectFromJson(readJsonFile(uvPath));
     const decoded = await cardBackRgbaFromApk(apk, uv);
     expect(decoded).toBeTruthy();
 

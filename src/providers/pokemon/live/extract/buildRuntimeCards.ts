@@ -3,7 +3,7 @@
  * Mirrors ``build_keyed_cards`` / ``write_runtime_cards`` in ``extract.py``.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -13,6 +13,7 @@ import {
 import { foilPackDir, packDataDir } from "@/providers/shared/foilPaths";
 
 import type { MaterialManifestRow } from "@/providers/pokemon/live/extract/extractCardTextures";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type KeyedCardVariant = {
   foil: string;
@@ -52,7 +53,7 @@ export function readRuntimeCards(repo: string): KeyedCards {
   const dest = path.join(packDataDir(repo, "pokemon"), "cards.json");
   if (!existsSync(dest)) return {};
   try {
-    const parsed = JSON.parse(readFileSync(dest, "utf8")) as KeyedCards;
+    const parsed = readJsonFile<KeyedCards>(dest);
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
@@ -81,7 +82,7 @@ export function writeRuntimeCards(
   const dest = path.join(packDataDir(repo, "pokemon"), "cards.json");
   mkdirSync(path.dirname(dest), { recursive: true });
   const keyed = mergeKeyedCards(readRuntimeCards(repo), buildKeyedCards(rows));
-  writeFileSync(dest, `${JSON.stringify(keyed, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, keyed);
   return dest;
 }
 
@@ -90,11 +91,6 @@ export function writeFoilManifestDump(
   rows: MaterialManifestRow[],
 ): string {
   const dest = path.join(foilPackDir(repo, "pokemon"), "cards.json");
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(
-    dest,
-    `${JSON.stringify({ cards: rows, count: rows.length }, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(dest, { cards: rows, count: rows.length });
   return dest;
 }

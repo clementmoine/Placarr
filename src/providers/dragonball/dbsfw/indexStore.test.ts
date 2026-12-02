@@ -1,13 +1,14 @@
 /**
  * Fusion World cards-index export — multi-lang + sibling titles.
  */
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
 import { exportDbsFwCardsIndexJson } from "./indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("exportDbsFwCardsIndexJson", () => {
   const dirs: string[] = [];
@@ -42,7 +43,7 @@ describe("exportDbsFwCardsIndexJson", () => {
       ],
       out,
     );
-    const json = JSON.parse(readFileSync(out, "utf8")) as {
+    const json = readJsonFile<{
       cards: Record<
         string,
         {
@@ -52,7 +53,7 @@ describe("exportDbsFwCardsIndexJson", () => {
           >;
         }
       >;
-    };
+    }>(out);
     const entry = json.cards["dbsfw:fb01-001"];
     expect(entry?.langs.en?.name).toBe("Son Goku");
     expect(entry?.langs.en?.artUrl).toContain("en.webp");

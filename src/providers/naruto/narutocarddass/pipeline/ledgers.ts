@@ -3,7 +3,7 @@
  * Merged from: mergeAttestedLedgers.ts
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { parsePrintKey } from "@/core/identify/printKey";
 import { dataRoot } from "@/lib/runtimeData";
@@ -62,6 +62,7 @@ import {
   narutoCarddassSourcePath,
   readNarutoCarddassSyncedSource,
 } from "../syncedSources";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const itArchiveRarities = readNarutoCarddassSyncedSource(
   "cardgameclub-it-archive-rarities.json",
@@ -272,7 +273,7 @@ export function loadChecklistFrNames(
   const out = new Map<string, string>();
   if (!existsSync(filePath)) return out;
   try {
-    const raw = JSON.parse(readFileSync(filePath, "utf8")) as ChecklistFile;
+    const raw = readJsonFile<ChecklistFile>(filePath);
     for (const body of Object.values(raw.sets ?? {})) {
       for (const [id, name] of Object.entries(body.names ?? {})) {
         const trimmed = name.trim();

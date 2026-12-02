@@ -9,13 +9,7 @@
  * → installée sous `data/<pack>/curated/products-contents.json` au refresh.
  * Legacy : `sealed-contents.json` (même schéma).
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packDataDir } from "@/lib/packPaths";
@@ -36,6 +30,7 @@ import type {
 } from "./indexFormat";
 import { sealedProductKey } from "./indexFormat";
 import type { SealedKind } from "./kinds";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Une ligne de contenu garanti (playset + finish optionnel). */
 export type CuratedGuaranteedPrint = {
@@ -191,9 +186,7 @@ export function readCuratedSealedContents(
   for (const file of candidates) {
     if (!existsSync(file)) continue;
     try {
-      const parsed = JSON.parse(
-        readFileSync(file, "utf8"),
-      ) as CuratedSealedContentsFile;
+      const parsed = readJsonFile<CuratedSealedContentsFile>(file);
       if (parsed?.version !== 1 || typeof parsed.skus !== "object") continue;
       return parsed;
     } catch {

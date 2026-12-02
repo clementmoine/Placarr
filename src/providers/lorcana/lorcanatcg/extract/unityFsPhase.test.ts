@@ -30,6 +30,7 @@ import { buildLorcanaManifest } from "@/providers/lorcana/lorcanatcg/extract/mat
 import { dumpLorcanaCardBack } from "@/providers/lorcana/lorcanatcg/extract/textures";
 import { LORCANA_UNITY_REVISION } from "@/providers/lorcana/lorcanatcg/extract/unityRevision";
 import { foilPackDir, repoRoot } from "@/providers/shared/foilPaths";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const UNITY_BUNDLE_NAMES = ["data.unity3d", "datapack.unity3d"] as const;
 
@@ -129,10 +130,7 @@ describe("lorcana unity extract (Node)", () => {
         tmpShaders,
       );
 
-      const disk = JSON.parse(readFileSync(diskManifest, "utf8")) as Record<
-        string,
-        unknown
-      >;
+      const disk = readJsonFile<Record<string, unknown>>(diskManifest);
       expect(Object.keys(manifest).sort()).toEqual(Object.keys(disk).sort());
     } finally {
       rmSync(tmpShaders, { recursive: true, force: true });

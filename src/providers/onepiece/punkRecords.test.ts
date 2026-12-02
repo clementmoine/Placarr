@@ -1,7 +1,7 @@
 /**
  * punk-records harvest revalidation (no live GitHub — mocked httpGet).
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -14,6 +14,7 @@ vi.mock("@/lib/http/httpClient", () => ({
 import { httpGet } from "@/lib/http/httpClient";
 
 import { harvestPunkRecords, PUNK_RECORDS_LOCALES } from "./punkRecords";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const mockedGet = vi.mocked(httpGet);
 
@@ -99,9 +100,9 @@ describe("harvestPunkRecords", () => {
     expect(result.ok).toBe(PUNK_RECORDS_LOCALES.length);
     expect(result.skip).toBe(0);
     expect(result.cards).toBe(PUNK_RECORDS_LOCALES.length * 2);
-    const fr = JSON.parse(
-      readFileSync(path.join(staging, "fr.cards_by_id.json"), "utf8"),
-    ) as Record<string, unknown>;
+    const fr = readJsonFile<Record<string, unknown>>(
+      path.join(staging, "fr.cards_by_id.json"),
+    );
     expect(Object.keys(fr)).toContain("OP01-002");
   });
 });

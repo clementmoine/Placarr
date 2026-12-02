@@ -1,14 +1,9 @@
-import {
-  existsSync,
-  readFileSync,
-  copyFileSync,
-  mkdirSync,
-  readdirSync,
-} from "node:fs";
+import { existsSync, copyFileSync, mkdirSync, readdirSync } from "node:fs";
 import type { DbscardsIndexEntry } from "@/providers/shared/tcgcards/list";
 import path from "node:path";
 import { writeLosslessWebpFile } from "@/lib/media/losslessWebp";
 import { curatedDestStale } from "@/providers/shared/curatedCardsInstall";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export function existingHostArt(cardDir: string, host: string): string | null {
   if (!existsSync(cardDir)) return null;
@@ -44,7 +39,7 @@ export function isSafeSegment(name: string): boolean {
 export function loadCardsIndex(file: string): DbscardsIndexEntry[] {
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     return Array.isArray(raw) ? (raw as DbscardsIndexEntry[]) : [];
   } catch {
     return [];

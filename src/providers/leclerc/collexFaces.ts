@@ -33,6 +33,7 @@ import { leclercSourcePath, leclercSyncedSourcePath } from "./curatedPaths";
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import { foldDiacritics } from "@/lib/text/fold";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const COLLEX_LECLERC_SOURCE_ID = "collex";
 const LANG = "fr";
@@ -175,8 +176,7 @@ export async function harvestCollexLeclercFaces(
   };
   const ledgerPath =
     opts.ledgerPath ?? leclercSyncedSourcePath(ledgerFileName(setCode));
-  mkdirSync(path.dirname(ledgerPath), { recursive: true });
-  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
+  writeJsonFile(ledgerPath, ledger);
 
   mkdirSync(staging, { recursive: true });
   let downloaded = 0;
@@ -259,9 +259,7 @@ export async function installCollexLeclercFaces(
   if (!existsSync(ledgerPath) || !staging) {
     return { faces: 0, kept: 0, unmatched: [] };
   }
-  const ledger = JSON.parse(
-    readFileSync(ledgerPath, "utf8"),
-  ) as CollexLeclercLedger;
+  const ledger = readJsonFile<CollexLeclercLedger>(ledgerPath);
   const rows = index.listRowsForLanguage(LANG);
   const cardDir =
     opts.cardDir ??

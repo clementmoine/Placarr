@@ -31,6 +31,7 @@ import {
   NARUTO_RANKS_PACK_ID,
   narutoRanksCuratedDir,
 } from "./pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const LEDGER_FILE = "panini-eu-products.json";
 
@@ -59,9 +60,7 @@ export function paniniEuProductsPath(): string {
 }
 
 export function readPaniniEuProductsLedger(): PaniniEuProductsLedger {
-  return JSON.parse(
-    readFileSync(paniniEuProductsPath(), "utf8"),
-  ) as PaniniEuProductsLedger;
+  return readJsonFile<PaniniEuProductsLedger>(paniniEuProductsPath());
 }
 
 /** Hôte du packshot (`art.paninimania.jpg` → `paninimania`), pour le nom stocké. */

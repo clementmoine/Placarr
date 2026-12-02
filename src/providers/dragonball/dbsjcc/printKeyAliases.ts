@@ -2,12 +2,13 @@
  * Legacy printKey → canonical after art-letter / print_sets dedupe.
  * Sourced from pack_documents or curated ledger written by dedupePrintSets.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { packCatalogDb } from "@/lib/packPaths";
 
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "./pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 let cache: Map<string, string> | null = null;
 
@@ -44,9 +45,9 @@ function loadFromCurated(): Map<string, string> | null {
   const file = dbsJccSyncedSourcePath("print-key-aliases.json");
   if (!existsSync(file)) return null;
   try {
-    const payload = JSON.parse(readFileSync(file, "utf8")) as {
+    const payload = readJsonFile<{
       aliases?: Record<string, string>;
-    };
+    }>(file);
     return new Map(
       Object.entries(payload.aliases ?? {}).map(([from, to]) => [
         from.toLowerCase(),

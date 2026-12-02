@@ -4,7 +4,7 @@
  * Language is never part of the printKey — every paper lang Scryfall ships
  * lands as titles + artUrl on the same `mtg:{set}-{collector}` identity.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { buildPrintKey } from "@/core/identify/printKey";
@@ -19,6 +19,7 @@ import {
   scryfallFrontName,
   type ScryfallCard,
 } from "./scryfallBulk";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type MtgFinishesMap = Record<string, string[]>;
 export type { MtgArtUrlMap };
@@ -66,7 +67,7 @@ export function loadMtgFinishesMap(): MtgFinishesMap {
   const p = finishesPath();
   if (!existsSync(p)) return {};
   try {
-    return JSON.parse(readFileSync(p, "utf8")) as MtgFinishesMap;
+    return readJsonFile<MtgFinishesMap>(p);
   } catch {
     return {};
   }
@@ -221,8 +222,8 @@ export async function seedMtgFromScryfallBulk(
 
   const finDir = path.dirname(finishesPath());
   mkdirSync(finDir, { recursive: true });
-  writeFileSync(finishesPath(), JSON.stringify(finishes, null, 2) + "\n");
-  writeFileSync(artUrlsPath(), JSON.stringify(artByKey, null, 2) + "\n");
+  writeJsonFile(finishesPath(), finishes);
+  writeJsonFile(artUrlsPath(), artByKey);
 
   let artUrlCount = 0;
   for (const byLang of Object.values(artByKey)) {
@@ -245,7 +246,7 @@ export async function seedMtgFromScryfallBulk(
 export function applyMtgScryfallArtUrls(): { patched: number } {
   if (!existsSync(artUrlsPath())) return { patched: 0 };
   try {
-    const map = JSON.parse(readFileSync(artUrlsPath(), "utf8")) as MtgArtUrlMap;
+    const map = readJsonFile<MtgArtUrlMap>(artUrlsPath());
     let patched = 0;
     for (const byLang of Object.values(map)) {
       patched += Object.keys(byLang).length;

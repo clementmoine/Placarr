@@ -5,7 +5,7 @@
  * priorité, sinon `products-index.json`. La graine git
  * (`curated/products-contents.json`) reste mergée à chaque load.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { packCatalogDb, packProductsIndexPath } from "@/lib/packPaths";
@@ -28,6 +28,7 @@ import {
   loadProductsIndexFromSqlite,
   writeProductsIndexToSqlite,
 } from "./productsSqlite";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type PersistSealedProductsIndexOpts = {
   /** Déjà mergé (évite un double merge si l'appelant a préparé l'index). */
@@ -74,7 +75,7 @@ function readProductsIndexJson(packId: string): ProductsIndexV1 | null {
   const file = packProductsIndexPath(packId);
   if (!existsSync(file)) return null;
   try {
-    const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
+    const raw: unknown = readJsonFile(file);
     return isProductsIndexV1(raw) ? raw : null;
   } catch {
     return null;
@@ -234,8 +235,7 @@ export function persistSealedProductsIndex(
   writeProductsIndexToSqlite(packId, index, { dbPath });
   const file = opts.file ?? packProductsIndexPath(packId);
   if (opts.writeJsonProjection || opts.file) {
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(index, null, 2)}\n`, "utf8");
+    writeJsonFile(file, index);
   }
   return { file: dbPath ?? packCatalogDb(packId), index };
 }

@@ -2,7 +2,7 @@
  * Bleach SCB curated proofs → openable citations (carddass.fr S1 starters).
  * Never invents hubs — only Wayback deep links already staged under curated/.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -13,6 +13,7 @@ import type { LocalPrintSearchRow } from "@/providers/shared/cardCatalogue/local
 import type { MetadataFact } from "@/types/metadataProvider";
 
 import { bleachScbCuratedDir } from "../pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type CdxRow = {
   timestamp?: string;
@@ -73,7 +74,7 @@ export function bleachScbS1CatalogueCitationUrl(): string | null {
       s1CatalogueUrlCache = null;
       return null;
     }
-    const rows = JSON.parse(readFileSync(cdxPath(), "utf8")) as CdxRow[];
+    const rows = readJsonFile<CdxRow[]>(cdxPath());
     const hit = rows.find(
       (row) =>
         typeof row.original === "string" &&
@@ -114,9 +115,7 @@ function loadInsertByPrintKey(): Map<string, { label: string; value: string }> {
       insertByPrintKeyCache = map;
       return map;
     }
-    const raw = JSON.parse(
-      readFileSync(productsContentsPath(), "utf8"),
-    ) as ProductsContentsFile;
+    const raw = readJsonFile<ProductsContentsFile>(productsContentsPath());
     const starters: Array<{ slug: string; value: string }> = [
       {
         slug: "starter-compagnons",

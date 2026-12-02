@@ -23,6 +23,7 @@ import {
 } from "@/lib/foilMetaLoad";
 import { packShadersDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 function absPath(relativeUnderData: string): string {
   return path.join(dataRoot(), ...relativeUnderData.split("/").filter(Boolean));
@@ -32,7 +33,7 @@ installFoilMetaFileReader((relativeUnderData, fallback) => {
   const filePath = absPath(relativeUnderData);
   if (!fs.existsSync(filePath)) return fallback;
   try {
-    return JSON.parse(fs.readFileSync(filePath, "utf8")) as typeof fallback;
+    return readJsonFile<typeof fallback>(filePath);
   } catch {
     return fallback;
   }
@@ -40,8 +41,7 @@ installFoilMetaFileReader((relativeUnderData, fallback) => {
 
 installFoilMetaFileWriter((relativeUnderData, value) => {
   const filePath = absPath(relativeUnderData);
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  writeJsonFile(filePath, value);
 });
 
 installPokemonShaderStemScanner(() => {

@@ -15,19 +15,14 @@
  * sous `data/http/circuits/` — ce module reste le ledger **par pack** pour
  * les CLI (faces CDN, etc.) dont le cacheRoot n'est pas le data root global.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, unlinkSync } from "node:fs";
 import path from "node:path";
 
 import {
   circuitCooldownMs,
   type CircuitState,
 } from "@/lib/http/circuitBreaker";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Statuses that mean "slow down", never "not found". */
 export const SOFTBAN_STATUSES = new Set([403, 429, 503]);
@@ -62,7 +57,7 @@ export function readSoftbanState(
   const file = softbanStatePath(cacheRoot, name);
   if (!existsSync(file)) return null;
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as SoftbanState;
+    const raw = readJsonFile<SoftbanState>(file);
     if (!raw?.until) return null;
     return raw;
   } catch {
@@ -81,11 +76,7 @@ export function writeSoftbanState(
     writtenAt: new Date().toISOString(),
   };
   if (opts.openings != null) state.openings = opts.openings;
-  writeFileSync(
-    softbanStatePath(cacheRoot, opts.name),
-    `${JSON.stringify(state, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(softbanStatePath(cacheRoot, opts.name), state);
   return state;
 }
 

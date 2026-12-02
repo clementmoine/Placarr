@@ -1,20 +1,3 @@
-/**
- * Harvest the Fusion World card detail pages — the data the list page omits.
- *
- * The cardlist walk gives a number, a name and an image, and that is all the
- * catalogue held: **3 962 entrées FW, zéro rareté**. Each card also has a
- * detail page carrying rarity, type, colour, cost, power, traits and the full
- * skill text.
- *
- * Only distinct numbers are fetched: `ST01-001` and `ST01-001-p1` are the same
- * card with a different art, and share one detail page — 1 927 requests instead
- * of 3 962.
- *
- * Written to its own file rather than into `cards-index.json`: the index shape
- * is shared by every pack, and a Fusion World stat block has no business in
- * Lorcana's. Same call as the Naruto `facts-ja.json`.
- */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
@@ -28,6 +11,7 @@ import {
   type DbsFwCardDetail,
 } from "../parse/cardDetail";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const DBS_FW_PACK_ID = "dragonball/fw";
 export const DBS_FW_FACTS_FILE = "facts.json";
@@ -72,9 +56,7 @@ export function dbsFwFactsPath(root?: string): string {
 
 export function loadDbsFwFacts(root?: string): DbsFwFactsFile | null {
   try {
-    const raw = JSON.parse(
-      readFileSync(dbsFwFactsPath(root), "utf8"),
-    ) as DbsFwFactsFile;
+    const raw = readJsonFile<DbsFwFactsFile>(dbsFwFactsPath(root));
     return raw?.version === 1 && raw.cards ? raw : null;
   } catch {
     return null;
@@ -134,8 +116,7 @@ function writeFactsFile(
     count: Object.keys(cards).length,
     cards,
   };
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(dest, `${JSON.stringify(file, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, file);
   return file;
 }
 

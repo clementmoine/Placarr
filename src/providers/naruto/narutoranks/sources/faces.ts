@@ -91,6 +91,7 @@ import {
   type ImadokiSheet,
 } from "../parse/catalogues";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** eBay Browse API image fetch. */
 const UA_EBAY =
@@ -158,9 +159,9 @@ export function animeCollectionRanksLedgerPath(): string {
 }
 
 export function readAnimeCollectionRanksLedger(): AnimeCollectionRanksLedger {
-  return JSON.parse(
-    readFileSync(animeCollectionRanksLedgerPath(), "utf8"),
-  ) as AnimeCollectionRanksLedger;
+  return readJsonFile<AnimeCollectionRanksLedger>(
+    animeCollectionRanksLedgerPath(),
+  );
 }
 
 export function animeCollectionRanksStagingDir(): string {
@@ -366,22 +367,15 @@ export async function harvestAnimeCollectionRanksFaces(
     }
   }
 
-  writeFileSync(
-    animeCollectionRanksLedgerPath(),
-    `${JSON.stringify(
-      {
-        ...ledger,
-        ingest:
-          "archive complète ids=200 — fronts h3000 (fallback h400) + dos AJAX → art/back.animecollection.jpg",
-        faceUrlTemplate: faceUrlH400("{acId}"),
-        hdFaceUrlTemplate: faceUrlHd("{acId}"),
-        faces,
-        observed: new Date().toISOString().slice(0, 10),
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(animeCollectionRanksLedgerPath(), {
+    ...ledger,
+    ingest:
+      "archive complète ids=200 — fronts h3000 (fallback h400) + dos AJAX → art/back.animecollection.jpg",
+    faceUrlTemplate: faceUrlH400("{acId}"),
+    hdFaceUrlTemplate: faceUrlHd("{acId}"),
+    faces,
+    observed: new Date().toISOString().slice(0, 10),
+  });
 
   const staging = animeCollectionRanksStagingDir();
   mkdirSync(staging, { recursive: true });
@@ -565,9 +559,7 @@ export function colekaNinjaRanksLedgerPath(): string {
 }
 
 export function readColekaNinjaRanksLedger(): ColekaNinjaRanksLedger {
-  return JSON.parse(
-    readFileSync(colekaNinjaRanksLedgerPath(), "utf8"),
-  ) as ColekaNinjaRanksLedger;
+  return readJsonFile<ColekaNinjaRanksLedger>(colekaNinjaRanksLedgerPath());
 }
 
 export function colekaNinjaRanksRejectedFaceKey(row: {
@@ -1171,9 +1163,7 @@ export function ebayNinjaRanksLedgerPath(): string {
 }
 
 export function readEbayNinjaRanksLedger(): EbayNinjaRanksLedger {
-  return JSON.parse(
-    readFileSync(ebayNinjaRanksLedgerPath(), "utf8"),
-  ) as EbayNinjaRanksLedger;
+  return readJsonFile<EbayNinjaRanksLedger>(ebayNinjaRanksLedgerPath());
 }
 
 export function ebayNinjaRanksStagingDir(): string {
@@ -1216,10 +1206,9 @@ export async function syncEbayNinjaRanksFromBrowseApi(
       continue;
     }
     fetched += 1;
-    writeFileSync(
+    writeJsonFile(
       path.join(staging, `${row.stagingPrefix ?? row.legacyItemId}.json`),
-      JSON.stringify(item, null, 2),
-      "utf8",
+      item,
     );
     const prefix = row.stagingPrefix ?? row.legacyItemId;
     for (const [i, url] of item.imageUrls.entries()) {
@@ -1310,9 +1299,7 @@ export function inkworksProductsPath(): string {
 }
 
 export function readInkworksProductsLedger(): InkworksProductsLedger {
-  return JSON.parse(
-    readFileSync(inkworksProductsPath(), "utf8"),
-  ) as InkworksProductsLedger;
+  return readJsonFile<InkworksProductsLedger>(inkworksProductsPath());
 }
 
 export function inkworksStagingDir(): string {
@@ -1416,10 +1403,10 @@ export function readNinjaRanksReconstructedArt(
     RECONSTRUCTED_LEDGER,
   );
   if (!existsSync(ledgerPath)) return new Map();
-  const ledger = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
+  const ledger = readJsonFile<{
     lang: string;
     products: { slug: string; art: string }[];
-  };
+  }>(ledgerPath);
   const lang = ledger.lang?.trim().toLowerCase();
   const found = new Map<string, string>();
   for (const product of ledger.products) {
@@ -1592,9 +1579,7 @@ export function bloggerPackRipPath(): string {
 }
 
 export function readBloggerPackRipLedger(): BloggerPackRipLedger {
-  return JSON.parse(
-    readFileSync(bloggerPackRipPath(), "utf8"),
-  ) as BloggerPackRipLedger;
+  return readJsonFile<BloggerPackRipLedger>(bloggerPackRipPath());
 }
 
 export function bloggerPackRipStagingDir(): string {
@@ -2043,9 +2028,7 @@ export function readArcadeGameCardsLedger(): {
     vendorTitles: string[];
   }[];
 } {
-  return JSON.parse(
-    readFileSync(narutoRanksSourcePath(ARCADE_LEDGER_FILE), "utf8"),
-  );
+  return readJsonFile(narutoRanksSourcePath(ARCADE_LEDGER_FILE));
 }
 
 /** La checklist Inkworks sert de troisième signal : le nom doit tomber juste. */

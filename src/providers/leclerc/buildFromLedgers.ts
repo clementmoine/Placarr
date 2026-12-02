@@ -1,7 +1,7 @@
 /**
  * Catalogue Leclerc promo — checklists curated → `LocalPrintWrite` per opération.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
@@ -14,6 +14,7 @@ import {
   type LeclercFixeezLookupRow,
 } from "./parseColekaLeclerc";
 import { leclercPrintKey } from "./printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type LeclercChecklistCard = {
   number: string;
@@ -45,7 +46,7 @@ export function leclercChecklistPaths(): string[] {
 }
 
 export function readLeclercChecklist(file: string): LeclercChecklist {
-  return JSON.parse(readFileSync(file, "utf8")) as LeclercChecklist;
+  return readJsonFile<LeclercChecklist>(file);
 }
 
 export function readAllLeclercChecklists(): LeclercChecklist[] {

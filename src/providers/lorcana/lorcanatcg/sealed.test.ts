@@ -1,13 +1,9 @@
-/**
- * Regression: Illumineer's Quest structures attestées (Ravensburger / Mushu wiki).
- * Palace Heist = 50 scénario + 2×60 = 170 ; Hunny Rescue = 50+10+120+6+4 = 190.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { CuratedSealedContentsFile } from "@/providers/shared/sealedProducts/curatedContents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const curated = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -16,7 +12,7 @@ const curated = path.join(
 );
 
 function load(): CuratedSealedContentsFile {
-  return JSON.parse(readFileSync(curated, "utf8")) as CuratedSealedContentsFile;
+  return readJsonFile<CuratedSealedContentsFile>(curated);
 }
 
 describe("lorcana sealed products-contents (quest structures)", () => {

@@ -3,13 +3,7 @@
  *
  * `pnpm exec tsx src/providers/shared/sealedProducts/rebuildFromStaging.ts`
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +17,7 @@ import {
   printGameForPack,
   printKeyFromCollectorRef,
 } from "@/providers/shared/sealedProducts/ingest";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type Sku = {
   source: string;
@@ -102,8 +97,9 @@ function rebuildPack(
     console.log(packId, "no staging products.json");
     return;
   }
-  const raw = JSON.parse(readFileSync(productsPath, "utf8")) as
-    DbscardsProductPage[] | { products?: DbscardsProductPage[] };
+  const raw = readJsonFile<
+    DbscardsProductPage[] | { products?: DbscardsProductPage[] }
+  >(productsPath);
   const items: DbscardsProductPage[] = Array.isArray(raw)
     ? raw
     : Array.isArray(raw.products)

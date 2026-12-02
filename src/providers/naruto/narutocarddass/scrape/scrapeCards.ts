@@ -13,7 +13,7 @@ import path from "node:path";
 
 import { dataRoot } from "@/lib/runtimeData";
 import { httpGet } from "@/lib/http/httpClient";
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 
 import {
   loadNarutoCardsIndexFromSqlite,
@@ -21,45 +21,11 @@ import {
   type NarutoAssetRow,
   type NarutoPrintRow,
 } from "../indexStore";
-import { NARUTO_PACK_ID, NARUTO_LEGACY_EN_CCG_DISK } from "../identity";
 import {
-  buildLocaleSpecificFacesFromIndex,
-  writeLocaleSpecificFaces,
-} from "@/lib/admin/localeSpecificFaces";
-import type { CardsIndexV1 } from "@/effects/cardsIndex";
-import { hinokunianJaNames } from "./catalogues";
-import { nikitaFactsJaNames } from "./catalogues";
-import { loadSurugaResolvedJaNames } from "./marketplace";
-import {
-  loadMangaNewsTitleHitsFromCache,
-  titlesForPrints,
-} from "../sources/titles";
-import { materializeTinBoxPromos, TIN_BOX_PROMOS } from "../sealed";
-import {
-  belongsOnNarutoPromoChecklist,
-  mergeAttestedPromos,
-  mergeS1FrPrerelease,
-} from "../sources/promos";
-import {
-  keepsNarutoS6FrTitle,
-  mergeCarteSemaineIntoIndex,
-  writeCarteSemaineReport,
-} from "../sources/titles";
-import { applyOfficialNames, loadOfficialNames } from "../identity";
-import { mergeFoundCatalogueLedgers } from "../pipeline/ledgers";
-import { mergeColekaUsPromosIntoIndex } from "../sources/promos";
-import {
-  loadColekaRampageTornadoLedger,
-  loadColekaSagesLegacyLedger,
-  loadColekaStorm3Ledger,
-} from "./coleka";
-import { loadStorm3Ledger } from "./marketplace";
-import {
-  ensureNarutoChecklistLayout,
-  writeNarutoCompleteness,
-} from "../pipeline/coverage";
-import { ensureNarutoCuratedAssets } from "../install/curated";
-import {
+  NARUTO_PACK_ID,
+  NARUTO_LEGACY_EN_CCG_DISK,
+  applyOfficialNames,
+  loadOfficialNames,
   ALT_LINE_DISK_PREFIXES,
   isNarutoFamilyFolder,
   mintNarutoPrintKey,
@@ -70,7 +36,49 @@ import {
   narutoRetailDiskNumber,
   officialFrChecklistSetsForNumber,
   parseNarutoCollector,
+  appearanceSetsOf,
+  loadNarutoAppearancesFile,
+  mergeAppearanceValues,
+  primaryAppearanceSet,
+  type NarutoLangAppearances,
+  syncOfficialFrChecklistAppearances,
+  isNarutoJapaneseVolumeSet,
+  isNarutoLangPrinted,
+  preferNarutoAppearanceSet,
 } from "../identity";
+import {
+  buildLocaleSpecificFacesFromIndex,
+  writeLocaleSpecificFaces,
+} from "@/lib/admin/localeSpecificFaces";
+import type { CardsIndexV1 } from "@/effects/cardsIndex";
+import { hinokunianJaNames, nikitaFactsJaNames } from "./catalogues";
+import { loadSurugaResolvedJaNames, loadStorm3Ledger } from "./marketplace";
+import {
+  loadMangaNewsTitleHitsFromCache,
+  titlesForPrints,
+  keepsNarutoS6FrTitle,
+  mergeCarteSemaineIntoIndex,
+  writeCarteSemaineReport,
+  syncNarutoS6FrPrintedAppearances,
+} from "../sources/titles";
+import { materializeTinBoxPromos, TIN_BOX_PROMOS } from "../sealed";
+import {
+  belongsOnNarutoPromoChecklist,
+  mergeAttestedPromos,
+  mergeS1FrPrerelease,
+  mergeColekaUsPromosIntoIndex,
+} from "../sources/promos";
+import { mergeFoundCatalogueLedgers } from "../pipeline/ledgers";
+import {
+  loadColekaRampageTornadoLedger,
+  loadColekaSagesLegacyLedger,
+  loadColekaStorm3Ledger,
+} from "./coleka";
+import {
+  ensureNarutoChecklistLayout,
+  writeNarutoCompleteness,
+} from "../pipeline/coverage";
+import { ensureNarutoCuratedAssets } from "../install/curated";
 import { foldUnsourcedNarutoArt } from "../pipeline/audit";
 import {
   migrateNarutoCardLayout,
@@ -81,29 +89,15 @@ import {
   NARUTO_FACE_DECISION_FILE,
   narutoFaceSourceOf,
   parseNarutoFaceDecision,
-} from "../disk";
-import { promoteAllNarutoFaces, promoteNarutoFace } from "../disk";
-import {
+  promoteAllNarutoFaces,
+  promoteNarutoFace,
   narutoCardAbsDir,
   listNarutoCardDirs,
   narutoCardPathFromCollector,
+  isNarutoLangDir,
+  normalizeNarutoLang,
 } from "../disk";
 import { resolveNarutoDiskArtFilename } from "../diskArtAttachments";
-import {
-  appearanceSetsOf,
-  loadNarutoAppearancesFile,
-  mergeAppearanceValues,
-  primaryAppearanceSet,
-  type NarutoLangAppearances,
-} from "../identity";
-import { syncOfficialFrChecklistAppearances } from "../identity";
-import { syncNarutoS6FrPrintedAppearances } from "../sources/titles";
-import {
-  isNarutoJapaneseVolumeSet,
-  isNarutoLangPrinted,
-  preferNarutoAppearanceSet,
-} from "../identity";
-import { isNarutoLangDir, normalizeNarutoLang } from "../disk";
 import {
   medThumbRank,
   parseCarddassAssetPath,
@@ -112,13 +106,14 @@ import {
   faceArtRank,
   pickPreferredFaceArtFilename,
   type ParsedCarddassAsset,
+  cardTypeFromCollectorNumber,
 } from "../parse/bandai";
-import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { isNarutoFansetCollector } from "../parse/catalogues";
 import { relocateFansetCollectors } from "../sources/relocateFansetCollectors";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 
 import { runWithConcurrency } from "@/lib/async";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 const CDX_URL =
   "https://web.archive.org/cdx/search/cdx?url=www.carddass.fr/naruto/images/*&output=json&fl=timestamp,original,mimetype,statuscode&filter=statuscode:200&collapse=urlkey&limit=20000";
 
@@ -433,7 +428,7 @@ export function cdxSweepFromHitsLog(raw: unknown): CdxSweep | null {
 export function readCdxHitsLog(filePath: string): CdxSweep | null {
   if (!fs.existsSync(filePath)) return null;
   try {
-    return cdxSweepFromHitsLog(JSON.parse(fs.readFileSync(filePath, "utf8")));
+    return cdxSweepFromHitsLog(readJsonFile(filePath));
   } catch {
     return null;
   }
@@ -1069,9 +1064,7 @@ export function mapSiteMedThumbsOntoAssets(
     const setCodes = new Set<string>();
     for (const asset of targets) {
       const print = printByKey.get(asset.printKey)!;
-      const cardId = print.grouping
-        ? `${print.number}-${print.grouping}`
-        : print.number;
+      const cardId = printCardFolder(print.number, print.grouping);
       const next = narutoCardAbsDir(
         cardsDir,
         cardId,
@@ -1158,9 +1151,7 @@ export function mapSiteMedThumbsOntoAssets(
     }
     for (const asset of targets) {
       const print = printByKey.get(asset.printKey)!;
-      const cardId = print.grouping
-        ? `${print.number}-${print.grouping}`
-        : print.number;
+      const cardId = printCardFolder(print.number, print.grouping);
       const next = narutoCardAbsDir(
         cardsDir,
         cardId,
@@ -1569,29 +1560,22 @@ export async function scrapeNarutoCards(
   }
 
   if (sweep.source !== "cache" && sweep.source !== "unavailable") {
-    fs.writeFileSync(
-      hitsLog,
-      `${JSON.stringify(
-        {
-          cards: hits.map((h) => ({
-            printKey: h.parsed.printKey,
-            original: h.original,
-            timestamp: h.timestamp,
-            role: h.parsed.role,
-          })),
-          site: siteHits.map((h) => ({
-            relPath: h.relPath,
-            original: h.original,
-            timestamp: h.timestamp,
-            kind: h.kind,
-          })),
-          cdxRows: sweep.cdxRows,
-          imageRows: sweep.imageRows,
-        },
-        null,
-        2,
-      )}\n`,
-    );
+    writeJsonFile(hitsLog, {
+      cards: hits.map((h) => ({
+        printKey: h.parsed.printKey,
+        original: h.original,
+        timestamp: h.timestamp,
+        role: h.parsed.role,
+      })),
+      site: siteHits.map((h) => ({
+        relPath: h.relPath,
+        original: h.original,
+        timestamp: h.timestamp,
+        kind: h.kind,
+      })),
+      cdxRows: sweep.cdxRows,
+      imageRows: sweep.imageRows,
+    });
   }
 
   if (options.cdxOnly) {
@@ -1945,9 +1929,9 @@ export async function scrapeNarutoCards(
     dbPath,
     cardsDir,
   };
-  fs.writeFileSync(
-    path.join(logsDir, "last-run.json"),
-    `${JSON.stringify({ ...summary, at: new Date().toISOString() }, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(logsDir, "last-run.json"), {
+    ...summary,
+    at: new Date().toISOString(),
+  });
   console.log(JSON.stringify(summary, null, 2));
 }

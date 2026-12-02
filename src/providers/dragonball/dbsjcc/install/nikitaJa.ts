@@ -1,7 +1,7 @@
 /**
  * Install nikita DBC JA titles (+ optional faces) onto existing FR JCC prints.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { packCardDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
@@ -15,13 +15,14 @@ import { cardFolderName } from "../scrape/dbzcollection";
 import { dbsJccJaLedgerPath } from "../harvest/nikitaDbc";
 import { DBS_JCC_PACK_ID } from "../pack";
 import type { NikitaDbcCard } from "../parse/nikitaDbc";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function loadJaCards(): NikitaDbcCard[] {
   const p = dbsJccJaLedgerPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     cards?: NikitaDbcCard[];
-  };
+  }>(p);
   return raw.cards ?? [];
 }
 

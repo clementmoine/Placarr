@@ -26,6 +26,7 @@ import {
 import { NARUTO_PACK_ID } from "./identity";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
 import productsContentsLedger from "./curated/products-contents.json";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** 1×1 GIF89a — `pickBestNarutoProductDump` skips unmeasurable (0×0) dumps. */
 const MEASURABLE_IMAGE = Buffer.from([
@@ -505,9 +506,7 @@ const MEASURABLE_IMAGE = Buffer.from([
       ).length;
       expect(result.skipped).toBe(nonAttested - 2 - CURATED_ALWAYS);
 
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -519,7 +518,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             declaredCardCount: number | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-s1"]!;
       const starter = index.products["naruto/carddass::starter-maitre-hokage"]!;
       expect(booster.contentsKnown).toBe(false);
@@ -599,9 +598,9 @@ const MEASURABLE_IMAGE = Buffer.from([
           "starter-maitre-hokage",
         ]),
       );
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, { image: string; path: string }> };
+      const index = readJsonFile<{
+        products: Record<string, { image: string; path: string }>;
+      }>(path.join(root, "products-index.json"));
       const vent = index.products["naruto/carddass::starter-pays-du-vent"]!;
       const hokage = index.products["naruto/carddass::starter-maitre-hokage"]!;
       expect(vent.image).toBe(
@@ -664,9 +663,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       expect(result.written).toBe(
         writtenFromStaging(1, ["starter-maitre-hokage"]),
       );
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, { path: string }> };
+      const index = readJsonFile<{
+        products: Record<string, { path: string }>;
+      }>(path.join(root, "products-index.json"));
       expect(
         index.products["naruto/carddass::starter-maitre-hokage"]?.path,
       ).toBe("staging/scifi-universe/images/11650-maitre-hokage.jpg");
@@ -692,9 +691,9 @@ const MEASURABLE_IMAGE = Buffer.from([
         .toFile(path.join(tt, "starter-maitre-hokage.jpeg"));
 
       await ingestNarutoSealedProducts({ packRoot: root });
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, { path: string }> };
+      const index = readJsonFile<{
+        products: Record<string, { path: string }>;
+      }>(path.join(root, "products-index.json"));
       expect(
         index.products["naruto/carddass::starter-maitre-hokage"]?.path,
       ).toBe("staging/trictrac/starter-maitre-hokage.jpeg");
@@ -729,9 +728,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       expect(result.written).toBe(
         writtenFromStaging(2, ["starter-pays-du-vent"]),
       );
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, { image: string; path: string }> };
+      const index = readJsonFile<{
+        products: Record<string, { image: string; path: string }>;
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-s1"]!;
       const vent = index.products["naruto/carddass::starter-pays-du-vent"]!;
       expect(booster.image).toBe(
@@ -790,9 +789,9 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(1));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, { image: string; path: string }> };
+      const index = readJsonFile<{
+        products: Record<string, { image: string; path: string }>;
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-s2"]!;
       expect(booster.image).toBe(
         "/assets/naruto/carddass/products/booster-s2/fr/face",
@@ -837,9 +836,9 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(2));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, { image: string; path: string }> };
+      const index = readJsonFile<{
+        products: Record<string, { image: string; path: string }>;
+      }>(path.join(root, "products-index.json"));
       expect(index.products["naruto/carddass::booster-s1"]?.path).toBe(
         "staging/vialudibunda/naruto-serie-1-booster.jpg",
       );
@@ -890,9 +889,7 @@ const MEASURABLE_IMAGE = Buffer.from([
       expect(fs.existsSync(path.join(root, "products", "logo-s28.webp"))).toBe(
         false,
       );
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -906,7 +903,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             lang: string;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       // path curated/ → exclu de packshotKeys (filtre staging-only).
       expect(packshotKeys(index)).toEqual([]);
       const display = index.products["naruto/carddass::display-s28"]!;
@@ -938,11 +935,9 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ enPackRoot: root });
       expect(result.written).toBe(writtenFromStaging(2));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<string, { kind: string; name: string; lang: string }>;
-      };
+      }>(path.join(root, "products-index.json"));
       expect(packshotKeys(index).sort()).toEqual([
         "naruto/carddass::display-s13",
         "naruto/carddass::display-s26",
@@ -972,9 +967,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       // IT staged but not catalogued — only attested JA/FR/EN + curated.
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, unknown> };
+      const index = readJsonFile<{ products: Record<string, unknown> }>(
+        path.join(root, "products-index.json"),
+      );
       expect(index.products["naruto/carddass::booster-s1-it"]).toBeUndefined();
       expect(index.products["naruto/carddass::display-s1-it"]).toBeUndefined();
       expect(
@@ -1003,9 +998,9 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, unknown> };
+      const index = readJsonFile<{ products: Record<string, unknown> }>(
+        path.join(root, "products-index.json"),
+      );
       expect(
         index.products["naruto/carddass::starter-il-fascino-del-male"],
       ).toBeUndefined();
@@ -1036,9 +1031,7 @@ const MEASURABLE_IMAGE = Buffer.from([
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       // tin-box + hobby = wrappers curés (CURATED_ALWAYS) ; trictrac/LBC = dumps secondaires.
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1049,7 +1042,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             image: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const tin = index.products["naruto/carddass::tin-box"]!;
       expect(tin.name).toBe("Coffret Métal");
       // Curated products-contents : 40 deck + 8 + 8 + 1 promo.
@@ -1084,9 +1077,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1094,7 +1085,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             path: string;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       expect(index.products["naruto/carddass::tin-box"]!.path).toBe(
         "curated/products/wrappers/tin-box.png",
       );
@@ -1122,9 +1113,7 @@ const MEASURABLE_IMAGE = Buffer.from([
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       // Attested + curated wrappers — eBay/Kinkai dumps stay archival (ingest false).
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1133,7 +1122,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             imageBack: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const duo = index.products["naruto/carddass::duopack-s28"]!;
       // Curated products-contents : 2×8 + promo PR-096.
       expect(duo.declaredCardCount).toBe(17);
@@ -1185,9 +1174,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1197,7 +1184,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             imageBack: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-s28"]!;
       expect(booster.lang).toBe("FR");
       expect(booster.declaredCardCount).toBe(8);
@@ -1222,9 +1209,9 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, unknown> };
+      const index = readJsonFile<{ products: Record<string, unknown> }>(
+        path.join(root, "products-index.json"),
+      );
       expect(index.products["naruto/carddass::booster-s3-es"]).toBeUndefined();
       expect(
         NARUTO_SEALED_SKUS.some((row) => row.slug === "booster-s3-es"),
@@ -1250,9 +1237,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1264,7 +1249,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             imageBack: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-tp3"]!;
       expect(booster.lang).toBe("EN");
       expect(booster.setCode).toBe("tp3");
@@ -1292,9 +1277,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1306,7 +1289,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             imageBack: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-s5-en"]!;
       expect(booster.lang).toBe("EN");
       expect(booster.setCode).toBe("s5");
@@ -1344,9 +1327,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1359,7 +1340,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             setLogo: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-s28-en"]!;
       expect(booster.lang).toBe("EN");
       expect(booster.setCode).toBe("s28");
@@ -1397,9 +1378,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(0));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1411,7 +1390,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             setLogo: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const booster = index.products["naruto/carddass::booster-s14"]!;
       expect(booster.lang).toBe("EN");
       expect(booster.setCode).toBe("s14");
@@ -1445,9 +1424,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       expect(result.written).toBe(writtenFromStaging(1));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1461,7 +1438,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             setLogo: string | null;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       expect(packshotKeys(index)).toEqual(["naruto/carddass::booster-vol5-jp"]);
       const booster = index.products["naruto/carddass::booster-vol5-jp"]!;
       expect(booster.lang).toBe("JA");
@@ -1487,9 +1464,7 @@ const MEASURABLE_IMAGE = Buffer.from([
 
       const result = await ingestNarutoSealedProducts({ enPackRoot: root });
       expect(result.written).toBe(writtenFromStaging(2));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           {
@@ -1500,7 +1475,7 @@ const MEASURABLE_IMAGE = Buffer.from([
             image: string;
           }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       expect(packshotKeys(index).sort()).toEqual([
         "naruto/carddass::display-s16",
         "naruto/carddass::display-s19",
@@ -1545,12 +1520,10 @@ const MEASURABLE_IMAGE = Buffer.from([
       const result = await ingestNarutoSealedProducts({ packRoot: root });
       // booster-s1 = staging ; display-s28 = wrappers CURATED_ALWAYS.
       expect(result.written).toBe(writtenFromStaging(1));
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         pack: string;
         products: Record<string, { lang: string; image?: string }>;
-      };
+      }>(path.join(root, "products-index.json"));
       expect(index.pack).toBe("naruto/carddass");
       expect(packshotKeys(index).sort()).toEqual([
         "naruto/carddass::booster-s1",
@@ -1601,11 +1574,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       );
 
       await ingestNarutoSealedProducts({ packRoot: root });
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<string, { imageBack: string | null; image: string }>;
-      };
+      }>(path.join(root, "products-index.json"));
       const ps = index.products["naruto/carddass::ps-yoyaku-tokuten"];
       expect(ps?.imageBack).toBe(
         "/assets/naruto/carddass/products/ps-yoyaku-tokuten/ja/back",
@@ -1636,9 +1607,9 @@ const MEASURABLE_IMAGE = Buffer.from([
       );
 
       await ingestNarutoSealedProducts({ packRoot: root });
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as { products: Record<string, { imageBack: string | null }> };
+      const index = readJsonFile<{
+        products: Record<string, { imageBack: string | null }>;
+      }>(path.join(root, "products-index.json"));
       /*
         Le verso est une photo choisie à la main : il vit dans `curated/`, donc
         dans le provider et non dans le pack. Il est trouvé quel que soit le
@@ -1799,14 +1770,12 @@ const MEASURABLE_IMAGE = Buffer.from([
     it("sert un badge à chaque SKU catalogue avec setCode s1–s5", async () => {
       const root = tmpPack();
       await ingestNarutoSealedProducts({ packRoot: root });
-      const index = JSON.parse(
-        fs.readFileSync(path.join(root, "products-index.json"), "utf8"),
-      ) as {
+      const index = readJsonFile<{
         products: Record<
           string,
           { setCode: string | null; lang: string; setLogo: string | null }
         >;
-      };
+      }>(path.join(root, "products-index.json"));
       const rows = Object.values(index.products).filter(
         (row) => row.setCode && /^s[1-5]$/.test(row.setCode),
       );
@@ -1841,9 +1810,7 @@ const MEASURABLE_IMAGE = Buffer.from([
     );
 
     it("keeps Carddass FR starter guarantees on NI/TE/TA/CL — not EN CCG N/J/M", () => {
-      const ledger = JSON.parse(
-        fs.readFileSync(ledgerPath, "utf8"),
-      ) as CuratedSealedContentsFile;
+      const ledger = readJsonFile<CuratedSealedContentsFile>(ledgerPath);
       const carddass =
         /^naruto:(?:s\d+|promo|prerelease|tin\d+|tp\d+|maki\d+)-(ni|te|ta|cl|pr)/i;
       const polluted: string[] = [];
@@ -1860,9 +1827,7 @@ const MEASURABLE_IMAGE = Buffer.from([
     });
 
     it("encodes poster S1–S4 membership with qty summing to 40 (no S1 pollution in Invocation)", () => {
-      const ledger = JSON.parse(
-        fs.readFileSync(ledgerPath, "utf8"),
-      ) as CuratedSealedContentsFile;
+      const ledger = readJsonFile<CuratedSealedContentsFile>(ledgerPath);
       const s1to4Known = [
         "starter-pays-du-vent",
         "starter-maitre-hokage",
@@ -2080,9 +2045,7 @@ const MEASURABLE_IMAGE = Buffer.from([
     });
 
     it("wires US 10×24 for s24/s28 EN SKUs and EU 8×2 + PR-096 for FR duopack", () => {
-      const ledger = JSON.parse(
-        fs.readFileSync(ledgerPath, "utf8"),
-      ) as CuratedSealedContentsFile;
+      const ledger = readJsonFile<CuratedSealedContentsFile>(ledgerPath);
       expect(ledger.skus["booster-s24-en"]).toMatchObject({
         cardsPerPack: 10,
         packsContained: 1,

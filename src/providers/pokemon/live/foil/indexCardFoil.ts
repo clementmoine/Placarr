@@ -4,7 +4,7 @@
  * `Catalogue Sync Pokémon` (via Catalogue Sync).
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -14,6 +14,7 @@ import {
   ensurePokemonDbLayout,
   pokemonLiveDbPath,
 } from "@/providers/pokemon/paths";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type RawVariant = {
   cardTex?: string;
@@ -49,10 +50,7 @@ export function buildCardFoilIndex(opts?: {
     );
   }
 
-  const raw = JSON.parse(readFileSync(src, "utf8")) as Record<
-    string,
-    Record<string, RawVariant>
-  >;
+  const raw = readJsonFile<Record<string, Record<string, RawVariant>>>(src);
 
   const target = opts?.db ?? dbPath();
   const db = new DatabaseSync(target);

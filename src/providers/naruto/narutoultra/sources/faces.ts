@@ -39,6 +39,7 @@ import {
 } from "../parse/coleka";
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
 
@@ -85,9 +86,9 @@ export function animeCollectionFacesLedgerPath(): string {
 }
 
 export function readAnimeCollectionFacesLedger(): AnimeCollectionFacesLedger {
-  return JSON.parse(
-    readFileSync(animeCollectionFacesLedgerPath(), "utf8"),
-  ) as AnimeCollectionFacesLedger;
+  return readJsonFile<AnimeCollectionFacesLedger>(
+    animeCollectionFacesLedgerPath(),
+  );
 }
 
 export function animeCollectionFacesStagingDir(): string {
@@ -323,9 +324,7 @@ export function colekaUltraFacesLedgerPath(): string {
 }
 
 export function readColekaUltraFacesLedger(): ColekaUltraFacesLedger {
-  return JSON.parse(
-    readFileSync(colekaUltraFacesLedgerPath(), "utf8"),
-  ) as ColekaUltraFacesLedger;
+  return readJsonFile<ColekaUltraFacesLedger>(colekaUltraFacesLedgerPath());
 }
 
 export function colekaUltraFacesStagingDir(): string {
@@ -610,9 +609,7 @@ export function colekaAlbumPath(): string {
 }
 
 export function readColekaAlbumLedger(): ColekaAlbumLedger {
-  return JSON.parse(
-    readFileSync(colekaAlbumPath(), "utf8"),
-  ) as ColekaAlbumLedger;
+  return readJsonFile<ColekaAlbumLedger>(colekaAlbumPath());
 }
 
 export function colekaAlbumStagingDir(): string {

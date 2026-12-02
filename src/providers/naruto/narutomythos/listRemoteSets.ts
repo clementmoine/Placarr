@@ -3,7 +3,7 @@
  *
  * Local sqlite must not hide a set already announced by CICABOOM.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { httpGet, HTTP_DEFAULT_USER_AGENT } from "@/lib/http/httpClient";
 
@@ -12,6 +12,7 @@ import {
   parseOfficialMythosApiPayload,
 } from "./parse/catalogues";
 import { mythosOfficialChecklistPath } from "./pipeline/ledgers";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const OFFICIAL_API = "https://cards.narutotcgmythos.com/api/cards";
 
@@ -19,9 +20,9 @@ function setsFromChecklistFile(): { id: string; label: string }[] {
   const p = mythosOfficialChecklistPath();
   if (!existsSync(p)) return [];
   try {
-    const raw = JSON.parse(readFileSync(p, "utf8")) as {
+    const raw = readJsonFile<{
       sets?: { code?: string; label?: string }[];
-    };
+    }>(p);
     const out: { id: string; label: string }[] = [];
     for (const row of raw.sets ?? []) {
       const id = row.code?.trim().toLowerCase();

@@ -94,6 +94,7 @@ import { fileURLToPath } from "node:url";
 
 import { scrapeTcgCardsProducts } from "@/providers/shared/tcgcards/scrapeProducts";
 import { installProviderProductsContents } from "@/providers/shared/sealedProducts/curatedContents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const POKEMON_PRODUCTS_CONTENTS = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -800,9 +801,9 @@ export async function runUpdate(
       for (const apkMetaPath of apkMetaCandidates) {
         if (!fs.existsSync(apkMetaPath)) continue;
         try {
-          const meta = JSON.parse(fs.readFileSync(apkMetaPath, "utf8")) as {
+          const meta = readJsonFile<{
             versionCode?: number;
-          };
+          }>(apkMetaPath);
           if (typeof meta.versionCode === "number") {
             apkVersionHash = `versionCode:${meta.versionCode}`;
             break;

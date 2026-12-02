@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -13,14 +12,15 @@ import {
   pkmcardsCrosswalkSourceSets,
   pkmcardsTileSeriesLabel,
 } from "./crosswalk";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const FIXTURES = path.join(__dirname, "fixtures");
-const tiles = JSON.parse(
-  readFileSync(path.join(FIXTURES, "tiles-sv-pal.json"), "utf8"),
-) as { slug: string; name: string }[];
-const catalogue = JSON.parse(
-  readFileSync(path.join(FIXTURES, "catalogue-fr.json"), "utf8"),
-) as Record<string, [string, string][]>;
+const tiles = readJsonFile<{ slug: string; name: string }[]>(
+  path.join(FIXTURES, "tiles-sv-pal.json"),
+);
+const catalogue = readJsonFile<Record<string, [string, string][]>>(
+  path.join(FIXTURES, "catalogue-fr.json"),
+);
 const catalogueSets = Object.entries(catalogue).map(([setId, cards]) => ({
   setId,
   cards: cards.map(([localId, title]) => ({ localId, title })),

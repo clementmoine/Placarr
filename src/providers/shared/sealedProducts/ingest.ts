@@ -4,7 +4,7 @@
  * Staging stays the scrape cache. The index is what Catalogue reads — same
  * idea as `cards-index.json`. Packshots stay remote URLs.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { providerModuleProviding } from "@/providers/shared/packOwner";
@@ -42,6 +42,7 @@ import { resolveContentLayers } from "./contentLayers";
 import { mergeCuratedSealedContents } from "./curatedContents";
 import { backfillSealedProductSetLogos } from "./backfillLogos";
 import { persistSealedProductsIndex } from "./persistProductsIndex";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * printKey game slug for a data pack. *cards.fr rows declare `printGame` on
@@ -77,7 +78,7 @@ function packStagingProductsDir(packId: string, stagingFolder: string): string {
 function readJson(file: string): unknown | null {
   if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(file, "utf8")) as unknown;
+    return readJsonFile(file);
   } catch {
     return null;
   }

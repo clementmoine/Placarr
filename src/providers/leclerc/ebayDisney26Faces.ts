@@ -40,6 +40,7 @@ import {
 } from "./ebayDisney25Faces";
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const EBAY_LECLERC_DISNEY26_SOURCE_ID = "ebay";
 export const EBAY_LECLERC_DISNEY26_LANG = "fr";
@@ -73,13 +74,13 @@ export function ebayDisney26FixeezFacesLedgerPath(): string {
 export function readEbayDisney26FacesLedger(): EbayDisney25FacesLedger | null {
   const p = ebayDisney26FacesLedgerPath();
   if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8")) as EbayDisney25FacesLedger;
+  return readJsonFile<EbayDisney25FacesLedger>(p);
 }
 
 export function readEbayDisney26FixeezFacesLedger(): EbayDisney25FacesLedger | null {
   const p = ebayDisney26FixeezFacesLedgerPath();
   if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8")) as EbayDisney25FacesLedger;
+  return readJsonFile<EbayDisney25FacesLedger>(p);
 }
 
 export function readEbayDisney26AllLedgers(): EbayDisney25FacesLedger[] {
@@ -94,10 +95,7 @@ export function readEbayDisney26AllLedgers(): EbayDisney25FacesLedger[] {
 export function writeEbayDisney26FacesLedger(
   ledger: EbayDisney25FacesLedger,
 ): void {
-  writeFileSync(
-    ebayDisney26FacesLedgerPath(),
-    `${JSON.stringify(ledger, null, 2)}\n`,
-  );
+  writeJsonFile(ebayDisney26FacesLedgerPath(), ledger);
 }
 
 export function ebayDisney26FacesStagingDir(packId: string): string {
@@ -284,10 +282,7 @@ export async function bootstrapEbayDisney26FacesLedger(
         note: "Aspect « Numéro » (« N - Name ») → f01–f24.",
         variations,
       };
-      writeFileSync(
-        ebayDisney26FixeezFacesLedgerPath(),
-        `${JSON.stringify(ledger, null, 2)}\n`,
-      );
+      writeJsonFile(ebayDisney26FixeezFacesLedgerPath(), ledger);
     }
   }
 
@@ -351,10 +346,10 @@ export async function harvestEbayDisney26Faces(
       updated.push({ ...row, imageUrl });
     }
     if (ledger.variations.every((row) => row.number.startsWith("f"))) {
-      writeFileSync(
-        ebayDisney26FixeezFacesLedgerPath(),
-        `${JSON.stringify({ ...ledger, variations: updated }, null, 2)}\n`,
-      );
+      writeJsonFile(ebayDisney26FixeezFacesLedgerPath(), {
+        ...ledger,
+        variations: updated,
+      });
     } else {
       writeEbayDisney26FacesLedger({ ...ledger, variations: updated });
     }

@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export function repoRoot(): string {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -73,7 +74,7 @@ export function writeLastRun(
     pack,
     finishedAt: new Date().toISOString(),
   };
-  fs.writeFileSync(dest, `${JSON.stringify(body, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, body);
   return dest;
 }
 

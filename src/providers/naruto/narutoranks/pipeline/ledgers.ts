@@ -1,16 +1,8 @@
-/**
- * Catalogue Ninja Ranks depuis la checklist officielle Inkworks (+ NS EU).
- *
- * Titres anglais — ce que l'éditeur US écrivait sur sa feuille (100 cartes).
- * Les NS1–6 (Ninja Sensei) sont un insert européen absent de cette feuille ;
- * ils vivent dans `european-ns-checklist.json` et sont semés à part.
- */
-import { readFileSync } from "node:fs";
-
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { ninjaRanksPrintKey } from "../printKey";
 import { narutoRanksSourcePath, NARUTO_RANKS_PACK_ID } from "../pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type InkworksChecklistCard = {
   printed: string;
@@ -45,7 +37,7 @@ export function inkworksChecklistPath(): string {
 }
 
 export function readInkworksChecklist(): Checklist {
-  return JSON.parse(readFileSync(inkworksChecklistPath(), "utf8")) as Checklist;
+  return readJsonFile<Checklist>(inkworksChecklistPath());
 }
 
 export type RanksLedgerBuildReport = {
@@ -125,9 +117,7 @@ export function europeanNsChecklistPath(): string {
 }
 
 export function readEuropeanNsChecklist(): EuropeanNsChecklist {
-  return JSON.parse(
-    readFileSync(europeanNsChecklistPath(), "utf8"),
-  ) as EuropeanNsChecklist;
+  return readJsonFile<EuropeanNsChecklist>(europeanNsChecklistPath());
 }
 
 /** NS1–6 : insert EU, absent de la checklist Inkworks US. */
@@ -147,9 +137,7 @@ export function supplementalPromosChecklistPath(): string {
 }
 
 export function readSupplementalPromosChecklist(): SupplementalChecklist {
-  return JSON.parse(
-    readFileSync(supplementalPromosChecklistPath(), "utf8"),
-  ) as SupplementalChecklist;
+  return readJsonFile<SupplementalChecklist>(supplementalPromosChecklistPath());
 }
 
 /** Promos attestées hors feuille Inkworks US (ex. PN-SD2006 SDCC). */

@@ -2,7 +2,7 @@
  * Harvest dbzcollection « Pouvoir caché » for part4+ listings.
  * Durable ledger — used to stamp singleton groupings (`-kaio` / `-main`…).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { packStagingDir } from "@/lib/packPaths";
@@ -16,6 +16,7 @@ import { parseDbzcCardDetail } from "../parse/dbzcollection";
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import { normalizeGrouping, parseDbsjccNumber } from "../printKey";
 import { powerToGroupingSlug } from "../scrape/dbzcollection";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type DbzcollectionPouvoirRow = {
   setCode: string;
@@ -52,14 +53,14 @@ function loadNames(): Array<{
 }> {
   const p = dbsJccSyncedSourcePath("dbzcollection-names.json");
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     names?: Array<{
       setCode: string;
       cardId: string;
       printed: string;
       number: string;
     }>;
-  };
+  }>(p);
   return (raw.names ?? []).filter((row) => PARTS_WITH_SCOUTER.has(row.setCode));
 }
 
@@ -84,9 +85,9 @@ export async function harvestDbzcollectionPouvoirs(opts?: {
   const prev = new Map<string, DbzcollectionPouvoirRow>();
   if (!opts?.force && existsSync(outPath)) {
     try {
-      const raw = JSON.parse(readFileSync(outPath, "utf8")) as {
+      const raw = readJsonFile<{
         pouvoirs?: DbzcollectionPouvoirRow[];
-      };
+      }>(outPath);
       for (const row of raw.pouvoirs ?? []) {
         prev.set(row.cardId, row);
       }
@@ -104,11 +105,11 @@ export async function harvestDbzcollectionPouvoirs(opts?: {
     let detailHtml: string | null = null;
     if (!opts?.force && existsSync(detailDest)) {
       try {
-        const cached = JSON.parse(readFileSync(detailDest, "utf8")) as {
+        const cached = readJsonFile<{
           html?: string;
           pouvoirCache?: string | null;
           printed?: string | null;
-        };
+        }>(detailDest);
         if (cached.html) detailHtml = cached.html;
         else if (cached.pouvoirCache != null || "pouvoirCache" in cached) {
           // Structured cache from a prior run.
@@ -138,28 +139,16 @@ export async function harvestDbzcollectionPouvoirs(opts?: {
       });
       if (delayMs > 0) await sleep(delayMs);
       if (!detailHtml) continue;
-      writeFileSync(
-        detailDest,
-        `${JSON.stringify({ html: detailHtml }, null, 2)}\n`,
-        "utf8",
-      );
+      writeJsonFile(detailDest, { html: detailHtml });
     }
     const detail = parseDbzcCardDetail(detailHtml, name.cardId);
     const pc = detail.pouvoirCache?.trim() || null;
     // Rewrite structured cache for faster resume next time.
-    writeFileSync(
-      detailDest,
-      `${JSON.stringify(
-        {
-          cardId: name.cardId,
-          printed: detail.printed,
-          pouvoirCache: pc,
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
-    );
+    writeJsonFile(detailDest, {
+      cardId: name.cardId,
+      printed: detail.printed,
+      pouvoirCache: pc,
+    });
     if (!pc) continue;
     const number =
       parseDbsjccNumber(detail.printed ?? name.printed) ?? name.number;
@@ -179,20 +168,12 @@ export async function harvestDbzcollectionPouvoirs(opts?: {
     (a, b) =>
       a.setCode.localeCompare(b.setCode) || a.number.localeCompare(b.number),
   );
-  writeFileSync(
-    outPath,
-    `${JSON.stringify(
-      {
-        source: "dbzcollection.fr — Pouvoir caché (part4+)",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        note: "Grouping slug from pouvoirCache. Singletons keep the slug too.",
-        pouvoirs,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(outPath, {
+    source: "dbzcollection.fr — Pouvoir caché (part4+)",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    note: "Grouping slug from pouvoirCache. Singletons keep the slug too.",
+    pouvoirs,
+  });
   return { listed: names.length, withPouvoir: pouvoirs.length, path: outPath };
 }

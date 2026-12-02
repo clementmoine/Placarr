@@ -30,7 +30,7 @@ import {
 import { ravensburgerMediaConflictsLang } from "./scrape/officialCatalogFill";
 
 import { dataRoot } from "@/lib/runtimeData";
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import type { CardsIndexEntry, CardsIndexV1 } from "@/effects/cardsIndex";
 import { attachSiblingTitlesToCardsIndex } from "@/providers/shared/cardCatalogue/attachIndexTitles";
 
@@ -556,9 +556,7 @@ export function exportLorcanaCardsIndexJson(
     for (const row of rows) {
       const parsed = parsePrintKey(row.printKey);
       if (!parsed) continue;
-      const cardId = parsed.grouping
-        ? `${parsed.number}-${parsed.grouping}`
-        : parsed.number;
+      const cardId = printCardFolder(parsed.number, parsed.grouping);
       const langFiles: CardsIndexEntry["langs"][string] = {};
       if (row.art) langFiles.art = row.art;
       if (row.thumb) langFiles.thumb = row.thumb;

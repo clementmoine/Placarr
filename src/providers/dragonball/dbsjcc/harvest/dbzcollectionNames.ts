@@ -2,7 +2,7 @@
  * Ledger des noms FR dbzcollection (champ « Nom » des fiches AJAX).
  * Certaines cartes n'ont pas de Nom (ex. Part 2 D-127) — absentes du ledger.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { fetchDbzcText } from "@/providers/dragonball/shared/dbzcollection/site";
@@ -16,6 +16,7 @@ import {
   parseDbzcollectionListing,
 } from "../parse/dbzcollection";
 import { parseDbsjccNumber } from "../printKey";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type DbzcollectionNameRow = {
   setCode: string;
@@ -42,7 +43,7 @@ function sleep(ms: number): Promise<void> {
 
 function loadSets(): Array<{ ids: string; setCode: string }> {
   if (!existsSync(LEDGER_SETS)) return [];
-  const doc = JSON.parse(readFileSync(LEDGER_SETS, "utf8")) as DbzcLedger;
+  const doc = readJsonFile<DbzcLedger>(LEDGER_SETS);
   return (doc.sets ?? [])
     .map((row) => ({
       ids: String(row.ids ?? "").trim(),
@@ -69,9 +70,9 @@ export async function harvestDbzcollectionNames(opts?: {
   const prevByCardId = new Map<string, DbzcollectionNameRow>();
   if (opts?.resume !== false && existsSync(outPath)) {
     try {
-      const prev = JSON.parse(readFileSync(outPath, "utf8")) as {
+      const prev = readJsonFile<{
         names?: DbzcollectionNameRow[];
-      };
+      }>(outPath);
       for (const row of prev.names ?? []) {
         if (row.cardId) prevByCardId.set(row.cardId, row);
       }
@@ -148,23 +149,15 @@ function writeNamesLedger(
       a.setCode.localeCompare(b.setCode) ||
       a.number.localeCompare(b.number, "en", { numeric: true }),
   );
-  writeFileSync(
-    outPath,
-    `${JSON.stringify(
-      {
-        source: "dbzcollection.fr card detail Nom",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        url: "http://www.dbzcollection.fr/2v2/",
-        note: "Only cards whose AJAX detail exposes a Nom field. Missing Nom ≠ unknown card.",
-        missingNomSampleHint:
-          "Part 2 D-127 has no Nom on dbzcollection — use carddass.fr / Part 1 same number.",
-        missingNom,
-        names: sorted,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(outPath, {
+    source: "dbzcollection.fr card detail Nom",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    url: "http://www.dbzcollection.fr/2v2/",
+    note: "Only cards whose AJAX detail exposes a Nom field. Missing Nom ≠ unknown card.",
+    missingNomSampleHint:
+      "Part 2 D-127 has no Nom on dbzcollection — use carddass.fr / Part 1 same number.",
+    missingNom,
+    names: sorted,
+  });
 }

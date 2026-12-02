@@ -2,7 +2,7 @@
  * Catalogue Mythos — checklist officielle CICABOOM en priorité,
  * LorenZone en secours si l’API n’a pas encore été harvestée.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
@@ -19,6 +19,7 @@ import {
   NARUTO_MYTHOS_KS1PROMO_SET_CODE,
   mythosPrintKey,
 } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type MythosChecklistCard = {
   printed: string;
@@ -63,21 +64,19 @@ export function mythosOfficialChecklistPath(): string {
 export function readMythosChecklist(
   file: string = LORENZONE_FILES[0],
 ): MythosChecklist {
-  return JSON.parse(
-    readFileSync(mythosChecklistPath(file), "utf8"),
-  ) as MythosChecklist;
+  return readJsonFile<MythosChecklist>(mythosChecklistPath(file));
 }
 
 function officialAsChecklists(): MythosChecklist[] {
   const p = mythosOfficialChecklistPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     sets?: {
       code: string;
       label?: string;
       cards: MythosChecklistCard[];
     }[];
-  };
+  }>(p);
   return (raw.sets ?? []).map((set) => ({
     source: "cards.narutotcgmythos.com",
     url: "https://www.narutotcgmythos.com/fr/galerie",
@@ -181,7 +180,7 @@ function eventPromosChecklist(): MythosChecklist[] {
       ? curatedPath
       : null;
   if (!file) return [];
-  return [JSON.parse(readFileSync(file, "utf8")) as MythosChecklist];
+  return [readJsonFile<MythosChecklist>(file)];
 }
 
 /** Officiel CICABOOM + complément LorenZone (trous réels) + promos events. */

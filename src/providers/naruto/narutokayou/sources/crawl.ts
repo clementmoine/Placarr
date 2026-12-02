@@ -37,6 +37,7 @@ import {
 } from "../parse/hosts";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { fetchText } from "@/providers/naruto/narutokayou/sources/fetchText";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── kayouOfficialCrawl ───
 
@@ -75,9 +76,7 @@ export function readKayouOfficialCatalog(): KayouOfficialCatalog | null {
   const manifestPath = kayouOfficialCatalogPath();
   if (!existsSync(manifestPath)) return null;
   try {
-    return JSON.parse(
-      readFileSync(manifestPath, "utf8"),
-    ) as KayouOfficialCatalog;
+    return readJsonFile<KayouOfficialCatalog>(manifestPath);
   } catch {
     return null;
   }
@@ -179,8 +178,7 @@ export async function writeKayouOfficialCatalog(
   catalog: KayouOfficialCatalog,
 ): Promise<KayouOfficialCrawlReport> {
   const manifestPath = kayouOfficialCatalogPath();
-  mkdirSync(path.dirname(manifestPath), { recursive: true });
-  writeFileSync(manifestPath, `${JSON.stringify(catalog, null, 2)}\n`);
+  writeJsonFile(manifestPath, catalog);
 
   const cards = catalog.series.reduce((n, row) => n + row.cards.length, 0);
   return {
@@ -213,9 +211,7 @@ export function narutodbChecklistPath(): string {
 
 export function readNarutodbChecklist(): KayouChecklist | null {
   try {
-    return JSON.parse(
-      readFileSync(narutodbChecklistPath(), "utf8"),
-    ) as KayouChecklist;
+    return readJsonFile<KayouChecklist>(narutodbChecklistPath());
   } catch {
     return null;
   }
@@ -282,9 +278,9 @@ export function narutopiaKayouImageIndexPath(): string {
 
 export function readNarutopiaKayouImageIndex(): NarutopiaKayouImageIndex | null {
   try {
-    return JSON.parse(
-      readFileSync(narutopiaKayouImageIndexPath(), "utf8"),
-    ) as NarutopiaKayouImageIndex;
+    return readJsonFile<NarutopiaKayouImageIndex>(
+      narutopiaKayouImageIndexPath(),
+    );
   } catch {
     return null;
   }
@@ -330,8 +326,7 @@ export async function runNarutopiaKayouCrawl(): Promise<{
   const next = await crawlNarutopiaKayouImageIndex();
   const changed = JSON.stringify(prev) !== JSON.stringify(next);
   if (changed) {
-    mkdirSync(path.dirname(pathOut), { recursive: true });
-    writeFileSync(pathOut, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+    writeJsonFile(pathOut, next);
   }
   return {
     images: next.images.length,
@@ -356,9 +351,7 @@ export function alertehitImageIndexPath(): string {
 
 export function readCapsulecorpgearChecklist(): KayouChecklist | null {
   try {
-    return JSON.parse(
-      readFileSync(capsulecorpgearChecklistPath(), "utf8"),
-    ) as KayouChecklist;
+    return readJsonFile<KayouChecklist>(capsulecorpgearChecklistPath());
   } catch {
     return null;
   }
@@ -366,17 +359,10 @@ export function readCapsulecorpgearChecklist(): KayouChecklist | null {
 
 export function readAlertehitImageIndex(): AlerteHitImageIndex | null {
   try {
-    return JSON.parse(
-      readFileSync(alertehitImageIndexPath(), "utf8"),
-    ) as AlerteHitImageIndex;
+    return readJsonFile<AlerteHitImageIndex>(alertehitImageIndexPath());
   } catch {
     return null;
   }
-}
-
-function writeJson(file: string, value: unknown): void {
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
 export type KayouExternalCrawlReport = {
@@ -419,8 +405,8 @@ export async function runKayouExternalCatalogCrawl(): Promise<KayouExternalCrawl
   const capsuleChanged = JSON.stringify(prevCapsule) !== capsuleJson;
   const alerteChanged = JSON.stringify(prevAlerte) !== alerteJson;
 
-  if (capsuleChanged) writeJson(capsulePath, capsule);
-  if (alerteChanged) writeJson(alertePath, alerte);
+  if (capsuleChanged) writeJsonFile(capsulePath, capsule);
+  if (alerteChanged) writeJsonFile(alertePath, alerte);
 
   let narutopia = { images: 0, pages: 0, changed: false };
   try {

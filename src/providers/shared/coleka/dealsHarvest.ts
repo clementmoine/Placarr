@@ -4,10 +4,10 @@
  *
  * One rubrique = one deals ajax call. Packs supply `resolvePrintKey`.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { existsSync } from "node:fs";
 
 import { fetchColekaRubriqueDeals, type ColekaDealOffer } from "./deals";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type ColekaPriceRow = {
   printKey: string | null;
@@ -169,8 +169,7 @@ export function writeColekaPriceLedger(
   outPath: string,
   ledger: ColekaPriceLedger,
 ): string {
-  mkdirSync(path.dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, ledger);
   return outPath;
 }
 
@@ -178,7 +177,7 @@ export function readColekaPriceLedger(
   filePath: string,
 ): ColekaPriceLedger | null {
   if (!existsSync(filePath)) return null;
-  return JSON.parse(readFileSync(filePath, "utf8")) as ColekaPriceLedger;
+  return readJsonFile<ColekaPriceLedger>(filePath);
 }
 
 /** Prefer quotation (cote) over live marketplace ask. */

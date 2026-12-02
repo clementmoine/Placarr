@@ -10,6 +10,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { replaceSqliteLiveFile } from "@/providers/shared/sqliteLiveReplace";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const LONG_FORM_RE =
   /([A-Za-z][A-Za-z0-9']*)_([a-z0-9.-]+)_(\d{1,3})_([a-z]+)_([A-Za-z0-9]+)_([A-Za-z0-9]+)_([A-Za-z0-9]+)/g;
@@ -287,7 +288,7 @@ export function extractIdentitiesFromFile(
   if (!lang) return [];
   let raw: unknown;
   try {
-    raw = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    raw = readJsonFile(filePath);
   } catch {
     return [];
   }

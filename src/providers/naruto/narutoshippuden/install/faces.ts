@@ -39,6 +39,7 @@ import { preferShippudenArt } from "./faceHost";
 import { runWithConcurrency as mapPool } from "@/lib/async";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { existingHostArt } from "@/providers/shared/cardCatalogue/faceFiles";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const LANG = "ja";
 const MIN_BYTES = 4_000;
@@ -194,10 +195,13 @@ export async function installShippudenMercariFaces(
     }
   }
 
-  writeFileSync(
-    path.join(staging, "faces.json"),
-    `${JSON.stringify({ source: "mercari", packRoot, written, skipped, failed }, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(staging, "faces.json"), {
+    source: "mercari",
+    packRoot,
+    written,
+    skipped,
+    failed,
+  });
 
   return { written, skipped, failed };
 }
@@ -287,10 +291,13 @@ export async function installShippudenFrilFaces(
     }
   }
 
-  writeFileSync(
-    path.join(staging, "faces.json"),
-    `${JSON.stringify({ source: "fril", packRoot, written, skipped, failed }, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(staging, "faces.json"), {
+    source: "fril",
+    packRoot,
+    written,
+    skipped,
+    failed,
+  });
 
   return { written, skipped, failed };
 }
@@ -379,10 +386,13 @@ export async function installShippudenEbayFaces(
     }
   }
 
-  writeFileSync(
-    path.join(staging, "faces.json"),
-    `${JSON.stringify({ source: "ebay", packRoot, written, skipped, failed }, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(staging, "faces.json"), {
+    source: "ebay",
+    packRoot,
+    written,
+    skipped,
+    failed,
+  });
 
   return { written, skipped, failed };
 }
@@ -528,22 +538,14 @@ export async function installShippudenSurugaFaces(
     }
   });
 
-  writeFileSync(
-    path.join(staging, "faces.json"),
-    `${JSON.stringify(
-      {
-        source: "suruga-ya-shippuden",
-        packRoot,
-        listed: cards.length,
-        written: written.length,
-        skipped: skipped.length,
-        failed: failed.length,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "faces.json"), {
+    source: "suruga-ya-shippuden",
+    packRoot,
+    listed: cards.length,
+    written: written.length,
+    skipped: skipped.length,
+    failed: failed.length,
+  });
 
   if (
     !options.force &&

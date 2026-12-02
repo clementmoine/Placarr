@@ -3,17 +3,12 @@
  * Noms localisés (JA kanji) + faces CDN uploads — après tcghub pour
  * écraser les og:image mal nommés (ex. Orochimaru → K-001.webp).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
-import { httpGet } from "@/lib/http/httpClient";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import {
@@ -25,7 +20,9 @@ import {
   type NarutoMarketSimCard,
 } from "../parseNarutoMarketSim";
 import { narutoCardgamePrintKey } from "../printKey";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import { stagedPage } from "@/providers/shared/stagedPage";
 
 const STAGING_FOLDER = "narutomarket-sim";
 const ART_NAME = "art.narutomarket.webp";
@@ -37,24 +34,6 @@ function stagingRoot(): string {
 
 function stagingLocaleDir(locale: string): string {
   return path.join(stagingRoot(), locale.trim().toLowerCase() || "fr");
-}
-
-async function fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "text/html,application/xhtml+xml",
-        Referer: "https://narutomarket.com/",
-      },
-      responseType: "text",
-      timeout: 40_000,
-      validateStatus: (s) => s === 200,
-    });
-    return typeof res.data === "string" ? res.data : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function harvestNarutoMarketSim(
@@ -74,36 +53,24 @@ export async function harvestNarutoMarketSim(
 
   for (const locale of locales) {
     const dir = stagingLocaleDir(locale);
-    mkdirSync(dir, { recursive: true });
-    const playPath = path.join(dir, "play.html");
-    let fetched = 0;
-
-    if (!opts.offline && (opts.force || !existsSync(playPath))) {
-      const html = await fetchHtml(narutoMarketSimPlayUrl(locale));
-      if (html) {
-        writeFileSync(playPath, html, "utf8");
-        fetched += 1;
-      }
-    }
-
-    const html = existsSync(playPath) ? readFileSync(playPath, "utf8") : "";
-    const listed = html ? parseNarutoMarketSimCards(html).length : 0;
-    summary[locale] = { listed, fetched };
-    writeFileSync(
-      path.join(dir, "meta.json"),
-      `${JSON.stringify(
-        {
-          harvestedAt: new Date().toISOString(),
-          locale,
-          listed,
-          fetched,
-          url: narutoMarketSimPlayUrl(locale),
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
+    const play = await stagedPage(
+      path.join(dir, "play.html"),
+      () =>
+        fetchHtmlPage(narutoMarketSimPlayUrl(locale), {
+          referer: "https://narutomarket.com/",
+        }),
+      opts,
     );
+    const fetched = play.fetched ? 1 : 0;
+    const listed = play.text ? parseNarutoMarketSimCards(play.text).length : 0;
+    summary[locale] = { listed, fetched };
+    writeJsonFile(path.join(dir, "meta.json"), {
+      harvestedAt: new Date().toISOString(),
+      locale,
+      listed,
+      fetched,
+      url: narutoMarketSimPlayUrl(locale),
+    });
   }
 
   return { staging: root, locales: summary };
@@ -141,9 +108,7 @@ export async function installNarutoMarketSim(
     }
   }
 
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
   let skipped = 0;
 
   for (const { card, titles } of byCode.values()) {
@@ -163,7 +128,7 @@ export async function installNarutoMarketSim(
       ? absoluteNarutoMarketSimUrl(card.pagePath)
       : narutoMarketSimPlayUrl("fr");
 
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode: identity.setCode,
       number: identity.number,
@@ -181,36 +146,22 @@ export async function installNarutoMarketSim(
     // Faces sim = scans EN (même URL en /ja/play). Ne pas écraser le JA :
     // faces JA = Bandai `/jp/` (gallery) + narutomarket[ja] + Fest JP.
     for (const lang of ["en", "fr"] as const) {
-      const destDir = packCardDir(NARUTO_CARDGAME_PACK_ID, {
-        set: identity.setCode,
+      await batch.installFace({
+        printKey,
         lang,
-        card: identity.number,
-      });
-      const installed = await installCardFace({
-        destDir,
+        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+          set: identity.setCode,
+          lang,
+          card: identity.number,
+        }),
         artName: ART_NAME,
         url: faceUrl,
         referer: narutoMarketSimPlayUrl(lang),
         minBytes: 8_000,
       });
-      if (!installed) continue;
-      faces += installed.downloaded ? 1 : 0;
-      assets.push({
-        printKey,
-        lang,
-        art: installed.art,
-        sourceUrl: faceUrl,
-      });
     }
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
+  const { prints, titles, faces } = batch.commit();
   return { prints, titles, faces, skipped };
 }

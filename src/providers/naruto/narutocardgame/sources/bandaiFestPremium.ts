@@ -1,21 +1,20 @@
 /**
  * BANDAI CARD GAMES Fest — Premium Card Collection vol.00 (JP faces).
  */
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import { narutoCardgameCuratedDir } from "../curatedPaths";
 import { narutoCardgameSourcePath } from "../syncedSources";
 import { narutoCardgamePrintKey } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
+import { printCardFolder } from "@/core/identify/printKey";
 
 const ART_NAME = "art.bandai.webp";
 const REFERER =
@@ -38,7 +37,7 @@ type FestLedger = {
 
 function loadLedger(): FestLedger {
   const file = narutoCardgameSourcePath("bandai-fest-premium-vol00.json");
-  return JSON.parse(readFileSync(file, "utf8")) as FestLedger;
+  return readJsonFile<FestLedger>(file);
 }
 
 export async function installBandaiFestPremiumVol00(
@@ -47,18 +46,16 @@ export async function installBandaiFestPremiumVol00(
 ): Promise<{ prints: number; titles: number; faces: number }> {
   const ledger = loadLedger();
   const setCode = (ledger.setCode || "premium00").trim().toLowerCase();
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
 
   for (const card of ledger.cards) {
     const number = card.number.trim().toLowerCase();
     const grouping = card.grouping?.trim().toLowerCase() || null;
     const printKey = narutoCardgamePrintKey(setCode, number, grouping);
     if (!printKey) continue;
-    const diskNumber = grouping ? `${number}-${grouping}` : number;
+    const diskNumber = printCardFolder(number, grouping);
 
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode,
       number,
@@ -77,37 +74,22 @@ export async function installBandaiFestPremiumVol00(
 
     if (opts.downloadFaces === false) continue;
 
-    const destDir = packCardDir(NARUTO_CARDGAME_PACK_ID, {
-      set: setCode,
+    await batch.installFace({
+      printKey,
       lang: "ja",
-      card: diskNumber,
-    });
-    const installed = await installCardFace({
-      destDir,
+      destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+        set: setCode,
+        lang: "ja",
+        card: diskNumber,
+      }),
       artName: ART_NAME,
       url: card.faceUrl,
       referer: REFERER,
       minBytes: 8_000,
     });
-    if (!installed) continue;
-    faces += installed.downloaded ? 1 : 0;
-    assets.push({
-      printKey,
-      lang: "ja",
-      art: installed.art,
-      sourceUrl: card.faceUrl,
-    });
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
-  return { prints, titles, faces };
+  return batch.commit();
 }
 
 /** Copy Fest packshot into curated products for sealed ingest. */

@@ -2,7 +2,6 @@ import {
   existsSync,
   mkdtempSync,
   mkdirSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -42,6 +41,7 @@ import {
   resetDbsCgDbCache,
   writeDbsCgIndex,
 } from "../indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const mockedGet = vi.mocked(httpGet);
 
@@ -148,12 +148,12 @@ describe("exportDbsCgCardsIndexJson local art", () => {
   it("keeps Bandai artUrl when no local file exists", () => {
     const out = path.join(tmp, "cards-index.json");
     exportDbsCgCardsIndexJson([print], [], [asset], out);
-    const json = JSON.parse(readFileSync(out, "utf8")) as {
+    const json = readJsonFile<{
       cards: Record<
         string,
         { langs: { fr?: { art?: string; artUrl?: string } } }
       >;
-    };
+    }>(out);
     expect(json.cards["dbscg:bt1-001"]?.langs.fr?.art).toBeUndefined();
     expect(json.cards["dbscg:bt1-001"]?.langs.fr?.artUrl).toContain(
       "BT1-001.png",
@@ -165,12 +165,12 @@ describe("exportDbsCgCardsIndexJson local art", () => {
     writeFileSync(artPath(), tinyWebp());
     const out = path.join(tmp, "cards-index.json");
     exportDbsCgCardsIndexJson([print], [], [asset], out);
-    const json = JSON.parse(readFileSync(out, "utf8")) as {
+    const json = readJsonFile<{
       cards: Record<
         string,
         { langs: { fr?: { art?: string; artUrl?: string } } }
       >;
-    };
+    }>(out);
     expect(json.cards["dbscg:bt1-001"]?.langs.fr?.art).toBe("art.webp");
     expect(json.cards["dbscg:bt1-001"]?.langs.fr?.artUrl).toContain(
       "BT1-001.png",
@@ -205,7 +205,7 @@ describe("exportDbsCgCardsIndexJson local art", () => {
       ],
       out,
     );
-    const json = JSON.parse(readFileSync(out, "utf8")) as {
+    const json = readJsonFile<{
       cards: Record<
         string,
         {
@@ -216,7 +216,7 @@ describe("exportDbsCgCardsIndexJson local art", () => {
           };
         }
       >;
-    };
+    }>(out);
     const entry = json.cards["dbscg:bt1-001"];
     expect(entry?.name).toBe("Champa");
     expect(entry?.langs.fr?.name).toBe("Champa");
@@ -240,7 +240,7 @@ describe("exportDbsCgCardsIndexJson local art", () => {
       ],
       out,
     );
-    const json = JSON.parse(readFileSync(out, "utf8")) as {
+    const json = readJsonFile<{
       cards: Record<
         string,
         {
@@ -250,7 +250,7 @@ describe("exportDbsCgCardsIndexJson local art", () => {
           };
         }
       >;
-    };
+    }>(out);
     expect(json.cards["dbscg:bt1-001"]?.langs.en?.name).toBe("Champa");
     expect(json.cards["dbscg:bt1-001"]?.langs.fr?.name).toBe("Champa");
     expect(json.cards["dbscg:bt1-001"]?.langs.fr?.nameSource).toBe("en");

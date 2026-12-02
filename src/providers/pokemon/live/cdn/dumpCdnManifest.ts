@@ -3,7 +3,7 @@
  * Node port of ``unity/dump_cdn_manifest.py`` (ADR-021 phase A).
  */
 
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -11,6 +11,7 @@ import { parseAssetManifestEntries } from "@/lib/unity/assetManifest";
 import type { CdnManifestDump, ManifestAssetEntry } from "./cdnManifest";
 import { DEFAULT_UA } from ".";
 import { normalizeContentBase } from "../gameSettings";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export function manifestUrl(
   contentBase: string,
@@ -24,9 +25,9 @@ export function manifestUrl(
 export function directoriesFromDirsManifest(dirsManifest: string): string[] {
   if (!existsSync(dirsManifest)) return [];
   try {
-    const raw = JSON.parse(readFileSync(dirsManifest, "utf8")) as {
+    const raw = readJsonFile<{
       keys?: { manifest?: { contentString?: string } };
-    };
+    }>(dirsManifest);
     const inner = JSON.parse(raw.keys?.manifest?.contentString ?? "{}") as {
       directories?: unknown[];
     };

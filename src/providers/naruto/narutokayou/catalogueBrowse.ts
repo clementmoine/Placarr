@@ -11,10 +11,7 @@ import {
 
 import { kayouShinyFinish } from "./finishes";
 import { NARUTO_KAYOU_PACK_ID } from "./pack";
-
-function diskCardOf(row: LocalPrintSearchRow): string {
-  return row.grouping ? `${row.number}-${row.grouping}` : row.number;
-}
+import { printCardFolder } from "@/core/identify/printKey";
 
 export function kayouRowHasFoil(row: { rarity?: string | null }): boolean {
   return kayouShinyFinish(row.rarity) != null;
@@ -22,7 +19,7 @@ export function kayouRowHasFoil(row: { rarity?: string | null }): boolean {
 
 function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
   const set = (row.setCode || row.cardType || "").trim() || "—";
-  const diskCard = diskCardOf(row);
+  const diskCard = printCardFolder(row.number, row.grouping);
   const artFile = row.art?.trim() || row.thumb?.trim() || "";
   const thumbFile =
     row.thumb?.trim() && row.thumb.trim() !== artFile ? row.thumb.trim() : "";

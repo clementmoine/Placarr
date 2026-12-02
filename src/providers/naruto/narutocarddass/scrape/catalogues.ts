@@ -86,6 +86,7 @@ import {
 } from "@/providers/naruto/shared/gg/parseNarutoCardGameGg";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const goatLedger = readNarutoCarddassSyncedSource("goat-en-ccg.json");
 const ledger = readNarutoCarddassSyncedSource("collectors-comet.json");
@@ -145,7 +146,7 @@ export function loadGoatEnCcgLedger(packDir?: string): GoatEnCcgCard[] {
   const file = goatEnCcgLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is GoatEnCcgCard => {
       if (!row || typeof row !== "object") return false;
@@ -264,20 +265,12 @@ async function scrapeListings(
 }
 
 function goatEnCcg_writeLedger(dest: string, cards: GoatEnCcgCard[]): void {
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(
-    dest,
-    `${JSON.stringify(
-      {
-        source: goatEnCcg_ORIGIN,
-        generatedAt: new Date().toISOString(),
-        ingest: "faces",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(dest, {
+    source: goatEnCcg_ORIGIN,
+    generatedAt: new Date().toISOString(),
+    ingest: "faces",
+    cards,
+  });
 }
 
 async function goatEnCcg_downloadBytes(url: string): Promise<Buffer | null> {
@@ -553,20 +546,12 @@ function vintageNarutoCcg_writeLedger(
   dest: string,
   cards: VintageNarutoCcgCard[],
 ): void {
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(
-    dest,
-    `${JSON.stringify(
-      {
-        source: "vintagenaruto.com + api.ccgtrader.co.uk",
-        generatedAt: new Date().toISOString(),
-        ingest: "faces",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(dest, {
+    source: "vintagenaruto.com + api.ccgtrader.co.uk",
+    generatedAt: new Date().toISOString(),
+    ingest: "faces",
+    cards,
+  });
 }
 
 async function installFaces(
@@ -645,9 +630,9 @@ export async function scrapeVintageNarutoCcgFaces(
   let js = opts.bundleJs ?? null;
   if (!js && existsSync(dest) && opts.force !== true) {
     try {
-      const raw = JSON.parse(readFileSync(dest, "utf8")) as {
+      const raw = readJsonFile<{
         cards?: VintageNarutoCcgCard[];
-      };
+      }>(dest);
       if (Array.isArray(raw.cards) && raw.cards.length > 100) {
         const faces = await installFaces(raw.cards, opts);
         console.log(JSON.stringify({ vintageNarutoFaces: true, ...faces }));
@@ -716,7 +701,7 @@ export function loadCollectorsCometLedger(
   const file = collectorsCometLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is CollectorsCometCard => {
       if (!row || typeof row !== "object") return false;
@@ -793,19 +778,11 @@ export async function scrapeCollectorsCometTitles(
   const cards = [...byNumber.values()].sort((a, b) =>
     a.number.localeCompare(b.number, "en"),
   );
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(
-    dest,
-    JSON.stringify(
-      {
-        source: ledger.source,
-        generatedAt: new Date().toISOString(),
-        cards,
-      },
-      null,
-      2,
-    ) + "\n",
-  );
+  writeJsonFile(dest, {
+    source: ledger.source,
+    generatedAt: new Date().toISOString(),
+    cards,
+  });
   console.log(
     `── collectorscomet titles : ${cards.length} cartes (${editions.length} éditions)`,
   );
@@ -860,9 +837,7 @@ export function hinokunianFactsPath(root?: string): string {
 
 export function loadHinokunianFacts(root?: string): HinokunianFactsFile | null {
   try {
-    const raw = JSON.parse(
-      readFileSync(hinokunianFactsPath(root), "utf8"),
-    ) as HinokunianFactsFile;
+    const raw = readJsonFile<HinokunianFactsFile>(hinokunianFactsPath(root));
     return raw?.version === 1 && raw.releases ? raw : null;
   } catch {
     return null;
@@ -966,7 +941,7 @@ export async function scrapeHinokunian(
   if (!existsSync(path.dirname(dest))) {
     mkdirSync(path.dirname(dest), { recursive: true });
   }
-  writeFileSync(dest, `${JSON.stringify(file, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, file);
   console.log(
     JSON.stringify({
       hinokunian: true,
@@ -1061,7 +1036,7 @@ export function loadCardgameclubItLedger(
   const file = cardgameclubItLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is CardgameclubItCard => {
       if (!row || typeof row !== "object") return false;
@@ -1191,7 +1166,7 @@ function loadCardgameclubItFacesLedger(packDir?: string): CardgameclubItFace[] {
   const file = cardgameclubItFacesLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { faces?: unknown };
+    const raw = readJsonFile<{ faces?: unknown }>(file);
     if (!Array.isArray(raw.faces)) return [];
     return raw.faces.filter((row): row is CardgameclubItFace => {
       if (!row || typeof row !== "object") return false;
@@ -1239,20 +1214,12 @@ export async function scrapeCardgameclubItTitles(
   const cards = [...byNumber.values()].sort((a, b) =>
     a.number.localeCompare(b.number),
   );
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(
-    dest,
-    `${JSON.stringify(
-      {
-        source: "cardgame-club.it Magento / Wayback",
-        generatedAt: new Date().toISOString(),
-        ingest: "titles",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(dest, {
+    source: "cardgame-club.it Magento / Wayback",
+    generatedAt: new Date().toISOString(),
+    ingest: "titles",
+    cards,
+  });
   console.log(`── CGC IT titles : ${cards.length} écrits`);
   return { written: cards.length };
 }
@@ -1309,20 +1276,13 @@ export async function scrapeCardgameclubItFaces(
     faces = [...byNumber.values()].sort((a, b) =>
       a.number.localeCompare(b.number),
     );
-    writeFileSync(
-      cardgameclubItFacesLedgerPath(rootDir),
-      `${JSON.stringify(
-        {
-          source: "cardgame-club.it Magento / Wayback",
-          lang: CARDGAMECLUB_IT_LANG,
-          generatedAt: new Date().toISOString(),
-          ingest: "faces",
-          faces,
-        },
-        null,
-        2,
-      )}\n`,
-    );
+    writeJsonFile(cardgameclubItFacesLedgerPath(rootDir), {
+      source: "cardgame-club.it Magento / Wayback",
+      lang: CARDGAMECLUB_IT_LANG,
+      generatedAt: new Date().toISOString(),
+      ingest: "faces",
+      faces,
+    });
   } else {
     faces = loadCardgameclubItFacesLedger(rootDir);
     console.log(`── CGC IT faces hinokunianJp : ${faces.length} URLs`);
@@ -1449,7 +1409,7 @@ export function loadPrimegameItLedger(packDir?: string): PrimegameItCard[] {
   const file = primegameItLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is PrimegameItCard => {
       if (!row || typeof row !== "object") return false;
@@ -1599,8 +1559,8 @@ export async function scrapePrimegameIt(
     );
     return {
       expansions:
-        JSON.parse(readFileSync(expansionsPath, "utf8")).expansions?.length ??
-        0,
+        readJsonFile<{ expansions?: unknown[] }>(expansionsPath).expansions
+          ?.length ?? 0,
       listed: existing.length,
       downloaded: 0,
       skipped: existing.length,
@@ -1615,18 +1575,11 @@ export async function scrapePrimegameIt(
     return { expansions: 0, listed: 0, downloaded: 0, skipped: 0, failed: 0 };
   }
   const expansions = parsePrimegameExpansions(hub);
-  writeFileSync(
-    expansionsPath,
-    `${JSON.stringify(
-      {
-        source: PRIMEGAME_IT_HUB,
-        observed: new Date().toISOString(),
-        expansions,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(expansionsPath, {
+    source: PRIMEGAME_IT_HUB,
+    observed: new Date().toISOString(),
+    expansions,
+  });
 
   const byNumber = new Map<string, PrimegameItCard>();
   for (const expansion of expansions) {
@@ -1653,20 +1606,13 @@ export async function scrapePrimegameIt(
   );
   if (opts.limit && opts.limit > 0) cards = cards.slice(0, opts.limit);
 
-  writeFileSync(
-    cardsPath,
-    `${JSON.stringify(
-      {
-        source: PRIMEGAME_IT_AJAX,
-        lang: PRIMEGAME_IT_LANG,
-        generatedAt: new Date().toISOString(),
-        ingest: "titles",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(cardsPath, {
+    source: PRIMEGAME_IT_AJAX,
+    lang: PRIMEGAME_IT_LANG,
+    generatedAt: new Date().toISOString(),
+    ingest: "titles",
+    cards,
+  });
   console.log(
     `── Primegame IT : ${cards.length} cartes, ${expansions.length} rubriques`,
   );
@@ -1767,7 +1713,7 @@ export function loadNikitaNrtLedger(packDir?: string): NikitaNrtCard[] {
   const file = nikitaNrtLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is NikitaNrtCard => {
       if (!row || typeof row !== "object") return false;
@@ -1878,20 +1824,13 @@ export async function scrapeNikitaNrtCards(
 
   let cards = parseNikitaNrtImgList(html);
   if (opts.limit && opts.limit > 0) cards = cards.slice(0, opts.limit);
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: `${NIKITA_NRT_ORIGIN}${NIKITA_NRT_IMG_PATH}`,
-        lang: NIKITA_NRT_LANG,
-        capturedAt: new Date().toISOString(),
-        ingest: "faces",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: `${NIKITA_NRT_ORIGIN}${NIKITA_NRT_IMG_PATH}`,
+    lang: NIKITA_NRT_LANG,
+    capturedAt: new Date().toISOString(),
+    ingest: "faces",
+    cards,
+  });
   console.log(`── JA nikita listing : ${cards.length} faces`);
 
   let ok = 0;
@@ -2017,9 +1956,7 @@ export function loadNarutoJaFacts(root?: string): NarutoJaFactsFile | null {
   );
   if (fromDb?.version === 1 && fromDb.cards) return fromDb;
   try {
-    const raw = JSON.parse(
-      readFileSync(narutoJaFactsPath(root), "utf8"),
-    ) as NarutoJaFactsFile;
+    const raw = readJsonFile<NarutoJaFactsFile>(narutoJaFactsPath(root));
     return raw?.version === 1 && raw.cards ? raw : null;
   } catch {
     return null;
@@ -2308,7 +2245,7 @@ export function loadNarutoCardsCaLedger(packDir?: string): NarutoCardsCaCard[] {
   const file = narutoCardsCaLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards
       .filter((row): row is NarutoCardsCaCard => {
@@ -2401,21 +2338,13 @@ export async function scrapeNarutoCardsCaTitles(
   const cards = [...byNumber.values()].sort((a, b) =>
     a.number.localeCompare(b.number),
   );
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(
-    dest,
-    `${JSON.stringify(
-      {
-        source: narutoCardsCa_ORIGIN,
-        generatedAt: new Date().toISOString(),
-        ingest: "titles",
-        skip: ["kayou", "bandai-ccg-29"],
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(dest, {
+    source: narutoCardsCa_ORIGIN,
+    generatedAt: new Date().toISOString(),
+    ingest: "titles",
+    skip: ["kayou", "bandai-ccg-29"],
+    cards,
+  });
   console.log(`── narutocards.ca titles : ${cards.length} écrits`);
   return { written: cards.length, sets: sets.length };
 }
@@ -2450,7 +2379,7 @@ function readNarutoCardsNetLedgerJson(packDir?: string): NarutoCardsNetCard[] {
   const file = narutoCardsNetLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is NarutoCardsNetCard => {
       if (!row || typeof row !== "object") return false;
@@ -2496,20 +2425,12 @@ function syncNarutoCardsNetLedger(
   mkdirSync(path.join(root, NARUTO_STAGING_NARUTOCARDS_NET), {
     recursive: true,
   });
-  writeFileSync(
-    narutoCardsNetLedgerPath(root),
-    `${JSON.stringify(
-      {
-        source: narutocardsNet.sitemap,
-        generatedAt: new Date().toISOString(),
-        ingest: "titles-slug-derived",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(narutoCardsNetLedgerPath(root), {
+    source: narutocardsNet.sitemap,
+    generatedAt: new Date().toISOString(),
+    ingest: "titles-slug-derived",
+    cards,
+  });
 }
 
 export function mergeNarutoCardsNetLedgerIntoIndex(input: {
@@ -2612,19 +2533,12 @@ export function writeGgIndex(cards: readonly GgCard[], root?: string): string {
   const dir = ggStagingDir(root);
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "cards.json");
-  writeFileSync(
-    file,
-    `${JSON.stringify(
-      {
-        source: ggArchiveIndexUrl("classic-ccg"),
-        observed: new Date().toISOString().slice(0, 10),
-        cards: cards.length,
-        rows: cards.map((card) => ({ ...card, number: ggDiskNumber(card) })),
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(file, {
+    source: ggArchiveIndexUrl("classic-ccg"),
+    observed: new Date().toISOString().slice(0, 10),
+    cards: cards.length,
+    rows: cards.map((card) => ({ ...card, number: ggDiskNumber(card) })),
+  });
   return file;
 }
 
@@ -2709,9 +2623,9 @@ export function loadGgClassicTitleLedger(
   );
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as {
+    const raw = readJsonFile<{
       rows?: Array<Partial<GgClassicTitleRow>>;
-    };
+    }>(file);
     const rows = Array.isArray(raw.rows) ? raw.rows : [];
     return rows.filter((row): row is GgClassicTitleRow => {
       return (

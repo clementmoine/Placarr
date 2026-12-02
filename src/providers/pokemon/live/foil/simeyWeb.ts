@@ -25,6 +25,7 @@ import {
   writeWebFoilSourceLedger,
   type WebFoilAsset,
 } from "@/providers/shared/webFoilKit";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type SharedImg = { src: string; destStem: string };
 
@@ -127,9 +128,9 @@ export async function syncSimeyWebAssets(
   const previous: { trees?: Record<string, TreeLedger> } = existsSync(
     ledgerPath,
   )
-    ? (JSON.parse(readFileSync(ledgerPath, "utf8")) as {
+    ? readJsonFile<{
         trees?: Record<string, TreeLedger>;
-      })
+      }>(ledgerPath)
     : {};
   const trees: Record<string, TreeLedger> = { ...(previous.trees ?? {}) };
   const refreshed: string[] = [];

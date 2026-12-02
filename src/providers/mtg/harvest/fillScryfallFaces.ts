@@ -28,6 +28,7 @@ import {
   type MtgArtUrlMap,
 } from "../artUrls";
 import { MTG_PACK_ID } from "../pack";
+import { printCardFolder } from "@/core/identify/printKey";
 
 export type ScryfallFaceFillReport = {
   slots: number;
@@ -37,10 +38,6 @@ export type ScryfallFaceFillReport = {
   unknownPrint: number;
   failed: number;
 };
-
-function diskCardOf(row: { number: string; grouping: string | null }): string {
-  return row.grouping ? `${row.number}-${row.grouping}` : row.number;
-}
 
 function extFromUrl(url: string): "jpg" | "png" | "webp" {
   const pathPart = url.split("?")[0] ?? url;
@@ -90,7 +87,7 @@ function buildJobs(
       unknownPrint += 1;
       continue;
     }
-    const diskCard = diskCardOf(print);
+    const diskCard = printCardFolder(print.number, print.grouping);
     for (const [langRaw, urlRaw] of Object.entries(byLang)) {
       if (jobs.length >= limit) break;
       const lang = langRaw.trim().toLowerCase();

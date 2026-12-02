@@ -1,12 +1,9 @@
-/**
- * Namek starter: 6 battle UGMPS attested; avatar ID soft → contentsKnown false.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { CuratedSealedContentsFile } from "@/providers/shared/sealedProducts/curatedContents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const curated = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -16,9 +13,10 @@ const curated = path.join(
 
 describe("dbh sealed products-contents (Namek starter)", () => {
   it("starter-pack-namek-battle — 6 UGMPS + declared 7, unknown until avatar", () => {
-    const sku = (
-      JSON.parse(readFileSync(curated, "utf8")) as CuratedSealedContentsFile
-    ).skus["starter-pack-namek-battle"];
+    const sku =
+      readJsonFile<CuratedSealedContentsFile>(curated).skus[
+        "starter-pack-namek-battle"
+      ];
     expect(sku?.declaredCardCount).toBe(7);
     expect(sku?.contentsKnown).toBe(false);
     expect(sku?.guaranteedPrintKeys).toEqual([

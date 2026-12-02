@@ -40,6 +40,8 @@ import {
 import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { printCardFolder } from "@/core/identify/printKey";
 
 const LEDGER_FILE = "dragonball-center.json";
 const STAGING_FOLDER = "dbc-faces";
@@ -74,9 +76,7 @@ export function dbcFacesLedgerPath(): string {
 }
 
 export function readDbcFacesLedger(): DbcFacesLedger {
-  return JSON.parse(
-    readFileSync(dbcFacesLedgerPath(), "utf8"),
-  ) as DbcFacesLedger;
+  return readJsonFile<DbcFacesLedger>(dbcFacesLedgerPath());
 }
 
 export function dbcFacesStagingDir(): string {
@@ -179,23 +179,13 @@ async function harvestSeries(
     else fail += 1;
   }
 
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    JSON.stringify(
-      {
-        setCode: series.setCode,
-        lang: series.lang,
-        listingUrl,
-        cards: cards.map((c) =>
-          c.grouping ? `${c.number}-${c.grouping}` : c.number,
-        ),
-        harvestedAt: new Date().toISOString(),
-      },
-      null,
-      2,
-    ) + "\n",
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    setCode: series.setCode,
+    lang: series.lang,
+    listingUrl,
+    cards: cards.map((c) => printCardFolder(c.number, c.grouping)),
+    harvestedAt: new Date().toISOString(),
+  });
 
   return { cards: cards.length, ok, skip, fail };
 }
@@ -277,7 +267,7 @@ async function harvestOneCard(
       card.rarityLabel,
     ),
   };
-  writeFileSync(manifestDest, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+  writeJsonFile(manifestDest, manifest);
   return "ok";
 }
 
@@ -336,11 +326,7 @@ function readManifests(staging: string): DbcCardManifest[] {
   for (const name of readdirSync(staging)) {
     if (!name.endsWith(".json") || name === "cards.json") continue;
     try {
-      out.push(
-        JSON.parse(
-          readFileSync(path.join(staging, name), "utf8"),
-        ) as DbcCardManifest,
-      );
+      out.push(readJsonFile<DbcCardManifest>(path.join(staging, name)));
     } catch {
       /* skip */
     }

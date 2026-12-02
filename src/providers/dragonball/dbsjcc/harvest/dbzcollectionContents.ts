@@ -18,6 +18,7 @@ import {
 import { dbsjccPrintKey, parseDbsjccNumber } from "../printKey";
 import { readDbzcollectionLedger } from "../scrape/dbzcollection";
 import { foldMarks } from "@/lib/text/fold";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const DELAY_MS = 140;
 const SOURCE = "dbzcollection-contents";
@@ -155,7 +156,7 @@ export function readDbzcollectionContentsLedger(
 ): DbzcContentsLedger | null {
   if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(file, "utf8")) as DbzcContentsLedger;
+    return readJsonFile<DbzcContentsLedger>(file);
   } catch {
     return null;
   }
@@ -207,7 +208,7 @@ export async function harvestDbzcollectionContents(
       let detail = null as ReturnType<typeof parseDbzcCardDetail> | null;
       if (!opts.force && existsSync(detailDest)) {
         try {
-          detail = JSON.parse(readFileSync(detailDest, "utf8"));
+          detail = readJsonFile(detailDest);
         } catch {
           detail = null;
         }
@@ -219,11 +220,7 @@ export async function harvestDbzcollectionContents(
         await sleep(DELAY_MS);
         if (!ajax) continue;
         detail = parseDbzcCardDetail(ajax, tile.cardId);
-        writeFileSync(
-          detailDest,
-          `${JSON.stringify(detail, null, 2)}\n`,
-          "utf8",
-        );
+        writeJsonFile(detailDest, detail);
       }
 
       const printed = detail.printed ?? tile.printed ?? null;
@@ -258,7 +255,6 @@ export async function harvestDbzcollectionContents(
     channelCounts,
   };
   const dest = dbsJccDbzcollectionContentsPath();
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(dest, `${JSON.stringify(out, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, out);
   return { path: dest, cards: cards.length };
 }

@@ -2,7 +2,7 @@
  * Fullset.fr set labels stored in `pack_documents` for packs without a
  * `sets` table (YGO / MTG). Pokémon overlays TCGdex `sets.name` instead.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import {
   readPackDocument,
@@ -11,6 +11,7 @@ import {
 
 import { fullsetSetsLedgerReadPath } from "./harvestSets";
 import { normalizeFullsetSetRef, type FullsetSetsLedger } from "./parseSets";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const FULLSET_SET_LABELS_DOC_KEY = "fullset-set-labels";
 
@@ -31,7 +32,7 @@ export type FullsetSetLabelsDoc = {
 function readLedger(filePath: string): FullsetSetsLedger | null {
   if (!existsSync(filePath)) return null;
   try {
-    const raw = JSON.parse(readFileSync(filePath, "utf8")) as FullsetSetsLedger;
+    const raw = readJsonFile<FullsetSetsLedger>(filePath);
     if (!raw || !Array.isArray(raw.sets)) return null;
     return raw;
   } catch {

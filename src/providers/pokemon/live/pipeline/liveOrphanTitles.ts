@@ -1,13 +1,7 @@
-/**
- * Curated titles for Live CDN stems that have art but no Malie / TCGdex name.
- *
- * Keep this ledger tiny — each entry needs a visual / official observation in
- * the JSON note. Prefer fixing upstream harvest when the gap closes.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { ResolvedIndexTitle } from "@/providers/shared/cardCatalogue/attachIndexTitles";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type LiveOrphanTitleRow = {
   en?: string;
@@ -35,9 +29,7 @@ export function loadLiveOrphanTitles(
   filePath = curatedPath(),
 ): Readonly<Record<string, LiveOrphanTitleRow>> {
   try {
-    const raw = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as LiveOrphanTitleLedger;
+    const raw = readJsonFile<LiveOrphanTitleLedger>(filePath);
     return raw.titles ?? {};
   } catch {
     return {};

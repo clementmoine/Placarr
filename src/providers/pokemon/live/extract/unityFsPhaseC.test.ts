@@ -17,6 +17,7 @@ import { extractShaderFragsFromBytes } from "@/lib/unity/shader";
 import { resolveLiveFoilName } from "@/providers/pokemon/live/foil/liveShaderName";
 import { extractShadersBundle } from "@/providers/pokemon/live/foil/extractShadersBundle";
 import { repoRoot } from "@/providers/shared/foilPaths";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("unity Shader (Node)", () => {
   it("toWebgl2Fragment_strips_fragment_guard_and_hlslcc_defines", () => {
@@ -80,10 +81,10 @@ describe("unity Shader (Node)", () => {
         result.shadersWritten.length,
       );
 
-      const stems = JSON.parse(
-        readFileSync(path.join(dir, "frag-stems.json"), "utf8"),
+      const stems = readJsonFile<{ stems: unknown }>(
+        path.join(dir, "frag-stems.json"),
       ).stems as string[];
-      const expected = JSON.parse(readFileSync(diskStems, "utf8"))
+      const expected = readJsonFile<{ stems: unknown }>(diskStems)
         .stems as string[];
       expect(stems).toEqual(expected);
     } finally {

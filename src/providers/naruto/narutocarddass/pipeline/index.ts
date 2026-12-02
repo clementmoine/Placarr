@@ -7,7 +7,6 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   renameSync,
   rmdirSync,
@@ -22,7 +21,11 @@ import type {
   CardsIndexLangFiles,
   CardsIndexV1,
 } from "@/effects/cardsIndex";
-import { buildPrintKey, parsePrintKey } from "@/core/identify/printKey";
+import {
+  buildPrintKey,
+  parsePrintKey,
+  printCardFolder,
+} from "@/core/identify/printKey";
 import { dataRoot } from "@/lib/runtimeData";
 import {
   emptyProductsIndex,
@@ -64,6 +67,7 @@ import type {
 } from "../indexStore";
 import { pickPreferredFaceArtFilename } from "../parse/bandai";
 import { isNarutoS6FrPrintedNumber } from "../sources/titles";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type { NarutoAppearancesFile };
 
@@ -119,9 +123,7 @@ function narutoFoldGroupKey(printKey: string, numberHint?: string): string {
   if (!grouping && parsed.set === "promo") grouping = "promo";
   if (!grouping && parsed.set === "prerelease") grouping = "prerelease";
   const fromParsed = isNarutoCatalogueSetCode(parsed.set)
-    ? grouping
-      ? `${parsed.number}-${grouping}`
-      : parsed.number
+    ? printCardFolder(parsed.number, grouping)
     : grouping
       ? `${parsed.set}${parsed.number}-${grouping}`
       : `${parsed.set}${parsed.number}`;
@@ -816,7 +818,7 @@ export function installNarutoLanguageBacks(input: {
 function loadProductsIndex(file: string, pack: string): ProductsIndexV1 {
   if (!existsSync(file)) return emptyProductsIndex(pack);
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     if (isProductsIndexV1(raw)) return raw;
   } catch {
     /* ignore */

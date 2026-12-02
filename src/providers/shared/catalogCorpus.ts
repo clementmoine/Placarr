@@ -2,7 +2,7 @@
  * Shared helpers for ProviderModule.catalog — last-run / empty pack signals.
  * Providers own their refresh; this only standardizes status shape.
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -12,6 +12,7 @@ import type {
 } from "@/types/providerModule";
 import { packLogsDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const DEFAULT_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -228,7 +229,7 @@ function readLastRunFile(dataPack: string): CatalogLastRunFile | null {
   const p = path.join(packLogsDir(dataPack), "last-run.json");
   if (!existsSync(p)) return null;
   try {
-    return JSON.parse(readFileSync(p, "utf8")) as CatalogLastRunFile;
+    return readJsonFile<CatalogLastRunFile>(p);
   } catch {
     return null;
   }

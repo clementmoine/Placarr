@@ -1,15 +1,6 @@
-/**
- * 12 Character SAMPLE — galerie `#artwork` sur naruto-cardgame.com (EN + JP).
- */
-import { readFileSync } from "node:fs";
-
 import { packCardDir } from "@/lib/packPaths";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import { narutoCardgameSourcePath } from "../syncedSources";
@@ -17,6 +8,7 @@ import {
   NARUTO_CARDGAME_PREVIEW_SET,
   narutoCardgamePrintKey,
 } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const CDN = "https://www.naruto-cardgame.com";
 const ART_NAME = "art.bandai.webp";
@@ -44,7 +36,7 @@ type GalleryLedger = {
 
 function loadLedger(): GalleryLedger {
   const file = narutoCardgameSourcePath("bandai-welcome-gallery.json");
-  return JSON.parse(readFileSync(file, "utf8")) as GalleryLedger;
+  return readJsonFile<GalleryLedger>(file);
 }
 
 function faceUrl(langFolder: "en" | "jp", gallery: string): string {
@@ -85,14 +77,12 @@ export async function installNarutoCardgameWelcomeGallery(
   const setCode = (ledger.setCode ?? NARUTO_CARDGAME_PREVIEW_SET)
     .trim()
     .toLowerCase();
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
 
   for (const card of ledger.cards) {
     const printKey = narutoCardgamePrintKey(setCode, card.number);
     if (!printKey) continue;
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode,
       number: card.number.trim().toLowerCase(),
@@ -127,40 +117,25 @@ export async function installNarutoCardgameWelcomeGallery(
       // JA = faces `/jp/` (texte japonais), pas le miroir EN.
       { lang: "ja", folder: "jp" as const },
     ]) {
-      const destDir = packCardDir(NARUTO_CARDGAME_PACK_ID, {
-        set: setCode,
+      await batch.installFace({
+        printKey,
         lang,
-        card: card.number.trim().toLowerCase(),
-      });
-      const installed = await installCardFace({
-        destDir,
+        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+          set: setCode,
+          lang,
+          card: card.number.trim().toLowerCase(),
+        }),
         artName: ART_NAME,
         url: faceUrl(folder, card.gallery),
         referer: welcomeReferer(folder),
         minBytes: 8_000,
       });
-      if (!installed) continue;
-      faces += installed.downloaded ? 1 : 0;
-      assets.push({
-        printKey,
-        lang,
-        art: installed.art,
-        sourceUrl: faceUrl(folder, card.gallery),
-      });
     }
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-    /*
-      Ne pas `prunePrintsExcept` ici : le Sync pose aussi narutomarket
-      (demo / promo / premium00). Un prune galerie-only effacerait ces tirages.
-    */
-  }
-  if (assets.length) index.writeAssets(assets);
-  return { prints, titles, faces };
+  /*
+    Ne pas `prunePrintsExcept` ici : le Sync pose aussi narutomarket
+    (demo / promo / premium00). Un prune galerie-only effacerait ces tirages.
+  */
+  return batch.commit();
 }

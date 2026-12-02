@@ -26,7 +26,7 @@ import {
   type CardVisualIndexFile,
 } from "@/core/identify/cardVisualIndex";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { printKeyGameForPack } from "@/lib/media/resolvePrintFace";
 import { packCardsDir, packCatalogDb, packDataDir } from "@/lib/packPaths";
 import { runWithConcurrency as mapPool } from "@/lib/async";
@@ -126,7 +126,7 @@ export function resolveCatalogueArtPath(
 ): { abs: string; artRel: string; set: string; card: string } | null {
   const id = parsePrintKey(printKey);
   if (!id) return null;
-  const card = id.grouping ? `${id.number}-${id.grouping}` : id.number;
+  const card = printCardFolder(id.number, id.grouping);
   const set = id.set;
   const code = lang.trim().toLowerCase();
   const base = artBasename.trim();

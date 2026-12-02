@@ -49,6 +49,7 @@ import { parseDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
 import { foldMarks } from "@/lib/text/fold";
 import { candidatesForNumber } from "@/providers/dragonball/dbsjcc/install/numberCandidates";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const SOURCE = "deckcardmania";
 const REFERER = "https://www.deckcardmania.com/";
@@ -122,22 +123,14 @@ export async function installDbsJccDeckcardmaniaPackshots(
     mkdirSync(albumDir, { recursive: true });
 
     // Manifest for non-code consumers / re-runs
-    writeFileSync(
-      path.join(albumDir, "album.json"),
-      `${JSON.stringify(
-        {
-          idm: album.idm,
-          title: album.title,
-          setHint: album.setHint,
-          line: album.line,
-          albumUrl: album.albumUrl,
-          packshotUrl: album.packshotUrl,
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
-    );
+    writeJsonFile(path.join(albumDir, "album.json"), {
+      idm: album.idm,
+      title: album.title,
+      setHint: album.setHint,
+      line: album.line,
+      albumUrl: album.albumUrl,
+      packshotUrl: album.packshotUrl,
+    });
 
     if (album.packshotUrl) {
       const localPack = path.join(albumDir, "packshot.jpg");

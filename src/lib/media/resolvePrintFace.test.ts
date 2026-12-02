@@ -8,6 +8,7 @@ import {
   printKeyGameForPack,
   resolvePrintFace,
 } from "./resolvePrintFace";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -204,10 +205,9 @@ describe("resolvePrintFace (owned packs)", () => {
       560,
       "jpeg",
     );
-    fs.writeFileSync(
-      path.join(dir, "face.json"),
-      `${JSON.stringify({ art: "art.animecollection.jpg" }, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(dir, "face.json"), {
+      art: "art.animecollection.jpg",
+    });
 
     expect(
       resolvePrintFace({

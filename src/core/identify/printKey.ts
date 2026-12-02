@@ -15,6 +15,17 @@
  * (`4a`/`4A` variants never share a set).
  */
 
+/**
+ * Dossier d'une impression sous `cards/<lang>/<set>/` : le numéro, suivi de
+ * la variante (`grouping`) quand le set réutilise ses numéros (`001-promo`).
+ */
+export function printCardFolder(
+  number: string,
+  grouping?: string | null,
+): string {
+  return grouping ? `${number}-${grouping}` : number;
+}
+
 /** Separates the game from the print, and the print's own segments. */
 const GAME_SEPARATOR = ":";
 const SEGMENT_SEPARATOR = "-";

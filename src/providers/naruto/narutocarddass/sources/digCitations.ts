@@ -3,7 +3,7 @@
  * Only stamps URLs already curated in research digs (never invented hubs).
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
@@ -15,6 +15,7 @@ import {
   narutoEditorialStoryEntryForSealedSlug,
   resetNarutoStorytellingCache,
 } from "./storytelling";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type YoutubeChapterMap = Record<string, string>;
 
@@ -394,9 +395,7 @@ function loadDetruireKonohaDig(): QtyHuntDigFile | null {
       detruireKonohaCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(detruireKonohaDigPath(), "utf8"),
-    ) as QtyHuntDigFile;
+    const raw = readJsonFile<QtyHuntDigFile>(detruireKonohaDigPath());
     detruireKonohaCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     detruireKonohaCache = null;
@@ -443,9 +442,7 @@ function loadS5Pass3Dig(): S5Pass3DigFile | null {
       s5Pass3Cache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(s5Pass3DigPath(), "utf8"),
-    ) as S5Pass3DigFile;
+    const raw = readJsonFile<S5Pass3DigFile>(s5Pass3DigPath());
     s5Pass3Cache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     s5Pass3Cache = null;
@@ -460,9 +457,7 @@ function loadS5LeboncoinDig(): S5LeboncoinDigFile | null {
       s5LeboncoinCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(s5LeboncoinDigPath(), "utf8"),
-    ) as S5LeboncoinDigFile;
+    const raw = readJsonFile<S5LeboncoinDigFile>(s5LeboncoinDigPath());
     s5LeboncoinCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     s5LeboncoinCache = null;
@@ -477,9 +472,7 @@ function loadS5ContentsHuntDig(): S5ContentsHuntDigFile | null {
       s5ContentsHuntCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(s5ContentsHuntDigPath(), "utf8"),
-    ) as S5ContentsHuntDigFile;
+    const raw = readJsonFile<S5ContentsHuntDigFile>(s5ContentsHuntDigPath());
     s5ContentsHuntCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     s5ContentsHuntCache = null;
@@ -494,9 +487,7 @@ function loadRakutenTinHobbyDig(): RakutenTinHobbyDigFile | null {
       rakutenTinHobbyCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(rakutenTinHobbyDigPath(), "utf8"),
-    ) as RakutenTinHobbyDigFile;
+    const raw = readJsonFile<RakutenTinHobbyDigFile>(rakutenTinHobbyDigPath());
     rakutenTinHobbyCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     rakutenTinHobbyCache = null;
@@ -676,9 +667,7 @@ function loadSealedHuntMaps(): {
     const digPath = path.join(narutoCuratedSourcesDir(), file);
     try {
       if (!existsSync(digPath)) continue;
-      const raw = JSON.parse(
-        readFileSync(digPath, "utf8"),
-      ) as SealedHuntDigFile;
+      const raw = readJsonFile<SealedHuntDigFile>(digPath);
       if (raw?.kind !== "research-dig") continue;
 
       for (const [sku] of Object.entries(raw.skuMapping ?? {})) {
@@ -760,9 +749,7 @@ function loadEuPackMathDig(): EuPackMathDigFile | null {
       euPackMathCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(euPackMathDigPath(), "utf8"),
-    ) as EuPackMathDigFile;
+    const raw = readJsonFile<EuPackMathDigFile>(euPackMathDigPath());
     euPackMathCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     euPackMathCache = null;
@@ -777,9 +764,7 @@ function loadTinBoxVersoDig(): TinBoxVersoDigFile | null {
       tinBoxVersoCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(tinBoxVersoDigPath(), "utf8"),
-    ) as TinBoxVersoDigFile;
+    const raw = readJsonFile<TinBoxVersoDigFile>(tinBoxVersoDigPath());
     tinBoxVersoCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     tinBoxVersoCache = null;
@@ -881,9 +866,7 @@ function loadYoutubeDig(): YoutubeDigFile | null {
       youtubeCache = null;
       return null;
     }
-    youtubeCache = JSON.parse(
-      readFileSync(youtubeDigPath(), "utf8"),
-    ) as YoutubeDigFile;
+    youtubeCache = readJsonFile<YoutubeDigFile>(youtubeDigPath());
   } catch {
     youtubeCache = null;
   }
@@ -897,9 +880,7 @@ function loadKanaDig(): KanaMangaDigFile | null {
       kanaCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(kanaDigPath(), "utf8"),
-    ) as KanaMangaDigFile;
+    const raw = readJsonFile<KanaMangaDigFile>(kanaDigPath());
     kanaCache =
       raw?.kind === "research-dig" && raw.verdict === "confirmed" ? raw : null;
   } catch {
@@ -915,9 +896,7 @@ function loadYoutubeGapsDig(): YoutubeGapsDigFile | null {
       youtubeGapsCache = null;
       return null;
     }
-    youtubeGapsCache = JSON.parse(
-      readFileSync(youtubeGapsDigPath(), "utf8"),
-    ) as YoutubeGapsDigFile;
+    youtubeGapsCache = readJsonFile<YoutubeGapsDigFile>(youtubeGapsDigPath());
   } catch {
     youtubeGapsCache = null;
   }
@@ -936,9 +915,7 @@ function loadFacebookDig(): FacebookDigFile | null {
       facebookCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(facebookDigPath(), "utf8"),
-    ) as FacebookDigFile;
+    const raw = readJsonFile<FacebookDigFile>(facebookDigPath());
     facebookCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     facebookCache = null;
@@ -953,7 +930,7 @@ function loadUns3Dig(): Uns3DigFile | null {
       uns3Cache = null;
       return null;
     }
-    const raw = JSON.parse(readFileSync(uns3DigPath(), "utf8")) as Uns3DigFile;
+    const raw = readJsonFile<Uns3DigFile>(uns3DigPath());
     uns3Cache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     uns3Cache = null;

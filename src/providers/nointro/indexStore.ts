@@ -3,13 +3,7 @@
  * Scan path opens an existing index; never downloads DATs.
  * admin Local indexes may sync a DAT pack zip first (allowDownload).
  */
-import {
-  existsSync,
-  mkdirSync,
-  promises as fs,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -33,6 +27,7 @@ import { foldDiacritics } from "@/lib/text/fold";
 import { fileExists } from "@/lib/fs/fileExists";
 import { searchableText } from "@/lib/text/fold";
 import { nointroCacheDir as cacheDir } from "./paths";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 // v2 : région, langues, code produit et groupe de clones Retool.
 export const NOINTRO_INDEX_SCHEMA_VERSION = "2";
 
@@ -282,9 +277,7 @@ function buildMetaPath(): string {
 function readBuildMeta(): NoIntroBuildMeta | null {
   try {
     if (!existsSync(buildMetaPath())) return null;
-    const parsed = JSON.parse(
-      readFileSync(buildMetaPath(), "utf8"),
-    ) as NoIntroBuildMeta;
+    const parsed = readJsonFile<NoIntroBuildMeta>(buildMetaPath());
     if (parsed?.version !== 1) return null;
     return parsed;
   } catch {
@@ -293,8 +286,7 @@ function readBuildMeta(): NoIntroBuildMeta | null {
 }
 
 function writeBuildMeta(meta: NoIntroBuildMeta): void {
-  mkdirSync(path.dirname(buildMetaPath()), { recursive: true });
-  writeFileSync(buildMetaPath(), `${JSON.stringify(meta, null, 2)}\n`, "utf8");
+  writeJsonFile(buildMetaPath(), meta);
 }
 
 const DAT_FILE_RE = /\.(dat|xml)$/i;

@@ -19,6 +19,7 @@ import {
   type SetNumPairKey,
 } from "@/providers/pokemon/live/cdn";
 import { repoRoot } from "@/providers/shared/foilPaths";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type AuditApkPaths = {
   root: string;
@@ -59,10 +60,7 @@ function loadScrapedSetnums(
 ): Set<string> {
   const scraped = new Set<string>();
   if (fs.existsSync(cardsPath)) {
-    const cards = JSON.parse(fs.readFileSync(cardsPath, "utf8")) as Record<
-      string,
-      unknown
-    >;
+    const cards = readJsonFile<Record<string, unknown>>(cardsPath);
     for (const bid of Object.keys(cards)) {
       const parts = bid.split("_");
       if (parts.length < 3) continue;
@@ -210,9 +208,7 @@ export function runAuditApkCoverage(opts: AuditApkOptions = {}): number {
     stemsInCompendiumWithoutCardDb: compWithoutDb,
     stemsInCardDbWithoutCompendiumCards: dbWithoutComp,
   };
-
-  fs.mkdirSync(path.dirname(reportPath), { recursive: true });
-  fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  writeJsonFile(reportPath, report);
 
   console.log(
     `APK inventory: ${apkSetnums.size} setnums ` +

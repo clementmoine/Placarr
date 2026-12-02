@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -10,6 +9,7 @@ import {
   recipesFromSelectorRules,
   textureStemsFromRecipes,
 } from "./webRecipes";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const FIXTURE = path.join(
   process.cwd(),
@@ -58,10 +58,7 @@ describe("webRecipes", () => {
   });
 
   it("builds recipes from the committed foil-inner fixture", () => {
-    const rules = JSON.parse(readFileSync(FIXTURE, "utf8")) as Record<
-      string,
-      Record<string, string>
-    >;
+    const rules = readJsonFile<Record<string, Record<string, string>>>(FIXTURE);
     const recipes = recipesFromSelectorRules(rules);
     expect(recipes.finishMap.Lava).toBe("lava");
     expect(recipes.finishMap.FreeForm1).toBe("freeForm");

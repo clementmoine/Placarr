@@ -21,6 +21,7 @@ import {
   type CataloguePackId,
   isCataloguePackId,
 } from "@/lib/admin/cataloguePacks";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 function preferLangForPack(pack: CataloguePackId): string {
   const info = cataloguePackInfo(pack);
@@ -84,14 +85,10 @@ async function main(): Promise<void> {
     }
   }
 
-  writeFileSync(
-    path.join(outDir, `${stamp}-summary.json`),
-    JSON.stringify(
-      { generatedAt: new Date().toISOString(), summary },
-      null,
-      2,
-    ) + "\n",
-  );
+  writeJsonFile(path.join(outDir, `${stamp}-summary.json`), {
+    generatedAt: new Date().toISOString(),
+    summary,
+  });
   console.log(`→ ${outDir}`);
 }
 

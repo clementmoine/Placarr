@@ -8,7 +8,11 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { isStemLeadingGrouping, parsePrintKey } from "@/core/identify/printKey";
+import {
+  isStemLeadingGrouping,
+  parsePrintKey,
+  printCardFolder,
+} from "@/core/identify/printKey";
 import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
 import { packCardsDir } from "@/lib/packPaths";
 
@@ -66,7 +70,7 @@ function homeSetOf(printKey: string, diskCard: string): string {
 function diskCardOf(printKey: string): string | null {
   const id = parsePrintKey(printKey);
   if (!id || id.game !== "naruto") return null;
-  const raw = id.grouping ? `${id.number}-${id.grouping}` : id.number;
+  const raw = printCardFolder(id.number, id.grouping);
   // Set-scoped promo/prerelease keys drop grouping from the printKey
   // (`naruto:promo-ni0024`) but disk folders keep `ni0024-promo`.
   return narutoDiskCardId(raw, id.set) ?? raw;

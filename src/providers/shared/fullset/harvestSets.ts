@@ -1,9 +1,3 @@
-/**
- * Harvest Fullset.fr set index → `data/<pack>/sources/fullset-sets.json`.
- */
-import { mkdirSync, writeFileSync } from "node:fs";
-import path from "node:path";
-
 import { httpGet } from "@/lib/http/httpClient";
 import {
   packSyncedSourcePath,
@@ -16,6 +10,7 @@ import {
   type FullsetGameSlug,
   type FullsetSetsLedger,
 } from "./parseSets";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const LEDGER_FILE = "fullset-sets.json";
 const UA =
@@ -57,7 +52,6 @@ export async function harvestFullsetSets(opts: {
     sets,
   };
   const dest = fullsetSetsLedgerWritePath(opts.packId);
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(dest, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, ledger);
   return ledger;
 }

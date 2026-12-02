@@ -20,6 +20,7 @@ import {
 } from "./sources/faces";
 import { NARUTO_ULTRA_PACK_ID, narutoUltraCuratedDir } from "./pack";
 import { NARUTO_ULTRA_SET_CODE } from "./printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const LEDGER_FILE = "reconstructed-products.json";
 
@@ -44,9 +45,9 @@ export function ultraReconstructedProductsPath(): string {
 }
 
 export function readUltraReconstructedLedger(): UltraReconstructedLedger {
-  return JSON.parse(
-    readFileSync(ultraReconstructedProductsPath(), "utf8"),
-  ) as UltraReconstructedLedger;
+  return readJsonFile<UltraReconstructedLedger>(
+    ultraReconstructedProductsPath(),
+  );
 }
 
 export function ultraCuratedProductsDir(): string {

@@ -6,7 +6,7 @@
  * TK-01… (Jeton Ombre, …) avec faces. Sans ce merge, le catalogue ignore les
  * jetons physiques que le joueur a en main.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { foilPackDataDir } from "@/lib/runtimeData";
 import { dbscardsIndexPath } from "@/providers/shared/tcgcards/scrapeList";
@@ -20,6 +20,7 @@ import {
   parseDbsCollectorNumber,
 } from "../identity";
 import { DBS_CG_PACK_ID } from "../indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const DBSCARDS_ORIGIN = "https://www.dbscards.fr";
 
@@ -58,7 +59,7 @@ function loadDbscardsIndex(lang: "fr" | "en"): DbscardsIndexEntry[] {
   const file = dbscardsIndexPath(DBS_CG_PACK_ID, lang);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     return Array.isArray(raw) ? (raw as DbscardsIndexEntry[]) : [];
   } catch {
     return [];

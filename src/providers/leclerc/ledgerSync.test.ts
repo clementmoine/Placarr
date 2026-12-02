@@ -23,6 +23,19 @@ import {
   colekaLeclercListingForSet,
   colekaLeclercListingUrl,
 } from "./parseColekaLeclerc";
+import { readJsonFile } from "@/lib/fs/jsonFile";
+
+/** Forme lue des ledgers écrits (checklist, CDN, scellés) par ces tests. */
+type WrittenLedger = {
+  url: string;
+  set: unknown;
+  cards: Array<{ name: string; number: string; rarity?: string }>;
+  numbering: unknown;
+  operation: { sources: Record<string, string> };
+  raritySource: unknown;
+  sets: Record<string, Record<string, string>>;
+  products: Array<{ slug: string; priceCents: number }>;
+};
 
 const MICRO =
   "https://www.coleka.com/fr/figurines-de-collection/petites-figurines/stikeez-popz/micropopz-star-wars-leclerc";
@@ -126,7 +139,7 @@ function tmpDeps(
     ...extra,
   };
   const read = (name: string) =>
-    JSON.parse(readFileSync(path.join(sources, name), "utf8"));
+    readJsonFile<WrittenLedger>(path.join(sources, name));
   return { root, sources, deps, read, requested };
 }
 

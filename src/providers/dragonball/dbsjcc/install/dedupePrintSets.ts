@@ -9,10 +9,8 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 
@@ -32,6 +30,8 @@ import {
   type DbsjccCanonicalPrint,
 } from "../canonicalPrint";
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { printCardFolder } from "@/core/identify/printKey";
 
 export type DedupePrintSetsReport = {
   canonical: number;
@@ -41,10 +41,6 @@ export type DedupePrintSetsReport = {
   itemsRemapped: number;
   aliasLedgerPath: string;
 };
-
-function cardFolder(number: string, grouping: string | null): string {
-  return grouping ? `${number}-${grouping}` : number;
-}
 
 /**
  * Drop a trailing art letter (`d0007a` → `d0007`, `d0250b-kaio` → `d0250-kaio`).
@@ -86,7 +82,7 @@ function ensureDir(dir: string): void {
 }
 
 function moveCardTree(print: DbsjccCanonicalPrint, packId: string): void {
-  const destCard = cardFolder(print.number, print.grouping);
+  const destCard = printCardFolder(print.number, print.grouping);
   for (const lang of ["fr", "ja", "en"]) {
     const destDir = path.join(
       packCardsDir(packId),
@@ -99,7 +95,7 @@ function moveCardTree(print: DbsjccCanonicalPrint, packId: string): void {
     for (const setCode of print.setCodes) {
       for (const folder of [
         destCard,
-        cardFolder(baseNum, print.grouping),
+        printCardFolder(baseNum, print.grouping),
         print.number,
         baseNum,
       ]) {
@@ -273,7 +269,7 @@ function rewriteSqlite(
           packCardsDir(packId),
           "fr",
           print.homeSet,
-          cardFolder(print.number, print.grouping),
+          printCardFolder(print.number, print.grouping),
         ),
       );
       if (homeFace) {
@@ -684,9 +680,9 @@ function repairAssetUrlToPrintKey(
 function readExistingAliasLedger(file: string): Record<string, string> {
   if (!existsSync(file)) return {};
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as {
+    const raw = readJsonFile<{
       aliases?: Record<string, string>;
-    };
+    }>(file);
     return raw.aliases ?? {};
   } catch {
     return {};
@@ -721,21 +717,13 @@ export async function dedupeDbsjccPrintSets(
   for (const [from, to] of aliasToCanonical) {
     if (from !== to) aliases[from] = to;
   }
-  writeFileSync(
-    aliasLedgerPath,
-    `${JSON.stringify(
-      {
-        version: 1,
-        observed: new Date().toISOString().slice(0, 10),
-        aliases: Object.fromEntries(
-          Object.entries(aliases).sort(([a], [b]) => a.localeCompare(b)),
-        ),
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(aliasLedgerPath, {
+    version: 1,
+    observed: new Date().toISOString().slice(0, 10),
+    aliases: Object.fromEntries(
+      Object.entries(aliases).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+  });
 
   return {
     canonical: prints.length,
@@ -755,13 +743,25 @@ export function purgeOrphanListingDirs(
   const keep = new Set<string>();
   for (const print of prints) {
     keep.add(
-      path.join(print.homeSet, "fr", cardFolder(print.number, print.grouping)),
+      path.join(
+        print.homeSet,
+        "fr",
+        printCardFolder(print.number, print.grouping),
+      ),
     );
     keep.add(
-      path.join(print.homeSet, "ja", cardFolder(print.number, print.grouping)),
+      path.join(
+        print.homeSet,
+        "ja",
+        printCardFolder(print.number, print.grouping),
+      ),
     );
     keep.add(
-      path.join(print.homeSet, "en", cardFolder(print.number, print.grouping)),
+      path.join(
+        print.homeSet,
+        "en",
+        printCardFolder(print.number, print.grouping),
+      ),
     );
   }
   const root = packCardsDir(packId);

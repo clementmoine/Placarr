@@ -29,6 +29,7 @@ import {
   resolveMtgArtUrl,
 } from "./artUrls";
 import { MTG_PACK_ID } from "./pack";
+import { printCardFolder } from "@/core/identify/printKey";
 
 type Cache = { stamp: string; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
@@ -45,10 +46,6 @@ function sqliteMtimeMs(): number {
 
 function cacheStamp(): string {
   return `${sqliteMtimeMs()}:${artUrlsMtimeMs()}`;
-}
-
-function diskCardOf(row: LocalPrintSearchRow): string {
-  return row.grouping ? `${row.number}-${row.grouping}` : row.number;
 }
 
 function remoteArtUrl(
@@ -68,7 +65,7 @@ function rowToCatalogueCard(
   opts?: { softFillCdn?: boolean },
 ): CatalogueCardRow {
   const set = (row.setCode || row.cardType || "").trim() || "—";
-  const diskCard = diskCardOf(row);
+  const diskCard = printCardFolder(row.number, row.grouping);
   const local = resolveCatalogueLocalArtUrl({
     packId: MTG_PACK_ID,
     set,

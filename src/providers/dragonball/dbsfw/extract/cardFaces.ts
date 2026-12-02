@@ -77,6 +77,7 @@ import {
 import { dbsFwFactsFor } from "../harvest/factsStore";
 import { DBS_FW_PACK_ID } from "../indexStore";
 import { fusionWorldCardBundle, fusionWorldMaterialsParaPrint } from "../masks";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type FwFaceExtractStats = {
   bundles: number;
@@ -677,12 +678,12 @@ async function writeCardFaceSides(
         const composePath = path.join(cardDir, DBS_FW_LAYERS_COMPOSE_META);
         if (existsSync(composePath)) {
           try {
-            const raw = JSON.parse(readFileSync(composePath, "utf8")) as {
+            const raw = readJsonFile<{
               order?: string[];
               bake?: string;
               layout?: string;
               tone?: string;
-            };
+            }>(composePath);
             composeOrder = Array.isArray(raw.order) ? raw.order : null;
             bakeMode = typeof raw.bake === "string" ? raw.bake : null;
             layoutId = typeof raw.layout === "string" ? raw.layout : null;
@@ -981,35 +982,26 @@ async function writeCardFaceSides(
         await writeLosslessRgbaWebp(face, sized.width, sized.height, dest);
         const bake = CLIENT_FACE_BAKE_ID;
         if (side === "front") {
-          writeFileSync(
-            path.join(cardDirName, DBS_FW_LAYERS_COMPOSE_META),
-            `${JSON.stringify(
-              {
-                order,
-                bake,
-                layout: CLIENT_FACE_LAYOUT_ID,
-                tone: CLIENT_FACE_TONE_ID,
-                pixels: { width: sized.width, height: sized.height },
-                material: slot.material
-                  ? {
-                      frontTex: slot.material.frontTex,
-                      middleTex: slot.material.middleTex,
-                      useFront: slot.material.useFront,
-                      useFrame: slot.material.useFrame,
-                      showMiddle: slot.material.showMiddle,
-                    }
-                  : null,
-              },
-              null,
-              2,
-            )}\n`,
-            "utf8",
-          );
+          writeJsonFile(path.join(cardDirName, DBS_FW_LAYERS_COMPOSE_META), {
+            order,
+            bake,
+            layout: CLIENT_FACE_LAYOUT_ID,
+            tone: CLIENT_FACE_TONE_ID,
+            pixels: { width: sized.width, height: sized.height },
+            material: slot.material
+              ? {
+                  frontTex: slot.material.frontTex,
+                  middleTex: slot.material.middleTex,
+                  useFront: slot.material.useFront,
+                  useFrame: slot.material.useFrame,
+                  showMiddle: slot.material.showMiddle,
+                }
+              : null,
+          });
           if (s3tcMeta.picture) {
-            writeFileSync(
+            writeJsonFile(
               path.join(cardDirName, DBS_FW_LAYERS_S3TC_META),
-              `${JSON.stringify(s3tcMeta, null, 2)}\n`,
-              "utf8",
+              s3tcMeta,
             );
           }
         }

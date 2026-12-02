@@ -16,13 +16,7 @@
  * une numérotation par ordre n'est écrite que si le compte attendu est
  * atteint (sinon les numéros glisseraient).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -76,6 +70,7 @@ import {
 import { leclercSetLabel } from "./printKey";
 import { leclercCampaignTitle } from "./sealedSeed";
 import { foldMarks } from "@/lib/text/fold";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export { LECLERC_LEDGER_SOURCES, leclercLedgerSourceSpec };
 
@@ -466,15 +461,12 @@ const DEFAULT_DEPS: LeclercLedgerSyncDeps = {
   readJson: <T>(file: string): T | null => {
     if (!existsSync(file)) return null;
     try {
-      return JSON.parse(readFileSync(file, "utf8")) as T;
+      return readJsonFile<T>(file);
     } catch {
       return null;
     }
   },
-  writeJson: (file, value) => {
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-  },
+  writeJson: writeJsonFile,
   readSource: leclercSourcePath,
   writeSource: leclercSyncedSourcePath,
   today: () => new Date().toISOString().slice(0, 10),

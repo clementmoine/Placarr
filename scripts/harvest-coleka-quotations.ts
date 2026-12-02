@@ -4,7 +4,7 @@
  *
  *   COLEKA_COOKIE='PHPSESSID=…; colekaID2=…' pnpm exec tsx scripts/harvest-coleka-quotations.ts
  */
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpPost } from "@/lib/http/httpClient";
@@ -26,6 +26,7 @@ import {
   colekaUsPromoRefToCollector,
 } from "@/providers/naruto/narutocarddass/parse/coleka";
 import { colekaCarddassPriceLedgerPath } from "@/providers/naruto/narutocarddass/harvest/colekaPrices";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const QUOTATION_URL = `${COLEKA_ORIGIN}/_scripts/js/quotation/ajax.php`;
 const STAGING = path.join(process.cwd(), "data/naruto/carddass/staging");
@@ -80,9 +81,9 @@ function loadStagedCards(): StagedCard[] {
     if (!name.startsWith("coleka-")) continue;
     const file = path.join(STAGING, name, "cards.json");
     if (!existsSync(file)) continue;
-    const raw = JSON.parse(readFileSync(file, "utf8")) as {
+    const raw = readJsonFile<{
       cards?: Array<Record<string, unknown>>;
-    };
+    }>(file);
     for (const row of raw.cards ?? []) {
       const colekaId = String(row.colekaId ?? "").trim();
       const number = String(row.number ?? "").trim();
@@ -141,7 +142,7 @@ async function main(): Promise<void> {
 
   const ledgerPath = colekaCarddassPriceLedgerPath();
   const ledger: ColekaPriceLedger = existsSync(ledgerPath)
-    ? (JSON.parse(readFileSync(ledgerPath, "utf8")) as ColekaPriceLedger)
+    ? readJsonFile<ColekaPriceLedger>(ledgerPath)
     : {
         source: "coleka.com quotation ajax (naruto/carddass)",
         sourceId: "coleka-deals",

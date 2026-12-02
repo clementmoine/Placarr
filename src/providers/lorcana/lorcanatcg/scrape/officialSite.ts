@@ -21,6 +21,7 @@ import {
 } from "@/providers/shared/catalogIngestLedger";
 import { TCG_CARDS_PRODUCTS_MAX_AGE_MS } from "@/providers/shared/tcgcards/productsStagingLifecycle";
 import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const OFFICIAL_SITE_ORIGIN = "https://www.disneylorcana.com";
 /** Default locale (legacy FR harvest paths). */
@@ -267,8 +268,7 @@ export function persistOfficialSitePagesDurable(
   packId = "lorcana",
 ): string {
   const dest = officialSiteDurablePagesPath(packId);
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(dest, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, payload);
   return dest;
 }
 
@@ -1141,7 +1141,7 @@ export async function harvestOfficialLorcanaSite(
     pages: pagesParsed,
   };
   const ledgerPath = path.join(staging, "pages.json");
-  writeFileSync(ledgerPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  writeJsonFile(ledgerPath, payload);
   persistOfficialSitePagesDurable(payload, packId);
 
   return {
@@ -1171,10 +1171,10 @@ export function readOfficialSiteLedger(
   for (const file of candidates) {
     if (!existsSync(file)) continue;
     try {
-      const raw = JSON.parse(readFileSync(file, "utf8")) as {
+      const raw = readJsonFile<{
         menu?: OfficialMenuEntry[];
         pages?: OfficialProductPage[];
-      };
+      }>(file);
       const pages = (raw.pages ?? []).map((page) => ({
         ...page,
         lang: page.lang ?? "fr",

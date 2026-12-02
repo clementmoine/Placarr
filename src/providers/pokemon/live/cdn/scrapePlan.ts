@@ -13,7 +13,6 @@ import {
   readFileSync,
   readdirSync,
   unlinkSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 
@@ -47,6 +46,7 @@ import {
   type CdnManifestDump,
 } from "./cdnManifest";
 import { loadCdnCatalogueFromDurable } from "./durableCdnCatalogue";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type ScrapePlan = {
   names: string[];
@@ -164,9 +164,9 @@ export function tryAcquireScrapeLock(
   if (existsSync(lockPath)) {
     let holder: number | null = null;
     try {
-      const raw = JSON.parse(readFileSync(lockPath, "utf8")) as {
+      const raw = readJsonFile<{
         pid?: number;
-      };
+      }>(lockPath);
       holder = typeof raw.pid === "number" ? raw.pid : null;
     } catch {
       holder = null;
@@ -180,11 +180,7 @@ export function tryAcquireScrapeLock(
       }
     }
   }
-  writeFileSync(
-    lockPath,
-    `${JSON.stringify({ pid, at: new Date().toISOString() }, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(lockPath, { pid, at: new Date().toISOString() });
   return { ok: true, path: lockPath };
 }
 
@@ -192,7 +188,7 @@ export function releaseScrapeLock(cacheRoot: string, pid = process.pid): void {
   const lockPath = scrapeLockPath(cacheRoot);
   if (!existsSync(lockPath)) return;
   try {
-    const raw = JSON.parse(readFileSync(lockPath, "utf8")) as { pid?: number };
+    const raw = readJsonFile<{ pid?: number }>(lockPath);
     if (raw.pid != null && raw.pid !== pid) return;
   } catch {
     /* remove anyway if ours */

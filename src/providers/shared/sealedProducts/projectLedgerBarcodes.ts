@@ -4,13 +4,14 @@
  * Disk miner walks `data/<pack>/sources/` JSON trees for objects that carry a
  * product slug (or Bandai `stem`) plus `ean`/`upc`/`jan`/`gtin`/`barcode`.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { packSyncedSourcesDir } from "@/lib/packPaths";
 
 import { collectBarcodesFromLedgerRow, mergeSealedBarcodes } from "./barcodes";
 import type { SealedProductEntry } from "./indexFormat";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type LedgerBarcodeRow = {
   slug: string;
@@ -200,7 +201,7 @@ export function mineSourceBarcodes(
   for (const file of walkJsonFiles(sourcesDir)) {
     let raw: unknown;
     try {
-      raw = JSON.parse(readFileSync(file, "utf8"));
+      raw = readJsonFile(file);
     } catch {
       continue;
     }

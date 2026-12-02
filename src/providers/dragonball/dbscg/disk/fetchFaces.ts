@@ -7,13 +7,7 @@
  * a gap-filler. Bandai SAMPLE URLs stay in sqlite as `artUrl`. Leader
  * `_b.webp` is not the pack sleeve.
  */
-import {
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -71,6 +65,7 @@ import { formatDbsCollectorNumber } from "../identity";
 
 import { runWithConcurrency } from "@/lib/async";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 export const DBS_MASTERS_DECKPLANET_BASE =
   "https://multi-deckplanet.us-southeast-1.linodeobjects.com/dbs_masters";
 export const DBS_MASTERS_GITHUB_PAGES_BASE =
@@ -185,9 +180,9 @@ function dbscardsIndex(lang: string): DbscardsIndex {
   let index: DbscardsIndex;
   try {
     index = buildDbscardsIndex(
-      JSON.parse(
-        readFileSync(dbscardsIndexPath(DBS_CG_PACK_ID, key), "utf8"),
-      ) as DbscardsIndexEntry[],
+      readJsonFile<DbscardsIndexEntry[]>(
+        dbscardsIndexPath(DBS_CG_PACK_ID, key),
+      ),
     );
   } catch {
     index = new Map();

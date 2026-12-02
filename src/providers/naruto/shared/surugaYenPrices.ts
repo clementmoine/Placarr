@@ -5,7 +5,7 @@
  * Shared by Naruto Carddass / Data Carddass / 疾風伝. Each line supplies its
  * listings, printed→diskId mapper, packId, and ledger path.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { pricedOffers } from "@/core/catalog/priceOffers";
@@ -15,6 +15,7 @@ import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
 import { printKeyFromCtx } from "@/providers/naruto/shared/printKeyFromCtx";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const SURUGA_YEN_PRICE_SOURCE = "Suruga-ya";
 
@@ -94,8 +95,7 @@ export function writeSurugaPriceLedger(
   outPath: string,
   ledger: SurugaPriceLedger,
 ): string {
-  mkdirSync(path.dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, ledger);
   return outPath;
 }
 
@@ -104,7 +104,7 @@ export function readSurugaPriceLedger(
 ): SurugaPriceLedger | null {
   if (!existsSync(filePath)) return null;
   try {
-    return JSON.parse(readFileSync(filePath, "utf8")) as SurugaPriceLedger;
+    return readJsonFile<SurugaPriceLedger>(filePath);
   } catch {
     return null;
   }

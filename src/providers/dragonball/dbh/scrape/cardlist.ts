@@ -1,15 +1,10 @@
-/**
- * Scrape Dragon Ball Heroes cardlists from carddass.com/dbh.
- */
-import { writeFileSync, mkdirSync } from "node:fs";
-import path from "node:path";
-
 import { httpGet } from "@/lib/http/httpClient";
 
 import { dbhSyncedSourcePath } from "../pack";
 import { parseDbhPrinted } from "../printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const ORIGIN = "https://www.carddass.com";
 
@@ -151,22 +146,13 @@ export async function scrapeDbhCardlists(
     a.printed.localeCompare(b.printed),
   );
   const outPath = dbhSyncedSourcePath("carddass-dbh.json");
-  mkdirSync(path.dirname(outPath), { recursive: true });
-  writeFileSync(
-    outPath,
-    `${JSON.stringify(
-      {
-        source: "carddass.com/dbh/cardlist",
-        lang: "ja",
-        observed: new Date().toISOString().slice(0, 10),
-        url: `${ORIGIN}/dbh/cardlist/`,
-        categories: categories.length,
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(outPath, {
+    source: "carddass.com/dbh/cardlist",
+    lang: "ja",
+    observed: new Date().toISOString().slice(0, 10),
+    url: `${ORIGIN}/dbh/cardlist/`,
+    categories: categories.length,
+    cards,
+  });
   return { cards, outPath, categories: categories.length };
 }

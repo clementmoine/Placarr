@@ -7,7 +7,7 @@
  * Local files only — no HTTP. Refresh still honours `evidenceOnly` by
  * returning empty when the dump is absent (other price providers may run).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { parsePrintKey } from "@/core/identify/printKey";
 import { DBS_CG_GAME } from "@/providers/dragonball/dbscg/identity";
@@ -22,6 +22,7 @@ import {
 } from "@/providers/shared/tcgcards/priceIndex";
 import { dbscardsIndexPath } from "@/providers/shared/tcgcards/scrapeList";
 import type { DbscardsTile } from "@/providers/shared/tcgcards/tile";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const DBS_CG_PACK = "dragonball/cg";
 const DBS_FW_PACK = "dragonball/fw";
@@ -42,7 +43,7 @@ function readTiles(packId: string, lang: string): DbscardsTile[] {
   const file = dbscardsIndexPath(packId, lang);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     return Array.isArray(raw) ? (raw as DbscardsTile[]) : [];
   } catch {
     return [];

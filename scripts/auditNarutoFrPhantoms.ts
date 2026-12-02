@@ -3,7 +3,7 @@
  *
  *   pnpm exec tsx scripts/auditNarutoFrPhantoms.ts
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { dataRoot } from "@/lib/runtimeData";
 import {
@@ -11,6 +11,7 @@ import {
   officialFrChecklistSetsForNumber,
 } from "@/providers/naruto/narutocarddass/identity";
 import { listNarutoSetPrints } from "@/providers/naruto/narutocarddass/search";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function padCollector(raw: string): string {
   const m = /^(ni|te|ta|cl)(\d+)$/i.exec(raw.trim());
@@ -37,12 +38,12 @@ function hasFrArt(disk: string): boolean {
 
 function main(): void {
   const dir = narutoCuratedSourcesDir();
-  const html = JSON.parse(
-    readFileSync(path.join(dir, "carddass-html-refs.json"), "utf8"),
-  ) as { refs?: Record<string, string[]> };
-  const checklist = JSON.parse(
-    readFileSync(path.join(dir, "carddass-fr-checklist.json"), "utf8"),
-  ) as { absentFromPrintedChecklists?: { cards?: string[] } };
+  const html = readJsonFile<{ refs?: Record<string, string[]> }>(
+    path.join(dir, "carddass-html-refs.json"),
+  );
+  const checklist = readJsonFile<{
+    absentFromPrintedChecklists?: { cards?: string[] };
+  }>(path.join(dir, "carddass-fr-checklist.json"));
   const absent = new Set(
     (checklist.absentFromPrintedChecklists?.cards ?? []).map(padCollector),
   );

@@ -1,17 +1,8 @@
-/**
- * Moisson (optionnelle) + audit des titres FR JCC vs sources attestées.
- *
- *   pnpm exec tsx src/providers/dragonball/dbsjcc/scripts/auditFrTitles.ts
- *   pnpm exec tsx …/auditFrTitles.ts --harvest-carddass
- *   pnpm exec tsx …/auditFrTitles.ts --harvest-dbzc
- *   pnpm exec tsx …/auditFrTitles.ts --harvest-dbzc --sets part1,part2
- */
-import { writeFileSync } from "node:fs";
-
 import { auditDbsjccFrTitles } from "../audit/titleSources";
 import { harvestCarddassFrDbzNames } from "../harvest/carddassFrNames";
 import { harvestDbzcollectionNames } from "../harvest/dbzcollectionNames";
 import { dbsJccSyncedSourcePath } from "../pack";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
@@ -37,19 +28,11 @@ async function main(): Promise<void> {
 
   const rows = auditDbsjccFrTitles();
   const reportPath = dbsJccSyncedSourcePath("title-audit-fr.json");
-  writeFileSync(
-    reportPath,
-    `${JSON.stringify(
-      {
-        observed: new Date().toISOString(),
-        flagged: rows.length,
-        rows,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(reportPath, {
+    observed: new Date().toISOString(),
+    flagged: rows.length,
+    rows,
+  });
   console.log(`── audit FR titles — ${rows.length} flagged → ${reportPath}`);
   for (const row of rows.slice(0, 40)) {
     console.log(

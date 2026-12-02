@@ -4,8 +4,7 @@
  * Re-dérivable par la Sync (ADR-006) : jamais sous `curated/`. Chaque lien
  * garde sa provenance (source, date d'observation, score, lien profond).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { existsSync } from "node:fs";
 
 import {
   packSyncedSourcePath,
@@ -16,6 +15,7 @@ import type {
   CuratedCodeReconciliation,
   SetCrosswalk,
 } from "./learnSetCrosswalk";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Crosswalk tel que persisté, avec la confrontation aux alias curés. */
 export type StoredSetCrosswalk = SetCrosswalk & {
@@ -34,8 +34,7 @@ export function writeSetCrosswalk(
     packId,
     setCrosswalkFileName(crosswalk.sourceId, crosswalk.lang),
   );
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(crosswalk, null, 2)}\n`);
+  writeJsonFile(file, crosswalk);
   return file;
 }
 
@@ -62,7 +61,7 @@ export function readSetCrosswalk(
   );
   if (!existsSync(file)) return null;
   try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const parsed = readJsonFile(file);
     return isStoredCrosswalk(parsed) ? parsed : null;
   } catch {
     return null;

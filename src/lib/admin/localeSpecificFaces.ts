@@ -4,7 +4,7 @@
  * SSOT: `locale_specific_faces` in `catalog.sqlite`. JSON file is legacy
  * fallback only. Any catalogue pack can opt in via `CataloguePackInfo.localeArt`.
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
 import { packLocaleSpecificFacesPath } from "@/lib/packPaths";
@@ -12,6 +12,7 @@ import {
   loadLocaleSpecificFacesFromSqlite,
   writeLocaleSpecificFacesToSqlite,
 } from "@/providers/shared/sealedProducts/productsSqlite";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type LocaleSpecificFacesV1 = {
   version: 1;
@@ -136,7 +137,7 @@ export function loadLocaleSpecificFaces(pack: string): Set<string> | null {
   const hit = cache.get(pack);
   if (hit && hit.mtimeMs === mtimeMs) return hit.keys;
 
-  const raw = JSON.parse(readFileSync(dest, "utf8")) as unknown;
+  const raw = readJsonFile(dest);
   if (!isLocaleSpecificFacesV1(raw)) {
     throw new Error(`locale-specific-faces invalide : ${dest}`);
   }

@@ -2,13 +2,7 @@
  * Node dump of Live card UV rect + card back (ADR-021 phase D).
  */
 
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { dumpCardBackFromDataDir } from "@/lib/unity/cardBack";
@@ -24,6 +18,7 @@ import {
   packCardsDir,
   packStagingDir,
 } from "@/providers/shared/foilPaths";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type DumpCardApkOpts = {
   repo: string;
@@ -89,9 +84,7 @@ export function resolvePokemonClientSource(input: {
 
 function loadExistingQuad(uvRectPath: string): CardQuadPayload | null {
   try {
-    const parsed = JSON.parse(
-      readFileSync(uvRectPath, "utf8"),
-    ) as CardQuadPayload;
+    const parsed = readJsonFile<CardQuadPayload>(uvRectPath);
     if (!parsed?.uvRect || typeof parsed.aspect !== "number") return null;
     return parsed;
   } catch {
@@ -188,7 +181,7 @@ export async function dumpPokemonCardApk(
         `  card quad ${quad ? "ok" : "MISS"} (${Math.round((Date.now() - quadStarted) / 1000)}s)`,
       );
       if (quad) {
-        writeFileSync(uvRectPath, `${JSON.stringify(quad, null, 2)}\n`, "utf8");
+        writeJsonFile(uvRectPath, quad);
       }
     }
 

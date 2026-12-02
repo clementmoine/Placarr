@@ -3,7 +3,7 @@
  * anniversary binder sets. Packshots from Amazon dig
  * (`curated/sources/amazon-packshots-2026-09-20.json`).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -15,6 +15,7 @@ import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
 import { collectBarcodesFromLedgerRow } from "@/providers/shared/sealedProducts/barcodes";
 
 import { DBH_PACK_ID, dbhCuratedDir } from "./pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SOURCE =
   "carddass / Amazon / Meccha / NipponTCG / Chitoroshop / toy-let / Rappcollect / Full Ahead packshots 2026-09-20";
@@ -832,9 +833,9 @@ function dbhClubMatchedJanByStem(): Map<string, string[]> {
   const out = new Map<string, string[]>();
   if (!existsSync(file)) return out;
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as {
+    const raw = readJsonFile<{
       items?: Array<Record<string, unknown>>;
-    };
+    }>(file);
     for (const item of raw.items ?? []) {
       const stem =
         typeof item.stem === "string"

@@ -1,7 +1,7 @@
 /**
  * Load a *cards.fr list dump into a printKey price index (local files only).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { parsePrintKey } from "@/core/identify/printKey";
 import {
@@ -12,6 +12,7 @@ import {
   type DbscardsPriceIndex,
 } from "@/providers/shared/tcgcards/priceIndex";
 import type { DbscardsTile } from "@/providers/shared/tcgcards/tile";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** In-process cache — checklist refresh hits the same dump for every card. */
 const memoryById = new Map<
@@ -30,7 +31,7 @@ export function resetCardsFrPriceIndexCache(cacheId?: string): void {
 function readTiles(file: string): DbscardsTile[] {
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     return Array.isArray(raw) ? (raw as DbscardsTile[]) : [];
   } catch {
     return [];

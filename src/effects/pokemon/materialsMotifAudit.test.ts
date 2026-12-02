@@ -1,8 +1,3 @@
-/**
- * Guard: SHARED_MOTIF_OVERRIDES must not silently wash dump spectrum plates.
- * CrackedIce / SolidColor once overrode Bands_Vertical with DesaturateOneSide.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -10,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { packMaterialSheetsPath } from "@/lib/packPaths";
 
 import { paperMaterial, sharedMotifStems } from "./materials";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SHARED_MOTIFS_PATH = path.join(
   path.dirname(packMaterialSheetsPath("pokemon")),
@@ -17,10 +13,9 @@ const SHARED_MOTIFS_PATH = path.join(
 );
 
 function loadDumpMotifs(): Record<string, Record<string, string>> {
-  return JSON.parse(readFileSync(SHARED_MOTIFS_PATH, "utf8")) as Record<
-    string,
-    Record<string, string>
-  >;
+  return readJsonFile<Record<string, Record<string, string>>>(
+    SHARED_MOTIFS_PATH,
+  );
 }
 
 /** Spectrum-ish slots — an override that disagrees with dump is almost always wrong. */

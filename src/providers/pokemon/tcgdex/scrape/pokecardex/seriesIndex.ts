@@ -11,7 +11,7 @@
  * Cet index nourrit le crosswalk partagé (ADR-029) : le rattachement série ↔
  * set catalogue se fait par le contenu, plus par alias écrit à la main.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { decode as decodeHTMLEntities } from "html-entities";
@@ -26,6 +26,7 @@ import type {
   CrosswalkSourceSet,
 } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const POKECARDEX_ORIGIN = "https://www.pokecardex.com";
 export const POKECARDEX_SERIES_INDEX_URL = `${POKECARDEX_ORIGIN}/series`;
@@ -135,9 +136,7 @@ export function readPokecardexSeriesIndex(): PokecardexSeriesIndex | null {
   const file = indexPath();
   if (!existsSync(file)) return null;
   try {
-    const parsed = JSON.parse(
-      readFileSync(file, "utf8"),
-    ) as PokecardexSeriesIndex;
+    const parsed = readJsonFile<PokecardexSeriesIndex>(file);
     return parsed?.version === 1 && Array.isArray(parsed.series)
       ? parsed
       : null;

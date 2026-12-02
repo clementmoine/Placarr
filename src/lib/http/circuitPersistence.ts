@@ -6,14 +6,9 @@
  * venait de nous bannir (autonomy_audit §1 / ADR-008 — désormais réellement
  * branché sur `scrapeFetch`).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, unlinkSync } from "node:fs";
 import path from "node:path";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type CircuitPersistedState = {
   until: string;
@@ -69,7 +64,7 @@ export function readCircuitPersistedState(
   const file = circuitPersistencePath(key);
   if (!file || !existsSync(file)) return null;
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as CircuitPersistedState;
+    const raw = readJsonFile<CircuitPersistedState>(file);
     if (!raw?.until) return null;
     return raw;
   } catch {
@@ -90,7 +85,7 @@ export function writeCircuitPersistedState(
     writtenAt: new Date().toISOString(),
     openings: opts.openings,
   };
-  writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`, "utf8");
+  writeJsonFile(file, state);
   return state;
 }
 

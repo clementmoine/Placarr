@@ -4,7 +4,7 @@
  * Complements Coleka photos / pokemon.com marketing tiles; faceChoice ranks
  * which file the UI shows (scans preferred over Coleka photos).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pokemonSourcePath } from "@/providers/pokemon/syncedSources";
 
@@ -19,6 +19,7 @@ import {
   type PokecardexScanZone,
 } from "./scanUrl";
 import { downloadScan } from "@/providers/pokemon/tcgdex/scrape/pokecardex/downloadScan";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type PokecardexMcdoCampaign = {
   id: string;
@@ -54,7 +55,7 @@ function ledgerPath(): string {
 export function loadPokecardexMcdoLedger(
   filePath = ledgerPath(),
 ): PokecardexMcdoLedger {
-  return JSON.parse(readFileSync(filePath, "utf8")) as PokecardexMcdoLedger;
+  return readJsonFile<PokecardexMcdoLedger>(filePath);
 }
 
 export async function fillPokecardexMcdoCampaign(opts: {

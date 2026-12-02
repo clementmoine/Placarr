@@ -3,7 +3,7 @@
  * un calcul figé à 48 par page qui réclamait des pages au-delà de la fin,
  * servies périmées par le cache CDN (2026-11-23, Sage's Legacy FR).
  */
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -38,6 +38,7 @@ vi.mock("@/lib/http/httpClient", async (importOriginal) => ({
 }));
 
 import { scrapeNarutoColekaSagesLegacyCards } from "./coleka";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("Coleka CCG FR listing — announced pagination", () => {
   it("requests only the pages Coleka announces and reads them all", async () => {
@@ -48,19 +49,16 @@ describe("Coleka CCG FR listing — announced pagination", () => {
       delayMs: 0,
     });
     expect(h.fetched.filter((u) => u.includes("?p=2"))).toEqual([]);
-    const staged = JSON.parse(
-      readFileSync(
-        path.join(
-          root,
-          "naruto",
-          "carddass",
-          "staging",
-          "coleka-s24",
-          "cards.json",
-        ),
-        "utf8",
+    const staged = readJsonFile<{ cards: unknown[] }>(
+      path.join(
+        root,
+        "naruto",
+        "carddass",
+        "staging",
+        "coleka-s24",
+        "cards.json",
       ),
-    ) as { cards: unknown[] };
+    );
     expect(staged.cards).toHaveLength(120);
   });
 });

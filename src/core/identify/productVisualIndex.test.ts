@@ -17,6 +17,7 @@ import {
   productVisualIndexPath,
   type ProductVisualIndexFile,
 } from "./productVisualIndex";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 vi.mock("@/core/identify/cardVisualSignals", async (importOriginal) => {
   const mod =
@@ -57,10 +58,7 @@ beforeAll(async () => {
   mkdirSync(b, { recursive: true });
   writeFileSync(path.join(a, "art.official.webp"), await packshot(1));
   writeFileSync(path.join(a, "art.coleka.webp"), await packshot(2));
-  writeFileSync(
-    path.join(a, "face.json"),
-    JSON.stringify({ art: "art.coleka.webp" }, null, 2),
-  );
+  writeJsonFile(path.join(a, "face.json"), { art: "art.coleka.webp" });
   writeFileSync(path.join(b, "art.webp"), await packshot(3));
 });
 

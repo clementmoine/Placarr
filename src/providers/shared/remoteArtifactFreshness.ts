@@ -3,17 +3,11 @@
  * or local size:mtime — so catalogue Sync can skip download + rebuild.
  */
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  promises as fs,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, promises as fs, statSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet, httpHead } from "@/lib/http/httpClient";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type RemoteArtifactValidators = {
   url?: string;
@@ -173,9 +167,7 @@ export function readArtifactSourceMeta(
 ): ArtifactSourceMeta | null {
   try {
     if (!existsSync(metaPath)) return null;
-    const parsed = JSON.parse(
-      readFileSync(metaPath, "utf8"),
-    ) as ArtifactSourceMeta;
+    const parsed = readJsonFile<ArtifactSourceMeta>(metaPath);
     if (parsed?.version !== 1) return null;
     if (parsed.kind !== "remote" && parsed.kind !== "local") return null;
     return parsed;
@@ -188,8 +180,7 @@ export function writeArtifactSourceMeta(
   metaPath: string,
   meta: ArtifactSourceMeta,
 ): void {
-  mkdirSync(path.dirname(metaPath), { recursive: true });
-  writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");
+  writeJsonFile(metaPath, meta);
 }
 
 /** HEAD probe — null when the origin refuses HEAD or the network fails. */

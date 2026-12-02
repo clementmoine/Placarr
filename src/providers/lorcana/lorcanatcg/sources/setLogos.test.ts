@@ -17,6 +17,7 @@ import {
   parseLorcanaSetLogosFromCatalog,
   type LorcanaSetLogoIndex,
 } from "./setLogos";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const httpGetMock = vi.fn();
 vi.mock("@/lib/http/httpClient", async (importOriginal) => ({
@@ -384,9 +385,7 @@ describe("installLorcanaSetLogos", () => {
       lorcanaSetLogoAssetUrl("set12"),
     );
     expect(readFileSync(path.join(logosDir, "set12", "logo.png"))).toEqual(png);
-    const onDisk = JSON.parse(
-      readFileSync(dest, "utf8"),
-    ) as LorcanaSetLogoIndex;
+    const onDisk = readJsonFile<LorcanaSetLogoIndex>(dest);
     expect(onDisk.sets).toHaveLength(5);
   });
 });

@@ -22,6 +22,7 @@ import {
   tcdbLeclercCatalogueNumber,
   writeTcdbLeclercLedger,
 } from "./tcdbFaces";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const DUMP = [
   "#465306 2019 Leclerc Star Wars: Maîtriser la Force",
@@ -353,7 +354,9 @@ describe("installTcdbLeclercFaces", () => {
     expect(writeTcdbLeclercLedger("sw19", { dumpPath, ledgerPath })).toEqual({
       items: 4,
     });
-    expect(JSON.parse(readFileSync(ledgerPath, "utf8")).items).toHaveLength(4);
+    expect(readJsonFile<{ items: unknown[] }>(ledgerPath).items).toHaveLength(
+      4,
+    );
 
     const rows = [
       { number: "001", fullName: "Luke Skywalker" },

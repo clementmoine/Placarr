@@ -9,7 +9,7 @@
  *   tsx scripts/pokemon/audit_live_join.ts -- --strict
  */
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -34,6 +34,7 @@ import { dataRoot } from "@/lib/runtimeData";
 // Without it the pack answers empty and every audit reports zero.
 import "@/effects/pokemon/cardFoilIndex";
 import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const REPORT_PATH = path.join(
   dataRoot(),
@@ -253,9 +254,7 @@ async function main(argv: string[]): Promise<number> {
     policy:
       "Every Live std identity should join a TCGdex set (or be non-catalogue). true-orphan must stay 0. Seed checks use resolveEffectForPrintKey (real remap path).",
   };
-
-  mkdirSync(path.dirname(REPORT_PATH), { recursive: true });
-  writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  writeJsonFile(REPORT_PATH, report);
 
   console.log(
     `Live→TCGdex (sample FR std): joined=${liveToTcgdex.joined} trueOrphans=${liveToTcgdex.trueOrphans} noTcgdexSet=${liveToTcgdex.noTcgdexSet} dumpMiss=${liveToTcgdex.dumpMiss} nonCatalogue=${liveToTcgdex.nonCatalogue} / ${liveToTcgdex.sampled}`,

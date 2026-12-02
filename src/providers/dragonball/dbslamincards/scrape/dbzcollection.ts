@@ -9,7 +9,6 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -44,6 +43,7 @@ import {
 import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
 import { foldMarks } from "@/lib/text/fold";
 import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const LEDGER_FILE = "dbzcollection.json";
 const STAGING_FOLDER = "dbzcollection";
@@ -88,9 +88,7 @@ export function dbzcollectionLedgerPath(): string {
 }
 
 export function readDbzcollectionLedger(): DbzcLedger {
-  return JSON.parse(
-    readFileSync(dbzcollectionLedgerPath(), "utf8"),
-  ) as DbzcLedger;
+  return readJsonFile<DbzcLedger>(dbzcollectionLedgerPath());
 }
 
 export function dbzcollectionStagingDir(): string {
@@ -181,29 +179,21 @@ async function harvestSet(
   }
 
   const parsed = parseDbzcollectionListing(html);
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    JSON.stringify(
-      {
-        setCode: set.setCode,
-        ids: set.ids,
-        idc,
-        lang,
-        listingUrl,
-        cards: parsed.cards.map((c) => ({
-          number: c.number,
-          grouping: c.grouping,
-          cardId: c.cardId,
-          rarity: c.rarityLabel,
-        })),
-        packs: parsed.packs,
-        harvestedAt: new Date().toISOString(),
-      },
-      null,
-      2,
-    ) + "\n",
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    setCode: set.setCode,
+    ids: set.ids,
+    idc,
+    lang,
+    listingUrl,
+    cards: parsed.cards.map((c) => ({
+      number: c.number,
+      grouping: c.grouping,
+      cardId: c.cardId,
+      rarity: c.rarityLabel,
+    })),
+    packs: parsed.packs,
+    harvestedAt: new Date().toISOString(),
+  });
 
   let ok = 0;
   let skip = 0;
@@ -216,10 +206,7 @@ async function harvestSet(
     let existing: Record<string, unknown> | null = null;
     if (existsSync(manifestDest)) {
       try {
-        existing = JSON.parse(readFileSync(manifestDest, "utf8")) as Record<
-          string,
-          unknown
-        >;
+        existing = readJsonFile<Record<string, unknown>>(manifestDest);
       } catch {
         existing = null;
       }
@@ -263,22 +250,14 @@ async function harvestSet(
       ? characterName
       : formatLamincardsReference(set.setCode, card.printed, card.rarityLabel);
 
-    writeFileSync(
-      path.join(staging, `${folder}.json`),
-      JSON.stringify(
-        {
-          setCode: set.setCode,
-          lang,
-          ...card,
-          faceUrl: dbzcAbsoluteUrl(card.facePath),
-          characterName: characterName || null,
-          title,
-        },
-        null,
-        2,
-      ) + "\n",
-      "utf8",
-    );
+    writeJsonFile(path.join(staging, `${folder}.json`), {
+      setCode: set.setCode,
+      lang,
+      ...card,
+      faceUrl: dbzcAbsoluteUrl(card.facePath),
+      characterName: characterName || null,
+      title,
+    });
     ok += 1;
   }
   const packsDir = path.join(staging, "packs");
@@ -299,22 +278,14 @@ async function harvestSet(
       continue;
     }
     writeFileSync(dest, buf);
-    writeFileSync(
-      path.join(packsDir, `${slug}.json`),
-      JSON.stringify(
-        {
-          setCode: set.setCode,
-          lang,
-          slug,
-          ...pack,
-          faceUrl: dbzcAbsoluteUrl(pack.facePath),
-          listingUrl,
-        },
-        null,
-        2,
-      ) + "\n",
-      "utf8",
-    );
+    writeJsonFile(path.join(packsDir, `${slug}.json`), {
+      setCode: set.setCode,
+      lang,
+      slug,
+      ...pack,
+      faceUrl: dbzcAbsoluteUrl(pack.facePath),
+      listingUrl,
+    });
     ok += 1;
     await sleep(DELAY_MS);
   }
@@ -344,27 +315,19 @@ async function harvestNamesOnlySet(
   fail: number;
 }> {
   const tiles = parseDbzcListingTiles(html);
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    JSON.stringify(
-      {
-        setCode: set.setCode,
-        ids: set.ids,
-        lang,
-        namesOnly: true,
-        listingUrl,
-        tiles: tiles.map((t) => ({
-          cardId: t.cardId,
-          rarity: t.rarityLabel,
-          grouping: t.grouping,
-        })),
-        harvestedAt: new Date().toISOString(),
-      },
-      null,
-      2,
-    ) + "\n",
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    setCode: set.setCode,
+    ids: set.ids,
+    lang,
+    namesOnly: true,
+    listingUrl,
+    tiles: tiles.map((t) => ({
+      cardId: t.cardId,
+      rarity: t.rarityLabel,
+      grouping: t.grouping,
+    })),
+    harvestedAt: new Date().toISOString(),
+  });
 
   let ok = 0;
   let skip = 0;
@@ -375,9 +338,10 @@ async function harvestNamesOnlySet(
     for (const name of readdirSync(staging)) {
       if (!name.endsWith(".json") || name === "cards.json") continue;
       try {
-        const row = JSON.parse(
-          readFileSync(path.join(staging, name), "utf8"),
-        ) as { cardId?: string; characterName?: string | null };
+        const row = readJsonFile<{
+          cardId?: string;
+          characterName?: string | null;
+        }>(path.join(staging, name));
         const n = row.characterName?.trim();
         if (row.cardId && n) namedByCardId.set(row.cardId, n);
       } catch {
@@ -414,29 +378,21 @@ async function harvestNamesOnlySet(
       ? characterName
       : formatLamincardsReference(set.setCode, printed, rarityLabel);
 
-    writeFileSync(
-      path.join(staging, `${folder}.json`),
-      JSON.stringify(
-        {
-          setCode: set.setCode,
-          lang,
-          printed,
-          number,
-          grouping,
-          rarityLabel,
-          cardId: tile.cardId,
-          thumbPath: tile.thumbPath,
-          facePath: tile.facePath,
-          faceUrl: dbzcAbsoluteUrl(tile.facePath),
-          characterName: characterName || null,
-          title,
-          namesOnly: true,
-        },
-        null,
-        2,
-      ) + "\n",
-      "utf8",
-    );
+    writeJsonFile(path.join(staging, `${folder}.json`), {
+      setCode: set.setCode,
+      lang,
+      printed,
+      number,
+      grouping,
+      rarityLabel,
+      cardId: tile.cardId,
+      thumbPath: tile.thumbPath,
+      facePath: tile.facePath,
+      faceUrl: dbzcAbsoluteUrl(tile.facePath),
+      characterName: characterName || null,
+      title,
+      namesOnly: true,
+    });
     ok += 1;
   }
 
@@ -494,11 +450,7 @@ function readFaceManifests(staging: string): FaceManifest[] {
   for (const name of readdirSync(staging)) {
     if (!name.endsWith(".json") || name === "cards.json") continue;
     try {
-      out.push(
-        JSON.parse(
-          readFileSync(path.join(staging, name), "utf8"),
-        ) as FaceManifest,
-      );
+      out.push(readJsonFile<FaceManifest>(path.join(staging, name)));
     } catch {
       /* skip */
     }
@@ -727,9 +679,7 @@ export function ingestDbzcollectionSealedProducts(
       if (!name.endsWith(".json")) continue;
       let row: PackManifest;
       try {
-        row = JSON.parse(
-          readFileSync(path.join(packsDir, name), "utf8"),
-        ) as PackManifest;
+        row = readJsonFile<PackManifest>(path.join(packsDir, name));
       } catch {
         continue;
       }

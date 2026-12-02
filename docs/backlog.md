@@ -23,6 +23,20 @@ Règle : tuile = maquette du support si loose, sinon affiche ; fiche = vue 3D au
 | Matériel — loose (console nue)  | ✗ photo « system only » brute                            | ~ photo plate qui se balance                                                           | ✗ zoom d'image |
 | Livres, jeux de société, jouets | ✗ pas de maquette (le loose a-t-il un sens ?)            | ~ affiche plate qui se balance (`IdleCardLean`), pas encore un objet 3D                | ✗ zoom d'image |
 
+**Objets réels ajoutés le 2026-12-02** (pris dans les notes « 🎮 Collection », étagères créées : DVD, Blu-ray, CD, Mangas, Unlock!, Nintendo Gameboy, Nintendo Game Boy Advance, PlayStation 2) :
+
+| Objet (état)                         | Tuile                                         | Fiche                        | Écart                                                     |
+| ------------------------------------ | --------------------------------------------- | ---------------------------- | --------------------------------------------------------- |
+| Pokémon Jaune, Game Boy (loose)      | ✓ cartouche dessinée                          | ✓ cartouche 3D               | zone d'étiquette GB à caler sur la photo                  |
+| Donkey Kong Country 3, GBA (loose)   | ✓ cartouche dessinée (photo LaunchBox cadrée) | ✓ cartouche 3D               | —                                                         |
+| Burnout Revenge, PS2 (loose)         | ✓ disque                                      | ? `Disc3D`                   | —                                                         |
+| Anastasia, DVD (occasion)            | affiche de cinéma TMDB, pas la jaquette DVD   | ✗ image plate qui se balance | données : jaquette d'édition DVD ; rendu : boîtier DVD 3D |
+| Là-haut, Blu-ray (occasion)          | affiche de cinéma TMDB                        | ✗ image plate                | idem, boîtier Blu-ray (bleu)                              |
+| Linkin Park – Meteora, CD (occasion) | ✓ pochette                                    | ✗ image plate                | rendu : boîtier CD (cristal) 3D                           |
+| Naruto 37 (loose : sans jaquette)    | couverture complète                           | ✗ image plate                | rendu : maquette « livre sans jaquette »                  |
+| Death Note 1 (occasion)              | ✗ aucune image                                | ✗ aucune donnée              | données : aucune source n'a trouvé ce titre               |
+| Unlock! Le réveil de la momie        | ✗ aucune image                                | ✗ pas d'image                | données : aucune image de boîte ; rendu : boîte de jeu 3D |
+
 Vérifié dans l'app le 2026-12-02 : DS (loose et complets) et cartes Lorcana. La collection n'a pas encore de films, musique, matériel, livres, jeux de société, jouets ni d'autres consoles : leurs « ? » restent à voir au premier objet ajouté. Ordre proposé : matériel loose, puis boîtes 3D génériques (livre, boîte de jeu de société, boîte de jouet) avec une géométrie par format partagée tuile ↔ 3D.
 
 ## P2 — Modules forkés à réunir (2026-12-02)

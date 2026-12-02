@@ -38,13 +38,13 @@ import {
   type DbcSeriesSpec,
 } from "../parse/dragonballCenter";
 import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
 
 const LEDGER_FILE = "dragonball-center.json";
 const STAGING_FOLDER = "dbc-faces";
 const SOURCE_ID = "dbc";
 const ARTEFACT_ID = "lamincards:dbc-faces";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const DELAY_MS = 200;
 
 export type DbcFacesLedger = {
@@ -102,7 +102,7 @@ function sleep(ms: number): Promise<void> {
 async function fetchText(url: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(url, {
-      headers: { "User-Agent": UA, Accept: "text/html" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
       responseType: "text",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,
@@ -120,17 +120,6 @@ async function downloadImage(url: string): Promise<Buffer | null> {
     minBytes: 500,
     timeoutMs: 40_000,
   });
-}
-
-function parseSeriesFilter(argv: readonly string[]): Set<string> | null {
-  const raw = argv.find((a) => a.startsWith("--series="));
-  if (!raw) return null;
-  const parts = raw
-    .slice("--series=".length)
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return parts.length ? new Set(parts) : null;
 }
 
 export function enabledDbcSeries(

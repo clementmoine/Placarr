@@ -48,9 +48,8 @@ import {
   type NarutodbSet,
 } from "../parse/hosts";
 import type { KayouOfficialCatalog } from "./crawl";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { fetchText } from "@/providers/naruto/narutokayou/sources/fetchText";
 
 // ─── kayouOfficialCardBacks ───
 
@@ -413,16 +412,6 @@ export function listKayouPerCardBackRows(
   return out;
 }
 
-async function fetchText(url: string): Promise<string> {
-  const res = await httpGet<string>(url, {
-    headers: { "User-Agent": UA },
-    responseType: "text",
-    timeout: 45_000,
-    validateStatus: (status) => status === 200,
-  });
-  return res.data;
-}
-
 /** Distinct sleeve URLs → bytes, cached on disk per URL under staging. */
 async function downloadKayouBackUrls(
   urls: readonly string[],
@@ -457,7 +446,10 @@ async function downloadKayouBackUrls(
 async function downloadPng(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: KAYOU_OFFICIAL_IP_COLLECTIONS },
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        Referer: KAYOU_OFFICIAL_IP_COLLECTIONS,
+      },
       responseType: "arraybuffer",
       timeout: 60_000,
       validateStatus: (status) => status === 200,
@@ -751,7 +743,7 @@ export function kayouOfficialBacksStale(curatedCardsDir: string): boolean {
 
 async function narutodbFetchJson(url: string): Promise<unknown> {
   const res = await httpGet(url, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "application/json" },
     responseType: "json",
     timeout: 60_000,
   });
@@ -762,7 +754,7 @@ async function narutodbDownloadPng(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Referer: "https://narutodb.com/",
         Accept: "image/png,*/*",
       },

@@ -29,6 +29,7 @@ import {
   type SurugaCarddassListing,
 } from "../parse/marketplace";
 import { NARUTO_STAGING_SURUGA_CARDDASS } from "../scrape/marketplace";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 // --- from probeSurugaVol1Listings.ts ---
 
@@ -367,18 +368,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === missingVol1ThisFile) {
   });
 }
 
-// --- from harvestSurugaCarddass.ts ---
-
-/**
- * Crawl suruga-ya.jp for Naruto Carddass tabletop listings (巻ノ…, 忍-, 術-, 作-, 依-)
- * and update curated/sources/suruga-ya-carddass-listings.tsv.
- *
- * Works through Japanese VPN or direct connection.
- */
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
-
 const sleep = (ms: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -392,7 +381,7 @@ const TSV_PATH = path.join(
 async function fetchSurugaHtml(url: string): Promise<string> {
   const res = await httpGet<string>(url, {
     headers: {
-      "User-Agent": UA,
+      "User-Agent": CHROME_USER_AGENT,
       "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
       Referer: "https://www.suruga-ya.jp/",
     },
@@ -408,7 +397,7 @@ async function fetchSurugaHtml(url: string): Promise<string> {
     const nextUrl = encodeURI(decodeURI(decodedLoc));
     const res2 = await httpGet<string>(nextUrl, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
         Referer: "https://www.suruga-ya.jp/",
       },

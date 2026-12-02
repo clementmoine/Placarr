@@ -13,9 +13,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 /** Une fiche produit, réduite à ce qu'il faut pour aller chercher son visuel. */
 export type BandaiProductRow = {
@@ -31,7 +29,7 @@ export async function downloadPackshot(
 ): Promise<boolean> {
   try {
     const res = await httpGet(url, {
-      headers: { "User-Agent": UA },
+      headers: { "User-Agent": SAFARI_USER_AGENT },
       responseType: "arraybuffer",
       timeout: 30_000,
       validateStatus: (status: number) => status === 200,

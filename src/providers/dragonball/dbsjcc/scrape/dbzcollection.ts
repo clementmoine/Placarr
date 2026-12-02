@@ -62,6 +62,7 @@ import {
   parseDbsjccNumber,
 } from "../printKey";
 import { foldMarks } from "@/lib/text/fold";
+import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
 
 const LEDGER_FILE = "dbzcollection.json";
 const SUPER_LEDGER_FILE = "dbzcollection-super.json";
@@ -134,17 +135,6 @@ function setStagingDir(setCode: string, root?: string): string {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-function parseSeriesFilter(argv: readonly string[]): Set<string> | null {
-  const raw = argv.find((a) => a.startsWith("--series="));
-  if (!raw) return null;
-  const parts = raw
-    .slice("--series=".length)
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return parts.length ? new Set(parts) : null;
 }
 
 export function enabledDbzcSets(

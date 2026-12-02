@@ -26,6 +26,7 @@ import {
   readChocoBonPlanSearchEvidence,
 } from "./durableEvidence";
 import { htmlToParagraphs as stripHtml } from "@/lib/text/html";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const ALGOLIA_APP_ID = "MQTBESKZQM";
 const ALGOLIA_SEARCH_KEY = "b8aee761e824091520134191a14d5adc";
@@ -33,8 +34,7 @@ const ALGOLIA_INDEX = "prod_DEALS";
 const ALGOLIA_URL = `https://${ALGOLIA_APP_ID}-dsn.algolia.net/1/indexes/${ALGOLIA_INDEX}/query`;
 
 const HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
   "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",

@@ -27,6 +27,7 @@ import {
   parseNarutocardjpArchiveHtml,
   type NarutocardjpFaceHit,
 } from "./parse";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const NARUTOCARDJP_SOURCE = "narutocardjp";
 
@@ -122,8 +123,7 @@ async function fetchHtml(url: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(url, {
       headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "text/html,application/xhtml+xml",
         Referer: NARUTOCARDJP_ORIGIN + "/",
       },

@@ -37,10 +37,10 @@ import {
 } from "../sources/faces";
 import { preferShippudenArt } from "./faceHost";
 import { runWithConcurrency as mapPool } from "@/lib/async";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { existingHostArt } from "@/providers/shared/cardCatalogue/faceFiles";
 
 const LANG = "ja";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const MIN_BYTES = 4_000;
 const DEFAULT_DELAY_MS = 60;
 const DEFAULT_CONCURRENCY = 6;
@@ -66,12 +66,6 @@ function extFromMagic(buf: Buffer): string {
     return ".webp";
   }
   return ".bin";
-}
-
-function existingHostArt(cardDir: string, host: string): string | null {
-  if (!existsSync(cardDir)) return null;
-  const re = new RegExp(`^art\\.${host}\\.`, "i");
-  return readdirSync(cardDir).find((name) => re.test(name)) ?? null;
 }
 
 function writeHostArt(cardDir: string, host: string, buf: Buffer): string {
@@ -221,7 +215,7 @@ async function downloadFrilBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Accept: "image/jpeg,image/*,*/*;q=0.8",
         Referer: "https://fril.jp/",
       },
@@ -314,7 +308,7 @@ async function downloadEbayBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Accept: "image/webp,image/jpeg,image/*,*/*;q=0.8",
       },
       responseType: "arraybuffer",
@@ -399,7 +393,7 @@ async function downloadSurugaBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Accept: "image/jpeg,image/*,*/*;q=0.8",
         Referer: `${SURUGA_SHIPPUDEN_ORIGIN}/`,
       },

@@ -39,6 +39,7 @@ import { flareSolverrCookiesFor } from "@/lib/http/flareSolverr";
 import { verifyApkSignature } from "@/lib/admin/apkSignature";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { packApksDir, packLogsDir } from "@/lib/packPaths";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const execFileAsync = promisify(execFile);
 
@@ -60,8 +61,6 @@ export const APK_SIGNER_CERT_SHA256: Record<string, string> = {
 /** Anti-runaway cap — Live/Lorcana artifacts are hundreds of MB, not GBs. */
 const MAX_ARTIFACT_BYTES = 2 * 1024 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 20 * 60 * 1000;
-const FALLBACK_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 export type ApkPureArtifactType = "XAPK" | "APK";
 
@@ -420,7 +419,7 @@ async function downloadToFile(
       validateStatus: () => true,
       signal: options.signal,
       headers: {
-        "User-Agent": options.userAgent ?? FALLBACK_UA,
+        "User-Agent": options.userAgent ?? CHROME_USER_AGENT,
         Accept: "*/*",
         ...(options.cookie ? { Cookie: options.cookie } : {}),
       },

@@ -8,6 +8,23 @@
 
 **Code livré 2026-11-26** : fetchers TCDB / Coleka branchés dans la Sync, test golden (928 cartes) vert. **Reste** : lancer la première moisson réelle et comparer `gallery.txt` à la référence + compteurs du journal (coût réseau, murs Coleka). Détail : **[backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md](backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md)**.
 
+## P2 — Modules forkés à réunir (2026-12-02)
+
+Les copies de **fonctions** ont été factorisées le 2026-12-01/02 (scanner structurel : 88 → moins de 20 groupes identiques, 1 079 → < 300 lignes ; canaux listés dans CLAUDE.md « One way to do a thing »). Restent des **modules entiers** dérivés l'un de l'autre, mesurés en lignes communes (hors imports et commentaires) — chacun est un chantier à mener et vérifier pour lui-même :
+
+| Lignes communes | Modules                                                                                                                   | Piste                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 391             | `core/identify/cardEmbeddingIndex.ts` ↔ `productEmbeddingIndex.ts` (+ 219 entre `cardVisualIndex` ↔ `productVisualIndex`) | un index visuel générique paramétré par le type d'objet                                                             |
+| 390             | `app/shelves/[shelfId]/page.tsx` ↔ `app/items/page.tsx`                                                                   | composants / hooks communs de liste d'objets                                                                        |
+| 349             | `dragonball/dbscg/indexStore.ts` ↔ `dbsfw/indexStore.ts`                                                                  | index de ligne TCG partagé (`shared/cardCatalogue`)                                                                 |
+| 329             | `dragonball/dbsjcc/scrape/dbzcollection.ts` ↔ `dbslamincards/scrape/dbzcollection.ts`                                     | un scraper DBZ Collection paramétré par ligne (types déjà divergents : à réconcilier, vérifier par une Sync réelle) |
+| 249             | `naruto/narutocarddass/scrape/marketplace.ts` ↔ `catalogues.ts`                                                           | parseurs de listings communs                                                                                        |
+| 197–239         | libraires `furet` / `decitre` / `bdfugue` / `gibert` (`fetch.ts`, `index.ts`)                                             | une fabrique « libraire » comme `scrapeCatalogModuleFactory`                                                        |
+| 165–175         | boutiques jeux de société `playin` / `espritjeu` / `okkazeo` / `philibert` (`index.ts`, `resolver.ts`)                    | idem, fabrique « boutique »                                                                                         |
+| 237             | `components/UnifiedScanCapture.tsx` ↔ `CardScanCapture.tsx`                                                               | hooks de capture partagés                                                                                           |
+| 164             | `pokemon/tcgdex/indexStore.ts` ↔ `shared/cardCatalogue/localPrintsIndex.ts`                                               | Pokémon sur l'index d'impressions partagé                                                                           |
+| 164             | `app/admin/page.tsx` ↔ `components/admin/MetadataRefreshPanel.tsx`                                                        | panneau unique                                                                                                      |
+
 ## ~~P2 — Jeux : code produit, titres régionaux et codes-barres~~ (2026-12-01) — fait
 
 **Fait 2026-12-01** (ADR-031) : GameTDB, No-Intro libretro + Retool, OGDB et Redump branchés autour de `externalIds.productCode`. Reste : clarifier l'usage public des jaquettes GameTDB (FAQ). Plan d'origine : Le pivot est le **code produit** du jeu (`YHZP`, `AMCP`), présent dans les numéros de série boîte et cartouche. Corpus à brancher via `local_catalog` (Sync admin), puis écrits dans le `MatchContext` :

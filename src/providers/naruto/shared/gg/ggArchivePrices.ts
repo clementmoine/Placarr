@@ -14,6 +14,7 @@ import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 
 import { GG_STAGING_FOLDER } from "./ggArchiveHarvest";
 import type { GgArchiveLine } from "./parseNarutoCardGameGg";
+import { printKeyFromCtx } from "@/providers/naruto/shared/printKeyFromCtx";
 
 export const GG_ARCHIVE_PRICE_SOURCE = "narutocardgame.gg";
 
@@ -148,12 +149,6 @@ export function indexGgPrices(
     });
   }
   return out;
-}
-
-function printKeyFromCtx(ctx: BarcodePriceRefreshContext): string | null {
-  const direct = ctx.printKey?.trim();
-  if (direct) return direct;
-  return ctx.externalIds?.printKey?.trim() || null;
 }
 
 export function refreshGgArchivePriceOffers(input: {

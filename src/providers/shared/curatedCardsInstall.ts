@@ -21,6 +21,7 @@ import {
   writeBufferIfChanged,
   writeLosslessWebpFile,
 } from "@/lib/media/losslessWebp";
+import { isSafeSegment } from "@/providers/shared/cardCatalogue/faceFiles";
 
 /** Pack/set sleeve — `back.webp`, locale `back.fr.*`, tier `back.ur.*` (Kayou). */
 const BACK_FILE = /^back(?:\.([a-z0-9][a-z0-9-]*))?\.(webp|png|jpe?g)$/i;
@@ -63,16 +64,6 @@ export function langFirstSetBackDestRel(destRel: string): string {
   const lang = m[2]!.toLowerCase();
   const file = `back.${lang}.webp`;
   return `${lang}/${set}/${file}`;
-}
-
-function isSafeSegment(name: string): boolean {
-  return (
-    Boolean(name) &&
-    !name.startsWith(".") &&
-    !name.includes("..") &&
-    !name.includes("/") &&
-    !name.includes("\\")
-  );
 }
 
 export function listCuratedBackSources(

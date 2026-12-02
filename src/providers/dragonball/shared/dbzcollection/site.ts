@@ -12,6 +12,7 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const DBZC_ORIGIN = "http://www.dbzcollection.fr/2v2";
 
@@ -87,9 +88,6 @@ export function extractDbzcTableField(
   return value || null;
 }
 
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-
 /**
  * dbzcollection.fr sert du HTML **latin-1** sans charset (listing packs :
  * `D\xe9tecteur`). Un decode UTF-8 transformait ça en `D�tecteur`.
@@ -119,7 +117,7 @@ export async function fetchDbzcText(
   const minLength = opts.minLength ?? 100;
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Accept: "text/html" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,

@@ -27,3 +27,12 @@ export function searchableText(value: string): string {
 export function foldMarks(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "");
 }
+
+export function titleComparisonKey(value: string): string {
+  return foldDiacritics(value)
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}

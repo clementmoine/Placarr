@@ -11,6 +11,10 @@ import {
   readLorcastFillPriceLedger,
   type LorcastUsdPrices,
 } from "./prices";
+import {
+  trimmedString as text,
+  finiteNumber as numberOrNull,
+} from "@/lib/shared/coerce";
 
 /** Alias — une seule implémentation dans `lorcana/shared/lorcanaPromoSet`. */
 export const lorcastPromoSetFromGrouping = lorcanaPromoSetFromGrouping;
@@ -39,21 +43,6 @@ type RawLorcastCard = {
   set?: { code?: unknown; id?: unknown; name?: unknown };
   prices?: { usd?: unknown; usd_foil?: unknown };
 };
-
-function text(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
-function numberOrNull(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
 
 export function mapLorcastCard(raw: RawLorcastCard): LorcastCard | null {
   const id = text(raw.id);

@@ -35,9 +35,8 @@ import {
   type NarutodbCardListRow,
   type NarutopiaKayouImageIndex,
 } from "../parse/hosts";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { fetchText } from "@/providers/naruto/narutokayou/sources/fetchText";
 
 // ─── kayouOfficialCrawl ───
 
@@ -103,16 +102,6 @@ export function hashKayouOfficialCatalog(
     .update(lines.join("\n"))
     .digest("hex")
     .slice(0, 16);
-}
-
-async function fetchText(url: string): Promise<string> {
-  const res = await httpGet<string>(url, {
-    headers: { "User-Agent": UA },
-    responseType: "text",
-    timeout: 45_000,
-    validateStatus: (status) => status === 200,
-  });
-  return res.data;
 }
 
 export async function crawlKayouOfficialNaruto(
@@ -234,7 +223,7 @@ export function readNarutodbChecklist(): KayouChecklist | null {
 
 async function fetchJson(url: string): Promise<unknown> {
   const res = await httpGet(url, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "application/json" },
     responseType: "json",
     timeout: 60_000,
   });
@@ -316,7 +305,7 @@ export async function crawlNarutopiaKayouImageIndex(
   for (const url of urls) {
     try {
       const res = await httpGet<string>(url, {
-        headers: { "User-Agent": UA, Accept: "text/html" },
+        headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
         timeout: 90_000,
       });
       pages.push({
@@ -398,7 +387,7 @@ export type KayouExternalCrawlReport = {
 
 export async function crawlCapsulecorpgearChecklist(): Promise<KayouChecklist> {
   const res = await httpGet<string>(CAPSULECORPGEAR_LIST_URL, {
-    headers: { "User-Agent": UA },
+    headers: { "User-Agent": SAFARI_USER_AGENT },
     timeout: 60_000,
   });
   const raw = extractCapsulecorpCardsJson(res.data);
@@ -407,7 +396,10 @@ export async function crawlCapsulecorpgearChecklist(): Promise<KayouChecklist> {
 
 export async function crawlAlertehitImageIndex(): Promise<AlerteHitImageIndex> {
   const res = await httpGet<string>(ALERTEHIT_NARUTODEX_JS, {
-    headers: { "User-Agent": UA, Referer: "https://alertehit.fr/narutodex" },
+    headers: {
+      "User-Agent": SAFARI_USER_AGENT,
+      Referer: "https://alertehit.fr/narutodex",
+    },
     timeout: 60_000,
   });
   return buildAlertehitImageIndex(res.data);

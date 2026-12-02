@@ -10,10 +10,7 @@
  */
 
 import { packCardsDir } from "@/lib/packPaths";
-import {
-  catalogueArgList,
-  selectCatalogueSteps,
-} from "@/providers/shared/cardCatalogue/catalogueSteps";
+import { selectCatalogueSteps } from "@/providers/shared/cardCatalogue/catalogueSteps";
 import { runLocalTcgPipeline } from "@/providers/shared/cardCatalogue/localTcgLinePipeline";
 
 import {
@@ -42,6 +39,7 @@ import {
   runKayouOfficialCatalogCrawl,
 } from "./sources/crawl";
 import { harvestKayouFaces, installKayouFaces } from "./sources/faces";
+import { withTitlesOnlyAlias } from "@/providers/naruto/shared/titlesOnlyAlias";
 
 export const NARUTO_KAYOU_STEPS = [
   "seed",
@@ -59,19 +57,6 @@ export function selectNarutoKayouSteps(
   return selectCatalogueSteps(withTitlesOnlyAlias(argv), NARUTO_KAYOU_STEPS, {
     online: NARUTO_KAYOU_ONLINE,
   });
-}
-
-function withTitlesOnlyAlias(argv: readonly string[]): readonly string[] {
-  if (!argv.includes("--titles-only")) return argv;
-  const skip = catalogueArgList(argv, "--skip");
-  if (skip.includes("faces")) return argv.filter((t) => t !== "--titles-only");
-  const next = argv.filter((t) => t !== "--titles-only");
-  const idx = next.indexOf("--skip");
-  if (idx >= 0 && next[idx + 1] && !next[idx + 1]!.startsWith("--")) {
-    next[idx + 1] = `${next[idx + 1]},faces`;
-    return next;
-  }
-  return [...next, "--skip", "faces"];
 }
 
 export async function runNarutoKayouPackPipeline(

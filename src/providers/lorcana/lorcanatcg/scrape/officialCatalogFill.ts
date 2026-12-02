@@ -20,6 +20,7 @@ import {
   normalizeLorcanaSearchText,
   type LorcanaLanguage,
 } from "@/providers/lorcana/lorcanajson/fetch";
+import { trimmedString as text } from "@/lib/shared/coerce";
 
 export const OFFICIAL_CATALOG_UA = "Placarr-lorcana-catalog/1.0";
 
@@ -186,12 +187,6 @@ export function resolveOfficialSetCode(
   if (/^\d+$/.test(tail)) return tail;
   if (/^Q\d+$/i.test(tail)) return tail.toUpperCase();
   return null;
-}
-
-function text(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed || null;
 }
 
 function numberOrNull(value: unknown): number | null {

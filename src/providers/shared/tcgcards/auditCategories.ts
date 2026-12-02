@@ -24,9 +24,7 @@ import {
   tcgCardsCategoryRole,
   type TcgCardsSite,
 } from "./sites";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export type CategoryAudit = {
   site: string;
@@ -42,7 +40,7 @@ export type CategoryAudit = {
 export async function liveNavSlugs(origin: string): Promise<string[] | null> {
   try {
     const res = await httpGet(origin, {
-      headers: { "User-Agent": UA, Accept: "text/html" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
       responseType: "text",
       timeout: 25_000,
     });

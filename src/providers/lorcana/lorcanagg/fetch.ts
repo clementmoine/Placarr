@@ -16,6 +16,7 @@ import {
   dotggLookupFromPrintKey,
   type DotggLookup,
 } from "./match";
+import { trimmedString as text } from "@/lib/shared/coerce";
 
 const PROVIDER_ID = "lorcanagg";
 const CARDS_URL = "https://api.dotgg.gg/cgfw/getcards?game=lorcana";
@@ -63,12 +64,6 @@ type RawDotggCard = {
   cmid?: unknown;
   cardmarketId?: unknown;
 };
-
-function text(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed || null;
-}
 
 function euroToCents(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {

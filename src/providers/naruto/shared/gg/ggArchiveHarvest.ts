@@ -13,9 +13,7 @@ import {
   type GgArchiveLine,
   type GgCard,
 } from "./parseNarutoCardGameGg";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const GG_STAGING_FOLDER = "narutocardgame-gg";
 
@@ -27,7 +25,7 @@ export async function fetchGgArchiveCards(
   line: GgArchiveLine,
 ): Promise<GgCard[]> {
   const response = await httpGet(ggArchiveIndexUrl(line), {
-    headers: { "User-Agent": UA },
+    headers: { "User-Agent": SAFARI_USER_AGENT },
     timeout: 90_000,
   });
   const html = String((response as { data?: unknown }).data ?? "");
@@ -132,7 +130,7 @@ export async function harvestGgArchivePrices(input: {
   line: GgArchiveLine;
 }): Promise<{ rows: number; file: string }> {
   const response = await httpGet(ggArchivePricesUrl(input.line), {
-    headers: { "User-Agent": UA },
+    headers: { "User-Agent": SAFARI_USER_AGENT },
     timeout: 90_000,
   });
   const html = String((response as { data?: unknown }).data ?? "");

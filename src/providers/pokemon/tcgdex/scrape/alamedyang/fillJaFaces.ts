@@ -20,12 +20,11 @@ import {
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
 import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const ALAMEDYANG_ORIGIN = "http://alamedyang.tejat.net";
 const ALAMEDYANG_SCANS = `${ALAMEDYANG_ORIGIN}/cards/scans/jap`;
 const TCGDEX_JA_API = "https://api.tcgdex.net/v2/ja";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
 /** How archive filenames bind to TCGdex JA prints. */
 export type AlamedyangMatchMode = "localPad" | "dexLevel" | "dexPad";
@@ -173,7 +172,10 @@ function existingAlamedyangArt(cardDir: string): string | null {
 async function downloadAlamedyangFace(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: `${ALAMEDYANG_ORIGIN}/` },
+      headers: {
+        "User-Agent": CHROME_USER_AGENT,
+        Referer: `${ALAMEDYANG_ORIGIN}/`,
+      },
       responseType: "arraybuffer",
       timeout: 20_000,
       minIntervalMs: 0,
@@ -227,7 +229,7 @@ type TcgdexJaCardBrief = {
 async function fetchJson<T>(url: string): Promise<T | null> {
   try {
     const res = await httpGet<T>(url, {
-      headers: { "User-Agent": UA, Accept: "application/json" },
+      headers: { "User-Agent": CHROME_USER_AGENT, Accept: "application/json" },
       timeout: 20_000,
       validateStatus: (s) => s === 200,
     });
@@ -356,7 +358,7 @@ export async function fillAlamedyangJaFaces(
         const res = await httpGet<string>(
           `${ALAMEDYANG_SCANS}/${folder}/index.html`,
           {
-            headers: { "User-Agent": UA, Accept: "text/html" },
+            headers: { "User-Agent": CHROME_USER_AGENT, Accept: "text/html" },
             responseType: "text",
             timeout: 20_000,
             validateStatus: (s) => s === 200,

@@ -90,14 +90,7 @@ import {
   splitAxis,
   type ImadokiSheet,
 } from "../parse/catalogues";
-
-/** Safari UA — AnimeCollection + Blogger pack rip. */
-const UA_SAFARI =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-
-/** Chrome UA — Coleka, Imadoki, arcadegamecards. */
-const UA_CHROME =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 /** eBay Browse API image fetch. */
 const UA_EBAY =
@@ -274,7 +267,7 @@ async function downloadAnimeCollectionImage(
 ): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA_SAFARI, Referer: referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
       responseType: "arraybuffer",
       timeout: 40_000,
       noDedup: true,
@@ -346,7 +339,7 @@ export async function harvestAnimeCollectionRanksFaces(
 
   if (opts.refreshLedger || opts.force || !faces.length) {
     const html = await fetchTextWithFlareFallback(ledger.url, {
-      headers: { "User-Agent": UA_SAFARI },
+      headers: { "User-Agent": SAFARI_USER_AGENT },
       timeout: 60_000,
     });
     faces = parseAnimeCollectionRanksFaces(html ?? "");
@@ -361,7 +354,7 @@ export async function harvestAnimeCollectionRanksFaces(
       const detailHtml = await fetchTextWithFlareFallback(
         detailInfosUrl(row.acId),
         {
-          headers: { "User-Agent": UA_SAFARI, Referer: referer },
+          headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
           timeout: 30_000,
         },
       );
@@ -841,7 +834,10 @@ export function colekaBackOnlyStagingFile(
 async function downloadColekaImage(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA_CHROME, Referer: COLEKA_NINJA_RANKS_REFERER },
+      headers: {
+        "User-Agent": CHROME_USER_AGENT,
+        Referer: COLEKA_NINJA_RANKS_REFERER,
+      },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,
@@ -1620,7 +1616,7 @@ async function downloadBloggerImage(
 ): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA_SAFARI, Referer: referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,
@@ -1836,7 +1832,10 @@ export async function harvestImadokiSheets(
     }
     try {
       const res = await httpGet<ArrayBuffer>(imadokiSheetUrl(sheet.file), {
-        headers: { "User-Agent": UA_CHROME, Referer: imadokiGalleryUrl() },
+        headers: {
+          "User-Agent": CHROME_USER_AGENT,
+          Referer: imadokiGalleryUrl(),
+        },
         responseType: "arraybuffer",
         timeout: 40_000,
         validateStatus: (status: number) => status === 200,
@@ -2145,7 +2144,7 @@ export async function harvestArcadeGameCards(
     }
     if (!html) {
       html = await fetchTextWithFlareFallback(url, {
-        headers: { "User-Agent": UA_CHROME },
+        headers: { "User-Agent": CHROME_USER_AGENT },
       });
       if (html && html.length > 1_000) writeFileSync(cache, html, "utf8");
     }
@@ -2176,7 +2175,7 @@ export async function harvestArcadeGameCards(
       try {
         const res = await httpGet<ArrayBuffer>(card.imageUrl, {
           headers: {
-            "User-Agent": UA_CHROME,
+            "User-Agent": CHROME_USER_AGENT,
             Referer: arcadeListingUrls()[0]!,
           },
           responseType: "arraybuffer",
@@ -2207,7 +2206,7 @@ export async function harvestArcadeGameCards(
           arcadeBackImageUrl(card.imageUrl),
           {
             headers: {
-              "User-Agent": UA_CHROME,
+              "User-Agent": CHROME_USER_AGENT,
               Referer: arcadeListingUrls()[0]!,
             },
             responseType: "arraybuffer",

@@ -11,12 +11,10 @@ import { packStagingDir } from "@/lib/packPaths";
 
 import { NARUTO_DATA_CARDDASS_PACK_ID } from "./pack";
 import { parseDataCarddassPrinted } from "./printKey";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const ARCADE_DCD_CATEGORY =
   "https://www.arcadegamecards.com/product-category/naruto-narutimate-ninja-fight/";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 export type ArcadeDcdRow = {
   sku: string;
@@ -148,13 +146,17 @@ export async function harvestArcadeDataCarddass(opts?: {
 }): Promise<{ cards: number; ok: number; skip: number; fail: number }> {
   const html =
     (await fetchTextWithFlareFallback(ARCADE_DCD_CATEGORY, {
-      headers: { "User-Agent": UA },
+      headers: { "User-Agent": SAFARI_USER_AGENT },
     })) ?? "";
   let uploadsHtml = "";
   try {
     const res = await httpGet(
       "https://www.arcadegamecards.com/wp-content/uploads/2021/03/",
-      { headers: { "User-Agent": UA }, responseType: "text", timeout: 60_000 },
+      {
+        headers: { "User-Agent": SAFARI_USER_AGENT },
+        responseType: "text",
+        timeout: 60_000,
+      },
     );
     uploadsHtml = String((res as { data?: string }).data ?? "");
   } catch {
@@ -202,7 +204,10 @@ export async function harvestArcadeDataCarddass(opts?: {
     const imageUrl = arcadeNormalizeFaceUrl(row.imageUrl) ?? row.imageUrl;
     try {
       const res = await httpGet(imageUrl, {
-        headers: { "User-Agent": UA, Referer: ARCADE_DCD_CATEGORY },
+        headers: {
+          "User-Agent": SAFARI_USER_AGENT,
+          Referer: ARCADE_DCD_CATEGORY,
+        },
         responseType: "arraybuffer",
         timeout: 40_000,
       });

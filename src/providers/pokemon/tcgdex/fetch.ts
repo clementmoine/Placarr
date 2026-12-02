@@ -18,6 +18,7 @@ import {
   tcgdexApiSetId,
 } from "./localSetIds";
 import { tcgdexSetSerie } from "./setMeta";
+import { trimmedStringOrNumber as text } from "@/lib/shared/coerce";
 
 /** Append TCGdex CDN quality suffix — see `tcgdexAssetUrls` for fallback chain. */
 export {
@@ -188,15 +189,6 @@ type RawCardDetail = RawCardBrief & {
   variants?: RawVariants;
   pricing?: RawPricing;
 };
-
-function text(value: unknown): string | null {
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    return trimmed ? trimmed : null;
-  }
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  return null;
-}
 
 function positiveInt(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {

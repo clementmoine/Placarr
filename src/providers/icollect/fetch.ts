@@ -19,6 +19,7 @@ import type { ICollectMetadata } from "./types";
 import { icollectCoverRegionFromAgeRating } from "./imageLabels";
 import { parseJsonLdBlocks, schemaTypes } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 /**
  * Chemin frais (enregistrement / rejeu des fixtures code-barres) : on ne lit
@@ -36,8 +37,7 @@ const ICE_SITEMAP_MASTER = `${ICE_BASE}/sitemaps/sitemap-master.xml`;
 const ICE_VIDEOGAME_SITEMAP_PREFIX = "sitemap-videogames";
 
 export const ICE_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
   "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",

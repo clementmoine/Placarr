@@ -13,14 +13,15 @@ import {
   narutoDiskCardId,
   parseNarutoCollector,
   narutoFamilyForPrefix,
+  NARUTO_PACK_ID,
+  NARUTO_LEGACY_EN_CCG_DISK,
 } from "../identity";
-import { narutoCardAbsDir } from "../disk";
 import {
+  narutoCardAbsDir,
   existingNarutoArtForSource,
   extFromMagic,
   saveNarutoFace,
 } from "../disk";
-import { NARUTO_PACK_ID, NARUTO_LEGACY_EN_CCG_DISK } from "../identity";
 import { loadNarutoCardsIndexFromSqlite } from "../indexStore";
 import {
   FRIL_ORIGIN,
@@ -69,6 +70,7 @@ import { upsertNarutoAppearances } from "../pipeline";
 import { promoteAndPurgeNarutoDig } from "@/providers/naruto/shared/promoteNarutoDig";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { runWithConcurrency as mapPool } from "@/lib/async";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const ledger = readNarutoCarddassSyncedSource("ultrajeux-s5.json");
 
@@ -78,9 +80,6 @@ const sleep = (ms: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
@@ -128,7 +127,7 @@ async function fetchSearch(url: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "text/html,*/*",
         "Accept-Language": "ja,en;q=0.8",
         Referer: FRIL_ORIGIN,
@@ -153,7 +152,7 @@ async function frilShop_downloadPhoto(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "image/*,*/*",
         Referer: FRIL_ORIGIN,
       },
@@ -361,7 +360,7 @@ async function downloadBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "image/jpeg,image/*,*/*;q=0.8",
         Referer: `${SURUGA_CARDDASS_ORIGIN}/`,
       },
@@ -625,7 +624,7 @@ export async function fetchChitoroProducts(): Promise<ShopifyProduct[]> {
     const response = await retry(
       () =>
         httpGet(COLLECTION, {
-          headers: { "User-Agent": UA },
+          headers: { "User-Agent": SAFARI_USER_AGENT },
           timeout: 30_000,
           noDedup: true,
           validateStatus: (status) => status >= 200 && status < 400,
@@ -727,7 +726,7 @@ export async function downloadChitoroFaces(input: {
     }
     try {
       const response = await httpGet(src, {
-        headers: { "User-Agent": UA },
+        headers: { "User-Agent": SAFARI_USER_AGENT },
         responseType: "arraybuffer",
         timeout: 30_000,
       });
@@ -886,7 +885,7 @@ async function fetchListing(): Promise<string | null> {
   try {
     const res = await httpGet<ArrayBuffer>(avalonListingUrl(), {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "text/html,*/*",
         "Accept-Language": "ja,en;q=0.8",
       },
@@ -910,7 +909,7 @@ async function avalonShop_downloadPhoto(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "image/*,*/*",
         Referer: avalonListingUrl(),
       },
@@ -1102,7 +1101,7 @@ async function fetchHtml(
   }
   try {
     const res = await httpGet<string>(url, {
-      headers: { "User-Agent": UA },
+      headers: { "User-Agent": SAFARI_USER_AGENT },
       responseType: "text",
       timeout: 30_000,
       validateStatus: (status) => status === 200,
@@ -1267,7 +1266,7 @@ async function downloadJpeg(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "image/jpeg,image/*,*/*;q=0.8",
       },
       responseType: "arraybuffer",

@@ -15,6 +15,7 @@ import { pathToFileURL } from "node:url";
 import { isChallengePage } from "@/lib/http/challengeSolver";
 import { httpGet } from "@/lib/http/httpClient";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 export type HarvestedCard = {
   number: string;
@@ -149,8 +150,7 @@ export async function harvestTcdbSet(
       validateStatus: () => true,
       hostProfile: "scrape",
       headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+        "User-Agent": CHROME_USER_AGENT,
       },
     });
     const html = String(response.data ?? "");

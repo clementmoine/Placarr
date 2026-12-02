@@ -14,9 +14,7 @@ import { writeLosslessWebpFile } from "@/lib/media/losslessWebp";
 import { nikitaCardBackUrl } from "@/providers/shared/nikita/cardlist";
 
 import { DBS_JCC_PACK_ID } from "../pack";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const NIKITA_DBC_BACK_URL = nikitaCardBackUrl("dbc");
 
@@ -54,7 +52,7 @@ export async function harvestAndInstallDbsJccNikitaBacks(opts?: {
     opts?.force || !existsSync(paths.ja) || !existsSync(paths.en);
   if (needFetch) {
     const res = await httpGet<ArrayBuffer>(NIKITA_DBC_BACK_URL, {
-      headers: { "User-Agent": UA, Accept: "image/*" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "image/*" },
       timeout: 40_000,
       responseType: "arraybuffer",
       validateStatus: (status) => status === 200,

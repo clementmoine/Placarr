@@ -38,6 +38,8 @@ import {
   type TcgdexLangImageBase,
 } from "../indexStore";
 import { loadTcgdexSetLogoIndex } from "../setLogos";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { loadCardsIndex as loadIndex } from "@/providers/shared/cardCatalogue/faceFiles";
 
 /** TCGdex REST root (absorbed from former api.ts stub). */
 const API_BASE = "https://api.tcgdex.net/v2";
@@ -347,15 +349,6 @@ export function resolvePkmcardsAbbrToLiveStem(
   return table.get(key)?.liveStem ?? null;
 }
 
-// —— fillPokemontcgIo.ts ——
-
-/**
- * Fill catalogue faces from images.pokemontcg.io (McDo + other CDN stems).
- */
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
-
 /** TCGdex set → pokemontcg.io stem. 2023/2024 McDo absent on CDN. */
 export const POKEMONTCG_MCDO_STEMS: Readonly<Record<string, string>> = {
   "2011bw": "mcd11",
@@ -426,7 +419,7 @@ export function pokemontcgIoImageUrls(stem: string, localId: string): string[] {
 async function download(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA },
+      headers: { "User-Agent": CHROME_USER_AGENT },
       responseType: "arraybuffer",
       timeout: 40_000,
       noDedup: true,
@@ -444,7 +437,7 @@ async function downloadTcgdexFace(url: string): Promise<Buffer | null> {
   return softRetryNull(
     async () => {
       const res = await httpGet<ArrayBuffer>(url, {
-        headers: { "User-Agent": UA },
+        headers: { "User-Agent": CHROME_USER_AGENT },
         responseType: "arraybuffer",
         timeout: 12_000,
         // Pace a bit even in parallel workers — CDN rate-limits this egress.
@@ -646,7 +639,10 @@ export async function fillTcgplayerFacesForSet(opts: {
       const res = await httpGet<Record<string, unknown>>(
         `${API_BASE}/en/cards/${encodeURIComponent(tcgdexId)}`,
         {
-          headers: { "User-Agent": UA, Accept: "application/json" },
+          headers: {
+            "User-Agent": CHROME_USER_AGENT,
+            Accept: "application/json",
+          },
           timeout: 30_000,
           validateStatus: (s) => s === 200,
         },
@@ -878,16 +874,6 @@ export type FillPkmcardsReport = {
   failed: number;
   indexFile: string | null;
 };
-
-function loadIndex(file: string): DbscardsIndexEntry[] {
-  if (!existsSync(file)) return [];
-  try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
-    return Array.isArray(raw) ? (raw as DbscardsIndexEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
 
 export async function scrapePkmcardsCardIndex(
   opts: {

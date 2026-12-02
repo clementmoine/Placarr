@@ -17,12 +17,12 @@ import {
   type CdandlpSearchHit,
 } from "./parse";
 import { responseBodyText as decodeHtml } from "@/lib/http/bodyText";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const CDANDLP_ORIGIN = "https://www.cdandlp.com";
 
 const CDANDLP_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
   "Accept-Language": "en-US,en;q=0.9,fr;q=0.8",

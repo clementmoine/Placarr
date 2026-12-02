@@ -9,11 +9,9 @@
  * telefunc, filtres) — ce module ne connaît aucun jeu nommément.
  */
 import { httpGet, httpPost } from "@/lib/http/httpClient";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const SCANFLIP_ORIGIN = "https://www.scanflip.fr";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 /** Explorer d'un jeu sur ScanFlip — défini par le provider appelant. */
 export type ScanflipExplorerSpec = {
@@ -179,7 +177,7 @@ export async function fetchScanflipCardsPageSsr(
     page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base;
   const res = await httpGet<string>(url, {
     headers: {
-      "User-Agent": UA,
+      "User-Agent": SAFARI_USER_AGENT,
       Accept: "text/html,*/*;q=0.8",
       "Accept-Language": "fr,en;q=0.8",
     },
@@ -245,7 +243,7 @@ export async function fetchScanflipCardsPageTelefunc(
     body,
     {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         "Content-Type": "text/plain;charset=UTF-8",
         Origin: SCANFLIP_ORIGIN,
         Referer: `${SCANFLIP_ORIGIN}${spec.path}`,

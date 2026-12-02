@@ -17,9 +17,7 @@ import {
   type FetchCardnexusOpts,
 } from "./match";
 import { productSourceUrl } from "./prices";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 export type CardnexusFaceFillReport = {
   prints: number;
@@ -56,7 +54,7 @@ export async function downloadCardnexusImage(
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Accept: "image/avif,image/webp,image/*,*/*",
         Referer: "https://cardnexus.com/",
       },

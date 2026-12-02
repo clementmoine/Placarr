@@ -12,11 +12,11 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
 
 const COLLECTION =
   "https://chitoroshop.com/collections/cartes-dragon-ball-card-game-2003-2004/products.json?limit=250";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 /** Printed ref in Shopify title / handle (`D-205`, `SP-7`). */
 const PRINTED_RE = /\b((?:SP|D)\s*[-_]?\s*\d+)\b/i;
@@ -66,43 +66,6 @@ export type ChitoroshopMatchResult =
   | { kind: "match"; print: DbsjccPrintCandidate }
   | { kind: "mint"; setCode: string }
   | { kind: "skip"; reason: string };
-
-function stripQuery(url: string): string {
-  const i = url.indexOf("?");
-  return i >= 0 ? url.slice(0, i) : url;
-}
-
-/** Prefer shop-relative CDN host when Shopify returns the global CDN. */
-export function normalizeChitoroshopImageUrl(src: string): string | null {
-  const bare = stripQuery(src.trim());
-  if (!bare) return null;
-  try {
-    const u = new URL(bare);
-    if (
-      u.hostname === "chitoroshop.com" ||
-      u.hostname.endsWith(".chitoroshop.com")
-    ) {
-      const nested = u.pathname.match(
-        /\/cdn\/shop\/files\/(?:\d+\/)+\d+\/files\/(.+)$/i,
-      );
-      if (nested) {
-        return `https://chitoroshop.com/cdn/shop/files/${nested[1]!}`;
-      }
-      return bare;
-    }
-    const m = u.pathname.match(/\/(?:s\/)?files\/(?:\d+\/)+\d+\/files\/(.+)$/i);
-    if (m) {
-      return `https://chitoroshop.com/cdn/shop/files/${m[1]!}`;
-    }
-    const fileOnly = u.pathname.match(/\/files\/([^/]+)$/i);
-    if (fileOnly) {
-      return `https://chitoroshop.com/cdn/shop/files/${fileOnly[1]!}`;
-    }
-  } catch {
-    return null;
-  }
-  return bare.startsWith("https://") ? bare : null;
-}
 
 export function extractPrintedFromChitoroshopProduct(
   product: Pick<ShopifyProduct, "handle" | "title">,
@@ -299,7 +262,10 @@ export async function fetchChitoroshopDbsjccProducts(): Promise<
     const res = await httpGet<{ products?: ShopifyProduct[] }>(
       `${COLLECTION}&page=${page}`,
       {
-        headers: { "User-Agent": UA, Accept: "application/json" },
+        headers: {
+          "User-Agent": SAFARI_USER_AGENT,
+          Accept: "application/json",
+        },
         timeout: 40_000,
         validateStatus: (status) => status === 200,
       },
@@ -359,3 +325,5 @@ export async function harvestDbsJccChitoroshopFaces(): Promise<{
   const out = writeChitoroshopLedger(ledger);
   return { products: products.length, faces: ledger.faces.length, path: out };
 }
+
+export { normalizeChitoroshopImageUrl };

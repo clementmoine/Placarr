@@ -13,6 +13,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const DECKCARDMANIA_ORIGIN = "https://www.deckcardmania.com";
 export const DECKCARDMANIA_IDF = 3;
@@ -27,9 +28,6 @@ export const DECKCARDMANIA_ALBUM_IDS: readonly number[] = [
   120, 119, 118, 117, 113, 112, 111, 110, 148, 81, 86, 85, 7, 6, 4, 150, 247,
   246, 248, 558, 512, 559, 517, 84,
 ];
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 export type DeckcardmaniaLine =
   "jcc-serie" | "jcc-sp" | "jcc-promo" | "super-serie" | "dbs-cg" | "other";
@@ -552,7 +550,7 @@ export async function fetchDeckcardmaniaAlbumHtml(
 ): Promise<string> {
   const res = await httpGet<ArrayBuffer>(deckcardmaniaAlbumUrl(idm), {
     headers: {
-      "User-Agent": UA,
+      "User-Agent": SAFARI_USER_AGENT,
       Accept: "text/html,*/*",
     },
     timeout: 40_000,

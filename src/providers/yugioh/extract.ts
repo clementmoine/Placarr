@@ -35,6 +35,7 @@ import { scrapeYgocardsProducts } from "./sources/ygocards";
 import { harvestYgocardsDistinctBacks } from "./ygocardsBacks";
 import { fillYgoresourcesFrFaces } from "./install/ygoresources";
 import { harvestYugiohYgoprodeck, installYugiohYgoprodeck } from "./ygoprodeck";
+import { argvSkips as skipToken } from "@/providers/shared/cliArgs";
 
 export const YUGIOH_STEPS = ["seed", "faces", "products", "documents"] as const;
 export type YugiohStep = (typeof YUGIOH_STEPS)[number];
@@ -76,16 +77,6 @@ function argValue(argv: readonly string[], flag: string): string | null {
   const i = argv.indexOf(flag);
   if (i < 0) return null;
   return argv[i + 1] ?? null;
-}
-
-function skipToken(argv: readonly string[], token: string): boolean {
-  const idx = argv.indexOf("--skip");
-  if (idx < 0) return false;
-  const csv = argv[idx + 1] ?? "";
-  return csv
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .includes(token);
 }
 
 export async function runYugiohPackPipeline(

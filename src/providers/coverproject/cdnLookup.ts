@@ -2,6 +2,7 @@ import { detectPlatformKey } from "@/core/identify/query";
 import { getCoverProjectPlatformSpecs } from "@/core/identify/platforms/platforms";
 import { remoteAssetExists } from "@/lib/http/assetExists";
 import { foldDiacritics } from "@/lib/text/fold";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const CDN_BASE = "https://coverproject.sfo2.cdn.digitaloceanspaces.com";
 const CDN_REFERER = "https://www.thecoverproject.net/";
@@ -73,8 +74,7 @@ export function buildCoverProjectCdnCandidates(
 function cdnAssetExists(url: string): Promise<boolean> {
   return remoteAssetExists(url, {
     headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      "User-Agent": CHROME_USER_AGENT,
       Referer: CDN_REFERER,
       Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
     },

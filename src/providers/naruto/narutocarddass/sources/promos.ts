@@ -31,31 +31,33 @@ import type { NarutoCollectorId } from "../identity";
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { narutoPackDbPath } from "../indexStore";
 import { upsertNarutoAppearances } from "../pipeline";
-import { narutoCardAbsDir, recordNarutoFaceDecision } from "../disk";
 import {
+  narutoCardAbsDir,
+  recordNarutoFaceDecision,
   existingNarutoArtForSource,
   extFromMagic,
   saveNarutoFace,
 } from "../disk";
 import { resolveNarutoDiskArtFilename } from "../diskArtAttachments";
 import { cardTypeFromCollectorNumber } from "../parse/bandai";
-import { COLEKA_ORIGIN } from "../parse/coleka";
 import {
-  narutoCarddassSourcePath,
-  readNarutoCarddassSyncedSource,
-} from "../syncedSources";
-import {
+  COLEKA_ORIGIN,
   COLEKA_US_PROMO_LANG,
   COLEKA_US_PROMO_LISTING_PATH,
   COLEKA_US_PROMO_SET,
   colekaUsPromoListingPageUrls,
   parseColekaUsPromoListing,
 } from "../parse/coleka";
+import {
+  narutoCarddassSourcePath,
+  readNarutoCarddassSyncedSource,
+} from "../syncedSources";
 import type { ColekaUsPromoCard } from "../parse/coleka";
 import {
   fetchColekaListingHtml,
   keepStagedListingCards,
 } from "@/providers/shared/coleka/listingFetch";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const ledger = readNarutoCarddassSyncedSource("coleka-us-promos.json");
 
@@ -626,8 +628,6 @@ export const NARUTO_STAGING_COLEKA_US_PROMOS = path.join(
   "staging",
   "coleka-us-promos",
 );
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const DEFAULT_DELAY_MS = 400;
 
 export type ScrapeColekaUsPromosOptions = {
@@ -757,7 +757,7 @@ async function downloadBytes(
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Referer: `${COLEKA_ORIGIN}/`,
       },
       responseType: "arraybuffer",

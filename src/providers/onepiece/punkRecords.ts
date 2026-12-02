@@ -37,12 +37,11 @@ import {
   onepiecePrintIdentity,
   onepiecePrintKey,
 } from "./printIdentity";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const STAGING_FOLDER = "punk-records";
 const ARTEFACT_ID = "onepiece:punk-records";
 const SOURCE_ID = "bandai";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 /** Locales punk-records → lang Placarr (original JA + FR + EN). */
 export const PUNK_RECORDS_LOCALES = [
@@ -261,7 +260,10 @@ async function downloadJson(url: string): Promise<unknown | null> {
   return softRetryNull(
     async () => {
       const res = await httpGet<unknown>(url, {
-        headers: { "User-Agent": UA, Accept: "application/json" },
+        headers: {
+          "User-Agent": SAFARI_USER_AGENT,
+          Accept: "application/json",
+        },
         timeout: 120_000,
         noDedup: true,
         validateStatus: (s: number) => s === 200,
@@ -375,7 +377,10 @@ export async function listOnepieceRemoteSets(opts?: {
   if (!locales.length) {
     try {
       const res = await httpGet<unknown>(punkRecordsRawUrl("french"), {
-        headers: { "User-Agent": UA, Accept: "application/json" },
+        headers: {
+          "User-Agent": SAFARI_USER_AGENT,
+          Accept: "application/json",
+        },
         timeout: 20_000,
         signal: opts?.signal,
       });

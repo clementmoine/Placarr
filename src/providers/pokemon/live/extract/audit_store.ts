@@ -27,6 +27,7 @@ import {
   pokemonFaceFileFromTex,
 } from "@/lib/packAssetUrls";
 import { dataRoot } from "@/lib/runtimeData";
+import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
 
 const PACK_ROOT = path.join(dataRoot(), "pokemon", "foil");
 const CARDS_ROOT = path.join(dataRoot(), "pokemon", "cards");
@@ -39,15 +40,6 @@ const REPORT_PATH = path.join(
 );
 
 type VariantKey = "std" | "ph";
-
-function parseArgs(argv: string[]) {
-  let strict = false;
-  for (const arg of argv) {
-    if (arg === "--") continue;
-    if (arg === "--strict") strict = true;
-  }
-  return { strict };
-}
 
 function listFragStems(shadersDir: string): Set<string> {
   if (!existsSync(shadersDir)) return new Set();

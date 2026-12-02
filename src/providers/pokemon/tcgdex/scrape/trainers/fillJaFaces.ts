@@ -21,11 +21,10 @@ import {
   listTcgdexJaPrintsMissingImageBase,
   syncTcgdexPrintAssetsFromDisk,
 } from "../../indexStore";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const TRAINERS_ORIGIN = "https://www.pokemon-card.com";
 const RESULT_API = `${TRAINERS_ORIGIN}/card-search/resultAPI.php`;
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
 /**
  * TCGdex JA set id → Trainers product `pg` ids (one print may appear in
@@ -121,7 +120,7 @@ export async function fetchTrainersProductPage(
       try {
         const res = await httpGet<TrainersResultPayload>(url, {
           headers: {
-            "User-Agent": UA,
+            "User-Agent": CHROME_USER_AGENT,
             Accept: "application/json",
             Referer: `${TRAINERS_ORIGIN}/card-search/index.php`,
             "X-Requested-With": "XMLHttpRequest",
@@ -176,7 +175,7 @@ export async function fetchTrainersCardFace(
     (async (url: string) => {
       try {
         const res = await httpGet<string>(url, {
-          headers: { "User-Agent": UA, Accept: "text/html" },
+          headers: { "User-Agent": CHROME_USER_AGENT, Accept: "text/html" },
           timeout: 20_000,
           responseType: "text",
           validateStatus: (s) => s === 200,
@@ -210,7 +209,7 @@ async function downloadTrainersFace(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Referer: `${TRAINERS_ORIGIN}/card-search/`,
       },
       responseType: "arraybuffer",

@@ -3,9 +3,7 @@
  * Listing pages → `static.mercdn.net/item/detail/orig/photos/{mId}_{n}.jpg`.
  */
 import { httpGet } from "@/lib/http/httpClient";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const MIN_BYTES = 8_000;
 
@@ -51,7 +49,7 @@ export async function downloadMercariOrigPhoto(
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "image/jpeg,image/*,*/*;q=0.8",
         Referer: "https://jp.mercari.com/",
       },

@@ -70,13 +70,11 @@ import {
 import { formatDbsCollectorNumber } from "../identity";
 
 import { runWithConcurrency } from "@/lib/async";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 export const DBS_MASTERS_DECKPLANET_BASE =
   "https://multi-deckplanet.us-southeast-1.linodeobjects.com/dbs_masters";
 export const DBS_MASTERS_GITHUB_PAGES_BASE =
   "https://vitorjcorreia.github.io/Dragon-Ball-Masters-Arena/assets";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 /*
   Sixty, not twenty. dbscards tarpits intermittently — measured at 28s on a
   file that then served fine — so a twenty-second budget expired on the good
@@ -379,7 +377,7 @@ async function downloadFace(
           maxContentLength: MAX_FACE_BYTES,
           noDedup: true,
           headers: {
-            "User-Agent": UA,
+            "User-Agent": CHROME_USER_AGENT,
             Accept: "image/webp,image/*,*/*;q=0.8",
           },
           validateStatus: (status) => status === 200,

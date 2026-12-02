@@ -37,9 +37,7 @@ import {
   type DbscardsIndexEntry,
   type DbscardsSite,
 } from "./list";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 /** Stop after this many consecutive pages yield nothing. */
 const EMPTY_STREAK_STOP = 2;
@@ -217,7 +215,7 @@ export async function scrapeDbscardsIndex(opts: {
         its sockets instead of leaving a worker slot held until timeout.
       */
       const res = await httpGet<string>(dbscardsListPageUrl(page, lang, site), {
-        headers: { "User-Agent": UA },
+        headers: { "User-Agent": SAFARI_USER_AGENT },
         responseType: "text",
         timeout: PAGE_TIMEOUT_MS,
         validateStatus: (status) => status === 200,

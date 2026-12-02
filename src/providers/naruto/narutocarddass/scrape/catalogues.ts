@@ -7,18 +7,25 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
-import { NARUTO_PACK_ID } from "../identity";
+import {
+  NARUTO_PACK_ID,
+  narutoDiskCardId,
+  narutoCardDiskFolder,
+  parseNarutoCollector,
+  narutoFamilyForPrefix,
+  resolveNarutoLedgerPrintKeys,
+} from "../identity";
 import {
   readPackDocument,
   writePackDocument,
 } from "@/providers/shared/sealedProducts/productsSqlite";
-import { narutoCardAbsDir } from "../disk";
-import { upsertNarutoAppearances } from "../pipeline";
 import {
+  narutoCardAbsDir,
   existingNarutoArtForSource,
   extFromMagic,
   saveNarutoFace,
 } from "../disk";
+import { upsertNarutoAppearances } from "../pipeline";
 import {
   mergeGoatEnCcgCardsIntoIndex,
   parseGoatEnCcgListing,
@@ -68,13 +75,6 @@ import {
   type NarutoCardsNetCard,
 } from "../parse/catalogues";
 import { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import {
-  narutoDiskCardId,
-  narutoCardDiskFolder,
-  parseNarutoCollector,
-  narutoFamilyForPrefix,
-  resolveNarutoLedgerPrintKeys,
-} from "../identity";
 import { bandaicgEnCardlistCards, parseEnCcgPrintedRef } from "../parse/bandai";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
@@ -85,17 +85,13 @@ import {
   type GgCard,
 } from "@/providers/naruto/shared/gg/parseNarutoCardGameGg";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const goatLedger = readNarutoCarddassSyncedSource("goat-en-ccg.json");
 const ledger = readNarutoCarddassSyncedSource("collectors-comet.json");
 const zabuza = readNarutoCarddassSyncedSource("narutozabuza.json");
 const hinokunianJp = readNarutoCarddassSyncedSource("hinokunian-jp.json");
 const narutocardsNet = readNarutoCarddassSyncedSource("narutocards-net.json");
-
-// ─── shared helpers ─────────────────────────────────────────────────────
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
@@ -204,7 +200,7 @@ async function fetchListingPage(
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const res = await httpGet<string>(url, {
-        headers: { "User-Agent": UA, Accept: "text/html" },
+        headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
         responseType: "text",
         timeout: 20_000,
         validateStatus: (status) => status === 200,
@@ -287,7 +283,10 @@ function goatEnCcg_writeLedger(dest: string, cards: GoatEnCcgCard[]): void {
 async function goatEnCcg_downloadBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: `${goatEnCcg_ORIGIN}/` },
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        Referer: `${goatEnCcg_ORIGIN}/`,
+      },
       responseType: "arraybuffer",
       timeout: 30_000,
       validateStatus: (status) => status === 200,
@@ -489,7 +488,7 @@ async function fetchText(
   try {
     const res = await httpGet<string>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "*/*",
         ...(referer ? { Referer: referer } : {}),
       },
@@ -516,7 +515,7 @@ async function vintageNarutoCcg_downloadBytes(
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Referer: "https://vintagenaruto.com/",
         Origin: "https://vintagenaruto.com",
       },
@@ -754,7 +753,7 @@ export type ScrapeCollectorsCometOptions = {
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await httpGet<T>(url, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "application/json" },
     timeout: 30_000,
   });
   return res.data;
@@ -880,7 +879,7 @@ async function fetchPage(url: string, delayMs: number): Promise<string | null> {
     try {
       const res = await httpGet(url, {
         headers: {
-          "User-Agent": UA,
+          "User-Agent": SAFARI_USER_AGENT,
           Accept: "text/html,*/*",
           "Accept-Language": "ja,en;q=0.8",
           Referer: "https://hinokunian.konohashigure.com/cardseal.html",
@@ -1100,7 +1099,7 @@ export function mergeCardgameclubItIntoIndex(input: {
 async function cardgameclubIt_fetchHtml(url: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(url, {
-      headers: { "User-Agent": UA, Accept: "text/html" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
       responseType: "text",
       timeout: 45_000,
       validateStatus: (status) => status === 200,
@@ -1492,7 +1491,7 @@ export type ScrapePrimegameItOptions = {
 async function primegameIt_fetchHtml(url: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(url, {
-      headers: { "User-Agent": UA, Accept: "text/html" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
       responseType: "text",
       timeout: 45_000,
       validateStatus: (status) => status === 200,
@@ -1529,7 +1528,7 @@ async function fetchSinglesPage(
     const res = await httpGet<string>(PRIMEGAME_IT_AJAX, {
       method: "POST",
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         "Content-Type": "application/x-www-form-urlencoded",
         Accept: "text/html",
       },
@@ -1786,7 +1785,7 @@ async function nikitaNrt_fetchHtml(url: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "*/*",
         "Accept-Language": "ja,en;q=0.8",
         Referer: `${NIKITA_NRT_ORIGIN}/explist/nrt/`,
@@ -1817,7 +1816,7 @@ async function nikitaNrt_downloadBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "*/*",
         Referer: `${NIKITA_NRT_ORIGIN}${NIKITA_NRT_IMG_PATH}`,
       },
@@ -2122,7 +2121,7 @@ async function fetchCardlist(): Promise<string | null> {
       `${NIKITA_NRT_ORIGIN}${NIKITA_CARDLIST_PATH}`,
       {
         headers: {
-          "User-Agent": UA,
+          "User-Agent": SAFARI_USER_AGENT,
           Accept: "text/html,*/*",
           "Accept-Language": "ja,en;q=0.8",
           Referer: `${NIKITA_NRT_ORIGIN}/explist/nrt/`,
@@ -2185,7 +2184,7 @@ async function fetchPath(pathname: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(`${NIKITA_NRT_ORIGIN}${pathname}`, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "text/html,*/*",
         "Accept-Language": "ja,en;q=0.8",
         Referer: `${NIKITA_NRT_ORIGIN}/`,
@@ -2381,7 +2380,7 @@ export async function scrapeNarutoCardsCaTitles(
     const url = `${narutoCardsCa_ORIGIN}/sets/bandai-ccg/${set.slug}`;
     try {
       const res = await httpGet<string>(url, {
-        headers: { "User-Agent": UA, Accept: "text/html" },
+        headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
         responseType: "text",
         timeout: 25_000,
         validateStatus: (status) => status === 200,
@@ -2547,7 +2546,10 @@ export async function scrapeNarutoCardsNetTitles(
   }
 
   const res = await httpGet<string>(narutocardsNet.sitemap, {
-    headers: { "User-Agent": UA, Accept: "application/xml,text/xml" },
+    headers: {
+      "User-Agent": SAFARI_USER_AGENT,
+      Accept: "application/xml,text/xml",
+    },
     responseType: "text",
     timeout: 45_000,
     validateStatus: (status) => status === 200,
@@ -2594,7 +2596,7 @@ export function ggStagingDir(root?: string): string {
 
 export async function fetchGgCardIndex(): Promise<GgCard[]> {
   const response = await httpGet(ggArchiveIndexUrl("classic-ccg"), {
-    headers: { "User-Agent": UA },
+    headers: { "User-Agent": SAFARI_USER_AGENT },
     timeout: 60_000,
   });
   const html = String((response as { data?: unknown }).data ?? "");
@@ -2661,7 +2663,7 @@ export async function downloadGgFaces(input: {
     }
     try {
       const response = await httpGet(ggClassicImageUrl(card), {
-        headers: { "User-Agent": UA },
+        headers: { "User-Agent": SAFARI_USER_AGENT },
         responseType: "arraybuffer",
         timeout: 30_000,
       });
@@ -2833,7 +2835,7 @@ async function narutoZabuza_downloadBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "image/jpeg,image/*,*/*;q=0.8",
         Referer: zabuza.url,
       },

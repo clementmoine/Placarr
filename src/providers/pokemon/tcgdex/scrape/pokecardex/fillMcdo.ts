@@ -6,9 +6,6 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-
-import { httpGet } from "@/lib/http/httpClient";
-import { softRetryNull } from "@/lib/http/softRetry";
 import { pokemonSourcePath } from "@/providers/pokemon/syncedSources";
 
 import {
@@ -21,9 +18,7 @@ import {
   pokecardexScanUrl,
   type PokecardexScanZone,
 } from "./scanUrl";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+import { downloadScan } from "@/providers/pokemon/tcgdex/scrape/pokecardex/downloadScan";
 
 export type PokecardexMcdoCampaign = {
   id: string;
@@ -60,25 +55,6 @@ export function loadPokecardexMcdoLedger(
   filePath = ledgerPath(),
 ): PokecardexMcdoLedger {
   return JSON.parse(readFileSync(filePath, "utf8")) as PokecardexMcdoLedger;
-}
-
-async function downloadScan(url: string): Promise<Buffer | null> {
-  return softRetryNull(async () => {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": UA,
-        Referer: "https://www.pokecardex.com/",
-        Accept: "image/jpeg,image/webp,image/*;q=0.8,*/*;q=0.5",
-      },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      noDedup: true,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 500) return null;
-    return Buffer.from(data);
-  });
 }
 
 export async function fillPokecardexMcdoCampaign(opts: {

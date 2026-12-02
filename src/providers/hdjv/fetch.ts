@@ -17,6 +17,7 @@ import {
 import { HDJV_PLATFORM_BY_KEY, resolveHdjvPlatform } from "./platforms";
 import { foldDiacritics } from "@/lib/text/fold";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 export const HDJV_BASE_URL = "https://www.historiquedesjeuxvideo.com";
 const HDJV_SEARCH_URL = `${HDJV_BASE_URL}/ajax_recherche_jeu.php`;
@@ -24,8 +25,7 @@ const MAX_HDJV_GALLERY_PAGES = 12;
 const HDJV_SEARCH_TITLE_MIN_SCORE = 0.58;
 
 const HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept: "application/json,text/html,*/*;q=0.8",
   "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
 };

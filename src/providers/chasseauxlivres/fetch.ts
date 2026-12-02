@@ -19,8 +19,10 @@ import {
   firstSchemaStringValue as firstSchemaValue,
   schemaNames,
   metaContent,
+  schemaNumber as parseNumber,
 } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 export interface ChasseAuxLivresProduct {
   name: string;
@@ -150,8 +152,7 @@ async function createChasseFlareSession(
 }
 
 const CHASSE_AUX_LIVRES_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
   "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -293,14 +294,6 @@ function parseRedirProduct(redir: string): ChasseAuxLivresProduct | null {
   ).trim();
 
   return title ? { name: title } : null;
-}
-
-function parseNumber(value: unknown): number | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  const text = cleanText(String(value || ""));
-  if (!text) return undefined;
-  const parsed = Number(text.replace(",", "."));
-  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 function parsePublisherFromHtml(html: string): string | undefined {

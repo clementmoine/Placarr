@@ -6,7 +6,7 @@ import type {
   MetadataResult,
 } from "@/types/metadataProvider";
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
-import { foldDiacritics } from "@/lib/text/fold";
+import { titleComparisonKey as normalizeForComparison } from "@/lib/text/fold";
 import { cleanHtmlParagraphs as stripHtml } from "@/lib/text/html";
 
 interface SteamSearchItem {
@@ -71,15 +71,6 @@ interface SteamAppDetails {
     discount_percent?: number;
   };
   screenshots?: { id?: number; path_thumbnail?: string; path_full?: string }[];
-}
-
-function normalizeForComparison(value: string): string {
-  return foldDiacritics(value)
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function titleSimilarity(a: string, b: string): number {

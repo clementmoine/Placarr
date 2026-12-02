@@ -14,6 +14,7 @@ import { packSurugaPricesPath } from "@/lib/packPaths";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
+import { printKeyFromCtx } from "@/providers/naruto/shared/printKeyFromCtx";
 
 export const SURUGA_YEN_PRICE_SOURCE = "Suruga-ya";
 
@@ -221,12 +222,6 @@ export async function harvestSurugaYenPrices(
   };
   writeSurugaPriceLedger(outPath, ledger);
   return { ledger, outPath, fetched };
-}
-
-function printKeyFromCtx(ctx: BarcodePriceRefreshContext): string | null {
-  const direct = ctx.printKey?.trim();
-  if (direct) return direct;
-  return ctx.externalIds?.printKey?.trim() || null;
 }
 
 export type RefreshSurugaYenOffersOpts = {

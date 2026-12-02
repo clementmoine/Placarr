@@ -29,6 +29,7 @@ import { buildPrintKey, comparePrintSetCodes } from "@/core/identify/printKey";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import { foldDiacritics } from "@/lib/text/fold";
+import { trimmedStringOrNumber as text } from "@/lib/shared/coerce";
 
 /** Game slug used in every print key this provider emits. */
 export const LORCANA_GAME = "lorcana";
@@ -184,15 +185,6 @@ type RawAllCards = {
   sets?: Record<string, RawSet>;
   cards?: RawCard[];
 };
-
-function text(value: unknown): string | null {
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    return trimmed ? trimmed : null;
-  }
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  return null;
-}
 
 function integer(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;

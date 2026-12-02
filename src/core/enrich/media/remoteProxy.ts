@@ -1,4 +1,5 @@
 import { PROVIDERS } from "@/core/catalog/catalog";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 /**
  * Resolve the registry provider that owns a protected CDN URL.
@@ -19,8 +20,7 @@ export function remoteImageProxyProviderFor(url: string) {
 
 export function remoteImageRequestHeaders(url: string): Record<string, string> {
   const headers: Record<string, string> = {
-    "User-Agent":
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "User-Agent": CHROME_USER_AGENT,
     Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
   };
 

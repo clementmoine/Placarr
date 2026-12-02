@@ -25,9 +25,7 @@ import {
 import { KAYOU_TITLE_LANG, NARUTO_KAYOU_PACK_ID } from "../pack";
 import { kayouPrintKey } from "../printKey";
 import type { KayouOfficialCatalog } from "./crawl";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 // ─── kayouOfficialFaces ───
 
@@ -181,7 +179,7 @@ async function downloadImage(
 ): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,

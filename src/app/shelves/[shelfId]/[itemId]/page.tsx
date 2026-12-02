@@ -152,6 +152,7 @@ import {
   resolveOpticalDiscKind,
   isLooseDiscShelfPresentation,
 } from "@/core/enrich/media/opticalDisc";
+import { regionOrderForUiLocale } from "@/core/locale/preference";
 import {
   detectVideoGamePlatformKey,
   platformRetailMedia,
@@ -2002,7 +2003,7 @@ export default function ItemDetailsPage() {
 
   /** Loose disc hero — printed support art + synthetic optical underside. */
   const [disc3dFailed, setDisc3dFailed] = useState(false);
-  const preferredCoverRegion = locale === "en" ? "us" : "fr";
+  const preferredCoverRegion = regionOrderForUiLocale(locale)[0] ?? null;
   const itemPlatformKey = useMemo(
     () =>
       item?.metadata?.platformKey ??

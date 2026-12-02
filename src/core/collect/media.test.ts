@@ -261,6 +261,47 @@ describe("getCoverImage", () => {
     ).toBe("/uploads/disc-fr.jpg");
   });
 
+  it("prefers the cartridge face for loose cartridge games over the box pin", () => {
+    expect(
+      getCoverImage(
+        {
+          condition: "loose",
+          imageUrl: "/uploads/box-fr.webp",
+          shelf: { type: "games", name: "Nintendo DS" },
+          metadata: {
+            imageUrl: "/uploads/box-fr.webp",
+            attachments: [
+              {
+                type: "cover",
+                source: "launchbox",
+                role: "fr",
+                title: "Box - Front",
+                platformKey: "ds",
+                url: "/uploads/box-fr.webp",
+              },
+              {
+                type: "image",
+                source: "launchbox",
+                role: "disc-eu",
+                title: "Cart - Front",
+                platformKey: "ds",
+                url: "/uploads/cart-eu.png",
+              },
+              {
+                type: "image",
+                source: "screenscraper",
+                role: "label-eu",
+                platformKey: "ds",
+                url: "/uploads/label-eu.png",
+              },
+            ],
+          },
+        },
+        "fr",
+      ),
+    ).toBe("/uploads/cart-eu.png");
+  });
+
   it("keeps the box cover for used games even when a disc exists", () => {
     expect(
       getCoverImage({
@@ -1341,6 +1382,45 @@ describe("filterMetadataForShelfPlatform", () => {
 });
 
 describe("presentItem", () => {
+  it("garde coverMode auto : une copie loose montre son support, pas la boîte", () => {
+    const presented = presentItem(
+      {
+        name: "The Sims 2: Pets",
+        condition: "loose",
+        coverMode: "auto",
+        imageUrl: "/uploads/0b924ce1.webp",
+        // Copie locale de la boîte ; touchée juste après l'enrichissement : sans coverMode, pris pour un choix.
+        updatedAt: "2026-12-01T23:20:28.217Z",
+        shelf: { type: "games", name: "Nintendo DS" },
+        metadata: {
+          title: "The Sims 2: Pets",
+          imageUrl: "https://cdn.example/box-fr.jpg",
+          lastFetched: "2026-12-01T23:20:26.921Z",
+          attachments: [
+            {
+              type: "cover",
+              source: "launchbox",
+              role: "fr",
+              title: "Box - Front",
+              platformKey: "ds",
+              url: "https://cdn.example/box-fr.jpg",
+            },
+            {
+              type: "image",
+              source: "launchbox",
+              role: "disc-eu",
+              title: "Cart - Front",
+              platformKey: "ds",
+              url: "https://cdn.example/cart-eu.png",
+            },
+          ],
+        },
+      },
+      { uiLocale: "fr" },
+    );
+    expect(presented.imageUrl).toBe("https://cdn.example/cart-eu.png");
+  });
+
   it("keeps the collector title and applies cover across the payload", () => {
     const presented = presentItem({
       name: "Super Monkey Ball Banana Blitz Complet VF",

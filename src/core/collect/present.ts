@@ -31,6 +31,8 @@ export interface PresentableItemInput {
   name: string;
   barcode?: string | null;
   imageUrl?: string | null;
+  /** Politique d'affiche (`auto` | `pinned`) — tranche entre pin et heuristique. */
+  coverMode?: string | null;
   condition?: string | null;
   /** Copy printing language — its faces rank first on the cover. */
   language?: string | null;
@@ -277,6 +279,7 @@ function formatItemMetadata(
 function mediaInput(item: PresentableItemInput) {
   return {
     imageUrl: item.imageUrl,
+    coverMode: item.coverMode,
     condition: item.condition,
     language: item.language,
     updatedAt: "updatedAt" in item ? item.updatedAt : undefined,

@@ -10,18 +10,11 @@
 import path from "node:path";
 
 import { mirrorGithubDirectory } from "@/providers/shared/githubDirectoryMirror";
-
+import { nointroCacheDir as cacheDir } from "./paths";
 const LIBRETRO_NOINTRO_API =
   "https://api.github.com/repos/libretro/libretro-database/contents/metadat/no-intro";
 const RETOOL_CLONELISTS_API =
   "https://api.github.com/repos/unexpectedpanda/retool-clonelists-metadata/contents/clonelists";
-
-function cacheDir(): string {
-  return (
-    process.env.NOINTRO_CACHE_DIR?.trim() ||
-    path.join(process.cwd(), "data", "nointro")
-  );
-}
 
 export function libretroDatDir(): string {
   return path.join(cacheDir(), "libretro");

@@ -20,6 +20,7 @@ import {
 
 import { fileExists } from "@/lib/fs/fileExists";
 import { extractZipToDir } from "@/providers/shared/zipArchive";
+import { nointroCacheDir as cacheDir } from "./paths";
 const DAT_FILE_RE = /\.(dat|xml)$/i;
 
 export type NoIntroDatSyncOptions = {
@@ -46,13 +47,6 @@ export type NoIntroDatSyncResult = {
   changed: boolean;
   packMeta: ArtifactSourceMeta;
 };
-
-function cacheDir(): string {
-  return (
-    process.env.NOINTRO_CACHE_DIR?.trim() ||
-    path.join(process.cwd(), "data", "nointro")
-  );
-}
 
 function packSourceMetaPath(): string {
   return path.join(cacheDir(), "pack-source-meta.json");

@@ -7,6 +7,7 @@ import { cleanCode } from "@/core/identify/query";
 import type { ICollectMetadata } from "./types";
 import { mergeICollectCatalogMetadata } from "./mergeCatalog";
 
+import { packCacheDir } from "@/lib/packPaths";
 export const DEFAULT_PAGE_CATALOG_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const ICOLLECT_INDEX_SCHEMA_VERSION = "2";
@@ -41,10 +42,7 @@ let activeDb: DatabaseSync | null = null;
 let indexInitPromise: Promise<DatabaseSync | null> | null = null;
 
 function cacheDir(): string {
-  return (
-    process.env.ICOLLECT_CACHE_DIR?.trim() ||
-    path.join(process.cwd(), "data", "icollect")
-  );
+  return packCacheDir("icollect", "ICOLLECT_CACHE_DIR");
 }
 
 export function icollectIndexPath(): string {

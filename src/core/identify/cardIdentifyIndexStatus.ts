@@ -5,7 +5,7 @@
  * never JSON.parse the full visual index, never load embedding f32 matrices.
  * Counts = `"printKey"` occurrences; stale = mtime / presence.
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import {
   cardEmbeddingIndexBinPath,
@@ -15,6 +15,7 @@ import {
   cardVisualIndexCountPath,
   cardVisualIndexPath,
 } from "@/core/identify/cardVisualIndex";
+import { fileMtimeMs as mtimeOrZero } from "@/lib/fs/dirs";
 
 export type CardIdentifyIndexStatus = {
   visualEntries: number;
@@ -82,14 +83,6 @@ function peekEmbeddingModel(metaPath: string): string | null {
     return m?.[1] ?? null;
   } catch {
     return null;
-  }
-}
-
-function mtimeOrZero(filePath: string): number {
-  try {
-    return existsSync(filePath) ? statSync(filePath).mtimeMs : 0;
-  } catch {
-    return 0;
   }
 }
 

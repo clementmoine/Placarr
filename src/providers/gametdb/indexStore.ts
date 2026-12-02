@@ -31,6 +31,8 @@ import {
 
 import { readZipText } from "@/providers/shared/zipArchive";
 import { searchableText } from "@/lib/text/fold";
+import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
+import { packCacheDir } from "@/lib/packPaths";
 export const GAMETDB_INDEX_SCHEMA_VERSION = "1";
 
 /** Bases publiées par GameTDB : fichier, dossier d'images, plateforme. */
@@ -51,15 +53,15 @@ export type GameTdbIndexedGame = GameTdbGame & {
   productCode: string;
 };
 
-let activeDb: DatabaseSync | null = null;
-let memoryDb: DatabaseSync | null = null;
-
 function cacheDir(): string {
-  return (
-    process.env.GAMETDB_CACHE_DIR?.trim() ||
-    path.join(process.cwd(), "data", "gametdb")
-  );
+  return packCacheDir("gametdb", "GAMETDB_CACHE_DIR");
 }
+
+const index = createSqliteIndexHandle({
+  file: () => getGameTdbIndexPath(),
+  schemaVersion: GAMETDB_INDEX_SCHEMA_VERSION,
+  label: "GameTDB",
+});
 
 export function getGameTdbIndexPath(): string {
   return path.join(cacheDir(), "gametdb.sqlite");
@@ -188,27 +190,6 @@ function readBuildMeta(): BuildMeta | null {
   }
 }
 
-function closeActive(): void {
-  if (!activeDb) return;
-  try {
-    activeDb.close();
-  } catch {
-    /* ignore */
-  }
-  activeDb = null;
-}
-
-function isSchemaCurrent(db: DatabaseSync): boolean {
-  try {
-    const row = db
-      .prepare("SELECT value FROM index_meta WHERE key = 'schema_version'")
-      .get() as { value?: string } | undefined;
-    return row?.value === GAMETDB_INDEX_SCHEMA_VERSION;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Sync : télécharge les bases qui ont changé, puis reconstruit l'index si un
  * zip ou le schéma a changé. Une base injoignable garde sa copie locale.
@@ -282,7 +263,7 @@ export async function buildGameTdbIndex(options?: {
     return null;
   }
 
-  closeActive();
+  index.close();
   replaceSqliteLiveFile(live, building);
   writeFileSync(
     buildMetaPath(),
@@ -297,28 +278,12 @@ export async function buildGameTdbIndex(options?: {
     )}\n`,
   );
   console.info(`[GameTDB] Index prêt (${total} jeux, ${zips.length} bases)`);
-  activeDb = new DatabaseSync(live);
-  return activeDb;
+  return index.adopt(live);
 }
 
 /** Ouvre l'index existant — jamais de téléchargement au scan. */
 export async function ensureGameTdbIndex(): Promise<DatabaseSync | null> {
-  if (memoryDb) return memoryDb;
-  if (activeDb) return activeDb;
-  const file = getGameTdbIndexPath();
-  if (!existsSync(file)) return null;
-  try {
-    const db = new DatabaseSync(file);
-    if (!isSchemaCurrent(db)) {
-      db.close();
-      return null;
-    }
-    activeDb = db;
-    return db;
-  } catch (error) {
-    console.warn("[GameTDB] Index illisible", error);
-    return null;
-  }
+  return index.open();
 }
 
 type GameRow = {
@@ -432,9 +397,10 @@ export function __setGameTdbIndexForTests(
   games: GameTdbGame[],
   database: (typeof GAMETDB_DATABASES)[number] = GAMETDB_DATABASES[0],
 ): DatabaseSync {
-  memoryDb = new DatabaseSync(":memory:");
+  const memoryDb = new DatabaseSync(":memory:");
   createSchema(memoryDb);
   loadGameTdbGamesIntoDb(memoryDb, games, database, 1);
+  index.useMemory(memoryDb);
   memoryDb
     .prepare("INSERT INTO index_meta (key, value) VALUES ('schema_version', ?)")
     .run(GAMETDB_INDEX_SCHEMA_VERSION);
@@ -442,6 +408,5 @@ export function __setGameTdbIndexForTests(
 }
 
 export function __resetGameTdbIndexForTests(): void {
-  memoryDb = null;
-  closeActive();
+  index.useMemory(null);
 }

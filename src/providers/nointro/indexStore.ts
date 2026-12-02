@@ -32,6 +32,7 @@ import { foldDiacritics } from "@/lib/text/fold";
 
 import { fileExists } from "@/lib/fs/fileExists";
 import { searchableText } from "@/lib/text/fold";
+import { nointroCacheDir as cacheDir } from "./paths";
 // v2 : région, langues, code produit et groupe de clones Retool.
 export const NOINTRO_INDEX_SCHEMA_VERSION = "2";
 
@@ -57,13 +58,6 @@ export type NoIntroChecksumQuery = {
 
 let memoryDb: DatabaseSync | null = null;
 let activeDbConnection: DatabaseSync | null = null;
-
-function cacheDir(): string {
-  return (
-    process.env.NOINTRO_CACHE_DIR?.trim() ||
-    path.join(process.cwd(), "data", "nointro")
-  );
-}
 
 function indexPath(): string {
   const customPath = process.env.NOINTRO_INDEX_PATH?.trim();

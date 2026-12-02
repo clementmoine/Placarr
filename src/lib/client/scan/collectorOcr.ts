@@ -1,4 +1,4 @@
-/**
+import { settleWithin as withTimeout } from "@/lib/async"; /**
  * Collector-band geometry + filters shared by client helpers and server PP-OCR.
  *
  * Live identify runs client PP-OCR first (`paddleCollectorOcr.client`,
@@ -237,21 +237,6 @@ export async function cropCollectorBandBlob(image: Blob): Promise<Blob | null> {
   } finally {
     bitmap.close();
   }
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), ms);
-    promise
-      .then((value) => {
-        clearTimeout(timer);
-        resolve(value);
-      })
-      .catch(() => {
-        clearTimeout(timer);
-        resolve(null);
-      });
-  });
 }
 
 function wordsFromTess(

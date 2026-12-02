@@ -4,7 +4,7 @@
 
 import "@/lib/foilMetaLoad.server";
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -36,6 +36,7 @@ import {
   lorcanaWebStemGaps,
   simeyCssGaps,
 } from "@/lib/admin/foilGapMaps";
+import { fileMtimeMs as mtimeOrZero } from "@/lib/fs/dirs";
 
 export type FoilGapItem = {
   id: string;
@@ -211,14 +212,6 @@ function apkGatedItems(): FoilGapItem[] {
     });
   }
   return items;
-}
-
-function mtimeOrZero(filePath: string): number {
-  try {
-    return existsSync(filePath) ? statSync(filePath).mtimeMs : 0;
-  } catch {
-    return 0;
-  }
 }
 
 /** Inputs that change the foil-status report — poll-friendly memo. */

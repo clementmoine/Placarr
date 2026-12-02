@@ -26,6 +26,11 @@ import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms"
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { Locale } from "@/types/i18n";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
+import { isLooseCartridgeShelfPresentation } from "@/core/enrich/media/opticalDisc";
+import {
+  cartridgeFaceFit,
+  type CartridgeFaceFit,
+} from "@/core/enrich/media/resolveBoxFaces";
 
 export interface PresentableItemInput {
   name: string;
@@ -47,6 +52,11 @@ export interface PresentableItemInput {
 }
 
 export type PresentedItem<T extends PresentableItemInput> = T & {
+  /**
+   * Copie loose sur cartouche : l'affiche est une étiquette seule (`label`)
+   * ou la photo d'une cartouche entière (`photo`) — la tuile la cadre ainsi.
+   */
+  coverFaceFit?: CartridgeFaceFit;
   /** User-entered name from storage when it differs from the canonical display title. */
   storedName?: string;
   /** External reference-catalog URL when a provider declares one for this item. */
@@ -334,6 +344,28 @@ export type PresentOptions = {
   uiLocale?: Locale | null;
 };
 
+/** Cadrage de l'affiche d'une copie loose sur cartouche, sinon `undefined`. */
+function looseCartridgeCoverFit(
+  item: PresentableItemInput,
+  imageUrl: string | null,
+): CartridgeFaceFit | undefined {
+  const platformKey =
+    item.metadata?.platformKey ??
+    detectVideoGamePlatformKey(item.shelf?.name ?? "") ??
+    null;
+  if (
+    !imageUrl ||
+    !isLooseCartridgeShelfPresentation(
+      item.condition,
+      item.shelf?.type,
+      platformKey,
+    )
+  ) {
+    return undefined;
+  }
+  return cartridgeFaceFit(item.metadata?.attachments ?? [], imageUrl);
+}
+
 /** Apply canonical title + cover to any item payload returned by the API. */
 export function presentItem<T extends PresentableItemInput>(
   item: T,
@@ -355,11 +387,14 @@ export function presentItem<T extends PresentableItemInput>(
         item.metadata?.facts,
       )
     : null;
+  const imageUrl = getCoverImage(input, options?.uiLocale);
+  const coverFaceFit = looseCartridgeCoverFit(item, imageUrl);
   return {
     ...item,
     ...(displayName !== storedName ? { storedName } : {}),
     name: displayName,
-    imageUrl: getCoverImage(input, options?.uiLocale),
+    imageUrl,
+    ...(coverFaceFit ? { coverFaceFit } : {}),
     ...(referenceCatalogLink ? { referenceCatalogLink } : {}),
   };
 }

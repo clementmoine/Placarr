@@ -47,7 +47,12 @@ import {
   formatAbsenceBadge,
   type AbsenceBadgeTone,
 } from "@/core/collect/itemAbsence";
-import { isLooseDiscShelfPresentation } from "@/core/enrich/media/opticalDisc";
+import {
+  isLooseCartridgeShelfPresentation,
+  isLooseDiscShelfPresentation,
+} from "@/core/enrich/media/opticalDisc";
+import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
+import { CartridgeFace } from "@/components/CartridgeFace";
 import { DiscFaceArt } from "@/components/DiscFaceArt";
 import { fluidTitleScale } from "@/components/fluidTitle";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platformList";
@@ -96,6 +101,8 @@ interface ItemCardProps extends Item {
   priceEstimated?: number | null;
   priceEstimatedFoil?: number | null;
   priority?: boolean;
+  /** Copie loose sur cartouche : étiquette seule ou photo (voir `presentItem`). */
+  coverFaceFit?: CartridgeFaceFit;
 }
 
 function itemCardPropsEqual(prev: ItemCardProps, next: ItemCardProps): boolean {
@@ -104,6 +111,7 @@ function itemCardPropsEqual(prev: ItemCardProps, next: ItemCardProps): boolean {
     prev.imageUrl === next.imageUrl &&
     prev.name === next.name &&
     prev.condition === next.condition &&
+    prev.coverFaceFit === next.coverFaceFit &&
     prev.shelfType === next.shelfType &&
     prev.shelfName === next.shelfName &&
     prev.cardFormat === next.cardFormat &&
@@ -256,12 +264,19 @@ function ItemCardInner(props: ItemCardProps) {
     () => getAspectRatio(cardFormat, shelfType),
     [cardFormat, shelfType],
   );
+  const tilePlatformKey =
+    props.metadata?.platformKey ??
+    detectVideoGamePlatformKey(props.shelfName) ??
+    null;
   const looseDiscTile = isLooseDiscShelfPresentation(
     condition,
     shelfType,
-    props.metadata?.platformKey ??
-      detectVideoGamePlatformKey(props.shelfName) ??
-      null,
+    tilePlatformKey,
+  );
+  const looseCartridgeTile = isLooseCartridgeShelfPresentation(
+    condition,
+    shelfType,
+    tilePlatformKey,
   );
   const aspectRatio = useMemo(() => {
     if (looseDiscTile) return "1 / 1";
@@ -413,7 +428,20 @@ function ItemCardInner(props: ItemCardProps) {
         style={{ aspectRatio }}
       >
         {displayImageUrl ? (
-          looseDiscTile ? (
+          looseCartridgeTile ? (
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit] bg-zinc-200 p-[12%] dark:bg-zinc-950">
+              <CartridgeFace
+                src={displayImageUrl}
+                alt={name}
+                fit={props.coverFaceFit}
+                platformKey={tilePlatformKey}
+                priority={priority}
+                sizes="(max-width: 640px) 50vw, 256px"
+                onLoad={handleImageLoad}
+                className="max-h-full max-w-full"
+              />
+            </div>
+          ) : looseDiscTile ? (
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]">
               <div className="relative aspect-square w-full max-h-full">
                 <DiscFaceArt

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   OPTICAL_CD_MAX_BYTES,
+  isLooseCartridgeShelfPresentation,
   isLooseDiscShelfPresentation,
   opticalDiscBackRecipe,
   opticalMediaFormatFromRomBytes,
@@ -105,5 +106,30 @@ describe("isLooseDiscShelfPresentation", () => {
     );
     expect(isLooseDiscShelfPresentation("loose", "games", "ds")).toBe(false);
     expect(isLooseDiscShelfPresentation("loose", "games", null)).toBe(false);
+  });
+});
+
+describe("isLooseCartridgeShelfPresentation", () => {
+  it("dessine une cartouche pour un jeu loose sur cartouche ou carte de jeu", () => {
+    for (const key of ["ds", "gb", "gba", "n64", "switch"]) {
+      expect(isLooseCartridgeShelfPresentation("loose", "games", key)).toBe(
+        true,
+      );
+    }
+  });
+
+  it("jamais pour un disque, une copie complète ou une plateforme inconnue", () => {
+    expect(isLooseCartridgeShelfPresentation("loose", "games", "ps2")).toBe(
+      false,
+    );
+    expect(isLooseCartridgeShelfPresentation("used", "games", "ds")).toBe(
+      false,
+    );
+    expect(isLooseCartridgeShelfPresentation("loose", "hardware", "ds")).toBe(
+      false,
+    );
+    expect(isLooseCartridgeShelfPresentation("loose", "games", null)).toBe(
+      false,
+    );
   });
 });

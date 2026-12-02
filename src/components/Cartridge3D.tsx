@@ -13,22 +13,10 @@ import {
 } from "./CaseBox3D";
 import { physicalPerspective } from "@/core/render/physicalPerspective";
 import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
-import { RemoteImage } from "./RemoteImage";
+import { cartridgeShape } from "@/core/render/cartridgeGeometry";
+import { CartridgeLabel } from "./CartridgeFace";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 
-const cartridgeShapes: Record<string, { aspect: string; depth: string }> = {
-  ds: { aspect: "33 / 36", depth: "7px" },
-  "3ds": { aspect: "34 / 35", depth: "7px" },
-  switch: { aspect: "21 / 31", depth: "6px" },
-  gb: { aspect: "57 / 65", depth: "14px" },
-  gbc: { aspect: "57 / 65", depth: "14px" },
-  gba: { aspect: "60 / 34", depth: "13px" },
-  nes: { aspect: "120 / 133", depth: "24px" },
-  snes: { aspect: "135 / 88", depth: "20px" },
-  n64: { aspect: "117 / 76", depth: "19px" },
-};
-
-const genericShape = { aspect: "5 / 4", depth: "14px" };
 const face = "absolute inset-0 overflow-hidden [backface-visibility:hidden]";
 const edge =
   "pointer-events-none absolute bg-gradient-to-b from-zinc-600 via-zinc-800 to-zinc-950";
@@ -71,11 +59,8 @@ export function Cartridge3D({
   const { dragPointerId, lastInteractAt } = rotation;
   const [webgl, setWebgl] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const shape = cartridgeShapes[platformKey ?? ""] ?? genericShape;
-  const radius = platformKey === "ds" ? "4% 4% 4% 11%" : "6%";
-  const backRadius = platformKey === "ds" ? "4% 4% 11% 4%" : radius;
-  const isCard =
-    platformKey === "ds" || platformKey === "3ds" || platformKey === "switch";
+  const shape = cartridgeShape(platformKey);
+  const { radius, backRadius, isCard } = shape;
 
   useEffect(() => {
     const surface = canvas.current;
@@ -229,12 +214,12 @@ export function Cartridge3D({
           }}
         >
           {frontUrl && frontUrl !== failedUrl ? (
-            <RemoteImage
+            <CartridgeLabel
               src={frontUrl}
               alt={alt}
-              fill
+              fit={frontFit}
+              platformKey={platformKey}
               sizes={viewer ? "(max-width: 840px) 76vw, 640px" : "220px"}
-              className="object-contain"
               onError={() => setFailedUrl(frontUrl)}
             />
           ) : (

@@ -20,49 +20,9 @@ import { cartridgeCameraProjection } from "./physicalPerspective";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import {
-  detectCartridgeLabelCrop,
-  type LabelCrop,
-} from "@/core/render/cartridgeLabelCrop";
-
-/** Cadre de l'étiquette lu dans la photo ; `null` si l'image est illisible. */
-function readLabelCrop(image: HTMLImageElement): LabelCrop | null {
-  const width = image.naturalWidth;
-  const height = image.naturalHeight;
-  if (!width || !height) return null;
-  // Une image réduite suffit à situer l'étiquette.
-  const scale = Math.min(1, 256 / Math.max(width, height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return null;
-  try {
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-    return detectCartridgeLabelCrop(pixels);
-  } catch {
-    // Image d'une autre origine sans CORS : pixels illisibles.
-    return null;
-  }
-}
-
-function traceLabel(
-  path: Pick<
-    CanvasRenderingContext2D,
-    "moveTo" | "lineTo" | "quadraticCurveTo" | "closePath"
-  >,
-) {
-  path.moveTo(0.034, 0);
-  path.lineTo(0.966, 0);
-  path.quadraticCurveTo(1, 0, 1, 0.034);
-  path.lineTo(1, 0.966);
-  path.quadraticCurveTo(1, 1, 0.966, 1);
-  path.lineTo(0.075, 1);
-  path.lineTo(0, 0.93);
-  path.lineTo(0, 0.034);
-  path.quadraticCurveTo(0, 0, 0.034, 0);
-  path.closePath();
-}
+  cartridgeLabelCrop,
+  traceCartridgeLabel,
+} from "@/core/render/cartridgeGeometry";
 
 export async function createCartridgeModel(
   canvas: HTMLCanvasElement,
@@ -150,7 +110,7 @@ export async function createCartridgeModel(
     ctx.translate(rect[0], rect[1]);
     ctx.scale(rect[2], rect[3]);
     ctx.beginPath();
-    traceLabel(ctx);
+    traceCartridgeLabel(ctx);
     ctx.clip();
     ctx.fillStyle = platform === "ds" ? "#29292b" : "#dbdad6";
     ctx.fillRect(0, 0, 1, 1);
@@ -178,7 +138,7 @@ export async function createCartridgeModel(
           vz = (shellUvs.getY(i) - shellUvs.getY(0)) / dz;
       }
       const outline = new Shape();
-      traceLabel(outline);
+      traceCartridgeLabel(outline);
       const sticker = new ShapeGeometry(outline);
       geometry.add(sticker);
       const positions = sticker.getAttribute("position");
@@ -234,15 +194,7 @@ export async function createCartridgeModel(
         // A label print already is the sticker and fills it edge to edge. A
         // photo of the whole cartridge is cropped to the label read from its
         // pixels (sources frame the shell differently), else to a typical box.
-        const crop =
-          fit === "label"
-            ? { left: 0, top: 0, width: 1, height: 1 }
-            : (readLabelCrop(image) ?? {
-                left: 0.09,
-                top: 0.045,
-                width: 0.82,
-                height: 0.84,
-              });
+        const crop = cartridgeLabelCrop(image, fit);
         ctx.drawImage(
           image,
           -crop.left / crop.width,

@@ -819,3 +819,52 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   Nintendo Europe portent un préfixe américain) ; poser le code le mieux
   noté (faux positifs confiants) ; demander une confirmation manuelle pour
   tout (reste possible pour les cas ambigus, en complément).
+
+## ADR-033 — Une même présentation d'objet pour toutes les étagères
+
+- **Date** : 2026-12-02
+- **Statut** : Accepté
+- **Contexte** : chaque type d'étagère s'affichait à sa façon. Sur l'étagère,
+  un exemplaire loose montrait selon les cas son disque, l'image brute de sa
+  cartouche (étiquette seule ou photo, cadrées différemment selon la source)
+  ou sa boîte ; sur la fiche, les jeux ont un boîtier, un disque ou une
+  cartouche 3D qu'on tourne, les cartes une carte qu'on retourne, les autres
+  types une image plate. La cartouche DS dessinée (coque + étiquette, même
+  géométrie sur l'étagère et en 3D, `core/render/cartridgeGeometry.ts`) a
+  fixé le modèle à suivre partout.
+- **Décision** : pour **tous** les types (jeux, films, musique, livres, jeux
+  de société, matériel, jouets, cartes), trois règles :
+  1. **Tuile d'étagère** : un exemplaire **loose** montre la **maquette de
+     son support** — disque, cartouche, carte de jeu, console nue… dessinée
+     par l'app (forme du support + art de l'objet posé dessus), jamais une
+     photo brute ni la boîte ; sinon l'**affiche** (la jaquette choisie).
+  2. **Fiche** : à l'ouverture, l'objet est en **vue 3D au repos** (léger
+     balancement, `idleSway`) — boîtier, disque, cartouche, carte… selon ce
+     qu'est l'exemplaire (loose : son support ; complet : sa boîte).
+  3. **Clic sur la vue au repos** : **zoom plein écran**, où l'on fait
+     tourner l'objet (même composant, mode visionneuse).
+     La maquette d'étagère et la vue 3D de la fiche partagent **une seule**
+     géométrie par support (forme, zone d'art, cadrage) : la tuile est la face
+     2D de l'objet 3D, pas un rendu à part. Le choix du support suit les
+     règles communes (`isLooseDiscShelfPresentation`,
+     `isLooseCartridgeShelfPresentation`, `platformRetailMedia`), jamais un
+     test par type écrit dans un écran.
+- **Conséquences** :
+  - Un nouveau type, support ou plateforme n'est « fait » que s'il a ses
+    trois états : maquette loose, vue 3D au repos, plein écran. Les écarts
+    connus sont suivis au backlog (§ « Présentation d'objet »).
+  - Pas de WebGL par tuile (limite d'une quinzaine de contextes par page) :
+    la tuile dessine la face en 2D avec la géométrie partagée ; le modèle 3D
+    vit sur la fiche.
+  - Une image source n'est jamais affichée brute sur un support : étiquette
+    seule ou photo entière sont recadrées sur la zone d'art du support
+    (`cartridgeLabelCrop`, `cropPlacement`), comme les marges d'une affiche
+    (`imageMargins`).
+  - Tests qui encodent les règles : `opticalDisc.test.ts` (quel support pour
+    quel exemplaire), `cartridgeGeometry.test.ts`, `media.test.ts`
+    (`coverFaceFit`, affiche d'un loose).
+- **Alternatives écartées** : afficher la meilleure photo du support telle
+  quelle (cadrages incohérents d'une source à l'autre, c'était l'état
+  d'avant) ; un modèle 3D WebGL dans chaque tuile (trop de contextes, trop
+  lourd sur une grille de milliers d'objets) ; une présentation propre à
+  chaque type (c'est la divergence qu'on corrige).

@@ -1,63 +1,11 @@
 import sharp from "sharp";
 
-const LIGHT_BACKGROUND_LUMINANCE = 242;
-const LIGHT_BACKGROUND_MAX_DELTA = 28;
-const DARK_BACKGROUND_LUMINANCE = 18;
-const DARK_BACKGROUND_MAX_DELTA = 28;
-const MIN_CROP_PIXELS = 4;
-const MIN_RETAINED_RATIO = 0.45;
+import {
+  contentBox,
+  type MarginOptions,
+} from "@/core/enrich/media/imageMargins";
+
 const MAX_TRIM_PIXELS = 16_000_000;
-
-function isNeutralBackgroundPixel(
-  red: number,
-  green: number,
-  blue: number,
-  alpha: number,
-  luminanceThreshold: number,
-  maxDelta: number,
-  mode: "light" | "dark",
-) {
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  const luminance = (red + green + blue) / 3;
-
-  if (mode === "light") {
-    return luminance >= luminanceThreshold && max - min <= maxDelta;
-  }
-
-  return luminance <= luminanceThreshold && max - min <= maxDelta;
-}
-
-function isTrimMarginPixel(
-  red: number,
-  green: number,
-  blue: number,
-  alpha: number,
-  lightLuminanceThreshold = LIGHT_BACKGROUND_LUMINANCE,
-) {
-  if (alpha < 12) return true;
-
-  return (
-    isNeutralBackgroundPixel(
-      red,
-      green,
-      blue,
-      alpha,
-      lightLuminanceThreshold,
-      LIGHT_BACKGROUND_MAX_DELTA,
-      "light",
-    ) ||
-    isNeutralBackgroundPixel(
-      red,
-      green,
-      blue,
-      alpha,
-      DARK_BACKGROUND_LUMINANCE,
-      DARK_BACKGROUND_MAX_DELTA,
-      "dark",
-    )
-  );
-}
 
 function shouldSkipFormat(format?: string) {
   return format === "gif" || format === "svg";
@@ -94,11 +42,8 @@ export function normalizeRotation(value: unknown): number {
   return (QUARTER_TURNS as readonly number[]).includes(wrapped) ? wrapped : 0;
 }
 
-export type ImageTrimOptions = {
-  minMarginPixels?: number;
-  /** Default {@link LIGHT_BACKGROUND_LUMINANCE}. Lower for off-white scan beds (Imadoki). */
-  lightLuminanceThreshold?: number;
-};
+/** Réglages du rognage : la règle des marges est {@link contentBox}. */
+export type ImageTrimOptions = MarginOptions;
 
 /**
  * The rectangle that would remain once neutral margins are trimmed, or `null`
@@ -113,10 +58,6 @@ export async function suggestCropBox(
   buffer: Buffer,
   options: ImageTrimOptions = {},
 ): Promise<CropBox | null> {
-  const minMarginPixels = options.minMarginPixels ?? MIN_CROP_PIXELS;
-  const lightLuminanceThreshold =
-    options.lightLuminanceThreshold ?? LIGHT_BACKGROUND_LUMINANCE;
-
   try {
     const image = sharp(buffer).rotate();
     const metadata = await image.metadata();
@@ -136,55 +77,14 @@ export async function suggestCropBox(
       .raw()
       .toBuffer({ resolveWithObject: true });
 
-    let minX = info.width;
-    let minY = info.height;
-    let maxX = -1;
-    let maxY = -1;
-
-    for (let y = 0; y < info.height; y += 1) {
-      for (let x = 0; x < info.width; x += 1) {
-        const offset = (y * info.width + x) * info.channels;
-        const red = data[offset] ?? 0;
-        const green = data[offset + 1] ?? 0;
-        const blue = data[offset + 2] ?? 0;
-        const alpha = data[offset + 3] ?? 255;
-
-        if (isTrimMarginPixel(red, green, blue, alpha, lightLuminanceThreshold))
-          continue;
-
-        minX = Math.min(minX, x);
-        minY = Math.min(minY, y);
-        maxX = Math.max(maxX, x);
-        maxY = Math.max(maxY, y);
-      }
-    }
-
-    if (maxX < minX || maxY < minY) return null;
-
-    const cropWidth = maxX - minX + 1;
-    const cropHeight = maxY - minY + 1;
-    if (cropWidth === info.width && cropHeight === info.height) {
-      return null;
-    }
-
-    const removedX = info.width - cropWidth;
-    const removedY = info.height - cropHeight;
-    if (removedX < minMarginPixels && removedY < minMarginPixels) {
-      return null;
-    }
-
-    if (
-      cropWidth / info.width < MIN_RETAINED_RATIO ||
-      cropHeight / info.height < MIN_RETAINED_RATIO
-    ) {
-      return null;
-    }
+    const box = contentBox(
+      { data, width: info.width, height: info.height, channels: info.channels },
+      options,
+    );
+    if (!box) return null;
 
     return {
-      left: minX,
-      top: minY,
-      width: cropWidth,
-      height: cropHeight,
+      ...box,
       imageWidth: info.width,
       imageHeight: info.height,
     };

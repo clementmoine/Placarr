@@ -2991,6 +2991,8 @@ export default function ItemDetailsPage() {
                               ? "object-contain"
                               : "object-cover group-hover/cover:scale-105",
                           ),
+                          // Jamais une carte : son liseré fait partie du scan.
+                          trimMargins: item?.printKey ? false : coverImageFit,
                         }}
                         foil={{
                           maskUrl: foilMaskUrl,

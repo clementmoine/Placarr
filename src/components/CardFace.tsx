@@ -8,6 +8,12 @@ import { OrientedMediaRotator } from "@/components/OrientedMediaFrame";
 import { RemoteImage } from "@/components/RemoteImage";
 import { SealedBagOverlay } from "@/components/SealedBagOverlay";
 import { isSealedFinish } from "@/core/render/sealedBag";
+import { contentBoxFraction } from "@/core/enrich/media/imageMargins";
+import {
+  cropImagePlacement,
+  type CropFraction,
+} from "@/core/render/cropPlacement";
+import { readImagePixels } from "@/lib/client/imagePixels";
 import type { FoilBackendPreference } from "@/core/render/foil";
 import type { VariantRendering } from "@/lib/client/hooks/usePrintVariant";
 import { cn } from "@/lib/shared/utils";
@@ -33,6 +39,12 @@ export type CardFaceImageOptions = {
   fetchPriority?: "high" | "low" | "auto";
   /** Fit / hover classes on the plain `<img>` (`object-contain`, zoom…). */
   className?: string;
+  /**
+   * Cadre l'affichage sur le contenu quand l'image arrive entourée de marges
+   * neutres (carré de vitrine transparent, fond blanc) — le fichier reste
+   * intact. `contain` / `cover` : comment le contenu remplit le cadre.
+   */
+  trimMargins?: "contain" | "cover" | false;
 };
 
 export type CardFaceFoilOptions = {
@@ -102,8 +114,34 @@ export function CardFace({
   // Fade the plain face in over the back; reset when the artwork changes.
   const [readyFor, setReadyFor] = useState<string | null>(null);
   const hidden = Boolean(cardBackUrl) && readyFor !== imageUrl;
+  // Cadre du contenu lu à l'affichage (marges neutres), par image.
+  const [content, setContent] = useState<{
+    src: string;
+    box: CropFraction;
+    aspect: number;
+  } | null>(null);
+  const trim = image?.trimMargins || null;
+  const framed = trim && content?.src === imageUrl ? content : null;
   const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     setReadyFor(imageUrl);
+    if (trim) {
+      const element = event.currentTarget;
+      const pixels = readImagePixels(element);
+      const box = pixels
+        ? contentBoxFraction(pixels, { minMarginPixels: 2 })
+        : null;
+      setContent(
+        box
+          ? {
+              src: imageUrl,
+              box,
+              aspect:
+                (box.width * element.naturalWidth) /
+                (box.height * element.naturalHeight),
+            }
+          : null,
+      );
+    }
     onLoad?.(event);
   };
 
@@ -158,15 +196,55 @@ export function CardFace({
         onLoad={handleLoad}
         className={cn(
           "h-full w-full select-none transition-opacity duration-150 ease-out",
-          image?.className ?? "object-cover",
+          framed ? "object-fill" : (image?.className ?? "object-cover"),
           hidden && "opacity-0",
         )}
       />
     );
+    /*
+      Arbre identique avec ou sans cadrage (l'image n'est jamais remontée) :
+      sans marges lues, les deux enveloppes couvrent tout le cadre ; sinon la
+      première prend le rapport du contenu et la seconde décale l'image pour
+      que seul le contenu la remplisse.
+    */
+    const ratio = framed ? framed.aspect.toFixed(4) : null;
+    const framedImg = trim ? (
+      <span
+        className={cn(
+          "absolute inset-0 flex items-center justify-center overflow-hidden",
+          framed && "[container-type:size]",
+        )}
+      >
+        <span
+          className="relative block shrink-0"
+          style={
+            framed
+              ? {
+                  aspectRatio: ratio!,
+                  width: `${trim === "cover" ? "max" : "min"}(100cqw, calc(100cqh * ${ratio}))`,
+                }
+              : { width: "100%", height: "100%" }
+          }
+        >
+          <span
+            className="absolute block"
+            style={
+              framed
+                ? cropImagePlacement(framed.box)
+                : { left: 0, top: 0, width: "100%", height: "100%" }
+            }
+          >
+            {img}
+          </span>
+        </span>
+      </span>
+    ) : (
+      img
+    );
     face = sealed ? (
       <SealedBagOverlay side="front">{img}</SealedBagOverlay>
     ) : (
-      <div className="relative h-full w-full">{img}</div>
+      <div className="relative h-full w-full">{framedImg}</div>
     );
   }
 

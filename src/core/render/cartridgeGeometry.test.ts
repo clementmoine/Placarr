@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   CARTRIDGE_LABEL_CLIP_PATH,
   cartridgeShape,
-  labelImagePlacement,
   photoLabelCrop,
   traceCartridgeLabel,
 } from "./cartridgeGeometry";
@@ -27,25 +26,6 @@ describe("cartridgeShape", () => {
       expect(w.left + w.width).toBeLessThanOrEqual(1);
       expect(w.top + w.height).toBeLessThanOrEqual(1);
     }
-  });
-});
-
-describe("labelImagePlacement", () => {
-  it("une étiquette seule remplit la fenêtre", () => {
-    expect(
-      labelImagePlacement({ left: 0, top: 0, width: 1, height: 1 }),
-    ).toEqual({ left: "0%", top: "0%", width: "100%", height: "100%" });
-  });
-
-  it("une photo est agrandie et décalée pour que son étiquette remplisse la fenêtre", () => {
-    expect(
-      labelImagePlacement({ left: 0.1, top: 0.05, width: 0.8, height: 0.5 }),
-    ).toEqual({
-      left: "-12.5%",
-      top: "-10%",
-      width: "125%",
-      height: "200%",
-    });
   });
 });
 

@@ -1,6 +1,7 @@
 import { createSearchQueryCollector } from "@/core/enrich/search/query";
 import { distinctiveTitleTokens as distinctiveTokens } from "@/core/enrich/titles/displayScore";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
+import { shelfAlreadyInTitle } from "@/core/enrich/titles/shelfQualifiedTitle";
 import { titleTokenPresentInSet } from "@/core/enrich/titles/tokenEquivalents";
 
 /** Splits user bundle labels on +, &, "and", or /. */
@@ -30,15 +31,6 @@ function partMatchTokens(part: string): string[] {
     expanded.add(match[1]!);
   }
   return [...expanded];
-}
-
-function shelfAlreadyInTitle(shelfName: string, title: string): boolean {
-  const shelfTokens = distinctiveTokens(shelfName);
-  if (shelfTokens.length === 0) return false;
-  const titleTokenSet = new Set(distinctiveTokens(title));
-  return shelfTokens.every((token) =>
-    titleTokenPresentInSet(token, titleTokenSet),
-  );
 }
 
 export function splitBundleTitle(name: string): string[] {

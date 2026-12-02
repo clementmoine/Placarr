@@ -123,3 +123,39 @@ describe("metadataResultsNeedGalleryEnrichment for books", () => {
     ).toBe(false);
   });
 });
+
+describe("films : jaquette d'édition", () => {
+  it("cherche encore quand seules des affiches de cinéma sont là", () => {
+    expect(
+      metadataResultsNeedGalleryEnrichment("movies", [
+        {
+          title: "Anastasia",
+          attachments: [
+            {
+              type: "cover",
+              url: "https://img.example/poster.jpg",
+              source: "tmdb",
+            },
+          ],
+        },
+      ]),
+    ).toBe(true);
+  });
+
+  it("s'arrête dès qu'une boutique a donné la jaquette de l'édition", () => {
+    expect(
+      metadataResultsNeedGalleryEnrichment("movies", [
+        {
+          title: "Anastasia",
+          attachments: [
+            {
+              type: "cover",
+              url: "https://img.example/dvd.jpg",
+              source: "chasseauxlivres",
+            },
+          ],
+        },
+      ]),
+    ).toBe(false);
+  });
+});

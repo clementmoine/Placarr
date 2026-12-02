@@ -257,6 +257,12 @@ export interface ProviderInfo {
    * Chasse aux Livres product photos, artbook spreads).
    */
   bookGallerySource?: boolean;
+  /**
+   * Photo produit = jaquette de l'**édition** d'un film (DVD, Blu-ray…), pas
+   * l'affiche de cinéma : tant qu'aucune source ainsi déclarée n'a répondu,
+   * un film garde ces boutiques dans la passe galerie.
+   */
+  movieGallerySource?: boolean;
   /** Retry metadata adapter probes on transient scrape/API failures. */
   mappingProbeRetry?: boolean;
   /**

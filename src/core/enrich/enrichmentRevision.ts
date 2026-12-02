@@ -26,8 +26,14 @@
  * 5 : un objet sans code-barres reçoit celui que l'identification confirme
  *     parmi les candidats des sources (même jeu, même plateforme, deux
  *     sources d'accord, édition unique).
+ * 6 : le nom d'étagère (série « Unlock! », format « Blu-ray ») compte comme
+ *     nom de l'objet à l'alignement — les images des boutiques qui titrent
+ *     « Unlock! Short Adventures… » étaient toutes jetées ; un identifiant
+ *     d'image mêlant lettres et chiffres (`41Yior2iEaL._QL100_`) n'est plus
+ *     lu comme un titre ; un film sans jaquette d'édition interroge les
+ *     boutiques qui la fournissent (`movieGallerySource`).
  */
-export const ENRICHMENT_REVISION = 5;
+export const ENRICHMENT_REVISION = 6;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

@@ -459,7 +459,7 @@ export function shouldResolveProviderForGallery(
   activeResults: MetadataResult[],
   barcode: string,
 ): boolean {
-  if (type !== "games" && type !== "books") return false;
+  // Le besoin de galerie dit déjà quels types en ont une à chercher.
   if (!metadataResultsNeedGalleryEnrichment(type, activeResults, barcode)) {
     return false;
   }

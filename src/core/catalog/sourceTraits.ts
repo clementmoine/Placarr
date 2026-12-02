@@ -41,6 +41,12 @@ const BOOK_GALLERY_PROVIDER_IDS = new Set(
   ),
 );
 
+const MOVIE_GALLERY_PROVIDER_IDS = new Set(
+  PROVIDERS.filter((provider) => provider.movieGallerySource).map(
+    (provider) => provider.id,
+  ),
+);
+
 const MUSIC_GALLERY_PROVIDER_IDS = new Set(
   PROVIDERS.filter((provider) => provider.musicGallerySource).map(
     (provider) => provider.id,
@@ -228,6 +234,11 @@ export function isGameMediaGallerySource(source?: string | null): boolean {
 export function isBookGallerySource(source?: string | null): boolean {
   const id = canonicalProviderIdForSource(source);
   return id !== null && BOOK_GALLERY_PROVIDER_IDS.has(id);
+}
+
+export function isMovieGallerySource(source?: string | null): boolean {
+  const id = canonicalProviderIdForSource(source);
+  return id !== null && MOVIE_GALLERY_PROVIDER_IDS.has(id);
 }
 
 export function isMusicGallerySource(source?: string | null): boolean {

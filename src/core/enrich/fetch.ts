@@ -30,6 +30,7 @@ import {
 } from "@/core/enrich/titles/displayScore";
 import { preferredMetadataLanguagesFromShelfName } from "@/core/enrich/shelfContentLocale";
 import { buildBookMetadataSearchQueries } from "@/core/enrich/search/bookSearch";
+import { shelfQualifiedTitles } from "@/core/enrich/titles/shelfQualifiedTitle";
 import { withBookSearchAliases } from "@/core/enrich/search/bookSearchAliases";
 import { aliasesExcludingTitle } from "@/core/enrich/aliases";
 import {
@@ -1171,6 +1172,10 @@ async function buildMergedMetadataFromByProvider(input: {
     providers,
     alignmentNames,
   } = input;
+  // Le nom d'étagère (série « Unlock! », format « Blu-ray ») que la recherche
+  // envoie aux sources : une source qui titre ainsi désigne le même objet.
+  // Jugés seuls, en repli (`alternateNames`), jamais mêlés à la demande.
+  const shelfQualifiedNames = shelfQualifiedTitles(name, shelfName);
 
   const preferredBookLanguages =
     type === "books"
@@ -1216,6 +1221,7 @@ async function buildMergedMetadataFromByProvider(input: {
             METADATA_TITLE_ALIGN_FLOOR,
             {
               shelfType: type,
+              alternateNames: shelfQualifiedNames,
             },
           ) ||
           isGenericTitleFragment(metadata.title, alignmentNames)
@@ -1233,6 +1239,7 @@ async function buildMergedMetadataFromByProvider(input: {
             METADATA_TITLE_ALIGN_FLOOR,
             {
               shelfType: type,
+              alternateNames: shelfQualifiedNames,
             },
           ) ||
           isGenericTitleFragment(metadata.title, alignmentNames)
@@ -1279,6 +1286,7 @@ async function buildMergedMetadataFromByProvider(input: {
     requestedTitle: name,
     itemBarcode: cleanedBarcode || barcode,
     galleryAlignmentNames: alignmentNames,
+    galleryAlternateNames: shelfQualifiedNames,
   });
 
   let finalMerged = merged;

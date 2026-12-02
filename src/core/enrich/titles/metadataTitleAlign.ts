@@ -49,11 +49,38 @@ export {
   METADATA_TITLE_ALIGN_FLOOR,
 } from "@/core/enrich/titles/identityThresholds";
 
+export type MetadataTitleAlignOptions = {
+  shelfType?: string | null;
+  /**
+   * Noms de repli (titre qualifié par l'étagère : « Unlock! … », « … Blu-ray »)
+   * jugés **un par un**, seulement si les noms principaux échouent : mêlés
+   * aux noms de la demande, leurs mots en plus faisaient rejeter des titres
+   * que la demande seule acceptait.
+   */
+  alternateNames?: readonly string[];
+};
+
 export function isMetadataTitleAligned(
   result: MetadataResult,
   comparisonNames: string[],
   minScore: number = METADATA_TITLE_ALIGN_FLOOR,
-  options?: { shelfType?: string | null },
+  options?: MetadataTitleAlignOptions,
+): boolean {
+  if (titleAlignedWithNames(result, comparisonNames, minScore, options)) {
+    return true;
+  }
+  return (options?.alternateNames ?? []).some(
+    (name) =>
+      name.trim() !== "" &&
+      titleAlignedWithNames(result, [name], minScore, options),
+  );
+}
+
+function titleAlignedWithNames(
+  result: MetadataResult,
+  comparisonNames: string[],
+  minScore: number,
+  options?: MetadataTitleAlignOptions,
 ): boolean {
   if (!result.title) return true;
   if (

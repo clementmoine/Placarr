@@ -146,6 +146,7 @@ export const chocobonplanModule = defineProvider({
     strictShelfPlatformCover: true,
     coverDefaultRegion: "fr",
     bookGallerySource: true,
+    movieGallerySource: true,
     websiteUrl: "https://chocobonplan.com/",
     notes:
       "Bons plans FR (Algolia + fiches produit) : titre, description, visuels HD et meilleur prix observé.",

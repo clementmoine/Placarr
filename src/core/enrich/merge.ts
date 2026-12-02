@@ -207,6 +207,8 @@ function providerMetadataAlignsForGallery(
   shelfType?: string | null,
   /** Autres noms qui ont fait accepter le résultat (code-barres scanné…). */
   extraAlignmentNames: readonly string[] = [],
+  /** Noms de repli jugés seuls (titre qualifié par l'étagère). */
+  alternateNames: readonly string[] = [],
 ): boolean {
   const requested = requestedTitle?.trim();
   if (!requested) return true;
@@ -240,6 +242,7 @@ function providerMetadataAlignsForGallery(
       METADATA_TITLE_ALIGN_FLOOR,
       {
         shelfType,
+        alternateNames,
       },
     )
   ) {
@@ -311,6 +314,8 @@ export function mergeMetadata(
      * gardait son titre et sa description mais perdait toutes ses images.
      */
     galleryAlignmentNames?: readonly string[];
+    /** Noms de repli jugés seuls (titre qualifié par l'étagère). */
+    galleryAlternateNames?: readonly string[];
   } = {},
 ): MetadataResult {
   const activeResults = withoutSecondaryBookCoverSources(
@@ -426,6 +431,7 @@ export function mergeMetadata(
           result.metadata,
           mediaType,
           options.galleryAlignmentNames,
+          options.galleryAlternateNames,
         ),
       )
     : orderedResults;

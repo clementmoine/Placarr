@@ -36,6 +36,15 @@ describe("isRetailerCoverUrlAlignedWithTitle", () => {
     ).toBe(false);
   });
 
+  it("ne prend pas un identifiant d'image mêlant lettres et chiffres pour un titre", () => {
+    expect(
+      isRetailerCoverUrlAlignedWithTitle(
+        "https://images.example/zmx1/41Yior2iEaL._QL100_.jpg",
+        "Anastasia",
+      ),
+    ).toBe(true);
+  });
+
   it("ne juge pas un nom de fichier opaque (identifiant, empreinte)", () => {
     expect(
       isRetailerCoverUrlAlignedWithTitle(

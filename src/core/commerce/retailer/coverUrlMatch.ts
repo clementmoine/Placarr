@@ -20,13 +20,16 @@ function servedByScript(coverUrl: string): boolean {
 
 /**
  * Un nom de fichier ne dit quelque chose du produit que s'il contient des mots.
- * Un identifiant (`r2_c3f338dd-5f21-…`), une empreinte ou un numéro ne se
- * compare pas au titre : jeté à tort, il emportait des images honnêtes.
+ * Un identifiant (`r2_c3f338dd-5f21-…`, `41Yior2iEaL._QL100_`), une empreinte
+ * ou un numéro ne se compare pas au titre : jeté à tort, il emportait des
+ * images honnêtes. Un mot n'est fait que de lettres (trois au moins).
  */
 function slugCarriesWords(slug: string): boolean {
   return slug
-    .split(/\s+/)
-    .some((token) => /\p{L}{3,}/u.test(token) && !/^[a-f0-9]+$/i.test(token));
+    .split(/[\s.]+/)
+    .some(
+      (token) => /^[\p{L}'’]{3,}$/u.test(token) && !/^[a-f0-9]+$/i.test(token),
+    );
 }
 
 /** Rejette une jaquette dont le nom de fichier désigne un autre produit. */

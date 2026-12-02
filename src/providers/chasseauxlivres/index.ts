@@ -539,6 +539,7 @@ export const chasseauxlivresModule = defineProvider({
     imageScoreAdjustment: -25,
     remoteImageFallback: true,
     bookGallerySource: true,
+    movieGallerySource: true,
     coverUrlHost: "img.chasse-aux-livres.fr",
     remoteImageReferer: "https://www.chasse-aux-livres.fr/",
     bookCoverPriority: "primary",

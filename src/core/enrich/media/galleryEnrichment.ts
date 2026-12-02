@@ -3,6 +3,7 @@ import type { MediaType } from "@/types/providerRegistry";
 import {
   isBookGallerySource,
   isGameMediaGallerySource,
+  isMovieGallerySource,
 } from "@/core/catalog/sourceTraits";
 import { isMissingGameMediaGallery } from "@/core/enrich/media/galleries";
 
@@ -51,6 +52,15 @@ export function metadataResultsNeedGalleryEnrichment(
   if (type === "books") {
     if (active.length === 0) return true;
     return !metadataResultsHaveBookGallerySource(active);
+  }
+
+  if (type === "movies") {
+    // Une affiche de cinéma n'est pas la jaquette de l'édition rangée.
+    return !active.some((result) =>
+      result.attachments?.some((attachment) =>
+        isMovieGallerySource(attachment.source),
+      ),
+    );
   }
 
   return false;

@@ -223,6 +223,7 @@ export const achatmoinscherModule = defineProvider({
     auth: { kind: "scrape" },
     supplyMode: "scrape_cache",
     canonical: false,
+    movieGallerySource: true,
     defaultLanguage: "fr",
     isSecondary: true,
     retailCatalogImageTitles: true,

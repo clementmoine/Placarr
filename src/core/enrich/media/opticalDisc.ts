@@ -5,7 +5,10 @@
  * `generic` (honest silver polycarbonate + rainbow), never a confident wrong hue.
  */
 
-import { platformHasOpticalDiscMedia } from "@/core/identify/platforms/platformList";
+import {
+  platformHasOpticalDiscMedia,
+  platformRetailMedia,
+} from "@/core/identify/platforms/platformList";
 import { foldDiacritics } from "@/lib/text/fold";
 
 export type OpticalDiscKind =
@@ -137,6 +140,22 @@ export function isLooseDiscShelfPresentation(
   if (shelfType === "movies" || shelfType === "musics") return true;
   if (shelfType !== "games") return false;
   return platformHasOpticalDiscMedia(platformKey);
+}
+
+/**
+ * Pendant cartouche : une copie loose sur cartouche ou carte de jeu se montre
+ * en cartouche dessinée (coque + étiquette), sur l'étagère comme sur la fiche.
+ */
+export function isLooseCartridgeShelfPresentation(
+  condition?: string | null,
+  shelfType?: string | null,
+  platformKey?: string | null,
+): boolean {
+  return (
+    condition === "loose" &&
+    shelfType === "games" &&
+    platformRetailMedia(platformKey) === "cartridge"
+  );
 }
 
 export function resolveOpticalDiscKind(

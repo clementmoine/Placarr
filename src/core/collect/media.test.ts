@@ -1382,6 +1382,43 @@ describe("filterMetadataForShelfPlatform", () => {
 });
 
 describe("presentItem", () => {
+  it("dit à la tuile si l'affiche d'une cartouche loose est une étiquette ou une photo", () => {
+    const base = {
+      name: "Mario Slam Basketball",
+      condition: "loose",
+      coverMode: "auto",
+      shelf: { type: "games", name: "Nintendo DS" },
+    };
+    const label = {
+      type: "image" as const,
+      source: "screenscraper",
+      role: "label-eu",
+      platformKey: "ds",
+      url: "https://cdn.example/label-eu.png",
+    };
+    const photo = {
+      type: "image" as const,
+      source: "launchbox",
+      role: "disc-eu",
+      title: "Cart - Front",
+      platformKey: "ds",
+      url: "https://cdn.example/cart-eu.png",
+    };
+    expect(
+      presentItem({ ...base, metadata: { attachments: [label] } }).coverFaceFit,
+    ).toBe("label");
+    expect(
+      presentItem({ ...base, metadata: { attachments: [photo] } }).coverFaceFit,
+    ).toBe("photo");
+    expect(
+      presentItem({
+        ...base,
+        condition: "used",
+        metadata: { attachments: [label] },
+      }).coverFaceFit,
+    ).toBeUndefined();
+  });
+
   it("garde coverMode auto : une copie loose montre son support, pas la boîte", () => {
     const presented = presentItem(
       {

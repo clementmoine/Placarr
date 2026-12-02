@@ -37,6 +37,13 @@ Règle : tuile = maquette du support si loose, sinon affiche ; fiche = vue 3D au
 | Death Note 1 (occasion)              | ✗ aucune image                                | ✗ aucune donnée              | données : aucune source n'a trouvé ce titre               |
 | Unlock! Le réveil de la momie        | ✗ aucune image                                | ✗ pas d'image                | données : aucune image de boîte ; rendu : boîte de jeu 3D |
 
+**Sources muettes, diagnostic source par source (2026-12-02)** — chaque source candidate appelée seule sur l'objet réel, puis le pipeline complet :
+
+- **Corrigé** (révision d'enrichissement 6) : Unlock! — 9 boutiques trouvaient la boîte, la fusion jetait leurs images (titre « Unlock ! … ») ; Anastasia — jaquette DVD Chasse aux Livres jetée sur un identifiant d'image (`41Yior2iEaL`) ; films — les boutiques de jaquettes d'édition n'étaient jamais interrogées quand TMDB donnait des affiches.
+- **Ouvert — Death Note 1** : Google Books, izneo et BDfugue le trouvent avec image, mais le job d'enrichissement a dépassé son budget (90 s) et a été abandonné sans rien garder ; 25 sources livres, dont Jikan > 60 s, Chasse aux Livres 19 s, Gibert 18 s, Babelio 16 s. À faire : garder ce qui a répondu quand le budget tombe, et borner les sources lentes.
+- **Ouvert — affiche d'un film** : la jaquette d'édition est maintenant dans la galerie, mais l'affiche reste une affiche de cinéma (Là-haut, SensCritique) ou un **LaserDisc** (Anastasia, LDDB) sur une étagère DVD. À faire : sur une étagère de films, préférer la jaquette d'édition et écarter un autre support que celui de l'étagère.
+- **Bruit relevé** (rejeté par la fusion aujourd'hui, à surveiller) : Gibert renvoie le `<title>` de la page comme titre produit ; ChocoBonPlan propose le vinyle de la BO de Death Note ; AchatMoinsCher un coffret DVD ; OMDb « Là-haut sur ces montagnes » pour Là-haut. Vides sur Death Note 1 : Open Library, Nautiljon, Babelio, Booknode, Bédéthèque.
+
 Vérifié dans l'app le 2026-12-02 : DS (loose et complets) et cartes Lorcana. La collection n'a pas encore de films, musique, matériel, livres, jeux de société, jouets ni d'autres consoles : leurs « ? » restent à voir au premier objet ajouté. Ordre proposé : matériel loose, puis boîtes 3D génériques (livre, boîte de jeu de société, boîte de jouet) avec une géométrie par format partagée tuile ↔ 3D.
 
 ## P2 — Modules forkés à réunir (2026-12-02)

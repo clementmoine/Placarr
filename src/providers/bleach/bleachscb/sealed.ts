@@ -34,12 +34,11 @@ import {
   bleachPrintedToPrintKey,
   parseBleachS1StarterDecks,
 } from "./parse/starterDecks";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
-const pressPackshotsLedgerJson = JSON.parse(
-  readFileSync(bleachScbSourcePath("press-packshots.json"), "utf8"),
-) as {
+const pressPackshotsLedgerJson = readJsonFile<{
   products: Array<{ ingest?: boolean; host?: string; [key: string]: unknown }>;
-};
+}>(bleachScbSourcePath("press-packshots.json"));
 
 const SOURCE =
   "http://www.carddass.fr/bleach/catalogue_S1_Bleach.html (Wayback staging bleach-s1.html)";
@@ -133,9 +132,9 @@ export function bleachFrS1BoosterPoolPrintKeys(): string[] {
   const ledgerPath = bleachScbSourcePath("carddass-fr-bleach.json");
   if (!existsSync(ledgerPath)) return [];
   try {
-    const raw = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
+    const raw = readJsonFile<{
       cards?: Array<{ set?: string; number?: string; type?: string }>;
-    };
+    }>(ledgerPath);
     const cards = Array.isArray(raw.cards) ? raw.cards : [];
     const keys = new Set<string>();
     for (const card of cards) {

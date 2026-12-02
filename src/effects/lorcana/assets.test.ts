@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { FoilMaterial } from "@/core/render/foil/types";
 
 import { isLorcanaCssOnlyFoilMask, LORCANA_FULL_FOIL_MASK_URL } from "./index";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const PACK_ROOT = path.join(process.cwd(), "data", "lorcana", "foil");
 const TEXTURES_DIR = path.join(PACK_ROOT, "textures");
@@ -13,10 +14,7 @@ const MANIFEST_PATH = path.join(PACK_ROOT, "manifest.json");
 
 const MATERIALS = (
   existsSync(MANIFEST_PATH)
-    ? (JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) as Record<
-        string,
-        FoilMaterial
-      >)
+    ? readJsonFile<Record<string, FoilMaterial>>(MANIFEST_PATH)
     : {}
 ) as Record<string, FoilMaterial>;
 

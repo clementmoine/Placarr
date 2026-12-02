@@ -6,11 +6,10 @@
  * 12 per page / 74 pages. HTML is EUC-JP. Ignore the site-wide sidebar;
  * only parse `table.list` after `category_title` / `pagenavi`.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import dns from "node:dns/promises";
 import type { LookupAddress } from "node:dns";
 import https from "node:https";
-import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 
@@ -23,6 +22,7 @@ import {
 } from "./chitoroshop";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { urlWithoutQuery as stripQuery } from "@/lib/url/query";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const HATATOY_ORIGIN = "https://hatatoy.shop";
 /** ColorMe CDN for this shop (PA01424/345). */
@@ -340,8 +340,7 @@ export function writeHatatoyLedger(
   ledger: HatatoyLedger,
   outPath = dbsJccHatatoyLedgerPath(),
 ): string {
-  mkdirSync(path.dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, ledger);
   return outPath;
 }
 
@@ -349,7 +348,7 @@ export function readHatatoyLedger(
   ledgerPath = dbsJccHatatoyLedgerPath(),
 ): HatatoyLedger | null {
   if (!existsSync(ledgerPath)) return null;
-  return JSON.parse(readFileSync(ledgerPath, "utf8")) as HatatoyLedger;
+  return readJsonFile<HatatoyLedger>(ledgerPath);
 }
 
 /** Live harvest → rewrite curated ledger. */

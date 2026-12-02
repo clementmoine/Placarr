@@ -31,6 +31,7 @@ import {
   resolveLeclercFixeezNumber,
 } from "./parseColekaLeclerc";
 import { leclercPrintKey } from "./printKey";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const EBAY_LECLERC_DISNEY25_SOURCE_ID = "ebay";
 export const EBAY_LECLERC_DISNEY25_LANG = "fr";
@@ -207,15 +208,13 @@ export function ebayDisney25FixeezFacesLedgerPath(): string {
 }
 
 export function readEbayDisney25FacesLedger(): EbayDisney25FacesLedger {
-  return JSON.parse(
-    readFileSync(ebayDisney25FacesLedgerPath(), "utf8"),
-  ) as EbayDisney25FacesLedger;
+  return readJsonFile<EbayDisney25FacesLedger>(ebayDisney25FacesLedgerPath());
 }
 
 export function readEbayDisney25FixeezFacesLedger(): EbayDisney25FacesLedger | null {
   const p = ebayDisney25FixeezFacesLedgerPath();
   if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8")) as EbayDisney25FacesLedger;
+  return readJsonFile<EbayDisney25FacesLedger>(p);
 }
 
 /** Cards + Fixeez ledgers (when present). */
@@ -229,19 +228,13 @@ export function readEbayDisney25AllLedgers(): EbayDisney25FacesLedger[] {
 export function writeEbayDisney25FacesLedger(
   ledger: EbayDisney25FacesLedger,
 ): void {
-  writeFileSync(
-    ebayDisney25FacesLedgerPath(),
-    `${JSON.stringify(ledger, null, 2)}\n`,
-  );
+  writeJsonFile(ebayDisney25FacesLedgerPath(), ledger);
 }
 
 export function writeEbayDisney25FixeezFacesLedger(
   ledger: EbayDisney25FacesLedger,
 ): void {
-  writeFileSync(
-    ebayDisney25FixeezFacesLedgerPath(),
-    `${JSON.stringify(ledger, null, 2)}\n`,
-  );
+  writeJsonFile(ebayDisney25FixeezFacesLedgerPath(), ledger);
 }
 
 export function ebayDisney25FacesStagingDir(packId: string): string {

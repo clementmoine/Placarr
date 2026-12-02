@@ -3,7 +3,7 @@
  * Corpus-wide auto refresh lives in `catalogueAutoSync.ts`.
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 import type { CatalogueExtractTarget } from "@/lib/admin/catalogueExtractRunner";
@@ -12,6 +12,7 @@ import { packLogsDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 
 import { startCatalogueAutoSyncLoop } from "./catalogueAutoSync";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const DEFAULT_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -80,7 +81,7 @@ export function readFoilLastRun(pack: CatalogueExtractTarget): unknown | null {
   const p = lastRunPath(pack);
   if (!existsSync(p)) return null;
   try {
-    return JSON.parse(readFileSync(p, "utf8"));
+    return readJsonFile(p);
   } catch {
     return null;
   }

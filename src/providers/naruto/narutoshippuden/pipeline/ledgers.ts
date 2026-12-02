@@ -1,10 +1,3 @@
-/**
- * Le catalogue du 疾風伝, monté depuis ses propres registres.
- *
- * Les listes officielles — 第一幕…第四幕 et 忍伝-学 — plus le checklist
- * noihjp pour 第五幕・第六幕. Les faces ne passent pas par lui.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { narutoShippudenSourcePath } from "../assets";
@@ -13,6 +6,7 @@ import {
   resetNarutoShippudenIndexCache,
   SHIPPUDEN_FAMILIES,
 } from "../indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type ShippudenLedgerRow = {
   /** La référence telle qu'imprimée : `SHI-001`, `学-001`. */
@@ -46,11 +40,8 @@ export function narutoShippudenSourcesDir(): string {
 }
 
 export function readShippudenLedgers(): Ledger[] {
-  return LEDGER_FILES.map(
-    (file) =>
-      JSON.parse(
-        readFileSync(narutoShippudenSourcePath(file), "utf8"),
-      ) as Ledger,
+  return LEDGER_FILES.map((file) =>
+    readJsonFile<Ledger>(narutoShippudenSourcePath(file)),
   );
 }
 
@@ -80,9 +71,11 @@ export function readShippudenChecklist(): {
   observed: string;
   releases: ChecklistRelease[];
 } {
-  return JSON.parse(
-    readFileSync(narutoShippudenSourcePath(CHECKLIST_FILE), "utf8"),
-  ) as { url: string; observed: string; releases: ChecklistRelease[] };
+  return readJsonFile<{
+    url: string;
+    observed: string;
+    releases: ChecklistRelease[];
+  }>(narutoShippudenSourcePath(CHECKLIST_FILE));
 }
 
 /** `shi` + 152 → `maku5`. `null` hors de toute plage attestée. */

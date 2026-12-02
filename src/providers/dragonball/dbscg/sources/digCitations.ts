@@ -1,7 +1,7 @@
 /**
  * DBS CG research digs + curated Bandai product pages → openable citations.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
@@ -9,6 +9,7 @@ import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitatio
 import type { MetadataFact } from "@/types/metadataProvider";
 
 import { DBS_CG_PACK_ID } from "../indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type DigSource = { id?: string; url?: string };
 
@@ -56,7 +57,7 @@ function loadDig(): DigFile | null {
       digCache = null;
       return null;
     }
-    const raw = JSON.parse(readFileSync(digPath(), "utf8")) as DigFile;
+    const raw = readJsonFile<DigFile>(digPath());
     digCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     digCache = null;
@@ -94,9 +95,7 @@ function loadSealedFromProducts(): Map<string, { label: string; url: string }> {
       sealedFromProducts = map;
       return map;
     }
-    const raw = JSON.parse(
-      readFileSync(productsContentsPath(), "utf8"),
-    ) as ProductsContentsFile;
+    const raw = readJsonFile<ProductsContentsFile>(productsContentsPath());
     for (const [slug, sku] of Object.entries(raw.skus ?? {})) {
       const url = firstHttpUrl(sku.source);
       if (!url || !isBandaiProductCitation(url)) continue;

@@ -1,7 +1,7 @@
 /**
  * BANDAI CARD GAMES Fest — Premium Card Collection vol.00 (JP faces).
  */
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
@@ -16,6 +16,7 @@ import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import { narutoCardgameCuratedDir } from "../curatedPaths";
 import { narutoCardgameSourcePath } from "../syncedSources";
 import { narutoCardgamePrintKey } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const ART_NAME = "art.bandai.webp";
 const REFERER =
@@ -38,7 +39,7 @@ type FestLedger = {
 
 function loadLedger(): FestLedger {
   const file = narutoCardgameSourcePath("bandai-fest-premium-vol00.json");
-  return JSON.parse(readFileSync(file, "utf8")) as FestLedger;
+  return readJsonFile<FestLedger>(file);
 }
 
 export async function installBandaiFestPremiumVol00(

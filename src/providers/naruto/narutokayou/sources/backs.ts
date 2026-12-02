@@ -50,6 +50,7 @@ import {
 import type { KayouOfficialCatalog } from "./crawl";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { fetchText } from "@/providers/naruto/narutokayou/sources/fetchText";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── kayouOfficialCardBacks ───
 
@@ -91,9 +92,7 @@ export function readKayouOfficialCardBackManifest(): KayouOfficialCardBackManife
     return null;
   }
   try {
-    cached = JSON.parse(
-      readFileSync(manifestPath, "utf8"),
-    ) as KayouOfficialCardBackManifest;
+    cached = readJsonFile<KayouOfficialCardBackManifest>(manifestPath);
     return cached;
   } catch {
     cached = null;
@@ -212,7 +211,7 @@ function loadKayouBackAliasFile(): KayouBackAliasFile {
     return aliasFileCache;
   }
   try {
-    aliasFileCache = JSON.parse(readFileSync(p, "utf8")) as KayouBackAliasFile;
+    aliasFileCache = readJsonFile<KayouBackAliasFile>(p);
   } catch {
     aliasFileCache = {};
   }
@@ -544,9 +543,9 @@ export async function harvestKayouOfficialTierBacks(
       conflict: p.conflict,
     })),
   };
-  writeFileSync(
+  writeJsonFile(
     narutoKayouSyncedSourcePath("kayou-official-tier-backs.json"),
-    `${JSON.stringify(manifest, null, 2)}\n`,
+    manifest,
   );
 
   let fail = 0;
@@ -646,9 +645,9 @@ export async function harvestKayouOfficialTierBacks(
   if (prior?.source?.includes("narutodb")) {
     cardManifest.source = prior.source;
   }
-  writeFileSync(
+  writeJsonFile(
     narutoKayouSyncedSourcePath("kayou-official-card-backs.json"),
-    `${JSON.stringify(cardManifest, null, 2)}\n`,
+    cardManifest,
   );
   resetKayouOfficialCardBackManifestCache();
 
@@ -706,19 +705,12 @@ export function dedupeKayouCuratedTierBacks(
     force: true,
     pruneDefaultDuplicates: true,
   });
-  writeFileSync(
-    narutoKayouSyncedSourcePath("kayou-back-aliases.json"),
-    `${JSON.stringify(
-      {
-        source: "kayouofficial tier back hash collapse",
-        observed: new Date().toISOString().slice(0, 10),
-        aliases: result.aliases,
-        skippedDefault: result.skippedDefault,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(narutoKayouSyncedSourcePath("kayou-back-aliases.json"), {
+    source: "kayouofficial tier back hash collapse",
+    observed: new Date().toISOString().slice(0, 10),
+    aliases: result.aliases,
+    skippedDefault: result.skippedDefault,
+  });
   resetKayouBackAliasCache();
   return {
     aliases: result.aliases,
@@ -863,10 +855,7 @@ export async function harvestNarutodbMissingCardBacks(opts?: {
   });
   manifest.source =
     "kayouofficial.com + narutodb.com — per-card backs (heterogeneous tiers)";
-  writeFileSync(
-    kayouOfficialCardBackManifestPath(),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-  );
+  writeJsonFile(kayouOfficialCardBackManifestPath(), manifest);
   resetKayouOfficialCardBackManifestCache();
 
   return { probed, installed, skipped, fail };

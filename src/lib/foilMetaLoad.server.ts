@@ -21,6 +21,7 @@ import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { packShadersDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import { exportLorcanaCardsIndexJson } from "@/providers/lorcana/lorcanatcg/indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function absPath(relativeUnderData: string): string {
   return path.join(dataRoot(), ...relativeUnderData.split("/").filter(Boolean));
@@ -34,7 +35,7 @@ installFoilMetaFileReader((relativeUnderData, fallback) => {
   const filePath = absPath(relativeUnderData);
   if (!fs.existsSync(filePath)) return fallback;
   try {
-    return JSON.parse(fs.readFileSync(filePath, "utf8")) as typeof fallback;
+    return readJsonFile<typeof fallback>(filePath);
   } catch {
     return fallback;
   }

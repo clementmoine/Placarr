@@ -13,13 +13,7 @@
  * Index durable: ``catalog.sqlite`` ``pack_documents`` key ``lorcana-set-logos``
  * (staging JSON is legacy fallback, purged on write).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { assetsPackFileUrl, packSealedProductsDir } from "@/lib/packPaths";
@@ -31,6 +25,7 @@ import {
   writePackDocument,
 } from "@/providers/shared/sealedProducts/productsSqlite";
 import { foldDiacritics } from "@/lib/text/fold";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const LORCANA_SET_LOGO_CACHE_VERSION = 3;
 export const LORCANA_SET_LOGOS_DOC_KEY = "lorcana-set-logos";
@@ -122,7 +117,7 @@ function isValidIndex(raw: unknown): raw is LorcanaSetLogoIndex {
 function readIndexFile(file: string): LorcanaSetLogoIndex | null {
   if (!existsSync(file)) return null;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    const parsed: unknown = readJsonFile(file);
     return isValidIndex(parsed) ? parsed : null;
   } catch {
     return null;
@@ -529,8 +524,7 @@ async function fetchBytes(url: string): Promise<Buffer> {
 }
 
 function writeIndexFile(file: string, index: LorcanaSetLogoIndex): void {
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(index, null, 2)}\n`, "utf8");
+  writeJsonFile(file, index);
   memory = { file, index };
 }
 

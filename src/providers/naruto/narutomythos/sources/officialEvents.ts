@@ -1,17 +1,10 @@
-/**
- * Official CICABOOM events dig (FR/EN/ES pages) → Distribution facts.
- *
- * Curated snapshot of https://www.narutotcgmythos.com/{fr/evenements,events,es/eventos}.
- * Rewards with a resolved printKey densify Sync / enrich; unmatched Shippuden
- * promos stay listed on the event without inventing catalogue rows.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 import type { MetadataFact } from "@/types/metadataProvider";
 
 import { NARUTO_MYTHOS_PROVIDER_ID, narutoMythosCuratedDir } from "../pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const OFFICIAL_EVENTS_DIG_FILE = "official-events.json";
 
@@ -93,9 +86,9 @@ export function mythosOfficialEventsDigPath(): string {
 export function loadMythosOfficialEventsDig(): MythosOfficialEventsDig | null {
   if (digCache !== undefined) return digCache;
   try {
-    const raw = JSON.parse(
-      readFileSync(mythosOfficialEventsDigPath(), "utf8"),
-    ) as MythosOfficialEventsDig;
+    const raw = readJsonFile<MythosOfficialEventsDig>(
+      mythosOfficialEventsDigPath(),
+    );
     digCache =
       raw?.kind === "research-dig" &&
       raw.verdict === "confirmed" &&

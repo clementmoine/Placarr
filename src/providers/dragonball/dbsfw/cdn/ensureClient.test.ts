@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,14 +9,11 @@ import {
   updateFwClientKit,
   type FwClientStamp,
 } from "./ensureClient";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 function writeStamp(root: string, stamp: FwClientStamp): void {
   mkdirSync(root, { recursive: true });
-  writeFileSync(
-    join(root, "version.json"),
-    `${JSON.stringify(stamp, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(join(root, "version.json"), stamp);
 }
 
 describe("foilKitStepFresh", () => {
@@ -92,9 +89,7 @@ describe("updateFwClientKit", () => {
     expect(disk?.kit?.masksOk).toBe(true);
     expect(disk?.kit?.updatedAt).toBeTruthy();
 
-    const raw = JSON.parse(
-      readFileSync(join(root, "version.json"), "utf8"),
-    ) as FwClientStamp;
+    const raw = readJsonFile<FwClientStamp>(join(root, "version.json"));
     expect(raw.kit?.texturesOk).toBeUndefined();
   });
 });

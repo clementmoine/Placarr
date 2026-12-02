@@ -7,7 +7,6 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -60,6 +59,7 @@ import {
   narutoCatalogueLineForSealed,
   narutoDataPackForCard,
 } from "./packs";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export {
   NARUTO_PACK_ID,
@@ -1149,9 +1149,9 @@ let setsCache: SetsFile | null = null;
 function loadSets(): SetsFile {
   if (setsCache) return setsCache;
   try {
-    setsCache = JSON.parse(
-      readFileSync(path.join(narutoCuratedSourcesDir(), "sets.json"), "utf8"),
-    ) as SetsFile;
+    setsCache = readJsonFile<SetsFile>(
+      path.join(narutoCuratedSourcesDir(), "sets.json"),
+    );
   } catch {
     setsCache = {};
   }
@@ -1664,9 +1664,9 @@ function sourcesFile(): string {
 export function loadOfficialNames(): OfficialNames {
   const file = sourcesFile();
   if (!existsSync(file)) return new Map();
-  const doc = JSON.parse(readFileSync(file, "utf8")) as {
+  const doc = readJsonFile<{
     cards?: Record<string, OfficialCard>;
-  };
+  }>(file);
   return new Map(Object.entries(doc.cards ?? {}));
 }
 
@@ -1785,7 +1785,7 @@ export function loadNarutoAppearancesFile(
   const file = path.join(packRoot, "appearances.json");
   if (!existsSync(file)) return null;
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as NarutoAppearancesFile;
+    const raw = readJsonFile<NarutoAppearancesFile>(file);
     return raw?.appearances ? raw : null;
   } catch {
     return null;
@@ -1843,7 +1843,7 @@ function loadChecklistSetsById(): Map<string, string[]> {
   const file = checklistPath();
   if (!existsSync(file)) return byId;
   try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as ChecklistFile;
+    const parsed = readJsonFile<ChecklistFile>(file);
     for (const [setId, body] of Object.entries(parsed.sets ?? {})) {
       const sid = setId.trim().toLowerCase();
       if (!/^s[1-5]$/.test(sid)) continue;
@@ -1896,9 +1896,9 @@ function loadFrAbsentFromPrintedNumbers(): Set<string> {
   if (frAbsentFromPrintedNumbers) return frAbsentFromPrintedNumbers;
   const out = new Set<string>();
   try {
-    const checklist = JSON.parse(readFileSync(checklistPath(), "utf8")) as {
+    const checklist = readJsonFile<{
       absentFromPrintedChecklists?: { cards?: readonly string[] };
-    };
+    }>(checklistPath());
     for (const id of checklist.absentFromPrintedChecklists?.cards ?? []) {
       for (const form of checklistIdToNumberForms(id)) out.add(form);
     }
@@ -1913,9 +1913,9 @@ function loadFrUnpublishedHtmlNumbers(): Set<string> {
   if (frUnpublishedHtmlNumbers) return frUnpublishedHtmlNumbers;
   const out = new Set<string>();
   try {
-    const html = JSON.parse(
-      readFileSync(narutoCarddassSourcePath("carddass-html-refs.json"), "utf8"),
-    ) as { refs?: Record<string, string[]> };
+    const html = readJsonFile<{ refs?: Record<string, string[]> }>(
+      narutoCarddassSourcePath("carddass-html-refs.json"),
+    );
     const realButAbsent = loadFrAbsentFromPrintedNumbers();
     for (const raw of Object.keys(html.refs ?? {})) {
       const forms = checklistIdToNumberForms(raw);
@@ -2281,7 +2281,7 @@ function logsDir(): string {
 
 function readJson<T>(file: string): T | undefined {
   if (!existsSync(file)) return undefined;
-  return JSON.parse(readFileSync(file, "utf8")) as T;
+  return readJsonFile<T>(file);
 }
 
 const FILE_NAME =

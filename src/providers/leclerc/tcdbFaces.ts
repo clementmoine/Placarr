@@ -38,6 +38,7 @@ import {
 } from "./curatedPaths";
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const TCDB_LECLERC_SOURCE_ID = "tcdb";
 const LANG = "fr";
@@ -604,8 +605,7 @@ export function writeTcdbLeclercLedger(
   if (!ledger.items.length) return { items: 0 };
   const ledgerPath =
     opts.ledgerPath ?? leclercSyncedSourcePath(ledgerFileName(setCode));
-  mkdirSync(path.dirname(ledgerPath), { recursive: true });
-  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
+  writeJsonFile(ledgerPath, ledger);
   return { items: ledger.items.length };
 }
 
@@ -639,9 +639,7 @@ export async function installTcdbLeclercFaces(
   const ledgerPath =
     opts.ledgerPath ?? leclercSourcePath(ledgerFileName(setCode));
   if (!existsSync(ledgerPath)) return result;
-  const ledger = JSON.parse(
-    readFileSync(ledgerPath, "utf8"),
-  ) as TcdbLeclercLedger;
+  const ledger = readJsonFile<TcdbLeclercLedger>(ledgerPath);
   const imagesDir =
     opts.imagesDir ?? path.join(tcdbLeclercStagingDir(), "images");
   const op = leclercOpForSetCode(setCode);

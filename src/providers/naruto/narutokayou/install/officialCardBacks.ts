@@ -11,7 +11,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 
@@ -34,6 +33,7 @@ import {
   type KayouOfficialCardBackEntry,
   type KayouOfficialCardBackPlacement,
 } from "../sources/backs";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type KayouOfficialBackSource = {
   /** Filename stem / manifest key (`nrea02-ur-015l3`). */
@@ -318,10 +318,7 @@ export async function installKayouOfficialCardBacks(opts: {
       ],
     });
     if (prior?.source) manifest.source = prior.source;
-    writeFileSync(
-      kayouOfficialCardBackManifestPath(),
-      `${JSON.stringify(manifest, null, 2)}\n`,
-    );
+    writeJsonFile(kayouOfficialCardBackManifestPath(), manifest);
     resetKayouOfficialCardBackManifestCache();
   }
 

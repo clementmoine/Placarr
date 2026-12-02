@@ -20,6 +20,7 @@ import {
   parseSurugaCarddassPrinted,
   surugaCarddassProductUrl,
 } from "../parse/marketplace";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── eBay listing titles ───────────────────────────────────────────────────
 
@@ -59,7 +60,7 @@ export async function resolveEbayListingTitles(
       itemWebUrl: item?.itemWebUrl ?? null,
       imageUrls: item?.imageUrls ?? [],
     });
-    writeFileSync(outFile, `${JSON.stringify(resolved, null, 2)}\n`, "utf8");
+    writeJsonFile(outFile, resolved);
     console.log(
       `${resolved.length}/${legacyIds.length} ${legacyId} -> ${item?.title?.slice(0, 80) ?? "(échec)"}`,
     );
@@ -105,7 +106,7 @@ export async function resolveSurugaListingTitles(
         : null;
     resolved.push({ id, url, title, printed });
     // Checkpoint après chaque fiche : un arrêt ne perd rien.
-    writeFileSync(outFile, `${JSON.stringify(resolved, null, 2)}\n`, "utf8");
+    writeJsonFile(outFile, resolved);
     console.log(
       `${resolved.length}/${ids.length} ${id} -> ${printed ?? "∅"} ${title?.slice(0, 60) ?? "(403?)"}`,
     );
@@ -133,9 +134,7 @@ export function mergeSurugaResolvedTitles(opts: { root?: string } = {}): {
     "suruga-ya-carddass",
     "resolved-titles.json",
   );
-  const resolved = JSON.parse(
-    readFileSync(staging, "utf8"),
-  ) as SurugaResolvedListing[];
+  const resolved = readJsonFile<SurugaResolvedListing[]>(staging);
 
   const tsv = readFileSync(TSV, "utf8");
   const known = new Set(parseSurugaCarddassListingsTsv(tsv).map((r) => r.id));

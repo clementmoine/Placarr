@@ -1,9 +1,8 @@
 import http from "node:http";
 import https from "node:https";
-import fs from "node:fs";
-import path from "node:path";
 
 import { narutoDataCarddassSyncedSourcePath } from "../pack";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 async function getFlareSession(): Promise<{ cookies: string; ua: string }> {
   return new Promise((resolve, reject) => {
@@ -190,8 +189,7 @@ async function main() {
   const out = narutoDataCarddassSyncedSourcePath(
     "suruga-scan-g8903745-g8904010.json",
   );
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(results, null, 2), "utf8");
+  writeJsonFile(out, results);
   console.log(`\nSaved full scan to ${out}`);
 }
 

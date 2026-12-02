@@ -7,13 +7,7 @@
  *   tsx scripts/pokemon/audit_store.ts -- --strict
  */
 
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-  mkdirSync,
-} from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import "@/lib/foilMetaLoad.server";
@@ -28,6 +22,7 @@ import {
 } from "@/lib/packAssetUrls";
 import { dataRoot } from "@/lib/runtimeData";
 import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const PACK_ROOT = path.join(dataRoot(), "pokemon", "foil");
 const CARDS_ROOT = path.join(dataRoot(), "pokemon", "cards");
@@ -91,10 +86,7 @@ function maskPath(bundleId: string, maskTex: string): string | null {
 
 function main() {
   const { strict } = parseArgs(process.argv.slice(2));
-  const cards = JSON.parse(readFileSync(CARDS_PATH, "utf8")) as Record<
-    string,
-    PaperCardEntry
-  >;
+  const cards = readJsonFile<Record<string, PaperCardEntry>>(CARDS_PATH);
   const frags = listFragStems(path.join(PACK_ROOT, "shaders"));
   const sharedDir = path.join(PACK_ROOT, "textures");
 
@@ -201,9 +193,7 @@ function main() {
       existsSync(path.join(PACK_ROOT, "full_foil_mask.webp")) ||
       existsSync(path.join(PACK_ROOT, "full_foil_mask.png")),
   };
-
-  mkdirSync(path.dirname(REPORT_PATH), { recursive: true });
-  writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  writeJsonFile(REPORT_PATH, report);
 
   console.log(
     `Store: bundles=${report.bundleCount} variants=${variants} frags=${frags.size}/${POKEMON_FOIL_NAMES.length}`,

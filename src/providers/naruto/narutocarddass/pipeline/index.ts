@@ -7,7 +7,6 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   renameSync,
   rmdirSync,
@@ -64,6 +63,7 @@ import type {
 } from "../indexStore";
 import { pickPreferredFaceArtFilename } from "../parse/bandai";
 import { isNarutoS6FrPrintedNumber } from "../sources/titles";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type { NarutoAppearancesFile };
 
@@ -816,7 +816,7 @@ export function installNarutoLanguageBacks(input: {
 function loadProductsIndex(file: string, pack: string): ProductsIndexV1 {
   if (!existsSync(file)) return emptyProductsIndex(pack);
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     if (isProductsIndexV1(raw)) return raw;
   } catch {
     /* ignore */

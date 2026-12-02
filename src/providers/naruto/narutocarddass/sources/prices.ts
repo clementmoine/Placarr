@@ -1,8 +1,3 @@
-/**
- * Naruto Carddass indicative prices — Collection Naruto dig quotes + offer refresh.
- */
-
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
@@ -20,6 +15,7 @@ import { lookupNarutoPrintDetail } from "../search";
 import { loadAttestedPromos } from "./promos";
 import { NARUTO_INDICATIVE_PRICE_SOURCE } from "./priceSourceId";
 import { attestedNarutoCarddassFinishes } from "./faces";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export { NARUTO_INDICATIVE_PRICE_SOURCE } from "./priceSourceId";
 
@@ -85,15 +81,12 @@ let cache: DigFile | null = null;
 function loadDig(): DigFile {
   if (cache) return cache;
   try {
-    cache = JSON.parse(
-      readFileSync(
-        path.join(
-          narutoCuratedSourcesDir(),
-          "collection-naruto-youtube-2026-08-29.json",
-        ),
-        "utf8",
+    cache = readJsonFile<DigFile>(
+      path.join(
+        narutoCuratedSourcesDir(),
+        "collection-naruto-youtube-2026-08-29.json",
       ),
-    ) as DigFile;
+    );
   } catch {
     cache = {};
   }

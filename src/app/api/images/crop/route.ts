@@ -29,6 +29,7 @@ import { toUploadWebp } from "@/lib/media/losslessWebp";
 import { ASSETS_URL_PREFIX } from "@/lib/packAssetUrls";
 import { UPLOADS_PREFIX, uploadsFilePath } from "@/lib/media/uploadsPath";
 import { uploadsDir } from "@/lib/runtimeData";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * Every raster this app writes is WebP — uploads, and the derivatives it makes
@@ -79,7 +80,7 @@ function readStoredCrop(
   try {
     const sidecar = cropSidecarPath(originalFilePath, role);
     if (!fs.existsSync(sidecar)) return null;
-    const parsed = JSON.parse(fs.readFileSync(sidecar, "utf8")) as unknown;
+    const parsed = readJsonFile(sidecar);
     if (isCropQuad(parsed)) {
       return { ...parsed, rotate: normalizeRotation(parsed.rotate) };
     }

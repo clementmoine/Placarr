@@ -26,6 +26,7 @@ import {
 } from "../parseNarutoMarketSim";
 import { narutoCardgamePrintKey } from "../printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const STAGING_FOLDER = "narutomarket-sim";
 const ART_NAME = "art.narutomarket.webp";
@@ -89,21 +90,13 @@ export async function harvestNarutoMarketSim(
     const html = existsSync(playPath) ? readFileSync(playPath, "utf8") : "";
     const listed = html ? parseNarutoMarketSimCards(html).length : 0;
     summary[locale] = { listed, fetched };
-    writeFileSync(
-      path.join(dir, "meta.json"),
-      `${JSON.stringify(
-        {
-          harvestedAt: new Date().toISOString(),
-          locale,
-          listed,
-          fetched,
-          url: narutoMarketSimPlayUrl(locale),
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
-    );
+    writeJsonFile(path.join(dir, "meta.json"), {
+      harvestedAt: new Date().toISOString(),
+      locale,
+      listed,
+      fetched,
+      url: narutoMarketSimPlayUrl(locale),
+    });
   }
 
   return { staging: root, locales: summary };

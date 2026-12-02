@@ -19,6 +19,7 @@ import {
   readCatalogIngestLedger,
   recordCatalogPromoteAndPurgeStaging,
 } from "@/providers/shared/catalogIngestLedger";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * Max age of a promoted products graph before Sync re-crawls the remote shop.
@@ -195,13 +196,13 @@ export function tcgCardsProductsSkipCrawl(opts: {
     printsLinked?: number;
   } | null = null;
   try {
-    const raw = JSON.parse(readFileSync(productsPath, "utf8")) as {
+    const raw = readJsonFile<{
       meta?: {
         listingCount?: number;
         productCount?: number;
         printsLinked?: number;
       };
-    };
+    }>(productsPath);
     meta = raw.meta ?? null;
   } catch {
     meta = null;

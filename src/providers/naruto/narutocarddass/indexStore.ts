@@ -6,7 +6,6 @@
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   statSync,
   unlinkSync,
   writeFileSync,
@@ -69,6 +68,7 @@ import {
   narutoFaceSourceOf,
 } from "./disk";
 import { resolveNarutoDiskArtFilename } from "./diskArtAttachments";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * Collector → series codes guaranteed by deck / deck_bundle sealed products
@@ -196,9 +196,9 @@ function rampageTornadoCollectors(): Set<string> {
   );
   if (!existsSync(file)) return new Set();
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as {
+    const raw = readJsonFile<{
       cards?: Array<{ number?: string }>;
-    };
+    }>(file);
     const out = new Set<string>();
     for (const card of raw.cards ?? []) {
       const n = card.number?.trim();

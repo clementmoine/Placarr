@@ -1,18 +1,9 @@
-/**
- * Probe Rainier dated content dirs that the APK config-cache may not list yet.
- *
- * New Live drops (e.g. 30th Celebration / me5-5) often land only under
- * ``YYYYMMDD_1700`` epochs while ``10101_0000`` stays the long-lived primary.
- * Without probing, AssetManifest dumps miss those buckets and scrape invents
- * nothing even when CDN version discovery is correct.
- */
-
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { DEFAULT_CONTENT_DIR, DEFAULT_UA } from ".";
 import { normalizeContentBase } from "../gameSettings";
 import { httpGet } from "@/lib/http/httpClient";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Live dated epochs observed as ``YYYYMMDD_1700``. */
 export const DATED_EPOCH_SUFFIX = "1700";
@@ -128,7 +119,7 @@ export const COLD_START_LOOKBACK_DAYS = 365;
 
 function readKnownDatedDirs(file: string): string[] {
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { dirs?: unknown };
+    const raw = readJsonFile<{ dirs?: unknown }>(file);
     return Array.isArray(raw.dirs)
       ? raw.dirs.filter((d): d is string => typeof d === "string")
       : [];
@@ -164,10 +155,9 @@ export async function resolveLiveContentDirs(opts: {
     .filter((d) => d !== DEFAULT_CONTENT_DIR)
     .sort()
     .reverse();
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(
-    file,
-    `${JSON.stringify({ updatedAt: (opts.now ?? new Date()).toISOString(), dirs: dated }, null, 2)}\n`,
-  );
+  writeJsonFile(file, {
+    updatedAt: (opts.now ?? new Date()).toISOString(),
+    dirs: dated,
+  });
   return mergeContentDirLists(opts.knownDirs ?? [], dated);
 }

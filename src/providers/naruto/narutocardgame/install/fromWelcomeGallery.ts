@@ -1,8 +1,3 @@
-/**
- * 12 Character SAMPLE — galerie `#artwork` sur naruto-cardgame.com (EN + JP).
- */
-import { readFileSync } from "node:fs";
-
 import { packCardDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
 import type {
@@ -17,6 +12,7 @@ import {
   NARUTO_CARDGAME_PREVIEW_SET,
   narutoCardgamePrintKey,
 } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const CDN = "https://www.naruto-cardgame.com";
 const ART_NAME = "art.bandai.webp";
@@ -44,7 +40,7 @@ type GalleryLedger = {
 
 function loadLedger(): GalleryLedger {
   const file = narutoCardgameSourcePath("bandai-welcome-gallery.json");
-  return JSON.parse(readFileSync(file, "utf8")) as GalleryLedger;
+  return readJsonFile<GalleryLedger>(file);
 }
 
 function faceUrl(langFolder: "en" | "jp", gallery: string): string {

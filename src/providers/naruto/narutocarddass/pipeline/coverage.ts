@@ -31,6 +31,7 @@ import {
   type MangaNewsDeckMeta,
 } from "../parse/catalogues";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
 
@@ -149,7 +150,7 @@ function cdxTimestampsByDir(): Map<string, string> {
   const map = new Map<string, string>();
   if (!existsSync(cdxPath)) return map;
   try {
-    const rows = JSON.parse(readFileSync(cdxPath, "utf8")) as unknown;
+    const rows = readJsonFile(cdxPath);
     if (!Array.isArray(rows)) return map;
     for (const row of rows) {
       if (!Array.isArray(row) || row.length < 3) continue;
@@ -486,7 +487,7 @@ export function writeNarutoCompleteness(root?: string): {
   mkdirSync(logs, { recursive: true });
   const jsonPath = path.join(logs, "completeness.json");
   const mdPath = path.join(logs, "completeness.md");
-  writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  writeJsonFile(jsonPath, report);
   writeFileSync(mdPath, renderCompletenessMarkdown(report), "utf8");
   return { jsonPath, mdPath, report };
 }
@@ -839,7 +840,7 @@ du deck, \`og:image\`). **Pas un grab manuel.**
 
   mkdirSync(logsDir(), { recursive: true });
   const outPath = path.join(logsDir(), "coverage.json");
-  writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, report);
 
   const mdPath = path.join(logsDir(), "coverage.md");
   writeFileSync(mdPath, formatCoverageMarkdown(report), "utf8");

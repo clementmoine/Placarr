@@ -4,7 +4,7 @@
  * Separate last-run stamp from Live extract (`last-run.json`) so foil sync
  * does not fake-fresh the paper catalogue, and vice versa.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packLogsDir } from "@/lib/packPaths";
@@ -18,6 +18,7 @@ import type {
 import { POKEMON_PACK_ID } from "@/providers/pokemon/paths";
 import { applyCorpusPromotePokemon } from "./applyCorpusPromotePokemon";
 import { listTcgdexLocalSets, tcgdexDbPath } from "./indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const PRINTS_LAST_RUN = "tcgdex-prints-last-run.json";
 
@@ -29,9 +30,9 @@ function printsLastSyncAt(): string | null {
   const file = printsLastRunPath();
   if (!existsSync(file)) return null;
   try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as {
+    const parsed = readJsonFile<{
       finishedAt?: string;
-    };
+    }>(file);
     return typeof parsed.finishedAt === "string" ? parsed.finishedAt : null;
   } catch {
     return null;

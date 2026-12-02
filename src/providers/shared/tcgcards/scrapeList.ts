@@ -15,13 +15,7 @@
  * Sequential, like every other scrape here: this host banned us for an evening
  * when a pass went parallel.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -38,6 +32,7 @@ import {
   type DbscardsSite,
 } from "./list";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Stop after this many consecutive pages yield nothing. */
 const EMPTY_STREAK_STOP = 2;
@@ -182,9 +177,7 @@ export async function scrapeDbscardsIndex(opts: {
       const st = statSync(file);
       const ageMs = Date.now() - st.mtimeMs;
       if (ageMs >= 0 && ageMs < maxAgeMs) {
-        const entries = JSON.parse(
-          readFileSync(file, "utf8"),
-        ) as DbscardsIndexEntry[];
+        const entries = readJsonFile<DbscardsIndexEntry[]>(file);
         if (Array.isArray(entries) && entries.length > 0) {
           return {
             lang,

@@ -71,6 +71,7 @@ import { promoteAndPurgeNarutoDig } from "@/providers/naruto/shared/promoteNarut
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { runWithConcurrency as mapPool } from "@/lib/async";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const ledger = readNarutoCarddassSyncedSource("ultrajeux-s5.json");
 
@@ -225,25 +226,17 @@ export async function scrapeFrilNarutoFaces(
   }
 
   const rows = frilInstallRows(all);
-  writeFileSync(
-    path.join(staging, "listings.json"),
-    `${JSON.stringify(
-      {
-        source: FRIL_ORIGIN,
-        queries,
-        maxPages,
-        capturedAt: new Date().toISOString(),
-        totals,
-        listed: all.length,
-        kept: rows.length,
-        rejected,
-        cards: rows,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "listings.json"), {
+    source: FRIL_ORIGIN,
+    queries,
+    maxPages,
+    capturedAt: new Date().toISOString(),
+    totals,
+    listed: all.length,
+    kept: rows.length,
+    rejected,
+    cards: rows,
+  });
   console.log(
     `── JA fril : ${all.length} annonces retenues, ${rows.length} ids distincts (${rejected.length} écartées)`,
   );
@@ -346,7 +339,7 @@ export function loadSurugaResolvedJaNames(
   );
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     if (!Array.isArray(raw)) return [];
     return surugaJaNamesFromResolvedRows(
       raw as Array<{ title?: string | null; printed?: string | null }>,
@@ -401,20 +394,13 @@ export async function scrapeSurugaCarddassCards(
       );
   let cards = foldSurugaCarddassListings(listings);
   if (opts.limit && opts.limit > 0) cards = cards.slice(0, opts.limit);
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: SURUGA_CARDDASS_SEARCH,
-        lang: SURUGA_CARDDASS_LANG,
-        capturedAt: new Date().toISOString(),
-        ingest: "faces",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: SURUGA_CARDDASS_SEARCH,
+    lang: SURUGA_CARDDASS_LANG,
+    capturedAt: new Date().toISOString(),
+    ingest: "faces",
+    cards,
+  });
   console.log(`── JA Suruga listing : ${cards.length} faces`);
 
   let ok = 0;
@@ -653,33 +639,24 @@ export function writeChitoroLedger(
   const dir = stagingDir(root);
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "identified.json");
-  writeFileSync(
-    file,
-    `${JSON.stringify(
-      {
-        source: COLLECTION,
-        observed: new Date().toISOString().slice(0, 10),
-        products: harvest.products,
-        counts: {
-          identified: harvest.identified.length,
-          byBothSignals: harvest.identified.filter((r) => r.by === "both")
-            .length,
-          byNameOnly: harvest.identified.filter((r) => r.by === "name").length,
-          byVolumeOnly: harvest.identified.filter((r) => r.by === "volume")
-            .length,
-          unresolved: harvest.unresolved.length,
-          notCards: harvest.notCards.length,
-          contradictions: harvest.contradictions.length,
-        },
-        identified: harvest.identified,
-        unresolved: harvest.unresolved,
-        notCards: harvest.notCards,
-        contradictions: harvest.contradictions,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(file, {
+    source: COLLECTION,
+    observed: new Date().toISOString().slice(0, 10),
+    products: harvest.products,
+    counts: {
+      identified: harvest.identified.length,
+      byBothSignals: harvest.identified.filter((r) => r.by === "both").length,
+      byNameOnly: harvest.identified.filter((r) => r.by === "name").length,
+      byVolumeOnly: harvest.identified.filter((r) => r.by === "volume").length,
+      unresolved: harvest.unresolved.length,
+      notCards: harvest.notCards.length,
+      contradictions: harvest.contradictions.length,
+    },
+    identified: harvest.identified,
+    unresolved: harvest.unresolved,
+    notCards: harvest.notCards,
+    contradictions: harvest.contradictions,
+  });
   return file;
 }
 
@@ -952,27 +929,19 @@ export async function scrapeAvalonNarutoFaces(
 
   let rows = avalonInstallRows(parseAvalonNarutoListing(html));
   if (opts.limit && opts.limit > 0) rows = rows.slice(0, opts.limit);
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: avalonListingUrl(),
-        origin: AVALON_ORIGIN,
-        lang: AVALON_LANG,
-        capturedAt: new Date().toISOString(),
-        ingest: "faces",
-        note: "Photos boutique 265×400 — titres JP exploitables, images en dernier recours.",
-        cards: rows.map((row) => ({
-          ...row,
-          product: avalonProductUrl(row.pid),
-          image: avalonFullImageUrl(row.pid),
-        })),
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: avalonListingUrl(),
+    origin: AVALON_ORIGIN,
+    lang: AVALON_LANG,
+    capturedAt: new Date().toISOString(),
+    ingest: "faces",
+    note: "Photos boutique 265×400 — titres JP exploitables, images en dernier recours.",
+    cards: rows.map((row) => ({
+      ...row,
+      product: avalonProductUrl(row.pid),
+      image: avalonFullImageUrl(row.pid),
+    })),
+  });
   console.log(`── JA avalon listing : ${rows.length} singles`);
   if (opts.stagingOnly) {
     return {
@@ -1077,7 +1046,7 @@ export function loadStorm3Ledger(packDir?: string): Storm3Card[] {
 function readStorm3LedgerFile(file: string): Storm3Card[] {
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter(
       (row): row is Storm3Card =>
@@ -1148,21 +1117,13 @@ export async function scrapeNarutoStorm3Cards(
   console.log(`── Storm 3 listing : ${cards.length} singles`);
 
   mkdirSync(path.join(staging, "pages"), { recursive: true });
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: `${ORIGIN}${STORM3_LISTING_PATH}`,
-        set: STORM3_SET,
-        lang: STORM3_LANG,
-        capturedAt: new Date().toISOString(),
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: `${ORIGIN}${STORM3_LISTING_PATH}`,
+    set: STORM3_SET,
+    lang: STORM3_LANG,
+    capturedAt: new Date().toISOString(),
+    cards,
+  });
 
   if (options.cdxOnly) return;
 

@@ -9,7 +9,7 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { flareSolverrRequestGet } from "@/lib/http/flareSolverr";
@@ -28,6 +28,7 @@ import {
   type NarutocardjpFaceHit,
 } from "./parse";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const NARUTOCARDJP_SOURCE = "narutocardjp";
 
@@ -177,20 +178,12 @@ export async function harvestNarutocardjpFaces(opts: {
   }
 
   const out = narutocardjpLedgerPath(opts.packId, opts.line);
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(
-    out,
-    `${JSON.stringify(
-      {
-        source: NARUTOCARDJP_ORIGIN,
-        line: opts.line,
-        observed: new Date().toISOString(),
-        faces: all,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(out, {
+    source: NARUTOCARDJP_ORIGIN,
+    line: opts.line,
+    observed: new Date().toISOString(),
+    faces: all,
+  });
   return { hits: all.length, path: out };
 }
 
@@ -201,9 +194,9 @@ export function loadNarutocardjpLedger(
   const p = narutocardjpLedgerPath(packId, line);
   if (!existsSync(p)) return [];
   try {
-    const json = JSON.parse(readFileSync(p, "utf8")) as {
+    const json = readJsonFile<{
       faces?: NarutocardjpFaceHit[];
-    };
+    }>(p);
     return json.faces ?? [];
   } catch {
     return [];

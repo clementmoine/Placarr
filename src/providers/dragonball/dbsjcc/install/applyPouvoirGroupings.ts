@@ -7,10 +7,8 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 
@@ -24,6 +22,7 @@ import { dbsJccDbzcollectionPouvoirsPath } from "../harvest/dbzcollectionPouvoir
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import { dbsjccPrintKey, splitDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type ApplyPouvoirGroupingsReport = {
   considered: number;
@@ -36,9 +35,9 @@ export type ApplyPouvoirGroupingsReport = {
 function loadPouvoirs(): DbzcollectionPouvoirRow[] {
   const p = dbsJccDbzcollectionPouvoirsPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     pouvoirs?: DbzcollectionPouvoirRow[];
-  };
+  }>(p);
   return raw.pouvoirs ?? [];
 }
 
@@ -157,9 +156,9 @@ function appendAliases(
   let aliases: Record<string, string> = {};
   if (existsSync(aliasPath)) {
     try {
-      const raw = JSON.parse(readFileSync(aliasPath, "utf8")) as {
+      const raw = readJsonFile<{
         aliases?: Record<string, string>;
-      };
+      }>(aliasPath);
       aliases = { ...(raw.aliases ?? {}) };
     } catch {
       aliases = {};
@@ -174,19 +173,11 @@ function appendAliases(
     }
   }
   if (added === 0) return 0;
-  writeFileSync(
-    aliasPath,
-    `${JSON.stringify(
-      {
-        version: 1,
-        observed: new Date().toISOString().slice(0, 10),
-        aliases,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(aliasPath, {
+    version: 1,
+    observed: new Date().toISOString().slice(0, 10),
+    aliases,
+  });
   return added;
 }
 

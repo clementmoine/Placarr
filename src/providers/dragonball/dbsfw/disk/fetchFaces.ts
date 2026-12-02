@@ -17,7 +17,6 @@
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   renameSync,
   writeFileSync,
@@ -61,6 +60,7 @@ import {
   type DbsFwAssetRow,
 } from "../indexStore";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 /** Sixty, as for Masters: this host tarpits, and a short budget silently loses. */
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_FACE_BYTES = 2 * 1024 * 1024;
@@ -112,9 +112,9 @@ function fwIndex(lang: string): DbscardsIndex {
   let index: DbscardsIndex;
   try {
     index = buildDbscardsIndex(
-      JSON.parse(
-        readFileSync(dbscardsIndexPath(DBS_FW_PACK_ID, key), "utf8"),
-      ) as DbscardsIndexEntry[],
+      readJsonFile<DbscardsIndexEntry[]>(
+        dbscardsIndexPath(DBS_FW_PACK_ID, key),
+      ),
     );
   } catch {
     index = new Map();

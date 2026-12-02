@@ -4,12 +4,13 @@
  * Written during gap-fill; checklist promo labels prefer these names when the
  * official Companion has no promo series (P1, DIS, Coconut…).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { dataRoot } from "@/lib/runtimeData";
 
 import type { LorcastSet } from "./catalogue";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type LorcastSetsLedger = {
   version: 1;
@@ -29,9 +30,7 @@ export function readLorcastSetsLedger(
     return { version: 1, updatedAt: new Date(0).toISOString(), byCode: {} };
   }
   try {
-    const raw = JSON.parse(
-      readFileSync(ledgerPath, "utf8"),
-    ) as Partial<LorcastSetsLedger>;
+    const raw = readJsonFile<Partial<LorcastSetsLedger>>(ledgerPath);
     if (raw?.version !== 1 || !raw.byCode || typeof raw.byCode !== "object") {
       return { version: 1, updatedAt: new Date(0).toISOString(), byCode: {} };
     }
@@ -78,8 +77,7 @@ export function writeLorcastSetsLedger(
     updatedAt: new Date().toISOString(),
     byCode,
   };
-  mkdirSync(path.dirname(ledgerPath), { recursive: true });
-  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(ledgerPath, ledger);
   return ledger;
 }
 

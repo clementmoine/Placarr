@@ -19,6 +19,7 @@ import {
   narutoMythosCuratedDir,
   narutoMythosSourcePath,
 } from "./pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const LEDGER_FILE = "lorenzone-products.json";
 
@@ -52,9 +53,7 @@ export function lorenzoneProductsPath(): string {
 }
 
 export function readLorenzoneProductsLedger(): LorenzoneProductsLedger {
-  return JSON.parse(
-    readFileSync(lorenzoneProductsPath(), "utf8"),
-  ) as LorenzoneProductsLedger;
+  return readJsonFile<LorenzoneProductsLedger>(lorenzoneProductsPath());
 }
 
 function artPath(slug: string, lang: string): string {

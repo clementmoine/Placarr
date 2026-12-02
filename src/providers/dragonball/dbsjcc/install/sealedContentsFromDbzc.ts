@@ -3,7 +3,7 @@
  * (canal Autres infos) → overlay sous `data/<pack>/curated/products-contents.json`.
  * La graine git `providers/.../curated/products-contents.json` n'est pas écrite.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import type { SealedPrintLink } from "@/providers/shared/sealedProducts/indexFormat";
@@ -27,6 +27,7 @@ import {
   dbsjccStarterIncludesDetecteur,
 } from "../printKey";
 import { resolveDbsjccPrintKeyAlias } from "../printKeyAliases";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const DETECTEUR_LINK: SealedPrintLink = {
   name: "Détecteur",
@@ -229,9 +230,7 @@ export function writeSealedContentsFromDbzc(): BuildSealedContentsReport {
   if (!existsSync(seedPath)) {
     throw new Error(`missing products-contents seed: ${seedPath}`);
   }
-  const seed = JSON.parse(
-    readFileSync(seedPath, "utf8"),
-  ) as CuratedSealedContentsFile;
+  const seed = readJsonFile<CuratedSealedContentsFile>(seedPath);
   const { skus, report } = buildSealedContentsFromDbzcLedger();
   const next: CuratedSealedContentsFile = {
     ...seed,

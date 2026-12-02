@@ -3,13 +3,7 @@
  * Sync catalogue (zips téléchargés seulement s'ils ont changé) ; le scan ne
  * fait qu'ouvrir l'index, jamais de téléchargement.
  */
-import {
-  existsSync,
-  mkdirSync,
-  promises as fs,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -33,6 +27,7 @@ import { readZipText } from "@/providers/shared/zipArchive";
 import { searchableText } from "@/lib/text/fold";
 import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { packCacheDir } from "@/lib/packPaths";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 export const GAMETDB_INDEX_SCHEMA_VERSION = "1";
 
 /** Bases publiées par GameTDB : fichier, dossier d'images, plateforme. */
@@ -184,7 +179,7 @@ type BuildMeta = { schemaVersion: string; zipsFp: string; builtAt: string };
 function readBuildMeta(): BuildMeta | null {
   try {
     if (!existsSync(buildMetaPath())) return null;
-    return JSON.parse(readFileSync(buildMetaPath(), "utf8")) as BuildMeta;
+    return readJsonFile<BuildMeta>(buildMetaPath());
   } catch {
     return null;
   }
@@ -265,18 +260,11 @@ export async function buildGameTdbIndex(options?: {
 
   index.close();
   replaceSqliteLiveFile(live, building);
-  writeFileSync(
-    buildMetaPath(),
-    `${JSON.stringify(
-      {
-        schemaVersion: GAMETDB_INDEX_SCHEMA_VERSION,
-        zipsFp,
-        builtAt: new Date().toISOString(),
-      } satisfies BuildMeta,
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(buildMetaPath(), {
+    schemaVersion: GAMETDB_INDEX_SCHEMA_VERSION,
+    zipsFp,
+    builtAt: new Date().toISOString(),
+  } satisfies BuildMeta);
   console.info(`[GameTDB] Index prêt (${total} jeux, ${zips.length} bases)`);
   return index.adopt(live);
 }

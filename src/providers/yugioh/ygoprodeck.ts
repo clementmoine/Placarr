@@ -43,6 +43,7 @@ import {
   parseYugiohPrintedCode,
   yugiohPrintKey,
 } from "./printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const YGOPRODECK_CARDINFO =
   "https://db.ygoprodeck.com/api/v7/cardinfo.php";
@@ -286,7 +287,7 @@ export function loadYgoprodeckLedger(): YgoprodeckLedger | null {
   for (const p of [ygoprodeckLedgerPath(), legacyYgoprodeckLedgerPath()]) {
     if (!existsSync(p)) continue;
     try {
-      const ledger = JSON.parse(readFileSync(p, "utf8")) as YgoprodeckLedger;
+      const ledger = readJsonFile<YgoprodeckLedger>(p);
       if (p === legacyYgoprodeckLedgerPath()) {
         mkdirSync(path.dirname(ygoprodeckLedgerPath()), { recursive: true });
         writeFileSync(

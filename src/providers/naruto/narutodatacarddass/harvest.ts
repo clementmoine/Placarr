@@ -60,6 +60,7 @@ import {
 } from "./printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── Chitoroshop Shopify crawl ─────────────────────────────────────────────
 
@@ -183,7 +184,7 @@ export function writeChitoroshopLedger(
   ledger: ChitoroshopLedger,
   outPath = narutoDataCarddassSyncedSourcePath("chitoroshop.json"),
 ): string {
-  writeFileSync(outPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, ledger);
   return outPath;
 }
 
@@ -225,7 +226,7 @@ export function naoYoshiSeesaaLedgerPath(): string {
 export function readNaoYoshiSeesaaLedger(): NaoYoshiSeesaaLedger | null {
   const p = naoYoshiSeesaaLedgerPath();
   if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8")) as NaoYoshiSeesaaLedger;
+  return readJsonFile<NaoYoshiSeesaaLedger>(p);
 }
 
 async function fetchArticleBytes(url: string): Promise<Buffer | null> {
@@ -300,11 +301,7 @@ export async function harvestNaoYoshiSeesaa(
       a.printed.localeCompare(b.printed),
     ),
   };
-  writeFileSync(
-    naoYoshiSeesaaLedgerPath(),
-    JSON.stringify(ledger, null, 2) + "\n",
-    "utf8",
-  );
+  writeJsonFile(naoYoshiSeesaaLedgerPath(), ledger);
   return ledger;
 }
 
@@ -397,11 +394,7 @@ export function applyNaoYoshiSeesaaToChecklist(
     naoYoshiAppliedAt: new Date().toISOString(),
     naoYoshiSource: ledger.source,
   };
-  writeFileSync(
-    dataCarddassChecklistPath(),
-    JSON.stringify(out, null, 2) + "\n",
-    "utf8",
-  );
+  writeJsonFile(dataCarddassChecklistPath(), out);
   return report;
 }
 
@@ -457,11 +450,10 @@ export function applyMojibakeRepairToChecklist(
   };
   if (opts.dryRun) return report;
 
-  writeFileSync(
-    dataCarddassChecklistPath(),
-    JSON.stringify({ ...checklist, cards: nextCards }, null, 2) + "\n",
-    "utf8",
-  );
+  writeJsonFile(dataCarddassChecklistPath(), {
+    ...checklist,
+    cards: nextCards,
+  });
   return report;
 }
 
@@ -634,14 +626,14 @@ export function assembleOfficialDataCarddassChecklist(opts?: {
   if (existsSync(surugaScanGl411Path)) {
     sources.push("suruga-scan-gl411.json");
     try {
-      const scan = JSON.parse(
-        readFileSync(surugaScanGl411Path, "utf8"),
-      ) as Array<{
-        id: string;
-        h1: string;
-        isNaruto: boolean;
-        status: number;
-      }>;
+      const scan = readJsonFile<
+        Array<{
+          id: string;
+          h1: string;
+          isNaruto: boolean;
+          status: number;
+        }>
+      >(surugaScanGl411Path);
       for (const item of scan) {
         if (!item.isNaruto || item.status !== 200) continue;
         const printed = parseSurugaDataCarddassPrintedFromTitle(item.h1);
@@ -720,10 +712,10 @@ function readPreviousChecklist(outPath: string): {
   // (Wayback indisponible) ne retire pas ses fiches.
   if (!existsSync(outPath)) return null;
   try {
-    return JSON.parse(readFileSync(outPath, "utf8")) as {
+    return readJsonFile<{
       cards?: DataCarddassChecklistCard[];
       sources?: string[];
-    };
+    }>(outPath);
   } catch {
     return null;
   }
@@ -739,9 +731,9 @@ export function writeOfficialDataCarddassChecklist(opts?: {
   const ebayPath =
     opts?.ebaySeedPath ?? narutoDataCarddassSourcePath("ebay.json");
   if (existsSync(ebayPath)) {
-    const ebay = JSON.parse(readFileSync(ebayPath, "utf8")) as {
+    const ebay = readJsonFile<{
       faces?: Array<{ printedRef: string; title?: string }>;
-    };
+    }>(ebayPath);
     ebaySeed = (ebay.faces ?? [])
       .map((face): DataCarddassChecklistCard | null => {
         const printed = normalizeOfficialPrinted(face.printedRef);
@@ -817,7 +809,7 @@ export function writeOfficialDataCarddassChecklist(opts?: {
       "ultimate-ninja-mission-physical",
     ],
   };
-  writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, payload);
   return { ...assembled, outPath };
 }
 

@@ -1,14 +1,3 @@
-/**
- * Harvest Leclerc checklists behind Cloudflare via FlareSolverr (`FLARESOLVERR_URL`).
- *
- * - TCDB: works end-to-end (CF challenge).
- * - Coleka: plain listing / `?p=N` often CF-cache HIT. `?nbpp=240` is always
- *   uncached → Turnstile « Vérification » that FlareSolverr does not complete
- *   (same pattern as Naruto Coleka Storm3). Prefer plain pages, not nbpp.
- *
- * Usage: `FLARESOLVERR_URL=http://127.0.0.1:8191 pnpm exec tsx src/providers/leclerc/harvestViaFlare.ts`
- */
-import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -16,6 +5,7 @@ import { isChallengePage } from "@/lib/http/challengeSolver";
 import { httpGet } from "@/lib/http/httpClient";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type HarvestedCard = {
   number: string;
@@ -230,7 +220,7 @@ async function main(): Promise<void> {
   }
 
   const dest = path.join("/tmp", "leclerc-flare-harvest.json");
-  writeFileSync(dest, `${JSON.stringify(out, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, out);
   console.log(`── wrote ${dest}`);
 }
 

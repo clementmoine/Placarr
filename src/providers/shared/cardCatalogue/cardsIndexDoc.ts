@@ -4,7 +4,7 @@
  * Used where sidecar fields still live on the CardsIndex shape (Kayou
  * lenticular / landscape / artW×H). Identity browse does **not** use this.
  */
-import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import { existsSync, unlinkSync } from "node:fs";
 
 import {
   emptyCardsIndex,
@@ -16,6 +16,7 @@ import {
   readPackDocument,
   writePackDocument,
 } from "@/providers/shared/sealedProducts/productsSqlite";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const CARDS_INDEX_DOC_KEY = "cards-index";
 
@@ -27,7 +28,7 @@ export function loadCardsIndexDoc(packId: string): CardsIndexV1 | null {
   const disk = packCardsIndexPath(packId);
   if (!existsSync(disk)) return null;
   try {
-    const raw: unknown = JSON.parse(readFileSync(disk, "utf8"));
+    const raw: unknown = readJsonFile(disk);
     if (!isCardsIndexV1(raw)) return null;
     writePackDocument(packId, CARDS_INDEX_DOC_KEY, raw);
     try {

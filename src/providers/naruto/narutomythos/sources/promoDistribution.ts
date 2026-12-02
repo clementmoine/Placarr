@@ -4,7 +4,7 @@
  * Curated research (Kana manga insert, official tweet) — not invented shelf
  * copy. Attached to printKey so Sync / enrich can densify items.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
@@ -20,6 +20,7 @@ import {
   narutoMythosCuratedDir,
 } from "../pack";
 import { mythosOfficialEventFacts } from "./officialEvents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const VV2_PROMO_PRINT_KEY = "mythos:ks1promo-0133-vv2";
 export const VV2_PROMO_DIG_FILE = "kana-boruto-tbv6-vv2-promo.json";
@@ -71,9 +72,7 @@ export function mythosPromoDigPath(): string {
 export function loadMythosPromoDistributionDig(): MythosPromoDistributionDig | null {
   if (digCache !== undefined) return digCache;
   try {
-    const raw = JSON.parse(
-      readFileSync(mythosPromoDigPath(), "utf8"),
-    ) as MythosPromoDistributionDig;
+    const raw = readJsonFile<MythosPromoDistributionDig>(mythosPromoDigPath());
     digCache =
       raw?.kind === "research-dig" &&
       raw.verdict === "confirmed" &&

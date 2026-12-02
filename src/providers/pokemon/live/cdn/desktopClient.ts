@@ -16,11 +16,9 @@ import {
   createWriteStream,
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   renameSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import type { Readable } from "node:stream";
@@ -34,6 +32,7 @@ import type {
   ProviderClientOpts,
   ProviderClientOutcome,
 } from "@/types/providerModule";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const execFileAsync = promisify(execFile);
 
@@ -110,9 +109,7 @@ export function readDesktopClientMeta(
   packId: string,
 ): DesktopClientMeta | null {
   try {
-    const parsed = JSON.parse(
-      readFileSync(metaPath(packId), "utf8"),
-    ) as DesktopClientMeta;
+    const parsed = readJsonFile<DesktopClientMeta>(metaPath(packId));
     return typeof parsed?.md5 === "string" ? parsed : null;
   } catch {
     return null;
@@ -121,7 +118,7 @@ export function readDesktopClientMeta(
 
 function writeDesktopClientMeta(packId: string, meta: DesktopClientMeta): void {
   mkdirSync(packLogsDir(packId), { recursive: true });
-  writeFileSync(metaPath(packId), `${JSON.stringify(meta, null, 2)}\n`, "utf8");
+  writeJsonFile(metaPath(packId), meta);
 }
 
 async function md5OfFile(file: string): Promise<string> {

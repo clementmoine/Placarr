@@ -27,6 +27,7 @@ import {
   textureStemsFromRecipes,
   type LorcanaWebRecipesFile,
 } from "@/providers/lorcana/lorcanatcg/pipeline/webRecipes";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const VIEWER_BASE = "https://cards.disneylorcana.com";
 const VIEWER_LOCALE = "fr-FR";
@@ -204,11 +205,7 @@ function writeRecipesJson(dest: string, recipes: LorcanaWebRecipesFile): void {
       Object.entries(recipes.varnishMap).sort(([a], [b]) => a.localeCompare(b)),
     ),
   };
-  fs.writeFileSync(
-    path.join(dest, "recipes.json"),
-    `${JSON.stringify(ordered, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(dest, "recipes.json"), ordered);
 }
 
 function writeSourceJson(

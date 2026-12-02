@@ -12,8 +12,7 @@ try {
   console.warn("(.env not loaded)");
 }
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { existsSync } from "node:fs";
 
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { CATALOGUE_PACK_IDS } from "@/lib/admin/cataloguePacks";
@@ -30,6 +29,7 @@ import {
   loadProductsIndexFromSqlite,
   writeProductsIndexToSqlite,
 } from "@/providers/shared/sealedProducts/productsSqlite";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 function packHasSealedIndex(packId: string): boolean {
   return (
@@ -57,7 +57,7 @@ function loadRawSealedIndex(packId: string): ProductsIndexV1 {
   let fromJson: ProductsIndexV1 | null = null;
   if (existsSync(jsonPath)) {
     try {
-      const raw: unknown = JSON.parse(readFileSync(jsonPath, "utf8"));
+      const raw: unknown = readJsonFile(jsonPath);
       fromJson = isProductsIndexV1(raw) ? raw : null;
     } catch {
       fromJson = null;
@@ -113,8 +113,7 @@ function refreshPackPrices(packId: string): {
     products,
   };
   const jsonPath = packProductsIndexPath(packId);
-  mkdirSync(path.dirname(jsonPath), { recursive: true });
-  writeFileSync(jsonPath, `${JSON.stringify(index, null, 2)}\n`, "utf8");
+  writeJsonFile(jsonPath, index);
   try {
     writeProductsIndexToSqlite(packId, index);
   } catch (err) {

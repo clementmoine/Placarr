@@ -11,6 +11,7 @@ import {
   parseAssetManifestEntries,
 } from "@/lib/unity/assetManifest";
 import { parseMaterialManifests } from "@/lib/unity/materialManifest";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtureUnityFs = path.join(
@@ -58,7 +59,7 @@ describe("unity AssetManifest (Node)", () => {
     if (!existsSync(fixtureUnityFs) || !existsSync(fixtureGolden)) {
       return;
     }
-    const golden = JSON.parse(readFileSync(fixtureGolden, "utf8")) as {
+    const golden = readJsonFile<{
       assetCount: number;
       first: {
         name: string;
@@ -68,7 +69,7 @@ describe("unity AssetManifest (Node)", () => {
       };
       sampleNames: string[];
       sampleCrc: Record<string, number>;
-    };
+    }>(fixtureGolden);
     const entries = parseAssetManifestEntries(readFileSync(fixtureUnityFs));
     expect(entries.length).toBe(golden.assetCount);
     expect(entries[0]).toEqual(golden.first);

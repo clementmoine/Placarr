@@ -2,7 +2,7 @@
  * Compare les titres FR du catalogue local aux ledgers attestés
  * (carddass.fr Wayback, dbzcollection Nom, Hatatoy JA / Chitoroshop EN).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { DatabaseSync } from "node:sqlite";
 
@@ -18,6 +18,7 @@ import {
   formatDbsjccReference,
 } from "../printKey";
 import { foldMarks } from "@/lib/text/fold";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type TitleAuditRow = {
   printKey: string;
@@ -41,7 +42,7 @@ function norm(s: string): string {
 function readJson<T>(file: string): T | null {
   if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(file, "utf8")) as T;
+    return readJsonFile<T>(file);
   } catch {
     return null;
   }

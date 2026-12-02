@@ -5,7 +5,7 @@
  * JA-only cards (e.g. D-584) mint a new print when setHint is known.
  * Faces always land under lang=`ja` — never borrow FR art.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { packCardDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
@@ -24,13 +24,14 @@ import { DBS_JCC_PACK_ID } from "../pack";
 import { dbsjccPrintKey } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
 import { candidatesForNumber } from "@/providers/dragonball/dbsjcc/install/numberCandidates";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function loadFaces(): ChitoroshopFaceRow[] {
   const p = dbsJccChitoroshopLedgerPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     faces?: ChitoroshopFaceRow[];
-  };
+  }>(p);
   return (raw.faces ?? []).filter((row) => row.ingest !== false);
 }
 

@@ -37,6 +37,7 @@ import {
 } from "../parseNarutoNindo";
 import { narutoCardgameSyncedSourcePath } from "../syncedSources";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const STAGING_FOLDER = "nindodb";
 const ART_NAME = "art.nindodb.webp";
@@ -124,22 +125,14 @@ export async function harvestNarutoNindo(
     }
 
     summary[locale] = { listed: slugs.length, details, fetched };
-    writeFileSync(
-      path.join(dir, "meta.json"),
-      `${JSON.stringify(
-        {
-          harvestedAt: new Date().toISOString(),
-          locale,
-          listed: slugs.length,
-          details,
-          fetched,
-          url: narutoNindoListingUrl(locale),
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
-    );
+    writeJsonFile(path.join(dir, "meta.json"), {
+      harvestedAt: new Date().toISOString(),
+      locale,
+      listed: slugs.length,
+      details,
+      fetched,
+      url: narutoNindoListingUrl(locale),
+    });
   }
 
   return { staging: root, locales: summary };
@@ -193,9 +186,9 @@ function loadNindoFaceOverrides(): Record<string, NarutoNindoFaceOverride> {
     "nindodb-face-overrides.json",
   );
   if (!existsSync(file)) return {};
-  const raw = JSON.parse(readFileSync(file, "utf8")) as {
+  const raw = readJsonFile<{
     faces?: Record<string, NarutoNindoFaceOverride>;
-  };
+  }>(file);
   return raw.faces ?? {};
 }
 
@@ -349,22 +342,13 @@ export async function installNarutoNindo(
   const pruned = pruneMisreadKakashiK039(index);
 
   const ledgerPath = narutoCardgameSyncedSourcePath("nindodb-cards.json");
-  mkdirSync(path.dirname(ledgerPath), { recursive: true });
-  writeFileSync(
-    ledgerPath,
-    `${JSON.stringify(
-      {
-        sourceId: "nindodb",
-        harvestedAt: new Date().toISOString(),
-        url: narutoNindoListingUrl("fr"),
-        cards: ledgerCards.length,
-        rows: ledgerCards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(ledgerPath, {
+    sourceId: "nindodb",
+    harvestedAt: new Date().toISOString(),
+    url: narutoNindoListingUrl("fr"),
+    cards: ledgerCards.length,
+    rows: ledgerCards,
+  });
 
   return { prints, titles, faces, skipped, pruned, ledgerPath };
 }

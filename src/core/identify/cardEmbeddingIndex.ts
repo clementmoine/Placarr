@@ -44,6 +44,7 @@ import { encodeFloat16Matrix } from "@/lib/shared/float16";
 import { runWithConcurrency as mapPool } from "@/lib/async";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 export type {
   CardEmbeddingIndexEntry,
   CardEmbeddingIndexEntryWire,
@@ -127,12 +128,11 @@ export function loadCardEmbeddingIndex(packId: string): LoadedIndex | null {
     const cached = indexCache.get(packId);
     if (cached && cached.mtimeMs === mtimeMs) return cached;
 
-    const raw = JSON.parse(readFileSync(metaPath, "utf8")) as Omit<
-      CardEmbeddingIndexMeta,
-      "entries"
-    > & {
-      entries: (CardEmbeddingIndexEntry | CardEmbeddingIndexEntryWire)[];
-    };
+    const raw = readJsonFile<
+      Omit<CardEmbeddingIndexMeta, "entries"> & {
+        entries: (CardEmbeddingIndexEntry | CardEmbeddingIndexEntryWire)[];
+      }
+    >(metaPath);
     if (
       raw?.version !== 1 ||
       raw.model !== CARD_EMBED_MODEL ||

@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { createCardFaceChoice } from "./cardFaces";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("areaDecidesBelow", () => {
   /*
@@ -226,9 +227,7 @@ describe("recordFaceDecision", () => {
       const dir = mkdtempSync(path.join(tmpdir(), "face-decision-"));
       choice.recordFaceDecision(dir, "art", "art.a.jpg");
       choice.recordFaceDecision(dir, "art", "art.b.jpg");
-      expect(
-        JSON.parse(readFileSync(path.join(dir, "face.json"), "utf8")),
-      ).toEqual({
+      expect(readJsonFile(path.join(dir, "face.json"))).toEqual({
         art: "art.b.jpg",
       });
     });

@@ -12,14 +12,7 @@
  * Durable store: ``catalog.sqlite`` ``pack_documents`` key ``tcgdex-set-logos``
  * (staging JSON is legacy fallback, purged on write).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, statSync, unlinkSync } from "node:fs";
 import path from "node:path";
 
 import { runWithConcurrency } from "@/lib/async";
@@ -34,6 +27,7 @@ import { digitalOnlySetIds } from "./digitalOnly";
 import { canonicalTcgdexSetId, tcgdexApiSetId } from "./localSetIds";
 import { pokecardexAliasCodeForSet } from "./scrape/pokecardex/seriesCodes";
 import { foldDiacritics } from "@/lib/text/fold";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const API_BASE = "https://api.tcgdex.net/v2";
 
@@ -120,8 +114,7 @@ export function persistTcgdexSetLogoIndex(
   opts?: { dest?: string; dbPath?: string },
 ): void {
   if (opts?.dest) {
-    mkdirSync(path.dirname(opts.dest), { recursive: true });
-    writeFileSync(opts.dest, `${JSON.stringify(index, null, 2)}\n`, "utf8");
+    writeJsonFile(opts.dest, index);
     let mtimeMs = 0;
     try {
       mtimeMs = statSync(opts.dest).mtimeMs;
@@ -193,7 +186,7 @@ function normalizeIndex(index: TcgdexSetLogoIndex): TcgdexSetLogoIndex {
 function readIndexFile(file: string): TcgdexSetLogoIndex | null {
   if (!existsSync(file)) return null;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    const parsed: unknown = readJsonFile(file);
     return isValidIndex(parsed) ? normalizeIndex(parsed) : null;
   } catch {
     return null;

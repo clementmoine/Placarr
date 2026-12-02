@@ -15,6 +15,7 @@ import { packMaterialSheetsPath } from "@/lib/packPaths";
 
 import { aceFoilNormalLatticeOffset } from "./lightDirection";
 import { alignFragmentVaryings } from "./renderer";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SHADERS_DIR = path.join(
   process.cwd(),
@@ -121,10 +122,10 @@ describe("Live HoloFoil tilt drivers", () => {
   it.skipIf(!hasDump)(
     "SDL≥1 leaves cannot rely on light lean alone (TBN required; camera rest-fixed)",
     () => {
-      const sheets = JSON.parse(readFileSync(SHEETS_PATH, "utf8")) as Record<
-        string,
-        { floats?: Record<string, number> }
-      >;
+      const sheets =
+        readJsonFile<Record<string, { floats?: Record<string, number> }>>(
+          SHEETS_PATH,
+        );
       const risky: string[] = [];
       for (const name of readdirSync(SHADERS_DIR)) {
         if (!name.endsWith(".frag")) continue;

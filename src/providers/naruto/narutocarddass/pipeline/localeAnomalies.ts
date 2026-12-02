@@ -11,6 +11,7 @@ import { isNarutoJapaneseVolumeSet, NARUTO_PACK_ID } from "../identity";
 import { loadNarutoCardsIndexFromSqlite } from "../indexStore";
 import { isColekaPlaceholderName } from "./index";
 import { buildNarutoCompleteness, type NarutoCompleteness } from "./coverage";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const LOCALES = ["fr", "en", "ja", "it"] as const;
 type Locale = (typeof LOCALES)[number];
@@ -267,10 +268,7 @@ export function writeLocaleAnomalyReport(opts?: {
   const report = buildLocaleAnomalyReport(index);
   const logsDir = path.join(packRoot, "logs");
   mkdirSync(logsDir, { recursive: true });
-  writeFileSync(
-    path.join(logsDir, "locale-anomalies.json"),
-    `${JSON.stringify(report, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(logsDir, "locale-anomalies.json"), report);
   writeFileSync(
     path.join(logsDir, "locale-anomalies.md"),
     renderLocaleAnomaliesMarkdown(report),

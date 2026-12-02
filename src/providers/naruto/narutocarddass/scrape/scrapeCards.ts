@@ -119,6 +119,7 @@ import { relocateFansetCollectors } from "../sources/relocateFansetCollectors";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 
 import { runWithConcurrency } from "@/lib/async";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 const CDX_URL =
   "https://web.archive.org/cdx/search/cdx?url=www.carddass.fr/naruto/images/*&output=json&fl=timestamp,original,mimetype,statuscode&filter=statuscode:200&collapse=urlkey&limit=20000";
 
@@ -433,7 +434,7 @@ export function cdxSweepFromHitsLog(raw: unknown): CdxSweep | null {
 export function readCdxHitsLog(filePath: string): CdxSweep | null {
   if (!fs.existsSync(filePath)) return null;
   try {
-    return cdxSweepFromHitsLog(JSON.parse(fs.readFileSync(filePath, "utf8")));
+    return cdxSweepFromHitsLog(readJsonFile(filePath));
   } catch {
     return null;
   }
@@ -1569,29 +1570,22 @@ export async function scrapeNarutoCards(
   }
 
   if (sweep.source !== "cache" && sweep.source !== "unavailable") {
-    fs.writeFileSync(
-      hitsLog,
-      `${JSON.stringify(
-        {
-          cards: hits.map((h) => ({
-            printKey: h.parsed.printKey,
-            original: h.original,
-            timestamp: h.timestamp,
-            role: h.parsed.role,
-          })),
-          site: siteHits.map((h) => ({
-            relPath: h.relPath,
-            original: h.original,
-            timestamp: h.timestamp,
-            kind: h.kind,
-          })),
-          cdxRows: sweep.cdxRows,
-          imageRows: sweep.imageRows,
-        },
-        null,
-        2,
-      )}\n`,
-    );
+    writeJsonFile(hitsLog, {
+      cards: hits.map((h) => ({
+        printKey: h.parsed.printKey,
+        original: h.original,
+        timestamp: h.timestamp,
+        role: h.parsed.role,
+      })),
+      site: siteHits.map((h) => ({
+        relPath: h.relPath,
+        original: h.original,
+        timestamp: h.timestamp,
+        kind: h.kind,
+      })),
+      cdxRows: sweep.cdxRows,
+      imageRows: sweep.imageRows,
+    });
   }
 
   if (options.cdxOnly) {
@@ -1945,9 +1939,9 @@ export async function scrapeNarutoCards(
     dbPath,
     cardsDir,
   };
-  fs.writeFileSync(
-    path.join(logsDir, "last-run.json"),
-    `${JSON.stringify({ ...summary, at: new Date().toISOString() }, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(logsDir, "last-run.json"), {
+    ...summary,
+    at: new Date().toISOString(),
+  });
   console.log(JSON.stringify(summary, null, 2));
 }

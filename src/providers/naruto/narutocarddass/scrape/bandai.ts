@@ -3,6 +3,7 @@
  */
 
 import fs from "node:fs";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 import path from "node:path";
 import { dataRoot } from "@/lib/runtimeData";
 import { NARUTO_PACK_ID } from "../indexStore";
@@ -16,7 +17,6 @@ import {
   downloadMirrorHits,
   fetchCdxRows,
   stagingRelFromUrl,
-  writeJson,
   type MirrorHit,
 } from "../sources/titles";
 
@@ -213,8 +213,8 @@ export async function scrapeNarutoEnCards(
       mimetype: h.mimetype,
     })),
   };
-  writeJson(path.join(stagingDir, "cdx.json"), inventory);
-  writeJson(path.join(logsDir, "cdx-hits-en.json"), {
+  writeJsonFile(path.join(stagingDir, "cdx.json"), inventory);
+  writeJsonFile(path.join(logsDir, "cdx-hits-en.json"), {
     source: inventory.source,
     layout: inventory.layout,
     note: inventory.note,
@@ -265,7 +265,7 @@ export async function scrapeNarutoEnCards(
     bySet: sweep.bySet,
     stagingDir,
   };
-  writeJson(path.join(logsDir, "last-run-en.json"), {
+  writeJsonFile(path.join(logsDir, "last-run-en.json"), {
     ...summary,
     at: new Date().toISOString(),
   });
@@ -457,8 +457,8 @@ export async function scrapeNarutoJpCards(
       mimetype: h.mimetype,
     })),
   };
-  writeJson(path.join(stagingDir, "cdx.json"), inventory);
-  writeJson(path.join(logsDir, "cdx-hits-ja.json"), {
+  writeJsonFile(path.join(stagingDir, "cdx.json"), inventory);
+  writeJsonFile(path.join(logsDir, "cdx-hits-ja.json"), {
     source: inventory.source,
     layout: inventory.layout,
     note: inventory.note,
@@ -506,7 +506,7 @@ export async function scrapeNarutoJpCards(
     byHost: sweep.byHost,
     stagingDir,
   };
-  writeJson(path.join(logsDir, "last-run-ja.json"), {
+  writeJsonFile(path.join(logsDir, "last-run-ja.json"), {
     ...summary,
     at: new Date().toISOString(),
   });

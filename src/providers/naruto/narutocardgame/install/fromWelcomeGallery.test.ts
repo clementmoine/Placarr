@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
@@ -8,15 +8,13 @@ import { packCardDir } from "@/lib/packPaths";
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import { narutoCardgameSourcePath } from "../syncedSources";
 import { installNarutoCardgameWelcomeGallery } from "./fromWelcomeGallery";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("naruto cardgame welcome gallery", () => {
   it("ships a curated ledger of 12 SAMPLE characters", () => {
-    const ledger = JSON.parse(
-      readFileSync(
-        narutoCardgameSourcePath("bandai-welcome-gallery.json"),
-        "utf8",
-      ),
-    ) as { cards: { number: string; nameEn: string }[] };
+    const ledger = readJsonFile<{
+      cards: { number: string; nameEn: string }[];
+    }>(narutoCardgameSourcePath("bandai-welcome-gallery.json"));
     expect(ledger.cards).toHaveLength(12);
     expect(ledger.cards[0]).toMatchObject({
       number: "g01",

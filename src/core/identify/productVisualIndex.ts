@@ -27,6 +27,7 @@ import { packDataDir, packSealedProductsDir } from "@/lib/packPaths";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
 import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 export type ProductVisualIndexEntry = {
   /** `${packId}::${slug}` */
   productKey: string;
@@ -167,9 +168,7 @@ export function loadProductVisualIndex(
     const mtimeMs = statSync(filePath).mtimeMs;
     const cached = indexCache.get(packId);
     if (cached && cached.mtimeMs === mtimeMs) return cached.file;
-    const parsed = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as ProductVisualIndexFile;
+    const parsed = readJsonFile<ProductVisualIndexFile>(filePath);
     if (parsed?.version !== 1 || !Array.isArray(parsed.entries)) {
       return null;
     }

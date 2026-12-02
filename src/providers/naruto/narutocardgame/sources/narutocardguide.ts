@@ -25,6 +25,7 @@ import {
 import { narutoCardgamePrintKey } from "../printKey";
 
 import { fetchHtml } from "./fetchHtml";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 const STAGING_FOLDER = "narutocardguide-faces";
 const ART_NAME = "art.narutocardguide.webp";
 const REFERER = "https://narutocardguide.com/cards-list/";
@@ -63,19 +64,11 @@ export async function harvestNarutoCardGuide(
     ? parseNarutoCardGuideListing(listingHtml).length
     : 0;
 
-  writeFileSync(
-    path.join(dir, "meta.json"),
-    `${JSON.stringify(
-      {
-        harvestedAt: new Date().toISOString(),
-        listed,
-        fetched,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(dir, "meta.json"), {
+    harvestedAt: new Date().toISOString(),
+    listed,
+    fetched,
+  });
 
   return { staging: dir, listed, fetched };
 }

@@ -6,10 +6,8 @@ import {
   createWriteStream,
   existsSync,
   mkdirSync,
-  readFileSync,
   renameSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -26,6 +24,7 @@ import {
   type GusManifest,
 } from "@/providers/dragonball/dbsfw/cdn/gus";
 import { requireSevenZipBinary } from "@/providers/dragonball/dbsfw/cdn/sevenZip";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Which foil-kit steps finished for this client version. */
 export type FwFoilKitStamp = {
@@ -83,14 +82,14 @@ function stampPath(root: string): string {
 
 function readStamp(root: string): FwClientStamp | null {
   try {
-    return JSON.parse(readFileSync(stampPath(root), "utf8")) as FwClientStamp;
+    return readJsonFile<FwClientStamp>(stampPath(root));
   } catch {
     return null;
   }
 }
 
 function writeStamp(root: string, stamp: FwClientStamp): void {
-  writeFileSync(stampPath(root), `${JSON.stringify(stamp, null, 2)}\n`, "utf8");
+  writeJsonFile(stampPath(root), stamp);
 }
 
 export function readFwClientStamp(stagingRoot?: string): FwClientStamp | null {

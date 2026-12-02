@@ -34,6 +34,7 @@ import {
 import { narutoCardgamePrintKey } from "../printKey";
 
 import { fetchHtml } from "./fetchHtml";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 const STAGING_FOLDER = "narutomarket-faces";
 const ART_NAME = "art.narutomarket.webp";
 const REFERER = "https://narutomarket.com/fr/cards";
@@ -74,7 +75,7 @@ function loadFaceOverrides(): FaceOverridesLedger {
     "narutomarket-face-overrides.json",
   );
   if (!existsSync(file)) return { faces: {} };
-  return JSON.parse(readFileSync(file, "utf8")) as FaceOverridesLedger;
+  return readJsonFile<FaceOverridesLedger>(file);
 }
 
 export async function harvestNarutoMarketCards(
@@ -126,22 +127,14 @@ export async function harvestNarutoMarketCards(
     if (existsSync(dest)) details += 1;
   }
 
-  writeFileSync(
-    path.join(dir, "meta.json"),
-    `${JSON.stringify(
-      {
-        harvestedAt: new Date().toISOString(),
-        locale,
-        referer,
-        listed: slugs.length,
-        details,
-        fetched,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(dir, "meta.json"), {
+    harvestedAt: new Date().toISOString(),
+    locale,
+    referer,
+    listed: slugs.length,
+    details,
+    fetched,
+  });
 
   return { staging: dir, listed: slugs.length, details, fetched, locale };
 }

@@ -1,13 +1,7 @@
 /**
  * Parse Bleach FR carddass.fr HTML + CDX image scout into a ledger.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
@@ -20,6 +14,7 @@ import {
 } from "../pack";
 import { parseBleachScbPrinted } from "../printKey";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 function filesIdentical(a: string, b: string): boolean {
   if (!existsSync(a) || !existsSync(b)) return false;
@@ -158,10 +153,12 @@ function assignPromoFace(
 /** Collect unique Promo-* assets from the durable CDX scout. */
 export function listBleachCarddassFrPromoAssets(): BleachCarddassFrPromoAsset[] {
   if (!existsSync(SCOUT_BLEACH)) return [];
-  const rows = JSON.parse(readFileSync(SCOUT_BLEACH, "utf8")) as Array<{
-    timestamp: string;
-    original: string;
-  }>;
+  const rows = readJsonFile<
+    Array<{
+      timestamp: string;
+      original: string;
+    }>
+  >(SCOUT_BLEACH);
   const byFile = new Map<string, BleachCarddassFrPromoAsset>();
   for (const row of rows) {
     let pathname = "";
@@ -257,20 +254,13 @@ export function materializeBleachCarddassFrPromos(): {
     copied += 1;
   }
 
-  writeFileSync(
-    PROMOS_LEDGER,
-    `${JSON.stringify(
-      {
-        source: "carddass.fr/bleach Wayback — promos + carddass/",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        note: "Exclusive Promo-N.gif preferred as P### faces. Dual Promo-N-M.gif kept as durable extras (not preferred faces).",
-        assets,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(PROMOS_LEDGER, {
+    source: "carddass.fr/bleach Wayback — promos + carddass/",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    note: "Exclusive Promo-N.gif preferred as P### faces. Dual Promo-N-M.gif kept as durable extras (not preferred faces).",
+    assets,
+  });
 
   return { assets, copied, missing, outPath: PROMOS_LEDGER };
 }
@@ -330,10 +320,12 @@ export function buildBleachFrLedger(): {
   const faceScore = new Map<string, FaceMeta>();
 
   if (existsSync(SCOUT_BLEACH)) {
-    const rows = JSON.parse(readFileSync(SCOUT_BLEACH, "utf8")) as Array<{
-      timestamp: string;
-      original: string;
-    }>;
+    const rows = readJsonFile<
+      Array<{
+        timestamp: string;
+        original: string;
+      }>
+    >(SCOUT_BLEACH);
     for (const row of rows) {
       let pathname = "";
       try {
@@ -444,20 +436,13 @@ export function buildBleachFrLedger(): {
   const cards = [...byPrinted.values()].sort((a, b) =>
     a.printed.localeCompare(b.printed),
   );
-  writeFileSync(
-    outPath,
-    `${JSON.stringify(
-      {
-        source: "carddass.fr/bleach Wayback",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        url: "http://www.carddass.fr/bleach/",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(outPath, {
+    source: "carddass.fr/bleach Wayback",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    url: "http://www.carddass.fr/bleach/",
+    cards,
+  });
 
   const promos = materializeBleachCarddassFrPromos();
   return { cards, outPath, promos };

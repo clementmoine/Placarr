@@ -7,12 +7,13 @@
  * Parsing: Node ``@/lib/unity`` (ADR-021 phase A).
  */
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { DEFAULT_CONTENT_DIR } from ".";
 import { normalizeContentBase } from "../gameSettings";
 import type { PokemonLiveLanguage } from "./languages";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Live CDN locale tags inside manifest filenames (ptbr, not pt-BR). */
 export type ManifestLocale = PokemonLiveLanguage;
@@ -208,7 +209,7 @@ export function buildCdnCatalogue(
 export function loadCdnManifestDump(filePath: string): CdnManifestDump | null {
   if (!existsSync(filePath)) return null;
   try {
-    const raw = JSON.parse(readFileSync(filePath, "utf8")) as CdnManifestDump;
+    const raw = readJsonFile<CdnManifestDump>(filePath);
     if (!Array.isArray(raw.assets)) return null;
     return raw;
   } catch {
@@ -220,8 +221,7 @@ export function writeCdnManifestDump(
   filePath: string,
   dump: CdnManifestDump,
 ): void {
-  mkdirSync(path.dirname(filePath), { recursive: true });
-  writeFileSync(filePath, `${JSON.stringify(dump, null, 2)}\n`, "utf8");
+  writeJsonFile(filePath, dump);
 }
 
 export function defaultManifestDumpPath(

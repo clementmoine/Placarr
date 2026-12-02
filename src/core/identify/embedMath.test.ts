@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -9,6 +8,7 @@ import {
   cardArtBandRect,
   cardEmbedResizeTarget,
 } from "@/core/identify/embedMath";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * Same arithmetic as transformers.js `get_resize_output_image_size` for a
@@ -28,22 +28,19 @@ function transformersReference(
 }
 
 describe("CARD_EMBED_PREPROCESS ↔ self-hosted preprocessor_config.json", () => {
-  const cfg = JSON.parse(
-    readFileSync(
-      join(
-        process.cwd(),
-        "public/models",
-        CARD_EMBED_MODEL,
-        "preprocessor_config.json",
-      ),
-      "utf8",
-    ),
-  ) as {
+  const cfg = readJsonFile<{
     size: { shortest_edge: number };
     crop_size: { width: number; height: number };
     do_resize: boolean;
     do_center_crop: boolean;
-  };
+  }>(
+    join(
+      process.cwd(),
+      "public/models",
+      CARD_EMBED_MODEL,
+      "preprocessor_config.json",
+    ),
+  );
 
   it("matches the model's resize / crop contract", () => {
     expect(cfg.do_resize).toBe(true);

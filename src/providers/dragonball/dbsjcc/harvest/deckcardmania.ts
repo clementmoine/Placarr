@@ -5,8 +5,7 @@
  * Capture packshot + gallery URLs, Bandai ranges, rare/holo D-lists, and
  * only gallery images whose title clearly names a card (Carte SP01 / D-###).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { existsSync } from "node:fs";
 
 import { httpGet } from "@/lib/http/httpClient";
 
@@ -14,6 +13,7 @@ import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const DECKCARDMANIA_ORIGIN = "https://www.deckcardmania.com";
 export const DECKCARDMANIA_IDF = 3;
@@ -533,8 +533,7 @@ export function writeDeckcardmaniaLedger(
   ledger: DeckcardmaniaLedger,
   outPath = dbsJccDeckcardmaniaLedgerPath(),
 ): string {
-  mkdirSync(path.dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, ledger);
   return outPath;
 }
 
@@ -542,7 +541,7 @@ export function readDeckcardmaniaLedger(
   ledgerPath = dbsJccDeckcardmaniaLedgerPath(),
 ): DeckcardmaniaLedger | null {
   if (!existsSync(ledgerPath)) return null;
-  return JSON.parse(readFileSync(ledgerPath, "utf8")) as DeckcardmaniaLedger;
+  return readJsonFile<DeckcardmaniaLedger>(ledgerPath);
 }
 
 export async function fetchDeckcardmaniaAlbumHtml(

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync } from "fs";
 import { join } from "path";
 
 import {
@@ -63,6 +63,7 @@ vi.mock("@/lib/db/prisma", () => {
 });
 
 import { resolveBarcode } from "./resolver";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const RECORD = !!process.env.RECORD;
 const RECORD_CASE_ID = process.env.RECORD_CASE_ID?.trim() || "";
@@ -175,10 +176,7 @@ async function recordBarcodeFixture(testCase: BarcodeRegressionCase) {
   }
   const interactions = replay.getRecorded();
   assertExpectation(res, testCase.expected);
-  writeFileSync(
-    fixturePath(testCase.id),
-    JSON.stringify({ case: testCase, interactions }, null, 2),
-  );
+  writeJsonFile(fixturePath(testCase.id), { case: testCase, interactions });
 
   console.log(
     `[record ${testCase.id}] ${Date.now() - started}ms interactions=${interactions.length} cleanName=${JSON.stringify(res.cleanName)} platform=${res.platformKey} matches=${res.matches.length} provider=${res.provider}`,
@@ -218,10 +216,10 @@ if (RECORD) {
       it.skipIf(!hasFixture)(`${testCase.label} (${testCase.id})`, async () => {
         process.env.BARCODE_RECORD_SLIM = "1";
 
-        const { interactions } = JSON.parse(readFileSync(path, "utf8")) as {
+        const { interactions } = readJsonFile<{
           case: BarcodeRegressionCase;
           interactions: Interaction[];
-        };
+        }>(path);
 
         const replay = new HttpReplay();
         replay.startReplay(interactions);

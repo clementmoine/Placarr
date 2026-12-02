@@ -19,7 +19,7 @@
  * chez Masters se ressemblent, mais rien ne prouve que ce soit le même
  * tirage : ils passent par le numéro de base comme les autres.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
@@ -32,6 +32,7 @@ import {
   parseDbsCgMastersSuperset,
   type DbsCgCardFacts,
 } from "./mastersFacts";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const DBS_CG_PACK_ID = "dragonball/cg";
 export const DBS_CG_FACTS_FILE = "facts.json";
@@ -74,9 +75,7 @@ export function dbsCgFactsPath(root?: string): string {
 
 export function loadDbsCgFacts(root?: string): DbsCgFactsFile | null {
   try {
-    const raw = JSON.parse(
-      readFileSync(dbsCgFactsPath(root), "utf8"),
-    ) as DbsCgFactsFile;
+    const raw = readJsonFile<DbsCgFactsFile>(dbsCgFactsPath(root));
     return raw?.version === 1 && raw.cards ? raw : null;
   } catch {
     return null;
@@ -175,9 +174,7 @@ export function buildDbsCgFacts(opts: { root?: string } = {}): DbsCgFactsFile {
     throw new Error(`catalog.sqlite absent ou vide : ${root}`);
   }
 
-  const cards = parseDbsCgMastersSuperset(
-    JSON.parse(readFileSync(mastersPath, "utf8")),
-  );
+  const cards = parseDbsCgMastersSuperset(readJsonFile(mastersPath));
   const numbers = [
     ...new Set(
       loaded.prints.map((p) =>
@@ -199,11 +196,7 @@ export function buildDbsCgFacts(opts: { root?: string } = {}): DbsCgFactsFile {
     cards: joined,
   };
   mkdirSync(root, { recursive: true });
-  writeFileSync(
-    dbsCgFactsPath(opts.root),
-    `${JSON.stringify(file, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(dbsCgFactsPath(opts.root), file);
   console.log(
     `── DBS/CG faits → ${DBS_CG_FACTS_FILE} : ${coverage.exact} exacts, ` +
       `${coverage.inherited} hérités, ${coverage.missing} sans faits ` +

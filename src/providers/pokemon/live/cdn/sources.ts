@@ -19,6 +19,7 @@ import {
   headBundle,
 } from ".";
 import { fetchContentBase } from "../gameSettings";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const UPDATER_NOTES_URL =
   "https://cdn.studio-prod.pokemon.com/rainier/updater/StandaloneOSX/ReleaseNotes/notes_en.json";
@@ -183,9 +184,9 @@ export function contentDirsFromManifest(configCache: string): string[] {
   const filePath = path.join(configCache, "asset-bundle-manifest_0.0.json");
   if (!fs.existsSync(filePath)) return [];
   try {
-    const raw = JSON.parse(fs.readFileSync(filePath, "utf8")) as {
+    const raw = readJsonFile<{
       keys?: { manifest?: { contentString?: string } };
-    };
+    }>(filePath);
     const cs = raw.keys?.manifest?.contentString;
     if (typeof cs !== "string") return [];
     const inner = JSON.parse(cs) as { directories?: unknown[] };
@@ -296,6 +297,6 @@ export async function writeSourcesReport(
     ],
   };
   const dest = out ?? path.join(cache, "sources-report.json");
-  fs.writeFileSync(dest, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, report);
   return report;
 }

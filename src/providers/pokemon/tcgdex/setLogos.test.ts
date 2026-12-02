@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -32,6 +32,7 @@ import {
   type TcgdexSetLogoIndex,
 } from "./setLogos";
 import { readPackDocument } from "@/providers/shared/sealedProducts/productsSqlite";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const FIXTURE: TcgdexSetLogoIndex = {
   version: 2,
@@ -645,7 +646,7 @@ describe("refreshTcgdexSetLogoIndex", () => {
     expect(urls.some((url) => url.endsWith("/fr/sets/a2"))).toBe(false);
     expect(urls.some((url) => url.endsWith("/fr/sets/base1"))).toBe(true);
 
-    const onDisk = JSON.parse(readFileSync(dest, "utf8")) as TcgdexSetLogoIndex;
+    const onDisk = readJsonFile<TcgdexSetLogoIndex>(dest);
     expect(onDisk.sets).toHaveLength(2);
 
     httpGet.mockClear();

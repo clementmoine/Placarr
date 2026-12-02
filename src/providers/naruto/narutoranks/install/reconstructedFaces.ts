@@ -14,7 +14,7 @@
  * Les fichiers étrangers au rôle (`source.webp`, `art.coleka.png`) sont ignorés
  * ici : ils appartiennent à d'autres installateurs.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
@@ -27,6 +27,7 @@ import {
   writeFaceWebp,
   isSafeSegment,
 } from "@/providers/shared/cardCatalogue/faceFiles";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const LEDGER_FILE = "reconstructed-faces.json";
 const ART_BASENAME = "art.reconstructed";
@@ -71,9 +72,7 @@ export function reconstructedFacesLedgerPath(): string {
 }
 
 export function readReconstructedFacesLedger(): ReconstructedFacesLedger {
-  return JSON.parse(
-    readFileSync(reconstructedFacesLedgerPath(), "utf8"),
-  ) as ReconstructedFacesLedger;
+  return readJsonFile<ReconstructedFacesLedger>(reconstructedFacesLedgerPath());
 }
 
 function candidateKey(setCode: string, lang: string, number: string): string {

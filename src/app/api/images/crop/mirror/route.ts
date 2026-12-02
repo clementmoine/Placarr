@@ -24,6 +24,7 @@ import { toLosslessWebp } from "@/lib/media/losslessWebp";
 import { ASSETS_URL_PREFIX } from "@/lib/packAssetUrls";
 import { UPLOADS_PREFIX, uploadsFilePath } from "@/lib/media/uploadsPath";
 import { uploadsDir } from "@/lib/runtimeData";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Uploads path for a foil companion — pack assets are copied first. */
 function resolveMirrorTarget(target: string): string | null {
@@ -55,7 +56,7 @@ function readStoredCrop(sourceUrl: string, role: string): CropBox | null {
 
   try {
     if (!fs.existsSync(sidecar)) return null;
-    const parsed = JSON.parse(fs.readFileSync(sidecar, "utf8")) as CropBox;
+    const parsed = readJsonFile<CropBox>(sidecar);
     const usable =
       Number.isFinite(parsed?.left) &&
       Number.isFinite(parsed?.top) &&

@@ -11,7 +11,6 @@ import {
   renameSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -21,6 +20,7 @@ import { driveHubHarvestRoots } from "../parse/catalogues";
 import { NARUTO_PACK_ID } from "../identity";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { countFilesRecursive as countFiles } from "@/lib/fs/dirs";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -171,10 +171,7 @@ function writeLocalManifest(
       failed: 0,
     })),
   };
-  writeFileSync(
-    path.join(stagingBase(packRootDir), "manifest.json"),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(stagingBase(packRootDir), "manifest.json"), manifest);
 }
 
 /**

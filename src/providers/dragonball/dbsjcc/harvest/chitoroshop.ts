@@ -5,8 +5,7 @@
  * Collection: cartes-dragon-ball-card-game-2003-2004 (~261 products, ~249 D-/SP-).
  * Faces are Japanese card photos; product titles are English.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { existsSync } from "node:fs";
 
 import { httpGet } from "@/lib/http/httpClient";
 
@@ -14,6 +13,7 @@ import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const COLLECTION =
   "https://chitoroshop.com/collections/cartes-dragon-ball-card-game-2003-2004/products.json?limit=250";
@@ -302,8 +302,7 @@ export function writeChitoroshopLedger(
   ledger: ChitoroshopLedger,
   outPath = dbsJccChitoroshopLedgerPath(),
 ): string {
-  mkdirSync(path.dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(outPath, ledger);
   return outPath;
 }
 
@@ -311,7 +310,7 @@ export function readChitoroshopLedger(
   ledgerPath = dbsJccChitoroshopLedgerPath(),
 ): ChitoroshopLedger | null {
   if (!existsSync(ledgerPath)) return null;
-  return JSON.parse(readFileSync(ledgerPath, "utf8")) as ChitoroshopLedger;
+  return readJsonFile<ChitoroshopLedger>(ledgerPath);
 }
 
 /** Live harvest → rewrite curated ledger. */

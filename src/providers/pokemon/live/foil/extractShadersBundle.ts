@@ -27,6 +27,7 @@ import {
   decodeTextureTree,
   rgbaFromTexture2DObject,
 } from "@/lib/unity/texture2d";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type ExtractShadersBundleOpts = {
   shadersBundlePath: string;
@@ -244,11 +245,7 @@ export async function extractShadersBundle(
     (a, b) => b.length - a.length || a.localeCompare(b),
   );
   if (stems.length > 0) {
-    writeFileSync(
-      path.join(opts.packDir, "frag-stems.json"),
-      `${JSON.stringify({ stems }, null, 2)}\n`,
-      "utf8",
-    );
+    writeJsonFile(path.join(opts.packDir, "frag-stems.json"), { stems });
   }
 
   return {

@@ -1,9 +1,10 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { loadLiveSets, writeReprintMetaFile } from "./reprintMeta";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("reprintMeta", () => {
   it("écrit l'offset d'un split *sv dont seul le parent est dans le dump Live", async () => {
@@ -26,7 +27,7 @@ describe("reprintMeta", () => {
         totals[id] ? { id, cardTotal: totals[id]! } : null,
     });
     expect(n).toBe(1);
-    const file = JSON.parse(readFileSync(out, "utf8"));
+    const file = readJsonFile<{ byTcgdexSet: Record<string, unknown> }>(out);
     expect(file.byTcgdexSet["swsh4.5sv"]).toEqual({
       parentTcgdex: "swsh4.5",
       parentLive: "swsh4-5",

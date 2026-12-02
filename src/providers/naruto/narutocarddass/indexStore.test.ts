@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -11,6 +11,7 @@ import {
   narutoDeckGuaranteeSetsByCollector,
   writeNarutoCcgIndex,
 } from "./indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const dirs: string[] = [];
 
@@ -83,7 +84,7 @@ describe("exportNarutoCardsIndexJson", () => {
     expect(index.cards["naruto:n-0001"]?.langs.en?.name).toBe("Naruto Uzumaki");
     expect(index.cards["naruto:n-0001"]?.name).toBe("Naruto Uzumaki");
     expect(index.cards["naruto:ni-0264"]?.langs.fr?.printed).toBe(false);
-    const disk = JSON.parse(readFileSync(out, "utf8")) as typeof index;
+    const disk = readJsonFile<typeof index>(out);
     expect(disk.cards["naruto:ni-0001"]?.langs.ja?.name).toBe("うずまきナルト");
   });
 

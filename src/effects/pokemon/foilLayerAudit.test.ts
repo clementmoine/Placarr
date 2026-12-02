@@ -23,6 +23,7 @@ import {
   paperMaterial,
   sharedMotifStems,
 } from "./materials";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SHARED_DIR = path.join(
   process.cwd(),
@@ -65,10 +66,7 @@ const hasDump =
 
 describe("pokemon foil layer audit", () => {
   it.skipIf(!hasDump)("every pack material has a dumped frag + sheet", () => {
-    const sheets = JSON.parse(readFileSync(SHEETS_PATH, "utf8")) as Record<
-      string,
-      unknown
-    >;
+    const sheets = readJsonFile<Record<string, unknown>>(SHEETS_PATH);
     for (const name of POKEMON_MATERIAL_NAMES) {
       const fragStem =
         POKEMON_MAT_ALIASES[name as keyof typeof POKEMON_MAT_ALIASES] ?? name;
@@ -164,10 +162,7 @@ describe("pokemon foil layer audit", () => {
   it.skipIf(!existsSync(MASKS_PATH))(
     "liveFoilMasks keys are bundle::variant (no stem collisions)",
     () => {
-      const map = JSON.parse(readFileSync(MASKS_PATH, "utf8")) as Record<
-        string,
-        string
-      >;
+      const map = readJsonFile<Record<string, string>>(MASKS_PATH);
       const keys = Object.keys(map);
       expect(keys.length).toBeGreaterThan(0);
       for (const key of keys) {

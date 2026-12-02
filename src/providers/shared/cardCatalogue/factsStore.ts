@@ -1,23 +1,7 @@
-/**
- * Lire le fichier de faits d'un pack — ce que le catalogue ne sait pas dire.
- *
- * Un pack range à côté de son catalogue un `facts.json` : texte de la carte,
- * traits, coûts, statut tournoi… tout ce qu'une liste de tirages n'a pas. Le
- * **mécanisme** de lecture, lui, ne varie pas : un cache de module, une lecture
- * qui tolère l'absence, et une recherche par clé.
- *
- * Ce qui varie vraiment, et que le pack fournit : **comment une paire
- * (set, numéro) devient une clé**. `FB01-045_p1` est une autre illustration de
- * `FB01-045` — même fiche, donc le suffixe tombe ; un autre pack a ses propres
- * règles. C'est là que vit la connaissance du jeu, et elle y reste.
- *
- * Le cache n'est gardé que pour la racine par défaut : un test qui lit un
- * dossier temporaire ne doit pas empoisonner la lecture suivante.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { dataRoot } from "@/lib/runtimeData";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type FactsPayload<TEntry> = {
   version: number;
@@ -56,12 +40,9 @@ export function createFactsStore<TEntry>(input: {
     if (cache !== undefined && !root) return cache;
     let loaded: FactsPayload<TEntry> | null = null;
     try {
-      const raw = JSON.parse(
-        readFileSync(
-          path.join(root ?? dataRoot(), ...input.packSegments, fileName),
-          "utf8",
-        ),
-      ) as FactsPayload<TEntry>;
+      const raw = readJsonFile<FactsPayload<TEntry>>(
+        path.join(root ?? dataRoot(), ...input.packSegments, fileName),
+      );
       /*
         Un fichier sans `cards` n'est pas un fichier vide : c'est un fichier
         d'autre chose. On le refuse plutôt que d'en tirer des lectures nulles

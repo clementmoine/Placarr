@@ -31,6 +31,7 @@ import { packDataDir } from "@/lib/packPaths";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
 import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 export type CardVisualIndexEntry = {
   printKey: string;
   lang: string;
@@ -192,9 +193,7 @@ export function loadCardVisualIndex(
     const mtimeMs = statSync(filePath).mtimeMs;
     const cached = indexCache.get(packId);
     if (cached && cached.mtimeMs === mtimeMs) return cached.file;
-    const parsed = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as CardVisualIndexFile;
+    const parsed = readJsonFile<CardVisualIndexFile>(filePath);
     if (
       (parsed?.version !== 1 &&
         parsed?.version !== 2 &&

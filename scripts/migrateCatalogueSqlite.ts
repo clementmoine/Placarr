@@ -7,7 +7,7 @@
  *
  * Does not touch staging/ and does not delete JSON (read fallback remains).
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { dataRoot } from "@/lib/runtimeData";
@@ -33,6 +33,7 @@ import {
   loadNarutoJaFacts,
   type NarutoJaFactsFile,
 } from "@/providers/naruto/narutocarddass/scrape/catalogues";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function listPackIdsWithProductsIndex(): string[] {
   const root = dataRoot();
@@ -68,7 +69,7 @@ function migrateProducts(packId: string): string {
   }
   const file = packProductsIndexPath(packId);
   if (!existsSync(file)) return "skip products (no JSON)";
-  const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
+  const raw: unknown = readJsonFile(file);
   if (!isProductsIndexV1(raw)) return "skip products (invalid JSON)";
   const index = raw as ProductsIndexV1;
   const n = Object.keys(index.products).length;
@@ -84,9 +85,9 @@ function migrateLocaleFaces(packId: string): string {
   );
   if (!existsSync(facesPath)) return "skip locale-faces (no JSON)";
   try {
-    const raw = JSON.parse(readFileSync(facesPath, "utf8")) as {
+    const raw = readJsonFile<{
       faces?: { set: string; card: string }[];
-    };
+    }>(facesPath);
     const faces = raw.faces ?? [];
     if (!faces.length) return "skip locale-faces (empty)";
     writeLocaleSpecificFacesToSqlite(packId, faces);

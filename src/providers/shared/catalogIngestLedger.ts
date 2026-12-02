@@ -7,17 +7,11 @@
  * @see docs/catalogue_contract.md
  */
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, rmSync, unlinkSync } from "node:fs";
 import path from "node:path";
 
 import { packLogsDir } from "@/lib/packPaths";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type CatalogIngestLedgerEntry = {
   artefactId: string;
@@ -46,9 +40,7 @@ export function hashCatalogArtefactBytes(buf: Buffer | string): string {
 export function readCatalogIngestLedger(filePath: string): CatalogIngestLedger {
   try {
     if (!existsSync(filePath)) return emptyCatalogIngestLedger();
-    const raw = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as CatalogIngestLedger;
+    const raw = readJsonFile<CatalogIngestLedger>(filePath);
     if (raw?.version !== 1 || typeof raw.entries !== "object" || !raw.entries) {
       return emptyCatalogIngestLedger();
     }
@@ -62,8 +54,7 @@ export function writeCatalogIngestLedger(
   filePath: string,
   ledger: CatalogIngestLedger,
 ): void {
-  mkdirSync(path.dirname(filePath), { recursive: true });
-  writeFileSync(filePath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(filePath, ledger);
 }
 
 export function catalogArtefactIsFresh(

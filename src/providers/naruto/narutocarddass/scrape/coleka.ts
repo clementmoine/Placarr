@@ -2,7 +2,7 @@
  * Naruto Carddass coleka scrapers.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
@@ -62,6 +62,7 @@ import { upsertNarutoAppearances } from "../pipeline";
 import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { installColekaEnCcgCovers } from "../install/faces";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── shared helpers ─────────────────────────────────────────────────────
 
@@ -117,7 +118,7 @@ export function loadColekaCarddassFrLedger(
   const file = colekaCarddassFrLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is ColekaCarddassFrCard => {
       if (!row || typeof row !== "object") return false;
@@ -241,20 +242,12 @@ export async function scrapeNarutoColekaCarddassFrCards(
     `── Coleka FR listing : ${cards.length} singles (${named} nommées, ${withFace} photos)`,
   );
 
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: colekaCarddassFrParentUrl(),
-        lang: COLEKA_CARDDASS_FR_LANG,
-        capturedAt: new Date().toISOString(),
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: colekaCarddassFrParentUrl(),
+    lang: COLEKA_CARDDASS_FR_LANG,
+    capturedAt: new Date().toISOString(),
+    cards,
+  });
 
   if (options.cdxOnly) return;
 
@@ -356,7 +349,7 @@ export function loadColekaS6ItLedger(packDir?: string): ColekaS6ItCard[] {
   const file = colekaS6ItLedgerPath(packDir);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter((row): row is ColekaS6ItCard => {
       if (!row || typeof row !== "object") return false;
@@ -519,21 +512,13 @@ export async function scrapeNarutoColekaS6ItCards(
     `── S6 IT listing : ${cards.length} singles (${named} nommées, ${withFace} photos)`,
   );
 
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: `${COLEKA_ORIGIN}${COLEKA_S6_IT_LISTING_PATH}`,
-        set: COLEKA_S6_IT_SET,
-        lang: COLEKA_S6_IT_LANG,
-        capturedAt: new Date().toISOString(),
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: `${COLEKA_ORIGIN}${COLEKA_S6_IT_LISTING_PATH}`,
+    set: COLEKA_S6_IT_SET,
+    lang: COLEKA_S6_IT_LANG,
+    capturedAt: new Date().toISOString(),
+    cards,
+  });
 
   if (options.cdxOnly) return;
 
@@ -660,7 +645,7 @@ function readColekaCcgFrLedger(
   const file = ledgerPath(packDir, stagingRel);
   if (!existsSync(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as { cards?: unknown };
+    const raw = readJsonFile<{ cards?: unknown }>(file);
     if (!Array.isArray(raw.cards)) return [];
     return raw.cards.filter(
       (row): row is ColekaStorm3Card =>
@@ -839,21 +824,13 @@ async function scrapeColekaCcgFrSet(
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
   console.log(`── ${spec.label} listing : ${cards.length} singles`);
 
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: `${COLEKA_ORIGIN}${spec.listingPath}`,
-        set: spec.set,
-        lang: COLEKA_CCG_FR_LANG,
-        capturedAt: new Date().toISOString(),
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: `${COLEKA_ORIGIN}${spec.listingPath}`,
+    set: spec.set,
+    lang: COLEKA_CCG_FR_LANG,
+    capturedAt: new Date().toISOString(),
+    cards,
+  });
 
   const coverOk = await writeSetCover(
     root,

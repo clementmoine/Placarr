@@ -14,7 +14,7 @@ import {
 import type { ContainmentProduct } from "@/core/collect/sealedContainment";
 import type { VirtualProductView } from "@/core/collect/sealedLifecycle";
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { packProductsIndexPath } from "@/lib/packPaths";
 import { mergeCuratedSealedContents } from "@/providers/shared/sealedProducts/curatedContents";
@@ -28,6 +28,7 @@ import {
   withRefinedSealedKind,
 } from "@/providers/shared/sealedProducts/kinds";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function printKeys(links: readonly SealedPrintLink[]): string[] {
   return links
@@ -98,7 +99,7 @@ export function loadSealedProductEntries(
     try {
       const file = packProductsIndexPath(pack);
       if (!existsSync(file)) return [];
-      const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
+      const raw: unknown = readJsonFile(file);
       if (!isProductsIndexV1(raw)) return [];
       const products = mergeCuratedSealedContents(pack, raw.products);
       const refined: Record<string, SealedProductEntry> = {};

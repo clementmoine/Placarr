@@ -4,10 +4,11 @@
  * dernière copie sont retéléchargés. Un appel d'API par Sync, puis un GET
  * `raw` par fichier modifié — rien au scan.
  */
-import { existsSync, promises as fs, readFileSync } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type GithubContentEntry = {
   name?: unknown;
@@ -31,7 +32,7 @@ function readManifest(dir: string): Record<string, string> {
   try {
     const file = path.join(dir, MANIFEST);
     if (!existsSync(file)) return {};
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const parsed = readJsonFile(file);
     return parsed && typeof parsed === "object"
       ? (parsed as Record<string, string>)
       : {};

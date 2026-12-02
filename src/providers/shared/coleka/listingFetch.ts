@@ -17,6 +17,7 @@ import path from "node:path";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import { colekaHtmlIsVerifyWall } from "./verifyWall";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Fresh enough for community listing edits without hammering Flare. */
 export const COLEKA_LISTING_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -71,9 +72,9 @@ export function keepStagedListingCards<T extends { number: string }>(
   if (pagesMissing <= 0 || !existsSync(stagedCardsJson)) return;
   let staged: { cards?: T[] };
   try {
-    staged = JSON.parse(readFileSync(stagedCardsJson, "utf8")) as {
+    staged = readJsonFile<{
       cards?: T[];
-    };
+    }>(stagedCardsJson);
   } catch {
     return;
   }

@@ -4,7 +4,7 @@
  * Passcodes come from the YGOPRODeck ledger; FR regional prints without a
  * local `art.*` get `art.ygoresources.webp`.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -23,6 +23,7 @@ import type {
 import { YUGIOH_PACK_ID } from "../pack";
 import { isYugiohFrRegionalNumber } from "../printKey";
 import { loadYgoprodeckLedger } from "../ygoprodeck";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const MANIFEST_URL = "https://artworks.ygoresources.com/manifest.json";
 const ART_NAME = "art.ygoresources.webp";
@@ -72,9 +73,7 @@ export async function harvestYgoresourcesManifest(
   const out = ygoresourcesManifestPath();
   if (!opts.force && existsSync(out)) {
     try {
-      const parsed = JSON.parse(
-        readFileSync(out, "utf8"),
-      ) as YgoresourcesManifest;
+      const parsed = readJsonFile<YgoresourcesManifest>(out);
       return { path: out, cards: Object.keys(parsed.cards ?? {}).length };
     } catch {
       /* re-fetch */
@@ -106,7 +105,7 @@ function loadManifest(): YgoresourcesManifest | null {
   const p = ygoresourcesManifestPath();
   if (!existsSync(p)) return null;
   try {
-    return JSON.parse(readFileSync(p, "utf8")) as YgoresourcesManifest;
+    return readJsonFile<YgoresourcesManifest>(p);
   } catch {
     return null;
   }

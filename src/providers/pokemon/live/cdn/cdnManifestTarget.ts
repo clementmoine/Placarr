@@ -2,14 +2,9 @@
  * CDN AssetManifest dump freshness — skip or resume when Rainier target is unchanged.
  */
 
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const CDN_MANIFEST_TARGET_META = ".cdn-target.json";
 
@@ -55,9 +50,7 @@ export function readCdnManifestTargetMeta(
   const file = path.join(outDir, CDN_MANIFEST_TARGET_META);
   if (!existsSync(file)) return null;
   try {
-    const parsed = JSON.parse(
-      readFileSync(file, "utf8"),
-    ) as CdnManifestTargetMeta;
+    const parsed = readJsonFile<CdnManifestTargetMeta>(file);
     if (
       typeof parsed.version !== "string" ||
       typeof parsed.contentDir !== "string" ||
@@ -91,7 +84,7 @@ export function writeCdnManifestTargetMeta(
     complete: meta.complete !== false,
     buckets: meta.buckets ? [...meta.buckets] : undefined,
   };
-  writeFileSync(dest, `${JSON.stringify(body, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, body);
   return dest;
 }
 

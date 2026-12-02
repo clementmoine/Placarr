@@ -22,7 +22,7 @@
  * and stopping at French would hide it. Deduping is by `providerId` so the
  * preferred language's title wins when the same card exists in several files.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { buildPrintKey, comparePrintSetCodes } from "@/core/identify/printKey";
@@ -30,6 +30,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import { foldDiacritics } from "@/lib/text/fold";
 import { trimmedStringOrNumber as text } from "@/lib/shared/coerce";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Game slug used in every print key this provider emits. */
 export const LORCANA_GAME = "lorcana";
@@ -368,7 +369,7 @@ function readAllCardsLedger(
   const file = allCardsLedgerPath(language);
   if (!existsSync(file)) return null;
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as AllCardsDiskLedger;
+    const raw = readJsonFile<AllCardsDiskLedger>(file);
     if (!raw?.payload || !Array.isArray(raw.payload.cards)) return null;
     return raw;
   } catch {

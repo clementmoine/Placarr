@@ -38,6 +38,7 @@ import {
   onepiecePrintKey,
 } from "./printIdentity";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const STAGING_FOLDER = "punk-records";
 const ARTEFACT_ID = "onepiece:punk-records";
@@ -317,7 +318,7 @@ export async function harvestPunkRecords(
       fail += 1;
       if (existsSync(dest)) {
         try {
-          cards += Object.keys(JSON.parse(readFileSync(dest, "utf8"))).length;
+          cards += Object.keys(readJsonFile(dest)).length;
         } catch {
           /* ignore */
         }
@@ -355,9 +356,7 @@ export function loadPunkRecordsLocales(
   for (const { lang } of PUNK_RECORDS_LOCALES) {
     const file = path.join(stagingDir, `${lang}.cards_by_id.json`);
     if (!existsSync(file)) continue;
-    const cards = parsePunkRecordsCardsById(
-      JSON.parse(readFileSync(file, "utf8")),
-    );
+    const cards = parsePunkRecordsCardsById(readJsonFile(file));
     out.push({ lang, cards });
   }
   return out;

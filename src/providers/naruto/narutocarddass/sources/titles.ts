@@ -3,7 +3,7 @@
  * S6 FR printed ledger, Wayback site mirror helpers.
  */
 
-import fs, {
+import {
   existsSync,
   readFileSync,
   readdirSync,
@@ -48,6 +48,7 @@ import {
 } from "@/lib/text/html";
 
 import { runWithConcurrency } from "@/lib/async";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 /**
  * Resolve FR titles/rarities from cached Manga-News deck HTML → print_titles rows.
  * Reads `staging/manga-news/` (no network).
@@ -430,10 +431,7 @@ export function writeCarteSemaineReport(root?: string): CarteSemaineReport {
   const report = buildCarteSemaineReport(pack);
   const logs = path.join(pack, "logs");
   mkdirSync(logs, { recursive: true });
-  writeFileSync(
-    path.join(logs, "carte-semaine.json"),
-    `${JSON.stringify(report, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(logs, "carte-semaine.json"), report);
   writeFileSync(
     path.join(logs, "carte-semaine.md"),
     formatCarteSemaineMarkdown(report),
@@ -590,9 +588,9 @@ function numberForms(id: string): string[] {
 }
 
 function loadFile(): S6FrPrintedFile {
-  return JSON.parse(
-    readFileSync(narutoCarddassSourcePath("s6-fr-printed.json"), "utf8"),
-  ) as S6FrPrintedFile;
+  return readJsonFile<S6FrPrintedFile>(
+    narutoCarddassSourcePath("s6-fr-printed.json"),
+  );
 }
 
 /** Inédites + reprints MIJ — membership / checklist FR `s6` (pas les S5 Belgique). */
@@ -930,9 +928,4 @@ export async function downloadMirrorHits(
   );
 
   return { ok, skip, fail };
-}
-
-export function writeJson(filePath: string, value: unknown): void {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
 }

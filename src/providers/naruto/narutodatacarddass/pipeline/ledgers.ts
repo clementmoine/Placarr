@@ -1,8 +1,3 @@
-/**
- * Catalogue Data Carddass depuis la checklist seed (cabinets DN / NM / NX).
- */
-import { readFileSync } from "node:fs";
-
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import {
@@ -14,6 +9,7 @@ import {
   isDataCarddassSetCode,
   parseDataCarddassPrinted,
 } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type DataCarddassChecklistCard = {
   printed: string;
@@ -42,9 +38,7 @@ export function dataCarddassChecklistPath(): string {
 }
 
 export function readDataCarddassChecklist(): Checklist {
-  return JSON.parse(
-    readFileSync(dataCarddassChecklistPath(), "utf8"),
-  ) as Checklist;
+  return readJsonFile<Checklist>(dataCarddassChecklistPath());
 }
 
 export type DataCarddassLedgerBuildReport = {

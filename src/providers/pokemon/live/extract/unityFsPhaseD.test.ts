@@ -1,7 +1,7 @@
 /**
  * Unity APK card quad (Node, ADR-021 phase D).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -12,6 +12,7 @@ import {
   packStagingDir,
   repoRoot,
 } from "@/providers/shared/foilPaths";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("unity card quad (Node)", () => {
   it("cardQuadFromObjText_rejects_non_card_aspect", () => {
@@ -43,11 +44,11 @@ describe("unity card quad (Node)", () => {
 
     const quad = await cardQuadFromApk(apk);
     expect(quad).toBeTruthy();
-    const disk = JSON.parse(readFileSync(diskPath, "utf8")) as {
+    const disk = readJsonFile<{
       uvRect: Record<string, number>;
       aspect: number;
       frontVertices: number;
-    };
+    }>(diskPath);
 
     for (const key of ["u0", "u1", "v0", "v1"] as const) {
       expect(Math.abs(quad!.uvRect[key] - disk.uvRect[key]!)).toBeLessThan(

@@ -9,10 +9,8 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 
@@ -32,6 +30,7 @@ import {
   type DbsjccCanonicalPrint,
 } from "../canonicalPrint";
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type DedupePrintSetsReport = {
   canonical: number;
@@ -684,9 +683,9 @@ function repairAssetUrlToPrintKey(
 function readExistingAliasLedger(file: string): Record<string, string> {
   if (!existsSync(file)) return {};
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as {
+    const raw = readJsonFile<{
       aliases?: Record<string, string>;
-    };
+    }>(file);
     return raw.aliases ?? {};
   } catch {
     return {};
@@ -721,21 +720,13 @@ export async function dedupeDbsjccPrintSets(
   for (const [from, to] of aliasToCanonical) {
     if (from !== to) aliases[from] = to;
   }
-  writeFileSync(
-    aliasLedgerPath,
-    `${JSON.stringify(
-      {
-        version: 1,
-        observed: new Date().toISOString().slice(0, 10),
-        aliases: Object.fromEntries(
-          Object.entries(aliases).sort(([a], [b]) => a.localeCompare(b)),
-        ),
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(aliasLedgerPath, {
+    version: 1,
+    observed: new Date().toISOString().slice(0, 10),
+    aliases: Object.fromEntries(
+      Object.entries(aliases).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+  });
 
   return {
     canonical: prints.length,

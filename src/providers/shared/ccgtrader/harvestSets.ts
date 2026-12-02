@@ -1,9 +1,3 @@
-/**
- * Harvest CCG Trader game set index → `data/<pack>/sources/ccgtrader-sets.json`.
- */
-import { mkdirSync, writeFileSync } from "node:fs";
-import path from "node:path";
-
 import {
   packSyncedSourcePath,
   resolvePackSyncedSourcePath,
@@ -15,6 +9,7 @@ import {
   type CcgtraderSetRow,
 } from "./fetchGame";
 import { ccgtraderGamePageUrl } from "./site";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const CCGTRADER_SETS_LEDGER_FILE = "ccgtrader-sets.json";
 
@@ -65,7 +60,6 @@ export async function harvestCcgtraderSets(opts: {
     sets: game.sets,
   };
   const dest = ccgtraderSetsLedgerWritePath(opts.packId);
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(dest, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  writeJsonFile(dest, ledger);
   return ledger;
 }

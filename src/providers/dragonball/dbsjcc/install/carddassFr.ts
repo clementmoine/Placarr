@@ -7,7 +7,7 @@
  * localTcgLine emits every `art.*` for the Images picker).
  * Wayback URLs are ephemeral → local conservation via installCardFace.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { packCardDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
@@ -26,13 +26,14 @@ import {
 import { DBS_JCC_PACK_ID } from "../pack";
 import { splitDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function loadFaces(): CarddassFrDbzFace[] {
   const p = dbsJccCarddassFrLedgerPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     faces?: CarddassFrDbzFace[];
-  };
+  }>(p);
   return raw.faces ?? [];
 }
 

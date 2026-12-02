@@ -3,10 +3,11 @@
  * Local `print_assets.art` filenames win when present; otherwise browse /
  * print search fall back to these durable CDN URLs.
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { MTG_PACK_ID } from "./pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** printKey → lang → CDN face URL */
 export type MtgArtUrlMap = Record<string, Record<string, string>>;
@@ -51,7 +52,7 @@ export function loadMtgArtUrlMap(): MtgArtUrlMap {
     return cache.map;
   }
   try {
-    const map = JSON.parse(readFileSync(file, "utf8")) as MtgArtUrlMap;
+    const map = readJsonFile<MtgArtUrlMap>(file);
     cache = { mtimeMs, map };
     return map;
   } catch {

@@ -69,6 +69,7 @@ import {
 } from "../printKey";
 import { loadMythosOfficialEventsDig } from "./officialEvents";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── siteCardId ─────────────────────────────────────────────────────────────
 
@@ -456,31 +457,22 @@ export async function harvestMythosScanflip(
     maxPages: opts.maxPages ?? 2,
   });
   const out = mythosScanflipLedgerPath();
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(
-    out,
-    `${JSON.stringify(
-      {
-        source: "scanflip.fr/fr/naruto-mythos/cards",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        count: cards.length,
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(out, {
+    source: "scanflip.fr/fr/naruto-mythos/cards",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    count: cards.length,
+    cards,
+  });
   return { cards: cards.length, path: out };
 }
 
 function loadScanflipLedger(): ScanflipCardRow[] {
   const p = mythosScanflipLedgerPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     cards?: ScanflipCardRow[];
-  };
+  }>(p);
   return raw.cards ?? [];
 }
 
@@ -666,23 +658,14 @@ export async function harvestMythosNarutomythosSite(
   }
 
   const out = mythosNarutomythosLedgerPath();
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(
-    out,
-    `${JSON.stringify(
-      {
-        source: "narutomythos.com/api/cards",
-        url: NARUTOMYTHOS_CARDS_PAGE,
-        observed: new Date().toISOString().slice(0, 10),
-        note: "Faces sans watermark — art.narutomythos.webp sur printKeys existants uniquement",
-        count: ledgerCards.length,
-        cards: ledgerCards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(out, {
+    source: "narutomythos.com/api/cards",
+    url: NARUTOMYTHOS_CARDS_PAGE,
+    observed: new Date().toISOString().slice(0, 10),
+    note: "Faces sans watermark — art.narutomythos.webp sur printKeys existants uniquement",
+    count: ledgerCards.length,
+    cards: ledgerCards,
+  });
   return { cards: ledgerCards.length, path: out };
 }
 
@@ -690,9 +673,9 @@ function loadSiteLedger(): NarutomythosSiteLedgerCard[] {
   const p = mythosNarutomythosLedgerPath();
   if (!existsSync(p)) return [];
   try {
-    const raw = JSON.parse(readFileSync(p, "utf8")) as {
+    const raw = readJsonFile<{
       cards?: NarutomythosSiteLedgerCard[];
-    };
+    }>(p);
     return Array.isArray(raw.cards) ? raw.cards : [];
   } catch {
     return [];
@@ -907,15 +890,14 @@ export function writeOfficialMythosChecklist(
     })),
   };
   const dest = mythosOfficialChecklistPath();
-  mkdirSync(path.dirname(dest), { recursive: true });
-  writeFileSync(dest, `${JSON.stringify(payload, null, 2)}\n`);
+  writeJsonFile(dest, payload);
   return dest;
 }
 
 export function readOfficialMythosChecklist(): MythosOfficialPrint[] {
   const p = mythosOfficialChecklistPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     sets?: {
       code: string;
       label?: string;
@@ -931,7 +913,7 @@ export function readOfficialMythosChecklist(): MythosOfficialPrint[] {
         edition?: string | null;
       }[];
     }[];
-  };
+  }>(p);
   const out: MythosOfficialPrint[] = [];
   for (const set of raw.sets ?? []) {
     for (const c of set.cards) {
@@ -1207,31 +1189,22 @@ export async function harvestMythosNarutopia(
     });
   }
   const out = mythosNarutopiaLedgerPath();
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(
-    out,
-    `${JSON.stringify(
-      {
-        source: url,
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        count: cards.length,
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(out, {
+    source: url,
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    count: cards.length,
+    cards,
+  });
   return { cards: cards.length, path: out };
 }
 
 function loadNarutopiaLedger(): NarutopiaMythosLedgerCard[] {
   const p = mythosNarutopiaLedgerPath();
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     cards?: NarutopiaMythosLedgerCard[];
-  };
+  }>(p);
   return raw.cards ?? [];
 }
 

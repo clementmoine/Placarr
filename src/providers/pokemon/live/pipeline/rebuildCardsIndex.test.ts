@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -10,6 +10,7 @@ import {
   resolvePokemonIndexName,
   loadPokemonLiveNameLookup,
 } from "./rebuildCardsIndex";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("rebuildPokemonCardsIndex", () => {
   const originalData = process.env.PLACARR_DATA_DIR;
@@ -33,14 +34,14 @@ describe("rebuildPokemonCardsIndex", () => {
     expect(result.cards).toBe(1);
     expect(result.named).toBe(0);
 
-    const raw = JSON.parse(readFileSync(result.path, "utf8")) as {
+    const raw = readJsonFile<{
       version: number;
       pack: string;
       cards: Record<
         string,
         { langs: Record<string, { art?: string; variants?: unknown }> }
       >;
-    };
+    }>(result.path);
     expect(raw.version).toBe(1);
     expect(raw.pack).toBe("pokemon");
     expect(raw.cards.me5_fr_045?.langs.fr?.art).toBe("art.webp");
@@ -59,9 +60,9 @@ describe("rebuildPokemonCardsIndex", () => {
 
     const result = rebuildPokemonCardsIndex({ writeJson: true });
     expect(result.cards).toBe(1);
-    const raw = JSON.parse(readFileSync(result.path, "utf8")) as {
+    const raw = readJsonFile<{
       cards: Record<string, { langs: Record<string, { art?: string }> }>;
-    };
+    }>(result.path);
     expect(raw.cards["2023sv_fr_004"]?.langs.fr?.art).toBe("art.webp");
   });
 
@@ -128,12 +129,12 @@ describe("rebuildPokemonCardsIndex", () => {
     const result = rebuildPokemonCardsIndex({ writeJson: true });
     expect(result.cards).toBe(2);
     expect(result.named).toBe(2);
-    const raw = JSON.parse(readFileSync(result.path, "utf8")) as {
+    const raw = readJsonFile<{
       cards: Record<
         string,
         { langs: Record<string, { name?: string; nameSource?: string }> }
       >;
-    };
+    }>(result.path);
     expect(raw.cards["2011bw_en_001"]?.langs.en?.name).toBe("Snivy");
     expect(raw.cards["2011bw_en_001"]?.langs.en?.nameSource).toBe("tcgdex");
     expect(raw.cards.bwbsp_en_029?.langs.en?.name).toBe("Reshiram");
@@ -189,7 +190,7 @@ describe("rebuildPokemonCardsIndex", () => {
     expect(result.cards).toBe(2);
     expect(result.named).toBe(2);
 
-    const raw = JSON.parse(readFileSync(result.path, "utf8")) as {
+    const raw = readJsonFile<{
       cards: Record<
         string,
         {
@@ -197,7 +198,7 @@ describe("rebuildPokemonCardsIndex", () => {
           langs: Record<string, { name?: string; nameSource?: string }>;
         }
       >;
-    };
+    }>(result.path);
     expect(raw.cards.sv1_fr_019?.langs.fr?.name).toBe("Spidops ex");
     expect(raw.cards.sv1_fr_019?.langs.fr?.nameSource).toBe("en");
     expect(raw.cards.sv1_en_019?.langs.en?.name).toBe("Spidops ex");

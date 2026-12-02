@@ -21,6 +21,7 @@ import {
 import { writeMaterialSheets } from "@/providers/pokemon/live/foil/writeMaterialSheets";
 import { pokemonShadersDumpFresh } from "@/providers/pokemon/live/foil/shadersDumpFresh";
 import type { TextureMode } from "@/providers/pokemon/live/extract/extractCardTextures";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type ExtractAllNodeOpts = {
   repo: string;
@@ -148,11 +149,10 @@ export async function extractAllNode(
     nodeExtract: true,
   };
 
-  writeFileSync(
-    path.join(packDir, "extract-report.json"),
-    `${JSON.stringify({ ...meta, foilManifestPath }, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(packDir, "extract-report.json"), {
+    ...meta,
+    foilManifestPath,
+  });
 
   return meta;
 }

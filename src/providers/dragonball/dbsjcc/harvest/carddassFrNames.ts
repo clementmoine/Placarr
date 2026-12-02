@@ -2,7 +2,7 @@
  * Moisson des noms FR carddass.fr/dbz (Wayback) → ledger durable.
  * Couvre Part 1 (D-001…D-134) — seules fiches HTML archivées.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -13,6 +13,7 @@ import {
   parseCarddassFrCardPageName,
   printedFromCarddassFrCardPath,
 } from "../parse/carddassFrNames";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type CarddassFrNameRow = {
   printed: string;
@@ -45,10 +46,12 @@ function cardPagesFromScout(): Array<{
   waybackUrl: string;
 }> {
   if (!existsSync(SCOUT_CDX)) return [];
-  const rows = JSON.parse(readFileSync(SCOUT_CDX, "utf8")) as Array<{
-    timestamp: string;
-    original: string;
-  }>;
+  const rows = readJsonFile<
+    Array<{
+      timestamp: string;
+      original: string;
+    }>
+  >(SCOUT_CDX);
   const best = new Map<
     string,
     { timestamp: string; original: string; waybackUrl: string }
@@ -114,21 +117,13 @@ export async function harvestCarddassFrDbzNames(opts?: {
   rows.sort((a, b) =>
     a.number.localeCompare(b.number, "en", { numeric: true }),
   );
-  writeFileSync(
-    outPath,
-    `${JSON.stringify(
-      {
-        source: "carddass.fr/dbz Wayback card pages",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        url: "http://www.carddass.fr/dbz/",
-        note: "Part 1 only (D-001.htm…D-134.htm). Official Bandai France names.",
-        names: rows,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(outPath, {
+    source: "carddass.fr/dbz Wayback card pages",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    url: "http://www.carddass.fr/dbz/",
+    note: "Part 1 only (D-001.htm…D-134.htm). Official Bandai France names.",
+    names: rows,
+  });
   return { names: rows.length, path: outPath, rows };
 }

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -14,6 +14,7 @@ import {
   softbanStatePath,
   writeSoftbanState,
 } from "./softban";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const MIN = 60_000;
 
@@ -131,7 +132,7 @@ describe("circuit breaker persisté", () => {
     expect(file.endsWith(path.join("logs", "faces-softban-until.json"))).toBe(
       true,
     );
-    const raw = JSON.parse(readFileSync(file, "utf8"));
+    const raw = readJsonFile(file);
     expect(raw).toMatchObject({ reason: "ban", openings: 1 });
   });
 });
@@ -144,6 +145,6 @@ describe("writeSoftbanState", () => {
       reason: "manuel",
       openings: 3,
     });
-    expect(JSON.parse(readFileSync(file, "utf8")).openings).toBe(3);
+    expect(readJsonFile<{ openings: number }>(file).openings).toBe(3);
   });
 });

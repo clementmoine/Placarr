@@ -33,6 +33,7 @@ import {
   narutoCarddassSyncedSourcePath,
   resetNarutoCarddassSyncedSourceCache,
 } from "../syncedSources";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export type WaybackSeedPage = {
   page: string;
@@ -259,8 +260,7 @@ async function fetchMissing(
 
 function writeLedger(fileName: string, ledger: unknown): string {
   const target = narutoCarddassSyncedSourcePath(fileName);
-  mkdirSync(path.dirname(target), { recursive: true });
-  writeFileSync(target, `${JSON.stringify(ledger, null, 2)}\n`);
+  writeJsonFile(target, ledger);
   return target;
 }
 

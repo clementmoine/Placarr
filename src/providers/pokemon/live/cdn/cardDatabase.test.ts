@@ -13,6 +13,7 @@ import {
   writeLiveCardsSqlite,
   writeLiveFoilMasksJson,
 } from "./cardDatabase";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const tmpDirs: string[] = [];
 
@@ -372,7 +373,7 @@ describe("cardDatabase", () => {
     });
     const dest = path.join(dir, "liveFoilMasks.json");
     expect(writeLiveFoilMasksJson(rows, dest).entries).toBe(1);
-    expect(JSON.parse(fs.readFileSync(dest, "utf8"))).toEqual({
+    expect(readJsonFile(dest)).toEqual({
       "me5_fr_045::std": "CastAndCure",
     });
   });

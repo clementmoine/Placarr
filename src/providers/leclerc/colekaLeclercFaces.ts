@@ -36,6 +36,7 @@ import {
   parseColekaLeclercListing,
   type ColekaLeclercCard,
 } from "./parseColekaLeclerc";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function parseListingHtml(
   html: string,
@@ -92,15 +93,13 @@ export function colekaCdnFacesLedgerPath(): string {
 }
 
 export function readColekaLeclercFacesLedger(): ColekaLeclercFacesLedger {
-  return JSON.parse(
-    readFileSync(colekaLeclercFacesLedgerPath(), "utf8"),
-  ) as ColekaLeclercFacesLedger;
+  return readJsonFile<ColekaLeclercFacesLedger>(colekaLeclercFacesLedgerPath());
 }
 
 export function readColekaCdnFacesLedger(): ColekaCdnFacesLedger | null {
   const p = colekaCdnFacesLedgerPath();
   if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8")) as ColekaCdnFacesLedger;
+  return readJsonFile<ColekaCdnFacesLedger>(p);
 }
 
 export function colekaLeclercFacesStagingDir(packId: string): string {

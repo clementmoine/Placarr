@@ -1,22 +1,8 @@
-/**
- * Catalogue Ultra Challenge depuis la checklist laststicker.
- *
- * Le pack n'avait aucune carte. Le verso de l'album en est bien une, mais il
- * n'existe chez nous qu'en upscale, qui brouille les numéros — d'où le refus,
- * juste, d'en tirer des titres. laststicker publie la même information sans
- * cette incertitude : cent numéros, cent noms, vingt-cinq personnages à quatre
- * cartes chacun.
- *
- * Titres français : c'est une collection Panini France / Suisse / Espagne, et
- * la page lue est celle du catalogue français. Aucune rareté n'est publiée, et
- * le champ reste vide plutôt que deviné.
- */
-import { readFileSync } from "node:fs";
-
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { narutoUltraSourcePath, NARUTO_ULTRA_PACK_ID } from "../pack";
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type UltraChecklistCard = {
   printed: string;
@@ -41,7 +27,7 @@ export function ultraChecklistPath(): string {
 }
 
 export function readUltraChecklist(): Checklist {
-  return JSON.parse(readFileSync(ultraChecklistPath(), "utf8")) as Checklist;
+  return readJsonFile<Checklist>(ultraChecklistPath());
 }
 
 export type UltraLedgerBuildReport = {

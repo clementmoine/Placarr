@@ -4,7 +4,7 @@
  * FR (A/C/E/Z/P) and JA (S-/B-/E-/Z-/PZ- + Ability A-) keep separate printKeys —
  * Bandai remapped European letters; nikita hosts the original JP refs.
  */
-import { existsSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, renameSync } from "node:fs";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -35,13 +35,14 @@ import {
   formatBleachScbReference,
   parseBleachScbPrinted,
 } from "../printKey";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function loadCards(rel: string): BleachScbCard[] {
   const p = bleachScbSyncedSourcePath(rel);
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as {
+  const raw = readJsonFile<{
     cards?: BleachScbCard[];
-  };
+  }>(p);
   return raw.cards ?? [];
 }
 

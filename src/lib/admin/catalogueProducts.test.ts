@@ -17,6 +17,7 @@ import {
 import type { ProductsIndexV1 } from "@/providers/shared/sealedProducts/indexFormat";
 import { sealedGuaranteedPrintsSectionTitle } from "@/providers/shared/sealedProducts/guaranteedPrintsTitle";
 import { persistSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 vi.mock("@/providers/shared/packOwner", async (importOriginal) => {
   const actual =
@@ -297,10 +298,7 @@ describe("catalogue sealed rows", () => {
         }),
       },
     };
-    writeFileSync(
-      path.join(packDir, "products-index.json"),
-      `${JSON.stringify(index, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(packDir, "products-index.json"), index);
     resetCatalogueProductsCache();
     const all = listCatalogueProducts({ pack: "lorcana", limit: 20 });
     expect(all.products).toEqual(
@@ -658,10 +656,7 @@ describe("catalogue sealed rows", () => {
         }),
       },
     };
-    writeFileSync(
-      path.join(packDir, "products-index.json"),
-      `${JSON.stringify(index, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(packDir, "products-index.json"), index);
     resetCatalogueProductsCache();
     const detail = getCatalogueProductDetail(
       "naruto/carddass",
@@ -709,10 +704,7 @@ describe("catalogue sealed rows", () => {
         }),
       },
     };
-    writeFileSync(
-      path.join(packDir, "products-index.json"),
-      `${JSON.stringify(index, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(packDir, "products-index.json"), index);
     resetCatalogueProductsCache();
     const detail = getCatalogueProductDetail("lorcana", "lorcana::display-24");
     expect(detail?.contentsRandom).toEqual([
@@ -728,10 +720,9 @@ describe("catalogue sealed rows", () => {
     const artDir = path.join(packDir, "products", "booster-s1", "fr");
     mkdirSync(artDir, { recursive: true });
     writeFileSync(path.join(artDir, "art.vialudibunda.jpg"), "jpg");
-    writeFileSync(
-      path.join(artDir, "face.json"),
-      `${JSON.stringify({ art: "art.vialudibunda.jpg" }, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(artDir, "face.json"), {
+      art: "art.vialudibunda.jpg",
+    });
     const index: ProductsIndexV1 = {
       version: 1,
       pack: "naruto/carddass",
@@ -756,10 +747,7 @@ describe("catalogue sealed rows", () => {
         }),
       },
     };
-    writeFileSync(
-      path.join(packDir, "products-index.json"),
-      `${JSON.stringify(index, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(packDir, "products-index.json"), index);
     resetCatalogueProductsCache();
     const detail = getCatalogueProductDetail(
       "naruto/carddass",
@@ -797,10 +785,7 @@ describe("catalogue sealed rows", () => {
         }),
       },
     };
-    writeFileSync(
-      path.join(packDir, "products-index.json"),
-      `${JSON.stringify(index, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(packDir, "products-index.json"), index);
     resetCatalogueProductsCache();
     const pool = await resolveSealedSetLotteryPool({
       packId: "naruto/carddass",
@@ -860,10 +845,7 @@ describe("catalogue sealed rows", () => {
         }),
       },
     };
-    writeFileSync(
-      path.join(packDir, "products-index.json"),
-      `${JSON.stringify(index, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(packDir, "products-index.json"), index);
     resetCatalogueProductsCache();
     const detail = await getCatalogueProductDetailAsync(
       "lorcana",
@@ -1017,10 +999,7 @@ describe("catalogue sealed rows", () => {
         }),
       },
     };
-    writeFileSync(
-      path.join(packDir, "products-index.json"),
-      `${JSON.stringify(index, null, 2)}\n`,
-    );
+    writeJsonFile(path.join(packDir, "products-index.json"), index);
     resetCatalogueProductsCache();
     const detail = await getCatalogueProductDetailAsync(
       "naruto/carddass",

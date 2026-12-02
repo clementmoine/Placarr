@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,7 @@ import {
   readLorcastFillPriceLedger,
   writeLorcastFillPriceLedger,
 } from "./prices";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("lorcastUsdToCents", () => {
   it("maps dollars to cents and drops non-positive", () => {
@@ -62,9 +63,9 @@ describe("lorcast fill price ledger", () => {
       "lorcana:p2-36",
     ]);
     expect(ledger.byPrintKey["lorcana:p2-36"]?.prices.usdFoil).toBe(1411);
-    const raw = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
+    const raw = readJsonFile<{
       version: number;
-    };
+    }>(ledgerPath);
     expect(raw.version).toBe(1);
   });
 

@@ -2,7 +2,7 @@
  * Produits scellés Leclerc — seed album / pochette / display pour chaque op,
  * overlay sync (`data/leclerc/sources/leclerc-<set>-sealed.json` + packshots curated) quand dispo.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/localWrite";
@@ -15,6 +15,7 @@ import {
   mergeLeclercSealedSeedWithLedger,
   type LeclercSealedSkuDraft,
 } from "./sealedSeed";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type LeclercSealedSku = {
   slug: string;
@@ -67,7 +68,7 @@ export function readLeclercSealedLedger(
 ): LeclercSealedLedger | null {
   const file = leclercSealedLedgerPath(setCode);
   if (!existsSync(file)) return null;
-  return JSON.parse(readFileSync(file, "utf8")) as LeclercSealedLedger;
+  return readJsonFile<LeclercSealedLedger>(file);
 }
 
 function curatedFile(

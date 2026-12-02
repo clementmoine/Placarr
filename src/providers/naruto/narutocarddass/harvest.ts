@@ -45,6 +45,7 @@ import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
 import { runWithConcurrency } from "@/lib/async";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 export { NARUTO_STAGING_DRIVE };
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
@@ -226,23 +227,16 @@ export async function harvestCarddasVolumeFaces(
     }
   }
 
-  writeFileSync(
-    path.join(stagingDir, "volume-harvest.json"),
-    `${JSON.stringify(
-      {
-        at: new Date().toISOString(),
-        setCodes: opts.setCodes ?? null,
-        numbers: opts.numbers ?? null,
-        listed: targets.length,
-        downloaded,
-        skipped,
-        failed,
-        log,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(path.join(stagingDir, "volume-harvest.json"), {
+    at: new Date().toISOString(),
+    setCodes: opts.setCodes ?? null,
+    numbers: opts.numbers ?? null,
+    listed: targets.length,
+    downloaded,
+    skipped,
+    failed,
+    log,
+  });
 
   console.log(
     JSON.stringify({
@@ -461,10 +455,7 @@ function writeManifest(
     hubUrl: driveLedger.url,
     roots: rootStats,
   };
-  writeFileSync(
-    path.join(stagingBase(packRootDir), "manifest.json"),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-  );
+  writeJsonFile(path.join(stagingBase(packRootDir), "manifest.json"), manifest);
 }
 
 export async function harvestNarutoCcgDriveStaging(
@@ -575,7 +566,7 @@ export function readNarutoCcgDriveHarvestManifest(
   const file = path.join(stagingBase(packRootDir), "manifest.json");
   if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(file, "utf8")) as DriveHarvestManifest;
+    return readJsonFile<DriveHarvestManifest>(file);
   } catch {
     return null;
   }

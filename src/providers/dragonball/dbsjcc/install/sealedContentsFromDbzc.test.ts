@@ -11,6 +11,7 @@ import {
   buildSealedContentsFromDbzcLedger,
   writeSealedContentsFromDbzc,
 } from "./sealedContentsFromDbzc";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 describe("buildSealedContentsFromDbzcLedger", () => {
   it("attaches partial guaranteed lists to themed starters", () => {
@@ -63,10 +64,10 @@ describe("writeSealedContentsFromDbzc", () => {
 
     const dataPath = curatedProductsContentsPath(DBS_JCC_PACK_ID);
     expect(dataPath.startsWith(root)).toBe(true);
-    const overlay = JSON.parse(readFileSync(dataPath, "utf8")) as {
+    const overlay = readJsonFile<{
       updatedAt: string;
       skus: Record<string, unknown>;
-    };
+    }>(dataPath);
     expect(overlay.skus["part1-starter-1190"]).toBeTruthy();
     expect(overlay.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(readFileSync(seedPath, "utf8")).toBe(before);

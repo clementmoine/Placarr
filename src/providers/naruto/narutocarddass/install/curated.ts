@@ -30,7 +30,6 @@
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   statSync,
   unlinkSync,
@@ -76,6 +75,7 @@ import {
 import { materializePeerRetailFaces } from "../sources/materializePeerRetailFaces";
 import { materializeS1FrPrereleaseIdenticalRetailFaces } from "../sources/promos";
 import { isNarutoS6FrPrintedNumber } from "../sources/titles";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export {
   narutoCuratedDir,
@@ -377,9 +377,9 @@ function mergeProvenanceInstalls(
   const curatedRoot = narutoCuratedDir();
   if (existsSync(ledger)) {
     try {
-      const previous = JSON.parse(readFileSync(ledger, "utf8")) as {
+      const previous = readJsonFile<{
         installs?: ReconstructedInstall[];
-      };
+      }>(ledger);
       for (const row of previous.installs ?? []) {
         if (!row?.cardId || !row.source) continue;
         // A card whose source PNG was removed no longer belongs in the ledger.
@@ -577,9 +577,9 @@ export async function installNarutoReconstructed(opts?: {
     // ne le réécrit pas pour la seule date — pas de diff git à chaque passage.
     let previous: { generatedAt?: string; installs?: unknown } | null = null;
     try {
-      previous = JSON.parse(
-        readFileSync(narutoCuratedReconstructedProvenancePath(), "utf8"),
-      ) as { generatedAt?: string; installs?: unknown };
+      previous = readJsonFile<{ generatedAt?: string; installs?: unknown }>(
+        narutoCuratedReconstructedProvenancePath(),
+      );
     } catch {
       previous = null;
     }

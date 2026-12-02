@@ -6,7 +6,7 @@
  *
  * Reconstruit à chaque Sync Pokémon (étape `extract`) — jamais à la main.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -15,6 +15,7 @@ import {
   liveSetIdFromTcgdexSet,
   mechanicalReprintFallbackStems,
 } from "@/effects/pokemon/liveSetId";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export function reprintMetaPath(): string {
   return path.join(dataRoot(), "pokemon", "reprintMeta.json");
@@ -112,29 +113,18 @@ export async function writeReprintMetaFile(opts: {
     };
   }
 
-  writeFileSync(
-    opts.outPath ?? reprintMetaPath(),
-    `${JSON.stringify(
-      {
-        generatedAt: new Date().toISOString(),
-        source: "tcgdex-fr+live-dump",
-        byTcgdexSet,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(opts.outPath ?? reprintMetaPath(), {
+    generatedAt: new Date().toISOString(),
+    source: "tcgdex-fr+live-dump",
+    byTcgdexSet,
+  });
   return Object.keys(byTcgdexSet).length;
 }
 
 /** Étape Sync : relit le dump Live et les sets TCGdex FR, réécrit le fichier. */
 export async function refreshPokemonReprintMeta(): Promise<number | null> {
   if (!existsSync(cardsPath())) return null;
-  const cards = JSON.parse(readFileSync(cardsPath(), "utf8")) as Record<
-    string,
-    unknown
-  >;
+  const cards = readJsonFile<Record<string, unknown>>(cardsPath());
   return writeReprintMetaFile({
     tcgdexIds: await fetchTcgdexSetIds("fr"),
     liveBundles: loadLiveSets(cards),

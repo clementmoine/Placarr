@@ -1,7 +1,7 @@
 /**
  * Install DBH ledger into local prints index + optional face download.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { packCardDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
@@ -14,11 +14,12 @@ import type {
 import { DBH_PACK_ID, dbhSyncedSourcePath } from "../pack";
 import { dbhPrintKey } from "../printKey";
 import type { DbhCard } from "../scrape/cardlist";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 function loadLedger(): DbhCard[] {
   const p = dbhSyncedSourcePath("carddass-dbh.json");
   if (!existsSync(p)) return [];
-  const raw = JSON.parse(readFileSync(p, "utf8")) as { cards?: DbhCard[] };
+  const raw = readJsonFile<{ cards?: DbhCard[] }>(p);
   return raw.cards ?? [];
 }
 

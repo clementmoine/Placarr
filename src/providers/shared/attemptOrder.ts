@@ -24,8 +24,9 @@
  * that its good pool is bad, and the ledger would then send every future
  * request to the wrong place first.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** hits/misses per shape, per key. */
 export type AttemptTally = Record<string, Record<string, [number, number]>>;
@@ -46,7 +47,7 @@ export function loadAttemptOrder(
   const file = ledgerPath(cacheRoot, name);
   if (!existsSync(file)) return { tally: {}, dirty: false };
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as AttemptTally;
+    const raw = readJsonFile<AttemptTally>(file);
     return { tally: raw && typeof raw === "object" ? raw : {}, dirty: false };
   } catch {
     return { tally: {}, dirty: false };
@@ -60,8 +61,7 @@ export function saveAttemptOrder(
 ): void {
   if (!ledger.dirty) return;
   const file = ledgerPath(cacheRoot, name);
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(ledger.tally, null, 2)}\n`, "utf8");
+  writeJsonFile(file, ledger.tally);
   ledger.dirty = false;
 }
 

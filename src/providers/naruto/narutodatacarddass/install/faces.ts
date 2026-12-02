@@ -67,6 +67,7 @@ import {
   existingHostArt,
   writeFaceWebp,
 } from "@/providers/shared/cardCatalogue/faceFiles";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const LANG = "ja";
 
@@ -436,20 +437,13 @@ export async function installDataCarddassChitoroshopFaces(
     written.push(key);
   }
 
-  writeFileSync(
-    path.join(staging, "faces.json"),
-    `${JSON.stringify(
-      {
-        source: "chitoroshop",
-        packRoot,
-        written,
-        skipped,
-        failed,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(path.join(staging, "faces.json"), {
+    source: "chitoroshop",
+    packRoot,
+    written,
+    skipped,
+    failed,
+  });
 
   if (options.index && assets.length) {
     options.index.writeAssets(assets);
@@ -719,20 +713,13 @@ export async function installDataCarddassSurugaFaces(
     }
   }
 
-  writeFileSync(
-    path.join(staging, "cards.json"),
-    `${JSON.stringify(
-      {
-        source: SURUGA_DCD_CATEGORY,
-        lang: SURUGA_DCD_LANG,
-        capturedAt: new Date().toISOString(),
-        ingest: "faces",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(path.join(staging, "cards.json"), {
+    source: SURUGA_DCD_CATEGORY,
+    lang: SURUGA_DCD_LANG,
+    capturedAt: new Date().toISOString(),
+    ingest: "faces",
+    cards,
+  });
 
   const written: string[] = [];
   const skipped: string[] = [];
@@ -846,9 +833,7 @@ export function readDataCarddassReconstructedFacesLedger(
     return { sourceId: "reconstructed", lang: "ja", faces: [] };
   }
   try {
-    return JSON.parse(
-      readFileSync(file, "utf8"),
-    ) as DataCarddassReconstructedFacesLedger;
+    return readJsonFile<DataCarddassReconstructedFacesLedger>(file);
   } catch {
     return { sourceId: "reconstructed", lang: "ja", faces: [] };
   }

@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { SIMEY_TREES, syncSimeyWebAssets } from "./simeyWeb";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SHA = "a".repeat(40);
 
@@ -84,9 +85,12 @@ describe("syncSimeyWebAssets", () => {
         .every((u) => u.includes(`/${SHA}/`)),
     ).toBe(true);
 
-    const ledger = JSON.parse(
-      readFileSync(path.join(logsDir, "simey-source.json"), "utf8"),
-    );
+    const ledger = readJsonFile<{
+      trees: Record<
+        string,
+        { commit: string; license: string; files: Record<string, string> }
+      >;
+    }>(path.join(logsDir, "simey-source.json"));
     expect(ledger.trees["poke-holo"].commit).toBe(SHA);
     expect(ledger.trees["poke-holo"].license).toBe("GPL-3.0");
     expect(ledger.trees["poke-holo"].files["simey_glitter.webp"]).toBe(

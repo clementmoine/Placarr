@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
@@ -26,10 +25,11 @@ import {
   putProviderEvidence,
 } from "@/core/enrich/providerEvidenceStore";
 import { httpGet } from "@/lib/http/httpClient";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
-const fixture = JSON.parse(
-  readFileSync(path.join(__dirname, "fixtures/sample.json"), "utf8"),
-) as { cards: unknown[] };
+const fixture = readJsonFile<{ cards: unknown[] }>(
+  path.join(__dirname, "fixtures/sample.json"),
+);
 
 describe("mapDotggCard", () => {
   it("parses EUR Cardmarket amounts to cents", () => {

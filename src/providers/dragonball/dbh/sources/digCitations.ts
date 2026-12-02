@@ -1,7 +1,7 @@
 /**
  * DBH research digs → openable citations (Namek starter, Fullahead sealed…).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
@@ -9,6 +9,7 @@ import type { LocalPrintSearchRow } from "@/providers/shared/cardCatalogue/local
 import type { MetadataFact } from "@/types/metadataProvider";
 
 import { dbhCuratedDir } from "../pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 type DigSource = { id?: string; url?: string; finding?: string };
 
@@ -97,9 +98,7 @@ function loadNamekDig(): NamekDigFile | null {
       namekCache = null;
       return null;
     }
-    const raw = JSON.parse(
-      readFileSync(namekDigPath(), "utf8"),
-    ) as NamekDigFile;
+    const raw = readJsonFile<NamekDigFile>(namekDigPath());
     namekCache = raw?.kind === "research-dig" ? raw : null;
   } catch {
     namekCache = null;
@@ -127,9 +126,7 @@ function loadFullaheadBySlug(): Map<string, { label: string; url: string }> {
       fullaheadBySlug = map;
       return map;
     }
-    const raw = JSON.parse(
-      readFileSync(fullaheadDigPath(), "utf8"),
-    ) as FullaheadDigFile;
+    const raw = readJsonFile<FullaheadDigFile>(fullaheadDigPath());
 
     for (const row of raw.wired ?? []) {
       const boxUrl = sanitizePublicCitationUrl(row.productUrl);
@@ -198,9 +195,7 @@ function loadMarketplaceBySlug(): Map<string, { label: string; url: string }> {
     const digPath = path.join(dbhCuratedDir(), "sources", file);
     try {
       if (!existsSync(digPath)) continue;
-      const raw = JSON.parse(
-        readFileSync(digPath, "utf8"),
-      ) as MarketplaceSealedDigFile;
+      const raw = readJsonFile<MarketplaceSealedDigFile>(digPath);
       for (const item of raw.items ?? []) {
         const url = sanitizePublicCitationUrl(
           item.productUrl ?? item.page ?? item.url,

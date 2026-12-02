@@ -6,7 +6,6 @@ import {
   mkdirSync,
   existsSync,
   readdirSync,
-  readFileSync,
   statSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,6 +36,7 @@ import {
   reconstructedInstallSet,
 } from "./curated";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const mangaNewsPackshots = readNarutoCarddassSyncedSource(
   "manga-news-packshots.json",
@@ -366,12 +366,10 @@ const surugaDataCarddass = readNarutoCarddassSyncedSource(
         mercariIngestFaces().map((row) => narutoDiskCardId(row.printedRef)),
       );
       const provenanceDiskIds = new Set(
-        (
-          JSON.parse(
-            readFileSync(narutoCuratedReconstructedProvenancePath(), "utf8"),
-          ) as { installs?: Array<{ cardId?: string }> }
-        ).installs
-          ?.map((row) => row.cardId)
+        readJsonFile<{ installs?: Array<{ cardId?: string }> }>(
+          narutoCuratedReconstructedProvenancePath(),
+        )
+          .installs?.map((row) => row.cardId)
           .filter((id): id is string => Boolean(id)) ?? [],
       );
       const sourcePhotoRe = /^source(\.[a-z0-9]+)?\.(jpe?g|png|webp)$/i;

@@ -5,13 +5,14 @@
  * `cards/{langue}/{famille}/{diskId}/fichier` — ex. `ja/gaku/gaku0038/`
  * (lang-first, la famille tient lieu de set).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { assetsPackFileUrl } from "@/lib/packAssetUrls";
 import { definePackSyncedSources } from "@/providers/shared/syncedSources";
 
 import { NARUTO_SHIPPUDEN_PACK_ID } from "./indexStore";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /**
  * Le pack d'effets du jeu.
@@ -114,7 +115,7 @@ export function readNarutoShippudenSyncedSource<T = unknown>(
   if (!existsSync(p)) {
     throw new Error(`missing synced Shippuden source: ${fileName} (${p})`);
   }
-  const data = JSON.parse(readFileSync(p, "utf8")) as T;
+  const data = readJsonFile<T>(p);
   syncedJsonCache.set(fileName, data);
   return data;
 }

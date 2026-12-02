@@ -3,7 +3,7 @@
  * L'UI / checklist ne les affichent en EUR qu'via le fallback FX existant
  * (`fxFallbackEstimatedCents`) quand aucun prix euros natif n'existe.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { pricedOffers } from "@/core/catalog/priceOffers";
@@ -15,6 +15,7 @@ import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 import { GG_STAGING_FOLDER } from "./ggArchiveHarvest";
 import type { GgArchiveLine } from "./parseNarutoCardGameGg";
 import { printKeyFromCtx } from "@/providers/naruto/shared/printKeyFromCtx";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const GG_ARCHIVE_PRICE_SOURCE = "narutocardgame.gg";
 
@@ -104,7 +105,7 @@ export function loadGgPricesFile(packId: string): GgPricesFile | null {
   const file = ggPricesStagingPath(packId);
   if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(file, "utf8")) as GgPricesFile;
+    return readJsonFile<GgPricesFile>(file);
   } catch {
     return null;
   }

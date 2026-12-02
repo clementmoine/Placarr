@@ -2,7 +2,7 @@
  * Overlay Fullset.fr FR set titles onto TCGdex `sets` + `print_titles`.
  * Match via EN set name (folded) or logo abbr (`BLK` ↔ officialAbbr).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import {
@@ -19,6 +19,7 @@ import {
   type FullsetPokemonSetRow,
   type FullsetPokemonSetsLedger,
 } from "./parseFullsetSets";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type FullsetSetTitleMatch = {
   fullsetId: string;
@@ -40,9 +41,7 @@ export type ApplyFullsetSetTitlesResult = {
 function readLedger(filePath: string): FullsetPokemonSetsLedger | null {
   if (!existsSync(filePath)) return null;
   try {
-    const raw = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as FullsetPokemonSetsLedger;
+    const raw = readJsonFile<FullsetPokemonSetsLedger>(filePath);
     if (!raw || !Array.isArray(raw.sets)) return null;
     return raw;
   } catch {

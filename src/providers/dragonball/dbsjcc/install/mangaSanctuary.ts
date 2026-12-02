@@ -1,8 +1,3 @@
-/**
- * Compat : packshots manga-sanctuary font partie du ledger presse unifié.
- */
-import { readFileSync } from "node:fs";
-
 import { dbsJccSourcePath } from "../pack";
 
 export {
@@ -10,6 +5,7 @@ export {
   type InstallPressPackshotsReport as InstallMangaSanctuaryReport,
 } from "./pressPackshots";
 import type { PressPackshotLedger } from "./pressPackshots";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Article MS d'origine : page citée + faits relevés (forme libre). */
 type MangaSanctuaryLedger = {
@@ -21,13 +17,13 @@ type MangaSanctuaryLedger = {
   products: unknown[];
 };
 
-const pressPackshotsLedgerJson = JSON.parse(
-  readFileSync(dbsJccSourcePath("press-packshots.json"), "utf8"),
-) as PressPackshotLedger;
+const pressPackshotsLedgerJson = readJsonFile<PressPackshotLedger>(
+  dbsJccSourcePath("press-packshots.json"),
+);
 
-const mangaSanctuaryLedgerJson = JSON.parse(
-  readFileSync(dbsJccSourcePath("manga-sanctuary-packshots.json"), "utf8"),
-) as MangaSanctuaryLedger;
+const mangaSanctuaryLedgerJson = readJsonFile<MangaSanctuaryLedger>(
+  dbsJccSourcePath("manga-sanctuary-packshots.json"),
+);
 
 export function mangaSanctuaryPackshotLedger() {
   return mangaSanctuaryLedgerJson;

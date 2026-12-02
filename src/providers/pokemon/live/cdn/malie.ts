@@ -31,6 +31,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 
 import { liveIdentityKey, type LiveCardIdentity } from "./cardDatabase";
 import { isPokemonLiveLanguage, type PokemonLiveLanguage } from "./languages";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const MALIE_CDN_BASE = "https://cdn.malie.io/file/malie-io/tcgl";
 export const MALIE_DATABASES_INDEX_URL = `${MALIE_CDN_BASE}/databases/index.json`;
@@ -183,11 +184,7 @@ export function writeMalieIdentitiesCache(
       setnums: meta.setnums,
       cachedAt: meta.cachedAt ?? new Date().toISOString(),
     };
-    writeFileSync(
-      malieCacheMetaPath(dir),
-      `${JSON.stringify(body, null, 2)}\n`,
-      "utf8",
-    );
+    writeJsonFile(malieCacheMetaPath(dir), body);
   }
 }
 
@@ -214,7 +211,7 @@ export function readMalieCacheMeta(outDir: string): MalieCacheMeta | null {
     const file = malieCacheMetaPath(dir);
     if (!existsSync(file)) continue;
     try {
-      const parsed = JSON.parse(readFileSync(file, "utf8")) as MalieCacheMeta;
+      const parsed = readJsonFile<MalieCacheMeta>(file);
       if (
         typeof parsed.fingerprint !== "string" ||
         !Array.isArray(parsed.langs) ||
@@ -469,7 +466,7 @@ export function loadMalieRevisions(dbDir: string): Record<string, string> {
   const file = malieRevisionsPath(dbDir);
   if (!existsSync(file)) return {};
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = readJsonFile(file);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
@@ -486,11 +483,7 @@ export function writeMalieRevisions(
   revisions: Record<string, string>,
 ): void {
   mkdirSync(dbDir, { recursive: true });
-  writeFileSync(
-    malieRevisionsPath(dbDir),
-    `${JSON.stringify(revisions, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(malieRevisionsPath(dbDir), revisions);
 }
 
 /** Reuse local table when revision matches the Malie index (idempotent bootstrap). */
@@ -719,11 +712,7 @@ export async function bootstrapMalieCatalogue(opts: {
         cataloguePath: catFile,
         stemsPath: stemsFile,
       };
-      writeFileSync(
-        path.join(outDir, "malie-bootstrap-report.json"),
-        `${JSON.stringify(report, null, 2)}\n`,
-        "utf8",
-      );
+      writeJsonFile(path.join(outDir, "malie-bootstrap-report.json"), report);
       log(
         `  Malie cache hit: skipped=${keys.length}` +
           ` identities=${cached.length} stems=${bundleStems.length}` +
@@ -776,11 +765,7 @@ export async function bootstrapMalieCatalogue(opts: {
         cataloguePath: catFile,
         stemsPath: existsSync(stemsPath) ? stemsPath : durableStemsPath,
       };
-      writeFileSync(
-        path.join(outDir, "malie-bootstrap-report.json"),
-        `${JSON.stringify(report, null, 2)}\n`,
-        "utf8",
-      );
+      writeJsonFile(path.join(outDir, "malie-bootstrap-report.json"), report);
       log(
         `  Malie cache hit: skipped=${keys.length}` +
           ` identities=${cached.length} stems=${bundleStems.length}` +
@@ -922,11 +907,7 @@ export async function bootstrapMalieCatalogue(opts: {
     cataloguePath,
     stemsPath,
   };
-  writeFileSync(
-    path.join(outDir, "malie-bootstrap-report.json"),
-    `${JSON.stringify(report, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(outDir, "malie-bootstrap-report.json"), report);
   writeMalieIdentitiesCache(outDir, identities, {
     fingerprint,
     langs: [...opts.langs],

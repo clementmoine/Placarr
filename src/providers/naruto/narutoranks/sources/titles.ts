@@ -1,13 +1,3 @@
-/**
- * Titres français — checklist carte 72 (`french-titles.json`, set `nr`) +
- * bandeaux attestés hors base (`language-specific-cards.json`, sets `ff` / `sd`…).
- *
- * Les titres italiens attestés du même ledger sont semés ici aussi. Les noms
- * partagés (personnages identiques d'une édition à l'autre) sont recopiés
- * depuis l'anglais ensuite — jamais inventés, jamais écrasés.
- */
-import { readFileSync } from "node:fs";
-
 import {
   createLocalPrintsIndex,
   type LocalPrintsIndex,
@@ -15,6 +5,7 @@ import {
 
 import { ninjaRanksPrintKey } from "../printKey";
 import { narutoRanksSourcePath, NARUTO_RANKS_PACK_ID } from "../pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Locales EU hors EN : noms partagés = titre Inkworks, sauf attestation. */
 export const NINJA_RANKS_SHARED_TITLE_LANGS = ["fr", "it"] as const;
@@ -57,9 +48,7 @@ export function languageSpecificCardsPath(): string {
 }
 
 export function readFrenchTitlesLedger(): FrenchTitlesLedger {
-  return JSON.parse(
-    readFileSync(frenchTitlesLedgerPath(), "utf8"),
-  ) as FrenchTitlesLedger;
+  return readJsonFile<FrenchTitlesLedger>(frenchTitlesLedgerPath());
 }
 
 function readLanguageSpecificTitles(): Array<{
@@ -68,9 +57,9 @@ function readLanguageSpecificTitles(): Array<{
   lang: string;
   name: string;
 }> {
-  const ledger = JSON.parse(
-    readFileSync(languageSpecificCardsPath(), "utf8"),
-  ) as LanguageSpecificLedger;
+  const ledger = readJsonFile<LanguageSpecificLedger>(
+    languageSpecificCardsPath(),
+  );
   const out: Array<{
     setCode: string;
     number: string;

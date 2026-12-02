@@ -4,13 +4,7 @@
  * Ledger `data/dragonball/jcc/sources/press-packshots.json` : download staging, copy
  * `art.<host>.*`, `face.json`, rename SKU, mint 2ᵉ starters manquants.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { assetsPackFileUrl } from "@/lib/packAssetUrls";
@@ -31,6 +25,7 @@ import {
 } from "@/providers/shared/sealedProducts/persistProductsIndex";
 
 import { DBS_JCC_PACK_ID, dbsJccSourcePath } from "../pack";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** One packshot, as written by the press / carddass.fr dig (`data/…/sources/`). */
 export type PressPackshotRow = {
@@ -62,12 +57,12 @@ export type PressPackshotLedger = {
   products: PressPackshotRow[];
 };
 
-const pressPackshotsLedgerJson = JSON.parse(
-  readFileSync(dbsJccSourcePath("press-packshots.json"), "utf8"),
-) as PressPackshotLedger;
-const carddassFrPackshotsLedgerJson = JSON.parse(
-  readFileSync(dbsJccSourcePath("carddass-fr-packshots.json"), "utf8"),
-) as PressPackshotLedger;
+const pressPackshotsLedgerJson = readJsonFile<PressPackshotLedger>(
+  dbsJccSourcePath("press-packshots.json"),
+);
+const carddassFrPackshotsLedgerJson = readJsonFile<PressPackshotLedger>(
+  dbsJccSourcePath("carddass-fr-packshots.json"),
+);
 
 export function pressPackshotLedger() {
   return pressPackshotsLedgerJson;
@@ -146,11 +141,7 @@ function installArt(row: PressPackshotRow, staged: string): string {
   mkdirSync(dir, { recursive: true });
   copyFileSync(staged, path.join(dir, artName));
   if (rowClaimsFace(row)) {
-    writeFileSync(
-      path.join(dir, CARD_FACE_DECISION_FILE),
-      `${JSON.stringify({ art: artName }, null, 2)}\n`,
-      "utf8",
-    );
+    writeJsonFile(path.join(dir, CARD_FACE_DECISION_FILE), { art: artName });
   }
   return assetsPackFileUrl(
     DBS_JCC_PACK_ID,

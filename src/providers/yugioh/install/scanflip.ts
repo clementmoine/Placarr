@@ -29,6 +29,7 @@ import {
   parseYugiohPrintedCode,
   yugiohPrintKey,
 } from "../printKey";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Explorateur Yu-Gi-Oh! sur ScanFlip — spec passée au client partagé. */
 const SCANFLIP_EXPLORER: ScanflipExplorerSpec = {
@@ -73,24 +74,15 @@ export async function harvestYugiohScanflip(
     delayMs: 150,
   });
   const out = yugiohScanflipLedgerPath();
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(
-    out,
-    `${JSON.stringify(
-      {
-        source: "scanflip.fr/fr/yugioh/cards",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        totalCount,
-        count: cards.length,
-        note: "FR TCG prints via ScanFlip telefunc. Original EN/JA not invented.",
-        cards,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(out, {
+    source: "scanflip.fr/fr/yugioh/cards",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    totalCount,
+    count: cards.length,
+    note: "FR TCG prints via ScanFlip telefunc. Original EN/JA not invented.",
+    cards,
+  });
   return { cards: cards.length, path: out, totalCount };
 }
 
@@ -101,9 +93,9 @@ function loadLedger(): ScanflipCardRow[] {
   ]) {
     if (!existsSync(p)) continue;
     try {
-      const raw = JSON.parse(readFileSync(p, "utf8")) as {
+      const raw = readJsonFile<{
         cards?: ScanflipCardRow[];
-      };
+      }>(p);
       const cards = raw.cards ?? [];
       if (p === legacyYugiohScanflipLedgerPath() && cards.length) {
         mkdirSync(path.dirname(yugiohScanflipLedgerPath()), {

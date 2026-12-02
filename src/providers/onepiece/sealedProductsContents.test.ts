@@ -1,13 +1,9 @@
-/**
- * Regression: Tier One 収録枚数 for ST-29–35 (Bandai has no Pieces tables).
- * ST-36 membership only until qty attested.
- */
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { CuratedSealedContentsFile } from "@/providers/shared/sealedProducts/curatedContents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const curated = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -16,7 +12,7 @@ const curated = path.join(
 );
 
 function load(): CuratedSealedContentsFile {
-  return JSON.parse(readFileSync(curated, "utf8")) as CuratedSealedContentsFile;
+  return readJsonFile<CuratedSealedContentsFile>(curated);
 }
 
 function qtySum(sku: CuratedSealedContentsFile["skus"][string]): number {

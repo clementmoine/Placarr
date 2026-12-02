@@ -1,13 +1,14 @@
 /**
  * Carddass editorial storytelling ledger — mini-chroniques + dig proofs.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 import { storyBodyPlainText } from "@/core/enrich/storytelling/mentions";
 
 import { narutoCuratedSourcesDir } from "../install/curated";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Local compact compare — avoid importing identity (cycle via digCitations). */
 function numbersEqual(a: string, b: string): boolean {
@@ -92,9 +93,7 @@ export function loadNarutoStorytellingLedger(): readonly StorytellingEntry[] {
       ledgerCache = [];
       return ledgerCache;
     }
-    const raw = JSON.parse(
-      readFileSync(storytellingPath(), "utf8"),
-    ) as StorytellingLedgerFile;
+    const raw = readJsonFile<StorytellingLedgerFile>(storytellingPath());
     if (raw?.kind !== "storytelling-ledger") {
       ledgerCache = [];
       return ledgerCache;

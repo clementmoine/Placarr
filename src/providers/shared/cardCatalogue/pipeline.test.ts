@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { packLogsDir } from "@/lib/packPaths";
 
 import { cardCatalogueHooks, isIdentifyOnlyRefresh } from "./pipeline";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -65,12 +66,9 @@ describe("cardCatalogueHooks", () => {
       runPipeline,
     });
     await hooks.refresh();
-    const lastRun = JSON.parse(
-      fs.readFileSync(
-        path.join(packLogsDir("test/growth"), "last-run.json"),
-        "utf8",
-      ),
-    ) as { cards?: number; products?: number };
+    const lastRun = readJsonFile<{ cards?: number; products?: number }>(
+      path.join(packLogsDir("test/growth"), "last-run.json"),
+    );
     expect(lastRun.cards).toBe(42);
     expect(lastRun.products).toBe(3);
     expect(hooks.status().lastGrowth).toEqual({
@@ -259,10 +257,10 @@ describe("cardCatalogueHooks", () => {
     await hooks.refresh({ auto: true });
     const trace = path.join(packLogsDir("test/pack"), "last-run.json");
     expect(fs.existsSync(trace)).toBe(true);
-    const written = JSON.parse(fs.readFileSync(trace, "utf8")) as {
+    const written = readJsonFile<{
       finishedAt?: string;
       auto?: boolean;
-    };
+    }>(trace);
     expect(written.auto).toBe(true);
     expect(Date.parse(written.finishedAt ?? "")).not.toBeNaN();
 

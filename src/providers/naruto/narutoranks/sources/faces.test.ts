@@ -31,6 +31,7 @@ import {
   catalogArtefactIsFresh,
   emptyCatalogIngestLedger,
 } from "@/providers/shared/catalogIngestLedger";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const PNG_1X1 = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -205,9 +206,9 @@ const PNG_1X1 = Buffer.from(
         process.cwd(),
         "data/naruto/ninja-ranks/sources/coleka-ninja-ranks.json",
       );
-      const ledger = JSON.parse(fs.readFileSync(ledgerPath, "utf8")) as {
+      const ledger = readJsonFile<{
         rejectedFaces?: { setCode?: string; number: string; reason?: string }[];
-      };
+      }>(ledgerPath);
       const hadRejected = ledger.rejectedFaces?.some(
         (row) => row.setCode === "ff" && row.number === "0002",
       );
@@ -216,7 +217,7 @@ const PNG_1X1 = Buffer.from(
           ...(ledger.rejectedFaces ?? []),
           { setCode: "ff", number: "0002", reason: "test" },
         ];
-        fs.writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + "\n");
+        writeJsonFile(ledgerPath, ledger);
       }
 
       const index = createLocalPrintsIndex(NARUTO_RANKS_PACK_ID);

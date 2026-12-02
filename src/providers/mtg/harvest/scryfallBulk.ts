@@ -32,6 +32,7 @@ import {
 } from "@/providers/shared/catalogIngestLedger";
 
 import { MTG_PACK_ID } from "../pack";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const SCRYFALL_UA = `${HTTP_DEFAULT_USER_AGENT} Scryfall-bulk`;
 const BULK_META_URL = "https://api.scryfall.com/bulk-data";
@@ -144,10 +145,7 @@ export async function ensureScryfallBulkFile(
   }
 
   if (!opts.force && existsSync(dest)) {
-    writeFileSync(
-      metaPath,
-      JSON.stringify({ type, updatedAt: row.updated_at, path: dest }, null, 2),
-    );
+    writeJsonFile(metaPath, { type, updatedAt: row.updated_at, path: dest });
     return { path: dest, cardsApprox: 0, updatedAt: row.updated_at };
   }
 
@@ -178,19 +176,12 @@ export async function ensureScryfallBulkFile(
     /* ignore */
   }
 
-  writeFileSync(
-    metaPath,
-    JSON.stringify(
-      {
-        type,
-        updatedAt: row.updated_at,
-        path: dest,
-        bytes: statSync(dest).size,
-      },
-      null,
-      2,
-    ),
-  );
+  writeJsonFile(metaPath, {
+    type,
+    updatedAt: row.updated_at,
+    path: dest,
+    bytes: statSync(dest).size,
+  });
   return { path: dest, cardsApprox: 0, updatedAt: row.updated_at };
 }
 
@@ -250,7 +241,7 @@ export async function loadScryfallBulkCards(
     // Small fixture arrays only — never full Scryfall dumps as one string.
     const size = statSync(filePath).size;
     if (size < 50 * 1024 * 1024) {
-      const raw = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+      const raw = readJsonFile(filePath);
       if (Array.isArray(raw)) return raw as ScryfallCard[];
     }
   }

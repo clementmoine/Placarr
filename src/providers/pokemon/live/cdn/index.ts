@@ -14,7 +14,6 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -31,6 +30,7 @@ import {
 } from "../extract/bundleLedger";
 import { POKEMON_LIVE_SCRAPE_DEFAULT_LANGS_CSV } from "./languages";
 import { recordSoftbanFailure, softbanRemainingMs } from "./scrapePlan";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const CDN_HOST = "https://cdn.studio-prod.pokemon.com";
 export const DEFAULT_VERSION = "1.40.0";
@@ -244,9 +244,9 @@ export function loadContentDirs(configCache: string | null): string[] {
   const manifestPath = path.join(configCache, "asset-bundle-manifest_0.0.json");
   if (!existsSync(manifestPath)) return dirs;
   try {
-    const raw = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    const raw = readJsonFile<{
       keys?: { manifest?: { contentString?: string } };
-    };
+    }>(manifestPath);
     const inner = JSON.parse(raw.keys?.manifest?.contentString ?? "null") as {
       directories?: unknown[];
     } | null;
@@ -707,11 +707,9 @@ export function collectApkSetnumPairs(configCache: string): ApkSetnumInventory {
     if (!stem) continue;
     compendiumStems.add(stem);
     try {
-      const raw = JSON.parse(
-        readFileSync(path.join(configCache, name), "utf8"),
-      ) as {
+      const raw = readJsonFile<{
         keys?: { compendium?: { contentString?: string } };
-      };
+      }>(path.join(configCache, name));
       const keys = JSON.parse(
         raw.keys?.compendium?.contentString ?? "null",
       ) as Record<string, unknown> | null;
@@ -733,9 +731,7 @@ export function collectApkSetnumPairs(configCache: string): ApkSetnumInventory {
     const mstem = CARD_DATABASE_STEM_RE.exec(name);
     if (mstem) cardDatabaseStems.add(mstem[1]!.toLowerCase());
     try {
-      const raw = JSON.parse(
-        readFileSync(path.join(configCache, name), "utf8"),
-      ) as unknown;
+      const raw = readJsonFile(path.join(configCache, name));
       const blob = decodeContentBinary(raw);
       if (!blob) continue;
       const text = blob.toString("latin1");
@@ -1620,11 +1616,7 @@ export async function main(argv: string[] | null = null): Promise<number> {
     delayS: report.delayS,
   };
   console.log(JSON.stringify(summary, null, 2));
-  writeFileSync(
-    path.join(out, "last-scrape.json"),
-    `${JSON.stringify(report, null, 2)}\n`,
-    "utf8",
-  );
+  writeJsonFile(path.join(out, "last-scrape.json"), report);
 
   if (report.aborted) return 2;
   if (report.ok > 0) return 0;

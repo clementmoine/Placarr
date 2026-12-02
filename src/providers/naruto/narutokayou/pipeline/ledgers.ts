@@ -1,8 +1,3 @@
-/**
- * Catalogue Kayou — narutocards.ca + capsulecorpgear + alertehit/narutodex.
- */
-import { readFileSync } from "node:fs";
-
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { canonicalizeKayouNumber, type KayouChecklist } from "../identity";
@@ -28,6 +23,7 @@ import {
 } from "../sources/crawl";
 import { enrichChecklistWithOfficialFaces } from "../sources/faces";
 import { mergeKayouChecklists } from "./checklists";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type { KayouChecklistCard, KayouChecklistSet } from "../identity";
 
@@ -43,9 +39,7 @@ export function kayouChecklistPath(): string {
 }
 
 export function readNarutocardsKayouChecklist(): KayouChecklist {
-  return JSON.parse(
-    readFileSync(narutocardsKayouChecklistPath(), "utf8"),
-  ) as KayouChecklist;
+  return readJsonFile<KayouChecklist>(narutocardsKayouChecklistPath());
 }
 
 /** Merged catalogue used by the pack pipeline and face harvest. */

@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
-import { readFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { narutoDiskCardId } from "../identity";
@@ -34,6 +34,7 @@ import {
   narutoCarddassSyncedSourcePath,
   readNarutoCarddassSyncedSource,
 } from "../syncedSources";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const coleka = readNarutoCarddassSyncedSource("coleka.json");
 
@@ -461,9 +462,9 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
       const checklistPath = narutoCarddassSyncedSourcePath(
         "carddass-fr-checklist.json",
       );
-      const checklist = JSON.parse(readFileSync(checklistPath, "utf8")) as {
+      const checklist = readJsonFile<{
         sets: { s1: { ids: string[] } };
-      };
+      }>(checklistPath);
       expect([...checklist.sets.s1.ids].sort()).toEqual(keys);
     });
   });

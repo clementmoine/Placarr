@@ -1,13 +1,7 @@
 /**
  * Moisson Coleka McDo → `art.coleka.*` under data/pokemon/cards/{lang}/{set}/{num}/.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -38,6 +32,7 @@ import {
   type ColekaPokemonMcdoCard,
 } from "./parseColekaPokemon";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type ColekaMcdoBranch = {
   id: string;
@@ -57,15 +52,15 @@ export type ColekaMcdoLedger = {
 };
 
 export function readColekaMcdoFrLedger(): ColekaMcdoLedger {
-  return JSON.parse(
-    readFileSync(pokemonSourcePath("coleka-mcdo-fr.json"), "utf8"),
-  ) as ColekaMcdoLedger;
+  return readJsonFile<ColekaMcdoLedger>(
+    pokemonSourcePath("coleka-mcdo-fr.json"),
+  );
 }
 
 export function readColekaMcdoEnLedger(): ColekaMcdoLedger {
-  return JSON.parse(
-    readFileSync(pokemonSourcePath("coleka-mcdo-en.json"), "utf8"),
-  ) as ColekaMcdoLedger;
+  return readJsonFile<ColekaMcdoLedger>(
+    pokemonSourcePath("coleka-mcdo-en.json"),
+  );
 }
 
 export function colekaMcdoArtefactId(branchId: string): string {

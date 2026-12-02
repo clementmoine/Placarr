@@ -4,7 +4,7 @@
 
 import "@/lib/foilMetaLoad.server";
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -37,6 +37,7 @@ import {
   simeyCssGaps,
 } from "@/lib/admin/foilGapMaps";
 import { fileMtimeMs as mtimeOrZero } from "@/lib/fs/dirs";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type FoilGapItem = {
   id: string;
@@ -101,9 +102,9 @@ function readLorcanaUnlisted(): string[] {
   const sourcePath = path.join(packLogsDir("lorcana"), "web-source.json");
   if (!existsSync(sourcePath)) return [];
   try {
-    const raw = JSON.parse(readFileSync(sourcePath, "utf8")) as {
+    const raw = readJsonFile<{
       unlistedStems?: unknown;
-    };
+    }>(sourcePath);
     return Array.isArray(raw.unlistedStems)
       ? raw.unlistedStems.filter((s): s is string => typeof s === "string")
       : [];

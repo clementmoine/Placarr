@@ -8,7 +8,6 @@
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   statSync,
   writeFileSync,
@@ -40,6 +39,7 @@ import {
 import { loadTcgdexSetLogoIndex } from "../setLogos";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { loadCardsIndex as loadIndex } from "@/providers/shared/cardCatalogue/faceFiles";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** TCGdex REST root (absorbed from former api.ts stub). */
 const API_BASE = "https://api.tcgdex.net/v2";
@@ -138,9 +138,7 @@ export function loadMcdnGalleryAliases(
   filePath = curatedAliasPath(),
 ): Readonly<Record<string, string>> {
   try {
-    const raw = JSON.parse(
-      readFileSync(filePath, "utf8"),
-    ) as McdnGalleryAliasLedger;
+    const raw = readJsonFile<McdnGalleryAliasLedger>(filePath);
     return raw.aliases ?? {};
   } catch {
     return {};
@@ -756,7 +754,7 @@ function pokemonComMcdoLedgerPath(): string {
 export function loadPokemonComMcdoLedger(
   filePath = pokemonComMcdoLedgerPath(),
 ): PokemonComMcdoLedger {
-  return JSON.parse(readFileSync(filePath, "utf8")) as PokemonComMcdoLedger;
+  return readJsonFile<PokemonComMcdoLedger>(filePath);
 }
 
 /** Fill `{nn}` with zero-padded card number (01…). */
@@ -1084,7 +1082,7 @@ function mcdnGalleryLedgerPath(): string {
 export function loadMcdnGalleryLedger(
   filePath = mcdnGalleryLedgerPath(),
 ): McdnGalleryLedger {
-  return JSON.parse(readFileSync(filePath, "utf8")) as McdnGalleryLedger;
+  return readJsonFile<McdnGalleryLedger>(filePath);
 }
 
 /** Parse `1-15` or a JSON array of ids into local id strings. */

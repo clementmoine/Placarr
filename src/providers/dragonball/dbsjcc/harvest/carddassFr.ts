@@ -2,7 +2,7 @@
  * Complément FR officiel Bandai — archives carddass.fr/dbz (Wayback scout).
  * N’écrase pas dbzcollection : ledger + install `art.carddass.jpg` sous lang=fr.
  */
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
@@ -13,6 +13,7 @@ import {
   matchChitoroshopToDbsjccPrint,
   type DbsjccPrintCandidate,
 } from "./chitoroshop";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** FR official never mints — only match an existing print or skip. */
 export type CarddassFrMatchResult =
@@ -333,29 +334,23 @@ export function buildCarddassFrDbzLedgerFromScout(): {
       note: "Scout missing — run CDX scout first",
       faces: [] as CarddassFrDbzFace[],
     };
-    writeFileSync(outPath, `${JSON.stringify(empty, null, 2)}\n`, "utf8");
-    writeFileSync(
-      markersPath,
-      `${JSON.stringify(
-        {
-          source: "carddass.fr/dbz Wayback — PA/PB/vc filenames",
-          lang: "fr",
-          observed: new Date().toISOString().slice(0, 10),
-          note: "Scout missing — run CDX scout first",
-          markers: [] as CarddassFrPouvoirMarkerRow[],
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
-    );
+    writeJsonFile(outPath, empty);
+    writeJsonFile(markersPath, {
+      source: "carddass.fr/dbz Wayback — PA/PB/vc filenames",
+      lang: "fr",
+      observed: new Date().toISOString().slice(0, 10),
+      note: "Scout missing — run CDX scout first",
+      markers: [] as CarddassFrPouvoirMarkerRow[],
+    });
     return { faces: [], outPath, markers: [], markersPath };
   }
 
-  const rows = JSON.parse(readFileSync(SCOUT_CDX, "utf8")) as Array<{
-    timestamp: string;
-    original: string;
-  }>;
+  const rows = readJsonFile<
+    Array<{
+      timestamp: string;
+      original: string;
+    }>
+  >(SCOUT_CDX);
 
   const faces: CarddassFrDbzFace[] = [];
   const seen = new Set<string>();
@@ -384,38 +379,22 @@ export function buildCarddassFrDbzLedgerFromScout(): {
     (a, b) => a.series.localeCompare(b.series) || a.file.localeCompare(b.file),
   );
 
-  writeFileSync(
-    outPath,
-    `${JSON.stringify(
-      {
-        source: "carddass.fr/dbz Wayback CDX",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        url: "http://www.carddass.fr/dbz/",
-        faces,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(outPath, {
+    source: "carddass.fr/dbz Wayback CDX",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    url: "http://www.carddass.fr/dbz/",
+    faces,
+  });
 
   const markers = buildCarddassFrPouvoirMarkers(faces);
-  writeFileSync(
-    markersPath,
-    `${JSON.stringify(
-      {
-        source: "carddass.fr/dbz Wayback — PA/PB/vc filenames",
-        lang: "fr",
-        observed: new Date().toISOString().slice(0, 10),
-        note: "Filename markers only. Faces are still unrevealed (red DRAGON BALL zone). Does not map to Monde de kaio / Enfer / Main.",
-        markers,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  writeJsonFile(markersPath, {
+    source: "carddass.fr/dbz Wayback — PA/PB/vc filenames",
+    lang: "fr",
+    observed: new Date().toISOString().slice(0, 10),
+    note: "Filename markers only. Faces are still unrevealed (red DRAGON BALL zone). Does not map to Monde de kaio / Enfer / Main.",
+    markers,
+  });
 
   return { faces, outPath, markers, markersPath };
 }

@@ -12,6 +12,7 @@ import { packStagingDir } from "@/lib/packPaths";
 import { NARUTO_DATA_CARDDASS_PACK_ID } from "./pack";
 import { parseDataCarddassPrinted } from "./printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 export const ARCADE_DCD_CATEGORY =
   "https://www.arcadegamecards.com/product-category/naruto-narutimate-ninja-fight/";
@@ -171,18 +172,11 @@ export async function harvestArcadeDataCarddass(opts?: {
     "arcadegamecards",
   );
   mkdirSync(staging, { recursive: true });
-  writeFileSync(
-    path.join(staging, "listing.json"),
-    `${JSON.stringify(
-      {
-        source: ARCADE_DCD_CATEGORY,
-        observed: new Date().toISOString().slice(0, 10),
-        rows,
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  writeJsonFile(path.join(staging, "listing.json"), {
+    source: ARCADE_DCD_CATEGORY,
+    observed: new Date().toISOString().slice(0, 10),
+    rows,
+  });
   let ok = 0;
   let skip = 0;
   let fail = 0;

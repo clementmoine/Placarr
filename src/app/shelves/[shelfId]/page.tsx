@@ -6,15 +6,7 @@ import { toast } from "sonner";
 import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Suspense,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  useEffect,
-  memo,
-} from "react";
+import { Suspense, useCallback, useMemo, useState, useEffect } from "react";
 import {
   Compass,
   Plus,
@@ -27,13 +19,6 @@ import {
   ScanLine,
   Package,
   Layers,
-  Check,
-  ArrowRightLeft,
-  Pencil,
-  RefreshCw,
-  Loader2,
-  X,
-  Trash2,
 } from "lucide-react";
 import { ShelfTypeIcon } from "@/components/ShelfTypeIcon";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -57,7 +42,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import Header from "@/components/Header";
-import { ItemCard } from "@/components/ItemCard";
+import {
+  ItemBulkModals,
+  ItemBulkSelectionBar,
+} from "@/components/items/ItemBulkSelectionUi";
+import { SelectableItemTile } from "@/components/items/SelectableItemTile";
+import { useItemBulkSelection } from "@/lib/client/hooks/useItemBulkSelection";
 import { filterDuplicateGroups, groupCopies } from "@/core/collect/groupCopies";
 import {
   ItemCollectionSortSelect,
@@ -90,41 +80,20 @@ const BulkAddModal = dynamic(
   () => import("@/components/modals/BulkAddModal").then((m) => m.BulkAddModal),
   { ssr: false },
 );
-const BulkMoveModal = dynamic(
-  () =>
-    import("@/components/modals/BulkMoveModal").then((m) => m.BulkMoveModal),
-  { ssr: false },
-);
-const BulkDeleteModal = dynamic(
-  () =>
-    import("@/components/modals/BulkDeleteModal").then(
-      (m) => m.BulkDeleteModal,
-    ),
-  { ssr: false },
-);
-const BulkEditModal = dynamic(
-  () =>
-    import("@/components/modals/BulkEditModal").then((m) => m.BulkEditModal),
-  { ssr: false },
-);
 const ShelfModal = dynamic(
   () => import("@/components/modals/ShelfModal").then((m) => m.ShelfModal),
   { ssr: false },
 );
 
-import { saveItem, refreshItemsBatch } from "@/lib/api/items";
+import { saveItem } from "@/lib/api/items";
 import { useDebounce } from "@/lib/client/hooks/useDebounce";
 import { useDocumentTitle } from "@/lib/client/hooks/useDocumentTitle";
 import { getShelf, saveShelf } from "@/lib/api/shelves";
 import { useAccount } from "@/lib/client/hooks/useAccount";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { getAspectRatio } from "@/lib/text/cardFormat";
-import { findShelfByRouteKey, itemPath, slugify } from "@/lib/routing/slugs";
-import {
-  syncItemQueries,
-  syncShelfQueries,
-  invalidateShelfQueries,
-} from "@/core/collect/queryCache";
+import { findShelfByRouteKey, slugify } from "@/lib/routing/slugs";
+import { syncItemQueries, syncShelfQueries } from "@/core/collect/queryCache";
 import {
   countsAsOwned,
   formatAbsencePriceEuros,
@@ -132,7 +101,6 @@ import {
 } from "@/core/collect/itemAbsence";
 import { isReceivablePresence } from "@/core/collect/receivableMatches";
 import { formatCessionMarkdown } from "@/core/collect/cessionMarkdown";
-import { itemIdsInVisibleRange } from "@/core/collect/selectionRange";
 import {
   filterItemsByShelfView,
   parseItemCollectionFilters,
@@ -165,113 +133,6 @@ const itemSearchSchema = z.object({
 
 type FormValues = z.infer<typeof itemSearchSchema>;
 
-type ShelfGridItemProps = {
-  item: ItemWithMetadata;
-  index: number;
-  shelf?: Shelf & { cardFormat?: string | null };
-  resolvedShelfId: string;
-  selectionMode: boolean;
-  isSelected: boolean;
-  canSelect: boolean;
-  /** How many copies this tile stands for. 1 means it stands for itself. */
-  copyCount: number;
-  onSelect: (itemId: string, options?: { shiftKey?: boolean }) => void;
-};
-
-const ShelfGridItem = memo(function ShelfGridItem({
-  item,
-  index,
-  shelf,
-  resolvedShelfId,
-  selectionMode,
-  isSelected,
-  canSelect,
-  copyCount,
-  onSelect,
-}: ShelfGridItemProps) {
-  const { t } = useLocale();
-
-  const card = (
-    <ItemCard
-      {...item}
-      copyCount={copyCount}
-      shelfType={shelf?.type}
-      shelfName={shelf?.name}
-      cardFormat={shelf?.cardFormat}
-      priority={index < 16}
-    />
-  );
-
-  // Checkbox affordance: hidden until hover on pointer devices, always shown on
-  // touch and whenever selecting. Clicking it starts/continues selection —
-  // there is no separate "enter selection mode" button. Shift+click selects
-  // the contiguous range from the last clicked item.
-  const checkbox = canSelect ? (
-    <button
-      type="button"
-      aria-pressed={isSelected}
-      aria-label={
-        isSelected
-          ? t("items.bulkMove.clearSelection")
-          : t("items.bulkMove.selectMode")
-      }
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onSelect(item.id, { shiftKey: event.shiftKey });
-      }}
-      className={cn(
-        "absolute top-2 left-2 z-30 flex size-6 items-center justify-center rounded-full border-2 shadow-md transition-all duration-200",
-        isSelected
-          ? "border-primary bg-primary text-primary-foreground scale-100"
-          : "border-white/90 bg-black/45 text-transparent backdrop-blur-sm hover:bg-black/65",
-        selectionMode || isSelected
-          ? "opacity-100"
-          : "opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100",
-      )}
-    >
-      <Check className="size-3.5" strokeWidth={3} />
-    </button>
-  ) : null;
-
-  // Keep one outer shell in both modes so entering selection does not remount
-  // the grid (framer-motion layout + Link→button swap was scrolling to top).
-  return (
-    <motion.div
-      layoutId={`item-card-${item.id}`}
-      layout={!selectionMode}
-      transition={{
-        type: "spring",
-        stiffness: 300,
-        damping: 30,
-      }}
-      className={cn(
-        // Skip layout/paint for off-screen cards on large shelves (Lorcana…).
-        "[content-visibility:auto] [contain-intrinsic-size:auto_220px]",
-        "group relative block w-full rounded-2xl",
-        isSelected &&
-          "ring-2 ring-primary ring-offset-2 ring-offset-background",
-      )}
-    >
-      {selectionMode ? (
-        <button
-          type="button"
-          aria-pressed={isSelected}
-          onClick={(event) => onSelect(item.id, { shiftKey: event.shiftKey })}
-          className="block w-full text-left"
-        >
-          {card}
-        </button>
-      ) : (
-        <Link href={itemPath(shelf || { id: resolvedShelfId }, item)}>
-          {card}
-        </Link>
-      )}
-      {checkbox}
-    </motion.div>
-  );
-});
-
 function ShelfComponent() {
   const params = useParams();
   const { isGuest, isAuthenticated, hasPermission } = useAccount();
@@ -289,15 +150,6 @@ function ShelfComponent() {
   const [shelfView, setShelfView] = useState<ItemCollectionShelfView>(
     () => parseItemCollectionFilters(searchParams).shelfView,
   );
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(
-    () => new Set(),
-  );
-  // Anchor for Shift+click range select (last plain click). Cleared on exit.
-  const selectionAnchorIdRef = useRef<string | null>(null);
-  const [moveModalOpen, setMoveModalOpen] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
 
   const router = useRouter();
   const q = searchParams.get("q") || "";
@@ -693,41 +545,6 @@ function ShelfComponent() {
     [queryClient, shelfId],
   );
 
-  const selectedItemIdsArray = useMemo(
-    () => Array.from(selectedItemIds),
-    [selectedItemIds],
-  );
-
-  const selectedItems = useMemo(() => {
-    const all = (shelf?.items ?? []) as unknown as ItemWithMetadata[];
-    return all.filter((item) => item.id && selectedItemIds.has(item.id));
-  }, [shelf?.items, selectedItemIds]);
-
-  const exitSelectionMode = useCallback(() => {
-    setSelectionMode(false);
-    setSelectedItemIds(new Set());
-    selectionAnchorIdRef.current = null;
-    setMoveModalOpen(false);
-    setDeleteModalOpen(false);
-    setEditModalOpen(false);
-  }, [
-    setSelectionMode,
-    setSelectedItemIds,
-    setMoveModalOpen,
-    setDeleteModalOpen,
-    setEditModalOpen,
-  ]);
-
-  // Escape mirrors the single "close" affordance in the selection bar.
-  useEffect(() => {
-    if (!selectionMode) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") exitSelectionMode();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectionMode, exitSelectionMode]);
-
   const visibleItemIds = useMemo(() => {
     if (shelfView === "duplicates") {
       return groupedItems.flatMap((group) =>
@@ -737,119 +554,14 @@ function ShelfComponent() {
     return viewItems.map((item) => item.id).filter(Boolean) as string[];
   }, [shelfView, groupedItems, viewItems]);
 
-  // Single entry point: (re)enter selection and toggle / range-select.
-  // Plain click toggles and sets the Shift anchor; Shift+click selects the
-  // contiguous visible range from the anchor to the clicked item.
-  const beginSelection = useCallback(
-    (itemId: string, options?: { shiftKey?: boolean }) => {
-      setAddMenuOpen(false);
-      setSelectionMode(true);
-
-      if (options?.shiftKey && selectionAnchorIdRef.current) {
-        const rangeIds = itemIdsInVisibleRange(
-          visibleItemIds,
-          selectionAnchorIdRef.current,
-          itemId,
-        );
-        if (rangeIds.length > 0) {
-          setSelectedItemIds((current) => {
-            const next = new Set(current);
-            for (const id of rangeIds) next.add(id);
-            return next;
-          });
-          return;
-        }
-      }
-
-      selectionAnchorIdRef.current = itemId;
-      setSelectedItemIds((current) => {
-        const next = new Set(current);
-        if (next.has(itemId)) next.delete(itemId);
-        else next.add(itemId);
-        return next;
-      });
-    },
-    [visibleItemIds, setAddMenuOpen, setSelectionMode, setSelectedItemIds],
-  );
-
-  const selectAllVisibleItems = useCallback(() => {
-    setSelectedItemIds(new Set(visibleItemIds));
-  }, [visibleItemIds, setSelectedItemIds]);
-
-  const selectableItemCount = visibleItemIds.length;
-  const allVisibleSelected =
-    selectableItemCount > 0 && selectedItemIds.size >= selectableItemCount;
-
-  const handleBulkMoveSuccess = useCallback(
-    (result: {
-      count: number;
-      targetShelfId: string;
-      sourceShelfIds: string[];
-    }) => {
-      exitSelectionMode();
-      void invalidateShelfQueries(queryClient, [
-        ...result.sourceShelfIds,
-        result.targetShelfId,
-      ]);
-      queryClient.invalidateQueries({ queryKey: ["shelves"] });
-      queryClient.invalidateQueries({ queryKey: ["collectionItems"] });
-      queryClient.invalidateQueries({ queryKey: ["searchItems"] });
-    },
-    [exitSelectionMode, queryClient],
-  );
-
-  const handleBulkDeleteSuccess = useCallback(
-    (result: { count: number; sourceShelfIds: string[] }) => {
-      exitSelectionMode();
-      void invalidateShelfQueries(queryClient, result.sourceShelfIds);
-      queryClient.invalidateQueries({ queryKey: ["shelves"] });
-      queryClient.invalidateQueries({ queryKey: ["collectionItems"] });
-      queryClient.invalidateQueries({ queryKey: ["searchItems"] });
-    },
-    [exitSelectionMode, queryClient],
-  );
-
-  const handleBulkEditSuccess = useCallback(
-    (result: { count: number; sourceShelfIds: string[] }) => {
-      exitSelectionMode();
-      void invalidateShelfQueries(queryClient, result.sourceShelfIds);
-      queryClient.invalidateQueries({ queryKey: ["shelves"] });
-      queryClient.invalidateQueries({ queryKey: ["collectionItems"] });
-      queryClient.invalidateQueries({ queryKey: ["searchItems"] });
-    },
-    [exitSelectionMode, queryClient],
-  );
-
-  const { mutate: bulkRefreshMutation, isPending: isBulkRefreshing } =
-    useMutation({
-      mutationFn: refreshItemsBatch,
-      onSuccess: (result) => {
-        toast.success(
-          t("items.bulkRefresh.success").replace(
-            "{count}",
-            String(result.count),
-          ),
-        );
-        queryClient.invalidateQueries({ queryKey: ["shelf", shelfId] });
-        queryClient.invalidateQueries({ queryKey: ["shelves"] });
-      },
-      onError: () => {
-        toast.error(t("items.bulkRefresh.failed"));
-      },
-    });
-
-  const handleBulkRefresh = useCallback(() => {
-    if (selectedItemIds.size === 0) return;
-    bulkRefreshMutation({
-      itemIds: selectedItemIdsArray,
-      sourceShelfId: shelfId,
-    });
-  }, [
-    bulkRefreshMutation,
-    selectedItemIds.size,
-    selectedItemIdsArray,
-    shelfId,
-  ]);
+  const closeAddMenu = useCallback(() => setAddMenuOpen(false), []);
+  const selection = useItemBulkSelection({
+    items: (shelf?.items ?? []) as unknown as ItemWithMetadata[],
+    visibleItemIds,
+    sourceShelfId: shelf?.id,
+    onBeginSelection: closeAddMenu,
+  });
+  const { selectionMode, selectedItemIds, beginSelection } = selection;
 
   const canEdit = useMemo(() => {
     if (!shelf) return false;
@@ -957,28 +669,7 @@ function ShelfComponent() {
               onSuccess={handleBulkAddSuccess}
             />
           )}
-          <BulkMoveModal
-            isOpen={moveModalOpen}
-            onClose={() => setMoveModalOpen(false)}
-            itemIds={selectedItemIdsArray}
-            sourceShelfId={resolvedShelfId}
-            onSuccess={handleBulkMoveSuccess}
-          />
-          <BulkDeleteModal
-            isOpen={deleteModalOpen}
-            onClose={() => setDeleteModalOpen(false)}
-            itemIds={selectedItemIdsArray}
-            sourceShelfId={resolvedShelfId}
-            onSuccess={handleBulkDeleteSuccess}
-          />
-          <BulkEditModal
-            isOpen={editModalOpen}
-            onClose={() => setEditModalOpen(false)}
-            itemIds={selectedItemIdsArray}
-            items={selectedItems}
-            sourceShelfId={resolvedShelfId}
-            onSuccess={handleBulkEditSuccess}
-          />
+          <ItemBulkModals selection={selection} />
         </>
       )}
 
@@ -1264,13 +955,12 @@ function ShelfComponent() {
                     }}
                   />
                 ) : (
-                  <ShelfGridItem
+                  <SelectableItemTile
                     key={key}
                     item={item}
                     copyCount={copies.length}
-                    index={index}
+                    priority={index < 16}
                     shelf={shelf}
-                    resolvedShelfId={resolvedShelfId}
                     selectionMode={selectionMode}
                     isSelected={selectedItemIds.has(item.id)}
                     canSelect={Boolean(isAuthenticated && !isGuest && canEdit)}
@@ -1328,99 +1018,7 @@ function ShelfComponent() {
         </div>
       </div>
 
-      {selectionMode && canEdit && (
-        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border/80 bg-background/95 backdrop-blur-md shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.25)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto flex max-w-7xl items-center gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="shrink-0 rounded-full"
-              onClick={exitSelectionMode}
-              aria-label={t("items.bulkMove.cancelSelection")}
-            >
-              <X className="size-5" />
-            </Button>
-            <span className="text-sm font-semibold text-foreground tabular-nums">
-              {t("items.bulkMove.selectedCount").replace(
-                "{count}",
-                String(selectedItemIds.size),
-              )}
-            </span>
-
-            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="rounded-xl px-2.5 sm:px-3"
-                onClick={() =>
-                  allVisibleSelected
-                    ? setSelectedItemIds(new Set())
-                    : selectAllVisibleItems()
-                }
-              >
-                {allVisibleSelected
-                  ? t("items.bulkMove.clearSelection")
-                  : t("items.bulkMove.selectAll")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-xl gap-1.5 px-2.5 sm:px-3"
-                disabled={selectedItemIds.size === 0 || isBulkRefreshing}
-                onClick={handleBulkRefresh}
-              >
-                {isBulkRefreshing ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="size-4" />
-                )}
-                <span className="hidden sm:inline">
-                  {t("items.bulkRefresh.action")}
-                </span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-xl gap-1.5 px-2.5 sm:px-3"
-                disabled={selectedItemIds.size === 0}
-                onClick={() => setEditModalOpen(true)}
-              >
-                <Pencil className="size-4" />
-                <span className="hidden sm:inline">
-                  {t("items.bulkEdit.action")}
-                </span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-xl gap-1.5 px-2.5 sm:px-3 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
-                disabled={selectedItemIds.size === 0}
-                onClick={() => setDeleteModalOpen(true)}
-              >
-                <Trash2 className="size-4" />
-                <span className="hidden sm:inline">
-                  {t("items.bulkDelete.action")}
-                </span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="rounded-xl gap-1.5 px-3 font-semibold"
-                disabled={selectedItemIds.size === 0}
-                onClick={() => setMoveModalOpen(true)}
-              >
-                <ArrowRightLeft className="size-4" />
-                {t("items.bulkMove.moveAction")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {canEdit && <ItemBulkSelectionBar selection={selection} />}
 
       {!selectionMode &&
         (isPrintSearchShelf ? (

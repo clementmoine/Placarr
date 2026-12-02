@@ -481,3 +481,56 @@ export function FlippableCard({
     </div>
   );
 }
+
+/**
+ * La carte (ou l'affiche plate) de la fiche au repos (ADR-033) : le même
+ * balancement lent que dans {@link FlippableCard} — même horloge, même angle —
+ * sans pointeur ni retournement. Le clic appartient au parent, qui ouvre le
+ * plein écran où l'on fait tourner la carte.
+ */
+export function IdleCardLean({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  useFoilIdleLean(
+    false,
+    MAX_TILT,
+    (lean) => {
+      const frame = frameRef.current;
+      if (!frame) return;
+      const style = cardPlaneLeanStyle(lean, "idle");
+      frame.style.setProperty("--flip-lean-x", style.x);
+      frame.style.setProperty("--flip-lean-y", style.y);
+    },
+    frameRef,
+  );
+  return (
+    <div
+      ref={frameRef}
+      style={
+        {
+          "--flip-lean-x": "0deg",
+          "--flip-lean-y": "0deg",
+        } as React.CSSProperties
+      }
+      className={cn(
+        "relative h-full w-full rounded-[inherit] [perspective:1400px]",
+        className,
+      )}
+    >
+      <div
+        className="relative h-full w-full rounded-[inherit]"
+        style={{
+          transform: "rotateX(var(--flip-lean-x)) rotateY(var(--flip-lean-y))",
+          willChange: "transform",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

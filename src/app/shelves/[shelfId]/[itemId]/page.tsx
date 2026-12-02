@@ -136,7 +136,7 @@ import {
 import { itemsBarcodeLabelKey } from "@/core/identify/shelfLabels";
 import { cn } from "@/lib/shared/utils";
 import { RemoteImage } from "@/components/RemoteImage";
-import { FlippableCard } from "@/components/FlippableCard";
+import { FlippableCard, IdleCardLean } from "@/components/FlippableCard";
 import { CaseBox3D } from "@/components/CaseBox3D";
 import { Cartridge3D } from "@/components/Cartridge3D";
 import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
@@ -2869,13 +2869,9 @@ export default function ItemDetailsPage() {
                   setZoomImageUrl(heroArtworkUrl)
                 }
                 className={cn(
-                  // Clips again now that nothing leans out of it — see the
-                  // `tilt={false}` below. The 3D box / disc must bleed past
-                  // their footprint while turning, so overflow stays visible.
-                  "relative mx-auto md:mx-0 rounded-2xl shrink-0 select-none transition-all duration-300",
-                  showCaseBox || showDisc3d || showCartridge3d
-                    ? "overflow-visible"
-                    : "overflow-hidden",
+                  // Every hero leans at rest (ADR-033) — box, disc, cartridge
+                  // or flat card / cover — so nothing is clipped at its edges.
+                  "relative mx-auto md:mx-0 rounded-2xl shrink-0 select-none transition-all duration-300 overflow-visible",
                   (coverImage && !isLooseGame) || showDisc3d || showCartridge3d
                     ? // No plate behind the cover: card art is opaque and edge
                       // to edge, so a white slab only framed it. Anything else
@@ -2966,7 +2962,7 @@ export default function ItemDetailsPage() {
                       className="max-h-[340px] md:max-h-[400px]"
                     />
                   ) : coverImage ? (
-                    <>
+                    <IdleCardLean>
                       <CardFace
                         imageUrl={variantView.imageUrl ?? coverImage}
                         alt={itemDisplayName ?? ""}
@@ -2999,13 +2995,11 @@ export default function ItemDetailsPage() {
                           varnishMaskUrl,
                           secondVarnishMaskUrl,
                           /**
-                           * Flat here, exactly as in the grid. This cover sits in
-                           * a page of text, and a card that tips whenever the
+                           * No pointer tilt here: a card that tips whenever the
                            * cursor passes on its way to the metadata is restless
-                           * rather than alive. The sheen still drifts on its own,
-                           * so the print still reads as foil — and the click
-                           * opens the fullscreen card, which is where the
-                           * perspective, the lean and the turn belong.
+                           * rather than alive. It still leans slowly at rest
+                           * (`IdleCardLean`, ADR-033) and the click opens the
+                           * fullscreen card, where the pointer turns it.
                            */
                           tilt: false,
                         }}
@@ -3028,7 +3022,7 @@ export default function ItemDetailsPage() {
                           <Maximize2 className="size-5" />
                         </div>
                       </div>
-                    </>
+                    </IdleCardLean>
                   ) : null
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-950 text-muted-foreground p-6 gap-3 min-h-[300px]">

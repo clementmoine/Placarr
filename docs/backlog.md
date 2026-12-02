@@ -8,6 +8,23 @@
 
 **Code livré 2026-11-26** : fetchers TCDB / Coleka branchés dans la Sync, test golden (928 cartes) vert. **Reste** : lancer la première moisson réelle et comparer `gallery.txt` à la référence + compteurs du journal (coût réseau, murs Coleka). Détail : **[backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md](backlog/2026-11-26-leclerc-tcdb-coleka-fetch-serveur.md)**.
 
+## P1 — Présentation d'objet identique sur toutes les étagères (ADR-033, 2026-12-02)
+
+Règle : tuile = maquette du support si loose, sinon affiche ; fiche = vue 3D au repos ; clic = plein écran. État relevé dans le code le 2026-12-02 (✓ fait, ~ partiel, ✗ manquant, ? à vérifier dans l'app) :
+
+| Type / support                  | Tuile loose (maquette)                                   | Fiche 3D au repos                                 | Plein écran    |
+| ------------------------------- | -------------------------------------------------------- | ------------------------------------------------- | -------------- |
+| Jeux — cartouche / carte de jeu | ✓ DS vérifiée ; ? zone d'étiquette GB, GBA, Switch, N64… | ✓ `Cartridge3D`                                   | ✓              |
+| Jeux — disque                   | ✓ `DiscFaceArt`                                          | ✓ `Disc3D`                                        | ✓              |
+| Jeux — complet / boîte          | affiche ✓                                                | ~ `CaseBox3D` seulement si faces de boîte connues | ~ idem         |
+| Films, musique — disque loose   | ✓ `DiscFaceArt`                                          | ✓ `Disc3D`                                        | ✓              |
+| Films, musique — complet        | affiche ✓                                                | ? boîtier (non limité aux jeux dans le code)      | ?              |
+| Cartes (TCG)                    | sans objet (face de carte)                               | ? `FlippableCard` : repos à vérifier              | ?              |
+| Matériel — loose (console nue)  | ✗ photo « system only » brute                            | ✗ image plate                                     | ✗ zoom d'image |
+| Livres, jeux de société, jouets | ✗ pas de maquette (le loose a-t-il un sens ?)            | ✗ image plate                                     | ✗ zoom d'image |
+
+Ordre proposé : vérifier les « ? » dans l'app, puis matériel loose, puis boîtes 3D génériques (livre, boîte de jeu de société, boîte de jouet) avec une géométrie par format partagée tuile ↔ 3D.
+
 ## P2 — Modules forkés à réunir (2026-12-02)
 
 Les copies de **fonctions** ont été factorisées le 2026-12-01/02 (scanner structurel : 88 → moins de 20 groupes identiques, 1 079 → < 300 lignes ; canaux listés dans CLAUDE.md « One way to do a thing »). Restent des **modules entiers** dérivés l'un de l'autre, mesurés en lignes communes (hors imports et commentaires) — chacun est un chantier à mener et vérifier pour lui-même :

@@ -18,12 +18,15 @@ import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import { downloadMercariOrigPhoto } from "@/providers/naruto/shared/mercariCdn";
 
-import { narutoDiskCardId } from "../identity";
-import { narutoCuratedDir } from "../identity";
+import {
+  narutoDiskCardId,
+  narutoCuratedDir,
+  NARUTO_PACK_ID,
+} from "../identity";
 import type { NarutoFaceSource } from "../disk";
 import { upsertNarutoAppearances } from "../pipeline";
-import { narutoCardAbsDir } from "../disk";
 import {
+  narutoCardAbsDir,
   existingNarutoArtForSource,
   extFromMagic,
   saveNarutoFace,
@@ -38,7 +41,6 @@ function langFirstCardDir(
 ): string {
   return path.join(cardsDir, lang, (setCode || "s1").toLowerCase(), diskId);
 }
-import { NARUTO_PACK_ID } from "../identity";
 import { carddasJpStagingFaceInstallTarget } from "../parse/bandai";
 import {
   driveEnhancedFolders,
@@ -70,6 +72,7 @@ import {
   type NarutoCcgTvTokyoFace,
 } from "../sources/faces";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const goatLocalePromoLedger = readNarutoCarddassSyncedSource(
   "goat-locale-promos.json",
@@ -83,11 +86,6 @@ const carddasDoubleIllustrations = readNarutoCarddassSyncedSource(
 
 /** Local copy — importing from harvest/catalogues creates install ↔ scrape cycles. */
 const NARUTO_STAGING_DRIVE = path.join("staging", "naruto-ccg-drive");
-
-// ─── shared helpers ────────────────────────────────────────────────────────
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 function packRootOf(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
@@ -115,7 +113,7 @@ async function downloadFaceImage(
 ): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: opts.referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: opts.referer },
       responseType: "arraybuffer",
       timeout: 30_000,
       validateStatus: (status) => status === 200,
@@ -1301,7 +1299,10 @@ export async function installColekaEnCcgCovers(
 async function downloadColekaCoverWebp(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: "https://www.coleka.com/" },
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        Referer: "https://www.coleka.com/",
+      },
       responseType: "arraybuffer",
       timeout: 30_000,
       validateStatus: (status) => status === 200,

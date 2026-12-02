@@ -21,11 +21,11 @@ import {
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const IZNEO_WEB_API = "https://www.izneo.com/api/web";
 const IZNEO_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept: "application/json",
   "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
 };

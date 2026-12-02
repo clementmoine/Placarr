@@ -27,12 +27,10 @@ import {
   parseDbsFwCardDetail,
   type DbsFwCardDetail,
 } from "../parse/cardDetail";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const DBS_FW_PACK_ID = "dragonball/fw";
 export const DBS_FW_FACTS_FILE = "facts.json";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const DEFAULT_DELAY_MS = 400;
 
 export type DbsFwFactsFile = {
@@ -106,7 +104,7 @@ async function fetchDetail(
     try {
       const res = await httpGet<string>(url, {
         headers: {
-          "User-Agent": UA,
+          "User-Agent": SAFARI_USER_AGENT,
           Accept: "text/html,*/*",
           Referer: "https://www.dbs-cardgame.com/fw/en/cardlist/",
         },

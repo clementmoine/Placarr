@@ -22,11 +22,11 @@ import {
   readBdovoreSeriesEvidence,
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const BDOVORE_BASE_URL = "https://www.bdovore.com";
 const BDOVORE_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept: "application/json,text/html;q=0.9",
   "Accept-Language": "fr-FR,fr;q=0.9",
 };

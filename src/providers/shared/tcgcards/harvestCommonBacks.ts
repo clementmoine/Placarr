@@ -28,9 +28,7 @@ import {
   type ObservedTcgCardsBack,
 } from "./parseCommonBacks";
 import { tcgCardsSite, type TcgCardsSite, type TcgCardsSiteId } from "./sites";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export type HarvestTcgCardsBacksResult = {
   siteId: string;
@@ -47,7 +45,7 @@ export type HarvestTcgCardsBacksResult = {
 async function fetchHtml(url: string): Promise<string | null> {
   try {
     const res = await httpGet(url, {
-      headers: { "User-Agent": UA, Accept: "text/html" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
       responseType: "text",
       timeout: 30_000,
     });
@@ -61,7 +59,7 @@ async function fetchHtml(url: string): Promise<string | null> {
 async function downloadWebp(url: string): Promise<Buffer | null> {
   try {
     const response = await httpGet(url, {
-      headers: { "User-Agent": UA, Accept: "image/webp,*/*" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "image/webp,*/*" },
       responseType: "arraybuffer",
       timeout: 30_000,
     });

@@ -47,6 +47,7 @@ import {
   vintedIngestPackshots,
   vintedLedger,
 } from "../sources/packshots";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 // ─── shared staging download loop ──────────────────────────────────────────
 
@@ -82,9 +83,6 @@ export const ACCEPT_JPEG_OR_GIF: StagingBytesAccept = (buf) => {
   const gif = buf.subarray(0, 3).toString("ascii") === "GIF";
   return (jpeg || gif) && buf.byteLength >= 8_000;
 };
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 export async function installStagingPackshots(input: {
   packId: string;
@@ -152,7 +150,7 @@ async function downloadBytes(
 ): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
       responseType: "arraybuffer",
       timeout: 30_000,
       validateStatus: (status) => status === 200,
@@ -523,7 +521,10 @@ export async function installGradedcardcenterPackshots(
 async function downloadGccJpeg(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: "https://gradedcardcenter.com/" },
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        Referer: "https://gradedcardcenter.com/",
+      },
       responseType: "arraybuffer",
       timeout: 30_000,
       validateStatus: (status) => status === 200,

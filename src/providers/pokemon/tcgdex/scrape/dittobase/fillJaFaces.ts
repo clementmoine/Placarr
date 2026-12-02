@@ -19,11 +19,10 @@ import {
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
 import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const DITTOBASE_ORIGIN = "https://www.dittobase.com";
 const DITTOBASE_CARDS = "https://assets.dittobase.com/tcg/cards/ja";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
 /**
  * TCGdex JA set id → dittobase CDN folder (case-sensitive on the CDN).
@@ -95,7 +94,7 @@ async function downloadDittobaseFace(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Referer: `${DITTOBASE_ORIGIN}/`,
         Accept: "image/webp,image/*,*/*",
       },

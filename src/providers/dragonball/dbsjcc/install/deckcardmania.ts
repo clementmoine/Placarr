@@ -36,8 +36,6 @@ import {
   installDbsJccSuperSerieMembership,
   type InstallSuperSerieMembershipReport,
 } from "./superSerieMembership";
-
-import type { DbsjccPrintCandidate } from "../harvest/chitoroshop";
 import { matchCarddassFrToDbsjccPrint } from "../harvest/carddassFr";
 import {
   dbsJccDeckcardmaniaLedgerPath,
@@ -50,6 +48,7 @@ import { DBS_JCC_PACK_ID } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
 import { foldMarks } from "@/lib/text/fold";
+import { candidatesForNumber } from "@/providers/dragonball/dbsjcc/install/numberCandidates";
 
 const SOURCE = "deckcardmania";
 const REFERER = "https://www.deckcardmania.com/";
@@ -79,26 +78,6 @@ async function downloadToFile(
   if (!buf) return "failed";
   writeFileSync(dest, buf);
   return "written";
-}
-
-function candidatesForNumber(
-  index: LocalPrintsIndex,
-  number: string,
-): DbsjccPrintCandidate[] {
-  const rows = index
-    .searchRows(number, { language: "fr", limit: 40 })
-    .filter((row) => row.number === number);
-  const byKey = new Map<string, DbsjccPrintCandidate>();
-  for (const row of rows) {
-    if (byKey.has(row.printKey)) continue;
-    byKey.set(row.printKey, {
-      printKey: row.printKey,
-      setCode: row.setCode,
-      number: row.number,
-      grouping: row.grouping ?? null,
-    });
-  }
-  return [...byKey.values()];
 }
 
 export type InstallDeckcardmaniaPackshotsReport = {

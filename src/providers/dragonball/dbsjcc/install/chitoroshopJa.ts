@@ -19,11 +19,11 @@ import {
   dbsJccChitoroshopLedgerPath,
   matchChitoroshopToDbsjccPrint,
   type ChitoroshopFaceRow,
-  type DbsjccPrintCandidate,
 } from "../harvest/chitoroshop";
 import { DBS_JCC_PACK_ID } from "../pack";
 import { dbsjccPrintKey } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
+import { candidatesForNumber } from "@/providers/dragonball/dbsjcc/install/numberCandidates";
 
 function loadFaces(): ChitoroshopFaceRow[] {
   const p = dbsJccChitoroshopLedgerPath();
@@ -32,26 +32,6 @@ function loadFaces(): ChitoroshopFaceRow[] {
     faces?: ChitoroshopFaceRow[];
   };
   return (raw.faces ?? []).filter((row) => row.ingest !== false);
-}
-
-function candidatesForNumber(
-  index: LocalPrintsIndex,
-  number: string,
-): DbsjccPrintCandidate[] {
-  const rows = index
-    .searchRows(number, { language: "fr", limit: 40 })
-    .filter((row) => row.number === number);
-  const byKey = new Map<string, DbsjccPrintCandidate>();
-  for (const row of rows) {
-    if (byKey.has(row.printKey)) continue;
-    byKey.set(row.printKey, {
-      printKey: row.printKey,
-      setCode: row.setCode,
-      number: row.number,
-      grouping: row.grouping ?? null,
-    });
-  }
-  return [...byKey.values()];
 }
 
 export type InstallChitoroshopJaReport = {

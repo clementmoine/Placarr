@@ -15,9 +15,7 @@ import {
   serializeSurugaShippudenListingsTsv,
   type SurugaShippudenListing,
 } from "../parse/suruga";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const TSV_PATH = narutoShippudenSyncedSourcePath(
   "suruga-ya-shippuden-listings.tsv",
@@ -53,7 +51,7 @@ async function fetchSurugaHtml(url: string): Promise<string> {
   }
   const html = await fetchTextWithFlareFallback(url, {
     headers: {
-      "User-Agent": UA,
+      "User-Agent": CHROME_USER_AGENT,
       "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
       Accept: "text/html,*/*",
       Referer: "https://www.suruga-ya.jp/",

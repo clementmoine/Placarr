@@ -60,9 +60,7 @@ import {
   loadDbsFwIndex,
   type DbsFwAssetRow,
 } from "../indexStore";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 /** Sixty, as for Masters: this host tarpits, and a short budget silently loses. */
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_FACE_BYTES = 2 * 1024 * 1024;
@@ -209,7 +207,7 @@ async function downloadFace(url: string): Promise<Download> {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const res = await httpGet<Buffer>(url, {
-        headers: { "User-Agent": UA },
+        headers: { "User-Agent": CHROME_USER_AGENT },
         responseType: "arraybuffer",
         timeout: DOWNLOAD_TIMEOUT_MS,
         maxContentLength: MAX_FACE_BYTES,

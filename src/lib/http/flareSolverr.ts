@@ -4,6 +4,7 @@ import { AsyncQueue } from "@/lib/async";
 import { isAbortError } from "@/lib/http/abort";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 export type FlareSolverrCookies = {
   cookie: string;
@@ -161,9 +162,7 @@ export async function flareSolverrCookiesFor(
         recordFlareOutcome(true);
         return {
           cookie,
-          userAgent:
-            solution?.userAgent ||
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          userAgent: solution?.userAgent || CHROME_USER_AGENT,
         };
       } catch (error) {
         if (isAbortError(error)) throw error;

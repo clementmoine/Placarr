@@ -58,15 +58,13 @@ import {
   isDataCarddassSetCode,
   parseDataCarddassPrinted,
 } from "./printKey";
+import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
 
 // ─── Chitoroshop Shopify crawl ─────────────────────────────────────────────
 
 const COLLECTION =
   "https://chitoroshop.com/collections/naruto-tcg-cartes-a-lunite-japonaises-naruto/products.json?limit=250";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-const SURUGA_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
 /** Printed ref in Shopify title / handle. */
 const PRINTED_RE =
@@ -96,45 +94,6 @@ export type ChitoroshopLedger = {
   listed: number;
   faces: ChitoroshopFaceRow[];
 };
-
-function stripQuery(url: string): string {
-  const i = url.indexOf("?");
-  return i >= 0 ? url.slice(0, i) : url;
-}
-
-/** Prefer shop-relative CDN host when Shopify returns the global CDN. */
-export function normalizeChitoroshopImageUrl(src: string): string | null {
-  const bare = stripQuery(src.trim());
-  if (!bare) return null;
-  try {
-    const u = new URL(bare);
-    if (
-      u.hostname === "chitoroshop.com" ||
-      u.hostname.endsWith(".chitoroshop.com")
-    ) {
-      // Drop accidental shop-id segments: /cdn/shop/files/1/…/files/X → /cdn/shop/files/X
-      const nested = u.pathname.match(
-        /\/cdn\/shop\/files\/(?:\d+\/)+\d+\/files\/(.+)$/i,
-      );
-      if (nested) {
-        return `https://chitoroshop.com/cdn/shop/files/${nested[1]!}`;
-      }
-      return bare;
-    }
-    // cdn.shopify.com/s/files/1/…/files/X.jpg → chitoroshop.com/cdn/shop/files/X.jpg
-    const m = u.pathname.match(/\/(?:s\/)?files\/(?:\d+\/)+\d+\/files\/(.+)$/i);
-    if (m) {
-      return `https://chitoroshop.com/cdn/shop/files/${m[1]!}`;
-    }
-    const fileOnly = u.pathname.match(/\/files\/([^/]+)$/i);
-    if (fileOnly) {
-      return `https://chitoroshop.com/cdn/shop/files/${fileOnly[1]!}`;
-    }
-  } catch {
-    return null;
-  }
-  return bare.startsWith("https://") ? bare : null;
-}
 
 export function extractPrintedFromChitoroshopProduct(
   product: Pick<ShopifyProduct, "handle" | "title">,
@@ -188,7 +147,10 @@ export async function fetchChitoroshopCollectionProducts(): Promise<
     const res = await httpGet<{ products?: ShopifyProduct[] }>(
       `${COLLECTION}&page=${page}`,
       {
-        headers: { "User-Agent": UA, Accept: "application/json" },
+        headers: {
+          "User-Agent": SAFARI_USER_AGENT,
+          Accept: "application/json",
+        },
         timeout: 40_000,
         validateStatus: (status) => status === 200,
       },
@@ -269,7 +231,7 @@ export function readNaoYoshiSeesaaLedger(): NaoYoshiSeesaaLedger | null {
 async function fetchArticleBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Accept: "text/html" },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,
@@ -875,7 +837,7 @@ async function fetchSurugaHtml(url: string): Promise<string> {
   // Suruga always serves Cloudflare on direct GET — skip straight to Flare.
   const html = await fetchTextWithFlareFallback(url, {
     headers: {
-      "User-Agent": SURUGA_UA,
+      "User-Agent": CHROME_USER_AGENT,
       "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
       Accept: "text/html,*/*",
       Referer: "https://www.suruga-ya.jp/",
@@ -1021,3 +983,5 @@ const isDirectCli =
 if (isDirectCli) {
   harvestSurugaDcd();
 }
+
+export { normalizeChitoroshopImageUrl };

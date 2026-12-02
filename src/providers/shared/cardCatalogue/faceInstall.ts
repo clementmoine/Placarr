@@ -27,10 +27,10 @@ import {
   catalogUrlMayStayRemote,
   catalogUrlRequiresLocalConservation,
 } from "@/providers/shared/catalogDurableCdn";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 /** UA navigateur partagé pour les téléchargements de faces. */
-export const CARD_FACE_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+export const CARD_FACE_UA = SAFARI_USER_AGENT;
 
 /** Réexport contrat — harvests décident remote vs local avant install. */
 export { catalogUrlMayStayRemote, catalogUrlRequiresLocalConservation };

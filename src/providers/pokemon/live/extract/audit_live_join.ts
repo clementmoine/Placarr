@@ -33,6 +33,7 @@ import { dataRoot } from "@/lib/runtimeData";
 // Server-side: installs the SQLite lookups over the client-safe stubs.
 // Without it the pack answers empty and every audit reports zero.
 import "@/effects/pokemon/cardFoilIndex";
+import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
 
 const REPORT_PATH = path.join(
   dataRoot(),
@@ -62,15 +63,6 @@ const SEED_PRINT_KEYS: ReadonlyArray<{
 
 type LiveOrphanStatus =
   "joined" | "non-catalogue" | "no-tcgdex-set" | "dump-miss" | "true-orphan";
-
-function parseArgs(argv: string[]) {
-  let strict = false;
-  for (const arg of argv) {
-    if (arg === "--") continue;
-    if (arg === "--strict") strict = true;
-  }
-  return { strict };
-}
 
 function auditLiveToTcgdex(): {
   sampled: number;

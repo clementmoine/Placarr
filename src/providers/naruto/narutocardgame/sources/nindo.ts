@@ -36,12 +36,11 @@ import {
   type NarutoNindoFaceOverride,
 } from "../parseNarutoNindo";
 import { narutoCardgameSyncedSourcePath } from "../syncedSources";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const STAGING_FOLDER = "nindodb";
 const ART_NAME = "art.nindodb.webp";
 const LOCALES = ["fr", "en"] as const;
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 function stagingRoot(): string {
   return path.join(packStagingDir(NARUTO_CARDGAME_PACK_ID), STAGING_FOLDER);
@@ -55,7 +54,7 @@ async function fetchHtml(url: string): Promise<string | null> {
   try {
     const res = await httpGet<string>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": SAFARI_USER_AGENT,
         Accept: "text/html,application/xhtml+xml",
         Referer: "https://nindodb.com/",
       },

@@ -21,6 +21,8 @@ import {
   type ChitoroshopMatchResult,
   type DbsjccPrintCandidate,
 } from "./chitoroshop";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { urlWithoutQuery as stripQuery } from "@/lib/url/query";
 
 export const HATATOY_ORIGIN = "https://hatatoy.shop";
 /** ColorMe CDN for this shop (PA01424/345). */
@@ -30,9 +32,6 @@ export const HATATOY_CATEGORY = {
   csid: 31,
   pages: 74,
 } as const;
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 /** Printed ref in listing title (`D-920`, `D026`, `SP-52`). */
 const PRINTED_RE = /\b((?:SP|D)\s*[-_]?\s*\d+)\b/i;
@@ -71,11 +70,6 @@ export type HatatoyMatchResult = ChitoroshopMatchResult;
 /** Decode the EUC-JP body ColorMe serves. */
 export function decodeHatatoyHtml(bytes: Uint8Array): string {
   return new TextDecoder("euc-jp").decode(bytes);
-}
-
-function stripQuery(url: string): string {
-  const i = url.indexOf("?");
-  return i >= 0 ? url.slice(0, i) : url;
 }
 
 /** Prefer full-size CDN image over `_th` thumbnail. */
@@ -285,7 +279,7 @@ export async function fetchHatatoyCategoryPage(page: number): Promise<string> {
   const agent = await resolveHatatoyHttpsAgent();
   const res = await httpGet<ArrayBuffer>(hatatoyListingUrl(page), {
     headers: {
-      "User-Agent": UA,
+      "User-Agent": SAFARI_USER_AGENT,
       Accept: "text/html,*/*",
     },
     timeout: 40_000,

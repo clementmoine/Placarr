@@ -68,10 +68,7 @@ import {
   mythosPrintKey,
 } from "../printKey";
 import { loadMythosOfficialEventsDig } from "./officialEvents";
-
-/** Shared Safari UA for CICABOOM / narutomythos.com / Narutopia harvests. */
-const MYTHOS_HARVEST_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 // ─── siteCardId ─────────────────────────────────────────────────────────────
 
@@ -639,7 +636,7 @@ export async function harvestMythosNarutomythosSite(
       NARUTOMYTHOS_CARDS_API,
       {
         headers: {
-          "User-Agent": MYTHOS_HARVEST_UA,
+          "User-Agent": SAFARI_USER_AGENT,
           Accept: "application/json",
         },
         timeout: 60_000,
@@ -863,7 +860,7 @@ export async function fetchOfficialMythosPrints(): Promise<
     try {
       const res = await httpGet<unknown>(`${OFFICIAL_API}?lang=${lang}`, {
         headers: {
-          "User-Agent": MYTHOS_HARVEST_UA,
+          "User-Agent": SAFARI_USER_AGENT,
           Accept: "application/json",
         },
         timeout: 60_000,
@@ -1188,7 +1185,7 @@ export async function harvestMythosNarutopia(
 ): Promise<{ cards: number; path: string }> {
   const url = opts.url ?? NARUTOPIA_MYTHOS_S1_URL;
   const res = await httpGet<string>(url, {
-    headers: { "User-Agent": MYTHOS_HARVEST_UA, Accept: "text/html" },
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
     timeout: 90_000,
   });
   const entries = parseNarutopiaChecklistHtml(String(res.data));

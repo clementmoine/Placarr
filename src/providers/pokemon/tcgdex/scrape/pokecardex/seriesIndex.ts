@@ -25,6 +25,7 @@ import type {
   CrosswalkSourceCard,
   CrosswalkSourceSet,
 } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 export const POKECARDEX_ORIGIN = "https://www.pokecardex.com";
 export const POKECARDEX_SERIES_INDEX_URL = `${POKECARDEX_ORIGIN}/series`;
@@ -152,12 +153,9 @@ function writeIndex(index: PokecardexSeriesIndex): string {
   return file;
 }
 
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
-
 async function defaultFetchHtml(url: string): Promise<string | null> {
   return fetchTextWithFlareFallback(url, {
-    headers: { "User-Agent": UA, Accept: "text/html" },
+    headers: { "User-Agent": CHROME_USER_AGENT, Accept: "text/html" },
     timeout: 40_000,
   });
 }

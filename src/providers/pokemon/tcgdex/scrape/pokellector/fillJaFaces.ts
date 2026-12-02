@@ -21,11 +21,10 @@ import {
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
 import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
 import { DatabaseSync } from "node:sqlite";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const POKELLECTOR_ORIGIN = "https://jp.pokellector.com";
 const DEN_CARDS = "https://den-cards.pokellector.com";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
 /**
  * TCGdex JA set id → jp.pokellector set path + CDN set code in filenames.
@@ -103,7 +102,7 @@ async function downloadPokellectorFace(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Referer: `${POKELLECTOR_ORIGIN}/`,
       },
       responseType: "arraybuffer",
@@ -180,7 +179,7 @@ export async function fillPokellectorJaFaces(
     opts.fetchSetHtml ??
     (async (setPath: string) =>
       fetchTextWithFlareFallback(`${POKELLECTOR_ORIGIN}${setPath}`, {
-        headers: { "User-Agent": UA, Accept: "text/html" },
+        headers: { "User-Agent": CHROME_USER_AGENT, Accept: "text/html" },
         responseType: "text",
         timeout: 30_000,
       }));

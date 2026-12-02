@@ -21,12 +21,11 @@ import {
   listTcgdexJaPrintsMissingImageBase,
   syncTcgdexPrintAssetsFromDisk,
 } from "../../indexStore";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const LIMITLESS_CDN =
   "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc";
 const LIMITLESS_REFERER = "https://limitlesstcg.com/";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
 export type LimitlessJaFillReport = {
   prints: number;
@@ -126,7 +125,7 @@ async function downloadLimitlessFace(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Referer: LIMITLESS_REFERER,
       },
       responseType: "arraybuffer",

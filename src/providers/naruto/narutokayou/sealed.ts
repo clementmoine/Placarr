@@ -16,9 +16,7 @@ import {
   type KayouOfficialCatalog,
   type KayouOfficialCatalogSeries,
 } from "./sources/crawl";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 /** Official series id → checklist set code when known. */
 const CATALOGUE_SET_BY_SERIES: Readonly<Record<string, string>> = {
@@ -83,7 +81,7 @@ async function downloadImage(
 ): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
       responseType: "arraybuffer",
       timeout: 60_000,
       validateStatus: (status) => status === 200,
@@ -97,7 +95,7 @@ async function downloadImage(
 
 async function fetchSeriesHtml(url: string): Promise<string> {
   const res = await httpGet<string>(url, {
-    headers: { "User-Agent": UA },
+    headers: { "User-Agent": SAFARI_USER_AGENT },
     responseType: "text",
     timeout: 45_000,
     validateStatus: (status) => status === 200,

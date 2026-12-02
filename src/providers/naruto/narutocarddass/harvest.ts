@@ -21,8 +21,8 @@ import {
   carddasJpVolumeFaceTargets,
   type CarddasJpVol1FaceTarget,
   waybackImageUrl,
+  extFromMagic,
 } from "./disk";
-import { extFromMagic } from "./disk";
 import { NARUTO_PACK_ID } from "./identity";
 import { NARUTO_STAGING_CARDDAS_JP } from "./scrape/bandai";
 import { fetchCdxRows, stagingRelFromUrl, WAYBACK_UA } from "./sources/titles";
@@ -44,6 +44,7 @@ import {
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
 import { runWithConcurrency } from "@/lib/async";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 export { NARUTO_STAGING_DRIVE };
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
@@ -61,9 +62,6 @@ const official = readNarutoCarddassSyncedSource(
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
 }
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 const sleep = (ms: number) =>
   new Promise((resolve) => {
@@ -403,7 +401,7 @@ export function driveStagingHubFileCount(packRootDir = packRoot()): number {
 
 async function listDriveFolder(folderId: string): Promise<DriveFolderEntry[]> {
   const res = await httpGet<string>(driveEmbeddedFolderUrl(folderId), {
-    headers: { "User-Agent": UA },
+    headers: { "User-Agent": SAFARI_USER_AGENT },
     responseType: "text",
     timeout: 60_000,
     validateStatus: (status) => status === 200,
@@ -414,7 +412,7 @@ async function listDriveFolder(folderId: string): Promise<DriveFolderEntry[]> {
 async function downloadDriveFile(fileId: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(driveDownloadUrl(fileId), {
-      headers: { "User-Agent": UA },
+      headers: { "User-Agent": SAFARI_USER_AGENT },
       responseType: "arraybuffer",
       timeout: 120_000,
       validateStatus: (status) => status === 200,
@@ -633,7 +631,10 @@ async function download(
 ): Promise<boolean> {
   try {
     const res = await httpGet(url, {
-      headers: { "User-Agent": UA, ...(referer ? { Referer: referer } : {}) },
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        ...(referer ? { Referer: referer } : {}),
+      },
       responseType: "arraybuffer",
       timeout: 30_000,
       validateStatus: (status) => status === 200,

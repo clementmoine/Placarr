@@ -13,6 +13,7 @@ import {
   type UnityTypeTree,
 } from "@/lib/unity/loadUnityFs";
 import { foilPackDir } from "@/providers/shared/foilPaths";
+import { texturePathId } from "@/lib/unity/texturePathId";
 
 const MATERIAL_CLASS_ID = 21;
 const TEXTURE_CLASS_ID = 28;
@@ -52,15 +53,6 @@ function colorToRgba(value: unknown): number[] | null {
 
 function round6(n: number): number {
   return Math.round(n * 1_000_000) / 1_000_000;
-}
-
-function texturePathId(texEnv: unknown): string | null {
-  if (!texEnv || typeof texEnv !== "object") return null;
-  const tex = (texEnv as { m_Texture?: { m_PathID?: bigint | number } })
-    .m_Texture;
-  const pid = tex?.m_PathID;
-  if (pid == null || pid === 0 || pid === 0n) return null;
-  return String(pid);
 }
 
 function textureName(tree: UnityTypeTree): string {

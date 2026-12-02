@@ -23,12 +23,11 @@ import {
   listTcgdexUnprintedMissingArt,
   syncTcgdexPrintAssetsFromDisk,
 } from "../../indexStore";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const LIMITLESS_POCKET_CDN =
   "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket";
 const LIMITLESS_REFERER = "https://limitlesstcg.com/";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
 export type LimitlessPocketFillReport = {
   setId: string;
@@ -76,7 +75,7 @@ async function download(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
-        "User-Agent": UA,
+        "User-Agent": CHROME_USER_AGENT,
         Referer: LIMITLESS_REFERER,
         Accept: "image/webp,image/png,image/*;q=0.8,*/*;q=0.5",
       },

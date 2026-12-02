@@ -5,7 +5,7 @@
  * only drops `art.<host>.webp` when the printKey already exists and the host
  * file is missing (unless `force`).
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { packCardDir } from "@/lib/packPaths";
 import {
@@ -14,7 +14,6 @@ import {
 } from "@/providers/shared/cardCatalogue/faceInstall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { cardsFrShopPrintKey } from "@/providers/shared/tcgcards/cardsFrPrintRef";
-import type { DbscardsIndexEntry } from "@/providers/shared/tcgcards/list";
 import {
   MTGCARDS_CARD_SITE,
   OPECARDS_CARD_SITE,
@@ -25,6 +24,10 @@ import {
   ygocardsIndexPath,
 } from "@/providers/shared/tcgcards/scrapeList";
 import { tcgCardsSite } from "@/providers/shared/tcgcards/sites";
+import {
+  existingHostArt,
+  loadCardsIndex as loadIndex,
+} from "@/providers/shared/cardCatalogue/faceFiles";
 
 type CardsFrFaceHost = "ygocards" | "mtgcards" | "opecards";
 
@@ -32,22 +35,6 @@ const sleep = (ms: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
-
-function loadIndex(file: string): DbscardsIndexEntry[] {
-  if (!existsSync(file)) return [];
-  try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
-    return Array.isArray(raw) ? (raw as DbscardsIndexEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function existingHostArt(cardDir: string, host: string): string | null {
-  if (!existsSync(cardDir)) return null;
-  const re = new RegExp(`^art\\.${host}\\.`, "i");
-  return readdirSync(cardDir).find((name) => re.test(name)) ?? null;
-}
 
 export type FillCardsFrFacesReport = {
   host: CardsFrFaceHost;

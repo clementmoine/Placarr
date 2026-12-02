@@ -16,7 +16,10 @@ import {
 import path from "node:path";
 
 import { writeLosslessWebpFile } from "@/lib/media/losslessWebp";
-import { sha256Hex } from "@/providers/shared/cardCatalogue/discoverDistinctBacks";
+import {
+  sha256Hex,
+  readPackDefaultBackHash,
+} from "@/providers/shared/cardCatalogue/discoverDistinctBacks";
 
 import { kayouOfficialIdToPrint } from "../identity";
 import { packCardsDir } from "@/lib/packPaths";
@@ -74,15 +77,6 @@ export function readPackTierBackHashes(cardsDir: string): Map<string, string> {
     );
   }
   return out;
-}
-
-export function readPackDefaultBackHash(cardsDir: string): string | null {
-  for (const name of ["back.webp", "back.png", "back.jpg", "back.jpeg"]) {
-    const p = path.join(cardsDir, name);
-    if (!existsSync(p)) continue;
-    return sha256Hex(readFileSync(p));
-  }
-  return null;
 }
 
 function planInternal(
@@ -337,3 +331,5 @@ export async function installKayouOfficialCardBacks(opts: {
 
   return { installed, skipped, print, tier, defaulted };
 }
+
+export { readPackDefaultBackHash };

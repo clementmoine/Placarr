@@ -1,11 +1,4 @@
-/**
- * Parse HTML narutocardguide.com/cards-list/ — tuiles `data-card-item`.
- *
- * Identité alignée sur narutomarket / narutotcgcards (`demo` / `promo` /
- * `premium00`) pour fusionner les faces. Les SAMPLE sans n° collector
- * (starter / first set) restent observés sous set `n01`.
- */
-import { canonicalNarutoCardgameCollector } from "./canonicalCollector";
+import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
 
 export type NarutoCardGuideCard = {
   id: string;
@@ -80,17 +73,6 @@ export function parseNarutoCardGuideListing(
     });
   }
   return out;
-}
-
-function normalizePrintedRef(raw: string): string | null {
-  const m = raw
-    .trim()
-    .toUpperCase()
-    .match(/^([A-Z]{1,3})-?(\d{1,4})$/);
-  if (!m) return null;
-  return canonicalNarutoCardgameCollector(
-    `${m[1]!.toLowerCase()}${m[2]!.padStart(3, "0")}`,
-  );
 }
 
 /**

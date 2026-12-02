@@ -9,10 +9,9 @@ import { httpGet } from "@/lib/http/httpClient";
 import { dbhSyncedSourcePath } from "../pack";
 import { parseDbhPrinted } from "../printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const ORIGIN = "https://www.carddass.com";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 export type DbhCard = {
   printed: string;
@@ -33,7 +32,7 @@ const sleep = (ms: number) =>
 async function fetchHtml(url: string): Promise<string> {
   const res = await httpGet<string>(url, {
     headers: {
-      "User-Agent": UA,
+      "User-Agent": SAFARI_USER_AGENT,
       Accept: "text/html",
       "Accept-Language": "ja,en;q=0.8",
     },

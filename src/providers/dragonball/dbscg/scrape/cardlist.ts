@@ -28,9 +28,7 @@ import {
   type DbsPrintRow,
   type DbsTitleRow,
 } from "../indexStore";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 const SEARCH_TIMEOUT_MS = 45_000;
 const DEFAULT_DELAY_MS = 350;
 const DEFAULT_LANGS: readonly DbsCardlistLocaleId[] = ["fr", "en"];
@@ -54,7 +52,7 @@ function localeHeaders(locale: DbsCardlistLocaleId): Record<string, string> {
   const acceptLanguage =
     locale === "en" ? "en-US,en;q=0.9" : "fr-FR,fr;q=0.9,en;q=0.8";
   return {
-    "User-Agent": UA,
+    "User-Agent": CHROME_USER_AGENT,
     Accept:
       "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     "Accept-Language": acceptLanguage,

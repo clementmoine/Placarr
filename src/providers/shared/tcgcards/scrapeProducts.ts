@@ -57,9 +57,7 @@ import {
   tcgCardsSite,
   type TcgCardsSiteId,
 } from "./sites";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 const PAGE_TIMEOUT_MS = 60_000;
 const DEFAULT_DELAY_MS = 300;
@@ -127,7 +125,7 @@ async function readHtml(opts: {
   if (opts.offline) return null;
   await opts.beforeFetch?.();
   const res = await httpGet<string>(opts.url, {
-    headers: { "User-Agent": UA },
+    headers: { "User-Agent": SAFARI_USER_AGENT },
     responseType: "text",
     timeout: PAGE_TIMEOUT_MS,
     validateStatus: (status) => status === 200,

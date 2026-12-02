@@ -17,9 +17,7 @@ import path from "node:path";
 import { cropStudioMatte } from "@/core/enrich/media";
 import { httpGet } from "@/lib/http/httpClient";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
-import { writeLosslessWebpFile } from "@/lib/media/losslessWebp";
 import { dataRoot } from "@/lib/runtimeData";
-import { curatedDestStale } from "@/providers/shared/curatedCardsInstall";
 import {
   catalogArtefactIsFresh,
   hashCatalogArtefactBytes,
@@ -64,9 +62,11 @@ import {
   dataCarddassTvTokyoIngestFaces,
 } from "../sources/faces";
 import { runWithConcurrency as mapPool } from "@/lib/async";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import {
+  existingHostArt,
+  writeFaceWebp,
+} from "@/providers/shared/cardCatalogue/faceFiles";
 
 const LANG = "ja";
 
@@ -156,12 +156,6 @@ function extFromMagic(buf: Buffer, allowGif = false): string {
   return ".bin";
 }
 
-function existingHostArt(cardDir: string, host: string): string | null {
-  if (!existsSync(cardDir)) return null;
-  const re = new RegExp(`^art\\.${host}\\.`, "i");
-  return readdirSync(cardDir).find((name) => re.test(name)) ?? null;
-}
-
 function writeHostArt(
   cardDir: string,
   host: string,
@@ -192,7 +186,7 @@ async function downloadHostImage(
 ): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: opts.referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: opts.referer },
       responseType: "arraybuffer",
       timeout: opts.timeout ?? 40_000,
       validateStatus: (status) => status === 200,
@@ -952,21 +946,6 @@ export function listCuratedDataCarddassFaces(
     }
   }
   return out;
-}
-
-async function writeFaceWebp(
-  src: string,
-  dest: string,
-  force?: boolean,
-): Promise<boolean> {
-  if (!force && !curatedDestStale(src, dest)) return false;
-  mkdirSync(path.dirname(dest), { recursive: true });
-  if (/\.webp$/i.test(src)) {
-    copyFileSync(src, dest);
-    return true;
-  }
-  await writeLosslessWebpFile(src, dest);
-  return true;
 }
 
 export async function installDataCarddassReconstructedFaces(

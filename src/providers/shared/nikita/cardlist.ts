@@ -10,11 +10,9 @@
  * la ref imprimée devient un printKey) reste chez chaque provider.
  */
 import { httpGet } from "@/lib/http/httpClient";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 export const NIKITA_TCG_DB_ORIGIN = "https://tcg-db.nikita.jp";
-
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 export function nikitaCardlistPath(game: string): string {
   return `/cardlist/${game}/`;
@@ -92,7 +90,7 @@ export async function fetchNikitaCardlistHtml(game: string): Promise<string> {
   const url = `${NIKITA_TCG_DB_ORIGIN}${nikitaCardlistPath(game)}`;
   const res = await httpGet<string>(url, {
     headers: {
-      "User-Agent": UA,
+      "User-Agent": SAFARI_USER_AGENT,
       Accept: "text/html,*/*;q=0.8",
       "Accept-Language": "ja,en;q=0.8",
       Referer: `${NIKITA_TCG_DB_ORIGIN}/explist/${game}/`,

@@ -15,6 +15,10 @@
 import { httpGet } from "@/lib/http/httpClient";
 
 import { lorcastPricesFromRaw, type LorcastUsdPrices } from "./prices";
+import {
+  trimmedString as text,
+  finiteNumber as numberOrNull,
+} from "@/lib/shared/coerce";
 
 const BASE_URL = "https://api.lorcast.com/v0";
 
@@ -89,24 +93,9 @@ type RawCard = {
   set?: RawSet;
 };
 
-function text(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
 function integer(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) {
     return Math.trunc(value);
-  }
-  return null;
-}
-
-function numberOrNull(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
   }
   return null;
 }

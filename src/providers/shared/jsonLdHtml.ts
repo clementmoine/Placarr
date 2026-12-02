@@ -1,11 +1,14 @@
+import {
+  cleanHtmlParagraphs as cleanText,
+  cleanHtmlLine as cleanHtmlText,
+} from "@/lib/text/html";
 import { decode as decodeHTMLEntities } from "html-entities";
-import { cleanHtmlLine as cleanHtmlText } from "@/lib/text/html";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 /** Shared HTML / JSON-LD helpers for retailer scrapers (Decitre-class). */
 
 export const BROWSER_HTML_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
   "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -131,3 +134,11 @@ export function metaContent(html: string, key: string): string | undefined {
 }
 
 export { cleanHtmlText };
+
+export function schemaNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const text = cleanText(String(value || ""));
+  if (!text) return undefined;
+  const parsed = Number(text.replace(",", "."));
+  return Number.isFinite(parsed) ? parsed : undefined;
+}

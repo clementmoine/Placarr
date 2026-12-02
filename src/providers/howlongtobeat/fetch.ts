@@ -10,7 +10,10 @@ import {
   promoteHowLongToBeatSearchEvidence,
   readHowLongToBeatSearchEvidence,
 } from "./durableEvidence";
-import { foldDiacritics } from "@/lib/text/fold";
+import {
+  foldDiacritics,
+  titleComparisonKey as normalizeForComparison,
+} from "@/lib/text/fold";
 
 interface HLTBInitResponse {
   token?: string;
@@ -59,15 +62,6 @@ const MIN_HLTB_SCORE = 0.52;
 const HLTB_BASE_URL = "https://howlongtobeat.com";
 const HLTB_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
-
-function normalizeForComparison(value: string): string {
-  return foldDiacritics(value)
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 function titleSimilarity(a: string, b?: string | null): number {
   if (!b) return 0;

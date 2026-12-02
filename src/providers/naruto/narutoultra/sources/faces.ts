@@ -38,14 +38,7 @@ import {
   type ColekaUltraCard,
 } from "../parse/coleka";
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
-
-/** Safari UA — AnimeCollection faces + Coleka album. */
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-
-/** Chrome UA — Coleka Ultra faces (FlareSolverr listing). */
-const COLEKA_ULTRA_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
 
@@ -149,7 +142,7 @@ async function downloadAnimeCollectionImage(
 ): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: referer },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,
@@ -350,7 +343,10 @@ export function colekaUltraStagingFile(card: ColekaUltraCard): string {
 async function downloadColekaUltraImage(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": COLEKA_ULTRA_UA, Referer: COLEKA_ULTRA_REFERER },
+      headers: {
+        "User-Agent": CHROME_USER_AGENT,
+        Referer: COLEKA_ULTRA_REFERER,
+      },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,
@@ -650,7 +646,7 @@ export async function harvestColekaAlbum(
   }
   try {
     const res = await httpGet<ArrayBuffer>(ledger.sku.url, {
-      headers: { "User-Agent": UA, Referer: ledger.url },
+      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: ledger.url },
       responseType: "arraybuffer",
       timeout: 40_000,
       validateStatus: (status: number) => status === 200,

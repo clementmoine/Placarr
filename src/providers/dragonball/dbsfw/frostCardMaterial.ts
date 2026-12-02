@@ -15,6 +15,7 @@ import {
   type LoadedUnityFs,
   type UnityTypeTree,
 } from "@/lib/unity/loadUnityFs";
+import { texturePathId } from "@/lib/unity/texturePathId";
 
 export const UNITY_MATERIAL_CLASS = 21;
 export const UNITY_TEXTURE2D_CLASS_ID = 28;
@@ -66,15 +67,6 @@ function pairsFromUnityArray(raw: unknown): [string, unknown][] {
     }
   }
   return out;
-}
-
-function texturePathId(texEnv: unknown): string | null {
-  if (!texEnv || typeof texEnv !== "object") return null;
-  const tex = (texEnv as { m_Texture?: { m_PathID?: bigint | number } })
-    .m_Texture;
-  const pid = tex?.m_PathID;
-  if (pid == null || pid === 0 || pid === 0n) return null;
-  return String(pid);
 }
 
 function gateOn(floats: Record<string, number>, key: string): boolean {

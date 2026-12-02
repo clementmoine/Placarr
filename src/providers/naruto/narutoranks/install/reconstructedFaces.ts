@@ -14,24 +14,19 @@
  * Les fichiers étrangers au rôle (`source.webp`, `art.coleka.png`) sont ignorés
  * ici : ils appartiennent à d'autres installateurs.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-} from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
-import { writeLosslessWebpFile } from "@/lib/media/losslessWebp";
-import { curatedDestStale } from "@/providers/shared/curatedCardsInstall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { ninjaRanksPrintKey } from "../printKey";
 import { NARUTO_RANKS_PACK_ID, narutoRanksCuratedDir } from "../pack";
 import { isDirectory as isDir } from "@/lib/fs/dirs";
+import {
+  writeFaceWebp,
+  isSafeSegment,
+} from "@/providers/shared/cardCatalogue/faceFiles";
 
 const LEDGER_FILE = "reconstructed-faces.json";
 const ART_BASENAME = "art.reconstructed";
@@ -79,16 +74,6 @@ export function readReconstructedFacesLedger(): ReconstructedFacesLedger {
   return JSON.parse(
     readFileSync(reconstructedFacesLedgerPath(), "utf8"),
   ) as ReconstructedFacesLedger;
-}
-
-function isSafeSegment(name: string): boolean {
-  return (
-    Boolean(name) &&
-    !name.startsWith(".") &&
-    !name.includes("..") &&
-    !name.includes("/") &&
-    !name.includes("\\")
-  );
 }
 
 function candidateKey(setCode: string, lang: string, number: string): string {
@@ -218,21 +203,6 @@ export function mergeReconstructedCandidates(
     ),
     skipped,
   };
-}
-
-async function writeFaceWebp(
-  src: string,
-  dest: string,
-  force?: boolean,
-): Promise<boolean> {
-  if (!force && !curatedDestStale(src, dest)) return false;
-  mkdirSync(path.dirname(dest), { recursive: true });
-  if (/\.webp$/i.test(src)) {
-    copyFileSync(src, dest);
-    return true;
-  }
-  await writeLosslessWebpFile(src, dest);
-  return true;
 }
 
 export async function installReconstructedFaces(

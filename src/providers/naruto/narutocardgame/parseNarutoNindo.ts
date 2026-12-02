@@ -1,10 +1,4 @@
-/**
- * Parse HTML nindodb.com — listing `/…/cards` + fiches `dt`/`dd`.
- *
- * Identité alignée sur narutomarket (demo / promo / premium00 / preview)
- * pour fusionner titres + faces. SAMPLE-NN → gallery preview/gNN.
- */
-import { canonicalNarutoCardgameCollector } from "./canonicalCollector";
+import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
 
 export type NarutoNindoCard = {
   slug: string;
@@ -143,17 +137,6 @@ export function parseNarutoNindoDetail(
     pagePath: `/${(locale || "fr").trim().toLowerCase()}/cards/${s}`,
     stats,
   };
-}
-
-function normalizePrintedRef(raw: string): string | null {
-  const m = raw
-    .trim()
-    .toUpperCase()
-    .match(/^([A-Z]{1,3})-?(\d{1,4})$/);
-  if (!m) return null;
-  return canonicalNarutoCardgameCollector(
-    `${m[1]!.toLowerCase()}${m[2]!.padStart(3, "0")}`,
-  );
 }
 
 /**

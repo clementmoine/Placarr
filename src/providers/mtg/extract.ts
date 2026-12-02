@@ -37,6 +37,7 @@ import {
   seedMtgFromScryfallBulk,
 } from "./harvest/seedFromScryfall";
 import { scrapeMtgcardsProducts } from "./sources/mtgcards";
+import { argvSkips as skipToken } from "@/providers/shared/cliArgs";
 
 /** Classic Magic sleeve — Scryfall card_back_id 0aeebaf5-… */
 const MAGIC_CARD_BACK_URL =
@@ -367,14 +368,4 @@ export async function runMtgPackPipeline(
   }
 
   return result;
-}
-
-function skipToken(argv: readonly string[], token: string): boolean {
-  const idx = argv.indexOf("--skip");
-  if (idx < 0) return false;
-  const csv = argv[idx + 1] ?? "";
-  return csv
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .includes(token);
 }

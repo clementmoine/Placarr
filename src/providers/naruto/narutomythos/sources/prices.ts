@@ -16,6 +16,7 @@ import {
 
 import { NARUTO_MYTHOS_PACK_ID, NARUTO_MYTHOS_PRINT_GAME } from "../pack";
 import { printKeysForNarutomythosSiteCardId } from "./faces";
+import { printKeyFromCtx } from "@/providers/naruto/shared/printKeyFromCtx";
 
 // ─── marketplacePriceOffers ─────────────────────────────────────────────────
 
@@ -66,12 +67,6 @@ let listingsCache: ListingsCache | null = null;
 
 export function resetNarutomythosMarketplaceCache(): void {
   listingsCache = null;
-}
-
-function printKeyFromCtx(ctx: BarcodePriceRefreshContext): string | null {
-  const direct = ctx.printKey?.trim();
-  if (direct) return direct;
-  return ctx.externalIds?.printKey?.trim() || null;
 }
 
 function eurosToCents(price: number): number | null {

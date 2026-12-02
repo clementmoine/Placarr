@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { softRetryNull } from "@/lib/http/softRetry";
-import { packStagingDir } from "@/lib/packPaths";
+import { packStagingDir, packCardsDir } from "@/lib/packPaths";
 import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
 import {
   catalogArtefactIsFresh,
@@ -37,10 +37,7 @@ import {
   parseColekaPokemonMcdoListing,
   type ColekaPokemonMcdoCard,
 } from "./parseColekaPokemon";
-
-import { packCardsDir } from "@/lib/packPaths";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 export type ColekaMcdoBranch = {
   id: string;
@@ -194,7 +191,7 @@ async function downloadImage(
 ): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": UA, Referer: referer },
+      headers: { "User-Agent": CHROME_USER_AGENT, Referer: referer },
       responseType: "arraybuffer",
       timeout: 40_000,
       noDedup: true,

@@ -8,12 +8,12 @@ import {
   readSensCritiqueSearchEvidence,
   sensCritiqueSearchEvidenceUrl,
 } from "./durableEvidence";
+import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const GRAPHQL_URL = "https://gql.senscritique.com/graphql";
 const SITE_URL = "https://www.senscritique.com";
 const HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": CHROME_USER_AGENT,
   Accept: "application/json",
   "Accept-Language": "fr-FR,fr;q=0.9",
   Referer: `${SITE_URL}/`,

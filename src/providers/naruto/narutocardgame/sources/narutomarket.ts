@@ -12,7 +12,6 @@ import {
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
-import { httpGet } from "@/lib/http/httpClient";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
 import type {
   LocalPrintAssetWrite,
@@ -34,11 +33,10 @@ import {
 } from "../parseNarutoMarket";
 import { narutoCardgamePrintKey } from "../printKey";
 
+import { fetchHtml } from "./fetchHtml";
 const STAGING_FOLDER = "narutomarket-faces";
 const ART_NAME = "art.narutomarket.webp";
 const REFERER = "https://narutomarket.com/fr/cards";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 type FaceOverride = {
   /** Remplace l’URL market (face officielle). */
@@ -79,24 +77,6 @@ function loadFaceOverrides(): FaceOverridesLedger {
   return JSON.parse(readFileSync(file, "utf8")) as FaceOverridesLedger;
 }
 
-async function fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": UA,
-        Accept: "text/html,application/xhtml+xml",
-        Referer: REFERER,
-      },
-      responseType: "text",
-      timeout: 40_000,
-      validateStatus: (s) => s === 200,
-    });
-    return typeof res.data === "string" ? res.data : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function harvestNarutoMarketCards(
   opts: {
     force?: boolean;
@@ -118,7 +98,7 @@ export async function harvestNarutoMarketCards(
   const referer = narutoMarketListingUrl(locale);
 
   if (!opts.offline && (opts.force || !existsSync(listingPath))) {
-    const html = await fetchHtml(narutoMarketListingUrl(locale));
+    const html = await fetchHtml(narutoMarketListingUrl(locale), REFERER);
     if (html) {
       writeFileSync(listingPath, html, "utf8");
       fetched += 1;
@@ -134,7 +114,10 @@ export async function harvestNarutoMarketCards(
   for (const slug of slugs) {
     const dest = path.join(dir, "details", `${slug}.html`);
     if (!opts.offline && (opts.force || !existsSync(dest))) {
-      const html = await fetchHtml(narutoMarketDetailUrl(slug, locale));
+      const html = await fetchHtml(
+        narutoMarketDetailUrl(slug, locale),
+        REFERER,
+      );
       if (html) {
         writeFileSync(dest, html, "utf8");
         fetched += 1;

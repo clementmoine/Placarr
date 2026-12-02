@@ -6,7 +6,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
-import { httpGet } from "@/lib/http/httpClient";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
 import type {
   LocalPrintAssetWrite,
@@ -25,32 +24,13 @@ import {
 } from "../parseNarutoCardGuide";
 import { narutoCardgamePrintKey } from "../printKey";
 
+import { fetchHtml } from "./fetchHtml";
 const STAGING_FOLDER = "narutocardguide-faces";
 const ART_NAME = "art.narutocardguide.webp";
 const REFERER = "https://narutocardguide.com/cards-list/";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 function stagingDir(): string {
   return path.join(packStagingDir(NARUTO_CARDGAME_PACK_ID), STAGING_FOLDER);
-}
-
-async function fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": UA,
-        Accept: "text/html,application/xhtml+xml",
-        Referer: REFERER,
-      },
-      responseType: "text",
-      timeout: 40_000,
-      validateStatus: (s) => s === 200,
-    });
-    return typeof res.data === "string" ? res.data : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function harvestNarutoCardGuide(
@@ -69,7 +49,7 @@ export async function harvestNarutoCardGuide(
   let fetched = 0;
 
   if (!opts.offline && (opts.force || !existsSync(listingPath))) {
-    const html = await fetchHtml(narutoCardGuideListingUrl());
+    const html = await fetchHtml(narutoCardGuideListingUrl(), REFERER);
     if (html) {
       writeFileSync(listingPath, html, "utf8");
       fetched += 1;

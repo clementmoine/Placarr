@@ -8,8 +8,8 @@ import {
   CARTRIDGE_LABEL_CLIP_PATH,
   cartridgeLabelCrop,
   cartridgeShape,
-  labelImagePlacement,
 } from "@/core/render/cartridgeGeometry";
+import { cropImagePlacement } from "@/core/render/cropPlacement";
 import type { LabelCrop } from "@/core/render/cartridgeLabelCrop";
 import { cn } from "@/lib/shared/utils";
 
@@ -44,7 +44,7 @@ export function CartridgeLabel({
   const [crop, setCrop] = useState<{ src: string; crop: LabelCrop } | null>(
     null,
   );
-  const placement = labelImagePlacement(
+  const placement = cropImagePlacement(
     crop?.src === src ? crop.crop : { left: 0, top: 0, width: 1, height: 1 },
   );
   return (

@@ -484,6 +484,9 @@ function ItemCardInner(props: ItemCardProps) {
                     "object-center",
                     imageFit === "contain" ? "object-contain" : "object-cover",
                   ),
+                  // Carré de vitrine à marges : cadré sur la jaquette, fichier
+                  // intact. Jamais une carte : son liseré fait partie du scan.
+                  trimMargins: props.printKey ? false : imageFit,
                 }}
                 foil={{
                   // Cover: TCG scans are ~tile ratio, and `contain` leaves a 1px

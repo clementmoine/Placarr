@@ -12,6 +12,7 @@ import {
   detectCartridgeLabelCrop,
   type LabelCrop,
 } from "@/core/render/cartridgeLabelCrop";
+import { readImagePixels } from "@/lib/client/imagePixels";
 
 export type CartridgeShape = {
   /** Rapport largeur / hauteur de la face (`aspect-ratio` CSS). */
@@ -150,41 +151,6 @@ export function cartridgeLabelCrop(
 
 /** Cadre de l'étiquette lu dans la photo ; `null` si l'image est illisible. */
 function readLabelCrop(image: HTMLImageElement): LabelCrop | null {
-  const width = image.naturalWidth;
-  const height = image.naturalHeight;
-  if (!width || !height) return null;
-  // Une image réduite suffit à situer l'étiquette.
-  const scale = Math.min(1, 256 / Math.max(width, height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return null;
-  try {
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-    return detectCartridgeLabelCrop(pixels);
-  } catch {
-    // Image d'une autre origine sans CORS : pixels illisibles.
-    return null;
-  }
-}
-
-/**
- * Position CSS de l'image dans la fenêtre d'étiquette pour que la zone
- * `crop` de l'image la remplisse exactement (même calcul que le `drawImage`
- * du modèle 3D).
- */
-export function labelImagePlacement(crop: LabelCrop): {
-  left: string;
-  top: string;
-  width: string;
-  height: string;
-} {
-  return {
-    left: pct(-crop.left / crop.width),
-    top: pct(-crop.top / crop.height),
-    width: pct(1 / crop.width),
-    height: pct(1 / crop.height),
-  };
+  const pixels = readImagePixels(image);
+  return pixels ? detectCartridgeLabelCrop(pixels) : null;
 }

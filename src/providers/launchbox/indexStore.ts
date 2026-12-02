@@ -34,6 +34,7 @@ import {
 
 import { fileExists } from "@/lib/fs/fileExists";
 import { extractZipEntryToFile } from "@/providers/shared/zipArchive";
+import { packCacheDir } from "@/lib/packPaths";
 export type { LaunchBoxGameRecord };
 
 const DEFAULT_ZIP_URL = "https://gamesdb.launchbox-app.com/Metadata.zip";
@@ -44,10 +45,7 @@ let activeDbConnection: DatabaseSync | null = null;
 let indexBuildPromise: Promise<DatabaseSync | null> | null = null;
 
 function cacheDir(): string {
-  return (
-    process.env.LAUNCHBOX_CACHE_DIR?.trim() ||
-    path.join(process.cwd(), "data", "launchbox")
-  );
+  return packCacheDir("launchbox", "LAUNCHBOX_CACHE_DIR");
 }
 
 function indexPath(): string {

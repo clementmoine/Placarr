@@ -122,3 +122,25 @@ export function yieldToEventLoop(): Promise<void> {
     setImmediate(resolve);
   });
 }
+
+/**
+ * Résultat d'une promesse si elle aboutit dans le délai, sinon `null` (délai
+ * dépassé ou erreur) — pour un travail facultatif qui ne doit rien bloquer.
+ */
+export function settleWithin<T>(
+  promise: Promise<T>,
+  ms: number,
+): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    promise
+      .then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        resolve(null);
+      });
+  });
+}

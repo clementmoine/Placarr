@@ -4,6 +4,7 @@ import path from "node:path";
 import { packSyncedSourcesDir } from "@/lib/packPaths";
 import { definePackSyncedSources } from "@/providers/shared/syncedSources";
 
+import { packDataDir } from "@/lib/packPaths";
 /** Family pack id for shared deals + synced source ledgers. */
 export const LECLERC_FAMILY_PACK_ID = "leclerc";
 
@@ -22,7 +23,7 @@ export const leclercSourcePath = synced.sourcePath;
 export function leclercSyncedSourcesDir(): string {
   const primary = packSyncedSourcesDir(LECLERC_FAMILY_PACK_ID);
   if (existsSync(primary)) return primary;
-  const repo = path.join(process.cwd(), "data", "leclerc", "sources");
+  const repo = path.join(packDataDir("leclerc"), "sources");
   if (existsSync(repo)) return repo;
   return primary;
 }

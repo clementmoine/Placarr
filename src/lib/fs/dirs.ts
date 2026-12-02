@@ -35,3 +35,12 @@ export function countFilesRecursive(dir: string): number {
   }
   return count;
 }
+
+/** Date de modification d'un fichier en ms, 0 s'il n'existe pas. */
+export function fileMtimeMs(filePath: string): number {
+  try {
+    return existsSync(filePath) ? statSync(filePath).mtimeMs : 0;
+  } catch {
+    return 0;
+  }
+}

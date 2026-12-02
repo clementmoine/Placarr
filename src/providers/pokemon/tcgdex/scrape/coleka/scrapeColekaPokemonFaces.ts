@@ -38,6 +38,7 @@ import {
   type ColekaPokemonMcdoCard,
 } from "./parseColekaPokemon";
 
+import { packCardsDir } from "@/lib/packPaths";
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 
@@ -94,7 +95,7 @@ export function countColekaMcdoFacesOnDisk(
   cardsRoot?: string,
 ): number {
   const setDir = path.join(
-    cardsRoot ?? path.join(process.cwd(), "data", "pokemon", "cards"),
+    cardsRoot ?? packCardsDir("pokemon"),
     branch.lang,
     branch.setId,
   );

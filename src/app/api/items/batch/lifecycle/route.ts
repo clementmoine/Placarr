@@ -8,6 +8,7 @@ import {
 import { requireGuestOrHigher } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
+import { parseIdList as normalizeItemIds } from "@/lib/shared/idList";
 
 const ABSENCE_OVERLAY_KEYS = [
   "presence",
@@ -23,21 +24,6 @@ const ABSENCE_OVERLAY_KEYS = [
   "absencePriceCents",
   "absenceExpectedAt",
 ] as const;
-
-function normalizeItemIds(value: unknown): string[] | null {
-  if (!Array.isArray(value)) return null;
-
-  const ids = Array.from(
-    new Set(
-      value
-        .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
-        .filter(Boolean),
-    ),
-  );
-
-  if (ids.length === 0) return null;
-  return ids;
-}
 
 function hasAbsenceOverlay(patch: Record<string, unknown>): boolean {
   return ABSENCE_OVERLAY_KEYS.some((key) => key in patch);

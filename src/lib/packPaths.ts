@@ -567,3 +567,12 @@ export function listPackIdsContaining(fileName: string): string[] {
   walk("", 0);
   return found.sort();
 }
+
+/**
+ * Dossier de travail d'un catalogue local (`data/<pack>`, sous la racine de
+ * données configurée), sauf variable d'environnement qui le redirige.
+ */
+export function packCacheDir(pack: string, envOverride?: string): string {
+  const override = envOverride ? process.env[envOverride]?.trim() : undefined;
+  return override || packDataDir(pack);
+}

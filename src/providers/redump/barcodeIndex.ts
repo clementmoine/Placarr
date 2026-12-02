@@ -20,17 +20,19 @@ import {
 } from "./parse";
 
 import { readZipText } from "@/providers/shared/zipArchive";
+import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
+import { packCacheDir } from "@/lib/packPaths";
 export const REDUMP_INDEX_SCHEMA_VERSION = "1";
 
-let activeDb: DatabaseSync | null = null;
-let memoryDb: DatabaseSync | null = null;
-
 function cacheDir(): string {
-  return (
-    process.env.REDUMP_CACHE_DIR?.trim() ||
-    path.join(process.cwd(), "data", "redump")
-  );
+  return packCacheDir("redump", "REDUMP_CACHE_DIR");
 }
+
+const index = createSqliteIndexHandle({
+  file: () => getRedumpIndexPath(),
+  schemaVersion: REDUMP_INDEX_SCHEMA_VERSION,
+  label: "Redump",
+});
 
 export function getRedumpIndexPath(): string {
   return path.join(cacheDir(), "redump.sqlite");
@@ -70,16 +72,6 @@ export function loadRedumpBarcodesIntoDb(
   return count;
 }
 
-function closeActive(): void {
-  if (!activeDb) return;
-  try {
-    activeDb.close();
-  } catch {
-    /* ignore */
-  }
-  activeDb = null;
-}
-
 /** Sync : retélécharge l'export s'il a changé, reconstruit l'index. */
 export async function buildRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
   const dir = cacheDir();
@@ -115,35 +107,16 @@ export async function buildRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
   const count = loadRedumpBarcodesIntoDb(db, rows);
   db.exec("COMMIT");
   db.close();
-  closeActive();
+  index.close();
   replaceSqliteLiveFile(live, building);
   console.info(
     `[Redump] Index prêt (${count} codes-barres, ${rows.length} disques)`,
   );
-  activeDb = new DatabaseSync(live);
-  return activeDb;
+  return index.adopt(live);
 }
 
 export async function ensureRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
-  if (memoryDb) return memoryDb;
-  if (activeDb) return activeDb;
-  const file = getRedumpIndexPath();
-  if (!existsSync(file)) return null;
-  try {
-    const db = new DatabaseSync(file);
-    const row = db
-      .prepare("SELECT value FROM index_meta WHERE key = 'schema_version'")
-      .get() as { value?: string } | undefined;
-    if (row?.value !== REDUMP_INDEX_SCHEMA_VERSION) {
-      db.close();
-      return null;
-    }
-    activeDb = db;
-    return db;
-  } catch (error) {
-    console.warn("[Redump] Index illisible", error);
-    return null;
-  }
+  return index.open();
 }
 
 /** Disques portant ce code-barres (au plus quelques-uns : éditions). */
@@ -160,12 +133,12 @@ export function lookupRedumpDiscIds(
 }
 
 export function __setRedumpIndexForTests(rows: RedumpBarcodeRow[]): void {
-  memoryDb = new DatabaseSync(":memory:");
+  const memoryDb = new DatabaseSync(":memory:");
   createSchema(memoryDb);
   loadRedumpBarcodesIntoDb(memoryDb, rows);
+  index.useMemory(memoryDb);
 }
 
 export function __resetRedumpIndexForTests(): void {
-  memoryDb = null;
-  closeActive();
+  index.useMemory(null);
 }

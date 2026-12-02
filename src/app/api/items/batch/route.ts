@@ -21,26 +21,12 @@ import {
   parsePrintKey,
 } from "@/core/identify/printKey";
 import { shelfPrintSearchScope } from "@/lib/collect/shelfPrintSearchScope";
+import { parseIdList as normalizeItemIds } from "@/lib/shared/idList";
 
 const VALID_CONDITIONS = new Set<string>(ITEM_CONDITIONS);
 const CREATE_CHUNK_SIZE = 100;
 const MOVE_CHUNK_SIZE = 100;
 const DELETE_CHUNK_SIZE = 100;
-
-function normalizeItemIds(value: unknown): string[] | null {
-  if (!Array.isArray(value)) return null;
-
-  const ids = Array.from(
-    new Set(
-      value
-        .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
-        .filter(Boolean),
-    ),
-  );
-
-  if (ids.length === 0) return null;
-  return ids;
-}
 
 const itemCreateSelect = {
   id: true,

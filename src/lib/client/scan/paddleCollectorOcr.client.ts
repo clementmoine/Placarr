@@ -25,6 +25,7 @@ import {
   interpretPaddleRaw,
   interpretPaddleTitleRaw,
 } from "@/lib/client/scan/paddleOcrInterpret";
+import { settleWithin as withTimeout } from "@/lib/async";
 
 type PaddleOcrInstance = InstanceType<typeof PaddleOcrServiceClass>;
 
@@ -89,21 +90,6 @@ export async function resetPaddleCollectorOcrClient(): Promise<void> {
   } catch {
     /* ignore */
   }
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), ms);
-    promise
-      .then((v) => {
-        clearTimeout(timer);
-        resolve(v);
-      })
-      .catch(() => {
-        clearTimeout(timer);
-        resolve(null);
-      });
-  });
 }
 
 /** A band already cut from the camera frame at native resolution. */

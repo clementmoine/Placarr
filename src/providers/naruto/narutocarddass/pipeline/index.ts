@@ -21,7 +21,11 @@ import type {
   CardsIndexLangFiles,
   CardsIndexV1,
 } from "@/effects/cardsIndex";
-import { buildPrintKey, parsePrintKey } from "@/core/identify/printKey";
+import {
+  buildPrintKey,
+  parsePrintKey,
+  printCardFolder,
+} from "@/core/identify/printKey";
 import { dataRoot } from "@/lib/runtimeData";
 import {
   emptyProductsIndex,
@@ -119,9 +123,7 @@ function narutoFoldGroupKey(printKey: string, numberHint?: string): string {
   if (!grouping && parsed.set === "promo") grouping = "promo";
   if (!grouping && parsed.set === "prerelease") grouping = "prerelease";
   const fromParsed = isNarutoCatalogueSetCode(parsed.set)
-    ? grouping
-      ? `${parsed.number}-${grouping}`
-      : parsed.number
+    ? printCardFolder(parsed.number, grouping)
     : grouping
       ? `${parsed.set}${parsed.number}-${grouping}`
       : `${parsed.set}${parsed.number}`;

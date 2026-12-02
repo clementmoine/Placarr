@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import type {
   CorpusPromoteApplyInput,
   CorpusPromoteApplyResult,
@@ -87,9 +87,7 @@ export function applyCorpusPromotePokemon(
   }
 
   const lang = (input.language?.trim() || "fr").toLowerCase();
-  const localId = parsed.grouping
-    ? `${parsed.number}-${parsed.grouping}`
-    : parsed.number;
+  const localId = printCardFolder(parsed.number, parsed.grouping);
   const providerId = `${parsed.set}-${localId}`;
   const fullName =
     input.title?.trim() ||

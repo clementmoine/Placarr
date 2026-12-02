@@ -1,3 +1,4 @@
+import { printCardFolder } from "@/core/identify/printKey";
 /**
  * Parse listing / fiche objet Dragon Ball Center (Edibas Lamincards).
  */
@@ -237,5 +238,5 @@ export function dbcCardFolderName(
 ): string {
   const n = number.trim().toLowerCase();
   const g = grouping?.trim().toLowerCase();
-  return g ? `${n}-${g}` : n;
+  return printCardFolder(n, g);
 }

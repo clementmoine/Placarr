@@ -56,6 +56,7 @@ import { RAMPAGE_TORNADO_SET } from "./parse/coleka";
 import {
   parsePrintKey,
   registerPrereleaseHomeSet,
+  printCardFolder,
 } from "@/core/identify/printKey";
 import { SEALED_FINISH } from "@/core/render/sealedBag";
 import {
@@ -1399,9 +1400,7 @@ function lookupNarutoSetScopedPrintDetail(
   if (!isNarutoCatalogueSetCode(parsed.set)) return null;
 
   const requestedSet = parsed.set.trim().toLowerCase();
-  const number = parsed.grouping
-    ? `${parsed.number}-${parsed.grouping}`
-    : parsed.number;
+  const number = printCardFolder(parsed.number, parsed.grouping);
   const canonical = canonicalizeNarutoPrintKey(printKey);
   const frChecklist = officialFrChecklistSetsForNumber(number);
   /*

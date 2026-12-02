@@ -64,6 +64,7 @@ import {
 import { foldMarks } from "@/lib/text/fold";
 import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { printCardFolder } from "@/core/identify/printKey";
 
 const LEDGER_FILE = "dbzcollection.json";
 const SUPER_LEDGER_FILE = "dbzcollection-super.json";
@@ -242,7 +243,7 @@ export function cardFolderName(
   grouping: string | null,
 ): string {
   const num = number.trim().toLowerCase();
-  return grouping ? `${num}-${grouping}` : num;
+  return printCardFolder(num, grouping);
 }
 
 function packSlug(setCode: string, label: string, packId: string): string {
@@ -796,9 +797,7 @@ export function installDbzcollectionFaces(
     `cardDiskIdFromPrintKey` resolves.
   */
   for (const print of printByKey.values()) {
-    const card = print.grouping
-      ? `${print.number}-${print.grouping}`
-      : print.number;
+    const card = printCardFolder(print.number, print.grouping);
     const homeDir = path.join(
       packCardsDir(DBS_JCC_PACK_ID),
       "fr",
@@ -816,7 +815,7 @@ export function installDbzcollectionFaces(
           packCardsDir(DBS_JCC_PACK_ID),
           "fr",
           setCode,
-          print.grouping ? `${baseNum}-${print.grouping}` : baseNum,
+          printCardFolder(baseNum, print.grouping),
         ),
       ];
       for (const dir of candidates) {

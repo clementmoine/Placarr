@@ -29,6 +29,7 @@ import {
   ensureSqliteFold,
   foldedLikePattern,
 } from "@/providers/shared/sqliteFold";
+import { printCardFolder } from "@/core/identify/printKey";
 
 export type LocalPrintSearchRow = {
   printKey: string;
@@ -985,9 +986,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
 
     const cards: Record<string, CardsIndexEntry> = {};
     for (const row of rows) {
-      const diskCard = row.grouping
-        ? `${row.number}-${row.grouping}`
-        : row.number;
+      const diskCard = printCardFolder(row.number, row.grouping);
       const entry = (cards[row.printKey] ??= {
         set: row.cardType,
         card: diskCard,
@@ -1011,9 +1010,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
       .all() as LocalPrintSearchRow[];
     for (const row of orphans) {
       if (!row.lang || (!row.art && !row.thumb && !row.back)) continue;
-      const diskCard = row.grouping
-        ? `${row.number}-${row.grouping}`
-        : row.number;
+      const diskCard = printCardFolder(row.number, row.grouping);
       const entry = (cards[row.printKey] ??= {
         set: row.cardType,
         card: diskCard,

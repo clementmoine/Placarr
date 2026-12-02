@@ -41,6 +41,7 @@ import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { printCardFolder } from "@/core/identify/printKey";
 
 const LEDGER_FILE = "dragonball-center.json";
 const STAGING_FOLDER = "dbc-faces";
@@ -182,9 +183,7 @@ async function harvestSeries(
     setCode: series.setCode,
     lang: series.lang,
     listingUrl,
-    cards: cards.map((c) =>
-      c.grouping ? `${c.number}-${c.grouping}` : c.number,
-    ),
+    cards: cards.map((c) => printCardFolder(c.number, c.grouping)),
     harvestedAt: new Date().toISOString(),
   });
 

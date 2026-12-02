@@ -5,12 +5,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 import {
   harvestScanflipCards,
   scanflipFaceUrl,
@@ -140,9 +136,7 @@ export async function installYugiohScanflip(
   let cards = loadLedger();
   if (opts.limit && opts.limit > 0) cards = cards.slice(0, opts.limit);
 
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
 
   for (const card of cards) {
     const parsed = parseYugiohPrintedCode(card.code);
@@ -154,7 +148,7 @@ export async function installYugiohScanflip(
       ? `${card.name.trim()} — ${card.version.trim()}`
       : card.name.trim();
 
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode: parsed.set,
       number: parsed.number,
@@ -178,32 +172,18 @@ export async function installYugiohScanflip(
       card: parsed.number,
     });
     const artName = "art.scanflip.webp";
-    const installed = await installCardFace({
+    await batch.installFace({
+      printKey,
+      lang: "fr",
       destDir,
       artName,
       url: faceUrl,
       webpQuality: 85,
       referer: SCANFLIP_REFERER,
     });
-    if (!installed) continue;
-    if (installed.downloaded) faces += 1;
-    assets.push({
-      printKey,
-      lang: "fr",
-      art: installed.art,
-      sourceUrl: faceUrl,
-    });
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
-  return { prints, titles, faces };
+  return batch.commit();
 }
 
 /**

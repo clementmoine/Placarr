@@ -12,7 +12,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import {
   isNarutoCatalogueSetCode,
   narutoDiskCardId,
@@ -23,9 +23,7 @@ function collectorFromPrintKey(printKey: string): string {
   const parsed = parsePrintKey(printKey);
   if (!parsed || parsed.game !== "naruto") return printKey.toLowerCase();
   const raw = isNarutoCatalogueSetCode(parsed.set)
-    ? parsed.grouping
-      ? `${parsed.number}-${parsed.grouping}`
-      : parsed.number
+    ? printCardFolder(parsed.number, parsed.grouping)
     : `${parsed.set}${parsed.number}${
         parsed.grouping ? `-${parsed.grouping}` : ""
       }`;

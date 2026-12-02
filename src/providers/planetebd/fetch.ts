@@ -3,25 +3,21 @@ import {
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
-import { isAbortError, throwIfAborted } from "@/lib/http/abort";
-import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
+import { throwIfAborted } from "@/lib/http/abort";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import {
+  BROWSER_HTML_HEADERS,
+  metaContent,
+} from "@/providers/shared/jsonLdHtml";
 
 import {
   promotePlanetebdSearchEvidence,
   readPlanetebdSearchEvidence,
 } from "./durableEvidence";
-import { metaContent } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
 
 const PLANETEBD_BASE_URL = "https://www.planetebd.com";
-const PLANETEBD_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-};
 
 export type PlanetebdSearchHit = {
   id: string;
@@ -193,26 +189,14 @@ export function parsePlanetebdAlbumPage(
   };
 }
 
-async function fetchHtml(
-  url: string,
-  signal?: AbortSignal,
-): Promise<string | null> {
-  try {
-    const response = await fetchGetWithFlareFallback(url, {
-      headers: PLANETEBD_HEADERS,
-      responseType: "text",
-      transformResponse: [(data) => data],
-      timeout: 20_000,
-      validateStatus: () => true,
-      signal,
-    });
-    if (response.status >= 400) return null;
-    const html = String(response.data || "");
-    return html.trim() ? html : null;
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    return null;
-  }
+const HTML_PAGE = {
+  headers: BROWSER_HTML_HEADERS,
+  timeoutMs: 20_000,
+  flare: true,
+} as const;
+
+function fetchHtml(url: string, signal?: AbortSignal) {
+  return fetchHtmlPage(url, { ...HTML_PAGE, signal });
 }
 
 export async function searchPlanetebdHits(

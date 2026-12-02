@@ -2,7 +2,7 @@
  * Naruto Carddass marketplace scrapers.
  */
 
-import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { retry } from "@/lib/http/retry";
@@ -72,6 +72,8 @@ import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { runWithConcurrency as mapPool } from "@/lib/async";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import { stagedPage } from "@/providers/shared/stagedPage";
 
 const ledger = readNarutoCarddassSyncedSource("ultrajeux-s5.json");
 
@@ -1065,25 +1067,12 @@ async function fetchHtml(
   dest: string,
   force: boolean,
 ): Promise<string | null> {
-  if (!force && existsSync(dest) && readFileSync(dest, "utf8").length > 400) {
-    return readFileSync(dest, "utf8");
-  }
-  try {
-    const res = await httpGet<string>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT },
-      responseType: "text",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    if (html.length < 400) return null;
-    mkdirSync(path.dirname(dest), { recursive: true });
-    writeFileSync(dest, html, "utf8");
-    return html;
-  } catch {
-    return null;
-  }
+  const page = await stagedPage(
+    dest,
+    () => fetchHtmlPage(url, { timeoutMs: 30_000, minLength: 400 }),
+    { force, minLength: 400 },
+  );
+  return page.text;
 }
 
 async function downloadFace(url: string): Promise<Buffer | null> {

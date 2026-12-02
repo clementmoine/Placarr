@@ -37,6 +37,7 @@ import { dataRoot } from "@/lib/runtimeData";
 
 import { resolveDbsArtFilenameSync, type DbsFaceRole } from "./disk/faceChoice";
 import { DBS_CG_GAME } from "./identity";
+import { printCardFolder } from "@/core/identify/printKey";
 
 /** Bumped when `print_assets` moved `image_url`/`back_url` → `art`/`back`. */
 export const DBS_CG_SCHEMA_VERSION = "2";
@@ -453,7 +454,7 @@ export function listDbsCgCatalogueBrowsePage(
 export function dbsCgCardFolder(
   print: Pick<DbsPrintRow, "number" | "grouping">,
 ): string {
-  return print.grouping ? `${print.number}-${print.grouping}` : print.number;
+  return printCardFolder(print.number, print.grouping);
 }
 
 /**

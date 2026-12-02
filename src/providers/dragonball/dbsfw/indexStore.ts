@@ -40,6 +40,7 @@ import {
   type DbsFwFaceRole,
 } from "./disk/faceChoice";
 import { DBS_FW_GAME } from "./identity";
+import { printCardFolder } from "@/core/identify/printKey";
 
 export const DBS_FW_SCHEMA_VERSION = "1";
 export const DBS_FW_PACK_ID = "dragonball/fw";
@@ -387,7 +388,7 @@ export function exportDbsFwCardsIndexJson(
 export function dbsFwCardFolder(
   print: Pick<DbsFwPrintRow, "number" | "grouping">,
 ): string {
-  return print.grouping ? `${print.number}-${print.grouping}` : print.number;
+  return printCardFolder(print.number, print.grouping);
 }
 
 export const DBS_FW_FACE_LANGS = ["en", "ja"] as const;

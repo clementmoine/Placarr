@@ -3,7 +3,7 @@
  * Disk joins stay in {@link ./packPaths}.
  */
 
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { printKeyItemSlug } from "@/lib/routing/slugs";
 
 export const ASSETS_URL_PREFIX = "/assets";
@@ -203,7 +203,7 @@ export function assetsPrintFaceUrl(
   // Unparseable — keep a resolvable legacy shape.
   const id = parsePrintKey(printKey);
   if (id) {
-    const card = id.grouping ? `${id.number}-${id.grouping}` : id.number;
+    const card = printCardFolder(id.number, id.grouping);
     return `${assetsPackBase(pack)}/prints/${encodeURIComponent(code)}/${encodeURIComponent(id.set)}/${encodeURIComponent(card)}/${role}`;
   }
   const colon = printKey.indexOf(":");
@@ -277,7 +277,7 @@ export function cardDiskIdFromPrintKey(
 ): CardDiskId | null {
   const id = parsePrintKey(printKey);
   if (!id) return null;
-  const card = id.grouping ? `${id.number}-${id.grouping}` : id.number;
+  const card = printCardFolder(id.number, id.grouping);
   return { set: id.set, lang: lang.toLowerCase(), card };
 }
 

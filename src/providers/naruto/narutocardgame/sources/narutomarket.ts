@@ -2,25 +2,19 @@
  * narutomarket.com — checklist + faces des cartes révélées (démo Gen Con,
  * promos Chakra, Premium vol.00…). Dump HTML staging → install Sync.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { printCardFolder } from "@/core/identify/printKey";
+import { readJsonFileIfExists, writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
+import { stagedPage } from "@/providers/shared/stagedPage";
 
-import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import { narutoCardgameCuratedDir } from "../curatedPaths";
+import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import {
   absoluteNarutoMarketUrl,
   narutoMarketDetailUrl,
@@ -33,8 +27,6 @@ import {
 } from "../parseNarutoMarket";
 import { narutoCardgamePrintKey } from "../printKey";
 
-import { fetchHtml } from "./fetchHtml";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 const STAGING_FOLDER = "narutomarket-faces";
 const ART_NAME = "art.narutomarket.webp";
 const REFERER = "https://narutomarket.com/fr/cards";
@@ -54,8 +46,8 @@ type FaceOverridesLedger = {
   faces: Record<string, FaceOverride>;
 };
 
-function stagingRoot(): string {
-  return path.join(packStagingDir(NARUTO_CARDGAME_PACK_ID), STAGING_FOLDER);
+function normalizeLocale(locale?: string): string {
+  return (locale ?? "fr").trim().toLowerCase() || "fr";
 }
 
 /**
@@ -63,19 +55,24 @@ function stagingRoot(): string {
  * (`ja/listing.html`, `ja/details/…`).
  */
 function stagingDirForLocale(locale: string): string {
-  const root = stagingRoot();
-  const code = locale.trim().toLowerCase() || "fr";
+  const root = path.join(
+    packStagingDir(NARUTO_CARDGAME_PACK_ID),
+    STAGING_FOLDER,
+  );
+  const code = normalizeLocale(locale);
   return code === "fr" ? root : path.join(root, code);
 }
 
 function loadFaceOverrides(): FaceOverridesLedger {
-  const file = path.join(
-    narutoCardgameCuratedDir(),
-    "sources",
-    "narutomarket-face-overrides.json",
+  return (
+    readJsonFileIfExists<FaceOverridesLedger>(
+      path.join(
+        narutoCardgameCuratedDir(),
+        "sources",
+        "narutomarket-face-overrides.json",
+      ),
+    ) ?? { faces: {} }
   );
-  if (!existsSync(file)) return { faces: {} };
-  return readJsonFile<FaceOverridesLedger>(file);
 }
 
 export async function harvestNarutoMarketCards(
@@ -91,46 +88,35 @@ export async function harvestNarutoMarketCards(
   fetched: number;
   locale: string;
 }> {
-  const locale = (opts.locale ?? "fr").trim().toLowerCase() || "fr";
+  const locale = normalizeLocale(opts.locale);
   const dir = stagingDirForLocale(locale);
-  mkdirSync(path.join(dir, "details"), { recursive: true });
-  const listingPath = path.join(dir, "listing.html");
+  const fetchPage = (url: string) => () =>
+    fetchHtmlPage(url, { referer: REFERER });
   let fetched = 0;
-  const referer = narutoMarketListingUrl(locale);
 
-  if (!opts.offline && (opts.force || !existsSync(listingPath))) {
-    const html = await fetchHtml(narutoMarketListingUrl(locale), REFERER);
-    if (html) {
-      writeFileSync(listingPath, html, "utf8");
-      fetched += 1;
-    }
-  }
-
-  const listingHtml = existsSync(listingPath)
-    ? readFileSync(listingPath, "utf8")
-    : "";
-  const slugs = listingHtml ? parseNarutoMarketListingSlugs(listingHtml) : [];
+  const listing = await stagedPage(
+    path.join(dir, "listing.html"),
+    fetchPage(narutoMarketListingUrl(locale)),
+    opts,
+  );
+  if (listing.fetched) fetched += 1;
+  const slugs = listing.text ? parseNarutoMarketListingSlugs(listing.text) : [];
 
   let details = 0;
   for (const slug of slugs) {
-    const dest = path.join(dir, "details", `${slug}.html`);
-    if (!opts.offline && (opts.force || !existsSync(dest))) {
-      const html = await fetchHtml(
-        narutoMarketDetailUrl(slug, locale),
-        REFERER,
-      );
-      if (html) {
-        writeFileSync(dest, html, "utf8");
-        fetched += 1;
-      }
-    }
-    if (existsSync(dest)) details += 1;
+    const page = await stagedPage(
+      path.join(dir, "details", `${slug}.html`),
+      fetchPage(narutoMarketDetailUrl(slug, locale)),
+      opts,
+    );
+    if (page.fetched) fetched += 1;
+    if (page.text != null) details += 1;
   }
 
   writeJsonFile(path.join(dir, "meta.json"), {
     harvestedAt: new Date().toISOString(),
     locale,
-    referer,
+    referer: narutoMarketListingUrl(locale),
     listed: slugs.length,
     details,
     fetched,
@@ -149,8 +135,7 @@ function loadHarvestedCards(locale = "fr"): NarutoMarketCard[] {
     for (const name of readdirSync(detailsDir)) {
       if (!name.endsWith(".html")) continue;
       const html = readFileSync(path.join(detailsDir, name), "utf8");
-      const cards = parseNarutoMarketDataCards(html);
-      const card = cards[0];
+      const card = parseNarutoMarketDataCards(html)[0];
       if (!card || seen.has(card.slug)) continue;
       seen.add(card.slug);
       out.push(card);
@@ -178,6 +163,12 @@ function rarityFor(card: NarutoMarketCard): string {
   return card.type || "Unknown";
 }
 
+function faceUrlFor(card: NarutoMarketCard, override?: FaceOverride): string {
+  if (override?.skipFace) return "";
+  if (override?.url) return override.url;
+  return card.imagePath ? narutoMarketFaceUrl(card.imagePath) : "";
+}
+
 export async function installNarutoMarketCards(
   index: LocalPrintsIndex,
   opts: {
@@ -197,23 +188,20 @@ export async function installNarutoMarketCards(
   skippedFaces: number;
   locale: string;
 }> {
-  const locale = (opts.locale ?? "fr").trim().toLowerCase() || "fr";
+  const locale = normalizeLocale(opts.locale);
   const titleLangs =
     opts.titleLangs ??
     (locale === "ja" ? (["ja"] as const) : (["fr", "en"] as const));
   const faceLangs =
     opts.faceLangs ??
     (locale === "ja" ? (["ja"] as const) : (["en", "fr"] as const));
-  const cards = loadHarvestedCards(locale);
   const overrides = loadFaceOverrides();
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
   let skippedArtwork = 0;
   let skippedFaces = 0;
   const referer = narutoMarketListingUrl(locale);
 
-  for (const card of cards) {
+  for (const card of loadHarvestedCards(locale)) {
     const identity = narutoMarketIdentity(card);
     if (!identity) {
       if (card.artwork) skippedArtwork += 1;
@@ -226,21 +214,10 @@ export async function installNarutoMarketCards(
     );
     if (!printKey) continue;
 
-    const diskNumber = identity.grouping
-      ? `${identity.number}-${identity.grouping}`
-      : identity.number;
-
     const override = overrides.faces[card.slug];
-    const faceUrl = override?.skipFace
-      ? ""
-      : override?.url
-        ? override.url
-        : card.imagePath
-          ? narutoMarketFaceUrl(card.imagePath)
-          : "";
-    const artName = override?.artName ?? ART_NAME;
+    const faceUrl = faceUrlFor(card, override);
 
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode: identity.setCode,
       number: identity.number,
@@ -262,37 +239,22 @@ export async function installNarutoMarketCards(
     if (opts.downloadFaces === false || !faceUrl) continue;
 
     for (const lang of faceLangs) {
-      const destDir = packCardDir(NARUTO_CARDGAME_PACK_ID, {
-        set: identity.setCode,
+      await batch.installFace({
+        printKey,
         lang,
-        card: diskNumber,
-      });
-      const installed = await installCardFace({
-        destDir,
-        artName,
+        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+          set: identity.setCode,
+          lang,
+          card: printCardFolder(identity.number, identity.grouping),
+        }),
+        artName: override?.artName ?? ART_NAME,
         url: faceUrl,
         referer: override?.referer ?? referer,
         minBytes: 8_000,
         webpQuality: override?.webpQuality ?? 90,
       });
-      if (!installed) continue;
-      faces += installed.downloaded ? 1 : 0;
-      assets.push({
-        printKey,
-        lang,
-        art: installed.art,
-        sourceUrl: faceUrl,
-      });
     }
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
-  return { prints, titles, faces, skippedArtwork, skippedFaces, locale };
+  return { ...batch.commit(), skippedArtwork, skippedFaces, locale };
 }

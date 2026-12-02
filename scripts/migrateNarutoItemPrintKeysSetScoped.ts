@@ -16,7 +16,7 @@ import "dotenv/config";
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { prisma } from "@/lib/db/prisma";
 import {
   canonicalizeNarutoPrintKey,
@@ -63,9 +63,7 @@ function collectorOf(printKey: string): string | null {
   const parsed = parsePrintKey(printKey);
   if (!parsed || parsed.game !== "naruto") return null;
   const raw = isNarutoCatalogueSetCode(parsed.set)
-    ? parsed.grouping
-      ? `${parsed.number}-${parsed.grouping}`
-      : parsed.number
+    ? printCardFolder(parsed.number, parsed.grouping)
     : `${parsed.set}${parsed.number}${
         parsed.grouping ? `-${parsed.grouping}` : ""
       }`;

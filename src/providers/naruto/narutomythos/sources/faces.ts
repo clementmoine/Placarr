@@ -17,7 +17,7 @@ import path from "node:path";
 import sharp, { type OutputInfo } from "sharp";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { httpGet } from "@/lib/http/httpClient";
 import { packCardDir, packCardsDir, packStagingDir } from "@/lib/packPaths";
 import {
@@ -515,7 +515,7 @@ export async function installMythosScanflipFaces(
     const destDir = packCardDir(NARUTO_MYTHOS_PACK_ID, {
       set: setCode,
       lang: "fr",
-      card: grouping ? `${number}-${grouping}` : number,
+      card: printCardFolder(number, grouping),
     });
     const artName = "art.scanflip.webp";
     const installed = await installCardFace({
@@ -709,7 +709,7 @@ async function installSiteLangFace(input: {
   const destDir = packCardDir(NARUTO_MYTHOS_PACK_ID, {
     set: setCode,
     lang,
-    card: grouping ? `${number}-${grouping}` : number,
+    card: printCardFolder(number, grouping),
   });
 
   if (!downloadFaces) {
@@ -821,7 +821,7 @@ export function mythosOfficialFacesContentHash(
 
 function officialDiskCard(print: MythosOfficialPrint): string {
   const g = print.grouping?.trim().toLowerCase();
-  return g ? `${print.number}-${g}` : print.number;
+  return printCardFolder(print.number, g);
 }
 
 function officialStagingName(print: MythosOfficialPrint): string {
@@ -1268,9 +1268,7 @@ export async function installMythosNarutopiaFaces(
     const destDir = packCardDir(NARUTO_MYTHOS_PACK_ID, {
       set: resolved.setCode,
       lang: "fr",
-      card: resolved.grouping
-        ? `${resolved.number}-${resolved.grouping}`
-        : resolved.number,
+      card: printCardFolder(resolved.number, resolved.grouping),
     });
     const artName = "art.narutopia.webp";
     const installed = await installCardFace({
@@ -1347,7 +1345,7 @@ function lorenzoneStagingName(
 function lorenzoneDiskCard(card: MythosChecklistCard): string {
   const g = card.grouping?.trim().toLowerCase();
   const n = card.number.trim().toLowerCase();
-  return g ? `${n}-${g}` : n;
+  return printCardFolder(n, g);
 }
 
 async function downloadLorenzoneImage(
@@ -1405,7 +1403,7 @@ function resolveLorenzoneStagingFile(
   if (set === NARUTO_MYTHOS_KS1_SET_CODE) {
     const g = card.grouping?.trim().toLowerCase();
     const n = card.number.trim().toLowerCase();
-    const bare = g ? `${n}-${g}` : n;
+    const bare = printCardFolder(n, g);
     for (const name of [`${bare}.bin`, `${bare}.webp`]) {
       const p = path.join(staging, name);
       if (existsSync(p)) return p;
@@ -1619,9 +1617,7 @@ export async function installMythosOfficialStampFaces(
       continue;
     }
 
-    const card = identity.grouping
-      ? `${identity.number}-${identity.grouping}`
-      : identity.number;
+    const card = printCardFolder(identity.number, identity.grouping);
     const destDir = packCardDir(NARUTO_MYTHOS_PACK_ID, {
       lang: stamp.lang.trim().toLowerCase() || "fr",
       set: identity.set,

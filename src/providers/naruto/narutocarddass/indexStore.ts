@@ -26,9 +26,9 @@ import { replaceSqliteLiveFile } from "@/providers/shared/sqliteLiveReplace";
 import { ensureSqliteFold } from "@/providers/shared/sqliteFold";
 
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
-import { parsePrintKey } from "@/core/identify/printKey";
-import { appearanceSetsOf } from "./identity";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import {
+  appearanceSetsOf,
   canonicalizeNarutoPrintKey,
   expandNarutoPrintsToSetScoped,
   isJpOnlyNarutoArtwork,
@@ -43,6 +43,8 @@ import {
   narutoRetailDiskNumber,
   officialFrChecklistSetsForNumber,
   parseNarutoCollector,
+  NARUTO_PACK_ID,
+  isNarutoLangPrinted,
 } from "./identity";
 import {
   isNarutoS6FrPrintedNumber,
@@ -56,9 +58,7 @@ import {
 import { foldNarutoCatalogueRecords } from "./pipeline";
 import { fillNarutoTitlesFromSiblingLocales } from "./pipeline/ledgers";
 import { narutoEditorialLandscapePrints } from "./search";
-import { NARUTO_PACK_ID } from "./identity";
 import { NARUTO_GAME } from "./parse/bandai";
-import { isNarutoLangPrinted } from "./identity";
 import { resolveNarutoLocalePrinted } from "./printedLocale";
 import { RAMPAGE_TORNADO_SET } from "./parse/coleka";
 import { belongsOnNarutoPromoChecklist } from "./sources/promos";
@@ -105,9 +105,7 @@ export function narutoDeckGuaranteeSetsByCollector(
         (productSet && isNarutoCatalogueSetCode(productSet) ? productSet : "");
       if (!set) continue;
       const raw = isNarutoCatalogueSetCode(parsed.set)
-        ? parsed.grouping
-          ? `${parsed.number}-${parsed.grouping}`
-          : parsed.number
+        ? printCardFolder(parsed.number, parsed.grouping)
         : `${parsed.set}${parsed.number}${
             parsed.grouping ? `-${parsed.grouping}` : ""
           }`;
@@ -416,9 +414,7 @@ export function writeNarutoCcgIndex(input: {
     const parsed = parsePrintKey(printKey);
     if (!parsed || parsed.game !== "naruto") return printKey.toLowerCase();
     const raw = isNarutoCatalogueSetCode(parsed.set)
-      ? parsed.grouping
-        ? `${parsed.number}-${parsed.grouping}`
-        : parsed.number
+      ? printCardFolder(parsed.number, parsed.grouping)
       : `${parsed.set}${parsed.number}${
           parsed.grouping ? `-${parsed.grouping}` : ""
         }`;
@@ -581,7 +577,7 @@ export function writeNarutoCcgIndex(input: {
     const number =
       parsed?.number ?? printKey.slice(printKey.lastIndexOf("-") + 1);
     const grouping = parsed?.grouping;
-    const raw = grouping ? `${number}-${grouping}` : number;
+    const raw = printCardFolder(number, grouping);
     if (set === "s6") {
       // Inserts cartonnés + noms lus sur préprod carddass.fr (pas Coleka IT).
       return keepsNarutoS6FrTitle(raw);

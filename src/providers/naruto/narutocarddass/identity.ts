@@ -17,6 +17,7 @@ import {
   comparePrintSetCodes,
   parsePrintKey,
   registerPrintKeyCompare,
+  printCardFolder,
 } from "@/core/identify/printKey";
 import { dataRoot } from "@/lib/runtimeData";
 import type { MetadataFact } from "@/types/metadataProvider";
@@ -774,7 +775,7 @@ function collectorFromSetScopedIdentity(id: {
   number: string;
   grouping?: string | null;
 }): string {
-  return id.grouping ? `${id.number}-${id.grouping}` : id.number;
+  return printCardFolder(id.number, id.grouping);
 }
 
 /**

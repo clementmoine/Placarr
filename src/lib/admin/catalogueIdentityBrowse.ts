@@ -44,10 +44,7 @@ import {
 } from "@/providers/pokemon/tcgdex/catalogueBrowse";
 import { tcgdexDbPath } from "@/providers/pokemon/tcgdex/indexStore";
 import { POKEMON_PACK_ID } from "@/providers/pokemon/paths";
-import {
-  createLocalPrintsIndex,
-  type LocalPrintSearchRow,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import {
   buildCarddassCatalogueBrowseRows,
   clearCarddassCatalogueBrowseCache,
@@ -65,6 +62,7 @@ import {
   clearMtgCatalogueBrowseCache,
 } from "@/providers/mtg/catalogueBrowse";
 import { MTG_PACK_ID } from "@/providers/mtg/pack";
+import { printCardFolder } from "@/core/identify/printKey";
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
 const localCache = new Map<string, Cache>();
@@ -76,10 +74,6 @@ function sqliteMtimeMs(file: string): number {
   } catch {
     return 0;
   }
-}
-
-function diskCardOf(row: LocalPrintSearchRow): string {
-  return row.grouping ? `${row.number}-${row.grouping}` : row.number;
 }
 
 function buildLocalPrintsBrowseRows(
@@ -104,7 +98,7 @@ function buildLocalPrintsBrowseRows(
   const byKeyLang = new Map<string, CatalogueCardRow>();
   for (const lang of locales) {
     for (const row of index.listRowsForLanguage(lang)) {
-      const diskCard = diskCardOf(row);
+      const diskCard = printCardFolder(row.number, row.grouping);
       const set = (row.setCode || row.cardType || "").trim() || "—";
       const languageSpecific = bestFaceAcrossLocales
         ? isLocaleSpecificFace(localeSpecificFaces, set, diskCard)

@@ -29,6 +29,7 @@ import {
 } from "./parseCommonBacks";
 import { tcgCardsSite, type TcgCardsSite, type TcgCardsSiteId } from "./sites";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 
 export type HarvestTcgCardsBacksResult = {
   siteId: string;
@@ -42,18 +43,8 @@ export type HarvestTcgCardsBacksResult = {
   defaultSlug: string | null;
 };
 
-async function fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
-      responseType: "text",
-      timeout: 30_000,
-    });
-    const html = String((res as { data?: unknown }).data ?? "");
-    return html.length > 200 ? html : null;
-  } catch {
-    return null;
-  }
+function fetchHtml(url: string): Promise<string | null> {
+  return fetchHtmlPage(url, { timeoutMs: 30_000, minLength: 201 });
 }
 
 async function downloadWebp(url: string): Promise<Buffer | null> {

@@ -17,6 +17,7 @@ import {
   unregisterPrintKeyCatalogueSets,
   unregisterPrintKeyCompare,
   unregisterPrereleaseHomeSet,
+  printCardFolder,
 } from "./printKey";
 
 describe("buildPrintKey", () => {
@@ -309,5 +310,14 @@ describe("comparePrintKeys", () => {
       ]);
       expect(comparePrintKeys("lorcana:1-2", "lorcana:1-10")).toBeLessThan(0);
     });
+  });
+});
+
+describe("printCardFolder", () => {
+  it("ajoute la variante seulement quand il y en a une", () => {
+    expect(printCardFolder("001")).toBe("001");
+    expect(printCardFolder("001", null)).toBe("001");
+    expect(printCardFolder("001", "")).toBe("001");
+    expect(printCardFolder("001", "promo")).toBe("001-promo");
   });
 });

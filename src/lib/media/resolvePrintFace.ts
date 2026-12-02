@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
 import { catalogueCorpusPack } from "@/lib/admin/cataloguePacks";
@@ -212,7 +212,7 @@ function resolveOwnedPrintFace(opts: {
 }): PrintFaceHit | null {
   const id = parsePrintKey(opts.printKey);
   if (!id) return null;
-  const card = id.grouping ? `${id.number}-${id.grouping}` : id.number;
+  const card = printCardFolder(id.number, id.grouping);
   const lang = opts.lang.trim().toLowerCase();
   const cardsRoot = packCardsDir(opts.pack);
   const tryLang = (code: string): PrintFaceHit | null => {

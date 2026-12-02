@@ -13,7 +13,6 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { flareSolverrRequestGet } from "@/lib/http/flareSolverr";
-import { httpGet } from "@/lib/http/httpClient";
 import { packStagingDir } from "@/lib/packPaths";
 import {
   downloadCardFaceBytes,
@@ -27,8 +26,8 @@ import {
   parseNarutocardjpArchiveHtml,
   type NarutocardjpFaceHit,
 } from "./parse";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 
 export const NARUTOCARDJP_SOURCE = "narutocardjp";
 
@@ -121,21 +120,7 @@ export function prefetchNarutocardjpMediaViaBrowser(opts: {
 async function fetchHtml(url: string): Promise<string | null> {
   const flared = await flareSolverrRequestGet(url);
   if (flared && flared.length > 500) return flared;
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "text/html,application/xhtml+xml",
-        Referer: NARUTOCARDJP_ORIGIN + "/",
-      },
-      responseType: "text",
-      timeout: 40_000,
-      validateStatus: (s) => s === 200,
-    });
-    return typeof res.data === "string" ? res.data : null;
-  } catch {
-    return null;
-  }
+  return fetchHtmlPage(url, { referer: `${NARUTOCARDJP_ORIGIN}/` });
 }
 
 export function narutocardjpLedgerPath(

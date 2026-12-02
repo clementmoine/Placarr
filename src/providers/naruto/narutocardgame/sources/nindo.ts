@@ -2,23 +2,14 @@
  * nindodb.com — listing + fiches (titres FR/EN, faces, ledger metadata).
  * Remap K-039→N-009 via identity ; prune le printKey fantôme après install.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
-import { httpGet } from "@/lib/http/httpClient";
-import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import type {
-  LocalPrintAssetWrite,
-  LocalPrintsIndex,
-  LocalPrintWrite,
-} from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
+import { stagedPage } from "@/providers/shared/stagedPage";
+import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { NARUTO_CARDGAME_MISREAD_KAKASHI_PRINT_KEY } from "../canonicalCollector";
 import { narutoCardgameCuratedDir } from "../curatedPaths";
@@ -36,8 +27,8 @@ import {
   type NarutoNindoFaceOverride,
 } from "../parseNarutoNindo";
 import { narutoCardgameSyncedSourcePath } from "../syncedSources";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists, writeJsonFile } from "@/lib/fs/jsonFile";
+import { printCardFolder } from "@/core/identify/printKey";
 
 const STAGING_FOLDER = "nindodb";
 const ART_NAME = "art.nindodb.webp";
@@ -49,24 +40,6 @@ function stagingRoot(): string {
 
 function stagingLocaleDir(locale: string): string {
   return path.join(stagingRoot(), locale.trim().toLowerCase() || "fr");
-}
-
-async function fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "text/html,application/xhtml+xml",
-        Referer: "https://nindodb.com/",
-      },
-      responseType: "text",
-      timeout: 40_000,
-      validateStatus: (s) => s === 200,
-    });
-    return typeof res.data === "string" ? res.data : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function harvestNarutoNindo(
@@ -82,7 +55,8 @@ export async function harvestNarutoNindo(
 }> {
   const locales = opts.locales?.length ? opts.locales : LOCALES;
   const root = stagingRoot();
-  mkdirSync(root, { recursive: true });
+  const fetchPage = (url: string) => () =>
+    fetchHtmlPage(url, { referer: "https://nindodb.com/" });
   const summary: Record<
     string,
     { listed: number; details: number; fetched: number }
@@ -90,38 +64,28 @@ export async function harvestNarutoNindo(
 
   for (const locale of locales) {
     const dir = stagingLocaleDir(locale);
-    const detailsDir = path.join(dir, "details");
-    mkdirSync(detailsDir, { recursive: true });
-    const listingPath = path.join(dir, "listing.html");
     let fetched = 0;
 
-    if (!opts.offline && (opts.force || !existsSync(listingPath))) {
-      const html = await fetchHtml(narutoNindoListingUrl(locale));
-      if (html) {
-        writeFileSync(listingPath, html, "utf8");
-        fetched += 1;
-      }
-    }
-
-    const listingHtml = existsSync(listingPath)
-      ? readFileSync(listingPath, "utf8")
-      : "";
-    let slugs = listingHtml ? parseNarutoNindoListingSlugs(listingHtml) : [];
+    const listing = await stagedPage(
+      path.join(dir, "listing.html"),
+      fetchPage(narutoNindoListingUrl(locale)),
+      opts,
+    );
+    if (listing.fetched) fetched += 1;
+    let slugs = listing.text ? parseNarutoNindoListingSlugs(listing.text) : [];
     if (opts.limit != null && opts.limit >= 0) {
       slugs = slugs.slice(0, opts.limit);
     }
 
     let details = 0;
     for (const slug of slugs) {
-      const dest = path.join(detailsDir, `${slug}.html`);
-      if (!opts.offline && (opts.force || !existsSync(dest))) {
-        const html = await fetchHtml(narutoNindoDetailUrl(slug, locale));
-        if (html) {
-          writeFileSync(dest, html, "utf8");
-          fetched += 1;
-        }
-      }
-      if (existsSync(dest)) details += 1;
+      const page = await stagedPage(
+        path.join(dir, "details", `${slug}.html`),
+        fetchPage(narutoNindoDetailUrl(slug, locale)),
+        opts,
+      );
+      if (page.fetched) fetched += 1;
+      if (page.text != null) details += 1;
     }
 
     summary[locale] = { listed: slugs.length, details, fetched };
@@ -180,16 +144,16 @@ export function pruneMisreadKakashiK039(index: LocalPrintsIndex): number {
 
 /** Curated image attributions the source got wrong (see the JSON's notes). */
 function loadNindoFaceOverrides(): Record<string, NarutoNindoFaceOverride> {
-  const file = path.join(
-    narutoCardgameCuratedDir(),
-    "sources",
-    "nindodb-face-overrides.json",
-  );
-  if (!existsSync(file)) return {};
-  const raw = readJsonFile<{
+  const raw = readJsonFileIfExists<{
     faces?: Record<string, NarutoNindoFaceOverride>;
-  }>(file);
-  return raw.faces ?? {};
+  }>(
+    path.join(
+      narutoCardgameCuratedDir(),
+      "sources",
+      "nindodb-face-overrides.json",
+    ),
+  );
+  return raw?.faces ?? {};
 }
 
 export async function installNarutoNindo(
@@ -272,17 +236,11 @@ export async function installNarutoNindo(
     }
   }
 
-  const printRows: LocalPrintWrite[] = [];
-  const assets: LocalPrintAssetWrite[] = [];
-  let faces = 0;
+  const batch = createPrintInstallBatch(index);
   let skipped = 0;
 
   for (const [printKey, { card, identity, titles }] of byKey) {
-    const diskNumber = identity.grouping
-      ? `${identity.number}-${identity.grouping}`
-      : identity.number;
-
-    printRows.push({
+    batch.addPrint({
       printKey,
       setCode: identity.setCode,
       number: identity.number,
@@ -306,39 +264,24 @@ export async function installNarutoNindo(
     }
 
     for (const lang of ["en", "fr"] as const) {
-      const destDir = packCardDir(NARUTO_CARDGAME_PACK_ID, {
-        set: identity.setCode,
+      await batch.installFace({
+        printKey,
         lang,
-        card: diskNumber,
-      });
-      const installed = await installCardFace({
-        destDir,
+        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+          set: identity.setCode,
+          lang,
+          card: printCardFolder(identity.number, identity.grouping),
+        }),
         artName: ART_NAME,
         url: faceUrl,
         referer: narutoNindoListingUrl(lang),
         minBytes: 4_000,
         ...(corrected ? { force: true } : {}),
       });
-      if (!installed) continue;
-      faces += installed.downloaded ? 1 : 0;
-      assets.push({
-        printKey,
-        lang,
-        art: installed.art,
-        sourceUrl: faceUrl,
-      });
     }
   }
 
-  let prints = 0;
-  let titles = 0;
-  if (printRows.length) {
-    const w = index.writePrints(printRows);
-    prints = w.prints;
-    titles = w.titles;
-  }
-  if (assets.length) index.writeAssets(assets);
-
+  const { prints, titles, faces } = batch.commit();
   const pruned = pruneMisreadKakashiK039(index);
 
   const ledgerPath = narutoCardgameSyncedSourcePath("nindodb-cards.json");

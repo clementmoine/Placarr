@@ -12,18 +12,18 @@
 
 Règle : tuile = maquette du support si loose, sinon affiche ; fiche = vue 3D au repos ; clic = plein écran. État relevé dans le code le 2026-12-02 (✓ fait, ~ partiel, ✗ manquant, ? à vérifier dans l'app) :
 
-| Type / support                  | Tuile loose (maquette)                                   | Fiche 3D au repos                                 | Plein écran    |
-| ------------------------------- | -------------------------------------------------------- | ------------------------------------------------- | -------------- |
-| Jeux — cartouche / carte de jeu | ✓ DS vérifiée ; ? zone d'étiquette GB, GBA, Switch, N64… | ✓ `Cartridge3D`                                   | ✓              |
-| Jeux — disque                   | ✓ `DiscFaceArt`                                          | ✓ `Disc3D`                                        | ✓              |
-| Jeux — complet / boîte          | affiche ✓                                                | ~ `CaseBox3D` seulement si faces de boîte connues | ~ idem         |
-| Films, musique — disque loose   | ✓ `DiscFaceArt`                                          | ✓ `Disc3D`                                        | ✓              |
-| Films, musique — complet        | affiche ✓                                                | ? boîtier (non limité aux jeux dans le code)      | ?              |
-| Cartes (TCG)                    | sans objet (face de carte)                               | ? `FlippableCard` : repos à vérifier              | ?              |
-| Matériel — loose (console nue)  | ✗ photo « system only » brute                            | ✗ image plate                                     | ✗ zoom d'image |
-| Livres, jeux de société, jouets | ✗ pas de maquette (le loose a-t-il un sens ?)            | ✗ image plate                                     | ✗ zoom d'image |
+| Type / support                  | Tuile loose (maquette)                                   | Fiche 3D au repos                                                                      | Plein écran    |
+| ------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------- |
+| Jeux — cartouche / carte de jeu | ✓ DS vérifiée ; ? zone d'étiquette GB, GBA, Switch, N64… | ✓ `Cartridge3D`                                                                        | ✓              |
+| Jeux — disque                   | ✓ `DiscFaceArt`                                          | ✓ `Disc3D`                                                                             | ✓              |
+| Jeux — complet / boîte          | affiche ✓                                                | ✓ `CaseBox3D` (44/44 DS complets ont boîte, dos, tranche) ; ~ sans faces : image plate | ✓              |
+| Films, musique — disque loose   | ✓ `DiscFaceArt`                                          | ✓ `Disc3D`                                                                             | ✓              |
+| Films, musique — complet        | affiche ✓                                                | ? boîtier (non limité aux jeux dans le code)                                           | ?              |
+| Cartes (TCG)                    | sans objet (face de carte)                               | ✓ `IdleCardLean` (balancement de `FlippableCard`, 2026-12-02)                          | ✓ face / dos   |
+| Matériel — loose (console nue)  | ✗ photo « system only » brute                            | ~ photo plate qui se balance                                                           | ✗ zoom d'image |
+| Livres, jeux de société, jouets | ✗ pas de maquette (le loose a-t-il un sens ?)            | ~ affiche plate qui se balance (`IdleCardLean`), pas encore un objet 3D                | ✗ zoom d'image |
 
-Ordre proposé : vérifier les « ? » dans l'app, puis matériel loose, puis boîtes 3D génériques (livre, boîte de jeu de société, boîte de jouet) avec une géométrie par format partagée tuile ↔ 3D.
+Vérifié dans l'app le 2026-12-02 : DS (loose et complets) et cartes Lorcana. La collection n'a pas encore de films, musique, matériel, livres, jeux de société, jouets ni d'autres consoles : leurs « ? » restent à voir au premier objet ajouté. Ordre proposé : matériel loose, puis boîtes 3D génériques (livre, boîte de jeu de société, boîte de jouet) avec une géométrie par format partagée tuile ↔ 3D.
 
 ## P2 — Modules forkés à réunir (2026-12-02)
 

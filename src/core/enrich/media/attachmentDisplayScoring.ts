@@ -496,6 +496,9 @@ export function pickBestBackgroundFromAttachments<
   imageMetricsByUrl?: Map<string, AttachmentImageMetrics | null>,
 ): string | null {
   let best: { url: string; score: number } | null = null;
+  // Un fond que la source déclare comme tel, pas encore téléchargé donc non
+  // mesuré : retenu faute de mieux, derrière toute image mesurée.
+  let declaredUnmeasured: string | null = null;
   for (const attachment of attachments) {
     if (!attachment.url) continue;
     if (!BACKGROUND_CANDIDATE_TYPES.has(attachment.type)) continue;
@@ -503,9 +506,13 @@ export function pickBestBackgroundFromAttachments<
     if (isPhysicalNonCoverKind(kind)) continue; // skip back/disc/spine
 
     const metrics = imageMetricsByUrl?.get(attachment.url);
+    if (!metrics?.width || !metrics?.height) {
+      if (attachment.type === "background") {
+        declaredUnmeasured ??= attachment.url;
+      }
+      continue;
+    }
     if (
-      !metrics?.width ||
-      !metrics?.height ||
       Math.min(metrics.width, metrics.height) < MIN_BACKGROUND_SHORTEST_EDGE
     ) {
       continue;
@@ -521,5 +528,5 @@ export function pickBestBackgroundFromAttachments<
       best = { url: attachment.url, score };
     }
   }
-  return best?.url ?? null;
+  return best?.url ?? declaredUnmeasured;
 }

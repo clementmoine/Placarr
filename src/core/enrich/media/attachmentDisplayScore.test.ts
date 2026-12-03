@@ -772,6 +772,47 @@ describe("attachmentDisplayScore", () => {
       ).toBeNull();
     });
 
+    it("garde un fond déclaré par la source quand sa taille est inconnue (image distante)", () => {
+      // Unlock! Short Adventures : Philibert sert un « fond » 2400×1920, non
+      // téléchargé donc non mesuré ; sans lui le fond retombait sur la boîte.
+      const attachments = [
+        {
+          type: "cover" as const,
+          source: "philibert",
+          url: "https://ex/box.jpg",
+        },
+        {
+          type: "image" as const,
+          source: "myludo",
+          url: "https://ex/photo.jpg",
+        },
+        {
+          type: "background" as const,
+          source: "philibert",
+          role: "fr",
+          url: "https://ex/fond.jpg",
+        },
+      ];
+      expect(pickBestBackgroundFromAttachments(attachments, new Map())).toBe(
+        "https://ex/fond.jpg",
+      );
+    });
+
+    it("un fond mesuré passe devant un fond déclaré non mesuré", () => {
+      const attachments = [
+        {
+          type: "background" as const,
+          source: "x",
+          url: "https://ex/fond.jpg",
+        },
+        { type: "image" as const, source: "y", url: "/photo.jpg" },
+      ];
+      const metrics = new Map([["/photo.jpg", { width: 3000, height: 1700 }]]);
+      expect(pickBestBackgroundFromAttachments(attachments, metrics)).toBe(
+        "/photo.jpg",
+      );
+    });
+
     it("ignore les covers et les médias physiques (dos/disque)", () => {
       const attachments = [
         { type: "cover" as const, source: "x", role: "fr", url: "/c.jpg" },

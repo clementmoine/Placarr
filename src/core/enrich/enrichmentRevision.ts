@@ -32,8 +32,11 @@
  *     d'image mêlant lettres et chiffres (`41Yior2iEaL._QL100_`) n'est plus
  *     lu comme un titre ; un film sans jaquette d'édition interroge les
  *     boutiques qui la fournissent (`movieGallerySource`).
+ * 7 : un fond déclaré par la source (`background`) devient le fond de la
+ *     fiche même non mesuré (image distante, non téléchargée) — le fond
+ *     retombait sinon sur la boîte.
  */
-export const ENRICHMENT_REVISION = 6;
+export const ENRICHMENT_REVISION = 7;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

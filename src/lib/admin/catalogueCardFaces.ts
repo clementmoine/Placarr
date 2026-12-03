@@ -10,7 +10,7 @@
  * vient de l'identité de la tuile et de l'URL d'art qu'elle affiche (la face
  * peut vivre sous un autre set que `row.set`).
  */
-import { readdirSync, realpathSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -35,6 +35,7 @@ import {
   splitAssetsPackPath,
 } from "@/lib/packPaths";
 import { isDirectory as isDir } from "@/lib/fs/dirs";
+import { sha256Hex } from "@/providers/shared/cardCatalogue/discoverDistinctBacks";
 
 const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/;
 const IMAGE_FILE = /\.(jpe?g|png|webp|gif|avif)$/i;
@@ -332,8 +333,9 @@ function realPath(file: string): string {
 }
 
 /**
- * Candidats de dos commun d'une tuile « Dos · set », le dos servi en tête.
- * `null` quand le set n'a qu'un seul verso : rien à comparer.
+ * Candidats de dos commun d'une tuile « Dos · set », le dos servi en tête,
+ * un seul exemplaire par contenu. `null` quand le set n'a qu'un seul verso
+ * distinct : rien à comparer.
  */
 function setBackCandidateFiles(
   pack: CataloguePackId,
@@ -346,8 +348,8 @@ function setBackCandidateFiles(
   const served = resolveSetBackPath(corpus, row.set, lang || undefined);
   const shownPath = served ? realPath(served) : null;
   const cards = packCardsDir(corpus);
-  return files
-    .map((filePath): CatalogueFaceFile => {
+  const candidates = files
+    .map((filePath): CatalogueFaceFile & { filePath: string } => {
       const file = path.basename(filePath);
       const rel = path.relative(cards, filePath).split(path.sep);
       return {
@@ -359,12 +361,29 @@ function setBackCandidateFiles(
         source: file.split(".").length > 2 ? file.split(".")[1]! : "legacy",
         url: `${assetsPackBase(corpus)}/cards/${rel.map(encodeURIComponent).join("/")}`,
         shown: realPath(filePath) === shownPath,
+        filePath,
       };
     })
     .sort(
       (a, b) =>
         Number(b.shown) - Number(a.shown) || a.file.localeCompare(b.file),
     );
+  // Une copie identique (ancien arbre `cards/<set>/` gardé à côté du nouveau)
+  // n'est pas une autre option : seul le premier exemplaire reste.
+  const seen = new Set<string>();
+  const distinct: CatalogueFaceFile[] = [];
+  for (const { filePath, ...face } of candidates) {
+    let hash: string;
+    try {
+      hash = sha256Hex(readFileSync(filePath));
+    } catch {
+      continue;
+    }
+    if (seen.has(hash)) continue;
+    seen.add(hash);
+    distinct.push(face);
+  }
+  return distinct.length < 2 ? null : distinct;
 }
 
 /** Admin grid page: attach face inventory + counts to each face tile. */

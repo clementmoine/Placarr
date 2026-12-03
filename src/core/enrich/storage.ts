@@ -362,7 +362,6 @@ export async function storeMetadata(
     croppedImageUrl,
     heroImageUrl,
     previousLocalCover,
-    requestedPlatformKey,
     finalStorableAttachments: storableAttachments,
     attachmentsForRanking,
     imageMetricsByUrl,

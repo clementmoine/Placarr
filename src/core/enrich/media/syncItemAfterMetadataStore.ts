@@ -15,11 +15,6 @@ import {
 } from "@/core/enrich/media/imageAssets";
 import { pickVisuallyMatchingCatalogCoverUrl } from "@/core/enrich/media/croppedCoverSync";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
-import {
-  detectVideoGamePlatformKey,
-  isVideoGamePlatformKey,
-} from "@/core/identify/platforms/platforms";
-import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
 import { resolveMetadataDisplayTitle } from "@/core/enrich/titles/refineCatalogDisplayTitle";
 import {
   adoptItemNameFromMetadataIfPlaceholder,
@@ -31,7 +26,6 @@ import type {
   MetadataResult,
 } from "@/types/metadataProvider";
 import type { StoreItemContext } from "@/core/enrich/media/prepareMetadataGallery";
-import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { coverModeIsPinned, parseCoverMode } from "@/core/collect/coverMode";
 
 export async function syncItemFieldsAfterMetadataStore(input: {
@@ -43,7 +37,6 @@ export async function syncItemFieldsAfterMetadataStore(input: {
   croppedImageUrl: string | null;
   heroImageUrl: string | null;
   previousLocalCover: string | null;
-  requestedPlatformKey?: string | null;
   finalStorableAttachments: MetadataAttachment[];
   attachmentsForRanking: MetadataAttachment[];
   imageMetricsByUrl: Map<string, AttachmentImageMetrics | null>;
@@ -57,7 +50,6 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     croppedImageUrl,
     heroImageUrl,
     previousLocalCover,
-    requestedPlatformKey,
     finalStorableAttachments,
     attachmentsForRanking,
     imageMetricsByUrl,
@@ -142,43 +134,11 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     });
   }
 
-  // Fill item.barcode only when the collector left it empty and the discovered
-  // EAN is identity-safe (title-aligned + no platform conflict on games shelves).
-  // Never overwrite a user-entered barcode.
-  const discoveredBarcode = normalizeProductBarcode(metadata.barcode);
-  const itemName = name.trim() || item?.name?.trim() || "";
-  const metadataPlatformKey =
-    metadata.platformKey && isVideoGamePlatformKey(metadata.platformKey)
-      ? metadata.platformKey
-      : detectVideoGamePlatformKey(metadata.platformKey ?? "");
-  const discoveredBarcodePlatformConflicts = Boolean(
-    requestedPlatformKey &&
-    metadataPlatformKey &&
-    metadataPlatformKey !== requestedPlatformKey,
-  );
-  let effectiveBarcode = normalizeProductBarcode(item?.barcode);
-  if (
-    item &&
-    discoveredBarcode &&
-    !effectiveBarcode &&
-    !discoveredBarcodePlatformConflicts &&
-    itemName &&
-    metadata.title &&
-    isMetadataTitleAligned(
-      { title: metadata.title },
-      [itemName],
-      METADATA_TITLE_ALIGN_FLOOR,
-      {
-        shelfType: type,
-      },
-    )
-  ) {
-    await prisma.item.update({
-      where: { id: itemId },
-      data: { barcode: discoveredBarcode },
-    });
-    effectiveBarcode = discoveredBarcode;
-  }
+  // Le code-barres de l'objet n'est jamais pris ici dans la fiche fusionnée :
+  // un titre aligné n'atteste pas l'édition (ISBN allemand d'un manga cherché
+  // par titre). Les codes des sources sont des candidats que
+  // `core/collect/barcodeFill.ts` confirme ou non (ADR-032).
+  const effectiveBarcode = normalizeProductBarcode(item?.barcode);
 
   if (item && heroImageUrl) {
     const previousHero = item.metadata?.heroImageUrl || null;

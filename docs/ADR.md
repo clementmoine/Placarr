@@ -819,6 +819,11 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   Nintendo Europe portent un préfixe américain) ; poser le code le mieux
   noté (faux positifs confiants) ; demander une confirmation manuelle pour
   tout (reste possible pour les cas ambigus, en complément).
+- **Suivi (2026-12-03)** : un second chemin écrivait encore le code de la
+  fiche fusionnée dans l'objet dès que le titre s'alignait
+  (`syncItemAfterMetadataStore`) : Naruto 37 a reçu l'ISBN allemand trouvé
+  par Google Books au titre seul. Supprimé : `core/collect/barcodeFill.ts`
+  est le seul à poser un code découvert, pour tous les types d'étagère.
 
 ## ADR-033 — Une même présentation d'objet pour toutes les étagères
 

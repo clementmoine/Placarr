@@ -361,8 +361,19 @@ export function listSetBackCandidates(
   }
   const cards = packCardsDir(pack);
   const code = lang?.trim().toLowerCase() ?? "";
+  // Sans langue (tuile partagée « — ») : chaque dossier de langue du set.
+  let langDirs = code ? [code] : [];
+  if (!code) {
+    try {
+      langDirs = readdirSync(cards).filter((name) =>
+        LOCALE_BACK_SEGMENT.test(name),
+      );
+    } catch {
+      langDirs = [];
+    }
+  }
   const dirs = [
-    ...(code ? [path.join(cards, code, trimmed)] : []),
+    ...langDirs.sort().map((dir) => path.join(cards, dir, trimmed)),
     path.join(cards, trimmed),
   ];
   const out: string[] = [];
@@ -377,7 +388,12 @@ export function listSetBackCandidates(
       const m = SET_BACK_FILE.exec(name);
       if (!m) continue;
       const segment = m[1]?.toLowerCase();
-      if (segment && LOCALE_BACK_SEGMENT.test(segment) && segment !== code) {
+      if (
+        code &&
+        segment &&
+        LOCALE_BACK_SEGMENT.test(segment) &&
+        segment !== code
+      ) {
         continue;
       }
       out.push(path.join(dir, name));

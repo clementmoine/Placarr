@@ -351,7 +351,9 @@ function setBackCandidateFiles(
       const file = path.basename(filePath);
       const rel = path.relative(cards, filePath).split(path.sep);
       return {
-        lang: lang || row.lang,
+        // `cards/<lang>/<set>/back…` porte sa langue ; l'arbre legacy
+        // `cards/<set>/back…` garde celle de la tuile.
+        lang: rel.length === 3 ? rel[0]! : row.lang,
         role: "common-back",
         file,
         source: file.split(".").length > 2 ? file.split(".")[1]! : "legacy",

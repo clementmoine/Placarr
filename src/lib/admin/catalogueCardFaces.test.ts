@@ -217,6 +217,20 @@ describe("attachCatalogueFaceFiles — dos de set", () => {
     expect(back).toMatchObject({ faceCount: 2, specificBackCount: 0 });
   });
 
+  it("une tuile de dos partagée entre langues (—) cherche dans chaque dossier de langue", () => {
+    dataRootWith([
+      "lorcana/cards/1/back.webp",
+      "lorcana/cards/fr/1/back.tcdb.jpg",
+      "lorcana/cards/fr/1/001/art.webp",
+    ]);
+    const [back] = attachCatalogueFaceFiles("lorcana", [
+      row({ printKey: "lorcana:__set-back-1__", kind: "set-back", lang: "—" }),
+    ]);
+    expect(
+      back!.faceFiles?.map((f) => `${f.lang}:${f.file}:${f.shown}`),
+    ).toEqual(["—:back.webp:true", "fr:back.tcdb.jpg:false"]);
+  });
+
   it("un dos de set sans autre candidat n'ouvre pas de fenêtre", () => {
     dataRootWith(["lorcana/cards/fr/1/back.webp"]);
     const [back] = attachCatalogueFaceFiles("lorcana", [

@@ -1,19 +1,12 @@
 /**
  * Distinctive / catalog-label token helpers for title matching.
  */
-import { normalizeDisplayTitle } from "@/core/enrich/titles/displayScore";
+import { distinctiveTitleTokens } from "@/core/enrich/titles/displayScore";
 import { titleTokenPresentInSet } from "@/core/enrich/titles/tokenEquivalents";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
-import { IDENTITY_FUNCTION_WORDS } from "@/core/enrich/titles/identityNoise";
-
-const CATALOG_LABEL_STOP_WORDS = IDENTITY_FUNCTION_WORDS;
 
 export function catalogMatchTokenSet(value: string): Set<string> {
-  const tokens = new Set(
-    normalizeDisplayTitle(value).filter(
-      (token) => token.length >= 3 && !CATALOG_LABEL_STOP_WORDS.has(token),
-    ),
-  );
+  const tokens = new Set(distinctiveTitleTokens(value));
   for (const match of value.matchAll(/\b(\d{1,2})\b/g)) {
     tokens.add(match[1]!);
   }
@@ -23,13 +16,6 @@ export function catalogMatchTokenSet(value: string): Set<string> {
     tokens.add(match[1]!.toLowerCase());
   }
   return tokens;
-}
-
-/** Distinctive tokens for catalog label overlap (articles stripped). */
-export function distinctiveTitleTokens(value: string): string[] {
-  return normalizeDisplayTitle(value).filter(
-    (token) => token.length >= 3 && !CATALOG_LABEL_STOP_WORDS.has(token),
-  );
 }
 
 /**

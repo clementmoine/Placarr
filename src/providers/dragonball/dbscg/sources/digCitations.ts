@@ -5,7 +5,10 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
-import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
+import {
+  firstPublicCitationUrl,
+  sanitizePublicCitationUrl,
+} from "@/core/enrich/citations/publicCitationUrl";
 import type { MetadataFact } from "@/types/metadataProvider";
 
 import { DBS_CG_PACK_ID } from "../indexStore";
@@ -71,12 +74,6 @@ function digSourceUrl(id: string): string | null {
   return sanitizePublicCitationUrl(row?.url);
 }
 
-function firstHttpUrl(raw: string | undefined): string | null {
-  if (!raw) return null;
-  const match = raw.match(/https?:\/\/[^\s)\]>"']+/i);
-  return match?.[0] ? sanitizePublicCitationUrl(match[0]) : null;
-}
-
 function isBandaiProductCitation(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -97,7 +94,7 @@ function loadSealedFromProducts(): Map<string, { label: string; url: string }> {
     }
     const raw = readJsonFile<ProductsContentsFile>(productsContentsPath());
     for (const [slug, sku] of Object.entries(raw.skus ?? {})) {
-      const url = firstHttpUrl(sku.source);
+      const url = firstPublicCitationUrl(sku.source);
       if (!url || !isBandaiProductCitation(url)) continue;
       const code =
         slug

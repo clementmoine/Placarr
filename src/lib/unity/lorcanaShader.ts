@@ -6,6 +6,7 @@
 
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
 import { decompressPlatformBlobs } from "@/lib/unity/shader";
+import { variantKey } from "@/lib/unity/variantKey";
 
 const CARD_EFFECT_KEYS = ["Foil", "Varnish", "Holo"] as const;
 const SCROLL_TILT = "_SCROLLMODE_TILT";
@@ -121,18 +122,6 @@ export function variantMap(
     }
   }
   return mapping;
-}
-
-export function variantKey(keywords: string[]): string {
-  return [...keywords]
-    .filter(
-      (k) =>
-        !k.startsWith("_SCROLLMODE") &&
-        !k.startsWith("UNITY_") &&
-        !k.startsWith("STEREO"),
-    )
-    .sort()
-    .join("__");
 }
 
 export function extractLorcanaShaderFrags(shaders: UnityShaderLike[]): {

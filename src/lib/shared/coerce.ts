@@ -21,3 +21,12 @@ export function finiteNumber(value: unknown): number | null {
   }
   return null;
 }
+
+/** Tableau → ses entrées texte ou nombre non vides (le reste est ignoré). */
+export function trimmedStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const parsed = trimmedStringOrNumber(entry);
+    return parsed ? [parsed] : [];
+  });
+}

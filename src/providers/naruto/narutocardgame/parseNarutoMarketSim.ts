@@ -3,6 +3,7 @@
  * Corpus démo (leaders + personnages + C-001 / S-001) avec noms localisés.
  */
 import { normalizeNarutoMarketRef } from "./parseNarutoMarket";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 export type NarutoMarketSimCard = {
   code: string;
@@ -26,10 +27,7 @@ export function narutoMarketSimPlayUrl(locale = "fr"): string {
 }
 
 export function absoluteNarutoMarketSimUrl(pathOrUrl: string): string {
-  const t = pathOrUrl.trim();
-  if (!t) return ORIGIN;
-  if (/^https?:\/\//i.test(t)) return t;
-  return `${ORIGIN}${t.startsWith("/") ? t : `/${t}`}`;
+  return absoluteUrlFromBase(ORIGIN, pathOrUrl.trim()) ?? ORIGIN;
 }
 
 /** Strip `?v=` cache-buster. */

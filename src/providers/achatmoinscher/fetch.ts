@@ -23,6 +23,7 @@ import {
   readAchatMoinsCherSearchEvidence,
 } from "./durableEvidence";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { isBarcodeOnlyQuery } from "@/core/identify/query";
 
 export { resetAchatMoinsCherResponseCacheForTests } from "./cache";
 export type { AchatMoinsCherSearchHit } from "./cache";
@@ -406,11 +407,6 @@ async function fetchAchatMoinsCherProductPrices(
 ): Promise<AchatMoinsCherPrices | null> {
   const html = await fetchAchatMoinsCherProductHtml(productId);
   return parseAchatMoinsCherPrices(html, productId);
-}
-
-function isBarcodeOnlyQuery(query: string) {
-  const cleaned = query.replace(/[^\d]/g, "").trim();
-  return cleaned.length >= 8 && query.replace(/\s/g, "") === cleaned;
 }
 
 function achatMoinsCherTitleMatchesExpectedNames(

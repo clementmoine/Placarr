@@ -16,6 +16,7 @@
  */
 
 import type { HoloShader } from "@/core/render/holoShaders";
+import { angledExRibs } from "@/core/render/holoShadersPokemon";
 
 const T = "/assets/pokemon/textures";
 const tex = (stem: string) => `url(${T}/${stem}.webp)`;
@@ -118,11 +119,6 @@ function spot(): string {
   return `radial-gradient(farthest-corner circle at ${PX} ${PY}, hsla(0,0%,0%,0.1) 12%, hsla(0,0%,0%,0.15) 20%, hsla(0,0%,0%,0.25) 120%)`;
 }
 
-/** poke-151 `ex-full-art.css` ribs (`--angle: 128.5deg`). */
-function exFullArtRibs(): string {
-  return `repeating-linear-gradient(128.5deg, #0e152e 0%, hsl(180, 10%, 60%) 3.8%, hsl(180, 29%, 66%) 4.5%, hsl(180, 10%, 60%) 5.2%, #0e152e 14%, #0e152e 16%)`;
-}
-
 /**
  * AngledPillars ← poke-151 `ex-full-art` stack:
  * mask → foil → sunpillar 0° → ribs 128.5° → spot.
@@ -140,7 +136,7 @@ function exFullArtRibs(): string {
  */
 const EX_FULL_ART_MASK = "linear-gradient(#ffffff, #ffffff)";
 const EX_FULL_ART_FOIL = `var(--foil-etch, ${ILLUSION})`;
-const EX_FULL_ART_LAYERS = `${EX_FULL_ART_MASK}, ${EX_FULL_ART_FOIL}, ${sunpillar("0deg")}, ${exFullArtRibs()}, ${spot()}`;
+const EX_FULL_ART_LAYERS = `${EX_FULL_ART_MASK}, ${EX_FULL_ART_FOIL}, ${sunpillar("0deg")}, ${angledExRibs()}, ${spot()}`;
 const EX_FULL_ART_SHEAR = `calc(${BX} + (${BY} * 0.2)) ${BY}`;
 /** Illusion default 33%; HoloCardImage sets cover when Live etch is bound. */
 const EX_FULL_ART_SIZES_SHINE =

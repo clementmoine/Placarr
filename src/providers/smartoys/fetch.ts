@@ -9,6 +9,7 @@ import {
   promoteSmartoysSearchEvidence,
   readSmartoysSearchEvidence,
 } from "./durableEvidence";
+import { isBarcodeOnlyQuery } from "@/core/identify/query";
 
 /**
  * Smartoys (https://www.smartoys.be) is a Belgian retro-gaming retailer whose
@@ -58,11 +59,6 @@ interface SmartoysJsonLdProduct {
 
 function normalizeBarcode(value: string): string {
   return value.replace(/[^\d]/g, "").replace(/^0+/, "");
-}
-
-function isBarcodeOnlyQuery(query: string) {
-  const cleaned = query.replace(/[^\d]/g, "").trim();
-  return cleaned.length >= 8 && query.replace(/\s/g, "") === cleaned;
 }
 
 function extractProductJsonLd(html: string): SmartoysJsonLdProduct | null {

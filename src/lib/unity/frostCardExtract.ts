@@ -2,7 +2,7 @@
  * Translate every distinct EffectsLayer-count Frost/Card Metal fragment.
  * Mac-only extract path — pulls unityfs / metalToGlsl.
  */
-import { variantKey } from "@/lib/unity/lorcanaShader";
+import { variantKey } from "@/lib/unity/variantKey";
 import { metalSourcesFromBlob } from "@/lib/unity/metalBlob";
 import { translateMetalSource } from "@/lib/unity/metalToGlsl";
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";

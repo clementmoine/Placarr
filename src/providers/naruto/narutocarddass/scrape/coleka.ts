@@ -64,6 +64,30 @@ import { installColekaEnCcgCovers } from "../install/faces";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
+/** Image Coleka (Referer exigé) ; un `.webp` annoncé doit en être un, et assez lourd. */
+export async function downloadColekaImageBytes(
+  url: string,
+  minBytes: number,
+): Promise<Buffer | null> {
+  try {
+    const res = await httpGet<ArrayBuffer>(url, {
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        Referer: `${COLEKA_ORIGIN}/`,
+      },
+      responseType: "arraybuffer",
+      timeout: 30_000,
+      validateStatus: (status) => status === 200,
+    });
+    const buf = Buffer.from(res.data as ArrayBuffer);
+    const ext = extFromMagic(buf);
+    if (/\.webp(?:\?|$)/i.test(url) && ext !== ".webp") return null;
+    return buf.byteLength >= minBytes ? buf : null;
+  } catch {
+    return null;
+  }
+}
+
 // ─── shared helpers ─────────────────────────────────────────────────────
 
 const sleep = (ms: number) =>
@@ -132,29 +156,6 @@ export function loadColekaCarddassFrLedger(
     });
   } catch {
     return [];
-  }
-}
-
-async function colekaCarddassFr_downloadBytes(
-  url: string,
-  minBytes: number,
-): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Referer: `${COLEKA_ORIGIN}/`,
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    const ext = extFromMagic(buf);
-    if (/\.webp(?:\?|$)/i.test(url) && ext !== ".webp") return null;
-    return buf.byteLength >= minBytes ? buf : null;
-  } catch {
-    return null;
   }
 }
 
@@ -278,7 +279,7 @@ export async function scrapeNarutoColekaCarddassFrCards(
       if (waited) await sleep(delayMs);
       else waited = true;
     }
-    const buf = await colekaCarddassFr_downloadBytes(card.faceUrl, 8_000);
+    const buf = await downloadColekaImageBytes(card.faceUrl, 8_000);
     if (!buf) {
       fail += 1;
       console.log(`Coleka FR ${card.number} FAIL (image)`);
@@ -362,29 +363,6 @@ export function loadColekaS6ItLedger(packDir?: string): ColekaS6ItCard[] {
     });
   } catch {
     return [];
-  }
-}
-
-async function s6It_downloadBytes(
-  url: string,
-  minBytes: number,
-): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Referer: `${COLEKA_ORIGIN}/`,
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    const ext = extFromMagic(buf);
-    if (/\.webp(?:\?|$)/i.test(url) && ext !== ".webp") return null;
-    return buf.byteLength >= minBytes ? buf : null;
-  } catch {
-    return null;
   }
 }
 
@@ -550,7 +528,7 @@ export async function scrapeNarutoColekaS6ItCards(
       if (waited) await sleep(delayMs);
       else waited = true;
     }
-    const buf = await s6It_downloadBytes(card.faceUrl, 8_000);
+    const buf = await downloadColekaImageBytes(card.faceUrl, 8_000);
     if (!buf) {
       fail += 1;
       console.log(`S6 IT ${card.number} FAIL (image)`);
@@ -700,30 +678,6 @@ export function loadColekaCcgFrLedgers(packDir?: string): ColekaStorm3Card[] {
   return out;
 }
 
-async function colekaStorm3_downloadBytes(
-  url: string,
-  minBytes: number,
-): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Referer: `${COLEKA_ORIGIN}/`,
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    const ext = extFromMagic(buf);
-    // Coleka serves a JPEG placeholder for unknown CDN paths.
-    if (/\.webp(?:\?|$)/i.test(url) && ext !== ".webp") return null;
-    return buf.byteLength >= minBytes ? buf : null;
-  } catch {
-    return null;
-  }
-}
-
 function colekaStorm3_mergeByNumber(
   into: Map<string, ColekaStorm3Card>,
   cards: ColekaStorm3Card[],
@@ -743,7 +697,7 @@ async function writeSetCover(
   coverUrl: string,
   productLogo?: string,
 ): Promise<boolean> {
-  const buf = await colekaStorm3_downloadBytes(coverUrl, 4_000);
+  const buf = await downloadColekaImageBytes(coverUrl, 4_000);
   if (!buf) return false;
   const ext = extFromMagic(buf);
   if (ext !== ".webp" && ext !== ".jpg" && ext !== ".png") return false;
@@ -866,7 +820,7 @@ async function scrapeColekaCcgFrSet(
       if (waited) await sleep(delayMs);
       else waited = true;
     }
-    const buf = await colekaStorm3_downloadBytes(card.faceUrl, 8_000);
+    const buf = await downloadColekaImageBytes(card.faceUrl, 8_000);
     if (!buf) {
       fail += 1;
       console.log(`${spec.label} ${card.number} FAIL (image)`);

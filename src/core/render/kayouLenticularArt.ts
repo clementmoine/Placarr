@@ -264,7 +264,7 @@ function panelRowBottom(
   return Math.floor((row + 1) * (height / rows));
 }
 
-function rgbaLuminance(
+export function rgbaLuminance(
   rgba: Uint8ClampedArray,
   x: number,
   y: number,
@@ -339,7 +339,7 @@ function edgeWhiteFraction(
   return white / (y1 - y0);
 }
 
-function edgeWhiteFractionHorizontal(
+export function edgeWhiteFractionHorizontal(
   rgba: Uint8ClampedArray,
   width: number,
   y: number,

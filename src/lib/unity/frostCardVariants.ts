@@ -1,3 +1,4 @@
+import { variantKey } from "@/lib/unity/variantKey";
 /**
  * Frost/Card fragment basename from material keywords.
  *
@@ -19,19 +20,6 @@ const COUNT_NAMES = [
   "FIVE",
   "SIX",
 ] as const;
-
-/** Same shape as Lorcana `variantKey` — local to avoid unityfs pull-in. */
-function variantKey(keywords: string[]): string {
-  return [...keywords]
-    .filter(
-      (k) =>
-        !k.startsWith("_SCROLLMODE") &&
-        !k.startsWith("UNITY_") &&
-        !k.startsWith("STEREO"),
-    )
-    .sort()
-    .join("__");
-}
 
 /** Highest EffectsLayer index referenced in Metal / GLSL source (0 = none). */
 export function frostEffectsLayerMax(source: string): number {

@@ -300,7 +300,7 @@ export function ebayDisney25FacesStagingDir(packId: string): string {
   return path.join(packStagingDir(packId), STAGING_FOLDER);
 }
 
-function stagingFile(number: string, imageUrl: string): string {
+export function ebayFaceStagingFile(number: string, imageUrl: string): string {
   const ext = path.extname(new URL(imageUrl).pathname).toLowerCase() || ".jpg";
   return `${number}${ext}`;
 }
@@ -360,7 +360,10 @@ export async function harvestEbayDisney25Faces(
         updated.push(row);
         continue;
       }
-      const dest = path.join(staging, stagingFile(row.number, imageUrl));
+      const dest = path.join(
+        staging,
+        ebayFaceStagingFile(row.number, imageUrl),
+      );
       if (!opts.force && existsSync(dest)) {
         skip += 1;
         updated.push({ ...row, imageUrl });
@@ -432,7 +435,7 @@ export async function installEbayDisney25Faces(
         missing.push(row.number);
         continue;
       }
-      const src = path.join(staging, stagingFile(row.number, imageUrl));
+      const src = path.join(staging, ebayFaceStagingFile(row.number, imageUrl));
       const printKey = leclercPrintKey("disney25", card);
       if (!printKey || !existsSync(src)) {
         missing.push(row.number);

@@ -2,7 +2,11 @@
  * Furet promote/reuse of durable SearchYield (typed rechercher hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+  searchUrlMatcher,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "furet";
 
@@ -15,33 +19,15 @@ export type FuretSearchEvidenceHit = {
   priceCents?: number;
 };
 
-function isFuretSearchHits(value: unknown): value is FuretSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.title === "string" &&
-      typeof record.productUrl === "string" &&
-      record.productUrl.trim().length > 0 &&
-      (record.barcode === undefined || typeof record.barcode === "string") &&
-      (record.coverUrl === undefined || typeof record.coverUrl === "string") &&
-      (record.priceCents === undefined || typeof record.priceCents === "number")
-    );
-  });
-}
+const isFuretSearchHits = searchHitsGuard<FuretSearchEvidenceHit>({
+  required: { title: "string", productUrl: "nonEmptyString" },
+  optional: { barcode: "string", coverUrl: "string", priceCents: "number" },
+});
 
-function isFuretSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/rechercher/result") &&
-      Boolean(parsed.searchParams.get("q")?.trim())
-    );
-  } catch {
-    return url.includes("/rechercher/result") && url.includes("q=");
-  }
-}
+const isFuretSearchUrl = searchUrlMatcher({
+  path: "/rechercher/result",
+  param: "q",
+});
 
 const searchEvidence = defineSearchEvidence({
   providerId: PROVIDER_ID,

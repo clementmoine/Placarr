@@ -4,8 +4,6 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { httpGet } from "@/lib/http/httpClient";
-import { softRetryNull } from "@/lib/http/softRetry";
 import { packStagingDir, packCardsDir } from "@/lib/packPaths";
 import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
 import {
@@ -31,8 +29,8 @@ import {
   parseColekaPokemonMcdoListing,
   type ColekaPokemonMcdoCard,
 } from "./parseColekaPokemon";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 
 export type ColekaMcdoBranch = {
   id: string;
@@ -184,17 +182,10 @@ async function downloadImage(
   url: string,
   referer: string,
 ): Promise<Buffer | null> {
-  return softRetryNull(async () => {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": CHROME_USER_AGENT, Referer: referer },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      noDedup: true,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 500) return null;
-    return Buffer.from(data);
+  return downloadCardFaceBytes(url, {
+    referer,
+    minBytes: 500,
+    timeoutMs: 40_000,
   });
 }
 

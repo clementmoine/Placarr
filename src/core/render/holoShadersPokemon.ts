@@ -318,7 +318,7 @@ function sunPillarGlitterSpot(): string {
  * %-period is OK: single oversized `no-repeat` plate (Simey sizes 300%/195%)
  * — never `background-repeat` a diagonal lattice.
  */
-function angledExRibs(): string {
+export function angledExRibs(): string {
   return `repeating-linear-gradient(128.5deg, #0e152e 0%, hsl(180, 10%, 60%) 3.8%, hsl(180, 29%, 66%) 4.5%, hsl(180, 10%, 60%) 5.2%, #0e152e 14%, #0e152e 16%)`;
 }
 

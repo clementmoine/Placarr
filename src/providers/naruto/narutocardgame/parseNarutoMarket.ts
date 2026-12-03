@@ -5,6 +5,7 @@
  * (`preview/g01…g12`) : on les ignore ici.
  */
 import { canonicalNarutoCardgameCollector } from "./canonicalCollector";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 export type NarutoMarketCard = {
   slug: string;
@@ -74,10 +75,7 @@ export function narutoMarketIdentity(
 }
 
 export function absoluteNarutoMarketUrl(pathOrUrl: string): string {
-  const t = pathOrUrl.trim();
-  if (!t) return ORIGIN;
-  if (/^https?:\/\//i.test(t)) return t;
-  return `${ORIGIN}${t.startsWith("/") ? t : `/${t}`}`;
+  return absoluteUrlFromBase(ORIGIN, pathOrUrl.trim()) ?? ORIGIN;
 }
 
 /** Strip `?v=` cache-buster for stable face URLs. */

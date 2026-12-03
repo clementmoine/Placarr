@@ -33,6 +33,7 @@ import { leclercSourcePath } from "./curatedPaths";
 import {
   cropEbayDisney25CardSides,
   ebayVariationCardNumbers,
+  ebayFaceStagingFile,
   isEbayDisney25CardNumber,
   type EbayDisney25FacesLedger,
   type EbayDisney25Harvest,
@@ -101,11 +102,6 @@ export function writeEbayDisney26FacesLedger(
 
 export function ebayDisney26FacesStagingDir(packId: string): string {
   return path.join(packStagingDir(packId), STAGING_FOLDER);
-}
-
-function stagingFile(number: string, imageUrl: string): string {
-  const ext = path.extname(new URL(imageUrl).pathname).toLowerCase() || ".jpg";
-  return `${number}${ext}`;
 }
 
 type EbayGroupItem = {
@@ -326,7 +322,10 @@ export async function harvestEbayDisney26Faces(
         updated.push(row);
         continue;
       }
-      const dest = path.join(staging, stagingFile(row.number, imageUrl));
+      const dest = path.join(
+        staging,
+        ebayFaceStagingFile(row.number, imageUrl),
+      );
       if (!opts.force && existsSync(dest)) {
         skip += 1;
         updated.push({ ...row, imageUrl });
@@ -394,7 +393,7 @@ export async function installEbayDisney26Faces(
         missing.push(row.number);
         continue;
       }
-      const src = path.join(staging, stagingFile(row.number, imageUrl));
+      const src = path.join(staging, ebayFaceStagingFile(row.number, imageUrl));
       const printKey = leclercPrintKey(SET, card);
       if (!printKey || !existsSync(src)) {
         missing.push(row.number);

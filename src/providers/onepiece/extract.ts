@@ -33,6 +33,7 @@ import {
   promoteAndPurgePunkRecordsStaging,
   seedOnepieceFromPunkRecords,
 } from "./punkRecords";
+import { argvSkips } from "@/providers/shared/cliArgs";
 
 const ONEPIECE_PRODUCTS_CONTENTS = path.join(
   onepieceCuratedDir(),
@@ -92,9 +93,9 @@ export async function runOnepiecePackPipeline(
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
 
-  const skipBacks = argv.includes("--skip-backs") || skipToken(argv, "backs");
+  const skipBacks = argv.includes("--skip-backs") || argvSkips(argv, "backs");
   const skipOpecardsList =
-    argv.includes("--skip-opecards-list") || skipToken(argv, "opecards-list");
+    argv.includes("--skip-opecards-list") || argvSkips(argv, "opecards-list");
   const maxPagesRaw = (() => {
     const i = argv.indexOf("--max-pages");
     return i >= 0 ? Number(argv[i + 1]) : undefined;
@@ -218,15 +219,4 @@ export async function runOnepiecePackPipeline(
         }
       : undefined,
   });
-}
-
-/** `--skip faces,backs,…` from shared catalogue refresh argv. */
-function skipToken(argv: readonly string[], token: string): boolean {
-  const idx = argv.indexOf("--skip");
-  if (idx < 0) return false;
-  const csv = argv[idx + 1] ?? "";
-  return csv
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .includes(token);
 }

@@ -7,12 +7,13 @@
  */
 import { existsSync } from "node:fs";
 
-import { httpGet } from "@/lib/http/httpClient";
-
 import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
-import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
+import {
+  fetchChitoroshopCollectionProducts,
+  normalizeChitoroshopImageUrl,
+  type ChitoroshopProduct,
+} from "@/providers/shared/chitoroshop";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const COLLECTION =
@@ -20,13 +21,6 @@ const COLLECTION =
 
 /** Printed ref in Shopify title / handle (`D-205`, `SP-7`). */
 const PRINTED_RE = /\b((?:SP|D)\s*[-_]?\s*\d+)\b/i;
-
-export type ShopifyProduct = {
-  handle: string;
-  title: string;
-  body_html?: string | null;
-  images?: { src: string; position?: number }[];
-};
 
 export type ChitoroshopFaceRow = {
   printed: string;
@@ -68,7 +62,7 @@ export type ChitoroshopMatchResult =
   | { kind: "skip"; reason: string };
 
 export function extractPrintedFromChitoroshopProduct(
-  product: Pick<ShopifyProduct, "handle" | "title">,
+  product: Pick<ChitoroshopProduct, "handle" | "title">,
 ): { printed: string; number: string } | null {
   const handle = product.handle ?? "";
   const title = product.title ?? "";
@@ -87,7 +81,7 @@ export function extractPrintedFromChitoroshopProduct(
  * `series N` and `Part N` both mean retail part N for this Card Game line.
  */
 export function extractSetHintFromChitoroshopProduct(
-  product: Pick<ShopifyProduct, "title" | "body_html" | "handle">,
+  product: Pick<ChitoroshopProduct, "title" | "body_html" | "handle">,
   printedNumber: string,
 ): string | null {
   if (printedNumber.startsWith("sp")) return "sp";
@@ -114,7 +108,7 @@ export function extractSetHintFromChitoroshopProduct(
 
 /** Strip collector number / pipe / part parenthetical from Shopify EN title. */
 export function extractEnTitleFromChitoroshopProduct(
-  product: Pick<ShopifyProduct, "title">,
+  product: Pick<ChitoroshopProduct, "title">,
 ): string | null {
   let t = (product.title ?? "").trim();
   if (!t) return null;
@@ -222,7 +216,7 @@ export function matchChitoroshopToDbsjccPrint(
 }
 
 export function facesFromChitoroshopProducts(
-  products: readonly ShopifyProduct[],
+  products: readonly ChitoroshopProduct[],
 ): ChitoroshopFaceRow[] {
   const faces: ChitoroshopFaceRow[] = [];
   const seen = new Set<string>();
@@ -254,31 +248,8 @@ export function facesFromChitoroshopProducts(
   return faces;
 }
 
-export async function fetchChitoroshopDbsjccProducts(): Promise<
-  ShopifyProduct[]
-> {
-  const products: ShopifyProduct[] = [];
-  for (let page = 1; page <= 20; page += 1) {
-    const res = await httpGet<{ products?: ShopifyProduct[] }>(
-      `${COLLECTION}&page=${page}`,
-      {
-        headers: {
-          "User-Agent": SAFARI_USER_AGENT,
-          Accept: "application/json",
-        },
-        timeout: 40_000,
-        validateStatus: (status) => status === 200,
-      },
-    );
-    const batch = res.data?.products ?? [];
-    products.push(...batch);
-    if (batch.length < 250) break;
-  }
-  return products;
-}
-
 export function buildChitoroshopLedger(
-  products: readonly ShopifyProduct[],
+  products: readonly ChitoroshopProduct[],
   observed = new Date().toISOString().slice(0, 10),
 ): ChitoroshopLedger {
   const faces = facesFromChitoroshopProducts(products);
@@ -319,7 +290,7 @@ export async function harvestDbsJccChitoroshopFaces(): Promise<{
   faces: number;
   path: string;
 }> {
-  const products = await fetchChitoroshopDbsjccProducts();
+  const products = await fetchChitoroshopCollectionProducts(COLLECTION);
   const ledger = buildChitoroshopLedger(products);
   const out = writeChitoroshopLedger(ledger);
   return { products: products.length, faces: ledger.faces.length, path: out };

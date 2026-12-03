@@ -20,7 +20,6 @@ import sharp from "sharp";
 import { trimLightImageMargins } from "@/core/enrich/media/imageTrim";
 import { httpGet } from "@/lib/http/httpClient";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { softRetryNull } from "@/lib/http/softRetry";
 import {
   packCardDir,
   packCardsDir,
@@ -92,6 +91,7 @@ import {
 } from "../parse/catalogues";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 
 /** eBay Browse API image fetch. */
 const UA_EBAY =
@@ -266,17 +266,10 @@ async function downloadAnimeCollectionImage(
   url: string,
   referer: string,
 ): Promise<Buffer | null> {
-  return softRetryNull(async () => {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      noDedup: true,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 200) return null;
-    return Buffer.from(data);
+  return downloadCardFaceBytes(url, {
+    referer,
+    minBytes: 200,
+    timeoutMs: 40_000,
   });
 }
 

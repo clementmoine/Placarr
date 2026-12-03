@@ -31,12 +31,10 @@ import {
   type CataloguePackId,
 } from "@/lib/admin/cataloguePacks";
 import {
-  canonicalizeNarutoPrintKey,
   compareNarutoCollectors,
   compareNarutoLangs,
   formatNarutoReference,
   isJpOnlyNarutoArtwork,
-  isNarutoCatalogueSetCode,
   isNarutoFrUnpublishedHtmlNumber,
   isNarutoJapaneseVolumeSet,
   narutoCollectorNumberKey,
@@ -64,7 +62,10 @@ import {
   listRegisteredFaceBrowsePage,
 } from "@/lib/admin/catalogueBrowseRegistry";
 import { cataloguePackHooks } from "@/lib/admin/cataloguePackHooks";
-import { matchesNarutoPreferredLocaleAxis } from "@/providers/naruto/narutocarddass/preferredLocaleAxis";
+import {
+  matchesNarutoPreferredLocaleAxis,
+  narutoPrintKeySetCode,
+} from "@/providers/naruto/narutocarddass/preferredLocaleAxis";
 import {
   createLocalPrintsIndex,
   type LocalPrintSearchRow,
@@ -517,20 +518,6 @@ function remoteArtUrl(files: CardsIndexLangFiles): string | null {
   const url = files.artUrl?.trim();
   if (url && /^https?:\/\//i.test(url)) return url;
   return null;
-}
-
-/**
- * Short set tag for admin tiles (`S1`, `巻3`, `Promo`).
- * Membership lives on the printKey after set-scoping; `entry.set` is often
- * just the family folder (`ninja`).
- */
-/** Catalogue set on a set-scoped printKey (`s1`, `maki3`) — not family `ni`. */
-export function narutoPrintKeySetCode(printKey: string): string | null {
-  const canon = canonicalizeNarutoPrintKey(printKey);
-  const m = /^naruto:([a-z0-9]+)-/i.exec(canon);
-  if (!m) return null;
-  const set = m[1]!.toLowerCase();
-  return isNarutoCatalogueSetCode(set) ? set : null;
 }
 
 export function narutoSetCodeTag(setCode: string | null): string | null {

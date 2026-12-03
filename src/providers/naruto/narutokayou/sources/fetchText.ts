@@ -10,3 +10,12 @@ export async function fetchText(url: string): Promise<string> {
   });
   return res.data;
 }
+
+export async function fetchJson(url: string): Promise<unknown> {
+  const res = await httpGet(url, {
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "application/json" },
+    responseType: "json",
+    timeout: 60_000,
+  });
+  return (res as { data?: unknown }).data;
+}

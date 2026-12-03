@@ -1,9 +1,9 @@
 import path from "node:path";
 
 import { DEFAULT_CONTENT_DIR, DEFAULT_UA } from ".";
-import { normalizeContentBase } from "../gameSettings";
 import { httpGet } from "@/lib/http/httpClient";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { manifestUrl } from "./dumpCdnManifest";
 
 /** Live dated epochs observed as ``YYYYMMDD_1700``. */
 export const DATED_EPOCH_SUFFIX = "1700";
@@ -62,15 +62,6 @@ export type ProbeLiveContentDirsResult = {
   probedMiss: number;
 };
 
-function manifestProbeUrl(
-  contentBase: string,
-  bucket: string,
-  locale: string,
-): string {
-  const base = normalizeContentBase(contentBase);
-  return `${base}${bucket}/manifest_${locale}_${bucket}`;
-}
-
 async function defaultHeadStatus(url: string): Promise<number> {
   const res = await httpGet<ArrayBuffer>(url, {
     responseType: "arraybuffer",
@@ -101,7 +92,7 @@ export async function probeLiveContentDirs(
   let probedMiss = 0;
   for (const dir of candidates) {
     if (known.has(dir) || dir === DEFAULT_CONTENT_DIR) continue;
-    const status = await head(manifestProbeUrl(opts.contentBase, dir, locale));
+    const status = await head(manifestUrl(opts.contentBase, dir, locale));
     if (status === 200) probedOk.push(dir);
     else probedMiss += 1;
   }

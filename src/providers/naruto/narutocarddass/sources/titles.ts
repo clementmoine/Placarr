@@ -27,6 +27,7 @@ import {
   narutoNumbersEqual,
   parseNarutoCollector,
   writeNarutoAppearancesFile,
+  checklistIdToNumberForms,
   type NarutoLangAppearances,
 } from "../identity";
 import { isImplausibleNarutoTitle } from "../pipeline";
@@ -41,7 +42,7 @@ import {
   parseMangaNewsChecklistText,
 } from "../parse/catalogues";
 import type { MangaNewsChecklistLine } from "../parse/catalogues";
-import { downloadRaw } from "../scrape/scrapeCards";
+import { canonicalizeCarddassUrl, downloadRaw } from "../scrape/scrapeCards";
 import {
   decodeHtmlEntities as decodeEntities,
   htmlToLine as stripHtml,
@@ -570,23 +571,6 @@ let keys: Set<string> | null = null;
 let inediteKeys: Set<string> | null = null;
 let diskNumbers: string[] | null = null;
 
-/** Formes disque pour un id ledger (`ta221` → ta221 / ta0221 / …). */
-function numberForms(id: string): string[] {
-  const raw = id.trim().toLowerCase();
-  const m = /^(ni|te|ta|cl|pr)(\d+)$/i.exec(raw);
-  if (!m) return raw ? [raw] : [];
-  const type = m[1]!.toLowerCase();
-  const n = Number.parseInt(m[2]!, 10);
-  if (!Number.isFinite(n) || n < 0) return [raw];
-  return [
-    ...new Set([
-      `${type}${n}`,
-      `${type}${String(n).padStart(3, "0")}`,
-      `${type}${String(n).padStart(4, "0")}`,
-    ]),
-  ];
-}
-
 function loadFile(): S6FrPrintedFile {
   return readJsonFile<S6FrPrintedFile>(
     narutoCarddassSourcePath("s6-fr-printed.json"),
@@ -677,7 +661,8 @@ export function narutoS6FrPrintedDiskNumbers(): string[] {
   try {
     for (const raw of ledgerNumbers(loadFile())) {
       if (!raw) continue;
-      for (const form of numberForms(raw)) out.add(form.toLowerCase());
+      for (const form of checklistIdToNumberForms(raw))
+        out.add(form.toLowerCase());
       const disk = narutoDiskCardId(raw);
       if (disk) out.add(disk.toLowerCase());
     }
@@ -721,8 +706,8 @@ export function syncNarutoS6FrPrintedAppearances(packRoot: string): number {
 
   const diskIdOf = (raw: string): string | null =>
     narutoDiskCardId(raw) ??
-    numberForms(raw).find((form) => /^[a-z]+\d{4}/.test(form)) ??
-    numberForms(raw)[0] ??
+    checklistIdToNumberForms(raw).find((form) => /^[a-z]+\d{4}/.test(form)) ??
+    checklistIdToNumberForms(raw)[0] ??
     null;
 
   let changed = 0;
@@ -786,17 +771,6 @@ export type MirrorHit = {
   /** Path under the staging root (posix-ish, lowercased). */
   relPath: string;
 };
-
-export function canonicalizeUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    if (u.port === "80" || u.port === "443") u.port = "";
-    u.hash = "";
-    return u.toString().replace(/\/$/, "").toLowerCase();
-  } catch {
-    return url.toLowerCase();
-  }
-}
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -878,7 +852,7 @@ export function dedupeLatest(rows: readonly CdxRow[]): CdxRow[] {
   const byCanon = new Map<string, CdxRow>();
   for (const row of rows) {
     if (!row.original) continue;
-    const canon = canonicalizeUrl(row.original);
+    const canon = canonicalizeCarddassUrl(row.original);
     const prev = byCanon.get(canon);
     if (!prev || row.timestamp > prev.timestamp) byCanon.set(canon, row);
   }

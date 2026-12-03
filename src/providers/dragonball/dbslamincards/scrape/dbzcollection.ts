@@ -42,7 +42,7 @@ import {
 } from "../parse/dbzcollection";
 import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
 import { foldMarks } from "@/lib/text/fold";
-import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
+import { enabledDbzcSets } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const LEDGER_FILE = "dbzcollection.json";
@@ -104,17 +104,6 @@ function setStagingDir(setCode: string, root?: string): string {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-export function enabledDbzcSets(
-  ledger: DbzcLedger,
-  argv: readonly string[] = [],
-): DbzcSetSpec[] {
-  const filter = parseSeriesFilter(argv);
-  return ledger.sets.filter((s) => {
-    if (!filter) return true;
-    return filter.has(s.setCode.trim().toLowerCase());
-  });
 }
 
 function cardFolder(card: DbzcCard): string {

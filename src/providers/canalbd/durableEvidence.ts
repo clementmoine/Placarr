@@ -2,7 +2,11 @@
  * Canal BD promote/reuse of durable SearchYield (typed recherche hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+  searchUrlMatcher,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "canalbd";
 
@@ -14,35 +18,12 @@ export type CanalbdSearchEvidenceHit = {
   coverUrl?: string;
 };
 
-function isCanalbdSearchHits(
-  value: unknown,
-): value is CanalbdSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.id === "string" &&
-      record.id.trim().length > 0 &&
-      typeof record.title === "string" &&
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      (record.coverUrl === undefined || typeof record.coverUrl === "string")
-    );
-  });
-}
+const isCanalbdSearchHits = searchHitsGuard<CanalbdSearchEvidenceHit>({
+  required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
+  optional: { coverUrl: "string" },
+});
 
-function isCanalbdSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/recherche") &&
-      Boolean(parsed.searchParams.get("q")?.trim())
-    );
-  } catch {
-    return url.includes("/recherche") && url.includes("q=");
-  }
-}
+const isCanalbdSearchUrl = searchUrlMatcher({ path: "/recherche", param: "q" });
 
 const searchEvidence = defineSearchEvidence({
   providerId: PROVIDER_ID,

@@ -2,7 +2,11 @@
  * Geedie promote/reuse of durable SearchYield (typed marketplace hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+  searchUrlMatcher,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "geedie";
 
@@ -13,33 +17,18 @@ export type GeedieSearchEvidenceHit = {
   thumbnailUrl: string;
 };
 
-function isGeedieSearchHits(
-  value: unknown,
-): value is GeedieSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.title === "string" &&
-      typeof record.productUrl === "string" &&
-      record.productUrl.trim().length > 0 &&
-      typeof record.thumbnailUrl === "string"
-    );
-  });
-}
+const isGeedieSearchHits = searchHitsGuard<GeedieSearchEvidenceHit>({
+  required: {
+    title: "string",
+    productUrl: "nonEmptyString",
+    thumbnailUrl: "string",
+  },
+});
 
-function isGeedieSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/marketplace/") &&
-      Boolean(parsed.searchParams.get("search")?.trim())
-    );
-  } catch {
-    return url.includes("/marketplace/") && url.includes("search=");
-  }
-}
+const isGeedieSearchUrl = searchUrlMatcher({
+  path: "/marketplace/",
+  param: "search",
+});
 
 const searchEvidence = defineSearchEvidence({
   providerId: PROVIDER_ID,

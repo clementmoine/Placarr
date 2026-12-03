@@ -28,6 +28,7 @@ import type {
   CatalogueCardRow,
   CataloguePrintedFilter,
 } from "@/lib/admin/catalogueCards";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 type CatalogueCardsResponse = {
   pack: CataloguePackId;
@@ -199,10 +200,7 @@ function formatCardPriceCents(
   fr: boolean,
 ): string | null {
   if (cents == null || !(cents > 0)) return null;
-  return new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", {
-    style: "currency",
-    currency: "EUR",
-  }).format(cents / 100);
+  return formatEuroCents(cents, fr ? "fr-FR" : "en-GB");
 }
 
 /** Signed 30-day move — compact `↑0,25 €` / `↓0,25 €`, null when unknown. */

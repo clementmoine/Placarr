@@ -5,9 +5,9 @@
 import {
   compareNarutoCatalogueRows,
   narutoFaceBandKey,
-  narutoPrintKeySetCode,
   type CatalogueCardRow,
 } from "@/lib/admin/catalogueCards";
+import { narutoPrintKeySetCode } from "./preferredLocaleAxis";
 import { resolvePrintScopedCatalogueFace } from "@/providers/shared/cardCatalogue/resolvePrintScopedFace";
 
 import {

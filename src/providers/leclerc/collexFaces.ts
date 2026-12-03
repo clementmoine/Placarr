@@ -23,7 +23,6 @@ import sharp from "sharp";
 
 import { pickBestCatalogueFace } from "@/core/enrich/media/catalogueFaceRank";
 
-import { httpGet } from "@/lib/http/httpClient";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
@@ -34,6 +33,7 @@ import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import { foldDiacritics } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 
 export const COLLEX_LECLERC_SOURCE_ID = "collex";
 const LANG = "fr";
@@ -121,19 +121,6 @@ export function matchCollexLeclercNumber(
   return hits.length === 1 ? hits[0]!.number : null;
 }
 
-async function defaultFetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      responseType: "text",
-      timeout: 30_000,
-      validateStatus: (s) => s === 200,
-    });
-    return String(res.data);
-  } catch {
-    return null;
-  }
-}
-
 export async function harvestCollexLeclercFaces(
   setCode: string,
   opts: {
@@ -152,7 +139,9 @@ export async function harvestCollexLeclercFaces(
   const collections = opts.collections ?? COLLEX_LECLERC_COLLECTIONS[setCode];
   const staging = opts.stagingDir ?? stagingDirFor(setCode);
   if (!collections?.length || !staging) return null;
-  const fetchHtml = opts.fetchHtml ?? defaultFetchHtml;
+  const fetchHtml =
+    opts.fetchHtml ??
+    ((url: string) => fetchHtmlPage(url, { timeoutMs: 30_000 }));
   const fetchImage =
     opts.fetchImage ??
     ((url: string) =>

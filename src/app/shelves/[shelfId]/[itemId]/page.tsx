@@ -245,6 +245,7 @@ import {
 } from "@/core/enrich/facts/displayFacts";
 import { StoryBodyWithMentions } from "@/components/storytelling/StoryBodyWithMentions";
 import { ProviderLinksBar } from "@/components/ProviderLinksBar";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
 
@@ -2420,10 +2421,7 @@ export default function ItemDetailsPage() {
 
   const formattedCopyValue = useMemo(() => {
     if (copyValue === null) return null;
-    const amount = new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: "EUR",
-    }).format(copyValue.cents / 100);
+    const amount = formatEuroCents(copyValue.cents, locale);
     return copyValue.isEstimate ? `~${amount}` : amount;
   }, [copyValue, locale]);
 

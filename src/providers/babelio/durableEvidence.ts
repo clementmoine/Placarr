@@ -3,7 +3,10 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is dual POST; evidence uses a synthetic `/recherche.php?term=` URL key.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchUrlMatcher,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "babelio";
 
@@ -42,17 +45,10 @@ function isBabelioSearchHits(
   });
 }
 
-function isBabelioSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/recherche.php") &&
-      Boolean(parsed.searchParams.get("term")?.trim())
-    );
-  } catch {
-    return url.includes("/recherche.php") && url.includes("term=");
-  }
-}
+const isBabelioSearchUrl = searchUrlMatcher({
+  path: "/recherche.php",
+  param: "term",
+});
 
 /** Synthetic evidence key for a Babelio dual-search. */
 export function babelioSearchEvidenceUrl(term: string): string {

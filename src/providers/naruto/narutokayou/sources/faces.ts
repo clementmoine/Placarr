@@ -5,7 +5,6 @@
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { httpGet } from "@/lib/http/httpClient";
 import { writeLosslessWebpFile } from "@/lib/media/losslessWebp";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
@@ -25,7 +24,7 @@ import {
 import { KAYOU_TITLE_LANG, NARUTO_KAYOU_PACK_ID } from "../pack";
 import { kayouPrintKey } from "../printKey";
 import type { KayouOfficialCatalog } from "./crawl";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 
 // ─── kayouOfficialFaces ───
 
@@ -177,19 +176,11 @@ async function downloadImage(
   url: string,
   referer: string,
 ): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 500) return null;
-    return Buffer.from(data);
-  } catch {
-    return null;
-  }
+  return downloadCardFaceBytes(url, {
+    referer,
+    minBytes: 500,
+    timeoutMs: 40_000,
+  });
 }
 
 /**

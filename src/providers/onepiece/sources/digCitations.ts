@@ -5,7 +5,10 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
+import {
+  firstPublicCitationUrl,
+  sanitizePublicCitationUrl,
+} from "@/core/enrich/citations/publicCitationUrl";
 import type { LocalPrintSearchRow } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import type { MetadataFact } from "@/types/metadataProvider";
 
@@ -102,13 +105,6 @@ function slugMatchesStarterCode(slug: string, code: string): boolean {
   if (key.includes(`japanese-starter-deck-${c}-`)) return true;
   if (key.includes(`starter-deck-${c}-`)) return true;
   return false;
-}
-
-/** First http(s) URL embedded in a products-contents `source` field. */
-function firstHttpUrl(raw: string | undefined): string | null {
-  if (!raw) return null;
-  const match = raw.match(/https?:\/\/[^\s)\]>"']+/i);
-  return match?.[0] ? sanitizePublicCitationUrl(match[0]) : null;
 }
 
 function collectDigProofUrls(digs: DigFile[]): Map<string, string> {
@@ -225,7 +221,7 @@ function ensureMaps(): {
   // ST29+ digs (and JA twins): bridge dig URLs → products-contents SKUs.
   const products = loadProductsContents();
   for (const [slug, sku] of Object.entries(products?.skus ?? {})) {
-    const skuUrl = firstHttpUrl(sku.source);
+    const skuUrl = firstPublicCitationUrl(sku.source);
     if (!skuUrl) continue;
     const hit = digUrlForSkuSource(skuUrl, digUrls);
     if (!hit) continue;

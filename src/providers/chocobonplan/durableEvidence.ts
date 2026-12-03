@@ -3,7 +3,10 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Algolia is POST; evidence uses a synthetic `/search?q=` URL key.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "chocobonplan";
 
@@ -15,23 +18,16 @@ export type ChocoBonPlanSearchEvidenceHit = {
   objectID: string;
 };
 
-function isChocoBonPlanSearchHits(
-  value: unknown,
-): value is ChocoBonPlanSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.title === "string" &&
-      record.title.trim().length > 0 &&
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      typeof record.image === "string" &&
-      typeof record.objectID === "string"
-    );
-  });
-}
+const isChocoBonPlanSearchHits = searchHitsGuard<ChocoBonPlanSearchEvidenceHit>(
+  {
+    required: {
+      title: "nonEmptyString",
+      url: "nonEmptyString",
+      image: "string",
+      objectID: "string",
+    },
+  },
+);
 
 function isChocoBonPlanSearchUrl(url: string): boolean {
   try {

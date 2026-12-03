@@ -21,7 +21,6 @@ import {
   narutoS6FrInediteNumbers,
   resetNarutoS6FrPrintedCache,
   syncNarutoS6FrPrintedAppearances,
-  canonicalizeUrl,
   stagingRelFromUrl,
 } from "./titles";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
@@ -471,14 +470,6 @@ const ledger = readNarutoCarddassSyncedSource("s6-fr-printed.json");
           { stripPathPrefix: "/naruto/" },
         ),
       ).toBeNull();
-    });
-  });
-
-  describe("canonicalizeUrl", () => {
-    it("drops default ports and hash", () => {
-      expect(canonicalizeUrl("http://www.carddas.com:80/naruto/#x")).toBe(
-        "http://www.carddas.com/naruto",
-      );
     });
   });
 }

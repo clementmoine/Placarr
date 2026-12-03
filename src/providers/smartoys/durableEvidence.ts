@@ -2,7 +2,10 @@
  * Smartoys promote/reuse of durable SearchYield (typed search hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "smartoys";
 
@@ -12,20 +15,9 @@ export type SmartoysSearchEvidenceHit = {
   title: string;
 };
 
-function isSmartoysSearchHits(
-  value: unknown,
-): value is SmartoysSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      typeof record.title === "string"
-    );
-  });
-}
+const isSmartoysSearchHits = searchHitsGuard<SmartoysSearchEvidenceHit>({
+  required: { url: "nonEmptyString", title: "string" },
+});
 
 function isSmartoysSearchUrl(url: string): boolean {
   return (

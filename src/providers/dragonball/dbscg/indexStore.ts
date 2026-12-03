@@ -3,13 +3,7 @@
  * Bandai SAMPLE URLs stay in `print_assets` per locale; local faces are
  * `cards/{set}/{fr|en}/{card}/art.webp` when the faces / arena steps have run.
  */
-import {
-  existsSync,
-  mkdirSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
@@ -37,7 +31,10 @@ import { dataRoot } from "@/lib/runtimeData";
 import { resolveDbsArtFilenameSync, type DbsFaceRole } from "./disk/faceChoice";
 import { DBS_CG_GAME } from "./identity";
 import { printCardFolder } from "@/core/identify/printKey";
-import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
+import {
+  createSqliteIndexHandle,
+  sqliteTableColumns,
+} from "@/providers/shared/sqliteIndexHandle";
 
 /** Bumped when `print_assets` moved `image_url`/`back_url` → `art`/`back`. */
 export const DBS_CG_SCHEMA_VERSION = "2";
@@ -90,25 +87,26 @@ function assetBack(row: DbsAssetRow): string | null {
   }).back;
 }
 
-let activeDb: DatabaseSync | null = null;
-let activePath: string | null = null;
-let activeMtimeMs: number | null = null;
-
 export function dbsCgDbPath(): string {
   const override = process.env.PLACARR_DBSCG_DB?.trim();
   if (override) return path.resolve(override);
   return path.join(dataRoot(), DBS_CG_PACK_ID, "catalog.sqlite");
 }
 
+const index = createSqliteIndexHandle({
+  file: dbsCgDbPath,
+  label: "DBS CG",
+  readOnly: true,
+  reopen: "mtime",
+  configure: ensureSqliteFold,
+});
+
 export function resetDbsCgDbCache(): void {
-  try {
-    activeDb?.close();
-  } catch {
-    /* ignore */
-  }
-  activeDb = null;
-  activePath = null;
-  activeMtimeMs = null;
+  index.close();
+}
+
+export function ensureDbsCgIndex(): DatabaseSync | null {
+  return index.open();
 }
 
 function createSchema(db: DatabaseSync): void {
@@ -308,40 +306,6 @@ export function writeDbsCgIndex(input: {
   }
   resetDbsCgDbCache();
   return { dbPath, printCount: input.prints.length };
-}
-
-export function ensureDbsCgIndex(): DatabaseSync | null {
-  const dbPath = dbsCgDbPath();
-  if (!existsSync(dbPath)) {
-    resetDbsCgDbCache();
-    return null;
-  }
-  let mtimeMs = 0;
-  try {
-    mtimeMs = statSync(dbPath).mtimeMs;
-  } catch {
-    resetDbsCgDbCache();
-    return null;
-  }
-  if (
-    activeDb &&
-    activePath === dbPath &&
-    activeMtimeMs != null &&
-    activeMtimeMs === mtimeMs
-  ) {
-    ensureSqliteFold(activeDb);
-    return activeDb;
-  }
-  resetDbsCgDbCache();
-  try {
-    activeDb = new DatabaseSync(dbPath, { readOnly: true });
-    ensureSqliteFold(activeDb);
-    activePath = dbPath;
-    activeMtimeMs = mtimeMs;
-    return activeDb;
-  } catch {
-    return null;
-  }
 }
 
 /** Locales this pack files faces for. Each has its own sources. */

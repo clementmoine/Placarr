@@ -23,7 +23,7 @@ import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrint
  * les listes officielles moissonnées s'arrêtent au 第四幕. La moitié des cartes
  * manque donc encore, et c'est le scellé qui l'a révélé — pas le catalogue.
  */
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -37,6 +37,7 @@ import {
   ensureSqliteFold,
   foldedLikePattern,
 } from "@/providers/shared/sqliteFold";
+import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 
 export const NARUTO_SHIPPUDEN_PACK_ID = "naruto/shippuden";
 
@@ -73,19 +74,16 @@ export function narutoShippudenDbPath(): string {
   return path.join(dataRoot(), "naruto", "shippuden", "catalog.sqlite");
 }
 
-let activeDb: DatabaseSync | null = null;
-let activePath: string | null = null;
-let activeMtimeMs: number | null = null;
+const index = createSqliteIndexHandle({
+  file: narutoShippudenDbPath,
+  label: "Naruto Shippuden",
+  readOnly: true,
+  reopen: "mtime",
+  configure: ensureSqliteFold,
+});
 
 export function resetNarutoShippudenIndexCache(): void {
-  try {
-    activeDb?.close();
-  } catch {
-    /* déjà fermée */
-  }
-  activeDb = null;
-  activePath = null;
-  activeMtimeMs = null;
+  index.close();
 }
 
 export function createNarutoShippudenSchema(db: DatabaseSync): void {
@@ -130,34 +128,7 @@ export function createNarutoShippudenSchema(db: DatabaseSync): void {
 }
 
 export function ensureNarutoShippudenIndex(): DatabaseSync | null {
-  const dbPath = narutoShippudenDbPath();
-  if (!existsSync(dbPath)) {
-    resetNarutoShippudenIndexCache();
-    return null;
-  }
-  let mtimeMs = 0;
-  try {
-    mtimeMs = statSync(dbPath).mtimeMs;
-  } catch {
-    resetNarutoShippudenIndexCache();
-    return null;
-  }
-  if (
-    activeDb &&
-    activePath === dbPath &&
-    activeMtimeMs != null &&
-    activeMtimeMs === mtimeMs
-  ) {
-    ensureSqliteFold(activeDb);
-    return activeDb;
-  }
-  resetNarutoShippudenIndexCache();
-  const db = new DatabaseSync(dbPath, { readOnly: true });
-  ensureSqliteFold(db);
-  activeDb = db;
-  activePath = dbPath;
-  activeMtimeMs = mtimeMs;
-  return db;
+  return index.open();
 }
 
 export function openNarutoShippudenDbForWrite(): DatabaseSync {

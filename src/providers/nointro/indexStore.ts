@@ -25,6 +25,7 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 
 import { fileExists } from "@/lib/fs/fileExists";
+import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { searchableText } from "@/lib/text/fold";
 import { nointroCacheDir as cacheDir } from "./paths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
@@ -51,14 +52,17 @@ export type NoIntroChecksumQuery = {
   sha1?: string | null;
 };
 
-let memoryDb: DatabaseSync | null = null;
-let activeDbConnection: DatabaseSync | null = null;
-
 function indexPath(): string {
   const customPath = process.env.NOINTRO_INDEX_PATH?.trim();
   if (customPath) return customPath;
   return path.join(cacheDir(), "nointro.sqlite");
 }
+
+const index = createSqliteIndexHandle({
+  file: indexPath,
+  schemaVersion: NOINTRO_INDEX_SCHEMA_VERSION,
+  label: "No-Intro",
+});
 
 export function getNoIntroIndexPath(): string {
   return indexPath();
@@ -151,17 +155,6 @@ function rebuildGamesFts(db: DatabaseSync): void {
       ftsNormalizeNoIntroText(row.name),
       ftsNormalizeNoIntroText(row.description || ""),
     );
-  }
-}
-
-function isIndexSchemaCurrent(db: DatabaseSync): boolean {
-  try {
-    const row = db
-      .prepare("SELECT value FROM index_meta WHERE key = 'schema_version'")
-      .get() as { value?: string } | undefined;
-    return row?.value === NOINTRO_INDEX_SCHEMA_VERSION;
-  } catch {
-    return false;
   }
 }
 
@@ -394,21 +387,6 @@ async function resolveLibretroDatRoot(
   return { datPath: libretroDatDir(), packChanged: null, cloneListFiles };
 }
 
-async function openExistingNoIntroIndex(): Promise<DatabaseSync | null> {
-  if (memoryDb) return memoryDb;
-  if (activeDbConnection) return activeDbConnection;
-  const file = indexPath();
-  if (!(await fileExists(file))) return null;
-  try {
-    const db = new DatabaseSync(file);
-    if (!isIndexSchemaCurrent(db)) return null;
-    activeDbConnection = db;
-    return db;
-  } catch {
-    return null;
-  }
-}
-
 /** Prebuild SQLite from local DAT file(s), optionally syncing a pack first. */
 export async function buildNoIntroIndex(
   options?: NoIntroIndexBuildOptions,
@@ -437,7 +415,7 @@ export async function buildNoIntroIndex(
   const schemaMatches = prior?.schemaVersion === NOINTRO_INDEX_SCHEMA_VERSION;
 
   if (!options?.force && packUnchanged && datsUnchanged && schemaMatches) {
-    const existing = await openExistingNoIntroIndex();
+    const existing = index.open();
     if (existing) {
       console.info(
         "[No-Intro] DAT pack / files unchanged — skipping index rebuild",
@@ -448,15 +426,8 @@ export async function buildNoIntroIndex(
 
   const file = indexPath();
   await fs.mkdir(path.dirname(file), { recursive: true });
+  index.close();
   try {
-    if (activeDbConnection) {
-      try {
-        activeDbConnection.close();
-      } catch {
-        /* ignore */
-      }
-      activeDbConnection = null;
-    }
     if (await fileExists(file)) {
       unlinkSqliteSidecars(file);
       await fs.unlink(file);
@@ -510,7 +481,8 @@ export async function buildNoIntroIndex(
     console.info(
       `[No-Intro] SQLite index ready (${totalGames} games, ${totalRoms} roms from ${files.length} DAT(s))`,
     );
-    activeDbConnection = db;
+    db.close();
+    const live = index.adopt(file);
     writeBuildMeta({
       version: 1,
       schemaVersion: NOINTRO_INDEX_SCHEMA_VERSION,
@@ -518,7 +490,7 @@ export async function buildNoIntroIndex(
       ...(resolved.packMeta ? { pack: resolved.packMeta } : {}),
       builtAt: new Date().toISOString(),
     });
-    return db;
+    return live;
   } catch (error) {
     console.error("[No-Intro] Failed to build SQLite index", error);
     return null;
@@ -527,32 +499,13 @@ export async function buildNoIntroIndex(
 
 /** Open existing index only — no build / download at scan. */
 export async function ensureNoIntroIndex(): Promise<DatabaseSync | null> {
-  if (memoryDb) return memoryDb;
-  if (activeDbConnection) return activeDbConnection;
-
-  const file = indexPath();
-  if (!(await fileExists(file))) {
+  const db = index.open();
+  if (!db && !(await fileExists(indexPath()))) {
     console.info(
       "[No-Intro] Index unavailable — sync No-Intro from admin Local indexes",
     );
-    return null;
   }
-
-  try {
-    const db = new DatabaseSync(file);
-    if (!isIndexSchemaCurrent(db)) {
-      console.info(
-        `[No-Intro] Index schema outdated — rebuild from admin Local indexes (v${NOINTRO_INDEX_SCHEMA_VERSION})`,
-      );
-      db.close();
-      return null;
-    }
-    activeDbConnection = db;
-    return activeDbConnection;
-  } catch (error) {
-    console.warn("[No-Intro] Failed to open SQLite database", error);
-    return null;
-  }
+  return db;
 }
 
 function loadRomsForGame(db: DatabaseSync, gameId: number): NoIntroDatRom[] {
@@ -746,8 +699,7 @@ export function searchNoIntroGamesByTitle(
 }
 
 export function __resetNoIntroIndexForTests(): void {
-  memoryDb = null;
-  activeDbConnection = null;
+  index.useMemory(null);
 }
 
 /** In-memory index from DAT XML for unit tests. */
@@ -755,9 +707,10 @@ export function __setNoIntroIndexFromXmlForTests(
   xml: string,
   cloneListJson?: string,
 ): DatabaseSync {
-  memoryDb = new DatabaseSync(":memory:");
+  const memoryDb = new DatabaseSync(":memory:");
   loadNoIntroDatIntoDb(memoryDb, xml);
   if (cloneListJson) applyRetoolCloneListToDb(memoryDb, cloneListJson);
+  index.useMemory(memoryDb);
   return memoryDb;
 }
 

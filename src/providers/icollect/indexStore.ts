@@ -1,4 +1,3 @@
-import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -7,7 +6,10 @@ import { mergeICollectCatalogMetadata } from "./mergeCatalog";
 
 import { packCacheDir } from "@/lib/packPaths";
 import { barcodeMatchKey } from "@/core/identify/normalize";
-import { readSqliteSchemaVersion } from "@/providers/shared/sqliteIndexHandle";
+import {
+  createSqliteIndexHandle,
+  readSqliteSchemaVersion,
+} from "@/providers/shared/sqliteIndexHandle";
 export const DEFAULT_PAGE_CATALOG_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const ICOLLECT_INDEX_SCHEMA_VERSION = "2";
@@ -33,9 +35,6 @@ export type ICollectIngestStats = {
   barcodeUpserts: number;
   catalogUpserts: number;
 };
-
-let activeDb: DatabaseSync | null = null;
-let indexInitPromise: Promise<DatabaseSync | null> | null = null;
 
 function cacheDir(): string {
   return packCacheDir("icollect", "ICOLLECT_CACHE_DIR");
@@ -205,37 +204,19 @@ function configureIndexDatabase(db: DatabaseSync): void {
   db.exec("PRAGMA busy_timeout = 5000");
 }
 
-function openDatabase(filePath: string): DatabaseSync {
-  const db = new DatabaseSync(filePath);
-  configureIndexDatabase(db);
-  if (!isIndexSchemaCurrent(db)) {
-    migrateIndexSchema(db);
-  }
-  return db;
-}
+/** Index d'écriture au fil des scans : créé s'il manque, migré en place. */
+const index = createSqliteIndexHandle({
+  file: icollectIndexPath,
+  label: "iCollect",
+  create: createIndexSchema,
+  configure: (db) => {
+    configureIndexDatabase(db);
+    if (!isIndexSchemaCurrent(db)) migrateIndexSchema(db);
+  },
+});
 
 export async function ensureICollectIndex(): Promise<DatabaseSync | null> {
-  if (activeDb) return activeDb;
-  if (indexInitPromise) return indexInitPromise;
-
-  indexInitPromise = (async () => {
-    await fs.mkdir(cacheDir(), { recursive: true });
-    const filePath = icollectIndexPath();
-    if (!existsSync(filePath)) {
-      const db = new DatabaseSync(filePath);
-      configureIndexDatabase(db);
-      createIndexSchema(db);
-      activeDb = db;
-      return db;
-    }
-
-    activeDb = openDatabase(filePath);
-    return activeDb;
-  })().finally(() => {
-    indexInitPromise = null;
-  });
-
-  return indexInitPromise;
+  return index.open();
 }
 
 export function lookupICollectItemUrlByBarcodeKey(
@@ -545,7 +526,5 @@ export async function ingestICollectSitemapXml(
 }
 
 export function resetICollectIndexForTests(): void {
-  activeDb?.close();
-  activeDb = null;
-  indexInitPromise = null;
+  index.close();
 }

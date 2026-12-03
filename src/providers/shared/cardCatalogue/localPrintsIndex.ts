@@ -32,6 +32,7 @@ import {
 import { printCardFolder } from "@/core/identify/printKey";
 import {
   addMissingSqliteColumns,
+  createSqliteIndexHandle,
   sqliteTableColumns,
 } from "@/providers/shared/sqliteIndexHandle";
 
@@ -343,48 +344,37 @@ export function clearLocalPrintsIndexSingletons(packId?: string): void {
 }
 
 export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
-  let activeDb: DatabaseSync | null = null;
-  let activePath: string | null = null;
-
   const dbPath = () => packCatalogDb(packId);
 
+  const index = createSqliteIndexHandle({
+    file: dbPath,
+    label: packId,
+    readOnly: true,
+    reopen: "path",
+    // Writable pass first: older pack DBs may lack `category` and SELECT would fail.
+    prepare: (file) => {
+      try {
+        const writable = new DatabaseSync(file);
+        try {
+          migrateLocalPrintsSchema(writable);
+        } finally {
+          writable.close();
+        }
+      } catch {
+        // Unreadable / locked — read-only open may still work on a fresh schema.
+      }
+    },
+    configure: ensureSqliteFold,
+  });
+
   const resetCache = () => {
-    try {
-      activeDb?.close();
-    } catch {
-      /* déjà fermée */
-    }
-    activeDb = null;
-    activePath = null;
+    index.close();
     for (const key of [...browseTotalCache.keys()]) {
       if (key.startsWith(`${packId}\0`)) browseTotalCache.delete(key);
     }
   };
 
-  const ensure = (): DatabaseSync | null => {
-    const file = dbPath();
-    if (!existsSync(file)) return null;
-    if (activeDb && activePath === file) {
-      ensureSqliteFold(activeDb);
-      return activeDb;
-    }
-    // Writable pass first: older pack DBs may lack `category` and SELECT would fail.
-    try {
-      const writable = new DatabaseSync(file);
-      try {
-        migrateLocalPrintsSchema(writable);
-      } finally {
-        writable.close();
-      }
-    } catch {
-      // Unreadable / locked — read-only open may still work on a fresh schema.
-    }
-    const db = new DatabaseSync(file, { readOnly: true });
-    ensureSqliteFold(db);
-    activeDb = db;
-    activePath = file;
-    return db;
-  };
+  const ensure = (): DatabaseSync | null => index.open();
 
   const openForWrite = (): DatabaseSync => {
     const file = dbPath();

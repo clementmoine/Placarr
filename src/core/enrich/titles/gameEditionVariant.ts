@@ -2,6 +2,7 @@
  * Strip trailing game edition qualifiers for base-title fallback lookups.
  */
 import { createGameEditionMatcher } from "@/core/identify/listingTerms";
+import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
 /**
  * Edition/reprint qualifiers that describe a *variant* of a game rather than a
@@ -49,4 +50,23 @@ export function extractBaseTitleVariant(requestedName: string): string | null {
 
 export function isGameEditionVariant(requestedName: string): boolean {
   return extractBaseTitleVariant(requestedName) !== null;
+}
+
+/**
+ * Noms acceptés à l'alignement : la requête, les titres demandés et le titre
+ * de base de chacun (« … Édition Collector » → « … »), sans doublon.
+ */
+export function alignmentNamesWithBaseTitles(
+  query: string,
+  alignmentQueries: readonly string[] = [],
+  limit = 6,
+): string[] {
+  const names = uniqueSearchQueries([query, ...alignmentQueries], limit);
+  return uniqueSearchQueries(
+    names.flatMap((name) => {
+      const base = extractBaseTitleVariant(name);
+      return base ? [name, base] : [name];
+    }),
+    limit,
+  );
 }

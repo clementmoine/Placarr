@@ -4,7 +4,6 @@ import {
   parsePlayInCardHits,
   parsePlayInCardOffersFromText,
   parsePlayInCardPageHtml,
-  parsePlayInEuroCents,
   playInCardMatchesPrintKey,
   playInCardSearchUrl,
   resolvePlayInSetCode,
@@ -18,14 +17,6 @@ describe("playInCardSearchUrl", () => {
     expect(playInCardSearchUrl("Ariel Sur des jambes humaines")).toContain(
       "family=18",
     );
-  });
-});
-
-describe("parsePlayInEuroCents", () => {
-  it("parses FR retail amounts", () => {
-    expect(parsePlayInEuroCents("0,25")).toBe(25);
-    expect(parsePlayInEuroCents("1 600,00")).toBe(160_000);
-    expect(parsePlayInEuroCents("1\u202f600,00 €")).toBe(160_000);
   });
 });
 

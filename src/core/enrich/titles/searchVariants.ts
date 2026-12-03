@@ -9,10 +9,7 @@ import {
 import { isBundleTitle, splitBundleTitle } from "@/core/enrich/bundleTitle";
 import { stripLegalMarkSymbols } from "@/core/enrich/search/query";
 import { foldDiacritics } from "@/lib/text/fold";
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+import { escapeRegExp } from "@/lib/text/regex";
 
 /** FR/EN edition label swaps from shared edition definitions (provider search retries). */
 export function buildEditionPhraseEquivalentVariants(title: string): string[] {

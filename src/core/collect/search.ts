@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/browser";
 import { normalizeForTokens } from "@/core/enrich/titles/normalize";
 import { stripVolumeMarkersKeepingNumber } from "@/core/enrich/titles/volumeNumber";
 import { cleanCode } from "@/core/identify/query";
+import { aliasValuesFromFacts } from "@/core/enrich/factsJson";
 
 const MIN_AND_TOKEN_LENGTH = 2;
 
@@ -265,7 +266,7 @@ export function itemSearchHaystacks(item: {
   if (typeof facts === "string") {
     haystacks.push(facts);
   } else {
-    haystacks.push(...aliasValuesFromFactsForSearch(facts));
+    haystacks.push(...aliasValuesFromFacts(facts));
   }
 
   for (const author of item.metadata?.authors || []) {
@@ -276,17 +277,4 @@ export function itemSearchHaystacks(item: {
     (value): value is string =>
       typeof value === "string" && value.trim().length > 0,
   );
-}
-
-function aliasValuesFromFactsForSearch(
-  facts: Array<{ kind?: string; value?: string | null }> | null | undefined,
-): string[] {
-  if (!facts?.length) return [];
-  return facts.flatMap((fact) => {
-    if (fact.kind !== "aliases" || !fact.value?.trim()) return [];
-    return fact.value
-      .split(/[·•|/]/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-  });
 }

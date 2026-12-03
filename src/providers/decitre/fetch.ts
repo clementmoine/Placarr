@@ -23,6 +23,7 @@ import {
   readDecitreSearchEvidence,
 } from "./durableEvidence";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { escapeRegExp } from "@/lib/text/regex";
 
 const DECITRE_BASE_URL = "https://www.decitre.fr";
 const DECITRE_HEADERS = { ...BROWSER_HTML_HEADERS };
@@ -62,7 +63,7 @@ export function decitreAttributeValue(
   html: string,
   label: string,
 ): string | undefined {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(label);
   const match = html.match(
     new RegExp(
       `caption\\s+title[^>]*>\\s*${escaped}\\s*<\\/span>\\s*<span[^>]*>\\s*([^<]+)`,

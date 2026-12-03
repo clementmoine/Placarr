@@ -22,6 +22,7 @@ import {
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { escapeRegExp } from "@/lib/text/regex";
 
 const BDFUGUE_BASE_URL = "https://www.bdfugue.com";
 const BDFUGUE_HEADERS = { ...BROWSER_HTML_HEADERS };
@@ -95,7 +96,7 @@ export function bdfugueAttributeValue(
   html: string,
   label: string,
 ): string | undefined {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(label);
   const match = html.match(
     new RegExp(
       `${escaped}\\s*:?\\s*</div>\\s*<div[^>]*product-attribute-value[^>]*>\\s*([^<]+)`,

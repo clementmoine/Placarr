@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Algolia is POST; evidence uses a synthetic `/search?q=` URL key.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "chocobonplan";
 
@@ -58,43 +53,14 @@ export function chocoBonPlanSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isChocoBonPlanSearchUrl,
+  isYield: isChocoBonPlanSearchHits,
+});
+
 /** Fresh SearchYield hits for a synthetic `/search?q=` URL, or null. */
-export async function readChocoBonPlanSearchEvidence(
-  searchUrl: string,
-): Promise<ChocoBonPlanSearchEvidenceHit[] | null> {
-  try {
-    if (!isChocoBonPlanSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isChocoBonPlanSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn(
-      "[ChocoBonPlan] Failed to read durable search evidence:",
-      error,
-    );
-    return null;
-  }
-}
+export const readChocoBonPlanSearchEvidence = searchEvidence.read;
 
 /** Persist typed deal hits so worker can skip repeating the same Algolia POST. */
-export async function promoteChocoBonPlanSearchEvidence(
-  searchUrl: string,
-  hits: ChocoBonPlanSearchEvidenceHit[],
-): Promise<void> {
-  if (!isChocoBonPlanSearchUrl(searchUrl)) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn(
-      "[ChocoBonPlan] Failed to promote durable search evidence:",
-      error,
-    );
-  }
-}
+export const promoteChocoBonPlanSearchEvidence = searchEvidence.promote;

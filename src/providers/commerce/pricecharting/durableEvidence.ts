@@ -6,9 +6,8 @@ import {
   getFreshProviderEvidence,
   putProviderEvidence,
   PROVIDER_EVIDENCE_DETAIL_KIND,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
 } from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 import type { PriceChartingPrices } from "@/core/identify/lookup/providerTypes";
 
 const PROVIDER_ID = "pricecharting";
@@ -88,43 +87,14 @@ export async function promotePriceChartingPriceEvidence(
   }
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: (url) => url.includes("search-products"),
+  isYield: isPriceChartingSearchRows,
+});
+
 /** Fresh SearchYield rows for a `search-products` URL, or null. */
-export async function readPriceChartingSearchEvidence(
-  searchUrl: string,
-): Promise<PriceChartingSearchRow[] | null> {
-  try {
-    if (!searchUrl.includes("search-products")) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isPriceChartingSearchRows(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn(
-      "[PriceCharting] Failed to read durable search evidence:",
-      error,
-    );
-    return null;
-  }
-}
+export const readPriceChartingSearchEvidence = searchEvidence.read;
 
 /** Persist typed search rows so worker can skip repeating the same search GET. */
-export async function promotePriceChartingSearchEvidence(
-  searchUrl: string,
-  rows: PriceChartingSearchRow[],
-): Promise<void> {
-  if (!searchUrl.includes("search-products")) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: rows,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn(
-      "[PriceCharting] Failed to promote durable search evidence:",
-      error,
-    );
-  }
-}
+export const promotePriceChartingSearchEvidence = searchEvidence.promote;

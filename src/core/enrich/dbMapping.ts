@@ -7,6 +7,7 @@ import {
   Type,
 } from "@/generated/prisma/browser";
 
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { type AttachmentImageMetrics } from "@/core/enrich/media/attachmentDisplayScore";
 import { withProviderAttachmentTraits } from "@/core/catalog/sourceTraits";
 import { dedupeFacts, normalizeMetadataFacts } from "@/core/enrich/facts";
@@ -141,17 +142,10 @@ export function formatMetadataFromStorage(
     }
   }
 
-  let facts: MetadataFact[] = [];
-  if (metadata.facts) {
-    try {
-      const parsed = JSON.parse(metadata.facts);
-      facts = Array.isArray(parsed)
-        ? normalizeMetadataFacts(applyConsensus(parsed))
-        : [];
-    } catch (e) {
-      console.error("Failed to parse facts from storage:", e);
-    }
-  }
+  const storedFacts = parseMetadataFactsJson(metadata.facts);
+  const facts: MetadataFact[] = storedFacts.length
+    ? normalizeMetadataFacts(applyConsensus(storedFacts))
+    : [];
 
   return {
     title: metadata.title || undefined,

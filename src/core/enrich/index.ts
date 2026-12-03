@@ -42,7 +42,7 @@ import {
   romChecksumsFromIdentifierFacts,
 } from "@/core/enrich/romChecksums";
 import type { RomChecksums } from "@/types/providerModule";
-import { parseMetadataFactsJson } from "@/core/enrich/metadataFactsMerge";
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { prisma } from "@/lib/db/prisma";
 import type { Item, Type } from "@/generated/prisma/browser";
 import type { MetadataResult } from "@/types/metadataProvider";

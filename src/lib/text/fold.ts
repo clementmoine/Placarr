@@ -28,6 +28,20 @@ export function foldMarks(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "");
 }
 
+/**
+ * Clé de comparaison d'un titre : formes de compatibilité dépliées (pleine
+ * chasse → ASCII), toutes les marques retirées (accents, dakuten),
+ * minuscules, tout ce qui n'est ni lettre ni chiffre → un espace.
+ */
+export function textMatchKey(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
 export function titleComparisonKey(value: string): string {
   return foldDiacritics(value)
     .toLowerCase()

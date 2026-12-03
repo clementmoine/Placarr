@@ -23,6 +23,8 @@ import {
   promoteFuretSearchEvidence,
   readFuretSearchEvidence,
 } from "./durableEvidence";
+import { escapeRegExp } from "@/lib/text/regex";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const FURET_BASE_URL = "https://www.furet.com";
 const FURET_HEADERS = { ...BROWSER_HTML_HEADERS };
@@ -53,22 +55,11 @@ export function furetSearchUrl(query: string): string {
   return `${FURET_BASE_URL}/rechercher/result?${params.toString()}`;
 }
 
-function parseEuroCents(value?: string | number | null): number | undefined {
-  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
-    return Math.round(value * 100);
-  }
-  const match = String(value || "").match(/([0-9]+(?:[.,][0-9]{1,2})?)/);
-  if (!match) return undefined;
-  const amount = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
-  return Math.round(amount * 100);
-}
-
 export function furetAttributeValue(
   html: string,
   label: string,
 ): string | undefined {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(label);
   const match = html.match(
     new RegExp(
       `caption\\s+title[^>]*>\\s*${escaped}\\s*<\\/span>\\s*<span[^>]*>\\s*([^<]+)`,
@@ -174,8 +165,8 @@ export function parseFuretProductPage(
       ? (schema.offers as { price?: unknown })
       : undefined;
   const priceCents =
-    parseEuroCents(offer?.price as string | number | null | undefined) ||
-    parseEuroCents(html.match(/(\d+[.,]\d{2})\s*€/)?.[1]);
+    parseEuroPriceCents(offer?.price as string | number | null | undefined) ||
+    parseEuroPriceCents(html.match(/(\d+[.,]\d{2})\s*€/)?.[1]);
 
   return {
     title,

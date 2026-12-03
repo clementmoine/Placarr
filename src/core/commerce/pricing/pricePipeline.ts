@@ -515,7 +515,9 @@ export function priceSourcesFromOffers(
   );
 }
 
-export function serializePriceOffers(offers: PriceObservation[]) {
+export function serializePriceOffers(
+  offers: PriceObservation[],
+): SerializedPriceObservation[] {
   return offers.map((offer) => ({
     source: offer.source,
     productName: offer.productName ?? null,

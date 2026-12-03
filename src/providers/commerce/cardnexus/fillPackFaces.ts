@@ -16,6 +16,7 @@ import { packCardsDir, packCatalogDb } from "@/lib/packPaths";
 import { cardnexusApiKey } from "./client";
 import { fillCardnexusFaces, type CardnexusFaceFillReport } from "./fillFaces";
 import { cardnexusGameIdForPrintGame } from "./games";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
 
 export type CardnexusPackFillReport = CardnexusFaceFillReport & {
   packId: string;
@@ -92,17 +93,6 @@ function hasAnyArt(cardDir: string): boolean {
   }
 }
 
-function tableColumns(db: DatabaseSync, table: string): Set<string> {
-  try {
-    const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{
-      name: string;
-    }>;
-    return new Set(rows.map((r) => r.name));
-  } catch {
-    return new Set();
-  }
-}
-
 /** Lorcana uses `promo_grouping`; local TCG line uses `grouping`. */
 function groupingSelectSql(printCols: ReadonlySet<string>): string {
   if (printCols.has("grouping")) return "p.grouping AS grouping";
@@ -130,9 +120,9 @@ export function listCardnexusPackGapTargets(opts: {
   const setIds = (opts.setIds ?? []).map((s) => s.trim().toLowerCase());
   const db = new DatabaseSync(dbPath, { readOnly: true });
   try {
-    const printCols = tableColumns(db, "prints");
-    const titleCols = tableColumns(db, "print_titles");
-    const assetCols = tableColumns(db, "print_assets");
+    const printCols = sqliteTableColumns(db, "prints");
+    const titleCols = sqliteTableColumns(db, "print_titles");
+    const assetCols = sqliteTableColumns(db, "print_assets");
     if (!printCols.has("print_key") || !titleCols.has("print_key")) return [];
     if (!assetCols.has("art")) return [];
 
@@ -222,7 +212,7 @@ function upsertPackArtBasenames(
   if (!existsSync(dbPath) || rows.length === 0) return 0;
   const db = new DatabaseSync(dbPath);
   try {
-    const cols = tableColumns(db, "print_assets");
+    const cols = sqliteTableColumns(db, "print_assets");
     if (!cols.has("art") || !cols.has("print_key") || !cols.has("lang")) {
       return 0;
     }

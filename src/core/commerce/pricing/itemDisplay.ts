@@ -31,6 +31,7 @@ import { repairProviderExternalLinksForItem } from "@/core/enrich/persistProvide
 import { aliasBelongsInPriceLookup } from "@/core/identify/titleUtils";
 import { prisma } from "@/lib/db/prisma";
 import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 export type ItemPricesContext = {
   id: string;
@@ -781,16 +782,6 @@ export async function summarizeListItemPrices(
   return priceByItemId;
 }
 
-// ── coalesced from src/core/commerce/pricing/metadataPriceFallback.ts ──
-function parseEuroCents(value?: string | null): number | null {
-  if (!value?.trim()) return null;
-  const match = value.match(/([0-9]+(?:[.,][0-9]{1,2})?)/);
-  if (!match) return null;
-  const amount = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return Math.round(amount * 100);
-}
-
 function factConditionBucket(fact: MetadataFact): "new" | "used" | null {
   if (fact.kind === "observed-price") return "new";
 
@@ -823,7 +814,7 @@ export function priceSummaryFromMetadataFacts(
       continue;
     }
 
-    const cents = parseEuroCents(fact.value);
+    const cents = parseEuroPriceCents(fact.value) ?? null;
     if (cents == null) continue;
     if (/\s+à\s+/i.test(fact.value)) continue;
     if (/^estimation$/i.test((fact.label ?? "").trim())) continue;

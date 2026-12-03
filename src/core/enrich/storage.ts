@@ -22,10 +22,8 @@ import {
 } from "@/core/enrich/dbMapping";
 import { syncPriceOfferExternalLinksForMetadata } from "@/core/enrich/persistProviderExternalLinks";
 import { syncMetadataDisplayFactsFromFieldEvidence } from "@/core/enrich/metadataFactsProjection";
-import {
-  mergeMetadataFactsForStorage,
-  parseMetadataFactsJson,
-} from "@/core/enrich/metadataFactsMerge";
+import { mergeMetadataFactsForStorage } from "@/core/enrich/metadataFactsMerge";
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { metadataAliases } from "@/core/enrich/aliases";
 import { providerProductUrlsFromMetadataFacts } from "@/core/catalog/catalog";
 import { reconfrontItemPricesFromDurableEvidence } from "@/core/commerce/pricing/reconfrontFromEvidence";

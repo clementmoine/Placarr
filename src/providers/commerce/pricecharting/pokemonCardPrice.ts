@@ -23,6 +23,7 @@ import {
   resolvePriceChartingGamePath,
   searchPriceChartingRows,
 } from "./fetch";
+import { escapeRegExp } from "@/lib/text/regex";
 
 const PRICE_SOURCE = "PriceCharting";
 
@@ -147,10 +148,6 @@ export function priceChartingRowHasCollectorNumber(
   const path = row.gamePath.toLowerCase().split(/[?#]/)[0] ?? "";
   const slugTail = path.match(/\/([^/]+)\/?$/)?.[1] ?? "";
   return new RegExp(`(?:^|-)0*${escapeRegExp(want)}$`, "i").test(slugTail);
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function titleHasBracketVariant(title: string): boolean {

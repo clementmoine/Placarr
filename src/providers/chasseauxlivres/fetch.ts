@@ -14,15 +14,17 @@ import {
   readChasseSearchEvidence,
 } from "./durableEvidence";
 import {
-  parseJsonLdBlocks,
-  schemaTypes,
+  absoluteUrlFromBase,
   firstSchemaStringValue as firstSchemaValue,
-  schemaNames,
   metaContent,
+  parseJsonLdBlocks,
+  schemaNames,
   schemaNumber as parseNumber,
+  schemaTypes,
 } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export interface ChasseAuxLivresProduct {
   name: string;
@@ -256,13 +258,6 @@ function buildSearchUrl(barcode: string, catalog: string): string {
   return `https://www.chasse-aux-livres.fr/search?query=${encodeURIComponent(barcode)}&catalog=${encodeURIComponent(catalog)}`;
 }
 
-function absoluteChasseUrl(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  if (/^https?:\/\//i.test(value)) return value;
-  if (value.startsWith("/")) return `https://www.chasse-aux-livres.fr${value}`;
-  return `https://www.chasse-aux-livres.fr/${value}`;
-}
-
 function chasseProductUrlFromQuery(query: string): string | null {
   try {
     const url = new URL(query);
@@ -324,7 +319,10 @@ function pushUniqueChasseImage(
   seen: Set<string>,
   rawUrl?: string | null,
 ): void {
-  const normalized = absoluteChasseUrl(rawUrl?.split("?")[0]);
+  const normalized = absoluteUrlFromBase(
+    "https://www.chasse-aux-livres.fr",
+    rawUrl?.split("?")[0],
+  );
   if (!normalized || !isChasseProductMediaUrl(normalized)) return;
   const key = normalized.toLowerCase();
   if (seen.has(key)) return;
@@ -410,7 +408,8 @@ export function parseChasseAuxLivresProductPage(
     html.match(/<img[^>]*id=["']book-cover["'][^>]*src=["']([^"']+)["']/i)?.[1];
   const galleryImages = extractChasseAuxLivresProductImages(html);
   const coverUrl =
-    absoluteChasseUrl(
+    absoluteUrlFromBase(
+      "https://www.chasse-aux-livres.fr",
       (Array.isArray(image) ? image[0] : image)?.split("?")[0],
     ) || galleryImages[0];
   const aggregateRating = productSchema?.aggregateRating as
@@ -458,7 +457,7 @@ function extractCoverFromListing(
   if (!html) return undefined;
 
   if (redir) {
-    const hrefPattern = redir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hrefPattern = escapeRegExp(redir);
     const linkedImg = html.match(
       new RegExp(
         `<a[^>]*href="${hrefPattern}"[^>]*>[\\s\\S]*?<img[^>]*src="([^"]+)"`,
@@ -489,8 +488,14 @@ function parseListingProducts(html: string): ChasseAuxLivresProduct[] {
     if (name && !products.some((product) => product.name === name)) {
       products.push({
         name,
-        productUrl: absoluteChasseUrl(match[1]),
-        coverUrl: absoluteChasseUrl(match[2].split("?")[0]),
+        productUrl: absoluteUrlFromBase(
+          "https://www.chasse-aux-livres.fr",
+          match[1],
+        ),
+        coverUrl: absoluteUrlFromBase(
+          "https://www.chasse-aux-livres.fr",
+          match[2].split("?")[0],
+        ),
       });
     }
   }
@@ -498,7 +503,10 @@ function parseListingProducts(html: string): ChasseAuxLivresProduct[] {
   for (const match of html.matchAll(
     /<img[^>]*src="([^"]+)"[^>]*alt="([^"]+)"/gi,
   )) {
-    const coverUrl = absoluteChasseUrl(match[1].split("?")[0]);
+    const coverUrl = absoluteUrlFromBase(
+      "https://www.chasse-aux-livres.fr",
+      match[1].split("?")[0],
+    );
     const name = cleanText(match[2]);
     if (name && !products.some((product) => product.name === name)) {
       products.push({ name, coverUrl });
@@ -510,7 +518,10 @@ function parseListingProducts(html: string): ChasseAuxLivresProduct[] {
       /<img[^>]*alt="([^"]+)"[^>]*src="([^"]+)"/gi,
     )) {
       const name = cleanText(match[1]);
-      const coverUrl = absoluteChasseUrl(match[2].split("?")[0]);
+      const coverUrl = absoluteUrlFromBase(
+        "https://www.chasse-aux-livres.fr",
+        match[2].split("?")[0],
+      );
       if (name && !products.some((product) => product.name === name)) {
         products.push({ name, coverUrl });
       }
@@ -547,7 +558,7 @@ export function parseChasseSearchHitsFromPayload(
 
   const redir = typeof data?.redir === "string" ? data.redir.trim() : "";
   if (redir) {
-    const url = absoluteChasseUrl(redir);
+    const url = absoluteUrlFromBase("https://www.chasse-aux-livres.fr", redir);
     if (url && !seen.has(url)) {
       seen.add(url);
       hits.push({ name: "", productUrl: url });
@@ -555,7 +566,10 @@ export function parseChasseSearchHitsFromPayload(
   }
 
   for (const product of parseListingProducts(String(data?.d || ""))) {
-    const url = absoluteChasseUrl(product.productUrl);
+    const url = absoluteUrlFromBase(
+      "https://www.chasse-aux-livres.fr",
+      product.productUrl,
+    );
     if (!url || seen.has(url)) continue;
     seen.add(url);
     hits.push({
@@ -750,7 +764,10 @@ async function resolveChasseSearchProductPage(
       if (!data || (data.c ?? 0) < 1) break;
 
       if (typeof data.redir === "string" && data.redir.trim()) {
-        const redirUrl = absoluteChasseUrl(data.redir.trim());
+        const redirUrl = absoluteUrlFromBase(
+          "https://www.chasse-aux-livres.fr",
+          data.redir.trim(),
+        );
         if (redirUrl) {
           accumulatedHits.push({ name: "", productUrl: redirUrl });
           await promoteChasseSearchEvidence(searchUrl, accumulatedHits);
@@ -1026,7 +1043,10 @@ export async function fetchFromChasseAuxLivres(
         return [
           {
             ...product,
-            coverUrl: absoluteChasseUrl(coverUrl),
+            coverUrl: absoluteUrlFromBase(
+              "https://www.chasse-aux-livres.fr",
+              coverUrl,
+            ),
             productUrl: product.productUrl || finalUrl,
             ...(prices ?? {}),
           },
@@ -1055,7 +1075,10 @@ export async function fetchFromChasseAuxLivres(
             String(data.d || ""),
             data.redir.trim(),
           );
-          const productUrl = absoluteChasseUrl(data.redir.trim());
+          const productUrl = absoluteUrlFromBase(
+            "https://www.chasse-aux-livres.fr",
+            data.redir.trim(),
+          );
           const prices = opts.withPrices
             ? await fetchChasseAuxLivresOffers(
                 productUrl ||
@@ -1066,7 +1089,10 @@ export async function fetchFromChasseAuxLivres(
             {
               ...product,
               productUrl,
-              coverUrl: absoluteChasseUrl(coverUrl),
+              coverUrl: absoluteUrlFromBase(
+                "https://www.chasse-aux-livres.fr",
+                coverUrl,
+              ),
               ...(prices ?? {}),
             },
           ];

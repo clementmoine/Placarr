@@ -14,13 +14,7 @@
  * Sequential like every other pass here — this host bans by the hour when a
  * pass goes parallel.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -61,6 +55,7 @@ import {
 } from "../indexStore";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 /** Sixty, as for Masters: this host tarpits, and a short budget silently loses. */
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_FACE_BYTES = 2 * 1024 * 1024;
@@ -191,13 +186,6 @@ function hasArtOnDisk(cardDir: string): boolean {
     return false;
   }
   return names.some((name) => dbsFwFaceFileOf(name)?.role === "art");
-}
-
-function writeAtomic(destPath: string, buf: Buffer): void {
-  mkdirSync(path.dirname(destPath), { recursive: true });
-  const tmp = `${destPath}.tmp`;
-  writeFileSync(tmp, buf);
-  renameSync(tmp, destPath);
 }
 
 type Download = { buf: Buffer | null; throttled: boolean };
@@ -388,7 +376,7 @@ export async function fetchDbsFwFaces(
           throttledStreak = 0;
           if (!buf) continue;
           try {
-            writeAtomic(dest, buf);
+            writeFileAtomic(dest, buf);
             fetched += 1;
             if (role === "back") {
               recordFwFaceDecision(
@@ -421,7 +409,7 @@ export async function fetchDbsFwFaces(
               throttledStreak = 0;
               if (buf) {
                 try {
-                  writeAtomic(dest, buf);
+                  writeFileAtomic(dest, buf);
                   fetched += 1;
                 } catch {
                   stats.fail += 1;

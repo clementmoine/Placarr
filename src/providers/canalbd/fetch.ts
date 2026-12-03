@@ -7,6 +7,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlDocument } from "@/lib/http/htmlPage";
 import {
   BROWSER_HTML_HEADERS,
+  absoluteUrlFromBase,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
 
@@ -16,6 +17,7 @@ import {
 } from "./durableEvidence";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const CANALBD_BASE_URL = "https://www.canalbd.net";
 
@@ -44,29 +46,9 @@ export type CanalbdArticle = {
   ratingCount?: number;
 };
 
-function absoluteUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, CANALBD_BASE_URL).toString();
-  } catch {
-    return undefined;
-  }
-}
-
 function listValue(html: string, label: string): string | undefined {
   const re = new RegExp(`<li>\\s*${label}\\s*:\\s*([\\s\\S]*?)</li>`, "i");
   return cleanText(html.match(re)?.[1]);
-}
-
-function parseEuroCents(value?: string | null): number | undefined {
-  const text = cleanText(value);
-  if (!text) return undefined;
-  const match = text.replace(/\s/g, "").match(/(\d+)(?:[.,](\d{1,2}))?/);
-  if (!match) return undefined;
-  const euros = Number(match[1]);
-  const cents = match[2] ? Number(match[2].padEnd(2, "0")) : 0;
-  if (!Number.isFinite(euros)) return undefined;
-  return euros * 100 + cents;
 }
 
 function articleIdFromUrl(url: string): string | undefined {
@@ -102,7 +84,7 @@ export function parseCanalbdSearchHits(html: string): CanalbdSearchHit[] {
     )) {
       const block = match[1];
       const href = block.match(/href=["'](\/articles\/[^"'#]+)/i)?.[1];
-      const url = absoluteUrl(href);
+      const url = absoluteUrlFromBase(CANALBD_BASE_URL, href);
       const id = href ? articleIdFromUrl(href) : undefined;
       const title =
         cleanText(
@@ -158,7 +140,7 @@ export function parseCanalbdArticlePage(
     cleanText(
       seriesHref?.match(/\/series\/([^-/]+)/i)?.[1]?.replace(/-/g, " "),
     );
-  const seriesUrl = absoluteUrl(seriesHref);
+  const seriesUrl = absoluteUrlFromBase(CANALBD_BASE_URL, seriesHref);
 
   const barcode = normalizeProductBarcode(
     metaContent(html, "isbn") ||
@@ -179,7 +161,7 @@ export function parseCanalbdArticlePage(
   return {
     id,
     title,
-    sourceUrl: absoluteUrl(sourceUrl) || sourceUrl,
+    sourceUrl: absoluteUrlFromBase(CANALBD_BASE_URL, sourceUrl) || sourceUrl,
     description: metaContent(html, "og:description"),
     imageUrl: metaContent(html, "og:image"),
     authors,
@@ -198,7 +180,7 @@ export function parseCanalbdArticlePage(
 }
 
 export function parseCanalbdOffersPrice(html: string): number | undefined {
-  return parseEuroCents(
+  return parseEuroPriceCents(
     html.match(/class=["']product-offer-price-value["'][^>]*>([^<]+)/i)?.[1] ||
       html.match(/Neuf\s*:[\s\S]{0,120}?(\d+[.,]\d{2}\s*€)/i)?.[1],
   );
@@ -256,7 +238,7 @@ export async function fetchCanalbdArticle(
   url: string,
   signal?: AbortSignal,
 ): Promise<CanalbdArticle | null> {
-  const absolute = absoluteUrl(url);
+  const absolute = absoluteUrlFromBase(CANALBD_BASE_URL, url);
   if (!absolute) return null;
   const fetched = await fetchHtml(absolute, signal);
   if (!fetched) return null;

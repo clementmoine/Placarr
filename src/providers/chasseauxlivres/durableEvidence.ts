@@ -2,12 +2,7 @@
  * Chasse aux Livres promote/reuse of durable SearchYield (typed listing hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "chasseauxlivres";
 
@@ -45,43 +40,20 @@ function isChasseSearchUrl(url: string): boolean {
   }
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isChasseSearchUrl,
+  isYield: isChasseSearchHits,
+});
+
 /** Fresh SearchYield hits for a `/search?query=&catalog=` URL, or null. */
-export async function readChasseSearchEvidence(
-  searchUrl: string,
-): Promise<ChasseSearchEvidenceHit[] | null> {
-  try {
-    if (!isChasseSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isChasseSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn(
-      "[ChasseAuxLivres] Failed to read durable search evidence:",
-      error,
-    );
-    return null;
-  }
-}
+export const readChasseSearchEvidence = searchEvidence.read;
 
 /** Persist typed search hits so worker can skip repeating search + REST pages. */
 export async function promoteChasseSearchEvidence(
   searchUrl: string,
   hits: ChasseSearchEvidenceHit[],
 ): Promise<void> {
-  if (!isChasseSearchUrl(searchUrl) || hits.length === 0) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn(
-      "[ChasseAuxLivres] Failed to promote durable search evidence:",
-      error,
-    );
-  }
+  if (hits.length === 0) return;
+  await searchEvidence.promote(searchUrl, hits);
 }

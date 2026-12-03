@@ -324,6 +324,21 @@ export function scoreAttachmentForDisplay(
     .score;
 }
 
+/** Ajoute la source (et son libellé) d'une pièce au groupe de son URL. */
+export function rememberAttachmentSource(
+  bucket: { sources: Set<string>; sourceLabels: Set<string> },
+  attachment: { providerLabel?: string | null },
+  source: string | null,
+): void {
+  if (!source) return;
+  bucket.sources.add(source);
+  // Honor pins are not a visual provenance — omit "Perso" when a real
+  // provider also contributed this same file.
+  if (source === "user") return;
+  const label = attachment.providerLabel?.trim();
+  bucket.sourceLabels.add(label || source);
+}
+
 export function rankScoredAttachments<T extends ScoredAttachmentInput>(
   scoredEntries: Array<{ attachment: T; score: number; index: number }>,
   options?: AttachmentDisplayScoreOptions,
@@ -339,21 +354,6 @@ export function rankScoredAttachments<T extends ScoredAttachmentInput>(
     }
   >();
 
-  const rememberSource = (
-    bucket: { sources: Set<string>; sourceLabels: Set<string> },
-    attachment: T,
-    source: string | null,
-  ) => {
-    if (!source) return;
-    bucket.sources.add(source);
-    // Honor pins are not a visual provenance — omit "Perso" when a real
-    // provider also contributed this same file.
-    if (source === "user") return;
-    const label = attachment.providerLabel?.trim();
-    if (label) bucket.sourceLabels.add(label);
-    else bucket.sourceLabels.add(source);
-  };
-
   for (const entry of scoredEntries) {
     if (!entry.attachment.url) continue;
     const source = normalizeAttachmentSource(entry.attachment.source);
@@ -361,7 +361,11 @@ export function rankScoredAttachments<T extends ScoredAttachmentInput>(
     if (!existing) {
       const sources = new Set<string>();
       const sourceLabels = new Set<string>();
-      rememberSource({ sources, sourceLabels }, entry.attachment, source);
+      rememberAttachmentSource(
+        { sources, sourceLabels },
+        entry.attachment,
+        source,
+      );
       bestByUrl.set(entry.attachment.url, {
         attachment: entry.attachment,
         score: entry.score,
@@ -385,7 +389,7 @@ export function rankScoredAttachments<T extends ScoredAttachmentInput>(
         (existing.score > entry.score ||
           (existing.score === entry.score && existing.index < entry.index));
 
-      rememberSource(existing, entry.attachment, source);
+      rememberAttachmentSource(existing, entry.attachment, source);
 
       const winner = keepExisting ? existing.attachment : entry.attachment;
       const mergedAttachment: T = {

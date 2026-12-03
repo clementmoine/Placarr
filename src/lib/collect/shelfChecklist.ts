@@ -136,7 +136,7 @@ export type ShelfChecklistResult = ShelfChecklist & {
  * dans les `printKey` possédés. Une étagère vide ou ambiguë n'impose rien —
  * mieux vaut trop montrer que de taire un jeu que l'utilisateur y range.
  */
-function providersForShelf(input: {
+export function providersForShelf(input: {
   type: MediaType;
   games: ReadonlySet<string>;
   catalogueIds?: ReadonlySet<string>;

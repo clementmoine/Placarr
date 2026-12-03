@@ -2,10 +2,7 @@ import { cleanCode } from "@/core/identify/query";
 import { VIDEO_GAME_PLATFORM_TERMS } from "@/core/identify/platforms/platformList";
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { prisma } from "@/lib/db/prisma";
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+import { escapeRegExp } from "@/lib/text/regex";
 
 const TRAILING_PLATFORM_SUFFIX = new RegExp(
   `\\s+(?:${[...VIDEO_GAME_PLATFORM_TERMS]

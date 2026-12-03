@@ -16,7 +16,7 @@
  */
 import { getProviderModule } from "@/core/catalog/catalog";
 import { metadataAliases } from "@/core/enrich/aliases";
-import { parseMetadataFactsJson } from "@/core/enrich/metadataFactsMerge";
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { resolveGameMetadataPlatform } from "@/core/enrich/platform";
 import {
   METADATA_TITLE_ALIGN_FLOOR,

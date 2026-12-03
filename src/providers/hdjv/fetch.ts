@@ -3,7 +3,6 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { cleanCode } from "@/core/identify/query";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 import {
-  extractBaseTitleVariant,
   gameProductIdentityMismatch,
   isMetadataTitleAligned,
   metadataTitleMatchScore,
@@ -18,6 +17,8 @@ import { HDJV_PLATFORM_BY_KEY, resolveHdjvPlatform } from "./platforms";
 import { foldDiacritics } from "@/lib/text/fold";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
+import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
 export const HDJV_BASE_URL = "https://www.historiquedesjeuxvideo.com";
 const HDJV_SEARCH_URL = `${HDJV_BASE_URL}/ajax_recherche_jeu.php`;
@@ -70,26 +71,6 @@ export interface HdjvGalleryResult {
   players?: string | null;
   alternateTitle?: string | null;
   items: HdjvGalleryItem[];
-}
-
-function cleanQuery(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
-}
-
-function uniqueQueries(queryOrQueries: string | string[], limit = 6): string[] {
-  const queries = Array.isArray(queryOrQueries)
-    ? queryOrQueries
-    : [queryOrQueries];
-  const seen = new Set<string>();
-  return queries
-    .map(cleanQuery)
-    .filter((query) => {
-      const key = query.toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, limit);
 }
 
 export function normalizeHdjvUrl(url?: string | null): string | undefined {
@@ -294,20 +275,6 @@ function isHdjvHitPlatformCompatible(
   return false;
 }
 
-function buildHdjvAlignmentNames(
-  query: string,
-  alignmentQueries: string[] = [],
-): string[] {
-  const names = uniqueQueries([query, ...alignmentQueries]);
-  const expanded: string[] = [];
-  for (const name of names) {
-    expanded.push(name);
-    const base = extractBaseTitleVariant(name);
-    if (base) expanded.push(base);
-  }
-  return uniqueQueries(expanded);
-}
-
 function scoreHdjvSearchHit(
   alignmentNames: string[],
   platform: string | undefined,
@@ -459,12 +426,13 @@ export async function fetchHdjvGallery(
   barcode?: string | null,
   alignmentQueries: string[] = [],
 ): Promise<HdjvGalleryResult | null> {
-  const queries = uniqueQueries(
+  const queries = uniqueSearchQueries(
     Array.isArray(queryOrQueries) ? queryOrQueries : [queryOrQueries],
+    6,
   );
   if (queries.length === 0) return null;
 
-  const alignmentNames = buildHdjvAlignmentNames(
+  const alignmentNames = alignmentNamesWithBaseTitles(
     queries[0],
     alignmentQueries.length ? alignmentQueries : queries.slice(1),
   );
@@ -537,7 +505,7 @@ export async function fetchFromHdjv(
   barcode?: string | null,
   lookupQueries?: string[],
 ): Promise<HdjvGalleryResult | null> {
-  const queries = uniqueQueries(
+  const queries = uniqueSearchQueries(
     lookupQueries?.length ? lookupQueries : [name],
     8,
   );

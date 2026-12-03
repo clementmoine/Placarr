@@ -33,6 +33,7 @@ import {
 import { promoteBestFace } from "../disk/fetchFaces";
 import { DBS_CG_PACK_ID, dbsCgCardFolder } from "../indexStore";
 import { formatDbsCollectorNumber, parseDbsCollectorNumber } from "../identity";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export const DBS_CG_ARENA_REPO =
   "https://github.com/vitorjcorreia/Dragon-Ball-Masters-Arena.git";
@@ -83,7 +84,7 @@ export function arenaBareDumpMissingMasters(root = arenaStagingDir()): boolean {
 }
 
 const PARTIAL_DIR_RE = new RegExp(
-  `^${DBS_CG_ARENA_STAGING_NAME.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.partial-\\d+$`,
+  `^${escapeRegExp(DBS_CG_ARENA_STAGING_NAME)}\\.partial-\\d+$`,
 );
 
 /** Sibling `….partial-<pid>/masters_superset.json` left by interrupted clones. */

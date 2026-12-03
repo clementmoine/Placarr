@@ -12,6 +12,9 @@ describe("parseEuroPriceCents", () => {
     ["1.234,56 €", 123456],
     ["1,234.56", 123456],
     ["45 €", 4500],
+    ["0,25", 25],
+    ["1 600,00", 160_000],
+    ["1\u202f600,00 €", 160_000],
     [12.5, 1250],
   ])("%j → %d centimes", (value, cents) => {
     expect(parseEuroPriceCents(value)).toBe(cents);
@@ -20,9 +23,14 @@ describe("parseEuroPriceCents", () => {
   it.each([null, undefined, "", "gratuit", "0,00 €", 0, -3, Number.NaN])(
     "%j → vide",
     (value) => {
-      expect(
-        parseEuroPriceCents(value as string | number | null),
-      ).toBeUndefined();
+      expect(parseEuroPriceCents(value)).toBeUndefined();
     },
   );
+
+  it("garde 0 € seulement quand la source affiche un prix gratuit", () => {
+    expect(parseEuroPriceCents("0,00 €", { allowFree: true })).toBe(0);
+    expect(parseEuroPriceCents(0, { allowFree: true })).toBe(0);
+    expect(parseEuroPriceCents(-1, { allowFree: true })).toBeUndefined();
+    expect(parseEuroPriceCents({ price: 3 })).toBeUndefined();
+  });
 });

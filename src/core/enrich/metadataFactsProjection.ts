@@ -1,5 +1,5 @@
 import { dedupeFacts } from "@/core/enrich/facts";
-import { parseMetadataFactsJson } from "@/core/enrich/metadataFactsMerge";
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import {
   dedupeProviderExternalLinkFacts,
   looksLikeProviderProductPageUrl,

@@ -7,6 +7,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import {
   BROWSER_HTML_HEADERS,
+  absoluteUrlFromBase,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
 
@@ -45,15 +46,6 @@ export type PlanetebdAlbum = {
   ratingStars?: number;
 };
 
-function absoluteUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, PLANETEBD_BASE_URL).toString();
-  } catch {
-    return undefined;
-  }
-}
-
 function cleanSearchTitle(raw: string): string {
   return (
     cleanText(
@@ -84,7 +76,7 @@ export function parsePlanetebdSearchHits(html: string): PlanetebdSearchHit[] {
     )?.[1];
     const id = href?.match(/\/(\d+)\.html$/i)?.[1];
     const title = titleRaw ? cleanSearchTitle(titleRaw) : undefined;
-    const url = absoluteUrl(href);
+    const url = absoluteUrlFromBase(PLANETEBD_BASE_URL, href);
     if (!id || !title || !url || seen.has(id)) continue;
     seen.add(id);
     const ratingStars = (block.match(/ico_star_y/gi) || []).length || undefined;
@@ -112,7 +104,8 @@ export function parsePlanetebdAlbumPage(
   const seriesName = cleanText(
     html.match(/href=["']\/bd\/series\/[^"']+["'][^>]*>\s*([^<]+)/i)?.[1],
   );
-  const seriesUrl = absoluteUrl(
+  const seriesUrl = absoluteUrlFromBase(
+    PLANETEBD_BASE_URL,
     html.match(/href=["'](\/bd\/series\/[^"']+)["']/i)?.[1],
   );
   const albumTitle = cleanText(
@@ -174,7 +167,7 @@ export function parsePlanetebdAlbumPage(
     id,
     title,
     albumTitle,
-    sourceUrl: absoluteUrl(sourceUrl) || sourceUrl,
+    sourceUrl: absoluteUrlFromBase(PLANETEBD_BASE_URL, sourceUrl) || sourceUrl,
     description,
     imageUrl,
     authors,
@@ -224,7 +217,7 @@ export async function fetchPlanetebdAlbum(
   url: string,
   signal?: AbortSignal,
 ): Promise<PlanetebdAlbum | null> {
-  const absolute = absoluteUrl(url);
+  const absolute = absoluteUrlFromBase(PLANETEBD_BASE_URL, url);
   if (!absolute) return null;
   const html = await fetchHtml(absolute, signal);
   return html ? parsePlanetebdAlbumPage(html, absolute) : null;

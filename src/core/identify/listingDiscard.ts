@@ -17,10 +17,7 @@ import {
 } from "@/core/identify/listingTerms";
 import { SITE_TAGLINE_RE } from "@/core/identify/listingChrome";
 import { createVideoGamePlatformMatcher } from "@/core/identify/platforms/platformList";
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+import { escapeRegExp } from "@/lib/text/regex";
 
 function normalizeDiscardText(value: string): string {
   return normalizeForTokens(value)

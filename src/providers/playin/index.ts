@@ -1,3 +1,4 @@
+import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
   mappingRawKeysFromFetch,
@@ -43,12 +44,6 @@ const BARCODE_TYPES: BarcodeLookupType[] = ["boardgames", "generic"];
 const PLAYIN_PROVIDER_KEY = "playin";
 const PRICE_SOURCE = "Play-In";
 
-function printKeyFromContext(ctx: BarcodePriceRefreshContext): string | null {
-  const direct = ctx.printKey?.trim();
-  if (direct) return direct;
-  return ctx.externalIds?.printKey?.trim() || null;
-}
-
 function playInTcgTitleHint(ctx: BarcodePriceRefreshContext): string | null {
   const candidates = [
     ctx.primaryName,
@@ -64,7 +59,7 @@ function playInTcgTitleHint(ctx: BarcodePriceRefreshContext): string | null {
 async function refreshPlayInTcgOffers(
   ctx: BarcodePriceRefreshContext,
 ): Promise<ReturnType<typeof pricedOffers>> {
-  const printKey = lorcanaPrintKeyFromContext(printKeyFromContext(ctx));
+  const printKey = lorcanaPrintKeyFromContext(printKeyFromPriceContext(ctx));
   if (!printKey) return [];
 
   const pinnedUrls = providerProductUrlsForKey(

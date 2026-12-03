@@ -24,7 +24,6 @@ import {
   normalizePrintAssetColumns,
   printAssetsArtSql,
   printAssetsBackSql,
-  printAssetsColumnNames,
   printAssetsMissingLocalArtSql,
 } from "@/providers/shared/cardCatalogue/printAssetsCore";
 import { replaceSqliteLiveFile } from "@/providers/shared/sqliteLiveReplace";
@@ -38,6 +37,7 @@ import { dataRoot } from "@/lib/runtimeData";
 import { resolveDbsArtFilenameSync, type DbsFaceRole } from "./disk/faceChoice";
 import { DBS_CG_GAME } from "./identity";
 import { printCardFolder } from "@/core/identify/printKey";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
 
 /** Bumped when `print_assets` moved `image_url`/`back_url` → `art`/`back`. */
 export const DBS_CG_SCHEMA_VERSION = "2";
@@ -365,7 +365,7 @@ export function listDbsCgRowsForLanguage(language = "fr"): DbsCgBrowseRow[] {
   const db = ensureDbsCgIndex();
   if (!db) return [];
   const lang = language.trim().toLowerCase() || "fr";
-  const artSql = printAssetsArtSql(printAssetsColumnNames(db));
+  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
   return db
     .prepare(
       `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,
@@ -406,7 +406,7 @@ export function listDbsCgCatalogueBrowsePage(
   if (!langs.length) return { rows: [], total: 0 };
   const offset = Math.max(0, Math.floor(opts.offset));
   const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
-  const artSql = printAssetsArtSql(printAssetsColumnNames(db));
+  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
   const params: SQLInputValue[] = [];
   const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
   params.push(...langs);
@@ -522,7 +522,7 @@ export function loadDbsCgIndex(): {
            FROM print_titles`,
       )
       .all() as DbsTitleRow[];
-    const cols = printAssetsColumnNames(db);
+    const cols = sqliteTableColumns(db, "print_assets");
     const artSql = printAssetsArtSql(cols, "print_assets");
     const backSql = printAssetsBackSql(cols, "print_assets");
     const assets = db

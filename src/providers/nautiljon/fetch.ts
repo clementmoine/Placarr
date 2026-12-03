@@ -16,6 +16,8 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { responseBodyText as decodeHtml } from "@/lib/http/bodyText";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const NAUTILJON_BASE = "https://www.nautiljon.com";
 
@@ -56,15 +58,6 @@ export type NautiljonVolume = {
   demographic?: string;
   authors: string[];
 };
-
-function absoluteUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, NAUTILJON_BASE).toString();
-  } catch {
-    return undefined;
-  }
-}
 
 function parseEuroCents(raw?: string | null): number | undefined {
   if (!raw) return undefined;
@@ -108,7 +101,7 @@ function seriesIdFromUrl(url: string): string | undefined {
 }
 
 function labeledValue(html: string, label: string): string | undefined {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(label);
   const patterns = [
     new RegExp(`<span[^>]*>\\s*${escaped}\\s*:?\\s*</span>\\s*([^<]+)`, "i"),
     new RegExp(`${escaped}\\s*:\\s*([^<\\n]+)`, "i"),
@@ -129,7 +122,7 @@ export function parseNautiljonSearchHits(html: string): NautiljonSeriesHit[] {
     /<tr[\s\S]*?<td[^>]*class="[^"]*image[^"]*"[\s\S]*?<img[^>]+src="([^"]+)"[\s\S]*?<td[^>]*class="[^"]*left[^"]*vtop[^"]*"[\s\S]*?<a[^>]+href="(\/mangas\/[^"]+\.html)"[^>]*>([^<]+)<\/a>/gi;
   let match: RegExpExecArray | null;
   while ((match = rowRe.exec(html))) {
-    const url = absoluteUrl(match[2]);
+    const url = absoluteUrlFromBase(NAUTILJON_BASE, match[2]);
     const title = cleanText(match[3]);
     if (!url || !title) continue;
     if (/\/volume-/i.test(url)) continue;
@@ -140,7 +133,10 @@ export function parseNautiljonSearchHits(html: string): NautiljonSeriesHit[] {
       id,
       title,
       url,
-      imageUrl: absoluteUrl(match[1]?.replace("imagesmin", "images")),
+      imageUrl: absoluteUrlFromBase(
+        NAUTILJON_BASE,
+        match[1]?.replace("imagesmin", "images"),
+      ),
     });
   }
 
@@ -148,7 +144,7 @@ export function parseNautiljonSearchHits(html: string): NautiljonSeriesHit[] {
   const linkRe =
     /<a[^>]+href="(\/mangas\/[^"/?]+\.html)"[^>]*>([^<]{2,120})<\/a>/gi;
   while ((match = linkRe.exec(html))) {
-    const url = absoluteUrl(match[1]);
+    const url = absoluteUrlFromBase(NAUTILJON_BASE, match[1]);
     const title = cleanText(match[2]);
     if (!url || !title || /\/volume-/i.test(url)) continue;
     if (seen.has(url)) continue;
@@ -172,7 +168,7 @@ export function parseNautiljonVolumeLinks(
     /<a[^>]+href="(\/mangas\/[^"]+\/volume-\d+,\d+\.html)"[^>]*>([\s\S]*?)<\/a>/gi;
   let match: RegExpExecArray | null;
   while ((match = re.exec(html))) {
-    const url = absoluteUrl(match[1]);
+    const url = absoluteUrlFromBase(NAUTILJON_BASE, match[1]);
     if (!url) continue;
     const id = volumeIdFromUrl(url);
     if (!id || seen.has(id)) continue;
@@ -203,14 +199,18 @@ export function parseNautiljonVolumePage(
   if (!title) return null;
 
   const imageUrl =
-    absoluteUrl(
+    absoluteUrlFromBase(
+      NAUTILJON_BASE,
       html
         .match(
           /class="[^"]*image_fiche[^"]*"[\s\S]*?<img[^>]+src="([^"]+)"/i,
         )?.[1]
         ?.replace("/mini", ""),
     ) ||
-    absoluteUrl(html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1]);
+    absoluteUrlFromBase(
+      NAUTILJON_BASE,
+      html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1],
+    );
 
   const eanRaw = labeledValue(html, "Code EAN");
   const barcode = normalizeProductBarcode(eanRaw) || undefined;
@@ -237,7 +237,7 @@ export function parseNautiljonVolumePage(
     /<a[^>]+href="(\/mangas\/[^"/]+\.html)"[^>]*>([^<]{2,120})<\/a>/gi;
   let sm: RegExpExecArray | null;
   while ((sm = seriesRe.exec(html))) {
-    const url = absoluteUrl(sm[1]);
+    const url = absoluteUrlFromBase(NAUTILJON_BASE, sm[1]);
     if (!url || /\/volume-/i.test(url)) continue;
     seriesUrl = url;
     seriesName = cleanText(sm[2]);
@@ -318,7 +318,7 @@ export async function fetchNautiljonVolumeByUrl(
   url: string,
   signal?: AbortSignal,
 ): Promise<NautiljonVolume | null> {
-  const absolute = absoluteUrl(url);
+  const absolute = absoluteUrlFromBase(NAUTILJON_BASE, url);
   if (!absolute || !/\/volume-\d+,\d+\.html/i.test(absolute)) return null;
   const html = await fetchNautiljonHtml(absolute, signal);
   if (!html) return null;

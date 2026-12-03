@@ -22,7 +22,6 @@ import { attachSiblingTitlesToCardsIndex } from "@/providers/shared/cardCatalogu
 import {
   normalizePrintAssetColumns,
   printAssetsArtSql,
-  printAssetsColumnNames,
   printAssetsMissingLocalArtSql,
 } from "@/providers/shared/cardCatalogue/printAssetsCore";
 import { replaceSqliteLiveFile } from "@/providers/shared/sqliteLiveReplace";
@@ -41,6 +40,7 @@ import {
 } from "./disk/faceChoice";
 import { DBS_FW_GAME } from "./identity";
 import { printCardFolder } from "@/core/identify/printKey";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
 
 export const DBS_FW_SCHEMA_VERSION = "1";
 export const DBS_FW_PACK_ID = "dragonball/fw";
@@ -408,7 +408,7 @@ export function listDbsFwRowsForLanguage(language = "en"): DbsFwBrowseRow[] {
   const db = ensureDbsFwIndex();
   if (!db) return [];
   const lang = language.trim().toLowerCase() || "en";
-  const artSql = printAssetsArtSql(printAssetsColumnNames(db));
+  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
   return db
     .prepare(
       `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,
@@ -448,7 +448,7 @@ export function listDbsFwCatalogueBrowsePage(
   if (!langs.length) return { rows: [], total: 0 };
   const offset = Math.max(0, Math.floor(opts.offset));
   const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
-  const artSql = printAssetsArtSql(printAssetsColumnNames(db));
+  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
   const params: SQLInputValue[] = [];
   const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
   params.push(...langs);
@@ -550,10 +550,9 @@ export function loadDbsFwIndex(): {
            FROM print_titles`,
       )
       .all() as DbsFwTitleRow[];
-    const artExpr = printAssetsArtSql(printAssetsColumnNames(db)).replace(
-      /\ba\./g,
-      "",
-    );
+    const artExpr = printAssetsArtSql(
+      sqliteTableColumns(db, "print_assets"),
+    ).replace(/\ba\./g, "");
     const assets = db
       .prepare(
         `SELECT print_key AS printKey, lang,

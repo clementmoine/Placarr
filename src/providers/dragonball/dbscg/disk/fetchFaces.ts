@@ -7,7 +7,7 @@
  * a gap-filler. Bandai SAMPLE URLs stay in sqlite as `artUrl`. Leader
  * `_b.webp` is not the pack sleeve.
  */
-import { mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -66,6 +66,7 @@ import { formatDbsCollectorNumber } from "../identity";
 import { runWithConcurrency } from "@/lib/async";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 export const DBS_MASTERS_DECKPLANET_BASE =
   "https://multi-deckplanet.us-southeast-1.linodeobjects.com/dbs_masters";
 export const DBS_MASTERS_GITHUB_PAGES_BASE =
@@ -461,13 +462,6 @@ function storedFaceFile(
   return null;
 }
 
-function writeAtomic(destPath: string, buf: Buffer): void {
-  mkdirSync(path.dirname(destPath), { recursive: true });
-  const tmp = `${destPath}.tmp`;
-  writeFileSync(tmp, buf);
-  renameSync(tmp, destPath);
-}
-
 /**
  * Displayed art filename — re-rank by pixels + provenance every time.
  * `face.json` is not SSOT (optional dig audit only).
@@ -695,7 +689,7 @@ export async function fetchDbsCgFaces(
           dbsFaceFilename(candidate.source, "art", ext ?? "webp"),
         );
         try {
-          writeAtomic(file, buf);
+          writeFileAtomic(file, buf);
           fetched += 1;
         } catch {
           stats.fail += 1;
@@ -752,7 +746,7 @@ export async function fetchDbsCgFaces(
             dbsFaceFilename("dbscards", "back", back.ext ?? "webp"),
           );
           try {
-            writeAtomic(awakenedDest, back.buf);
+            writeFileAtomic(awakenedDest, back.buf);
             // Same convention as the front: role + source, then a recorded
             // winner. A fixed single name had no room for a second source
             // and would have been silently overwritten by whichever ran last.

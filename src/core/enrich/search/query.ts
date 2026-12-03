@@ -53,6 +53,30 @@ export function cleanSearchQuery(name: string): string {
 }
 
 /**
+ * Requêtes dans l'ordre, espaces regroupés, sans doublon (casse ignorée) ni
+ * vide, au plus `limit`. Pour les listes déjà propres ; le collecteur
+ * ci-dessous nettoie en plus les marques déposées.
+ */
+export function uniqueSearchQueries(
+  queryOrQueries: string | readonly string[],
+  limit = Number.POSITIVE_INFINITY,
+): string[] {
+  const queries =
+    typeof queryOrQueries === "string" ? [queryOrQueries] : queryOrQueries;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of queries) {
+    if (out.length >= limit) break;
+    const query = raw.replace(/\s+/g, " ").trim();
+    const key = query.toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(query);
+  }
+  return out;
+}
+
+/**
  * Liste ordonnée de requêtes de recherche sans doublon : espaces regroupés,
  * marques déposées retirées, doublons repérés sur la forme nettoyée.
  */

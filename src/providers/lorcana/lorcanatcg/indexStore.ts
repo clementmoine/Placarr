@@ -33,6 +33,7 @@ import { dataRoot } from "@/lib/runtimeData";
 import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import type { CardsIndexEntry, CardsIndexV1 } from "@/effects/cardsIndex";
 import { attachSiblingTitlesToCardsIndex } from "@/providers/shared/cardCatalogue/attachIndexTitles";
+import { addMissingSqliteColumns } from "@/providers/shared/sqliteIndexHandle";
 
 export const LORCANA_TCG_SCHEMA_VERSION = "2";
 export const LORCANA_PACK_ID = "lorcana";
@@ -766,15 +767,7 @@ const ADDED_PRINT_COLUMNS: ReadonlyArray<{ name: string; ddl: string }> = [
 function migrateLorcanaTcgSchema(dbPath: string): void {
   const db = new DatabaseSync(dbPath);
   try {
-    const present = new Set(
-      (db.prepare(`PRAGMA table_info(prints)`).all() as { name: string }[]).map(
-        (row) => row.name,
-      ),
-    );
-    for (const column of ADDED_PRINT_COLUMNS) {
-      if (present.has(column.name)) continue;
-      db.exec(`ALTER TABLE prints ADD COLUMN ${column.name} ${column.ddl}`);
-    }
+    addMissingSqliteColumns(db, "prints", ADDED_PRINT_COLUMNS);
     /*
       Fill Lorcast : `promo_grouping = set_code` sur les quêtes (`Q3`). La
       check-list les rangeait en « Sans catalogue » (série promo fantôme).

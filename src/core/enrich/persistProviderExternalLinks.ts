@@ -1,4 +1,5 @@
 import { cleanCode } from "@/core/identify/query";
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { prisma } from "@/lib/db/prisma";
 import { reconcileLegacyPriceOfferSources } from "@/core/enrich/evidence";
 import { metadataAliases } from "@/core/enrich/aliases";
@@ -35,16 +36,6 @@ function externalLinkSnapshot(facts: MetadataFact[]): string {
         `${a.source}\0${a.url}`.localeCompare(`${b.source}\0${b.url}`),
       ),
   );
-}
-
-function parseStoredFacts(raw: string | null | undefined): MetadataFact[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as MetadataFact[]) : [];
-  } catch {
-    return [];
-  }
 }
 
 async function purgeValidatedRetailerExternalLinks(
@@ -109,7 +100,7 @@ export async function persistProviderExternalLinksForMetadata(
     ...(metadataAliases(row.aliases) ?? []),
   ]);
 
-  const existing = parseStoredFacts(row.facts);
+  const existing = parseMetadataFactsJson(row.facts);
   let next = purgeContradictedProviderExternalLinks(
     existing,
     input.itemBarcode,

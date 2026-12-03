@@ -1,5 +1,6 @@
 import { foldDiacritics } from "@/lib/text/fold";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const CDANDLP_ORIGIN = "https://www.cdandlp.com";
 
@@ -28,15 +29,6 @@ export type CdandlpListing = {
   priceEur?: number;
   imageUrl?: string;
 };
-
-function absoluteUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, CDANDLP_ORIGIN).toString();
-  } catch {
-    return undefined;
-  }
-}
 
 /** Prefer large marketplace photos (`imgL`) over listing thumbs (`imgM`). */
 export function upgradeCdandlpImageUrl(url: string): string {
@@ -101,7 +93,7 @@ export function parseCdandlpSearchHits(html: string): CdandlpSearchHit[] {
     ) {
       continue;
     }
-    const href = absoluteUrl(hrefRaw);
+    const href = absoluteUrlFromBase(CDANDLP_ORIGIN, hrefRaw);
     if (!href) continue;
     seen.add(id);
 
@@ -117,7 +109,8 @@ export function parseCdandlpSearchHits(html: string): CdandlpSearchHit[] {
             around,
           )?.[1],
       ) || undefined;
-    const thumb = absoluteUrl(
+    const thumb = absoluteUrlFromBase(
+      CDANDLP_ORIGIN,
       /src=["'](https?:\/\/img\.cdandlp\.com\/[^"']+)["']/i.exec(around)?.[1],
     );
     const title =
@@ -287,7 +280,8 @@ export function parseCdandlpProductPage(
         html,
       )?.[1],
   );
-  const ogImage = absoluteUrl(
+  const ogImage = absoluteUrlFromBase(
+    CDANDLP_ORIGIN,
     /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(
       html,
     )?.[1] ||
@@ -295,7 +289,8 @@ export function parseCdandlpProductPage(
         html,
       )?.[1],
   );
-  const ogUrl = absoluteUrl(
+  const ogUrl = absoluteUrlFromBase(
+    CDANDLP_ORIGIN,
     /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(
       html,
     )?.[1] || sourceUrl,
@@ -325,8 +320,14 @@ export function parseCdandlpProductPage(
 
   const images = product?.image;
   const imageFromLd = Array.isArray(images)
-    ? absoluteUrl(typeof images[0] === "string" ? images[0] : undefined)
-    : absoluteUrl(typeof images === "string" ? images : undefined);
+    ? absoluteUrlFromBase(
+        CDANDLP_ORIGIN,
+        typeof images[0] === "string" ? images[0] : undefined,
+      )
+    : absoluteUrlFromBase(
+        CDANDLP_ORIGIN,
+        typeof images === "string" ? images : undefined,
+      );
 
   const offers = product?.offers;
   let priceEur: number | undefined;
@@ -351,7 +352,8 @@ export function parseCdandlpProductPage(
     formatSlug,
     formatLabel,
     title,
-    sourceUrl: ogUrl || absoluteUrl(sourceUrl) || sourceUrl,
+    sourceUrl:
+      ogUrl || absoluteUrlFromBase(CDANDLP_ORIGIN, sourceUrl) || sourceUrl,
     barcode: pressage.barcode,
     country: pressage.country,
     year: yearMatch ? Number(yearMatch[0]) : undefined,

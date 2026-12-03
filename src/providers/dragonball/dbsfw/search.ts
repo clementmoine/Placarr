@@ -14,10 +14,7 @@ import {
   isAnsweredQuery,
   setScopedWhere,
 } from "@/providers/shared/cardCatalogue/sets";
-import {
-  printAssetsArtSql,
-  printAssetsColumnNames,
-} from "@/providers/shared/cardCatalogue/printAssetsCore";
+import { printAssetsArtSql } from "@/providers/shared/cardCatalogue/printAssetsCore";
 import { foldedLikePattern } from "@/providers/shared/sqliteFold";
 import type { PrintCandidate } from "@/types/providerModule";
 
@@ -36,6 +33,7 @@ import {
 import { dbsFwFactsFor } from "./harvest/factsStore";
 import type { DbsFwCardDetail } from "./parse/cardDetail";
 import { DBS_FW_GAME, formatDbsFwReference } from "./identity";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
 
 const PLAIN_FINISH = "normal";
 const DBS_FINISHES = [PLAIN_FINISH, ...DBS_FW_FINISHES];
@@ -121,7 +119,7 @@ function toCandidate(row: DbsFwPrintDetail): PrintCandidate {
 }
 
 function detailSql(db: { prepare: (sql: string) => { all: () => unknown[] } }) {
-  const artSql = printAssetsArtSql(printAssetsColumnNames(db));
+  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
   return `SELECT p.print_key AS printKey,
               p.set_code   AS setCode,
               p.number     AS number,

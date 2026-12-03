@@ -12,7 +12,7 @@ import {
   type ItemValueEstimate,
 } from "@/core/collect/value";
 import { getItemRatingScore10 } from "@/core/collect/rating";
-import type { MetadataFact } from "@/types/metadataProvider";
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { compareTitlesForSort } from "@/core/enrich/titles/sort";
 import {
   catalogueSetFromPrintKey,
@@ -130,20 +130,8 @@ export function defaultItemCollectionSort(
 }
 export const ITEM_COLLECTION_RATING_MIN_OPTIONS = [6, 7, 8, 9] as const;
 
-function metadataFacts(
-  facts: string | MetadataFact[] | null | undefined,
-): MetadataFact[] | null | undefined {
-  if (facts == null || typeof facts !== "string") return facts;
-  try {
-    const parsed = JSON.parse(facts);
-    return Array.isArray(parsed) ? (parsed as MetadataFact[]) : null;
-  } catch {
-    return null;
-  }
-}
-
 function itemRatingScore(item: ItemWithMetadata): number | null {
-  return getItemRatingScore10(metadataFacts(item.metadata?.facts));
+  return getItemRatingScore10(parseMetadataFactsJson(item.metadata?.facts));
 }
 
 function itemValueEstimate(

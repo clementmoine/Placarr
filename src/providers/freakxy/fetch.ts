@@ -6,6 +6,7 @@ import {
   readFreakxySearchEvidence,
 } from "./durableEvidence";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 export interface FreakxyProduct {
   name: string;
@@ -40,31 +41,16 @@ export function parseFreakxyPriceCents(blockHtml: string): number | null {
   const dataAmount = blockHtml.match(
     /data-price-amount=["']([0-9]+(?:\.[0-9]+)?)["']/i,
   )?.[1];
-  if (dataAmount) {
-    const euros = Number.parseFloat(dataAmount);
-    if (Number.isFinite(euros) && euros > 0) return Math.round(euros * 100);
-  }
-
   const priceText = blockHtml.match(
     /class=["'][^"']*\bprice\b[^"']*["'][^>]*>\s*([^<]+)/i,
   )?.[1];
-  if (!priceText) return null;
-  const normalized = decodeHTMLEntities(priceText)
-    .replace(/\u00a0/g, " ")
-    .replace(/[^\d,.]/g, "")
-    .trim();
-  if (!normalized) return null;
-  // FR "59,99" or "1.234,56" vs EN "59.99"
-  let euros: number;
-  if (/,/.test(normalized) && /\./.test(normalized)) {
-    euros = Number.parseFloat(normalized.replace(/\./g, "").replace(",", "."));
-  } else if (/,/.test(normalized)) {
-    euros = Number.parseFloat(normalized.replace(",", "."));
-  } else {
-    euros = Number.parseFloat(normalized);
-  }
-  if (!Number.isFinite(euros) || euros <= 0) return null;
-  return Math.round(euros * 100);
+  return (
+    parseEuroPriceCents(dataAmount ? Number(dataAmount) : undefined) ??
+    parseEuroPriceCents(
+      priceText ? decodeHTMLEntities(priceText) : undefined,
+    ) ??
+    null
+  );
 }
 
 function freakxyAbsoluteUrl(href: string | null | undefined): string | null {

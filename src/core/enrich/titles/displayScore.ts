@@ -16,6 +16,7 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 
 import { IDENTITY_FUNCTION_WORDS } from "@/core/enrich/titles/identityNoise";
+import { escapeRegExp } from "@/lib/text/regex";
 const DISPLAY_MARKETPLACE_NOISE = createDisplayTitleNoiseMatcher();
 const DISPLAY_SUFFIX_NOISE = createDisplayTitleSuffixNoiseMatcher();
 const TRAILING_PLATFORM_SUFFIX = createVideoGamePlatformMatcher("i");
@@ -23,10 +24,6 @@ const TRAILING_PLATFORM_SUFFIX = createVideoGamePlatformMatcher("i");
 function testSharedPattern(pattern: RegExp, value: string): boolean {
   pattern.lastIndex = 0;
   return pattern.test(value);
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function titleStartsWithPlatformPrefix(name: string): boolean {

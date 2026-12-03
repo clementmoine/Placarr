@@ -15,6 +15,7 @@
  */
 import type { PrintCandidate } from "@/types/providerModule";
 import type { SealedSkuResolve } from "@/core/identify/resolveSealedSkuByBarcode";
+import { textMatchKey } from "@/lib/text/fold";
 
 export type CatalogLinkStatus = "proposed" | "linked" | "rejected" | "reverted";
 export type CatalogLinkMethod = "barcode" | "title";
@@ -48,21 +49,6 @@ export type CatalogLinkDecision =
 
 /** Au-delà, un titre est trop ambigu pour qu'une liste aide à choisir. */
 export const MAX_TITLE_PROPOSALS = 5;
-
-/**
- * Forme comparable d'un titre : casse, diacritiques et ponctuation retirés.
- * Aucune liste de mots : on compare ce qui est écrit, rien d'autre.
- */
-export function normalizeCatalogTitle(
-  value: string | null | undefined,
-): string {
-  return (value ?? "")
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
 
 function languageCompatible(
   itemLanguage: string | null | undefined,
@@ -138,7 +124,7 @@ export function decideCatalogLink(input: {
     }
   }
 
-  const wanted = normalizeCatalogTitle(input.itemName);
+  const wanted = textMatchKey(input.itemName);
   if (!wanted) return { action: "none" };
   const seen = new Set<string>();
   const targets: CatalogLinkTarget[] = [];
@@ -146,7 +132,7 @@ export function decideCatalogLink(input: {
     if (candidate.printed === false) continue;
     if (!candidate.printKey || seen.has(candidate.printKey)) continue;
     if (blocked.has(candidate.printKey)) continue;
-    if (normalizeCatalogTitle(candidate.title) !== wanted) continue;
+    if (textMatchKey(candidate.title) !== wanted) continue;
     if (!languageCompatible(input.itemLanguage, candidate.language)) continue;
     seen.add(candidate.printKey);
     targets.push(printCandidateTarget(candidate));

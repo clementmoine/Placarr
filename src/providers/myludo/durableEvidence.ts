@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is POST-like (GET + body params); evidence uses a synthetic URL key.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "myludo";
 const SEARCH_PATH = "/views/search/datas.php";
@@ -73,37 +68,14 @@ export function myLudoSearchEvidenceUrl(params: {
   return url.toString();
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isMyLudoSearchUrl,
+  isYield: isMyLudoSearchHits,
+});
+
 /** Fresh SearchYield hits for a synthetic datas.php search URL, or null. */
-export async function readMyLudoSearchEvidence(
-  searchUrl: string,
-): Promise<MyLudoSearchEvidenceHit[] | null> {
-  try {
-    if (!isMyLudoSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isMyLudoSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn("[MyLudo] Failed to read durable search evidence:", error);
-    return null;
-  }
-}
+export const readMyLudoSearchEvidence = searchEvidence.read;
 
 /** Persist typed search hits so worker can skip repeating the same search GET. */
-export async function promoteMyLudoSearchEvidence(
-  searchUrl: string,
-  hits: MyLudoSearchEvidenceHit[],
-): Promise<void> {
-  if (!isMyLudoSearchUrl(searchUrl)) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn("[MyLudo] Failed to promote durable search evidence:", error);
-  }
-}
+export const promoteMyLudoSearchEvidence = searchEvidence.promote;

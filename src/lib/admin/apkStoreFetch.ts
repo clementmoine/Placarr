@@ -40,6 +40,7 @@ import { verifyApkSignature } from "@/lib/admin/apkSignature";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { packApksDir, packLogsDir } from "@/lib/packPaths";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 const execFileAsync = promisify(execFile);
 
@@ -104,10 +105,6 @@ export type ApkStoreFetchResult =
   | { status: "unavailable"; reason: string }
   | { status: "up-to-date"; versionCode: number }
   | { status: "updated"; versionCode: number; files: string[] };
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /**
  * Newest download link on an APKPure app / download page:

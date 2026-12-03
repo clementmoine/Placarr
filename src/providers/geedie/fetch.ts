@@ -1,7 +1,6 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import {
-  extractBaseTitleVariant,
   gameProductIdentityMismatch,
   isMetadataTitleAligned,
   metadataTitleMatchScore,
@@ -13,6 +12,8 @@ import {
   readGeedieSearchEvidence,
 } from "./durableEvidence";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
+import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
 const GEEDIE_BASE_URL = "https://geedie.lt";
 const MAX_GEEDIE_GALLERY_FETCHES = 6;
@@ -53,26 +54,6 @@ export interface GeedieGalleryResult {
   barcode?: string | null;
   productId?: string;
   items: GeedieGalleryItem[];
-}
-
-function cleanQuery(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
-}
-
-function uniqueQueries(queryOrQueries: string | string[]) {
-  const queries = Array.isArray(queryOrQueries)
-    ? queryOrQueries
-    : [queryOrQueries];
-  const seen = new Set<string>();
-  return queries
-    .map(cleanQuery)
-    .filter((query) => {
-      const key = query.toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 6);
 }
 
 function marketplaceCategory(platform?: string | null): string {
@@ -219,20 +200,6 @@ function isGeedieHitAligned(
   );
 }
 
-function buildGeedieAlignmentNames(
-  query: string,
-  alignmentQueries: string[] = [],
-): string[] {
-  const names = uniqueQueries([query, ...alignmentQueries]);
-  const expanded: string[] = [];
-  for (const name of names) {
-    expanded.push(name);
-    const base = extractBaseTitleVariant(name);
-    if (base) expanded.push(base);
-  }
-  return uniqueQueries(expanded);
-}
-
 function scoreSearchHit(
   alignmentNames: string[],
   platform: string | undefined,
@@ -302,7 +269,7 @@ export function pickAlignedGeedieSearchHits(
 ): GeedieSearchHit[] {
   if (hits.length === 0) return [];
 
-  const alignmentNames = buildGeedieAlignmentNames(query, alignmentQueries);
+  const alignmentNames = alignmentNamesWithBaseTitles(query, alignmentQueries);
   const ranked = hits
     .map((hit) => ({
       hit,
@@ -526,10 +493,13 @@ export async function fetchGeedieGallery(
 ): Promise<GeedieGalleryResult | null> {
   const cleanedBarcode = (barcode || "").replace(/\D/g, "");
   const hasBarcode = cleanedBarcode.length >= 12;
-  const queries = uniqueQueries(queryOrQueries).slice(0, hasBarcode ? 1 : 3);
+  const queries = uniqueSearchQueries(queryOrQueries, 6).slice(
+    0,
+    hasBarcode ? 1 : 3,
+  );
   if (queries.length === 0) return null;
 
-  const alignmentNames = buildGeedieAlignmentNames(
+  const alignmentNames = alignmentNamesWithBaseTitles(
     queries[0],
     queries.slice(1),
   );

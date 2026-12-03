@@ -451,3 +451,14 @@ urlkey en tête).
 - **Moisson complète — watch** : aucune Sync Leclerc complète n'a été lancée.
   Les limites d'accès Coleka restent applicables ; les pages-murs ne remplacent
   pas le staging valide et les données précédemment attestées.
+
+## Session 2026-12-03 — faces eBay Fixeez disney26
+
+- **Numérotation vendeur ≠ catalogue — done** : l'annonce eBay Fixeez
+  [237152960926](https://www.ebay.fr/itm/237152960926) numérote ses variations
+  dans son propre ordre (« 1 - Bambi », « 2 - Buzz L'Éclair »…), pas dans celui
+  de l'album (f01 = Buzz, f12 = Bambi). 9 faces sur 24 étaient posées sur la
+  mauvaise carte. L'installation suit désormais le **nom** de la variation
+  (`ebayVariationCardNumbers`) : une seule carte de la même série porte ce nom
+  → c'est elle ; sinon le numéro du vendeur reste. Contrôle : disney25 (cartes
+  et Fixeez) et l'album disney26 ne bougent pas, les numéros y sont imprimés.

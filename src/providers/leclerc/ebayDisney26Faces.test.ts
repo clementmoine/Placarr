@@ -1,7 +1,10 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { cropEbayDisney25CardSides } from "./ebayDisney25Faces";
+import {
+  cropEbayDisney25CardSides,
+  ebayVariationCardNumbers,
+} from "./ebayDisney25Faces";
 import {
   EBAY_DISNEY26_CARD_CROP,
   parseEbayDisney26GroupNumber,
@@ -56,5 +59,55 @@ describe("ebayDisney26 card side crop", () => {
     );
     expect(meta.height).toBe(1600);
     expect(meta.width).toBeGreaterThan(900);
+  });
+});
+
+describe("ebayVariationCardNumbers", () => {
+  const rows = [
+    { number: "f01", fullName: "Buzz l'Éclair" },
+    { number: "f02", fullName: "Woody" },
+    { number: "f12", fullName: "Bambi" },
+    { number: "f13", fullName: "Fixeez — Mickey" },
+    { number: "f14", fullName: "Chat de Cheshire" },
+    { number: "001", fullName: "Bambi" },
+  ];
+  const v = (number: string, name: string) => ({
+    number,
+    name,
+    variationId: number,
+  });
+
+  it("le nom donné par le vendeur l'emporte sur sa propre numérotation", () => {
+    const map = ebayVariationCardNumbers(
+      [v("f01", "Bambi"), v("f02", "Buzz L'Éclair"), v("f12", "Woody")],
+      rows,
+    );
+    expect(Object.fromEntries(map)).toEqual({
+      f01: "f12",
+      f02: "f01",
+      f12: "f02",
+    });
+  });
+
+  it("garde le numéro quand le nom y correspond ou ne correspond à aucune carte", () => {
+    const map = ebayVariationCardNumbers(
+      [v("f13", "Mickey"), v("f14", "Chat de Chesire"), v("f02", "")],
+      rows,
+    );
+    expect(Object.fromEntries(map)).toEqual({
+      f13: "f13",
+      f14: "f14",
+      f02: "f02",
+    });
+  });
+
+  it("ne cherche que dans la même série et n'attribue jamais deux variations à une carte", () => {
+    const map = ebayVariationCardNumbers(
+      [v("f02", "Bambi"), v("f12", "Bambi")],
+      rows,
+    );
+    // f02 → f12 (Bambi des Fixeez, pas l'album 001) entre en collision avec
+    // f12 : aucune des deux n'est posée.
+    expect(Object.fromEntries(map)).toEqual({});
   });
 });

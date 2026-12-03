@@ -535,6 +535,30 @@ export const VIDEO_GAME_PLATFORM_TERMS = Array.from(
   ),
 ).filter(Boolean);
 
+/**
+ * Alias de plateforme qu'aucun titre n'emploie comme mot courant : à plusieurs
+ * mots (« playstation 2 »), porteurs d'un chiffre (« ps4 », « 3ds ») ou égaux
+ * au nom propre de la plateforme — sa clé ou son libellé (« dreamcast »,
+ * « playstation »). Un alias d'un seul mot ordinaire (« vita », « windows »)
+ * en est exclu : « La Dolce Vita » n'est pas un jeu PS Vita. Sert à retirer
+ * une plateforme n'importe où dans une requête de recherche.
+ */
+export const VIDEO_GAME_PLATFORM_DISTINCT_TERMS = Array.from(
+  new Set(
+    VIDEO_GAME_PLATFORMS.flatMap((platform) =>
+      platform.aliases
+        .map((alias) => normalizeVideoGamePlatformText(alias))
+        .filter(
+          (alias) =>
+            alias.includes(" ") ||
+            /\d/.test(alias) ||
+            alias === platform.key ||
+            alias === normalizeVideoGamePlatformText(platform.label),
+        ),
+    ),
+  ),
+).filter(Boolean);
+
 export const VIDEO_GAME_PLATFORM_TOKEN_TERMS = Array.from(
   new Set([
     ...VIDEO_GAME_PLATFORM_KEYS,

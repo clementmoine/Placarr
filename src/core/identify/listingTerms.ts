@@ -531,6 +531,18 @@ function termToPattern(term: string): string {
   return term.split(/\s+/).map(escapeRegExp).join("[\\s._/-]+");
 }
 
+/**
+ * Alternance « plus long d'abord » de termes, espaces internes → `\s+`, pour
+ * les composer dans une regex plus large.
+ */
+export function joinTermAlternation(terms: readonly string[]): string {
+  return [...terms]
+    .map((term) => term.split(/\s+/).map(escapeRegExp).join("\\s+"))
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .join("|");
+}
+
 export function createTermMatcher(
   terms: readonly string[],
   flags = "gi",

@@ -78,13 +78,13 @@ export const SITE_TAGLINE_RE =
  * compositions, not per-platform word lists.
  */
 export const MEDIA_CATEGORY_SEGMENT_RE =
-  /^(?:jeux?\s+videos?|jeux?\s+console|jeu\s+pour|game\s+for)$/i;
+  /^(?:jeux?\s+vid[eé]os?|jeux?\s+console|jeu\s+pour|game\s+for)$/i;
 
 export const MEDIA_CATEGORY_LEADING_RE =
-  /^(?:jeux?\s+videos?|jeux?\s+console|jeu\s+pour|game\s+for)\b\s*/i;
+  /^(?:jeux?\s+vid[eé]os?|jeux?\s+console|jeu\s+pour|game\s+for)\b\s*/i;
 
 export const MEDIA_CATEGORY_INFIX_RE =
-  /\b(?:jeux?\s+videos?|jeux?\s+console)\b/gi;
+  /\b(?:jeux?\s+vid[eé]os?|jeux?\s+console)\b/gi;
 
 /**
  * Region compounds built from atomic codes (pal+lang, version française,

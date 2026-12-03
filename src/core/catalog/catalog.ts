@@ -13,6 +13,7 @@ import type {
   MediaType,
   ProviderInfo,
 } from "@/types/providerRegistry";
+import { registerSearchSourceNames } from "@/core/enrich/search/query";
 import { cleanCode } from "@/core/identify/query";
 import { isOpenablePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 
@@ -84,6 +85,7 @@ export function providerEvidenceLabelFor(providerId: string): string {
 
 const SOURCE_LABEL_BY_KEY = new Map<string, string>();
 const PROVIDER_ID_BY_SOURCE_KEY = new Map<string, string>();
+const SOURCE_TOKENS: string[] = [];
 const normalizeSourceKey = (value: string): string =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 for (const mdl of PROVIDER_MODULES) {
@@ -98,8 +100,12 @@ for (const mdl of PROVIDER_MODULES) {
     const normalized = normalizeSourceKey(key);
     SOURCE_LABEL_BY_KEY.set(normalized, display);
     PROVIDER_ID_BY_SOURCE_KEY.set(normalized, mdl.info.id);
+    SOURCE_TOKENS.push(key);
   }
 }
+// Les mêmes jetons signent un titre de page (« … - eBay ») : la recherche les
+// retire sans tenir de liste d'enseignes.
+registerSearchSourceNames(SOURCE_TOKENS);
 
 /** Canonical provider module id for any source token (id, alias, label, offer source). */
 export function providerIdForSourceToken(source: string): string {

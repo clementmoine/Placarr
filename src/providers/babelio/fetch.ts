@@ -23,7 +23,10 @@ import {
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { foldDiacritics } from "@/lib/text/fold";
-import { metaContent } from "@/providers/shared/jsonLdHtml";
+import {
+  absoluteUrlFromBase,
+  metaContent,
+} from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
@@ -71,15 +74,6 @@ export type BabelioBook = {
 
 type BabelioAjaxItem = Record<string, unknown>;
 
-function absoluteBabelioUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, BABELIO_BASE_URL).toString();
-  } catch {
-    return undefined;
-  }
-}
-
 function decodeBabelioHtml(data: unknown): string {
   if (typeof data === "string") return data;
   if (Buffer.isBuffer(data)) return data.toString("latin1");
@@ -96,7 +90,7 @@ function decodeBabelioHtml(data: unknown): string {
 export function normalizeBabelioCoverUrl(
   value?: string | null,
 ): string | undefined {
-  const absolute = absoluteBabelioUrl(value);
+  const absolute = absoluteUrlFromBase(BABELIO_BASE_URL, value);
   if (!absolute) return undefined;
   try {
     const url = new URL(absolute);
@@ -155,7 +149,7 @@ export function parseBabelioAjaxHits(payload: unknown): BabelioSearchHit[] {
     const id = cleanText(String(item.id_oeuvre || item.id || ""));
     const title = cleanText(String(item.titre || ""));
     const path = cleanText(String(item.url || ""));
-    const url = absoluteBabelioUrl(path);
+    const url = absoluteUrlFromBase(BABELIO_BASE_URL, path);
     if (!id || !title || !url) continue;
     if (seen.has(id)) continue;
     seen.add(id);
@@ -188,7 +182,7 @@ export function parseBabelioHtmlSearchHits(html: string): BabelioSearchHit[] {
   )) {
     const path = match[1];
     const title = cleanText(match[2]);
-    const url = absoluteBabelioUrl(path);
+    const url = absoluteUrlFromBase(BABELIO_BASE_URL, path);
     const id = path.match(/\/(\d+)\/?$/)?.[1];
     if (!title || !url || !id || seen.has(id)) continue;
     seen.add(id);
@@ -283,7 +277,7 @@ export function parseBabelioBookPage(
   );
   const seriesName = seriesMatch?.[2] ? cleanText(seriesMatch[2]) : undefined;
   const seriesUrl = seriesMatch?.[1]
-    ? absoluteBabelioUrl(seriesMatch[1])
+    ? absoluteUrlFromBase(BABELIO_BASE_URL, seriesMatch[1])
     : undefined;
   const positionMatch = html.match(/tome\s+(\d+)\s+sur\s+\d+/i);
   const seriesPosition = positionMatch?.[1]
@@ -360,7 +354,7 @@ export function parseBabelioBookPage(
   return {
     id,
     title: cleanedTitle,
-    sourceUrl: absoluteBabelioUrl(sourceUrl) || sourceUrl,
+    sourceUrl: absoluteUrlFromBase(BABELIO_BASE_URL, sourceUrl) || sourceUrl,
     description,
     imageUrl,
     authors,
@@ -551,7 +545,7 @@ export async function fetchBabelioBook(
   url: string,
   signal?: AbortSignal,
 ): Promise<BabelioBook | null> {
-  const absolute = absoluteBabelioUrl(url);
+  const absolute = absoluteUrlFromBase(BABELIO_BASE_URL, url);
   if (!absolute) return null;
   const html = await fetchBabelioHtml(absolute, signal);
   if (!html) return null;

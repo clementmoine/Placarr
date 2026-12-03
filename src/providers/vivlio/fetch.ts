@@ -12,10 +12,11 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import {
   BROWSER_HTML_HEADERS,
-  parseJsonLdBlocks,
-  schemaTypes,
-  schemaNames,
+  absoluteUrlFromBase,
   firstSchemaStringValue as firstName,
+  parseJsonLdBlocks,
+  schemaNames,
+  schemaTypes,
   type JsonLdSchema as JsonLd,
 } from "@/providers/shared/jsonLdHtml";
 
@@ -54,15 +55,6 @@ export type VivlioProduct = {
   currency?: string;
 };
 
-function absoluteUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, VIVLIO_BASE_URL).toString();
-  } catch {
-    return undefined;
-  }
-}
-
 export function vivlioSearchUrl(query: string): string {
   const params = new URLSearchParams({ search: query.trim() });
   return `${VIVLIO_BASE_URL}/search?${params.toString()}`;
@@ -80,7 +72,7 @@ function parseVivlioCatalogLink(
   );
   if (!match) return {};
   const name = cleanText(match[2]);
-  const url = absoluteUrl(match[1]);
+  const url = absoluteUrlFromBase(VIVLIO_BASE_URL, match[1]);
   return name ? { name, url } : {};
 }
 
@@ -121,7 +113,7 @@ export function vivlioCoverDownloadCandidates(url: string): string[] {
 export function normalizeVivlioCoverUrl(
   value?: string | null,
 ): string | undefined {
-  const absolute = absoluteUrl(value);
+  const absolute = absoluteUrlFromBase(VIVLIO_BASE_URL, value);
   if (!absolute) return undefined;
   try {
     const url = new URL(absolute);
@@ -145,7 +137,7 @@ export function parseVivlioSearchHits(html: string): VivlioSearchHit[] {
   )) {
     const path = match[1];
     const barcode = normalizeProductBarcode(match[2]) || match[2];
-    const url = absoluteUrl(path);
+    const url = absoluteUrlFromBase(VIVLIO_BASE_URL, path);
     if (!url || seen.has(url)) continue;
     seen.add(url);
     const slugTitle = path.split("/").pop()?.replace(/-/g, " ").trim();
@@ -243,7 +235,7 @@ export function parseVivlioProductPage(
 
   return {
     title,
-    productUrl: absoluteUrl(productUrl) || productUrl,
+    productUrl: absoluteUrlFromBase(VIVLIO_BASE_URL, productUrl) || productUrl,
     description,
     imageUrl,
     authors,
@@ -304,7 +296,7 @@ export async function fetchVivlioProduct(
   url: string,
   signal?: AbortSignal,
 ): Promise<VivlioProduct | null> {
-  const absolute = absoluteUrl(url);
+  const absolute = absoluteUrlFromBase(VIVLIO_BASE_URL, url);
   if (!absolute) return null;
   const html = await fetchHtml(absolute, signal);
   return html ? parseVivlioProductPage(html, absolute) : null;

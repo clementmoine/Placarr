@@ -7,6 +7,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlDocument } from "@/lib/http/htmlPage";
 import {
   BROWSER_HTML_HEADERS,
+  absoluteUrlFromBase,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
 
@@ -44,15 +45,6 @@ export type CanalbdArticle = {
   ratingValue?: number;
   ratingCount?: number;
 };
-
-function absoluteUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, CANALBD_BASE_URL).toString();
-  } catch {
-    return undefined;
-  }
-}
 
 function listValue(html: string, label: string): string | undefined {
   const re = new RegExp(`<li>\\s*${label}\\s*:\\s*([\\s\\S]*?)</li>`, "i");
@@ -92,7 +84,7 @@ export function parseCanalbdSearchHits(html: string): CanalbdSearchHit[] {
     )) {
       const block = match[1];
       const href = block.match(/href=["'](\/articles\/[^"'#]+)/i)?.[1];
-      const url = absoluteUrl(href);
+      const url = absoluteUrlFromBase(CANALBD_BASE_URL, href);
       const id = href ? articleIdFromUrl(href) : undefined;
       const title =
         cleanText(
@@ -148,7 +140,7 @@ export function parseCanalbdArticlePage(
     cleanText(
       seriesHref?.match(/\/series\/([^-/]+)/i)?.[1]?.replace(/-/g, " "),
     );
-  const seriesUrl = absoluteUrl(seriesHref);
+  const seriesUrl = absoluteUrlFromBase(CANALBD_BASE_URL, seriesHref);
 
   const barcode = normalizeProductBarcode(
     metaContent(html, "isbn") ||
@@ -169,7 +161,7 @@ export function parseCanalbdArticlePage(
   return {
     id,
     title,
-    sourceUrl: absoluteUrl(sourceUrl) || sourceUrl,
+    sourceUrl: absoluteUrlFromBase(CANALBD_BASE_URL, sourceUrl) || sourceUrl,
     description: metaContent(html, "og:description"),
     imageUrl: metaContent(html, "og:image"),
     authors,
@@ -246,7 +238,7 @@ export async function fetchCanalbdArticle(
   url: string,
   signal?: AbortSignal,
 ): Promise<CanalbdArticle | null> {
-  const absolute = absoluteUrl(url);
+  const absolute = absoluteUrlFromBase(CANALBD_BASE_URL, url);
   if (!absolute) return null;
   const fetched = await fetchHtml(absolute, signal);
   if (!fetched) return null;

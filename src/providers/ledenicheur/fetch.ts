@@ -22,6 +22,7 @@ import {
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 export type { LeDenicheurPrices } from "@/core/identify/lookup/providerTypes";
 
@@ -233,12 +234,6 @@ function priceToCents(value: unknown): number | null {
   return Math.round(amount * 100);
 }
 
-function absoluteLeDenicheurUrl(pathName?: string | null) {
-  if (!pathName) return undefined;
-  if (/^https?:\/\//i.test(pathName)) return pathName;
-  return `${BASE_URL}${pathName.startsWith("/") ? "" : "/"}${pathName}`;
-}
-
 export function extractLeDenicheurProductId(pathName?: string | null) {
   if (!pathName) return null;
   const match = pathName.match(/[?&]p=(\d+)/);
@@ -280,7 +275,10 @@ function buildProductPrices(
   return {
     priceNew,
     priceUsed,
-    sourceUrl: absoluteLeDenicheurUrl(detail?.pathName ?? product.pathName),
+    sourceUrl: absoluteUrlFromBase(
+      BASE_URL,
+      detail?.pathName ?? product.pathName,
+    ),
     productName: detail?.name ?? product.name ?? undefined,
     productGtin: productGtin ?? undefined,
     offerCount: summary?.count ?? undefined,

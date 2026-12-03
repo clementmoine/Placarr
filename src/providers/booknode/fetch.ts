@@ -25,12 +25,13 @@ import {
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { foldDiacritics } from "@/lib/text/fold";
 import {
-  parseJsonLdBlocks,
-  schemaTypes,
+  absoluteUrlFromBase,
   firstSchemaStringValue as firstSchemaValue,
-  schemaNames,
   metaContent,
+  parseJsonLdBlocks,
+  schemaNames,
   schemaNumber as parseNumber,
+  schemaTypes,
 } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
@@ -138,13 +139,6 @@ function cleanMarkdownText(value?: string | null): string | undefined {
     .replace(/[ \t]{2,}/g, " ")
     .trim();
   return text || undefined;
-}
-
-function absoluteBooknodeUrl(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  if (/^https?:\/\//i.test(value)) return value;
-  if (value.startsWith("/")) return `${BOOKNODE_BASE_URL}${value}`;
-  return `${BOOKNODE_BASE_URL}/${value}`;
 }
 
 function isBooknodeUrl(value: string): boolean {
@@ -439,7 +433,7 @@ function markdownSeries(
   );
   return {
     seriesName,
-    seriesUrl: absoluteBooknodeUrl(match?.[2]),
+    seriesUrl: absoluteUrlFromBase(BOOKNODE_BASE_URL, match?.[2]),
   };
 }
 
@@ -497,7 +491,9 @@ export function parseBooknodeBookPage(
       idFromBooknodeUrl(firstSchemaValue(book?.["@id"])),
     title: cleanTitle,
     sourceUrl,
-    imageUrl: normalizeBooknodeCoverUrl(absoluteBooknodeUrl(image)),
+    imageUrl: normalizeBooknodeCoverUrl(
+      absoluteUrlFromBase(BOOKNODE_BASE_URL, image),
+    ),
     description:
       firstSchemaValue(book?.description) || markdownDescription(html),
     authors: schemaNames(book?.author).length
@@ -515,7 +511,7 @@ export function parseBooknodeBookPage(
     reviewCount: parseNumber(rating?.reviewCount) || markdownReviewCount(html),
     seriesName: firstSchemaValue(series?.name) || markdownSeriesData.seriesName,
     seriesUrl:
-      absoluteBooknodeUrl(firstSchemaValue(series?.url)) ||
+      absoluteUrlFromBase(BOOKNODE_BASE_URL, firstSchemaValue(series?.url)) ||
       markdownSeriesData.seriesUrl,
     seriesPosition:
       parseNumber(series?.position) ||
@@ -535,7 +531,7 @@ export function parseBooknodeSearchCandidates(
 
   const push = (title?: string, rawUrl?: string) => {
     const cleanTitle = cleanText(title);
-    const url = absoluteBooknodeUrl(rawUrl);
+    const url = absoluteUrlFromBase(BOOKNODE_BASE_URL, rawUrl);
     if (
       !cleanTitle ||
       /^!?\[?\s*image\b/i.test(cleanTitle) ||

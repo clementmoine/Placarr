@@ -9,6 +9,7 @@ import {
   sensCritiqueSearchEvidenceUrl,
 } from "./durableEvidence";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const GRAPHQL_URL = "https://gql.senscritique.com/graphql";
 const SITE_URL = "https://www.senscritique.com";
@@ -140,13 +141,6 @@ export function upgradeSensCritiqueImageUrl(
   );
 }
 
-function absoluteSensCritiqueUrl(path?: string | null): string | undefined {
-  const trimmed = path?.trim();
-  if (!trimmed) return undefined;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `${SITE_URL}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
-}
-
 function collectMediaUrls(entries?: ScMedia[] | null): string[] {
   const urls: string[] = [];
   const seen = new Set<string>();
@@ -173,7 +167,7 @@ export function mapSensCritiqueSearchPayload(
     for (const product of bucket?.products_list ?? []) {
       const id = product?.id;
       const title = product?.title?.trim();
-      const url = absoluteSensCritiqueUrl(product?.url);
+      const url = absoluteUrlFromBase(SITE_URL, product?.url);
       if (!id || !title || !url) continue;
       hits.push({
         id,
@@ -216,7 +210,7 @@ export function mapSensCritiqueProductPayload(
     originalTitle: product.original_title?.trim() || undefined,
     subtitle: product.subtitle?.trim() || undefined,
     universe: product.universe ?? undefined,
-    productUrl: absoluteSensCritiqueUrl(product.url) ?? `${SITE_URL}/`,
+    productUrl: absoluteUrlFromBase(SITE_URL, product.url) ?? `${SITE_URL}/`,
     releaseDate: product.release_date?.trim() || undefined,
     releaseYear:
       product.year_of_production != null &&

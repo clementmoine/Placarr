@@ -22,6 +22,7 @@ import {
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const IZNEO_WEB_API = "https://www.izneo.com/api/web";
 const IZNEO_HEADERS = {
@@ -70,15 +71,6 @@ export type IzneoAlbum = {
   ratingCount?: number;
   priceCents?: number;
 };
-
-function absoluteIzneoUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, "https://www.izneo.com").toString();
-  } catch {
-    return undefined;
-  }
-}
 
 export function izneoAlbumCoverUrl(albumId: string): string {
   return `https://image.izneo.com/fr/images/album/${albumId}.jpg`;
@@ -186,14 +178,19 @@ export function mapIzneoAlbumPayload(
     id,
     title,
     displayTitle: cleanText(String(payload.displayTitle || "")),
-    sourceUrl: absoluteIzneoUrl(path) || `https://www.izneo.com/fr/bd/${id}`,
+    sourceUrl:
+      absoluteUrlFromBase("https://www.izneo.com", path) ||
+      `https://www.izneo.com/fr/bd/${id}`,
     description: cleanText(String(payload.synopsis || "")),
     imageUrl: izneoAlbumCoverUrl(id),
     authors: namedList(payload.authors),
     publishers: namedList(payload.publishers),
     genres: namedList(payload.genres),
     seriesName: cleanText(String(payload.serieName || "")),
-    seriesUrl: absoluteIzneoUrl(String(payload.serieUrl || "")),
+    seriesUrl: absoluteUrlFromBase(
+      "https://www.izneo.com",
+      String(payload.serieUrl || ""),
+    ),
     volume: cleanText(String(payload.volume || "")),
     barcode: normalizeProductBarcode(String(payload.ean || "")) || undefined,
     pageCount: parseNumber(payload.totalPages),

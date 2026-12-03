@@ -10,6 +10,7 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { escapeRegExp } from "@/lib/text/regex";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const LDDB_ORIGIN = "https://www.lddb.com";
 
@@ -46,15 +47,6 @@ export type LddbTitle = {
   /** Localized sibling rows from the same search (often Cancelled FR titles). */
   aliases?: string[];
 };
-
-function absoluteUrl(pathOrUrl?: string | null): string | undefined {
-  if (!pathOrUrl) return undefined;
-  try {
-    return new URL(pathOrUrl, LDDB_ORIGIN).toString();
-  } catch {
-    return undefined;
-  }
-}
 
 /** LDDb / Anubis challenge page — treat as no data. */
 export function isLddbBlockedHtml(html: string): boolean {
@@ -190,7 +182,7 @@ export function parseLddbSearchHits(
     if (!ref) continue;
     const key = `${ref.format.id}:${id}`;
     if (seen.has(key)) continue;
-    const href = absoluteUrl(match[1]);
+    const href = absoluteUrlFromBase(LDDB_ORIGIN, match[1]);
     if (!href) continue;
     if (preferredFormat && ref.format.id !== preferredFormat.id) continue;
 
@@ -264,7 +256,7 @@ function fieldLinkHref(html: string, fieldName: string): string | undefined {
     "i",
   );
   const match = re.exec(html);
-  return match?.[1] ? absoluteUrl(match[1]) : undefined;
+  return match?.[1] ? absoluteUrlFromBase(LDDB_ORIGIN, match[1]) : undefined;
 }
 
 /**
@@ -358,13 +350,13 @@ export function parseLddbTitlePage(
   // Never invent cover URLs when the detail page shows no artwork — synthetic
   // `/cover/…/{id}.jpg` 404s and pollute Affiche as broken LDDb tiles.
   const frontUrl = (() => {
-    const fromPage = absoluteUrl(pageFront);
+    const fromPage = absoluteUrlFromBase(LDDB_ORIGIN, pageFront);
     if (fromPage && !/\/thumb\//i.test(fromPage)) return fromPage;
     if (pageFrontThumb) return covers?.front;
     return undefined;
   })();
   const backUrl = (() => {
-    const fromPage = absoluteUrl(pageBack);
+    const fromPage = absoluteUrlFromBase(LDDB_ORIGIN, pageBack);
     if (fromPage && !/\/thumb\//i.test(fromPage)) return fromPage;
     if (pageBackThumb) return covers?.back;
     return undefined;
@@ -376,7 +368,7 @@ export function parseLddbTitlePage(
     format: format.id,
     formatLabel: format.label,
     title,
-    sourceUrl: absoluteUrl(sourceUrl) || sourceUrl,
+    sourceUrl: absoluteUrlFromBase(LDDB_ORIGIN, sourceUrl) || sourceUrl,
     year,
     reference: reference || undefined,
     country: country || undefined,

@@ -4,6 +4,7 @@
  * `vs_TEXCOORD4` (world position). Unity's buffer structs become plain
  * uniforms so the renderer can drive `_Time` and `_WorldSpaceCameraPos`.
  */
+import { escapeRegExp } from "@/lib/text/regex";
 
 const STRUCT_RE = /struct\s+(\w+)\s*\{([^}]*)\}\s*;?/g;
 
@@ -32,7 +33,7 @@ function vectorCompare(src: string): string {
   ];
   let out = src;
   for (const [op, fn] of ops) {
-    const escaped = op.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escaped = escapeRegExp(op);
     const expr = "abs\\([^()]+\\)|vec[234]\\([^()]*\\)|\\(-[\\w.]+\\)|[\\w.]+";
     out = out.replace(
       new RegExp(`\\((${expr})\\s*${escaped}\\s*(${expr})\\)`, "g"),

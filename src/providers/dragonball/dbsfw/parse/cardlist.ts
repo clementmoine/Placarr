@@ -5,6 +5,7 @@ import {
   parseDbsFwCollectorNumber,
 } from "../identity";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export const DBS_FW_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
 
@@ -96,10 +97,7 @@ export function resolveFwCardlistUrl(
 
 function nameFromAlt(alt: string, cardNumber: string): string {
   const stripped = stripHtml(alt);
-  const prefix = new RegExp(
-    `^${cardNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`,
-    "i",
-  );
+  const prefix = new RegExp(`^${escapeRegExp(cardNumber)}\\s+`, "i");
   return stripped.replace(prefix, "").trim() || stripped;
 }
 

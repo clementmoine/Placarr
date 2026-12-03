@@ -16,6 +16,7 @@ import {
 } from "./durableEvidence";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const CANALBD_BASE_URL = "https://www.canalbd.net";
 
@@ -56,17 +57,6 @@ function absoluteUrl(pathOrUrl?: string | null): string | undefined {
 function listValue(html: string, label: string): string | undefined {
   const re = new RegExp(`<li>\\s*${label}\\s*:\\s*([\\s\\S]*?)</li>`, "i");
   return cleanText(html.match(re)?.[1]);
-}
-
-function parseEuroCents(value?: string | null): number | undefined {
-  const text = cleanText(value);
-  if (!text) return undefined;
-  const match = text.replace(/\s/g, "").match(/(\d+)(?:[.,](\d{1,2}))?/);
-  if (!match) return undefined;
-  const euros = Number(match[1]);
-  const cents = match[2] ? Number(match[2].padEnd(2, "0")) : 0;
-  if (!Number.isFinite(euros)) return undefined;
-  return euros * 100 + cents;
 }
 
 function articleIdFromUrl(url: string): string | undefined {
@@ -198,7 +188,7 @@ export function parseCanalbdArticlePage(
 }
 
 export function parseCanalbdOffersPrice(html: string): number | undefined {
-  return parseEuroCents(
+  return parseEuroPriceCents(
     html.match(/class=["']product-offer-price-value["'][^>]*>([^<]+)/i)?.[1] ||
       html.match(/Neuf\s*:[\s\S]{0,120}?(\d+[.,]\d{2}\s*€)/i)?.[1],
   );

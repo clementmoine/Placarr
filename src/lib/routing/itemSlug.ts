@@ -1,15 +1,12 @@
 import { prisma } from "@/lib/db/prisma";
 
 import { printKeyItemSlug, slugifyItemName } from "./slugs";
+import { escapeRegExp } from "@/lib/text/regex";
 
 /** Marks duplicate shelf copies — never used by title slugification. */
 export const ITEM_COPY_SLUG_MARKER = "copy";
 
 const LEGACY_NUMERIC_COPY_SUFFIX = /-(\d+)$/;
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 export function copyItemSlug(base: string, copyIndex: number): string {
   return `${base}-${ITEM_COPY_SLUG_MARKER}-${copyIndex}`;

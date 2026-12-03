@@ -4,6 +4,7 @@
  */
 import { parsePrintKey, type PrintIdentity } from "@/core/identify/printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const BASE_URL = "https://www.play-in.com";
 const LORCANA_GAME = "lorcana";
@@ -61,18 +62,6 @@ export function playInCardSearchUrl(query: string): string {
     family: PLAYIN_LORCANA_FAMILY_ID,
   });
   return `${BASE_URL}/fr/recherche?${params}`;
-}
-
-export function parsePlayInEuroCents(raw: string): number | null {
-  const cleaned = raw
-    .replace(/\u202f/g, "")
-    .replace(/\u00a0/g, "")
-    .replace(/\s/g, "")
-    .replace("€", "")
-    .replace(",", ".");
-  const amount = Number.parseFloat(cleaned);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return Math.round(amount * 100);
 }
 
 export function resolvePlayInSetCode(input: {
@@ -199,7 +188,7 @@ export function parsePlayInCardOffersFromText(text: string): PlayInCardOffer[] {
     if (/Iconique/i.test(chunk)) continue;
     const priceMatch = chunk.match(/(\d[\d\s]*(?:,\d{2})?)\s*€/);
     if (!priceMatch) continue;
-    const cents = parsePlayInEuroCents(priceMatch[1] ?? "");
+    const cents = parseEuroPriceCents(priceMatch[1]);
     if (cents == null) continue;
     if (/FOIL/i.test(chunk)) {
       if (foilCents == null) foilCents = cents;

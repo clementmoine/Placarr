@@ -1,5 +1,6 @@
 import { BOARDGAME_CATEGORY_CHROME_RE } from "@/core/identify/listingMerch";
 import { VIDEO_GAME_PLATFORM_TOKEN_TERMS } from "@/core/identify/platforms/platformList";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export type GameEditionDefinition = {
   label: string;
@@ -526,12 +527,8 @@ export const LISTING_NOISE_TERMS = [
   "for",
 ] as const;
 
-function escapeTermPattern(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function termToPattern(term: string): string {
-  return term.split(/\s+/).map(escapeTermPattern).join("[\\s._/-]+");
+  return term.split(/\s+/).map(escapeRegExp).join("[\\s._/-]+");
 }
 
 export function createTermMatcher(

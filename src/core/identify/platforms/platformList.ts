@@ -1,4 +1,5 @@
 import { foldDiacritics } from "@/lib/text/fold";
+import { escapeRegExp } from "@/lib/text/regex";
 /**
  * Canonical video-game platform list — **client-safe** (no ScreenScraper /
  * LaunchBox JSON snapshots). Import from here for key membership / labels;
@@ -551,12 +552,8 @@ export const VIDEO_GAME_PLATFORM_TOKEN_TERMS = Array.from(
   ]),
 );
 
-function escapePlatformPattern(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function platformTermPattern(term: string): string {
-  return term.split(/\s+/).map(escapePlatformPattern).join("[\\s._/-]+");
+  return term.split(/\s+/).map(escapeRegExp).join("[\\s._/-]+");
 }
 
 /** Longest-first alternation of registry platform terms (for embedding in larger regexes). */
@@ -694,7 +691,7 @@ export function canonicalizeVideoGamePlatformAliasSpan(title: string): string {
   for (const alias of aliases) {
     const pattern = alias
       .split(/\s+/)
-      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .map((part) => escapeRegExp(part))
       .join("\\s+");
     const re = new RegExp(pattern, "i");
     if (!re.test(trimmed)) continue;

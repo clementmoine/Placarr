@@ -35,6 +35,7 @@ import {
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export interface BooknodeBook {
   id?: string;
@@ -312,7 +313,7 @@ function idFromBooknodeUrl(value?: string | null): string | undefined {
 }
 
 function markdownSectionRaw(html: string, heading: string): string | undefined {
-  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(heading);
   const match = html.match(
     new RegExp(
       `^#{2,6}\\s+${escaped}\\s*$([\\s\\S]*?)(?=^#{2,6}\\s+|(?![\\s\\S]))`,

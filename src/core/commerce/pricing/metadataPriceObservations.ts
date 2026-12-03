@@ -10,6 +10,7 @@ import {
   type PriceObservation,
 } from "./resolver";
 import { foldMarks } from "@/lib/text/fold";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
 import { serializePriceOffers } from "@/core/commerce/pricing/pricePipeline";
 
@@ -17,9 +18,7 @@ export type { CatalogEstimateObservationDisplay } from "./catalogEstimateDisplay
 export { formatCatalogEstimateObservationRange } from "./catalogEstimateDisplay";
 
 function parseEuroAmountCents(token: string): number | null {
-  const amount = Number.parseFloat(token.replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return Math.round(amount * 100);
+  return parseEuroPriceCents(token) ?? null;
 }
 
 export function parseEuroRangeCents(
@@ -108,9 +107,7 @@ export function parseCatalogEstimatePricing(
 function parseEuroCents(value?: string | null): number | null {
   if (!value?.trim()) return null;
   if (/\s+à\s+/i.test(value)) return null;
-  const match = value.match(/([0-9]+(?:[.,][0-9]{1,2})?)/);
-  if (!match) return null;
-  return parseEuroAmountCents(match[1]);
+  return parseEuroAmountCents(value);
 }
 
 function isCatalogEstimateFact(fact: MetadataFact): boolean {

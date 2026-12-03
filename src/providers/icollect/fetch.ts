@@ -24,6 +24,7 @@ import { icollectCoverRegionFromAgeRating } from "./imageLabels";
 import { parseJsonLdBlocks, schemaTypes } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 /**
  * Chemin frais (enregistrement / rejeu des fixtures code-barres) : on ne lit
@@ -273,7 +274,7 @@ function extractHtmlFieldBlock(
 ): string | undefined {
   const start = html.search(
     new RegExp(
-      `<div class="field-entry" data-field-key="${fieldKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`,
+      `<div class="field-entry" data-field-key="${escapeRegExp(fieldKey)}"`,
       "i",
     ),
   );

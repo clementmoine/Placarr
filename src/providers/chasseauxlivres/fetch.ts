@@ -23,6 +23,7 @@ import {
 } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export interface ChasseAuxLivresProduct {
   name: string;
@@ -458,7 +459,7 @@ function extractCoverFromListing(
   if (!html) return undefined;
 
   if (redir) {
-    const hrefPattern = redir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hrefPattern = escapeRegExp(redir);
     const linkedImg = html.match(
       new RegExp(
         `<a[^>]*href="${hrefPattern}"[^>]*>[\\s\\S]*?<img[^>]*src="([^"]+)"`,

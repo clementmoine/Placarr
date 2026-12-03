@@ -52,6 +52,7 @@ import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
 import { englishNumberWordToDigits } from "@/core/enrich/titles/numberWords";
 import { priceListingSharesItemIdentity } from "@/core/commerce/retailer/titleMatch";
 import { foldDiacritics } from "@/lib/text/fold";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export { moveTrailingSortArticleToFront } from "@/core/enrich/titles/sort";
 export { normalizeForTokens } from "@/core/enrich/titles/normalize";
@@ -117,10 +118,6 @@ function stripEdgePunctuation(value: string): string {
     cleaned = cleaned.slice(0, -1);
   }
   return cleaned.trim();
-}
-
-function escapeRegExp(string: string) {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** True when the whole phrase is a known platform label ("Game & Watch"). */

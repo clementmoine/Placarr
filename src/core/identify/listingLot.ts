@@ -5,10 +5,7 @@ import {
   LISTING_LOT_PLURAL_BOOK_NOUNS,
   LISTING_LOT_PLURAL_GAME_NOUNS,
 } from "@/core/identify/listingTerms";
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+import { escapeRegExp } from "@/lib/text/regex";
 
 function joinAlternation(terms: readonly string[]): string {
   return [...terms]

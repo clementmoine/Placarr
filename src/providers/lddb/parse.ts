@@ -9,6 +9,7 @@ import {
 } from "./formats";
 import { foldDiacritics } from "@/lib/text/fold";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { escapeRegExp } from "@/lib/text/regex";
 
 const LDDB_ORIGIN = "https://www.lddb.com";
 
@@ -334,7 +335,7 @@ export function parseLddbTitlePage(
     : undefined;
 
   const covers = lddbCoverUrls(id, format);
-  const coverPrefix = format.coverPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const coverPrefix = escapeRegExp(format.coverPrefix);
   const paddedId = String(Number.parseInt(id, 10) || id).padStart(5, "0");
   // Prefer full-size covers — page HTML often lists `/thumb/` first.
   const pageFront = new RegExp(

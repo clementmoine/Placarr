@@ -19,6 +19,7 @@ import {
   promoteGibertSearchEvidence,
   readGibertSearchEvidence,
 } from "./durableEvidence";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const GIBERT_BASE_URL = "https://www.gibert.com";
 
@@ -47,20 +48,6 @@ export type GibertProduct = {
 export function gibertSearchUrl(query: string): string {
   const params = new URLSearchParams({ q: String(query || "").trim() });
   return `${GIBERT_BASE_URL}/catalogsearch/result/?${params.toString()}`;
-}
-
-function parseEuroCents(value?: string | number | null): number | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.round(value * 100);
-  }
-  const text = cleanHtmlText(String(value || ""));
-  if (!text) return undefined;
-  const match = text.replace(/\s/g, "").match(/(\d+)(?:[.,](\d{1,2}))?/);
-  if (!match) return undefined;
-  const euros = Number(match[1]);
-  const cents = match[2] ? Number(match[2].padEnd(2, "0")) : 0;
-  if (!Number.isFinite(euros)) return undefined;
-  return euros * 100 + cents;
 }
 
 function attributeValue(html: string, label: string): string | undefined {
@@ -143,8 +130,8 @@ export function parseGibertProductPage(
       ? (product.offers as JsonLdSchema)
       : null;
   const priceCents =
-    parseEuroCents(offer?.price as string | number | null | undefined) ||
-    parseEuroCents(html.match(/(\d+[.,]\d{2})\s*€/)?.[1]);
+    parseEuroPriceCents(offer?.price as string | number | null | undefined) ||
+    parseEuroPriceCents(html.match(/(\d+[.,]\d{2})\s*€/)?.[1]);
 
   const conditionText = cleanHtmlText(
     String(offer?.itemCondition || attributeValue(html, "État") || ""),

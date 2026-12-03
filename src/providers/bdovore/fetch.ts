@@ -23,6 +23,7 @@ import {
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const BDOVORE_BASE_URL = "https://www.bdovore.com";
 const BDOVORE_HEADERS = {
@@ -107,13 +108,6 @@ function bdovoreCredits(record: BdovoreAlbumRecord): BdovoreCreditEntry[] {
     );
     return names.length > 0 ? [{ role, names }] : [];
   });
-}
-
-function parseBdovorePriceCents(value?: string | null): number | undefined {
-  if (!value) return undefined;
-  const amount = Number.parseFloat(String(value).replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
-  return Math.round(amount * 100);
 }
 
 export function bdovoreAlbumUrl(idTome: string): string {
@@ -210,7 +204,7 @@ export function mapBdovoreAlbumRecord(
       normalizeProductBarcode(record.EAN_EDITION) ||
       normalizeProductBarcode(record.ISBN_EDITION) ||
       undefined,
-    priceNewCents: parseBdovorePriceCents(record.PRIX_BDNET),
+    priceNewCents: parseEuroPriceCents(record.PRIX_BDNET),
   };
 }
 

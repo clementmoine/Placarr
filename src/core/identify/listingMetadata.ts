@@ -19,6 +19,7 @@ import {
   PLATFORM_GENERATION_SEGMENT_RE,
   REGION_COMPOUND_SEGMENT_RE,
 } from "@/core/identify/listingChrome";
+import { escapeRegExp } from "@/lib/text/regex";
 
 function normalizeMetadataSegment(value: string): string {
   return normalizeForTokens(value)
@@ -41,10 +42,6 @@ const LISTING_METADATA_SEGMENT_PHRASES: ReadonlySet<string> = new Set(
     .map(normalizeMetadataSegment)
     .filter(Boolean),
 );
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 const PLATFORM_ALT = [...VIDEO_GAME_PLATFORM_TERMS]
   .map((term) =>

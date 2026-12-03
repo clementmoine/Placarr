@@ -25,6 +25,7 @@ import {
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const VIVLIO_BASE_URL = "https://shop.vivlio.com";
 
@@ -65,16 +66,6 @@ function absoluteUrl(pathOrUrl?: string | null): string | undefined {
 export function vivlioSearchUrl(query: string): string {
   const params = new URLSearchParams({ search: query.trim() });
   return `${VIVLIO_BASE_URL}/search?${params.toString()}`;
-}
-
-function parseEuroCents(value: unknown): number | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.round(value * 100);
-  }
-  const text = cleanText(String(value || ""));
-  if (!text) return undefined;
-  const parsed = Number(text.replace(",", "."));
-  return Number.isFinite(parsed) ? Math.round(parsed * 100) : undefined;
 }
 
 function parseVivlioCatalogLink(
@@ -235,11 +226,12 @@ export function parseVivlioProductPage(
       ? ((workExample.potentialAction as JsonLd).expectsAcceptanceOf as
           JsonLd | undefined)
       : null;
-  const priceCents = parseEuroCents(
+  const priceCents = parseEuroPriceCents(
     offers?.price ??
       product?.price ??
       workExampleOffer?.price ??
       workExampleOffer?.Price,
+    { allowFree: true },
   );
   const bookFormat = cleanText(
     String(product?.bookFormat || "").replace(/^https?:\/\/schema\.org\//i, ""),

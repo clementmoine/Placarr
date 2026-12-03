@@ -14,6 +14,7 @@ import {
   getVideoGamePlatform,
   normalizeVideoGamePlatformText,
 } from "@/core/identify/platforms/platforms";
+import { escapeRegExp } from "@/lib/text/regex";
 
 function looksLikeMultiGameBundle(title: string): boolean {
   return /\s(?:\/|&|\|)\s/.test(title);
@@ -109,7 +110,7 @@ export function expandPriceChartingSpacedPlatformAliasTitles(
       const aliasPattern = alias
         .trim()
         .split(/\s+/)
-        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .map((part) => escapeRegExp(part))
         .join("\\s+");
       const re = new RegExp(`\\b${aliasPattern}\\b`, "gi");
       if (!re.test(cleaned)) continue;

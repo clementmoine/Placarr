@@ -10,6 +10,7 @@ import { isChallengePage } from "@/lib/http/challengeSolver";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export type MobyGamesPlatformRef = {
   platform_id: number;
@@ -108,10 +109,6 @@ const RATE_LIMIT_CIRCUIT_KEY = "mobygames:rate-limit";
 const MOBYGAMES_HEADERS = {
   Accept: "text/html,application/xhtml+xml",
 };
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 function attributeValue(tag: string, name: string): string | undefined {
   const match = tag.match(

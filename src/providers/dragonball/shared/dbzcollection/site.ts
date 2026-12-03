@@ -13,6 +13,7 @@ import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export const DBZC_ORIGIN = "http://www.dbzcollection.fr/2v2";
 
@@ -77,7 +78,7 @@ export function extractDbzcTableField(
   html: string,
   label: string,
 ): string | null {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(label);
   const re = new RegExp(
     `apercu_td_intitule[^>]*>\\s*${escaped}\\s*:?\\s*(?:<br\\s*\\/?>)?[\\s\\S]*?<\\/td>\\s*<td class="apercu_td_valeur"[^>]*>([\\s\\S]*?)<\\/td>`,
     "i",

@@ -16,6 +16,7 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { responseBodyText as decodeHtml } from "@/lib/http/bodyText";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 const NAUTILJON_BASE = "https://www.nautiljon.com";
 
@@ -108,7 +109,7 @@ function seriesIdFromUrl(url: string): string | undefined {
 }
 
 function labeledValue(html: string, label: string): string | undefined {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(label);
   const patterns = [
     new RegExp(`<span[^>]*>\\s*${escaped}\\s*:?\\s*</span>\\s*([^<]+)`, "i"),
     new RegExp(`${escaped}\\s*:\\s*([^<\\n]+)`, "i"),

@@ -4,6 +4,7 @@ import {
 } from "@/lib/text/html";
 import { decode as decodeHTMLEntities } from "html-entities";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { escapeRegExp } from "@/lib/text/regex";
 
 /** Shared HTML / JSON-LD helpers for retailer scrapers (Decitre-class). */
 
@@ -97,10 +98,6 @@ export function schemaOfType(
       wanted.includes(type.toLowerCase()),
     ),
   );
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Valeur d'un attribut dans une balise (guillemets doubles, simples ou nus). */

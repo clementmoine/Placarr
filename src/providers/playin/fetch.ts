@@ -17,6 +17,7 @@ import {
   type PlayInCardPage,
 } from "./tcgCards";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const BASE_URL = "https://www.play-in.com";
 const BOARDGAME_CATALOGUE_PATH = "/fr/gamme/5/jeux-de-societe/catalogue";
@@ -60,15 +61,6 @@ function normalizeGtin(value: string | undefined): string | undefined {
   return digits || undefined;
 }
 
-function parsePriceCents(raw: unknown): number | undefined {
-  const amount =
-    typeof raw === "number"
-      ? raw
-      : Number.parseFloat(String(raw ?? "").replace(",", "."));
-  if (!Number.isFinite(amount)) return undefined;
-  return Math.round(amount * 100);
-}
-
 function parseJsonLdProductNode(
   product: Record<string, unknown>,
 ): PlayInJsonLd {
@@ -102,7 +94,7 @@ function parseJsonLdProductNode(
     images: images.length > 0 ? images : undefined,
     gtin,
     sku: typeof product.sku === "string" ? product.sku.trim() : undefined,
-    priceCents: parsePriceCents(lowPriceRaw),
+    priceCents: parseEuroPriceCents(lowPriceRaw),
   };
 }
 
@@ -156,7 +148,7 @@ export function parsePlayInProductJsonLd(html: string): PlayInJsonLd {
     images: images.length > 0 ? images : undefined,
     gtin: normalizeGtin(gtin14 || gtin13),
     sku,
-    priceCents: parsePriceCents(priceRaw),
+    priceCents: parseEuroPriceCents(priceRaw),
   };
 }
 

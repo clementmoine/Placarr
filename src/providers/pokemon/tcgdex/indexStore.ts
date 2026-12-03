@@ -41,6 +41,7 @@ import {
 } from "./disk/paperCardDisk";
 import { POKEMON_GAME } from "./fetch";
 import { foldMarks } from "@/lib/text/fold";
+import { escapeRegExp } from "@/lib/text/regex";
 
 const TCGDEX_SQLITE_BUSY_MS = 30_000;
 
@@ -1662,7 +1663,7 @@ export function tcgdexSetDisplayLabel(opts: {
     tcgdexWithinBlockKind(opts.setId) === "promo"
   ) {
     const withoutSerie = setName
-      .replace(new RegExp(`${escapeRegExpLiteral(serie)}\\s*$`, "i"), "")
+      .replace(new RegExp(`${escapeRegExp(serie)}\\s*$`, "i"), "")
       .trim();
     if (
       /^(energies?|énergies?)$/i.test(withoutSerie) ||
@@ -1694,10 +1695,6 @@ export function tcgdexSetDisplayLabel(opts: {
     return `${serie} — ${rest}`;
   }
   return `${serie} — ${setName}`;
-}
-
-function escapeRegExpLiteral(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Longueur du préfixe `serie` dans `name` (casse / accents ignorés). */

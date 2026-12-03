@@ -61,6 +61,7 @@ import {
   narutoDataPackForCard,
 } from "./packs";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export {
   NARUTO_PACK_ID,
@@ -264,7 +265,7 @@ const DISK_PREFIX_ORDER = [
 ] as const;
 
 const PREFIX_RE = new RegExp(
-  `^(${PREFIX_FAMILY.map(([p]) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})[-\\s]?(\\d+)(?:-(.+))?$`,
+  `^(${PREFIX_FAMILY.map(([p]) => escapeRegExp(p)).join("|")})[-\\s]?(\\d+)(?:-(.+))?$`,
   "i",
 );
 

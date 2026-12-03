@@ -22,6 +22,7 @@ import {
 import { TCG_CARDS_PRODUCTS_MAX_AGE_MS } from "@/providers/shared/tcgcards/productsStagingLifecycle";
 import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { escapeRegExp } from "@/lib/text/regex";
 
 export const OFFICIAL_SITE_ORIGIN = "https://www.disneylorcana.com";
 /** Default locale (legacy FR harvest paths). */
@@ -316,7 +317,7 @@ export function metaPropertyContent(
   html: string,
   property: string,
 ): string | null {
-  const esc = property.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const esc = escapeRegExp(property);
   const tag =
     html.match(
       new RegExp(`<meta\\b[^>]*\\bproperty=["']${esc}["'][^>]*>`, "i"),

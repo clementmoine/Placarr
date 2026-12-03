@@ -16,6 +16,7 @@ import path from "node:path";
 import sharp from "sharp";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
+import { textMatchKey } from "@/lib/text/fold";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import {
@@ -99,6 +100,64 @@ export type EbayDisney25Variation = {
   variationId: string;
   imageUrl?: string;
 };
+
+/** Série d'un numéro catalogue : `f` pour `f01`, vide pour l'album `001`. */
+function numberSeries(number: string): string {
+  return /^[a-z]*/i.exec(number)?.[0]?.toLowerCase() ?? "";
+}
+
+/** Un nom contient l'autre, mot pour mot (« Fixeez — Mickey » / « Mickey »). */
+function namesMatch(a: string, b: string): boolean {
+  const left = textMatchKey(a).split(" ").filter(Boolean);
+  const right = new Set(textMatchKey(b).split(" ").filter(Boolean));
+  if (!left.length || !right.size) return false;
+  const [short, long] =
+    left.length <= right.size ? [left, right] : [[...right], new Set(left)];
+  return short.every((token) => long.has(token));
+}
+
+/**
+ * Numéro catalogue de chaque variation eBay. Le vendeur numérote ses
+ * variations dans son propre ordre ; le nom qu'il leur donne est, lui, ce que
+ * montre la photo. Quand ce nom ne correspond pas à la carte du même numéro
+ * mais à une seule autre carte de la même série, c'est elle. Sans nom, ou
+ * sans aucune carte de ce nom, le numéro du vendeur reste. Deux variations
+ * qui visent la même carte ne sont posées ni l'une ni l'autre.
+ */
+export function ebayVariationCardNumbers(
+  variations: readonly EbayDisney25Variation[],
+  rows: readonly { number: string; fullName: string | null }[],
+): Map<string, string> {
+  const byNumber = new Map(rows.map((row) => [row.number, row]));
+  const resolved = new Map<string, string>();
+  for (const variation of variations) {
+    const name = variation.name?.trim();
+    const own = byNumber.get(variation.number);
+    if (!name || (own?.fullName && namesMatch(name, own.fullName))) {
+      resolved.set(variation.number, variation.number);
+      continue;
+    }
+    const series = numberSeries(variation.number);
+    const named = rows.filter(
+      (row) =>
+        numberSeries(row.number) === series &&
+        row.fullName &&
+        namesMatch(name, row.fullName),
+    );
+    resolved.set(
+      variation.number,
+      named.length === 1 ? named[0]!.number : variation.number,
+    );
+  }
+  const counts = new Map<string, number>();
+  for (const card of resolved.values()) {
+    counts.set(card, (counts.get(card) ?? 0) + 1);
+  }
+  for (const [variation, card] of resolved) {
+    if ((counts.get(card) ?? 0) > 1) resolved.delete(variation);
+  }
+  return resolved;
+}
 
 export type EbayDisney25FacesLedger = {
   source: string;
@@ -357,14 +416,24 @@ export async function installEbayDisney25Faces(
   for (const ledger of readEbayDisney25AllLedgers()) {
     const lang = ledger.lang || EBAY_LECLERC_DISNEY25_LANG;
     const sourceId = ledger.sourceId || EBAY_LECLERC_DISNEY25_SOURCE_ID;
+    const cardNumbers = ebayVariationCardNumbers(
+      ledger.variations,
+      index.listRowsForLanguage(lang),
+    );
     for (const row of ledger.variations) {
+      // Le fichier de staging garde le numéro du vendeur ; la carte suit le nom.
+      const card = cardNumbers.get(row.number);
       const imageUrl = row.imageUrl?.trim();
+      if (!card) {
+        missing.push(row.number);
+        continue;
+      }
       if (!imageUrl) {
         missing.push(row.number);
         continue;
       }
       const src = path.join(staging, stagingFile(row.number, imageUrl));
-      const printKey = leclercPrintKey("disney25", row.number);
+      const printKey = leclercPrintKey("disney25", card);
       if (!printKey || !existsSync(src)) {
         missing.push(row.number);
         continue;
@@ -374,11 +443,11 @@ export async function installEbayDisney25Faces(
       const destDir = packCardDir(packId, {
         set: "disney25",
         lang,
-        card: row.number,
+        card,
       });
       mkdirSync(destDir, { recursive: true });
       const dest = path.join(destDir, art);
-      if (isEbayDisney25CardNumber(row.number)) {
+      if (isEbayDisney25CardNumber(card)) {
         const cropped = await cropEbayDisney25CardSides(readFileSync(src));
         writeFileSync(dest, cropped);
       } else {

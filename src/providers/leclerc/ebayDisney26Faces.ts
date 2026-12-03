@@ -32,6 +32,7 @@ import { getEbayBrowseAccessToken } from "@/providers/commerce/ebay/oauth";
 import { leclercSourcePath } from "./curatedPaths";
 import {
   cropEbayDisney25CardSides,
+  ebayVariationCardNumbers,
   isEbayDisney25CardNumber,
   type EbayDisney25FacesLedger,
   type EbayDisney25Harvest,
@@ -377,24 +378,34 @@ export async function installEbayDisney26Faces(
   for (const ledger of readEbayDisney26AllLedgers()) {
     const lang = ledger.lang || EBAY_LECLERC_DISNEY26_LANG;
     const sourceId = ledger.sourceId || EBAY_LECLERC_DISNEY26_SOURCE_ID;
+    const cardNumbers = ebayVariationCardNumbers(
+      ledger.variations,
+      index.listRowsForLanguage(lang),
+    );
     for (const row of ledger.variations) {
+      // Le fichier de staging garde le numéro du vendeur ; la carte suit le nom.
+      const card = cardNumbers.get(row.number);
       const imageUrl = row.imageUrl?.trim();
+      if (!card) {
+        missing.push(row.number);
+        continue;
+      }
       if (!imageUrl) {
         missing.push(row.number);
         continue;
       }
       const src = path.join(staging, stagingFile(row.number, imageUrl));
-      const printKey = leclercPrintKey(SET, row.number);
+      const printKey = leclercPrintKey(SET, card);
       if (!printKey || !existsSync(src)) {
         missing.push(row.number);
         continue;
       }
       const ext = path.extname(src).toLowerCase() || ".jpg";
       const art = `art.${sourceId}${ext}`;
-      const destDir = packCardDir(packId, { set: SET, lang, card: row.number });
+      const destDir = packCardDir(packId, { set: SET, lang, card });
       mkdirSync(destDir, { recursive: true });
       const dest = path.join(destDir, art);
-      if (isEbayDisney25CardNumber(row.number)) {
+      if (isEbayDisney25CardNumber(card)) {
         const cropped = await cropEbayDisney25CardSides(
           readFileSync(src),
           EBAY_DISNEY26_CARD_CROP,

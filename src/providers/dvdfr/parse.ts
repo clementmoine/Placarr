@@ -27,6 +27,11 @@ export type DvdfrProduct = DvdfrSearchHit & {
   publisher?: string;
   originalTitle?: string;
   ageRating?: string;
+  /**
+   * Libellé d'édition de la fiche, tel quel (« 4K Ultra HD + Blu-ray bonus -
+   * Édition boîtier SteelBook® ») : composition et boîtier de cette édition.
+   */
+  editionLabel?: string;
 };
 
 function normalizedBarcode(value: unknown): string | null {
@@ -313,6 +318,15 @@ export function parseDvdfrProductPage(
   const ageRatingMatch = html.match(
     /<span\b[^>]*class=["'][^"']*\bpicto-age-texte\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i,
   );
+  const metaLight = html.match(
+    /<ul\b[^>]*class=["'][^"']*\bmetaProductLight\b[^"']*["'][^>]*>([\s\S]*?)<\/ul>/i,
+  )?.[1];
+  const editionMatch = metaLight?.match(
+    /<li\b[^>]*class=["'][^"']*\bhidden-xs\b[^"']*["'][^>]*>([\s\S]*?)<\/li>/i,
+  );
+  const editionLabel = editionMatch?.[1]
+    ? cleanHtmlText(editionMatch[1])
+    : undefined;
   const description = firstSchemaStringValue(schema.description);
   const publisher = schemaNames(schema.publisher)[0];
   const originalTitle = originalTitleMatch?.[1]
@@ -333,5 +347,6 @@ export function parseDvdfrProductPage(
     ...(publisher ? { publisher } : {}),
     ...(originalTitle ? { originalTitle } : {}),
     ...(ageRating ? { ageRating } : {}),
+    ...(editionLabel ? { editionLabel } : {}),
   };
 }

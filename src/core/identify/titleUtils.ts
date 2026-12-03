@@ -650,7 +650,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   commun (« Olympic Games » pour « Olympic Winter Games ») : rejeté.
 // v61: `cleanSearchQuery` sans liste locale — plateformes du registre, sources
 //   déclarées par les providers, traîne région / état de listingTerms.
-export const BARCODE_CACHE_VERSION = "canonical-v61";
+// v62: « steelbook » est l'édition d'un film (accessoire seulement vide, ou
+//   sur une étagère de jeux) ; 4K / UHD reconnus comme support, avant Blu-ray.
+export const BARCODE_CACHE_VERSION = "canonical-v62";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

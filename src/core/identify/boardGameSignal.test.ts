@@ -62,6 +62,19 @@ describe("detectMediaFormat", () => {
     expect(detectMediaFormat(["Le Roi Lion DVD"])).toBe("DVD");
   });
 
+  it("reconnaît la 4K / UHD, avant le Blu-ray qu'elle contient souvent", () => {
+    for (const name of [
+      "4K",
+      "Blu-ray 4K",
+      "4K Ultra HD",
+      "4K Ultra HD + Blu-ray bonus",
+      "Interstellar UHD",
+    ]) {
+      expect(detectMediaFormat([name])).toBe("4K Ultra HD");
+    }
+    expect(detectMediaFormat(["Blu-ray 3D"])).toBe("Blu-ray");
+  });
+
   it("renvoie null sans format reconnu", () => {
     expect(detectMediaFormat(["Toy Story"])).toBeNull();
     expect(detectMediaFormat([])).toBeNull();

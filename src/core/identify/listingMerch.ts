@@ -29,9 +29,18 @@ const DEVICE_CASE_RE =
  */
 const FRENCH_CASE_NOUN_RE = /\b(?:coque|housse|etui|fourreau)\b/i;
 
-/** Empty / custom / steel replacement shell. */
+/** Empty / custom replacement shell. */
 const EMPTY_OR_CUSTOM_CASE_RE =
-  /\b(?:empty|replacement|custom|vierge|personnalise)\s+case\b|\bboitier\s+vierge\b|\bsteelbook\b/i;
+  /\b(?:empty|replacement|custom|vierge|personnalise)\s+case\b|\bboitier\s+vierge\b/i;
+
+/**
+ * A SteelBook is a metal case. Sold empty it is merch on every shelf; named on
+ * its own it is merch on game shelves (cases sold without the game are common
+ * there) but the edition itself on film shelves (« Édition boîtier SteelBook® »).
+ */
+const STEELBOOK_RE = /\bsteelbook\b/i;
+const EMPTY_STEELBOOK_RE =
+  /\b(?:empty|vide|seul)\s+steelbook\b|\bsteelbook\s+(?:vide|seul|empty)\b/i;
 
 /**
  * Construction / figure brands — closed real-world brand taxonomy (like
@@ -206,6 +215,10 @@ function acceptsToyFigures(shelfType?: string | null): boolean {
   return shelfType === "toys";
 }
 
+function acceptsSteelbookEditions(shelfType?: string | null): boolean {
+  return shelfType === "movies";
+}
+
 function acceptsTcgSkus(shelfType?: string | null): boolean {
   return shelfType === "tcg";
 }
@@ -221,9 +234,14 @@ export function listingLooksLikeMerchAccessory(
     DEVICE_CASE_RE.test(n) ||
     FRENCH_CASE_NOUN_RE.test(n) ||
     EMPTY_OR_CUSTOM_CASE_RE.test(n) ||
+    EMPTY_STEELBOOK_RE.test(n) ||
     PRINT_MERCH_RE.test(n) ||
     HARDWARE_PERIPHERAL_OR_REPAIR_RE.test(n)
   ) {
+    return true;
+  }
+
+  if (STEELBOOK_RE.test(n) && !acceptsSteelbookEditions(options?.shelfType)) {
     return true;
   }
 

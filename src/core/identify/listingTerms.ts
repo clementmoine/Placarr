@@ -203,6 +203,22 @@ export const LISTING_FORMAT_DEFINITIONS: readonly ListingFormatDefinition[] = [
     physicalShelfFormat: true,
     displayLabel: "VHS",
   },
+  // 4K / UHD before Blu-ray: a 4K edition usually ships with a Blu-ray
+  // (« 4K Ultra HD + Blu-ray bonus ») and still is a 4K copy. A bare « 4K » is
+  // not a film carrier on its own (games advertise 4K), so it only labels.
+  {
+    term: "uhd",
+    nonGameCarrier: true,
+    physicalShelfFormat: true,
+    displayLabel: "4K Ultra HD",
+  },
+  {
+    term: "ultra hd",
+    nonGameCarrier: true,
+    physicalShelfFormat: true,
+    displayLabel: "4K Ultra HD",
+  },
+  { term: "4k", displayLabel: "4K Ultra HD" },
   {
     term: "blu-ray",
     nonGameCarrier: true,
@@ -229,9 +245,6 @@ export const LISTING_FORMAT_DEFINITIONS: readonly ListingFormatDefinition[] = [
     physicalShelfFormat: true,
     displayLabel: "DVD",
   },
-  { term: "uhd", nonGameCarrier: true, physicalShelfFormat: true },
-  { term: "ultra hd", nonGameCarrier: true, physicalShelfFormat: true },
-  { term: "ultra-hd", nonGameCarrier: true, physicalShelfFormat: true },
   { term: "cd", nonGameCarrier: true },
   { term: "album", nonGameCarrier: true },
   { term: "k7" },

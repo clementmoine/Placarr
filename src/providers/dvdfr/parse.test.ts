@@ -70,6 +70,23 @@ describe("DVDfr parsers", () => {
   });
 });
 
+describe("DVDfr edition label", () => {
+  it("lit le libellé d'édition de la fiche (boîtier SteelBook®)", () => {
+    expect(
+      parseDvdfrProductPage(fixture("product-steelbook.html"), "5060314998795"),
+    ).toMatchObject({
+      title: "Arcane : League of Legends - Saison 2",
+      editionLabel: "4K Ultra HD + Blu-ray bonus - Édition boîtier SteelBook®",
+    });
+  });
+
+  it("n'invente pas de libellé quand la fiche n'en a pas", () => {
+    expect(
+      parseDvdfrProductPage(fixture("product.html"), barcode),
+    ).not.toHaveProperty("editionLabel");
+  });
+});
+
 describe("DVDfr title search", () => {
   const laHaut = fixture("title-search-la-haut.html");
   const anastasia = fixture("title-search-anastasia.html");

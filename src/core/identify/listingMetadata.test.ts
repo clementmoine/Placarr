@@ -78,6 +78,29 @@ describe("listing merch taxonomies", () => {
     ).toBe(false);
   });
 
+  it("un steelbook est une édition de film, pas un boîtier vide", () => {
+    for (const title of [
+      "Arcane Saison 2 4K Steelbook",
+      "Interstellar - Édition boîtier SteelBook® 4K Ultra HD",
+    ]) {
+      expect(
+        listingLooksLikeMerchAccessory(title, { shelfType: "movies" }),
+      ).toBe(false);
+    }
+    expect(
+      listingLooksLikeMerchAccessory("Steelbook vide Blu-ray", {
+        shelfType: "movies",
+      }),
+    ).toBe(true);
+    expect(
+      listingLooksLikeMerchAccessory("Empty steelbook case", {
+        shelfType: "movies",
+      }),
+    ).toBe(true);
+    // Côté jeux, un steelbook vendu seul (sans le jeu) reste un accessoire.
+    expect(listingLooksLikeMerchAccessory("Steelbook Halo 2")).toBe(true);
+  });
+
   it("keeps posters as merch even on hardware shelves", () => {
     expect(
       listingLooksLikeMerchAccessory("Poster Zelda Tears of the Kingdom", {

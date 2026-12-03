@@ -18,7 +18,10 @@ import {
   tcgdexApiSetId,
 } from "./localSetIds";
 import { tcgdexSetSerie } from "./setMeta";
-import { trimmedStringOrNumber as text } from "@/lib/shared/coerce";
+import {
+  trimmedStringList,
+  trimmedStringOrNumber as text,
+} from "@/lib/shared/coerce";
 
 /** Append TCGdex CDN quality suffix — see `tcgdexAssetUrls` for fallback chain. */
 export {
@@ -199,14 +202,6 @@ function positiveInt(value: unknown): number | null {
     return n > 0 ? n : null;
   }
   return null;
-}
-
-function stringList(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
-    const parsed = text(entry);
-    return parsed ? [parsed] : [];
-  });
 }
 
 function euroToCents(value: unknown): number | null {
@@ -438,7 +433,7 @@ export function mapTcgdexCard(
     rarity: text(raw.rarity),
     stage: text(raw.stage),
     category: text(raw.category),
-    types: stringList(raw.types),
+    types: trimmedStringList(raw.types),
     hp: positiveInt(raw.hp),
     evolveFrom: text(raw.evolveFrom),
     regulationMark: text(raw.regulationMark),

@@ -19,7 +19,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { httpGet } from "@/lib/http/httpClient";
 import { packStagingDir } from "@/lib/packPaths";
 import { parseColekaItemFacts } from "@/providers/shared/coleka/itemFacts";
 import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
@@ -71,6 +70,7 @@ import { leclercSetLabel } from "./printKey";
 import { leclercCampaignTitle } from "./sealedSeed";
 import { foldMarks } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 
 export { LECLERC_LEDGER_SOURCES, leclercLedgerSourceSpec };
 
@@ -433,23 +433,10 @@ async function defaultFetchColekaPage(
     : null;
 }
 
-async function defaultFetchText(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      responseType: "text",
-      timeout: 30_000,
-      validateStatus: (s) => s === 200,
-    });
-    return String(res.data);
-  } catch {
-    return null;
-  }
-}
-
 const DEFAULT_DEPS: LeclercLedgerSyncDeps = {
   fetchColekaPage: defaultFetchColekaPage,
   fetchPaninimania: fetchPaninimaniaAlbumHtml,
-  fetchText: defaultFetchText,
+  fetchText: (url) => fetchHtmlPage(url, { timeoutMs: 30_000 }),
   fetchTcdbSet: harvestTcdbSet,
   stagingDir: (setCode) => {
     const op = leclercOpForSetCode(setCode);

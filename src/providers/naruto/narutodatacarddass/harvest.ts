@@ -59,7 +59,11 @@ import {
   parseDataCarddassPrinted,
 } from "./printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
-import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
+import {
+  fetchChitoroshopCollectionProducts,
+  normalizeChitoroshopImageUrl,
+  type ChitoroshopProduct,
+} from "@/providers/shared/chitoroshop";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── Chitoroshop Shopify crawl ─────────────────────────────────────────────
@@ -70,12 +74,6 @@ const COLLECTION =
 /** Printed ref in Shopify title / handle. */
 const PRINTED_RE =
   /\b((?:NFP|NFM|NFC|NXPF|NXP|DNP|DMP|DN|DT|NM|NC|NF|NX)[-]?0*\d+(?:[-]?[A-Za-z])?)\b/i;
-
-export type ShopifyProduct = {
-  handle: string;
-  title: string;
-  images?: { src: string; position?: number }[];
-};
 
 export type ChitoroshopFaceRow = {
   printed: string;
@@ -97,7 +95,7 @@ export type ChitoroshopLedger = {
 };
 
 export function extractPrintedFromChitoroshopProduct(
-  product: Pick<ShopifyProduct, "handle" | "title">,
+  product: Pick<ChitoroshopProduct, "handle" | "title">,
 ): string | null {
   const handle = product.handle ?? "";
   const title = product.title ?? "";
@@ -111,7 +109,7 @@ export function extractPrintedFromChitoroshopProduct(
 }
 
 export function facesFromChitoroshopProducts(
-  products: readonly ShopifyProduct[],
+  products: readonly ChitoroshopProduct[],
 ): ChitoroshopFaceRow[] {
   const faces: ChitoroshopFaceRow[] = [];
   const seen = new Set<string>();
@@ -140,31 +138,8 @@ export function facesFromChitoroshopProducts(
   return faces;
 }
 
-export async function fetchChitoroshopCollectionProducts(): Promise<
-  ShopifyProduct[]
-> {
-  const products: ShopifyProduct[] = [];
-  for (let page = 1; page <= 20; page += 1) {
-    const res = await httpGet<{ products?: ShopifyProduct[] }>(
-      `${COLLECTION}&page=${page}`,
-      {
-        headers: {
-          "User-Agent": SAFARI_USER_AGENT,
-          Accept: "application/json",
-        },
-        timeout: 40_000,
-        validateStatus: (status) => status === 200,
-      },
-    );
-    const batch = res.data?.products ?? [];
-    products.push(...batch);
-    if (batch.length < 250) break;
-  }
-  return products;
-}
-
 export function buildChitoroshopLedger(
-  products: readonly ShopifyProduct[],
+  products: readonly ChitoroshopProduct[],
   observed = new Date().toISOString().slice(0, 10),
 ): ChitoroshopLedger {
   const faces = facesFromChitoroshopProducts(products);
@@ -194,7 +169,7 @@ export async function harvestChitoroshopDataCarddassFaces(): Promise<{
   faces: number;
   path: string;
 }> {
-  const products = await fetchChitoroshopCollectionProducts();
+  const products = await fetchChitoroshopCollectionProducts(COLLECTION);
   const ledger = buildChitoroshopLedger(products);
   const out = writeChitoroshopLedger(ledger);
   return { products: products.length, faces: ledger.faces.length, path: out };

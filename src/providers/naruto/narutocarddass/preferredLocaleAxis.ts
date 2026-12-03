@@ -36,7 +36,7 @@ export type PreferredLocaleAxisRow = {
   appearanceSets?: readonly string[];
 };
 
-function narutoPrintKeySetCode(printKey: string): string | null {
+export function narutoPrintKeySetCode(printKey: string): string | null {
   const canon = canonicalizeNarutoPrintKey(printKey);
   const m = /^naruto:([a-z0-9]+)-/i.exec(canon);
   if (!m) return null;

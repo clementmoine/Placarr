@@ -36,7 +36,10 @@ import {
   type NarutopiaKayouImageIndex,
 } from "../parse/hosts";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
-import { fetchText } from "@/providers/naruto/narutokayou/sources/fetchText";
+import {
+  fetchJson,
+  fetchText,
+} from "@/providers/naruto/narutokayou/sources/fetchText";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── kayouOfficialCrawl ───
@@ -215,15 +218,6 @@ export function readNarutodbChecklist(): KayouChecklist | null {
   } catch {
     return null;
   }
-}
-
-async function fetchJson(url: string): Promise<unknown> {
-  const res = await httpGet(url, {
-    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "application/json" },
-    responseType: "json",
-    timeout: 60_000,
-  });
-  return (res as { data?: unknown }).data;
 }
 
 export async function crawlNarutodbKayouChecklist(opts?: {

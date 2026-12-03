@@ -29,7 +29,10 @@ import { buildPrintKey, comparePrintSetCodes } from "@/core/identify/printKey";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import { foldDiacritics } from "@/lib/text/fold";
-import { trimmedStringOrNumber as text } from "@/lib/shared/coerce";
+import {
+  trimmedStringList,
+  trimmedStringOrNumber as text,
+} from "@/lib/shared/coerce";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Game slug used in every print key this provider emits. */
@@ -195,14 +198,6 @@ function integer(value: unknown): number | null {
   return null;
 }
 
-function stringList(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
-    const parsed = text(entry);
-    return parsed ? [parsed] : [];
-  });
-}
-
 function httpsUrl(value: unknown): string | null {
   const parsed = text(value);
   if (!parsed) return null;
@@ -298,12 +293,12 @@ function mapRawCard(
     lore: integer(raw.lore),
     strength: integer(raw.strength),
     willpower: integer(raw.willpower),
-    subtypes: stringList(raw.subtypes),
+    subtypes: trimmedStringList(raw.subtypes),
     inkwell: optionalBool(raw.inkwell),
-    artists: stringList(raw.artists),
+    artists: trimmedStringList(raw.artists),
     story: text(raw.story),
     flavorText: text(raw.flavorText),
-    foilTypes: stringList(raw.foilTypes),
+    foilTypes: trimmedStringList(raw.foilTypes),
     varnishType: text(raw.varnishType),
     imageUrl: httpsUrl(raw.images?.full),
     thumbnailUrl: httpsUrl(raw.images?.thumbnail),

@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { LorcanaVariantMaps } from "@/lib/unity/lorcanaShader";
-import { variantKey } from "@/lib/unity/lorcanaShader";
+import { variantKey } from "@/lib/unity/variantKey";
 
 const RUNTIME_ROLES: Record<string, string> = {
   _Motif: "art",

@@ -73,6 +73,7 @@ import { metadataHasDisplayImage } from "@/core/enrich/media/displayImage";
 import { resolveAttachmentDisplayRegion } from "@/core/enrich/media/attachmentDisplayLabels";
 import { opticalMediaFormatFromRomBytes } from "@/core/enrich/media/opticalDisc";
 import { foldDiacritics } from "@/lib/text/fold";
+import { normalizePlayerCountText } from "@/providers/shared/playerCount";
 
 export { parseScreenScraperMediaUrl } from "./mediaUrl";
 export {
@@ -847,26 +848,6 @@ function screenScraperTextValues(
     .map((entry) => (typeof entry === "string" ? entry : entry.text))
     .map((entry) => entry?.replace(/\s+/g, " ").trim())
     .filter((entry): entry is string => Boolean(entry));
-}
-
-function normalizePlayerCountText(value?: string | null): string | null {
-  const raw = value?.trim();
-  if (!raw) return null;
-
-  const cleaned = raw
-    .replace(/\b(players?|joueurs?)\b/gi, "")
-    .replace(/\s*(?:to|à)\s*/gi, "-")
-    .replace(/\s*[-–—]\s*/g, "-")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const range = cleaned.match(/^(\d+)\s*-\s*(\d+)\+?$/);
-  if (range) return `${range[1]}-${range[2]}`;
-
-  const single = cleaned.match(/^(\d+)\+?$/);
-  if (single) return single[1];
-
-  return raw.replace(/\s+/g, " ");
 }
 
 export function buildScreenScraperFacts(

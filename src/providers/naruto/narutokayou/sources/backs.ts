@@ -49,7 +49,10 @@ import {
 } from "../parse/hosts";
 import type { KayouOfficialCatalog } from "./crawl";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
-import { fetchText } from "@/providers/naruto/narutokayou/sources/fetchText";
+import {
+  fetchJson,
+  fetchText,
+} from "@/providers/naruto/narutokayou/sources/fetchText";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 // ─── kayouOfficialCardBacks ───
@@ -731,17 +734,6 @@ export function kayouOfficialBacksStale(curatedCardsDir: string): boolean {
   return false;
 }
 
-// ─── narutodbCrawl (backs harvest) ───
-
-async function narutodbFetchJson(url: string): Promise<unknown> {
-  const res = await httpGet(url, {
-    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "application/json" },
-    responseType: "json",
-    timeout: 60_000,
-  });
-  return (res as { data?: unknown }).data;
-}
-
 async function narutodbDownloadPng(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet(url, {
@@ -787,13 +779,11 @@ export async function harvestNarutodbMissingCardBacks(opts?: {
 
   let cardsBySet = opts?.cardsBySet;
   if (!cardsBySet) {
-    const sets = parseNarutodbSetsJson(
-      await narutodbFetchJson(narutodbSetsApiUrl()),
-    );
+    const sets = parseNarutodbSetsJson(await fetchJson(narutodbSetsApiUrl()));
     const map: Record<string, NarutodbCardListRow[]> = {};
     for (const set of sets) {
       map[set.id] = parseNarutodbCardsJson(
-        await narutodbFetchJson(narutodbSetCardsApiUrl(set.id)),
+        await fetchJson(narutodbSetCardsApiUrl(set.id)),
       );
     }
     cardsBySet = map;
@@ -873,13 +863,11 @@ export async function runNarutodbKayouCrawl(opts?: {
   const crawled = await crawlNarutodbKayouChecklist({
     onProgress: opts?.onProgress,
   });
-  const sets = parseNarutodbSetsJson(
-    await narutodbFetchJson(narutodbSetsApiUrl()),
-  );
+  const sets = parseNarutodbSetsJson(await fetchJson(narutodbSetsApiUrl()));
   const cardsBySet: Record<string, NarutodbCardListRow[]> = {};
   for (const set of sets) {
     cardsBySet[set.id] = parseNarutodbCardsJson(
-      await narutodbFetchJson(narutodbSetCardsApiUrl(set.id)),
+      await fetchJson(narutodbSetCardsApiUrl(set.id)),
     );
   }
   const backs = opts?.skipBacks

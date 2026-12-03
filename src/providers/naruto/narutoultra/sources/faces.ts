@@ -40,6 +40,7 @@ import {
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
 
@@ -141,19 +142,11 @@ async function downloadAnimeCollectionImage(
   url: string,
   referer: string,
 ): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 500) return null;
-    return Buffer.from(data);
-  } catch {
-    return null;
-  }
+  return downloadCardFaceBytes(url, {
+    referer,
+    minBytes: 500,
+    timeoutMs: 40_000,
+  });
 }
 
 export type AnimeCollectionHarvest = {

@@ -15,6 +15,8 @@ import {
   KAYOU_LENTICULAR_CROP_PROFILE_DUAL_WAVE,
   KAYOU_LENTICULAR_CROP_PROFILE_HEAVEN_2X2,
   KAYOU_LENTICULAR_CROP_PROFILE_HEAVEN_2X3,
+  edgeWhiteFractionHorizontal,
+  rgbaLuminance,
   type LenticularPanelCrop,
 } from "@/core/render/kayouLenticularArt";
 import { detectKayouScanContentCrop } from "@/core/render/kayouScanCrop";
@@ -352,32 +354,6 @@ const PURE_SEAM_MIN_WHITE = 0.995;
 const PURE_SEAM_CORE_MARGIN = 0.08;
 const PURE_SEAM_SEARCH_FRAC = 0.06;
 
-function rgbaLuminance(
-  rgba: Uint8ClampedArray,
-  x: number,
-  y: number,
-  width: number,
-): number {
-  const i = (y * width + x) * 4;
-  return (rgba[i]! + rgba[i + 1]! + rgba[i + 2]!) / 3;
-}
-
-function rowWhiteFractionInSpan(
-  rgba: Uint8ClampedArray,
-  width: number,
-  y: number,
-  x0: number,
-  x1: number,
-  lumThreshold: number,
-): number {
-  if (x1 <= x0) return 0;
-  let white = 0;
-  for (let x = x0; x < x1; x += 1) {
-    if (rgbaLuminance(rgba, x, y, width) >= lumThreshold) white += 1;
-  }
-  return white / (x1 - x0);
-}
-
 /** Fraction of near-white pixels on a horizontal band centered at `y`. */
 export function kayouRowSeamWhiteFraction(
   rgba: Uint8ClampedArray,
@@ -420,8 +396,22 @@ export function hasKayouPureHorizontalSeamNear(
   const yEnd = Math.min(height - 1, Math.round(centerY) + search);
 
   for (let y = yStart; y <= yEnd; y += 1) {
-    const core = rowWhiteFractionInSpan(rgba, width, y, x0, x1, lumThreshold);
-    const full = rowWhiteFractionInSpan(rgba, width, y, 0, width, lumThreshold);
+    const core = edgeWhiteFractionHorizontal(
+      rgba,
+      width,
+      y,
+      x0,
+      x1,
+      lumThreshold,
+    );
+    const full = edgeWhiteFractionHorizontal(
+      rgba,
+      width,
+      y,
+      0,
+      width,
+      lumThreshold,
+    );
     if (core >= minWhite && full >= minWhite) return true;
   }
   return false;

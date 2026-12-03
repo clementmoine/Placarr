@@ -12,7 +12,6 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
-import { httpGet } from "@/lib/http/httpClient";
 import { packCardsDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import {
@@ -56,8 +55,8 @@ import {
   fetchColekaListingHtml,
   keepStagedListingCards,
 } from "@/providers/shared/coleka/listingFetch";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { downloadColekaImageBytes } from "../scrape/coleka";
 
 const ledger = readNarutoCarddassSyncedSource("coleka-us-promos.json");
 
@@ -738,29 +737,6 @@ function syncColekaUsPromoLedger(
   });
 }
 
-async function downloadBytes(
-  url: string,
-  minBytes: number,
-): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Referer: `${COLEKA_ORIGIN}/`,
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    const ext = extFromMagic(buf);
-    if (/\.webp(?:\?|$)/i.test(url) && ext !== ".webp") return null;
-    return buf.byteLength >= minBytes ? buf : null;
-  } catch {
-    return null;
-  }
-}
-
 function mergeByNumber(
   into: Map<string, ColekaUsPromoCard>,
   cards: ColekaUsPromoCard[],
@@ -928,7 +904,7 @@ export async function scrapeNarutoColekaUsPromoCards(
       if (waited) await sleep(delayMs);
       else waited = true;
     }
-    const buf = await downloadBytes(card.faceUrl, 4_000);
+    const buf = await downloadColekaImageBytes(card.faceUrl, 4_000);
     if (!buf) {
       fail += 1;
       console.log(`Coleka US promo ${card.number} FAIL (image)`);

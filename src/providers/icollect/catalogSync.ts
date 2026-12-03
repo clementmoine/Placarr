@@ -84,12 +84,6 @@ function readNonNegativeInt(envName: string, fallback: number): number {
   return raw;
 }
 
-function readBatchSize(envName: string, fallback: number): number {
-  const raw = Number.parseInt(process.env[envName] || "", 10);
-  if (!Number.isFinite(raw) || raw < 0) return fallback;
-  return raw;
-}
-
 function readPageBackoffUntil(db: DatabaseSync): number {
   return readMetaInt(db, META_PAGE_BACKOFF_UNTIL, 0);
 }
@@ -314,7 +308,7 @@ export async function runICollectPageScrapeBatch(
 }> {
   const batchSize =
     options.batchSize ??
-    readBatchSize("ICOLLECT_PAGE_SCRAPE_BATCH", DEFAULT_PAGE_SCRAPE_BATCH);
+    readNonNegativeInt("ICOLLECT_PAGE_SCRAPE_BATCH", DEFAULT_PAGE_SCRAPE_BATCH);
   const items = listDistinctICollectItems(db);
   if (items.length === 0) {
     return {

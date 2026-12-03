@@ -570,3 +570,9 @@ export function barcodeShelfSearchNames(
     new Set(names.filter((name): name is string => Boolean(name?.trim()))),
   );
 }
+
+/** La requête n'est qu'un code-barres (8 chiffres ou plus, espaces tolérés). */
+export function isBarcodeOnlyQuery(query: string): boolean {
+  const cleaned = query.replace(/[^\d]/g, "").trim();
+  return cleaned.length >= 8 && query.replace(/\s/g, "") === cleaned;
+}

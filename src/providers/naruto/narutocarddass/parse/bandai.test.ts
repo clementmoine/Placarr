@@ -1005,3 +1005,11 @@ import {
     });
   });
 }
+
+describe("canonicalizeCarddassUrl", () => {
+  it("drops default ports, hash and trailing slash", () => {
+    expect(canonicalizeCarddassUrl("http://www.carddas.com:80/naruto/#x")).toBe(
+      "http://www.carddas.com/naruto",
+    );
+  });
+});

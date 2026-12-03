@@ -28,6 +28,7 @@ import type {
   MetadataObservation,
   ObservationEvidenceSignal,
 } from "@/types/metadataObservation";
+import { normalizePlayerCountText } from "@/providers/shared/playerCount";
 
 const THEGAMESDB_PROVIDER_ID = "thegamesdb";
 const MIN_REGIONAL_SIBLING_SCORE = 0.55;
@@ -231,26 +232,6 @@ function buildRegionalTitles(
       region: regionIdToAttachmentRole(game.region_id),
       text: game.game_title.trim(),
     }));
-}
-
-function normalizeTheGamesDbPlayerCount(value?: string | null): string | null {
-  const raw = value?.trim();
-  if (!raw) return null;
-
-  const cleaned = raw
-    .replace(/\b(players?|joueurs?)\b/gi, "")
-    .replace(/\s*(?:to|à)\s*/gi, "-")
-    .replace(/\s*[-–—]\s*/g, "-")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const range = cleaned.match(/^(\d+)\s*-\s*(\d+)\+?$/);
-  if (range) return `${range[1]}-${range[2]}`;
-
-  const single = cleaned.match(/^(\d+)\+?$/);
-  if (single) return single[1];
-
-  return raw.replace(/\s+/g, " ");
 }
 
 function normalizeTheGamesDbCoop(value?: string | null): string | null {
@@ -463,7 +444,7 @@ export async function fetchFromTheGamesDB(
     });
   }
 
-  const players = normalizeTheGamesDbPlayerCount(game.players);
+  const players = normalizePlayerCountText(game.players);
   if (players) {
     facts.push({
       kind: "players",

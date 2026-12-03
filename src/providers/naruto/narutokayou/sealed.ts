@@ -4,7 +4,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { httpGet } from "@/lib/http/httpClient";
 import { packSealedProductsDir } from "@/lib/packPaths";
 import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/localWrite";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
@@ -16,7 +15,8 @@ import {
   type KayouOfficialCatalog,
   type KayouOfficialCatalogSeries,
 } from "./sources/crawl";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { fetchText } from "./sources/fetchText";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 
 /** Official series id → checklist set code when known. */
 const CATALOGUE_SET_BY_SERIES: Readonly<Record<string, string>> = {
@@ -79,35 +79,18 @@ async function downloadImage(
   url: string,
   referer: string,
 ): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
-      responseType: "arraybuffer",
-      timeout: 60_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data);
-    return buf.byteLength > 500 ? buf : null;
-  } catch {
-    return null;
-  }
-}
-
-async function fetchSeriesHtml(url: string): Promise<string> {
-  const res = await httpGet<string>(url, {
-    headers: { "User-Agent": SAFARI_USER_AGENT },
-    responseType: "text",
-    timeout: 45_000,
-    validateStatus: (status) => status === 200,
+  return downloadCardFaceBytes(url, {
+    referer,
+    minBytes: 501,
+    timeoutMs: 60_000,
   });
-  return res.data;
 }
 
 async function resolveHeroBoxImage(
   series: KayouOfficialCatalogSeries,
 ): Promise<string | null> {
   if (series.heroBoxImage?.trim()) return series.heroBoxImage.trim();
-  const html = await fetchSeriesHtml(series.url);
+  const html = await fetchText(series.url);
   return (
     parseKayouOfficialSeriesDetail(html, series.seriesId).heroBoxImage ?? null
   );

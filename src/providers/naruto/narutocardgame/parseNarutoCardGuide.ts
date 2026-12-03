@@ -1,4 +1,5 @@
 import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 export type NarutoCardGuideCard = {
   id: string;
@@ -16,10 +17,7 @@ export type NarutoCardGuideIdentity = {
 const ORIGIN = "https://narutocardguide.com";
 
 export function absoluteNarutoCardGuideUrl(pathOrUrl: string): string {
-  const t = pathOrUrl.trim();
-  if (!t) return ORIGIN;
-  if (/^https?:\/\//i.test(t)) return t;
-  return `${ORIGIN}${t.startsWith("/") ? t : `/${t}`}`;
+  return absoluteUrlFromBase(ORIGIN, pathOrUrl.trim()) ?? ORIGIN;
 }
 
 export function narutoCardGuideListingUrl(): string {

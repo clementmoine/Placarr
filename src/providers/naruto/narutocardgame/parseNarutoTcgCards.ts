@@ -6,6 +6,7 @@
  */
 import { canonicalNarutoCardgameCollector } from "./canonicalCollector";
 import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 export type NarutoTcgCardsEntry = {
   slug: string;
@@ -53,10 +54,7 @@ const DEMO_SLUG_TO_REF: Readonly<Record<string, string>> = {
 const SKIP_SLUGS = new Set(["accessories", "sets"]);
 
 export function absoluteNarutoTcgCardsUrl(pathOrUrl: string): string {
-  const t = pathOrUrl.trim();
-  if (!t) return ORIGIN;
-  if (/^https?:\/\//i.test(t)) return t;
-  return `${ORIGIN}${t.startsWith("/") ? t : `/${t}`}`;
+  return absoluteUrlFromBase(ORIGIN, pathOrUrl.trim()) ?? ORIGIN;
 }
 
 /** Prefers full-size `/images/cards/X.webp` over `-w160` / `-w320` / `-w640`. */

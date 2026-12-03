@@ -155,3 +155,12 @@ export function sanitizePublicCitationUrl(
   if (!trimmed) return null;
   return isOpenablePublicCitationUrl(trimmed) ? trimmed : null;
 }
+
+/** Première URL http(s) d'un texte libre, passée au filtre de citation publique. */
+export function firstPublicCitationUrl(
+  raw: string | null | undefined,
+): string | null {
+  if (!raw) return null;
+  const match = raw.match(/https?:\/\/[^\s)\]>"']+/i);
+  return match?.[0] ? sanitizePublicCitationUrl(match[0]) : null;
+}

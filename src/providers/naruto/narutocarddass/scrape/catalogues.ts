@@ -87,6 +87,7 @@ import {
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { runWithConcurrency } from "@/lib/async";
 
 const goatLedger = readNarutoCarddassSyncedSource("goat-en-ccg.json");
 const ledger = readNarutoCarddassSyncedSource("collectors-comet.json");
@@ -292,24 +293,6 @@ async function goatEnCcg_downloadBytes(url: string): Promise<Buffer | null> {
   }
 }
 
-async function goatEnCcg_mapPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const n = Math.max(1, concurrency);
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length || 1) }, async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await fn(items[idx]!);
-      }
-    }),
-  );
-}
-
 async function installGoatFaces(
   cards: readonly GoatEnCcgCard[],
   opts: ScrapeGoatEnCcgOptions,
@@ -333,7 +316,7 @@ async function installGoatFaces(
   const appearances: { diskId: string; lang: string; appearanceSet: string }[] =
     [];
 
-  await goatEnCcg_mapPool(withUrl, concurrency, async (card) => {
+  await runWithConcurrency(withUrl, concurrency, async (card) => {
     const cardDir =
       narutoCardAbsDir(cardsDir, card.number, GOAT_EN_CCG_LANG) ??
       path.join(cardsDir, "ninja", card.number, GOAT_EN_CCG_LANG);
@@ -524,24 +507,6 @@ async function vintageNarutoCcg_downloadBytes(
   }
 }
 
-async function vintageNarutoCcg_mapPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const n = Math.max(1, concurrency);
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length || 1) }, async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await fn(items[idx]!);
-      }
-    }),
-  );
-}
-
 function vintageNarutoCcg_writeLedger(
   dest: string,
   cards: VintageNarutoCcgCard[],
@@ -578,7 +543,7 @@ async function installFaces(
   const appearances: { diskId: string; lang: string; appearanceSet: string }[] =
     [];
 
-  await vintageNarutoCcg_mapPool(work, concurrency, async (card) => {
+  await runWithConcurrency(work, concurrency, async (card) => {
     const cardDir =
       narutoCardAbsDir(cardsDir, card.number!, VINTAGE_NARUTO_CCG_LANG) ??
       path.join(cardsDir, "ninja", card.number!, VINTAGE_NARUTO_CCG_LANG);
@@ -1778,24 +1743,6 @@ async function nikitaNrt_downloadBytes(url: string): Promise<Buffer | null> {
   }
 }
 
-async function nikitaNrt_mapPool<T>(
-  items: readonly T[],
-  concurrency: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const n = Math.max(1, concurrency);
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length) }, async () => {
-      while (i < items.length) {
-        const idx = i;
-        i += 1;
-        await fn(items[idx]!);
-      }
-    }),
-  );
-}
-
 export async function scrapeNikitaNrtCards(
   opts: ScrapeNikitaNrtOptions = {},
 ): Promise<{
@@ -1839,7 +1786,7 @@ export async function scrapeNikitaNrtCards(
   const appearances: { diskId: string; lang: string; appearanceSet: string }[] =
     [];
 
-  await nikitaNrt_mapPool(cards, concurrency, async (card) => {
+  await runWithConcurrency(cards, concurrency, async (card) => {
     const cardDir =
       narutoCardAbsDir(cardsDir, card.number, NIKITA_NRT_LANG) ??
       path.join(cardsDir, "ninja", card.number, NIKITA_NRT_LANG);

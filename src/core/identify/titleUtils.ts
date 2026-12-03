@@ -686,7 +686,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v57: le titre mondial d'une source est redonné aux sources muettes.
 // v58: OGDB (cartouches et disques européens) et Redump (disques) identifient
 //      par code-barres, après confirmation sur la fiche.
-export const BARCODE_CACHE_VERSION = "canonical-v58";
+// v59: « & » partagé par la demande et le titre (Mario & Sonic) n'est plus
+//   un lot : chaque partie doit être là en entier (d'Hiver ≠ jeu d'été).
+export const BARCODE_CACHE_VERSION = "canonical-v59";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

@@ -3,7 +3,10 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Rate-limited scrape: reuse pays most across refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "fullset";
 
@@ -17,27 +20,15 @@ export type FullSetSearchEvidenceHit = {
   consoleSlug?: string;
 };
 
-function isFullSetSearchHits(
-  value: unknown,
-): value is FullSetSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      typeof record.title === "string" &&
-      record.title.trim().length > 0 &&
-      (record.category === undefined || typeof record.category === "string") &&
-      (record.platformLabel === undefined ||
-        typeof record.platformLabel === "string") &&
-      (record.year === undefined || typeof record.year === "string") &&
-      (record.consoleSlug === undefined ||
-        typeof record.consoleSlug === "string")
-    );
-  });
-}
+const isFullSetSearchHits = searchHitsGuard<FullSetSearchEvidenceHit>({
+  required: { url: "nonEmptyString", title: "nonEmptyString" },
+  optional: {
+    category: "string",
+    platformLabel: "string",
+    year: "string",
+    consoleSlug: "string",
+  },
+});
 
 function isFullSetSearchUrl(url: string): boolean {
   try {

@@ -2,7 +2,10 @@
  * Booknode promote/reuse of durable SearchYield (typed search candidates)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "booknode";
 
@@ -11,18 +14,9 @@ export type BooknodeSearchHit = {
   url: string;
 };
 
-function isBooknodeSearchHits(value: unknown): value is BooknodeSearchHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.title === "string" &&
-      typeof record.url === "string" &&
-      record.url.trim().length > 0
-    );
-  });
-}
+const isBooknodeSearchHits = searchHitsGuard<BooknodeSearchHit>({
+  required: { title: "string", url: "nonEmptyString" },
+});
 
 function isBooknodeSearchUrl(url: string): boolean {
   try {

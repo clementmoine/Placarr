@@ -2,7 +2,10 @@
  * Play-In promote/reuse of durable SearchYield (typed catalogue hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "playin";
 
@@ -12,20 +15,10 @@ export type PlayInSearchEvidenceHit = {
   productId?: string;
 };
 
-function isPlayInSearchHits(
-  value: unknown,
-): value is PlayInSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      (record.productId === undefined || typeof record.productId === "string")
-    );
-  });
-}
+const isPlayInSearchHits = searchHitsGuard<PlayInSearchEvidenceHit>({
+  required: { url: "nonEmptyString" },
+  optional: { productId: "string" },
+});
 
 function isPlayInSearchUrl(url: string): boolean {
   try {

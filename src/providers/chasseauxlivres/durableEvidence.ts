@@ -2,7 +2,10 @@
  * Chasse aux Livres promote/reuse of durable SearchYield (typed listing hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "chasseauxlivres";
 
@@ -13,20 +16,9 @@ export type ChasseSearchEvidenceHit = {
   coverUrl?: string;
 };
 
-function isChasseSearchHits(
-  value: unknown,
-): value is ChasseSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.name === "string" &&
-      typeof record.productUrl === "string" &&
-      record.productUrl.trim().length > 0
-    );
-  });
-}
+const isChasseSearchHits = searchHitsGuard<ChasseSearchEvidenceHit>({
+  required: { name: "string", productUrl: "nonEmptyString" },
+});
 
 function isChasseSearchUrl(url: string): boolean {
   try {

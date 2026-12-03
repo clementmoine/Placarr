@@ -2,7 +2,10 @@
  * Esprit Jeu promote/reuse of durable SearchYield (typed search hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "espritjeu";
 
@@ -12,20 +15,10 @@ export type EspritJeuSearchEvidenceHit = {
   title?: string;
 };
 
-function isEspritJeuSearchHits(
-  value: unknown,
-): value is EspritJeuSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      (record.title === undefined || typeof record.title === "string")
-    );
-  });
-}
+const isEspritJeuSearchHits = searchHitsGuard<EspritJeuSearchEvidenceHit>({
+  required: { url: "nonEmptyString" },
+  optional: { title: "string" },
+});
 
 function isEspritJeuSearchUrl(url: string): boolean {
   return url.includes("resultat_recherche.php") && url.includes("keywords=");

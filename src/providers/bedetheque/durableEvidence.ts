@@ -2,7 +2,10 @@
  * Bedetheque promote/reuse of durable series SearchYield (typed ajax/tout hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchUrlMatcher,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "bedetheque";
 
@@ -28,17 +31,10 @@ function isBedethequeSeriesHits(
   });
 }
 
-function isBedethequeSeriesSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/ajax/tout") &&
-      Boolean(parsed.searchParams.get("term")?.trim())
-    );
-  } catch {
-    return url.includes("/ajax/tout") && url.includes("term=");
-  }
-}
+const isBedethequeSeriesSearchUrl = searchUrlMatcher({
+  path: "/ajax/tout",
+  param: "term",
+});
 
 const searchEvidence = defineSearchEvidence({
   providerId: PROVIDER_ID,

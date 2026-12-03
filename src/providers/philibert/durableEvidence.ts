@@ -2,7 +2,11 @@
  * Philibert promote/reuse of durable SearchYield (typed search hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+  searchUrlMatcher,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "philibert";
 
@@ -13,33 +17,15 @@ export type PhilibertSearchEvidenceHit = {
   barcode?: string;
 };
 
-function isPhilibertSearchHits(
-  value: unknown,
-): value is PhilibertSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      (record.title === undefined || typeof record.title === "string") &&
-      (record.barcode === undefined || typeof record.barcode === "string")
-    );
-  });
-}
+const isPhilibertSearchHits = searchHitsGuard<PhilibertSearchEvidenceHit>({
+  required: { url: "nonEmptyString" },
+  optional: { title: "string", barcode: "string" },
+});
 
-function isPhilibertSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/recherche") &&
-      Boolean(parsed.searchParams.get("search_query")?.trim())
-    );
-  } catch {
-    return url.includes("/recherche") && url.includes("search_query=");
-  }
-}
+const isPhilibertSearchUrl = searchUrlMatcher({
+  path: "/recherche",
+  param: "search_query",
+});
 
 const searchEvidence = defineSearchEvidence({
   providerId: PROVIDER_ID,

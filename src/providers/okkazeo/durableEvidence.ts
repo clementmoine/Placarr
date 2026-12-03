@@ -2,7 +2,11 @@
  * Okkazeo promote/reuse of durable SearchYield (typed resultats hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+  searchUrlMatcher,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "okkazeo";
 
@@ -12,38 +16,15 @@ export type OkkazeoSearchEvidenceHit = {
   gameId?: string;
 };
 
-function isOkkazeoSearchHits(
-  value: unknown,
-): value is OkkazeoSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      (record.gameId === undefined || typeof record.gameId === "string")
-    );
-  });
-}
+const isOkkazeoSearchHits = searchHitsGuard<OkkazeoSearchEvidenceHit>({
+  required: { url: "nonEmptyString" },
+  optional: { gameId: "string" },
+});
 
-function isOkkazeoSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/jeux/resultats") &&
-      Boolean(
-        parsed.searchParams.get("ean")?.trim() ||
-        parsed.searchParams.get("titre_jeu")?.trim(),
-      )
-    );
-  } catch {
-    return (
-      url.includes("/jeux/resultats") &&
-      (url.includes("ean=") || url.includes("titre_jeu="))
-    );
-  }
-}
+const isOkkazeoSearchUrl = searchUrlMatcher({
+  path: "/jeux/resultats",
+  param: ["ean", "titre_jeu"],
+});
 
 const searchEvidence = defineSearchEvidence({
   providerId: PROVIDER_ID,

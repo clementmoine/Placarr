@@ -3,7 +3,10 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is REST GET; evidence uses a synthetic `/search?q=` URL key.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "izneo";
 
@@ -18,26 +21,16 @@ export type IzneoSearchEvidenceHit = {
   genreName?: string;
 };
 
-function isIzneoSearchHits(value: unknown): value is IzneoSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.id === "string" &&
-      record.id.trim().length > 0 &&
-      typeof record.title === "string" &&
-      record.title.trim().length > 0 &&
-      (record.slug === undefined || typeof record.slug === "string") &&
-      (record.shelf === undefined || typeof record.shelf === "string") &&
-      (record.ratingValue === undefined ||
-        typeof record.ratingValue === "number") &&
-      (record.ratingCount === undefined ||
-        typeof record.ratingCount === "number") &&
-      (record.genreName === undefined || typeof record.genreName === "string")
-    );
-  });
-}
+const isIzneoSearchHits = searchHitsGuard<IzneoSearchEvidenceHit>({
+  required: { id: "nonEmptyString", title: "nonEmptyString" },
+  optional: {
+    slug: "string",
+    shelf: "string",
+    ratingValue: "number",
+    ratingCount: "number",
+    genreName: "string",
+  },
+});
 
 function isIzneoSearchUrl(url: string): boolean {
   try {

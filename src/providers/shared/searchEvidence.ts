@@ -72,3 +72,67 @@ export function defineSearchEvidence<T>(
       store.promote(spec.providerId, searchUrl, value),
   };
 }
+
+/**
+ * URL de recherche d'une boutique : chemin (contenu, ou en suffixe) + un des
+ * paramètres de requête non vide. Une URL non analysable retombe sur un test
+ * textuel.
+ */
+export function searchUrlMatcher(spec: {
+  path: string;
+  param: string | readonly string[];
+  pathIsSuffix?: boolean;
+}): (url: string) => boolean {
+  const params = typeof spec.param === "string" ? [spec.param] : spec.param;
+  return (url) => {
+    try {
+      const parsed = new URL(url);
+      const pathOk = spec.pathIsSuffix
+        ? parsed.pathname.endsWith(spec.path)
+        : parsed.pathname.includes(spec.path);
+      return (
+        pathOk &&
+        params.some((param) => Boolean(parsed.searchParams.get(param)?.trim()))
+      );
+    } catch {
+      return (
+        url.includes(spec.pathIsSuffix ? `${spec.path}?` : spec.path) &&
+        params.some((param) => url.includes(`${param}=`))
+      );
+    }
+  };
+}
+
+type SearchHitFieldKind = "string" | "nonEmptyString" | "number";
+
+function hasFieldKind(value: unknown, kind: SearchHitFieldKind): boolean {
+  if (kind === "number") return typeof value === "number";
+  if (typeof value !== "string") return false;
+  return kind === "string" || value.trim().length > 0;
+}
+
+/** Garde de forme pour un tableau de résultats de recherche stocké. */
+export function searchHitsGuard<T>(spec: {
+  required: Record<string, SearchHitFieldKind>;
+  optional?: Record<string, SearchHitFieldKind>;
+  /** La source écrit `null` pour un champ optionnel absent. */
+  nullableOptional?: boolean;
+}): (value: unknown) => value is T[] {
+  const required = Object.entries(spec.required);
+  const optional = Object.entries(spec.optional ?? {});
+  return (value): value is T[] =>
+    Array.isArray(value) &&
+    value.every((row) => {
+      if (!row || typeof row !== "object") return false;
+      const record = row as Record<string, unknown>;
+      return (
+        required.every(([key, kind]) => hasFieldKind(record[key], kind)) &&
+        optional.every(([key, kind]) => {
+          const field = record[key];
+          if (field === undefined) return true;
+          if (field === null) return spec.nullableOptional === true;
+          return hasFieldKind(field, kind);
+        })
+      );
+    });
+}

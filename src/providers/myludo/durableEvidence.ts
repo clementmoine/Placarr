@@ -3,7 +3,10 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is POST-like (GET + body params); evidence uses a synthetic URL key.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "myludo";
 const SEARCH_PATH = "/views/search/datas.php";
@@ -15,22 +18,10 @@ export type MyLudoSearchEvidenceHit = {
   title?: string;
 };
 
-function isMyLudoSearchHits(
-  value: unknown,
-): value is MyLudoSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      typeof record.gameId === "string" &&
-      record.gameId.trim().length > 0 &&
-      (record.title === undefined || typeof record.title === "string")
-    );
-  });
-}
+const isMyLudoSearchHits = searchHitsGuard<MyLudoSearchEvidenceHit>({
+  required: { url: "nonEmptyString", gameId: "nonEmptyString" },
+  optional: { title: "string" },
+});
 
 function isMyLudoSearchUrl(url: string): boolean {
   try {

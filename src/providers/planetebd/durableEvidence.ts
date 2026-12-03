@@ -2,7 +2,10 @@
  * Planète BD promote/reuse of durable SearchYield (typed recherche hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import {
+  defineSearchEvidence,
+  searchHitsGuard,
+} from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "planetebd";
 
@@ -15,25 +18,10 @@ export type PlanetebdSearchEvidenceHit = {
   ratingStars?: number;
 };
 
-function isPlanetebdSearchHits(
-  value: unknown,
-): value is PlanetebdSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.id === "string" &&
-      record.id.trim().length > 0 &&
-      typeof record.title === "string" &&
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      (record.coverUrl === undefined || typeof record.coverUrl === "string") &&
-      (record.ratingStars === undefined ||
-        typeof record.ratingStars === "number")
-    );
-  });
-}
+const isPlanetebdSearchHits = searchHitsGuard<PlanetebdSearchEvidenceHit>({
+  required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
+  optional: { coverUrl: "string", ratingStars: "number" },
+});
 
 function isPlanetebdSearchUrl(url: string): boolean {
   try {

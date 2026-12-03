@@ -17,7 +17,12 @@ import {
   LISTING_PUBLISHER_SUFFIX_TERMS,
   LISTING_REGION_TERMS,
   containsGameOfTheYearEdition,
+  joinTermAlternation,
 } from "@/core/identify/listingTerms";
+import {
+  stripLeadingPublisherChrome,
+  stripTrailingPublisherChrome,
+} from "@/core/identify/publisherChrome";
 import { isListingMetadataSegment } from "@/core/identify/listingMetadata";
 import { isLotListing } from "@/core/identify/listingLot";
 import {
@@ -188,14 +193,6 @@ function stripListingMetadataSegments(value: string): string {
   return kept.length > 0 ? kept.join(" - ") : value;
 }
 
-function joinTermAlternation(terms: readonly string[]): string {
-  return [...terms]
-    .map((term) => term.split(/\s+/).map(escapeRegExp).join("\\s+"))
-    .filter(Boolean)
-    .sort((a, b) => b.length - a.length)
-    .join("|");
-}
-
 const PLATFORM_PHRASE_ALT = joinTermAlternation(VIDEO_GAME_PLATFORM_TERMS);
 const LEADING_JEU_PLATFORM_RE = PLATFORM_PHRASE_ALT
   ? new RegExp(
@@ -214,42 +211,6 @@ const TRAILING_FORMAT_CARRIER_ALT = joinTermAlternation(
 const SHORT_REGION_ALT = joinTermAlternation(
   LISTING_REGION_TERMS.filter((term) => !/\s/.test(term) && term.length <= 3),
 );
-const PUBLISHER_ALT = joinTermAlternation(LISTING_PUBLISHER_SUFFIX_TERMS);
-
-/**
- * Strip a leading publisher when enough product identity remains.
- * Single short remainder ("Nintendo Land" → "Land") is kept intact.
- */
-function stripLeadingPublisherChrome(value: string): string {
-  if (!PUBLISHER_ALT) return value;
-  const match = value.match(new RegExp(`^(?:${PUBLISHER_ALT})\\s+(.+)$`, "i"));
-  if (!match?.[1]) return value;
-  const rest = match[1].trim();
-  const tokens = rest.split(/\s+/).filter(Boolean);
-  // Keep "Atari 2600 …" intact so platform-prefix stripping can consume the
-  // full platform phrase (publisher + model number).
-  if (tokens[0] && /^\d{3,}$/.test(tokens[0])) return value;
-  if (tokens.length >= 2) return rest;
-  if (tokens.length === 1 && tokens[0]!.length >= 6) return rest;
-  return value;
-}
-
-/**
- * Strip a trailing publisher when the stem still has ≥2 tokens.
- * "… Red Mask Space Cowboys" → drop studio tail without naming it.
- */
-function stripTrailingPublisherChrome(value: string): string {
-  if (!PUBLISHER_ALT) return value;
-  const match = value.match(
-    new RegExp(`^(.+?)\\s+(?:${PUBLISHER_ALT})\\s*$`, "i"),
-  );
-  if (!match?.[1]) return value;
-  const stem = match[1].trim();
-  const tokens = stem.split(/\s+/).filter(Boolean);
-  if (tokens.length >= 2) return stem;
-  return value;
-}
-
 function stripListingChromeNoise(value: string): string {
   let cleaned = value;
   let prev = "";
@@ -687,7 +648,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   un lot : chaque partie doit être là en entier (d'Hiver ≠ jeu d'été).
 // v60: titre trouvé contenu dans la demande mais privé d'un mot après le début
 //   commun (« Olympic Games » pour « Olympic Winter Games ») : rejeté.
-export const BARCODE_CACHE_VERSION = "canonical-v60";
+// v61: `cleanSearchQuery` sans liste locale — plateformes du registre, sources
+//   déclarées par les providers, traîne région / état de listingTerms.
+export const BARCODE_CACHE_VERSION = "canonical-v61";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

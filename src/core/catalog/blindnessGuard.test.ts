@@ -123,6 +123,19 @@ const ALLOWED_PROVIDER_KEYS: ProviderLiteralInventory = {
   },
 };
 
+/**
+ * Troisième angle mort : un id de provider **membre d'une alternance de regex**
+ * (`/(ebay|amazon|fnac)/`). Ni la passe des littéraux entre guillemets ni celle
+ * des clés d'objet ne le voient — c'est ainsi qu'une liste d'enseignes et de
+ * sources a survécu dans `cleanSearchQuery` (retirée le 2026-12-03 : les noms
+ * viennent du registre). Liste vide = plancher.
+ */
+const ALLOWED_PROVIDER_REGEX_ALTERNATIVES: ProviderLiteralInventory = {
+  // Faux positif : « steam » y est un mot de plateforme PC (`pc|windows|steam`)
+  // pour choisir le visuel de boîte, pas une référence au provider Steam.
+  "src/app/shelves/[shelfId]/[itemId]/page.tsx": { steam: 1 },
+};
+
 const SHARED_PROVIDER_DIR = path.join("src", "providers", "shared");
 
 const SOURCE_ROOTS = ["src", "scripts"];
@@ -236,6 +249,43 @@ function inventoryProviderKeys(): ProviderLiteralInventory {
   );
 }
 
+function inventoryProviderRegexAlternatives(): ProviderLiteralInventory {
+  const inventory: ProviderLiteralInventory = {};
+  const sourceFiles = SOURCE_ROOTS.flatMap((sourceRoot) =>
+    listSourceFiles(path.join(process.cwd(), sourceRoot)),
+  );
+
+  for (const absolutePath of sourceFiles) {
+    const text = fs.readFileSync(absolutePath, "utf8");
+    const relativePath = path.relative(process.cwd(), absolutePath);
+    const fileHits: Partial<Record<ProviderTerm, number>> = {};
+
+    for (const term of PROVIDER_TERMS) {
+      // `(term|` · `|term|` · `|term)` — alternative nue d'un groupe de regex
+      // (`(?:` compris), au moins un voisin `|`. Sensible à la casse : les ids
+      // sont en minuscules dans une regex, alors qu'une parenthèse de prose
+      // « (ScreenScraper) » ou un appel `push(tcgdex)` n'ont pas de `|`.
+      const id = escapeRegExp(term);
+      const alternative = new RegExp(
+        `(?:\\((?:\\?:)?|\\|)${id}(?=\\|)|\\|${id}(?=\\))`,
+        "g",
+      );
+      const matches = text.match(alternative);
+      if (matches?.length) {
+        fileHits[term] = matches.length;
+      }
+    }
+
+    if (Object.keys(fileHits).length > 0) {
+      inventory[relativePath] = fileHits;
+    }
+  }
+
+  return Object.fromEntries(
+    Object.entries(inventory).sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
 function diffInventory(
   actual: ProviderLiteralInventory,
   allowed: ProviderLiteralInventory,
@@ -279,6 +329,14 @@ describe("provider-blind core guard", () => {
     const differences = diffInventory(
       inventoryProviderKeys(),
       ALLOWED_PROVIDER_KEYS,
+    );
+    expect(differences).toEqual([]);
+  });
+
+  it("keeps provider ids out of regex alternations too", () => {
+    const differences = diffInventory(
+      inventoryProviderRegexAlternatives(),
+      ALLOWED_PROVIDER_REGEX_ALTERNATIVES,
     );
     expect(differences).toEqual([]);
   });

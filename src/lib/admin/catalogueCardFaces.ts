@@ -35,6 +35,7 @@ import {
   splitAssetsPackPath,
 } from "@/lib/packPaths";
 import { isDirectory as isDir } from "@/lib/fs/dirs";
+import { versionedLocalMediaUrl } from "@/lib/media/versionedMediaUrl";
 import { sha256Hex } from "@/providers/shared/cardCatalogue/discoverDistinctBacks";
 
 const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/;
@@ -420,4 +421,26 @@ export function attachCatalogueFaceFiles(
       ).length,
     };
   });
+}
+
+/**
+ * URL locales de la grille admin versionnées par la date du fichier : une face
+ * réinstallée sous le même nom s'affiche sans recharger la page.
+ */
+export function versionCatalogueRowUrls(
+  rows: readonly CatalogueCardRow[],
+): CatalogueCardRow[] {
+  return rows.map((row) => ({
+    ...row,
+    artUrl: versionedLocalMediaUrl(row.artUrl),
+    ...(row.thumbUrl ? { thumbUrl: versionedLocalMediaUrl(row.thumbUrl) } : {}),
+    ...(row.faceFiles
+      ? {
+          faceFiles: row.faceFiles.map((face) => ({
+            ...face,
+            url: versionedLocalMediaUrl(face.url),
+          })),
+        }
+      : {}),
+  }));
 }

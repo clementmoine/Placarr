@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth";
-import { attachCatalogueFaceFiles } from "@/lib/admin/catalogueCardFaces";
+import {
+  attachCatalogueFaceFiles,
+  versionCatalogueRowUrls,
+} from "@/lib/admin/catalogueCardFaces";
 import { listCatalogueCards } from "@/lib/admin/catalogueCards";
 import {
   isCataloguePackId,
@@ -78,6 +81,8 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     ...result,
-    cards: attachCatalogueFaceFiles(pack, result.cards),
+    cards: versionCatalogueRowUrls(
+      attachCatalogueFaceFiles(pack, result.cards),
+    ),
   });
 }

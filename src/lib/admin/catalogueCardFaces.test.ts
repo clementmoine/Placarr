@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   attachCatalogueFaceFiles,
   listCatalogueCardFaceFiles,
+  versionCatalogueRowUrls,
 } from "@/lib/admin/catalogueCardFaces";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
 
@@ -264,5 +265,42 @@ describe("attachCatalogueFaceFiles — dos de set", () => {
       row({ printKey: "lorcana:__set-back-1__", kind: "set-back" }),
     ]);
     expect(back!.faceFiles).toBeUndefined();
+  });
+});
+
+describe("versionCatalogueRowUrls", () => {
+  it("versionne l'art, la vignette et chaque face locale ; laisse le reste", () => {
+    dataRootWith([
+      "lorcana/cards/fr/1/001/art.ebay.jpg",
+      "lorcana/cards/fr/1/001/thumb.webp",
+    ]);
+    const [out] = versionCatalogueRowUrls([
+      row({
+        artUrl: "/assets/lorcana/cards/fr/1/001/art.ebay.jpg",
+        thumbUrl: "/assets/lorcana/cards/fr/1/001/thumb.webp",
+        faceFiles: [
+          {
+            lang: "fr",
+            role: "face",
+            file: "art.ebay.jpg",
+            source: "ebay",
+            url: "/assets/lorcana/cards/fr/1/001/art.ebay.jpg",
+            shown: true,
+          },
+          {
+            lang: "fr",
+            role: "face",
+            file: "x.jpg",
+            source: "remote",
+            url: "https://cdn.example/x.jpg",
+            shown: false,
+          },
+        ],
+      }),
+    ]);
+    expect(out!.artUrl).toMatch(/art\.ebay\.jpg\?v=[a-z0-9]+$/);
+    expect(out!.thumbUrl).toMatch(/thumb\.webp\?v=[a-z0-9]+$/);
+    expect(out!.faceFiles?.[0]?.url).toBe(out!.artUrl);
+    expect(out!.faceFiles?.[1]?.url).toBe("https://cdn.example/x.jpg");
   });
 });

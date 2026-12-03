@@ -19,6 +19,7 @@ import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import {
   dvdfrBarcodeLookupTasks,
   fetchDvdfrByBarcode,
+  fetchDvdfrByTitle,
   fetchDvdfrProduct,
 } from "./fetch";
 import type { DvdfrProduct } from "./parse";
@@ -27,8 +28,21 @@ const PROVIDER_ID = "dvdfr";
 const PROVIDER_LABEL = "DVDfr";
 const SAMPLE_BARCODE = "3760133691557";
 
-function mapDvdfrMetadata(product: DvdfrProduct | null): MetadataResult | null {
+/**
+ * Comment la fiche a été trouvée. Par EAN, c'est l'édition de l'utilisateur.
+ * Par titre, c'est une édition du même film sur le même support : on n'en
+ * garde que ce qui vaut pour le film (titres, réalisateurs, résumé,
+ * classification, jaquette du support), jamais l'EAN, l'éditeur vidéo, la
+ * date de parution ni le format de cette édition-là.
+ */
+export type DvdfrMatch = "barcode" | "title";
+
+function mapDvdfrMetadata(
+  product: DvdfrProduct | null,
+  match: DvdfrMatch = "barcode",
+): MetadataResult | null {
   if (!product?.title) return null;
+  const edition = match === "barcode";
 
   const facts: MetadataFact[] = [
     {
@@ -40,16 +54,18 @@ function mapDvdfrMetadata(product: DvdfrProduct | null): MetadataResult | null {
       confidence: 0.76,
       priority: 40,
     },
-    {
+  ];
+  if (edition) {
+    facts.push({
       kind: "identifier",
       label: "EAN",
       value: product.barcode,
       source: PROVIDER_ID,
       confidence: 0.8,
       priority: 42,
-    },
-  ];
-  if (product.publisher) {
+    });
+  }
+  if (edition && product.publisher) {
     facts.push({
       kind: "publisher",
       label: "Éditeur vidéo",
@@ -59,7 +75,7 @@ function mapDvdfrMetadata(product: DvdfrProduct | null): MetadataResult | null {
       priority: 24,
     });
   }
-  if (product.releaseDate) {
+  if (edition && product.releaseDate) {
     facts.push({
       kind: "release-date",
       label: "Parution vidéo",
@@ -69,7 +85,7 @@ function mapDvdfrMetadata(product: DvdfrProduct | null): MetadataResult | null {
       priority: 26,
     });
   }
-  if (product.mediaFormat) {
+  if (edition && product.mediaFormat) {
     facts.push({
       kind: "media-format",
       label: "Support",
@@ -102,9 +118,9 @@ function mapDvdfrMetadata(product: DvdfrProduct | null): MetadataResult | null {
 
   const metadata: MetadataResult = {
     title: product.title,
-    barcode: product.barcode,
+    barcode: edition ? product.barcode : undefined,
     description: product.description,
-    releaseDate: product.releaseDate,
+    releaseDate: edition ? product.releaseDate : undefined,
     imageUrl: product.imageUrl ?? undefined,
     attachments: product.imageUrl
       ? [
@@ -120,9 +136,10 @@ function mapDvdfrMetadata(product: DvdfrProduct | null): MetadataResult | null {
       : undefined,
     aliases: product.originalTitle ? [product.originalTitle] : undefined,
     regionalTitles: [{ region: "fr", text: product.title }],
-    publishers: product.publisher ? [{ name: product.publisher }] : undefined,
+    publishers:
+      edition && product.publisher ? [{ name: product.publisher }] : undefined,
     facts,
-    externalIds: { dvdfr: product.barcode },
+    externalIds: edition ? { dvdfr: product.barcode } : undefined,
   };
 
   return {
@@ -132,7 +149,10 @@ function mapDvdfrMetadata(product: DvdfrProduct | null): MetadataResult | null {
       providerLabel: PROVIDER_LABEL,
       sourceDocumentRole: "catalog_product",
       sourceUrl: product.productUrl,
-      evidenceSignals: ["barcode_match", "structured_data"],
+      evidenceSignals: [
+        edition ? "barcode_match" : "title_match",
+        "structured_data",
+      ],
       titleRole: "catalog_title",
       aliasRole: "provider_grouped_alias",
       imageRole: "cover_front",
@@ -155,13 +175,25 @@ function createDvdfrAdapter(): MetadataProviderAdapter {
     async resolve(ctx) {
       if (ctx.type && ctx.type !== "movies") return null;
       const barcode = normalizeProductBarcode(ctx.barcode);
-      if (!barcode) return null;
-
-      const productUrl = ctx.providerRecordUrls?.[PROVIDER_ID];
-      const product = productUrl
-        ? await fetchDvdfrProduct(productUrl, barcode, ctx.signal)
-        : await fetchDvdfrByBarcode(barcode, ctx.signal);
-      return mapDvdfrMetadata(product);
+      if (barcode) {
+        const productUrl = ctx.providerRecordUrls?.[PROVIDER_ID];
+        const product = productUrl
+          ? await fetchDvdfrProduct(productUrl, barcode, ctx.signal)
+          : await fetchDvdfrByBarcode(barcode, ctx.signal);
+        return mapDvdfrMetadata(product);
+      }
+      // Sans EAN : recherche par titre, au support de l'étagère (« DVD »,
+      // « Blu-ray »), à chaque passage plutôt que via une fiche mémorisée
+      // (l'étagère ou le titre ont pu changer).
+      const year = Number(ctx.releaseDate?.match(/^\d{4}/)?.[0]);
+      return mapDvdfrMetadata(
+        await fetchDvdfrByTitle(
+          ctx.name,
+          { format: ctx.shelfName, year: year || null },
+          ctx.signal,
+        ),
+        "title",
+      );
     },
   };
 }
@@ -188,7 +220,7 @@ export const dvdfrModule = defineProvider({
     coverUrlHost: "images.epagine.fr",
     websiteUrl: "https://www.dvdfr.com/",
     notes:
-      "Fiches de DVD, Blu-ray et UHD par EAN. Byparr est utilisé automatiquement en cas de blocage. Image attestée : face avant uniquement ; aucun dos, aucune tranche ni face de disque typés.",
+      "Fiches de DVD, Blu-ray et UHD par EAN, ou par titre exact quand l'objet n'a pas d'EAN (édition du support de l'étagère ; seules les infos du film sont reprises, pas l'EAN, l'éditeur ni la date de cette édition). Byparr est utilisé automatiquement en cas de blocage. Image attestée : face avant uniquement ; aucun dos, aucune tranche ni face de disque typés.",
     mappingProbeConfigHint:
       "L'accès aux fiches est protégé ; configurer BYPARR_URL pour le probe live.",
   },
@@ -221,6 +253,8 @@ export const dvdfrModule = defineProvider({
     ];
   },
   createMetadataAdapter: () => createDvdfrAdapter(),
+  metadataSearch: async (query) =>
+    mapDvdfrMetadata(await fetchDvdfrByTitle(query), "title"),
   testHandlers: {
     "dvdfr-barcode": {
       label: "DVDfr - Barcode",

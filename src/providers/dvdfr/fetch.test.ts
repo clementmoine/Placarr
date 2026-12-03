@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fetchDvdfrByBarcode, dvdfrBarcodeLookupTasks } from "./fetch";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+  dvdfrBarcodeLookupTasks,
+  fetchDvdfrByBarcode,
+  fetchDvdfrByTitle,
+} from "./fetch";
 
 const fetchTextWithFlareFallback = vi.hoisted(() => vi.fn());
 
@@ -57,5 +64,43 @@ describe("DVDfr barcode fetch", () => {
     expect(dvdfrBarcodeLookupTasks("books", barcode)).toEqual({});
     expect(dvdfrBarcodeLookupTasks("movies", barcode)).toHaveProperty("dvdfr");
     expect(dvdfrBarcodeLookupTasks("generic", barcode)).toHaveProperty("dvdfr");
+  });
+});
+
+describe("DVDfr title fetch", () => {
+  beforeEach(() => {
+    fetchTextWithFlareFallback.mockReset();
+  });
+
+  it("cherche le titre puis lit la fiche de l'édition retenue, confirmée par son gtin13", async () => {
+    const ean = "8717418217532";
+    const url = `https://www.dvdfr.com/dvd/${ean}-la-haut-pete-docter-bob-peterson/`;
+    fetchTextWithFlareFallback
+      .mockResolvedValueOnce(
+        readFileSync(
+          join(__dirname, "fixtures", "title-search-la-haut.html"),
+          "utf8",
+        ),
+      )
+      .mockResolvedValueOnce(
+        `<script type="application/ld+json">{"@type":"Product","name":"Là-haut","gtin13":"${ean}","url":"${url}"}</script>`,
+      );
+
+    await expect(
+      fetchDvdfrByTitle("Là-haut", { format: "DVD" }),
+    ).resolves.toMatchObject({
+      title: "Là-haut",
+      barcode: ean,
+      mediaFormat: "DVD",
+    });
+    expect(fetchTextWithFlareFallback.mock.calls[0]?.[0]).toContain(
+      "mots_recherche=L%C3%A0-haut",
+    );
+    expect(fetchTextWithFlareFallback.mock.calls[1]?.[0]).toBe(url);
+  });
+
+  it("ne cherche rien pour un titre vide", async () => {
+    await expect(fetchDvdfrByTitle("  ")).resolves.toBeNull();
+    expect(fetchTextWithFlareFallback).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { parseDvdfrBarcodeSearch, parseDvdfrProductPage } from "./parse";
+import {
+  parseDvdfrBarcodeSearch,
+  parseDvdfrProductPage,
+  parseDvdfrTitleSearch,
+} from "./parse";
 
 const barcode = "3760133691557";
 const fixture = (name: string) =>
@@ -62,6 +66,70 @@ describe("DVDfr parsers", () => {
         fixture("product.html").replace(barcode, "3770015571884"),
         barcode,
       ),
+    ).toBeNull();
+  });
+});
+
+describe("DVDfr title search", () => {
+  const laHaut = fixture("title-search-la-haut.html");
+  const anastasia = fixture("title-search-anastasia.html");
+  const product = (ean: string) =>
+    expect.objectContaining({
+      barcode: ean,
+      productUrl: expect.stringContaining(`/dvd/${ean}-`),
+    });
+
+  it("garde le film au titre exact et l'édition du support demandé", () => {
+    expect(
+      parseDvdfrTitleSearch(laHaut, "Là-haut", { format: "Blu-ray" }),
+    ).toEqual({
+      title: "Là-haut",
+      barcode: "8717418609825",
+      productUrl:
+        "https://www.dvdfr.com/dvd/8717418609825-la-haut-pete-docter-bob-peterson/",
+      imageUrl:
+        "https://images.epagine.fr/d687/d68724c7b43c42f35f61f51000dd6eec_1_v.jpg",
+      mediaFormat: "Blu-ray",
+    });
+  });
+
+  it("descend dans les autres éditions pour trouver le bon support", () => {
+    expect(parseDvdfrTitleSearch(laHaut, "Là-haut", { format: "DVD" })).toEqual(
+      {
+        title: "Là-haut",
+        barcode: "8717418217532",
+        productUrl:
+          "https://www.dvdfr.com/dvd/8717418217532-la-haut-pete-docter-bob-peterson/",
+        imageUrl:
+          "https://images.epagine.fr/ce4e/ce4edddc54b82bda403bcd79d05b94ca_1_v.jpg",
+        mediaFormat: "DVD",
+      },
+    );
+  });
+
+  it("compare les titres sans accents ni ponctuation", () => {
+    expect(parseDvdfrTitleSearch(laHaut, "la haut")).toEqual(
+      product("8717418609825"),
+    );
+  });
+
+  it("départage deux films homonymes par l'année connue", () => {
+    expect(
+      parseDvdfrTitleSearch(anastasia, "Anastasia", { format: "DVD" }),
+    ).toEqual(product("3344428023133"));
+    expect(
+      parseDvdfrTitleSearch(anastasia, "Anastasia", {
+        format: "DVD",
+        year: 1956,
+      }),
+    ).toEqual(product("3344428016968"));
+  });
+
+  it("ne rend rien sans titre exact ni édition du support demandé", () => {
+    expect(parseDvdfrTitleSearch(laHaut, "Ratatouille")).toBeNull();
+    expect(parseDvdfrTitleSearch(laHaut, "Au revoir")).toBeNull();
+    expect(
+      parseDvdfrTitleSearch(laHaut, "Là-haut", { format: "VHS" }),
     ).toBeNull();
   });
 });

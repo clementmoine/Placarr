@@ -688,7 +688,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //      par code-barres, après confirmation sur la fiche.
 // v59: « & » partagé par la demande et le titre (Mario & Sonic) n'est plus
 //   un lot : chaque partie doit être là en entier (d'Hiver ≠ jeu d'été).
-export const BARCODE_CACHE_VERSION = "canonical-v59";
+// v60: titre trouvé contenu dans la demande mais privé d'un mot après le début
+//   commun (« Olympic Games » pour « Olympic Winter Games ») : rejeté.
+export const BARCODE_CACHE_VERSION = "canonical-v60";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

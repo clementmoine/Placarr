@@ -35,8 +35,11 @@
  * 7 : un fond déclaré par la source (`background`) devient le fond de la
  *     fiche même non mesuré (image distante, non téléchargée) — le fond
  *     retombait sinon sur la boîte.
+ * 8 : un titre trouvé contenu dans la demande mais privé d'un mot après le
+ *     début commun est un autre objet (« Olympic Games » / « Olympic Winter
+ *     Games ») ; un « & » partagé n'est plus lu comme un lot.
  */
-export const ENRICHMENT_REVISION = 7;
+export const ENRICHMENT_REVISION = 8;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

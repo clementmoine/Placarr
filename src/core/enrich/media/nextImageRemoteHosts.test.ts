@@ -95,6 +95,8 @@ describe("nextImageRemoteHosts", () => {
       "https://media.play-in.com/img/product/sample.png",
       "https://upload.wikimedia.org/wikipedia/fr/cover.png",
       "https://i.discogs.com/primary.jpeg",
+      "https://images.static-bluray.com/movies/covers/104820_front.jpg",
+      "https://images2.static-bluray.com/movies/covers/104820_back.jpg",
       "https://www.monsieurde.com/1218-large_default/black-stories.jpg",
       "https://lesgentlemendujeu.com/6805-home_default/black-stories.jpg",
       "https://www.icollecteverything.com/images/videogame/main/89/898294_1.jpg",

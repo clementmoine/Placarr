@@ -9,6 +9,7 @@ vi.mock("@/core/enrich/media/imageBuffer", () => ({
 import {
   flareSolverrDownloadImages,
   flareSolverrRequestGet,
+  flareSolverrRequestPost,
 } from "./flareSolverr";
 
 const mockedPost = vi.mocked(axios.post);
@@ -131,5 +132,57 @@ describe("flareSolverrRequestGet", () => {
 
     expect(peak).toBe(1);
     expect(mockedPost).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("flareSolverrRequestPost", () => {
+  beforeEach(() => {
+    mockedPost.mockReset();
+    setTestSolverUrl("http://flare.test");
+    delete process.env.BYPARR_MAX_TIMEOUT_MS;
+    delete process.env.BYPARR_MAX_QUEUE_WAIT_MS;
+    delete process.env.FLARESOLVERR_MAX_TIMEOUT_MS;
+    delete process.env.FLARESOLVERR_MAX_QUEUE_WAIT_MS;
+  });
+
+  it("preserves the form body and browser headers in the Byparr POST", async () => {
+    mockedPost.mockResolvedValue({
+      data: {
+        status: "ok",
+        solution: {
+          status: 200,
+          response: "<ul><li>Any Given Sunday</li></ul>",
+        },
+      },
+    });
+
+    await expect(
+      flareSolverrRequestPost(
+        "https://www.blu-ray.com/search/quicksearch.php",
+        "section=bluraymovies&keyword=Any+Given+Sunday",
+        {
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-Requested-With": "XMLHttpRequest",
+          },
+          maxTimeoutMs: 12_000,
+        },
+      ),
+    ).resolves.toBe("<ul><li>Any Given Sunday</li></ul>");
+
+    expect(mockedPost).toHaveBeenCalledWith(
+      "http://flare.test/v1",
+      expect.objectContaining({
+        cmd: "request.post",
+        url: "https://www.blu-ray.com/search/quicksearch.php",
+        postData: "section=bluraymovies&keyword=Any+Given+Sunday",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        maxTimeout: 12_000,
+      }),
+      expect.objectContaining({ timeout: 17_000 }),
+    );
   });
 });

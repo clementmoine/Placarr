@@ -11,6 +11,7 @@ import {
   flareSolverrCookiesFor,
   flareSolverrDownloadImages,
   flareSolverrRequestGet,
+  flareSolverrRequestPost,
 } from "@/lib/http/flareSolverr";
 
 const MAX_CHALLENGE_SCAN_BYTES = 16 * 1024;
@@ -73,6 +74,10 @@ export type ChallengeFetchOptions = {
   signal?: AbortSignal;
 };
 
+export type ChallengePostFetchOptions = ChallengeFetchOptions & {
+  headers?: Record<string, string>;
+};
+
 /** Cookies + User-Agent de la session une fois le challenge résolu. */
 export type ChallengeCookies = {
   cookie: string;
@@ -89,6 +94,12 @@ export interface ChallengeSolver {
   fetchHtml(
     url: string,
     options?: ChallengeFetchOptions,
+  ): Promise<string | null>;
+  /** HTML response from an explicitly opted-in, read-only browser POST. */
+  fetchPostHtml?(
+    url: string,
+    postData: string,
+    options?: ChallengePostFetchOptions,
   ): Promise<string | null>;
   /** Cookies de session après résolution, `null` si le challenge a échoué. */
   fetchCookies(
@@ -110,6 +121,12 @@ export interface ChallengeSolver {
 export const flareSolverrChallengeSolver: ChallengeSolver = {
   fetchHtml: (url, options) =>
     flareSolverrRequestGet(url, {
+      maxTimeoutMs: options?.maxTimeoutMs,
+      signal: options?.signal,
+    }),
+  fetchPostHtml: (url, postData, options) =>
+    flareSolverrRequestPost(url, postData, {
+      headers: options?.headers,
       maxTimeoutMs: options?.maxTimeoutMs,
       signal: options?.signal,
     }),

@@ -14,6 +14,7 @@ import { bdovoreModule } from "@/providers/bdovore";
 import { bdphileModule } from "@/providers/bdphile";
 import { bdfugueModule } from "@/providers/bdfugue";
 import { bggModule } from "@/providers/bgg";
+import { bluraycomModule } from "@/providers/bluraycom";
 import { booknodeModule } from "@/providers/booknode";
 import { bricksetModule } from "@/providers/brickset";
 import { bedethequeModule } from "@/providers/bedetheque";
@@ -23,6 +24,7 @@ import { chasseauxlivresModule } from "@/providers/chasseauxlivres";
 import { launchboxModule } from "@/providers/launchbox";
 import { coverprojectModule } from "@/providers/coverproject";
 import { decitreModule } from "@/providers/decitre";
+import { dvdfrModule } from "@/providers/dvdfr";
 import { deezerModule } from "@/providers/deezer";
 import { discogsModule } from "@/providers/discogs";
 import { ebayModule } from "@/providers/commerce/ebay";
@@ -194,6 +196,8 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   abebooksModule,
   backmarketModule,
   decitreModule,
+  dvdfrModule,
+  bluraycomModule,
   furetModule,
   gibertModule,
   ledenicheurModule,

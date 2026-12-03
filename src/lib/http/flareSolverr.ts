@@ -245,6 +245,12 @@ export type FlareSolverrRequestGetOptions = {
   signal?: AbortSignal;
 };
 
+export type FlareSolverrRequestPostOptions = {
+  headers?: Record<string, string>;
+  maxTimeoutMs?: number;
+  signal?: AbortSignal;
+};
+
 export async function flareSolverrRequestGet(
   url: string,
   options: FlareSolverrRequestGetOptions = {},
@@ -302,6 +308,56 @@ export async function flareSolverrRequestGet(
           !html ||
           /making sure you're not a bot|techaro\.lol-anubis/i.test(html)
         ) {
+          recordFlareOutcome(false);
+          return null;
+        }
+        recordFlareOutcome(true);
+        return html;
+      } catch (error) {
+        if (isAbortError(error)) throw error;
+        recordFlareOutcome(false);
+        return null;
+      }
+    },
+    () => null,
+  );
+}
+
+export async function flareSolverrRequestPost(
+  url: string,
+  postData: string,
+  options: FlareSolverrRequestPostOptions = {},
+): Promise<string | null> {
+  const baseUrl = flareSolverrBaseUrl();
+  if (!baseUrl) return null;
+
+  const maxTimeoutMs = options.maxTimeoutMs ?? flareMaxTimeoutMs();
+  const signal = resolveRequestAbortSignal(options.signal);
+  if (signal?.aborted) {
+    const reason = signal.reason;
+    if (reason instanceof Error) throw reason;
+    const error = new Error("Aborted");
+    error.name = "AbortError";
+    throw error;
+  }
+
+  return runFlareExclusive(
+    async () => {
+      try {
+        const response = await axios.post(
+          `${baseUrl}/v1`,
+          {
+            cmd: "request.post",
+            url,
+            postData,
+            ...(options.headers ? { headers: options.headers } : {}),
+            maxTimeout: maxTimeoutMs,
+          },
+          { timeout: maxTimeoutMs + 5_000, validateStatus: () => true, signal },
+        );
+        const html = response.data?.solution?.response;
+        const status = Number(response.data?.solution?.status || 0);
+        if (typeof html !== "string" || status >= 400) {
           recordFlareOutcome(false);
           return null;
         }

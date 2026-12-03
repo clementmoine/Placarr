@@ -13,7 +13,7 @@ import {
   recordCircuitSuccess,
 } from "@/lib/http/circuitBreaker";
 import { hostKeyOf } from "@/lib/http/hostLimiter";
-import { httpGet } from "@/lib/http/httpClient";
+import { httpGet, httpPost } from "@/lib/http/httpClient";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { noteHostCut } from "@/lib/http/syncResume";
 import { yieldToEventLoop } from "@/lib/async";
@@ -210,4 +210,93 @@ export async function fetchTextWithFlareFallback(
   return typeof response.data === "string"
     ? response.data
     : bodyToText(response.data) || null;
+}
+
+export type FetchPostTextWithFlareFallbackOptions = {
+  flareMaxTimeoutMs?: number;
+  headers?: Record<string, string>;
+  minIntervalMs?: number;
+  signal?: AbortSignal;
+  skipDirect?: boolean;
+  timeout?: number;
+};
+
+/**
+ * POST text with an explicit browser-solver fallback for read-only searches.
+ * Callers must opt in only when replaying the submitted body is safe.
+ */
+export async function fetchPostTextWithFlareFallback(
+  url: string,
+  postData: string,
+  options: FetchPostTextWithFlareFallbackOptions = {},
+): Promise<string | null> {
+  const signal = resolveRequestAbortSignal(options.signal);
+  if (signal?.aborted) {
+    const reason = signal.reason;
+    if (reason instanceof Error) throw reason;
+    const error = new Error("Aborted");
+    error.name = "AbortError";
+    throw error;
+  }
+
+  let directStatus = 0;
+  let directData: unknown = null;
+  const host = hostKeyOf(url);
+
+  if (!options.skipDirect && circuitAllowsRequest(host)) {
+    try {
+      const response = await httpPost(url, postData, {
+        headers: options.headers,
+        hostProfile: "scrape",
+        minIntervalMs: options.minIntervalMs,
+        signal,
+        timeout: options.timeout,
+        validateStatus: () => true,
+      });
+      directStatus = response.status;
+      directData = response.data;
+      if (
+        directResponseAccepted(
+          directStatus,
+          directData,
+          (status) => status >= 200 && status < 400,
+        )
+      ) {
+        recordCircuitSuccess(host);
+        return typeof directData === "string"
+          ? directData
+          : bodyToText(directData) || null;
+      }
+      if (scrapeAccessBlocked(directStatus, directData)) {
+        recordCircuitFailure(host);
+      } else {
+        recordCircuitSuccess(host);
+        return null;
+      }
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+    }
+  }
+
+  const fallbackBody = await getChallengeSolver().fetchPostHtml?.(
+    url,
+    postData,
+    {
+      headers: options.headers,
+      maxTimeoutMs: options.flareMaxTimeoutMs,
+      signal,
+    },
+  );
+  if (fallbackBody != null && !scrapeAccessBlocked(200, fallbackBody)) {
+    return fallbackBody;
+  }
+
+  if (circuitStateOf(host) === "open") {
+    noteHostCut(host, circuitRetryAfterMs(host));
+  }
+  return directStatus > 0 && !scrapeAccessBlocked(directStatus, directData)
+    ? typeof directData === "string"
+      ? directData
+      : bodyToText(directData) || null
+    : null;
 }

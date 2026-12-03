@@ -35,7 +35,7 @@ describe("GET /api/admin/providers", () => {
     expect(response.status).toBe(401);
   });
 
-  it("signale 'missing' si une capacité n'a aucune source configurée", async () => {
+  it("reconnaît DVDfr comme source ageRating sans clé API", async () => {
     const response = await GET();
     const payload = await response.json();
     const movies = payload.coverage.find(
@@ -46,14 +46,14 @@ describe("GET /api/admin/providers", () => {
     );
 
     expect(ageRating.providers).toEqual(
-      expect.arrayContaining(["tmdb", "omdb"]),
+      expect.arrayContaining(["tmdb", "omdb", "dvdfr"]),
     );
-    expect(ageRating.providers).toHaveLength(2);
-    expect(ageRating.configuredCount).toBe(0);
-    expect(ageRating.risk).toBe("missing");
+    expect(ageRating.providers).toHaveLength(3);
+    expect(ageRating.configuredCount).toBe(1);
+    expect(ageRating.risk).toBe("ok");
   });
 
-  it("signale 'single-source' quand une seule source est configurée", async () => {
+  it("reconnaît deux sources ageRating lorsque TMDB et DVDfr sont actifs", async () => {
     process.env[TMDB_API_KEY] = "fake-key";
 
     const response = await GET();
@@ -66,11 +66,11 @@ describe("GET /api/admin/providers", () => {
     );
 
     expect(ageRating.providers).toEqual(
-      expect.arrayContaining(["tmdb", "omdb"]),
+      expect.arrayContaining(["tmdb", "omdb", "dvdfr"]),
     );
-    expect(ageRating.providers).toHaveLength(2);
-    expect(ageRating.configuredCount).toBe(1);
-    expect(ageRating.risk).toBe("single-source");
+    expect(ageRating.providers).toHaveLength(3);
+    expect(ageRating.configuredCount).toBe(2);
+    expect(ageRating.risk).toBe("ok");
   });
 
   it("marque n/a les capacités sans provider déclaré", async () => {

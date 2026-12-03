@@ -2,25 +2,37 @@ import axios from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("axios", () => ({
-  default: { get: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn() },
 }));
 
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn(),
+  flareSolverrRequestPost: vi.fn(),
 }));
 
-import { flareSolverrRequestGet } from "@/lib/http/flareSolverr";
+import {
+  flareSolverrRequestGet,
+  flareSolverrRequestPost,
+} from "@/lib/http/flareSolverr";
 import { resetCircuitBreakersForTests } from "@/lib/http/circuitBreaker";
 import { resetHostLimiterForTests } from "@/lib/http/hostLimiter";
 import { runWithSyncResumeScope } from "@/lib/http/syncResume";
-import { fetchGetWithFlareFallback, scrapeAccessBlocked } from "./scrapeFetch";
+import {
+  fetchGetWithFlareFallback,
+  fetchPostTextWithFlareFallback,
+  scrapeAccessBlocked,
+} from "./scrapeFetch";
 
 const mockedGet = vi.mocked(axios.get);
+const mockedPost = vi.mocked(axios.post);
 const mockedFlare = vi.mocked(flareSolverrRequestGet);
+const mockedFlarePost = vi.mocked(flareSolverrRequestPost);
 
 beforeEach(() => {
   mockedGet.mockReset();
+  mockedPost.mockReset();
   mockedFlare.mockReset();
+  mockedFlarePost.mockReset();
   resetHostLimiterForTests();
   resetCircuitBreakersForTests();
 });
@@ -115,7 +127,54 @@ describe("fetchGetWithFlareFallback", () => {
       viaFlareSolverr: false,
     });
   });
+});
 
+describe("fetchPostTextWithFlareFallback", () => {
+  const url = "https://shop.test/search";
+  const body = "section=movies&keyword=Any+Given+Sunday";
+  const headers = {
+    "Content-Type": "application/x-www-form-urlencoded",
+    "X-Requested-With": "XMLHttpRequest",
+  };
+
+  it("returns a successful read-only POST response directly", async () => {
+    mockedPost.mockResolvedValueOnce({
+      status: 200,
+      data: "<ul><li>Any Given Sunday</li></ul>",
+    });
+
+    await expect(
+      fetchPostTextWithFlareFallback(url, body, { headers }),
+    ).resolves.toBe("<ul><li>Any Given Sunday</li></ul>");
+    expect(mockedPost).toHaveBeenCalledOnce();
+    expect(mockedFlarePost).not.toHaveBeenCalled();
+  });
+
+  it("retries an explicitly opted-in POST through Byparr after a block", async () => {
+    mockedPost.mockResolvedValueOnce({ status: 403, data: "Forbidden" });
+    mockedFlarePost.mockResolvedValueOnce("<ul><li>result</li></ul>");
+
+    await expect(
+      fetchPostTextWithFlareFallback(url, body, { headers }),
+    ).resolves.toBe("<ul><li>result</li></ul>");
+    expect(mockedFlarePost).toHaveBeenCalledWith(
+      url,
+      body,
+      expect.objectContaining({ headers }),
+    );
+  });
+
+  it("does not send an ordinary 404 POST response through Byparr", async () => {
+    mockedPost.mockResolvedValueOnce({ status: 404, data: "Not Found" });
+
+    await expect(
+      fetchPostTextWithFlareFallback(url, body, { headers }),
+    ).resolves.toBeNull();
+    expect(mockedFlarePost).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchGetWithFlareFallback circuit and pacing", () => {
   it("opens the host breaker on a blocked response and short-circuits the next direct call", async () => {
     mockedGet.mockResolvedValueOnce({
       status: 403,

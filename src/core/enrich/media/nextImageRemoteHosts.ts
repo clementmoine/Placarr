@@ -36,6 +36,7 @@ const SUPPLEMENTAL_IMAGE_REMOTE_WILDCARD_HOSTS = [
   "shopify.com",
   "steamgriddb.com",
   "steamstatic.com",
+  "static-bluray.com",
   "thegamesdb.net",
   "tmdb.org",
 ] as const;
@@ -89,8 +90,10 @@ export const REGISTRY_COVER_IMAGE_EXACT_HOSTS = [
   "icollecteverything.com",
   "image.izneo.com",
   "images.brickset.com",
+  "images.epagine.fr",
   "imagedelivery.net",
   "images.pricecharting.com",
+  "images.static-bluray.com",
   "img.cardnexus.com",
   "img.chasse-aux-livres.fr",
   "img.cdandlp.com",

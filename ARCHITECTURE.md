@@ -45,6 +45,12 @@ Ce fichier répond ensuite à : **par où commencer la lecture ?**
 Ensuite seulement : `src/core/enrich/index.ts` (consensus, covers) et
 `docs/ADR.md` (décisions datées).
 
+Un challenge anti-bot relève du transport, pas du choix du provider : le
+réseau partagé tente Byparr/FlareSolverr quand il est configuré. Un échec
+reste à rechecker, jamais un `skip` fondé uniquement sur le challenge ou
+`robots.txt`. Les droits, licences et la qualité des données sont évalués à
+part.
+
 ## Carte des dossiers
 
 | Dossier     | Rôle                                                                                                                               |

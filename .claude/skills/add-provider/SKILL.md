@@ -16,11 +16,12 @@ Worked examples: `src/providers/bedetheque/` (`defineProvider` pilot), `src/prov
 - Every extracted value keeps its role and context (reference fiche vs listing vs offer vs gallery vs user photo, + language/region). Keep noisy observations, mark them weak — never drop them.
 - Barcode is trusted only after a gtin/id confirmation on the page; explicit mismatch = rejection evidence. Confident false positives are the worst bug in this app.
 - HTTP only via `@/lib/http` (or `ctx.http` from `defineProvider((ctx) => spec)`). Read tokens lazily at call time, never at import.
+- A bot challenge or `robots.txt` alone is not a reason to skip a provider. Use the shared Byparr/FlareSolverr fallback; read-only POST searches must opt into `fetchPostTextWithFlareFallback`. If access remains blocked, record `recheck` and investigate rather than closing the source. Keep rights/licensing and data-quality decisions separate from transport access.
 - No per-provider merge weight, no provider-level `canonical`/trust flag used to make a field win, no new app-global word lists.
 
 ## Steps
 
-1. **Recon (before code)** — hit every live endpoint (search by name, by barcode, detail, sub-resources), save raw captures, prefer JSON-LD / OG / JSON API over HTML. Produce a field inventory: titles, aliases + their language, images + role + language, facts, prices, external ids. Anything not mapped later must be a conscious skip.
+1. **Recon (before code)** — hit every live endpoint (search by name, by barcode, detail, sub-resources), save raw captures, prefer JSON-LD / OG / JSON API over HTML. If a request meets a challenge, retry through the shared Byparr path before assessing the source; a `robots.txt` directive is not a skip criterion. Produce a field inventory: titles, aliases + their language, images + role + language, facts, prices, external ids. Anything not mapped later must be a conscious skip.
 2. **Declare** `info.types`, all `info.capabilities`, `defaultLanguage`, `auth`. Prefer `defineProvider(spec)` (`src/providers/shared/defineProvider.ts`, Zod-validated manifest, default healthCheck + testHandler). Hand-roll a `ProviderModule` only for advanced cases (local TCG, multi-hook pricing, exotic auth).
 3. **Implement** `fetch.ts` (pure parsers) → `resolver.ts` (`MetadataResult`: `regionalTitles` for every localized name, `aliases`, `attachments` with role + language, `facts[]`, `externalIds`, title-confidence guard). Barcode tasks gated by `BARCODE_TYPES` **including `"generic"`**. `mappingProbe`.
 4. **Retailers / comparators**: `provenance.sourceUrl` = public deep link (Wayback copy if dead, never a homepage); offers pass through `sanitizePublicCitationUrl`; `refreshBarcodePriceOffers` reads `ctx.providerProductUrls` before seeking.

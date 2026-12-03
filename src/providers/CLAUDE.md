@@ -4,7 +4,8 @@ Workflows: `add-provider` skill (metadata / price / retailer), `add-tcg-line` sk
 
 ## Rules
 
-- HTTP only through `@/lib/http` (`httpGet` / `httpPost` / `httpHead`, `fetchTextWithFlareFallback`) or `ctx.http` — bare `fetch()` and `axios` imports are ESLint errors here (ADR-008).
+- HTTP only through `@/lib/http` (`httpGet` / `httpPost` / `httpHead`, `fetchTextWithFlareFallback`, and `fetchPostTextWithFlareFallback` for read-only POST) or `ctx.http` — bare `fetch()` and `axios` imports are ESLint errors here (ADR-008).
+- A bot challenge or `robots.txt` alone is never a reason to skip a provider. Use the shared Byparr/FlareSolverr fallback when challenged; opt read-only POST searches into the dedicated helper. If it still fails, record `recheck` and investigate rather than permanently excluding the source. Rights, licensing and data-quality constraints are independent.
 - A provider hardcodes only what is specific to its own API/format, declares capabilities factually, and never injects app-global logic. Each extracted value keeps its document role, language/region and a deep-link citation.
 - Tokens are read lazily at call time; a missing key leaves the provider `blocked`.
 - Recoverable data → `data/<pack>/` (gitignored). Hand-assembled, non-replayable data → `<id>/curated/` (committed, contract in `docs/curated_data.md`). `curated/**/BACK.md` notes are documentation and are never installed.

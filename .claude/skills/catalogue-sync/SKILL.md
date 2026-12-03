@@ -20,7 +20,7 @@ References: `docs/admin_surface.md` (admin vs CLI), `docs/data-layout.md`, `docs
 
 ## Debugging checklist
 
-1. Jobs stuck `pending` → is a worker for that pool running? (`pnpm dev` output, `worker`/`catalog` prefixes). Byparr configured caps `WORKER_CONCURRENCY` to 3.
+1. Jobs stuck `pending` → is a worker for that pool running? (`pnpm dev` output, `worker`/`catalog` prefixes). Byparr configured caps `WORKER_CONCURRENCY` to 3. If a provider sync hits a bot challenge, use the shared Byparr fallback; challenge/robots alone are not reasons to skip the provider—leave it `recheck` if the fallback still fails.
 2. Read the job row (status, `lockedAt`/`lockedBy`, error, `payload.completedSteps`) and the admin Catalogue logs (`/api/admin/catalogue-logs`). Local logs also land under `logs/`.
 3. Network failures → `src/lib/http/` (retry, per-host limiter, persisted circuit breaker in `data/http/circuits/`). A tripped circuit is intentional politeness; fix the cause, do not bypass the layer.
    Resume is automatic (ADR-028). When a circuit opens or refuses a request during a Sync, `@/lib/http` notes the host and its cooldown (`src/lib/http/syncResume.ts`). A pack step wrapped in `withSyncStep(name, …)` narrows the resume to that step; an unwrapped one resumes the whole Sync. Providers call nothing. The worker then re-queues the same Sync (`runAfter` = reopen time, `auto`, `resumeAttempt`, at most 6 attempts, never on top of a Sync already waiting). A pending Sync with a future `runAfter` is that resume, not a stuck job.

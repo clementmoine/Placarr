@@ -35,6 +35,13 @@ starts here, by not looking.
   UA="Mozilla/5.0 … Chrome/120 Safari/537.36"
   curl -sS -A "$UA" -L "<endpoint>" -o /tmp/raw.html   # or .json
   ```
+- [ ] A bot challenge / HTTP 403 is an access obstacle, **not a provider
+      exclusion**. Retry through the shared Byparr/FlareSolverr path before
+      classifying the source; read-only POST searches opt in via
+      `fetchPostTextWithFlareFallback`. If the challenge persists, record
+      `recheck` and investigate instead of `skip`. A `robots.txt` directive is
+      not a skip criterion. Rights, licensing, data quality and source scope
+      are evaluated separately.
 - [ ] Look for **structured data first** (most stable, richest): JSON-LD
       (`application/ld+json`), Open Graph (`og:*`), microdata, a JSON API. Prefer it
       over HTML scraping.
@@ -254,3 +261,4 @@ See [provider_supply_modes.md](provider_supply_modes.md). Short form:
 - [ ] Marketplace/listing/user observations are thrown away because they are noisy.
 - [ ] A token/secret read at import time instead of call time.
 - [ ] Barcode trusted without a gtin/id confirmation.
+- [ ] A provider skipped solely because of a bot challenge or `robots.txt`.

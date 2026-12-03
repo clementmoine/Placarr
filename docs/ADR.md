@@ -579,7 +579,7 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 ## ADR-027 — Fallback Byparr automatique pour les GET qui rencontrent un challenge
 
 - **Date** : 2026-11-25
-- **Statut** : Accepté
+- **Statut** : Remplacé par ADR-034
 - **Contexte** : le fallback Byparr était appelé explicitement par
   `scrapeFetch`, mais pas par les GET API du client partagé ; les pages
   Turnstile renvoyées en HTTP 200 n'étaient pas reconnues.
@@ -874,6 +874,26 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   lourd sur une grille de milliers d'objets) ; une présentation propre à
   chaque type (c'est la divergence qu'on corrige).
 
+## ADR-034 — Fallback Byparr opt-in pour les POST de recherche en lecture seule
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté
+- **Contexte** : certaines recherches de catalogue légitimes utilisent un POST
+  en lecture seule (Blu-ray.com, `/search/quicksearch.php`). Le fallback Byparr
+  existant ne rejouait que les GET, même après un 403 ou une page de challenge.
+- **Décision** : ajouter un helper distinct qui retente par Byparr uniquement
+  les POST dont l'appelant déclare explicitement le caractère lecture seule.
+  Les en-têtes et le corps encodé sont transmis sans transformation. Aucun
+  rejeu POST générique ou implicite n'est ajouté au client HTTP partagé. Le
+  fallback GET d'ADR-027 reste inchangé.
+- **Conséquences** : seuls les providers utilisant ce helper acceptent le
+  rejeu ; les POST mutateurs et les autres méthodes restent exclus. Les tests
+  `scrapeFetch.test.ts` et `flareSolverr.test.ts` vérifient le déclenchement
+  sur blocage et la conservation du corps et des en-têtes.
+- **Alternatives écartées** : rejouer tout POST bloqué (risque d'effet de bord
+  sur une mutation) ; convertir la recherche du site en GET (le formulaire
+  public observé utilise un POST).
+
 ## ADR-035 — Un disque sous coque se montre comme sa coque, un disque nu reste en CSS
 
 - **Date** : 2026-12-03
@@ -917,3 +937,35 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   UMD en CSS (contraire au choix des modèles réels pour les supports
   complexes) ; classer la PSP en `cartridgeMedia` (ses images et formats de
   disque seraient mal lus partout ailleurs).
+
+## ADR-036 — Un challenge anti-bot n'exclut pas un provider
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté
+- **Contexte** : des notes de recherche et de backlog classaient des sources
+  `skip` à cause d'un challenge Cloudflare/Turnstile ou d'une directive
+  `robots.txt`, alors que l'application prend en charge Byparr/FlareSolverr.
+  Les chemins réseau partagés couvrent les GET et téléchargements d'images ;
+  les POST en lecture seule peuvent explicitement utiliser
+  `fetchPostTextWithFlareFallback` (ADR-034).
+- **Décision** :
+  1. Un challenge ou `robots.txt` seul n'est jamais un motif d'exclusion ni
+     de classement `skip`. Utiliser le fallback Byparr partagé lorsqu'il est
+     configuré ; si l'accès échoue encore, consigner `recheck` et réexaminer
+     la source après cooldown ou via un chemin pris en charge.
+  2. Les recherches POST en lecture seule doivent opter explicitement pour le
+     helper dédié. Ne jamais rejouer aveuglément une requête mutatrice.
+  3. Évaluer séparément les droits, licences/conditions d'utilisation, la
+     qualité des données, les faux positifs et l'indisponibilité réelle. Cette
+     décision n'autorise pas à ignorer ces contraintes.
+- **Conséquences** :
+  - Les instructions d'intégration et de recherche de providers imposent le
+    fallback partagé avant de conclure à un échec et distinguent `recheck`
+    d'une exclusion définitive.
+  - La limitation de débit et le circuit breaker restent en vigueur ; Byparr
+    n'autorise pas à marteler une source.
+  - Gardes de plomberie : `scrapeFetch.test.ts`, `challengeSolver.test.ts` et
+    tests du helper POST en lecture seule.
+- **Alternatives écartées** : conserver `skip` pour les sources protégées
+  (rendrait le fallback inutilisable) ; rejouer automatiquement tous les POST
+  (risque d'effets de bord).

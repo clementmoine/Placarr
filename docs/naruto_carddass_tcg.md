@@ -66,14 +66,17 @@ Coleka liste aussi, **à part**, les séries **EN CCG** (Série 06…28, etc.) s
   ces N pages (`colekaListingPageCount`) ; la référence peut porter l'année
   (`Ref. NI-01 · 2002`, retirée au parsing).
 - **Mur `/verify`** (Turnstile Coleka) : toute page non mise en cache par le
-  CDN y renvoie — Byparr compris (seule `?p=1` passe souvent). On ne résout
-  pas ce CAPTCHA automatiquement. Une page murée garde sa copie en staging ;
-  des pages de gabarits mélangés (cache CDN périmé) comptent comme une
-  lecture **partielle** : `cards.json` ne rétrécit jamais.
-- **Rafraîchir une liste murée** : ouvrir la rubrique dans un navigateur où
-  la vérification est passée, et enregistrer les pages (tuiles k5) sous
+  CDN y renvoie. Les requêtes passent par le fallback Byparr partagé ; dans
+  les essais notés ici, seule `?p=1` passait souvent. Une page encore murée
+  garde sa copie en staging et la lecture reste **partielle** :
+  `cards.json` ne rétrécit jamais. Le challenge n'exclut pas le provider ;
+  les pages bloquées sont à rechecker après cooldown.
+- **Rafraîchir une liste murée** : la Sync utilise d'abord le fallback Byparr
+  partagé. Si la page reste bloquée, ouvrir la rubrique dans un navigateur où
+  la vérification est passée et enregistrer les pages (tuiles k5) sous
   `data/naruto/carddass/staging/<coleka-…>/…listing-<i>.html` (i = 0 pour la
-  base). La Sync suivante les relit (cache < 24 h ou mur → copie gardée).
+  base). La Sync suivante les relit (cache < 24 h ou mur → copie gardée) ;
+  une page inaccessible est à rechecker, pas une raison de sauter le provider.
   Capture du 2026-11-23 : S1–S5 FR, S24 (121 tuiles), S28 (120), Rampage
   Tornado (33).
 

@@ -156,6 +156,7 @@ import {
 import { regionOrderForUiLocale } from "@/core/locale/preference";
 import {
   detectVideoGamePlatformKey,
+  platformDiscInShell,
   platformRetailMedia,
 } from "@/core/identify/platforms/platformList";
 import { shouldIgnoreItemSiblingNavigation } from "@/lib/client/itemSiblingNavigation";
@@ -2017,8 +2018,12 @@ export default function ItemDetailsPage() {
   ]);
   const isLooseGame = item?.condition === "loose" && shelf?.type === "games";
   const gameMedium = platformRetailMedia(itemPlatformKey);
+  const discInShell = platformDiscInShell(itemPlatformKey);
   const cartridgeFaceUrl = useMemo(() => {
-    if (!isLooseGame || gameMedium === "optical") return null;
+    if (!isLooseGame) return null;
+    // Un disque sous coque (UMD) porte la face de son disque en étiquette.
+    if (discInShell) return discFaceUrl;
+    if (gameMedium === "optical") return null;
     return resolveCartridgeFace(item?.metadata?.attachments ?? [], {
       preferredRegion: preferredCoverRegion,
       preferredPlatformKey: itemPlatformKey,
@@ -2026,6 +2031,8 @@ export default function ItemDetailsPage() {
     });
   }, [
     isLooseGame,
+    discInShell,
+    discFaceUrl,
     gameMedium,
     item?.metadata?.attachments,
     preferredCoverRegion,
@@ -2037,7 +2044,8 @@ export default function ItemDetailsPage() {
     [item?.metadata?.attachments, cartridgeFaceUrl],
   );
   const showCartridge3d =
-    isLooseGame && (gameMedium === "cartridge" || Boolean(cartridgeFaceUrl));
+    isLooseGame &&
+    (gameMedium === "cartridge" || discInShell || Boolean(cartridgeFaceUrl));
   const opticalKind = useMemo(() => {
     const facts = parseMetadataFactsJson<DetailFact>(item?.metadata?.facts);
     const mediaFormat =
@@ -2051,7 +2059,7 @@ export default function ItemDetailsPage() {
   const showDisc3d =
     !variantView.foilMaskUrl &&
     (isLooseGame
-      ? gameMedium === "optical" || (!showCartridge3d && Boolean(discFaceUrl))
+      ? !showCartridge3d && (gameMedium === "optical" || Boolean(discFaceUrl))
       : Boolean(discFaceUrl) &&
         !disc3dFailed &&
         isLooseDiscShelfPresentation(

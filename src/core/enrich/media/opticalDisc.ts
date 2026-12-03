@@ -6,6 +6,7 @@
  */
 
 import {
+  platformDiscInShell,
   platformHasOpticalDiscMedia,
   platformRetailMedia,
 } from "@/core/identify/platforms/platformList";
@@ -139,14 +140,18 @@ export function isLooseDiscShelfPresentation(
   if (condition !== "loose") return false;
   if (shelfType === "movies" || shelfType === "musics") return true;
   if (shelfType !== "games") return false;
-  return platformHasOpticalDiscMedia(platformKey);
+  return (
+    platformHasOpticalDiscMedia(platformKey) &&
+    !platformDiscInShell(platformKey)
+  );
 }
 
 /**
- * Pendant cartouche : une copie loose sur cartouche ou carte de jeu se montre
- * en cartouche dessinée (coque + étiquette), sur l'étagère comme sur la fiche.
+ * Pendant coque : une copie loose sur cartouche, carte de jeu ou disque sous
+ * coque (UMD) se montre en coque dessinée avec son étiquette, sur l'étagère
+ * comme sur la fiche (modèle 3D de la plateforme).
  */
-export function isLooseCartridgeShelfPresentation(
+export function isLooseShellShelfPresentation(
   condition?: string | null,
   shelfType?: string | null,
   platformKey?: string | null,
@@ -154,7 +159,8 @@ export function isLooseCartridgeShelfPresentation(
   return (
     condition === "loose" &&
     shelfType === "games" &&
-    platformRetailMedia(platformKey) === "cartridge"
+    (platformRetailMedia(platformKey) === "cartridge" ||
+      platformDiscInShell(platformKey))
   );
 }
 

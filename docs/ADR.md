@@ -873,3 +873,47 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   d'avant) ; un modèle 3D WebGL dans chaque tuile (trop de contextes, trop
   lourd sur une grille de milliers d'objets) ; une présentation propre à
   chaque type (c'est la divergence qu'on corrige).
+
+## ADR-035 — Un disque sous coque se montre comme sa coque, un disque nu reste en CSS
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté
+- **Contexte** : depuis le 2026-12-03, chaque plateforme à cartouche a un
+  modèle 3D GLB (`core/render/cartridgeModels.ts`) dont la tuile d'étagère
+  reprend la géométrie (ADR-033). La PSP restait montrée en disque nu : son
+  UMD est pourtant un disque enfermé dans une coque avec une étiquette ronde
+  à l'avant. Deux modèles libres ont été évalués : un CD (cylindre plat, la
+  forme qu'a déjà `Disc3D`) et un UMD (matériaux « unlit », étiquette posée
+  sur un disque interne caché par la coque).
+- **Décision** :
+  1. Une plateforme déclare `discInShell` (aujourd'hui la PSP) : ses images
+     et formats restent ceux d'un disque optique (`opticalDiscMedia`,
+     `resolveDiscFace`), mais sa copie loose se montre en **coque** —
+     `isLooseShellShelfPresentation` (cartouches, cartes de jeu, disques sous
+     coque ; nouveau nom de l'`isLooseCartridgeShelfPresentation` de
+     l'ADR-033) au lieu de `isLooseDiscShelfPresentation`, tuile `CartridgeFace`
+     et vue `Cartridge3D` avec la face du disque comme étiquette.
+  2. Le modèle d'un support déclare la forme de son autocollant
+     (`labelShape` : `rect`, `notched`, `round`), peut porter son étiquette
+     sur un matériau sans texture (l'atlas est créé), et peut être éclairé
+     (`shade`) quand le fichier ne livre que des aplats.
+  3. Les disques nus (CD, DVD, Blu-ray, disques de jeux) restent dessinés en
+     CSS par `Disc3D` : un disque est une forme simple que le modèle ne rend
+     pas plus fidèle, et le CSS garde l'irisation qui suit le pointeur et la
+     teinte par type (`opticalDiscBackRecipe`).
+- **Conséquences** :
+  - Ajouter un disque sous coque = poser `discInShell` sur la plateforme et
+    une entrée dans `cartridgeModels` (avec ses crédits dans
+    `public/models/cartridges/ATTRIBUTION.md`) ; aucun écran ne teste une
+    plateforme.
+  - `labelFrame` choisit la face de l'étiquette par le plus grand groupe de
+    triangles coplanaires, la plus extérieure à aire égale (les deux faces
+    d'une pastille partagent souvent l'UV).
+  - Gardes : `opticalDisc.test.ts` (la PSP n'a jamais de tuile disque),
+    `cartridgeModels.test.ts` (fichier crédité, tuile mesurée sur le
+    modèle), `labelFrame.test.ts`.
+- **Alternatives écartées** : remplacer `Disc3D` par le modèle GLB du CD
+  (même forme, irisation perdue ou à refaire en shader) ; dessiner la coque
+  UMD en CSS (contraire au choix des modèles réels pour les supports
+  complexes) ; classer la PSP en `cartridgeMedia` (ses images et formats de
+  disque seraient mal lus partout ailleurs).

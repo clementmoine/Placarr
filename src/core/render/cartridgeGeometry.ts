@@ -111,6 +111,11 @@ const SHAPES: Record<string, ShapeSpec> = {
     depth: "16px",
     labelWindow: { left: 0.023, top: 0.006, width: 0.955, height: 0.213 },
   },
+  psp: {
+    aspect: "0.987",
+    depth: "8px",
+    labelWindow: { left: 0.06, top: 0.021, width: 0.904, height: 0.918 },
+  },
   gamegear: {
     aspect: "0.971",
     depth: "14px",

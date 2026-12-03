@@ -9,6 +9,7 @@ import { labelAtlasTransform, labelFrame, type LabelMesh } from "./labelFrame";
 function quad(
   uvAt: (x: number, y: number) => [number, number],
   normalZ: 1 | -1 = 1,
+  z = 0,
 ): LabelMesh {
   // Coins en monde : x ∈ [-1, 1] vers la droite, y ∈ [-0.5, 0.5] vers le haut.
   const corners: [number, number][] = [
@@ -17,7 +18,7 @@ function quad(
     [1, -0.5],
     [-1, -0.5],
   ];
-  const positions = corners.flatMap(([x, y]) => [x, y, 0]);
+  const positions = corners.flatMap(([x, y]) => [x, y, z]);
   // Coordonnées de l'étiquette (x à droite, y vers le bas, carré unité).
   const uvs = corners.flatMap(([x, y]) => uvAt((x + 1) / 2, 0.5 - y));
   // Sens trigonométrique vu de +Z : normale +Z.
@@ -43,6 +44,30 @@ describe("labelFrame", () => {
     const mesh = quad((x, y) => [0.75 - x * 0.5, 0.75 - y * 0.25]);
     const frame = labelFrame(mesh, RECT, "down");
     expect(frame!.up.map((n) => Math.round(n) + 0)).toEqual([0, 1, 0]);
+  });
+
+  it("choisit la face extérieure quand les deux faces d'un disque partagent l'UV", () => {
+    // Une pastille fine : face avant à z = 0.15, face arrière (cachée dans la
+    // coque) à z = 0.13, même UV. Le centre du modèle est à l'origine.
+    const uvAt = (x: number, y: number): [number, number] => [
+      0.25 + x * 0.5,
+      0.5 + y * 0.25,
+    ];
+    const front = quad(uvAt, 1, 0.15);
+    const back = quad(uvAt, -1, 0.13);
+    const mesh: LabelMesh = {
+      positions: [
+        ...Array.from(front.positions),
+        ...Array.from(back.positions),
+      ],
+      uvs: [...Array.from(front.uvs), ...Array.from(back.uvs)],
+      indices: [
+        ...Array.from(front.indices),
+        ...Array.from(back.indices).map((i) => i + 4),
+      ],
+    };
+    const frame = labelFrame(mesh, RECT, "up", [0, 0, 0]);
+    expect(frame!.normal.map((n) => Math.round(n) + 0)).toEqual([0, 0, 1]);
   });
 
   it("ignore les triangles hors de la fenêtre", () => {

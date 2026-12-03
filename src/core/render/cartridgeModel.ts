@@ -8,6 +8,8 @@ import {
   Material,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
   Shape,
@@ -24,7 +26,10 @@ import {
   cartridgeLabelCrop,
   traceCartridgeLabel,
 } from "@/core/render/cartridgeGeometry";
-import type { CartridgeModelSpec } from "@/core/render/cartridgeModels";
+import type {
+  CartridgeModelSpec,
+  LabelShape,
+} from "@/core/render/cartridgeModels";
 import {
   labelAtlasTransform,
   labelFrame,
@@ -38,9 +43,40 @@ function hasMap(
   return "map" in material;
 }
 
-/** Rectangle de l'autocollant (sans coin coupé) dans un carré unité. */
-function traceRectLabel(path: Pick<CanvasRenderingContext2D, "rect">) {
-  path.rect(0, 0, 1, 1);
+/** Côté de l'atlas créé pour une étiquette sans texture d'origine. */
+const BLANK_ATLAS = 1024;
+
+type LabelPath = Pick<
+  CanvasRenderingContext2D,
+  "moveTo" | "lineTo" | "quadraticCurveTo" | "closePath" | "rect" | "arc"
+>;
+
+/** Contour de l'autocollant dans un carré unité, selon sa forme déclarée. */
+const LABEL_OUTLINES: Record<LabelShape, (path: LabelPath) => void> = {
+  rect: (path) => path.rect(0, 0, 1, 1),
+  notched: traceCartridgeLabel,
+  round: (path) => path.arc(0.5, 0.5, 0.5, 0, Math.PI * 2),
+};
+
+/**
+ * Matériau éclairé à la place d'un matériau « unlit » (aplat sans ombre) :
+ * même nom, même teinte, même texture.
+ */
+function shaded(material: Material | Material[]): Material | Material[] {
+  if (Array.isArray(material))
+    return material.map((item) => shaded(item) as Material);
+  if (!(material instanceof MeshBasicMaterial)) return material;
+  const lit = new MeshStandardMaterial({
+    name: material.name,
+    color: material.color,
+    map: material.map,
+    roughness: 0.55,
+    metalness: 0.05,
+    transparent: material.transparent,
+    opacity: material.opacity,
+  });
+  material.dispose();
+  return lit;
 }
 
 /** Géométrie de l'étiquette dans le repère du modèle (tous ses maillages). */
@@ -88,6 +124,7 @@ export async function createCartridgeModel(
   model.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     geometry.add(object.geometry);
+    if (spec.shade) object.material = shaded(object.material);
     for (const material of [object.material].flat()) {
       materials.add(material);
       for (const value of Object.values(material)) {
@@ -103,6 +140,7 @@ export async function createCartridgeModel(
       const isLabel = spec.labelMaterial
         ? material.name === spec.labelMaterial
         : !labelMaterial && hasMap(material) && Boolean(material.map);
+      // Un matériau sans texture reçoit l'atlas de l'étiquette créé plus bas.
       if (isLabel && hasMap(material)) {
         labelMaterial ??= material;
         if (material === labelMaterial) labelMeshes.push(object);
@@ -125,18 +163,30 @@ export async function createCartridgeModel(
   };
   try {
     signal.throwIfAborted();
-    const sourceMap = labelMaterial?.map;
-    if (!sourceMap) throw new Error("Missing cartridge label material");
-    const original = sourceMap.image;
-    if (!(
-      original instanceof HTMLImageElement ||
-      (typeof ImageBitmap !== "undefined" && original instanceof ImageBitmap)
-    )) {
+    if (!labelMaterial) throw new Error("Missing cartridge label material");
+    const sourceMap = labelMaterial.map;
+    const original = sourceMap?.image ?? null;
+    if (
+      original !== null &&
+      !(
+        original instanceof HTMLImageElement ||
+        (typeof ImageBitmap !== "undefined" && original instanceof ImageBitmap)
+      )
+    ) {
       throw new Error("Unsupported cartridge atlas");
     }
+    // Sans texture d'origine, l'atlas est une toile carrée à la teinte de la coque.
+    const source = original ?? { width: BLANK_ATLAS, height: BLANK_ATLAS };
     model.updateMatrixWorld(true);
     const rect = spec.label;
-    const frame = labelFrame(labelMesh(labelMeshes), rect, spec.labelTop);
+    const middle = new Box3()
+      .setFromObject(model, true)
+      .getCenter(new Vector3());
+    const frame = labelFrame(labelMesh(labelMeshes), rect, spec.labelTop, [
+      middle.x,
+      middle.y,
+      middle.z,
+    ]);
     if (!frame) throw new Error("Cartridge label not found in its mesh");
     // Tourne le modèle pour que l'étiquette regarde la caméra, haut en haut.
     const basis = new Matrix4().makeBasis(
@@ -149,20 +199,21 @@ export async function createCartridgeModel(
     const atlas = document.createElement("canvas");
     // Keep the shell pixels while giving a high-resolution scan room in the atlas.
     const labelSide = Math.max(
-      rect.width * original.width,
-      rect.height * original.height,
+      rect.width * source.width,
+      rect.height * source.height,
     );
     const scale = Math.min(
       Math.max(1, 1024 / labelSide),
-      4096 / Math.max(original.width, original.height),
+      4096 / Math.max(source.width, source.height),
     );
-    atlas.width = Math.round(original.width * scale);
-    atlas.height = Math.round(original.height * scale);
+    atlas.width = Math.round(source.width * scale);
+    atlas.height = Math.round(source.height * scale);
     const ctx = atlas.getContext("2d");
     if (!ctx) throw new Error("Cannot prepare cartridge label");
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(original, 0, 0, atlas.width, atlas.height);
     ctx.fillStyle = spec.fill;
+    if (original) ctx.drawImage(original, 0, 0, atlas.width, atlas.height);
+    else ctx.fillRect(0, 0, atlas.width, atlas.height);
     for (const area of spec.blank ?? []) {
       ctx.fillRect(
         area.left * atlas.width,
@@ -177,17 +228,26 @@ export async function createCartridgeModel(
     ctx.setTransform(
       ...labelAtlasTransform(frame, rect, atlas.width, atlas.height),
     );
-    const traceLabel = spec.notched ? traceCartridgeLabel : traceRectLabel;
+    const traceLabel = LABEL_OUTLINES[spec.labelShape ?? "rect"];
     ctx.beginPath();
     traceLabel(ctx);
     ctx.clip();
     ctx.fillRect(0, 0, 1, 1);
     const map = new CanvasTexture(atlas);
     map.colorSpace = SRGBColorSpace;
-    map.flipY = sourceMap.flipY;
+    // Convention glTF : l'UV part du haut de l'image.
+    map.flipY = sourceMap?.flipY ?? false;
     textures.add(map);
     for (const material of materials) {
-      if (hasMap(material) && material.map === sourceMap) material.map = map;
+      if (hasMap(material) && sourceMap && material.map === sourceMap)
+        material.map = map;
+    }
+    if (!sourceMap) {
+      labelMaterial.map = map;
+      // La teinte du matériau multiplierait l'étiquette : l'atlas la porte.
+      if ("color" in labelMaterial && labelMaterial.color instanceof Color)
+        labelMaterial.color.set(0xffffff);
+      labelMaterial.needsUpdate = true;
     }
 
     if (insert && shell) {

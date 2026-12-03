@@ -87,6 +87,39 @@ function carriesLabel(
 }
 
 /**
+ * Normale de la face de l'étiquette : le plus grand groupe de triangles
+ * coplanaires. Une projection plane donne aussi des UV de la fenêtre aux
+ * parois, et les deux faces d'une pastille fine partagent souvent la même
+ * fenêtre : à aire voisine, la face la plus à l'extérieur du modèle l'emporte
+ * (l'autre est cachée dans la coque).
+ */
+function labelFacing(
+  faces: readonly { normal: Vec3; area: number; centroid: Vec3 }[],
+  center?: Vec3,
+): Vec3 {
+  const origin =
+    center ??
+    (faces
+      .reduce<Vec3>((sum, face) => add(sum, face.centroid), [0, 0, 0])
+      .map((x) => x / faces.length) as Vec3);
+  const groups: { normal: Vec3; area: number; offset: number }[] = [];
+  for (const face of [...faces].sort((a, b) => b.area - a.area)) {
+    let group = groups.find((item) => dot(item.normal, face.normal) > 0.9);
+    if (!group) {
+      group = { normal: face.normal, area: 0, offset: 0 };
+      groups.push(group);
+    }
+    group.area += face.area;
+    group.offset += face.area * dot(sub(face.centroid, origin), face.normal);
+  }
+  const largest = Math.max(...groups.map((group) => group.area));
+  const [best] = groups
+    .filter((group) => group.area >= largest * 0.9)
+    .sort((a, b) => b.offset / b.area - a.offset / a.area);
+  return best.normal;
+}
+
+/**
  * Repère de l'étiquette posée sur `rect` (fractions de l'atlas), ou `null`
  * si aucun triangle du maillage ne la porte.
  */
@@ -94,6 +127,8 @@ export function labelFrame(
   mesh: LabelMesh,
   rect: LabelCrop,
   top: AtlasDirection,
+  /** Centre du modèle entier, pour départager deux faces de même aire. */
+  center?: Vec3,
 ): LabelFrame | null {
   const { positions, uvs, indices } = mesh;
   const point = (i: number): Vec3 => [
@@ -101,9 +136,8 @@ export function labelFrame(
     positions[i * 3 + 1],
     positions[i * 3 + 2],
   ];
-  type Face = { normal: Vec3; area: number; u: Vec3; v: Vec3 };
+  type Face = { normal: Vec3; area: number; centroid: Vec3; u: Vec3; v: Vec3 };
   const faces: Face[] = [];
-  let dominant: Vec3 = [0, 0, 0];
   for (let t = 0; t + 2 < indices.length; t += 3) {
     const [i0, i1, i2] = [indices[t], indices[t + 1], indices[t + 2]];
     if (!carriesLabel(rect, uvs, i0, i1, i2)) continue;
@@ -118,21 +152,19 @@ export function labelFrame(
     const face = cross(e1, e2);
     const area = Math.hypot(...face);
     if (!area || Math.abs(det) < 1e-12) continue;
-    dominant = add(dominant, face);
     // Directions de la position selon u et v sur ce triangle (le signe du
     // déterminant dit si l'UV est miroir).
     const sign = Math.sign(det);
     faces.push({
       normal: normalize(face),
       area,
+      centroid: add(p0, add(e1, e2), 1 / 3),
       u: normalize(add(e1.map((x) => x * dv2 * sign) as Vec3, e2, -dv1 * sign)),
       v: normalize(add(e2.map((x) => x * du1 * sign) as Vec3, e1, -du2 * sign)),
     });
   }
-  if (!Math.hypot(...dominant)) return null;
-  // Seule la face de l'étiquette compte : une projection plane donne aussi
-  // des UV de la fenêtre aux parois, dont le repère est dégénéré.
-  const facing = normalize(dominant);
+  if (!faces.length) return null;
+  const facing = labelFacing(faces, center);
   let normal: Vec3 = [0, 0, 0];
   let tangentU: Vec3 = [0, 0, 0];
   let tangentV: Vec3 = [0, 0, 0];

@@ -26,7 +26,7 @@ import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms"
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { Locale } from "@/types/i18n";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import { isLooseCartridgeShelfPresentation } from "@/core/enrich/media/opticalDisc";
+import { isLooseShellShelfPresentation } from "@/core/enrich/media/opticalDisc";
 import {
   cartridgeFaceFit,
   type CartridgeFaceFit,
@@ -355,7 +355,7 @@ function looseCartridgeCoverFit(
     null;
   if (
     !imageUrl ||
-    !isLooseCartridgeShelfPresentation(
+    !isLooseShellShelfPresentation(
       item.condition,
       item.shelf?.type,
       platformKey,

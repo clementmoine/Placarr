@@ -11,6 +11,7 @@ import { labelFrame } from "./labelFrame";
 
 const MODELS = path.join(process.cwd(), "public/models/cartridges");
 const PLATFORMS = [
+  "psp",
   "ds",
   "3ds",
   "switch",
@@ -102,10 +103,12 @@ async function measure(spec: CartridgeModelSpec) {
     for (let i = 0; i < count; i++)
       indices.push(base + (index ? index.getX(i) : i));
   }
+  const middle = new Box3().setFromObject(scene).getCenter(new Vector3());
   const frame = labelFrame(
     { positions, uvs, indices },
     spec.label,
     spec.labelTop,
+    [middle.x, middle.y, middle.z],
   );
   if (!frame) return null;
   const right = new Vector3(...frame.right);

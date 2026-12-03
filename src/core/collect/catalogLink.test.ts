@@ -7,9 +7,9 @@ import {
   decideCatalogLink,
   deriveItemCatalogOrigin,
   MAX_TITLE_PROPOSALS,
-  normalizeCatalogTitle,
   parseCatalogIdentitySnapshot,
 } from "./catalogLink";
+import { textMatchKey } from "@/lib/text/fold";
 
 function print(
   printKey: string,
@@ -19,10 +19,10 @@ function print(
   return { printKey, title, reference: "1/100", ...extra };
 }
 
-describe("normalizeCatalogTitle", () => {
+describe("textMatchKey", () => {
   it("ignores case, accents and punctuation", () => {
-    expect(normalizeCatalogTitle("Élsa — Esprit de l'hiver")).toBe(
-      normalizeCatalogTitle("elsa esprit de l hiver"),
+    expect(textMatchKey("Élsa — Esprit de l'hiver")).toBe(
+      textMatchKey("elsa esprit de l hiver"),
     );
   });
 });

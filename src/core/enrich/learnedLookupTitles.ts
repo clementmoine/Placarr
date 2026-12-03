@@ -13,6 +13,7 @@
  * source essaie ses requêtes une par une jusqu'au premier résultat.
  */
 import { regionRank, resolveLocaleRegion } from "@/core/locale/preference";
+import { textMatchKey } from "@/lib/text/fold";
 
 export const MAX_LEARNED_LOOKUP_TITLES = 3;
 
@@ -24,25 +25,16 @@ type LearnedSource = {
   }> | null;
 };
 
-function queryKey(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
-
 export function learnedLookupTitles(
   sources: readonly LearnedSource[],
   existingQueries: readonly string[],
 ): string[] {
-  const seen = new Set(existingQueries.map(queryKey).filter(Boolean));
+  const seen = new Set(existingQueries.map(textMatchKey).filter(Boolean));
   const out: string[] = [];
   const add = (raw: string | null | undefined) => {
     const title = raw?.trim();
     if (!title || out.length >= MAX_LEARNED_LOOKUP_TITLES) return;
-    const key = queryKey(title);
+    const key = textMatchKey(title);
     if (!key || seen.has(key)) return;
     seen.add(key);
     out.push(title);

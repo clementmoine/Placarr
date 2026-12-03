@@ -4,8 +4,8 @@
 import { containsGameOfTheYearEdition } from "@/core/identify/listingTerms";
 import {
   explicitVolumeNumbers,
-  normalizeVolumeNumber,
   normalizeVolumeTitleText,
+  pushVolumeNumber,
 } from "@/core/enrich/titles/volumeNumber";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
 import { normalizeForTokens } from "@/core/enrich/titles/normalize";
@@ -13,13 +13,6 @@ import { createSequelNumberBeforePlatformMatcher } from "@/core/identify/platfor
 
 const SEQUEL_NUMBER_BEFORE_PLATFORM_MATCHER =
   createSequelNumberBeforePlatformMatcher("gi");
-
-function pushFranchiseSequelNumber(target: string[], raw: string | undefined) {
-  if (!raw) return;
-  const normalized = normalizeVolumeNumber(raw);
-  if (normalized === "NaN") return;
-  target.push(normalized);
-}
 
 function pushFranchiseSequelRoman(
   target: string[],
@@ -59,14 +52,14 @@ export function franchiseSequelTokens(title: string): string[] {
     for (const match of text.matchAll(
       /\b(\d{1,2})\s*(?=$|\s+(?:deluxe|limited|edition|goty|complete|definitive|ultimate|standard|collection|bundle|remastered|remaster|director|anniversary|gold|platinum|game of the year))\b/gi,
     )) {
-      pushFranchiseSequelNumber(numbers, match[1]);
+      pushVolumeNumber(numbers, match[1]);
     }
   }
 
   for (const match of separatorSource.matchAll(
     /\b(\d{1,2})\s*(?::|(?:-\s))/g,
   )) {
-    pushFranchiseSequelNumber(numbers, match[1]);
+    pushVolumeNumber(numbers, match[1]);
   }
 
   for (const match of romanText.matchAll(
@@ -83,12 +76,12 @@ export function franchiseSequelTokens(title: string): string[] {
 
   // "Borderlands 3 PS4", "Tekken 7 sur PS4", "Halo 4 Xbox One"
   for (const match of text.matchAll(SEQUEL_NUMBER_BEFORE_PLATFORM_MATCHER)) {
-    pushFranchiseSequelNumber(numbers, match[1]);
+    pushVolumeNumber(numbers, match[1]);
   }
 
   // "Borderlands 3 [Deluxe Edition]"
   for (const match of text.matchAll(/\b(\d{1,2})\s*(?=\s*[\[(])/g)) {
-    pushFranchiseSequelNumber(numbers, match[1]);
+    pushVolumeNumber(numbers, match[1]);
   }
 
   // "Burnout 3 Takedown" / "Burnout 3 TakeDown" — installment before a subtitle
@@ -98,7 +91,7 @@ export function franchiseSequelTokens(title: string): string[] {
   for (const match of text.matchAll(
     /\b(\d{1,2})\s+(?!(?:full|games?|discs?|vols?|volumes?|pack|in|deluxe|limited|edition|goty|complete|definitive|ultimate|standard|collection|bundle|remastered|remaster|director|anniversary|gold|platinum|game of the year)\b)(?=[a-z\u00c0-\u024f])/gi,
   )) {
-    pushFranchiseSequelNumber(numbers, match[1]);
+    pushVolumeNumber(numbers, match[1]);
   }
 
   return Array.from(new Set(numbers));

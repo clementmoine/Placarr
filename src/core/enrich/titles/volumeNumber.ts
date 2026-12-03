@@ -36,7 +36,8 @@ export function normalizeVolumeNumber(value: string): string {
   return `${Number.parseInt(match[1], 10)}${suffix}`;
 }
 
-function pushVolumeNumber(target: string[], raw: string | undefined) {
+/** Ajoute le numéro normalisé (« 03 » → « 3 », « 2b » …) s'il est lisible. */
+export function pushVolumeNumber(target: string[], raw: string | undefined) {
   if (!raw) return;
   const normalized = normalizeVolumeNumber(raw);
   if (normalized === "NaN") return;

@@ -1,3 +1,4 @@
+import { textMatchKey } from "@/lib/text/fold";
 /**
  * Titre complet corroboré par plusieurs sources indépendantes.
  *
@@ -18,20 +19,11 @@ type TitledResult = {
   title?: string | null;
 };
 
-function titleKey(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
-
 export function corroboratedExtendedTitles(
   requestedName: string,
   results: readonly TitledResult[],
 ): string[] {
-  const requestKey = titleKey(requestedName);
+  const requestKey = textMatchKey(requestedName);
   if (!requestKey) return [];
 
   // Titres qui prolongent le nom demandé (au mot près), par clé normalisée.
@@ -39,7 +31,7 @@ export function corroboratedExtendedTitles(
   for (const result of results) {
     const title = result.title?.trim();
     if (!title) continue;
-    const key = titleKey(title);
+    const key = textMatchKey(title);
     if (!key.startsWith(`${requestKey} `)) continue;
     const group = groups.get(key) ?? { title, providers: new Set<string>() };
     group.providers.add(result.providerId);

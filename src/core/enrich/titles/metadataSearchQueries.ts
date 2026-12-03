@@ -1,3 +1,23 @@
+/** Requêtes sans doublon (casse ignorée), marques déposées et fragments faibles écartés. */
+function metadataQueryCollector(): {
+  push(value: string): void;
+  queries: string[];
+} {
+  const seen = new Set<string>();
+  const queries: string[] = [];
+  const push = (value: string) => {
+    const collapsed = value.replace(/\s+/g, " ").trim();
+    const candidate = stripLegalMarkSymbols(collapsed) || collapsed;
+    if (!candidate) return;
+    if (isWeakMetadataSearchFragment(candidate)) return;
+    const key = candidate.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    queries.push(candidate);
+  };
+  return { push, queries };
+}
+
 /**
  * Metadata provider search queries and fallback name lists.
  */
@@ -173,20 +193,7 @@ export function buildGameMetadataSearchQueries(
     shelfName,
     "games",
   );
-  const seen = new Set<string>();
-  const queries: string[] = [];
-
-  const push = (value: string) => {
-    const candidate =
-      stripLegalMarkSymbols(value.replace(/\s+/g, " ").trim()) ||
-      value.replace(/\s+/g, " ").trim();
-    if (!candidate) return;
-    if (isWeakMetadataSearchFragment(candidate)) return;
-    const key = candidate.toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    queries.push(candidate);
-  };
+  const { push, queries } = metadataQueryCollector();
 
   push(searchBase);
   for (const variant of buildStructuralTitleSearchVariants(searchBase)) {
@@ -222,19 +229,7 @@ export function buildHardwareMetadataSearchQueries(name: string): string[] {
 
   const searchBase = stripTitleIntentYear(trimmed) || trimmed;
 
-  const seen = new Set<string>();
-  const queries: string[] = [];
-  const push = (value: string) => {
-    const candidate =
-      stripLegalMarkSymbols(value.replace(/\s+/g, " ").trim()) ||
-      value.replace(/\s+/g, " ").trim();
-    if (!candidate) return;
-    if (isWeakMetadataSearchFragment(candidate)) return;
-    const key = candidate.toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    queries.push(candidate);
-  };
+  const { push, queries } = metadataQueryCollector();
 
   push(searchBase);
   for (const variant of buildStructuralTitleSearchVariants(searchBase)) {

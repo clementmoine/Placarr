@@ -54,3 +54,29 @@ describe("isMetadataTitleAligned — « & » d'un titre n'est pas un lot", () =>
     ).toBe(true);
   });
 });
+
+describe("isMetadataTitleAligned — mot d'identité manquant au titre trouvé", () => {
+  it("refuse « Olympic Games » pour « Olympic Winter Games »", () => {
+    expect(
+      isMetadataTitleAligned(
+        { title: "Mario and Sonic at the Olympic Games" },
+        ["Mario & Sonic at the Olympic Winter Games"],
+        undefined,
+        { shelfType: "games" },
+      ),
+    ).toBe(false);
+  });
+
+  it("garde un numéro ou une franchise en tête absents du titre trouvé", () => {
+    expect(
+      isMetadataTitleAligned({ title: "007: Nightfire" }, [
+        "James Bond 007 Nightfire",
+      ]),
+    ).toBe(true);
+    expect(
+      isMetadataTitleAligned({ title: "Borderlands [Game of the Year]" }, [
+        "Borderlands 1 - Game of the Year edition",
+      ]),
+    ).toBe(true);
+  });
+});

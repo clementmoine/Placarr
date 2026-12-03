@@ -406,6 +406,29 @@ export function evaluatePair(
         reasons,
       };
     }
+    // Le titre trouvé est tout entier dans la demande, mais il lui manque un
+    // mot qui vient après le début commun : « Olympic Games » pour « Olympic
+    // Winter Games » est un autre jeu. Un numéro (« Borderlands 1 », « Wakfu
+    // 3 ») ou une franchise en tête (« James Bond » 007 Nightfire) restent
+    // incertains, jugés au score.
+    if (
+      residual.length === 0 &&
+      matched.length > 0 &&
+      requestWordMissingAfterSharedStart(
+        requestTokens,
+        requestUnmatchedSignificant,
+        matched,
+        shelfType,
+      )
+    ) {
+      reasons.push("request_identity_missing_on_candidate");
+      return {
+        decision: "reject",
+        residualTokens: residual,
+        requestResidualTokens: requestUnmatchedSignificant,
+        reasons,
+      };
+    }
     // Bilatéral où les deux têtes divergent : le seul mot commun est en
     // queue (« Cats Academy » / « Beauty Academy »), donc deux produits
     // distincts. Une paire FR↔EN ou un sous-titre traduit partage la tête
@@ -534,4 +557,21 @@ export function evaluatePair(
     requestResidualTokens: [],
     reasons,
   };
+}
+
+function requestWordMissingAfterSharedStart(
+  requestTokens: string[],
+  missing: string[],
+  matched: string[],
+  shelfType: string | null | undefined,
+): boolean {
+  const firstShared = requestTokens.findIndex((token) =>
+    matched.some((m) => tokensEquivalentForShelf(token, m, shelfType)),
+  );
+  if (firstShared < 0) return false;
+  return missing.some((token) => {
+    if (!/^\p{L}{3,}$/u.test(token)) return false;
+    const index = requestTokens.indexOf(token);
+    return index > firstShared;
+  });
 }

@@ -2,11 +2,12 @@ import {
   AmbientLight,
   Box3,
   CanvasTexture,
+  Color,
   DirectionalLight,
   Group,
   Material,
+  Matrix4,
   Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
   Shape,
@@ -23,13 +24,56 @@ import {
   cartridgeLabelCrop,
   traceCartridgeLabel,
 } from "@/core/render/cartridgeGeometry";
+import type { CartridgeModelSpec } from "@/core/render/cartridgeModels";
+import {
+  labelAtlasTransform,
+  labelFrame,
+  type LabelMesh,
+} from "@/core/render/labelFrame";
+
+/** Matériau à texture de base (standard ou unlit). */
+function hasMap(
+  material: Material,
+): material is Material & { map: Texture | null } {
+  return "map" in material;
+}
+
+/** Rectangle de l'autocollant (sans coin coupé) dans un carré unité. */
+function traceRectLabel(path: Pick<CanvasRenderingContext2D, "rect">) {
+  path.rect(0, 0, 1, 1);
+}
+
+/** Géométrie de l'étiquette dans le repère du modèle (tous ses maillages). */
+function labelMesh(meshes: Mesh[]): LabelMesh {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const point = new Vector3();
+  for (const mesh of meshes) {
+    const position = mesh.geometry.getAttribute("position");
+    const uv = mesh.geometry.getAttribute("uv");
+    if (!uv) continue;
+    const base = positions.length / 3;
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+      positions.push(point.x, point.y, point.z);
+      uvs.push(uv.getX(i), uv.getY(i));
+    }
+    const index = mesh.geometry.getIndex();
+    const count = index ? index.count : position.count;
+    for (let i = 0; i < count; i++) {
+      indices.push(base + (index ? index.getX(i) : i));
+    }
+  }
+  return { positions, uvs, indices };
+}
 
 export async function createCartridgeModel(
   canvas: HTMLCanvasElement,
-  platform: "ds" | "3ds",
+  spec: CartridgeModelSpec,
   signal: AbortSignal,
 ) {
-  const url = `/models/cartridges/${platform}.glb`;
+  const url = `/models/cartridges/${spec.file}`;
   // Le chargeur de three fait la requête (asset statique local) : pas de
   // fetch() nu dans le cœur (sharedClientGuard).
   const { scene: model } = await new GLTFLoader().loadAsync(url);
@@ -39,7 +83,8 @@ export async function createCartridgeModel(
   const geometry = new Set<Mesh["geometry"]>();
   let insert: Mesh | undefined;
   let shell: Mesh | undefined;
-  const frontMaterials: MeshBasicMaterial[] = [];
+  let labelMaterial: (Material & { map: Texture | null }) | undefined;
+  const labelMeshes: Mesh[] = [];
   model.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     geometry.add(object.geometry);
@@ -48,16 +93,20 @@ export async function createCartridgeModel(
       for (const value of Object.values(material)) {
         if (value instanceof Texture) textures.add(value);
       }
-      if (platform === "ds" && material.name === "presetNdsiCartridgeFront4") {
-        // This mesh fills the opening below the DS header.
-        insert = object;
+      const tint = spec.tints?.[material.name];
+      if (tint && "color" in material && material.color instanceof Color) {
+        material.color.set(tint);
       }
-      const isFront =
-        platform === "ds"
-          ? material.name === "Material" || material.name === "Material.001"
-          : material.name === "Cartridge_Backuplambert2";
-      if (isFront) frontMaterials.push(material);
-      if (platform === "ds" && material.name === "Material") shell = object;
+      if (spec.hide?.includes(material.name)) object.visible = false;
+      if (material.name === spec.flattenInsert?.insert) insert = object;
+      if (material.name === spec.flattenInsert?.shell) shell = object;
+      const isLabel = spec.labelMaterial
+        ? material.name === spec.labelMaterial
+        : !labelMaterial && hasMap(material) && Boolean(material.map);
+      if (isLabel && hasMap(material)) {
+        labelMaterial ??= material;
+        if (material === labelMaterial) labelMeshes.push(object);
+      }
     }
   });
   let renderer: WebGLRenderer | undefined;
@@ -76,7 +125,7 @@ export async function createCartridgeModel(
   };
   try {
     signal.throwIfAborted();
-    const sourceMap = frontMaterials[0]?.map;
+    const sourceMap = labelMaterial?.map;
     if (!sourceMap) throw new Error("Missing cartridge label material");
     const original = sourceMap.image;
     if (!(
@@ -85,45 +134,66 @@ export async function createCartridgeModel(
     )) {
       throw new Error("Unsupported cartridge atlas");
     }
+    model.updateMatrixWorld(true);
+    const rect = spec.label;
+    const frame = labelFrame(labelMesh(labelMeshes), rect, spec.labelTop);
+    if (!frame) throw new Error("Cartridge label not found in its mesh");
+    // Tourne le modèle pour que l'étiquette regarde la caméra, haut en haut.
+    const basis = new Matrix4().makeBasis(
+      new Vector3(...frame.right),
+      new Vector3(...frame.up),
+      new Vector3(...frame.normal),
+    );
+    model.quaternion.setFromRotationMatrix(basis).invert();
+
     const atlas = document.createElement("canvas");
     // Keep the shell pixels while giving a high-resolution scan room in the atlas.
-    const scale = Math.max(1, 1024 / original.width);
+    const labelSide = Math.max(
+      rect.width * original.width,
+      rect.height * original.height,
+    );
+    const scale = Math.min(
+      Math.max(1, 1024 / labelSide),
+      4096 / Math.max(original.width, original.height),
+    );
     atlas.width = Math.round(original.width * scale);
     atlas.height = Math.round(original.height * scale);
     const ctx = atlas.getContext("2d");
     if (!ctx) throw new Error("Cannot prepare cartridge label");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(original, 0, 0, atlas.width, atlas.height);
+    ctx.fillStyle = spec.fill;
+    for (const area of spec.blank ?? []) {
+      ctx.fillRect(
+        area.left * atlas.width,
+        area.top * atlas.height,
+        area.width * atlas.width,
+        area.height * atlas.height,
+      );
+    }
 
-    // Follow the physical sticker boundary in each model's base-color atlas.
-    // The bottom-left corner is clipped diagonally on both cartridge types.
-    const [left, top, width, height] =
-      platform === "ds"
-        ? [0.126, 0.076, 0.744, 0.784]
-        : [0.549, 0.043, 0.393, 0.42];
-    const rect = [
-      left * atlas.width,
-      top * atlas.height,
-      width * atlas.width,
-      height * atlas.height,
-    ] as const;
-    ctx.translate(rect[0], rect[1]);
-    ctx.scale(rect[2], rect[3]);
+    // Follow the physical sticker boundary in the model's base-color atlas,
+    // in the direction and mirror its UV imposes.
+    ctx.setTransform(
+      ...labelAtlasTransform(frame, rect, atlas.width, atlas.height),
+    );
+    const traceLabel = spec.notched ? traceCartridgeLabel : traceRectLabel;
     ctx.beginPath();
-    traceCartridgeLabel(ctx);
+    traceLabel(ctx);
     ctx.clip();
-    ctx.fillStyle = platform === "ds" ? "#29292b" : "#dbdad6";
     ctx.fillRect(0, 0, 1, 1);
     const map = new CanvasTexture(atlas);
     map.colorSpace = SRGBColorSpace;
-    map.flipY = false;
+    map.flipY = sourceMap.flipY;
     textures.add(map);
-    for (const material of frontMaterials) material.map = map;
+    for (const material of materials) {
+      if (hasMap(material) && material.map === sourceMap) material.map = map;
+    }
 
     if (insert && shell) {
+      const { left, top, width, height } = rect;
       // The donor GLB splits the header and illustration across different depths.
       // Make one sticker on the shell's front plane, using its planar atlas mapping.
-      model.updateMatrixWorld(true);
       const shellPositions = shell.geometry.getAttribute("position");
       const shellUvs = shell.geometry.getAttribute("uv");
       const p0 = new Vector3().fromBufferAttribute(shellPositions, 0);
@@ -158,7 +228,7 @@ export async function createCartridgeModel(
       }
       sticker.computeVertexNormals();
       insert.visible = false;
-      const stickerMaterial = frontMaterials[0].clone();
+      const stickerMaterial = [shell.material].flat()[0].clone();
       stickerMaterial.polygonOffset = true;
       stickerMaterial.polygonOffsetFactor = -1;
       stickerMaterial.polygonOffsetUnits = -1;
@@ -171,7 +241,6 @@ export async function createCartridgeModel(
     map.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
     const scene = new Scene();
     const pivot = new Group();
-    model.rotation.x += Math.PI / 2;
     const bounds = new Box3().setFromObject(model, true);
     const center = bounds.getCenter(new Vector3());
     const size = bounds.getSize(new Vector3());

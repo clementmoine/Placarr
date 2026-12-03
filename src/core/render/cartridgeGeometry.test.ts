@@ -10,7 +10,7 @@ import {
 describe("cartridgeShape", () => {
   it("donne la forme de la plateforme, sinon une forme générique", () => {
     expect(cartridgeShape("ds")).toMatchObject({
-      aspect: "33 / 36",
+      aspect: "0.996",
       isCard: true,
     });
     expect(cartridgeShape("gba").isCard).toBe(false);
@@ -19,7 +19,22 @@ describe("cartridgeShape", () => {
   });
 
   it("place une fenêtre d'étiquette à l'intérieur de la face", () => {
-    for (const key of ["ds", "3ds", "switch", "gb", "gba", "snes", null]) {
+    for (const key of [
+      "ds",
+      "3ds",
+      "switch",
+      "switch2",
+      "gb",
+      "gbc",
+      "gba",
+      "nes",
+      "snes",
+      "n64",
+      "megadrive",
+      "mastersystem",
+      "gamegear",
+      null,
+    ]) {
       const { labelWindow: w } = cartridgeShape(key);
       expect(w.left).toBeGreaterThanOrEqual(0);
       expect(w.top).toBeGreaterThanOrEqual(0);

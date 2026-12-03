@@ -1,0 +1,142 @@
+/**
+ * Modèles 3D des cartouches, par plateforme (fichiers et crédits sous
+ * `public/models/cartridges/`). Chaque modèle déclare seulement où son
+ * étiquette se trouve dans son atlas et dans quel sens est son haut ; le
+ * repère, la rotation et le miroir sont lus dans la géométrie (`labelFrame`).
+ *
+ * L'étiquette d'origine du modèle (un vrai jeu ou un gabarit) est recouverte
+ * par celle de l'objet à l'affichage ; `blank` efface les autres
+ * illustrations d'origine (étiquette de tranche) pour ne rien laisser voir
+ * d'un autre jeu.
+ */
+import type { LabelCrop } from "./cartridgeLabelCrop";
+import type { AtlasDirection } from "./labelFrame";
+
+export type CartridgeModelSpec = {
+  /** Fichier sous `/models/cartridges/`. */
+  file: string;
+  /** Matériau qui porte l'étiquette ; sinon le premier matériau texturé. */
+  labelMaterial?: string;
+  /** Fenêtre de l'autocollant dans l'atlas du matériau (fractions). */
+  label: LabelCrop;
+  /** Sens du haut de l'étiquette dans l'atlas. */
+  labelTop: AtlasDirection;
+  /** Autocollant à coin bas-gauche coupé (cartes DS / 3DS). */
+  notched?: boolean;
+  /** Teinte de la coque sous l'autocollant et des zones effacées. */
+  fill: string;
+  /** Illustrations d'origine à effacer dans l'atlas. */
+  blank?: LabelCrop[];
+  /** Matériaux masqués (effets décoratifs du modèle d'origine). */
+  hide?: string[];
+  /** Couleurs de matériaux remplacées (coque d'une autre teinte). */
+  tints?: Record<string, string>;
+  /**
+   * Le modèle range l'en-tête et l'illustration à deux profondeurs : un seul
+   * autocollant est reposé à plat sur la coque et l'insert est masqué.
+   */
+  flattenInsert?: { shell: string; insert: string };
+};
+
+const FULL: LabelCrop = { left: 0, top: 0, width: 1, height: 1 };
+
+const DS: CartridgeModelSpec = {
+  file: "ds.glb",
+  labelMaterial: "Material.001",
+  label: { left: 0.126, top: 0.076, width: 0.744, height: 0.784 },
+  labelTop: "up",
+  notched: true,
+  fill: "#29292b",
+  flattenInsert: { shell: "Material", insert: "presetNdsiCartridgeFront4" },
+};
+
+const SWITCH: CartridgeModelSpec = {
+  file: "switch.glb",
+  labelMaterial: "texture",
+  label: FULL,
+  labelTop: "up",
+  fill: "#141414",
+};
+
+const MODELS: Record<string, CartridgeModelSpec> = {
+  ds: DS,
+  "3ds": {
+    file: "3ds.glb",
+    label: { left: 0.549, top: 0.043, width: 0.393, height: 0.42 },
+    labelTop: "up",
+    notched: true,
+    fill: "#dbdad6",
+  },
+  switch: SWITCH,
+  // Mêmes dimensions, coque rouge.
+  switch2: { ...SWITCH, tints: { "Material.001": "#b3121b" } },
+  gb: {
+    file: "gb.glb",
+    label: { left: 0.5117, top: 0.1709, width: 0.334, height: 0.3164 },
+    labelTop: "down",
+    fill: "#696969",
+  },
+  gbc: {
+    file: "gbc.glb",
+    labelMaterial: "label",
+    label: FULL,
+    labelTop: "up",
+    fill: "#e9e9e6",
+    // Coque translucide sans les paillettes du modèle.
+    hide: ["glitter"],
+  },
+  gba: {
+    file: "gba.glb",
+    label: { left: 0.1074, top: 0.409, width: 0.417, height: 0.215 },
+    labelTop: "down",
+    fill: "#2e2e2e",
+  },
+  nes: {
+    file: "nes.glb",
+    label: { left: 0.666, top: 0.5088, width: 0.3066, height: 0.4756 },
+    labelTop: "up",
+    fill: "#bcbcbc",
+    // Étiquette de tranche du jeu d'origine.
+    blank: [{ left: 0.2734, top: 0.6172, width: 0.207, height: 0.0352 }],
+  },
+  // Coque PAL / Super Famicom (arrondie), la plus courante en Europe.
+  snes: {
+    file: "snes-pal.glb",
+    label: { left: 0.004, top: 0.076, width: 0.484, height: 0.162 },
+    labelTop: "up",
+    fill: "#2b2b2b",
+  },
+  n64: {
+    file: "n64.glb",
+    label: { left: 0.2568, top: 0.5273, width: 0.3047, height: 0.3555 },
+    labelTop: "down",
+    fill: "#a2a1a1",
+  },
+  megadrive: {
+    file: "md.glb",
+    label: { left: 0.125, top: 0.6182, width: 0.498, height: 0.3477 },
+    labelTop: "up",
+    fill: "#1a1a1a",
+  },
+  mastersystem: {
+    file: "sms.glb",
+    labelMaterial: "label",
+    label: FULL,
+    labelTop: "up",
+    fill: "#202020",
+  },
+  gamegear: {
+    file: "gg.glb",
+    labelMaterial: "label",
+    label: FULL,
+    labelTop: "up",
+    fill: "#f2f2f0",
+  },
+};
+
+/** Modèle 3D de la plateforme, ou `null` (repli dessiné). */
+export function cartridgeModelSpec(
+  platformKey?: string | null,
+): CartridgeModelSpec | null {
+  return MODELS[platformKey ?? ""] ?? null;
+}

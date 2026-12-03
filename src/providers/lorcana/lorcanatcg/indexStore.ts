@@ -7,7 +7,7 @@ import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrint
  *
  * Server/worker only — do not import from client bundles.
  */
-import { existsSync, mkdirSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
@@ -33,7 +33,10 @@ import { dataRoot } from "@/lib/runtimeData";
 import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import type { CardsIndexEntry, CardsIndexV1 } from "@/effects/cardsIndex";
 import { attachSiblingTitlesToCardsIndex } from "@/providers/shared/cardCatalogue/attachIndexTitles";
-import { addMissingSqliteColumns } from "@/providers/shared/sqliteIndexHandle";
+import {
+  addMissingSqliteColumns,
+  createSqliteIndexHandle,
+} from "@/providers/shared/sqliteIndexHandle";
 
 export const LORCANA_TCG_SCHEMA_VERSION = "2";
 export const LORCANA_PACK_ID = "lorcana";
@@ -109,11 +112,6 @@ export type LorcanaTcgAssetRow = LorcanaTcgAssetFiles & {
 };
 
 export type LorcanaCardsIndexJson = CardsIndexV1;
-
-let activeDb: DatabaseSync | null = null;
-let activePath: string | null = null;
-/** mtime of the open handle — invalidate when Sync rewrites the file under us. */
-let activeMtimeMs: number | null = null;
 
 export function lorcanaTcgDbPath(): string {
   const override = process.env.PLACARR_LORCANA_TCG_DB?.trim();
@@ -192,21 +190,15 @@ function createSchema(db: DatabaseSync): void {
 }
 
 type LorcanaSetsCache = {
-  mtimeMs: number;
+  /** Connexion lue : le handle en rouvre une quand Sync remplace le fichier. */
+  db: DatabaseSync;
   lang: string;
   rows: { id: string; label: string; sortKey?: number; languages?: string[] }[];
 };
 let lorcanaSetsCache: LorcanaSetsCache | null = null;
 
 export function resetLorcanaTcgDbCache(): void {
-  try {
-    activeDb?.close();
-  } catch {
-    /* ignore */
-  }
-  activeDb = null;
-  activePath = null;
-  activeMtimeMs = null;
+  index.close();
   lorcanaSetsCache = null;
 }
 
@@ -497,15 +489,6 @@ export function writeLorcanaTcgIndex(input: WriteLorcanaTcgIndexInput): {
     throw error;
   }
   resetLorcanaTcgDbCache();
-
-  const live = new DatabaseSync(dbPath);
-  activeDb = live;
-  activePath = dbPath;
-  try {
-    activeMtimeMs = statSync(dbPath).mtimeMs;
-  } catch {
-    activeMtimeMs = null;
-  }
   return { dbPath, printCount: input.prints.length };
 }
 
@@ -764,6 +747,24 @@ const ADDED_PRINT_COLUMNS: ReadonlyArray<{ name: string; ddl: string }> = [
   { name: "foil_effect_colors_json", ddl: "TEXT" },
 ];
 
+/*
+  Catalogue Sync remplace le fichier (rename atomique). Un handle read-only
+  ouvert avant le rebuild reste collé à l'ancien inode — check-list à 0 %
+  alors que `catalog.sqlite` est peuplé. On rouvre dès que le mtime change.
+*/
+const index = createSqliteIndexHandle({
+  file: lorcanaTcgDbPath,
+  label: "Lorcana",
+  readOnly: true,
+  reopen: "mtime",
+  prepare: migrateLorcanaTcgSchema,
+  configure: ensureSqliteFold,
+});
+
+export function ensureLorcanaTcgIndex(): DatabaseSync | null {
+  return index.open();
+}
+
 function migrateLorcanaTcgSchema(dbPath: string): void {
   const db = new DatabaseSync(dbPath);
   try {
@@ -788,43 +789,6 @@ function migrateLorcanaTcgSchema(dbPath: string): void {
   } finally {
     db.close();
   }
-}
-
-export function ensureLorcanaTcgIndex(): DatabaseSync | null {
-  const dbPath = lorcanaTcgDbPath();
-  if (!existsSync(dbPath)) {
-    resetLorcanaTcgDbCache();
-    return null;
-  }
-  let mtimeMs = 0;
-  try {
-    mtimeMs = statSync(dbPath).mtimeMs;
-  } catch {
-    resetLorcanaTcgDbCache();
-    return null;
-  }
-  /*
-    Catalogue Sync remplace le fichier (rename atomique). Un handle read-only
-    ouvert avant le rebuild reste collé à l'ancien inode — check-list à 0 %
-    alors que `catalog.sqlite` est peuplé. On rouvre dès que le mtime change.
-  */
-  if (
-    activeDb &&
-    activePath === dbPath &&
-    activeMtimeMs != null &&
-    activeMtimeMs === mtimeMs
-  ) {
-    ensureSqliteFold(activeDb);
-    return activeDb;
-  }
-  resetLorcanaTcgDbCache();
-  migrateLorcanaTcgSchema(dbPath);
-  const db = new DatabaseSync(dbPath, { readOnly: true });
-  ensureSqliteFold(db);
-  activeDb = db;
-  activePath = dbPath;
-  activeMtimeMs = mtimeMs;
-  return db;
 }
 
 /**
@@ -1162,10 +1126,9 @@ export function listLorcanaTcgSets(
   const db = ensureLorcanaTcgIndex();
   if (!db) return [];
   const lang = language.trim().toLowerCase();
-  const mtimeMs = activeMtimeMs ?? 0;
   if (
     lorcanaSetsCache &&
-    lorcanaSetsCache.mtimeMs === mtimeMs &&
+    lorcanaSetsCache.db === db &&
     lorcanaSetsCache.lang === lang
   ) {
     return lorcanaSetsCache.rows;
@@ -1248,6 +1211,6 @@ export function listLorcanaTcgSets(
   }
 
   const out = finalizeSetOptions(options);
-  lorcanaSetsCache = { mtimeMs, lang, rows: out };
+  lorcanaSetsCache = { db, lang, rows: out };
   return out;
 }

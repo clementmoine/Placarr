@@ -26,6 +26,7 @@ import {
 } from "./parse";
 
 import { fileExists } from "@/lib/fs/fileExists";
+import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { extractZipEntryToFile } from "@/providers/shared/zipArchive";
 import { packCacheDir } from "@/lib/packPaths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
@@ -34,8 +35,6 @@ export type { LaunchBoxGameRecord };
 const DEFAULT_ZIP_URL = "https://gamesdb.launchbox-app.com/Metadata.zip";
 export const LAUNCHBOX_INDEX_SCHEMA_VERSION = "2";
 
-let memoryDb: DatabaseSync | null = null;
-let activeDbConnection: DatabaseSync | null = null;
 let indexBuildPromise: Promise<DatabaseSync | null> | null = null;
 
 function cacheDir(): string {
@@ -47,6 +46,12 @@ function indexPath(): string {
   if (customPath) return customPath;
   return path.join(cacheDir(), "launchbox.sqlite");
 }
+
+const index = createSqliteIndexHandle({
+  file: indexPath,
+  schemaVersion: LAUNCHBOX_INDEX_SCHEMA_VERSION,
+  label: "LaunchBox",
+});
 
 function zipPath(): string {
   return path.join(cacheDir(), "Metadata.zip");
@@ -238,21 +243,6 @@ async function resolveLaunchBoxSourceForBuild(
   return null;
 }
 
-async function openExistingLaunchBoxIndex(): Promise<DatabaseSync | null> {
-  if (memoryDb) return memoryDb;
-  if (activeDbConnection) return activeDbConnection;
-  const file = indexPath();
-  if (!(await fileExists(file))) return null;
-  try {
-    const db = new DatabaseSync(file);
-    if (!isIndexSchemaCurrent(db)) return null;
-    activeDbConnection = db;
-    return db;
-  } catch {
-    return null;
-  }
-}
-
 function createIndexSchema(db: DatabaseSync): void {
   db.exec(`
     DROP TABLE IF EXISTS index_meta;
@@ -326,17 +316,6 @@ function rebuildGamesFts(db: DatabaseSync): void {
       ), '')
     FROM games g
   `);
-}
-
-function isIndexSchemaCurrent(db: DatabaseSync): boolean {
-  try {
-    const row = db
-      .prepare("SELECT value FROM index_meta WHERE key = 'schema_version'")
-      .get() as { value?: string } | undefined;
-    return row?.value === LAUNCHBOX_INDEX_SCHEMA_VERSION;
-  } catch {
-    return false;
-  }
 }
 
 async function buildSqliteIndex(
@@ -478,7 +457,7 @@ export async function buildLaunchBoxIndex(
     priorBuild?.schemaVersion === LAUNCHBOX_INDEX_SCHEMA_VERSION;
 
   if (!options?.force && sourceUnchanged && xmlUnchanged && schemaMatches) {
-    const existing = await openExistingLaunchBoxIndex();
+    const existing = index.open();
     if (existing) {
       console.info(
         "[LaunchBox] Source unchanged — skipping Metadata download / index rebuild",
@@ -508,21 +487,13 @@ export async function buildLaunchBoxIndex(
     const buildDb = new DatabaseSync(building);
     const stats = await buildSqliteIndex(resolved.xmlPath, buildDb);
     buildDb.close();
-    if (activeDbConnection) {
-      try {
-        activeDbConnection.close();
-      } catch {
-        /* ignore */
-      }
-      activeDbConnection = null;
-    }
+    index.close();
     replaceSqliteLiveFile(file, building);
-    const db = new DatabaseSync(file);
+    const db = index.adopt(file);
     console.info(
       `[LaunchBox] SQLite index ready (${stats.games} games, ${stats.alternateNames} alternate names, ${stats.images} images)`,
     );
 
-    activeDbConnection = db;
     writeBuildMeta({
       version: 1,
       schemaVersion: LAUNCHBOX_INDEX_SCHEMA_VERSION,
@@ -546,26 +517,8 @@ export async function buildLaunchBoxIndex(
 }
 
 export async function ensureLaunchBoxIndex(): Promise<DatabaseSync | null> {
-  if (memoryDb) return memoryDb;
-  if (activeDbConnection) return activeDbConnection;
-
-  const file = indexPath();
-  if (await fileExists(file)) {
-    try {
-      const db = new DatabaseSync(file);
-      if (isIndexSchemaCurrent(db)) {
-        activeDbConnection = db;
-        return activeDbConnection;
-      }
-
-      console.info(
-        `[LaunchBox] Index schema outdated — rebuilding to v${LAUNCHBOX_INDEX_SCHEMA_VERSION}`,
-      );
-      activeDbConnection = null;
-    } catch (error) {
-      console.warn("[LaunchBox] Failed to open SQLite database", error);
-    }
-  }
+  const existing = index.open();
+  if (existing) return existing;
 
   if (!shouldBuildLaunchBoxIndex()) {
     console.info(
@@ -584,8 +537,7 @@ export async function ensureLaunchBoxIndex(): Promise<DatabaseSync | null> {
 }
 
 export function __resetLaunchBoxIndexForTests(): void {
-  memoryDb = null;
-  activeDbConnection = null;
+  index.useMemory(null);
   indexBuildPromise = null;
 }
 
@@ -593,11 +545,11 @@ export function __setLaunchBoxIndexForTests(
   games: LaunchBoxGameRecord[] | null,
 ): void {
   if (games === null) {
-    memoryDb = null;
+    index.useMemory(null);
     return;
   }
 
-  memoryDb = new DatabaseSync(":memory:");
+  const memoryDb = new DatabaseSync(":memory:");
   createIndexSchema(memoryDb);
 
   const insertGame = memoryDb.prepare(`
@@ -659,6 +611,7 @@ export function __setLaunchBoxIndexForTests(
     .prepare("INSERT INTO index_meta (key, value) VALUES ('schema_version', ?)")
     .run(LAUNCHBOX_INDEX_SCHEMA_VERSION);
   memoryDb.exec("COMMIT");
+  index.useMemory(memoryDb);
 }
 
 export function hashLaunchBoxQuery(value: string): string {

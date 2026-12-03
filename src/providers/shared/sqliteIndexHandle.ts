@@ -4,7 +4,8 @@
  * `index_meta`, clé `schema_version`), fermeture avant remplacement, et index
  * en mémoire pour les tests.
  */
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 export type SqliteIndexHandle = {
@@ -70,12 +71,44 @@ export function addMissingSqliteColumns(
   }
 }
 
-export function createSqliteIndexHandle(opts: {
+export type SqliteIndexHandleOptions = {
   file: () => string;
-  schemaVersion: string;
   label: string;
-}): SqliteIndexHandle {
+  /** Refuse un index dont `index_meta.schema_version` diffère (à reconstruire). */
+  schemaVersion?: string;
+  /** Connexion en lecture seule (catalogues réécrits par un Sync à part). */
+  readOnly?: boolean;
+  /**
+   * Quand rouvrir une connexion déjà ouverte : `path` si le chemin change
+   * (racine de données des tests), `mtime` aussi quand un Sync remplace le
+   * fichier (rename atomique : l'ancienne connexion resterait sur l'ancien
+   * inode). Sans valeur, la connexion ouverte sert jusqu'à `close()`.
+   */
+  reopen?: "path" | "mtime";
+  /** Fichier absent : le crée avec ce schéma au lieu de rendre null. */
+  create?: (db: DatabaseSync) => void;
+  /** Avant chaque ouverture du fichier (migrations sur une connexion à part). */
+  prepare?: (file: string) => void;
+  /** Après chaque ouverture (pragmas, fonctions SQL, migration en place). */
+  configure?: (db: DatabaseSync) => void;
+  /** Refuse un fichier ouvert mais pas encore utilisable (tables absentes). */
+  accept?: (db: DatabaseSync) => boolean;
+};
+
+function fileMtimeMs(file: string): number | null {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+export function createSqliteIndexHandle(
+  opts: SqliteIndexHandleOptions,
+): SqliteIndexHandle {
   let active: DatabaseSync | null = null;
+  let activePath: string | null = null;
+  let activeMtimeMs: number | null = null;
   let memory: DatabaseSync | null = null;
 
   const close = () => {
@@ -86,22 +119,59 @@ export function createSqliteIndexHandle(opts: {
       /* déjà fermée */
     }
     active = null;
+    activePath = null;
+    activeMtimeMs = null;
+  };
+
+  const keep = (db: DatabaseSync, file: string) => {
+    opts.configure?.(db);
+    active = db;
+    activePath = file;
+    activeMtimeMs = opts.reopen === "mtime" ? fileMtimeMs(file) : null;
+    return db;
+  };
+
+  const stillCurrent = (file: string): boolean => {
+    if (!opts.reopen) return true;
+    if (activePath !== file) return false;
+    if (opts.reopen === "path") return true;
+    const mtimeMs = fileMtimeMs(file);
+    return mtimeMs != null && mtimeMs === activeMtimeMs;
   };
 
   return {
     open() {
       if (memory) return memory;
-      if (active) return active;
       const file = opts.file();
-      if (!existsSync(file)) return null;
-      try {
+      if (active) {
+        if (stillCurrent(file)) return active;
+        close();
+      }
+      if (!existsSync(file)) {
+        if (!opts.create) return null;
+        mkdirSync(path.dirname(file), { recursive: true });
         const db = new DatabaseSync(file);
-        if (readSqliteSchemaVersion(db) !== opts.schemaVersion) {
+        opts.create(db);
+        return keep(db, file);
+      }
+      try {
+        opts.prepare?.(file);
+        const db = new DatabaseSync(file, { readOnly: opts.readOnly === true });
+        if (
+          opts.schemaVersion != null &&
+          readSqliteSchemaVersion(db) !== opts.schemaVersion
+        ) {
+          console.info(
+            `[${opts.label}] Index schema outdated — rebuild to v${opts.schemaVersion}`,
+          );
           db.close();
           return null;
         }
-        active = db;
-        return db;
+        if (opts.accept && !opts.accept(db)) {
+          db.close();
+          return null;
+        }
+        return keep(db, file);
       } catch (error) {
         console.warn(`[${opts.label}] Index illisible`, error);
         return null;
@@ -110,8 +180,10 @@ export function createSqliteIndexHandle(opts: {
     close,
     adopt(file) {
       close();
-      active = new DatabaseSync(file);
-      return active;
+      return keep(
+        new DatabaseSync(file, { readOnly: opts.readOnly === true }),
+        file,
+      );
     },
     useMemory(db) {
       memory = db;

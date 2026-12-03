@@ -6,7 +6,6 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
-  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -40,7 +39,10 @@ import {
 } from "./disk/faceChoice";
 import { DBS_FW_GAME } from "./identity";
 import { printCardFolder } from "@/core/identify/printKey";
-import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
+import {
+  createSqliteIndexHandle,
+  sqliteTableColumns,
+} from "@/providers/shared/sqliteIndexHandle";
 
 export const DBS_FW_SCHEMA_VERSION = "1";
 export const DBS_FW_PACK_ID = "dragonball/fw";
@@ -76,25 +78,26 @@ function assetArt(row: DbsFwAssetRow): string | null {
   }).art;
 }
 
-let activeDb: DatabaseSync | null = null;
-let activePath: string | null = null;
-let activeMtimeMs: number | null = null;
-
 export function dbsFwDbPath(): string {
   const override = process.env.PLACARR_DBSFW_DB?.trim();
   if (override) return path.resolve(override);
   return path.join(dataRoot(), DBS_FW_PACK_ID, "catalog.sqlite");
 }
 
+const index = createSqliteIndexHandle({
+  file: dbsFwDbPath,
+  label: "DBS FW",
+  readOnly: true,
+  reopen: "mtime",
+  configure: ensureSqliteFold,
+});
+
 export function resetDbsFwDbCache(): void {
-  try {
-    activeDb?.close();
-  } catch {
-    /* ignore */
-  }
-  activeDb = null;
-  activePath = null;
-  activeMtimeMs = null;
+  index.close();
+}
+
+export function ensureDbsFwIndex(): DatabaseSync | null {
+  return index.open();
 }
 
 function createSchema(db: DatabaseSync): void {
@@ -268,40 +271,6 @@ export function writeDbsFwIndex(input: {
   }
   resetDbsFwDbCache();
   return { dbPath, printCount: input.prints.length };
-}
-
-export function ensureDbsFwIndex(): DatabaseSync | null {
-  const dbPath = dbsFwDbPath();
-  if (!existsSync(dbPath)) {
-    resetDbsFwDbCache();
-    return null;
-  }
-  let mtimeMs = 0;
-  try {
-    mtimeMs = statSync(dbPath).mtimeMs;
-  } catch {
-    resetDbsFwDbCache();
-    return null;
-  }
-  if (
-    activeDb &&
-    activePath === dbPath &&
-    activeMtimeMs != null &&
-    activeMtimeMs === mtimeMs
-  ) {
-    ensureSqliteFold(activeDb);
-    return activeDb;
-  }
-  resetDbsFwDbCache();
-  try {
-    activeDb = new DatabaseSync(dbPath, { readOnly: true });
-    ensureSqliteFold(activeDb);
-    activePath = dbPath;
-    activeMtimeMs = mtimeMs;
-    return activeDb;
-  } catch {
-    return null;
-  }
 }
 
 export function exportDbsFwCardsIndexJson(

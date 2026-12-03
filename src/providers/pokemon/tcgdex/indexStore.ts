@@ -12,7 +12,7 @@ import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrint
  * Une entrée par **carte et par langue** : le même tirage s'appelle
  * « Mystherbe » en français et « Oddish » en anglais, et les deux se cherchent.
  */
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
@@ -42,7 +42,10 @@ import {
 import { POKEMON_GAME } from "./fetch";
 import { foldMarks } from "@/lib/text/fold";
 import { escapeRegExp } from "@/lib/text/regex";
-import { addMissingSqliteColumns } from "@/providers/shared/sqliteIndexHandle";
+import {
+  addMissingSqliteColumns,
+  createSqliteIndexHandle,
+} from "@/providers/shared/sqliteIndexHandle";
 
 const TCGDEX_SQLITE_BUSY_MS = 30_000;
 
@@ -176,26 +179,16 @@ export function tcgdexDbPath(): string {
   return pokemonIdentityDbPath();
 }
 
-let activeDb: DatabaseSync | null = null;
-let activePath: string | null = null;
-let activeMtimeMs: number | null = null;
-
 type TcgdexLocalSetsCache = {
-  mtimeMs: number;
+  /** Connexion lue : le handle en rouvre une quand Sync remplace le fichier. */
+  db: DatabaseSync;
   key: string;
   rows: { id: string; label: string; sortKey?: number }[];
 };
 let localSetsCache: TcgdexLocalSetsCache | null = null;
 
 export function resetTcgdexIndexCache(): void {
-  try {
-    activeDb?.close();
-  } catch {
-    /* déjà fermée */
-  }
-  activeDb = null;
-  activePath = null;
-  activeMtimeMs = null;
+  index.close();
   localSetsCache = null;
 }
 
@@ -643,29 +636,15 @@ export function patchTcgdexSetCounts(
   }
 }
 
-export function ensureTcgdexIndex(): DatabaseSync | null {
-  const dbPath = tcgdexDbPath();
-  if (!existsSync(dbPath)) {
-    resetTcgdexIndexCache();
-    return null;
-  }
-  let mtimeMs = 0;
-  try {
-    mtimeMs = statSync(dbPath).mtimeMs;
-  } catch {
-    resetTcgdexIndexCache();
-    return null;
-  }
-  if (
-    activeDb &&
-    activePath === dbPath &&
-    activeMtimeMs != null &&
-    activeMtimeMs === mtimeMs
-  ) {
-    ensureSqliteFold(activeDb);
-    return activeDb;
-  }
-  resetTcgdexIndexCache();
+/**
+ * Ce qui est déjà moissonné, par set et par langue.
+ *
+ * Sert au rattrapage : un set dont le compte annoncé est atteint n'est pas
+ * redemandé. C'est ce qui rend la moisson incrémentale plutôt qu'un
+ * recommencement de deux cents requêtes à chaque passe.
+ */
+/** Migrations sur une connexion d'écriture, avant l'ouverture en lecture. */
+function migrateTcgdexSchema(dbPath: string): void {
   try {
     const writable = openTcgdexSqliteWrite(dbPath);
     try {
@@ -680,40 +659,34 @@ export function ensureTcgdexIndex(): DatabaseSync | null {
     // Writer (harvest / Sync) holds the file — skip migrate; read with timeout.
     if (!isSqliteBusy(error)) throw error;
   }
-  try {
-    const db = openTcgdexSqliteRead(dbPath);
-    // Base créée par une étape scellé / documents avant la première moisson :
-    // pas encore de catalogue cartes — même réponse que sans fichier.
-    const hasCardTables =
-      (
-        db
-          .prepare(
-            "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('sets', 'prints')",
-          )
-          .get() as { n: number }
-      ).n === 2;
-    if (!hasCardTables) {
-      db.close();
-      return null;
-    }
-    ensureSqliteFold(db);
-    activeDb = db;
-    activePath = dbPath;
-    activeMtimeMs = mtimeMs;
-    return db;
-  } catch (error) {
-    if (isSqliteBusy(error)) return null;
-    throw error;
-  }
 }
 
-/**
- * Ce qui est déjà moissonné, par set et par langue.
- *
- * Sert au rattrapage : un set dont le compte annoncé est atteint n'est pas
- * redemandé. C'est ce qui rend la moisson incrémentale plutôt qu'un
- * recommencement de deux cents requêtes à chaque passe.
- */
+const index = createSqliteIndexHandle({
+  file: tcgdexDbPath,
+  label: "TCGdex",
+  readOnly: true,
+  reopen: "mtime",
+  prepare: migrateTcgdexSchema,
+  configure: (db) => {
+    configureTcgdexSqlite(db, { readOnly: true });
+    ensureSqliteFold(db);
+  },
+  // Base créée par une étape scellé / documents avant la première moisson :
+  // pas encore de catalogue cartes — même réponse que sans fichier.
+  accept: (db) =>
+    (
+      db
+        .prepare(
+          "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('sets', 'prints')",
+        )
+        .get() as { n: number }
+    ).n === 2,
+});
+
+export function ensureTcgdexIndex(): DatabaseSync | null {
+  return index.open();
+}
+
 export function tcgdexHarvestedSets(): Map<string, number> {
   const db = ensureTcgdexIndex();
   if (!db) return new Map();
@@ -1332,10 +1305,9 @@ export function listTcgdexLocalSets(
   const lang = language.trim().toLowerCase();
   const includeUnprinted = opts?.includeUnprinted === true;
   const cacheKey = `${lang}\0${includeUnprinted ? 1 : 0}`;
-  const mtimeMs = activeMtimeMs ?? 0;
   if (
     localSetsCache &&
-    localSetsCache.mtimeMs === mtimeMs &&
+    localSetsCache.db === db &&
     localSetsCache.key === cacheKey
   ) {
     return localSetsCache.rows;
@@ -1394,7 +1366,7 @@ export function listTcgdexLocalSets(
         };
       }),
   );
-  localSetsCache = { mtimeMs, key: cacheKey, rows: out };
+  localSetsCache = { db, key: cacheKey, rows: out };
   return out;
 }
 

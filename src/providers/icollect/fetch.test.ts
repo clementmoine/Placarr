@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { barcodesEquivalent } from "@/core/identify/normalize";
+
 import {
-  barcodesEquivalent,
   barcodeSearchNeedles,
   findVideoGameItemUrlInSitemapXml,
   parseEstimatedValueCents,

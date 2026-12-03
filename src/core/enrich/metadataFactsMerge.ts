@@ -6,18 +6,6 @@ import {
 } from "@/core/enrich/providerExternalLinks";
 import type { MetadataFact } from "@/types/metadataProvider";
 
-export function parseMetadataFactsJson(
-  raw: string | null | undefined,
-): MetadataFact[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as MetadataFact[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 const PRESERVE_WHEN_ABSENT_KINDS = new Set<MetadataFact["kind"]>([
   "external-link",
   "price",

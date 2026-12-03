@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is GraphQL POST; evidence uses a synthetic `/search?q=` URL key.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "ledenicheur";
 
@@ -84,43 +79,14 @@ export function leDenicheurSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isLeDenicheurSearchUrl,
+  isYield: isLeDenicheurSearchHits,
+});
+
 /** Fresh SearchYield nodes for a synthetic `/search?q=` URL, or null. */
-export async function readLeDenicheurSearchEvidence(
-  searchUrl: string,
-): Promise<LeDenicheurSearchEvidenceHit[] | null> {
-  try {
-    if (!isLeDenicheurSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isLeDenicheurSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn(
-      "[LeDenicheur] Failed to read durable search evidence:",
-      error,
-    );
-    return null;
-  }
-}
+export const readLeDenicheurSearchEvidence = searchEvidence.read;
 
 /** Persist typed search nodes so worker can skip repeating the same BFF search POST. */
-export async function promoteLeDenicheurSearchEvidence(
-  searchUrl: string,
-  hits: LeDenicheurSearchEvidenceHit[],
-): Promise<void> {
-  if (!isLeDenicheurSearchUrl(searchUrl)) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn(
-      "[LeDenicheur] Failed to promote durable search evidence:",
-      error,
-    );
-  }
-}
+export const promoteLeDenicheurSearchEvidence = searchEvidence.promote;

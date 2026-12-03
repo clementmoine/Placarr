@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is dual POST; evidence uses a synthetic `/recherche.php?term=` URL key.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "babelio";
 
@@ -66,37 +61,14 @@ export function babelioSearchEvidenceUrl(term: string): string {
   return url.toString();
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isBabelioSearchUrl,
+  isYield: isBabelioSearchHits,
+});
+
 /** Fresh SearchYield hits for a synthetic `/recherche.php?term=` URL, or null. */
-export async function readBabelioSearchEvidence(
-  searchUrl: string,
-): Promise<BabelioSearchEvidenceHit[] | null> {
-  try {
-    if (!isBabelioSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isBabelioSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn("[Babelio] Failed to read durable search evidence:", error);
-    return null;
-  }
-}
+export const readBabelioSearchEvidence = searchEvidence.read;
 
 /** Persist merged search hits so worker can skip repeating AJAX+HTML POSTs. */
-export async function promoteBabelioSearchEvidence(
-  searchUrl: string,
-  hits: BabelioSearchEvidenceHit[],
-): Promise<void> {
-  if (!isBabelioSearchUrl(searchUrl)) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn("[Babelio] Failed to promote durable search evidence:", error);
-  }
-}
+export const promoteBabelioSearchEvidence = searchEvidence.promote;

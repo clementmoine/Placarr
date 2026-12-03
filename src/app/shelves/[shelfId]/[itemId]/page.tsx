@@ -1,5 +1,6 @@
 "use client";
 
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -269,20 +270,6 @@ function formatDurationSeconds(seconds?: number | null) {
   return minutes
     ? `${hours} h ${String(minutes).padStart(2, "0")}`
     : `${hours} h`;
-}
-
-function normalizeFacts(rawFacts: unknown): DetailFact[] {
-  if (!rawFacts) return [];
-  if (Array.isArray(rawFacts)) return rawFacts as DetailFact[];
-  if (typeof rawFacts === "string") {
-    try {
-      const parsed = JSON.parse(rawFacts);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
 }
 
 /** Horizontal carousel of related items (series volumes / franchise siblings). */
@@ -1860,7 +1847,7 @@ export default function ItemDetailsPage() {
       };
     }
     const metadata = item.metadata;
-    const facts = normalizeFacts(metadata.facts);
+    const facts = parseMetadataFactsJson<DetailFact>(metadata.facts);
     const attachments = Array.isArray(metadata.attachments)
       ? metadata.attachments
       : [];
@@ -2051,7 +2038,7 @@ export default function ItemDetailsPage() {
   const showCartridge3d =
     isLooseGame && (gameMedium === "cartridge" || Boolean(cartridgeFaceUrl));
   const opticalKind = useMemo(() => {
-    const facts = normalizeFacts(item?.metadata?.facts);
+    const facts = parseMetadataFactsJson<DetailFact>(item?.metadata?.facts);
     const mediaFormat =
       facts.find((fact) => fact.kind === "media-format")?.value ?? null;
     return resolveOpticalDiscKind({
@@ -2264,7 +2251,7 @@ export default function ItemDetailsPage() {
   /** Série · Extension · n° — picker shows this; keep it next to the title too. */
   const printReferenceLine = useMemo(() => {
     if (shelf?.type !== "tcg") return null;
-    const facts = normalizeFacts(item?.metadata?.facts);
+    const facts = parseMetadataFactsJson<DetailFact>(item?.metadata?.facts);
     const byLabel = (label: string) =>
       facts.find((fact) => fact.label === label)?.value?.trim() || null;
     const parts = [
@@ -2311,7 +2298,7 @@ export default function ItemDetailsPage() {
   // from title heuristics.
   const franchiseName = useMemo(
     () =>
-      normalizeFacts(item?.metadata?.facts)
+      parseMetadataFactsJson<DetailFact>(item?.metadata?.facts)
         .find((fact) => fact.kind === FRANCHISE_FACT_KIND)
         ?.value?.trim() || null,
     [item?.metadata?.facts],
@@ -2326,7 +2313,9 @@ export default function ItemDetailsPage() {
         if (shelfItem.id === resolvedItemId || seriesIds.has(shelfItem.id)) {
           return false;
         }
-        return normalizeFacts(shelfItem.metadata?.facts).some(
+        return parseMetadataFactsJson<DetailFact>(
+          shelfItem.metadata?.facts,
+        ).some(
           (fact) =>
             fact.kind === FRANCHISE_FACT_KIND &&
             fact.value?.trim().toLowerCase() === target,
@@ -2521,7 +2510,7 @@ export default function ItemDetailsPage() {
   const { usefulFacts, providerLinkFacts } = useMemo(() => {
     const facts: DetailFact[] = [];
     const metadata = item?.metadata;
-    const sourceFacts = normalizeFacts(metadata?.facts);
+    const sourceFacts = parseMetadataFactsJson<DetailFact>(metadata?.facts);
 
     if (shelf?.type === "movies") {
       const runtime = formatRuntimeMinutes(metadata?.duration);

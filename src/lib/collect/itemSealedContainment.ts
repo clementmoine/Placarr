@@ -2,7 +2,6 @@
  * « Inclus dans » pour un tirage d’étagère : résout le set, charge les
  * produits scellés des packs de l’étagère, renvoie les sources triées.
  */
-import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { parsePrintKey } from "@/core/identify/printKey";
 import {
   sealedContainmentForPrint,
@@ -10,37 +9,13 @@ import {
 } from "@/core/collect/sealedContainment";
 import {
   gamesInShelf,
+  providersForShelf,
   resolveChecklistCatalogueIds,
   sealedProductModulesForShelf,
 } from "@/lib/collect/shelfChecklist";
 import { loadContainmentProducts } from "@/lib/collect/sealedProductsLoad";
 import type { ProviderModule } from "@/types/providerModule";
 import type { MediaType } from "@/types/providerRegistry";
-
-function providersForShelf(input: {
-  type: MediaType;
-  games: ReadonlySet<string>;
-  catalogueIds?: ReadonlySet<string>;
-}): ProviderModule[] {
-  const candidates = PROVIDER_MODULES.filter(
-    (pack) =>
-      pack.info.types.includes(input.type) &&
-      typeof pack.listSetPrints === "function" &&
-      typeof pack.listPrintSets === "function",
-  );
-  const byGame =
-    input.games.size === 0
-      ? candidates
-      : candidates.filter((pack) =>
-          (pack.printGames ?? []).some((game: string) => input.games.has(game)),
-        );
-  const scoped = byGame.length > 0 ? byGame : candidates;
-  if (!input.catalogueIds || input.catalogueIds.size === 0) return scoped;
-  const byCatalogue = scoped.filter((pack) =>
-    input.catalogueIds!.has(pack.info.id),
-  );
-  return byCatalogue.length > 0 ? byCatalogue : scoped;
-}
 
 async function resolvePrintSetId(input: {
   modules: readonly ProviderModule[];

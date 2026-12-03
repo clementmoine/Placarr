@@ -8,10 +8,10 @@ import {
   resolveItemDisplayPrices,
   type BarcodePricesResult,
   type PriceObservation,
-  type SerializedPriceObservation,
 } from "./resolver";
 import { foldMarks } from "@/lib/text/fold";
 import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
+import { serializePriceOffers } from "@/core/commerce/pricing/pricePipeline";
 
 export type { CatalogEstimateObservationDisplay } from "./catalogEstimateDisplay";
 export { formatCatalogEstimateObservationRange } from "./catalogEstimateDisplay";
@@ -262,30 +262,6 @@ function dedupePriceObservations(
   return deduped;
 }
 
-function serializeMergedObservations(
-  offers: PriceObservation[],
-): SerializedPriceObservation[] {
-  return offers.map((offer) => ({
-    source: offer.source,
-    productName: offer.productName ?? null,
-    merchantName: offer.merchantName ?? null,
-    condition: offer.condition ?? null,
-    priceCents: offer.priceCents,
-    currency: offer.currency ?? "EUR",
-    sourceUrl: offer.sourceUrl ?? null,
-    offerCount: offer.offerCount ?? null,
-    observedAt: offer.observedAt
-      ? new Date(offer.observedAt).toISOString()
-      : null,
-    isReferencePriceSource: isReferencePriceSource(offer.source),
-    sourceDisplayLabel: formatProviderSourceLabel(offer.source),
-    metadataScoped: offer.metadataScoped ?? false,
-    catalogEstimateMinCents: offer.catalogEstimateMinCents,
-    catalogEstimateMaxCents: offer.catalogEstimateMaxCents,
-    catalogEstimateDisplayValue: offer.catalogEstimateDisplayValue,
-  }));
-}
-
 function withMergedObservations(
   result: BarcodePricesResult,
   offers: PriceObservation[],
@@ -299,7 +275,7 @@ function withMergedObservations(
     priceSourceDisplayNames: sources.map(formatProviderSourceLabel),
     isReferencePriceOnly:
       sources.length === 1 && isReferencePriceSource(sources[0] ?? ""),
-    priceObservations: serializeMergedObservations(offers),
+    priceObservations: serializePriceOffers(offers),
   };
 }
 
@@ -373,7 +349,7 @@ function catalogEstimateOnlyResult(
     priceSources: sources,
     priceSourceDisplayNames: sources.map(formatProviderSourceLabel),
     isReferencePriceOnly: false,
-    priceObservations: serializeMergedObservations(estimateOffers),
+    priceObservations: serializePriceOffers(estimateOffers),
   };
 }
 
@@ -443,7 +419,7 @@ export function mergeMetadataPricesIntoResult(input: {
     priceSources: mergedSources.sources,
     priceSourceDisplayNames: mergedSources.labels,
     isReferencePriceOnly: false,
-    priceObservations: serializeMergedObservations(mergedOffers),
+    priceObservations: serializePriceOffers(mergedOffers),
   };
 }
 

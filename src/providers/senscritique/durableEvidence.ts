@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is GraphQL GET; evidence uses a synthetic `/search?keywords=` URL key.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "senscritique";
 
@@ -70,43 +65,14 @@ export function sensCritiqueSearchEvidenceUrl(input: {
   return url.toString();
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isSensCritiqueSearchUrl,
+  isYield: isSensCritiqueSearchHits,
+});
+
 /** Fresh SearchYield hits for a synthetic `/search?keywords=` URL, or null. */
-export async function readSensCritiqueSearchEvidence(
-  searchUrl: string,
-): Promise<SensCritiqueSearchEvidenceHit[] | null> {
-  try {
-    if (!isSensCritiqueSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isSensCritiqueSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn(
-      "[SensCritique] Failed to read durable search evidence:",
-      error,
-    );
-    return null;
-  }
-}
+export const readSensCritiqueSearchEvidence = searchEvidence.read;
 
 /** Persist typed search hits so worker can skip repeating the same GraphQL GET. */
-export async function promoteSensCritiqueSearchEvidence(
-  searchUrl: string,
-  hits: SensCritiqueSearchEvidenceHit[],
-): Promise<void> {
-  if (!isSensCritiqueSearchUrl(searchUrl)) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn(
-      "[SensCritique] Failed to promote durable search evidence:",
-      error,
-    );
-  }
-}
+export const promoteSensCritiqueSearchEvidence = searchEvidence.promote;

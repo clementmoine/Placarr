@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Process-local browseSummaryCache remains L1; durable evidence is L2.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 import { EBAY_BROWSE_SEARCH_URL } from "./ebayConfig";
 import type { EbayBrowseSummary } from "./cache";
@@ -89,37 +84,14 @@ export function ebayBrowseSearchEvidenceUrl(
   return url.toString();
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isEbayBrowseSearchUrl,
+  isYield: isEbayBrowseSearchHits,
+});
+
 /** Fresh Browse SearchYield for a search URL, or null. */
-export async function readEbayBrowseSearchEvidence(
-  searchUrl: string,
-): Promise<EbayBrowseSearchEvidenceHit[] | null> {
-  try {
-    if (!isEbayBrowseSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isEbayBrowseSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn("[eBay] Failed to read durable browse evidence:", error);
-    return null;
-  }
-}
+export const readEbayBrowseSearchEvidence = searchEvidence.read;
 
 /** Persist typed Browse summaries so worker can skip repeating the same search. */
-export async function promoteEbayBrowseSearchEvidence(
-  searchUrl: string,
-  hits: EbayBrowseSearchEvidenceHit[],
-): Promise<void> {
-  if (!isEbayBrowseSearchUrl(searchUrl)) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn("[eBay] Failed to promote durable browse evidence:", error);
-  }
-}
+export const promoteEbayBrowseSearchEvidence = searchEvidence.promote;

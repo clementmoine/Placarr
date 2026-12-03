@@ -6,6 +6,7 @@ import {
   resolveAttachmentDisplayKind,
 } from "@/core/enrich/media/attachmentDisplayLabels";
 import { cleanTitleForDisplay } from "@/core/identify/titleUtils";
+import { aliasValuesFromFacts } from "@/core/enrich/factsJson";
 import { hasUnrequestedSeriesSuffixToken } from "@/core/enrich/titleMatching";
 
 function normalizeTitleKey(value: string): string {
@@ -94,19 +95,6 @@ function parentheticalTitleFragments(value?: string | null): string[] {
   return Array.from(value.matchAll(/\(([^)]+)\)/g))
     .map((match) => match[1]?.trim())
     .filter((fragment): fragment is string => Boolean(fragment));
-}
-
-function aliasValuesFromFacts(
-  facts: Array<{ kind?: string; value?: string | null }> | null | undefined,
-): string[] {
-  if (!facts?.length) return [];
-  return facts.flatMap((fact) => {
-    if (fact.kind !== "aliases" || !fact.value?.trim()) return [];
-    return fact.value
-      .split(/[·•|/]/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-  });
 }
 
 /** Unique aliases that are not the promoted display title. */

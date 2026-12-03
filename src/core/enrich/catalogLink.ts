@@ -1,3 +1,4 @@
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import { canonicalProviderIdForSource } from "@/core/catalog/sourceTraits";
 
@@ -73,20 +74,10 @@ export function priceChartingGameUrlFromFacts(facts: unknown): string | null {
 }
 
 function normalizeFactList(facts: unknown): Array<Record<string, unknown>> {
-  if (Array.isArray(facts)) {
-    return facts.filter(
-      (fact): fact is Record<string, unknown> =>
-        !!fact && typeof fact === "object",
-    );
-  }
-  if (typeof facts === "string" && facts.trim()) {
-    try {
-      return normalizeFactList(JSON.parse(facts));
-    } catch {
-      return [];
-    }
-  }
-  return [];
+  return parseMetadataFactsJson<unknown>(facts).filter(
+    (fact): fact is Record<string, unknown> =>
+      !!fact && typeof fact === "object",
+  );
 }
 
 export { metadataAliases } from "@/core/enrich/aliases";

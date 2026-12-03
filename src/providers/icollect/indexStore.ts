@@ -2,20 +2,16 @@ import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { cleanCode } from "@/core/identify/query";
-
 import type { ICollectMetadata } from "./types";
 import { mergeICollectCatalogMetadata } from "./mergeCatalog";
 
 import { packCacheDir } from "@/lib/packPaths";
+import { barcodeMatchKey } from "@/core/identify/normalize";
+import { readSqliteSchemaVersion } from "@/providers/shared/sqliteIndexHandle";
 export const DEFAULT_PAGE_CATALOG_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const ICOLLECT_INDEX_SCHEMA_VERSION = "2";
 const METADATA_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-function barcodeMatchKey(value?: string | null): string {
-  return cleanCode(value).replace(/^0+/, "");
-}
 
 export type ICollectBarcodeIndexEntry = {
   barcodeKey: string;
@@ -51,19 +47,8 @@ export function icollectIndexPath(): string {
   return path.join(cacheDir(), "videogames.sqlite");
 }
 
-function readSchemaVersion(db: DatabaseSync): string | null {
-  try {
-    const row = db
-      .prepare("SELECT value FROM index_meta WHERE key = 'schema_version'")
-      .get() as { value?: string } | undefined;
-    return row?.value ?? null;
-  } catch {
-    return null;
-  }
-}
-
 function isIndexSchemaCurrent(db: DatabaseSync): boolean {
-  return readSchemaVersion(db) === ICOLLECT_INDEX_SCHEMA_VERSION;
+  return readSqliteSchemaVersion(db) === ICOLLECT_INDEX_SCHEMA_VERSION;
 }
 
 function createIndexSchema(db: DatabaseSync): void {
@@ -96,7 +81,7 @@ function createIndexSchema(db: DatabaseSync): void {
 }
 
 function migrateIndexSchema(db: DatabaseSync): void {
-  const version = readSchemaVersion(db);
+  const version = readSqliteSchemaVersion(db);
   if (!version) {
     createIndexSchema(db);
     return;

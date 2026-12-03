@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is REST GET; evidence uses a synthetic `/search?q=` URL key.
  */
-import {
-  getFreshProviderEvidence,
-  putProviderEvidence,
-  PROVIDER_EVIDENCE_SEARCH_KIND,
-  PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-} from "@/core/enrich/providerEvidenceStore";
+import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "izneo";
 
@@ -64,37 +59,14 @@ export function izneoSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
+const searchEvidence = defineSearchEvidence({
+  providerId: PROVIDER_ID,
+  isSearchUrl: isIzneoSearchUrl,
+  isYield: isIzneoSearchHits,
+});
+
 /** Fresh SearchYield hits for a synthetic `/search?q=` URL, or null. */
-export async function readIzneoSearchEvidence(
-  searchUrl: string,
-): Promise<IzneoSearchEvidenceHit[] | null> {
-  try {
-    if (!isIzneoSearchUrl(searchUrl)) return null;
-    const row = await getFreshProviderEvidence(PROVIDER_ID, searchUrl);
-    if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
-    if (!isIzneoSearchHits(row.yieldJson)) return null;
-    return row.yieldJson;
-  } catch (error) {
-    console.warn("[Izneo] Failed to read durable search evidence:", error);
-    return null;
-  }
-}
+export const readIzneoSearchEvidence = searchEvidence.read;
 
 /** Persist typed series hits so worker can skip repeating the same search GET. */
-export async function promoteIzneoSearchEvidence(
-  searchUrl: string,
-  hits: IzneoSearchEvidenceHit[],
-): Promise<void> {
-  if (!isIzneoSearchUrl(searchUrl)) return;
-  try {
-    await putProviderEvidence({
-      providerId: PROVIDER_ID,
-      url: searchUrl,
-      kind: PROVIDER_EVIDENCE_SEARCH_KIND,
-      yieldJson: hits,
-      ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
-    });
-  } catch (error) {
-    console.warn("[Izneo] Failed to promote durable search evidence:", error);
-  }
-}
+export const promoteIzneoSearchEvidence = searchEvidence.promote;

@@ -4,7 +4,11 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { Readable } from "node:stream";
 import type { DatabaseSync } from "node:sqlite";
 
-import { normalizeProductBarcode } from "@/core/identify/normalize";
+import {
+  barcodeMatchKey,
+  barcodesEquivalent,
+  normalizeProductBarcode,
+} from "@/core/identify/normalize";
 import { cleanCode, detectPlatformKey } from "@/core/identify/query";
 import {
   ensureICollectIndex,
@@ -49,19 +53,6 @@ const SITEMAP_STREAM_TIMEOUT_MS = 45_000;
 const SITEMAP_SCAN_OVERLAP = 256;
 
 export type { ICollectMetadata } from "./types";
-
-export function barcodeMatchKey(value?: string | null): string {
-  return cleanCode(value).replace(/^0+/, "");
-}
-
-export function barcodesEquivalent(
-  left?: string | null,
-  right?: string | null,
-): boolean {
-  const a = barcodeMatchKey(left);
-  const b = barcodeMatchKey(right);
-  return Boolean(a && b && a === b);
-}
 
 export function barcodeSearchNeedles(barcode: string): string[] {
   const cleaned = cleanCode(barcode);

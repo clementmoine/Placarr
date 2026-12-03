@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { Type } from "@/generated/prisma/browser";
 import { prisma } from "@/lib/db/prisma";
 
@@ -143,14 +144,7 @@ async function formatShelfWithItemPrices<
 
 /** Highest parseable rating ratio (0..1) across an item's rating facts, or -1. */
 function bestRatingRatio(factsJson: string | null | undefined): number {
-  if (!factsJson) return -1;
-  try {
-    const facts = JSON.parse(factsJson);
-    if (!Array.isArray(facts)) return -1;
-    return bestRatingRatioFromFacts(facts) ?? -1;
-  } catch {
-    return -1;
-  }
+  return bestRatingRatioFromFacts(parseMetadataFactsJson(factsJson)) ?? -1;
 }
 
 /**

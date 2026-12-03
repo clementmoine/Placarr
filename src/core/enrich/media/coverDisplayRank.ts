@@ -35,6 +35,7 @@ import {
   normalizeAttachmentSource,
   preferredDisplaySource,
   rankAttachmentsForDisplay,
+  rememberAttachmentSource,
   scoreAttachmentForDisplay,
 } from "@/core/enrich/media/attachmentDisplayScoring";
 
@@ -262,19 +263,6 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
     }
   >();
 
-  const rememberCoverSource = (
-    bucket: { sources: Set<string>; sourceLabels: Set<string> },
-    attachment: T,
-    source: string | null,
-  ) => {
-    if (!source) return;
-    bucket.sources.add(source);
-    if (source === "user") return;
-    const label = attachment.providerLabel?.trim();
-    if (label) bucket.sourceLabels.add(label);
-    else bucket.sourceLabels.add(source);
-  };
-
   for (const entry of scored) {
     if (!entry.attachment.url) continue;
     const source = normalizeAttachmentSource(entry.attachment.source);
@@ -282,7 +270,11 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
     if (!existing) {
       const sources = new Set<string>();
       const sourceLabels = new Set<string>();
-      rememberCoverSource({ sources, sourceLabels }, entry.attachment, source);
+      rememberAttachmentSource(
+        { sources, sourceLabels },
+        entry.attachment,
+        source,
+      );
       bestByUrl.set(entry.attachment.url, {
         ...entry,
         sources,
@@ -301,7 +293,7 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
         source !== "user";
       const keepExisting =
         !preferIncomingProvider && compareCoverDisplayRank(existing, entry) < 0;
-      rememberCoverSource(existing, entry.attachment, source);
+      rememberAttachmentSource(existing, entry.attachment, source);
 
       const winner = keepExisting ? existing.attachment : entry.attachment;
       const mergedAttachment: T = {

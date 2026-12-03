@@ -43,24 +43,6 @@ export function normalizePrintAssetColumns(
   };
 }
 
-/** Column names present on `print_assets` for one open db. */
-export function printAssetsColumnNames(db: {
-  prepare: (sql: string) => { all: () => unknown[] };
-}): Set<string> {
-  try {
-    const rows = db.prepare(`PRAGMA table_info(print_assets)`).all() as {
-      name?: string;
-    }[];
-    return new Set(
-      rows
-        .map((row) => (typeof row.name === "string" ? row.name : ""))
-        .filter(Boolean),
-    );
-  } catch {
-    return new Set();
-  }
-}
-
 /**
  * SQL expression for the face URL, preferring core `art` then legacy
  * `image_url`. Falls back to whichever column the table actually has.

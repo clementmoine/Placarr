@@ -68,6 +68,7 @@ import { listJapaneseReleases } from "./sources/sealed";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { isNarutoS6FrPrintedNumber } from "./sources/titles";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
 
 const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource(
   "carddas-jp-double-illustrations.json",
@@ -144,18 +145,13 @@ function isNarutoCatalogueLanguage(lang: string | null | undefined): boolean {
 }
 
 function printedColumnSql(db: DatabaseSync): string {
-  const cols = db.prepare("PRAGMA table_info(print_assets)").all() as {
-    name: string;
-  }[];
-  return cols.some((col) => col.name === "printed") ? "a.printed" : "1";
+  return sqliteTableColumns(db, "print_assets").has("printed")
+    ? "a.printed"
+    : "1";
 }
 
 function artMetaColumnsSql(db: DatabaseSync): string {
-  const cols = new Set(
-    (
-      db.prepare("PRAGMA table_info(print_assets)").all() as { name: string }[]
-    ).map((col) => col.name),
-  );
+  const cols = sqliteTableColumns(db, "print_assets");
   const artKind = cols.has("art_kind")
     ? "a.art_kind AS artKind"
     : "NULL AS artKind";

@@ -29,6 +29,47 @@ export function readSqliteSchemaVersion(db: DatabaseSync): string | null {
   }
 }
 
+type SqlitePrepare = {
+  prepare: (sql: string) => { all: () => unknown[] };
+};
+
+/** Colonnes d'une table ; vide si la table manque ou ne se lit pas. */
+export function sqliteTableColumns(
+  db: SqlitePrepare,
+  table: string,
+): Set<string> {
+  try {
+    const rows = db.prepare(`PRAGMA table_info(${table})`).all() as {
+      name?: unknown;
+    }[];
+    return new Set(
+      rows.flatMap((row) => (typeof row.name === "string" ? [row.name] : [])),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * Ajoute à une table les colonnes qu'un index plus ancien n'a pas encore.
+ * Un index illisible est laissé tel quel : sa reconstruction le remplacera.
+ */
+export function addMissingSqliteColumns(
+  db: DatabaseSync,
+  table: string,
+  columns: ReadonlyArray<{ name: string; ddl: string }>,
+): void {
+  const present = sqliteTableColumns(db, table);
+  try {
+    for (const column of columns) {
+      if (present.has(column.name)) continue;
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column.name} ${column.ddl}`);
+    }
+  } catch {
+    /* illisible */
+  }
+}
+
 export function createSqliteIndexHandle(opts: {
   file: () => string;
   schemaVersion: string;

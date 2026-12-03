@@ -42,6 +42,7 @@ import {
 import { POKEMON_GAME } from "./fetch";
 import { foldMarks } from "@/lib/text/fold";
 import { escapeRegExp } from "@/lib/text/regex";
+import { addMissingSqliteColumns } from "@/providers/shared/sqliteIndexHandle";
 
 const TCGDEX_SQLITE_BUSY_MS = 30_000;
 
@@ -278,7 +279,7 @@ function migrateTcgdexPrintAssetsTable(db: DatabaseSync): void {
       FOREIGN KEY (print_key) REFERENCES prints(print_key) ON DELETE CASCADE
     );
   `);
-  migrateTableColumns(db, "print_assets", ADDED_ASSET_COLUMNS);
+  addMissingSqliteColumns(db, "print_assets", ADDED_ASSET_COLUMNS);
 }
 
 /**
@@ -305,36 +306,16 @@ const ADDED_ASSET_COLUMNS: ReadonlyArray<{ name: string; ddl: string }> = [
   { name: "watermarked", ddl: "INTEGER" },
 ];
 
-function migrateTableColumns(
-  db: DatabaseSync,
-  table: string,
-  columns: ReadonlyArray<{ name: string; ddl: string }>,
-): void {
-  try {
-    const present = new Set(
-      (
-        db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
-      ).map((row) => row.name),
-    );
-    for (const column of columns) {
-      if (present.has(column.name)) continue;
-      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column.name} ${column.ddl}`);
-    }
-  } catch {
-    /* illisible / verrouillée — la lecture retombera sans la colonne */
-  }
-}
-
 function migrateTcgdexSetsColumns(db: DatabaseSync): void {
-  migrateTableColumns(db, "sets", ADDED_SET_COLUMNS);
+  addMissingSqliteColumns(db, "sets", ADDED_SET_COLUMNS);
 }
 
 function migrateTcgdexTitleColumns(db: DatabaseSync): void {
-  migrateTableColumns(db, "print_titles", ADDED_TITLE_COLUMNS);
+  addMissingSqliteColumns(db, "print_titles", ADDED_TITLE_COLUMNS);
 }
 
 function migrateTcgdexPrintColumns(db: DatabaseSync): void {
-  migrateTableColumns(db, "prints", ADDED_PRINT_COLUMNS);
+  addMissingSqliteColumns(db, "prints", ADDED_PRINT_COLUMNS);
 }
 
 export function writeTcgdexSet(input: {

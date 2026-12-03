@@ -30,6 +30,10 @@ import {
   foldedLikePattern,
 } from "@/providers/shared/sqliteFold";
 import { printCardFolder } from "@/core/identify/printKey";
+import {
+  addMissingSqliteColumns,
+  sqliteTableColumns,
+} from "@/providers/shared/sqliteIndexHandle";
 
 export type LocalPrintSearchRow = {
   printKey: string;
@@ -231,26 +235,6 @@ const ADDED_ASSET_COLUMNS: ReadonlyArray<{ name: string; ddl: string }> = [
   { name: "watermarked", ddl: "INTEGER" },
 ];
 
-function migrateTableColumns(
-  db: DatabaseSync,
-  table: string,
-  columns: ReadonlyArray<{ name: string; ddl: string }>,
-): void {
-  try {
-    const present = new Set(
-      (
-        db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
-      ).map((row) => row.name),
-    );
-    for (const column of columns) {
-      if (present.has(column.name)) continue;
-      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column.name} ${column.ddl}`);
-    }
-  } catch {
-    /* illisible */
-  }
-}
-
 /** Add columns / tables that older pack DBs may lack. */
 export function migrateLocalPrintsSchema(db: DatabaseSync): void {
   const tables = db
@@ -259,8 +243,8 @@ export function migrateLocalPrintsSchema(db: DatabaseSync): void {
     )
     .all() as { name: string }[];
   if (tables.length === 0) return;
-  migrateTableColumns(db, "prints", ADDED_PRINT_COLUMNS);
-  migrateTableColumns(db, "print_assets", ADDED_ASSET_COLUMNS);
+  addMissingSqliteColumns(db, "prints", ADDED_PRINT_COLUMNS);
+  addMissingSqliteColumns(db, "print_assets", ADDED_ASSET_COLUMNS);
   db.exec(`
     CREATE TABLE IF NOT EXISTS print_sets (
       print_key TEXT NOT NULL,
@@ -634,10 +618,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     const db = ensure();
     if (!db) return false;
     try {
-      const cols = db.prepare(`PRAGMA table_info(print_assets)`).all() as {
-        name: string;
-      }[];
-      if (!cols.some((c) => c.name === "art")) return false;
+      if (!sqliteTableColumns(db, "print_assets").has("art")) return false;
       const row = db.prepare(`SELECT 1 AS ok FROM prints LIMIT 1`).get() as
         { ok: number } | undefined;
       return Boolean(row);

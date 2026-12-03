@@ -19,7 +19,6 @@ import {
 import {
   printAssetsArtSql,
   printAssetsBackSql,
-  printAssetsColumnNames,
 } from "@/providers/shared/cardCatalogue/printAssetsCore";
 import { foldedLikePattern } from "@/providers/shared/sqliteFold";
 import type { PrintCandidate } from "@/types/providerModule";
@@ -36,6 +35,7 @@ import {
 import type { DbsCgFactsEntry } from "./harvest/buildMastersFacts";
 import { dbsCgFactsFor } from "./harvest/factsStore";
 import { DBS_CG_GAME, formatDbsReference } from "./identity";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
 
 const PLAIN_FINISH = "normal";
 const DBS_FINISHES = [PLAIN_FINISH, ...DBS_CG_FINISHES];
@@ -132,7 +132,7 @@ function toCandidate(row: DbsPrintDetail): PrintCandidate {
 function detailSql(db: {
   prepare: (sql: string) => { all: () => unknown[] };
 }): string {
-  const cols = printAssetsColumnNames(db);
+  const cols = sqliteTableColumns(db, "print_assets");
   const artSql = printAssetsArtSql(cols);
   const backSql = printAssetsBackSql(cols);
   return `SELECT p.print_key AS printKey,

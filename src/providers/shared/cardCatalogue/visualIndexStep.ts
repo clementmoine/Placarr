@@ -30,6 +30,7 @@ import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { printKeyGameForPack } from "@/lib/media/resolvePrintFace";
 import { packCardsDir, packCatalogDb, packDataDir } from "@/lib/packPaths";
 import { runWithConcurrency as mapPool } from "@/lib/async";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
 
 const HASH_CONCURRENCY = 8;
 
@@ -75,10 +76,7 @@ function listPrintAssets(packId: string): AssetRow[] {
       )
       .get() as { ok?: number } | undefined;
     if (!has?.ok) return [];
-    const cols = (
-      db.prepare(`PRAGMA table_info(print_assets)`).all() as { name: string }[]
-    ).map((c) => c.name);
-    const hasBack = cols.includes("back");
+    const hasBack = sqliteTableColumns(db, "print_assets").has("back");
     return (
       db
         .prepare(

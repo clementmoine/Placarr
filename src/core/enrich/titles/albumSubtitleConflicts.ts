@@ -8,10 +8,8 @@ import {
   IDENTITY_EDITION_PACKAGING_TOKENS,
   IDENTITY_VOLUME_STOP_WORDS,
 } from "@/core/enrich/titles/identityNoise";
-import {
-  catalogMatchTokenSet,
-  distinctiveTitleTokens,
-} from "@/core/enrich/titles/catalogTitleTokens";
+import { catalogMatchTokenSet } from "@/core/enrich/titles/catalogTitleTokens";
+import { distinctiveTitleTokens } from "@/core/enrich/titles/displayScore";
 import { allNumbers } from "@/core/enrich/titles/titleNumbers";
 
 const VOLUME_LABEL_NOISE_TOKENS = new Set([

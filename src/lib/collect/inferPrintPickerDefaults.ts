@@ -6,7 +6,7 @@
  * faible) ne force rien — vide honnête, pas de faux positif confiant.
  */
 import { catalogLabelSimilarity } from "@/core/enrich/titles/titleSimilarity";
-import { distinctiveTitleTokens } from "@/core/enrich/titles/catalogTitleTokens";
+import { distinctiveTitleTokens } from "@/core/enrich/titles/displayScore";
 import { normalizeDisplayTitle } from "@/core/enrich/titles/displayScore";
 import { titleTokenPresentInSet } from "@/core/enrich/titles/tokenEquivalents";
 

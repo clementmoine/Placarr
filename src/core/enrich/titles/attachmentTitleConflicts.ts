@@ -13,10 +13,8 @@ import {
 import { franchiseSequelNumbersConflict } from "@/core/enrich/titles/franchiseSequel";
 import { attachmentTitleMediaTypeConflicts } from "@/core/enrich/titles/attachmentMediaTypeConflicts";
 import { specificSubtitleTokens } from "@/core/enrich/titles/albumSubtitleConflicts";
-import {
-  distinctiveTitleTokens,
-  distinctiveTokenCoverage,
-} from "@/core/enrich/titles/catalogTitleTokens";
+import { distinctiveTokenCoverage } from "@/core/enrich/titles/catalogTitleTokens";
+import { distinctiveTitleTokens } from "@/core/enrich/titles/displayScore";
 import { catalogLabelSimilarity } from "@/core/enrich/titles/titleSimilarity";
 import { gameProductIdentityMismatch } from "@/core/enrich/titles/variantIdentity";
 

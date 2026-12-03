@@ -57,9 +57,9 @@ export {
 
 export {
   catalogMatchTokenSet,
-  distinctiveTitleTokens,
   distinctiveTokenCoverage,
 } from "@/core/enrich/titles/catalogTitleTokens";
+export { distinctiveTitleTokens } from "@/core/enrich/titles/displayScore";
 export { allNumbers } from "@/core/enrich/titles/titleNumbers";
 export { attachmentTitleMediaTypeConflicts } from "@/core/enrich/titles/attachmentMediaTypeConflicts";
 export {

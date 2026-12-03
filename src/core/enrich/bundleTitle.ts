@@ -1,4 +1,5 @@
 import { createSearchQueryCollector } from "@/core/enrich/search/query";
+import { catalogMatchTokenSet } from "@/core/enrich/titles/catalogTitleTokens";
 import { distinctiveTitleTokens as distinctiveTokens } from "@/core/enrich/titles/displayScore";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
 import { shelfAlreadyInTitle } from "@/core/enrich/titles/shelfQualifiedTitle";
@@ -7,19 +8,6 @@ import { searchableText } from "@/lib/text/fold";
 
 /** Splits user bundle labels on +, &, "and", or /. */
 const BUNDLE_PART_SEPARATOR = /\s*(?:\+|&|\band\b)\s*|\s*\/\s*/i;
-
-function catalogMatchTokens(value: string): Set<string> {
-  const tokens = new Set(distinctiveTokens(value));
-  for (const match of value.matchAll(/\b(\d{1,2})\b/g)) {
-    tokens.add(match[1]!);
-  }
-  for (const match of value.matchAll(/\b([IVXLCDM]{1,4})\b/gi)) {
-    const roman = parseRomanToken(match[1]!);
-    if (roman != null) tokens.add(String(roman));
-    tokens.add(match[1]!.toLowerCase());
-  }
-  return tokens;
-}
 
 function partMatchTokens(part: string): string[] {
   const tokens = distinctiveTokens(part);
@@ -69,7 +57,7 @@ export function bundleTitlePartsMatchCatalogTitle(
 
   const requestJunctions = bundleJunctions(parts);
   return candidates.some((candidate) => {
-    const titleTokenSet = catalogMatchTokens(candidate);
+    const titleTokenSet = catalogMatchTokenSet(candidate);
     // Même jonction des deux côtés (« Mario & Sonic », « Mario and Sonic ») :
     // le séparateur appartient au titre, ce n'est pas un lot. Chaque partie
     // doit alors être là en entier — sinon « … d'Hiver » prendrait le jeu
@@ -100,11 +88,10 @@ function bundlePartFullyInCatalog(
   part: string,
   titleTokenSet: Set<string>,
 ): boolean {
-  return distinctiveTokens(part).every((token) => {
-    if (titleTokenPresentInSet(token, titleTokenSet)) return true;
-    const roman = parseRomanToken(token);
-    return roman != null && titleTokenSet.has(String(roman));
-  });
+  // Romain ≡ arabe compris (`titleTokenPresentInSet`).
+  return distinctiveTokens(part).every((token) =>
+    titleTokenPresentInSet(token, titleTokenSet),
+  );
 }
 
 function bundlePartMatchesCatalog(

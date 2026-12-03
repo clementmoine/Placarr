@@ -3,6 +3,7 @@
 import type { CSSProperties, SyntheticEvent } from "react";
 
 import { RemoteImage } from "@/components/RemoteImage";
+import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
 import { cn } from "@/lib/shared/utils";
 
 export type DiscFaceArtProps = {
@@ -17,6 +18,14 @@ export type DiscFaceArtProps = {
   onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
   onError?: () => void;
 };
+
+/**
+ * Source du `<img>` brut des faces 3D : un hôte qui refuse le hotlink
+ * (ScreenScraper…) passe par le proxy distant, comme {@link RemoteImage}.
+ */
+export function discFaceSrc(src: string): string {
+  return remoteImageDisplaySrc(src);
+}
 
 /**
  * Circular crop of disc / support art — square frame, object-cover, hub hole.
@@ -52,7 +61,7 @@ export function DiscFaceArt({
     >
       {mode === "img" ? (
         <img
-          src={src}
+          src={discFaceSrc(src)}
           alt={alt}
           draggable={false}
           onLoad={onLoad}

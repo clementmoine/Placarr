@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { discFaceSrc } from "./DiscFaceArt";
 import { showsBack, turnAfterPush } from "./FlippableCard";
 import { opticalDiscBackRecipe } from "@/core/enrich/media/opticalDisc";
 
@@ -25,5 +26,19 @@ describe("Disc3D back recipes", () => {
       expect(recipe.rainbow).toBeGreaterThan(0);
       expect(recipe.rainbow).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("discFaceSrc", () => {
+  it("passe une étiquette ScreenScraper par le proxy distant", () => {
+    const label =
+      "https://neoclone.screenscraper.fr/api2/mediaJeu.php?systemeid=58&jeuid=21982&media=support-texture(eu)";
+    expect(discFaceSrc(label)).toBe(
+      `/api/media/remote?url=${encodeURIComponent(label)}`,
+    );
+  });
+
+  it("laisse une copie locale telle quelle", () => {
+    expect(discFaceSrc("/uploads/disc.webp")).toBe("/uploads/disc.webp");
   });
 });

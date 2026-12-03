@@ -30,14 +30,7 @@ export type CartridgeShape = {
 type ShapeSpec = Pick<CartridgeShape, "aspect" | "depth"> &
   Partial<Omit<CartridgeShape, "aspect" | "depth">>;
 
-/** Étiquette d'une carte de jeu : presque toute la face, sous un rebord. */
-const CARD_LABEL: LabelCrop = {
-  left: 0.08,
-  top: 0.06,
-  width: 0.84,
-  height: 0.86,
-};
-/** Étiquette d'une cartouche à connecteur : le haut de la face. */
+/** Étiquette d'une cartouche sans modèle : le haut de la face. */
 const CARTRIDGE_LABEL: LabelCrop = {
   left: 0.12,
   top: 0.1,
@@ -45,26 +38,84 @@ const CARTRIDGE_LABEL: LabelCrop = {
   height: 0.62,
 };
 
+/**
+ * Proportions de la face et fenêtre de l'étiquette mesurées sur le modèle 3D
+ * de la plateforme (`cartridgeModels`), pour que la tuile de l'étagère et la
+ * vue 3D aient la même géométrie (ADR-033). `cartridgeModels.test.ts` vérifie
+ * qu'elles suivent les modèles.
+ */
 const SHAPES: Record<string, ShapeSpec> = {
   ds: {
-    aspect: "33 / 36",
+    aspect: "0.996",
     depth: "7px",
     radius: "4% 4% 4% 11%",
     backRadius: "4% 4% 11% 4%",
     isCard: true,
+    labelWindow: { left: 0.091, top: 0.051, width: 0.823, height: 0.828 },
   },
-  "3ds": { aspect: "34 / 35", depth: "7px", isCard: true },
-  switch: { aspect: "21 / 31", depth: "6px", isCard: true },
-  gb: { aspect: "57 / 65", depth: "14px" },
-  gbc: { aspect: "57 / 65", depth: "14px" },
+  "3ds": {
+    aspect: "0.964",
+    depth: "7px",
+    isCard: true,
+    labelWindow: { left: 0.068, top: 0.086, width: 0.811, height: 0.836 },
+  },
+  switch: {
+    aspect: "0.691",
+    depth: "6px",
+    isCard: true,
+    labelWindow: { left: 0.088, top: 0.144, width: 0.816, height: 0.756 },
+  },
+  switch2: {
+    aspect: "0.691",
+    depth: "6px",
+    isCard: true,
+    labelWindow: { left: 0.088, top: 0.144, width: 0.816, height: 0.756 },
+  },
+  gb: {
+    aspect: "0.885",
+    depth: "14px",
+    labelWindow: { left: 0.117, top: 0.285, width: 0.757, height: 0.59 },
+  },
+  gbc: {
+    aspect: "0.877",
+    depth: "14px",
+    labelWindow: { left: 0.118, top: 0.329, width: 0.765, height: 0.588 },
+  },
   gba: {
-    aspect: "60 / 34",
+    aspect: "1.746",
     depth: "13px",
-    labelWindow: { left: 0.1, top: 0.14, width: 0.8, height: 0.72 },
+    labelWindow: { left: 0.138, top: 0.234, width: 0.726, height: 0.656 },
   },
-  nes: { aspect: "120 / 133", depth: "24px" },
-  snes: { aspect: "135 / 88", depth: "20px" },
-  n64: { aspect: "117 / 76", depth: "19px" },
+  nes: {
+    aspect: "0.894",
+    depth: "24px",
+    labelWindow: { left: 0.117, top: 0.277, width: 0.521, height: 0.722 },
+  },
+  snes: {
+    aspect: "1.665",
+    depth: "20px",
+    labelWindow: { left: 0.132, top: 0.018, width: 0.758, height: 0.507 },
+  },
+  n64: {
+    aspect: "1.539",
+    depth: "19px",
+    labelWindow: { left: 0.262, top: 0.091, width: 0.474, height: 0.842 },
+  },
+  megadrive: {
+    aspect: "1.553",
+    depth: "15px",
+    labelWindow: { left: 0.099, top: 0.109, width: 0.802, height: 0.891 },
+  },
+  mastersystem: {
+    aspect: "1.59",
+    depth: "16px",
+    labelWindow: { left: 0.023, top: 0.006, width: 0.955, height: 0.213 },
+  },
+  gamegear: {
+    aspect: "0.971",
+    depth: "14px",
+    labelWindow: { left: 0.087, top: 0.2, width: 0.827, height: 0.578 },
+  },
 };
 
 const GENERIC: ShapeSpec = { aspect: "5 / 4", depth: "14px" };
@@ -79,7 +130,7 @@ export function cartridgeShape(platformKey?: string | null): CartridgeShape {
     radius,
     backRadius: spec.backRadius ?? radius,
     isCard,
-    labelWindow: spec.labelWindow ?? (isCard ? CARD_LABEL : CARTRIDGE_LABEL),
+    labelWindow: spec.labelWindow ?? CARTRIDGE_LABEL,
   };
 }
 

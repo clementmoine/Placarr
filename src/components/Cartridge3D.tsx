@@ -14,6 +14,7 @@ import {
 import { physicalPerspective } from "@/core/render/physicalPerspective";
 import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
 import { cartridgeShape } from "@/core/render/cartridgeGeometry";
+import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { CartridgeLabel } from "./CartridgeFace";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 
@@ -68,8 +69,7 @@ export function Cartridge3D({
     if (!surface || !button) return;
     const controller = new AbortController();
     let renderer: ReturnType<typeof createCartridgeRenderer> = null;
-    const modelPlatform =
-      platformKey === "ds" || platformKey === "3ds" ? platformKey : null;
+    const modelSpec = cartridgeModelSpec(platformKey);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let previewTime = 0;
     // Sur la fiche, le balancement est plein ; en vue agrandie il s'efface
@@ -116,7 +116,7 @@ export function Cartridge3D({
         const pitch = (Math.atan2(matrix.m23, matrix.m22) * 180) / Math.PI;
         renderer.draw(yaw, -pitch);
       }
-      setWebgl(Boolean(renderer && (modelPlatform || !frontUrl || uploaded)));
+      setWebgl(Boolean(renderer && (modelSpec || !frontUrl || uploaded)));
       animation = requestAnimationFrame(draw);
     };
     const onLoss = () => {
@@ -125,10 +125,10 @@ export function Cartridge3D({
       setWebgl(false);
     };
     surface.addEventListener("webglcontextlost", onLoss);
-    if (modelPlatform) {
+    if (modelSpec) {
       void import("@/core/render/cartridgeModel")
         .then(({ createCartridgeModel }) =>
-          createCartridgeModel(surface, modelPlatform, controller.signal),
+          createCartridgeModel(surface, modelSpec, controller.signal),
         )
         .then((model) => {
           if (controller.signal.aborted) return model.dispose();

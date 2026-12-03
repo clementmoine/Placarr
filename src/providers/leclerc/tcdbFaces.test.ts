@@ -371,6 +371,7 @@ describe("installTcdbLeclercFaces", () => {
           assets.push(...r);
           return { assets: r.length };
         },
+        clearBacks: () => ({ cleared: 0 }),
       },
       "sw19",
       {
@@ -382,6 +383,7 @@ describe("installTcdbLeclercFaces", () => {
     expect(installed).toEqual({
       faces: 2,
       backs: 1,
+      stockBacks: 0,
       kept: 0,
       missingImages: ["089"],
       unmatched: ["j01"],
@@ -441,6 +443,7 @@ describe("installTcdbLeclercFaces", () => {
           assets.push(...r);
           return { assets: r.length };
         },
+        clearBacks: () => ({ cleared: 0 }),
       },
       "sw19",
       { ledgerPath, imagesDir, cardDir: (n) => path.join(root, "cards", n) },
@@ -453,6 +456,60 @@ describe("installTcdbLeclercFaces", () => {
         lang: "fr",
         back: "back.tcdb.jpg",
       },
+    ]);
+  });
+
+  it("un verso repris à l'identique sur toute la galerie est le dos du set, pas un dos propre", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "tcdb-"));
+    const dumpPath = path.join(root, "gallery.txt");
+    const imagesDir = path.join(root, "images");
+    const ledgerPath = path.join(root, "tcdb-sw19-faces.json");
+    writeFileSync(dumpPath, DUMP);
+    mkdirSync(imagesDir, { recursive: true });
+    // TCDB sert le même fichier de dos pour chaque carte du set.
+    const stock = await jpeg(525, 718);
+    for (const cid of ["26504370", "26504457", "26504458"]) {
+      writeFileSync(path.join(imagesDir, `465306-${cid}Bk.jpg`), stock);
+    }
+    // Pose d'une Sync précédente, à retirer.
+    const card = path.join(root, "cards", "001");
+    mkdirSync(card, { recursive: true });
+    writeFileSync(path.join(card, "back.tcdb.jpg"), stock);
+    writeTcdbLeclercLedger("sw19", { dumpPath, ledgerPath });
+
+    const assets: unknown[] = [];
+    const cleared: unknown[] = [];
+    const installed = await installTcdbLeclercFaces(
+      {
+        listRowsForLanguage: () => [
+          { number: "001", fullName: "Luke" },
+          { number: "088", fullName: "Résistance" },
+        ],
+        writeAssets: (r) => {
+          assets.push(...r);
+          return { assets: r.length };
+        },
+        clearBacks: (r) => {
+          cleared.push(...r);
+          return { cleared: r.length };
+        },
+      },
+      "sw19",
+      { ledgerPath, imagesDir, cardDir: (n) => path.join(root, "cards", n) },
+    );
+    expect(installed).toMatchObject({ backs: 0, stockBacks: 2 });
+    expect(assets).toEqual([]);
+    expect(existsSync(path.join(card, "back.tcdb.jpg"))).toBe(false);
+    expect(existsSync(path.join(root, "cards", "088", "back.tcdb.jpg"))).toBe(
+      false,
+    );
+    // Un seul exemplaire, candidat de dos commun dans le dossier du set.
+    expect(readFileSync(path.join(root, "cards", "back.tcdb.jpg"))).toEqual(
+      stock,
+    );
+    expect(cleared).toEqual([
+      { printKey: "leclerc:sw19-001", lang: "fr", back: "back.tcdb.jpg" },
+      { printKey: "leclerc:sw19-088", lang: "fr", back: "back.tcdb.jpg" },
     ]);
   });
 
@@ -473,6 +530,7 @@ describe("installTcdbLeclercFaces", () => {
           assets.push(...r);
           return { assets: r.length };
         },
+        clearBacks: () => ({ cleared: 0 }),
       },
       "sw19",
       {
@@ -501,6 +559,7 @@ describe("installTcdbLeclercFaces", () => {
         {
           listRowsForLanguage: () => [],
           writeAssets: () => ({ assets: 0 }),
+          clearBacks: () => ({ cleared: 0 }),
         },
         "sw19",
         {
@@ -512,6 +571,7 @@ describe("installTcdbLeclercFaces", () => {
     ).toEqual({
       faces: 0,
       backs: 0,
+      stockBacks: 0,
       kept: 0,
       missingImages: [],
       unmatched: [],

@@ -9,6 +9,7 @@ import {
   installDistinctBacks,
   resolveBackAlias,
   sha256Hex,
+  sharedStockBackHash,
 } from "./discoverDistinctBacks";
 
 describe("discoverDistinctBacks", () => {
@@ -60,5 +61,24 @@ describe("discoverDistinctBacks", () => {
     ).toBe(true);
     expect(() => readFileSync(path.join(root, "back.event.webp"))).toThrow();
     expect(resolveBackAlias(result.aliases, "leader")).toBe("leader");
+  });
+
+  it("un verso identique pour toutes les cartes d'une galerie est le dos du set", () => {
+    const stock = Buffer.from("dos-du-set");
+    expect(sharedStockBackHash([stock, Buffer.from(stock), stock])).toBe(
+      sha256Hex(stock),
+    );
+  });
+
+  it("des versos qui diffèrent, ou un seul verso, restent propres à la carte", () => {
+    expect(
+      sharedStockBackHash([
+        Buffer.from("a"),
+        Buffer.from("a"),
+        Buffer.from("b"),
+      ]),
+    ).toBeNull();
+    expect(sharedStockBackHash([Buffer.from("a")])).toBeNull();
+    expect(sharedStockBackHash([])).toBeNull();
   });
 });

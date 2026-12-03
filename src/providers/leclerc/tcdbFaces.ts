@@ -12,13 +12,19 @@
  * `data/leclerc/sources/tcdb-<set>-faces.json` (fiche ouvrable par carte),
  * pose le recto en face candidate `art.tcdb.jpg` (le moteur de priorité
  * choisit l'affichage) et le verso propre à chaque carte en `back.tcdb.jpg`
- * (dos de jeu, versos d'autocollants, jetons Cosmic Shells).
+ * (dos de jeu, jetons Cosmic Shells, pièces de puzzle).
+ *
+ * Quand une galerie reprend le même fichier de verso pour toutes ses cartes,
+ * ce verso est le dos du set (ou le papier d'un autocollant), pas un dos propre
+ * à la carte : il est posé une seule fois en candidat de dos commun
+ * `back.tcdb.jpg` dans le dossier du set, à côté du dos déjà affiché.
  */
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -27,6 +33,7 @@ import sharp from "sharp";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { flareSolverrDownloadImages } from "@/lib/http/flareSolverr";
+import { sharedStockBackHash } from "@/providers/shared/cardCatalogue/discoverDistinctBacks";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
@@ -615,6 +622,7 @@ export async function installTcdbLeclercFaces(
       lang?: string,
     ) => readonly { number: string; fullName: string | null }[];
     writeAssets: LocalPrintsIndex["writeAssets"];
+    clearBacks: LocalPrintsIndex["clearBacks"];
   },
   setCode: string,
   opts: {
@@ -625,6 +633,8 @@ export async function installTcdbLeclercFaces(
 ): Promise<{
   faces: number;
   backs: number;
+  /** Cartes dont le verso TCDB est le dos commun de leur galerie. */
+  stockBacks: number;
   kept: number;
   missingImages: string[];
   unmatched: string[];
@@ -632,6 +642,7 @@ export async function installTcdbLeclercFaces(
   const result = {
     faces: 0,
     backs: 0,
+    stockBacks: 0,
     kept: 0,
     missingImages: [] as string[],
     unmatched: [] as string[],
@@ -653,6 +664,18 @@ export async function installTcdbLeclercFaces(
       }));
   const known = new Set(index.listRowsForLanguage(LANG).map((r) => r.number));
 
+  const stagedBack = (item: TcdbLeclercLedgerItem): Buffer | null => {
+    if (!item.backUrl) return null;
+    const file = path.join(imagesDir, `${item.sid}-${item.cid}Bk.jpg`);
+    if (!existsSync(file)) return null;
+    const bytes = readFileSync(file);
+    return isJpeg(bytes) ? bytes : null;
+  };
+  const stockBySid = stockBacksBySid(ledger.items, stagedBack);
+  const stockFile = stockBackFileNames(stockBySid);
+  const stockInstalled = new Set<string>();
+  const cleared: Parameters<LocalPrintsIndex["clearBacks"]>[0][number][] = [];
+
   const assets: Parameters<LocalPrintsIndex["writeAssets"]>[0][number][] = [];
   for (const item of ledger.items) {
     const printKey =
@@ -669,14 +692,28 @@ export async function installTcdbLeclercFaces(
       Boolean(item.frontUrl) &&
       existsSync(front) &&
       isJpeg(readFileSync(front));
-    const hasBack =
-      Boolean(item.backUrl) && existsSync(back) && isJpeg(readFileSync(back));
-    if (!hasFront && !hasBack) {
+    const stock = item.backUrl ? stockBySid.get(item.sid) : undefined;
+    const hasBack = !stock && stagedBack(item) !== null;
+    if (!hasFront && !hasBack && !stock) {
       result.missingImages.push(item.number);
       continue;
     }
     const dir = cardDir(item.number);
     mkdirSync(dir, { recursive: true });
+    const backFile = `back.${TCDB_LECLERC_SOURCE_ID}.jpg`;
+    if (stock) {
+      result.stockBacks += 1;
+      // Le dos commun posé par carte lors d'une Sync précédente est retiré
+      // (il reste en staging) : un seul exemplaire, au niveau du set.
+      rmSync(path.join(dir, backFile), { force: true });
+      cleared.push({ printKey, lang: LANG, back: backFile });
+      const setDir = path.dirname(dir);
+      const name = stockFile.get(item.sid)!;
+      if (!stockInstalled.has(item.sid)) {
+        copyFileSync(back, path.join(setDir, name));
+        stockInstalled.add(item.sid);
+      }
+    }
     const asset: (typeof assets)[number] = {
       printKey,
       lang: LANG,
@@ -693,7 +730,6 @@ export async function installTcdbLeclercFaces(
       }
     }
     if (hasBack) {
-      const backFile = `back.${TCDB_LECLERC_SOURCE_ID}.jpg`;
       copyFileSync(back, path.join(dir, backFile));
       asset.back = backFile;
       result.backs += 1;
@@ -704,7 +740,50 @@ export async function installTcdbLeclercFaces(
     if (asset.art || asset.back) assets.push(asset);
   }
   if (assets.length) index.writeAssets(assets);
+  if (cleared.length) index.clearBacks(cleared);
   return result;
+}
+
+/** Galerie TCDB → hash du verso qu'elle reprend pour toutes ses cartes. */
+function stockBacksBySid(
+  items: readonly TcdbLeclercLedgerItem[],
+  stagedBack: (item: TcdbLeclercLedgerItem) => Buffer | null,
+): Map<string, string> {
+  const backsBySid = new Map<string, Buffer[]>();
+  for (const item of items) {
+    if (!item.backUrl) continue;
+    const bytes = stagedBack(item);
+    const list = backsBySid.get(item.sid) ?? [];
+    // Un verso annoncé mais pas en staging : on ne peut pas conclure.
+    list.push(bytes ?? Buffer.from(`${item.sid}-${item.cid}`));
+    backsBySid.set(item.sid, list);
+  }
+  const out = new Map<string, string>();
+  for (const [sid, backs] of backsBySid) {
+    const hash = sharedStockBackHash(backs);
+    if (hash) out.set(sid, hash);
+  }
+  return out;
+}
+
+/**
+ * Nom du candidat de dos commun par galerie : `back.tcdb.jpg`, ou un nom par
+ * galerie quand un même set en a plusieurs distincts (cartes + autocollants).
+ */
+function stockBackFileNames(
+  stockBySid: ReadonlyMap<string, string>,
+): Map<string, string> {
+  const distinct = new Set(stockBySid.values());
+  const out = new Map<string, string>();
+  for (const sid of stockBySid.keys()) {
+    out.set(
+      sid,
+      distinct.size > 1
+        ? `back.${TCDB_LECLERC_SOURCE_ID}-${sid}.jpg`
+        : `back.${TCDB_LECLERC_SOURCE_ID}.jpg`,
+    );
+  }
+  return out;
 }
 
 export type TcdbLeclercSyncReport = {

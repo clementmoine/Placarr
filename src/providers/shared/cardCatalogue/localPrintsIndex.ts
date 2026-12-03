@@ -172,6 +172,13 @@ export type LocalPrintsIndex = {
     copied: number;
   };
   writeAssets: (rows: readonly LocalPrintAssetWrite[]) => { assets: number };
+  /**
+   * Retire un verso de l'index, seulement s'il pointe encore sur `back`
+   * (une autre source posée depuis n'est pas effacée).
+   */
+  clearBacks: (
+    rows: readonly { printKey: string; lang: string; back: string }[],
+  ) => { cleared: number };
   exportIndex: () => {
     path: string;
     cards: number;
@@ -946,6 +953,40 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     return { assets };
   };
 
+  const clearBacks = (
+    rows: readonly { printKey: string; lang: string; back: string }[],
+  ): { cleared: number } => {
+    if (!rows.length) return { cleared: 0 };
+    const db = openForWrite();
+    let cleared = 0;
+    try {
+      const clear = db.prepare(
+        `UPDATE print_assets SET back = NULL
+          WHERE print_key = ? AND lang = ? AND back = ?`,
+      );
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const row of rows) {
+          cleared += Number(
+            clear.run(
+              row.printKey.trim().toLowerCase(),
+              row.lang.trim().toLowerCase(),
+              row.back,
+            ).changes,
+          );
+        }
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    } finally {
+      db.close();
+      resetCache();
+    }
+    return { cleared };
+  };
+
   const exportIndex = (): {
     path: string;
     cards: number;
@@ -1049,6 +1090,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     prunePrintsExcept,
     fillMissingTitlesFromEnglish,
     writeAssets,
+    clearBacks,
     exportIndex,
     bootstrapEmpty,
   };

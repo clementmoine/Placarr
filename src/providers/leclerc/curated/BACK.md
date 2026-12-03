@@ -187,6 +187,18 @@ La Sync écrit `data/leclerc/sources/tcdb-<set>-faces.json` (fiche
 le moteur de priorité tranche) et `back.tcdb.jpg` (verso propre à la carte ;
 ne réécrit pas la citation d'une face d'une autre source).
 
+**Dos commun TCDB (2026-12-03)** : quand une galerie reprend le même fichier
+de verso (identique à l'octet) pour toutes ses cartes, ce verso est le dos du
+set, pas un dos propre. Mesuré sur le staging : sw18 (90/90), sw19 (96 + 18
+autocollants, papier blanc), marvel20 (144 + 40), marvel21 (107), marvel22
+(108), marvel24 (108) sont dans ce cas ; sw15 / sw16 (fiches perso) et
+marvel23 (pièces de puzzle, 7 versos distincts) gardent des dos par carte.
+Un dos commun n'est pas posé par carte : il va une seule fois dans le dossier
+du set en candidat `back.tcdb.jpg` (`back.tcdb-<sid>.jpg` si le set a deux
+dos communs distincts), à côté du dos servi (`back.webp`), et la tuile
+« Dos · set » du catalogue admin liste ces candidats. Le dos servi ne change
+pas automatiquement (le dos commun sw19 est un papier blanc).
+
 **Coleka — staging régénérable** : `harvestColekaLeclercFacesForSet` parcourt
 les pages `?p=N` via `fetchColekaListingHtml`, puis conserve chaque page
 réussie sous `data/leclerc/<set>/staging/coleka-faces/listing-<N>.html`.

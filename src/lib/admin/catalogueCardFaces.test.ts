@@ -189,3 +189,39 @@ describe("attachCatalogueFaceFiles", () => {
     expect(back!.faceCount).toBeUndefined();
   });
 });
+
+describe("attachCatalogueFaceFiles — dos de set", () => {
+  it("liste les candidats de dos commun du set, le dos affiché en tête", () => {
+    dataRootWith([
+      "lorcana/cards/fr/1/back.tcdb.jpg",
+      "lorcana/cards/fr/1/back.ja.webp",
+      "lorcana/cards/1/back.webp",
+      "lorcana/cards/fr/1/001/art.webp",
+    ]);
+    const [back] = attachCatalogueFaceFiles("lorcana", [
+      row({
+        printKey: "lorcana:__set-back-1__",
+        card: "back",
+        kind: "set-back",
+        label: "Dos · 1",
+        artUrl: "/assets/lorcana/backs/sets/1/fr",
+      }),
+    ]);
+    expect(
+      back!.faceFiles?.map((f) => `${f.role}:${f.source}:${f.shown}`),
+    ).toEqual(["common-back:legacy:true", "common-back:tcdb:false"]);
+    expect(back!.faceFiles?.map((f) => f.url)).toEqual([
+      "/assets/lorcana/cards/1/back.webp",
+      "/assets/lorcana/cards/fr/1/back.tcdb.jpg",
+    ]);
+    expect(back).toMatchObject({ faceCount: 2, specificBackCount: 0 });
+  });
+
+  it("un dos de set sans autre candidat n'ouvre pas de fenêtre", () => {
+    dataRootWith(["lorcana/cards/fr/1/back.webp"]);
+    const [back] = attachCatalogueFaceFiles("lorcana", [
+      row({ printKey: "lorcana:__set-back-1__", kind: "set-back" }),
+    ]);
+    expect(back!.faceFiles).toBeUndefined();
+  });
+});

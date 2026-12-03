@@ -65,6 +65,17 @@ function mapDvdfrMetadata(
       priority: 42,
     });
   }
+  if (edition && product.editionLabel) {
+    facts.push({
+      kind: "edition",
+      label: "Édition",
+      value: product.editionLabel,
+      url: product.productUrl,
+      source: PROVIDER_ID,
+      confidence: 0.72,
+      priority: 33,
+    });
+  }
   if (edition && product.publisher) {
     facts.push({
       kind: "publisher",

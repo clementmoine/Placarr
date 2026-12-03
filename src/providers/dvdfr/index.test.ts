@@ -83,6 +83,28 @@ describe("DVDfr title match", () => {
     ).not.toContain("barcode_match");
   });
 
+  it("expose le libellé d'édition (steelbook) pour l'exemplaire trouvé par EAN", () => {
+    const steelbook = {
+      ...titled,
+      editionLabel: "4K Ultra HD + Blu-ray bonus - Édition boîtier SteelBook®",
+    };
+    expect(
+      mapDvdfrMetadata(steelbook)?.facts?.find(
+        (fact) => fact.kind === "edition",
+      ),
+    ).toMatchObject({
+      label: "Édition",
+      value: "4K Ultra HD + Blu-ray bonus - Édition boîtier SteelBook®",
+      url: steelbook.productUrl,
+    });
+    // Trouvée par titre, l'édition n'est pas celle de l'utilisateur.
+    expect(
+      mapDvdfrMetadata(steelbook, "title")?.facts?.some(
+        (fact) => fact.kind === "edition",
+      ),
+    ).toBe(false);
+  });
+
   it("garde tout pour une correspondance par EAN", () => {
     const metadata = mapDvdfrMetadata(titled);
     expect(metadata?.barcode).toBe(titled.barcode);

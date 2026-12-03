@@ -1,4 +1,6 @@
+import { detectMediaFormat } from "@/core/identify/boardGameSignal";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
+import { textMatchKey } from "@/lib/text/fold";
 import {
   cleanHtmlText,
   firstSchemaStringValue,
@@ -142,6 +144,138 @@ export function parseDvdfrBarcodeSearch(
     };
   }
 
+  return null;
+}
+
+/** Ce que la fiche cherchée doit respecter, en plus du titre. */
+export type DvdfrTitleFilter = {
+  /** Support voulu (« DVD », « Blu-ray »), comparé par `detectMediaFormat`. */
+  format?: string | null;
+  /** Année du film quand elle est connue : départage deux homonymes. */
+  year?: number | null;
+};
+
+type DvdfrEdition = {
+  barcode: string;
+  format?: string;
+  imageUrl: string | null;
+};
+
+function editionBarcode(href: string | undefined): string | null {
+  const url = dvdfrProductUrl(href);
+  return url
+    ? (new URL(url).pathname.match(/^\/dvd\/(\d{13})-/)?.[1] ?? null)
+    : null;
+}
+
+/**
+ * Éditions d'un film dans un résultat de recherche : l'édition principale
+ * (format dans `.item_format`, image `#img<EAN>`), puis les « autres
+ * éditions » (`a.otherEdition-line`, format en tête de ligne).
+ */
+function filmEditions(row: string): DvdfrEdition[] {
+  const editions: DvdfrEdition[] = [];
+  const formatBlock = row.match(
+    /<span\b[^>]*class=["'][^"']*\bitem_format\b[^"']*["'][^>]*>\s*(<a\b[^>]*>)([\s\S]*?)<\/a>/i,
+  );
+  const main = editionBarcode(
+    formatBlock ? htmlAttribute(formatBlock[1], "href") : undefined,
+  );
+  if (main) {
+    const imageTag = [...row.matchAll(/<img\b[^>]*>/gi)].find(
+      (image) => htmlAttribute(image[0], "id") === `img${main}`,
+    )?.[0];
+    const format = cleanHtmlText(formatBlock?.[2] ?? "");
+    editions.push({
+      barcode: main,
+      ...(format ? { format } : {}),
+      imageUrl: dvdfrImageUrl(
+        imageTag ? htmlAttribute(imageTag, "src") : undefined,
+      ),
+    });
+  }
+  for (const line of row.matchAll(
+    /(<a\b[^>]*\botherEdition-line\b[^>]*>)([\s\S]*?)<\/a>/gi,
+  )) {
+    const barcode = editionBarcode(htmlAttribute(line[1], "href"));
+    if (!barcode || editions.some((edition) => edition.barcode === barcode)) {
+      continue;
+    }
+    const imageTag = line[2].match(/<img\b[^>]*>/i)?.[0];
+    const format = [
+      ...line[2].matchAll(
+        /<div\b[^>]*class=["']pull-left["'][^>]*>([\s\S]*?)<\/div>/gi,
+      ),
+    ]
+      .map((cell) => (cleanHtmlText(cell[1]) ?? "").replace(/\s*-\s*$/, ""))
+      .find((text) => Boolean(text));
+    editions.push({
+      barcode,
+      ...(format ? { format } : {}),
+      imageUrl: dvdfrImageUrl(
+        imageTag ? htmlAttribute(imageTag, "src") : undefined,
+      ),
+    });
+  }
+  return editions;
+}
+
+/**
+ * Recherche par titre : le film dont le titre (sans l'année) est exactement
+ * celui cherché, puis sa première édition au support demandé. Sans titre
+ * exact ou sans édition de ce support, rien. L'édition retenue n'est qu'un
+ * exemple du bon support, pas l'exemplaire de l'utilisateur.
+ */
+export function parseDvdfrTitleSearch(
+  html: string,
+  query: string,
+  filter: DvdfrTitleFilter = {},
+): DvdfrSearchHit | null {
+  const wanted = textMatchKey(query);
+  if (!wanted) return null;
+  const wantedFormat = filter.format
+    ? detectMediaFormat([filter.format])
+    : null;
+
+  const films = listItemRows(html).flatMap((row) => {
+    const heading = row.match(
+      /<h2\b[^>]*class=["'][^"']*\blivre_titre\b[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i,
+    )?.[1];
+    const label = (heading && cleanHtmlText(heading)) || "";
+    const year = label.match(/\((\d{4})\)\s*$/)?.[1];
+    const title = label.replace(/\s*\(\d{4}\)\s*$/, "");
+    if (!title || textMatchKey(title) !== wanted) return [];
+    return [{ title, year: year ? Number(year) : null, row }];
+  });
+  const ordered = filter.year
+    ? [
+        ...films.filter((film) => film.year === filter.year),
+        ...films.filter((film) => film.year !== filter.year),
+      ]
+    : films;
+
+  for (const film of ordered) {
+    const edition = filmEditions(film.row).find(
+      (candidate) =>
+        !wantedFormat ||
+        (candidate.format != null &&
+          detectMediaFormat([candidate.format]) === wantedFormat),
+    );
+    if (!edition) continue;
+    const productUrl = dvdfrProductUrl(
+      film.row.match(
+        new RegExp(`href=["'](/dvd/${edition.barcode}-[^"']+)`),
+      )?.[1],
+    );
+    if (!productUrl) continue;
+    return {
+      title: film.title,
+      barcode: edition.barcode,
+      productUrl,
+      imageUrl: edition.imageUrl,
+      ...(edition.format ? { mediaFormat: edition.format } : {}),
+    };
+  }
   return null;
 }
 

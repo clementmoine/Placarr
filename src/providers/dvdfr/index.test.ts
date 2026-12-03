@@ -44,3 +44,50 @@ describe("DVDfr metadata mapping", () => {
     ).toMatchObject({ language: "unknown" });
   });
 });
+
+describe("DVDfr title match", () => {
+  const titled: DvdfrProduct = {
+    ...product,
+    publisher: "Moon Squad Studio",
+    releaseDate: "2027-04-07",
+    mediaFormat: "4K Ultra HD",
+    ageRating: "Tous publics",
+  };
+
+  it("ne reprend de l'édition trouvée par titre ni l'EAN, ni l'éditeur, ni la date, ni le support", () => {
+    const metadata = mapDvdfrMetadata(titled, "title");
+    const kinds = metadata?.facts?.map((fact) => fact.kind) ?? [];
+
+    expect(metadata?.barcode).toBeUndefined();
+    expect(metadata?.externalIds).toBeUndefined();
+    expect(metadata?.releaseDate).toBeUndefined();
+    expect(metadata?.publishers).toBeUndefined();
+    expect(kinds).not.toEqual(expect.arrayContaining(["identifier"]));
+    for (const kind of [
+      "identifier",
+      "publisher",
+      "release-date",
+      "media-format",
+    ]) {
+      expect(kinds).not.toContain(kind);
+    }
+    expect(kinds).toEqual(
+      expect.arrayContaining(["external-link", "age-rating", "artist"]),
+    );
+    expect(metadata?.attachments?.[0]).toMatchObject({ role: "front" });
+    expect(metadata?.observations?.[0]?.provenance.evidenceSignals).toContain(
+      "title_match",
+    );
+    expect(
+      metadata?.observations?.[0]?.provenance.evidenceSignals,
+    ).not.toContain("barcode_match");
+  });
+
+  it("garde tout pour une correspondance par EAN", () => {
+    const metadata = mapDvdfrMetadata(titled);
+    expect(metadata?.barcode).toBe(titled.barcode);
+    expect(metadata?.facts?.map((fact) => fact.kind)).toEqual(
+      expect.arrayContaining(["identifier", "publisher", "release-date"]),
+    );
+  });
+});

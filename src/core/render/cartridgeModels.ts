@@ -12,6 +12,8 @@
 import type { LabelCrop } from "./cartridgeLabelCrop";
 import type { AtlasDirection } from "./labelFrame";
 
+export type LabelShape = "rect" | "notched" | "round";
+
 export type CartridgeModelSpec = {
   /** Fichier sous `/models/cartridges/`. */
   file: string;
@@ -21,8 +23,13 @@ export type CartridgeModelSpec = {
   label: LabelCrop;
   /** Sens du haut de l'étiquette dans l'atlas. */
   labelTop: AtlasDirection;
-  /** Autocollant à coin bas-gauche coupé (cartes DS / 3DS). */
-  notched?: boolean;
+  /**
+   * Forme de l'autocollant : rectangle (défaut), coin bas-gauche coupé
+   * (cartes DS / 3DS) ou rond (étiquette d'un UMD).
+   */
+  labelShape?: LabelShape;
+  /** Matériaux « unlit » du modèle éclairés (sinon un aplat sans relief). */
+  shade?: boolean;
   /** Teinte de la coque sous l'autocollant et des zones effacées. */
   fill: string;
   /** Illustrations d'origine à effacer dans l'atlas. */
@@ -45,7 +52,7 @@ const DS: CartridgeModelSpec = {
   labelMaterial: "Material.001",
   label: { left: 0.126, top: 0.076, width: 0.744, height: 0.784 },
   labelTop: "up",
-  notched: true,
+  labelShape: "notched",
   fill: "#29292b",
   flattenInsert: { shell: "Material", insert: "presetNdsiCartridgeFront4" },
 };
@@ -64,7 +71,7 @@ const MODELS: Record<string, CartridgeModelSpec> = {
     file: "3ds.glb",
     label: { left: 0.549, top: 0.043, width: 0.393, height: 0.42 },
     labelTop: "up",
-    notched: true,
+    labelShape: "notched",
     fill: "#dbdad6",
   },
   switch: SWITCH,
@@ -131,6 +138,16 @@ const MODELS: Record<string, CartridgeModelSpec> = {
     label: FULL,
     labelTop: "up",
     fill: "#f2f2f0",
+  },
+  // UMD : disque optique dans sa coque, étiquette ronde sur l'avant.
+  psp: {
+    file: "umd.glb",
+    labelMaterial: "Material.005",
+    label: { left: 0.023, top: 0.01, width: 0.467, height: 0.48 },
+    labelTop: "down",
+    labelShape: "round",
+    fill: "#d8d8d6",
+    shade: true,
   },
 };
 

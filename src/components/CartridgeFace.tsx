@@ -9,10 +9,21 @@ import {
   cartridgeLabelCrop,
   cartridgeShape,
 } from "@/core/render/cartridgeGeometry";
-import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
+import {
+  cartridgeModelSpec,
+  type LabelShape,
+} from "@/core/render/cartridgeModels";
+
 import { cropImagePlacement } from "@/core/render/cropPlacement";
 import type { LabelCrop } from "@/core/render/cartridgeLabelCrop";
 import { cn } from "@/lib/shared/utils";
+
+/** Contour CSS de l'autocollant, le même que sur le modèle 3D. */
+const LABEL_CLIP_PATHS: Record<LabelShape, string | undefined> = {
+  rect: undefined,
+  notched: CARTRIDGE_LABEL_CLIP_PATH,
+  round: "circle(50%)",
+};
 
 type LabelProps = {
   src: string;
@@ -42,8 +53,8 @@ export function CartridgeLabel({
   onError,
 }: LabelProps) {
   const { labelWindow } = cartridgeShape(platformKey);
-  // Coin coupé seulement là où l'autocollant du modèle l'a (cartes DS / 3DS).
-  const notched = cartridgeModelSpec(platformKey)?.notched ?? false;
+  // Contour de l'autocollant du modèle : coin coupé (DS / 3DS), rond (UMD).
+  const labelShape = cartridgeModelSpec(platformKey)?.labelShape ?? "rect";
   const [crop, setCrop] = useState<{ src: string; crop: LabelCrop } | null>(
     null,
   );
@@ -58,7 +69,7 @@ export function CartridgeLabel({
         top: `${labelWindow.top * 100}%`,
         width: `${labelWindow.width * 100}%`,
         height: `${labelWindow.height * 100}%`,
-        clipPath: notched ? CARTRIDGE_LABEL_CLIP_PATH : undefined,
+        clipPath: LABEL_CLIP_PATHS[labelShape],
       }}
     >
       <span className="absolute block" style={placement}>

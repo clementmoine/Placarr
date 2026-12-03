@@ -40,6 +40,11 @@ type VideoGamePlatformDefinition = {
    * Absent = on ne sait pas ; ce n'est **pas** l'inverse de `opticalDiscMedia`.
    */
   cartridgeMedia?: boolean;
+  /**
+   * Disque optique vendu dans une coque fermée (UMD) : un disque pour les
+   * images et les formats, mais montré comme sa coque, pas comme un disque nu.
+   */
+  discInShell?: boolean;
 };
 
 export const VIDEO_GAME_PLATFORMS = [
@@ -136,6 +141,7 @@ export const VIDEO_GAME_PLATFORMS = [
     theGamesDbId: 13,
     screenScraperSystemId: 61,
     opticalDiscMedia: true,
+    discInShell: true,
   },
   {
     key: "psvita",
@@ -479,6 +485,13 @@ export function platformRetailMedia(
   if (platform?.opticalDiscMedia === true) return "optical";
   if (platform?.cartridgeMedia === true) return "cartridge";
   return null;
+}
+
+/** Disque optique sous coque fermée (UMD), déclaré par la plateforme. */
+export function platformDiscInShell(
+  key: VideoGamePlatformKey | string | null | undefined,
+): boolean {
+  return getVideoGamePlatform(key)?.discInShell === true;
 }
 
 export function platformHasOpticalDiscMedia(

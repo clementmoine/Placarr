@@ -1,4 +1,4 @@
-# Cartridge models
+# Cartridge and UMD models
 
 Every model is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and sourced from [ZNeko Launcher](https://github.com/zneko-org/zneko-launcher/tree/main/models). Credits below come from the metadata embedded in each Sketchfab export, else from ZNeko's own attribution file. Placarr replaces the label at display time.
 
@@ -16,3 +16,4 @@ Every model is distributed under [CC BY 4.0](https://creativecommons.org/license
 | `md.glb` | Mega Drive | [Sonic 2 Mega Drive Cartridge](https://sketchfab.com/3d-models/sonic-2-mega-drive-cartridge-4c453f8527384c718f652a9f04067119) | Naser |
 | `sms.glb` | Master System | Master System Cartridge | [Guigashow](https://github.com/guisaifora-lab) |
 | `gg.glb` | Game Gear | Game Gear Cartridge | [Guigashow](https://github.com/guisaifora-lab) |
+| `umd.glb` | PSP (UMD) | [PSP UMD](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729) | Cutlass Digital (exported as topoleer) |

@@ -48,7 +48,7 @@ import {
   type AbsenceBadgeTone,
 } from "@/core/collect/itemAbsence";
 import {
-  isLooseCartridgeShelfPresentation,
+  isLooseShellShelfPresentation,
   isLooseDiscShelfPresentation,
 } from "@/core/enrich/media/opticalDisc";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
@@ -273,7 +273,7 @@ function ItemCardInner(props: ItemCardProps) {
     shelfType,
     tilePlatformKey,
   );
-  const looseCartridgeTile = isLooseCartridgeShelfPresentation(
+  const looseCartridgeTile = isLooseShellShelfPresentation(
     condition,
     shelfType,
     tilePlatformKey,

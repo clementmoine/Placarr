@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanSearchQuery } from "@/core/enrich/search/query";
+import {
+  cleanSearchQuery,
+  uniqueSearchQueries,
+} from "@/core/enrich/search/query";
 
 describe("cleanSearchQuery", () => {
   it("keeps New in franchise titles like New Super Mario Bros.", () => {
@@ -41,5 +44,18 @@ describe("cleanSearchQuery", () => {
       "SUPER PICSOU GEANT No 120 Walt Disney.",
     );
     expect(cleanSearchQuery("Halo [Complete Edition]")).toBe("Halo");
+  });
+});
+
+describe("uniqueSearchQueries", () => {
+  it("garde l'ordre, regroupe les espaces, ignore casse, vides et doublons", () => {
+    expect(
+      uniqueSearchQueries(["  Zelda  DS ", "zelda ds", "", "Mario", "Zelda"]),
+    ).toEqual(["Zelda DS", "Mario", "Zelda"]);
+    expect(uniqueSearchQueries("Zelda")).toEqual(["Zelda"]);
+  });
+
+  it("s'arrête à la limite demandée", () => {
+    expect(uniqueSearchQueries(["a", "A", "b", "c"], 2)).toEqual(["a", "b"]);
   });
 });

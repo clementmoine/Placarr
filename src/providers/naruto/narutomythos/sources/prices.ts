@@ -16,7 +16,7 @@ import {
 
 import { NARUTO_MYTHOS_PACK_ID, NARUTO_MYTHOS_PRINT_GAME } from "../pack";
 import { printKeysForNarutomythosSiteCardId } from "./faces";
-import { printKeyFromCtx } from "@/providers/naruto/shared/printKeyFromCtx";
+import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 
 // ─── marketplacePriceOffers ─────────────────────────────────────────────────
 
@@ -229,7 +229,7 @@ export async function refreshNarutomythosMarketplacePriceOffers(
   ctx: BarcodePriceRefreshContext,
 ): Promise<PriceOfferInput[]> {
   if (ctx.shelfType !== "tcg") return [];
-  const printKey = printKeyFromCtx(ctx);
+  const printKey = printKeyFromPriceContext(ctx);
   if (!printKey) return [];
   if (parsePrintKey(printKey)?.game !== NARUTO_MYTHOS_PRINT_GAME) return [];
 

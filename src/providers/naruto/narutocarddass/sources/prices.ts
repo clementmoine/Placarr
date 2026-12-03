@@ -16,6 +16,7 @@ import { loadAttestedPromos } from "./promos";
 import { NARUTO_INDICATIVE_PRICE_SOURCE } from "./priceSourceId";
 import { attestedNarutoCarddassFinishes } from "./faces";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 
 export { NARUTO_INDICATIVE_PRICE_SOURCE } from "./priceSourceId";
 
@@ -331,18 +332,6 @@ export function narutoIndicativeQuoteForPrint(input: {
   return null;
 }
 
-/**
- * Côtes Collection Naruto (YT 7r7) → offres prix `estimated` pour checklist /
- * étagères / fiche. Corpus sans marché live fiable : ces Estimations sont la
- * référence Placarr pour les tirages Carddass FR concernés.
- */
-
-function printKeyFromCtx(ctx: BarcodePriceRefreshContext): string | null {
-  const direct = ctx.printKey?.trim();
-  if (direct) return direct;
-  return ctx.externalIds?.printKey?.trim() || null;
-}
-
 export function narutoIndicativeQuoteForPrintKey(
   printKey: string,
 ): NarutoIndicativeQuote | null {
@@ -362,7 +351,7 @@ export async function refreshNarutoIndicativePriceOffers(
   ctx: BarcodePriceRefreshContext,
 ): Promise<PriceOfferInput[]> {
   if (ctx.shelfType !== "tcg") return [];
-  const printKey = printKeyFromCtx(ctx);
+  const printKey = printKeyFromPriceContext(ctx);
   if (!printKey) return [];
   const quote = narutoIndicativeQuoteForPrintKey(printKey);
   if (!quote) return [];

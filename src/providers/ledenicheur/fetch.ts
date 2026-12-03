@@ -21,6 +21,7 @@ import {
   type LeDenicheurSearchEvidenceHit,
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
+import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
 export type { LeDenicheurPrices } from "@/core/identify/lookup/providerTypes";
 
@@ -136,10 +137,6 @@ type LeDenicheurSearchEnvelope = {
   newSearch?: { results?: { products?: { nodes?: unknown[] } } };
 };
 
-function cleanQuery(value: string) {
-  return value.replace(/\s+/g, " ").trim();
-}
-
 function normalizeForMatch(value: string) {
   return foldDiacritics(value).toLowerCase();
 }
@@ -224,22 +221,6 @@ function isProbablyRelevant(
   }
 
   return true;
-}
-
-function uniqueQueries(queryOrQueries: string | string[]) {
-  const queries = Array.isArray(queryOrQueries)
-    ? queryOrQueries
-    : [queryOrQueries];
-  const seen = new Set<string>();
-  return queries
-    .map(cleanQuery)
-    .filter((query) => {
-      const key = query.toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 5);
 }
 
 function priceToCents(value: unknown): number | null {
@@ -715,7 +696,7 @@ export async function fetchPricesFromLeDenicheur(
   queryOrQueries: string | string[],
   options?: LeDenicheurFetchOptions,
 ): Promise<LeDenicheurPrices | null> {
-  const queries = uniqueQueries(queryOrQueries);
+  const queries = uniqueSearchQueries(queryOrQueries, 5);
   if (queries.length === 0) return null;
 
   for (const query of queries) {

@@ -27,6 +27,7 @@ import {
 } from "./durableEvidence";
 import { htmlToParagraphs as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
 const ALGOLIA_APP_ID = "MQTBESKZQM";
 const ALGOLIA_SEARCH_KEY = "b8aee761e824091520134191a14d5adc";
@@ -74,22 +75,6 @@ export interface ChocoBonPlanPrices {
 
 function cleanQuery(value: string) {
   return value.replace(/\s+/g, " ").trim();
-}
-
-function uniqueQueries(queryOrQueries: string | string[], limit = 8) {
-  const queries = Array.isArray(queryOrQueries)
-    ? queryOrQueries
-    : [queryOrQueries];
-  const seen = new Set<string>();
-  return queries
-    .map(cleanQuery)
-    .filter((query) => {
-      const key = query.toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, limit);
 }
 
 function euroToCents(value: string): number | null {
@@ -401,7 +386,7 @@ function buildChocoBonPlanAlignmentNames(
   queries: string[],
   expectedNames: string[],
 ): string[] {
-  const names = uniqueQueries([...queries, ...expectedNames]);
+  const names = uniqueSearchQueries([...queries, ...expectedNames], 8);
   const expanded: string[] = [];
   for (const name of names) {
     expanded.push(name);
@@ -411,7 +396,7 @@ function buildChocoBonPlanAlignmentNames(
     const base = extractBaseTitleVariant(name);
     if (base) expanded.push(base);
   }
-  return uniqueQueries(expanded);
+  return uniqueSearchQueries(expanded, 8);
 }
 
 function chocoBonPlanAbbreviatedListingMatch(
@@ -813,27 +798,30 @@ export async function fetchFromChocoBonPlan(
   expectedNames: string[] = [],
   options?: { platform?: string | null; shelfName?: string | null },
 ): Promise<ChocoBonPlanProduct | null> {
-  const baseQueries = uniqueQueries(queryOrQueries);
+  const baseQueries = uniqueSearchQueries(queryOrQueries, 8);
   const platform = resolveGameMetadataPlatform(
     options?.platform,
     options?.shelfName,
     "games",
   );
   const expandedQueries = orderChocoBonPlanSearchQueries(
-    uniqueQueries([
-      ...baseQueries,
-      ...baseQueries.flatMap((query) => {
-        const variants = [query];
-        const base = extractBaseTitleVariant(query);
-        if (base) variants.push(base);
-        if (platform) {
-          variants.push(`${query} ${platform}`);
-          if (base) variants.push(`${base} ${platform}`);
-          variants.push(`${base || query} sur ${platform.toUpperCase()}`);
-        }
-        return variants;
-      }),
-    ]),
+    uniqueSearchQueries(
+      [
+        ...baseQueries,
+        ...baseQueries.flatMap((query) => {
+          const variants = [query];
+          const base = extractBaseTitleVariant(query);
+          if (base) variants.push(base);
+          if (platform) {
+            variants.push(`${query} ${platform}`);
+            if (base) variants.push(`${base} ${platform}`);
+            variants.push(`${base || query} sur ${platform.toUpperCase()}`);
+          }
+          return variants;
+        }),
+      ],
+      8,
+    ),
     platform,
   );
   if (expandedQueries.length === 0) return null;
@@ -893,7 +881,7 @@ export async function fetchPricesFromChocoBonPlan(
   queryOrQueries: string | string[],
   options?: { platform?: string | null; shelfName?: string | null },
 ): Promise<ChocoBonPlanPrices | null> {
-  const queries = uniqueQueries(queryOrQueries);
+  const queries = uniqueSearchQueries(queryOrQueries, 8);
   if (queries.length === 0) return null;
 
   for (const query of queries) {

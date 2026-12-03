@@ -8,7 +8,7 @@ import {
 import { httpGet } from "@/lib/http/httpClient";
 import { isChallengePage } from "@/lib/http/challengeSolver";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { metaContent } from "@/providers/shared/jsonLdHtml";
+import { htmlAttribute, metaContent } from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { escapeRegExp } from "@/lib/text/regex";
 
@@ -109,16 +109,6 @@ const RATE_LIMIT_CIRCUIT_KEY = "mobygames:rate-limit";
 const MOBYGAMES_HEADERS = {
   Accept: "text/html,application/xhtml+xml",
 };
-
-function attributeValue(tag: string, name: string): string | undefined {
-  const match = tag.match(
-    new RegExp(
-      `\\b${escapeRegExp(name)}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
-      "i",
-    ),
-  );
-  return match?.[1] ?? match?.[2] ?? match?.[3];
-}
 
 function mobyGamesUrl(value: string, expectedGameId?: number): string | null {
   try {
@@ -320,10 +310,10 @@ export function parseMobyGamesSearchPage(html: string): MobyGamesGame[] {
     if (!title) continue;
 
     const idFromRow = Number(
-      attributeValue(rowAttributes, "data-track-target-id"),
+      htmlAttribute(rowAttributes, "data-track-target-id"),
     );
     const hrefs = [...rowHtml.matchAll(/<a\b([^>]*)>/gi)]
-      .map((anchor) => attributeValue(anchor[0], "href"))
+      .map((anchor) => htmlAttribute(anchor[0], "href"))
       .filter((href): href is string => Boolean(href));
     const gameUrl = hrefs
       .map((href) => mobyGamesUrl(href, idFromRow || undefined))
@@ -337,7 +327,7 @@ export function parseMobyGamesSearchPage(html: string): MobyGamesGame[] {
 
     const imageTag = rowHtml.match(/<img\b[^>]*>/i)?.[0];
     const image = imageTag
-      ? mobyGamesImageUrl(attributeValue(imageTag, "src"))
+      ? mobyGamesImageUrl(htmlAttribute(imageTag, "src"))
       : undefined;
 
     games.push({
@@ -541,7 +531,7 @@ export function parseMobyGamesCoverPage(html: string): MobyGamesCoverGroup[] {
     )) {
       const figureHtml = figure[1];
       const img = figureHtml.match(/<img\b[^>]*>/i)?.[0];
-      const imageSource = img ? attributeValue(img, "src") : undefined;
+      const imageSource = img ? htmlAttribute(img, "src") : undefined;
       const image = imageSource ? mobyGamesImageUrl(imageSource) : undefined;
       if (!image) continue;
 
@@ -549,7 +539,7 @@ export function parseMobyGamesCoverPage(html: string): MobyGamesCoverGroup[] {
         /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i,
       )?.[1];
       const dimension = (name: "width" | "height") =>
-        (img ? Number(attributeValue(img, name)) : 0) || undefined;
+        (img ? Number(htmlAttribute(img, name)) : 0) || undefined;
       covers.push({
         image,
         scan_of: scanOf ? stripHtml(scanOf) : undefined,
@@ -577,22 +567,22 @@ export function parseMobyGamesScreenshotsPage(html: string): MobyGamesImage[] {
   for (const figure of html.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi)) {
     const figureHtml = figure[1];
     const link = figureHtml.match(/<a\b[^>]*>/i)?.[0];
-    if (!link || !/\/screenshots\//i.test(attributeValue(link, "href") ?? "")) {
+    if (!link || !/\/screenshots\//i.test(htmlAttribute(link, "href") ?? "")) {
       continue;
     }
     const img = figureHtml.match(/<img\b[^>]*>/i)?.[0];
-    const imageSource = img ? attributeValue(img, "src") : undefined;
+    const imageSource = img ? htmlAttribute(img, "src") : undefined;
     const image = imageSource ? mobyGamesImageUrl(imageSource) : undefined;
     if (!image) continue;
 
     const caption = figureHtml.match(
       /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i,
     )?.[1];
-    const screenshotPath = attributeValue(link, "href")?.match(
+    const screenshotPath = htmlAttribute(link, "href")?.match(
       /\/screenshots\/([^/]+)\//i,
     )?.[1];
     const dimension = (name: "width" | "height") =>
-      (img ? Number(attributeValue(img, name)) : 0) || undefined;
+      (img ? Number(htmlAttribute(img, name)) : 0) || undefined;
     screenshots.push({
       image,
       caption: caption ? stripHtml(caption) : undefined,

@@ -14,7 +14,7 @@ import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 
 import { GG_STAGING_FOLDER } from "./ggArchiveHarvest";
 import type { GgArchiveLine } from "./parseNarutoCardGameGg";
-import { printKeyFromCtx } from "@/providers/naruto/shared/printKeyFromCtx";
+import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export const GG_ARCHIVE_PRICE_SOURCE = "narutocardgame.gg";
@@ -160,7 +160,7 @@ export function refreshGgArchivePriceOffers(input: {
 }): PriceOfferInput[] {
   const { ctx, packId, printGame, resolvePrintKey } = input;
   if (ctx.shelfType !== "tcg") return [];
-  const printKey = printKeyFromCtx(ctx);
+  const printKey = printKeyFromPriceContext(ctx);
   if (!printKey) return [];
   if (parsePrintKey(printKey)?.game !== printGame) return [];
 

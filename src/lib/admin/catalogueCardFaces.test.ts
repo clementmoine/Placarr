@@ -192,12 +192,13 @@ describe("attachCatalogueFaceFiles", () => {
 
 describe("attachCatalogueFaceFiles — dos de set", () => {
   it("liste les candidats de dos commun du set, le dos affiché en tête", () => {
-    dataRootWith([
+    const root = dataRootWith([
       "lorcana/cards/fr/1/back.tcdb.jpg",
       "lorcana/cards/fr/1/back.ja.webp",
       "lorcana/cards/1/back.webp",
       "lorcana/cards/fr/1/001/art.webp",
     ]);
+    writeFileSync(path.join(root, "lorcana/cards/fr/1/back.tcdb.jpg"), "tcdb");
     const [back] = attachCatalogueFaceFiles("lorcana", [
       row({
         printKey: "lorcana:__set-back-1__",
@@ -218,17 +219,43 @@ describe("attachCatalogueFaceFiles — dos de set", () => {
   });
 
   it("une tuile de dos partagée entre langues (—) cherche dans chaque dossier de langue", () => {
-    dataRootWith([
+    const root = dataRootWith([
       "lorcana/cards/1/back.webp",
       "lorcana/cards/fr/1/back.tcdb.jpg",
       "lorcana/cards/fr/1/001/art.webp",
     ]);
+    writeFileSync(path.join(root, "lorcana/cards/fr/1/back.tcdb.jpg"), "tcdb");
     const [back] = attachCatalogueFaceFiles("lorcana", [
       row({ printKey: "lorcana:__set-back-1__", kind: "set-back", lang: "—" }),
     ]);
     expect(
       back!.faceFiles?.map((f) => `${f.lang}:${f.file}:${f.shown}`),
     ).toEqual(["—:back.webp:true", "fr:back.tcdb.jpg:false"]);
+  });
+
+  it("une copie identique du dos servi (ancien emplacement) n'est pas un candidat", () => {
+    const root = dataRootWith([
+      "lorcana/cards/fr/1/back.webp",
+      "lorcana/cards/1/back.webp",
+      "lorcana/cards/fr/1/back.tcdb.jpg",
+    ]);
+    writeFileSync(path.join(root, "lorcana/cards/fr/1/back.tcdb.jpg"), "tcdb");
+    const [back] = attachCatalogueFaceFiles("lorcana", [
+      row({ printKey: "lorcana:__set-back-1__", kind: "set-back", lang: "—" }),
+    ]);
+    expect(back!.faceFiles?.map((f) => `${f.url}:${f.shown}`)).toEqual([
+      "/assets/lorcana/cards/fr/1/back.webp:true",
+      "/assets/lorcana/cards/fr/1/back.tcdb.jpg:false",
+    ]);
+    expect(back!.faceCount).toBe(2);
+  });
+
+  it("une copie identique seule n'ouvre pas de fenêtre", () => {
+    dataRootWith(["lorcana/cards/fr/1/back.webp", "lorcana/cards/1/back.webp"]);
+    const [back] = attachCatalogueFaceFiles("lorcana", [
+      row({ printKey: "lorcana:__set-back-1__", kind: "set-back", lang: "—" }),
+    ]);
+    expect(back!.faceFiles).toBeUndefined();
   });
 
   it("un dos de set sans autre candidat n'ouvre pas de fenêtre", () => {

@@ -42,6 +42,18 @@ export function sha256Hex(buf: Buffer): string {
   return createHash("sha256").update(buf).digest("hex");
 }
 
+/**
+ * Hash du verso commun quand une galerie reprend octet pour octet le même
+ * verso pour toutes ses cartes (au moins deux) : c'est le dos du set servi
+ * en image de remplacement, pas un dos propre à chaque carte. `null` dès que
+ * deux versos diffèrent — dans le doute, le verso reste propre à la carte.
+ */
+export function sharedStockBackHash(backs: readonly Buffer[]): string | null {
+  if (backs.length < 2) return null;
+  const hash = sha256Hex(backs[0]!);
+  return backs.every((bytes) => sha256Hex(bytes) === hash) ? hash : null;
+}
+
 export function readPackDefaultBackHash(cardsDir: string): string | null {
   for (const name of ["back.webp", "back.png", "back.jpg", "back.jpeg"]) {
     const p = path.join(cardsDir, name);

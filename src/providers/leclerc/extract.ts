@@ -214,7 +214,7 @@ export async function runLeclercOpPipeline(
       if (tcdbSync.ledger && tcdbSync.installed) {
         const tcdb = tcdbSync.installed;
         console.log(
-          `── ${label} — TCDB ${tcdbSync.ledger.items} carte(s) → rectos affichés ${tcdb.faces}, candidats gardés ${tcdb.kept}, versos ${tcdb.backs}, sans image ${tcdb.missingImages.length}, sans correspondance ${tcdb.unmatched.length}`,
+          `── ${label} — TCDB ${tcdbSync.ledger.items} carte(s) → rectos affichés ${tcdb.faces}, candidats gardés ${tcdb.kept}, versos ${tcdb.backs}, dos communs ${tcdb.stockBacks}, sans image ${tcdb.missingImages.length}, sans correspondance ${tcdb.unmatched.length}`,
         );
       }
 

@@ -336,6 +336,56 @@ export function resolveSetBackPath(
   return null;
 }
 
+const SET_BACK_FILE = /^back(?:\.([a-z0-9][a-z0-9-]*))?\.(webp|png|jpe?g)$/i;
+const LOCALE_BACK_SEGMENT = /^[a-z]{2}$/i;
+
+/**
+ * Tous les versos candidats d'un set sur disque — le dos servi par
+ * {@link resolveSetBackPath} et les dos communs posés par une source
+ * (`back.<source>.jpg`) — pour la langue demandée. Les dos d'une autre
+ * locale (`back.ja.webp` pour `fr`) n'en font pas partie.
+ */
+export function listSetBackCandidates(
+  pack: string,
+  set: string,
+  lang?: string | null,
+): string[] {
+  const trimmed = set.trim();
+  if (
+    !trimmed ||
+    trimmed.includes("..") ||
+    trimmed.includes("/") ||
+    trimmed.includes("\\")
+  ) {
+    return [];
+  }
+  const cards = packCardsDir(pack);
+  const code = lang?.trim().toLowerCase() ?? "";
+  const dirs = [
+    ...(code ? [path.join(cards, code, trimmed)] : []),
+    path.join(cards, trimmed),
+  ];
+  const out: string[] = [];
+  for (const dir of dirs) {
+    let names: string[];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const name of names.sort()) {
+      const m = SET_BACK_FILE.exec(name);
+      if (!m) continue;
+      const segment = m[1]?.toLowerCase();
+      if (segment && LOCALE_BACK_SEGMENT.test(segment) && segment !== code) {
+        continue;
+      }
+      out.push(path.join(dir, name));
+    }
+  }
+  return out;
+}
+
 const PACK_TIER_BACK_FILE = /^back\.([a-z0-9][a-z0-9-]*)\.(webp|png|jpe?g)$/i;
 
 /**

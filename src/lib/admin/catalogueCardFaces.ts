@@ -2,14 +2,15 @@
  * Inventaire des faces d'une carte du catalogue admin : tous les dumps
  * `art.<source>.*` (chaque hôte est gardé, l'affichage re-ranke), l'illustration
  * B (`art.*-b.*`) et les versos propres à la carte (`back.*` dans le dossier de
- * la carte). Les dos de pack / de set ne sont pas des faces de la carte.
+ * la carte). Les dos de pack / de set ne sont pas des faces de la carte ; la
+ * tuile « Dos · set » liste à part ses propres candidats de dos commun.
  *
  * Pack-agnostique : lit `cards/{lang}/{set}/{card}/` et l'arbre set-first
  * encore en place sur certains packs (`cards/{set}/{lang}/{card}/`). Le dossier
  * vient de l'identité de la tuile et de l'URL d'art qu'elle affiche (la face
  * peut vivre sous un autre set que `row.set`).
  */
-import { readdirSync } from "node:fs";
+import { readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -26,8 +27,13 @@ import {
   matchPrintsAssetRest,
   resolvePrintFace,
 } from "@/lib/media/resolvePrintFace";
-import { assetsCardUrl } from "@/lib/packAssetUrls";
-import { packCardsDir, splitAssetsPackPath } from "@/lib/packPaths";
+import { assetsCardUrl, assetsPackBase } from "@/lib/packAssetUrls";
+import {
+  listSetBackCandidates,
+  packCardsDir,
+  resolveSetBackPath,
+  splitAssetsPackPath,
+} from "@/lib/packPaths";
 import { isDirectory as isDir } from "@/lib/fs/dirs";
 
 const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/;
@@ -37,6 +43,7 @@ const ROLE_ORDER: Record<CatalogueFaceFileRole, number> = {
   face: 0,
   "face-b": 1,
   back: 2,
+  "common-back": 3,
 };
 
 type FaceRowInput = Pick<
@@ -316,6 +323,48 @@ export function listCatalogueCardFaceFiles(
   return listWithRoot(pack, row, rootLangs);
 }
 
+function realPath(file: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Candidats de dos commun d'une tuile « Dos · set », le dos servi en tête.
+ * `null` quand le set n'a qu'un seul verso : rien à comparer.
+ */
+function setBackCandidateFiles(
+  pack: CataloguePackId,
+  row: Pick<CatalogueCardRow, "set" | "lang">,
+): CatalogueFaceFile[] | null {
+  const corpus = catalogueCorpusPack(pack);
+  const lang = row.lang === "—" ? "" : row.lang.toLowerCase();
+  const files = listSetBackCandidates(corpus, row.set, lang);
+  if (files.length < 2) return null;
+  const served = resolveSetBackPath(corpus, row.set, lang || undefined);
+  const shownPath = served ? realPath(served) : null;
+  const cards = packCardsDir(corpus);
+  return files
+    .map((filePath): CatalogueFaceFile => {
+      const file = path.basename(filePath);
+      const rel = path.relative(cards, filePath).split(path.sep);
+      return {
+        lang: lang || row.lang,
+        role: "common-back",
+        file,
+        source: file.split(".").length > 2 ? file.split(".")[1]! : "legacy",
+        url: `${assetsPackBase(corpus)}/cards/${rel.map(encodeURIComponent).join("/")}`,
+        shown: realPath(filePath) === shownPath,
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(b.shown) - Number(a.shown) || a.file.localeCompare(b.file),
+    );
+}
+
 /** Admin grid page: attach face inventory + counts to each face tile. */
 export function attachCatalogueFaceFiles(
   pack: CataloguePackId,
@@ -323,7 +372,19 @@ export function attachCatalogueFaceFiles(
 ): CatalogueCardRow[] {
   const rootLangs = langDirsUnder(packCardsDir(catalogueCorpusPack(pack)));
   return rows.map((row) => {
-    if (row.kind === "pack-back" || row.kind === "set-back") return row;
+    if (row.kind === "set-back") {
+      const faceFiles = setBackCandidateFiles(pack, row);
+      return faceFiles
+        ? {
+            ...row,
+            faceFiles,
+            faceCount: faceFiles.length,
+            faceCountAllLangs: faceFiles.length,
+            specificBackCount: 0,
+          }
+        : row;
+    }
+    if (row.kind === "pack-back") return row;
     const faceFiles = listWithRoot(pack, row, rootLangs);
     const tileLang = row.lang.toLowerCase();
     const owned = faceFiles.filter((f) => !f.borrowedFrom);

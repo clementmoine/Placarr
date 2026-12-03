@@ -174,6 +174,41 @@ describe("createLocalPrintsIndex", () => {
     expect(index.lookupRow("naruto:sd-0001")?.art).toBe("art.inkworks.jpg");
   });
 
+  it("clearBacks retire un verso seulement s'il pointe encore sur ce fichier", () => {
+    tmpDataRoot();
+    const index = createLocalPrintsIndex("naruto/ninja-ranks");
+    index.writePrints(
+      ["0301", "0302"].map((number) => ({
+        printKey: `naruto:sd-${number}`,
+        setCode: "sd",
+        number,
+        cardType: "sd",
+        titles: [{ lang: "fr", fullName: number }],
+      })),
+    );
+    index.writeAssets([
+      {
+        printKey: "naruto:sd-0301",
+        lang: "fr",
+        art: "art.jpg",
+        back: "back.tcdb.jpg",
+      },
+      { printKey: "naruto:sd-0302", lang: "fr", back: "back.scan.jpg" },
+    ]);
+    expect(
+      index.clearBacks([
+        { printKey: "naruto:sd-0301", lang: "fr", back: "back.tcdb.jpg" },
+        { printKey: "naruto:sd-0302", lang: "fr", back: "back.tcdb.jpg" },
+      ]),
+    ).toEqual({ cleared: 1 });
+    const first = index.lookupRow("naruto:sd-0301", { language: "fr" });
+    expect(first?.back).toBeNull();
+    expect(first?.art).toBe("art.jpg");
+    expect(index.lookupRow("naruto:sd-0302", { language: "fr" })?.back).toBe(
+      "back.scan.jpg",
+    );
+  });
+
   it("drops gallery / list hub sourceUrls at write (keeps deep fiches)", () => {
     tmpDataRoot();
     const index = createLocalPrintsIndex("naruto/ninja-ranks");

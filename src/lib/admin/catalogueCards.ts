@@ -159,7 +159,11 @@ export type CatalogueCardRow = {
   specificBackCount?: number;
 };
 
-export type CatalogueFaceFileRole = "face" | "face-b" | "back";
+/**
+ * `back` = verso propre à la carte ; `common-back` = candidat de dos commun
+ * d'un set (tuile « Dos · set »).
+ */
+export type CatalogueFaceFileRole = "face" | "face-b" | "back" | "common-back";
 
 /** One image of a print on disk (or the remote face when nothing is local). */
 export type CatalogueFaceFile = {

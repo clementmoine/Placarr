@@ -19,6 +19,7 @@ import type {
 
 function roleLabel(role: CatalogueFaceFileRole, fr: boolean): string {
   if (role === "back") return fr ? "Dos spécifique" : "Specific back";
+  if (role === "common-back") return fr ? "Dos commun" : "Common back";
   if (role === "face-b") return fr ? "Illustration B" : "Illustration B";
   return fr ? "Recto" : "Front";
 }
@@ -27,12 +28,18 @@ function roleLabel(role: CatalogueFaceFileRole, fr: boolean): string {
 export function catalogueFaceBadgeLabel(
   card: Pick<
     CatalogueCardRow,
-    "faceCount" | "faceCountAllLangs" | "specificBackCount"
+    "faceCount" | "faceCountAllLangs" | "specificBackCount" | "kind"
   >,
   fr: boolean,
 ): { short: string; title: string } | null {
   if (card.faceCount == null) return null;
   const tile = card.faceCount;
+  if (card.kind === "set-back") {
+    return {
+      short: String(tile),
+      title: fr ? `${tile} dos candidats` : `${tile} candidate backs`,
+    };
+  }
   const all = card.faceCountAllLangs ?? tile;
   const backs = card.specificBackCount ?? 0;
   const other = all - tile;

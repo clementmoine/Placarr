@@ -57,6 +57,28 @@ describe("bundleTitlePartsMatchCatalogTitle", () => {
     ).toBe(true);
   });
 
+  it("« & » du titre lui-même (Mario & Sonic) : chaque partie doit être là en entier", () => {
+    const winter = "Mario & Sonic aux Jeux Olympiques D’Hiver";
+    expect(
+      bundleTitlePartsMatchCatalogTitle(
+        winter,
+        "Mario & Sonic Aux Jeux Olympiques",
+      ),
+    ).toBe(false);
+    expect(
+      bundleTitlePartsMatchCatalogTitle(
+        winter,
+        "Mario and Sonic at the Olympic Games",
+      ),
+    ).toBe(false);
+    expect(
+      bundleTitlePartsMatchCatalogTitle(
+        winter,
+        "Mario & Sonic aux Jeux Olympiques d'Hiver - DS",
+      ),
+    ).toBe(true);
+  });
+
   it("accepts slash bundles with roman sequel numbers in catalog titles", () => {
     expect(
       bundleTitlePartsMatchCatalogTitle(

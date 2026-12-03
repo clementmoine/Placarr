@@ -3,6 +3,7 @@ import { distinctiveTitleTokens as distinctiveTokens } from "@/core/enrich/title
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
 import { shelfAlreadyInTitle } from "@/core/enrich/titles/shelfQualifiedTitle";
 import { titleTokenPresentInSet } from "@/core/enrich/titles/tokenEquivalents";
+import { searchableText } from "@/lib/text/fold";
 
 /** Splits user bundle labels on +, &, "and", or /. */
 const BUNDLE_PART_SEPARATOR = /\s*(?:\+|&|\band\b)\s*|\s*\/\s*/i;
@@ -66,9 +67,43 @@ export function bundleTitlePartsMatchCatalogTitle(
   const parts = splitBundleTitle(requestedName);
   if (parts.length < 2) return false;
 
+  const requestJunctions = bundleJunctions(parts);
   return candidates.some((candidate) => {
     const titleTokenSet = catalogMatchTokens(candidate);
-    return parts.every((part) => bundlePartMatchesCatalog(part, titleTokenSet));
+    // Même jonction des deux côtés (« Mario & Sonic », « Mario and Sonic ») :
+    // le séparateur appartient au titre, ce n'est pas un lot. Chaque partie
+    // doit alors être là en entier — sinon « … d'Hiver » prendrait le jeu
+    // d'été dont il ne manque qu'un mot.
+    const sharedJunction = [
+      ...bundleJunctions(splitBundleTitle(candidate)),
+    ].some((junction) => requestJunctions.has(junction));
+    return parts.every((part) =>
+      sharedJunction
+        ? bundlePartFullyInCatalog(part, titleTokenSet)
+        : bundlePartMatchesCatalog(part, titleTokenSet),
+    );
+  });
+}
+
+/** « dernier mot | premier mot » autour de chaque séparateur. */
+function bundleJunctions(parts: string[]): Set<string> {
+  const junctions = new Set<string>();
+  for (let index = 0; index + 1 < parts.length; index++) {
+    const left = searchableText(parts[index]!).split(" ").at(-1);
+    const right = searchableText(parts[index + 1]!).split(" ")[0];
+    if (left && right) junctions.add(`${left}|${right}`);
+  }
+  return junctions;
+}
+
+function bundlePartFullyInCatalog(
+  part: string,
+  titleTokenSet: Set<string>,
+): boolean {
+  return distinctiveTokens(part).every((token) => {
+    if (titleTokenPresentInSet(token, titleTokenSet)) return true;
+    const roman = parseRomanToken(token);
+    return roman != null && titleTokenSet.has(String(roman));
   });
 }
 

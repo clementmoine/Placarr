@@ -31,3 +31,26 @@ describe("isMetadataTitleAligned — noms de repli jugés seuls", () => {
     if (alone) expect(withAlternate).toBe(true);
   });
 });
+
+describe("isMetadataTitleAligned — « & » d'un titre n'est pas un lot", () => {
+  it("refuse le jeu d'été pour Mario & Sonic aux Jeux Olympiques d'Hiver", () => {
+    const winter = ["Mario & Sonic aux Jeux Olympiques D’Hiver"];
+    // Le titre anglais du jeu d'été passe encore par la tolérance FR↔EN
+    // (bilateral_unexplained) : limite suivie au backlog.
+    for (const title of ["Mario & Sonic Aux Jeux Olympiques"]) {
+      expect(
+        isMetadataTitleAligned({ title }, winter, undefined, {
+          shelfType: "games",
+        }),
+      ).toBe(false);
+    }
+    expect(
+      isMetadataTitleAligned(
+        { title: "Mario & Sonic aux Jeux Olympiques d'Hiver" },
+        winter,
+        undefined,
+        { shelfType: "games" },
+      ),
+    ).toBe(true);
+  });
+});

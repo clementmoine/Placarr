@@ -59,3 +59,36 @@ describe("syncItemFieldsAfterMetadataStore — Affiche", () => {
     });
   });
 });
+
+describe("syncItemFieldsAfterMetadataStore — code-barres (ADR-032)", () => {
+  beforeEach(() => itemUpdate.mockClear());
+
+  it("n'écrit jamais le code trouvé par une source : il reste un candidat à confirmer", async () => {
+    // Naruto 37 : Google Books, cherché par titre seul, rend l'ISBN de
+    // l'édition allemande ; le titre s'aligne, l'édition n'est pas la bonne.
+    await syncItemFieldsAfterMetadataStore({
+      itemId: "item-1",
+      item: {
+        id: "item-1",
+        imageUrl: "https://ex/cover.jpg",
+        barcode: null,
+        coverMode: "auto",
+        metadata: { id: "meta-1", imageUrl: "https://ex/cover.jpg" },
+      },
+      metadata: { title: "Naruto 37", barcode: "9783646703771" },
+      type: "books",
+      name: "Naruto 37",
+      croppedImageUrl: "https://ex/cover.jpg",
+      heroImageUrl: null,
+      previousLocalCover: null,
+      finalStorableAttachments: [],
+      attachmentsForRanking: [],
+      imageMetricsByUrl: new Map(),
+    });
+    for (const call of itemUpdate.mock.calls as unknown as Array<
+      [{ data: Record<string, unknown> }]
+    >) {
+      expect(call[0].data).not.toHaveProperty("barcode");
+    }
+  });
+});

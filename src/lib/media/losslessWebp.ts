@@ -1,14 +1,7 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
-import path from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 
 import sharp from "sharp";
+import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 
 const UPLOAD_WEBP_QUALITY = 88;
 const LOSSLESS_WEBP_EFFORT = 6;
@@ -47,19 +40,7 @@ export function writeBufferIfChanged(dest: string, data: Buffer): boolean {
       /* rewrite on read failure */
     }
   }
-  mkdirSync(path.dirname(dest), { recursive: true });
-  const tmp = `${dest}.tmp`;
-  try {
-    writeFileSync(tmp, data);
-    renameSync(tmp, dest);
-  } catch (err) {
-    try {
-      unlinkSync(tmp);
-    } catch {
-      /* ignore */
-    }
-    throw err;
-  }
+  writeFileAtomic(dest, data);
   return true;
 }
 

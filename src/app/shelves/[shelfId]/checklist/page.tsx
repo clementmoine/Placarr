@@ -69,6 +69,7 @@ import {
 import styles from "./checklist.module.css";
 import { Advice as AdvicePanel, type SetAdvice } from "./AdvicePanel";
 import { ChecklistHoverThumb } from "./ChecklistHoverThumb";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 type ChecklistCardPresence = "owned" | "away" | "virtual" | "past" | "missing";
 
@@ -159,11 +160,7 @@ type ChecklistResponse = {
 
 /** Les centimes ne s'affichent pas à l'utilisateur ; les euros, si. */
 function euros(cents: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  }).format(cents / 100);
+  return formatEuroCents(cents, "fr-FR", { trimRoundCents: true });
 }
 
 function CompletionBar({ value }: { value: number }) {

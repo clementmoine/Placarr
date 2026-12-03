@@ -20,6 +20,7 @@ import {
   ChecklistHoverThumb,
   type ChecklistArtOrientation,
 } from "./ChecklistHoverThumb";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 type ChecklistPrint = {
   printKey: string;
@@ -64,19 +65,12 @@ const STACK_MAX = 3;
 const YIELD_PAGE = 6;
 
 function euros(cents: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-  }).format(cents / 100);
+  return formatEuroCents(cents, "fr-FR");
 }
 
 /** Cartes de synthèse : à l'euro près, les centimes sont dans la modale. */
 function eurosRounded(cents: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(Math.round(cents / 100));
+  return formatEuroCents(cents, "fr-FR", { wholeEuros: true });
 }
 
 function integer(value: number): string {

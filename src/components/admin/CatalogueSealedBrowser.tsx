@@ -16,6 +16,7 @@ import {
 import type { CatalogueSealedRow } from "@/lib/admin/catalogueProducts";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
 import { sealedKindLabel } from "@/providers/shared/sealedProducts/kinds";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 type CatalogueProductsResponse = {
   pack: CataloguePackId;
@@ -55,10 +56,7 @@ function formatSealedPriceCents(
   fr: boolean,
 ): string | null {
   if (cents == null || !(cents > 0)) return null;
-  return new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", {
-    style: "currency",
-    currency: "EUR",
-  }).format(cents / 100);
+  return formatEuroCents(cents, fr ? "fr-FR" : "en-GB");
 }
 
 function contentsCaption(

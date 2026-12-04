@@ -13,6 +13,9 @@ export type ProviderRuntimeStat = {
   coverWinCount: number;
   fieldContributeCount: number;
   latencyEmaMs: number;
+  /** Temps cumulé passé à attendre cette source (timeouts compris). */
+  totalMs: number;
+  timeoutCount: number;
 };
 
 type StatKey = string;
@@ -30,6 +33,8 @@ function emptyStat(): ProviderRuntimeStat {
     coverWinCount: 0,
     fieldContributeCount: 0,
     latencyEmaMs: 0,
+    totalMs: 0,
+    timeoutCount: 0,
   };
 }
 
@@ -54,6 +59,7 @@ export function getProviderRuntimeStat(
 
 export function resetProviderRuntimeStatsForTests(): void {
   statsByKey.clear();
+  resolvesSinceSummary = 0;
 }
 
 export function recordProviderResolve(input: {
@@ -61,15 +67,53 @@ export function recordProviderResolve(input: {
   mediaType?: MediaType | null;
   durationMs: number;
   hit: boolean;
+  timedOut?: boolean;
 }): void {
   const durationMs = Math.max(0, input.durationMs);
   const stat = getOrCreate(input.providerId, input.mediaType);
   stat.resolveCount += 1;
+  stat.totalMs += durationMs;
   if (input.hit) stat.hitCount += 1;
+  if (input.timedOut) stat.timeoutCount += 1;
   stat.latencyEmaMs =
     stat.resolveCount === 1
       ? durationMs
       : EMA_ALPHA * durationMs + (1 - EMA_ALPHA) * stat.latencyEmaMs;
+  maybeLogRuntimeSummary();
+}
+
+/**
+ * Où passe le temps d'enrichissement, source par source (type::source), la
+ * plus coûteuse d'abord : de quoi décider sur mesures, pas sur impressions.
+ */
+export function formatProviderRuntimeSummary(limit = 15): string {
+  return [...statsByKey.entries()]
+    .sort((a, b) => b[1].totalMs - a[1].totalMs)
+    .slice(0, limit)
+    .map(([key, stat]) => {
+      const hitRate = Math.round(
+        (100 * stat.hitCount) / Math.max(1, stat.resolveCount),
+      );
+      const avgSeconds = (
+        stat.totalMs /
+        Math.max(1, stat.resolveCount) /
+        1000
+      ).toFixed(1);
+      return `${key} n=${stat.resolveCount} hit=${hitRate}% avg=${avgSeconds}s timeouts=${stat.timeoutCount} total=${Math.round(stat.totalMs / 1000)}s`;
+    })
+    .join("\n");
+}
+
+const SUMMARY_EVERY_RESOLVES = 200;
+let resolvesSinceSummary = 0;
+
+function maybeLogRuntimeSummary(): void {
+  resolvesSinceSummary += 1;
+  if (resolvesSinceSummary < SUMMARY_EVERY_RESOLVES) return;
+  resolvesSinceSummary = 0;
+  console.info(
+    `[ProviderStats] temps cumulé par source\n${formatProviderRuntimeSummary()}`,
+  );
 }
 
 export function recordProviderContribution(input: {

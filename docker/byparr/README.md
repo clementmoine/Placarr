@@ -8,6 +8,11 @@
   are not blindly replayed.
 - `download` / `downloadUrls` — browser-fetch image bytes after challenge (Booknode CDN)
 - `sessions.*` — no-op (Byparr uses a fresh context per request)
+- Cookies d'un site gardés 20 min d'une requête à l'autre (cf_clearance,
+  Anubis…) : le navigateur neuf de la requête suivante ne repasse pas le
+  challenge (≈ 7,5 s → 3,6 s par page, mesuré le 2026-12-04). Un cookie
+  refusé ne coûte rien : le challenge est résolu comme avant. Générique, aucun
+  site nommé.
 
 ```bash
 docker compose up -d --build byparr

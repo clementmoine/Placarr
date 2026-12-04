@@ -9,6 +9,7 @@ vi.mock("@/core/enrich/media/imageBuffer", () => ({
 import {
   byparrConcurrency,
   flareSolverrDownloadImages,
+  resetFlareResponseMemoForTests,
   flareSolverrRequestGet,
   flareSolverrRequestPost,
 } from "./flareSolverr";
@@ -70,6 +71,75 @@ describe("flareSolverrRequestGet", () => {
     delete process.env.FLARESOLVERR_MAX_TIMEOUT_MS;
     delete process.env.FLARESOLVERR_MAX_QUEUE_WAIT_MS;
     delete process.env.BYPARR_CONCURRENCY;
+    resetFlareResponseMemoForTests();
+  });
+
+  // 2026-12-04 : 13 requêtes navigateur sur 81 répétaient une URL demandée
+  // quelques secondes plus tôt (passe métadonnées + passe prix d'un même job).
+  it("shares one browser page between identical GETs, in flight or recent", async () => {
+    mockedPost.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return {
+        data: { status: "ok", solution: { status: 200, response: "<html/>" } },
+      };
+    });
+
+    const [a, b] = await Promise.all([
+      flareSolverrRequestGet("https://example.com/same"),
+      flareSolverrRequestGet("https://example.com/same"),
+    ]);
+    const c = await flareSolverrRequestGet("https://example.com/same");
+    await flareSolverrRequestGet("https://example.com/other");
+
+    expect([a, b, c]).toEqual(["<html/>", "<html/>", "<html/>"]);
+    expect(mockedPost).toHaveBeenCalledTimes(2);
+  });
+
+  it("an abort for the first caller does not fail a shared waiter", async () => {
+    const first = new AbortController();
+    mockedPost
+      .mockImplementationOnce(async (_url, _body, config) => {
+        await new Promise((resolve, reject) => {
+          const signal = (config as { signal?: AbortSignal }).signal;
+          signal?.addEventListener("abort", () => {
+            const error = new Error("Aborted");
+            error.name = "AbortError";
+            reject(error);
+          });
+        });
+        return { data: {} };
+      })
+      .mockResolvedValueOnce({
+        data: { status: "ok", solution: { status: 200, response: "<ok/>" } },
+      });
+
+    const aborted = flareSolverrRequestGet("https://example.com/shared", {
+      signal: first.signal,
+    });
+    const waiter = flareSolverrRequestGet("https://example.com/shared");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    first.abort();
+
+    await expect(aborted).rejects.toThrow("Aborted");
+    expect(await waiter).toBe("<ok/>");
+  });
+
+  it("does not remember a failed page", async () => {
+    mockedPost
+      .mockResolvedValueOnce({
+        data: { status: "error", solution: { status: 500, response: "" } },
+      })
+      .mockResolvedValueOnce({
+        data: { status: "ok", solution: { status: 200, response: "<ok/>" } },
+      });
+
+    expect(
+      await flareSolverrRequestGet("https://example.com/flaky"),
+    ).toBeNull();
+    expect(await flareSolverrRequestGet("https://example.com/flaky")).toBe(
+      "<ok/>",
+    );
+    expect(mockedPost).toHaveBeenCalledTimes(2);
   });
 
   it("caps the solve timeout it asks Byparr for", async () => {

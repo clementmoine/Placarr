@@ -9,6 +9,7 @@ import {
   resolveMetadataProvidersInOrder,
   runQueuedMetadataProviderCall,
   STAGE_RESOLVE_CONCURRENCY_BACKGROUND,
+  wrapMetadataProviderAdapter,
 } from "@/core/enrich/providerQueue";
 import { resetProviderRuntimeStatsForTests } from "@/core/enrich/providerRuntimeStats";
 
@@ -207,6 +208,53 @@ describe("metadataProviderQueue", () => {
       const byProvider = await pending;
       expect(byProvider.get("slow")).toBeNull();
       expect(byProvider.get("fast")?.title).toBe("fast");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // 2026-12-04 : avec 6 jobs en parallèle, les appels d'une source en file
+  // unique expiraient sans avoir commencé (20 s d'attente) — l'objet perdait
+  // cette source sans qu'aucune requête soit partie.
+  it("does not count the wait for the provider's own queue against its soft timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      configureProviderQueue("serial-mock", { auth: { kind: "scrape" } });
+      const work = PROVIDER_RESOLVE_TIMEOUT_INTERACTIVE_MS * 0.6;
+      const adapter = wrapMetadataProviderAdapter({
+        id: "serial-mock",
+        resolve: async (ctx) => {
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, work);
+            ctx.signal?.addEventListener(
+              "abort",
+              () => {
+                clearTimeout(timer);
+                reject(new DOMException("Aborted", "AbortError"));
+              },
+              { once: true },
+            );
+          });
+          return { title: ctx.name };
+        },
+      });
+      const adapters = new Map([["serial-mock", adapter]]);
+
+      // Deux objets enrichis en même temps : le second attend son tour.
+      const first = resolveMetadataProvidersInOrder(
+        ["serial-mock"],
+        { name: "Premier", isBackground: false },
+        adapters,
+      );
+      const second = resolveMetadataProvidersInOrder(
+        ["serial-mock"],
+        { name: "Second", isBackground: false },
+        adapters,
+      );
+      await vi.advanceTimersByTimeAsync(work * 2 + 10);
+
+      expect((await first).get("serial-mock")?.title).toBe("Premier");
+      expect((await second).get("serial-mock")?.title).toBe("Second");
     } finally {
       vi.useRealTimers();
     }

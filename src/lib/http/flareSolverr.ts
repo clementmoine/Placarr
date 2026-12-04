@@ -270,9 +270,81 @@ export type FlareSolverrRequestPostOptions = {
   signal?: AbortSignal;
 };
 
+/**
+ * Une page navigateur coûte 4 à 8 s : un GET identique en vol est partagé et
+ * une page réussie resservie quelques minutes (passe métadonnées puis passe
+ * prix d'un même objet). Lecture seule, bornée en nombre ; un échec n'est
+ * jamais retenu.
+ */
+const FLARE_RESPONSE_MEMO_TTL_MS = 10 * 60 * 1000;
+const FLARE_RESPONSE_MEMO_MAX = 100;
+const flareResponseMemo = new Map<string, { at: number; html: string }>();
+const flareResponsesInFlight = new Map<string, Promise<string | null>>();
+
+export function resetFlareResponseMemoForTests(): void {
+  flareResponseMemo.clear();
+  flareResponsesInFlight.clear();
+}
+
+function flareResponseMemoKey(
+  url: string,
+  options: FlareSolverrRequestGetOptions,
+): string {
+  return [url, options.waitInSeconds ?? "", options.session ?? ""].join(
+    "\u0000",
+  );
+}
+
+function rememberFlareResponse(key: string, html: string): void {
+  flareResponseMemo.delete(key);
+  flareResponseMemo.set(key, { at: Date.now(), html });
+  while (flareResponseMemo.size > FLARE_RESPONSE_MEMO_MAX) {
+    const oldest = flareResponseMemo.keys().next().value;
+    if (oldest == null) break;
+    flareResponseMemo.delete(oldest);
+  }
+}
+
 export async function flareSolverrRequestGet(
   url: string,
   options: FlareSolverrRequestGetOptions = {},
+): Promise<string | null> {
+  const key = flareResponseMemoKey(url, options);
+  const remembered = flareResponseMemo.get(key);
+  if (remembered && Date.now() - remembered.at < FLARE_RESPONSE_MEMO_TTL_MS) {
+    return remembered.html;
+  }
+  const inFlight = flareResponsesInFlight.get(key);
+  if (inFlight) {
+    try {
+      return await inFlight;
+    } catch (error) {
+      // Annulée pour l'appelant qui l'a lancée, pas pour celui-ci.
+      if (
+        !isAbortError(error) ||
+        resolveRequestAbortSignal(options.signal)?.aborted
+      ) {
+        throw error;
+      }
+      return flareSolverrRequestGet(url, options);
+    }
+  }
+
+  const request = flareSolverrRequestGetUncached(url, options).then((html) => {
+    if (html != null) rememberFlareResponse(key, html);
+    return html;
+  });
+  flareResponsesInFlight.set(key, request);
+  try {
+    return await request;
+  } finally {
+    flareResponsesInFlight.delete(key);
+  }
+}
+
+async function flareSolverrRequestGetUncached(
+  url: string,
+  options: FlareSolverrRequestGetOptions,
 ): Promise<string | null> {
   const baseUrl = flareSolverrBaseUrl();
   if (!baseUrl) return null;

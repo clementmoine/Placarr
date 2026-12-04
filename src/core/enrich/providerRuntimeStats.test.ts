@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from "vitest";
 
 import {
+  formatProviderRuntimeSummary,
   getProviderRuntimeStat,
   orderProviderIdsForResolve,
   PROVIDER_STATS_COLD_START_SAMPLES,
@@ -34,6 +35,35 @@ describe("providerRuntimeStats", () => {
     expect(stat?.hitCount).toBe(1);
     expect(stat?.latencyEmaMs).toBeGreaterThan(100);
     expect(stat?.latencyEmaMs).toBeLessThan(300);
+  });
+
+  it("résume où passe le temps : total, réussite, timeouts, par type", () => {
+    for (const durationMs of [20_000, 20_000]) {
+      recordProviderResolve({
+        providerId: "slow-mock",
+        mediaType: "games",
+        durationMs,
+        hit: false,
+        timedOut: true,
+      });
+    }
+    recordProviderResolve({
+      providerId: "fast-mock",
+      mediaType: "games",
+      durationMs: 500,
+      hit: true,
+    });
+
+    const stat = getProviderRuntimeStat("slow-mock", "games");
+    expect(stat?.timeoutCount).toBe(2);
+    expect(stat?.totalMs).toBe(40_000);
+    const lines = formatProviderRuntimeSummary(5).split("\n");
+    expect(lines[0]).toBe(
+      "games::slow-mock n=2 hit=0% avg=20.0s timeouts=2 total=40s",
+    );
+    expect(lines[1]).toBe(
+      "games::fast-mock n=1 hit=100% avg=0.5s timeouts=0 total=1s",
+    );
   });
 
   it("orders slow rarely-used providers after fast useful ones once warmed", () => {

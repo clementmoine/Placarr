@@ -19,11 +19,11 @@ vi.mock("./durableEvidence", () => ({
 import axios from "axios";
 
 import {
-  CHIPWELD_CONFIG,
   MONSIEURDE_CONFIG,
   NETGAMESRETRO_CONFIG,
   TOKYOGAMESTORY_CONFIG,
 } from "./configs";
+import type { PrestashopRetailerConfig } from "./types";
 import {
   parsePrestashopGallery,
   PrestashopAccessDeniedError,
@@ -31,6 +31,21 @@ import {
   searchPrestashopHits,
   searchPrestashopProduct,
 } from "./fetch";
+
+/**
+ * Boutique à recherche IQIT, d'après les captures réelles de ChipWeld (retirée
+ * du registre le 2026-12-04 : hébergement suspendu). Garde la stratégie
+ * `iqit` couverte.
+ */
+const IQIT_SHOP_CONFIG: PrestashopRetailerConfig = {
+  id: "chipweld",
+  label: "ChipWeld",
+  baseUrl: "https://www.chipweld.fr",
+  searchPath: "/recherche",
+  searchParam: "search_query",
+  searchStrategy: "iqit",
+  types: ["games"],
+};
 
 const mockedGet = vi.mocked(axios.get);
 
@@ -136,7 +151,7 @@ describe("searchPrestashopProduct", () => {
       });
 
     const product = await searchPrestashopProduct(
-      CHIPWELD_CONFIG,
+      IQIT_SHOP_CONFIG,
       "",
       "5016488132497",
     );
@@ -191,7 +206,7 @@ describe("searchPrestashopProduct", () => {
 
     // Barcode-only: preserve miniature order; stop after the matching fiche.
     const product = await searchPrestashopProduct(
-      CHIPWELD_CONFIG,
+      IQIT_SHOP_CONFIG,
       "",
       "5016488132497",
     );
@@ -211,7 +226,7 @@ describe("searchPrestashopProduct", () => {
     });
 
     await expect(
-      searchPrestashopProduct(CHIPWELD_CONFIG, "zelda"),
+      searchPrestashopProduct(IQIT_SHOP_CONFIG, "zelda"),
     ).resolves.toBeNull();
   });
 
@@ -297,7 +312,7 @@ describe("searchPrestashopProduct", () => {
     });
 
     await expect(
-      searchPrestashopProduct(CHIPWELD_CONFIG, "", "5016488132497"),
+      searchPrestashopProduct(IQIT_SHOP_CONFIG, "", "5016488132497"),
     ).rejects.toBeInstanceOf(PrestashopAccessDeniedError);
   });
 });

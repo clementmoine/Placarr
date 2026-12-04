@@ -76,7 +76,6 @@ describe("provider mapping probes", () => {
         "cardnexus",
         "cestlejeu",
         "chasseauxlivres",
-        "chipweld",
         "chocobonplan",
         "coverproject",
         "dbscg",

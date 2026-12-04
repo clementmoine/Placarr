@@ -139,7 +139,7 @@ describe("observationsFromProductEvidence", () => {
   it("émet titre catalogue pour un retailer de confiance", () => {
     const rows = observationsFromProductEvidence(
       evidence({
-        providerName: "ChipWeld",
+        providerName: "NetGamesRetro",
         isTrustedRetailer: true,
         coverUrl: "https://example.com/cover.jpg",
       }),
@@ -151,8 +151,8 @@ describe("observationsFromProductEvidence", () => {
       role: "catalog_title",
       value: "Test Game",
       provenance: {
-        providerId: "chipweld",
-        providerLabel: "ChipWeld",
+        providerId: "netgamesretro",
+        providerLabel: "NetGamesRetro",
         sourceDocumentRole: "catalog_product",
       },
     });

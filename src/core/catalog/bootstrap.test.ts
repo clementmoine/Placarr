@@ -29,13 +29,12 @@ describe("createMetadataAdapters", () => {
   });
 
   it("reads metadata traits from module self-declaration (PrestaShop configs + modules)", () => {
-    const chipweld = PROVIDERS.find((p) => p.id === "chipweld");
     const netgamesretro = PROVIDERS.find((p) => p.id === "netgamesretro");
     const chocobonplan = PROVIDERS.find((p) => p.id === "chocobonplan");
     const chasseauxlivres = PROVIDERS.find((p) => p.id === "chasseauxlivres");
 
-    expect(chipweld?.isSecondary).toBe(true);
-    expect(chipweld?.isRealBoxCover).toBe(true);
+    expect(netgamesretro?.isSecondary).toBe(true);
+    expect(netgamesretro?.isRealBoxCover).toBe(true);
     expect(netgamesretro?.strictShelfPlatformCover).toBe(true);
     expect(netgamesretro?.retailCatalogImageTitles).toBe(true);
     expect(chocobonplan?.bookGallerySource).toBe(true);

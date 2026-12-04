@@ -105,6 +105,7 @@ describe("provider mapping probes", () => {
         "gibert",
         "hdjv",
         "icollect",
+        "iidb",
         "izneo",
         "jikan",
         "latelierdesjeux",

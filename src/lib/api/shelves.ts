@@ -2,6 +2,7 @@ import axios from "axios";
 
 import type { Prisma, Shelf } from "@/generated/prisma/browser";
 import type { ShelfWithItemCount, ShelfWithItems } from "@/types/shelves";
+import type { PlatformArtSuggestion } from "@/types/providerModule";
 
 export const getShelves = (
   search?: string | null,
@@ -65,4 +66,23 @@ export const deleteShelf = (id: Shelf["id"]): Promise<void> => {
   url.searchParams.set("id", id.toString());
 
   return axios.delete(url.toString()).then(() => {});
+};
+
+export type ShelfPlatformArtResponse = {
+  platformKey: string | null;
+  suggestions: PlatformArtSuggestion[];
+};
+
+/** Logos proposés pour une étagère, d'après la plateforme que son nom désigne. */
+export const getShelfPlatformArt = (
+  name: string,
+  type: string,
+  signal?: AbortSignal,
+): Promise<ShelfPlatformArtResponse> => {
+  const url = new URL("/api/shelves/platform-art", window.location.origin);
+  url.searchParams.set("name", name);
+  url.searchParams.set("type", type);
+  return axios
+    .get(url.toString(), { signal })
+    .then((response) => response.data);
 };

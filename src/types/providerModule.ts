@@ -721,6 +721,30 @@ export interface ProviderCatalogHooks {
   ) => CorpusPromoteApplyResult | Promise<CorpusPromoteApplyResult>;
 }
 
+/** Image d'une plateforme proposée comme logo d'étagère. */
+export type PlatformArtSuggestion = {
+  /** Image pleine résolution. */
+  url: string;
+  /** Vignette légère pour la grille de choix, si la source en sert une. */
+  previewUrl?: string | null;
+  /** Logo (mot-symbole, souvent large) ou icône (carrée). */
+  kind: "logo" | "icon";
+  width?: number | null;
+  height?: number | null;
+  /** Étiquettes factuelles de la source (`transparent`, `dark_mode`…). */
+  tags: readonly string[];
+  provider: string;
+  providerLabel: string;
+  /** Page publique où l'image est listée (provenance ouvrable). */
+  sourceUrl: string;
+  /** Qui a déposé l'image, et l'origine qu'il en déclare. */
+  author?: string | null;
+  credits?: string | null;
+  originUrl?: string | null;
+  /** Date de dépôt de l'image chez la source (ISO). */
+  observedAt?: string | null;
+};
+
 export interface ProviderModule {
   info: ProviderInfo;
   /**
@@ -884,6 +908,15 @@ export interface ProviderModule {
     type: string,
     language?: string | null,
   ) => PrintSetOption[] | Promise<PrintSetOption[]>;
+  /**
+   * Logos et icônes d'une plateforme de jeu, pour habiller l'étagère qui la
+   * range. Le cœur ne sait pas qui en sert : il demande à chaque provider qui
+   * déclare ce hook. Liste vide quand la source ne connaît pas la plateforme.
+   */
+  suggestPlatformArt?: (input: {
+    platformKey: string;
+    signal?: AbortSignal;
+  }) => Promise<PlatformArtSuggestion[]>;
   createMetadataAdapter?: (
     deps?: Record<string, unknown>,
   ) => MetadataProviderAdapter | null;

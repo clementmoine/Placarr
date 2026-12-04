@@ -237,6 +237,11 @@
     "addLogo": "Add logo",
     "dropLogo": "Drop logo here",
     "removeLogo": "Remove logo",
+    "platformArtTitle": "Suggested logos",
+    "platformArtLoading": "Looking for logos…",
+    "platformArtCredit": "{source} · uploaded by {author}",
+    "platformArtPick": "Use this logo",
+    "platformArtFailed": "Could not fetch this logo",
     "cardFormat": "Card shape",
     "cardFormats": {
       "default": "Default ({type})",

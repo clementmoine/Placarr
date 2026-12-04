@@ -8,6 +8,7 @@ import {
   detectKnownVideoGamePlatformName,
   detectScreenScraperSystemId,
   detectVideoGamePlatformKey,
+  isVideoGamePlatformName,
   getCoverProjectPlatformSpecs,
   getPlatformKeyByScreenScraperSystemId,
   getScreenScraperSystemId,
@@ -148,5 +149,29 @@ describe("videoGamePlatforms", () => {
     expect(resolveLaunchBoxPlatformNames("Nintendo Switch 2")).toEqual([
       "Nintendo Switch 2",
     ]);
+  });
+});
+
+describe("isVideoGamePlatformName", () => {
+  it("reconnaît le nom entier d'une plateforme (libellé, alias, LaunchBox)", () => {
+    expect(isVideoGamePlatformName("ps1", "PlayStation")).toBe(true);
+    expect(
+      isVideoGamePlatformName("snes", "Super Nintendo Entertainment System"),
+    ).toBe(true);
+    expect(isVideoGamePlatformName("megadrive", "Sega Mega Drive")).toBe(true);
+    expect(isVideoGamePlatformName("switch", "nintendo switch")).toBe(true);
+  });
+
+  it("refuse un nom qui ne fait que contenir la plateforme", () => {
+    expect(isVideoGamePlatformName("ps1", "PlayStation Mobile")).toBe(false);
+    expect(isVideoGamePlatformName("neogeo", "Neo Geo Pocket Color")).toBe(
+      false,
+    );
+    expect(isVideoGamePlatformName("pc", "PC-98")).toBe(false);
+    expect(isVideoGamePlatformName("gb", "Nintendo Super Game Boy")).toBe(
+      false,
+    );
+    expect(isVideoGamePlatformName("unknown", "PlayStation")).toBe(false);
+    expect(isVideoGamePlatformName("ps1", "")).toBe(false);
   });
 });

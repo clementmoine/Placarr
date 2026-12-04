@@ -34,6 +34,7 @@ const CAPABILITIES: Capability[] = [
   "players",
   "pageCount",
   "tracksCount",
+  "platformArt",
 ];
 
 /**

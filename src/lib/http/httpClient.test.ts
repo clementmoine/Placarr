@@ -206,6 +206,56 @@ describe("httpGet", () => {
     expect(config.headers["User-Agent"]).toBeUndefined();
   });
 
+  it("donne à une page demandée en navigateur les en-têtes Sec-Fetch d'une navigation", async () => {
+    mockedGet.mockResolvedValue(response("<html>"));
+
+    await httpGet("https://example.test/a", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh) Chrome/131.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+      },
+    });
+
+    const config = mockedGet.mock.calls[0]?.[1] as {
+      headers: Record<string, string>;
+    };
+    expect(config.headers).toMatchObject({
+      "Sec-Fetch-Mode": "navigate",
+      "Sec-Fetch-Dest": "document",
+      "Sec-Fetch-Site": "none",
+      "Sec-Fetch-User": "?1",
+    });
+  });
+
+  it("n'ajoute pas Sec-Fetch à un appel d'API, au UA honnête ni par-dessus l'appelant", async () => {
+    mockedGet.mockResolvedValue(response("{}"));
+
+    await httpGet("https://example.test/api", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 Chrome/131.0",
+        Accept: "application/json",
+      },
+    });
+    await httpGet("https://example.test/page", {
+      headers: { Accept: "text/html" },
+    });
+    await httpGet("https://example.test/ajax", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 Chrome/131.0",
+        Accept: "text/html",
+        "sec-fetch-mode": "cors",
+      },
+    });
+
+    const headersOf = (index: number) =>
+      (mockedGet.mock.calls[index]?.[1] as { headers: Record<string, string> })
+        .headers;
+    expect(headersOf(0)["Sec-Fetch-Mode"]).toBeUndefined();
+    expect(headersOf(1)["Sec-Fetch-Mode"]).toBeUndefined();
+    expect(headersOf(2)["sec-fetch-mode"]).toBe("cors");
+    expect(headersOf(2)["Sec-Fetch-Mode"]).toBeUndefined();
+  });
+
   it("falls back to the challenge solver for a Turnstile page on HTTP 200", async () => {
     const fetchHtml = vi.fn().mockResolvedValue('{"ok":true}');
     vi.stubEnv("BYPARR_URL", "http://byparr.test");

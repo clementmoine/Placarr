@@ -474,18 +474,57 @@ function joinInFlight(
  * le garde.
  */
 function hasUserAgent(headers: unknown): boolean {
-  if (!headers || typeof headers !== "object") return false;
-  const maybeAxiosHeaders = headers as { has?: unknown };
-  if (typeof maybeAxiosHeaders.has === "function") {
-    return Boolean(
-      (maybeAxiosHeaders as { has: (name: string) => boolean }).has(
-        "User-Agent",
-      ),
-    );
+  return headerValue(headers, "User-Agent") !== undefined;
+}
+
+/** Valeur d'un en-tête, casse indifférente (objet plat ou `AxiosHeaders`). */
+function headerValue(headers: unknown, name: string): string | undefined {
+  if (!headers || typeof headers !== "object") return undefined;
+  const maybeAxiosHeaders = headers as { get?: unknown; has?: unknown };
+  if (
+    typeof maybeAxiosHeaders.has === "function" &&
+    typeof maybeAxiosHeaders.get === "function"
+  ) {
+    const axiosHeaders = headers as {
+      has: (name: string) => boolean;
+      get: (name: string) => unknown;
+    };
+    return axiosHeaders.has(name)
+      ? String(axiosHeaders.get(name) ?? "")
+      : undefined;
   }
-  return Object.keys(headers as Record<string, unknown>).some(
-    (key) => key.toLowerCase() === "user-agent",
+  const lower = name.toLowerCase();
+  const entry = Object.entries(headers as Record<string, unknown>).find(
+    ([key]) => key.toLowerCase() === lower,
   );
+  return entry ? String(entry[1] ?? "") : undefined;
+}
+
+/**
+ * Une page demandée sous un UA de navigateur porte les en-têtes Sec-Fetch
+ * d'une navigation, comme un vrai navigateur : certains sites servent sinon
+ * une page vide en 200 (Okkazeo, 2026-12-04). Rien pour un appel d'API, pour
+ * l'UA honnête, ni par-dessus un Sec-Fetch posé par l'appelant.
+ */
+function withBrowserNavigationHeaders(
+  headers: AxiosRequestConfig["headers"],
+): AxiosRequestConfig["headers"] {
+  const userAgent = headerValue(headers, "User-Agent") ?? "";
+  const accept = headerValue(headers, "Accept") ?? "";
+  if (
+    !userAgent.startsWith("Mozilla/") ||
+    !/text\/html/i.test(accept) ||
+    headerValue(headers, "Sec-Fetch-Mode") !== undefined
+  ) {
+    return headers;
+  }
+  return {
+    ...plainHeaders(headers),
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+  };
 }
 
 /**
@@ -497,12 +536,18 @@ function hasUserAgent(headers: unknown): boolean {
 function withDefaultUserAgent(
   headers: AxiosRequestConfig["headers"],
 ): AxiosRequestConfig["headers"] {
-  if (hasUserAgent(headers)) return headers;
-  const base =
-    headers && typeof (headers as { toJSON?: unknown }).toJSON === "function"
-      ? (headers as { toJSON: () => Record<string, unknown> }).toJSON()
-      : { ...(headers as Record<string, unknown> | undefined) };
-  return { ...base, "User-Agent": HTTP_DEFAULT_USER_AGENT };
+  if (hasUserAgent(headers)) return withBrowserNavigationHeaders(headers);
+  return { ...plainHeaders(headers), "User-Agent": HTTP_DEFAULT_USER_AGENT };
+}
+
+/** Copie plate des en-têtes ; un `AxiosHeaders` est aplati via `toJSON`. */
+function plainHeaders(
+  headers: AxiosRequestConfig["headers"],
+): Record<string, unknown> {
+  return headers &&
+    typeof (headers as { toJSON?: unknown }).toJSON === "function"
+    ? (headers as { toJSON: () => Record<string, unknown> }).toJSON()
+    : { ...(headers as Record<string, unknown> | undefined) };
 }
 
 /**

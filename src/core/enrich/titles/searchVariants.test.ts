@@ -34,6 +34,34 @@ describe("buildCamelCaseTitleVariants", () => {
   });
 });
 
+describe("buildStructuralTitleSearchVariants — élision", () => {
+  it("n'élide « de » que devant une voyelle ou un h", () => {
+    const variants = buildStructuralTitleSearchVariants(
+      "Unlock! Le réveil de la momie",
+    );
+    expect(variants.some((v) => /d'la/i.test(v))).toBe(false);
+    expect(
+      buildStructuralTitleSearchVariants(
+        "Dossiers criminels Les fantômes de Brandonsbury",
+      ).some((v) => /d'Brandonsbury/.test(v)),
+    ).toBe(false);
+    expect(buildStructuralTitleSearchVariants("Le Retour de Arkham")).toContain(
+      "Le Retour d'Arkham",
+    );
+  });
+
+  it("forme « de l' » à partir de « du » devant une voyelle", () => {
+    const variants = buildStructuralTitleSearchVariants("La Chute du Empire");
+    expect(variants).toContain("La Chute de l'Empire");
+    expect(variants).not.toContain("La Chute d'Empire");
+    expect(
+      buildStructuralTitleSearchVariants("Le Retour du Roi").some((v) =>
+        /d'Roi/.test(v),
+      ),
+    ).toBe(false);
+  });
+});
+
 describe("buildStructuralTitleSearchVariants", () => {
   it("does not invent Legend of X from La Légende du X", () => {
     const variants = buildStructuralTitleSearchVariants("La Légende Du Dragon");

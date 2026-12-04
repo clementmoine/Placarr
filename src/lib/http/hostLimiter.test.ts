@@ -4,6 +4,7 @@ import {
   HOST_LIMITER_PROFILES,
   hostKeyOf,
   resetHostLimiterForTests,
+  runWithRequestPacing,
   waitForHostSlot,
 } from "./hostLimiter";
 
@@ -91,6 +92,41 @@ describe("waitForHostSlot", () => {
       done = true;
     });
 
+    await vi.advanceTimersByTimeAsync(HOST_LIMITER_PROFILES.scrape - 1);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await second;
+    expect(done).toBe(true);
+  });
+
+  it("espace les requêtes selon l'intervalle déclaré par la source qui les fait", async () => {
+    const starts: number[] = [];
+    const t0 = Date.now();
+    // Deux recherches concurrentes de la même source : chacune son contexte,
+    // mais un même hôte, donc une requête toutes les 500 ms au plus.
+    const search = () =>
+      runWithRequestPacing(500, async () => {
+        await waitForHostSlot("https://api.a.test/x");
+        starts.push(Date.now() - t0);
+      });
+
+    const pending = Promise.all([search(), search(), search()]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await pending;
+
+    expect(starts).toEqual([0, 500, 1_000]);
+  });
+
+  it("garde le profil quand l'intervalle déclaré est plus court", async () => {
+    await runWithRequestPacing(100, () =>
+      waitForHostSlot("https://a.test/x", { profile: "scrape" }),
+    );
+    let done = false;
+    const second = runWithRequestPacing(100, () =>
+      waitForHostSlot("https://a.test/y", { profile: "scrape" }),
+    ).then(() => {
+      done = true;
+    });
     await vi.advanceTimersByTimeAsync(HOST_LIMITER_PROFILES.scrape - 1);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);

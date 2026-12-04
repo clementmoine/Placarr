@@ -226,6 +226,35 @@ describe("fetchGetWithFlareFallback circuit and pacing", () => {
     expect(mockedGet).toHaveBeenCalledTimes(2);
   });
 
+  it("espace aussi les pages demandées au solver quand le direct est sauté", async () => {
+    // La réponse du solver cède la main par setImmediate : seul le temps est simulé.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      const startedAt: number[] = [];
+      mockedFlare.mockImplementation(async () => {
+        startedAt.push(Date.now());
+        return "<html><body>ok</body></html>";
+      });
+
+      const t0 = Date.now();
+      await fetchGetWithFlareFallback("https://solver.test/a", {
+        skipDirect: true,
+      });
+      const second = fetchGetWithFlareFallback("https://solver.test/b", {
+        skipDirect: true,
+      });
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(startedAt).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await second;
+
+      expect(startedAt.map((at) => at - t0)).toEqual([0, 1_000]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("paces direct calls to the same host through the scrape profile", async () => {
     vi.useFakeTimers();
     try {

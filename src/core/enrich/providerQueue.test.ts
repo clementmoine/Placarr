@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   API_PROVIDER_CONCURRENCY,
   configureProviderQueue,
+  PACED_PROVIDER_CONCURRENCY,
   providerQueueSettings,
   PROVIDER_RESOLVE_TIMEOUT_INTERACTIVE_MS,
   resetMetadataProviderQueuesForTests,
@@ -12,6 +13,10 @@ import {
   wrapMetadataProviderAdapter,
 } from "@/core/enrich/providerQueue";
 import { resetProviderRuntimeStatsForTests } from "@/core/enrich/providerRuntimeStats";
+import {
+  resetHostLimiterForTests,
+  waitForHostSlot,
+} from "@/lib/http/hostLimiter";
 
 describe("metadataProviderQueue", () => {
   beforeEach(() => {
@@ -294,20 +299,22 @@ describe("metadataProviderQueue", () => {
 });
 
 describe("providerQueueSettings", () => {
-  it("keeps scrapes serial", () => {
+  // ADR-037 : l'espacement se fait requête par requête, par host ; une
+  // recherche peut en chevaucher une autre de la même source.
+  it("lets a scrape overlap a second search, paced per request", () => {
     expect(providerQueueSettings({ auth: { kind: "scrape" } })).toEqual({
-      concurrency: 1,
+      concurrency: PACED_PROVIDER_CONCURRENCY,
       minIntervalMs: 0,
     });
   });
 
-  it("keeps a declared interval serial and carries it", () => {
+  it("carries a declared interval and lets searches overlap", () => {
     expect(
       providerQueueSettings({
         auth: { kind: "key", env: ["IGDB"], free: true },
         minRequestIntervalMs: 250,
       }),
-    ).toEqual({ concurrency: 1, minIntervalMs: 250 });
+    ).toEqual({ concurrency: PACED_PROVIDER_CONCURRENCY, minIntervalMs: 250 });
   });
 
   it("keeps rate-limited providers serial even without an interval", () => {
@@ -337,10 +344,13 @@ describe("providerQueueSettings", () => {
 });
 
 describe("configureProviderQueue", () => {
-  it("runs configured API calls in parallel and scrapes one at a time", async () => {
+  it("runs API calls in parallel and rate-limited sources one at a time", async () => {
     resetMetadataProviderQueuesForTests();
     configureProviderQueue("parallel-api", { auth: { kind: "none" } });
-    configureProviderQueue("serial-scrape", { auth: { kind: "scrape" } });
+    configureProviderQueue("serial-scrape", {
+      auth: { kind: "scrape" },
+      rateLimited: true,
+    });
 
     const peaks = { api: 0, scrape: 0 };
     const active = { api: 0, scrape: 0 };
@@ -364,5 +374,28 @@ describe("configureProviderQueue", () => {
 
     expect(peaks.api).toBe(3);
     expect(peaks.scrape).toBe(1);
+  });
+
+  it("runs each search under its source's declared request interval", async () => {
+    resetMetadataProviderQueuesForTests();
+    resetHostLimiterForTests();
+    configureProviderQueue("paced-api", {
+      auth: { kind: "none" },
+      minRequestIntervalMs: 40,
+    });
+
+    const startedAt: number[] = [];
+    const t0 = Date.now();
+    // Deux recherches qui se chevauchent : leurs requêtes vers le même host
+    // restent à 40 ms d'écart au moins.
+    const search = () =>
+      runQueuedMetadataProviderCall("paced-api", async () => {
+        await waitForHostSlot("https://paced.test/a");
+        startedAt.push(Date.now() - t0);
+      });
+    await Promise.all([search(), search()]);
+
+    expect(startedAt).toHaveLength(2);
+    expect(startedAt[1]! - startedAt[0]!).toBeGreaterThanOrEqual(38);
   });
 });

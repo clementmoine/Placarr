@@ -969,3 +969,44 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 - **Alternatives écartées** : conserver `skip` pour les sources protégées
   (rendrait le fallback inutilisable) ; rejouer automatiquement tous les POST
   (risque d'effets de bord).
+
+## ADR-037 — L'intervalle d'une source s'applique requête par requête, pas recherche par recherche
+
+- **Date** : 2026-12-04
+- **Statut** : Accepté
+- **Contexte** : une source qui scrape ou déclare `minRequestIntervalMs`
+  n'avait qu'une place dans sa file d'enrichissement : une recherche entière
+  (recherche, fiche, images, souvent via Byparr à ~5 s la page) bloquait
+  toutes les autres. Mesuré le 2026-12-04 sur l'import des jeux
+  (`[ProviderStats]`) : PriceCharting 22,5 s par recherche, RAWG 15 s,
+  geedie 17 s, toutes à une place ; avec 6 jobs, le débit plafonnait à
+  ~4 objets/min et la moitié des jobs touchaient leur budget de 90 s.
+  L'intervalle documenté par une source est pourtant une contrainte **par
+  requête**, et la politesse par host existe déjà (`hostLimiter`, profil
+  `scrape` à 1 s).
+- **Décision** :
+  1. `minRequestIntervalMs` espace chaque requête vers les hosts de la
+     source : la file exécute chaque recherche dans `runWithRequestPacing`,
+     et `waitForHostSlot` applique le plus grand de l'intervalle déclaré et
+     du profil du host.
+  2. Une page demandée à Byparr sans essai direct (circuit ouvert,
+     `skipDirect`) prend elle aussi son créneau vers le host visé.
+  3. Une source qui scrape ou déclare un intervalle peut mener
+     `PACED_PROVIDER_CONCURRENCY` (2) recherches à la fois ; seule une source
+     `rateLimited` (quota serré, limite de threads) reste à une place.
+     `maxConcurrentRequests` fixe toujours une valeur explicite.
+- **Conséquences** :
+  - La cadence reçue par chaque host ne monte pas : au plus une requête par
+    intervalle, comme avant. Seules les attentes (navigateur, réseau) se
+    chevauchent.
+  - Une source dont la limite porte sur les recherches simultanées (et non
+    sur la cadence) doit se déclarer `rateLimited` ou fixer
+    `maxConcurrentRequests`.
+  - Gardes : `providerQueue.test.ts` (forme de file, recherche sous
+    l'intervalle de sa source), `hostLimiter.test.ts` (intervalle porté par
+    le contexte), `scrapeFetch.test.ts` (créneau avant le solver).
+- **Alternatives écartées** : relever `API_PROVIDER_CONCURRENCY` pour tout le
+  monde (les sources scrape resteraient le goulot) ; plus de jobs worker
+  (attendent tous la même file à une place) ; un intervalle par source plutôt
+  que par host (une même source appelle plusieurs hosts, et deux sources
+  peuvent partager un host — le host est ce que le site voit).

@@ -202,20 +202,23 @@ export interface ProviderInfo {
    */
   nameDatabase?: boolean;
   /**
-   * Provider enforces a tight rate limit, so concurrent fallback-name
-   * resolutions are throttled harder (e.g. ScreenScraper).
+   * Provider enforces a tight rate limit or quota (e.g. ScreenScraper threads),
+   * so its searches run one at a time and fallback-name resolutions are
+   * throttled harder.
    */
   rateLimited?: boolean;
   /**
-   * Minimum delay between two calls to this provider, from its documented rate
-   * limit. Implies a serial queue — declare it here rather than teaching core
-   * about provider ids.
+   * Minimum delay between two requests to this provider's hosts, from its
+   * documented rate limit. Applied to every request of its searches by the
+   * host limiter, so two searches may overlap (ADR-037) — declare it here
+   * rather than teaching core about provider ids.
    */
   minRequestIntervalMs?: number;
   /**
-   * How many calls to this provider may be in flight at once. Defaults to 1 for
-   * scrapes, rate-limited providers and anything with a min interval; other
-   * API/local providers get `API_PROVIDER_CONCURRENCY`. Set it to pin a value.
+   * How many searches of this provider may be in flight at once. Defaults to 1
+   * for rate-limited providers, `PACED_PROVIDER_CONCURRENCY` for scrapes and
+   * anything with a min interval, `API_PROVIDER_CONCURRENCY` otherwise. Set it
+   * to pin a value.
    */
   maxConcurrentRequests?: number;
   /**

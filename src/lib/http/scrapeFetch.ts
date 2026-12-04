@@ -12,7 +12,7 @@ import {
   recordCircuitFailure,
   recordCircuitSuccess,
 } from "@/lib/http/circuitBreaker";
-import { hostKeyOf } from "@/lib/http/hostLimiter";
+import { hostKeyOf, waitForHostSlot } from "@/lib/http/hostLimiter";
 import { httpGet, httpPost } from "@/lib/http/httpClient";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { noteHostCut } from "@/lib/http/syncResume";
@@ -117,7 +117,8 @@ export async function fetchGetWithFlareFallback(
   let directData: unknown = null;
   const host = hostKeyOf(url);
 
-  if (!skipDirect && circuitAllowsRequest(host)) {
+  const tryDirect = !skipDirect && circuitAllowsRequest(host);
+  if (tryDirect) {
     try {
       const response = await httpGet(url, {
         ...axiosOptions,
@@ -155,6 +156,15 @@ export async function fetchGetWithFlareFallback(
     }
   }
 
+  // Sans essai direct, la page demandée au solver prend elle-même son créneau
+  // vers le host visé : c'est lui qui la reçoit.
+  if (!tryDirect) {
+    await waitForHostSlot(url, {
+      profile: "scrape",
+      ...(minIntervalMs != null ? { minIntervalMs } : {}),
+      signal,
+    });
+  }
   const flareBody = await getChallengeSolver().fetchHtml(url, {
     maxTimeoutMs: flareMaxTimeoutMs,
     signal,
@@ -243,7 +253,8 @@ export async function fetchPostTextWithFlareFallback(
   let directData: unknown = null;
   const host = hostKeyOf(url);
 
-  if (!options.skipDirect && circuitAllowsRequest(host)) {
+  const tryDirect = !options.skipDirect && circuitAllowsRequest(host);
+  if (tryDirect) {
     try {
       const response = await httpPost(url, postData, {
         headers: options.headers,
@@ -278,6 +289,15 @@ export async function fetchPostTextWithFlareFallback(
     }
   }
 
+  if (!tryDirect) {
+    await waitForHostSlot(url, {
+      profile: "scrape",
+      ...(options.minIntervalMs != null
+        ? { minIntervalMs: options.minIntervalMs }
+        : {}),
+      signal,
+    });
+  }
   const fallbackBody = await getChallengeSolver().fetchPostHtml?.(
     url,
     postData,

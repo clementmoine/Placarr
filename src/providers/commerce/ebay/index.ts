@@ -231,7 +231,7 @@ export const ebayModule = defineProvider({
     apiKeyDashboardUrl: "https://developer.ebay.com/my/keys",
     mappingProbeRetry: true,
     mappingProbeConfigHint:
-      "eBay credentials missing — create an app at developer.ebay.com, set EBAY_CLIENT_ID / EBAY_CLIENT_SECRET, and enable Browse + Catalog (commerce.catalog.readonly) scopes",
+      "eBay credentials missing — create an app at developer.ebay.com and set EBAY_CLIENT_ID / EBAY_CLIENT_SECRET; the Catalog lookup also needs `pnpm ebay:link` (user token)",
     notes:
       "eBay Browse API (listings/prix) + Catalog API (produit canonique GTIN/ePID). OAuth client-credentials.",
   },

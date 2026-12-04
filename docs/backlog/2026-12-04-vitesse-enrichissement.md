@@ -130,8 +130,12 @@ médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
   déclare) ; le cœur (`withCrossEditionAliases`) donne 5 s à chaque source,
   coupe la requête au-delà et continue sans.
 - Garde `src/core/catalog/hostBlindnessGuard.test.ts` : le cœur n'écrit plus
-  d'adresse de source. Dette inventoriée : les hôtes d'images de boutiques de
-  `scrapeCatalogImageHosts.ts`, à dériver des providers.
+  d'adresse de source. Les hôtes d'images de boutiques (ex-
+  `scrapeCatalogImageHosts.ts`) viennent désormais des providers :
+  `core/catalog/shopImageBaseUrls.ts`, tranche légère du registre lue par
+  l'allowlist `/_next/image`, assemble les configs PrestaShop/Shopify et le
+  `site.ts` de chaque boutique dédiée ; l'inventaire de la dette ne garde que
+  la Wayback Machine.
 
 ## Pistes restantes
 

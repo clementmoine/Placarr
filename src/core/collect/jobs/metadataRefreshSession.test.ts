@@ -28,6 +28,7 @@ vi.mock("@/lib/db/prisma", () => ({
 
 vi.mock("@/core/collect/jobs/workQueue", () => ({
   hasActiveBackgroundWorkJobForItem: vi.fn().mockResolvedValue(false),
+  itemIdsWithActiveBackgroundWorkJob: vi.fn().mockResolvedValue(new Set()),
   cancelBackgroundWorkJobsForItem: vi.fn().mockResolvedValue(0),
 }));
 
@@ -35,6 +36,7 @@ import { prisma } from "@/lib/db/prisma";
 import {
   cancelBackgroundWorkJobsForItem,
   hasActiveBackgroundWorkJobForItem,
+  itemIdsWithActiveBackgroundWorkJob,
 } from "@/core/collect/jobs/workQueue";
 
 const mockedUpdate = vi.mocked(prisma.item.update);
@@ -43,6 +45,7 @@ const mockedFindUnique = vi.mocked(prisma.item.findUnique);
 const mockedFindMany = vi.mocked(prisma.item.findMany);
 const mockedHasActiveJob = vi.mocked(hasActiveBackgroundWorkJobForItem);
 const mockedCancelJobs = vi.mocked(cancelBackgroundWorkJobsForItem);
+const mockedActiveJobIds = vi.mocked(itemIdsWithActiveBackgroundWorkJob);
 
 describe("metadataRefreshSession", () => {
   beforeEach(() => {
@@ -52,6 +55,7 @@ describe("metadataRefreshSession", () => {
     mockedUpdateMany.mockResolvedValue({ count: 1 } as never);
     mockedHasActiveJob.mockResolvedValue(false);
     mockedCancelJobs.mockResolvedValue(0);
+    mockedActiveJobIds.mockResolvedValue(new Set());
   });
 
   it("aborts the previous in-flight refresh when a new one starts", async () => {
@@ -182,6 +186,36 @@ describe("metadataRefreshSession", () => {
       expect(mockedFindMany).toHaveBeenCalledWith({
         where: { userId: "u1", metadataRefreshStartedAt: { not: null } },
         select: { id: true, metadataRefreshStartedAt: true },
+      });
+      vi.useRealTimers();
+    });
+
+    // 2026-12-04 : 1 750 objets en file → 1 750 requêtes en série à chaque
+    // poll admin (12 s par appel de /api/shelves).
+    it("asks the job table once for the whole sweep and keeps owned flags", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(
+        startedAt.getTime() + METADATA_REFRESH_ORPHAN_GRACE_MS + 1_000,
+      );
+      const fresh = new Date(Date.now() - 1_000);
+      mockedFindMany.mockResolvedValueOnce([
+        { id: "queued", metadataRefreshStartedAt: startedAt },
+        { id: "orphan", metadataRefreshStartedAt: startedAt },
+        { id: "fresh", metadataRefreshStartedAt: fresh },
+      ] as never);
+      mockedActiveJobIds.mockResolvedValueOnce(new Set(["queued"]));
+
+      const reconciled = await reconcileOrphanedMetadataRefreshesForUser("u1");
+
+      expect(reconciled).toBe(1);
+      expect(mockedActiveJobIds).toHaveBeenCalledTimes(1);
+      // Un flag encore dans le délai de grâce ne coûte aucune requête.
+      expect(mockedActiveJobIds).toHaveBeenCalledWith(["queued", "orphan"]);
+      expect(mockedHasActiveJob).not.toHaveBeenCalled();
+      expect(mockedUpdateMany).toHaveBeenCalledTimes(1);
+      expect(mockedUpdateMany).toHaveBeenCalledWith({
+        where: { id: "orphan", metadataRefreshStartedAt: startedAt },
+        data: { metadataRefreshStartedAt: null },
       });
       vi.useRealTimers();
     });

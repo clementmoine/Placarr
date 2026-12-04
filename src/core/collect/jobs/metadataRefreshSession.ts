@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/prisma";
 import { METADATA_REFRESH_ORPHAN_GRACE_MS } from "@/core/collect/enrichment";
 import {
   hasActiveBackgroundWorkJobForItem,
+  itemIdsWithActiveBackgroundWorkJob,
   cancelBackgroundWorkJobsForItem,
 } from "@/core/collect/jobs/workQueue";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
@@ -250,7 +251,13 @@ export async function clearStaleMetadataRefreshStartedAtIfNeeded(
   await reconcileMetadataRefreshFlag(itemId, startedAt);
 }
 
-/** Sweep all in-flight refresh flags for one user (background-jobs poll). */
+/**
+ * Sweep all in-flight refresh flags for one user (background-jobs poll).
+ *
+ * Runs on every admin poll, while an import may hold thousands of flags: the
+ * flags still in their grace window cost nothing, and the job table is asked
+ * once for the whole remainder (not once per item).
+ */
 export async function reconcileOrphanedMetadataRefreshesForUser(
   userId: string,
 ): Promise<number> {
@@ -259,11 +266,35 @@ export async function reconcileOrphanedMetadataRefreshesForUser(
     select: { id: true, metadataRefreshStartedAt: true },
   });
 
+  const now = Date.now();
+  const candidates = items.filter((item) =>
+    shouldReconcileMetadataRefreshFlag(
+      item.id,
+      item.metadataRefreshStartedAt,
+      now,
+    ),
+  );
+  if (candidates.length === 0) return 0;
+
+  const owned = await itemIdsWithActiveBackgroundWorkJob(
+    candidates.map((item) => item.id),
+  );
   let reconciled = 0;
-  for (const item of items) {
+  for (const item of candidates) {
+    if (owned.has(item.id) || !item.metadataRefreshStartedAt) continue;
     if (
-      await reconcileMetadataRefreshFlag(item.id, item.metadataRefreshStartedAt)
+      await clearPersistedMetadataRefreshFlag(
+        item.id,
+        new Date(item.metadataRefreshStartedAt),
+      )
     ) {
+      console.warn("[MetadataRefresh] Reconciled stale refresh flag", {
+        itemId: item.id,
+        elapsedMs: metadataRefreshElapsedMs(item.metadataRefreshStartedAt, now),
+        hadActiveSession: false,
+        hasActiveWork: false,
+        reason: "orphan",
+      });
       reconciled++;
     }
   }

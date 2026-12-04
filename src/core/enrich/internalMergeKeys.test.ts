@@ -81,4 +81,16 @@ describe("metadataForCachedFicheMerge", () => {
     ]);
     expect(seeded.facts?.map((fact) => fact.kind)).toEqual(["price"]);
   });
+
+  it("ne garde pas les alias : seules les sources de ce passage en attestent", () => {
+    // Un alias faux (autre film, alias de TMDB d'un mauvais résultat) se
+    // recopiait à chaque rafraîchissement via la fiche en cache.
+    const seeded = metadataForCachedFicheMerge({
+      title: "Corpse Bride",
+      aliases: ["The Corpse Vanishes", "The Case of the Missing Brides"],
+    });
+
+    expect(seeded.title).toBe("Corpse Bride");
+    expect(seeded.aliases).toBeUndefined();
+  });
 });

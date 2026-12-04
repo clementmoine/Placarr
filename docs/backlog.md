@@ -2,7 +2,7 @@
 
 ## P1 — Vitesse et précision de l'enrichissement (2026-12-04)
 
-**Fait 2026-12-04** : Byparr en parallèle + cookies d'un site gardés (8,5 s → 5 s par page), GET Byparr identiques mutualisés, `/api/shelves` admin 12 s → 0,15 s, délai souple compté depuis la place en file, passe scrape informée par les résultats alignés, résumé `[ProviderStats]` dans les logs du worker. **Deuxième passe** : sources muettes réparées (geedie, smartoys ; eBay : clé refusée), file par source espacée requête par requête (ADR-037), variantes de deux-points, grille stable pendant les polls. **Reste** : rendu progressif des grandes étagères, détecteur de sources muettes dans l'admin, sort de chipweld (boutique suspendue). Détail et mesures : **[backlog/2026-12-04-vitesse-enrichissement.md](backlog/2026-12-04-vitesse-enrichissement.md)**.
+**Fait 2026-12-04** : Byparr en parallèle + cookies d'un site gardés (8,5 s → 5 s par page), GET Byparr identiques mutualisés, `/api/shelves` admin 12 s → 0,15 s, délai souple compté depuis la place en file, passe scrape informée par les résultats alignés, résumé `[ProviderStats]` dans les logs du worker. **Deuxième passe** : sources muettes réparées (geedie, smartoys ; eBay : clé refusée), file par source espacée requête par requête (ADR-037), variantes de deux-points, grille stable pendant les polls. **Reste** : rendu progressif des grandes étagères, détecteur de sources muettes dans l'admin, chipweld retiré (boutique suspendue). **Troisième passe** : okkazeo réparé (en-têtes Sec-Fetch communs), élisions fautives corrigées, didacto sain, Byparr identifié comme goulot CPU (`blockMedia`). Détail et mesures : **[backlog/2026-12-04-vitesse-enrichissement.md](backlog/2026-12-04-vitesse-enrichissement.md)**.
 
 ## ~~P2 — Détection de blocage : faux positifs~~ (2026-11-26) — fait
 
@@ -695,7 +695,7 @@ Voir [catalogue_sources_underexploited.md](catalogue_sources_underexploited.md) 
 2. ~~`screenscraper` — probe `empty` si quota API dépassé~~ **hint `blocked` quota/credentials** (`runMappingProbe`)
 3. ~~`thegamesdb` — probe `error` sans `THEGAMESDB_API_KEY` ou quota dépassé~~ **hint `blocked` clé/quota** (`runMappingProbe`)
 4. ~~`chasseauxlivres` — `obs:unknown` / `map:partial`~~ **fait** — metadata adapter + observations (`map:ok`), gate EAN page vs slug `/prix/` interne, hint FlareSolverr
-5. `apriloshop` — **à rechecker via Byparr** — search PrestaShop bloquée en direct ; un 403/challenge seul ne justifie pas son retrait. Jeux vidéo couverts par Chipweld / Tokyo Game Story / NetGamesRetro.
+5. `apriloshop` — **à rechecker via Byparr** — search PrestaShop bloquée en direct ; un 403/challenge seul ne justifie pas son retrait. Jeux vidéo couverts par Tokyo Game Story / NetGamesRetro (Chipweld retiré le 2026-12-04, hébergement suspendu).
 
 **Hors scope adapter metadata** (probe custom seulement — normal) :
 `freakxy`, `ledenicheur`, `scandex`, `smartoys`
@@ -1090,7 +1090,7 @@ Site sur **IQIT Search** ; AJAX PrestaShop natif renvoie `products: 0`.
 
 **Reste** : ~~`searchStrategy: iqit`~~ fait ; vérifier index barcode IQIT en prod si résolution EAN échoue encore (enrichissement page produit).
 
-Pas d'autre boutique PrestaShop IQIT à migrer ; Apriloshop reste à rechecker via Byparr (search 403 en direct). Chipweld = référence IQIT jeux.
+Pas d'autre boutique PrestaShop IQIT à migrer ; Apriloshop reste à rechecker via Byparr (search 403 en direct). Chipweld était la référence IQIT jeux (retiré le 2026-12-04, hébergement suspendu) ; la stratégie `iqit` reste couverte par `prestashop/fetch.test.ts`.
 
 ### Open studies
 

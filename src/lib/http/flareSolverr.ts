@@ -361,6 +361,9 @@ async function flareSolverrRequestGetUncached(
   const body: Record<string, unknown> = {
     cmd: "request.get",
     url,
+    // On ne lit que le HTML : images, médias et polices coûtent le CPU du
+    // navigateur partagé (goulot mesuré le 2026-12-04) sans rien apporter.
+    blockMedia: true,
   };
   if (options.session) body.session = options.session;
   if (options.waitInSeconds) body.waitInSeconds = options.waitInSeconds;
@@ -441,6 +444,7 @@ export async function flareSolverrRequestPost(
             cmd: "request.post",
             url,
             postData,
+            blockMedia: true,
             ...(options.headers ? { headers: options.headers } : {}),
             maxTimeout: maxTimeoutMs,
           },

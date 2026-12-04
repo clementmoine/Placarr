@@ -48,26 +48,6 @@ export const ARCHICHOUETTE_CONFIG: PrestashopRetailerConfig = {
   types: ["boardgames"],
 };
 
-export const CHIPWELD_CONFIG: PrestashopRetailerConfig = {
-  id: "chipweld",
-  label: "ChipWeld",
-  baseUrl: "https://www.chipweld.fr",
-  searchPath: "/recherche",
-  searchParam: "search_query",
-  searchStrategy: "iqit",
-  types: ["games"],
-  capabilities: ["identify", "description", "cover", "price"],
-  sample: {
-    name: "Trine: Ultimate Collection",
-    barcode: "5016488132497",
-  },
-  metadataInfo: {
-    defaultLanguage: "fr",
-    isRealBoxCover: true,
-    isSecondary: true,
-  },
-};
-
 export const LESGENTLEMENDUJEU_CONFIG: PrestashopRetailerConfig = {
   id: "lesgentlemendujeu",
   label: "Les Gentlemen du Jeu",
@@ -162,7 +142,6 @@ export const PRESTASHOP_RETAILER_CONFIGS: PrestashopRetailerConfig[] = [
   BCDJEUX_CONFIG,
   LEPASSETEMPS_CONFIG,
   ARCHICHOUETTE_CONFIG,
-  CHIPWELD_CONFIG,
   LESGENTLEMENDUJEU_CONFIG,
   DIDACTO_CONFIG,
   FAIRPLAYJEUX_CONFIG,

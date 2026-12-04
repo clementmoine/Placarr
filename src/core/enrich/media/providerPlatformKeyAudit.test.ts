@@ -7,7 +7,6 @@ import { PROVIDERS } from "@/core/catalog/catalog";
 
 /** Game providers with `isRealBoxCover` that stamp platformKey in their resolver. */
 const REAL_BOX_GAME_COVER_STAMPED = [
-  "chipweld",
   "chocobonplan",
   "coverproject",
   "gamesdatabase",

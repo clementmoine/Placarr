@@ -62,8 +62,10 @@ médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
   - eBay : `401 invalid_client`, le secret du `.env` n'est pas une vraie clé
     (à corriger côté compte). Le refus se voit dans les logs, n'est redemandé
     que toutes les 10 min, et n'est plus enregistré comme « rien trouvé ».
-  - chipweld : hébergement suspendu (`/cgi-sys/suspendedpage.cgi`),
-    indisponibilité réelle — à retirer ou garder en `recheck` (décision).
+  - chipweld : hébergement suspendu (`/cgi-sys/suspendedpage.cgi`) depuis au
+    moins le 21/11, indisponibilité réelle : **retiré du registre** le
+    2026-12-04 (config dans l'historique git ; aucune image stockée). La
+    stratégie de recherche `iqit` reste testée sur ses captures.
   - À zéro aussi, sur trop peu de recherches pour conclure : didacto (27),
     okkazeo (13), booknode, decitre, furet, planetebd (6–7).
 - **File par source (ADR-037)** : l'intervalle déclaré espace chaque requête
@@ -76,6 +78,30 @@ médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
 - **Grille** : les tuiles reçoivent une étagère et un `onSelect` stables ;
   un poll qui change un objet ne re-rend plus toute la grille (306 objets :
   4 polls en 21 s, aucune tâche longue).
+
+## Troisième passe (2026-12-04, fin d'après-midi)
+
+- **didacto** : pas en panne. La recherche AJAX répond (« unlock » : 11
+  produits, « dixit » : 7) ; ses recherches vides portaient sur des titres
+  qu'elle ne vend pas.
+- **okkazeo** : le site sert une page « Aucune annonce » en 200 à un client
+  qui ne se présente pas comme une navigation (2 Ko, toutes recherches
+  vides). Correctif commun : le client HTTP partagé ajoute les en-têtes
+  `Sec-Fetch-*` d'une navigation à toute page demandée sous un UA de
+  navigateur. Rejoué sur 34 sources scrapées : réponses identiques avec et
+  sans, sauf okkazeo qui répond de nouveau.
+- **Variantes d'élision fautives** (`buildApostropheTitleVariants`) : « de »
+  devenait « d' » devant n'importe quelle lettre (« d'la momie »,
+  « d'Brandonsbury »), envoyées à toutes les sources. Élision limitée aux
+  voyelles et au h ; « du » devant voyelle donne « de l' ».
+- **chipweld retiré** du registre (hébergement suspendu).
+- **Byparr est le nouveau goulot** : 531 % de CPU sous charge (rendu
+  navigateur). Avec ADR-037, les recherches attendent davantage dans la file
+  Byparr au lieu de leur propre file ; le débit reste ~3 objets/min et la
+  durée des jobs monte. Les pages HTML demandées à Byparr ne chargent plus
+  images, médias et polices (`blockMedia`) ; à remesurer.
+- **fullset** nous renvoie 429 (limite agressive connue) : sonder ses pages à
+  la main suffit à la déclencher.
 
 ## Pistes restantes
 

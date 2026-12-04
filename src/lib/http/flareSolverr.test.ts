@@ -142,6 +142,20 @@ describe("flareSolverrRequestGet", () => {
     expect(mockedPost).toHaveBeenCalledTimes(2);
   });
 
+  it("asks Byparr not to load images, media and fonts for an HTML page", async () => {
+    mockedPost.mockResolvedValue({
+      data: { status: "ok", solution: { status: 200, response: "<html/>" } },
+    });
+
+    await flareSolverrRequestGet("https://example.com/page");
+
+    expect(mockedPost).toHaveBeenCalledWith(
+      "http://flare.test/v1",
+      expect.objectContaining({ cmd: "request.get", blockMedia: true }),
+      expect.anything(),
+    );
+  });
+
   it("caps the solve timeout it asks Byparr for", async () => {
     process.env.BYPARR_MAX_TIMEOUT_MS = "20000";
     mockedPost.mockResolvedValue({
@@ -263,6 +277,7 @@ describe("flareSolverrRequestPost", () => {
       "http://flare.test/v1",
       expect.objectContaining({
         cmd: "request.post",
+        blockMedia: true,
         url: "https://www.blu-ray.com/search/quicksearch.php",
         postData: "section=bluraymovies&keyword=Any+Given+Sunday",
         headers: {

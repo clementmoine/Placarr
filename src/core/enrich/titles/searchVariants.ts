@@ -102,10 +102,15 @@ export function buildFranchisePrefixTitleVariants(title: string): string[] {
   return [...variants].filter((v) => v.toLowerCase() !== trimmed.toLowerCase());
 }
 
+/**
+ * Élision oubliée à la saisie : « de Arkham » → « d'Arkham », « du Empire » →
+ * « de l'Empire ». Seulement devant une voyelle ou un h — « de la momie »
+ * ne devient jamais « d'la momie ».
+ */
 function buildApostropheTitleVariants(title: string): string[] {
   const variants = [
-    title.replace(/\bde\s+([A-Za-zÀ-ÿ])/g, "d'$1"),
-    title.replace(/\bdu\s+([A-Za-zÀ-ÿ])/gi, "d'$1"),
+    title.replace(/\bde\s+([aeiouyhàâäéèêëîïôöùûüÿæœ])/giu, "d'$1"),
+    title.replace(/\b(d)u\s+([aeiouyhàâäéèêëîïôöùûüÿæœ])/giu, "$1e l'$2"),
   ];
   return variants.filter((value) => value !== title);
 }

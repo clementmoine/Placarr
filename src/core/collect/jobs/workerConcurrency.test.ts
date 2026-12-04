@@ -26,22 +26,35 @@ describe("resolveInteractiveWorkerConcurrency", () => {
     ).toEqual({ concurrency: 2, cappedForFlare: false });
   });
 
-  it("caps explicit high concurrency when Flare is configured", () => {
+  it("caps explicit high concurrency at twice the Byparr parallelism", () => {
     expect(
       resolveInteractiveWorkerConcurrency({
         FLARESOLVERR_URL: "http://localhost:8191",
+        WORKER_CONCURRENCY: "10",
+      }),
+    ).toEqual({ concurrency: 6, cappedForFlare: true });
+    expect(
+      resolveInteractiveWorkerConcurrency({
+        BYPARR_URL: "http://localhost:8191",
         WORKER_CONCURRENCY: "6",
       }),
-    ).toEqual({ concurrency: 3, cappedForFlare: true });
+    ).toEqual({ concurrency: 6, cappedForFlare: false });
+    expect(
+      resolveInteractiveWorkerConcurrency({
+        BYPARR_URL: "http://localhost:8191",
+        BYPARR_CONCURRENCY: "1",
+        WORKER_CONCURRENCY: "6",
+      }),
+    ).toEqual({ concurrency: 2, cappedForFlare: true });
   });
 
   it("allows forcing high concurrency past the Flare cap", () => {
     expect(
       resolveInteractiveWorkerConcurrency({
         FLARESOLVERR_URL: "http://localhost:8191",
-        WORKER_CONCURRENCY: "6",
+        WORKER_CONCURRENCY: "10",
         WORKER_CONCURRENCY_FORCE: "1",
       }),
-    ).toEqual({ concurrency: 6, cappedForFlare: false });
+    ).toEqual({ concurrency: 10, cappedForFlare: false });
   });
 });

@@ -7,6 +7,7 @@ vi.mock("@/core/enrich/media/imageBuffer", () => ({
 }));
 
 import {
+  byparrConcurrency,
   flareSolverrDownloadImages,
   flareSolverrRequestGet,
   flareSolverrRequestPost,
@@ -68,6 +69,7 @@ describe("flareSolverrRequestGet", () => {
     delete process.env.BYPARR_MAX_QUEUE_WAIT_MS;
     delete process.env.FLARESOLVERR_MAX_TIMEOUT_MS;
     delete process.env.FLARESOLVERR_MAX_QUEUE_WAIT_MS;
+    delete process.env.BYPARR_CONCURRENCY;
   });
 
   it("caps the solve timeout it asks Byparr for", async () => {
@@ -88,6 +90,7 @@ describe("flareSolverrRequestGet", () => {
 
   it("skips the request when the queue wait exceeds the cap", async () => {
     process.env.BYPARR_MAX_QUEUE_WAIT_MS = "40";
+    process.env.BYPARR_CONCURRENCY = "1";
     mockedPost.mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, 60));
       return {
@@ -108,7 +111,7 @@ describe("flareSolverrRequestGet", () => {
     delete process.env.BYPARR_MAX_QUEUE_WAIT_MS;
   });
 
-  it("serializes concurrent Byparr requests", async () => {
+  async function peakConcurrentPosts(calls: number): Promise<number> {
     let active = 0;
     let peak = 0;
     mockedPost.mockImplementation(async () => {
@@ -123,15 +126,31 @@ describe("flareSolverrRequestGet", () => {
         },
       };
     });
+    await Promise.all(
+      Array.from({ length: calls }, (_, index) =>
+        flareSolverrRequestGet(`https://example.com/${index}`),
+      ),
+    );
+    expect(mockedPost).toHaveBeenCalledTimes(calls);
+    return peak;
+  }
 
-    await Promise.all([
-      flareSolverrRequestGet("https://example.com/a"),
-      flareSolverrRequestGet("https://example.com/b"),
-      flareSolverrRequestGet("https://example.com/c"),
-    ]);
+  // Byparr 3 ouvre une page par requête : 6 requêtes parallèles passent en
+  // 17 s contre ~42 s en série (mesuré le 2026-12-04).
+  it("runs Byparr requests in parallel up to BYPARR_CONCURRENCY", async () => {
+    expect(await peakConcurrentPosts(5)).toBe(3);
+  });
 
-    expect(peak).toBe(1);
-    expect(mockedPost).toHaveBeenCalledTimes(3);
+  it("serializes Byparr requests when BYPARR_CONCURRENCY=1", async () => {
+    process.env.BYPARR_CONCURRENCY = "1";
+    expect(await peakConcurrentPosts(3)).toBe(1);
+  });
+
+  it("reads BYPARR_CONCURRENCY, default 3", () => {
+    expect(byparrConcurrency({})).toBe(3);
+    expect(byparrConcurrency({ BYPARR_CONCURRENCY: "5" })).toBe(5);
+    expect(byparrConcurrency({ BYPARR_CONCURRENCY: "0" })).toBe(3);
+    expect(byparrConcurrency({ BYPARR_CONCURRENCY: "abc" })).toBe(3);
   });
 });
 

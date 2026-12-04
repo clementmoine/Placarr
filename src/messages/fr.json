@@ -1061,6 +1061,11 @@
       "pastePlaceholder": "2. Coller ici l'adresse de la page d'arrivée",
       "submit": "Lier",
       "missingConfig": "Liaison impossible : configuration de la source incomplète."
+    },
+    "workQueuePause": {
+      "label": "Mettre en pause les récupérations",
+      "paused": "En pause : les mises à jour de métadonnées et de prix en cours finissent, aucune nouvelle ne démarre.",
+      "running": "Les mises à jour de métadonnées et de prix tournent."
     }
   },
   "home": {

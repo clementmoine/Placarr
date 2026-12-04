@@ -381,6 +381,50 @@ export async function hasActiveBackgroundWorkJobForItem(
 }
 
 /**
+ * Types de jobs mis en pause depuis l'admin : la réclamation les saute, les
+ * jobs en cours finissent, rien de nouveau ne démarre. Lu à chaque
+ * réclamation, donc effectif sans redémarrer le worker.
+ */
+export const WORK_QUEUE_PAUSED_KINDS_SETTING_KEY = "work_queue_paused_kinds";
+
+function knownKindsOf(raw: unknown): BackgroundWorkKind[] {
+  if (!Array.isArray(raw)) return [];
+  const kinds = raw.filter(
+    (kind): kind is BackgroundWorkKind =>
+      typeof kind === "string" && KNOWN_WORKER_KINDS.has(kind),
+  );
+  return [...new Set(kinds)];
+}
+
+export async function readPausedBackgroundWorkKinds(): Promise<
+  BackgroundWorkKind[]
+> {
+  const row = await prisma.setting.findUnique({
+    where: { key: WORK_QUEUE_PAUSED_KINDS_SETTING_KEY },
+    select: { value: true },
+  });
+  if (!row) return [];
+  try {
+    return knownKindsOf(JSON.parse(row.value));
+  } catch {
+    return [];
+  }
+}
+
+export async function setPausedBackgroundWorkKinds(
+  kinds: readonly string[],
+): Promise<BackgroundWorkKind[]> {
+  const paused = knownKindsOf(kinds);
+  const value = JSON.stringify(paused);
+  await prisma.setting.upsert({
+    where: { key: WORK_QUEUE_PAUSED_KINDS_SETTING_KEY },
+    create: { key: WORK_QUEUE_PAUSED_KINDS_SETTING_KEY, value },
+    update: { value },
+  });
+  return paused;
+}
+
+/**
  * Claim the next pending job (Postgres `FOR UPDATE SKIP LOCKED`).
  * Returns null when the queue is empty.
  *
@@ -394,9 +438,17 @@ export async function claimNextBackgroundWorkJob(
   if (kinds && kinds.length === 0) {
     return null;
   }
+  const paused = await readPausedBackgroundWorkKinds();
+  if (kinds && kinds.every((kind) => paused.includes(kind))) {
+    return null;
+  }
   const kindsFilter =
     kinds && kinds.length > 0
       ? Prisma.sql`AND candidate."kind" IN (${Prisma.join(kinds)})`
+      : Prisma.empty;
+  const pausedFilter =
+    paused.length > 0
+      ? Prisma.sql`AND candidate."kind" NOT IN (${Prisma.join(paused)})`
       : Prisma.empty;
 
   const rows = await prisma.$queryRaw<BackgroundWorkJobRow[]>`
@@ -413,6 +465,7 @@ export async function claimNextBackgroundWorkJob(
       WHERE candidate."status" = ${BACKGROUND_WORK_STATUS.pending}
         AND candidate."runAfter" <= NOW()
         ${kindsFilter}
+        ${pausedFilter}
         AND (
           -- Never starve interactive metadata behind a legacy catalog crawl tick.
           candidate."kind" <> ${BACKGROUND_WORK_KIND.icollectCatalogSync}

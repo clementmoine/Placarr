@@ -1061,6 +1061,11 @@
       "pastePlaceholder": "2. Paste the landing page address here",
       "submit": "Link",
       "missingConfig": "Cannot link: the source's configuration is incomplete."
+    },
+    "workQueuePause": {
+      "label": "Pause fetching",
+      "paused": "Paused: metadata and price refreshes already running finish, no new one starts.",
+      "running": "Metadata and price refreshes are running."
     }
   },
   "home": {

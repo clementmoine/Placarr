@@ -134,6 +134,14 @@ export function runQueuedMetadataProviderCall<T>(
   return getProviderQueue(providerId).run(fn, priority);
 }
 
+/**
+ * Appelé quand une source obtient sa place dans sa propre file : le délai
+ * souple mesure le travail de la source, pas l'attente derrière les autres
+ * objets (le budget du job borne cette attente). Clé : le signal transmis à
+ * l'adaptateur, interne à ce module.
+ */
+const slotStartedBySignal = new WeakMap<AbortSignal, () => void>();
+
 export function wrapMetadataProviderAdapter(
   adapter: MetadataProviderAdapter,
 ): MetadataProviderAdapter {
@@ -147,6 +155,7 @@ export function wrapMetadataProviderAdapter(
         adapter.id,
         () => {
           throwIfAborted(ctx.signal);
+          if (ctx.signal) slotStartedBySignal.get(ctx.signal)?.();
           return adapter.resolve(ctx);
         },
         priority,
@@ -167,8 +176,19 @@ async function resolveProviderWithTimeout(
   const timeoutController = new AbortController();
   const onParentAbort = () => timeoutController.abort();
   ctx.signal?.addEventListener("abort", onParentAbort, { once: true });
-  const timer = setTimeout(() => timeoutController.abort(), timeoutMs);
-  if (typeof timer.unref === "function") timer.unref();
+  const armTimer = () => {
+    const armed = setTimeout(() => timeoutController.abort(), timeoutMs);
+    if (typeof armed.unref === "function") armed.unref();
+    return armed;
+  };
+  let timer = armTimer();
+  let workStartedAt = startedAt;
+  // Une source sans file propre garde le délai compté depuis l'appel.
+  slotStartedBySignal.set(timeoutController.signal, () => {
+    clearTimeout(timer);
+    timer = armTimer();
+    workStartedAt = Date.now();
+  });
 
   let hit = false;
   let timedOut = false;
@@ -195,8 +215,11 @@ async function resolveProviderWithTimeout(
     recordProviderResolve({
       providerId: adapter.id,
       mediaType,
-      durationMs: timedOut ? timeoutMs : Math.max(0, Date.now() - startedAt),
+      durationMs: timedOut
+        ? timeoutMs
+        : Math.max(0, Date.now() - workStartedAt),
       hit,
+      timedOut,
     });
   }
 }

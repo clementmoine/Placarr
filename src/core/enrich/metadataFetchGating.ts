@@ -10,6 +10,10 @@ import type {
 import { isMetadataProviderQuotaBlocked } from "@/core/enrich/selection";
 import { runWithConcurrency } from "@/lib/async";
 import { metadataProviderResolverMap } from "@/core/catalog/bootstrap";
+import {
+  resolveMetadataProvidersInOrder,
+  type ResolveMetadataProvidersOptions,
+} from "@/core/enrich/providerQueue";
 import type {
   MetadataAdapterContext,
   MetadataProviderAdapter,
@@ -221,26 +225,34 @@ function discoveredBookBarcodeFromResults(
 
 const BOOK_ISBN_BOOTSTRAP_PROVIDER_IDS = bookIsbnBootstrapProviderIds();
 
+/**
+ * Livre sans code-barres : l'ISBN qu'une source vient de donner relance les
+ * sources qui cherchent par ISBN. Même chemin que les autres passes (sources
+ * en parallèle, délai souple par source, signal du job) : en boucle directe,
+ * une source lente tenait tout le job (27 s pour un ISBN d'une autre édition)
+ * et continuait après son annulation.
+ */
 export async function bootstrapBookProvidersWithDiscoveredIsbn(
   type: MediaType,
   name: string,
   stage1Active: MetadataResult[],
   byProvider: Map<string, MetadataResult | null>,
-  options?: { isBackground?: boolean },
+  context: MetadataAdapterContext,
+  resolveOptions?: ResolveMetadataProvidersOptions,
 ): Promise<void> {
   if (type !== "books") return;
   const discoveredBarcode = discoveredBookBarcodeFromResults(stage1Active);
   if (!discoveredBarcode) return;
 
-  for (const providerId of BOOK_ISBN_BOOTSTRAP_PROVIDER_IDS) {
-    const adapter = metadataProviderResolverMap.get(providerId);
-    if (!adapter) continue;
-    const resolved = await adapter.resolve({
-      type,
-      name,
-      barcode: discoveredBarcode,
-      isBackground: options?.isBackground,
-    });
+  const results = await resolveMetadataProvidersInOrder(
+    BOOK_ISBN_BOOTSTRAP_PROVIDER_IDS.filter((id) =>
+      metadataProviderResolverMap.has(id),
+    ),
+    { ...context, type, name, barcode: discoveredBarcode },
+    metadataProviderResolverMap,
+    resolveOptions,
+  );
+  for (const [providerId, resolved] of results.entries()) {
     if (resolved) byProvider.set(providerId, resolved);
   }
 }

@@ -623,7 +623,8 @@ export async function fetchMetadata(
       name,
       stage1Active,
       byProvider,
-      options,
+      adapterContextBase,
+      resolvePassOptions,
     );
     stage1Active = [
       ...seededActiveResults,

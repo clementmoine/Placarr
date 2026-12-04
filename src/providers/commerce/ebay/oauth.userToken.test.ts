@@ -5,12 +5,9 @@ import axios from "axios";
 
 vi.mock("./userTokenStore", () => ({
   readEbayUserRefreshToken: vi.fn(),
-  writeEbayUserRefreshToken: vi.fn(),
+  writeEbayUserLink: vi.fn(),
 }));
-import {
-  readEbayUserRefreshToken,
-  writeEbayUserRefreshToken,
-} from "./userTokenStore";
+import { readEbayUserRefreshToken, writeEbayUserLink } from "./userTokenStore";
 
 import { resetHostLimiterForTests } from "@/lib/http/hostLimiter";
 
@@ -23,7 +20,7 @@ import {
 
 const mockedPost = vi.mocked(axios.post);
 const mockedRead = vi.mocked(readEbayUserRefreshToken);
-const mockedWrite = vi.mocked(writeEbayUserRefreshToken);
+const mockedWrite = vi.mocked(writeEbayUserLink);
 const credentials = { clientId: "app-id", clientSecret: "secret" };
 
 function postedBody(call: number): URLSearchParams {
@@ -88,7 +85,7 @@ describe("jeton utilisateur eBay", () => {
     expect(postedBody(0).get("grant_type")).toBe("client_credentials");
   });
 
-  it("un jeton de renouvellement révoqué renvoie vers pnpm ebay:link", async () => {
+  it("un jeton de renouvellement révoqué renvoie vers l'admin", async () => {
     mockedRead.mockResolvedValue("refresh-expired");
     mockedPost.mockResolvedValue({
       status: 400,
@@ -100,7 +97,7 @@ describe("jeton utilisateur eBay", () => {
 
     expect(
       warn.mock.calls.some((call) =>
-        String(call[0]).includes("pnpm ebay:link"),
+        String(call[0]).includes("relier le compte"),
       ),
     ).toBe(true);
   });
@@ -126,7 +123,11 @@ describe("jeton utilisateur eBay", () => {
     expect(body.get("grant_type")).toBe("authorization_code");
     expect(body.get("code")).toBe("v^1.1#code");
     expect(body.get("redirect_uri")).toBe("My-RuName");
-    expect(mockedWrite).toHaveBeenCalledWith("refresh-new");
+    expect(mockedWrite).toHaveBeenCalledWith({
+      refreshToken: "refresh-new",
+      expiresAt: expect.any(String),
+      ruName: "My-RuName",
+    });
     expect(result?.refreshTokenExpiresAt).toBeInstanceOf(Date);
     await expect(getEbayCatalogAccessToken(credentials)).resolves.toBe(
       "user-token",

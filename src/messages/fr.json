@@ -1051,6 +1051,16 @@
       "searchQueryLabel": "Recherche (Titre)",
       "barcodePlaceholder": "ex : 5021290082728",
       "queryPlaceholder": "ex : Zelda Breath of the Wild"
+    },
+    "accountLink": {
+      "linked": "Compte lié",
+      "linkedUntil": "Compte lié jusqu'au {date}",
+      "expiresSoon": "Compte lié jusqu'au {date} : à relier",
+      "notLinked": "Compte non lié",
+      "openConsent": "1. Accepter sur la page de la source",
+      "pastePlaceholder": "2. Coller ici l'adresse de la page d'arrivée",
+      "submit": "Lier",
+      "missingConfig": "Liaison impossible : configuration de la source incomplète."
     }
   },
   "home": {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./userTokenStore", () => ({
   readEbayUserRefreshToken: vi.fn(async () => null),
-  writeEbayUserRefreshToken: vi.fn(),
+  writeEbayUserLink: vi.fn(),
 }));
 
 vi.mock("./fetch", () => ({

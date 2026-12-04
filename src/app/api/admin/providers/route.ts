@@ -8,6 +8,7 @@ import {
   PROVIDERS,
   isProviderConfigured,
   capabilityCoverage,
+  getProviderModule,
 } from "@/core/catalog/catalog";
 
 const TYPES: MediaType[] = [
@@ -50,6 +51,7 @@ export async function GET() {
   const providers = PROVIDERS.map((p) => ({
     ...p,
     configured: isProviderConfigured(p),
+    accountLink: Boolean(getProviderModule(p.id)?.accountLink),
   }));
 
   const providerAuthKinds = new Map(

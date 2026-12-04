@@ -452,10 +452,19 @@ export async function claimNextBackgroundWorkJob(
           ) < 1
         )
       ORDER BY
-        CASE candidate."kind"
-          WHEN ${BACKGROUND_WORK_KIND.metadataRefresh} THEN 0
-          WHEN ${BACKGROUND_WORK_KIND.icollectCatalogSync} THEN 2
-          WHEN ${BACKGROUND_WORK_KIND.catalogueExtract} THEN 3
+        -- The price slot reserved above is only real if it ranks first:
+        -- otherwise a pending metadata refresh always wins and prices starve.
+        CASE
+          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.priceRefresh}
+            AND (
+              SELECT COUNT(*)::int
+              FROM "BackgroundWorkJob" AS running_price
+              WHERE running_price."status" = ${BACKGROUND_WORK_STATUS.running}
+                AND running_price."kind" = ${BACKGROUND_WORK_KIND.priceRefresh}
+            ) < 1 THEN -1
+          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.metadataRefresh} THEN 0
+          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.icollectCatalogSync} THEN 2
+          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.catalogueExtract} THEN 3
           ELSE 1
         END ASC,
         candidate."createdAt" ASC

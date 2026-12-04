@@ -35,6 +35,21 @@ describe("GET /api/admin/providers", () => {
     expect(response.status).toBe(401);
   });
 
+  it("signale les sources qui font lier un compte depuis l'admin", async () => {
+    const { PROVIDER_MODULES } = await import("@/core/catalog/registry");
+    const response = await GET();
+    const payload = await response.json();
+    const flagged = payload.providers
+      .filter((entry: { accountLink: boolean }) => entry.accountLink)
+      .map((entry: { id: string }) => entry.id)
+      .sort();
+    const expected = PROVIDER_MODULES.filter((mdl) => mdl.accountLink)
+      .map((mdl) => mdl.info.id)
+      .sort();
+    expect(expected.length).toBeGreaterThan(0);
+    expect(flagged).toEqual(expected);
+  });
+
   it("reconnaît DVDfr comme source ageRating sans clé API", async () => {
     const response = await GET();
     const payload = await response.json();

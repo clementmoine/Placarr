@@ -11,6 +11,7 @@ import { useSession } from "next-auth/react";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { useOptimisticUrlValue } from "@/lib/client/useOptimisticUrlValue";
 import Header from "@/components/Header";
+import { ProviderAccountLinkPanel } from "@/components/admin/ProviderAccountLinkPanel";
 import { CorpusPromotePanel } from "@/components/admin/CorpusPromotePanel";
 import { MetadataRefreshPanel } from "@/components/admin/MetadataRefreshPanel";
 import { ProviderAffinitiesPanel } from "@/components/admin/ProviderAffinitiesPanel";
@@ -124,6 +125,7 @@ interface ProviderRegistryEntry {
     | { kind: "scrape" }
     | { kind: "key"; env: string[]; free: boolean };
   configured: boolean;
+  accountLink?: boolean;
 }
 
 interface ProviderCoverageEntry {
@@ -1624,6 +1626,11 @@ function AdminDashboardComponent() {
                                 </CardHeader>
 
                                 <CardContent className="space-y-2">
+                                  {providerConfig?.accountLink && (
+                                    <ProviderAccountLinkPanel
+                                      providerId={api.providerId}
+                                    />
+                                  )}
                                   {api.latency !== null && (
                                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                                       <span>{t("admin.status.latency")}</span>

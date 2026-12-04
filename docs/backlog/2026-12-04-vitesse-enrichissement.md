@@ -108,7 +108,8 @@ médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
 - Le secret eBay était faux (5 caractères) ; corrigé, Browse répond.
 - `commerce.catalog.readonly` n'est accordé qu'aux jetons utilisateur (page
   des clés : absent des scopes « client credentials », confirmé par l'IA
-  d'eBay). Compte lié une fois par `pnpm ebay:link` (RuName
+  d'eBay). Compte lié depuis l'admin (Providers → carte eBay : page de
+  consentement, puis adresse d'arrivée collée ; RuName
   `Cl_ment_MOINE-ClmentMO-Placar-xmrxw`, page d'arrivée eBay par défaut) ;
   le jeton de renouvellement est en base (`Setting`), à relier avant
   juin 2028. Un refus `invalid_scope` / `invalid_grant` n'est redemandé

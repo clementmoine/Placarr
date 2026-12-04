@@ -138,6 +138,19 @@ describe("workQueue", () => {
     expect(h.queryRaw).toHaveBeenCalled();
   });
 
+  it("passe un job de prix en tête quand aucun ne tourne, même avec des métadonnées en attente", async () => {
+    await claimNextBackgroundWorkJob("worker-a");
+    const [strings] = h.queryRaw.mock.calls[0] as [TemplateStringsArray];
+    const sql = strings
+      .join("?")
+      .replace(/--[^\n]*/g, "")
+      .replace(/\s+/g, " ");
+    const orderBy = sql.slice(sql.indexOf("ORDER BY"));
+    expect(orderBy).toMatch(
+      /ORDER BY CASE WHEN candidate\."kind" = \? AND \( SELECT COUNT\(\*\)::int FROM "BackgroundWorkJob" AS running_price WHERE running_price\."status" = \? AND running_price\."kind" = \? \) < 1 THEN -1/,
+    );
+  });
+
   it("claims with an interactive kind filter for pool isolation", async () => {
     h.queryRaw.mockResolvedValueOnce([]);
     await claimNextBackgroundWorkJob("worker-a", [

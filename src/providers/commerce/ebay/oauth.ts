@@ -9,10 +9,7 @@ import {
   EBAY_USER_CONSENT_URL,
   type EbayCredentials,
 } from "./ebayConfig";
-import {
-  readEbayUserRefreshToken,
-  writeEbayUserRefreshToken,
-} from "./userTokenStore";
+import { readEbayUserRefreshToken, writeEbayUserLink } from "./userTokenStore";
 
 const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
@@ -49,7 +46,7 @@ const LASTING_REFUSALS: Partial<Record<string, (scope: string) => string>> = {
   invalid_scope: (scope) =>
     `autorisation ${scope} non accordée à ce type de jeton`,
   invalid_grant: () =>
-    "jeton de renouvellement du compte eBay expiré ou révoqué ; relancer pnpm ebay:link",
+    "jeton de renouvellement du compte eBay expiré ou révoqué ; relier le compte dans l'admin (Sources)",
 };
 
 async function postEbayTokenRequest(
@@ -125,7 +122,7 @@ async function requestEbayAccessToken(
 
 const USER_TOKEN_CACHE_KEY = `user:${EBAY_OAUTH_SCOPES}`;
 
-/** Jeton d'accès du compte eBay lié (`pnpm ebay:link`), ou null sans compte lié. */
+/** Jeton d'accès du compte eBay lié depuis l'admin, ou null sans compte lié. */
 async function getEbayUserAccessToken(
   credentials: EbayCredentials,
 ): Promise<string | null> {
@@ -142,7 +139,7 @@ async function getEbayUserAccessToken(
   );
 }
 
-/** Page de consentement eBay pour lier un compte (une fois, `pnpm ebay:link`). */
+/** Page de consentement eBay pour lier le compte depuis l'admin. */
 export function ebayUserConsentUrl(clientId: string, ruName: string): string {
   const url = new URL(EBAY_USER_CONSENT_URL);
   url.searchParams.set("client_id", clientId);
@@ -150,6 +147,11 @@ export function ebayUserConsentUrl(clientId: string, ruName: string): string {
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", EBAY_OAUTH_SCOPES);
   return url.toString();
+}
+
+/** Le jeton de renouvellement du compte lié a été refusé (révoqué, expiré). */
+export function isEbayUserLinkRefused(): boolean {
+  return (refusedUntil.get(USER_TOKEN_CACHE_KEY) ?? 0) > Date.now();
 }
 
 /**
@@ -160,7 +162,7 @@ export async function exchangeEbayAuthorizationCode(
   credentials: EbayCredentials,
   code: string,
   ruName: string,
-): Promise<{ refreshTokenExpiresAt: Date } | null> {
+): Promise<{ refreshTokenExpiresAt: Date | null } | null> {
   const res = await postEbayTokenRequest(credentials, {
     grant_type: "authorization_code",
     code,
@@ -173,11 +175,18 @@ export async function exchangeEbayAuthorizationCode(
     );
     return null;
   }
-  await writeEbayUserRefreshToken(data.refresh_token);
+  const lifetimeSec = Number(data.refresh_token_expires_in) || 0;
+  const refreshTokenExpiresAt = lifetimeSec
+    ? new Date(Date.now() + lifetimeSec * 1000)
+    : null;
+  await writeEbayUserLink({
+    refreshToken: data.refresh_token,
+    expiresAt: refreshTokenExpiresAt?.toISOString() ?? null,
+    ruName,
+  });
   refusedUntil.delete(USER_TOKEN_CACHE_KEY);
   cacheAccessToken(USER_TOKEN_CACHE_KEY, data);
-  const lifetimeSec = Number(data.refresh_token_expires_in) || 0;
-  return { refreshTokenExpiresAt: new Date(Date.now() + lifetimeSec * 1000) };
+  return { refreshTokenExpiresAt };
 }
 
 /** Browse API token — always requested with the base application scope. */

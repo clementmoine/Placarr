@@ -515,6 +515,30 @@ function detectVideoGamePlatformKeyInNormalizedText(
   return null;
 }
 
+/**
+ * Vrai quand `name` désigne **exactement** cette plateforme : son libellé, un
+ * de ses alias ou un de ses noms LaunchBox, à la casse et aux accents près.
+ *
+ * Plus strict que `detectVideoGamePlatformKey`, qui trouve « Neo Geo » dans
+ * « Neo Geo Pocket Color » : pour rattacher la fiche d'une plateforme d'un
+ * autre catalogue, il faut le nom entier, pas un nom qui le contient.
+ */
+export function isVideoGamePlatformName(
+  key: VideoGamePlatformKey | string | null | undefined,
+  name: string | null | undefined,
+): boolean {
+  const platform = getVideoGamePlatform(key);
+  const normalized = normalizeVideoGamePlatformText(name ?? "");
+  if (!platform || !normalized) return false;
+  return [
+    platform.label,
+    ...platform.aliases,
+    ...(platform.launchBoxNames ?? []),
+  ]
+    .map(normalizeVideoGamePlatformText)
+    .includes(normalized);
+}
+
 /** Canonical key from a free-text platform / shelf / title fragment. */
 export function detectVideoGamePlatformKey(
   value?: string | null,

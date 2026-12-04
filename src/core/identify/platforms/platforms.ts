@@ -21,6 +21,7 @@ export {
   isVideoGamePlatformKey,
   normalizeVideoGamePlatformText,
   detectVideoGamePlatformKey,
+  isVideoGamePlatformName,
   getVideoGamePlatform,
   platformHasOpticalDiscMedia,
   createVideoGamePlatformMatcher,

@@ -4,6 +4,7 @@
  * `remoteImageProxyHosts.test.ts` against registry `remoteImageReferer` providers.
  */
 export const REMOTE_IMAGE_PROXY_HOST_FRAGMENTS = [
+  "assets.iisu.network",
   "bdovore.com/images/couv/",
   "bedetheque.com/media/Couvertures/",
   "canalbd.b-cdn.net",

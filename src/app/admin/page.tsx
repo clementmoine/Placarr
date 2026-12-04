@@ -107,7 +107,8 @@ type ProviderCapability =
   | "people"
   | "players"
   | "pageCount"
-  | "tracksCount";
+  | "tracksCount"
+  | "platformArt";
 
 interface ProviderRegistryEntry {
   id: string;
@@ -267,6 +268,7 @@ const matrixCapabilities: ProviderCapability[] = [
   "players",
   "pageCount",
   "tracksCount",
+  "platformArt",
 ];
 
 const normalizeProviderKey = (value: string) =>
@@ -444,6 +446,7 @@ function AdminDashboardComponent() {
         players: "Nombre de joueurs",
         pageCount: "Nombre de pages",
         tracksCount: "Nombre de pistes",
+        platformArt: "Logos de plateforme",
       };
       return labels[capability];
     }
@@ -461,6 +464,7 @@ function AdminDashboardComponent() {
       players: "Player count",
       pageCount: "Page count",
       tracksCount: "Track count",
+      platformArt: "Platform logos",
     };
     return labels[capability];
   };

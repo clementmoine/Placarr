@@ -15,6 +15,7 @@ import { bdphileModule } from "@/providers/bdphile";
 import { bdfugueModule } from "@/providers/bdfugue";
 import { bggModule } from "@/providers/bgg";
 import { bluraycomModule } from "@/providers/bluraycom";
+import { iidbModule } from "@/providers/iidb";
 import { booknodeModule } from "@/providers/booknode";
 import { bricksetModule } from "@/providers/brickset";
 import { bedethequeModule } from "@/providers/bedetheque";
@@ -198,6 +199,7 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   decitreModule,
   dvdfrModule,
   bluraycomModule,
+  iidbModule,
   furetModule,
   gibertModule,
   ledenicheurModule,

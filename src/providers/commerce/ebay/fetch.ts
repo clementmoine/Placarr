@@ -132,7 +132,8 @@ async function searchEbayBrowse(
   credentials: EbayCredentials,
 ): Promise<EbayBrowseSearchResult> {
   const token = await getEbayBrowseAccessToken(credentials);
-  if (!token) return { items: [], retryableFailure: false };
+  // Sans jeton, eBay n'a pas été interrogé : ce n'est pas « rien trouvé ».
+  if (!token) return { items: [], retryableFailure: true };
   const res = await httpGet<JsonObject>(EBAY_BROWSE_SEARCH_URL, {
     params: { limit: "10", ...params },
     headers: {

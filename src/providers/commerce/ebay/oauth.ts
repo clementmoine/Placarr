@@ -11,9 +11,17 @@ import {
 
 const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
+/**
+ * Identifiants refusés (400/401) : on ne redemande pas un jeton à chaque objet
+ * pendant ce délai, et le refus se voit une fois dans les logs.
+ */
+const REFUSED_TOKEN_RETRY_MS = 10 * 60 * 1000;
+const refusedUntil = new Map<string, number>();
+
 /** Test helper: forget cached OAuth tokens so each case re-authenticates. */
 export function resetEbayTokenCache() {
   tokenCache.clear();
+  refusedUntil.clear();
 }
 
 async function requestEbayAccessToken(
@@ -24,6 +32,7 @@ async function requestEbayAccessToken(
   if (cached && cached.expiresAt > Date.now() + 60_000) {
     return cached.token;
   }
+  if ((refusedUntil.get(scope) ?? 0) > Date.now()) return null;
 
   const basic = Buffer.from(
     `${credentials.clientId}:${credentials.clientSecret}`,
@@ -48,7 +57,16 @@ async function requestEbayAccessToken(
     res.status === 200
       ? (res.data?.access_token as string | undefined)
       : undefined;
-  if (!token) return null;
+  if (!token) {
+    if (res.status === 400 || res.status === 401) {
+      refusedUntil.set(scope, Date.now() + REFUSED_TOKEN_RETRY_MS);
+      const data = res.data as { error?: unknown } | undefined;
+      console.warn(
+        `[eBay] OAuth refusé (${res.status} ${String(data?.error ?? "")}) — vérifier EBAY_CLIENT_ID / EBAY_CLIENT_SECRET ; nouvel essai dans ${REFUSED_TOKEN_RETRY_MS / 60_000} min`,
+      );
+    }
+    return null;
+  }
 
   const expiresInSec = Number(res.data?.expires_in) || 7200;
   tokenCache.set(scope, { token, expiresAt: Date.now() + expiresInSec * 1000 });

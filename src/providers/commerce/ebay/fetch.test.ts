@@ -297,6 +297,29 @@ describe("fetchPricesFromEbay", () => {
     );
   });
 
+  it("n'enregistre pas « rien trouvé » quand eBay refuse les identifiants", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockedPost.mockResolvedValue({
+      status: 401,
+      data: {
+        error: "invalid_client",
+        error_description: "client authentication failed",
+      },
+    } as never);
+
+    await expect(fetchPricesFromEbay("0045496365226", [])).resolves.toBeNull();
+    await expect(fetchPricesFromEbay("0045496365233", [])).resolves.toBeNull();
+
+    expect(promoteEbayBrowseSearchEvidence).not.toHaveBeenCalled();
+    expect(mockedGet).not.toHaveBeenCalled();
+    // Un refus n'est pas redemandé à chaque objet, et il se voit dans les logs.
+    expect(mockedPost).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("invalid_client"),
+    );
+    warn.mockRestore();
+  });
+
   it("reuses Browse GTIN SearchYield after metadata (0 extra Browse HTTP)", async () => {
     mockCatalogThenBrowse(
       [],

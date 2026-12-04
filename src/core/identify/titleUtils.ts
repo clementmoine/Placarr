@@ -663,7 +663,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   depuis fin novembre) ; smartoys confirme un code-barres par son JSON-LD.
 // v67: okkazeo répond de nouveau (en-têtes Sec-Fetch d'une navigation),
 //   chipweld retiré, plus de variantes « d'la » / « d'Brandonsbury ».
-export const BARCODE_CACHE_VERSION = "canonical-v67";
+// v68: Gibert ne prend plus le menu et les promotions d'une recherche vide
+//   pour des résultats ; alias d'éditions bornés à 5 s par source.
+export const BARCODE_CACHE_VERSION = "canonical-v68";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

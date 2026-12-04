@@ -71,21 +71,8 @@ export function parseGibertSearchHits(html: string): GibertSearchHit[] {
     hits.push({ title, productUrl: url, barcode });
   }
 
-  if (hits.length === 0) {
-    for (const match of html.matchAll(
-      /href=["'](https?:\/\/(?:www\.)?gibert\.com\/[^"']+\.html)["'][^>]*>([^<]{5,160})/gi,
-    )) {
-      const url = absoluteUrlFromBase(GIBERT_BASE_URL, match[1]);
-      const title = cleanHtmlText(match[2]);
-      if (!url || !title || /catalogsearch|customer|checkout/i.test(url)) {
-        continue;
-      }
-      if (seen.has(url)) continue;
-      seen.add(url);
-      hits.push({ title, productUrl: url });
-    }
-  }
-
+  // Pas de repli sur « tout lien .html » : une page sans résultat ne porte
+  // que le menu, les promotions et des produits mis en avant.
   return hits;
 }
 

@@ -52,6 +52,17 @@ describe("gibert", () => {
     });
   });
 
+  it("ne prend pas le menu ni les promotions d'une recherche sans résultat", () => {
+    // Page « aucun résultat » : seuls le menu et des produits mis en avant ;
+    // les ouvrir coûtait ~8 pages Byparr par recherche, toutes rejetées.
+    const hits = parseGibertSearchHits(`
+      <nav><a href="https://www.gibert.com/promotions/romans-et-litterature.html">Romans et littérature</a></nav>
+      <div class="widget"><a href="https://www.gibert.com/analyse-de-la-beaute-12580093.html">Analyse de la beauté</a></div>
+      <p class="message notice">Votre recherche ne renvoie aucun résultat.</p>
+    `);
+    expect(hits).toEqual([]);
+  });
+
   it("parse JSON-LD Product", () => {
     const product = parseGibertProductPage(
       `<!DOCTYPE html><html><head>

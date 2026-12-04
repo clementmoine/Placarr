@@ -137,6 +137,21 @@ médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
   `site.ts` de chaque boutique dédiée ; l'inventaire de la dette ne garde que
   la Wayback Machine.
 
+## Où passe le temps de Byparr (2026-12-04, 18 h)
+
+Mesure au calme (aucun rechargement du worker) : 40 métadonnées/h, médiane
+262 s, contre 170/h et ~110 s plus tôt ; Byparr tient ses 3 places. Ses
+journaux sur 20 min : gibert 131 pages (9,5 s en moyenne, 1 238 s),
+chasse-aux-livres 229 (983 s), puis bdfugue, furet, bedetheque, nautiljon.
+
+- **Gibert** : une recherche sans résultat se rabattait sur « tout lien
+  `.html` » de la page (113 liens : menu, promotions, produits mis en avant)
+  et en ouvrait 8, tous rejetés — ~100 des 131 pages. Repli supprimé.
+- **chasse-aux-livres** : `rest/search-results` n'accepte que `l=1` (`l=8`
+  rend `c=0`) ; pas de gain par lot. Chaque EAN apparaît deux fois en
+  20 min (métadonnées puis prix, sans preuve gardée pour une recherche
+  vide) : à creuser.
+
 ## Pistes restantes
 
 1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms

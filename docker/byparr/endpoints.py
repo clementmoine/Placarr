@@ -2,6 +2,7 @@ import time
 import warnings
 from http import HTTPStatus
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
@@ -28,6 +29,58 @@ warnings.filterwarnings("ignore", category=SyntaxWarning)
 
 
 router = APIRouter()
+
+# Cookies d'un site gardés d'une requête à l'autre (cf_clearance, Anubis…).
+# Byparr lance un navigateur neuf par requête : sans eux, chaque page d'un
+# site protégé repasse le challenge (≈ 5 s). Même binaire, même User-Agent,
+# même IP de sortie : la clearance reste valable ; si le site la refuse, le
+# challenge est simplement résolu comme avant. Rien n'est propre à un site.
+_SITE_COOKIE_TTL_S = 20 * 60
+_site_cookies: dict[str, tuple[float, list]] = {}
+
+
+def _site_key(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower()
+
+
+async def _restore_site_cookies(dep: "BrowserDepClass", url: str) -> bool:
+    key = _site_key(url)
+    entry = _site_cookies.get(key)
+    if not entry:
+        return False
+    saved_at, cookies = entry
+    if time.monotonic() - saved_at > _SITE_COOKIE_TTL_S:
+        _site_cookies.pop(key, None)
+        return False
+    try:
+        await dep.context.add_cookies(cookies)
+    except PlaywrightError as e:
+        logger.warning("Could not restore saved cookies for %s: %s", key, e)
+        _site_cookies.pop(key, None)
+        return False
+    return True
+
+
+_COOKIE_FIELDS = ("name", "value", "domain", "path", "expires", "httpOnly", "secure")
+
+
+def _settable_cookie(cookie: dict) -> dict:
+    """Champs qu'`add_cookies` accepte (Camoufox rend aussi `size`, `session`)."""
+    settable = {field: cookie[field] for field in _COOKIE_FIELDS if field in cookie}
+    same_site = cookie.get("sameSite")
+    # Firefox refuse SameSite=None sans Secure : Lax est sa valeur par défaut.
+    if same_site in ("Strict", "Lax") or (same_site == "None" and cookie.get("secure")):
+        settable["sameSite"] = same_site
+    return settable
+
+
+def _remember_site_cookies(url: str, cookies: list) -> None:
+    key = _site_key(url)
+    if key and cookies:
+        _site_cookies[key] = (
+            time.monotonic(),
+            [_settable_cookie(cookie) for cookie in cookies],
+        )
 
 BrowserDep = Annotated[BrowserDepClass, Depends(get_browser)]
 
@@ -149,14 +202,22 @@ async def _navigate_and_solve(
     timer: TimeoutTimer,
 ) -> object:
     """Navigate to the URL, solve a challenge if one is up, then wait for network idle."""
+    restored = await _restore_site_cookies(dep, request.url)
     page_request = await dep.page.goto(request.url, timeout=remaining_ms(timer))
     await dep.page.wait_for_load_state(
         state="domcontentloaded", timeout=remaining_ms(timer)
     )
 
     if await challenge_present(dep.page):
+        if restored:
+            logger.info("Saved site cookies refused, solving the challenge again")
         await solve_challenge(dep.page, timer)
+    elif restored:
+        logger.info("Challenge skipped with saved site cookies")
     await _wait_for_networkidle(dep, timer)
+    _remember_site_cookies(
+        request.url, await dep.context.cookies([request.url, dep.page.url])
+    )
     return page_request
 
 

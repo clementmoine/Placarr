@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   explicitVolumeNumbers,
   hasExplicitVolumeMarker,
+  trailingVolumeNumber,
   padVolumeNumbersInTitle,
   stripVolumeMarkersFromTitle,
   stripVolumeMarkersKeepingNumber,
@@ -189,5 +190,30 @@ describe("padVolumeNumbersInTitle", () => {
 
   it("is a no-op for a width below 1", () => {
     expect(padVolumeNumbersInTitle("Naruto Tome 1", 0)).toBe("Naruto Tome 1");
+  });
+});
+
+describe("trailingVolumeNumber", () => {
+  it("lit le numéro nu qui termine le titre d'un livre de série", () => {
+    expect(trailingVolumeNumber("Naruto 37")).toEqual({
+      series: "Naruto",
+      number: "37",
+    });
+    expect(trailingVolumeNumber("Lui ou Rien 01")).toEqual({
+      series: "Lui ou Rien",
+      number: "1",
+    });
+    expect(trailingVolumeNumber("Super Picsou Géant 128")).toEqual({
+      series: "Super Picsou Géant",
+      number: "128",
+    });
+  });
+
+  it("ne lit rien sans série devant le nombre, ni quand un marqueur le porte déjà", () => {
+    expect(trailingVolumeNumber("1984")).toBeNull();
+    expect(trailingVolumeNumber("Les 4 Fantastiques")).toBeNull();
+    expect(trailingVolumeNumber("Naruto Tome 37")).toBeNull();
+    expect(trailingVolumeNumber("Super Picsou Géant n°7")).toBeNull();
+    expect(trailingVolumeNumber("Naruto")).toBeNull();
   });
 });

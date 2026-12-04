@@ -218,6 +218,37 @@ describe("metadataProviderQueue", () => {
     }
   });
 
+  // 2026-12-04 : une source qui n'écoute pas le signal (parcours d'un index
+  // page à page) tenait le job 125 s au-delà de son délai.
+  it("n'attend pas une source sourde au signal au-delà de son délai", async () => {
+    vi.useFakeTimers();
+    try {
+      const adapters = new Map([
+        [
+          "deaf",
+          {
+            id: "deaf",
+            resolve: () => new Promise<null>(() => {}),
+          },
+        ],
+      ]);
+      let settled: unknown = "pending";
+      void resolveMetadataProvidersInOrder(
+        ["deaf"],
+        { name: "Test", isBackground: false },
+        adapters,
+      ).then((byProvider) => {
+        settled = byProvider.get("deaf");
+      });
+      await vi.advanceTimersByTimeAsync(
+        PROVIDER_RESOLVE_TIMEOUT_INTERACTIVE_MS + 10,
+      );
+      expect(settled).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // 2026-12-04 : avec 6 jobs en parallèle, les appels d'une source en file
   // unique expiraient sans avoir commencé (20 s d'attente) — l'objet perdait
   // cette source sans qu'aucune requête soit partie.

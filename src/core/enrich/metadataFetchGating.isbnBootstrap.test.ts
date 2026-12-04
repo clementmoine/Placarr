@@ -92,4 +92,43 @@ describe("bootstrapBookProvidersWithDiscoveredIsbn", () => {
     );
     expect(log).toEqual([]);
   });
+
+  it("ne relance pas les boutiques avec l'ISBN d'une édition dans une autre langue", async () => {
+    const log: string[] = [];
+    h.adapters.set("shopA", slowShop("shopA", log, 1).adapter);
+    const context = { type: "books" as const, name: "Naruto 37" };
+    await bootstrapBookProvidersWithDiscoveredIsbn(
+      "books",
+      "Naruto 37",
+      [
+        {
+          title: "Naruto 37",
+          facts: [
+            { kind: "identifier", label: "ISBN-13", value: "9783646703771" },
+            { kind: "language", label: "Langue", value: "DE" },
+          ],
+        },
+      ],
+      new Map(),
+      context,
+    );
+    expect(log).toEqual([]);
+
+    await bootstrapBookProvidersWithDiscoveredIsbn(
+      "books",
+      "Naruto 37",
+      [
+        {
+          title: "Naruto 37",
+          facts: [
+            { kind: "identifier", label: "ISBN-13", value: "9782871290001" },
+            { kind: "language", label: "Langue", value: "FR" },
+          ],
+        },
+      ],
+      new Map(),
+      context,
+    );
+    expect(log).toEqual(["+shopA", "-shopA"]);
+  });
 });

@@ -18,6 +18,7 @@ import {
   connectTimeoutAgents,
   isHostUnreachableError,
 } from "@/lib/http/connectTimeout";
+import { solverJsonBody } from "@/lib/http/solverBody";
 import axios, {
   type AxiosError,
   type AxiosRequestConfig,
@@ -345,16 +346,9 @@ function parseChallengeHtml(
   if (responseType === "arraybuffer") return { ok: false };
   if (responseType === "text") return { ok: true, data: body };
 
-  const trimmed = body.trim();
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    try {
-      return { ok: true, data: JSON.parse(trimmed) };
-    } catch {
-      if (responseType === "json") return { ok: false };
-    }
-  } else if (responseType === "json") {
-    return { ok: false };
-  }
+  const json = solverJsonBody(body);
+  if (json !== undefined) return { ok: true, data: json };
+  if (responseType === "json") return { ok: false };
   return { ok: true, data: body };
 }
 

@@ -232,6 +232,25 @@ export function hasExplicitVolumeMarker(value: string): boolean {
 }
 
 /**
+ * Numéro nu qui termine un titre de livre de série, sans marqueur : « Naruto
+ * 37 », « Lui ou Rien 01 ». Hors des livres, un tel nombre fait partie du
+ * titre (« Toy Story 2 ») : à l'appelant de ne s'en servir que pour un livre,
+ * comme candidat de tome à vérifier, jamais comme un fait. Trois chiffres au
+ * plus (une année n'est pas un tome) ; il faut une série devant le nombre.
+ */
+export function trailingVolumeNumber(
+  value: string,
+): { series: string; number: string } | null {
+  const trimmed = value.replace(/\s+/g, " ").trim();
+  if (hasExplicitVolumeMarker(trimmed)) return null;
+  const match = trimmed.match(/^(.*\p{L}.*?)[\s,]+(\d{1,3})$/u);
+  if (!match) return null;
+  const series = match[1]!.replace(/[\s,:–-]+$/u, "").trim();
+  if (!/\p{L}{2}/u.test(series)) return null;
+  return { series, number: normalizeVolumeNumber(match[2]!) };
+}
+
+/**
  * Search normalization: removes volume *markers* (`#`, `n°`, `Tome`, `Vol.`,
  * `Chapitre`, `Numéro`…) while KEEPING the volume number, unpadded — and otherwise
  * preserves the text (case, accents) so it stays a faithful search-token source.

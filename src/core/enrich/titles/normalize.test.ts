@@ -4,6 +4,7 @@ import {
   includesFolded,
   normalizeForTokens,
   repairCatalogColonSubstitute,
+  stripStatementOfResponsibility,
 } from "./normalize";
 
 describe("normalizeForTokens", () => {
@@ -42,5 +43,27 @@ describe("repairCatalogColonSubstitute", () => {
     expect(repairCatalogColonSubstitute("What Is Love? Baby")).toBe(
       "What Is Love? Baby",
     );
+  });
+});
+
+describe("stripStatementOfResponsibility", () => {
+  it("garde le titre propre d'une notice « titre / auteur / éditeur »", () => {
+    expect(
+      stripStatementOfResponsibility(
+        "Naruto N° 37 / Masashi Kishimoto / Kana, 2008",
+      ),
+    ).toBe("Naruto N° 37");
+  });
+
+  it("laisse intact un titre sans mention de responsabilité", () => {
+    expect(stripStatementOfResponsibility("Fate/stay night")).toBe(
+      "Fate/stay night",
+    );
+    expect(stripStatementOfResponsibility("AC/DC Live")).toBe("AC/DC Live");
+    expect(stripStatementOfResponsibility("Naruto 37")).toBe("Naruto 37");
+  });
+
+  it("ne vide jamais le titre", () => {
+    expect(stripStatementOfResponsibility(" / Kana")).toBe("/ Kana");
   });
 });

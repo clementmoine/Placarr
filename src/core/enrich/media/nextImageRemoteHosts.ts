@@ -73,6 +73,7 @@ export const REGISTRY_COVER_IMAGE_EXACT_HOSTS = [
   "api.lorcana.ravensburger.com",
   "archive.org",
   "art.gametdb.com",
+  "assets.bubblebd.com",
   "assets.iisu.network",
   "assets.tcgdex.net",
   "babelio.com",

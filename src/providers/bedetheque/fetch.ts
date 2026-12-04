@@ -4,6 +4,7 @@ import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   normalizeVolumeNumber,
   stripVolumeMarkersFromTitle,
+  trailingVolumeNumber,
   volumeNumberFromTitle,
   VOLUME_NUMBER_SUFFIX_PATTERN,
 } from "@/core/enrich/titles/volumeNumber";
@@ -21,7 +22,7 @@ import {
   promoteBedethequeSeriesEvidence,
   readBedethequeSeriesEvidence,
 } from "./durableEvidence";
-import { foldDiacritics, foldMarks } from "@/lib/text/fold";
+import { foldDiacritics, foldMarks, textMatchKey } from "@/lib/text/fold";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
@@ -365,10 +366,26 @@ function issueNumberFromBedethequeHtml(
   return null;
 }
 
+/**
+ * Recherches de série pour un titre : la série devant un numéro nu final
+ * (« Naruto 37 »), la série sans marqueur de tome, puis le titre tel quel. L'
+ * autocomplete ignore casse et accents : une variante qui ne diffère que par
+ * eux coûterait une page de plus pour la même réponse.
+ */
 function buildSeriesSearchQueries(query: string): string[] {
   const trimmed = query.replace(/\s+/g, " ").trim();
-  const queries = [seriesQueryFromTitle(trimmed), trimmed];
-  return Array.from(new Set(queries.filter(Boolean)));
+  const trailing = trailingVolumeNumber(trimmed);
+  const seen = new Set<string>();
+  return [
+    trailing ? seriesQueryFromTitle(trailing.series) : "",
+    seriesQueryFromTitle(trimmed),
+    trimmed,
+  ].filter((candidate) => {
+    const key = textMatchKey(candidate);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export function parseBedethequeSeriesAlbumLinks(html: string): Array<{
@@ -751,7 +768,11 @@ async function fetchBedethequeAlbumForTitle(
   const horsSerie = hasHorsSerieMarker(query);
   // A hors-série subtitle's "Tome N" is not a series position; matching it
   // against the numbered sequence would return the regular n°N album.
-  const issueNumber = horsSerie ? null : volumeNumberFromTitle(query);
+  const issueNumber = horsSerie
+    ? null
+    : (volumeNumberFromTitle(query) ??
+      trailingVolumeNumber(query)?.number ??
+      null);
 
   for (const seriesQuery of buildSeriesSearchQueries(query)) {
     const candidates = await searchBedethequeSeries(seriesQuery);

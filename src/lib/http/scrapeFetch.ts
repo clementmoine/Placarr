@@ -18,6 +18,7 @@ import { CIRCUIT_OPEN_CODE, httpGet, httpPost } from "@/lib/http/httpClient";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { noteHostCut } from "@/lib/http/syncResume";
 import { yieldToEventLoop } from "@/lib/async";
+import { solverJsonBody } from "@/lib/http/solverBody";
 
 export type ScrapeFetchResponse = {
   status: number;
@@ -50,15 +51,8 @@ function bodyToText(body: unknown): string {
 }
 
 function parseFlareBody(body: string): unknown {
-  const trimmed = body.trim();
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    try {
-      return JSON.parse(trimmed);
-    } catch {
-      // fall through to raw HTML/text
-    }
-  }
-  return body;
+  const json = solverJsonBody(body);
+  return json !== undefined ? json : body;
 }
 
 function directResponseAccepted(

@@ -29,3 +29,15 @@ export function repairCatalogColonSubstitute(title: string): string {
   if (!/\s\?\s/.test(trimmed)) return title;
   return trimmed.replace(/\s\?\s/, " : ");
 }
+
+/**
+ * Titre propre d'une notice bibliographique « Titre / auteur / éditeur,
+ * année » (mention de responsabilité, norme ISBD) : tout ce qui suit le
+ * premier « / » entouré d'espaces n'est pas le titre. Une barre collée
+ * (« Fate/stay night », « AC/DC ») fait partie du titre et reste.
+ */
+export function stripStatementOfResponsibility(title: string): string {
+  const trimmed = title.trim();
+  const cut = trimmed.split(/\s+\/\s+/u)[0]?.trim();
+  return cut || trimmed;
+}

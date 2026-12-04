@@ -5,7 +5,10 @@ import {
   isMetadataProviderQuotaBlocked,
   metadataCandidatesForType,
 } from "@/core/enrich/selection";
-import { resolveMetadataProvidersInOrder } from "@/core/enrich/providerQueue";
+import {
+  resolveMetadataProvidersInOrder,
+  resolveProviderWithTimeout,
+} from "@/core/enrich/providerQueue";
 import {
   orderProviderIdsForResolve,
   recordContributionsFromMergedMetadata,
@@ -317,6 +320,21 @@ export async function fetchMetadata(
   const seededActiveResults = (options?.seededActiveResults ?? []).filter(
     (result) => Boolean(result?.title?.trim() || result?.imageUrl?.trim()),
   );
+  /*
+    Ce que les résultats apprennent aux autres sources (MatchContext) : une
+    édition déclarée dans une autre langue n'est pas l'objet, et le code-barres
+    de la fiche en cache n'a jamais été confirmé (sinon ce serait celui de
+    l'objet) — le partager relancerait sans fin une mauvaise édition.
+  */
+  const seededSet = new Set<MetadataResult>(seededActiveResults);
+  const editionMatchInputs = (results: MetadataResult[]) =>
+    matchInputsFromMetadataResults(
+      results
+        .filter((result) => !isOtherLanguageEdition(result, name))
+        .map((result) =>
+          seededSet.has(result) ? { ...result, barcode: null } : result,
+        ),
+    );
   const scrapeIdsOf = new Set(
     providers.filter((p) => p.auth.kind === "scrape").map((p) => p.id),
   );
@@ -422,7 +440,7 @@ export async function fetchMetadata(
         });
       let localAligned = localActive.filter(isRequestAligned);
       const learnedContext = (aligned: MetadataResult[]) => {
-        const learned = matchInputsFromMetadataResults(aligned);
+        const learned = editionMatchInputs(aligned);
         return withMatchOnAdapterContext(
           {
             ...adapterContextBase,
@@ -568,7 +586,7 @@ export async function fetchMetadata(
       ).filter((id) => !byProvider.get(id));
       if (silentIds.length > 0) {
         throwIfAborted(options?.signal);
-        const learnedMatch = matchInputsFromMetadataResults(acceptedRemote);
+        const learnedMatch = editionMatchInputs(acceptedRemote);
         const retryContext = withMatchOnAdapterContext(
           {
             ...remoteContext,
@@ -618,10 +636,15 @@ export async function fetchMetadata(
   ];
 
   if (!cleanedBarcode && stage1Active.length > 0) {
+    // Seules les sources de cette passe découvrent un ISBN : celui de la fiche
+    // en cache n'a jamais été confirmé (sinon ce serait le code de l'objet),
+    // et le relancer reconduirait sans fin une mauvaise édition.
     await bootstrapBookProvidersWithDiscoveredIsbn(
       type,
       name,
-      stage1Active,
+      Array.from(byProvider.values()).filter(
+        (result): result is MetadataResult => Boolean(result),
+      ),
       byProvider,
       adapterContextBase,
       resolvePassOptions,
@@ -694,7 +717,7 @@ export async function fetchMetadata(
         shelfType: type,
       }),
   );
-  const alignedStage1Match = matchInputsFromMetadataResults(alignedStage1);
+  const alignedStage1Match = editionMatchInputs(alignedStage1);
   const scrapeLookupQueries = [
     ...lookupQueries,
     ...learnedLookupTitles(alignedStage1, lookupQueries),
@@ -782,7 +805,7 @@ export async function fetchMetadata(
     }
   }
   const imdbId = stage1ExternalIds.imdb;
-  const stage1MatchContributions = matchInputsFromMetadataResults(stage1Active);
+  const stage1MatchContributions = editionMatchInputs(stage1Active);
   const stage1AdapterContext = withMatchOnAdapterContext(
     {
       ...adapterContextBase,
@@ -961,7 +984,7 @@ export async function fetchMetadata(
     }
   }
   const finalImdbId = finalExternalIds.imdb;
-  const finalMatchContributions = matchInputsFromMetadataResults(allActive);
+  const finalMatchContributions = editionMatchInputs(allActive);
   const finalAdapterContext = withMatchOnAdapterContext(
     {
       ...adapterContextBase,
@@ -1079,26 +1102,38 @@ export async function fetchMetadata(
       const adapter = metadataProviderResolverMap.get(providerId);
       if (!providerInfo || !adapter) return { providerId, resolved: null };
 
-      const resolved = await resolveWithFallbackNames(
-        finalFallbackNames,
-        (fallbackName) =>
-          adapter.resolve({
-            ...finalAdapterContext,
-            name: fallbackName,
-            lookupQueries: lookupQueriesForName(fallbackName),
-          }),
+      // Même délai souple que les autres passes, pour toute la suite de noms
+      // de la source : une source lente ou sourde au signal ne tient plus le
+      // job (un index parcouru page à page le tenait 125 s).
+      const resolved = await resolveProviderWithTimeout(
         {
-          limit: metadataFallbackQueryLimit(providerInfo, cleanedBarcode),
-          validate: (candidate, fallbackName) =>
-            isMetadataTitleAligned(
-              candidate,
-              providerInfo.requiresTitleAlignment
-                ? [name, ...barcodeAlternateNames]
-                : [name, fallbackName, ...finalFallbackNames],
-              METADATA_TITLE_ALIGN_FLOOR,
-              { shelfType: type },
+          id: providerId,
+          resolve: (guarded) =>
+            resolveWithFallbackNames(
+              finalFallbackNames,
+              (fallbackName) =>
+                adapter.resolve({
+                  ...finalAdapterContext,
+                  signal: guarded.signal,
+                  name: fallbackName,
+                  lookupQueries: lookupQueriesForName(fallbackName),
+                }),
+              {
+                limit: metadataFallbackQueryLimit(providerInfo, cleanedBarcode),
+                validate: (candidate, fallbackName) =>
+                  isMetadataTitleAligned(
+                    candidate,
+                    providerInfo.requiresTitleAlignment
+                      ? [name, ...barcodeAlternateNames]
+                      : [name, fallbackName, ...finalFallbackNames],
+                    METADATA_TITLE_ALIGN_FLOOR,
+                    { shelfType: type },
+                  ),
+              },
             ),
         },
+        finalAdapterContext,
+        type,
       );
 
       return { providerId, resolved };
@@ -1491,6 +1526,7 @@ import {
   bootstrapBookProvidersWithDiscoveredIsbn,
   consoleShelfRejectsWebOnlyGameMetadata,
   isMetadataPlatformCompatible,
+  isOtherLanguageEdition,
   mergeInputWithTrait,
   metadataAlignmentNames,
   metadataCapabilitiesOf,

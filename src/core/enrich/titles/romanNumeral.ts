@@ -11,6 +11,13 @@ export { deromanize, deromanizeText, matchRomans, romanize, romanizeText };
 const ROMAN_TOKEN = /^[IVXLCDM]+$/i;
 const SINGLE_ROMAN_SEQUEL = new Set(["i", "v", "x"]);
 
+/**
+ * Plus grand numéro qu'on écrit en chiffres romains pour chercher : les suites
+ * numérotées ainsi (« Final Fantasy XVI ») restent petites, alors qu'un tome
+ * 37 ne s'écrit jamais « XXXVII ». Lire un romain reste possible jusqu'à 99.
+ */
+const ROMANIZE_SEARCH_MAX = 20;
+
 /** Parses a single roman token (e.g. "vii" → 7). Returns null when invalid or ambiguous. */
 export function parseRomanToken(token: string): number | null {
   const trimmed = token.trim();
@@ -42,7 +49,7 @@ export function buildRomanNumeralTitleVariants(title: string): string[] {
 
   const romanized = trimmed.replace(/\b(\d{1,2})\b/g, (match, digits) => {
     const value = Number.parseInt(digits, 10);
-    if (value < 1 || value > 99 || (value >= 1900 && value <= 2099)) {
+    if (value < 1 || value > ROMANIZE_SEARCH_MAX) {
       return match;
     }
     try {

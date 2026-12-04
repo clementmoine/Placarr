@@ -72,6 +72,7 @@ describe("provider mapping probes", () => {
         "bedetheque",
         "booknode",
         "brickset",
+        "bubble",
         "canalbd",
         "cardnexus",
         "cestlejeu",

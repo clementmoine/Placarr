@@ -27,6 +27,7 @@ vi.mock("@/core/enrich/search/crossEditionAliases", () => ({
 
 vi.mock("@/core/catalog/bootstrap", () => ({
   metadataProviderResolverMap: {
+    has: () => true,
     get: (id: string) => ({
       id,
       resolve: (ctx: MetadataAdapterContext) => mockResolve(ctx, id),
@@ -1198,6 +1199,83 @@ describe("fetchMetadataByType generic routing", () => {
       mockResolve.mock.calls.some((call) => call[1] === "bedetheque"),
     ).toBe(true);
   });
+
+  it("ne relance pas les sources avec l'ISBN de la fiche en cache", async () => {
+    mockResolve.mockImplementation(async () => null);
+
+    await fetchMetadataByType("Naruto 37", "books", null, null, {
+      shelfName: "Mangas",
+      isBackground: true,
+      seededActiveResults: [
+        {
+          title: "Naruto 37",
+          barcode: "9783646703771",
+          imageUrl: "https://example.com/cover.jpg",
+        },
+      ],
+    });
+
+    expect(
+      mockResolve.mock.calls.some(
+        (call) => call[0]?.barcode === "9783646703771",
+      ),
+    ).toBe(false);
+  });
+
+  it("ne partage pas l'ISBN d'une édition déclarée dans une autre langue", async () => {
+    mockResolve.mockImplementation(async (_ctx, id) =>
+      id === "googlebooks"
+        ? ({
+            title: "Naruto 37",
+            barcode: "9783646703771",
+            facts: [{ kind: "language", label: "Langue", value: "DE" }],
+          } as MetadataResult)
+        : null,
+    );
+
+    await fetchMetadataByType("Naruto 37", "books", null, null, {
+      shelfName: "Mangas",
+      isBackground: true,
+    });
+
+    expect(
+      mockResolve.mock.calls.some(
+        (call) => call[0]?.barcode === "9783646703771",
+      ),
+    ).toBe(false);
+  });
+
+  it("borne aussi la passe de repli : une source sourde n'y tient pas le job", async () => {
+    const previous = process.env.METADATA_PROVIDER_TIMEOUT_MS;
+    process.env.METADATA_PROVIDER_TIMEOUT_MS = "50";
+    const fallbackCalls: string[] = [];
+    try {
+      mockResolve.mockImplementation(
+        async (ctx: MetadataAdapterContext, id: string) => {
+          if (id === "openlibrary" && ctx.name === "Naruto 37") {
+            return { title: "Naruto, Tome 37" } as MetadataResult;
+          }
+          if (ctx.name !== "Naruto 37") {
+            fallbackCalls.push(id);
+            return new Promise<null>(() => {});
+          }
+          return null;
+        },
+      );
+
+      const res = await fetchMetadataByType("Naruto 37", "books", null, null, {
+        shelfName: "Mangas",
+        isBackground: true,
+      });
+
+      expect(fallbackCalls.length).toBeGreaterThan(0);
+      expect(res?.title).toBeTruthy();
+    } finally {
+      if (previous === undefined)
+        delete process.env.METADATA_PROVIDER_TIMEOUT_MS;
+      else process.env.METADATA_PROVIDER_TIMEOUT_MS = previous;
+    }
+  }, 10_000);
 
   it("skips Tier 0+1 API swarm when seededActiveResults already complete", async () => {
     const seeded: MetadataResult = {

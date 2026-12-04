@@ -152,6 +152,36 @@ chasse-aux-livres 229 (983 s), puis bdfugue, furet, bedetheque, nautiljon.
   20 min (métadonnées puis prix, sans preuve gardée pour une recherche
   vide) : à creuser.
 
+## Livres par numéro de tome (2026-12-04, 21 h)
+
+Trace d'un job réel par livre (Naruto 37, Lui ou Rien 01, Trésors de Donald 3,
+Zombie) : 90–100 s, dont l'essentiel à attendre Byparr pour rien.
+
+- **JSON derrière Byparr** : le navigateur du solver affiche une réponse JSON
+  dans sa vue texte (`<body><pre>…</pre>`). `parseFlareBody` (et le repli
+  challenge de `httpClient`) rendait ce HTML : toute source JSON passée par
+  Byparr (autocomplete bedetheque…) ne trouvait rien. Lecture commune dans
+  `lib/http/solverBody.ts`.
+- **ISBN d'une traduction** : Google Books renvoyait l'édition allemande de
+  « Naruto 37 » ; son ISBN (978-3…) relançait cinq boutiques françaises par
+  Byparr, chacune jusqu'à son délai de 20 s. Le bootstrap écarte l'ISBN d'un
+  résultat qui déclare une autre langue (fait `language`, code à 2 lettres)
+  que la langue préférée ou celle du titre, et ne la partage plus par le
+  MatchContext ; la fiche en cache ne repropage plus son code non confirmé
+  (ADR-040).
+- **Numéro nu final** : « Naruto 37 » n'était pas lu comme un tome
+  (`trailingVolumeNumber`, candidat à vérifier, jamais un fait) ; bedetheque
+  cherche alors la série puis vérifie le numéro de l'album.
+- **Variantes de requête** : une notice « Naruto N° 37 / Masashi Kishimoto /
+  Kana, 2008 » servait de nom de repli (puis ×4 graphies chez booknode,
+  ×2 avec l'étagère) ; on cherche le titre avant le « / ». Plus de romain
+  au-delà de 20 (« Naruto XXXVII »). Bedetheque ne relance plus une variante
+  qui ne diffère que par la casse ou les accents.
+- Reste : la requête préfixée de l'étagère (« Mangas Naruto 37 ») coûte une
+  page de plus par source quand la première ne donne rien ; Google Books ne
+  filtre pas la langue (un filtre serait une logique de langue dans le
+  provider).
+
 ## Pistes restantes
 
 1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms

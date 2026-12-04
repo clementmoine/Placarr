@@ -888,6 +888,63 @@ describe("fetchMetadataByType generic routing", () => {
     expect(ssCalls[1]![0]?.lookupQueries).toContain(en);
   });
 
+  it("donne aux sources scrape le titre et le code-barres appris d'une source alignée", async () => {
+    // Demandé sous une faute de frappe (« Caleba's ») : la source API trouve
+    // le jeu sous son vrai titre avec son EAN. La passe scrape (navigateur,
+    // la plus chère) doit chercher avec ce que l'on sait, pas avec la saisie
+    // seule.
+    const typed = "Caleba's Dangerous Hunts 2011";
+    const known = "Cabela's Dangerous Hunts 2011";
+    mockResolve.mockImplementation(async (_ctx, id) => {
+      if (id === "igdb") {
+        return {
+          title: known,
+          aliases: [typed],
+          barcode: "5030931090123",
+        } as MetadataResult;
+      }
+      return null;
+    });
+
+    await fetchMetadataByType(typed, "games", null, "ps3", {
+      shelfName: "PlayStation 3",
+    });
+
+    const mobyCall = mockResolve.mock.calls.find(
+      (call) => call[1] === "mobygames",
+    );
+    expect(mobyCall).toBeDefined();
+    const ctx = mobyCall![0] as MetadataAdapterContext;
+    expect(ctx.lookupQueries?.[0]).toBe(typed);
+    expect(ctx.lookupQueries).toContain(known);
+    expect(ctx.match?.barcodes).toContain("5030931090123");
+  });
+
+  it("ne donne pas aux sources scrape le titre d'une source non alignée", async () => {
+    const typed = "Lilo & Stitch 2";
+    mockResolve.mockImplementation(async (_ctx, id) => {
+      if (id === "igdb") {
+        return {
+          title: "Totally Unrelated Racing",
+          barcode: "5030931090999",
+        } as MetadataResult;
+      }
+      return null;
+    });
+
+    await fetchMetadataByType(typed, "games", null, "ps2", {
+      shelfName: "PlayStation 2",
+    });
+
+    const mobyCall = mockResolve.mock.calls.find(
+      (call) => call[1] === "mobygames",
+    );
+    expect(mobyCall).toBeDefined();
+    const ctx = mobyCall![0] as MetadataAdapterContext;
+    expect(ctx.lookupQueries).not.toContain("Totally Unrelated Racing");
+    expect(ctx.match?.barcodes ?? []).not.toContain("5030931090999");
+  });
+
   it("relance une source muette avec le titre mondial d'un titre complet corroboré", async () => {
     // Demandé « Alexandra Ledermann 2 » ; deux sources donnent le même titre
     // complet avec sous-titre, l'une porte le titre mondial. LaunchBox ne

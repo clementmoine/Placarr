@@ -43,8 +43,10 @@
  * 10 : un film cherché par titre (sans code-barres) doit avoir un titre aligné
  *     sur la demande ; le numéro de suite compte dans un titre à « & » ; un
  *     ISBN cité dans l'annonce vaut reliure.
+ * 11 : les sources scrape cherchent aussi avec les titres et codes-barres
+ *     appris des résultats alignés sur la demande.
  */
-export const ENRICHMENT_REVISION = 10;
+export const ENRICHMENT_REVISION = 11;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

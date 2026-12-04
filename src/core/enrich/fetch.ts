@@ -680,11 +680,43 @@ export async function fetchMetadata(
       if (value && !apiExternalIds[key]) apiExternalIds[key] = value;
     }
   }
-  const scrapeAdapterContext = {
-    ...adapterContextBase,
-    imdbId: apiExternalIds.imdb ?? adapterContextBase.imdbId,
-    externalIds: apiExternalIds,
-  };
+  /*
+    La passe scrape (navigateur anti-bot, la plus chère) cherche avec ce que
+    l'on sait déjà de l'objet : les titres et codes-barres des seuls résultats
+    alignés sur la demande. Une saisie fautive (« Caleba's ») trouvée par une
+    source API sous son vrai titre ne coûte plus une recherche à vide.
+  */
+  const alignedStage1 = Array.from(byProvider.values()).filter(
+    (res): res is MetadataResult =>
+      Boolean(res?.title?.trim()) &&
+      isMetadataTitleAligned(res!, alignmentNames, METADATA_TITLE_ALIGN_FLOOR, {
+        shelfType: type,
+      }),
+  );
+  const alignedStage1Match = matchInputsFromMetadataResults(alignedStage1);
+  const scrapeLookupQueries = [
+    ...lookupQueries,
+    ...learnedLookupTitles(alignedStage1, lookupQueries),
+  ];
+  const scrapeAdapterContext = withMatchOnAdapterContext(
+    {
+      ...adapterContextBase,
+      lookupQueries: scrapeLookupQueries,
+      imdbId: apiExternalIds.imdb ?? adapterContextBase.imdbId,
+      externalIds: apiExternalIds,
+    },
+    buildMatchContext({
+      shelfType: type,
+      shelfName: options?.shelfName,
+      primaryTitle: name,
+      printKey: options?.printKey,
+      titles: [...scrapeLookupQueries, ...(alignedStage1Match.titles ?? [])],
+      barcodes: [barcode, ...(alignedStage1Match.barcodes ?? [])],
+      platformKey: resolvedPlatform ?? alignedStage1Match.platformKey,
+      releaseDate: alignedStage1Match.releaseDate,
+      externalIds: apiExternalIds,
+    }),
+  );
 
   if (runScrapePass && scrapeCanonicalProviders.length > 0) {
     throwIfAborted(options?.signal);

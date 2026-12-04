@@ -149,8 +149,21 @@ export function cleanSearchQuery(name: string): string {
 }
 
 /**
- * Requêtes dans l'ordre, espaces regroupés, sans doublon (casse ignorée) ni
- * vide, au plus `limit`. Pour les listes déjà propres ; le collecteur
+ * Clé de doublon d'une requête : casse ignorée, et le deux-points d'un
+ * sous-titre aussi (« Halo 3: ODST » = « Halo 3 : ODST » = « Halo 3 ODST »).
+ * Les autres signes restent : les variantes « A + B » / « A/B » d'un lot sont
+ * voulues, et certains sites ne replient ni accents ni apostrophes.
+ */
+function searchQueryDedupKey(query: string): string {
+  return query
+    .toLowerCase()
+    .replace(/\s*:\s*/g, " ")
+    .trim();
+}
+
+/**
+ * Requêtes dans l'ordre, espaces regroupés, sans doublon (casse et
+ * deux-points ignorés) ni vide, au plus `limit`. Pour les listes déjà propres ; le collecteur
  * ci-dessous nettoie en plus les marques déposées.
  */
 export function uniqueSearchQueries(
@@ -164,7 +177,7 @@ export function uniqueSearchQueries(
   for (const raw of queries) {
     if (out.length >= limit) break;
     const query = raw.replace(/\s+/g, " ").trim();
-    const key = query.toLowerCase();
+    const key = searchQueryDedupKey(query);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     out.push(query);
@@ -187,7 +200,7 @@ export function createSearchQueryCollector(): {
       const collapsed = value.replace(/\s+/g, " ").trim();
       const candidate = stripLegalMarkSymbols(collapsed) || collapsed;
       if (!candidate) return;
-      const key = cleanSearchQuery(candidate).toLowerCase();
+      const key = searchQueryDedupKey(cleanSearchQuery(candidate));
       if (seen.has(key)) return;
       seen.add(key);
       queries.push(candidate);

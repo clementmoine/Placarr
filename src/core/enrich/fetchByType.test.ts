@@ -285,11 +285,11 @@ vi.mock("@/core/catalog/bootstrap", async () => {
     fetchFromRawg: h.fetchFromRawg,
   };
 });
-// Book aliases come from an Open Library author search: keep the suite off
-// the network (it made each book test wait on openlibrary.org).
-vi.mock("@/core/enrich/search/bookSearchAliases", () => ({
-  supplementBookSearchAliases: async () => [],
-  withBookSearchAliases: async <T>(metadata: T) => metadata,
+// Les alias d'éditions viennent de sources réseau (bibliographie d'auteur) :
+// la suite reste hors réseau.
+vi.mock("@/core/enrich/search/crossEditionAliases", () => ({
+  CROSS_EDITION_ALIAS_BUDGET_MS: 0,
+  withCrossEditionAliases: async <T>(metadata: T) => metadata,
 }));
 
 vi.mock("@/core/enrich/selection", async (importOriginal) => {

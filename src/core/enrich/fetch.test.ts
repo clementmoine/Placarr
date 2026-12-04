@@ -18,6 +18,13 @@ const defaultImplementation = async (
 };
 
 const mockResolve = vi.fn().mockImplementation(defaultImplementation);
+// Les alias d'éditions viennent de sources réseau (bibliographie d'auteur) :
+// la suite reste hors réseau.
+vi.mock("@/core/enrich/search/crossEditionAliases", () => ({
+  CROSS_EDITION_ALIAS_BUDGET_MS: 0,
+  withCrossEditionAliases: async <T>(metadata: T) => metadata,
+}));
+
 vi.mock("@/core/catalog/bootstrap", () => ({
   metadataProviderResolverMap: {
     get: (id: string) => ({

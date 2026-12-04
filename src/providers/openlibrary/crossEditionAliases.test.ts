@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 
-import { supplementBookSearchAliases } from "./bookSearchAliases";
+import { openLibraryCrossEditionAliases } from "./crossEditionAliases";
 
 const mockedGet = vi.mocked(axios.get);
 
-describe("supplementBookSearchAliases", () => {
+describe("openLibraryCrossEditionAliases", () => {
   beforeEach(() => {
     mockedGet.mockReset();
   });
@@ -26,7 +26,7 @@ describe("supplementBookSearchAliases", () => {
       },
     });
 
-    const aliases = await supplementBookSearchAliases(
+    const aliases = await openLibraryCrossEditionAliases(
       "Attaque des Titans n°02",
       [{ name: "Hajime Isayama" }],
     );
@@ -42,7 +42,7 @@ describe("supplementBookSearchAliases", () => {
 
   it("retourne une liste vide sans auteur latin", async () => {
     await expect(
-      supplementBookSearchAliases("Attaque des Titans n°02", [
+      openLibraryCrossEditionAliases("Attaque des Titans n°02", [
         { name: "諫山創" },
       ]),
     ).resolves.toEqual([]);

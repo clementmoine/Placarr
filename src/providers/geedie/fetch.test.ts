@@ -65,6 +65,31 @@ const STORAGE_SEARCH_FIXTURE = `
 </div>
 `;
 
+// Carte de recherche telle que servie le 2026-12-04 : le lien produit porte
+// désormais plusieurs classes (le parseur exigeait `class="text-gray-700"`).
+const SEARCH_FIXTURE_2026_12 = `
+<div wire:key="hit-14517" class="flex">
+  <div class="group relative flex flex-col justify-between w-full">
+    <div class="space-y-4">
+      <div class="relative aspect-[3/4] overflow-hidden rounded-xl bg-gray-50">
+        <img src="https://imagedelivery.net/2b3D1Oo3LJTf2No6Qa-wbQ/bf62b67d-a746-4a91-42d9-089cd0f25b00/thumbnail" alt="PS3 Gran Turismo 5 cover" loading="lazy" class="absolute inset-0 h-full w-full object-contain p-3">
+      </div>
+      <div class="text-sm">
+        <a href="https://geedie.lt/en/ps3-gran-turismo-5" class="block min-h-10 leading-5 text-gray-700">
+          <span aria-hidden="true" class="absolute inset-0"></span>
+          PS3 Gran Turismo 5
+        </a>
+      </div>
+    </div>
+    <div class="mt-4 border-b-2 pb-4">
+      <a href="https://geedie.lt/en/ps3-gran-turismo-5#marketplace" class="flex items-center relative">
+        <span class="text-gray-500">3 <span class="underline">offers</span> from</span>
+      </a>
+    </div>
+  </div>
+</div>
+`;
+
 const PRODUCT_FIXTURE = `
 <script type="application/ld+json">
 {"@context":"https://schema.org/","@type":"Product","name":"PS4 Trine 4: The Nightmare Prince","image":"https://imagedelivery.net/2b3D1Oo3LJTf2No6Qa-wbQ/4861c183-5bf1-4e27-85c7-e0f4a266bc00/thumbnail","gtin13":"5016488133142"}
@@ -78,6 +103,19 @@ describe("geedie fetch", () => {
     expect(hits).toHaveLength(2);
     expect(hits[0]?.title).toBe("PS4 Trine 4: The Nightmare Prince");
     expect(hits[0]?.productUrl).toContain("ps4-trine-4-the-nightmare-prince");
+  });
+
+  it("lit les cartes dont le lien produit porte plusieurs classes", () => {
+    const hits = parseGeedieSearchResults(SEARCH_FIXTURE_2026_12);
+    expect(hits).toEqual([
+      {
+        title: "PS3 Gran Turismo 5",
+        productUrl: "https://geedie.lt/en/ps3-gran-turismo-5",
+        thumbnailUrl: expect.stringContaining(
+          "bf62b67d-a746-4a91-42d9-089cd0f25b00",
+        ),
+      },
+    ]);
   });
 
   it("parses marketplace cards that use /storage/products thumbnails", () => {

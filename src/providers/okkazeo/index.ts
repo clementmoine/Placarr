@@ -156,7 +156,7 @@ export const okkazeoModule = defineProvider({
     defaultLanguage: "fr",
     isRealBoxCover: true,
     websiteUrl: "https://www.okkazeo.com/",
-    scrapeCatalogImageBaseUrl: "https://www.okkazeo.com",
+    scrapeCatalogImageBaseUrl: SITE_URL,
     notes:
       "Base FR jeux de société : fiche canonique (JSON-LD) + recherche par EAN.",
   },
@@ -282,6 +282,7 @@ export const okkazeoModule = defineProvider({
 export { createOkkazeoResolver, fetchOkkazeoGame, searchOkkazeo };
 
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
+import { SITE_URL } from "./site";
 
 // This module owns the `okkazeo` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

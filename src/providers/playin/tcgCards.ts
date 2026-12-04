@@ -5,8 +5,8 @@
 import { parsePrintKey, type PrintIdentity } from "@/core/identify/printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { SITE_URL as BASE_URL } from "./site";
 
-const BASE_URL = "https://www.play-in.com";
 const LORCANA_GAME = "lorcana";
 /** Play-In catalogue family id for Disney Lorcana (observed on search URLs). */
 export const PLAYIN_LORCANA_FAMILY_ID = "18";

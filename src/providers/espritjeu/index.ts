@@ -128,7 +128,7 @@ export const espritjeuModule = defineProvider({
     defaultLanguage: "fr",
     isRealBoxCover: true,
     websiteUrl: "https://www.espritjeu.com/",
-    scrapeCatalogImageBaseUrl: "https://www.espritjeu.com",
+    scrapeCatalogImageBaseUrl: SITE_URL,
     notes: "Catalogue FR jeux de société (fiche produit, EAN, galerie).",
   },
   evidence: {
@@ -262,6 +262,7 @@ export const espritjeuModule = defineProvider({
 export { createEspritJeuResolver, fetchEspritJeuProduct, searchEspritJeuHits };
 
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
+import { SITE_URL } from "./site";
 
 // This module owns the `espritjeu` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

@@ -42,7 +42,7 @@ export const myludoModule = defineProvider({
     defaultLanguage: "fr",
     isRealBoxCover: true,
     websiteUrl: "https://www.myludo.fr/",
-    scrapeCatalogImageBaseUrl: "https://www.myludo.fr",
+    scrapeCatalogImageBaseUrl: SITE_URL,
     notes:
       "Base communautaire FR : API interne (recherche EAN, fiche jeu, galerie).",
   },
@@ -143,6 +143,7 @@ export const myludoModule = defineProvider({
 export { createMyLudoResolver, fetchMyLudoGame, searchMyLudoHits };
 
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
+import { SITE_URL } from "./site";
 
 // This module owns the `myludo` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

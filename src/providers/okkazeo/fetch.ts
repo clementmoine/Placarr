@@ -11,8 +11,8 @@ import {
 import { metaContent as parseMetaContent } from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { SITE_URL as BASE_URL } from "./site";
 
-const BASE_URL = "https://www.okkazeo.com";
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
   Accept:

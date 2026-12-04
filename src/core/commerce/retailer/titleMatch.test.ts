@@ -6,6 +6,7 @@ import {
   priceListingSharesItemIdentity,
   retailerCatalogSharesRequestedIdentity,
 } from "./titleMatch";
+import { acceptRetailerCatalogCandidate } from "./metadataLookup";
 
 describe("catalogTitleOmitsRequestedProductIdentity", () => {
   it("flags franchise-only catalog rows for a specific scenario line", () => {
@@ -348,6 +349,67 @@ describe("isNameOnlyRetailerTitleMatch", () => {
     ).toBe(false);
     expect(
       isNameOnlyRetailerTitleMatch("Borderlands 1", "Borderlands 3 PS4"),
+    ).toBe(false);
+  });
+});
+
+// Cas relevés le 2026-12-04 sur les librairies BD : le numéro de tome est
+// l'identité de l'album, le sous-titre qui le suit n'en est que le nom.
+describe("acceptRetailerCatalogCandidate — tome et sous-titre", () => {
+  const cases: Array<{ request: string; title: string; accepted: boolean }> = [
+    {
+      request: "Complot à Versailles tome 14",
+      title: "Complot à Versailles tome 13 - Le secret de la reine",
+      accepted: false,
+    },
+    {
+      request: "Complot à Versailles tome 14",
+      title: "Complot à Versailles T13",
+      accepted: false,
+    },
+    {
+      request: "Blacksad tome 7",
+      title: "Blacksad tome 7 - Alors, tout tombe : seconde partie",
+      accepted: true,
+    },
+    {
+      request: "Blacksad tome 7",
+      title:
+        "Blacksad - Édition 25 ans (Grand Format) tome 6 - Blacksad - Alors, tout tombe. Première et Seconde Partie (tomes 6 et 7)",
+      accepted: false,
+    },
+  ];
+
+  for (const shelfType of [null, "books"]) {
+    for (const { request, title, accepted } of cases) {
+      it(`${accepted ? "accepte" : "refuse"} « ${title} » pour « ${request} » (${shelfType ?? "sans type"})`, () => {
+        expect(
+          acceptRetailerCatalogCandidate({
+            requestedName: request,
+            searchQuery: request,
+            shelfType,
+            catalogTitle: title,
+          }),
+        ).toBe(accepted);
+      });
+    }
+  }
+
+  it("ne retient pas un autre tome même sous-titré, en recherche nominale", () => {
+    expect(
+      isNameOnlyRetailerTitleMatch(
+        "Complot à Versailles tome 14",
+        "Complot à Versailles tome 13 - Le secret de la reine",
+      ),
+    ).toBe(false);
+  });
+
+  it("ne prend pas une autre série au même numéro pour un album sous-titré", () => {
+    expect(
+      isNameOnlyRetailerTitleMatch(
+        "Blacksad tome 7",
+        "Blacksad - Les dessous de l'enquête tome 7 - Croquis",
+      ),
     ).toBe(false);
   });
 });

@@ -13,7 +13,11 @@ import {
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import {
   normalizeVolumeNumber,
+  normalizeVolumeTitleText,
+  priceListingVolumeConflictsWithItem,
+  titleHeadThroughVolumeMarker,
   volumeNumberFromPriceListing,
+  volumeNumberFromTitle,
 } from "@/core/enrich/titles/volumeNumber";
 import { hardwareProductTitlesAlign } from "@/core/enrich/titles/residualIdentity";
 import {
@@ -294,6 +298,21 @@ export function priceListingSharesItemIdentity(
   return !(onlyItem.length > 0 && onlyListing.length > 0);
 }
 
+/**
+ * Quand la demande ne nomme qu'un tome (« Blacksad tome 7 ») et que le titre
+ * porte ce même tome suivi d'un sous-titre (« Blacksad tome 7 - Alors, tout
+ * tombe »), on compare la demande au titre coupé après le numéro : le nom de
+ * l'album ne doit pas diluer la similarité. Une demande qui nomme déjà plus
+ * que la série et le tome garde la comparaison au titre entier.
+ */
+function sameVolumeTitleHead(query: string, title: string): string | null {
+  const volume = volumeNumberFromTitle(query);
+  if (!volume) return null;
+  const queryHead = titleHeadThroughVolumeMarker(query, volume);
+  if (!queryHead || queryHead !== normalizeVolumeTitleText(query)) return null;
+  return titleHeadThroughVolumeMarker(title, volume);
+}
+
 export function isNameOnlyRetailerTitleMatch(
   query: string,
   title: string,
@@ -309,6 +328,10 @@ export function isNameOnlyRetailerTitleMatch(
   if (franchiseSequelNumbersConflict([trimmedQuery], trimmedTitle)) {
     return false;
   }
+  // Un autre tome n'est jamais le même album, quel que soit le sous-titre.
+  if (priceListingVolumeConflictsWithItem([trimmedQuery], trimmedTitle)) {
+    return false;
+  }
   // Hardware: residual identity is the hard gate (games spinoffs, Mini/Classic
   // remakes, generation upgrades). Soft similarity alone accepts Switch Sports.
   if (options?.shelfType === "hardware") {
@@ -317,8 +340,10 @@ export function isNameOnlyRetailerTitleMatch(
     }
   }
   if (
-    metadataTitleSimilarity(trimmedQuery, trimmedTitle) <
-    NAME_ONLY_RETAILER_TITLE_MIN_SIMILARITY
+    metadataTitleSimilarity(
+      trimmedQuery,
+      sameVolumeTitleHead(trimmedQuery, trimmedTitle) ?? trimmedTitle,
+    ) < NAME_ONLY_RETAILER_TITLE_MIN_SIMILARITY
   ) {
     return false;
   }

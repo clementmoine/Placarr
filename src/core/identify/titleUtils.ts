@@ -672,7 +672,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   d'une édition étrangère non relancé ; noms de repli sans notice « / auteur ».
 // v72: Bubble cherche aussi les titres dans Algolia (plus d'index sitemaps),
 //   jamais un autre tome ; clés Algolia relues sur les sites.
-export const BARCODE_CACHE_VERSION = "canonical-v72";
+// v73: libraires, recherche nominale : un autre tome est refusé même sous-titré,
+//   le sous-titre après le tome demandé ne dilue plus la similarité.
+export const BARCODE_CACHE_VERSION = "canonical-v73";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider
@@ -682,6 +684,7 @@ export function versionProvider(provider: string): string {
 export {
   explicitVolumeNumbers,
   hasExplicitVolumeMarker,
+  priceListingVolumeConflictsWithItem,
   stripVolumeMarkersFromTitle,
   volumeNumberFromPriceListing,
   volumeNumberFromTitle,
@@ -698,20 +701,6 @@ export function barcodeListingMatchesAnyItemName(
   const listing = listingName?.trim();
   if (!listing) return true;
   return itemNames.some((name) => barcodeListingMatchesItem(name, listing));
-}
-
-/** True when a listing names a different issue/volume than the shelf item. */
-export function priceListingVolumeConflictsWithItem(
-  itemNames: string[],
-  listingName?: string | null,
-): boolean {
-  const listing = listingName?.trim();
-  if (!listing) return false;
-  return itemNames.some((name) => {
-    const itemIssue = volumeNumberFromTitle(name);
-    const listingIssue = volumeNumberFromPriceListing(name, listing);
-    return Boolean(itemIssue && listingIssue && itemIssue !== listingIssue);
-  });
 }
 
 function normalizeEditionSubtitleTokens(value: string): string {

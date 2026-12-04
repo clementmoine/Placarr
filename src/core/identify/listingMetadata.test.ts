@@ -101,6 +101,29 @@ describe("listing merch taxonomies", () => {
     expect(listingLooksLikeMerchAccessory("Steelbook Halo 2")).toBe(true);
   });
 
+  it("une reliure (broché) désigne un livre : étrangère hors étagère de livres", () => {
+    const manga =
+      "Death Note - Tome 1 - Tsugumi Ohba - Kana Eds - broché - Manga";
+    for (const shelfType of ["movies", "games", "musics", "boardgames"]) {
+      expect(listingLooksLikeMerchAccessory(manga, { shelfType })).toBe(true);
+    }
+    expect(
+      listingLooksLikeMerchAccessory("Harry Potter Paperback", {
+        shelfType: "movies",
+      }),
+    ).toBe(true);
+    expect(listingLooksLikeMerchAccessory(manga, { shelfType: "books" })).toBe(
+      false,
+    );
+    // Sans étagère connue (scan sans type), la reliure ne tranche rien.
+    expect(listingLooksLikeMerchAccessory(manga)).toBe(false);
+    expect(
+      listingLooksLikeMerchAccessory("Death Note Kana 1", {
+        shelfType: "movies",
+      }),
+    ).toBe(false);
+  });
+
   it("keeps posters as merch even on hardware shelves", () => {
     expect(
       listingLooksLikeMerchAccessory("Poster Zelda Tears of the Kingdom", {

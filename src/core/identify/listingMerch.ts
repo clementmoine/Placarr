@@ -215,6 +215,18 @@ function acceptsToyFigures(shelfType?: string | null): boolean {
   return shelfType === "toys";
 }
 
+/**
+ * Reliure d'un livre (taxonomie fermée du support, comme DVD ou VHS) : une
+ * annonce « … broché … » est un livre. Sur une étagère connue qui n'est pas de
+ * livres (« Death Note Kana 1 » en DVD), c'est un autre produit ; sans type
+ * d'étagère (scan), elle ne tranche rien.
+ */
+const BOOK_BINDING_RE = /\b(?:broche|paperback|hardcover|hardback)\b/i;
+
+function rejectsBookBindings(shelfType?: string | null): boolean {
+  return Boolean(shelfType) && shelfType !== "books";
+}
+
 function acceptsSteelbookEditions(shelfType?: string | null): boolean {
   return shelfType === "movies";
 }
@@ -238,6 +250,10 @@ export function listingLooksLikeMerchAccessory(
     PRINT_MERCH_RE.test(n) ||
     HARDWARE_PERIPHERAL_OR_REPAIR_RE.test(n)
   ) {
+    return true;
+  }
+
+  if (BOOK_BINDING_RE.test(n) && rejectsBookBindings(options?.shelfType)) {
     return true;
   }
 

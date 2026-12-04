@@ -554,6 +554,34 @@ function ShelfComponent() {
     return viewItems.map((item) => item.id).filter(Boolean) as string[];
   }, [shelfView, groupedItems, viewItems]);
 
+  // Les tuiles mémoïsées ne lisent que ces champs : une référence stable
+  // d'un poll à l'autre évite de re-rendre toute la grille quand un seul
+  // objet change.
+  const tileShelfId = shelf?.id;
+  const tileShelfSlug = shelf?.slug;
+  const tileShelfType = shelf?.type;
+  const tileShelfName = shelf?.name;
+  const tileShelfCardFormat = shelf?.cardFormat;
+  const tileShelf = useMemo(
+    () =>
+      tileShelfId
+        ? {
+            id: tileShelfId,
+            slug: tileShelfSlug,
+            type: tileShelfType,
+            name: tileShelfName,
+            cardFormat: tileShelfCardFormat,
+          }
+        : null,
+    [
+      tileShelfId,
+      tileShelfSlug,
+      tileShelfType,
+      tileShelfName,
+      tileShelfCardFormat,
+    ],
+  );
+
   const closeAddMenu = useCallback(() => setAddMenuOpen(false), []);
   const selection = useItemBulkSelection({
     items: (shelf?.items ?? []) as unknown as ItemWithMetadata[],
@@ -960,7 +988,7 @@ function ShelfComponent() {
                     item={item}
                     copyCount={copies.length}
                     priority={index < 16}
-                    shelf={shelf}
+                    shelf={tileShelf}
                     selectionMode={selectionMode}
                     isSelected={selectedItemIds.has(item.id)}
                     canSelect={Boolean(isAuthenticated && !isGuest && canEdit)}

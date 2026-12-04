@@ -661,7 +661,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // des résultats alignés (saisie fautive « Caleba's » → « Cabela's »).
 // v66: geedie et smartoys relisent leurs pages de recherche (parseurs cassés
 //   depuis fin novembre) ; smartoys confirme un code-barres par son JSON-LD.
-export const BARCODE_CACHE_VERSION = "canonical-v66";
+// v67: okkazeo répond de nouveau (en-têtes Sec-Fetch d'une navigation),
+//   chipweld retiré, plus de variantes « d'la » / « d'Brandonsbury ».
+export const BARCODE_CACHE_VERSION = "canonical-v67";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

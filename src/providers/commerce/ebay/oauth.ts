@@ -61,8 +61,14 @@ async function requestEbayAccessToken(
     if (res.status === 400 || res.status === 401) {
       refusedUntil.set(scope, Date.now() + REFUSED_TOKEN_RETRY_MS);
       const data = res.data as { error?: unknown } | undefined;
+      const error = String(data?.error ?? "");
+      // invalid_scope : identifiants valides, autorisation non accordée au jeu de clés.
+      const cause =
+        error === "invalid_scope"
+          ? `autorisation ${scope} non accordée à ce jeu de clés (à demander sur developer.ebay.com)`
+          : "vérifier EBAY_CLIENT_ID / EBAY_CLIENT_SECRET";
       console.warn(
-        `[eBay] OAuth refusé (${res.status} ${String(data?.error ?? "")}) — vérifier EBAY_CLIENT_ID / EBAY_CLIENT_SECRET ; nouvel essai dans ${REFUSED_TOKEN_RETRY_MS / 60_000} min`,
+        `[eBay] OAuth refusé (${res.status} ${error}) — ${cause} ; nouvel essai dans ${REFUSED_TOKEN_RETRY_MS / 60_000} min`,
       );
     }
     return null;

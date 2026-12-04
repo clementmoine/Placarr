@@ -345,6 +345,26 @@ export async function cancelOpenCatalogueJobsVisibleToUser(
   return result.count;
 }
 
+/** Items among `itemIds` that a pending or running job still owns (one query). */
+export async function itemIdsWithActiveBackgroundWorkJob(
+  itemIds: string[],
+): Promise<Set<string>> {
+  if (itemIds.length === 0) return new Set();
+  const rows = await prisma.backgroundWorkJob.findMany({
+    where: {
+      itemId: { in: itemIds },
+      status: {
+        in: [BACKGROUND_WORK_STATUS.pending, BACKGROUND_WORK_STATUS.running],
+      },
+    },
+    select: { itemId: true },
+    distinct: ["itemId"],
+  });
+  return new Set(
+    rows.map((row) => row.itemId).filter((id): id is string => Boolean(id)),
+  );
+}
+
 export async function hasActiveBackgroundWorkJobForItem(
   itemId: string,
 ): Promise<boolean> {

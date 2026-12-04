@@ -18,12 +18,32 @@ export type FlareSolverrDownloadedImage = {
 };
 
 /**
- * Challenge browser sidecar (Byparr, FlareSolverr-compatible /v1). Parallel
- * challenges just queue there while each axios wait still occupies the Next
- * event loop for 45–90s — serialize outbound calls so enrich fan-out cannot
- * pile up.
+ * Challenge browser sidecar (Byparr, FlareSolverr-compatible /v1). Byparr 3
+ * ouvre une page par requête : 6 requêtes parallèles y passent en 17 s contre
+ * ~42 s en série (mesuré le 2026-12-04). Le nombre d'appels simultanés reste
+ * borné (`BYPARR_CONCURRENCY`, défaut 3) pour que le fan-out d'un enrichissement
+ * ne noie ni le navigateur ni la boucle d'événements.
  */
-const flareQueue = new AsyncQueue(1);
+const DEFAULT_BYPARR_CONCURRENCY = 3;
+
+export function byparrConcurrency(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const parsed = Number.parseInt(env.BYPARR_CONCURRENCY ?? "", 10);
+  return Number.isFinite(parsed) && parsed > 0
+    ? parsed
+    : DEFAULT_BYPARR_CONCURRENCY;
+}
+
+let flareQueueState: { size: number; queue: AsyncQueue } | null = null;
+
+function flareQueue(): AsyncQueue {
+  const size = byparrConcurrency();
+  if (flareQueueState?.size !== size) {
+    flareQueueState = { size, queue: new AsyncQueue(size) };
+  }
+  return flareQueueState.queue;
+}
 
 function envMs(name: string, fallback: number): number {
   const parsed = Number(process.env[name]);
@@ -44,9 +64,8 @@ function flareMaxTimeoutMs(): number {
 }
 
 /**
- * How long a caller may sit in the serial queue before giving up. The sidecar
- * is one browser, so a deep queue used to add its whole depth to an item's
- * refresh before the solve even started. The solve timeout each caller asks
+ * How long a caller may sit in the queue before giving up. A deep queue used
+ * to add its whole depth to an item's refresh before the solve even started. The solve timeout each caller asks
  * for is unchanged — this only bounds the waiting.
  */
 function flareMaxQueueWaitMs(): number {
@@ -67,7 +86,7 @@ function logQueueWaitSkip(waitedMs: number): void {
   );
 }
 
-/** Rolling outcome counters for operator logs (serial browser — watch wait pressure). */
+/** Rolling outcome counters for operator logs (watch queue wait pressure). */
 const flareStats = {
   attempts: 0,
   ok: 0,
@@ -85,7 +104,7 @@ function recordFlareOutcome(ok: boolean): void {
   }
   flareStats.lastLogAt = now;
   console.info(
-    `[Byparr] outcomes attempts=${flareStats.attempts} ok=${flareStats.ok} fail=${flareStats.fail} (serial queue depth pressure → lower WORKER_CONCURRENCY if fail climbs)`,
+    `[Byparr] outcomes attempts=${flareStats.attempts} ok=${flareStats.ok} fail=${flareStats.fail} (queue pressure → lower WORKER_CONCURRENCY or BYPARR_CONCURRENCY if fail climbs)`,
   );
 }
 
@@ -96,7 +115,7 @@ function flareSolverrBaseUrl(): string | null {
 }
 
 /**
- * Take the single Flare slot. Callers that waited longer than the queue cap
+ * Take a Flare slot. Callers that waited longer than the queue cap
  * never reach the browser — `onQueueWaitExceeded` answers for them.
  */
 function runFlareExclusive<T>(
@@ -104,7 +123,7 @@ function runFlareExclusive<T>(
   onQueueWaitExceeded: () => T,
 ): Promise<T> {
   const queuedAt = Date.now();
-  return flareQueue.run(async () => {
+  return flareQueue().run(async () => {
     const signal = resolveRequestAbortSignal();
     if (signal?.aborted) {
       const reason = signal.reason;
@@ -381,7 +400,7 @@ export async function flareSolverrDestroySession(
   if (!baseUrl || !session) return;
 
   // Session teardown is cleanup — it must run even past the caller's budget.
-  return flareQueue.run(async () => {
+  return flareQueue().run(async () => {
     try {
       await axios.post(
         `${baseUrl}/v1`,

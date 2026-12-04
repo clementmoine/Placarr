@@ -657,7 +657,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v64: un film cherché par titre passe le garde d'alignement (Corpse Bride ≠
 // The Corpse Vanishes) ; « Lilo & Stitch 2 » ≠ « Lilo & Stitch » (numéro de
 // suite dans un titre à « & ») ; un ISBN dans l'annonce vaut reliure.
-export const BARCODE_CACHE_VERSION = "canonical-v64";
+// v65: la passe scrape cherche aussi avec les titres et codes-barres appris
+// des résultats alignés (saisie fautive « Caleba's » → « Cabela's »).
+export const BARCODE_CACHE_VERSION = "canonical-v65";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

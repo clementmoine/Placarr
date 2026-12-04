@@ -270,7 +270,7 @@ async function main(): Promise<void> {
   );
   if (cappedForFlare) {
     console.warn(
-      `[Worker ${WORKER_ID}] capped concurrency for Byparr (serial browser). Set WORKER_CONCURRENCY_FORCE=1 to override.`,
+      `[Worker ${WORKER_ID}] capped concurrency to 2 × BYPARR_CONCURRENCY. Set WORKER_CONCURRENCY_FORCE=1 to override.`,
     );
   }
 

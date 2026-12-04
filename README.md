@@ -44,7 +44,7 @@ What you may actually want to change:
 | ------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `ADMIN_PASSWORD`               | `admin`     | **Change before exposing an instance** — unlocks write access; browsing is public.                                                |
 | `BYPARR_URL`                   | unset       | Enables the shared Byparr/FlareSolverr fallback for challenged provider requests (read-only POSTs opt in explicitly).             |
-| `WORKER_CONCURRENCY`           | `6`         | Jobs the `pnpm worker` process runs at once. Automatically capped to 3 when Byparr is configured — one browser, one serial queue. |
+| `WORKER_CONCURRENCY`           | `6`         | Jobs the `pnpm worker` process runs at once. Capped to 2 × `BYPARR_CONCURRENCY` (default 3) when Byparr is configured.            |
 | `BACKGROUND_IO_CONCURRENCY`    | `4`         | In-process work the Next server does itself (a separate pool from the worker).                                                    |
 | `BACKGROUND_CPU_CONCURRENCY`   | `2`         | Image localization (`sharp`). Raise only if the host has cores to spare.                                                          |
 | `PRISMA_PG_POOL_MAX`           | `10`        | Connections per process. Keep (processes × pool) under Postgres `max_connections`.                                                |

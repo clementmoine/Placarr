@@ -39,25 +39,52 @@ des estimations.
   200 résolutions) : temps cumulé, réussite, timeouts, par type.
 - **Journal SQL de Prisma opt-in** en dev (`PRISMA_LOG_QUERIES=1`).
 
-## Pistes restantes (à mesurer avec `[ProviderStats]` avant de trancher)
+## Deuxième passe (2026-12-04, après-midi)
 
-1. **File à une place par source** (`providerQueueSettings`) : une source qui
-   déclare un intervalle (`minRequestIntervalMs`) ou qui scrape est
-   sérialisée à l'échelle d'une résolution entière (plusieurs requêtes),
-   alors que l'intervalle est une contrainte par requête, déjà appliquée par
-   `hostLimiter`. Avec 6 jobs, c'est le plafond de débit des sources scrape
-   (MobyGames : recherche + fiche + covers + screenshots ≈ 4 pages). Piste :
-   porter l'intervalle déclaré dans le limiteur par hôte et autoriser 2–3
-   résolutions concurrentes. Change une règle du contrat → ADR.
-2. **Variantes de ponctuation** d'une même requête envoyées chacune au
-   navigateur (« Call of Duty: Le Jour… », « Call of Duty : Le Jour… ») :
-   4 requêtes sur 81. À dédupliquer par clé de recherche repliée, si les
-   sites concernés ignorent la ponctuation (à vérifier).
-3. **Poll d'étagère** : tant qu'un objet s'enrichit, l'étagère entière est
-   relue toutes les 5 s (417 Ko pour 306 objets, 1,5 Mo pour 1 045). Piste :
-   une lecture différentielle (objets modifiés depuis t) fusionnée dans le
-   cache, qui garde l'affichage progressif.
-4. **Rendu d'une grande étagère** : 957 ms de tâche bloquante pour 1 045
-   tuiles (mode dev). `content-visibility` évite la peinture, pas le rendu
-   React ni la mesure `layout` de framer-motion. Piste : rendu progressif des
-   tuiles hors écran.
+Mesure après la première passe : ~4,1 objets/min (contre ~2,5), mais la
+médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
+
+| Source        | Réussite | Moyenne | Timeouts |
+| ------------- | -------- | ------- | -------- |
+| pricecharting | 49 %     | 22,5 s  | 18/35    |
+| geedie        | **0 %**  | 17 s    | 8        |
+| rawg          | 51 %     | 15 s    | 8        |
+| chipweld      | **0 %**  | 10,5 s  | 4        |
+
+- **Sources muettes** : la table `ProviderEvidence` (kind `search`) montre
+  d'un coup d'œil les sources dont toutes les recherches sont vides.
+  - geedie : le lien produit porte désormais plusieurs classes ; parseur
+    rendu tolérant, 27 résultats sur une vraie page au lieu de 0.
+  - smartoys : liens relatifs, slugs de toutes catégories, prix d'occasion
+    dans le JSON-LD (`UsedCondition`), image relative ; le chemin par
+    code-barres ne pouvait jamais aboutir (code cherché dans l'URL
+    `product_info.php`), il lit maintenant `gtin*`/`productID`/`url`.
+  - eBay : `401 invalid_client`, le secret du `.env` n'est pas une vraie clé
+    (à corriger côté compte). Le refus se voit dans les logs, n'est redemandé
+    que toutes les 10 min, et n'est plus enregistré comme « rien trouvé ».
+  - chipweld : hébergement suspendu (`/cgi-sys/suspendedpage.cgi`),
+    indisponibilité réelle — à retirer ou garder en `recheck` (décision).
+  - À zéro aussi, sur trop peu de recherches pour conclure : didacto (27),
+    okkazeo (13), booknode, decitre, furet, planetebd (6–7).
+- **File par source (ADR-037)** : l'intervalle déclaré espace chaque requête
+  par host ; une source qui scrape ou déclare un intervalle mène 2
+  recherches à la fois, seule une source `rateLimited` reste seule. Le
+  solver prend aussi son créneau vers le host visé quand le direct est sauté.
+- **Variantes de ponctuation** : `uniqueSearchQueries` et le collecteur de
+  requêtes ignorent le deux-points d'un sous-titre (« X: Y » = « X : Y » =
+  « X Y ») ; les variantes « A + B » / « A/B » d'un lot restent voulues.
+- **Grille** : les tuiles reçoivent une étagère et un `onSelect` stables ;
+  un poll qui change un objet ne re-rend plus toute la grille (306 objets :
+  4 polls en 21 s, aucune tâche longue).
+
+## Pistes restantes
+
+1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms
+   en dev. Un rendu progressif raccourcirait la page au premier affichage :
+   à traiter avec la restauration du défilement au retour d'une fiche.
+2. **Poll différentiel** : écarté pour l'instant — la prod compresse le JSON
+   (standalone), le serveur répond en 0,04–0,4 s, et la grille ne se re-rend
+   plus en entier.
+3. **Détecteur de sources muettes** dans l'admin : même requête que
+   ci-dessus (dernière recherche non vide par source), pour voir une source
+   cassée sans aller la chercher.

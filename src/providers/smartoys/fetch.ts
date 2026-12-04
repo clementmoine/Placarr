@@ -10,6 +10,7 @@ import {
   readSmartoysSearchEvidence,
 } from "./durableEvidence";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
+import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 /**
  * Smartoys (https://www.smartoys.be) is a Belgian retro-gaming retailer whose
@@ -54,6 +55,12 @@ interface SmartoysJsonLdProduct {
   "@type"?: string;
   name?: string;
   image?: string | string[];
+  url?: string;
+  productID?: string;
+  gtin8?: string;
+  gtin12?: string;
+  gtin13?: string;
+  gtin14?: string;
   offers?: SmartoysJsonLdOffer | SmartoysJsonLdOffer[];
 }
 
@@ -78,20 +85,37 @@ function extractProductJsonLd(html: string): SmartoysJsonLdProduct | null {
   return null;
 }
 
-function newPriceCentsFromJsonLd(
+/** Plus bas prix des offres JSON-LD d'un état (`NewCondition`, `UsedCondition`). */
+function offerPriceCentsFromJsonLd(
   product: SmartoysJsonLdProduct,
+  condition: RegExp,
 ): number | undefined {
   const offers = product.offers
     ? Array.isArray(product.offers)
       ? product.offers
       : [product.offers]
     : [];
-  const newPrices = offers
-    .filter((offer) => /New/i.test(String(offer.itemCondition || "")))
+  const prices = offers
+    .filter((offer) => condition.test(String(offer.itemCondition || "")))
     .map((offer) => Number(offer.price))
     .filter((value) => Number.isFinite(value) && value > 0);
-  if (newPrices.length === 0) return undefined;
-  return Math.round(Math.min(...newPrices) * 100);
+  if (prices.length === 0) return undefined;
+  return Math.round(Math.min(...prices) * 100);
+}
+
+/** Codes-barres que la fiche revendique : URL canonique, productID, gtin*. */
+function productBarcodes(product: SmartoysJsonLdProduct): string[] {
+  return [
+    product.url?.match(/-p-(\d+)\.html/i)?.[1],
+    product.productID,
+    product.gtin8,
+    product.gtin12,
+    product.gtin13,
+    product.gtin14,
+  ]
+    .filter((value): value is string => typeof value === "string")
+    .map(normalizeBarcode)
+    .filter(Boolean);
 }
 
 function usedPriceCentsFromHtml(html: string): number | undefined {
@@ -118,16 +142,23 @@ function parseSmartoysPricesFromHtml(
   const product = extractProductJsonLd(html);
   if (!product) return null;
 
-  const priceNew = newPriceCentsFromJsonLd(product);
-  const priceUsed = usedPriceCentsFromHtml(html);
+  const priceNew = offerPriceCentsFromJsonLd(product, /New/i);
+  const priceUsed =
+    offerPriceCentsFromJsonLd(product, /Used/i) ?? usedPriceCentsFromHtml(html);
   if (priceNew === undefined && priceUsed === undefined) return null;
 
+  // L'URL canonique de la fiche (une lecture par code-barres passe par
+  // `product_info.php`, qui redirige).
+  const canonicalUrl = absoluteUrlFromBase(SMARTOYS_BASE, product.url);
   return {
     priceNew,
     priceUsed,
     productName: typeof product.name === "string" ? product.name : null,
-    coverUrl: firstImage(product.image),
-    sourceUrl: finalUrl,
+    coverUrl:
+      absoluteUrlFromBase(SMARTOYS_BASE, firstImage(product.image)) ?? null,
+    sourceUrl: canonicalUrl?.startsWith(SMARTOYS_BASE)
+      ? canonicalUrl
+      : finalUrl,
   };
 }
 
@@ -167,13 +198,17 @@ async function fetchSmartoysProductPage(
   const finalUrl = productUrl;
 
   if (options.requireBarcode) {
-    const urlBarcode = finalUrl.match(/-p-(\d+)\.html/i)?.[1];
-    if (
-      !urlBarcode ||
-      normalizeBarcode(urlBarcode) !== normalizeBarcode(options.requireBarcode)
-    ) {
-      return null;
-    }
+    // Un id inconnu peut rediriger vers une autre fiche : elle doit porter le
+    // code demandé (URL demandée ou ce que la fiche revendique).
+    const wanted = normalizeBarcode(options.requireBarcode);
+    const product = extractProductJsonLd(html);
+    const claimed = [
+      finalUrl.match(/-p-(\d+)\.html/i)?.[1],
+      ...(product ? productBarcodes(product) : []),
+    ]
+      .filter((value): value is string => Boolean(value))
+      .map(normalizeBarcode);
+    if (!wanted || !claimed.includes(wanted)) return null;
   }
 
   const parsed = parseSmartoysPricesFromHtml(html, finalUrl);
@@ -199,24 +234,30 @@ function titleFromSmartoysProductUrl(url: string): string {
 
 /** SearchYield: product URLs + listing titles (anchor text, else slug). */
 export function parseSmartoysSearchHits(html: string): SmartoysSearchHit[] {
-  const hits: SmartoysSearchHit[] = [];
-  const seen = new Set<string>();
+  const byUrl = new Map<string, SmartoysSearchHit>();
+  // Liens absolus ou relatifs ; l'image et le titre d'une carte pointent vers
+  // la même fiche (l'un avec une query) : une fiche, le texte du lien gagne.
   for (const match of html.matchAll(
-    /href="(https:\/\/www\.smartoys\.be\/catalog\/jeux-video[^"]*-p-\d+\.html)"[^>]*>([\s\S]*?)<\/a>/gi,
+    /href="((?:https:\/\/www\.smartoys\.be)?\/catalog\/[^"?#]*-p-\d+\.html)(?:[?#][^"]*)?"[^>]*>([\s\S]*?)<\/a>/gi,
   )) {
-    const url = match[1];
-    if (seen.has(url)) continue;
-    seen.add(url);
+    const url = new URL(match[1], SMARTOYS_BASE).toString();
     const anchorTitle = match[2]
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-    hits.push({
+    const existing = byUrl.get(url);
+    if (existing) {
+      if (anchorTitle && existing.title === titleFromSmartoysProductUrl(url)) {
+        existing.title = anchorTitle;
+      }
+      continue;
+    }
+    byUrl.set(url, {
       url,
       title: anchorTitle || titleFromSmartoysProductUrl(url),
     });
   }
-  return hits;
+  return [...byUrl.values()];
 }
 
 function smartoysHitRankScore(hit: SmartoysSearchHit, names: string[]): number {

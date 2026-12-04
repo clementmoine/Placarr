@@ -82,6 +82,21 @@ describe("parseSmartoysSearchHits", () => {
   });
 });
 
+describe("parseSmartoysSearchHits — page de recherche du 2026-12-04", () => {
+  it("lit les liens relatifs de toutes les catégories, image et titre réunis", () => {
+    expect(
+      parseSmartoysSearchHits(`
+        <div id="products" class="row"><div class="col-sm-4 col-md-4 col-lg-3">  <div class="thumbnail productHolder equal-height thumb-article-product">  <div class="ProductPicWrapper">    <a href="/catalog/retro-gaming-advance-mario-kart-p-0045496365233.html?sort=Array"><img width="170" height="170" src="images/thumbs/170_170/products/default.gif" title="Mario Kart" alt="Mario Kart" class="lazyautosizes lazyloaded"></a>  </div>    <div class="caption caption-grid">      <p class="group inner list-group-item-heading nameart text-center">    <a href="/catalog/retro-gaming-advance-mario-kart-p-0045496365233.html">Mario Kart</a>      </p>      <p class="group inner list-group-item-heading nameart-ean text-center">0045496365233<br>GB Advance</p>
+      `),
+    ).toEqual([
+      {
+        url: "https://www.smartoys.be/catalog/retro-gaming-advance-mario-kart-p-0045496365233.html",
+        title: "Mario Kart",
+      },
+    ]);
+  });
+});
+
 describe("pickBestSmartoysSearchHit", () => {
   it("ranks locally so the wrong first row is not the winner", () => {
     const best = pickBestSmartoysSearchHit(
@@ -102,6 +117,62 @@ describe("pickBestSmartoysSearchHit", () => {
       ["The Last of Us Part I"],
     );
     expect(best?.url).toContain("-p-2.html");
+  });
+});
+
+// Fiche telle que servie le 2026-12-04 : prix d'occasion dans le JSON-LD,
+// image relative, plus de tableau de prix.
+const PRODUCT_HTML_2026_12 = `
+<script type="application/ld+json">{"@context":"https:\\/\\/schema.org","@type":"Product","productID":"0045496333249","name":"Mario Kart 8","image":"\\/catalog\\/images\\/products\\/045496333249.JPG","url":"https:\\/\\/www.smartoys.be\\/catalog\\/retro-gaming-wii-mario-kart-p-0045496333249.html","description":"","mpn":"045496333249","gtin12":"045496333249","offers":[{"@type":"Offer","priceCurrency":"EUR","price":10,"availability":"https:\\/\\/schema.org\\/InStoreOnly","itemCondition":"https:\\/\\/schema.org\\/UsedCondition","priceValidUntil":"2026-12-06","url":"https:\\/\\/www.smartoys.be\\/catalog\\/retro-gaming-wii-mario-kart-p-0045496333249.html"}],"brand":{"@type":"Brand","name":"Nintendo"},"sku":""}</script>
+<span id="prod_price">Dès 10<span class="product-price-sm">.00€</span></span>
+`;
+
+describe("fetchPricesFromSmartoys — fiche du 2026-12-04", () => {
+  it("lit le prix d'occasion et l'image du JSON-LD", async () => {
+    mockedGet.mockResolvedValueOnce({
+      status: 200,
+      data: `<a href="/catalog/retro-gaming-wii-mario-kart-p-0045496333249.html">Mario Kart 8</a>`,
+    } as never);
+    mockedGet.mockResolvedValueOnce({
+      status: 200,
+      data: PRODUCT_HTML_2026_12,
+    } as never);
+
+    await expect(
+      fetchPricesFromSmartoys("Mario Kart 8", ["Mario Kart 8"]),
+    ).resolves.toMatchObject({
+      priceUsed: 1000,
+      productName: "Mario Kart 8",
+      coverUrl:
+        "https://www.smartoys.be/catalog/images/products/045496333249.JPG",
+      sourceUrl:
+        "https://www.smartoys.be/catalog/retro-gaming-wii-mario-kart-p-0045496333249.html",
+    });
+  });
+
+  it("accepte une fiche lue par code-barres quand son JSON-LD porte ce code", async () => {
+    mockedGet.mockResolvedValueOnce({
+      status: 200,
+      data: PRODUCT_HTML_2026_12,
+    } as never);
+
+    await expect(
+      fetchPricesFromSmartoys("0045496333249"),
+    ).resolves.toMatchObject({ priceUsed: 1000, productName: "Mario Kart 8" });
+    expect(String(mockedGet.mock.calls[0]?.[0])).toContain(
+      "product_info.php?products_id=0045496333249",
+    );
+  });
+
+  it("refuse une fiche lue par code-barres qui porte un autre code", async () => {
+    mockedGet.mockResolvedValueOnce({
+      status: 200,
+      data: PRODUCT_HTML_2026_12,
+    } as never);
+    // La recherche par nom qui suit ne trouve rien.
+    mockedGet.mockResolvedValueOnce({ status: 200, data: "" } as never);
+
+    await expect(fetchPricesFromSmartoys("3700000000001")).resolves.toBeNull();
   });
 });
 

@@ -7,7 +7,14 @@
  * L'étagère et la page Objets en avaient chacune une copie qui dérivait.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import { invalidateShelfQueries } from "@/core/collect/queryCache";
@@ -74,6 +81,13 @@ export function useItemBulkSelection({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectionMode, exitSelectionMode]);
 
+  // Lu au clic : `beginSelection` reste le même d'un rechargement à l'autre,
+  // et les tuiles mémoïsées ne se re-rendent pas toutes à chaque poll.
+  const visibleItemIdsRef = useRef(visibleItemIds);
+  useLayoutEffect(() => {
+    visibleItemIdsRef.current = visibleItemIds;
+  }, [visibleItemIds]);
+
   /** Entrée unique : (re)passe en sélection, bascule ou ajoute une plage. */
   const beginSelection = useCallback(
     (itemId: string, options?: { shiftKey?: boolean }) => {
@@ -84,14 +98,14 @@ export function useItemBulkSelection({
           current,
           anchorRef.current,
           itemId,
-          visibleItemIds,
+          visibleItemIdsRef.current,
           options?.shiftKey,
         );
         anchorRef.current = next.anchorId;
         return next.selected;
       });
     },
-    [visibleItemIds, onBeginSelection],
+    [onBeginSelection],
   );
 
   const allVisibleSelected =

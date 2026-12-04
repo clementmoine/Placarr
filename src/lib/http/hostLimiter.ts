@@ -10,7 +10,13 @@
  *
  * Mono-processus par construction : Placarr tourne dans un seul conteneur, un
  * état en mémoire est toute l'histoire — pas de Redis, pas de dépendance.
+ *
+ * Une source qui déclare un intervalle (`minRequestIntervalMs`) fait tourner
+ * ses recherches dans {@link runWithRequestPacing} : chacune de ses requêtes
+ * prend alors un créneau au moins aussi espacé, même quand plusieurs de ses
+ * recherches se chevauchent (ADR-037).
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 
 /** Deux profils : l'API tolère la cadence, le scraping non. */
 export const HOST_LIMITER_PROFILES = {
@@ -24,6 +30,20 @@ export const HOST_LIMITER_PROFILES = {
 } as const;
 
 export type HostLimiterProfile = keyof typeof HOST_LIMITER_PROFILES;
+
+const requestPacing = new AsyncLocalStorage<number>();
+
+/**
+ * Exécute `fn` avec un intervalle plancher entre deux requêtes vers un même
+ * host : celui qu'une source déclare pour elle-même.
+ */
+export function runWithRequestPacing<T>(
+  minIntervalMs: number,
+  fn: () => Promise<T>,
+): Promise<T> {
+  if (!(minIntervalMs > 0)) return fn();
+  return requestPacing.run(minIntervalMs, fn);
+}
 
 export type HostSlotOptions = {
   profile?: HostLimiterProfile;
@@ -89,7 +109,11 @@ export async function waitForHostSlot(
   options: HostSlotOptions = {},
 ): Promise<void> {
   const minIntervalMs =
-    options.minIntervalMs ?? HOST_LIMITER_PROFILES[options.profile ?? "api"];
+    options.minIntervalMs ??
+    Math.max(
+      HOST_LIMITER_PROFILES[options.profile ?? "api"],
+      requestPacing.getStore() ?? 0,
+    );
   if (minIntervalMs <= 0) return;
 
   const host = hostKeyOf(url);

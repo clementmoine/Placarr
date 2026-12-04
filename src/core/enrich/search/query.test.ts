@@ -127,6 +127,27 @@ describe("uniqueSearchQueries", () => {
     expect(uniqueSearchQueries("Zelda")).toEqual(["Zelda"]);
   });
 
+  it("ignore le deux-points d'un sous-titre", () => {
+    expect(
+      uniqueSearchQueries([
+        "Call of Duty: Le Jour De Gloire",
+        "Call of Duty : Le Jour De Gloire",
+        "Call of Duty Le Jour De Gloire",
+      ]),
+    ).toEqual(["Call of Duty: Le Jour De Gloire"]);
+  });
+
+  it("garde distincts accents et apostrophes, que certains sites respectent", () => {
+    expect(
+      uniqueSearchQueries([
+        "Pokémon X",
+        "Pokemon X",
+        "Assassin's",
+        "Assassins",
+      ]),
+    ).toEqual(["Pokémon X", "Pokemon X", "Assassin's", "Assassins"]);
+  });
+
   it("s'arrête à la limite demandée", () => {
     expect(uniqueSearchQueries(["a", "A", "b", "c"], 2)).toEqual(["a", "b"]);
   });

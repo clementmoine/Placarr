@@ -12,6 +12,7 @@ import type {
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { MediaType, ProviderInfo } from "@/types/providerRegistry";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
+import { runWithRequestPacing } from "@/lib/http/hostLimiter";
 
 class ProviderQueue {
   private readonly queue: AsyncQueue;
@@ -33,7 +34,9 @@ class ProviderQueue {
         }
         this.lastStartedAt = Date.now();
       }
-      return fn();
+      // Chaque requête de la recherche respecte l'intervalle déclaré, même
+      // quand une autre recherche de la même source tourne en parallèle.
+      return runWithRequestPacing(this.minIntervalMs, fn);
     }, priority);
   }
 }
@@ -47,6 +50,13 @@ const DEFAULT_PROVIDER_CONCURRENCY = 1;
  */
 export const API_PROVIDER_CONCURRENCY = 3;
 
+/**
+ * Recherches simultanées d'une source qui scrape ou déclare un intervalle :
+ * ses requêtes restent espacées par host (`hostLimiter`), seules les attentes
+ * (Byparr, réseau) se chevauchent (ADR-037).
+ */
+export const PACED_PROVIDER_CONCURRENCY = 2;
+
 export type ProviderQueueSettings = {
   concurrency: number;
   minIntervalMs: number;
@@ -54,9 +64,9 @@ export type ProviderQueueSettings = {
 
 /**
  * Queue shape for a provider, derived from its own registry traits — core
- * never learns provider ids. Anything that can be rate-limited stays serial:
- * a declared interval, the `rateLimited` flag, or a scrape (be polite, and
- * FlareSolverr is serial upstream anyway).
+ * never learns provider ids. `rateLimited` (tight quota, thread limit) stays
+ * serial. A declared interval or a scrape is paced per request by the host
+ * limiter, so two searches may overlap (ADR-037).
  */
 export function providerQueueSettings(
   info: Pick<
@@ -65,13 +75,14 @@ export function providerQueueSettings(
   >,
 ): ProviderQueueSettings {
   const minIntervalMs = info.minRequestIntervalMs ?? 0;
-  const mustSerialize =
-    minIntervalMs > 0 ||
-    Boolean(info.rateLimited) ||
-    info.auth.kind === "scrape";
+  const paced = minIntervalMs > 0 || info.auth.kind === "scrape";
   const concurrency =
     info.maxConcurrentRequests ??
-    (mustSerialize ? DEFAULT_PROVIDER_CONCURRENCY : API_PROVIDER_CONCURRENCY);
+    (info.rateLimited
+      ? DEFAULT_PROVIDER_CONCURRENCY
+      : paced
+        ? PACED_PROVIDER_CONCURRENCY
+        : API_PROVIDER_CONCURRENCY);
   return { concurrency: Math.max(1, concurrency), minIntervalMs };
 }
 

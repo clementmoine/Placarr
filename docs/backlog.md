@@ -2,7 +2,7 @@
 
 ## P1 — Vitesse et précision de l'enrichissement (2026-12-04)
 
-**Fait 2026-12-04** : Byparr en parallèle + cookies d'un site gardés (8,5 s → 5 s par page), GET Byparr identiques mutualisés, `/api/shelves` admin 12 s → 0,15 s, délai souple compté depuis la place en file, passe scrape informée par les résultats alignés, résumé `[ProviderStats]` dans les logs du worker. **Reste** : file à une place par source (plafond des scrapes, ADR à écrire), variantes de ponctuation, poll d'étagère différentiel, rendu des grandes étagères. Détail et mesures : **[backlog/2026-12-04-vitesse-enrichissement.md](backlog/2026-12-04-vitesse-enrichissement.md)**.
+**Fait 2026-12-04** : Byparr en parallèle + cookies d'un site gardés (8,5 s → 5 s par page), GET Byparr identiques mutualisés, `/api/shelves` admin 12 s → 0,15 s, délai souple compté depuis la place en file, passe scrape informée par les résultats alignés, résumé `[ProviderStats]` dans les logs du worker. **Deuxième passe** : sources muettes réparées (geedie, smartoys ; eBay : clé refusée), file par source espacée requête par requête (ADR-037), variantes de deux-points, grille stable pendant les polls. **Reste** : rendu progressif des grandes étagères, détecteur de sources muettes dans l'admin, sort de chipweld (boutique suspendue). Détail et mesures : **[backlog/2026-12-04-vitesse-enrichissement.md](backlog/2026-12-04-vitesse-enrichissement.md)**.
 
 ## ~~P2 — Détection de blocage : faux positifs~~ (2026-11-26) — fait
 

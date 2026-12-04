@@ -104,6 +104,9 @@ function cleanGeedieSearchTitle(title: string): string {
     .trim();
 }
 
+/** Classes du lien produit d'une carte de recherche : `text-gray-700` parmi d'autres. */
+const PRODUCT_LINK_CLASS = String.raw`[^"]*\btext-gray-700\b[^"]*`;
+
 export function parseGeedieSearchResults(html: string): GeedieSearchHit[] {
   const hits: GeedieSearchHit[] = [];
   const seen = new Set<string>();
@@ -122,19 +125,28 @@ export function parseGeedieSearchResults(html: string): GeedieSearchHit[] {
   };
 
   for (const match of html.matchAll(
-    /<img src="(https:\/\/imagedelivery\.net\/[^"]+)" alt="([^"]+)"[\s\S]*?<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="text-gray-700">/g,
+    new RegExp(
+      String.raw`<img src="(https:\/\/imagedelivery\.net\/[^"]+)" alt="([^"]+)"[\s\S]*?<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="${PRODUCT_LINK_CLASS}">`,
+      "g",
+    ),
   )) {
     push(match[1], match[2], match[3]);
   }
 
   for (const match of html.matchAll(
-    /<img[^>]+src="([^"]+)"[^>]*alt="([^"]+)"[\s\S]{0,700}?<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="text-gray-700">/gi,
+    new RegExp(
+      String.raw`<img[^>]+src="([^"]+)"[^>]*alt="([^"]+)"[\s\S]{0,700}?<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="${PRODUCT_LINK_CLASS}">`,
+      "gi",
+    ),
   )) {
     push(match[1], match[2], match[3]);
   }
 
   for (const match of html.matchAll(
-    /<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="text-gray-700">[\s\S]*?>\s*([^<]+?)\s*<\/a>/gi,
+    new RegExp(
+      String.raw`<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="${PRODUCT_LINK_CLASS}">[\s\S]*?>\s*([^<]+?)\s*<\/a>`,
+      "gi",
+    ),
   )) {
     const productUrl = match[1];
     const title = cleanGeedieSearchTitle(match[2]);

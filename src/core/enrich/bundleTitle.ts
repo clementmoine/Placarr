@@ -88,8 +88,9 @@ function bundlePartFullyInCatalog(
   part: string,
   titleTokenSet: Set<string>,
 ): boolean {
-  // Romain ≡ arabe compris (`titleTokenPresentInSet`).
-  return distinctiveTokens(part).every((token) =>
+  // Romain ≡ arabe compris (`titleTokenPresentInSet`). Le numéro de suite
+  // compte : « Lilo & Stitch 2 » n'est pas « Lilo & Stitch ».
+  return partMatchTokens(part).every((token) =>
     titleTokenPresentInSet(token, titleTokenSet),
   );
 }

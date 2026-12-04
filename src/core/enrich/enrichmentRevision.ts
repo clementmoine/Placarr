@@ -40,8 +40,11 @@
  *     Games ») ; un « & » partagé n'est plus lu comme un lot.
  * 9 : une annonce qui nomme une reliure (« broché ») est un livre : elle ne
  *     remplit plus une fiche de film, de jeu ou de musique.
+ * 10 : un film cherché par titre (sans code-barres) doit avoir un titre aligné
+ *     sur la demande ; le numéro de suite compte dans un titre à « & » ; un
+ *     ISBN cité dans l'annonce vaut reliure.
  */
-export const ENRICHMENT_REVISION = 9;
+export const ENRICHMENT_REVISION = 10;
 
 /** Fiche produite par des règles plus anciennes que celles du code. */
 export function isEnrichmentRevisionStale(

@@ -1213,7 +1213,16 @@ async function buildMergedMetadataFromByProvider(input: {
       }
       // Name-searched retailers can return a different sequel/edition; validate
       // title alignment for games and hardware before merging any provider payload.
-      if ((type === "games" || type === "hardware") && metadata.title?.trim()) {
+      // Un film cherché par son seul titre aussi : les catalogues de films
+      // rendent le premier résultat d'une recherche plein texte (« Corpse
+      // Bride » → « The Corpse Vanishes », « Fruits Basket 01 » → « Prelude »).
+      // Avec un code-barres, la source a confirmé l'édition : son titre peut
+      // différer du nom saisi sans désigner un autre film.
+      const titleSearchedMovie = type === "movies" && !cleanedBarcode;
+      if (
+        (type === "games" || type === "hardware" || titleSearchedMovie) &&
+        metadata.title?.trim()
+      ) {
         if (
           !isMetadataTitleAligned(
             metadata,

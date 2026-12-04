@@ -79,6 +79,21 @@ describe("bundleTitlePartsMatchCatalogTitle", () => {
     ).toBe(true);
   });
 
+  it("« & » du titre lui-même : le numéro de suite fait partie de la partie", () => {
+    expect(
+      bundleTitlePartsMatchCatalogTitle("Lilo & Stitch 2", "Lilo & Stitch"),
+    ).toBe(false);
+    expect(
+      bundleTitlePartsMatchCatalogTitle(
+        "Lilo & Stitch 2",
+        "Lilo & Stitch 2 : Hawaï, nous avons un problème",
+      ),
+    ).toBe(true);
+    expect(
+      bundleTitlePartsMatchCatalogTitle("Mario & Sonic 2", "Mario & Sonic II"),
+    ).toBe(true);
+  });
+
   it("accepts slash bundles with roman sequel numbers in catalog titles", () => {
     expect(
       bundleTitlePartsMatchCatalogTitle(

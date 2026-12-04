@@ -18,6 +18,7 @@ vi.mock("axios", () => ({
   },
 }));
 
+import { resetFlareResponseMemoForTests } from "@/lib/http/flareSolverr";
 import {
   fetchBooknodeMetadata,
   parseBooknodeBookPage,
@@ -35,6 +36,8 @@ const ORIGINAL_BYPARR_URL = process.env.BYPARR_URL;
 
 describe("Booknode provider", () => {
   beforeEach(() => {
+    // Byparr ressert une page réussie : chaque test part d'un memo vide.
+    resetFlareResponseMemoForTests();
     mockedGet.mockReset();
     mockedPost.mockReset();
     readBooknodeSearchEvidence.mockReset();

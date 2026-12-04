@@ -31,7 +31,7 @@ export function isInternalMetadataMergeKey(
 }
 
 /**
- * Drop catalog/display facts and cover pins from the seeded fiche before
+ * Drop catalog/display facts, cover pins and aliases from the seeded fiche before
  * merging with live providers. Otherwise stale slots (Numéro `11`, a Coleka
  * photo still stamped `catalog`) outrank the fresh hit: the seed is applied
  * beside the provider that just re-ranked the same file.
@@ -42,6 +42,7 @@ export function metadataForCachedFicheMerge<
     imageUrl?: string | null;
     heroImageUrl?: string | null;
     attachments?: ReadonlyArray<{ type?: string | null }> | null;
+    aliases?: ReadonlyArray<string> | null;
   },
 >(metadata: T): T {
   const facts = metadata.facts?.filter((fact) =>
@@ -57,5 +58,9 @@ export function metadataForCachedFicheMerge<
     attachments,
     imageUrl: undefined,
     heroImageUrl: undefined,
+    // Les alias ne viennent que des sources (aucune saisie) : sans source de
+    // ce passage pour les porter, un alias faux se recopiait à chaque
+    // rafraîchissement (« The Corpse Vanishes » sur Corpse Bride).
+    aliases: undefined,
   };
 }

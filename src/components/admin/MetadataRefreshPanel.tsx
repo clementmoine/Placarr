@@ -37,6 +37,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { WorkQueuePauseSwitch } from "@/components/admin/WorkQueuePauseSwitch";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { hasGameMediaGalleryAttachment } from "@/core/enrich/media/galleries";
 
@@ -444,6 +445,7 @@ export function MetadataRefreshPanel() {
 
   return (
     <div className="space-y-6">
+      <WorkQueuePauseSwitch />
       <Card className="border bg-card/60 shadow-md">
         <CardHeader>
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">

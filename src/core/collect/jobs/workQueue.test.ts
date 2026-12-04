@@ -11,10 +11,13 @@ import {
   failBackgroundWorkJob,
   hasActiveBackgroundWorkJobForItem,
   mergeBackgroundWorkJobPayload,
+  readPausedBackgroundWorkKinds,
   recoverStaleRunningBackgroundWorkJobs,
   releaseRunningJobsForWorker,
   resolveWorkerKinds,
+  setPausedBackgroundWorkKinds,
   touchBackgroundWorkJobLock,
+  WORK_QUEUE_PAUSED_KINDS_SETTING_KEY,
 } from "./workQueue";
 
 const h = vi.hoisted(() => ({
@@ -25,6 +28,8 @@ const h = vi.hoisted(() => ({
   findUnique: vi.fn(),
   findMany: vi.fn(),
   queryRaw: vi.fn(),
+  settingFindUnique: vi.fn(),
+  settingUpsert: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -37,6 +42,7 @@ vi.mock("@/lib/db/prisma", () => ({
       findUnique: h.findUnique,
       findMany: h.findMany,
     },
+    setting: { findUnique: h.settingFindUnique, upsert: h.settingUpsert },
     $queryRaw: h.queryRaw,
   },
 }));
@@ -54,6 +60,7 @@ describe("workQueue", () => {
     h.findUnique.mockResolvedValue({ attempts: 1, status: "running" });
     h.findMany.mockResolvedValue([]);
     h.queryRaw.mockResolvedValue([]);
+    h.settingFindUnique.mockResolvedValue(null);
   });
 
   it("cancels open jobs for the item then inserts a pending row", async () => {
@@ -149,6 +156,64 @@ describe("workQueue", () => {
     expect(orderBy).toMatch(
       /ORDER BY CASE WHEN candidate\."kind" = \? AND \( SELECT COUNT\(\*\)::int FROM "BackgroundWorkJob" AS running_price WHERE running_price\."status" = \? AND running_price\."kind" = \? \) < 1 THEN -1/,
     );
+  });
+
+  it("ne réclame aucun job d'un type mis en pause", async () => {
+    h.settingFindUnique.mockResolvedValueOnce({
+      value: JSON.stringify([BACKGROUND_WORK_KIND.metadataRefresh]),
+    });
+    await claimNextBackgroundWorkJob("worker-a");
+    const [, ...fragments] = h.queryRaw.mock.calls[0] as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
+    const paused = fragments.find((fragment) =>
+      JSON.stringify(fragment).includes("NOT IN"),
+    );
+    expect(JSON.stringify(paused)).toContain(
+      BACKGROUND_WORK_KIND.metadataRefresh,
+    );
+  });
+
+  it("ne réclame rien quand tous les types demandés sont en pause", async () => {
+    h.settingFindUnique.mockResolvedValueOnce({
+      value: JSON.stringify([
+        BACKGROUND_WORK_KIND.metadataRefresh,
+        BACKGROUND_WORK_KIND.priceRefresh,
+      ]),
+    });
+    const job = await claimNextBackgroundWorkJob("worker-a", [
+      BACKGROUND_WORK_KIND.metadataRefresh,
+      BACKGROUND_WORK_KIND.priceRefresh,
+    ]);
+    expect(job).toBeNull();
+    expect(h.queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("lit la pause en ignorant une valeur illisible ou un type inconnu", async () => {
+    h.settingFindUnique.mockResolvedValueOnce({ value: "{oops" });
+    expect(await readPausedBackgroundWorkKinds()).toEqual([]);
+    h.settingFindUnique.mockResolvedValueOnce({
+      value: JSON.stringify(["inconnu", BACKGROUND_WORK_KIND.priceRefresh]),
+    });
+    expect(await readPausedBackgroundWorkKinds()).toEqual([
+      BACKGROUND_WORK_KIND.priceRefresh,
+    ]);
+  });
+
+  it("enregistre la pause sans doublon", async () => {
+    await setPausedBackgroundWorkKinds([
+      BACKGROUND_WORK_KIND.priceRefresh,
+      BACKGROUND_WORK_KIND.priceRefresh,
+    ]);
+    expect(h.settingUpsert).toHaveBeenCalledWith({
+      where: { key: WORK_QUEUE_PAUSED_KINDS_SETTING_KEY },
+      create: {
+        key: WORK_QUEUE_PAUSED_KINDS_SETTING_KEY,
+        value: JSON.stringify([BACKGROUND_WORK_KIND.priceRefresh]),
+      },
+      update: { value: JSON.stringify([BACKGROUND_WORK_KIND.priceRefresh]) },
+    });
   });
 
   it("claims with an interactive kind filter for pool isolation", async () => {

@@ -17,8 +17,6 @@ import {
 
 interface HLTBInitResponse {
   token?: string;
-  hpKey?: string;
-  hpVal?: string;
 }
 
 interface HLTBSearchGame {
@@ -277,12 +275,16 @@ function tokenizeHLTBQuery(query: string): string[] {
     .filter(Boolean);
 }
 
+/** Filtre « inclure » du formulaire de recherche du site. */
+function includeFilter(values: readonly string[]) {
+  return { mode: "include", values: [...values] };
+}
+
 function buildSearchPayload(
   query: string,
   platform: string,
-  init: HLTBInitResponse,
 ): Record<string, unknown> {
-  const payload: Record<string, unknown> = {
+  return {
     searchType: "games",
     searchTerms: tokenizeHLTBQuery(query),
     searchPage: 1,
@@ -290,82 +292,144 @@ function buildSearchPayload(
     searchOptions: {
       games: {
         userId: 0,
-        platform,
+        platform: includeFilter(platform ? [platform] : []),
         sortCategory: "popular",
         rangeCategory: "main",
-        rangeTime: {
-          min: 0,
-          max: 0,
-        },
+        rangeTime: { min: null, max: null },
         gameplay: {
-          perspective: "",
-          flow: "",
-          genre: "",
-          difficulty: "",
+          perspective: includeFilter([]),
+          flow: includeFilter([]),
+          genre: includeFilter([]),
         },
-        rangeYear: {
-          min: "",
-          max: "",
-        },
+        year: includeFilter([]),
         modifier: "hide_dlc",
       },
-      users: {
-        sortCategory: "postcount",
-      },
-      lists: {
-        sortCategory: "follows",
-      },
+      users: { sortCategory: "postcount" },
+      lists: { sortCategory: "follows" },
       filter: "",
       sort: 0,
       randomizer: 0,
     },
     useCache: true,
   };
-
-  if (init.hpKey && init.hpVal) {
-    payload[init.hpKey] = init.hpVal;
-  }
-
-  return payload;
 }
 
-async function fetchJson<T>(
-  url: string,
-  init: RequestInit,
-  signal: AbortSignal,
-): Promise<T> {
-  const options = {
-    headers: init.headers as Record<string, string> | undefined,
-    signal,
-    timeout: HLTB_REQUEST_TIMEOUT_MS,
-    validateStatus: () => true,
-  };
-  const response =
-    (init.method ?? "GET").toUpperCase() === "POST"
-      ? await httpPost<T>(url, init.body, options)
-      : await httpGet<T>(url, options);
-  if (response.status < 200 || response.status >= 300) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return response.data;
+/**
+ * Le site renomme régulièrement son API de recherche (`/api/bleed`,
+ * `/api/search/site`…). On lit le chemin dans son propre JS : l'appel
+ * `` fetch(`<chemin>/init?t=…`) `` qui délivre le jeton.
+ */
+export function howLongToBeatSearchPathFromScript(js: string): string | null {
+  return /[`"'](\/api\/[\w/-]+?)\/init\?t=/.exec(js)?.[1] ?? null;
 }
 
-async function fetchJsonWithTimeout<T>(
+const HLTB_DEFAULT_SEARCH_PATH = "/api/search/site";
+const HLTB_SEARCH_PATH_TTL_MS = 12 * 60 * 60 * 1000;
+const HLTB_TOKEN_TTL_MS = 10 * 60 * 1000;
+
+let searchPath: { path: string; foundAt: number } | null = null;
+let searchToken: { path: string; token: string; at: number } | null = null;
+
+export function resetHowLongToBeatSessionForTests(): void {
+  searchPath = null;
+  searchToken = null;
+}
+
+async function getStatus<T>(
   url: string,
-  init: RequestInit,
+  headers: Record<string, string>,
   signal?: AbortSignal,
-): Promise<T> {
+): Promise<{ status: number; data: T }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), HLTB_REQUEST_TIMEOUT_MS);
   try {
-    return await fetchJson<T>(
-      url,
-      init,
-      mergeAbortSignals(signal, controller.signal) ?? controller.signal,
-    );
+    const response = await httpGet<T>(url, {
+      headers,
+      signal: mergeAbortSignals(signal, controller.signal) ?? controller.signal,
+      timeout: HLTB_REQUEST_TIMEOUT_MS,
+      validateStatus: () => true,
+    });
+    return { status: response.status, data: response.data };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function discoverSearchPath(
+  headers: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const home = await getStatus<string>(`${HLTB_BASE_URL}/`, headers, signal);
+  if (home.status !== 200 || typeof home.data !== "string") return null;
+  const scripts = [
+    ...new Set(
+      [...home.data.matchAll(/src="(\/_next\/static\/[^"]+\.js)"/g)].map(
+        (match) => match[1]!,
+      ),
+    ),
+  ];
+  for (const script of scripts) {
+    const js = await getStatus<string>(
+      `${HLTB_BASE_URL}${script}`,
+      headers,
+      signal,
+    );
+    if (js.status !== 200 || typeof js.data !== "string") continue;
+    const path = howLongToBeatSearchPathFromScript(js.data);
+    if (path) return path;
+  }
+  return null;
+}
+
+async function requestToken(
+  path: string,
+  headers: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<{ status: number; token: string | null }> {
+  const init = await getStatus<HLTBInitResponse>(
+    `${HLTB_BASE_URL}${path}/init?t=${Date.now()}`,
+    headers,
+    signal,
+  );
+  return {
+    status: init.status,
+    token: init.status === 200 ? (init.data?.token ?? null) : null,
+  };
+}
+
+/** Jeton de recherche, gardé quelques minutes ; chemin retrouvé si l'ancien a disparu. */
+async function searchSession(
+  headers: Record<string, string>,
+  signal: AbortSignal | undefined,
+  fresh: boolean,
+): Promise<{ path: string; token: string } | null> {
+  const now = Date.now();
+  if (!searchPath || now - searchPath.foundAt > HLTB_SEARCH_PATH_TTL_MS) {
+    searchPath = {
+      path: searchPath?.path ?? HLTB_DEFAULT_SEARCH_PATH,
+      foundAt: now,
+    };
+  }
+  if (
+    !fresh &&
+    searchToken &&
+    searchToken.path === searchPath.path &&
+    now - searchToken.at < HLTB_TOKEN_TTL_MS
+  ) {
+    return { path: searchToken.path, token: searchToken.token };
+  }
+  let path = searchPath.path;
+  let init = await requestToken(path, headers, signal);
+  if (init.status === 404) {
+    const discovered = await discoverSearchPath(headers, signal);
+    if (!discovered || discovered === path) return null;
+    path = discovered;
+    searchPath = { path, foundAt: now };
+    init = await requestToken(path, headers, signal);
+  }
+  if (!init.token) return null;
+  searchToken = { path, token: init.token, at: now };
+  return { path, token: init.token };
 }
 
 async function fetchTextWithTimeout(
@@ -410,32 +474,44 @@ export async function searchHowLongToBeat(
     Referer: `${HLTB_BASE_URL}/`,
   };
 
-  const init = await fetchJsonWithTimeout<HLTBInitResponse>(
-    `${HLTB_BASE_URL}/api/bleed/init?t=${Date.now()}`,
-    {
-      headers: baseHeaders,
-    },
-    signal,
-  );
-  if (!init.token) return [];
-
-  const response = await fetchJsonWithTimeout<HLTBSearchResponse>(
-    `${HLTB_BASE_URL}/api/bleed`,
-    {
-      method: "POST",
-      headers: {
-        ...baseHeaders,
-        "Content-Type": "application/json",
-        "x-auth-token": init.token,
-        "x-hp-key": init.hpKey || "",
-        "x-hp-val": init.hpVal || "",
-      },
-      body: JSON.stringify(
-        buildSearchPayload(cleaned, normalizedPlatform, init),
-      ),
-    },
-    signal,
-  );
+  const body = JSON.stringify(buildSearchPayload(cleaned, normalizedPlatform));
+  let response: HLTBSearchResponse | null = null;
+  for (const fresh of [false, true]) {
+    const session = await searchSession(baseHeaders, signal, fresh);
+    if (!session) return [];
+    const controller = new AbortController();
+    const timeout = setTimeout(
+      () => controller.abort(),
+      HLTB_REQUEST_TIMEOUT_MS,
+    );
+    try {
+      const reply = await httpPost<HLTBSearchResponse>(
+        `${HLTB_BASE_URL}${session.path}`,
+        body,
+        {
+          headers: {
+            ...baseHeaders,
+            "Content-Type": "application/json",
+            "x-auth-token": session.token,
+          },
+          signal:
+            mergeAbortSignals(signal, controller.signal) ?? controller.signal,
+          timeout: HLTB_REQUEST_TIMEOUT_MS,
+          validateStatus: () => true,
+        },
+      );
+      // 403 : jeton expiré, on en redemande un une fois.
+      if (reply.status === 403 && !fresh) continue;
+      if (reply.status < 200 || reply.status >= 300) {
+        throw new Error(`HTTP ${reply.status}`);
+      }
+      response = reply.data;
+      break;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  if (!response) return [];
 
   const hits = response.data || [];
   await promoteHowLongToBeatSearchEvidence(searchUrl, hits);

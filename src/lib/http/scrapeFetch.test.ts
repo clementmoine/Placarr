@@ -16,6 +16,7 @@ import {
 } from "@/lib/http/flareSolverr";
 import { resetCircuitBreakersForTests } from "@/lib/http/circuitBreaker";
 import { resetHostLimiterForTests } from "@/lib/http/hostLimiter";
+import { resetHttpClient } from "@/lib/http/httpClient";
 import { runWithSyncResumeScope } from "@/lib/http/syncResume";
 import {
   fetchGetWithFlareFallback,
@@ -35,6 +36,7 @@ beforeEach(() => {
   mockedFlarePost.mockReset();
   resetHostLimiterForTests();
   resetCircuitBreakersForTests();
+  resetHttpClient();
 });
 
 describe("scrapeAccessBlocked", () => {
@@ -92,6 +94,35 @@ describe("fetchGetWithFlareFallback", () => {
       responseUrl: "https://shop.test/search",
     });
     expect(mockedFlare).not.toHaveBeenCalled();
+  });
+
+  it("n'envoie pas à Byparr la page d'un host injoignable", async () => {
+    mockedGet.mockRejectedValueOnce(
+      Object.assign(new Error("ENOTFOUND"), {
+        isAxiosError: true,
+        code: "ENOTFOUND",
+      }),
+    );
+
+    const result = await fetchGetWithFlareFallback("https://gone.test/search");
+
+    expect(result.status).toBe(0);
+    expect(result.viaFlareSolverr).toBe(false);
+    expect(mockedFlare).not.toHaveBeenCalled();
+  });
+
+  it("n'envoie pas à Byparr un POST vers un host injoignable", async () => {
+    mockedPost.mockRejectedValueOnce(
+      Object.assign(new Error("connect timeout"), {
+        isAxiosError: true,
+        code: "ECONNECTTIMEOUT",
+      }),
+    );
+
+    await expect(
+      fetchPostTextWithFlareFallback("https://gone.test/ajax", "q=x"),
+    ).resolves.toBeNull();
+    expect(mockedFlarePost).not.toHaveBeenCalled();
   });
 
   it("retries via FlareSolverr after HTTP 403", async () => {

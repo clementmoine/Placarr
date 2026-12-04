@@ -13,7 +13,8 @@ import {
   recordCircuitSuccess,
 } from "@/lib/http/circuitBreaker";
 import { hostKeyOf, waitForHostSlot } from "@/lib/http/hostLimiter";
-import { httpGet, httpPost } from "@/lib/http/httpClient";
+import { isHostUnreachableError } from "@/lib/http/connectTimeout";
+import { CIRCUIT_OPEN_CODE, httpGet, httpPost } from "@/lib/http/httpClient";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { noteHostCut } from "@/lib/http/syncResume";
 import { yieldToEventLoop } from "@/lib/async";
@@ -151,8 +152,13 @@ export async function fetchGetWithFlareFallback(
       }
     } catch (error) {
       if (isAbortError(error)) throw error;
-      // Silence réseau : neutre pour le breaker — un host en panne n'est pas
-      // un host qui nous bannit.
+      // Host injoignable : le solver passe par le même réseau, inutile de lui
+      // confier la page (ADR-039).
+      if (directHostDown(error)) {
+        return { status: 0, data: null, viaFlareSolverr: false };
+      }
+      // Autre silence réseau : neutre pour le breaker — un host en panne
+      // n'est pas un host qui nous bannit.
     }
   }
 
@@ -195,6 +201,18 @@ export async function fetchGetWithFlareFallback(
     data: directData,
     viaFlareSolverr: false,
   };
+}
+
+/**
+ * Le direct n'a pas joint le host (DNS, connexion), ou son circuit de
+ * joignabilité est ouvert : en profil `scrape`, seul un host injoignable
+ * l'ouvre (`httpClient`).
+ */
+function directHostDown(error: unknown): boolean {
+  return (
+    isHostUnreachableError(error) ||
+    (error as { code?: unknown } | null)?.code === CIRCUIT_OPEN_CODE
+  );
 }
 
 /** HTML/text GET — returns body or null. */
@@ -286,6 +304,7 @@ export async function fetchPostTextWithFlareFallback(
       }
     } catch (error) {
       if (isAbortError(error)) throw error;
+      if (directHostDown(error)) return null;
     }
   }
 

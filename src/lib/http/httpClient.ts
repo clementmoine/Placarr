@@ -14,6 +14,10 @@
  * consécutifs. Les GET retentent aussi les pages de challenge reconnues via
  * Byparr, si configuré ; le profil `scrape` garde son propre circuit.
  */
+import {
+  connectTimeoutAgents,
+  isHostUnreachableError,
+} from "@/lib/http/connectTimeout";
 import axios, {
   type AxiosError,
   type AxiosRequestConfig,
@@ -165,7 +169,14 @@ async function withTransientRetry<T>(
     try {
       return await fn();
     } catch (error) {
-      if (attempt >= maxAttempts || !isTransientHttpError(error)) throw error;
+      // Un host injoignable ne le sera pas davantage dans 250 ms.
+      if (
+        attempt >= maxAttempts ||
+        !isTransientHttpError(error) ||
+        isHostUnreachableError(error)
+      ) {
+        throw error;
+      }
       const cap = RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
       await abortableSleep(Math.random() * cap, signal);
     }
@@ -197,7 +208,11 @@ async function withApiCircuit<T>(
   profile: HostLimiterProfile,
   fn: () => Promise<T>,
 ): Promise<T> {
-  if (profile === "scrape" || httpResilienceOff()) return fn();
+  if (httpResilienceOff()) return fn();
+  // Profil `scrape` : les blocages relèvent du circuit de `scrapeFetch` ;
+  // seul un host injoignable compte ici (ADR-039).
+  const countsAsDown =
+    profile === "scrape" ? isHostUnreachableError : isTransientHttpError;
   const key = `api:${hostKeyOf(url)}`;
   if (apiOpened.has(key) && !circuitAllowsRequest(key)) {
     noteHostCut(hostKeyOf(url), circuitRetryAfterMs(key));
@@ -208,7 +223,7 @@ async function withApiCircuit<T>(
     noteApiAlive(key);
     return result;
   } catch (error) {
-    if (isTransientHttpError(error)) noteApiFailure(key, url);
+    if (countsAsDown(error)) noteApiFailure(key, url);
     else if ((error as { response?: unknown })?.response) noteApiAlive(key);
     throw error;
   }
@@ -576,6 +591,8 @@ export async function httpGet<T = unknown>(
     ...rest,
     headers: withDefaultUserAgent(rest.headers),
     timeout: rest.timeout ?? HTTP_DEFAULT_TIMEOUT_MS,
+    httpAgent: rest.httpAgent ?? connectTimeoutAgents.http,
+    httpsAgent: rest.httpsAgent ?? connectTimeoutAgents.https,
   };
 
   // Chaque requête qui part réellement prend un créneau du limiteur de son
@@ -697,6 +714,8 @@ export async function httpPost<T = unknown>(
     ...rest,
     headers: withDefaultUserAgent(rest.headers),
     timeout: rest.timeout ?? HTTP_DEFAULT_TIMEOUT_MS,
+    httpAgent: rest.httpAgent ?? connectTimeoutAgents.http,
+    httpsAgent: rest.httpsAgent ?? connectTimeoutAgents.https,
     signal,
   });
 }
@@ -731,6 +750,8 @@ export async function httpHead(
         ...rest,
         headers: withDefaultUserAgent(rest.headers),
         timeout: rest.timeout ?? HTTP_DEFAULT_TIMEOUT_MS,
+        httpAgent: rest.httpAgent ?? connectTimeoutAgents.http,
+        httpsAgent: rest.httpsAgent ?? connectTimeoutAgents.https,
         signal,
       });
     }),

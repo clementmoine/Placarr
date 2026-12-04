@@ -5,7 +5,10 @@ import {
   isMetadataProviderQuotaBlocked,
   metadataCandidatesForType,
 } from "@/core/enrich/selection";
-import { resolveMetadataProvidersInOrder } from "@/core/enrich/providerQueue";
+import {
+  resolveMetadataProvidersInOrder,
+  resolveProviderWithTimeout,
+} from "@/core/enrich/providerQueue";
 import {
   orderProviderIdsForResolve,
   recordContributionsFromMergedMetadata,
@@ -1099,26 +1102,38 @@ export async function fetchMetadata(
       const adapter = metadataProviderResolverMap.get(providerId);
       if (!providerInfo || !adapter) return { providerId, resolved: null };
 
-      const resolved = await resolveWithFallbackNames(
-        finalFallbackNames,
-        (fallbackName) =>
-          adapter.resolve({
-            ...finalAdapterContext,
-            name: fallbackName,
-            lookupQueries: lookupQueriesForName(fallbackName),
-          }),
+      // Même délai souple que les autres passes, pour toute la suite de noms
+      // de la source : une source lente ou sourde au signal ne tient plus le
+      // job (un index parcouru page à page le tenait 125 s).
+      const resolved = await resolveProviderWithTimeout(
         {
-          limit: metadataFallbackQueryLimit(providerInfo, cleanedBarcode),
-          validate: (candidate, fallbackName) =>
-            isMetadataTitleAligned(
-              candidate,
-              providerInfo.requiresTitleAlignment
-                ? [name, ...barcodeAlternateNames]
-                : [name, fallbackName, ...finalFallbackNames],
-              METADATA_TITLE_ALIGN_FLOOR,
-              { shelfType: type },
+          id: providerId,
+          resolve: (guarded) =>
+            resolveWithFallbackNames(
+              finalFallbackNames,
+              (fallbackName) =>
+                adapter.resolve({
+                  ...finalAdapterContext,
+                  signal: guarded.signal,
+                  name: fallbackName,
+                  lookupQueries: lookupQueriesForName(fallbackName),
+                }),
+              {
+                limit: metadataFallbackQueryLimit(providerInfo, cleanedBarcode),
+                validate: (candidate, fallbackName) =>
+                  isMetadataTitleAligned(
+                    candidate,
+                    providerInfo.requiresTitleAlignment
+                      ? [name, ...barcodeAlternateNames]
+                      : [name, fallbackName, ...finalFallbackNames],
+                    METADATA_TITLE_ALIGN_FLOOR,
+                    { shelfType: type },
+                  ),
+              },
             ),
         },
+        finalAdapterContext,
+        type,
       );
 
       return { providerId, resolved };

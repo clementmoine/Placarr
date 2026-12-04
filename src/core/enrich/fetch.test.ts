@@ -1245,6 +1245,38 @@ describe("fetchMetadataByType generic routing", () => {
     ).toBe(false);
   });
 
+  it("borne aussi la passe de repli : une source sourde n'y tient pas le job", async () => {
+    const previous = process.env.METADATA_PROVIDER_TIMEOUT_MS;
+    process.env.METADATA_PROVIDER_TIMEOUT_MS = "50";
+    const fallbackCalls: string[] = [];
+    try {
+      mockResolve.mockImplementation(
+        async (ctx: MetadataAdapterContext, id: string) => {
+          if (id === "openlibrary" && ctx.name === "Naruto 37") {
+            return { title: "Naruto, Tome 37" } as MetadataResult;
+          }
+          if (ctx.name !== "Naruto 37") {
+            fallbackCalls.push(id);
+            return new Promise<null>(() => {});
+          }
+          return null;
+        },
+      );
+
+      const res = await fetchMetadataByType("Naruto 37", "books", null, null, {
+        shelfName: "Mangas",
+        isBackground: true,
+      });
+
+      expect(fallbackCalls.length).toBeGreaterThan(0);
+      expect(res?.title).toBeTruthy();
+    } finally {
+      if (previous === undefined)
+        delete process.env.METADATA_PROVIDER_TIMEOUT_MS;
+      else process.env.METADATA_PROVIDER_TIMEOUT_MS = previous;
+    }
+  }, 10_000);
+
   it("skips Tier 0+1 API swarm when seededActiveResults already complete", async () => {
     const seeded: MetadataResult = {
       title: "Tony Hawk's American Wasteland",

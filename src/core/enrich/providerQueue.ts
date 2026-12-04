@@ -175,7 +175,23 @@ export function wrapMetadataProviderAdapter(
   };
 }
 
-async function resolveProviderWithTimeout(
+function abortedPromise(signal: AbortSignal): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    const fail = () => {
+      const error = new Error("Aborted");
+      error.name = "AbortError";
+      reject(error);
+    };
+    if (signal.aborted) fail();
+    else signal.addEventListener("abort", fail, { once: true });
+  });
+}
+
+/**
+ * Appel d'une source sous son délai souple (arrière-plan ou interactif) :
+ * passé ce délai, `null`, que la source écoute le signal ou non.
+ */
+export async function resolveProviderWithTimeout(
   adapter: MetadataProviderAdapter,
   ctx: MetadataAdapterContext,
   mediaType?: MediaType | null,
@@ -204,10 +220,15 @@ async function resolveProviderWithTimeout(
   let hit = false;
   let timedOut = false;
   try {
-    const value = await adapter.resolve({
-      ...ctx,
-      signal: timeoutController.signal,
-    });
+    // Le délai borne l'attente même pour une source qui n'écoute pas le
+    // signal : elle peut finir en arrière-plan, le lot ne l'attend plus.
+    const value = await Promise.race([
+      adapter.resolve({
+        ...ctx,
+        signal: timeoutController.signal,
+      }),
+      abortedPromise(timeoutController.signal),
+    ]);
     hit = Boolean(value);
     return value;
   } catch (error) {

@@ -132,6 +132,42 @@ export function volumeNumberFromPriceListing(
   return null;
 }
 
+/** True when a listing names a different issue/volume than the shelf item. */
+export function priceListingVolumeConflictsWithItem(
+  itemNames: string[],
+  listingName?: string | null,
+): boolean {
+  const listing = listingName?.trim();
+  if (!listing) return false;
+  return itemNames.some((name) => {
+    const itemIssue = volumeNumberFromTitle(name);
+    const listingIssue = volumeNumberFromPriceListing(name, listing);
+    return Boolean(itemIssue && listingIssue && itemIssue !== listingIssue);
+  });
+}
+
+/**
+ * Début d'un titre jusqu'à son marqueur de tome inclus, quand ce marqueur
+ * porte `volume` : « Blacksad tome 7 - Alors, tout tombe » → « blacksad tome
+ * 7 ». Ce qui suit le numéro est le nom de l'album, pas l'identité de la
+ * série. Texte normalisé (`normalizeVolumeTitleText`) ; `null` sans marqueur.
+ */
+export function titleHeadThroughVolumeMarker(
+  value: string,
+  volume: string,
+): string | null {
+  const normalized = normalizeVolumeTitleText(value);
+  const marker = new RegExp(
+    `\\b(?:${VOLUME_KEYWORD_PATTERN}|n|no)\\s*0*(${VOLUME_NUMBER_PATTERN})\\b`,
+    "g",
+  );
+  for (const match of normalized.matchAll(marker)) {
+    if (normalizeVolumeNumber(match[1]!) !== volume) continue;
+    return normalized.slice(0, match.index! + match[0].length).trim();
+  }
+  return null;
+}
+
 /**
  * Keeps display titles intact but strips decorative zero-padding from volume
  * markers so URL slugs stay short (n°36, not n°036).

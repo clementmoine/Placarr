@@ -1,4 +1,9 @@
-import { httpPost } from "@/lib/http/httpClient";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import {
+  algoliaIndexNamed,
+  createAlgoliaConfigSource,
+  searchAlgoliaIndex,
+} from "@/providers/shared/algolia";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { decode as decodeHTMLEntities } from "html-entities";
@@ -29,10 +34,25 @@ import { htmlToParagraphs as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
-const ALGOLIA_APP_ID = "MQTBESKZQM";
-const ALGOLIA_SEARCH_KEY = "b8aee761e824091520134191a14d5adc";
-const ALGOLIA_INDEX = "prod_DEALS";
-const ALGOLIA_URL = `https://${ALGOLIA_APP_ID}-dsn.algolia.net/1/indexes/${ALGOLIA_INDEX}/query`;
+const CHOCOBONPLAN_HOME_URL = "https://www.chocobonplan.com/";
+
+/**
+ * La page d'accueil déclare la recherche Algolia du site (`const algolia_id`,
+ * `algolia_secret_public`, `algolia_search_index`) : relue, jamais figée.
+ */
+const chocoBonPlanSearchConfig = createAlgoliaConfigSource(({ signal }) =>
+  fetchHtmlPage(CHOCOBONPLAN_HOME_URL, { headers: HEADERS, signal }),
+);
+
+function isDealHit(value: unknown): value is ChocoBonPlanDealHit {
+  const hit = value as Partial<ChocoBonPlanDealHit> | null;
+  return (
+    typeof hit?.title === "string" &&
+    Boolean(hit.title.trim()) &&
+    typeof hit.url === "string" &&
+    Boolean(hit.url.trim())
+  );
+}
 
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
@@ -329,38 +349,18 @@ export async function searchChocoBonPlanDeals(
   if (!cleaned) return [];
 
   const searchUrl = chocoBonPlanSearchEvidenceUrl(cleaned);
-  const fromEvidence = await readChocoBonPlanSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    console.info(`[ChocoBonPlan] Search evidence hit for ${searchUrl}`);
-    return fromEvidence.slice(0, hitsPerPage);
-  }
-
-  const response = await httpPost<{ hits?: ChocoBonPlanDealHit[] }>(
-    ALGOLIA_URL,
-    { query: cleaned, hitsPerPage },
-    {
-      headers: {
-        "Content-Type": "application/json",
-        "X-Algolia-Application-Id": ALGOLIA_APP_ID,
-        "X-Algolia-API-Key": ALGOLIA_SEARCH_KEY,
-      },
-      timeout: 6000,
-      validateStatus: (status) => status >= 200 && status < 500,
+  const hits = await searchAlgoliaIndex(chocoBonPlanSearchConfig, {
+    pickIndex: (config) => algoliaIndexNamed(config, /search_index$/i),
+    params: { query: cleaned, hitsPerPage },
+    select: (raw) => raw.filter(isDealHit),
+    timeout: 6_000,
+    evidence: {
+      key: searchUrl,
+      read: readChocoBonPlanSearchEvidence,
+      promote: promoteChocoBonPlanSearchEvidence,
     },
-  );
-
-  if (response.status >= 400) {
-    console.warn(
-      `[ChocoBonPlan] Algolia returned ${response.status} for query "${cleaned}"`,
-    );
-    return [];
-  }
-
-  const hits = (response.data?.hits ?? []).filter(
-    (hit) => hit.title?.trim() && hit.url?.trim(),
-  );
-  await promoteChocoBonPlanSearchEvidence(searchUrl, hits);
-  return hits;
+  });
+  return hits.slice(0, hitsPerPage);
 }
 
 const TRAILING_PLATFORM_SUFFIX_MATCHER =

@@ -14,14 +14,14 @@ vi.mock("@/lib/http/scrapeFetch", async (importOriginal) => ({
     fetchPostTextWithFlareFallback(...args),
 }));
 
-const loadBubbleAlbumIndex = vi.fn();
-vi.mock("./albumIndex", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./albumIndex")>()),
-  loadBubbleAlbumIndex: () => loadBubbleAlbumIndex(),
+const httpGet = vi.fn();
+vi.mock("@/lib/http/httpClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/httpClient")>()),
+  httpGet: (...args: unknown[]) => httpGet(...args),
 }));
 
-import { buildBubbleAlbumIndex, parseBubbleAlbumSitemap } from "./albumIndex";
 import {
+  bubbleSearchHitTitle,
   fetchBubbleAlbumByBarcode,
   parseBubbleAlbumPage,
   resolveBubbleAlbum,
@@ -37,17 +37,40 @@ const ALBUM_URL =
 const ALBUM_EAN = "9782822249546";
 const ALBUM_HTML = fixture("album-complot-a-versailles-14.html");
 
-function algoliaResponse(eans = ALBUM_EAN) {
-  return JSON.stringify({
-    hits: [
-      {
-        objectId: "jjYB0jh2nqMdHP",
-        permalink: "complot-a-versailles-tome-14-la-mauresse-de-moret",
-        eans,
-        title: "Complot à Versailles tome 14 - La mauresse de Moret",
-        defaultSellingPrintObjectId: "cJr2eDoEpNITyk",
-      },
-    ],
+/** Hit réel de l'index `Albums` (2026-12-04), champs utiles. */
+const ALBUM_HIT = {
+  objectId: "jjYB0jh2nqMdHP",
+  permalink: "complot-a-versailles-tome-14-la-mauresse-de-moret",
+  tome: 14,
+  title: "La mauresse de Moret",
+  eans: ALBUM_EAN,
+  note: 4.8,
+  numberOfNotes: 11,
+  serieTitle: "Complot à Versailles",
+  price: "13.95",
+  defaultSellingPrintObjectId: "cJr2eDoEpNITyk",
+};
+
+function algoliaResponse(hit: Record<string, unknown> = {}) {
+  return JSON.stringify({ hits: [{ ...ALBUM_HIT, ...hit }] });
+}
+
+const HOME_URL = "https://www.bubblebd.com/";
+const HOME_HTML =
+  '<html><head><link rel="modulepreload" href="/assets/bubble-config-Bt4ZxS7-.js"/></head></html>';
+
+/** Page d'accueil (qui référence la config publiée) ou fiche album. */
+function servePages(albumHtml = ALBUM_HTML) {
+  fetchHtmlDocument.mockImplementation(async (url: string) =>
+    url === HOME_URL
+      ? { html: HOME_HTML, finalUrl: HOME_URL }
+      : { html: albumHtml, finalUrl: ALBUM_URL },
+  );
+  httpGet.mockImplementation(async (url: string) => {
+    if (!url.endsWith("/assets/bubble-config-Bt4ZxS7-.js")) {
+      throw new Error(`unexpected GET ${url}`);
+    }
+    return { status: 200, data: fixture("bubble-config.js") };
   });
 }
 
@@ -130,39 +153,49 @@ describe("mapBubbleMetadata", () => {
   });
 });
 
+describe("bubbleSearchHitTitle", () => {
+  it("spells a hit the way the album page titles it", () => {
+    expect(bubbleSearchHitTitle(ALBUM_HIT)).toBe(
+      "Complot à Versailles tome 14 - La mauresse de Moret",
+    );
+  });
+
+  it("keeps a one-shot titled after its series", () => {
+    expect(
+      bubbleSearchHitTitle({
+        ...ALBUM_HIT,
+        tome: undefined,
+        title: "Le son des pièces",
+        serieTitle: "Le son des pièces",
+      }),
+    ).toBe("Le son des pièces");
+  });
+});
+
 describe("resolveBubbleAlbum", () => {
   beforeEach(() => {
     fetchHtmlDocument.mockReset();
     fetchPostTextWithFlareFallback.mockReset();
-    loadBubbleAlbumIndex.mockReset();
-    loadBubbleAlbumIndex.mockReturnValue(
-      buildBubbleAlbumIndex(
-        parseBubbleAlbumSitemap(fixture("sitemap-albums.xml")),
-      ),
-    );
-    fetchHtmlDocument.mockResolvedValue({
-      html: ALBUM_HTML,
-      finalUrl: ALBUM_URL,
-    });
+    httpGet.mockReset();
+    servePages();
+    fetchPostTextWithFlareFallback.mockResolvedValue(algoliaResponse());
   });
 
-  it("retrouve une fiche directement par EAN dans l'index Algolia public", async () => {
-    fetchPostTextWithFlareFallback.mockResolvedValue(algoliaResponse());
-    fetchHtmlDocument.mockResolvedValue({
-      html: ALBUM_HTML,
-      finalUrl: ALBUM_URL,
-    });
-
+  it("finds an album from its EAN alone, with the published key", async () => {
     const album = await resolveBubbleAlbum({ barcode: ALBUM_EAN });
 
-    expect(album?.barcode).toBe(ALBUM_EAN);
+    expect(album).toMatchObject({
+      barcode: ALBUM_EAN,
+      ratingValue: 4.8,
+      ratingCount: 11,
+    });
     expect(fetchPostTextWithFlareFallback).toHaveBeenCalledWith(
-      expect.stringMatching(/\/indexes\/Albums\/query$/),
+      "https://6A891Z72ZD-dsn.algolia.net/1/indexes/Albums/query",
       JSON.stringify({ query: ALBUM_EAN, hitsPerPage: 10 }),
       expect.objectContaining({
         headers: expect.objectContaining({
-          "content-type": "application/json",
-          "x-algolia-application-id": expect.any(String),
+          "x-algolia-application-id": "6A891Z72ZD",
+          "x-algolia-api-key": "7b4e51bd140b7d73c3241e3a00984f5b",
         }),
       }),
     );
@@ -170,65 +203,130 @@ describe("resolveBubbleAlbum", () => {
       ALBUM_URL,
       expect.anything(),
     );
-    expect(loadBubbleAlbumIndex).not.toHaveBeenCalled();
   });
 
-  it("rejette un hit Algolia dont les EAN ne contiennent pas le code demandé", async () => {
+  it("never opens a hit whose EANs miss the scanned code", async () => {
     fetchPostTextWithFlareFallback.mockResolvedValue(
-      algoliaResponse("9782800100012"),
+      algoliaResponse({ eans: "9782800100012" }),
     );
 
     await expect(fetchBubbleAlbumByBarcode(ALBUM_EAN)).resolves.toBeNull();
-    expect(fetchHtmlDocument).not.toHaveBeenCalled();
-  });
-
-  it("rejette une fiche Algolia dont le JSON-LD contredit l'EAN demandé", async () => {
-    fetchPostTextWithFlareFallback.mockResolvedValue(algoliaResponse());
-    fetchHtmlDocument.mockResolvedValue({
-      html: ALBUM_HTML.replaceAll(ALBUM_EAN, "9782800100012"),
-      finalUrl: ALBUM_URL,
-    });
-
-    await expect(fetchBubbleAlbumByBarcode(ALBUM_EAN)).resolves.toBeNull();
-  });
-
-  it("returns the album whose page carries the scanned EAN", async () => {
-    const album = await resolveBubbleAlbum({
-      barcode: ALBUM_EAN,
-      lookupQueries: ["Complot à Versailles tome 14"],
-    });
-    expect(album?.barcode).toBe(ALBUM_EAN);
-    expect(fetchHtmlDocument).toHaveBeenCalledWith(
+    expect(fetchHtmlDocument).not.toHaveBeenCalledWith(
       ALBUM_URL,
       expect.anything(),
     );
   });
 
-  it("rejects a title match whose page carries another EAN", async () => {
+  it("rejects a page whose JSON-LD contradicts the scanned EAN", async () => {
+    servePages(ALBUM_HTML.replaceAll(ALBUM_EAN, "9782800100012"));
+    await expect(fetchBubbleAlbumByBarcode(ALBUM_EAN)).resolves.toBeNull();
+  });
+
+  it("finds an album from its title alone", async () => {
+    const album = await resolveBubbleAlbum({
+      name: "Complot à Versailles tome 14",
+    });
+    expect(album?.barcode).toBe(ALBUM_EAN);
+    expect(fetchPostTextWithFlareFallback).toHaveBeenCalledWith(
+      expect.any(String),
+      JSON.stringify({
+        query: "Complot à Versailles tome 14",
+        hitsPerPage: 10,
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("never takes another volume of the series for a title", async () => {
+    fetchPostTextWithFlareFallback.mockResolvedValue(
+      algoliaResponse({ tome: 13, title: "Le secret de la reine" }),
+    );
+    expect(
+      await resolveBubbleAlbum({ name: "Complot à Versailles tome 14" }),
+    ).toBeNull();
+    expect(fetchHtmlDocument).not.toHaveBeenCalledWith(
+      ALBUM_URL,
+      expect.anything(),
+    );
+  });
+
+  it("picks the volume itself over a special edition naming it", async () => {
+    // Forme réelle (Blacksad tome 7, 2026-12-04) transposée : l'édition
+    // intégrale cite le tome demandé mais porte un autre numéro.
+    fetchPostTextWithFlareFallback.mockResolvedValue(
+      JSON.stringify({
+        hits: [
+          {
+            ...ALBUM_HIT,
+            objectId: "EditionObj01",
+            permalink: "complot-a-versailles-edition-integrale-tome-13",
+            serieTitle: "Complot à Versailles - Édition intégrale",
+            tome: 13,
+            title: "Tomes 13 et 14",
+            defaultSellingPrintObjectId: "EditionPrint1",
+          },
+          ALBUM_HIT,
+        ],
+      }),
+    );
+    const album = await resolveBubbleAlbum({
+      name: "Complot à Versailles tome 14",
+    });
+    expect(album?.issueNumber).toBe("14");
+    expect(fetchHtmlDocument).not.toHaveBeenCalledWith(
+      expect.stringContaining("EditionObj01"),
+      expect.anything(),
+    );
+  });
+
+  it("never takes another series carrying the same volume number", async () => {
+    fetchPostTextWithFlareFallback.mockResolvedValue(
+      algoliaResponse({ serieTitle: "Les Mystères du Louvre" }),
+    );
+    expect(
+      await resolveBubbleAlbum({ name: "Complot à Versailles tome 14" }),
+    ).toBeNull();
+  });
+
+  it("with a barcode, a title hit must still carry that EAN", async () => {
     const album = await resolveBubbleAlbum({
       barcode: "9782800100012",
       lookupQueries: ["Complot à Versailles tome 14"],
     });
     expect(album).toBeNull();
+    expect(fetchHtmlDocument).not.toHaveBeenCalledWith(
+      ALBUM_URL,
+      expect.anything(),
+    );
   });
 
-  it("searches an EAN without a title and stays empty when Algolia misses", async () => {
+  it("stays empty when Algolia has no hit", async () => {
+    fetchPostTextWithFlareFallback.mockResolvedValue(
+      JSON.stringify({ hits: [] }),
+    );
     expect(await resolveBubbleAlbum({ barcode: ALBUM_EAN })).toBeNull();
     expect(fetchPostTextWithFlareFallback).toHaveBeenCalledOnce();
-    expect(fetchHtmlDocument).not.toHaveBeenCalled();
   });
 
-  it("stays empty when the index has not been synced yet", async () => {
-    loadBubbleAlbumIndex.mockReturnValue(null);
-    expect(
-      await resolveBubbleAlbum({ name: "Complot à Versailles tome 14" }),
-    ).toBeNull();
-    expect(fetchHtmlDocument).not.toHaveBeenCalled();
-  });
-
-  it("opens a pinned album page directly", async () => {
+  it("opens a pinned album page without searching", async () => {
     const album = await resolveBubbleAlbum({ pinnedUrl: ALBUM_URL });
     expect(album?.id).toBe("cJr2eDoEpNITyk");
-    expect(loadBubbleAlbumIndex).not.toHaveBeenCalled();
+    expect(fetchPostTextWithFlareFallback).not.toHaveBeenCalled();
+  });
+});
+
+describe("mapBubbleMetadata rating", () => {
+  it("states the readers' rating as a fact", () => {
+    const album = parseBubbleAlbumPage(ALBUM_HTML, ALBUM_URL);
+    const metadata = mapBubbleMetadata(
+      album && { ...album, ratingValue: 4.8, ratingCount: 11 },
+    );
+    expect(metadata?.facts).toContainEqual(
+      expect.objectContaining({
+        kind: "rating",
+        value: "4.8/5 (11 avis)",
+        source: "bubble",
+      }),
+    );
   });
 });

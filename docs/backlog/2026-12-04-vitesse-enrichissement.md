@@ -182,6 +182,31 @@ Zombie) : 90–100 s, dont l'essentiel à attendre Byparr pour rien.
   filtre pas la langue (un filtre serait une logique de langue dans le
   provider).
 
+## Jeux de société : fiches ouvertes pour rien (2026-12-04, 23 h)
+
+Trace de « Unlock! Le cœur de l'océan » et « Zombie Burrito » : 75–90 s,
+300 requêtes, des dizaines de 429 sur une boutique Shopify.
+
+- **Ouvrir seulement ce qui ressemble** : Philibert, Play-in, Okkazeo et les
+  boutiques Shopify ouvraient chaque fiche de la liste de résultats (« 14
+  Minutes », « Garçon s'il vous plaît »… pour « Zombie »). Sans code-barres,
+  une ligne n'est ouverte que si son libellé (titre affiché ou slug d'URL)
+  couvre strictement plus de la moitié des mots distinctifs du nom demandé
+  ou de la requête (`retailerListingHitWorthOpening`,
+  `core/commerce/retailer/metadataLookup.ts`). L'acceptation finale reste
+  celle de la fiche ; Philibert retrouve les mêmes 16 jeux sur 20.
+- **Shopify, recherche prédictive** : `/search/suggest.json` (JSON, rapide,
+  sans Byparr) remplace la page `/search`, souvent rendue en JavaScript et
+  qui ne contenait alors que les liens du gabarit. Sa réponse fait foi ; la
+  page HTML ne sert que si la boutique ne sert pas la prédictive, ou si sa
+  config déclare `searchPageFindsBarcodes` (page indexée par code-barres).
+  Les liens du gabarit (page de recherche vide) sont soustraits du HTML.
+- **Shopify, 429** : les fiches passent par le profil `scrape` (1 s par
+  host) ; un 429 arrête la boucle au lieu d'enchaîner les refus. Une fiche
+  déjà ouverte n'est pas rouverte entre requêtes. Les preuves de recherche
+  stockent `{ handles }` ; l'ancien format (tableau nu) est ignoré.
+- Mesures : Unlock 56 s, 0 × 429 ; Zombie 45–61 s, 67 requêtes au lieu de 303. Reste : chasseauxlivres atteint souvent son délai de 20 s.
+
 ## Pistes restantes
 
 1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms

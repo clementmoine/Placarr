@@ -192,6 +192,11 @@ export function parseOkkazeoListingTitles(html: string): string[] {
   return titles;
 }
 
+/** Slug d'une fiche jeu (« /jeux/9716/huit-minutes-pour-un-empire »). */
+export function okkazeoGameSlug(url: string): string | null {
+  return url.match(/\/jeux\/\d+\/([^/?#]+)/i)?.[1] ?? null;
+}
+
 /** Canonical game links `/jeux/<id>/<slug>` in a results page. */
 export function parseOkkazeoSearchHits(
   html: string,

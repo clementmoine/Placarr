@@ -1,5 +1,6 @@
 import {
   acceptRetailerCatalogCandidate,
+  retailerListingHitWorthOpening,
   retailerSearchHitLimit,
 } from "@/core/commerce/retailer/metadataLookup";
 import {
@@ -27,7 +28,12 @@ import type {
   ObservationEvidenceSignal,
 } from "@/types/metadataObservation";
 
-import { fetchOkkazeoGame, searchOkkazeoHits, type OkkazeoGame } from "./fetch";
+import {
+  fetchOkkazeoGame,
+  okkazeoGameSlug,
+  searchOkkazeoHits,
+  type OkkazeoGame,
+} from "./fetch";
 
 // okkazeo.com is a FR board-game database → its single cover is the FR edition.
 // Tagging the attachment with the "fr" role lets the generic locale-aware image
@@ -227,6 +233,19 @@ export function createOkkazeoResolver() {
         );
         for (const hit of hits) {
           if (seenUrls.has(hit.url)) continue;
+          // Sans code-barres, seul le titre peut faire accepter la fiche : le
+          // slug de l'URL suffit à écarter une ligne sans rapport.
+          if (
+            !normalizedBarcode &&
+            !retailerListingHitWorthOpening({
+              requestedName,
+              searchQuery: query,
+              shelfName: ctx.shelfName,
+              listingLabel: okkazeoGameSlug(hit.url),
+            })
+          ) {
+            continue;
+          }
           seenUrls.add(hit.url);
 
           let game: OkkazeoGame;

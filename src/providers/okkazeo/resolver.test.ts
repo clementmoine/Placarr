@@ -1,8 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("./fetch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./fetch")>()),
+  searchOkkazeoHits: vi.fn(),
+  fetchOkkazeoGame: vi.fn(),
+}));
 
 import { METADATA_OBSERVATION_SCHEMA_VERSION } from "@/core/enrich/observations";
 
-import { mapOkkazeoMetadata } from "./resolver";
+import { fetchOkkazeoGame, okkazeoGameSlug, searchOkkazeoHits } from "./fetch";
+import { createOkkazeoResolver, mapOkkazeoMetadata } from "./resolver";
 
 describe("mapOkkazeoMetadata observations", () => {
   it("emits catalog observations without dropping the legacy metadata shape", () => {
@@ -72,5 +79,37 @@ describe("mapOkkazeoMetadata observations", () => {
         }),
       ]),
     );
+  });
+});
+
+describe("createOkkazeoResolver — fiches ouvertes", () => {
+  beforeEach(() => {
+    vi.mocked(searchOkkazeoHits).mockReset();
+    vi.mocked(fetchOkkazeoGame).mockReset();
+  });
+
+  it("lit le slug d'une fiche jeu", () => {
+    expect(
+      okkazeoGameSlug(
+        "https://www.okkazeo.com/jeux/9716/huit-minutes-pour-un-empire",
+      ),
+    ).toBe("huit-minutes-pour-un-empire");
+  });
+
+  it("n'ouvre pas les fiches dont le slug est sans rapport", async () => {
+    vi.mocked(searchOkkazeoHits).mockResolvedValue([
+      { url: "https://www.okkazeo.com/jeux/9716/huit-minutes-pour-un-empire" },
+      {
+        url: "https://www.okkazeo.com/jeux/46848/caesar-emparez-vous-de-rome-en-20-minutes",
+      },
+    ]);
+
+    const result = await createOkkazeoResolver()({
+      name: "Zombie - 60 minutes pour vous échapper",
+      shelfName: "Escape box",
+    });
+
+    expect(result).toBeNull();
+    expect(fetchOkkazeoGame).not.toHaveBeenCalled();
   });
 });

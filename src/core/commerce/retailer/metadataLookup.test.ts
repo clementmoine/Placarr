@@ -5,6 +5,7 @@ import { buildBoardGameMetadataSearchQueries } from "@/core/enrich/boardGame";
 import {
   acceptRetailerCatalogCandidate,
   isShelfOnlyBundleLookupQuery,
+  retailerListingHitWorthOpening,
   retailerSearchQueryUsesOnlyInputTokens,
 } from "@/core/commerce/retailer/metadataLookup";
 
@@ -226,5 +227,61 @@ describe("retailer metadata lookup policy", () => {
         );
       }
     }
+  });
+});
+
+describe("retailerListingHitWorthOpening", () => {
+  const zombie = "Zombie - 60 minutes pour vous échapper";
+
+  it("n'ouvre pas une fiche dont le libellé de liste ne couvre pas la demande", () => {
+    for (const label of [
+      "14 Minutes",
+      "zombie-burrito",
+      "Garcon S Il Vous Plait",
+      "caesar-emparez-vous-de-rome-en-20-minutes",
+    ]) {
+      expect(
+        retailerListingHitWorthOpening({
+          requestedName: zombie,
+          searchQuery: zombie,
+          listingLabel: label,
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it("ouvre une fiche proche malgré un slug imparfait ou plus long", () => {
+    expect(
+      retailerListingHitWorthOpening({
+        requestedName: "Stranger Things - L’Ombre de Hawkins",
+        searchQuery: "Stranger Things - L’Ombre de Hawkins",
+        listingLabel: "dossiers-criminels-strangers-things-l-ombre-de-hawkins",
+      }),
+    ).toBe(true);
+    expect(
+      retailerListingHitWorthOpening({
+        requestedName: "Le coeur de l’océan",
+        searchQuery: "Unlock! Le coeur de l’océan",
+        listingLabel: "Unlock Short Adventures Le Coeur De L Ocean",
+      }),
+    ).toBe(true);
+  });
+
+  it("ouvre tout quand rien ne permet de juger", () => {
+    expect(
+      retailerListingHitWorthOpening({
+        requestedName: zombie,
+        searchQuery: zombie,
+        listingLabel: null,
+      }),
+    ).toBe(true);
+    expect(
+      retailerListingHitWorthOpening({
+        requestedName: "Alpha + Beta",
+        searchQuery: "Ma Collection",
+        shelfName: "Ma Collection",
+        listingLabel: "Gamma",
+      }),
+    ).toBe(true);
   });
 });

@@ -1,5 +1,9 @@
 import { isBoardGameBundleTitle } from "@/core/enrich/boardGame";
-import { normalizeDisplayTitle } from "@/core/enrich/titles/displayScore";
+import {
+  distinctiveTitleTokens,
+  normalizeDisplayTitle,
+} from "@/core/enrich/titles/displayScore";
+import { distinctiveTokenCoverage } from "@/core/enrich/titles/catalogTitleTokens";
 import { bundleTitlePartsMatchCatalogTitle } from "@/core/enrich/boardGame";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 import { detectShelfGamePlatformKey } from "@/core/enrich/platform";
@@ -60,6 +64,50 @@ export function retailerSearchHitLimit(input: {
   return isShelfOnlyBundleLookupQuery(input)
     ? RETAILER_SHELF_ONLY_BUNDLE_HIT_LIMIT
     : RETAILER_SEARCH_HIT_LIMIT_PER_QUERY;
+}
+
+/**
+ * Part des mots distinctifs de la demande qu'un libellé de liste doit
+ * dépasser pour qu'on ouvre la fiche (strictement plus de la moitié). Plus
+ * lâche que l'acceptation finale : un slug coupé ou mal orthographié passe,
+ * un produit qui ne partage que la moitié des mots (« … vous … minutes ») non.
+ */
+export const RETAILER_LISTING_OPEN_FLOOR = 0.5;
+
+/**
+ * Vrai quand une ligne de résultat de recherche mérite qu'on ouvre sa fiche.
+ * Le libellé de liste (titre affiché, ou slug d'URL tel quel) doit couvrir
+ * plus de la moitié des mots distinctifs du nom demandé ou de la requête ;
+ * l'acceptation finale reste celle de la fiche. Sans libellé, sans mots
+ * distinctifs, ou pour un lot cherché par le seul nom d'étagère, on ouvre.
+ */
+export function retailerListingHitWorthOpening(input: {
+  requestedName: string;
+  searchQuery?: string | null;
+  shelfName?: string | null;
+  listingLabel?: string | null;
+}): boolean {
+  const label = input.listingLabel?.trim();
+  if (!label) return true;
+  const searchQuery = input.searchQuery?.trim() ?? "";
+  if (
+    searchQuery &&
+    isShelfOnlyBundleLookupQuery({
+      requestedName: input.requestedName,
+      searchQuery,
+      shelfName: input.shelfName,
+    })
+  ) {
+    return true;
+  }
+  const references = [input.requestedName, searchQuery].filter(
+    (value) => distinctiveTitleTokens(value).length > 0,
+  );
+  if (references.length === 0) return true;
+  return references.some(
+    (reference) =>
+      distinctiveTokenCoverage(reference, label) > RETAILER_LISTING_OPEN_FLOOR,
+  );
 }
 
 export function acceptRetailerCatalogCandidate(input: {

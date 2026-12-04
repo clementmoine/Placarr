@@ -1,5 +1,6 @@
 import {
   acceptRetailerCatalogCandidate,
+  retailerListingHitWorthOpening,
   retailerSearchHitLimit,
 } from "@/core/commerce/retailer/metadataLookup";
 import {
@@ -409,6 +410,19 @@ export function createPhilibertResolver() {
 
         for (const hit of hits) {
           if (seenUrls.has(hit.url)) continue;
+          // Sans code-barres, seul le titre peut faire accepter la fiche : une
+          // ligne de liste sans rapport n'est pas ouverte.
+          if (
+            !normalizedBarcode &&
+            !retailerListingHitWorthOpening({
+              requestedName,
+              searchQuery: query,
+              shelfName: ctx.shelfName,
+              listingLabel: hit.title,
+            })
+          ) {
+            continue;
+          }
           seenUrls.add(hit.url);
 
           const result = await resolvePhilibertHit(

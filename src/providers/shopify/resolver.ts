@@ -1,5 +1,6 @@
 import {
   acceptRetailerCatalogCandidate,
+  retailerListingHitWorthOpening,
   retailerSearchHitLimit,
 } from "@/core/commerce/retailer/metadataLookup";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
@@ -130,6 +131,14 @@ export function createShopifyResolver(config: ShopifyRetailerConfig) {
       return mapShopifyMetadata(product, config.label);
     };
 
+    // Une fiche déjà chargée pour une requête ne l'est pas une seconde fois.
+    const openedHandles = new Set<string>();
+    const openOnce = (handle: string) => {
+      if (openedHandles.has(handle)) return false;
+      openedHandles.add(handle);
+      return true;
+    };
+
     try {
       if (normalizedBarcode) {
         const product = await searchShopifyProduct(
@@ -152,6 +161,7 @@ export function createShopifyResolver(config: ShopifyRetailerConfig) {
           normalizedBarcode,
           normalizedBarcode,
           barcodeHitLimit,
+          openOnce,
         );
         for (const hit of hits) {
           const hitResult = acceptProduct(hit, { shelfName: ctx.shelfName });
@@ -169,11 +179,22 @@ export function createShopifyResolver(config: ShopifyRetailerConfig) {
           searchQuery: query,
           shelfName: ctx.shelfName,
         });
+        // Sans code-barres, seul le titre peut faire accepter la fiche : le
+        // handle (slug) suffit à écarter une ligne sans rapport.
         const hits = await searchShopifyHits(
           config,
           query,
           normalizedBarcode,
           hitLimit,
+          (handle) =>
+            openOnce(handle) &&
+            (Boolean(normalizedBarcode) ||
+              retailerListingHitWorthOpening({
+                requestedName,
+                searchQuery: query,
+                shelfName: ctx.shelfName,
+                listingLabel: handle,
+              })),
         );
 
         for (const product of hits) {

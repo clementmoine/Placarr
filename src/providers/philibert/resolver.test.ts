@@ -322,3 +322,44 @@ describe("mapPhilibertMetadata observations", () => {
     );
   });
 });
+
+describe("createPhilibertResolver — fiches ouvertes", () => {
+  const resolve = createPhilibertResolver();
+
+  it("n'ouvre pas les fiches dont le titre de liste est sans rapport", async () => {
+    mockedSearchHits.mockResolvedValue([
+      hit({
+        url: "https://www.philibertnet.com/fr/x/130636-14-minutes-3770010422303.html",
+        title: "14 Minutes",
+      }),
+      hit({
+        url: "https://www.philibertnet.com/fr/x/71743-zombie-kids-evolution.html",
+        title: "Zombie Kids Evolution",
+      }),
+    ]);
+
+    const result = await resolve({
+      name: "Zombie - 60 minutes pour vous échapper",
+      shelfName: "Escape box",
+    });
+
+    expect(result).toBeNull();
+    expect(mockedFetch).not.toHaveBeenCalled();
+  });
+
+  it("ouvre toutes les fiches quand un code-barres peut confirmer le produit", async () => {
+    mockedSearchHits.mockResolvedValue([
+      hit({ title: "Catan Edition Speciale" }),
+    ]);
+    mockedFetch.mockResolvedValue(
+      product({ title: "Catan", barcode: BARCODE }),
+    );
+
+    const result = await resolve({
+      name: "Nom totalement différent",
+      barcode: BARCODE,
+    });
+
+    expect(result?.title).toBe("Catan");
+  });
+});

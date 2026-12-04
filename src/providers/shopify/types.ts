@@ -17,6 +17,12 @@ export interface ShopifyRetailerConfig {
   barcodeTypes?: BarcodeLookupType[];
   /** Capabilities this shop supplies. Defaults to the board-game-oriented set. */
   capabilities?: Capability[];
+  /**
+   * La page `/search?q={ean}` de la boutique liste les produits par code-barres
+   * dans son HTML. Absent : la recherche prédictive JSON suffit, et une page
+   * qui rend ses résultats en JavaScript ne coûterait qu'un rendu pour rien.
+   */
+  searchPageFindsBarcodes?: boolean;
   /** Representative product for the mapping probe. */
   sample?: { name: string; barcode: string };
 }

@@ -745,8 +745,32 @@ export type PlatformArtSuggestion = {
   observedAt?: string | null;
 };
 
+/** État du compte qu'une source fait lier par l'admin (jeton utilisateur). */
+export type ProviderAccountLinkStatus = {
+  linked: boolean;
+  /** Date ISO où la liaison cesse de marcher, quand la source la donne. */
+  expiresAt: string | null;
+  /** Page de consentement à ouvrir ; null si la source n'est pas configurée. */
+  consentUrl: string | null;
+};
+
+export type ProviderAccountLinkResult =
+  { ok: true; expiresAt: string | null } | { ok: false; reason: string };
+
+/**
+ * Compte à lier une fois par l'admin, quand la source réserve une partie de
+ * son API aux jetons utilisateur : l'admin ouvre `consentUrl`, l'utilisateur
+ * accepte chez la source, puis colle l'adresse d'arrivée, passée à `complete`.
+ */
+export interface ProviderAccountLink {
+  status: () => Promise<ProviderAccountLinkStatus>;
+  complete: (returnUrl: string) => Promise<ProviderAccountLinkResult>;
+}
+
 export interface ProviderModule {
   info: ProviderInfo;
+  /** Compte utilisateur lié depuis l'admin (voir `ProviderAccountLink`). */
+  accountLink?: ProviderAccountLink;
   /**
    * Local / scrape-cache corpus: status + in-process refresh for Catalogue hub
    * and auto-sync. Tambouille stays in the module.

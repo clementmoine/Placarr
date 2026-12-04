@@ -33,7 +33,7 @@ export const EBAY_USER_CONSENT_URL = "https://auth.ebay.com/oauth2/authorize";
 /** Browse (listings) application scope. */
 export const EBAY_BROWSE_OAUTH_SCOPE = "https://api.ebay.com/oauth/api_scope";
 
-/** Catalog API read scope — accordé aux seuls jetons utilisateur (`pnpm ebay:link`). */
+/** Catalog API read scope — accordé aux seuls jetons utilisateur (compte lié dans l'admin). */
 export const EBAY_CATALOG_OAUTH_SCOPE =
   "https://api.ebay.com/oauth/api_scope/commerce.catalog.readonly";
 

@@ -207,6 +207,7 @@ async function refreshEbayOffers(ctx: BarcodePriceRefreshContext) {
 }
 
 export const ebayModule = defineProvider({
+  accountLink: ebayAccountLink,
   info: {
     id: "ebay",
     label: "eBay",
@@ -231,7 +232,7 @@ export const ebayModule = defineProvider({
     apiKeyDashboardUrl: "https://developer.ebay.com/my/keys",
     mappingProbeRetry: true,
     mappingProbeConfigHint:
-      "eBay credentials missing — create an app at developer.ebay.com and set EBAY_CLIENT_ID / EBAY_CLIENT_SECRET; the Catalog lookup also needs `pnpm ebay:link` (user token)",
+      "eBay credentials missing — create an app at developer.ebay.com and set EBAY_CLIENT_ID / EBAY_CLIENT_SECRET; the Catalog lookup also needs the eBay account linked in admin (Sources)",
     notes:
       "eBay Browse API (listings/prix) + Catalog API (produit canonique GTIN/ePID). OAuth client-credentials.",
   },
@@ -409,6 +410,7 @@ export const ebayModule = defineProvider({
 });
 
 import type { NamedListing } from "@/core/identify/gameLookup";
+import { ebayAccountLink } from "./accountLink";
 
 // This module owns the `ebay` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

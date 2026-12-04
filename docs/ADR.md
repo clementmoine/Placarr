@@ -1010,3 +1010,36 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   (attendent tous la même file à une place) ; un intervalle par source plutôt
   que par host (une même source appelle plusieurs hosts, et deux sources
   peuvent partager un host — le host est ce que le site voit).
+
+## ADR-038 — Un compte utilisateur se lie depuis l'admin, par un crochet du provider
+
+- **Date** : 2026-12-04
+- **Statut** : Accepté
+- **Contexte** : eBay n'accorde `commerce.catalog.readonly` (recherche
+  produit par EAN) qu'aux jetons utilisateur : le propriétaire du compte doit
+  accepter une page de consentement, puis le jeton de renouvellement dure
+  ~18 mois. Une commande `pnpm` a d'abord servi à lier le compte, mais
+  `scripts/` reste réservé au dev : l'admin web et le worker sont la seule
+  surface produit. Placarr n'a pas de domaine https, donc eBay ne peut pas
+  rappeler l'application directement.
+- **Décision** :
+  1. `ProviderModule.accountLink` (`status`, `complete`) : un provider qui
+     réserve une partie de son API à un compte lié le déclare ; le cœur ne
+     nomme aucune source.
+  2. L'admin (Providers, carte de la source) affiche l'état et la date
+     d'expiration ; tant que le compte n'est pas lié, ou à moins de 60 jours
+     de l'expiration, il propose la page de consentement et un champ où
+     coller l'adresse d'arrivée, qui porte le code.
+  3. Routes génériques `/api/admin/providers/[providerId]/account-link`
+     (GET état, POST adresse d'arrivée), réservées à l'admin.
+  4. Le jeton de renouvellement vit dans `Setting`, avec sa date et le
+     paramètre de retour de la source ; le worker en tire ses jetons d'accès
+     sans intervention, et un refus (`invalid_grant`) ne se redemande qu'une
+     fois par jour.
+- **Conséquences** : relier un compte se fait dans l'admin, pas au
+  terminal. Tests : `src/app/api/admin/providers/[providerId]/account-link/route.test.ts`,
+  `src/app/api/admin/providers/route.test.ts` (indicateur `accountLink`),
+  `src/providers/commerce/ebay/accountLink.test.ts`.
+- **Alternatives écartées** : la commande `pnpm ebay:link` (surface dev,
+  refusée) ; un rappel direct d'eBay vers Placarr (exige un domaine https) ;
+  un écran propre à eBay dans l'admin (le cœur nommerait une source).

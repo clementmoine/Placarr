@@ -659,7 +659,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // suite dans un titre à « & ») ; un ISBN dans l'annonce vaut reliure.
 // v65: la passe scrape cherche aussi avec les titres et codes-barres appris
 // des résultats alignés (saisie fautive « Caleba's » → « Cabela's »).
-export const BARCODE_CACHE_VERSION = "canonical-v65";
+// v66: geedie et smartoys relisent leurs pages de recherche (parseurs cassés
+//   depuis fin novembre) ; smartoys confirme un code-barres par son JSON-LD.
+export const BARCODE_CACHE_VERSION = "canonical-v66";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

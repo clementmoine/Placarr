@@ -29,12 +29,10 @@ const JSON_HEADERS = {
 };
 
 /**
- * Shopify's predictive search (`/search/suggest.json`) does NOT index the
- * barcode, but the full search page DOES — so we read product handles from the
- * `/search?q={ean}` HTML, then fetch their clean product JSON. The page also
- * carries non-result `/products/…` links (a gift-card promo in the header, etc.),
- * so we return ALL handles (deduped, in order) and let the caller confirm by
- * barcode rather than trusting the first one.
+ * Liens `/products/…` d'une page de recherche HTML, dédupliqués dans l'ordre.
+ * La page porte aussi des liens du gabarit du site (carte cadeau, produits mis
+ * en avant) : {@link fetchShopifySearchHandles} les retire, et l'appelant
+ * confirme toujours par code-barres ou par titre.
  */
 export function extractProductHandles(html: string): string[] {
   const handles: string[] = [];
@@ -109,19 +107,31 @@ function mapShopifyJsonProduct(
   };
 }
 
+/** La boutique refuse pour cadence (HTTP 429). */
+export class ShopifyRateLimitedError extends Error {
+  constructor(shopId: string) {
+    super(`${shopId} : cadence refusée (429)`);
+    this.name = "ShopifyRateLimitedError";
+  }
+}
+
 export async function fetchShopifyProductByHandle(
   config: ShopifyRetailerConfig,
   handle: string,
   barcode?: string | null,
 ): Promise<ShopifyProduct | null> {
+  // La vitrine d'une boutique limite comme un site (429 en rafale) : même
+  // cadence que les pages, pas celle d'une API.
   const response = await httpGet<JsonObject>(
     `${config.baseUrl}/products/${handle}.json`,
     {
       headers: JSON_HEADERS,
       timeout: 12000,
+      hostProfile: "scrape",
       validateStatus: (status) => status >= 200 && status < 500,
     },
   );
+  if (response.status === 429) throw new ShopifyRateLimitedError(config.id);
   const product = response.data?.product as ShopifyJsonProduct | undefined;
   if (!product) return null;
   return mapShopifyJsonProduct(config, product, barcode);
@@ -130,6 +140,93 @@ export async function fetchShopifyProductByHandle(
 // How many distinct search-result handles to inspect before giving up — enough
 // to skip the header/footer non-result links, few enough to stay cheap.
 const DEFAULT_HANDLE_CANDIDATES = 5;
+
+/** Recherche prédictive : champs interrogés selon ce qu'on cherche. */
+const SUGGEST_NAME_FIELDS =
+  "title,product_type,vendor,variants.barcode,variants.sku";
+const SUGGEST_CODE_FIELDS = "variants.barcode,variants.sku";
+const SUGGEST_LIMIT = 10;
+
+/**
+ * Handles de la recherche prédictive JSON (`/search/suggest.json`), standard
+ * sur toute boutique Shopify : les vrais résultats, sans gabarit, en une
+ * requête légère. `null` quand la boutique ne la sert pas.
+ */
+async function searchSuggestHandles(
+  config: ShopifyRetailerConfig,
+  searchValue: string,
+  byCode: boolean,
+): Promise<string[] | null> {
+  const response = await httpGet<JsonObject>(
+    `${config.baseUrl}/search/suggest.json`,
+    {
+      headers: JSON_HEADERS,
+      timeout: 12000,
+      hostProfile: "scrape",
+      validateStatus: () => true,
+      params: {
+        q: searchValue,
+        "resources[type]": "product",
+        "resources[limit]": SUGGEST_LIMIT,
+        "resources[options][fields]": byCode
+          ? SUGGEST_CODE_FIELDS
+          : SUGGEST_NAME_FIELDS,
+      },
+    },
+  );
+  const products = (
+    response.data as
+      | { resources?: { results?: { products?: Array<{ handle?: string }> } } }
+      | undefined
+  )?.resources?.results?.products;
+  if (response.status !== 200 || !Array.isArray(products)) return null;
+  return products
+    .map((product) => product.handle?.trim() ?? "")
+    .filter((handle) => /^[a-z0-9][a-z0-9_-]*$/i.test(handle));
+}
+
+const CHROME_HANDLES_TTL_MS = 12 * 60 * 60 * 1000;
+const chromeHandlesByShop = new Map<
+  string,
+  { at: number; handles: Set<string> }
+>();
+
+export function resetShopifyChromeHandlesForTests(): void {
+  chromeHandlesByShop.clear();
+}
+
+async function fetchSearchPageHandles(
+  config: ShopifyRetailerConfig,
+  searchValue: string,
+): Promise<string[]> {
+  const url = new URL("/search", config.baseUrl);
+  url.searchParams.set("q", searchValue);
+  url.searchParams.set("type", "product");
+  const response = await fetchGetWithFlareFallback(url.toString(), {
+    headers: HTML_HEADERS,
+    timeout: 12000,
+    validateStatus: (status) => status >= 200 && status < 500,
+  });
+  return typeof response.data === "string"
+    ? extractProductHandles(response.data)
+    : [];
+}
+
+/**
+ * Liens produits du gabarit du site : ceux d'une recherche vide. Lus une fois
+ * par boutique et par période, puis retirés de chaque page de résultats.
+ */
+async function shopChromeHandles(
+  config: ShopifyRetailerConfig,
+): Promise<Set<string>> {
+  const cached = chromeHandlesByShop.get(config.id);
+  if (cached && Date.now() - cached.at < CHROME_HANDLES_TTL_MS) {
+    return cached.handles;
+  }
+  const handles = new Set(await fetchSearchPageHandles(config, ""));
+  chromeHandlesByShop.set(config.id, { at: Date.now(), handles });
+  return handles;
+}
 
 export async function fetchShopifySearchHandles(
   config: ShopifyRetailerConfig,
@@ -148,7 +245,7 @@ export async function fetchShopifySearchHandles(
   const fromEvidence = await readShopifySearchEvidence(config.id, searchUrl);
   if (fromEvidence) {
     console.info(`[${config.label}] Search evidence hit for ${searchUrl}`);
-    const handles = [...fromEvidence];
+    const handles = [...fromEvidence.handles];
     if (normalizedBarcode) {
       handles.sort(
         (a, b) =>
@@ -159,14 +256,25 @@ export async function fetchShopifySearchHandles(
     return handles;
   }
 
-  const response = await fetchGetWithFlareFallback(searchUrl, {
-    headers: HTML_HEADERS,
-    timeout: 12000,
-    validateStatus: (status) => status >= 200 && status < 500,
-  });
-  if (typeof response.data !== "string") return [];
-
-  const handles = extractProductHandles(response.data);
+  // Recherche prédictive d'abord : sa réponse fait foi (vide = absent). La
+  // page HTML ne sert que si la boutique ne sert pas cette recherche, ou si
+  // elle déclare que sa page trouve les codes-barres que la prédictive ignore.
+  const suggested = await searchSuggestHandles(
+    config,
+    searchValue,
+    Boolean(normalizedBarcode),
+  );
+  const pageFindsMore =
+    Boolean(normalizedBarcode) && config.searchPageFindsBarcodes === true;
+  let handles: string[];
+  if (suggested && (suggested.length > 0 || !pageFindsMore)) {
+    handles = suggested;
+  } else {
+    const chrome = await shopChromeHandles(config);
+    handles = (await fetchSearchPageHandles(config, searchValue)).filter(
+      (handle) => !chrome.has(handle),
+    );
+  }
   if (normalizedBarcode) {
     handles.sort(
       (a, b) =>
@@ -174,7 +282,7 @@ export async function fetchShopifySearchHandles(
         (a.includes(normalizedBarcode) ? 1 : 0),
     );
   }
-  await promoteShopifySearchEvidence(config.id, searchUrl, handles);
+  await promoteShopifySearchEvidence(config.id, searchUrl, { handles });
   return handles;
 }
 
@@ -183,13 +291,26 @@ export async function searchShopifyHits(
   query: string,
   barcode?: string | null,
   hitLimit = DEFAULT_HANDLE_CANDIDATES,
+  /** Handles à charger ; les autres ne coûtent pas de requête. */
+  worthOpening?: (handle: string) => boolean,
 ): Promise<ShopifyProduct[]> {
   const handles = await fetchShopifySearchHandles(config, query, barcode);
   const products: ShopifyProduct[] = [];
+  const opened = worthOpening ? handles.filter(worthOpening) : handles;
 
-  for (const handle of handles.slice(0, hitLimit)) {
-    const product = await fetchShopifyProductByHandle(config, handle, barcode);
-    if (product) products.push(product);
+  for (const handle of opened.slice(0, hitLimit)) {
+    try {
+      const product = await fetchShopifyProductByHandle(
+        config,
+        handle,
+        barcode,
+      );
+      if (product) products.push(product);
+    } catch (error) {
+      // La boutique limite (429) : insister ne ferait que prolonger le refus.
+      if (error instanceof ShopifyRateLimitedError) break;
+      throw error;
+    }
   }
 
   return products;

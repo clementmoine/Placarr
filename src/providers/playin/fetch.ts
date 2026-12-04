@@ -214,6 +214,11 @@ export function parsePlayInProductHtml(
   };
 }
 
+/** Slug d'une fiche produit (« /fr/produit/514478/14-minutes » → « 14-minutes »). */
+export function playInProductSlug(url: string): string | null {
+  return url.match(/\/fr\/produit\/\d+\/([^/?#]+)/i)?.[1] ?? null;
+}
+
 export async function searchPlayInHits(
   query: string,
   _barcode?: string | null,

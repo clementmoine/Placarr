@@ -1,5 +1,6 @@
 import {
   acceptRetailerCatalogCandidate,
+  retailerListingHitWorthOpening,
   retailerSearchHitLimit,
 } from "@/core/commerce/retailer/metadataLookup";
 import {
@@ -28,6 +29,7 @@ import type {
 
 import {
   fetchPlayInProduct,
+  playInProductSlug,
   searchPlayInHits,
   type PlayInProduct,
 } from "./fetch";
@@ -173,6 +175,19 @@ export function createPlayInResolver() {
         const hits = await searchPlayInHits(query, normalizedBarcode, hitLimit);
         for (const hit of hits) {
           if (seenUrls.has(hit.url)) continue;
+          // Sans code-barres, seul le titre peut faire accepter la fiche : le
+          // slug de l'URL suffit à écarter une ligne sans rapport.
+          if (
+            !normalizedBarcode &&
+            !retailerListingHitWorthOpening({
+              requestedName,
+              searchQuery: query,
+              shelfName: ctx.shelfName,
+              listingLabel: playInProductSlug(hit.url),
+            })
+          ) {
+            continue;
+          }
           seenUrls.add(hit.url);
 
           let product: PlayInProduct;

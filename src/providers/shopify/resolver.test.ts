@@ -85,3 +85,26 @@ describe("createShopifyResolver", () => {
     expect(result).toBeNull();
   });
 });
+
+describe("createShopifyResolver — fiches ouvertes", () => {
+  it("sans code-barres, ne fait charger que les handles proches de la demande", async () => {
+    vi.mocked(searchShopifyHits).mockReset().mockResolvedValue([]);
+
+    await createShopifyResolver(CONFIG)({
+      name: "Zombie - 60 minutes pour vous échapper",
+      shelfName: "Escape box",
+      lookupQueries: ["Zombie - 60 minutes pour vous échapper"],
+    });
+
+    const worthOpening = vi.mocked(searchShopifyHits).mock.calls[0]?.[4];
+    expect(worthOpening).toBeTypeOf("function");
+    expect(worthOpening?.("zombicide-saison-1-2eme-edition")).toBe(false);
+    expect(
+      worthOpening?.("escape-box-zombie-60-minutes-pour-vous-echapper"),
+    ).toBe(true);
+    // Déjà chargée : pas une seconde fois.
+    expect(
+      worthOpening?.("escape-box-zombie-60-minutes-pour-vous-echapper"),
+    ).toBe(false);
+  });
+});

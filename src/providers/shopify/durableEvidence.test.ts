@@ -24,7 +24,7 @@ describe("shopify durableEvidence", () => {
   });
 
   it("reads and promotes typed search handles per shop id", async () => {
-    const handles = ["carte-cadeaux", "mille-sabords-3421272109517"];
+    const handles = { handles: ["mille-sabords-3421272109517"] };
     getFreshProviderEvidence.mockResolvedValueOnce({
       providerId: "latelierdesjeux",
       url: "https://latelierdesjeux.com/search?q=3421272109517&type=product",
@@ -56,11 +56,29 @@ describe("shopify durableEvidence", () => {
     });
   });
 
+  it("ignore une preuve à l'ancienne forme (liste nue, gabarit compris)", async () => {
+    getFreshProviderEvidence.mockResolvedValueOnce({
+      providerId: "latelierdesjeux",
+      url: "https://latelierdesjeux.com/search?q=x&type=product",
+      kind: "search",
+      yieldJson: ["carte-cadeaux", "skyjo-4260470080018"],
+      fetchedAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await expect(
+      readShopifySearchEvidence(
+        "latelierdesjeux",
+        "https://latelierdesjeux.com/search?q=x&type=product",
+      ),
+    ).resolves.toBeNull();
+  });
+
   it("skips promote for product URLs", async () => {
     await promoteShopifySearchEvidence(
       "latelierdesjeux",
       "https://latelierdesjeux.com/products/mille-sabords",
-      [],
+      { handles: [] },
     );
     expect(putProviderEvidence).not.toHaveBeenCalled();
   });

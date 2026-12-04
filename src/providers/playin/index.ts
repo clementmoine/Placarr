@@ -38,6 +38,7 @@ import {
   lorcanaPrintKeyFromContext,
   playInCardMatchesPrintKey,
 } from "./tcgCards";
+import { SITE_URL } from "./site";
 
 const fetchFromPlayIn = createPlayInResolver();
 const BARCODE_TYPES: BarcodeLookupType[] = ["boardgames", "generic"];
@@ -227,7 +228,7 @@ export const playinModule = defineProvider({
     defaultLanguage: "fr",
     isRealBoxCover: true,
     websiteUrl: "https://www.play-in.com/fr/",
-    scrapeCatalogImageBaseUrl: "https://www.play-in.com",
+    scrapeCatalogImageBaseUrl: SITE_URL,
     notes:
       "Boutique FR : jeux de société (catalogue gamme 5 + JSON-LD) et singles Lorcana uniquement (`/fr/carte/…`, family=18, match printKey, prix EUR stock). Autres gammes TCG du site non branchées.",
   },

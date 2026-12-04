@@ -1,4 +1,4 @@
-import { SCRAPE_CATALOG_IMAGE_BASE_URLS } from "@/core/enrich/media/scrapeCatalogImageHosts";
+import { SHOP_IMAGE_BASE_URLS } from "@/core/catalog/shopImageBaseUrls";
 import {
   buildImageRemoteHostLists,
   catalogRetailerImageHosts,
@@ -18,7 +18,7 @@ export function resolveImageRemoteHostLists(): ImageRemoteHostLists {
   if (!cachedLists) {
     cachedLists = buildImageRemoteHostLists(
       catalogRetailerImageHosts(
-        SCRAPE_CATALOG_IMAGE_BASE_URLS.map((baseUrl) => ({ baseUrl })),
+        SHOP_IMAGE_BASE_URLS.map((baseUrl) => ({ baseUrl })),
       ),
       {
         wildcards: [],

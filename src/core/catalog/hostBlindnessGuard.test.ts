@@ -16,27 +16,6 @@ const ALLOWED_HOSTS_BY_FILE: Record<string, readonly string[]> = {
   // Copie d'archive d'une source morte (règle de provenance) : infrastructure
   // partagée, pas une source.
   "src/core/enrich/citations/publicCitationUrl.ts": ["web.archive.org"],
-  // Hôtes d'images de boutiques : à dériver des providers (dette connue).
-  "src/core/enrich/media/scrapeCatalogImageHosts.ts": [
-    "archi-chouette.fr",
-    "bcd-jeux.fr",
-    "cestlejeu.com",
-    "didacto.com",
-    "espritjeu.com",
-    "fairplay-jeux.com",
-    "latelierdesjeux.com",
-    "le-passe-temps.com",
-    "lesgentlemendujeu.com",
-    "ludifolie.com",
-    "ludocortex.fr",
-    "monsieurde.com",
-    "myludo.fr",
-    "netgamesretro.com",
-    "okkazeo.com",
-    "philibertnet.com",
-    "play-in.com",
-    "tokyogamestory.com",
-  ],
 };
 
 function providerHosts(): string[] {

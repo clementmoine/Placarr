@@ -8,8 +8,8 @@ import {
   readMyLudoSearchEvidence,
 } from "./durableEvidence";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { SITE_URL as BASE_URL } from "./site";
 
-const BASE_URL = "https://www.myludo.fr";
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
   Accept: "application/json, text/plain, */*",

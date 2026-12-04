@@ -18,8 +18,8 @@ import {
 } from "./tcgCards";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { SITE_URL as BASE_URL } from "./site";
 
-const BASE_URL = "https://www.play-in.com";
 const BOARDGAME_CATALOGUE_PATH = "/fr/gamme/5/jeux-de-societe/catalogue";
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,

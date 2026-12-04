@@ -15,8 +15,7 @@ import {
 } from "./durableEvidence";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
-
-const BASE_URL = "https://www.philibertnet.com";
+import { SITE_URL as BASE_URL } from "./site";
 
 // Philibert ne sert le vrai ratio que sur l'URL originale (sans token de
 // taille) : toutes les variantes nommées sont paddées en carré. On lit donc

@@ -141,7 +141,7 @@ export const philibertModule = defineProvider({
     defaultLanguage: "fr",
     isRealBoxCover: true,
     websiteUrl: "https://www.philibertnet.com/",
-    scrapeCatalogImageBaseUrl: "https://www.philibertnet.com",
+    scrapeCatalogImageBaseUrl: SITE_URL,
     notes: "Fiches produit FR (description, couverture, prix, avis).",
   },
   evidence: {
@@ -269,6 +269,7 @@ export {
 } from "./fetch";
 
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
+import { SITE_URL } from "./site";
 
 // This module owns the `philibert` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

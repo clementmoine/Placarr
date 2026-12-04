@@ -119,6 +119,20 @@ médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
   de société, musique ni TCG (204 sur FR, US et GB). Il apporte un titre
   propre et un ePID quand il répond, pas de couverture en plus.
 
+## Alias d'éditions bornés (2026-12-04, soir)
+
+- Chaque livre enrichi attendait la recherche d'auteur d'Open Library
+  (`search.json?author=`), jusqu'à 12 s et deux fois sur un délai ; Open
+  Library ne répondait plus, ce qui ajoutait ~24 s par livre et faisait
+  dépasser leur délai à deux tests de `fetch.test.ts`. Ce code vivait dans
+  le cœur et y nommait la source.
+- Crochet `ProviderModule.suggestCrossEditionAliases` (Open Library le
+  déclare) ; le cœur (`withCrossEditionAliases`) donne 5 s à chaque source,
+  coupe la requête au-delà et continue sans.
+- Garde `src/core/catalog/hostBlindnessGuard.test.ts` : le cœur n'écrit plus
+  d'adresse de source. Dette inventoriée : les hôtes d'images de boutiques de
+  `scrapeCatalogImageHosts.ts`, à dériver des providers.
+
 ## Pistes restantes
 
 1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms

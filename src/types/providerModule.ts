@@ -945,6 +945,18 @@ export interface ProviderModule {
     deps?: Record<string, unknown>,
   ) => MetadataProviderAdapter | null;
   /**
+   * Alias d'autres éditions (souvent une autre langue) d'un titre trouvé, par
+   * exemple tirés de la bibliographie de l'auteur chez la source. Facultatif :
+   * le cœur l'attend un temps borné (`signal` coupe la requête) et continue
+   * sans.
+   */
+  suggestCrossEditionAliases?: (input: {
+    title: string;
+    authors: ReadonlyArray<{ name?: string | null }>;
+    mediaType: string;
+    signal?: AbortSignal;
+  }) => Promise<string[]>;
+  /**
    * Title suggestions for manual item entry / association modals. Implemented by
    * providers that declare `nameDatabase` for a media type.
    */

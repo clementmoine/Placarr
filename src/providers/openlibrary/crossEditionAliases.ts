@@ -1,5 +1,6 @@
 /**
- * Cross-edition book/manga title aliases via Open Library author search.
+ * Alias d'autres éditions d'un livre ou manga, tirés de la bibliographie de
+ * l'auteur chez Open Library (crochet `suggestCrossEditionAliases`).
  */
 import { httpGet } from "@/lib/http/httpClient";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
@@ -24,7 +25,7 @@ type OpenLibrarySearchResponse = {
 };
 
 function pickLatinAuthorName(
-  authors?: Array<{ name?: string | null }> | null,
+  authors?: ReadonlyArray<{ name?: string | null }> | null,
 ): string | null {
   if (!authors?.length) return null;
   for (const author of authors) {
@@ -38,12 +39,14 @@ function pickLatinAuthorName(
 
 async function fetchOpenLibraryTitlesByAuthor(
   authorName: string,
+  signal?: AbortSignal,
 ): Promise<string[]> {
   try {
     const response = await httpGet<OpenLibrarySearchResponse>(
       OPENLIBRARY_SEARCH_URL,
       {
         timeout: OPENLIBRARY_TIMEOUT_MS,
+        signal,
         params: {
           author: authorName,
           limit: 40,
@@ -89,9 +92,10 @@ function franchiseRootCounts(
  * Open Library bibliography and index recurring franchise names + volume-matched
  * editions (« Attack on Titan », « Shingeki no Kyojin », …).
  */
-export async function supplementBookSearchAliases(
+export async function openLibraryCrossEditionAliases(
   title: string | null | undefined,
-  authors?: Array<{ name?: string | null }> | null,
+  authors?: ReadonlyArray<{ name?: string | null }> | null,
+  signal?: AbortSignal,
 ): Promise<string[]> {
   const displayTitle = title?.trim();
   if (!displayTitle) return [];
@@ -99,7 +103,7 @@ export async function supplementBookSearchAliases(
   const authorName = pickLatinAuthorName(authors);
   if (!authorName) return [];
 
-  const authorTitles = await fetchOpenLibraryTitlesByAuthor(authorName);
+  const authorTitles = await fetchOpenLibraryTitlesByAuthor(authorName, signal);
   if (authorTitles.length === 0) return [];
 
   const displayRoot = stripVolumeMarkersFromTitle(displayTitle);
@@ -133,27 +137,4 @@ export async function supplementBookSearchAliases(
   }
 
   return Array.from(aliases);
-}
-
-export async function withBookSearchAliases<
-  T extends {
-    title?: string | null;
-    aliases?: string[] | null;
-    authors?: Array<{ name?: string | null }> | null;
-  },
->(metadata: T): Promise<T> {
-  const extra = await supplementBookSearchAliases(
-    metadata.title,
-    metadata.authors,
-  );
-  if (extra.length === 0) return metadata;
-
-  const { aliasesExcludingTitle } = await import("@/core/enrich/aliases");
-  const aliases = aliasesExcludingTitle(
-    metadata.title ?? "",
-    ...(metadata.aliases || []),
-    ...extra,
-  );
-  if (!aliases?.length) return metadata;
-  return { ...metadata, aliases };
 }

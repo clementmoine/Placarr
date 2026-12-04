@@ -31,7 +31,7 @@ import {
 import { preferredMetadataLanguagesFromShelfName } from "@/core/enrich/shelfContentLocale";
 import { buildBookMetadataSearchQueries } from "@/core/enrich/search/bookSearch";
 import { shelfQualifiedTitles } from "@/core/enrich/titles/shelfQualifiedTitle";
-import { withBookSearchAliases } from "@/core/enrich/search/bookSearchAliases";
+import { withCrossEditionAliases } from "@/core/enrich/search/crossEditionAliases";
 import { aliasesExcludingTitle } from "@/core/enrich/aliases";
 import {
   dedupeFieldEvidence,
@@ -1439,10 +1439,10 @@ async function buildMergedMetadataFromByProvider(input: {
     ]),
   };
 
-  const mergedForReturn =
-    type === "books"
-      ? await withBookSearchAliases(mergedWithEvidence)
-      : mergedWithEvidence;
+  const mergedForReturn = await withCrossEditionAliases(
+    mergedWithEvidence,
+    type,
+  );
 
   const catalogMetadataForTitle = mergeInputWithTrait(
     mergeInputs,
@@ -1551,7 +1551,4 @@ export {
 } from "@/core/enrich/merge";
 export { preferredMetadataLanguagesFromShelfName } from "@/core/enrich/shelfContentLocale";
 export { buildBookMetadataSearchQueries } from "@/core/enrich/search/bookSearch";
-export {
-  supplementBookSearchAliases,
-  withBookSearchAliases,
-} from "@/core/enrich/search/bookSearchAliases";
+export { withCrossEditionAliases } from "@/core/enrich/search/crossEditionAliases";

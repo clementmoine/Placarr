@@ -11,12 +11,15 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 
 import type { BarcodeLookupType } from "@/types/providerModule";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
+import { openLibraryCrossEditionAliases } from "./crossEditionAliases";
 
 const fetchFromOpenLibrary = createOpenLibraryResolver();
 
 const BARCODE_TYPES: BarcodeLookupType[] = ["books", "generic"];
 
 export const openlibraryModule = defineProvider({
+  suggestCrossEditionAliases: ({ title, authors, signal }) =>
+    openLibraryCrossEditionAliases(title, authors, signal),
   info: {
     id: "openlibrary",
     label: "OpenLibrary",

@@ -652,7 +652,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   déclarées par les providers, traîne région / état de listingTerms.
 // v62: « steelbook » est l'édition d'un film (accessoire seulement vide, ou
 //   sur une étagère de jeux) ; 4K / UHD reconnus comme support, avant Blu-ray.
-export const BARCODE_CACHE_VERSION = "canonical-v62";
+// v63: une annonce qui nomme une reliure (« broché », « paperback ») est un
+//   livre, étrangère à une étagère de films, jeux ou musique.
+export const BARCODE_CACHE_VERSION = "canonical-v63";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

@@ -665,7 +665,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   chipweld retiré, plus de variantes « d'la » / « d'Brandonsbury ».
 // v68: Gibert ne prend plus le menu et les promotions d'une recherche vide
 //   pour des résultats ; alias d'éditions bornés à 5 s par source.
-export const BARCODE_CACHE_VERSION = "canonical-v68";
+// v69: TMDB compare aussi le titre original et exige un titre aligné ; la
+//   fiche en cache ne réinjecte plus ses alias.
+export const BARCODE_CACHE_VERSION = "canonical-v69";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

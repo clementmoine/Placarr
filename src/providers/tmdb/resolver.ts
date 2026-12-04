@@ -1,5 +1,9 @@
 import { httpGet } from "@/lib/http/httpClient";
 import levenshtein from "fast-levenshtein";
+import {
+  METADATA_TITLE_ALIGN_FLOOR,
+  metadataTitleSimilarity,
+} from "@/core/enrich/titleMatching";
 
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { buildFranchiseFact } from "@/core/enrich/facts/franchiseFact";
@@ -48,6 +52,8 @@ type TMDBSearchResult = {
   id: number;
   title?: string;
   name?: string;
+  original_title?: string;
+  original_name?: string;
   poster_path?: string | null;
   backdrop_path?: string | null;
 };
@@ -117,30 +123,53 @@ export function parseTMDBSeriesIntent(
   };
 }
 
-function pickBestTMDBMatch<T extends { title?: string; name?: string }>(
+type TMDBTitled = {
+  title?: string;
+  name?: string;
+  original_title?: string;
+  original_name?: string;
+};
+
+/**
+ * Le résultat dont un titre (localisé ou original) s'aligne le mieux avec la
+ * requête ; aucun si rien n'atteint le plancher d'alignement. La recherche
+ * est faite en fr-FR : comparer le seul titre localisé faisait gagner un film
+ * sans titre français (« The Corpse Vanishes ») sur le bon (« Les Noces
+ * funèbres », titre original « Corpse Bride »). À score égal, l'ordre de
+ * TMDB (pertinence) départage.
+ */
+export function pickBestTMDBMatch<T extends TMDBTitled>(
   query: string,
-  results: T[],
+  results: readonly T[],
 ): T | null {
-  if (results.length === 0) return null;
-
-  const normalizedQuery = query.toLowerCase();
-  let bestMatch = results[0];
-  let minDistance = Number.POSITIVE_INFINITY;
-
+  const lowered = query.toLowerCase();
+  let best: { result: T; score: number; distance: number } | null = null;
   for (const result of results) {
-    const titles = [result.title, result.name].filter(Boolean) as string[];
-    const distance = Math.min(
-      ...titles.map((title) =>
-        levenshtein.get(normalizedQuery, title.toLowerCase()),
-      ),
+    const titles = [
+      result.title,
+      result.name,
+      result.original_title,
+      result.original_name,
+    ].filter((title): title is string => Boolean(title?.trim()));
+    const score = Math.max(
+      0,
+      ...titles.map((title) => metadataTitleSimilarity(query, title)),
     );
-    if (distance < minDistance) {
-      minDistance = distance;
-      bestMatch = result;
+    if (score < METADATA_TITLE_ALIGN_FLOOR) continue;
+    // Départage à score égal : la distance à la lettre près (ponctuation
+    // comprise), puis l'ordre de TMDB.
+    const distance = Math.min(
+      ...titles.map((title) => levenshtein.get(lowered, title.toLowerCase())),
+    );
+    if (
+      !best ||
+      score > best.score ||
+      (score === best.score && distance < best.distance)
+    ) {
+      best = { result, score, distance };
     }
   }
-
-  return bestMatch;
+  return best?.result ?? null;
 }
 
 type TmdbResolverDeps = {
@@ -204,22 +233,8 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
 
     if (!data.results || data.results.length === 0) return null;
 
-    let bestMatch = data.results[0];
-    let minDistance = levenshtein.get(
-      name.toLowerCase(),
-      (bestMatch.title ?? "").toLowerCase(),
-    );
-
-    for (const movie of data.results) {
-      const distance = levenshtein.get(
-        name.toLowerCase(),
-        (movie.title ?? "").toLowerCase(),
-      );
-      if (distance < minDistance) {
-        minDistance = distance;
-        bestMatch = movie;
-      }
-    }
+    const bestMatch = pickBestTMDBMatch(name, data.results);
+    if (!bestMatch) return null;
 
     const detailsRes = await httpGet<TMDBDetails>(
       `https://api.themoviedb.org/3/movie/${bestMatch.id}?api_key=${process.env.TMDB_API_KEY}&language=fr-FR`,

@@ -2,10 +2,16 @@ import {
   barcodesEquivalent,
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
-import { normalizeVolumeNumber } from "@/core/enrich/titles/volumeNumber";
+import {
+  normalizeVolumeNumber,
+  stripVolumeMarkersFromTitle,
+  volumeNumberFromTitle,
+} from "@/core/enrich/titles/volumeNumber";
+import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
 import { acceptRetailerCatalogCandidate } from "@/core/commerce/retailer/metadataLookup";
 import { fetchHtmlDocument } from "@/lib/http/htmlPage";
-import { fetchPostTextWithFlareFallback } from "@/lib/http/scrapeFetch";
+import { isAbortError } from "@/lib/http/abort";
+import { httpGet } from "@/lib/http/httpClient";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import {
   BROWSER_HTML_HEADERS,
@@ -14,12 +20,13 @@ import {
   schemaNumber,
   schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
-
 import {
-  BUBBLE_BASE_URL,
-  BUBBLE_REQUEST_INTERVAL_MS,
-  loadBubbleAlbumIndex,
-} from "./albumIndex";
+  algoliaIndexNamed,
+  createAlgoliaConfigSource,
+  searchAlgoliaIndex,
+} from "@/providers/shared/algolia";
+
+export const BUBBLE_BASE_URL = "https://www.bubblebd.com";
 
 export type BubbleAlbum = {
   /** Dernier segment de l'URL de la fiche. */
@@ -39,19 +46,59 @@ export type BubbleAlbum = {
   priceCents?: number;
   /** Nom court schema.org (`InStock`, `BackOrder`, `OutOfStock`…). */
   availability?: string;
+  /** Note moyenne des lecteurs Bubble (sur 5), donnée par la recherche. */
+  ratingValue?: number;
+  ratingCount?: number;
 };
 
-type BubbleAlbumSearchHit = {
+/** Hit de l'index Algolia `Albums` (ce qui sert à choisir puis ouvrir la fiche). */
+export type BubbleAlbumSearchHit = {
   objectId: string;
   permalink: string;
   eans: string | string[];
   defaultSellingPrintObjectId: string;
+  serieTitle?: string;
+  tome?: number;
+  title?: string;
+  note?: number;
+  numberOfNotes?: number;
 };
 
-const BUBBLE_ALGOLIA_APP_ID = "6A891Z72ZD";
-// Public browser search credential from Bubble's published client config.
-const BUBBLE_ALGOLIA_SEARCH_KEY = "7b4e51bd140b7d73c3241e3a00984f5b";
-const BUBBLE_ALGOLIA_INDEX = "Albums";
+const BUBBLE_CONFIG_SCRIPT_RE =
+  /["'](\/assets\/bubble-config-[A-Za-z0-9_-]+\.js)["']/;
+
+/**
+ * La config client que Bubble publie : chaque page précharge
+ * `/assets/bubble-config-<hash>.js`, qui porte le bloc `algolia:{…}`.
+ */
+async function discoverBubbleClientConfig(opts: {
+  signal?: AbortSignal;
+}): Promise<string | null> {
+  const home = await fetchHtmlDocument(`${BUBBLE_BASE_URL}/`, {
+    headers: BROWSER_HTML_HEADERS,
+    flare: true,
+    signal: opts.signal,
+  });
+  const scriptPath = home?.html.match(BUBBLE_CONFIG_SCRIPT_RE)?.[1];
+  if (!scriptPath) return null;
+  try {
+    const response = await httpGet<string>(`${BUBBLE_BASE_URL}${scriptPath}`, {
+      headers: { ...BROWSER_HTML_HEADERS, Accept: "*/*" },
+      responseType: "text",
+      hostProfile: "scrape",
+      signal: opts.signal,
+      validateStatus: (status) => status === 200,
+    });
+    return String(response.data ?? "") || null;
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    return null;
+  }
+}
+
+const bubbleSearchConfig = createAlgoliaConfigSource(
+  discoverBubbleClientConfig,
+);
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -78,16 +125,7 @@ function searchHitEans(raw: string | string[]): string[] {
     .filter((value): value is string => value !== null);
 }
 
-function bubbleAlbumSearchHits(text: string): BubbleAlbumSearchHit[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return [];
-  }
-  const hits = record(parsed)?.hits;
-  if (!Array.isArray(hits)) return [];
-
+function bubbleAlbumSearchHits(hits: unknown[]): BubbleAlbumSearchHit[] {
   return hits.flatMap((value) => {
     const hit = record(value);
     const eans =
@@ -105,12 +143,21 @@ function bubbleAlbumSearchHits(text: string): BubbleAlbumSearchHit[] {
     ) {
       return [];
     }
+    const text = (value: unknown) =>
+      typeof value === "string" && value.trim() ? value.trim() : undefined;
+    const count = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) ? value : undefined;
     return [
       {
         objectId: hit.objectId,
         permalink: hit.permalink,
         eans,
         defaultSellingPrintObjectId: hit.defaultSellingPrintObjectId,
+        serieTitle: text(hit.serieTitle),
+        tome: count(hit.tome),
+        title: text(hit.title),
+        note: count(hit.note),
+        numberOfNotes: count(hit.numberOfNotes),
       },
     ];
   });
@@ -195,45 +242,65 @@ export async function fetchBubbleAlbum(
   return parseBubbleAlbumPage(page.html, finalUrl);
 }
 
+/** Titre complet d'un hit, comme la fiche l'écrit (« Série tome 14 - Titre »). */
+export function bubbleSearchHitTitle(hit: BubbleAlbumSearchHit): string {
+  const series = hit.serieTitle ?? "";
+  const volume = hit.tome != null ? ` tome ${hit.tome}` : "";
+  const title =
+    hit.title && hit.title !== series
+      ? `${series ? " - " : ""}${hit.title}`
+      : "";
+  return `${series}${volume}${title}`.trim();
+}
+
+/** Hits Algolia de l'index des albums pour un EAN ou un titre. */
+export async function searchBubbleAlbums(
+  query: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<BubbleAlbumSearchHit[]> {
+  const cleaned = query.trim();
+  if (!cleaned) return [];
+  return searchAlgoliaIndex(bubbleSearchConfig, {
+    pickIndex: (config) => algoliaIndexNamed(config, /^albums/i),
+    params: { query: cleaned, hitsPerPage: HITS_PER_QUERY },
+    select: bubbleAlbumSearchHits,
+    signal: opts.signal,
+  });
+}
+
+const HITS_PER_QUERY = 10;
+/** Fiches ouvertes au plus par requête (une par hit retenu). */
+const MAX_PAGES_PER_QUERY = 3;
+
+function hitCarriesBarcode(hit: BubbleAlbumSearchHit, barcode: string) {
+  return searchHitEans(hit.eans).some((ean) =>
+    barcodesEquivalent(ean, barcode),
+  );
+}
+
+/** Fiche d'un hit, avec la note que seule la recherche donne. */
+async function openSearchHit(
+  hit: BubbleAlbumSearchHit,
+  opts: { signal?: AbortSignal },
+): Promise<BubbleAlbum | null> {
+  const productUrl = productUrlFromSearchHit(hit);
+  if (!productUrl) return null;
+  const album = await fetchBubbleAlbum(productUrl, opts);
+  if (!album) return null;
+  return {
+    ...album,
+    ...(hit.note != null && hit.note > 0 ? { ratingValue: hit.note } : {}),
+    ...(hit.numberOfNotes != null ? { ratingCount: hit.numberOfNotes } : {}),
+  };
+}
+
 export async function fetchBubbleAlbumByBarcode(
   value: string,
   opts: { signal?: AbortSignal } = {},
 ): Promise<BubbleAlbum | null> {
   const barcode = normalizeProductBarcode(value);
   if (!barcode) return null;
-
-  const response = await fetchPostTextWithFlareFallback(
-    `https://${BUBBLE_ALGOLIA_APP_ID}-dsn.algolia.net/1/indexes/${BUBBLE_ALGOLIA_INDEX}/query`,
-    JSON.stringify({ query: barcode, hitsPerPage: 10 }),
-    {
-      headers: {
-        "content-type": "application/json",
-        "x-algolia-application-id": BUBBLE_ALGOLIA_APP_ID,
-        "x-algolia-api-key": BUBBLE_ALGOLIA_SEARCH_KEY,
-      },
-      minIntervalMs: BUBBLE_REQUEST_INTERVAL_MS,
-      timeout: 12_000,
-      flareMaxTimeoutMs: 20_000,
-      signal: opts.signal,
-    },
-  );
-  if (!response) return null;
-
-  for (const hit of bubbleAlbumSearchHits(response)) {
-    if (
-      !searchHitEans(hit.eans).some((ean) => barcodesEquivalent(ean, barcode))
-    ) {
-      continue;
-    }
-    const productUrl = productUrlFromSearchHit(hit);
-    if (!productUrl) continue;
-
-    const album = await fetchBubbleAlbum(productUrl, opts);
-    if (album?.barcode && barcodesEquivalent(album.barcode, barcode)) {
-      return album;
-    }
-  }
-  return null;
+  return resolveBubbleAlbum({ barcode, signal: opts.signal });
 }
 
 export type BubbleResolveInput = {
@@ -246,9 +313,10 @@ export type BubbleResolveInput = {
 };
 
 /**
- * La recherche EAN publique mène directement à la fiche. La recherche par
- * titre utilise l'index local des sitemaps. Dans les deux cas, la fiche
- * confirme l'EAN ; sans code-barres, le titre passe le filtre commun.
+ * Fiche Bubble d'un album, trouvée par la recherche Algolia du site : l'EAN
+ * d'abord, puis les titres. Avec un code-barres, le hit puis la fiche doivent
+ * porter cet EAN ; sans, le titre du hit puis celui de la fiche passent le
+ * filtre commun des catalogues marchands.
  */
 export async function resolveBubbleAlbum(
   input: BubbleResolveInput,
@@ -266,45 +334,91 @@ export async function resolveBubbleAlbum(
     if (confirms(pinned)) return pinned;
   }
 
-  if (barcode) {
-    const byBarcode = await fetchBubbleAlbumByBarcode(barcode, input);
-    if (confirms(byBarcode)) return byBarcode;
-  }
-
+  const titles = (
+    input.lookupQueries?.length ? input.lookupQueries : [input.name ?? ""]
+  )
+    .map((query) => query.trim())
+    .filter(Boolean);
   const queries = Array.from(
-    new Set(
-      (input.lookupQueries?.length ? input.lookupQueries : [input.name ?? ""])
-        .map((query) => query.trim())
-        .filter(Boolean),
-    ),
+    new Set([...(barcode ? [barcode] : []), ...titles]),
   );
-  if (queries.length === 0) return null;
 
-  const index = loadBubbleAlbumIndex();
-  if (!index) return null;
-
-  const tried = new Set<string>();
+  const opened = new Set<string>();
   for (const query of queries) {
-    for (const albumPath of index.find(query)) {
-      if (tried.has(albumPath)) continue;
-      tried.add(albumPath);
-      const album = await fetchBubbleAlbum(
-        `${BUBBLE_BASE_URL}${albumPath}`,
-        input,
-      );
+    const hits =
+      query === barcode
+        ? (await searchBubbleAlbums(query, input)).filter((hit) =>
+            hitCarriesBarcode(hit, barcode),
+          )
+        : rankTitleHits(
+            query,
+            String(input.name || query),
+            await searchBubbleAlbums(query, input),
+          ).filter((hit) => !barcode || hitCarriesBarcode(hit, barcode));
+
+    for (const hit of hits
+      .filter((candidate) => !opened.has(candidate.objectId))
+      .slice(0, MAX_PAGES_PER_QUERY)) {
+      opened.add(hit.objectId);
+      const album = await openSearchHit(hit, input);
       if (!confirms(album)) continue;
-      if (
-        !barcode &&
-        !acceptRetailerCatalogCandidate({
-          requestedName: String(input.name || query),
-          searchQuery: query,
-          catalogTitle: album.title,
-        })
-      ) {
+      if (query !== barcode && !albumAnswersTitle(album, query, input.name)) {
         continue;
       }
       return album;
     }
   }
   return null;
+}
+
+/** Ressemblance minimale entre la série demandée et celle du hit. */
+const SERIES_MIN_SIMILARITY = 0.85;
+
+/**
+ * Hits qui répondent à un titre, meilleur d'abord. Un titre avec un tome
+ * (« Blacksad tome 7 ») se juge sur les champs structurés de Bubble : même
+ * tome, série ressemblante. Sans tome, le titre complet du hit passe le
+ * filtre commun des catalogues marchands.
+ */
+function rankTitleHits(
+  query: string,
+  requestedName: string,
+  hits: BubbleAlbumSearchHit[],
+): BubbleAlbumSearchHit[] {
+  const volume = volumeNumberFromTitle(query);
+  if (!volume) {
+    return hits.filter((hit) =>
+      acceptRetailerCatalogCandidate({
+        requestedName,
+        searchQuery: query,
+        catalogTitle: bubbleSearchHitTitle(hit),
+      }),
+    );
+  }
+
+  const series = stripVolumeMarkersFromTitle(query);
+  return hits
+    .flatMap((hit) => {
+      if (hit.tome == null || !hit.serieTitle) return [];
+      if (normalizeVolumeNumber(String(hit.tome)) !== volume) return [];
+      const score = metadataTitleSimilarity(series, hit.serieTitle);
+      return score >= SERIES_MIN_SIMILARITY ? [{ hit, score }] : [];
+    })
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.hit);
+}
+
+/** La fiche ouverte confirme : même tome, ou titre accepté sans tome. */
+function albumAnswersTitle(
+  album: BubbleAlbum,
+  query: string,
+  name?: string | null,
+): boolean {
+  const volume = volumeNumberFromTitle(query);
+  if (volume) return album.issueNumber === volume;
+  return acceptRetailerCatalogCandidate({
+    requestedName: String(name || query),
+    searchQuery: query,
+    catalogTitle: album.title,
+  });
 }

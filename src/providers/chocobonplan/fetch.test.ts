@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("axios", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
+const algoliaPost = vi.fn();
+vi.mock("@/lib/http/scrapeFetch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/scrapeFetch")>()),
+  fetchPostTextWithFlareFallback: (...args: unknown[]) => algoliaPost(...args),
+}));
+
 const readChocoBonPlanSearchEvidence = vi.fn();
 const promoteChocoBonPlanSearchEvidence = vi.fn();
 
@@ -29,8 +35,26 @@ import {
   filterChocoBonPlanImagesForProduct,
 } from "./fetch";
 
-const mockedPost = vi.mocked(axios.post);
 const mockedGet = vi.mocked(axios.get);
+
+/** Variables Algolia de la page d'accueil (extrait réel de chocobonplan.com). */
+const HOME_CONFIG_HTML = `<script>
+    const algolia_id = 'MQTBESKZQM';
+    const algolia_secret_public = 'b8aee761e824091520134191a14d5adc';
+    const algolia_search_index = 'prod_DEALS';
+</script>`;
+
+/** Fiche produit pour toute URL, page d'accueil (config Algolia) à part. */
+function servePages(data: string) {
+  mockedGet.mockImplementation((async (url: string) => ({
+    status: 200,
+    data: url === "https://www.chocobonplan.com/" ? HOME_CONFIG_HTML : data,
+  })) as never);
+}
+
+function algoliaHits(hits: unknown[]) {
+  algoliaPost.mockResolvedValue(JSON.stringify({ hits }));
+}
 
 const SAMPLE_HTML = `
 <h1 class="box-corner__title">Ball x Pit sur PS5</h1>
@@ -49,7 +73,7 @@ const SAMPLE_HTML = `
 `;
 
 beforeEach(() => {
-  mockedPost.mockReset();
+  algoliaPost.mockReset();
   mockedGet.mockReset();
   readChocoBonPlanSearchEvidence.mockReset();
   promoteChocoBonPlanSearchEvidence.mockReset();
@@ -495,26 +519,20 @@ describe("fetchFromChocoBonPlan", () => {
     await expect(searchChocoBonPlanDeals("Ball x Pit PS5")).resolves.toEqual(
       hits,
     );
-    expect(mockedPost).not.toHaveBeenCalled();
+    expect(algoliaPost).not.toHaveBeenCalled();
     expect(promoteChocoBonPlanSearchEvidence).not.toHaveBeenCalled();
   });
 
   it("combine Algolia et la fiche produit", async () => {
-    mockedPost.mockResolvedValue({
-      status: 200,
-      data: {
-        hits: [
-          {
-            title: "Ball x Pit sur PS5",
-            url: "https://chocobonplan.com/ball-x-pit/",
-            image:
-              "https://chocobonplan.com/wp-content/uploads/ball-300x300.png",
-            objectID: "299830",
-          },
-        ],
+    algoliaHits([
+      {
+        title: "Ball x Pit sur PS5",
+        url: "https://chocobonplan.com/ball-x-pit/",
+        image: "https://chocobonplan.com/wp-content/uploads/ball-300x300.png",
+        objectID: "299830",
       },
-    } as never);
-    mockedGet.mockResolvedValue({ status: 200, data: SAMPLE_HTML } as never);
+    ]);
+    servePages(SAMPLE_HTML);
 
     const hits = await searchChocoBonPlanDeals("Ball x Pit PS5");
     expect(
@@ -541,24 +559,16 @@ describe("fetchFromChocoBonPlan", () => {
   });
 
   it("récupère Elden Ring Xbox One malgré un titre h1 générique", async () => {
-    mockedPost.mockResolvedValue({
-      status: 200,
-      data: {
-        hits: [
-          {
-            title: "Elden Ring sur Xbox",
-            url: "https://chocobonplan.com/bons-plans/jeux-video-pas-cher/jeux-video-xbox-one/elden-ring-sur-xbox-one/",
-            image:
-              "https://chocobonplan.com/wp-content/uploads/2021/06/elden-ring-xbox-series-x-one-visuel-produit-300x300.png",
-            objectID: "163267",
-          },
-        ],
+    algoliaHits([
+      {
+        title: "Elden Ring sur Xbox",
+        url: "https://chocobonplan.com/bons-plans/jeux-video-pas-cher/jeux-video-xbox-one/elden-ring-sur-xbox-one/",
+        image:
+          "https://chocobonplan.com/wp-content/uploads/2021/06/elden-ring-xbox-series-x-one-visuel-produit-300x300.png",
+        objectID: "163267",
       },
-    } as never);
-    mockedGet.mockResolvedValue({
-      status: 200,
-      data: ELDEN_RING_HTML,
-    } as never);
+    ]);
+    servePages(ELDEN_RING_HTML);
 
     const result = await fetchFromChocoBonPlan(["Elden Ring"], ["Elden Ring"], {
       platform: "xboxone",
@@ -577,20 +587,15 @@ describe("fetchFromChocoBonPlan", () => {
 
 describe("fetchPricesFromChocoBonPlan", () => {
   it("retourne le meilleur prix observé", async () => {
-    mockedPost.mockResolvedValue({
-      status: 200,
-      data: {
-        hits: [
-          {
-            title: "Ball x Pit sur PS5",
-            url: "https://chocobonplan.com/ball-x-pit/",
-            image: "https://example.com/ball.png",
-            objectID: "299830",
-          },
-        ],
+    algoliaHits([
+      {
+        title: "Ball x Pit sur PS5",
+        url: "https://chocobonplan.com/ball-x-pit/",
+        image: "https://example.com/ball.png",
+        objectID: "299830",
       },
-    } as never);
-    mockedGet.mockResolvedValue({ status: 200, data: SAMPLE_HTML } as never);
+    ]);
+    servePages(SAMPLE_HTML);
 
     await expect(
       fetchPricesFromChocoBonPlan(["Ball x Pit PS5", "Ball x Pit PS5"]),

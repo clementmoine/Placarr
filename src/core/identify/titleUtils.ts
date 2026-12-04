@@ -670,7 +670,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v70: Bubble résout l'EAN via Algolia et confirme le GTIN de la fiche.
 // v71: numéro de tome nu (« Naruto 37 ») ; JSON lu derrière Byparr ; ISBN
 //   d'une édition étrangère non relancé ; noms de repli sans notice « / auteur ».
-export const BARCODE_CACHE_VERSION = "canonical-v71";
+// v72: Bubble cherche aussi les titres dans Algolia (plus d'index sitemaps),
+//   jamais un autre tome ; clés Algolia relues sur les sites.
+export const BARCODE_CACHE_VERSION = "canonical-v72";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

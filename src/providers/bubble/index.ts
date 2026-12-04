@@ -30,10 +30,6 @@ import type { BarcodeLookupPayload } from "@/core/identify/lookup/payload";
 
 import {
   BUBBLE_BASE_URL,
-  BUBBLE_REQUEST_INTERVAL_MS,
-  bubbleCatalog,
-} from "./albumIndex";
-import {
   fetchBubbleAlbum,
   fetchBubbleAlbumByBarcode,
   resolveBubbleAlbum,
@@ -41,12 +37,11 @@ import {
 } from "./fetch";
 
 export {
-  buildBubbleAlbumIndex,
-  bubbleAlbumSlugTitle,
-  parseBubbleAlbumSitemap,
-  parseBubbleSitemapIndex,
-} from "./albumIndex";
-export { parseBubbleAlbumPage, resolveBubbleAlbum } from "./fetch";
+  bubbleSearchHitTitle,
+  parseBubbleAlbumPage,
+  resolveBubbleAlbum,
+  searchBubbleAlbums,
+} from "./fetch";
 
 const PROVIDER_KEY = "bubble";
 const LABEL = "Bubble";
@@ -135,6 +130,18 @@ export function mapBubbleMetadata(
       value: album.releaseDate,
       confidence: 0.64,
       priority: 23,
+    });
+  }
+  if (album.ratingValue) {
+    push({
+      kind: "rating",
+      label: LABEL,
+      value:
+        album.ratingCount && album.ratingCount > 0
+          ? `${album.ratingValue}/5 (${album.ratingCount} avis)`
+          : `${album.ratingValue}/5`,
+      confidence: 0.55,
+      priority: 20,
     });
   }
   if (album.priceCents) {
@@ -239,11 +246,11 @@ export const bubbleModule = defineProvider({
       "people",
       "pageCount",
       "price",
+      "rating",
       "releaseDate",
     ],
     auth: { kind: "none" },
     supplyMode: "scrape_cache",
-    catalogLifecycle: "living",
     canonical: false,
     isSecondary: true,
     defaultLanguage: "fr",
@@ -251,11 +258,10 @@ export const bubbleModule = defineProvider({
     bookCoverPriority: "primary",
     requiresTitleAlignment: true,
     barcodeScopedPriceSource: true,
-    minRequestIntervalMs: BUBBLE_REQUEST_INTERVAL_MS,
     coverUrlHost: "assets.bubblebd.com",
     websiteUrl: `${BUBBLE_BASE_URL}/`,
     notes:
-      "Communauté et librairie BD / manga / comics FR (Heappi). Les EAN sont cherchés dans l'index Algolia public du navigateur, puis confirmés par l'ISBN/GTIN JSON-LD de la fiche. La recherche par titre utilise l'index local des slugs construit depuis les sitemaps albums. Couverture, date, tome, auteurs et prix neuf.",
+      "Communauté et librairie BD / manga / comics FR (Heappi). EAN puis titres cherchés dans l'index Algolia `Albums` du site, avec la clé que publie sa config client (relue, jamais figée) ; la fiche confirme l'EAN par son JSON-LD Book+Product et donne couverture, date, tome, auteurs, éditeur, pages, prix neuf. La note des lecteurs vient du hit.",
   },
   evidence: {
     label: LABEL,
@@ -287,7 +293,6 @@ export const bubbleModule = defineProvider({
     if (shelfType !== "books") return [];
     return albumOffers(payload.bubble);
   },
-  catalog: bubbleCatalog,
   parseMetadataRecordIdFromUrl(url) {
     try {
       const parsed = new URL(url);

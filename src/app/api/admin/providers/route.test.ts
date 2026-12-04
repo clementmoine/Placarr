@@ -144,6 +144,7 @@ describe("GET /api/admin/providers", () => {
         "googlebooks",
         "decitre",
         "bdfugue",
+        "bubble",
         "babelio",
         "booknode",
         "canalbd",
@@ -153,7 +154,7 @@ describe("GET /api/admin/providers", () => {
         "nautiljon",
       ]),
     );
-    expect(pageCount.configuredCount).toBe(11);
+    expect(pageCount.configuredCount).toBe(12);
     expect(pageCount.risk).toBe("ok");
   });
 

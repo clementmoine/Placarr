@@ -667,7 +667,8 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   pour des résultats ; alias d'éditions bornés à 5 s par source.
 // v69: TMDB compare aussi le titre original et exige un titre aligné ; la
 //   fiche en cache ne réinjecte plus ses alias.
-export const BARCODE_CACHE_VERSION = "canonical-v69";
+// v70: Bubble résout l'EAN via Algolia et confirme le GTIN de la fiche.
+export const BARCODE_CACHE_VERSION = "canonical-v70";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

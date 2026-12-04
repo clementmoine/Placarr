@@ -13,6 +13,7 @@ import { backmarketModule } from "@/providers/backmarket";
 import { bdovoreModule } from "@/providers/bdovore";
 import { bdphileModule } from "@/providers/bdphile";
 import { bdfugueModule } from "@/providers/bdfugue";
+import { bubbleModule } from "@/providers/bubble";
 import { bggModule } from "@/providers/bgg";
 import { bluraycomModule } from "@/providers/bluraycom";
 import { iidbModule } from "@/providers/iidb";
@@ -148,6 +149,7 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   bdovoreModule,
   bdphileModule,
   bdfugueModule,
+  bubbleModule,
   canalbdModule,
   bggModule,
   wikidataModule,

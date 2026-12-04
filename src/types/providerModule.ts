@@ -508,6 +508,7 @@ export type BarcodeLookupDeps = {
     name: string,
     barcode?: string | null,
   ) => Promise<unknown>;
+  fetchBubbleAlbumByBarcode: (barcode: string) => Promise<unknown>;
   fetchFromDeezer: (name: string, barcode?: string | null) => Promise<unknown>;
   fetchFromMusicBrainz: (barcode: string) => Promise<unknown>;
   fetchFromDiscogs: (barcode: string) => Promise<unknown>;

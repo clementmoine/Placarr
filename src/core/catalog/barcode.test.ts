@@ -18,6 +18,7 @@ function createDeps() {
     fetchPricesFromLeDenicheur: vi.fn(async () => null),
     fetchFromOpenLibrary: vi.fn(async () => null),
     fetchFromGoogleBooks: vi.fn(async () => null),
+    fetchBubbleAlbumByBarcode: vi.fn(async () => null),
     fetchFromDeezer: vi.fn(async () => null),
     fetchFromMusicBrainz: vi.fn(async () => null),
     fetchFromDiscogs: vi.fn(async () => null),
@@ -30,6 +31,7 @@ describe("createBarcodeLookupDeps", () => {
     const deps = createBarcodeLookupDeps();
     expect(typeof deps.fetchMetadataFromPriceCharting).toBe("function");
     expect(typeof deps.fetchFromChasseAuxLivres).toBe("function");
+    expect(typeof deps.fetchBubbleAlbumByBarcode).toBe("function");
     expect(typeof deps.fetchFromScanDex).toBe("function");
     expect(typeof deps.fetchFromDiscogs).toBe("function");
   });
@@ -58,7 +60,15 @@ describe("createBarcodeLookupTaskBuilders", () => {
       ].sort(),
     );
     expect(Object.keys(builders.books({ barcode: "1" })).sort()).toEqual(
-      ["ol", "googlebooks", "cal", "amc", "ebay", "leDenicheur"].sort(),
+      [
+        "ol",
+        "googlebooks",
+        "bubble",
+        "cal",
+        "amc",
+        "ebay",
+        "leDenicheur",
+      ].sort(),
     );
     expect(Object.keys(builders.musics({ barcode: "1" })).sort()).toEqual(
       ["mb", "discogs", "deezer", "cal", "amc", "ebay", "leDenicheur"].sort(),
@@ -109,6 +119,7 @@ describe("createBarcodeLookupTaskBuilders", () => {
       [
         "ol",
         "googlebooks",
+        "bubble",
         "deezer",
         "pc",
         "cal",
@@ -188,6 +199,8 @@ describe("createBarcodeLookupTaskBuilders", () => {
       "",
       withPrices,
     );
+    expect(deps.fetchBubbleAlbumByBarcode).toHaveBeenNthCalledWith(1, "456");
+    expect(deps.fetchBubbleAlbumByBarcode).toHaveBeenNthCalledWith(2, "567");
   });
 });
 

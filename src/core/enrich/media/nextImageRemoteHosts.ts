@@ -35,6 +35,7 @@ const SUPPLEMENTAL_IMAGE_REMOTE_WILDCARD_HOSTS = [
   "rawg.io",
   "screenscraper.fr",
   "shopify.com",
+  "ssl-images-amazon.com",
   "steamgriddb.com",
   "steamstatic.com",
   "static-bluray.com",

@@ -47,6 +47,23 @@ describe("collectCanonicalFallbackNames", () => {
   });
 });
 
+describe("buildGameMetadataFallbackNames — notices", () => {
+  it("cherche le titre propre, pas la notice entière « titre / auteur »", () => {
+    const names = buildGameMetadataFallbackNames(
+      "Naruto 37",
+      ["Naruto n°37 / Masashi Kishimoto / Kana"],
+      [
+        {
+          title: "Naruto, Tome 37",
+          aliases: ["Naruto N° 37 / Masashi Kishimoto / Kana, 2008"],
+        },
+      ],
+    );
+    expect(names).toContain("Naruto N° 37");
+    expect(names.some((name) => name.includes("Kishimoto"))).toBe(false);
+  });
+});
+
 describe("orderFallbackNamesForLocale", () => {
   it("sorts French titles before English equivalents", () => {
     expect(

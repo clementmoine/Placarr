@@ -27,6 +27,7 @@ vi.mock("@/core/enrich/search/crossEditionAliases", () => ({
 
 vi.mock("@/core/catalog/bootstrap", () => ({
   metadataProviderResolverMap: {
+    has: () => true,
     get: (id: string) => ({
       id,
       resolve: (ctx: MetadataAdapterContext) => mockResolve(ctx, id),
@@ -1197,6 +1198,51 @@ describe("fetchMetadataByType generic routing", () => {
     expect(
       mockResolve.mock.calls.some((call) => call[1] === "bedetheque"),
     ).toBe(true);
+  });
+
+  it("ne relance pas les sources avec l'ISBN de la fiche en cache", async () => {
+    mockResolve.mockImplementation(async () => null);
+
+    await fetchMetadataByType("Naruto 37", "books", null, null, {
+      shelfName: "Mangas",
+      isBackground: true,
+      seededActiveResults: [
+        {
+          title: "Naruto 37",
+          barcode: "9783646703771",
+          imageUrl: "https://example.com/cover.jpg",
+        },
+      ],
+    });
+
+    expect(
+      mockResolve.mock.calls.some(
+        (call) => call[0]?.barcode === "9783646703771",
+      ),
+    ).toBe(false);
+  });
+
+  it("ne partage pas l'ISBN d'une édition déclarée dans une autre langue", async () => {
+    mockResolve.mockImplementation(async (_ctx, id) =>
+      id === "googlebooks"
+        ? ({
+            title: "Naruto 37",
+            barcode: "9783646703771",
+            facts: [{ kind: "language", label: "Langue", value: "DE" }],
+          } as MetadataResult)
+        : null,
+    );
+
+    await fetchMetadataByType("Naruto 37", "books", null, null, {
+      shelfName: "Mangas",
+      isBackground: true,
+    });
+
+    expect(
+      mockResolve.mock.calls.some(
+        (call) => call[0]?.barcode === "9783646703771",
+      ),
+    ).toBe(false);
   });
 
   it("skips Tier 0+1 API swarm when seededActiveResults already complete", async () => {

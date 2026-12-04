@@ -494,6 +494,53 @@ describe("bedetheque fetch", () => {
     expect(album?.imageUrl).toContain("Couv_56641.jpg");
   });
 
+  it("lit un numéro nu final comme le tome : « Super Picsou Géant 7 »", async () => {
+    const terms: string[] = [];
+    mockedGet.mockImplementation(async (url: string) => {
+      if (url.includes("/ajax/tout")) {
+        const term = new URL(url).searchParams.get("term") ?? "";
+        terms.push(term);
+        // L'autocomplete ne connaît que les séries : le titre avec son
+        // numéro ne donne rien.
+        return {
+          status: 200,
+          data: /\d/.test(term)
+            ? []
+            : [{ id: "S11795", label: "Super Picsou Géant" }],
+        };
+      }
+      if (url.includes("/albums-11795-")) {
+        return {
+          status: 200,
+          data: `<a href="https://www.bedetheque.com/BD-Super-Picsou-Geant-Tome-1-Numero-1-50001.html">1</a>
+            <a href="https://www.bedetheque.com/BD-Super-Picsou-Geant-Tome-7-Numero-7-56641.html">7</a>`,
+        };
+      }
+      if (url.includes("BD-Super-Picsou-Geant-Tome-7-Numero-7-56641.html")) {
+        return { status: 200, data: albumHtml() };
+      }
+      return { status: 404, data: "" };
+    });
+
+    const album = await fetchBedethequeMetadata("Super Picsou Géant 7");
+    expect(album?.id).toBe("56641");
+    expect(terms).toEqual(["super picsou geant"]);
+  });
+
+  it("ne demande pas deux fois la même série à la casse près", async () => {
+    const terms: string[] = [];
+    mockedGet.mockImplementation(async (url: string) => {
+      if (url.includes("/ajax/tout")) {
+        terms.push(new URL(url).searchParams.get("term") ?? "");
+        return { status: 200, data: [] };
+      }
+      return { status: 404, data: "" };
+    });
+
+    await fetchBedethequeMetadata("Trésors de Donald");
+    expect(terms).toHaveLength(1);
+  });
+
   it("résout un numéro bis via la série variante quand la principale ne l'a pas", async () => {
     mockedGet.mockImplementation(async (url: string) => {
       if (url.includes("/ajax/tout")) {

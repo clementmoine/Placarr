@@ -1,7 +1,11 @@
 /**
  * Gating + shaping helpers for the metadata fetch orchestrator.
  */
-import { inferTextLanguage, languageRank } from "@/core/locale/preference";
+import {
+  inferTextLanguage,
+  languageRank,
+  preferredLanguage,
+} from "@/core/locale/preference";
 import type {
   MediaType,
   Capability,
@@ -210,16 +214,41 @@ export function metadataHasBarcode(metadata: MetadataResult): boolean {
   return Boolean(cleanCode(metadata.barcode));
 }
 
+/**
+ * Vrai quand une source déclare l'édition dans une langue (code ISO à deux
+ * lettres) qui n'est ni la langue préférée ni celle du titre demandé : son
+ * ISBN est celui d'une traduction, pas de l'objet. Sans langue déclarée, ou
+ * dans une forme non reconnue, rien n'est écarté.
+ */
+export function isOtherLanguageEdition(
+  metadata: MetadataResult,
+  name: string,
+): boolean {
+  const declared = (metadata.facts || [])
+    .filter((fact) => fact.kind === "language")
+    .map((fact) => String(fact.value).trim().toLowerCase())
+    .filter((value) => /^[a-z]{2}$/.test(value));
+  if (declared.length === 0) return false;
+  const wanted = new Set<string>([
+    preferredLanguage(),
+    inferTextLanguage(name),
+  ]);
+  return !declared.some((language) => wanted.has(language));
+}
+
 function discoveredBookBarcodeFromResults(
   results: MetadataResult[],
+  name: string,
 ): string | null {
   return pickDiscoveredBarcode(
-    results.flatMap((metadata) => [
-      metadata.barcode,
-      ...(metadata.facts || [])
-        .filter((fact) => fact.kind === "identifier")
-        .map((fact) => fact.value),
-    ]),
+    results
+      .filter((metadata) => !isOtherLanguageEdition(metadata, name))
+      .flatMap((metadata) => [
+        metadata.barcode,
+        ...(metadata.facts || [])
+          .filter((fact) => fact.kind === "identifier")
+          .map((fact) => fact.value),
+      ]),
   );
 }
 
@@ -241,7 +270,10 @@ export async function bootstrapBookProvidersWithDiscoveredIsbn(
   resolveOptions?: ResolveMetadataProvidersOptions,
 ): Promise<void> {
   if (type !== "books") return;
-  const discoveredBarcode = discoveredBookBarcodeFromResults(stage1Active);
+  const discoveredBarcode = discoveredBookBarcodeFromResults(
+    stage1Active,
+    name,
+  );
   if (!discoveredBarcode) return;
 
   const results = await resolveMetadataProvidersInOrder(

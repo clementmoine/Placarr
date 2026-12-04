@@ -141,6 +141,33 @@ describe("fetchGetWithFlareFallback", () => {
     expect(mockedFlare).toHaveBeenCalledOnce();
   });
 
+  it("lit le JSON que le navigateur du solver affiche dans sa vue texte", async () => {
+    mockedGet.mockResolvedValueOnce({ status: 403, data: "Forbidden" });
+    mockedFlare.mockResolvedValueOnce(
+      '<html><head><link rel="stylesheet" href="resource://content-accessible/plaintext.css"></head>' +
+        '<body><pre>[{"id":"S5226","label":"Naruto &amp; Co"}]</pre></body></html>',
+    );
+
+    const result = await fetchGetWithFlareFallback("https://shop.test/ajax", {
+      validateStatus: (status) => status >= 200 && status < 500,
+    });
+
+    expect(result.data).toEqual([{ id: "S5226", label: "Naruto & Co" }]);
+  });
+
+  it("laisse en HTML une vraie page qui contient un bloc <pre>", async () => {
+    mockedGet.mockResolvedValueOnce({ status: 403, data: "Forbidden" });
+    const page =
+      "<html><body><h1>Doc</h1><pre>[1, 2]</pre><p>suite</p></body></html>";
+    mockedFlare.mockResolvedValueOnce(page);
+
+    const result = await fetchGetWithFlareFallback("https://shop.test/doc", {
+      validateStatus: (status) => status >= 200 && status < 500,
+    });
+
+    expect(result.data).toBe(page);
+  });
+
   it("keeps blocked direct response when FlareSolverr also fails", async () => {
     mockedGet.mockResolvedValueOnce({
       status: 403,

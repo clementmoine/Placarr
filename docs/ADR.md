@@ -1077,3 +1077,34 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   sources lentes qui répondent) ; un délai par provider (le cœur et chaque
   source devraient connaître le réseau) ; compter les `ERR_CANCELED` du
   garde-fou (un job annulé n'est pas un host en panne).
+
+## ADR-040 — Seuls les codes-barres de l'édition demandée circulent entre sources
+
+- **Date** : 2026-12-04
+- **Statut** : Accepté
+- **Contexte** : trace de « Naruto 37 » (livre sans code-barres) : 95 s, dont
+  l'essentiel à faire chercher par Byparr l'ISBN 978-3… de l'édition
+  allemande. Google Books l'avait renvoyée (fait `language` = DE) ; son ISBN
+  passait au bootstrap des boutiques et, via le MatchContext, devenait le
+  `ctx.barcode` de toutes les sources suivantes. Bedetheque trouvait bien le
+  tome 37 français puis le rejetait à juste titre (ISBN différent). Une fois
+  fusionné dans la fiche, cet ISBN revenait à chaque rafraîchissement par la
+  fiche en cache : l'erreur se reconduisait d'elle-même.
+- **Décision** :
+  1. Un résultat qui déclare son édition dans une langue (code ISO à deux
+     lettres) autre que la langue préférée et que celle du titre demandé ne
+     prête ni son ISBN au bootstrap ni ses entrées au MatchContext
+     (`isOtherLanguageEdition`). Sans langue déclarée, rien n'est écarté.
+  2. Le code-barres de la fiche en cache n'est jamais partagé : seul un
+     résultat de la passe en cours découvre un code. Un code confirmé est
+     déjà celui de l'objet.
+- **Conséquences** : la règle vit dans le cœur (`fetch.ts`,
+  `metadataFetchGating.ts`), aucune source n'est nommée ; une source qui
+  connaît la langue de ses éditions gagne à la déclarer en fait `language`.
+  Tests : `fetch.test.ts` (fiche en cache, édition DE),
+  `metadataFetchGating.isbnBootstrap.test.ts`.
+- **Alternatives écartées** : déduire la langue du préfixe d'ISBN (978-2…)
+  — un groupe d'enregistrement n'est pas une langue (Belgique, Suisse,
+  Canada) ; filtrer la langue dans chaque provider (logique d'app dans une
+  source) ; ne jamais partager les codes découverts (perd le cas utile où une
+  source francophone donne l'ISBN que les boutiques attendent).

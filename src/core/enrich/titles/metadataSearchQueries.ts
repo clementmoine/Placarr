@@ -39,6 +39,7 @@ import { buildBundleMetadataSearchQueries } from "@/core/enrich/bundleTitle";
 import { resolveGameMetadataPlatform } from "@/core/enrich/platform";
 import { extractBaseTitleVariant } from "@/core/enrich/titles/gameEditionVariant";
 import { metadataTitleSimilarity } from "@/core/enrich/titles/titleSimilarity";
+import { stripStatementOfResponsibility } from "@/core/enrich/titles/normalize";
 import type { MetadataResult } from "@/types/metadataProvider";
 
 export function namesFromMetadataSource(source: MetadataResult): string[] {
@@ -81,7 +82,8 @@ export function orderFallbackNamesForLocale(
   const unique: string[] = [];
 
   for (const value of names) {
-    const trimmed = value.replace(/\s+/g, " ").trim();
+    // Une notice « titre / auteur / éditeur » se cherche par son titre.
+    const trimmed = stripStatementOfResponsibility(value.replace(/\s+/g, " "));
     if (!trimmed) continue;
     const key = cleanSearchQuery(trimmed).toLowerCase();
     if (seen.has(key)) continue;

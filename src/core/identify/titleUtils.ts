@@ -668,7 +668,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v69: TMDB compare aussi le titre original et exige un titre aligné ; la
 //   fiche en cache ne réinjecte plus ses alias.
 // v70: Bubble résout l'EAN via Algolia et confirme le GTIN de la fiche.
-export const BARCODE_CACHE_VERSION = "canonical-v70";
+// v71: numéro de tome nu (« Naruto 37 ») ; JSON lu derrière Byparr ; ISBN
+//   d'une édition étrangère non relancé ; noms de repli sans notice « / auteur ».
+export const BARCODE_CACHE_VERSION = "canonical-v71";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

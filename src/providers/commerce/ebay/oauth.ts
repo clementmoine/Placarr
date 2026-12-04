@@ -16,6 +16,12 @@ const tokenCache = new Map<string, { token: string; expiresAt: number }>();
  * pendant ce délai, et le refus se voit une fois dans les logs.
  */
 const REFUSED_TOKEN_RETRY_MS = 10 * 60 * 1000;
+
+/**
+ * Autorisation non accordée au jeu de clés (invalid_scope) : elle ne change
+ * que si eBay l'ajoute, on ne la redemande donc qu'une fois par jour.
+ */
+const UNGRANTED_SCOPE_RETRY_MS = 24 * 60 * 60 * 1000;
 const refusedUntil = new Map<string, number>();
 
 /** Test helper: forget cached OAuth tokens so each case re-authenticates. */
@@ -59,16 +65,19 @@ async function requestEbayAccessToken(
       : undefined;
   if (!token) {
     if (res.status === 400 || res.status === 401) {
-      refusedUntil.set(scope, Date.now() + REFUSED_TOKEN_RETRY_MS);
       const data = res.data as { error?: unknown } | undefined;
       const error = String(data?.error ?? "");
       // invalid_scope : identifiants valides, autorisation non accordée au jeu de clés.
-      const cause =
-        error === "invalid_scope"
-          ? `autorisation ${scope} non accordée à ce jeu de clés (à demander sur developer.ebay.com)`
-          : "vérifier EBAY_CLIENT_ID / EBAY_CLIENT_SECRET";
+      const ungrantedScope = error === "invalid_scope";
+      const retryMs = ungrantedScope
+        ? UNGRANTED_SCOPE_RETRY_MS
+        : REFUSED_TOKEN_RETRY_MS;
+      refusedUntil.set(scope, Date.now() + retryMs);
+      const cause = ungrantedScope
+        ? `autorisation ${scope} non accordée au jeton d'application de ce jeu de clés`
+        : "vérifier EBAY_CLIENT_ID / EBAY_CLIENT_SECRET";
       console.warn(
-        `[eBay] OAuth refusé (${res.status} ${error}) — ${cause} ; nouvel essai dans ${REFUSED_TOKEN_RETRY_MS / 60_000} min`,
+        `[eBay] OAuth refusé (${res.status} ${error}) — ${cause} ; nouvel essai dans ${retryMs / 60_000} min`,
       );
     }
     return null;

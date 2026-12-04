@@ -103,6 +103,21 @@ médiane restait à 90 s. Le résumé `[ProviderStats]` (jeux, ~40 objets) :
 - **fullset** nous renvoie 429 (limite agressive connue) : sonder ses pages à
   la main suffit à la déclencher.
 
+## eBay (2026-12-04, soir)
+
+- Le secret eBay était faux (5 caractères) ; corrigé, Browse répond.
+- `commerce.catalog.readonly` n'est accordé qu'aux jetons utilisateur (page
+  des clés : absent des scopes « client credentials », confirmé par l'IA
+  d'eBay). Compte lié une fois par `pnpm ebay:link` (RuName
+  `Cl_ment_MOINE-ClmentMO-Placar-xmrxw`, page d'arrivée eBay par défaut) ;
+  le jeton de renouvellement est en base (`Setting`), à relier avant
+  juin 2028. Un refus `invalid_scope` / `invalid_grant` n'est redemandé
+  qu'une fois par jour.
+- Mesure sur des EAN de la collection : Browse (`gtin`) trouve des annonces
+  pour 14 EAN sur 25 ; le Catalog ne trouve que 1 jeu sur 8 et rien en jeux
+  de société, musique ni TCG (204 sur FR, US et GB). Il apporte un titre
+  propre et un ePID quand il répond, pas de couverture en plus.
+
 ## Pistes restantes
 
 1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms

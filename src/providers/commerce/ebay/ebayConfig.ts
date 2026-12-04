@@ -27,10 +27,13 @@ export const EBAY_ENV_NAMES = ["EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET"] as const;
 
 export const EBAY_OAUTH_URL = "https://api.ebay.com/identity/v1/oauth2/token";
 
+/** Page de consentement OAuth (jeton utilisateur, Production). */
+export const EBAY_USER_CONSENT_URL = "https://auth.ebay.com/oauth2/authorize";
+
 /** Browse (listings) application scope. */
 export const EBAY_BROWSE_OAUTH_SCOPE = "https://api.ebay.com/oauth/api_scope";
 
-/** Catalog API read scope — must be enabled on the eBay developer app. */
+/** Catalog API read scope — accordé aux seuls jetons utilisateur (`pnpm ebay:link`). */
 export const EBAY_CATALOG_OAUTH_SCOPE =
   "https://api.ebay.com/oauth/api_scope/commerce.catalog.readonly";
 

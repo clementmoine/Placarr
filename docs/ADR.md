@@ -1043,3 +1043,37 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 - **Alternatives écartées** : la commande `pnpm ebay:link` (surface dev,
   refusée) ; un rappel direct d'eBay vers Placarr (exige un domaine https) ;
   un écran propre à eBay dans l'admin (le cœur nommerait une source).
+
+## ADR-039 — Un host injoignable échoue vite et ne va pas au solver
+
+- **Date** : 2026-12-04
+- **Statut** : Accepté
+- **Contexte** : trace d'un livre seul (« Trésors de Donald 3 ») : 40 s sur
+  90 à attendre deux hosts qu'on ne joint pas depuis ce réseau, l'un dont le
+  DNS ne répond pas (api.jikan.moe), l'autre qui ignore la connexion TCP
+  (babelio.com). Le délai d'axios couvre toute la requête, donc chaque appel
+  pendait jusqu'au garde-fou de la file (20 s), annulé en `ERR_CANCELED`,
+  qui ne compte pas comme panne : aucun circuit ne s'ouvrait jamais. En
+  profil `scrape`, le silence réseau renvoyait en plus la page à Byparr, qui
+  passe par le même réseau. Le job dépassait ses 90 s et ne gardait rien.
+- **Décision** :
+  1. La couche HTTP borne l'établissement de la connexion (DNS + TCP + TLS)
+     à 5 s par ses propres agents (`connectTimeout.ts`) ; au-delà, l'erreur
+     porte le code `ECONNECTTIMEOUT`.
+  2. « Host injoignable » = aucune réponse possible : `ENOTFOUND`,
+     `EAI_AGAIN`, `ECONNREFUSED`, `EHOSTUNREACH`, `ENETUNREACH`,
+     `ETIMEDOUT`, `ECONNECTTIMEOUT`. Une connexion coupée en route
+     (`ECONNRESET`) ou un host lent (délai global) n'en sont pas.
+  3. Un host injoignable n'est pas rejoué, et compte pour son circuit après
+     5 échecs, profil `scrape` compris. Dans ce profil, rien d'autre ne
+     compte ici : les blocages restent au circuit de `scrapeFetch`.
+  4. `scrapeFetch` ne confie pas au solver la page d'un host injoignable.
+- **Conséquences** : un host mort coûte 5 s, puis plus rien tant que son
+  circuit est ouvert (paliers de `circuitBreaker`). Tests :
+  `src/lib/http/connectTimeout.test.ts`, `httpClient.test.ts` (pas de
+  rejeu, circuit en profil `scrape`), `scrapeFetch.test.ts` (pas de solver).
+  Complète ADR-008 : la règle vit dans le transport, pas dans les providers.
+- **Alternatives écartées** : baisser le délai global d'axios (couperait les
+  sources lentes qui répondent) ; un délai par provider (le cœur et chaque
+  source devraient connaître le réseau) ; compter les `ERR_CANCELED` du
+  garde-fou (un job annulé n'est pas un host en panne).

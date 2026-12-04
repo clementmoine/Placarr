@@ -15,6 +15,10 @@ import {
   resetHttpClient,
 } from "./httpClient";
 import { setChallengeSolver } from "./challengeSolver";
+import {
+  ConnectTimeoutHttpAgent,
+  ConnectTimeoutHttpsAgent,
+} from "./connectTimeout";
 import { resetHostLimiterForTests } from "./hostLimiter";
 import { resetCircuitBreakersForTests } from "./circuitBreaker";
 import { setCircuitPersistenceRoot } from "./circuitPersistence";
@@ -46,6 +50,17 @@ describe("httpGet", () => {
   afterEach(() => {
     resetHttpClient();
     resetHostLimiterForTests();
+  });
+
+  it("donne par défaut des agents qui bornent l'établissement de la connexion", async () => {
+    mockedGet.mockResolvedValue(response("<html>"));
+    await httpGet("https://example.test/agents");
+    const config = mockedGet.mock.calls[0]?.[1] as {
+      httpAgent?: unknown;
+      httpsAgent?: unknown;
+    };
+    expect(config.httpAgent).toBeInstanceOf(ConnectTimeoutHttpAgent);
+    expect(config.httpsAgent).toBeInstanceOf(ConnectTimeoutHttpsAgent);
   });
 
   it("applies the default timeout when the caller does not set one", async () => {
@@ -640,6 +655,34 @@ describe("httpGet — résilience par défaut", () => {
     // Un seul appel par requête (pas de rejeu), et le host reste ouvert.
     expect(mockedGet).toHaveBeenCalledTimes(6);
     expect(apiCircuitOpen("https://guarded.test/x")).toBe(false);
+  });
+
+  it("ne rejoue pas une requête vers un host injoignable", async () => {
+    mockedGet.mockRejectedValue(networkError("ENOTFOUND"));
+    await expect(
+      httpGet("https://gone.test/a", { minIntervalMs: 0 }),
+    ).rejects.toThrow("ENOTFOUND");
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+  });
+
+  it("coupe un host injoignable après 5 échecs, profil `scrape` compris", async () => {
+    mockedGet.mockRejectedValue(networkError("ENOTFOUND"));
+    for (let i = 0; i < 5; i += 1) {
+      await expect(
+        httpGet(`https://dead-shop.test/${i}`, {
+          minIntervalMs: 0,
+          hostProfile: "scrape",
+        }),
+      ).rejects.toThrow("ENOTFOUND");
+    }
+    const callsBefore = mockedGet.mock.calls.length;
+    await expect(
+      httpGet("https://dead-shop.test/next", {
+        minIntervalMs: 0,
+        hostProfile: "scrape",
+      }),
+    ).rejects.toMatchObject({ code: "ECIRCUITOPEN" });
+    expect(mockedGet.mock.calls.length).toBe(callsBefore);
   });
 
   it("laisse le profil `scrape` à son propre circuit (scrapeFetch)", async () => {

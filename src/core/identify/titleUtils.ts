@@ -654,7 +654,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   sur une étagère de jeux) ; 4K / UHD reconnus comme support, avant Blu-ray.
 // v63: une annonce qui nomme une reliure (« broché », « paperback ») est un
 //   livre, étrangère à une étagère de films, jeux ou musique.
-export const BARCODE_CACHE_VERSION = "canonical-v63";
+// v64: un film cherché par titre passe le garde d'alignement (Corpse Bride ≠
+// The Corpse Vanishes) ; « Lilo & Stitch 2 » ≠ « Lilo & Stitch » (numéro de
+// suite dans un titre à « & ») ; un ISBN dans l'annonce vaut reliure.
+export const BARCODE_CACHE_VERSION = "canonical-v64";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

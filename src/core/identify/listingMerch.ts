@@ -8,6 +8,7 @@
  * @see docs/word_list_audit.md
  */
 import { normalizeForTokens } from "@/core/enrich/titles/normalize";
+import { BOOK_BARCODE_PREFIX } from "@/core/identify/evidence/scoring";
 import {
   detectVideoGamePlatformKey,
   getVideoGamePlatform,
@@ -219,9 +220,17 @@ function acceptsToyFigures(shelfType?: string | null): boolean {
  * Reliure d'un livre (taxonomie fermée du support, comme DVD ou VHS) : une
  * annonce « … broché … » est un livre. Sur une étagère connue qui n'est pas de
  * livres (« Death Note Kana 1 » en DVD), c'est un autre produit ; sans type
- * d'étagère (scan), elle ne tranche rien.
+ * d'étagère (scan), elle ne tranche rien. Un ISBN cité dans le titre
+ * (« … KANA Manga - 9782505009986 ») vaut reliure.
  */
 const BOOK_BINDING_RE = /\b(?:broche|paperback|hardcover|hardback)\b/i;
+
+/** ISBN-13 cité dans l'annonce (plage GS1 Bookland), tirets ou espaces admis. */
+function titleCitesIsbn(name: string): boolean {
+  return (name.match(/(?<![\d-])\d(?:-?\d){12}(?![\d-])/g) ?? []).some((code) =>
+    BOOK_BARCODE_PREFIX.test(code.replace(/\D/g, "")),
+  );
+}
 
 function rejectsBookBindings(shelfType?: string | null): boolean {
   return Boolean(shelfType) && shelfType !== "books";
@@ -253,7 +262,10 @@ export function listingLooksLikeMerchAccessory(
     return true;
   }
 
-  if (BOOK_BINDING_RE.test(n) && rejectsBookBindings(options?.shelfType)) {
+  if (
+    (BOOK_BINDING_RE.test(n) || titleCitesIsbn(name)) &&
+    rejectsBookBindings(options?.shelfType)
+  ) {
     return true;
   }
 

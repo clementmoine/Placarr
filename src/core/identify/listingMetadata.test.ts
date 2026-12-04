@@ -124,6 +124,29 @@ describe("listing merch taxonomies", () => {
     ).toBe(false);
   });
 
+  it("un ISBN dans le titre désigne un livre : étranger hors étagère de livres", () => {
+    const manga =
+      "Death Note - Black Edition Tome 3 - KANA Manga - 9782505009986";
+    expect(listingLooksLikeMerchAccessory(manga, { shelfType: "movies" })).toBe(
+      true,
+    );
+    expect(
+      listingLooksLikeMerchAccessory("Naruto 1 978-2-505-00001-5", {
+        shelfType: "movies",
+      }),
+    ).toBe(true);
+    expect(listingLooksLikeMerchAccessory(manga, { shelfType: "books" })).toBe(
+      false,
+    );
+    expect(listingLooksLikeMerchAccessory(manga)).toBe(false);
+    // Un EAN qui n'est pas dans la plage Bookland ne dit rien du support.
+    expect(
+      listingLooksLikeMerchAccessory("Death Note Vol. 3 - 3700301012345", {
+        shelfType: "movies",
+      }),
+    ).toBe(false);
+  });
+
   it("keeps posters as merch even on hardware shelves", () => {
     expect(
       listingLooksLikeMerchAccessory("Poster Zelda Tears of the Kingdom", {

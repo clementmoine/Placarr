@@ -855,6 +855,35 @@ describe("fetchFromAllMovieSources", () => {
     expect(await fetchFromAllMovieSources("Inconnu", null)).toBeNull();
   });
 
+  it("cherché par titre, écarte une source dont le titre désigne un autre film", async () => {
+    h.isMetadataTitleAligned.mockImplementation(
+      (meta: { title?: string }) => meta.title !== "The Corpse Vanishes",
+    );
+    h.tmdbResolve.mockResolvedValue({
+      title: "The Corpse Vanishes",
+      releaseDate: "1942-05-08",
+    });
+    h.omdbResolve.mockResolvedValue({ title: "Corpse Bride" });
+
+    const res = await fetchFromAllMovieSources("Corpse Bride", null);
+
+    expect(res?.fieldEvidence?.some((e) => e.source === "TMDB")).toBe(false);
+    expect(res?.releaseDate ?? null).not.toBe("1942-05-08");
+  });
+
+  it("garde le résultat d'un code-barres même si son titre diffère", async () => {
+    h.isMetadataTitleAligned.mockReturnValue(false);
+    h.tmdbResolve.mockResolvedValue({ title: "Les Noces funèbres" });
+    h.omdbResolve.mockResolvedValue(null);
+
+    const res = await fetchFromAllMovieSources(
+      "Noces Funèbres Édition Collector",
+      "5051889012345",
+    );
+
+    expect(res?.fieldEvidence?.some((e) => e.source === "TMDB")).toBe(true);
+  });
+
   it("fonctionne avec une seule source (OMDb seul)", async () => {
     h.tmdbResolve.mockResolvedValue(null);
     h.omdbResolve.mockResolvedValue({ title: "Solo Movie" });

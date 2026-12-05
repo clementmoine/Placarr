@@ -4,6 +4,7 @@ import {
   parseTMDBSeriesIntent,
   pickBestTMDBMatch,
   tmdbImageRole,
+  tmdbRegionalTitles,
 } from "./resolver";
 
 describe("tmdbImageRole — langue de l'affiche → région", () => {
@@ -23,6 +24,35 @@ describe("tmdbImageRole — langue de l'affiche → région", () => {
 
   it("n'invente pas de région pour une langue inconnue", () => {
     expect(tmdbImageRole("zh")).toBeUndefined();
+  });
+});
+
+describe("tmdbRegionalTitles — titres alternatifs et leur pays", () => {
+  // Extrait de /movie/3933/alternative_titles (2026-12-05) : chaque titre
+  // porte le pays où il a cours ; sans lui, un titre roumain passait pour
+  // du français.
+  it("garde le pays déclaré de chaque titre alternatif", () => {
+    expect(
+      tmdbRegionalTitles([
+        { iso_3166_1: "FR", title: "Les Noces funèbres", type: "" },
+        { iso_3166_1: "CA", title: "La Mariée cadavérique", type: "" },
+        { iso_3166_1: "RO", title: "Cosmar inainte de Craciun", type: "" },
+        { title: "Sans pays" },
+        { iso_3166_1: "US", title: "  " },
+      ]),
+    ).toEqual([
+      { region: "fr", text: "Les Noces funèbres" },
+      { region: "ca", text: "La Mariée cadavérique" },
+      { region: "ro", text: "Cosmar inainte de Craciun" },
+    ]);
+  });
+
+  it("lit aussi le nom des titres alternatifs de série", () => {
+    expect(
+      tmdbRegionalTitles([
+        { iso_3166_1: "FR", name: "Le Bureau des légendes" },
+      ]),
+    ).toEqual([{ region: "fr", text: "Le Bureau des légendes" }]);
   });
 });
 

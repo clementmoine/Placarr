@@ -1,3 +1,4 @@
+import { runWithConcurrency } from "@/lib/async";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import {
@@ -17,6 +18,7 @@ import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
 const GEEDIE_BASE_URL = "https://geedie.lt";
 const MAX_GEEDIE_GALLERY_FETCHES = 6;
+const GEEDIE_GALLERY_CONCURRENCY = 3;
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
   Accept:
@@ -543,9 +545,14 @@ export async function fetchGeedieGallery(
     cleanedBarcode,
   );
 
-  for (const hit of alignedHits) {
-    if (items.length >= MAX_GEEDIE_GALLERY_FETCHES) break;
-    const item = await resolveGeedieGalleryItem(hit, alignmentNames, platform);
+  // Chaque fiche passe par le solver (~5 s) : ouvertes en parallèle, bornées
+  // par la concurrence du solver et la cadence du host, gardées dans l'ordre.
+  const resolved = await runWithConcurrency(
+    alignedHits.slice(0, MAX_GEEDIE_GALLERY_FETCHES),
+    GEEDIE_GALLERY_CONCURRENCY,
+    (hit) => resolveGeedieGalleryItem(hit, alignmentNames, platform),
+  );
+  for (const item of resolved) {
     if (item) pushItem(item);
   }
 

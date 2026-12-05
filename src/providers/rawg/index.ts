@@ -6,16 +6,12 @@ import type { MetadataProviderAdapter } from "@/types/providerModule";
 import { formatScore } from "@/core/enrich/search/searchUtils";
 import { matchLookupTitles } from "@/core/catalog/matchContext";
 import { resolveWithLookupQueries } from "@/core/enrich/search/searchUtils";
-import { fetchCoverFromCoverProject } from "@/providers/coverproject/resolver";
 import { createRawgResolver } from "./resolver";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { isRawgQuotaBlocked } from "./quota";
 
-const fetchFromRawg = createRawgResolver({
-  formatScore,
-  fetchCoverFromCoverProject,
-});
+const fetchFromRawg = createRawgResolver({ formatScore });
 
 export const rawgModule = defineProvider({
   info: {

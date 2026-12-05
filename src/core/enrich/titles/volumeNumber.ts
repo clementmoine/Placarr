@@ -335,3 +335,37 @@ export function stripVolumeMarkersFromTitle(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/**
+ * Un libellé de liste (résultat de recherche d'une boutique) donne-t-il à la
+ * série demandée un autre numéro que celui de l'objet ? Numéro demandé marqué
+ * ou nu en fin de nom (« Super Picsou Géant 180 », « Naruto n°37 ») ; numéro
+ * du libellé marqué, sinon nu juste après la même série (« Super Picsou Géant
+ * 211 - … »). Sert à ne pas ouvrir la fiche d'un autre tome ; un numéro absent
+ * d'un côté ou de l'autre ne contredit rien.
+ */
+export function listingVolumeConflictsWithRequest(
+  requestedName: string,
+  listingLabel: string,
+): boolean {
+  const requested = trailingVolumeNumber(
+    stripVolumeMarkersKeepingNumber(requestedName),
+  );
+  if (!requested) return false;
+
+  let listingNumber = volumeNumberFromTitle(listingLabel);
+  if (!listingNumber) {
+    const series = normalizeVolumeTitleText(requested.series);
+    const label = normalizeVolumeTitleText(
+      stripVolumeMarkersKeepingNumber(listingLabel),
+    );
+    if (!series || !label.startsWith(`${series} `)) return false;
+    const next = label
+      .slice(series.length + 1)
+      .match(new RegExp(`^(${VOLUME_NUMBER_PATTERN})\\b`, "i"));
+    listingNumber = next ? normalizeVolumeNumber(next[1]!) : null;
+  }
+  return Boolean(
+    listingNumber && normalizeVolumeNumber(listingNumber) !== requested.number,
+  );
+}

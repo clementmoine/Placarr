@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   explicitVolumeNumbers,
   hasExplicitVolumeMarker,
+  listingVolumeConflictsWithRequest,
   trailingVolumeNumber,
   padVolumeNumbersInTitle,
   stripVolumeMarkersFromTitle,
@@ -215,5 +216,40 @@ describe("trailingVolumeNumber", () => {
     expect(trailingVolumeNumber("Naruto Tome 37")).toBeNull();
     expect(trailingVolumeNumber("Super Picsou Géant n°7")).toBeNull();
     expect(trailingVolumeNumber("Naruto")).toBeNull();
+  });
+});
+
+describe("listingVolumeConflictsWithRequest", () => {
+  it("voit un autre numéro de la même série, marqué ou nu après la série", () => {
+    for (const label of [
+      "Super Picsou Géant n° 225 - Nouvelle formule",
+      "Super Picsou Géant 211 - Le retour de Doubleduck",
+      "Super Picsou Géant 88 bis",
+    ]) {
+      expect(
+        listingVolumeConflictsWithRequest("Super Picsou Géant 180", label),
+      ).toBe(true);
+    }
+    expect(
+      listingVolumeConflictsWithRequest("Naruto n°37", "Naruto Tome 38"),
+    ).toBe(true);
+    expect(listingVolumeConflictsWithRequest("Tekken 4", "Tekken 5")).toBe(
+      true,
+    );
+  });
+
+  it("ne voit rien quand le numéro concorde ou manque d'un côté", () => {
+    for (const [requested, label] of [
+      ["Super Picsou Géant 180", "Super Picsou Géant n°180 - Fantomiald"],
+      ["Super Picsou Géant 180", "Super Picsou Géant - Walt Disney"],
+      ["Super Picsou Géant 180", "Picsou Magazine 225"],
+      ["Naruto n°37", "Naruto Tome 37"],
+      ["Tekken 4", "Tekken 4 Platinum"],
+      ["Final Fantasy 7", "Final Fantasy VII"],
+      ["Les Aventuriers du Rail", "Les Aventuriers du Rail 2"],
+      ["Colin McRae Rally 2.0", "Colin McRae Rally 3"],
+    ]) {
+      expect(listingVolumeConflictsWithRequest(requested, label)).toBe(false);
+    }
   });
 });

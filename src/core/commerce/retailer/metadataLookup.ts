@@ -4,6 +4,7 @@ import {
   normalizeDisplayTitle,
 } from "@/core/enrich/titles/displayScore";
 import { distinctiveTokenCoverage } from "@/core/enrich/titles/catalogTitleTokens";
+import { listingVolumeConflictsWithRequest } from "@/core/enrich/titles/volumeNumber";
 import { bundleTitlePartsMatchCatalogTitle } from "@/core/enrich/boardGame";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 import { detectShelfGamePlatformKey } from "@/core/enrich/platform";
@@ -78,7 +79,8 @@ export const RETAILER_LISTING_OPEN_FLOOR = 0.5;
  * Vrai quand une ligne de résultat de recherche mérite qu'on ouvre sa fiche.
  * Le libellé de liste (titre affiché, ou slug d'URL tel quel) doit couvrir
  * plus de la moitié des mots distinctifs du nom demandé ou de la requête ;
- * l'acceptation finale reste celle de la fiche. Sans libellé, sans mots
+ * l'acceptation finale reste celle de la fiche. Un libellé qui porte un autre
+ * numéro de tome que le nom demandé n'est pas ouvert. Sans libellé, sans mots
  * distinctifs, ou pour un lot cherché par le seul nom d'étagère, on ouvre.
  */
 export function retailerListingHitWorthOpening(input: {
@@ -89,6 +91,11 @@ export function retailerListingHitWorthOpening(input: {
 }): boolean {
   const label = input.listingLabel?.trim();
   if (!label) return true;
+  // Un autre numéro de la même série (« n° 225 » pour un 180) couvre bien
+  // les mots du nom, mais n'est pas l'objet demandé.
+  if (listingVolumeConflictsWithRequest(input.requestedName, label)) {
+    return false;
+  }
   const searchQuery = input.searchQuery?.trim() ?? "";
   if (
     searchQuery &&

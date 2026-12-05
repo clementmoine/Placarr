@@ -64,6 +64,24 @@ describe("buildGameMetadataFallbackNames — notices", () => {
   });
 });
 
+describe("buildGameMetadataFallbackNames — accents", () => {
+  // 2026-12-05 : nautiljon et vivlio cherchaient « Super Picsou Geant 179 »
+  // après « Super Picsou Géant 179 » — un rendu Byparr de 5 à 7 s chacun.
+  it("ne cherche pas une seconde fois un nom qui ne diffère que par ses accents", () => {
+    const names = buildGameMetadataFallbackNames(
+      "Super Picsou Géant 179",
+      ["SUPER PICSOU GEANT 179"],
+      [
+        {
+          title: "Super Picsou Geant 179",
+          aliases: ["Super Picsou Géant", "Super Picsou Geant"],
+        },
+      ],
+    );
+    expect(names).toEqual(["Super Picsou Géant"]);
+  });
+});
+
 describe("buildGameMetadataFallbackNames — régions attestées", () => {
   // 2026-12-05 : « Corpse Bride » cherchait sur une boutique française le
   // titre québécois puis un titre roumain (« de » lu comme du français),

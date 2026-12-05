@@ -6,6 +6,7 @@ import {
   promoteTitleKeepingAliases,
 } from "@/core/enrich/aliases";
 import { collectMergedSearchAliases } from "@/core/enrich/aliases";
+import { makeObservationUsage } from "@/core/enrich/observations";
 
 describe("catalogAliasesFromNames", () => {
   it("keeps official alternates distinct from the display title", () => {
@@ -215,5 +216,40 @@ describe("metadataAliases", () => {
         "The Promised Neverland Tome 1",
       ),
     ).toEqual(["The Promised Neverland T01", "Yakusoku no Neverland"]);
+  });
+
+  // 2026-12-05 : le titre d'annonce eBay « Disney Super Picsou Géant n°180 BD
+  // Couleur Français Fantôme Noir » devenait un alias de la fiche, cherché
+  // ensuite sur bedetheque, izneo, booknode et nautiljon.
+  it("n'adopte pas le titre qu'une source marque comme nom de recherche faible", () => {
+    const listingTitle =
+      "Disney Super Picsou Géant n°180 BD Couleur Français Fantôme Noir";
+    expect(
+      collectMergedSearchAliases(
+        [
+          {
+            title: "Super Picsou Géant n°180",
+            aliases: ["Super Picsou géant"],
+          },
+          {
+            title: listingTitle,
+            observations: [
+              {
+                kind: "title",
+                role: "listing_title",
+                value: listingTitle,
+                provenance: {
+                  providerId: "ebay",
+                  sourceDocumentRole: "marketplace_listing",
+                  evidenceSignals: [],
+                },
+                usage: makeObservationUsage({ searchAlias: "weak" }),
+              },
+            ],
+          },
+        ],
+        "Super Picsou Géant 180",
+      ),
+    ).toEqual(["Super Picsou Géant n°180", "Super Picsou géant"]);
   });
 });

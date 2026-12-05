@@ -267,6 +267,39 @@ describe("retailerListingHitWorthOpening", () => {
     ).toBe(true);
   });
 
+  // 2026-12-05 : pour Super Picsou Géant 180, chasseauxlivres ouvrait les
+  // fiches des n° 225, 211 et 88 bis — un rendu Byparr de 4 à 7 s chacune.
+  it("n'ouvre pas la fiche d'un autre numéro de la même série", () => {
+    for (const label of [
+      "Super Picsou Géant n° 225 - Nouvelle formule",
+      "Super Picsou Géant 211 - Le retour de Doubleduck",
+      "Super Picsou Géant 88 bis",
+    ]) {
+      expect(
+        retailerListingHitWorthOpening({
+          requestedName: "Super Picsou Géant 180",
+          searchQuery: "Super Picsou Géant 180",
+          listingLabel: label,
+        }),
+      ).toBe(false);
+    }
+    expect(
+      retailerListingHitWorthOpening({
+        requestedName: "Super Picsou Géant 180",
+        searchQuery: "Super Picsou Géant 180",
+        listingLabel: "Super Picsou Géant n°180 - Fantomiald le retour",
+      }),
+    ).toBe(true);
+    // Sans numéro dans le libellé, rien ne le contredit : on ouvre.
+    expect(
+      retailerListingHitWorthOpening({
+        requestedName: "Super Picsou Géant 180",
+        searchQuery: "Super Picsou Géant 180",
+        listingLabel: "Super Picsou Géant - Walt Disney",
+      }),
+    ).toBe(true);
+  });
+
   it("ouvre tout quand rien ne permet de juger", () => {
     expect(
       retailerListingHitWorthOpening({

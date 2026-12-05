@@ -676,7 +676,8 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   le sous-titre après le tome demandé ne dilue plus la similarité.
 // v74: noms de repli classés par région attestée (titres régionaux TMDB)
 //   avant la langue devinée ; RAWG ne prend plus la jaquette Cover Project.
-export const BARCODE_CACHE_VERSION = "canonical-v74";
+// v75: chasseauxlivres lit enfin ses pages de résultats rendues par Byparr.
+export const BARCODE_CACHE_VERSION = "canonical-v75";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

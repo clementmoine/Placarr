@@ -74,9 +74,29 @@ export function collectCanonicalFallbackNames(
   );
 }
 
+/**
+ * Région la mieux classée sous laquelle une source situe chaque nom
+ * (`regionalTitles`), par clé de recherche.
+ */
+export function attestedNameRegions(
+  sources: Array<MetadataResult | null | undefined>,
+): Map<string, number> {
+  const ranks = new Map<string, number>();
+  for (const source of sources) {
+    for (const entry of source?.regionalTitles ?? []) {
+      const key = cleanSearchQuery(entry.text ?? "").toLowerCase();
+      if (!key) continue;
+      const rank = regionRank(entry.region);
+      ranks.set(key, Math.min(rank, ranks.get(key) ?? rank));
+    }
+  }
+  return ranks;
+}
+
 export function orderFallbackNamesForLocale(
   requestedName: string,
   names: string[],
+  attestedRegions: ReadonlyMap<string, number> = new Map(),
 ): string[] {
   const seen = new Set<string>();
   const unique: string[] = [];
@@ -91,13 +111,20 @@ export function orderFallbackNamesForLocale(
     unique.push(trimmed);
   }
 
-  // Langue préférée d'abord (ordre configuré, pas de langue codée en dur) ;
-  // l'équivalence par-produit vient des alias providers présents dans `names`.
+  // Région préférée attestée par une source d'abord, puis langue préférée
+  // devinée du texte (ordre configuré, pas de langue codée en dur). Un nom
+  // qu'une source situe ailleurs n'est pas repêché par la devinette : le
+  // « de » d'un titre roumain ne le rend pas français.
   const preferred = preferredLanguage();
+  const tier = (value: string): number => {
+    const rank = attestedRegions.get(cleanSearchQuery(value).toLowerCase());
+    if (rank !== undefined) return rank === 0 ? 0 : 2;
+    return inferTextLanguage(value) === preferred ? 1 : 2;
+  };
   return unique.slice().sort((a, b) => {
-    const aPreferred = inferTextLanguage(a) === preferred ? 0 : 1;
-    const bPreferred = inferTextLanguage(b) === preferred ? 0 : 1;
-    if (aPreferred !== bPreferred) return aPreferred - bPreferred;
+    const aTier = tier(a);
+    const bTier = tier(b);
+    if (aTier !== bTier) return aTier - bTier;
 
     const aScore = metadataTitleSimilarity(requestedName, a);
     const bScore = metadataTitleSimilarity(requestedName, b);
@@ -118,10 +145,11 @@ export function buildGameMetadataFallbackNames(
   // Testé"). Order them first so high-value retries — including the base title
   // produced by buildRequestedTitleFallbackVariants — survive the per-provider
   // fallback `limit` instead of being crowded out by listing chatter.
-  const canonical = orderFallbackNamesForLocale(requestedName, [
-    ...collectCanonicalFallbackNames(requestedName, sources),
-    ...extraNames,
-  ]);
+  const canonical = orderFallbackNamesForLocale(
+    requestedName,
+    [...collectCanonicalFallbackNames(requestedName, sources), ...extraNames],
+    attestedNameRegions(sources),
+  );
   const barcode = orderFallbackNamesForLocale(
     requestedName,
     barcodeAlternateNames,

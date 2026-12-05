@@ -674,7 +674,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   jamais un autre tome ; clés Algolia relues sur les sites.
 // v73: libraires, recherche nominale : un autre tome est refusé même sous-titré,
 //   le sous-titre après le tome demandé ne dilue plus la similarité.
-export const BARCODE_CACHE_VERSION = "canonical-v73";
+// v74: noms de repli classés par région attestée (titres régionaux TMDB)
+//   avant la langue devinée ; RAWG ne prend plus la jaquette Cover Project.
+export const BARCODE_CACHE_VERSION = "canonical-v74";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

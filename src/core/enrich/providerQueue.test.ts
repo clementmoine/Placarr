@@ -13,6 +13,7 @@ import {
   wrapMetadataProviderAdapter,
 } from "@/core/enrich/providerQueue";
 import { resetProviderRuntimeStatsForTests } from "@/core/enrich/providerRuntimeStats";
+import { getJobAbortSignal, runWithJobAbortSignal } from "@/lib/http/jobAbort";
 import {
   resetHostLimiterForTests,
   waitForHostSlot,
@@ -244,6 +245,55 @@ describe("metadataProviderQueue", () => {
         PROVIDER_RESOLVE_TIMEOUT_INTERACTIVE_MS + 10,
       );
       expect(settled).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // 2026-12-05 : une galerie ouvrant ses fiches une à une (Byparr, 5 s
+  // chacune) continuait ses requêtes 12 s après son délai, pour un résultat
+  // jeté. Les requêtes de la couche HTTP lisent le signal ambiant : celui de
+  // la source doit s'y trouver, sans perdre celui du job.
+  it("arrête les requêtes d'une source sourde à son délai, et à l'arrêt du job", async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: (AbortSignal | undefined)[] = [];
+      const adapters = new Map([
+        [
+          "deaf",
+          {
+            id: "deaf",
+            resolve: () => {
+              seen.push(getJobAbortSignal());
+              return new Promise<null>(() => {});
+            },
+          },
+        ],
+      ]);
+      const run = (job?: AbortController) => {
+        const call = () =>
+          resolveMetadataProvidersInOrder(
+            ["deaf"],
+            { name: "Test", isBackground: false },
+            adapters,
+          );
+        void (job ? runWithJobAbortSignal(job.signal, call) : call());
+      };
+
+      run();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(seen[0]?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(
+        PROVIDER_RESOLVE_TIMEOUT_INTERACTIVE_MS + 10,
+      );
+      expect(seen[0]?.aborted).toBe(true);
+
+      const job = new AbortController();
+      run(job);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(seen[1]?.aborted).toBe(false);
+      job.abort();
+      expect(seen[1]?.aborted).toBe(true);
     } finally {
       vi.useRealTimers();
     }

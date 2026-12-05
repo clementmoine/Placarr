@@ -64,6 +64,32 @@ describe("buildGameMetadataFallbackNames — notices", () => {
   });
 });
 
+describe("buildGameMetadataFallbackNames — régions attestées", () => {
+  // 2026-12-05 : « Corpse Bride » cherchait sur une boutique française le
+  // titre québécois puis un titre roumain (« de » lu comme du français),
+  // jamais « Les Noces funèbres » que la source situe en France.
+  it("place le titre que la source situe dans la région préférée avant les devinettes", () => {
+    const names = buildGameMetadataFallbackNames(
+      "Corpse Bride",
+      [],
+      [
+        {
+          title: "Corpse Bride",
+          regionalTitles: [
+            { region: "ca", text: "La Mariée cadavérique" },
+            { region: "ro", text: "Cosmar inainte de Craciun" },
+            { region: "fr", text: "Les Noces funèbres" },
+            { region: "br", text: "A Noiva Cadáver de Tim Burton" },
+          ],
+          aliases: ["La Mariée cadavérique", "Cosmar inainte de Craciun"],
+        },
+      ],
+    );
+
+    expect(names[0]).toBe("Les Noces funèbres");
+  });
+});
+
 describe("orderFallbackNamesForLocale", () => {
   it("sorts French titles before English equivalents", () => {
     expect(

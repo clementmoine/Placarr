@@ -207,6 +207,34 @@ Trace de « Unlock! Le cœur de l'océan » et « Zombie Burrito » : 75–90 s,
   stockent `{ handles }` ; l'ancien format (tableau nu) est ignoré.
 - Mesures : Unlock 56 s, 0 × 429 ; Zombie 45–61 s, 67 requêtes au lieu de 303. Reste : chasseauxlivres atteint souvent son délai de 20 s.
 
+## Jeux vidéo, films, musique (2026-12-05)
+
+Trace d'un objet par type et état restant (jeu en loose ou complet, avec ou
+sans code-barres, film, deux disques, une carte) : 15–90 s.
+
+- **Délai par source qui coupe vraiment** : passé son délai de 20 s, une
+  source sourde au signal continuait ses requêtes (12 s de Byparr pour un
+  résultat jeté). La source tourne désormais sous le signal ambiant de la
+  couche HTTP (`runWithJobAbortSignal`, combiné à celui du job) : ses
+  requêtes s'arrêtent avec son délai.
+- **Geedie** : la galerie ouvrait ses 6 fiches une à une derrière Byparr
+  (~5 s chacune, 32 s). Elles s'ouvrent à 3 en parallèle, dans l'ordre de la
+  liste : Colin McRae Rally 2.0 passe de 89 à 55 s.
+- **Titres régionaux TMDB** : TMDB jetait le pays de ses titres
+  alternatifs ; le tri des noms de repli ne voyait que des chaînes et
+  devinait la langue au texte (« Cosmar inainte de Craciun » lu comme du
+  français à cause de « de »). TMDB déclare ses titres en `regionalTitles`,
+  et un nom qu'une source situe dans la région préférée passe avant les
+  devinettes ; un nom situé ailleurs n'est plus repêché par elles.
+  Corpse Bride cherche « Les Noces funèbres » au lieu du titre roumain
+  (62 → 47 s), titre affiché inchangé.
+- **RAWG** cherchait aussi la jaquette chez Cover Project (32 URL de CDN
+  devinées puis la recherche par Byparr, ~15 s) : travail que la source
+  Cover Project fait déjà. RAWG ne parle plus qu'à son API.
+- Reste : Cover Project devine 32 URL de CDN à la suite (~7 s sur un
+  échec, hors chemin critique) ; chasseauxlivres atteint son délai sur les
+  films (« X bluray » puis « X », 2 à 3 pages chacune par Byparr).
+
 ## Pistes restantes
 
 1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms

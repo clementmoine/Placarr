@@ -60,7 +60,12 @@ type TMDBSearchResult = {
 
 type TMDBImage = { file_path: string; iso_639_1?: string | null };
 
-type TMDBAlternativeTitle = { title?: string; name?: string };
+type TMDBAlternativeTitle = {
+  title?: string;
+  name?: string;
+  iso_3166_1?: string;
+  type?: string;
+};
 type TMDBCertificationCountry = {
   iso_3166_1?: string;
   rating?: string;
@@ -76,6 +81,20 @@ type TMDBSeasonDetails = {
 // Map a TMDB image language (iso_639_1) to a display-region role so the cover
 // scorer can prefer the French artwork (France > Europe > World > …). A textless
 // image (no language) is the neutral international "wor".
+/**
+ * Titres alternatifs avec le pays où ils ont cours (`iso_3166_1`), tels que
+ * TMDB les déclare : le cœur classe les régions, la source ne fait que dire.
+ */
+export function tmdbRegionalTitles(
+  titles: TMDBAlternativeTitle[],
+): { region: string; text: string }[] {
+  return titles.flatMap((entry) => {
+    const text = (entry.title || entry.name || "").trim();
+    const region = entry.iso_3166_1?.trim().toLowerCase();
+    return text && region ? [{ region, text }] : [];
+  });
+}
+
 export function tmdbImageRole(iso?: string | null): string | undefined {
   const lang = (iso || "").toLowerCase().trim();
   if (!lang) return "wor";
@@ -298,13 +317,15 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       : null;
 
     let aliases: string[] = [];
+    let regionalTitles: { region: string; text: string }[] = [];
     try {
       const titlesRes = await httpGet<{ titles?: TMDBAlternativeTitle[] }>(
         `https://api.themoviedb.org/3/movie/${bestMatch.id}/alternative_titles?api_key=${process.env.TMDB_API_KEY}`,
       );
-      aliases = ((titlesRes.data?.titles || []) as TMDBAlternativeTitle[])
-        .map((t) => t.title || "")
-        .filter(Boolean);
+      const alternatives = (titlesRes.data?.titles ||
+        []) as TMDBAlternativeTitle[];
+      aliases = alternatives.map((t) => t.title || "").filter(Boolean);
+      regionalTitles = tmdbRegionalTitles(alternatives);
     } catch (err) {
       console.error(
         `[TMDB] Failed to fetch alternative titles for movie ID ${bestMatch.id}:`,
@@ -500,6 +521,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         ...tmdbLogos,
       ],
       aliases: catalogAliases,
+      regionalTitles: regionalTitles.length > 0 ? regionalTitles : undefined,
       externalIds: {
         imdb:
           typeof details.imdb_id === "string" && details.imdb_id.trim()
@@ -620,13 +642,17 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         : null);
 
     let aliases: string[] = [];
+    let regionalTitles: { region: string; text: string }[] = [];
     try {
       const titlesRes = await httpGet<{ results?: TMDBAlternativeTitle[] }>(
         `https://api.themoviedb.org/3/tv/${bestMatch.id}/alternative_titles?api_key=${process.env.TMDB_API_KEY}`,
       );
-      aliases = ((titlesRes.data?.results || []) as TMDBAlternativeTitle[])
+      const alternatives = (titlesRes.data?.results ||
+        []) as TMDBAlternativeTitle[];
+      aliases = alternatives
         .map((t) => t.title || t.name || "")
         .filter(Boolean);
+      regionalTitles = tmdbRegionalTitles(alternatives);
     } catch (err) {
       console.error(
         `[TMDB] Failed to fetch alternative titles for TV ID ${bestMatch.id}:`,
@@ -837,6 +863,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         ...tmdbLogos,
       ],
       aliases: catalogAliasesFromNames(displayTitle, aliases),
+      regionalTitles: regionalTitles.length > 0 ? regionalTitles : undefined,
       facts: facts.length > 0 ? facts : undefined,
     };
   }

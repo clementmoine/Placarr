@@ -14,6 +14,8 @@ vi.mock("./durableEvidence", () => ({
 
 import axios from "axios";
 
+import { resetHostLimiterForTests } from "@/lib/http/hostLimiter";
+
 import {
   fetchGeedieGallery,
   inferGeedieAttachmentRole,
@@ -30,6 +32,7 @@ import {
 const mockedGet = vi.mocked(axios.get);
 
 beforeEach(() => {
+  resetHostLimiterForTests();
   mockedGet.mockReset();
   readGeedieSearchEvidence.mockReset();
   promoteGeedieSearchEvidence.mockReset();
@@ -465,6 +468,71 @@ describe("geedie fetch", () => {
       false,
     );
     expect(promoteGeedieSearchEvidence).toHaveBeenCalled();
+  });
+
+  // 2026-12-05 : six fiches d'un même jeu ouvertes une à une derrière Byparr
+  // (5 s chacune) dépassaient le délai de la source (Colin McRae Rally 2.0).
+  it("ouvre les fiches de la galerie en parallèle, dans l'ordre de la liste", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    mockedGet.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.includes("/marketplace/") && u.includes("search=")) {
+        return {
+          status: 200,
+          data: [2, 3, 4, 5]
+            .map(
+              (n) => `
+            <img src="https://geedie.lt/storage/products/ps1-crash-${n}/640x480-cover.webp" alt="PS1 Crash Bandicoot cover" />
+            <a href="https://geedie.lt/en/ps1-crash-bandicoot-${n}" class="text-gray-700">PS1 Crash Bandicoot</a>`,
+            )
+            .join(""),
+        };
+      }
+      const n = u.match(/crash-bandicoot-(\d)/)?.[1];
+      if (!n) throw new Error(`Unexpected Geedie URL ${url}`);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      // Plus lent que la cadence du host (comme Byparr), et la dernière fiche
+      // répond la première : l'ordre reste celui de la liste.
+      await new Promise((resolve) =>
+        setTimeout(resolve, (6 - Number(n)) * 1_500),
+      );
+      inFlight -= 1;
+      return {
+        status: 200,
+        data: `
+          <script type="application/ld+json">
+          {"@type":"Product","name":"PS1 Crash Bandicoot","image":"https://imagedelivery.net/x/crash-${n}"}
+          </script>`,
+      };
+    });
+
+    vi.useFakeTimers();
+    let gallery: Awaited<ReturnType<typeof fetchGeedieGallery>> = null;
+    try {
+      const pending = fetchGeedieGallery("Crash Bandicoot", "ps1").then(
+        (value) => {
+          gallery = value;
+        },
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      await pending;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(
+      (gallery as Awaited<ReturnType<typeof fetchGeedieGallery>>)?.items.map(
+        (item) => item.productUrl,
+      ),
+    ).toEqual([
+      "https://geedie.lt/en/ps1-crash-bandicoot-2",
+      "https://geedie.lt/en/ps1-crash-bandicoot-3",
+      "https://geedie.lt/en/ps1-crash-bandicoot-4",
+      "https://geedie.lt/en/ps1-crash-bandicoot-5",
+    ]);
   });
 
   it("réutilise ProviderEvidence SearchYield sans HTTP search", async () => {

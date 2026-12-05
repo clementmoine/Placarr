@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/http/httpClient", () => ({ httpGet: vi.fn() }));
+
+import { httpGet } from "@/lib/http/httpClient";
 
 import {
+  createRawgResolver,
   filterRawgStoresForShelf,
   filterRawgTagsForShelf,
   pickRawgSearchMatch,
@@ -137,5 +142,48 @@ describe("RAWG fact sanitizers", () => {
         "Nintendo Gameboy",
       ),
     ).toEqual(["2D", "pokemon", "Game Boy"]);
+  });
+});
+
+describe("createRawgResolver — sa propre source seulement", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.mocked(httpGet).mockReset();
+  });
+
+  // 2026-12-05 : RAWG cherchait aussi la jaquette chez Cover Project (32 URL
+  // devinées puis la recherche par le solver) : 15 s dans RAWG pour un travail
+  // que la source Cover Project fait déjà de son côté.
+  it("n'interroge que l'API RAWG et garde son image comme image RAWG", async () => {
+    vi.stubEnv("RAWG_API_KEY", "test-key");
+    const game = {
+      id: 1,
+      slug: "delta-force-urban-warfare",
+      name: "Delta Force: Urban Warfare",
+      background_image: "https://media.rawg.io/media/games/delta.jpg",
+      platforms: [{ platform: { name: "PlayStation" } }],
+    };
+    vi.mocked(httpGet).mockImplementation(
+      async (url: string) =>
+        ({
+          data: url.includes("/games?") ? { results: [game] } : game,
+        }) as never,
+    );
+
+    const result = await createRawgResolver({ formatScore: () => null })(
+      "Delta Force Urban Warfare",
+      "PlayStation",
+    );
+
+    const hosts = vi
+      .mocked(httpGet)
+      .mock.calls.map(([url]) => new URL(String(url)).host);
+    expect(new Set(hosts)).toEqual(new Set(["api.rawg.io"]));
+    expect(
+      result?.attachments?.find((entry) => entry.type === "cover"),
+    ).toMatchObject({
+      url: "https://media.rawg.io/media/games/delta.jpg",
+      source: "rawg",
+    });
   });
 });

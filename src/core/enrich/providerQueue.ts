@@ -12,6 +12,7 @@ import type {
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { MediaType, ProviderInfo } from "@/types/providerRegistry";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
+import { getJobAbortSignal, runWithJobAbortSignal } from "@/lib/http/jobAbort";
 import { runWithRequestPacing } from "@/lib/http/hostLimiter";
 
 class ProviderQueue {
@@ -221,12 +222,19 @@ export async function resolveProviderWithTimeout(
   let timedOut = false;
   try {
     // Le délai borne l'attente même pour une source qui n'écoute pas le
-    // signal : elle peut finir en arrière-plan, le lot ne l'attend plus.
+    // signal : le lot ne l'attend plus, et ses requêtes (qui lisent le signal
+    // ambiant de la couche HTTP) s'arrêtent avec lui ou avec le job.
+    const jobSignal = getJobAbortSignal();
+    const ambient = jobSignal
+      ? AbortSignal.any([timeoutController.signal, jobSignal])
+      : timeoutController.signal;
     const value = await Promise.race([
-      adapter.resolve({
-        ...ctx,
-        signal: timeoutController.signal,
-      }),
+      runWithJobAbortSignal(ambient, () =>
+        adapter.resolve({
+          ...ctx,
+          signal: timeoutController.signal,
+        }),
+      ),
       abortedPromise(timeoutController.signal),
     ]);
     hit = Boolean(value);

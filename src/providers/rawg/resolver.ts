@@ -41,10 +41,6 @@ import { pickBestKnownTitleMatch } from "@/core/enrich/titles/knownTitleMatch";
 
 type RawgResolverDeps = {
   formatScore: (value: number, scale: number) => string | null;
-  fetchCoverFromCoverProject: (
-    gameName: string,
-    platform: string,
-  ) => Promise<string | null>;
 };
 
 function readAxiosStatus(error: unknown): number | undefined {
@@ -306,19 +302,8 @@ export function createRawgResolver(deps: RawgResolverDeps) {
       }
     }
 
-    const platformName = bestMatch.platforms?.[0]?.platform?.name || "";
-    let imageUrl = bestMatch.background_image ?? undefined;
-
-    const coverUrl = await deps.fetchCoverFromCoverProject(
-      bestMatch.name,
-      platformName,
-    );
-    let coverSource = "rawg";
-
-    if (coverUrl) {
-      imageUrl = coverUrl;
-      coverSource = "coverproject";
-    }
+    // La jaquette d'une autre source vient de cette source, pas d'ici.
+    const imageUrl = bestMatch.background_image ?? undefined;
 
     const facts: MetadataFact[] = [];
     if (typeof bestMatch.metacritic === "number" && bestMatch.metacritic > 0) {
@@ -522,7 +507,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
                 {
                   type: "cover" as const,
                   url: imageUrl,
-                  source: coverSource,
+                  source: "rawg",
                 },
               ]
             : []),

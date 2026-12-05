@@ -1,4 +1,4 @@
-/** Requêtes sans doublon (casse ignorée), marques déposées et fragments faibles écartés. */
+/** Requêtes sans doublon (casse et accents ignorés), marques déposées et fragments faibles écartés. */
 function metadataQueryCollector(): {
   push(value: string): void;
   queries: string[];
@@ -10,7 +10,7 @@ function metadataQueryCollector(): {
     const candidate = stripLegalMarkSymbols(collapsed) || collapsed;
     if (!candidate) return;
     if (isWeakMetadataSearchFragment(candidate)) return;
-    const key = candidate.toLowerCase();
+    const key = foldDiacritics(candidate).toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
     queries.push(candidate);
@@ -40,7 +40,17 @@ import { resolveGameMetadataPlatform } from "@/core/enrich/platform";
 import { extractBaseTitleVariant } from "@/core/enrich/titles/gameEditionVariant";
 import { metadataTitleSimilarity } from "@/core/enrich/titles/titleSimilarity";
 import { stripStatementOfResponsibility } from "@/core/enrich/titles/normalize";
+import { foldDiacritics } from "@/lib/text/fold";
 import type { MetadataResult } from "@/types/metadataProvider";
+
+/**
+ * Clé d'un nom de repli : un nom qui ne diffère d'un autre que par la casse
+ * ou ses accents (« Géant » / « Geant ») est la même recherche — un essai de
+ * plus par source, souvent un rendu navigateur de 5 à 7 s, pour rien.
+ */
+function fallbackNameKey(value: string): string {
+  return foldDiacritics(cleanSearchQuery(value)).toLowerCase();
+}
 
 export function namesFromMetadataSource(source: MetadataResult): string[] {
   const regional = (source.regionalTitles || [])
@@ -56,7 +66,7 @@ export function collectCanonicalFallbackNames(
   requestedName: string,
   sources: Array<MetadataResult | null | undefined>,
 ): string[] {
-  const requestedKey = cleanSearchQuery(requestedName).toLowerCase();
+  const requestedKey = fallbackNameKey(requestedName);
 
   return Array.from(
     new Set(
@@ -67,9 +77,7 @@ export function collectCanonicalFallbackNames(
         ),
       ]
         .filter((value): value is string => Boolean(value?.trim()))
-        .filter(
-          (value) => cleanSearchQuery(value).toLowerCase() !== requestedKey,
-        ),
+        .filter((value) => fallbackNameKey(value) !== requestedKey),
     ),
   );
 }
@@ -84,7 +92,7 @@ export function attestedNameRegions(
   const ranks = new Map<string, number>();
   for (const source of sources) {
     for (const entry of source?.regionalTitles ?? []) {
-      const key = cleanSearchQuery(entry.text ?? "").toLowerCase();
+      const key = fallbackNameKey(entry.text ?? "");
       if (!key) continue;
       const rank = regionRank(entry.region);
       ranks.set(key, Math.min(rank, ranks.get(key) ?? rank));
@@ -105,7 +113,7 @@ export function orderFallbackNamesForLocale(
     // Une notice « titre / auteur / éditeur » se cherche par son titre.
     const trimmed = stripStatementOfResponsibility(value.replace(/\s+/g, " "));
     if (!trimmed) continue;
-    const key = cleanSearchQuery(trimmed).toLowerCase();
+    const key = fallbackNameKey(trimmed);
     if (seen.has(key)) continue;
     seen.add(key);
     unique.push(trimmed);
@@ -117,7 +125,7 @@ export function orderFallbackNamesForLocale(
   // « de » d'un titre roumain ne le rend pas français.
   const preferred = preferredLanguage();
   const tier = (value: string): number => {
-    const rank = attestedRegions.get(cleanSearchQuery(value).toLowerCase());
+    const rank = attestedRegions.get(fallbackNameKey(value));
     if (rank !== undefined) return rank === 0 ? 0 : 2;
     return inferTextLanguage(value) === preferred ? 1 : 2;
   };
@@ -155,10 +163,12 @@ export function buildGameMetadataFallbackNames(
     barcodeAlternateNames,
   );
 
-  const seen = new Set<string>();
+  // Le nom demandé est cherché de toute façon : pas une seconde fois sous la
+  // graphie d'une annonce (« SUPER PICSOU GEANT 179 »).
+  const seen = new Set<string>([fallbackNameKey(requestedName)]);
   const ordered: string[] = [];
   for (const name of [...canonical, ...barcode]) {
-    const key = cleanSearchQuery(name).toLowerCase();
+    const key = fallbackNameKey(name);
     if (seen.has(key)) continue;
     seen.add(key);
     ordered.push(name);

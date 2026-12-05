@@ -786,6 +786,21 @@ describe("looksLikeImageBuffer", () => {
 });
 
 describe("selectAttachmentsForLocalization", () => {
+  // 2026-12-05 : les extraits MP3 d'un album (pièces jointes audio)
+  // partaient au téléchargement d'images à chaque passe : téléchargés en
+  // entier, rejetés comme non-images, puis retentés au job suivant.
+  it("ne télécharge que des images, jamais les extraits audio", () => {
+    const selected = selectAttachmentsForLocalization([
+      { type: "cover", url: "https://cdn.example/album.jpg" },
+      { type: "audio", url: "https://cdn.example/track-1.mp3" },
+      { type: "audio", url: "https://cdn.example/track-2.mp3" },
+    ]);
+
+    expect(selected.map((attachment) => attachment.url)).toEqual([
+      "https://cdn.example/album.jpg",
+    ]);
+  });
+
   it("prefers covers over screenshot grids and caps the download set", () => {
     const attachments = [
       ...Array.from({ length: 20 }, (_, i) => ({

@@ -66,6 +66,36 @@ describe("parseChasseSearchResultsPayload", () => {
 });
 
 describe("orderChasseSearchHits", () => {
+  // 2026-12-05 : prix de « Therapie Taxi - Rupture 2 Merde » (EAN connu) :
+  // la recherche par nom ouvrait toutes les fiches de la liste par Byparr
+  // (compilations NRJ, M6 Hits…) alors que chaque URL porte un autre EAN.
+  it("n'ouvre pas une fiche dont l'URL porte un autre EAN que l'objet", () => {
+    const ordered = orderChasseSearchHits(
+      [
+        {
+          name: "Rupture 2 Merde",
+          productUrl:
+            "https://www.chasse-aux-livres.fr/prix/B0BD5X2XX5/rupture-2-merde-therapie-taxi-3596974251465",
+        },
+        {
+          name: "M6 Hits 2019",
+          productUrl:
+            "https://www.chasse-aux-livres.fr/prix/B07JHJTQ26/m6-hits-2019-zazie-0600753859834",
+        },
+        {
+          name: "Rupture 2 Merde",
+          productUrl:
+            "https://www.chasse-aux-livres.fr/prix/B07ABCDEF1/rupture-2-merde-therapie-taxi",
+        },
+      ],
+      { anchoredBarcode: "3596973920324" },
+    );
+
+    expect(ordered.map((hit) => hit.productUrl)).toEqual([
+      "https://www.chasse-aux-livres.fr/prix/B07ABCDEF1/rupture-2-merde-therapie-taxi",
+    ]);
+  });
+
   it("soft-filters listing titles with validateProduct before any fiche GET", () => {
     const ordered = orderChasseSearchHits(
       [

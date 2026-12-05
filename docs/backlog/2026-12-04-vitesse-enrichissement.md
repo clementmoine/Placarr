@@ -238,6 +238,14 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
   feuilletait alors 2 à 3 pages vides par requête jusqu'au délai. Lecture
   par `solverJsonBody` (canal commun) : Corpse Bride trouve « Les Noces
   funèbres » (Blu-ray Warner) au lieu de rien.
+- **Extraits audio téléchargés comme des images** : les pistes MP3 d'un
+  album (Deezer) partaient au téléchargement local des images à chaque
+  passe, rapatriées en entier puis rejetées (~35 requêtes par job, jetons
+  expirés compris). Seules les images sont localisées.
+- **Prix chasseauxlivres** : avec un EAN connu, la recherche par nom
+  ouvrait toutes les fiches de la liste (compilations, autres éditions)
+  jusqu'au délai du job (60 s). Une fiche dont l'URL porte un autre EAN est
+  écartée avant d'être ouverte : Therapie Taxi 60 → 30 s.
 - Reste : Cover Project devine 32 URL de CDN à la suite (~7 s sur un
   échec, hors chemin critique) ; un rendu Byparr coûte 5–7 s quand le
   solver est chargé, et chasseauxlivres en enchaîne 3 par nom (recherche,

@@ -4,7 +4,10 @@ import { httpGet } from "@/lib/http/httpClient";
 import { solverJsonBody } from "@/lib/http/solverBody";
 import { decodeHtmlEntities } from "@/lib/text/html";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
-import { retailerProductBarcodeConfirmed } from "@/core/commerce/retailer/productUrl";
+import {
+  retailerProductBarcodeConfirmed,
+  retailerProductUrlBarcodeConflicts,
+} from "@/core/commerce/retailer/productUrl";
 import {
   flareSolverrDestroySession,
   flareSolverrRequestGet,
@@ -603,6 +606,16 @@ export function orderChasseSearchHits(
     const confirmed: ChasseSearchHit[] = [];
     const rest: ChasseSearchHit[] = [];
     for (const hit of list) {
+      // Une fiche dont l'URL porte un autre EAN est une autre édition : on
+      // ne la paie pas d'un rendu par le solver pour la rejeter ensuite.
+      if (
+        retailerProductUrlBarcodeConflicts(
+          hit.productUrl,
+          options.anchoredBarcode,
+        )
+      ) {
+        continue;
+      }
       if (
         retailerProductBarcodeConfirmed(
           hit.productUrl,
@@ -615,7 +628,7 @@ export function orderChasseSearchHits(
         rest.push(hit);
       }
     }
-    if (confirmed.length > 0) return [...confirmed, ...rest];
+    return [...confirmed, ...rest];
   }
 
   return list;

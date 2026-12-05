@@ -94,8 +94,11 @@ export function selectAttachmentsForLocalization(
   attachments: MetadataAttachment[],
   limit = MAX_ATTACHMENTS_TO_LOCALIZE,
 ): MetadataAttachment[] {
-  const remote = attachments.filter((attachment) =>
-    /^https?:\/\//i.test(attachment.url),
+  // Le téléchargement local ne sert que les images : un extrait audio y
+  // serait rapatrié en entier pour être rejeté, à chaque passe.
+  const remote = attachments.filter(
+    (attachment) =>
+      attachment.type !== "audio" && /^https?:\/\//i.test(attachment.url),
   );
   if (remote.length <= limit) return remote;
   return [...remote]

@@ -60,15 +60,24 @@ describe("chasseauxlivres durableEvidence", () => {
     });
   });
 
-  it("skips search promote for fiche URLs or empty hits", async () => {
+  it("skips search promote for fiche URLs", async () => {
     await promoteChasseSearchEvidence(
       "https://www.chasse-aux-livres.fr/prix/BBB/black-stories",
       [{ name: "Black Stories", productUrl: "https://example/x" }],
     );
+    expect(putProviderEvidence).not.toHaveBeenCalled();
+  });
+
+  // 2026-12-05 : une recherche à laquelle le site a répondu « rien » est
+  // retenue (même durée de vie), pour que les passes suivantes d'une fiche
+  // ne la relancent pas par le solver.
+  it("retient une recherche vide", async () => {
     await promoteChasseSearchEvidence(
       "https://www.chasse-aux-livres.fr/search?query=Black&catalog=fr",
       [],
     );
-    expect(putProviderEvidence).not.toHaveBeenCalled();
+    expect(putProviderEvidence).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "search", yieldJson: [] }),
+    );
   });
 });

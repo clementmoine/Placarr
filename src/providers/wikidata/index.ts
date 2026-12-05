@@ -21,6 +21,9 @@ export const wikidataModule = defineProvider({
     supplyMode: "api_live",
     canonical: true,
     websiteUrl: "https://www.wikidata.org/",
+    // Images Commons servies par `Special:FilePath` (redirige vers
+    // upload.wikimedia.org).
+    coverUrlHost: "commons.wikimedia.org",
     notes: "Descriptions FR via Wikipedia/Wikidata (jeux de société).",
   },
   evidence: {

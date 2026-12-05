@@ -86,6 +86,7 @@ export const REGISTRY_COVER_IMAGE_EXACT_HOSTS = [
   "cdn.rebrickable.com",
   "cdn.vivlio.com",
   "cdn1.booknode.com",
+  "commons.wikimedia.org",
   "coverartarchive.org",
   "covers.openlibrary.org",
   "d2e6ccujb3mkqf.cloudfront.net",

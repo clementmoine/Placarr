@@ -249,9 +249,13 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
   ligne n'est ouverte que si son libellé ressemble au nom demandé ou à la
   requête (`retailerListingHitWorthOpening`, comme les boutiques de jeux de
   société) : prix de Corpse Bride 25 → 13 s, de VSO 23 → 11 s.
-- Reste aussi : chasseauxlivres relance la même recherche par code-barres
-  à chaque passe d'une fiche (3 fois pour VSO, ~11 s de Byparr chacune) ;
-  une recherche vide n'est pas retenue entre les passes.
+- **Recherches vides retenues** : chasseauxlivres relançait la même
+  recherche à chaque passe d'une fiche (3 fois pour VSO, ~11 s de Byparr
+  chacune), une réponse « rien » n'étant jamais enregistrée. Une recherche
+  à laquelle le site répond `c = 0` dès la première page est retenue comme
+  liste vide (preuve de recherche, 30 min) ; une page sans réponse ne l'est
+  pas. Une preuve fraîche, vide ou non, fait foi, y compris pour la
+  recherche par code-barres : fiche de VSO 33 → 23 s.
 - Reste : Cover Project devine 32 URL de CDN à la suite (~7 s sur un
   échec, hors chemin critique) ; un rendu Byparr coûte 5–7 s quand le
   solver est chargé, et chasseauxlivres en enchaîne 3 par nom (recherche,

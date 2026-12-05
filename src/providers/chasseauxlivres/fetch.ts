@@ -765,6 +765,7 @@ async function resolveChasseSearchProductPage(
   let ownedFlareSession = false;
   const maxPages = chasseSearchMaxPages(options.anchoredBarcode);
   const accumulatedHits: ChasseSearchHit[] = [];
+  let answeredEmpty = false;
 
   try {
     for (let page = 1; page <= maxPages; page += 1) {
@@ -788,7 +789,12 @@ async function resolveChasseSearchProductPage(
         }
       }
 
-      if (!data || (data.c ?? 0) < 1) break;
+      if (!data || (data.c ?? 0) < 1) {
+        // Le site a répondu « rien » dès la première page : à retenir. Une
+        // page sans réponse (panne, défi) ne dit rien et n'est pas retenue.
+        answeredEmpty = Boolean(data) && page === 1;
+        break;
+      }
 
       if (typeof data.redir === "string" && data.redir.trim()) {
         const redirUrl = absoluteUrlFromBase(
@@ -839,7 +845,7 @@ async function resolveChasseSearchProductPage(
       }
     }
 
-    if (accumulatedHits.length > 0) {
+    if (accumulatedHits.length > 0 || answeredEmpty) {
       await promoteChasseSearchEvidence(searchUrl, accumulatedHits);
     }
   } finally {
@@ -859,13 +865,14 @@ async function collectChasseSearchPayloads(
     maxPages?: number;
     signal?: AbortSignal;
   } = {},
-): Promise<ChasseSearchPayload[]> {
+): Promise<{ payloads: ChasseSearchPayload[]; answeredEmpty: boolean }> {
   const context = extractChasseSearchContext(html);
-  if (!context) return [];
+  if (!context) return { payloads: [], answeredEmpty: false };
 
   let flareSession = options.flareSession;
   let ownedFlareSession = false;
   const payloads: ChasseSearchPayload[] = [];
+  let answeredEmpty = false;
   const maxPages = options.maxPages ?? CHASSE_SEARCH_MAX_PAGES;
 
   try {
@@ -890,7 +897,11 @@ async function collectChasseSearchPayloads(
         }
       }
 
-      if (!data || (data.c ?? 0) < 1) break;
+      if (!data || (data.c ?? 0) < 1) {
+        // « Rien » dès la première page, de la bouche du site : à retenir.
+        answeredEmpty = Boolean(data) && page === 1;
+        break;
+      }
       payloads.push(data);
       if (typeof data.redir === "string" && data.redir.trim()) break;
     }
@@ -900,7 +911,7 @@ async function collectChasseSearchPayloads(
     }
   }
 
-  return payloads;
+  return { payloads, answeredEmpty };
 }
 
 async function fetchProductPage(
@@ -943,16 +954,17 @@ async function resolveChasseAuxLivresProductPage(
   }
 
   const searchUrl = buildSearchUrl(query, catalog);
+  // Une recherche récente (même vide) fait foi : la relancer redonnerait
+  // les mêmes lignes, au prix de deux rendus par le solver.
   const fromEvidence = await readChasseSearchEvidence(searchUrl);
-  if (fromEvidence?.length) {
+  if (fromEvidence) {
     console.info(`[ChasseAuxLivres] Search evidence hit for ${searchUrl}`);
-    const fromHits = await resolveProductFromChasseSearchHits(fromEvidence, {
+    return resolveProductFromChasseSearchHits(fromEvidence, {
       validateProduct,
       anchoredBarcode: anchoredBarcode || undefined,
       ...listingReference,
       signal,
     });
-    if (fromHits) return fromHits;
   }
 
   const initialPage = await fetchChassePageHtml(searchUrl, signal);
@@ -1040,6 +1052,9 @@ export async function fetchFromChasseAuxLivres(
   opts: { withPrices?: boolean } = {},
 ): Promise<ChasseAuxLivresProduct[]> {
   const searchUrl = buildSearchUrl(barcode, catalog);
+  // Une recherche récente restée vide ne se redemande pas au solver.
+  const known = await readChasseSearchEvidence(searchUrl);
+  if (known && known.length === 0) return [];
   let flareSession: string | undefined;
   try {
     const initialPage = await fetchChassePageHtml(searchUrl);
@@ -1095,10 +1110,12 @@ export async function fetchFromChasseAuxLivres(
       return [];
     }
 
-    const searchPayloads = await collectChasseSearchPayloads(searchUrl, html, {
-      flareSession: initialPage.flareSession,
-      maxPages: CHASSE_SEARCH_MAX_PAGES,
-    });
+    const { payloads: searchPayloads, answeredEmpty } =
+      await collectChasseSearchPayloads(searchUrl, html, {
+        flareSession: initialPage.flareSession,
+        maxPages: CHASSE_SEARCH_MAX_PAGES,
+      });
+    if (answeredEmpty) await promoteChasseSearchEvidence(searchUrl, []);
 
     for (const data of searchPayloads) {
       if (typeof data.redir === "string" && data.redir.trim()) {

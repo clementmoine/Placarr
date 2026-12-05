@@ -368,6 +368,73 @@ describe("parseChasseAuxLivresProductPage", () => {
     );
   });
 
+  // 2026-12-05 : la fiche de VSO relançait la même recherche par code-barres
+  // à chaque passe (recherche + résultats par Byparr, ~11 s), faute d'avoir
+  // retenu qu'elle ne donnait rien.
+  it("retient une recherche sans résultat, puis ne la relance pas", async () => {
+    // Chemin réel : page de recherche sans hash en direct, puis session du
+    // solver qui répond « rien » (c = 0).
+    mockedGet.mockResolvedValueOnce({
+      data: "<html><body>anti-bot shell without hash</body></html>",
+      request: {
+        res: {
+          responseUrl:
+            "https://www.chasse-aux-livres.fr/search?query=602508779220&catalog=music",
+        },
+      },
+    });
+    mockedFlare
+      .mockResolvedValueOnce(
+        '<html><body><div id="hash-cont" data-hash="hash-vide" data-duih=""></div></body></html>',
+      )
+      .mockResolvedValueOnce('{"c":0,"d":""}');
+
+    const first = await fetchChasseAuxLivresMetadataProduct(
+      "602508779220",
+      "music",
+      { anchoredItemBarcode: "602508779220", withPrices: false },
+    );
+    expect(first).toBeNull();
+    expect(promoteChasseSearchEvidence).toHaveBeenCalledWith(
+      expect.stringContaining("query=602508779220"),
+      [],
+    );
+
+    mockedGet.mockReset();
+    mockedFlare.mockReset();
+    readChasseSearchEvidence.mockResolvedValueOnce([]);
+
+    const second = await fetchChasseAuxLivresMetadataProduct(
+      "602508779220",
+      "music",
+      { anchoredItemBarcode: "602508779220", withPrices: false },
+    );
+    expect(second).toBeNull();
+    expect(mockedGet).not.toHaveBeenCalled();
+    expect(mockedFlare).not.toHaveBeenCalled();
+  });
+
+  it("ne retient rien quand la page de résultats n'a pas répondu", async () => {
+    mockedGet.mockImplementation(async (url: string) => {
+      if (url.includes("/search?")) {
+        return {
+          data: '<html><body data-hash="hash-ko"></body></html>',
+          request: { res: { responseUrl: url } },
+        };
+      }
+      if (url.includes("/rest/search-results")) {
+        return { status: 503, data: "Service Unavailable" };
+      }
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    await fetchChasseAuxLivresMetadataProduct("602508779220", "music", {
+      anchoredItemBarcode: "602508779220",
+      withPrices: false,
+    });
+    expect(promoteChasseSearchEvidence).not.toHaveBeenCalled();
+  });
+
   it("réutilise ProviderEvidence SearchYield sans search/REST", async () => {
     readChasseSearchEvidence.mockResolvedValueOnce([
       {
@@ -598,6 +665,41 @@ describe("fetchFromChasseAuxLivres", () => {
 
     expect(product?.sku).toBe("B001K9E2SQ");
     expect(mockedFlare).toHaveBeenCalled();
+  });
+
+  // 2026-12-05 : la recherche par code-barres de la fiche de VSO repassait
+  // par le solver après que la même recherche eut déjà répondu « rien ».
+  it("ne relance pas une recherche par code-barres déjà vide", async () => {
+    readChasseSearchEvidence.mockResolvedValueOnce([]);
+
+    const products = await fetchFromChasseAuxLivres("602508779220", "music");
+
+    expect(products).toEqual([]);
+    expect(mockedGet).not.toHaveBeenCalled();
+    expect(mockedFlare).not.toHaveBeenCalled();
+  });
+
+  it("retient une recherche par code-barres à laquelle le site répond « rien »", async () => {
+    mockedGet.mockResolvedValueOnce({
+      data: "<html><title>Connexion - Chasse aux livres</title></html>",
+      request: {
+        res: {
+          responseUrl: "https://www.chasse-aux-livres.fr/login?protect=true",
+        },
+      },
+    });
+    mockedFlare
+      .mockResolvedValueOnce(
+        '<html><body><div id="hash-cont" data-hash="flare-hash" data-duih=""></div></body></html>',
+      )
+      .mockResolvedValueOnce('{"c":0,"d":""}');
+
+    await fetchFromChasseAuxLivres("602508779220", "music");
+
+    expect(promoteChasseSearchEvidence).toHaveBeenCalledWith(
+      "https://www.chasse-aux-livres.fr/search?query=602508779220&catalog=music",
+      [],
+    );
   });
 
   it("utilise FlareSolverr quand la recherche directe renvoie une page login", async () => {

@@ -41,11 +41,14 @@ const searchEvidence = defineSearchEvidence({
 /** Fresh SearchYield hits for a `/search?query=&catalog=` URL, or null. */
 export const readChasseSearchEvidence = searchEvidence.read;
 
-/** Persist typed search hits so worker can skip repeating search + REST pages. */
+/**
+ * Persist typed search hits so worker can skip repeating search + REST pages.
+ * Une liste vide est retenue aussi : le site a répondu qu'il n'avait rien, et
+ * les passes suivantes d'une fiche n'ont pas à le lui redemander.
+ */
 export async function promoteChasseSearchEvidence(
   searchUrl: string,
   hits: ChasseSearchEvidenceHit[],
 ): Promise<void> {
-  if (hits.length === 0) return;
   await searchEvidence.promote(searchUrl, hits);
 }

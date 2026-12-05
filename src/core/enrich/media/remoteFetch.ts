@@ -52,6 +52,11 @@ async function tryFetchUrl(
     validateStatus: () => true,
   });
 
+  // 429 / 5xx : le serveur peut répondre autrement dans une seconde — on
+  // laisse l'appelant rejouer. Toute autre réponse est définitive.
+  if (response.status === 429 || response.status >= 500) {
+    throw new Error(`Image temporairement indisponible (${response.status})`);
+  }
   if (response.status !== 200) return null;
 
   const buffer = Buffer.from(response.data);
@@ -98,13 +103,11 @@ async function fetchBestFromCandidates(
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const fetched = await fetchOne(candidate);
-        if (!fetched) {
-          if (attempt < 2) await sleep(400 + attempt * 600);
-          continue;
+        // Réponse franche (403, 404, page HTML) : la redemander ne la change
+        // pas — un CDN qui refuse coûtait trois essais et 1,4 s par adresse.
+        if (fetched) {
+          best = pickBetterFetch(best, await rankFetchedImageAsync(fetched));
         }
-
-        const ranked = await rankFetchedImageAsync(fetched);
-        best = pickBetterFetch(best, ranked);
         break;
       } catch {
         if (attempt < 2) await sleep(400 + attempt * 600);

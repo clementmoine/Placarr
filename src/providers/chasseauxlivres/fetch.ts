@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 
 import { httpGet } from "@/lib/http/httpClient";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { solverJsonBody } from "@/lib/http/solverBody";
+import { decodeHtmlEntities } from "@/lib/text/html";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { retailerProductBarcodeConfirmed } from "@/core/commerce/retailer/productUrl";
 import {
@@ -112,28 +113,19 @@ function buildChasseSearchResultsUrl(
   return `https://www.chasse-aux-livres.fr/rest/search-results?${params.toString()}`;
 }
 
-function parseChasseSearchResultsPayload(
+/**
+ * JSON de la page de résultats, brut ou tel que le navigateur du solver
+ * l'affiche (vue texte, entités échappées).
+ */
+export function parseChasseSearchResultsPayload(
   raw: unknown,
 ): ChasseSearchPayload | null {
   if (raw && typeof raw === "object") return raw as ChasseSearchPayload;
   if (typeof raw !== "string") return null;
-
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("{")) {
-    try {
-      return JSON.parse(trimmed) as ChasseSearchPayload;
-    } catch {
-      return null;
-    }
-  }
-
-  const jsonMatch = raw.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) return null;
-  try {
-    return JSON.parse(jsonMatch[0]) as ChasseSearchPayload;
-  } catch {
-    return null;
-  }
+  const parsed = solverJsonBody(raw);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as ChasseSearchPayload)
+    : null;
 }
 
 async function createChasseFlareSession(
@@ -281,7 +273,7 @@ function parseRedirProduct(redir: string): ChasseAuxLivresProduct | null {
   const slug = parts[parts.length - 1];
   if (!slug) return null;
 
-  const title = decodeHTMLEntities(
+  const title = decodeHtmlEntities(
     slug
       .split("-")
       .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -341,7 +333,7 @@ function extractChasseDataThumbsGallery(html: string): string[] {
   if (!match?.[1]) return [];
 
   try {
-    const parsed = JSON.parse(decodeHTMLEntities(match[1])) as Array<{
+    const parsed = JSON.parse(decodeHtmlEntities(match[1])) as Array<{
       thumb?: string;
       full?: string;
     }>;

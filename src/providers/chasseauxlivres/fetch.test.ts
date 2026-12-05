@@ -1,4 +1,6 @@
 import axios from "axios";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const readChasseSearchEvidence = vi.fn();
@@ -24,6 +26,8 @@ import {
   fetchFromChasseAuxLivres,
   orderChasseSearchHits,
   parseChasseAuxLivresProductPage,
+  parseChasseSearchHitsFromPayload,
+  parseChasseSearchResultsPayload,
 } from "./fetch";
 
 import {
@@ -34,6 +38,32 @@ import {
 const mockedGet = vi.mocked(axios.get);
 const mockedFlare = vi.mocked(flareSolverrRequestGet);
 const mockedFlareDestroy = vi.mocked(flareSolverrDestroySession);
+
+describe("parseChasseSearchResultsPayload", () => {
+  // 2026-12-05 : page de résultats rendue par Byparr pour « Les Noces
+  // funèbres » (catalogue dvd), réduite à sa ligne du film. Le navigateur du
+  // solver affiche le JSON dans un <pre>, entités échappées : lu sans les
+  // décoder, le HTML de la liste restait échappé et aucune ligne n'était lue.
+  it("lit les lignes d'une page de résultats affichée par le navigateur du solver", () => {
+    const body = readFileSync(
+      join(__dirname, "fixtures/search-results-byparr.html"),
+      "utf8",
+    );
+
+    const hits = parseChasseSearchHitsFromPayload(
+      parseChasseSearchResultsPayload(body),
+    );
+
+    expect(hits).toEqual([
+      expect.objectContaining({
+        name: "Les Noces funèbres",
+        productUrl: expect.stringContaining(
+          "/prix/B000EHQSOG/les-noces-funebres-mike-johnson-7321950593514",
+        ),
+      }),
+    ]);
+  });
+});
 
 describe("orderChasseSearchHits", () => {
   it("soft-filters listing titles with validateProduct before any fiche GET", () => {

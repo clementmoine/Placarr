@@ -231,9 +231,17 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
 - **RAWG** cherchait aussi la jaquette chez Cover Project (32 URL de CDN
   devinées puis la recherche par Byparr, ~15 s) : travail que la source
   Cover Project fait déjà. RAWG ne parle plus qu'à son API.
+- **chasseauxlivres ne lisait aucun résultat par Byparr** : la page
+  `rest/search-results` arrive dans la vue texte du navigateur du solver
+  (`<pre>`, entités échappées) ; le parseur local prenait le JSON sans
+  décoder, la liste HTML restait échappée et aucune ligne n'était lue. Il
+  feuilletait alors 2 à 3 pages vides par requête jusqu'au délai. Lecture
+  par `solverJsonBody` (canal commun) : Corpse Bride trouve « Les Noces
+  funèbres » (Blu-ray Warner) au lieu de rien.
 - Reste : Cover Project devine 32 URL de CDN à la suite (~7 s sur un
-  échec, hors chemin critique) ; chasseauxlivres atteint son délai sur les
-  films (« X bluray » puis « X », 2 à 3 pages chacune par Byparr).
+  échec, hors chemin critique) ; un rendu Byparr coûte 5–7 s quand le
+  solver est chargé, et chasseauxlivres en enchaîne 3 par nom (recherche,
+  résultats, fiche).
 
 ## Pistes restantes
 

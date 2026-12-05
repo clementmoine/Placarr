@@ -1,6 +1,3 @@
-import { httpGet } from "@/lib/http/httpClient";
-import { decode as decodeHTMLEntities } from "html-entities";
-
 import {
   hasUnrequestedVariantMarker,
   isMetadataTitleAligned,
@@ -8,11 +5,8 @@ import {
 } from "@/core/enrich/titleMatching";
 import { volumeNumberFromTitle } from "@/core/enrich/titles/volumeNumber";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
-import {
-  fetchGetWithFlareFallback,
-  scrapeAccessBlocked,
-} from "@/lib/http/scrapeFetch";
-import { isAbortError, throwIfAborted } from "@/lib/http/abort";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import { throwIfAborted } from "@/lib/http/abort";
 import {
   collectMarkdownMappingSignals,
   mergeMappingSignalSets,
@@ -33,7 +27,10 @@ import {
   schemaNumber as parseNumber,
   schemaTypes,
 } from "@/providers/shared/jsonLdHtml";
-import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
+import {
+  cleanHtmlParagraphs as cleanText,
+  decodeHtmlEntities,
+} from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
@@ -100,7 +97,6 @@ export function pickBestBooknodeSearchCandidate(
 }
 
 const BOOKNODE_BASE_URL = "https://booknode.com";
-const BOOKNODE_READER_URL_PREFIX = "https://r.jina.ai/http://r.jina.ai/http://";
 const BOOKNODE_HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
   Accept:
@@ -130,7 +126,7 @@ async function loadBooknodeSearchCandidates(
 }
 
 function cleanMarkdownText(value?: string | null): string | undefined {
-  const text = decodeHTMLEntities(String(value || ""))
+  const text = decodeHtmlEntities(String(value || ""))
     .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[*_`]+/g, "")
@@ -360,7 +356,10 @@ function isBooknodeCoverAssetUrl(url: string): boolean {
   );
 }
 
-export function parseBooknodeCoverUrls(content: string): string[] {
+export function parseBooknodeCoverUrls(raw: string): string[] {
+  // La page rendue porte aussi ses jaquettes dans du JSON encodé en attribut
+  // (`&quot;…jpg&quot;`) : décodé d'abord, l'entité ne colle plus à l'URL.
+  const content = decodeHtmlEntities(raw);
   const urls: string[] = [];
   const seenUrls = new Set<string>();
   const seenMediaKeys = new Set<string>();
@@ -560,80 +559,23 @@ export function parseBooknodeSearchCandidates(
   return candidates;
 }
 
-async function fetchWithReader(
-  url: string,
-  signal?: AbortSignal,
-): Promise<string | null> {
-  try {
-    const response = await httpGet(`${BOOKNODE_READER_URL_PREFIX}${url}`, {
-      responseType: "text",
-      transformResponse: [(data) => data],
-      timeout: 12_000,
-      validateStatus: () => true,
-      challengeFallback: false,
-      signal,
-    });
-    const markdown = String(response.data || "");
-    if (response.status < 400 && markdown.includes("URL Source:")) {
-      return markdown;
-    }
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    return null;
-  }
-  return null;
-}
-
+/**
+ * Page Booknode : direct, puis le solveur anti-bot partagé (Cloudflare bloque
+ * le direct). Le lecteur tiers r.jina.ai a été retiré le 2026-12-05 : il ne
+ * rendait plus que la page de blocage, acceptée comme une page, ce qui
+ * empêchait le repli Byparr.
+ */
 async function fetchBooknodePage(
   url: string,
   signal?: AbortSignal,
 ): Promise<string | null> {
-  try {
-    const response = await httpGet(url, {
-      headers: BOOKNODE_HEADERS,
-      responseType: "text",
-      transformResponse: [(data) => data],
-      timeout: 6000,
-      validateStatus: () => true,
-      challengeFallback: false,
-      signal,
-    });
-    const html = String(response.data || "");
-    if (
-      response.status < 400 &&
-      !isCloudflareBlock(html) &&
-      !scrapeAccessBlocked(response.status, html)
-    ) {
-      return html;
-    }
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    // Fall through to reader/FlareSolverr when direct access fails.
-  }
-  const readerHtml = await fetchWithReader(url, signal);
-  if (readerHtml) return readerHtml;
-  try {
-    const response = await fetchGetWithFlareFallback(url, {
-      skipDirect: true,
-      headers: BOOKNODE_HEADERS,
-      responseType: "text",
-      transformResponse: [(data) => data],
-      timeout: 6000,
-      validateStatus: () => true,
-      signal,
-    });
-    const html = String(response.data || "");
-    if (
-      response.status < 400 &&
-      !isCloudflareBlock(html) &&
-      !scrapeAccessBlocked(response.status, html)
-    ) {
-      return html;
-    }
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-  }
-  return null;
+  const html = await fetchHtmlPage(url, {
+    headers: BOOKNODE_HEADERS,
+    timeoutMs: 6000,
+    flare: true,
+    signal,
+  });
+  return html && !isCloudflareBlock(html) ? html : null;
 }
 
 async function enrichBooknodeWithCovers(
@@ -685,8 +627,10 @@ export async function fetchBooknodeMetadata(
     const candidates = await loadBooknodeSearchCandidates(searchUrl, signal);
     if (candidates.length === 0) continue;
 
+    // Le site a répondu : les autres graphies du numéro (« n 179 »,
+    // « n179 ») ramènent la même liste, ou moins (mesuré le 2026-12-05).
     const best = pickBestBooknodeSearchCandidate(candidates, trimmedQuery);
-    if (!best) continue;
+    if (!best) return null;
 
     for (const url of booknodePageUrlAlternates(best.url)) {
       const html = await fetchBooknodePage(url, signal);
@@ -702,6 +646,7 @@ export async function fetchBooknodeMetadata(
         return enrichBooknodeWithCovers(product, signal);
       }
     }
+    return null;
   }
 
   return null;

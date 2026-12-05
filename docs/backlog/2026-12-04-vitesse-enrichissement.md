@@ -268,6 +268,30 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
   (pays du drapeau). La citation devient la page du jeu. Colin McRae Rally
   2.0 trouve ainsi sa jaquette EU (17 s, deux rendus) ; Delta Force n'a que
   des « Custom Cover » sur le site : vide honnête.
+- **Livres sans code-barres** (Super Picsou Géant 179, 2026-12-05) : 119
+  des 163 rafraîchissements de prix de livres touchaient le plafond de
+  60 s ; fiche 76 → 27 s.
+  - `httpPost` ne passait pas par le circuit du host : Babelio, injoignable
+    (connexion jamais établie), alternait GET et POST et relançait 7 fois
+    5 s par fiche. Les POST comptent et sont coupés avec les GET.
+  - izneo relisait les tomes des 4 mêmes séries pour chaque nom de l'objet
+    (16 lectures) : une fois par résolution.
+  - booknode passait par le lecteur r.jina.ai, qui ne rend plus que la page
+    de blocage Cloudflare — acceptée comme une page, elle empêchait le
+    repli Byparr, qui, lui, passe. Lecteur retiré, page via `fetchHtmlPage`
+    (`flare`). Les graphies du numéro (« n 179 », « n179 ») ramènent la
+    même liste ou moins : la recherche s'arrête dès que le site répond.
+  - `fetchRemoteImageBuffer` rejouait 3 fois, avec 0,4–1 s de pause, une
+    image refusée franchement (403) : le CDN booknode refuse tout accès
+    hors navigateur, 129 requêtes et ~1 min de pauses par fiche. Seuls 429
+    et 5xx sont rejoués. Les URL lues dans le JSON encodé de la page
+    gardaient `&quot;` : page décodée avant lecture.
+  - Essayé sans succès : réutiliser le `cf_clearance` de Byparr en direct
+    (toujours 403, empreinte TLS), et une session Byparr (rendus 6,9–7,8 s
+    contre 5,8–8,9 s sans).
+  - À revoir : `booknode/coverUrl.ts` suppose des vignettes `.webp`, le CDN
+    sert désormais des `.jpg` (`mod11/…-121-198.jpg`) ; seules les cibles
+    `/full/` servent au téléchargement Byparr, qui les trouve.
 - Reste : un rendu Byparr coûte 5–7 s quand le solver est chargé ;
   chasseauxlivres en enchaîne 3 par nom (recherche, résultats, fiche) et
   Cover Project 2 quand le CDN ne devine pas.

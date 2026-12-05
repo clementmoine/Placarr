@@ -8,6 +8,7 @@ import {
   retailerProductBarcodeConfirmed,
   retailerProductUrlBarcodeConflicts,
 } from "@/core/commerce/retailer/productUrl";
+import { retailerListingHitWorthOpening } from "@/core/commerce/retailer/metadataLookup";
 import {
   flareSolverrDestroySession,
   flareSolverrRequestGet,
@@ -56,8 +57,13 @@ type ChasseProductValidator = (product: ChasseAuxLivresProduct) => boolean;
 type ChasseResolveOptions = {
   validateProduct?: ChasseProductValidator;
   anchoredItemBarcode?: string | null;
+  /** Nom de l'objet : sans code-barres, une ligne de liste doit lui ressembler. */
+  requestedName?: string;
   signal?: AbortSignal;
 };
+
+/** Ce qu'une ligne de liste doit rappeler pour mériter l'ouverture de sa fiche. */
+type ChasseListingReference = { requestedName?: string; searchQuery?: string };
 
 function chasseCatalogBarcodeConfirmed(
   product: ChasseAuxLivresProduct,
@@ -586,7 +592,7 @@ export function orderChasseSearchHits(
   options: {
     anchoredBarcode?: string;
     validateProduct?: ChasseProductValidator;
-  } = {},
+  } & ChasseListingReference = {},
 ): ChasseSearchHit[] {
   let list = hits.filter((hit) => hit.productUrl);
   if (list.length === 0) return [];
@@ -600,6 +606,20 @@ export function orderChasseSearchHits(
       }),
     );
     if (softPass.length > 0) list = softPass;
+  }
+
+  // Sans code-barres, chaque fiche ouverte coûte un rendu par le solver : une
+  // ligne dont le libellé ne ressemble ni au nom demandé ni à la requête
+  // n'est pas ouverte (filtre partagé des boutiques).
+  const reference = options.requestedName || options.searchQuery;
+  if (!options.anchoredBarcode && reference) {
+    list = list.filter((hit) =>
+      retailerListingHitWorthOpening({
+        requestedName: reference,
+        searchQuery: options.searchQuery,
+        listingLabel: hit.name,
+      }),
+    );
   }
 
   if (options.anchoredBarcode) {
@@ -645,7 +665,7 @@ async function resolveProductFromChasseSearchHits(
     anchoredBarcode?: string;
     flareSession?: string;
     signal?: AbortSignal;
-  },
+  } & ChasseListingReference,
 ): Promise<{
   url: string;
   html: string;
@@ -654,6 +674,8 @@ async function resolveProductFromChasseSearchHits(
   const candidateHits = orderChasseSearchHits(hits, {
     validateProduct: options.validateProduct,
     anchoredBarcode: options.anchoredBarcode,
+    requestedName: options.requestedName,
+    searchQuery: options.searchQuery,
   });
   for (const hit of candidateHits) {
     const productPage = await fetchProductPage(
@@ -730,7 +752,7 @@ async function resolveChasseSearchProductPage(
     anchoredBarcode?: string;
     flareSession?: string;
     signal?: AbortSignal;
-  },
+  } & ChasseListingReference,
 ): Promise<{
   url: string;
   html: string;
@@ -806,6 +828,8 @@ async function resolveChasseSearchProductPage(
       const productPage = await resolveProductFromChasseSearchHits(pageHits, {
         validateProduct: options.validateProduct,
         anchoredBarcode: options.anchoredBarcode,
+        requestedName: options.requestedName,
+        searchQuery: options.searchQuery,
         flareSession,
         signal: options.signal,
       });
@@ -905,6 +929,10 @@ async function resolveChasseAuxLivresProductPage(
 } | null> {
   const { validateProduct, anchoredItemBarcode, signal } = options;
   const anchoredBarcode = normalizeProductBarcode(anchoredItemBarcode);
+  const listingReference: ChasseListingReference = {
+    requestedName: options.requestedName,
+    searchQuery: query,
+  };
 
   const directProductUrl = chasseProductUrlFromQuery(query);
   if (directProductUrl) {
@@ -921,6 +949,7 @@ async function resolveChasseAuxLivresProductPage(
     const fromHits = await resolveProductFromChasseSearchHits(fromEvidence, {
       validateProduct,
       anchoredBarcode: anchoredBarcode || undefined,
+      ...listingReference,
       signal,
     });
     if (fromHits) return fromHits;
@@ -950,6 +979,7 @@ async function resolveChasseAuxLivresProductPage(
     const resolved = await resolveChasseSearchProductPage(searchUrl, html, {
       validateProduct,
       anchoredBarcode: anchoredBarcode || undefined,
+      ...listingReference,
       flareSession,
       signal,
     });
@@ -966,10 +996,7 @@ async function resolveChasseAuxLivresProductPage(
 export async function fetchChasseAuxLivresMetadataProduct(
   query: string,
   catalog = "fr",
-  options: {
-    validateProduct?: ChasseProductValidator;
-    anchoredItemBarcode?: string | null;
-    signal?: AbortSignal;
+  options: ChasseResolveOptions & {
     /** When true (default), also resolve marketplace best new/used prices. */
     withPrices?: boolean;
   } = {},
@@ -985,6 +1012,7 @@ export async function fetchChasseAuxLivresMetadataProduct(
       {
         validateProduct: options.validateProduct,
         anchoredItemBarcode: options.anchoredItemBarcode,
+        requestedName: options.requestedName,
         signal: options.signal,
       },
     );
@@ -1364,10 +1392,7 @@ export type ChasseAuxLivresPrices = {
 export async function fetchPricesFromChasseAuxLivres(
   query: string,
   catalog = "fr",
-  options: {
-    validateProduct?: ChasseProductValidator;
-    anchoredItemBarcode?: string | null;
-  } = {},
+  options: Omit<ChasseResolveOptions, "signal"> = {},
 ): Promise<ChasseAuxLivresPrices | null> {
   const trimmedQuery = query.trim();
   if (!trimmedQuery) return null;
@@ -1379,6 +1404,7 @@ export async function fetchPricesFromChasseAuxLivres(
       {
         validateProduct: options.validateProduct,
         anchoredItemBarcode: options.anchoredItemBarcode,
+        requestedName: options.requestedName,
       },
     );
     if (!page) return null;

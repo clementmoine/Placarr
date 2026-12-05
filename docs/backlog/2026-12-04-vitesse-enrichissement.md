@@ -245,7 +245,13 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
 - **Prix chasseauxlivres** : avec un EAN connu, la recherche par nom
   ouvrait toutes les fiches de la liste (compilations, autres éditions)
   jusqu'au délai du job (60 s). Une fiche dont l'URL porte un autre EAN est
-  écartée avant d'être ouverte : Therapie Taxi 60 → 30 s.
+  écartée avant d'être ouverte : Therapie Taxi 60 → 30 s. Sans EAN, une
+  ligne n'est ouverte que si son libellé ressemble au nom demandé ou à la
+  requête (`retailerListingHitWorthOpening`, comme les boutiques de jeux de
+  société) : prix de Corpse Bride 25 → 13 s, de VSO 23 → 11 s.
+- Reste aussi : chasseauxlivres relance la même recherche par code-barres
+  à chaque passe d'une fiche (3 fois pour VSO, ~11 s de Byparr chacune) ;
+  une recherche vide n'est pas retenue entre les passes.
 - Reste : Cover Project devine 32 URL de CDN à la suite (~7 s sur un
   échec, hors chemin critique) ; un rendu Byparr coûte 5–7 s quand le
   solver est chargé, et chasseauxlivres en enchaîne 3 par nom (recherche,

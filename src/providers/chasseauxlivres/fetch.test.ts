@@ -66,6 +66,36 @@ describe("parseChasseSearchResultsPayload", () => {
 });
 
 describe("orderChasseSearchHits", () => {
+  // 2026-12-05 : sans code-barres, la recherche par nom ouvrait chaque fiche
+  // de la liste par Byparr (~4 s chacune), compilations comprises. Le libellé
+  // de la ligne doit d'abord ressembler au nom demandé (filtre partagé).
+  it("sans code-barres, n'ouvre que les lignes qui ressemblent au nom demandé", () => {
+    const ordered = orderChasseSearchHits(
+      [
+        {
+          name: "M6 Hits 2019",
+          productUrl:
+            "https://www.chasse-aux-livres.fr/prix/B07JHJTQ26/m6-hits-2019-zazie",
+        },
+        {
+          name: "Les Noces funèbres",
+          productUrl:
+            "https://www.chasse-aux-livres.fr/prix/B000EHQSOG/les-noces-funebres-mike-johnson",
+        },
+        {
+          name: "",
+          productUrl: "https://www.chasse-aux-livres.fr/prix/B0SANSNOM0/x",
+        },
+      ],
+      { requestedName: "Corpse Bride", searchQuery: "Les Noces funèbres" },
+    );
+
+    expect(ordered.map((hit) => hit.productUrl)).toEqual([
+      "https://www.chasse-aux-livres.fr/prix/B000EHQSOG/les-noces-funebres-mike-johnson",
+      "https://www.chasse-aux-livres.fr/prix/B0SANSNOM0/x",
+    ]);
+  });
+
   // 2026-12-05 : prix de « Therapie Taxi - Rupture 2 Merde » (EAN connu) :
   // la recherche par nom ouvrait toutes les fiches de la liste par Byparr
   // (compilations NRJ, M6 Hits…) alors que chaque URL porte un autre EAN.

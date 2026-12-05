@@ -8,6 +8,7 @@ import {
 import { cleanTitleForDisplay } from "@/core/identify/titleUtils";
 import { aliasValuesFromFacts } from "@/core/enrich/factsJson";
 import { hasUnrequestedSeriesSuffixToken } from "@/core/enrich/titleMatching";
+import type { MetadataObservation } from "@/types/metadataObservation";
 
 function normalizeTitleKey(value: string): string {
   return value
@@ -155,23 +156,48 @@ export function promoteTitleKeepingAliases(
 }
 
 /** Union of every provider title/alias variant worth indexing for search. */
+/**
+ * Noms qu'une source donne elle-même pour faibles (titre d'annonce, alias de
+ * vendeur) : gardés comme observations, jamais repris comme alias de la fiche
+ * — ils seraient cherchés partout et affichés « aussi connu sous ».
+ */
+function weakSearchNames(
+  observations: readonly MetadataObservation[] | null | undefined,
+): Set<string> {
+  const weak = new Set<string>();
+  for (const observation of observations ?? []) {
+    if (observation.kind !== "title" && observation.kind !== "alias") continue;
+    const usage = observation.usage.searchAlias;
+    if (usage === "weak" || usage === "none") {
+      weak.add(observation.value.trim());
+    }
+  }
+  return weak;
+}
+
 export function collectMergedSearchAliases(
   sources: Array<{
     title?: string | null;
     aliases?: string[] | null;
     regionalTitles?: Array<{ text?: string | null }> | null;
     facts?: Array<{ kind?: string; value?: string | null }> | null;
+    observations?: readonly MetadataObservation[] | null;
   }>,
   displayTitle: string,
   requestedTitle?: string | null,
 ): string[] | undefined {
-  const collected = sources.flatMap((source) => [
-    source.title,
-    ...(source.aliases || []),
-    ...(source.regionalTitles || []).map((entry) => entry.text),
-    ...parentheticalTitleFragments(source.title),
-    ...aliasValuesFromFacts(source.facts),
-  ]);
+  const collected = sources.flatMap((source) => {
+    const weak = weakSearchNames(source.observations);
+    const title =
+      source.title && !weak.has(source.title.trim()) ? source.title : null;
+    return [
+      title,
+      ...(source.aliases || []).filter((alias) => !weak.has(alias.trim())),
+      ...(source.regionalTitles || []).map((entry) => entry.text),
+      ...parentheticalTitleFragments(title),
+      ...aliasValuesFromFacts(source.facts),
+    ];
+  });
 
   const aliases = aliasesExcludingTitle(displayTitle, ...collected);
   if (!aliases?.length) return undefined;

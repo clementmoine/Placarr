@@ -681,7 +681,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v77: chasseauxlivres, sans EAN, n'ouvre que les lignes qui ressemblent au nom.
 // v78: Cover Project cherche sur le vrai moteur du site (page du jeu aligné).
 // v79: booknode repasse par Byparr (lecteur tiers retiré), une seule recherche.
-export const BARCODE_CACHE_VERSION = "canonical-v79";
+// v80: noms de repli dédoublonnés sans tenir compte des accents ; pas de fiche
+//   d'un autre numéro ouverte ; titres d'annonce hors des alias fusionnés.
+export const BARCODE_CACHE_VERSION = "canonical-v80";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

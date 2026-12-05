@@ -292,6 +292,21 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
   - À revoir : `booknode/coverUrl.ts` suppose des vignettes `.webp`, le CDN
     sert désormais des `.jpg` (`mod11/…-121-198.jpg`) ; seules les cibles
     `/full/` servent au téléchargement Byparr, qui les trouve.
+- **Sous charge** (fin de campagne, 2026-12-05) : un jeu seul prend 9,5 s de
+  prix, 47–54 s dans le worker ; un livre ~19 rendus Byparr pour 3 places.
+  La capacité de Byparr fixe le débit : chaque rendu évité compte.
+  - Noms de repli dédoublonnés sans les accents : « Super Picsou Geant
+    179 » n'est plus cherché après « Super Picsou Géant 179 » (nautiljon,
+    vivlio : un rendu chacun) ; le nom demandé n'est plus repris sous la
+    graphie d'une annonce.
+  - Le pré-filtre des listes de boutique n'ouvre plus la fiche d'un autre
+    numéro de la série (`listingVolumeConflictsWithRequest` : n° 225, 211,
+    88 bis pour un 180 — trois rendus chasseauxlivres).
+  - Le titre d'annonce eBay (« Disney Super Picsou Géant n°180 BD Couleur
+    Français Fantôme Noir ») devenait un alias de la fiche, cherché ensuite
+    sur quatre sources par la passe prix. La fusion n'adopte plus un nom que
+    sa source marque `searchAlias` faible (rôle `listing_title`).
+  - Résultat sur un numéro jamais traité : prix 60 s (coupé) → 17 s.
 - Reste : un rendu Byparr coûte 5–7 s quand le solver est chargé ;
   chasseauxlivres en enchaîne 3 par nom (recherche, résultats, fiche) et
   Cover Project 2 quand le CDN ne devine pas.

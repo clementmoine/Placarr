@@ -8,7 +8,14 @@ const CDN_BASE = "https://coverproject.sfo2.cdn.digitaloceanspaces.com";
 const CDN_REFERER = "https://www.thecoverproject.net/";
 
 const REGION_SUFFIXES = ["", "_us", "_eu", "_pal", "_jp", "_wor", "_ntsc"];
-const IMAGE_SUFFIXES = ["cover", "thumb"] as const;
+/**
+ * Le CDN ne sert que des `_thumb` : sur les 43 jaquettes trouvées en base, le
+ * `_cover` (essayé en premier) n'a jamais existé — deux fois plus d'essais pour
+ * rien.
+ */
+const IMAGE_SUFFIX = "thumb";
+/** Essais lancés ensemble ; le premier trouvé dans l'ordre l'emporte. */
+const CDN_PROBE_BATCH = 4;
 
 export function slugCoverProjectTitle(value: string): string {
   return foldDiacritics(value)
@@ -17,7 +24,7 @@ export function slugCoverProjectTitle(value: string): string {
     .trim();
 }
 
-function stripLeadingArticles(value: string): string {
+export function stripLeadingArticles(value: string): string {
   return value
     .replace(/\b(the|a|an|le|la|les|l')\b/gi, " ")
     .replace(/\s+/g, " ")
@@ -57,13 +64,11 @@ export function buildCoverProjectCdnCandidates(
   for (const spec of specs) {
     for (const titleSlug of titleSlugs) {
       for (const region of REGION_SUFFIXES) {
-        for (const imageSuffix of IMAGE_SUFFIXES) {
-          const fileName = `${spec.prefix}${titleSlug}${region}_${imageSuffix}.jpg`;
-          const url = `${CDN_BASE}/${spec.folder}/${fileName}`;
-          if (seen.has(url)) continue;
-          seen.add(url);
-          urls.push(url);
-        }
+        const fileName = `${spec.prefix}${titleSlug}${region}_${IMAGE_SUFFIX}.jpg`;
+        const url = `${CDN_BASE}/${spec.folder}/${fileName}`;
+        if (seen.has(url)) continue;
+        seen.add(url);
+        urls.push(url);
       }
     }
   }
@@ -87,10 +92,11 @@ export async function fetchCoverFromCoverProjectCdn(
   platformName: string,
 ): Promise<string | null> {
   const candidates = buildCoverProjectCdnCandidates(name, platformName);
-  for (const url of candidates) {
-    if (await cdnAssetExists(url)) {
-      return url;
-    }
+  for (let start = 0; start < candidates.length; start += CDN_PROBE_BATCH) {
+    const batch = candidates.slice(start, start + CDN_PROBE_BATCH);
+    const found = await Promise.all(batch.map(cdnAssetExists));
+    const index = found.indexOf(true);
+    if (index >= 0) return batch[index];
   }
   return null;
 }

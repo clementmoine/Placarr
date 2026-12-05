@@ -1,4 +1,3 @@
-import { httpGet } from "@/lib/http/httpClient";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -11,84 +10,61 @@ import {
   fetchCoverFromCoverProjectCdn,
   resolveCoverProjectPlatformKey,
 } from "./cdnLookup";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { coverRegionRoleFromReleaseSignals } from "@/core/locale/preference";
+import {
+  coverProjectSearchUrl,
+  fetchCoverFromCoverProjectSite,
+} from "./search";
 
-const SEARCH_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "en-US,en;q=0.5",
-  Referer: "https://www.thecoverproject.net/",
+/** Rôle historique des adresses CDN devinées (pas de pays connu). */
+const COVERPROJECT_CDN_REGION = "eu";
+
+type CoverProjectCover = {
+  url: string;
+  /** Page qui atteste la jaquette : page du jeu, sinon recherche du titre. */
+  sourceUrl: string;
+  role?: string;
 };
-const COVERPROJECT_REGION = "eu";
-
-async function fetchCoverFromCoverProjectSearch(
-  name: string,
-  platformName: string,
-): Promise<string | null> {
-  const queries = [
-    platformName ? `${name} ${platformName}` : null,
-    name,
-  ].filter(Boolean) as string[];
-
-  for (const q of queries) {
-    try {
-      const searchUrl = `https://www.thecoverproject.net/search_simple.php?name=${encodeURIComponent(q)}`;
-      const res = await httpGet<string>(searchUrl, {
-        headers: SEARCH_HEADERS,
-        timeout: 12000,
-      });
-      const html = res.data;
-
-      const cdnThumbMatch = html.match(
-        /(https?:\/\/[^"']*coverproject[^"']*(?:_thumb|_cover)[^"']*\.(?:jpg|png|webp))/i,
-      );
-      if (cdnThumbMatch) {
-        return cdnThumbMatch[1];
-      }
-
-      const cdnMatch = html.match(
-        /(https?:\/\/[^"']*coverproject\.sfo2\.cdn[^"']*\.(?:jpg|png|webp))/i,
-      );
-      if (cdnMatch) return cdnMatch[1];
-    } catch (error: unknown) {
-      const status =
-        typeof error === "object" && error !== null && "response" in error
-          ? (error as { response?: { status?: number } }).response?.status
-          : undefined;
-      if (status === 403) {
-        return null;
-      }
-      const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[CoverProject] Search failed for "${q}": ${message}`);
-    }
-  }
-
-  return null;
-}
 
 /**
- * Resolves a Cover Project front cover via the public CDN (Cloudflare-safe),
- * with HTML search as a secondary fallback when the site is reachable.
+ * Jaquette Cover Project : adresses CDN devinées d'abord (quelques HEAD), puis
+ * la recherche du site et la page du jeu aligné (deux rendus anti-bot).
  */
+async function resolveCoverProjectCover(
+  name: string,
+  platformName: string,
+): Promise<CoverProjectCover | null> {
+  const cdnCover = await fetchCoverFromCoverProjectCdn(name, platformName);
+  if (cdnCover) {
+    return {
+      url: cdnCover,
+      sourceUrl: coverProjectSearchUrl(name),
+      role: COVERPROJECT_CDN_REGION,
+    };
+  }
+  const siteCover = await fetchCoverFromCoverProjectSite(name, platformName);
+  if (!siteCover) return null;
+  return {
+    url: siteCover.url,
+    sourceUrl: siteCover.sourceUrl,
+    role: coverRegionRoleFromReleaseSignals(siteCover.country),
+  };
+}
+
 export async function fetchCoverFromCoverProject(
   name: string,
   platformName: string,
 ): Promise<string | null> {
-  const cdnCover = await fetchCoverFromCoverProjectCdn(name, platformName);
-  if (cdnCover) {
-    return cdnCover;
-  }
-
-  return fetchCoverFromCoverProjectSearch(name, platformName);
+  return (await resolveCoverProjectCover(name, platformName))?.url ?? null;
 }
 
 export async function fetchFromCoverProject(
   name: string,
   platform?: string | null,
 ): Promise<MetadataResult | null> {
-  const coverUrl = await fetchCoverFromCoverProject(name, platform || "");
-  if (!coverUrl) return null;
+  const cover = await resolveCoverProjectCover(name, platform || "");
+  if (!cover) return null;
+  const coverUrl = cover.url;
 
   const platformKey = resolveCoverProjectPlatformKey(name, platform || "");
   const metadata: MetadataResult = withMetadataPlatformKeys(
@@ -100,7 +76,7 @@ export async function fetchFromCoverProject(
           type: "cover",
           url: coverUrl,
           source: "coverproject",
-          role: COVERPROJECT_REGION,
+          ...(cover.role ? { role: cover.role } : {}),
         },
       ],
     },
@@ -125,10 +101,7 @@ export async function fetchFromCoverProject(
         providerId: "coverproject",
         providerLabel: "Cover Project",
         sourceDocumentRole: "reference_record",
-        // Search results for this title — not the site homepage.
-        sourceUrl: `https://www.thecoverproject.net/search_simple.php?name=${encodeURIComponent(
-          [name, platform].filter(Boolean).join(" ").trim() || name,
-        )}`,
+        sourceUrl: cover.sourceUrl,
         evidenceSignals,
         titleRole: "object_title",
         aliasRole: "provider_grouped_alias",

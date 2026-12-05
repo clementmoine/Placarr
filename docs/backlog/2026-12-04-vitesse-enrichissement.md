@@ -256,10 +256,21 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
   liste vide (preuve de recherche, 30 min) ; une page sans réponse ne l'est
   pas. Une preuve fraîche, vide ou non, fait foi, y compris pour la
   recherche par code-barres : fiche de VSO 33 → 23 s.
-- Reste : Cover Project devine 32 URL de CDN à la suite (~7 s sur un
-  échec, hors chemin critique) ; un rendu Byparr coûte 5–7 s quand le
-  solver est chargé, et chasseauxlivres en enchaîne 3 par nom (recherche,
-  résultats, fiche).
+- **Cover Project** devinait 28–32 URL de CDN une par une (~6 s), puis
+  rendait deux fois par Byparr une recherche `search_simple.php` morte
+  (404) : 17 s sur Delta Force, coupé à 20 s ailleurs, pour rien. Le CDN
+  ne sert que des `_thumb` (les 43 jaquettes en base le sont toutes, le
+  `_cover` essayé avant n'a jamais existé) : moitié moins d'essais, par
+  lots de 4 (Mario Kart DS, Tekken 4 : 0,6 s). La recherche passe par la
+  vraie, `view.php?searchstring=` (chaîne littérale : `:` et `-` retirés),
+  n'ouvre la page du jeu que pour un titre identique sur la même
+  plateforme, et n'y prend qu'une « Retail Cover », de la région préférée
+  (pays du drapeau). La citation devient la page du jeu. Colin McRae Rally
+  2.0 trouve ainsi sa jaquette EU (17 s, deux rendus) ; Delta Force n'a que
+  des « Custom Cover » sur le site : vide honnête.
+- Reste : un rendu Byparr coûte 5–7 s quand le solver est chargé ;
+  chasseauxlivres en enchaîne 3 par nom (recherche, résultats, fiche) et
+  Cover Project 2 quand le CDN ne devine pas.
 
 ## Pistes restantes
 

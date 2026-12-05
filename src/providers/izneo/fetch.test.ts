@@ -30,6 +30,7 @@ import {
   parseIzneoSearchPayload,
   parseIzneoVolumesPayload,
   pickVolume,
+  resolveIzneoMetadata,
   searchIzneoSeries,
 } from "./fetch";
 import { mapIzneoMetadata } from "./index";
@@ -185,5 +186,37 @@ describe("searchIzneoSeries", () => {
       "https://www.izneo.com/search?q=Ast%C3%A9rix",
       expect.arrayContaining([expect.objectContaining({ id: "5841" })]),
     );
+  });
+});
+
+describe("resolveIzneoMetadata", () => {
+  beforeEach(() => {
+    mockedGet.mockReset();
+    readIzneoSearchEvidence.mockReset();
+    promoteIzneoSearchEvidence.mockReset();
+    readIzneoSearchEvidence.mockResolvedValue([
+      { id: "34914", title: "Picsou Magazine" },
+      { id: "51460", title: "Super Picsou Géant" },
+    ]);
+    promoteIzneoSearchEvidence.mockResolvedValue(undefined);
+  });
+
+  it("ne relit pas les tomes d'une série déjà vue pour un autre nom", async () => {
+    mockedGet.mockResolvedValue({
+      status: 200,
+      data: { volumes: [] },
+    } as never);
+
+    await expect(
+      resolveIzneoMetadata({
+        name: "Super Picsou Géant 179",
+        lookupQueries: ["Super Picsou Géant n°179", "Super Picsou géant"],
+      }),
+    ).resolves.toBeNull();
+
+    const volumeUrls = mockedGet.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => url.includes("/volumes/"));
+    expect(volumeUrls).toHaveLength(2);
   });
 });

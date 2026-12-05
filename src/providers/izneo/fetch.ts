@@ -355,6 +355,18 @@ export async function resolveIzneoMetadata(options: {
     ),
   );
 
+  // Les noms d'un même objet ramènent les mêmes séries : leurs tomes ne
+  // sont lus qu'une fois par résolution.
+  const volumesBySerie = new Map<string, Promise<IzneoVolumeHit[]>>();
+  const serieVolumes = (serieId: string) => {
+    let volumes = volumesBySerie.get(serieId);
+    if (!volumes) {
+      volumes = fetchIzneoSerieVolumes(serieId, signal);
+      volumesBySerie.set(serieId, volumes);
+    }
+    return volumes;
+  };
+
   for (const query of queries.length ? queries : barcode ? [barcode] : []) {
     throwIfAborted(signal);
     const seriesHits = await searchIzneoSeries(query, signal);
@@ -372,7 +384,7 @@ export async function resolveIzneoMetadata(options: {
         // Keep top series from search API — validate on album title later.
       }
       throwIfAborted(signal);
-      const volumes = await fetchIzneoSerieVolumes(series.id, signal);
+      const volumes = await serieVolumes(series.id);
       const picked =
         pickVolume(volumes, query, barcode || undefined) ||
         (barcode

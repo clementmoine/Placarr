@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("axios", () => ({
-  default: { get: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn() },
 }));
 
 import axios from "axios";
@@ -12,6 +12,7 @@ import {
   HTTP_DEFAULT_USER_AGENT,
   httpClientStats,
   httpGet,
+  httpPost,
   resetHttpClient,
 } from "./httpClient";
 import { setChallengeSolver } from "./challengeSolver";
@@ -25,6 +26,7 @@ import { setCircuitPersistenceRoot } from "./circuitPersistence";
 import { runWithSyncResumeScope, withSyncStep } from "./syncResume";
 
 const mockedGet = vi.mocked(axios.get);
+const mockedPost = vi.mocked(axios.post);
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -683,6 +685,27 @@ describe("httpGet — résilience par défaut", () => {
       }),
     ).rejects.toMatchObject({ code: "ECIRCUITOPEN" });
     expect(mockedGet.mock.calls.length).toBe(callsBefore);
+  });
+
+  it("compte les POST d'un host injoignable et les coupe avec ses GET", async () => {
+    mockedPost.mockReset();
+    mockedGet.mockRejectedValue(networkError("ECONNECTTIMEOUT"));
+    mockedPost.mockRejectedValue(networkError("ECONNECTTIMEOUT"));
+    // Une recherche qui alterne page (GET) et API (POST), comme Babelio.
+    for (let i = 0; i < 5; i += 1) {
+      const call =
+        i % 2 === 0
+          ? httpGet(`https://dead-search.test/page/${i}`, { minIntervalMs: 0 })
+          : httpPost("https://dead-search.test/api", `q=${i}`, {
+              minIntervalMs: 0,
+            });
+      await expect(call).rejects.toThrow("ECONNECTTIMEOUT");
+    }
+    const postsBefore = mockedPost.mock.calls.length;
+    await expect(
+      httpPost("https://dead-search.test/api", "q=next", { minIntervalMs: 0 }),
+    ).rejects.toMatchObject({ code: "ECIRCUITOPEN" });
+    expect(mockedPost.mock.calls.length).toBe(postsBefore);
   });
 
   it("laisse le profil `scrape` à son propre circuit (scrapeFetch)", async () => {

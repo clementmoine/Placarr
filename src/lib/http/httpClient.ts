@@ -699,18 +699,19 @@ export async function httpPost<T = unknown>(
   if (signal?.aborted) throw abortError(signal.reason);
 
   stats.requests += 1;
-  await waitForHostSlot(url, {
-    profile: hostProfile ?? "api",
-    minIntervalMs,
-    signal,
-  });
-  return axios.post<T>(url, body, {
-    ...rest,
-    headers: withDefaultUserAgent(rest.headers),
-    timeout: rest.timeout ?? HTTP_DEFAULT_TIMEOUT_MS,
-    httpAgent: rest.httpAgent ?? connectTimeoutAgents.http,
-    httpsAgent: rest.httpsAgent ?? connectTimeoutAgents.https,
-    signal,
+  const profile = hostProfile ?? "api";
+  // Même circuit que les GET du host : une recherche qui alterne page et API
+  // ne doit pas relancer un host injoignable par son POST.
+  return withApiCircuit(url, profile, async () => {
+    await waitForHostSlot(url, { profile, minIntervalMs, signal });
+    return axios.post<T>(url, body, {
+      ...rest,
+      headers: withDefaultUserAgent(rest.headers),
+      timeout: rest.timeout ?? HTTP_DEFAULT_TIMEOUT_MS,
+      httpAgent: rest.httpAgent ?? connectTimeoutAgents.http,
+      httpsAgent: rest.httpsAgent ?? connectTimeoutAgents.https,
+      signal,
+    });
   });
 }
 

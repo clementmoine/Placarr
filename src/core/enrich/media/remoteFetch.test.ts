@@ -110,6 +110,43 @@ describe("fetchRemoteImageBuffer", () => {
     expect(result?.buffer.equals(large)).toBe(true);
   });
 
+  it("ne redemande pas une image que le serveur refuse franchement", async () => {
+    mockedGet.mockResolvedValue({
+      status: 403,
+      data: Buffer.alloc(0),
+      headers: {},
+    });
+
+    await expect(
+      fetchRemoteImageBuffer("https://cdn.example.test/small.jpg"),
+    ).resolves.toBeNull();
+    // Une requête par adresse candidate : un 403 ne change pas en 1 s.
+    expect(mockedGet).toHaveBeenCalledTimes(2);
+  });
+
+  it("redemande une image après une erreur passagère du serveur", async () => {
+    const large = await jpegBuffer(400, 600);
+    let calls = 0;
+    mockedGet.mockImplementation(async (url: string) => {
+      if (!url.includes("large")) {
+        return { status: 404, data: Buffer.alloc(0), headers: {} };
+      }
+      calls += 1;
+      return calls === 1
+        ? { status: 503, data: Buffer.alloc(0), headers: {} }
+        : {
+            status: 200,
+            data: large,
+            headers: { "content-type": "image/jpeg" },
+          };
+    });
+
+    const result = await fetchRemoteImageBuffer(
+      "https://cdn.example.test/small.jpg",
+    );
+    expect(result?.sourceUrl).toContain("large");
+  });
+
   it("escalates to FlareSolverr when direct fetch only yields non-/full/ fallbacks", async () => {
     const tiny = await jpegBuffer(264, 432);
     const full = await jpegBuffer(1723, 2320);

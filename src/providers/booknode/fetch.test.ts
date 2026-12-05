@@ -18,7 +18,11 @@ vi.mock("axios", () => ({
   },
 }));
 
+import { resetCircuitBreakersForTests } from "@/lib/http/circuitBreaker";
+import { setCircuitPersistenceRoot } from "@/lib/http/circuitPersistence";
 import { resetFlareResponseMemoForTests } from "@/lib/http/flareSolverr";
+import { resetHostLimiterForTests } from "@/lib/http/hostLimiter";
+import { resetHttpClient } from "@/lib/http/httpClient";
 import {
   fetchBooknodeMetadata,
   parseBooknodeBookPage,
@@ -38,6 +42,11 @@ describe("Booknode provider", () => {
   beforeEach(() => {
     // Byparr ressert une page réussie : chaque test part d'un memo vide.
     resetFlareResponseMemoForTests();
+    // Un 403 d'un test ouvre le circuit de booknode.com pour le suivant.
+    setCircuitPersistenceRoot(null);
+    resetCircuitBreakersForTests();
+    resetHttpClient();
+    resetHostLimiterForTests();
     mockedGet.mockReset();
     mockedPost.mockReset();
     readBooknodeSearchEvidence.mockReset();
@@ -258,6 +267,14 @@ describe("Booknode provider", () => {
     expect(bookPageGets[0]).toContain("tintin_au_tibet");
   });
 
+  it("lit les jaquettes d'un JSON encodé dans un attribut sans garder l'entité", () => {
+    const html = `<div data-covers="[{&quot;src&quot;:&quot;https://cdn1.booknode.com/book_cover/6025/super_picsou_geant_n179-6025003-264-432.jpg&quot;}]"></div>`;
+    const urls = parseBooknodeCoverUrls(html);
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.every((url) => !url.includes("&"))).toBe(true);
+    expect(urls[0]).toContain("n179-6025003");
+  });
+
   it("pickBestBooknodeSearchCandidate ranke localement le gagnant", () => {
     expect(
       pickBestBooknodeSearchCandidate(
@@ -370,6 +387,10 @@ describe("Booknode provider", () => {
     );
 
     expect(book?.title).toBe("Super Picsou Geant n°1");
+    // Le lecteur tiers (r.jina.ai) ne rend plus que la page de blocage.
+    expect(
+      mockedGet.mock.calls.some(([url]) => String(url).includes("r.jina.ai")),
+    ).toBe(false);
     expect(mockedPost).toHaveBeenCalledWith(
       "http://flare.test/v1",
       expect.objectContaining({
@@ -380,38 +401,25 @@ describe("Booknode provider", () => {
     );
   });
 
-  it("utilise Reader avant FlareSolverr quand Booknode bloque l'acces direct", async () => {
-    process.env.FLARESOLVERR_URL = "http://flare.test";
-    mockedGet
-      .mockResolvedValueOnce({
-        status: 403,
-        data: "Attention Required! | Cloudflare",
-      })
-      .mockResolvedValueOnce({
-        status: 200,
-        data: bookMarkdown(),
-      })
-      .mockResolvedValueOnce({
-        status: 403,
-        data: "Attention Required! | Cloudflare",
-      })
-      .mockResolvedValueOnce({
-        status: 200,
-        data: "URL Source: https://booknode.com/super_picsou_geant_n_1_0379552/covers",
-      });
+  it("ne relance pas la recherche sous d'autres graphies quand le site a répondu", async () => {
+    const searches: string[] = [];
+    mockedGet.mockImplementation(async (url: string) => {
+      if (url.includes("/search?")) {
+        searches.push(url);
+        return {
+          status: 200,
+          data: `[Super Picsou Geant n°163](https://booknode.com/super_picsou_geant_n_163_0379714)`,
+        };
+      }
+      throw new Error(`Unexpected URL ${url}`);
+    });
 
-    const book = await fetchBooknodeMetadata(
-      "https://booknode.com/super_picsou_geant_n_1_0379552",
-    );
-
-    expect(book?.title).toBe("Super Picsou Geant n°1");
-    expect(book?.imageUrl).toContain("cdn1.booknode.com/book_cover/");
-    expect(mockedPost).not.toHaveBeenCalled();
-    expect(mockedGet).toHaveBeenNthCalledWith(
-      2,
-      "https://r.jina.ai/http://r.jina.ai/http://https://booknode.com/super_picsou_geant_n_1_0379552",
-      expect.objectContaining({ timeout: 12000 }),
-    );
+    await expect(
+      fetchBooknodeMetadata("Super Picsou Geant n°179"),
+    ).resolves.toBeNull();
+    expect(searches).toEqual([
+      "https://booknode.com/search?q=Super%20Picsou%20Geant%20n%C2%B0179",
+    ]);
   });
 
   it("retourne null sans lever quand FlareSolverr timeoute", async () => {

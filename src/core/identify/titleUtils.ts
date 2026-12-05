@@ -678,7 +678,8 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   avant la langue devinée ; RAWG ne prend plus la jaquette Cover Project.
 // v75: chasseauxlivres lit enfin ses pages de résultats rendues par Byparr.
 // v76: chasseauxlivres n'ouvre plus une fiche dont l'URL porte un autre EAN.
-export const BARCODE_CACHE_VERSION = "canonical-v76";
+// v77: chasseauxlivres, sans EAN, n'ouvre que les lignes qui ressemblent au nom.
+export const BARCODE_CACHE_VERSION = "canonical-v77";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

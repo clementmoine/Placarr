@@ -283,6 +283,7 @@ async function refreshChasseAuxLivresOffers(ctx: BarcodePriceRefreshContext) {
     const result = await fetchPricesFromChasseAuxLivres(query, catalog, {
       validateProduct,
       anchoredItemBarcode: ctx.cleanedBarcode,
+      requestedName: ctx.primaryName,
     });
     if (result) return chassePricedOffersFromResult(result);
   }
@@ -503,6 +504,7 @@ async function resolveChasseAuxLivresMetadata(
       catalog,
       {
         validateProduct,
+        requestedName: String(name || "").trim() || undefined,
         signal,
       },
     );

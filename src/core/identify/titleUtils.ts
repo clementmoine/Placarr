@@ -679,7 +679,8 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v75: chasseauxlivres lit enfin ses pages de résultats rendues par Byparr.
 // v76: chasseauxlivres n'ouvre plus une fiche dont l'URL porte un autre EAN.
 // v77: chasseauxlivres, sans EAN, n'ouvre que les lignes qui ressemblent au nom.
-export const BARCODE_CACHE_VERSION = "canonical-v77";
+// v78: Cover Project cherche sur le vrai moteur du site (page du jeu aligné).
+export const BARCODE_CACHE_VERSION = "canonical-v78";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

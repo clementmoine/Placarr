@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Coins,
-  Compass,
   Maximize2,
   Clock3,
   Trophy,
@@ -50,6 +49,8 @@ import remarkGfm from "remark-gfm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import Header from "@/components/Header";
+import { PageFailure } from "@/components/PageFailure";
+import { pageQueryFailure } from "@/lib/client/queryFailure";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -1288,9 +1289,10 @@ export default function ItemDetailsPage() {
   const {
     data: item,
     isPending,
-    isError,
+    error: itemError,
     isFetched,
     isPlaceholderData,
+    refetch: refetchItem,
   } = useQuery({
     queryKey: ["shelf", shelfId, "items", itemId],
     queryFn: async () => {
@@ -2711,25 +2713,22 @@ export default function ItemDetailsPage() {
     </div>
   ) : null;
 
-  if (!isPending && isFetched && (isError || !item?.id)) {
+  const failure = pageQueryFailure({
+    settled: !isPending && isFetched,
+    hasData: Boolean(item?.id),
+    error: itemError,
+  });
+  if (failure) {
     return (
       <div className="relative flex flex-col h-[100dvh] overflow-hidden bg-background text-foreground z-0">
         <Header />
         <div className="overflow-y-auto">
-          <div className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-6 p-6 text-center">
-            <Compass className="size-10 text-muted-foreground" />
-            <div className="space-y-2">
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {t("errors.notFoundTitle")}
-              </h1>
-              <p className="max-w-md text-sm text-muted-foreground">
-                {t("errors.notFoundMessage")}
-              </p>
-            </div>
-            <Button asChild>
-              <Link href={shelfHref}>{backToShelfLabel}</Link>
-            </Button>
-          </div>
+          <PageFailure
+            kind={failure}
+            onRetry={() => void refetchItem()}
+            backHref={shelfHref}
+            backLabel={backToShelfLabel}
+          />
         </div>
       </div>
     );

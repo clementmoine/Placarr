@@ -311,6 +311,28 @@ sans code-barres, film, deux disques, une carte) : 15–90 s.
   chasseauxlivres en enchaîne 3 par nom (recherche, résultats, fiche) et
   Cover Project 2 quand le CDN ne devine pas.
 
+## Numéros « bis » sans fiche (2026-12-06)
+
+Après la relance des ~160 livres sans fiche, 28 Super Picsou Géant en
+restaient privés : 15 numéros « bis » (« Super Picsou Géant 102bis ») et
+des petits numéros (3, 10, 12…).
+
+- **Petits numéros** : rejoués un par un, ils trouvent leur fiche (n°10 :
+  babelio, bdovore, bedetheque, bdphile, booknode). L'échec venait de la
+  charge (Byparr saturé pendant la relance), pas du code.
+- **« 102bis »** : `explicitVolumeNumbers` lisait déjà le numéro nu à suffixe
+  comme un n°, mais `identityTokens` le gardait comme mot d'identité et
+  `stripVolumeMarkersFromTitle` comme partie de la série. Résultat : la fiche
+  BDphile « Super Picsou Géant n°102bis » était rejetée (« ligne de série
+  inexpliquée »), et bedetheque cherchait « super picsou geant 102bis »,
+  que son autocomplétion de séries ne connaît pas. Les deux retirent
+  maintenant ce numéro ; bedetheque trouve la série « (Supplément Picsou
+  Magazine) » et son album « Tome-102Bis ». (`canonical-v81`.)
+- **BDphile** : l'index des revues (10 pages, 1 s chacune par le limiteur)
+  est en cache 6 h dans le processus, mais après un rechargement du worker
+  chaque recherche parallèle le reparcourait et dépassait le garde-fou de
+  20 s. Un parcours en cours est maintenant partagé.
+
 ## Pistes restantes
 
 1. **Rendu d'une grande étagère** : 1 045 tuiles, tâche bloquante de 657 ms

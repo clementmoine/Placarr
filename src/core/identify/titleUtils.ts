@@ -684,7 +684,8 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v80: noms de repli dédoublonnés sans tenir compte des accents ; pas de fiche
 //   d'un autre numéro ouverte ; titres d'annonce hors des alias fusionnés.
 // v81: un numéro à suffixe sans marqueur (« 102bis ») n'est plus un mot
-// d'identité : la fiche « n°102bis » s'aligne sur la demande.
+// d'identité ni de la série cherchée : la fiche « n°102bis » s'aligne, et
+//   bedetheque cherche la série seule.
 export const BARCODE_CACHE_VERSION = "canonical-v81";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)

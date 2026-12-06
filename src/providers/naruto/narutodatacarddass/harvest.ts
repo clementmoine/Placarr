@@ -65,6 +65,7 @@ import {
   type ChitoroshopProduct,
 } from "@/providers/shared/chitoroshop";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 
 // ─── Chitoroshop Shopify crawl ─────────────────────────────────────────────
 
@@ -891,12 +892,9 @@ export async function harvestSurugaDcd(
   ],
   maxPagesPerQuery = 26,
 ): Promise<void> {
-  if (
-    !process.env.BYPARR_URL?.trim() &&
-    !process.env.FLARESOLVERR_URL?.trim()
-  ) {
+  if (!isChallengeSolverConfigured()) {
     throw new Error(
-      "BYPARR_URL (ou FLARESOLVERR_URL) requis pour le crawl Suruga — ex. http://127.0.0.1:8191",
+      "TRAWL_URL requis pour le crawl Suruga — ex. http://127.0.0.1:8191",
     );
   }
 

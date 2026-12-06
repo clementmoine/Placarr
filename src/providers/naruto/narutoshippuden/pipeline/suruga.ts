@@ -16,6 +16,7 @@ import {
   type SurugaShippudenListing,
 } from "../parse/suruga";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 
 const TSV_PATH = narutoShippudenSyncedSourcePath(
   "suruga-ya-shippuden-listings.tsv",
@@ -41,12 +42,9 @@ const sleep = (ms: number) =>
 
 async function fetchSurugaHtml(url: string): Promise<string> {
   // Suruga serves Cloudflare on direct GET — same path as Data Carddass.
-  if (
-    !process.env.BYPARR_URL?.trim() &&
-    !process.env.FLARESOLVERR_URL?.trim()
-  ) {
+  if (!isChallengeSolverConfigured()) {
     throw new Error(
-      "BYPARR_URL (ou FLARESOLVERR_URL) requis pour le crawl Suruga 疾風伝 (Cloudflare)",
+      "TRAWL_URL requis pour le crawl Suruga 疾風伝 (Cloudflare)",
     );
   }
   const html = await fetchTextWithFlareFallback(url, {

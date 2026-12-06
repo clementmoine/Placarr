@@ -231,7 +231,7 @@ export const gibertModule = defineProvider({
     requiresTitleAlignment: true,
     bookIsbnBootstrapSource: true,
     barcodeScopedPriceSource: true,
-    mappingProbeConfigHint: "FLARESOLVERR_URL",
+    mappingProbeConfigHint: "TRAWL_URL",
     websiteUrl: "https://www.gibert.com/",
     notes:
       "Chaîne livres nationale neuf/occasion (Magento + Cloudflare → FlareSolverr).",

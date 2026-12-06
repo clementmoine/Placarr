@@ -2,6 +2,7 @@
  * Admin Catalogue — refresh local corpora via ProviderModule.catalog
  * (provider-blind: discovered from registry on the server).
  */
+import type { Capability, MediaType } from "@/types/providerRegistry";
 
 export type CatalogueCorpusLastGrowth = {
   cards?: number;
@@ -34,12 +35,28 @@ export type CatalogueCorpusRow = {
   label: string;
   dataPack: string;
   supplyMode: string;
+  types: MediaType[];
+  capabilities: Capability[];
+  previewAvailable: boolean;
   status: CatalogueCorpusStatus;
   /** Declared harvest steps when the pack supports targeted refresh. */
   pipelineSteps?: string[] | null;
   /** Camera identify indexes on disk (dHash + CLIP) — null if never probed. */
   identifyIndexes?: CatalogueIdentifyIndexStatus | null;
 };
+
+export function catalogueCorporaForMediaType(
+  corpora: readonly CatalogueCorpusRow[],
+  type: MediaType,
+): CatalogueCorpusRow[] {
+  return corpora.filter((corpus) => corpus.types.includes(type));
+}
+
+export function catalogueGameCorpora(
+  corpora: readonly CatalogueCorpusRow[],
+): CatalogueCorpusRow[] {
+  return catalogueCorporaForMediaType(corpora, "games");
+}
 
 export type CatalogueRefreshRequest = {
   providerId?: string;

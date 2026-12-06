@@ -46,6 +46,11 @@ export type NoIntroIndexedGame = {
   roms: NoIntroDatRom[];
 };
 
+export type NoIntroPreviewGame = Pick<
+  NoIntroIndexedGame,
+  "id" | "name" | "datName" | "region" | "languages" | "productCode"
+>;
+
 export type NoIntroChecksumQuery = {
   crc?: string | null;
   md5?: string | null;
@@ -696,6 +701,59 @@ export function searchNoIntroGamesByTitle(
     )
     .all(match, Math.max(1, Math.min(limit, 50))) as NoIntroGameRow[];
   return rows.map((row) => mapGameRow(db, row));
+}
+
+export function listNoIntroGamesForPreview(
+  db: DatabaseSync,
+  input: { query: string; page: number; limit: number },
+): {
+  entries: NoIntroPreviewGame[];
+  total: number;
+  page: number;
+  pages: number;
+} {
+  const query = input.query.trim();
+  const match = tokenizeTitleQuery(query)
+    .map(ftsPrefixToken)
+    .filter((token): token is string => Boolean(token))
+    .join(" AND ");
+  if (query && !match) {
+    return { entries: [], total: 0, page: 1, pages: 1 };
+  }
+
+  const from = match
+    ? `FROM games_fts INNER JOIN games g ON g.id = games_fts.gameId
+       WHERE games_fts MATCH ?`
+    : "FROM games g";
+  const parameters = match ? [match] : [];
+  const count = db
+    .prepare(`SELECT COUNT(*) AS total ${from}`)
+    .get(...parameters) as { total: number };
+  const pages = Math.max(1, Math.ceil(count.total / input.limit));
+  const page = Math.min(Math.max(1, input.page), pages);
+  const rows = db
+    .prepare(
+      `SELECT g.id, g.name, g.datName, g.region, g.languages, g.productCode
+       ${from}
+       ORDER BY g.id LIMIT ? OFFSET ?`,
+    )
+    .all(...parameters, input.limit, (page - 1) * input.limit) as Array<{
+    id: number;
+    name: string;
+    datName: string;
+    region: string | null;
+    languages: string | null;
+    productCode: string | null;
+  }>;
+  const entries = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    datName: row.datName,
+    region: row.region ?? undefined,
+    languages: parseLanguages(row.languages),
+    productCode: row.productCode ?? undefined,
+  }));
+  return { entries, total: count.total, page, pages };
 }
 
 export function __resetNoIntroIndexForTests(): void {

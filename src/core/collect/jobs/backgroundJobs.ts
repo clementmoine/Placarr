@@ -100,6 +100,9 @@ function hrefForItemJob(item: {
 /** Catalogue tab for a `catalogProviderSync` / index corpus provider. */
 function hrefForCatalogProvider(providerId: string): string {
   const mdl = getProviderModule(providerId);
+  if (mdl?.info.capabilities.includes("shelfArt")) {
+    return "/admin?tab=catalogue&view=logos";
+  }
   const dataPack = mdl?.catalog?.dataPack?.trim();
   if (dataPack) {
     const pack = cataloguePackForDataPack(dataPack);

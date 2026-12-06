@@ -1,6 +1,6 @@
 # Un seul compose — profiles pour les modes :
 #
-#   docker compose up -d --build            # db + byparr (hybride Mac)
+#   docker compose up -d --build            # db + Trawl (hybride Mac)
 #   docker compose --profile prod up -d     # + image placarr (Next + workers)
 #   docker compose --profile dev up         # + Next/workers hot-reload en conteneurs
 #
@@ -66,22 +66,18 @@ services:
     restart: unless-stopped
     logging: *default-logging
 
-  # Byparr (Camoufox) — FlareSolverr-compatible /v1 + Placarr downloadUrls patch.
-  # shm + tmpfs recommended by upstream; leave /cache on the image (baked browser).
-  byparr:
-    build:
-      context: ./docker/byparr
-      dockerfile: Dockerfile
-    image: placarr-byparr:download
-    container_name: placarr-byparr
+  # Trawl — HTTP/browser solver FlareSolverr-compatible /v1.
+  trawl:
+    image: ghcr.io/germondai/trawl:1.13.0
+    container_name: placarr-trawl
     ports:
       - "127.0.0.1:8191:8191"
     environment:
-      BROWSER_LOCALE: ${BYPARR_BROWSER_LOCALE:-fr-FR}
-      BROWSER_TIMEZONE: ${BYPARR_BROWSER_TIMEZONE:-Europe/Paris}
+      BROWSER_POOL_SIZE: "1"
+      SESSION_CACHE_DRIVER: memory
+      MCP_ENABLED: "false"
+      METRICS_DASHBOARD_ENABLED: "false"
     shm_size: "1gb"
-    tmpfs:
-      - /tmp:exec,mode=1777,size=1G
     restart: unless-stopped
     logging: *default-logging
 
@@ -106,6 +102,7 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-placarr}:${POSTGRES_PASSWORD:-placarr}@db:5432/${POSTGRES_DB:-placarr}
       - WORKER_CONCURRENCY=6
       - WORKER_CATALOG_CONCURRENCY=1
+      - TRAWL_URL=http://trawl:8191
       - ENABLE_WORKERS=1
       - ENABLE_CATALOG_WORKER=1
       - ENABLE_TITLE_IDF_BUILD=1
@@ -137,6 +134,7 @@ services:
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-placarr}:${POSTGRES_PASSWORD:-placarr}@db:5432/${POSTGRES_DB:-placarr}
       - NEXTAUTH_URL=http://localhost:3000
+      - TRAWL_URL=http://trawl:8191
     volumes:
       - .:/app
       - placarr-dev-node-modules:/app/node_modules
@@ -159,6 +157,7 @@ services:
       - .env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-placarr}:${POSTGRES_PASSWORD:-placarr}@db:5432/${POSTGRES_DB:-placarr}
+      - TRAWL_URL=http://trawl:8191
       - WORKER_ID=dev-worker-1
       - WORKER_KINDS=interactive
       - WORKER_CONCURRENCY=6
@@ -185,6 +184,7 @@ services:
       - .env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-placarr}:${POSTGRES_PASSWORD:-placarr}@db:5432/${POSTGRES_DB:-placarr}
+      - TRAWL_URL=http://trawl:8191
       - WORKER_ID=dev-worker-catalog
       - WORKER_KINDS=catalog
       - WORKER_CONCURRENCY=1

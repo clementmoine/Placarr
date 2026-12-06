@@ -1,6 +1,8 @@
 import { listProbe } from "@/lib/dev/mappingProbe";
 import { defineProvider } from "@/providers/shared/defineProvider";
-import type { PlatformArtSuggestion } from "@/types/providerModule";
+import type { ShelfArtSuggestion } from "@/types/providerModule";
+
+import { iidbShelfArtCatalogue, readIidbShelfArtCatalogue } from "./catalogue";
 
 import {
   fetchIidbPlatformAssets,
@@ -19,7 +21,7 @@ const PROVIDER_LABEL = "iiDB";
 const MAX_PLATFORMS = 2;
 const SAMPLE_PLATFORM = "switch";
 
-function suggestionFromAsset(asset: IidbPlatformAsset): PlatformArtSuggestion {
+function suggestionFromAsset(asset: IidbPlatformAsset): ShelfArtSuggestion {
   return {
     url: asset.rawUrl,
     previewUrl: asset.previewUrl,
@@ -43,7 +45,7 @@ function suggestionFromAsset(asset: IidbPlatformAsset): PlatformArtSuggestion {
  */
 export function iidbPlatformArtSuggestions(
   assets: readonly IidbPlatformAsset[],
-): PlatformArtSuggestion[] {
+): ShelfArtSuggestion[] {
   return [...assets]
     .sort(
       (a, b) =>
@@ -55,10 +57,11 @@ export function iidbPlatformArtSuggestions(
     .map(suggestionFromAsset);
 }
 
-async function suggestIidbPlatformArt(input: {
-  platformKey: string;
+async function suggestIidbShelfArt(input: {
+  platformKey?: string | null;
   signal?: AbortSignal;
-}): Promise<PlatformArtSuggestion[]> {
+}): Promise<ShelfArtSuggestion[]> {
+  if (!input.platformKey) return [];
   const platforms = iidbPlatformsForKey(
     await fetchIidbPlatforms(input.signal),
     input.platformKey,
@@ -86,7 +89,7 @@ export const iidbModule = defineProvider({
     id: PROVIDER_ID,
     label: PROVIDER_LABEL,
     types: ["games"],
-    capabilities: ["platformArt"],
+    capabilities: ["shelfArt"],
     auth: { kind: "none" },
     supplyMode: "api_live",
     canonical: false,
@@ -96,17 +99,25 @@ export const iidbModule = defineProvider({
     remoteImageReferer: `${IIDB_BASE_URL}/`,
     websiteUrl: IIDB_BASE_URL,
     notes:
-      "Base d'images communautaire du lanceur iiSU. Sert les logos et icônes de plateformes proposés pour habiller une étagère de jeux (rattachement par le nom exact de la plateforme). Images déposées par la communauté, avec auteur et origine déclarée ; les jaquettes « iiSU » sont redessinées et ne servent pas de couverture.",
+      "Base d'images communautaire du lanceur iiSU. Sert les logos et icônes de plateformes pour les étagères correspondantes (rattachement par le nom exact de la plateforme). Images déposées par la communauté, avec auteur et origine déclarée ; les jaquettes « iiSU » sont redessinées et ne servent pas de couverture.",
   },
   healthCheckUrl: `${IIDB_BASE_URL}/api/v1/platforms/199`,
-  suggestPlatformArt: suggestIidbPlatformArt,
+  suggestShelfArt: suggestIidbShelfArt,
+  catalog: iidbShelfArtCatalogue,
+  listShelfArtCatalogue: () =>
+    readIidbShelfArtCatalogue().flatMap(({ platform, assets }) =>
+      iidbPlatformArtSuggestions(assets).map((art) => ({
+        name: platform.name,
+        art,
+      })),
+    ),
   mappingProbe: {
     sampleInput: "Nintendo Switch",
     context: { name: "Nintendo Switch", type: "games", platform: "switch" },
   },
   runMappingProbe: async () =>
     listProbe(
-      (await suggestIidbPlatformArt({ platformKey: SAMPLE_PLATFORM })).map(
+      (await suggestIidbShelfArt({ platformKey: SAMPLE_PLATFORM })).map(
         (suggestion) => ({
           ...suggestion,
           name: `${suggestion.kind} — ${suggestion.author ?? suggestion.providerLabel}`,

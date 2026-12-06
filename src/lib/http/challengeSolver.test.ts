@@ -25,6 +25,19 @@ const mockedCookiesFor = vi.mocked(flareSolverrCookiesFor);
 const mockedDownloadImages = vi.mocked(flareSolverrDownloadImages);
 
 describe("isChallengePage", () => {
+  it("recognizes the Imperva block without rejecting a normal page with its script", () => {
+    expect(
+      isChallengePage(
+        '<iframe src="/_Incapsula_Resource?x"><p>Request unsuccessful. Incapsula incident ID</p></iframe>',
+      ),
+    ).toBe(true);
+    expect(
+      isChallengePage(
+        '<script src="/_Incapsula_Resource?x"></script><main>Licences</main>',
+      ),
+    ).toBe(false);
+  });
+
   it("detects challenge shells but not product titles containing challenge words", () => {
     expect(
       isChallengePage("<title>Just a moment...</title><main>Checking</main>"),

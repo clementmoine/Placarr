@@ -105,7 +105,7 @@ const CAPABILITIES = [
   "players",
   "pageCount",
   "tracksCount",
-  "platformArt",
+  "shelfArt",
 ] as const;
 
 /**

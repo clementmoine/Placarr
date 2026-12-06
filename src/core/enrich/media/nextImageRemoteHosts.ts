@@ -61,7 +61,9 @@ const SUPPLEMENTAL_IMAGE_REMOTE_EXACT_HOSTS = [
   "media.senscritique.com",
   "rawg.io",
   "storage.googleapis.com",
+  "thumb.wikimedia.org",
   "upload.wikimedia.org",
+  "www.micromania.fr",
 ] as const;
 
 /**

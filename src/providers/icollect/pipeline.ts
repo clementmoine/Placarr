@@ -11,7 +11,15 @@ import {
   runICollectCatalogSyncTick,
   runICollectFullSitemapSync,
 } from "./catalogSync";
-import { ensureICollectIndex, icollectIndexPath } from "./indexStore";
+import {
+  ensureICollectIndex,
+  icollectIndexPath,
+  listICollectCatalogPreview,
+} from "./indexStore";
+import {
+  cataloguePreviewPage,
+  CATALOGUE_PREVIEW_PAGE_SIZE,
+} from "@/providers/shared/cataloguePreview";
 
 export async function refreshICollectCatalog(
   opts?: ProviderCatalogRefreshOpts,
@@ -49,4 +57,29 @@ export const icollectCatalog: ProviderCatalogHooks = {
   legacyWorkKind: "icollectCatalogSync",
   status: iCollectCatalogStatus,
   refresh: refreshICollectCatalog,
+  preview: {
+    async list(input) {
+      const db = await ensureICollectIndex();
+      if (!db) throw new Error("iCollect index unavailable");
+      const result = listICollectCatalogPreview(db, {
+        query: input.query,
+        page: input.page,
+        limit: CATALOGUE_PREVIEW_PAGE_SIZE,
+      });
+      return cataloguePreviewPage(
+        result.entries.map((metadata) => ({
+          id: metadata.itemId,
+          title: metadata.title,
+          subtitle: metadata.platform,
+          imageUrl: metadata.coverUrl ?? metadata.images[0]?.url ?? null,
+          details: [
+            metadata.barcode ? `Barcode: ${metadata.barcode}` : undefined,
+            metadata.catalogSource,
+          ].filter((detail): detail is string => Boolean(detail)),
+        })),
+        result.total,
+        result.page,
+      );
+    },
+  },
 };

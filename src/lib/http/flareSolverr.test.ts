@@ -17,6 +17,8 @@ import {
 const mockedPost = vi.mocked(axios.post);
 
 function setTestSolverUrl(url: string) {
+  // TRAWL_URL (le .env local) prime sur BYPARR_URL : à neutraliser aussi.
+  delete process.env.TRAWL_URL;
   process.env.BYPARR_URL = url;
   delete process.env.FLARESOLVERR_URL;
 }
@@ -66,6 +68,9 @@ describe("flareSolverrRequestGet", () => {
   beforeEach(() => {
     mockedPost.mockReset();
     setTestSolverUrl("http://flare.test");
+    delete process.env.TRAWL_MAX_TIMEOUT_MS;
+    delete process.env.TRAWL_MAX_QUEUE_WAIT_MS;
+    delete process.env.TRAWL_CONCURRENCY;
     delete process.env.BYPARR_MAX_TIMEOUT_MS;
     delete process.env.BYPARR_MAX_QUEUE_WAIT_MS;
     delete process.env.FLARESOLVERR_MAX_TIMEOUT_MS;
@@ -139,6 +144,27 @@ describe("flareSolverrRequestGet", () => {
     expect(await flareSolverrRequestGet("https://example.com/flaky")).toBe(
       "<ok/>",
     );
+    expect(mockedPost).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not cache an Imperva block returned with HTTP 200", async () => {
+    const url = "https://example.com/licences";
+    mockedPost
+      .mockResolvedValueOnce({
+        data: {
+          solution: {
+            status: 200,
+            response:
+              '<iframe src="/_Incapsula_Resource?x">Request unsuccessful</iframe>',
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: { solution: { status: 200, response: "<main>Licences</main>" } },
+      });
+
+    expect(await flareSolverrRequestGet(url)).toBeNull();
+    expect(await flareSolverrRequestGet(url)).toBe("<main>Licences</main>");
     expect(mockedPost).toHaveBeenCalledTimes(2);
   });
 
@@ -242,6 +268,9 @@ describe("flareSolverrRequestPost", () => {
   beforeEach(() => {
     mockedPost.mockReset();
     setTestSolverUrl("http://flare.test");
+    delete process.env.TRAWL_MAX_TIMEOUT_MS;
+    delete process.env.TRAWL_MAX_QUEUE_WAIT_MS;
+    delete process.env.TRAWL_CONCURRENCY;
     delete process.env.BYPARR_MAX_TIMEOUT_MS;
     delete process.env.BYPARR_MAX_QUEUE_WAIT_MS;
     delete process.env.FLARESOLVERR_MAX_TIMEOUT_MS;

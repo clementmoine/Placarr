@@ -29,6 +29,7 @@ import {
   resolveCataloguePackId,
   type CataloguePackId,
 } from "@/lib/admin/cataloguePacks";
+import { catalogueCorporaForMediaType } from "@/lib/client/catalogueCorpora";
 
 /**
  * Admin Catalogue — selecteurs + Logs/Sync, puis Cartes/Scellés au-dessus de
@@ -72,9 +73,11 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
 
   const franchises = useMemo(() => catalogueFranchises(), []);
 
-  const otherCorpora = useMemo(
+  const cardCorpora = useMemo(
     () =>
-      corpora.filter((corpus) => !cataloguePackForDataPack(corpus.dataPack)),
+      catalogueCorporaForMediaType(corpora, "tcg").filter(
+        (corpus) => !cataloguePackForDataPack(corpus.dataPack),
+      ),
     [corpora],
   );
 
@@ -84,19 +87,19 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
         kind: "franchise",
         franchise,
       })),
-      ...otherCorpora.map((corpus): CatalogueTopTab => ({
+      ...cardCorpora.map((corpus): CatalogueTopTab => ({
         kind: "corpus",
         providerId: corpus.providerId,
         label: corpus.label,
       })),
     ],
-    [franchises, otherCorpora],
+    [cardCorpora, franchises],
   );
 
   const requested = searchParams.get("pack");
   const packFromUrl = resolveCataloguePackId(requested);
   const corpusFromUrl =
-    otherCorpora.find(
+    cardCorpora.find(
       (corpus) =>
         corpus.providerId === requested || corpus.dataPack === requested,
     ) ?? null;
@@ -132,7 +135,7 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
     ? catalogueFranchiseForPack(activePackId)
     : null;
   const activeCorpus = pendingCorpusId
-    ? (otherCorpora.find(
+    ? (cardCorpora.find(
         (corpus) =>
           corpus.providerId === pendingCorpusId ||
           corpus.dataPack === pendingCorpusId,

@@ -3,22 +3,22 @@ import { describe, expect, it } from "vitest";
 import { resolveInteractiveWorkerConcurrency } from "./workerConcurrency";
 
 describe("resolveInteractiveWorkerConcurrency", () => {
-  it("defaults to 6 without FlareSolverr", () => {
+  it("defaults to 6 without Trawl", () => {
     expect(resolveInteractiveWorkerConcurrency({})).toEqual({
       concurrency: 6,
       cappedForFlare: false,
     });
   });
 
-  it("defaults to 2 when Byparr is configured", () => {
+  it("defaults to 2 when Trawl is configured", () => {
     expect(
       resolveInteractiveWorkerConcurrency({
-        BYPARR_URL: "http://localhost:8191",
+        TRAWL_URL: "http://localhost:8191",
       }),
     ).toEqual({ concurrency: 2, cappedForFlare: false });
   });
 
-  it("still honors legacy FLARESOLVERR_URL for the concurrency cap", () => {
+  it("supports a legacy FlareSolverr URL during migration", () => {
     expect(
       resolveInteractiveWorkerConcurrency({
         FLARESOLVERR_URL: "http://localhost:8191",
@@ -26,23 +26,23 @@ describe("resolveInteractiveWorkerConcurrency", () => {
     ).toEqual({ concurrency: 2, cappedForFlare: false });
   });
 
-  it("caps explicit high concurrency at twice the Byparr parallelism", () => {
+  it("caps explicit high concurrency at twice the Trawl parallelism", () => {
     expect(
       resolveInteractiveWorkerConcurrency({
-        FLARESOLVERR_URL: "http://localhost:8191",
+        TRAWL_URL: "http://localhost:8191",
         WORKER_CONCURRENCY: "10",
       }),
     ).toEqual({ concurrency: 6, cappedForFlare: true });
     expect(
       resolveInteractiveWorkerConcurrency({
-        BYPARR_URL: "http://localhost:8191",
+        TRAWL_URL: "http://localhost:8191",
         WORKER_CONCURRENCY: "6",
       }),
     ).toEqual({ concurrency: 6, cappedForFlare: false });
     expect(
       resolveInteractiveWorkerConcurrency({
-        BYPARR_URL: "http://localhost:8191",
-        BYPARR_CONCURRENCY: "1",
+        TRAWL_URL: "http://localhost:8191",
+        TRAWL_CONCURRENCY: "1",
         WORKER_CONCURRENCY: "6",
       }),
     ).toEqual({ concurrency: 2, cappedForFlare: true });

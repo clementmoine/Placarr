@@ -1,6 +1,5 @@
 /**
- * Logos d'étagère : la plateforme qu'une étagère range (« PlayStation 4 »),
- * puis les images que chaque source déclarant `suggestPlatformArt` en sert.
+ * Suggestions de logos d'étagère par les sources qui déclarent `suggestShelfArt`.
  *
  * Le cœur ne nomme aucune source ; il demande à toutes celles qui savent, dans
  * un budget de temps, et rend la liste sans doublon d'URL. Une source muette
@@ -9,7 +8,7 @@
 import { settleWithin } from "@/lib/async";
 import { resolveGameMetadataPlatform } from "@/core/enrich/platform";
 import type {
-  PlatformArtSuggestion,
+  ShelfArtSuggestion,
   ProviderModule,
 } from "@/types/providerModule";
 
@@ -17,40 +16,46 @@ import { PROVIDER_MODULES } from "./catalog";
 
 const PROVIDER_BUDGET_MS = 15_000;
 
-export type ShelfPlatformArt = {
-  platformKey: string | null;
-  suggestions: PlatformArtSuggestion[];
+export type ShelfArtResult = {
+  suggestions: ShelfArtSuggestion[];
+  incomplete?: true;
 };
 
-export async function suggestShelfPlatformArt(
+export async function suggestShelfArt(
   input: {
     shelfName: string;
     shelfType: string;
     signal?: AbortSignal;
   },
   modules: readonly ProviderModule[] = PROVIDER_MODULES,
-): Promise<ShelfPlatformArt> {
+): Promise<ShelfArtResult> {
   const platformKey =
     resolveGameMetadataPlatform(null, input.shelfName, input.shelfType) ?? null;
-  if (!platformKey) return { platformKey: null, suggestions: [] };
 
   const answers = await Promise.all(
     modules
-      .filter((module) => typeof module.suggestPlatformArt === "function")
+      .filter((module) => typeof module.suggestShelfArt === "function")
       .map((module) =>
         settleWithin(
-          module.suggestPlatformArt!({ platformKey, signal: input.signal }),
+          module.suggestShelfArt!({
+            shelfName: input.shelfName,
+            shelfType: input.shelfType,
+            platformKey,
+            signal: input.signal,
+          }),
           PROVIDER_BUDGET_MS,
         ),
       ),
   );
 
   const seen = new Set<string>();
-  const suggestions: PlatformArtSuggestion[] = [];
+  const suggestions: ShelfArtSuggestion[] = [];
   for (const suggestion of answers.flatMap((answer) => answer ?? [])) {
     if (seen.has(suggestion.url)) continue;
     seen.add(suggestion.url);
     suggestions.push(suggestion);
   }
-  return { platformKey, suggestions };
+  return answers.includes(null)
+    ? { suggestions, incomplete: true }
+    : { suggestions };
 }

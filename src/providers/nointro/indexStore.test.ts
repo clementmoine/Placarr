@@ -10,6 +10,7 @@ import {
   buildNoIntroIndex,
   ensureNoIntroIndex,
   lookupNoIntroGamesByChecksum,
+  listNoIntroGamesForPreview,
   resolveNoIntroDatFiles,
   searchNoIntroGamesByTitle,
 } from "./indexStore";
@@ -83,6 +84,17 @@ describe("No-Intro indexStore", () => {
     expect(
       byTitle.find((game) => game.name === "Tetris (Japan)")?.cloneOf,
     ).toBe("Tetris (World) (Rev 1)");
+
+    const preview = listNoIntroGamesForPreview(db, {
+      query: "Pokémon Red",
+      page: 1,
+      limit: 24,
+    });
+    expect(preview.total).toBe(1);
+    expect(preview.entries[0]).toMatchObject({
+      name: "Pokémon Red Version (USA, Europe)",
+      datName: "Nintendo - Game Boy",
+    });
   });
 
   it("buildNoIntroIndex writes sqlite from a local DAT file", async () => {

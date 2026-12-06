@@ -26,6 +26,9 @@ export const REMOTE_IMAGE_PROXY_HOST_FRAGMENTS = [
   "www.bdfugue.com",
   "www.gibert.com",
   "www.lddb.com",
+  "www.micromania.fr",
+  "https://thumb.wikimedia.org/",
+  "https://upload.wikimedia.org/",
 ] as const;
 
 const BLOCKED_PROXY_HOSTS =

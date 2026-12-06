@@ -32,7 +32,7 @@ import {
 import { DialogFooter } from "@/components/ui/dialog";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { CardFormatPicker } from "@/components/modals/CardFormatPicker";
-import { ShelfPlatformArtPicker } from "@/components/modals/ShelfPlatformArtPicker";
+import { ShelfArtPicker } from "@/components/modals/ShelfArtPicker";
 import { SHELF_CARD_LOGO_CLASSNAME, ShelfCard } from "@/components/ShelfCard";
 import { RemoteImage } from "@/components/RemoteImage";
 import { cn } from "@/lib/shared/utils";
@@ -629,7 +629,7 @@ export function ShelfModal({
                     )}
                   />
                   <div className="mt-4">
-                    <ShelfPlatformArtPicker
+                    <ShelfArtPicker
                       name={watchedName ?? ""}
                       type={selectedType}
                       color={watchedColor}

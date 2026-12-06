@@ -1109,6 +1109,34 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   source) ; ne jamais partager les codes découverts (perd le cas utile où une
   source francophone donne l'ISBN que les boutiques attendent).
 
+## ADR-041 — Les sources suggèrent des visuels pour toute étagère
+
+- **Date** : 2026-12-06
+- **Statut** : Accepté
+- **Contexte** : le sélecteur d'images des étagères était limité aux logos de
+  plateformes de jeux (`platformArt`). Le contrat doit permettre à différentes
+  sources de proposer des visuels adaptés à différents types d'étagères.
+- **Décision** :
+  1. Le contrat devient `shelfArt` / `suggestShelfArt` et reçoit le nom et le
+     type de l'étagère, ainsi que la clé de plateforme canonique si le cœur en
+     reconnaît une.
+  2. Le cœur interroge toutes les sources déclarant ce hook, fusionne sans
+     doublon d'URL et ne contient aucune règle propre à une source.
+  3. Chaque provider possède sa règle de rattachement et ne propose que des
+     visuels adaptés au contexte de l'étagère.
+  4. Le choix reste explicite : aucune image n'est importée automatiquement ;
+     le clic crée la copie locale et affiche le lien de provenance pendant le
+     choix.
+- **Conséquences** : le sélecteur et son endpoint servent toutes les catégories
+  d'étagères ; un nouveau catalogue d'images peut s'ajouter sans branche dans
+  le cœur. iiDB fournit actuellement les logos et icônes de plateformes.
+  Tests : `core/catalog/shelfArt.test.ts`,
+  `core/enrich/storage.test.ts` (URL d'origine).
+- **Alternatives écartées** : garder un contrat plateforme puis ajouter des
+  exceptions propres aux sources dans l'agrégateur (mélange la logique source
+  et cœur). Les sources dont les visuels ne conviennent pas au rendu restent
+  hors de `shelfArt`.
+
 ## ADR-042 — Couverture choisie par l'accord visuel des sources, image partagée écartée
 
 - **Date** : 2026-12-06
@@ -1158,3 +1186,124 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   insuffisant, heuristique) ; seuil de distance fixe entre sources (le
   continuum mélange éditions et intrus) ; liste de sources peu fiables
   (privilège interdit par le cœur).
+
+## ADR-043 — Logos d'étagère Wikidata vérifiés par fichier
+
+- **Date** : 2026-12-06
+- **Statut** : Accepté
+- **Contexte** : le contrat `shelfArt` permet à plusieurs sources de proposer
+  un visuel, mais P154 référence des images Commons dont les licences et la
+  transparence varient fichier par fichier. Un logo opaque ne répond pas au
+  besoin de composition des étagères ; la licence CC0 de Wikidata ne couvre
+  pas automatiquement les fichiers Commons.
+- **Décision** :
+  1. Wikidata peut proposer P154 uniquement pour une entité dont le libellé
+     correspond exactement (accents et ponctuation normalisés) au nom de
+     l'étagère.
+  2. Commons doit déclarer une licence explicite de domaine public, CC0,
+     CC BY ou CC BY-SA. Les licences inconnues, non commerciales (NC) et sans
+     œuvres dérivées (ND) sont refusées.
+  3. La vignette réellement servie est décodée et n'est proposée que si elle
+     possède une transparence visible. L'extension du fichier ne suffit pas.
+  4. Le choix reste manuel ; la fiche Commons, l'auteur et la licence déclarée
+     accompagnent la suggestion. Logopedia reste une piste de recherche
+     manuelle tant que les droits et un mode d'accès adaptés ne sont pas
+     établis.
+- **Conséquences** : le filtre vit dans le provider Wikidata, pas dans
+  l'agrégateur `shelfArt`. Les champs licence sont facultatifs dans le contrat
+  générique. Tests : `providers/wikidata/shelfArt.test.ts`,
+  `remoteImageProxyHosts.test.ts`.
+- **Alternatives écartées** : importer tout fichier P154 (aucune garantie
+  d'alpha ou de droits) ; déduire la licence de l'image de celle de Wikidata ;
+  automatiser l'ingestion Logopedia sans licence ni contrat de réutilisation
+  vérifiés.
+
+## ADR-044 — Catalogue d’images admin organisé par familles
+
+- **Date** : 2026-12-06
+- **Statut** : Accepté
+- **Contexte** : le Catalogue admin doit rendre visibles les images de cartes,
+  de jeux et les logos sans mélanger leurs modèles ni télécharger des corpus
+  volumineux. L’index LaunchBox local contient 1 366 670 images, dont 145 799
+  « Clear Logo ».
+- **Décision** :
+  1. Le Catalogue expose des vues distinctes « Cartes et SKU », « Jeux » et
+     « Logos d’étagère ». D’autres familles seront ajoutées quand elles ont
+     une source et un catalogue d’images adaptés.
+  2. La vue Jeux lit l’index SQLite LaunchBox existant, filtre par type d’image
+     et recherche les titres et alias via FTS ; elle est paginée et les images
+     distantes ne sont chargées que pour les tuiles affichées. Aucun lot
+     d’images n’est copié dans `data/`.
+  3. No-Intro reste exclu des vues d’images : son DAT fournit des identifiants
+     et des métadonnées, pas des assets.
+  4. Les « Clear Logo » LaunchBox sont visibles dans la vue Jeux, mais ne
+     deviennent pas automatiquement des suggestions `shelfArt` : la licence
+     de réutilisation et la transparence doivent être vérifiées avant ce
+     branchement.
+- **Conséquences** : la vue LaunchBox réutilise le corpus local et n’a besoin
+  ni d’un téléchargement additionnel ni d’un cache d’images ; la navigation
+  admin sépare les images par usage. Tests :
+  `providers/launchbox/catalogue.test.ts`.
+- **Alternatives écartées** : télécharger les 1,3 M d’images pour le
+  catalogue ; traiter le DAT No-Intro comme une source d’images ; proposer
+  tous les logos LaunchBox à une étagère sans vérification fichier par fichier.
+
+## ADR-045 — Classer les index du Catalogue par types déclarés
+
+- **Date** : 2026-12-06
+- **Statut** : Accepté
+- **Contexte** : le panneau « Cartes et SKU » regroupait tous les corpus sans
+  pack TCG reconnu, y compris les index LaunchBox et No-Intro. Le type du
+  contenu est déjà déclaré par chaque provider, contrairement à un classement
+  déduit de son identifiant ou de son nom.
+- **Décision** : les vues Cartes et Jeux filtrent les corpus sur les types
+  déclarés `tcg` et `games`. La capacité `shelfArt` ne retire pas un corpus de
+  la vue Jeux lorsque son type déclaré inclut `games` : un même provider peut
+  alimenter l’index de jeux et proposer des logos d’étagère. Les autres types
+  pourront recevoir leur propre vue ultérieurement.
+- **Conséquences** : la route des corpus admin expose les types et capacités
+  déclarés ; le client les utilise pour séparer les vues sans branche par
+  provider. Le test `lib/client/catalogueCorpora.test.ts` verrouille les
+  groupes Cartes/Jeux, y compris les corpus `games` qui déclarent `shelfArt`.
+- **Alternatives écartées** : listes codées en dur de providers par vue ;
+  déduire le type depuis `dataPack`, qui ne décrit pas le contrat de contenu.
+
+## ADR-046 — L’aperçu d’images suit le catalogue sélectionné
+
+- **Date** : 2026-12-06
+- **Statut** : Remplacé par ADR-047
+- **Contexte** : dans la vue Jeux, l’aperçu LaunchBox restait affiché même après
+  la sélection d’un autre index, ce qui associait les images à la mauvaise
+  source.
+- **Décision** : un catalogue local peut déclarer un hook optionnel
+  `imageGallery`. L’admin affiche et interroge uniquement la galerie du corpus
+  sélectionné ; un corpus sans galerie déclare son absence, sans retomber sur
+  les images d’une autre source.
+- **Conséquences** : la route admin commune appelle le hook du provider
+  sélectionné et renvoie un format d’images partagé. LaunchBox adapte son
+  index local à ce format. Les tests `providers/launchbox/catalogue.test.ts`
+  verrouillent l’adaptateur.
+- **Alternatives écartées** : toujours afficher la galerie LaunchBox ;
+  sélectionner une galerie par `providerId` dans l’interface.
+
+## ADR-047 — Un aperçu adapté à chaque corpus de jeux
+
+- **Date** : 2026-12-06
+- **Statut** : Accepté
+- **Contexte** : les catalogues de jeux n’exposent pas tous des images : certains
+  indexent des jaquettes, d’autres des entrées DAT ou des codes-barres. Une
+  galerie réservée à LaunchBox ne permet ni d’inspecter le corpus sélectionné,
+  ni de comprendre ce que contiennent les autres sources.
+- **Décision** : chaque corpus présenté dans la vue Jeux déclare le hook
+  `catalog.preview`. Celui-ci renvoie une page commune d’entrées recherchables,
+  paginées, filtrables si la source le permet, et dont l’image est facultative.
+  La vue appelle exclusivement l’aperçu du corpus sélectionné ; les index sans
+  visuels affichent leurs données textuelles sans emprunter les images d’une
+  autre source.
+- **Conséquences** : la garde
+  `core/catalog/catalogProviderContract.test.ts` exige un aperçu pour chaque
+  provider catalogue de type `games`. Les adaptateurs restent dans leur
+  provider, tandis que le composant admin consomme le contrat partagé.
+- **Alternatives écartées** : une galerie LaunchBox globale ; cacher les
+  catalogues sans jaquettes ; coder les identifiants de providers dans
+  l’interface.

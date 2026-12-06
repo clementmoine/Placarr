@@ -15,6 +15,8 @@ import { ProviderAccountLinkPanel } from "@/components/admin/ProviderAccountLink
 import { CorpusPromotePanel } from "@/components/admin/CorpusPromotePanel";
 import { MetadataRefreshPanel } from "@/components/admin/MetadataRefreshPanel";
 import { ProviderAffinitiesPanel } from "@/components/admin/ProviderAffinitiesPanel";
+import { ShelfArtCatalogue } from "@/components/admin/ShelfArtCatalogue";
+import { GamesCataloguePanel } from "@/components/admin/GamesCataloguePanel";
 import {
   Card,
   CardContent,
@@ -109,7 +111,7 @@ type ProviderCapability =
   | "players"
   | "pageCount"
   | "tracksCount"
-  | "platformArt";
+  | "shelfArt";
 
 interface ProviderRegistryEntry {
   id: string;
@@ -270,7 +272,7 @@ const matrixCapabilities: ProviderCapability[] = [
   "players",
   "pageCount",
   "tracksCount",
-  "platformArt",
+  "shelfArt",
 ];
 
 const normalizeProviderKey = (value: string) =>
@@ -312,6 +314,16 @@ function AdminDashboardComponent() {
   const { t, locale } = useLocale();
 
   const tabFromUrl = searchParams.get("tab");
+  const catalogueView = searchParams.get("view");
+  const gameImagesCatalogue = catalogueView === "games";
+  const shelfArtCatalogue = catalogueView === "logos";
+  const catalogueHref = (view?: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", "catalogue");
+    if (view) params.set("view", view);
+    else params.delete("view");
+    return `/admin?${params.toString()}`;
+  };
   const urlTab =
     tabFromUrl === "catalogue" ||
     tabFromUrl === "refresh" ||
@@ -448,7 +460,7 @@ function AdminDashboardComponent() {
         players: "Nombre de joueurs",
         pageCount: "Nombre de pages",
         tracksCount: "Nombre de pistes",
-        platformArt: "Logos de plateforme",
+        shelfArt: "Logos d'étagère",
       };
       return labels[capability];
     }
@@ -466,7 +478,7 @@ function AdminDashboardComponent() {
       players: "Player count",
       pageCount: "Page count",
       tracksCount: "Track count",
-      platformArt: "Platform logos",
+      shelfArt: "Shelf logos",
     };
     return labels[capability];
   };
@@ -814,7 +826,69 @@ function AdminDashboardComponent() {
           <TabsContent value="catalogue" className="outline-none">
             {/* Mount only when open — the grid spins WebGL canvases. */}
             {activeTab === "catalogue" ? (
-              <TcgEffectsPanel locale={locale} />
+              <div className="space-y-4">
+                <nav
+                  aria-label={
+                    locale === "fr" ? "Vues du catalogue" : "Catalogue views"
+                  }
+                  className="flex gap-2"
+                >
+                  <Button
+                    asChild
+                    size="sm"
+                    variant={
+                      gameImagesCatalogue || shelfArtCatalogue
+                        ? "outline"
+                        : "default"
+                    }
+                  >
+                    <Link
+                      href={catalogueHref()}
+                      scroll={false}
+                      aria-current={
+                        gameImagesCatalogue || shelfArtCatalogue
+                          ? undefined
+                          : "page"
+                      }
+                    >
+                      {locale === "fr" ? "Cartes et SKU" : "Cards and SKUs"}
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant={gameImagesCatalogue ? "default" : "outline"}
+                  >
+                    <Link
+                      href={catalogueHref("games")}
+                      scroll={false}
+                      aria-current={gameImagesCatalogue ? "page" : undefined}
+                    >
+                      {locale === "fr" ? "Jeux" : "Games"}
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant={shelfArtCatalogue ? "default" : "outline"}
+                  >
+                    <Link
+                      href={catalogueHref("logos")}
+                      scroll={false}
+                      aria-current={shelfArtCatalogue ? "page" : undefined}
+                    >
+                      {locale === "fr" ? "Logos d’étagère" : "Shelf logos"}
+                    </Link>
+                  </Button>
+                </nav>
+                {shelfArtCatalogue ? (
+                  <ShelfArtCatalogue locale={locale} />
+                ) : gameImagesCatalogue ? (
+                  <GamesCataloguePanel locale={locale} />
+                ) : (
+                  <TcgEffectsPanel locale={locale} />
+                )}
+              </div>
             ) : null}
           </TabsContent>
 

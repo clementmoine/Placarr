@@ -6,7 +6,12 @@ import type {
 import { indexFileCatalogStatus } from "@/providers/shared/catalogCorpus";
 
 import { buildNoIntroIndex, getNoIntroIndexPath } from "./indexStore";
+import { ensureNoIntroIndex, listNoIntroGamesForPreview } from "./indexStore";
 import { isNoIntroDatSourceConfigured } from "./syncDatPack";
+import {
+  cataloguePreviewPage,
+  CATALOGUE_PREVIEW_PAGE_SIZE,
+} from "@/providers/shared/cataloguePreview";
 
 export async function refreshNoIntroCatalog(
   opts?: ProviderCatalogRefreshOpts,
@@ -44,4 +49,29 @@ export const nointroCatalog: ProviderCatalogHooks = {
   legacyWorkKind: "nointroIndexSync",
   status: noIntroCatalogStatus,
   refresh: refreshNoIntroCatalog,
+  preview: {
+    async list(input) {
+      const db = await ensureNoIntroIndex();
+      if (!db) throw new Error("No-Intro index unavailable");
+      const result = listNoIntroGamesForPreview(db, {
+        query: input.query,
+        page: input.page,
+        limit: CATALOGUE_PREVIEW_PAGE_SIZE,
+      });
+      return cataloguePreviewPage(
+        result.entries.map((game) => ({
+          id: String(game.id),
+          title: game.name,
+          subtitle: game.datName,
+          details: [
+            game.region,
+            game.languages?.join(", "),
+            game.productCode ? `Product code: ${game.productCode}` : undefined,
+          ].filter((detail): detail is string => Boolean(detail)),
+        })),
+        result.total,
+        result.page,
+      );
+    },
+  },
 };

@@ -12,6 +12,7 @@ vi.mock("@/lib/http/httpClient", async (importOriginal) => ({
 import {
   __resetGameTdbIndexForTests,
   __setGameTdbIndexForTests,
+  listGameTdbGamesForPreview,
 } from "./indexStore";
 import { gameTdbProductCode, parseGameTdbXml } from "./parse";
 import { resolveGameTdbMetadata } from "./resolver";
@@ -125,5 +126,16 @@ describe("resolveGameTdbMetadata", () => {
         platform: "PlayStation 2",
       }),
     ).toBeNull();
+  });
+
+  it("liste les jeux du corpus pour l’aperçu paginé", () => {
+    const db = __setGameTdbIndexForTests(parseGameTdbXml(xml));
+    const page = listGameTdbGamesForPreview(db, {
+      query: "Alexandra Ledermann 2",
+      page: 1,
+      limit: 12,
+    });
+    expect(page.total).toBeGreaterThan(0);
+    expect(page.entries.some((game) => game.id === "YHZP")).toBe(true);
   });
 });

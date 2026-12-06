@@ -2,6 +2,8 @@ import axios from "axios";
 
 import { AsyncQueue } from "@/lib/async";
 import { isAbortError } from "@/lib/http/abort";
+import { challengeSolverUrl } from "@/lib/http/challengeSolverUrl";
+import { isImpervaBlockPage } from "@/lib/http/impervaBlockPage";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
@@ -18,21 +20,24 @@ export type FlareSolverrDownloadedImage = {
 };
 
 /**
- * Challenge browser sidecar (Byparr, FlareSolverr-compatible /v1). Byparr 3
+ * Challenge browser sidecar Trawl (FlareSolverr-compatible /v1). Trawl
  * ouvre une page par requête : 6 requêtes parallèles y passent en 17 s contre
  * ~42 s en série (mesuré le 2026-12-04). Le nombre d'appels simultanés reste
- * borné (`BYPARR_CONCURRENCY`, défaut 3) pour que le fan-out d'un enrichissement
+ * borné (`TRAWL_CONCURRENCY`, défaut 3) pour que le fan-out d'un enrichissement
  * ne noie ni le navigateur ni la boucle d'événements.
  */
-const DEFAULT_BYPARR_CONCURRENCY = 3;
+const DEFAULT_TRAWL_CONCURRENCY = 3;
 
 export function byparrConcurrency(
   env: Record<string, string | undefined> = process.env,
 ): number {
-  const parsed = Number.parseInt(env.BYPARR_CONCURRENCY ?? "", 10);
+  const parsed = Number.parseInt(
+    env.TRAWL_CONCURRENCY ?? env.BYPARR_CONCURRENCY ?? "",
+    10,
+  );
   return Number.isFinite(parsed) && parsed > 0
     ? parsed
-    : DEFAULT_BYPARR_CONCURRENCY;
+    : DEFAULT_TRAWL_CONCURRENCY;
 }
 
 let flareQueueState: { size: number; queue: AsyncQueue } | null = null;
@@ -58,6 +63,7 @@ function envMsOptional(name: string): number | null {
 /** Per-challenge solve budget handed to the sidecar itself. */
 function flareMaxTimeoutMs(): number {
   return (
+    envMsOptional("TRAWL_MAX_TIMEOUT_MS") ??
     envMsOptional("BYPARR_MAX_TIMEOUT_MS") ??
     envMs("FLARESOLVERR_MAX_TIMEOUT_MS", 30_000)
   );
@@ -70,6 +76,7 @@ function flareMaxTimeoutMs(): number {
  */
 function flareMaxQueueWaitMs(): number {
   return (
+    envMsOptional("TRAWL_MAX_QUEUE_WAIT_MS") ??
     envMsOptional("BYPARR_MAX_QUEUE_WAIT_MS") ??
     envMs("FLARESOLVERR_MAX_QUEUE_WAIT_MS", 45_000)
   );
@@ -82,7 +89,7 @@ function logQueueWaitSkip(waitedMs: number): void {
   if (now - lastQueueWaitLogAt < 60_000) return;
   lastQueueWaitLogAt = now;
   console.warn(
-    `[Byparr] Skipped a request after ${Math.round(waitedMs / 1000)}s of queue wait (cap ${Math.round(flareMaxQueueWaitMs() / 1000)}s) — lower WORKER_CONCURRENCY or raise BYPARR_MAX_QUEUE_WAIT_MS`,
+    `[Trawl] Skipped a request after ${Math.round(waitedMs / 1000)}s of queue wait (cap ${Math.round(flareMaxQueueWaitMs() / 1000)}s) — lower WORKER_CONCURRENCY or raise TRAWL_MAX_QUEUE_WAIT_MS`,
   );
 }
 
@@ -104,14 +111,12 @@ function recordFlareOutcome(ok: boolean): void {
   }
   flareStats.lastLogAt = now;
   console.info(
-    `[Byparr] outcomes attempts=${flareStats.attempts} ok=${flareStats.ok} fail=${flareStats.fail} (queue pressure → lower WORKER_CONCURRENCY or BYPARR_CONCURRENCY if fail climbs)`,
+    `[Trawl] outcomes attempts=${flareStats.attempts} ok=${flareStats.ok} fail=${flareStats.fail} (queue pressure → lower WORKER_CONCURRENCY or TRAWL_CONCURRENCY if fail climbs)`,
   );
 }
 
 function flareSolverrBaseUrl(): string | null {
-  const url =
-    process.env.BYPARR_URL?.trim() || process.env.FLARESOLVERR_URL?.trim();
-  return url ? url.replace(/\/+$/, "") : null;
+  return challengeSolverUrl();
 }
 
 /**
@@ -400,6 +405,7 @@ async function flareSolverrRequestGetUncached(
         }
         if (
           !html ||
+          isImpervaBlockPage(html) ||
           /making sure you're not a bot|techaro\.lol-anubis/i.test(html)
         ) {
           recordFlareOutcome(false);

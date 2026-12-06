@@ -3,7 +3,7 @@
  *
  * Un site protégé (Cloudflare « just a moment »…) ne se fetch pas, il se
  * *résout* : un navigateur externe passe le challenge et rend le HTML ou les
- * cookies de session. L'implémentation du jour est Byparr (API FlareSolverr
+ * cookies de session. L'implémentation du jour est Trawl (API FlareSolverr
  * `/v1`) ; un autre sidecar compatible ne touche que le câblage ci-dessous,
  * pas les appelants — `scrapeFetch` ne connaît que cette interface.
  */
@@ -13,6 +13,8 @@ import {
   flareSolverrRequestGet,
   flareSolverrRequestPost,
 } from "@/lib/http/flareSolverr";
+import { challengeSolverUrl } from "@/lib/http/challengeSolverUrl";
+import { isImpervaBlockPage } from "@/lib/http/impervaBlockPage";
 
 const MAX_CHALLENGE_SCAN_BYTES = 16 * 1024;
 
@@ -57,6 +59,7 @@ export function isChallengePage(body: unknown): boolean {
     );
   return (
     titleIsChallenge ||
+    isImpervaBlockPage(text) ||
     /cf-browser-verification|techaro\.lol-anubis|anubis-challenge|challenges\.cloudflare\.com\/turnstile|cf-turnstile|cf_chl_|cf-chl-|making sure (?:you(?:'re| are) )?not a bot/i.test(
       text,
     )
@@ -66,7 +69,7 @@ export function isChallengePage(body: unknown): boolean {
 export function isChallengeSolverConfigured(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return Boolean(env.BYPARR_URL?.trim() || env.FLARESOLVERR_URL?.trim());
+  return challengeSolverUrl(env) !== null;
 }
 
 export type ChallengeFetchOptions = {

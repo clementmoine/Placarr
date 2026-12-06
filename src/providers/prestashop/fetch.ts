@@ -62,9 +62,9 @@ function prestashopAccessDeniedMessage(
 ): string | null {
   if (scrapeAccessBlocked(status, body)) {
     if (status === 401 || status === 403) {
-      return `${config.label} search blocked (HTTP ${status}) — set FLARESOLVERR_URL or run from an unblocked network`;
+      return `${config.label} search blocked (HTTP ${status}) — set TRAWL_URL or run from an unblocked network`;
     }
-    return `${config.label} search blocked by storefront protection — set FLARESOLVERR_URL or run from an unblocked network`;
+    return `${config.label} search blocked by storefront protection — set TRAWL_URL or run from an unblocked network`;
   }
   return null;
 }

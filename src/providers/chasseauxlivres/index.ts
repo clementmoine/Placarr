@@ -77,6 +77,7 @@ import {
   type ChasseAuxLivresProduct,
 } from "./fetch";
 import { chasseCoverDownloadCandidates } from "./coverUrl";
+import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 
 export {
   fetchChasseAuxLivresMetadataProduct,
@@ -549,7 +550,7 @@ export const chasseauxlivresModule = defineProvider({
     bookIsbnBootstrapSource: true,
     slowBarcodeLookup: true,
     mappingProbeConfigHint:
-      "Scrape CAL peut exiger FLARESOLVERR_URL ou un réseau non bloqué — relancer `pnpm providers:audit:mapping` avec accès direct.",
+      "Scrape CAL peut exiger TRAWL_URL ou un réseau non bloqué — relancer `pnpm providers:audit:mapping` avec accès direct.",
     websiteUrl: "https://www.chasse-aux-livres.fr/",
     apiKeyDashboardUrl: "https://www.chasse-aux-livres.fr/",
   },
@@ -657,9 +658,9 @@ export const chasseauxlivresModule = defineProvider({
       );
     }
     return probeErrorResult(
-      process.env.BYPARR_URL?.trim() || process.env.FLARESOLVERR_URL?.trim()
+      isChallengeSolverConfigured()
         ? "No listing for sample ISBN — site HTML may have changed or blocked the request"
-        : "No listing for sample ISBN — set FLARESOLVERR_URL for server-side scrape or run probe from an unblocked network",
+        : "No listing for sample ISBN — set TRAWL_URL for server-side scrape or run probe from an unblocked network",
       "empty",
     );
   },

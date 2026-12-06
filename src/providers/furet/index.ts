@@ -32,6 +32,7 @@ import {
   resolveFuretMetadata,
   type FuretProduct,
 } from "./fetch";
+import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 
 export {
   fetchFuretByBarcode,
@@ -242,7 +243,7 @@ export const furetModule = defineProvider({
     requiresTitleAlignment: true,
     bookIsbnBootstrapSource: true,
     mappingProbeConfigHint:
-      "Furet est derrière Cloudflare — définir FLARESOLVERR_URL pour les probes / scrape serveur.",
+      "Furet est derrière Cloudflare — définir TRAWL_URL pour les probes / scrape serveur.",
     websiteUrl: "https://www.furet.com/",
     notes:
       "Chaîne livres Nord / même stack Decitre (di-static). Recherche `/rechercher/result?q=` + fiche `/livres/…-{ean}.html`. Secondary: Flare trop lent pour le stage-1 preview.",
@@ -292,9 +293,9 @@ export const furetModule = defineProvider({
     );
     if (metadata) return metadataProbe(metadata);
     return probeErrorResult(
-      process.env.BYPARR_URL?.trim() || process.env.FLARESOLVERR_URL?.trim()
+      isChallengeSolverConfigured()
         ? "No Furet listing for sample ISBN — Cloudflare/Flare may have blocked or HTML changed"
-        : "No Furet listing — set FLARESOLVERR_URL (Cloudflare)",
+        : "No Furet listing — set TRAWL_URL (Cloudflare)",
       "empty",
     );
   },

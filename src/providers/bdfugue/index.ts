@@ -325,7 +325,7 @@ export const bdfugueModule = defineProvider({
     coverUrlHost: "www.bdfugue.com",
     websiteUrl: "https://www.bdfugue.com/",
     mappingProbeConfigHint:
-      "Cloudflare challenge — FLARESOLVERR_URL requis pour probe / fetch live.",
+      "Cloudflare challenge — TRAWL_URL requis pour probe / fetch live.",
     notes:
       "Spécialiste BD/manga FR (Magento). Recherche ISBN → redirect fiche ; JSON-LD Product (gtin/prix/cover) + attributs (série, tome, auteurs/rôles, éditeur). Cloudflare → FlareSolverr. Secondary: Flare trop lent pour le stage-1 preview.",
   },

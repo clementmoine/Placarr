@@ -268,7 +268,7 @@ export const decitreModule = defineProvider({
     coverUrlHost: "products-images.di-static.com",
     websiteUrl: "https://www.decitre.fr/",
     mappingProbeConfigHint:
-      "Cloudflare challenge — FLARESOLVERR_URL requis pour probe / fetch live.",
+      "Cloudflare challenge — TRAWL_URL requis pour probe / fetch live.",
     notes:
       "Retailer national FR (Front-Commerce). Fiche produit via JSON-LD Book + attributs HTML (EAN, pages). Recherche /search?search= ; Cloudflare → FlareSolverr. Secondary: Flare trop lent pour le stage-1 preview.",
   },

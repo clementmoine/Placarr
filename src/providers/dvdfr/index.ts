@@ -233,7 +233,7 @@ export const dvdfrModule = defineProvider({
     notes:
       "Fiches de DVD, Blu-ray et UHD par EAN, ou par titre exact quand l'objet n'a pas d'EAN (édition du support de l'étagère ; seules les infos du film sont reprises, pas l'EAN, l'éditeur ni la date de cette édition). Byparr est utilisé automatiquement en cas de blocage. Image attestée : face avant uniquement ; aucun dos, aucune tranche ni face de disque typés.",
     mappingProbeConfigHint:
-      "L'accès aux fiches est protégé ; configurer BYPARR_URL pour le probe live.",
+      "L'accès aux fiches est protégé ; configurer TRAWL_URL pour le probe live.",
   },
   evidence: {
     label: PROVIDER_LABEL,

@@ -291,8 +291,8 @@ export const backmarketModule = defineProvider({
     // Refurbished product photos — useful fallback, not box-art priority.
     imageScoreAdjustment: -120,
     notes:
-      "Reconditionné (consoles / hardware) : titre, galerie produit, état, prix. Cloudflare — FLARESOLVERR_URL recommandé.",
-    mappingProbeConfigHint: "FLARESOLVERR_URL",
+      "Reconditionné (consoles / hardware) : titre, galerie produit, état, prix. Cloudflare — TRAWL_URL recommandé.",
+    mappingProbeConfigHint: "TRAWL_URL",
   },
   evidence: {
     label: "Back Market",

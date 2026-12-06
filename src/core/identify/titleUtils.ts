@@ -691,7 +691,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v83: texte des sources décodé à l'entrée (« l&#039;ombre » → « l'ombre »).
 // v84: couverture partagée par des objets incompatibles retirée, accord
 //   visuel des sources dans le classement des couvertures (ADR-042).
-export const BARCODE_CACHE_VERSION = "canonical-v84";
+// v85: l'image partagée est aussi écartée après la préservation de galerie et
+//   de l'image principale de la fiche ; l'Affiche auto se vide sans couverture.
+export const BARCODE_CACHE_VERSION = "canonical-v85";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

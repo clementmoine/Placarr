@@ -158,4 +158,36 @@ describe("syncItemFieldsAfterMetadataStore — couverture choisie par le moteur"
       data: { imageUrl: "/uploads/bdphile.webp" },
     });
   });
+
+  const withoutEngineCover = (coverMode: string | null) => ({
+    itemId: "item-1",
+    item: {
+      id: "item-1",
+      imageUrl: "https://www.example.com/couv/shared.jpg",
+      coverMode,
+      metadata: { id: "meta-1", imageUrl: null },
+    },
+    metadata: { title: "Super Picsou Géant n°107" },
+    type: "books" as const,
+    name: "Super Picsou Géant 107",
+    croppedImageUrl: null,
+    heroImageUrl: null,
+    previousLocalCover: null,
+    finalStorableAttachments: [],
+    attachmentsForRanking: [],
+    imageMetricsByUrl: new Map(),
+  });
+
+  it("en mode auto, retire l'Affiche quand le moteur n'a plus aucune couverture", async () => {
+    await syncItemFieldsAfterMetadataStore(withoutEngineCover("auto"));
+    expect(itemUpdate).toHaveBeenCalledWith({
+      where: { id: "item-1" },
+      data: { imageUrl: null },
+    });
+  });
+
+  it("garde une Affiche épinglée même sans couverture du moteur", async () => {
+    await syncItemFieldsAfterMetadataStore(withoutEngineCover("pinned"));
+    expect(itemUpdate).not.toHaveBeenCalled();
+  });
 });

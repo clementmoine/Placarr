@@ -34,6 +34,21 @@ function storedAttachment(
 }
 
 describe("preserveGalleryAttachmentsOnRegression", () => {
+  it("garde l'empreinte perceptuelle des lignes qu'il fait revenir (ADR-042)", () => {
+    const hash = "0".repeat(64);
+    const previous = [
+      storedAttachment("cover", "/uploads/cover.jpg", { perceptualHash: hash }),
+      storedAttachment("screenshot", "/uploads/shot-1.jpg"),
+    ];
+    const preserved = preserveGalleryAttachmentsOnRegression(previous, [
+      { type: "cover" as const, url: "/uploads/other.jpg", source: "igdb" },
+    ]);
+    expect(
+      preserved.find((attachment) => attachment.url === "/uploads/cover.jpg")
+        ?.perceptualHash,
+    ).toBe(hash);
+  });
+
   it("revives local gallery attachments when a refresh collapses to a lone cover", () => {
     const previous = [
       storedAttachment("cover", "/uploads/vita-cover.jpg", {

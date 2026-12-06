@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { dropCoversSharedWithOtherItems } from "@/core/enrich/media/sharedImageGuard";
+import {
+  dropCoversSharedWithOtherItems,
+  metadataCoverOutsideSharedImages,
+} from "@/core/enrich/media/sharedImageGuard";
 
 // dHash réel de la couverture de « Noces de sang » que booknode range sous
 // plusieurs numéros de Super Picsou Géant (06/12/2026).
@@ -87,5 +90,19 @@ describe("dropCoversSharedWithOtherItems", () => {
         { itemName: "Super Picsou Géant 107", shelfType: "books" },
       ),
     ).toEqual([]);
+  });
+});
+
+describe("metadataCoverOutsideSharedImages", () => {
+  const shared = "https://www.babelio.com/couv/CVT_18780_aj_m_1843.jpg";
+
+  it("l'image de la fiche ne reprend pas une couverture écartée de la galerie", () => {
+    expect(metadataCoverOutsideSharedImages(shared, [shared])).toBeNull();
+  });
+
+  it("garde l'image de la fiche quand elle n'a pas été écartée", () => {
+    expect(
+      metadataCoverOutsideSharedImages("/uploads/bdphile.webp", [shared]),
+    ).toBe("/uploads/bdphile.webp");
   });
 });

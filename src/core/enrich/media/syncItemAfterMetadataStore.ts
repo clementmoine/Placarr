@@ -137,6 +137,18 @@ export async function syncItemFieldsAfterMetadataStore(input: {
         },
       });
     }
+  } else if (
+    item?.imageUrl &&
+    !croppedImageUrl &&
+    parseCoverMode(item.coverMode) === "auto" &&
+    !finalStorableAttachments.some((attachment) => attachment.type === "cover")
+  ) {
+    // Plus aucune couverture : l'Affiche du moteur n'en garde pas une que la
+    // galerie a écartée (image partagée par un autre numéro, ADR-042).
+    await prisma.item.update({
+      where: { id: itemId },
+      data: { imageUrl: null },
+    });
   } else if (item && previousLocalCover && !item.imageUrl) {
     await prisma.item.update({
       where: { id: itemId },

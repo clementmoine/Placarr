@@ -39,6 +39,15 @@ const VOLUME_MARKER_RES = [
     new RegExp(`${marker}(?:\\s?${VOLUME_NUMBER_SUFFIX_PATTERN})?\\b`, "gi"),
 );
 
+/**
+ * Numéro à suffixe sans marqueur (« Picsou 65 BIS », « … 102bis ») : déjà lu
+ * comme numéro explicite par `explicitVolumeNumbers`, il n'est pas identité.
+ */
+const SUFFIXED_BARE_VOLUME_RE = new RegExp(
+  `\\b0*\\d+\\s?${VOLUME_NUMBER_SUFFIX_PATTERN}\\b`,
+  "gi",
+);
+
 function isPackagingNoiseToken(
   token: string,
   shelfType?: string | null,
@@ -95,6 +104,7 @@ export function identityTokens(
   for (const marker of VOLUME_MARKER_RES) {
     withoutVolume = withoutVolume.replace(marker, " ");
   }
+  withoutVolume = withoutVolume.replace(SUFFIXED_BARE_VOLUME_RE, " ");
   withoutVolume = withoutVolume
     .replace(/\b(?:game\s+of\s+the\s+year|goty)(?:\s+edition)?\b/gi, " ")
     .replace(/\b(?:day\s+one|first\s+day)(?:\s+edition)?\b/gi, " ");

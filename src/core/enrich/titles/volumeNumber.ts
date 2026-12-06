@@ -321,19 +321,30 @@ export function stripVolumeMarkersFromTitle(value: string): string {
     .toLowerCase()
     .replace(new RegExp(`#\\s*0*${VOLUME_NUMBER_PATTERN}\\b`, "g"), " ");
 
-  return normalizeVolumeTitleText(withoutHash)
-    .replace(new RegExp(`#\\s*0*${VOLUME_NUMBER_PATTERN}\\b`, "g"), " ")
-    .replace(
-      new RegExp(
-        `\\b${VOLUME_KEYWORD_PATTERN}\\s*0*${VOLUME_NUMBER_PATTERN}\\b`,
-        "g",
-      ),
-      " ",
-    )
-    .replace(new RegExp(`\\bno\\.?\\s+0*${VOLUME_NUMBER_PATTERN}\\b`, "g"), " ")
-    .replace(new RegExp(`\\bn\\s+0*${VOLUME_NUMBER_PATTERN}\\b`, "g"), " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    normalizeVolumeTitleText(withoutHash)
+      .replace(new RegExp(`#\\s*0*${VOLUME_NUMBER_PATTERN}\\b`, "g"), " ")
+      .replace(
+        new RegExp(
+          `\\b${VOLUME_KEYWORD_PATTERN}\\s*0*${VOLUME_NUMBER_PATTERN}\\b`,
+          "g",
+        ),
+        " ",
+      )
+      .replace(
+        new RegExp(`\\bno\\.?\\s+0*${VOLUME_NUMBER_PATTERN}\\b`, "g"),
+        " ",
+      )
+      .replace(new RegExp(`\\bn\\s+0*${VOLUME_NUMBER_PATTERN}\\b`, "g"), " ")
+      // Numéro à suffixe sans marqueur (« … 102bis ») : `explicitVolumeNumbers`
+      // le lit comme un numéro, il ne fait pas partie de la série.
+      .replace(
+        new RegExp(`\\b0*\\d+\\s?${VOLUME_NUMBER_SUFFIX_PATTERN}\\b`, "g"),
+        " ",
+      )
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 /**

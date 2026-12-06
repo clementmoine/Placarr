@@ -581,6 +581,41 @@ describe("bedetheque fetch", () => {
     );
   });
 
+  it("cherche la série seule pour un numéro bis nu : « Super Picsou Géant 100bis »", async () => {
+    const terms: string[] = [];
+    mockedGet.mockImplementation(async (url: string) => {
+      if (url.includes("/ajax/tout")) {
+        const term = new URL(url).searchParams.get("term") ?? "";
+        terms.push(term);
+        return {
+          status: 200,
+          data: /\d/.test(term)
+            ? []
+            : [
+                {
+                  id: "S18476",
+                  label: "Super Picsou Géant (Supplément Picsou Magazine)",
+                },
+              ],
+        };
+      }
+      if (url.includes("/albums-18476-")) {
+        return {
+          status: 200,
+          data: `<a href="https://www.bedetheque.com/BD-Super-Picsou-Geant-Supplement-Picsou-Magazine-Tome-100Bis-Numero-100-Bis-75048.html">100 Bis</a>`,
+        };
+      }
+      if (url.includes("Tome-100Bis-Numero-100-Bis-75048.html")) {
+        return { status: 200, data: bisAlbumHtml() };
+      }
+      return { status: 404, data: "" };
+    });
+
+    const album = await fetchBedethequeMetadata("Super Picsou Géant 100bis");
+    expect(album?.id).toBe("75048");
+    expect(terms).toEqual(["super picsou geant"]);
+  });
+
   it("résout un hors-série via la partie série du titre + similarité de sous-titre", async () => {
     mockedGet.mockImplementation(
       async (url: string, config?: AxiosRequestConfig) => {

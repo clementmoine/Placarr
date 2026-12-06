@@ -100,6 +100,15 @@ describe("stripVolumeMarkersFromTitle", () => {
     expect(stripVolumeMarkersFromTitle("Death Note Vol. 1")).toBe("death note");
   });
 
+  it("retire le numéro à suffixe sans marqueur, lu comme un n° explicite", () => {
+    expect(stripVolumeMarkersFromTitle("Super Picsou Géant 102bis")).toBe(
+      "super picsou geant",
+    );
+    expect(stripVolumeMarkersFromTitle("Picsou 65 BIS")).toBe("picsou");
+    // Sans suffixe, le nombre nu reste (« Toy Story 2 »).
+    expect(stripVolumeMarkersFromTitle("Toy Story 2")).toBe("toy story 2");
+  });
+
   it("removes French suffixed issue markers (bis/ter)", () => {
     expect(stripVolumeMarkersFromTitle("Super Picsou Géant n°100bis")).toBe(
       "super picsou geant",

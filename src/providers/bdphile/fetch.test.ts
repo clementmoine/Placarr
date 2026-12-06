@@ -6,6 +6,7 @@ import {
   fetchBdphileIssueById,
   fetchBdphileIssueByUrl,
   fetchBdphileMetadata,
+  fetchBdphileRevueIndex,
   parseBdphileFormatField,
   parseBdphileIssuePage,
   parseBdphileRevueIndexPage,
@@ -63,6 +64,25 @@ describe("bdphile fetch", () => {
   beforeEach(() => {
     mockedGet.mockReset();
     resetBdphileRevueIndexCache();
+  });
+
+  it("partage un chargement de l'index déjà en cours entre recherches parallèles", async () => {
+    mockedGet.mockImplementation(async (url: string) =>
+      /\/revue\/(\?start=\d+)?$/.test(url)
+        ? { status: 200, data: revueIndexHtml() }
+        : { status: 404, data: "" },
+    );
+
+    const [a, b, c] = await Promise.all([
+      fetchBdphileRevueIndex(),
+      fetchBdphileRevueIndex(),
+      fetchBdphileRevueIndex(),
+    ]);
+
+    expect(a).toEqual(REVUES);
+    expect(b).toBe(a);
+    expect(c).toBe(a);
+    expect(mockedGet).toHaveBeenCalledTimes(1);
   });
 
   it("parse l'index des revues (nom + id)", () => {

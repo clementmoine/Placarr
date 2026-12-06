@@ -30,6 +30,16 @@ describe("identityTokens", () => {
       "dragon",
     ]);
   });
+  it("retire le numéro à suffixe sans marqueur (« 102bis », « 65 BIS ») comme un n°", () => {
+    expect(identityTokens("Super Picsou Géant 102bis", "books")).toEqual([
+      "super",
+      "picsou",
+      "geant",
+    ]);
+    expect(identityTokens("Picsou 65 BIS")).toEqual(["picsou"]);
+    // Sans suffixe, le nombre nu reste (suite « Baldur's Gate 3 »).
+    expect(identityTokens("Super Picsou Géant 102")).toContain("102");
+  });
 });
 
 describe("residualIdentityMatch", () => {
@@ -77,6 +87,27 @@ describe("residualIdentityMatch", () => {
     });
     expect(result.decision).toBe("accept");
     expect(result.reasons).toContain("author_covered");
+  });
+
+  it("accepte un numéro à suffixe nu face au même n° marqué (Super Picsou Géant 102bis)", () => {
+    const req = "Super Picsou Géant 102bis";
+    expect(
+      residualIdentityMatch({
+        requestTitles: [req],
+        candidateTitles: ["Super Picsou Géant n°102bis"],
+        shelfType: "books",
+      }).decision,
+    ).toBe("accept");
+    expect(
+      residualIdentityMatch({
+        requestTitles: [req],
+        candidateTitles: ["Super Picsou Géant n°102"],
+        shelfType: "books",
+      }).decision,
+    ).toBe("reject");
+    expect(
+      isMetadataTitleAligned({ title: "Super Picsou Géant n°102bis" }, [req]),
+    ).toBe(true);
   });
 
   it("rejette un conflit de volume", () => {

@@ -416,6 +416,35 @@ describe("bedetheque fetch", () => {
     );
   });
 
+  it("lit le sous-titre du balisage actuel (h2.bdt-ah-sub), pas le h2 « Connexion »", () => {
+    const html = `
+      <title>Super Picsou Géant -HS2022/11- Histoires de Noël</title>
+      <meta property="og:title" content="Super Picsou Géant -HS2022/11- Histoires de Noël" />
+      <input type="hidden" id="IdAlbum" value="462620" />
+      <h2><i class="fa-solid fa-right-to-bracket"></i> Connexion</h2>
+      <h1><a href="https://www.bedetheque.com/serie-11795-BD-Super-Picsou-Geant.html" title="Super Picsou Géant">Super Picsou Géant</a></h1>
+      <h2 class="bdt-ah-sub">
+        <span class="bdt-numa">HS2022/11</span>. Histoires de Noël      </h2>
+      <h2>287 albums</h2>
+    `;
+    const album = parseBedethequeAlbumPage(
+      html,
+      "https://www.bedetheque.com/BD-Super-Picsou-Geant-HS2022-11-Histoires-de-Noel-462620.html",
+    );
+
+    expect(album?.title).toBe("Super Picsou Géant - Histoires de Noël");
+    expect(album?.seriesPosition).toBeUndefined();
+
+    const numbered = parseBedethequeAlbumPage(
+      `<input type="hidden" id="IdAlbum" value="56638" />
+      <h2><i class="fa-solid fa-right-to-bracket"></i> Connexion</h2>
+      <h1><a href="https://www.bedetheque.com/serie-11795-BD-Super-Picsou-Geant.html" title="Super Picsou Géant">Super Picsou Géant</a></h1>
+      <h2 class="bdt-ah-sub">10<span class="bdt-numa"></span>. Numéro 10</h2>`,
+      "https://www.bedetheque.com/BD-Super-Picsou-Geant-Tome-10-Numero-10-56638.html",
+    );
+    expect(numbered?.title).toBe("Super Picsou Géant n°10");
+  });
+
   it("garde la série variante en fallback derrière la série principale", () => {
     const ranked = rankBedethequeSeriesCandidates(
       "Super Picsou Géant n°100bis",

@@ -9,7 +9,10 @@ import {
   isCoverResolutionAcceptable,
 } from "@/core/enrich/media/imageMetrics";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import { perceptualHashForAsset } from "@/core/enrich/media/imageAssets";
+import {
+  attachmentPerceptualHash,
+  perceptualHashForAsset,
+} from "@/core/enrich/media/imageAssets";
 import { PERCEPTUAL_DUPLICATE_MAX_DISTANCE } from "@/core/enrich/media/coverConsensus";
 import { pickVisuallyMatchingCatalogCoverUrl } from "@/core/enrich/media/croppedCoverSync";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
@@ -95,7 +98,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
             url: attachment.url,
             type: attachment.type,
             source: attachment.source,
-            hash: await perceptualHashForAsset(attachment.url),
+            hash: await attachmentPerceptualHash(attachment),
           })),
         );
         // Visual twin of catalog art — even a `source: user` UUID upload of the

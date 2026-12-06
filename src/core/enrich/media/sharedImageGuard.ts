@@ -11,7 +11,7 @@
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
 import {
   coverConsensusAgreeingUrls,
-  hammingDistance,
+  isSameImage,
   PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
 } from "@/core/enrich/media/coverConsensus";
 import { normalizeAttachmentSource } from "@/core/enrich/media/attachmentDisplayScoring";
@@ -71,14 +71,12 @@ export function markCoversSharedWithOtherItems<T extends GuardedAttachment>(
     if (normalizeAttachmentSource(attachment.source) === "user") {
       return { ...attachment, sharedWith: null };
     }
-    const hash = attachment.perceptualHash;
     const twin = twins.find(
       (candidate) =>
-        ((hash != null &&
-          candidate.hash != null &&
-          hammingDistance(candidate.hash, hash) <=
-            PERCEPTUAL_DUPLICATE_MAX_DISTANCE) ||
-          (candidate.url != null && candidate.url === attachment.url)) &&
+        isSameImage(
+          { url: attachment.url, hash: attachment.perceptualHash },
+          { url: candidate.url ?? "", hash: candidate.hash },
+        ) &&
         itemsConflict(context.itemName, candidate.itemName, context.shelfType),
     );
     return { ...attachment, sharedWith: twin?.itemName ?? null };

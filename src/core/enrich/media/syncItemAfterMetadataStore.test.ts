@@ -17,12 +17,17 @@ vi.mock("@/lib/db/prisma", () => {
   };
 });
 
-vi.mock("@/core/enrich/media/imageAssets", () => ({
+vi.mock("@/core/enrich/media/imageAssets", () => {
   // Chaque image a sa propre empreinte : seule une image se ressemble à elle-même.
-  perceptualHashForAsset: vi.fn(async (url: string) =>
+  const perceptualHashForAsset = vi.fn(async (url: string) =>
     url.includes("page") ? "1".repeat(64) : "0".repeat(64),
-  ),
-}));
+  );
+  return {
+    perceptualHashForAsset,
+    attachmentPerceptualHash: (attachment: { url: string }) =>
+      perceptualHashForAsset(attachment.url),
+  };
+});
 
 import { syncItemFieldsAfterMetadataStore } from "@/core/enrich/media/syncItemAfterMetadataStore";
 

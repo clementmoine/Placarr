@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   coverConsensusOutlierUrls,
   hammingDistance,
+  isSameImage,
 } from "@/core/enrich/media/coverConsensus";
 import { rankCoversForDisplay } from "@/core/enrich/media/coverDisplayRank";
 
@@ -43,6 +44,35 @@ describe("hammingDistance", () => {
     expect(hammingDistance(SPG10.bdphile, SPG10.booknodePage)).toBeGreaterThan(
       20,
     );
+  });
+});
+
+describe("isSameImage", () => {
+  it("même fichier, ou empreintes proches", () => {
+    expect(
+      isSameImage(
+        { url: "https://cdn.example/a.jpg", hash: null },
+        { url: "https://cdn.example/a.jpg", hash: null },
+      ),
+    ).toBe(true);
+    expect(
+      isSameImage(
+        { url: "/uploads/a.webp", hash: SPG10.bdphile },
+        { url: "/uploads/b.webp", hash: SPG10.bedetheque },
+      ),
+    ).toBe(true);
+    expect(
+      isSameImage(
+        { url: "/uploads/a.webp", hash: SPG10.bdphile },
+        { url: "/uploads/b.webp", hash: SPG10.booknodePage },
+      ),
+    ).toBe(false);
+    expect(
+      isSameImage(
+        { url: "/uploads/a.webp", hash: SPG10.bdphile },
+        { url: "/uploads/b.webp", hash: null },
+      ),
+    ).toBe(false);
   });
 });
 

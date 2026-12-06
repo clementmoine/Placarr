@@ -22,8 +22,10 @@ import { regionRank } from "@/core/locale/preference";
 import { localMediaFilePath } from "@/lib/media/localMediaPath";
 import {
   hammingDistance,
+  isSameImage,
   PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
 } from "@/core/enrich/media/coverConsensus";
+import { normalizeAttachmentSource } from "@/core/enrich/media/attachmentDisplayScoring";
 
 /**
  * Déduplique des images visuellement identiques même servies à des URLs, des
@@ -199,6 +201,19 @@ export async function perceptualHashForAsset(
 }
 
 /**
+ * Empreinte d'une pièce jointe : celle déjà posée sur la ligne (colonne
+ * `perceptualHash`, ADR-042), sinon celle du fichier local.
+ */
+export function attachmentPerceptualHash(attachment: {
+  url: string;
+  perceptualHash?: string | null;
+}): Promise<string | null> {
+  return attachment.perceptualHash
+    ? Promise.resolve(attachment.perceptualHash)
+    : perceptualHashForAsset(attachment.url);
+}
+
+/**
  * Pose l'empreinte perceptuelle des images locales (déjà en cache après le
  * dédoublonnage) ; une image distante ou illisible garde la sienne ou rien.
  */
@@ -214,7 +229,7 @@ export async function stampPerceptualHashes<
       if (!shouldReadImageMetricsForAttachment(attachment.type)) {
         return attachment;
       }
-      const hash = await perceptualHashForAsset(attachment.url);
+      const hash = await attachmentPerceptualHash(attachment);
       return hash ? { ...attachment, perceptualHash: hash } : attachment;
     }),
   );
@@ -303,11 +318,11 @@ export function keepSourcelessCoverOnlyWithoutCatalogTwin<
     const otherKey = attachmentSourceKey(other.source);
     if (!otherKey || otherKey === "merged" || otherKey === "user") return false;
     if (!isCoverEligibleAttachmentType(other.type)) return false;
-    if (urlsReferToSameLocalizedImage(other.url, attachment.url)) return true;
-    if (!hash) return false;
-    const otherHash = hashByUrl.get(other.url);
-    if (!otherHash) return false;
-    return hammingDistance(hash, otherHash) <= maxDistance;
+    return isSameImage(
+      { url: attachment.url, hash },
+      { url: other.url, hash: hashByUrl.get(other.url) },
+      maxDistance,
+    );
   });
 }
 
@@ -340,7 +355,7 @@ export async function retargetUserHonorPinsInAttachmentGallery<
 }
 
 function attachmentSourceKey(source?: string | null): string {
-  return (source || "").split(/[·/]/)[0].toLowerCase().trim();
+  return normalizeAttachmentSource(source) ?? "";
 }
 
 /**

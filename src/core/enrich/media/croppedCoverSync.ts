@@ -7,6 +7,7 @@ import {
   isCoverEligibleAttachmentType,
 } from "@/core/enrich/media/coverUrl";
 import {
+  attachmentPerceptualHash,
   perceptualHashForAsset,
   retargetUserHonorPinsInAttachmentGallery,
 } from "@/core/enrich/media/imageAssets";
@@ -270,7 +271,7 @@ export async function syncCroppedCoverAttachment(
               url: attachment.url,
               type: attachment.type,
               source: attachment.source,
-              hash: await perceptualHashForAsset(attachment.url),
+              hash: await attachmentPerceptualHash(attachment),
             })),
         );
         const catalogUrl = pickVisuallyMatchingCatalogCoverUrl(

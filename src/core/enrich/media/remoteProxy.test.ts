@@ -20,4 +20,21 @@ describe("remoteImageProxy", () => {
       ).Referer,
     ).toBe("https://www.lddb.com/");
   });
+
+  it("envoie le User-Agent descriptif que la source déclare pour son CDN", () => {
+    // Wikimedia rejette (429) un faux navigateur : sa politique des robots
+    // exige un User-Agent qui nomme le client.
+    for (const host of ["thumb", "upload", "commons"]) {
+      expect(
+        remoteImageRequestHeaders(
+          `https://${host}.wikimedia.org/wikipedia/commons/thumb/1/14/Logo.svg/1280px-Logo.svg.png`,
+        )["User-Agent"],
+      ).toMatch(/^Placarr\//);
+    }
+    expect(
+      remoteImageRequestHeaders("https://img.chasse-aux-livres.fr/example.jpg")[
+        "User-Agent"
+      ],
+    ).toMatch(/^Mozilla\//);
+  });
 });

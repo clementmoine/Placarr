@@ -12,6 +12,12 @@ import {
 } from "./resolver";
 
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
+/** Hôtes d'images de Commons : page (`Special:FilePath`), originaux, vignettes. */
+export const COMMONS_IMAGE_HOSTS = [
+  "commons.wikimedia.org",
+  "upload.wikimedia.org",
+  "thumb.wikimedia.org",
+] as const;
 const MAX_SEARCH_HITS = 20;
 const MAX_LOGOS = 12;
 

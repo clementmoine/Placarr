@@ -161,6 +161,12 @@ export interface ProviderInfo {
    */
   remoteImageReferer?: string;
   /**
+   * User-Agent envoyé aux hôtes d'images de cette source à la place du
+   * navigateur générique : certaines exigent un client qui se nomme
+   * (politique des robots de Wikimedia, qui renvoie 429 à un faux Chrome).
+   */
+  remoteImageUserAgent?: { userAgent: string; hosts: readonly string[] };
+  /**
    * When set, FlareSolverr is only attempted once with this timeout (ms) for
    * this provider's cover CDN — no long retry. Omit for the default 60s pass.
    */

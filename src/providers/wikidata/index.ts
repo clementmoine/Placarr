@@ -6,8 +6,8 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
-import { createWikidataResolver } from "./resolver";
-import { fetchWikidataShelfArt } from "./shelfArt";
+import { createWikidataResolver, WIKIDATA_USER_AGENT } from "./resolver";
+import { COMMONS_IMAGE_HOSTS, fetchWikidataShelfArt } from "./shelfArt";
 
 const fetchBoardGameFromWikidata = createWikidataResolver("boardgames");
 const fetchGameFromWikidata = createWikidataResolver("games");
@@ -29,9 +29,12 @@ export const wikidataModule = defineProvider({
     supplyMode: "api_live",
     canonical: true,
     websiteUrl: "https://www.wikidata.org/",
-    // Images Commons servies par `Special:FilePath` (redirige vers
-    // upload.wikimedia.org).
     coverUrlHost: "commons.wikimedia.org",
+    // Politique des robots de Wikimedia : un client qui se nomme, sinon 429.
+    remoteImageUserAgent: {
+      userAgent: WIKIDATA_USER_AGENT,
+      hosts: COMMONS_IMAGE_HOSTS,
+    },
     notes:
       "Métadonnées Wikidata/Wikipedia pour jeux vidéo et jeux de société ; logos d'étagère P154 uniquement si le nom correspond exactement, la licence est réutilisable et l'image est transparente.",
   },

@@ -18,9 +18,20 @@ export function remoteImageProxyProviderFor(url: string) {
   );
 }
 
+/** User-Agent qu'une source exige pour l'hôte d'images de cette URL. */
+function declaredImageUserAgent(url: string): string | null {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  const host = new URL(url).hostname.toLowerCase();
+  return (
+    PROVIDERS.find((provider) =>
+      provider.remoteImageUserAgent?.hosts.includes(host),
+    )?.remoteImageUserAgent?.userAgent ?? null
+  );
+}
+
 export function remoteImageRequestHeaders(url: string): Record<string, string> {
   const headers: Record<string, string> = {
-    "User-Agent": CHROME_USER_AGENT,
+    "User-Agent": declaredImageUserAgent(url) ?? CHROME_USER_AGENT,
     Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
   };
 

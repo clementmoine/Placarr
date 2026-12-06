@@ -686,7 +686,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v81: un numéro à suffixe sans marqueur (« 102bis ») n'est plus un mot
 // d'identité ni de la série cherchée : la fiche « n°102bis » s'aligne, et
 //   bedetheque cherche la série seule.
-export const BARCODE_CACHE_VERSION = "canonical-v81";
+// v82: bedetheque lit le titre d'album dans `h2.bdt-ah-sub` (le premier
+//   `<h2>` de la page est devenu « Connexion »).
+export const BARCODE_CACHE_VERSION = "canonical-v82";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

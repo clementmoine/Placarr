@@ -326,9 +326,24 @@ const URL_TOME_ISSUE_RE = new RegExp(
  * NOT a volume number — those special issues (hors-série…) have no series
  * position, and their subtitle's own "Tome N" must not be mistaken for one.
  */
+/**
+ * Contenu du titre d'album (numéro + sous-titre). Le balisage actuel le met
+ * dans `<h2 class="bdt-ah-sub">` et ouvre la page par un `<h2>` de connexion ;
+ * l'ancien n'avait qu'un `<h2>` nu, le premier de la page.
+ */
+function albumHeadingHtml(html: string): string {
+  return (
+    html.match(
+      /<h2[^>]*class=["'][^"']*\bbdt-ah-sub\b[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i,
+    )?.[1] ??
+    html.match(/<h2>([\s\S]*?)<\/h2>/i)?.[1] ??
+    ""
+  );
+}
+
 function specialIssueLabelFromBedethequeHtml(html: string): string | null {
-  const match = html.match(
-    /<h2>\s*([^<]*)<span[^>]+class=["']numa["'][^>]*>([^<]*)<\/span>/i,
+  const match = albumHeadingHtml(html).match(
+    /^\s*([^<]*)<span[^>]+class=["'](?:bdt-)?numa["'][^>]*>([^<]*)<\/span>/i,
   );
   if (!match) return null;
   const composite = cleanText(`${match[1] ?? ""}${match[2] ?? ""}`)?.replace(
@@ -343,7 +358,7 @@ function issueNumberFromBedethequeHtml(
   html: string,
   sourceUrl?: string,
 ): string | null {
-  const h2 = html.match(/<h2>[\s\S]*?<\/h2>/i)?.[0] || "";
+  const h2 = albumHeadingHtml(html);
   const h2Plain = cleanText(h2.replace(/<[^>]+>/g, " "));
 
   const h2Leading = h2Plain?.match(H2_LEADING_ISSUE_RE)?.[1];
@@ -498,9 +513,7 @@ export function parseBedethequeAlbumPage(
   const seriesMatch = html.match(
     /<h1>\s*<a[^>]+href=["']([^"']+)["'][^>]*title=["']([^"']+)["']/i,
   );
-  const issueTitle = cleanText(
-    html.match(/<h2>\s*([\s\S]*?)<\/h2>/i)?.[1]?.replace(/<[^>]+>/g, " "),
-  );
+  const issueTitle = cleanText(albumHeadingHtml(html).replace(/<[^>]+>/g, " "));
   const seriesName = cleanText(seriesMatch?.[2]);
   const seriesUrl = absoluteBedethequeUrl(seriesMatch?.[1]);
   const specialIssueLabel = specialIssueLabelFromBedethequeHtml(html);

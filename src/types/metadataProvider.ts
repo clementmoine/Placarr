@@ -51,6 +51,8 @@ export interface MetadataAttachment {
    * persisté : accord visuel des sources (ADR-042).
    */
   perceptualHash?: string | null;
+  /** Autre objet qui porte la même couverture : jamais couverture (ADR-042). */
+  sharedWith?: string | null;
   /**
    * Provider-derived display fields, computed from `source` server-side so the
    * client-safe scorer/label formatter can read them. Not persisted (recomputed

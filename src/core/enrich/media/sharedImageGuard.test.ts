@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  dropCoversSharedWithOtherItems,
-  metadataCoverOutsideSharedImages,
-} from "@/core/enrich/media/sharedImageGuard";
+import { markCoversSharedWithOtherItems } from "@/core/enrich/media/sharedImageGuard";
 
 // dHash réel de la couverture de « Noces de sang » que booknode range sous
 // plusieurs numéros de Super Picsou Géant (06/12/2026).
@@ -21,34 +18,72 @@ const cover = (url: string, perceptualHash: string | null) => ({
   perceptualHash,
 });
 
-describe("dropCoversSharedWithOtherItems", () => {
-  it("retire une couverture que porte aussi un objet d'un autre numéro", () => {
-    const kept = dropCoversSharedWithOtherItems(
+// URL des couvertures restées propres à l'objet (non marquées).
+const ownCovers = (
+  attachments: { url: string; sharedWith?: string | null }[],
+) =>
+  attachments
+    .filter((attachment) => !attachment.sharedWith)
+    .map((attachment) => attachment.url);
+
+describe("markCoversSharedWithOtherItems", () => {
+  it("marque une couverture que porte aussi un objet d'un autre numéro", () => {
+    const kept = markCoversSharedWithOtherItems(
       [cover("/lorca.jpg", LORCA), cover("/spg10.jpg", SPG10)],
       [{ hash: LORCA_REENCODED, itemName: "Super Picsou Géant 4" }],
       { itemName: "Super Picsou Géant 10", shelfType: "books" },
     );
-    expect(kept.map((attachment) => attachment.url)).toEqual(["/spg10.jpg"]);
+    expect(ownCovers(kept)).toEqual(["/spg10.jpg"]);
+    // L'image reste dans la galerie, marquée : preuve pour les relances.
+    expect(
+      kept.find((attachment) => attachment.url === "/lorca.jpg"),
+    ).toMatchObject({
+      sharedWith: "Super Picsou Géant 4",
+    });
   });
 
   it("compare les numéros nus que la similarité de titre ne sépare pas (102 / 107)", () => {
-    const kept = dropCoversSharedWithOtherItems(
+    const kept = markCoversSharedWithOtherItems(
       [cover("/q-galaxy.webp", LORCA)],
       [{ hash: LORCA, itemName: "Super Picsou Géant 107" }],
       { itemName: "Super Picsou Géant 102", shelfType: "books" },
     );
-    expect(kept).toEqual([]);
+    expect(ownCovers(kept)).toEqual([]);
+  });
+
+  it("efface une ancienne marque quand plus aucun objet incompatible ne porte l'image", () => {
+    expect(
+      markCoversSharedWithOtherItems(
+        [{ ...cover("/spg10.jpg", SPG10), sharedWith: "Super Picsou Géant 4" }],
+        [],
+        { itemName: "Super Picsou Géant 10", shelfType: "books" },
+      )[0].sharedWith,
+    ).toBeNull();
+  });
+
+  it("ne marque pas la couverture sur laquelle deux sources de l'objet s'accordent", () => {
+    const marked = markCoversSharedWithOtherItems(
+      [
+        { ...cover("/bdphile.webp", LORCA), source: "bdphile" },
+        { ...cover("/bedetheque.webp", LORCA_REENCODED), source: "bedetheque" },
+      ],
+      [{ hash: LORCA, itemName: "Super Picsou Géant 10" }],
+      { itemName: "Super Picsou Géant 4", shelfType: "books" },
+    );
+    expect(ownCovers(marked)).toEqual(["/bdphile.webp", "/bedetheque.webp"]);
   });
 
   it("garde l'image d'un autre exemplaire du même objet", () => {
     const attachments = [cover("/naruto1.webp", SPG10)];
     expect(
-      dropCoversSharedWithOtherItems(
-        attachments,
-        [{ hash: SPG10, itemName: "Naruto Tome 1" }],
-        { itemName: "Naruto 1", shelfType: "books" },
+      ownCovers(
+        markCoversSharedWithOtherItems(
+          attachments,
+          [{ hash: SPG10, itemName: "Naruto Tome 1" }],
+          { itemName: "Naruto 1", shelfType: "books" },
+        ),
       ),
-    ).toEqual(attachments);
+    ).toEqual(attachments.map((attachment) => attachment.url));
   });
 
   it("ne touche ni aux images sans empreinte ni aux planches et dos", () => {
@@ -57,23 +92,27 @@ describe("dropCoversSharedWithOtherItems", () => {
       { ...cover("/verso.webp", LORCA), type: "image" as const },
     ];
     expect(
-      dropCoversSharedWithOtherItems(
-        attachments,
-        [{ hash: LORCA, itemName: "Super Picsou Géant 4" }],
-        { itemName: "Super Picsou Géant 10", shelfType: "books" },
+      ownCovers(
+        markCoversSharedWithOtherItems(
+          attachments,
+          [{ hash: LORCA, itemName: "Super Picsou Géant 4" }],
+          { itemName: "Super Picsou Géant 10", shelfType: "books" },
+        ),
       ),
-    ).toEqual(attachments);
+    ).toEqual(attachments.map((attachment) => attachment.url));
   });
 
   it("garde toujours l'image choisie par l'utilisateur", () => {
     const mine = { ...cover("/mine.jpg", LORCA), source: "user" };
     expect(
-      dropCoversSharedWithOtherItems(
-        [mine],
-        [{ hash: LORCA, itemName: "Super Picsou Géant 4" }],
-        { itemName: "Super Picsou Géant 10", shelfType: "books" },
+      ownCovers(
+        markCoversSharedWithOtherItems(
+          [mine],
+          [{ hash: LORCA, itemName: "Super Picsou Géant 4" }],
+          { itemName: "Super Picsou Géant 10", shelfType: "books" },
+        ),
       ),
-    ).toEqual([mine]);
+    ).toEqual(["/mine.jpg"]);
   });
 
   it("reconnaît aussi une image distante par son URL identique (jamais téléchargée)", () => {
@@ -82,27 +121,14 @@ describe("dropCoversSharedWithOtherItems", () => {
       url: "https://www.babelio.com/couv/CVT_18780_aj_m_1843.jpg",
       source: "babelio",
       perceptualHash: null,
+      sharedWith: null,
     };
     expect(
-      dropCoversSharedWithOtherItems(
+      markCoversSharedWithOtherItems(
         [babelio],
         [{ url: babelio.url, hash: null, itemName: "Super Picsou Géant 101" }],
         { itemName: "Super Picsou Géant 107", shelfType: "books" },
-      ),
-    ).toEqual([]);
-  });
-});
-
-describe("metadataCoverOutsideSharedImages", () => {
-  const shared = "https://www.babelio.com/couv/CVT_18780_aj_m_1843.jpg";
-
-  it("l'image de la fiche ne reprend pas une couverture écartée de la galerie", () => {
-    expect(metadataCoverOutsideSharedImages(shared, [shared])).toBeNull();
-  });
-
-  it("garde l'image de la fiche quand elle n'a pas été écartée", () => {
-    expect(
-      metadataCoverOutsideSharedImages("/uploads/bdphile.webp", [shared]),
-    ).toBe("/uploads/bdphile.webp");
+      ).map((attachment) => attachment.sharedWith),
+    ).toEqual(["Super Picsou Géant 101"]);
   });
 });

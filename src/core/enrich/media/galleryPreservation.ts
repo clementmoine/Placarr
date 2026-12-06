@@ -32,6 +32,7 @@ function toStorableAttachment(attachment: Attachment): MetadataAttachment {
     meanLuminance: attachment.meanLuminance ?? undefined,
     darkPixelRatio: attachment.darkPixelRatio ?? undefined,
     perceptualHash: attachment.perceptualHash ?? undefined,
+    sharedWith: attachment.sharedWith ?? undefined,
   });
 }
 

@@ -36,7 +36,7 @@ import {
   metadataImageAttachmentSemantics,
 } from "@/core/enrich/media/metadataCoverBootstrap";
 import {
-  dropCoversSharedWithOtherItems,
+  markCoversSharedWithOtherItems,
   findSharedImageTwins,
 } from "@/core/enrich/media/sharedImageGuard";
 import {
@@ -98,8 +98,6 @@ export async function prepareMetadataGalleryForStore(input: {
   finalStorableAttachments: MetadataAttachment[];
   imageMetricsByUrl: Map<string, AttachmentImageMetrics | null>;
   previousLocalCover: string | null;
-  /** Couvertures écartées comme images partagées (ADR-042). */
-  sharedCoverUrls: string[];
 }> {
   const {
     metadata,
@@ -354,9 +352,9 @@ export async function prepareMetadataGalleryForStore(input: {
     requestedPlatformKey ?? undefined,
     item?.printKey ?? metadata.externalIds?.printKey ?? null,
   );
-  // Une couverture qu'un objet d'un autre numéro porte aussi quitte la galerie
-  // (ADR-042) — après la préservation, qui ferait sinon revenir la ligne d'une
-  // source devenue « absente » de la relance.
+  // Une couverture qu'un objet d'un autre numéro porte aussi est marquée
+  // (ADR-042) : elle reste en galerie comme preuve, jamais couverture. Après
+  // la préservation, dont les lignes réanimées sont marquées aussi.
   const galleryCovers = withOrphanUserPins.filter(
     (attachment) => attachment.type === "cover",
   );
@@ -369,7 +367,7 @@ export async function prepareMetadataGalleryForStore(input: {
     },
     { itemId, metadataId: item?.metadata?.id ?? null, shelfType: type },
   );
-  const specificAttachments = dropCoversSharedWithOtherItems(
+  const specificAttachments = markCoversSharedWithOtherItems(
     withOrphanUserPins,
     sharedTwins,
     { itemName: item?.name?.trim() || name, shelfType: type },
@@ -377,15 +375,10 @@ export async function prepareMetadataGalleryForStore(input: {
   const finalStorableAttachments =
     await retargetUserHonorPinsInAttachmentGallery(specificAttachments);
 
-  const sharedCoverUrls = withOrphanUserPins
-    .filter((attachment) => !specificAttachments.includes(attachment))
-    .map((attachment) => attachment.url);
-
   return {
     attachmentsForRanking,
     finalStorableAttachments,
     imageMetricsByUrl,
     previousLocalCover,
-    sharedCoverUrls,
   };
 }

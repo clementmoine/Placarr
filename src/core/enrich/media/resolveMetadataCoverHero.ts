@@ -8,7 +8,10 @@ import {
   resolveStoredMetadataCoverUrl,
   type AttachmentImageMetrics,
 } from "@/core/enrich/media/attachmentDisplayScore";
-import { isUrlEligibleDefaultCover } from "@/core/enrich/media/coverUrl";
+import {
+  isUrlEligibleDefaultCover,
+  urlsReferToSameLocalizedImage,
+} from "@/core/enrich/media/coverUrl";
 import { isCoverResolutionAcceptable } from "@/core/enrich/media/imageMetrics";
 import type { MetadataAttachment } from "@/types/metadataProvider";
 
@@ -30,13 +33,31 @@ export async function resolveMetadataCoverAndHero(input: {
     attachmentsForRanking,
     imageMetricsByUrl,
     deferImageLocalization,
-    previousLocalCover,
     requestedPlatformKey,
   } = input;
   const finalStorableAttachments = input.finalStorableAttachments;
-  const formattedMetadata = { imageUrl: input.formattedImageUrl };
+  // Une image que porte aussi un objet incompatible reste en galerie comme
+  // preuve, jamais couverture ni fond (ADR-042).
+  const ownAttachments = finalStorableAttachments.filter(
+    (attachment) => !attachment.sharedWith,
+  );
+  const isSharedImage = (url: string | null | undefined) =>
+    Boolean(url) &&
+    finalStorableAttachments.some(
+      (attachment) =>
+        attachment.sharedWith &&
+        urlsReferToSameLocalizedImage(attachment.url, url as string),
+    );
+  const previousLocalCover = isSharedImage(input.previousLocalCover)
+    ? null
+    : input.previousLocalCover;
+  const formattedMetadata = {
+    imageUrl: isSharedImage(input.formattedImageUrl)
+      ? null
+      : input.formattedImageUrl,
+  };
 
-  const canonicalCoverCandidate = finalStorableAttachments.find(
+  const canonicalCoverCandidate = ownAttachments.find(
     (attachment) =>
       attachment.isCanonicalCoverSource && attachment.type === "cover",
   );
@@ -58,7 +79,7 @@ export async function resolveMetadataCoverAndHero(input: {
       : null;
   const scoredImageUrl =
     canonicalCover?.url ??
-    pickBestCoverFromAttachments(finalStorableAttachments, imageMetricsByUrl, {
+    pickBestCoverFromAttachments(ownAttachments, imageMetricsByUrl, {
       requestedPlatformKey,
     }) ??
     metadataCoverFallback ??
@@ -79,7 +100,7 @@ export async function resolveMetadataCoverAndHero(input: {
 
   const selectedImageUrl = resolveStoredMetadataCoverUrl(
     scoredImageUrl,
-    finalStorableAttachments,
+    ownAttachments,
     imageMetricsByUrl,
     { requestedPlatformKey },
   );
@@ -93,7 +114,7 @@ export async function resolveMetadataCoverAndHero(input: {
   // the display scorer + the metrics already gathered above). Null when nothing
   // high-resolution qualifies, so the UI falls back to the legacy heuristic.
   const heroImageUrl = pickBestBackgroundFromAttachments(
-    finalStorableAttachments,
+    ownAttachments,
     imageMetricsByUrl,
   );
 

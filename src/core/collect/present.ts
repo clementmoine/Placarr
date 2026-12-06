@@ -140,6 +140,7 @@ const itemListCoverAttachmentInclude = {
     sourceUrl: true,
     artKind: true,
     watermarked: true,
+    sharedWith: true,
   },
   where: {
     type: { in: ["cover", "artwork", "image"] as AttachmentType[] },

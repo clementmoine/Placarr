@@ -121,3 +121,19 @@ describe("rankCoversForDisplay — accord des sources", () => {
     expect(ranked.slice(2).sort()).toEqual(["/lorca.jpg", "/page.jpg"]);
   });
 });
+
+describe("rankCoversForDisplay — image partagée (ADR-042)", () => {
+  it("passe la couverture qu'un autre numéro porte aussi après toutes les autres", () => {
+    const ranked = rankCoversForDisplay([
+      {
+        ...cover("/q-galaxy.webp", "babelio", null),
+        sharedWith: "Super Picsou Géant 101",
+      },
+      {
+        ...cover("/photo.webp", "ebay", null),
+        coverProvenance: "listing_photo",
+      },
+    ]).map((attachment) => attachment.url);
+    expect(ranked).toEqual(["/photo.webp", "/q-galaxy.webp"]);
+  });
+});

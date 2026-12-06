@@ -36,8 +36,13 @@ import {
   metadataImageAttachmentSemantics,
 } from "@/core/enrich/media/metadataCoverBootstrap";
 import {
+  dropCoversSharedWithOtherItems,
+  findSharedImageTwins,
+} from "@/core/enrich/media/sharedImageGuard";
+import {
   dedupeLocalizedAttachmentsByContent,
   filterOutFlatImageAttachments,
+  stampPerceptualHashes,
   readAttachmentImageMetrics,
   retargetUserHonorPinsInAttachmentGallery,
   shouldReadImageMetricsForAttachment,
@@ -312,14 +317,36 @@ export async function prepareMetadataGalleryForStore(input: {
       { requestedPlatformKey },
     ),
   );
+  // Empreinte de chaque image locale, persistée : l'accord visuel des sources
+  // la lit au classement, et une couverture qu'un objet d'un autre numéro
+  // porte aussi quitte la galerie (ADR-042).
+  const hashedAttachments = await stampPerceptualHashes(
+    rankedLocalizedAttachments,
+  );
+  const hashedCovers = hashedAttachments.filter(
+    (attachment) => attachment.type === "cover",
+  );
+  const sharedTwins = await findSharedImageTwins(
+    {
+      hashes: hashedCovers.flatMap((attachment) =>
+        attachment.perceptualHash ? [attachment.perceptualHash] : [],
+      ),
+      urls: hashedCovers.map((attachment) => attachment.url),
+    },
+    { itemId, metadataId: item?.metadata?.id ?? null, shelfType: type },
+  );
+  const specificAttachments = dropCoversSharedWithOtherItems(
+    hashedAttachments,
+    sharedTwins,
+    { itemName: item?.name?.trim() || name, shelfType: type },
+  );
   const storableAttachments = (
     requestedPlatformKey
       ? (() => {
-          const coverCandidates = rankedLocalizedAttachments.filter(
-            (attachment) =>
-              ["cover", "artwork", "image"].includes(attachment.type),
+          const coverCandidates = specificAttachments.filter((attachment) =>
+            ["cover", "artwork", "image"].includes(attachment.type),
           );
-          return rankedLocalizedAttachments.filter((attachment) => {
+          return specificAttachments.filter((attachment) => {
             if (!["cover", "artwork", "image"].includes(attachment.type)) {
               return true;
             }
@@ -330,7 +357,7 @@ export async function prepareMetadataGalleryForStore(input: {
             );
           });
         })()
-      : rankedLocalizedAttachments
+      : specificAttachments
   ).filter((attachment) =>
     attachmentTitleAllowedForItem(formattedTitle || name, attachment, {
       mediaType: type,

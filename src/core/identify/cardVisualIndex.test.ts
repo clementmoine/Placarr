@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hammingDistance } from "@/core/enrich/media/imageAssets";
+import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 
 import {
   matchCardVisualHash,

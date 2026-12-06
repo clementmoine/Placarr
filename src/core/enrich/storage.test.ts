@@ -365,6 +365,7 @@ describe("formatMetadataFromStorage attachment traits", () => {
           sourceUrl: null,
           artKind: null,
           watermarked: null,
+          perceptualHash: null,
         },
       ],
     });

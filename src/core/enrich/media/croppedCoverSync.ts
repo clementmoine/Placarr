@@ -7,11 +7,13 @@ import {
   isCoverEligibleAttachmentType,
 } from "@/core/enrich/media/coverUrl";
 import {
-  hammingDistance,
   perceptualHashForAsset,
-  PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
   retargetUserHonorPinsInAttachmentGallery,
 } from "@/core/enrich/media/imageAssets";
+import {
+  hammingDistance,
+  PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
+} from "@/core/enrich/media/coverConsensus";
 import { inferProviderIdFromMediaUrl } from "@/core/catalog/sourceTraits";
 
 export type CroppedCoverAttachmentSyncPlan =

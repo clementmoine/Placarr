@@ -17,6 +17,13 @@ vi.mock("@/lib/db/prisma", () => {
   };
 });
 
+vi.mock("@/core/enrich/media/imageAssets", () => ({
+  // Chaque image a sa propre empreinte : seule une image se ressemble à elle-même.
+  perceptualHashForAsset: vi.fn(async (url: string) =>
+    url.includes("page") ? "1".repeat(64) : "0".repeat(64),
+  ),
+}));
+
 import { syncItemFieldsAfterMetadataStore } from "@/core/enrich/media/syncItemAfterMetadataStore";
 
 function run(coverMode: string | null) {
@@ -90,5 +97,65 @@ describe("syncItemFieldsAfterMetadataStore — code-barres (ADR-032)", () => {
     >) {
       expect(call[0].data).not.toHaveProperty("barcode");
     }
+  });
+});
+
+describe("syncItemFieldsAfterMetadataStore — couverture choisie par le moteur", () => {
+  beforeEach(() => itemUpdate.mockClear());
+
+  it("suit la nouvelle couverture quand l'ancienne venait du moteur, même encore dans la galerie", async () => {
+    await syncItemFieldsAfterMetadataStore({
+      itemId: "item-1",
+      item: {
+        id: "item-1",
+        imageUrl: "/uploads/page.jpg",
+        coverMode: "auto",
+        metadata: { id: "meta-1", imageUrl: "/uploads/page.jpg" },
+      },
+      metadata: { title: "Super Picsou Géant n°10" },
+      type: "books",
+      name: "Super Picsou Géant 10",
+      croppedImageUrl: "/uploads/bdphile.webp",
+      heroImageUrl: null,
+      previousLocalCover: null,
+      finalStorableAttachments: [
+        { type: "cover", url: "/uploads/bdphile.webp", source: "bdphile" },
+        { type: "cover", url: "/uploads/page.jpg", source: "booknode" },
+      ],
+      attachmentsForRanking: [],
+      imageMetricsByUrl: new Map(),
+    });
+    expect(itemUpdate).toHaveBeenCalledWith({
+      where: { id: "item-1" },
+      data: { imageUrl: "/uploads/bdphile.webp" },
+    });
+  });
+
+  it("en mode auto, rattrape un objet resté sur une ancienne image du moteur", async () => {
+    await syncItemFieldsAfterMetadataStore({
+      itemId: "item-1",
+      item: {
+        id: "item-1",
+        imageUrl: "/uploads/page.jpg",
+        coverMode: "auto",
+        metadata: { id: "meta-1", imageUrl: "/uploads/bdphile.webp" },
+      },
+      metadata: { title: "Super Picsou Géant n°10" },
+      type: "books",
+      name: "Super Picsou Géant 10",
+      croppedImageUrl: "/uploads/bdphile.webp",
+      heroImageUrl: null,
+      previousLocalCover: null,
+      finalStorableAttachments: [
+        { type: "cover", url: "/uploads/bdphile.webp", source: "bdphile" },
+        { type: "cover", url: "/uploads/page.jpg", source: "booknode" },
+      ],
+      attachmentsForRanking: [],
+      imageMetricsByUrl: new Map(),
+    });
+    expect(itemUpdate).toHaveBeenCalledWith({
+      where: { id: "item-1" },
+      data: { imageUrl: "/uploads/bdphile.webp" },
+    });
   });
 });

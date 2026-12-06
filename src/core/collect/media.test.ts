@@ -1341,6 +1341,7 @@ describe("filterMetadataForShelfPlatform", () => {
           sourceUrl: null,
           artKind: null,
           watermarked: null,
+          perceptualHash: null,
         },
         {
           id: "att-philibert",
@@ -1362,6 +1363,7 @@ describe("filterMetadataForShelfPlatform", () => {
           sourceUrl: null,
           artKind: null,
           watermarked: null,
+          perceptualHash: null,
         },
       ],
     });
@@ -1561,6 +1563,7 @@ describe("presentItem", () => {
             sourceUrl: null,
             artKind: null,
             watermarked: null,
+            perceptualHash: null,
           },
           {
             id: "trilogy",
@@ -1582,6 +1585,7 @@ describe("presentItem", () => {
             sourceUrl: null,
             artKind: null,
             watermarked: null,
+            perceptualHash: null,
           },
         ],
       },
@@ -1672,6 +1676,7 @@ describe("presentItem", () => {
             sourceUrl: null,
             artKind: null,
             watermarked: null,
+            perceptualHash: null,
           },
           {
             id: "att-tresors",
@@ -1693,6 +1698,7 @@ describe("presentItem", () => {
             sourceUrl: null,
             artKind: null,
             watermarked: null,
+            perceptualHash: null,
           },
         ],
       },

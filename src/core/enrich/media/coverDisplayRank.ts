@@ -29,6 +29,7 @@ import {
   platformMatchRank,
   platformMismatchRank,
 } from "@/core/enrich/media/attachmentPlatformGate";
+import { coverConsensusOutlierUrls } from "@/core/enrich/media/coverConsensus";
 import {
   crossSourceConsensusBonus,
   mergeRolesByRegion,
@@ -182,6 +183,7 @@ export function compareCoverDisplayRank<
   T extends {
     platformMismatchRank: number;
     typeRank: number;
+    consensusRank: number;
     localeRankValue: number;
     platformMatchRank: number;
     provenanceRank: number;
@@ -194,6 +196,7 @@ export function compareCoverDisplayRank<
   return (
     a.platformMismatchRank - b.platformMismatchRank ||
     a.typeRank - b.typeRank ||
+    a.consensusRank - b.consensusRank ||
     a.platformMatchRank - b.platformMatchRank ||
     a.localeRankValue - b.localeRankValue ||
     a.provenanceRank - b.provenanceRank ||
@@ -209,6 +212,8 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
   imageMetricsByUrl?: Map<string, AttachmentImageMetrics | null>,
   options?: AttachmentDisplayScoreOptions,
 ): T[] {
+  // Couvertures qui s'écartent de l'accord visuel des sources (ADR-042).
+  const consensusOutliers = coverConsensusOutlierUrls(attachments);
   const scored = attachments.map((attachment, index) => {
     const semantics = attachmentSemantics(attachment);
     const typeRank = coverDisplayTypeRank(semantics, attachment, options);
@@ -218,6 +223,7 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
       attachment,
       index,
       typeRank,
+      consensusRank: consensusOutliers.has(attachment.url) ? 1 : 0,
       platformMismatchRank: platformMismatchRank(
         attachment,
         options?.requestedPlatformKey,
@@ -252,6 +258,7 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
       score: number;
       index: number;
       typeRank: number;
+      consensusRank: number;
       platformMismatchRank: number;
       platformMatchRank: number;
       localeRankValue: number;
@@ -323,6 +330,9 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
         score: keepExisting ? existing.score : entry.score,
         index: keepExisting ? existing.index : entry.index,
         typeRank: keepExisting ? existing.typeRank : entry.typeRank,
+        consensusRank: keepExisting
+          ? existing.consensusRank
+          : entry.consensusRank,
         platformMismatchRank: keepExisting
           ? existing.platformMismatchRank
           : entry.platformMismatchRank,

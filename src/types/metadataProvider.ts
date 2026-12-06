@@ -47,6 +47,11 @@ export interface MetadataAttachment {
   /** Dig knows this art carries SAMPLE/DEMO/site overlay watermark. */
   watermarked?: boolean | null;
   /**
+   * dHash 64 bits (chaîne binaire) de l'image locale, posé au stockage et
+   * persisté : accord visuel des sources (ADR-042).
+   */
+  perceptualHash?: string | null;
+  /**
    * Provider-derived display fields, computed from `source` server-side so the
    * client-safe scorer/label formatter can read them. Not persisted (recomputed
    * on load). See `@/core/catalog/sourceTraits`.

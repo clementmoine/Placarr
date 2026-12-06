@@ -60,13 +60,13 @@ export {
   dedupeByPerceptualHash,
   dedupeLocalizedAttachmentsByContent,
   filterOutFlatImageAttachments,
-  hammingDistance,
   keepSourcelessCoverOnlyWithoutCatalogTwin,
   readAttachmentImageMetrics,
   retargetUserHonorPinIfCatalogTwin,
   retargetUserHonorPinsInAttachmentGallery,
   shouldReadImageMetricsForAttachment,
 } from "@/core/enrich/media/imageAssets";
+export { hammingDistance } from "@/core/enrich/media/coverConsensus";
 export {
   formatMetadataForStorage,
   formatMetadataFromStorage,

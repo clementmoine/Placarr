@@ -3,6 +3,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { type User, UserRole } from "@/generated/prisma/browser";
+import { isHttpStatus } from "@/lib/client/queryFailure";
 
 export function useAccount() {
   const { data: session, status } = useSession();
@@ -20,7 +21,7 @@ export function useAccount() {
         }
         return response.data;
       } catch (error) {
-        if (axios.isAxiosError(error) && error.response?.status === 404) {
+        if (isHttpStatus(error, 404)) {
           // Stale unlock cookie — clear it; browsing stays public.
           await signOut({ redirect: false });
         }

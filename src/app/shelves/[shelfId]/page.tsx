@@ -1,14 +1,12 @@
 "use client";
 
 import { z } from "zod";
-import Link from "next/link";
 import { toast } from "sonner";
 import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Suspense, useCallback, useMemo, useState, useEffect } from "react";
 import {
-  Compass,
   Plus,
   Wrench,
   Pizza,
@@ -42,6 +40,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import Header from "@/components/Header";
+import { PageFailure } from "@/components/PageFailure";
+import { pageQueryFailure } from "@/lib/client/queryFailure";
 import {
   ItemBulkModals,
   ItemBulkSelectionBar,
@@ -182,8 +182,10 @@ function ShelfComponent() {
 
   const {
     data: shelf,
-    isError,
+    error: shelfError,
     isLoading,
+    isPlaceholderData: isShelfPlaceholder,
+    refetch: refetchShelf,
   } = useQuery({
     queryKey: ["shelf", shelfId, searchQuery],
     queryFn: () => getShelf(shelfId, searchQuery),
@@ -603,25 +605,17 @@ function ShelfComponent() {
     return getAspectRatio(shelf?.cardFormat, shelf?.type);
   }, [shelf?.cardFormat, shelf?.type]);
 
-  if (!isLoading && (isError || !shelf?.id)) {
+  const failure = pageQueryFailure({
+    settled: !isLoading,
+    hasData: Boolean(shelf?.id) && !(shelfError && isShelfPlaceholder),
+    error: shelfError,
+  });
+  if (failure) {
     return (
       <div className="relative flex flex-col h-[100dvh] overflow-hidden bg-background text-foreground z-0">
         <Header />
         <div className="overflow-y-auto">
-          <div className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-6 p-6 text-center">
-            <Compass className="size-10 text-muted-foreground" />
-            <div className="space-y-2">
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {t("errors.notFoundTitle")}
-              </h1>
-              <p className="max-w-md text-sm text-muted-foreground">
-                {t("errors.notFoundMessage")}
-              </p>
-            </div>
-            <Button asChild>
-              <Link href="/shelves">{t("errors.goHome")}</Link>
-            </Button>
-          </div>
+          <PageFailure kind={failure} onRetry={() => void refetchShelf()} />
         </div>
       </div>
     );

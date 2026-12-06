@@ -1138,7 +1138,11 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
      n'est retiré, sans accord personne n'est jugé, le choix de l'utilisateur
      n'est jamais déclassé ; seules les images de type `cover` votent.
   4. Une Affiche en `coverMode = auto` suit le nouveau choix du moteur après
-     une relance, sans recherche de jumeau visuel dans la galerie.
+     une relance, sans recherche de jumeau visuel dans la galerie ; quand le
+     moteur n'a plus aucune couverture, elle se vide.
+  5. Le retrait de la règle 2 s'applique à la galerie finale (après la
+     préservation des sources absentes de la relance, qui ferait revenir la
+     ligne) et à l'image principale de la fiche (`imageUrl` de la source).
 - **Conséquences** : décision fondée sur les données des sources, sans liste de
   sources ni seuil propre à un objet. Limite : le dernier objet à porter une
   image partagée la garde (plus aucun jumeau incompatible) ; la règle 3 la

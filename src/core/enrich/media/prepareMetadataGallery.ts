@@ -98,6 +98,8 @@ export async function prepareMetadataGalleryForStore(input: {
   finalStorableAttachments: MetadataAttachment[];
   imageMetricsByUrl: Map<string, AttachmentImageMetrics | null>;
   previousLocalCover: string | null;
+  /** Couvertures écartées comme images partagées (ADR-042). */
+  sharedCoverUrls: string[];
 }> {
   const {
     metadata,
@@ -318,35 +320,17 @@ export async function prepareMetadataGalleryForStore(input: {
     ),
   );
   // Empreinte de chaque image locale, persistée : l'accord visuel des sources
-  // la lit au classement, et une couverture qu'un objet d'un autre numéro
-  // porte aussi quitte la galerie (ADR-042).
+  // la lit au classement (ADR-042).
   const hashedAttachments = await stampPerceptualHashes(
     rankedLocalizedAttachments,
-  );
-  const hashedCovers = hashedAttachments.filter(
-    (attachment) => attachment.type === "cover",
-  );
-  const sharedTwins = await findSharedImageTwins(
-    {
-      hashes: hashedCovers.flatMap((attachment) =>
-        attachment.perceptualHash ? [attachment.perceptualHash] : [],
-      ),
-      urls: hashedCovers.map((attachment) => attachment.url),
-    },
-    { itemId, metadataId: item?.metadata?.id ?? null, shelfType: type },
-  );
-  const specificAttachments = dropCoversSharedWithOtherItems(
-    hashedAttachments,
-    sharedTwins,
-    { itemName: item?.name?.trim() || name, shelfType: type },
   );
   const storableAttachments = (
     requestedPlatformKey
       ? (() => {
-          const coverCandidates = specificAttachments.filter((attachment) =>
+          const coverCandidates = hashedAttachments.filter((attachment) =>
             ["cover", "artwork", "image"].includes(attachment.type),
           );
-          return specificAttachments.filter((attachment) => {
+          return hashedAttachments.filter((attachment) => {
             if (!["cover", "artwork", "image"].includes(attachment.type)) {
               return true;
             }
@@ -357,7 +341,7 @@ export async function prepareMetadataGalleryForStore(input: {
             );
           });
         })()
-      : specificAttachments
+      : hashedAttachments
   ).filter((attachment) =>
     attachmentTitleAllowedForItem(formattedTitle || name, attachment, {
       mediaType: type,
@@ -370,13 +354,38 @@ export async function prepareMetadataGalleryForStore(input: {
     requestedPlatformKey ?? undefined,
     item?.printKey ?? metadata.externalIds?.printKey ?? null,
   );
+  // Une couverture qu'un objet d'un autre numéro porte aussi quitte la galerie
+  // (ADR-042) — après la préservation, qui ferait sinon revenir la ligne d'une
+  // source devenue « absente » de la relance.
+  const galleryCovers = withOrphanUserPins.filter(
+    (attachment) => attachment.type === "cover",
+  );
+  const sharedTwins = await findSharedImageTwins(
+    {
+      hashes: galleryCovers.flatMap((attachment) =>
+        attachment.perceptualHash ? [attachment.perceptualHash] : [],
+      ),
+      urls: galleryCovers.map((attachment) => attachment.url),
+    },
+    { itemId, metadataId: item?.metadata?.id ?? null, shelfType: type },
+  );
+  const specificAttachments = dropCoversSharedWithOtherItems(
+    withOrphanUserPins,
+    sharedTwins,
+    { itemName: item?.name?.trim() || name, shelfType: type },
+  );
   const finalStorableAttachments =
-    await retargetUserHonorPinsInAttachmentGallery(withOrphanUserPins);
+    await retargetUserHonorPinsInAttachmentGallery(specificAttachments);
+
+  const sharedCoverUrls = withOrphanUserPins
+    .filter((attachment) => !specificAttachments.includes(attachment))
+    .map((attachment) => attachment.url);
 
   return {
     attachmentsForRanking,
     finalStorableAttachments,
     imageMetricsByUrl,
     previousLocalCover,
+    sharedCoverUrls,
   };
 }

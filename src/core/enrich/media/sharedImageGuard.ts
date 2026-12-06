@@ -13,6 +13,7 @@ import {
   PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
 } from "@/core/enrich/media/coverConsensus";
 import { normalizeAttachmentSource } from "@/core/enrich/media/attachmentDisplayScoring";
+import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 import {
   isMetadataTitleAligned,
   METADATA_TITLE_ALIGN_FLOOR,
@@ -70,6 +71,20 @@ export function dropCoversSharedWithOtherItems<T extends GuardedAttachment>(
         itemsConflict(context.itemName, twin.itemName, context.shelfType),
     );
   });
+}
+
+/**
+ * L'image principale d'une fiche (`imageUrl` de la source) ne ramène pas une
+ * couverture que la galerie vient d'écarter.
+ */
+export function metadataCoverOutsideSharedImages(
+  imageUrl: string | null | undefined,
+  droppedUrls: readonly string[],
+): string | null {
+  if (!imageUrl) return null;
+  return droppedUrls.some((url) => urlsReferToSameLocalizedImage(url, imageUrl))
+    ? null
+    : imageUrl;
 }
 
 /**

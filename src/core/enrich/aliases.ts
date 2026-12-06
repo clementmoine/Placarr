@@ -9,18 +9,12 @@ import { cleanTitleForDisplay } from "@/core/identify/titleUtils";
 import { aliasValuesFromFacts } from "@/core/enrich/factsJson";
 import { hasUnrequestedSeriesSuffixToken } from "@/core/enrich/titleMatching";
 import type { MetadataObservation } from "@/types/metadataObservation";
+import { textMatchKey } from "@/lib/text/fold";
+import { decodeHtmlLine } from "@/lib/text/html";
 
-function normalizeTitleKey(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[®™©]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
+/** Alias affichable : entités HTML décodées (données déjà stockées comprises). */
 function normalizeAliasValue(value: string): string {
-  return repairCatalogColonSubstitute(value.replace(/\s+/g, " ").trim());
+  return repairCatalogColonSubstitute(decodeHtmlLine(value));
 }
 
 /** HDJV / listing placeholders and empty stand-ins — never "Aussi connu sous". */
@@ -55,12 +49,12 @@ export function isNoiseDisplayAlias(
   const display = displayTitle?.trim();
   if (!display) return false;
 
-  const aliasCore = normalizeTitleKey(
+  const aliasCore = textMatchKey(
     cleanTitleForDisplay(stripAliasDecorations(trimmed), {
       preservePlatformSuffix: false,
     }),
   );
-  const displayCore = normalizeTitleKey(
+  const displayCore = textMatchKey(
     cleanTitleForDisplay(display, { preservePlatformSuffix: false }),
   );
   return Boolean(aliasCore && displayCore && aliasCore === displayCore);
@@ -103,7 +97,7 @@ export function aliasesExcludingTitle(
   title: string,
   ...sources: Array<string | null | undefined>
 ): string[] | undefined {
-  const exclude = normalizeTitleKey(repairCatalogColonSubstitute(title));
+  const exclude = textMatchKey(repairCatalogColonSubstitute(title));
   const aliases = Array.from(
     new Set(
       sources
@@ -112,8 +106,7 @@ export function aliasesExcludingTitle(
     ),
   ).filter(
     (alias) =>
-      normalizeTitleKey(alias) !== exclude &&
-      !isNoiseDisplayAlias(alias, title),
+      textMatchKey(alias) !== exclude && !isNoiseDisplayAlias(alias, title),
   );
 
   return aliases.length > 0 ? aliases : undefined;
@@ -229,11 +222,13 @@ export function displayAliasesForItem(input: {
 }): string[] {
   const displayName = input.name?.trim() || "";
   const exclude = new Set(
-    displayName ? [normalizeTitleKey(normalizeAliasValue(displayName))] : [],
+    displayName ? [textMatchKey(normalizeAliasValue(displayName))] : [],
   );
   const seen = new Set<string>();
   const aliases: string[] = [];
 
+  // Clé sans accents, casse ni séparateurs : « Express : Dans l'Ombre » et
+  // « Express - Dans l'ombre » ne s'affichent qu'une fois.
   for (const candidate of [
     ...(metadataAliases(input.aliases) ?? []),
     input.metadataTitle,
@@ -245,7 +240,7 @@ export function displayAliasesForItem(input: {
     if (isNoiseDisplayAlias(trimmed, displayName || input.metadataTitle)) {
       continue;
     }
-    const key = normalizeTitleKey(trimmed);
+    const key = textMatchKey(trimmed);
     if (exclude.has(key) || seen.has(key)) continue;
     seen.add(key);
     aliases.push(trimmed);
@@ -293,7 +288,7 @@ export function regionalCoverAliasTitles(
     if (!formatAttachmentLanguageLabel(attachment.role)) continue;
     const title = attachment.title?.trim();
     if (!title || isAttachmentFaceLabelTitle(title)) continue;
-    const key = normalizeTitleKey(normalizeAliasValue(title));
+    const key = textMatchKey(normalizeAliasValue(title));
     if (!key || seen.has(key)) continue;
     seen.add(key);
     titles.push(normalizeAliasValue(title));

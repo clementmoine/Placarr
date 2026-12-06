@@ -1,5 +1,4 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
 
 import {
   normalizeVolumeNumber,
@@ -12,7 +11,10 @@ import {
   horsSerieSeriesPart,
 } from "@/core/enrich/titles/horsSerie";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
-import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
+import {
+  cleanHtmlParagraphs as cleanText,
+  decodeHtmlEntities,
+} from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const BDPHILE_BASE_URL = "https://www.bdphile.fr";
@@ -102,16 +104,32 @@ export function parseBdphileRevueIndexPage(html: string): BdphileRevue[] {
 }
 
 let revueIndexCache: { at: number; revues: BdphileRevue[] } | null = null;
+/**
+ * Parcours de l'index en cours : les recherches parallèles du worker
+ * l'attendent au lieu de relancer chacune ses 10 pages (le limiteur d'hôte les
+ * sérialise, et le garde-fou de 20 s coupait les suivantes).
+ */
+let revueIndexLoading: Promise<BdphileRevue[]> | null = null;
 
 export function resetBdphileRevueIndexCache(): void {
   revueIndexCache = null;
+  revueIndexLoading = null;
 }
 
 export async function fetchBdphileRevueIndex(): Promise<BdphileRevue[]> {
   if (revueIndexCache && Date.now() - revueIndexCache.at < REVUE_INDEX_TTL_MS) {
     return revueIndexCache.revues;
   }
+  if (!revueIndexLoading) {
+    const loading = loadBdphileRevueIndex().finally(() => {
+      if (revueIndexLoading === loading) revueIndexLoading = null;
+    });
+    revueIndexLoading = loading;
+  }
+  return revueIndexLoading;
+}
 
+async function loadBdphileRevueIndex(): Promise<BdphileRevue[]> {
   const byId = new Map<string, BdphileRevue>();
   for (let page = 0; page < REVUE_INDEX_MAX_PAGES; page += 1) {
     const start = page * REVUE_INDEX_PAGE_SIZE;
@@ -371,7 +389,7 @@ function parseBdphileDescription(html: string): string | undefined {
     /Description\s*<\/[^>]+>([\s\S]*?)(?=Rechercher un num|<footer|<\/main|$)/i,
   )?.[1];
   if (!block) return undefined;
-  const text = decodeHTMLEntities(block)
+  const text = decodeHtmlEntities(block)
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/[ \t]{2,}/g, " ")

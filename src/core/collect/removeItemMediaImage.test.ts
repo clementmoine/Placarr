@@ -31,6 +31,7 @@ function attachment(
     sourceUrl: null,
     artKind: null,
     watermarked: null,
+    perceptualHash: null,
   };
 }
 

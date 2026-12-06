@@ -8,8 +8,8 @@ import sharp from "sharp";
 import {
   dHashFromBuffer,
   extractCardArtBand,
-  hammingDistance,
 } from "@/core/enrich/media/imageAssets";
+import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 import type {
   CardVisualIndexEntry,
   CardVisualIndexFile,

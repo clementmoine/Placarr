@@ -67,6 +67,8 @@ export type ScoredAttachmentInput = {
   /** Ingest-stamped face kind — not derived at rank time from basename. */
   artKind?: string | null;
   watermarked?: boolean | null;
+  /** dHash 64 bits de l'image locale — accord visuel des sources (ADR-042). */
+  perceptualHash?: string | null;
 };
 
 import type { Locale } from "@/types/i18n";

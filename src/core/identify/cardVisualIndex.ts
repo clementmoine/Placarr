@@ -22,10 +22,8 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import {
-  dHashFromBuffer,
-  hammingDistance,
-} from "@/core/enrich/media/imageAssets";
+import { dHashFromBuffer } from "@/core/enrich/media/imageAssets";
+import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import { packDataDir } from "@/lib/packPaths";
 

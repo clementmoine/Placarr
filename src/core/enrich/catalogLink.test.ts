@@ -207,6 +207,7 @@ describe("presentItemFromStorage PriceCharting chip", () => {
             sourceUrl: null,
             artKind: null,
             watermarked: null,
+            perceptualHash: null,
           },
           {
             id: "att-bm",
@@ -228,6 +229,7 @@ describe("presentItemFromStorage PriceCharting chip", () => {
             sourceUrl: null,
             artKind: null,
             watermarked: null,
+            perceptualHash: null,
           },
         ],
         authors: [],

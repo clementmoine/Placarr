@@ -9,10 +9,8 @@ import {
   isCoverResolutionAcceptable,
 } from "@/core/enrich/media/imageMetrics";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import {
-  perceptualHashForAsset,
-  PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
-} from "@/core/enrich/media/imageAssets";
+import { perceptualHashForAsset } from "@/core/enrich/media/imageAssets";
+import { PERCEPTUAL_DUPLICATE_MAX_DISTANCE } from "@/core/enrich/media/coverConsensus";
 import { pickVisuallyMatchingCatalogCoverUrl } from "@/core/enrich/media/croppedCoverSync";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { resolveMetadataDisplayTitle } from "@/core/enrich/titles/refineCatalogDisplayTitle";
@@ -78,7 +76,18 @@ export async function syncItemFieldsAfterMetadataStore(input: {
         urlsReferToSameLocalizedImage(attachment.url, item.imageUrl),
     );
     let visualCatalogMatchUrl: string | null = null;
-    if (item.imageUrl?.startsWith("/uploads/")) {
+    // Le jumeau visuel ramène un envoi de l'utilisateur sur l'image du
+    // catalogue ; une couverture déjà choisie par le moteur suit son nouveau
+    // choix (sinon elle se retrouve elle-même dans la galerie et y reste).
+    // `auto` : l'Affiche suit le classement du moteur (`coverMode`).
+    const engineOwnedCover = parseCoverMode(item.coverMode) === "auto";
+    const itemCoverIsPreviousEngineChoice =
+      engineOwnedCover ||
+      (Boolean(item.imageUrl) && item.imageUrl === previousMetadataImage);
+    if (
+      item.imageUrl?.startsWith("/uploads/") &&
+      !itemCoverIsPreviousEngineChoice
+    ) {
       const pinHash = await perceptualHashForAsset(item.imageUrl);
       if (pinHash) {
         const candidates = await Promise.all(
@@ -102,6 +111,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     const shouldSyncItemCover =
       (!itemCoverIsUserAttachment || Boolean(visualCatalogMatchUrl)) &&
       (!item.imageUrl ||
+        engineOwnedCover ||
         item.imageUrl === previousMetadataImage ||
         item.imageUrl === croppedImageUrl ||
         (itemCoverIsLowRes && !userCoverSavedAfterEnrichment) ||

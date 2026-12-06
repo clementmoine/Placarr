@@ -1108,3 +1108,44 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   Canada) ; filtrer la langue dans chaque provider (logique d'app dans une
   source) ; ne jamais partager les codes découverts (perd le cas utile où une
   source francophone donne l'ISBN que les boutiques attendent).
+
+## ADR-042 — Couverture choisie par l'accord visuel des sources, image partagée écartée
+
+- **Date** : 2026-12-06
+- **Statut** : Accepté
+- **Contexte** : des sources rangent sous un objet une image qui n'est pas sa
+  couverture. Sur « Super Picsou Géant 10 », booknode donnait une planche
+  intérieure et la couverture d'un autre livre (« Noces de sang », rangée sous
+  8 objets ou plus) ; un même lien babelio était attaché aux n°101, 102, 104,
+  107 et 110. Un détecteur de planche (gouttières, cases) a été mesuré : rappel
+  de 51 sur 135, et il manque la planche réelle. Les distances dHash entre
+  sources forment un continuum (0 à 42 ; Naruto 02 Kana / édition
+  indonésienne à 20, les intrus de SPG 10 à 29 et 33) : aucun seuil fixe ne
+  sépare « autre édition » et « autre image ».
+- **Décision** :
+  1. Chaque pièce jointe image locale porte son empreinte perceptuelle
+     (`Attachment.perceptualHash`, dHash 64 bits). Deux images sont la même à
+     une distance de Hamming ≤ 8 (`PERCEPTUAL_DUPLICATE_MAX_DISTANCE`).
+  2. **Image partagée** : une couverture (hors choix de l'utilisateur) dont la
+     même image — empreinte proche, ou URL identique pour une image distante
+     jamais téléchargée — est la couverture d'un autre objet de même type
+     d'étagère au titre incompatible (autre numéro, autre série) quitte la
+     galerie. Les cartes (`printKey`) en sont exclues : leurs réimpressions
+     partagent légitimement l'illustration.
+  3. **Accord des sources** : quand deux sources distinctes donnent la même
+     couverture, une couverture d'une autre source qui ne ressemble à aucune
+     image de l'accord passe après elles dans `rankCoversForDisplay`. Rien
+     n'est retiré, sans accord personne n'est jugé, le choix de l'utilisateur
+     n'est jamais déclassé ; seules les images de type `cover` votent.
+  4. Une Affiche en `coverMode = auto` suit le nouveau choix du moteur après
+     une relance, sans recherche de jumeau visuel dans la galerie.
+- **Conséquences** : décision fondée sur les données des sources, sans liste de
+  sources ni seuil propre à un objet. Limite : le dernier objet à porter une
+  image partagée la garde (plus aucun jumeau incompatible) ; la règle 3 la
+  déclasse alors si des sources concordent. Les images distantes sans
+  empreinte ne votent pas. Tests : `coverConsensus.test.ts`,
+  `sharedImageGuard.test.ts` (empreintes réelles), `syncItemAfterMetadataStore.test.ts`.
+- **Alternatives écartées** : détecteur de planche par gouttières (rappel
+  insuffisant, heuristique) ; seuil de distance fixe entre sources (le
+  continuum mélange éditions et intrus) ; liste de sources peu fiables
+  (privilège interdit par le cœur).

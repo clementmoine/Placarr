@@ -20,20 +20,10 @@ import { measureCoverExposureFromBuffer } from "@/core/enrich/media/coverExposur
 import { cardArtBandRect, type EmbedCropMode } from "@/core/identify/embedMath";
 import { regionRank } from "@/core/locale/preference";
 import { localMediaFilePath } from "@/lib/media/localMediaPath";
-
-export function hammingDistance(a: string, b: string): number {
-  let count = 0;
-  const length = Math.min(a.length, b.length);
-  for (let i = 0; i < length; i++) {
-    if (a[i] !== b[i]) count++;
-  }
-  return count + Math.abs(a.length - b.length);
-}
-
-// Au-delà de cette distance, deux images sont considérées distinctes. Les copies
-// d'une même jaquette (tailles/encodages différents) tombent bien en dessous ;
-// deux visuels réellement différents sont très au-dessus.
-export const PERCEPTUAL_DUPLICATE_MAX_DISTANCE = 8;
+import {
+  hammingDistance,
+  PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
+} from "@/core/enrich/media/coverConsensus";
 
 /**
  * Déduplique des images visuellement identiques même servies à des URLs, des
@@ -206,6 +196,28 @@ export async function perceptualHashForAsset(
     if (typeof oldestKey === "string") perceptualHashCache.delete(oldestKey);
   }
   return task;
+}
+
+/**
+ * Pose l'empreinte perceptuelle des images locales (déjà en cache après le
+ * dédoublonnage) ; une image distante ou illisible garde la sienne ou rien.
+ */
+export async function stampPerceptualHashes<
+  T extends {
+    type: AttachmentType;
+    url: string;
+    perceptualHash?: string | null;
+  },
+>(attachments: T[]): Promise<T[]> {
+  return Promise.all(
+    attachments.map(async (attachment) => {
+      if (!shouldReadImageMetricsForAttachment(attachment.type)) {
+        return attachment;
+      }
+      const hash = await perceptualHashForAsset(attachment.url);
+      return hash ? { ...attachment, perceptualHash: hash } : attachment;
+    }),
+  );
 }
 
 export async function dedupeLocalizedAttachmentsByContent<

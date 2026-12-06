@@ -332,6 +332,13 @@ des petits numéros (3, 10, 12…).
   est en cache 6 h dans le processus, mais après un rechargement du worker
   chaque recherche parallèle le reparcourait et dépassait le garde-fou de
   20 s. Un parcours en cours est maintenant partagé.
+- **Couvertures (ADR-042)** : 8 520 images locales hachées (dHash). Une même
+  image sert de couverture à plusieurs objets (« Noces de sang » chez
+  booknode sur 8+ numéros de Super Picsou Géant, un lien babelio sur
+  101/102/104/107/110) : retirée quand les titres sont incompatibles. La
+  recherche de jumeaux en SQL (`bit_count`) prend 20 à 90 ms. Les distances
+  entre sources vont de 0 à 42 sans coupure nette : l'accord de deux sources
+  décide, pas un seuil.
 
 ## Pistes restantes
 

@@ -689,7 +689,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v82: bedetheque lit le titre d'album dans `h2.bdt-ah-sub` (le premier
 //   `<h2>` de la page est devenu « Connexion »).
 // v83: texte des sources décodé à l'entrée (« l&#039;ombre » → « l'ombre »).
-export const BARCODE_CACHE_VERSION = "canonical-v83";
+// v84: couverture partagée par des objets incompatibles retirée, accord
+//   visuel des sources dans le classement des couvertures (ADR-042).
+export const BARCODE_CACHE_VERSION = "canonical-v84";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

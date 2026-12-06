@@ -119,6 +119,45 @@ export async function ensureRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
   return index.open();
 }
 
+export function listRedumpBarcodePreview(
+  db: DatabaseSync,
+  input: { query: string; page: number; limit: number },
+): {
+  entries: Array<{ discId: number; barcodes: string[] }>;
+  total: number;
+  page: number;
+  pages: number;
+} {
+  const query = input.query.trim();
+  const where = query ? "WHERE code LIKE ? OR CAST(discId AS TEXT) LIKE ?" : "";
+  const pattern = `%${query}%`;
+  const parameters = query ? [pattern, pattern] : [];
+  const count = db
+    .prepare(`SELECT COUNT(DISTINCT discId) AS total FROM barcodes ${where}`)
+    .get(...parameters) as { total: number };
+  const pages = Math.max(1, Math.ceil(count.total / input.limit));
+  const page = Math.min(Math.max(1, input.page), pages);
+  const rows = db
+    .prepare(
+      `SELECT discId, group_concat(code, ', ') AS barcodes
+       FROM barcodes ${where}
+       GROUP BY discId ORDER BY discId LIMIT ? OFFSET ?`,
+    )
+    .all(...parameters, input.limit, (page - 1) * input.limit) as Array<{
+    discId: number;
+    barcodes: string;
+  }>;
+  return {
+    entries: rows.map((row) => ({
+      discId: row.discId,
+      barcodes: row.barcodes.split(", ").slice(0, 4),
+    })),
+    total: count.total,
+    page,
+    pages,
+  };
+}
+
 /** Disques portant ce code-barres (au plus quelques-uns : éditions). */
 export function lookupRedumpDiscIds(
   db: DatabaseSync,

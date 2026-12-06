@@ -8,8 +8,9 @@ import {
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { buildFranchiseFact } from "@/core/enrich/facts/franchiseFact";
 
-const USER_AGENT = "Placarr/1.0 (+https://github.com/clementmoine/Placarr)";
-const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
+export const WIKIDATA_USER_AGENT =
+  "Placarr/1.0 (+https://github.com/clementmoine/Placarr)";
+export const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 const VIDEO_GAME_QID = "Q7889";
 const BOARD_GAME_QIDS = new Set(["Q131436", "Q3244175"]);
 const WIKIDATA_DISPLAY_LABEL_LANGS = new Set(["fr", "en"]);
@@ -39,7 +40,7 @@ type WikidataClaimSnak = {
   };
 };
 
-interface WikidataEntity {
+export interface WikidataEntity {
   labels?: Record<string, { value: string }>;
   descriptions?: Record<string, { value: string }>;
   sitelinks?: Record<string, { title: string }>;
@@ -91,7 +92,7 @@ async function resolveWikidataLabels(
         languages: "fr|en",
         format: "json",
       },
-      headers: { "User-Agent": USER_AGENT },
+      headers: { "User-Agent": WIKIDATA_USER_AGENT },
       timeout: 10000,
     },
   );
@@ -207,7 +208,7 @@ async function searchWikidataEntities(
         limit: 8,
         type: "item",
       },
-      headers: { "User-Agent": USER_AGENT },
+      headers: { "User-Agent": WIKIDATA_USER_AGENT },
       timeout: 10000,
     },
   );
@@ -220,7 +221,7 @@ async function fetchWikidataEntity(
   const response = await httpGet<{ entities?: Record<string, WikidataEntity> }>(
     `https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`,
     {
-      headers: { "User-Agent": USER_AGENT },
+      headers: { "User-Agent": WIKIDATA_USER_AGENT },
       timeout: 10000,
     },
   );
@@ -244,7 +245,7 @@ async function fetchWikipediaSummary(
       titles: title,
       format: "json",
     },
-    headers: { "User-Agent": USER_AGENT },
+    headers: { "User-Agent": WIKIDATA_USER_AGENT },
     timeout: 10000,
   });
   const page = Object.values(response.data?.query?.pages || {})[0] as

@@ -2,7 +2,7 @@ import axios from "axios";
 
 import type { Prisma, Shelf } from "@/generated/prisma/browser";
 import type { ShelfWithItemCount, ShelfWithItems } from "@/types/shelves";
-import type { PlatformArtSuggestion } from "@/types/providerModule";
+import type { ShelfArtResult } from "@/core/catalog/shelfArt";
 
 export const getShelves = (
   search?: string | null,
@@ -68,21 +68,16 @@ export const deleteShelf = (id: Shelf["id"]): Promise<void> => {
   return axios.delete(url.toString()).then(() => {});
 };
 
-export type ShelfPlatformArtResponse = {
-  platformKey: string | null;
-  suggestions: PlatformArtSuggestion[];
-};
-
-/** Logos proposés pour une étagère, d'après la plateforme que son nom désigne. */
-export const getShelfPlatformArt = (
+/** Logos proposés pour une étagère par les sources qui savent la reconnaître. */
+export const getShelfArt = async (
   name: string,
   type: string,
   signal?: AbortSignal,
-): Promise<ShelfPlatformArtResponse> => {
-  const url = new URL("/api/shelves/platform-art", window.location.origin);
+): Promise<ShelfArtResult> => {
+  const url = new URL("/api/shelves/art", window.location.origin);
   url.searchParams.set("name", name);
   url.searchParams.set("type", type);
-  return axios
-    .get(url.toString(), { signal })
-    .then((response) => response.data);
+  const response = await fetch(url, { signal, cache: "no-store" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
 };

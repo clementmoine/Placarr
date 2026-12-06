@@ -689,6 +689,41 @@ export type ProviderClientOpts = {
   onLog?: (line: string) => void;
 };
 
+export type ProviderCatalogPreviewQuery = {
+  query: string;
+  filter: string;
+  page: number;
+};
+
+export type ProviderCatalogPreviewEntry = {
+  id: string;
+  title: string;
+  subtitle?: string | null;
+  imageUrl?: string | null;
+  details: string[];
+};
+
+export type ProviderCatalogPreviewFilter = {
+  value: string;
+  label: string;
+  count: number;
+};
+
+export type ProviderCatalogPreviewPage = {
+  entries: ProviderCatalogPreviewEntry[];
+  total: number;
+  page: number;
+  pages: number;
+  limit: number;
+  filters: ProviderCatalogPreviewFilter[];
+};
+
+export type ProviderCatalogPreview = {
+  list: (
+    input: ProviderCatalogPreviewQuery,
+  ) => ProviderCatalogPreviewPage | Promise<ProviderCatalogPreviewPage>;
+};
+
 export interface ProviderCatalogHooks {
   /** Pack slug under `data/<pack>/` (may differ from provider id). */
   dataPack: string;
@@ -712,6 +747,8 @@ export interface ProviderCatalogHooks {
   legacyWorkKind?: string;
   status: () => ProviderCatalogStatus | Promise<ProviderCatalogStatus>;
   refresh: (opts?: ProviderCatalogRefreshOpts) => Promise<void>;
+  /** Optional browseable preview of this Catalogue corpus. */
+  preview?: ProviderCatalogPreview;
   /**
    * Apply an accepted promote candidate into this pack's identity corpus
    * (LocalPrintsIndex, or pack-specific e.g. Pokémon TCGdex `catalog.sqlite`).
@@ -722,10 +759,18 @@ export interface ProviderCatalogHooks {
   ) => CorpusPromoteApplyResult | Promise<CorpusPromoteApplyResult>;
 }
 
-/** Image d'une plateforme proposée comme logo d'étagère. */
-export type PlatformArtSuggestion = {
-  /** Image pleine résolution. */
+/** Visuel d'étagère d'un corpus local, avec l'objet qu'il habille. */
+export type ShelfArtCatalogueEntry = {
+  name: string;
+  art: ShelfArtSuggestion;
+};
+
+/** Image proposée par une source comme logo ou icône d'étagère. */
+export type ShelfArtSuggestion = {
+  /** Image qui sera importée si l'utilisateur la choisit. */
   url: string;
+  /** Libellé de l'objet dans la source, utile pour distinguer les homonymes. */
+  label?: string;
   /** Vignette légère pour la grille de choix, si la source en sert une. */
   previewUrl?: string | null;
   /** Logo (mot-symbole, souvent large) ou icône (carrée). */
@@ -742,6 +787,9 @@ export type PlatformArtSuggestion = {
   author?: string | null;
   credits?: string | null;
   originUrl?: string | null;
+  /** Licence déclarée par la source. */
+  licenseName?: string | null;
+  licenseUrl?: string | null;
   /** Date de dépôt de l'image chez la source (ISO). */
   observedAt?: string | null;
 };
@@ -934,14 +982,23 @@ export interface ProviderModule {
     language?: string | null,
   ) => PrintSetOption[] | Promise<PrintSetOption[]>;
   /**
-   * Logos et icônes d'une plateforme de jeu, pour habiller l'étagère qui la
-   * range. Le cœur ne sait pas qui en sert : il demande à chaque provider qui
-   * déclare ce hook. Liste vide quand la source ne connaît pas la plateforme.
+   * Logos ou icônes correspondant au nom d'une étagère. Le cœur ne décide pas
+   * ce qui correspond : chaque source applique ses propres règles et déclare
+   * ce qu'elle sait servir.
    */
-  suggestPlatformArt?: (input: {
-    platformKey: string;
+  suggestShelfArt?: (input: {
+    shelfName: string;
+    shelfType: string;
+    /** Clé canonique d'une plateforme de jeu, sinon `null`. */
+    platformKey?: string | null;
     signal?: AbortSignal;
-  }) => Promise<PlatformArtSuggestion[]>;
+  }) => Promise<ShelfArtSuggestion[]>;
+  /**
+   * Visuels d'étagère du corpus local de la source (après son Sync), pour la
+   * page d'administration. `name` : objet que le visuel habille (plateforme…).
+   */
+  listShelfArtCatalogue?: () =>
+    ShelfArtCatalogueEntry[] | Promise<ShelfArtCatalogueEntry[]>;
   createMetadataAdapter?: (
     deps?: Record<string, unknown>,
   ) => MetadataProviderAdapter | null;

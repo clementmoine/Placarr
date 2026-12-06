@@ -13,6 +13,9 @@ function row(status: CatalogueCorpusRow["status"]): CatalogueCorpusRow {
     label: "One Piece",
     dataPack: "onepiece",
     supplyMode: "local_catalog",
+    types: ["tcg"],
+    capabilities: [],
+    previewAvailable: false,
     status,
   };
 }

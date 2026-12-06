@@ -3,55 +3,62 @@ import { NextRequest, NextResponse } from "next/server";
 
 const h = vi.hoisted(() => ({
   requireGuestOrHigher: vi.fn(),
-  suggestShelfPlatformArt: vi.fn(),
+  suggestShelfArt: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
   requireGuestOrHigher: h.requireGuestOrHigher,
 }));
-vi.mock("@/core/catalog/platformArt", () => ({
-  suggestShelfPlatformArt: h.suggestShelfPlatformArt,
+vi.mock("@/core/catalog/shelfArt", () => ({
+  suggestShelfArt: h.suggestShelfArt,
 }));
 
 import { GET } from "./route";
 
 const request = (query: string) =>
-  new NextRequest(`http://localhost/api/shelves/platform-art?${query}`);
+  new NextRequest(`http://localhost/api/shelves/art?${query}`);
 
-describe("GET /api/shelves/platform-art", () => {
+describe("GET /api/shelves/art", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     h.requireGuestOrHigher.mockResolvedValue({
       user: { id: "u1", role: "admin" },
     });
-    h.suggestShelfPlatformArt.mockResolvedValue({
-      platformKey: "ps4",
+    h.suggestShelfArt.mockResolvedValue({
       suggestions: [{ url: "https://x.test/logo.png" }],
     });
   });
 
-  it("rend les logos de la plateforme de l'étagère", async () => {
-    const response = await GET(request("name=PlayStation%204&type=games"));
+  it("rend les logos suggérés pour une étagère de n'importe quel type", async () => {
+    const response = await GET(request("name=Pok%C3%A9mon&type=tcg"));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      platformKey: "ps4",
       suggestions: [{ url: "https://x.test/logo.png" }],
     });
-    expect(h.suggestShelfPlatformArt).toHaveBeenCalledWith(
+    expect(h.suggestShelfArt).toHaveBeenCalledWith(
       expect.objectContaining({
-        shelfName: "PlayStation 4",
-        shelfType: "games",
+        shelfName: "Pokémon",
+        shelfType: "tcg",
       }),
     );
   });
 
   it("ne cherche rien sans nom ni type", async () => {
     const response = await GET(request("name=&type=games"));
+    expect(await response.json()).toEqual({ suggestions: [] });
+    expect(h.suggestShelfArt).not.toHaveBeenCalled();
+  });
+
+  it("empêche le cache HTTP de conserver un résultat incomplet", async () => {
+    h.suggestShelfArt.mockResolvedValue({ suggestions: [], incomplete: true });
+
+    const response = await GET(request("name=Pok%C3%A9mon&type=tcg"));
+
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({
-      platformKey: null,
       suggestions: [],
+      incomplete: true,
     });
-    expect(h.suggestShelfPlatformArt).not.toHaveBeenCalled();
   });
 
   it("refuse un invité", async () => {

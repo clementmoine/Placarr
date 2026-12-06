@@ -7,6 +7,7 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import { createWikidataResolver } from "./resolver";
+import { fetchWikidataShelfArt } from "./shelfArt";
 
 const fetchBoardGameFromWikidata = createWikidataResolver("boardgames");
 const fetchGameFromWikidata = createWikidataResolver("games");
@@ -16,7 +17,14 @@ export const wikidataModule = defineProvider({
     id: "wikidata",
     label: "Wikidata",
     types: ["games", "boardgames"],
-    capabilities: ["identify", "description", "cover", "releaseDate", "people"],
+    capabilities: [
+      "identify",
+      "description",
+      "cover",
+      "releaseDate",
+      "people",
+      "shelfArt",
+    ],
     auth: { kind: "none" },
     supplyMode: "api_live",
     canonical: true,
@@ -24,8 +32,11 @@ export const wikidataModule = defineProvider({
     // Images Commons servies par `Special:FilePath` (redirige vers
     // upload.wikimedia.org).
     coverUrlHost: "commons.wikimedia.org",
-    notes: "Descriptions FR via Wikipedia/Wikidata (jeux de société).",
+    notes:
+      "Métadonnées Wikidata/Wikipedia pour jeux vidéo et jeux de société ; logos d'étagère P154 uniquement si le nom correspond exactement, la licence est réutilisable et l'image est transparente.",
   },
+  suggestShelfArt: ({ shelfName, signal }) =>
+    fetchWikidataShelfArt(shelfName, signal),
   evidence: {
     label: "Wikidata",
     sourceWeight: 0.36,

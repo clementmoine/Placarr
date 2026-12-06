@@ -87,6 +87,7 @@ describe("nextImageRemoteHosts", () => {
       "https://www.myludo.fr/img/jeux/1680490604/300/ae/4503.png",
       "https://media.play-in.com/img/product/sample.png",
       "https://upload.wikimedia.org/wikipedia/fr/cover.png",
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/logo.svg/1200px-logo.svg.png",
       "https://i.discogs.com/primary.jpeg",
       "https://images.static-bluray.com/movies/covers/104820_front.jpg",
       "https://images2.static-bluray.com/movies/covers/104820_back.jpg",

@@ -22,8 +22,8 @@ export type Capability =
   | "players"
   | "pageCount"
   | "tracksCount"
-  /** Logos / icônes d'une plateforme, pour habiller une étagère (`suggestPlatformArt`). */
-  | "platformArt";
+  /** Logos / icônes suggérés pour une étagère, toutes catégories confondues. */
+  | "shelfArt";
 
 export type ProviderAuth =
   | { kind: "none" }

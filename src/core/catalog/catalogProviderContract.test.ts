@@ -29,6 +29,18 @@ describe("provider catalog contract", () => {
     }
   });
 
+  it("every game catalogue exposes a preview", () => {
+    const gameCatalogues = discoverCatalogProviderModules().filter((mdl) =>
+      mdl.info.types.includes("games"),
+    );
+    expect(gameCatalogues.length).toBeGreaterThan(0);
+    for (const mdl of gameCatalogues) {
+      expect(typeof mdl.catalog?.preview?.list, `${mdl.info.id} preview`).toBe(
+        "function",
+      );
+    }
+  });
+
   it("includes known local corpora by dataPack (not hard-coded id lists in core)", () => {
     const packs = new Set(
       discoverCatalogProviderModules().map((m) => m.catalog!.dataPack),

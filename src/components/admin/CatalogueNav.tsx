@@ -45,7 +45,7 @@ export function CatalogueNav({
   onTopChange: (value: string) => void;
   lines: readonly CataloguePackInfo[];
   packId: CataloguePackId | null;
-  onPackChange: (packId: CataloguePackId) => void;
+  onPackChange?: (packId: CataloguePackId) => void;
   locale: string;
 }) {
   const fr = locale === "fr";
@@ -101,7 +101,7 @@ export function CatalogueNav({
         <SelectContent>
           {franchiseTabs.length > 0 ? (
             <SelectGroup>
-              <SelectLabel>{fr ? "Jeux" : "Games"}</SelectLabel>
+              <SelectLabel>{fr ? "Cartes" : "Cards"}</SelectLabel>
               {franchiseTabs.map((tab) => (
                 <SelectItem
                   key={catalogueTopTabValue(tab)}
@@ -131,7 +131,7 @@ export function CatalogueNav({
       {showLine ? (
         <Select
           value={packId}
-          onValueChange={(next) => onPackChange(next as CataloguePackId)}
+          onValueChange={(next) => onPackChange?.(next as CataloguePackId)}
         >
           <SelectTrigger
             size="sm"

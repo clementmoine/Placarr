@@ -16,8 +16,8 @@ import {
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 
 /**
- * Catalogue corpora — all `ProviderModule.catalog` providers (TCG + LaunchBox /
- * No-Intro / …).
+ * Catalogue corpora — all `ProviderModule.catalog` providers, grouped by the
+ * provider-declared content types in the admin.
  *
  * The admin shows one tab per provider rather than a hub block, so this module
  * exposes the shared query + refresh plumbing and the small pieces the tabs
@@ -203,8 +203,7 @@ export function SyncAllCorporaButton({
 export const RefreshAllCorporaButton = SyncAllCorporaButton;
 
 /**
- * A corpus with no cards browser of its own (LaunchBox, No-Intro, Players):
- * status + its own refresh, nothing else to show.
+ * A corpus with no item browser of its own: status + its own refresh controls.
  */
 export function CorpusPanel({
   corpus,

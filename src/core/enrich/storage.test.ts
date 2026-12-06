@@ -458,6 +458,11 @@ describe("providerOriginalImageUrl", () => {
   it("retire les paramètres de crop/compression/redimensionnement sans supprimer les autres", () => {
     expect(
       providerOriginalImageUrl(
+        "https://www.micromania.fr/logo.png?sh=90&token=abc",
+      ),
+    ).toBe("https://www.micromania.fr/logo.png?token=abc");
+    expect(
+      providerOriginalImageUrl(
         "https://img.example.com/cover.jpg?width=400&height=400&crop=1&quality=70&token=abc",
       ),
     ).toBe("https://img.example.com/cover.jpg?token=abc");

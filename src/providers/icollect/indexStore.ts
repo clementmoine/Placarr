@@ -338,6 +338,34 @@ export function readICollectItemCatalogRow(
   }
 }
 
+export function listICollectCatalogPreview(
+  db: DatabaseSync,
+  input: { query: string; page: number; limit: number },
+): { entries: ICollectMetadata[]; total: number; page: number; pages: number } {
+  const query = input.query.trim().toLowerCase();
+  const where = query
+    ? "WHERE json_valid(payload) AND lower(json_extract(payload, '$.title')) LIKE ?"
+    : "WHERE json_valid(payload) AND json_extract(payload, '$.title') IS NOT NULL";
+  const parameters = query ? [`%${query}%`] : [];
+  const count = db
+    .prepare(`SELECT COUNT(*) AS total FROM item_metadata ${where}`)
+    .get(...parameters) as { total: number };
+  const pages = Math.max(1, Math.ceil(count.total / input.limit));
+  const page = Math.min(Math.max(1, input.page), pages);
+  const rows = db
+    .prepare(
+      `SELECT payload FROM item_metadata ${where}
+       ORDER BY item_id LIMIT ? OFFSET ?`,
+    )
+    .all(...parameters, input.limit, (page - 1) * input.limit) as Array<{
+    payload: string;
+  }>;
+  const entries = rows
+    .map(({ payload }) => JSON.parse(payload) as ICollectMetadata)
+    .filter((metadata) => Boolean(metadata.title?.trim()));
+  return { entries, total: count.total, page, pages };
+}
+
 export function isICollectItemPageCatalogStale(
   db: DatabaseSync,
   itemId: string,

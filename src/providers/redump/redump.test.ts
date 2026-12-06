@@ -10,8 +10,10 @@ vi.mock("@/lib/http/httpClient", async (importOriginal) => ({
 }));
 
 import {
+  ensureRedumpBarcodeIndex,
   __resetRedumpIndexForTests,
   __setRedumpIndexForTests,
+  listRedumpBarcodePreview,
 } from "./barcodeIndex";
 import { fetchRedumpBarcodeHit, fetchRedumpMetadataByBarcode } from "./fetch";
 import { parseRedumpBarcodeExport, parseRedumpDiscPage } from "./parse";
@@ -86,5 +88,21 @@ describe("Redump par code-barres", () => {
   it("rejette une fiche qui ne porte pas le code", async () => {
     __setRedumpIndexForTests([{ discId: 20811, barcodes: ["4012927081761"] }]);
     expect(await fetchRedumpBarcodeHit("4012927081761")).toBeNull();
+  });
+
+  it("liste les codes-barres du corpus dans un aperçu textuel", async () => {
+    const db = await ensureRedumpBarcodeIndex();
+    expect(db).not.toBeNull();
+    if (!db) return;
+    const page = listRedumpBarcodePreview(db, {
+      query: "5030931030260",
+      page: 1,
+      limit: 24,
+    });
+    expect(page.total).toBe(1);
+    expect(page.entries[0]).toEqual({
+      discId: 20811,
+      barcodes: ["5030931030260"],
+    });
   });
 });

@@ -294,6 +294,7 @@ function createIndexSchema(db: DatabaseSync): void {
     );
 
     CREATE INDEX idx_game_images_gameId ON game_images(gameId);
+    CREATE INDEX idx_game_images_type_gameId ON game_images(type, gameId);
 
     CREATE VIRTUAL TABLE games_fts USING fts5(
       databaseId UNINDEXED,

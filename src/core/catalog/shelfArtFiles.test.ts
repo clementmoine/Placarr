@@ -1,0 +1,91 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { httpGet } from "@/lib/http/httpClient";
+import {
+  shelfArtFileKey,
+  shelfArtFilePath,
+  syncShelfArtFiles,
+} from "./shelfArtFiles";
+
+vi.mock("@/lib/http/httpClient", () => ({ httpGet: vi.fn() }));
+vi.mock("@/core/enrich/media/remoteImageDiskCache", () => ({
+  findCachedRemoteImageUpload: vi.fn(() => null),
+}));
+// Le Referer vient du registre (la source qui sert ce CDN), jamais d'une
+// adresse écrite ici.
+vi.mock("@/core/enrich/media/remoteProxy", () => ({
+  remoteImageRequestHeaders: (url: string) => ({
+    Referer: `referer-for:${new URL(url).host}`,
+  }),
+}));
+
+describe("syncShelfArtFiles", () => {
+  let directory: string;
+
+  beforeEach(async () => {
+    directory = await mkdtemp(path.join(os.tmpdir(), "placarr-shelf-art-"));
+    vi.stubEnv("PLACARR_DATA_DIR", directory);
+  });
+
+  afterEach(async () => {
+    vi.resetAllMocks();
+    vi.unstubAllEnvs();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  it("downloads an original once and creates each associated WebP preview", async () => {
+    const url = "https://assets.iisu.network/raw/logo.png";
+    const variants = ["1", "2"].map((id) => ({
+      url,
+      previewUrl: `https://assets.iisu.network/thumbnail/${id}.webp`,
+    }));
+    const png = await sharp({
+      create: { width: 20, height: 15, channels: 4, background: "red" },
+    })
+      .png()
+      .toBuffer();
+    vi.mocked(httpGet).mockResolvedValueOnce({ data: png } as never);
+
+    await expect(syncShelfArtFiles(variants)).resolves.toBe(0);
+    expect(
+      await readFile(shelfArtFilePath(shelfArtFileKey(url), "originals")!),
+    ).toEqual(png);
+    for (const { previewUrl } of variants) {
+      const image = await readFile(
+        shelfArtFilePath(shelfArtFileKey(previewUrl), "previews")!,
+      );
+      expect((await sharp(image).metadata()).format).toBe("webp");
+    }
+    await expect(syncShelfArtFiles(variants)).resolves.toBe(0);
+    expect(httpGet).toHaveBeenCalledOnce();
+    expect(httpGet).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({
+        headers: { Referer: "referer-for:assets.iisu.network" },
+      }),
+    );
+  });
+
+  it("rejects unsafe file identifiers", () => {
+    expect(
+      shelfArtFilePath("../licences-loot.snapshot", "originals"),
+    ).toBeNull();
+  });
+
+  it("stops making remote requests after an access denial", async () => {
+    const assets = Array.from({ length: 10 }, (_, n) => ({
+      url: `https://assets.iisu.network/logo/${n}.png`,
+    }));
+    vi.mocked(httpGet).mockRejectedValue({
+      response: { status: 403 },
+      message: "HTTP 403",
+    });
+
+    await expect(syncShelfArtFiles(assets)).resolves.toBe(10);
+    expect(httpGet).toHaveBeenCalledTimes(4);
+  });
+});

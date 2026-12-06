@@ -380,6 +380,47 @@ export function searchGameTdbByTitle(
   return hydrate(db, rows);
 }
 
+export function listGameTdbGamesForPreview(
+  db: DatabaseSync,
+  input: { query: string; page: number; limit: number },
+): {
+  entries: GameTdbIndexedGame[];
+  total: number;
+  page: number;
+  pages: number;
+} {
+  const tokens = searchableText(input.query)
+    .split(" ")
+    .filter((token) => token.length > 1 || /^\d+$/.test(token))
+    .map((token) => `"${token}"*`);
+  if (input.query.trim() && tokens.length === 0) {
+    return { entries: [], total: 0, page: 1, pages: 1 };
+  }
+
+  const from = tokens.length
+    ? `FROM games_fts f JOIN games g ON g.rowId = f.gameRowId
+       WHERE games_fts MATCH ?`
+    : "FROM games g";
+  const parameters = tokens.length ? [tokens.join(" AND ")] : [];
+  const count = db
+    .prepare(`SELECT COUNT(*) AS total ${from}`)
+    .get(...parameters) as { total: number };
+  const pages = Math.max(1, Math.ceil(count.total / input.limit));
+  const page = Math.min(Math.max(1, input.page), pages);
+  const rows = db
+    .prepare(
+      `SELECT g.* ${from}
+       ORDER BY g.rowId LIMIT ? OFFSET ?`,
+    )
+    .all(...parameters, input.limit, (page - 1) * input.limit) as GameRow[];
+  return {
+    entries: hydrate(db, rows),
+    total: count.total,
+    page,
+    pages,
+  };
+}
+
 /** Index en mémoire pour les tests. */
 export function __setGameTdbIndexForTests(
   games: GameTdbGame[],

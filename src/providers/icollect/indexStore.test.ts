@@ -9,6 +9,7 @@ import {
   extractBarcodeEntriesFromSitemapXml,
   extractSitemapCatalogBlocks,
   isICollectItemPageCatalogStale,
+  listICollectCatalogPreview,
   parseTitleFromSitemapCaption,
   rememberICollectBarcodeMappings,
   rememberICollectItemCatalog,
@@ -147,6 +148,18 @@ describe("rememberICollectItemCatalog", () => {
     const payload = JSON.parse(row?.payload || "{}");
     expect(payload.catalogSource).toBe("page");
     expect(payload.platform).toBe("Nintendo Wii");
+
+    const preview = listICollectCatalogPreview(db, {
+      query: "Mario Kart Wii",
+      page: 1,
+      limit: 24,
+    });
+    expect(preview.total).toBe(1);
+    expect(preview.entries[0]).toMatchObject({
+      itemId: "892033",
+      title: "Mario Kart Wii",
+      platform: "Nintendo Wii",
+    });
   });
 
   it("merges page refresh without dropping existing fields", async () => {

@@ -74,7 +74,7 @@ function regionScore(region?: string | null): number {
   return index === -1 ? REGION_PRIORITY.length - 1 : index;
 }
 
-function imageUrl(fileName: string): string {
+export function launchBoxImageUrl(fileName: string): string {
   return `${LAUNCHBOX_IMAGE_BASE_URL}${fileName}`;
 }
 
@@ -165,7 +165,7 @@ export function buildLaunchBoxAttachments(
     } = {},
   ) => {
     if (!image) return;
-    const url = imageUrl(image.fileName);
+    const url = launchBoxImageUrl(image.fileName);
     if (seenUrls.has(url)) return;
     seenUrls.add(url);
 
@@ -240,5 +240,5 @@ export function pickLaunchBoxCoverUrl(
   images: LaunchBoxImageRecord[],
 ): string | undefined {
   const cover = pickBestImage(images, COVER_TYPE_PRIORITY);
-  return cover ? imageUrl(cover.fileName) : undefined;
+  return cover ? launchBoxImageUrl(cover.fileName) : undefined;
 }

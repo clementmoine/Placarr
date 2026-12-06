@@ -2,6 +2,7 @@ import {
   isPromoFlyerKind,
   resolveAttachmentDisplayKind,
 } from "@/core/enrich/media/attachmentDisplayLabels";
+import { normalizeAttachmentSource } from "@/core/enrich/media/attachmentDisplayScoring";
 
 /** Normalizes a localized cover path so edited derivatives match their source. */
 /**
@@ -103,7 +104,7 @@ export function isCoverEligibleAttachmentType(type?: string | null): boolean {
 }
 
 function attachmentSourceKey(source?: string | null): string {
-  return (source || "").split(/[·/]/)[0].toLowerCase().trim();
+  return normalizeAttachmentSource(source) ?? "";
 }
 
 /**

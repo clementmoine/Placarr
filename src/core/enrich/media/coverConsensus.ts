@@ -14,6 +14,7 @@ import { attachmentSemantics } from "@/core/enrich/media/attachmentDisplayTypes"
 import { isCoverCandidateKind } from "@/core/enrich/media/attachmentDisplayLabels";
 import { normalizeAttachmentSource } from "@/core/enrich/media/attachmentDisplayScoring";
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
+import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 
 export function hammingDistance(a: string, b: string): number {
   let count = 0;
@@ -28,6 +29,21 @@ export function hammingDistance(a: string, b: string): number {
 // d'une même jaquette (tailles/encodages différents) tombent bien en dessous ;
 // deux visuels réellement différents sont très au-dessus.
 export const PERCEPTUAL_DUPLICATE_MAX_DISTANCE = 8;
+
+/**
+ * Deux images sont la même : même fichier, ou empreintes perceptuelles proches.
+ * Sans empreinte des deux côtés, seul le fichier tranche.
+ */
+export function isSameImage(
+  a: { url: string; hash?: string | null },
+  b: { url: string; hash?: string | null },
+  maxDistance: number = PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
+): boolean {
+  if (urlsReferToSameLocalizedImage(a.url, b.url)) return true;
+  return Boolean(
+    a.hash && b.hash && hammingDistance(a.hash, b.hash) <= maxDistance,
+  );
+}
 
 type ConsensusCandidate = ScoredAttachmentInput & {
   perceptualHash?: string | null;

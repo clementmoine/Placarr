@@ -96,6 +96,15 @@ async function bodyKeyOf(request: Request): Promise<string | undefined> {
 function normalizeReplayUrl(url: string): string {
   try {
     const parsed = new URL(url);
+    // Solveur anti-bot local (Trawl, Byparr, FlareSolverr : `/v1`) : son adresse
+    // est une configuration de la machine (port 8191, 8192…), pas l'identité de
+    // la requête — la cible est dans le corps (`bodyKeyOf`).
+    if (
+      /^(127\.0\.0\.1|localhost|\[::1\])$/.test(parsed.hostname) &&
+      parsed.pathname === "/v1"
+    ) {
+      return "challenge-solver:/v1";
+    }
     if (
       parsed.hostname === "www.pricecharting.com" &&
       parsed.pathname === "/search-products"

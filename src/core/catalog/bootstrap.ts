@@ -1,3 +1,4 @@
+import { decodeMetadataResultEntities } from "@/core/enrich/metadataText";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   makeObservationUsage,
@@ -227,10 +228,13 @@ function withProviderObservations(
   return {
     id: adapter.id,
     async resolve(ctx: MetadataAdapterContext) {
-      const metadata = await adapter.resolve(
+      const resolved = await adapter.resolve(
         normalizeMetadataAdapterContext(ctx),
       );
-      if (!metadata) return null;
+      if (!resolved) return null;
+      // Une seule entrée pour toutes les sources : texte encore encodé pour
+      // le HTML (« l&#039;ombre ») décodé avant consensus et stockage.
+      const metadata = decodeMetadataResultEntities(resolved);
       if (metadata.observations && metadata.observations.length > 0) {
         if (metadata.observationSchemaVersion) return metadata;
         return {

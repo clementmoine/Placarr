@@ -253,3 +253,24 @@ describe("metadataAliases", () => {
     ).toEqual(["Super Picsou Géant n°180", "Super Picsou géant"]);
   });
 });
+
+describe("displayAliasesForItem — entités et séparateurs", () => {
+  it("décode les entités HTML et dédoublonne au séparateur près", async () => {
+    const { displayAliasesForItem } = await import("@/core/enrich/aliases");
+    expect(
+      displayAliasesForItem({
+        name: "Enquêtes Express",
+        aliases: JSON.stringify([
+          "Enquêtes Express - Dans l'ombre de Peter",
+          "Enquêtes Express: Dans l&#039;ombre de Peter",
+          "Enquêtes Express - Dans l'ombre de Peter Pan",
+          "Enquêtes Express : Dans l'Ombre de Peter Pan",
+          "Enquêtes Express : Dans l'ombre de Peter",
+        ]),
+      }),
+    ).toEqual([
+      "Enquêtes Express - Dans l'ombre de Peter",
+      "Enquêtes Express - Dans l'ombre de Peter Pan",
+    ]);
+  });
+});

@@ -60,6 +60,7 @@ const mapAttachments = (attachments?: Attachment[]) =>
       artKind: attachment.artKind ?? undefined,
       watermarked: attachment.watermarked ?? undefined,
       perceptualHash: attachment.perceptualHash ?? undefined,
+      sharedWith: attachment.sharedWith ?? undefined,
     }),
   ) ?? [];
 
@@ -82,6 +83,7 @@ export const toAttachmentCreateData = (
     artKind?: string | null;
     watermarked?: boolean | null;
     perceptualHash?: string | null;
+    sharedWith?: string | null;
   },
   metrics?: AttachmentImageMetrics | null,
 ) => ({
@@ -102,6 +104,7 @@ export const toAttachmentCreateData = (
   artKind: attachment.artKind ?? undefined,
   watermarked: attachment.watermarked ?? undefined,
   perceptualHash: attachment.perceptualHash ?? undefined,
+  sharedWith: attachment.sharedWith ?? undefined,
 });
 
 export function formatMetadataForStorage(

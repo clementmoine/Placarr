@@ -186,6 +186,24 @@ describe("syncItemFieldsAfterMetadataStore — couverture choisie par le moteur"
     });
   });
 
+  it("en mode auto, retire l'Affiche quand il ne reste que l'image partagée", async () => {
+    await syncItemFieldsAfterMetadataStore({
+      ...withoutEngineCover("auto"),
+      finalStorableAttachments: [
+        {
+          type: "cover",
+          url: "https://www.example.com/couv/shared.jpg",
+          source: "babelio",
+          sharedWith: "Super Picsou Géant 101",
+        },
+      ],
+    });
+    expect(itemUpdate).toHaveBeenCalledWith({
+      where: { id: "item-1" },
+      data: { imageUrl: null },
+    });
+  });
+
   it("garde une Affiche épinglée même sans couverture du moteur", async () => {
     await syncItemFieldsAfterMetadataStore(withoutEngineCover("pinned"));
     expect(itemUpdate).not.toHaveBeenCalled();

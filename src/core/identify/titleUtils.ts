@@ -693,7 +693,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   visuel des sources dans le classement des couvertures (ADR-042).
 // v85: l'image partagée est aussi écartée après la préservation de galerie et
 //   de l'image principale de la fiche ; l'Affiche auto se vide sans couverture.
-export const BARCODE_CACHE_VERSION = "canonical-v85";
+// v86: l'image partagée est marquée (`sharedWith`) au lieu d'être retirée,
+//   jamais couverture ; l'accord de deux sources de l'objet la protège.
+export const BARCODE_CACHE_VERSION = "canonical-v86";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

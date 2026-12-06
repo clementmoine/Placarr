@@ -31,7 +31,6 @@ import { downloadRemoteImage } from "@/core/enrich/media/imageDownload";
 import { metadataImageAttachmentSemantics } from "@/core/enrich/media/metadataCoverBootstrap";
 import { cloneMetadataForImageLocalization } from "@/core/enrich/media/attachmentLocalization";
 import { prepareMetadataGalleryForStore } from "@/core/enrich/media/prepareMetadataGallery";
-import { metadataCoverOutsideSharedImages } from "@/core/enrich/media/sharedImageGuard";
 import { resolveMetadataCoverAndHero } from "@/core/enrich/media/resolveMetadataCoverHero";
 import { syncItemFieldsAfterMetadataStore } from "@/core/enrich/media/syncItemAfterMetadataStore";
 
@@ -189,7 +188,6 @@ export async function storeMetadata(
     finalStorableAttachments,
     imageMetricsByUrl,
     previousLocalCover,
-    sharedCoverUrls,
   } = await prepareMetadataGalleryForStore({
     metadata,
     type,
@@ -211,10 +209,7 @@ export async function storeMetadata(
     attachmentsForRanking,
     imageMetricsByUrl,
     deferImageLocalization,
-    formattedImageUrl: metadataCoverOutsideSharedImages(
-      formattedMetadata.imageUrl,
-      sharedCoverUrls,
-    ),
+    formattedImageUrl: formattedMetadata.imageUrl,
     previousLocalCover,
     requestedPlatformKey,
   });

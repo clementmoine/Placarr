@@ -69,6 +69,8 @@ export type ScoredAttachmentInput = {
   watermarked?: boolean | null;
   /** dHash 64 bits de l'image locale — accord visuel des sources (ADR-042). */
   perceptualHash?: string | null;
+  /** Autre objet qui porte la même couverture : classée en dernier (ADR-042). */
+  sharedWith?: string | null;
 };
 
 import type { Locale } from "@/types/i18n";

@@ -1129,9 +1129,14 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   2. **Image partagée** : une couverture (hors choix de l'utilisateur) dont la
      même image — empreinte proche, ou URL identique pour une image distante
      jamais téléchargée — est la couverture d'un autre objet de même type
-     d'étagère au titre incompatible (autre numéro, autre série) quitte la
-     galerie. Les cartes (`printKey`) en sont exclues : leurs réimpressions
-     partagent légitimement l'illustration.
+     d'étagère au titre incompatible (autre numéro, autre série) est marquée
+     (`Attachment.sharedWith` = nom de l'autre objet). Elle reste en galerie,
+     classée en dernier, et n'est jamais couverture, fond ni Affiche : la
+     ligne marquée est la preuve que les autres objets retrouvent à leur
+     relance, quel que soit l'ordre des relances. Une couverture sur laquelle
+     deux sources de l'objet s'accordent n'est pas marquée (c'est l'autre
+     objet qui porte une image étrangère). Les cartes (`printKey`) en sont
+     exclues : leurs réimpressions partagent légitimement l'illustration.
   3. **Accord des sources** : quand deux sources distinctes donnent la même
      couverture, une couverture d'une autre source qui ne ressemble à aucune
      image de l'accord passe après elles dans `rankCoversForDisplay`. Rien
@@ -1140,14 +1145,14 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   4. Une Affiche en `coverMode = auto` suit le nouveau choix du moteur après
      une relance, sans recherche de jumeau visuel dans la galerie ; quand le
      moteur n'a plus aucune couverture, elle se vide.
-  5. Le retrait de la règle 2 s'applique à la galerie finale (après la
-     préservation des sources absentes de la relance, qui ferait revenir la
-     ligne) et à l'image principale de la fiche (`imageUrl` de la source).
+  5. Le marquage s'applique à la galerie finale (après la préservation des
+     sources absentes de la relance) ; l'image principale de la fiche
+     (`imageUrl` de la source) ne reprend pas une image marquée.
 - **Conséquences** : décision fondée sur les données des sources, sans liste de
-  sources ni seuil propre à un objet. Limite : le dernier objet à porter une
-  image partagée la garde (plus aucun jumeau incompatible) ; la règle 3 la
-  déclasse alors si des sources concordent. Les images distantes sans
-  empreinte ne votent pas. Tests : `coverConsensus.test.ts`,
+  sources ni seuil propre à un objet. Une première version retirait l'image
+  partagée : la preuve disparaissait avec elle et le dernier objet à la porter
+  la gardait ; la marque la rend durable. Les images distantes sans empreinte
+  ne votent pas. Tests : `coverConsensus.test.ts`,
   `sharedImageGuard.test.ts` (empreintes réelles), `syncItemAfterMetadataStore.test.ts`.
 - **Alternatives écartées** : détecteur de planche par gouttières (rappel
   insuffisant, heuristique) ; seuil de distance fixe entre sources (le

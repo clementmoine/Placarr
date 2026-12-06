@@ -5,15 +5,16 @@
  * couverture d'un autre objet au titre incompatible — autre numéro, autre
  * série — n'est la couverture d'aucun des deux : image générique d'une source,
  * photo de lot, couverture d'un autre livre envoyée par un utilisateur. Elle
- * quitte la galerie. Les cartes (identité `printKey`) en sont exclues : leurs
+ * est marquée et ne devient jamais couverture. Les cartes (identité `printKey`) en sont exclues : leurs
  * réimpressions partagent légitimement la même illustration.
  */
+import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
 import {
+  coverConsensusAgreeingUrls,
   hammingDistance,
   PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
 } from "@/core/enrich/media/coverConsensus";
 import { normalizeAttachmentSource } from "@/core/enrich/media/attachmentDisplayScoring";
-import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 import {
   isMetadataTitleAligned,
   METADATA_TITLE_ALIGN_FLOOR,
@@ -28,11 +29,9 @@ export type SharedImageTwin = {
   itemName: string;
 };
 
-type GuardedAttachment = {
-  type: string;
-  url: string;
-  source?: string | null;
+type GuardedAttachment = ScoredAttachmentInput & {
   perceptualHash?: string | null;
+  sharedWith?: string | null;
 };
 
 function itemsConflict(
@@ -51,40 +50,39 @@ function itemsConflict(
   );
 }
 
-export function dropCoversSharedWithOtherItems<T extends GuardedAttachment>(
+/**
+ * Marque (`sharedWith` = nom de l'autre objet) chaque couverture dont la même
+ * image est la couverture d'un objet au titre incompatible. L'image reste dans
+ * la galerie, jamais choisie comme couverture : elle demeure la preuve que les
+ * autres objets retrouvent à leur relance. Sans jumeau, la marque s'efface.
+ * Une couverture sur laquelle deux sources de l'objet s'accordent est la
+ * sienne : c'est l'autre objet qui porte une image étrangère.
+ */
+export function markCoversSharedWithOtherItems<T extends GuardedAttachment>(
   attachments: readonly T[],
   twins: readonly SharedImageTwin[],
   context: { itemName: string; shelfType: string },
-): T[] {
-  if (twins.length === 0) return [...attachments];
-  return attachments.filter((attachment) => {
-    if (attachment.type !== "cover") return true;
-    if (normalizeAttachmentSource(attachment.source) === "user") return true;
+): (T & { sharedWith: string | null })[] {
+  const agreed = coverConsensusAgreeingUrls(attachments);
+  return attachments.map((attachment) => {
+    if (attachment.type !== "cover" || agreed.has(attachment.url)) {
+      return { ...attachment, sharedWith: null };
+    }
+    if (normalizeAttachmentSource(attachment.source) === "user") {
+      return { ...attachment, sharedWith: null };
+    }
     const hash = attachment.perceptualHash;
-    return !twins.some(
-      (twin) =>
+    const twin = twins.find(
+      (candidate) =>
         ((hash != null &&
-          twin.hash != null &&
-          hammingDistance(twin.hash, hash) <=
+          candidate.hash != null &&
+          hammingDistance(candidate.hash, hash) <=
             PERCEPTUAL_DUPLICATE_MAX_DISTANCE) ||
-          (twin.url != null && twin.url === attachment.url)) &&
-        itemsConflict(context.itemName, twin.itemName, context.shelfType),
+          (candidate.url != null && candidate.url === attachment.url)) &&
+        itemsConflict(context.itemName, candidate.itemName, context.shelfType),
     );
+    return { ...attachment, sharedWith: twin?.itemName ?? null };
   });
-}
-
-/**
- * L'image principale d'une fiche (`imageUrl` de la source) ne ramène pas une
- * couverture que la galerie vient d'écarter.
- */
-export function metadataCoverOutsideSharedImages(
-  imageUrl: string | null | undefined,
-  droppedUrls: readonly string[],
-): string | null {
-  if (!imageUrl) return null;
-  return droppedUrls.some((url) => urlsReferToSameLocalizedImage(url, imageUrl))
-    ? null
-    : imageUrl;
 }
 
 /**

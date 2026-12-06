@@ -223,7 +223,12 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
       attachment,
       index,
       typeRank,
-      consensusRank: consensusOutliers.has(attachment.url) ? 1 : 0,
+      // Image qu'un objet incompatible porte aussi : jamais avant une autre.
+      consensusRank: attachment.sharedWith
+        ? 2
+        : consensusOutliers.has(attachment.url)
+          ? 1
+          : 0,
       platformMismatchRank: platformMismatchRank(
         attachment,
         options?.requestedPlatformKey,

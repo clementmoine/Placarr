@@ -141,10 +141,12 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     item?.imageUrl &&
     !croppedImageUrl &&
     parseCoverMode(item.coverMode) === "auto" &&
-    !finalStorableAttachments.some((attachment) => attachment.type === "cover")
+    !finalStorableAttachments.some(
+      (attachment) => attachment.type === "cover" && !attachment.sharedWith,
+    )
   ) {
-    // Plus aucune couverture : l'Affiche du moteur n'en garde pas une que la
-    // galerie a écartée (image partagée par un autre numéro, ADR-042).
+    // Plus aucune couverture propre : l'Affiche du moteur ne garde pas une
+    // image partagée par un autre numéro (ADR-042).
     await prisma.item.update({
       where: { id: itemId },
       data: { imageUrl: null },

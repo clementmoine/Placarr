@@ -148,6 +148,9 @@ model Attachment {
   /// dHash 64 bits (chaîne binaire) de l'image locale : accord visuel entre
   /// sources et image partagée par des objets différents (ADR-042).
   perceptualHash  String?
+  /// Nom d'un autre objet au titre incompatible dont la couverture est la même
+  /// image : la ligne reste en galerie comme preuve, jamais couverture (ADR-042).
+  sharedWith      String?
   metadata        Metadata       @relation(fields: [metadataId], references: [id], onDelete: Cascade)
 
   @@index([metadataId])

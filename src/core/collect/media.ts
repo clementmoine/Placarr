@@ -105,6 +105,8 @@ export interface MediaItem {
   /** Ingest-stamped face kind — ranking must not re-parse basenames. */
   artKind?: string | null;
   watermarked?: boolean | null;
+  /** Autre objet qui porte la même couverture : classée en dernier (ADR-042). */
+  sharedWith?: string | null;
 }
 
 export interface MediaInput {

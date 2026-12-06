@@ -46,23 +46,44 @@ function votingCover(
   return { source, hash };
 }
 
-/** URL des couvertures qui s'écartent de l'accord d'au moins deux sources. */
-export function coverConsensusOutlierUrls(
-  attachments: readonly ConsensusCandidate[],
-  maxDistance: number = PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
-): Set<string> {
-  const voters = attachments.flatMap((attachment) => {
+function consensusVoters(attachments: readonly ConsensusCandidate[]) {
+  return attachments.flatMap((attachment) => {
     const vote = votingCover(attachment);
     return vote ? [{ url: attachment.url, ...vote }] : [];
   });
+}
 
-  const agreeing = voters.filter((voter) =>
+type Voter = ReturnType<typeof consensusVoters>[number];
+
+function agreeingVoters(voters: readonly Voter[], maxDistance: number) {
+  return voters.filter((voter) =>
     voters.some(
       (other) =>
         other.source !== voter.source &&
         hammingDistance(other.hash, voter.hash) <= maxDistance,
     ),
   );
+}
+
+/** URL des couvertures sur lesquelles au moins deux sources s'accordent. */
+export function coverConsensusAgreeingUrls(
+  attachments: readonly ConsensusCandidate[],
+  maxDistance: number = PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
+): Set<string> {
+  return new Set(
+    agreeingVoters(consensusVoters(attachments), maxDistance).map(
+      (voter) => voter.url,
+    ),
+  );
+}
+
+/** URL des couvertures qui s'écartent de l'accord d'au moins deux sources. */
+export function coverConsensusOutlierUrls(
+  attachments: readonly ConsensusCandidate[],
+  maxDistance: number = PERCEPTUAL_DUPLICATE_MAX_DISTANCE,
+): Set<string> {
+  const voters = consensusVoters(attachments);
+  const agreeing = agreeingVoters(voters, maxDistance);
   if (agreeing.length === 0) return new Set();
 
   return new Set(

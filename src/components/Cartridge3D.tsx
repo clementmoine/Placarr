@@ -12,7 +12,10 @@ import {
   swayAmplitudeStep,
   usePhysicalRotation,
 } from "./CaseBox3D";
-import { physicalPerspective } from "@/core/render/physicalPerspective";
+import {
+  cartridgeCanvasBox,
+  physicalPerspective,
+} from "@/core/render/physicalPerspective";
 import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
 import { cartridgeShape } from "@/core/render/cartridgeGeometry";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
@@ -76,6 +79,9 @@ export function Cartridge3D({
   const showEnd = Boolean(modelEnd && endUrl && endUrl !== failedEndUrl);
   const shape = cartridgeShape(platformKey);
   const { radius, backRadius, isCard } = shape;
+  const canvasBox = cartridgeCanvasBox(parseFloat(shape.aspect));
+  const faceX = canvasBox.face.x;
+  const faceY = canvasBox.face.y;
 
   useEffect(() => {
     const surface = canvas.current;
@@ -153,7 +159,10 @@ export function Cartridge3D({
     if (modelSpec) {
       void import("@/core/render/cartridgeModel")
         .then(({ createCartridgeModel }) =>
-          createCartridgeModel(surface, modelSpec, controller.signal),
+          createCartridgeModel(surface, modelSpec, controller.signal, {
+            x: faceX,
+            y: faceY,
+          }),
         )
         .then((model) => {
           if (controller.signal.aborted) return model.dispose();
@@ -168,6 +177,7 @@ export function Cartridge3D({
         surface,
         parseFloat(shape.depth),
         isCard,
+        { x: faceX, y: faceY },
       );
     }
     draw();
@@ -182,6 +192,8 @@ export function Cartridge3D({
     frontUrl,
     shape.depth,
     isCard,
+    faceX,
+    faceY,
     platformKey,
     viewer,
     dragPointerId,
@@ -219,8 +231,15 @@ export function Cartridge3D({
         key={platformKey}
         ref={canvas}
         aria-hidden
-        style={{ translate: "0 var(--cart-lift, 0px)" }}
-        className={`pointer-events-none absolute -inset-[10%] h-[120%] w-[120%] ${webgl ? "" : "invisible"}`}
+        style={{
+          translate: "0 var(--cart-lift, 0px)",
+          // Carré centré sur la face : aucune orientation ne la coupe.
+          left: `${((1 - canvasBox.width) / 2) * 100}%`,
+          top: `${((1 - canvasBox.height) / 2) * 100}%`,
+          width: `${canvasBox.width * 100}%`,
+          height: `${canvasBox.height * 100}%`,
+        }}
+        className={`pointer-events-none absolute ${webgl ? "" : "invisible"}`}
       />
       <span
         ref={surfacePose}
@@ -314,7 +333,7 @@ export function Cartridge3D({
   const showsTop = rotation.pitch <= -(BOX_PITCH_LIMIT - 1);
   return (
     <div className="relative" onClick={(event) => event.stopPropagation()}>
-      <div className="absolute inset-x-0 -top-12 flex justify-center gap-1">
+      <div className="absolute inset-x-0 -top-12 z-10 flex justify-center gap-1">
         <SideTab
           label={faceLabel}
           active={!rotation.flipped && !(showEnd && showsTop)}

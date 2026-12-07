@@ -8,6 +8,7 @@ import {
   CONTENT_TYPE_PROFILES,
   CONTENT_TYPES,
   ITEM_CONDITIONS,
+  contentObjectForm,
   coreItemIdentitySchema,
   domainForContentType,
   isContentType,
@@ -52,6 +53,13 @@ describe("content-types", () => {
       );
       expect(CONTENT_TYPE_PROFILES[type].identity.length).toBeGreaterThan(0);
     }
+  });
+
+  it("déclare la forme d'objet 3D d'un type (ADR-033)", () => {
+    expect(contentObjectForm("books")).toBe("book");
+    expect(contentObjectForm("games")).toBeNull();
+    expect(contentObjectForm(null)).toBeNull();
+    expect(contentObjectForm("inconnu")).toBeNull();
   });
 
   it("isContentType guards unknown strings", () => {

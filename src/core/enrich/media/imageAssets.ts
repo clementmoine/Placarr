@@ -18,6 +18,7 @@ import {
 import { resolveAttachmentDisplayRegion } from "@/core/enrich/media/attachmentDisplayLabels";
 import { measureCoverExposureFromBuffer } from "@/core/enrich/media/coverExposure.server";
 import { cardArtBandRect, type EmbedCropMode } from "@/core/identify/embedMath";
+import { DHASH_GRID, dHashFromGrey } from "@/core/enrich/media/dHash";
 import { regionRank } from "@/core/locale/preference";
 import { localMediaFilePath } from "@/lib/media/localMediaPath";
 import {
@@ -153,19 +154,10 @@ export async function dHashFromBuffer(
     }
     const { data, info } = await sharp(input)
       .greyscale()
-      .resize(9, 8, { fit: "fill" })
+      .resize(DHASH_GRID.width, DHASH_GRID.height, { fit: "fill" })
       .raw()
       .toBuffer({ resolveWithObject: true });
-    const channels = info.channels;
-    let hash = "";
-    for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 8; col++) {
-        const left = data[(row * 9 + col) * channels] ?? 0;
-        const right = data[(row * 9 + col + 1) * channels] ?? 0;
-        hash += left < right ? "1" : "0";
-      }
-    }
-    return hash;
+    return dHashFromGrey(data, info.channels);
   } catch {
     return null;
   }

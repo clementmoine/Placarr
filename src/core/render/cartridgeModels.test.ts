@@ -6,7 +6,11 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import { cartridgeShape } from "./cartridgeGeometry";
-import { cartridgeModelSpec, type CartridgeModelSpec } from "./cartridgeModels";
+import {
+  cartridgeEndLabelSize,
+  cartridgeModelSpec,
+  type CartridgeModelSpec,
+} from "./cartridgeModels";
 import { labelFrame } from "./labelFrame";
 
 const MODELS = path.join(process.cwd(), "public/models/cartridges");
@@ -25,6 +29,7 @@ const PLATFORMS = [
   "megadrive",
   "mastersystem",
   "gamegear",
+  "atari2600",
 ];
 
 /**
@@ -227,7 +232,7 @@ describe("modèles 3D des cartouches", () => {
   });
 
   it("une plateforme sans modèle garde le repli dessiné", () => {
-    expect(cartridgeModelSpec("atari2600")).toBeNull();
+    expect(cartridgeModelSpec("psvita")).toBeNull();
     expect(cartridgeModelSpec(null)).toBeNull();
   });
 
@@ -249,4 +254,19 @@ describe("modèles 3D des cartouches", () => {
       ).toBeCloseTo(window.top + window.height, 2);
     },
   );
+
+  it("pose l'étiquette de tranche à sa part du dessus, sans la déformer", () => {
+    const area = cartridgeModelSpec("atari2600")?.endLabel;
+    expect(area).toBeDefined();
+    const top = { width: 100, depth: 27 };
+    // Étiquette d'une photo 400 × 100 recadrée sur le cadre type (≈ 4,1:1).
+    const size = cartridgeEndLabelSize(top, area!, 340 / 83);
+    expect(size.width).toBeCloseTo(86);
+    expect(size.height).toBeCloseTo(86 / (340 / 83));
+    expect(size.height).toBeLessThanOrEqual(27 * 0.84);
+    // Une étiquette plus haute est réduite en largeur, jamais rognée.
+    const tall = cartridgeEndLabelSize(top, area!, 2);
+    expect(tall.height).toBeCloseTo(27 * 0.84);
+    expect(tall.width / tall.height).toBeCloseTo(2);
+  });
 });

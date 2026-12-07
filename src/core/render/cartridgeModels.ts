@@ -43,7 +43,33 @@ export type CartridgeModelSpec = {
    * autocollant est reposé à plat sur la coque et l'insert est masqué.
    */
   flattenInsert?: { shell: string; insert: string };
+  /**
+   * Étiquette de tranche (le dessus de la cartouche, côté du haut de
+   * l'étiquette) : une source la publie comme une photo du dessus, recadrée
+   * sur l'étiquette. `width` / `depth` : plus grande part du dessus qu'elle
+   * couvre (fractions de sa largeur et de son épaisseur) ; `photoFrame` :
+   * cadre type de l'étiquette dans une telle photo, quand les pixels ne le
+   * donnent pas.
+   */
+  endLabel?: { width: number; depth: number; photoFrame: LabelCrop };
 };
+
+/**
+ * Taille de l'étiquette de tranche sur le dessus (mêmes unités que `top`) :
+ * le plus grand rectangle au rapport de l'image qui tient dans la part
+ * déclarée, pour ne jamais déformer ni rogner le scan.
+ */
+export function cartridgeEndLabelSize(
+  top: { width: number; depth: number },
+  area: NonNullable<CartridgeModelSpec["endLabel"]>,
+  imageAspect: number,
+): { width: number; height: number } {
+  const maxWidth = top.width * area.width;
+  const maxHeight = top.depth * area.depth;
+  if (!(imageAspect > 0)) return { width: maxWidth, height: maxHeight };
+  const width = Math.min(maxWidth, maxHeight * imageAspect);
+  return { width, height: width / imageAspect };
+}
 
 const FULL: LabelCrop = { left: 0, top: 0, width: 1, height: 1 };
 
@@ -138,6 +164,22 @@ const MODELS: Record<string, CartridgeModelSpec> = {
     label: FULL,
     labelTop: "up",
     fill: "#f2f2f0",
+  },
+  // Étiquette sur un maillage à part, sans texture (l'atlas est créé) ; l'UV
+  // de la face avant est en miroir, le repère le lit dans la géométrie.
+  atari2600: {
+    file: "atari2600.glb",
+    labelMaterial: "CartLabelBlank",
+    label: { left: 0.709, top: 0.762, width: 0.173, height: 0.237 },
+    labelTop: "up",
+    fill: "#161616",
+    // L'autocollant du dessus couvre ~85 % de sa largeur ; sur une photo du
+    // dessus (≈ 4:1), la coque noire le borde à gauche, à droite et en bas.
+    endLabel: {
+      width: 0.86,
+      depth: 0.84,
+      photoFrame: { left: 0.075, top: 0.02, width: 0.85, height: 0.83 },
+    },
   },
   // UMD : disque optique dans sa coque, étiquette ronde sur l'avant.
   psp: {

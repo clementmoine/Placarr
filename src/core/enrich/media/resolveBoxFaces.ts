@@ -9,6 +9,7 @@ import {
   platformMatchRank,
 } from "@/core/enrich/media/attachmentPlatformGate";
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
+import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 import { platformRetailMedia } from "@/core/identify/platforms/platformList";
 import type { LocaleRegion } from "@/core/locale/preference";
@@ -28,6 +29,8 @@ export type BoxFaceAttachment = {
   platformKey?: string | null;
   /** Trait provider estampillé : jaquettes non-3D = scans à plat. */
   flatCoverScansSource?: boolean | null;
+  /** dHash persisté (ADR-042) : rapproche deux photos de la même étiquette. */
+  perceptualHash?: string | null;
 };
 
 function isKnownFlatFace(attachment: BoxFaceAttachment): boolean {
@@ -393,6 +396,84 @@ export function resolveCartridgeFace(
   return pickBestUrl(candidates, options?.preferredRegion, platform) ?? null;
 }
 
+function cartridgeKind(attachment: BoxFaceAttachment): AttachmentDisplayKind {
+  return resolveAttachmentDisplayKind({
+    ...attachment,
+    type: attachment.type || "image",
+  });
+}
+
+/** L'attachement affiché : l'URL exacte d'abord, puis la même image. */
+function findShownAttachment(
+  attachments: readonly BoxFaceAttachment[],
+  url: string,
+): BoxFaceAttachment | undefined {
+  return (
+    attachments.find((attachment) => attachment.url === url) ??
+    attachments.find((attachment) =>
+      urlsReferToSameLocalizedImage(attachment.url ?? "", url),
+    )
+  );
+}
+
+/**
+ * Étiquette de tranche (le dessus) d'une cartouche, ou `null`.
+ *
+ * Une source qui publie la face et la tranche de chaque variante d'étiquette
+ * les range sous le même titre : la tranche suit la face affichée quand elle
+ * vient de cette variante ; sinon celle dont la face ressemble le plus à la
+ * face affichée (empreintes perceptuelles) ; sinon la mieux classée par
+ * région et plateforme.
+ */
+export function resolveCartridgeEnd(
+  attachments: readonly BoxFaceAttachment[],
+  options?: Parameters<typeof resolveDiscFace>[1] & {
+    faceUrl?: string | null;
+    /** Empreinte lue sur la face affichée quand son attachement n'en a pas. */
+    faceHash?: string | null;
+  },
+): string | null {
+  const ends = attachments.flatMap((attachment) => {
+    if (cartridgeKind(attachment) !== "cartEnd") return [];
+    const candidate = toCandidate(attachment);
+    return candidate ? [candidate] : [];
+  });
+  if (ends.length === 0) return null;
+  const sibling = (front: BoxFaceAttachment) => {
+    const title = front.title?.trim();
+    if (!title) return undefined;
+    return ends.find(
+      ({ attachment }) =>
+        attachment.source === front.source &&
+        attachment.title?.trim() === title,
+    );
+  };
+  const faceUrl = options?.faceUrl?.trim();
+  const face = faceUrl ? findShownAttachment(attachments, faceUrl) : undefined;
+  const own = face ? sibling(face) : undefined;
+  if (own) return own.url;
+  const hash = face?.perceptualHash || options?.faceHash;
+  if (hash) {
+    const nearest = attachments
+      .flatMap((front) => {
+        const end = front.perceptualHash ? sibling(front) : undefined;
+        if (!end || cartridgeKind(front) !== "cart") return [];
+        return [
+          { end, distance: hammingDistance(hash, front.perceptualHash!) },
+        ];
+      })
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (nearest) return nearest.end.url;
+  }
+  return (
+    pickBestUrl(
+      ends,
+      options?.preferredRegion,
+      options?.preferredPlatformKey,
+    ) ?? null
+  );
+}
+
 /** Le rendu 3D cadre une étiquette seule (`label-…`) sur tout l'autocollant ;
  * une photo du support entier est recadrée sur sa zone d'étiquette. */
 export type CartridgeFaceFit = "label" | "photo";
@@ -404,11 +485,7 @@ export function cartridgeFaceFit(
   if (!url) return "photo";
   // L'URL exacte d'abord : la comparaison « même image » ignore la query, et
   // un script de médias (`…php?media=…`) y range l'étiquette et la photo.
-  const face =
-    attachments.find((attachment) => attachment.url === url) ??
-    attachments.find((attachment) =>
-      urlsReferToSameLocalizedImage(attachment.url ?? "", url),
-    );
+  const face = findShownAttachment(attachments, url);
   const role = face?.role?.trim().toLowerCase() ?? "";
   return role === "label" || role.startsWith("label-") ? "label" : "photo";
 }

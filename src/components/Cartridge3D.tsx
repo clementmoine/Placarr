@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SideTab } from "./FlippableCard";
 
 import {
+  BOX_PITCH_LIMIT,
   caseTurnToward,
   IDLE_RESUME_MS,
   idleSway,
@@ -16,6 +17,7 @@ import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
 import { cartridgeShape } from "@/core/render/cartridgeGeometry";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { CartridgeLabel } from "./CartridgeFace";
+import { RemoteImage } from "./RemoteImage";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 
 const face = "absolute inset-0 overflow-hidden [backface-visibility:hidden]";
@@ -25,23 +27,32 @@ const edge =
 export function Cartridge3D({
   frontUrl,
   frontFit = "photo",
+  endUrl,
+  onFaceLoad,
   platformKey,
   alt,
   actionLabel,
   onOpen,
   faceLabel,
   backLabel,
+  topLabel,
   pausePreview = false,
 }: {
   frontUrl?: string | null;
   /** `label` : étiquette seule, posée sur tout l'autocollant (`cartridgeFaceFit`). */
   frontFit?: CartridgeFaceFit;
+  /** Étiquette de tranche, posée sur le dessus quand le modèle en déclare une. */
+  endUrl?: string | null;
+  /** Face décodée (pour l'apparier à sa tranche quand rien ne l'a mesurée). */
+  onFaceLoad?: (image: HTMLImageElement) => void;
   platformKey?: string | null;
   alt: string;
   actionLabel: string;
   onOpen?: () => void;
   faceLabel?: string;
   backLabel?: string;
+  /** Onglet « Dessus » de la vue agrandie (présent avec une tranche). */
+  topLabel?: string;
   pausePreview?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -60,6 +71,9 @@ export function Cartridge3D({
   const { dragPointerId, lastInteractAt } = rotation;
   const [webgl, setWebgl] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [failedEndUrl, setFailedEndUrl] = useState<string | null>(null);
+  const modelEnd = Boolean(cartridgeModelSpec(platformKey)?.endLabel);
+  const showEnd = Boolean(modelEnd && endUrl && endUrl !== failedEndUrl);
   const shape = cartridgeShape(platformKey);
   const { radius, backRadius, isCard } = shape;
 
@@ -69,6 +83,8 @@ export function Cartridge3D({
     if (!surface || !button) return;
     const controller = new AbortController();
     let renderer: ReturnType<typeof createCartridgeRenderer> = null;
+    /** Pose de l'étiquette de tranche : seulement sur un modèle qui en a une. */
+    let endTexture: ((image: HTMLImageElement | null) => boolean) | null = null;
     const modelSpec = cartridgeModelSpec(platformKey);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let previewTime = 0;
@@ -78,10 +94,18 @@ export function Cartridge3D({
     let lastFrame = performance.now();
     let animation = 0;
     let uploaded = "";
+    let uploadedEnd = "";
     const draw = () => {
       const now = performance.now();
       button.style.perspective = physicalPerspective(button.clientWidth) + "px";
-      const image = button.querySelector("img");
+      const image = [...button.querySelectorAll("img")].find(
+        (img) => !img.closest("[data-cart-end]"),
+      );
+      const end = button.querySelector<HTMLImageElement>("[data-cart-end] img");
+      const endSrc = end?.complete && end.naturalWidth ? end.currentSrc : "";
+      if (renderer && endTexture && endSrc !== uploadedEnd) {
+        if (endTexture(endSrc ? end : null)) uploadedEnd = endSrc;
+      }
       if (
         renderer &&
         image?.complete &&
@@ -122,6 +146,7 @@ export function Cartridge3D({
     const onLoss = () => {
       renderer?.dispose();
       renderer = null;
+      endTexture = null;
       setWebgl(false);
     };
     surface.addEventListener("webglcontextlost", onLoss);
@@ -133,6 +158,7 @@ export function Cartridge3D({
         .then((model) => {
           if (controller.signal.aborted) return model.dispose();
           renderer = model;
+          endTexture = model.endTexture;
         })
         .catch(() => {
           if (!controller.signal.aborted) setWebgl(false);
@@ -220,12 +246,30 @@ export function Cartridge3D({
               fit={frontFit}
               platformKey={platformKey}
               sizes={viewer ? "(max-width: 840px) 76vw, 640px" : "220px"}
+              onLoad={(event) => onFaceLoad?.(event.currentTarget)}
               onError={() => setFailedUrl(frontUrl)}
             />
           ) : (
             <span className="absolute inset-[9%] rounded-md bg-zinc-900/70 shadow-inner" />
           )}
         </span>
+        {showEnd && endUrl ? (
+          // Source de la texture du dessus (WebGL) ; jamais affichée telle quelle.
+          <span
+            data-cart-end=""
+            aria-hidden
+            className="pointer-events-none absolute left-0 top-0 h-[25%] w-full opacity-0"
+          >
+            <RemoteImage
+              src={endUrl}
+              alt=""
+              fill
+              sizes="400px"
+              className="object-fill"
+              onError={() => setFailedEndUrl(endUrl)}
+            />
+          </span>
+        ) : null}
         <span
           aria-hidden
           className={`${face} bg-gradient-to-br from-zinc-600 via-zinc-800 to-zinc-950 shadow-[inset_0_0_0_2px_#52525b]`}
@@ -266,14 +310,28 @@ export function Cartridge3D({
   function selectSide(side: "face" | "back") {
     rotation.turnTo(caseTurnToward(rotation.yaw, side));
   }
+  // Une inclinaison négative bascule le haut vers le spectateur.
+  const showsTop = rotation.pitch <= -(BOX_PITCH_LIMIT - 1);
   return (
     <div className="relative" onClick={(event) => event.stopPropagation()}>
       <div className="absolute inset-x-0 -top-12 flex justify-center gap-1">
         <SideTab
           label={faceLabel}
-          active={!rotation.flipped}
+          active={!rotation.flipped && !(showEnd && showsTop)}
           onSelect={() => selectSide("face")}
         />
+        {showEnd && topLabel ? (
+          <SideTab
+            label={topLabel}
+            active={!rotation.flipped && showsTop}
+            onSelect={() =>
+              rotation.turnTo(
+                caseTurnToward(rotation.yaw, "face"),
+                -BOX_PITCH_LIMIT,
+              )
+            }
+          />
+        ) : null}
         <SideTab
           label={backLabel}
           active={rotation.flipped}

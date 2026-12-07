@@ -47,6 +47,7 @@ import { furetModule } from "@/providers/furet";
 import { geedieModule } from "@/providers/geedie";
 import { gibertModule } from "@/providers/gibert";
 import { hdjvModule } from "@/providers/hdjv";
+import { atariageModule } from "@/providers/atariage";
 import { howlongtobeatModule } from "@/providers/howlongtobeat";
 import { icollectModule } from "@/providers/icollect";
 import { igdbModule } from "@/providers/igdb";
@@ -208,6 +209,7 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   chocobonplanModule,
   geedieModule,
   hdjvModule,
+  atariageModule,
   freakxyModule,
   ebayModule,
   cardnexusModule,

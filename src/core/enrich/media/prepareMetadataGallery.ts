@@ -21,6 +21,7 @@ import {
   authoritative3dCoverRoleSource,
   coverProvenanceForSource,
   gridStyleCoverLabelSource,
+  localImageCopyOnlySource,
 } from "@/core/catalog/sourceTraits";
 import { resolveCoverAttachmentRole } from "@/core/enrich/media/coverPerspective";
 import { prisma } from "@/lib/db/prisma";
@@ -209,8 +210,10 @@ export async function prepareMetadataGalleryForStore(input: {
                 metadataId: item?.metadata?.id,
               });
               // Keep the remote URL when localize fails (CloudFront / Flare
-              // blips) so marketplace covers still appear in the gallery.
+              // blips) so marketplace covers still appear in the gallery —
+              // except for a source that forbids showing its images remotely.
               if (localizedUrl) nextUrl = localizedUrl;
+              else if (localImageCopyOnlySource(attachment.source)) return null;
             }
 
             let role = attachment.role;

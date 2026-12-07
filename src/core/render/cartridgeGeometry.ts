@@ -121,6 +121,28 @@ const SHAPES: Record<string, ShapeSpec> = {
     depth: "14px",
     labelWindow: { left: 0.087, top: 0.2, width: 0.827, height: 0.578 },
   },
+  // Sans modèle 3D : mesurée sur les scans « Cart - Front » de LaunchBox
+  // (silhouette de la coque et zone de l'autocollant, en pixels).
+  // https://images.launchbox-app.com/1e94b3d3-bb98-459d-99f7-c9175a50500b.png
+  // (carte 518 × 730 px, autocollant x 70–475, y 70–618 ; coins du haut
+  // chanfreinés sur ~60 px).
+  psvita: {
+    aspect: "0.71",
+    depth: "5px",
+    radius: "13% 13% 10% 10% / 9% 9% 7% 7%",
+    backRadius: "13% 13% 10% 10% / 9% 9% 7% 7%",
+    isCard: true,
+    labelWindow: { left: 0.112, top: 0.096, width: 0.784, height: 0.751 },
+  },
+  // Mesurée sur son modèle 3D (`atari2600.glb`) ; les scans LaunchBox
+  // donnaient la même chose à 1,5 % près (face 0,822, étiquette 0,866 × 0,872) :
+  // https://images.launchbox-app.com/666ee28b-2263-4819-8882-5d0afac7eadf.png
+  atari2600: {
+    aspect: "0.836",
+    depth: "22px",
+    radius: "3%",
+    labelWindow: { left: 0.053, top: 0.065, width: 0.893, height: 0.864 },
+  },
 };
 
 const GENERIC: ShapeSpec = { aspect: "5 / 4", depth: "14px" };
@@ -203,6 +225,40 @@ export function cartridgeLabelCrop(
   fit: "label" | "photo",
 ): LabelCrop {
   return fit === "label" ? FULL_IMAGE : photoLabelCrop(readLabelCrop(image));
+}
+
+/** Écart toléré entre le cadre lu et le cadre type, par bord (fraction). */
+const END_FRAME_TOLERANCE = 0.05;
+
+/**
+ * Cadre de l'étiquette dans la photo du dessus d'une cartouche : celui lu
+ * dans les pixels s'il reste proche du cadre type (une étiquette sombre sur
+ * coque sombre ou très claire trompe la lecture), sinon le cadre type.
+ */
+export function endLabelCrop(
+  read: LabelCrop | null,
+  typical: LabelCrop,
+): LabelCrop {
+  if (!read) return typical;
+  const edges = (crop: LabelCrop) => [
+    crop.left,
+    crop.top,
+    crop.left + crop.width,
+    crop.top + crop.height,
+  ];
+  const typicalEdges = edges(typical);
+  const close = edges(read).every(
+    (edge, index) =>
+      Math.abs(edge - typicalEdges[index]) <= END_FRAME_TOLERANCE,
+  );
+  return close ? read : typical;
+}
+
+export function cartridgeEndLabelCrop(
+  image: HTMLImageElement,
+  typical: LabelCrop,
+): LabelCrop {
+  return endLabelCrop(readLabelCrop(image), typical);
 }
 
 /** Cadre de l'étiquette lu dans la photo ; `null` si l'image est illisible. */

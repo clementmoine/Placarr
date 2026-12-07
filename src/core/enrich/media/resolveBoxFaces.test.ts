@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveBoxFaces,
   cartridgeFaceFit,
+  resolveCartridgeEnd,
   resolveCartridgeFace,
   resolveDiscFace,
   resolveSpinelessCaseFaces,
@@ -560,5 +561,87 @@ describe("editableBoxFaceSlots", () => {
     expect(
       editableBoxFaceSlots({ shelfType: "games", condition: "loose" }),
     ).toEqual([]);
+  });
+});
+
+describe("resolveCartridgeEnd", () => {
+  const variant = (id: string, region: string, hash: string) => [
+    {
+      type: "image",
+      url: `https://ex/${id}-front.jpg`,
+      role: `cart-${region}`,
+      title: `River Raid — ${id}`,
+      source: "atariage",
+      platformKey: "atari2600",
+      perceptualHash: hash,
+    },
+    {
+      type: "image",
+      url: `https://ex/${id}-end.jpg`,
+      role: `cart-end-${region}`,
+      title: `River Raid — ${id}`,
+      source: "atariage",
+      platformKey: "atari2600",
+    },
+  ];
+  const standard = variant("standard", "us", "0".repeat(64));
+  const blue = variant("blue", "eu", "1".repeat(64));
+  const attachments = [...standard, ...blue];
+
+  it("never takes an end label as the cartridge face", () => {
+    expect(
+      resolveCartridgeFace(blue, { preferredPlatformKey: "atari2600" }),
+    ).toBe("https://ex/blue-front.jpg");
+  });
+
+  it("follows the shown face's own label variant", () => {
+    expect(
+      resolveCartridgeEnd(attachments, {
+        faceUrl: "https://ex/blue-front.jpg",
+        preferredRegion: "us",
+      }),
+    ).toBe("https://ex/blue-end.jpg");
+  });
+
+  it("pairs another source's photo with the closest-looking variant", () => {
+    const photo = {
+      type: "image",
+      url: "/uploads/launchbox-cart.png",
+      title: "Cart - Front",
+      source: "launchbox",
+      perceptualHash: "1".repeat(60) + "0000",
+    };
+    expect(
+      resolveCartridgeEnd([photo, ...attachments], {
+        faceUrl: photo.url,
+        preferredRegion: "us",
+      }),
+    ).toBe("https://ex/blue-end.jpg");
+  });
+
+  it("compares the face's own pixels when its attachment has no hash", () => {
+    expect(
+      resolveCartridgeEnd(
+        [
+          { type: "image", url: "https://hdjv/52.jpg", role: "fr-support" },
+          ...attachments,
+        ],
+        {
+          faceUrl: "https://hdjv/52.jpg",
+          faceHash: "0".repeat(62) + "11",
+          preferredRegion: "eu",
+        },
+      ),
+    ).toBe("https://ex/standard-end.jpg");
+  });
+
+  it("falls back to region ranking without a face to compare", () => {
+    expect(
+      resolveCartridgeEnd(attachments, {
+        faceUrl: null,
+        preferredRegion: "us",
+      }),
+    ).toBe("https://ex/standard-end.jpg");
+    expect(resolveCartridgeEnd(standard.slice(0, 1), {})).toBeNull();
   });
 });

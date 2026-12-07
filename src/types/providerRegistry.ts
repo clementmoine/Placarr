@@ -156,6 +156,12 @@ export interface ProviderInfo {
    */
   remoteImageFallback?: boolean;
   /**
+   * Conditions de la source : ses images ne sont montrées que depuis leur
+   * copie locale. Toujours téléchargées à l'enrichissement (hors plafond),
+   * retirées si la copie échoue — jamais gardées en URL distante.
+   */
+  localImageCopyOnly?: boolean;
+  /**
    * Referer sent when fetching this provider's cover CDN server-side during
    * image localization at enrichment time.
    */

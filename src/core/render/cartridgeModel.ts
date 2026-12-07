@@ -47,6 +47,9 @@ function hasMap(
   return "map" in material;
 }
 
+/** Taille de la face dans sa part de la toile (un peu plus que le cadre). */
+const FACE_FILL = 0.983;
+
 /** Côté de l'atlas créé pour une étiquette sans texture d'origine. */
 const BLANK_ATLAS = 1024;
 
@@ -168,6 +171,8 @@ export async function createCartridgeModel(
   canvas: HTMLCanvasElement,
   spec: CartridgeModelSpec,
   signal: AbortSignal,
+  /** Part de la toile occupée par la face (`cartridgeCanvasBox`). */
+  face: { x: number; y: number },
 ) {
   const url = `/models/cartridges/${spec.file}`;
   // Le chargeur de three fait la requête (asset statique local) : pas de
@@ -459,8 +464,11 @@ export async function createCartridgeModel(
         if (width !== viewWidth || height !== viewHeight) {
           viewWidth = width;
           viewHeight = height;
+          // La face remplit sa part de la toile (à 2 % près), la toile garde
+          // de la place autour pour les orientations.
           const halfHeight =
-            (1.18 * Math.max(size.y, (size.x * height) / width)) /
+            (FACE_FILL *
+              Math.max(size.y / face.y, (size.x * height) / (width * face.x))) /
             Math.max(size.x, size.y);
           const { distance, verticalFov } = cartridgeCameraProjection(
             height,

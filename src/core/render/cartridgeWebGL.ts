@@ -43,10 +43,15 @@ void main() {
 
 type Point = [number, number, number];
 
+/** La boîte dessinée occupe presque toute la part de la face. */
+const FLAT_FACE_FILL = 0.948;
+
 export function createCartridgeRenderer(
   canvas: HTMLCanvasElement,
   depth: number,
   card: boolean,
+  /** Part de la toile occupée par la face (`cartridgeCanvasBox`). */
+  faceShare: { x: number; y: number },
 ) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
   if (!gl) return null;
@@ -151,14 +156,15 @@ export function createCartridgeRenderer(
       }
       const aspect = width / height;
       const pixelsPerUnit = Math.max(clientWidth, clientHeight) / 2;
+      const faceWidth = FLAT_FACE_FILL * faceShare.x * clientWidth;
       gl.uniform1f(
         inverseDistance,
-        pixelsPerUnit / physicalPerspective(clientWidth * 0.79),
+        pixelsPerUnit / physicalPerspective(faceWidth),
       );
       if (lastAspect !== aspect) {
         lastAspect = aspect;
-        const x = Math.min(1, aspect) * 0.79;
-        const y = Math.min(1, 1 / aspect) * 0.79;
+        const x = Math.min(1, aspect) * FLAT_FACE_FILL * faceShare.x;
+        const y = Math.min(1, 1 / aspect) * FLAT_FACE_FILL * faceShare.y;
         const z = depth / 180;
         const a: Point = [-x, y, z],
           b: Point = [x, y, z],

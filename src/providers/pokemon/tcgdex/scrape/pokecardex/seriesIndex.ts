@@ -17,10 +17,7 @@ import path from "node:path";
 import { decode as decodeHTMLEntities } from "html-entities";
 
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
-import {
-  pokemonSourcePath,
-  pokemonSyncedSourcePath,
-} from "@/providers/pokemon/syncedSources";
+import { pokemonSyncedSourcePath } from "@/providers/pokemon/syncedSources";
 import type {
   CrosswalkSourceCard,
   CrosswalkSourceSet,
@@ -128,8 +125,13 @@ export function parsePokecardexSeriesPage(html: string): PokecardexSeriesPage {
   return { name: name ? text(name) || null : null, cards };
 }
 
+/**
+ * Lu là où il est écrit : la relecture incrémentale part de l'index qu'elle
+ * va remplacer, jamais de la copie du dépôt (`pokemonSourcePath` y retombe
+ * quand `PLACARR_DATA_DIR` pointe ailleurs).
+ */
 function indexPath(): string {
-  return pokemonSourcePath(POKECARDEX_SERIES_INDEX_FILE);
+  return pokemonSyncedSourcePath(POKECARDEX_SERIES_INDEX_FILE);
 }
 
 export function readPokecardexSeriesIndex(): PokecardexSeriesIndex | null {
@@ -146,7 +148,7 @@ export function readPokecardexSeriesIndex(): PokecardexSeriesIndex | null {
 }
 
 function writeIndex(index: PokecardexSeriesIndex): string {
-  const file = pokemonSyncedSourcePath(POKECARDEX_SERIES_INDEX_FILE);
+  const file = indexPath();
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(index, null, 1)}\n`);
   return file;

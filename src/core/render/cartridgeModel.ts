@@ -11,6 +11,8 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
+  PlaneGeometry,
+  Raycaster,
   Scene,
   Shape,
   ShapeGeometry,
@@ -23,12 +25,14 @@ import { cartridgeCameraProjection } from "./physicalPerspective";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import {
+  cartridgeEndLabelCrop,
   cartridgeLabelCrop,
   traceCartridgeLabel,
 } from "@/core/render/cartridgeGeometry";
-import type {
-  CartridgeModelSpec,
-  LabelShape,
+import {
+  cartridgeEndLabelSize,
+  type CartridgeModelSpec,
+  type LabelShape,
 } from "@/core/render/cartridgeModels";
 import {
   labelAtlasTransform,
@@ -77,6 +81,62 @@ function shaded(material: Material | Material[]): Material | Material[] {
   });
   material.dispose();
   return lit;
+}
+
+type EndLabel = {
+  mesh: Mesh;
+  material: MeshStandardMaterial;
+  /** Largeur et épaisseur du dessus, dans le repère du modèle. */
+  top: { width: number; depth: number };
+};
+
+/**
+ * Support de l'étiquette de tranche : un plan posé sur le dessus de la coque
+ * (là où un rayon venu d'en haut la touche, au centre), haut de l'image vers
+ * l'arrière pour qu'elle se lise depuis l'avant. Invisible tant qu'aucune
+ * image n'est posée.
+ */
+function createEndLabel(
+  model: Group,
+  frame: { up: number[]; right: number[]; normal: number[] },
+  area: NonNullable<CartridgeModelSpec["endLabel"]>,
+): EndLabel | null {
+  const up = new Vector3(...frame.up);
+  const right = new Vector3(...frame.right);
+  const normal = new Vector3(...frame.normal);
+  const bounds = new Box3().setFromObject(model, true);
+  const size = bounds.getSize(new Vector3());
+  const extent = (axis: Vector3) =>
+    Math.abs(axis.x) * size.x +
+    Math.abs(axis.y) * size.y +
+    Math.abs(axis.z) * size.z;
+  const origin = bounds
+    .getCenter(new Vector3())
+    .addScaledVector(up, extent(up));
+  const hit = new Raycaster(origin, up.clone().negate())
+    .intersectObject(model, true)
+    .find(({ object }) => object.visible);
+  if (!hit) return null;
+  const material = new MeshStandardMaterial({
+    roughness: 0.6,
+    metalness: 0.02,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const mesh = new Mesh(new PlaneGeometry(1, 1), material);
+  mesh.quaternion.setFromRotationMatrix(
+    new Matrix4().makeBasis(right, normal.clone().negate(), up),
+  );
+  mesh.position.copy(hit.point).addScaledVector(up, extent(up) * 0.002);
+  const top = { width: extent(right), depth: extent(normal) };
+  // À sa taille la plus grande dès le départ : le cadrage de la caméra mesure
+  // le modèle avec lui, même caché.
+  const { width, height } = cartridgeEndLabelSize(top, area, 0);
+  mesh.scale.set(width, height, 1);
+  mesh.visible = false;
+  model.add(mesh);
+  return { mesh, material, top };
 }
 
 /** Géométrie de l'étiquette dans le repère du modèle (tous ses maillages). */
@@ -188,6 +248,13 @@ export async function createCartridgeModel(
       middle.z,
     ]);
     if (!frame) throw new Error("Cartridge label not found in its mesh");
+    const endLabel = spec.endLabel
+      ? createEndLabel(model, frame, spec.endLabel)
+      : null;
+    if (endLabel) {
+      geometry.add(endLabel.mesh.geometry);
+      materials.add(endLabel.material);
+    }
     // Tourne le modèle pour que l'étiquette regarde la caméra, haut en haut.
     const basis = new Matrix4().makeBasis(
       new Vector3(...frame.right),
@@ -332,6 +399,40 @@ export async function createCartridgeModel(
           1 / crop.height,
         );
         map.needsUpdate = true;
+        previous = "";
+        return true;
+      },
+      /** Étiquette de tranche recadrée et posée sur le dessus, ou retirée. */
+      endTexture(image: HTMLImageElement | null) {
+        if (!endLabel || !spec.endLabel) return false;
+        const previousMap = endLabel.material.map;
+        if (previousMap) {
+          previousMap.dispose();
+          textures.delete(previousMap);
+        }
+        endLabel.material.map = null;
+        endLabel.mesh.visible = false;
+        if (image?.naturalWidth) {
+          const crop = cartridgeEndLabelCrop(image, spec.endLabel.photoFrame);
+          const endMap = new Texture(image);
+          endMap.colorSpace = SRGBColorSpace;
+          // Seule l'étiquette de la photo : v part du bas de l'image.
+          endMap.repeat.set(crop.width, crop.height);
+          endMap.offset.set(crop.left, 1 - crop.top - crop.height);
+          endMap.anisotropy = map.anisotropy;
+          endMap.needsUpdate = true;
+          textures.add(endMap);
+          endLabel.material.map = endMap;
+          const { width, height } = cartridgeEndLabelSize(
+            endLabel.top,
+            spec.endLabel,
+            (crop.width * image.naturalWidth) /
+              (crop.height * image.naturalHeight),
+          );
+          endLabel.mesh.scale.set(width, height, 1);
+          endLabel.mesh.visible = true;
+        }
+        endLabel.material.needsUpdate = true;
         previous = "";
         return true;
       },

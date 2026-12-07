@@ -377,6 +377,26 @@ describe("attachmentDisplayLabels", () => {
     ).toBe("Cartouche · France");
   });
 
+  it("lit la photo d'une cartouche et son étiquette de tranche par rôle", () => {
+    const base = {
+      type: "image",
+      source: "atariage",
+      platformKey: "atari2600",
+    };
+    expect(
+      getAttachmentGalleryLabels({ ...base, role: "cart-us" }),
+    ).toMatchObject({ kind: "Cartouche", region: "États-Unis" });
+    expect(
+      getAttachmentGalleryLabels({ ...base, role: "cart-end-eu" }),
+    ).toMatchObject({ kind: "Tranche de cartouche", region: "Europe" });
+    expect(
+      getAttachmentGalleryLabels({
+        type: "artwork",
+        title: "Top of cartridge artwork for Tingle",
+      }).kind,
+    ).toBe("Tranche de cartouche");
+  });
+
   it("normalise LaunchBox Europe cover", () => {
     expect(
       getAttachmentGalleryLabels({

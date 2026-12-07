@@ -6,6 +6,7 @@ import {
   authoritative3dCoverRoleSource,
   coverProvenanceForSource,
   gridStyleCoverLabelSource,
+  localImageCopyOnlySource,
 } from "@/core/catalog/sourceTraits";
 import { resolveCoverAttachmentRole } from "@/core/enrich/media/coverPerspective";
 import type {
@@ -101,11 +102,17 @@ export function selectAttachmentsForLocalization(
       attachment.type !== "audio" && /^https?:\/\//i.test(attachment.url),
   );
   if (remote.length <= limit) return remote;
-  return [...remote]
+  // Une source qui interdit l'affichage distant est toujours copiée, hors plafond.
+  const required = remote.filter((attachment) =>
+    localImageCopyOnlySource(attachment.source),
+  );
+  const ranked = remote
+    .filter((attachment) => !localImageCopyOnlySource(attachment.source))
     .sort(
       (left, right) =>
         attachmentLocalizationPriority(left) -
         attachmentLocalizationPriority(right),
     )
     .slice(0, limit);
+  return [...required, ...ranked];
 }

@@ -62,6 +62,7 @@ describe("provider mapping probes", () => {
         "abebooks",
         "achatmoinscher",
         "archichouette",
+        "atariage",
         "babelio",
         "backmarket",
         "bcdjeux",

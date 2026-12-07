@@ -79,7 +79,15 @@ export type ContentTypeProfile = {
    * Informatif — le merge reste consensus-driven, pas un filtre Zod strict.
    */
   characteristicFields: readonly string[];
+  /**
+   * Objet 3D de la fiche pour ce type, quand il en a un propre (ADR-033) :
+   * `book` = plats, dos et bloc de pages. Absent : boîtier, disque ou
+   * cartouche selon l'exemplaire, sinon l'affiche.
+   */
+  objectForm?: ContentObjectForm;
 };
+
+export type ContentObjectForm = "book";
 
 export const CONTENT_TYPE_PROFILES: Record<ContentType, ContentTypeProfile> = {
   games: {
@@ -117,6 +125,7 @@ export const CONTENT_TYPE_PROFILES: Record<ContentType, ContentTypeProfile> = {
   books: {
     domain: "print",
     identity: ["barcode", "title"],
+    objectForm: "book",
     characteristicFields: [
       "pageCount",
       "authors",
@@ -154,6 +163,15 @@ export const CONTENT_TYPE_PROFILES: Record<ContentType, ContentTypeProfile> = {
     characteristicFields: ["releaseDate", "description", "imageUrl", "authors"],
   },
 };
+
+/** Forme d'objet 3D déclarée par le type, sinon `null`. */
+export function contentObjectForm(
+  type: string | null | undefined,
+): ContentObjectForm | null {
+  return type && isContentType(type)
+    ? (CONTENT_TYPE_PROFILES[type].objectForm ?? null)
+    : null;
+}
 
 // ---------------------------------------------------------------------------
 // Zod — identité d'exemplaire + noyau metadata (pas un dump Prisma).

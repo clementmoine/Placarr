@@ -1,6 +1,6 @@
 # Cartridge and UMD models
 
-Every model is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and sourced from [ZNeko Launcher](https://github.com/zneko-org/zneko-launcher/tree/main/models). Credits below come from the metadata embedded in each Sketchfab export, else from ZNeko's own attribution file. Placarr replaces the label at display time.
+Every model is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and sourced from [ZNeko Launcher](https://github.com/zneko-org/zneko-launcher/tree/main/models), unless its row says otherwise. Credits below come from the metadata embedded in each Sketchfab export, else from ZNeko's own attribution file. Placarr replaces the label at display time.
 
 | File | Platform | Model | Author |
 | --- | --- | --- | --- |
@@ -17,3 +17,6 @@ Every model is distributed under [CC BY 4.0](https://creativecommons.org/license
 | `sms.glb` | Master System | Master System Cartridge | [Guigashow](https://github.com/guisaifora-lab) |
 | `gg.glb` | Game Gear | Game Gear Cartridge | [Guigashow](https://github.com/guisaifora-lab) |
 | `umd.glb` | PSP (UMD) | [PSP UMD](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729) | Cutlass Digital (exported as topoleer) |
+| `atari2600.glb` | Atari 2600 | [ATARI 2600](https://sketchfab.com/3d-models/atari-2600-f9ec8aa8e4fa454cbbe821a23ca6e83d) | [Rusty Hardy](https://sketchfab.com/rustificus) |
+
+`atari2600.glb` comes from [RetroXR](https://github.com/RetroXR/RetroXR/tree/main/RetroXR/imported-assets/carts/atari_2600) (`atari_2600_cart.glb`, sha256 `321f25c8…6a63a1`), which adapted Rusty Hardy's scene: the cartridge only, every game label removed (the front label kept as a blank `media_label` mesh), reoriented, shell meshes joined, decimated from 190,822 to 3,995 triangles. This work is based on "ATARI 2600" by Rusty Hardy, licensed under CC-BY-4.0.

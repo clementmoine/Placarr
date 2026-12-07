@@ -140,12 +140,16 @@ import { cn } from "@/lib/shared/utils";
 import { RemoteImage } from "@/components/RemoteImage";
 import { FlippableCard, IdleCardLean } from "@/components/FlippableCard";
 import { CaseBox3D } from "@/components/CaseBox3D";
+import { Book3D } from "@/components/Book3D";
+import { contentObjectForm } from "@/core/schemas/content-types";
 import { Cartridge3D } from "@/components/Cartridge3D";
+import { readImageDHash } from "@/lib/client/imagePixels";
 import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
 import { Disc3D } from "@/components/Disc3D";
 import {
   resolveBoxFaces,
   cartridgeFaceFit,
+  resolveCartridgeEnd,
   resolveCartridgeFace,
   resolveDiscFace,
   resolveSpinelessCaseFaces,
@@ -2041,6 +2045,41 @@ export default function ItemDetailsPage() {
     itemPlatformKey,
     coverImage,
   ]);
+  // Empreinte de la face lue sur l'image affichée : apparie la tranche quand
+  // l'attachement de la face n'a pas été mesuré au stockage.
+  const [cartridgeFaceHash, setCartridgeFaceHash] = useState<{
+    url: string;
+    hash: string;
+  } | null>(null);
+  const onCartridgeFaceLoad = useCallback(
+    (image: HTMLImageElement) => {
+      if (!cartridgeFaceUrl) return;
+      const hash = readImageDHash(image);
+      if (hash) setCartridgeFaceHash({ url: cartridgeFaceUrl, hash });
+    },
+    [cartridgeFaceUrl],
+  );
+  const cartridgeEndUrl = useMemo(
+    () =>
+      cartridgeFaceUrl
+        ? resolveCartridgeEnd(item?.metadata?.attachments ?? [], {
+            faceUrl: cartridgeFaceUrl,
+            faceHash:
+              cartridgeFaceHash?.url === cartridgeFaceUrl
+                ? cartridgeFaceHash.hash
+                : null,
+            preferredRegion: preferredCoverRegion,
+            preferredPlatformKey: itemPlatformKey,
+          })
+        : null,
+    [
+      cartridgeFaceUrl,
+      cartridgeFaceHash,
+      item?.metadata?.attachments,
+      preferredCoverRegion,
+      itemPlatformKey,
+    ],
+  );
   const cartridgeFit = useMemo(
     () => cartridgeFaceFit(item?.metadata?.attachments ?? [], cartridgeFaceUrl),
     [item?.metadata?.attachments, cartridgeFaceUrl],
@@ -2110,11 +2149,24 @@ export default function ItemDetailsPage() {
     showDisc3d,
     coverImage,
   ]);
+  /**
+   * Livre 3D quand le type le déclare (ADR-033) : plats, dos et pages, avec
+   * la quatrième et le dos des scans s'il y en a.
+   */
+  const [book3dFailed, setBook3dFailed] = useState(false);
+  const showBook3d =
+    contentObjectForm(shelf?.type) === "book" &&
+    Boolean(coverImage) &&
+    !book3dFailed &&
+    !variantView.foilMaskUrl &&
+    !isLooseGame &&
+    !showDisc3d;
   const showCaseBox =
     Boolean(caseFaces) &&
     !box3dFailed &&
     !variantView.foilMaskUrl &&
-    !showDisc3d;
+    !showDisc3d &&
+    !showBook3d;
 
   const [prevBoxFaceKey, setPrevBoxFaceKey] = useState<string | null>(null);
   const boxFaceKey = caseFaces
@@ -2190,6 +2242,7 @@ export default function ItemDetailsPage() {
   const cardBackBehind =
     !(coverEdgeColors && !variantView.foilMaskUrl) &&
     !showCaseBox &&
+    !showBook3d &&
     !showDisc3d &&
     !isLooseGame;
 
@@ -2198,6 +2251,7 @@ export default function ItemDetailsPage() {
   if (prevCoverImage !== coverImage) {
     setPrevCoverImage(coverImage);
     setCoverImageFit("contain");
+    if (book3dFailed) setBook3dFailed(false);
     resetCoverEdgeColors();
   }
 
@@ -2859,6 +2913,7 @@ export default function ItemDetailsPage() {
                   heroArtworkUrl &&
                   !isLooseGame &&
                   !showCaseBox &&
+                  !showBook3d &&
                   !showDisc3d &&
                   setZoomImageUrl(heroArtworkUrl)
                 }
@@ -2870,7 +2925,7 @@ export default function ItemDetailsPage() {
                     ? // No plate behind the cover: card art is opaque and edge
                       // to edge, so a white slab only framed it. Anything else
                       // gets its own edges bled outwards, see `style` below.
-                      showCaseBox || showDisc3d || showCartridge3d
+                      showCaseBox || showBook3d || showDisc3d || showCartridge3d
                       ? "cursor-grab"
                       : "cursor-pointer group/cover"
                     : "bg-zinc-950/20",
@@ -2878,7 +2933,7 @@ export default function ItemDetailsPage() {
                     ? "aspect-square w-[240px] md:w-[320px]"
                     : showCartridge3d
                       ? "w-[200px] md:w-[240px] py-6"
-                      : showCaseBox
+                      : showCaseBox || showBook3d
                         ? // The box frames itself from its artwork's ratio — a
                           // shelf aspect here left it taller or wider than its
                           // slot, and it spilled over the title.
@@ -2896,12 +2951,13 @@ export default function ItemDetailsPage() {
                   // formats live in `cardFormat.ts` and can miss the CSS scan.
                   aspectRatio: showDisc3d
                     ? "1 / 1"
-                    : showCaseBox || showCartridge3d
+                    : showCaseBox || showBook3d || showCartridge3d
                       ? undefined
                       : coverOrientedAspect,
                   ...(coverEdgeColors &&
                   !variantView.foilMaskUrl &&
                   !showCaseBox &&
+                  !showBook3d &&
                   !showDisc3d &&
                   !isLooseGame
                     ? { background: edgeGradient(coverEdgeColors) }
@@ -2925,6 +2981,8 @@ export default function ItemDetailsPage() {
                       key={item.id}
                       frontUrl={cartridgeFaceUrl}
                       frontFit={cartridgeFit}
+                      endUrl={cartridgeEndUrl}
+                      onFaceLoad={onCartridgeFaceLoad}
                       platformKey={itemPlatformKey}
                       alt={itemDisplayName ?? ""}
                       actionLabel={t("items.openCartridge3d")}
@@ -2942,6 +3000,19 @@ export default function ItemDetailsPage() {
                       onOpen={() => setCaseViewerOpen(true)}
                       onError={() => setDisc3dFailed(true)}
                       className="w-full"
+                    />
+                  ) : showBook3d && coverImage ? (
+                    <Book3D
+                      key={coverImage}
+                      front={coverImage}
+                      back={caseFaces?.back ?? null}
+                      spine={caseFaces?.spine ?? null}
+                      pageCount={item?.metadata?.pageCount ?? null}
+                      alt={itemDisplayName ?? ""}
+                      actionLabel={t("items.openBook3d")}
+                      onOpen={() => setCaseViewerOpen(true)}
+                      onError={() => setBook3dFailed(true)}
+                      className="max-h-[340px] md:max-h-[400px]"
                     />
                   ) : showCaseBox && caseFaces ? (
                     <CaseBox3D
@@ -3843,7 +3914,8 @@ export default function ItemDetailsPage() {
       <Dialog
         open={
           !!zoomImageUrl ||
-          (caseViewerOpen && (showCaseBox || showCartridge3d || showDisc3d))
+          (caseViewerOpen &&
+            (showCaseBox || showBook3d || showCartridge3d || showDisc3d))
         }
         onOpenChange={(open) => {
           if (!open) closeZoom();
@@ -3879,11 +3951,13 @@ export default function ItemDetailsPage() {
               key={item?.id}
               frontUrl={cartridgeFaceUrl}
               frontFit={cartridgeFit}
+              endUrl={cartridgeEndUrl}
               platformKey={itemPlatformKey}
               alt={itemDisplayName ?? ""}
               actionLabel={t("items.inspectCartridge")}
               faceLabel={t("items.cardFace")}
               backLabel={t("items.cardBack")}
+              topLabel={t("items.cartTop")}
             />
           )}
           {caseViewerOpen && !showCartridge3d && showDisc3d && (
@@ -3899,6 +3973,26 @@ export default function ItemDetailsPage() {
                 flipLabel={t("items.flipCard")}
                 faceTabLabel={t("items.cardFace")}
                 backTabLabel={t("items.cardBack")}
+              />
+            </div>
+          )}
+          {caseViewerOpen && showBook3d && coverImage && (
+            <div
+              className="animate-zoom-in h-[min(80dvh,720px)] w-[min(calc(100vw-2rem),640px)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Book3D
+                mode="viewer"
+                front={coverImage}
+                back={caseFaces?.back ?? null}
+                spine={caseFaces?.spine ?? null}
+                pageCount={item?.metadata?.pageCount ?? null}
+                alt={itemDisplayName ?? ""}
+                actionLabel={t("items.flipCard")}
+                faceTabLabel={t("items.cardFace")}
+                backTabLabel={t("items.cardBack")}
+                openTabLabel={t("items.bookOpen")}
+                className="h-full"
               />
             </div>
           )}

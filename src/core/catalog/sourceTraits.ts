@@ -124,6 +124,12 @@ const FLAT_COVER_SCAN_PROVIDER_IDS = new Set(
   ),
 );
 
+const LOCAL_IMAGE_COPY_ONLY_PROVIDER_IDS = new Set(
+  PROVIDERS.filter((provider) => provider.localImageCopyOnly).map(
+    (provider) => provider.id,
+  ),
+);
+
 const GRID_STYLE_COVER_LABEL_PROVIDER_IDS = new Set(
   PROVIDERS.filter((provider) => provider.gridStyleCoverLabels).map(
     (provider) => provider.id,
@@ -299,6 +305,12 @@ export function authoritative3dCoverRoleSource(
 export function flatCoverScansSource(source?: string | null): boolean {
   const id = canonicalProviderIdForSource(source);
   return id !== null && FLAT_COVER_SCAN_PROVIDER_IDS.has(id);
+}
+
+/** Les images de la source ne s'affichent que depuis leur copie locale. */
+export function localImageCopyOnlySource(source?: string | null): boolean {
+  const id = canonicalProviderIdForSource(source);
+  return id !== null && LOCAL_IMAGE_COPY_ONLY_PROVIDER_IDS.has(id);
 }
 
 export function gridStyleCoverLabelSource(source?: string | null): boolean {

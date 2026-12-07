@@ -865,6 +865,16 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
     seule ou photo entière sont recadrées sur la zone d'art du support
     (`cartridgeLabelCrop`, `cropPlacement`), comme les marges d'une affiche
     (`imageMargins`).
+  - Un type qui a son propre objet le déclare dans son profil
+    (`CONTENT_TYPE_PROFILES[type].objectForm`, `contentObjectForm`) : `book`
+    pour les livres (`Book3D`, géométrie `core/render/bookGeometry.ts`) ;
+    aucun écran ne teste le type.
+  - L'étiquette de tranche d'une cartouche (genre `cartEnd`, rôle
+    `cart-end-<région>`) n'est jamais une face ni la tranche d'une boîte ;
+    un modèle qui a un dessus étiqueté le déclare (`endLabel`) et la photo
+    du dessus y est recadrée sur son étiquette (`endLabelCrop`, sans
+    déformation : `cartridgeEndLabelSize`). Elle suit la variante de
+    la face affichée (`resolveCartridgeEnd`).
   - Tests qui encodent les règles : `opticalDisc.test.ts` (quel support pour
     quel exemplaire), `cartridgeGeometry.test.ts`, `media.test.ts`
     (`coverFaceFit`, affiche d'un loose).

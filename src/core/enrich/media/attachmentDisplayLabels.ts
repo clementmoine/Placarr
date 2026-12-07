@@ -16,6 +16,8 @@ export type AttachmentDisplayKind =
   | "disc"
   /** Cartouche / carte de jeu. */
   | "cart"
+  /** Étiquette de tranche d'une cartouche (le dessus, lisible rangée). */
+  | "cartEnd"
   /** Support (disque ou cartouche) dont le média n'est pas connu. */
   | "media"
   | "spine"
@@ -93,6 +95,7 @@ const KIND_LABELS: Record<
     back: "Dos",
     disc: "Disque",
     cart: "Cartouche",
+    cartEnd: "Tranche de cartouche",
     media: "Support",
     spine: "Tranche",
     cover3d: "Packshot",
@@ -113,6 +116,7 @@ const KIND_LABELS: Record<
     back: "Back",
     disc: "Disc",
     cart: "Cartridge",
+    cartEnd: "Cartridge end",
     media: "Media",
     spine: "Spine",
     cover3d: "Packshot",
@@ -321,6 +325,7 @@ function parseKindFromTitle(
   // Disque ou cartouche selon la plateforme (voir `refineMediaKind`).
   if (/\bmedia\s+du\s+jeu\b/.test(normalized)) return "media";
   if (/box\s*-\s*3d|cart\s*-\s*3d/.test(normalized)) return "cover3d";
+  if (/^top of cartridge artwork for\b/.test(normalized)) return "cartEnd";
   if (/cart\s*-\s*front|^cartridge artwork for\b/.test(normalized))
     return "cart";
   if (/box\s*-\s*front|fanart\s*-\s*box\s*-\s*front/.test(normalized)) {
@@ -393,7 +398,7 @@ function parseRegionFromRole(role?: string | null): LocaleRegion | null {
   if (!normalized) return null;
 
   const compoundMatch =
-    normalized.match(/^(?:back|disc|label|spine|3d)-(.+)$/) ||
+    normalized.match(/^(?:back|disc|label|spine|3d|cart-end|cart)-(.+)$/) ||
     normalized.match(/^(.+)-(?:back|support|3d)$/);
   if (compoundMatch?.[1]) {
     return parseRegionToken(compoundMatch[1]);
@@ -421,7 +426,17 @@ function parseKindFromRole(role?: string | null): AttachmentDisplayKind | null {
   if (normalized.startsWith("label-") || normalized === "label") {
     return "disc";
   }
-  if (normalized === "cart") return "cart";
+  // Photo de la cartouche (`cart-us`) et son étiquette de tranche
+  // (`cart-end-us`), à plat ; la tranche n'est jamais la face.
+  if (normalized === "cart-end" || normalized.startsWith("cart-end-")) {
+    return "cartEnd";
+  }
+  if (
+    normalized === "cart" ||
+    (normalized.startsWith("cart-") && !normalized.includes("3d"))
+  ) {
+    return "cart";
+  }
   // ScreenScraper `support-2D` : disque ou cartouche selon la plateforme.
   if (normalized.endsWith("-support") || normalized === "support") {
     return "media";
@@ -645,6 +660,7 @@ export function isPhysicalNonCoverKind(kind: AttachmentDisplayKind): boolean {
     kind === "back" ||
     kind === "disc" ||
     kind === "cart" ||
+    kind === "cartEnd" ||
     kind === "media" ||
     kind === "spine"
   );

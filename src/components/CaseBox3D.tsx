@@ -50,7 +50,7 @@ const MOMENTUM_FRAMES = 12;
 const MOMENTUM_MAX = 540;
 /** Under this travel (px) a press is a tap — it turns the box over. */
 const TAP_SLOP_PX = 6;
-const DEFAULT_FRONT_RATIO = 0.715;
+export const DEFAULT_FRONT_RATIO = 0.715;
 const DEFAULT_SPINE_RATIO = 0.12;
 const MAX_SPINE_RATIO = 0.3;
 /**
@@ -70,10 +70,10 @@ const HERO_REST_PITCH = -4;
  * spine coming round and perspective — the box must never leave its frame
  * (it used to lean over the title below it).
  */
-const HERO_FIT = 0.9;
-const VIEWER_FIT = 0.74;
+export const HERO_FIT = 0.9;
+export const VIEWER_FIT = 0.74;
 /** Room between the Face / Dos tabs and the top of the box (tab + gap). */
-const TABS_GAP_PX = 48;
+export const TABS_GAP_PX = 48;
 
 /** Sway amplitudes (°) and float (fraction of the box height). */
 const SWAY_YAW = 7;
@@ -923,10 +923,11 @@ export function usePhysicalRotation(viewer: boolean, onOpen?: () => void) {
   }, []);
 
   const flipped = caseShowsBack(yaw);
-  const turnTo = (next: number) => {
+  /** Tourne vers `next` ; l'inclinaison revient au repos sauf si on en donne une. */
+  const turnTo = (next: number, nextPitch: number = HERO_REST_PITCH) => {
     setCoasting(false);
     setYaw(next);
-    setPitch(HERO_REST_PITCH);
+    setPitch(clampBoxPitch(nextPitch));
     markInteract();
   };
 

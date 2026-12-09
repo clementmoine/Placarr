@@ -1,7 +1,8 @@
 # Moteur de présentation des objets : un seul objet, tous les types, tous les écrans
 
 - **Date** : 2026-12-09
-- **Statut** : plan accepté (ADR-048), en cours — étape 0
+- **Statut** : plan accepté (ADR-048), en cours — étapes 0 et 1 faites, étape 2
+  à suivre
 - **Décision d'architecture** : ADR-048 (complète ADR-033 ; respecte ADR-005 et
   ADR-035)
 - **Remplace** : la ligne « Ordre proposé » de
@@ -163,10 +164,10 @@ vérification dans le navigateur ; aucune ne change l'affichage, sauf les
 
 ## 7. Relevé de l'étape 0 (9 décembre)
 
-Décisions actuelles sorties telles quelles en fonctions pures
-(`core/render/objectPresentation/currentDecisions.ts` : `decideTileObject`,
-`decideFicheObject`), appelées par `ItemCard` et `useItemObjectPresentation`.
-Table de tests `currentDecisions.test.ts` sur 49 objets réels
+Décisions de l'époque sorties telles quelles en fonctions pures
+(`decideTileObject`, `decideFicheObject`, remplacées à l'étape 1 par
+`describeObject`), appelées par `ItemCard` et `useItemObjectPresentation`.
+Table de tests (aujourd'hui `describeObject.test.ts`) sur 49 objets réels
 (`__fixtures__/collectionObjects.json`, réécrit par
 `pnpm tsx scripts/surveyObjectPresentation.ts --fixtures`, lecture seule ;
 `--report <fichier>` donne le relevé complet).
@@ -269,3 +270,39 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   description ; l'empreinte de la face de cartouche est persistée (ADR-042)
   pour que `describeObject` reste pure ; le foil de la miniature passe par
   l'ordonnanceur (étape 4).
+
+## 8. Étape 1 faite (9 décembre) : `describeObject`
+
+- **Registre des supports** (`core/render/objectPresentation/supports.ts`) :
+  cartouche, disque, boîtier, livre, à plat, icône ; pour chacun ses faces
+  physiques et le repli de chaque face sans image (`unavailable` : modèle et
+  visuel « indisponible » ; `drawn` : surface propre du support ; `absent` :
+  face non montrée, rotation à contraindre à l'étape 3 ; `icon`). Garde :
+  `supports.test.ts`.
+- **`describeObject`** (`describeObject.ts`, pure) : support, faces, image de
+  l'aplati, plateforme, réglages de cartouche et de disque. `tileView` en tire
+  la miniature (face avant seule, E5) ; `presentedSupport` retire les rendus
+  tombés en erreur sur la fiche (boîtier ou livre → à plat ; disque → face
+  indisponible). `ItemCard` et `useItemObjectPresentation` ne décident plus
+  aucun support.
+- **Écarts tranchés appliqués** :
+  - E1 et E4 : une copie loose sur cartouche ou disque montre toujours son
+    support ; sans image de ce support, le visuel « indisponible »
+    (`UnavailableVisual`, clé `items.visualUnavailable`) prend la place de
+    l'étiquette ou de la face imprimée, en CSS sur l'étagère et sur la fiche,
+    et en texture (`core/render/unavailableVisual.ts`) sur le modèle WebGL de
+    la cartouche ;
+  - E2 : un film ou un album loose suit la règle des jeux disque — le
+    classement des couvertures préfère la face du disque
+    (`preferDiscCover`), `presentItem` pose `coverIsDisc` quand l'image
+    affichée en est une, sinon disque au visuel indisponible ; plus jamais
+    l'affiche peinte sur un disque.
+- **Effet mesuré** sur les 4 524 objets (relevé avant / après) : 8 objets
+  changent, exactement ceux des écarts tranchés — Micro Machines 96 et
+  Démo 11 (icône → modèle sur l'étagère), Smurf, Titi et Grominet, Alexandra
+  Ledermann 2, My Pet Dolphin (jaquette → cartouche), Shadow Ops Red Mercury,
+  FIFA 17 (jaquette → disque). Aucun autre support ni aucune autre face ne
+  bouge ; plus aucun écart miniature / fiche sur les témoins.
+- **Reste pour l'étape 2** : `<PhysicalObject>` lit la description ; la
+  page de fiche garde encore sa chaîne de rendus (`showCartridge3d`…), déduite
+  du support décrit.

@@ -1,0 +1,214 @@
+/**
+ * Description des objets (ADR-048, étape 1) : ce que montrent la miniature et
+ * la fiche, lus dans une seule description (`describeObject`), sur des objets
+ * réels de la collection (`__fixtures__/collectionObjects.json`, réécrit par
+ * `pnpm tsx scripts/surveyObjectPresentation.ts --fixtures`). Les écarts
+ * relevés à l'étape 0 et tranchés par le propriétaire y sont les réponses
+ * attendues.
+ */
+import { describe, expect, it } from "vitest";
+import fixtures from "./__fixtures__/collectionObjects.json";
+import {
+  describeObject,
+  presentedSupport,
+  tileView,
+} from "@/core/render/objectPresentation/describeObject";
+import {
+  changedFaces,
+  gapKind,
+  gridRowFromDetail,
+  reverseAttachments,
+  shownOnFiche,
+  surveyObject,
+  type ShelfContext,
+  type StoredRow,
+  type SurveyedPair,
+} from "@/core/render/objectPresentation/survey";
+
+type Witness = {
+  label: string;
+  shelf: ShelfContext;
+  detailRow: StoredRow;
+  expected: SurveyedPair;
+};
+
+const witnesses = fixtures as unknown as Witness[];
+
+function witness(label: string): Witness {
+  const found = witnesses.find((entry) => entry.label.includes(label));
+  if (!found) throw new Error(`Témoin absent : ${label}`);
+  return found;
+}
+
+function survey(entry: Witness, detailRow = entry.detailRow): SurveyedPair {
+  return surveyObject(entry.shelf, gridRowFromDetail(detailRow), detailRow);
+}
+
+describe("relevé miniature / fiche sur la collection", () => {
+  it.each(witnesses.map((entry) => [entry.label, entry] as const))(
+    "%s",
+    (_label, entry) => {
+      expect(survey(entry)).toEqual(entry.expected);
+    },
+  );
+
+  it("couvre les objets de référence du plan", () => {
+    expect(survey(witness("Pokémon Jaune")).fiche.support).toBe("cartridge");
+    expect(survey(witness("Arc the Lad")).fiche.support).toBe("case");
+    expect(survey(witness("Super Picsou Géant 1")).fiche.support).toBe("book");
+    expect(survey(witness("Lorcana")).fiche.support).toBe("flat");
+  });
+});
+
+describe("règle de l'ADR-033 respectée : tuile à plat, fiche en 3D, même face", () => {
+  it.each([
+    ["Arc the Lad", "case"],
+    ["Super Picsou Géant 1", "book"],
+    ["Akira", "case"],
+  ] as const)("%s → %s", (label, support) => {
+    const pair = survey(witness(label));
+    expect(pair.tile.support).toBe("flat");
+    expect(pair.fiche.support).toBe(support);
+    expect(pair.tile.front).toBe(pair.fiche.front);
+    expect(gapKind(pair)).toBeNull();
+  });
+});
+
+describe("écarts de l'étape 0, tels que tranchés le 9 décembre", () => {
+  it("E1 — jeu loose sans image : le modèle du support, visuel indisponible, sur les deux écrans", () => {
+    for (const [label, support] of [
+      ["Micro Machines 96", "cartridge"],
+      ["Démo 11", "disc"],
+    ] as const) {
+      const pair = survey(witness(label));
+      expect(pair.tile).toMatchObject({ support, front: null });
+      expect(pair.fiche).toMatchObject({ support, front: null });
+    }
+    const description = describeObject({
+      item: witness("Micro Machines 96").detailRow as never,
+      shelf: witness("Micro Machines 96").shelf,
+      coverImage: null,
+    });
+    expect(description.faces.front.fallback).toBe("unavailable");
+  });
+
+  it("E4 — jeu loose dont l'image n'est pas une face du support : le support, pas la jaquette", () => {
+    for (const [label, support] of [
+      ["Smurf", "cartridge"],
+      ["Titi et Grominet", "cartridge"],
+      ["Shadow Ops Red Mercury", "disc"],
+      ["FIFA 17", "disc"],
+    ] as const) {
+      const pair = survey(witness(label));
+      expect(pair.tile).toMatchObject({ support, front: null });
+      expect(pair.fiche).toMatchObject({ support, front: null });
+    }
+  });
+
+  it("E2 — disque loose de film : un disque des deux côtés, jamais l'affiche peinte dessus", () => {
+    // Pas de film loose dans la collection : un Blu-ray réel passé en loose.
+    const entry = witness("Akira");
+    const loose = { ...entry.detailRow, condition: "loose" };
+    const pair = survey(entry, loose);
+    expect(pair.tile).toMatchObject({ support: "disc", front: null });
+    expect(pair.fiche).toMatchObject({ support: "disc", front: null });
+    // L'image affichée est la face du disque : elle est peinte dessus.
+    const withDisc = describeObject({
+      item: { condition: "loose", coverIsDisc: true },
+      shelf: { type: "movies", name: "Films" },
+      coverImage: "/uploads/disque.webp",
+    });
+    expect(tileView(withDisc)).toEqual({
+      support: "disc",
+      front: "/uploads/disque.webp",
+    });
+  });
+
+  it("E3 (corrigé) — l'ordre de lecture des pièces jointes ne change aucune face", () => {
+    const rotate = (row: StoredRow): StoredRow => {
+      const attachments = (row.metadata?.attachments as unknown[]) ?? [];
+      return {
+        ...row,
+        metadata: {
+          ...row.metadata,
+          attachments: [...attachments.slice(1), ...attachments.slice(0, 1)],
+        },
+      };
+    };
+    const sensitive = witnesses.flatMap((entry) => {
+      const base = survey(entry);
+      return [reverseAttachments, rotate].flatMap((reorder) => {
+        const changes = changedFaces(
+          base,
+          survey(entry, reorder(entry.detailRow)),
+        );
+        return changes.length ? [`${entry.label} : ${changes.join(", ")}`] : [];
+      });
+    });
+    expect(sensitive).toEqual([]);
+  });
+
+  it("E5 — la miniature est l'aplati : face avant seule", () => {
+    for (const entry of witnesses) {
+      const { tile } = survey(entry);
+      expect([tile.back, tile.spine, tile.end]).toEqual([null, null, null]);
+    }
+    expect(survey(witness("Arc the Lad")).fiche.back).not.toBeNull();
+  });
+
+  it("plus aucun écart entre miniature et fiche sur les témoins", () => {
+    const gaps = witnesses.flatMap((entry) => {
+      const gap = gapKind(survey(entry));
+      return gap ? [`${entry.label} : ${gap}`] : [];
+    });
+    expect(gaps).toEqual([]);
+  });
+});
+
+describe("branches que la collection n'atteint pas", () => {
+  const box = witness("Arc the Lad");
+  const describeBox = (extra: { foilMasked?: boolean } = {}) =>
+    describeObject({
+      item: box.detailRow as never,
+      shelf: box.shelf,
+      coverImage: box.expected.fiche.front,
+      preferredRegion: "fr",
+      ...extra,
+    });
+
+  it("un masque foil ramène tout objet à la carte à plat", () => {
+    expect(describeBox({ foilMasked: true }).support).toBe("flat");
+  });
+
+  it("un boîtier dont une image échoue retombe à plat, sur l'image de l'aplati", () => {
+    const description = describeBox();
+    expect(presentedSupport(description, { box: true })).toBe("flat");
+    expect(shownOnFiche(description, { box: true })).toMatchObject({
+      support: "flat",
+      front: description.flat,
+    });
+  });
+
+  it("un disque dont l'image échoue garde son modèle", () => {
+    const description = describeObject({
+      item: { condition: "loose", coverIsDisc: true },
+      shelf: { type: "movies", name: "Films" },
+      coverImage: "/uploads/disque.webp",
+    });
+    expect(presentedSupport(description, { disc: true })).toBe("disc");
+  });
+
+  it("la face du tirage passe avant l'image de l'objet, sur les deux écrans", () => {
+    const description = describeObject({
+      item: { condition: "used" },
+      shelf: { type: "tcg", name: "Cartes" },
+      coverImage: "/uploads/objet.webp",
+      variantImageUrl: "/prints/tirage/face.webp",
+    });
+    expect(tileView(description)).toEqual({
+      support: "flat",
+      front: "/prints/tirage/face.webp",
+    });
+    expect(shownOnFiche(description).front).toBe("/prints/tirage/face.webp");
+  });
+});

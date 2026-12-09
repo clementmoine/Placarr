@@ -3,11 +3,13 @@
 import type { CSSProperties, SyntheticEvent } from "react";
 
 import { RemoteImage } from "@/components/RemoteImage";
+import { UnavailableVisual } from "@/components/UnavailableVisual";
 import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
 import { cn } from "@/lib/shared/utils";
 
 export type DiscFaceArtProps = {
-  src: string;
+  /** `null` : pas d'image de la face, disque argenté et visuel « indisponible ». */
+  src: string | null;
   alt: string;
   /** Prefer RemoteImage on shelf tiles (sizes / priority); plain img in 3D faces. */
   mode?: "remote" | "img";
@@ -59,7 +61,12 @@ export function DiscFaceArt({
         } as CSSProperties
       }
     >
-      {mode === "img" ? (
+      {!src ? (
+        <span className="absolute inset-0 bg-gradient-to-br from-zinc-300 via-zinc-400 to-zinc-600">
+          {/* Le trou central reste libre : le visuel tient dans l'anneau du bas. */}
+          <UnavailableVisual className="inset-x-[22%] top-[58%] bottom-[10%] bg-transparent p-0 text-zinc-700" />
+        </span>
+      ) : mode === "img" ? (
         <img
           src={discFaceSrc(src)}
           alt={alt}

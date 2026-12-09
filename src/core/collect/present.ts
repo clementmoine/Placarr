@@ -358,7 +358,11 @@ export type PresentOptions = {
   uiLocale?: Locale | null;
 };
 
-/** Le rendu du support suit l’affiche choisie. Une jaquette de secours reste à plat. */
+/**
+ * Le rendu du support suit l’affiche choisie : l’image affichée d’une copie
+ * loose est-elle la face de son support (étiquette de cartouche, face de
+ * disque) ? Un film ou un album loose suit la règle des jeux disque.
+ */
 function looseGameCoverPresentation(
   item: PresentableItemInput,
   imageUrl: string | null,
@@ -366,11 +370,12 @@ function looseGameCoverPresentation(
   PresentedItem<PresentableItemInput>,
   "coverFaceFit" | "coverCartridgeKey" | "coverIsDisc"
 > {
-  if (!imageUrl || item.condition !== "loose" || item.shelf?.type !== "games")
-    return {};
+  if (!imageUrl || item.condition !== "loose" || !item.shelf?.type) return {};
   const platformKey =
     item.metadata?.platformKey ??
-    detectVideoGamePlatformKey(item.shelf.name) ??
+    (item.shelf.type === "games"
+      ? detectVideoGamePlatformKey(item.shelf.name)
+      : null) ??
     null;
   const attachments = item.metadata?.attachments ?? [];
   const options = { preferredPlatformKey: platformKey, preferredUrl: imageUrl };

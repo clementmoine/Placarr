@@ -51,7 +51,10 @@ import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import { CartridgeFace } from "@/components/CartridgeFace";
 import { DiscFaceArt } from "@/components/DiscFaceArt";
 import { fluidTitleScale } from "@/components/fluidTitle";
-import { decideTileObject } from "@/core/render/objectPresentation/currentDecisions";
+import {
+  describeObject,
+  tileView,
+} from "@/core/render/objectPresentation/describeObject";
 import { cn } from "@/lib/shared/utils";
 
 function conditionBadgeClass(condition: Condition) {
@@ -264,20 +267,39 @@ function ItemCardInner(props: ItemCardProps) {
     () => getAspectRatio(cardFormat, shelfType),
     [cardFormat, shelfType],
   );
-  /** Support et image : une fonction pure, figée par sa table de tests. */
-  const tileDecision = decideTileObject({
-    imageUrl,
-    variantImageUrl: variantView.imageUrl,
-    condition,
-    shelfType,
-    shelfName: props.shelfName,
-    platformKey: props.metadata?.platformKey,
-    coverFaceFit: props.coverFaceFit,
-    coverCartridgeKey: props.coverCartridgeKey,
-    coverIsDisc: props.coverIsDisc,
-  });
-  const looseDiscTile = tileDecision.looseDisc;
-  const tileSupport = tileDecision.shown.support;
+  /**
+   * La tuile est l'aplati de la description de l'objet (ADR-048) : la même
+   * que lit la fiche, avec les données de la grille.
+   */
+  const platformKey = props.metadata?.platformKey;
+  const description = useMemo(
+    () =>
+      describeObject({
+        item: {
+          condition,
+          coverFaceFit: props.coverFaceFit,
+          coverCartridgeKey: props.coverCartridgeKey,
+          coverIsDisc: props.coverIsDisc,
+          metadata: { platformKey },
+        },
+        shelf: { type: shelfType, name: props.shelfName },
+        coverImage: imageUrl ?? null,
+        variantImageUrl: variantView.imageUrl,
+      }),
+    [
+      condition,
+      props.coverFaceFit,
+      props.coverCartridgeKey,
+      props.coverIsDisc,
+      platformKey,
+      shelfType,
+      props.shelfName,
+      imageUrl,
+      variantView.imageUrl,
+    ],
+  );
+  const tile = tileView(description);
+  const looseDiscTile = tile.support === "disc";
   const aspectRatio = useMemo(() => {
     if (looseDiscTile) return "1 / 1";
     const faceAspect = faceDisplayAspect(baseAspect, {
@@ -427,25 +449,25 @@ function ItemCardInner(props: ItemCardProps) {
         className="relative w-full shrink-0 overflow-hidden rounded-t-[inherit]"
         style={{ aspectRatio }}
       >
-        {tileSupport !== "placeholder" && displayImageUrl ? (
-          tileSupport === "cartridge" ? (
+        {tile.support !== "placeholder" ? (
+          tile.support === "cartridge" ? (
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit] bg-zinc-200 p-[12%] dark:bg-zinc-950">
               <CartridgeFace
-                src={displayImageUrl}
+                src={tile.front}
                 alt={name}
-                fit={props.coverFaceFit}
-                platformKey={tileDecision.cartridgePlatformKey}
+                fit={description.cartridge.fit}
+                platformKey={description.cartridge.platformKey}
                 priority={priority}
                 sizes="(max-width: 640px) 50vw, 256px"
                 onLoad={handleImageLoad}
                 className="max-h-full max-w-full"
               />
             </div>
-          ) : tileSupport === "disc" ? (
+          ) : tile.support === "disc" ? (
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]">
               <div className="relative aspect-square w-full max-h-full">
                 <DiscFaceArt
-                  src={displayImageUrl}
+                  src={tile.front}
                   alt={name}
                   priority={priority}
                   onLoad={handleImageLoad}
@@ -465,7 +487,7 @@ function ItemCardInner(props: ItemCardProps) {
               {/* Bleeding the cover's own edges wins; the back only fills a frame
               that has nothing else behind it. */}
               <CardFace
-                imageUrl={displayImageUrl}
+                imageUrl={tile.front}
                 alt={name}
                 view={variantView}
                 finish={props.variant}

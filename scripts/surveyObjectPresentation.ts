@@ -1,7 +1,7 @@
 /**
- * Relevé de l'étape 0 du moteur de présentation (ADR-048) : passe chaque objet
- * de la collection dans les deux arbres de décision actuels — la miniature
- * d'étagère et la fiche — avec exactement les données que chacun reçoit
+ * Relevé du moteur de présentation (ADR-048) : décrit chaque objet de la
+ * collection (`describeObject`) pour la miniature d'étagère et pour la fiche,
+ * avec exactement les données que chacune reçoit
  * (grille : une requête par étagère, pièces jointes de couverture seulement ;
  * fiche : l'objet seul, toutes ses pièces jointes), et compare ce qu'ils
  * montrent. Mesure aussi les objets dont l'image choisie dépend de l'ordre de
@@ -79,11 +79,21 @@ const FACT_KINDS_DROPPED = new Set([
   "developer",
   "video",
 ]);
-/** Objets de référence du plan (§ 6), toujours témoins. */
+/**
+ * Objets de référence du plan (§ 6) et des écarts tranchés à l'étape 0
+ * (E1 : loose sans image ; E4 : loose dont l'image n'est pas le support),
+ * toujours témoins.
+ */
 const REFERENCE_OBJECTS = [
   "Pokémon Jaune",
   "Arc the Lad",
   "Super Picsou Géant 1",
+  "Micro Machines 96",
+  "Démo 11",
+  "Smurf",
+  "Titi et Grominet Déjeuner en cavale",
+  "Shadow Ops Red Mercury",
+  "FIFA 17",
 ];
 const ATTACHMENT_KEYS_DROPPED = ["createdAt", "updatedAt", "metadataId"];
 

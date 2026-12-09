@@ -12,6 +12,7 @@ import type { Locale } from "@/types/i18n";
 import { getBestLocale } from "@/core/locale/utils";
 import { regionOrderForUiLocale } from "@/core/locale/preference";
 import { resolveBoxFaces } from "@/core/enrich/media/resolveBoxFaces";
+import { isLooseDiscShelfPresentation } from "@/core/enrich/media/opticalDisc";
 
 import {
   coverListHasShelfCompatibleBoxCover,
@@ -298,8 +299,11 @@ function coverDisplayOptions(
   uiLocale?: Locale | null,
 ): AttachmentDisplayScoreOptions {
   const resolvedLocale = resolveCoverUiLocale(uiLocale);
+  // Une copie loose montre son support ; un film ou un album loose, son disque.
   const preferDiscCover =
-    item.condition === "loose" && item.shelf?.type === "games";
+    item.condition === "loose" &&
+    (item.shelf?.type === "games" ||
+      isLooseDiscShelfPresentation(item.condition, item.shelf?.type));
   const preferSystemOnlyCover =
     item.condition === "loose" && item.shelf?.type === "hardware";
   return {

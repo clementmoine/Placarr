@@ -20,6 +20,8 @@ import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
 import { cartridgeShape } from "@/core/render/cartridgeGeometry";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { CartridgeLabel } from "./CartridgeFace";
+import { unavailableVisualImageUrl } from "@/core/render/unavailableVisual";
+import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { RemoteImage } from "./RemoteImage";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 
@@ -79,8 +81,13 @@ export function Cartridge3D({
   const [failedEndUrl, setFailedEndUrl] = useState<string | null>(null);
   const modelEnd = Boolean(cartridgeModelSpec(platformKey)?.endLabel);
   const showEnd = Boolean(modelEnd && endUrl && endUrl !== failedEndUrl);
+  const { t } = useLocale();
   const shape = cartridgeShape(platformKey);
   const { radius, backRadius, isCard } = shape;
+  /** Proportions de l'autocollant (largeur / hauteur), pour son visuel de repli. */
+  const labelAspect =
+    (shape.labelWindow.width * parseFloat(shape.aspect)) /
+    shape.labelWindow.height;
   const canvasBox = cartridgeCanvasBox(parseFloat(shape.aspect));
   const faceX = canvasBox.face.x;
   const faceY = canvasBox.face.y;
@@ -122,7 +129,9 @@ export function Cartridge3D({
         image.naturalWidth &&
         image.currentSrc !== uploaded
       ) {
-        if (renderer.texture(image, fit.current)) uploaded = image.currentSrc;
+        // Le visuel « indisponible » est dessiné aux proportions de l'étiquette.
+        const imageFit = image.dataset.cartUnavailable ? "label" : fit.current;
+        if (renderer.texture(image, imageFit)) uploaded = image.currentSrc;
       }
       if (viewer) {
         const idle =
@@ -277,7 +286,22 @@ export function Cartridge3D({
               onError={() => setFailedUrl(frontUrl)}
             />
           ) : (
-            <span className="absolute inset-[9%] rounded-md bg-zinc-900/70 shadow-inner" />
+            <>
+              {/* Pas d'image de l'étiquette : le modèle reste, visuel
+                indisponible (en CSS, et en texture pour le modèle WebGL). */}
+              <CartridgeLabel src={null} alt={alt} platformKey={platformKey} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- source de texture en data:, jamais affichée */}
+              <img
+                data-cart-unavailable="1"
+                src={unavailableVisualImageUrl(
+                  t("items.visualUnavailable"),
+                  labelAspect,
+                )}
+                alt=""
+                aria-hidden
+                className="pointer-events-none absolute size-px opacity-0"
+              />
+            </>
           )}
         </span>
         {showEnd && endUrl ? (

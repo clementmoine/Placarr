@@ -3,6 +3,7 @@
 import { useState, type SyntheticEvent } from "react";
 
 import { RemoteImage } from "@/components/RemoteImage";
+import { UnavailableVisual } from "@/components/UnavailableVisual";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import {
   CARTRIDGE_LABEL_CLIP_PATH,
@@ -26,7 +27,8 @@ const LABEL_CLIP_PATHS: Record<LabelShape, string | undefined> = {
 };
 
 type LabelProps = {
-  src: string;
+  /** `null` : pas d'image de l'étiquette, visuel « indisponible » à sa place. */
+  src: string | null;
   alt: string;
   /** `label` : étiquette seule ; `photo` : cartouche entière, recadrée. */
   fit?: CartridgeFaceFit | null;
@@ -73,25 +75,29 @@ export function CartridgeLabel({
         borderRadius: labelRadius,
       }}
     >
-      <span className="absolute block" style={placement}>
-        <RemoteImage
-          src={src}
-          alt={alt}
-          fill
-          priority={priority}
-          sizes={sizes}
-          className="select-none object-fill"
-          onLoad={(event) => {
-            const image = event.currentTarget;
-            setCrop({
-              src,
-              crop: cartridgeLabelCrop(image, fit ?? "photo", platformKey),
-            });
-            onLoad?.(event);
-          }}
-          onError={onError}
-        />
-      </span>
+      {src ? (
+        <span className="absolute block" style={placement}>
+          <RemoteImage
+            src={src}
+            alt={alt}
+            fill
+            priority={priority}
+            sizes={sizes}
+            className="select-none object-fill"
+            onLoad={(event) => {
+              const image = event.currentTarget;
+              setCrop({
+                src,
+                crop: cartridgeLabelCrop(image, fit ?? "photo", platformKey),
+              });
+              onLoad?.(event);
+            }}
+            onError={onError}
+          />
+        </span>
+      ) : (
+        <UnavailableVisual />
+      )}
     </span>
   );
 }

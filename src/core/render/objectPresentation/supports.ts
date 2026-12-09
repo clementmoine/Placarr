@@ -1,0 +1,51 @@
+/**
+ * Registre des supports physiques (ADR-048, couche 1) : pour chaque support,
+ * les faces qu'il a physiquement et le repli de chacune quand aucune image ne
+ * la montre. `describeObject` ne déclare que ces faces ; les rendus et la
+ * couche de mouvements lisent ce registre plutôt qu'une liste par écran.
+ */
+
+/** Support qu'un objet présente, du plus spécifique au repli. */
+export type SupportKind =
+  "cartridge" | "disc" | "case" | "book" | "flat" | "placeholder";
+
+/** Faces qu'un support peut déclarer. */
+export type FaceKind = "front" | "back" | "spine" | "end";
+
+/**
+ * Ce que montre une face sans image :
+ * - `unavailable` : le support dessiné, avec un visuel « indisponible » à la
+ *   place de l'image attendue (étiquette, face imprimée) ;
+ * - `drawn` : la surface propre du support (dos de coque, dessous optique,
+ *   tranche unie), qui n'est pas une image de l'objet ;
+ * - `absent` : la face n'est pas montrée, le modèle ne s'y tourne pas ;
+ * - `icon` : l'icône du type d'étagère (aucun modèle à dessiner).
+ */
+export type FaceFallback = "unavailable" | "drawn" | "absent" | "icon";
+
+export type SupportSpec = {
+  /** Faces physiques du support ; la face avant est toujours là. */
+  faces: { front: FaceFallback } & Partial<
+    Record<Exclude<FaceKind, "front">, FaceFallback>
+  >;
+};
+
+export const SUPPORTS: Record<SupportKind, SupportSpec> = {
+  /** Cartouche, carte de jeu, disque sous coque (UMD) : coque et étiquette. */
+  cartridge: { faces: { front: "unavailable", back: "drawn", end: "drawn" } },
+  /** Disque nu : face imprimée, dessous optique dessiné. */
+  disc: { faces: { front: "unavailable", back: "drawn" } },
+  /** Boîtier : n'est choisi qu'avec un avant et un dos ; tranche unie sinon. */
+  case: { faces: { front: "absent", back: "absent", spine: "drawn" } },
+  /** Livre : couverture ; dos et tranche dessinés quand aucune source ne les a. */
+  book: { faces: { front: "absent", back: "drawn", spine: "drawn" } },
+  /** Carte, affiche, jaquette à plat ; le dos n'existe qu'avec son image. */
+  flat: { faces: { front: "absent", back: "absent" } },
+  /** Rien à montrer : l'icône du type. */
+  placeholder: { faces: { front: "icon" } },
+};
+
+/** Supports dont le modèle se dessine même sans aucune image de l'objet. */
+export function supportDrawsWithoutImage(support: SupportKind): boolean {
+  return SUPPORTS[support].faces.front === "unavailable";
+}

@@ -235,14 +235,7 @@ export function Disc3D({
                 onError={onError}
               />
             ) : (
-              <div
-                aria-hidden
-                className="absolute inset-0 rounded-full bg-gradient-to-br from-zinc-300 via-zinc-400 to-zinc-600"
-                style={{
-                  maskImage:
-                    "radial-gradient(circle closest-side, transparent 14%, black 14.5%)",
-                }}
-              />
+              <DiscFaceArt src={null} alt={alt} />
             )}
           </div>
 

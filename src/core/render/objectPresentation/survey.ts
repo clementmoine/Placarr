@@ -1,7 +1,8 @@
 /**
- * Outils du relevé de l'étape 0 (ADR-048), partagés par la table de tests et
- * `scripts/surveyObjectPresentation.ts` : d'une ligne stockée d'objet, ce que
- * la miniature et la fiche en montrent, avec les données que chacune reçoit.
+ * Outils du relevé du moteur de présentation (ADR-048), partagés par la table
+ * de tests et `scripts/surveyObjectPresentation.ts` : d'une ligne stockée
+ * d'objet, ce que la miniature et la fiche en montrent (`describeObject`),
+ * avec les données que chacune reçoit.
  */
 import {
   itemListMetadataInclude,
@@ -9,10 +10,14 @@ import {
 } from "@/core/collect/present";
 import { regionOrderForUiLocale } from "@/core/locale/preference";
 import {
-  decideFicheObject,
-  decideTileObject,
-  type ShownObject,
-} from "@/core/render/objectPresentation/currentDecisions";
+  describeObject,
+  presentedSupport,
+  tileView,
+  type FailedRenders,
+  type ObjectDescription,
+  type ObjectInput,
+} from "@/core/render/objectPresentation/describeObject";
+import type { SupportKind } from "@/core/render/objectPresentation/supports";
 
 export const SURVEY_UI_LOCALE = "fr" as const;
 
@@ -27,7 +32,43 @@ export type ShelfContext = {
   cardFormat: string | null;
 };
 
+/** Ce qu'un écran montre : le support et l'image de chaque face (`null` = dessinée ou absente). */
+export type ShownObject = {
+  support: SupportKind;
+  front: string | null;
+  back: string | null;
+  spine: string | null;
+  /** Tranche haute d'une cartouche (étiquette ou photo). */
+  end: string | null;
+};
+
 export type SurveyedPair = { tile: ShownObject; fiche: ShownObject };
+
+/** La miniature d'une description : sa face avant seule (ADR-033). */
+export function shownOnTile(description: ObjectDescription): ShownObject {
+  const tile = tileView(description);
+  return { ...tile, back: null, spine: null, end: null };
+}
+
+/** La fiche d'une description, une fois les rendus tombés en erreur retirés. */
+export function shownOnFiche(
+  description: ObjectDescription,
+  failed: FailedRenders = {},
+): ShownObject {
+  const support = presentedSupport(description, failed);
+  const { faces } = description;
+  if (support !== description.support)
+    return support === "flat"
+      ? { support, front: description.flat, back: null, spine: null, end: null }
+      : { support, front: null, back: null, spine: null, end: null };
+  return {
+    support,
+    front: support === "flat" ? description.flat : faces.front.url,
+    back: faces.back?.url ?? null,
+    spine: faces.spine?.url ?? null,
+    end: faces.end?.url ?? null,
+  };
+}
 
 const GRID_ATTACHMENTS = itemListMetadataInclude.select.attachments;
 const GRID_ATTACHMENT_TYPES: readonly string[] = GRID_ATTACHMENTS.where.type.in;
@@ -102,24 +143,24 @@ export function surveyObject(
 ): SurveyedPair {
   const grid = present(gridRow, shelf);
   const detail = present(detailRow, shelf);
-  const tile = decideTileObject({
-    imageUrl: grid.imageUrl ?? null,
-    condition: grid.condition,
-    shelfType: shelf.type,
-    shelfName: shelf.name,
-    platformKey: grid.metadata?.platformKey,
-    coverFaceFit: grid.coverFaceFit,
-    coverCartridgeKey: grid.coverCartridgeKey,
-    coverIsDisc: grid.coverIsDisc,
+  const tile = describeObject({
+    item: {
+      condition: grid.condition,
+      coverFaceFit: grid.coverFaceFit,
+      coverCartridgeKey: grid.coverCartridgeKey,
+      coverIsDisc: grid.coverIsDisc,
+      metadata: { platformKey: grid.metadata?.platformKey },
+    },
+    shelf,
+    coverImage: grid.imageUrl ?? null,
   });
-  const fiche = decideFicheObject({
-    item: detail as Parameters<typeof decideFicheObject>[0]["item"],
+  const fiche = describeObject({
+    item: detail as ObjectInput["item"],
     shelf,
     coverImage: detail.imageUrl ?? null,
     preferredRegion: regionOrderForUiLocale(SURVEY_UI_LOCALE)[0] ?? null,
-    foilMasked: false,
   });
-  return { tile: tile.shown, fiche: fiche.shown };
+  return { tile: shownOnTile(tile), fiche: shownOnFiche(fiche) };
 }
 
 /**

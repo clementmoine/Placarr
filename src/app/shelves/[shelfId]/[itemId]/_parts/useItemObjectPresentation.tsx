@@ -5,7 +5,10 @@ import { getShelf } from "@/lib/api/shelves";
 import { getItem } from "@/lib/api/items";
 import { readImageDHash } from "@/lib/client/imagePixels";
 import type { CartridgeFaceFingerprint } from "@/core/enrich/media/resolveBoxFaces";
-import { decideFicheObject } from "@/core/render/objectPresentation/currentDecisions";
+import {
+  describeObject,
+  presentedSupport,
+} from "@/core/render/objectPresentation/describeObject";
 import { regionOrderForUiLocale } from "@/core/locale/preference";
 import {
   resolveDefaultCardBack,
@@ -59,16 +62,15 @@ export function useItemObjectPresentation({
   const [cartridgeFaceFingerprint, setCartridgeFaceFingerprint] =
     useState<CartridgeFaceFingerprint | null>(null);
   const foilMasked = Boolean(variantView.foilMaskUrl);
-  /** Support et faces : une fonction pure, figée par sa table de tests. */
-  const decision = useMemo(
+  /** Support et faces : la description de l'objet (ADR-048), seule source. */
+  const description = useMemo(
     () =>
-      decideFicheObject({
+      describeObject({
         item,
         shelf,
         coverImage,
         preferredRegion: preferredCoverRegion,
         foilMasked,
-        failed: { disc: disc3dFailed, box: box3dFailed, book: book3dFailed },
         cartridgeFaceFingerprint,
       }),
     [
@@ -77,28 +79,36 @@ export function useItemObjectPresentation({
       coverImage,
       preferredCoverRegion,
       foilMasked,
-      disc3dFailed,
-      box3dFailed,
-      book3dFailed,
       cartridgeFaceFingerprint,
     ],
   );
-  const {
-    itemPlatformKey,
-    isLooseGame,
-    discFaceUrl,
-    cartridgeFaceUrl,
-    cartridgeEndUrl,
-    cartridgeEndIsLabel,
-    cartridgeFit,
-    cartridgePlatformKey,
-    opticalKind,
-    showCartridge3d,
-    showDisc3d,
-    caseFaces,
-    showBook3d,
-    showCaseBox,
-  } = decision;
+  const { faces, platformKey: itemPlatformKey, isLooseGame } = description;
+  const support = presentedSupport(description, {
+    box: box3dFailed,
+    book: book3dFailed,
+  });
+  const showCartridge3d = support === "cartridge";
+  const showDisc3d = support === "disc";
+  const showBook3d = support === "book";
+  const showCaseBox = support === "case";
+  const cartridgeFaceUrl = showCartridge3d ? faces.front.url : null;
+  const cartridgeEndUrl = showCartridge3d ? (faces.end?.url ?? null) : null;
+  const cartridgeEndIsLabel = description.cartridge.endIsLabel;
+  const cartridgeFit = description.cartridge.fit;
+  const cartridgePlatformKey = description.cartridge.platformKey;
+  const discFaceUrl = description.support === "disc" ? faces.front.url : null;
+  const opticalKind = description.opticalKind;
+  /** Faces du boîtier ou du livre, gardées quand leur rendu échoue (clé de reprise). */
+  const caseFaces =
+    (description.support === "case" || description.support === "book") &&
+    faces.front.url &&
+    faces.back?.url
+      ? {
+          front: faces.front.url,
+          back: faces.back.url,
+          spine: faces.spine?.url ?? null,
+        }
+      : null;
   const onCartridgeFaceLoad = useCallback(
     (image: HTMLImageElement) => {
       if (!cartridgeFaceUrl) return;

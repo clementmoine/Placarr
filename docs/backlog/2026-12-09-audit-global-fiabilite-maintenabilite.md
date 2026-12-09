@@ -203,6 +203,23 @@ changement de code, par l'API TypeScript (dépendances vérifiées avant
 2 et sa série). Reste le composant de page lui-même, dont il faut sortir
 l'état et les requêtes dans des hooks.
 
+Admin (2 555 → 1 759 lignes, 9 décembre) : types et aides du démontage dans
+`admin/_parts/adminTypes.ts`, onglet « Teardown » dans
+`_parts/ProductTeardownPanel.tsx`, son état dans `_parts/useProductTeardown.ts`
+appelé par la page (les onglets démontent leur contenu : vérifié dans le
+navigateur qu'une saisie survit à un aller-retour d'onglet).
+
+Reste, avec une décision à prendre :
+
+- **Onglet « Providers » de l'admin** (~1 020 lignes) : ses 45 variables sont
+  des requêtes et des dérivés dispersés dans la page, en partie partagés avec
+  l'en-tête ; il faut d'abord en sortir un hook `useAdminProviders`.
+- **`ItemModal`** (2 450 lignes de logique, formulaire de 1 080 lignes d'un
+  tenant) : vérifier un découpage demande d'enregistrer des modifications,
+  donc une base de test ou un objet de test convenu.
+- **`UnifiedScanCapture`** : dépend de la caméra, invérifiable dans le
+  navigateur intégré ; à faire avec un essai sur téléphone.
+
 Un onglet ou une section = un composant. L'état et les appels vont dans des
 hooks (`useItemDetail`, `useItemForm`…), et les requêtes passent toutes par
 TanStack Query. On vise moins de 800 lignes par fichier, la règle « fusionner

@@ -30,11 +30,12 @@ import { ASSETS_URL_PREFIX } from "@/lib/packAssetUrls";
 import { UPLOADS_PREFIX, uploadsFilePath } from "@/lib/media/uploadsPath";
 import { uploadsDir } from "@/lib/runtimeData";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { fileExists } from "@/lib/fs/fileExists";
 import { createLog } from "@/lib/log";
 
-const dELETEApiImagesCropLog = createLog("DELETE /api/images/crop");
-const gETApiImagesCropLog = createLog("GET /api/images/crop");
-const pOSTApiImagesCropLog = createLog("POST /api/images/crop");
+const deleteApiImagesCropLog = createLog("DELETE /api/images/crop");
+const getApiImagesCropLog = createLog("GET /api/images/crop");
+const postApiImagesCropLog = createLog("POST /api/images/crop");
 
 /**
  * Every raster this app writes is WebP — uploads, and the derivatives it makes
@@ -157,7 +158,7 @@ export async function GET(req: NextRequest) {
     }
     const { url: localUrl, filePath } = original;
 
-    const buffer = fs.readFileSync(filePath);
+    const buffer = await fs.promises.readFile(filePath);
     const metadata = await sharp(buffer).rotate().metadata();
     const suggestion = await suggestCropBox(buffer, { minMarginPixels: 30 });
 
@@ -174,7 +175,7 @@ export async function GET(req: NextRequest) {
       ),
     });
   } catch (error) {
-    gETApiImagesCropLog.error("", error);
+    getApiImagesCropLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -258,7 +259,7 @@ export async function POST(req: NextRequest) {
     }
     const { url: localUrl, filePath } = original;
 
-    const buffer = fs.readFileSync(filePath);
+    const buffer = await fs.promises.readFile(filePath);
     const rotate = normalizeRotation(body.rotate);
     /*
       Bounds come from the *rotated* source, because that is the space the
@@ -316,15 +317,18 @@ export async function POST(req: NextRequest) {
 
     const cropped = await toUploadWebp(croppedBuffer);
     const croppedName = `${derivedBaseName(filePath, role)}${DERIVATIVE_EXTENSION}`;
-    fs.writeFileSync(path.join(uploadsDir(), croppedName), cropped);
-    fs.writeFileSync(cropSidecarPath(filePath, role), JSON.stringify(sidecar));
+    await fs.promises.writeFile(path.join(uploadsDir(), croppedName), cropped);
+    await fs.promises.writeFile(
+      cropSidecarPath(filePath, role),
+      JSON.stringify(sidecar),
+    );
 
     return NextResponse.json({
       url: `${UPLOADS_PREFIX}${croppedName}`,
       originalUrl: localUrl,
     });
   } catch (error) {
-    pOSTApiImagesCropLog.error("", error);
+    postApiImagesCropLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -366,12 +370,12 @@ export async function DELETE(req: NextRequest) {
       filePath,
       parseCropRole(new URL(req.url).searchParams.get("role")),
     );
-    const existed = fs.existsSync(sidecar);
-    if (existed) fs.unlinkSync(sidecar);
+    const existed = await fileExists(sidecar);
+    if (existed) await fs.promises.rm(sidecar, { force: true });
 
     return NextResponse.json({ cleared: existed, url: localUrl });
   } catch (error) {
-    dELETEApiImagesCropLog.error("", error);
+    deleteApiImagesCropLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

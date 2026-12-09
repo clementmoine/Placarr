@@ -15,7 +15,7 @@ import { existingLocalizedUploadForUrl } from "@/core/enrich/media/imageDownload
 import type { MetadataResult } from "@/types/metadataProvider";
 import { createLog } from "@/lib/log";
 
-const aPIMetadataLog = createLog("API Metadata");
+const apiMetadataLog = createLog("API Metadata");
 
 /**
  * Point every image at its local copy when one is already on disk.
@@ -113,7 +113,7 @@ export async function GET(req: NextRequest) {
     if (isAbortError(error)) {
       return NextResponse.json(null);
     }
-    aPIMetadataLog.error("Error in GET request:", error);
+    apiMetadataLog.error("Error in GET request:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

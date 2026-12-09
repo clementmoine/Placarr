@@ -9,7 +9,7 @@ import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRe
 import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
 import { createLog } from "@/lib/log";
 
-const aPIMetadataRefreshLog = createLog("API Metadata Refresh");
+const apiMetadataRefreshLog = createLog("API Metadata Refresh");
 
 export async function POST(
   req: NextRequest,
@@ -102,7 +102,7 @@ export async function POST(
         { status: 202 },
       );
     } catch (error) {
-      aPIMetadataRefreshLog.error("Error refreshing metadata:", error);
+      apiMetadataRefreshLog.error("Error refreshing metadata:", error);
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 },

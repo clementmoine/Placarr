@@ -51,7 +51,7 @@ Toutes les mesures portent sur `main` à `ec7cb927`, hors tests, fixtures,
 | E/S disque synchrones dans `app/` et `core/`            | 19 fichiers                                              |
 | `eslint-disable` · `as unknown as`                      | 101 · 85                                                 |
 | Scripts dans `scripts/` / référencés par `package.json` | 49 / 6                                                   |
-| Durée de `pnpm test`                                    | ~8 min (1 238 fichiers)                                  |
+| Durée de `pnpm test`                                    | ~7 min 30 → 6 min 27 (lot H)                             |
 
 Depuis le lot A, ces chiffres se reproduisent avec `pnpm health` : jscpd
 (104 blocs, 0,45 %) puis knip. knip ignore les exports utilisés dans leur
@@ -262,10 +262,12 @@ Reste, à décider :
   `remoteAssetExists` et le délai entre deux rafraîchissements de prix
   (`itemDisplay.ts`) passent sur des `LRUCache` bornés. Les registres de
   taille fixe restent des `Map`.
-- **E/S synchrones sur les chemins de requête** : 19 fichiers de `app/` et
-  `core/`, surtout les index visuels et le cache d'images. Elles bloquent la
-  boucle de Next pendant la lecture d'un index. On passe à `fs/promises` là
-  où une route les appelle.
+- **E/S synchrones sur les chemins de requête — tri fait le 9 décembre.**
+  Les index visuels (`cardVisualIndex`, `productVisualIndex`…) lisent leur
+  fichier une fois puis le gardent en mémoire tant que sa date ne change pas :
+  rien à gagner à les convertir. Les routes de recadrage
+  (`api/images/crop`, `crop/mirror`), qui lisaient et écrivaient des images
+  entières à chaque requête, passent en `fs/promises`.
 - **Avertissement `pg`** (« client.query() alors qu'une requête est en
   cours »), vu dans le worker le 9 décembre. Rien trouvé à la lecture : le
   seul client `pg` dédié (écoute des événements de collection, dans Next)
@@ -279,9 +281,15 @@ Reste, à décider :
   TheGamesDB, RAWG et ScreenScraper s'en servent : quand Next apprend que le
   quota mensuel est épuisé, les workers s'arrêtent aussi, et un redémarrage
   reprend le blocage.
-- **Durée des tests (~8 min).** Mesurer les fichiers les plus lents
-  (`vitest --reporter=json`) avant de toucher à `maxWorkers`, fixé à 4 à cause
-  du pool Postgres.
+- **Durée des tests — mesurée le 9 décembre.** 448 s → 387 s. Les tests de
+  sources payaient l'espacement d'une seconde par host de scraping alors que le
+  réseau y est simulé (tests de 3 006, 4 008, 6 013 ms) :
+  `tests/helpers/setup.ts` le coupe (`setHostLimiterEnabledForTests(false)`),
+  les tests de cadence le rallument. Reste un plancher : le contrat Pokémon de
+  `catalogContract.test.ts` (242 s) reconstruit toute la liste d'identités du
+  catalogue Pokémon de l'admin (`tryBuildIdentityCatalogueRows`, ~250 s en
+  solo selon son commentaire) — la même lenteur touche probablement l'admin,
+  piste à creuser à part.
 
 ## 4. Bibliothèques
 

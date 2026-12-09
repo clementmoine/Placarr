@@ -101,7 +101,7 @@ export async function waitForHostSlot(
       HOST_LIMITER_PROFILES[options.profile ?? "api"],
       requestPacing.getStore() ?? 0,
     );
-  if (minIntervalMs <= 0) return;
+  if (minIntervalMs <= 0 || limiterOffForTests) return;
 
   const host = hostKeyOf(url);
   const existing = hosts.get(host);
@@ -128,4 +128,15 @@ const noop = () => {};
 
 export function resetHostLimiterForTests(): void {
   hosts.clear();
+}
+
+/**
+ * Tests : le réseau y est simulé, l'espacement par host n'y protège rien et
+ * coûtait une seconde par requête de scraping. `tests/helpers/setup.ts` le
+ * coupe ; un test qui vérifie la cadence le rallume (`true`).
+ */
+let limiterOffForTests = false;
+
+export function setHostLimiterEnabledForTests(enabled: boolean): void {
+  limiterOffForTests = !enabled;
 }

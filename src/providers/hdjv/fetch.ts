@@ -21,7 +21,7 @@ import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVa
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
 import { createLog } from "@/lib/log";
 
-const hDJVLog = createLog("HDJV");
+const hdjvLog = createLog("HDJV");
 
 export const HDJV_BASE_URL = "https://www.historiquedesjeuxvideo.com";
 const HDJV_SEARCH_URL = `${HDJV_BASE_URL}/ajax_recherche_jeu.php`;
@@ -383,7 +383,7 @@ export async function searchHdjv(
 
   const fromEvidence = await readHdjvSearchEvidence(requestUrl);
   if (fromEvidence) {
-    hDJVLog.info(`Search evidence hit for ${requestUrl}`);
+    hdjvLog.info(`Search evidence hit for ${requestUrl}`);
     return fromEvidence;
   }
 

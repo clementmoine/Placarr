@@ -8,7 +8,7 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-const nONNARUTOLog = createLog("NON-NARUTO");
+const nonnarutoLog = createLog("NON-NARUTO");
 
 async function getFlareSession(): Promise<{ cookies: string; ua: string }> {
   return new Promise((resolve, reject) => {
@@ -162,7 +162,7 @@ async function main() {
     results.push(...chunkResults);
     for (const r of chunkResults) {
       if (!r.isNaruto) {
-        nONNARUTOLog.info(
+        nonnarutoLog.info(
           `${r.id}: status=${r.status} franchise=${r.franchise} | H1: ${r.h1.slice(0, 50)}`,
         );
       } else {

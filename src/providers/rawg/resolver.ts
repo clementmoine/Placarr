@@ -42,7 +42,7 @@ import { readEnv } from "@/lib/env";
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
 
-const rAWGLog = createLog("RAWG");
+const rawgLog = createLog("RAWG");
 
 type RawgResolverDeps = {
   formatScore: (value: number, scale: number) => string | null;
@@ -221,12 +221,12 @@ export function createRawgResolver(deps: RawgResolverDeps) {
           const status = readAxiosStatus(error);
           if (status === 429) {
             markRawgQuotaHit({ rateLimited: true });
-            rAWGLog.warn("Rate limit exceeded — pausing lookups for 20m");
+            rawgLog.warn("Rate limit exceeded — pausing lookups for 20m");
             return null;
           }
           if (status === 401) {
             markRawgQuotaHit({ authFailure: true });
-            rAWGLog.warn("Unauthorized API key — pausing lookups for 1h");
+            rawgLog.warn("Unauthorized API key — pausing lookups for 1h");
             return null;
           }
           const isTransient = status !== undefined && status >= 500;
@@ -235,7 +235,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
         }
       }
       if (lastError) {
-        rAWGLog.warn(
+        rawgLog.warn(
           `Request failed for "${name}"`,
           lastError instanceof Error ? lastError.message : String(lastError),
         );
@@ -294,7 +294,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
           detailWebsite = detail.website.trim();
         }
       } catch (error) {
-        rAWGLog.warn(`Failed to fetch details for "${bestMatch.slug}"`, error);
+        rawgLog.warn(`Failed to fetch details for "${bestMatch.slug}"`, error);
       }
     }
 

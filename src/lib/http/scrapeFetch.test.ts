@@ -1,5 +1,5 @@
 import axios from "axios";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("axios", () => ({
   default: { get: vi.fn(), post: vi.fn() },
@@ -15,7 +15,10 @@ import {
   flareSolverrRequestPost,
 } from "@/lib/http/flareSolverr";
 import { resetCircuitBreakersForTests } from "@/lib/http/circuitBreaker";
-import { resetHostLimiterForTests } from "@/lib/http/hostLimiter";
+import {
+  resetHostLimiterForTests,
+  setHostLimiterEnabledForTests,
+} from "@/lib/http/hostLimiter";
 import { resetHttpClient } from "@/lib/http/httpClient";
 import { runWithSyncResumeScope } from "@/lib/http/syncResume";
 import {
@@ -233,6 +236,11 @@ describe("fetchPostTextWithFlareFallback", () => {
 });
 
 describe("fetchGetWithFlareFallback circuit and pacing", () => {
+  // La cadence par host est coupée en test (tests/helpers/setup.ts) : ce
+  // bloc la vérifie, il la rallume.
+  beforeEach(() => setHostLimiterEnabledForTests(true));
+  afterEach(() => setHostLimiterEnabledForTests(false));
+
   it("opens the host breaker on a blocked response and short-circuits the next direct call", async () => {
     mockedGet.mockResolvedValueOnce({
       status: 403,

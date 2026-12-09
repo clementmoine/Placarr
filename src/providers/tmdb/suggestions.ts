@@ -5,7 +5,7 @@ import { parseTMDBSeriesIntent } from "./resolver";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
 
-const tMDBLog = createLog("TMDB");
+const tmdbLog = createLog("TMDB");
 
 type TmdbSuggestionHit = { title?: string; name?: string };
 type TmdbSuggestionResults = { results?: TmdbSuggestionHit[] };
@@ -44,7 +44,7 @@ export async function getTMDBSuggestions(name: string): Promise<string[]> {
       ),
     ).slice(0, 5);
   } catch (error) {
-    tMDBLog.warn("Suggestions failed:", error);
+    tmdbLog.warn("Suggestions failed:", error);
     return [];
   }
 }

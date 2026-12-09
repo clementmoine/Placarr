@@ -4,7 +4,7 @@ import { convertXML } from "simple-xml-to-json";
 import type { BGGChild, BGGResponse } from "./resolver";
 import { createLog } from "@/lib/log";
 
-const bGGLog = createLog("BGG");
+const bggLog = createLog("BGG");
 
 export async function getBGGSuggestions(name: string): Promise<string[]> {
   try {
@@ -24,7 +24,7 @@ export async function getBGGSuggestions(name: string): Promise<string[]> {
       })
       .filter(Boolean);
   } catch (error) {
-    bGGLog.warn("Suggestions failed:", error);
+    bggLog.warn("Suggestions failed:", error);
     return [];
   }
 }

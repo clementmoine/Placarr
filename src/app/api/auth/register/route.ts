@@ -10,7 +10,7 @@ import { isRegistrationOpen } from "@/lib/auth/registrationOpen";
 import { clientIpFrom, consumeRateLimit } from "@/lib/http/rateLimit";
 import { createLog } from "@/lib/log";
 
-const aPIRegisterLog = createLog("API Register");
+const apiRegisterLog = createLog("API Register");
 
 export async function GET() {
   const status = await isRegistrationOpen();
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   } catch (error) {
-    aPIRegisterLog.error("Registration error:", error);
+    apiRegisterLog.error("Registration error:", error);
     return NextResponse.json(
       { message: "Something went wrong" },
       { status: 500 },

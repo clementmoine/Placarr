@@ -29,7 +29,7 @@ import { foldDiacritics } from "@/lib/text/fold";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
 
-const iGDBLog = createLog("IGDB");
+const igdbLog = createLog("IGDB");
 
 const IGDB_BASE = "https://api.igdb.com/v4";
 const TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
@@ -93,7 +93,7 @@ async function getToken(
 
     return access_token;
   } catch (err) {
-    iGDBLog.error(`Failed to fetch Twitch token: ${describeIGDBError(err)}`);
+    igdbLog.error(`Failed to fetch Twitch token: ${describeIGDBError(err)}`);
     return null;
   }
 }
@@ -104,7 +104,7 @@ async function clearCachedToken(): Promise<void> {
       where: { key: { in: [TOKEN_KEY, TOKEN_EXPIRY_KEY] } },
     });
   } catch (err) {
-    iGDBLog.warn(`Failed to clear cached token: ${describeIGDBError(err)}`);
+    igdbLog.warn(`Failed to clear cached token: ${describeIGDBError(err)}`);
   }
 }
 
@@ -391,7 +391,7 @@ export async function fetchFromIGDB(
 ): Promise<IGDBGameResult | null> {
   const token = await getToken();
   if (!token) {
-    iGDBLog.info(
+    igdbLog.info(
       "Not configured (missing IGDB_CLIENT_ID / IGDB_CLIENT_SECRET)",
     );
     return null;
@@ -414,7 +414,7 @@ export async function fetchFromIGDB(
             intentYear,
           );
         } catch (retryErr) {
-          iGDBLog.error(
+          igdbLog.error(
             `Error searching for "${name}" after token refresh: ${describeIGDBError(retryErr)}`,
           );
           return null;
@@ -422,7 +422,7 @@ export async function fetchFromIGDB(
       }
     }
 
-    iGDBLog.error(`Error searching for "${name}": ${describeIGDBError(err)}`);
+    igdbLog.error(`Error searching for "${name}": ${describeIGDBError(err)}`);
     return null;
   }
 }
@@ -576,7 +576,7 @@ export async function getIGDBSuggestions(
             freshToken,
           );
         } catch (retryErr) {
-          iGDBLog.error(
+          igdbLog.error(
             `Error fetching suggestions for "${name}" after token refresh: ${describeIGDBError(retryErr)}`,
           );
           return [];
@@ -584,7 +584,7 @@ export async function getIGDBSuggestions(
       }
     }
 
-    iGDBLog.error(
+    igdbLog.error(
       `Error fetching suggestions for "${name}": ${describeIGDBError(err)}`,
     );
     return [];
@@ -649,7 +649,7 @@ async function fetchIGDBTimeToBeat(
     );
     return res.data?.[0] || null;
   } catch (err) {
-    iGDBLog.error(
+    igdbLog.error(
       `Error fetching time to beat for game ${gameId}: ${describeIGDBError(err)}`,
     );
     return null;

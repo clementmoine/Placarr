@@ -10,7 +10,7 @@ import { consumeRateLimit } from "@/lib/http/rateLimit";
 import { toUploadWebp } from "@/lib/media/losslessWebp";
 import { createLog } from "@/lib/log";
 
-const aPIUploadLog = createLog("API Upload");
+const apiUploadLog = createLog("API Upload");
 
 /**
  * Raster formats only. SVG is deliberately absent: uploads are served from
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: relativePath });
   } catch (error) {
-    aPIUploadLog.error("Error in upload POST request:", error);
+    apiUploadLog.error("Error in upload POST request:", error);
     return NextResponse.json(
       { error: "Internal server error during upload" },
       { status: 500 },

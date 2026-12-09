@@ -15,7 +15,7 @@ import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
 
-const tMDBLog = createLog("TMDB");
+const tmdbLog = createLog("TMDB");
 
 export type TMDBSeriesIntent = {
   isSeriesLike: boolean;
@@ -222,7 +222,7 @@ async function fetchTMDBOverviewFallback(
     const enOverview = enRes.data?.overview?.trim();
     return enOverview || undefined;
   } catch (err) {
-    tMDBLog.error(`Failed to fetch en-US overview for ${kind} ID ${id}:`, err);
+    tmdbLog.error(`Failed to fetch en-US overview for ${kind} ID ${id}:`, err);
     return undefined;
   }
 }
@@ -370,7 +370,7 @@ async function fetchTMDBCertification(
       }
     }
   } catch (error) {
-    tMDBLog.error(`Failed to fetch ${endpoint} for ${kind} ID ${id}:`, error);
+    tmdbLog.error(`Failed to fetch ${endpoint} for ${kind} ID ${id}:`, error);
   }
   return null;
 }
@@ -477,7 +477,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       );
       imagesData = imagesRes.data;
     } catch (err) {
-      tMDBLog.error(
+      tmdbLog.error(
         `Failed to fetch images for movie ID ${bestMatch.id}:`,
         err,
       );
@@ -498,7 +498,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       aliases = alternatives.map((t) => t.title || "").filter(Boolean);
       regionalTitles = tmdbRegionalTitles(alternatives);
     } catch (err) {
-      tMDBLog.error(
+      tmdbLog.error(
         `Failed to fetch alternative titles for movie ID ${bestMatch.id}:`,
         err,
       );
@@ -587,7 +587,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         );
         seasonDetails = seasonRes.data;
       } catch (err) {
-        tMDBLog.error(
+        tmdbLog.error(
           `Failed to fetch season ${intent.seasonNumber} for TV ID ${bestMatch.id}:`,
           err,
         );
@@ -605,7 +605,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       );
       imagesData = imagesRes.data;
     } catch (err) {
-      tMDBLog.error(`Failed to fetch images for TV ID ${bestMatch.id}:`, err);
+      tmdbLog.error(`Failed to fetch images for TV ID ${bestMatch.id}:`, err);
     }
 
     let seasonImagesData: { posters?: TMDBImage[] } = {};
@@ -616,7 +616,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         );
         seasonImagesData = seasonImagesRes.data;
       } catch (err) {
-        tMDBLog.error(
+        tmdbLog.error(
           `Failed to fetch season images for TV ID ${bestMatch.id}:`,
           err,
         );
@@ -654,7 +654,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         .filter(Boolean);
       regionalTitles = tmdbRegionalTitles(alternatives);
     } catch (err) {
-      tMDBLog.error(
+      tmdbLog.error(
         `Failed to fetch alternative titles for TV ID ${bestMatch.id}:`,
         err,
       );

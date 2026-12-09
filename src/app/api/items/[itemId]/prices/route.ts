@@ -9,7 +9,7 @@ import {
 } from "@/core/commerce/pricing/itemDisplay";
 import { createLog } from "@/lib/log";
 
-const aPIPricesLog = createLog("API Prices");
+const apiPricesLog = createLog("API Prices");
 
 export async function GET(
   req: NextRequest,
@@ -39,7 +39,7 @@ export async function GET(
     const prices = await readItemPrices(itemPricesContextFromRecord(item));
     return NextResponse.json(prices);
   } catch (error) {
-    aPIPricesLog.error(`Error handling request:`, error);
+    apiPricesLog.error(`Error handling request:`, error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 },

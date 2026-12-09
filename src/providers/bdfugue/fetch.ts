@@ -25,7 +25,7 @@ import { escapeRegExp } from "@/lib/text/regex";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
 
-const bDFugueLog = createLog("BD Fugue");
+const bdFugueLog = createLog("BD Fugue");
 
 const BDFUGUE_BASE_URL = "https://www.bdfugue.com";
 const BDFUGUE_HEADERS = browserHeaders("html");
@@ -368,7 +368,7 @@ export async function searchBdFugueHits(
 
   const fromEvidence = await readBdFugueSearchEvidence(searchUrl);
   if (fromEvidence) {
-    bDFugueLog.info(`Search evidence hit for ${searchUrl}`);
+    bdFugueLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

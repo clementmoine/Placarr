@@ -26,8 +26,9 @@ import { UPLOADS_PREFIX, uploadsFilePath } from "@/lib/media/uploadsPath";
 import { uploadsDir } from "@/lib/runtimeData";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
+import { fileExists } from "@/lib/fs/fileExists";
 
-const gETApiImagesCropMirrorLog = createLog("GET /api/images/crop/mirror");
+const getApiImagesCropMirrorLog = createLog("GET /api/images/crop/mirror");
 
 /** Uploads path for a foil companion — pack assets are copied first. */
 function resolveMirrorTarget(target: string): string | null {
@@ -133,11 +134,11 @@ export async function GET(req: NextRequest) {
     const derivedName = `${path.basename(targetPath, ext)}_edited-m${cropFractionsTag(fractions)}r${rotate}.webp`;
     const derivedPath = path.join(uploadsDir(), derivedName);
     const derivedUrl = `${UPLOADS_PREFIX}${derivedName}`;
-    if (fs.existsSync(derivedPath)) {
+    if (await fileExists(derivedPath)) {
       return NextResponse.json({ url: derivedUrl });
     }
 
-    const buffer = fs.readFileSync(targetPath);
+    const buffer = await fs.promises.readFile(targetPath);
     // Measured *after* the same rotation the artwork got: the fractions are
     // relative to the turned frame, so mapping them onto the upright mask would
     // land the rectangle on the wrong axis.
@@ -145,13 +146,13 @@ export async function GET(req: NextRequest) {
     const box = mirrorCropBox(fractions, width, height);
     if (!box) return NextResponse.json({ url: target });
 
-    fs.writeFileSync(
+    await fs.promises.writeFile(
       derivedPath,
       await toLosslessWebp(await applyCropBox(buffer, { ...box, rotate })),
     );
     return NextResponse.json({ url: derivedUrl });
   } catch (error) {
-    gETApiImagesCropMirrorLog.error("", error);
+    getApiImagesCropMirrorLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

@@ -20,7 +20,10 @@ import {
   ConnectTimeoutHttpAgent,
   ConnectTimeoutHttpsAgent,
 } from "./connectTimeout";
-import { resetHostLimiterForTests } from "./hostLimiter";
+import {
+  resetHostLimiterForTests,
+  setHostLimiterEnabledForTests,
+} from "./hostLimiter";
 import { resetCircuitBreakersForTests } from "./circuitBreaker";
 import { setCircuitPersistenceRoot } from "./circuitPersistence";
 import { runWithSyncResumeScope, withSyncStep } from "./syncResume";
@@ -336,6 +339,7 @@ describe("httpGet", () => {
 
   it("paces two calls to the same host through the limiter", async () => {
     vi.useFakeTimers();
+    setHostLimiterEnabledForTests(true);
     try {
       const startedAt: number[] = [];
       mockedGet.mockImplementation(async () => {
@@ -354,6 +358,7 @@ describe("httpGet", () => {
 
       expect(startedAt.map((at) => at - t0)).toEqual([0, 120]);
     } finally {
+      setHostLimiterEnabledForTests(false);
       vi.useRealTimers();
     }
   });

@@ -24,7 +24,7 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-const bGGLog = createLog("BGG");
+const bggLog = createLog("BGG");
 
 // Nœuds statistiques BGG (XML→JSON) : clé dynamique (ratings/ranks/average…)
 // portant valeur et/ou enfants.
@@ -294,7 +294,7 @@ export function createBGGResolver(deps: BggResolverDeps) {
     if (!token) {
       if (!warnedMissingToken) {
         warnedMissingToken = true;
-        bGGLog.warn("BGG_API_TOKEN missing — source disabled.");
+        bggLog.warn("BGG_API_TOKEN missing — source disabled.");
       }
       return null;
     }
@@ -686,7 +686,7 @@ export function createBGGResolver(deps: BggResolverDeps) {
           ? (error as { response?: { status?: number } }).response?.status
           : null;
       if (status === 401) {
-        bGGLog.warn(
+        bggLog.warn(
           "Access denied (401). API temporarily unavailable in current runtime.",
         );
       } else {

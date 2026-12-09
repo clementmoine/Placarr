@@ -24,10 +24,10 @@ import { shelfPrintSearchScope } from "@/lib/collect/shelfPrintSearchScope";
 import { parseIdList as normalizeItemIds } from "@/lib/shared/idList";
 import { createLog } from "@/lib/log";
 
-const aPIItemsBatchDeleteLog = createLog("API Items Batch Delete");
-const aPIItemsBatchLog = createLog("API Items Batch");
-const aPIItemsBatchMoveLog = createLog("API Items Batch Move");
-const aPIItemsBatchRefreshLog = createLog("API Items Batch Refresh");
+const apiItemsBatchDeleteLog = createLog("API Items Batch Delete");
+const apiItemsBatchLog = createLog("API Items Batch");
+const apiItemsBatchMoveLog = createLog("API Items Batch Move");
+const apiItemsBatchRefreshLog = createLog("API Items Batch Refresh");
 
 const VALID_CONDITIONS = new Set<string>(ITEM_CONDITIONS);
 const CREATE_CHUNK_SIZE = 100;
@@ -404,7 +404,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ count: createdItems.length });
   } catch (error) {
-    aPIItemsBatchLog.error("Error:", error);
+    apiItemsBatchLog.error("Error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -563,7 +563,7 @@ export async function PATCH(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    aPIItemsBatchMoveLog.error("Error:", error);
+    apiItemsBatchMoveLog.error("Error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -613,7 +613,7 @@ export async function DELETE(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    aPIItemsBatchDeleteLog.error("Error:", error);
+    apiItemsBatchDeleteLog.error("Error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -656,7 +656,7 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ count: items.length });
   } catch (error) {
-    aPIItemsBatchRefreshLog.error("Error:", error);
+    apiItemsBatchRefreshLog.error("Error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

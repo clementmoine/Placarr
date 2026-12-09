@@ -5,6 +5,7 @@ import {
   hostKeyOf,
   resetHostLimiterForTests,
   runWithRequestPacing,
+  setHostLimiterEnabledForTests,
   waitForHostSlot,
 } from "./hostLimiter";
 
@@ -22,11 +23,13 @@ describe("hostKeyOf", () => {
 describe("waitForHostSlot", () => {
   beforeEach(() => {
     resetHostLimiterForTests();
+    setHostLimiterEnabledForTests(true);
     vi.useFakeTimers();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    setHostLimiterEnabledForTests(false);
     resetHostLimiterForTests();
   });
 

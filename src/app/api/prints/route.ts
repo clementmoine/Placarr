@@ -13,7 +13,7 @@ import { localizePrintMasks } from "@/core/enrich/media/localizePrintMasks";
 import { runWithConcurrency } from "@/lib/async";
 import { createLog } from "@/lib/log";
 
-const gETApiPrintsLog = createLog("GET /api/prints");
+const getApiPrintsLog = createLog("GET /api/prints");
 
 /** Enough to fill a picker grid without turning a typo into a long scroll. */
 const MAX_LIMIT = 48;
@@ -227,7 +227,7 @@ export async function GET(req: NextRequest) {
     if (isAbortError(error)) {
       return NextResponse.json({ supported: true, candidates: [] });
     }
-    gETApiPrintsLog.error("", error);
+    getApiPrintsLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

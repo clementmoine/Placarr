@@ -75,4 +75,28 @@ describe("ensurePokemonDbLayout", () => {
     ).toBeFalsy();
     identity.close();
   });
+
+  it("relit la disposition quand un ancien fichier apparaît après un premier passage", () => {
+    tmp = path.join(
+      os.tmpdir(),
+      `placarr-poke-db-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    );
+    process.env.PLACARR_DATA_DIR = tmp;
+    const pack = path.join(tmp, "pokemon");
+    mkdirSync(pack, { recursive: true });
+
+    // Premier passage : rien à déplacer (mémorisé).
+    ensurePokemonDbLayout();
+    ensurePokemonDbLayout();
+
+    // Puis un ancien prints.sqlite arrive (restauration, autre machine).
+    const prints = path.join(pack, "prints.sqlite");
+    const printsDb = new DatabaseSync(prints);
+    printsDb.exec(`CREATE TABLE prints (print_key TEXT)`);
+    printsDb.close();
+
+    ensurePokemonDbLayout();
+    expect(existsSync(pokemonIdentityDbPath())).toBe(true);
+    expect(existsSync(pokemonLegacyPrintsDbPath())).toBe(false);
+  });
 });

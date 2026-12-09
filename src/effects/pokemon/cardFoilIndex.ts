@@ -40,6 +40,8 @@ const SELECT_COLS = `
 let cachedPath: string | null = null;
 let cachedMtimeMs: number | null = null;
 let cachedDb: DatabaseSync | null = null;
+/** `card_foil` présent dans `cachedDb` (lu une fois par ouverture). */
+let cachedHasTable: boolean | null = null;
 
 export function cardFoilDbPath(): string {
   ensurePokemonDbLayout();
@@ -62,6 +64,7 @@ function openDb(dbPath = cardFoilDbPath()): DatabaseSync | null {
   }
   const db = new DatabaseSync(dbPath, { readOnly: true });
   cachedDb = db;
+  cachedHasTable = null;
   cachedPath = dbPath;
   cachedMtimeMs = mtimeMs;
   return db;
@@ -75,17 +78,21 @@ export function resetCardFoilIndexCache(): void {
     /* ignore */
   }
   cachedDb = null;
+  cachedHasTable = null;
   cachedPath = null;
   cachedMtimeMs = null;
 }
 
 function hasTable(db: DatabaseSync): boolean {
+  if (db === cachedDb && cachedHasTable !== null) return cachedHasTable;
   const row = db
     .prepare(
       `SELECT name FROM sqlite_master WHERE type='table' AND name='card_foil'`,
     )
     .get() as Record<string, unknown> | undefined;
-  return Boolean(row?.name);
+  const present = Boolean(row?.name);
+  if (db === cachedDb) cachedHasTable = present;
+  return present;
 }
 
 function mapRow(row: Record<string, unknown>): CardFoilVariant | null {

@@ -288,8 +288,18 @@ Reste, à décider :
   les tests de cadence le rallument. Reste un plancher : le contrat Pokémon de
   `catalogContract.test.ts` (242 s) reconstruit toute la liste d'identités du
   catalogue Pokémon de l'admin (`tryBuildIdentityCatalogueRows`, ~250 s en
-  solo selon son commentaire) — la même lenteur touche probablement l'admin,
-  piste à creuser à part.
+  solo selon son commentaire), la même lenteur que l'admin.
+- **Liste d'identités Pokémon de l'admin — 60 s → 23 s le 9 décembre.**
+  Profil CPU : `cardFoilDbPath()` appelait `ensurePokemonDbLayout()` à chaque
+  carte, qui ouvrait deux bases SQLite pour vérifier leurs tables (35 s), et
+  `card_foil` était recherchée dans `sqlite_master` à chaque lecture (3 s). La
+  vérification de disposition est mémorisée tant que les fichiers ne bougent
+  pas (dates, présence de l'ancien `prints.sqlite`), la présence de la table
+  l'est par connexion. Sortie identique (même empreinte sur 59 630 cartes).
+  `probeFaceFileDimensionsSync` lisait l'image entière pour en connaître les
+  dimensions : il lit désormais 64 Ko (relecture complète si le SOF d'un JPEG
+  est plus loin). Sans effet mesurable à chaud (fichiers déjà en cache
+  système), il évite de relire des images entières à froid.
 
 ## 4. Bibliothèques
 

@@ -7,7 +7,7 @@
  * Older layouts had Live on `catalog.sqlite` and identity on `prints.sqlite`;
  * {@link ensurePokemonDbLayout} renames once when those leftovers are found.
  */
-import { existsSync, renameSync, unlinkSync } from "node:fs";
+import { existsSync, renameSync, statSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -52,6 +52,35 @@ function tableExists(dbPath: string, table: string): boolean {
   }
 }
 
+function mtimeOrZero(file: string): number {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Ce que la vérification a vu. Tant que rien ne bouge, elle n'est pas refaite :
+ * appelée à chaque lecture de la base foil, elle ouvrait deux bases SQLite par
+ * carte (35 s sur les 62 de la liste d'identités Pokémon de l'admin).
+ */
+let layoutCheckedFor: string | null = null;
+
+function layoutStamp(
+  identity: string,
+  live: string,
+  legacyPrints: string,
+): string {
+  return [
+    identity,
+    live,
+    mtimeOrZero(identity),
+    mtimeOrZero(live),
+    existsSync(legacyPrints),
+  ].join("\0");
+}
+
 /**
  * One-shot layout fix so identity owns `catalog.sqlite` and Live owns
  * `live.sqlite`. Safe to call on every open (no-op when already migrated).
@@ -60,6 +89,7 @@ export function ensurePokemonDbLayout(): void {
   const identity = pokemonIdentityDbPath();
   const live = pokemonLiveDbPath();
   const legacyPrints = pokemonLegacyPrintsDbPath();
+  if (layoutStamp(identity, live, legacyPrints) === layoutCheckedFor) return;
 
   // Live dump still sitting on the identity filename → move aside.
   if (
@@ -100,4 +130,5 @@ export function ensurePokemonDbLayout(): void {
       }
     }
   }
+  layoutCheckedFor = layoutStamp(identity, live, legacyPrints);
 }

@@ -2,7 +2,14 @@
  * Probe on-disk face dump dimensions for ranking (before face.json).
  * Raw file pixels (no margin trim) — same contract as cards-index artW/H.
  */
-import { existsSync, readFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  fstatSync,
+  openSync,
+  readFileSync,
+  readSync,
+} from "node:fs";
 
 import { readFileRawImageDimensions } from "@/core/enrich/media/imageMetrics";
 
@@ -14,20 +21,47 @@ export async function probeFaceFileDimensions(
   return { width: dims.width, height: dims.height };
 }
 
+/** Les dimensions sont dans l'en-tête : 64 Ko suffisent presque toujours. */
+const HEADER_PROBE_BYTES = 64 * 1024;
+
 /**
  * Sync header probe for harvest/resolve paths that must stay synchronous.
  * Supports PNG / GIF / JPEG / WebP — unreadable → null (never invent dims).
+ *
+ * Lit d'abord les 64 premiers Ko (au lieu de l'image entière, appelée pour
+ * chaque face de la liste d'identités de l'admin) ; un JPEG dont le SOF arrive
+ * plus loin, derrière de grosses métadonnées, est relu en entier.
  */
 export function probeFaceFileDimensionsSync(
   absPath: string,
 ): { width: number; height: number } | null {
   if (!existsSync(absPath)) return null;
-  let buf: Buffer;
+  let head: Buffer;
+  let size: number;
   try {
-    buf = readFileSync(absPath);
+    const fd = openSync(absPath, "r");
+    try {
+      size = fstatSync(fd).size;
+      head = Buffer.alloc(Math.min(size, HEADER_PROBE_BYTES));
+      readSync(fd, head, 0, head.length, 0);
+    } finally {
+      closeSync(fd);
+    }
   } catch {
     return null;
   }
+  const fromHead = dimensionsFromBytes(head);
+  if (fromHead || size <= head.length) return fromHead;
+  try {
+    return dimensionsFromBytes(readFileSync(absPath));
+  } catch {
+    return null;
+  }
+}
+
+function dimensionsFromBytes(
+  buf: Buffer,
+): { width: number; height: number } | null {
   if (buf.length < 24) return null;
 
   // PNG

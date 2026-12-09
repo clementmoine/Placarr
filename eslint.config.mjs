@@ -44,6 +44,8 @@ const SUPPORT_RENDERS = [
   "CartridgeFace",
   "Disc3D",
   "DiscFaceArt",
+  "DiscOpticalBack",
+  "FaceFinishLayer",
 ];
 const SUPPORT_RENDER_IMPORTS = [
   {

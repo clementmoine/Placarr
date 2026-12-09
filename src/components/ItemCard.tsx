@@ -276,8 +276,13 @@ function ItemCardInner(props: ItemCardProps) {
         shelf: { type: shelfType, name: props.shelfName },
         coverImage: imageUrl ?? null,
         variantImageUrl: variantView.imageUrl,
+        finish: variantView.finish ?? props.variant ?? null,
+        sealedBag: Boolean(printVariant?.sealedBag),
       }),
     [
+      variantView.finish,
+      props.variant,
+      printVariant?.sealedBag,
       condition,
       props.coverFaceFit,
       props.coverCartridgeKey,

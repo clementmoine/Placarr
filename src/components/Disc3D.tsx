@@ -17,7 +17,8 @@ import { leanFromPointer, type Lean } from "@/core/render/deviceTilt";
 import { cn } from "@/lib/shared/utils";
 
 import { DiscFaceArt } from "./DiscFaceArt";
-import { DiscOpticalBack } from "./DiscOpticalBack";
+import { FaceFinishLayer } from "@/components/FaceFinishLayer";
+import type { FaceFinish } from "@/core/render/objectPresentation/finishes";
 import {
   showsBack,
   turnAfterPush,
@@ -45,6 +46,9 @@ export type Disc3DProps = {
   onOpen?: () => void;
   /** Libellé du clic d'ouverture en mode `hero`. */
   actionLabel?: string;
+  /** Finitions des faces (moteur de finitions, étape 5). */
+  frontFinish?: FaceFinish | null;
+  backFinish?: FaceFinish | null;
 };
 
 function SideTab({
@@ -90,6 +94,8 @@ export function Disc3D({
   mode = "viewer",
   onOpen,
   actionLabel,
+  frontFinish = null,
+  backFinish = null,
 }: Disc3DProps) {
   const hero = mode === "hero";
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -237,6 +243,11 @@ export function Disc3D({
             ) : (
               <DiscFaceArt src={null} alt={alt} />
             )}
+            {frontFinish ? (
+              <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+                <FaceFinishLayer finish={frontFinish} />
+              </div>
+            ) : null}
           </div>
 
           {/* Back — synthetic optical underside */}
@@ -246,7 +257,10 @@ export function Disc3D({
               transform: "rotateY(180deg) translateZ(1px)",
             }}
           >
-            <DiscOpticalBack recipe={recipe} />
+            {/* Le moteur de finitions : dessous optique du support (étape 5). */}
+            <FaceFinishLayer
+              finish={backFinish ?? { kind: "optical", disc: kind }}
+            />
           </div>
         </div>
       </div>

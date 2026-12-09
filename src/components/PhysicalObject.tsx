@@ -167,6 +167,7 @@ function Rest({
         endIsLabel={description.cartridge.endIsLabel}
         onFaceLoad={onCartridgeFaceLoad}
         platformKey={description.cartridge.platformKey}
+        frontFinish={faces.front.finish}
         alt={alt}
         actionLabel={t("items.openCartridge3d")}
         pausePreview={pausePreview}
@@ -179,6 +180,8 @@ function Rest({
         mode="hero"
         frontUrl={failed?.disc ? null : faces.front.url}
         kind={description.opticalKind}
+        frontFinish={faces.front.finish}
+        backFinish={faces.back?.finish}
         alt={alt}
         flipLabel={t("items.flipCard")}
         actionLabel={t("items.openDisc3d")}
@@ -198,6 +201,7 @@ function Rest({
         alt={alt}
         actionLabel={t("items.openBook3d")}
         turnLimits={describedTurnLimits(description)}
+        frontFinish={faces.front.finish}
         onOpen={onOpen}
         onError={() => onFailed?.("book")}
         className="max-h-[340px] md:max-h-[400px]"
@@ -213,6 +217,7 @@ function Rest({
         alt={alt}
         actionLabel={t("items.openCase3d")}
         turnLimits={describedTurnLimits(description)}
+        frontFinish={faces.front.finish}
         onOpen={onOpen}
         onError={() => onFailed?.("box")}
         className="max-h-[340px] md:max-h-[400px]"
@@ -272,6 +277,7 @@ function Zoom({
         endUrl={faces.end?.url ?? null}
         endIsLabel={description.cartridge.endIsLabel}
         platformKey={description.cartridge.platformKey}
+        frontFinish={faces.front.finish}
         alt={alt}
         actionLabel={t("items.inspectCartridge")}
         faceLabel={t("items.cardFace")}
@@ -289,6 +295,8 @@ function Zoom({
           mode="viewer"
           frontUrl={failed?.disc ? null : faces.front.url}
           kind={description.opticalKind}
+          frontFinish={faces.front.finish}
+          backFinish={faces.back?.finish}
           alt={alt}
           flipLabel={t("items.flipCard")}
           faceTabLabel={t("items.cardFace")}
@@ -314,6 +322,7 @@ function Zoom({
           backTabLabel={t("items.cardBack")}
           openTabLabel={t("items.bookOpen")}
           turnLimits={describedTurnLimits(description)}
+          frontFinish={faces.front.finish}
           className="h-full"
         />
       </div>
@@ -338,6 +347,7 @@ function Zoom({
           alt={alt}
           actionLabel={t("items.flipCard")}
           turnLimits={describedTurnLimits(description)}
+          frontFinish={faces.front.finish}
           faceTabLabel={t("items.cardFace")}
           backTabLabel={t("items.cardBack")}
           className="h-full"

@@ -29,6 +29,8 @@ import {
   usePhysicalStageSize,
 } from "./PhysicalObjectStage";
 import { cn } from "@/lib/shared/utils";
+import { FaceFinishLayer } from "@/components/FaceFinishLayer";
+import type { FaceFinish } from "@/core/render/objectPresentation/finishes";
 import { subscribeFoilFrame } from "@/core/render/foil";
 import {
   IDLE_RESUME_MS,
@@ -69,6 +71,8 @@ export type Book3DProps = {
   onError?: () => void;
   /** Faces manquantes : rotation contrainte (E6). */
   turnLimits?: TurnLimits;
+  /** Finition de la couverture (brillant maison…), étape 5. */
+  frontFinish?: FaceFinish | null;
 };
 
 /**
@@ -93,6 +97,7 @@ export function Book3D({
   className,
   onError,
   turnLimits = null,
+  frontFinish = null,
 }: Book3DProps) {
   const { front, back, spine } = caseFaceSources({
     front: frontUrl,
@@ -458,6 +463,7 @@ export function Book3D({
               onLoad={(e) => measureFront(e.currentTarget)}
               onError={() => onError?.()}
             />
+            <FaceFinishLayer finish={frontFinish} />
             {/* Mors : le sillon où le plat se plie, près du dos. */}
             <div
               className="absolute inset-y-0"

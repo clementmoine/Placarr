@@ -166,15 +166,19 @@ describe("écarts de l'étape 0, tels que tranchés le 9 décembre", () => {
 });
 
 describe("branches que la collection n'atteint pas", () => {
-  const box = witness("Arc the Lad");
-  const describeBox = (extra: { foilMasked?: boolean } = {}) =>
+  /** Un boîtier : face et dos connus (dos posé par l'utilisateur). */
+  const describeBox = (extra: { foilMasked?: boolean; finish?: string } = {}) =>
     describeObject({
-      item: box.detailRow as never,
-      shelf: box.shelf,
-      coverImage: box.expected.fiche.front,
+      item: { condition: "used", backImageUrl: "/uploads/dos.webp" },
+      shelf: { type: "games", name: "PlayStation" },
+      coverImage: "/uploads/face.webp",
       preferredRegion: "fr",
       ...extra,
     });
+
+  it("le boîtier témoin de ces branches est bien un boîtier", () => {
+    expect(describeBox().support).toBe("case");
+  });
 
   it("un masque foil ramène tout objet à la carte à plat", () => {
     expect(describeBox({ foilMasked: true }).support).toBe("flat");
@@ -210,5 +214,47 @@ describe("branches que la collection n'atteint pas", () => {
       front: "/prints/tirage/face.webp",
     });
     expect(shownOnFiche(description).front).toBe("/prints/tirage/face.webp");
+  });
+});
+
+describe("finitions et emballage dans la description (étape 5)", () => {
+  it("disque : dessous optique ; carte brillante : foil sur la face avant", () => {
+    const disc = describeObject({
+      item: { condition: "loose", coverIsDisc: true },
+      shelf: { type: "movies", name: "Films" },
+      coverImage: "/uploads/disque.webp",
+    });
+    expect(disc.faces.back?.finish).toMatchObject({ kind: "optical" });
+    const card = describeObject({
+      item: { condition: "used" },
+      shelf: { type: "tcg", name: "Cartes" },
+      coverImage: "/cartes/face.webp",
+      finish: "Holo",
+    });
+    expect(card.faces.front.finish).toEqual({ kind: "foil", finish: "Holo" });
+    expect(card.wrapping).toBeNull();
+  });
+
+  it("boîtier d'une édition brillante : brillant maison sur la face avant", () => {
+    const description = describeObject({
+      item: { condition: "used", backImageUrl: "/uploads/dos.webp" },
+      shelf: { type: "games", name: "PlayStation" },
+      coverImage: "/uploads/face.webp",
+      finish: "Holographique",
+    });
+    expect(description.support).toBe("case");
+    expect(description.faces.front.finish).toEqual({ kind: "house" });
+    expect(description.faces.back?.finish).toBeNull();
+  });
+
+  it("un tirage scellé s'enveloppe dans son sachet", () => {
+    const description = describeObject({
+      item: { condition: "new" },
+      shelf: { type: "tcg", name: "Cartes" },
+      coverImage: "/cartes/face.webp",
+      finish: "sealed",
+    });
+    expect(description.wrapping).toBe("sealed-bag");
+    expect(description.faces.front.finish).toBeNull();
   });
 });

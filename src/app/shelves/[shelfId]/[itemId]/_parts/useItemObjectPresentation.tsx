@@ -73,8 +73,12 @@ export function useItemObjectPresentation({
         preferredRegion: preferredCoverRegion,
         foilMasked,
         cartridgeFaceFingerprint,
+        finish: variantView.finish ?? item?.variant ?? null,
+        sealedBag: Boolean(printVariant?.sealedBag),
       }),
     [
+      variantView.finish,
+      printVariant?.sealedBag,
       item,
       shelf,
       coverImage,

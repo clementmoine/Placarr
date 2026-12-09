@@ -25,6 +25,8 @@ import {
   usePhysicalStageSize,
 } from "./PhysicalObjectStage";
 import { cn } from "@/lib/shared/utils";
+import { FaceFinishLayer } from "@/components/FaceFinishLayer";
+import type { FaceFinish } from "@/core/render/objectPresentation/finishes";
 import { subscribeFoilFrame } from "@/core/render/foil";
 import {
   IDLE_RESUME_MS,
@@ -213,6 +215,8 @@ export type CaseBox3DProps = {
   onError?: () => void;
   /** Faces manquantes : rotation contrainte (E6). */
   turnLimits?: TurnLimits;
+  /** Finition de la face avant (brillant maison…), étape 5. */
+  frontFinish?: FaceFinish | null;
 };
 
 /**
@@ -245,6 +249,7 @@ export function CaseBox3D({
   className,
   onError,
   turnLimits = null,
+  frontFinish = null,
 }: CaseBox3DProps) {
   const { front, back, spine } = caseFaceSources({
     front: frontUrl,
@@ -702,6 +707,7 @@ export function CaseBox3D({
               onLoad={(e) => measureFront(e.currentTarget)}
               onError={() => onError?.()}
             />
+            <FaceFinishLayer finish={frontFinish} />
           </div>
         </div>
         <div

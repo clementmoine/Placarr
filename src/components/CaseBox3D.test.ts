@@ -204,3 +204,22 @@ describe("swayAmplitudeStep", () => {
     expect(next).toBeGreaterThan(0.9);
   });
 });
+
+describe("finitions des faces (étape 5)", () => {
+  it("le brillant maison se pose sur la face avant d'un boîtier comme d'un livre", () => {
+    for (const Component of [CaseBox3D, Book3D]) {
+      const plain = renderToStaticMarkup(
+        createElement(Component, { front: "/front.webp", back: "/back.webp" }),
+      );
+      const shiny = renderToStaticMarkup(
+        createElement(Component, {
+          front: "/front.webp",
+          back: "/back.webp",
+          frontFinish: { kind: "house" },
+        }),
+      );
+      expect(plain).not.toContain("holo-flare-shimmer");
+      expect(shiny).toContain("holo-flare-shimmer");
+    }
+  });
+});

@@ -1,8 +1,8 @@
 # Moteur de présentation des objets : un seul objet, tous les types, tous les écrans
 
 - **Date** : 2026-12-09
-- **Statut** : plan accepté (ADR-048), en cours — étapes 0 à 4 faites, étape 5
-  à suivre
+- **Statut** : plan accepté (ADR-048), en cours — étapes 0 à 5 faites, étape 6
+  à suivre (voir « En attente du propriétaire »)
 - **Décision d'architecture** : ADR-048 (complète ADR-033 ; respecte ADR-005 et
   ADR-035)
 - **Remplace** : la ligne « Ordre proposé » de
@@ -396,3 +396,50 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   (pas de WebGL à ordonnancer) ; un rendu WebGL pour eux passera par le même
   pool. Préférence de l'utilisateur (forcer le léger) : à brancher sur
   `chooseRender` quand le réglage existera.
+
+## 12. Étape 5 faite (10 décembre) : finitions et emballage
+
+- **Description** : chaque face porte sa finition (`faces.*.finish`) et
+  l'objet son emballage (`wrapping`), décidés par
+  `core/render/objectPresentation/finishes.ts` (`faceFinish`,
+  `objectWrapping`) à partir de la finition déclarée (tirage de carte,
+  `variant` de l'objet) :
+  - `foil` : face à plat d'une carte brillante, rendue par le moteur foil
+    (recettes CSS / matériaux WebGL des packs, ADR-005 ; repli maison
+    `flare` dans le pack) ;
+  - `optical` : dessous de tout disque ;
+  - `house` : brillant maison sur la face avant de tout autre support
+    (boîtier, livre, cartouche, disque) déclaré brillant ;
+  - `sealed-bag` : le sachet est une enveloppe, jamais une finition.
+- **Moteur** : `FaceFinishLayer` dessine le dessous optique et le brillant
+  maison (reflet `.holo-flare-shimmer` mené par l'horloge commune) ; le
+  disque, le boîtier, le livre et la cartouche (rendu CSS) le posent sur
+  leurs faces. Le foil des cartes garde son moteur (`CardFace`), alimenté
+  par la même finition. Règle de lint : `DiscOpticalBack` et
+  `FaceFinishLayer` réservés au moteur.
+- **Effet visible aujourd'hui** : aucun — aucun objet hors cartes n'a de
+  finition déclarée (relevé en lecture seule : 0 `variant` hors étagères de
+  cartes). Le brillant maison est une capacité, vérifiée par test de rendu.
+- **Reste** :
+  - le sachet scellé reste dessiné par `CardFace` (cartes seulement) ;
+    l'envelopper autour de tout support demande un objet scellé hors
+    cartes pour le vérifier ;
+  - le modèle WebGL de la cartouche ne reçoit pas encore le brillant maison
+    (seule sa version CSS) ;
+  - aucune saisie de finition pour un objet hors cartes dans la fenêtre
+    d'édition : à décider avec l'étape 6 (voir « En attente du
+    propriétaire »).
+
+## En attente du propriétaire
+
+- **Étape 6 — faces dans l'édition** : la tranche haute du livre et la
+  migration du stockage par face (colonnes `backImageUrl`, `spineImageUrl`,
+  `cartTopImageUrl` → une table ou un JSON par face) demandent une migration
+  Prisma de la base live et une vérification par écriture (objet de test ou
+  base de test à convenir, § 6). Rien n'est appliqué sans ton accord ; la
+  partie sans migration (onglets d'édition générés depuis les faces du
+  registre) peut se faire avant.
+- **E7 (confirmé)** : persister l'empreinte de la face de cartouche
+  (ADR-042) touche aussi au stockage : même décision que l'étape 6.
+- **Finition hors cartes** : faut-il une saisie « édition brillante »
+  (steelbook, couverture holographique…) pour les jeux, films, livres ?

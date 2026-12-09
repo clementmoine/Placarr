@@ -32,6 +32,12 @@ import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platformLi
 import type { DetailFact } from "@/core/enrich/facts/playerFacts";
 import type { LocaleRegion } from "@/core/locale/preference";
 import {
+  faceFinish,
+  objectWrapping,
+  type FaceFinish,
+  type ObjectWrapping,
+} from "@/core/render/objectPresentation/finishes";
+import {
   SUPPORTS,
   type FaceFallback,
   type FaceKind,
@@ -66,9 +72,18 @@ export type ObjectInput = {
   preferredRegion?: LocaleRegion | null;
   /** Empreinte lue sur la face affichée (appariement de la tranche haute). */
   cartridgeFaceFingerprint?: CartridgeFaceFingerprint | null;
+  /** Finition déclarée (tirage de carte, édition brillante…) : finitions et emballage. */
+  finish?: string | null;
+  /** Le tirage se présente dans son sachet scellé (catalogue). */
+  sealedBag?: boolean | null;
 };
 
-export type ObjectFace = { url: string | null; fallback: FaceFallback };
+export type ObjectFace = {
+  url: string | null;
+  fallback: FaceFallback;
+  /** Couche posée sur la face par le moteur de finitions (étape 5). */
+  finish: FaceFinish | null;
+};
 
 export type ObjectDescription = {
   support: SupportKind;
@@ -87,6 +102,8 @@ export type ObjectDescription = {
     endIsLabel: boolean;
   };
   opticalKind: OpticalDiscKind;
+  /** Enveloppe autour de l'objet (sachet scellé), pas une finition. */
+  wrapping: ObjectWrapping;
 };
 
 type FaceUrls = Partial<Record<FaceKind, string | null>>;
@@ -94,12 +111,17 @@ type FaceUrls = Partial<Record<FaceKind, string | null>>;
 function faces(
   support: SupportKind,
   urls: FaceUrls,
+  finishOf: (face: FaceKind) => FaceFinish | null,
 ): ObjectDescription["faces"] {
   const declared = SUPPORTS[support].faces;
   return Object.fromEntries(
     Object.entries(declared).map(([face, fallback]) => [
       face,
-      { url: urls[face as FaceKind] ?? null, fallback },
+      {
+        url: urls[face as FaceKind] ?? null,
+        fallback,
+        finish: finishOf(face as FaceKind),
+      },
     ]),
   ) as ObjectDescription["faces"];
 }
@@ -135,13 +157,25 @@ export function describeObject(input: ObjectInput): ObjectDescription {
       shelfType,
     }),
   };
+  const wrapping = objectWrapping({
+    finish: input.finish,
+    sealedBag: input.sealedBag,
+  });
   const described = (
     support: SupportKind,
     urls: FaceUrls,
   ): ObjectDescription => ({
     support,
-    faces: faces(support, urls),
+    faces: faces(support, urls, (face) =>
+      faceFinish({
+        support,
+        face,
+        finish: input.finish,
+        opticalKind: common.opticalKind,
+      }),
+    ),
     ...common,
+    wrapping,
   });
 
   if (!foilMasked) {

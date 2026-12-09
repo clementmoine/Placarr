@@ -21,6 +21,8 @@ import { createCartridgeRenderer } from "@/core/render/cartridgeWebGL";
 import { cartridgeShape } from "@/core/render/cartridgeGeometry";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { CartridgeLabel } from "./CartridgeFace";
+import { FaceFinishLayer } from "@/components/FaceFinishLayer";
+import type { FaceFinish } from "@/core/render/objectPresentation/finishes";
 import { unavailableVisualImageUrl } from "@/core/render/unavailableVisual";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { RemoteImage } from "./RemoteImage";
@@ -44,6 +46,7 @@ export function Cartridge3D({
   backLabel,
   topLabel,
   pausePreview = false,
+  frontFinish = null,
 }: {
   frontUrl?: string | null;
   /** `label` : étiquette seule, posée sur tout l'autocollant (`cartridgeFaceFit`). */
@@ -62,6 +65,8 @@ export function Cartridge3D({
   /** Onglet « Dessus » de la vue agrandie (présent avec une tranche). */
   topLabel?: string;
   pausePreview?: boolean;
+  /** Finition de l'étiquette (brillant maison…), étape 5. */
+  frontFinish?: FaceFinish | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frame = useRef<HTMLButtonElement>(null);
@@ -324,6 +329,7 @@ export function Cartridge3D({
               />
             </>
           )}
+          <FaceFinishLayer finish={frontFinish} />
         </span>
         {showEnd && endUrl ? (
           // Source de la texture du dessus (WebGL) ; jamais affichée telle quelle.

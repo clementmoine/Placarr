@@ -25,6 +25,8 @@ const eslintConfig = [
       "scratch/",
       // Worktrees des sessions Claude : d'autres branches, lintées chez elles.
       ".claude/worktrees/",
+      // Runtime local d'un outil d'agent tiers (auto-gitignoré) — pas du source.
+      ".github/modernize/",
       // Dumps / audit locaux (gitignorés) — pas du source produit.
       "data/",
       ".tmp-foil-audit/",

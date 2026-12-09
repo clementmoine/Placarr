@@ -52,7 +52,7 @@ export function PackStorytellingPanel({
     },
   });
 
-  const stories = data?.stories ?? [];
+  const stories = useMemo(() => data?.stories ?? [], [data]);
   const editorialCount = useMemo(
     () => stories.filter((s) => s.status === "editorial").length,
     [stories],

@@ -13,3 +13,5 @@ src/providers/dragonball/shared/dbscards/fixtures/
 *.html
 # Ledgers et sources curated : écrits par JSON.stringify, gardent leur forme.
 **/curated/**/*.json
+# Runtime local d'un outil d'agent tiers (auto-gitignoré) — pas du source.
+.github/modernize/

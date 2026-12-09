@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { keepCasePlasticRecipe, usesKeepCaseShell } from "./keepCasePlastic";
+import {
+  caseShellDepthRatio,
+  keepCasePlasticRecipe,
+  mediaCaseShell,
+  usesKeepCaseShell,
+} from "./keepCasePlastic";
 
 describe("keepCasePlasticRecipe", () => {
   it("gives PS2 a blue shell and Switch 2 a red shell", () => {
@@ -37,5 +42,27 @@ describe("keepCasePlasticRecipe", () => {
     expect(usesKeepCaseShell("n64")).toBe(false);
     expect(usesKeepCaseShell("gb")).toBe(false);
     expect(usesKeepCaseShell(null)).toBe(false);
+  });
+});
+
+describe("coque des boîtiers de films et d'albums, selon le format", () => {
+  it("lit le format déclaré : DVD, Blu-ray, CD ; rien d'autre", () => {
+    expect(mediaCaseShell("DVD")).toBe("dvd");
+    expect(mediaCaseShell("Blu-ray 4K")).toBe("bluray");
+    expect(mediaCaseShell("CD")).toBe("audio-cd");
+    expect(mediaCaseShell("Vinyles")).toBeNull();
+    expect(mediaCaseShell(null)).toBeNull();
+  });
+
+  it("chaque format a sa coque plastique et son épaisseur", () => {
+    for (const shell of ["dvd", "bluray", "audio-cd"]) {
+      expect(usesKeepCaseShell(shell)).toBe(true);
+      expect(caseShellDepthRatio(shell)).toBeGreaterThan(0.05);
+      expect(caseShellDepthRatio(shell)).toBeLessThan(0.1);
+    }
+    expect(keepCasePlasticRecipe("bluray").base).not.toEqual(
+      keepCasePlasticRecipe("dvd").base,
+    );
+    expect(caseShellDepthRatio("ps2")).toBeNull();
   });
 });

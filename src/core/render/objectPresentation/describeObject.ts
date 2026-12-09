@@ -29,6 +29,7 @@ import {
   type OpticalDiscKind,
 } from "@/core/enrich/media/opticalDisc";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platformList";
+import { mediaCaseShell } from "@/core/enrich/media/keepCasePlastic";
 import type { DetailFact } from "@/core/enrich/facts/playerFacts";
 import type { LocaleRegion } from "@/core/locale/preference";
 import {
@@ -102,6 +103,11 @@ export type ObjectDescription = {
     endIsLabel: boolean;
   };
   opticalKind: OpticalDiscKind;
+  /**
+   * Coque du boîtier : la plateforme d'un jeu, le format d'un film ou d'un
+   * album (DVD, Blu-ray, CD) ; `null` = boîte en carton.
+   */
+  caseShell: string | null;
   /** Enveloppe autour de l'objet (sachet scellé), pas une finition. */
   wrapping: ObjectWrapping;
 };
@@ -138,6 +144,17 @@ export function describeObject(input: ObjectInput): ObjectDescription {
     null;
   const flat = input.variantImageUrl ?? coverImage ?? null;
   const facts = parseMetadataFactsJson<DetailFact>(item?.metadata?.facts);
+  // Film ou album : le format que nomme l'étagère (ce que l'utilisateur
+  // possède, comme la plateforme d'un jeu), sinon celui d'une source — une
+  // source peut décrire une autre édition (LaserDisc sur une étagère DVD).
+  const factFormat =
+    facts.find((fact) => fact.kind === "media-format")?.value ?? null;
+  const shelfFormat =
+    (shelfType === "movies" || shelfType === "musics") &&
+    mediaCaseShell(shelf?.name)
+      ? (shelf?.name ?? null)
+      : null;
+  const declaredFormat = shelfFormat ?? factFormat;
   const common = {
     flat,
     platformKey,
@@ -152,10 +169,11 @@ export function describeObject(input: ObjectInput): ObjectDescription {
     },
     opticalKind: resolveOpticalDiscKind({
       platformKey,
-      mediaFormatFact:
-        facts.find((fact) => fact.kind === "media-format")?.value ?? null,
+      mediaFormatFact: declaredFormat,
       shelfType,
     }),
+    caseShell:
+      shelfType === "games" ? platformKey : mediaCaseShell(declaredFormat),
   };
   const wrapping = objectWrapping({
     finish: input.finish,

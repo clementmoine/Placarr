@@ -213,7 +213,7 @@ function Rest({
         front={faces.front.url}
         back={faces.back.url}
         spine={faces.spine?.url ?? null}
-        platformKey={description.platformKey}
+        platformKey={description.caseShell}
         alt={alt}
         actionLabel={t("items.openCase3d")}
         turnLimits={describedTurnLimits(description)}
@@ -343,7 +343,7 @@ function Zoom({
           front={faces.front.url}
           back={faces.back.url}
           spine={faces.spine?.url ?? null}
-          platformKey={description.platformKey}
+          platformKey={description.caseShell}
           alt={alt}
           actionLabel={t("items.flipCard")}
           turnLimits={describedTurnLimits(description)}

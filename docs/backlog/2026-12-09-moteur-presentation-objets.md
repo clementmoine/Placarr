@@ -2,7 +2,8 @@
 
 - **Date** : 2026-12-09
 - **Statut** : plan accepté (ADR-048), en cours — étapes 0 à 5 faites, étape 6
-  faite sans migration (reste en attente du propriétaire), étape 7 à suivre
+  faite sans migration, étape 7 commencée (boîtiers de films et
+  d'albums) ; le reste attend le propriétaire (dernière section)
 - **Décision d'architecture** : ADR-048 (complète ADR-033 ; respecte ADR-005 et
   ADR-035)
 - **Remplace** : la ligne « Ordre proposé » de
@@ -444,6 +445,21 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   toujours Dos et Tranche (avant : seulement si une source en avait),
   vérifié dans le navigateur sans enregistrer (Super Picsou Géant 1).
 
+## 14. Étape 7, premier support (10 décembre) : boîtiers DVD, Blu-ray, CD
+
+- **Coque selon le format** : `mediaCaseShell` (`keepCasePlastic.ts`) lit le
+  format — nommé par l'étagère (ce que l'utilisateur possède), sinon donné
+  par une source — et donne la coque : DVD noire, Blu-ray bleue, boîtier
+  cristal de CD, avec l'épaisseur du commerce quand la tranche n'est pas
+  scannée (`caseShellDepthRatio`). Un autre format (vinyle, VHS, steelbook)
+  n'a pas de coque devinée. La description porte `caseShell` (plateforme
+  d'un jeu, format d'un film ou d'un album), que le boîtier lit.
+- **Effet** : les 5 DVD et 2 CD montrés en boîtier passent de la boîte en
+  carton des jeux rétro à leur coque plastique (vérifié : Aladdin, DVD).
+  Akira (Blu-ray 4K) reste en carton : sa source le décrit en steelbook.
+  Le format de l'étagère l'emporte sur une source qui décrit une autre
+  édition (Aladdin : LaserDisc chez LDDb, étagère DVD).
+
 ## En attente du propriétaire
 
 - **Étape 6, reste — tranche haute et stockage par face** : la tranche haute
@@ -458,3 +474,14 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   (ADR-042) touche aussi au stockage : même décision que l'étape 6.
 - **Finition hors cartes** : faut-il une saisie « édition brillante »
   (steelbook, couverture holographique…) pour les jeux, films, livres ?
+- **Étape 7, reste — nouveaux supports** : chacun demande un choix de rendu
+  avant d'être déclaré :
+  - boîte de jeu de société (69 objets aujourd'hui à plat, sans dos ni
+    flancs connus) : boîte profonde aux flancs dessinés et rotation
+    contrainte (E6), ou rester à plat tant qu'aucune source n'a le dos ?
+  - console nue (matériel loose) : photo « system only » détourée, modèle
+    dessiné, ou modèles 3D comme les cartouches ?
+  - livre sans jaquette (manga loose) : quel rendu (couverture nue unie,
+    photo) ?
+  - onglet **Rendus** par catalogue de jeux vidéo dans l'admin (tâche
+    nouvelle décidée avec E1 + E4) : à cadrer (contenu, place dans l'admin).

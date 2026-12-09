@@ -258,3 +258,49 @@ describe("finitions et emballage dans la description (étape 5)", () => {
     expect(description.faces.front.finish).toBeNull();
   });
 });
+
+describe("coque du boîtier (étape 7)", () => {
+  const caseOf = (type: string, name: string) =>
+    describeObject({
+      item: { condition: "used", backImageUrl: "/uploads/dos.webp" },
+      shelf: { type, name },
+      coverImage: "/uploads/face.webp",
+    });
+
+  it("film ou album : la coque de son format, lu sur l'étagère faute de fait", () => {
+    expect(caseOf("movies", "Blu-ray 4K").caseShell).toBe("bluray");
+    expect(caseOf("movies", "DVD").caseShell).toBe("dvd");
+    expect(caseOf("musics", "CD").caseShell).toBe("audio-cd");
+    expect(caseOf("musics", "Vinyles").caseShell).toBeNull();
+  });
+
+  it("le format nommé par l'étagère passe avant celui d'une source", () => {
+    const description = describeObject({
+      item: {
+        condition: "used",
+        backImageUrl: "/uploads/dos.webp",
+        metadata: {
+          facts: [
+            { kind: "media-format", label: "Support", value: "LaserDisc" },
+          ],
+        },
+      },
+      shelf: { type: "movies", name: "DVD" },
+      coverImage: "/uploads/face.webp",
+    });
+    expect(description.caseShell).toBe("dvd");
+  });
+
+  it("jeu : la coque de sa plateforme", () => {
+    const description = describeObject({
+      item: {
+        condition: "used",
+        backImageUrl: "/uploads/dos.webp",
+        metadata: { platformKey: "ps2" },
+      },
+      shelf: { type: "games", name: "PlayStation 2" },
+      coverImage: "/uploads/face.webp",
+    });
+    expect(description.caseShell).toBe("ps2");
+  });
+});

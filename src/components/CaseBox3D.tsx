@@ -12,6 +12,7 @@ import {
 import {
   keepCasePlasticRecipe,
   usesKeepCaseShell,
+  caseShellDepthRatio,
 } from "@/core/enrich/media/keepCasePlastic";
 import {
   SideTab,
@@ -173,8 +174,11 @@ export function caseDepthRatio(input: {
   hasSpine: boolean;
   keepCase: boolean;
   measured: number;
+  /** Épaisseur connue de la coque (DVD, Blu-ray, CD), sans scan de tranche. */
+  shellDepth?: number | null;
 }): number {
   if (input.hasSpine) return input.measured;
+  if (input.shellDepth) return input.shellDepth;
   return input.keepCase ? DEFAULT_SPINE_RATIO : SPINELESS_DEPTH_RATIO;
 }
 
@@ -308,6 +312,7 @@ export function CaseBox3D({
     caseDepthRatio({
       hasSpine: Boolean(spine),
       keepCase,
+      shellDepth: caseShellDepthRatio(platformKey),
       measured: spineRatio,
     }),
     spine ? spineLandscape : false,

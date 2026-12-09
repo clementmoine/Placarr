@@ -6,6 +6,12 @@
  * CaseBox3D's spine-wrap mode instead (`usesKeepCaseShell`).
  */
 
+import {
+  isBluRayFormatLabel,
+  isCdRomFormatLabel,
+  isDvdFormatLabel,
+} from "@/core/enrich/media/opticalDisc";
+
 export type KeepCasePlasticRecipe = {
   /** Mid-tone CSS color for the polycarbonate shell. */
   base: string;
@@ -103,6 +109,19 @@ const RECIPES: Record<string, KeepCasePlasticRecipe> = {
     shade: "oklch(0.78 0.012 250)",
   },
 
+  // Films et albums (clé = format du support, `mediaCaseShell`)
+  dvd: {
+    base: "oklch(0.17 0.005 260)",
+    highlight: "oklch(0.27 0.008 260)",
+    shade: "oklch(0.1 0.004 260)",
+  },
+  bluray: {
+    base: "oklch(0.45 0.13 250)",
+    highlight: "oklch(0.58 0.14 250)",
+    shade: "oklch(0.3 0.11 250)",
+  },
+  "audio-cd": CLEAR_TRANSLUCENT,
+
   // Sega
   dreamcast: {
     base: "oklch(0.72 0.06 70)",
@@ -135,4 +154,36 @@ export function keepCasePlasticRecipe(
 export function usesKeepCaseShell(platformKey?: string | null): boolean {
   const key = (platformKey || "").toLowerCase().trim();
   return Boolean(key && Object.prototype.hasOwnProperty.call(RECIPES, key));
+}
+
+/** Coque d'un boîtier de film ou d'album, lue sur un format déclaré. */
+export type MediaCaseShell = "dvd" | "bluray" | "audio-cd";
+
+/**
+ * Le format déclaré (fait `media-format`, sinon nom de l'étagère) donne la
+ * coque : boîtier DVD noir, Blu-ray bleu, boîtier cristal de CD. Un autre
+ * format (vinyle, VHS…) n'en reçoit pas : pas de coque devinée.
+ */
+export function mediaCaseShell(format?: string | null): MediaCaseShell | null {
+  if (isBluRayFormatLabel(format)) return "bluray";
+  if (isDvdFormatLabel(format)) return "dvd";
+  if (isCdRomFormatLabel(format)) return "audio-cd";
+  return null;
+}
+
+/** Épaisseur rapportée à la hauteur, sans scan de la tranche (mesures du commerce). */
+const MEDIA_CASE_DEPTH: Record<MediaCaseShell, number> = {
+  // 14 mm pour 190 mm
+  dvd: 0.074,
+  // 11 mm pour 171 mm
+  bluray: 0.064,
+  // 10 mm pour 142 mm (boîtier cristal standard)
+  "audio-cd": 0.07,
+};
+
+export function caseShellDepthRatio(shell?: string | null): number | null {
+  const key = (shell || "").toLowerCase().trim();
+  return Object.prototype.hasOwnProperty.call(MEDIA_CASE_DEPTH, key)
+    ? MEDIA_CASE_DEPTH[key as MediaCaseShell]
+    : null;
 }

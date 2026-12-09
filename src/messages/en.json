@@ -544,6 +544,8 @@
       "currentAssociation": "Current association",
       "noAssociation": "No metadata association yet. Search below.",
       "back": "Back",
+      "top": "Top",
+      "topHint": "Add an image cropped to the label on the top edge of the cartridge.",
       "spine": "Spine",
       "backHint": "The 3D case back. Automatic = the best “Back” image from sources.",
       "spineHint": "The 3D case spine. Automatic = the best “Spine” image from sources.",

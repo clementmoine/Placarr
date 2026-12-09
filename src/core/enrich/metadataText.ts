@@ -15,7 +15,7 @@ const ENTITY_RE = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i;
 
 function decodeText<T extends string | null | undefined>(value: T): T {
   return typeof value === "string" && ENTITY_RE.test(value)
-    ? (decodeHtmlEntities(value) as T)
+    ? (decodeHtmlEntities(value, "strict") as T)
     : value;
 }
 
@@ -65,6 +65,7 @@ function hasEncodedText(result: MetadataResult): boolean {
     ...(result.regionalTitles ?? []).map((entry) => entry.text),
     ...(result.authors ?? []).map((entry) => entry.name),
     ...(result.publishers ?? []).map((entry) => entry.name),
+    ...(result.attachments ?? []).map((attachment) => attachment.title),
     ...(result.facts ?? []).flatMap((fact) => [fact.label, fact.value]),
     ...(result.observations ?? []).flatMap((observation) =>
       observation.kind === "fact"
@@ -94,6 +95,10 @@ export function decodeMetadataResultEntities(
     }),
     authors: decodeNamed(result.authors),
     publishers: decodeNamed(result.publishers),
+    attachments: result.attachments?.map((attachment) => {
+      const title = decodeText(attachment.title);
+      return title === attachment.title ? attachment : { ...attachment, title };
+    }),
     facts: result.facts?.map((fact) => {
       const label = decodeText(fact.label);
       const value = decodeText(fact.value);

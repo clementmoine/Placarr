@@ -24,6 +24,7 @@ export type MediaPickerTileProps = {
   /** Forme de la tuile : classe Tailwind (`aspect-[1.7/1]`) ou style. */
   aspectClassName?: string;
   aspectStyle?: CSSProperties;
+  captionBelow?: boolean;
   fit?: "contain" | "cover";
   backgroundClassName?: string;
   onSelect: () => void;
@@ -49,6 +50,7 @@ export function MediaPickerTile(props: MediaPickerTileProps) {
     isAppChoice,
     aspectClassName,
     aspectStyle,
+    captionBelow = false,
     fit = "contain",
     backgroundClassName = "bg-white",
     onSelect,
@@ -74,81 +76,99 @@ export function MediaPickerTile(props: MediaPickerTileProps) {
       className={cn(
         "group relative overflow-hidden rounded-xl border-2 text-left transition-all duration-200 outline-none flex flex-col items-center justify-center cursor-pointer",
         backgroundClassName,
-        aspectClassName,
+        !captionBelow && aspectClassName,
         isAppChoice && "border-dashed border-zinc-400 dark:border-zinc-500",
         selected
           ? "border-amber-600 dark:border-amber-500 shadow-md ring-2 ring-amber-600/30"
           : "border-border/60 hover:border-border hover:shadow-sm",
       )}
-      style={aspectStyle}
+      style={captionBelow ? undefined : aspectStyle}
     >
-      <RemoteImage
-        src={displaySrc}
-        alt={label}
-        sizes="180px"
+      <div
         className={cn(
-          "w-full h-full transition-transform duration-300 group-hover:scale-105",
-          fit === "cover" ? "object-cover" : "object-contain",
+          captionBelow ? "relative w-full" : "absolute inset-0",
+          captionBelow && aspectClassName,
         )}
-      />
-
-      {onZoom ? (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onZoom();
-          }}
-          className={cn(OVERLAY_BUTTON, "bottom-2 hover:bg-black/85")}
-        >
-          <Maximize2 className="size-3.5" />
-        </button>
-      ) : null}
-
-      {onCrop ? (
-        <button
-          type="button"
-          title={cropTitle}
-          onClick={(event) => {
-            event.stopPropagation();
-            onCrop();
-          }}
-          className={cn(OVERLAY_BUTTON, "bottom-11 hover:bg-black/85")}
-        >
-          <Crop className="size-3.5" />
-        </button>
-      ) : null}
-
-      {onRemove ? (
-        <button
-          type="button"
-          title={removeTitle}
-          disabled={removing}
-          onClick={(event) => {
-            event.stopPropagation();
-            onRemove();
-          }}
+        style={captionBelow ? aspectStyle : undefined}
+      >
+        <RemoteImage
+          src={displaySrc}
+          alt={label}
+          sizes="180px"
           className={cn(
-            OVERLAY_BUTTON,
-            "bottom-20 hover:bg-red-700/90 disabled:opacity-50",
+            "absolute inset-0 w-full h-full transition-transform duration-300 group-hover:scale-105",
+            fit === "cover" ? "object-cover" : "object-contain",
           )}
-        >
-          {removing ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Trash2 className="size-3.5" />
-          )}
-        </button>
-      ) : null}
+        />
 
-      {selected ? (
-        <div className="absolute top-1.5 right-1.5 bg-amber-600 dark:bg-amber-500 text-white rounded-full p-1 shadow-md z-20">
-          <Check className="size-3" />
-        </div>
-      ) : null}
+        {onZoom ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onZoom();
+            }}
+            className={cn(OVERLAY_BUTTON, "bottom-2 hover:bg-black/85")}
+          >
+            <Maximize2 className="size-3.5" />
+          </button>
+        ) : null}
+
+        {onCrop ? (
+          <button
+            type="button"
+            title={cropTitle}
+            onClick={(event) => {
+              event.stopPropagation();
+              onCrop();
+            }}
+            className={cn(
+              OVERLAY_BUTTON,
+              captionBelow ? "bottom-2 right-11" : "bottom-11",
+              "hover:bg-black/85",
+            )}
+          >
+            <Crop className="size-3.5" />
+          </button>
+        ) : null}
+
+        {onRemove ? (
+          <button
+            type="button"
+            title={removeTitle}
+            disabled={removing}
+            onClick={(event) => {
+              event.stopPropagation();
+              onRemove();
+            }}
+            className={cn(
+              OVERLAY_BUTTON,
+              captionBelow ? "bottom-2 right-20" : "bottom-20",
+              "hover:bg-red-700/90 disabled:opacity-50",
+            )}
+          >
+            {removing ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="size-3.5" />
+            )}
+          </button>
+        ) : null}
+
+        {selected ? (
+          <div className="absolute top-1.5 right-1.5 bg-amber-600 dark:bg-amber-500 text-white rounded-full p-1 shadow-md z-20">
+            <Check className="size-3" />
+          </div>
+        ) : null}
+      </div>
 
       <div
-        className="absolute top-1.5 left-1.5 z-30"
+        className={cn(
+          "z-30",
+          captionBelow
+            ? "w-full min-w-0 bg-zinc-950 px-2 pt-2"
+            : "absolute top-1.5 left-1.5",
+        )}
         onClick={(event) => event.stopPropagation()}
       >
         <AttachmentSourceChip
@@ -161,7 +181,14 @@ export function MediaPickerTile(props: MediaPickerTileProps) {
         />
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-1.5 bg-zinc-950/80 backdrop-blur-sm text-[10px] text-zinc-300 font-semibold text-center truncate">
+      <div
+        className={cn(
+          "p-1.5 text-[10px] text-zinc-300 font-semibold truncate",
+          captionBelow
+            ? "w-full bg-zinc-950 px-2"
+            : "absolute bottom-0 left-0 right-0 bg-zinc-950/80 backdrop-blur-sm text-center",
+        )}
+      >
         {label}
       </div>
     </div>

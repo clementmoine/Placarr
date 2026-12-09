@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/auth";
 import { getCatalogueProductDetailAsync } from "@/lib/admin/catalogueProducts";
-import {
-  isCataloguePackId,
-  resolveCataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+import { requireCatalogueRequest } from "@/lib/admin/catalogueRequest";
 
 type RouteContext = {
   params: Promise<{ productKey: string }>;
@@ -16,21 +12,9 @@ type RouteContext = {
  * `productKey` is URL-encoded (`pokemon%3A%3Aslug`).
  */
 export async function GET(req: Request, context: RouteContext) {
-  const auth = await requireAdmin();
-  if (auth instanceof NextResponse) return auth;
-
-  const url = new URL(req.url);
-  const pack =
-    resolveCataloguePackId(url.searchParams.get("pack")) ??
-    (isCataloguePackId(url.searchParams.get("pack"))
-      ? url.searchParams.get("pack")
-      : null);
-  if (!pack || !isCataloguePackId(pack)) {
-    return NextResponse.json(
-      { error: "pack must be a Catalogue pack id" },
-      { status: 400 },
-    );
-  }
+  const access = await requireCatalogueRequest(req);
+  if (access instanceof NextResponse) return access;
+  const { pack } = access;
 
   const { productKey: rawKey } = await context.params;
   const productKey = decodeURIComponent(rawKey ?? "").trim();

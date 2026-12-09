@@ -1,6 +1,7 @@
 import { Prisma, Type } from "@/generated/prisma/browser";
 import { prisma } from "@/lib/db/prisma";
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 import {
   canReadOwnedRow,
@@ -283,6 +284,7 @@ export async function POST(req: NextRequest) {
         description,
         imageUrl,
         backgroundImageUrl,
+        cartTopImageUrl: rawCartTopImageUrl,
         barcode,
         printKey: rawPrintKey,
         setCode: rawSetCode,
@@ -481,6 +483,7 @@ export async function POST(req: NextRequest) {
       if (skuKey && !resolvedName) {
         resolvedName = skuName || skuKey;
       }
+      resolvedName = normalizeApostrophes(resolvedName);
 
       let localImageUrl = imageUrl;
       let localBackgroundImageUrl = backgroundImageUrl;
@@ -499,6 +502,13 @@ export async function POST(req: NextRequest) {
           { budgetMs: 8_000 },
         );
       }
+
+      const cartTopImageUrl =
+        typeof rawCartTopImageUrl === "string" && rawCartTopImageUrl.trim()
+          ? await downloadRemoteImage(rawCartTopImageUrl.trim(), {
+              budgetMs: 8_000,
+            })
+          : null;
 
       const itemSlug = await allocateUniqueItemSlug(
         resolvedShelfId,
@@ -563,6 +573,7 @@ export async function POST(req: NextRequest) {
           description,
           imageUrl: localImageUrl,
           backgroundImageUrl: localBackgroundImageUrl,
+          cartTopImageUrl,
           barcode: normalizedBarcode ?? barcode,
           printKey,
           setCode,
@@ -726,6 +737,7 @@ export async function PATCH(req: NextRequest) {
         backgroundImageUrl?: string | null;
         backImageUrl?: string | null;
         spineImageUrl?: string | null;
+        cartTopImageUrl?: string | null;
         barcode?: string | null;
         variant?: string | null;
         condition?: NonNullable<ReturnType<typeof parseItemCondition>>;
@@ -737,7 +749,8 @@ export async function PATCH(req: NextRequest) {
       } & Partial<ItemAbsenceFields> &
         Partial<ItemGradeFields> = {};
 
-      if (typeof raw.name === "string") data.name = raw.name;
+      if (typeof raw.name === "string")
+        data.name = normalizeApostrophes(raw.name);
       if ("variant" in raw) {
         const next =
           typeof raw.variant === "string" && raw.variant.trim()
@@ -776,7 +789,11 @@ export async function PATCH(req: NextRequest) {
         data.backgroundImageUrl = raw.backgroundImageUrl;
       }
       // Dos / tranche du boîtier : null = retour au choix automatique.
-      for (const field of ["backImageUrl", "spineImageUrl"] as const) {
+      for (const field of [
+        "backImageUrl",
+        "spineImageUrl",
+        "cartTopImageUrl",
+      ] as const) {
         if (!(field in raw)) continue;
         const value = raw[field];
         if (typeof value === "string") data[field] = value.trim() || null;
@@ -928,7 +945,11 @@ export async function PATCH(req: NextRequest) {
           { budgetMs: 8_000 },
         );
       }
-      for (const field of ["backImageUrl", "spineImageUrl"] as const) {
+      for (const field of [
+        "backImageUrl",
+        "spineImageUrl",
+        "cartTopImageUrl",
+      ] as const) {
         const value = data[field];
         if (value) {
           data[field] = await downloadRemoteImage(value, { budgetMs: 8_000 });

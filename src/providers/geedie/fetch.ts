@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { runWithConcurrency } from "@/lib/async";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
@@ -15,6 +17,12 @@ import {
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
+import {
+  absoluteUrlFromBase,
+  firstSchemaStringValue,
+  parseJsonLdBlocks,
+  schemaTypes,
+} from "@/providers/shared/jsonLdHtml";
 
 const GEEDIE_BASE_URL = "https://geedie.lt";
 const MAX_GEEDIE_GALLERY_FETCHES = 6;
@@ -99,64 +107,42 @@ export function upgradeGeedieImageUrl(url?: string | null): string | undefined {
   return trimmed.replace(/\/thumbnail$/, "/public");
 }
 
-function cleanGeedieSearchTitle(title: string): string {
-  return title
-    .replace(/&#039;/g, "'")
-    .replace(/\s+cover$/i, "")
-    .trim();
-}
-
-/** Classes du lien produit d'une carte de recherche : `text-gray-700` parmi d'autres. */
-const PRODUCT_LINK_CLASS = String.raw`[^"]*\btext-gray-700\b[^"]*`;
+const PRODUCT_LINK = "a.text-gray-700[href]";
+const PRODUCT_THUMBNAIL = "img[src][alt]";
 
 export function parseGeedieSearchResults(html: string): GeedieSearchHit[] {
+  const $ = load(html);
   const hits: GeedieSearchHit[] = [];
   const seen = new Set<string>();
 
-  const push = (thumbnailUrl: string, rawTitle: string, productUrl: string) => {
-    const title = cleanGeedieSearchTitle(rawTitle);
-    if (!title || !productUrl.includes("/en/")) return;
+  for (const element of $(PRODUCT_LINK)) {
+    const link = $(element);
+    const productUrl = absoluteUrlFromBase(GEEDIE_BASE_URL, link.attr("href"));
+    if (
+      !productUrl?.startsWith(`${GEEDIE_BASE_URL}/en/`) ||
+      productUrl.includes("#")
+    ) {
+      continue;
+    }
+
+    // The marketplace wraps each card in a group. Older markup can put
+    // the thumbnail directly before its product link.
+    const card = link.closest(".group");
+    const thumbnail = card.length
+      ? card.find(PRODUCT_THUMBNAIL).first()
+      : link.prev(PRODUCT_THUMBNAIL);
+    const title = (thumbnail.attr("alt")?.trim() || link.text())
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\s+cover$/i, "");
     const key = productUrl.toLowerCase();
-    if (seen.has(key)) return;
+    if (!title || seen.has(key)) continue;
     seen.add(key);
     hits.push({
       title,
       productUrl,
-      thumbnailUrl: upgradeGeedieImageUrl(thumbnailUrl) || thumbnailUrl,
+      thumbnailUrl: upgradeGeedieImageUrl(thumbnail.attr("src")) ?? "",
     });
-  };
-
-  for (const match of html.matchAll(
-    new RegExp(
-      String.raw`<img src="(https:\/\/imagedelivery\.net\/[^"]+)" alt="([^"]+)"[\s\S]*?<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="${PRODUCT_LINK_CLASS}">`,
-      "g",
-    ),
-  )) {
-    push(match[1], match[2], match[3]);
-  }
-
-  for (const match of html.matchAll(
-    new RegExp(
-      String.raw`<img[^>]+src="([^"]+)"[^>]*alt="([^"]+)"[\s\S]{0,700}?<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="${PRODUCT_LINK_CLASS}">`,
-      "gi",
-    ),
-  )) {
-    push(match[1], match[2], match[3]);
-  }
-
-  for (const match of html.matchAll(
-    new RegExp(
-      String.raw`<a href="(https:\/\/geedie\.lt\/en\/[^"#]+)" class="${PRODUCT_LINK_CLASS}">[\s\S]*?>\s*([^<]+?)\s*<\/a>`,
-      "gi",
-    ),
-  )) {
-    const productUrl = match[1];
-    const title = cleanGeedieSearchTitle(match[2]);
-    if (!title || title.length < 4) continue;
-    const blockStart = Math.max(0, (match.index ?? 0) - 900);
-    const block = html.slice(blockStart, (match.index ?? 0) + match[0].length);
-    const imageMatch = block.match(/<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"/i);
-    push(imageMatch?.[1] || "", imageMatch?.[2] || title, productUrl);
   }
 
   return hits;
@@ -394,74 +380,61 @@ async function resolveGeedieGalleryItem(
   };
 }
 
-export function parseGeedieCountryOfRelease(html: string): string | null {
-  // The detail page renders a "Country of release" attribute whose value is a
-  // marketplace filter link, e.g.
-  //   <div ...>Country of release</div>
-  //   <div ...><a href="...Country of release[0]=1367" title="Japan">Japan</a></div>
-  // Prefer the anchor's title attribute (clean country name) and fall back to
-  // its visible text.
-  const block = html.match(
-    /Country of release[\s\S]{0,300}?<a\b([^>]*)>([\s\S]*?)<\/a>/i,
-  );
-  if (!block) return null;
-  const fromTitle = block[1]?.match(/\btitle="([^"]+)"/i)?.[1];
-  const fromText = block[2]?.replace(/<[^>]*>/g, "").trim();
-  const value = (fromTitle || fromText || "").trim();
-  return value || null;
+export function parseGeedieCountryOfRelease(
+  html: string | CheerioAPI,
+): string | null {
+  const $ = typeof html === "string" ? load(html) : html;
+  const label = $("div")
+    .filter((_, element) =>
+      /^country of release$/i.test($(element).text().trim()),
+    )
+    .next();
+  const link = label.find("a").first();
+  return link.attr("title")?.trim() || link.text().trim() || null;
 }
 
 export function parseGeedieProductPage(
   html: string,
   productUrl: string,
 ): GeedieProduct | null {
-  const jsonLdMatch = html.match(
-    /<script type="application\/ld\+json">\s*(\{[\s\S]*?\})\s*<\/script>/,
+  const $ = load(html);
+  const schemas = parseJsonLdBlocks($);
+  const payload =
+    schemas.find((schema) =>
+      schemaTypes(schema["@type"]).some(
+        (type) => type.toLowerCase() === "product",
+      ),
+    ) ??
+    schemas.find(
+      (schema) => !schema["@type"] && typeof schema.name === "string",
+    );
+  const title = firstSchemaStringValue(payload?.name);
+  if (!title) return null;
+
+  const imageFromJson = upgradeGeedieImageUrl(
+    typeof payload?.image === "string" ? payload.image : undefined,
   );
-  if (!jsonLdMatch) return null;
+  // The gallery's currentImage is the full-resolution catalog render.
+  const galleryCover = html.match(/currentImage:\s*'(https?:\/\/[^']+)'/)?.[1];
+  // Seller photos can show glare and perspective. Keep them as a fallback
+  // for listings with no catalog image.
+  const collectableImage = html.match(
+    /https:\/\/geedie\.lt\/storage\/collectables\/\d+\/[^"'\\]+/,
+  )?.[0];
 
-  try {
-    const payload = JSON.parse(jsonLdMatch[1]) as {
-      name?: string;
-      image?: string;
-      gtin13?: string;
-    };
-    const title = payload.name?.trim();
-    if (!title) return null;
-
-    const imageFromJson = upgradeGeedieImageUrl(payload.image);
-    // `currentImage` is the gallery's main, full-resolution catalog render. It is
-    // hosted either on Cloudflare Images or Geedie's own /storage/products bucket,
-    // so capture any host — matching only imagedelivery used to miss the full-res
-    // /storage/products cover and fall through to a smaller/worse image.
-    const galleryCover = html.match(
-      /currentImage:\s*'(https?:\/\/[^']+)'/,
-    )?.[1];
-    // `/storage/collectables/` images are seller-uploaded PHOTOS of an actual used
-    // copy (plastic case borders, glare, perspective, off aspect ratio) — not clean
-    // catalog art. Geedie serves one whenever a listing has it, which is why some
-    // Geedie covers look like a snapshot of a second-hand box. For a cover we always
-    // prefer the catalog render and only fall back to the user photo when the
-    // listing has no catalog image at all (honest fallback over none).
-    const collectableImage = html.match(
-      /https:\/\/geedie\.lt\/storage\/collectables\/\d+\/[^"'\\]+/,
-    )?.[0];
-
-    return {
-      title,
-      productUrl,
-      coverUrl:
-        upgradeGeedieImageUrl(galleryCover) ||
-        imageFromJson ||
-        collectableImage ||
-        null,
-      barcode: payload.gtin13 || null,
-      productId: productUrl.split("/").pop() || undefined,
-      countryOfRelease: parseGeedieCountryOfRelease(html),
-    };
-  } catch {
-    return null;
-  }
+  return {
+    title,
+    productUrl,
+    coverUrl:
+      upgradeGeedieImageUrl(galleryCover) ||
+      imageFromJson ||
+      collectableImage ||
+      null,
+    barcode:
+      typeof payload?.gtin13 === "string" ? payload.gtin13 || null : null,
+    productId: productUrl.split("/").pop() || undefined,
+    countryOfRelease: parseGeedieCountryOfRelease($),
+  };
 }
 
 export async function searchGeedieProducts(

@@ -503,6 +503,31 @@ describe("attachmentDisplayScore", () => {
     expect(ranked[0].url).toBe("/shots/b.jpg");
   });
 
+  it.each([
+    ["pièces jointes", rankAttachmentsForDisplay],
+    ["couvertures", rankCoversForDisplay],
+  ] as const)(
+    "ignore la sélection manuelle dans le consensus des %s",
+    (_label, rank) => {
+      const cover = {
+        type: "cover" as const,
+        role: "eu",
+        source: "launchbox",
+        providerLabel: "LaunchBox",
+        url: "/c/solo.jpg",
+      };
+      const shared = { ...cover, url: "/c/shared.jpg" };
+
+      expect(
+        rank([
+          cover,
+          { ...shared, source: "user", providerLabel: "Perso" },
+          shared,
+        ]),
+      ).toEqual([cover, expect.objectContaining(shared)]);
+    },
+  );
+
   it("départage des covers comparables par consensus multi-sources", () => {
     const shared = (source: string) => ({
       type: "cover" as const,

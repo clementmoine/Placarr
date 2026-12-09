@@ -19,7 +19,7 @@ describe("cartridgeShape", () => {
     expect(cartridgeShape(null)).toEqual(cartridgeShape("inconnue"));
   });
 
-  it("sans modèle 3D, une plateforme mesurée sur ses scans garde sa forme", () => {
+  it("garde les proportions mesurées des formats portrait", () => {
     // Carte PS Vita : portrait, sans connecteur apparent.
     expect(cartridgeShape("psvita")).toMatchObject({
       aspect: "0.71",
@@ -42,7 +42,9 @@ describe("cartridgeShape", () => {
       "gbc",
       "gba",
       "nes",
+      "famicom",
       "snes",
+      "snes-us",
       "n64",
       "megadrive",
       "mastersystem",
@@ -70,6 +72,55 @@ describe("photoLabelCrop", () => {
       width: 0.82,
       height: 0.84,
     });
+  });
+
+  it("conserve les marges sombres de Black Ops Declassified sur Vita", () => {
+    const crop = photoLabelCrop(
+      { left: 0.156, top: 0.09, width: 0.688, height: 0.756 },
+      "psvita",
+    );
+    expect(crop.left).toBeCloseTo(0.105, 3);
+    expect(crop.width).toBeCloseTo(0.79, 3);
+    expect(crop.top).toBeCloseTo(0.09, 3);
+    expect(crop.height).toBeCloseTo(0.756, 3);
+  });
+
+  it("conserve les bords détectés d'une étiquette Vita bien délimitée", () => {
+    const read = { left: 0.11, top: 0.085, width: 0.775, height: 0.76 };
+    const crop = photoLabelCrop(read, "psvita");
+    expect(crop.left).toBeCloseTo(read.left, 3);
+    expect(crop.width).toBeCloseTo(read.width, 3);
+  });
+
+  it("cadre la longue étiquette sur le côté droit d'une cartouche NES", () => {
+    expect(photoLabelCrop(null, "nes")).toEqual({
+      left: 0.405,
+      top: 0.006,
+      width: 0.506,
+      height: 0.68,
+    });
+  });
+
+  it("garde le bandeau sombre de Smurf tout en conservant les autres bords lus", () => {
+    const crop = photoLabelCrop(
+      { left: 0.059, top: 0.203, width: 0.859, height: 0.734 },
+      "atari2600",
+    );
+    expect(crop.left).toBe(0.059);
+    expect(crop.width).toBeCloseTo(0.859);
+    expect(crop.top).toBe(0.065);
+    expect(crop.top + crop.height).toBeCloseTo(0.937);
+  });
+
+  it("rejette les bords de coque d'un scan GBA sans perdre son haut d'étiquette", () => {
+    const crop = photoLabelCrop(
+      { left: 0, top: 0.212, width: 1, height: 0.671 },
+      "gba",
+    );
+    expect(crop.left).toBe(0.125);
+    expect(crop.width).toBe(0.75);
+    expect(crop.top).toBe(0.212);
+    expect(crop.top + crop.height).toBeCloseTo(0.883);
   });
 });
 

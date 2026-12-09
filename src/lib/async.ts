@@ -1,59 +1,34 @@
 /**
  * Async concurrency helpers — queues, caps, serialization, event-loop yield.
  */
+import PQueue from "p-queue";
 
 export type QueuePriority = "high" | "normal";
 
-type QueueTask = {
-  fn: () => Promise<unknown>;
-  resolve: (value: unknown) => void;
-  reject: (reason: unknown) => void;
-};
-
 /** File à concurrence bornée avec priorité haute (interactive) vs normale (background). */
 export class AsyncQueue {
-  private activeCount = 0;
-  private highPending: QueueTask[] = [];
-  private normalPending: QueueTask[] = [];
+  private readonly queue: PQueue;
 
-  constructor(private readonly concurrency: number) {}
+  constructor(concurrency: number) {
+    this.queue = new PQueue({ concurrency });
+  }
 
   run<T>(fn: () => Promise<T>, priority: QueuePriority = "normal"): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      const task = {
-        fn: fn as () => Promise<unknown>,
-        resolve: resolve as (value: unknown) => void,
-        reject,
-      };
-      if (priority === "high") {
-        this.highPending.push(task);
-      } else {
-        this.normalPending.push(task);
-      }
-      this.schedule();
-    });
-  }
-
-  private dequeue(): QueueTask | undefined {
-    return this.highPending.shift() ?? this.normalPending.shift();
-  }
-
-  private schedule(): void {
-    while (
-      this.activeCount < this.concurrency &&
-      (this.highPending.length > 0 || this.normalPending.length > 0)
-    ) {
-      const task = this.dequeue();
-      if (!task) return;
-      this.activeCount++;
-      void task
-        .fn()
-        .then(task.resolve, task.reject)
-        .finally(() => {
-          this.activeCount--;
-          this.schedule();
-        });
-    }
+    const result = Promise.withResolvers<T>();
+    // Let callers observe completion before the next queued task starts.
+    void this.queue
+      .add(
+        async () => {
+          try {
+            result.resolve(await fn());
+          } catch (error) {
+            result.reject(error);
+          }
+        },
+        { priority: priority === "high" ? 1 : 0 },
+      )
+      .catch(result.reject);
+    return result.promise;
   }
 }
 

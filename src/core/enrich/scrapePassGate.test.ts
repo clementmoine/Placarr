@@ -401,6 +401,22 @@ describe("externalIdsFromStoredSources", () => {
 });
 
 describe("providerRecordUrlsFromStoredSources", () => {
+  it("does not feed a stored console URL back into a game lookup", () => {
+    const url =
+      "https://www.netgamesretro.com/consoles/32196-console-atari-2600-pac-man-edition.html";
+    const source = "netgamesretro";
+    const input = {
+      facts: [{ kind: "external-link", source, url }],
+      fieldEvidence: [{ source, sourceUrl: url }],
+    };
+    expect(
+      providerRecordUrlsFromStoredSources({ ...input, shelfType: "games" }),
+    ).toEqual({});
+    expect(
+      providerRecordUrlsFromStoredSources({ ...input, shelfType: "hardware" }),
+    ).toEqual({ [source]: url });
+  });
+
   it("keeps absolute fiche URLs keyed by provider id", () => {
     expect(
       providerRecordUrlsFromStoredSources({

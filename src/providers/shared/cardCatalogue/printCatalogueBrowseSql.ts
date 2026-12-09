@@ -1,0 +1,89 @@
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
+import { foldedLikePattern } from "@/providers/shared/sqliteFold";
+import {
+  printAssetsArtSql,
+  printAssetsMissingLocalArtSql,
+} from "./printAssetsCore";
+
+export type PrintCatalogueBrowseRow = {
+  printKey: string;
+  setCode: string;
+  number: string;
+  grouping: string | null;
+  lang: string;
+  fullName: string | null;
+  rarity: string | null;
+  imageUrl: string | null;
+};
+
+export type PrintCatalogueBrowsePageOptions = {
+  langs: readonly string[];
+  q?: string;
+  offset: number;
+  limit: number;
+  missingArtOnly?: boolean;
+  missingNameOnly?: boolean;
+  incompleteOnly?: boolean;
+};
+
+/** Paginated admin browse — SQL LIMIT/OFFSET (no full-language materialize). */
+export function listPrintCatalogueBrowsePage(
+  db: DatabaseSync | null | undefined,
+  opts: PrintCatalogueBrowsePageOptions,
+): { rows: PrintCatalogueBrowseRow[]; total: number } {
+  if (!db) return { rows: [], total: 0 };
+  const langs = [
+    ...new Set(
+      opts.langs.map((lang) => lang.trim().toLowerCase()).filter(Boolean),
+    ),
+  ];
+  if (!langs.length) return { rows: [], total: 0 };
+  const offset = Math.max(0, Math.floor(opts.offset));
+  const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
+  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
+  const raritySql = sqliteTableColumns(db, "print_titles").has("rarity")
+    ? "t.rarity"
+    : "NULL";
+  const params: SQLInputValue[] = [];
+  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
+  params.push(...langs);
+  const missingArtSql = printAssetsMissingLocalArtSql(artSql);
+  const missingNameSql = `(t.full_name IS NULL OR TRIM(t.full_name) = '')`;
+  if (opts.incompleteOnly) {
+    where.push(`((${missingArtSql}) OR (${missingNameSql}))`);
+  } else {
+    if (opts.missingArtOnly) where.push(missingArtSql);
+    if (opts.missingNameOnly) where.push(missingNameSql);
+  }
+  const q = opts.q?.trim().toLowerCase();
+  if (q) {
+    where.push(
+      `(LOWER(p.print_key) LIKE ? OR LOWER(p.set_code) LIKE ? OR LOWER(p.number) LIKE ?
+        OR placarr_fold(COALESCE(t.full_name, '')) LIKE ?)`,
+    );
+    const like = `%${q}%`;
+    params.push(like, like, like, foldedLikePattern(q));
+  }
+  const whereSql = where.join(" AND ");
+  const from = `prints p
+         JOIN print_titles t ON t.print_key = p.print_key
+         LEFT JOIN print_assets a
+                ON a.print_key = p.print_key AND a.lang = t.lang`;
+  const totalRow = db
+    .prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${whereSql}`)
+    .get(...params) as { n: number };
+  const rows = db
+    .prepare(
+      `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,
+              p.grouping, t.lang, t.full_name AS fullName, ${raritySql} AS rarity,
+              ${artSql} AS imageUrl
+         FROM ${from}
+        WHERE ${whereSql}
+        ORDER BY LOWER(p.set_code), CAST(p.number AS INTEGER), p.number,
+                 COALESCE(p.grouping, ''), t.lang
+        LIMIT ? OFFSET ?`,
+    )
+    .all(...params, limit, offset) as PrintCatalogueBrowseRow[];
+  return { rows, total: Number(totalRow?.n ?? 0) };
+}

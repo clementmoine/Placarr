@@ -56,7 +56,7 @@ import { normalizeForTokens } from "@/core/enrich/titles/normalize";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
 import { englishNumberWordToDigits } from "@/core/enrich/titles/numberWords";
 import { priceListingSharesItemIdentity } from "@/core/commerce/retailer/titleMatch";
-import { foldDiacritics } from "@/lib/text/fold";
+import { foldDiacritics, normalizeApostrophes } from "@/lib/text/fold";
 import { escapeRegExp } from "@/lib/text/regex";
 
 export { moveTrailingSortArticleToFront } from "@/core/enrich/titles/sort";
@@ -343,7 +343,7 @@ export function cleanTitleForDisplay(
 ): string {
   if (!name) return name;
 
-  let cleaned = name.trim();
+  let cleaned = normalizeApostrophes(name).trim();
 
   // Replace escaped SQL single quotes or doubled single quotes with a single quote
   cleaned = cleaned.replace(/''/g, "'");
@@ -695,7 +695,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   de l'image principale de la fiche ; l'Affiche auto se vide sans couverture.
 // v86: l'image partagée est marquée (`sharedWith`) au lieu d'être retirée,
 //   jamais couverture ; l'accord de deux sources de l'objet la protège.
-export const BARCODE_CACHE_VERSION = "canonical-v86";
+// v87: apostrophes typographiques normalisées dans les titres ;
+//   `textMatchKey` garde les marques des écritures non latines (dakuten).
+export const BARCODE_CACHE_VERSION = "canonical-v87";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

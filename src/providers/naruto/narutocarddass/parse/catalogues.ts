@@ -4,21 +4,19 @@
 
 import {
   canonicalizeNarutoPrintKey,
+  cardTypeFromCollectorNumber,
   mintNarutoPrintKey,
   narutoDiskCardId,
   parseNarutoCollector,
   canonicalNarutoDiskPrefix,
   reconcileNarutoFrChecklistSet,
   resolveNarutoLedgerPrintKeys,
-  resolveNarutoLedgerPrintTarget,
+  createNarutoLedgerPrintTargets,
 } from "../identity";
 import { goatCdnOriginal } from "../sources/packshots";
-import { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import {
-  cardTypeFromCollectorNumber,
-  parseEnCcgPrintedRef,
-  carddasJpVolumeSetCode,
-} from "./bandai";
+import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
+import { narutoLedgerTitleKey } from "../mergeLedgerTitles";
+import { parseEnCcgPrintedRef, carddasJpVolumeSetCode } from "./bandai";
 import { colekaCarddassPrefixToCollector } from "./coleka";
 import { decodeNarutoHtmlEntities } from "../pipeline";
 import fansetEnTitles from "../curated/sources/fanset-en-titles.json";
@@ -343,10 +341,8 @@ export function mergeGoatEnCcgCardsIntoIndex(input: {
   rarityFilled: string[];
 } {
   const prints = [...input.prints];
-  const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
+  const targets = createNarutoLedgerPrintTargets(prints);
+  const titles = input.titles.map((title) => ({ ...title }));
   /*
     Indexed once, not searched per card: the shop ledger carries 3 348 rows and
     a linear `find` inside the loop turned this merge quadratic — it timed the
@@ -354,22 +350,14 @@ export function mergeGoatEnCcgCardsIntoIndex(input: {
   */
   const titleByKey = new Map<string, NarutoTitleRow>();
   for (const t of titles) {
-    titleByKey.set(
-      `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-      t,
-    );
+    titleByKey.set(narutoLedgerTitleKey(t.printKey, t.lang), t);
   }
-  const titleKeys = new Set(titleByKey.keys());
   const addedPrints: string[] = [];
   const titled: string[] = [];
   const rarityFilled: string[] = [];
 
   for (const row of input.cards) {
-    const target = resolveNarutoLedgerPrintTarget(
-      row.number,
-      row.setCode,
-      prints,
-    );
+    const target = targets.resolve(row.number, row.setCode);
     if (!target) continue;
     const printKey = target.printKey;
     const diskId = narutoDiskCardId(row.number) ?? row.number;
@@ -383,19 +371,19 @@ export function mergeGoatEnCcgCardsIntoIndex(input: {
         family: parsed?.family ?? null,
       };
       prints.push(print);
-      printByKey.set(printKey, print);
+      targets.add(print);
       addedPrints.push(printKey);
     }
     const titleKey = `${printKey}\0en`;
-    if (titleKeys.has(titleKey)) {
+    const held = titleByKey.get(titleKey);
+    if (held) {
       /*
         The name was already known — but the rarity may not be. The shop is the
         only EN source that states it, so fill the hole instead of skipping the
         row whole.
       */
       if (row.rarity) {
-        const held = titleByKey.get(titleKey);
-        if (held && !held.rarity) {
+        if (!held.rarity) {
           held.rarity = normalizeGoatValue(row.rarity);
           rarityFilled.push(printKey);
         }
@@ -411,7 +399,6 @@ export function mergeGoatEnCcgCardsIntoIndex(input: {
       ...(row.rarity ? { rarity: normalizeGoatValue(row.rarity) } : {}),
     });
     if (row.rarity) rarityFilled.push(printKey);
-    titleKeys.add(titleKey);
     titleByKey.set(titleKey, titles[titles.length - 1]!);
     titled.push(printKey);
   }
@@ -753,25 +740,16 @@ export function mergeCardgameclubItCardsIntoIndex(input: {
   titled: string[];
 } {
   const prints = [...input.prints];
+  const targets = createNarutoLedgerPrintTargets(prints);
   const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
   const titleKeys = new Set(
-    titles.map(
-      (t) =>
-        `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-    ),
+    titles.map((t) => narutoLedgerTitleKey(t.printKey, t.lang)),
   );
   const addedPrints: string[] = [];
   const titled: string[] = [];
 
   for (const row of input.cards) {
-    const target = resolveNarutoLedgerPrintTarget(
-      row.number,
-      row.setCode,
-      prints,
-    );
+    const target = targets.resolve(row.number, row.setCode);
     if (!target) continue;
     const printKey = target.printKey;
     const diskId = narutoDiskCardId(row.number) ?? row.number;
@@ -785,7 +763,7 @@ export function mergeCardgameclubItCardsIntoIndex(input: {
         family: parsed?.family ?? null,
       };
       prints.push(print);
-      printByKey.set(printKey, print);
+      targets.add(print);
       addedPrints.push(printKey);
     }
     const titleKey = `${printKey}\0it`;
@@ -1387,25 +1365,16 @@ export function mergeNarutoCardsCaIntoIndex(input: {
   titled: string[];
 } {
   const prints = [...input.prints];
+  const targets = createNarutoLedgerPrintTargets(prints);
   const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
   const titleKeys = new Set(
-    titles.map(
-      (t) =>
-        `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-    ),
+    titles.map((t) => narutoLedgerTitleKey(t.printKey, t.lang)),
   );
   const addedPrints: string[] = [];
   const titled: string[] = [];
 
   for (const row of input.cards) {
-    const target = resolveNarutoLedgerPrintTarget(
-      row.number,
-      row.setCode,
-      prints,
-    );
+    const target = targets.resolve(row.number, row.setCode);
     const diskId = narutoDiskCardId(row.number) ?? row.number;
     const parsed = parseNarutoCollector(row.number);
     let attachKeys: string[] = [];
@@ -1421,7 +1390,7 @@ export function mergeNarutoCardsCaIntoIndex(input: {
         grouping: parsed?.grouping ?? null,
       };
       prints.push(print);
-      printByKey.set(target.printKey, print);
+      targets.add(print);
       addedPrints.push(target.printKey);
       attachKeys = [target.printKey];
     } else {
@@ -1866,21 +1835,15 @@ export function mergeCollectorsCometIntoIndex(input: {
   titled: string[];
 } {
   const prints = [...input.prints];
+  const targets = createNarutoLedgerPrintTargets(prints);
   const titles = [...input.titles];
   const titleKeys = new Set(
-    titles.map(
-      (t) =>
-        `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-    ),
+    titles.map((t) => narutoLedgerTitleKey(t.printKey, t.lang)),
   );
   const titled: string[] = [];
 
   for (const row of input.cards) {
-    const target = resolveNarutoLedgerPrintTarget(
-      row.number,
-      row.setCode,
-      prints,
-    );
+    const target = targets.resolve(row.number, row.setCode);
     if (!target?.exists) continue;
     const printKey = target.printKey;
     const titleKey = `${printKey}\0en`;

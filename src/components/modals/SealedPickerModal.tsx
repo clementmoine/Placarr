@@ -15,6 +15,7 @@ import {
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
 import { cn } from "@/lib/shared/utils";
+import { findFuzzySuggestions } from "@/lib/text/rankSuggestions";
 
 type ShelfSealedProductRow = {
   productKey: string;
@@ -91,12 +92,15 @@ export function SealedPickerModal({
   const filtered = useMemo(() => {
     const q = normalizeForTokens(query.trim());
     if (!q) return products;
-    return products.filter((row) =>
+    const matches = products.filter((row) =>
       includesFolded(
         `${row.name} ${row.slug} ${row.kind} ${row.setCode ?? ""}`,
         q,
       ),
     );
+    if (matches.length > 0 || /\p{N}/u.test(q)) return matches;
+
+    return findFuzzySuggestions(products, q, (row) => row.name);
   }, [products, query]);
 
   const toggle = useCallback((productKey: string) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import {
@@ -8,10 +8,9 @@ import {
   OrientedMediaRotator,
 } from "@/components/OrientedMediaFrame";
 import { useArtFaceOrientation } from "@/lib/client/hooks/useArtFaceOrientation";
-import {
-  nextTcgdexDisplayUrl,
-  tcgdexDisplayCandidates,
-} from "@/core/enrich/media/tcgdexAssetUrls";
+import { tcgdexDisplayCandidates } from "@/core/enrich/media/tcgdexAssetUrls";
+import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
+import { useImageFallback } from "@/lib/client/hooks/useImageFallback";
 import { cn } from "@/lib/shared/utils";
 
 import styles from "./checklist.module.css";
@@ -39,20 +38,11 @@ export function ChecklistHoverThumb({
   variant?: "card" | "product";
 } & ChecklistArtOrientation) {
   const chain = useMemo(() => tcgdexDisplayCandidates(src), [src]);
-  const [current, setCurrent] = useState(chain[0] ?? src);
-  // New source: restart the fallback chain during render (no effect pass).
-  const [chainSrc, setChainSrc] = useState(src);
-  if (chainSrc !== src) {
-    setChainSrc(src);
-    setCurrent(chain[0] ?? src);
-  }
-
-  const advance = useCallback(() => {
-    setCurrent((prev) => nextTcgdexDisplayUrl(prev, chain) ?? prev);
-  }, [chain]);
+  const { src: current, advance } = useImageFallback(chain);
+  const displaySrc = current ? remoteImageDisplaySrc(current) : null;
 
   const orient = useArtFaceOrientation(
-    variant === "card" ? current : null,
+    variant === "card" ? displaySrc : null,
     variant === "card"
       ? { landscapeFace, faceQuarterTurns, landscapePrint }
       : null,
@@ -62,10 +52,21 @@ export function ChecklistHoverThumb({
     variant === "card" &&
     (orient.landscapeFace || (orient.faceQuarterTurns ?? 0) % 2 === 1);
 
+  if (!displaySrc) {
+    return (
+      <span
+        className={cn(className, styles.thumbUnavailable)}
+        {...(wide ? { "data-landscape": "" } : {})}
+        aria-hidden
+      />
+    );
+  }
+
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={current}
+      key={current}
+      src={displaySrc}
       alt=""
       className={
         variant === "card" && (wide || turns)
@@ -120,7 +121,8 @@ export function ChecklistHoverThumb({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={current}
+                key={current}
+                src={displaySrc}
                 alt=""
                 className={styles.thumbPopoverOrientedImg}
                 onError={advance}
@@ -129,7 +131,8 @@ export function ChecklistHoverThumb({
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={current}
+              key={current}
+              src={displaySrc}
               alt=""
               className={styles.thumbPopoverImg}
               onError={advance}

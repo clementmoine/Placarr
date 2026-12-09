@@ -1,5 +1,5 @@
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
-import { foldDiacritics } from "@/lib/text/fold";
+import { foldLatinDiacritics } from "@/lib/text/fold";
 
 /**
  * Équivalence de tokens pour le matching de titres.
@@ -15,7 +15,7 @@ import { foldDiacritics } from "@/lib/text/fold";
  * Forme canonique d'un token : accents retirés, casse neutralisée.
  */
 function normalizeEquivalentToken(token: string): string {
-  return foldDiacritics(token).toLowerCase();
+  return foldLatinDiacritics(token.normalize("NFKC")).toLowerCase();
 }
 
 function arabicSequelValue(token: string): number | null {

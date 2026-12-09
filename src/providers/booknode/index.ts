@@ -1,5 +1,5 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -224,16 +224,11 @@ export function mapBooknodeMetadata(
       });
     }
   }
-  if (book.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: book.publisher,
-      source: "booknode",
-      confidence: 0.6,
-      priority: 24,
-    });
-  }
+  facts.push(
+    ...bookFacts("booknode", [
+      ["publisher", book.publisher, { confidence: 0.6, priority: 24 }],
+    ]),
+  );
   if (book.ratingValue) {
     facts.push({
       kind: "rating",
@@ -258,47 +253,22 @@ export function mapBooknodeMetadata(
       });
     }
   }
-  if (book.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: book.seriesName,
-      url: book.seriesUrl,
-      source: "booknode",
-      confidence: 0.64,
-      priority: 30,
-    });
-  }
-  if (book.seriesPosition != null) {
-    facts.push({
-      kind: "tag",
-      label: "Tome",
-      value: String(book.seriesPosition),
-      source: "booknode",
-      confidence: 0.6,
-      priority: 28,
-    });
-  }
-  if (book.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(book.barcode),
-      value: book.barcode,
-      source: "booknode",
-      confidence: 0.64,
-      priority: 40,
-    });
-  }
-  if (book.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: book.releaseDate,
-      source: "booknode",
-      confidence: 0.58,
-      priority: 22,
-    });
-  }
+  facts.push(
+    ...bookFacts("booknode", [
+      [
+        "series",
+        book.seriesName,
+        { confidence: 0.64, priority: 30, url: book.seriesUrl },
+      ],
+      [
+        "volume",
+        book.seriesPosition != null ? String(book.seriesPosition) : undefined,
+        { confidence: 0.6, priority: 28 },
+      ],
+      ["barcode", book.barcode, { confidence: 0.64, priority: 40 }],
+      ["releaseDate", book.releaseDate, { confidence: 0.58, priority: 22 }],
+    ]),
+  );
 
   facts.push(...buildBooknodePriceFacts(book.priceOffers));
 

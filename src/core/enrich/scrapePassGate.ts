@@ -1,5 +1,6 @@
 import { PROVIDER_MODULES, PROVIDERS } from "@/core/catalog/catalog";
 import { canonicalProviderIdForSource } from "@/core/catalog/sourceTraits";
+import { catalogProductUrlConflictsWithShelf } from "@/core/commerce/retailer/catalogTitleAlignment";
 import { parsePrintKey } from "@/core/identify/printKey";
 import type { Capability, MediaType } from "@/types/providerRegistry";
 import type { MetadataResult } from "@/types/metadataProvider";
@@ -76,6 +77,7 @@ function ficheProviderIdsFromStoredSources(
  * adapters can refresh by id instead of re-seeking title/barcode.
  */
 export function externalIdsFromStoredSources(input: {
+  shelfType?: string | null;
   facts?: Array<{
     source?: string | null;
     url?: string | null;
@@ -90,7 +92,11 @@ export function externalIdsFromStoredSources(input: {
   const ids: Record<string, string> = {};
 
   const considerUrl = (url?: string | null, sourceHint?: string | null) => {
-    if (!url?.trim()) return;
+    if (
+      !url?.trim() ||
+      catalogProductUrlConflictsWithShelf(url, input.shelfType)
+    )
+      return;
     const hintId = canonicalProviderIdForSource(sourceHint);
     for (const providerModule of PROVIDER_MODULES) {
       if (!providerModule.parseMetadataRecordIdFromUrl) continue;
@@ -143,6 +149,7 @@ export function preferPinnedProviderIds(
  * Prefer these for refresh so adapters can skip title/barcode seek.
  */
 export function providerRecordUrlsFromStoredSources(input: {
+  shelfType?: string | null;
   facts?: Array<{
     source?: string | null;
     url?: string | null;
@@ -156,7 +163,11 @@ export function providerRecordUrlsFromStoredSources(input: {
   const urls: Record<string, string> = {};
 
   const consider = (url?: string | null, sourceHint?: string | null) => {
-    if (!url?.trim()) return;
+    if (
+      !url?.trim() ||
+      catalogProductUrlConflictsWithShelf(url, input.shelfType)
+    )
+      return;
     const trimmed = url.trim();
     const hintId = canonicalProviderIdForSource(sourceHint);
 

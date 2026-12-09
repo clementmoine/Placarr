@@ -3,7 +3,7 @@ import {
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
 import {
-  retailerCatalogBarcodeGate,
+  retailerProductMatchesBarcode,
   retailerProductUrlBarcodeConflicts,
   retailerProductBarcodeConfirmed,
 } from "@/core/commerce/retailer/productUrl";
@@ -206,17 +206,7 @@ function chasseProductBarcodeConfirmed(
     return true;
   }
 
-  const gate = retailerCatalogBarcodeGate({
-    productUrl: product.productUrl,
-    productBarcode: product.barcode,
-    itemBarcode: normalizedItemBarcode,
-  });
-
-  return (
-    gate.catalogBarcodeConfirmed &&
-    !gate.barcodeContradicted &&
-    !gate.urlBarcodeConflicts
-  );
+  return retailerProductMatchesBarcode(product, normalizedItemBarcode);
 }
 
 function buildChasseProductValidator(input: {

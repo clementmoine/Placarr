@@ -17,6 +17,7 @@
  * recherches se chevauchent (ADR-037).
  */
 import { AsyncLocalStorage } from "node:async_hooks";
+import { abortableDelay } from "./abort";
 
 /** Deux profils : l'API tolère la cadence, le scraping non. */
 export const HOST_LIMITER_PROFILES = {
@@ -72,22 +73,8 @@ export function hostKeyOf(url: string): string {
   }
 }
 
-/** Sleep annulable : un job qui meurt ne doit pas rester assis sur son créneau. */
-function abortableDelay(delayMs: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, delayMs);
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new DOMException("Host limiter wait aborted", "AbortError"));
-    };
-    if (signal) {
-      if (signal.aborted) return onAbort();
-      signal.addEventListener("abort", onAbort, { once: true });
-    }
-  });
+function hostWaitAbortError(): Error {
+  return new DOMException("Host limiter wait aborted", "AbortError");
 }
 
 /** Évince les hosts au repos quand la map est pleine. */
@@ -127,7 +114,9 @@ export async function waitForHostSlot(
   // Le préfixe synchrone garantit que l'appel suivant voit cette queue à jour.
   const current = state.tail.then(async () => {
     const wait = state.nextAt - Date.now();
-    if (wait > 0) await abortableDelay(wait, options.signal);
+    if (wait > 0)
+      await abortableDelay(wait, options.signal, hostWaitAbortError);
+    if (options.signal?.aborted) throw hostWaitAbortError();
     // Créneau pris maintenant : le prochain s'ouvre dans `minIntervalMs`.
     state.nextAt = Date.now() + minIntervalMs;
   });

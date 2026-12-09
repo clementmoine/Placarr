@@ -31,12 +31,8 @@ import {
 } from "@/core/enrich/media/attachmentPlatformGate";
 import { coverConsensusOutlierUrls } from "@/core/enrich/media/coverConsensus";
 import {
-  crossSourceConsensusBonus,
-  mergeRolesByRegion,
-  normalizeAttachmentSource,
-  preferredDisplaySource,
   rankAttachmentsForDisplay,
-  rememberAttachmentSource,
+  rankScoredAttachments,
   scoreAttachmentForDisplay,
 } from "@/core/enrich/media/attachmentDisplayScoring";
 
@@ -256,126 +252,7 @@ export function rankCoversForDisplay<T extends ScoredAttachmentInput>(
     };
   });
 
-  const bestByUrl = new Map<
-    string,
-    {
-      attachment: T;
-      score: number;
-      index: number;
-      typeRank: number;
-      consensusRank: number;
-      platformMismatchRank: number;
-      platformMatchRank: number;
-      localeRankValue: number;
-      provenanceRank: number;
-      watermarkRank: number;
-      shortestEdge: number;
-      sources: Set<string>;
-      sourceLabels: Set<string>;
-    }
-  >();
-
-  for (const entry of scored) {
-    if (!entry.attachment.url) continue;
-    const source = normalizeAttachmentSource(entry.attachment.source);
-    const existing = bestByUrl.get(entry.attachment.url);
-    if (!existing) {
-      const sources = new Set<string>();
-      const sourceLabels = new Set<string>();
-      rememberAttachmentSource(
-        { sources, sourceLabels },
-        entry.attachment,
-        source,
-      );
-      bestByUrl.set(entry.attachment.url, {
-        ...entry,
-        sources,
-        sourceLabels,
-      });
-    } else {
-      const mergedRole = mergeRolesByRegion(
-        existing.attachment.role,
-        entry.attachment.role,
-        options,
-      );
-
-      const preferIncomingProvider =
-        normalizeAttachmentSource(existing.attachment.source) === "user" &&
-        source != null &&
-        source !== "user";
-      const keepExisting =
-        !preferIncomingProvider && compareCoverDisplayRank(existing, entry) < 0;
-      rememberAttachmentSource(existing, entry.attachment, source);
-
-      const winner = keepExisting ? existing.attachment : entry.attachment;
-      const mergedAttachment: T = {
-        ...winner,
-        role: mergedRole,
-        source: preferredDisplaySource(
-          winner.source,
-          entry.attachment.source,
-          existing.attachment.source,
-        ),
-        title:
-          winner.title ||
-          existing.attachment.title ||
-          entry.attachment.title ||
-          null,
-        providerLabel:
-          winner.providerLabel ||
-          entry.attachment.providerLabel ||
-          existing.attachment.providerLabel ||
-          null,
-      };
-
-      bestByUrl.set(entry.attachment.url, {
-        attachment: mergedAttachment,
-        sources: existing.sources,
-        sourceLabels: existing.sourceLabels,
-        score: keepExisting ? existing.score : entry.score,
-        index: keepExisting ? existing.index : entry.index,
-        typeRank: keepExisting ? existing.typeRank : entry.typeRank,
-        consensusRank: keepExisting
-          ? existing.consensusRank
-          : entry.consensusRank,
-        platformMismatchRank: keepExisting
-          ? existing.platformMismatchRank
-          : entry.platformMismatchRank,
-        platformMatchRank: keepExisting
-          ? existing.platformMatchRank
-          : entry.platformMatchRank,
-        localeRankValue: keepExisting
-          ? existing.localeRankValue
-          : entry.localeRankValue,
-        provenanceRank: keepExisting
-          ? existing.provenanceRank
-          : entry.provenanceRank,
-        watermarkRank: keepExisting
-          ? existing.watermarkRank
-          : entry.watermarkRank,
-        shortestEdge: keepExisting ? existing.shortestEdge : entry.shortestEdge,
-      });
-    }
-  }
-
-  return Array.from(bestByUrl.values())
-    .map((entry) => {
-      const sourceNames =
-        entry.sourceLabels.size > 1
-          ? Array.from(entry.sourceLabels)
-          : entry.attachment.sourceNames;
-      const attachment =
-        sourceNames && sourceNames !== entry.attachment.sourceNames
-          ? { ...entry.attachment, sourceNames }
-          : entry.attachment;
-      return {
-        ...entry,
-        attachment,
-        score: entry.score + crossSourceConsensusBonus(entry.sources.size),
-      };
-    })
-    .sort(compareCoverDisplayRank)
-    .map((entry) => entry.attachment);
+  return rankScoredAttachments(scored, options, compareCoverDisplayRank);
 }
 
 export function pickBestAcceptableCoverFromAttachments<

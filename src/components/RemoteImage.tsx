@@ -1,18 +1,16 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import type { CSSProperties, SyntheticEvent } from "react";
 import Image from "next/image";
 
 import { cn } from "@/lib/shared/utils";
-import {
-  nextTcgdexDisplayUrl,
-  tcgdexDisplayCandidates,
-} from "@/core/enrich/media/tcgdexAssetUrls";
+import { tcgdexDisplayCandidates } from "@/core/enrich/media/tcgdexAssetUrls";
 import {
   remoteImageDisplaySrc,
   remoteImageShouldSkipOptimizer,
 } from "@/core/enrich/media/remoteImageDisplay";
+import { useImageFallback } from "@/lib/client/hooks/useImageFallback";
 
 function isBlobImageSrc(src: string) {
   return src.startsWith("blob:");
@@ -79,24 +77,16 @@ export function RemoteImage({
   decoding?: "async" | "sync" | "auto";
 }) {
   const chain = useMemo(() => tcgdexDisplayCandidates(src), [src]);
-  const [activeSrc, setActiveSrc] = useState(chain[0] ?? src);
-  // New source: restart the fallback chain during render (no effect pass).
-  const [chainSrc, setChainSrc] = useState(src);
-  if (chainSrc !== src) {
-    setChainSrc(src);
-    setActiveSrc(chain[0] ?? src);
-  }
+  const { src: candidate, advance } = useImageFallback(chain, {
+    keepLast: true,
+  });
+  const activeSrc = candidate ?? src;
 
   const handleError = useCallback(
     (event: SyntheticEvent<HTMLImageElement>) => {
-      const next = nextTcgdexDisplayUrl(activeSrc, chain);
-      if (next && next !== activeSrc) {
-        setActiveSrc(next);
-        return;
-      }
-      onError?.(event);
+      if (!advance()) onError?.(event);
     },
-    [activeSrc, chain, onError],
+    [advance, onError],
   );
 
   const displaySrc = remoteImageDisplaySrc(activeSrc);
@@ -113,6 +103,7 @@ export function RemoteImage({
       // Aperçus locaux blob:/data: — hors optimiseur next/image.
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        key={activeSrc}
         src={activeSrc}
         alt={alt}
         className={className}
@@ -132,6 +123,7 @@ export function RemoteImage({
   if (useFill) {
     return (
       <Image
+        key={activeSrc}
         src={displaySrc}
         alt={alt}
         fill
@@ -151,6 +143,7 @@ export function RemoteImage({
 
   return (
     <Image
+      key={activeSrc}
       src={displaySrc}
       alt={alt}
       width={width}

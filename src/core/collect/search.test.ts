@@ -34,6 +34,14 @@ describe("itemMatchesBarcodeQuery", () => {
 });
 
 describe("buildItemSearchConditions", () => {
+  it("includes the straight-apostrophe title for a typographic query", () => {
+    expect(
+      buildItemSearchConditions("Assassin’s Creed Valhalla"),
+    ).toContainEqual({
+      name: { contains: "Assassin's Creed Valhalla", mode: "insensitive" },
+    });
+  });
+
   it("ajoute une condition AND par token pour les requêtes multi-mots", () => {
     const conditions = buildItemSearchConditions("alice madness");
     expect(conditions.some((condition) => "AND" in condition)).toBe(true);
@@ -57,6 +65,13 @@ describe("buildItemSearchConditions", () => {
 });
 
 describe("itemMatchesSearchQuery", () => {
+  it("matches both apostrophe spellings in either direction", () => {
+    const straight = "Assassin's Creed Valhalla";
+    const curly = "Assassin’s Creed Valhalla";
+    expect(itemMatchesSearchQuery([straight], curly)).toBe(true);
+    expect(itemMatchesSearchQuery([curly], straight)).toBe(true);
+  });
+
   it("does not treat a franchise title as owning another barcode product", () => {
     const haystacks = itemSearchHaystacks({
       name: "Black Stories Faits vécus",

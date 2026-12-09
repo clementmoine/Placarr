@@ -19,6 +19,7 @@ export const MAX_LEARNED_LOOKUP_TITLES = 3;
 
 type LearnedSource = {
   title?: string | null;
+  aliases?: readonly string[] | null;
   regionalTitles?: Array<{
     text?: string | null;
     region?: string | null;
@@ -51,6 +52,11 @@ export function learnedLookupTitles(
         add(regional.text);
       }
     }
+  }
+  // Explicit aliases are useful search terms once the source has matched the
+  // item. Prioritize canonical and regional titles across all sources first.
+  for (const source of sources) {
+    for (const alias of source.aliases ?? []) add(alias);
   }
   return out;
 }

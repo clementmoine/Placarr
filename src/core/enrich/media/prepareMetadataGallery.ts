@@ -31,6 +31,7 @@ import {
   isCoverResolutionAcceptable,
 } from "@/core/enrich/media/imageMetrics";
 import { downloadRemoteImage } from "@/core/enrich/media/imageDownload";
+import { normalizeRemoteImageTransportUrl } from "@/core/enrich/media/imageUrls";
 import {
   canUseBarcodeCacheCover,
   injectOrphanUserCoverAttachment,
@@ -180,10 +181,15 @@ export async function prepareMetadataGalleryForStore(input: {
   }
 
   // Deduplicate attachments by URL
-  const uniqueAttachments = attachmentsList.filter(
-    (attachment, index, self) =>
-      index === self.findIndex((a) => a.url === attachment.url),
-  );
+  const uniqueAttachments = attachmentsList
+    .map((attachment) => {
+      const url = normalizeRemoteImageTransportUrl(attachment.url);
+      return url === attachment.url ? attachment : { ...attachment, url };
+    })
+    .filter(
+      (attachment, index, self) =>
+        index === self.findIndex((a) => a.url === attachment.url),
+    );
 
   // Localize a ranked subset — full SteamGridDB/SS galleries (30+ assets) used
   // to dominate metadata wall time. Non-selected remotes stay as https URLs.

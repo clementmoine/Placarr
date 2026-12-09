@@ -5,27 +5,23 @@
  * cartes liées au parent (`declared`), pose `openedAt` si besoin. Cohabite
  * avec une pile de boosters déjà matérialisée.
  */
-import { Prisma } from "@/generated/prisma/browser";
 import { NextRequest, NextResponse } from "next/server";
 
-import { allocatePurchasePriceCents } from "@/core/collect/costBasis";
 import { countsAsOwned } from "@/core/collect/itemAbsence";
 import { buildPresenceEvent } from "@/core/collect/itemAbsence";
 import { presentItemFromStorage } from "@/core/collect/present";
 import { planSealedDeclare } from "@/core/collect/sealedOpen";
-import { lookupPrintCandidate } from "@/core/identify/printSearch";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireGuestOrHigher } from "@/lib/auth";
+import {
+  claimSealedOpening,
+  createSealedChildren,
+  itemEventSnapshot,
+  loadSealedLifecycleItem,
+  loadSealedPrintTitles,
+} from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
-import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
-import { resolveItemId } from "@/lib/routing/resolveIds";
 import { randomUUID } from "node:crypto";
-
-function eventSnapshot(
-  snap: Record<string, unknown> | null,
-): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  return snap == null ? Prisma.JsonNull : (snap as Prisma.InputJsonValue);
-}
 
 export async function POST(
   req: NextRequest,
@@ -46,23 +42,13 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
     const rawPrints: unknown[] = Array.isArray(body?.prints) ? body.prints : [];
 
-    const resolvedId = await resolveItemId(rawId, shelfIdParam, auth.user.id);
-    const item = await prisma.item.findUnique({
-      where: { id: resolvedId },
-      include: { shelf: true },
-    });
-    if (!item) {
-      return NextResponse.json({ error: "Item not found" }, { status: 404 });
-    }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
-      return NextResponse.json({ error: "Access denied" }, { status: 403 });
-    }
-    if (item.kind !== "sealed") {
-      return NextResponse.json(
-        { error: "Only sealed items can declare pulls", reason: "not_sealed" },
-        { status: 400 },
-      );
-    }
+    const item = await loadSealedLifecycleItem(
+      rawId,
+      shelfIdParam,
+      auth.user,
+      "Only sealed items can declare pulls",
+    );
+    if (item instanceof NextResponse) return item;
     if (!item.skuKey?.trim()) {
       return NextResponse.json(
         { error: "Missing skuKey", reason: "missing_sku" },
@@ -93,21 +79,10 @@ export async function POST(
         } => row != null,
       );
 
-    const titleCache = new Map<string, string>();
-    await Promise.all(
-      [...new Set(printsInput.map((p) => p.printKey))]
-        .slice(0, 80)
-        .map(async (printKey) => {
-          try {
-            const hit = await lookupPrintCandidate(printKey, item.shelf.type, {
-              language: item.skuLanguage ?? item.language ?? undefined,
-            });
-            const title = hit?.title?.trim();
-            if (title) titleCache.set(printKey, title);
-          } catch {
-            /* keep printKey */
-          }
-        }),
+    const titles = await loadSealedPrintTitles(
+      printsInput.filter((row) => !row.name?.trim()).map((row) => row.printKey),
+      item.shelf.type,
+      item.skuLanguage ?? item.language,
     );
 
     const plan = planSealedDeclare({
@@ -116,7 +91,7 @@ export async function POST(
       defaultLanguage: item.skuLanguage ?? item.language,
       prints: printsInput.map((row) => ({
         ...row,
-        name: row.name || titleCache.get(row.printKey) || row.printKey,
+        name: row.name?.trim() || titles.get(row.printKey) || row.printKey,
       })),
     });
 
@@ -133,6 +108,8 @@ export async function POST(
     const wasOpened = Boolean(item.openedAt);
 
     const result = await prisma.$transaction(async (tx) => {
+      const firstOpening =
+        !wasOpened && (await claimSealedOpening(tx, item.id, at));
       const declaredEvent = buildPresenceEvent({
         from: item.presence,
         to: item.presence,
@@ -154,15 +131,11 @@ export async function POST(
           toPresence: declaredEvent.toPresence,
           reason: declaredEvent.reason,
           kind: declaredEvent.kind,
-          snapshot: eventSnapshot(declaredEvent.snapshot),
+          snapshot: itemEventSnapshot(declaredEvent.snapshot),
         },
       });
 
-      if (!wasOpened) {
-        await tx.item.update({
-          where: { id: item.id },
-          data: { openedAt: at },
-        });
+      if (firstOpening) {
         await tx.itemPresenceEvent.create({
           data: {
             itemId: item.id,
@@ -171,7 +144,7 @@ export async function POST(
             toPresence: item.presence,
             reason: null,
             kind: "opened",
-            snapshot: eventSnapshot({
+            snapshot: itemEventSnapshot({
               groupId,
               skuKey: item.skuKey,
               via: "declare",
@@ -180,73 +153,15 @@ export async function POST(
         });
       }
 
-      const childIds: string[] = [];
-      const costShares = allocatePurchasePriceCents({
-        parentPriceCents: item.purchasePriceCents,
-        childCount: plan.children.length,
+      const childIds = await createSealedChildren(tx, {
+        parent: item,
+        children: plan.children,
+        origin: "declare",
+        eventId: declaredRow.id,
+        groupId,
+        at: at,
+        reservedSlugs,
       });
-      for (let index = 0; index < plan.children.length; index += 1) {
-        const child = plan.children[index]!;
-        const share = costShares[index] ?? null;
-        const slug = await allocateUniqueItemSlug(item.shelfId, child.name, {
-          reserved: reservedSlugs,
-          print: {
-            printKey: child.printKey,
-            language: child.language,
-          },
-        });
-        reservedSlugs.add(slug);
-        const created = await tx.item.create({
-          data: {
-            shelfId: item.shelfId,
-            userId: item.userId,
-            name: child.name,
-            slug,
-            condition: "new",
-            kind: "card",
-            printKey: child.printKey,
-            language: child.language,
-            presence: "owned",
-            purchasePriceCents: share,
-            purchasedAt: item.purchasedAt ?? at,
-          },
-        });
-        childIds.push(created.id);
-
-        const mat = buildPresenceEvent({
-          from: "owned",
-          to: "owned",
-          kind: "declared",
-          at,
-          extraSnapshot: {
-            groupId,
-            parentId: item.id,
-            declaredEventId: declaredRow.id,
-            printKey: child.printKey,
-            purchasePriceCents: share,
-            parentPurchasePriceCents: item.purchasePriceCents,
-          },
-        });
-        const matEvent = await tx.itemPresenceEvent.create({
-          data: {
-            itemId: created.id,
-            at: mat.at,
-            fromPresence: mat.fromPresence,
-            toPresence: mat.toPresence,
-            reason: mat.reason,
-            kind: mat.kind,
-            snapshot: eventSnapshot(mat.snapshot),
-          },
-        });
-        await tx.itemContainmentLink.create({
-          data: {
-            parentId: item.id,
-            childId: created.id,
-            role: "content",
-            eventId: matEvent.id,
-          },
-        });
-      }
 
       return { childIds, declaredEventId: declaredRow.id, groupId };
     });

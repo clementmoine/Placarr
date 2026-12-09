@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { isUrl } from "@/lib/shared/isUrl";
+import { cn } from "@/lib/shared/utils";
 
 export type BoxFaceCandidate = {
   url: string;
@@ -26,7 +27,7 @@ const PAGE_SIZE = 12;
 
 type Props = {
   /** `back` (dos) ou `spine` (tranche) — sert aux ids et aux textes. */
-  face: "back" | "spine";
+  face: "back" | "spine" | "top";
   /** Valeur du formulaire : null = automatique, comme l'Affiche en `auto`. */
   value: string | File | null | undefined;
   onChange: (next: string | File | null) => void;
@@ -82,9 +83,13 @@ export function BoxFacePickerTab({
 
   const selectedUrl = typeof value === "string" && value ? value : null;
   const isAuto = value == null || value === "";
-  // Tranche = bande verticale étroite ; dos = format de boîte.
+  // Le dessus est horizontal, la tranche du boîtier verticale.
   const aspectClassName =
-    face === "spine" ? "aspect-[1/2.4]" : "aspect-[1/1.15]";
+    face === "top"
+      ? "aspect-[4/1] min-h-20"
+      : face === "spine"
+        ? "aspect-[1/2.4]"
+        : "aspect-[1/1.15]";
 
   type Tile = {
     key: string;
@@ -213,6 +218,16 @@ export function BoxFacePickerTab({
           <LinkIcon className="size-4" />
           {t("items.editTabs.enterUrl")}
         </Button>
+        {face === "top" && !isAuto && !autoUrl && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onChange(null)}
+          >
+            {t("items.editTabs.appChoiceCoverDetail")}
+          </Button>
+        )}
         <ShowAllImagesToggle
           checked={showAll}
           onChange={(next) => {
@@ -257,7 +272,14 @@ export function BoxFacePickerTab({
 
       {tiles.length > 0 ? (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 mt-2">
+          <div
+            className={cn(
+              "grid gap-4 mt-2",
+              face === "top"
+                ? "grid-cols-2 sm:grid-cols-3"
+                : "grid-cols-3 sm:grid-cols-4 md:grid-cols-5",
+            )}
+          >
             {tiles
               .slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
               .map((tile) => (
@@ -271,6 +293,7 @@ export function BoxFacePickerTab({
                   selected={isSelected(tile)}
                   isAppChoice={tile.isAppChoice}
                   aspectClassName={aspectClassName}
+                  captionBelow={face === "top"}
                   onSelect={() => {
                     if (tile.isPending) return;
                     onChange(tile.isAppChoice ? null : tile.url);

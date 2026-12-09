@@ -10,6 +10,8 @@
 import type { AttachmentType } from "@/generated/prisma/browser";
 import type { Locale } from "@/types/i18n";
 import { getBestLocale } from "@/core/locale/utils";
+import { regionOrderForUiLocale } from "@/core/locale/preference";
+import { resolveBoxFaces } from "@/core/enrich/media/resolveBoxFaces";
 
 import {
   coverListHasShelfCompatibleBoxCover,
@@ -17,6 +19,7 @@ import {
   isAttachmentCoverPlatformMismatch,
   isCoverAmbiguousForShelfPlatform,
   isDiscCoverAttachment,
+  isDiscOrSupportCoverCandidate,
   pickBestCoverFromAttachments,
   rankAttachmentsForDisplay,
   rankCoverGalleryAttachments,
@@ -1154,17 +1157,12 @@ export function getCoverImage(
   const metrics = persistedImageMetricsByUrl(item);
 
   if (options.preferDiscCover && !honorUserOverride) {
-    const hasDisc = coverPool.some((attachment) =>
-      isDiscCoverAttachment(attachment),
+    const medium = pickBestCoverFromAttachments(
+      coverPool.filter(isDiscCoverAttachment),
+      metrics,
+      options,
     );
-    if (hasDisc) {
-      const discCover = pickBestCoverFromAttachments(
-        coverPool,
-        metrics,
-        options,
-      );
-      if (discCover) return discCover;
-    }
+    if (medium) return preferLocalDisplayCoverUrl(medium, item);
   }
 
   if (options.preferSystemOnlyCover && !honorUserOverride) {
@@ -1212,6 +1210,34 @@ export function getCoverImage(
     (!pinIsStaleEnrichmentOrphan || honorUserOverride)
   ) {
     return preferLocalDisplayCoverUrl(pin, item);
+  }
+
+  if (
+    item.shelf?.type === "games" &&
+    item.condition &&
+    item.condition !== "loose"
+  ) {
+    const requestedLocale = options.uiLocale;
+    const box = resolveBoxFaces(catalogList, {
+      preferredPlatformKey: options.requestedPlatformKey,
+      preferredRegion: requestedLocale
+        ? regionOrderForUiLocale(requestedLocale)[0]
+        : null,
+    });
+    if (box.complete) return preferLocalDisplayCoverUrl(box.front, item);
+    const boxCover = pickBestCoverFromAttachments(
+      coverPool.filter(
+        (attachment) => !isDiscOrSupportCoverCandidate(attachment),
+      ),
+      metrics,
+      options,
+    );
+    if (boxCover) return preferLocalDisplayCoverUrl(boxCover, item);
+    const knownMedia = [metadataPin, pin].some((url) => {
+      const match = url ? findAttachmentForUrl(list, url) : undefined;
+      return match && isDiscOrSupportCoverCandidate(match);
+    });
+    if (knownMedia) return null;
   }
 
   const metadataCover = resolveMetadataCoverUrl(item, uiLocale);

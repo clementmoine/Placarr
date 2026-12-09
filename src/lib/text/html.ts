@@ -3,10 +3,13 @@
  * (bibliothèque `html-entities` : toutes les entités nommées et numériques,
  * sans double décodage). L'espace insécable devient un espace ordinaire.
  */
-import { decode } from "html-entities";
+import { decode, type DecodeScope } from "html-entities";
 
-export function decodeHtmlEntities(raw: string): string {
-  return decode(raw).replace(/\u00a0/g, " ");
+export function decodeHtmlEntities(
+  raw: string,
+  scope: DecodeScope = "body",
+): string {
+  return decode(raw, { scope }).replace(/\u00a0/g, " ");
 }
 
 /** Entités décodées, espaces regroupés, bords rognés (libellés, titres). */

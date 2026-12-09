@@ -1,3 +1,4 @@
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -8,11 +9,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { pinnedProviderRecordId } from "@/providers/shared/pinnedRecord";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import {
@@ -35,19 +32,6 @@ const SAMPLE_QUERY = "Monster";
 function formatMalAuthor(name: string): string {
   // MAL often stores "Urasawa, Naoki" — mapJikanRawManga already normalizes commas.
   return name.trim();
-}
-
-function buildAttachments(manga: JikanManga): MetadataAttachment[] | undefined {
-  if (!manga.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: manga.imageUrl,
-      title: manga.title,
-      role: "wor",
-      source: PROVIDER_KEY,
-    },
-  ];
 }
 
 /** @internal exported for unit tests */
@@ -184,7 +168,11 @@ export function mapJikanMetadata(
     imageUrl: manga.imageUrl,
     aliases: aliases.length ? aliases : undefined,
     regionalTitles,
-    attachments: buildAttachments(manga),
+    attachments: catalogCoverAttachments(manga.imageUrl, {
+      title: manga.title,
+      role: "wor",
+      source: PROVIDER_KEY,
+    }),
     facts,
     externalIds: { jikan: String(manga.malId), mal: String(manga.malId) },
   };

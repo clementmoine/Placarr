@@ -6,21 +6,17 @@
  *
  * Disk layout: `products/{slug}/{lang}/art.*` (ranked by catalogue criteria).
  */
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { dHashFromBuffer } from "@/core/enrich/media/imageAssets";
 import { hammingDistance } from "@/core/enrich/media/coverConsensus";
-import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
-import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
+import { listRankedCatalogueFaceFiles } from "@/core/enrich/media/catalogueFaceFiles";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
-import { faceFingerprint } from "@/core/identify/cardVisualIndex";
+import {
+  canReuseVisualEntry,
+  faceFingerprint,
+} from "@/core/identify/visualIndexReuse";
 import { packDataDir, packSealedProductsDir } from "@/lib/packPaths";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
@@ -100,22 +96,7 @@ export function productVisualEntryKey(
     : `${productKey}\0${lang}`;
 }
 
-export { faceFingerprint, dHashFromBuffer };
-
-export function canReuseProductVisualEntry(
-  prior: ProductVisualIndexEntry | undefined,
-  artRel: string,
-  fp: string | null,
-): prior is ProductVisualIndexEntry {
-  return Boolean(
-    prior &&
-    prior.artRel === artRel &&
-    fp &&
-    prior.fp === fp &&
-    prior.aHash &&
-    prior.color,
-  );
-}
+export { dHashFromBuffer };
 
 export function productVisualIndexEntriesEqual(
   a: readonly ProductVisualIndexEntry[],
@@ -239,37 +220,12 @@ async function signalsFromFile(
   };
 }
 
-function listArtFiles(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter(
-      (name) =>
-        /^art(\.|$)/i.test(name) && /\.(webp|jpg|jpeg|png|gif)$/i.test(name),
-    )
-    .sort((a, b) => {
-      const metaA = resolveFaceArtMetaForDig({ artFile: a });
-      const metaB = resolveFaceArtMetaForDig({ artFile: b });
-      return (
-        catalogueFaceRankScore({
-          artFile: b,
-          artKind: metaB.artKind,
-          watermarked: metaB.watermarked,
-        }) -
-          catalogueFaceRankScore({
-            artFile: a,
-            artKind: metaA.artKind,
-            watermarked: metaA.watermarked,
-          }) || a.localeCompare(b)
-      );
-    });
-}
-
 /**
  * Ranked `art.*` siblings (catalogue criteria). Always full-frame files —
  * never a card-band crop. `face.json` is not SSOT.
  */
 export function listProductArtFaces(dir: string): string[] {
-  return listArtFiles(dir);
+  return listRankedCatalogueFaceFiles(dir, "art");
 }
 
 export function productIndexEntriesByKey(
@@ -332,7 +288,7 @@ export async function buildProductVisualIndex(opts: {
         const prev =
           prior?.get(faceKey) ??
           prior?.get(productVisualEntryKey(productKey, lang));
-        if (canReuseProductVisualEntry(prev, artRel, fp)) {
+        if (canReuseVisualEntry(prev, artRel, fp)) {
           seen.add(faceKey);
           entries.push({ ...prev, slug });
           continue;

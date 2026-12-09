@@ -20,7 +20,10 @@ import {
   turnTowardFace,
 } from "@/components/FlippableCard";
 import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
-import { physicalPerspective } from "@/core/render/physicalPerspective";
+import {
+  PhysicalObjectStage,
+  usePhysicalStageSize,
+} from "./PhysicalObjectStage";
 import { cn } from "@/lib/shared/utils";
 
 /**
@@ -277,43 +280,17 @@ export function CaseBox3D({
   const keepCase = usesKeepCaseShell(platformKey);
   const shell = keepCase ? keepCasePlasticRecipe(platformKey) : CARDBOARD;
   const caseRadius = keepCase ? KEEP_CASE_RADIUS_PX : CARDBOARD_RADIUS_PX;
-  const stageRef = useRef<HTMLDivElement>(null);
+  const { stage, stageRef } = usePhysicalStageSize();
   const swayRef = useRef<HTMLDivElement>(null);
   const frontImgRef = useRef<HTMLImageElement>(null);
   const spineImgRef = useRef<HTMLImageElement>(null);
 
-  const {
-    yaw,
-    pitch,
-    flipped,
-    turnTo,
-    onPointerDown,
-    onPointerMove,
-    endDrag,
-    onKeyDown,
-    boxTransition,
-    reducedMotion,
-    dragPointerId,
-    lastInteractAt,
-  } = usePhysicalRotation(viewer, onOpen);
-  const [stage, setStage] = useState({ width: 0, height: 0 });
+  const rotation = usePhysicalRotation(viewer, onOpen);
+  const { yaw, flipped, turnTo, reducedMotion, dragPointerId, lastInteractAt } =
+    rotation;
   const [frontRatio, setFrontRatio] = useState(DEFAULT_FRONT_RATIO);
   const [spineRatio, setSpineRatio] = useState(DEFAULT_SPINE_RATIO);
   const [spineLandscape, setSpineLandscape] = useState(false);
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect;
-      if (rect && rect.width > 0 && rect.height > 0) {
-        setStage({ width: rect.width, height: rect.height });
-      }
-    });
-    ro.observe(el);
-    setStage({ width: el.clientWidth, height: el.clientHeight });
-    return () => ro.disconnect();
-  }, []);
-
   const measureFront = useCallback((img: HTMLImageElement | null) => {
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
       setFrontRatio(img.naturalWidth / img.naturalHeight);
@@ -666,228 +643,164 @@ export function CaseBox3D({
           />
         </div>
       )}
-      <div
-        ref={stageRef}
-        role="button"
-        tabIndex={0}
-        aria-label={actionLabel}
-        aria-pressed={viewer ? flipped : undefined}
-        {...(viewer
-          ? {
-              "data-no-item-swipe": "",
-              onPointerDown,
-              onPointerMove,
-              onPointerUp: endDrag,
-              onPointerCancel: endDrag,
-              onTouchStart: (e: React.TouchEvent) => e.stopPropagation(),
-              onTouchEnd: (e: React.TouchEvent) => e.stopPropagation(),
-              onTouchCancel: (e: React.TouchEvent) => e.stopPropagation(),
-            }
-          : {})}
-        onKeyDown={onKeyDown}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!viewer) onOpen?.();
-        }}
-        className={cn(
-          "relative min-h-0 flex-1 overflow-visible rounded-xl outline-none",
-          "focus-visible:ring-2 focus-visible:ring-white/40",
-          viewer
-            ? "touch-none cursor-grab active:cursor-grabbing"
-            : "cursor-zoom-in",
-        )}
+      <PhysicalObjectStage
+        stageRef={stageRef}
+        swayRef={swayRef}
+        viewer={viewer}
+        width={widthPx}
+        height={heightPx}
+        actionLabel={actionLabel}
+        rotation={rotation}
+        onOpen={onOpen}
       >
+        {/* Opaque square core — AA at outer rounded corners blends against
+        shell plastic instead of the page (near-black). Radius unchanged. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.38),transparent_70%)] blur-md"
-          style={{
-            width: widthPx * 0.8,
-            height: heightPx * 0.1,
-            marginTop: heightPx / 2,
-          }}
+          data-box-core="front"
+          style={coreFace(coreW, coreH, `translateZ(${coreD / 2}px)`)}
         />
         <div
-          className="pointer-events-none absolute inset-0 grid place-items-center"
-          // Perspective scales with the box: a fixed 1400px suits the hero
-          // but made the fullscreen box's near edge balloon over the tabs.
-          style={{
-            perspective: physicalPerspective(widthPx),
-          }}
-        >
-          <div
-            className="relative size-full"
-            style={{
-              transformStyle: "preserve-3d",
-              transform: `rotateX(${pitch}deg) rotateY(${yaw}deg)`,
-              transition: reducedMotion ? "none" : boxTransition,
-              willChange: "transform",
-            }}
-          >
-            <div
-              ref={swayRef}
-              className="relative size-full"
-              style={{ transformStyle: "preserve-3d", willChange: "transform" }}
-            >
-              {/* Opaque square core — AA at outer rounded corners blends against
-              shell plastic instead of the page (near-black). Radius unchanged. */}
-              <div
-                aria-hidden
-                data-box-core="front"
-                style={coreFace(coreW, coreH, `translateZ(${coreD / 2}px)`)}
-              />
-              <div
-                aria-hidden
-                data-box-core="back"
-                style={coreFace(
-                  coreW,
-                  coreH,
-                  `rotateY(180deg) translateZ(${coreD / 2}px)`,
-                )}
-              />
-              <div
-                aria-hidden
-                data-box-core="left"
-                style={coreFace(
-                  coreD,
-                  coreH,
-                  `rotateY(-90deg) translateZ(${coreW / 2}px)`,
-                )}
-              />
-              <div
-                aria-hidden
-                data-box-core="right"
-                style={coreFace(
-                  coreD,
-                  coreH,
-                  `rotateY(90deg) translateZ(${coreW / 2}px)`,
-                )}
-              />
-              <div
-                aria-hidden
-                data-box-core="top"
-                style={coreFace(
-                  coreW,
-                  coreD,
-                  `rotateX(90deg) translateZ(${coreH / 2}px)`,
-                )}
-              />
-              <div
-                aria-hidden
-                data-box-core="bottom"
-                style={coreFace(
-                  coreW,
-                  coreD,
-                  `rotateX(-90deg) translateZ(${coreH / 2}px)`,
-                )}
-              />
+          aria-hidden
+          data-box-core="back"
+          style={coreFace(
+            coreW,
+            coreH,
+            `rotateY(180deg) translateZ(${coreD / 2}px)`,
+          )}
+        />
+        <div
+          aria-hidden
+          data-box-core="left"
+          style={coreFace(
+            coreD,
+            coreH,
+            `rotateY(-90deg) translateZ(${coreW / 2}px)`,
+          )}
+        />
+        <div
+          aria-hidden
+          data-box-core="right"
+          style={coreFace(
+            coreD,
+            coreH,
+            `rotateY(90deg) translateZ(${coreW / 2}px)`,
+          )}
+        />
+        <div
+          aria-hidden
+          data-box-core="top"
+          style={coreFace(
+            coreW,
+            coreD,
+            `rotateX(90deg) translateZ(${coreH / 2}px)`,
+          )}
+        />
+        <div
+          aria-hidden
+          data-box-core="bottom"
+          style={coreFace(
+            coreW,
+            coreD,
+            `rotateX(-90deg) translateZ(${coreH / 2}px)`,
+          )}
+        />
 
-              {/* Front / back / spine — keep-case insert or full-bleed cardboard */}
-              <div
-                aria-hidden
-                data-box-face="front"
-                style={{ ...frontStyle, ...shellFace() }}
-              >
-                <div style={insertFrame(keepCase ? "right" : "none")}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
-                  <img
-                    ref={frontImgRef}
-                    src={front}
-                    alt=""
-                    draggable={false}
-                    className={artClass}
-                    onLoad={(e) => measureFront(e.currentTarget)}
-                    onError={() => onError?.()}
-                  />
-                </div>
-              </div>
-              <div
-                aria-hidden
-                data-box-face="back"
-                style={{ ...backStyle, ...shellFace() }}
-              >
-                <div style={insertFrame(keepCase ? "left" : "none")}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
-                  <img
-                    src={back}
-                    alt=""
-                    draggable={false}
-                    className={artClass}
-                  />
-                </div>
-              </div>
-              <div
-                aria-hidden
-                data-box-face="left"
-                style={{ ...leftStyle, ...shellFace() }}
-              >
-                {spineArt({ measure: true })}
-              </div>
-              {keepCase ? (
-                <>
-                  {/* Opening edge + top/bottom: keep-case plastic, not spine art */}
-                  <div
-                    aria-hidden
-                    data-box-face="right"
-                    style={{ ...rightStyle, ...shellFace() }}
-                  />
-                  <div
-                    aria-hidden
-                    data-box-face="top"
-                    style={{ ...topStyle, ...shellFace() }}
-                  />
-                  <div
-                    aria-hidden
-                    data-box-face="bottom"
-                    style={{ ...bottomStyle, ...shellFace() }}
-                  />
-                  {/* Hairline U-seam + opening-edge finger notch */}
-                  <div
-                    aria-hidden
-                    data-box-groove="right"
-                    style={grooveEdge("right")}
-                  />
-                  <div
-                    aria-hidden
-                    data-box-groove="top"
-                    style={grooveEdge("top")}
-                  />
-                  <div
-                    aria-hidden
-                    data-box-groove="bottom"
-                    style={grooveEdge("bottom")}
-                  />
-                  <div aria-hidden data-box-finger style={fingerRecess()} />
-                </>
-              ) : (
-                <>
-                  {/* Cardboard: spine scan wraps all four edge faces */}
-                  <div
-                    aria-hidden
-                    data-box-face="right"
-                    style={{ ...rightStyle, ...shellFace() }}
-                  >
-                    {spineArt()}
-                  </div>
-                  <div
-                    aria-hidden
-                    data-box-face="top"
-                    style={{ ...topStyle, ...shellFace() }}
-                  >
-                    {spineArt()}
-                  </div>
-                  <div
-                    aria-hidden
-                    data-box-face="bottom"
-                    style={{ ...bottomStyle, ...shellFace() }}
-                  >
-                    {spineArt()}
-                  </div>
-                </>
-              )}
-            </div>
+        {/* Front / back / spine — keep-case insert or full-bleed cardboard */}
+        <div
+          aria-hidden
+          data-box-face="front"
+          style={{ ...frontStyle, ...shellFace() }}
+        >
+          <div style={insertFrame(keepCase ? "right" : "none")}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
+            <img
+              ref={frontImgRef}
+              src={front}
+              alt=""
+              draggable={false}
+              className={artClass}
+              onLoad={(e) => measureFront(e.currentTarget)}
+              onError={() => onError?.()}
+            />
           </div>
         </div>
-      </div>
+        <div
+          aria-hidden
+          data-box-face="back"
+          style={{ ...backStyle, ...shellFace() }}
+        >
+          <div style={insertFrame(keepCase ? "left" : "none")}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
+            <img src={back} alt="" draggable={false} className={artClass} />
+          </div>
+        </div>
+        <div
+          aria-hidden
+          data-box-face="left"
+          style={{ ...leftStyle, ...shellFace() }}
+        >
+          {spineArt({ measure: true })}
+        </div>
+        {keepCase ? (
+          <>
+            {/* Opening edge + top/bottom: keep-case plastic, not spine art */}
+            <div
+              aria-hidden
+              data-box-face="right"
+              style={{ ...rightStyle, ...shellFace() }}
+            />
+            <div
+              aria-hidden
+              data-box-face="top"
+              style={{ ...topStyle, ...shellFace() }}
+            />
+            <div
+              aria-hidden
+              data-box-face="bottom"
+              style={{ ...bottomStyle, ...shellFace() }}
+            />
+            {/* Hairline U-seam + opening-edge finger notch */}
+            <div
+              aria-hidden
+              data-box-groove="right"
+              style={grooveEdge("right")}
+            />
+            <div aria-hidden data-box-groove="top" style={grooveEdge("top")} />
+            <div
+              aria-hidden
+              data-box-groove="bottom"
+              style={grooveEdge("bottom")}
+            />
+            <div aria-hidden data-box-finger style={fingerRecess()} />
+          </>
+        ) : (
+          <>
+            {/* Cardboard: spine scan wraps all four edge faces */}
+            <div
+              aria-hidden
+              data-box-face="right"
+              style={{ ...rightStyle, ...shellFace() }}
+            >
+              {spineArt()}
+            </div>
+            <div
+              aria-hidden
+              data-box-face="top"
+              style={{ ...topStyle, ...shellFace() }}
+            >
+              {spineArt()}
+            </div>
+            <div
+              aria-hidden
+              data-box-face="bottom"
+              style={{ ...bottomStyle, ...shellFace() }}
+            >
+              {spineArt()}
+            </div>
+          </>
+        )}
+      </PhysicalObjectStage>
     </div>
   );
 }

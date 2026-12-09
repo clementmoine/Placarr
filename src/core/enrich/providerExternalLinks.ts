@@ -9,6 +9,7 @@ import {
   retailerProductBarcodeConfirmed,
 } from "@/core/commerce/retailer/productUrl";
 import {
+  catalogProductUrlConflictsWithShelf,
   catalogTitleFromProductUrl,
   retailerCatalogTitleContradictsItem,
 } from "@/core/commerce/retailer/catalogTitleAlignment";
@@ -490,10 +491,16 @@ export function purgeContradictedProviderExternalLinks(
   itemTitles?: readonly string[] | null,
 ): MetadataFact[] {
   const identityTitles = normalizeItemIdentityTitles(itemTitle, itemTitles);
-  if (!itemBarcode?.trim() && identityTitles.length === 0) return facts;
+  if (
+    !itemBarcode?.trim() &&
+    identityTitles.length === 0 &&
+    shelfType !== "games"
+  )
+    return facts;
 
   return facts.filter((fact) => {
     if (fact.kind !== "external-link" || !fact.url?.trim()) return true;
+    if (catalogProductUrlConflictsWithShelf(fact.url, shelfType)) return false;
     if (
       externalLinkFromTrustedCatalogProvider(
         fact,
@@ -616,7 +623,7 @@ export function reconcileExternalLinksFromPriceOffers(
 
   for (const offer of offers) {
     const url = productPageUrlFromPriceOffer(offer);
-    if (!url) continue;
+    if (!url || catalogProductUrlConflictsWithShelf(url, shelfType)) continue;
 
     const productBarcode = productBarcodeFromPriceOffer(offer);
     if (
@@ -918,7 +925,10 @@ export function buildProfileProviderLinkFacts(input: {
     input.itemTitles,
   ).filter((fact) => fact.kind === "external-link" && fact.url?.trim());
 
-  if (input.catalogLink?.url?.trim()) {
+  if (
+    input.catalogLink?.url?.trim() &&
+    !catalogProductUrlConflictsWithShelf(input.catalogLink.url, input.shelfType)
+  ) {
     const providerLabel = input.catalogLink.providerLabel ?? "Catalog";
     const ownerKey = normalizeProviderLinkOwnerKey(providerLabel);
     if (!providerHasExternalLink(links, ownerKey)) {
@@ -982,6 +992,7 @@ export function appendAttributionLinksForContributors(
     attachments?: readonly { source?: string | null }[];
     priceOffers?: readonly ProviderPriceOfferLinkInput[];
     platformKey?: string | null;
+    shelfType?: string | null;
   },
 ): MetadataFact[] {
   const additions: MetadataFact[] = [];
@@ -1016,6 +1027,7 @@ function pickContributorProductUrl(
     facts?: MetadataFact[];
     fieldEvidence?: readonly FieldEvidenceInput[];
     priceOffers?: readonly ProviderPriceOfferLinkInput[];
+    shelfType?: string | null;
   },
 ): string | null {
   for (const fact of input.facts ?? []) {
@@ -1024,21 +1036,32 @@ function pickContributorProductUrl(
     );
     if (sourceKey !== providerId) continue;
     const url = fact.url?.trim();
-    if (url && looksLikeProviderProductPageUrl(url)) return url;
+    if (
+      url &&
+      looksLikeProviderProductPageUrl(url) &&
+      !catalogProductUrlConflictsWithShelf(url, input.shelfType)
+    )
+      return url;
   }
 
   for (const row of input.fieldEvidence ?? []) {
     const sourceKey = normalizeProviderSourceKey(row.source ?? "");
     if (sourceKey !== providerId) continue;
     const url = row.sourceUrl?.trim();
-    if (url && looksLikeProviderProductPageUrl(url)) return url;
+    if (
+      url &&
+      looksLikeProviderProductPageUrl(url) &&
+      !catalogProductUrlConflictsWithShelf(url, input.shelfType)
+    )
+      return url;
   }
 
   for (const offer of input.priceOffers ?? []) {
     const sourceKey = normalizeProviderSourceKey(offer.source ?? "");
     if (sourceKey !== providerId) continue;
     const url = productPageUrlFromPriceOffer(offer);
-    if (url) return url;
+    if (url && !catalogProductUrlConflictsWithShelf(url, input.shelfType))
+      return url;
   }
 
   return null;

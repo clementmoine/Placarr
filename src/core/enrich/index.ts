@@ -1,9 +1,14 @@
+import { LRUCache } from "lru-cache";
+
 import {
   explainAttachmentScoreForDisplay,
   type AttachmentDisplayScoreDetails,
   type ScoredAttachmentInput,
 } from "@/core/enrich/media/attachmentDisplayScore";
-import { fetchMetadataByType } from "@/core/enrich/fetch";
+import {
+  fetchMetadataByType,
+  type FetchMetadataOptions,
+} from "@/core/enrich/fetch";
 import {
   formatMetadataFromStorage,
   getCachedMetadata,
@@ -29,6 +34,9 @@ import {
   type ItemMetadataRefreshSession,
 } from "@/core/collect/jobs/metadataRefreshSession";
 import { isAbortError } from "@/lib/http/abort";
+import { runWithJobAbortSignal } from "@/lib/http/jobAbort";
+import { publishCollectionItemChange } from "@/core/collect/collectionEvents.server";
+import { BARCODE_CANDIDATE_FACT_KIND } from "@/core/collect/barcodeCandidates";
 import { withProviderAttachmentTraits } from "@/core/catalog/sourceTraits";
 import {
   scrapeProviderIdsFromStoredSources,
@@ -77,7 +85,7 @@ export { cleanSearchQuery } from "@/core/enrich/search/query";
 
 /**
  * Short-lived cache of provider lookups keyed by the resolved identity
- * (type + name + barcode + platform). A single scan triggers the same lookup
+ * and lookup mode. A single scan triggers the same lookup
  * up to three times — QuickScan preview, ItemModal preview, then storage on
  * create — so coalescing them avoids re-hitting slow providers and guarantees
  * the preview and the saved item display the exact same chosen image.
@@ -88,39 +96,43 @@ export { cleanSearchQuery } from "@/core/enrich/search/query";
  */
 const METADATA_CACHE_TTL_MS = 5 * 60 * 1000;
 const METADATA_GAME_CACHE_TTL_MS = 30 * 60 * 1000;
-const METADATA_CACHE_MAX_ENTRIES = 256;
-const metadataCache = new Map<
+const metadataCache = new LRUCache<
   string,
   { expires: number; promise: Promise<MetadataResult | null> }
->();
+>({ max: 256 });
+
+type MetadataLookupOptions = FetchMetadataOptions & {
+  /** Fetch directly from providers without reading or populating this cache. */
+  bypassCache?: boolean;
+};
 
 function metadataCacheKey(
   name: string,
   type: string,
-  barcode?: string | null,
-  platform?: string | null,
-  shelfName?: string | null,
-  // Load-bearing: cards have no barcode and several prints share a name, so
-  // without this the five "Chiot dalmatien" prints collapse onto one entry and
-  // the second card silently inherits the first one's fiche.
-  printKey?: string | null,
-  /** Set-scoped copy — same printKey can live in several series. */
-  setCode?: string | null,
+  barcode: string | null | undefined,
+  platform: string | undefined,
+  options: FetchMetadataOptions,
 ): string {
   const norm = (value?: string | null) =>
     (value ?? "").normalize("NFKC").trim().toLowerCase();
-  return [
+  return JSON.stringify([
     norm(type),
     norm(name),
     norm(barcode),
     norm(platform),
-    norm(shelfName),
-    norm(printKey),
-    norm(setCode),
-  ].join("|");
+    norm(options.shelfName),
+    norm(options.printKey),
+    norm(options.setCode),
+    // Both modes can change which providers run.
+    options.isBackground === true,
+    options.lightRefresh === true,
+  ]);
 }
 
-async function storedProviderMemoryForItem(itemId: Item["id"]): Promise<{
+async function storedProviderMemoryForItem(
+  itemId: Item["id"],
+  shelfType: Type,
+): Promise<{
   scrapeProviderIds: string[];
   ficheProviderIds: string[];
   externalIds: Record<string, string>;
@@ -169,6 +181,7 @@ async function storedProviderMemoryForItem(itemId: Item["id"]): Promise<{
   };
 
   const externalIds = externalIdsFromStoredSources({
+    shelfType,
     facts,
     fieldEvidence,
   });
@@ -180,6 +193,7 @@ async function storedProviderMemoryForItem(itemId: Item["id"]): Promise<{
     ficheProviderIds: nonScrapeProviderIdsFromStoredSources(sourceInput),
     externalIds,
     providerRecordUrls: providerRecordUrlsFromStoredSources({
+      shelfType,
       facts,
       fieldEvidence,
     }),
@@ -195,50 +209,24 @@ export async function getMetadata(
   type: string,
   barcode?: string | null,
   platform?: string | null,
-  options: {
-    bypassCache?: boolean;
-    isBackground?: boolean;
-    shelfName?: string | null;
-    queuePriority?: "high" | "normal";
-    signal?: AbortSignal;
-    existingScrapeProviderIds?: readonly string[];
-    existingExternalIds?: Record<string, string | null>;
-    existingProviderRecordUrls?: Record<string, string>;
-    existingFicheProviderIds?: readonly string[];
-    romChecksums?: RomChecksums;
-    seededActiveResults?: MetadataResult[];
-    discoverAllEligibleProviders?: boolean;
-    lightRefresh?: boolean;
-    onApiPassComplete?: (partial: MetadataResult) => Promise<void>;
-    /** Print identity for barcode-less objects. See `@/core/identify/printKey`. */
-    printKey?: string | null;
-    /** Catalogue set of this copy when the printKey is multi-set. */
-    setCode?: string | null;
-  } = {},
+  { bypassCache, ...options }: MetadataLookupOptions = {},
 ): Promise<MetadataResult | null> {
   const resolvedPlatform = resolveGameMetadataPlatform(
     platform,
     options.shelfName,
     type,
   );
-  const key = metadataCacheKey(
-    name,
-    type,
-    barcode,
-    resolvedPlatform,
-    options.shelfName,
-    options.printKey,
-    options.setCode,
-  );
+  const key = metadataCacheKey(name, type, barcode, resolvedPlatform, options);
   const now = Date.now();
 
   // Abortable lookups / progressive-store callbacks must not enter the shared
   // cache: a cancelled refresh would otherwise poison concurrent previews.
   const shareableCache =
-    !options.bypassCache &&
+    !bypassCache &&
     !options.discoverAllEligibleProviders &&
     !options.signal &&
     !options.onApiPassComplete &&
+    !options.confirmDiscoveredBarcode &&
     !options.existingScrapeProviderIds?.length &&
     !options.existingFicheProviderIds?.length &&
     !options.existingExternalIds &&
@@ -260,23 +248,7 @@ export async function getMetadata(
         type,
         barcode,
         resolvedPlatform,
-        {
-          isBackground: options.isBackground,
-          shelfName: options.shelfName,
-          queuePriority: options.queuePriority,
-          signal: options.signal,
-          existingScrapeProviderIds: options.existingScrapeProviderIds,
-          existingExternalIds: options.existingExternalIds,
-          existingProviderRecordUrls: options.existingProviderRecordUrls,
-          existingFicheProviderIds: options.existingFicheProviderIds,
-          romChecksums: options.romChecksums,
-          seededActiveResults: options.seededActiveResults,
-          discoverAllEligibleProviders: options.discoverAllEligibleProviders,
-          lightRefresh: options.lightRefresh,
-          onApiPassComplete: options.onApiPassComplete,
-          printKey: options.printKey,
-          setCode: options.setCode,
-        },
+        options,
       );
       return result;
     } catch (err) {
@@ -287,23 +259,21 @@ export async function getMetadata(
   })();
 
   if (shareableCache) {
-    metadataCache.set(key, {
+    const entry = {
       expires:
         now +
         (type === "games" ? METADATA_GAME_CACHE_TTL_MS : METADATA_CACHE_TTL_MS),
       promise,
-    });
-    if (metadataCache.size > METADATA_CACHE_MAX_ENTRIES) {
-      const oldestKey = metadataCache.keys().next().value;
-      if (oldestKey !== undefined) metadataCache.delete(oldestKey);
-    }
+    };
+    metadataCache.set(key, entry);
 
-    // Never persist a miss: a null may be a transient provider failure.
-    void promise
-      .then((result) => {
-        if (!result) metadataCache.delete(key);
-      })
-      .catch(() => metadataCache.delete(key));
+    const removeMiss = () => {
+      // An older request may finish after a replacement was already cached.
+      if (metadataCache.peek(key) === entry) metadataCache.delete(key);
+    };
+    void promise.then((result) => {
+      if (!result) removeMiss();
+    }, removeMiss);
   }
 
   return promise;
@@ -373,7 +343,7 @@ export async function fetchAndStoreMetadata(
     priceLastUpdated,
     printKey: storedPrintKey,
     setCode: storedSetCode,
-  } = await storedProviderMemoryForItem(itemId);
+  } = await storedProviderMemoryForItem(itemId, type);
 
   // Even on forceRefresh, seed capability gating from the current fiche so we
   // gap-fill Tier 0+1 instead of blank-slating IGDB/SS/… every time.
@@ -414,6 +384,42 @@ export async function fetchAndStoreMetadata(
     progressiveStored = true;
   };
 
+  const confirmDiscoveredBarcode =
+    refreshSession && isBackground
+      ? async (metadata: MetadataResult) => {
+          if (
+            !metadata.facts?.some(
+              (fact) => fact.kind === BARCODE_CANDIDATE_FACT_KIND,
+            )
+          )
+            return null;
+          if (!(await assertRefreshCanPersist(itemId, refreshSession)))
+            return null;
+          try {
+            const { fillItemBarcodeFromCandidates } =
+              await import("@/core/collect/barcodeFill");
+            const code = await runWithJobAbortSignal(
+              refreshSession.signal,
+              () =>
+                fillItemBarcodeFromCandidates(itemId, undefined, {
+                  metadata,
+                  generation: refreshSession.generation,
+                  signal: refreshSession.signal,
+                }),
+            );
+            if (code) await publishCollectionItemChange(itemId);
+            return code;
+          } catch (error) {
+            if (isAbortError(error)) throw error;
+            console.warn(
+              "[MetadataRefresh] Barcode confirmation failed",
+              error,
+            );
+            return null;
+          }
+        }
+      : undefined;
+
   // Fetch new metadata using the name for lookup only
   let metadata: MetadataResult | null;
   const resolvedPlatform = resolveGameMetadataPlatform(
@@ -442,6 +448,7 @@ export async function fetchAndStoreMetadata(
         refreshOptions?.discoverAllEligibleProviders,
       lightRefresh,
       onApiPassComplete: persistPartial,
+      confirmDiscoveredBarcode,
     });
   } catch (error) {
     if (isAbortError(error)) {

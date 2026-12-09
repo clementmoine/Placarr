@@ -52,7 +52,7 @@ export function CartridgeLabel({
   onLoad,
   onError,
 }: LabelProps) {
-  const { labelWindow } = cartridgeShape(platformKey);
+  const { labelWindow, labelRadius } = cartridgeShape(platformKey);
   // Contour de l'autocollant du modèle : coin coupé (DS / 3DS), rond (UMD).
   const labelShape = cartridgeModelSpec(platformKey)?.labelShape ?? "rect";
   const [crop, setCrop] = useState<{ src: string; crop: LabelCrop } | null>(
@@ -70,6 +70,7 @@ export function CartridgeLabel({
         width: `${labelWindow.width * 100}%`,
         height: `${labelWindow.height * 100}%`,
         clipPath: LABEL_CLIP_PATHS[labelShape],
+        borderRadius: labelRadius,
       }}
     >
       <span className="absolute block" style={placement}>
@@ -82,7 +83,10 @@ export function CartridgeLabel({
           className="select-none object-fill"
           onLoad={(event) => {
             const image = event.currentTarget;
-            setCrop({ src, crop: cartridgeLabelCrop(image, fit ?? "photo") });
+            setCrop({
+              src,
+              crop: cartridgeLabelCrop(image, fit ?? "photo", platformKey),
+            });
             onLoad?.(event);
           }}
           onError={onError}

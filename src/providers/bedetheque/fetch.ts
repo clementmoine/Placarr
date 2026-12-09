@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
@@ -104,11 +106,8 @@ const ALBUM_TOME_LINK_RE = new RegExp(
   "gi",
 );
 
-function hiddenInputValue(html: string, id: string): string | undefined {
-  const match = html.match(
-    new RegExp(`<input[^>]+id=["']${id}["'][^>]+value=["']([^"']*)["']`, "i"),
-  );
-  return match?.[1]?.trim() || undefined;
+function hiddenInputValue($: CheerioAPI, id: string): string | undefined {
+  return $(`input[id="${id}" i]`).first().attr("value")?.trim() || undefined;
 }
 
 export function absoluteBedethequeUrl(
@@ -282,6 +281,7 @@ function parentheticalFragments(value?: string | null): string[] {
 }
 
 function parseBedethequeAlternateTitles(
+  $: CheerioAPI,
   html: string,
   seriesName?: string,
 ): string[] {
@@ -297,7 +297,7 @@ function parseBedethequeAlternateTitles(
   const cleanedOriginal = cleanText(labelledOriginal);
   if (cleanedOriginal) alternates.add(cleanedOriginal);
 
-  const hiddenOriginal = cleanText(hiddenInputValue(html, "TitreOriginal"));
+  const hiddenOriginal = hiddenInputValue($, "TitreOriginal");
   if (hiddenOriginal) alternates.add(hiddenOriginal);
 
   return Array.from(alternates);
@@ -320,59 +320,48 @@ const URL_TOME_ISSUE_RE = new RegExp(
   "i",
 );
 
-/**
- * Composite h2 position label: `{pre}<span class="numa">{label}</span>` gives
- * "7" (empty numa), "100Bis" or "HS-SPM1". Returns the label only when it is
- * NOT a volume number — those special issues (hors-série…) have no series
- * position, and their subtitle's own "Tome N" must not be mistaken for one.
- */
-/**
- * Contenu du titre d'album (numéro + sous-titre). Le balisage actuel le met
- * dans `<h2 class="bdt-ah-sub">` et ouvre la page par un `<h2>` de connexion ;
- * l'ancien n'avait qu'un `<h2>` nu, le premier de la page.
- */
-function albumHeadingHtml(html: string): string {
-  return (
-    html.match(
-      /<h2[^>]*class=["'][^"']*\bbdt-ah-sub\b[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i,
-    )?.[1] ??
-    html.match(/<h2>([\s\S]*?)<\/h2>/i)?.[1] ??
-    ""
-  );
+/** Legacy pages used the first unadorned h2. Current pages have a login heading. */
+function albumHeading($: CheerioAPI) {
+  const heading = $("h2.bdt-ah-sub").first();
+  return heading.length ? heading : $("h2:not([class], [id])").first();
 }
 
-function specialIssueLabelFromBedethequeHtml(html: string): string | null {
-  const match = albumHeadingHtml(html).match(
-    /^\s*([^<]*)<span[^>]+class=["'](?:bdt-)?numa["'][^>]*>([^<]*)<\/span>/i,
-  );
-  if (!match) return null;
-  const composite = cleanText(`${match[1] ?? ""}${match[2] ?? ""}`)?.replace(
-    /\s+/g,
-    "",
-  );
-  if (!composite) return null;
-  return normalizeVolumeNumber(composite) === "NaN" ? composite : null;
-}
-
-function issueNumberFromBedethequeHtml(
-  html: string,
-  sourceUrl?: string,
+/** A position such as HS-SPM1 supersedes any "Tome N" in the subtitle. */
+function specialIssueLabelFromHeading(
+  $: CheerioAPI,
+  heading: ReturnType<typeof albumHeading>,
 ): string | null {
-  const h2 = albumHeadingHtml(html);
-  const h2Plain = cleanText(h2.replace(/<[^>]+>/g, " "));
+  let prefix = "";
+  for (const node of heading.contents()) {
+    if (node.type === "text") {
+      prefix += node.data;
+      continue;
+    }
+    const label = $(node);
+    if (!label.is("span.numa, span.bdt-numa")) return null;
+    const composite = `${prefix}${label.text()}`.replace(/\s+/g, "");
+    return composite && normalizeVolumeNumber(composite) === "NaN"
+      ? composite
+      : null;
+  }
+  return null;
+}
 
+function issueNumberFromBedethequeHeading(
+  h2Plain: string,
+  ogTitle: string | undefined,
+  url: string,
+): string | null {
   const h2Leading = h2Plain?.match(H2_LEADING_ISSUE_RE)?.[1];
   if (h2Leading) return normalizeVolumeNumber(h2Leading);
 
   const fromTitle =
-    volumeNumberFromTitle(h2Plain || "") ||
-    volumeNumberFromTitle(metaContent(html, "og:title") || "");
+    volumeNumberFromTitle(h2Plain) || volumeNumberFromTitle(ogTitle || "");
   if (fromTitle) return fromTitle;
 
-  const numeroInH2 = h2.match(H2_NUMERO_ISSUE_RE)?.[1];
+  const numeroInH2 = h2Plain.match(H2_NUMERO_ISSUE_RE)?.[1];
   if (numeroInH2) return normalizeVolumeNumber(numeroInH2);
 
-  const url = sourceUrl || metaContent(html, "og:url") || "";
   const fromUrl =
     url.match(URL_TOME_NUMERO_ISSUE_RE)?.[1] ||
     url.match(URL_TOME_ISSUE_RE)?.[1];
@@ -505,38 +494,41 @@ export function parseBedethequeAlbumPage(
   html: string,
   sourceUrl: string,
 ): BedethequeAlbum | null {
+  const $ = load(html);
   const id =
-    hiddenInputValue(html, "IdAlbum") || sourceUrl.match(/-(\d+)\.html$/i)?.[1];
+    hiddenInputValue($, "IdAlbum") || sourceUrl.match(/-(\d+)\.html$/i)?.[1];
   if (!id) return null;
 
   const ogTitle = metaContent(html, "og:title");
-  const seriesMatch = html.match(
-    /<h1>\s*<a[^>]+href=["']([^"']+)["'][^>]*title=["']([^"']+)["']/i,
-  );
-  const issueTitle = cleanText(albumHeadingHtml(html).replace(/<[^>]+>/g, " "));
-  const seriesName = cleanText(seriesMatch?.[2]);
-  const seriesUrl = absoluteBedethequeUrl(seriesMatch?.[1]);
-  const specialIssueLabel = specialIssueLabelFromBedethequeHtml(html);
+  const seriesLink = $("h1 > a[href][title]").first();
+  const seriesName = seriesLink.attr("title")?.trim();
+  const seriesUrl = absoluteBedethequeUrl(seriesLink.attr("href"));
+  const heading = albumHeading($);
+  const issueTitle = cleanText(heading.html());
+  const specialIssueLabel = specialIssueLabelFromHeading($, heading);
   const seriesPositionRaw = specialIssueLabel
     ? null
-    : issueNumberFromBedethequeHtml(html, sourceUrl);
+    : issueNumberFromBedethequeHeading(
+        issueTitle || "",
+        ogTitle,
+        sourceUrl || metaContent(html, "og:url") || "",
+      );
   const specialIssueSubtitle =
     specialIssueLabel && issueTitle
-      ? cleanText(
-          issueTitle.replace(specialIssueLabel, "").replace(/^\s*\.\s*/, ""),
-        )
+      ? issueTitle
+          .replace(specialIssueLabel, "")
+          .replace(/^\s*\.\s*/, "")
+          .trim()
       : undefined;
 
   const title =
-    cleanText(
-      seriesName && seriesPositionRaw
-        ? `${seriesName} n°${seriesPositionRaw}`
-        : seriesName && specialIssueSubtitle
-          ? `${seriesName} - ${specialIssueSubtitle}`
-          : seriesName && issueTitle
-            ? `${seriesName} ${issueTitle}`
-            : ogTitle || issueTitle,
-    ) || ogTitle;
+    seriesName && seriesPositionRaw
+      ? `${seriesName} n°${seriesPositionRaw}`
+      : seriesName && specialIssueSubtitle
+        ? `${seriesName} - ${specialIssueSubtitle}`
+        : seriesName && issueTitle
+          ? `${seriesName} ${issueTitle}`
+          : ogTitle || issueTitle;
   if (!title) return null;
 
   const publisher = cleanText(
@@ -577,15 +569,13 @@ export function parseBedethequeAlbumPage(
     );
 
   const imageUrl = absoluteBedethequeUrl(
-    hiddenInputValue(html, "Couverture") ||
+    hiddenInputValue($, "Couverture") ||
       metaContent(html, "og:image") ||
       metaContent(html, "twitter:image"),
   );
 
   const barcode =
-    hiddenInputValue(html, "EAN") ||
-    hiddenInputValue(html, "EANs") ||
-    undefined;
+    hiddenInputValue($, "EAN") || hiddenInputValue($, "EANs") || undefined;
 
   const media = parseBedethequeMediaUrls(html);
   const saleListings = parseBedethequeSaleListings(html);
@@ -621,7 +611,7 @@ export function parseBedethequeAlbumPage(
       : undefined,
     issueNumber:
       seriesPositionRaw ?? specialIssueLabel?.toLowerCase() ?? undefined,
-    alternateTitles: parseBedethequeAlternateTitles(html, seriesName),
+    alternateTitles: parseBedethequeAlternateTitles($, html, seriesName),
     barcode: barcode || undefined,
   };
 }

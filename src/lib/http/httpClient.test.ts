@@ -130,6 +130,21 @@ describe("httpGet", () => {
     expect(mockedGet).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps a recently reused response when the cache is full", async () => {
+    mockedGet.mockResolvedValue(response("rows"));
+    const options = { cacheTtlMs: 60_000, minIntervalMs: 0 };
+    const read = (index: number) =>
+      httpGet(`https://example.test/cache/${index}`, options);
+
+    for (let index = 0; index < 200; index++) await read(index);
+    await read(0);
+    await read(200);
+    await read(0);
+    expect(mockedGet).toHaveBeenCalledTimes(201);
+    await read(1);
+    expect(mockedGet).toHaveBeenCalledTimes(202);
+  });
+
   it("never caches or joins a stream response", async () => {
     mockedGet.mockResolvedValue(response("stream"));
 

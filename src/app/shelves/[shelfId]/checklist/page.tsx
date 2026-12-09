@@ -54,10 +54,13 @@ import {
   writeChecklistPrefs,
 } from "@/lib/client/checklistPrefs";
 import { useHydrated } from "@/lib/client/hooks/useHydrated";
+import { useImageFallback } from "@/lib/client/hooks/useImageFallback";
+import { remoteImageDisplaySrc } from "@/core/enrich/media/remoteImageDisplay";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
 import { cn } from "@/lib/shared/utils";
 import { localizeFinishLabel } from "@/lib/text/finishLabel";
+import { findFuzzySuggestions } from "@/lib/text/rankSuggestions";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -241,12 +244,10 @@ function SetRow({
     repliée (`display: none` ne retire pas les nœuds du DOM).
   */
   const shouldMountCards = forceExpand || open || searching;
-  const visibility: ChecklistVisibilityPrefs = {
-    showOwned,
-    showAway,
-    showPast,
-    showVirtual,
-  };
+  const visibility: ChecklistVisibilityPrefs = useMemo(
+    () => ({ showOwned, showAway, showPast, showVirtual }),
+    [showOwned, showAway, showPast, showVirtual],
+  );
   const displayOwned = checklistDisplayOwned(set, visibility);
   const displayCompletion = checklistDisplayCompletion(displayOwned, set.total);
 
@@ -285,10 +286,7 @@ function SetRow({
     shouldMountCards,
     set.cards,
     set.missing,
-    showOwned,
-    showAway,
-    showPast,
-    showVirtual,
+    visibility,
     searching,
     searchQuery,
     setMatches,
@@ -310,9 +308,12 @@ function SetRow({
     ? (advice?.prices ?? {})
     : pricesWithoutImputed(advice?.prices ?? {}, imputedPrices);
   const sealedSources = advice?.sealedSources ?? {};
-  const packsPerHit = advice?.packsPerHit ?? {};
+  const packsPerHit = advice?.packsPerHit;
   /* Niveaux de rareté relatifs au set (rang parmi ses « 1 sur N »). */
-  const rateScale = useMemo(() => pullRateScale(packsPerHit), [packsPerHit]);
+  const rateScale = useMemo(
+    () => pullRateScale(packsPerHit ?? {}),
+    [packsPerHit],
+  );
   const iconCandidates = useMemo(() => {
     const out: string[] = [];
     for (const url of set.iconUrls ?? []) {
@@ -323,14 +324,8 @@ function SetRow({
     if (primary && !out.includes(primary)) out.unshift(primary);
     return out;
   }, [set.iconUrl, set.iconUrls]);
-  const iconKey = iconCandidates.join("\0");
-  const [iconIndex, setIconIndex] = useState(0);
-  const [iconIndexFor, setIconIndexFor] = useState(iconKey);
-  if (iconIndexFor !== iconKey) {
-    setIconIndexFor(iconKey);
-    setIconIndex(0);
-  }
-  const iconSrc = iconCandidates[iconIndex] ?? null;
+  const { src: iconSrc, advance: advanceIcon } =
+    useImageFallback(iconCandidates);
   return (
     <li className={styles.setRow}>
       <button
@@ -351,20 +346,15 @@ function SetRow({
         {iconSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- CDN set glyph; chain on 404
           <img
-            src={iconSrc}
+            key={iconSrc}
+            src={remoteImageDisplaySrc(iconSrc)}
             alt=""
             className={styles.setIcon}
             width={24}
             height={24}
             loading="lazy"
             decoding="async"
-            onError={() => {
-              if (iconIndex + 1 < iconCandidates.length) {
-                setIconIndex((i) => i + 1);
-              } else {
-                setIconIndex(iconCandidates.length);
-              }
-            }}
+            onError={advanceIcon}
           />
         ) : null}
         <span className={styles.setLabel}>{set.label}</span>
@@ -411,7 +401,7 @@ function SetRow({
               imputedPrices[row.printKey] === true;
             const sources = sealedSources[row.printKey] ?? [];
             const rate = showPrices
-              ? (packsPerHit[row.printKey] ?? null)
+              ? (packsPerHit?.[row.printKey] ?? null)
               : null;
             const rarity = rate != null ? pullRateRank(rate, rateScale) : null;
             const sealedLabel =
@@ -726,6 +716,53 @@ export default function ChecklistPage() {
       });
     });
   }, [allSets, searchQuery, visibilityPrefs]);
+  const setsWithoutCatalogue = data?.setsWithoutCatalogue;
+  const filteredSetsWithoutCatalogue = useMemo(
+    () =>
+      (setsWithoutCatalogue ?? []).filter((set) =>
+        checklistTextMatches(searchQuery, set.label, set.id),
+      ),
+    [setsWithoutCatalogue, searchQuery],
+  );
+  const checklistSuggestions = useMemo(() => {
+    if (
+      searchQuery.length < 3 ||
+      /\p{N}/u.test(searchQuery) ||
+      filteredSets.length > 0 ||
+      filteredSetsWithoutCatalogue.length > 0
+    ) {
+      return [];
+    }
+
+    const labels = new Set(
+      (setsWithoutCatalogue ?? []).map((set) => set.label),
+    );
+    for (const set of allSets ?? []) {
+      labels.add(set.label);
+      for (const card of set.cards?.length ? set.cards : set.missing) {
+        const presence = card.presence ?? (card.owned ? "owned" : "missing");
+        if (
+          card.title &&
+          checklistMarkdownPresenceVisible(presence, visibilityPrefs)
+        ) {
+          labels.add(card.title);
+        }
+      }
+    }
+
+    return findFuzzySuggestions([...labels], search, (label) => label).slice(
+      0,
+      5,
+    );
+  }, [
+    allSets,
+    filteredSets.length,
+    filteredSetsWithoutCatalogue.length,
+    search,
+    searchQuery,
+    setsWithoutCatalogue,
+    visibilityPrefs,
+  ]);
 
   const downloadMarkdown = useCallback(() => {
     if (!data) return;
@@ -1051,10 +1088,26 @@ export default function ChecklistPage() {
         {data &&
           data.sets.length > 0 &&
           filteredSets.length === 0 &&
+          filteredSetsWithoutCatalogue.length === 0 &&
           searchQuery && (
-            <p className={styles.empty}>
-              {t("items.checklistSearchNoResults")}
-            </p>
+            <div className={styles.empty}>
+              <p>{t("items.checklistSearchNoResults")}</p>
+              {checklistSuggestions.length > 0 && (
+                <ul className="mt-2 flex flex-wrap justify-center gap-2">
+                  {checklistSuggestions.map((label) => (
+                    <li key={label}>
+                      <button
+                        type="button"
+                        className="rounded-md border border-border px-2 py-1 text-foreground hover:bg-accent"
+                        onClick={() => setSearch(label)}
+                      >
+                        {label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
 
         {data && filteredSets.length > 0 && (
@@ -1087,40 +1140,22 @@ export default function ChecklistPage() {
         absent n'est pas un set complet, et la check-list ne peut pas mesurer
         ce qu'elle ignore.
       */}
-        {(data?.setsWithoutCatalogue.length ?? 0) > 0 &&
-          (!searchQuery ||
-            data!.setsWithoutCatalogue.some((set) =>
-              checklistTextMatches(searchQuery, set.label, set.id),
-            )) && (
-            <section className={styles.group}>
-              <h2 className={styles.groupTitle}>
-                {t("items.checklistNoCatalogue")}
-                <span className={styles.groupCount}>
-                  {
-                    data!.setsWithoutCatalogue.filter(
-                      (set) =>
-                        !searchQuery ||
-                        checklistTextMatches(searchQuery, set.label, set.id),
-                    ).length
-                  }
-                </span>
-              </h2>
-              <p className={styles.hint}>
-                {t("items.checklistNoCatalogueHint")}
-              </p>
-              <ul className={styles.plainList}>
-                {data!.setsWithoutCatalogue
-                  .filter(
-                    (set) =>
-                      !searchQuery ||
-                      checklistTextMatches(searchQuery, set.label, set.id),
-                  )
-                  .map((set) => (
-                    <li key={set.id}>{set.label}</li>
-                  ))}
-              </ul>
-            </section>
-          )}
+        {filteredSetsWithoutCatalogue.length > 0 && (
+          <section className={styles.group}>
+            <h2 className={styles.groupTitle}>
+              {t("items.checklistNoCatalogue")}
+              <span className={styles.groupCount}>
+                {filteredSetsWithoutCatalogue.length}
+              </span>
+            </h2>
+            <p className={styles.hint}>{t("items.checklistNoCatalogueHint")}</p>
+            <ul className={styles.plainList}>
+              {filteredSetsWithoutCatalogue.map((set) => (
+                <li key={set.id}>{set.label}</li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
     </TooltipPrimitive.Provider>
   );

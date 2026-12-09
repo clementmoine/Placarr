@@ -141,21 +141,33 @@ function walkImageFiles(dir: string, re: RegExp): string[] {
   return out;
 }
 
-// ─── eBay faces ──────────────────────────────────────────────────
+type MarketplaceFaceRow = {
+  printedRef: string;
+  lang: string;
+  setCode?: string | null;
+};
 
-export type InstallEbayFacesOptions = {
+type MarketplaceFaceOptions = {
   packRoot?: string;
   force?: boolean;
+  dryRun?: boolean;
 };
-export async function installEbayFaces(
-  options: InstallEbayFacesOptions = {},
+
+async function installMarketplaceFaces<Row extends MarketplaceFaceRow>(
+  options: MarketplaceFaceOptions,
+  rows: readonly Row[],
+  source: NarutoFaceSource,
+  loadImage: (
+    row: Row,
+    context: { packRoot: string; lang: string },
+  ) => Promise<Buffer | null>,
 ): Promise<{ written: string[]; skipped: string[]; failed: string[] }> {
   const packRoot = options.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
   const cardsDir = path.join(packRoot, "cards");
   const written: string[] = [];
   const skipped: string[] = [];
   const failed: string[] = [];
-  for (const row of ebayIngestFaces()) {
+  for (const row of rows) {
     const diskId = narutoDiskCardId(row.printedRef);
     if (!diskId) {
       failed.push(row.printedRef);
@@ -166,53 +178,28 @@ export async function installEbayFaces(
       narutoCardAbsDir(cardsDir, diskId, lang, row.setCode) ??
       langFirstCardDir(cardsDir, lang, diskId, row.setCode);
     const key = `${diskId}/${lang}`;
-    // An appearance is a card *in a set*. The 騎 knights have no attested set
-    // outside 巻ノ十三, so they record none rather than an invented one.
-    if (row.setCode) {
+    if (row.setCode && !options.dryRun) {
       upsertNarutoAppearances(packRoot, [
         { diskId, lang, appearanceSet: row.setCode },
       ]);
     }
-    if (!options.force && existingNarutoArtForSource(cardDir, "ebay")) {
+    if (!options.force && existingNarutoArtForSource(cardDir, source)) {
       skipped.push(key);
       continue;
     }
-    /*
-      Prefer local staging bytes (IT batch already under staging/ebay/*-it.webp)
-      before hitting eBay CDN.
-    */
-    let buf: Buffer | null = null;
-    if (row.staging) {
-      const stagingPath = path.join(packRoot, row.staging);
-      if (existsSync(stagingPath)) {
-        try {
-          buf = readFileSync(stagingPath);
-        } catch {
-          buf = null;
-        }
-      }
-    }
-    if (!buf) {
-      buf = await downloadFaceImage(ebayListingImageFull(row.url), {
-        referer:
-          lang === "it" ? "https://www.ebay.it/" : "https://www.ebay.fr/",
-      });
-    }
+    const buf = await loadImage(row, { packRoot, lang });
     if (!buf) {
       failed.push(key);
       continue;
     }
-    if (row.staging) {
-      const staging = path.join(packRoot, row.staging);
-      if (!existsSync(staging)) {
-        mkdirSync(path.dirname(staging), { recursive: true });
-        writeFileSync(staging, buf);
-      }
+    if (options.dryRun) {
+      written.push(key);
+      continue;
     }
     const saved = await saveNarutoFace({
       cardDir,
       buf,
-      source: "ebay",
+      source,
       lang,
       force: options.force,
     });
@@ -220,6 +207,46 @@ export async function installEbayFaces(
     else written.push(key);
   }
   return { written, skipped, failed };
+}
+
+function stageFace(packRoot: string, relativePath: string, buf: Buffer) {
+  const staging = path.join(packRoot, relativePath);
+  mkdirSync(path.dirname(staging), { recursive: true });
+  writeFileSync(staging, buf);
+}
+
+// ─── eBay faces ──────────────────────────────────────────────────
+
+export type InstallEbayFacesOptions = {
+  packRoot?: string;
+  force?: boolean;
+};
+export async function installEbayFaces(
+  options: InstallEbayFacesOptions = {},
+): Promise<{ written: string[]; skipped: string[]; failed: string[] }> {
+  return installMarketplaceFaces(
+    options,
+    ebayIngestFaces(),
+    "ebay",
+    async (row, { packRoot, lang }) => {
+      const staging = row.staging ? path.join(packRoot, row.staging) : null;
+      if (staging && existsSync(staging)) {
+        try {
+          return readFileSync(staging);
+        } catch {
+          // Fall back to the source if the staged copy cannot be read.
+        }
+      }
+      const buf = await downloadFaceImage(ebayListingImageFull(row.url), {
+        referer:
+          lang === "it" ? "https://www.ebay.it/" : "https://www.ebay.fr/",
+      });
+      if (buf && row.staging && staging && !existsSync(staging)) {
+        stageFace(packRoot, row.staging, buf);
+      }
+      return buf;
+    },
+  );
 }
 
 // ─── Rakuten faces ───────────────────────────────────────────────
@@ -296,54 +323,18 @@ export type InstallLeboncoinFacesOptions = {
 export async function installLeboncoinFaces(
   options: InstallLeboncoinFacesOptions = {},
 ): Promise<{ written: string[]; skipped: string[]; failed: string[] }> {
-  const packRoot = options.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
-  const cardsDir = path.join(packRoot, "cards");
-  const written: string[] = [];
-  const skipped: string[] = [];
-  const failed: string[] = [];
-  for (const row of leboncoinIngestFaces()) {
-    const diskId = narutoDiskCardId(row.printedRef);
-    if (!diskId) {
-      failed.push(row.printedRef);
-      continue;
-    }
-    const lang = row.lang.toLowerCase();
-    const cardDir =
-      narutoCardAbsDir(cardsDir, diskId, lang, row.setCode) ??
-      langFirstCardDir(cardsDir, lang, diskId, row.setCode);
-    const key = `${diskId}/${lang}`;
-    if (row.setCode) {
-      upsertNarutoAppearances(packRoot, [
-        { diskId, lang, appearanceSet: row.setCode },
-      ]);
-    }
-    if (!options.force && existingNarutoArtForSource(cardDir, "leboncoin")) {
-      skipped.push(key);
-      continue;
-    }
-    const buf = await downloadFaceImage(leboncoinListingImageFull(row.url), {
-      referer: "https://www.leboncoin.fr/",
-    });
-    if (!buf) {
-      failed.push(key);
-      continue;
-    }
-    if (row.staging) {
-      const staging = path.join(packRoot, row.staging);
-      mkdirSync(path.dirname(staging), { recursive: true });
-      writeFileSync(staging, buf);
-    }
-    const saved = await saveNarutoFace({
-      cardDir,
-      buf,
-      source: "leboncoin",
-      lang,
-      force: options.force,
-    });
-    if (saved === "skip") skipped.push(key);
-    else written.push(key);
-  }
-  return { written, skipped, failed };
+  return installMarketplaceFaces(
+    options,
+    leboncoinIngestFaces(),
+    "leboncoin",
+    async (row, { packRoot }) => {
+      const buf = await downloadFaceImage(leboncoinListingImageFull(row.url), {
+        referer: "https://www.leboncoin.fr/",
+      });
+      if (buf && row.staging) stageFace(packRoot, row.staging, buf);
+      return buf;
+    },
+  );
 }
 
 // ─── Mercari faces ───────────────────────────────────────────────
@@ -360,63 +351,22 @@ export type InstallMercariFacesOptions = {
 export async function installMercariFaces(
   options: InstallMercariFacesOptions = {},
 ): Promise<{ written: string[]; skipped: string[]; failed: string[] }> {
-  const packRoot = options.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
   const curatedRoot = options.curatedRoot ?? narutoCuratedDir();
   const fetchImage = options.fetchImage ?? downloadMercariOrigPhoto;
-  const cardsDir = path.join(packRoot, "cards");
-  const written: string[] = [];
-  const skipped: string[] = [];
-  const failed: string[] = [];
-  for (const row of mercariIngestFaces()) {
-    const diskId = narutoDiskCardId(row.printedRef);
-    if (!diskId) {
-      failed.push(row.printedRef);
-      continue;
-    }
-    const lang = row.lang.toLowerCase();
-    const cardDir =
-      narutoCardAbsDir(cardsDir, diskId, lang, row.setCode) ??
-      langFirstCardDir(cardsDir, lang, diskId, row.setCode);
-    const key = `${diskId}/${lang}`;
-    if (row.setCode) {
-      upsertNarutoAppearances(packRoot, [
-        { diskId, lang, appearanceSet: row.setCode },
-      ]);
-    }
-    if (!options.force && existingNarutoArtForSource(cardDir, "mercari")) {
-      skipped.push(key);
-      continue;
-    }
-
-    let buf: Buffer | null = null;
-    const curatedRel =
-      "curated" in row && typeof row.curated === "string" ? row.curated : null;
-    if (curatedRel) {
-      const src = path.join(curatedRoot, curatedRel);
-      if (existsSync(src)) buf = readFileSync(src);
-    }
-    if (!buf && typeof row.url === "string" && row.url.length > 0) {
-      buf = await fetchImage(row.url);
-    }
-    if (!buf) {
-      failed.push(key);
-      continue;
-    }
-    if (options.dryRun) {
-      written.push(key);
-      continue;
-    }
-    const saved = await saveNarutoFace({
-      cardDir,
-      buf,
-      source: "mercari",
-      lang,
-      force: options.force,
-    });
-    if (saved === "skip") skipped.push(key);
-    else written.push(key);
-  }
-  return { written, skipped, failed };
+  return installMarketplaceFaces(
+    options,
+    mercariIngestFaces(),
+    "mercari",
+    async (row) => {
+      if ("curated" in row && typeof row.curated === "string") {
+        const src = path.join(curatedRoot, row.curated);
+        if (existsSync(src)) return readFileSync(src);
+      }
+      return typeof row.url === "string" && row.url.length > 0
+        ? fetchImage(row.url)
+        : null;
+    },
+  );
 }
 
 // ─── Yahoo Auction faces ─────────────────────────────────────────
@@ -431,53 +381,16 @@ export type InstallYahooAuctionFacesOptions = {
 export async function installYahooAuctionFaces(
   options: InstallYahooAuctionFacesOptions = {},
 ): Promise<{ written: string[]; skipped: string[]; failed: string[] }> {
-  const packRoot = options.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
   const curatedRoot = options.curatedRoot ?? narutoCuratedDir();
-  const cardsDir = path.join(packRoot, "cards");
-  const written: string[] = [];
-  const skipped: string[] = [];
-  const failed: string[] = [];
-  for (const row of yahooIngestFaces()) {
-    const diskId = narutoDiskCardId(row.printedRef);
-    if (!diskId) {
-      failed.push(row.printedRef);
-      continue;
-    }
-    const lang = row.lang.toLowerCase();
-    const cardDir =
-      narutoCardAbsDir(cardsDir, diskId, lang, row.setCode) ??
-      langFirstCardDir(cardsDir, lang, diskId, row.setCode);
-    const key = `${diskId}/${lang}`;
-    if (row.setCode) {
-      upsertNarutoAppearances(packRoot, [
-        { diskId, lang, appearanceSet: row.setCode },
-      ]);
-    }
-    if (!options.force && existingNarutoArtForSource(cardDir, "yahoo")) {
-      skipped.push(key);
-      continue;
-    }
-    const src = path.join(curatedRoot, row.curated);
-    if (!existsSync(src)) {
-      failed.push(key);
-      continue;
-    }
-    if (options.dryRun) {
-      written.push(key);
-      continue;
-    }
-    const buf = readFileSync(src);
-    const saved = await saveNarutoFace({
-      cardDir,
-      buf,
-      source: "yahoo",
-      lang,
-      force: options.force,
-    });
-    if (saved === "skip") skipped.push(key);
-    else written.push(key);
-  }
-  return { written, skipped, failed };
+  return installMarketplaceFaces(
+    options,
+    yahooIngestFaces(),
+    "yahoo",
+    async (row) => {
+      const src = path.join(curatedRoot, row.curated);
+      return existsSync(src) ? readFileSync(src) : null;
+    },
+  );
 }
 
 // ─── Slabz faces ─────────────────────────────────────────────────
@@ -644,55 +557,19 @@ export type InstallGoatLocalePromoFacesOptions = {
 export async function installGoatLocalePromoFaces(
   options: InstallGoatLocalePromoFacesOptions = {},
 ): Promise<{ written: string[]; skipped: string[]; failed: string[] }> {
-  const packRoot = options.packRoot ?? path.join(dataRoot(), NARUTO_PACK_ID);
-  const cardsDir = path.join(packRoot, "cards");
-  const written: string[] = [];
-  const skipped: string[] = [];
-  const failed: string[] = [];
-  for (const row of goatLocalePromoIngestFaces()) {
-    const diskId = narutoDiskCardId(row.printedRef);
-    if (!diskId) {
-      failed.push(row.printedRef);
-      continue;
-    }
-    const lang = row.lang.toLowerCase();
-    const cardDir =
-      narutoCardAbsDir(cardsDir, diskId, lang, row.setCode) ??
-      langFirstCardDir(cardsDir, lang, diskId, row.setCode);
-    const key = `${diskId}/${lang}`;
-    if (row.setCode) {
-      upsertNarutoAppearances(packRoot, [
-        { diskId, lang, appearanceSet: row.setCode },
-      ]);
-    }
-    if (!options.force && existingNarutoArtForSource(cardDir, "goat")) {
-      skipped.push(key);
-      continue;
-    }
-    const buf = await downloadFaceImage(row.url, {
-      referer: "https://goatcardsshop.crystalcommerce.com/",
-      minBytes: 4_000,
-    });
-    if (!buf) {
-      failed.push(key);
-      continue;
-    }
-    if (row.staging) {
-      const staging = path.join(packRoot, row.staging);
-      mkdirSync(path.dirname(staging), { recursive: true });
-      writeFileSync(staging, buf);
-    }
-    const saved = await saveNarutoFace({
-      cardDir,
-      buf,
-      source: "goat",
-      lang,
-      force: options.force,
-    });
-    if (saved === "skip") skipped.push(key);
-    else written.push(key);
-  }
-  return { written, skipped, failed };
+  return installMarketplaceFaces(
+    options,
+    goatLocalePromoIngestFaces(),
+    "goat",
+    async (row, { packRoot }) => {
+      const buf = await downloadFaceImage(row.url, {
+        referer: "https://goatcardsshop.crystalcommerce.com/",
+        minBytes: 4_000,
+      });
+      if (buf && row.staging) stageFace(packRoot, row.staging, buf);
+      return buf;
+    },
+  );
 }
 
 // ─── Carddas double-illustration faces ───────────────────────────

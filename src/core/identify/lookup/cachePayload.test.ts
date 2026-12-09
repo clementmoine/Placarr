@@ -66,6 +66,26 @@ function makeCachedRecord(
 }
 
 describe("buildCachedBarcodePayload", () => {
+  it("normalizes cached display titles and keeps the raw listing's cover", async () => {
+    const straight = "Assassin's Creed Valhalla";
+    const curly = "Assassin’s Creed Valhalla";
+    const coverUrl = "https://example.test/valhalla.jpg";
+    const payload = await buildCachedBarcodePayload(
+      makeCachedRecord("games", {
+        cleanName: curly,
+        displayName: curly,
+        rawNames: [{ value: curly, coverUrl }],
+      }),
+      "games",
+      "8717418223908",
+    );
+
+    expect(payload.cleanName).toBe(straight);
+    expect(payload.displayName).toBe(straight);
+    expect(payload.suggestions).toEqual([straight]);
+    expect(payload.matches[0]).toMatchObject({ name: straight, coverUrl });
+  });
+
   it("n'utilise pas la couverture brute d'un cache d'un autre type", async () => {
     const payload = await buildCachedBarcodePayload(
       makeCachedRecord("games"),

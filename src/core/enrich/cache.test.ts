@@ -67,6 +67,44 @@ describe("getMetadata — short-lived lookup cache", () => {
     expect(fetchMetadataByType).toHaveBeenCalledTimes(2);
   });
 
+  it("passes the fetch options through and consumes bypassCache locally", async () => {
+    const options = {
+      existingExternalIds: { atariage: "42" },
+      existingProviderRecordUrls: { atariage: "https://example.test/record" },
+      confirmDiscoveredBarcode: vi.fn(async () => null),
+      onApiPassComplete: vi.fn(async () => {}),
+      signal: new AbortController().signal,
+    };
+    await getMetadata("Forwarded options", "games", null, "atari2600", {
+      bypassCache: true,
+      ...options,
+    });
+
+    expect(fetchMetadataByType).toHaveBeenCalledWith(
+      "Forwarded options",
+      "games",
+      null,
+      "atari2600",
+      options,
+    );
+  });
+
+  it.each(["isBackground", "lightRefresh"] as const)(
+    "keeps %s lookups apart from standard previews",
+    async (mode) => {
+      const name = `Cache mode ${mode}`;
+      const [special, standard, sameMode] = await Promise.all([
+        getMetadata(name, "games", null, "xbox", { [mode]: true }),
+        getMetadata(name, "games", null, "xbox"),
+        getMetadata(name, "games", null, "xbox", { [mode]: true }),
+      ]);
+
+      expect(special).not.toEqual(standard);
+      expect(sameMode).toEqual(special);
+      expect(fetchMetadataByType).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("keys on type/name/barcode/platform", async () => {
     await getMetadata("Sith Game D", "games", "444", "xbox");
     await getMetadata("Sith Game D", "games", "444", "ps2");
@@ -81,6 +119,29 @@ describe("getMetadata — short-lived lookup cache", () => {
     expect(first).toBeNull();
     expect(second).toBeNull();
     expect(fetchMetadataByType).toHaveBeenCalledTimes(2);
+  });
+
+  it("an expired lookup that misses cannot evict its successful replacement", async () => {
+    const first = Promise.withResolvers<MetadataResult | null>();
+    const current = { title: "Current cached result" };
+    fetchMetadataByType
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(current);
+
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const old = getMetadata("Shelf cache race", "movies");
+      clock.mockReturnValue(now + 5 * 60_000 + 1);
+      expect(await getMetadata("Shelf cache race", "movies")).toBe(current);
+      first.resolve(null);
+      expect(await old).toBeNull();
+
+      expect(await getMetadata("Shelf cache race", "movies")).toBe(current);
+      expect(fetchMetadataByType).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("keeps two prints sharing a name and no barcode apart", async () => {

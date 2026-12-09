@@ -1,6 +1,11 @@
+/** Use the straight apostrophe in titles and their comparison keys. */
+export function normalizeApostrophes(value: string): string {
+  return value.replace(/[‘’]/g, "'");
+}
+
 /**
- * Texte sans accents (« Pokémon » → « Pokemon »). Le seul endroit qui écrit
- * cette règle : chaque comparaison, recherche ou clé de texte l'utilise.
+ * Accent folding used by existing text indices and keys. For title matching,
+ * use {@link textMatchKey} so marks from other scripts remain significant.
  */
 export function foldDiacritics(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -28,25 +33,31 @@ export function foldMarks(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-/**
- * Clé de comparaison d'un titre : formes de compatibilité dépliées (pleine
- * chasse → ASCII), toutes les marques retirées (accents, dakuten),
- * minuscules, tout ce qui n'est ni lettre ni chiffre → un espace.
- */
+/** Remove Latin accents while retaining marks that are part of other scripts. */
+export function foldLatinDiacritics(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .normalize("NFC");
+}
+
+/** Title equality across case, Latin accents, punctuation and width variants. */
 export function textMatchKey(value: string | null | undefined): string {
-  return (value ?? "")
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+  const normalized = foldLatinDiacritics(
+    (value ?? "").normalize("NFKC"),
+  ).toLowerCase();
+  return normalized.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)?.join(" ") ?? "";
+}
+
+/** Registered/trademark/copyright marks — decorative in catalog titles, noisy for search. */
+export function stripLegalMarkSymbols(name: string): string {
+  return name
+    .replace(/[\u00AE\u2122\u00A9\u2120\u2117]/g, "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
+/** Some catalogue comparisons also equate the ampersand and English “and”. */
 export function titleComparisonKey(value: string): string {
-  return foldDiacritics(value)
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return textMatchKey(stripLegalMarkSymbols(value).replace(/[&＆]/g, " and "));
 }

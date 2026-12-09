@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
   existsSync,
@@ -67,10 +68,21 @@ const ledger = readNarutoCarddassSyncedSource(
         .jpeg()
         .toBuffer();
 
+      const fetchImage = async (url: string) =>
+        url.includes("m63902869042") ? jpeg : null;
+      const preview = await installMercariFaces({
+        packRoot,
+        dryRun: true,
+        force: true,
+        fetchImage,
+      });
+      expect(preview.written).toContain("ni0003/ja");
+      expect(readdirSync(packRoot)).toEqual([]);
+
       const result = await installMercariFaces({
         packRoot,
         force: true,
-        fetchImage: async (url) => (url.includes("m63902869042") ? jpeg : null),
+        fetchImage,
       });
       expect(result.written).toContain("ni0003/ja");
       const dest = path.join(

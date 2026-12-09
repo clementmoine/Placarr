@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { aliasesExcludingTitle } from "@/core/enrich/aliases";
 import { decodeMetadataResultEntities } from "@/core/enrich/metadataText";
 import type { MetadataResult } from "@/types/metadataProvider";
 
@@ -47,6 +48,27 @@ describe("decodeMetadataResultEntities", () => {
     ).toEqual(["Ratchet & Clank", "l'Extension"]);
     // Les URL ne sont pas du texte affiché : laissées telles quelles.
     expect(decoded.imageUrl).toBe(result.imageUrl);
+  });
+
+  it("decodes a standalone attachment title and keeps its URLs verbatim", () => {
+    const attachment = {
+      type: "cover" as const,
+      title: "L&#x2019;Été &amp; le jour &copycat",
+      url: "https://cdn.example/cover?a=1&amp;b=2",
+      sourceUrl: "https://catalog.example/cover?a=1&amp;b=2",
+    };
+    expect(
+      decodeMetadataResultEntities({ attachments: [attachment] }).attachments,
+    ).toEqual([{ ...attachment, title: "L’Été & le jour &copycat" }]);
+  });
+
+  it("keeps literal entity syntax once provider aliases have been decoded", () => {
+    const decoded = decodeMetadataResultEntities({
+      aliases: ["Codes &amp;copy; et marques"],
+    });
+    expect(
+      aliasesExcludingTitle("Symboles", ...(decoded.aliases ?? [])),
+    ).toEqual(["Codes &copy; et marques"]);
   });
 
   it("rend le même objet quand aucun texte n'a d'entité", () => {

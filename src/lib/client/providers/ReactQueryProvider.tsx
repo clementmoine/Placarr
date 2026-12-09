@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import axios from "axios";
+import { CollectionEventsProvider } from "@/core/collect/CollectionEventsProvider";
 
 function makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -47,7 +48,9 @@ const ReactQueryProvider = ({ children }: { children: React.ReactNode }) => {
   const [queryClient] = useState(getQueryClient);
 
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <CollectionEventsProvider>{children}</CollectionEventsProvider>
+    </QueryClientProvider>
   );
 };
 

@@ -13,7 +13,11 @@ import {
   createVideoGamePlatformMatcher,
   VIDEO_GAME_PLATFORM_TERMS,
 } from "@/core/identify/platforms/platformList";
-import { foldDiacritics } from "@/lib/text/fold";
+import {
+  foldDiacritics,
+  normalizeApostrophes,
+  titleComparisonKey,
+} from "@/lib/text/fold";
 
 import { IDENTITY_FUNCTION_WORDS } from "@/core/enrich/titles/identityNoise";
 import { escapeRegExp } from "@/lib/text/regex";
@@ -184,12 +188,11 @@ export function scoreDisplayTitle(
 }
 
 export function normalizeDisplayTitle(value: string): string[] {
-  return normalizeForTokens(value)
-    .replace(/&/g, " and ")
-    .split(/[^a-z0-9]+/)
+  return titleComparisonKey(value)
+    .split(" ")
     .filter(
       (token) =>
-        token.length > 2 &&
+        (token.length > 2 || /[^\p{Script=Latin}\p{N}]/u.test(token)) &&
         !["and", "the", "aux", "des", "les", "une", "pour"].includes(token),
     );
 }
@@ -251,7 +254,7 @@ export function pickBestCatalogDisplayTitle(
     new Set(
       candidates
         .filter((value): value is string => Boolean(value?.trim()))
-        .map((value) => value.trim()),
+        .map((value) => normalizeApostrophes(value.trim())),
     ),
   );
   if (unique.length === 0) return undefined;

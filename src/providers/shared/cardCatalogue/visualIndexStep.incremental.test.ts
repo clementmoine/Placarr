@@ -8,7 +8,6 @@ import {
   readFileSync,
   rmSync,
   statSync,
-  utimesSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -113,11 +112,6 @@ describe("runDataPackCardVisualIndex (incremental)", () => {
     const mtime1 = statSync(indexPath).mtimeMs;
     const bytes1 = readFileSync(indexPath, "utf8");
 
-    // Simulate a Sync that touched the catalogue without changing faces.
-    const past = new Date(Date.now() - 60_000);
-    utimesSync(indexPath, past, past);
-    const mtimeOld = statSync(indexPath).mtimeMs;
-
     spy.mockClear();
     const second = await runDataPackCardVisualIndex(PACK, {
       onLog: (l) => logs.push(l),
@@ -125,27 +119,26 @@ describe("runDataPackCardVisualIndex (incremental)", () => {
     expect(spy).not.toHaveBeenCalled();
     expect(second.entries).toEqual(first.entries);
     expect(second.builtAt).toBe(first.builtAt);
-    expect(statSync(indexPath).mtimeMs).toBe(mtimeOld);
+    expect(statSync(indexPath).mtimeMs).toBe(mtime1);
     expect(readFileSync(indexPath, "utf8")).toBe(bytes1);
     expect(logs.at(-1)).toMatch(/3 reused, 0 hashed — unchanged/);
     expect(mtime1).toBeGreaterThan(0);
   });
 
-  it("re-hashes only a face rewritten in place under the same name", async () => {
+  it("re-hashes only the changed face when the catalogue has not changed", async () => {
     const spy = decodeSpy;
     const before = await runDataPackCardVisualIndex(PACK);
     spy.mockClear();
 
+    const catalogue = path.join(root, PACK, "catalog.sqlite");
+    const idx = cardVisualIndexPath(PACK);
+    const catalogueMtime = statSync(catalogue).mtimeMs;
+    expect(statSync(idx).mtimeMs).toBeGreaterThanOrEqual(catalogueMtime);
     const target = path.join(root, PACK, "cards", "fr", "s1", "2", "art.jpg");
     writeFileSync(target, await face(7));
-    // Catalogue "moved" so the fast mtime gate does not short-circuit.
-    const now = new Date();
-    utimesSync(path.join(root, PACK, "catalog.sqlite"), now, now);
-    const idx = cardVisualIndexPath(PACK);
-    const past = new Date(Date.now() - 60_000);
-    utimesSync(idx, past, past);
 
     const after = await runDataPackCardVisualIndex(PACK);
+    expect(statSync(catalogue).mtimeMs).toBe(catalogueMtime);
     expect(spy).toHaveBeenCalledTimes(1);
     const prev = before.entries.find((e) => e.printKey === "demo:s1-2")!;
     const next = after.entries.find((e) => e.printKey === "demo:s1-2")!;

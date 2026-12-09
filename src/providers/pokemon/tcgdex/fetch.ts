@@ -29,7 +29,6 @@ export {
   tcgdexDisplayCandidates,
   tcgdexImageCandidates,
   tcgdexImageUrl,
-  nextTcgdexDisplayUrl,
 } from "@/core/enrich/media/tcgdexAssetUrls";
 
 /** TCGdex REST root (former api.ts stub absorbed here). */

@@ -1,3 +1,4 @@
+import { publishCollectionItemChange } from "@/core/collect/collectionEvents.server";
 import { ENRICHMENT_REVISION } from "@/core/enrich/enrichmentRevision";
 import {
   Attachment,
@@ -28,6 +29,7 @@ import { metadataAliases } from "@/core/enrich/aliases";
 import { providerProductUrlsFromMetadataFacts } from "@/core/catalog/catalog";
 import { reconfrontItemPricesFromDurableEvidence } from "@/core/commerce/pricing/reconfrontFromEvidence";
 import { downloadRemoteImage } from "@/core/enrich/media/imageDownload";
+import { normalizeRemoteImageTransportUrl } from "@/core/enrich/media/imageUrls";
 import { metadataImageAttachmentSemantics } from "@/core/enrich/media/metadataCoverBootstrap";
 import { cloneMetadataForImageLocalization } from "@/core/enrich/media/attachmentLocalization";
 import { prepareMetadataGalleryForStore } from "@/core/enrich/media/prepareMetadataGallery";
@@ -146,6 +148,9 @@ export async function storeMetadata(
     publishers?: Publisher[];
   }
 > {
+  if (metadata.imageUrl) {
+    metadata.imageUrl = normalizeRemoteImageTransportUrl(metadata.imageUrl);
+  }
   const deferImageLocalization = options.deferImageLocalization ?? false;
   const metadataSnapshotForLocalization = deferImageLocalization
     ? cloneMetadataForImageLocalization(metadata)
@@ -437,5 +442,6 @@ export async function storeMetadata(
     });
   }
 
+  await publishCollectionItemChange(itemId);
   return storedMetadata;
 }

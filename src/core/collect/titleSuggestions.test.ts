@@ -6,6 +6,16 @@ import {
 } from "./titleSuggestions";
 
 describe("collectMetadataTitleSuggestions", () => {
+  it("shows one title when only the apostrophe differs", () => {
+    expect(
+      collectMetadataTitleSuggestions({
+        title: "Assassin’s Creed Valhalla",
+        aliases: ["Assassin's Creed Valhalla"],
+        regionalTitles: [{ text: "Assassin‘s Creed Valhalla" }],
+      }),
+    ).toEqual(["Assassin's Creed Valhalla"]);
+  });
+
   it("returns catalog aliases without requiring a barcode lookup", () => {
     expect(
       collectMetadataTitleSuggestions(

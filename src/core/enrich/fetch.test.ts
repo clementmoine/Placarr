@@ -751,6 +751,65 @@ describe("fetchMetadataByType generic routing", () => {
     expect(res?.title).toBe("Wakfu Tome 3");
   });
 
+  it("publie une description ajoutée à la fin de la passe API avec la même couverture", async () => {
+    const title = "Wakfu Tome 3";
+    const description = "Les mines de Lamororia";
+    const imageUrl = "https://covers.openlibrary.org/b/id/1-L.jpg";
+    const persisted: MetadataResult[] = [];
+    const firstSnapshot = Promise.withResolvers<void>();
+    mockResolve.mockImplementation(async (_ctx, id) => {
+      if (id === "openlibrary") return { title, imageUrl };
+      if (id === "googlebooks") {
+        await firstSnapshot.promise;
+        return { title, description };
+      }
+      return null;
+    });
+
+    await fetchMetadataByType(title, "books", null, null, {
+      onApiPassComplete: async (partial) => {
+        persisted.push(partial);
+        firstSnapshot.resolve();
+      },
+    });
+
+    expect(persisted[0]).toMatchObject({ title, imageUrl });
+    expect(persisted[0]?.description).toBeFalsy();
+    expect(persisted[1]).toMatchObject({ title, imageUrl, description });
+  });
+
+  it("keeps an ISBN lookup result when a later pass of the same provider misses", async () => {
+    const title = "Wakfu Tome 3";
+    const barcode = "9782871290001";
+    const imageUrl = "https://www.decitre.fr/books/wakfu-cover.jpg";
+    const markDecitreCall = vi.fn();
+    mockResolve.mockImplementation(async (ctx, id) => {
+      if (id === "openlibrary") return { title, barcode };
+      if (id !== "decitre") return null;
+      markDecitreCall(ctx);
+      return markDecitreCall.mock.calls.length === 1
+        ? { title, barcode, imageUrl, description: "Les mines de Lamororia" }
+        : null;
+    });
+    const onApiPassComplete = vi.fn().mockResolvedValue(undefined);
+
+    const result = await fetchMetadataByType(title, "books", null, null, {
+      discoverAllEligibleProviders: true,
+      onApiPassComplete,
+    });
+
+    expect(markDecitreCall.mock.calls.length).toBeGreaterThan(1);
+    expect(markDecitreCall.mock.calls[0]?.[0].barcode).toBe(barcode);
+    expect(result).toMatchObject({
+      title,
+      imageUrl,
+      description: "Les mines de Lamororia",
+    });
+    expect(onApiPassComplete).toHaveBeenCalledWith(
+      expect.objectContaining({ imageUrl }),
+    );
+  });
+
   it("passes rebuilt externalIds and fiche URLs so providers can refresh by pin", async () => {
     mockResolve.mockImplementation(async (ctx, id) => {
       if (id === "bdovore") {
@@ -894,6 +953,64 @@ describe("fetchMetadataByType generic routing", () => {
     expect(ssCalls[0]![0]?.lookupQueries).not.toContain(en);
     expect(ssCalls[1]![0]?.lookupQueries?.[0]).toBe(fr);
     expect(ssCalls[1]![0]?.lookupQueries).toContain(en);
+  });
+
+  it("relance une source muette avec un alias explicite découvert pendant la passe API", async () => {
+    const title = "Professeur Layton et la Boîte de Pandore";
+    const alias = "Professor Layton and the Diabolical Box";
+    mockResolve.mockImplementation(async (ctx, id) => {
+      if (id === "igdb") {
+        return { title, aliases: [alias], platformKey: "ds" };
+      }
+      if (id === "screenscraper" && ctx.lookupQueries?.includes(alias)) {
+        return { title: alias, platformKey: "ds" };
+      }
+      return null;
+    });
+
+    await fetchMetadataByType(title, "games", null, "ds");
+
+    const calls = mockResolve.mock.calls.filter(
+      (call) => call[1] === "screenscraper",
+    );
+    expect(calls[0]?.[0].lookupQueries).not.toContain(alias);
+    expect(calls[1]?.[0].lookupQueries).toContain(alias);
+  });
+
+  it("renvoie le code-barres confirmé aux sources muettes avant la fusion finale", async () => {
+    const title = "Professeur Layton et la Boîte de Pandore";
+    const barcode = "1234567890128";
+    mockResolve.mockImplementation(async (ctx, id) => {
+      if (id === "igdb") {
+        return {
+          title,
+          platformKey: "ds",
+          facts: [{ kind: "barcode-candidate", label: "EAN", value: barcode }],
+        };
+      }
+      if (id === "screenscraper" && ctx.barcode === barcode) {
+        return {
+          title,
+          platformKey: "ds",
+          barcode,
+          externalIds: { screenscraper: "74" },
+        };
+      }
+      return null;
+    });
+    const confirmDiscoveredBarcode = vi.fn(async () => barcode);
+
+    const result = await fetchMetadataByType(title, "games", null, "ds", {
+      confirmDiscoveredBarcode,
+    });
+
+    expect(confirmDiscoveredBarcode).toHaveBeenCalledTimes(1);
+    expect(result?.externalIds?.screenscraper).toBe("74");
+    expect(
+      mockResolve.mock.calls.filter(
+        ([ctx, id]) => id === "screenscraper" && ctx.barcode === barcode,
+      ),
+    ).toHaveLength(1);
   });
 
   it("donne aux sources scrape le titre et le code-barres appris d'une source alignée", async () => {

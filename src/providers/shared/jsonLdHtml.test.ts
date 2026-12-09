@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   firstSchemaStringValue,
+  htmlAttribute,
   metaContent,
   parseJsonLdBlocks,
   schemaNames,
@@ -21,6 +22,20 @@ describe("metaContent", () => {
     expect(metaContent(html, "isbn")).toBe("978 2");
     expect(metaContent(html, "absent")).toBeUndefined();
   });
+
+  it("ignore les attributs préfixés et garde un chevron entre guillemets", () => {
+    const html =
+      '<meta data-property="og:title" property="description" content="2 > 1">';
+
+    expect(metaContent(html, "og:title")).toBeUndefined();
+    expect(metaContent(html, "description")).toBe("2 > 1");
+    expect(
+      htmlAttribute(
+        '<img data-src="/small.jpg" alt=" src=other" src="/full.jpg">',
+        "src",
+      ),
+    ).toBe("/full.jpg");
+  });
 });
 
 describe("JSON-LD", () => {
@@ -34,5 +49,25 @@ describe("JSON-LD", () => {
   it("lit les noms distincts quelle que soit la clé", () => {
     expect(schemaNames(schemaOfType(html)?.author)).toEqual(["A", "B"]);
     expect(firstSchemaStringValue({ value: "x" })).toBe("x");
+  });
+
+  it("lit le JSON brut avant de décoder les champs affichables", () => {
+    const markup = `<script data-note="a > b" type='application/ld+json'>
+      {"@type":"Book","name":"Roman &quot;spécial&quot;","url":"https://example.test/a?x=1&y=2"}
+    </script>`;
+    const schema = schemaOfType(markup);
+
+    expect(firstSchemaStringValue(schema?.name)).toBe('Roman "spécial"');
+    expect(schema?.url).toBe("https://example.test/a?x=1&y=2");
+  });
+
+  it("accepte encore un bloc entièrement encodé et ignore les blocs invalides", () => {
+    const markup = `<script type="application/ld+json">{bad}</script>
+      <script data-type="application/ld+json">{"@type":"Book","name":"Faux"}</script>
+      <script type="application/ld+json">{&quot;@type&quot;:&quot;Book&quot;,&quot;name&quot;:&quot;A &amp; B&quot;}</script>`;
+
+    expect(parseJsonLdBlocks(markup)).toEqual([
+      { "@type": "Book", name: "A & B" },
+    ]);
   });
 });

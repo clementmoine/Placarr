@@ -31,6 +31,28 @@ export function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
+export function abortableDelay(
+  delayMs: number,
+  signal: AbortSignal | undefined,
+  abortError: (reason: unknown) => Error,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortError(signal.reason));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError(signal?.reason));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 /**
  * A single signal that aborts as soon as any of the inputs does. Returns the
  * lone signal unchanged when only one is defined, and `undefined` when none are,

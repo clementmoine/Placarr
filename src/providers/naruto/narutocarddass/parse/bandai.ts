@@ -5,13 +5,12 @@
 import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
 import { buildPrintKey, printCardFolder } from "@/core/identify/printKey";
+import { narutoDiskCardId } from "../identity";
+import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import {
-  canonicalizeNarutoPrintKey,
-  narutoDiskCardId,
-  parseNarutoCollector,
-  resolveNarutoLedgerPrintTarget,
-} from "../identity";
-import { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
+  mergeNarutoLedgerTitles,
+  type NarutoLedgerTitleInput,
+} from "../mergeLedgerTitles";
 import {
   NARUTO_SPECIAL_ART_RE,
   narutoDumpFaceRank,
@@ -140,14 +139,7 @@ export function parseBandaicgAssetPath(
   };
 }
 
-/** Collector type from on-disk card id (`ni023` → `ni`, `n001` → `n`, `pr002` → `pr`). */
-export function cardTypeFromCollectorNumber(number: string): string {
-  const m = number
-    .trim()
-    .toLowerCase()
-    .match(/^([a-z]+)/);
-  return m?.[1] ?? number.slice(0, 2).toLowerCase();
-}
+export { cardTypeFromCollectorNumber } from "../identity";
 
 // ─── parseBandaicgCardlist ──────────────────────────────────────────────────────────
 
@@ -220,69 +212,15 @@ export function parseBandaicgCardlistHtml(
   return out;
 }
 
-export function mergeBandaicgEnNamesIntoIndex(input: {
-  prints: NarutoPrintRow[];
-  titles: NarutoTitleRow[];
-}): {
-  prints: NarutoPrintRow[];
-  titles: NarutoTitleRow[];
-  addedPrints: string[];
-  titled: string[];
-} {
-  const prints = [...input.prints];
-  const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
-  const titleKeys = new Set(
-    titles.map(
-      (t) =>
-        `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-    ),
-  );
-  const addedPrints: string[] = [];
-  const titled: string[] = [];
-
-  for (const row of bandaicgEnCardlistCards()) {
-    const target = resolveNarutoLedgerPrintTarget(
-      row.number,
-      row.setCode,
-      prints,
-    );
-    if (!target) continue;
-    const printKey = target.printKey;
-    const diskId = narutoDiskCardId(row.number) ?? row.number;
-    const parsed = parseNarutoCollector(row.number);
-    if (!target.exists) {
-      const print: NarutoPrintRow = {
-        printKey,
-        setCode: row.setCode,
-        number: diskId,
-        cardType: cardTypeFromCollectorNumber(diskId),
-        family: parsed?.family ?? null,
-      };
-      prints.push(print);
-      printByKey.set(printKey, print);
-      addedPrints.push(printKey);
-    }
-    const titleKey = `${printKey}\0en`;
-    if (titleKeys.has(titleKey)) continue;
-    const name = row.name.trim();
-    if (!name) continue;
-    titles.push({
-      printKey,
-      lang: "en",
-      fullName: name,
+export function mergeBandaicgEnNamesIntoIndex(input: NarutoLedgerTitleInput) {
+  return mergeNarutoLedgerTitles(
+    input,
+    bandaicgEnCardlistCards().map((row) => ({
+      ...row,
       rarity: row.rarity ?? null,
-    });
-    titleKeys.add(titleKey);
-    titled.push(printKey);
-  }
-
-  prints.sort((a, b) => a.printKey.localeCompare(b.printKey));
-  addedPrints.sort((a, b) => a.localeCompare(b));
-  titled.sort((a, b) => a.localeCompare(b));
-  return { prints, titles, addedPrints, titled };
+    })),
+    "en",
+  );
 }
 
 // ─── parseCarddasJpAsset ──────────────────────────────────────────────────────────
@@ -549,61 +487,8 @@ export function parseCarddasJpCardlistHtml(
 export function mergeCarddasJpNamesIntoIndex(input: {
   prints: NarutoPrintRow[];
   titles: NarutoTitleRow[];
-}): {
-  prints: NarutoPrintRow[];
-  titles: NarutoTitleRow[];
-  addedPrints: string[];
-  titled: string[];
-} {
-  const prints = [...input.prints];
-  const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
-  const titleKeys = new Set(
-    titles.map(
-      (t) =>
-        `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-    ),
-  );
-  const addedPrints: string[] = [];
-  const titled: string[] = [];
-
-  for (const row of carddasJpCardlistCards()) {
-    const target = resolveNarutoLedgerPrintTarget(
-      row.number,
-      row.setCode,
-      prints,
-    );
-    if (!target) continue;
-    const printKey = target.printKey;
-    const diskId = narutoDiskCardId(row.number) ?? row.number;
-    const parsed = parseNarutoCollector(row.number);
-    if (!target.exists) {
-      const print: NarutoPrintRow = {
-        printKey,
-        setCode: row.setCode,
-        number: diskId,
-        cardType: cardTypeFromCollectorNumber(diskId),
-        family: parsed?.family ?? null,
-      };
-      prints.push(print);
-      printByKey.set(printKey, print);
-      addedPrints.push(printKey);
-    }
-    const titleKey = `${printKey}\0ja`;
-    if (titleKeys.has(titleKey)) continue;
-    const name = row.name.trim();
-    if (!name) continue;
-    titles.push({ printKey, lang: "ja", fullName: name });
-    titleKeys.add(titleKey);
-    titled.push(printKey);
-  }
-
-  prints.sort((a, b) => a.printKey.localeCompare(b.printKey));
-  addedPrints.sort((a, b) => a.localeCompare(b));
-  titled.sort((a, b) => a.localeCompare(b));
-  return { prints, titles, addedPrints, titled };
+}) {
+  return mergeNarutoLedgerTitles(input, carddasJpCardlistCards(), "ja");
 }
 
 // ─── parseCarddasJpExtras ──────────────────────────────────────────────────────────
@@ -627,72 +512,13 @@ export function carddasJpPromoCards(): CarddasJpExtraRow[] {
   return promoLedger.cards as CarddasJpExtraRow[];
 }
 
-function mergeJaRows(
-  input: { prints: NarutoPrintRow[]; titles: NarutoTitleRow[] },
-  rows: readonly CarddasJpExtraRow[],
-): {
-  prints: NarutoPrintRow[];
-  titles: NarutoTitleRow[];
-  addedPrints: string[];
-  titled: string[];
-} {
-  const prints = [...input.prints];
-  const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
-  const titleKeys = new Set(
-    titles.map(
-      (t) =>
-        `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-    ),
-  );
-  const addedPrints: string[] = [];
-  const titled: string[] = [];
-
-  for (const row of rows) {
-    const target = resolveNarutoLedgerPrintTarget(
-      row.number,
-      row.setCode,
-      prints,
-    );
-    if (!target) continue;
-    const printKey = target.printKey;
-    const diskId = narutoDiskCardId(row.number) ?? row.number;
-    const parsed = parseNarutoCollector(row.number);
-    if (!target.exists) {
-      const print: NarutoPrintRow = {
-        printKey,
-        setCode: row.setCode,
-        number: diskId,
-        cardType: cardTypeFromCollectorNumber(diskId),
-        family: parsed?.family ?? null,
-        grouping: parsed?.grouping ?? null,
-      };
-      prints.push(print);
-      printByKey.set(printKey, print);
-      addedPrints.push(printKey);
-    }
-    const titleKey = `${printKey}\0ja`;
-    if (titleKeys.has(titleKey)) continue;
-    const name = row.name.trim();
-    if (!name) continue;
-    titles.push({ printKey, lang: "ja", fullName: name });
-    titleKeys.add(titleKey);
-    titled.push(printKey);
-  }
-
-  prints.sort((a, b) => a.printKey.localeCompare(b.printKey));
-  addedPrints.sort((a, b) => a.localeCompare(b));
-  titled.sort((a, b) => a.localeCompare(b));
-  return { prints, titles, addedPrints, titled };
-}
-
 export function mergeCarddasJpPromoIntoIndex(input: {
   prints: NarutoPrintRow[];
   titles: NarutoTitleRow[];
 }) {
-  return mergeJaRows(input, carddasJpPromoCards());
+  return mergeNarutoLedgerTitles(input, carddasJpPromoCards(), "ja", {
+    includeGrouping: true,
+  });
 }
 
 /**
@@ -707,7 +533,9 @@ export function mergeCarddas20ProIntoIndex(input: {
   prints: NarutoPrintRow[];
   titles: NarutoTitleRow[];
 }) {
-  return mergeJaRows(input, carddas20ProCards());
+  return mergeNarutoLedgerTitles(input, carddas20ProCards(), "ja", {
+    includeGrouping: true,
+  });
 }
 
 /**
@@ -722,7 +550,9 @@ export function mergeNoihjpCarddassIntoIndex(input: {
   prints: NarutoPrintRow[];
   titles: NarutoTitleRow[];
 }) {
-  return mergeJaRows(input, noihjpCarddassCards());
+  return mergeNarutoLedgerTitles(input, noihjpCarddassCards(), "ja", {
+    includeGrouping: true,
+  });
 }
 
 // ─── parseCarddassAsset ──────────────────────────────────────────────────────────
@@ -1079,71 +909,18 @@ export function bggEnCcgPrinted(row: BggNarutoListRow): EnCcgPrinted | null {
  * Inject Path to Hokage prints + EN titles. No faces — do not write
  * `cards/s1/en/`. `naruto:n-0001` stays distinct from `naruto:ni-0001`.
  */
-export function mergeBggEnCcgS1IntoIndex(input: {
-  prints: NarutoPrintRow[];
-  titles: NarutoTitleRow[];
-}): {
-  prints: NarutoPrintRow[];
-  titles: NarutoTitleRow[];
-  addedPrints: string[];
-  titled: string[];
-} {
-  const prints = [...input.prints];
-  const titles = [...input.titles];
-  const printByKey = new Map(
-    prints.map((p) => [canonicalizeNarutoPrintKey(p.printKey), p]),
-  );
-  const titleKeys = new Set(
-    titles.map(
-      (t) =>
-        `${canonicalizeNarutoPrintKey(t.printKey)}\0${t.lang.toLowerCase()}`,
-    ),
-  );
-  const addedPrints: string[] = [];
-  const titled: string[] = [];
-
-  for (const row of bggEnCcgS1Cards()) {
+export function mergeBggEnCcgS1IntoIndex(input: NarutoLedgerTitleInput) {
+  const rows = bggEnCcgS1Cards().flatMap((row) => {
     const printed = bggEnCcgPrinted(row);
-    if (!printed?.number || printed.usExclusive) continue;
-    const target = resolveNarutoLedgerPrintTarget(
-      printed.number,
-      BGG_EN_CCG_S1_SET,
-      prints,
-    );
-    if (!target) continue;
-    const printKey = target.printKey;
-    const diskId = narutoDiskCardId(printed.number) ?? printed.number;
-    const parsed = parseNarutoCollector(printed.number);
-
-    if (!target.exists) {
-      const print: NarutoPrintRow = {
-        printKey,
+    if (!printed?.number || printed.usExclusive) return [];
+    return [
+      {
+        number: printed.number,
         setCode: BGG_EN_CCG_S1_SET,
-        number: diskId,
-        cardType: cardTypeFromCollectorNumber(diskId),
-        family: parsed?.family ?? null,
-      };
-      prints.push(print);
-      printByKey.set(printKey, print);
-      addedPrints.push(printKey);
-    }
-
-    const name = row.name.trim();
-    if (!name) continue;
-    const titleKey = `${printKey}\0${BGG_EN_CCG_S1_LANG}`;
-    if (titleKeys.has(titleKey)) continue;
-    titles.push({
-      printKey,
-      lang: BGG_EN_CCG_S1_LANG,
-      fullName: name,
-      rarity: row.rarity?.trim() || null,
-    });
-    titleKeys.add(titleKey);
-    titled.push(printKey);
-  }
-
-  prints.sort((a, b) => a.printKey.localeCompare(b.printKey));
-  addedPrints.sort((a, b) => a.localeCompare(b));
-  titled.sort((a, b) => a.localeCompare(b));
-  return { prints, titles, addedPrints, titled };
+        name: row.name,
+        rarity: row.rarity?.trim() || null,
+      },
+    ];
+  });
+  return mergeNarutoLedgerTitles(input, rows, BGG_EN_CCG_S1_LANG);
 }

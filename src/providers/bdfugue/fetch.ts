@@ -2,8 +2,8 @@ import {
   barcodesEquivalent,
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
-import { retailerCatalogBarcodeGate } from "@/core/commerce/retailer/productUrl";
-import { acceptRetailerCatalogCandidate } from "@/core/commerce/retailer/metadataLookup";
+import { retailerProductMatchesBarcode } from "@/core/commerce/retailer/productUrl";
+import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { isAbortError } from "@/lib/http/abort";
 import {
@@ -396,19 +396,6 @@ export async function searchBdFugueHits(
   return hits;
 }
 
-function productMatchesBarcode(
-  product: BdFugueProduct,
-  itemBarcode: string,
-): boolean {
-  const gate = retailerCatalogBarcodeGate({
-    productUrl: product.productUrl,
-    productBarcode: product.barcode,
-    itemBarcode,
-  });
-  if (gate.barcodeContradicted || gate.urlBarcodeConflicts) return false;
-  return gate.catalogBarcodeConfirmed;
-}
-
 export async function fetchBdFugueByBarcode(
   barcode: string,
   options: { signal?: AbortSignal } = {},
@@ -424,7 +411,8 @@ export async function fetchBdFugueByBarcode(
 
   if (isProductPage(page.html, page.finalUrl)) {
     const product = parseBdFugueProductPage(page.html, page.finalUrl);
-    if (product && productMatchesBarcode(product, normalized)) return product;
+    if (product && retailerProductMatchesBarcode(product, normalized))
+      return product;
     return null;
   }
 
@@ -437,7 +425,7 @@ export async function fetchBdFugueByBarcode(
 
   const product = await fetchBdFugueProduct(preferred.productUrl, options);
   if (!product) return null;
-  if (!productMatchesBarcode(product, normalized)) return null;
+  if (!retailerProductMatchesBarcode(product, normalized)) return null;
   return product;
 }
 
@@ -447,56 +435,9 @@ export async function resolveBdFugueMetadata(input: {
   lookupQueries?: string[];
   signal?: AbortSignal;
 }): Promise<BdFugueProduct | null> {
-  const barcode = normalizeProductBarcode(input.barcode);
-
-  if (barcode) {
-    const byBarcode = await fetchBdFugueByBarcode(barcode, {
-      signal: input.signal,
-    });
-    if (byBarcode) return byBarcode;
-  }
-
-  const queries =
-    input.lookupQueries && input.lookupQueries.length > 0
-      ? input.lookupQueries
-      : [String(input.name || "").trim()].filter(Boolean);
-
-  for (const query of queries) {
-    if (!query.trim()) continue;
-    const hits = await searchBdFugueHits(query, { signal: input.signal });
-    for (const hit of hits.slice(0, 8)) {
-      if (
-        !acceptRetailerCatalogCandidate({
-          requestedName: String(input.name || query),
-          searchQuery: query,
-          catalogTitle: hit.title,
-          barcodeConfirmed: Boolean(
-            barcode && hit.barcode && barcodesEquivalent(hit.barcode, barcode),
-          ),
-          itemBarcode: barcode,
-        })
-      ) {
-        continue;
-      }
-      const product = await fetchBdFugueProduct(hit.productUrl, {
-        signal: input.signal,
-      });
-      if (!product) continue;
-      if (barcode && !productMatchesBarcode(product, barcode)) continue;
-      if (
-        !barcode &&
-        !acceptRetailerCatalogCandidate({
-          requestedName: String(input.name || query),
-          searchQuery: query,
-          catalogTitle: product.title,
-          itemBarcode: barcode,
-        })
-      ) {
-        continue;
-      }
-      return product;
-    }
-  }
-
-  return null;
+  return resolveRetailerProduct(input, {
+    fetchByBarcode: fetchBdFugueByBarcode,
+    searchHits: searchBdFugueHits,
+    fetchProduct: fetchBdFugueProduct,
+  });
 }

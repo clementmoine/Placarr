@@ -24,7 +24,11 @@ import {
 } from "@/providers/shared/sealedProducts/productsSqlite";
 
 import { digitalOnlySetIds } from "./digitalOnly";
-import { canonicalTcgdexSetId, tcgdexApiSetId } from "./localSetIds";
+import {
+  canonicalTcgdexSetId,
+  tcgdexApiSetId,
+  tcgdexEraKey,
+} from "./localSetIds";
 import { pokecardexAliasCodeForSet } from "./scrape/pokecardex/seriesCodes";
 import { foldDiacritics } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
@@ -329,7 +333,7 @@ export function tcgdexSynthesizedSymbolUrls(setId: string): string[] {
   const local = (canonicalTcgdexSetId(setId) ?? setId).trim().toLowerCase();
   if (!local) return [];
   const api = (tcgdexApiSetId(local) ?? local).trim().toLowerCase();
-  const era = symbolEraKey(local);
+  const era = tcgdexEraKey(local);
   if (!era) return [];
   const serie = local.startsWith("tk-") ? "tk" : era;
   return tcgdexLocaleAssetUrls(
@@ -488,7 +492,7 @@ export function tcgdexEraMateSymbolUrls(
   index: TcgdexSetLogoIndex | null | undefined,
 ): string[] {
   if (!index) return [];
-  const era = symbolEraKey(setId);
+  const era = tcgdexEraKey(setId);
   if (!era) return [];
   const out: string[] = [];
   const pushAll = (urls: string[]) => {
@@ -498,7 +502,7 @@ export function tcgdexEraMateSymbolUrls(
   };
   for (const row of index.sets) {
     if (row.id === setId || /^tk-/i.test(row.id)) continue;
-    if (symbolEraKey(row.id) !== era) continue;
+    if (tcgdexEraKey(row.id) !== era) continue;
     // Prefer a numbered main set (`me01`) over promo/energy (`mep`, `mee`).
     if (/^[a-z]{2,}[ep]$/i.test(row.id) && !/\d/.test(row.id)) continue;
     if (row.symbol) {
@@ -509,7 +513,7 @@ export function tcgdexEraMateSymbolUrls(
   // Dernier recours : wordmark d'une extension de l'ère.
   for (const row of index.sets) {
     if (row.id === setId || /^tk-/i.test(row.id)) continue;
-    if (symbolEraKey(row.id) !== era) continue;
+    if (tcgdexEraKey(row.id) !== era) continue;
     if (/^[a-z]{2,}[ep]$/i.test(row.id) && !/\d/.test(row.id)) continue;
     if (row.logo) {
       pushAll(tcgdexLocaleAssetUrls(row.logo));
@@ -517,29 +521,6 @@ export function tcgdexEraMateSymbolUrls(
     }
   }
   return out;
-}
-
-/** Même logique que `tcgdexEraKey` — locale pour éviter un import sqlite. */
-function symbolEraKey(setId: string): string | null {
-  const id = setId.trim().toLowerCase();
-  if (!id) return null;
-  const kit = id.match(/^tk-([a-z]+)/);
-  if (kit?.[1]) return kit[1] === "hs" ? "hgss" : kit[1];
-  const mcdonalds = id.match(/^\d{4}([a-z]+)/);
-  if (mcdonalds?.[1]) return mcdonalds[1];
-  const promo = id.match(/^([a-z]{2,})p$/);
-  if (promo?.[1] && promo[1] !== "po" && id !== "np") return promo[1];
-  // Énergies d'ère : `sve`→`sv`, `mee`→`me`.
-  const energy = id.match(/^([a-z]{2,})e$/);
-  if (energy?.[1] && !/\d/.test(id)) return energy[1];
-  // Sous-collections lettre : `exu` (Zarbi) → `ex`.
-  const letterSub = id.match(/^([a-z]{2,3})[a-z]$/);
-  if (letterSub?.[1] && !/\d/.test(id)) {
-    const prefix = letterSub[1];
-    if (prefix !== "ne" && prefix !== "po") return prefix;
-  }
-  const main = id.match(/^([a-z]+)/);
-  return main?.[1] ?? null;
 }
 
 /**

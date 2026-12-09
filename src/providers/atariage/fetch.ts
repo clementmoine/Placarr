@@ -7,8 +7,9 @@
  * page « Cartridge Scan » donne les fichiers. Voir
  * `docs/catalogue_sources_underexploited.md` § AtariAge.
  */
+import { load } from "cheerio";
+
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
-import { decodeHtmlLine } from "@/lib/text/html";
 
 export const ATARIAGE_ORIGIN = "https://atariage.com";
 
@@ -36,44 +37,45 @@ export type AtariAgeListRow = {
   hasCartScan: boolean;
 };
 
-const ROW =
-  /<tr>\s*<td[^>]*>\s*<a href="\/software_page\.php\?SoftwareLabelID=(\d+)">([\s\S]*?)<\/tr>/g;
-
-function cells(rowHtml: string): string[] {
-  return [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
-}
-
-function anchorText(cell: string | undefined): string | null {
-  const text = cell?.match(/<a [^>]*>([\s\S]*?)<\/a>/)?.[1];
-  const line = text ? decodeHtmlLine(text) : "";
-  return line || null;
+function textLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
 }
 
 /** « Common+ - Click for more info » → « Common+ ». */
-function keyTitle(cell: string | undefined): string | null {
-  const title = cell?.match(/title="([^"]*?) - Click for more info"/)?.[1];
-  return title ? decodeHtmlLine(title) : null;
+function keyTitle(title: string | undefined): string | null {
+  return textLine(title?.replace(/ - Click for more info$/, "") ?? "") || null;
 }
 
 /** Lignes de la liste de recherche (`software_list.php`). */
 export function parseAtariAgeSoftwareList(html: string): AtariAgeListRow[] {
+  const $ = load(html);
+  const softwareLink = 'a[href^="/software_page.php?SoftwareLabelID="]';
   const rows: AtariAgeListRow[] = [];
-  for (const match of html.matchAll(ROW)) {
-    const [, softwareLabelId, rest] = match;
-    const titleHtml = rest.match(/^([\s\S]*?)<\/a>/)?.[1] ?? "";
-    const columns = cells(`<td>${rest}`);
-    const rarityLabel = keyTitle(columns[3]);
-    const rarityRank = columns[3]?.match(/rarity(\d+)\.gif" title="\((\d+)\)"/);
+  for (const row of $("tr")) {
+    const columns = $(row).children("td");
+    const titleLink = columns.eq(0).children(softwareLink).first();
+    const softwareLabelId = titleLink.attr("href")?.match(/=(\d+)$/)?.[1];
+    if (!softwareLabelId) continue;
+
+    const columnLink = (index: number) => columns.eq(index).find("a").first();
+    const rarityRank = columns
+      .eq(3)
+      .find('img[src*="/rarity"][title]')
+      .first()
+      .attr("title")
+      ?.match(/^\((\d+)\)$/)?.[1];
     rows.push({
       softwareLabelId,
-      title: decodeHtmlLine(titleHtml),
-      company: anchorText(columns[1]),
-      label: anchorText(columns[2]),
-      rarity: rarityRank ? Number(rarityRank[2]) : null,
-      rarityLabel,
-      region: keyTitle(columns[4]),
-      tvFormat: keyTitle(columns[5]),
-      hasCartScan: /cart_page\.php\?SoftwareLabelID=/.test(columns[6] ?? ""),
+      title: textLine(titleLink.text()),
+      company: textLine(columnLink(1).text()) || null,
+      label: textLine(columnLink(2).text()) || null,
+      rarity: rarityRank ? Number(rarityRank) : null,
+      rarityLabel: keyTitle(columnLink(3).attr("title")),
+      region: keyTitle(columnLink(4).attr("title")),
+      tvFormat: keyTitle(columnLink(5).attr("title")),
+      hasCartScan:
+        columns.eq(6).find('a[href*="cart_page.php?SoftwareLabelID="]').length >
+        0,
     });
   }
   return rows;
@@ -87,9 +89,11 @@ export type AtariAgeCartScans = {
 
 /** Scans de la face et de la tranche (`cart_page.php`). */
 export function parseAtariAgeCartPage(html: string): AtariAgeCartScans {
-  const images = [
-    ...html.matchAll(/<img src="(\/\d+\/carts\/[^"]+\.(?:jpe?g|png|gif))"/gi),
-  ].map((m) => m[1]);
+  const $ = load(html);
+  const images = $("img[src]")
+    .map((_, image) => $(image).attr("src"))
+    .get()
+    .filter((src) => /^\/\d+\/carts\/[^/]+\.(?:jpe?g|png|gif)$/i.test(src));
   return {
     front: images.find((path) => /_front\.\w+$/i.test(path)) ?? null,
     end: images.find((path) => /_end\.\w+$/i.test(path)) ?? null,

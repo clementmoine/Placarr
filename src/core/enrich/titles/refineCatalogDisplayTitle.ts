@@ -6,6 +6,7 @@ import {
   pickBestCatalogDisplayTitle,
 } from "./displayScore";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 export function shouldRefineCatalogDisplayTitle(
   title: string,
@@ -25,7 +26,7 @@ export function refineCatalogDisplayTitle(
   candidates: Array<string | null | undefined>,
   barcode?: string | null,
 ): string {
-  const trimmed = preliminaryTitle.trim();
+  const trimmed = normalizeApostrophes(preliminaryTitle).trim();
   if (!trimmed) return preliminaryTitle;
 
   if (!shouldRefineCatalogDisplayTitle(trimmed, barcode)) {

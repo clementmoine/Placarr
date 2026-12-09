@@ -8,11 +8,13 @@ import {
 } from "@/generated/prisma/browser";
 
 import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
+import { metadataAliases } from "@/core/enrich/aliases";
 import { type AttachmentImageMetrics } from "@/core/enrich/media/attachmentDisplayScore";
 import { withProviderAttachmentTraits } from "@/core/catalog/sourceTraits";
 import { dedupeFacts, normalizeMetadataFacts } from "@/core/enrich/facts";
 import { applyConsensus } from "@/core/enrich/consensus";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 /**
  * Serialization boundary between the app's `MetadataResult` shape and the Prisma
@@ -113,7 +115,7 @@ export function formatMetadataForStorage(
   sourceQuery: string,
 ) {
   return {
-    title: metadata.title ?? null,
+    title: metadata.title == null ? null : normalizeApostrophes(metadata.title),
     authors: mapAuthors(metadata.authors),
     publishers: mapPublishers(metadata.publishers),
     duration: metadata.duration ?? null,
@@ -122,7 +124,9 @@ export function formatMetadataForStorage(
     description: metadata.description ?? null,
     releaseDate: metadata.releaseDate ?? null,
     imageUrl: metadata.imageUrl ?? null,
-    aliases: metadata.aliases ? JSON.stringify(metadata.aliases) : null,
+    aliases: metadata.aliases
+      ? JSON.stringify([...new Set(metadata.aliases.map(normalizeApostrophes))])
+      : null,
     facts: dedupeFacts(metadata.facts)
       ? JSON.stringify(dedupeFacts(metadata.facts))
       : null,
@@ -139,14 +143,7 @@ export function formatMetadataFromStorage(
     publishers?: Publisher[];
   },
 ): MetadataResult {
-  let aliases: string[] = [];
-  if (metadata.aliases) {
-    try {
-      aliases = JSON.parse(metadata.aliases);
-    } catch (e) {
-      console.error("Failed to parse aliases from storage:", e);
-    }
-  }
+  const aliases = [...new Set(metadataAliases(metadata.aliases))];
 
   const storedFacts = parseMetadataFactsJson(metadata.facts);
   const facts: MetadataFact[] = storedFacts.length
@@ -154,7 +151,7 @@ export function formatMetadataFromStorage(
     : [];
 
   return {
-    title: metadata.title || undefined,
+    title: metadata.title ? normalizeApostrophes(metadata.title) : undefined,
     authors:
       metadata.authors?.map((author: Author) => ({
         name: author.name,

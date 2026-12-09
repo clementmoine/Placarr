@@ -741,6 +741,36 @@ async function loadPersistedEvidence(barcode: string, selectedName: string) {
     : selectedName
       ? { name: { contains: selectedName, mode: "insensitive" as const } }
       : undefined;
+  const fieldEvidenceProjection = (take: number) => ({
+    orderBy: { observedAt: "desc" as const },
+    take,
+    select: {
+      field: true,
+      source: true,
+      value: true,
+      confidence: true,
+      priority: true,
+      sourceUrl: true,
+      observedAt: true,
+    },
+  });
+  const priceOffersProjection = {
+    orderBy: { observedAt: "desc" as const },
+    take: 80,
+    select: {
+      source: true,
+      productName: true,
+      merchantName: true,
+      condition: true,
+      priceCents: true,
+      currency: true,
+      shippingCents: true,
+      totalCents: true,
+      sourceUrl: true,
+      offerCount: true,
+      observedAt: true,
+    },
+  };
   const [barcodeCache, item] = await Promise.all([
     barcode
       ? prisma.barcodeCache.findUnique({
@@ -749,36 +779,8 @@ async function loadPersistedEvidence(barcode: string, selectedName: string) {
             id: true,
             provider: true,
             shelfType: true,
-            fieldEvidence: {
-              orderBy: { observedAt: "desc" },
-              take: 80,
-              select: {
-                field: true,
-                source: true,
-                value: true,
-                confidence: true,
-                priority: true,
-                sourceUrl: true,
-                observedAt: true,
-              },
-            },
-            priceOffers: {
-              orderBy: { observedAt: "desc" },
-              take: 80,
-              select: {
-                source: true,
-                productName: true,
-                merchantName: true,
-                condition: true,
-                priceCents: true,
-                currency: true,
-                shippingCents: true,
-                totalCents: true,
-                sourceUrl: true,
-                offerCount: true,
-                observedAt: true,
-              },
-            },
+            fieldEvidence: fieldEvidenceProjection(80),
+            priceOffers: priceOffersProjection,
           },
         })
       : Promise.resolve(null),
@@ -794,68 +796,12 @@ async function loadPersistedEvidence(barcode: string, selectedName: string) {
               select: {
                 id: true,
                 title: true,
-                fieldEvidence: {
-                  orderBy: { observedAt: "desc" },
-                  take: 120,
-                  select: {
-                    field: true,
-                    source: true,
-                    value: true,
-                    confidence: true,
-                    priority: true,
-                    sourceUrl: true,
-                    observedAt: true,
-                  },
-                },
-                priceOffers: {
-                  orderBy: { observedAt: "desc" },
-                  take: 80,
-                  select: {
-                    source: true,
-                    productName: true,
-                    merchantName: true,
-                    condition: true,
-                    priceCents: true,
-                    currency: true,
-                    shippingCents: true,
-                    totalCents: true,
-                    sourceUrl: true,
-                    offerCount: true,
-                    observedAt: true,
-                  },
-                },
+                fieldEvidence: fieldEvidenceProjection(120),
+                priceOffers: priceOffersProjection,
               },
             },
-            fieldEvidence: {
-              orderBy: { observedAt: "desc" },
-              take: 80,
-              select: {
-                field: true,
-                source: true,
-                value: true,
-                confidence: true,
-                priority: true,
-                sourceUrl: true,
-                observedAt: true,
-              },
-            },
-            priceOffers: {
-              orderBy: { observedAt: "desc" },
-              take: 80,
-              select: {
-                source: true,
-                productName: true,
-                merchantName: true,
-                condition: true,
-                priceCents: true,
-                currency: true,
-                shippingCents: true,
-                totalCents: true,
-                sourceUrl: true,
-                offerCount: true,
-                observedAt: true,
-              },
-            },
+            fieldEvidence: fieldEvidenceProjection(80),
+            priceOffers: priceOffersProjection,
           },
         })
       : Promise.resolve(null),

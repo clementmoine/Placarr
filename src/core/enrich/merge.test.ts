@@ -83,6 +83,35 @@ describe("preferRequestedDisplayTitle", () => {
     expect(result.title).toBe("Ariel - Sur des jambes humaines");
     expect(result.imageUrl).toBe("https://example.test/ariel.jpg");
   });
+
+  it("keeps catalog cartridge scans whose titles identify the requested game", () => {
+    const sourceUrl = "https://example.test/record";
+    const scans: NonNullable<MetadataResult["attachments"]> = [
+      {
+        type: "image",
+        role: "cart-us",
+        title: "Jr. Pac-Man — Atari · Red",
+        url: "https://example.test/c_JuniorPacMan_Red_front.jpg",
+        sourceUrl,
+      },
+      {
+        type: "image",
+        role: "cart-end-us",
+        title: "Jr. Pac-Man — Atari · Red",
+        url: "https://example.test/c_JuniorPacMan_Red_end.jpg",
+        sourceUrl,
+      },
+    ];
+    const result = preferRequestedDisplayTitle(
+      { title: "Ms. Pac-Man", imageUrl: scans[0].url, attachments: scans },
+      "Jr. Pac-Man",
+      { shelfType: "games" },
+    );
+
+    expect(result.title).toBe("Jr. Pac-Man");
+    expect(result.attachments).toEqual(scans);
+    expect(result.imageUrl).toBe(scans[0].url);
+  });
 });
 
 describe("mergeMetadata print lookup covers", () => {

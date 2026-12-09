@@ -1,3 +1,5 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -13,11 +15,7 @@ import {
   pinnedProviderRecordUrl,
 } from "@/providers/shared/pinnedRecord";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import {
@@ -44,21 +42,6 @@ export {
 
 function formatEuroPrice(cents: number): string {
   return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
-
-function buildBdphileAttachments(
-  issue: BdphileIssue,
-): MetadataAttachment[] | undefined {
-  if (!issue.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: issue.imageUrl,
-      title: issue.title,
-      role: "fr",
-      source: "bdphile",
-    },
-  ];
 }
 
 function mapBdphileMetadata(issue: BdphileIssue | null): MetadataResult | null {
@@ -98,27 +81,12 @@ function mapBdphileMetadata(issue: BdphileIssue | null): MetadataResult | null {
     });
   }
 
-  if (issue.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: issue.releaseDate,
-      source: "bdphile",
-      confidence: 0.58,
-      priority: 22,
-    });
-  }
-
-  if (issue.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: issue.publisher,
-      source: "bdphile",
-      confidence: 0.56,
-      priority: 23,
-    });
-  }
+  facts.push(
+    ...bookFacts("bdphile", [
+      ["releaseDate", issue.releaseDate, { confidence: 0.58, priority: 22 }],
+      ["publisher", issue.publisher, { confidence: 0.56, priority: 23 }],
+    ]),
+  );
 
   if (issue.issn) {
     facts.push({
@@ -183,7 +151,11 @@ function mapBdphileMetadata(issue: BdphileIssue | null): MetadataResult | null {
     pageCount: issue.pageCount,
     imageUrl: issue.imageUrl,
     regionalTitles: [{ region: "fr", text: issue.title }],
-    attachments: buildBdphileAttachments(issue),
+    attachments: catalogCoverAttachments(issue.imageUrl, {
+      title: issue.title,
+      role: "fr",
+      source: "bdphile",
+    }),
     facts,
     externalIds: { bdphile: issue.id },
   };

@@ -8,13 +8,14 @@ import {
 import {
   resolveMetadataProvidersInOrder,
   resolveProviderWithTimeout,
+  type ResolveMetadataProvidersOptions,
 } from "@/core/enrich/providerQueue";
 import {
   orderProviderIdsForResolve,
   recordContributionsFromMergedMetadata,
 } from "@/core/enrich/providerRuntimeStats";
 import { runWithConcurrency } from "@/lib/async";
-import { metadataProviderResolverMap } from "@/core/catalog/bootstrap";
+import { metadataProviderResolverMap as registeredMetadataAdapters } from "@/core/catalog/bootstrap";
 import { loadBarcodeAlternateNames } from "@/core/identify/alternateNames";
 import { cleanCode } from "@/core/identify/query";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
@@ -57,11 +58,15 @@ import { inferTextLanguage } from "@/core/locale/preference";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 import { throwIfAborted } from "@/lib/http/abort";
 import { listingLooksLikeMerchAccessory } from "@/core/identify/titleUtils";
-import type { RomChecksums } from "@/types/providerModule";
+import type {
+  MetadataAdapterContext,
+  RomChecksums,
+} from "@/types/providerModule";
 import {
   buildMatchContext,
   matchInputsFromMetadataResults,
   withMatchOnAdapterContext,
+  withMetadataLookupTitle,
 } from "@/core/catalog/matchContext";
 
 import { metadataHasDisplayImage } from "@/core/enrich/media/displayImage";
@@ -75,6 +80,8 @@ import {
 } from "@/core/enrich/scrapePassGate";
 import { normalizeRomChecksums } from "@/core/enrich/romChecksums";
 import { learnedLookupTitles } from "@/core/enrich/learnedLookupTitles";
+import { createProviderLookupMemory } from "@/core/enrich/providerLookupMemory";
+import { resolveProviderDiscoveries } from "@/core/enrich/resolveProviderDiscoveries";
 import { barcodeCandidateFact } from "@/core/collect/barcodeCandidates";
 import {
   newSharedExternalIds,
@@ -115,9 +122,12 @@ export type FetchMetadataOptions = {
   lightRefresh?: boolean;
   /**
    * Progressive store: called after the API pass and again mid-batch when the
-   * merged cover (or first title snapshot) improves — does not skip providers.
+   * merged cover improves or a completed pass adds displayable metadata.
    */
   onApiPassComplete?: (partial: MetadataResult) => Promise<void>;
+  confirmDiscoveredBarcode?: (
+    metadata: MetadataResult,
+  ) => Promise<string | null>;
   /**
    * Print identity for barcode-less objects (cards). Providers that resolve by
    * printing read it instead of falling back to a name search, which cannot
@@ -163,21 +173,31 @@ function createProgressiveMergePersister(input: {
   providers: ProviderInfo[];
   getAlignmentNames: () => string[];
   onProgressive?: (partial: MetadataResult) => Promise<void>;
+  storedMetadata?: MetadataResult;
 }): {
   persistFromByProvider: (
     byProvider: Map<string, MetadataResult | null>,
+    checkpoint?: boolean,
   ) => Promise<void>;
 } {
   let lastImageUrl = "";
-  let didInitialSnapshot = false;
+  let lastSnapshot: string | undefined;
   let chain: Promise<void> = Promise.resolve();
 
   const persistFromByProvider = async (
     byProvider: Map<string, MetadataResult | null>,
+    checkpoint = false,
   ) => {
     if (!input.onProgressive) return;
 
     const run = async () => {
+      if (!Array.from(byProvider.values()).some(Boolean)) return;
+
+      // Preserve the saved fiche in partial writes as well as in the final merge.
+      const inputs = new Map(byProvider);
+      if (input.storedMetadata) {
+        inputs.set(CACHED_FICHE_MERGE_KEY, input.storedMetadata);
+      }
       const merged = await buildMergedMetadataFromByProvider({
         type: input.type,
         name: input.name,
@@ -185,24 +205,41 @@ function createProgressiveMergePersister(input: {
         cleanedBarcode: input.cleanedBarcode,
         resolvedPlatform: input.resolvedPlatform,
         shelfName: input.shelfName,
-        byProvider,
+        byProvider: inputs,
         providers: input.providers,
         alignmentNames: input.getAlignmentNames(),
       });
       if (!merged) return;
 
       const imageUrl = merged.imageUrl?.trim() || "";
-      const hasTitle = Boolean(merged.title?.trim());
       const improvedCover = Boolean(imageUrl) && imageUrl !== lastImageUrl;
-      const firstSnapshot =
-        !didInitialSnapshot && (hasTitle || Boolean(imageUrl));
-      if (!improvedCover && !firstSnapshot) return;
+      if (lastSnapshot !== undefined && !improvedCover && !checkpoint) return;
 
-      didInitialSnapshot = true;
-      lastImageUrl = imageUrl;
-      recordContributionsFromMergedMetadata(merged, input.type);
+      // Phase boundaries can add facts, media or text with the same cover.
+      // Compare the display payload to avoid writing unchanged snapshots.
+      const snapshot = JSON.stringify([
+        merged.title,
+        merged.description,
+        imageUrl,
+        merged.heroImageUrl,
+        merged.releaseDate,
+        merged.aliases,
+        merged.authors,
+        merged.publishers,
+        merged.attachments,
+        merged.facts,
+        merged.pageCount,
+        merged.duration,
+        merged.tracksCount,
+        merged.externalIds,
+      ]);
+      if (snapshot === lastSnapshot) return;
+
       try {
         await input.onProgressive?.(merged);
+        lastSnapshot = snapshot;
+        lastImageUrl = imageUrl;
+        recordContributionsFromMergedMetadata(merged, input.type);
       } catch (error) {
         console.warn(
           "[MetadataFetch] Progressive mid-batch store failed; continuing",
@@ -236,6 +273,11 @@ export async function fetchMetadata(
   const secondaryProviders = providers.filter((p) => p.isSecondary);
 
   const byProvider = new Map<string, MetadataResult | null>();
+  const lookupMemory = createProviderLookupMemory(
+    providers.map((provider) => provider.id),
+    registeredMetadataAdapters,
+  );
+  const metadataProviderResolverMap = lookupMemory.adapters;
   const cleanedBarcode = barcode ? cleanCode(barcode) : "";
   const lookupQueries =
     type === "boardgames"
@@ -327,6 +369,9 @@ export async function fetchMetadata(
     l'objet) — le partager relancerait sans fin une mauvaise édition.
   */
   const seededSet = new Set<MetadataResult>(seededActiveResults);
+  const storedMetadata = seededActiveResults[0]
+    ? metadataForCachedFicheMerge(seededActiveResults[0])
+    : undefined;
   const editionMatchInputs = (results: MetadataResult[]) =>
     matchInputsFromMetadataResults(
       results
@@ -356,20 +401,21 @@ export async function fetchMetadata(
     providers,
     getAlignmentNames: () => alignmentNames,
     onProgressive: options?.onApiPassComplete,
+    storedMetadata,
   });
 
-  const resolvePassOptions = {
+  const resolvePassOptions: ResolveMetadataProvidersOptions = {
     mediaType: type,
     onProviderResult: options?.onApiPassComplete
-      ? async ({
-          providerId,
-          result,
-        }: {
-          providerId: string;
-          result: MetadataResult | null;
-        }) => {
-          byProvider.set(providerId, result);
-          await progressive.persistFromByProvider(byProvider);
+      ? async ({ result, byProvider: completed }) => {
+          if (!result) return;
+          // Progressive writes observe the pass. Only the caller commits its
+          // accepted results to the shared state used by later searches.
+          const snapshot = new Map(byProvider);
+          for (const [id, value] of completed) {
+            if (value) snapshot.set(id, value);
+          }
+          await progressive.persistFromByProvider(snapshot);
         }
       : undefined,
   };
@@ -427,7 +473,7 @@ export async function fetchMetadata(
       );
       const localActive: MetadataResult[] = [];
       for (const [id, res] of localResults.entries()) {
-        byProvider.set(id, res);
+        if (res) byProvider.set(id, res);
         if (res) localActive.push(res);
       }
       // Seul un catalogue local qui a trouvé l'objet demandé enseigne quelque
@@ -484,7 +530,7 @@ export async function fetchMetadata(
           resolveIds(silentLocalIds),
           remoteContext,
           metadataProviderResolverMap,
-          resolvePassOptions,
+          { mediaType: type },
         );
         const newlyAligned: MetadataResult[] = [];
         for (const [id, res] of chained.entries()) {
@@ -506,6 +552,7 @@ export async function fetchMetadata(
         );
         localAligned = [...localAligned, ...newlyAligned];
         remoteContext = learnedContext(localAligned);
+        await progressive.persistFromByProvider(byProvider, true);
       }
       throwIfAborted(options?.signal);
     }
@@ -518,7 +565,7 @@ export async function fetchMetadata(
         resolvePassOptions,
       );
       for (const [id, res] of apiResults.entries()) {
-        byProvider.set(id, res);
+        if (res) byProvider.set(id, res);
       }
 
       /*
@@ -569,7 +616,9 @@ export async function fetchMetadata(
           newSharedExternalIds(providerId, res, knownExternalIds).length > 0,
       );
       const learnedFromRemote = learnedLookupTitles(
-        acceptedRemote,
+        acceptedRemote.filter(
+          (result) => !isOtherLanguageEdition(result, name),
+        ),
         triedQueries,
       );
       learnedObjectTitles.push(...learnedFromRemote);
@@ -648,6 +697,7 @@ export async function fetchMetadata(
       byProvider,
       adapterContextBase,
       resolvePassOptions,
+      metadataProviderResolverMap,
     );
     stage1Active = [
       ...seededActiveResults,
@@ -670,9 +720,7 @@ export async function fetchMetadata(
     ...learnedObjectTitles,
   ]);
 
-  if (options?.onApiPassComplete && stage1Active.length > 0) {
-    await progressive.persistFromByProvider(byProvider);
-  }
+  await progressive.persistFromByProvider(byProvider, true);
 
   const scrapeCandidateIds = [
     ...scrapeCanonicalProviders,
@@ -720,7 +768,10 @@ export async function fetchMetadata(
   const alignedStage1Match = editionMatchInputs(alignedStage1);
   const scrapeLookupQueries = [
     ...lookupQueries,
-    ...learnedLookupTitles(alignedStage1, lookupQueries),
+    ...learnedLookupTitles(
+      alignedStage1.filter((result) => !isOtherLanguageEdition(result, name)),
+      lookupQueries,
+    ),
   ];
   const scrapeAdapterContext = withMatchOnAdapterContext(
     {
@@ -770,8 +821,9 @@ export async function fetchMetadata(
         resolvePassOptions,
       );
       for (const [id, res] of scrapeResults.entries()) {
-        byProvider.set(id, res);
+        if (res) byProvider.set(id, res);
       }
+      await progressive.persistFromByProvider(byProvider, true);
     }
   }
 
@@ -806,9 +858,29 @@ export async function fetchMetadata(
   }
   const imdbId = stage1ExternalIds.imdb;
   const stage1MatchContributions = editionMatchInputs(stage1Active);
+  const stage1LookupQueries = [
+    ...scrapeLookupQueries,
+    ...learnedLookupTitles(
+      Array.from(byProvider.values()).filter(
+        (result): result is MetadataResult =>
+          Boolean(
+            result &&
+            !isOtherLanguageEdition(result, name) &&
+            isMetadataTitleAligned(
+              result,
+              alignmentNames,
+              METADATA_TITLE_ALIGN_FLOOR,
+              { shelfType: type },
+            ),
+          ),
+      ),
+      scrapeLookupQueries,
+    ),
+  ];
   const stage1AdapterContext = withMatchOnAdapterContext(
     {
       ...adapterContextBase,
+      lookupQueries: stage1LookupQueries,
       imdbId,
       externalIds: stage1ExternalIds,
       fallbackNames: stage1FallbackNames,
@@ -935,8 +1007,9 @@ export async function fetchMetadata(
         resolvePassOptions,
       );
       for (const [id, res] of secondaryResults.entries()) {
-        byProvider.set(id, res);
+        if (res) byProvider.set(id, res);
       }
+      await progressive.persistFromByProvider(byProvider, true);
     }
   }
 
@@ -948,11 +1021,8 @@ export async function fetchMetadata(
     return seededActiveResults[0] ?? null;
   }
 
-  if (seededActiveResults[0]) {
-    byProvider.set(
-      CACHED_FICHE_MERGE_KEY,
-      metadataForCachedFicheMerge(seededActiveResults[0]),
-    );
+  if (storedMetadata) {
+    byProvider.set(CACHED_FICHE_MERGE_KEY, storedMetadata);
   }
 
   // 4. Build final canonical fallback names from all successful queries
@@ -1112,12 +1182,13 @@ export async function fetchMetadata(
             resolveWithFallbackNames(
               finalFallbackNames,
               (fallbackName) =>
-                adapter.resolve({
-                  ...finalAdapterContext,
-                  signal: guarded.signal,
-                  name: fallbackName,
-                  lookupQueries: lookupQueriesForName(fallbackName),
-                }),
+                adapter.resolve(
+                  withMetadataLookupTitle(
+                    { ...finalAdapterContext, signal: guarded.signal },
+                    fallbackName,
+                    lookupQueriesForName(fallbackName),
+                  ),
+                ),
               {
                 limit: metadataFallbackQueryLimit(providerInfo, cleanedBarcode),
                 validate: (candidate, fallbackName) =>
@@ -1144,9 +1215,7 @@ export async function fetchMetadata(
     if (resolved) byProvider.set(providerId, resolved);
   }
 
-  if (options?.onApiPassComplete) {
-    await progressive.persistFromByProvider(byProvider);
-  }
+  await progressive.persistFromByProvider(byProvider, true);
 
   const recheckResults = await runWithConcurrency(
     providers.filter((p) => p.metadataMatchRecheck).map((p) => p.id),
@@ -1169,11 +1238,13 @@ export async function fetchMetadata(
         current,
         finalFallbackNames,
         (fallbackName) =>
-          adapter.resolve({
-            ...finalAdapterContext,
-            name: fallbackName,
-            lookupQueries: lookupQueriesForName(fallbackName),
-          }),
+          adapter.resolve(
+            withMetadataLookupTitle(
+              finalAdapterContext,
+              fallbackName,
+              lookupQueriesForName(fallbackName),
+            ),
+          ),
       );
       return { providerId, improved };
     },
@@ -1202,18 +1273,82 @@ export async function fetchMetadata(
     );
   }
 
-  // 6. Merge results generically
-  const merged = await buildMergedMetadataFromByProvider({
-    type,
-    name,
-    barcode,
-    cleanedBarcode,
-    resolvedPlatform,
-    shelfName: options?.shelfName,
-    byProvider,
-    providers,
-    alignmentNames,
-  });
+  // Use discoveries made by the last provider pass before closing this job.
+  // Search hints from another edition stay soft until a result is validated.
+  const mergeCurrentResults = (effectiveBarcode?: string | null) =>
+    buildMergedMetadataFromByProvider({
+      type,
+      name,
+      barcode: effectiveBarcode,
+      cleanedBarcode: cleanCode(effectiveBarcode),
+      resolvedPlatform,
+      shelfName: options?.shelfName,
+      byProvider,
+      providers,
+      alignmentNames,
+    });
+  const eligibleProviderIds = new Set([
+    ...lookupMemory.history.keys(),
+    ...fallbackProviderIds,
+  ]);
+  let extraAliases: string[] = [];
+  const replayDiscoveries = (base: MetadataAdapterContext) =>
+    resolveProviderDiscoveries({
+      base,
+      type,
+      providers,
+      eligibleProviderIds,
+      byProvider,
+      memory: lookupMemory,
+      names: alignmentNames,
+      newlyConfirmedBarcode: Boolean(
+        cleanCode(base.barcode) && !cleanedBarcode,
+      ),
+      suggestedAliases: extraAliases,
+      lookupQueriesForName,
+      concurrency: METADATA_RESOLVE_CONCURRENCY,
+      onRound: () => progressive.persistFromByProvider(byProvider, true),
+    });
+
+  await replayDiscoveries(adapterContextBase);
+  let merged = await mergeCurrentResults(barcode);
+  if (merged) {
+    const withAliases = await withCrossEditionAliases(
+      merged,
+      type,
+      options?.signal,
+    );
+    extraAliases =
+      withAliases.aliases?.filter(
+        (alias) => !merged?.aliases?.includes(alias),
+      ) ?? [];
+    if (extraAliases.length) {
+      await replayDiscoveries(adapterContextBase);
+      merged = await mergeCurrentResults(barcode);
+    }
+  }
+  if (!cleanedBarcode && merged && options?.confirmDiscoveredBarcode) {
+    throwIfAborted(options.signal);
+    await progressive.persistFromByProvider(byProvider, true);
+    const confirmedBarcode = await options.confirmDiscoveredBarcode(merged);
+    if (confirmedBarcode) {
+      await replayDiscoveries({
+        ...adapterContextBase,
+        barcode: confirmedBarcode,
+      });
+      merged = await mergeCurrentResults(confirmedBarcode);
+    }
+  }
+  if (merged && extraAliases.length) {
+    merged = {
+      ...merged,
+      aliases: aliasesExcludingTitle(
+        merged.title ?? "",
+        ...(merged.aliases ?? []),
+        ...extraAliases,
+      ),
+    };
+  }
   recordContributionsFromMergedMetadata(merged, type);
   return merged;
 }
@@ -1475,11 +1610,6 @@ async function buildMergedMetadataFromByProvider(input: {
     ]),
   };
 
-  const mergedForReturn = await withCrossEditionAliases(
-    mergedWithEvidence,
-    type,
-  );
-
   const catalogMetadataForTitle = mergeInputWithTrait(
     mergeInputs,
     providers,
@@ -1496,15 +1626,15 @@ async function buildMergedMetadataFromByProvider(input: {
     const aliases = aliasesExcludingTitle(
       catalogTitleForTitle,
       requestedTitle,
-      ...(mergedForReturn.aliases || []),
+      ...(mergedWithEvidence.aliases || []),
     );
     return {
-      ...mergedForReturn,
+      ...mergedWithEvidence,
       aliases,
     };
   }
 
-  return preferRequestedDisplayTitle(mergedForReturn, name, {
+  return preferRequestedDisplayTitle(mergedWithEvidence, name, {
     shelfType: type,
   });
 }

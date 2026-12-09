@@ -4,8 +4,37 @@ import {
   retailerCatalogBarcodeGate,
   retailerBarcodeContradictsItem,
   retailerProductBarcodeConfirmed,
+  retailerProductMatchesBarcode,
   retailerProductUrlBarcodeConflicts,
 } from "./productUrl";
+
+describe("retailerProductMatchesBarcode", () => {
+  const barcode = "0827912079678";
+  const otherBarcode = "087169139338";
+  const productUrl = "https://shop.example/edition-827912079678.html";
+
+  it("accepts an equivalent barcode in the slug when the field is missing", () => {
+    expect(retailerProductMatchesBarcode({ productUrl }, barcode)).toBe(true);
+  });
+
+  it("rejects contradictory evidence even if the other source matches", () => {
+    expect(
+      retailerProductMatchesBarcode(
+        { productUrl, barcode: otherBarcode },
+        barcode,
+      ),
+    ).toBe(false);
+    expect(
+      retailerProductMatchesBarcode(
+        {
+          productUrl: `https://shop.example/edition-${otherBarcode}.html`,
+          barcode,
+        },
+        barcode,
+      ),
+    ).toBe(false);
+  });
+});
 
 describe("retailerProductUrlBarcodeConflicts", () => {
   it("flags a slug EAN that differs from the requested item barcode", () => {

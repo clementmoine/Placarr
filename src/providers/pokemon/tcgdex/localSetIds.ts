@@ -92,3 +92,45 @@ export function tcgdexApiCardIdCandidates(
   }
   return out;
 }
+
+/**
+ * Clé d'ère d'un set id TCGdex : `sv08` / `sv08.5` → `sv`, `2024sv` → `sv`,
+ * `me05.5` → `me`, `tk-ex-latia` → `ex`, `bwp` / `swshp` → `bw` / `swsh`.
+ * Sert à rattacher McDo / kits / promos au même bloc que les extensions
+ * principales, sans liste magique de noms.
+ */
+export function tcgdexEraKey(setId: string): string | null {
+  const id = setId.trim().toLowerCase();
+  if (!id) return null;
+  // Trainer kits: `tk-xy-n` → era of the kit line (`xy`), not `tk`.
+  const kit = id.match(/^tk-([a-z]+)/);
+  if (kit?.[1]) {
+    // TCGdex numérote la ligne HeartGold `tk-hs-*` alors que les sets sont `hgss*`.
+    if (kit[1] === "hs") return "hgss";
+    return kit[1];
+  }
+  const mcdonalds = id.match(/^\d{4}([a-z]+)/);
+  if (mcdonalds?.[1]) return mcdonalds[1];
+  /*
+    Promos Black Star / ère : `bwp`→`bw`, `swshp`→`swsh`, `hgssp`→`hgss`.
+    Pas `pop*` (ère POP) ni `np` (Promo Nintendo sous POP).
+  */
+  const promo = id.match(/^([a-z]{2,})p$/);
+  if (promo?.[1] && promo[1] !== "po" && id !== "np") {
+    return promo[1];
+  }
+  // Énergies d'ère : `sve`→`sv`, `mee`→`me`.
+  const energy = id.match(/^([a-z]{2,})e$/);
+  if (energy?.[1] && !/\d/.test(id)) return energy[1];
+  /*
+    Sous-collections lettre sans chiffre : `exu` (Zarbi) → `ex`.
+    On évite les préfixes qui casseraient une ère réelle (`neo`, `pop`).
+  */
+  const letterSub = id.match(/^([a-z]{2,3})[a-z]$/);
+  if (letterSub?.[1] && !/\d/.test(id)) {
+    const prefix = letterSub[1];
+    if (prefix !== "ne" && prefix !== "po") return prefix;
+  }
+  const main = id.match(/^([a-z]+)/);
+  return main?.[1] ?? null;
+}

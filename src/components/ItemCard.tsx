@@ -47,10 +47,7 @@ import {
   formatAbsenceBadge,
   type AbsenceBadgeTone,
 } from "@/core/collect/itemAbsence";
-import {
-  isLooseShellShelfPresentation,
-  isLooseDiscShelfPresentation,
-} from "@/core/enrich/media/opticalDisc";
+import { isLooseDiscShelfPresentation } from "@/core/enrich/media/opticalDisc";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import { CartridgeFace } from "@/components/CartridgeFace";
 import { DiscFaceArt } from "@/components/DiscFaceArt";
@@ -103,6 +100,16 @@ interface ItemCardProps extends Item {
   priority?: boolean;
   /** Copie loose sur cartouche : étiquette seule ou photo (voir `presentItem`). */
   coverFaceFit?: CartridgeFaceFit;
+  coverCartridgeKey?: string | null;
+  coverIsDisc?: boolean;
+}
+
+function itemCardPlatformKey(props: ItemCardProps): string | null {
+  return (
+    props.metadata?.platformKey ??
+    detectVideoGamePlatformKey(props.shelfName) ??
+    null
+  );
 }
 
 function itemCardPropsEqual(prev: ItemCardProps, next: ItemCardProps): boolean {
@@ -112,6 +119,8 @@ function itemCardPropsEqual(prev: ItemCardProps, next: ItemCardProps): boolean {
     prev.name === next.name &&
     prev.condition === next.condition &&
     prev.coverFaceFit === next.coverFaceFit &&
+    prev.coverCartridgeKey === next.coverCartridgeKey &&
+    prev.coverIsDisc === next.coverIsDisc &&
     prev.shelfType === next.shelfType &&
     prev.shelfName === next.shelfName &&
     prev.cardFormat === next.cardFormat &&
@@ -264,20 +273,12 @@ function ItemCardInner(props: ItemCardProps) {
     () => getAspectRatio(cardFormat, shelfType),
     [cardFormat, shelfType],
   );
-  const tilePlatformKey =
-    props.metadata?.platformKey ??
-    detectVideoGamePlatformKey(props.shelfName) ??
-    null;
-  const looseDiscTile = isLooseDiscShelfPresentation(
-    condition,
-    shelfType,
-    tilePlatformKey,
-  );
-  const looseCartridgeTile = isLooseShellShelfPresentation(
-    condition,
-    shelfType,
-    tilePlatformKey,
-  );
+  const tilePlatformKey = itemCardPlatformKey(props);
+  const looseDiscTile =
+    shelfType === "games"
+      ? Boolean(props.coverIsDisc)
+      : isLooseDiscShelfPresentation(condition, shelfType, tilePlatformKey);
+  const looseCartridgeTile = Boolean(props.coverFaceFit);
   const aspectRatio = useMemo(() => {
     if (looseDiscTile) return "1 / 1";
     const faceAspect = faceDisplayAspect(baseAspect, {
@@ -434,7 +435,7 @@ function ItemCardInner(props: ItemCardProps) {
                 src={displayImageUrl}
                 alt={name}
                 fit={props.coverFaceFit}
-                platformKey={tilePlatformKey}
+                platformKey={props.coverCartridgeKey ?? tilePlatformKey}
                 priority={priority}
                 sizes="(max-width: 640px) 50vw, 256px"
                 onLoad={handleImageLoad}

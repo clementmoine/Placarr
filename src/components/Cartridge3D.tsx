@@ -31,6 +31,7 @@ export function Cartridge3D({
   frontUrl,
   frontFit = "photo",
   endUrl,
+  endIsLabel = false,
   onFaceLoad,
   platformKey,
   alt,
@@ -46,6 +47,7 @@ export function Cartridge3D({
   frontFit?: CartridgeFaceFit;
   /** Étiquette de tranche, posée sur le dessus quand le modèle en déclare une. */
   endUrl?: string | null;
+  endIsLabel?: boolean;
   /** Face décodée (pour l'apparier à sa tranche quand rien ne l'a mesurée). */
   onFaceLoad?: (image: HTMLImageElement) => void;
   platformKey?: string | null;
@@ -90,7 +92,9 @@ export function Cartridge3D({
     const controller = new AbortController();
     let renderer: ReturnType<typeof createCartridgeRenderer> = null;
     /** Pose de l'étiquette de tranche : seulement sur un modèle qui en a une. */
-    let endTexture: ((image: HTMLImageElement | null) => boolean) | null = null;
+    let endTexture:
+      ((image: HTMLImageElement | null, isLabel: boolean) => boolean) | null =
+      null;
     const modelSpec = cartridgeModelSpec(platformKey);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let previewTime = 0;
@@ -110,7 +114,7 @@ export function Cartridge3D({
       const end = button.querySelector<HTMLImageElement>("[data-cart-end] img");
       const endSrc = end?.complete && end.naturalWidth ? end.currentSrc : "";
       if (renderer && endTexture && endSrc !== uploadedEnd) {
-        if (endTexture(endSrc ? end : null)) uploadedEnd = endSrc;
+        if (endTexture(endSrc ? end : null, endIsLabel)) uploadedEnd = endSrc;
       }
       if (
         renderer &&
@@ -159,10 +163,13 @@ export function Cartridge3D({
     if (modelSpec) {
       void import("@/core/render/cartridgeModel")
         .then(({ createCartridgeModel }) =>
-          createCartridgeModel(surface, modelSpec, controller.signal, {
-            x: faceX,
-            y: faceY,
-          }),
+          createCartridgeModel(
+            surface,
+            modelSpec,
+            controller.signal,
+            { x: faceX, y: faceY },
+            platformKey,
+          ),
         )
         .then((model) => {
           if (controller.signal.aborted) return model.dispose();
@@ -190,6 +197,7 @@ export function Cartridge3D({
     };
   }, [
     frontUrl,
+    endIsLabel,
     shape.depth,
     isCard,
     faceX,

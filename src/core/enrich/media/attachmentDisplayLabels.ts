@@ -305,7 +305,11 @@ function parseKindFromTitle(
   const normalized = normalizeToken(title);
   if (!normalized) return null;
 
-  if (/box\s*-\s*back|cart\s*-\s*back|flyer\s*-\s*back/.test(normalized)) {
+  if (
+    /box\s*-\s*back|cart\s*-\s*back|flyer\s*-\s*back|^(?:vita card|game card|cartridge)\s*\(back\)$/.test(
+      normalized,
+    )
+  ) {
     return "back";
   }
   if (/\bback\s+cover\b|\brear\s+cover\b|\bverso\b/.test(normalized)) {
@@ -326,7 +330,11 @@ function parseKindFromTitle(
   if (/\bmedia\s+du\s+jeu\b/.test(normalized)) return "media";
   if (/box\s*-\s*3d|cart\s*-\s*3d/.test(normalized)) return "cover3d";
   if (/^top of cartridge artwork for\b/.test(normalized)) return "cartEnd";
-  if (/cart\s*-\s*front|^cartridge artwork for\b/.test(normalized))
+  if (
+    /cart\s*-\s*front|^cartridge artwork for\b|^(?:vita card|game card|cartridge)\s*\(front\)$/.test(
+      normalized,
+    )
+  )
     return "cart";
   if (/box\s*-\s*front|fanart\s*-\s*box\s*-\s*front/.test(normalized)) {
     return "cover";
@@ -358,7 +366,7 @@ export function isAttachmentFaceLabelTitle(title?: string | null): boolean {
   // Whole-string labels only — avoid rejecting real titles that merely contain
   // "disc" / "screenshot" as a word.
   if (
-    /^(?:main image(?:\s+\d+)?|box view|box art|box front art|box back art|box\s*-\s*(?:front|back|spine|3d)(?:\s*-\s*reconstructed)?|cart\s*-\s*(?:front|back|3d)|fanart\s*-\s*box\s*-\s*front|cover\s*\(\s*back\s*\)(?:\s*\[[^\]]+\])?|recto(?:\s+de\s+la\s+pochette)?|verso(?:\s+de\s+la\s+pochette)?|spine(?:\s*\/\s*sides)?|disc|disque(?:\s+du\s+jeu)?|media\s+du\s+jeu|clear logo|screenshot|banner|back(?:\s+cover)?|rear cover)$/.test(
+    /^(?:main image(?:\s+\d+)?|box view|box art|box front art|box back art|box\s*-\s*(?:front|back|spine|3d)(?:\s*-\s*reconstructed)?|cart\s*-\s*(?:front|back|3d)|(?:vita card|game card|cartridge)\s*\((?:front|back)\)|fanart\s*-\s*box\s*-\s*front|cover\s*\(\s*back\s*\)(?:\s*\[[^\]]+\])?|recto(?:\s+de\s+la\s+pochette)?|verso(?:\s+de\s+la\s+pochette)?|spine(?:\s*\/\s*sides)?|disc|disque(?:\s+du\s+jeu)?|media\s+du\s+jeu|clear logo|screenshot|banner|back(?:\s+cover)?|rear cover)$/.test(
       normalized,
     )
   ) {

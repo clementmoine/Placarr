@@ -241,6 +241,25 @@ export function withMatchOnAdapterContext(
   };
 }
 
+/**
+ * Change a provider's search title while keeping the edition's acceptance
+ * anchors. Adapter normalization reads the primary title from the match bag.
+ */
+export function withMetadataLookupTitle(
+  context: MetadataAdapterContext,
+  title: string,
+  lookupQueries: string[],
+): MetadataAdapterContext {
+  return {
+    ...context,
+    name: title,
+    lookupQueries,
+    match: context.match
+      ? { ...context.match, primaryTitle: title }
+      : undefined,
+  };
+}
+
 /** Ensure adapter resolves against the shared match bag when present. */
 export function normalizeMetadataAdapterContext(
   ctx: MetadataAdapterContext,

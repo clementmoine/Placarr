@@ -28,6 +28,7 @@ import {
   isbnCoverUrlForBarcode,
 } from "@/core/catalog/catalog";
 import type { BarcodeCache, RawName } from "@/generated/prisma/browser";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 type CachedBarcodeRecord = BarcodeCache & {
   rawNames: RawName[];
@@ -45,7 +46,7 @@ function deduplicate<T>(arr: T[], keyFn: (item: T) => string): T[] {
 
 async function getPrioritizedImageUrl(title: string): Promise<string | null> {
   const metas = await prisma.metadata.findMany({
-    where: { title },
+    where: { title: normalizeApostrophes(title) },
     select: { imageUrl: true },
   });
 
@@ -99,10 +100,12 @@ export async function buildCachedBarcodePayload(
 
       if (!coverUrl && canUseRawCoverFromCache) {
         const matchingRaw = cachedResult.rawNames.find((rn) => {
-          const valNorm = rn.value.toLowerCase().trim();
+          const valNorm = normalizeApostrophes(rn.value).toLowerCase().trim();
           return (
-            valNorm === m.name.toLowerCase().trim() ||
-            m.suggestions.some((s) => s.toLowerCase().trim() === valNorm)
+            valNorm === normalizeApostrophes(m.name).toLowerCase().trim() ||
+            m.suggestions.some(
+              (s) => normalizeApostrophes(s).toLowerCase().trim() === valNorm,
+            )
           );
         });
         if (matchingRaw?.coverUrl) {
@@ -170,11 +173,14 @@ export async function buildCachedBarcodePayload(
   // edition columns) over the lossy re-derivation above — that re-derivation
   // strips integral edition terms ("Gottlieb Pinball Classics" → "Gottlieb
   // Pinball"). Pre-migration rows have no displayName and fall back to it.
-  const storedDisplayName = cachedResult.displayName?.trim() || null;
-  const useStored = storedDisplayName !== null;
-  const observationTitle = !useStored ? projectedTitle : null;
+  const storedDisplayName = normalizeApostrophes(
+    cachedResult.displayName ?? "",
+  ).trim();
+  const useStored = Boolean(storedDisplayName);
+  const observationTitle =
+    !useStored && projectedTitle ? normalizeApostrophes(projectedTitle) : null;
   const finalCleanName = useStored
-    ? cachedResult.cleanName?.trim() || cleanNameStr
+    ? normalizeApostrophes(cachedResult.cleanName ?? "").trim() || cleanNameStr
     : observationTitle || cleanNameStr;
   const finalEdition = useStored
     ? cachedResult.edition?.trim() || null

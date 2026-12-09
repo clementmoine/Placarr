@@ -1,58 +1,100 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  getCachedPrintCatalogues,
-  loadPrintCatalogues,
-  prefetchPrintCatalogues,
-} from "@/lib/client/printCataloguesCache";
+import { printCatalogueQueryOptions } from "./printCataloguesCache";
 
-describe("printCataloguesCache", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-    // Fresh module state: re-import would be heavy; clear via load with mock.
+const catalogues = [{ id: "pokemon", label: "Pokémon" }];
+
+function catalogueResponse(rows = catalogues): Response {
+  return Response.json({ catalogues: rows });
+}
+
+describe("printCatalogueQueryOptions", () => {
+  const client = new QueryClient();
+
+  afterEach(() => {
+    client.clear();
+    vi.unstubAllGlobals();
   });
 
-  it("returns null when cold", async () => {
-    // Isolate by using a unique type key
-    expect(getCachedPrintCatalogues("__cold_test_type__")).toBeNull();
-  });
+  it("reuses the tree warmed by the shelf when the picker opens", async () => {
+    const fetch = vi.fn(async () => catalogueResponse());
+    vi.stubGlobal("fetch", fetch);
 
-  it("caches a successful fetch for sync reads", async () => {
-    const type = `__cache_warm_${Math.random().toString(36).slice(2)}`;
-    const catalogues = [
-      { id: "pokemon", label: "Pokémon", languages: ["fr", "en"] },
-    ];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        json: async () => ({ catalogues }),
-      })),
-    );
+    await client.prefetchQuery(printCatalogueQueryOptions("tcg"));
 
-    const loaded = await loadPrintCatalogues(type);
-    expect(loaded).toEqual(catalogues);
-    expect(getCachedPrintCatalogues(type)).toEqual(catalogues);
+    expect(
+      await client.fetchQuery(printCatalogueQueryOptions("tcg", null)),
+    ).toEqual(catalogues);
     expect(fetch).toHaveBeenCalledTimes(1);
-
-    await loadPrintCatalogues(type);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/prints?type=tcg",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
-  it("prefetch warms the cache without throwing", async () => {
-    const type = `__cache_prefetch_${Math.random().toString(36).slice(2)}`;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        json: async () => ({
-          catalogues: [{ id: "x", label: "X" }],
-        }),
-      })),
-    );
-    prefetchPrintCatalogues(type);
-    await vi.waitFor(() => {
-      expect(getCachedPrintCatalogues(type)?.length).toBe(1);
+  it("isolates each language and reuses an empty catalogue during its freshness window", async () => {
+    const fetch = vi.fn(async (_url: string) => catalogueResponse([]));
+    vi.stubGlobal("fetch", fetch);
+
+    await client.fetchQuery(printCatalogueQueryOptions("tcg", " FR "));
+    await client.fetchQuery(printCatalogueQueryOptions("tcg", "fr"));
+    await client.fetchQuery(printCatalogueQueryOptions("tcg", "ja"));
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      "/api/prints?type=tcg&language=fr",
+      "/api/prints?type=tcg&language=ja",
+    ]);
+  });
+
+  it("keeps a shared request alive when the picker closes before the shelf", async () => {
+    const response = Promise.withResolvers<Response>();
+    const fetch = vi.fn((_url: string, init?: RequestInit) => {
+      init?.signal?.addEventListener(
+        "abort",
+        () => response.reject(init.signal?.reason),
+        { once: true },
+      );
+      return response.promise;
     });
+    vi.stubGlobal("fetch", fetch);
+    const options = printCatalogueQueryOptions("tcg");
+    const shelf = new QueryObserver(client, {
+      ...options,
+      notifyOnChangeProps: [],
+    });
+    const picker = new QueryObserver(client, options);
+    const releaseShelf = shelf.subscribe(() => {});
+    const closePicker = picker.subscribe(() => {});
+
+    try {
+      expect(fetch).toHaveBeenCalledTimes(1);
+      closePicker();
+      expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(false);
+
+      response.resolve(catalogueResponse());
+      expect(await client.fetchQuery(options)).toEqual(catalogues);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      closePicker();
+      releaseShelf();
+    }
+  });
+
+  it("cancels the transport once the last observer leaves", () => {
+    const fetch = vi.fn(
+      (_url: string, _init?: RequestInit) => new Promise<Response>(() => {}),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const observer = new QueryObserver(
+      client,
+      printCatalogueQueryOptions("tcg", "ja"),
+    );
+    const closePicker = observer.subscribe(() => {});
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    closePicker();
+    expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
   });
 });

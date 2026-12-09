@@ -1,5 +1,6 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -11,11 +12,7 @@ import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
 import { throwIfAborted } from "@/lib/http/abort";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -46,21 +43,6 @@ function formatEuroPrice(cents: number): string {
   return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
-function buildAttachments(
-  product: GibertProduct,
-): MetadataAttachment[] | undefined {
-  if (!product.coverUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: product.coverUrl,
-      title: product.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 export function mapGibertMetadata(
   product: GibertProduct | null,
 ): MetadataResult | null {
@@ -78,38 +60,13 @@ export function mapGibertMetadata(
     },
   ];
 
-  if (product.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: product.publisher,
-      source: PROVIDER_KEY,
-      confidence: 0.62,
-      priority: 24,
-    });
-  }
-
-  if (product.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(product.barcode),
-      value: product.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.7,
-      priority: 40,
-    });
-  }
-
-  if (product.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: product.releaseDate,
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 22,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["publisher", product.publisher, { confidence: 0.62, priority: 24 }],
+      ["barcode", product.barcode, { confidence: 0.7, priority: 40 }],
+      ["releaseDate", product.releaseDate, { confidence: 0.58, priority: 22 }],
+    ]),
+  );
 
   if (product.priceCents) {
     facts.push({
@@ -134,7 +91,12 @@ export function mapGibertMetadata(
     imageUrl: product.coverUrl,
     barcode: product.barcode,
     regionalTitles: [{ region: "fr", text: product.title }],
-    attachments: buildAttachments(product),
+    attachments: catalogCoverAttachments(product.coverUrl, {
+      title: product.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+      sourceUrl: product.productUrl,
+    }),
     facts,
     externalIds: product.barcode ? { gibert: product.barcode } : undefined,
   };

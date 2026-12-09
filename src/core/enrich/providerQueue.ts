@@ -198,6 +198,8 @@ export async function resolveProviderWithTimeout(
   mediaType?: MediaType | null,
 ): Promise<MetadataResult | null> {
   throwIfAborted(ctx.signal);
+  const jobSignal = getJobAbortSignal();
+  throwIfAborted(jobSignal);
   const timeoutMs = resolveProviderTimeoutMs(ctx.isBackground);
   const startedAt = Date.now();
 
@@ -224,7 +226,6 @@ export async function resolveProviderWithTimeout(
     // Le délai borne l'attente même pour une source qui n'écoute pas le
     // signal : le lot ne l'attend plus, et ses requêtes (qui lisent le signal
     // ambiant de la couche HTTP) s'arrêtent avec lui ou avec le job.
-    const jobSignal = getJobAbortSignal();
     const ambient = jobSignal
       ? AbortSignal.any([timeoutController.signal, jobSignal])
       : timeoutController.signal;
@@ -240,12 +241,15 @@ export async function resolveProviderWithTimeout(
     hit = Boolean(value);
     return value;
   } catch (error) {
-    if (ctx.signal?.aborted) throw error;
-    if (isAbortError(error) && timeoutController.signal.aborted) {
-      timedOut = true;
-      console.warn(
-        `[MetadataProviderQueue] Provider "${adapter.id}" timed out after ${timeoutMs}ms (soft guard — continuing batch)`,
-      );
+    if (ctx.signal?.aborted || jobSignal?.aborted) throw error;
+    if (isAbortError(error)) {
+      timedOut = timeoutController.signal.aborted;
+      if (timedOut) {
+        console.warn(
+          `[MetadataProviderQueue] Provider "${adapter.id}" timed out after ${timeoutMs}ms (soft guard — continuing batch)`,
+        );
+      }
+      // Une requête annulée par la source ne doit pas annuler les autres résultats.
       return null;
     }
     throw error;

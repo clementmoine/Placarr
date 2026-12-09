@@ -1,5 +1,6 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -11,11 +12,7 @@ import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
 import { throwIfAborted } from "@/lib/http/abort";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -61,21 +58,6 @@ function formatRating(value: number, count?: number): string {
     : `${formatted}/5`;
 }
 
-function buildAttachments(
-  article: CanalbdArticle,
-): MetadataAttachment[] | undefined {
-  if (!article.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: article.imageUrl,
-      title: article.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 export function mapCanalbdMetadata(
   article: CanalbdArticle | null,
 ): MetadataResult | null {
@@ -104,50 +86,18 @@ export function mapCanalbdMetadata(
     });
   }
 
-  if (article.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: article.publisher,
-      source: PROVIDER_KEY,
-      confidence: 0.6,
-      priority: 24,
-    });
-  }
-
-  if (article.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: article.seriesName,
-      url: article.seriesUrl,
-      source: PROVIDER_KEY,
-      confidence: 0.62,
-      priority: 30,
-    });
-  }
-
-  if (article.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(article.barcode),
-      value: article.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.68,
-      priority: 40,
-    });
-  }
-
-  if (article.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: article.releaseDate,
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 22,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["publisher", article.publisher, { confidence: 0.6, priority: 24 }],
+      [
+        "series",
+        article.seriesName,
+        { confidence: 0.62, priority: 30, url: article.seriesUrl },
+      ],
+      ["barcode", article.barcode, { confidence: 0.68, priority: 40 }],
+      ["releaseDate", article.releaseDate, { confidence: 0.58, priority: 22 }],
+    ]),
+  );
 
   if (article.priceCents) {
     facts.push({
@@ -172,7 +122,12 @@ export function mapCanalbdMetadata(
     imageUrl: article.imageUrl,
     barcode: article.barcode,
     regionalTitles: [{ region: "fr", text: article.title }],
-    attachments: buildAttachments(article),
+    attachments: catalogCoverAttachments(article.imageUrl, {
+      title: article.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+      sourceUrl: article.sourceUrl,
+    }),
     facts,
     externalIds: { canalbd: article.id },
   };

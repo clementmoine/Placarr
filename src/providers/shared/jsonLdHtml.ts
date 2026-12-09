@@ -1,10 +1,11 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import {
   cleanHtmlParagraphs as cleanText,
   cleanHtmlLine as cleanHtmlText,
+  decodeHtmlEntities,
 } from "@/lib/text/html";
-import { decode as decodeHTMLEntities } from "html-entities";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
-import { escapeRegExp } from "@/lib/text/regex";
 
 /** Shared HTML / JSON-LD helpers for retailer scrapers (Decitre-class). */
 
@@ -16,6 +17,26 @@ export const BROWSER_HTML_HEADERS = {
 } as const;
 
 export type JsonLdSchema = Record<string, unknown>;
+
+function isJsonLdSchema(value: unknown): value is JsonLdSchema {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function parseJsonLdScript(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    // Some sources escape the entire payload. Decode only after raw JSON fails,
+    // so encoded quotes inside valid JSON strings cannot break their syntax.
+    const decoded = decodeHtmlEntities(raw);
+    if (decoded === raw) return null;
+    try {
+      return JSON.parse(decoded);
+    } catch {
+      return null;
+    }
+  }
+}
 
 export function absoluteUrlFromBase(
   baseUrl: string,
@@ -29,21 +50,22 @@ export function absoluteUrlFromBase(
   }
 }
 
-export function parseJsonLdBlocks(html: string): JsonLdSchema[] {
+export function parseJsonLdBlocks(html: string | CheerioAPI): JsonLdSchema[] {
+  const $ = typeof html === "string" ? load(html) : html;
   const blocks: JsonLdSchema[] = [];
-  for (const match of html.matchAll(
-    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  )) {
-    try {
-      const parsed = JSON.parse(decodeHTMLEntities(match[1].trim()));
-      if (Array.isArray(parsed)) blocks.push(...parsed);
-      else if (parsed && typeof parsed === "object") {
-        // `@graph` : plusieurs entités dans un seul bloc (WordPress, Yoast…).
-        if (Array.isArray(parsed["@graph"])) blocks.push(...parsed["@graph"]);
-        else blocks.push(parsed);
-      }
-    } catch {
-      // Ignore malformed schema snippets.
+  for (const element of $("script[type]")) {
+    const script = $(element);
+    if (script.attr("type")?.trim().toLowerCase() !== "application/ld+json") {
+      continue;
+    }
+    const value = parseJsonLdScript(script.text().trim());
+    if (Array.isArray(value)) {
+      blocks.push(...value.filter(isJsonLdSchema));
+    } else if (isJsonLdSchema(value)) {
+      // `@graph` : plusieurs entités dans un seul bloc (WordPress, Yoast…).
+      const graph = value["@graph"];
+      if (Array.isArray(graph)) blocks.push(...graph.filter(isJsonLdSchema));
+      else blocks.push(value);
     }
   }
   return blocks;
@@ -102,13 +124,16 @@ export function schemaOfType(
 
 /** Valeur d'un attribut dans une balise (guillemets doubles, simples ou nus). */
 export function htmlAttribute(tag: string, name: string): string | undefined {
-  const match = tag.match(
-    new RegExp(
-      `\\b${escapeRegExp(name)}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
-      "i",
-    ),
-  );
-  return match?.[1] ?? match?.[2] ?? match?.[3];
+  const wanted = name.toLowerCase();
+  const attributes = tag.replace(/^\s*<[\w:-]+/, "");
+  for (const match of attributes.matchAll(
+    /(?:^|\s)([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g,
+  )) {
+    if (match[1].toLowerCase() === wanted) {
+      return match[2] ?? match[3] ?? match[4];
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -119,7 +144,7 @@ export function htmlAttribute(tag: string, name: string): string | undefined {
  */
 export function metaContent(html: string, key: string): string | undefined {
   const wanted = key.toLowerCase();
-  for (const tag of html.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const tag of html.matchAll(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)) {
     const keys = ["property", "name", "itemprop"].map((attr) =>
       htmlAttribute(tag[0], attr)?.toLowerCase(),
     );

@@ -1,3 +1,5 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
@@ -6,7 +8,6 @@ import {
   observationsFromMetadataResult,
 } from "@/core/enrich/observations";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
   mappingRawKeysFromFetch,
@@ -15,11 +16,7 @@ import {
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type { ObservationEvidenceSignal } from "@/types/metadataObservation";
 import type {
   BarcodePriceRefreshContext,
@@ -53,21 +50,6 @@ function formatEuroPrice(cents: number): string {
   return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
-function buildAttachments(
-  album: BubbleAlbum,
-): MetadataAttachment[] | undefined {
-  if (!album.coverUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: album.coverUrl,
-      title: album.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 export function mapBubbleMetadata(
   album: BubbleAlbum | null,
 ): MetadataResult | null {
@@ -87,51 +69,15 @@ export function mapBubbleMetadata(
   const push = (fact: Omit<MetadataFact, "source">) =>
     facts.push({ ...fact, source: PROVIDER_KEY });
 
-  if (album.barcode) {
-    push({
-      kind: "identifier",
-      label: bookIdentifierLabel(album.barcode),
-      value: album.barcode,
-      confidence: 0.7,
-      priority: 40,
-    });
-  }
-  if (album.seriesName) {
-    push({
-      kind: "series",
-      label: "Série",
-      value: album.seriesName,
-      confidence: 0.66,
-      priority: 30,
-    });
-  }
-  if (album.issueNumber) {
-    push({
-      kind: "tag",
-      label: "Tome",
-      value: album.issueNumber,
-      confidence: 0.64,
-      priority: 28,
-    });
-  }
-  if (album.publisher) {
-    push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: album.publisher,
-      confidence: 0.66,
-      priority: 24,
-    });
-  }
-  if (album.releaseDate) {
-    push({
-      kind: "release-date",
-      label: "Parution",
-      value: album.releaseDate,
-      confidence: 0.64,
-      priority: 23,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["barcode", album.barcode, { confidence: 0.7, priority: 40 }],
+      ["series", album.seriesName, { confidence: 0.66, priority: 30 }],
+      ["volume", album.issueNumber, { confidence: 0.64, priority: 28 }],
+      ["publisher", album.publisher, { confidence: 0.66, priority: 24 }],
+      ["releaseDate", album.releaseDate, { confidence: 0.64, priority: 23 }],
+    ]),
+  );
   if (album.ratingValue) {
     push({
       kind: "rating",
@@ -166,7 +112,11 @@ export function mapBubbleMetadata(
     imageUrl: album.coverUrl,
     barcode: album.barcode,
     regionalTitles: [{ region: "fr", text: album.title }],
-    attachments: buildAttachments(album),
+    attachments: catalogCoverAttachments(album.coverUrl, {
+      title: album.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+    }),
     facts,
     externalIds: { [PROVIDER_KEY]: album.id },
   };

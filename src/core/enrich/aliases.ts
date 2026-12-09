@@ -9,12 +9,15 @@ import { cleanTitleForDisplay } from "@/core/identify/titleUtils";
 import { aliasValuesFromFacts } from "@/core/enrich/factsJson";
 import { hasUnrequestedSeriesSuffixToken } from "@/core/enrich/titleMatching";
 import type { MetadataObservation } from "@/types/metadataObservation";
-import { textMatchKey } from "@/lib/text/fold";
-import { decodeHtmlLine } from "@/lib/text/html";
+import { normalizeApostrophes, textMatchKey } from "@/lib/text/fold";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
-/** Alias affichable : entités HTML décodées (données déjà stockées comprises). */
+/** Alias text follows the same typography rules as titles. Providers decode
+ * HTML at ingestion, so do not interpret an ampersand again during a merge. */
 function normalizeAliasValue(value: string): string {
-  return repairCatalogColonSubstitute(decodeHtmlLine(value));
+  return normalizeApostrophes(
+    repairCatalogColonSubstitute(value.replace(/\s+/g, " ").trim()),
+  ).normalize("NFC");
 }
 
 /** HDJV / listing placeholders and empty stand-ins — never "Aussi connu sous". */
@@ -75,7 +78,9 @@ export function metadataAliases(aliases: unknown): string[] | undefined {
       return Array.isArray(parsed)
         ? parsed
             .filter((value): value is string => typeof value === "string")
-            .map(normalizeAliasValue)
+            .map((alias) =>
+              normalizeAliasValue(decodeHtmlEntities(alias, "strict")),
+            )
             .filter(Boolean)
         : undefined;
     } catch {

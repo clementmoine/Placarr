@@ -41,6 +41,7 @@ import {
   checklistIdToNumberForms,
   officialFrChecklistSetsForNumber,
   reconcileNarutoFrChecklistSet,
+  createNarutoLedgerPrintTargets,
   resolveNarutoLedgerPrintTarget,
   resetOfficialFrChecklistCache,
   syncOfficialFrChecklistAppearances,
@@ -528,6 +529,30 @@ import type { NarutoPrintDetail } from "./search";
           },
         ]),
       ).toEqual({ printKey: "naruto:s2-cl0005", exists: true });
+    });
+
+    it("indexes the first legacy print and prefers an exact key added during the merge", () => {
+      const targets = createNarutoLedgerPrintTargets([
+        { printKey: "naruto:n-0097", number: "n097", setCode: " S10 " },
+        { printKey: "naruto:n-097", number: "n0097", setCode: "s10" },
+      ]);
+      expect(targets.resolve("N-097", "s10")).toEqual({
+        printKey: "naruto:n-0097",
+        exists: true,
+      });
+      expect(targets.resolve("N-US097", "s10")).toEqual({
+        printKey: "naruto:s10-nus0097",
+        exists: false,
+      });
+      targets.add({
+        printKey: "naruto:s10-n0097",
+        number: "n0097",
+        setCode: "s10",
+      });
+      expect(targets.resolve("N-097", "s10")).toEqual({
+        printKey: "naruto:s10-n0097",
+        exists: true,
+      });
     });
 
     it("does not search 幕 / 忍者学校 inside NI/N/J/M folders", () => {

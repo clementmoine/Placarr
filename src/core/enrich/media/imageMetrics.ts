@@ -11,6 +11,7 @@ export {
 
 import type { ImageDimensions } from "@/core/enrich/media/coverResolution";
 import { suggestCropBox } from "@/core/enrich/media/imageTrim";
+import { createLocalImageAnalysis } from "@/core/enrich/media/localImageCache";
 
 /**
  * Dimensions used for cover ranking: the trimmed content box when neutral
@@ -41,17 +42,9 @@ export async function readBufferImageMetrics(
   return measureDisplayImageDimensions(buffer);
 }
 
-export async function readFileImageMetrics(
-  filePath: string,
-): Promise<ImageDimensions | null> {
-  if (!fs.existsSync(filePath)) return null;
-  try {
-    const buffer = fs.readFileSync(filePath);
-    return measureDisplayImageDimensions(buffer);
-  } catch {
-    return null;
-  }
-}
+export const readFileImageMetrics = createLocalImageAnalysis(
+  measureDisplayImageDimensions,
+);
 
 /**
  * Pixel size of the file as authored (EXIF-rotated), with **no** margin trim.

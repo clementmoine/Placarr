@@ -16,6 +16,7 @@ import {
   pickCoverUrlFromObservations,
 } from "@/core/identify/evidence/ranking";
 import { coverUrlQualityRank } from "@/core/catalog/catalog";
+import { normalizeApostrophes } from "@/lib/text/fold";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   TitleObservation,
@@ -43,7 +44,7 @@ export function pickBestMetadataTitle(
     new Set(
       candidates
         .filter((value): value is string => Boolean(value?.trim()))
-        .map((value) => value.trim()),
+        .map((value) => normalizeApostrophes(value.trim())),
     ),
   );
   if (unique.length === 0) return undefined;
@@ -196,8 +197,8 @@ function observationTitlesFromMetadata(
     if (!isDisplayObservation(observation)) continue;
     if (isRejectedObservation(observation)) continue;
 
-    const value = observation.value?.trim();
-    if (!value) continue;
+    if (!observation.value?.trim()) continue;
+    const value = normalizeApostrophes(observation.value.trim());
 
     ranked.push({
       key: normalizeTitleKey(value),

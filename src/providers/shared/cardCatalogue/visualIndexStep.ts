@@ -8,16 +8,13 @@
  * index entry is copied, not decoded; the index file is rewritten only when
  * something actually changed, so a no-op Sync leaves mtimes alone.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import {
   buildCardVisualIndex,
-  canReuseVisualEntry,
   CARD_VISUAL_INDEX_VERSION,
-  cardVisualIndexPath,
-  faceFingerprint,
   indexEntriesByKey,
   loadCardVisualIndex,
   visualEntryKey,
@@ -26,6 +23,10 @@ import {
   type CardVisualIndexFile,
 } from "@/core/identify/cardVisualIndex";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
+import {
+  canReuseVisualEntry,
+  faceFingerprint,
+} from "@/core/identify/visualIndexReuse";
 import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { printKeyGameForPack } from "@/lib/media/resolvePrintFace";
 import { packCardsDir, packCatalogDb, packDataDir } from "@/lib/packPaths";
@@ -327,32 +328,6 @@ function listLangDirs(cardsRoot: string): string[] {
  * Prefers catalogue `print_assets` (correct printKeys); falls back to a
  * lang-first + set/lang/card disk walk when the ledger has no resolvable art.
  */
-function indexLooksFresh(packId: string): CardVisualIndexFile | null {
-  const existing = loadCardVisualIndex(packId);
-  if (!existing?.entries.length) return null;
-  // Force rebuild when missing aHash/color (v2 multi-signal).
-  if (
-    existing.version < CARD_VISUAL_INDEX_VERSION ||
-    !existing.entries.some((e) => e.aHash && e.color)
-  ) {
-    return null;
-  }
-  const indexPath = cardVisualIndexPath(packId);
-  const dbPath = packCatalogDb(packId);
-  try {
-    const indexMtime = statSync(indexPath).mtimeMs;
-    // Catalogue ledger is the SSOT for printKeys ↔ art; skip rebuild when
-    // the index is at least as new as catalog.sqlite (faces-only dumps that
-    // do not touch the ledger still need `--force` / diskOnly).
-    if (existsSync(dbPath) && statSync(dbPath).mtimeMs > indexMtime) {
-      return null;
-    }
-  } catch {
-    return null;
-  }
-  return existing;
-}
-
 export async function runDataPackCardVisualIndex(
   packId: string,
   opts?: {
@@ -368,12 +343,18 @@ export async function runDataPackCardVisualIndex(
     onLog?: (line: string) => void;
   },
 ): Promise<CardVisualIndexFile> {
-  if (!opts?.force && !opts?.diskOnly && opts?.limit == null) {
-    const fresh = indexLooksFresh(packId);
-    if (fresh) return fresh;
-  }
-
   const prior = opts?.force ? null : loadCardVisualIndex(packId);
+  const cardsRoot = packCardsDir(packId);
+  // Keep a prebuilt index when this installation has no local card art.
+  if (
+    prior?.entries.length &&
+    !opts?.diskOnly &&
+    opts?.limit == null &&
+    !existsSync(cardsRoot) &&
+    !existsSync(path.join(packDataDir(packId), "cards"))
+  ) {
+    return prior;
+  }
   const stats: VisualIndexBuildStats = { reused: 0, hashed: 0 };
   const printGame = printKeyGameForPack(packId);
   if (!opts?.diskOnly) {
@@ -404,7 +385,6 @@ export async function runDataPackCardVisualIndex(
   }
 
   const preferred = opts?.langs?.[0]?.trim().toLowerCase();
-  const cardsRoot = packCardsDir(packId);
   const langDirs = listLangDirs(cardsRoot);
 
   if (langDirs.length) {

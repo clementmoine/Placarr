@@ -380,31 +380,42 @@ export function colekaRampageTornadoListingPageUrls(): string[] {
   return colekaCcgFrListingPageUrls(COLEKA_RAMPAGE_TORNADO_LISTING_PATH);
 }
 
-export function parseColekaStorm3Listing(html: string): ColekaStorm3Card[] {
-  const byNumber = new Map<string, ColekaStorm3Card>();
+type ColekaCcgReference<CardType extends string> = {
+  number: string;
+  cardType: CardType;
+  colekaRef: string;
+};
+
+function parseColekaCcgFaces<CardType extends string>(
+  html: string,
+  parseReference: (ref: string) => ColekaCcgReference<CardType> | null,
+) {
+  const byNumber = new Map<
+    string,
+    ColekaCcgReference<CardType> & {
+      name: string;
+      colekaId: string;
+      pagePath: string;
+      thumbUrl: string;
+      faceUrl: string;
+    }
+  >();
   for (const item of colekaListingItems(html)) {
-    const ref = item.ref?.match(/^(NI|JU|MI)-(\d{3,4})$/i);
-    if (!ref) continue;
-    const colekaRef = `${ref[1]!.toUpperCase()}-${ref[2]}`;
-    const number = colekaEuPrefixToCollector(colekaRef);
-    if (!number || byNumber.has(number)) continue;
-    const title = item.title ? [item.title, item.title] : null;
-    const img = item.thumbUrl?.startsWith(
-      "https://thumbs.coleka.com/media/item/",
+    if (!item.ref) continue;
+    const card = parseReference(item.ref);
+    if (!card || byNumber.has(card.number)) continue;
+    const { href, title, thumbUrl } = item;
+    if (
+      !title ||
+      !href ||
+      !thumbUrl?.startsWith("https://thumbs.coleka.com/media/item/")
     )
-      ? [item.thumbUrl, item.thumbUrl]
-      : null;
-    const href = item.href;
-    if (!title || !img || !href) continue;
-    const colekaId = item.id;
+      continue;
     const pagePath = href.startsWith("http") ? new URL(href).pathname : href;
-    const thumbUrl = img[1]!;
-    byNumber.set(number, {
-      number,
-      cardType: number[0] as ColekaStorm3Card["cardType"],
-      colekaRef,
-      name: decodeEntities(title[1]!),
-      colekaId,
+    byNumber.set(card.number, {
+      ...card,
+      name: decodeEntities(title),
+      colekaId: item.id,
       pagePath,
       thumbUrl,
       faceUrl: colekaFullFaceUrl(thumbUrl),
@@ -415,46 +426,35 @@ export function parseColekaStorm3Listing(html: string): ColekaStorm3Card[] {
   );
 }
 
+export function parseColekaStorm3Listing(html: string): ColekaStorm3Card[] {
+  return parseColekaCcgFaces(html, (ref) => {
+    const matched = ref.match(/^(NI|JU|MI)-(\d{3,4})$/i);
+    if (!matched) return null;
+    const colekaRef = `${matched[1]!.toUpperCase()}-${matched[2]}`;
+    const number = colekaEuPrefixToCollector(colekaRef);
+    if (!number) return null;
+    return {
+      number,
+      colekaRef,
+      cardType: number[0] as ColekaStorm3Card["cardType"],
+    };
+  });
+}
+
 /** Same listing shape as Storm 3, but allows `CL-` and `MI-US` deck refs. */
 export function parseColekaRampageTornadoListing(
   html: string,
 ): ColekaStorm3Card[] {
-  const byNumber = new Map<string, ColekaStorm3Card>();
-  for (const item of colekaListingItems(html)) {
-    const ref = item.ref?.match(
+  return parseColekaCcgFaces(html, (ref) => {
+    const matched = ref.match(
       /^((?:NI|JU|MI)-US\d{2,4}|(?:NI|JU|MI)-\d{2,4}|CL-\d{2,4})$/i,
     );
-    if (!ref) continue;
-    const colekaRef = ref[1]!.toUpperCase();
+    if (!matched) return null;
+    const colekaRef = matched[1]!.toUpperCase();
     const number = colekaRampagePrefixToCollector(colekaRef);
-    if (!number || byNumber.has(number)) continue;
-    const cardType = cardTypeOfNumber(number);
-    if (!cardType) continue;
-    const title = item.title ? [item.title, item.title] : null;
-    const img = item.thumbUrl?.startsWith(
-      "https://thumbs.coleka.com/media/item/",
-    )
-      ? [item.thumbUrl, item.thumbUrl]
-      : null;
-    const href = item.href;
-    if (!title || !img || !href) continue;
-    const colekaId = item.id;
-    const pagePath = href.startsWith("http") ? new URL(href).pathname : href;
-    const thumbUrl = img[1]!;
-    byNumber.set(number, {
-      number,
-      cardType,
-      colekaRef,
-      name: decodeEntities(title[1]!),
-      colekaId,
-      pagePath,
-      thumbUrl,
-      faceUrl: colekaFullFaceUrl(thumbUrl),
-    });
-  }
-  return [...byNumber.values()].sort((a, b) =>
-    a.number.localeCompare(b.number, "en"),
-  );
+    const cardType = number ? cardTypeOfNumber(number) : null;
+    return number && cardType ? { number, colekaRef, cardType } : null;
+  });
 }
 
 // ─── parseColekaUsPromos ──────────────────────────────────────────────────────────
@@ -509,36 +509,12 @@ export function colekaUsPromoListingPageUrls(): string[] {
 }
 
 export function parseColekaUsPromoListing(html: string): ColekaUsPromoCard[] {
-  const byNumber = new Map<string, ColekaUsPromoCard>();
-  for (const item of colekaListingItems(html)) {
-    const ref = item.ref?.match(/^(Pr[\s-]*\d{1,4}R?)$/i);
-    if (!ref) continue;
-    const number = colekaUsPromoRefToCollector(ref[1]!);
-    const colekaRef = colekaUsPromoCanonicalRef(ref[1]!);
-    if (!number || !colekaRef || byNumber.has(number)) continue;
-    const title = item.title ? [item.title, item.title] : null;
-    const img = item.thumbUrl?.startsWith(
-      "https://thumbs.coleka.com/media/item/",
-    )
-      ? [item.thumbUrl, item.thumbUrl]
+  return parseColekaCcgFaces(html, (ref) => {
+    if (!/^Pr[\s-]*\d{1,4}R?$/i.test(ref)) return null;
+    const number = colekaUsPromoRefToCollector(ref);
+    const colekaRef = colekaUsPromoCanonicalRef(ref);
+    return number && colekaRef
+      ? { number, colekaRef, cardType: "pr" as const }
       : null;
-    const href = item.href;
-    if (!title || !img || !href) continue;
-    const colekaId = item.id;
-    const pagePath = href.startsWith("http") ? new URL(href).pathname : href;
-    const thumbUrl = img[1]!;
-    byNumber.set(number, {
-      number,
-      cardType: "pr",
-      colekaRef,
-      name: decodeEntities(title[1]!),
-      colekaId,
-      pagePath,
-      thumbUrl,
-      faceUrl: colekaFullFaceUrl(thumbUrl),
-    });
-  }
-  return [...byNumber.values()].sort((a, b) =>
-    a.number.localeCompare(b.number, "en"),
-  );
+  });
 }

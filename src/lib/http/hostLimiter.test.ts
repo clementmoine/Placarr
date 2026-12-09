@@ -176,4 +176,17 @@ describe("waitForHostSlot", () => {
       }),
     ).rejects.toMatchObject({ name: "AbortError" });
   });
+
+  it("an aborted caller cannot reserve an idle host slot", async () => {
+    const controller = new AbortController();
+    const pending = waitForHostSlot("https://idle.test/a", {
+      minIntervalMs: 1_000,
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+
+    await waitForHostSlot("https://idle.test/b", { minIntervalMs: 1_000 });
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

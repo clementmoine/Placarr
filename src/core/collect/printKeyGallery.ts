@@ -17,6 +17,18 @@ import type {
 const COVER_TYPES = new Set(["cover", "artwork", "image"]);
 
 const PASSTHROUGH_SOURCES = new Set(["user", "barcode", "metadata", "scan"]);
+type GalleryAttachment = {
+  source?: string | null;
+  type?: string | null;
+  url?: string | null;
+};
+type PrintGameFilter = (attachment: GalleryAttachment, game: string) => boolean;
+
+export function isPrintGalleryPassthroughSource(
+  source?: string | null,
+): boolean {
+  return PASSTHROUGH_SOURCES.has(source?.trim().toLowerCase() ?? "");
+}
 
 /**
  * Whether an `/assets/…` URL belongs to `game`. `null` = not a local pack URL
@@ -48,8 +60,7 @@ export function attachmentBelongsToPrintGame(
   attachment: { source?: string | null; url?: string | null },
   game: string,
 ): boolean {
-  const raw = attachment.source?.trim();
-  if (raw && PASSTHROUGH_SOURCES.has(raw.toLowerCase())) return true;
+  if (isPrintGalleryPassthroughSource(attachment.source)) return true;
 
   const url = attachment.url?.trim() ?? "";
   if (!url) return true;
@@ -66,20 +77,21 @@ export function attachmentBelongsToPrintGame(
  * Drop cover/artwork/image rows that clearly belong to another pack game via
  * `/assets/{game}/…`. Non-cover attachments and user/barcode rows pass through.
  */
-export function filterAttachmentsForPrintKey<
-  T extends {
-    source?: string | null;
-    type?: string | null;
-    url?: string | null;
-  },
->(attachments: readonly T[] | null | undefined, printKey?: string | null): T[] {
+export function filterAttachmentsForPrintKey<T extends GalleryAttachment>(
+  attachments: readonly T[] | null | undefined,
+  printKey?: string | null,
+  additionalFilter?: PrintGameFilter,
+): T[] {
   if (!attachments?.length) return attachments ? [...attachments] : [];
   const game = parsePrintKey(printKey)?.game?.trim().toLowerCase();
   if (!game) return [...attachments];
 
   return attachments.filter((attachment) => {
     if (attachment.type && !COVER_TYPES.has(attachment.type)) return true;
-    return attachmentBelongsToPrintGame(attachment, game);
+    return (
+      attachmentBelongsToPrintGame(attachment, game) &&
+      (additionalFilter?.(attachment, game) ?? true)
+    );
   });
 }
 
@@ -89,14 +101,20 @@ export function filterMetadataForPrintKey<
     attachments?: MetadataAttachment[] | null;
     externalIds?: Record<string, string | null | undefined> | null;
   },
->(metadata: T | null | undefined, printKey?: string | null): T | null {
+>(
+  metadata: T | null | undefined,
+  printKey?: string | null,
+  additionalFilter?: PrintGameFilter,
+): T | null {
   if (!metadata) return null;
   const game = parsePrintKey(printKey)?.game?.trim().toLowerCase();
   if (!game) return metadata;
 
+  const originalAttachments = metadata.attachments ?? [];
   const attachments = filterAttachmentsForPrintKey(
-    metadata.attachments ?? [],
+    originalAttachments,
     printKey,
+    additionalFilter,
   );
   const imageUrl = metadata.imageUrl?.trim() || null;
   const imageStillAllowed =
@@ -104,11 +122,10 @@ export function filterMetadataForPrintKey<
     attachments.some((attachment) =>
       urlsReferToSameLocalizedImage(attachment.url, imageUrl),
     ) ||
-    !(metadata.attachments ?? []).some(
-      (attachment) =>
-        urlsReferToSameLocalizedImage(attachment.url, imageUrl) &&
-        !attachmentBelongsToPrintGame(attachment, game),
-    );
+    (assetsUrlBelongsToPrintGame(imageUrl, game) !== false &&
+      !originalAttachments.some((attachment) =>
+        urlsReferToSameLocalizedImage(attachment.url, imageUrl),
+      ));
 
   return {
     ...metadata,

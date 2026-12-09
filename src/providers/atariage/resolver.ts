@@ -104,10 +104,24 @@ export async function fetchFromAtariAge(
   for (const name of names) {
     const query = name.trim();
     if (!query) continue;
-    const variants = pickAtariAgeVariants(
-      await searchAtariAge(system, query),
-      query,
-    );
+    const rows = await searchAtariAge(system, query);
+    let variants = pickAtariAgeVariants(rows, query);
+    if (variants.length === 0) {
+      // AtariAge peut indexer séparément un sigle et sa graphie ponctuée.
+      // Ne retenter que si le site a lui-même renvoyé le titre en capitales.
+      const acronym = rows.find(
+        (row) =>
+          /^[A-Z]{3,6}$/.test(row.title) &&
+          row.title.toLowerCase() === query.toLowerCase(),
+      )?.title;
+      if (acronym) {
+        const dotted = `${[...acronym].join(".")}.`;
+        variants = pickAtariAgeVariants(
+          await searchAtariAge(system, dotted),
+          dotted,
+        );
+      }
+    }
     if (variants.length === 0) continue;
     const attachments: MetadataAttachment[] = [];
     // À la suite, une page à la fois : le site est petit et bénévole.

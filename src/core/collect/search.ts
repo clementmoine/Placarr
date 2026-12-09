@@ -4,6 +4,7 @@ import { normalizeForTokens } from "@/core/enrich/titles/normalize";
 import { stripVolumeMarkersKeepingNumber } from "@/core/enrich/titles/volumeNumber";
 import { cleanCode } from "@/core/identify/query";
 import { aliasValuesFromFacts } from "@/core/enrich/factsJson";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 const MIN_AND_TOKEN_LENGTH = 2;
 
@@ -29,6 +30,7 @@ function buildTokenVariants(token: string): string[] {
   if (!cleaned) return [];
 
   variants.add(cleaned);
+  variants.add(normalizeApostrophes(cleaned));
 
   for (const numeric of numericPaddingVariants(cleaned)) {
     variants.add(numeric);

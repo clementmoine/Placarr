@@ -1,10 +1,8 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
-import {
-  retailerProductBarcodeConfirmed,
-  retailerProductUrlBarcodeConflicts,
-} from "@/core/commerce/retailer/productUrl";
+import { findPricedRetailerProductAtStoredUrls } from "@/core/commerce/retailer/productLookup";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import { metadataProbe, probeErrorResult } from "@/lib/dev/mappingProbe";
@@ -14,11 +12,7 @@ import {
   observationsFromMetadataResult,
 } from "@/core/enrich/observations";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -53,21 +47,6 @@ function formatEuroPrice(cents: number): string {
   return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
-function buildAttachments(
-  product: FuretProduct,
-): MetadataAttachment[] | undefined {
-  if (!product.coverUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: product.coverUrl,
-      title: product.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 export function mapFuretMetadata(
   product: FuretProduct | null,
 ): MetadataResult | null {
@@ -85,38 +64,13 @@ export function mapFuretMetadata(
     },
   ];
 
-  if (product.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: product.publisher,
-      source: PROVIDER_KEY,
-      confidence: 0.64,
-      priority: 24,
-    });
-  }
-
-  if (product.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(product.barcode),
-      value: product.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.7,
-      priority: 40,
-    });
-  }
-
-  if (product.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: product.releaseDate,
-      source: PROVIDER_KEY,
-      confidence: 0.6,
-      priority: 22,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["publisher", product.publisher, { confidence: 0.64, priority: 24 }],
+      ["barcode", product.barcode, { confidence: 0.7, priority: 40 }],
+      ["releaseDate", product.releaseDate, { confidence: 0.6, priority: 22 }],
+    ]),
+  );
 
   if (product.priceCents) {
     facts.push({
@@ -141,7 +95,12 @@ export function mapFuretMetadata(
     imageUrl: product.coverUrl,
     barcode: product.barcode,
     regionalTitles: [{ region: "fr", text: product.title }],
-    attachments: buildAttachments(product),
+    attachments: catalogCoverAttachments(product.coverUrl, {
+      title: product.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+      sourceUrl: product.productUrl,
+    }),
     facts,
     externalIds: product.barcode ? { furet: product.barcode } : undefined,
   };
@@ -171,34 +130,19 @@ async function refreshFuretOffers(ctx: BarcodePriceRefreshContext) {
   const barcode = normalizeProductBarcode(ctx.cleanedBarcode);
   if (!barcode) return [];
 
-  for (const url of providerProductUrlsForKey(
-    PROVIDER_KEY,
-    ctx.providerProductUrls,
-  ).filter((url) => {
-    if (retailerProductUrlBarcodeConflicts(url, barcode)) return false;
-    return retailerProductBarcodeConfirmed(url, null, barcode);
-  })) {
-    const product = await fetchFuretProduct(url);
-    if (product?.priceCents && product.barcode === barcode) {
-      return pricedOffers(PRICE_SOURCE, [
-        {
-          condition: "new",
-          priceCents: product.priceCents,
-          rawValue: product,
-          extra: {
-            productName: product.title,
-            sourceUrl: product.productUrl,
-          },
-        },
-      ]);
-    }
-  }
-
-  const product = await resolveFuretMetadata({
-    barcode,
-    name: ctx.primaryName,
-    lookupQueries: ctx.fallbackNames,
-  });
+  const product =
+    (await findPricedRetailerProductAtStoredUrls(
+      providerProductUrlsForKey(PROVIDER_KEY, ctx.providerProductUrls),
+      barcode,
+      fetchFuretProduct,
+      { signal: ctx.signal },
+    )) ??
+    (await resolveFuretMetadata({
+      barcode,
+      name: ctx.primaryName,
+      lookupQueries: ctx.fallbackNames,
+      signal: ctx.signal,
+    }));
   if (!product?.priceCents) return [];
   return pricedOffers(PRICE_SOURCE, [
     {

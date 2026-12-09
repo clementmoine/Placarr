@@ -1,7 +1,7 @@
 /**
  * Local image-asset processing: metrics, perceptual hash, dedupe, flat filters.
  */
-import fs from "fs";
+import { createLocalImageAnalysis } from "@/core/enrich/media/localImageCache";
 import sharp from "sharp";
 import type { AttachmentType } from "@/generated/prisma/browser";
 import { type AttachmentImageMetrics } from "@/core/enrich/media/attachmentDisplayScore";
@@ -90,8 +90,6 @@ export function dedupeByPerceptualHash<
   return result;
 }
 
-const perceptualHashCache = new Map<string, Promise<string | null>>();
-
 /**
  * Crop the illustrated art window of a card face (skip name / text box /
  * borders). Production scanners (embedding pipelines) embed this region — hashing
@@ -163,33 +161,11 @@ export async function dHashFromBuffer(
   }
 }
 
-/**
- * Empreinte perceptuelle (dHash 64 bits, en chaîne binaire) d'un asset local.
- * Mémoïsée.
- */
-export async function perceptualHashForAsset(
-  url: string,
-): Promise<string | null> {
-  if (!url || !url.startsWith("/")) return null;
-  const cached = perceptualHashCache.get(url);
-  if (cached) return cached;
+const readPerceptualHash = createLocalImageAnalysis(dHashFromBuffer);
 
-  const task = (async () => {
-    const filePath = localMediaFilePath(url);
-    if (!filePath || !fs.existsSync(filePath)) return null;
-    try {
-      return await dHashFromBuffer(fs.readFileSync(filePath));
-    } catch {
-      return null;
-    }
-  })();
-
-  perceptualHashCache.set(url, task);
-  if (perceptualHashCache.size > IMAGE_METRICS_CACHE_LIMIT) {
-    const oldestKey = perceptualHashCache.keys().next().value;
-    if (typeof oldestKey === "string") perceptualHashCache.delete(oldestKey);
-  }
-  return task;
+/** Empreinte perceptuelle (dHash 64 bits) d'un fichier media local. */
+export function perceptualHashForAsset(url: string): Promise<string | null> {
+  return readPerceptualHash(localMediaFilePath(url));
 }
 
 /**
@@ -240,12 +216,12 @@ export async function dedupeLocalizedAttachmentsByContent<
   await Promise.all(
     attachments.map(async (attachment) => {
       if (!shouldReadImageMetricsForAttachment(attachment.type)) return;
-      const hash = await perceptualHashForAsset(attachment.url);
+      const [hash, metrics] = await Promise.all([
+        perceptualHashForAsset(attachment.url),
+        readAttachmentImageMetrics(attachment.url),
+      ]);
       if (hash !== null) hashByUrl.set(attachment.url, hash);
-      metricsByUrl.set(
-        attachment.url,
-        await readAttachmentImageMetrics(attachment.url),
-      );
+      metricsByUrl.set(attachment.url, metrics);
     }),
   );
   return dedupeByPerceptualHash(
@@ -395,12 +371,6 @@ export function retargetUserHonorPinIfCatalogTwin<
   return attachment;
 }
 
-const imageMetricsCache = new Map<
-  string,
-  Promise<AttachmentImageMetrics | null>
->();
-const IMAGE_METRICS_CACHE_LIMIT = 1500;
-
 export function shouldReadImageMetricsForAttachment(
   type: AttachmentType,
 ): boolean {
@@ -413,92 +383,50 @@ export function shouldReadImageMetricsForAttachment(
   );
 }
 
-function resolveLocalMediaFilePath(url: string): string | null {
-  return localMediaFilePath(url);
-}
+const readImageMetrics =
+  createLocalImageAnalysis<AttachmentImageMetrics | null>(async (buffer) => {
+    const metadata = await sharp(buffer).metadata();
+    // Use the content box so padded marketplace squares retain their aspect.
+    const dims = await readBufferImageMetrics(buffer);
+    if (!dims?.width || !dims.height) return null;
+    const exposure = await measureCoverExposureFromBuffer(buffer);
+    return {
+      width: dims.width,
+      height: dims.height,
+      format: metadata.format,
+      meanLuminance: exposure?.meanLuminance,
+      darkPixelRatio: exposure?.darkPixelRatio,
+    };
+  });
 
-export async function readAttachmentImageMetrics(
+export function readAttachmentImageMetrics(
   url: string,
 ): Promise<AttachmentImageMetrics | null> {
-  if (!url || !url.startsWith("/")) return null;
-  const cached = imageMetricsCache.get(url);
-  if (cached) return cached;
-
-  const task = (async () => {
-    const filePath = resolveLocalMediaFilePath(url);
-    if (!filePath || !fs.existsSync(filePath)) return null;
-    try {
-      const buffer = fs.readFileSync(filePath);
-      const metadata = await sharp(buffer).metadata();
-      // Content box (not canvas) — padded marketplace squares must not rank as
-      // square LD/vinyl sleeves. See `measureDisplayImageDimensions`.
-      const dims = await readBufferImageMetrics(buffer);
-      if (!dims?.width || !dims?.height) return null;
-      const exposure = await measureCoverExposureFromBuffer(buffer);
-      return {
-        width: dims.width,
-        height: dims.height,
-        format: metadata.format,
-        meanLuminance: exposure?.meanLuminance,
-        darkPixelRatio: exposure?.darkPixelRatio,
-      };
-    } catch {
-      return null;
-    }
-  })();
-
-  imageMetricsCache.set(url, task);
-  if (imageMetricsCache.size > IMAGE_METRICS_CACHE_LIMIT) {
-    const oldestKey = imageMetricsCache.keys().next().value;
-    if (typeof oldestKey === "string") {
-      imageMetricsCache.delete(oldestKey);
-    }
-  }
-  return task;
+  return readImageMetrics(localMediaFilePath(url));
 }
 
-const flatImageAssetCache = new Map<string, Promise<boolean>>();
+const readIsFlatImage = createLocalImageAnalysis(async (buffer) => {
+  if (await isUnavailableCoverPlaceholderBuffer(buffer)) return true;
+
+  const stats = await sharp(buffer).stats();
+  const metadata = await sharp(buffer).metadata();
+  const exposure = await measureCoverExposureFromBuffer(buffer);
+  const maxColorStdev = Math.max(
+    0,
+    ...stats.channels.slice(0, 3).map((channel) => channel.stdev),
+  );
+  return isPlaceholderCoverImage({
+    entropy: stats.entropy ?? 0,
+    maxColorStdev,
+    width: metadata.width,
+    height: metadata.height,
+    meanLuminance: exposure?.meanLuminance,
+    darkPixelRatio: exposure?.darkPixelRatio,
+  });
+});
 
 async function isFlatImageAsset(url: string): Promise<boolean> {
-  if (!url || !url.startsWith("/")) return false;
-  const cached = flatImageAssetCache.get(url);
-  if (cached) return cached;
-
-  const task = (async () => {
-    const filePath = resolveLocalMediaFilePath(url);
-    if (!filePath || !fs.existsSync(filePath)) return false;
-    try {
-      const buffer = fs.readFileSync(filePath);
-      if (await isUnavailableCoverPlaceholderBuffer(buffer)) {
-        return true;
-      }
-      const stats = await sharp(buffer).stats();
-      const metadata = await sharp(buffer).metadata();
-      const exposure = await measureCoverExposureFromBuffer(buffer);
-      const colorChannels = stats.channels.slice(0, 3);
-      const maxColorStdev = Math.max(
-        0,
-        ...colorChannels.map((channel) => channel.stdev),
-      );
-      return isPlaceholderCoverImage({
-        entropy: stats.entropy ?? 0,
-        maxColorStdev,
-        width: metadata.width,
-        height: metadata.height,
-        meanLuminance: exposure?.meanLuminance,
-        darkPixelRatio: exposure?.darkPixelRatio,
-      });
-    } catch {
-      return false;
-    }
-  })();
-
-  flatImageAssetCache.set(url, task);
-  if (flatImageAssetCache.size > IMAGE_METRICS_CACHE_LIMIT) {
-    const oldestKey = flatImageAssetCache.keys().next().value;
-    if (typeof oldestKey === "string") flatImageAssetCache.delete(oldestKey);
-  }
-  return task;
+  return (await readIsFlatImage(localMediaFilePath(url))) ?? false;
 }
 
 /**

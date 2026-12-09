@@ -1,16 +1,14 @@
+import {
+  listPrintCatalogueBrowsePage,
+  type PrintCatalogueBrowsePageOptions,
+} from "@/providers/shared/cardCatalogue/printCatalogueBrowseSql";
 /**
  * Fusion World local catalogue — `data/dragonball/fw/catalog.sqlite`.
  * Faces stay on Bandai's FW CDN (SAMPLE watermark); we index metadata.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 
 import type { CardsIndexLangFiles, CardsIndexV1 } from "@/effects/cardsIndex";
 import {
@@ -21,13 +19,9 @@ import { attachSiblingTitlesToCardsIndex } from "@/providers/shared/cardCatalogu
 import {
   normalizePrintAssetColumns,
   printAssetsArtSql,
-  printAssetsMissingLocalArtSql,
 } from "@/providers/shared/cardCatalogue/printAssetsCore";
-import { replaceSqliteLiveFile } from "@/providers/shared/sqliteLiveReplace";
-import {
-  ensureSqliteFold,
-  foldedLikePattern,
-} from "@/providers/shared/sqliteFold";
+import { rebuildPrintCatalogueSqlite } from "@/providers/shared/cardCatalogue/rebuildPrintCatalogueSqlite";
+import { ensureSqliteFold } from "@/providers/shared/sqliteFold";
 
 import { dataRoot } from "@/lib/runtimeData";
 import { packCardDir } from "@/lib/packPaths";
@@ -148,44 +142,13 @@ export function writeDbsFwIndex(input: {
 }): { dbPath: string; printCount: number } {
   const dbPath = input.dbPath ?? dbsFwDbPath();
   resetDbsFwDbCache();
-  mkdirSync(path.dirname(dbPath), { recursive: true });
-
-  if (input.prints.length === 0 && existsSync(dbPath)) {
-    let priorCount = 0;
-    try {
-      const prior = new DatabaseSync(dbPath, { readOnly: true });
-      try {
-        priorCount = (
-          prior.prepare(`SELECT COUNT(*) AS n FROM prints`).get() as {
-            n: number;
-          }
-        ).n;
-      } finally {
-        prior.close();
-      }
-    } catch {
-      priorCount = 0;
-    }
-    if (priorCount > 0) {
-      throw new Error(
-        `Refusing to replace Fusion World catalogue (${priorCount} prints) with an empty write — ${dbPath}`,
-      );
-    }
-  }
-
-  const tmpPath = `${dbPath}.tmp-${process.pid}-${Date.now()}`;
-  if (existsSync(tmpPath)) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  const db = new DatabaseSync(tmpPath);
-  createSchema(db);
-
-  const insertPrint = db.prepare(`
+  const result = rebuildPrintCatalogueSqlite({
+    dbPath,
+    label: "Fusion World",
+    printCount: input.prints.length,
+    createSchema,
+    write(db) {
+      const insertPrint = db.prepare(`
     INSERT INTO prints (print_key, set_code, number, grouping, source_url)
     VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(print_key) DO UPDATE SET
@@ -194,83 +157,56 @@ export function writeDbsFwIndex(input: {
       grouping = excluded.grouping,
       source_url = excluded.source_url
   `);
-  const insertTitle = db.prepare(`
+      const insertTitle = db.prepare(`
     INSERT INTO print_titles (print_key, lang, full_name, set_name)
     VALUES (?, ?, ?, ?)
     ON CONFLICT(print_key, lang) DO UPDATE SET
       full_name = excluded.full_name,
       set_name = excluded.set_name
   `);
-  const insertAsset = db.prepare(`
+      const insertAsset = db.prepare(`
     INSERT INTO print_assets (print_key, lang, art)
     VALUES (?, ?, ?)
     ON CONFLICT(print_key, lang) DO UPDATE SET
       art = COALESCE(excluded.art, print_assets.art)
   `);
 
-  db.exec("BEGIN");
-  try {
-    const metaInsert = db.prepare(
-      `INSERT INTO meta (key, value) VALUES (?, ?)
+      const metaInsert = db.prepare(
+        `INSERT INTO meta (key, value) VALUES (?, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    );
-    metaInsert.run("schemaVersion", DBS_FW_SCHEMA_VERSION);
-    metaInsert.run("game", DBS_FW_GAME);
-    metaInsert.run("pack", DBS_FW_PACK_ID);
-    metaInsert.run("generatedAt", new Date().toISOString());
-    for (const [key, value] of Object.entries(input.meta ?? {})) {
-      metaInsert.run(key, value);
-    }
-
-    for (const print of input.prints) {
-      insertPrint.run(
-        print.printKey,
-        print.setCode,
-        print.number,
-        print.grouping ?? null,
-        print.sourceUrl ?? null,
       );
-    }
-    for (const title of input.titles ?? []) {
-      insertTitle.run(
-        title.printKey,
-        title.lang,
-        title.fullName,
-        title.setName ?? null,
-      );
-    }
-    for (const asset of input.assets) {
-      insertAsset.run(asset.printKey, asset.lang, assetArt(asset));
-    }
-    db.exec("COMMIT");
-  } catch (error) {
-    try {
-      db.exec("ROLLBACK");
-    } catch {
-      /* ignore */
-    }
-    db.close();
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-    throw error;
-  }
+      metaInsert.run("schemaVersion", DBS_FW_SCHEMA_VERSION);
+      metaInsert.run("game", DBS_FW_GAME);
+      metaInsert.run("pack", DBS_FW_PACK_ID);
+      metaInsert.run("generatedAt", new Date().toISOString());
+      for (const [key, value] of Object.entries(input.meta ?? {})) {
+        metaInsert.run(key, value);
+      }
 
-  db.close();
-  try {
-    replaceSqliteLiveFile(dbPath, tmpPath);
-  } catch (error) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-    throw error;
-  }
+      for (const print of input.prints) {
+        insertPrint.run(
+          print.printKey,
+          print.setCode,
+          print.number,
+          print.grouping ?? null,
+          print.sourceUrl ?? null,
+        );
+      }
+      for (const title of input.titles ?? []) {
+        insertTitle.run(
+          title.printKey,
+          title.lang,
+          title.fullName,
+          title.setName ?? null,
+        );
+      }
+      for (const asset of input.assets) {
+        insertAsset.run(asset.printKey, asset.lang, assetArt(asset));
+      }
+    },
+  });
   resetDbsFwDbCache();
-  return { dbPath, printCount: input.prints.length };
+  return result;
 }
 
 export function exportDbsFwCardsIndexJson(
@@ -394,71 +330,12 @@ export function listDbsFwRowsForLanguage(language = "en"): DbsFwBrowseRow[] {
     .all(lang) as DbsFwBrowseRow[];
 }
 
-export type DbsFwCatalogueBrowsePageOpts = {
-  langs: readonly string[];
-  q?: string;
-  offset: number;
-  limit: number;
-  missingArtOnly?: boolean;
-  missingNameOnly?: boolean;
-  incompleteOnly?: boolean;
-};
+export type DbsFwCatalogueBrowsePageOpts = PrintCatalogueBrowsePageOptions;
 
 export function listDbsFwCatalogueBrowsePage(
   opts: DbsFwCatalogueBrowsePageOpts,
 ): { rows: DbsFwBrowseRow[]; total: number } {
-  const db = ensureDbsFwIndex();
-  if (!db) return { rows: [], total: 0 };
-  const langs = [
-    ...new Set(
-      opts.langs.map((lang) => lang.trim().toLowerCase()).filter(Boolean),
-    ),
-  ];
-  if (!langs.length) return { rows: [], total: 0 };
-  const offset = Math.max(0, Math.floor(opts.offset));
-  const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
-  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
-  const params: SQLInputValue[] = [];
-  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
-  params.push(...langs);
-  const missingArtSql = printAssetsMissingLocalArtSql(artSql);
-  const missingNameSql = `(t.full_name IS NULL OR TRIM(t.full_name) = '')`;
-  if (opts.incompleteOnly) {
-    where.push(`((${missingArtSql}) OR (${missingNameSql}))`);
-  } else {
-    if (opts.missingArtOnly) where.push(missingArtSql);
-    if (opts.missingNameOnly) where.push(missingNameSql);
-  }
-  const q = opts.q?.trim().toLowerCase();
-  if (q) {
-    where.push(
-      `(LOWER(p.print_key) LIKE ? OR LOWER(p.set_code) LIKE ? OR LOWER(p.number) LIKE ?
-        OR placarr_fold(COALESCE(t.full_name, '')) LIKE ?)`,
-    );
-    const like = `%${q}%`;
-    params.push(like, like, like, foldedLikePattern(q));
-  }
-  const whereSql = where.join(" AND ");
-  const from = `prints p
-         JOIN print_titles t ON t.print_key = p.print_key
-         LEFT JOIN print_assets a
-                ON a.print_key = p.print_key AND a.lang = t.lang`;
-  const totalRow = db
-    .prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${whereSql}`)
-    .get(...params) as { n: number };
-  const rows = db
-    .prepare(
-      `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,
-              p.grouping, t.lang, t.full_name AS fullName,
-              ${artSql} AS imageUrl
-         FROM ${from}
-        WHERE ${whereSql}
-        ORDER BY LOWER(p.set_code), CAST(p.number AS INTEGER), p.number,
-                 COALESCE(p.grouping, ''), t.lang
-        LIMIT ? OFFSET ?`,
-    )
-    .all(...params, limit, offset) as DbsFwBrowseRow[];
-  return { rows, total: Number(totalRow?.n ?? 0) };
+  return listPrintCatalogueBrowsePage(ensureDbsFwIndex(), opts);
 }
 
 /**

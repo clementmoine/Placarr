@@ -12,6 +12,7 @@
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { parsePrintKey } from "@/core/identify/printKey";
 import { isAbortError } from "@/lib/http/abort";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 import type { PrintCandidate, PrintSetOption } from "@/types/providerModule";
 
@@ -167,7 +168,12 @@ export async function lookupPrintCandidate(
         language: options.language,
         signal: options.signal,
       });
-      if (found) return { ...found, providerId: provider.info.id };
+      if (found)
+        return {
+          ...found,
+          title: normalizeApostrophes(found.title),
+          providerId: provider.info.id,
+        };
     } catch (error) {
       // Client navigated away / HMR killed the batch — not a provider fault.
       if (isAbortError(error) || options.signal?.aborted) throw error;
@@ -238,6 +244,7 @@ export async function searchPrintCandidates(
       });
       return found.map((candidate) => ({
         ...candidate,
+        title: normalizeApostrophes(candidate.title),
         providerId: module.info.id,
       }));
     }),

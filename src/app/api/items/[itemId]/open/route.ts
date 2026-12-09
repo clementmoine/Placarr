@@ -6,28 +6,25 @@
  * (cartes + pile de scellés) ; liens `content` ; shell optionnel.
  * Body optionnel : `takeSealedCount`, `childBoosterSlug`, `packCount`.
  */
-import { Prisma } from "@/generated/prisma/browser";
 import { NextRequest, NextResponse } from "next/server";
 
-import { allocatePurchasePriceCents } from "@/core/collect/costBasis";
 import { countsAsOwned } from "@/core/collect/itemAbsence";
 import { buildPresenceEvent } from "@/core/collect/itemAbsence";
 import { presentItemFromStorage } from "@/core/collect/present";
 import { parseSealedSkuKey, planSealedOpen } from "@/core/collect/sealedOpen";
-import { lookupPrintCandidate } from "@/core/identify/printSearch";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireGuestOrHigher } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
+import {
+  claimSealedOpening,
+  createSealedChildren,
+  itemEventSnapshot,
+  loadSealedLifecycleItem,
+  loadSealedPrintTitles,
+} from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
 import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
-import { resolveItemId } from "@/lib/routing/resolveIds";
 import { randomUUID } from "node:crypto";
-
-function eventSnapshot(
-  snap: Record<string, unknown> | null,
-): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  return snap == null ? Prisma.JsonNull : (snap as Prisma.InputJsonValue);
-}
 
 export async function POST(
   req: NextRequest,
@@ -60,23 +57,13 @@ export async function POST(
         ? Math.floor(body.takeSealedCount)
         : null;
 
-    const resolvedId = await resolveItemId(rawId, shelfIdParam, auth.user.id);
-    const item = await prisma.item.findUnique({
-      where: { id: resolvedId },
-      include: { shelf: true },
-    });
-    if (!item) {
-      return NextResponse.json({ error: "Item not found" }, { status: 404 });
-    }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
-      return NextResponse.json({ error: "Access denied" }, { status: 403 });
-    }
-    if (item.kind !== "sealed") {
-      return NextResponse.json(
-        { error: "Only sealed items can be opened", reason: "not_sealed" },
-        { status: 400 },
-      );
-    }
+    const item = await loadSealedLifecycleItem(
+      rawId,
+      shelfIdParam,
+      auth.user,
+      "Only sealed items can be opened",
+    );
+    if (item instanceof NextResponse) return item;
 
     const parsed = parseSealedSkuKey(item.skuKey);
     if (!parsed) {
@@ -94,35 +81,6 @@ export async function POST(
         { status: 404 },
       );
     }
-
-    const titleCache = new Map<string, string>();
-    const titleForPrint = (printKey: string) => {
-      const hit = titleCache.get(printKey);
-      if (hit) return hit;
-      return printKey;
-    };
-
-    // Best-effort catalogue titles (parallel, capped).
-    const printKeys = [
-      ...new Set(
-        (entry.guaranteedPrints ?? [])
-          .map((row) => row.printKey?.trim())
-          .filter((key): key is string => Boolean(key)),
-      ),
-    ].slice(0, 80);
-    await Promise.all(
-      printKeys.map(async (printKey) => {
-        try {
-          const hit = await lookupPrintCandidate(printKey, item.shelf.type, {
-            language: item.skuLanguage ?? item.language ?? undefined,
-          });
-          const title = hit?.title?.trim();
-          if (title) titleCache.set(printKey, title);
-        } catch {
-          /* keep printKey */
-        }
-      }),
-    );
 
     const plan = planSealedOpen({
       skuKey: item.skuKey,
@@ -145,7 +103,6 @@ export async function POST(
         randomPoolScope: entry.randomPoolScope,
         structureUnits: entry.structureUnits,
       },
-      titleForPrint: (key) => titleForPrint(key),
       titleForSku: (slug) => {
         const child = entries.find((row) => row.slug === slug);
         return child?.name?.trim() || slug;
@@ -162,11 +119,25 @@ export async function POST(
       );
     }
 
+    const titles = await loadSealedPrintTitles(
+      plan.children.flatMap((child) =>
+        child.kind === "card" ? [child.printKey] : [],
+      ),
+      item.shelf.type,
+      item.skuLanguage ?? item.language,
+    );
+    const children = plan.children.map((child) =>
+      child.kind === "card"
+        ? { ...child, name: titles.get(child.printKey) ?? child.name }
+        : child,
+    );
+
     const groupId = randomUUID();
     const openedAt = new Date();
     const reservedSlugs = new Set<string>();
 
     const result = await prisma.$transaction(async (tx) => {
+      if (!(await claimSealedOpening(tx, item.id, openedAt))) return null;
       const openedEvent = buildPresenceEvent({
         from: item.presence,
         to: item.presence,
@@ -194,94 +165,19 @@ export async function POST(
           toPresence: openedEvent.toPresence,
           reason: openedEvent.reason,
           kind: openedEvent.kind,
-          snapshot: eventSnapshot(openedEvent.snapshot),
+          snapshot: itemEventSnapshot(openedEvent.snapshot),
         },
       });
 
-      await tx.item.update({
-        where: { id: item.id },
-        data: { openedAt },
+      const childIds = await createSealedChildren(tx, {
+        parent: item,
+        children: children,
+        origin: "open",
+        eventId: openedRow.id,
+        groupId,
+        at: openedAt,
+        reservedSlugs,
       });
-
-      const childIds: string[] = [];
-      const costShares = allocatePurchasePriceCents({
-        parentPriceCents: item.purchasePriceCents,
-        childCount: plan.children.length,
-      });
-
-      for (let index = 0; index < plan.children.length; index += 1) {
-        const child = plan.children[index]!;
-        const share = costShares[index] ?? null;
-        const childName = child.name;
-        const slug = await allocateUniqueItemSlug(item.shelfId, childName, {
-          reserved: reservedSlugs,
-          print:
-            child.kind === "card"
-              ? {
-                  printKey: child.printKey,
-                  language: child.language,
-                }
-              : undefined,
-        });
-        reservedSlugs.add(slug);
-
-        const created = await tx.item.create({
-          data: {
-            shelfId: item.shelfId,
-            userId: item.userId,
-            name: childName,
-            slug,
-            condition: "new",
-            kind: child.kind === "card" ? "card" : "sealed",
-            printKey: child.kind === "card" ? child.printKey : null,
-            language: child.language,
-            skuKey: child.kind === "sealed" ? child.skuKey : null,
-            skuName: child.kind === "sealed" ? child.name : null,
-            skuLanguage: child.kind === "sealed" ? child.language : null,
-            presence: "owned",
-            purchasePriceCents: share,
-            purchasedAt: item.purchasedAt ?? openedAt,
-          },
-        });
-        childIds.push(created.id);
-
-        const materialized = buildPresenceEvent({
-          from: "owned",
-          to: "owned",
-          kind: "materialized",
-          at: openedAt,
-          extraSnapshot: {
-            groupId,
-            parentId: item.id,
-            openedEventId: openedRow.id,
-            purchasePriceCents: share,
-            parentPurchasePriceCents: item.purchasePriceCents,
-            ...(child.kind === "card"
-              ? { printKey: child.printKey }
-              : { skuKey: child.skuKey }),
-          },
-        });
-        const matEvent = await tx.itemPresenceEvent.create({
-          data: {
-            itemId: created.id,
-            at: materialized.at,
-            fromPresence: materialized.fromPresence,
-            toPresence: materialized.toPresence,
-            reason: materialized.reason,
-            kind: materialized.kind,
-            snapshot: eventSnapshot(materialized.snapshot),
-          },
-        });
-
-        await tx.itemContainmentLink.create({
-          data: {
-            parentId: item.id,
-            childId: created.id,
-            role: "content",
-            eventId: matEvent.id,
-          },
-        });
-      }
 
       let shellId: string | null = null;
       if (createShell) {
@@ -320,6 +216,13 @@ export async function POST(
 
       return { childIds, shellId, openedEventId: openedRow.id, groupId };
     });
+
+    if (!result) {
+      return NextResponse.json(
+        { error: "Cannot open this sealed item", reason: "already_opened" },
+        { status: 400 },
+      );
+    }
 
     const refreshed = await prisma.item.findUnique({
       where: { id: item.id },

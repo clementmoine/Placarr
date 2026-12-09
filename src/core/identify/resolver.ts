@@ -167,48 +167,39 @@ async function cacheBarcodeResult(
       };
     });
 
+    // Keep the compiled title decision for both newly inserted and refreshed rows.
+    const cacheFields = {
+      provider: versionProvider(res.provider),
+      shelfType,
+      mediaFormat: mediaFormat ?? null,
+      // Persist the compile step's final title decision verbatim so a cache
+      // read reuses it instead of re-deriving (and re-stripping integral
+      // edition terms). See cachePayload.buildCachedBarcodePayload.
+      cleanName: res.cleanName || null,
+      displayName: res.displayName || null,
+      edition: res.edition ?? null,
+      platformKey: res.platformKey || null,
+      priceLastUpdated: priceSnapshot?.priceLastUpdated ?? null,
+      priceNew: priceSnapshot?.priceNew ?? null,
+      priceUsed: priceSnapshot?.priceUsed ?? null,
+      priceUsedCIB: priceSnapshot?.priceUsedCIB ?? null,
+      observations: res.observations?.length
+        ? (res.observations as unknown as Prisma.InputJsonValue)
+        : undefined,
+      observationSchemaVersion: res.observationSchemaVersion ?? null,
+    };
+
     await prisma.barcodeCache.upsert({
       where: { barcode: cleanedBarcode },
       create: {
         barcode: cleanedBarcode,
-        provider: versionProvider(res.provider),
-        shelfType,
-        mediaFormat: mediaFormat ?? null,
-        // Persist the compile step's final title decision verbatim so a cache
-        // read reuses it instead of re-deriving (and re-stripping integral
-        // edition terms). See cachePayload.buildCachedBarcodePayload.
-        cleanName: res.cleanName || null,
-        displayName: res.displayName || null,
-        edition: res.edition ?? null,
-        platformKey: res.platformKey || null,
-        priceLastUpdated: priceSnapshot?.priceLastUpdated ?? null,
-        priceNew: priceSnapshot?.priceNew ?? null,
-        priceUsed: priceSnapshot?.priceUsed ?? null,
-        priceUsedCIB: priceSnapshot?.priceUsedCIB ?? null,
-        observations: res.observations?.length
-          ? (res.observations as unknown as Prisma.InputJsonValue)
-          : undefined,
-        observationSchemaVersion: res.observationSchemaVersion ?? null,
+        ...cacheFields,
         rawNames: {
           create: rawNames,
         },
       },
       update: {
-        provider: versionProvider(res.provider),
-        shelfType,
-        mediaFormat: mediaFormat ?? null,
-        cleanName: res.cleanName || null,
-        displayName: res.displayName || null,
-        edition: res.edition ?? null,
-        platformKey: res.platformKey || null,
-        priceLastUpdated: priceSnapshot?.priceLastUpdated ?? null,
-        priceNew: priceSnapshot?.priceNew ?? null,
-        priceUsed: priceSnapshot?.priceUsed ?? null,
-        priceUsedCIB: priceSnapshot?.priceUsedCIB ?? null,
-        observations: res.observations?.length
-          ? (res.observations as unknown as Prisma.InputJsonValue)
-          : undefined,
-        observationSchemaVersion: res.observationSchemaVersion ?? null,
+        ...cacheFields,
         rawNames: {
           deleteMany: {},
           create: rawNames,

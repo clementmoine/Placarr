@@ -12,13 +12,13 @@ import s24FrPhysicalFinishesJson from "../curated/sources/s24-fr-physical-finish
 import s28FrPhysicalFinishesJson from "../curated/sources/s28-fr-physical-finishes.json";
 import {
   canonicalizeNarutoPrintKey,
+  cardTypeFromCollectorNumber,
   canonicalNarutoDiskPrefix,
   mintNarutoPrintKey,
   narutoDiskCardId,
   parseNarutoCollector,
 } from "../identity";
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const bandaiFrSerie1DetailleeJson = readNarutoCarddassSyncedSource(

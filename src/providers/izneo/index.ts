@@ -1,5 +1,6 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -10,11 +11,7 @@ import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
 import { throwIfAborted } from "@/lib/http/abort";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -78,19 +75,6 @@ function formatRating(value: number, count?: number): string {
     : `${formatted}/5`;
 }
 
-function buildAttachments(album: IzneoAlbum): MetadataAttachment[] | undefined {
-  if (!album.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: album.imageUrl,
-      title: album.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 export function mapIzneoMetadata(
   album: IzneoAlbum | null,
 ): MetadataResult | null {
@@ -141,50 +125,18 @@ export function mapIzneoMetadata(
     });
   }
 
-  if (album.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: album.seriesName,
-      url: album.seriesUrl,
-      source: PROVIDER_KEY,
-      confidence: 0.66,
-      priority: 32,
-    });
-  }
-
-  if (album.volume) {
-    facts.push({
-      kind: "tag",
-      label: "Tome",
-      value: album.volume,
-      source: PROVIDER_KEY,
-      confidence: 0.6,
-      priority: 28,
-    });
-  }
-
-  if (album.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(album.barcode),
-      value: album.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.64,
-      priority: 40,
-    });
-  }
-
-  if (album.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: album.releaseDate,
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 22,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      [
+        "series",
+        album.seriesName,
+        { confidence: 0.66, priority: 32, url: album.seriesUrl },
+      ],
+      ["volume", album.volume, { confidence: 0.6, priority: 28 }],
+      ["barcode", album.barcode, { confidence: 0.64, priority: 40 }],
+      ["releaseDate", album.releaseDate, { confidence: 0.58, priority: 22 }],
+    ]),
+  );
 
   if (album.priceCents) {
     facts.push({
@@ -217,7 +169,11 @@ export function mapIzneoMetadata(
         ? [album.displayTitle.trim()]
         : undefined,
     regionalTitles: [{ region: "fr", text: album.title }],
-    attachments: buildAttachments(album),
+    attachments: catalogCoverAttachments(album.imageUrl, {
+      title: album.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+    }),
     facts,
     externalIds: { izneo: album.id },
   };

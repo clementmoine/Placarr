@@ -1,5 +1,6 @@
 "use client";
 
+import { useCollectionEventsConnected } from "@/core/collect/CollectionEventsProvider";
 import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -148,11 +149,11 @@ import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
 import { Disc3D } from "@/components/Disc3D";
 import {
   resolveBoxFaces,
-  cartridgeFaceFit,
   resolveCartridgeEnd,
-  resolveCartridgeFace,
+  cartridgeEndOverrideIsLabel,
   resolveDiscFace,
   resolveSpinelessCaseFaces,
+  type CartridgeFaceFingerprint,
 } from "@/core/enrich/media/resolveBoxFaces";
 import {
   resolveOpticalDiscKind,
@@ -1290,6 +1291,7 @@ export default function ItemDetailsPage() {
     queryFn: () => getShelf(shelfId),
   });
 
+  const collectionEventsConnected = useCollectionEventsConnected();
   const {
     data: item,
     isPending,
@@ -1333,7 +1335,10 @@ export default function ItemDetailsPage() {
     // while this item is still being enriched (no metadataId yet) — survives a
     // page refresh since the state is derived from the persisted item.
     refetchInterval: (query) =>
-      metadataBusyRefetchInterval(query.state.data ? [query.state.data] : null),
+      metadataBusyRefetchInterval(
+        query.state.data ? [query.state.data] : null,
+        collectionEventsConnected,
+      ),
     refetchIntervalInBackground: true,
   });
 
@@ -2006,10 +2011,13 @@ export default function ItemDetailsPage() {
       null,
     [item?.metadata?.platformKey, shelf?.name],
   );
+  const isLooseGame = item?.condition === "loose" && shelf?.type === "games";
+  const gameMedium = platformRetailMedia(itemPlatformKey);
+  const discInShell = platformDiscInShell(itemPlatformKey);
   const discFaceUrl = useMemo(() => {
-    if (!item || variantView.foilMaskUrl || item.condition !== "loose") {
+    if (!item || variantView.foilMaskUrl || item.condition !== "loose")
       return null;
-    }
+    if (isLooseGame) return item.coverIsDisc ? coverImage : null;
     return resolveDiscFace(item.metadata?.attachments ?? [], {
       preferredRegion: preferredCoverRegion,
       preferredPlatformKey: itemPlatformKey,
@@ -2017,76 +2025,54 @@ export default function ItemDetailsPage() {
     });
   }, [
     item,
+    isLooseGame,
     coverImage,
     preferredCoverRegion,
     itemPlatformKey,
     variantView.foilMaskUrl,
   ]);
-  const isLooseGame = item?.condition === "loose" && shelf?.type === "games";
-  const gameMedium = platformRetailMedia(itemPlatformKey);
-  const discInShell = platformDiscInShell(itemPlatformKey);
-  const cartridgeFaceUrl = useMemo(() => {
-    if (!isLooseGame) return null;
-    // Un disque sous coque (UMD) porte la face de son disque en étiquette.
-    if (discInShell) return discFaceUrl;
-    if (gameMedium === "optical") return null;
-    return resolveCartridgeFace(item?.metadata?.attachments ?? [], {
-      preferredRegion: preferredCoverRegion,
-      preferredPlatformKey: itemPlatformKey,
-      preferredUrl: coverImage,
-    });
-  }, [
-    isLooseGame,
-    discInShell,
-    discFaceUrl,
-    gameMedium,
-    item?.metadata?.attachments,
-    preferredCoverRegion,
-    itemPlatformKey,
-    coverImage,
-  ]);
+  const cartridgeFaceUrl =
+    isLooseGame && item?.coverFaceFit ? coverImage : null;
   // Empreinte de la face lue sur l'image affichée : apparie la tranche quand
   // l'attachement de la face n'a pas été mesuré au stockage.
-  const [cartridgeFaceHash, setCartridgeFaceHash] = useState<{
-    url: string;
-    hash: string;
-  } | null>(null);
+  const [cartridgeFaceFingerprint, setCartridgeFaceFingerprint] =
+    useState<CartridgeFaceFingerprint | null>(null);
   const onCartridgeFaceLoad = useCallback(
     (image: HTMLImageElement) => {
       if (!cartridgeFaceUrl) return;
       const hash = readImageDHash(image);
-      if (hash) setCartridgeFaceHash({ url: cartridgeFaceUrl, hash });
+      if (hash) setCartridgeFaceFingerprint({ url: cartridgeFaceUrl, hash });
     },
     [cartridgeFaceUrl],
   );
   const cartridgeEndUrl = useMemo(
     () =>
-      cartridgeFaceUrl
-        ? resolveCartridgeEnd(item?.metadata?.attachments ?? [], {
-            faceUrl: cartridgeFaceUrl,
-            faceHash:
-              cartridgeFaceHash?.url === cartridgeFaceUrl
-                ? cartridgeFaceHash.hash
-                : null,
-            preferredRegion: preferredCoverRegion,
-            preferredPlatformKey: itemPlatformKey,
-          })
-        : null,
+      item?.cartTopImageUrl ||
+      resolveCartridgeEnd(item?.metadata?.attachments ?? [], {
+        faceUrl: cartridgeFaceUrl,
+        faceFingerprint: cartridgeFaceFingerprint,
+        preferredRegion: preferredCoverRegion,
+        preferredPlatformKey: itemPlatformKey,
+      }),
     [
+      item?.cartTopImageUrl,
       cartridgeFaceUrl,
-      cartridgeFaceHash,
+      cartridgeFaceFingerprint,
       item?.metadata?.attachments,
       preferredCoverRegion,
       itemPlatformKey,
     ],
   );
-  const cartridgeFit = useMemo(
-    () => cartridgeFaceFit(item?.metadata?.attachments ?? [], cartridgeFaceUrl),
-    [item?.metadata?.attachments, cartridgeFaceUrl],
+  const cartridgeEndIsLabel = cartridgeEndOverrideIsLabel(
+    item?.metadata?.attachments ?? [],
+    item?.cartTopImageUrl,
   );
+  const cartridgeFit = item?.coverFaceFit;
+  const cartridgePlatformKey = item?.coverCartridgeKey ?? itemPlatformKey;
   const showCartridge3d =
     isLooseGame &&
-    (gameMedium === "cartridge" || discInShell || Boolean(cartridgeFaceUrl));
+    (Boolean(cartridgeFaceUrl) ||
+      (!coverImage && (gameMedium === "cartridge" || discInShell)));
   const opticalKind = useMemo(() => {
     const facts = parseMetadataFactsJson<DetailFact>(item?.metadata?.facts);
     const mediaFormat =
@@ -2100,7 +2086,8 @@ export default function ItemDetailsPage() {
   const showDisc3d =
     !variantView.foilMaskUrl &&
     (isLooseGame
-      ? !showCartridge3d && (gameMedium === "optical" || Boolean(discFaceUrl))
+      ? !showCartridge3d &&
+        (Boolean(discFaceUrl) || (!coverImage && gameMedium === "optical"))
       : Boolean(discFaceUrl) &&
         !disc3dFailed &&
         isLooseDiscShelfPresentation(
@@ -2117,6 +2104,7 @@ export default function ItemDetailsPage() {
     }
     return resolveBoxFaces(item.metadata?.attachments ?? [], {
       fallbackFrontUrl: coverImage,
+      displayFrontUrl: shelf?.type === "games" ? coverImage : undefined,
       preferredRegion: preferredCoverRegion,
       preferredPlatformKey: itemPlatformKey,
       backOverrideUrl: item.backImageUrl,
@@ -2125,6 +2113,7 @@ export default function ItemDetailsPage() {
   }, [
     item,
     coverImage,
+    shelf?.type,
     preferredCoverRegion,
     itemPlatformKey,
     variantView.foilMaskUrl,
@@ -2138,7 +2127,7 @@ export default function ItemDetailsPage() {
       return null;
     }
     const spineless = resolveSpinelessCaseFaces(boxFaces, {
-      preferredFrontUrl: coverImage,
+      preferredFrontUrl: shelf?.type === "games" ? undefined : coverImage,
     });
     return spineless ? { ...spineless, spine: null } : null;
   }, [
@@ -2148,6 +2137,7 @@ export default function ItemDetailsPage() {
     isLooseGame,
     showDisc3d,
     coverImage,
+    shelf?.type,
   ]);
   /**
    * Livre 3D quand le type le déclare (ADR-033) : plats, dos et pages, avec
@@ -2818,6 +2808,7 @@ export default function ItemDetailsPage() {
             onClose={handleModalClose}
             onSubmit={handleModalSubmit}
             defaultTab={modalActiveTab}
+            cartridgeFaceFingerprint={cartridgeFaceFingerprint}
           />
           {item?.id && shelf?.type ? (
             <SealedDeclareModal
@@ -2921,7 +2912,7 @@ export default function ItemDetailsPage() {
                   // Every hero leans at rest (ADR-033) — box, disc, cartridge
                   // or flat card / cover — so nothing is clipped at its edges.
                   "relative mx-auto md:mx-0 rounded-2xl shrink-0 select-none transition-all duration-300 overflow-visible",
-                  (coverImage && !isLooseGame) || showDisc3d || showCartridge3d
+                  coverImage || showDisc3d || showCartridge3d
                     ? // No plate behind the cover: card art is opaque and edge
                       // to edge, so a white slab only framed it. Anything else
                       // gets its own edges bled outwards, see `style` below.
@@ -2973,17 +2964,16 @@ export default function ItemDetailsPage() {
                     orientedAspect={coverOrientedAspect}
                   />
                 )}
-                {(coverImage && !isLooseGame) ||
-                showDisc3d ||
-                showCartridge3d ? (
+                {coverImage || showDisc3d || showCartridge3d ? (
                   showCartridge3d ? (
                     <Cartridge3D
                       key={item.id}
                       frontUrl={cartridgeFaceUrl}
                       frontFit={cartridgeFit}
                       endUrl={cartridgeEndUrl}
+                      endIsLabel={cartridgeEndIsLabel}
                       onFaceLoad={onCartridgeFaceLoad}
-                      platformKey={itemPlatformKey}
+                      platformKey={cartridgePlatformKey}
                       alt={itemDisplayName ?? ""}
                       actionLabel={t("items.openCartridge3d")}
                       pausePreview={caseViewerOpen || Boolean(zoomImageUrl)}
@@ -3952,7 +3942,8 @@ export default function ItemDetailsPage() {
               frontUrl={cartridgeFaceUrl}
               frontFit={cartridgeFit}
               endUrl={cartridgeEndUrl}
-              platformKey={itemPlatformKey}
+              endIsLabel={cartridgeEndIsLabel}
+              platformKey={cartridgePlatformKey}
               alt={itemDisplayName ?? ""}
               actionLabel={t("items.inspectCartridge")}
               faceLabel={t("items.cardFace")}

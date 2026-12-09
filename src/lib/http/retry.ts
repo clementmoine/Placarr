@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
+import { fullJitter, retryWithBackoff } from "@/lib/http/retryBackoff";
 
 /**
  * Plafond d'attente entre deux tentatives. Au-delà, un provider en difficulté
@@ -8,24 +9,6 @@ import { isAbortError, throwIfAborted } from "@/lib/http/abort";
  * déraisonnable est traité comme un signal de quota, pas comme une consigne.
  */
 const MAX_BACKOFF_MS = 60_000;
-
-/** Sleeps `delayMs`, but rejects immediately if `signal` aborts meanwhile. */
-function abortableDelay(delayMs: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, delayMs);
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new DOMException("Retry aborted", "AbortError"));
-    };
-    if (signal) {
-      if (signal.aborted) return onAbort();
-      signal.addEventListener("abort", onAbort, { once: true });
-    }
-  });
-}
 
 /**
  * Détermine si une erreur vaut la peine d'être réessayée.
@@ -131,24 +114,16 @@ export async function retry<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   throwIfAborted(signal);
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await fn();
-    } catch (err) {
-      // A cancelled request (session abort) must never be retried: axios surfaces
-      // it as ERR_CANCELED, which has no response and would otherwise look like a
-      // retryable network error — turning one abort into five.
-      if (isAbortError(err)) throw err;
-      if (attempt >= retries || !isRetryableError(err)) throw err;
+  return retryWithBackoff(fn, {
+    attempts: retries,
+    signal,
+    abortError: () => new DOMException("Retry aborted", "AbortError"),
+    delayAfterFailure(err, attempt) {
+      if (isAbortError(err) || !isRetryableError(err)) return null;
       warnRetry(retries - attempt, err);
-
-      const cap = Math.min(delayMs * 2 ** (attempt - 1), MAX_BACKOFF_MS);
-      const jittered = Math.random() * cap;
+      const jittered = fullJitter(delayMs, attempt, MAX_BACKOFF_MS);
       const floor = retryAfterMs(err);
-      await abortableDelay(
-        floor != null ? Math.max(jittered, floor) : jittered,
-        signal,
-      );
-    }
-  }
+      return floor != null ? Math.max(jittered, floor) : jittered;
+    },
+  });
 }

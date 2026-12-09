@@ -17,6 +17,8 @@ export type LabelShape = "rect" | "notched" | "round";
 export type CartridgeModelSpec = {
   /** Fichier sous `/models/cartridges/`. */
   file: string;
+  /** Révision à inclure dans l’URL quand le GLB change sous le même nom. */
+  revision?: string;
   /** Matériau qui porte l'étiquette ; sinon le premier matériau texturé. */
   labelMaterial?: string;
   /** Fenêtre de l'autocollant dans l'atlas du matériau (fractions). */
@@ -127,10 +129,17 @@ const MODELS: Record<string, CartridgeModelSpec> = {
   nes: {
     file: "nes.glb",
     label: { left: 0.666, top: 0.5088, width: 0.3066, height: 0.4756 },
-    labelTop: "up",
+    labelTop: "down",
     fill: "#bcbcbc",
     // Étiquette de tranche du jeu d'origine.
     blank: [{ left: 0.2734, top: 0.6172, width: 0.207, height: 0.0352 }],
+  },
+  famicom: {
+    file: "famicom.glb",
+    labelMaterial: "Label",
+    label: FULL,
+    labelTop: "up",
+    fill: "#dbb033",
   },
   // Coque PAL / Super Famicom (arrondie), la plus courante en Europe.
   snes: {
@@ -138,6 +147,13 @@ const MODELS: Record<string, CartridgeModelSpec> = {
     label: { left: 0.004, top: 0.076, width: 0.484, height: 0.162 },
     labelTop: "up",
     fill: "#2b2b2b",
+  },
+  "snes-us": {
+    file: "snes-us.glb",
+    labelMaterial: "Label",
+    label: FULL,
+    labelTop: "up",
+    fill: "#8c8a93",
   },
   n64: {
     file: "n64.glb",
@@ -190,6 +206,14 @@ const MODELS: Record<string, CartridgeModelSpec> = {
     labelShape: "round",
     fill: "#d8d8d6",
     shade: true,
+  },
+  psvita: {
+    file: "psvita.glb",
+    revision: "2",
+    labelMaterial: "Label",
+    label: FULL,
+    labelTop: "up",
+    fill: "#242427",
   },
 };
 

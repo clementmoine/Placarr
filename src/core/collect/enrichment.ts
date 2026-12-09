@@ -113,8 +113,19 @@ export function collectionHasMetadataBusy(
 
 export function metadataBusyRefetchInterval(
   items: ItemEnrichmentFields[] | null | undefined,
+  streamConnected = false,
 ): number | false {
-  return collectionHasMetadataBusy(items) ? METADATA_POLL_INTERVAL_MS : false;
+  if (!collectionHasMetadataBusy(items)) return false;
+  // Keep the short cadence through the optimistic stamp window. A refresh
+  // can finish within that window while the detail still holds its local stamp.
+  const hasRecentStamp = items?.some(
+    (item) =>
+      item.metadataRefreshStartedAt &&
+      isWithinMetadataRefreshStampPreserveWindow(item.metadataRefreshStartedAt),
+  );
+  return streamConnected && !hasRecentStamp
+    ? 45_000
+    : METADATA_POLL_INTERVAL_MS;
 }
 
 /** React Query `refetchInterval` for `/api/background-jobs`. */

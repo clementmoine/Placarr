@@ -572,7 +572,10 @@ export function itemPricesContextFromRecord(item: {
   shelf: { type: string; name: string };
 }): ItemPricesContext {
   const metadataFacts = parseMetadataFacts(item.metadata?.facts);
-  const externalIds = externalIdsFromStoredSources({ facts: metadataFacts });
+  const externalIds = externalIdsFromStoredSources({
+    shelfType: item.shelf.type,
+    facts: metadataFacts,
+  });
   return {
     id: item.id,
     name: item.name,
@@ -671,7 +674,10 @@ export function itemPricesContextFromPresentedShelfItem(
   const aliases = item.metadata?.aliases;
   const metadataFacts = item.metadata?.facts ?? [];
   const fromResult = item.metadata?.externalIds ?? {};
-  const fromFacts = externalIdsFromStoredSources({ facts: metadataFacts });
+  const fromFacts = externalIdsFromStoredSources({
+    shelfType: shelf.type,
+    facts: metadataFacts,
+  });
   const externalIds = { ...fromFacts, ...fromResult };
   const metadataBarcode = item.metadata?.barcode
     ? cleanCode(item.metadata.barcode)

@@ -4,7 +4,7 @@
  * Sidecar JSON + Float32 LE matrix (`card-embedding-index.{json,f32}`).
  * Prefer this over dHash when present; caller still requires user confirm.
  */
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { extractCardArtBand } from "@/core/enrich/media/imageAssets";
@@ -16,7 +16,6 @@ import {
   embedArtBandBuffer,
 } from "@/core/identify/cardEmbed";
 import {
-  computePackCentroid,
   shortlistPacksByCentroid,
   topKMilliDistances,
 } from "@/core/identify/cardEmbeddingSearch";
@@ -32,19 +31,24 @@ import {
 } from "@/core/identify/cardVisualIndex";
 import {
   compactEmbeddingEntry,
-  expandEmbeddingEntries,
+  expandEmbeddingEntry,
   type CardEmbeddingIndexEntry,
-  type CardEmbeddingIndexEntryWire,
 } from "@/core/identify/cardEmbeddingEntry";
-import { embeddingCheckpointInterval } from "@/core/identify/embeddingCheckpoint";
-import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
+import { partitionVisualEmbeddingWork } from "@/core/identify/visualIndexReuse";
+import {
+  buildEmbeddingWithCheckpoints,
+  type EmbeddingCheckpointOptions,
+} from "@/core/identify/embeddingCheckpoint";
+import { parseEmbeddingShardMeta } from "./embeddingShardMeta";
+import {
+  createDiskEmbeddingShardLoader,
+  materializeDiskEmbeddingShard,
+  writeEmbeddingShard,
+} from "./embeddingShardFiles";
 import { CARD_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 import { packDataDir } from "@/lib/packPaths";
-import { encodeFloat16Matrix } from "@/lib/shared/float16";
-import { runWithConcurrency as mapPool } from "@/lib/async";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
-import { readJsonFile } from "@/lib/fs/jsonFile";
 export type {
   CardEmbeddingIndexEntry,
   CardEmbeddingIndexEntryWire,
@@ -66,9 +70,6 @@ const BIN_NAME = "card-embedding-index.f32";
 /** Half-precision matrix for on-device IndexedDB shards (same vectors as f32). */
 const BIN_F16_NAME = CARD_EMBED_SHARD_FILES.f16;
 
-/** The ONNX encoder already multi-threads; keep workers low to avoid RAM spikes. */
-const EMBED_CONCURRENCY = 3;
-
 export { embeddingCheckpointInterval } from "@/core/identify/embeddingCheckpoint";
 
 export type LoadedIndex = {
@@ -87,19 +88,8 @@ export function materializeEmbeddingIndex(partial: {
   matrix: Float32Array;
   mtimeMs: number;
 }): LoadedIndex {
-  const rows = partial.meta.entries.length;
-  const byRow: (CardEmbeddingIndexEntry | undefined)[] = new Array(rows);
-  for (const entry of partial.meta.entries) {
-    if (entry.row >= 0 && entry.row < rows) byRow[entry.row] = entry;
-  }
-  return {
-    ...partial,
-    byRow,
-    centroid: computePackCentroid(partial.matrix, rows, partial.meta.dim),
-  };
+  return materializeDiskEmbeddingShard(partial);
 }
-
-const indexCache = new Map<string, LoadedIndex>();
 
 export function cardEmbeddingIndexMetaPath(packId: string): string {
   return path.join(packDataDir(packId), META_NAME);
@@ -113,53 +103,32 @@ export function cardEmbeddingIndexF16Path(packId: string): string {
   return path.join(packDataDir(packId), BIN_F16_NAME);
 }
 
-export function loadCardEmbeddingIndex(packId: string): LoadedIndex | null {
-  const metaPath = cardEmbeddingIndexMetaPath(packId);
-  const binPath = cardEmbeddingIndexBinPath(packId);
-  if (!existsSync(metaPath) || !existsSync(binPath)) {
-    indexCache.delete(packId);
-    return null;
-  }
-  try {
-    const mtimeMs = Math.max(
-      statSync(metaPath).mtimeMs,
-      statSync(binPath).mtimeMs,
+const diskIndex = createDiskEmbeddingShardLoader<
+  CardEmbeddingIndexEntry,
+  CardEmbeddingIndexMeta,
+  LoadedIndex
+>({
+  paths: (packId) => ({
+    meta: cardEmbeddingIndexMetaPath(packId),
+    f32: cardEmbeddingIndexBinPath(packId),
+    f16: cardEmbeddingIndexF16Path(packId),
+  }),
+  parseMeta(raw, packId) {
+    const parsed = parseEmbeddingShardMeta(
+      raw,
+      {
+        packId,
+        model: CARD_EMBED_MODEL,
+        dim: CARD_EMBED_DIM,
+      },
+      expandEmbeddingEntry,
     );
-    const cached = indexCache.get(packId);
-    if (cached && cached.mtimeMs === mtimeMs) return cached;
+    return parsed;
+  },
+  materialize: materializeEmbeddingIndex,
+});
 
-    const raw = readJsonFile<
-      Omit<CardEmbeddingIndexMeta, "entries"> & {
-        entries: (CardEmbeddingIndexEntry | CardEmbeddingIndexEntryWire)[];
-      }
-    >(metaPath);
-    if (
-      raw?.version !== 1 ||
-      raw.model !== CARD_EMBED_MODEL ||
-      raw.dim !== CARD_EMBED_DIM ||
-      !Array.isArray(raw.entries)
-    ) {
-      return null;
-    }
-    const entries = expandEmbeddingEntries(raw.entries);
-    if (entries.length !== raw.entries.length) return null;
-    const meta: CardEmbeddingIndexMeta = { ...raw, entries };
-    const buf = readFileSync(binPath);
-    const expected = meta.entries.length * CARD_EMBED_DIM * 4;
-    if (buf.byteLength < expected) return null;
-    const matrix = new Float32Array(
-      buf.buffer,
-      buf.byteOffset,
-      meta.entries.length * CARD_EMBED_DIM,
-    );
-    const loaded = materializeEmbeddingIndex({ meta, matrix, mtimeMs });
-    indexCache.set(packId, loaded);
-    return loaded;
-  } catch {
-    indexCache.delete(packId);
-    return null;
-  }
-}
+export const loadCardEmbeddingIndex = diskIndex.load;
 
 export function listCardEmbeddingIndexPackIds(): string[] {
   return listPackIdsContaining(META_NAME);
@@ -381,23 +350,6 @@ export function matchCardEmbeddingByCollectorHint(
   return dedupeByPrintKey(scored, opts?.preferLang).slice(0, limit);
 }
 
-/** Stable key: same print + same art file → reusable embed vector. */
-export function embeddingReuseKey(printKey: string, artRel: string): string {
-  return `${printKey}\0${artRel}`;
-}
-
-/**
- * Vector still valid for this face: same print + art file, and the file
- * fingerprint has not moved. A missing fingerprint on either side (legacy
- * index, unreadable stat) does not invalidate — only a *different* one does.
- */
-export function embeddingVectorReusable(
-  prev: Pick<CardEmbeddingIndexEntry, "fp">,
-  row: Pick<CardVisualIndexEntry, "fp">,
-): boolean {
-  return !prev.fp || !row.fp || prev.fp === row.fp;
-}
-
 /**
  * Partition visual rows into reusable vectors vs rows that need encoding.
  * Pure — unit-tested without ONNX.
@@ -419,30 +371,14 @@ export function partitionEmbeddingWork(
   ) {
     return { reuse: [], todo: [...source] };
   }
-  const byKey = new Map<string, CardEmbeddingIndexEntry>();
-  for (const entry of existing.meta.entries) {
-    byKey.set(embeddingReuseKey(entry.printKey, entry.artRel), entry);
-  }
-  const reuse: { row: CardVisualIndexEntry; vec: Float32Array }[] = [];
-  const todo: CardVisualIndexEntry[] = [];
-  for (const row of source) {
-    const prev = byKey.get(embeddingReuseKey(row.printKey, row.artRel));
-    if (!prev || !embeddingVectorReusable(prev, row)) {
-      todo.push(row);
-      continue;
-    }
-    const start = prev.row * CARD_EMBED_DIM;
-    const end = start + CARD_EMBED_DIM;
-    if (end > existing.matrix.length) {
-      todo.push(row);
-      continue;
-    }
-    reuse.push({
-      row,
-      vec: existing.matrix.slice(start, end),
-    });
-  }
-  return { reuse, todo };
+  return partitionVisualEmbeddingWork(
+    source,
+    existing.meta.entries,
+    existing.matrix,
+    CARD_EMBED_DIM,
+    (row) => row.printKey,
+    (entry) => entry.printKey,
+  );
 }
 
 function entryFromVisual(
@@ -469,41 +405,22 @@ export function persistCardEmbeddingIndex(
   entries: readonly CardEmbeddingIndexEntry[],
   vectors: readonly Float32Array[],
 ): CardEmbeddingIndexMeta {
-  if (entries.length !== vectors.length) {
-    throw new Error(
-      `persistCardEmbeddingIndex: entries (${entries.length}) ≠ vectors (${vectors.length})`,
-    );
-  }
-  const matrix = new Float32Array(entries.length * CARD_EMBED_DIM);
-  for (let i = 0; i < vectors.length; i++) {
-    matrix.set(vectors[i]!, i * CARD_EMBED_DIM);
-  }
-  const centroid = computePackCentroid(matrix, entries.length, CARD_EMBED_DIM);
-  const meta: CardEmbeddingIndexMeta = {
-    version: 1,
+  const meta = writeEmbeddingShard({
     packId,
     model: CARD_EMBED_MODEL,
     dim: CARD_EMBED_DIM,
-    builtAt: new Date().toISOString(),
-    entries: entries.map((e, row) => ({ ...e, row })),
-    centroid: Array.from(centroid),
-  };
-  const packRoot = packDataDir(packId);
-  mkdirSync(packRoot, { recursive: true });
-  writeFileAtomic(
-    cardEmbeddingIndexMetaPath(packId),
-    JSON.stringify({
-      ...meta,
-      entries: meta.entries.map(compactEmbeddingEntry),
-    }),
-  );
-  writeFileAtomic(
-    cardEmbeddingIndexBinPath(packId),
-    Buffer.from(matrix.buffer, matrix.byteOffset, matrix.byteLength),
-  );
-  const f16 = encodeFloat16Matrix(matrix);
-  writeFileAtomic(cardEmbeddingIndexF16Path(packId), Buffer.from(f16));
-  indexCache.delete(packId);
+    files: {
+      meta: cardEmbeddingIndexMetaPath(packId),
+      f32: cardEmbeddingIndexBinPath(packId),
+      f16: cardEmbeddingIndexF16Path(packId),
+    },
+    entries,
+    vectors,
+    compact: compactEmbeddingEntry,
+    extra: {},
+    label: "persistCardEmbeddingIndex",
+  });
+  diskIndex.invalidate(packId);
   return meta;
 }
 
@@ -518,19 +435,16 @@ export function persistCardEmbeddingIndex(
  * Mid-build checkpoints flush canonical shards so a worker restart can resume
  * via {@link partitionEmbeddingWork} instead of restarting from zero.
  */
-export async function buildCardEmbeddingIndex(opts: {
-  packId: string;
-  /** Reuse entries from the dHash visual index when present. */
-  entries?: readonly CardVisualIndexEntry[];
-  limit?: number;
-  /** Keep prior vectors for unchanged printKey+artRel (default true). */
-  reuseExisting?: boolean;
-  onProgress?: (done: number, total: number) => void;
-  /** Fired after each mid-run shard flush (vector count on disk). */
-  onCheckpoint?: (vectorCount: number) => void;
-  /** Test override for checkpoint cadence (production uses 1% / min 1000). */
-  checkpointEvery?: number;
-}): Promise<CardEmbeddingIndexMeta> {
+export async function buildCardEmbeddingIndex(
+  opts: {
+    packId: string;
+    /** Reuse entries from the dHash visual index when present. */
+    entries?: readonly CardVisualIndexEntry[];
+    limit?: number;
+    /** Keep prior vectors for unchanged printKey+artRel (default true). */
+    reuseExisting?: boolean;
+  } & EmbeddingCheckpointOptions,
+): Promise<CardEmbeddingIndexMeta> {
   const visual =
     opts.entries ?? loadCardVisualIndex(opts.packId)?.entries ?? [];
   const source = opts.limit != null ? visual.slice(0, opts.limit) : visual;
@@ -545,124 +459,27 @@ export async function buildCardEmbeddingIndex(opts: {
   const { reuse, todo } = partitionEmbeddingWork(source, prior, reuseExisting);
 
   const packRoot = packDataDir(opts.packId);
-  const progressTotal = reuse.length + todo.length;
-  let attempted = 0;
-  let firstError: unknown = null;
-
-  for (const _hit of reuse) {
-    attempted += 1;
-    opts.onProgress?.(attempted, progressTotal);
-  }
-
-  type Hit = { row: CardVisualIndexEntry; vec: Float32Array };
-  const completed: Hit[] = [];
-  const checkpointEvery = embeddingCheckpointInterval(
-    todo.length,
-    opts.checkpointEvery,
-  );
-  let todoDone = 0;
-  let nextCheckpointAt = checkpointEvery;
-  let lastFlushedVectors = -1;
-  let flushChain: Promise<void> = Promise.resolve();
-
-  const flushSnapshot = (hits: readonly Hit[], announce: boolean) => {
-    const entries: CardEmbeddingIndexEntry[] = [];
-    const vectors: Float32Array[] = [];
-    for (const hit of reuse) {
-      entries.push(entryFromVisual(hit.row, entries.length));
-      vectors.push(hit.vec);
-    }
-    for (const hit of hits) {
-      entries.push(entryFromVisual(hit.row, entries.length));
-      vectors.push(hit.vec);
-    }
-    if (!entries.length) return;
-    if (entries.length === lastFlushedVectors) return;
-    const meta = persistCardEmbeddingIndex(opts.packId, entries, vectors);
-    lastFlushedVectors = meta.entries.length;
-    if (announce) opts.onCheckpoint?.(meta.entries.length);
-  };
-
-  const scheduleCheckpoint = (force: boolean) => {
-    const crossed = todoDone >= nextCheckpointAt || (force && todoDone > 0);
-    if (!crossed && !force) return;
-    while (todoDone >= nextCheckpointAt) {
-      nextCheckpointAt += checkpointEvery;
-    }
-    const snapshot = completed.slice();
-    flushChain = flushChain.then(() => {
-      flushSnapshot(snapshot, true);
-    });
-  };
-
-  const embedded = await mapPool(todo, EMBED_CONCURRENCY, async (row) => {
-    try {
+  return buildEmbeddingWithCheckpoints({
+    reuse,
+    todo,
+    dimension: CARD_EMBED_DIM,
+    onProgress: opts.onProgress,
+    onCheckpoint: opts.onCheckpoint,
+    checkpointEvery: opts.checkpointEvery,
+    priorMeta: prior?.meta,
+    entryFor: entryFromVisual,
+    entriesEqual: embeddingEntriesEqual,
+    persist: (entries, vectors) =>
+      persistCardEmbeddingIndex(opts.packId, entries, vectors),
+    emptyError: `buildCardEmbeddingIndex: zero embeddings for ${opts.packId}`,
+    async encode(row) {
       const abs = path.join(packRoot, ...row.artRel.split("/"));
       if (!existsSync(abs)) return null;
       const raw = readFileSync(abs);
       const band = await extractCardArtBand(raw);
-      if (!band) return null;
-      const vec = await embedArtBandBuffer(band);
-      if (!vec || vec.length < CARD_EMBED_DIM) return null;
-      const hit: Hit = { row, vec: vec.slice(0, CARD_EMBED_DIM) };
-      completed.push(hit);
-      return hit;
-    } catch (err) {
-      if (!firstError) firstError = err;
-      return null;
-    } finally {
-      todoDone += 1;
-      attempted += 1;
-      opts.onProgress?.(attempted, progressTotal);
-      if (todoDone >= nextCheckpointAt) scheduleCheckpoint(false);
-    }
+      return band ? embedArtBandBuffer(band) : null;
+    },
   });
-
-  await flushChain;
-
-  const entries: CardEmbeddingIndexEntry[] = [];
-  const vectors: Float32Array[] = [];
-  for (const hit of reuse) {
-    entries.push(entryFromVisual(hit.row, entries.length));
-    vectors.push(hit.vec);
-  }
-  for (const hit of embedded) {
-    if (!hit) continue;
-    entries.push(entryFromVisual(hit.row, entries.length));
-    vectors.push(hit.vec);
-  }
-
-  if (!entries.length && firstError) {
-    throw firstError instanceof Error
-      ? firstError
-      : new Error(String(firstError));
-  }
-
-  if (!entries.length) {
-    throw new Error(
-      `buildCardEmbeddingIndex: zero embeddings for ${opts.packId}`,
-    );
-  }
-
-  // Nothing encoded and the row list is identical → the files on disk are
-  // already this index. Leave them (and their mtimes / ETags) alone.
-  if (
-    prior &&
-    embedded.every((hit) => hit == null) &&
-    embeddingEntriesEqual(prior.meta.entries, entries)
-  ) {
-    return prior.meta;
-  }
-
-  if (entries.length === lastFlushedVectors) {
-    // Last checkpoint already wrote this exact set — reload meta for builtAt.
-    const loaded = loadCardEmbeddingIndex(opts.packId);
-    if (loaded && embeddingEntriesEqual(loaded.meta.entries, entries)) {
-      return loaded.meta;
-    }
-  }
-
-  return persistCardEmbeddingIndex(opts.packId, entries, vectors);
 }
 
 /** Same rows in the same order (printKey, lang, artRel, fp) — ignores `builtAt`. */

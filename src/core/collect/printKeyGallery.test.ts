@@ -108,6 +108,21 @@ describe("filterAttachmentsForPrintKey (server registry)", () => {
 });
 
 describe("filterMetadataForPrintKey", () => {
+  it.each([filterMetadataForPrintKey, filterMetadataForPrintKeyServer])(
+    "replaces a foreign pack image even when it has no attachment row",
+    (filter) => {
+      const cover = "/assets/naruto/carddass/cards/fr/s1/ni0017/art.jpg";
+      expect(
+        filter(
+          {
+            imageUrl: "/assets/lorcana/cards/en/1/1/art.jpg",
+            attachments: [{ type: "cover", url: cover }],
+          },
+          "naruto:ni-0017",
+        )?.imageUrl,
+      ).toBe(cover);
+    },
+  );
   it("clears a foreign imageUrl that only existed as a Lorcana /assets/ attachment", () => {
     const filtered = filterMetadataForPrintKey(
       {

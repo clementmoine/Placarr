@@ -47,6 +47,7 @@ export async function removeItemMediaImage(input: {
       backgroundImageUrl: true,
       backImageUrl: true,
       spineImageUrl: true,
+      cartTopImageUrl: true,
       metadataId: true,
       shelf: { select: { name: true, type: true } },
       metadata: {
@@ -110,6 +111,7 @@ export async function removeItemMediaImage(input: {
     backgroundImageUrl?: string | null;
     backImageUrl?: null;
     spineImageUrl?: null;
+    cartTopImageUrl?: null;
   } = { ...clearedBoxFaces };
   if (clearedCover) {
     itemPatch.imageUrl = nextImageUrl;

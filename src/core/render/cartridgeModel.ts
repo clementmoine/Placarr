@@ -173,8 +173,10 @@ export async function createCartridgeModel(
   signal: AbortSignal,
   /** Part de la toile occupée par la face (`cartridgeCanvasBox`). */
   face: { x: number; y: number },
+  platformKey?: string | null,
 ) {
-  const url = `/models/cartridges/${spec.file}`;
+  const revision = spec.revision ? `?v=${spec.revision}` : "";
+  const url = `/models/cartridges/${spec.file}${revision}`;
   // Le chargeur de three fait la requête (asset statique local) : pas de
   // fetch() nu dans le cœur (sharedClientGuard).
   const { scene: model } = await new GLTFLoader().loadAsync(url);
@@ -395,7 +397,7 @@ export async function createCartridgeModel(
         // A label print already is the sticker and fills it edge to edge. A
         // photo of the whole cartridge is cropped to the label read from its
         // pixels (sources frame the shell differently), else to a typical box.
-        const crop = cartridgeLabelCrop(image, fit);
+        const crop = cartridgeLabelCrop(image, fit, platformKey);
         ctx.drawImage(
           image,
           -crop.left / crop.width,
@@ -408,7 +410,7 @@ export async function createCartridgeModel(
         return true;
       },
       /** Étiquette de tranche recadrée et posée sur le dessus, ou retirée. */
-      endTexture(image: HTMLImageElement | null) {
+      endTexture(image: HTMLImageElement | null, isLabel = false) {
         if (!endLabel || !spec.endLabel) return false;
         const previousMap = endLabel.material.map;
         if (previousMap) {
@@ -418,7 +420,9 @@ export async function createCartridgeModel(
         endLabel.material.map = null;
         endLabel.mesh.visible = false;
         if (image?.naturalWidth) {
-          const crop = cartridgeEndLabelCrop(image, spec.endLabel.photoFrame);
+          const crop = isLabel
+            ? { left: 0, top: 0, width: 1, height: 1 }
+            : cartridgeEndLabelCrop(image, spec.endLabel.photoFrame);
           const endMap = new Texture(image);
           endMap.colorSpace = SRGBColorSpace;
           // Seule l'étiquette de la photo : v part du bas de l'image.

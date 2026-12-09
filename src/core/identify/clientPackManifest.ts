@@ -6,7 +6,7 @@
  * already embedded, pull only those shards, and answer from the server for
  * anything not yet resident — instead of downloading 100 MB on camera open.
  */
-import { existsSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 
 import {
   cardEmbeddingIndexF16Path,
@@ -38,41 +38,44 @@ export function orderManifestForPrefetch<T extends { bytesF16: number }>(
   return [...packs].sort((a, b) => a.bytesF16 - b.bytesF16);
 }
 
-export function buildClientPackManifest(): ClientPackManifestEntry[] {
+function buildManifest(
+  packIds: readonly string[],
+  loadIndex: typeof loadCardEmbeddingIndex | typeof loadProductEmbeddingIndex,
+  halfPath: (packId: string) => string,
+): ClientPackManifestEntry[] {
   const out: ClientPackManifestEntry[] = [];
-  for (const packId of listCardEmbeddingIndexPackIds()) {
-    const index = loadCardEmbeddingIndex(packId);
+  for (const packId of packIds) {
+    const index = loadIndex(packId);
     if (!index?.meta.entries.length) continue;
-    const f16 = cardEmbeddingIndexF16Path(packId);
-    if (!existsSync(f16)) continue;
+    const bytesF16 = statSync(halfPath(packId), {
+      throwIfNoEntry: false,
+    })?.size;
+    if (bytesF16 !== index.meta.entries.length * index.meta.dim * 2) continue;
     out.push({
       packId,
       entries: index.meta.entries.length,
       dim: index.meta.dim,
       builtAt: index.meta.builtAt,
-      bytesF16: statSync(f16).size,
+      bytesF16,
       centroid: Array.from(index.centroid, (v) => Math.round(v * 1e4) / 1e4),
     });
   }
   return orderManifestForPrefetch(out);
 }
 
+export function buildClientPackManifest(): ClientPackManifestEntry[] {
+  return buildManifest(
+    listCardEmbeddingIndexPackIds(),
+    loadCardEmbeddingIndex,
+    cardEmbeddingIndexF16Path,
+  );
+}
+
 /** Sealed packshot shards — same shape as card packs, separate list. */
 export function buildClientProductPackManifest(): ClientPackManifestEntry[] {
-  const out: ClientPackManifestEntry[] = [];
-  for (const packId of listProductEmbeddingIndexPackIds()) {
-    const index = loadProductEmbeddingIndex(packId);
-    if (!index?.meta.entries.length) continue;
-    const f16 = productEmbeddingIndexF16Path(packId);
-    if (!existsSync(f16)) continue;
-    out.push({
-      packId,
-      entries: index.meta.entries.length,
-      dim: index.meta.dim,
-      builtAt: index.meta.builtAt,
-      bytesF16: statSync(f16).size,
-      centroid: Array.from(index.centroid, (v) => Math.round(v * 1e4) / 1e4),
-    });
-  }
-  return orderManifestForPrefetch(out);
+  return buildManifest(
+    listProductEmbeddingIndexPackIds(),
+    loadProductEmbeddingIndex,
+    productEmbeddingIndexF16Path,
+  );
 }

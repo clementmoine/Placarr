@@ -24,6 +24,7 @@ import axios, {
   type AxiosRequestConfig,
   type AxiosResponse,
 } from "axios";
+import { LRUCache } from "lru-cache";
 
 import {
   circuitAllowsRequest,
@@ -43,6 +44,7 @@ import {
   type HostLimiterProfile,
 } from "@/lib/http/hostLimiter";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
+import { fullJitter, retryWithBackoff } from "@/lib/http/retryBackoff";
 import { noteHostCut } from "@/lib/http/syncResume";
 
 /** Third-party JSON object whose members the caller narrows itself. */
@@ -68,7 +70,6 @@ export function isAxiosError(error: unknown): error is AxiosError {
   return axios.isAxiosError(error);
 }
 
-/** Bound the maps so a long-running worker cannot grow them without limit. */
 const MAX_CACHE_ENTRIES = 200;
 
 export type HttpGetOptions = AxiosRequestConfig & {
@@ -134,21 +135,6 @@ export function isTransientHttpError(error: unknown): boolean {
   return status >= 500 && status < 600;
 }
 
-function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(abortError(signal.reason));
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(abortError(signal?.reason));
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 /**
  * `PLACARR_HTTP_RESILIENCE=off` : ni rejeu ni circuit d'API. Réservé au rejeu
  * déterministe des fixtures HTTP (`tests/helpers/httpReplay`), enregistrées
@@ -165,23 +151,15 @@ async function withTransientRetry<T>(
   signal: AbortSignal | undefined,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const maxAttempts = httpResilienceOff() ? 1 : attempts;
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await fn();
-    } catch (error) {
-      // Un host injoignable ne le sera pas davantage dans 250 ms.
-      if (
-        attempt >= maxAttempts ||
-        !isTransientHttpError(error) ||
-        isHostUnreachableError(error)
-      ) {
-        throw error;
-      }
-      const cap = RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
-      await abortableSleep(Math.random() * cap, signal);
-    }
-  }
+  return retryWithBackoff(fn, {
+    attempts: httpResilienceOff() ? 1 : attempts,
+    signal,
+    abortError,
+    delayAfterFailure: (error, attempt) =>
+      isTransientHttpError(error) && !isHostUnreachableError(error)
+        ? fullJitter(RETRY_BASE_DELAY_MS, attempt)
+        : null,
+  });
 }
 
 /** Échecs transitoires consécutifs par host d'API (mémoire du process). */
@@ -281,10 +259,10 @@ type InFlight = {
 };
 
 const inFlight = new Map<string, InFlight>();
-const responseCache = new Map<
+const responseCache = new LRUCache<
   string,
   { at: number; response: AxiosResponse<unknown> }
->();
+>({ max: MAX_CACHE_ENTRIES });
 
 const stats = { requests: 0, dedupHits: 0, cacheHits: 0 };
 
@@ -421,15 +399,6 @@ async function withChallengeSolverFallback<T>(
     statusText: "OK",
     data: fallbackData as T,
   };
-}
-
-function rememberEntry<T>(map: Map<string, T>, key: string, value: T): void {
-  map.set(key, value);
-  while (map.size > MAX_CACHE_ENTRIES) {
-    const oldest = map.keys().next();
-    if (oldest.done) break;
-    map.delete(oldest.value);
-  }
 }
 
 /**
@@ -664,7 +633,7 @@ export async function httpGet<T = unknown>(
     )
       .then((response) => {
         if (cacheTtlMs > 0 && response.status >= 200 && response.status < 300) {
-          rememberEntry(responseCache, key, { at: Date.now(), response });
+          responseCache.set(key, { at: Date.now(), response });
         }
         return response;
       })

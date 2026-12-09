@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
+import { Book3D } from "./Book3D";
 import {
+  CaseBox3D,
   boxDimensions,
   caseFaceSources,
   caseDepthRatio,
@@ -15,6 +19,34 @@ import {
   BOX_PITCH_LIMIT,
   HERO_REST_YAW,
 } from "./CaseBox3D";
+
+describe.each([Book3D, CaseBox3D])("physical object stage", (Component) => {
+  it("keeps the accessible action and only claims swipes in the viewer", () => {
+    const art = { front: "/front.webp", back: "/back.webp" };
+    const hero = renderToStaticMarkup(
+      createElement(Component, { ...art, actionLabel: "Ouvrir" }),
+    );
+    const viewer = renderToStaticMarkup(
+      createElement(Component, {
+        ...art,
+        mode: "viewer",
+        actionLabel: "Tourner",
+        faceTabLabel: "Face",
+        backTabLabel: "Dos",
+      }),
+    );
+
+    expect(hero).toContain('aria-label="Ouvrir"');
+    expect(hero).not.toContain("data-no-item-swipe");
+    expect(viewer).toContain('aria-label="Tourner"');
+    expect(viewer).toContain('aria-pressed="false"');
+    expect(viewer).toContain("data-no-item-swipe");
+    expect(viewer).toContain(">Face<");
+    expect(viewer).toContain(">Dos<");
+    expect(viewer).toContain('src="/front.webp"');
+    expect(viewer).toContain('src="/back.webp"');
+  });
+});
 
 describe("clampBoxPitch", () => {
   it("keeps the box from going belly-up", () => {

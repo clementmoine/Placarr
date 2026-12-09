@@ -29,6 +29,7 @@ import {
 } from "@/providers/shared/sealedProducts/kinds";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 function printKeys(links: readonly SealedPrintLink[]): string[] {
   return links
@@ -72,7 +73,10 @@ export function dedupeSealedEntriesBySlug(
     const prev = best.get(slug);
     if (!prev || rank > prev.rank) best.set(slug, { key, entry, rank });
   }
-  return [...best.values()].map((row) => row.entry);
+  return [...best.values()].map(({ entry }) => ({
+    ...entry,
+    name: entry.name == null ? null : normalizeApostrophes(entry.name),
+  }));
 }
 
 /** Entrées mergées (index sqlite / JSON fallback + curated sealed-contents). */

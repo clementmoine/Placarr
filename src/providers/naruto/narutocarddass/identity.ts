@@ -861,34 +861,57 @@ export function reconcileNarutoFrChecklistSet(
   return primaryAppearanceSet(checklist, set);
 }
 
-/**
- * Prefer an existing print (legacy or set-scoped) for the same collector + set
- * before minting a new set-scoped key — avoids double prints during migration.
- */
+type NarutoLedgerPrint = { printKey: string; number: string; setCode: string };
+
+/** Index a merge's existing prints once and register new ones as they are added. */
+export function createNarutoLedgerPrintTargets(
+  existingPrints: readonly NarutoLedgerPrint[],
+) {
+  const keys = new Set<string>();
+  const firstBySetAndCollector = new Map<string, string>();
+
+  function add(print: NarutoLedgerPrint) {
+    keys.add(print.printKey);
+    const diskId = narutoDiskCardId(print.number);
+    if (!diskId) return;
+    const key = `${print.setCode.trim().toLowerCase()}\0${diskId}`;
+    if (!firstBySetAndCollector.has(key)) {
+      firstBySetAndCollector.set(key, print.printKey);
+    }
+  }
+
+  for (const print of existingPrints) add(print);
+
+  function resolve(
+    raw: string,
+    catalogueSet: string,
+  ): { printKey: string; exists: boolean } | null {
+    const set = reconcileNarutoFrChecklistSet(raw, catalogueSet);
+    const minted = mintNarutoPrintKey(raw, set);
+    if (!minted) return null;
+    if (keys.has(minted)) return { printKey: minted, exists: true };
+    const diskId = narutoDiskCardId(raw);
+    const existing = diskId
+      ? firstBySetAndCollector.get(`${set}\0${diskId}`)
+      : undefined;
+    return existing !== undefined
+      ? { printKey: existing, exists: true }
+      : { printKey: minted, exists: false };
+  }
+
+  return { add, resolve };
+}
+
+/** Resolve one ledger row, preferring the exact key then an existing set/collector. */
 export function resolveNarutoLedgerPrintTarget(
   raw: string,
   catalogueSet: string,
-  existingPrints: readonly {
-    printKey: string;
-    number: string;
-    setCode: string;
-  }[],
+  existingPrints: readonly NarutoLedgerPrint[],
 ): { printKey: string; exists: boolean } | null {
-  const set = reconcileNarutoFrChecklistSet(raw, catalogueSet);
-  if (!set || !isNarutoCatalogueSetCode(set)) return null;
-  const minted = mintNarutoPrintKey(raw, set);
-  if (!minted) return null;
-  const exact = existingPrints.find((p) => p.printKey === minted);
-  if (exact) return { printKey: exact.printKey, exists: true };
-  const sameCollector = existingPrints.find(
-    (p) =>
-      p.setCode.trim().toLowerCase() === set &&
-      narutoNumbersEqual(p.number, raw),
+  return createNarutoLedgerPrintTargets(existingPrints).resolve(
+    raw,
+    catalogueSet,
   );
-  if (sameCollector) {
-    return { printKey: sameCollector.printKey, exists: true };
-  }
-  return { printKey: minted, exists: false };
 }
 
 /**
@@ -1038,6 +1061,15 @@ export function narutoLedgerNumber(raw: string): string | null {
   const width = id.number >= 1000 ? 4 : 3;
   const n = String(id.number).padStart(width, "0");
   return id.grouping ? `${prefix}${n}-${id.grouping}` : `${prefix}${n}`;
+}
+
+/** Collector type from on-disk card id (`ni023` → `ni`, `n001` → `n`, `pr002` → `pr`). */
+export function cardTypeFromCollectorNumber(number: string): string {
+  const m = number
+    .trim()
+    .toLowerCase()
+    .match(/^([a-z]+)/);
+  return m?.[1] ?? number.slice(0, 2).toLowerCase();
 }
 
 export function narutoNumbersEqual(a: string, b: string): boolean {

@@ -45,15 +45,26 @@ export function nextCoverUrlAfterRemoval(
  * ils reviennent au choix automatique (`null`).
  */
 export function boxFaceOverridesClearedBy(
-  item: { backImageUrl?: string | null; spineImageUrl?: string | null },
+  item: {
+    backImageUrl?: string | null;
+    spineImageUrl?: string | null;
+    cartTopImageUrl?: string | null;
+  },
   target: string,
-): { backImageUrl?: null; spineImageUrl?: null } {
-  const patch: { backImageUrl?: null; spineImageUrl?: null } = {};
+): { backImageUrl?: null; spineImageUrl?: null; cartTopImageUrl?: null } {
+  const patch: {
+    backImageUrl?: null;
+    spineImageUrl?: null;
+    cartTopImageUrl?: null;
+  } = {};
   if (mediaUrlMatchesTarget(item.backImageUrl, target)) {
     patch.backImageUrl = null;
   }
   if (mediaUrlMatchesTarget(item.spineImageUrl, target)) {
     patch.spineImageUrl = null;
+  }
+  if (mediaUrlMatchesTarget(item.cartTopImageUrl, target)) {
+    patch.cartTopImageUrl = null;
   }
   return patch;
 }

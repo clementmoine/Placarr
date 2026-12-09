@@ -10,6 +10,7 @@ import {
   priceListingSharesItemIdentity,
 } from "@/core/commerce/retailer/titleMatch";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
+import { normalizeRemoteImageTransportUrl } from "@/core/enrich/media/imageUrls";
 
 import {
   cacheAchatMoinsCherProductHtml,
@@ -220,7 +221,7 @@ async function extractBestCover(
   const uniqueUrls = Array.from(
     new Set(
       candidates
-        .map((c) => c.url)
+        .map(({ url }) => normalizeRemoteImageTransportUrl(url))
         .filter(
           (url) => !url.toLowerCase().includes("achatmoinscher.com/img/"),
         ),

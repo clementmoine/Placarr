@@ -1,11 +1,138 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { httpGet } from "@/lib/http/httpClient";
 
 import {
+  createTMDBResolver,
   parseTMDBSeriesIntent,
   pickBestTMDBMatch,
   tmdbImageRole,
   tmdbRegionalTitles,
 } from "./resolver";
+
+vi.mock("@/lib/http/httpClient", () => ({ httpGet: vi.fn() }));
+
+describe("TMDB movie and series resolution", () => {
+  const resolve = createTMDBResolver({
+    cleanSearchQuery: (value) => value,
+    formatScore: (value, scale) => `${value}/${scale}`,
+  });
+  const commonDetails = {
+    original_language: "en",
+    genres: [{ name: "Drame" }],
+    vote_average: 8,
+  };
+  const images = {
+    posters: [{ file_path: "/poster.jpg", iso_639_1: "fr" }],
+    backdrops: [{ file_path: "/backdrop.jpg" }],
+  };
+
+  it("uses the film classification and only lists the original artwork once", async () => {
+    const fixtures: Record<string, unknown> = {
+      "/3/search/movie": {
+        results: [
+          {
+            id: 1,
+            title: "Galaxie",
+            poster_path: "/poster.jpg",
+            backdrop_path: "/backdrop.jpg",
+          },
+        ],
+      },
+      "/3/movie/1": {
+        ...commonDetails,
+        overview: "Film",
+        production_countries: [{ name: "Canada" }],
+      },
+      "/3/movie/1/credits": { crew: [] },
+      "/3/movie/1/images": images,
+      "/3/movie/1/alternative_titles": { titles: [] },
+      "/3/movie/1/release_dates": {
+        results: [
+          { iso_3166_1: "US", release_dates: [{ certification: "R" }] },
+          {
+            iso_3166_1: "FR",
+            release_dates: [{ certification: "" }, { certification: "12" }],
+          },
+        ],
+      },
+    };
+    vi.mocked(httpGet).mockImplementation(
+      async (url) => ({ data: fixtures[new URL(url).pathname] }) as never,
+    );
+
+    const result = await resolve("Galaxie");
+    expect(result?.facts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "age-rating",
+          value: "12",
+          priority: 75,
+        }),
+        expect.objectContaining({ kind: "rating", value: "8/10" }),
+        expect.objectContaining({
+          kind: "release-region",
+          label: "Pays de production",
+          value: "Canada",
+        }),
+      ]),
+    );
+    expect(result?.attachments?.map((row) => row.type)).toEqual([
+      "cover",
+      "background",
+    ]);
+  });
+
+  it("prefers season artwork and keeps the TV country and certification", async () => {
+    const fixtures: Record<string, unknown> = {
+      "/3/search/tv": {
+        results: [{ id: 2, name: "Galaxie", poster_path: "/poster.jpg" }],
+      },
+      "/3/tv/2": {
+        ...commonDetails,
+        name: "Galaxie",
+        origin_country: ["CA", "CA"],
+        overview: "Série",
+      },
+      "/3/tv/2/season/2": { poster_path: "/season.jpg", overview: "Saison 2" },
+      "/3/tv/2/images": images,
+      "/3/tv/2/season/2/images": {
+        posters: [{ file_path: "/season.jpg", iso_639_1: "fr" }],
+      },
+      "/3/tv/2/alternative_titles": { results: [] },
+      "/3/tv/2/content_ratings": {
+        results: [
+          { iso_3166_1: "US", rating: "TV-14" },
+          { iso_3166_1: "CA", rating: "13+" },
+        ],
+      },
+    };
+    vi.mocked(httpGet).mockImplementation(
+      async (url) => ({ data: fixtures[new URL(url).pathname] }) as never,
+    );
+
+    const result = await resolve("Galaxie - Saison 2");
+    expect(result?.title).toBe("Galaxie - Saison 2");
+    expect(result?.imageUrl).toContain("/season.jpg");
+    expect(
+      result?.attachments
+        ?.filter((row) => row.type === "cover")
+        .map((row) => row.url),
+    ).toEqual([
+      "https://image.tmdb.org/t/p/w780/season.jpg",
+      "https://image.tmdb.org/t/p/w780/poster.jpg",
+    ]);
+    expect(result?.facts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "age-rating", value: "CA 13+" }),
+        expect.objectContaining({
+          kind: "release-region",
+          label: "Pays de diffusion",
+          value: "CA",
+        }),
+      ]),
+    );
+  });
+});
 
 describe("tmdbImageRole — langue de l'affiche → région", () => {
   it("mappe la langue de l'affiche vers une région d'affichage", () => {

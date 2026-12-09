@@ -7,6 +7,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -29,10 +30,7 @@ import {
   type ManualUnrecognizedPayload,
 } from "@/components/scan/ManualUnrecognizedSheet";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
-import {
-  markCameraUnavailable,
-  useCameraAvailability,
-} from "@/lib/client/hooks/useCameraAvailability";
+import { useScannerCamera } from "@/lib/client/hooks/useScannerCamera";
 import { getShelves } from "@/lib/api/shelves";
 import { saveItem } from "@/lib/api/items";
 import {
@@ -53,7 +51,6 @@ import {
   applyZoom,
   getVideoTrack,
   summarizeCameraCapabilities,
-  type CameraCapabilitiesSummary,
 } from "@/lib/client/scan/cameraControls";
 import {
   identifyCardBlobClient,
@@ -155,18 +152,6 @@ export type ProductLiveMatch = {
   ambiguous?: boolean;
   method?: "embed";
   confidence?: "sure" | "doubt" | "miss";
-};
-
-const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
-  audio: false,
-  video: {
-    facingMode: { ideal: "environment" },
-    // 1080p: the collector footer is ~8 px tall at 720p on a phone held at
-    // arm's length — unreadable by any OCR. Sobel/DocAligner downsample
-    // anyway; only the OCR band grab reads these pixels at native size.
-    width: { ideal: 1920 },
-    height: { ideal: 1080 },
-  },
 };
 
 /** Pause after a stable session lock before hunting the next card. */
@@ -420,9 +405,17 @@ export function UnifiedScanCapture({
   cameraClassName?: string;
 }) {
   const { t, locale } = useLocale();
-  const { isCameraUnavailable, isCheckingCamera } = useCameraAvailability();
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  // The OCR band grab needs the footer pixels at native resolution.
+  const { showCamera, videoRef, stream, live } = useScannerCamera(active, {
+    width: 1920,
+    height: 1080,
+    scanner: "UnifiedScanCapture",
+  });
+  const cameraTrack = getVideoTrack(stream);
+  const caps = useMemo(
+    () => summarizeCameraCapabilities(cameraTrack),
+    [cameraTrack],
+  );
   const cameraShellRef = useRef<HTMLDivElement | null>(null);
   const inFlightRef = useRef(false);
   const genRef = useRef(0);
@@ -457,8 +450,6 @@ export function UnifiedScanCapture({
   } = useScanPipeline();
   const subjectsRef = useRef<LiveSubjectHit[]>([]);
 
-  const [live, setLive] = useState(false);
-  const [starting, setStarting] = useState(false);
   /** On-device engines (ORT / OCR / DINOv2) — not the camera permission. */
   const [enginesReady, setEnginesReady] = useState(() => isScanRuntimeReady());
   const enginesReadyRef = useRef(enginesReady);
@@ -481,14 +472,6 @@ export function UnifiedScanCapture({
   const [reviewIndex, setReviewIndex] = useState(0);
   const [torchOn, setTorchOn] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [caps, setCaps] = useState<CameraCapabilitiesSummary>({
-    torch: false,
-    zoom: false,
-    zoomMin: 1,
-    zoomMax: 1,
-    zoomStep: 0.1,
-    focusMode: false,
-  });
   const [barcodePaused, setBarcodePaused] = useState(false);
   /** Lens layout: camera-first vs results sheet (scan keeps running either way). */
   const [panel, setPanel] = useState<"camera" | "results" | "review">("camera");
@@ -516,78 +499,9 @@ export function UnifiedScanCapture({
     () => false,
   );
 
-  /** Stops the camera tracks (refs only — safe inside an effect body). */
-  const releaseStream = useCallback(() => {
-    const stream = streamRef.current;
-    streamRef.current = null;
-    if (stream) {
-      for (const track of stream.getTracks()) track.stop();
-    }
-    const video = videoRef.current;
-    if (video) video.srcObject = null;
-  }, []);
-
-  const stopStream = useCallback(() => {
-    releaseStream();
-    setLive(false);
-    setTorchOn(false);
-  }, [releaseStream]);
-
-  // Camera switched on / off: update the UI state during render (no effect
-  // pass); the effect below only drives the stream itself.
-  const cameraOn = active && !isCameraUnavailable && !isCheckingCamera;
-  const [cameraWasOn, setCameraWasOn] = useState(false);
-  if (cameraOn !== cameraWasOn) {
-    setCameraWasOn(cameraOn);
-    if (cameraOn) {
-      setStarting(true);
-    } else {
-      setLive(false);
-      setTorchOn(false);
-    }
-  }
-
   useEffect(() => {
-    if (!cameraOn) {
-      releaseStream();
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        const stream =
-          await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
-        if (cancelled) {
-          for (const track of stream.getTracks()) track.stop();
-          return;
-        }
-        streamRef.current = stream;
-        const video = videoRef.current;
-        if (video) {
-          video.srcObject = stream;
-          await video.play().catch(() => {});
-        }
-        const track = getVideoTrack(stream);
-        setCaps(summarizeCameraCapabilities(track));
-        if (track) {
-          void applyContinuousFocus(track);
-        }
-        setLive(true);
-      } catch (error) {
-        if (!cancelled) {
-          markCameraUnavailable();
-          toast.error(t("scanner.error"));
-          console.warn("[UnifiedScanCapture] camera", error);
-        }
-      } finally {
-        if (!cancelled) setStarting(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      stopStream();
-    };
-  }, [cameraOn, releaseStream, stopStream, t]);
+    if (cameraTrack) void applyContinuousFocus(cameraTrack);
+  }, [cameraTrack]);
 
   // Scanner closed: clear the session UI during render (no effect pass); the
   // effect below resets the non-React state (refs, debug store, aborts).
@@ -595,6 +509,7 @@ export function UnifiedScanCapture({
   if (active !== wasActive) {
     setWasActive(active);
     if (!active) {
+      setTorchOn(false);
       setSessionLocks([]);
       setHydrations({});
       setMatches([]);
@@ -1390,7 +1305,7 @@ export function UnifiedScanCapture({
         });
       }
     },
-    [applyIdentifyResult, locale, noteIdentify, noteOcr, t],
+    [applyIdentifyResult, locale, noteIdentify, noteOcr, t, videoRef],
   );
 
   /** Continuous vision overlay — frame-driven; keeps tracking during identify. */
@@ -1439,7 +1354,7 @@ export function UnifiedScanCapture({
       clearCardVisionOverlays(null);
     }
     patchScanDebug({ quadSource: "none" });
-  }, [tickSubject]);
+  }, [tickSubject, videoRef]);
 
   /**
    * One identify sample. `force` is the user's tap: an explicit "now" that
@@ -1557,7 +1472,7 @@ export function UnifiedScanCapture({
         if (generation === genRef.current) setSampling(false);
       }
     },
-    [allowIdentifyTick, identifyBlob],
+    [allowIdentifyTick, identifyBlob, videoRef],
   );
 
   // Warm the on-device stack as soon as the scanner opens — not after the
@@ -1602,7 +1517,7 @@ export function UnifiedScanCapture({
       updateLiveVision();
     });
     return () => loop.stop();
-  }, [active, live, updateLiveVision]);
+  }, [active, live, updateLiveVision, videoRef]);
 
   // Barcode — dedicated high-frequency loop. Never blocked by tap-to-scan / OCR.
   useEffect(() => {
@@ -1682,7 +1597,7 @@ export function UnifiedScanCapture({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [active, live, barcodePaused, handleBarcodeValue, noteBarcode]);
+  }, [active, live, barcodePaused, handleBarcodeValue, noteBarcode, videoRef]);
 
   // Card identify loop — one sample at a time; pace = measured duration.
   useEffect(() => {
@@ -1799,15 +1714,14 @@ export function UnifiedScanCapture({
   );
 
   const toggleTorch = useCallback(async () => {
-    const track = getVideoTrack(streamRef.current);
-    if (!track) return;
+    if (!cameraTrack) return;
     const next = !torchOn;
-    const ok = await applyTorch(track, next);
-    if (ok) {
+    const ok = await applyTorch(cameraTrack, next);
+    if (ok && cameraTrack.readyState === "live") {
       setTorchOn(next);
       hapticShort();
     }
-  }, [torchOn]);
+  }, [cameraTrack, torchOn]);
 
   const zoomRange = resolveZoomRange(caps);
 
@@ -1815,20 +1729,19 @@ export function UnifiedScanCapture({
     async (value: number) => {
       const clamped = Math.min(zoomRange.max, Math.max(zoomRange.min, value));
       if (zoomRange.mode === "native") {
-        const track = getVideoTrack(streamRef.current);
-        if (!track) return;
-        if (!(await applyZoom(track, clamped))) return;
+        if (!cameraTrack || !(await applyZoom(cameraTrack, clamped))) return;
+        if (cameraTrack.readyState !== "live") return;
       }
       zoomRef.current = clamped;
       setZoom(clamped);
     },
-    [zoomRange.max, zoomRange.min, zoomRange.mode],
+    [cameraTrack, zoomRange.max, zoomRange.min, zoomRange.mode],
   );
 
   // Pinch + wheel zoom (native track or CSS digital fallback).
   useEffect(() => {
     const el = cameraShellRef.current;
-    if (!el) return;
+    if (!showCamera || !el) return;
 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -1882,9 +1795,14 @@ export function UnifiedScanCapture({
       el.removeEventListener("touchend", onTouchEnd);
       el.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, [setZoomClamped, zoomRange.max, zoomRange.min, zoomRange.step]);
+  }, [
+    setZoomClamped,
+    showCamera,
+    zoomRange.max,
+    zoomRange.min,
+    zoomRange.step,
+  ]);
 
-  const showCamera = active && !isCameraUnavailable && !isCheckingCamera;
   const hasCardMatches = matches.length > 0 || productMatches.length > 0;
   const reviewOpen = panel === "review";
   const resultsOpen = hasCardMatches && panel === "results" && !reviewOpen;
@@ -1981,14 +1899,12 @@ export function UnifiedScanCapture({
             muted
             autoPlay
           />
-          {(starting || !live || !enginesReady) && (
+          {(!live || !enginesReady) && (
             <div
               className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center"
               role="status"
               aria-live="polite"
-              data-preparing={
-                !starting && live && !enginesReady ? "engines" : "camera"
-              }
+              data-preparing={live && !enginesReady ? "engines" : "camera"}
             >
               <span
                 className="inline-flex items-center gap-1.5"
@@ -2005,7 +1921,7 @@ export function UnifiedScanCapture({
                 />
               </span>
               <p className="text-xs text-white/75 leading-snug">
-                {starting || !live
+                {!live
                   ? t("scanner.cardCameraStarting")
                   : t("scanner.enginesPreparing")}
               </p>

@@ -5,7 +5,11 @@ import {
   metadataTitleSimilarity,
 } from "@/core/enrich/titleMatching";
 
-import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
+import type {
+  MetadataAttachment,
+  MetadataFact,
+  MetadataResult,
+} from "@/types/metadataProvider";
 import { buildFranchiseFact } from "@/core/enrich/facts/franchiseFact";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 
@@ -200,46 +204,237 @@ function positiveRuntime(value: unknown): number | undefined {
   return typeof value === "number" && value > 0 ? value : undefined;
 }
 
-async function fetchTMDBMovieOverviewFallback(
-  movieId: number,
+async function fetchTMDBOverviewFallback(
+  kind: TMDBMediaKind,
+  id: number,
   localizedOverview?: string | null,
 ): Promise<string | undefined> {
   const localized = localizedOverview?.trim();
   if (localized) return localized;
   try {
     const enRes = await httpGet<{ overview?: string }>(
-      `https://api.themoviedb.org/3/movie/${movieId}?api_key=${process.env.TMDB_API_KEY}&language=en-US`,
+      `https://api.themoviedb.org/3/${kind}/${id}?api_key=${process.env.TMDB_API_KEY}&language=en-US`,
     );
     const enOverview = enRes.data?.overview?.trim();
     return enOverview || undefined;
   } catch (err) {
     console.error(
-      `[TMDB] Failed to fetch en-US overview for movie ID ${movieId}:`,
+      `[TMDB] Failed to fetch en-US overview for ${kind} ID ${id}:`,
       err,
     );
     return undefined;
   }
 }
 
-async function fetchTMDBSeriesOverviewFallback(
-  seriesId: number,
-  localizedOverview?: string | null,
-): Promise<string | undefined> {
-  const localized = localizedOverview?.trim();
-  if (localized) return localized;
-  try {
-    const enRes = await httpGet<{ overview?: string }>(
-      `https://api.themoviedb.org/3/tv/${seriesId}?api_key=${process.env.TMDB_API_KEY}&language=en-US`,
-    );
-    const enOverview = enRes.data?.overview?.trim();
-    return enOverview || undefined;
-  } catch (err) {
-    console.error(
-      `[TMDB] Failed to fetch en-US overview for series ID ${seriesId}:`,
-      err,
-    );
-    return undefined;
+type TMDBMediaKind = "movie" | "tv";
+
+function tmdbCountryFact(
+  details: TMDBDetails,
+  kind: TMDBMediaKind,
+): MetadataFact | undefined {
+  const values =
+    kind === "movie"
+      ? Array.isArray(details.production_countries)
+        ? details.production_countries.map(
+            (country: TMDBNamedEntry | null) =>
+              country?.name || country?.iso_3166_1,
+          )
+        : []
+      : Array.isArray(details.origin_country)
+        ? details.origin_country
+        : [];
+  const names = values.filter(
+    (value: unknown): value is string => typeof value === "string",
+  );
+  if (names.length === 0) return undefined;
+  return {
+    kind: "release-region",
+    label: kind === "movie" ? "Pays de production" : "Pays de diffusion",
+    value: Array.from(new Set(names)).slice(0, 4).join(" • "),
+    source: "tmdb",
+    confidence: 0.58,
+    priority: 29,
+  };
+}
+
+function tmdbDetailFacts(
+  details: TMDBDetails,
+  kind: TMDBMediaKind,
+  certification: string | null,
+  formatScore: TmdbResolverDeps["formatScore"],
+): MetadataFact[] {
+  const facts =
+    kind === "movie"
+      ? buildFranchiseFact(details.belongs_to_collection?.name, "tmdb")
+      : [];
+  if (certification) {
+    facts.push({
+      kind: "age-rating",
+      label: "Classification",
+      value: certification,
+      source: "tmdb",
+      confidence: 0.78,
+      priority: 75,
+    });
   }
+  if (typeof details.vote_average === "number" && details.vote_average > 0) {
+    const rating = formatScore(details.vote_average, 10);
+    if (rating) {
+      facts.push({
+        kind: "rating",
+        label: "TMDB",
+        value: rating,
+        source: "tmdb",
+        confidence: 0.72,
+        priority: 80,
+      });
+    }
+  }
+  const genreNames = Array.isArray(details.genres)
+    ? details.genres
+        .map((entry: TMDBNamedEntry | null) => entry?.name)
+        .filter((entry: unknown): entry is string => typeof entry === "string")
+    : [];
+  if (genreNames.length > 0) {
+    facts.push({
+      kind: "genre",
+      label: "Genres",
+      value: Array.from(new Set(genreNames)).slice(0, 5).join(" • "),
+      source: "tmdb",
+      confidence: 0.66,
+      priority: 46,
+    });
+  }
+  if (
+    typeof details.original_language === "string" &&
+    details.original_language.trim()
+  ) {
+    facts.push({
+      kind: "language",
+      label: "Langue originale",
+      value: details.original_language.trim().toUpperCase(),
+      source: "tmdb",
+      confidence: 0.6,
+      priority: 34,
+    });
+  }
+  const country = tmdbCountryFact(details, kind);
+  if (country) facts.push(country);
+  if (typeof details.homepage === "string" && details.homepage.trim()) {
+    facts.push({
+      kind: "source-url",
+      label: "Site officiel",
+      value: details.homepage.trim(),
+      url: details.homepage.trim(),
+      source: "tmdb",
+      confidence: 0.58,
+      priority: 22,
+    });
+  }
+  if (details.adult === true) {
+    facts.push({
+      kind: "content-warning",
+      label: "Contenu adulte",
+      value: "Oui",
+      source: "tmdb",
+      confidence: 0.74,
+      priority: 55,
+    });
+  }
+  return facts;
+}
+
+async function fetchTMDBCertification(
+  kind: TMDBMediaKind,
+  id: number,
+): Promise<string | null> {
+  const endpoint = kind === "movie" ? "release_dates" : "content_ratings";
+  try {
+    const response = await httpGet<{ results?: TMDBCertificationCountry[] }>(
+      `https://api.themoviedb.org/3/${kind}/${id}/${endpoint}?api_key=${process.env.TMDB_API_KEY}`,
+    );
+    const countries = response.data?.results || [];
+    for (const iso of ["FR", "BE", "CA", "US", "GB"]) {
+      const row = countries.find((entry) => entry.iso_3166_1 === iso);
+      const rating =
+        kind === "movie"
+          ? row?.release_dates?.find(
+              (date) =>
+                typeof date.certification === "string" &&
+                date.certification.trim(),
+            )?.certification
+          : row?.rating;
+      if (typeof rating === "string" && rating.trim()) {
+        return iso === "FR" ? rating : `${iso} ${rating}`;
+      }
+    }
+  } catch (error) {
+    console.error(
+      `[TMDB] Failed to fetch ${endpoint} for ${kind} ID ${id}:`,
+      error,
+    );
+  }
+  return null;
+}
+
+function tmdbVisualAttachments(
+  imagesData: TMDBImages,
+  coverUrl: string | null,
+  backdropPath: string | null | undefined,
+  seasonPosters: MetadataAttachment[] = [],
+): MetadataAttachment[] {
+  const tmdbPosters = (imagesData.posters || []).slice(0, 30).map((img) => ({
+    type: "cover" as const,
+    url: `https://image.tmdb.org/t/p/w780${img.file_path}`,
+    role: tmdbImageRole(img.iso_639_1),
+    source: "tmdb",
+  }));
+
+  const tmdbBackdrops = (imagesData.backdrops || [])
+    .slice(0, 30)
+    .map((img) => ({
+      type: "background" as const,
+      url: `https://image.tmdb.org/t/p/w1280${img.file_path}`,
+      role: tmdbImageRole(img.iso_639_1),
+      source: "tmdb",
+    }));
+
+  const tmdbLogos = (imagesData.logos || []).slice(0, 10).map((img) => ({
+    type: "logo" as const,
+    url: `https://image.tmdb.org/t/p/w500${img.file_path}`,
+    role: tmdbImageRole(img.iso_639_1),
+    source: "tmdb",
+  }));
+
+  return [
+    ...(coverUrl &&
+    !seasonPosters.some((p) => p.url === coverUrl) &&
+    !tmdbPosters.some((p) => p.url === coverUrl)
+      ? [
+          {
+            type: "cover" as const,
+            url: coverUrl,
+            source: "tmdb",
+          },
+        ]
+      : []),
+    ...seasonPosters,
+    ...tmdbPosters,
+    ...(backdropPath &&
+    !tmdbBackdrops.some(
+      (b) => b.url === `https://image.tmdb.org/t/p/w1280${backdropPath}`,
+    )
+      ? [
+          {
+            type: "background" as const,
+            url: `https://image.tmdb.org/t/p/w1280${backdropPath}`,
+            source: "tmdb",
+          },
+        ]
+      : []),
+    ...tmdbBackdrops,
+    ...tmdbLogos,
+  ];
 }
 
 export function createTMDBResolver(deps: TmdbResolverDeps) {
@@ -260,7 +455,8 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     );
     const details = detailsRes.data;
 
-    const overview = await fetchTMDBMovieOverviewFallback(
+    const overview = await fetchTMDBOverviewFallback(
+      "movie",
       bestMatch.id,
       details.overview,
     );
@@ -288,29 +484,6 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         err,
       );
     }
-
-    const tmdbPosters = (imagesData.posters || []).slice(0, 30).map((img) => ({
-      type: "cover" as const,
-      url: `https://image.tmdb.org/t/p/w780${img.file_path}`,
-      role: tmdbImageRole(img.iso_639_1),
-      source: "tmdb",
-    }));
-
-    const tmdbBackdrops = (imagesData.backdrops || [])
-      .slice(0, 30)
-      .map((img) => ({
-        type: "background" as const,
-        url: `https://image.tmdb.org/t/p/w1280${img.file_path}`,
-        role: tmdbImageRole(img.iso_639_1),
-        source: "tmdb",
-      }));
-
-    const tmdbLogos = (imagesData.logos || []).slice(0, 10).map((img) => ({
-      type: "logo" as const,
-      url: `https://image.tmdb.org/t/p/w500${img.file_path}`,
-      role: tmdbImageRole(img.iso_639_1),
-      source: "tmdb",
-    }));
 
     const coverUrl = bestMatch.poster_path
       ? `https://image.tmdb.org/t/p/w780${bestMatch.poster_path}`
@@ -340,135 +513,13 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     }
     const catalogAliases = catalogAliasesFromNames(bestMatch.title, aliases);
 
-    let certification: string | null = null;
-    try {
-      const releaseDatesRes = await httpGet<{
-        results?: TMDBCertificationCountry[];
-      }>(
-        `https://api.themoviedb.org/3/movie/${bestMatch.id}/release_dates?api_key=${process.env.TMDB_API_KEY}`,
-      );
-      const countries = releaseDatesRes.data?.results || [];
-      const preferredCountries = ["FR", "BE", "CA", "US", "GB"];
-      for (const iso of preferredCountries) {
-        const country = (countries as TMDBCertificationCountry[]).find(
-          (entry) => entry.iso_3166_1 === iso,
-        );
-        const cert = country?.release_dates?.find(
-          (date) =>
-            typeof date.certification === "string" && date.certification.trim(),
-        )?.certification;
-        if (cert) {
-          certification = iso === "FR" ? cert : `${iso} ${cert}`;
-          break;
-        }
-      }
-    } catch (err) {
-      console.error(
-        `[TMDB] Failed to fetch release dates for movie ID ${bestMatch.id}:`,
-        err,
-      );
-    }
-
-    const facts: MetadataFact[] = [];
-    // TMDB's movie details carry `belongs_to_collection` — the canonical, provider-
-    // declared film franchise (e.g. "The Lord of the Rings Collection"). The only
-    // safe franchise source: a provider observation, never a title-prefix guess.
-    facts.push(
-      ...buildFranchiseFact(details.belongs_to_collection?.name, "tmdb"),
+    const certification = await fetchTMDBCertification("movie", bestMatch.id);
+    const facts = tmdbDetailFacts(
+      details,
+      "movie",
+      certification,
+      deps.formatScore,
     );
-    if (certification) {
-      facts.push({
-        kind: "age-rating",
-        label: "Classification",
-        value: certification,
-        source: "tmdb",
-        confidence: 0.78,
-        priority: 75,
-      });
-    }
-    if (typeof details.vote_average === "number" && details.vote_average > 0) {
-      const rating = deps.formatScore(details.vote_average, 10);
-      if (rating) {
-        facts.push({
-          kind: "rating",
-          label: "TMDB",
-          value: rating,
-          source: "tmdb",
-          confidence: 0.72,
-          priority: 80,
-        });
-      }
-    }
-    const genreNames = Array.isArray(details.genres)
-      ? details.genres
-          .map((entry: TMDBNamedEntry | null) => entry?.name)
-          .filter(
-            (entry: unknown): entry is string => typeof entry === "string",
-          )
-      : [];
-    if (genreNames.length > 0) {
-      facts.push({
-        kind: "genre",
-        label: "Genres",
-        value: Array.from(new Set(genreNames)).slice(0, 5).join(" • "),
-        source: "tmdb",
-        confidence: 0.66,
-        priority: 46,
-      });
-    }
-    if (
-      typeof details.original_language === "string" &&
-      details.original_language.trim()
-    ) {
-      facts.push({
-        kind: "language",
-        label: "Langue originale",
-        value: details.original_language.trim().toUpperCase(),
-        source: "tmdb",
-        confidence: 0.6,
-        priority: 34,
-      });
-    }
-    const productionCountries = Array.isArray(details.production_countries)
-      ? details.production_countries
-          .map(
-            (entry: TMDBNamedEntry | null) => entry?.name || entry?.iso_3166_1,
-          )
-          .filter(
-            (entry: unknown): entry is string => typeof entry === "string",
-          )
-      : [];
-    if (productionCountries.length > 0) {
-      facts.push({
-        kind: "release-region",
-        label: "Pays de production",
-        value: Array.from(new Set(productionCountries)).slice(0, 4).join(" • "),
-        source: "tmdb",
-        confidence: 0.58,
-        priority: 29,
-      });
-    }
-    if (typeof details.homepage === "string" && details.homepage.trim()) {
-      facts.push({
-        kind: "source-url",
-        label: "Site officiel",
-        value: details.homepage.trim(),
-        url: details.homepage.trim(),
-        source: "tmdb",
-        confidence: 0.58,
-        priority: 22,
-      });
-    }
-    if (details.adult === true) {
-      facts.push({
-        kind: "content-warning",
-        label: "Contenu adulte",
-        value: "Oui",
-        source: "tmdb",
-        confidence: 0.74,
-        priority: 55,
-      });
-    }
 
     return {
       title: bestMatch.title,
@@ -492,34 +543,11 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       description: overview,
       releaseDate: details.release_date,
       imageUrl: coverUrl || undefined,
-      attachments: [
-        ...(coverUrl && !tmdbPosters.some((p) => p.url === coverUrl)
-          ? [
-              {
-                type: "cover" as const,
-                url: coverUrl,
-                source: "tmdb",
-              },
-            ]
-          : []),
-        ...tmdbPosters,
-        ...(bestMatch.backdrop_path &&
-        !tmdbBackdrops.some(
-          (b) =>
-            b.url ===
-            `https://image.tmdb.org/t/p/w1280${bestMatch.backdrop_path}`,
-        )
-          ? [
-              {
-                type: "background" as const,
-                url: `https://image.tmdb.org/t/p/w1280${bestMatch.backdrop_path}`,
-                source: "tmdb",
-              },
-            ]
-          : []),
-        ...tmdbBackdrops,
-        ...tmdbLogos,
-      ],
+      attachments: tmdbVisualAttachments(
+        imagesData,
+        coverUrl,
+        bestMatch.backdrop_path,
+      ),
       aliases: catalogAliases,
       regionalTitles: regionalTitles.length > 0 ? regionalTitles : undefined,
       externalIds: {
@@ -609,29 +637,6 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
         source: "tmdb",
       }));
 
-    const tmdbPosters = (imagesData.posters || []).slice(0, 30).map((img) => ({
-      type: "cover" as const,
-      url: `https://image.tmdb.org/t/p/w780${img.file_path}`,
-      role: tmdbImageRole(img.iso_639_1),
-      source: "tmdb",
-    }));
-
-    const tmdbBackdrops = (imagesData.backdrops || [])
-      .slice(0, 30)
-      .map((img) => ({
-        type: "background" as const,
-        url: `https://image.tmdb.org/t/p/w1280${img.file_path}`,
-        role: tmdbImageRole(img.iso_639_1),
-        source: "tmdb",
-      }));
-
-    const tmdbLogos = (imagesData.logos || []).slice(0, 10).map((img) => ({
-      type: "logo" as const,
-      url: `https://image.tmdb.org/t/p/w500${img.file_path}`,
-      role: tmdbImageRole(img.iso_639_1),
-      source: "tmdb",
-    }));
-
     const seasonCoverUrl = seasonDetails?.poster_path
       ? `https://image.tmdb.org/t/p/w780${seasonDetails.poster_path}`
       : null;
@@ -672,125 +677,13 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       aliases.push(bestMatch.name.trim());
     }
 
-    let certification: string | null = null;
-    try {
-      const ratingsRes = await httpGet<{
-        results?: TMDBCertificationCountry[];
-      }>(
-        `https://api.themoviedb.org/3/tv/${bestMatch.id}/content_ratings?api_key=${process.env.TMDB_API_KEY}`,
-      );
-      const countries = ratingsRes.data?.results || [];
-      const preferredCountries = ["FR", "BE", "CA", "US", "GB"];
-      for (const iso of preferredCountries) {
-        const country = (countries as TMDBCertificationCountry[]).find(
-          (entry) => entry.iso_3166_1 === iso,
-        );
-        const rating =
-          typeof country?.rating === "string" && country.rating.trim()
-            ? country.rating
-            : null;
-        if (rating) {
-          certification = iso === "FR" ? rating : `${iso} ${rating}`;
-          break;
-        }
-      }
-    } catch (err) {
-      console.error(
-        `[TMDB] Failed to fetch content ratings for TV ID ${bestMatch.id}:`,
-        err,
-      );
-    }
-
-    const facts: MetadataFact[] = [];
-    if (certification) {
-      facts.push({
-        kind: "age-rating",
-        label: "Classification",
-        value: certification,
-        source: "tmdb",
-        confidence: 0.78,
-        priority: 75,
-      });
-    }
-    if (typeof details.vote_average === "number" && details.vote_average > 0) {
-      const rating = deps.formatScore(details.vote_average, 10);
-      if (rating) {
-        facts.push({
-          kind: "rating",
-          label: "TMDB",
-          value: rating,
-          source: "tmdb",
-          confidence: 0.72,
-          priority: 80,
-        });
-      }
-    }
-    const genreNames = Array.isArray(details.genres)
-      ? details.genres
-          .map((entry: TMDBNamedEntry | null) => entry?.name)
-          .filter(
-            (entry: unknown): entry is string => typeof entry === "string",
-          )
-      : [];
-    if (genreNames.length > 0) {
-      facts.push({
-        kind: "genre",
-        label: "Genres",
-        value: Array.from(new Set(genreNames)).slice(0, 5).join(" • "),
-        source: "tmdb",
-        confidence: 0.66,
-        priority: 46,
-      });
-    }
-    if (
-      typeof details.original_language === "string" &&
-      details.original_language.trim()
-    ) {
-      facts.push({
-        kind: "language",
-        label: "Langue originale",
-        value: details.original_language.trim().toUpperCase(),
-        source: "tmdb",
-        confidence: 0.6,
-        priority: 34,
-      });
-    }
-    const originCountries = Array.isArray(details.origin_country)
-      ? details.origin_country.filter(
-          (entry: unknown): entry is string => typeof entry === "string",
-        )
-      : [];
-    if (originCountries.length > 0) {
-      facts.push({
-        kind: "release-region",
-        label: "Pays de diffusion",
-        value: Array.from(new Set(originCountries)).slice(0, 4).join(" • "),
-        source: "tmdb",
-        confidence: 0.58,
-        priority: 29,
-      });
-    }
-    if (typeof details.homepage === "string" && details.homepage.trim()) {
-      facts.push({
-        kind: "source-url",
-        label: "Site officiel",
-        value: details.homepage.trim(),
-        url: details.homepage.trim(),
-        source: "tmdb",
-        confidence: 0.58,
-        priority: 22,
-      });
-    }
-    if (details.adult === true) {
-      facts.push({
-        kind: "content-warning",
-        label: "Contenu adulte",
-        value: "Oui",
-        source: "tmdb",
-        confidence: 0.74,
-        priority: 55,
-      });
-    }
+    const certification = await fetchTMDBCertification("tv", bestMatch.id);
+    const facts = tmdbDetailFacts(
+      details,
+      "tv",
+      certification,
+      deps.formatScore,
+    );
 
     const seriesTitle = details.name || bestMatch.name;
     const displayTitle = intent.seasonNumber
@@ -802,7 +695,8 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
           (value: unknown) => typeof value === "number" && value > 0,
         )
       : undefined;
-    const overview = await fetchTMDBSeriesOverviewFallback(
+    const overview = await fetchTMDBOverviewFallback(
+      "tv",
       bestMatch.id,
       seasonDetails?.overview || details.overview,
     );
@@ -831,37 +725,12 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       description: overview,
       releaseDate,
       imageUrl: coverUrl || undefined,
-      attachments: [
-        ...(coverUrl &&
-        !seasonPosters.some((p) => p.url === coverUrl) &&
-        !tmdbPosters.some((p) => p.url === coverUrl)
-          ? [
-              {
-                type: "cover" as const,
-                url: coverUrl,
-                source: "tmdb",
-              },
-            ]
-          : []),
-        ...seasonPosters,
-        ...tmdbPosters,
-        ...(bestMatch.backdrop_path &&
-        !tmdbBackdrops.some(
-          (b) =>
-            b.url ===
-            `https://image.tmdb.org/t/p/w1280${bestMatch.backdrop_path}`,
-        )
-          ? [
-              {
-                type: "background" as const,
-                url: `https://image.tmdb.org/t/p/w1280${bestMatch.backdrop_path}`,
-                source: "tmdb",
-              },
-            ]
-          : []),
-        ...tmdbBackdrops,
-        ...tmdbLogos,
-      ],
+      attachments: tmdbVisualAttachments(
+        imagesData,
+        coverUrl,
+        bestMatch.backdrop_path,
+        seasonPosters,
+      ),
       aliases: catalogAliasesFromNames(displayTitle, aliases),
       regionalTitles: regionalTitles.length > 0 ? regionalTitles : undefined,
       facts: facts.length > 0 ? facts : undefined,

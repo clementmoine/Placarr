@@ -118,13 +118,3 @@ export function tcgdexDisplayCandidates(
   const rest = chain.filter((candidate) => candidate !== raw);
   return chain.includes(raw) ? [raw, ...rest] : chain;
 }
-
-/** Next URL after a failed load, or null when the chain is exhausted. */
-export function nextTcgdexDisplayUrl(
-  failedUrl: string,
-  chain: readonly string[],
-): string | null {
-  const idx = chain.indexOf(failedUrl);
-  if (idx < 0) return chain[0] ?? null;
-  return chain[idx + 1] ?? null;
-}

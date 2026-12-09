@@ -3,10 +3,10 @@ import {
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
 import {
-  retailerCatalogBarcodeGate,
   retailerProductBarcodeConfirmed,
+  retailerProductMatchesBarcode,
 } from "@/core/commerce/retailer/productUrl";
-import { acceptRetailerCatalogCandidate } from "@/core/commerce/retailer/metadataLookup";
+import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { isAbortError } from "@/lib/http/abort";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
@@ -243,19 +243,6 @@ export async function searchFuretHits(
   return hits;
 }
 
-function productMatchesBarcode(
-  product: FuretProduct,
-  itemBarcode: string,
-): boolean {
-  const gate = retailerCatalogBarcodeGate({
-    productUrl: product.productUrl,
-    productBarcode: product.barcode,
-    itemBarcode,
-  });
-  if (gate.barcodeContradicted || gate.urlBarcodeConflicts) return false;
-  return gate.catalogBarcodeConfirmed;
-}
-
 export async function fetchFuretByBarcode(
   barcode: string,
   options: { signal?: AbortSignal } = {},
@@ -276,7 +263,7 @@ export async function fetchFuretByBarcode(
 
   const product = await fetchFuretProduct(preferred.productUrl, options);
   if (!product) return null;
-  if (!productMatchesBarcode(product, normalized)) return null;
+  if (!retailerProductMatchesBarcode(product, normalized)) return null;
   return product;
 }
 
@@ -286,58 +273,11 @@ export async function resolveFuretMetadata(input: {
   lookupQueries?: string[];
   signal?: AbortSignal;
 }): Promise<FuretProduct | null> {
-  const barcode = normalizeProductBarcode(input.barcode);
-
-  if (barcode) {
-    const byBarcode = await fetchFuretByBarcode(barcode, {
-      signal: input.signal,
-    });
-    if (byBarcode) return byBarcode;
-  }
-
-  const queries =
-    input.lookupQueries && input.lookupQueries.length > 0
-      ? input.lookupQueries
-      : [String(input.name || "").trim()].filter(Boolean);
-
-  for (const query of queries) {
-    if (!query.trim()) continue;
-    const hits = await searchFuretHits(query, { signal: input.signal });
-    for (const hit of hits.slice(0, 8)) {
-      if (
-        !acceptRetailerCatalogCandidate({
-          requestedName: String(input.name || query),
-          searchQuery: query,
-          catalogTitle: hit.title,
-          barcodeConfirmed: Boolean(
-            barcode && hit.barcode && barcodesEquivalent(hit.barcode, barcode),
-          ),
-          itemBarcode: barcode,
-        })
-      ) {
-        continue;
-      }
-      const product = await fetchFuretProduct(hit.productUrl, {
-        signal: input.signal,
-      });
-      if (!product) continue;
-      if (barcode && !productMatchesBarcode(product, barcode)) continue;
-      if (
-        !barcode &&
-        !acceptRetailerCatalogCandidate({
-          requestedName: String(input.name || query),
-          searchQuery: query,
-          catalogTitle: product.title,
-          itemBarcode: barcode,
-        })
-      ) {
-        continue;
-      }
-      return product;
-    }
-  }
-
-  return null;
+  return resolveRetailerProduct(input, {
+    fetchByBarcode: fetchFuretByBarcode,
+    searchHits: searchFuretHits,
+    fetchProduct: fetchFuretProduct,
+  });
 }
 
 export async function collectFuretMappingRawKeys(

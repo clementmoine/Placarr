@@ -1,3 +1,4 @@
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -9,11 +10,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { pinnedProviderRecordId } from "@/providers/shared/pinnedRecord";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import {
@@ -35,21 +32,6 @@ export {
 
 const PROVIDER_KEY = "rebrickable";
 const SAMPLE_QUERY = "75192-1";
-
-function buildAttachments(
-  set: RebrickableSet,
-): MetadataAttachment[] | undefined {
-  if (!set.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: set.imageUrl,
-      title: set.name,
-      role: "box",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
 
 /** @internal exported for unit tests */
 export function mapRebrickableMetadata(
@@ -93,7 +75,11 @@ export function mapRebrickableMetadata(
     releaseDate: set.year != null ? String(set.year) : undefined,
     imageUrl: set.imageUrl,
     regionalTitles: [{ region: "en", text: set.name }],
-    attachments: buildAttachments(set),
+    attachments: catalogCoverAttachments(set.imageUrl, {
+      title: set.name,
+      role: "box",
+      source: PROVIDER_KEY,
+    }),
     facts,
     externalIds: {
       rebrickable: set.setNum,

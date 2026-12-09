@@ -67,4 +67,17 @@ describe("remoteImageDisplay", () => {
       remoteImageProxyPath("http://cdn1.booknode.com/book_cover/x.jpg"),
     ).toBeNull();
   });
+
+  it("uses the Izneo CDN for legacy album JPEGs and preserves the URL suffix", () => {
+    const path = "/fr/images/album/9782723447447-800or800.jpg?v=a%2Bb#cover";
+    expect(remoteImageDisplaySrc(`http://www.izneo.com${path}`)).toBe(
+      `/api/media/remote?url=${encodeURIComponent(`https://image.izneo.com${path}`)}`,
+    );
+    expect(
+      remoteImageProxyPath(`http://www.izneo.com.example.org${path}`),
+    ).toBeNull();
+    expect(
+      remoteImageProxyPath("http://www.izneo.com/fr/album/123"),
+    ).toBeNull();
+  });
 });

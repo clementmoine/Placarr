@@ -1,5 +1,6 @@
 "use client";
 
+import { useCollectionEventsConnected } from "@/core/collect/CollectionEventsProvider";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useParams } from "next/navigation";
@@ -119,7 +120,7 @@ import { releaseStuckOverlayLocks } from "@/lib/dev/overlayLock";
 import type { Shelf, Prisma, Item } from "@/generated/prisma/browser";
 import type { ShelfWithItemCount } from "@/types/shelves";
 import { usesPrintSearch } from "@/lib/printSearchTypes";
-import { prefetchPrintCatalogues } from "@/lib/client/printCataloguesCache";
+import { printCatalogueQueryOptions } from "@/lib/client/printCataloguesCache";
 import {
   itemsAddLabelKey,
   itemsCountNounKey,
@@ -180,6 +181,7 @@ function ShelfComponent() {
     [router],
   );
 
+  const collectionEventsConnected = useCollectionEventsConnected();
   const {
     data: shelf,
     error: shelfError,
@@ -197,7 +199,10 @@ function ShelfComponent() {
       const items = (query.state.data as { items?: unknown[] } | undefined)
         ?.items;
       if (!Array.isArray(items)) return false;
-      return metadataBusyRefetchInterval(items as ItemMetadataIdleFields[]);
+      return metadataBusyRefetchInterval(
+        items as ItemMetadataIdleFields[],
+        collectionEventsConnected,
+      );
     },
     refetchIntervalInBackground: true,
     placeholderData: (previousData) => {
@@ -222,6 +227,7 @@ function ShelfComponent() {
             backgroundImageUrl: null,
             backImageUrl: null,
             spineImageUrl: null,
+            cartTopImageUrl: null,
             createdAt: new Date(),
             updatedAt: new Date(),
             shelfId: shelfId,
@@ -473,11 +479,14 @@ function ShelfComponent() {
   const usesPrintPicker = isPrintSearchShelf && !editingItemId;
   const addItemLabel = t(itemsAddLabelKey(shelf?.type));
 
-  // Warm print catalogues before the user opens the picker — filters ready, no skeleton.
-  useEffect(() => {
-    if (!isPrintSearchShelf || !shelf?.type) return;
-    prefetchPrintCatalogues(shelf.type);
-  }, [isPrintSearchShelf, shelf?.type]);
+  // Keep the preloaded tree subscribed while the shelf is open, including
+  // when the picker closes during the same request.
+  useQuery({
+    ...printCatalogueQueryOptions(shelf?.type ?? ""),
+    enabled: isPrintSearchShelf,
+    subscribed: isPrintSearchShelf,
+    notifyOnChangeProps: [],
+  });
 
   const handleItemModalSubmit = useCallback(
     async (item: Prisma.ItemCreateInput | Prisma.ItemUpdateInput) => {

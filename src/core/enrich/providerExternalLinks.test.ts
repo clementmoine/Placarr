@@ -1046,6 +1046,50 @@ describe("buildProfileProviderLinkFacts", () => {
     );
   });
 
+  it("does not restore a bundled console link to a game through attribution", () => {
+    const url =
+      "https://www.netgamesretro.com/consoles/32196-console-atari-2600-pac-man-edition.html";
+    const source = "netgamesretro";
+    const input = {
+      facts: [
+        {
+          kind: "external-link",
+          label: "NetGamesRetro",
+          value: "Voir la fiche",
+          source,
+          url,
+        },
+      ],
+      fieldEvidence: [
+        {
+          field: "title",
+          value: "Console Atari 2600+ Pac-Man Edition",
+          source,
+          sourceUrl: url,
+        },
+      ],
+      priceOffers: [{ source, sourceUrl: url }],
+      catalogLink: { url, providerLabel: "NetGamesRetro" },
+    };
+
+    const game = buildProfileProviderLinkFacts({
+      ...input,
+      itemTitle: "JR. Pac-Man",
+      itemTitles: ["Pac-Man Junior"],
+      shelfType: "games",
+    });
+    expect(game.find((fact) => fact.source === source)?.url).toBe(
+      "https://www.netgamesretro.com",
+    );
+
+    const hardware = buildProfileProviderLinkFacts({
+      ...input,
+      itemTitle: "Console Atari 2600+ Pac-Man Edition",
+      shelfType: "hardware",
+    });
+    expect(hardware.find((fact) => fact.source === source)?.url).toBe(url);
+  });
+
   it("attributes cover/price-only NetGamesRetro via registry websiteUrl", () => {
     const links = buildProfileProviderLinkFacts({
       facts: [

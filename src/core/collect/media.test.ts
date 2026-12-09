@@ -1386,6 +1386,49 @@ describe("filterMetadataForShelfPlatform", () => {
 });
 
 describe("presentItem", () => {
+  it("affiche la jaquette d'un jeu Vita en boîte et sa cartouche en loose", () => {
+    const cart = {
+      type: "cover" as const,
+      role: "eu",
+      title: "Vita Card (Front)",
+      source: "pricecharting",
+      url: "/uploads/army-card.webp",
+    };
+    const box = {
+      type: "cover" as const,
+      role: "eu",
+      title: "Box - Front",
+      source: "launchbox",
+      url: "/uploads/army-box.webp",
+    };
+    const base = {
+      name: "Army Corps of Hell",
+      coverMode: "auto",
+      imageUrl: cart.url,
+      metadata: { imageUrl: cart.url, attachments: [cart, box] },
+      shelf: { type: "games", name: "PlayStation Vita" },
+    };
+    expect(
+      presentItem({ ...base, condition: "used" }, { uiLocale: "fr" }),
+    ).toMatchObject({
+      imageUrl: box.url,
+      automaticCoverUrl: box.url,
+    });
+    expect(
+      presentItem({ ...base, condition: "loose" }, { uiLocale: "fr" }),
+    ).toMatchObject({
+      imageUrl: cart.url,
+      coverFaceFit: "photo",
+      coverCartridgeKey: "psvita",
+    });
+    expect(
+      presentItem(
+        { ...base, condition: "used", coverMode: "pinned" },
+        { uiLocale: "fr" },
+      ),
+    ).toMatchObject({ imageUrl: cart.url, automaticCoverUrl: box.url });
+  });
+
   it("dit à la tuile si l'affiche d'une cartouche loose est une étiquette ou une photo", () => {
     const base = {
       name: "Mario Slam Basketball",

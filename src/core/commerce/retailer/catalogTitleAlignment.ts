@@ -5,6 +5,7 @@ import {
   normalizeVolumeTitleText,
 } from "@/core/enrich/titles/volumeNumber";
 import { hardwareProductTitlesAlign } from "@/core/enrich/titles/residualIdentity";
+import { listingLooksLikeConsoleSystemProduct } from "@/core/identify/listingMerch";
 
 function titleNumbers(value: string): string[] {
   return Array.from(
@@ -123,6 +124,27 @@ export function catalogTitleFromProductUrl(url: string): string | null {
   }
 }
 
+/**
+ * A console category and a named system SKU are stronger evidence than title
+ * similarity to a game bundled with that console.
+ */
+export function catalogProductUrlConflictsWithShelf(
+  productUrl: string,
+  shelfType?: string | null,
+): boolean {
+  if (shelfType !== "games") return false;
+  try {
+    const pathname = new URL(productUrl).pathname;
+    if (!/\/consoles?\//i.test(pathname)) return false;
+    const productTitle = catalogTitleFromProductUrl(productUrl);
+    return Boolean(
+      productTitle && listingLooksLikeConsoleSystemProduct(productTitle),
+    );
+  } catch {
+    return false;
+  }
+}
+
 function sharedTitlePrefix(left: string, right: string): string {
   const leftTokens = normalizeVolumeTitleText(left)
     .split(/\s+/)
@@ -198,6 +220,12 @@ export function retailerCatalogTitleContradictsItem(input: {
   itemTitle?: string | null;
   shelfType?: string | null;
 }): boolean {
+  if (
+    input.productUrl &&
+    catalogProductUrlConflictsWithShelf(input.productUrl, input.shelfType)
+  ) {
+    return true;
+  }
   const itemTitle = input.itemTitle?.trim();
   const catalogTitle =
     input.productTitle?.trim() ||

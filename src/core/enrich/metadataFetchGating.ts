@@ -39,6 +39,7 @@ import { cleanCode, detectPlatformKey } from "@/core/identify/query";
 import { throwIfAborted, isAbortError } from "@/lib/http/abort";
 import { pickDiscoveredBarcode } from "@/core/identify/normalize";
 import { bookIsbnBootstrapProviderIds } from "@/core/catalog/catalog";
+import { withMetadataLookupTitle } from "@/core/catalog/matchContext";
 import {
   metadataResultsNeedGalleryEnrichment,
   metadataResultsHaveGameGallerySource,
@@ -268,6 +269,7 @@ export async function bootstrapBookProvidersWithDiscoveredIsbn(
   byProvider: Map<string, MetadataResult | null>,
   context: MetadataAdapterContext,
   resolveOptions?: ResolveMetadataProvidersOptions,
+  adapters = metadataProviderResolverMap,
 ): Promise<void> {
   if (type !== "books") return;
   const discoveredBarcode = discoveredBookBarcodeFromResults(
@@ -277,11 +279,22 @@ export async function bootstrapBookProvidersWithDiscoveredIsbn(
   if (!discoveredBarcode) return;
 
   const results = await resolveMetadataProvidersInOrder(
-    BOOK_ISBN_BOOTSTRAP_PROVIDER_IDS.filter((id) =>
-      metadataProviderResolverMap.has(id),
-    ),
-    { ...context, type, name, barcode: discoveredBarcode },
-    metadataProviderResolverMap,
+    BOOK_ISBN_BOOTSTRAP_PROVIDER_IDS.filter((id) => adapters.has(id)),
+    {
+      ...context,
+      type,
+      name,
+      barcode: discoveredBarcode,
+      match: context.match
+        ? {
+            ...context.match,
+            barcodes: [
+              ...new Set([discoveredBarcode, ...context.match.barcodes]),
+            ],
+          }
+        : undefined,
+    },
+    adapters,
     resolveOptions,
   );
   for (const [providerId, resolved] of results.entries()) {
@@ -605,14 +618,18 @@ export async function supplementGameEditionProviderResults(
 
       let baseResult: MetadataResult | null = null;
       try {
-        baseResult = await adapter.resolve({
-          ...adapterContextBase,
-          name: baseTitle,
-          lookupQueries: lookupQueriesForName(baseTitle),
-          imdbId: context.imdbId,
-          externalIds: context.externalIds,
-          fallbackNames: context.fallbackNames,
-        });
+        baseResult = await adapter.resolve(
+          withMetadataLookupTitle(
+            {
+              ...adapterContextBase,
+              imdbId: context.imdbId,
+              externalIds: context.externalIds,
+              fallbackNames: context.fallbackNames,
+            },
+            baseTitle,
+            lookupQueriesForName(baseTitle),
+          ),
+        );
       } catch (error) {
         if (isAbortError(error)) throw error;
         return;

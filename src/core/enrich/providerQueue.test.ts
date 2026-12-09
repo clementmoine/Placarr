@@ -171,6 +171,30 @@ describe("metadataProviderQueue", () => {
     expect(peak).toBeLessThanOrEqual(STAGE_RESOLVE_CONCURRENCY_BACKGROUND);
   });
 
+  it("keeps other results when a provider request aborts on its own", async () => {
+    const adapters = new Map([
+      [
+        "aborted",
+        {
+          id: "aborted",
+          resolve: async () => {
+            throw new DOMException("Request aborted", "AbortError");
+          },
+        },
+      ],
+      ["healthy", { id: "healthy", resolve: async () => ({ title: "Test" }) }],
+    ]);
+
+    const results = await resolveMetadataProvidersInOrder(
+      ["aborted", "healthy"],
+      { name: "Test", signal: new AbortController().signal },
+      adapters,
+    );
+
+    expect(results.get("aborted")).toBeNull();
+    expect(results.get("healthy")?.title).toBe("Test");
+  });
+
   it("returns null when a provider exceeds the soft timeout without aborting the stage", async () => {
     vi.useFakeTimers();
     try {

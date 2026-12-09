@@ -4,7 +4,6 @@
  * - POST : rattacher cet item sous `{ parentId }`
  * - DELETE : détacher du parent content actuel
  */
-import { Prisma } from "@/generated/prisma/browser";
 import { NextRequest, NextResponse } from "next/server";
 
 import { buildPresenceEvent, countsAsOwned } from "@/core/collect/itemAbsence";
@@ -20,15 +19,10 @@ import {
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireGuestOrHigher } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
+import { itemEventSnapshot } from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
-
-function eventSnapshot(
-  snap: Record<string, unknown> | null,
-): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  return snap == null ? Prisma.JsonNull : (snap as Prisma.InputJsonValue);
-}
 
 function entryToContentsSource(
   entry: SealedProductEntry,
@@ -303,7 +297,7 @@ export async function POST(
           toPresence: event.toPresence,
           reason: event.reason,
           kind: event.kind,
-          snapshot: eventSnapshot(event.snapshot),
+          snapshot: itemEventSnapshot(event.snapshot),
         },
       });
       await tx.itemContainmentLink.create({
@@ -320,7 +314,7 @@ export async function POST(
           fromPresence: parent.presence,
           toPresence: parent.presence,
           kind: "contained",
-          snapshot: eventSnapshot({
+          snapshot: itemEventSnapshot({
             childId: item.id,
             childRef: plan.childRef,
           }),
@@ -394,7 +388,7 @@ export async function DELETE(
           fromPresence: event.fromPresence,
           toPresence: event.toPresence,
           kind: event.kind,
-          snapshot: eventSnapshot(event.snapshot),
+          snapshot: itemEventSnapshot(event.snapshot),
         },
       });
       const parentRow = await tx.item.findUnique({
@@ -408,7 +402,7 @@ export async function DELETE(
             fromPresence: parentRow.presence,
             toPresence: parentRow.presence,
             kind: "detached",
-            snapshot: eventSnapshot({ childId: item.id }),
+            snapshot: itemEventSnapshot({ childId: item.id }),
           },
         });
       }

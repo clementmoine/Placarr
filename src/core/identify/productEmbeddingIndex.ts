@@ -5,7 +5,7 @@
  * Vectors are **full-frame** — never CARD_ART_BAND. Prefer over dHash when
  * present; caller still requires user confirm.
  */
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -16,16 +16,18 @@ import {
   embedFullFrameBuffer,
 } from "@/core/identify/cardEmbed";
 import {
-  computePackCentroid,
   shortlistPacksByCentroid,
   topKMilliDistances,
 } from "@/core/identify/cardEmbeddingSearch";
-import { embeddingCheckpointInterval } from "@/core/identify/embeddingCheckpoint";
+import { partitionVisualEmbeddingWork } from "@/core/identify/visualIndexReuse";
+import {
+  buildEmbeddingWithCheckpoints,
+  type EmbeddingCheckpointOptions,
+} from "@/core/identify/embeddingCheckpoint";
 import {
   compactProductEmbeddingEntry,
-  expandProductEmbeddingEntries,
+  expandProductEmbeddingEntry,
   type ProductEmbeddingIndexEntry,
-  type ProductEmbeddingIndexEntryWire,
 } from "@/core/identify/productEmbeddingEntry";
 import type {
   ProductVisualIndexEntry,
@@ -35,14 +37,16 @@ import {
   listProductVisualIndexPackIds,
   loadProductVisualIndex,
 } from "@/core/identify/productVisualIndex";
-import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
+import { parseEmbeddingShardMeta } from "./embeddingShardMeta";
+import {
+  createDiskEmbeddingShardLoader,
+  materializeDiskEmbeddingShard,
+  writeEmbeddingShard,
+} from "./embeddingShardFiles";
 import { PRODUCT_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 import { packDataDir } from "@/lib/packPaths";
-import { encodeFloat16Matrix } from "@/lib/shared/float16";
-import { runWithConcurrency as mapPool } from "@/lib/async";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
-import { readJsonFile } from "@/lib/fs/jsonFile";
 export type {
   ProductEmbeddingIndexEntry,
   ProductEmbeddingIndexEntryWire,
@@ -64,8 +68,6 @@ const META_NAME = PRODUCT_EMBED_SHARD_FILES.meta;
 const BIN_NAME = "product-embedding-index.f32";
 const BIN_F16_NAME = PRODUCT_EMBED_SHARD_FILES.f16;
 
-const EMBED_CONCURRENCY = 3;
-
 export type LoadedProductIndex = {
   meta: ProductEmbeddingIndexMeta;
   matrix: Float32Array;
@@ -79,19 +81,8 @@ export function materializeProductEmbeddingIndex(partial: {
   matrix: Float32Array;
   mtimeMs: number;
 }): LoadedProductIndex {
-  const rows = partial.meta.entries.length;
-  const byRow: (ProductEmbeddingIndexEntry | undefined)[] = new Array(rows);
-  for (const entry of partial.meta.entries) {
-    if (entry.row >= 0 && entry.row < rows) byRow[entry.row] = entry;
-  }
-  return {
-    ...partial,
-    byRow,
-    centroid: computePackCentroid(partial.matrix, rows, partial.meta.dim),
-  };
+  return materializeDiskEmbeddingShard(partial);
 }
-
-const indexCache = new Map<string, LoadedProductIndex>();
 
 export function productEmbeddingIndexMetaPath(packId: string): string {
   return path.join(packDataDir(packId), META_NAME);
@@ -105,58 +96,33 @@ export function productEmbeddingIndexF16Path(packId: string): string {
   return path.join(packDataDir(packId), BIN_F16_NAME);
 }
 
-export function loadProductEmbeddingIndex(
-  packId: string,
-): LoadedProductIndex | null {
-  const metaPath = productEmbeddingIndexMetaPath(packId);
-  const binPath = productEmbeddingIndexBinPath(packId);
-  if (!existsSync(metaPath) || !existsSync(binPath)) {
-    indexCache.delete(packId);
-    return null;
-  }
-  try {
-    const mtimeMs = Math.max(
-      statSync(metaPath).mtimeMs,
-      statSync(binPath).mtimeMs,
+const diskIndex = createDiskEmbeddingShardLoader<
+  ProductEmbeddingIndexEntry,
+  ProductEmbeddingIndexMeta,
+  LoadedProductIndex
+>({
+  paths: (packId) => ({
+    meta: productEmbeddingIndexMetaPath(packId),
+    f32: productEmbeddingIndexBinPath(packId),
+    f16: productEmbeddingIndexF16Path(packId),
+  }),
+  parseMeta(raw, packId) {
+    const parsed = parseEmbeddingShardMeta(
+      raw,
+      {
+        packId,
+        model: CARD_EMBED_MODEL,
+        dim: CARD_EMBED_DIM,
+        cropMode: "full",
+      },
+      expandProductEmbeddingEntry,
     );
-    const cached = indexCache.get(packId);
-    if (cached && cached.mtimeMs === mtimeMs) return cached;
+    return parsed && { ...parsed, cropMode: "full" };
+  },
+  materialize: materializeProductEmbeddingIndex,
+});
 
-    const raw = readJsonFile<
-      Omit<ProductEmbeddingIndexMeta, "entries"> & {
-        entries: (
-          ProductEmbeddingIndexEntry | ProductEmbeddingIndexEntryWire
-        )[];
-      }
-    >(metaPath);
-    if (
-      raw?.version !== 1 ||
-      raw.model !== CARD_EMBED_MODEL ||
-      raw.dim !== CARD_EMBED_DIM ||
-      raw.cropMode !== "full" ||
-      !Array.isArray(raw.entries)
-    ) {
-      return null;
-    }
-    const entries = expandProductEmbeddingEntries(raw.entries);
-    if (entries.length !== raw.entries.length) return null;
-    const meta: ProductEmbeddingIndexMeta = { ...raw, entries };
-    const buf = readFileSync(binPath);
-    const expected = meta.entries.length * CARD_EMBED_DIM * 4;
-    if (buf.byteLength < expected) return null;
-    const matrix = new Float32Array(
-      buf.buffer,
-      buf.byteOffset,
-      meta.entries.length * CARD_EMBED_DIM,
-    );
-    const loaded = materializeProductEmbeddingIndex({ meta, matrix, mtimeMs });
-    indexCache.set(packId, loaded);
-    return loaded;
-  } catch {
-    indexCache.delete(packId);
-    return null;
-  }
-}
+export const loadProductEmbeddingIndex = diskIndex.load;
 
 export function listProductEmbeddingIndexPackIds(): string[] {
   return listPackIdsContaining(META_NAME);
@@ -319,20 +285,6 @@ export function matchProductEmbeddingAcrossPacks(
   return top.map(({ ambiguous: _a, ...row }) => row);
 }
 
-export function productEmbeddingReuseKey(
-  productKey: string,
-  artRel: string,
-): string {
-  return `${productKey}\0${artRel}`;
-}
-
-export function productEmbeddingVectorReusable(
-  prev: Pick<ProductEmbeddingIndexEntry, "fp">,
-  row: Pick<ProductVisualIndexEntry, "fp">,
-): boolean {
-  return !prev.fp || !row.fp || prev.fp === row.fp;
-}
-
 export function partitionProductEmbeddingWork(
   source: readonly ProductVisualIndexEntry[],
   existing: LoadedProductIndex | null,
@@ -351,32 +303,14 @@ export function partitionProductEmbeddingWork(
   ) {
     return { reuse: [], todo: [...source] };
   }
-  const byKey = new Map<string, ProductEmbeddingIndexEntry>();
-  for (const entry of existing.meta.entries) {
-    byKey.set(productEmbeddingReuseKey(entry.productKey, entry.artRel), entry);
-  }
-  const reuse: { row: ProductVisualIndexEntry; vec: Float32Array }[] = [];
-  const todo: ProductVisualIndexEntry[] = [];
-  for (const row of source) {
-    const prev = byKey.get(
-      productEmbeddingReuseKey(row.productKey, row.artRel),
-    );
-    if (!prev || !productEmbeddingVectorReusable(prev, row)) {
-      todo.push(row);
-      continue;
-    }
-    const start = prev.row * CARD_EMBED_DIM;
-    const end = start + CARD_EMBED_DIM;
-    if (end > existing.matrix.length) {
-      todo.push(row);
-      continue;
-    }
-    reuse.push({
-      row,
-      vec: existing.matrix.slice(start, end),
-    });
-  }
-  return { reuse, todo };
+  return partitionVisualEmbeddingWork(
+    source,
+    existing.meta.entries,
+    existing.matrix,
+    CARD_EMBED_DIM,
+    (row) => row.productKey,
+    (entry) => entry.productKey,
+  );
 }
 
 function entryFromProductVisual(
@@ -401,42 +335,22 @@ export function persistProductEmbeddingIndex(
   entries: readonly ProductEmbeddingIndexEntry[],
   vectors: readonly Float32Array[],
 ): ProductEmbeddingIndexMeta {
-  if (entries.length !== vectors.length) {
-    throw new Error(
-      `persistProductEmbeddingIndex: entries (${entries.length}) ≠ vectors (${vectors.length})`,
-    );
-  }
-  const matrix = new Float32Array(entries.length * CARD_EMBED_DIM);
-  for (let i = 0; i < vectors.length; i++) {
-    matrix.set(vectors[i]!, i * CARD_EMBED_DIM);
-  }
-  const centroid = computePackCentroid(matrix, entries.length, CARD_EMBED_DIM);
-  const meta: ProductEmbeddingIndexMeta = {
-    version: 1,
+  const meta = writeEmbeddingShard({
     packId,
     model: CARD_EMBED_MODEL,
     dim: CARD_EMBED_DIM,
-    cropMode: "full",
-    builtAt: new Date().toISOString(),
-    entries: entries.map((e, row) => ({ ...e, row })),
-    centroid: Array.from(centroid),
-  };
-  const packRoot = packDataDir(packId);
-  mkdirSync(packRoot, { recursive: true });
-  writeFileAtomic(
-    productEmbeddingIndexMetaPath(packId),
-    JSON.stringify({
-      ...meta,
-      entries: meta.entries.map(compactProductEmbeddingEntry),
-    }),
-  );
-  writeFileAtomic(
-    productEmbeddingIndexBinPath(packId),
-    Buffer.from(matrix.buffer, matrix.byteOffset, matrix.byteLength),
-  );
-  const f16 = encodeFloat16Matrix(matrix);
-  writeFileAtomic(productEmbeddingIndexF16Path(packId), Buffer.from(f16));
-  indexCache.delete(packId);
+    files: {
+      meta: productEmbeddingIndexMetaPath(packId),
+      f32: productEmbeddingIndexBinPath(packId),
+      f16: productEmbeddingIndexF16Path(packId),
+    },
+    entries,
+    vectors,
+    compact: compactProductEmbeddingEntry,
+    extra: { cropMode: "full" },
+    label: "persistProductEmbeddingIndex",
+  });
+  diskIndex.invalidate(packId);
   return meta;
 }
 
@@ -446,15 +360,14 @@ export function persistProductEmbeddingIndex(
  *
  * Mid-build checkpoints flush canonical shards for crash-resume.
  */
-export async function buildProductEmbeddingIndex(opts: {
-  packId: string;
-  entries?: readonly ProductVisualIndexEntry[];
-  limit?: number;
-  reuseExisting?: boolean;
-  onProgress?: (done: number, total: number) => void;
-  onCheckpoint?: (vectorCount: number) => void;
-  checkpointEvery?: number;
-}): Promise<ProductEmbeddingIndexMeta> {
+export async function buildProductEmbeddingIndex(
+  opts: {
+    packId: string;
+    entries?: readonly ProductVisualIndexEntry[];
+    limit?: number;
+    reuseExisting?: boolean;
+  } & EmbeddingCheckpointOptions,
+): Promise<ProductEmbeddingIndexMeta> {
   const visual =
     opts.entries ?? loadProductVisualIndex(opts.packId)?.entries ?? [];
   const source = opts.limit != null ? visual.slice(0, opts.limit) : visual;
@@ -473,120 +386,26 @@ export async function buildProductEmbeddingIndex(opts: {
   );
 
   const packRoot = packDataDir(opts.packId);
-  const progressTotal = reuse.length + todo.length;
-  let attempted = 0;
-  let firstError: unknown = null;
-
-  for (const _hit of reuse) {
-    attempted += 1;
-    opts.onProgress?.(attempted, progressTotal);
-  }
-
-  type Hit = { row: ProductVisualIndexEntry; vec: Float32Array };
-  const completed: Hit[] = [];
-  const checkpointEvery = embeddingCheckpointInterval(
-    todo.length,
-    opts.checkpointEvery,
-  );
-  let todoDone = 0;
-  let nextCheckpointAt = checkpointEvery;
-  let lastFlushedVectors = -1;
-  let flushChain: Promise<void> = Promise.resolve();
-
-  const flushSnapshot = (hits: readonly Hit[], announce: boolean) => {
-    const entries: ProductEmbeddingIndexEntry[] = [];
-    const vectors: Float32Array[] = [];
-    for (const hit of reuse) {
-      entries.push(entryFromProductVisual(hit.row, entries.length));
-      vectors.push(hit.vec);
-    }
-    for (const hit of hits) {
-      entries.push(entryFromProductVisual(hit.row, entries.length));
-      vectors.push(hit.vec);
-    }
-    if (!entries.length) return;
-    if (entries.length === lastFlushedVectors) return;
-    const meta = persistProductEmbeddingIndex(opts.packId, entries, vectors);
-    lastFlushedVectors = meta.entries.length;
-    if (announce) opts.onCheckpoint?.(meta.entries.length);
-  };
-
-  const scheduleCheckpoint = (force: boolean) => {
-    const crossed = todoDone >= nextCheckpointAt || (force && todoDone > 0);
-    if (!crossed && !force) return;
-    while (todoDone >= nextCheckpointAt) {
-      nextCheckpointAt += checkpointEvery;
-    }
-    const snapshot = completed.slice();
-    flushChain = flushChain.then(() => {
-      flushSnapshot(snapshot, true);
-    });
-  };
-
-  const embedded = await mapPool(todo, EMBED_CONCURRENCY, async (row) => {
-    try {
+  return buildEmbeddingWithCheckpoints({
+    reuse,
+    todo,
+    dimension: CARD_EMBED_DIM,
+    onProgress: opts.onProgress,
+    onCheckpoint: opts.onCheckpoint,
+    checkpointEvery: opts.checkpointEvery,
+    priorMeta: prior?.meta,
+    entryFor: entryFromProductVisual,
+    entriesEqual: productEmbeddingEntriesEqual,
+    persist: (entries, vectors) =>
+      persistProductEmbeddingIndex(opts.packId, entries, vectors),
+    emptyError: `buildProductEmbeddingIndex: zero embeddings for ${opts.packId}`,
+    async encode(row) {
       const abs = path.join(packRoot, ...row.artRel.split("/"));
       if (!existsSync(abs)) return null;
       const raw = readFileSync(abs);
-      // Full-frame DINOv2 — never CARD_ART_BAND / embedArtBandBuffer.
-      const vec = await embedFullFrameBuffer(raw);
-      if (!vec || vec.length < CARD_EMBED_DIM) return null;
-      const hit: Hit = { row, vec: vec.slice(0, CARD_EMBED_DIM) };
-      completed.push(hit);
-      return hit;
-    } catch (err) {
-      if (!firstError) firstError = err;
-      return null;
-    } finally {
-      todoDone += 1;
-      attempted += 1;
-      opts.onProgress?.(attempted, progressTotal);
-      if (todoDone >= nextCheckpointAt) scheduleCheckpoint(false);
-    }
+      return embedFullFrameBuffer(raw);
+    },
   });
-
-  await flushChain;
-
-  const entries: ProductEmbeddingIndexEntry[] = [];
-  const vectors: Float32Array[] = [];
-  for (const hit of reuse) {
-    entries.push(entryFromProductVisual(hit.row, entries.length));
-    vectors.push(hit.vec);
-  }
-  for (const hit of embedded) {
-    if (!hit) continue;
-    entries.push(entryFromProductVisual(hit.row, entries.length));
-    vectors.push(hit.vec);
-  }
-
-  if (!entries.length && firstError) {
-    throw firstError instanceof Error
-      ? firstError
-      : new Error(String(firstError));
-  }
-
-  if (!entries.length) {
-    throw new Error(
-      `buildProductEmbeddingIndex: zero embeddings for ${opts.packId}`,
-    );
-  }
-
-  if (
-    prior &&
-    embedded.every((hit) => hit == null) &&
-    productEmbeddingEntriesEqual(prior.meta.entries, entries)
-  ) {
-    return prior.meta;
-  }
-
-  if (entries.length === lastFlushedVectors) {
-    const loaded = loadProductEmbeddingIndex(opts.packId);
-    if (loaded && productEmbeddingEntriesEqual(loaded.meta.entries, entries)) {
-      return loaded.meta;
-    }
-  }
-
-  return persistProductEmbeddingIndex(opts.packId, entries, vectors);
 }
 
 export function productEmbeddingEntriesEqual(

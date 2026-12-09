@@ -24,6 +24,15 @@ import {
   supplementGameEditionMetadata,
 } from "@/core/enrich/titleMatching";
 
+describe("metadataTitleSimilarity for Unicode titles", () => {
+  it("recognizes width and canonical variants with no Latin tokens", () => {
+    expect(metadataTitleSimilarity("ｶﾞﾝﾀﾞﾑ", "ガンダム")).toBe(1);
+    expect(metadataTitleSimilarity("か\u3099", "が")).toBe(1);
+    expect(metadataTitleSimilarity("か", "が")).toBeLessThan(0.5);
+    expect(metadataTitleSimilarity("絆", "絆")).toBe(1);
+  });
+});
+
 describe("collectCanonicalFallbackNames", () => {
   it("prioritizes regional French titles from provider metadata", () => {
     const names = collectCanonicalFallbackNames("GoldenEye", [

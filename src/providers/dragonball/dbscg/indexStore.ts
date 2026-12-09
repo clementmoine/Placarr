@@ -1,11 +1,15 @@
+import {
+  listPrintCatalogueBrowsePage,
+  type PrintCatalogueBrowsePageOptions,
+} from "@/providers/shared/cardCatalogue/printCatalogueBrowseSql";
 /**
  * DBS Masters local catalogue — `data/dragonball/cg/catalog.sqlite`.
  * Bandai SAMPLE URLs stay in `print_assets` per locale; local faces are
  * `cards/{set}/{fr|en}/{card}/art.webp` when the faces / arena steps have run.
  */
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 
 import type { CardsIndexLangFiles, CardsIndexV1 } from "@/effects/cardsIndex";
 import { packCardDir } from "@/lib/packPaths";
@@ -18,13 +22,9 @@ import {
   normalizePrintAssetColumns,
   printAssetsArtSql,
   printAssetsBackSql,
-  printAssetsMissingLocalArtSql,
 } from "@/providers/shared/cardCatalogue/printAssetsCore";
-import { replaceSqliteLiveFile } from "@/providers/shared/sqliteLiveReplace";
-import {
-  ensureSqliteFold,
-  foldedLikePattern,
-} from "@/providers/shared/sqliteFold";
+import { rebuildPrintCatalogueSqlite } from "@/providers/shared/cardCatalogue/rebuildPrintCatalogueSqlite";
+import { ensureSqliteFold } from "@/providers/shared/sqliteFold";
 
 import { dataRoot } from "@/lib/runtimeData";
 
@@ -164,44 +164,13 @@ export function writeDbsCgIndex(input: {
 }): { dbPath: string; printCount: number } {
   const dbPath = input.dbPath ?? dbsCgDbPath();
   resetDbsCgDbCache();
-  mkdirSync(path.dirname(dbPath), { recursive: true });
-
-  if (input.prints.length === 0 && existsSync(dbPath)) {
-    let priorCount = 0;
-    try {
-      const prior = new DatabaseSync(dbPath, { readOnly: true });
-      try {
-        priorCount = (
-          prior.prepare(`SELECT COUNT(*) AS n FROM prints`).get() as {
-            n: number;
-          }
-        ).n;
-      } finally {
-        prior.close();
-      }
-    } catch {
-      priorCount = 0;
-    }
-    if (priorCount > 0) {
-      throw new Error(
-        `Refusing to replace DBS Masters catalogue (${priorCount} prints) with an empty write — ${dbPath}`,
-      );
-    }
-  }
-
-  const tmpPath = `${dbPath}.tmp-${process.pid}-${Date.now()}`;
-  if (existsSync(tmpPath)) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  const db = new DatabaseSync(tmpPath);
-  createSchema(db);
-
-  const insertPrint = db.prepare(`
+  const result = rebuildPrintCatalogueSqlite({
+    dbPath,
+    label: "DBS Masters",
+    printCount: input.prints.length,
+    createSchema,
+    write(db) {
+      const insertPrint = db.prepare(`
     INSERT INTO prints (print_key, set_code, number, grouping, card_type, source_url)
     VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(print_key) DO UPDATE SET
@@ -211,7 +180,7 @@ export function writeDbsCgIndex(input: {
       card_type = excluded.card_type,
       source_url = excluded.source_url
   `);
-  const insertTitle = db.prepare(`
+      const insertTitle = db.prepare(`
     INSERT INTO print_titles (
       print_key, lang, full_name, rarity, set_name, color, character, power, awakened_name
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -224,7 +193,7 @@ export function writeDbsCgIndex(input: {
       power = excluded.power,
       awakened_name = excluded.awakened_name
   `);
-  const insertAsset = db.prepare(`
+      const insertAsset = db.prepare(`
     INSERT INTO print_assets (print_key, lang, art, back)
     VALUES (?, ?, ?, ?)
     ON CONFLICT(print_key, lang) DO UPDATE SET
@@ -232,80 +201,53 @@ export function writeDbsCgIndex(input: {
       back = COALESCE(excluded.back, print_assets.back)
   `);
 
-  db.exec("BEGIN");
-  try {
-    const metaInsert = db.prepare(
-      `INSERT INTO meta (key, value) VALUES (?, ?)
+      const metaInsert = db.prepare(
+        `INSERT INTO meta (key, value) VALUES (?, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    );
-    metaInsert.run("schemaVersion", DBS_CG_SCHEMA_VERSION);
-    metaInsert.run("game", DBS_CG_GAME);
-    metaInsert.run("pack", DBS_CG_PACK_ID);
-    metaInsert.run("generatedAt", new Date().toISOString());
-    for (const [key, value] of Object.entries(input.meta ?? {})) {
-      metaInsert.run(key, value);
-    }
+      );
+      metaInsert.run("schemaVersion", DBS_CG_SCHEMA_VERSION);
+      metaInsert.run("game", DBS_CG_GAME);
+      metaInsert.run("pack", DBS_CG_PACK_ID);
+      metaInsert.run("generatedAt", new Date().toISOString());
+      for (const [key, value] of Object.entries(input.meta ?? {})) {
+        metaInsert.run(key, value);
+      }
 
-    for (const print of input.prints) {
-      insertPrint.run(
-        print.printKey,
-        print.setCode,
-        print.number,
-        print.grouping ?? null,
-        print.cardType ?? null,
-        print.sourceUrl ?? null,
-      );
-    }
-    for (const title of input.titles ?? []) {
-      insertTitle.run(
-        title.printKey,
-        title.lang,
-        title.fullName,
-        title.rarity ?? null,
-        title.setName ?? null,
-        title.color ?? null,
-        title.character ?? null,
-        title.power ?? null,
-        title.awakenedName ?? null,
-      );
-    }
-    for (const asset of input.assets) {
-      insertAsset.run(
-        asset.printKey,
-        asset.lang,
-        assetArt(asset),
-        assetBack(asset),
-      );
-    }
-    db.exec("COMMIT");
-  } catch (error) {
-    try {
-      db.exec("ROLLBACK");
-    } catch {
-      /* ignore */
-    }
-    db.close();
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-    throw error;
-  }
-
-  db.close();
-  try {
-    replaceSqliteLiveFile(dbPath, tmpPath);
-  } catch (error) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-    throw error;
-  }
+      for (const print of input.prints) {
+        insertPrint.run(
+          print.printKey,
+          print.setCode,
+          print.number,
+          print.grouping ?? null,
+          print.cardType ?? null,
+          print.sourceUrl ?? null,
+        );
+      }
+      for (const title of input.titles ?? []) {
+        insertTitle.run(
+          title.printKey,
+          title.lang,
+          title.fullName,
+          title.rarity ?? null,
+          title.setName ?? null,
+          title.color ?? null,
+          title.character ?? null,
+          title.power ?? null,
+          title.awakenedName ?? null,
+        );
+      }
+      for (const asset of input.assets) {
+        insertAsset.run(
+          asset.printKey,
+          asset.lang,
+          assetArt(asset),
+          assetBack(asset),
+        );
+      }
+    },
+  });
   resetDbsCgDbCache();
-  return { dbPath, printCount: input.prints.length };
+  return result;
 }
 
 /** Locales this pack files faces for. Each has its own sources. */
@@ -346,72 +288,12 @@ export function listDbsCgRowsForLanguage(language = "fr"): DbsCgBrowseRow[] {
     .all(lang) as DbsCgBrowseRow[];
 }
 
-export type DbsCgCatalogueBrowsePageOpts = {
-  langs: readonly string[];
-  q?: string;
-  offset: number;
-  limit: number;
-  missingArtOnly?: boolean;
-  missingNameOnly?: boolean;
-  incompleteOnly?: boolean;
-};
+export type DbsCgCatalogueBrowsePageOpts = PrintCatalogueBrowsePageOptions;
 
-/** Paginated admin browse — SQL LIMIT/OFFSET (no full-language materialize). */
 export function listDbsCgCatalogueBrowsePage(
   opts: DbsCgCatalogueBrowsePageOpts,
 ): { rows: DbsCgBrowseRow[]; total: number } {
-  const db = ensureDbsCgIndex();
-  if (!db) return { rows: [], total: 0 };
-  const langs = [
-    ...new Set(
-      opts.langs.map((lang) => lang.trim().toLowerCase()).filter(Boolean),
-    ),
-  ];
-  if (!langs.length) return { rows: [], total: 0 };
-  const offset = Math.max(0, Math.floor(opts.offset));
-  const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit)));
-  const artSql = printAssetsArtSql(sqliteTableColumns(db, "print_assets"));
-  const params: SQLInputValue[] = [];
-  const where: string[] = [`t.lang IN (${langs.map(() => "?").join(",")})`];
-  params.push(...langs);
-  const missingArtSql = printAssetsMissingLocalArtSql(artSql);
-  const missingNameSql = `(t.full_name IS NULL OR TRIM(t.full_name) = '')`;
-  if (opts.incompleteOnly) {
-    where.push(`((${missingArtSql}) OR (${missingNameSql}))`);
-  } else {
-    if (opts.missingArtOnly) where.push(missingArtSql);
-    if (opts.missingNameOnly) where.push(missingNameSql);
-  }
-  const q = opts.q?.trim().toLowerCase();
-  if (q) {
-    where.push(
-      `(LOWER(p.print_key) LIKE ? OR LOWER(p.set_code) LIKE ? OR LOWER(p.number) LIKE ?
-        OR placarr_fold(COALESCE(t.full_name, '')) LIKE ?)`,
-    );
-    const like = `%${q}%`;
-    params.push(like, like, like, foldedLikePattern(q));
-  }
-  const whereSql = where.join(" AND ");
-  const from = `prints p
-         JOIN print_titles t ON t.print_key = p.print_key
-         LEFT JOIN print_assets a
-                ON a.print_key = p.print_key AND a.lang = t.lang`;
-  const totalRow = db
-    .prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${whereSql}`)
-    .get(...params) as { n: number };
-  const rows = db
-    .prepare(
-      `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,
-              p.grouping, t.lang, t.full_name AS fullName, t.rarity,
-              ${artSql} AS imageUrl
-         FROM ${from}
-        WHERE ${whereSql}
-        ORDER BY LOWER(p.set_code), CAST(p.number AS INTEGER), p.number,
-                 COALESCE(p.grouping, ''), t.lang
-        LIMIT ? OFFSET ?`,
-    )
-    .all(...params, limit, offset) as DbsCgBrowseRow[];
-  return { rows, total: Number(totalRow?.n ?? 0) };
+  return listPrintCatalogueBrowsePage(ensureDbsCgIndex(), opts);
 }
 
 /** Catalogue folder for one print: `001` or `011-spr`. */

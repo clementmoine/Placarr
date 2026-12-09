@@ -444,6 +444,10 @@
 .thumbPlaceholder {
   border: 1px solid var(--border);
 }
+span.thumbUnavailable {
+  background: var(--muted);
+  cursor: initial;
+}
 
 /*
   Aperçu agrandi au survol — rendu en portail (hors colonnes / overflow).

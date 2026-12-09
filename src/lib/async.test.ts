@@ -1,8 +1,9 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { describe, expect, it, vi } from "vitest";
 
 import { AsyncQueue, runWithConcurrency, yieldToEventLoop } from "./async";
 
-describe("AsyncQueue priority", () => {
+describe("AsyncQueue", () => {
   it("runs high-priority tasks before queued normal tasks", async () => {
     const queue = new AsyncQueue(1);
     const order: string[] = [];
@@ -28,6 +29,34 @@ describe("AsyncQueue priority", () => {
 
     await Promise.all([blocking, normal, high]);
     expect(order).toEqual(["block-start", "block-end", "high", "normal"]);
+  });
+
+  it("releases the slot when a task throws before returning a promise", async () => {
+    const queue = new AsyncQueue(1);
+    const first = queue.run(() => {
+      throw new Error("failed synchronously");
+    });
+    const second = queue.run(async () => "second completed");
+
+    await expect(first).rejects.toThrow("failed synchronously");
+    await expect(second).resolves.toBe("second completed");
+  });
+
+  it("preserves the submitting job context when another job releases the slot", async () => {
+    const queue = new AsyncQueue(1);
+    const context = new AsyncLocalStorage<string>();
+    const first = Promise.withResolvers<void>();
+    const blocking = context.run("first job", () =>
+      queue.run(() => first.promise),
+    );
+    const queued = context.run("second job", () =>
+      queue.run(async () => context.getStore()),
+    );
+
+    context.run("first job", () => first.resolve());
+
+    await blocking;
+    await expect(queued).resolves.toBe("second job");
   });
 });
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { publishCollectionItemChange } from "@/core/collect/collectionEvents.server";
 import { METADATA_REFRESH_ORPHAN_GRACE_MS } from "@/core/collect/enrichment";
 import {
   hasActiveBackgroundWorkJobForItem,
@@ -135,7 +136,11 @@ export async function finishItemMetadataRefresh(
     data: { metadataRefreshStartedAt: null },
   });
 
-  if (cleared.count === 0 && !activeSessions.has(itemId)) {
+  if (cleared.count > 0) {
+    await publishCollectionItemChange(itemId);
+    return;
+  }
+  if (!activeSessions.has(itemId)) {
     // Generation mismatch (superseded). Never clear a stamp that still has an
     // open worker job — that would make adopt() fail for mass-refresh queues.
     if (await hasActiveBackgroundWorkJobForItem(itemId)) return;
@@ -143,13 +148,14 @@ export async function finishItemMetadataRefresh(
     const refreshCutoff = new Date(
       Date.now() - METADATA_REFRESH_ORPHAN_GRACE_MS,
     );
-    await prisma.item.updateMany({
+    const stale = await prisma.item.updateMany({
       where: {
         id: itemId,
         metadataRefreshStartedAt: { lt: refreshCutoff },
       },
       data: { metadataRefreshStartedAt: null },
     });
+    if (stale.count > 0) await publishCollectionItemChange(itemId);
   }
 }
 
@@ -195,7 +201,9 @@ async function clearPersistedMetadataRefreshFlag(
     where: { id: itemId, metadataRefreshStartedAt: startedAt },
     data: { metadataRefreshStartedAt: null },
   });
-  return cleared.count > 0;
+  if (cleared.count === 0) return false;
+  await publishCollectionItemChange(itemId);
+  return true;
 }
 
 /**
@@ -325,10 +333,11 @@ export async function cancelAndClearItemMetadataRefresh(
 ): Promise<void> {
   cancelItemMetadataRefresh(itemId);
   await cancelBackgroundWorkJobsForItem(itemId);
-  await prisma.item.updateMany({
+  const cleared = await prisma.item.updateMany({
     where: { id: itemId },
     data: { metadataRefreshStartedAt: null },
   });
+  if (cleared.count > 0) await publishCollectionItemChange(itemId);
 }
 
 export async function cancelAllMetadataRefreshesForItems(

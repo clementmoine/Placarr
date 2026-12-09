@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/browser";
 
+import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import type { ItemPrices } from "@/lib/api/items";
 import type { MetadataResult } from "@/types/metadataProvider";
 
@@ -17,6 +18,10 @@ export type ItemWithMetadata = Omit<
    * provider stampés côté serveur, sourceType/sourceQuery non exposés).
    */
   metadata: MetadataResult | null;
+  coverFaceFit?: CartridgeFaceFit;
+  coverCartridgeKey?: string | null;
+  coverIsDisc?: boolean;
+  automaticCoverUrl?: string | null;
   /** Present when API canonical title differs from the user-entered stored name. */
   storedName?: string;
   /** External reference-catalog URL when a provider declares one for this item. */

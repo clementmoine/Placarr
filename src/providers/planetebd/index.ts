@@ -1,4 +1,5 @@
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -9,11 +10,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import {
@@ -36,21 +33,6 @@ export {
 
 const PROVIDER_KEY = "planetebd";
 const SAMPLE_QUERY = "Astérix en Lusitanie";
-
-function buildAttachments(
-  album: PlanetebdAlbum,
-): MetadataAttachment[] | undefined {
-  if (!album.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: album.imageUrl,
-      title: album.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
 
 export function mapPlanetebdMetadata(
   album: PlanetebdAlbum | null,
@@ -95,50 +77,18 @@ export function mapPlanetebdMetadata(
     });
   }
 
-  if (album.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: album.publisher,
-      source: PROVIDER_KEY,
-      confidence: 0.6,
-      priority: 24,
-    });
-  }
-
-  if (album.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: album.seriesName,
-      url: album.seriesUrl,
-      source: PROVIDER_KEY,
-      confidence: 0.62,
-      priority: 30,
-    });
-  }
-
-  if (album.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(album.barcode),
-      value: album.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 38,
-    });
-  }
-
-  if (album.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: album.releaseDate,
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 22,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["publisher", album.publisher, { confidence: 0.6, priority: 24 }],
+      [
+        "series",
+        album.seriesName,
+        { confidence: 0.62, priority: 30, url: album.seriesUrl },
+      ],
+      ["barcode", album.barcode, { confidence: 0.58, priority: 38 }],
+      ["releaseDate", album.releaseDate, { confidence: 0.58, priority: 22 }],
+    ]),
+  );
 
   const metadata: MetadataResult = {
     title: album.title,
@@ -151,7 +101,11 @@ export function mapPlanetebdMetadata(
     imageUrl: album.imageUrl,
     barcode: album.barcode,
     regionalTitles: [{ region: "fr", text: album.title }],
-    attachments: buildAttachments(album),
+    attachments: catalogCoverAttachments(album.imageUrl, {
+      title: album.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+    }),
     facts,
     externalIds: { planetebd: album.id },
   };

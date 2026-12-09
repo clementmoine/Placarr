@@ -85,6 +85,20 @@ describe("replaceSqliteLiveFile", () => {
     expect(row.id).toBe(2);
   });
 
+  it("keeps the live database and its journal when the build is missing", () => {
+    const dir = tempDir();
+    const livePath = path.join(dir, "catalog.sqlite");
+    writeFileSync(livePath, "live");
+    writeFileSync(`${livePath}-wal`, "journal");
+
+    expect(() =>
+      replaceSqliteLiveFile(livePath, path.join(dir, "missing")),
+    ).toThrow();
+
+    expect(readFileSync(livePath, "utf8")).toBe("live");
+    expect(readFileSync(`${livePath}-wal`, "utf8")).toBe("journal");
+  });
+
   it("works when live path did not exist yet", () => {
     const dir = tempDir();
     const livePath = path.join(dir, "catalog.sqlite");

@@ -46,6 +46,23 @@ describe("decideCatalogLink", () => {
     });
   });
 
+  it("proposes the matching Japanese title across widths while retaining voicing", () => {
+    const decision = decideCatalogLink({
+      itemName: "ｶﾞﾝﾀﾞﾑ ０２",
+      sealedByBarcode: null,
+      titleCandidates: [
+        print("wrong-voice", "カンダム 02"),
+        print("wrong-number", "ガンダム 03"),
+        print("correct", "ガンダム 02"),
+      ],
+    });
+    expect(decision).toMatchObject({
+      action: "propose",
+      method: "title",
+      targets: [expect.objectContaining({ key: "correct" })],
+    });
+  });
+
   it("waits for the owning pack Sync when the barcode belongs elsewhere", () => {
     const decision = decideCatalogLink({
       itemName: "Display",

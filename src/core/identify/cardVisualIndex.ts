@@ -25,6 +25,10 @@ import path from "node:path";
 import { dHashFromBuffer } from "@/core/enrich/media/imageAssets";
 import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
+import {
+  canReuseVisualEntry,
+  faceFingerprint,
+} from "@/core/identify/visualIndexReuse";
 import { packDataDir } from "@/lib/packPaths";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
@@ -90,19 +94,6 @@ export function isFaceLang(name: string): boolean {
 export { dHashFromBuffer };
 
 /**
- * Cheap identity of a face file on disk — same shape as the HTTP ETag the
- * assets route derives (`size-mtime` hex). Null when the file is missing.
- */
-export function faceFingerprint(absPath: string): string | null {
-  try {
-    const stat = statSync(absPath);
-    return `${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}`;
-  } catch {
-    return null;
-  }
-}
-
-/**
  * Reuse key for a face row. Three parts when `artRel` is set (recto and
  * verso of the same print are different files); two parts = "this print in
  * this locale" (layout-merge exclude / legacy prior lookup).
@@ -119,25 +110,6 @@ export function visualEntryKey(
 export function isFrontArtRel(artRel: string): boolean {
   const base = artRel.split("/").pop() ?? artRel;
   return /^art(\.|$)/i.test(base);
-}
-
-/**
- * Prior entry still describes this face — same file, same bytes (fingerprint)
- * and already carrying the v2 multi-signal fields.
- */
-export function canReuseVisualEntry(
-  prior: CardVisualIndexEntry | undefined,
-  artRel: string,
-  fp: string | null,
-): prior is CardVisualIndexEntry {
-  return Boolean(
-    prior &&
-    prior.artRel === artRel &&
-    fp &&
-    prior.fp === fp &&
-    prior.aHash &&
-    prior.color,
-  );
 }
 
 /** Same faces, same signals — order-sensitive, ignores `builtAt`. */

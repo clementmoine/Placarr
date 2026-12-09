@@ -65,4 +65,24 @@ describe("AtariAge resolver", () => {
     expect(await fetchFromAtariAge(["River Raid"], null)).toBeNull();
     expect(searchAtariAge).not.toHaveBeenCalled();
   });
+
+  it("retrouve les scans d'un sigle indexé avec des points", async () => {
+    const variant = rows[0];
+    vi.mocked(searchAtariAge)
+      .mockResolvedValueOnce([
+        { ...variant, title: "HERO", hasCartScan: false },
+      ])
+      .mockResolvedValueOnce([
+        { ...variant, title: "H.E.R.O.", hasCartScan: true },
+      ]);
+
+    const result = await fetchFromAtariAge(["Hero"], "atari2600");
+
+    expect(searchAtariAge).toHaveBeenNthCalledWith(2, "2600", "H.E.R.O.");
+    expect(result?.title).toBe("H.E.R.O.");
+    expect(result?.attachments?.map((attachment) => attachment.role)).toEqual([
+      "cart",
+      "cart-end",
+    ]);
+  });
 });

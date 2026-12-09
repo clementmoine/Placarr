@@ -1,4 +1,5 @@
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -9,11 +10,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import {
@@ -45,21 +42,6 @@ function formatBabelioRating(value: number, count?: number): string {
   return count && count > 0
     ? `${formatted}/5 (${count.toLocaleString("fr-FR")} notes)`
     : `${formatted}/5`;
-}
-
-function buildBabelioAttachments(
-  book: BabelioBook,
-): MetadataAttachment[] | undefined {
-  if (!book.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: book.imageUrl,
-      title: book.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
 }
 
 /** @internal exported for unit tests */
@@ -121,61 +103,23 @@ export function mapBabelioMetadata(
     });
   }
 
-  if (book.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: book.publisher,
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 24,
-    });
-  }
-
-  if (book.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: book.seriesName,
-      url: book.seriesUrl,
-      source: PROVIDER_KEY,
-      confidence: 0.62,
-      priority: 30,
-    });
-  }
-
-  if (book.seriesPosition != null) {
-    facts.push({
-      kind: "tag",
-      label: "Tome",
-      value: String(book.seriesPosition),
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 28,
-    });
-  }
-
-  if (book.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(book.barcode),
-      value: book.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.5,
-      priority: 36,
-    });
-  }
-
-  if (book.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: book.releaseDate,
-      source: PROVIDER_KEY,
-      confidence: 0.58,
-      priority: 23,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["publisher", book.publisher, { confidence: 0.58, priority: 24 }],
+      [
+        "series",
+        book.seriesName,
+        { confidence: 0.62, priority: 30, url: book.seriesUrl },
+      ],
+      [
+        "volume",
+        book.seriesPosition != null ? String(book.seriesPosition) : undefined,
+        { confidence: 0.58, priority: 28 },
+      ],
+      ["barcode", book.barcode, { confidence: 0.5, priority: 36 }],
+      ["releaseDate", book.releaseDate, { confidence: 0.58, priority: 23 }],
+    ]),
+  );
 
   if (book.readingAge) {
     facts.push({
@@ -200,7 +144,11 @@ export function mapBabelioMetadata(
     imageUrl: book.imageUrl,
     // Community ISBN is evidence only — do not promote to result.barcode.
     regionalTitles: [{ region: "fr", text: book.title }],
-    attachments: buildBabelioAttachments(book),
+    attachments: catalogCoverAttachments(book.imageUrl, {
+      title: book.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+    }),
     facts,
     externalIds: { babelio: book.id },
   };

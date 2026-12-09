@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  nextTcgdexDisplayUrl,
   synthesizeTcgdexImageBase,
   tcgdexDisplayCandidates,
   tcgdexImageCandidates,
@@ -54,18 +53,15 @@ describe("tcgdexImageCandidates", () => {
 });
 
 describe("tcgdexDisplayCandidates", () => {
-  it("expands a failed low.webp into png then high", () => {
+  it("tries the other formats at the preferred quality before high", () => {
     const chain = tcgdexDisplayCandidates(
       "https://assets.tcgdex.net/fr/base/base3/1/low.webp",
     );
     expect(chain[0]).toBe("https://assets.tcgdex.net/fr/base/base3/1/low.webp");
     expect(chain[1]).toBe("https://assets.tcgdex.net/fr/base/base3/1/low.png");
-    expect(
-      nextTcgdexDisplayUrl(
-        "https://assets.tcgdex.net/fr/base/base3/1/low.webp",
-        chain,
-      ),
-    ).toBe("https://assets.tcgdex.net/fr/base/base3/1/low.png");
+    expect(chain[3]).toBe(
+      "https://assets.tcgdex.net/fr/base/base3/1/high.webp",
+    );
   });
 
   it("leaves local assets alone", () => {

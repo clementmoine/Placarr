@@ -1,5 +1,6 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -12,11 +13,7 @@ import {
 } from "@/lib/dev/mappingRawKeys";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -67,21 +64,6 @@ function formatEuroPrice(cents: number): string {
   return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
-function buildBdovoreAttachments(
-  album: BdovoreAlbum,
-): MetadataAttachment[] | undefined {
-  if (!album.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: album.imageUrl,
-      title: album.title,
-      role: "fr",
-      source: "bdovore",
-    },
-  ];
-}
-
 function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
   if (!album?.title) return null;
 
@@ -97,16 +79,11 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
     },
   ];
 
-  if (album.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: album.publisher,
-      source: "bdovore",
-      confidence: 0.62,
-      priority: 24,
-    });
-  }
+  facts.push(
+    ...bookFacts("bdovore", [
+      ["publisher", album.publisher, { confidence: 0.62, priority: 24 }],
+    ]),
+  );
 
   if (album.collection) {
     facts.push({
@@ -119,27 +96,12 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
     });
   }
 
-  if (album.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(album.barcode),
-      value: album.barcode,
-      source: "bdovore",
-      confidence: 0.66,
-      priority: 40,
-    });
-  }
-
-  if (album.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: album.releaseDate,
-      source: "bdovore",
-      confidence: 0.64,
-      priority: 23,
-    });
-  }
+  facts.push(
+    ...bookFacts("bdovore", [
+      ["barcode", album.barcode, { confidence: 0.66, priority: 40 }],
+      ["releaseDate", album.releaseDate, { confidence: 0.64, priority: 23 }],
+    ]),
+  );
 
   if (album.ratingValue) {
     facts.push({
@@ -155,16 +117,11 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
     });
   }
 
-  if (album.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: album.seriesName,
-      source: "bdovore",
-      confidence: 0.62,
-      priority: 30,
-    });
-  }
+  facts.push(
+    ...bookFacts("bdovore", [
+      ["series", album.seriesName, { confidence: 0.62, priority: 30 }],
+    ]),
+  );
 
   if (album.editionName) {
     facts.push({
@@ -177,16 +134,11 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
     });
   }
 
-  if (album.issueNumber) {
-    facts.push({
-      kind: "tag",
-      label: "Tome",
-      value: album.issueNumber,
-      source: "bdovore",
-      confidence: 0.6,
-      priority: 28,
-    });
-  }
+  facts.push(
+    ...bookFacts("bdovore", [
+      ["volume", album.issueNumber, { confidence: 0.6, priority: 28 }],
+    ]),
+  );
 
   if (album.genre) {
     facts.push({
@@ -234,7 +186,11 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
     imageUrl: album.imageUrl,
     barcode: album.barcode,
     regionalTitles: [{ region: "fr", text: album.title }],
-    attachments: buildBdovoreAttachments(album),
+    attachments: catalogCoverAttachments(album.imageUrl, {
+      title: album.title,
+      role: "fr",
+      source: "bdovore",
+    }),
     facts,
     externalIds: { bdovore: album.id },
   };

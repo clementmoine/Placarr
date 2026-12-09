@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Loader2, Search } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { AwaitedReceiptDialog } from "@/components/modals/AwaitedReceiptDialog";
 import { BaseModal } from "@/components/modals/BaseModal";
@@ -40,8 +41,8 @@ import { ownedPrintKeyAliases } from "@/core/identify/printKey";
 import { saveItem } from "@/lib/api/items";
 import { inferPrintPickerDefaults } from "@/lib/collect/inferPrintPickerDefaults";
 import {
-  getCachedPrintCatalogues,
-  loadPrintCatalogues,
+  printCatalogueQueryOptions,
+  type PrintCatalogueRow,
 } from "@/lib/client/printCataloguesCache";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { localizeFinishLabel } from "@/lib/text/finishLabel";
@@ -165,6 +166,7 @@ const ALL_SETS = "__all__";
  * n'avait plus rien à filtrer.
  */
 const SEARCH_RESULT_LIMIT = 48;
+const EMPTY_CATALOGUES: readonly PrintCatalogueRow[] = [];
 
 function rowArtUrl(
   candidate: PrintCandidateView,
@@ -297,6 +299,7 @@ export function PrintPickerModal({
   receivableItems = [],
 }: PrintPickerModalProps) {
   const { t } = useLocale();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<PrintCandidateView[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -312,24 +315,6 @@ export function PrintPickerModal({
   const [language, setLanguage] = useState<string>(ALL_LANGUAGES);
   const [catalogue, setCatalogue] = useState<string>(ALL_CATALOGUES);
   const [setId, setSetId] = useState<string | null>(null);
-  const [catalogues, setCatalogues] = useState<
-    readonly {
-      id: string;
-      label: string;
-      aliases?: { label: string; language?: string }[];
-      defaultLanguage?: string | null;
-      sets?: {
-        id: string;
-        label: string;
-        group?: string;
-        languages?: string[];
-      }[];
-      languages?: string[];
-    }[]
-  >(() => getCachedPrintCatalogues(shelfType) ?? []);
-  const [isCataloguesLoading, setIsCataloguesLoading] = useState(
-    () => !getCachedPrintCatalogues(shelfType)?.length,
-  );
   /**
    * Ce qui est coché, **avec les données de chaque ligne**.
    *
@@ -470,7 +455,6 @@ export function PrintPickerModal({
     setConfirmCloseOpen(false);
     setAwaitedPrompt(null);
     setIsReceiving(false);
-    setIsCataloguesLoading(false);
     setShelfDefaultsApplied(false);
     onClose();
   }, [onClose]);
@@ -502,37 +486,29 @@ export function PrintPickerModal({
     return true;
   }, [progress, needsCloseConfirm, awaitedPrompt, confirmCloseOpen]);
 
-  /*
-    Catalogues are prefetched from the shelf page into a shared client cache.
-    On open we hydrate from cache (no skeleton) and only fetch when cold or
-    when language changes the announced set tree (Naruto JP vs EU).
-
-    The cache is a synchronous Map read, so hydration happens while rendering
-    (when the open / type / language key changes); the effect below only
-    fetches. Shelf defaults land once per opening, on the first rows seen.
-  */
   const catalogueLangKey = language === ALL_LANGUAGES ? null : language;
-  const catalogueKey = isOpen ? `${shelfType}|${catalogueLangKey ?? ""}` : null;
-  const [hydratedCatalogueKey, setHydratedCatalogueKey] = useState<
-    string | null
-  >(null);
-  if (hydratedCatalogueKey !== catalogueKey) {
-    setHydratedCatalogueKey(catalogueKey);
-    if (catalogueKey) {
-      const cached =
-        getCachedPrintCatalogues(shelfType, catalogueLangKey) ??
-        getCachedPrintCatalogues(shelfType, null);
-      if (cached?.length) {
-        setCatalogues(cached);
-        setIsCataloguesLoading(false);
-      } else {
-        setIsCataloguesLoading(true);
-      }
-    } else {
-      setShelfDefaultsApplied(false);
-    }
-  }
-  if (isOpen && !shelfDefaultsApplied && catalogues.length) {
+  const baseCatalogueQuery = useQuery({
+    ...printCatalogueQueryOptions(shelfType),
+    enabled: isOpen && catalogueLangKey === null,
+    subscribed: isOpen,
+  });
+  const scopedCatalogueQuery = useQuery({
+    ...printCatalogueQueryOptions(shelfType, catalogueLangKey),
+    enabled: isOpen && catalogueLangKey !== null,
+    subscribed: isOpen && catalogueLangKey !== null,
+  });
+  const catalogueQuery =
+    catalogueLangKey === null ? baseCatalogueQuery : scopedCatalogueQuery;
+  // Keep the unscoped tree available while a language-specific tree loads.
+  const catalogues = catalogueQuery.data?.length
+    ? catalogueQuery.data
+    : (baseCatalogueQuery.data ?? EMPTY_CATALOGUES);
+  const isCataloguesLoading =
+    isOpen && !catalogues.length && catalogueQuery.isFetching;
+
+  if (!isOpen && shelfDefaultsApplied) {
+    setShelfDefaultsApplied(false);
+  } else if (isOpen && !shelfDefaultsApplied && catalogues.length) {
     setShelfDefaultsApplied(true);
     const defaults = inferPrintPickerDefaults(
       shelfName,
@@ -543,25 +519,6 @@ export function PrintPickerModal({
     if (defaults.language) setLanguage(defaults.language);
     if (defaults.setId) setSetId(defaults.setId);
   }
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const langKey = language === ALL_LANGUAGES ? null : language;
-    // Exact tree already cached: hydrated above, nothing to fetch.
-    if (getCachedPrintCatalogues(shelfType, langKey)?.length) return;
-    const controller = new AbortController();
-    void loadPrintCatalogues(shelfType, langKey, controller.signal)
-      .then((rows) => {
-        if (rows.length) setCatalogues(rows);
-      })
-      .catch(() => {
-        // Filters stay minimal (or on the unscoped tree); search still works.
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsCataloguesLoading(false);
-      });
-    return () => controller.abort();
-  }, [isOpen, shelfType, language]);
 
   // Leaving list mode restarts the guided step; inside it, `activeListIndex`
   // already clamps to the lines there are.
@@ -725,12 +682,18 @@ export function PrintPickerModal({
         const data = (await response.json()) as {
           candidates?: PrintCandidateView[];
           hasMore?: boolean;
-          catalogues?: { id: string; label: string; languages?: string[] }[];
+          catalogues?: PrintCatalogueRow[];
         };
+        if (controller.signal.aborted) return;
         setCandidates(data.candidates ?? []);
         candidatesRef.current = data.candidates ?? [];
         setHasMore(Boolean(data.hasMore));
-        if (data.catalogues?.length) setCatalogues(data.catalogues);
+        if (data.catalogues?.length) {
+          queryClient.setQueryData(
+            printCatalogueQueryOptions(shelfType, catalogueLangKey).queryKey,
+            data.catalogues,
+          );
+        }
         setHasSearched(true);
       } catch (caught) {
         if ((caught as Error)?.name === "AbortError") return;
@@ -753,6 +716,8 @@ export function PrintPickerModal({
     catalogueBrowse,
     searchIdle,
     language,
+    catalogueLangKey,
+    queryClient,
     t,
   ]);
 

@@ -9,6 +9,7 @@ import type {
 
 import {
   getCoverImage,
+  isHonoredUserCoverPin,
   getGalleryImages,
   getHeroImage,
   filterMetadataForShelfPlatform,
@@ -26,9 +27,16 @@ import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms"
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { Locale } from "@/types/i18n";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import { isLooseShellShelfPresentation } from "@/core/enrich/media/opticalDisc";
+import {
+  isLooseDiscShelfPresentation,
+  isLooseShellShelfPresentation,
+} from "@/core/enrich/media/opticalDisc";
+import { normalizeApostrophes } from "@/lib/text/fold";
 import {
   cartridgeFaceFit,
+  cartridgeRenderKey,
+  resolveDisplayedShellFace,
+  resolveDiscFace,
   type CartridgeFaceFit,
 } from "@/core/enrich/media/resolveBoxFaces";
 
@@ -57,6 +65,9 @@ export type PresentedItem<T extends PresentableItemInput> = T & {
    * ou la photo d'une cartouche entière (`photo`) — la tuile la cadre ainsi.
    */
   coverFaceFit?: CartridgeFaceFit;
+  coverCartridgeKey?: string | null;
+  coverIsDisc?: boolean;
+  automaticCoverUrl?: string | null;
   /** User-entered name from storage when it differs from the canonical display title. */
   storedName?: string;
   /** External reference-catalog URL when a provider declares one for this item. */
@@ -140,6 +151,7 @@ const itemListCoverAttachmentInclude = {
     sourceUrl: true,
     artKind: true,
     watermarked: true,
+    perceptualHash: true,
     sharedWith: true,
   },
   where: {
@@ -162,7 +174,8 @@ export const itemListMetadataInclude = {
     duration: true,
     pageCount: true,
     tracksCount: true,
-    // facts/description stay on item detail — grid covers + prices do not need them.
+    // Cover ranking uses platform and edition signals from the same facts as detail.
+    facts: true,
     attachments: itemListCoverAttachmentInclude,
     // Marketplace covers are persisted as Attachment rows at price-offer write
     // time — list grids must not load priceOffers.rawValue JSON.
@@ -336,35 +349,49 @@ function itemImageUrlAfterMetadataFilter(
  * `metadata.title` / aliases for search — enrichment never rewrites `item.name`.
  */
 export function getDisplayTitle(item: PresentableItemInput): string {
-  const stored = item.name?.trim();
-  if (stored) return stored;
-  return item.metadata?.title?.trim() || "";
+  return normalizeApostrophes(
+    item.name?.trim() || item.metadata?.title?.trim() || "",
+  );
 }
 
 export type PresentOptions = {
   uiLocale?: Locale | null;
 };
 
-/** Cadrage de l'affiche d'une copie loose sur cartouche, sinon `undefined`. */
-function looseCartridgeCoverFit(
+/** Le rendu du support suit l’affiche choisie. Une jaquette de secours reste à plat. */
+function looseGameCoverPresentation(
   item: PresentableItemInput,
   imageUrl: string | null,
-): CartridgeFaceFit | undefined {
+): Pick<
+  PresentedItem<PresentableItemInput>,
+  "coverFaceFit" | "coverCartridgeKey" | "coverIsDisc"
+> {
+  if (!imageUrl || item.condition !== "loose" || item.shelf?.type !== "games")
+    return {};
   const platformKey =
     item.metadata?.platformKey ??
-    detectVideoGamePlatformKey(item.shelf?.name ?? "") ??
+    detectVideoGamePlatformKey(item.shelf.name) ??
     null;
+  const attachments = item.metadata?.attachments ?? [];
+  const options = { preferredPlatformKey: platformKey, preferredUrl: imageUrl };
   if (
-    !imageUrl ||
-    !isLooseShellShelfPresentation(
-      item.condition,
-      item.shelf?.type,
-      platformKey,
-    )
+    isLooseShellShelfPresentation(item.condition, item.shelf.type, platformKey)
   ) {
-    return undefined;
+    if (!resolveDisplayedShellFace(attachments, imageUrl, platformKey))
+      return {};
+    return {
+      coverFaceFit: cartridgeFaceFit(attachments, imageUrl),
+      coverCartridgeKey: cartridgeRenderKey(platformKey, attachments, imageUrl),
+    };
   }
-  return cartridgeFaceFit(item.metadata?.attachments ?? [], imageUrl);
+  if (
+    isLooseDiscShelfPresentation(item.condition, item.shelf.type, platformKey)
+  ) {
+    const face = resolveDiscFace(attachments, options);
+    if (face && urlsReferToSameLocalizedImage(face, imageUrl))
+      return { coverIsDisc: true };
+  }
+  return {};
 }
 
 /** Apply canonical title + cover to any item payload returned by the API. */
@@ -389,13 +416,22 @@ export function presentItem<T extends PresentableItemInput>(
       )
     : null;
   const imageUrl = getCoverImage(input, options?.uiLocale);
-  const coverFaceFit = looseCartridgeCoverFit(item, imageUrl);
+  const coverPresentation = looseGameCoverPresentation(item, imageUrl);
+  const gameCover =
+    item.shelf?.type === "games"
+      ? {
+          automaticCoverUrl: isHonoredUserCoverPin(input)
+            ? getCoverImage({ ...input, coverMode: "auto" }, options?.uiLocale)
+            : imageUrl,
+        }
+      : {};
   return {
     ...item,
     ...(displayName !== storedName ? { storedName } : {}),
     name: displayName,
     imageUrl,
-    ...(coverFaceFit ? { coverFaceFit } : {}),
+    ...gameCover,
+    ...coverPresentation,
     ...(referenceCatalogLink ? { referenceCatalogLink } : {}),
   };
 }

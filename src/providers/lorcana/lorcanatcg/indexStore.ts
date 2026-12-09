@@ -7,7 +7,7 @@ import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrint
  *
  * Server/worker only — do not import from client bundles.
  */
-import { existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
@@ -16,7 +16,7 @@ import {
   isAnsweredQuery,
   type SqlBindValue,
 } from "@/providers/shared/cardCatalogue/sets";
-import { replaceSqliteLiveFile } from "@/providers/shared/sqliteLiveReplace";
+import { rebuildPrintCatalogueSqlite } from "@/providers/shared/cardCatalogue/rebuildPrintCatalogueSqlite";
 import {
   ensureSqliteFold,
   foldedLikePattern,
@@ -280,31 +280,6 @@ export function writeLorcanaTcgIndex(input: WriteLorcanaTcgIndexInput): {
 } {
   const dbPath = input.dbPath ?? lorcanaTcgDbPath();
   resetLorcanaTcgDbCache();
-  mkdirSync(path.dirname(dbPath), { recursive: true });
-
-  if (input.prints.length === 0 && existsSync(dbPath)) {
-    let priorCount = 0;
-    try {
-      const prior = new DatabaseSync(dbPath, { readOnly: true });
-      try {
-        priorCount = (
-          prior.prepare(`SELECT COUNT(*) AS n FROM prints`).get() as {
-            n: number;
-          }
-        ).n;
-      } finally {
-        prior.close();
-      }
-    } catch {
-      priorCount = 0;
-    }
-    if (priorCount > 0) {
-      throw new Error(
-        `Refusing to replace Lorcana catalogue (${priorCount} prints) with an empty write — ${dbPath}`,
-      );
-    }
-  }
-
   // Garde anti-fuite EN→FR : un titre `lang=X` ne peut pas porter un CDN
   // Ravensburger `/images/Y/` (Y≠X). Les autres hosts passent.
   // Les assets (fichiers locaux / art-only siblings) ne sont pas filtrés ici :
@@ -329,19 +304,13 @@ export function writeLorcanaTcgIndex(input: WriteLorcanaTcgIndexInput): {
   });
   const assets = input.assets;
 
-  const tmpPath = `${dbPath}.tmp-${process.pid}-${Date.now()}`;
-  if (existsSync(tmpPath)) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  const db = new DatabaseSync(tmpPath);
-  createSchema(db);
-
-  const insertPrint = db.prepare(`
+  const result = rebuildPrintCatalogueSqlite({
+    dbPath,
+    label: "Lorcana",
+    printCount: input.prints.length,
+    createSchema,
+    write(db) {
+      const insertPrint = db.prepare(`
     INSERT INTO prints (
       print_key, set_code, number, variant, promo_grouping, provider_id,
       cost, artists_json, foil_types_json, varnish_type, cardmarket_url,
@@ -367,7 +336,7 @@ export function writeLorcanaTcgIndex(input: WriteLorcanaTcgIndexInput): {
       inkwell = excluded.inkwell,
       set_card_count = excluded.set_card_count
   `);
-  const insertTitle = db.prepare(`
+      const insertTitle = db.prepare(`
     INSERT INTO print_titles (
       print_key, lang, full_name, name, version, set_name, rarity, card_type,
       color, story, flavor_text, subtypes_json, search_name,
@@ -394,7 +363,7 @@ export function writeLorcanaTcgIndex(input: WriteLorcanaTcgIndexInput): {
       varnish_mask_url = excluded.varnish_mask_url,
       second_varnish_mask_url = excluded.second_varnish_mask_url
   `);
-  const insertAsset = db.prepare(`
+      const insertAsset = db.prepare(`
     INSERT INTO print_assets (
       print_key, lang, art, thumb, foil_mask, varnish_mask, second_varnish_mask
     ) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -406,90 +375,74 @@ export function writeLorcanaTcgIndex(input: WriteLorcanaTcgIndexInput): {
       second_varnish_mask = COALESCE(excluded.second_varnish_mask, second_varnish_mask)
   `);
 
-  db.exec("BEGIN");
-  for (const row of input.prints) {
-    insertPrint.run(
-      row.printKey,
-      row.setCode ?? null,
-      row.number ?? null,
-      row.variant ?? null,
-      normalizeLorcanaPromoGrouping(row.setCode, row.promoGrouping),
-      row.providerId ?? null,
-      row.cost ?? null,
-      jsonOrNull(row.artists),
-      jsonOrNull(row.foilTypes),
-      row.varnishType ?? null,
-      row.cardmarketUrl ?? null,
-      jsonOrNull(row.foilEffectColors),
-      row.lore ?? null,
-      row.strength ?? null,
-      row.willpower ?? null,
-      row.inkwell == null ? null : row.inkwell ? 1 : 0,
-      row.setCardCount ?? null,
-    );
-  }
-  for (const row of titles) {
-    insertTitle.run(
-      row.printKey,
-      row.lang,
-      row.fullName,
-      row.name ?? null,
-      row.version ?? null,
-      row.setName ?? null,
-      row.rarity ?? null,
-      row.cardType ?? null,
-      row.color ?? null,
-      row.story ?? null,
-      row.flavorText ?? null,
-      jsonOrNull(row.subtypes),
-      row.searchName ?? null,
-      row.imageUrl ?? null,
-      row.thumbnailUrl ?? null,
-      row.fullFoilUrl ?? null,
-      row.foilMaskUrl ?? null,
-      row.varnishMaskUrl ?? null,
-      row.secondVarnishMaskUrl ?? null,
-    );
-  }
-  for (const row of assets) {
-    insertAsset.run(
-      row.printKey,
-      row.lang,
-      row.art ?? null,
-      row.thumb ?? null,
-      row.foilMask ?? null,
-      row.varnishMask ?? null,
-      row.secondVarnishMask ?? null,
-    );
-  }
-  db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', ?)").run(
-    LORCANA_TCG_SCHEMA_VERSION,
-  );
-  db.prepare("INSERT INTO meta (key, value) VALUES ('languages', ?)").run(
-    JSON.stringify(input.languages),
-  );
-  db.prepare("INSERT INTO meta (key, value) VALUES ('generated_at', ?)").run(
-    new Date().toISOString(),
-  );
-  db.exec("COMMIT");
-  db.close();
-
-  /*
-    WAL discipline: never rename a fresh file over a live DB while `-wal`/`-shm`
-    still point at the old inode (→ malformed → productsSqlite salvage wipes prints).
-  */
-  try {
-    replaceSqliteLiveFile(dbPath, tmpPath);
-  } catch (error) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      /* ignore */
-    }
-    throw error;
-  }
+      for (const row of input.prints) {
+        insertPrint.run(
+          row.printKey,
+          row.setCode ?? null,
+          row.number ?? null,
+          row.variant ?? null,
+          normalizeLorcanaPromoGrouping(row.setCode, row.promoGrouping),
+          row.providerId ?? null,
+          row.cost ?? null,
+          jsonOrNull(row.artists),
+          jsonOrNull(row.foilTypes),
+          row.varnishType ?? null,
+          row.cardmarketUrl ?? null,
+          jsonOrNull(row.foilEffectColors),
+          row.lore ?? null,
+          row.strength ?? null,
+          row.willpower ?? null,
+          row.inkwell == null ? null : row.inkwell ? 1 : 0,
+          row.setCardCount ?? null,
+        );
+      }
+      for (const row of titles) {
+        insertTitle.run(
+          row.printKey,
+          row.lang,
+          row.fullName,
+          row.name ?? null,
+          row.version ?? null,
+          row.setName ?? null,
+          row.rarity ?? null,
+          row.cardType ?? null,
+          row.color ?? null,
+          row.story ?? null,
+          row.flavorText ?? null,
+          jsonOrNull(row.subtypes),
+          row.searchName ?? null,
+          row.imageUrl ?? null,
+          row.thumbnailUrl ?? null,
+          row.fullFoilUrl ?? null,
+          row.foilMaskUrl ?? null,
+          row.varnishMaskUrl ?? null,
+          row.secondVarnishMaskUrl ?? null,
+        );
+      }
+      for (const row of assets) {
+        insertAsset.run(
+          row.printKey,
+          row.lang,
+          row.art ?? null,
+          row.thumb ?? null,
+          row.foilMask ?? null,
+          row.varnishMask ?? null,
+          row.secondVarnishMask ?? null,
+        );
+      }
+      db.prepare(
+        "INSERT INTO meta (key, value) VALUES ('schema_version', ?)",
+      ).run(LORCANA_TCG_SCHEMA_VERSION);
+      db.prepare("INSERT INTO meta (key, value) VALUES ('languages', ?)").run(
+        JSON.stringify(input.languages),
+      );
+      db.prepare(
+        "INSERT INTO meta (key, value) VALUES ('generated_at', ?)",
+      ).run(new Date().toISOString());
+    },
+  });
   resetLorcanaTcgDbCache();
-  return { dbPath, printCount: input.prints.length };
+  return result;
 }
 
 /** Client-facing cards-index.json — filenames + locale titles for catalogue browse. */

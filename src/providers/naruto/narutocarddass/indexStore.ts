@@ -911,23 +911,20 @@ function copyCatalogSideTablesFromPrevious(
   }
 }
 
-export function exportNarutoCardsIndexJson(
-  prints: NarutoPrintRow[],
-  assets: NarutoAssetRow[],
-  outPath: string,
-  titles?: NarutoTitleRow[],
-  pack: string = NARUTO_PACK_ID,
+type NarutoIndexAsset = Omit<NarutoAssetRow, "printed"> & {
+  printed?: boolean | number | null;
+};
+
+function buildNarutoCardsIndex<
+  Print extends Pick<NarutoPrintRow, "printKey" | "number" | "setCode">,
+>(
+  pack: string,
+  prints: readonly Print[],
+  titles: readonly NarutoTitleRow[],
+  assets: readonly NarutoIndexAsset[],
+  setOf: (print: Print) => string,
+  titleName: (title: NarutoTitleRow) => string | undefined,
 ): CardsIndexV1 {
-  const siblingFilled = fillNarutoTitlesFromSiblingLocales({
-    prints,
-    titles: titles ?? [],
-    assets,
-  });
-  const folded = foldNarutoCatalogueRecords({
-    prints: siblingFilled.prints,
-    titles: siblingFilled.titles,
-    assets,
-  });
   const index: CardsIndexV1 = {
     version: 1,
     pack,
@@ -936,13 +933,13 @@ export function exportNarutoCardsIndexJson(
   };
 
   const titlesByPrint = new Map<string, NarutoTitleRow[]>();
-  for (const t of folded.titles) {
+  for (const t of titles) {
     const list = titlesByPrint.get(t.printKey) ?? [];
     list.push(t);
     titlesByPrint.set(t.printKey, list);
   }
 
-  for (const p of folded.prints) {
+  for (const p of prints) {
     const jaOnly =
       isJpOnlyNarutoArtwork(p.number) || isNarutoJapaneseVolumeSet(p.setCode);
     const printTitles = (titlesByPrint.get(p.printKey) ?? []).filter(
@@ -956,7 +953,7 @@ export function exportNarutoCardsIndexJson(
       printTitles.find((t) => t.lang.toLowerCase() === "en") ??
       printTitles[0];
     const entry: CardsIndexEntry = {
-      set: p.family || p.setCode,
+      set: setOf(p),
       card: p.number,
       langs: {},
     };
@@ -976,7 +973,8 @@ export function exportNarutoCardsIndexJson(
     for (const t of printTitles) {
       const code = t.lang.toLowerCase();
       const slot = entry.langs[code] ?? {};
-      if (t.fullName && !t.nameLocaleFrom?.trim()) slot.name = t.fullName;
+      const name = titleName(t);
+      if (name) slot.name = name;
       if (t.nameSource?.trim()) slot.nameSource = t.nameSource.trim();
       if (code === "ja" && japaneseSet) slot.set = japaneseSet;
       if (isNarutoLangPrinted(p.setCode, code) === false) slot.printed = false;
@@ -985,9 +983,9 @@ export function exportNarutoCardsIndexJson(
     index.cards[p.printKey] = entry;
   }
   const setCodeByPrintKey = new Map(
-    folded.prints.map((p) => [p.printKey, p.setCode] as const),
+    prints.map((p) => [p.printKey, p.setCode] as const),
   );
-  for (const a of folded.assets) {
+  for (const a of assets) {
     const entry = index.cards[a.printKey];
     if (!entry) continue;
     if (
@@ -1006,9 +1004,13 @@ export function exportNarutoCardsIndexJson(
     }
     if (a.thumb) lang.thumb = a.thumb;
     if (a.back) lang.back = a.back;
-    if (a.printed === false) lang.printed = false;
+    if (a.printed === false || a.printed === 0) lang.printed = false;
     entry.langs[a.lang] = lang;
   }
+  return index;
+}
+
+function applyNarutoEditorialLandscape(index: CardsIndexV1): void {
   /*
     Le flag paysage éditorial survit au rebuild : le probe pixel ne mesure que
     la face choisie et ne peut pas voir un scan portrait couché (PR-060). Les
@@ -1025,6 +1027,34 @@ export function exportNarutoCardsIndexJson(
       slot.artH ??= row.artH;
     }
   }
+}
+
+export function exportNarutoCardsIndexJson(
+  prints: NarutoPrintRow[],
+  assets: NarutoAssetRow[],
+  outPath: string,
+  titles?: NarutoTitleRow[],
+  pack: string = NARUTO_PACK_ID,
+): CardsIndexV1 {
+  const siblingFilled = fillNarutoTitlesFromSiblingLocales({
+    prints,
+    titles: titles ?? [],
+    assets,
+  });
+  const folded = foldNarutoCatalogueRecords({
+    prints: siblingFilled.prints,
+    titles: siblingFilled.titles,
+    assets,
+  });
+  const index = buildNarutoCardsIndex(
+    pack,
+    folded.prints,
+    folded.titles,
+    folded.assets,
+    (print) => print.family || print.setCode,
+    (title) => (title.nameLocaleFrom?.trim() ? undefined : title.fullName),
+  );
+  applyNarutoEditorialLandscape(index);
 
   mkdirSync(path.dirname(outPath), { recursive: true });
   writeFileSync(outPath, `${JSON.stringify(index)}\n`);
@@ -1226,78 +1256,17 @@ export function loadNarutoCardsIndexFromSqlite(
       printed: number | null;
     }>;
 
-    const titlesByPrint = new Map<string, typeof titles>();
-    for (const t of titles) {
-      const list = titlesByPrint.get(t.printKey) ?? [];
-      list.push(t);
-      titlesByPrint.set(t.printKey, list);
-    }
-
-    const index: CardsIndexV1 = {
-      version: 1,
-      pack: packId,
-      generatedAt: new Date().toISOString(),
-      cards: {},
-    };
-
-    const setCodeByPrintKey = new Map(
-      prints.map((p) => [p.printKey, p.setCode] as const),
+    const index = buildNarutoCardsIndex(
+      packId,
+      prints,
+      titles,
+      assets,
+      (print) => catalogueSetOf(print.number, print.cardType, print.setCode),
+      (title) => title.fullName?.trim(),
     );
-    for (const p of prints) {
-      const jaOnly =
-        isJpOnlyNarutoArtwork(p.number) || isNarutoJapaneseVolumeSet(p.setCode);
-      const printTitles = (titlesByPrint.get(p.printKey) ?? []).filter(
-        (t) => !jaOnly || t.lang.toLowerCase() === "ja",
-      );
-      const preferred =
-        (jaOnly
-          ? printTitles.find((t) => t.lang.toLowerCase() === "ja")
-          : null) ??
-        printTitles.find((t) => t.lang.toLowerCase() === "fr") ??
-        printTitles.find((t) => t.lang.toLowerCase() === "en") ??
-        printTitles[0];
-      const entry: CardsIndexEntry = {
-        set: catalogueSetOf(p.number, p.cardType, p.setCode),
-        card: p.number,
-        langs: {},
-      };
-      if (preferred?.fullName) entry.name = preferred.fullName;
-      if (preferred?.rarity) entry.rarity = preferred.rarity;
-      const japaneseSet = japaneseVolumeForPrintNumber(p.number)?.setCode;
-      for (const t of printTitles) {
-        const code = t.lang.toLowerCase();
-        const slot = entry.langs[code] ?? {};
-        if (t.fullName?.trim()) slot.name = t.fullName.trim();
-        if (code === "ja" && japaneseSet) slot.set = japaneseSet;
-        if (isNarutoLangPrinted(p.setCode, code) === false)
-          slot.printed = false;
-        entry.langs[code] = slot;
-      }
-      index.cards[p.printKey] = entry;
-    }
-
-    for (const a of assets) {
-      const entry = index.cards[a.printKey];
-      if (!entry) continue;
-      if (
-        (isJpOnlyNarutoArtwork(entry.card) ||
-          isNarutoJapaneseVolumeSet(setCodeByPrintKey.get(a.printKey))) &&
-        a.lang.toLowerCase() !== "ja"
-      ) {
-        continue;
-      }
-      const lang = entry.langs[a.lang] ?? {};
-      if (a.art) {
-        lang.art = a.art;
-        const source = narutoFaceSourceOf(a.art);
-        if (source) lang.coverProvenance = narutoFaceCoverProvenance(source);
-        else delete lang.coverProvenance;
-      }
-      if (a.thumb) lang.thumb = a.thumb;
-      if (a.back) lang.back = a.back;
-      if (a.printed === 0) lang.printed = false;
-      entry.langs[a.lang] = lang;
-    }
+    const setCodeByPrintKey = new Map(
+      prints.map((print) => [print.printKey, print.setCode]),
+    );
 
     /*
       When print_assets lagged behind disk (promo faces without appearances),
@@ -1328,16 +1297,7 @@ export function loadNarutoCardsIndexFromSqlite(
       }
     }
 
-    for (const row of narutoEditorialLandscapePrints()) {
-      const entry = index.cards[row.printKey];
-      if (!entry) continue;
-      entry.landscapePrint = true;
-      const slot = row.lang ? entry.langs[row.lang] : undefined;
-      if (slot && row.artW && row.artH) {
-        slot.artW ??= row.artW;
-        slot.artH ??= row.artH;
-      }
-    }
+    applyNarutoEditorialLandscape(index);
 
     /*
       Stale sqlite may lack deck-only set-scoped keys (`s2-ni0008`). Expand so

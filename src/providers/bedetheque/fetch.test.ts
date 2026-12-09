@@ -51,6 +51,32 @@ describe("bedetheque fetch", () => {
     vi.restoreAllMocks();
   });
 
+  it("reads album identifiers and special issues with reordered attributes", () => {
+    const album = parseBedethequeAlbumPage(
+      `
+        <input value='95406' id='IdAlbum' type='hidden'>
+        <input value='/media/Couvertures/noel.jpg' id='Couverture' type='hidden'>
+        <input value='9782010000009' id='EAN' type='hidden'>
+        <input value='Mickey &amp; Co.' id='TitreOriginal' type='hidden'>
+        <h2>Connexion</h2>
+        <h1 class='album'><a title='Mickey &amp; Co.' href='/serie-42-BD-Mickey-Co.html'>Mickey</a></h1>
+        <h2 class='bdt-ah-sub album-title'><span class='issue bdt-numa'>HS-Noel</span>. Noël Tome 3</h2>
+      `,
+      "https://www.bedetheque.com/album.html",
+    );
+
+    expect(album).toMatchObject({
+      id: "95406",
+      title: "Mickey & Co. - Noël Tome 3",
+      seriesName: "Mickey & Co.",
+      issueNumber: "hs-noel",
+      imageUrl: "https://www.bedetheque.com/media/Couvertures/noel.jpg",
+      barcode: "9782010000009",
+      alternateTitles: ["Mickey & Co."],
+    });
+    expect(album?.seriesPosition).toBeUndefined();
+  });
+
   it("parse une fiche album à partir des metas et champs structurels", () => {
     const album = parseBedethequeAlbumPage(
       albumHtml(),

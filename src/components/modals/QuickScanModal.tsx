@@ -1010,48 +1010,6 @@ export function QuickScanModal({
                   {renderSuggestionSkeletons(1)}
                 </div>
               )}
-
-              {/* Inline Manual Add Form for Quick Adding Custom items */}
-              <div className="flex flex-col gap-2.5 pt-4 border-t border-border/40 mt-3">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider select-none">
-                  {t("scanner.addItem") || "Ajouter un objet personnalisé"}
-                </span>
-                <div className="relative flex items-center">
-                  <Input
-                    type="text"
-                    placeholder={t("scanner.customName") || "Nom de l'objet..."}
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                    className="w-full bg-zinc-50 dark:bg-zinc-950/20 pr-24 text-xs h-10 border-border/60 focus-visible:ring-1 focus-visible:ring-primary rounded-xl"
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && canAddCustomItem) {
-                        submitCustomItem(customName);
-                      }
-                    }}
-                  />
-                  <Button
-                    onClick={() => submitCustomItem(customName)}
-                    disabled={!canAddCustomItem}
-                    size="sm"
-                    className="absolute right-1 h-8 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/95 cursor-pointer flex items-center"
-                  >
-                    <Plus className="size-3.5 mr-1" />
-                    {t("common.add") || "Ajouter"}
-                  </Button>
-                </div>
-                {activeBarcode.trim() && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => submitCustomItem("")}
-                    disabled={!canAddBarcodeOnly}
-                    className="h-9 rounded-xl text-xs font-semibold border-border/60 cursor-pointer"
-                  >
-                    <Plus className="size-3.5 mr-1.5" />
-                    {t("scanner.addBarcodeOnly")}
-                  </Button>
-                )}
-              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-3">
@@ -1155,33 +1113,40 @@ export function QuickScanModal({
                   {t("scanner.noMatches")}
                 </p>
               )}
-
-              {/* Custom Item Form */}
-              <div className="flex flex-col gap-2.5 pt-4 border-t border-border/40 mt-1">
+            </div>
+          )}
+          {activeBarcode &&
+            (!shouldShowSuggestionsSkeleton || hasExistingItems) && (
+              <form
+                className={cn(
+                  "flex flex-col gap-2.5 border-t border-border/40 pt-4",
+                  results.length > 0 ? "mt-2.5" : "mt-1",
+                )}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submitCustomItem(customName);
+                }}
+              >
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider select-none">
                   {t("scanner.addItem")}
                 </span>
                 <div className="relative flex items-center">
                   <Input
                     type="text"
+                    aria-label={t("scanner.customName")}
                     placeholder={t("scanner.customName")}
                     value={customName}
                     onChange={(e) => setCustomName(e.target.value)}
                     className="w-full bg-zinc-50 dark:bg-zinc-950/20 pr-24 text-xs h-10 border-border/60 focus-visible:ring-1 focus-visible:ring-primary rounded-xl"
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && canAddCustomItem) {
-                        submitCustomItem(customName);
-                      }
-                    }}
                   />
                   <Button
-                    onClick={() => submitCustomItem(customName)}
+                    type="submit"
                     disabled={!canAddCustomItem}
                     size="sm"
                     className="absolute right-1 h-8 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/95 cursor-pointer flex items-center"
                   >
                     <Plus className="size-3.5 mr-1" />
-                    {t("common.add") || "Ajouter"}
+                    {t("common.add")}
                   </Button>
                 </div>
                 {activeBarcode.trim() && (
@@ -1196,9 +1161,8 @@ export function QuickScanModal({
                     {t("scanner.addBarcodeOnly")}
                   </Button>
                 )}
-              </div>
-            </div>
-          )}
+              </form>
+            )}
         </div>
       </div>
     </BaseModal>

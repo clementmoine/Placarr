@@ -22,29 +22,32 @@
  */
 import { cosineToDistance } from "@/core/identify/embedMath";
 import {
-  computePackCentroid,
   shortlistPacksByCentroid,
   topKMilliDistances,
-  type EmbeddingMatrix,
 } from "@/core/identify/cardEmbeddingSearch";
 import {
-  expandEmbeddingEntries,
+  expandEmbeddingEntry,
   type CardEmbeddingIndexEntry,
-  type CardEmbeddingIndexEntryWire,
 } from "@/core/identify/cardEmbeddingEntry";
 import {
   parseCollectorNumberHint,
   printKeyMatchesCollectorHint,
   type CollectorNumberHint,
 } from "@/core/identify/collectorNumberHint";
-import { decodeFloat16MatrixChunked, float16View } from "@/lib/shared/float16";
-import { assetsPackFileUrl, CARD_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
+import { decodeFloat16MatrixChunked } from "@/lib/shared/float16";
+import { CARD_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 import {
   clientEmbedDim,
   clientEmbedModelId,
 } from "@/lib/client/scan/cardEmbed.client";
 
-import { createIdbStore } from "@/lib/client/idbStore";
+import { parseEmbeddingShardMeta } from "@/core/identify/embeddingShardMeta";
+import {
+  createClientEmbeddingShardLoader,
+  type ClientEmbeddingShard,
+  materializeClientEmbeddingShard,
+} from "./embeddingShardLoader.client";
+
 export type ClientEmbeddingMeta = {
   version: 1;
   packId: string;
@@ -56,54 +59,7 @@ export type ClientEmbeddingMeta = {
   centroid?: number[];
 };
 
-function parseClientMeta(raw: unknown): ClientEmbeddingMeta | null {
-  if (!raw || typeof raw !== "object") return null;
-  const m = raw as Partial<ClientEmbeddingMeta> & {
-    entries?: (CardEmbeddingIndexEntry | CardEmbeddingIndexEntryWire)[];
-  };
-  if (!m.entries?.length || !m.dim) return null;
-  const entries = expandEmbeddingEntries(m.entries);
-  if (entries.length !== m.entries.length) return null;
-  return {
-    version: 1,
-    packId: typeof m.packId === "string" ? m.packId : "",
-    model: typeof m.model === "string" ? m.model : "",
-    dim: m.dim,
-    builtAt: typeof m.builtAt === "string" ? m.builtAt : "",
-    entries,
-    ...(Array.isArray(m.centroid) ? { centroid: m.centroid } : {}),
-  };
-}
-
-export type ClientLoadedPack = {
-  meta: ClientEmbeddingMeta;
-  /** What matching reads: hot f32 once promoted, else the resident f16 view. */
-  matrix: EmbeddingMatrix;
-  centroid: Float32Array;
-};
-
-const IDB_NAME = "placarr-embed-shards";
-const IDB_STORE = "packs";
-const IDB_VERSION = 1;
-const shardStore = createIdbStore<IdbRecord>({
-  dbName: IDB_NAME,
-  storeName: IDB_STORE,
-  version: IDB_VERSION,
-  keyPath: "packId",
-});
-const idbGet = (packId: string) => shardStore.get(packId);
-const idbPut = (rec: IdbRecord) => shardStore.put(rec);
-
-type IdbRecord = {
-  packId: string;
-  model: string;
-  dim: number;
-  builtAt: string;
-  metaJson: string;
-  matrixF16: ArrayBuffer;
-  /** ETag of the meta JSON when fetched — validator for revalidation. */
-  etag?: string;
-};
+export type ClientLoadedPack = ClientEmbeddingShard<ClientEmbeddingMeta>;
 
 /**
  * Hot f32 copies kept beside the f16 residents. On a desktop-class device
@@ -332,265 +288,34 @@ export function promotePacksHot(packIds: readonly string[]): void {
   void pumpPromotions();
 }
 
-/**
- * Resident pack from a raw f16 shard: a zero-copy half view where the
- * browser has `Float16Array`, otherwise a one-off f32 decode.
- */
-async function materialize(
-  meta: ClientEmbeddingMeta,
-  f16: ArrayBuffer,
-): Promise<{ pack: ClientLoadedPack; half: Float16Array | null }> {
-  const rows = meta.entries.length;
-  const half = float16View(f16, rows * meta.dim);
-  const matrix: EmbeddingMatrix =
-    half ?? (await decodeFloat16MatrixChunked(f16, rows * meta.dim));
-  const centroid =
-    meta.centroid && meta.centroid.length === meta.dim
-      ? Float32Array.from(meta.centroid)
-      : computePackCentroid(matrix, rows, meta.dim);
-  return { pack: { meta, matrix, centroid }, half };
-}
+export { shardRevalidationDecision } from "./embeddingShardLoader.client";
 
-function admitMaterialized(m: {
-  pack: ClientLoadedPack;
-  half: Float16Array | null;
-}): ClientLoadedPack {
-  admit(m.pack, m.half);
-  return m.pack;
-}
+const shards = createClientEmbeddingShardLoader<ClientEmbeddingMeta>({
+  dbName: "placarr-embed-shards",
+  files: CARD_EMBED_SHARD_FILES,
+  parseMeta: (raw, packId) =>
+    parseEmbeddingShardMeta(
+      raw,
+      {
+        packId,
+        model: clientEmbedModelId(),
+        dim: clientEmbedDim(),
+      },
+      expandEmbeddingEntry,
+    ),
+  getResident: getResidentPack,
+  admit,
+  // Phones warm until the resident budget fills. A query can still prioritize a pack.
+  mayPrefetch: () =>
+    !isMemoryConstrainedDevice(deviceMemoryGiB()) ||
+    residentBytesUsed() < residentBudget,
+});
 
-function metaUrlFor(packId: string): string {
-  return assetsPackFileUrl(packId, CARD_EMBED_SHARD_FILES.meta);
-}
-
-/** Parse + store a freshly fetched meta/bin pair. Null when unusable. */
-async function installShard(
-  packId: string,
-  metaRes: Response,
-  fetchBin: () => Promise<Response>,
-): Promise<Materialized | null> {
-  const meta = parseClientMeta(await metaRes.json());
-  if (!meta) return null;
-  const expectedModel = clientEmbedModelId();
-  // Shards built with another model/dim are unusable → skip pack (honest).
-  if (meta.model && meta.model !== expectedModel) {
-    console.warn(
-      `[embed-index.client] model mismatch pack=${packId} index=${meta.model} client=${expectedModel}`,
-    );
-    return null;
-  }
-  const binRes = await fetchBin();
-  if (!binRes.ok) return null;
-  const buf = await binRes.arrayBuffer();
-  const etag = metaRes.headers.get("etag") ?? undefined;
-  await idbPut({
-    packId,
-    model: meta.model,
-    dim: meta.dim,
-    builtAt: meta.builtAt,
-    // Store expanded meta so older clients / IDB hits stay consistent.
-    metaJson: JSON.stringify(meta),
-    // IndexedDB structured-clones the buffer itself — no extra copy here.
-    matrixF16: buf,
-    ...(etag ? { etag } : {}),
-  });
-  return materialize(meta, buf);
-}
-
-type Materialized = Awaited<ReturnType<typeof materialize>>;
-
-/** Background shard traffic must not starve the camera's own requests. */
-const LOW_PRIORITY = { priority: "low" } as RequestInit;
-
-async function fetchPackShard(packId: string): Promise<Materialized | null> {
-  const binUrl = assetsPackFileUrl(packId, CARD_EMBED_SHARD_FILES.f16);
-  try {
-    const metaRes = await fetch(metaUrlFor(packId), {
-      cache: "no-cache",
-      ...LOW_PRIORITY,
-    });
-    if (!metaRes.ok) return null;
-    return await installShard(packId, metaRes, () =>
-      fetch(binUrl, { cache: "no-cache", ...LOW_PRIORITY }),
-    );
-  } catch (err) {
-    console.warn("[embed-index.client] fetch failed", packId, err);
-    return null;
-  }
-}
-
-/** Packs already revalidated against the server this session. */
-const revalidated = new Set<string>();
-
-/**
- * Pure decision behind {@link revalidatePackShard}: 304 (or an unchanged
- * `builtAt` when no validator was stored) keeps the IDB copy; a 2xx with a
- * different `builtAt` refreshes; anything else leaves the shard alone.
- */
-export function shardRevalidationDecision(input: {
-  status: number;
-  storedEtag?: string;
-  storedBuiltAt: string;
-  serverBuiltAt?: string;
-}): "keep" | "refresh" {
-  if (input.status === 304) return "keep";
-  if (input.status < 200 || input.status >= 300) return "keep";
-  if (input.storedEtag) return "refresh";
-  return input.serverBuiltAt && input.serverBuiltAt !== input.storedBuiltAt
-    ? "refresh"
-    : "keep";
-}
-
-/**
- * Conditional GET on the meta: 304 → shard is current; 200 → Sync published
- * a new index, download + swap. Soft-fail (offline keeps the IDB copy).
- */
-async function revalidatePackShard(
-  packId: string,
-  rec: Pick<IdbRecord, "etag" | "builtAt">,
-): Promise<void> {
-  if (revalidated.has(packId)) return;
-  revalidated.add(packId);
-  try {
-    const headers: Record<string, string> = rec.etag
-      ? { "If-None-Match": rec.etag }
-      : {};
-    const metaRes = await fetch(metaUrlFor(packId), {
-      cache: "no-store",
-      headers,
-    });
-    let serverBuiltAt: string | undefined;
-    if (metaRes.ok && !rec.etag) {
-      // Legacy record without validator: peek builtAt before paying for
-      // the matrix.
-      const head = (await metaRes.clone().json()) as Pick<
-        ClientEmbeddingMeta,
-        "builtAt"
-      >;
-      serverBuiltAt = head?.builtAt;
-    }
-    const decision = shardRevalidationDecision({
-      status: metaRes.status,
-      storedEtag: rec.etag,
-      storedBuiltAt: rec.builtAt,
-      serverBuiltAt,
-    });
-    if (decision === "keep") return;
-    const packed = await installShard(packId, metaRes, () =>
-      fetch(assetsPackFileUrl(packId, CARD_EMBED_SHARD_FILES.f16), {
-        cache: "no-store",
-      }),
-    );
-    if (packed && memory.has(packId)) admitMaterialized(packed);
-  } catch {
-    // offline / transient — keep what we have
-  }
-}
-
-async function loadFromIdb(
-  packId: string,
-): Promise<{ m: Materialized; rec: IdbRecord } | null> {
-  try {
-    const rec = await idbGet(packId);
-    if (!rec) return null;
-    if (rec.model !== clientEmbedModelId()) return null;
-    const meta = parseClientMeta(JSON.parse(rec.metaJson));
-    if (!meta) return null;
-    return { m: await materialize(meta, rec.matrixF16), rec };
-  } catch {
-    return null;
-  }
-}
-
-const inflight = new Map<string, Promise<ClientLoadedPack | null>>();
-
-/**
- * Make one pack resident (memory → IDB → network). Deduplicated per pack;
- * never throws. IDB hits revalidate in the background.
- */
-export function ensurePackResident(
-  packId: string,
-): Promise<ClientLoadedPack | null> {
-  const hit = getResidentPack(packId);
-  if (hit) return Promise.resolve(hit);
-  const pending = inflight.get(packId);
-  if (pending) return pending;
-  const job = (async () => {
-    try {
-      const fromIdb = await loadFromIdb(packId);
-      if (fromIdb) {
-        const pack = admitMaterialized(fromIdb.m);
-        void revalidatePackShard(packId, fromIdb.rec);
-        return pack;
-      }
-      const fetched = await fetchPackShard(packId);
-      if (!fetched) return null;
-      revalidated.add(packId);
-      return admitMaterialized(fetched);
-    } catch {
-      return null;
-    } finally {
-      inflight.delete(packId);
-    }
-  })();
-  inflight.set(packId, job);
-  return job;
-}
-
+export const ensurePackResident = shards.ensure;
 /** @deprecated alias kept for callers that still think in "load". */
 export const loadClientEmbeddingPack = ensurePackResident;
-
-/** Pending background order; head is next. */
-const queue: string[] = [];
-let pumping = false;
-
-async function pump(): Promise<void> {
-  if (pumping) return;
-  pumping = true;
-  try {
-    while (queue.length) {
-      // Phones: stop background warm once RAM is full — shortlist
-      // `prioritizePack` still pulls what a query needs from IDB/network.
-      if (
-        isMemoryConstrainedDevice(deviceMemoryGiB()) &&
-        residentBytesUsed() >= residentBudget
-      ) {
-        queue.length = 0;
-        break;
-      }
-      const next = queue.shift()!;
-      if (getResidentPack(next)) continue;
-      await ensurePackResident(next);
-    }
-  } finally {
-    pumping = false;
-  }
-}
-
-/**
- * Queue packs for background residency in the given order (manifest order
- * = cheapest first). One at a time: a phone on 4G must still get the small
- * packs quickly instead of 29 parallel downloads all finishing late.
- */
-export function prefetchClientEmbeddingPacks(
-  packIds: readonly string[],
-): Promise<void> {
-  for (const id of packIds) {
-    if (!queue.includes(id) && !getResidentPack(id)) queue.push(id);
-  }
-  return pump();
-}
-
-/**
- * A query's shortlist wants this pack now: move it to the head of the queue
- * and start it immediately (the sequential pump keeps going behind it).
- */
-export function prioritizePack(packId: string): void {
-  const at = queue.indexOf(packId);
-  if (at >= 0) queue.splice(at, 1);
-  if (getResidentPack(packId) || inflight.has(packId)) return;
-  void ensurePackResident(packId);
-}
+export const prefetchClientEmbeddingPacks = shards.prefetch;
+export const prioritizePack = shards.prioritize;
 
 export type ClientEmbedHit = {
   printKey: string;
@@ -745,11 +470,9 @@ function dedupePrintKey(hits: ClientEmbedHit[]): ClientEmbedHit[] {
 /** Clear memory cache (tests). */
 export function resetClientEmbeddingMemory(): void {
   memory.clear();
-  revalidated.clear();
-  inflight.clear();
+  shards.reset();
   promoteWanted = [];
   promoteProtect = new Set();
-  queue.length = 0;
   hotBudget = deviceHotBudget();
   residentBudget = deviceResidentBudget();
 }
@@ -774,5 +497,7 @@ export async function admitShardForTests(
   meta: ClientEmbeddingMeta,
   f16: ArrayBuffer,
 ): Promise<ClientLoadedPack> {
-  return admitMaterialized(await materialize(meta, f16));
+  const { pack, half } = await materializeClientEmbeddingShard(meta, f16);
+  admit(pack, half);
+  return pack;
 }

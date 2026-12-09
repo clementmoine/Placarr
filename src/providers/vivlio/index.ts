@@ -1,5 +1,6 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -10,11 +11,7 @@ import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
 import { throwIfAborted } from "@/lib/http/abort";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -49,21 +46,6 @@ function formatEuroPrice(cents: number): string {
   return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
-function buildAttachments(
-  product: VivlioProduct,
-): MetadataAttachment[] | undefined {
-  if (!product.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: product.imageUrl,
-      title: product.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 export function mapVivlioMetadata(
   product: VivlioProduct | null,
 ): MetadataResult | null {
@@ -81,27 +63,12 @@ export function mapVivlioMetadata(
     },
   ];
 
-  if (product.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: product.publisher,
-      source: PROVIDER_KEY,
-      confidence: 0.6,
-      priority: 24,
-    });
-  }
-
-  if (product.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(product.barcode),
-      value: product.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.62,
-      priority: 40,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["publisher", product.publisher, { confidence: 0.6, priority: 24 }],
+      ["barcode", product.barcode, { confidence: 0.62, priority: 40 }],
+    ]),
+  );
 
   if (product.bookFormat) {
     facts.push({
@@ -114,17 +81,15 @@ export function mapVivlioMetadata(
     });
   }
 
-  if (product.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: product.seriesName,
-      url: product.seriesUrl,
-      source: PROVIDER_KEY,
-      confidence: 0.62,
-      priority: 30,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      [
+        "series",
+        product.seriesName,
+        { confidence: 0.62, priority: 30, url: product.seriesUrl },
+      ],
+    ]),
+  );
 
   if (product.collection) {
     facts.push({
@@ -138,16 +103,11 @@ export function mapVivlioMetadata(
     });
   }
 
-  if (product.releaseDate) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: product.releaseDate,
-      source: PROVIDER_KEY,
-      confidence: 0.6,
-      priority: 23,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["releaseDate", product.releaseDate, { confidence: 0.6, priority: 23 }],
+    ]),
+  );
 
   for (const category of product.categories ?? []) {
     facts.push({
@@ -182,7 +142,12 @@ export function mapVivlioMetadata(
     imageUrl: product.imageUrl,
     // Ebook ISBN may differ from print scans — evidence only.
     regionalTitles: [{ region: "fr", text: product.title }],
-    attachments: buildAttachments(product),
+    attachments: catalogCoverAttachments(product.imageUrl, {
+      title: product.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+      sourceUrl: product.productUrl,
+    }),
     facts,
     externalIds: product.barcode ? { vivlio: product.barcode } : undefined,
   };

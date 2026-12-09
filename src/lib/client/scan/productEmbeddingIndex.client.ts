@@ -6,24 +6,24 @@ import {
   computePackCentroid,
   shortlistPacksByCentroid,
   topKMilliDistances,
-  type EmbeddingMatrix,
 } from "@/core/identify/cardEmbeddingSearch";
 import {
-  expandProductEmbeddingEntries,
+  expandProductEmbeddingEntry,
   type ProductEmbeddingIndexEntry,
-  type ProductEmbeddingIndexEntryWire,
 } from "@/core/identify/productEmbeddingEntry";
-import { decodeFloat16MatrixChunked, float16View } from "@/lib/shared/float16";
-import {
-  assetsPackFileUrl,
-  PRODUCT_EMBED_SHARD_FILES,
-} from "@/lib/packAssetUrls";
+
+import { PRODUCT_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 import {
   clientEmbedDim,
   clientEmbedModelId,
 } from "@/lib/client/scan/cardEmbed.client";
 
-import { createIdbStore } from "@/lib/client/idbStore";
+import { parseEmbeddingShardMeta } from "@/core/identify/embeddingShardMeta";
+import {
+  createClientEmbeddingShardLoader,
+  type ClientEmbeddingShard,
+} from "./embeddingShardLoader.client";
+
 export type ClientProductMeta = {
   version: 1;
   packId: string;
@@ -35,11 +35,7 @@ export type ClientProductMeta = {
   centroid?: number[];
 };
 
-export type ClientLoadedProductPack = {
-  meta: ClientProductMeta;
-  matrix: EmbeddingMatrix;
-  centroid: Float32Array;
-};
+export type ClientLoadedProductPack = ClientEmbeddingShard<ClientProductMeta>;
 
 export type ClientProductHit = {
   productKey: string;
@@ -51,65 +47,7 @@ export type ClientProductHit = {
   method: "embed";
 };
 
-const IDB_NAME = "placarr-product-embed-shards";
-const IDB_STORE = "packs";
-const IDB_VERSION = 1;
-const shardStore = createIdbStore<IdbRecord>({
-  dbName: IDB_NAME,
-  storeName: IDB_STORE,
-  version: IDB_VERSION,
-  keyPath: "packId",
-});
-const idbGet = (packId: string) => shardStore.get(packId);
-const idbPut = (rec: IdbRecord) => shardStore.put(rec);
-
-type IdbRecord = {
-  packId: string;
-  model: string;
-  dim: number;
-  builtAt: string;
-  metaJson: string;
-  matrixF16: ArrayBuffer;
-};
-
-function parseMeta(raw: unknown): ClientProductMeta | null {
-  if (!raw || typeof raw !== "object") return null;
-  const m = raw as Partial<ClientProductMeta> & {
-    entries?: (ProductEmbeddingIndexEntry | ProductEmbeddingIndexEntryWire)[];
-  };
-  if (!m.entries?.length || !m.dim) return null;
-  const entries = expandProductEmbeddingEntries(m.entries);
-  if (!entries.length) return null;
-  return {
-    version: 1,
-    packId: typeof m.packId === "string" ? m.packId : "",
-    model: typeof m.model === "string" ? m.model : "",
-    dim: m.dim,
-    builtAt: typeof m.builtAt === "string" ? m.builtAt : "",
-    cropMode: "full",
-    entries,
-    ...(Array.isArray(m.centroid) ? { centroid: m.centroid } : {}),
-  };
-}
-
-async function materialize(
-  meta: ClientProductMeta,
-  buf: ArrayBuffer,
-): Promise<ClientLoadedProductPack> {
-  const half = float16View(buf);
-  const matrix: EmbeddingMatrix = half
-    ? half
-    : await decodeFloat16MatrixChunked(new Uint16Array(buf));
-  const centroid = meta.centroid?.length
-    ? Float32Array.from(meta.centroid)
-    : computePackCentroid(matrix, meta.entries.length, meta.dim);
-  return { meta, matrix, centroid };
-}
-
 const memory = new Map<string, ClientLoadedProductPack>();
-const inflight = new Map<string, Promise<ClientLoadedProductPack | null>>();
-const queue: string[] = [];
-let pumping = false;
 
 export function getResidentProductPack(
   packId: string,
@@ -123,8 +61,7 @@ export function residentProductPackIds(): string[] {
 
 export function resetClientProductEmbeddingMemory(): void {
   memory.clear();
-  inflight.clear();
-  queue.length = 0;
+  shards.reset();
 }
 
 /** Tests: inject a resident product shard. */
@@ -141,102 +78,30 @@ export function admitProductShardForTests(
   return pack;
 }
 
-const LOW_PRIORITY = { priority: "low" } as RequestInit;
+const shards = createClientEmbeddingShardLoader<ClientProductMeta>({
+  dbName: "placarr-product-embed-shards",
+  files: PRODUCT_EMBED_SHARD_FILES,
+  parseMeta: (raw, packId) =>
+    parseEmbeddingShardMeta(
+      raw,
+      {
+        packId,
+        model: clientEmbedModelId(),
+        dim: clientEmbedDim(),
+        cropMode: "full",
+        allowMissingCropMode: true,
+      },
+      expandProductEmbeddingEntry,
+    ),
+  getResident: getResidentProductPack,
+  admit: (pack) => {
+    memory.set(pack.meta.packId, pack);
+  },
+});
 
-async function fetchPack(
-  packId: string,
-): Promise<ClientLoadedProductPack | null> {
-  try {
-    const metaRes = await fetch(
-      assetsPackFileUrl(packId, PRODUCT_EMBED_SHARD_FILES.meta),
-      { cache: "no-cache", ...LOW_PRIORITY },
-    );
-    if (!metaRes.ok) return null;
-    const meta = parseMeta(await metaRes.json());
-    if (!meta) return null;
-    if (meta.model && meta.model !== clientEmbedModelId()) return null;
-    const binRes = await fetch(
-      assetsPackFileUrl(packId, PRODUCT_EMBED_SHARD_FILES.f16),
-      { cache: "no-cache", ...LOW_PRIORITY },
-    );
-    if (!binRes.ok) return null;
-    const buf = await binRes.arrayBuffer();
-    await idbPut({
-      packId,
-      model: meta.model,
-      dim: meta.dim,
-      builtAt: meta.builtAt,
-      metaJson: JSON.stringify(meta),
-      matrixF16: buf,
-    });
-    return materialize(meta, buf);
-  } catch (err) {
-    console.warn("[product-embed.client] fetch failed", packId, err);
-    return null;
-  }
-}
-
-export function ensureProductPackResident(
-  packId: string,
-): Promise<ClientLoadedProductPack | null> {
-  const hit = getResidentProductPack(packId);
-  if (hit) return Promise.resolve(hit);
-  const pending = inflight.get(packId);
-  if (pending) return pending;
-  const job = (async () => {
-    try {
-      const rec = await idbGet(packId).catch(() => null);
-      if (rec && rec.model === clientEmbedModelId()) {
-        const meta = parseMeta(JSON.parse(rec.metaJson));
-        if (meta) {
-          const pack = await materialize(meta, rec.matrixF16);
-          memory.set(packId, pack);
-          return pack;
-        }
-      }
-      const fetched = await fetchPack(packId);
-      if (!fetched) return null;
-      memory.set(packId, fetched);
-      return fetched;
-    } catch {
-      return null;
-    } finally {
-      inflight.delete(packId);
-    }
-  })();
-  inflight.set(packId, job);
-  return job;
-}
-
-async function pump(): Promise<void> {
-  if (pumping) return;
-  pumping = true;
-  try {
-    while (queue.length) {
-      const next = queue.shift()!;
-      if (getResidentProductPack(next)) continue;
-      await ensureProductPackResident(next);
-    }
-  } finally {
-    pumping = false;
-  }
-}
-
-export function prefetchClientProductEmbeddingPacks(
-  packIds: readonly string[],
-): Promise<void> {
-  for (const id of packIds) {
-    if (!queue.includes(id) && !getResidentProductPack(id)) queue.push(id);
-  }
-  return pump();
-}
-
-export function prioritizeProductPack(packId: string): void {
-  const at = queue.indexOf(packId);
-  if (at >= 0) queue.splice(at, 1);
-  if (getResidentProductPack(packId) || inflight.has(packId)) return;
-  void ensureProductPackResident(packId);
-}
+export const ensureProductPackResident = shards.ensure;
+export const prefetchClientProductEmbeddingPacks = shards.prefetch;
+export const prioritizeProductPack = shards.prioritize;
 
 function dedupeProductKey(hits: ClientProductHit[]): ClientProductHit[] {
   const best = new Map<string, ClientProductHit>();
@@ -262,8 +127,9 @@ function hitsFromPack(
   const out: ClientProductHit[] = [];
   for (const h of top) {
     const entry =
-      pack.meta.entries.find((e) => e.row === h.row) ??
-      pack.meta.entries[h.row];
+      pack.meta.entries[h.row]?.row === h.row
+        ? pack.meta.entries[h.row]
+        : pack.meta.entries.find((entry) => entry.row === h.row);
     if (!entry) continue;
     out.push({
       productKey: entry.productKey,

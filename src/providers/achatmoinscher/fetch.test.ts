@@ -94,6 +94,23 @@ describe("fetchFromAchatMoinsCher", () => {
     ]);
   });
 
+  it("vérifie et renvoie la couverture Izneo depuis le CDN HTTPS", async () => {
+    mockedPost.mockResolvedValue({ data: "12345" } as never);
+    mockedGet.mockResolvedValue({
+      status: 200,
+      data: `<h1>Alice 19th 07</h1><div class="imgIco">
+        <img src="http://www.izneo.com/fr/images/album/9782723447447-800or800.jpg" />
+      </div>`,
+    } as never);
+    mockedHead.mockResolvedValue({ status: 200 } as never);
+
+    const coverUrl =
+      "https://image.izneo.com/fr/images/album/9782723447447-800or800.jpg";
+    const products = await fetchFromAchatMoinsCher("9782723447447");
+    expect(products[0]?.coverUrl).toBe(coverUrl);
+    expect(mockedHead.mock.calls.map(([url]) => url)).toContain(coverUrl);
+  });
+
   it("extrait catégorie DVD et marque Disney depuis la fiche film", async () => {
     const dvdHtml = `
       <h1>Tout le monde aime Tic &amp; Tac - Volume 2</h1>

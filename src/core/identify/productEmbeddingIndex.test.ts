@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -11,9 +17,12 @@ import {
 import { CARD_EMBED_DIM, CARD_EMBED_MODEL, l2Normalize } from "./embedMath";
 import {
   buildProductEmbeddingIndex,
+  loadProductEmbeddingIndex,
   matchProductEmbedding,
   materializeProductEmbeddingIndex,
   partitionProductEmbeddingWork,
+  persistProductEmbeddingIndex,
+  productEmbeddingIndexBinPath,
   productEmbeddingIndexMetaPath,
   type ProductEmbeddingIndexMeta,
 } from "./productEmbeddingIndex";
@@ -75,6 +84,38 @@ afterAll(() => {
   if (prevDataDir === undefined) delete process.env.PLACARR_DATA_DIR;
   else process.env.PLACARR_DATA_DIR = prevDataDir;
   rmSync(root, { recursive: true, force: true });
+});
+
+it("uses the half-precision shard when only that format is available", () => {
+  const packId = "demo-product-half-only";
+  const entry = { ...visualEntry("box", "fp"), row: 0 };
+  const vector = unit([1, 0]);
+  expect(() =>
+    persistProductEmbeddingIndex(packId, [entry], [new Float32Array(2)]),
+  ).toThrow("expected 384");
+
+  persistProductEmbeddingIndex(packId, [entry], [vector]);
+  const full = loadProductEmbeddingIndex(packId);
+  expect(full?.matrix).toEqual(vector);
+
+  const f32 = productEmbeddingIndexBinPath(packId);
+  writeFileSync(
+    f32,
+    Buffer.alloc(vector.byteLength + Float32Array.BYTES_PER_ELEMENT),
+  );
+  expect(loadProductEmbeddingIndex(packId)).toBeNull();
+  unlinkSync(f32);
+  expect(loadProductEmbeddingIndex(packId)?.matrix).toEqual(vector);
+
+  const { meta } = full!;
+  writeFileSync(
+    productEmbeddingIndexMetaPath(packId),
+    JSON.stringify({
+      ...meta,
+      entries: [{ ...meta.entries[0], row: 2 }],
+    }),
+  );
+  expect(loadProductEmbeddingIndex(packId)).toBeNull();
 });
 
 describe("partitionProductEmbeddingWork", () => {
@@ -194,6 +235,43 @@ describe("matchProductEmbedding", () => {
 });
 
 describe("buildProductEmbeddingIndex (mocked DINOv2)", () => {
+  it("resumes a full-frame index from the checkpoint written before interruption", async () => {
+    const entries = ["booster", "case", "box-set", "sleeved"].map((slug) =>
+      visualEntry(slug, `fp-${slug}`),
+    );
+    for (const entry of entries) {
+      const art = path.join(root, PACK, entry.artRel);
+      mkdirSync(path.dirname(art), { recursive: true });
+      writeFileSync(art, Buffer.from([0xff, 0xd8]));
+    }
+
+    const interruption = new Error("interrupted after checkpoint");
+    await expect(
+      buildProductEmbeddingIndex({
+        packId: PACK,
+        entries,
+        reuseExisting: false,
+        checkpointEvery: 2,
+        onCheckpoint: () => {
+          throw interruption;
+        },
+      }),
+    ).rejects.toBe(interruption);
+    const saved = loadProductEmbeddingIndex(PACK);
+    expect(saved?.meta.cropMode).toBe("full");
+    expect(saved?.meta.entries).toHaveLength(2);
+
+    vi.mocked(embedFullFrameBuffer).mockClear();
+    const resumed = await buildProductEmbeddingIndex({ packId: PACK, entries });
+    expect(resumed.entries.map((entry) => entry.productKey).sort()).toEqual(
+      entries.map((entry) => entry.productKey).sort(),
+    );
+    expect(embedFullFrameBuffer).toHaveBeenCalledTimes(2);
+    expect(loadProductEmbeddingIndex(PACK)?.meta.entries).toEqual(
+      resumed.entries,
+    );
+  });
+
   it("embeds via full-frame only and writes cropMode full meta", async () => {
     const entries = [visualEntry("box", "fp1")];
     writeProductVisualIndex({

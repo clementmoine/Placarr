@@ -1,4 +1,4 @@
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -232,39 +232,23 @@ function mapBedethequeMetadata(
     },
   ];
 
-  if (album.publisher) {
-    facts.push({
-      kind: "publisher",
-      label: "Éditeur",
-      value: album.publisher,
-      source: "bedetheque",
-      confidence: 0.62,
-      priority: 24,
-    });
-  }
+  facts.push(
+    ...bookFacts("bedetheque", [
+      ["publisher", album.publisher, { confidence: 0.62, priority: 24 }],
+    ]),
+  );
 
   const normalizedBarcode = normalizeProductBarcode(album.barcode);
-  if (normalizedBarcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(normalizedBarcode),
-      value: normalizedBarcode,
-      source: "bedetheque",
-      confidence: 0.66,
-      priority: 40,
-    });
-  }
-
-  if (album.releaseYear) {
-    facts.push({
-      kind: "release-date",
-      label: "Parution",
-      value: String(album.releaseYear),
-      source: "bedetheque",
-      confidence: 0.6,
-      priority: 22,
-    });
-  }
+  facts.push(
+    ...bookFacts("bedetheque", [
+      ["barcode", normalizedBarcode, { confidence: 0.66, priority: 40 }],
+      [
+        "releaseDate",
+        album.releaseYear ? String(album.releaseYear) : undefined,
+        { confidence: 0.6, priority: 22 },
+      ],
+    ]),
+  );
 
   if (album.ratingValue) {
     facts.push({
@@ -280,28 +264,16 @@ function mapBedethequeMetadata(
     });
   }
 
-  if (album.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: album.seriesName,
-      url: album.seriesUrl,
-      source: "bedetheque",
-      confidence: 0.64,
-      priority: 30,
-    });
-  }
-
-  if (album.issueNumber) {
-    facts.push({
-      kind: "tag",
-      label: "Tome",
-      value: album.issueNumber,
-      source: "bedetheque",
-      confidence: 0.62,
-      priority: 28,
-    });
-  }
+  facts.push(
+    ...bookFacts("bedetheque", [
+      [
+        "series",
+        album.seriesName,
+        { confidence: 0.64, priority: 30, url: album.seriesUrl },
+      ],
+      ["volume", album.issueNumber, { confidence: 0.62, priority: 28 }],
+    ]),
+  );
 
   if (album.genre) {
     facts.push({

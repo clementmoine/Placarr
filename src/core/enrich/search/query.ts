@@ -1,3 +1,4 @@
+import { stripLegalMarkSymbols } from "@/lib/text/fold";
 import { IDENTITY_FUNCTION_WORDS } from "@/core/enrich/titles/identityNoise";
 import { normalizeForTokens } from "@/core/enrich/titles/normalize";
 import { stripSellerListingChrome } from "@/core/identify/listingChrome";
@@ -16,13 +17,7 @@ import {
   stripTrailingPublisherChrome,
 } from "@/core/identify/publisherChrome";
 
-/** Registered/trademark/copyright marks — decorative in catalog titles, noisy for search. */
-export function stripLegalMarkSymbols(name: string): string {
-  return name
-    .replace(/[\u00AE\u2122\u00A9\u2120\u2117]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export { stripLegalMarkSymbols } from "@/lib/text/fold";
 
 /*
  * `cleanSearchQuery` ne tient aucune liste de mots à elle : chaque bruit vient

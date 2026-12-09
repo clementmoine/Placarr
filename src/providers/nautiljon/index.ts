@@ -1,4 +1,5 @@
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -15,11 +16,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -46,21 +43,6 @@ const PROVIDER_KEY = "nautiljon";
 const PRICE_SOURCE = "Nautiljon";
 const SAMPLE_QUERY = "Your Name. Vol. 1";
 
-function buildAttachments(
-  volume: NautiljonVolume,
-): MetadataAttachment[] | undefined {
-  if (!volume.imageUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: volume.imageUrl,
-      title: volume.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 /** @internal exported for unit tests */
 export function mapNautiljonMetadata(
   volume: NautiljonVolume | null,
@@ -80,16 +62,11 @@ export function mapNautiljonMetadata(
   ];
 
   const normalizedBarcode = normalizeProductBarcode(volume.barcode);
-  if (normalizedBarcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(normalizedBarcode),
-      value: normalizedBarcode,
-      source: PROVIDER_KEY,
-      confidence: 0.72,
-      priority: 42,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["barcode", normalizedBarcode, { confidence: 0.72, priority: 42 }],
+    ]),
+  );
 
   if (volume.publisherVf) {
     facts.push({
@@ -113,28 +90,20 @@ export function mapNautiljonMetadata(
     });
   }
 
-  if (volume.seriesName) {
-    facts.push({
-      kind: "series",
-      label: "Série",
-      value: volume.seriesName,
-      url: volume.seriesUrl,
-      source: PROVIDER_KEY,
-      confidence: 0.66,
-      priority: 32,
-    });
-  }
-
-  if (volume.volumeNumber != null) {
-    facts.push({
-      kind: "tag",
-      label: "Tome",
-      value: String(volume.volumeNumber),
-      source: PROVIDER_KEY,
-      confidence: 0.64,
-      priority: 30,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      [
+        "series",
+        volume.seriesName,
+        { confidence: 0.66, priority: 32, url: volume.seriesUrl },
+      ],
+      [
+        "volume",
+        volume.volumeNumber != null ? String(volume.volumeNumber) : undefined,
+        { confidence: 0.64, priority: 30 },
+      ],
+    ]),
+  );
 
   if (volume.demographic) {
     facts.push({
@@ -190,7 +159,11 @@ export function mapNautiljonMetadata(
     imageUrl: volume.imageUrl,
     barcode: normalizedBarcode || undefined,
     regionalTitles: [{ region: "fr", text: volume.title }],
-    attachments: buildAttachments(volume),
+    attachments: catalogCoverAttachments(volume.imageUrl, {
+      title: volume.title,
+      role: "fr",
+      source: PROVIDER_KEY,
+    }),
     facts,
     externalIds: { nautiljon: volume.id },
   };

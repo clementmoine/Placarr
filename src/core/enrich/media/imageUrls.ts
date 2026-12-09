@@ -5,6 +5,17 @@
  */
 
 /**
+ * Izneo's legacy album image route is mirrored byte-for-byte on its HTTPS
+ * image CDN. Preserve the format, size suffix, query and fragment.
+ */
+export function normalizeRemoteImageTransportUrl(url: string): string {
+  return url.replace(
+    /^https?:\/\/www\.izneo\.com(?=\/fr\/images\/album\/[^/?#]+\.jpe?g(?:[?#]|$))/i,
+    "https://image.izneo.com",
+  );
+}
+
+/**
  * Variante "originale" (pleine résolution, vrai ratio) d'une URL d'image
  * redimensionnée par PrestaShop/Philibert. Ces plateformes encodent la taille
  * via un segment `{id}-{taille}_default/` qui padde l'image en carré et la

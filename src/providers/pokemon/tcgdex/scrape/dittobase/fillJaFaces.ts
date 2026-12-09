@@ -6,7 +6,7 @@
  * bindings. Probe returns bytes or skip; 403/404 → unmapped/failed honestly.
  */
 import { DatabaseSync } from "node:sqlite";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -18,8 +18,13 @@ import {
   resolvePokemonArtFilename,
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
-import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
+import { tcgdexDbPath } from "../../indexStore";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import {
+  runJapaneseFaceBatch,
+  syncWrittenJapaneseFaces,
+  writeJapaneseFace,
+} from "../japaneseFaceBatch";
 
 const DITTOBASE_ORIGIN = "https://www.dittobase.com";
 const DITTOBASE_CARDS = "https://assets.dittobase.com/tcg/cards/ja";
@@ -167,10 +172,7 @@ export async function fillDittobaseJaFaces(
   if (prints.length === 0) return report;
 
   const downloadImage = opts.downloadImage ?? downloadDittobaseFace;
-  const concurrency = Math.max(1, Math.min(opts.concurrency ?? 6, 12));
   const writtenKeys: string[] = [];
-  let cursor = 0;
-  let done = 0;
 
   async function runOne(
     row: DittobasePrintTarget,
@@ -200,44 +202,17 @@ export async function fillDittobaseJaFaces(
     const buf = await downloadImage(url);
     if (!buf) return "failed";
 
-    mkdirSync(cardDir, { recursive: true });
-    const dest = path.join(
+    writeJapaneseFace(
       cardDir,
       pokemonFaceFilename("dittobase", "art", "webp"),
+      buf,
     );
-    writeFileSync(dest, buf);
-    refreshPokemonFaceDecision(cardDir, "ja");
-    writtenKeys.push(row.printKey);
     return "written";
   }
 
-  async function worker(): Promise<void> {
-    while (true) {
-      const idx = cursor++;
-      if (idx >= prints.length) return;
-      const outcome = await runOne(prints[idx]!);
-      report.tried += 1;
-      if (outcome === "written") report.written += 1;
-      else if (outcome === "skipped") report.skipped += 1;
-      else if (outcome === "unmapped") report.unmapped += 1;
-      else report.failed += 1;
-      done += 1;
-      opts.onProgress?.(done, prints.length);
-    }
-  }
+  await runJapaneseFaceBatch(prints, opts, report, writtenKeys, runOne);
 
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, prints.length) }, () =>
-      worker(),
-    ),
-  );
-
-  if (writtenKeys.length > 0 && !opts.cardsRoot) {
-    report.assetsSynced = syncTcgdexPrintAssetsFromDisk({
-      printKeys: writtenKeys,
-      languages: ["ja"],
-    });
-  }
+  report.assetsSynced = syncWrittenJapaneseFaces(writtenKeys, opts.cardsRoot);
 
   return report;
 }

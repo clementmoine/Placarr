@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
+const db = vi.hoisted(() => ({ findUnique: vi.fn(), updateMany: vi.fn() }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { item: db } }));
 vi.mock("@/core/catalog/catalog", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/core/catalog/catalog")>()),
   getProviderModule: (id: string) => ({
@@ -14,7 +15,10 @@ vi.mock("@/core/catalog/catalog", async (importOriginal) => ({
 import type { BarcodeResolveResult } from "@/core/identify/resolver";
 import type { MetadataObservation } from "@/types/metadataObservation";
 
-import { decideItemBarcode } from "./barcodeFill";
+import {
+  decideItemBarcode,
+  fillItemBarcodeFromCandidates,
+} from "./barcodeFill";
 
 function seenBy(providerId: string, region = "unknown"): MetadataObservation {
   return {
@@ -176,4 +180,40 @@ describe("decideItemBarcode", () => {
     expect(calls).toEqual([{}]);
     expect(decision.barcode).toBe("0045496464585");
   });
+});
+
+it("confirms a newly discovered barcode but cannot write over a superseding job", async () => {
+  const title = "Hôtel Giant DS";
+  const code = "3760137145179";
+  db.findUnique.mockResolvedValue({
+    id: "item",
+    name: title,
+    barcode: null,
+    metadataRefreshGeneration: 7,
+    shelf: { type: "games", name: "Nintendo DS" },
+    metadata: null,
+  });
+  // The generation changes after identification and before the write.
+  db.updateMany.mockResolvedValue({ count: 0 });
+
+  const resolve = vi.fn(async () => resolved(title, "ds"));
+  const value = await fillItemBarcodeFromCandidates("item", resolve, {
+    metadata: {
+      title,
+      facts: [{ kind: "barcode-candidate", label: "EAN", value: code }],
+    },
+    generation: 7,
+    signal: new AbortController().signal,
+  });
+
+  expect(resolve).toHaveBeenCalledWith(code, "games", {});
+  expect(db.updateMany).toHaveBeenCalledWith({
+    where: {
+      id: "item",
+      metadataRefreshGeneration: 7,
+      OR: [{ barcode: null }, { barcode: "" }],
+    },
+    data: { barcode: code },
+  });
+  expect(value).toBeNull();
 });

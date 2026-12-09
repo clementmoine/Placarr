@@ -24,12 +24,15 @@ const PLATFORMS = [
   "gbc",
   "gba",
   "nes",
+  "famicom",
   "snes",
+  "snes-us",
   "n64",
   "megadrive",
   "mastersystem",
   "gamegear",
   "atari2600",
+  "psvita",
 ];
 
 /**
@@ -232,7 +235,7 @@ describe("modèles 3D des cartouches", () => {
   });
 
   it("une plateforme sans modèle garde le repli dessiné", () => {
-    expect(cartridgeModelSpec("psvita")).toBeNull();
+    expect(cartridgeModelSpec("virtualboy")).toBeNull();
     expect(cartridgeModelSpec(null)).toBeNull();
   });
 
@@ -268,5 +271,18 @@ describe("modèles 3D des cartouches", () => {
     const tall = cartridgeEndLabelSize(top, area!, 2);
     expect(tall.height).toBeCloseTo(27 * 0.84);
     expect(tall.width / tall.height).toBeCloseTo(2);
+  });
+
+  it("place les contacts Vita près du bas quand l’étiquette est lisible", async () => {
+    const scene = await loadGeometry("psvita.glb");
+    const contacts = new Box3();
+    scene.traverse((object) => {
+      if (object instanceof Mesh && materialName(object) === "Contacts") {
+        contacts.union(new Box3().setFromObject(object));
+      }
+    });
+    const bounds = new Box3().setFromObject(scene);
+    expect(contacts.isEmpty()).toBe(false);
+    expect(contacts.max.y).toBeLessThan(bounds.getCenter(new Vector3()).y);
   });
 });

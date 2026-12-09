@@ -4,38 +4,14 @@
  * Walks `products/{slug}/{lang}/art.*` (catalogue-ranked). Full-frame
  * signals only — never CARD_ART_BAND. Incremental on face fingerprints.
  */
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import {
   buildProductVisualIndex,
   loadProductVisualIndex,
-  PRODUCT_VISUAL_INDEX_VERSION,
-  productVisualIndexPath,
   type ProductVisualIndexFile,
 } from "@/core/identify/productVisualIndex";
 import { packSealedProductsDir } from "@/lib/packPaths";
-
-function indexLooksFresh(packId: string): ProductVisualIndexFile | null {
-  const existing = loadProductVisualIndex(packId);
-  if (!existing?.entries.length) return null;
-  if (existing.version < PRODUCT_VISUAL_INDEX_VERSION) return null;
-  if (!existing.entries.some((e) => e.aHash && e.color)) return null;
-
-  const indexPath = productVisualIndexPath(packId);
-  const productsRoot = packSealedProductsDir(packId);
-  try {
-    const indexMtime = statSync(indexPath).mtimeMs;
-    if (
-      existsSync(productsRoot) &&
-      statSync(productsRoot).mtimeMs > indexMtime
-    ) {
-      return null;
-    }
-  } catch {
-    return null;
-  }
-  return existing;
-}
 
 export async function runDataPackProductVisualIndex(
   packId: string,
@@ -46,24 +22,23 @@ export async function runDataPackProductVisualIndex(
     onLog?: (line: string) => void;
   },
 ): Promise<ProductVisualIndexFile> {
-  if (!opts?.force && opts?.limit == null) {
-    const fresh = indexLooksFresh(packId);
-    if (fresh) {
-      opts?.onLog?.(
-        `── product visual index — fresh (${fresh.entries.length} face${fresh.entries.length === 1 ? "" : "s"}, skip)`,
-      );
-      return fresh;
-    }
+  const before = loadProductVisualIndex(packId);
+  // A prebuilt index can be installed without the corresponding local assets.
+  if (
+    before?.entries.length &&
+    !opts?.force &&
+    opts?.limit == null &&
+    !existsSync(packSealedProductsDir(packId))
+  ) {
+    return before;
   }
 
   const preferred = opts?.langs?.[0]?.trim().toLowerCase();
-  const prior = opts?.force ? null : undefined;
-  const before = loadProductVisualIndex(packId);
   const file = await buildProductVisualIndex({
     packId,
     lang: preferred || undefined,
     limit: opts?.limit,
-    prior: prior === null ? null : undefined,
+    prior: opts?.force ? null : undefined,
   });
   const written = !before || before.builtAt !== file.builtAt;
   opts?.onLog?.(

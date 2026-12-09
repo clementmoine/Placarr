@@ -10,8 +10,14 @@ import {
 } from "@/core/enrich/media/attachmentPlatformGate";
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
 import { hammingDistance } from "@/core/enrich/media/coverConsensus";
-import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import { platformRetailMedia } from "@/core/identify/platforms/platformList";
+import {
+  isEditDerivativeUrl,
+  urlsReferToSameLocalizedImage,
+} from "@/core/enrich/media/coverUrl";
+import {
+  platformDiscInShell,
+  platformRetailMedia,
+} from "@/core/identify/platforms/platformList";
 import type { LocaleRegion } from "@/core/locale/preference";
 import type { AttachmentType } from "@/generated/prisma/browser";
 
@@ -25,6 +31,7 @@ export type BoxFaceAttachment = {
   role?: string | null;
   title?: string | null;
   source?: string | null;
+  sourceUrl?: string | null;
   /** Persisted at enrichment — survives /uploads localization. */
   platformKey?: string | null;
   /** Trait provider estampillé : jaquettes non-3D = scans à plat. */
@@ -81,7 +88,12 @@ function regionRank(
 function faceKind(
   attachment: BoxFaceAttachment,
 ): "front" | "back" | "spine" | null {
-  if (/^cart\s*-\s*back\b/i.test(attachment.title?.trim() ?? "")) return null;
+  if (
+    /^cart\s*-\s*back\b|^(?:vita card|game card|cartridge)\s*\(back\)$/i.test(
+      attachment.title?.trim() ?? "",
+    )
+  )
+    return null;
   const kind: AttachmentDisplayKind = resolveAttachmentDisplayKind({
     type: attachment.type || "image",
     role: attachment.role,
@@ -170,6 +182,8 @@ export function resolveBoxFaces(
   options?: {
     /** Fallback when no typed cover attachment exists (item.imageUrl). */
     fallbackFrontUrl?: string | null;
+    /** Face déjà choisie pour cet exemplaire. La boîte garde cette image. */
+    displayFrontUrl?: string | null;
     preferredRegion?: LocaleRegion | null;
     /** Shelf / metadata platform — drop foreign PC spines on a PS2 item, etc. */
     preferredPlatformKey?: string | null;
@@ -214,7 +228,14 @@ export function resolveBoxFaces(
   */
   const flat = pick(isKnownFlatFace);
   let flatFront = flat.front;
-  if (!flatFront && fallback && flat.back && flat.spine) {
+  if (options?.displayFrontUrl !== undefined) {
+    const display = options.displayFrontUrl?.trim();
+    const matching = display
+      ? findShownAttachment(attachments, display)
+      : undefined;
+    flatFront =
+      display && (!matching || isKnownFlatFace(matching)) ? display : undefined;
+  } else if (!flatFront && fallback && flat.back && flat.spine) {
     // L'Affiche classée ne sert de face que si elle n'est pas une image de
     // vue inconnue ou 3D de la galerie (une image propre à l'utilisateur, hors
     // galerie, reste son choix).
@@ -236,9 +257,10 @@ export function resolveBoxFaces(
 
   // Pas de boîte complète : faces partielles (objet 3D sans tranche).
   const any = pick(() => true);
+  const front = options?.displayFrontUrl !== undefined ? flatFront : any.front;
   return {
     complete: false,
-    ...(any.front ? { front: any.front } : {}),
+    ...(front ? { front } : {}),
     ...(any.back ? { back: any.back } : {}),
     ...(any.spine ? { spine: any.spine } : {}),
   };
@@ -396,6 +418,27 @@ export function resolveCartridgeFace(
   return pickBestUrl(candidates, options?.preferredRegion, platform) ?? null;
 }
 
+/** Use the displayed cover only when it represents the media in the shell. */
+export function resolveDisplayedShellFace(
+  attachments: readonly BoxFaceAttachment[],
+  displayedUrl: string | null | undefined,
+  platformKey: string | null | undefined,
+): string | null {
+  if (!displayedUrl) return null;
+  const resolveFace = platformDiscInShell(platformKey)
+    ? resolveDiscFace
+    : resolveCartridgeFace;
+  const face = resolveFace(attachments, {
+    preferredPlatformKey: platformKey,
+    preferredUrl: displayedUrl,
+  });
+  return face && urlsReferToSameLocalizedImage(face, displayedUrl)
+    ? displayedUrl
+    : null;
+}
+
+export type CartridgeFaceFingerprint = { url: string; hash: string };
+
 function cartridgeKind(attachment: BoxFaceAttachment): AttachmentDisplayKind {
   return resolveAttachmentDisplayKind({
     ...attachment,
@@ -416,11 +459,31 @@ function findShownAttachment(
   );
 }
 
+/** La coque régionale suit le scan affiché, quelle que soit la langue de l'interface. */
+export function cartridgeRenderKey(
+  platformKey: string | null,
+  attachments: readonly BoxFaceAttachment[],
+  faceUrl: string | null | undefined,
+): string | null {
+  if (!faceUrl || (platformKey !== "nes" && platformKey !== "snes")) {
+    return platformKey;
+  }
+  const face = findShownAttachment(attachments, faceUrl);
+  if (!face) return platformKey;
+  const region = resolveAttachmentDisplayRegion({
+    type: face.type || "image",
+    role: face.role,
+  });
+  if (platformKey === "nes" && region === "jp") return "famicom";
+  if (platformKey === "snes" && region === "us") return "snes-us";
+  return platformKey;
+}
+
 /**
  * Étiquette de tranche (le dessus) d'une cartouche, ou `null`.
  *
  * Une source qui publie la face et la tranche de chaque variante d'étiquette
- * les range sous le même titre : la tranche suit la face affichée quand elle
+ * les range sur la même fiche : la tranche suit la face affichée quand elle
  * vient de cette variante ; sinon celle dont la face ressemble le plus à la
  * face affichée (empreintes perceptuelles) ; sinon la mieux classée par
  * région et plateforme.
@@ -430,7 +493,7 @@ export function resolveCartridgeEnd(
   options?: Parameters<typeof resolveDiscFace>[1] & {
     faceUrl?: string | null;
     /** Empreinte lue sur la face affichée quand son attachement n'en a pas. */
-    faceHash?: string | null;
+    faceFingerprint?: CartridgeFaceFingerprint | null;
   },
 ): string | null {
   const ends = attachments.flatMap((attachment) => {
@@ -440,11 +503,21 @@ export function resolveCartridgeEnd(
   });
   if (ends.length === 0) return null;
   const sibling = (front: BoxFaceAttachment) => {
+    const sourceUrl = front.sourceUrl?.trim();
+    if (sourceUrl) {
+      const sameRecord = ends.find(
+        ({ attachment }) =>
+          attachment.source === front.source &&
+          attachment.sourceUrl?.trim() === sourceUrl,
+      );
+      if (sameRecord) return sameRecord;
+    }
     const title = front.title?.trim();
     if (!title) return undefined;
     return ends.find(
       ({ attachment }) =>
         attachment.source === front.source &&
+        (!sourceUrl || !attachment.sourceUrl?.trim()) &&
         attachment.title?.trim() === title,
     );
   };
@@ -452,7 +525,10 @@ export function resolveCartridgeEnd(
   const face = faceUrl ? findShownAttachment(attachments, faceUrl) : undefined;
   const own = face ? sibling(face) : undefined;
   if (own) return own.url;
-  const hash = face?.perceptualHash || options?.faceHash;
+  const fingerprint = options?.faceFingerprint;
+  const hash =
+    face?.perceptualHash ||
+    (fingerprint && fingerprint.url === faceUrl ? fingerprint.hash : null);
   if (hash) {
     const nearest = attachments
       .flatMap((front) => {
@@ -472,6 +548,17 @@ export function resolveCartridgeEnd(
       options?.preferredPlatformKey,
     ) ?? null
   );
+}
+
+/** Un scan catalogue inclut la coque, un recadrage ou un import contient l’étiquette. */
+export function cartridgeEndOverrideIsLabel(
+  attachments: readonly BoxFaceAttachment[],
+  url: string | null | undefined,
+): boolean {
+  if (!url) return false;
+  if (isEditDerivativeUrl(url)) return true;
+  const attachment = findShownAttachment(attachments, url);
+  return !attachment || cartridgeKind(attachment) !== "cartEnd";
 }
 
 /** Le rendu 3D cadre une étiquette seule (`label-…`) sur tout l'autocollant ;

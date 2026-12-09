@@ -241,4 +241,27 @@ describe("retry", () => {
     await expect(promise).rejects.toThrow(/aborted/i);
     expect(fn).toHaveBeenCalledTimes(1);
   });
+
+  it("does not start a new attempt when abort follows the backoff timer", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(Math, "random").mockReturnValue(1);
+      const controller = new AbortController();
+      const fn = vi.fn().mockRejectedValue(new axios.AxiosError("network"));
+      const outcome = expect(
+        retry(fn, 2, 20, controller.signal),
+      ).rejects.toMatchObject({
+        name: "AbortError",
+      });
+
+      await Promise.resolve();
+      vi.advanceTimersByTime(20);
+      controller.abort();
+
+      await outcome;
+      expect(fn).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

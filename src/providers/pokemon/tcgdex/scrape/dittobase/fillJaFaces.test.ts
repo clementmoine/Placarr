@@ -75,12 +75,14 @@ describe("fillDittobaseJaFaces", () => {
     ).toBe(true);
   });
 
-  it("counts failed when CDN returns no bytes", async () => {
+  it("reports failed and unmapped rows as completed work", async () => {
     const cardsRoot = mkdtempSync(path.join(os.tmpdir(), "placarr-dittobase-"));
     roots.push(cardsRoot);
+    const progress: Array<[number, number]> = [];
     const report = await fillDittobaseJaFaces({
       cardsRoot,
       concurrency: 1,
+      onProgress: (done, total) => progress.push([done, total]),
       prints: [
         {
           printKey: "pokemon:neo1-099",
@@ -88,10 +90,22 @@ describe("fillDittobaseJaFaces", () => {
           localId: "099",
           providerId: "neo1-099",
         },
+        {
+          printKey: "pokemon:missing-001",
+          setId: "missing",
+          localId: "001",
+          providerId: "missing-001",
+        },
       ],
       downloadImage: async () => null,
     });
     expect(report.failed).toBe(1);
+    expect(report.unmapped).toBe(1);
+    expect(report.tried).toBe(2);
     expect(report.written).toBe(0);
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
   });
 });

@@ -29,6 +29,8 @@ import {
 import type { BarcodeResolveResult } from "@/core/identify/resolver";
 import { LOCALE_LANGUAGE_ORDER } from "@/core/locale/preference";
 import { prisma } from "@/lib/db/prisma";
+import { isAbortError, throwIfAborted } from "@/lib/http/abort";
+import type { MetadataResult } from "@/types/metadataProvider";
 import { gs1CheckDigitValid } from "@/providers/shared/sealedProducts/barcodes";
 
 import { BARCODE_CANDIDATE_FACT_KIND } from "./barcodeCandidates";
@@ -124,6 +126,7 @@ export async function decideItemBarcode(
     shelfType: string;
     shelfName?: string | null;
     candidates: string[];
+    signal?: AbortSignal;
   },
   resolveBarcode: ResolveBarcode,
 ): Promise<BarcodeFillDecision> {
@@ -147,6 +150,7 @@ export async function decideItemBarcode(
   const confirmed: string[] = [];
   const attested: string[] = [];
   for (const code of candidates) {
+    throwIfAborted(input.signal);
     // Deux codes attestés : plus d'issue unique, inutile d'aller plus loin.
     if (distinctBarcodes(attested).length >= 2) break;
     try {
@@ -166,6 +170,7 @@ export async function decideItemBarcode(
       confirmed.push(code);
       if (barcodeAttestedForRegion(resolved)) attested.push(code);
     } catch (error) {
+      if (isAbortError(error)) throw error;
       console.warn(`[BarcodeFill] ${code} non résolu`, error);
     }
   }
@@ -185,23 +190,35 @@ export async function decideItemBarcode(
   };
 }
 
-/** Après enrichissement : pose le code-barres confirmé d'un objet qui n'en a pas. */
+/** Pose le code-barres confirmé d'un objet qui n'en a pas. */
 export async function fillItemBarcodeFromCandidates(
   itemId: string,
   resolveBarcode?: ResolveBarcode,
+  refresh?: {
+    metadata: MetadataResult;
+    generation: number;
+    signal: AbortSignal;
+  },
 ): Promise<string | null> {
+  throwIfAborted(refresh?.signal);
   const item = await prisma.item.findUnique({
     where: { id: itemId },
     select: {
       id: true,
       name: true,
       barcode: true,
+      metadataRefreshGeneration: true,
       shelf: { select: { type: true, name: true } },
       metadata: { select: { title: true, aliases: true, facts: true } },
     },
   });
   if (!item || normalizeProductBarcode(item.barcode)) return null;
-  const candidates = parseMetadataFactsJson(item.metadata?.facts)
+  if (refresh && item.metadataRefreshGeneration !== refresh.generation)
+    return null;
+  const facts = refresh
+    ? (refresh.metadata.facts ?? [])
+    : parseMetadataFactsJson(item.metadata?.facts);
+  const candidates = facts
     .filter((fact) => fact.kind === BARCODE_CANDIDATE_FACT_KIND)
     .map((fact) => fact.value);
   if (candidates.length === 0) return null;
@@ -212,12 +229,15 @@ export async function fillItemBarcodeFromCandidates(
     {
       names: [
         item.name,
-        item.metadata?.title ?? "",
-        ...(metadataAliases(item.metadata?.aliases) ?? []),
+        refresh ? (refresh.metadata.title ?? "") : (item.metadata?.title ?? ""),
+        ...(refresh
+          ? (refresh.metadata.aliases ?? [])
+          : (metadataAliases(item.metadata?.aliases) ?? [])),
       ].filter(Boolean),
       shelfType: item.shelf.type,
       shelfName: item.shelf.name,
       candidates,
+      signal: refresh?.signal,
     },
     resolve,
   );
@@ -227,9 +247,14 @@ export async function fillItemBarcodeFromCandidates(
     );
     return null;
   }
-  // Rien ne doit avoir changé entre-temps (saisie de l'utilisateur).
+  // A stale generation must not fill a barcode on a superseding refresh.
+  throwIfAborted(refresh?.signal);
   const updated = await prisma.item.updateMany({
-    where: { id: item.id, OR: [{ barcode: null }, { barcode: "" }] },
+    where: {
+      id: item.id,
+      metadataRefreshGeneration: refresh?.generation,
+      OR: [{ barcode: null }, { barcode: "" }],
+    },
     data: { barcode: decision.barcode },
   });
   if (updated.count === 0) return null;

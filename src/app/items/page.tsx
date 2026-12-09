@@ -1,5 +1,6 @@
 "use client";
 
+import { useCollectionEventsConnected } from "@/core/collect/CollectionEventsProvider";
 import { z } from "zod";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -85,6 +86,7 @@ function ItemsPageComponent() {
     defaultValues: { search: q },
   });
 
+  const collectionEventsConnected = useCollectionEventsConnected();
   const { data: items, isLoading } = useQuery({
     queryKey: ["collectionItems", searchQuery, typeFilter],
     queryFn: () =>
@@ -97,7 +99,10 @@ function ItemsPageComponent() {
       }),
     placeholderData: keepPreviousData,
     refetchInterval: (query) =>
-      metadataBusyRefetchInterval(query.state.data as ItemWithMetadata[]),
+      metadataBusyRefetchInterval(
+        query.state.data as ItemWithMetadata[],
+        collectionEventsConnected,
+      ),
     refetchIntervalInBackground: true,
   });
 

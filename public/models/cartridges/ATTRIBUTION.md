@@ -20,3 +20,13 @@ Every model is distributed under [CC BY 4.0](https://creativecommons.org/license
 | `atari2600.glb` | Atari 2600 | [ATARI 2600](https://sketchfab.com/3d-models/atari-2600-f9ec8aa8e4fa454cbbe821a23ca6e83d) | [Rusty Hardy](https://sketchfab.com/rustificus) |
 
 `atari2600.glb` comes from [RetroXR](https://github.com/RetroXR/RetroXR/tree/main/RetroXR/imported-assets/carts/atari_2600) (`atari_2600_cart.glb`, sha256 `321f25c8…6a63a1`), which adapted Rusty Hardy's scene: the cartridge only, every game label removed (the front label kept as a blank `media_label` mesh), reoriented, shell meshes joined, decimated from 190,822 to 3,995 triangles. This work is based on "ATARI 2600" by Rusty Hardy, licensed under CC-BY-4.0.
+
+| File | Platform | Source and changes | License |
+| --- | --- | --- | --- |
+| `famicom.glb` | Famicom | [Hakimba / Cartouche, Famicom meshes](https://github.com/Hakimba/cartouche/tree/6698c1314353d6d210e36b278a7344ad2ac665a2/app/carousel/media/famicom_cart). Converted Godot ArrayMesh resources to GLB and replaced the Godot shaders with glTF materials. | GPL-3.0 |
+| `snes-us.glb` | Super Nintendo (North America) | [Hakimba / Cartouche, SNES US meshes](https://github.com/Hakimba/cartouche/tree/6698c1314353d6d210e36b278a7344ad2ac665a2/app/carousel/media/snes_us_cart). Converted Godot ArrayMesh resources to GLB and replaced the Godot shaders with glTF materials. | GPL-3.0 |
+| `psvita.glb` | PlayStation Vita | [PS Vita Cart with PCBA Cut by banxian](https://sketchfab.com/3d-models/ps-vita-cart-with-pcba-cut-1414a76eff9343ceb292420601624a15), from the user-supplied GLB. Placarr applied shell and contact materials and added a replaceable label fitted to the recess. | Source license unspecified |
+
+Rebuild the PS Vita cartridge with `node scripts/build-psvita-cartridge.mjs "/path/to/PS Vita Cart with PCBA Cut.glb"`. The supplied source GLB has SHA-256 `c077557b653cec28eb4bbf4e87dc8863a1bb0e932651b9f4d3b45dd1b30e4186`.
+
+The Cartouche source meshes and scene material settings are in the linked revision, under [Cartouche's GNU GPL v3](https://github.com/Hakimba/cartouche/blob/6698c1314353d6d210e36b278a7344ad2ac665a2/LICENSE). The conversion script is `scripts/export-cartouche-cartridges.gd`.

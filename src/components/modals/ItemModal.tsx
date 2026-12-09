@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   BookOpen,
   PanelLeft,
+  PanelTop,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -143,11 +144,17 @@ import { getHeroImageLight } from "@/core/collect/mediaDisplay";
 import {
   editableBoxFaceSlots,
   resolveBoxFaces,
+  resolveCartridgeEnd,
+  resolveDisplayedShellFace,
+  type CartridgeFaceFingerprint,
 } from "@/core/enrich/media/resolveBoxFaces";
 import { cn } from "@/lib/shared/utils";
+import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
+import { regionOrderForUiLocale } from "@/core/locale/preference";
 import type { ItemWithMetadata } from "@/types/items";
 import type { ShelfWithItemCount } from "@/types/shelves";
 import { collectMetadataTitleSuggestions } from "@/core/collect/titleSuggestions";
+import { rankSuggestions } from "@/lib/text/rankSuggestions";
 import type {
   MetadataResult,
   MetadataAttachment,
@@ -184,8 +191,14 @@ const BOX_FACE_GALLERY_TYPES = new Set([
 ]);
 
 /** Champs d'image de l'édition : Face, Fond, Dos, Tranche. */
+const SIDE_IMAGE_FIELDS = {
+  back: "backImageUrl",
+  spine: "spineImageUrl",
+  top: "cartTopImageUrl",
+} as const;
+type SideImageTab = keyof typeof SIDE_IMAGE_FIELDS;
 type MediaImageField =
-  "imageUrl" | "backgroundImageUrl" | "backImageUrl" | "spineImageUrl";
+  "imageUrl" | "backgroundImageUrl" | (typeof SIDE_IMAGE_FIELDS)[SideImageTab];
 
 /** Rôle du dérivé de recadrage (`/api/images/crop`), un par champ. */
 const CROP_ROLE_BY_FIELD: Record<MediaImageField, string> = {
@@ -193,6 +206,7 @@ const CROP_ROLE_BY_FIELD: Record<MediaImageField, string> = {
   backgroundImageUrl: "background",
   backImageUrl: "back",
   spineImageUrl: "spine",
+  cartTopImageUrl: "carttop",
 };
 
 function attachmentTraitsOf(attachment: unknown) {
@@ -254,6 +268,7 @@ export function ItemModal({
   receivableItems = [],
   identityPeerItems = [],
   entryKind,
+  cartridgeFaceFingerprint,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -270,6 +285,7 @@ export function ItemModal({
   identityPeerItems?: readonly ReceivableShelfItem[];
   /** Create path from the shelf add menu — shapes title/copy. */
   entryKind?: "free";
+  cartridgeFaceFingerprint?: CartridgeFaceFingerprint | null;
   prefilledValues?: {
     name?: string;
     barcode?: string;
@@ -391,6 +407,18 @@ export function ItemModal({
         t("items.invalidImage"),
       )
       .optional(),
+    cartTopImageUrl: z
+      .any()
+      .refine(
+        (url) =>
+          url == null ||
+          url instanceof File ||
+          (typeof url === "string" && isServedLocalPath(url)) ||
+          isUrl(url) ||
+          /^data:image\/[a-zA-Z+]+;base64,[^\s]+$/.test(url),
+        t("items.invalidImage"),
+      )
+      .optional(),
   });
 
   type FormValues = z.infer<typeof itemSchema>;
@@ -404,6 +432,7 @@ export function ItemModal({
       backgroundImageUrl: null,
       backImageUrl: null,
       spineImageUrl: null,
+      cartTopImageUrl: null,
       description: "",
       barcode: prefilledValues?.barcode || "",
       variant: null,
@@ -785,6 +814,10 @@ export function ItemModal({
     control: form.control,
     name: "condition",
   });
+  const usesSavedCoverContext =
+    Boolean(item) &&
+    currentShelfId === item?.shelfId &&
+    (watchedCondition ?? item?.condition) === item?.condition;
   const isNameMatchingSuggestion = useMemo(() => {
     if (!nameSuggestion) return false;
     const val = (watchedName || "").trim().toLowerCase();
@@ -792,11 +825,15 @@ export function ItemModal({
     return suggestions.some((s) => s.trim().toLowerCase() === val);
   }, [watchedName, nameSuggestion, suggestions]);
   const [showDropdown, setShowDropdown] = useState(false);
+  const displayedNameSuggestions = useMemo(
+    () => (showDropdown ? rankSuggestions(suggestions, watchedName ?? "") : []),
+    [showDropdown, suggestions, watchedName],
+  );
   const [matches, setMatches] = useState<GameMatch[]>([]);
   const [selectedMatch, setSelectedMatch] = useState<GameMatch | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "general" | "poster" | "background" | "back" | "spine" | "info"
+    "general" | "poster" | "background" | SideImageTab | "info"
   >("general");
   /** « Tout afficher » par onglet d'image (filtre par rôle levé). */
   const [showAllImages, setShowAllImages] = useState<
@@ -1155,26 +1192,47 @@ export function ItemModal({
     name: "spineImageUrl",
   });
 
+  const currentTopImage = useWatch({
+    control: form.control,
+    name: "cartTopImageUrl",
+  });
+  const sideImageValues = {
+    back: currentBackImage,
+    spine: currentSpineImage,
+    top: currentTopImage,
+  };
+  const sideMetadata = useMemo(
+    () =>
+      item && currentShelfId === item.shelfId
+        ? item.metadata
+        : filterMetadataForShelfPlatform(
+            item?.metadata ?? fetchedMetadata,
+            activeShelfForMedia,
+          ),
+    [item, currentShelfId, fetchedMetadata, activeShelfForMedia],
+  );
+  const sidePlatformKey =
+    (currentShelfId === item?.shelfId ? sideMetadata?.platformKey : null) ??
+    detectShelfGamePlatformKey(activeShelfForMedia?.name) ??
+    sideMetadata?.platformKey;
+
   /**
    * Dos et tranches connus de la fiche, pour les onglets du boîtier. Une carte
    * est plate : elle n'a ni dos de boîte ni tranche, les onglets restent cachés.
    */
   const boxFaceCandidates = useMemo(() => {
-    const empty = { back: [], spine: [], all: [] } as {
+    const empty = { back: [], spine: [], top: [], all: [] } as {
       back: BoxFaceCandidate[];
       spine: BoxFaceCandidate[];
+      top: BoxFaceCandidate[];
       /** Toutes les images de la fiche, pour « Tout afficher ». */
       all: BoxFaceCandidate[];
     };
-    if (!item?.id || item.kind === "card") return empty;
-    const metadata = filterMetadataForShelfPlatform(
-      item.metadata,
-      activeShelfForMedia,
-    );
+    if (item?.kind === "card") return empty;
     const displayLocale: AttachmentDisplayLocale =
       locale === "en" ? "en" : "fr";
     const seen = new Set<string>();
-    for (const a of metadata?.attachments ?? []) {
+    for (const a of sideMetadata?.attachments ?? []) {
       if (!a.url || seen.has(a.url)) continue;
       const input = {
         type: a.type,
@@ -1205,24 +1263,19 @@ export function ItemModal({
       };
       empty.all.push(candidate);
       if (kind === "back" || kind === "spine") empty[kind].push(candidate);
+      if (kind === "cartEnd") empty.top.push(candidate);
     }
     return empty;
-  }, [item, activeShelfForMedia, locale]);
+  }, [item?.kind, sideMetadata, locale]);
 
   /** Ce que le boîtier prendrait sans choix de l'utilisateur (« Meilleure source »). */
   const boxFaceAutoUrls = useMemo(() => {
-    if (!item?.id || item.kind === "card") return { back: null, spine: null };
-    const metadata = filterMetadataForShelfPlatform(
-      item.metadata,
-      activeShelfForMedia,
-    );
-    const faces = resolveBoxFaces(metadata?.attachments ?? [], {
-      preferredPlatformKey: detectShelfGamePlatformKey(
-        activeShelfForMedia?.name,
-      ),
+    if (item?.kind === "card") return { back: null, spine: null };
+    const faces = resolveBoxFaces(sideMetadata?.attachments ?? [], {
+      preferredPlatformKey: sidePlatformKey,
     });
     return { back: faces.back ?? null, spine: faces.spine ?? null };
-  }, [item, activeShelfForMedia]);
+  }, [item?.kind, sideMetadata, sidePlatformKey]);
   // Toujours là pour une boîte, même vides : c'est là que l'utilisateur
   // dépose la tranche ou le dos qu'aucune source ne fournit. Hors boîte
   // connue, ils suivent les images trouvées ; jamais pour un objet loose.
@@ -1241,10 +1294,15 @@ export function ItemModal({
     (boxFaceSlots.includes("spine") ||
       boxFaceCandidates.spine.length > 0 ||
       Boolean(currentSpineImage));
-  // Passé en loose sur l'onglet Dos ou Tranche : revenir à la Face.
+  const showTopTab =
+    isLooseCondition &&
+    activeShelfType === "games" &&
+    Boolean(cartridgeModelSpec(sidePlatformKey)?.endLabel);
+  // Revenir à la face si un changement de support masque l’onglet actif.
   if (
     (activeTab === "back" && !showBackTab) ||
-    (activeTab === "spine" && !showSpineTab)
+    (activeTab === "spine" && !showSpineTab) ||
+    (activeTab === "top" && !showTopTab)
   ) {
     setActiveTab("poster");
   }
@@ -1569,6 +1627,7 @@ export function ItemModal({
     const mediaForCover = {
       imageUrl: item?.imageUrl ?? prefilledValues?.imageUrl ?? null,
       updatedAt: item?.updatedAt,
+      coverMode: "auto",
       condition: watchedCondition ?? item?.condition ?? null,
       language: item?.language ?? prefilledValues?.language ?? null,
       metadata,
@@ -1584,9 +1643,9 @@ export function ItemModal({
     // "Par défaut" = same cover as the fiche (local twin preferred over CDN
     // proxy URLs that paint blank Affiche tiles).
     const defaultCoverUrl =
-      getCoverImage(mediaForCover, locale) ??
-      orderedCovers[0]?.url ??
-      getCoverImage({ ...mediaForCover, imageUrl: null }, locale);
+      usesSavedCoverContext && item?.automaticCoverUrl !== undefined
+        ? item.automaticCoverUrl
+        : getCoverImage(mediaForCover, locale);
 
     const rows = orderedCovers.map((attachment) => {
       const gallery = getAttachmentGalleryLabels(
@@ -1633,11 +1692,9 @@ export function ItemModal({
 
     // Dedicated auto tile (same preview bytes as engine top when dumps exist).
     if (defaultCoverUrl) {
-      const proof = orderedCovers[0]
-        ? sanitizePublicCitationUrl(
-            (orderedCovers[0] as { sourceUrl?: string | null }).sourceUrl,
-          )
-        : null;
+      const proof = sanitizePublicCitationUrl(
+        findAttachmentForUrl(orderedCovers, defaultCoverUrl)?.sourceUrl,
+      );
       rows.unshift({
         url: defaultCoverUrl,
         type: "cover",
@@ -1662,6 +1719,7 @@ export function ItemModal({
     activeShelfForMedia,
     activeShelfType,
     watchedCondition,
+    usesSavedCoverContext,
     locale,
     t,
   ]);
@@ -1675,6 +1733,11 @@ export function ItemModal({
   const afficheSelectedCoverUrl = useMemo(() => {
     if (currentImageUrl instanceof File) return null;
     if (userPickedCoverUrl) return userPickedCoverUrl;
+    if (usesSavedCoverContext && item?.automaticCoverUrl !== undefined) {
+      return currentCoverMode === "auto"
+        ? item.automaticCoverUrl
+        : item.imageUrl;
+    }
     return (
       getCoverImage(
         {
@@ -1699,11 +1762,34 @@ export function ItemModal({
     prefilledValues?.language,
     item?.coverMode,
     item?.imageUrl,
+    item?.automaticCoverUrl,
     item?.metadata,
     item?.updatedAt,
     locale,
     userPickedCoverUrl,
+    usesSavedCoverContext,
     watchedCondition,
+  ]);
+  const automaticCartridgeTopUrl = useMemo(() => {
+    if (!showTopTab) return null;
+    const attachments = sideMetadata?.attachments ?? [];
+    return resolveCartridgeEnd(attachments, {
+      faceUrl: resolveDisplayedShellFace(
+        attachments,
+        afficheSelectedCoverUrl,
+        sidePlatformKey,
+      ),
+      faceFingerprint: cartridgeFaceFingerprint,
+      preferredPlatformKey: sidePlatformKey,
+      preferredRegion: regionOrderForUiLocale(locale)[0],
+    });
+  }, [
+    afficheSelectedCoverUrl,
+    cartridgeFaceFingerprint,
+    locale,
+    showTopTab,
+    sideMetadata,
+    sidePlatformKey,
   ]);
 
   // Keep form.imageUrl aligned with the fiche when the user has not picked
@@ -2230,6 +2316,10 @@ export function ItemModal({
         values.backImageUrl,
         { trim: false },
       );
+      const cartTopImageUrl = await localizeImageFieldForSubmit(
+        values.cartTopImageUrl,
+        { trim: false },
+      );
       const spineImageUrl = await localizeImageFieldForSubmit(
         values.spineImageUrl,
         { trim: false },
@@ -2275,6 +2365,7 @@ export function ItemModal({
         backgroundImageUrl: backgroundImageUrl,
         backImageUrl: backImageUrl ?? null,
         spineImageUrl: spineImageUrl ?? null,
+        cartTopImageUrl: cartTopImageUrl ?? null,
         purchasePriceCents: parsePriceCents(purchasePrice),
         purchasedAt: purchasedAt?.trim() || null,
         absenceReason: absenceReason?.trim() || null,
@@ -2469,7 +2560,7 @@ export function ItemModal({
           }
         }
         // Un dos / une tranche choisis sur l'image retirée reviennent en auto.
-        for (const boxField of ["backImageUrl", "spineImageUrl"] as const) {
+        for (const boxField of Object.values(SIDE_IMAGE_FIELDS)) {
           const current = form.getValues(boxField);
           if (
             typeof current === "string" &&
@@ -2706,8 +2797,9 @@ export function ItemModal({
                     [
                       showBackTab && (["back", BookOpen] as const),
                       showSpineTab && (["spine", PanelLeft] as const),
+                      showTopTab && (["top", PanelTop] as const),
                     ].filter(Boolean) as (readonly [
-                      "back" | "spine",
+                      SideImageTab,
                       typeof BookOpen,
                     ])[]
                   ).map(([tab, TabIcon]) => (
@@ -3013,26 +3105,28 @@ export function ItemModal({
                                 )}
                               </div>
 
-                              {showDropdown && suggestions.length > 0 && (
+                              {displayedNameSuggestions.length > 0 && (
                                 <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border/60 rounded-xl shadow-lg max-h-48 overflow-y-auto z-50 py-1 divide-y divide-border/30 animate-in fade-in slide-in-from-top-1 duration-100">
-                                  {suggestions.map((suggestion) => (
-                                    <button
-                                      key={suggestion}
-                                      type="button"
-                                      className="w-full text-left px-3 py-2.5 text-xs sm:text-sm hover:bg-accent hover:text-accent-foreground text-foreground transition-colors font-medium cursor-pointer"
-                                      onClick={() => {
-                                        form.setValue("name", suggestion);
-                                        setNameSuggestion(suggestion);
-                                        setShowDropdown(false);
-                                        fetchMetadataPreview(
-                                          suggestion,
-                                          form.getValues("barcode") || "",
-                                        );
-                                      }}
-                                    >
-                                      {suggestion}
-                                    </button>
-                                  ))}
+                                  {displayedNameSuggestions.map(
+                                    (suggestion) => (
+                                      <button
+                                        key={suggestion}
+                                        type="button"
+                                        className="w-full text-left px-3 py-2.5 text-xs sm:text-sm hover:bg-accent hover:text-accent-foreground text-foreground transition-colors font-medium cursor-pointer"
+                                        onClick={() => {
+                                          form.setValue("name", suggestion);
+                                          setNameSuggestion(suggestion);
+                                          setShowDropdown(false);
+                                          fetchMetadataPreview(
+                                            suggestion,
+                                            form.getValues("barcode") || "",
+                                          );
+                                        }}
+                                      >
+                                        {suggestion}
+                                      </button>
+                                    ),
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -3688,40 +3782,37 @@ export function ItemModal({
                     </div>
                   )}
 
-                {(activeTab === "back" || activeTab === "spine") && (
+                {(activeTab === "back" ||
+                  activeTab === "spine" ||
+                  activeTab === "top") && (
                   <BoxFacePickerTab
                     key={activeTab}
                     face={activeTab}
-                    value={
-                      activeTab === "back"
-                        ? currentBackImage
-                        : currentSpineImage
-                    }
+                    value={sideImageValues[activeTab]}
                     onChange={(next) =>
-                      form.setValue(
-                        activeTab === "back" ? "backImageUrl" : "spineImageUrl",
-                        next,
-                        { shouldDirty: true },
-                      )
+                      form.setValue(SIDE_IMAGE_FIELDS[activeTab], next, {
+                        shouldDirty: true,
+                      })
                     }
                     candidates={boxFaceCandidates[activeTab]}
                     allCandidates={boxFaceCandidates.all}
-                    autoUrl={boxFaceAutoUrls[activeTab]}
+                    autoUrl={
+                      activeTab === "top"
+                        ? automaticCartridgeTopUrl
+                        : boxFaceAutoUrls[activeTab]
+                    }
                     displayUrlFor={displayUrlFor}
                     onZoom={setZoomImageUrl}
                     onCrop={(url) =>
                       setCropTarget({
                         url,
-                        field:
-                          activeTab === "back"
-                            ? "backImageUrl"
-                            : "spineImageUrl",
+                        field: SIDE_IMAGE_FIELDS[activeTab],
                       })
                     }
                     onRemove={(url) =>
                       void handleRemoveMediaImage(
                         url,
-                        activeTab === "back" ? "backImageUrl" : "spineImageUrl",
+                        SIDE_IMAGE_FIELDS[activeTab],
                       )
                     }
                     removingUrl={removingMediaUrl}

@@ -25,6 +25,7 @@ export type CartridgeShape = {
   isCard: boolean;
   /** Fenêtre de l'étiquette sur la face, en fractions de la face. */
   labelWindow: LabelCrop;
+  labelRadius?: string;
 };
 
 type ShapeSpec = Pick<CartridgeShape, "aspect" | "depth"> &
@@ -89,12 +90,22 @@ const SHAPES: Record<string, ShapeSpec> = {
   nes: {
     aspect: "0.894",
     depth: "24px",
-    labelWindow: { left: 0.117, top: 0.277, width: 0.521, height: 0.722 },
+    labelWindow: { left: 0.362, top: 0.001, width: 0.521, height: 0.722 },
+  },
+  famicom: {
+    aspect: "1.520",
+    depth: "16px",
+    labelWindow: { left: 0.074, top: 0.104, width: 0.852, height: 0.633 },
   },
   snes: {
     aspect: "1.665",
     depth: "20px",
     labelWindow: { left: 0.132, top: 0.018, width: 0.758, height: 0.507 },
+  },
+  "snes-us": {
+    aspect: "1.546",
+    depth: "20px",
+    labelWindow: { left: 0.177, top: 0.017, width: 0.647, height: 0.432 },
   },
   n64: {
     aspect: "1.539",
@@ -121,18 +132,15 @@ const SHAPES: Record<string, ShapeSpec> = {
     depth: "14px",
     labelWindow: { left: 0.087, top: 0.2, width: 0.827, height: 0.578 },
   },
-  // Sans modèle 3D : mesurée sur les scans « Cart - Front » de LaunchBox
-  // (silhouette de la coque et zone de l'autocollant, en pixels).
-  // https://images.launchbox-app.com/1e94b3d3-bb98-459d-99f7-c9175a50500b.png
-  // (carte 518 × 730 px, autocollant x 70–475, y 70–618 ; coins du haut
-  // chanfreinés sur ~60 px).
+  // Fenêtre mesurée dans le renfoncement du modèle psvita.glb.
   psvita: {
     aspect: "0.71",
     depth: "5px",
-    radius: "13% 13% 10% 10% / 9% 9% 7% 7%",
-    backRadius: "13% 13% 10% 10% / 9% 9% 7% 7%",
+    radius: "48% 48% 3% 13% / 9% 9% 2% 13%",
+    backRadius: "48% 48% 13% 3% / 9% 9% 13% 2%",
+    labelRadius: "50% 50% 3% 3% / 7% 7% 2% 2%",
     isCard: true,
-    labelWindow: { left: 0.112, top: 0.096, width: 0.784, height: 0.751 },
+    labelWindow: { left: 0.072, top: 0.067, width: 0.848, height: 0.808 },
   },
   // Mesurée sur son modèle 3D (`atari2600.glb`) ; les scans LaunchBox
   // donnaient la même chose à 1,5 % près (face 0,822, étiquette 0,866 × 0,872) :
@@ -158,6 +166,7 @@ export function cartridgeShape(platformKey?: string | null): CartridgeShape {
     backRadius: spec.backRadius ?? radius,
     isCard,
     labelWindow: spec.labelWindow ?? CARTRIDGE_LABEL,
+    labelRadius: spec.labelRadius,
   };
 }
 
@@ -211,9 +220,39 @@ const PHOTO_LABEL_FALLBACK: LabelCrop = {
 
 const FULL_IMAGE: LabelCrop = { left: 0, top: 0, width: 1, height: 1 };
 
-/** Cadre lu dans la photo, sinon le cadre type. */
-export function photoLabelCrop(read: LabelCrop | null): LabelCrop {
-  return read ?? PHOTO_LABEL_FALLBACK;
+/** Écarts entre les scans de face et les UV / la fenêtre du modèle. */
+const PHOTO_LABEL_FRAMES: Record<string, LabelCrop> = {
+  gb: { left: 0.154, top: 0.289, width: 0.685, height: 0.58 },
+  gba: { left: 0.125, top: 0.22, width: 0.75, height: 0.666 },
+  nes: { left: 0.405, top: 0.006, width: 0.506, height: 0.68 },
+  psvita: { left: 0.105, top: 0.09, width: 0.79, height: 0.76 },
+  atari2600: { left: 0.066, top: 0.065, width: 0.862, height: 0.864 },
+};
+
+/** Un seul bord peut se confondre avec la coque ou une bande imprimée. */
+export function photoLabelCrop(
+  read: LabelCrop | null,
+  platformKey?: string | null,
+): LabelCrop {
+  const key = platformKey ?? "";
+  const typical = PHOTO_LABEL_FRAMES[key] ?? SHAPES[key]?.labelWindow;
+  if (!typical) return read ?? PHOTO_LABEL_FALLBACK;
+  if (!read) return typical;
+  // Sur Vita, le fond sombre de certaines étiquettes se confond avec la coque :
+  // la détection peut prendre les bords du titre pour ceux de l'étiquette.
+  const sideTolerance = key === "psvita" ? 0.04 : 0.08;
+  const edge = (measured: number, expected: number, tolerance = 0.08) =>
+    Math.abs(measured - expected) <= tolerance ? measured : expected;
+  const left = edge(read.left, typical.left, sideTolerance);
+  const top = edge(read.top, typical.top);
+  const right = edge(
+    read.left + read.width,
+    typical.left + typical.width,
+    sideTolerance,
+  );
+  const bottom = edge(read.top + read.height, typical.top + typical.height);
+  if (right <= left || bottom <= top) return typical;
+  return { left, top, width: right - left, height: bottom - top };
 }
 
 /**
@@ -223,8 +262,11 @@ export function photoLabelCrop(read: LabelCrop | null): LabelCrop {
 export function cartridgeLabelCrop(
   image: HTMLImageElement,
   fit: "label" | "photo",
+  platformKey?: string | null,
 ): LabelCrop {
-  return fit === "label" ? FULL_IMAGE : photoLabelCrop(readLabelCrop(image));
+  return fit === "label"
+    ? FULL_IMAGE
+    : photoLabelCrop(readLabelCrop(image), platformKey);
 }
 
 /** Écart toléré entre le cadre lu et le cadre type, par bord (fraction). */

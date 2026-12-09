@@ -1,5 +1,6 @@
+import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { bookIdentifierLabel } from "@/core/identify/shelfLabels";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
@@ -13,11 +14,7 @@ import {
 } from "@/core/enrich/observations";
 import { throwIfAborted } from "@/lib/http/abort";
 
-import type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -52,21 +49,6 @@ const PROVIDER_KEY = "abebooks";
 const PRICE_SOURCE = "AbeBooks";
 const SAMPLE_BARCODE = "9782803624560";
 
-function buildAttachments(
-  product: AbeBooksProduct,
-): MetadataAttachment[] | undefined {
-  if (!product.coverUrl) return undefined;
-  return [
-    {
-      type: "cover",
-      url: product.coverUrl,
-      title: product.productName,
-      role: "fr",
-      source: PROVIDER_KEY,
-    },
-  ];
-}
-
 export function mapAbeBooksMetadata(
   product: AbeBooksProduct | null,
 ): MetadataResult | null {
@@ -85,23 +67,23 @@ export function mapAbeBooksMetadata(
     },
   ];
 
-  if (product.barcode) {
-    facts.push({
-      kind: "identifier",
-      label: bookIdentifierLabel(product.barcode),
-      value: product.barcode,
-      source: PROVIDER_KEY,
-      confidence: 0.9,
-      priority: 40,
-    });
-  }
+  facts.push(
+    ...bookFacts(PROVIDER_KEY, [
+      ["barcode", product.barcode, { confidence: 0.9, priority: 40 }],
+    ]),
+  );
 
   const metadata: MetadataResult = {
     title: product.productName || product.barcode,
     authors: product.author ? [{ name: product.author }] : undefined,
     barcode: product.barcode,
     imageUrl: product.coverUrl,
-    attachments: buildAttachments(product),
+    attachments: catalogCoverAttachments(product.coverUrl, {
+      title: product.productName,
+      role: "fr",
+      source: PROVIDER_KEY,
+      sourceUrl: product.sourceUrl,
+    }),
     facts,
   };
 

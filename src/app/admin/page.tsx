@@ -61,6 +61,7 @@ import {
 } from "@/components/ui/select";
 import { RemoteImage } from "@/components/RemoteImage";
 import { foldDiacritics } from "@/lib/text/fold";
+import { findFuzzySuggestions } from "@/lib/text/rankSuggestions";
 
 /** Catalogue / foil playroom — heavy; only load when that admin tab is open. */
 const TcgEffectsPanel = dynamic(
@@ -671,13 +672,7 @@ function AdminDashboardComponent() {
   });
 
   const searchTerm = providerSearch.trim().toLowerCase();
-  const filteredProviders = providersWithRuntime.filter((provider) => {
-    if (
-      searchTerm &&
-      !`${provider.label} ${provider.id}`.toLowerCase().includes(searchTerm)
-    ) {
-      return false;
-    }
+  const eligibleProviders = providersWithRuntime.filter((provider) => {
     if (
       providerTypeFilter !== "all" &&
       !provider.types.includes(providerTypeFilter)
@@ -688,6 +683,17 @@ function AdminDashboardComponent() {
     if (providerRuntimeFilter === "no-probe") return !provider.runtime;
     return provider.runtime?.status === providerRuntimeFilter;
   });
+  const exactProviders = eligibleProviders.filter((provider) =>
+    `${provider.label} ${provider.id}`.toLowerCase().includes(searchTerm),
+  );
+  const filteredProviders =
+    exactProviders.length > 0 || !searchTerm
+      ? exactProviders
+      : findFuzzySuggestions(
+          eligibleProviders,
+          searchTerm,
+          ({ label }) => label,
+        );
 
   const sortStatusRank = (status?: "up" | "down" | "unconfigured") => {
     if (status === "up") return 3;

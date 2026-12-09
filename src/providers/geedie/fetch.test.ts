@@ -47,9 +47,9 @@ afterEach(() => {
 
 const SEARCH_FIXTURE = `
 <img src="https://imagedelivery.net/2b3D1Oo3LJTf2No6Qa-wbQ/4861c183-5bf1-4e27-85c7-e0f4a266bc00/thumbnail" alt="PS4 Trine 4: The Nightmare Prince cover" />
-<a href="https://geedie.lt/en/ps4-trine-4-the-nightmare-prince" class="text-gray-700">
+<a href="https://geedie.lt/en/ps4-trine-4-the-nightmare-prince" class="text-gray-700"></a>
 <img src="https://imagedelivery.net/2b3D1Oo3LJTf2No6Qa-wbQ/94217910-a8e5-4eba-efaa-f03fb836ed00/thumbnail" alt="PS4 Trine: Ultimate Collection incl. Trine 1-4 cover" />
-<a href="https://geedie.lt/en/ps4-trine-ultimate-collection-incl-trine-1-4" class="text-gray-700">
+<a href="https://geedie.lt/en/ps4-trine-ultimate-collection-incl-trine-1-4" class="text-gray-700"></a>
 `;
 
 const STORAGE_SEARCH_FIXTURE = `
@@ -133,6 +133,51 @@ describe("geedie fetch", () => {
     expect(plucky?.thumbnailUrl).toBe(
       "https://geedie.lt/storage/products/ps5-the-plucky-squire/640x480-cover.webp",
     );
+  });
+
+  it("keeps thumbnails within their cards and decodes each title once", () => {
+    const hits = parseGeedieSearchResults(`
+      <div class='group'>
+        <picture><img loading='lazy' alt='PS Vita Rayman &amp; Co. cover' src='/storage/products/rayman/cover.webp'></picture>
+        <a class='block text-gray-700' href='/en/rayman'>Rayman</a>
+      </div>
+      <div class='group'>
+        <a class='block text-gray-700' href='/en/tearaway'><span>PS Vita</span> Tearaway</a>
+      </div>
+    `);
+    expect(hits).toEqual([
+      {
+        title: "PS Vita Rayman & Co.",
+        productUrl: "https://geedie.lt/en/rayman",
+        thumbnailUrl: "https://geedie.lt/storage/products/rayman/cover.webp",
+      },
+      {
+        title: "PS Vita Tearaway",
+        productUrl: "https://geedie.lt/en/tearaway",
+        thumbnailUrl: "",
+      },
+    ]);
+  });
+
+  it("reads a Product graph after an unrelated JSON-LD script", () => {
+    const productUrl = "https://geedie.lt/en/jr-pac-man";
+    const product = parseGeedieProductPage(
+      `
+        <script type="application/ld+json">{"@type":"WebPage","name":"Geedie"}</script>
+        <script nonce='fixture' type='application/ld+json'>
+          {"@graph":[{"@type":["Thing","Product"],"name":"Jr. Pac-Man &quot;Cover&quot;","image":"/storage/products/pac-man/cover.webp","gtin13":"1234567890123"}]}
+        </script>
+        <div><span>Country of release</span></div>
+        <div><a title='Canada'>CA</a></div>
+      `,
+      productUrl,
+    );
+    expect(product).toMatchObject({
+      title: 'Jr. Pac-Man "Cover"',
+      coverUrl: "https://geedie.lt/storage/products/pac-man/cover.webp",
+      barcode: "1234567890123",
+      countryOfRelease: "Canada",
+    });
   });
 
   it("upgrades thumbnail URLs to public size", () => {

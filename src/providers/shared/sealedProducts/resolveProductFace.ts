@@ -4,11 +4,9 @@
  * `logo.*`), URL never embeds the dump name. Ranking = catalogue criteria;
  * `face.json` is audit trail only.
  */
-import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
-import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
+import { listRankedCatalogueFaceFiles } from "@/core/enrich/media/catalogueFaceFiles";
 import type { AssetsSealedProductRole } from "@/lib/packAssetUrls";
 import { packSealedProductsDir } from "@/lib/packPaths";
 import { resolveSealedLang } from "./lang";
@@ -44,28 +42,6 @@ export function matchSealedProductsAssetRest(
   return { slug, lang, role: roleRaw as AssetsSealedProductRole };
 }
 
-function filesWithPrefix(dir: string, prefix: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((name) => name.toLowerCase().startsWith(prefix.toLowerCase()))
-    .sort((a, b) => {
-      const metaA = resolveFaceArtMetaForDig({ artFile: a });
-      const metaB = resolveFaceArtMetaForDig({ artFile: b });
-      return (
-        catalogueFaceRankScore({
-          artFile: b,
-          artKind: metaB.artKind,
-          watermarked: metaB.watermarked,
-        }) -
-          catalogueFaceRankScore({
-            artFile: a,
-            artKind: metaA.artKind,
-            watermarked: metaA.watermarked,
-          }) || a.localeCompare(b)
-      );
-    });
-}
-
 /**
  * Pick on-disk file for a sealed SKU role by catalogue criteria.
  * - `face` / `thumb` → best `art.*` (thumb falls back to face)
@@ -86,17 +62,9 @@ export function resolveSealedProductFace(input: {
     resolveSealedLang({ lang: input.lang, slug })?.trim().toLowerCase() || "fr";
   const productsDir = input.productsDir ?? packSealedProductsDir(input.packId);
   const dir = path.join(productsDir, slug, lang);
-  if (!existsSync(dir)) return null;
-
   const role = input.role;
-  let artFile: string | null = null;
-  if (role === "face" || role === "thumb") {
-    artFile = filesWithPrefix(dir, "art.")[0] ?? null;
-  } else if (role === "back") {
-    artFile = filesWithPrefix(dir, "back.")[0] ?? null;
-  } else if (role === "logo") {
-    artFile = filesWithPrefix(dir, "logo.")[0] ?? null;
-  }
+  const diskRole = role === "face" || role === "thumb" ? "art" : role;
+  const artFile = listRankedCatalogueFaceFiles(dir, diskRole)[0];
 
   if (!artFile) return null;
   return {

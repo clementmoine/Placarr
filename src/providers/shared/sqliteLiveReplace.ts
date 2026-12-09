@@ -6,7 +6,7 @@
  * inode → every reader sees SQLITE_CORRUPT / "malformed". One rule: drop
  * sidecars around the swap.
  */
-import { existsSync, renameSync, unlinkSync } from "node:fs";
+import { lstatSync, renameSync, unlinkSync } from "node:fs";
 
 /** Best-effort drop of WAL / SHM / rollback-journal sidecars next to `dbPath`. */
 export function unlinkSqliteSidecars(dbPath: string): void {
@@ -27,14 +27,10 @@ export function replaceSqliteLiveFile(
   livePath: string,
   buildPath: string,
 ): void {
-  unlinkSqliteSidecars(livePath);
-  if (existsSync(livePath)) {
-    try {
-      unlinkSync(livePath);
-    } catch {
-      /* rename may still overwrite on same filesystem */
-    }
+  if (!lstatSync(buildPath).isFile()) {
+    throw new Error(`SQLite build path must be a file: ${buildPath}`);
   }
+  unlinkSqliteSidecars(livePath);
   renameSync(buildPath, livePath);
   unlinkSqliteSidecars(livePath);
 }

@@ -42,6 +42,30 @@ describe("AtariAge parsers", () => {
     });
   });
 
+  it("garde toutes les variantes lorsque les liens ont d'autres attributs", () => {
+    const html = fixture("search-river-raid.html");
+    const reordered = html.replaceAll(
+      '<a href="/software_page.php?SoftwareLabelID=',
+      '<a data-label="fiche > variante" href="/software_page.php?SoftwareLabelID=',
+    );
+
+    const rows = parseAtariAgeSoftwareList(html);
+    expect(rows).toHaveLength(30);
+    expect(parseAtariAgeSoftwareList(reordered)).toEqual(rows);
+  });
+
+  it("lit les vrais src lorsque les images ont d'autres attributs", () => {
+    const html = fixture("cart-409.html").replace(
+      /<img src="(\/2600\/carts\/[^"]+)"/g,
+      "<img data-src='/small.jpg' src='$1'",
+    );
+
+    expect(parseAtariAgeCartPage(html)).toEqual({
+      front: "/2600/carts/c_RiverRaid_front.jpg",
+      end: "/2600/carts/c_RiverRaid_end.jpg",
+    });
+  });
+
   it("ne cherche que sur les systèmes du site", () => {
     expect(atariAgeSystem("atari2600")).toBe("2600");
     expect(atariAgeSystem("nes")).toBeNull();

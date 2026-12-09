@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -7,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import { CARD_ART_BAND } from "@/core/identify/embedMath";
+import { runDataPackProductVisualIndex } from "@/providers/shared/sealedProducts/productVisualIndexStep";
 
 import {
   buildProductVisualIndex,
@@ -119,6 +126,31 @@ describe("buildProductVisualIndex", () => {
     const second = await buildProductVisualIndex({ packId: PACK });
     expect(signalsSpy).not.toHaveBeenCalled();
     expect(second.entries.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("Sync re-hashes a replaced packshot even when the products directory is unchanged", async () => {
+    const before = await runDataPackProductVisualIndex(PACK);
+    const products = path.join(root, ...PACK.split("/"), "products");
+    const oldMtime = statSync(products).mtimeMs;
+    const artRel = "products/etb/en/art.webp";
+    writeFileSync(
+      path.join(products, "etb", "en", "art.webp"),
+      await packshot(9),
+    );
+    signalsSpy.mockClear();
+
+    const after = await runDataPackProductVisualIndex(PACK);
+    expect(statSync(products).mtimeMs).toBe(oldMtime);
+    expect(signalsSpy).toHaveBeenCalledTimes(1);
+    expect(after.entries.find((entry) => entry.artRel === artRel)?.fp).not.toBe(
+      before.entries.find((entry) => entry.artRel === artRel)?.fp,
+    );
+    expect(after.entries.filter((entry) => entry.artRel !== artRel)).toEqual(
+      before.entries.filter((entry) => entry.artRel !== artRel),
+    );
+    signalsSpy.mockClear();
+    expect(await runDataPackProductVisualIndex(PACK)).toEqual(after);
+    expect(signalsSpy).not.toHaveBeenCalled();
   });
 });
 

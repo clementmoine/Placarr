@@ -1,15 +1,14 @@
-import { foldDiacritics } from "@/lib/text/fold";
+import { foldDiacritics, normalizeApostrophes } from "@/lib/text/fold";
 /**
  * Shared diacritic-stripped lowercase form for title tokenization.
  * Leaf under enrich/titles so identify + enrich can share without cycles
  * (displayScore must not import identify/titleUtils).
  */
 export function normalizeForTokens(s: string): string {
-  return foldDiacritics(s) // strip accent marks
-    .toLowerCase();
+  return normalizeApostrophes(foldDiacritics(s)).toLowerCase();
 }
 
-/** Substring match ignoring case and accents (« epees » ⊂ « 7 Épées »). */
+/** Substring match ignoring case, accents, and apostrophe style. */
 export function includesFolded(haystack: string, needle: string): boolean {
   const n = normalizeForTokens(needle);
   if (!n) return true;

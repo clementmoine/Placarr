@@ -5,7 +5,7 @@
  * `{SET}_{n}_R_JP_LG.png` (SV11B, MC, SVP, M2a, …). Probe CDN with Referer;
  * never invent a URL that 404s. Ranked below TCGdex in faceChoice.
  */
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -17,11 +17,13 @@ import {
   resolvePokemonArtFilename,
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
-import {
-  listTcgdexJaPrintsMissingImageBase,
-  syncTcgdexPrintAssetsFromDisk,
-} from "../../indexStore";
+import { listTcgdexJaPrintsMissingImageBase } from "../../indexStore";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import {
+  runJapaneseFaceBatch,
+  syncWrittenJapaneseFaces,
+  writeJapaneseFace,
+} from "../japaneseFaceBatch";
 
 const LIMITLESS_CDN =
   "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc";
@@ -178,9 +180,6 @@ export async function fillLimitlessJaFaces(
   if (prints.length === 0) return report;
 
   const downloadImage = opts.downloadImage ?? downloadLimitlessFace;
-  const concurrency = Math.max(1, Math.min(opts.concurrency ?? 6, 12));
-  let cursor = 0;
-  let done = 0;
   const writtenKeys: string[] = [];
 
   async function runOne(
@@ -214,44 +213,17 @@ export async function fillLimitlessJaFaces(
     }
     if (!buf) return "failed";
 
-    mkdirSync(cardDir, { recursive: true });
-    const dest = path.join(
+    writeJapaneseFace(
       cardDir,
       pokemonFaceFilename("limitless", "art", "png"),
+      buf,
     );
-    writeFileSync(dest, buf);
-    refreshPokemonFaceDecision(cardDir, "ja");
-    writtenKeys.push(row.printKey);
     return "written";
   }
 
-  async function worker(): Promise<void> {
-    while (true) {
-      const idx = cursor++;
-      if (idx >= prints.length) return;
-      const row = prints[idx]!;
-      const outcome = await runOne(row);
-      report.tried += 1;
-      if (outcome === "written") report.written += 1;
-      else if (outcome === "skipped") report.skipped += 1;
-      else report.failed += 1;
-      done += 1;
-      opts.onProgress?.(done, prints.length);
-    }
-  }
+  await runJapaneseFaceBatch(prints, opts, report, writtenKeys, runOne);
 
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, prints.length) }, () =>
-      worker(),
-    ),
-  );
-
-  if (writtenKeys.length > 0 && !opts.cardsRoot) {
-    report.assetsSynced = syncTcgdexPrintAssetsFromDisk({
-      printKeys: writtenKeys,
-      languages: ["ja"],
-    });
-  }
+  report.assetsSynced = syncWrittenJapaneseFaces(writtenKeys, opts.cardsRoot);
 
   return report;
 }

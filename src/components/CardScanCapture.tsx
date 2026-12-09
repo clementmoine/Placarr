@@ -9,20 +9,8 @@ import { ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
-import {
-  markCameraUnavailable,
-  useCameraAvailability,
-} from "@/lib/client/hooks/useCameraAvailability";
+import { useScannerCamera } from "@/lib/client/hooks/useScannerCamera";
 import { cn } from "@/lib/shared/utils";
-
-const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
-  audio: false,
-  video: {
-    facingMode: { ideal: "environment" },
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
-  },
-};
 
 const SAMPLE_HUNT_MS = 1100;
 const SAMPLE_STABLE_MS = 2400;
@@ -79,9 +67,11 @@ export function CardScanCapture({
   cameraClassName?: string;
 }) {
   const { t, locale } = useLocale();
-  const { isCameraUnavailable, isCheckingCamera } = useCameraAvailability();
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const { showCamera, videoRef, live } = useScannerCamera(active, {
+    width: 1280,
+    height: 720,
+    scanner: "CardScanCapture",
+  });
   const inFlightRef = useRef(false);
   const genRef = useRef(0);
   const lastKeyRef = useRef<string | null>(null);
@@ -93,86 +83,26 @@ export function CardScanCapture({
     onLiveMatchesRef.current = onLiveMatches;
   }, [onLiveMatches]);
 
-  const [live, setLive] = useState(false);
-  const [starting, setStarting] = useState(false);
   const [sampling, setSampling] = useState(false);
   const [stable, setStable] = useState<CardLiveMatch | null>(null);
   const [matches, setMatches] = useState<CardLiveMatch[]>([]);
 
-  /** Stops the camera tracks (refs only — safe inside an effect body). */
-  const releaseStream = useCallback(() => {
-    const stream = streamRef.current;
-    streamRef.current = null;
-    if (stream) {
-      for (const track of stream.getTracks()) track.stop();
-    }
-    const video = videoRef.current;
-    if (video) video.srcObject = null;
-  }, []);
-
-  const stopStream = useCallback(() => {
-    releaseStream();
-    setLive(false);
-  }, [releaseStream]);
-
-  // Camera switched on / off: update the UI state during render (no effect
-  // pass); the effect below only drives the stream itself.
-  const cameraOn = active && !isCameraUnavailable && !isCheckingCamera;
   const [cameraWasOn, setCameraWasOn] = useState(false);
-  if (cameraOn !== cameraWasOn) {
-    setCameraWasOn(cameraOn);
-    if (cameraOn) {
-      setStarting(true);
-    } else {
-      setLive(false);
+  if (showCamera !== cameraWasOn) {
+    setCameraWasOn(showCamera);
+    if (!showCamera) {
       setStable(null);
       setMatches([]);
     }
   }
 
   useEffect(() => {
-    if (!cameraOn) {
-      releaseStream();
+    if (!showCamera) {
       lastKeyRef.current = null;
       streakRef.current = 0;
-      return;
+      stableRef.current = null;
     }
-
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const stream =
-          await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
-        if (cancelled) {
-          for (const track of stream.getTracks()) track.stop();
-          return;
-        }
-        streamRef.current = stream;
-        const video = videoRef.current;
-        if (video) {
-          video.srcObject = stream;
-          await video.play().catch(() => {
-            /* dialog closed mid-start */
-          });
-        }
-        setLive(true);
-      } catch (error) {
-        if (!cancelled) {
-          markCameraUnavailable();
-          toast.error(t("scanner.error"));
-          console.warn("[CardScanCapture] camera", error);
-        }
-      } finally {
-        if (!cancelled) setStarting(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      stopStream();
-    };
-  }, [cameraOn, releaseStream, stopStream, t]);
+  }, [showCamera]);
 
   const applyMatches = useCallback(
     (
@@ -293,7 +223,7 @@ export function CardScanCapture({
       genRef.current += 1;
       inFlightRef.current = false;
     };
-  }, [active, live, identifyBlob]);
+  }, [active, live, identifyBlob, videoRef]);
 
   const identifyFile = useCallback(
     async (file: File) => {
@@ -346,8 +276,6 @@ export function CardScanCapture({
     [applyMatches, locale, t],
   );
 
-  const showCamera = active && !isCameraUnavailable && !isCheckingCamera;
-
   return (
     <div className="flex flex-col gap-3">
       {showCamera ? (
@@ -364,7 +292,7 @@ export function CardScanCapture({
             muted
             autoPlay
           />
-          {(starting || !live) && (
+          {!live && (
             <div className="absolute inset-0 flex items-center justify-center text-xs text-white/70 bg-zinc-950/80 z-10">
               {t("scanner.cardCameraStarting")}
             </div>

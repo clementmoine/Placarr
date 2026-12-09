@@ -117,4 +117,16 @@ describe("boxFaceOverridesClearedBy", () => {
       ),
     ).toEqual({});
   });
+
+  it("resets a cartridge top independently of the box spine", () => {
+    expect(
+      boxFaceOverridesClearedBy(
+        {
+          spineImageUrl: "/uploads/box-spine.webp",
+          cartTopImageUrl: "/uploads/label.webp",
+        },
+        "/uploads/label.webp",
+      ),
+    ).toEqual({ cartTopImageUrl: null });
+  });
 });

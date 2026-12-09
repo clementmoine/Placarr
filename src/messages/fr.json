@@ -544,6 +544,8 @@
       "currentAssociation": "Association actuelle",
       "noAssociation": "Aucune association de métadonnées pour le moment. Recherchez ci-dessous.",
       "back": "Dos",
+      "top": "Dessus",
+      "topHint": "Ajoute une image recadrée sur l’étiquette du dessus de la cartouche.",
       "spine": "Tranche",
       "backHint": "Le dos du boîtier 3D. Automatique = la meilleure image « Dos » des sources.",
       "spineHint": "La tranche du boîtier 3D. Automatique = la meilleure image « Tranche » des sources.",

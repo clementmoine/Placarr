@@ -325,30 +325,38 @@ export function scoreAttachmentForDisplay(
 }
 
 /** Ajoute la source (et son libellé) d'une pièce au groupe de son URL. */
-export function rememberAttachmentSource(
+function rememberAttachmentSource(
   bucket: { sources: Set<string>; sourceLabels: Set<string> },
   attachment: { providerLabel?: string | null },
   source: string | null,
 ): void {
-  if (!source) return;
-  bucket.sources.add(source);
   // Honor pins are not a visual provenance — omit "Perso" when a real
   // provider also contributed this same file.
-  if (source === "user") return;
+  if (!source || source === "user") return;
+  bucket.sources.add(source);
   const label = attachment.providerLabel?.trim();
   bucket.sourceLabels.add(label || source);
 }
 
-export function rankScoredAttachments<T extends ScoredAttachmentInput>(
-  scoredEntries: Array<{ attachment: T; score: number; index: number }>,
+type AttachmentRank = { score: number; index: number };
+
+function compareAttachmentScore(a: AttachmentRank, b: AttachmentRank): number {
+  return b.score - a.score || a.index - b.index;
+}
+
+/** Merge evidence for the same URL, then sort with the caller's ranking policy. */
+export function rankScoredAttachments<
+  T extends ScoredAttachmentInput,
+  Rank extends AttachmentRank = AttachmentRank,
+>(
+  scoredEntries: Array<Rank & { attachment: T }>,
   options?: AttachmentDisplayScoreOptions,
+  compare: (a: Rank, b: Rank) => number = compareAttachmentScore,
 ): T[] {
   const bestByUrl = new Map<
     string,
     {
-      attachment: T;
-      score: number;
-      index: number;
+      entry: Rank & { attachment: T };
       sources: Set<string>;
       sourceLabels: Set<string>;
     }
@@ -367,55 +375,51 @@ export function rankScoredAttachments<T extends ScoredAttachmentInput>(
         source,
       );
       bestByUrl.set(entry.attachment.url, {
-        attachment: entry.attachment,
-        score: entry.score,
-        index: entry.index,
+        entry,
         sources,
         sourceLabels,
       });
     } else {
       const mergedRole = mergeRolesByRegion(
-        existing.attachment.role,
+        existing.entry.attachment.role,
         entry.attachment.role,
         options,
       );
 
       const preferIncomingProvider =
-        normalizeAttachmentSource(existing.attachment.source) === "user" &&
+        normalizeAttachmentSource(existing.entry.attachment.source) ===
+          "user" &&
         source != null &&
         source !== "user";
       const keepExisting =
-        !preferIncomingProvider &&
-        (existing.score > entry.score ||
-          (existing.score === entry.score && existing.index < entry.index));
+        !preferIncomingProvider && compare(existing.entry, entry) < 0;
 
       rememberAttachmentSource(existing, entry.attachment, source);
 
-      const winner = keepExisting ? existing.attachment : entry.attachment;
+      const winner = keepExisting ? existing.entry : entry;
+      const attachment = winner.attachment;
       const mergedAttachment: T = {
-        ...winner,
+        ...attachment,
         role: mergedRole,
         source: preferredDisplaySource(
-          winner.source,
+          attachment.source,
           entry.attachment.source,
-          existing.attachment.source,
+          existing.entry.attachment.source,
         ),
         title:
-          winner.title ||
-          existing.attachment.title ||
+          attachment.title ||
+          existing.entry.attachment.title ||
           entry.attachment.title ||
           null,
         providerLabel:
-          winner.providerLabel ||
+          attachment.providerLabel ||
           entry.attachment.providerLabel ||
-          existing.attachment.providerLabel ||
+          existing.entry.attachment.providerLabel ||
           null,
       };
 
       bestByUrl.set(entry.attachment.url, {
-        attachment: mergedAttachment,
-        score: keepExisting ? existing.score : entry.score,
-        index: keepExisting ? existing.index : entry.index,
+        entry: { ...winner, attachment: mergedAttachment },
         sources: existing.sources,
         sourceLabels: existing.sourceLabels,
       });
@@ -423,22 +427,22 @@ export function rankScoredAttachments<T extends ScoredAttachmentInput>(
   }
 
   return Array.from(bestByUrl.values())
-    .map((entry) => {
+    .map(({ entry, sources, sourceLabels }) => {
       const sourceNames =
-        entry.sourceLabels.size > 1
-          ? Array.from(entry.sourceLabels)
+        sourceLabels.size > 1
+          ? Array.from(sourceLabels)
           : entry.attachment.sourceNames;
       const attachment =
         sourceNames && sourceNames !== entry.attachment.sourceNames
           ? { ...entry.attachment, sourceNames }
           : entry.attachment;
       return {
+        ...entry,
         attachment,
-        index: entry.index,
-        score: entry.score + crossSourceConsensusBonus(entry.sources.size),
+        score: entry.score + crossSourceConsensusBonus(sources.size),
       };
     })
-    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .sort(compare)
     .map((entry) => entry.attachment);
 }
 

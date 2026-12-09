@@ -9,6 +9,7 @@ import {
   isProviderConfigured,
 } from "@/core/catalog/catalog";
 import { settleWithin } from "@/lib/async";
+import { throwIfAborted } from "@/lib/http/abort";
 
 /** Au-delà, la source ne retarde plus l'enrichissement : sa requête est coupée. */
 export const CROSS_EDITION_ALIAS_BUDGET_MS = 5_000;
@@ -19,7 +20,8 @@ export async function withCrossEditionAliases<
     aliases?: string[] | null;
     authors?: Array<{ name?: string | null }> | null;
   },
->(metadata: T, mediaType: string): Promise<T> {
+>(metadata: T, mediaType: string, signal?: AbortSignal): Promise<T> {
+  throwIfAborted(signal);
   const title = metadata.title?.trim();
   if (!title) return metadata;
 
@@ -32,6 +34,9 @@ export async function withCrossEditionAliases<
   if (sources.length === 0) return metadata;
 
   const controller = new AbortController();
+  const requestSignal = signal
+    ? AbortSignal.any([signal, controller.signal])
+    : controller.signal;
   const results = await Promise.all(
     sources.map((mdl) =>
       settleWithin(
@@ -39,13 +44,14 @@ export async function withCrossEditionAliases<
           title,
           authors: metadata.authors ?? [],
           mediaType,
-          signal: controller.signal,
+          signal: requestSignal,
         }),
         CROSS_EDITION_ALIAS_BUDGET_MS,
       ),
     ),
   );
   controller.abort();
+  throwIfAborted(signal);
 
   const extra = results.flatMap((list) => list ?? []);
   if (extra.length === 0) return metadata;

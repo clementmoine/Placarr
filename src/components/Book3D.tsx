@@ -28,7 +28,10 @@ import {
   bookOpenShift,
   bookParts,
 } from "@/core/render/bookGeometry";
-import { physicalPerspective } from "@/core/render/physicalPerspective";
+import {
+  PhysicalObjectStage,
+  usePhysicalStageSize,
+} from "./PhysicalObjectStage";
 import { cn } from "@/lib/shared/utils";
 
 /** Teinte du papier (tranches, page de garde). */
@@ -92,47 +95,21 @@ export function Book3D({
   });
   const hasBack = Boolean(backUrl);
   const viewer = mode === "viewer";
-  const stageRef = useRef<HTMLDivElement>(null);
+  const { stage, stageRef } = usePhysicalStageSize();
   const swayRef = useRef<HTMLDivElement>(null);
   const coverRef = useRef<HTMLDivElement>(null);
   /** Fiche : survol. Plein écran : onglet « Ouvert ». */
   const openRef = useRef(false);
   const [opened, setOpened] = useState(false);
 
-  const {
-    yaw,
-    pitch,
-    flipped,
-    turnTo,
-    onPointerDown,
-    onPointerMove,
-    endDrag,
-    onKeyDown,
-    boxTransition,
-    reducedMotion,
-    dragPointerId,
-    lastInteractAt,
-  } = usePhysicalRotation(viewer, onOpen);
-  const [stage, setStage] = useState({ width: 0, height: 0 });
+  const rotation = usePhysicalRotation(viewer, onOpen);
+  const { yaw, flipped, turnTo, reducedMotion, dragPointerId, lastInteractAt } =
+    rotation;
   const [frontRatio, setFrontRatio] = useState(DEFAULT_FRONT_RATIO);
   const [spineSize, setSpineSize] = useState<{
     width: number;
     height: number;
   } | null>(null);
-
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect;
-      if (rect && rect.width > 0 && rect.height > 0) {
-        setStage({ width: rect.width, height: rect.height });
-      }
-    });
-    ro.observe(el);
-    setStage({ width: el.clientWidth, height: el.clientHeight });
-    return () => ro.disconnect();
-  }, []);
 
   const measureFront = useCallback((img: HTMLImageElement) => {
     if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -279,300 +256,246 @@ export function Book3D({
           />
         </div>
       )}
-      <div
-        ref={stageRef}
-        role="button"
-        tabIndex={0}
-        aria-label={actionLabel}
-        aria-pressed={viewer ? flipped : undefined}
-        onPointerEnter={() => {
-          if (!viewer) openRef.current = true;
+      <PhysicalObjectStage
+        stageRef={stageRef}
+        swayRef={swayRef}
+        viewer={viewer}
+        width={widthPx}
+        height={heightPx}
+        actionLabel={actionLabel}
+        rotation={rotation}
+        onOpen={onOpen}
+        onHoverChange={(hovered) => {
+          openRef.current = hovered;
         }}
-        onPointerLeave={() => {
-          if (!viewer) openRef.current = false;
-        }}
-        {...(viewer
-          ? {
-              "data-no-item-swipe": "",
-              onPointerDown,
-              onPointerMove,
-              onPointerUp: endDrag,
-              onPointerCancel: endDrag,
-              onTouchStart: (e: React.TouchEvent) => e.stopPropagation(),
-              onTouchEnd: (e: React.TouchEvent) => e.stopPropagation(),
-              onTouchCancel: (e: React.TouchEvent) => e.stopPropagation(),
-            }
-          : {})}
-        onKeyDown={onKeyDown}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!viewer) onOpen?.();
-        }}
-        className={cn(
-          "relative min-h-0 flex-1 overflow-visible rounded-xl outline-none",
-          "focus-visible:ring-2 focus-visible:ring-white/40",
-          viewer
-            ? "touch-none cursor-grab active:cursor-grabbing"
-            : "cursor-zoom-in",
-        )}
       >
+        {/* Plat arrière : quatrième au dehors, revers au dedans. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.38),transparent_70%)] blur-md"
-          style={{
-            width: widthPx * 0.8,
-            height: heightPx * 0.1,
-            marginTop: heightPx / 2,
-          }}
+          data-book-part="back"
+          style={face(
+            widthPx,
+            heightPx,
+            `rotateY(180deg) translateZ(${depthPx / 2}px)`,
+            { borderRadius: coverRadius, backgroundColor: PAPER_SHADE },
+          )}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
+          <img
+            src={back}
+            alt=""
+            draggable={false}
+            className={artClass}
+            // Sans quatrième : un aplat à la teinte moyenne de l'avant.
+            style={
+              hasBack
+                ? undefined
+                : {
+                    filter: "blur(80px) saturate(0.85) brightness(0.8)",
+                    transform: "scale(3)",
+                  }
+            }
+          />
+        </div>
+        <div
+          aria-hidden
+          data-book-part="back-inside"
+          style={face(
+            widthPx,
+            heightPx,
+            `translateZ(${-depthPx / 2 + board}px)`,
+            { borderRadius: coverRadius, backgroundColor: BOARD_INSIDE },
+          )}
+        />
+
+        {/* Dos : le scan, sinon le bord du plat avant prolongé. */}
+        <div
+          aria-hidden
+          data-book-part="spine"
+          style={face(
+            depthPx,
+            heightPx,
+            `rotateY(-90deg) translateZ(${widthPx / 2}px)`,
+            { backgroundColor: PAPER_SHADE },
+          )}
+        >
+          {spine ? (
+            // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
+            <img
+              src={spine}
+              alt=""
+              draggable={false}
+              className={artClass}
+              onLoad={(e) =>
+                setSpineSize({
+                  width: e.currentTarget.naturalWidth,
+                  height: e.currentTarget.naturalHeight,
+                })
+              }
+            />
+          ) : (
+            // Bord gauche du plat avant, en miroir : la couleur continue
+            // au pli entre le dos et le plat.
+            // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
+            <img
+              src={front}
+              alt=""
+              draggable={false}
+              className="absolute right-0 top-0 h-full max-w-none select-none object-fill"
+              style={{
+                width: depthPx / SPINE_STRIP_OF_FRONT,
+                transform: "scaleX(-1)",
+                transformOrigin: "right center",
+                filter: "blur(1.5px) brightness(0.82)",
+              }}
+            />
+          )}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(90deg,
+                color-mix(in oklch, black 22%, transparent) 0%,
+                transparent 25%, transparent 70%,
+                color-mix(in oklch, white 12%, transparent) 88%,
+                color-mix(in oklch, black 18%, transparent) 100%)`,
+            }}
+          />
+        </div>
+
+        {/* Bloc de pages, en retrait des plats en tête, en pied et en gouttière. */}
+        <div
+          aria-hidden
+          data-book-part="fore-edge"
+          style={face(
+            pages.depth,
+            pages.height,
+            `translateX(${pages.left + pages.width}px) rotateY(90deg)`,
+            {
+              ...pageEdges("90deg"),
+              backgroundImage: `${pageEdges("90deg").backgroundImage},
+                linear-gradient(0deg,
+                  color-mix(in oklch, black 8%, transparent),
+                  transparent 12%, transparent 88%,
+                  color-mix(in oklch, black 8%, transparent))`,
+            },
+          )}
         />
         <div
-          className="pointer-events-none absolute inset-0 grid place-items-center"
-          style={{ perspective: physicalPerspective(widthPx) }}
+          aria-hidden
+          data-book-part="head"
+          style={face(
+            pages.width,
+            pages.depth,
+            `translateX(${pagesCenterX}px) rotateX(90deg) translateZ(${pages.height / 2}px)`,
+            pageEdges("0deg"),
+          )}
+        />
+        <div
+          aria-hidden
+          data-book-part="tail"
+          style={face(
+            pages.width,
+            pages.depth,
+            `translateX(${pagesCenterX}px) rotateX(-90deg) translateZ(${pages.height / 2}px)`,
+            pageEdges("0deg"),
+          )}
+        />
+        <div
+          aria-hidden
+          data-book-part="endpaper"
+          style={face(
+            pages.width,
+            pages.height,
+            `translateX(${pagesCenterX}px) translateZ(${pages.depth / 2}px)`,
+            {
+              backgroundColor: PAPER,
+              // Ombre du pli vers le dos.
+              backgroundImage: `linear-gradient(90deg,
+                color-mix(in oklch, black 22%, transparent) 0%,
+                transparent 9%)`,
+            },
+          )}
+        />
+
+        {/* Plat avant, articulé sur le dos (ouverture : --book-open). */}
+        <div
+          ref={coverRef}
+          aria-hidden
+          data-book-part="cover"
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            width: widthPx,
+            height: heightPx,
+            transformStyle: "preserve-3d",
+            transformOrigin: "0% 50%",
+            transform: `translate(-50%, -50%) translateZ(${depthPx / 2 - board}px) rotateY(var(--book-open, 0deg))`,
+            pointerEvents: "none",
+          }}
         >
           <div
-            className="relative size-full"
-            style={{
-              transformStyle: "preserve-3d",
-              transform: `rotateX(${pitch}deg) rotateY(${yaw}deg)`,
-              transition: reducedMotion ? "none" : boxTransition,
-              willChange: "transform",
-            }}
+            style={face(widthPx, heightPx, `translateZ(${board}px)`, {
+              borderRadius: coverRadius,
+              backgroundColor: PAPER_SHADE,
+            })}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
+            <img
+              src={front}
+              alt=""
+              draggable={false}
+              className={artClass}
+              onLoad={(e) => measureFront(e.currentTarget)}
+              onError={() => onError?.()}
+            />
+            {/* Mors : le sillon où le plat se plie, près du dos. */}
             <div
-              ref={swayRef}
-              className="relative size-full"
-              style={{ transformStyle: "preserve-3d", willChange: "transform" }}
-            >
-              {/* Plat arrière : quatrième au dehors, revers au dedans. */}
-              <div
-                aria-hidden
-                data-book-part="back"
-                style={face(
-                  widthPx,
-                  heightPx,
-                  `rotateY(180deg) translateZ(${depthPx / 2}px)`,
-                  { borderRadius: coverRadius, backgroundColor: PAPER_SHADE },
-                )}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
-                <img
-                  src={back}
-                  alt=""
-                  draggable={false}
-                  className={artClass}
-                  // Sans quatrième : un aplat à la teinte moyenne de l'avant.
-                  style={
-                    hasBack
-                      ? undefined
-                      : {
-                          filter: "blur(80px) saturate(0.85) brightness(0.8)",
-                          transform: "scale(3)",
-                        }
-                  }
-                />
-              </div>
-              <div
-                aria-hidden
-                data-book-part="back-inside"
-                style={face(
-                  widthPx,
-                  heightPx,
-                  `translateZ(${-depthPx / 2 + board}px)`,
-                  { borderRadius: coverRadius, backgroundColor: BOARD_INSIDE },
-                )}
-              />
-
-              {/* Dos : le scan, sinon le bord du plat avant prolongé. */}
-              <div
-                aria-hidden
-                data-book-part="spine"
-                style={face(
-                  depthPx,
-                  heightPx,
-                  `rotateY(-90deg) translateZ(${widthPx / 2}px)`,
-                  { backgroundColor: PAPER_SHADE },
-                )}
-              >
-                {spine ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
-                  <img
-                    src={spine}
-                    alt=""
-                    draggable={false}
-                    className={artClass}
-                    onLoad={(e) =>
-                      setSpineSize({
-                        width: e.currentTarget.naturalWidth,
-                        height: e.currentTarget.naturalHeight,
-                      })
-                    }
-                  />
-                ) : (
-                  // Bord gauche du plat avant, en miroir : la couleur continue
-                  // au pli entre le dos et le plat.
-                  // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
-                  <img
-                    src={front}
-                    alt=""
-                    draggable={false}
-                    className="absolute right-0 top-0 h-full max-w-none select-none object-fill"
-                    style={{
-                      width: depthPx / SPINE_STRIP_OF_FRONT,
-                      transform: "scaleX(-1)",
-                      transformOrigin: "right center",
-                      filter: "blur(1.5px) brightness(0.82)",
-                    }}
-                  />
-                )}
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background: `linear-gradient(90deg,
-                      color-mix(in oklch, black 22%, transparent) 0%,
-                      transparent 25%, transparent 70%,
-                      color-mix(in oklch, white 12%, transparent) 88%,
-                      color-mix(in oklch, black 18%, transparent) 100%)`,
-                  }}
-                />
-              </div>
-
-              {/* Bloc de pages, en retrait des plats en tête, en pied et en gouttière. */}
-              <div
-                aria-hidden
-                data-book-part="fore-edge"
-                style={face(
-                  pages.depth,
-                  pages.height,
-                  `translateX(${pages.left + pages.width}px) rotateY(90deg)`,
-                  {
-                    ...pageEdges("90deg"),
-                    backgroundImage: `${pageEdges("90deg").backgroundImage},
-                      linear-gradient(0deg,
-                        color-mix(in oklch, black 8%, transparent),
-                        transparent 12%, transparent 88%,
-                        color-mix(in oklch, black 8%, transparent))`,
-                  },
-                )}
-              />
-              <div
-                aria-hidden
-                data-book-part="head"
-                style={face(
-                  pages.width,
-                  pages.depth,
-                  `translateX(${pagesCenterX}px) rotateX(90deg) translateZ(${pages.height / 2}px)`,
-                  pageEdges("0deg"),
-                )}
-              />
-              <div
-                aria-hidden
-                data-book-part="tail"
-                style={face(
-                  pages.width,
-                  pages.depth,
-                  `translateX(${pagesCenterX}px) rotateX(-90deg) translateZ(${pages.height / 2}px)`,
-                  pageEdges("0deg"),
-                )}
-              />
-              <div
-                aria-hidden
-                data-book-part="endpaper"
-                style={face(
-                  pages.width,
-                  pages.height,
-                  `translateX(${pagesCenterX}px) translateZ(${pages.depth / 2}px)`,
-                  {
-                    backgroundColor: PAPER,
-                    // Ombre du pli vers le dos.
-                    backgroundImage: `linear-gradient(90deg,
-                      color-mix(in oklch, black 22%, transparent) 0%,
-                      transparent 9%)`,
-                  },
-                )}
-              />
-
-              {/* Plat avant, articulé sur le dos (ouverture : --book-open). */}
-              <div
-                ref={coverRef}
-                aria-hidden
-                data-book-part="cover"
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  width: widthPx,
-                  height: heightPx,
-                  transformStyle: "preserve-3d",
-                  transformOrigin: "0% 50%",
-                  transform: `translate(-50%, -50%) translateZ(${depthPx / 2 - board}px) rotateY(var(--book-open, 0deg))`,
-                  pointerEvents: "none",
-                }}
-              >
-                <div
-                  style={face(widthPx, heightPx, `translateZ(${board}px)`, {
-                    borderRadius: coverRadius,
-                    backgroundColor: PAPER_SHADE,
-                  })}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
-                  <img
-                    src={front}
-                    alt=""
-                    draggable={false}
-                    className={artClass}
-                    onLoad={(e) => measureFront(e.currentTarget)}
-                    onError={() => onError?.()}
-                  />
-                  {/* Mors : le sillon où le plat se plie, près du dos. */}
-                  <div
-                    className="absolute inset-y-0"
-                    style={{
-                      left: hinge - Math.max(2, hinge * 0.35),
-                      width: Math.max(4, hinge * 0.7),
-                      background: `linear-gradient(90deg,
-                        transparent 0%,
-                        color-mix(in oklch, black 26%, transparent) 42%,
-                        color-mix(in oklch, white 20%, transparent) 62%,
-                        transparent 100%)`,
-                    }}
-                  />
-                  {/* Lumière rasante sur la couverture pelliculée. */}
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background: `linear-gradient(115deg,
-                        color-mix(in oklch, white 14%, transparent) 0%,
-                        transparent 35%, transparent 70%,
-                        color-mix(in oklch, black 12%, transparent) 100%)`,
-                    }}
-                  />
-                </div>
-                <div
-                  style={face(widthPx, heightPx, "rotateY(180deg)", {
-                    borderRadius: coverRadius,
-                    backgroundColor: BOARD_INSIDE,
-                    backgroundImage: `linear-gradient(270deg,
-                      color-mix(in oklch, black 18%, transparent) 0%,
-                      transparent 10%)`,
-                  })}
-                />
-                {/* Tranche du plat, côté gouttière. */}
-                <div
-                  style={face(
-                    board,
-                    heightPx,
-                    `translateX(${widthPx / 2}px) translateZ(${board / 2}px) rotateY(90deg)`,
-                    {
-                      backgroundColor: PAPER_SHADE,
-                      backfaceVisibility: "visible",
-                    },
-                  )}
-                />
-              </div>
-            </div>
+              className="absolute inset-y-0"
+              style={{
+                left: hinge - Math.max(2, hinge * 0.35),
+                width: Math.max(4, hinge * 0.7),
+                background: `linear-gradient(90deg,
+                  transparent 0%,
+                  color-mix(in oklch, black 26%, transparent) 42%,
+                  color-mix(in oklch, white 20%, transparent) 62%,
+                  transparent 100%)`,
+              }}
+            />
+            {/* Lumière rasante sur la couverture pelliculée. */}
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `linear-gradient(115deg,
+                  color-mix(in oklch, white 14%, transparent) 0%,
+                  transparent 35%, transparent 70%,
+                  color-mix(in oklch, black 12%, transparent) 100%)`,
+              }}
+            />
           </div>
+          <div
+            style={face(widthPx, heightPx, "rotateY(180deg)", {
+              borderRadius: coverRadius,
+              backgroundColor: BOARD_INSIDE,
+              backgroundImage: `linear-gradient(270deg,
+                color-mix(in oklch, black 18%, transparent) 0%,
+                transparent 10%)`,
+            })}
+          />
+          {/* Tranche du plat, côté gouttière. */}
+          <div
+            style={face(
+              board,
+              heightPx,
+              `translateX(${widthPx / 2}px) translateZ(${board / 2}px) rotateY(90deg)`,
+              {
+                backgroundColor: PAPER_SHADE,
+                backfaceVisibility: "visible",
+              },
+            )}
+          />
         </div>
-      </div>
+      </PhysicalObjectStage>
     </div>
   );
 }

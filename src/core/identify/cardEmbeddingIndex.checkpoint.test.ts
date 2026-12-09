@@ -38,7 +38,6 @@ import {
   buildCardEmbeddingIndex,
   loadCardEmbeddingIndex,
   partitionEmbeddingWork,
-  persistCardEmbeddingIndex,
 } from "./cardEmbeddingIndex";
 
 const PACK = "demo-embed-checkpoint";
@@ -90,28 +89,22 @@ describe("buildCardEmbeddingIndex checkpoints", () => {
     }
 
     const checkpoints: number[] = [];
-    const meta = await buildCardEmbeddingIndex({
-      packId: PACK,
-      reuseExisting: false,
-      checkpointEvery: 2,
-      onCheckpoint: (n) => checkpoints.push(n),
-    });
-    expect(meta.entries).toHaveLength(5);
-    expect(checkpoints.length).toBeGreaterThanOrEqual(1);
-    expect(checkpoints[0]).toBeGreaterThanOrEqual(2);
-
-    const full = loadCardEmbeddingIndex(PACK)!;
-    // Simulate crash after a mid-checkpoint: only first 2 vectors on disk.
-    persistCardEmbeddingIndex(
-      PACK,
-      full.meta.entries.slice(0, 2).map((e, row) => ({ ...e, row })),
-      [
-        full.matrix.slice(0, CARD_EMBED_DIM),
-        full.matrix.slice(CARD_EMBED_DIM, CARD_EMBED_DIM * 2),
-      ],
-    );
+    const interruption = new Error("interrupted after checkpoint");
+    await expect(
+      buildCardEmbeddingIndex({
+        packId: PACK,
+        reuseExisting: false,
+        checkpointEvery: 2,
+        onCheckpoint: (n) => {
+          checkpoints.push(n);
+          throw interruption;
+        },
+      }),
+    ).rejects.toBe(interruption);
+    expect(checkpoints).toEqual([2]);
 
     const prior = loadCardEmbeddingIndex(PACK)!;
+    expect(prior.meta.entries).toHaveLength(2);
     const { reuse, todo } = partitionEmbeddingWork(entries, prior, true);
     expect(reuse).toHaveLength(2);
     expect(todo).toHaveLength(3);
@@ -124,5 +117,6 @@ describe("buildCardEmbeddingIndex checkpoints", () => {
     });
     expect(resumed.entries).toHaveLength(5);
     expect(embedArtBandBuffer).toHaveBeenCalledTimes(3);
+    expect(loadCardEmbeddingIndex(PACK)?.meta.entries).toEqual(resumed.entries);
   });
 });

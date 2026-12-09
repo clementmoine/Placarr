@@ -10,6 +10,8 @@ import {
   rankCoverGalleryAttachments,
 } from "@/core/enrich/media/attachmentDisplayScore";
 import { refineCatalogDisplayTitle } from "@/core/enrich/titles/refineCatalogDisplayTitle";
+import { normalizeApostrophes, titleComparisonKey } from "@/lib/text/fold";
+import { resolveAttachmentDisplayKind } from "@/core/enrich/media/attachmentDisplayLabels";
 import { promoteTitleKeepingAliases } from "@/core/enrich/aliases";
 import { collectMergedSearchAliases } from "@/core/enrich/aliases";
 import {
@@ -93,12 +95,22 @@ function stripCoversMisalignedWithRequestedTitle(
   requestedTitle: string,
 ): MetadataResult {
   const imageUrl = metadata.imageUrl?.trim();
-  const keepImageUrl =
-    imageUrl && isRetailerCoverUrlAlignedWithTitle(imageUrl, requestedTitle)
-      ? imageUrl
-      : undefined;
+  const requestedKey = titleComparisonKey(requestedTitle);
+  const catalogCartridgeUrls = new Set<string>();
   const attachments = metadata.attachments?.filter((attachment) => {
     if (!attachment.url) return false;
+    if (attachment.sourceUrl && attachment.title && requestedKey) {
+      const kind = resolveAttachmentDisplayKind(attachment);
+      // Une fiche de cartouche identifie le jeu dans le titre du scan. Le
+      // nom de fichier peut utiliser une graphie différente ou un code interne.
+      if (kind === "cart" || kind === "cartEnd") {
+        const [gameTitle] = attachment.title.split(" — ");
+        if (titleComparisonKey(gameTitle) === requestedKey) {
+          catalogCartridgeUrls.add(attachment.url);
+          return true;
+        }
+      }
+    }
     if (
       attachment.type === "cover" ||
       attachment.type === "image" ||
@@ -110,7 +122,12 @@ function stripCoversMisalignedWithRequestedTitle(
   });
   return {
     ...metadata,
-    imageUrl: keepImageUrl,
+    imageUrl:
+      imageUrl &&
+      (catalogCartridgeUrls.has(imageUrl) ||
+        isRetailerCoverUrlAlignedWithTitle(imageUrl, requestedTitle))
+        ? imageUrl
+        : undefined,
     attachments:
       attachments && attachments.length > 0 ? attachments : undefined,
   };
@@ -121,15 +138,19 @@ export function preferRequestedDisplayTitle(
   requestedName: string,
   options?: { shelfType?: string | null },
 ): MetadataResult {
-  const currentTitle = metadata.title;
-  const requestedTitle = requestedName.trim();
+  if (!metadata.title) return metadata;
+  const currentTitle = normalizeApostrophes(metadata.title);
+  const current =
+    currentTitle === metadata.title
+      ? metadata
+      : { ...metadata, title: currentTitle };
+  const requestedTitle = normalizeApostrophes(requestedName).trim();
 
   if (
-    !currentTitle ||
     !requestedTitle ||
     currentTitle.toLowerCase().trim() === requestedTitle.toLowerCase().trim()
   ) {
-    return metadata;
+    return current;
   }
 
   // Print shelves: the "requested" string is often a collector code (`TFC#001`),
@@ -139,7 +160,7 @@ export function preferRequestedDisplayTitle(
     usesPrintSearch(options?.shelfType) ||
     Boolean(metadata.externalIds?.printKey?.trim())
   ) {
-    return metadata;
+    return current;
   }
 
   if (
@@ -170,7 +191,7 @@ export function preferRequestedDisplayTitle(
       scoreMetadataDisplayTitle(currentTitle) &&
     !requestedTitleCoversCurrentTitle(requestedTitle, currentTitle)
   ) {
-    return metadata;
+    return current;
   }
 
   return {

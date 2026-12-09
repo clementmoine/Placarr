@@ -56,6 +56,7 @@ export type ItemModalFormValues = {
   backgroundImageUrl: string | File | null;
   backImageUrl: string | File | null;
   spineImageUrl: string | File | null;
+  cartTopImageUrl: string | File | null;
 };
 
 export type ItemModalShelfMediaContext = {
@@ -155,6 +156,7 @@ function defaultFormValues(
     backgroundImageUrl: null,
     backImageUrl: null,
     spineImageUrl: null,
+    cartTopImageUrl: null,
     description: "",
     barcode: prefilledValues?.barcode || "",
     variant: null,
@@ -288,6 +290,7 @@ export function buildItemModalSessionInit(input: {
         item.backgroundImageUrl || defaults.backgroundImageUrl,
       backImageUrl: item.backImageUrl ?? null,
       spineImageUrl: item.spineImageUrl ?? null,
+      cartTopImageUrl: item.cartTopImageUrl ?? null,
       barcode: item.barcode || defaults.barcode,
       purchasePrice: priceCentsInputValue(item.purchasePriceCents),
       purchasedAt: absenceSinceInputValue(item.purchasedAt),

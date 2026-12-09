@@ -299,11 +299,14 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     });
 
     it("comble la rareté d'un titre déjà connu au lieu de sauter la ligne", () => {
+      const title = {
+        printKey: "naruto:s1-n0041",
+        lang: "en",
+        fullName: "Rock Lee",
+      };
       const merged = mergeGoatEnCcgCardsIntoIndex({
         prints: [],
-        titles: [
-          { printKey: "naruto:s1-n0041", lang: "en", fullName: "Rock Lee" },
-        ],
+        titles: [title],
         cards: [
           {
             number: "n0041",
@@ -316,6 +319,7 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       });
       expect(merged.titles[0]?.rarity).toBe("Rare");
       expect(merged.rarityFilled).toEqual(["naruto:s1-n0041"]);
+      expect(title).not.toHaveProperty("rarity");
     });
 
     it("ne réécrit pas une rareté déjà posée", () => {

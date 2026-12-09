@@ -1,3 +1,4 @@
+import { normalizeRemoteImageTransportUrl } from "@/core/enrich/media/imageUrls";
 import {
   isClientSafeRemoteImageProxyTarget,
   remoteImageUrlMatchesProxyHost,
@@ -5,7 +6,7 @@ import {
 
 /** Remote CDN URLs that need Referer / FlareSolverr — not safe for `/_next/image`. */
 export function remoteImageNeedsProxy(url: string): boolean {
-  return remoteImageUrlMatchesProxyHost(url);
+  return remoteImageUrlMatchesProxyHost(normalizeRemoteImageTransportUrl(url));
 }
 
 /** Local uploads are already on disk — routing them through `/_next/image`
@@ -49,8 +50,9 @@ export function remoteImageShouldSkipOptimizer(url: string): boolean {
 }
 
 export function remoteImageProxyPath(url: string): string | null {
-  if (!isClientSafeRemoteImageProxyTarget(url)) return null;
-  return `/api/media/remote?url=${encodeURIComponent(url)}`;
+  const target = normalizeRemoteImageTransportUrl(url);
+  if (!isClientSafeRemoteImageProxyTarget(target)) return null;
+  return `/api/media/remote?url=${encodeURIComponent(target)}`;
 }
 
 /** UI src: internal proxy for protected CDNs, unchanged otherwise. */

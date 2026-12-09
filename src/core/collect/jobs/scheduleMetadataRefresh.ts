@@ -1,6 +1,7 @@
 import type { Type } from "@/generated/prisma/browser";
 
 import { prisma } from "@/lib/db/prisma";
+import { publishCollectionItemChange } from "@/core/collect/collectionEvents.server";
 import {
   stampItemMetadataRefresh,
   type ItemMetadataRefreshSession,
@@ -105,6 +106,7 @@ export async function enqueueItemMetadataRefresh(
     replaceOpenForItem: true,
     payload: toMetadataRefreshPayload(input, session.generation),
   });
+  await publishCollectionItemChange(input.itemId);
 }
 
 /**

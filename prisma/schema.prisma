@@ -329,6 +329,8 @@ model Item {
   /// boîte). Null = choix automatique parmi les images de la fiche.
   backImageUrl              String?
   spineImageUrl             String?
+  /// Dessus de la cartouche loose, distinct de la tranche de sa boîte.
+  cartTopImageUrl           String?
   metadataRefreshStartedAt  DateTime?
   metadataRefreshGeneration Int             @default(0)
   // Shelf presence — replaces the old loanedTo/loanedAt personal-loan note.

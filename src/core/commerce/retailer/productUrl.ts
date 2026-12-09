@@ -113,3 +113,20 @@ export function retailerBarcodeContradictsItem(input: {
   const gate = retailerCatalogBarcodeGate(input);
   return gate.barcodeContradicted || gate.urlBarcodeConflicts;
 }
+
+/** Require positive barcode evidence with no conflict between field and URL. */
+export function retailerProductMatchesBarcode(
+  product: { productUrl?: string | null; barcode?: string | null },
+  itemBarcode: string,
+): boolean {
+  const gate = retailerCatalogBarcodeGate({
+    productUrl: product.productUrl,
+    productBarcode: product.barcode,
+    itemBarcode,
+  });
+  return (
+    gate.catalogBarcodeConfirmed &&
+    !gate.barcodeContradicted &&
+    !gate.urlBarcodeConflicts
+  );
+}

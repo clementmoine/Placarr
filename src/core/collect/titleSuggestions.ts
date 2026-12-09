@@ -1,5 +1,6 @@
 import { resolveMetadataDisplayTitle } from "@/core/enrich/titles/refineCatalogDisplayTitle";
 import { pickBestCatalogDisplayTitle } from "@/core/enrich/titles/displayScore";
+import { normalizeApostrophes } from "@/lib/text/fold";
 
 import { isBarcodePlaceholderItemName } from "./placeholderName";
 
@@ -20,8 +21,8 @@ function uniqueTrimmedTitles(
   const ordered: string[] = [];
 
   for (const value of values) {
-    const trimmed = value?.trim();
-    if (!trimmed) continue;
+    if (!value?.trim()) continue;
+    const trimmed = normalizeApostrophes(value.trim());
     const key = trimmed.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);

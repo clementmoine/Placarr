@@ -1317,3 +1317,67 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 - **Alternatives écartées** : une galerie LaunchBox globale ; cacher les
   catalogues sans jaquettes ; coder les identifiants de providers dans
   l’interface.
+
+## ADR-048 — Un moteur de présentation unique pour tous les objets
+
+- **Date** : 2026-12-09
+- **Statut** : Accepté
+- **Contexte** : l'ADR-033 a fixé les trois états d'un objet (tuile, vue au
+  repos, plein écran), mais chaque écran et chaque support les implémentent à
+  leur façon. Trois arbres de décision séparés disent ce qu'est un objet : la
+  miniature (`ItemCard`), la fiche (`useItemObjectPresentation`) et le zoom
+  (page de la fiche). Ils divergent : un disque loose peut montrer une image
+  sur l'étagère et une autre sur la fiche ; un jeu loose sans image a une
+  cartouche dessinée sur la fiche et rien sur l'étagère. Cinq composants
+  (`CaseBox3D`, `Book3D`, `Cartridge3D`, `Disc3D`, `FlippableCard`) ont chacun
+  leurs props, leurs faces (le livre n'a pas de tranche haute) et leurs gestes.
+  Le choix CSS / WebGL, le pool de contextes WebGL, le brillant maison
+  (`flare`) et le sachet scellé n'existent que pour les cartes ; le dessous
+  irisé des disques est à part. Plan détaillé et relevé :
+  `docs/backlog/2026-12-09-moteur-presentation-objets.md`.
+- **Décision** : tous les types d'objets passent par un même moteur en cinq
+  couches, et sont traités de la même manière.
+  1. **Description** : une fonction pure, `describeObject`, dit ce qu'est
+     l'objet — son support (choisi par les règles de l'ADR-033), ses faces
+     déclarées par le support (avant, dos, tranche côté, tranche haute,
+     étiquette, dessous…), chacune avec son image (choix de l'utilisateur >
+     meilleure source > repli dessiné du support), son recadrage et sa
+     finition, son emballage, son orientation. C'est la seule source de vérité
+     de tous les écrans.
+  2. **Géométrie** : une par support, partagée par tous les rendus et modes.
+  3. **Rendus** : aplati statique, CSS 3D, WebGL ; chaque support déclare ceux
+     qu'il sait faire (l'ADR-035 reste la règle pour les disques). Les
+     **finitions** (foil avec masques, vernis, optique, brillant maison) sont
+     des couches posées par le rendu, les packs de fidélité de chaque jeu
+     restant derrière `EffectPackModule` (ADR-005). L'**emballage** (sachet
+     scellé) est une enveloppe d'objet, pas une finition.
+  4. **Modes et budget** : un seul composant, `PhysicalObject`, avec ses modes
+     (miniature, liste, repos, zoom, aperçu), sert partout. Un ordonnanceur
+     choisit le rendu selon le plafond du mode, les capacités de l'appareil, la
+     place dans le pool WebGL, la mémoire, la préférence de l'utilisateur et la
+     visibilité ; aucun écran ne choisit lui-même un rendu.
+  5. **Mouvements** : une couche commune (balancement, inclinaison, rotation,
+     retournement, ouverture) sur une seule horloge.
+  6. **Édition** : la fenêtre d'édition génère un onglet par face déclarée.
+  7. **Données** : `backImageUrl`, `spineImageUrl`, `cartTopImageUrl` restent la
+     source des choix de l'utilisateur jusqu'à la première face sans colonne
+     (tranche haute d'un livre), qui introduit un stockage par face par
+     migration.
+- **Conséquences** :
+  - La miniature est l'aplati de la même description que la fiche : étagère,
+    repos et zoom montrent le même objet.
+  - Comportements, capacités et budget de rendu sont les mêmes pour tous les
+    types ; une amélioration du moteur profite à tous ; un nouveau type est une
+    déclaration (support, faces, replis, rendus), « fait » avec ses trois états
+    (ADR-033 étendue).
+  - Gardes prévues : test du registre (face avant présente, repli pour chaque
+    face, onglets d'édition = faces éditables) ; règle de lint interdisant les
+    composants de rendu hors du moteur.
+  - Migration par étapes livrables seules, chacune vérifiée dans
+    l'application (plan § 5).
+- **Alternatives écartées** : garder un composant et des règles par support
+  (la divergence que l'ADR-033 voulait corriger, reproduite à chaque support) ;
+  tout en WebGL (la miniature ne peut pas porter un contexte par tuile, et
+  l'ADR-035 garde le CSS là où un modèle n'apporte rien) ; faire du sachet une
+  finition (il change la forme et les marges de l'objet, pas l'aspect d'une
+  face).

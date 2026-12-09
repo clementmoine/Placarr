@@ -18,6 +18,8 @@ Audit global en huit lots : verrous d'outillage (hooks Claude, règles ESLint, k
 
 ## P1 — Présentation d'objet identique sur toutes les étagères (ADR-033, 2026-12-02)
 
+> **Suite (2026-12-09)** : moteur de présentation unique pour tous les types — plan [`backlog/2026-12-09-moteur-presentation-objets.md`](backlog/2026-12-09-moteur-presentation-objets.md), décision ADR-048 (acceptée).
+
 Règle : tuile = maquette du support si loose, sinon affiche ; fiche = vue 3D au repos ; clic = plein écran. État relevé dans le code le 2026-12-02 (✓ fait, ~ partiel, ✗ manquant, ? à vérifier dans l'app) :
 
 | Type / support                  | Tuile loose (maquette)                                                                                                                                                                                    | Fiche 3D au repos                                                                                                                                                                                                                                                          | Plein écran                   |

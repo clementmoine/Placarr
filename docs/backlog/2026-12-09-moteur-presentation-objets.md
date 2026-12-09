@@ -160,3 +160,99 @@ vérification dans le navigateur ; aucune ne change l'affichage, sauf les
 - Référence de départ : le 9 décembre, la sortie de
   `useItemObjectPresentation` a regroupé la décision de support de la fiche en
   un seul endroit ; c'est le point d'entrée de l'étape 1.
+
+## 7. Relevé de l'étape 0 (9 décembre)
+
+Décisions actuelles sorties telles quelles en fonctions pures
+(`core/render/objectPresentation/currentDecisions.ts` : `decideTileObject`,
+`decideFicheObject`), appelées par `ItemCard` et `useItemObjectPresentation`.
+Table de tests `currentDecisions.test.ts` sur 49 objets réels
+(`__fixtures__/collectionObjects.json`, réécrit par
+`pnpm tsx scripts/surveyObjectPresentation.ts --fixtures`, lecture seule ;
+`--report <fichier>` donne le relevé complet).
+
+Sur les 4 524 objets de la collection, miniature et fiche lues avec les
+données que chacune reçoit (grille : requête par étagère, pièces jointes de
+couverture ; fiche : l'objet seul) :
+
+| Type            | Miniature → fiche                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Cartes          | à plat → à plat (2 394)                                                                            |
+| Livres          | à plat → livre 3D (363) ; sans image → icône (51)                                                  |
+| Jeux complets   | à plat → boîtier 3D (961) ou à plat faute de dos (285) ; sans image → icône (21)                   |
+| Jeux loose      | cartouche → cartouche (64), disque → disque (74), à plat → à plat (6), icône → support dessiné (2) |
+| Films           | à plat → boîtier 3D (6) ou à plat (151) ; sans image → icône (42)                                  |
+| Musique         | à plat → boîtier 3D (2) ou à plat (24)                                                             |
+| Jeux de société | à plat → à plat (69)                                                                               |
+
+Hors règle de l'ADR-033 (tuile à plat, fiche en 3D, même face avant), écarts
+relevés, un test chacun :
+
+- **E1 — jeu loose sans image** (Micro Machines 96, Démo 11) : icône sur
+  l'étagère, cartouche ou disque dessiné sur la fiche.
+- **E2 — disque loose de film ou de musique** (aucun dans la collection ;
+  Blu-ray réel passé en loose) : la miniature peint l'affiche sur un disque, la
+  fiche cherche une face de disque et, faute d'en trouver, montre le boîtier
+  ou l'affiche à plat.
+- **E3 — image dépendant de l'ordre des pièces jointes** : les requêtes ne
+  trient pas les pièces jointes et le classement ne départage pas les égalités.
+  840 objets changent de face (avant, dos ou tranche) si l'ordre s'inverse ;
+  constaté pour de vrai sur 52 cartes Lorcana, où la requête par étagère et la
+  requête seule ont rendu deux ordres et deux faces avant.
+- **E4 — jeu loose dont l'image n'est pas une face du support** (6 objets :
+  Smurf, Titi et Grominet, Shadow Ops, FIFA 17…) : jaquette à plat des deux
+  côtés, alors que l'objet possédé est le support.
+- **E5 — la miniature ne connaît que la face avant** (attendu par l'ADR-033,
+  à confirmer pour l'aplati de l'étape 2).
+- **E6 — 3D de la fiche suspendue aux sources** : un même type est boîtier 3D
+  ou à plat selon qu'une source fournit un dos (jeux 961 / 285, films 6 / 151,
+  musique 2 / 24).
+- **E7 — tranche haute de cartouche lue dans le navigateur** : l'appariement
+  de la tranche se fait sur l'empreinte de la face affichée quand
+  l'attachement n'en a pas (Pokémon Jaune), donc hors d'une description pure.
+- **E8 — foil de la miniature** : CSS forcé, coupé sur écran tactile quel que
+  soit le budget.
+
+Contextes WebGL (navigateur intégré, compteur sur `getContext`) : grille
+Lorcana de 944 tuiles dont 254 foil → **0** ; fiche d'une carte foil → 1 ;
+plein écran ouvert → 2 (le héros garde le sien) ; fiche cartouche → 1 ; fiche
+boîtier (CSS) → 0 ; plus 1 contexte de sonde des capacités par chargement de
+page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
+
+### Écarts tranchés par le propriétaire (9 décembre)
+
+- **E1 + E4 → rendu léger CSS partout.** Un jeu loose montre son support
+  (cartouche, disque) ou sa jaquette à plat en CSS sur l'étagère comme sur la
+  fiche, comme les cartes. Règle générale : **tout rendu « avancé » (WebGL,
+  modèle) a sa version légère en CSS** (déjà le cas pour la cartouche PS Vita),
+  choisie par l'ordonnanceur (étape 4). Nouvelle tâche : un onglet **Rendus**
+  par catalogue dans la partie jeux vidéo de l'admin, comme celui des cartes,
+  qui montre les rendus de chaque support (léger / avancé, miniature / repos /
+  zoom) ; première pierre des catalogues de jeux vidéo par type de plateforme.
+- **Loose sans image → le modèle avec un visuel « indisponible »** (précision
+  du propriétaire, vaut pour E1, E2 et E4) : un jeu, un film ou un album loose
+  sans image de son support montre quand même le modèle du support
+  (cartouche, disque…), sur l'étagère comme sur la fiche ; la zone où l'image
+  est attendue (étiquette, face du disque) reçoit un visuel de remplacement
+  lisible, du type « Visuel indisponible » (clé de traduction dans
+  `messages/{en,fr}.json`), au lieu d'une icône ou d'une étiquette vide. C'est
+  le repli dessiné de la face dans `describeObject`.
+- **E2 → comme les jeux disque loose.** Un film ou un album loose dont une
+  source fournit l'image du disque se montre en disque (miniature et fiche),
+  exactement comme un jeu disque loose ; sans image de disque, pas d'affiche
+  peinte sur un disque.
+- **E3 → ordre stable et départage explicite** (laissé au choix de la
+  session) : les requêtes trient les pièces jointes et le classement des faces
+  départage les égalités sur un critère stable ; livré avant l'étape 1, avec un
+  test qui inverse l'ordre des pièces jointes des témoins.
+- **E6 → la 3D reste, la rotation se contraint.** Quand une face manque, on ne
+  l'invente pas : le modèle garde sa 3D mais ne tourne pas vers ce qu'on ne sait
+  pas montrer (carte sans dos : pas de retournement ; boîtier sans dos : pas de
+  demi-tour ; sans tranche : rotation bornée avant la tranche). La description
+  dit quelles faces existent, la couche de mouvements (étape 3) en déduit les
+  angles permis.
+- **E5, E7, E8** (non posés au propriétaire, proposition de la session à
+  confirmer) : la miniature reste la face avant, aplati de la même
+  description ; l'empreinte de la face de cartouche est persistée (ADR-042)
+  pour que `describeObject` reste pure ; le foil de la miniature passe par
+  l'ordonnanceur (étape 4).

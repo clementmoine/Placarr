@@ -47,12 +47,11 @@ import {
   formatAbsenceBadge,
   type AbsenceBadgeTone,
 } from "@/core/collect/itemAbsence";
-import { isLooseDiscShelfPresentation } from "@/core/enrich/media/opticalDisc";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import { CartridgeFace } from "@/components/CartridgeFace";
 import { DiscFaceArt } from "@/components/DiscFaceArt";
 import { fluidTitleScale } from "@/components/fluidTitle";
-import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platformList";
+import { decideTileObject } from "@/core/render/objectPresentation/currentDecisions";
 import { cn } from "@/lib/shared/utils";
 
 function conditionBadgeClass(condition: Condition) {
@@ -102,14 +101,6 @@ interface ItemCardProps extends Item {
   coverFaceFit?: CartridgeFaceFit;
   coverCartridgeKey?: string | null;
   coverIsDisc?: boolean;
-}
-
-function itemCardPlatformKey(props: ItemCardProps): string | null {
-  return (
-    props.metadata?.platformKey ??
-    detectVideoGamePlatformKey(props.shelfName) ??
-    null
-  );
 }
 
 function itemCardPropsEqual(prev: ItemCardProps, next: ItemCardProps): boolean {
@@ -273,12 +264,20 @@ function ItemCardInner(props: ItemCardProps) {
     () => getAspectRatio(cardFormat, shelfType),
     [cardFormat, shelfType],
   );
-  const tilePlatformKey = itemCardPlatformKey(props);
-  const looseDiscTile =
-    shelfType === "games"
-      ? Boolean(props.coverIsDisc)
-      : isLooseDiscShelfPresentation(condition, shelfType, tilePlatformKey);
-  const looseCartridgeTile = Boolean(props.coverFaceFit);
+  /** Support et image : une fonction pure, figée par sa table de tests. */
+  const tileDecision = decideTileObject({
+    imageUrl,
+    variantImageUrl: variantView.imageUrl,
+    condition,
+    shelfType,
+    shelfName: props.shelfName,
+    platformKey: props.metadata?.platformKey,
+    coverFaceFit: props.coverFaceFit,
+    coverCartridgeKey: props.coverCartridgeKey,
+    coverIsDisc: props.coverIsDisc,
+  });
+  const looseDiscTile = tileDecision.looseDisc;
+  const tileSupport = tileDecision.shown.support;
   const aspectRatio = useMemo(() => {
     if (looseDiscTile) return "1 / 1";
     const faceAspect = faceDisplayAspect(baseAspect, {
@@ -428,21 +427,21 @@ function ItemCardInner(props: ItemCardProps) {
         className="relative w-full shrink-0 overflow-hidden rounded-t-[inherit]"
         style={{ aspectRatio }}
       >
-        {displayImageUrl ? (
-          looseCartridgeTile ? (
+        {tileSupport !== "placeholder" && displayImageUrl ? (
+          tileSupport === "cartridge" ? (
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit] bg-zinc-200 p-[12%] dark:bg-zinc-950">
               <CartridgeFace
                 src={displayImageUrl}
                 alt={name}
                 fit={props.coverFaceFit}
-                platformKey={props.coverCartridgeKey ?? tilePlatformKey}
+                platformKey={tileDecision.cartridgePlatformKey}
                 priority={priority}
                 sizes="(max-width: 640px) 50vw, 256px"
                 onLoad={handleImageLoad}
                 className="max-h-full max-w-full"
               />
             </div>
-          ) : looseDiscTile ? (
+          ) : tileSupport === "disc" ? (
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]">
               <div className="relative aspect-square w-full max-h-full">
                 <DiscFaceArt

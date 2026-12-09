@@ -63,7 +63,7 @@ import {
 } from "../indexStore";
 import { formatDbsCollectorNumber } from "../identity";
 
-import { runWithConcurrency } from "@/lib/async";
+import { runWithConcurrency, sleep } from "@/lib/async";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
@@ -275,10 +275,6 @@ export function isWebpBuffer(buf: Buffer): boolean {
     buf.toString("ascii", 0, 4) === "RIFF" &&
     buf.toString("ascii", 8, 12) === "WEBP"
   );
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function toBuffer(data: unknown): Buffer {

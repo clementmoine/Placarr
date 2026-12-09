@@ -11,7 +11,6 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { isAbortError } from "@/lib/http/abort";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import {
-  BROWSER_HTML_HEADERS,
   absoluteUrlFromBase,
   cleanHtmlText,
   firstSchemaStringValue,
@@ -25,9 +24,10 @@ import {
 } from "./durableEvidence";
 import { escapeRegExp } from "@/lib/text/regex";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const FURET_BASE_URL = "https://www.furet.com";
-const FURET_HEADERS = { ...BROWSER_HTML_HEADERS };
+const FURET_HEADERS = browserHeaders("html");
 
 export type FuretSearchHit = {
   title: string;

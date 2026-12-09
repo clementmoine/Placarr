@@ -2,7 +2,7 @@ import {
   fetchPostTextWithFlareFallback,
   fetchTextWithFlareFallback,
 } from "@/lib/http/scrapeFetch";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 import {
   parseBluRayComProductPage,
@@ -14,10 +14,7 @@ import {
 export const BLURAY_COM_BASE_URL = "https://www.blu-ray.com";
 const QUICKSEARCH_URL = `${BLURAY_COM_BASE_URL}/search/quicksearch.php`;
 const QUICKSEARCH_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "en-US,en;q=0.9",
+  ...browserHeaders("html", "en"),
   "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
   "X-Requested-With": "XMLHttpRequest",
   Referer: `${BLURAY_COM_BASE_URL}/`,

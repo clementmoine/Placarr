@@ -29,6 +29,7 @@ import {
 } from "../artUrls";
 import { MTG_PACK_ID } from "../pack";
 import { printCardFolder } from "@/core/identify/printKey";
+import { sleep } from "@/lib/async";
 
 export type ScryfallFaceFillReport = {
   slots: number;
@@ -100,11 +101,6 @@ function buildJobs(
   }
   return { jobs, unknownPrint };
 }
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export async function fillScryfallCatalogueFaces(opts: {
   index: LocalPrintsIndex;

@@ -16,18 +16,13 @@ import {
   type PlayInCardHit,
   type PlayInCardPage,
 } from "./tcgCards";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
 
 const BOARDGAME_CATALOGUE_PATH = "/fr/gamme/5/jeux-de-societe/catalogue";
-const HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9",
-};
+const HEADERS = browserHeaders("html");
 
 export interface PlayInSearchHit {
   url: string;

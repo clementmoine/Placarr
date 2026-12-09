@@ -5,16 +5,8 @@ import {
   cleanHtmlLine as cleanHtmlText,
   decodeHtmlEntities,
 } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 /** Shared HTML / JSON-LD helpers for retailer scrapers (Decitre-class). */
-
-export const BROWSER_HTML_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-} as const;
 
 export type JsonLdSchema = Record<string, unknown>;
 

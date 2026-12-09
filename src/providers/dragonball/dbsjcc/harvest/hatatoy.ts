@@ -23,6 +23,7 @@ import {
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { urlWithoutQuery as stripQuery } from "@/lib/url/query";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const HATATOY_ORIGIN = "https://hatatoy.shop";
 /** ColorMe CDN for this shop (PA01424/345). */
@@ -309,7 +310,7 @@ export async function fetchHatatoyDbsjccListings(
     }
     if (batch.length === 0) break;
     if (page < maxPages && delayMs > 0) {
-      await new Promise((r) => setTimeout(r, delayMs));
+      await sleep(delayMs);
     }
   }
   return products;

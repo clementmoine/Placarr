@@ -23,17 +23,15 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 export type { LeDenicheurPrices } from "@/core/identify/lookup/providerTypes";
 
 const BASE_URL = "https://ledenicheur.fr";
 const BFF_URL = `${BASE_URL}/_internal/bff`;
 
-const HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-  Accept: "application/json",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+const HEADERS: Record<string, string> = {
+  ...browserHeaders("json"),
   "Content-Type": "application/json",
   Origin: BASE_URL,
   Referer: `${BASE_URL}/`,

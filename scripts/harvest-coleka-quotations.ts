@@ -27,6 +27,7 @@ import {
 } from "@/providers/naruto/narutocarddass/parse/coleka";
 import { colekaCarddassPriceLedgerPath } from "@/providers/naruto/narutocarddass/harvest/colekaPrices";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 const QUOTATION_URL = `${COLEKA_ORIGIN}/_scripts/js/quotation/ajax.php`;
 const STAGING = path.join(process.cwd(), "data/naruto/carddass/staging");
@@ -125,10 +126,6 @@ async function fetchQuotation(
   }
   if (parsed.change !== true) return { euro: null, raw };
   return { euro: parseColekaEuro(parsed.price), raw };
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 async function main(): Promise<void> {

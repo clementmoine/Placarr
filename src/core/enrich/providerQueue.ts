@@ -1,7 +1,8 @@
 import {
   AsyncQueue,
-  type QueuePriority,
   runWithConcurrency,
+  sleep,
+  type QueuePriority,
   yieldToEventLoop,
 } from "@/lib/async";
 import { recordProviderResolve } from "@/core/enrich/providerRuntimeStats";
@@ -35,7 +36,7 @@ class ProviderQueue {
       if (this.minIntervalMs > 0) {
         const waitMs = this.lastStartedAt + this.minIntervalMs - Date.now();
         if (waitMs > 0) {
-          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          await sleep(waitMs);
         }
         this.lastStartedAt = Date.now();
       }

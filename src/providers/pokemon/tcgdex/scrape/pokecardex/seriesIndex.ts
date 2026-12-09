@@ -24,6 +24,7 @@ import type {
 } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const POKECARDEX_ORIGIN = "https://www.pokecardex.com";
 export const POKECARDEX_SERIES_INDEX_URL = `${POKECARDEX_ORIGIN}/series`;
@@ -160,11 +161,6 @@ async function defaultFetchHtml(url: string): Promise<string | null> {
     timeout: 40_000,
   });
 }
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export type PokecardexSeriesIndexRefresh = PokecardexSeriesIndex & {
   fetched: number;

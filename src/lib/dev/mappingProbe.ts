@@ -1,3 +1,4 @@
+import { sleep } from "@/lib/async";
 export type MappingProbeStatus =
   "ok" | "partial" | "empty" | "blocked" | "error";
 
@@ -832,10 +833,6 @@ function isProbeNetworkFailure(error: unknown): boolean {
   );
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export async function retry<T>(fn: () => Promise<T>, attempts = 2): Promise<T> {
   let lastError: unknown;
   for (let i = 0; i < attempts; i += 1) {
@@ -844,7 +841,7 @@ export async function retry<T>(fn: () => Promise<T>, attempts = 2): Promise<T> {
     } catch (error) {
       lastError = error;
       if (i < attempts - 1) {
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        await sleep(300);
       }
     }
   }

@@ -33,6 +33,7 @@ import {
 } from "./parseColekaLeclerc";
 import { leclercPrintKey } from "./printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const EBAY_LECLERC_DISNEY25_SOURCE_ID = "ebay";
 export const EBAY_LECLERC_DISNEY25_LANG = "fr";
@@ -353,7 +354,7 @@ export async function harvestEbayDisney25Faces(
           marketplaceId: ledger.marketplaceId,
         });
         imageUrl = bestEbayCoverUrl(item?.imageUrls?.[0]) || imageUrl || "";
-        await new Promise((r) => setTimeout(r, 120));
+        await sleep(120);
       }
       if (!imageUrl) {
         fail += 1;

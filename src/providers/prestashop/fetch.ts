@@ -31,20 +31,12 @@ import {
   promotePrestashopSearchEvidence,
   readPrestashopSearchEvidence,
 } from "./durableEvidence";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { logHttpFailure } from "@/lib/http/failureLog";
 
-const HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept: "application/json, text/javascript, */*; q=0.01",
-  "Accept-Language": "fr-FR,fr;q=0.9",
-};
+const HEADERS = browserHeaders("json");
 
-const HTML_HEADERS = {
-  "User-Agent": HEADERS["User-Agent"],
-  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9",
-};
+const HTML_HEADERS = browserHeaders("html");
 
 export class PrestashopAccessDeniedError extends Error {
   readonly retailerId: string;

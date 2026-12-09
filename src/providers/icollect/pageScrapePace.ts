@@ -1,4 +1,5 @@
 import { isAxiosError } from "@/lib/http/httpClient";
+import { sleep } from "@/lib/async";
 
 export type ICollectFetchErrorKind = "rate_limited" | "transient" | "fatal";
 
@@ -32,10 +33,6 @@ export const FILL_PAGE_SCRAPE_PACE = PAGE_SCRAPE_PACE;
 
 /** @deprecated use PAGE_SCRAPE_PACE */
 export const DEFAULT_PAGE_SCRAPE_PACE = PAGE_SCRAPE_PACE;
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function parseRetryAfterMs(value: unknown): number | null {
   if (typeof value !== "string" || !value.trim()) return null;

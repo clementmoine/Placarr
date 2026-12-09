@@ -46,6 +46,7 @@ import {
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const TCDB_LECLERC_SOURCE_ID = "tcdb";
 const LANG = "fr";
@@ -391,9 +392,7 @@ export async function harvestTcdbLeclercSet(
         timeout: 65_000,
       }));
   const fetchImage = opts.fetchImage ?? defaultFetchTcdbImage;
-  const sleep =
-    opts.sleep ??
-    ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const wait = opts.sleep ?? sleep;
 
   const byCid = new Map<string, TcdbGalleryCard>();
   let reachedEnd = false;
@@ -461,14 +460,14 @@ export async function harvestTcdbLeclercSet(
   let consecutiveLargeRefusals = 0;
   const fetchLarge = async (url: string): Promise<Buffer | null> => {
     const buffer = await fetchImage(url, spec.galleryUrl);
-    await sleep(1_500);
+    await wait(1_500);
     if (isJpeg(buffer)) {
       consecutiveLargeRefusals = 0;
       return buffer;
     }
     consecutiveLargeRefusals += 1;
     if (consecutiveLargeRefusals >= 5) {
-      await sleep(120_000);
+      await wait(120_000);
       consecutiveLargeRefusals = 0;
     }
     return null;
@@ -503,7 +502,7 @@ export async function harvestTcdbLeclercSet(
         continue;
       }
       const buffer = await fetchImage(smallUrl, spec.galleryUrl);
-      await sleep(1_500);
+      await wait(1_500);
       if (!buffer) {
         report.refused += 1;
         continue;

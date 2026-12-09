@@ -10,6 +10,7 @@
  */
 import { httpGet, httpPost } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { sleep } from "@/lib/async";
 
 export const SCANFLIP_ORIGIN = "https://www.scanflip.fr";
 
@@ -269,11 +270,6 @@ export type HarvestScanflipOptions = {
   delayMs?: number;
   onPage?: (page: ScanflipPageResult) => void;
 };
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 /**
  * Full catalogue harvest: SSR page 1, then telefunc until exhausted.

@@ -43,7 +43,7 @@ import {
 } from "./sealed";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 
-import { runWithConcurrency } from "@/lib/async";
+import { runWithConcurrency, sleep } from "@/lib/async";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 export { NARUTO_STAGING_DRIVE };
@@ -63,11 +63,6 @@ const official = readNarutoCarddassSyncedSource(
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
 }
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 // ─── harvestCarddasVolumeFaces ──────────────────────────────────────────────────────────
 
@@ -209,7 +204,7 @@ export async function harvestCarddasVolumeFaces(
   const log: Array<{ stem: string; number: string; result: string }> = [];
 
   for (const target of targets) {
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    if (delayMs > 0) await sleep(delayMs);
     const originals = carddasJpVolumeFaceOriginalUrls(target.stem);
     let result: "ok" | "skip" | "fail" = "fail";
     for (const original of originals) {

@@ -1,3 +1,4 @@
+import { sleep } from "@/lib/async";
 /**
  * IEEE float16 ↔ float32 helpers (little-endian buffers).
  * Used for on-device embedding shards (~½ RAM vs f32).
@@ -148,8 +149,7 @@ export async function decodeFloat16MatrixChunked(
   const table = float16Table();
   const out = new Float32Array(halves.length);
   const chunk = Math.max(1, opts?.chunk ?? 4_000_000);
-  const yieldFn =
-    opts?.yieldFn ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
+  const yieldFn = opts?.yieldFn ?? (() => sleep(0));
   for (let start = 0; start < halves.length; start += chunk) {
     const end = Math.min(halves.length, start + chunk);
     for (let i = start; i < end; i++) out[i] = table[halves[i]!]!;

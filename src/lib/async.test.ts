@@ -1,7 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { describe, expect, it, vi } from "vitest";
 
-import { AsyncQueue, runWithConcurrency, yieldToEventLoop } from "./async";
+import {
+  AsyncQueue,
+  runWithConcurrency,
+  sleep,
+  yieldToEventLoop,
+} from "./async";
 
 describe("AsyncQueue", () => {
   it("runs high-priority tasks before queued normal tasks", async () => {
@@ -108,5 +113,40 @@ describe("yieldToEventLoop", () => {
     const spy = vi.fn();
     void yieldToEventLoop().then(spy);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("sleep", () => {
+  it("résout après le délai", async () => {
+    vi.useFakeTimers();
+    try {
+      let done = false;
+      const pending = sleep(1_000).then(() => {
+        done = true;
+      });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await pending;
+      expect(done).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("s'interrompt à l'annulation avec la raison du signal", async () => {
+    const controller = new AbortController();
+    const pending = sleep(60_000, controller.signal);
+    const reason = new Error("job annulé");
+    controller.abort(reason);
+    await expect(pending).rejects.toBe(reason);
+  });
+
+  it("rejette tout de suite un signal déjà annulé", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(sleep(10, controller.signal)).rejects.toMatchObject({
+      name: "AbortError",
+    });
   });
 });

@@ -5,7 +5,6 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import {
-  BROWSER_HTML_HEADERS,
   absoluteUrlFromBase,
   cleanHtmlText,
   firstSchemaStringValue,
@@ -20,6 +19,7 @@ import {
   readGibertSearchEvidence,
 } from "./durableEvidence";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const GIBERT_BASE_URL = "https://www.gibert.com";
 
@@ -158,7 +158,7 @@ export function parseGibertProductPage(
 }
 
 const HTML_PAGE = {
-  headers: BROWSER_HTML_HEADERS,
+  headers: browserHeaders("html"),
   timeoutMs: 25_000,
   flareMaxTimeoutMs: 35_000,
   flare: true,

@@ -12,6 +12,7 @@ import {
   listTcgdexTitlesMissingRarity,
   patchTcgdexTitleDetails,
 } from "./indexStore";
+import { sleep } from "@/lib/async";
 
 const API_BASE = "https://api.tcgdex.net/v2";
 
@@ -30,11 +31,6 @@ export type EnrichTcgdexCardDetailsOptions = {
   delayMs?: number;
   onProgress?: (message: string) => void;
 };
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 function text(value: unknown): string | null {
   if (typeof value === "string") {

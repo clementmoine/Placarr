@@ -23,6 +23,7 @@ import { TCG_CARDS_PRODUCTS_MAX_AGE_MS } from "@/providers/shared/tcgcards/produ
 import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { escapeRegExp } from "@/lib/text/regex";
+import { sleep } from "@/lib/async";
 
 export const OFFICIAL_SITE_ORIGIN = "https://www.disneylorcana.com";
 /** Default locale (legacy FR harvest paths). */
@@ -1016,7 +1017,7 @@ export async function harvestOfficialLorcanaSite(
     } else {
       homeHtml = await fetchText(officialSiteHomeUrl(locale));
       if (homeHtml) writeFileSync(homePath, homeHtml, "utf8");
-      if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+      if (delayMs > 0) await sleep(delayMs);
     }
     if (!homeHtml) {
       fail += 1;
@@ -1053,7 +1054,7 @@ export async function harvestOfficialLorcanaSite(
       } else {
         html = await fetchText(officialSiteProductUrl(entry.slug, locale));
         if (html) writeFileSync(pageFile, html, "utf8");
-        if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+        if (delayMs > 0) await sleep(delayMs);
       }
       if (!html) {
         fail += 1;
@@ -1088,7 +1089,7 @@ export async function harvestOfficialLorcanaSite(
             writeFileSync(dest, buf);
             logos += 1;
           } else fail += 1;
-          if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+          if (delayMs > 0) await sleep(delayMs);
         }
       }
 
@@ -1125,7 +1126,7 @@ export async function harvestOfficialLorcanaSite(
           writeFileSync(dest, buf);
           packshots += 1;
         }
-        if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+        if (delayMs > 0) await sleep(delayMs);
       }
 
       // Compte les spoilers (téléchargement face → applyOfficialSiteSpoilerFaces).

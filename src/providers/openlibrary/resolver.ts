@@ -8,6 +8,7 @@ import { volumeNumberFromTitle } from "@/core/enrich/titles/volumeNumber";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import { sleep } from "@/lib/async";
 
 function openLibraryTitleAligned(
   resultTitle: string,
@@ -147,9 +148,6 @@ export function createOpenLibraryResolver() {
     name: string,
     barcode?: string | null,
   ): Promise<MetadataResult | null> {
-    const sleep = (ms: number) =>
-      new Promise((resolve) => setTimeout(resolve, ms));
-
     const fetchWithRetry = async <T>(
       url: string,
       retryCount = 0,

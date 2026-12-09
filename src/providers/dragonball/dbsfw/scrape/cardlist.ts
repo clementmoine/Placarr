@@ -27,13 +27,9 @@ import {
   type DbsFwPrintRow,
   type DbsFwTitleRow,
 } from "../indexStore";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
-const HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-  "Accept-Language": "en-US,en;q=0.9",
-};
+import { browserHeaders } from "@/lib/http/userAgents";
+import { sleep } from "@/lib/async";
+const HEADERS = browserHeaders("html", "en");
 const SEARCH_TIMEOUT_MS = 45_000;
 const DEFAULT_DELAY_MS = 350;
 
@@ -44,10 +40,6 @@ export type ScrapeDbsFwOptions = {
   /** Which of Bandai's five locales to read. Default: all of them. */
   locales?: readonly DbsFwLocaleId[];
 };
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function rowsFromCards(
   cards: DbsFwParsedCard[],

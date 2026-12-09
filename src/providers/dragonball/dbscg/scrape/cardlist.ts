@@ -29,6 +29,7 @@ import {
   type DbsTitleRow,
 } from "../indexStore";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { sleep } from "@/lib/async";
 const SEARCH_TIMEOUT_MS = 45_000;
 const DEFAULT_DELAY_MS = 350;
 const DEFAULT_LANGS: readonly DbsCardlistLocaleId[] = ["fr", "en"];
@@ -43,10 +44,6 @@ export type ScrapeDbsCgOptions = {
   /** Skip HTTP; rewrite sqlite from nothing is a no-op unless cards are passed. */
   indexOnly?: boolean;
 };
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function localeHeaders(locale: DbsCardlistLocaleId): Record<string, string> {
   const acceptLanguage =

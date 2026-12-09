@@ -11,7 +11,6 @@ import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import {
-  BROWSER_HTML_HEADERS,
   absoluteUrlFromBase,
   firstSchemaStringValue as firstName,
   parseJsonLdBlocks,
@@ -27,6 +26,7 @@ import {
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const VIVLIO_BASE_URL = "https://shop.vivlio.com";
 
@@ -262,7 +262,7 @@ function isCandidateAligned(query: string, title: string): boolean {
 }
 
 const HTML_PAGE = {
-  headers: BROWSER_HTML_HEADERS,
+  headers: browserHeaders("html"),
   timeoutMs: 20_000,
   flare: true,
 } as const;

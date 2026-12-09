@@ -25,7 +25,7 @@ import {
   promoteAchatMoinsCherSearchEvidence,
   readAchatMoinsCherSearchEvidence,
 } from "./durableEvidence";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
 
 export { resetAchatMoinsCherResponseCacheForTests } from "./cache";
@@ -51,12 +51,7 @@ export interface AchatMoinsCherPrices {
   priceUsed?: number; // in cents
 }
 
-const HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-};
+const HEADERS = browserHeaders("html");
 
 export async function fetchFromAchatMoinsCher(
   barcode: string,

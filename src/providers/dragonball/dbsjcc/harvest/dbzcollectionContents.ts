@@ -19,6 +19,7 @@ import { dbsjccPrintKey, parseDbsjccNumber } from "../printKey";
 import { readDbzcollectionLedger } from "../scrape/dbzcollection";
 import { foldMarks } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 const DELAY_MS = 140;
 const SOURCE = "dbzcollection-contents";
@@ -53,10 +54,6 @@ export function dbsJccDbzcollectionContentsPath(): string {
 
 export function dbsJccDbzcollectionContentsStagingDir(): string {
   return path.join(packDataDir(DBS_JCC_PACK_ID), "staging", SOURCE);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 /**

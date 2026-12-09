@@ -57,6 +57,7 @@ import {
 } from "@/providers/shared/coleka/listingFetch";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { downloadColekaImageBytes } from "../scrape/coleka";
+import { sleep } from "@/lib/async";
 
 const ledger = readNarutoCarddassSyncedSource("coleka-us-promos.json");
 
@@ -636,11 +637,6 @@ export type ScrapeColekaUsPromosOptions = {
 export function colekaUsPromoLedger() {
   return ledger;
 }
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);

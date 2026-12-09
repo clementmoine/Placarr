@@ -12,6 +12,7 @@ import {
 } from "../parse/cardDetail";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const DBS_FW_PACK_ID = "dragonball/fw";
 export const DBS_FW_FACTS_FILE = "facts.json";
@@ -40,11 +41,6 @@ export type ScrapeDbsFwDetailsOptions = {
   /** Persist facts.json every N successful fetches (0 = only at end). */
   checkpointEvery?: number;
 };
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 function packRoot(root?: string): string {
   return path.join(root ?? dataRoot(), DBS_FW_PACK_ID);

@@ -40,6 +40,7 @@ import { loadTcgdexSetLogoIndex } from "../setLogos";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { loadCardsIndex as loadIndex } from "@/providers/shared/cardCatalogue/faceFiles";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 /** TCGdex REST root (absorbed from former api.ts stub). */
 const API_BASE = "https://api.tcgdex.net/v2";
@@ -855,11 +856,6 @@ export async function fillPokemonComMcdoFaces(
  * when `art.pkmcards.*` is already on disk (unless `force`). Live/Coleka stay
  * preferred for display via faceChoice — this still stores the pkmcards file.
  */
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export type FillPkmcardsReport = {
   lang: string;

@@ -65,6 +65,7 @@ import { foldMarks } from "@/lib/text/fold";
 import { enabledDbzcSets } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { printCardFolder } from "@/core/identify/printKey";
+import { sleep } from "@/lib/async";
 
 const LEDGER_FILE = "dbzcollection.json";
 const SUPER_LEDGER_FILE = "dbzcollection-super.json";
@@ -129,10 +130,6 @@ function setStagingDir(setCode: string, root?: string): string {
     root ?? dbzcollectionStagingDir(),
     setCode.trim().toLowerCase(),
   );
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 /** Slugifies a power / scouter variant descriptor into a clean grouping segment. */

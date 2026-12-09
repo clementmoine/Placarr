@@ -63,6 +63,7 @@ import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { installColekaEnCcgCovers } from "../install/faces";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 /** Image Coleka (Referer exigé) ; un `.webp` annoncé doit en être un, et assez lourd. */
 export async function downloadColekaImageBytes(
@@ -89,11 +90,6 @@ export async function downloadColekaImageBytes(
 }
 
 // ─── shared helpers ─────────────────────────────────────────────────────
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 const DEFAULT_DELAY_MS = 400;
 

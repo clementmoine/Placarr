@@ -30,6 +30,7 @@ import {
 } from "../parse/marketplace";
 import { NARUTO_STAGING_SURUGA_CARDDASS } from "../scrape/marketplace";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { sleep } from "@/lib/async";
 
 // --- from probeSurugaVol1Listings.ts ---
 
@@ -112,7 +113,7 @@ export async function probeSurugaVol1Listings(
       continue;
     }
     probed += 1;
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    if (delayMs > 0) await sleep(delayMs);
     try {
       const html = await fetchTextWithFlareFallback(
         `${SURUGA_CARDDASS_ORIGIN}/product/detail/${id}`,
@@ -247,7 +248,7 @@ async function probeProductId(
   productId: string,
   delayMs: number,
 ): Promise<SurugaCarddassListing | null> {
-  if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+  if (delayMs > 0) await sleep(delayMs);
   const html = await fetchTextWithFlareFallback(
     `https://www.suruga-ya.jp/product/detail/${productId}`,
     { flareMaxTimeoutMs: 45_000 },
@@ -308,7 +309,7 @@ export async function probeSurugaMissingVol1(
   );
 
   for (const printed of printedList) {
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    if (delayMs > 0) await sleep(delayMs);
     const html = await fetchTextWithFlareFallback(searchUrl(printed), {
       flareMaxTimeoutMs: 45_000,
     });
@@ -367,11 +368,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === missingVol1ThisFile) {
     process.exit(1);
   });
 }
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 const TSV_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),

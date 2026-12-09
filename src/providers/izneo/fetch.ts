@@ -21,15 +21,11 @@ import {
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const IZNEO_WEB_API = "https://www.izneo.com/api/web";
-const IZNEO_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept: "application/json",
-  "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
-};
+const IZNEO_HEADERS = browserHeaders("json");
 
 export type IzneoSeriesHit = {
   id: string;

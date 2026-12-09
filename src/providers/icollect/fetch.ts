@@ -23,7 +23,7 @@ import type { ICollectMetadata } from "./types";
 import { icollectCoverRegionFromAgeRating } from "./imageLabels";
 import { parseJsonLdBlocks, schemaTypes } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 import { hasEnv, readEnv } from "@/lib/env";
 
@@ -42,13 +42,7 @@ const ICE_BASE = "https://www.icollecteverything.com";
 const ICE_SITEMAP_MASTER = `${ICE_BASE}/sitemaps/sitemap-master.xml`;
 const ICE_VIDEOGAME_SITEMAP_PREFIX = "sitemap-videogames";
 
-export const ICE_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-  Cookie: "ice_human=1",
-};
+export const ICE_HEADERS = { ...browserHeaders("html"), Cookie: "ice_human=1" };
 
 const ICE_TIMEOUT_MS = 20_000;
 const SITEMAP_STREAM_TIMEOUT_MS = 45_000;

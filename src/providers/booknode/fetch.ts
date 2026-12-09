@@ -32,7 +32,7 @@ import {
   decodeHtmlEntities,
 } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 
 export interface BooknodeBook {
@@ -97,12 +97,7 @@ export function pickBestBooknodeSearchCandidate(
 }
 
 const BOOKNODE_BASE_URL = "https://booknode.com";
-const BOOKNODE_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-};
+const BOOKNODE_HEADERS = browserHeaders("html");
 
 /**
  * SearchYield: durable candidates first, else GET + parse + promote.

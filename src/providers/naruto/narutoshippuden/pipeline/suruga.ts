@@ -17,6 +17,7 @@ import {
 } from "../parse/suruga";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
+import { sleep } from "@/lib/async";
 
 const TSV_PATH = narutoShippudenSyncedSourcePath(
   "suruga-ya-shippuden-listings.tsv",
@@ -34,11 +35,6 @@ const QUERIES = [
   { word: "NARUTO 疾風伝 術伝", maxPages: 6 },
   { word: "NARUTO 疾風伝 作伝", maxPages: 3 },
 ];
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 async function fetchSurugaHtml(url: string): Promise<string> {
   // Suruga serves Cloudflare on direct GET — same path as Data Carddass.

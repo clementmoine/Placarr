@@ -7,7 +7,6 @@ import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { isAbortError } from "@/lib/http/abort";
 import {
-  BROWSER_HTML_HEADERS,
   absoluteUrlFromBase,
   cleanHtmlText,
   firstSchemaStringValue,
@@ -23,9 +22,10 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { escapeRegExp } from "@/lib/text/regex";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const BDFUGUE_BASE_URL = "https://www.bdfugue.com";
-const BDFUGUE_HEADERS = { ...BROWSER_HTML_HEADERS };
+const BDFUGUE_HEADERS = browserHeaders("html");
 
 const FR_MONTHS: Record<string, string> = {
   janv: "01",

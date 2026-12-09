@@ -28,7 +28,7 @@ import { foldDiacritics, foldMarks, textMatchKey } from "@/lib/text/fold";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 export type BedethequeCreditEntry = {
   role: string;
@@ -88,12 +88,7 @@ export type BedethequeSeriesCandidate = {
 };
 
 const BEDETHEQUE_BASE_URL = "https://www.bedetheque.com";
-const BEDETHEQUE_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-};
+const BEDETHEQUE_HEADERS = browserHeaders("html");
 
 /** Album slugs write suffixed issues as `Tome-100Bis` / `Numero-100-Bis`. */
 const ALBUM_URL_ISSUE_PATTERN = `\\d+(?:-?${VOLUME_NUMBER_SUFFIX_PATTERN})?`;

@@ -30,8 +30,9 @@ import {
   schemaNumber as parseNumber,
   schemaTypes,
 } from "@/providers/shared/jsonLdHtml";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
+import { sleep } from "@/lib/async";
 
 export interface ChasseAuxLivresProduct {
   name: string;
@@ -157,10 +158,7 @@ async function createChasseFlareSession(
 }
 
 const CHASSE_AUX_LIVRES_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+  ...browserHeaders("html"),
   Referer: "https://www.chasse-aux-livres.fr/",
 };
 const CHASSE_AUX_LIVRES_TIMEOUT_MS = 8_000;
@@ -1329,7 +1327,7 @@ async function fetchChasseAuxLivresOffers(
           console.log(
             `[ChasseAuxLivres] Relook is true, waiting 2.5s and retrying (${retryCount}/${maxRetries})...`,
           );
-          await new Promise((resolve) => setTimeout(resolve, 2500));
+          await sleep(2500);
           // Refetch product page to get new session/lvs parameters
           redirHtml = (
             await httpGet<string>(redirUrl, {

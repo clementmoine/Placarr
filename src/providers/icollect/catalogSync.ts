@@ -2,7 +2,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { retry } from "@/lib/http/retry";
 import type { DatabaseSync } from "node:sqlite";
 
-import { createSerializeAsync } from "@/lib/async";
+import { createSerializeAsync, sleep } from "@/lib/async";
 import {
   BACKGROUND_WORK_KIND,
   BACKGROUND_WORK_STATUS,
@@ -383,7 +383,7 @@ export async function runICollectPageScrapeBatch(
       const now = Date.now();
       const waitMs = Math.max(0, nextRequestStartAt - now);
       if (waitMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, waitMs));
+        await sleep(waitMs);
       }
       nextRequestStartAt = Date.now() + requestStartGapMs;
     });

@@ -44,6 +44,7 @@ import { formatLamincardsReference, lamincardsPrintKey } from "../printKey";
 import { foldMarks } from "@/lib/text/fold";
 import { enabledDbzcSets } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 const LEDGER_FILE = "dbzcollection.json";
 const STAGING_FOLDER = "dbzcollection";
@@ -100,10 +101,6 @@ function setStagingDir(setCode: string, root?: string): string {
     root ?? dbzcollectionStagingDir(),
     setCode.trim().toLowerCase(),
   );
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 function cardFolder(card: DbzcCard): string {

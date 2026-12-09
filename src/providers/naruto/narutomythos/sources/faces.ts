@@ -70,6 +70,7 @@ import {
 import { loadMythosOfficialEventsDig } from "./officialEvents";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 // ─── siteCardId ─────────────────────────────────────────────────────────────
 
@@ -1040,7 +1041,7 @@ export async function harvestOfficialMythosFaces(
       writeFileSync(dest, buf);
       ok += 1;
     }
-    await new Promise((r) => setTimeout(r, 25));
+    await sleep(25);
   }
   return { cards: prints.length, ok, skip, fail, checklistPath };
 }
@@ -1469,7 +1470,7 @@ export async function harvestMythosFaces(
         writeFileSync(dest, buf);
         ok += 1;
       }
-      await new Promise((r) => setTimeout(r, 40));
+      await sleep(40);
     }
   }
 

@@ -112,7 +112,7 @@ import { isNarutoFansetCollector } from "../parse/catalogues";
 import { relocateFansetCollectors } from "../sources/relocateFansetCollectors";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 
-import { runWithConcurrency } from "@/lib/async";
+import { runWithConcurrency, sleep } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 const CDX_URL =
   "https://web.archive.org/cdx/search/cdx?url=www.carddass.fr/naruto/images/*&output=json&fl=timestamp,original,mimetype,statuscode&filter=statuscode:200&collapse=urlkey&limit=20000";
@@ -196,10 +196,6 @@ export function ensureNarutoStagingSiteLayout(root: string): void {
 
 function packRoot(root?: string): string {
   return path.join(root ?? dataRoot(), NARUTO_PACK_ID);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 /** Collapse http://host:80/… and casing so CDX duplicates do not double-download. */

@@ -6,7 +6,6 @@ import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlDocument } from "@/lib/http/htmlPage";
 import {
-  BROWSER_HTML_HEADERS,
   absoluteUrlFromBase,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
@@ -18,6 +17,7 @@ import {
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const CANALBD_BASE_URL = "https://www.canalbd.net";
 
@@ -187,7 +187,7 @@ export function parseCanalbdOffersPrice(html: string): number | undefined {
 }
 
 const HTML_PAGE = {
-  headers: BROWSER_HTML_HEADERS,
+  headers: browserHeaders("html"),
   timeoutMs: 20_000,
   maxRedirects: 5,
   flare: true,

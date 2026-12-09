@@ -41,6 +41,7 @@ import {
   fetchText,
 } from "@/providers/naruto/narutokayou/sources/fetchText";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 // ─── kayouOfficialCrawl ───
 
@@ -117,10 +118,6 @@ export async function crawlKayouOfficialNaruto(
     opts.onProgress ?? ((m: string) => console.log(`   kayou crawl — ${m}`));
   const ipId = opts.ipId ?? KAYOU_NARUTO_IP_ID;
   const delayMs = opts.delayMs ?? 0;
-  const sleep = (ms: number) =>
-    new Promise<void>((resolve) => {
-      setTimeout(resolve, ms);
-    });
 
   report(`index IP ${ipId}…`);
   const ipHtml = await fetchText(KAYOU_OFFICIAL_IP_COLLECTIONS);
@@ -305,7 +302,7 @@ export async function crawlNarutopiaKayouImageIndex(
     } catch {
       pages.push({ url, entries: [] });
     }
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    if (delayMs > 0) await sleep(delayMs);
   }
   return buildNarutopiaKayouImageIndex(pages);
 }

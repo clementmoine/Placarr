@@ -15,15 +15,10 @@ import {
   cleanHtmlParagraphs as cleanText,
   decodeHtmlEntities,
 } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const BDPHILE_BASE_URL = "https://www.bdphile.fr";
-const BDPHILE_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-};
+const BDPHILE_HEADERS = browserHeaders("html");
 
 /**
  * BDphile's robots.txt allows generic agents everywhere EXCEPT /search/ and

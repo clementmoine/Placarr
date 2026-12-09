@@ -2,6 +2,7 @@
  * Shared Wayback CDX helpers — digs pass a query URL + label; no pack forks.
  */
 import { httpGet } from "@/lib/http/httpClient";
+import { sleep } from "@/lib/async";
 
 export const WAYBACK_CDX_UA =
   "Mozilla/5.0 (compatible; PlacarrBot/1.0; +https://placarr.app)";
@@ -27,10 +28,6 @@ export function pickLatestCdxRow(
     }
   }
   return best;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**

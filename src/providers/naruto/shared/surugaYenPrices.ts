@@ -16,6 +16,7 @@ import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
 import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const SURUGA_YEN_PRICE_SOURCE = "Suruga-ya";
 
@@ -122,11 +123,6 @@ export function surugaYenByDiskId(
   }
   return out;
 }
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export type HarvestSurugaYenPricesOpts = {
   packId: string;

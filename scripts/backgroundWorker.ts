@@ -48,6 +48,7 @@ import {
   startWorkerDrain,
   type WorkerDrain,
 } from "./workerDrain";
+import { sleep } from "@/lib/async";
 
 const WORKER_ID = process.env.WORKER_ID || `worker-${randomUUID().slice(0, 8)}`;
 const POLL_IDLE_MS = Number.parseInt(process.env.WORKER_POLL_MS || "1000", 10);
@@ -86,10 +87,6 @@ function workerLogVerbose(): boolean {
 
 function shouldLogJobLifecycle(kind: string): boolean {
   return workerLogVerbose() || !CHATTY_WORKER_KINDS.has(kind);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 let stopping = false;

@@ -56,7 +56,7 @@ import {
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import type { NormalizablePriceOffer } from "@/providers/commerce/ebay/normalizeLegacyPriceOffer";
 import { foldDiacritics } from "@/lib/text/fold";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 export type {
   PriceChartingMetadata,
@@ -167,12 +167,7 @@ export function enrichPriceChartingOfferProductName<
   return { ...offer, productName: fromUrl };
 }
 
-const PRICECHARTING_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-};
+const PRICECHARTING_HEADERS = browserHeaders("html");
 
 function isPriceChartingSearchHtml(html: string): boolean {
   return (

@@ -5,6 +5,7 @@ import { parseDbhPrinted } from "../printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 const ORIGIN = "https://www.carddass.com";
 
@@ -18,11 +19,6 @@ export type DbhCard = {
   categoryLabel: string;
   faceUrl: string;
 };
-
-const sleep = (ms: number) =>
-  new Promise((r) => {
-    setTimeout(r, ms);
-  });
 
 async function fetchHtml(url: string): Promise<string> {
   const res = await httpGet<string>(url, {

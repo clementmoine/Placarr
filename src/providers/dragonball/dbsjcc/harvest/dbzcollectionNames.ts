@@ -17,6 +17,7 @@ import {
 } from "../parse/dbzcollection";
 import { parseDbsjccNumber } from "../printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export type DbzcollectionNameRow = {
   setCode: string;
@@ -35,10 +36,6 @@ const LEDGER_SETS = dbsJccSyncedSourcePath("dbzcollection.json");
 
 export function dbsJccDbzcollectionNamesLedgerPath(): string {
   return dbsJccSyncedSourcePath("dbzcollection-names.json");
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function loadSets(): Array<{ ids: string; setCode: string }> {

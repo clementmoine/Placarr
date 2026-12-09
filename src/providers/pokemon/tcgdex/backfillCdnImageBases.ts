@@ -11,6 +11,7 @@ import {
   listTcgdexJaPrintsMissingImageBase,
   patchTcgdexPrintImageBases,
 } from "./indexStore";
+import { sleep } from "@/lib/async";
 
 const API_BASE = "https://api.tcgdex.net/v2";
 
@@ -112,7 +113,7 @@ export async function backfillTcgdexMissingImageBasesFromCdn(
       sample.setId,
     );
     if (delayMs > 0 && setsProbed > 1) {
-      await new Promise((r) => setTimeout(r, delayMs));
+      await sleep(delayMs);
     }
     const detail = opts.fetchSet
       ? await opts.fetchSet(remoteGuess)

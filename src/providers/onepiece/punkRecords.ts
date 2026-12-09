@@ -39,6 +39,7 @@ import {
 } from "./printIdentity";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 const STAGING_FOLDER = "punk-records";
 const ARTEFACT_ID = "onepiece:punk-records";
@@ -634,7 +635,7 @@ export async function installOnepieceBandaiFaces(
       sourceUrl: imgUrl,
     });
     maybeProgress();
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    if (delayMs > 0) await sleep(delayMs);
   }
 
   if (assets.length) index.writeAssets(assets);

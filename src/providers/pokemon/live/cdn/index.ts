@@ -31,6 +31,7 @@ import {
 import { POKEMON_LIVE_SCRAPE_DEFAULT_LANGS_CSV } from "./languages";
 import { recordSoftbanFailure, softbanRemainingMs } from "./scrapePlan";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const CDN_HOST = "https://cdn.studio-prod.pokemon.com";
 export const DEFAULT_VERSION = "1.40.0";
@@ -163,10 +164,6 @@ export function hasPair(
   num: number,
 ): boolean {
   return pairs.has(pairKey(set, num));
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** Simple async mutex for shared scrape pacing / soft-ban state. */

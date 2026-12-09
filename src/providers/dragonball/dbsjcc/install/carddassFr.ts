@@ -27,6 +27,7 @@ import { DBS_JCC_PACK_ID } from "../pack";
 import { splitDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 function loadFaces(): CarddassFrDbzFace[] {
   const p = dbsJccCarddassFrLedgerPath();
@@ -85,7 +86,7 @@ async function flushAssets(
       const msg = err instanceof Error ? err.message : String(err);
       if (!/locked/i.test(msg) || attempt === maxAttempts) throw err;
       // next-server may hold read locks — brief backoff then retry.
-      await new Promise((r) => setTimeout(r, 250 * attempt));
+      await sleep(250 * attempt);
     }
   }
 }

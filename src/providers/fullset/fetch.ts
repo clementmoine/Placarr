@@ -7,15 +7,10 @@ import {
   readFullSetSearchEvidence,
 } from "./durableEvidence";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const BASE_URL = "https://full-set.net";
-const HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9",
-  Referer: `${BASE_URL}/`,
-};
+const HEADERS = { ...browserHeaders("html"), Referer: `${BASE_URL}/` };
 
 export interface FullSetSearchHit {
   url: string;

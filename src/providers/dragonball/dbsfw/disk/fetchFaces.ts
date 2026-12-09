@@ -56,6 +56,7 @@ import {
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
+import { sleep } from "@/lib/async";
 /** Sixty, as for Masters: this host tarpits, and a short budget silently loses. */
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_FACE_BYTES = 2 * 1024 * 1024;
@@ -212,7 +213,7 @@ async function downloadFace(url: string): Promise<Download> {
       last = { buf: null, throttled: isSoftbanStatus(status) };
       // Soft-ban: stop hammering. Other transient errors: retry.
       if (last.throttled || attempt >= 3) return last;
-      await new Promise((r) => setTimeout(r, 400 * attempt));
+      await sleep(400 * attempt);
     }
   }
   return last;
@@ -273,11 +274,6 @@ export async function promoteBestFwFace(
   });
   return best;
 }
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export async function fetchDbsFwFaces(
   opts: FetchDbsFwFacesOptions = {},

@@ -42,8 +42,8 @@ Toutes les mesures portent sur `main` à `ec7cb927`, hors tests, fixtures,
 | `process.env` lus directement                           | 638 lectures, 77 fichiers → **0** hors `lib/env` (lot C) |
 | Séquence « cache de preuve → GET → promotion » réécrite | 29 fichiers                                              |
 | `durableEvidence.ts` déclaratifs                        | 33 fichiers (1 826 lignes)                               |
-| Objets `HEADERS` locaux                                 | 37                                                       |
-| `sleep` / `delay` locaux                                | 51                                                       |
+| Objets `HEADERS` locaux                                 | 39 → 6 (lot D)                                           |
+| `sleep` / `delay` locaux                                | 94 attentes → 0 (lot D)                                  |
 | HTML lu par regex / par Cheerio                         | 53 fichiers / 4 fichiers                                 |
 | `html-entities` importé hors `lib/text/html`            | 20 fichiers → **0** (lot A)                              |
 | `fast-levenshtein` importé hors du calcul commun        | 16 fichiers → **0** (lot A)                              |
@@ -143,11 +143,17 @@ source, sous les tests existants.
    des 29 sources : lire la preuve, journaliser, faire la requête, analyser,
    promouvoir. La déclaration (`isSearchUrl`, garde des résultats) rejoint
    `defineProvider` et les 33 `durableEvidence.ts` disparaissent.
-2. **En-têtes.** Les 37 objets `HEADERS` deviennent deux ou trois profils
-   nommés dans `lib/http/userAgents.ts` (page HTML FR, JSON, navigation),
-   dérivés de la langue que la source déclare.
-3. **`sleep`.** Les 51 copies passent par l'attente annulable de
-   `lib/http/abort.ts` ou `lib/async.ts`.
+2. **En-têtes — fait le 9 décembre.** `browserHeaders("html" | "json",
+"fr" | "en")` dans `lib/http/userAgents.ts` remplace 33 des 39 objets
+   `HEADERS` (et le `BROWSER_HTML_HEADERS` de `shared/jsonLdHtml.ts`). Les
+   en-têtes propres à un site (Referer, Origin, Cookie, Content-Type)
+   s'ajoutent par-dessus. Restent à part, avec une raison : l'identité
+   Placarr déclarée à BGG, l'`Accept` seul de MobyGames, les `Accept` mixtes
+   JSON/HTML de bdovore et hdjv.
+3. **`sleep` — fait le 9 décembre.** `sleep(ms, signal?)` dans `lib/async.ts`,
+   annulable. 47 copies et 47 attentes en ligne migrées ; ESLint
+   (`no-restricted-syntax`) interdit de recopier
+   `new Promise((r) => setTimeout(r, ms))`, une course de délai reste permise.
 4. **Entités HTML.** Les 20 imports directs passent par `lib/text/html.ts`.
 5. **Similarité de titres.** Les 16 calculs maison passent par
    `core/enrich/titles/titleSimilarity.ts`. La bibliothèque n'est pas en cause :

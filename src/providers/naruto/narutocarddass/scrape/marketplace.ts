@@ -69,7 +69,7 @@ import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInst
 import { upsertNarutoAppearances } from "../pipeline";
 import { promoteAndPurgeNarutoDig } from "@/providers/naruto/shared/promoteNarutoDig";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
-import { runWithConcurrency as mapPool } from "@/lib/async";
+import { runWithConcurrency as mapPool, sleep } from "@/lib/async";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
@@ -78,11 +78,6 @@ import { stagedPage } from "@/providers/shared/stagedPage";
 const ledger = readNarutoCarddassSyncedSource("ultrajeux-s5.json");
 
 // ─── shared helpers ─────────────────────────────────────────────────────
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
@@ -725,9 +720,7 @@ export async function downloadChitoroFaces(input: {
     } catch {
       failed.push(cardId);
     }
-    await new Promise((resolve) => {
-      setTimeout(resolve, delay);
-    });
+    await sleep(delay);
   }
   return { written, skipped, failed };
 }

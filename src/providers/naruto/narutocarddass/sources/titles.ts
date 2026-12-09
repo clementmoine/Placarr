@@ -772,10 +772,6 @@ export type MirrorHit = {
   relPath: string;
 };
 
-export function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 /**
  * Filesystem-safe relative path from an archived URL.
  * Query strings become `__k=v_k2=v2` before the extension (or + `.html`).

@@ -33,7 +33,7 @@ import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
 
 import { BaseModal } from "@/components/modals/BaseModal";
 import { getMetadataPreview } from "@/lib/api/metadata";
-import { runWithConcurrency } from "@/lib/async";
+import { runWithConcurrency, sleep } from "@/lib/async";
 import { getShelves } from "@/lib/api/shelves";
 import { getCoverImage } from "@/core/collect/media";
 import { RemoteImage } from "@/components/RemoteImage";
@@ -494,9 +494,7 @@ export function QuickScanModal({
           } finally {
             const elapsed = Date.now() - refreshStartedAt;
             if (elapsed < MIN_BACKGROUND_LOADING_MS) {
-              await new Promise((resolve) =>
-                setTimeout(resolve, MIN_BACKGROUND_LOADING_MS - elapsed),
-              );
+              await sleep(MIN_BACKGROUND_LOADING_MS - elapsed);
             }
             if (activeLookupKeyRef.current === lookupKey) {
               setIsRevalidating(false);

@@ -39,6 +39,7 @@ import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 import { isRawgQuotaBlocked, markRawgQuotaHit } from "./quota";
 import { pickBestKnownTitleMatch } from "@/core/enrich/titles/knownTitleMatch";
 import { readEnv } from "@/lib/env";
+import { sleep } from "@/lib/async";
 
 type RawgResolverDeps = {
   formatScore: (value: number, scale: number) => string | null;
@@ -203,8 +204,6 @@ export function createRawgResolver(deps: RawgResolverDeps) {
       return null;
     }
 
-    const sleep = (ms: number) =>
-      new Promise((resolve) => setTimeout(resolve, ms));
     const fetchWithRetry = async <T>(
       url: string,
       maxRetries = 2,

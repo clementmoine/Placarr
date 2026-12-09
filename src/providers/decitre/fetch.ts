@@ -10,7 +10,6 @@ import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { isAbortError } from "@/lib/http/abort";
 import {
-  BROWSER_HTML_HEADERS,
   absoluteUrlFromBase,
   cleanHtmlText,
   firstSchemaStringValue,
@@ -24,9 +23,10 @@ import {
 } from "./durableEvidence";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { escapeRegExp } from "@/lib/text/regex";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 const DECITRE_BASE_URL = "https://www.decitre.fr";
-const DECITRE_HEADERS = { ...BROWSER_HTML_HEADERS };
+const DECITRE_HEADERS = browserHeaders("html");
 
 export type DecitreSearchHit = {
   title: string;

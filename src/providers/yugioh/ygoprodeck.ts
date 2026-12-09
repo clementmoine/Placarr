@@ -44,6 +44,7 @@ import {
   yugiohPrintKey,
 } from "./printKey";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const YGOPRODECK_CARDINFO =
   "https://db.ygoprodeck.com/api/v7/cardinfo.php";
@@ -166,7 +167,7 @@ async function harvestLanguage(opts: {
     const remaining = page.meta?.rows_remaining ?? 0;
     if (!page.data.length || remaining <= 0) break;
     offset = page.meta?.next_page_offset ?? offset + page.data.length;
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    if (delayMs > 0) await sleep(delayMs);
   }
   return out;
 }

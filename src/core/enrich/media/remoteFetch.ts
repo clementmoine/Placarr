@@ -15,6 +15,7 @@ import {
   remoteImageRequestHeaders,
 } from "@/core/enrich/media/remoteProxy";
 import { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
+import { sleep } from "@/lib/async";
 
 export type RemoteImageFetchResult = {
   buffer: Buffer;
@@ -29,10 +30,6 @@ export type FetchRemoteImageOptions = {
    */
   allowSubThresholdFallback?: boolean;
 };
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 async function tryFetchUrl(
   url: string,

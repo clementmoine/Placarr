@@ -87,7 +87,7 @@ import {
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { runWithConcurrency } from "@/lib/async";
+import { runWithConcurrency, sleep } from "@/lib/async";
 
 const goatLedger = readNarutoCarddassSyncedSource("goat-en-ccg.json");
 const ledger = readNarutoCarddassSyncedSource("collectors-comet.json");
@@ -98,11 +98,6 @@ const narutocardsNet = readNarutoCarddassSyncedSource("narutocards-net.json");
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
 }
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 const thisFile = fileURLToPath(import.meta.url);
 
@@ -2547,9 +2542,7 @@ export async function downloadGgFaces(input: {
     if ((index + 1) % 200 === 0) {
       input.onProgress?.(index + 1, input.cards.length);
     }
-    await new Promise((resolve) => {
-      setTimeout(resolve, delay);
-    });
+    await sleep(delay);
   }
   return { written, skipped, failed };
 }

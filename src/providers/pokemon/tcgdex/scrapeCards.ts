@@ -35,6 +35,7 @@ import {
 import { digitalOnlySetIds } from "./digitalOnly";
 import { printKeyFromTcgdexIds, tcgdexCardDisplayName } from "./fetch";
 import { canonicalTcgdexSetId, normalizeTcgdexLocalId } from "./localSetIds";
+import { sleep } from "@/lib/async";
 
 const API_BASE = "https://api.tcgdex.net/v2";
 
@@ -66,11 +67,6 @@ export type HarvestTcgdexOptions = {
   limit?: number;
   onProgress?: (message: string) => void;
 };
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 async function fetchJson<T>(url: string): Promise<T | null> {
   try {

@@ -55,7 +55,7 @@ export async function runWithConcurrency<T, R>(
       nextIndex += 1;
       results[currentIndex] = await worker(items[currentIndex], currentIndex);
       if (options?.delayMs && options.delayMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+        await sleep(options.delayMs);
       }
     }
   }
@@ -84,6 +84,33 @@ export function createSerializeAsync() {
       return next;
     },
   };
+}
+
+/**
+ * Attente de `ms` millisecondes, la seule du dépôt (règle ESLint). Avec un
+ * signal, l'attente s'interrompt dès l'annulation (job annulé, délai de la
+ * file) et rejette avec la raison du signal, ou une `AbortError`.
+ */
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abortReason = () =>
+      signal?.reason instanceof Error
+        ? signal.reason
+        : new DOMException("Attente annulée", "AbortError");
+    if (signal?.aborted) {
+      reject(abortReason());
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortReason());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 /**

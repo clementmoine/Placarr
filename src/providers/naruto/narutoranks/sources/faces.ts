@@ -92,6 +92,7 @@ import {
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
+import { sleep } from "@/lib/async";
 
 /** eBay Browse API image fetch. */
 const UA_EBAY =
@@ -356,7 +357,7 @@ export async function harvestAnimeCollectionRanksFaces(
         const backId = parseAnimeCollectionRanksBackImageId(detailHtml);
         if (backId) faces[i] = { ...row, backImageId: backId };
       }
-      await new Promise((r) => setTimeout(r, 40));
+      await sleep(40);
     }
   }
 
@@ -393,7 +394,7 @@ export async function harvestAnimeCollectionRanksFaces(
         writeFileSync(artDest, buf);
         ok += 1;
       }
-      await new Promise((r) => setTimeout(r, 60));
+      await sleep(60);
     }
 
     if (!row.backImageId) {
@@ -417,7 +418,7 @@ export async function harvestAnimeCollectionRanksFaces(
       writeFileSync(backDest, backBuf);
       backsOk += 1;
     }
-    await new Promise((r) => setTimeout(r, 60));
+    await sleep(60);
   }
 
   return {
@@ -930,7 +931,7 @@ export async function harvestColekaNinjaRanks(
         backOk += 1;
       }
     }
-    await new Promise((r) => setTimeout(r, 120));
+    await sleep(120);
   }
 
   for (const row of ledger.backOnly ?? []) {
@@ -949,7 +950,7 @@ export async function harvestColekaNinjaRanks(
         backOk += 1;
       }
     }
-    await new Promise((r) => setTimeout(r, 120));
+    await sleep(120);
   }
 
   return {
@@ -1368,9 +1369,7 @@ export async function harvestInkworksOfficialAssets(
       }
       writeFileSync(dest, Buffer.from(data));
       ok += 1;
-      await new Promise((resolve) => {
-        setTimeout(resolve, 400);
-      });
+      await sleep(400);
     } catch {
       fail += 1;
     }
@@ -1629,9 +1628,7 @@ export async function harvestBloggerPackRip(
     }
     writeFileSync(dest, buf);
     ok += 1;
-    await new Promise((resolve) => {
-      setTimeout(resolve, 400);
-    });
+    await sleep(400);
   }
   return { ok, skip, fail };
 }
@@ -1828,7 +1825,7 @@ export async function harvestImadokiSheets(
     } catch {
       fail += 1;
     }
-    await new Promise((r) => setTimeout(r, 400));
+    await sleep(400);
   }
   return { ok, skip, fail };
 }
@@ -2132,7 +2129,7 @@ export async function harvestArcadeGameCards(
       if (!found.has(key)) found.set(key, card);
     }
     rejected.push(...parsed.rejected);
-    await new Promise((r) => setTimeout(r, 500));
+    await sleep(500);
   }
 
   let ok = 0;
@@ -2206,7 +2203,7 @@ export async function harvestArcadeGameCards(
         backFail += 1;
       }
     }
-    await new Promise((r) => setTimeout(r, 250));
+    await sleep(250);
   }
 
   return {

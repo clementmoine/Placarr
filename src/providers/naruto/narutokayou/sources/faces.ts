@@ -25,6 +25,7 @@ import { KAYOU_TITLE_LANG, NARUTO_KAYOU_PACK_ID } from "../pack";
 import { kayouPrintKey } from "../printKey";
 import type { KayouOfficialCatalog } from "./crawl";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
+import { sleep } from "@/lib/async";
 
 // ─── kayouOfficialFaces ───
 
@@ -268,7 +269,7 @@ export async function harvestKayouFaces(opts: {
         ok += 1;
       }
       if (opts.delayMs !== 0) {
-        await new Promise((r) => setTimeout(r, opts.delayMs ?? 25));
+        await sleep(opts.delayMs ?? 25);
       }
       if (cards % 50 === 0 || cards === total) {
         opts.onProgress?.(

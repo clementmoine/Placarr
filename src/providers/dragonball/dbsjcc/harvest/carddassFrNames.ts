@@ -14,6 +14,7 @@ import {
   printedFromCarddassFrCardPath,
 } from "../parse/carddassFrNames";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export type CarddassFrNameRow = {
   printed: string;
@@ -34,10 +35,6 @@ const SCOUT_CDX = path.join(
 
 export function dbsJccCarddassFrNamesLedgerPath(): string {
   return dbsJccSyncedSourcePath("carddass-fr-dbz-names.json");
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function cardPagesFromScout(): Array<{

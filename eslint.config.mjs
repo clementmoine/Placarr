@@ -36,6 +36,24 @@ const SHARED_CHANNEL_OWNERS = [
 
 // `eslint-ts6-alias.cjs` doit rester le premier import : typescript-eslint 8
 // n'a pas d'API TS 7. `tsc` / `next build` restent sur typescript@7.
+// Attente recopiée (`new Promise((r) => setTimeout(r, ms))`) : passer par
+// `sleep(ms, signal?)` de `@/lib/async`, annulable. Une course de délai
+// (`setTimeout(() => reject(…))`) reste permise.
+const LOCAL_SLEEP_MESSAGE =
+  "Attente recopiée interdite — utilise sleep(ms, signal?) de @/lib/async.";
+const LOCAL_SLEEP_SELECTORS = [
+  {
+    selector:
+      'NewExpression[callee.name="Promise"] > ArrowFunctionExpression > CallExpression.body[callee.name="setTimeout"][arguments.0.type="Identifier"]',
+    message: LOCAL_SLEEP_MESSAGE,
+  },
+  {
+    selector:
+      'NewExpression[callee.name="Promise"] > ArrowFunctionExpression > BlockStatement > ExpressionStatement > CallExpression[callee.name="setTimeout"][arguments.0.type="Identifier"]',
+    message: LOCAL_SLEEP_MESSAGE,
+  },
+];
+
 const eslintConfig = [
   {
     // `next lint` gérait ces exclusions ; avec `eslint .` elles doivent être
@@ -138,6 +156,11 @@ const eslintConfig = [
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}"],
+    ignores: ["src/lib/async.ts", "**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", ...LOCAL_SLEEP_SELECTORS] },
+  },
+  {
     files: SHARED_CHANNEL_OWNERS,
     rules: { "no-restricted-imports": "off" },
   },
@@ -157,6 +180,8 @@ const eslintConfig = [
     rules: {
       "no-restricted-syntax": [
         "error",
+        // Redéfinie ici, la règle remplace celle du bloc général : on la reprend.
+        ...LOCAL_SLEEP_SELECTORS,
         {
           selector: 'CallExpression[callee.name="fetch"]',
           message:

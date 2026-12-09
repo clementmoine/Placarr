@@ -37,6 +37,7 @@ import {
   type ColekaLeclercCard,
 } from "./parseColekaLeclerc";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 function parseListingHtml(
   html: string,
@@ -199,7 +200,7 @@ async function harvestCardList(
     }
     writeFileSync(dest, buf);
     ok += 1;
-    await new Promise((r) => setTimeout(r, 80));
+    await sleep(80);
   }
   return { ok, skip, fail };
 }

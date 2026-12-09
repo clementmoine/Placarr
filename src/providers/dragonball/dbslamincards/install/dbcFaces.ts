@@ -42,6 +42,7 @@ import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { printCardFolder } from "@/core/identify/printKey";
+import { sleep } from "@/lib/async";
 
 const LEDGER_FILE = "dragonball-center.json";
 const STAGING_FOLDER = "dbc-faces";
@@ -93,10 +94,6 @@ function seriesStagingDir(setCode: string, stagingRoot?: string): string {
     stagingRoot ?? dbcFacesStagingDir(),
     setCode.trim().toLowerCase(),
   );
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 async function fetchText(url: string): Promise<string | null> {

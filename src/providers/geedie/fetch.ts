@@ -14,7 +14,7 @@ import {
   promoteGeedieSearchEvidence,
   readGeedieSearchEvidence,
 } from "./durableEvidence";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
 import {
@@ -27,12 +27,7 @@ import {
 const GEEDIE_BASE_URL = "https://geedie.lt";
 const MAX_GEEDIE_GALLERY_FETCHES = 6;
 const GEEDIE_GALLERY_CONCURRENCY = 3;
-const HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "en-US,en;q=0.9,fr;q=0.8",
-};
+const HEADERS = browserHeaders("html", "en");
 
 export interface GeedieSearchHit {
   title: string;

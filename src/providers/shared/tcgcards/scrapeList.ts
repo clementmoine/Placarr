@@ -33,6 +33,7 @@ import {
 } from "./list";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 /** Stop after this many consecutive pages yield nothing. */
 const EMPTY_STREAK_STOP = 2;
@@ -143,11 +144,6 @@ export type ScrapeDbscardsIndexResult = {
   withBack: number;
   file: string;
 };
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export async function scrapeDbscardsIndex(opts: {
   /** Where the file lands, e.g. `dragonball/cg` or `dragonball/fw`. */

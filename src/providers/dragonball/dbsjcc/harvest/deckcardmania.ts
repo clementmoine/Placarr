@@ -14,6 +14,7 @@ import { parseDbsjccNumber } from "../printKey";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const DECKCARDMANIA_ORIGIN = "https://www.deckcardmania.com";
 export const DECKCARDMANIA_IDF = 3;
@@ -571,7 +572,7 @@ export async function fetchDeckcardmaniaAlbums(
     const html = await fetchDeckcardmaniaAlbumHtml(idm);
     albums.push(parseDeckcardmaniaAlbumHtml(html, idm));
     if (i < idms.length - 1 && delayMs > 0) {
-      await new Promise((r) => setTimeout(r, delayMs));
+      await sleep(delayMs);
     }
   }
   return albums;

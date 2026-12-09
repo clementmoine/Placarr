@@ -8,17 +8,12 @@ import {
   readSensCritiqueSearchEvidence,
   sensCritiqueSearchEvidenceUrl,
 } from "./durableEvidence";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const GRAPHQL_URL = "https://gql.senscritique.com/graphql";
 const SITE_URL = "https://www.senscritique.com";
-const HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept: "application/json",
-  "Accept-Language": "fr-FR,fr;q=0.9",
-  Referer: `${SITE_URL}/`,
-};
+const HEADERS = { ...browserHeaders("json"), Referer: `${SITE_URL}/` };
 
 /**
  * SensCritique "universe" buckets per Placarr media type. The GraphQL search

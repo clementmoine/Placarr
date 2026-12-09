@@ -59,17 +59,13 @@ import {
 } from "./sites";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 const PAGE_TIMEOUT_MS = 60_000;
 const DEFAULT_DELAY_MS = 300;
 /** Boosters listing measured 4 pages; stop after this many empties. */
 const LISTING_EMPTY_STREAK_STOP = 2;
 const LISTING_MAX_PAGES = 20;
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export function dbscardsProductsDir(
   packId: string,

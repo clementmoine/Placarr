@@ -28,6 +28,7 @@ import {
 } from "./parse";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import { sleep } from "@/lib/async";
 
 export const NARUTOCARDJP_SOURCE = "narutocardjp";
 
@@ -158,7 +159,7 @@ export async function harvestNarutocardjpFaces(opts: {
         all.push(hit);
       }
       if (hits.length < 3 && page > 1) break;
-      await new Promise((r) => setTimeout(r, 200));
+      await sleep(200);
     }
   }
 

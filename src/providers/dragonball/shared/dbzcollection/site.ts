@@ -14,6 +14,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
+import { sleep } from "@/lib/async";
 
 export const DBZC_ORIGIN = "http://www.dbzcollection.fr/2v2";
 
@@ -147,11 +148,6 @@ export async function downloadDbzcImage(
 }
 
 export const DBZC_DEFAULT_DELAY_MS = 80;
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 /**
  * Listing HTML, cache disque. `null` = le site n'a rien renvoyé.

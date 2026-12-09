@@ -41,6 +41,7 @@ import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
+import { sleep } from "@/lib/async";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
 
@@ -200,7 +201,7 @@ export async function harvestAnimeCollectionFaces(
       writeFileSync(dest, buf);
       ok += 1;
     }
-    await new Promise((r) => setTimeout(r, 80));
+    await sleep(80);
   }
 
   return { cards: ledger.faces.length, ok, skip, fail };
@@ -420,7 +421,7 @@ export async function harvestColekaUltraFaces(
       writeFileSync(dest, buf);
       ok += 1;
     }
-    await new Promise((r) => setTimeout(r, 120));
+    await sleep(120);
   }
 
   return {

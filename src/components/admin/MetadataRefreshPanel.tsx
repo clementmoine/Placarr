@@ -40,6 +40,7 @@ import { Label } from "@/components/ui/label";
 import { WorkQueuePauseSwitch } from "@/components/admin/WorkQueuePauseSwitch";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { hasGameMediaGalleryAttachment } from "@/core/enrich/media/galleries";
+import { sleep } from "@/lib/async";
 
 type RefreshableType =
   | "games"
@@ -308,7 +309,7 @@ export function MetadataRefreshPanel() {
   ): Promise<AdminRefreshItem | null> => {
     const deadline = Date.now() + 10 * 60 * 1000;
     while (!cancelRef.current && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await sleep(2000);
       const res = await axios.get<AdminRefreshPayload>(
         "/api/admin/items-refresh",
       );

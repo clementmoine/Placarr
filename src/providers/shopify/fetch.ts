@@ -14,20 +14,12 @@ import {
   readShopifySearchEvidence,
 } from "./durableEvidence";
 import { cleanHtmlLine as stripHtml } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { logHttpFailure } from "@/lib/http/failureLog";
 
-const HTML_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9",
-};
+const HTML_HEADERS = browserHeaders("html");
 
-const JSON_HEADERS = {
-  "User-Agent": HTML_HEADERS["User-Agent"],
-  Accept: "application/json, text/javascript, */*; q=0.01",
-  "Accept-Language": "fr-FR,fr;q=0.9",
-};
+const JSON_HEADERS = browserHeaders("json");
 
 /**
  * Liens `/products/…` d'une page de recherche HTML, dédupliqués dans l'ordre.

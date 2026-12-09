@@ -28,13 +28,9 @@ import {
   existingHostArt,
   loadCardsIndex as loadIndex,
 } from "@/providers/shared/cardCatalogue/faceFiles";
+import { sleep } from "@/lib/async";
 
 type CardsFrFaceHost = "ygocards" | "mtgcards" | "opecards";
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export type FillCardsFrFacesReport = {
   host: CardsFrFaceHost;

@@ -32,6 +32,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { liveIdentityKey, type LiveCardIdentity } from "./cardDatabase";
 import { isPokemonLiveLanguage, type PokemonLiveLanguage } from "./languages";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export const MALIE_CDN_BASE = "https://cdn.malie.io/file/malie-io/tcgl";
 export const MALIE_DATABASES_INDEX_URL = `${MALIE_CDN_BASE}/databases/index.json`;
@@ -107,7 +108,7 @@ function defaultMalieProgress(line: string): void {
  * ``setImmediate`` can still starve under a tight immediate queue.
  */
 export async function yieldMalieEventLoop(): Promise<void> {
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  await sleep(0);
 }
 
 export const MALIE_IDENTITIES_CACHE = "malie-identities.json.gz";

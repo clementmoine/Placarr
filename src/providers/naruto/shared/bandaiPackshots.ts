@@ -14,6 +14,7 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { sleep } from "@/lib/async";
 
 /** Une fiche produit, réduite à ce qu'il faut pour aller chercher son visuel. */
 export type BandaiProductRow = {
@@ -69,9 +70,7 @@ export async function harvestBandaiPackshots(input: {
     if (!input.force && existsSync(dest)) continue;
     if (await downloadPackshot(row.image, dest)) written += 1;
     else failed += 1;
-    await new Promise((resolve) => {
-      setTimeout(resolve, delay);
-    });
+    await sleep(delay);
   }
   return { written, failed };
 }

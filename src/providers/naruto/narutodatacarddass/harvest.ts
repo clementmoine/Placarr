@@ -66,6 +66,7 @@ import {
 } from "@/providers/shared/chitoroshop";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
+import { sleep } from "@/lib/async";
 
 // ─── Chitoroshop Shopify crawl ─────────────────────────────────────────────
 
@@ -790,8 +791,6 @@ export function writeOfficialDataCarddassChecklist(opts?: {
 }
 
 // ─── Suruga live harvest ────────────────────────────────────────────────────
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** JP category — same shelf as `SURUGA_DCD_CATEGORY` (EN). Cloudflare → Flare. */
 const SURUGA_DCD_JP_CATEGORY =

@@ -36,7 +36,7 @@ import {
   shippudenMercariIngestFaces,
 } from "../sources/faces";
 import { preferShippudenArt } from "./faceHost";
-import { runWithConcurrency as mapPool } from "@/lib/async";
+import { runWithConcurrency as mapPool, sleep } from "@/lib/async";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { existingHostArt } from "@/providers/shared/cardCatalogue/faceFiles";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
@@ -45,11 +45,6 @@ const LANG = "ja";
 const MIN_BYTES = 4_000;
 const DEFAULT_DELAY_MS = 60;
 const DEFAULT_CONCURRENCY = 6;
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 function extFromMagic(buf: Buffer): string {
   if (

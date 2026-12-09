@@ -15,18 +15,13 @@ import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { responseBodyText as decodeHtml } from "@/lib/http/bodyText";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
-import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 
 const NAUTILJON_BASE = "https://www.nautiljon.com";
 
-const NAUTILJON_HEADERS = {
-  "User-Agent": CHROME_USER_AGENT,
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
-};
+const NAUTILJON_HEADERS = browserHeaders("html");
 
 export type NautiljonSeriesHit = {
   id: string;

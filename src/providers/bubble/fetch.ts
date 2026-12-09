@@ -14,7 +14,6 @@ import { isAbortError } from "@/lib/http/abort";
 import { httpGet } from "@/lib/http/httpClient";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import {
-  BROWSER_HTML_HEADERS,
   firstSchemaStringValue,
   schemaNames,
   schemaNumber,
@@ -25,6 +24,7 @@ import {
   createAlgoliaConfigSource,
   searchAlgoliaIndex,
 } from "@/providers/shared/algolia";
+import { browserHeaders } from "@/lib/http/userAgents";
 
 export const BUBBLE_BASE_URL = "https://www.bubblebd.com";
 
@@ -75,7 +75,7 @@ async function discoverBubbleClientConfig(opts: {
   signal?: AbortSignal;
 }): Promise<string | null> {
   const home = await fetchHtmlDocument(`${BUBBLE_BASE_URL}/`, {
-    headers: BROWSER_HTML_HEADERS,
+    headers: browserHeaders("html"),
     flare: true,
     signal: opts.signal,
   });
@@ -83,7 +83,7 @@ async function discoverBubbleClientConfig(opts: {
   if (!scriptPath) return null;
   try {
     const response = await httpGet<string>(`${BUBBLE_BASE_URL}${scriptPath}`, {
-      headers: { ...BROWSER_HTML_HEADERS, Accept: "*/*" },
+      headers: { ...browserHeaders("html"), Accept: "*/*" },
       responseType: "text",
       hostProfile: "scrape",
       signal: opts.signal,
@@ -232,7 +232,7 @@ export async function fetchBubbleAlbum(
 ): Promise<BubbleAlbum | null> {
   if (!albumIdFromUrl(url)) return null;
   const page = await fetchHtmlDocument(url, {
-    headers: BROWSER_HTML_HEADERS,
+    headers: browserHeaders("html"),
     flare: true,
     signal: opts.signal,
   });

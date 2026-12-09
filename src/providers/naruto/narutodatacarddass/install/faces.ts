@@ -61,7 +61,7 @@ import {
   dataCarddassMercariIngestFaces,
   dataCarddassTvTokyoIngestFaces,
 } from "../sources/faces";
-import { runWithConcurrency as mapPool } from "@/lib/async";
+import { runWithConcurrency as mapPool, sleep } from "@/lib/async";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import {
   existingHostArt,
@@ -635,11 +635,6 @@ export async function installDataCarddassMercariFaces(
 const SURUGA_MIN_BYTES = 4_000;
 const SURUGA_DEFAULT_DELAY_MS = 80;
 const SURUGA_DEFAULT_CONCURRENCY = 6;
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export type InstallDataCarddassSurugaFacesOptions = {
   packRoot?: string;

@@ -17,6 +17,7 @@ import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import { normalizeGrouping, parseDbsjccNumber } from "../printKey";
 import { powerToGroupingSlug } from "../scrape/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { sleep } from "@/lib/async";
 
 export type DbzcollectionPouvoirRow = {
   setCode: string;
@@ -39,10 +40,6 @@ const PARTS_WITH_SCOUTER = new Set([
 
 export function dbsJccDbzcollectionPouvoirsPath(): string {
   return dbsJccSyncedSourcePath("dbzcollection-pouvoirs.json");
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function loadNames(): Array<{

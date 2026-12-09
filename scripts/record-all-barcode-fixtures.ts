@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 import { DEFAULT_BARCODE_REGRESSION_CASES } from "../src/core/identify/lookup/regressionCases";
+import { sleep } from "@/lib/async";
 
 const delayMs = 4_000;
 
@@ -12,7 +13,7 @@ async function main() {
   ) {
     const testCase = DEFAULT_BARCODE_REGRESSION_CASES[index];
     if (index > 0) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await sleep(delayMs);
     }
 
     console.log(

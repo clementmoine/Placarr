@@ -30,7 +30,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type SyntheticEvent,
 } from "react";
 import ReactMarkdown from "react-markdown";
@@ -49,10 +48,6 @@ import { ConditionIcon } from "@/components/ConditionIcon";
 
 const ItemModal = nextDynamic(
   () => import("@/components/modals/ItemModal").then((m) => m.ItemModal),
-  { ssr: false },
-);
-const FoilCardImage = nextDynamic(
-  () => import("@/components/FoilCardImage").then((m) => m.FoilCardImage),
   { ssr: false },
 );
 const SealedDeclareModal = nextDynamic(
@@ -119,12 +114,8 @@ import {
 import { itemsBarcodeLabelKey } from "@/core/identify/shelfLabels";
 import { cn } from "@/lib/shared/utils";
 import { RemoteImage } from "@/components/RemoteImage";
-import { FlippableCard, IdleCardLean } from "@/components/FlippableCard";
-import { CaseBox3D } from "@/components/CaseBox3D";
-import { Book3D } from "@/components/Book3D";
-import { Cartridge3D } from "@/components/Cartridge3D";
+import { PhysicalObject, hasZoomModel } from "@/components/PhysicalObject";
 import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
-import { Disc3D } from "@/components/Disc3D";
 import {
   imageIdentityKey,
   urlsReferToSameLocalizedImage,
@@ -147,11 +138,7 @@ import {
 } from "@/lib/text/cardFormat";
 import { AmbientBackdrop } from "@/components/AmbientBackdrop";
 import { CardBackSkeleton } from "@/components/CardBackSkeleton";
-import { CardFace } from "@/components/CardFace";
-import {
-  cardFaceRadius,
-  OrientedMediaRotator,
-} from "@/components/OrientedMediaFrame";
+import { cardFaceRadius } from "@/components/OrientedMediaFrame";
 import { localizeFinishLabel } from "@/lib/text/finishLabel";
 import { prepareDescriptionMarkdown } from "@/lib/text/descriptionMarkdown";
 import {
@@ -871,37 +858,24 @@ export default function ItemDetailsPage() {
     return variantRendering(item?.variant, printVariant, coverImage);
   }, [item?.variant, printVariant, coverImage, effectsReady]);
 
-  /** Loose disc hero — printed support art + synthetic optical underside. */
+  /** L'objet de la fiche : sa description et le support dessiné (ADR-048). */
   const {
     cardBackBehind,
     cardBackSkeletonUrl,
     cardBackUrl,
-    cartridgeEndIsLabel,
-    cartridgeEndUrl,
     cartridgeFaceFingerprint,
-    cartridgeFaceUrl,
-    cartridgeFit,
-    cartridgePlatformKey,
-    caseFaces,
     coverEdgeColors,
-    disc3dFailed,
-    discFaceUrl,
+    description: objectDescription,
+    failedRenders,
     foilMaskUrl,
     heroArtworkUrl,
     isLooseGame,
-    itemPlatformKey,
     measureCoverEdges,
     onCartridgeFaceLoad,
-    opticalKind,
+    onRenderFailed,
     resolvedVariant,
     secondVarnishMaskUrl,
-    setBook3dFailed,
-    setBox3dFailed,
-    setDisc3dFailed,
-    showBook3d,
-    showCartridge3d,
-    showCaseBox,
-    showDisc3d,
+    support: objectSupport,
     varnishMaskUrl,
   } = useItemObjectPresentation({
     item,
@@ -914,6 +888,8 @@ export default function ItemDetailsPage() {
     setCaseViewerOpen,
     setCoverImageFit,
   });
+  /** Le support dessine son propre cadre : ni bordure peinte ni zoom d'image. */
+  const objectHasModel = hasZoomModel(objectDescription, failedRenders);
   const handleCoverImageLoad = useCallback(
     (event: SyntheticEvent<HTMLImageElement>) => {
       setCoverImageFit("contain");
@@ -1572,28 +1548,26 @@ export default function ItemDetailsPage() {
                 onClick={() =>
                   heroArtworkUrl &&
                   !isLooseGame &&
-                  !showCaseBox &&
-                  !showBook3d &&
-                  !showDisc3d &&
+                  !objectHasModel &&
                   setZoomImageUrl(heroArtworkUrl)
                 }
                 className={cn(
                   // Every hero leans at rest (ADR-033) — box, disc, cartridge
                   // or flat card / cover — so nothing is clipped at its edges.
                   "relative mx-auto md:mx-0 rounded-2xl shrink-0 select-none transition-all duration-300 overflow-visible",
-                  coverImage || showDisc3d || showCartridge3d
+                  objectSupport !== "placeholder"
                     ? // No plate behind the cover: card art is opaque and edge
                       // to edge, so a white slab only framed it. Anything else
                       // gets its own edges bled outwards, see `style` below.
-                      showCaseBox || showBook3d || showDisc3d || showCartridge3d
+                      objectHasModel
                       ? "cursor-grab"
                       : "cursor-pointer group/cover"
                     : "bg-zinc-950/20",
-                  showDisc3d
+                  objectSupport === "disc"
                     ? "aspect-square w-[240px] md:w-[320px]"
-                    : showCartridge3d
+                    : objectSupport === "cartridge"
                       ? "w-[200px] md:w-[240px] py-6"
-                      : showCaseBox || showBook3d
+                      : objectSupport === "case" || objectSupport === "book"
                         ? // The box frames itself from its artwork's ratio — a
                           // shelf aspect here left it taller or wider than its
                           // slot, and it spilled over the title.
@@ -1609,16 +1583,15 @@ export default function ItemDetailsPage() {
                 style={{
                   // Always set aspect-ratio in style: Tailwind classes for
                   // formats live in `cardFormat.ts` and can miss the CSS scan.
-                  aspectRatio: showDisc3d
-                    ? "1 / 1"
-                    : showCaseBox || showBook3d || showCartridge3d
-                      ? undefined
-                      : coverOrientedAspect,
+                  aspectRatio:
+                    objectSupport === "disc"
+                      ? "1 / 1"
+                      : objectHasModel
+                        ? undefined
+                        : coverOrientedAspect,
                   ...(coverEdgeColors &&
                   !variantView.foilMaskUrl &&
-                  !showCaseBox &&
-                  !showBook3d &&
-                  !showDisc3d &&
+                  !objectHasModel &&
                   !isLooseGame
                     ? { background: edgeGradient(coverEdgeColors) }
                     : {}),
@@ -1633,102 +1606,58 @@ export default function ItemDetailsPage() {
                     orientedAspect={coverOrientedAspect}
                   />
                 )}
-                {coverImage || showDisc3d || showCartridge3d ? (
-                  showCartridge3d ? (
-                    <Cartridge3D
-                      key={item?.id}
-                      frontUrl={cartridgeFaceUrl}
-                      frontFit={cartridgeFit}
-                      endUrl={cartridgeEndUrl}
-                      endIsLabel={cartridgeEndIsLabel}
-                      onFaceLoad={onCartridgeFaceLoad}
-                      platformKey={cartridgePlatformKey}
-                      alt={itemDisplayName ?? ""}
-                      actionLabel={t("items.openCartridge3d")}
-                      pausePreview={caseViewerOpen || Boolean(zoomImageUrl)}
-                      onOpen={() => setCaseViewerOpen(true)}
-                    />
-                  ) : showDisc3d ? (
-                    <Disc3D
-                      mode="hero"
-                      frontUrl={disc3dFailed ? null : discFaceUrl}
-                      kind={opticalKind}
-                      alt={itemDisplayName ?? ""}
-                      flipLabel={t("items.flipCard")}
-                      actionLabel={t("items.openDisc3d")}
-                      onOpen={() => setCaseViewerOpen(true)}
-                      onError={() => setDisc3dFailed(true)}
-                      className="w-full"
-                    />
-                  ) : showBook3d && coverImage ? (
-                    <Book3D
-                      key={coverImage}
-                      front={coverImage}
-                      back={caseFaces?.back ?? null}
-                      spine={caseFaces?.spine ?? null}
-                      pageCount={item?.metadata?.pageCount ?? null}
-                      alt={itemDisplayName ?? ""}
-                      actionLabel={t("items.openBook3d")}
-                      onOpen={() => setCaseViewerOpen(true)}
-                      onError={() => setBook3dFailed(true)}
-                      className="max-h-[340px] md:max-h-[400px]"
-                    />
-                  ) : showCaseBox && caseFaces ? (
-                    <CaseBox3D
-                      front={caseFaces.front}
-                      back={caseFaces.back}
-                      spine={caseFaces.spine}
-                      platformKey={itemPlatformKey}
-                      alt={itemDisplayName ?? ""}
-                      actionLabel={t("items.openCase3d")}
-                      onOpen={() => setCaseViewerOpen(true)}
-                      onError={() => setBox3dFailed(true)}
-                      className="max-h-[340px] md:max-h-[400px]"
-                    />
-                  ) : coverImage ? (
-                    <IdleCardLean>
-                      <CardFace
-                        imageUrl={variantView.imageUrl ?? coverImage}
-                        alt={itemDisplayName ?? ""}
-                        view={variantView}
-                        finish={item?.variant}
-                        printKey={item?.printKey}
-                        title={itemDisplayName}
-                        sealedBag={printVariant?.sealedBag}
-                        cardBackUrl={cardBackSkeletonUrl}
-                        showBack={cardBackBehind}
-                        faceQuarterTurns={displayQuarterTurns}
-                        orientedAspect={coverOrientedAspect}
-                        image={{
-                          width: 768,
-                          height: 1152,
-                          sizes: "(max-width: 768px) 240px, 480px",
-                          loading: "eager",
-                          fetchPriority: "high",
-                          className: cn(
-                            "transition-transform duration-500",
-                            coverImageFit === "contain"
-                              ? "object-contain"
-                              : "object-cover group-hover/cover:scale-105",
-                          ),
-                          // Jamais une carte : son liseré fait partie du scan.
-                          trimMargins: item?.printKey ? false : coverImageFit,
-                        }}
-                        foil={{
-                          maskUrl: foilMaskUrl,
-                          varnishMaskUrl,
-                          secondVarnishMaskUrl,
-                          /**
-                           * No pointer tilt here: a card that tips whenever the
-                           * cursor passes on its way to the metadata is restless
-                           * rather than alive. It still leans slowly at rest
-                           * (`IdleCardLean`, ADR-033) and the click opens the
-                           * fullscreen card, where the pointer turns it.
-                           */
-                          tilt: false,
-                        }}
-                        onLoad={handleCoverImageLoad}
-                      />
+                <PhysicalObject
+                  description={objectDescription}
+                  mode="repos"
+                  alt={itemDisplayName ?? ""}
+                  failed={failedRenders}
+                  onFailed={onRenderFailed}
+                  onOpen={() => setCaseViewerOpen(true)}
+                  pausePreview={caseViewerOpen || Boolean(zoomImageUrl)}
+                  pageCount={item?.metadata?.pageCount ?? null}
+                  onCartridgeFaceLoad={onCartridgeFaceLoad}
+                  flat={{
+                    view: variantView,
+                    finish: item?.variant,
+                    printKey: item?.printKey,
+                    title: itemDisplayName,
+                    sealedBag: printVariant?.sealedBag,
+                    cardBackUrl: cardBackSkeletonUrl,
+                    showBack: cardBackBehind,
+                    faceQuarterTurns: displayQuarterTurns,
+                    orientedAspect: coverOrientedAspect,
+                    image: {
+                      width: 768,
+                      height: 1152,
+                      sizes: "(max-width: 768px) 240px, 480px",
+                      loading: "eager",
+                      fetchPriority: "high",
+                      className: cn(
+                        "transition-transform duration-500",
+                        coverImageFit === "contain"
+                          ? "object-contain"
+                          : "object-cover group-hover/cover:scale-105",
+                      ),
+                      // Jamais une carte : son liseré fait partie du scan.
+                      trimMargins: item?.printKey ? false : coverImageFit,
+                    },
+                    foil: {
+                      maskUrl: foilMaskUrl,
+                      varnishMaskUrl,
+                      secondVarnishMaskUrl,
+                      /**
+                       * No pointer tilt here: a card that tips whenever the
+                       * cursor passes on its way to the metadata is restless
+                       * rather than alive. It still leans slowly at rest
+                       * (`IdleCardLean`, ADR-033) and the click opens the
+                       * fullscreen card, where the pointer turns it.
+                       */
+                      tilt: false,
+                    },
+                    onLoad: handleCoverImageLoad,
+                  }}
+                  flatOverlay={
+                    <>
                       {/* Hover Zoom Overlay — decorative, and the click is the
                         container's, so it must not swallow the pointer: the holo
                         layers below track pointer position to place their sheen. */}
@@ -1746,16 +1675,17 @@ export default function ItemDetailsPage() {
                           <Maximize2 className="size-5" />
                         </div>
                       </div>
-                    </IdleCardLean>
-                  ) : null
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-950 text-muted-foreground p-6 gap-3 min-h-[300px]">
-                    <ShelfTypeIcon
-                      type={shelf?.type}
-                      className="size-16 text-zinc-400 dark:text-zinc-500"
-                    />
-                  </div>
-                )}
+                    </>
+                  }
+                  placeholder={
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-950 text-muted-foreground p-6 gap-3 min-h-[300px]">
+                      <ShelfTypeIcon
+                        type={shelf?.type}
+                        className="size-16 text-zinc-400 dark:text-zinc-500"
+                      />
+                    </div>
+                  }
+                />
               </div>
 
               {/* Right Column: Title and Details */}
@@ -2571,11 +2501,7 @@ export default function ItemDetailsPage() {
 
       {/* Lightbox Zoom Dialog */}
       <Dialog
-        open={
-          !!zoomImageUrl ||
-          (caseViewerOpen &&
-            (showCaseBox || showBook3d || showCartridge3d || showDisc3d))
-        }
+        open={!!zoomImageUrl || (caseViewerOpen && objectHasModel)}
         onOpenChange={(open) => {
           if (!open) closeZoom();
         }}
@@ -2605,81 +2531,14 @@ export default function ItemDetailsPage() {
           >
             <X className="size-4" />
           </button>
-          {caseViewerOpen && showCartridge3d && (
-            <Cartridge3D
-              key={item?.id}
-              frontUrl={cartridgeFaceUrl}
-              frontFit={cartridgeFit}
-              endUrl={cartridgeEndUrl}
-              endIsLabel={cartridgeEndIsLabel}
-              platformKey={cartridgePlatformKey}
+          {caseViewerOpen && objectHasModel && (
+            <PhysicalObject
+              description={objectDescription}
+              mode="zoom"
               alt={itemDisplayName ?? ""}
-              actionLabel={t("items.inspectCartridge")}
-              faceLabel={t("items.cardFace")}
-              backLabel={t("items.cardBack")}
-              topLabel={t("items.cartTop")}
+              failed={failedRenders}
+              pageCount={item?.metadata?.pageCount ?? null}
             />
-          )}
-          {caseViewerOpen && !showCartridge3d && showDisc3d && (
-            <div
-              className="animate-zoom-in w-[min(calc(100vw-2rem),560px)]"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <Disc3D
-                mode="viewer"
-                frontUrl={disc3dFailed ? null : discFaceUrl}
-                kind={opticalKind}
-                alt={itemDisplayName ?? ""}
-                flipLabel={t("items.flipCard")}
-                faceTabLabel={t("items.cardFace")}
-                backTabLabel={t("items.cardBack")}
-              />
-            </div>
-          )}
-          {caseViewerOpen && showBook3d && coverImage && (
-            <div
-              className="animate-zoom-in h-[min(80dvh,720px)] w-[min(calc(100vw-2rem),640px)]"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <Book3D
-                mode="viewer"
-                front={coverImage}
-                back={caseFaces?.back ?? null}
-                spine={caseFaces?.spine ?? null}
-                pageCount={item?.metadata?.pageCount ?? null}
-                alt={itemDisplayName ?? ""}
-                actionLabel={t("items.flipCard")}
-                faceTabLabel={t("items.cardFace")}
-                backTabLabel={t("items.cardBack")}
-                openTabLabel={t("items.bookOpen")}
-                className="h-full"
-              />
-            </div>
-          )}
-          {caseViewerOpen && !showCartridge3d && showCaseBox && caseFaces && (
-            /*
-              Fullscreen case: drag turns it, a tap turns it over, Face / Dos
-              on top — the card viewer's gestures for a box. The stage is sized
-              against the viewport (see the card branch below for why `dvh`);
-              the box fits itself inside with headroom to turn.
-            */
-            <div
-              className="animate-zoom-in h-[min(80dvh,720px)] w-[min(calc(100vw-2rem),640px)]"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <CaseBox3D
-                mode="viewer"
-                front={caseFaces.front}
-                back={caseFaces.back}
-                spine={caseFaces.spine}
-                platformKey={itemPlatformKey}
-                alt={itemDisplayName ?? ""}
-                actionLabel={t("items.flipCard")}
-                faceTabLabel={t("items.cardFace")}
-                backTabLabel={t("items.cardBack")}
-                className="h-full"
-              />
-            </div>
           )}
           {zoomImageUrl &&
             /* Fullscreen is where a foil card is worth looking at, so the
@@ -2723,82 +2582,75 @@ export default function ItemDetailsPage() {
                * the box is given, so a sideways print (or a shelf format that
                * is not 5:7 at all) cannot drift from it.
                */
-              <div
-                className="animate-zoom-in"
-                style={
-                  {
+              <PhysicalObject
+                description={objectDescription}
+                mode="zoom"
+                alt={itemDisplayName ?? ""}
+                flatZoom={{
+                  frame: {
                     // The card's own corner, quoted against this (oriented)
                     // box. FlippableCard clips to the same shape; this is what
                     // its `rounded-[inherit]` chain starts from.
                     borderRadius: cardFaceRadius(displayQuarterTurns),
                     aspectRatio: coverOrientedAspect,
                     width: `min(calc(100vw - 2rem), calc(80dvh * ${coverOrientedAspect}))`,
-                  } as CSSProperties
-                }
-                onClick={(event) => event.stopPropagation()}
-              >
-                <FlippableCard
-                  backUrl={cardBackUrl}
-                  backAlt={`${itemDisplayName ?? ""} — dos`}
-                  sealedBag={
-                    isSealedFinish(variantView.finish ?? item?.variant) ||
-                    Boolean(printVariant?.sealedBag)
-                  }
-                  flipLabel={t("items.flipCard")}
-                  tiltPromptLabel={t("items.tiltPrompt")}
-                  faceQuarterTurns={displayQuarterTurns}
-                  orientedAspect={coverOrientedAspect}
-                  faceTabLabel={t("items.cardFace")}
-                  backTabLabel={t("items.cardBack")}
-                >
-                  <OrientedMediaRotator
-                    faceQuarterTurns={displayQuarterTurns}
-                    orientedAspect={coverOrientedAspect}
-                  >
-                    <FoilCardImage
-                      effectPack={variantView.effectPackId}
-                      printKey={item?.printKey}
-                      title={itemDisplayName}
-                      imageUrl={variantView.imageUrl ?? zoomImageUrl}
-                      alt="Zoom"
-                      finish={variantView.finish}
-                      sealedBag={printVariant?.sealedBag}
-                      materialName={variantView.materialName}
-                      varnishType={variantView.varnishType}
-                      cssFinishShaderId={variantView.shader?.id ?? null}
-                      cssVarnishShaderId={variantView.varnish?.id ?? null}
-                      lenticularGrid={variantView.lenticularGrid}
-                      lenticularCropProfile={variantView.lenticularCropProfile}
-                      scanCrop={variantView.scanCrop}
-                      faceQuarterTurns={displayQuarterTurns}
-                      /* Pointer still tips the wrapper so the back turns with
-                         it. Device tilt does not: the plane stays square and
-                         only the light on this surface follows the phone. */
-                      tilt={false}
-                      trackPointer
-                      disableCompass
-                      /* The mirrored masks were cut for the hero's framing. They
+                  },
+                  flippable: {
+                    backUrl: cardBackUrl,
+                    backAlt: `${itemDisplayName ?? ""} — dos`,
+                    sealedBag:
+                      isSealedFinish(variantView.finish ?? item?.variant) ||
+                      Boolean(printVariant?.sealedBag),
+                    flipLabel: t("items.flipCard"),
+                    tiltPromptLabel: t("items.tiltPrompt"),
+                    faceQuarterTurns: displayQuarterTurns,
+                    orientedAspect: coverOrientedAspect,
+                    faceTabLabel: t("items.cardFace"),
+                    backTabLabel: t("items.cardBack"),
+                  },
+                  rotator: {
+                    faceQuarterTurns: displayQuarterTurns,
+                    orientedAspect: coverOrientedAspect,
+                  },
+                  foil: {
+                    effectPack: variantView.effectPackId,
+                    printKey: item?.printKey,
+                    title: itemDisplayName,
+                    imageUrl: variantView.imageUrl ?? zoomImageUrl,
+                    alt: "Zoom",
+                    finish: variantView.finish,
+                    sealedBag: printVariant?.sealedBag,
+                    materialName: variantView.materialName,
+                    varnishType: variantView.varnishType,
+                    cssFinishShaderId: variantView.shader?.id ?? null,
+                    cssVarnishShaderId: variantView.varnish?.id ?? null,
+                    lenticularGrid: variantView.lenticularGrid,
+                    lenticularCropProfile: variantView.lenticularCropProfile,
+                    scanCrop: variantView.scanCrop,
+                    faceQuarterTurns: displayQuarterTurns,
+                    /* Pointer still tips the wrapper so the back turns with
+                       it. Device tilt does not: the plane stays square and
+                       only the light on this surface follows the phone. */
+                    tilt: false,
+                    trackPointer: true,
+                    disableCompass: true,
+                    /* The mirrored masks were cut for the hero's framing. They
                        only fit here if this is the same file — zooming the
                        uncropped original of a cropped cover is not. */
-                      maskUrl={
-                        (variantView.imageUrl ?? zoomImageUrl) ===
-                        heroArtworkUrl
-                          ? foilMaskUrl
-                          : variantView.foilMaskUrl
-                      }
-                      varnishMaskUrl={
-                        (variantView.imageUrl ?? zoomImageUrl) ===
-                        heroArtworkUrl
-                          ? varnishMaskUrl
-                          : variantView.varnishMaskUrl
-                      }
-                      varnishColor={variantView.varnishColor}
-                      secondVarnishMaskUrl={secondVarnishMaskUrl}
-                      secondVarnishColor={variantView.secondVarnishColor}
-                    />
-                  </OrientedMediaRotator>
-                </FlippableCard>
-              </div>
+                    maskUrl:
+                      (variantView.imageUrl ?? zoomImageUrl) === heroArtworkUrl
+                        ? foilMaskUrl
+                        : variantView.foilMaskUrl,
+                    varnishMaskUrl:
+                      (variantView.imageUrl ?? zoomImageUrl) === heroArtworkUrl
+                        ? varnishMaskUrl
+                        : variantView.varnishMaskUrl,
+                    varnishColor: variantView.varnishColor,
+                    secondVarnishMaskUrl,
+                    secondVarnishColor: variantView.secondVarnishColor,
+                  },
+                }}
+              />
             ) : (
               <div onClick={(event) => event.stopPropagation()}>
                 <RemoteImage

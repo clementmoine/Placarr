@@ -16,7 +16,6 @@ import {
   DEFAULT_SHELF_TYPE_ICON,
   SHELF_TYPE_ICONS,
 } from "@/components/ShelfTypeIcon";
-import { CardFace } from "@/components/CardFace";
 import {
   usePrintVariant,
   variantRendering,
@@ -48,13 +47,12 @@ import {
   type AbsenceBadgeTone,
 } from "@/core/collect/itemAbsence";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
-import { CartridgeFace } from "@/components/CartridgeFace";
-import { DiscFaceArt } from "@/components/DiscFaceArt";
 import { fluidTitleScale } from "@/components/fluidTitle";
 import {
   describeObject,
   tileView,
 } from "@/core/render/objectPresentation/describeObject";
+import { PhysicalObject } from "@/components/PhysicalObject";
 import { cn } from "@/lib/shared/utils";
 
 function conditionBadgeClass(condition: Condition) {
@@ -449,58 +447,43 @@ function ItemCardInner(props: ItemCardProps) {
         className="relative w-full shrink-0 overflow-hidden rounded-t-[inherit]"
         style={{ aspectRatio }}
       >
-        {tile.support !== "placeholder" ? (
-          tile.support === "cartridge" ? (
-            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit] bg-zinc-200 p-[12%] dark:bg-zinc-950">
-              <CartridgeFace
-                src={tile.front}
-                alt={name}
-                fit={description.cartridge.fit}
-                platformKey={description.cartridge.platformKey}
-                priority={priority}
-                sizes="(max-width: 640px) 50vw, 256px"
-                onLoad={handleImageLoad}
-                className="max-h-full max-w-full"
-              />
-            </div>
-          ) : tile.support === "disc" ? (
-            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]">
-              <div className="relative aspect-square w-full max-h-full">
-                <DiscFaceArt
-                  src={tile.front}
-                  alt={name}
-                  priority={priority}
-                  onLoad={handleImageLoad}
-                />
-              </div>
-            </div>
-          ) : (
-            <div
-              ref={artFrameRef}
-              className="relative h-full w-full overflow-hidden rounded-[inherit] bg-zinc-200 dark:bg-zinc-950"
-              style={
-                edgeColors && !foilMaskUrl
-                  ? { background: edgeGradient(edgeColors) }
-                  : undefined
-              }
-            >
-              {/* Bleeding the cover's own edges wins; the back only fills a frame
+        {tile.support === "cartridge" || tile.support === "disc" ? (
+          <PhysicalObject
+            description={description}
+            mode="miniature"
+            alt={name}
+            priority={priority}
+            onImageLoad={handleImageLoad}
+          />
+        ) : tile.support === "flat" ? (
+          <div
+            ref={artFrameRef}
+            className="relative h-full w-full overflow-hidden rounded-[inherit] bg-zinc-200 dark:bg-zinc-950"
+            style={
+              edgeColors && !foilMaskUrl
+                ? { background: edgeGradient(edgeColors) }
+                : undefined
+            }
+          >
+            {/* Bleeding the cover's own edges wins; the back only fills a frame
               that has nothing else behind it. */}
-              <CardFace
-                imageUrl={tile.front}
-                alt={name}
-                view={variantView}
-                finish={props.variant}
-                printKey={props.printKey}
-                title={name}
-                sealedBag={printVariant?.sealedBag}
-                cardBackUrl={cardBackSkeletonUrl}
-                showBack={!(edgeColors && !foilMaskUrl)}
+            <PhysicalObject
+              description={description}
+              mode="miniature"
+              alt={name}
+              flat={{
+                view: variantView,
+                finish: props.variant,
+                printKey: props.printKey,
+                title: name,
+                sealedBag: printVariant?.sealedBag,
+                cardBackUrl: cardBackSkeletonUrl,
+                showBack: !(edgeColors && !foilMaskUrl),
                 // Mobile tiles stay on plain art: CSS foil on a long grid is heavy.
-                foilEnabled={!isMobile}
-                faceQuarterTurns={displayQuarterTurns}
-                orientedAspect={aspectRatio}
-                image={{
+                foilEnabled: !isMobile,
+                faceQuarterTurns: displayQuarterTurns,
+                orientedAspect: aspectRatio,
+                image: {
                   priority,
                   className: cn(
                     "object-center",
@@ -509,8 +492,8 @@ function ItemCardInner(props: ItemCardProps) {
                   // Carré de vitrine à marges : cadré sur la jaquette, fichier
                   // intact. Jamais une carte : son liseré fait partie du scan.
                   trimMargins: props.printKey ? false : imageFit,
-                }}
-                foil={{
+                },
+                foil: {
                   // Cover: TCG scans are ~tile ratio, and `contain` leaves a 1px
                   // letterbox whose edge bleed samples the print's white border.
                   fit: "cover",
@@ -523,11 +506,11 @@ function ItemCardInner(props: ItemCardProps) {
                   maskUrl: foilMaskUrl,
                   varnishMaskUrl,
                   secondVarnishMaskUrl,
-                }}
-                onLoad={handleImageLoad}
-              />
-            </div>
-          )
+                },
+                onLoad: handleImageLoad,
+              }}
+            />
+          </div>
         ) : (
           /* Premium looking placeholder fallback */
           <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-900 dark:to-zinc-950 text-muted-foreground gap-3">

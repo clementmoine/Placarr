@@ -1,8 +1,8 @@
 # Moteur de présentation des objets : un seul objet, tous les types, tous les écrans
 
 - **Date** : 2026-12-09
-- **Statut** : plan accepté (ADR-048), en cours — étapes 0 et 1 faites, étape 2
-  à suivre
+- **Statut** : plan accepté (ADR-048), en cours — étapes 0, 1 et 2 faites,
+  étape 3 à suivre
 - **Décision d'architecture** : ADR-048 (complète ADR-033 ; respecte ADR-005 et
   ADR-035)
 - **Remplace** : la ligne « Ordre proposé » de
@@ -265,8 +265,8 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   demi-tour ; sans tranche : rotation bornée avant la tranche). La description
   dit quelles faces existent, la couche de mouvements (étape 3) en déduit les
   angles permis.
-- **E5, E7, E8** (non posés au propriétaire, proposition de la session à
-  confirmer) : la miniature reste la face avant, aplati de la même
+- **E5, E7, E8** (proposition de la session, **confirmée par le propriétaire
+  le 9 décembre**) : la miniature reste la face avant, aplati de la même
   description ; l'empreinte de la face de cartouche est persistée (ADR-042)
   pour que `describeObject` reste pure ; le foil de la miniature passe par
   l'ordonnanceur (étape 4).
@@ -306,3 +306,33 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
 - **Reste pour l'étape 2** : `<PhysicalObject>` lit la description ; la
   page de fiche garde encore sa chaîne de rendus (`showCartridge3d`…), déduite
   du support décrit.
+
+## 9. Étape 2 faite (9 décembre) : `<PhysicalObject>`
+
+- **Composant** `src/components/PhysicalObject.tsx`, modes `miniature`,
+  `repos`, `zoom` : reçoit la description (`describeObject`) et dessine le
+  support qu'elle donne, en enveloppe des rendus existants (`Cartridge3D`,
+  `Disc3D`, `Book3D`, `CaseBox3D`, `CartridgeFace`, `DiscFaceArt`, carte à
+  plat par `CardFace`, plein écran de carte par `FlippableCard` +
+  `FoilCardImage`). Les libellés des rendus (ouvrir, retourner, onglets Face /
+  Dos…) sont posés par le moteur.
+- **Écrans** : `ItemCard` (miniature), la fiche au repos et le plein écran de
+  la fiche ne passent plus que par `PhysicalObject`. Le hook
+  `useItemObjectPresentation` rend la description, le support dessiné
+  (`presentedSupport`) et les rendus tombés en erreur ; la page n'a plus de
+  chaîne `showCartridge3d` / `showDisc3d`… ni de faces à passer à la main.
+- **Garde** : règle de lint (`SUPPORT_RENDER_IMPORTS` dans
+  `eslint.config.mjs`) — les rendus de support ne s'importent que dans le
+  moteur (`PhysicalObject`, les rendus eux-mêmes et leurs tests).
+- **Restent hors du moteur, à reprendre** :
+  - la face à plat (`CardFace`) et le plein écran de carte sont encore réglés
+    par l'écran (props `flat` / `flatZoom` : cadrage, masques foil, dos) ;
+    leurs finitions rejoignent le moteur à l'étape 5 ;
+  - le sélecteur d'impression (`PrintPickerModal`) garde `CardFace` en
+    direct : il montre des tirages de catalogue, pas un objet de la
+    collection (mode « aperçu » à l'étape 4 ou 5) ;
+  - le cadre de la fiche (largeur, rapport) suit encore le support dans la
+    page ; il passera à la géométrie du support (couche 2).
+- **E7 confirmé** : l'empreinte de la face de cartouche est à persister
+  (ADR-042) pour retirer `cartridgeFaceFingerprint` de l'entrée de
+  `describeObject` ; à faire avec l'étape 6 (enregistrement des faces).

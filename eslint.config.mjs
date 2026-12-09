@@ -34,6 +34,36 @@ const SHARED_CHANNEL_OWNERS = [
   "src/lib/async.ts",
 ];
 
+// Moteur de présentation (ADR-048) : les rendus des supports ne s'importent
+// que dans le moteur ; tout écran passe par `<PhysicalObject>` avec la
+// description de l'objet, sans choisir lui-même un support.
+const SUPPORT_RENDERS = [
+  "Book3D",
+  "CaseBox3D",
+  "Cartridge3D",
+  "CartridgeFace",
+  "Disc3D",
+  "DiscFaceArt",
+];
+const SUPPORT_RENDER_IMPORTS = [
+  {
+    group: SUPPORT_RENDERS.flatMap((name) => [
+      `@/components/${name}`,
+      `**/${name}`,
+    ]),
+    message:
+      "Rendu de support réservé au moteur de présentation — passe par <PhysicalObject> (src/components/PhysicalObject.tsx) avec describeObject (ADR-048).",
+  },
+];
+const SUPPORT_RENDER_ENGINE = [
+  "src/components/PhysicalObject.tsx",
+  "src/components/PhysicalObjectStage.tsx",
+  ...SUPPORT_RENDERS.flatMap((name) => [
+    `src/components/${name}.tsx`,
+    `src/components/${name}.test.{ts,tsx}`,
+  ]),
+];
+
 // `eslint-ts6-alias.cjs` doit rester le premier import : typescript-eslint 8
 // n'a pas d'API TS 7. `tsc` / `next build` restent sur typescript@7.
 // Attente recopiée (`new Promise((r) => setTimeout(r, ms))`) : passer par
@@ -111,6 +141,17 @@ const eslintConfig = [
   },
   {
     files: ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: SHARED_CHANNEL_IMPORTS, patterns: SUPPORT_RENDER_IMPORTS },
+      ],
+    },
+  },
+  {
+    // Le moteur lui-même : ses rendus s'importent entre eux. Une règle
+    // redéfinie remplace celle du bloc général : on reprend les canaux.
+    files: SUPPORT_RENDER_ENGINE,
     rules: {
       "no-restricted-imports": ["error", { paths: SHARED_CHANNEL_IMPORTS }],
     },

@@ -69,6 +69,7 @@ export function useItemObjectPresentation({
         item,
         shelf,
         coverImage,
+        variantImageUrl: variantView.imageUrl,
         preferredRegion: preferredCoverRegion,
         foilMasked,
         cartridgeFaceFingerprint,
@@ -77,27 +78,27 @@ export function useItemObjectPresentation({
       item,
       shelf,
       coverImage,
+      variantView.imageUrl,
       preferredCoverRegion,
       foilMasked,
       cartridgeFaceFingerprint,
     ],
   );
-  const { faces, platformKey: itemPlatformKey, isLooseGame } = description;
-  const support = presentedSupport(description, {
-    box: box3dFailed,
-    book: book3dFailed,
-  });
-  const showCartridge3d = support === "cartridge";
-  const showDisc3d = support === "disc";
-  const showBook3d = support === "book";
-  const showCaseBox = support === "case";
-  const cartridgeFaceUrl = showCartridge3d ? faces.front.url : null;
-  const cartridgeEndUrl = showCartridge3d ? (faces.end?.url ?? null) : null;
-  const cartridgeEndIsLabel = description.cartridge.endIsLabel;
-  const cartridgeFit = description.cartridge.fit;
-  const cartridgePlatformKey = description.cartridge.platformKey;
+  const { faces, isLooseGame } = description;
+  const failedRenders = useMemo(
+    () => ({ disc: disc3dFailed, box: box3dFailed, book: book3dFailed }),
+    [disc3dFailed, box3dFailed, book3dFailed],
+  );
+  const onRenderFailed = useCallback((render: keyof typeof failedRenders) => {
+    if (render === "disc") setDisc3dFailed(true);
+    else if (render === "box") setBox3dFailed(true);
+    else setBook3dFailed(true);
+  }, []);
+  /** Support réellement dessiné sur la fiche (rendus en erreur retirés). */
+  const support = presentedSupport(description, failedRenders);
+  const cartridgeFaceUrl =
+    description.support === "cartridge" ? faces.front.url : null;
   const discFaceUrl = description.support === "disc" ? faces.front.url : null;
-  const opticalKind = description.opticalKind;
   /** Faces du boîtier ou du livre, gardées quand leur rendu échoue (clé de reprise). */
   const caseFaces =
     (description.support === "case" || description.support === "book") &&
@@ -191,9 +192,9 @@ export function useItemObjectPresentation({
   */
   const cardBackBehind =
     !(coverEdgeColors && !variantView.foilMaskUrl) &&
-    !showCaseBox &&
-    !showBook3d &&
-    !showDisc3d &&
+    support !== "case" &&
+    support !== "book" &&
+    support !== "disc" &&
     !isLooseGame;
 
   // Réinitialisation quand la cover change — ajustée pendant le render.
@@ -209,32 +210,19 @@ export function useItemObjectPresentation({
     cardBackBehind,
     cardBackSkeletonUrl,
     cardBackUrl,
-    cartridgeEndIsLabel,
-    cartridgeEndUrl,
     cartridgeFaceFingerprint,
-    cartridgeFaceUrl,
-    cartridgeFit,
-    cartridgePlatformKey,
-    caseFaces,
     coverEdgeColors,
-    disc3dFailed,
-    discFaceUrl,
+    description,
+    failedRenders,
     foilMaskUrl,
     heroArtworkUrl,
     isLooseGame,
-    itemPlatformKey,
     measureCoverEdges,
     onCartridgeFaceLoad,
-    opticalKind,
+    onRenderFailed,
     resolvedVariant,
     secondVarnishMaskUrl,
-    setBook3dFailed,
-    setBox3dFailed,
-    setDisc3dFailed,
-    showBook3d,
-    showCartridge3d,
-    showCaseBox,
-    showDisc3d,
+    support,
     varnishMaskUrl,
   };
 }

@@ -142,13 +142,13 @@ import {
 } from "@/components/modals/MediaPickerTile";
 import { getHeroImageLight } from "@/core/collect/mediaDisplay";
 import {
-  editableBoxFaceSlots,
   resolveBoxFaces,
   resolveCartridgeEnd,
   resolveDisplayedShellFace,
   type CartridgeFaceFingerprint,
 } from "@/core/enrich/media/resolveBoxFaces";
 import { cn } from "@/lib/shared/utils";
+import { editableFaceTabs } from "@/core/render/objectPresentation/editableFaces";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { regionOrderForUiLocale } from "@/core/locale/preference";
 import type { ItemWithMetadata } from "@/types/items";
@@ -1280,28 +1280,28 @@ export function ItemModal({
     });
     return { back: faces.back ?? null, spine: faces.spine ?? null };
   }, [item?.kind, sideMetadata, sidePlatformKey]);
-  // Toujours là pour une boîte, même vides : c'est là que l'utilisateur
-  // dépose la tranche ou le dos qu'aucune source ne fournit. Hors boîte
-  // connue, ils suivent les images trouvées ; jamais pour un objet loose.
-  const isLooseCondition = watchedCondition === "loose";
-  const boxFaceSlots = editableBoxFaceSlots({
+  /**
+   * Onglets Dos / Tranche / Dessus : les faces éditables du support que
+   * l'objet présente (registre des supports, ADR-048) — toujours là pour une
+   * boîte ou un livre, même vides : c'est là que l'utilisateur dépose la
+   * tranche ou le dos qu'aucune source ne fournit.
+   */
+  const faceTabs = editableFaceTabs({
     shelfType: activeShelfType,
     condition: watchedCondition,
+    platformKey: sidePlatformKey,
+    isCard: item?.kind === "card",
+    known: {
+      back: boxFaceCandidates.back.length > 0 || Boolean(currentBackImage),
+      spine: boxFaceCandidates.spine.length > 0 || Boolean(currentSpineImage),
+    },
+    cartridgeHasEndLabel: Boolean(
+      cartridgeModelSpec(sidePlatformKey)?.endLabel,
+    ),
   });
-  const showBackTab =
-    !isLooseCondition &&
-    (boxFaceSlots.includes("back") ||
-      boxFaceCandidates.back.length > 0 ||
-      Boolean(currentBackImage));
-  const showSpineTab =
-    !isLooseCondition &&
-    (boxFaceSlots.includes("spine") ||
-      boxFaceCandidates.spine.length > 0 ||
-      Boolean(currentSpineImage));
-  const showTopTab =
-    isLooseCondition &&
-    activeShelfType === "games" &&
-    Boolean(cartridgeModelSpec(sidePlatformKey)?.endLabel);
+  const showBackTab = faceTabs.includes("back");
+  const showSpineTab = faceTabs.includes("spine");
+  const showTopTab = faceTabs.includes("end");
   // Revenir à la face si un changement de support masque l’onglet actif.
   if (
     (activeTab === "back" && !showBackTab) ||

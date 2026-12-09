@@ -28,20 +28,34 @@ export type SupportSpec = {
   faces: { front: FaceFallback } & Partial<
     Record<Exclude<FaceKind, "front">, FaceFallback>
   >;
+  /**
+   * Faces autres que l'avant que l'utilisateur peut poser dans la fenêtre
+   * d'édition (un onglet chacune) ; l'avant a toujours le sien.
+   */
+  editable?: Exclude<FaceKind, "front">[];
 };
 
 export const SUPPORTS: Record<SupportKind, SupportSpec> = {
   /** Cartouche, carte de jeu, disque sous coque (UMD) : coque et étiquette. */
-  cartridge: { faces: { front: "unavailable", back: "drawn", end: "drawn" } },
+  cartridge: {
+    faces: { front: "unavailable", back: "drawn", end: "drawn" },
+    editable: ["end"],
+  },
   /** Disque nu : face imprimée, dessous optique dessiné. */
   disc: { faces: { front: "unavailable", back: "drawn" } },
   /**
    * Boîtier : n'est choisi qu'avec un avant et un dos. Sans image de tranche,
    * le modèle ne se tourne pas vers elle (E6).
    */
-  case: { faces: { front: "absent", back: "absent", spine: "absent" } },
+  case: {
+    faces: { front: "absent", back: "absent", spine: "absent" },
+    editable: ["back", "spine"],
+  },
   /** Livre : couverture ; sans dos ni tranche connus, le modèle ne s'y tourne pas (E6). */
-  book: { faces: { front: "absent", back: "absent", spine: "absent" } },
+  book: {
+    faces: { front: "absent", back: "absent", spine: "absent" },
+    editable: ["back", "spine"],
+  },
   /** Carte, affiche, jaquette à plat ; le dos n'existe qu'avec son image. */
   flat: { faces: { front: "absent", back: "absent" } },
   /** Rien à montrer : l'icône du type. */

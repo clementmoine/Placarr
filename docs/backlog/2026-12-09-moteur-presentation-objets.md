@@ -2,7 +2,7 @@
 
 - **Date** : 2026-12-09
 - **Statut** : plan accepté (ADR-048), en cours — étapes 0 à 5 faites, étape 6
-  à suivre (voir « En attente du propriétaire »)
+  faite sans migration (reste en attente du propriétaire), étape 7 à suivre
 - **Décision d'architecture** : ADR-048 (complète ADR-033 ; respecte ADR-005 et
   ADR-035)
 - **Remplace** : la ligne « Ordre proposé » de
@@ -430,10 +430,25 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
     d'édition : à décider avec l'étape 6 (voir « En attente du
     propriétaire »).
 
+## 13. Étape 6, partie sans migration (10 décembre) : faces dans l'édition
+
+- **Registre** : chaque support déclare ses faces éditables
+  (`SUPPORTS.*.editable` : boîtier et livre Dos + Tranche, cartouche Dessus).
+- **`editableFaces.ts`** (pur, testé) : `editingSupport` donne le support que
+  l'édition prépare (celui que la description donnerait avec les faces
+  connues — un dos posé fait d'un objet à plat un boîtier ; un tirage de
+  carte reste à plat) et `editableFaceTabs` ses onglets. Garde : aucun
+  onglet n'est une face que le support n'a pas.
+- **Fenêtre d'édition** : les onglets Dos / Tranche / Dessus viennent de là ;
+  plus de conditions propres. Changement visible : un livre propose
+  toujours Dos et Tranche (avant : seulement si une source en avait),
+  vérifié dans le navigateur sans enregistrer (Super Picsou Géant 1).
+
 ## En attente du propriétaire
 
-- **Étape 6 — faces dans l'édition** : la tranche haute du livre et la
-  migration du stockage par face (colonnes `backImageUrl`, `spineImageUrl`,
+- **Étape 6, reste — tranche haute et stockage par face** : la tranche haute
+  du livre (« Tranche haute » dans l'édition) et la migration du stockage par
+  face (colonnes `backImageUrl`, `spineImageUrl`,
   `cartTopImageUrl` → une table ou un JSON par face) demandent une migration
   Prisma de la base live et une vérification par écriture (objet de test ou
   base de test à convenir, § 6). Rien n'est appliqué sans ton accord ; la

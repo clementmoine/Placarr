@@ -1,4 +1,4 @@
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { moveTrailingSortArticleToFront } from "@/core/enrich/titles/sort";
@@ -1428,7 +1428,7 @@ export function areLikelySameProduct(a: string, b: string): boolean {
   const intersection = [...aTokens].filter(
     (token) => token.length >= 3 && bTokens.has(token),
   );
-  const dist = levenshtein.get(aCompare, bCompare);
+  const dist = editDistance(aCompare, bCompare);
   const maxLen = Math.max(aCompare.length, bCompare.length);
   const similarity = maxLen > 0 ? 1 - dist / maxLen : 0;
   const aFirstSig = [...aTokens].find((token) => token.length >= 3);

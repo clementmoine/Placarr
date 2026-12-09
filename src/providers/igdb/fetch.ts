@@ -10,7 +10,7 @@
 
 import { httpPost, isAxiosError } from "@/lib/http/httpClient";
 import { prisma } from "@/lib/db/prisma";
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 import type {
   MetadataAttachment,
   MetadataFact,
@@ -314,7 +314,7 @@ function scoreIGDBCandidate(
 ): number {
   const normalizedQuery = normalizeTitleForCompare(query);
   const normalizedName = normalizeTitleForCompare(game.name);
-  const distance = levenshtein.get(normalizedQuery, normalizedName);
+  const distance = editDistance(normalizedQuery, normalizedName);
   let score = 500 - distance * 8;
 
   if (normalizedName === normalizedQuery) score += 1000;

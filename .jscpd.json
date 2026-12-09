@@ -1,0 +1,17 @@
+{
+  "minLines": 12,
+  "minTokens": 85,
+  "format": ["typescript", "tsx"],
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/fixtures/**",
+    "**/curated/**",
+    "**/generated/**",
+    "**/*.generated.ts",
+    "**/node_modules/**"
+  ],
+  "reporters": ["console"],
+  "silent": true,
+  "gitignore": true
+}

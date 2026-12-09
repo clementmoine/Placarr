@@ -4,7 +4,7 @@
  * par langue (`<locale lang="FR">`), éditeur, développeur, date, genres,
  * classification et nombre de joueurs.
  */
-import { decode as decodeHtmlEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export type GameTdbLocale = {
   lang: string;

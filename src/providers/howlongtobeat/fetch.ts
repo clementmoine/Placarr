@@ -1,4 +1,4 @@
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
 import { isAbortError, mergeAbortSignals } from "@/lib/http/abort";
@@ -71,7 +71,7 @@ function titleSimilarity(a: string, b?: string | null): number {
   const longer = normA.length <= normB.length ? normB : normA;
   if (shorter.length >= 4 && longer.includes(shorter)) return 0.9;
 
-  const dist = levenshtein.get(normA, normB);
+  const dist = editDistance(normA, normB);
   const maxLen = Math.max(normA.length, normB.length);
   return maxLen > 0 ? 1 - dist / maxLen : 0;
 }

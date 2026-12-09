@@ -1,5 +1,9 @@
 # Backlog
 
+## P1 — Fiabilité, factorisation et outillage (2026-12-09)
+
+Audit global en huit lots : verrous d'outillage (hooks Claude, règles ESLint, knip, jscpd), journal structuré (pino), variables d'environnement typées (zod), une seule façon d'écrire une source (29 séquences de recherche, 37 en-têtes, 51 `sleep`), écrans géants, convergence des pipelines TCG historiques (72 000 lignes, ADR requis), rangement, fiabilité à l'exécution. Reprend l'audit du 7 décembre. Détail : **[backlog/2026-12-09-audit-global-fiabilite-maintenabilite.md](backlog/2026-12-09-audit-global-fiabilite-maintenabilite.md)**.
+
 ## P1 — Vitesse et précision de l'enrichissement (2026-12-04)
 
 **Fait 2026-12-04** : Byparr en parallèle + cookies d'un site gardés (8,5 s → 5 s par page), GET Byparr identiques mutualisés, `/api/shelves` admin 12 s → 0,15 s, délai souple compté depuis la place en file, passe scrape informée par les résultats alignés, résumé `[ProviderStats]` dans les logs du worker. **Deuxième passe** : sources muettes réparées (geedie, smartoys ; eBay : clé refusée), file par source espacée requête par requête (ADR-037), variantes de deux-points, grille stable pendant les polls. **Reste** : rendu progressif des grandes étagères, détecteur de sources muettes dans l'admin, chipweld retiré (boutique suspendue). **Troisième passe** : okkazeo réparé (en-têtes Sec-Fetch communs), élisions fautives corrigées, didacto sain, Byparr identifié comme goulot CPU (`blockMedia`). Détail et mesures : **[backlog/2026-12-04-vitesse-enrichissement.md](backlog/2026-12-04-vitesse-enrichissement.md)**.

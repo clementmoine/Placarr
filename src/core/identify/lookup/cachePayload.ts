@@ -21,7 +21,7 @@ import {
   mergeDuplicateMatches,
   type ResolvedMatch,
 } from "@/core/identify/evidence";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 import { isCleanCachedProvider } from "@/core/catalog/evidence";
 import {
   coverUrlQualityRank,
@@ -126,13 +126,13 @@ export async function buildCachedBarcodePayload(
     (type || cachedResult.shelfType) === "games" ||
     (type || cachedResult.shelfType) === "hardware";
   const cleanNameStr = cleanTitleForDisplay(
-    decodeHTMLEntities(filteredNames[0] || rawNames[0] || ""),
+    decodeHtmlEntities(filteredNames[0] || rawNames[0] || ""),
     { preservePlatformSuffix },
   );
   const cleanSuggestions = Array.from(
     new Set(
       filteredNames.map((s) =>
-        cleanTitleForDisplay(decodeHTMLEntities(s), {
+        cleanTitleForDisplay(decodeHtmlEntities(s), {
           preservePlatformSuffix,
         }),
       ),
@@ -141,13 +141,13 @@ export async function buildCachedBarcodePayload(
   const cleanMatches = deduplicate(
     mergedMatches.map((m) => ({
       ...m,
-      name: cleanTitleForDisplay(decodeHTMLEntities(m.name), {
+      name: cleanTitleForDisplay(decodeHtmlEntities(m.name), {
         preservePlatformSuffix,
       }),
       suggestions: Array.from(
         new Set(
           m.suggestions.map((s) =>
-            cleanTitleForDisplay(decodeHTMLEntities(s), {
+            cleanTitleForDisplay(decodeHtmlEntities(s), {
               preservePlatformSuffix,
             }),
           ),
@@ -201,7 +201,7 @@ export async function buildCachedBarcodePayload(
     provider: options.markStale
       ? versionProvider(cachedResult.provider)
       : cachedResult.provider,
-    rawNames: rawNames.map((rn) => decodeHTMLEntities(rn)),
+    rawNames: rawNames.map((rn) => decodeHtmlEntities(rn)),
     cleanName: finalCleanName,
     displayName: finalDisplayName,
     edition: finalEdition,
@@ -261,14 +261,14 @@ export function cleanCompiledResultForResponse(
   // for a GENUINE edition (Ghost Recon 2 + "Classics") was already separated by
   // compile, so there is nothing to preserve there.
   const cleanNameStr = cleanTitleForDisplay(
-    decodeHTMLEntities(selectedResult.cleanName),
+    decodeHtmlEntities(selectedResult.cleanName),
     { preservePlatformSuffix, preserveEditionTerms: true },
   );
   const edition = selectedResult.edition ?? null;
   const cleanSuggestions = Array.from(
     new Set(
       selectedResult.suggestions.map((s) =>
-        cleanTitleForDisplay(decodeHTMLEntities(s), {
+        cleanTitleForDisplay(decodeHtmlEntities(s), {
           preservePlatformSuffix,
         }),
       ),
@@ -277,13 +277,13 @@ export function cleanCompiledResultForResponse(
   const cleanMatches = deduplicate(
     selectedResult.matches.map((m) => ({
       ...m,
-      name: cleanTitleForDisplay(decodeHTMLEntities(m.name), {
+      name: cleanTitleForDisplay(decodeHtmlEntities(m.name), {
         preservePlatformSuffix,
       }),
       suggestions: Array.from(
         new Set(
           m.suggestions.map((s) =>
-            cleanTitleForDisplay(decodeHTMLEntities(s), {
+            cleanTitleForDisplay(decodeHtmlEntities(s), {
               preservePlatformSuffix,
             }),
           ),
@@ -331,7 +331,7 @@ export function cleanCompiledResultForResponse(
     : cleanMatches;
 
   return {
-    rawNames: selectedResult.rawNames.map((rn) => decodeHTMLEntities(rn)),
+    rawNames: selectedResult.rawNames.map((rn) => decodeHtmlEntities(rn)),
     cleanName: cleanNameStr,
     displayName: resolvedDisplayName,
     edition: resolvedEdition,

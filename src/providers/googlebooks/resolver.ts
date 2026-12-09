@@ -1,5 +1,5 @@
 import { httpGet, isAxiosError } from "@/lib/http/httpClient";
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 
 import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
@@ -399,7 +399,7 @@ function pickBestVolume(
 
   for (const volume of aligned) {
     const title = volumeDisplayTitle(volume).toLowerCase();
-    const distance = levenshtein.get(cleanName, title);
+    const distance = editDistance(cleanName, title);
     if (distance < minDistance) {
       minDistance = distance;
       best = volume;

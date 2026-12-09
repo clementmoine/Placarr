@@ -1,5 +1,5 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import {
   barcodesEquivalent,
@@ -143,8 +143,8 @@ export function parsePlayInProductJsonLd(html: string): PlayInJsonLd {
     .filter((url): url is string => Boolean(url));
 
   return {
-    name: name ? decodeHTMLEntities(name) : undefined,
-    description: description ? decodeHTMLEntities(description) : undefined,
+    name: name ? decodeHtmlEntities(name) : undefined,
+    description: description ? decodeHtmlEntities(description) : undefined,
     image: images[0],
     images: images.length > 0 ? images : undefined,
     gtin: normalizeGtin(gtin14 || gtin13),

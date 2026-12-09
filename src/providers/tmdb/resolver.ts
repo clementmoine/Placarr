@@ -1,5 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 import {
   METADATA_TITLE_ALIGN_FLOOR,
   metadataTitleSimilarity,
@@ -182,7 +182,7 @@ export function pickBestTMDBMatch<T extends TMDBTitled>(
     // Départage à score égal : la distance à la lettre près (ponctuation
     // comprise), puis l'ordre de TMDB.
     const distance = Math.min(
-      ...titles.map((title) => levenshtein.get(lowered, title.toLowerCase())),
+      ...titles.map((title) => editDistance(lowered, title.toLowerCase())),
     );
     if (
       !best ||

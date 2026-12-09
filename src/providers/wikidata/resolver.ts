@@ -1,5 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
   observationsFromMetadataResult,
@@ -190,7 +190,7 @@ function parseWikidataDate(time?: string): string | undefined {
 }
 
 function scoreSearchHit(name: string, hit: WikidataSearchHit): number {
-  const distance = levenshtein.get(name.toLowerCase(), hit.label.toLowerCase());
+  const distance = editDistance(name.toLowerCase(), hit.label.toLowerCase());
   const boardGameBonus = isBoardGameDescription(hit.description) ? -5 : 10;
   return distance + boardGameBonus;
 }

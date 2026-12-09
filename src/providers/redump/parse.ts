@@ -4,7 +4,7 @@
  * - Fiche d'un disque (`/disc/<id>/`) : titre (`h1`), titre local (`h2`),
  *   système, région, langues, numéro de série, édition, code-barres.
  */
-import { decode as decodeHtmlEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export const REDUMP_BASE_URL = "http://redump.org";
 

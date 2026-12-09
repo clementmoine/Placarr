@@ -1,7 +1,7 @@
 import { httpHead, httpPost } from "@/lib/http/httpClient";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { isRetailerCoverUrlAlignedWithTitle } from "@/core/commerce/retailer/coverUrlMatch";
 import {
@@ -207,7 +207,7 @@ async function extractBestCover(
     // Match alt tag against title if available
     const altMatch = match[0].match(/alt="([^"]*)"/i);
     if (altMatch && title) {
-      const altText = decodeHTMLEntities(altMatch[1].trim()).toLowerCase();
+      const altText = decodeHtmlEntities(altMatch[1].trim()).toLowerCase();
       const cleanTitle = title.toLowerCase();
       if (
         altText &&
@@ -278,7 +278,7 @@ async function extractBestCover(
 }
 
 function cleanAmcSheetValue(raw: string): string {
-  return decodeHTMLEntities(
+  return decodeHtmlEntities(
     raw
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
@@ -496,7 +496,7 @@ async function parseAchatMoinsCherProductPage(
 
   if (!title) return null;
 
-  title = decodeHTMLEntities(title);
+  title = decodeHtmlEntities(title);
   title = title.replace(/^(Sony|Microsoft)\s+/i, "");
 
   const platformMatch = html.match(
@@ -510,7 +510,7 @@ async function parseAchatMoinsCherProductPage(
     : null;
 
   if (platformName) {
-    const decodedPlatform = decodeHTMLEntities(platformName);
+    const decodedPlatform = decodeHtmlEntities(platformName);
     if (!title.toLowerCase().includes(decodedPlatform.toLowerCase())) {
       title = `${title} (${decodedPlatform})`;
     }
@@ -671,7 +671,7 @@ export function parseAchatMoinsCherSearchHits(
     const productId = match[2];
     if (seen.has(productId)) continue;
     seen.add(productId);
-    const title = decodeHTMLEntities(match[1].replace(/^\[EDITEUR\]\s*/i, ""))
+    const title = decodeHtmlEntities(match[1].replace(/^\[EDITEUR\]\s*/i, ""))
       .replace(/\s+/g, " ")
       .trim();
     if (title) hits.push({ productId, title });

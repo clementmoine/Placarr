@@ -1,4 +1,4 @@
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 
 /**
  * Extracts a clean product name from an array of raw product names using string similarity
@@ -143,7 +143,7 @@ function calculateSimilarityScore(segment: string, text: string): number {
   }
 
   // Calculate Levenshtein distance
-  const distance = levenshtein.get(segment, text);
+  const distance = editDistance(segment, text);
   const maxLength = Math.max(segment.length, text.length);
 
   // Convert distance to similarity score (higher is better)

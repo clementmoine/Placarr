@@ -13,7 +13,7 @@
  * Displays stay listing-only. Boosters are opened for the site's own
  * 15-tile preview (« un bref aperçu ») — that grid is not the pack.
  */
-import { decode } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { mergeSealedBarcodes } from "@/providers/shared/sealedProducts/barcodes";
 
@@ -120,7 +120,7 @@ function textOf(html: string): string {
   const broken = html
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n");
-  return decode(broken.replace(/<[^>]+>/g, ""))
+  return decodeHtmlEntities(broken.replace(/<[^>]+>/g, ""))
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter(Boolean)

@@ -14,8 +14,8 @@ import {
   isTrustedRetailerProvider,
   sourceWeightForProvider,
 } from "@/core/catalog/evidence";
-import { decode as decodeHTMLEntities } from "html-entities";
-import levenshtein from "fast-levenshtein";
+import { decodeHtmlEntities } from "@/lib/text/html";
+import { editDistance } from "@/lib/text/editDistance";
 import { GENERIC_TITLE_TOKENS } from "@/core/enrich/titles/identityNoise";
 
 import { extractEditionFromText } from "./edition";
@@ -49,7 +49,7 @@ function parseProductName(
   rawName: string,
   preserveDisplayTitle = false,
 ): ParsedProductName {
-  const decoded = decodeHTMLEntities(rawName || "");
+  const decoded = decodeHtmlEntities(rawName || "");
   const cleanName = cleanTitleForDisplay(decoded, {
     preservePlatformSuffix: preserveDisplayTitle,
     // Authoritative titles keep their edition words ("Gottlieb Pinball Classics"
@@ -120,7 +120,7 @@ export function evidenceSimilarity(
     return 0;
   }
 
-  const dist = levenshtein.get(aNorm, bNorm);
+  const dist = editDistance(aNorm, bNorm);
   const maxLen = Math.max(aNorm.length, bNorm.length);
   const levenshteinScore = maxLen > 0 ? 1 - dist / maxLen : 0;
   const containsScore =
@@ -252,7 +252,7 @@ export function uniqueClean(
   const out: string[] = [];
   for (const value of values) {
     const cleaned = cleanTitleForDisplay(
-      decodeHTMLEntities(value || ""),
+      decodeHtmlEntities(value || ""),
       options,
     );
     const key = cleaned.toLowerCase().trim();

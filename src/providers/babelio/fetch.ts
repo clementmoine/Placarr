@@ -1,5 +1,8 @@
 import { httpPost } from "@/lib/http/httpClient";
-import { decode as decodeHTMLEntities } from "html-entities";
+import {
+  decodeHtmlEntities,
+  cleanHtmlParagraphs as cleanText,
+} from "@/lib/text/html";
 
 import {
   barcodesEquivalent,
@@ -27,7 +30,6 @@ import {
   absoluteUrlFromBase,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
-import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 
 const BABELIO_BASE_URL = "https://www.babelio.com";
@@ -222,7 +224,7 @@ function extractItempropText(html: string, prop: string): string | undefined {
   );
   const contentMatch = html.match(contentRe);
   return contentMatch?.[1]
-    ? cleanText(decodeHTMLEntities(contentMatch[1]))
+    ? cleanText(decodeHtmlEntities(contentMatch[1]))
     : undefined;
 }
 

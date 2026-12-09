@@ -1,5 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 import { parse, format } from "date-fns";
 import { fr, enUS } from "date-fns/locale";
 
@@ -260,7 +260,7 @@ export function createOpenLibraryResolver() {
           if (editionsData.entries && editionsData.entries.length > 0) {
             const sortedEditions = editionsData.entries
               .map((edition) => {
-                const distance = levenshtein.get(
+                const distance = editDistance(
                   cleanName.toLowerCase(),
                   edition.title.toLowerCase(),
                 );

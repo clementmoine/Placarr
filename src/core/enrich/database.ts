@@ -1,4 +1,4 @@
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { getMetadataProviderAdapter } from "@/core/catalog/bootstrap";
@@ -52,7 +52,7 @@ export async function getDatabaseSuggestions(
       cleanedName,
       platform,
     });
-    return list.map((item) => decodeHTMLEntities(item));
+    return list.map((item) => decodeHtmlEntities(item));
   } catch (error) {
     console.warn(
       `[getDatabaseSuggestions] Error for "${name}" (${type}):`,

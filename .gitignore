@@ -108,10 +108,11 @@ src/providers/pokemontcglive/unity/bin/
 
 # Cursor IDE
 .cursor/
-# Claude Code : skills, réglages partagés et preview versionnés ;
+# Claude Code : skills, hooks, réglages partagés et preview versionnés ;
 # réglages perso (settings.local.json) et le reste restent locaux.
 /.claude/*
 !/.claude/skills/
+!/.claude/hooks/
 !/.claude/settings.json
 !/.claude/launch.json
 __pycache__/

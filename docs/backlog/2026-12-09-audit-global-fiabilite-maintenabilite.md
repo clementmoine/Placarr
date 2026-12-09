@@ -1,0 +1,276 @@
+# Audit global : fiabilité, factorisation, bibliothèques, outillage Claude
+
+Note du 9 décembre 2026. Elle reprend
+[l'audit du 7 décembre](2026-12-07-audit-factorisation-bibliotheques.md) et
+l'élargit. Ce premier audit mesurait surtout les répétitions textuelles
+(jscpd, ramenées à 0,45 % des lignes) et les a réduites bloc par bloc. Ici, on
+cherche les **familles de code qui font la même chose sans se ressembler
+mot pour mot**, les règles qui ne tiennent que par la mémoire de celui qui
+code, et ce qu'une bibliothèque maintenue ferait mieux que nous.
+
+Toutes les mesures portent sur `main` à `ec7cb927`, hors tests, fixtures,
+`curated/` et code généré, sauf mention contraire.
+
+## 1. En bref
+
+- Le code de production fait **435 000 lignes** (209 000 de tests en plus).
+  `src/providers` en porte **236 000**, dont **72 000 dans les cinq pipelines
+  TCG historiques** que CLAUDE.md interdit déjà de copier.
+- Les doublons textuels sont bas. Le vrai coût est ailleurs : la même
+  séquence réécrite dans 29 sources, 1 724 `console.*` sans niveau ni
+  contexte, 111 variables d'environnement lues à la main dans 70 fichiers, et
+  quatre écrans de 2 400 à 4 150 lignes.
+- Beaucoup de règles de CLAUDE.md (« un seul chemin pour… ») ne sont
+  vérifiées par rien : 21 fichiers importent encore `html-entities` en direct,
+  16 calculent leur propre distance de Levenshtein, 51 définissent leur
+  `sleep`. **Une règle non outillée finit contournée**, par un humain ou par
+  un agent.
+- Le projet n'a **aucun hook Claude**. Les régressions de format (le
+  `s3tcSidecars.generated.ts` du 8 décembre) et les modifications de fichiers
+  générés ne sont rattrapées qu'en fin de parcours.
+
+## 2. Mesures
+
+| Mesure                                                  | Valeur                                               |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+| Lignes de production / de tests                         | 435 006 / 209 552                                    |
+| `src/providers` / dont pipelines TCG historiques        | 236 035 / ~72 000                                    |
+| `naruto/` · `pokemon/` · `dragonball/` · `lorcana/`     | 66 738 · 25 179 · 25 083 · 11 745                    |
+| Fichiers de plus de 1 500 lignes                        | 23 (le plus gros : 4 154)                            |
+| Code mort (knip, lot A)                                 | 42 fichiers, 1 188 exports, 128 types, 4 dépendances |
+| `console.*`                                             | 1 724 appels dans 310 fichiers                       |
+| `process.env` lus directement                           | 638 lectures, 111 variables, 70 fichiers             |
+| Séquence « cache de preuve → GET → promotion » réécrite | 29 fichiers                                          |
+| `durableEvidence.ts` déclaratifs                        | 33 fichiers (1 826 lignes)                           |
+| Objets `HEADERS` locaux                                 | 37                                                   |
+| `sleep` / `delay` locaux                                | 51                                                   |
+| HTML lu par regex / par Cheerio                         | 53 fichiers / 4 fichiers                             |
+| `html-entities` importé hors `lib/text/html`            | 20 fichiers → **0** (lot A)                          |
+| `fast-levenshtein` importé hors du calcul commun        | 16 fichiers → **0** (lot A)                          |
+| `Map` de module dans le code long-vivant                | 70 (dont caches sans borne)                          |
+| E/S disque synchrones dans `app/` et `core/`            | 19 fichiers                                          |
+| `eslint-disable` · `as unknown as`                      | 101 · 85                                             |
+| Scripts dans `scripts/` / référencés par `package.json` | 49 / 6                                               |
+| Durée de `pnpm test`                                    | ~8 min (1 238 fichiers)                              |
+
+Depuis le lot A, ces chiffres se reproduisent avec `pnpm health` : jscpd
+(104 blocs, 0,45 %) puis knip. knip ignore les exports utilisés dans leur
+propre fichier ; sans cette option, il en compte 2 577.
+
+## 3. Chantiers, par lot
+
+Chaque lot se termine par `pnpm exec tsc --noEmit`, `pnpm lint`,
+`pnpm format:check` et `pnpm test` au vert, comme d'habitude. L'ordre suit le
+rapport gain / risque : d'abord ce qui empêche la dette de revenir, ensuite ce
+qui la résorbe.
+
+### Lot A — Faire respecter les règles par l'outillage — fait le 9 décembre
+
+- **Hooks Claude** (`.claude/hooks/`, branchés dans `.claude/settings.json`).
+  Après chaque `Edit` / `Write`, Prettier formate le fichier (code, Markdown,
+  JSON, CSS) et ESLint vérifie le code ; une erreur revient aussitôt à
+  l'agent. Avant chaque écriture, `src/generated/**`, `*.generated.ts`,
+  `data/**` et `.env*` (sauf `.env.example`) sont refusés avec la marche à
+  suivre. Ils prennent effet dans toute session ouverte dans le projet.
+- **Imports verrouillés** (`SHARED_CHANNEL_IMPORTS` dans `eslint.config.mjs`) :
+  `html-entities` seulement dans `lib/text/html.ts`, `fast-levenshtein`
+  seulement dans le nouveau `lib/text/editDistance.ts`, `p-queue` seulement
+  dans `lib/async.ts`. Les 20 et 16 fichiers concernés sont migrés. Les
+  distances restent identiques ; seul changement, l'espace insécable devient
+  une espace ordinaire au décodage, comme le veut le module commun.
+- **Scripts** : `pnpm check` (typecheck, lint, format) et `pnpm health`
+  (`health:dupes` avec jscpd, `health:deadcode` avec knip, configurés par
+  `.jscpd.json` et `knip.json`).
+- **Reste** : rendre `pnpm check` et `pnpm health` autorisés sans confirmation
+  dans `.claude/settings.json`, à faire par l'utilisateur. Les dépendances
+  mortes repérées par knip (`@tanstack/react-virtual`, `@arkntools/unity-js`,
+  `@radix-ui/react-avatar`, `embla-carousel-react`) partent avec le lot G.
+
+### Lot B — Journal structuré (2 jours, risque faible)
+
+1 724 `console.*` sans niveau ni contexte : impossible de filtrer une
+récupération, de taire une source bavarde ou de compter les échecs par source.
+
+- Un module `src/lib/log.ts` sur **pino**. Un journal enfant par source
+  (`log.child({ provider: "fullset" })`), niveau réglé par `LOG_LEVEL`, sortie
+  lisible en dev (`pino-pretty`), JSON en production.
+- `logHttpFailure` (ajouté le 9 décembre) devient la première brique de ce
+  journal.
+- Migration mécanique par dossier, en commençant par `src/lib/http` et
+  `src/core`. Les sources suivent avec le lot D.
+- Règle ESLint `no-console` sur `src/core`, `src/lib`, `src/providers`, une
+  fois chaque dossier migré. Les scripts de `scripts/` gardent `console`.
+
+### Lot C — Variables d'environnement typées (1 jour, risque faible)
+
+111 variables lues à la main dans 70 fichiers, avec leurs valeurs par défaut
+recopiées. Une faute de frappe passe inaperçue et `.env.example` dérive.
+
+- `src/lib/env.ts` : un schéma **zod** (déjà dépendance) lu une fois,
+  paresseusement pour les jetons de source (règle « un jeton absent bloque la
+  source, il ne fait pas planter l'app »).
+- Un test vérifie que chaque clé du schéma est dans `.env.example` et
+  inversement.
+- Règle ESLint `no-restricted-properties` sur `process.env` hors de ce module
+  et de `scripts/`.
+
+### Lot D — Une seule façon d'écrire une source (1 à 2 semaines, risque moyen)
+
+C'est le plus gros gain de lignes hors TCG. Chaque point se fait source par
+source, sous les tests existants.
+
+1. **Recherche avec preuve durable.** Un helper commun remplace la séquence
+   des 29 sources : lire la preuve, journaliser, faire la requête, analyser,
+   promouvoir. La déclaration (`isSearchUrl`, garde des résultats) rejoint
+   `defineProvider` et les 33 `durableEvidence.ts` disparaissent.
+2. **En-têtes.** Les 37 objets `HEADERS` deviennent deux ou trois profils
+   nommés dans `lib/http/userAgents.ts` (page HTML FR, JSON, navigation),
+   dérivés de la langue que la source déclare.
+3. **`sleep`.** Les 51 copies passent par l'attente annulable de
+   `lib/http/abort.ts` ou `lib/async.ts`.
+4. **Entités HTML.** Les 20 imports directs passent par `lib/text/html.ts`.
+5. **Similarité de titres.** Les 16 calculs maison passent par
+   `core/enrich/titles/titleSimilarity.ts`. La bibliothèque n'est pas en cause :
+   `fast-levenshtein` 3 délègue déjà à `fastest-levenshtein`. Le problème est
+   que chaque source a son propre seuil, sa propre normalisation et son
+   propre bug.
+6. **HTML par Cheerio.** Les 53 fichiers qui lisent le HTML par regex migrent
+   quand on y touche, avec une fixture avant / après (méthode de l'audit du
+   7 décembre sur AtariAge, Geedie et Bédéthèque).
+7. **Shopify côté TCG.** `shared/chitoroshop.ts`, `narutomythos`,
+   `narutoultra`, `narutodatacarddass` et `narutokayou` relisent
+   `products.json` chacun à leur façon. Ils passent par le client de
+   `providers/shopify/`.
+
+### Lot E — Découper les écrans géants (1 semaine, risque moyen)
+
+| Fichier                                       | Lignes |
+| --------------------------------------------- | -----: |
+| `src/app/shelves/[shelfId]/[itemId]/page.tsx` |  4 154 |
+| `src/components/modals/ItemModal.tsx`         |  3 987 |
+| `src/app/admin/page.tsx`                      |  2 555 |
+| `src/components/UnifiedScanCapture.tsx`       |  2 422 |
+
+Un onglet ou une section = un composant. L'état et les appels vont dans des
+hooks (`useItemDetail`, `useItemForm`…), et les requêtes passent toutes par
+TanStack Query. On vise moins de 800 lignes par fichier, la règle « fusionner
+ou couper » de `src/core/CLAUDE.md`. On vérifie dans le navigateur à chaque
+étape (fiche, édition, scan), pas seulement par les tests.
+
+### Lot F — Pipelines TCG historiques (long terme, risque élevé, ADR requis)
+
+`narutocarddass` (39 000 lignes), `pokemon/live` (12 300), `lorcanatcg`
+(8 900), `dbsfw` (7 400) et `dbscg` (4 600) gardent leur propre chaîne. Les
+nouvelles lignes passent par `createLocalTcgLine` ; seules trois lignes Naruto
+récentes le font. Chaque correction faite dans la chaîne commune doit donc
+être refaite cinq fois, ou n'est pas faite.
+
+- Écrire l'ADR de convergence : ce que la fabrique doit savoir faire de plus
+  (variantes, ledgers Naruto, foils), ce qui reste propre à un pack.
+- Pilote sur `dbscg`, le plus petit. Les tests golden et le catalogue SQLite
+  servent de référence : même nombre de tirages, de titres et de faces, octet
+  pour octet.
+- Ensuite `dbsfw`, `lorcanatcg`, `pokemon/live`, et `narutocarddass` en
+  dernier, par morceaux.
+
+### Lot G — Rangement (2 jours, risque faible)
+
+- **Fichiers orphelins (36).** À supprimer, sauf les audits rangés au milieu
+  des sources (`pokemon/live/extract/audit_*.ts`, `launchbox/benchFts.ts`,
+  `dbsjcc/scripts/*`…), qui partent dans `scripts/` avec une ligne dans son
+  index. Exemples sûrs : `components/CardScanCapture.tsx` (414 lignes,
+  remplacé par le scanner unifié), `ColorPicker`, `CarouselDots`,
+  `ui/avatar`, `admin/LocalIndexesPanel`, les quatre `sources/ccgtrader.ts`
+  identiques.
+- **Dépendances sans import** : `@tanstack/react-virtual` et
+  `@arkntools/unity-js` (seul `unity-js-tools` sert). `date-fns` ne sert qu'à
+  un fichier : soit on s'en sert pour les 26 `Date.parse` maison, soit on
+  l'enlève.
+- **`scripts/`** : 43 scripts sur 49 ne sont dans aucune commande. Un
+  `scripts/README.md` les classe (à garder, ponctuel déjà joué, à
+  supprimer), et ceux qu'on garde ont une entrée dans `package.json`.
+- **Racine** : `.tmp-commit-split/` et `scratch/` sont des restes d'agents ;
+  les ignorer ou les supprimer.
+- **Docs** : `docs/backlog/` garde les deux audits de factorisation, liés
+  entre eux. `docs/shared_blocks_audit.md` (8 novembre) passe en `archive/`
+  une fois ses points repris ici.
+
+### Lot H — Fiabilité à l'exécution (au fil de l'eau)
+
+- **Caches sans borne.** Le worker tourne des jours. Les `Map` indexées par
+  objet ou par URL (par exemple `inFlightPriceRefresh` et
+  `lastPriceRefreshStartedAt` dans `core/commerce/pricing/itemDisplay.ts`)
+  passent sur `lru-cache`, déjà adopté. Les registres de taille fixe restent
+  des `Map`.
+- **E/S synchrones sur les chemins de requête** : 19 fichiers de `app/` et
+  `core/`, surtout les index visuels et le cache d'images. Elles bloquent la
+  boucle de Next pendant la lecture d'un index. On passe à `fs/promises` là
+  où une route les appelle.
+- **Avertissement `pg`** (« client.query() alors qu'une requête est en
+  cours »), vu dans le worker le 9 décembre. Origine à trouver avec
+  `NODE_OPTIONS=--trace-deprecation`. Ce sera une erreur avec pg 9.
+- **Quotas partagés.** TheGamesDB a épuisé son quota mensuel le 9 décembre :
+  Next et le worker comptent chacun de leur côté. Le compteur doit être
+  persisté, comme les circuits.
+- **Durée des tests (~8 min).** Mesurer les fichiers les plus lents
+  (`vitest --reporter=json`) avant de toucher à `maxWorkers`, fixé à 4 à cause
+  du pool Postgres.
+
+## 4. Bibliothèques
+
+Le critère : une bibliothèque entre si elle remplace du code qu'on maintient
+nous-mêmes, si elle est activement maintenue et largement utilisée, et si elle
+ne contredit pas une règle du projet (HTTP par `lib/http`, provenance des
+faits, sources aveugles).
+
+| Bibliothèque                      | Remplace                                | Verdict                                                                                                             |
+| --------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **pino** (+ `pino-pretty` en dev) | 1 724 `console.*`                       | **Adopter** (lot B). Standard Node, rapide, journaux enfants par source. À déclarer dans `serverExternalPackages`.  |
+| **knip** (dev)                    | balayage maison des imports             | **Adopter** (lot A). Code mort, exports et dépendances inutilisés, en une commande.                                 |
+| **jscpd** (dev)                   | lancement ponctuel                      | **Adopter** (lot A), déjà utilisé le 7 décembre sans être installé.                                                 |
+| zod (déjà là)                     | 638 lectures de `process.env`           | **Étendre** (lot C). Pas besoin de `@t3-oss/env` : le schéma tient en un fichier.                                   |
+| cheerio (déjà là)                 | 53 lecteurs HTML par regex              | **Étendre** (lot D.6), fichier par fichier, avec fixtures.                                                          |
+| lru-cache (déjà là)               | `Map` de cache sans borne               | **Étendre** (lot H).                                                                                                |
+| date-fns (déjà là, 1 import)      | 26 `Date.parse` maison                  | **À trancher** : l'utiliser pour les dates des sources, ou l'enlever.                                               |
+| dependency-cruiser (dev)          | une partie des tests de garde par regex | **À évaluer** après le lot A : utile si les gardes d'architecture (cœur aveugle, `lib` sans `core`) se multiplient. |
+| p-retry, undici RetryHandler      | `lib/http/retryBackoff.ts`              | **Écarté** (raisons de l'audit du 7 décembre : 429 rejoués, jitter différent).                                      |
+| axios → `fetch` natif / ky        | client HTTP                             | **Écarté** pour l'instant : intercepteurs, circuit et des centaines de tests reposent sur axios.                    |
+| fastest-levenshtein en direct     | `fast-levenshtein`                      | **Inutile** : la version 3 l'utilise déjà. Le travail est de centraliser les appels (lot D.5).                      |
+
+## 5. Outillage Claude
+
+Ce qui existe tient bien : 8 skills ciblées, CLAUDE.md par dossier, des
+interdits Docker et base dans `.claude/settings.json`. Ce qui manque :
+
+- **Hooks** (lot A). Ils donnent un retour immédiat sur le format, le lint et
+  les fichiers générés, au lieu d'une découverte au `pnpm lint` final.
+- **Skill `factorize`.** Avant d'écrire un helper : où chercher l'existant
+  (le catalogue « un seul chemin » de CLAUDE.md), comment mesurer
+  (`pnpm health`), comment migrer une famille de cousins (helper commun,
+  migration par source, test de parité, règle ESLint pour verrouiller).
+  CLAUDE.md garde une ligne qui y renvoie. Le long paragraphe « One way »
+  devient un tableau dans `docs/shared_channels.md`, que la skill lit.
+- **Skill `enrich-debug`.** Lire les journaux d'une récupération (worker et
+  Next), relier chaque anomalie à sa source et à son code, vérifier en base ce
+  qui a été gardé (`FieldEvidence`, `PriceOffer`). C'est la méthode suivie le
+  9 décembre ; elle évite de « corriger » un garde-fou qui fait son travail.
+- **Skill `code-health`.** Les mesures de cette note, reproductibles, avec le
+  tableau de la section 2 mis à jour à chaque lot.
+- **CLAUDE.md** : ajouter les nouvelles règles une fois outillées (journal,
+  env, recherche avec preuve). Une règle n'y entre que si un test, une règle
+  ESLint ou un hook la vérifie.
+
+## 6. Ordre proposé
+
+1. Lot A, outillage et verrous.
+2. Lots B et C en parallèle (fichiers distincts).
+3. Lot G, rangement, en continu.
+4. Lot D, source par source, en commençant par la recherche avec preuve
+   (D.1), qui touche le plus de fichiers.
+5. Lot E, écrans.
+6. Lot H, au fil des mesures.
+7. Lot F, après son ADR, pilote `dbscg`.
+
+On saura que c'est gagné quand le tableau de la section 2 baisse lot après
+lot, sans que les tests golden, les gardes et le comportement vérifié dans
+l'app bougent.

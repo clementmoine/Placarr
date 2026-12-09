@@ -1,4 +1,4 @@
-import { decode } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { isAbortError } from "@/lib/http/abort";
 import { httpGet, httpPost } from "@/lib/http/httpClient";
@@ -15,7 +15,7 @@ const httpOptions = {
 
 function attribute(tag: string, name: string): string | undefined {
   const match = tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`, "i"));
-  return match ? decode(match[1]) : undefined;
+  return match ? decodeHtmlEntities(match[1]) : undefined;
 }
 
 export function siteUrl(value: string | undefined): URL | undefined {
@@ -44,7 +44,7 @@ export function parseSearchPage(html: string) {
   ].flatMap(([, nameCell, platformCell]) => {
     const title = cleanHtmlText(nameCell);
     const platform = cleanHtmlText(platformCell);
-    const event = decode(nameCell).match(
+    const event = decodeHtmlEntities(nameCell).match(
       /__doPostBack\('GridView1','(GAME\$\d+)'\)/,
     )?.[1];
     return title && platform && event ? [{ title, platform, event }] : [];

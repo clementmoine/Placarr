@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { pokemonSyncedSourcePath } from "@/providers/pokemon/syncedSources";
@@ -64,7 +64,7 @@ export type PokecardexSeriesIndex = {
 };
 
 function text(raw: string): string {
-  return decodeHTMLEntities(raw.replace(/<[^>]+>/g, " "))
+  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -89,7 +89,7 @@ export function parsePokecardexSeriesList(
       group = text(match[1]) || null;
       continue;
     }
-    const url = decodeHTMLEntities(match[2] ?? "");
+    const url = decodeHtmlEntities(match[2] ?? "");
     const code =
       /^https:\/\/www\.pokecardex\.com\/series\/([A-Za-z0-9-]+)$/.exec(
         url,
@@ -110,7 +110,7 @@ export function parsePokecardexSeriesPage(html: string): PokecardexSeriesPage {
   const name = /<h1>([\s\S]*?)<\/h1>/.exec(block)?.[1];
   const cards: CrosswalkSourceCard[] = [];
   for (const match of block.matchAll(/<a href="([^"]+)">([\s\S]*?)<\/a>/g)) {
-    const url = decodeHTMLEntities(match[1] ?? "");
+    const url = decodeHtmlEntities(match[1] ?? "");
     if (!/\/carte\/\d+$/.test(url)) continue;
     const label = text(match[2] ?? "");
     const split = /^(\S+)\s+(.+)$/.exec(label);

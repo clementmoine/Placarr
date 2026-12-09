@@ -1,4 +1,4 @@
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 
 import {
   getSequelIndicators,
@@ -32,7 +32,7 @@ export function clusterSuggestions(
       const repNorm = normalizeForTokens(rep);
       const candNorm = normalizeForTokens(candidate);
 
-      const dist = levenshtein.get(rep, candidate);
+      const dist = editDistance(rep, candidate);
       const maxLen = Math.max(rep.length, candidate.length);
       const similarity = maxLen > 0 ? 1 - dist / maxLen : 0;
 

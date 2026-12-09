@@ -1,5 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
@@ -396,7 +396,7 @@ export function createDeezerResolver() {
         break;
       }
 
-      const distance = levenshtein.get(
+      const distance = editDistance(
         query.toLowerCase(),
         String(albumDetails.title).toLowerCase(),
       );

@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { solverJsonBody } from "@/lib/http/solverBody";
-import { decodeHtmlEntities } from "@/lib/text/html";
+import {
+  decodeHtmlEntities,
+  cleanHtmlLine as cleanText,
+} from "@/lib/text/html";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   retailerProductBarcodeConfirmed,
@@ -27,7 +30,6 @@ import {
   schemaNumber as parseNumber,
   schemaTypes,
 } from "@/providers/shared/jsonLdHtml";
-import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 

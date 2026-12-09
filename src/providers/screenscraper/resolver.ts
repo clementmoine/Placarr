@@ -1,7 +1,7 @@
 import { scrubScreenScraperCredentials } from "./mediaUrl";
 import { httpGet, isAxiosError } from "@/lib/http/httpClient";
 import { prisma } from "@/lib/db/prisma";
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 import { retry } from "@/lib/http/retry";
 import {
   makeObservationUsage,
@@ -1404,7 +1404,7 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
             pickSSTitle(r.noms) ||
             "";
           const matchScore = scoreAgainstKnownTitles(r.noms);
-          const dist = levenshtein.get(
+          const dist = editDistance(
             collapseScreenScraperTitlePunctuation(
               targetNameForRanking,
             ).toLowerCase(),

@@ -1,7 +1,7 @@
 /**
  * Title similarity scoring for metadata alignment and catalog labels.
  */
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 import { normalizeDisplayTitle } from "@/core/enrich/titles/displayScore";
 import { titleTokensEquivalent } from "@/core/enrich/titles/tokenEquivalents";
 import { distinctiveTokenCoverage } from "@/core/enrich/titles/catalogTitleTokens";
@@ -53,7 +53,7 @@ export function compactedFranchiseNearMiss(a: string, b: string): boolean {
   if (compactA.length < 5 || compactB.length < 5) return false;
   if (titleTokensEquivalent(compactA, compactB)) return false;
 
-  const distance = levenshtein.get(compactA, compactB);
+  const distance = editDistance(compactA, compactB);
   const maxLen = Math.max(compactA.length, compactB.length);
   if (distance <= 0) return false;
   // Bakuman/Batman = 2 edits on 7 chars; keep translations (unrelated strings) out.
@@ -77,7 +77,7 @@ export function metadataTitleSimilarity(a: string, b: string): number {
   const normalizedB = bTokens.join(" ");
   const distanceScore =
     1 -
-    levenshtein.get(normalizedA, normalizedB) /
+    editDistance(normalizedA, normalizedB) /
       Math.max(normalizedA.length, normalizedB.length);
 
   // Single-token titles ("Parrain" vs "Parkan") must not align on string distance

@@ -5,7 +5,7 @@
  * libellé / valeur (Système, Région, Erschienen, Entwickler, Publisher,
  * Textsprache im Spiel, Hersteller-/ISBN-Code, Barcode, PEGI, USK…).
  */
-import { decode as decodeHtmlEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { productCodeFromSerial } from "@/providers/shared/productCode";
 

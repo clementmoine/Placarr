@@ -18,7 +18,7 @@
  * back for lazy loading. Reading `src` collects the same generic file a few
  * thousand times.
  */
-import { decode } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 /**
  * `bt31-001-uc-gogeta-…` → `bt31-001`.
@@ -190,7 +190,7 @@ const TILE_END =
   /<div[^>]*class="[^"]*(?:swiper-pagination|section-header|pagination)[^"]*"|<\/section|<footer/i;
 
 function textOf(html: string): string {
-  return decode(html.replace(/<[^>]+>/g, " "))
+  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -226,8 +226,8 @@ function sideImages(html: string): {
     const raw = tag[0];
     const src = DATA_SRC.exec(raw)?.[1];
     if (!src) continue;
-    if (/item-image-recto/i.test(raw)) front ??= decode(src);
-    else if (/item-image-verso/i.test(raw)) back ??= decode(src);
+    if (/item-image-recto/i.test(raw)) front ??= decodeHtmlEntities(src);
+    else if (/item-image-verso/i.test(raw)) back ??= decodeHtmlEntities(src);
   }
   return { front, back };
 }

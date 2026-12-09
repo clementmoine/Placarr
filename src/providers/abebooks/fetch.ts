@@ -1,5 +1,5 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
@@ -132,7 +132,7 @@ export function splitAbeBooksTitleAndAuthor(raw: string): {
 }
 
 export function parseAbeBooksProductName(html: string): string | undefined {
-  const title = decodeHTMLEntities(
+  const title = decodeHtmlEntities(
     html.match(/<title>([^<]*)<\/title>/i)?.[1] || "",
   ).trim();
   if (!title) return undefined;
@@ -146,7 +146,7 @@ export function parseAbeBooksProductName(html: string): string | undefined {
 }
 
 export function parseAbeBooksProductAuthor(html: string): string | undefined {
-  const title = decodeHTMLEntities(
+  const title = decodeHtmlEntities(
     html.match(/<title>([^<]*)<\/title>/i)?.[1] || "",
   ).trim();
   if (!title) return undefined;
@@ -229,7 +229,7 @@ export function parseAbeBooksSeriesVolumes(
     if (!barcode || seen.has(barcode)) continue;
 
     const title =
-      typeof row.title === "string" ? decodeHTMLEntities(row.title).trim() : "";
+      typeof row.title === "string" ? decodeHtmlEntities(row.title).trim() : "";
     const positionLabel =
       typeof row.positionLabel === "string" ? row.positionLabel.trim() : "";
     const volume = volumeFromSeriesPositionLabel(positionLabel);

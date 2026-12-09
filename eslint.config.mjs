@@ -7,6 +7,33 @@ import prettierRecommended from "eslint-plugin-prettier/recommended";
 // Next 16 : `next lint` n'existe plus et eslint-config-next est nativement en
 // flat config — plus de FlatCompat. `pnpm lint` = `eslint .`.
 //
+// « Un seul chemin » (CLAUDE.md) : ces bibliothèques ne s'importent que dans
+// leur module commun, qui en fixe l'usage pour toute l'app. Chaque entrée
+// nomme ce module ; son fichier propriétaire est exempté plus bas.
+const SHARED_CHANNEL_IMPORTS = [
+  {
+    name: "html-entities",
+    message:
+      "Décodage des entités HTML : passe par @/lib/text/html (decodeHtmlEntities, decodeHtmlLine, htmlToLine…).",
+  },
+  {
+    name: "fast-levenshtein",
+    message:
+      "Distance d'édition : passe par @/lib/text/editDistance ; pour comparer des titres, par core/enrich/titles/titleSimilarity.",
+  },
+  {
+    name: "p-queue",
+    message:
+      "Files en mémoire : passe par @/lib/async (adaptateur commun, priorité interactive, contexte du job).",
+  },
+];
+
+const SHARED_CHANNEL_OWNERS = [
+  "src/lib/text/html.ts",
+  "src/lib/text/editDistance.ts",
+  "src/lib/async.ts",
+];
+
 // `eslint-ts6-alias.cjs` doit rester le premier import : typescript-eslint 8
 // n'a pas d'API TS 7. `tsc` / `next build` restent sur typescript@7.
 const eslintConfig = [
@@ -65,6 +92,16 @@ const eslintConfig = [
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: SHARED_CHANNEL_IMPORTS }],
+    },
+  },
+  {
+    files: SHARED_CHANNEL_OWNERS,
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
     // Scripts CommonJS : require() est l'idiome attendu.
     files: ["**/*.cjs"],
     rules: {
@@ -95,6 +132,9 @@ const eslintConfig = [
               message:
                 "Import direct d'axios interdit dans un provider — passe par @/lib/http (httpGet/httpPost/httpHead ; isAxiosError y est ré-exporté).",
             },
+            // Une règle redéfinie remplace celle du bloc général : on la
+            // reprend pour que les providers restent verrouillés.
+            ...SHARED_CHANNEL_IMPORTS,
           ],
         },
       ],

@@ -2,7 +2,7 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import sharp from "sharp";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities, htmlToLine as stripHtml } from "@/lib/text/html";
 
 import {
   barcodesEquivalent,
@@ -13,7 +13,6 @@ import {
   promotePhilibertSearchEvidence,
   readPhilibertSearchEvidence,
 } from "./durableEvidence";
-import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
@@ -432,7 +431,7 @@ function parseProductLinks(
         ?.replace(/\.html$/, "") || "";
     const titlePart = slug.replace(/-\d{8,14}$/, "").replace(/^\d+-/, "");
     const title = titlePart
-      ? decodeHTMLEntities(
+      ? decodeHtmlEntities(
           titlePart
             .split("-")
             .map((word) => word.charAt(0).toUpperCase() + word.slice(1))

@@ -16,7 +16,7 @@
  * seen still lands whole, instead of being silently dropped for having the
  * wrong shape.
  */
-import { decode } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { dbscardsSlugToPrintRef } from "./list";
 import { parseDbscardsTiles, parseTilePrice, type DbscardsTile } from "./tile";
@@ -138,7 +138,7 @@ function textOf(html: string): string {
   const broken = html
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n");
-  return decode(broken.replace(/<[^>]+>/g, ""))
+  return decodeHtmlEntities(broken.replace(/<[^>]+>/g, ""))
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .join("\n")
@@ -270,7 +270,7 @@ function parsePriceHistory(html: string): DbscardsPriceHistory | null {
     };
   };
   try {
-    chart = JSON.parse(decode(match[1] ?? ""));
+    chart = JSON.parse(decodeHtmlEntities(match[1] ?? ""));
   } catch {
     return null;
   }

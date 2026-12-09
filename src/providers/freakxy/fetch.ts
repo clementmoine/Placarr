@@ -1,5 +1,5 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import {
   promoteFreakxySearchEvidence,
@@ -47,7 +47,7 @@ export function parseFreakxyPriceCents(blockHtml: string): number | null {
   return (
     parseEuroPriceCents(dataAmount ? Number(dataAmount) : undefined) ??
     parseEuroPriceCents(
-      priceText ? decodeHTMLEntities(priceText) : undefined,
+      priceText ? decodeHtmlEntities(priceText) : undefined,
     ) ??
     null
   );
@@ -96,7 +96,7 @@ export function parseFreakxySearchHits(html: string): FreakxyProduct[] {
       item.match(/<img[^>]*src=\"([^\"]+)\"/i);
 
     if (titleMatch) {
-      const title = decodeHTMLEntities(titleMatch[1].trim());
+      const title = decodeHtmlEntities(titleMatch[1].trim());
       const coverUrl = imgMatch ? imgMatch[1].trim() : null;
       const priceCents = parseFreakxyPriceCents(item);
       const sourceUrl = freakxyAbsoluteUrl(linkMatch?.[1]);

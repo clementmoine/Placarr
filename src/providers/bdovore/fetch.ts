@@ -1,5 +1,5 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
@@ -71,7 +71,7 @@ export type BdovoreSeriesCandidate = {
 
 function cleanBdovoreText(value?: string | null): string | undefined {
   if (!value) return undefined;
-  const text = decodeHTMLEntities(String(value))
+  const text = decodeHtmlEntities(String(value))
     .replace(/<[^>]+>/g, " ")
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]{2,}/g, " ")

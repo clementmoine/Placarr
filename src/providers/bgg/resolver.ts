@@ -1,6 +1,6 @@
 import { httpGet } from "@/lib/http/httpClient";
-import { decode as decodeHTMLEntities } from "html-entities";
-import levenshtein from "fast-levenshtein";
+import { decodeHtmlEntities } from "@/lib/text/html";
+import { editDistance } from "@/lib/text/editDistance";
 import { convertXML } from "simple-xml-to-json";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -332,11 +332,11 @@ export function createBGGResolver(deps: BggResolverDeps) {
           )
           .sort(
             (a, b) =>
-              levenshtein.get(
+              editDistance(
                 requestedName.toLowerCase(),
                 a.itemName.toLowerCase(),
               ) -
-              levenshtein.get(
+              editDistance(
                 requestedName.toLowerCase(),
                 b.itemName.toLowerCase(),
               ),
@@ -366,7 +366,7 @@ export function createBGGResolver(deps: BggResolverDeps) {
             (child: BGGChild) => child.description,
           )?.description?.content;
           const description = rawDescription
-            ? decodeHTMLEntities(rawDescription)
+            ? decodeHtmlEntities(rawDescription)
                 .replace(/&#10;/g, "\n")
                 .replace(/&ouml;/g, "ö")
                 .replace(/&mdash;/g, "—")

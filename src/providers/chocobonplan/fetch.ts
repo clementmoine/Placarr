@@ -6,7 +6,10 @@ import {
 } from "@/providers/shared/algolia";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decode as decodeHTMLEntities } from "html-entities";
+import {
+  decodeHtmlEntities,
+  htmlToParagraphs as stripHtml,
+} from "@/lib/text/html";
 
 import type { AttachmentType } from "@/generated/prisma/browser";
 
@@ -30,7 +33,6 @@ import {
   promoteChocoBonPlanSearchEvidence,
   readChocoBonPlanSearchEvidence,
 } from "./durableEvidence";
-import { htmlToParagraphs as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
 
@@ -750,7 +752,7 @@ export function parseChocoBonPlanProductPage(html: string): {
   const description = descriptionBlock
     ? stripHtml(descriptionBlock[1])
     : html.match(/property="og:description" content="([^"]+)"/i)?.[1]
-      ? decodeHTMLEntities(
+      ? decodeHtmlEntities(
           html.match(/property="og:description" content="([^"]+)"/i)![1],
         )
       : undefined;

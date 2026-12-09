@@ -1,4 +1,4 @@
-import levenshtein from "fast-levenshtein";
+import { editDistance } from "@/lib/text/editDistance";
 
 import { isAxiosError } from "@/lib/http/httpClient";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
@@ -820,7 +820,7 @@ function titleSimilarityScore(a: string, b: string): number {
   const shared = [...aTokens].filter((token) => bTokens.has(token)).length;
   const tokenScore = shared / Math.max(aTokens.size, bTokens.size);
   const distanceScore =
-    1 - levenshtein.get(normA, normB) / Math.max(normA.length, normB.length);
+    1 - editDistance(normA, normB) / Math.max(normA.length, normB.length);
 
   return Math.max(tokenScore, distanceScore);
 }

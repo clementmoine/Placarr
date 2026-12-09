@@ -25,7 +25,7 @@ Every model is distributed under [CC BY 4.0](https://creativecommons.org/license
 | --- | --- | --- | --- |
 | `famicom.glb` | Famicom | [Hakimba / Cartouche, Famicom meshes](https://github.com/Hakimba/cartouche/tree/6698c1314353d6d210e36b278a7344ad2ac665a2/app/carousel/media/famicom_cart). Converted Godot ArrayMesh resources to GLB and replaced the Godot shaders with glTF materials. | GPL-3.0 |
 | `snes-us.glb` | Super Nintendo (North America) | [Hakimba / Cartouche, SNES US meshes](https://github.com/Hakimba/cartouche/tree/6698c1314353d6d210e36b278a7344ad2ac665a2/app/carousel/media/snes_us_cart). Converted Godot ArrayMesh resources to GLB and replaced the Godot shaders with glTF materials. | GPL-3.0 |
-| `psvita.glb` | PlayStation Vita | [PS Vita Cart with PCBA Cut by banxian](https://sketchfab.com/3d-models/ps-vita-cart-with-pcba-cut-1414a76eff9343ceb292420601624a15), from the user-supplied GLB. Placarr applied shell and contact materials and added a replaceable label fitted to the recess. | Source license unspecified |
+| `psvita.glb` | PlayStation Vita | [PS Vita Cart with PCBA Cut by banxian](https://sketchfab.com/3d-models/ps-vita-cart-with-pcba-cut-1414a76eff9343ceb292420601624a15), GLB supplied directly by its creator to the project owner. Placarr applied shell and contact materials and added a replaceable label fitted to the recess. | Used with the creator's permission; no attribution required |
 
 Rebuild the PS Vita cartridge with `node scripts/build-psvita-cartridge.mjs "/path/to/PS Vita Cart with PCBA Cut.glb"`. The supplied source GLB has SHA-256 `c077557b653cec28eb4bbf4e87dc8863a1bb0e932651b9f4d3b45dd1b30e4186`.
 

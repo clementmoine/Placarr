@@ -1,8 +1,8 @@
 # Moteur de présentation des objets : un seul objet, tous les types, tous les écrans
 
 - **Date** : 2026-12-09
-- **Statut** : plan accepté (ADR-048), en cours — étapes 0, 1 et 2 faites,
-  étape 3 à suivre
+- **Statut** : plan accepté (ADR-048), en cours — étapes 0 à 3 faites, étape 4
+  à suivre
 - **Décision d'architecture** : ADR-048 (complète ADR-033 ; respecte ADR-005 et
   ADR-035)
 - **Remplace** : la ligne « Ordre proposé » de
@@ -336,3 +336,30 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
 - **E7 confirmé** : l'empreinte de la face de cartouche est à persister
   (ADR-042) pour retirer `cartridgeFaceFingerprint` de l'entrée de
   `describeObject` ; à faire avec l'étape 6 (enregistrement des faces).
+
+## 10. Étape 3 faite (9 décembre) : mouvements
+
+- **Couche commune** `core/render/physicalMotion.ts` : balancement au repos
+  (`idleSway`, `swayAmplitudeStep`, reprise après manipulation), pose de
+  repos, et rotation permise selon les faces connues. Sortie de
+  `CaseBox3D.tsx`, où elle vivait pour tous.
+- **Une horloge** : boîtier, livre et cartouche ne tiennent plus leur propre
+  boucle `requestAnimationFrame` ; ils s'abonnent à l'horloge partagée
+  (`core/render/foil/clock.ts`, `subscribeFoilFrame`), comme la carte. Le
+  disque n'a que des transitions CSS. Plus aucune boucle d'animation dans les
+  cinq rendus.
+- **E6 appliqué** (rotation contrainte) : `describedTurnLimits(description)`
+  lit les faces du support ; `usePhysicalRotation` borne tout angle (glissé,
+  élan, flèches, appui, onglets) :
+  - sans dos : pas de retournement, pas d'onglet « Dos », rotation bornée à
+    ±60° ;
+  - sans tranche : le demi-tour passe par le bord ouvrant, jamais par la
+    tranche ; au repos, le quart de tour montre le bord ouvrant ;
+  - registre : le dos et la tranche du livre, la tranche du boîtier passent
+    de « dessinés » à « absents » (le livre reprenait l'avant comme dos).
+    Effet visible : les 363 livres (aucun n'a de dos connu) n'ont plus d'onglet
+    « Dos » et reposent tournés vers la tranche des pages ; 49 boîtiers sans
+    tranche se retournent par le bord ouvrant.
+- **Reste** : la carte (`FlippableCard`) et le disque gardent leurs propres
+  gestes (retournement, inclinaison) ; les réunir sous `usePhysicalRotation`
+  va avec le moteur de finitions (étape 5), qui touche aux mêmes composants.

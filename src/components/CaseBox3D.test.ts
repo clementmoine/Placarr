@@ -13,12 +13,14 @@ import {
   caseTurnToward,
   clampBoxPitch,
   fitBoxWidth,
-  idleSway,
   spineDepthFraction,
-  swayAmplitudeStep,
   BOX_PITCH_LIMIT,
-  HERO_REST_YAW,
 } from "./CaseBox3D";
+import {
+  HERO_REST_YAW,
+  idleSway,
+  swayAmplitudeStep,
+} from "@/core/render/physicalMotion";
 
 describe.each([Book3D, CaseBox3D])("physical object stage", (Component) => {
   it("keeps the accessible action and only claims swipes in the viewer", () => {

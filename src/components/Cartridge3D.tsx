@@ -4,14 +4,13 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { SideTab } from "./FlippableCard";
 
+import { BOX_PITCH_LIMIT, usePhysicalRotation } from "./CaseBox3D";
+import { subscribeFoilFrame } from "@/core/render/foil";
 import {
-  BOX_PITCH_LIMIT,
-  caseTurnToward,
   IDLE_RESUME_MS,
   idleSway,
   swayAmplitudeStep,
-  usePhysicalRotation,
-} from "./CaseBox3D";
+} from "@/core/render/physicalMotion";
 import {
   cartridgeCanvasBox,
   physicalPerspective,
@@ -109,7 +108,6 @@ export function Cartridge3D({
     // pendant qu'on tourne la cartouche et revient au repos, comme le boîtier.
     let amplitude = viewer ? 0 : 1;
     let lastFrame = performance.now();
-    let animation = 0;
     let uploaded = "";
     let uploadedEnd = "";
     const draw = () => {
@@ -160,7 +158,6 @@ export function Cartridge3D({
         renderer.draw(yaw, -pitch);
       }
       setWebgl(Boolean(renderer && (modelSpec || !frontUrl || uploaded)));
-      animation = requestAnimationFrame(draw);
     };
     const onLoss = () => {
       renderer?.dispose();
@@ -197,9 +194,11 @@ export function Cartridge3D({
       );
     }
     draw();
+    // L'horloge commune des objets : un seul défilement d'images par page.
+    const unsubscribe = subscribeFoilFrame(draw);
     return () => {
       controller.abort();
-      cancelAnimationFrame(animation);
+      unsubscribe();
       surface.removeEventListener("webglcontextlost", onLoss);
       renderer?.dispose();
       setWebgl(false);
@@ -359,7 +358,7 @@ export function Cartridge3D({
 
   if (!viewer) return cartridge;
   function selectSide(side: "face" | "back") {
-    rotation.turnTo(caseTurnToward(rotation.yaw, side));
+    rotation.turnToward(side);
   }
   // Une inclinaison négative bascule le haut vers le spectateur.
   const showsTop = rotation.pitch <= -(BOX_PITCH_LIMIT - 1);
@@ -375,12 +374,7 @@ export function Cartridge3D({
           <SideTab
             label={topLabel}
             active={!rotation.flipped && showsTop}
-            onSelect={() =>
-              rotation.turnTo(
-                caseTurnToward(rotation.yaw, "face"),
-                -BOX_PITCH_LIMIT,
-              )
-            }
+            onSelect={() => rotation.turnToward("face", -BOX_PITCH_LIMIT)}
           />
         ) : null}
         <SideTab

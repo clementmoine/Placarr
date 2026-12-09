@@ -24,6 +24,7 @@ import {
   type ObjectDescription,
 } from "@/core/render/objectPresentation/describeObject";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
+import { describedTurnLimits } from "@/core/render/physicalMotion";
 
 const FoilCardImage = nextDynamic(
   () => import("@/components/FoilCardImage").then((m) => m.FoilCardImage),
@@ -182,6 +183,7 @@ function Rest({
         pageCount={pageCount ?? null}
         alt={alt}
         actionLabel={t("items.openBook3d")}
+        turnLimits={describedTurnLimits(description)}
         onOpen={onOpen}
         onError={() => onFailed?.("book")}
         className="max-h-[340px] md:max-h-[400px]"
@@ -196,6 +198,7 @@ function Rest({
         platformKey={description.platformKey}
         alt={alt}
         actionLabel={t("items.openCase3d")}
+        turnLimits={describedTurnLimits(description)}
         onOpen={onOpen}
         onError={() => onFailed?.("box")}
         className="max-h-[340px] md:max-h-[400px]"
@@ -286,6 +289,7 @@ function Zoom({
           faceTabLabel={t("items.cardFace")}
           backTabLabel={t("items.cardBack")}
           openTabLabel={t("items.bookOpen")}
+          turnLimits={describedTurnLimits(description)}
           className="h-full"
         />
       </div>
@@ -309,6 +313,7 @@ function Zoom({
           platformKey={description.platformKey}
           alt={alt}
           actionLabel={t("items.flipCard")}
+          turnLimits={describedTurnLimits(description)}
           faceTabLabel={t("items.cardFace")}
           backTabLabel={t("items.cardBack")}
           className="h-full"

@@ -35,10 +35,13 @@ export const SUPPORTS: Record<SupportKind, SupportSpec> = {
   cartridge: { faces: { front: "unavailable", back: "drawn", end: "drawn" } },
   /** Disque nu : face imprimée, dessous optique dessiné. */
   disc: { faces: { front: "unavailable", back: "drawn" } },
-  /** Boîtier : n'est choisi qu'avec un avant et un dos ; tranche unie sinon. */
-  case: { faces: { front: "absent", back: "absent", spine: "drawn" } },
-  /** Livre : couverture ; dos et tranche dessinés quand aucune source ne les a. */
-  book: { faces: { front: "absent", back: "drawn", spine: "drawn" } },
+  /**
+   * Boîtier : n'est choisi qu'avec un avant et un dos. Sans image de tranche,
+   * le modèle ne se tourne pas vers elle (E6).
+   */
+  case: { faces: { front: "absent", back: "absent", spine: "absent" } },
+  /** Livre : couverture ; sans dos ni tranche connus, le modèle ne s'y tourne pas (E6). */
+  book: { faces: { front: "absent", back: "absent", spine: "absent" } },
   /** Carte, affiche, jaquette à plat ; le dos n'existe qu'avec son image. */
   flat: { faces: { front: "absent", back: "absent" } },
   /** Rien à montrer : l'icône du type. */

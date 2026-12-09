@@ -25,6 +25,16 @@ import {
   usePhysicalStageSize,
 } from "./PhysicalObjectStage";
 import { cn } from "@/lib/shared/utils";
+import { subscribeFoilFrame } from "@/core/render/foil";
+import {
+  IDLE_RESUME_MS,
+  constrainYaw,
+  idleSway,
+  limitedTurn,
+  restYaw,
+  swayAmplitudeStep,
+  type TurnLimits,
+} from "@/core/render/physicalMotion";
 
 /**
  * Sources affichables des trois faces : une image d'un CDN protégé (Referer,
@@ -47,7 +57,6 @@ export function caseFaceSources(faces: {
 export const BOX_PITCH_LIMIT = 32;
 const DRAG_SENSITIVITY = 0.45;
 const KEY_STEP = 14;
-export const IDLE_RESUME_MS = 2000;
 const FLICK_WINDOW_MS = 60;
 const MOMENTUM_FRAMES = 12;
 const MOMENTUM_MAX = 540;
@@ -62,11 +71,6 @@ const MAX_SPINE_RATIO = 0.3;
  * boîtier de jeu.
  */
 const SPINELESS_DEPTH_RATIO = 0.025;
-/**
- * Pose at rest on the detail page: face toward the viewer, a sliver of spine
- * on the left so it still reads as an object rather than a flat cover.
- */
-export const HERO_REST_YAW = 14;
 const HERO_REST_PITCH = -4;
 /**
  * Share of the stage the box may use. The rest is headroom for the sway, the
@@ -78,21 +82,6 @@ export const VIEWER_FIT = 0.74;
 /** Room between the Face / Dos tabs and the top of the box (tab + gap). */
 export const TABS_GAP_PX = 48;
 
-/** Sway amplitudes (°) and float (fraction of the box height). */
-const SWAY_YAW = 7;
-const SWAY_PITCH = 3;
-const SWAY_LIFT = 0.012;
-/** Per-frame easing of the sway amplitude — no jump when it starts or stops. */
-const SWAY_EASE = 0.05;
-
-/**
- * Amplitude du balancement à l'image suivante : elle tend vers 1 au repos,
- * vers 0 pendant qu'on manipule l'objet, sans à-coup. Partagée par tous les
- * objets 3D (boîtier, cartouche) pour qu'ils vivent pareil en vue agrandie.
- */
-export function swayAmplitudeStep(amplitude: number, idle: boolean): number {
-  return amplitude + ((idle ? 1 : 0) - amplitude) * SWAY_EASE;
-}
 /** Soft keep-case corner. */
 const KEEP_CASE_RADIUS_PX = 6;
 /** Cardboard retail boxes stay closer to square. */
@@ -131,23 +120,6 @@ export function fitBoxWidth(
 ): number {
   if (stageWidth <= 0 || stageHeight <= 0 || frontRatio <= 0) return 0;
   return Math.min(stageWidth, stageHeight * frontRatio) * fit;
-}
-
-/**
- * Idle offsets at `t` seconds: a slow sway and float around the rest pose.
- * Small, unsynchronised sines — the face always stays the side we see, and
- * every term is zero at `t = 0` so the sway starts from rest.
- */
-export function idleSway(t: number): {
-  yaw: number;
-  pitch: number;
-  lift: number;
-} {
-  return {
-    yaw: SWAY_YAW * Math.sin((t * 2 * Math.PI) / 6.5),
-    pitch: SWAY_PITCH * Math.sin((t * 2 * Math.PI) / 9),
-    lift: SWAY_LIFT * Math.sin((t * 2 * Math.PI) / 4.5),
-  };
 }
 
 /** Whether the back is the side looking at the viewer. */
@@ -239,6 +211,8 @@ export type CaseBox3DProps = {
   className?: string;
   /** Front failed to decode — parent should fall back to a flat cover. */
   onError?: () => void;
+  /** Faces manquantes : rotation contrainte (E6). */
+  turnLimits?: TurnLimits;
 };
 
 /**
@@ -270,6 +244,7 @@ export function CaseBox3D({
   backTabLabel,
   className,
   onError,
+  turnLimits = null,
 }: CaseBox3DProps) {
   const { front, back, spine } = caseFaceSources({
     front: frontUrl,
@@ -285,9 +260,15 @@ export function CaseBox3D({
   const frontImgRef = useRef<HTMLImageElement>(null);
   const spineImgRef = useRef<HTMLImageElement>(null);
 
-  const rotation = usePhysicalRotation(viewer, onOpen);
-  const { yaw, flipped, turnTo, reducedMotion, dragPointerId, lastInteractAt } =
-    rotation;
+  const rotation = usePhysicalRotation(viewer, onOpen, turnLimits);
+  const {
+    flipped,
+    turnToward,
+    canFlip,
+    reducedMotion,
+    dragPointerId,
+    lastInteractAt,
+  } = rotation;
   const [frontRatio, setFrontRatio] = useState(DEFAULT_FRONT_RATIO);
   const [spineRatio, setSpineRatio] = useState(DEFAULT_SPINE_RATIO);
   const [spineLandscape, setSpineLandscape] = useState(false);
@@ -340,21 +321,17 @@ export function CaseBox3D({
       el.style.transform = "";
       return;
     }
-    let frame = 0;
     let amp = 0;
-    const startedAt = performance.now();
-    const tick = (now: number) => {
+    // L'horloge commune des objets : un seul défilement d'images par page.
+    return subscribeFoilFrame((seconds) => {
       const idle =
         dragPointerId.current === null &&
-        now - lastInteractAt.current > IDLE_RESUME_MS;
+        performance.now() - lastInteractAt.current > IDLE_RESUME_MS;
       amp = swayAmplitudeStep(amp, idle);
-      const sway = idleSway((now - startedAt) / 1000);
+      const sway = idleSway(seconds);
       const lift = sway.lift * heightRef.current * amp;
       el.style.transform = `translateY(${lift}px) rotateX(${sway.pitch * amp}deg) rotateY(${sway.yaw * amp}deg)`;
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    });
   }, [reducedMotion, dragPointerId, lastInteractAt]);
 
   // Overlap scales with radius so AA fringes still meet on soft keep-case corners.
@@ -634,13 +611,15 @@ export function CaseBox3D({
           <SideTab
             label={faceTabLabel}
             active={!flipped}
-            onSelect={() => turnTo(caseTurnToward(yaw, "face"))}
+            onSelect={() => turnToward("face")}
           />
-          <SideTab
-            label={backTabLabel}
-            active={flipped}
-            onSelect={() => turnTo(caseTurnToward(yaw, "back"))}
-          />
+          {canFlip ? (
+            <SideTab
+              label={backTabLabel}
+              active={flipped}
+              onSelect={() => turnToward("back")}
+            />
+          ) : null}
         </div>
       )}
       <PhysicalObjectStage
@@ -806,8 +785,29 @@ export function CaseBox3D({
 }
 
 /** Shared gestures and CSS easing for the box and WebGL cartridge viewers. */
-export function usePhysicalRotation(viewer: boolean, onOpen?: () => void) {
-  const [yaw, setYaw] = useState(HERO_REST_YAW);
+export function usePhysicalRotation(
+  viewer: boolean,
+  onOpen?: () => void,
+  /** Faces manquantes : rotation contrainte (E6, `describedTurnLimits`). */
+  limits: TurnLimits = null,
+) {
+  const [yaw, setYawRaw] = useState(() => restYaw(limits));
+  const limitsRef = useRef(limits);
+  useEffect(() => {
+    limitsRef.current = limits;
+  }, [limits]);
+  /** Tout angle passe par les limites : on ne tourne pas vers une face inconnue. */
+  const setYaw = useCallback(
+    (next: number | ((previous: number) => number)) => {
+      setYawRaw((previous) =>
+        constrainYaw(
+          typeof next === "function" ? next(previous) : next,
+          limitsRef.current,
+        ),
+      );
+    },
+    [],
+  );
   const [pitch, setPitch] = useState(HERO_REST_PITCH);
   const [dragging, setDragging] = useState(false);
   const [coasting, setCoasting] = useState(false);
@@ -844,6 +844,19 @@ export function usePhysicalRotation(viewer: boolean, onOpen?: () => void) {
     markInteract();
   };
 
+  /** Un appui retourne l'objet, dans les limites de ses faces connues. */
+  const tapTurn = (from: number, fromRightHalf: boolean) =>
+    limits
+      ? limitedTurn(from, caseShowsBack(from) ? "face" : "back", limits)
+      : caseTurnAfterTap(from, fromRightHalf);
+  /** Onglets Face / Dos : vers le côté demandé, dans les limites. */
+  const turnToward = (side: "face" | "back", nextPitch?: number) =>
+    turnTo(
+      limits ? limitedTurn(yaw, side, limits) : caseTurnToward(yaw, side),
+      nextPitch,
+    );
+  /** Le dos se montre-t-il ? Sans dos connu, ni onglet ni retournement. */
+  const canFlip = !limits || limits.flip;
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (dragPointerId.current !== null) return;
     // Keep page sibling-swipe from stealing this drag (mobile touch).
@@ -883,7 +896,7 @@ export function usePhysicalRotation(viewer: boolean, onOpen?: () => void) {
     );
     if (e.type === "pointerup" && travel < TAP_SLOP_PX) {
       const rect = e.currentTarget.getBoundingClientRect();
-      turnTo(caseTurnAfterTap(yaw, e.clientX >= rect.left + rect.width / 2));
+      turnTo(tapTurn(yaw, e.clientX >= rect.left + rect.width / 2));
     } else if (
       e.type === "pointerup" &&
       !reducedMotion &&
@@ -929,7 +942,7 @@ export function usePhysicalRotation(viewer: boolean, onOpen?: () => void) {
         break;
       case "Enter":
       case " ":
-        turnTo(caseTurnAfterTap(yaw, true));
+        turnTo(tapTurn(yaw, true));
         break;
       default:
         return;
@@ -951,6 +964,8 @@ export function usePhysicalRotation(viewer: boolean, onOpen?: () => void) {
     pitch,
     flipped,
     turnTo,
+    turnToward,
+    canFlip,
     onPointerDown,
     onPointerMove,
     endDrag,

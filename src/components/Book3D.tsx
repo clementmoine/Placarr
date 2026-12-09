@@ -10,13 +10,9 @@ import {
 
 import {
   caseFaceSources,
-  caseTurnToward,
   DEFAULT_FRONT_RATIO,
   fitBoxWidth,
   HERO_FIT,
-  IDLE_RESUME_MS,
-  idleSway,
-  swayAmplitudeStep,
   TABS_GAP_PX,
   usePhysicalRotation,
   VIEWER_FIT,
@@ -33,6 +29,13 @@ import {
   usePhysicalStageSize,
 } from "./PhysicalObjectStage";
 import { cn } from "@/lib/shared/utils";
+import { subscribeFoilFrame } from "@/core/render/foil";
+import {
+  IDLE_RESUME_MS,
+  idleSway,
+  swayAmplitudeStep,
+  type TurnLimits,
+} from "@/core/render/physicalMotion";
 
 /** Teinte du papier (tranches, page de garde). */
 const PAPER = "oklch(0.94 0.018 88)";
@@ -64,6 +67,8 @@ export type Book3DProps = {
   className?: string;
   /** Plat avant illisible : le parent revient à l'affiche plate. */
   onError?: () => void;
+  /** Faces manquantes : rotation contrainte (E6). */
+  turnLimits?: TurnLimits;
 };
 
 /**
@@ -87,6 +92,7 @@ export function Book3D({
   openTabLabel,
   className,
   onError,
+  turnLimits = null,
 }: Book3DProps) {
   const { front, back, spine } = caseFaceSources({
     front: frontUrl,
@@ -102,9 +108,15 @@ export function Book3D({
   const openRef = useRef(false);
   const [opened, setOpened] = useState(false);
 
-  const rotation = usePhysicalRotation(viewer, onOpen);
-  const { yaw, flipped, turnTo, reducedMotion, dragPointerId, lastInteractAt } =
-    rotation;
+  const rotation = usePhysicalRotation(viewer, onOpen, turnLimits);
+  const {
+    flipped,
+    turnToward,
+    canFlip,
+    reducedMotion,
+    dragPointerId,
+    lastInteractAt,
+  } = rotation;
   const [frontRatio, setFrontRatio] = useState(DEFAULT_FRONT_RATIO);
   const [spineSize, setSpineSize] = useState<{
     width: number;
@@ -146,16 +158,14 @@ export function Book3D({
       cover.style.setProperty("--book-open", "0deg");
       return;
     }
-    let frame = 0;
     let amp = 0;
     let angle = 0;
-    const startedAt = performance.now();
-    const tick = (now: number) => {
+    // L'horloge commune des objets : un seul défilement d'images par page.
+    return subscribeFoilFrame((t) => {
       const idle =
         dragPointerId.current === null &&
-        now - lastInteractAt.current > IDLE_RESUME_MS;
+        performance.now() - lastInteractAt.current > IDLE_RESUME_MS;
       amp = swayAmplitudeStep(amp, idle);
-      const t = (now - startedAt) / 1000;
       const s = idleSway(t);
       const lift = s.lift * heightRef.current * amp;
       const target = bookCoverOpenAngle({
@@ -167,10 +177,7 @@ export function Book3D({
       const shift = bookOpenShift(angle) * widthRef.current;
       sway.style.transform = `translateX(${shift}px) translateY(${lift}px) rotateX(${s.pitch * amp}deg) rotateY(${s.yaw * amp}deg)`;
       cover.style.setProperty("--book-open", `${-angle}deg`);
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    });
   }, [reducedMotion, dragPointerId, lastInteractAt]);
 
   /** Face posée au centre de la scène puis placée par `transform`. */
@@ -233,7 +240,7 @@ export function Book3D({
             active={!flipped && !opened}
             onSelect={() => {
               setOpen(false);
-              turnTo(caseTurnToward(yaw, "face"));
+              turnToward("face");
             }}
           />
           {openTabLabel && (
@@ -242,18 +249,20 @@ export function Book3D({
               active={!flipped && opened}
               onSelect={() => {
                 setOpen(true);
-                turnTo(caseTurnToward(yaw, "face"));
+                turnToward("face");
               }}
             />
           )}
-          <SideTab
-            label={backTabLabel}
-            active={flipped}
-            onSelect={() => {
-              setOpen(false);
-              turnTo(caseTurnToward(yaw, "back"));
-            }}
-          />
+          {canFlip ? (
+            <SideTab
+              label={backTabLabel}
+              active={flipped}
+              onSelect={() => {
+                setOpen(false);
+                turnToward("back");
+              }}
+            />
+          ) : null}
         </div>
       )}
       <PhysicalObjectStage

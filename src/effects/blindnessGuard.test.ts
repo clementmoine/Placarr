@@ -29,7 +29,6 @@ const SKIP_DIR_PREFIXES = [
   "src/components/admin/TcgEffects",
   "src/lib/admin/foilStatus",
   "src/lib/admin/catalogueExtractRunner.ts",
-  "src/lib/admin/foilCatalogSync.ts",
   "src/lib/admin/foilGaps.ts",
   "src/lib/admin/foilGapMaps.ts",
   "src/lib/admin/cataloguePacks.ts",

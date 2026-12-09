@@ -193,27 +193,41 @@ récentes le font. Chaque correction faite dans la chaîne commune doit donc
 - Ensuite `dbsfw`, `lorcanatcg`, `pokemon/live`, et `narutocarddass` en
   dernier, par morceaux.
 
-### Lot G — Rangement (2 jours, risque faible)
+### Lot G — Rangement — fait en partie le 9 décembre
 
-- **Fichiers orphelins (36).** À supprimer, sauf les audits rangés au milieu
-  des sources (`pokemon/live/extract/audit_*.ts`, `launchbox/benchFts.ts`,
-  `dbsjcc/scripts/*`…), qui partent dans `scripts/` avec une ligne dans son
-  index. Exemples sûrs : `components/CardScanCapture.tsx` (414 lignes,
-  remplacé par le scanner unifié), `ColorPicker`, `CarouselDots`,
-  `ui/avatar`, `admin/LocalIndexesPanel`, les quatre `sources/ccgtrader.ts`
-  identiques.
-- **Dépendances sans import** : `@tanstack/react-virtual` et
-  `@arkntools/unity-js` (seul `unity-js-tools` sert). `date-fns` ne sert qu'à
-  un fichier : soit on s'en sert pour les 26 `Date.parse` maison, soit on
-  l'enlève.
-- **`scripts/`** : 43 scripts sur 49 ne sont dans aucune commande. Un
-  `scripts/README.md` les classe (à garder, ponctuel déjà joué, à
-  supprimer), et ceux qu'on garde ont une entrée dans `package.json`.
-- **Racine** : `.tmp-commit-split/` et `scratch/` sont des restes d'agents ;
-  les ignorer ou les supprimer.
-- **Docs** : `docs/backlog/` garde les deux audits de factorisation, liés
-  entre eux. `docs/shared_blocks_audit.md` (8 novembre) passe en `archive/`
-  une fois ses points repris ici.
+Fait :
+
+- **12 fichiers morts supprimés** (aucun import, aucune référence) :
+  `CardScanCapture`, `CarouselDots`, `ColorPicker`, `ui/avatar`,
+  `ui/carousel`, `admin/LocalIndexesPanel`, `core/enrich/helperExports`,
+  `lib/admin/foilCatalogSync` (doublon de `catalogMaxAgeMs`),
+  `lib/admin/fusionWorldDigital`, `lib/client/catalogIndexSync`,
+  `lib/client/scan/clientScanFlags`, `types/metadata`.
+- **4 dépendances retirées** : `@radix-ui/react-avatar`,
+  `embla-carousel-react`, `@tanstack/react-virtual`, `@arkntools/unity-js`.
+- **Outils de dev rangés au milieu des sources** (audits Pokémon Live, outils
+  foil, `benchFts`, scripts dbsjcc, sondes Naruto, `rebuildFromStaging`) :
+  gardés en place et déclarés comme points d'entrée dans `knip.json`.
+  Les déplacer dans `scripts/` changerait des chemins listés par les gardes
+  sans rien gagner.
+- **`scripts/README.md`** classe les 49 scripts : lancés par `package.json`,
+  outils récurrents, modèles 3D, migrations ponctuelles.
+
+Reste, à décider :
+
+- **Migrations ponctuelles** (13 scripts listés dans `scripts/README.md`) :
+  à supprimer une fois confirmé qu'elles ont tourné sur la base et `data/`.
+- **Fichiers `index.ts` de façade** (`core/index.ts` et 6 autres, plus 3 dans
+  `lib/`) : aucun import. CLAUDE.md présente `@/core` comme façade publique ;
+  soit on s'en sert, soit on les retire et on corrige la doc.
+- **CCG Trader** (`sources/ccgtrader.ts` ×4 + `shared/ccgtrader/harvestSets`) :
+  câblage d'une source documentée mais non ingérée. À brancher ou retirer.
+- **`date-fns`** ne sert qu'à un fichier : s'en servir pour les 26
+  `Date.parse` maison, ou l'enlever.
+- **Racine** : `.tmp-commit-split/` et `scratch/` sont ignorés par git mais
+  encore sur disque ; à supprimer à la main après vérification.
+- **Docs** : `docs/shared_blocks_audit.md` (8 novembre) en `archive/` une fois
+  ses points repris ici.
 
 ### Lot H — Fiabilité à l'exécution (au fil de l'eau)
 

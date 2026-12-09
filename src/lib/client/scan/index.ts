@@ -11,7 +11,6 @@ export * from "@/lib/client/scan/pinchZoom";
 export * from "@/lib/client/scan/scanBudget";
 export * from "@/lib/client/scan/isUsableSubject";
 export * from "@/lib/client/scan/subjectQuadEma";
-export * from "@/lib/client/scan/clientScanFlags";
 export {
   COLLECTOR_OCR_LANGS,
   collectorBandRect,

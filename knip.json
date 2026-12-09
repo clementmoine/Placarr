@@ -1,16 +1,18 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/**/*.{ts,mjs}", "prisma/seed.ts", "src/proxy.ts"],
-  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
-  "ignore": [
-    "src/generated/**",
-    "**/fixtures/**",
-    "**/curated/**",
-    "**/*.generated.ts"
+  "entry": [
+    "scripts/**/*.{ts,mjs}",
+    "src/providers/pokemon/live/extract/audit_*.ts",
+    "src/providers/pokemon/live/foil/{auditLiveVsCss,inventoryFoilFaces,syncSimeyCss}.ts",
+    "src/providers/dragonball/dbsjcc/{audit,scripts}/*.ts",
+    "src/providers/launchbox/benchFts.ts",
+    "src/providers/naruto/narutodatacarddass/pipeline/probe*.ts",
+    "src/providers/naruto/narutocarddass/scrape/titles.ts",
+    "src/providers/shared/sealedProducts/rebuildFromStaging.ts"
   ],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
   "ignoreDependencies": [
     "tw-animate-css",
-    "@tailwindcss/postcss",
     "tailwindcss",
     "@typescript/typescript6"
   ],

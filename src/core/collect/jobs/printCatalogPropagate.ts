@@ -13,6 +13,9 @@ import {
 } from "@/core/collect/jobs/scheduleMetadataRefresh";
 import { stampItemMetadataRefresh } from "@/core/collect/jobs/metadataRefreshSession";
 import { prisma } from "@/lib/db/prisma";
+import { createLog } from "@/lib/log";
+
+const printCatalogPropagateLog = createLog("printCatalogPropagate");
 
 /** Soft cap so a huge Sync cannot stampede the worker. */
 export const PRINT_CATALOG_PROPAGATE_LIMIT = 500;
@@ -129,7 +132,7 @@ export async function enqueueSoftCatalogRefresh(
     );
     return true;
   } catch (error) {
-    console.error(`[printCatalogPropagate] failed for ${next.itemId}:`, error);
+    printCatalogPropagateLog.error(`failed for ${next.itemId}:`, error);
     return false;
   }
 }

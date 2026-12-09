@@ -86,27 +86,26 @@ qui la résorbe.
   mortes repérées par knip (`@tanstack/react-virtual`, `@arkntools/unity-js`,
   `@radix-ui/react-avatar`, `embla-carousel-react`) partent avec le lot G.
 
-### Lot B — Journal structuré (2 jours, risque faible)
+### Lot B — Journal commun — socle fait le 9 décembre
 
 1 724 `console.*` sans niveau ni contexte : impossible de filtrer une
 récupération, de taire une source bavarde ou de compter les échecs par source.
 
-- Un module `src/lib/log.ts`. Un journal enfant par source
-  (`log.child({ provider: "fullset" })`), niveau réglé par `LOG_LEVEL`.
-- **À trancher avant de coder (relevé le 9 décembre)** : pino écrit
-  directement sur `stdout`, or `lib/admin/catalogueExtractRunner.ts` remplace
-  `console.*` pendant un Extract pour recopier les lignes dans le journal du
-  job affiché dans l'admin, et 14 fichiers de tests espionnent `console`. Un
-  journal sur pino ferait disparaître ces lignes de l'admin. Deux voies :
-  un module maison qui écrit par `console` (niveaux, contexte, zéro
-  dépendance, marche aussi côté navigateur pour `core/locale`), ou pino avec
-  un flux de destination qui alimente aussi le journal du job.
-- `logHttpFailure` (ajouté le 9 décembre) devient la première brique de ce
-  journal.
-- Migration mécanique par dossier, en commençant par `src/lib/http` et
-  `src/core`. Les sources suivent avec le lot D.
-- Règle ESLint `no-console` sur `src/core`, `src/lib`, `src/providers`, une
-  fois chaque dossier migré. Les scripts de `scripts/` gardent `console`.
+- `src/lib/log.ts` : `createLog("Scope")` → `debug` / `info` / `warn` /
+  `error` / `child("sous-scope")`, niveau minimal `LOG_LEVEL` (défaut `info`),
+  relu à chaque appel. Aucune dépendance.
+- **Pas pino** : pino écrit directement sur `stdout`, or
+  `lib/admin/catalogueExtractRunner.ts` remplace `console.*` pendant un Extract
+  pour recopier chaque ligne dans le journal du job affiché dans l'admin, et 14
+  fichiers de tests espionnent `console`. Le journal commun écrit donc par
+  `console` : ces lignes restent visibles, et il marche aussi côté navigateur.
+- Fait : `src/core` et `src/lib/http` migrés (89 appels), `logHttpFailure`
+  passe par le journal, ESLint `no-console` en erreur sur ces deux dossiers.
+  Changement visible : les `console.debug` du résolveur de prix sont tus par
+  défaut (`LOG_LEVEL=debug` pour les revoir).
+- Reste : `src/lib` (hors http), `src/app`, puis les sources avec le lot D,
+  en étendant le bloc `no-console` d'`eslint.config.mjs` dossier par dossier.
+  Les scripts de `scripts/` gardent `console`.
 
 ### Lot C — Variables d'environnement — fait le 9 décembre
 

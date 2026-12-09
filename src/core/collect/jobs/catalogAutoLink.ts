@@ -23,6 +23,9 @@ import { resolveSealedSkuByBarcode } from "@/core/identify/resolveSealedSkuByBar
 import { searchPrintCandidates } from "@/core/identify/printSearch";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { prisma } from "@/lib/db/prisma";
+import { createLog } from "@/lib/log";
+
+const catalogAutoLinkLog = createLog("catalogAutoLink");
 
 /** Même plafond doux que la propagation : une Sync ne doit pas inonder le worker. */
 export const CATALOG_AUTO_LINK_LIMIT = 500;
@@ -176,7 +179,7 @@ export async function runCatalogAutoLink(input: {
         result.proposed += fresh.length;
       }
     } catch (error) {
-      console.error(`[catalogAutoLink] failed for ${item.id}:`, error);
+      catalogAutoLinkLog.error(`failed for ${item.id}:`, error);
     }
   }
   return result;

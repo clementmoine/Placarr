@@ -97,7 +97,8 @@ describe("barcode recordMode", () => {
 
   it("logs per-provider timings during RECORD", async () => {
     process.env.RECORD = "1";
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    // Lignes d'information du journal commun (`@/lib/log` → console.info).
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
     await resolveBarcodeLookupTasks({
       fast: Promise.resolve("ok"),
       slow: new Promise((resolve) => setTimeout(() => resolve("slow"), 5)),

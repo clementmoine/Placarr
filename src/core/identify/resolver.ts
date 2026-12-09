@@ -36,6 +36,11 @@ import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import type { BarcodeCache } from "@/generated/prisma/browser";
 import { METADATA_OBSERVATION_SCHEMA_VERSION } from "@/core/enrich/observations";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const barcodeCacheLog = createLog("BarcodeCache");
+const barcodeLog = createLog("Barcode");
+const recordStepLog = createLog("record step");
 
 // Registry-derived evidence labels of providers whose ONLY media type is the
 // given one (board games: Philibert, Okkazeo, BoardGameGeek…; music: Discogs,
@@ -93,7 +98,7 @@ const barcodeLookupTaskBuilders = createBarcodeLookupTaskBuilders(
 
 function recordStep(label: string) {
   if (readEnv("RECORD")) {
-    console.log(`[record step] ${label}`);
+    recordStepLog.info(`${label}`);
   }
 }
 
@@ -208,7 +213,7 @@ async function cacheBarcodeResult(
       },
     });
   } catch (error) {
-    console.error("[BarcodeCache] Error caching result:", error);
+    barcodeCacheLog.error("Error caching result:", error);
   }
 }
 
@@ -339,7 +344,7 @@ function createProgressEmitter(
         lastKey = key;
         onProgress(result);
       } catch (error) {
-        console.warn("[Barcode] Résultat provisoire non calculé", error);
+        barcodeLog.warn("Résultat provisoire non calculé", error);
       }
     }
     running = false;
@@ -405,7 +410,7 @@ export async function resolveBarcode(
     await compileBarcodeSelection(cleanedBarcode, type, payload);
   recordStep("compile:done");
   if (readEnv("RECORD")) {
-    console.log(`[record step] compile:pc=${payload.pc?.title ?? "null"}`);
+    recordStepLog.info(`compile:pc=${payload.pc?.title ?? "null"}`);
   }
 
   if (selectedResult && selectedType) {
@@ -472,7 +477,7 @@ export async function resolveBarcode(
           priceUsedCIB: persisted.priceUsedCIB,
         };
       } catch (error) {
-        console.error("[Barcode] Failed to persist captured prices:", error);
+        barcodeLog.error("Failed to persist captured prices:", error);
       }
     } else if (cachedHasPrices) {
       capturedPrices = {

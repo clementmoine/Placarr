@@ -2,6 +2,9 @@ import { PROVIDERS } from "@/core/catalog/catalog";
 import { canonicalProviderIdForSource } from "@/core/catalog/sourceTraits";
 import type { MediaType } from "@/types/providerRegistry";
 import type { MetadataResult } from "@/types/metadataProvider";
+import { createLog } from "@/lib/log";
+
+const providerStatsLog = createLog("ProviderStats");
 
 const EMA_ALPHA = 0.3;
 /** Below this, ordering leans on registry traits (cold start). */
@@ -111,8 +114,8 @@ function maybeLogRuntimeSummary(): void {
   resolvesSinceSummary += 1;
   if (resolvesSinceSummary < SUMMARY_EVERY_RESOLVES) return;
   resolvesSinceSummary = 0;
-  console.info(
-    `[ProviderStats] temps cumulé par source\n${formatProviderRuntimeSummary()}`,
+  providerStatsLog.info(
+    `temps cumulé par source\n${formatProviderRuntimeSummary()}`,
   );
 }
 

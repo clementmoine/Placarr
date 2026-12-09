@@ -11,6 +11,9 @@ import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { createGameBarcodeEnrichmentDeps } from "@/core/catalog/barcode";
 
 import type { GameBarcodeEnrichmentDeps } from "@/types/providerModule";
+import { createLog } from "@/lib/log";
+
+const barcodeEnrichLog = createLog("Barcode enrich");
 
 export const CLASSICS_KEYWORDS = GAME_CLASSICS_KEYWORDS;
 
@@ -200,8 +203,8 @@ export async function enrichGameBarcodeLookups(params: {
     deps.fetchReferencePriceByBarcode
   ) {
     try {
-      console.log(
-        `[Barcode enrich] Reference-price fallback for ${context.gameTitle} (pal=${context.isPal}, classics=${context.isClassics})`,
+      barcodeEnrichLog.info(
+        `Reference-price fallback for ${context.gameTitle} (pal=${context.isPal}, classics=${context.isClassics})`,
       );
       pc = await deps.fetchReferencePriceByBarcode(
         params.cleanedBarcode,
@@ -211,8 +214,8 @@ export async function enrichGameBarcodeLookups(params: {
         context.isClassics,
       );
     } catch (error) {
-      console.error(
-        `[Barcode enrich] Reference-price fallback failed (${params.searchLabel}):`,
+      barcodeEnrichLog.error(
+        `Reference-price fallback failed (${params.searchLabel}):`,
         error,
       );
     }
@@ -227,8 +230,8 @@ export async function enrichGameBarcodeLookups(params: {
         gameDbPlatform,
       );
     } catch (error) {
-      console.error(
-        `[Barcode enrich] Game media lookup failed (${params.searchLabel}):`,
+      barcodeEnrichLog.error(
+        `Game media lookup failed (${params.searchLabel}):`,
         error,
       );
     }
@@ -262,14 +265,14 @@ export async function fetchTmdbForMovieTitle(
     const cleanedMovieTitle = cleanSearchQuery(movieTitle);
     if (!cleanedMovieTitle) return null;
 
-    console.log(
-      `[Barcode enrich] Movie name-database lookup (${logLabel}): "${cleanedMovieTitle}"`,
+    barcodeEnrichLog.info(
+      `Movie name-database lookup (${logLabel}): "${cleanedMovieTitle}"`,
     );
     return deps.fetchMovieByTitle(cleanedMovieTitle);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(
-      `[Barcode enrich] Movie name-database lookup failed (${logLabel}):`,
+    barcodeEnrichLog.error(
+      `Movie name-database lookup failed (${logLabel}):`,
       message,
     );
     return null;

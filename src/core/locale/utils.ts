@@ -1,5 +1,8 @@
 import type { Locale } from "@/types/i18n";
 import { locales, defaultLocale } from "@/core/locale/i18n";
+import { createLog } from "@/lib/log";
+
+const localeLog = createLog("Locale");
 
 export const PREFERRED_LOCALE_COOKIE = "preferred-locale";
 
@@ -26,7 +29,7 @@ export function getStoredLocale(): Locale | null {
       return stored as Locale;
     }
   } catch (error) {
-    console.warn("Failed to read locale from localStorage:", error);
+    localeLog.warn("Failed to read locale from localStorage:", error);
   }
 
   return null;
@@ -40,7 +43,7 @@ export function setStoredLocale(locale: Locale): void {
     localStorage.setItem(PREFERRED_LOCALE_COOKIE, locale);
     writeLocaleCookie(locale);
   } catch (error) {
-    console.warn("Failed to save locale to localStorage:", error);
+    localeLog.warn("Failed to save locale to localStorage:", error);
   }
 }
 
@@ -54,7 +57,7 @@ export function getBrowserLocale(): Locale | null {
       return browserLocale as Locale;
     }
   } catch (error) {
-    console.warn("Failed to detect browser locale:", error);
+    localeLog.warn("Failed to detect browser locale:", error);
   }
 
   return null;

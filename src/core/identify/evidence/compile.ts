@@ -544,8 +544,8 @@ export async function compileResultForType(
           areEvidenceSameProduct(anchor, evidence),
         );
         if (!isRelatedToAnchor) {
-          console.log(
-            `[Barcode API] Ignoring marketplace noise "${evidence.cleanName}" because anchor signals exist for ${type}`,
+          barcodeAPILog.info(
+            `Ignoring marketplace noise "${evidence.cleanName}" because anchor signals exist for ${type}`,
           );
           rejectedEvidence.push(evidence);
         }
@@ -574,12 +574,12 @@ export async function compileResultForType(
 
   if (!hasAnchorSignals && databaseEvidence.length === 0) {
     if (canAcceptMarketplaceOnlyBooks) {
-      console.warn(
-        `[Barcode API] No canonical resolver for ISBN ${cleanedBarcode}; using marketplace-only book hints.`,
+      barcodeAPILog.warn(
+        `No canonical resolver for ISBN ${cleanedBarcode}; using marketplace-only book hints.`,
       );
     } else {
-      console.warn(
-        `[Barcode API] No canonical resolver confirmed barcode ${cleanedBarcode} for ${type}; raw marketplace names ignored.`,
+      barcodeAPILog.warn(
+        `No canonical resolver confirmed barcode ${cleanedBarcode} for ${type}; raw marketplace names ignored.`,
       );
       return null;
     }
@@ -600,8 +600,8 @@ export async function compileResultForType(
         });
   const allEvidence = [...databaseEvidence, ...supportingEvidence];
   if (allEvidence.length === 0) {
-    console.warn(
-      `[Barcode API] No usable evidence after filtering for ${cleanedBarcode} (${type})`,
+    barcodeAPILog.warn(
+      `No usable evidence after filtering for ${cleanedBarcode} (${type})`,
     );
     return null;
   }
@@ -730,6 +730,9 @@ import {
   resolveEvidenceToMatches,
 } from "./resolve";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const barcodeAPILog = createLog("Barcode API");
 
 export {
   preferHardwareCatalogConsoleTitle,

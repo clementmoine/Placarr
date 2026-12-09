@@ -32,6 +32,9 @@ import { aliasBelongsInPriceLookup } from "@/core/identify/titleUtils";
 import { prisma } from "@/lib/db/prisma";
 import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { createLog } from "@/lib/log";
+
+const pricesLog = createLog("Prices");
 
 export type ItemPricesContext = {
   id: string;
@@ -98,7 +101,7 @@ export function parseMetadataAliases(raw: string | null | undefined): string[] {
       ? parsed.filter((value): value is string => typeof value === "string")
       : [];
   } catch (error) {
-    console.warn("[Prices] Failed to parse metadata aliases:", error);
+    pricesLog.warn("Failed to parse metadata aliases:", error);
     return [];
   }
 }
@@ -320,8 +323,8 @@ export async function refreshItemPricesFromContext(
     try {
       await repairProviderExternalLinksForItem(context.id);
     } catch (error) {
-      console.warn(
-        `[Prices] External-link repair failed for item ${context.id}:`,
+      pricesLog.warn(
+        `External-link repair failed for item ${context.id}:`,
         error,
       );
     }
@@ -342,8 +345,8 @@ export async function refreshItemPricesFromContext(
       try {
         await repairProviderExternalLinksForItem(context.id);
       } catch (error) {
-        console.warn(
-          `[Prices] External-link repair failed for item ${context.id}:`,
+        pricesLog.warn(
+          `External-link repair failed for item ${context.id}:`,
           error,
         );
       }
@@ -421,8 +424,8 @@ export function scheduleItemPricesRefresh(context: ItemPricesContext): void {
 
   void enqueueItemPricesRefresh(context)
     .catch((error) => {
-      console.error(
-        `[Prices] Failed to enqueue refresh for item ${context.id}:`,
+      pricesLog.error(
+        `Failed to enqueue refresh for item ${context.id}:`,
         error,
       );
     })
@@ -447,8 +450,8 @@ export function scheduleItemPricesRefreshBatch(
         if (!(await shouldRefresh(context))) continue;
         await enqueueItemPricesRefresh(context);
       } catch (error) {
-        console.error(
-          `[Prices] Failed to enqueue batch refresh for item ${context.id}:`,
+        pricesLog.error(
+          `Failed to enqueue batch refresh for item ${context.id}:`,
           error,
         );
       }

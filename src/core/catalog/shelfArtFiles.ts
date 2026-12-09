@@ -7,6 +7,9 @@ import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import type { ShelfArtSuggestion } from "@/types/providerModule";
+import { createLog } from "@/lib/log";
+
+const shelfArtLog = createLog("Shelf art");
 
 const FILE_KEY = /^[a-f0-9]{64}$/;
 const DOWNLOAD_BATCH_SIZE = 4;
@@ -168,7 +171,7 @@ export async function syncShelfArtFiles(
       if (error?.response?.status === 403 || error?.response?.status === 429)
         accessDenied = true;
       if (failures <= 5)
-        console.warn("[Shelf art] Image download failed", error?.message);
+        shelfArtLog.warn("Image download failed", error?.message);
     }
   }
   return failures;

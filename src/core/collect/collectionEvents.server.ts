@@ -3,6 +3,9 @@ import { Client } from "pg";
 import { prisma } from "@/lib/db/prisma";
 import { parseCollectionItemChange } from "./collectionEvents";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const collectionEventsLog = createLog("CollectionEvents");
 
 const channel = "placarr_collection_items";
 type Subscriber = {
@@ -30,7 +33,7 @@ export async function publishCollectionItemChange(
       WHERE i.id = ${itemId}
     `;
   } catch (error) {
-    console.warn("[CollectionEvents] Could not publish item change", error);
+    collectionEventsLog.warn("Could not publish item change", error);
   }
 }
 
@@ -82,10 +85,7 @@ function startListener() {
       for (const subscriber of subscribers) subscriber.ready();
     } catch (error) {
       if (listener === client) {
-        console.warn(
-          "[CollectionEvents] PostgreSQL listener unavailable",
-          error,
-        );
+        collectionEventsLog.warn("PostgreSQL listener unavailable", error);
         disconnect();
       }
     }

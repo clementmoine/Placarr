@@ -8,6 +8,9 @@ import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { EnvSource, readEnvNumber } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const trawlLog = createLog("Trawl");
 
 export type FlareSolverrCookies = {
   cookie: string;
@@ -81,8 +84,8 @@ function logQueueWaitSkip(waitedMs: number): void {
   const now = Date.now();
   if (now - lastQueueWaitLogAt < 60_000) return;
   lastQueueWaitLogAt = now;
-  console.warn(
-    `[Trawl] Skipped a request after ${Math.round(waitedMs / 1000)}s of queue wait (cap ${Math.round(flareMaxQueueWaitMs() / 1000)}s) — lower WORKER_CONCURRENCY or raise TRAWL_MAX_QUEUE_WAIT_MS`,
+  trawlLog.warn(
+    `Skipped a request after ${Math.round(waitedMs / 1000)}s of queue wait (cap ${Math.round(flareMaxQueueWaitMs() / 1000)}s) — lower WORKER_CONCURRENCY or raise TRAWL_MAX_QUEUE_WAIT_MS`,
   );
 }
 
@@ -103,8 +106,8 @@ function recordFlareOutcome(ok: boolean): void {
     return;
   }
   flareStats.lastLogAt = now;
-  console.info(
-    `[Trawl] outcomes attempts=${flareStats.attempts} ok=${flareStats.ok} fail=${flareStats.fail} (queue pressure → lower WORKER_CONCURRENCY or TRAWL_CONCURRENCY if fail climbs)`,
+  trawlLog.info(
+    `outcomes attempts=${flareStats.attempts} ok=${flareStats.ok} fail=${flareStats.fail} (queue pressure → lower WORKER_CONCURRENCY or TRAWL_CONCURRENCY if fail climbs)`,
   );
 }
 

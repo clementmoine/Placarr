@@ -11,6 +11,9 @@ import {
   enqueueBackgroundWorkJob,
   type MetadataRefreshJobPayload,
 } from "@/core/collect/jobs/workQueue";
+import { createLog } from "@/lib/log";
+
+const metadataRefreshLog = createLog("MetadataRefresh");
 
 export type ScheduleItemMetadataRefreshInput = {
   itemId: string;
@@ -118,8 +121,8 @@ export function scheduleItemMetadataRefresh(
   session: Pick<ItemMetadataRefreshSession, "generation">,
 ): void {
   void enqueueItemMetadataRefresh(input, session).catch((error) => {
-    console.error(
-      `[MetadataRefresh] Failed to enqueue refresh for ${input.itemId}:`,
+    metadataRefreshLog.error(
+      `Failed to enqueue refresh for ${input.itemId}:`,
       error,
     );
   });
@@ -157,8 +160,8 @@ export function scheduleBatchItemMetadataRefresh(
           session,
         );
       } catch (error) {
-        console.error(
-          `[MetadataRefresh] Failed to enqueue batch refresh for ${next.itemId}:`,
+        metadataRefreshLog.error(
+          `Failed to enqueue batch refresh for ${next.itemId}:`,
           error,
         );
       }

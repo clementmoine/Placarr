@@ -26,6 +26,7 @@ import type {
   MetadataObservation,
   ObservationEvidenceSignal,
 } from "@/types/metadataObservation";
+import { createLog } from "@/lib/log";
 
 type RetailerIdentity = { id: string; label: string };
 
@@ -282,7 +283,7 @@ export function createRetailerCatalogueResolver(
 
       return null;
     } catch (error) {
-      console.error(`[${retailer.label}] Metadata lookup failed:`, error);
+      createLog(retailer.label).error("Metadata lookup failed:", error);
       return null;
     }
   };

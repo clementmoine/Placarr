@@ -54,6 +54,9 @@ import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { prisma } from "@/lib/db/prisma";
 import type { Item, Type } from "@/generated/prisma/browser";
 import type { MetadataResult } from "@/types/metadataProvider";
+import { createLog } from "@/lib/log";
+
+const metadataRefreshLog = createLog("MetadataRefresh");
 
 export {
   explainAttachmentScoreForDisplay,
@@ -253,7 +256,7 @@ export async function getMetadata(
       return result;
     } catch (err) {
       if (isAbortError(err)) throw err;
-      console.error("Failed to fetch metadata:", err);
+      metadataRefreshLog.error("Failed to fetch metadata:", err);
       return null;
     }
   })();
@@ -411,10 +414,7 @@ export async function fetchAndStoreMetadata(
             return code;
           } catch (error) {
             if (isAbortError(error)) throw error;
-            console.warn(
-              "[MetadataRefresh] Barcode confirmation failed",
-              error,
-            );
+            metadataRefreshLog.warn("Barcode confirmation failed", error);
             return null;
           }
         }
@@ -483,7 +483,7 @@ export async function fetchAndStoreMetadata(
     });
     return formatMetadataFromStorage(storedMetadata);
   } catch (error) {
-    console.error("Error storing metadata:", error);
+    metadataRefreshLog.error("Error storing metadata:", error);
     if (progressiveStored) {
       const cached = await getCachedMetadata(itemId);
       return cached ? formatMetadataFromStorage(cached) : null;

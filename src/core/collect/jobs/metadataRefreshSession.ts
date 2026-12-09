@@ -7,6 +7,9 @@ import {
   cancelBackgroundWorkJobsForItem,
 } from "@/core/collect/jobs/workQueue";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
+import { createLog } from "@/lib/log";
+
+const metadataRefreshLog = createLog("MetadataRefresh");
 
 export type ItemMetadataRefreshSession = {
   generation: number;
@@ -240,7 +243,7 @@ export async function reconcileMetadataRefreshFlag(
   // Orphan stamp only (no open job). Do not cancel queue jobs here.
   const cleared = await clearPersistedMetadataRefreshFlag(itemId, started);
   if (cleared) {
-    console.warn("[MetadataRefresh] Reconciled stale refresh flag", {
+    metadataRefreshLog.warn("Reconciled stale refresh flag", {
       itemId,
       elapsedMs,
       hadActiveSession,
@@ -296,7 +299,7 @@ export async function reconcileOrphanedMetadataRefreshesForUser(
         new Date(item.metadataRefreshStartedAt),
       )
     ) {
-      console.warn("[MetadataRefresh] Reconciled stale refresh flag", {
+      metadataRefreshLog.warn("Reconciled stale refresh flag", {
         itemId: item.id,
         elapsedMs: metadataRefreshElapsedMs(item.metadataRefreshStartedAt, now),
         hadActiveSession: false,

@@ -56,6 +56,14 @@ import {
   normalizeCatalogueExtractTarget,
   runCatalogueExtractCommand,
 } from "@/lib/admin/catalogueExtractRunner";
+import { createLog } from "@/lib/log";
+
+const catalogProviderSyncLog = createLog("catalogProviderSync");
+const metadataRefreshLog = createLog("MetadataRefresh");
+const rawLog = createLog();
+const priceRefreshLog = createLog("PriceRefresh");
+const pricesLog = createLog("Prices");
+const seriesBarcodesLog = createLog("SeriesBarcodes");
 
 const CANCEL_POLL_MS = 2_000;
 /** Foil CDN scrapes can run 15–40 min — refresh lock so stale recovery stays off. */
@@ -193,8 +201,8 @@ async function enqueuePricesAfterMetadata(itemId: string): Promise<void> {
       } as unknown as Prisma.InputJsonValue,
     });
   } catch (error) {
-    console.error(
-      `[Prices] Failed to enqueue post-metadata refresh for item ${itemId}:`,
+    pricesLog.error(
+      `Failed to enqueue post-metadata refresh for item ${itemId}:`,
       error,
     );
   }
@@ -210,8 +218,8 @@ async function attachSeriesBarcodesAfterMetadata(
       await enqueuePricesAfterMetadata(row.itemId);
     }
   } catch (error) {
-    console.error(
-      `[SeriesBarcodes] Failed to attach sibling EANs for item ${itemId}:`,
+    seriesBarcodesLog.error(
+      `Failed to attach sibling EANs for item ${itemId}:`,
       error,
     );
   }
@@ -256,8 +264,8 @@ export async function executeMetadataRefreshJob(
   const stopWatch = watchJobCancellation(job.id, adopted);
   const jobTimeout = setTimeout(() => {
     if (!adopted.signal.aborted) {
-      console.warn(
-        `[MetadataRefresh] Job timeout after ${METADATA_JOB_TIMEOUT_MS}ms for item ${payload.itemId}`,
+      metadataRefreshLog.warn(
+        `Job timeout after ${METADATA_JOB_TIMEOUT_MS}ms for item ${payload.itemId}`,
       );
       adopted.controller.abort();
     }
@@ -294,14 +302,14 @@ export async function executeMetadataRefreshJob(
       abandoned = new BackgroundWorkAbandonedError("cancelled");
     }
     if (!stored && !adopted.signal.aborted) {
-      console.warn(
-        `[MetadataRefresh] Empty store for item ${payload.itemId} lookup="${payload.lookupQuery}" (providers returned nothing durable)`,
+      metadataRefreshLog.warn(
+        `Empty store for item ${payload.itemId} lookup="${payload.lookupQuery}" (providers returned nothing durable)`,
       );
     }
   } catch (error) {
     if (!isAbortError(error)) {
-      console.error(
-        `[MetadataRefresh] Worker refresh failed for ${payload.itemId}:`,
+      metadataRefreshLog.error(
+        `Worker refresh failed for ${payload.itemId}:`,
         error,
       );
       throw error;
@@ -366,8 +374,8 @@ export async function executePriceRefreshJob(
       ),
       PRICE_JOB_TIMEOUT_MS,
       () => {
-        console.warn(
-          `[PriceRefresh] Job timeout after ${PRICE_JOB_TIMEOUT_MS}ms for item ${payload.id}`,
+        priceRefreshLog.warn(
+          `Job timeout after ${PRICE_JOB_TIMEOUT_MS}ms for item ${payload.id}`,
         );
         controller.abort();
       },
@@ -514,7 +522,7 @@ export async function executeBackgroundWorkJob(
       // l'extract qui suit a son binaire.
       const { ensurePackClient } = await import("@/lib/admin/catalogueClient");
       await ensurePackClient(mdl.catalog!.dataPack, {
-        onLog: (line) => console.log(line),
+        onLog: (line) => rawLog.info(line),
         signal,
       });
       throwIfJobAborted(signal);
@@ -541,8 +549,8 @@ export async function executeBackgroundWorkJob(
         propagatedItemCount: n,
       });
       if (n > 0) {
-        console.log(
-          `[catalogProviderSync] ${providerId}: propagated soft refresh to ${n} shelf item(s)`,
+        catalogProviderSyncLog.info(
+          `${providerId}: propagated soft refresh to ${n} shelf item(s)`,
         );
       }
       // Items manuels que la Sync permet désormais de relier (P0 §5).
@@ -554,8 +562,8 @@ export async function executeBackgroundWorkJob(
         catalogLinkProposalCount: linkResult.proposed,
       });
       if (linkResult.linked > 0 || linkResult.proposed > 0) {
-        console.log(
-          `[catalogProviderSync] ${providerId}: linked ${linkResult.linked} manual item(s), ${linkResult.proposed} proposal(s)`,
+        catalogProviderSyncLog.info(
+          `${providerId}: linked ${linkResult.linked} manual item(s), ${linkResult.proposed} proposal(s)`,
         );
       }
     };
@@ -824,8 +832,8 @@ async function enqueueCatalogSyncResume(input: {
     resume: input.resume,
   });
   if (!plan) {
-    console.warn(
-      `[catalogProviderSync] ${input.providerId}: reprise abandonnée après ` +
+    catalogProviderSyncLog.warn(
+      `${input.providerId}: reprise abandonnée après ` +
         `${String(input.payload.resumeAttempt ?? 0)} tentative(s) — ${input.resume.reasons.join(" ; ")}`,
     );
     return;
@@ -840,8 +848,8 @@ async function enqueueCatalogSyncResume(input: {
     select: { id: true },
   });
   if (waiting) {
-    console.log(
-      `[catalogProviderSync] ${input.providerId}: reprise inutile, une Sync attend déjà (${waiting.id})`,
+    catalogProviderSyncLog.info(
+      `${input.providerId}: reprise inutile, une Sync attend déjà (${waiting.id})`,
     );
     return;
   }
@@ -851,8 +859,8 @@ async function enqueueCatalogSyncResume(input: {
     userId: input.userId,
     runAfter: plan.runAfter,
   });
-  console.log(
-    `[catalogProviderSync] ${input.providerId}: reprise programmée à ` +
+  catalogProviderSyncLog.info(
+    `${input.providerId}: reprise programmée à ` +
       `${plan.runAfter.toISOString()} (tentative ${String(plan.payload.resumeAttempt)}) — ${input.resume.reasons.join(" ; ")}`,
   );
 }

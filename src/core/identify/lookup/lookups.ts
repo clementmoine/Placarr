@@ -27,6 +27,9 @@ import { scrapeCatalogRetailerLookupEntries } from "@/core/catalog/catalog";
 import type { BarcodeLookupType } from "@/types/providerModule";
 import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const recordStepLog = createLog("record step");
 
 type BarcodeLookupTaskBuilders = Record<
   BarcodeLookupType,
@@ -296,7 +299,7 @@ export async function runBarcodeLookups(params: {
       : undefined,
   );
   if (readEnv("RECORD") && type === "games") {
-    console.log("[record step] lookups:tasks-settled");
+    recordStepLog.info("lookups:tasks-settled");
   }
   return finishBarcodeLookups(
     type,

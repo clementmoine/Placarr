@@ -2,6 +2,9 @@ import axios from "axios";
 
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { fullJitter, retryWithBackoff } from "@/lib/http/retryBackoff";
+import { createLog } from "@/lib/log";
+
+const retryLog = createLog("HTTP retry");
 
 /**
  * Plafond d'attente entre deux tentatives. Au-delà, un provider en difficulté
@@ -95,7 +98,7 @@ function warnRetry(retriesLeft: number, err: unknown): void {
       : "";
   retryWarnState.suppressed = 0;
   retryWarnState.lastAt = now;
-  console.warn(`Retrying... (${retriesLeft} left): ${detail}${extra}`);
+  retryLog.warn(`Retrying... (${retriesLeft} left): ${detail}${extra}`);
 }
 
 /**

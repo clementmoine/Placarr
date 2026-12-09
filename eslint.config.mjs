@@ -98,6 +98,16 @@ const eslintConfig = [
     },
   },
   {
+    // Journal : `@/lib/log` (niveau LOG_LEVEL, contexte `[Scope]`). Il écrit
+    // par console, donc le journal des Extract dans l'admin reçoit toujours
+    // les lignes. Verrouillé dossier par dossier, au fil de la migration.
+    files: ["src/core/**/*.{ts,tsx}", "src/lib/http/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-console": "error",
+    },
+  },
+  {
     // Variables d'environnement : une seule porte, `@/lib/env` (lecture
     // paresseuse, alias, interrupteurs et nombres). Les noms y passent en
     // littéral pour que `lib/guards/envExampleGuard.test.ts` les retrouve.

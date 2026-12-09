@@ -18,6 +18,9 @@ import {
 import { ENRICHMENT_REVISION } from "@/core/enrich/enrichmentRevision";
 import { prisma } from "@/lib/db/prisma";
 import { readEnvFlag, readEnvNumber } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const enrichmentRevisionLog = createLog("EnrichmentRevision");
 
 const DEFAULT_BATCH = 5;
 const DEFAULT_INTERVAL_MS = 5 * 60 * 1000;
@@ -77,8 +80,8 @@ export async function enqueueStaleEnrichmentRefreshes(
       });
       started++;
     } catch (error) {
-      console.error(
-        `[EnrichmentRevision] Rafraîchissement non planifié pour ${item.id}`,
+      enrichmentRevisionLog.error(
+        `Rafraîchissement non planifié pour ${item.id}`,
         error,
       );
     }
@@ -102,7 +105,7 @@ export function startEnrichmentRevisionSweepLoop(): void {
   loopStarted = true;
   const tick = () => {
     void enqueueStaleEnrichmentRefreshes().catch((error) => {
-      console.error("[EnrichmentRevision] Balayage échoué", error);
+      enrichmentRevisionLog.error("Balayage échoué", error);
     });
   };
   tick();

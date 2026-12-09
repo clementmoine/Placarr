@@ -34,6 +34,9 @@ import type { MetadataResult } from "@/types/metadataProvider";
 import { gs1CheckDigitValid } from "@/providers/shared/sealedProducts/barcodes";
 
 import { BARCODE_CANDIDATE_FACT_KIND } from "./barcodeCandidates";
+import { createLog } from "@/lib/log";
+
+const barcodeFillLog = createLog("BarcodeFill");
 
 const MAX_CANDIDATES = 4;
 const MIN_AGREEING_SOURCES = 2;
@@ -171,7 +174,7 @@ export async function decideItemBarcode(
       if (barcodeAttestedForRegion(resolved)) attested.push(code);
     } catch (error) {
       if (isAbortError(error)) throw error;
-      console.warn(`[BarcodeFill] ${code} non résolu`, error);
+      barcodeFillLog.warn(`${code} non résolu`, error);
     }
   }
   const unique = distinctBarcodes(attested);
@@ -242,9 +245,7 @@ export async function fillItemBarcodeFromCandidates(
     resolve,
   );
   if (!decision.barcode) {
-    console.info(
-      `[BarcodeFill] ${item.name} : pas de code posé (${decision.reason})`,
-    );
+    barcodeFillLog.info(`${item.name} : pas de code posé (${decision.reason})`);
     return null;
   }
   // A stale generation must not fill a barcode on a superseding refresh.
@@ -258,6 +259,6 @@ export async function fillItemBarcodeFromCandidates(
     data: { barcode: decision.barcode },
   });
   if (updated.count === 0) return null;
-  console.info(`[BarcodeFill] ${item.name} → ${decision.barcode}`);
+  barcodeFillLog.info(`${item.name} → ${decision.barcode}`);
   return decision.barcode;
 }

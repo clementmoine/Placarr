@@ -15,6 +15,10 @@ import { isAbortError } from "@/lib/http/abort";
 import { normalizeApostrophes } from "@/lib/text/fold";
 
 import type { PrintCandidate, PrintSetOption } from "@/types/providerModule";
+import { createLog } from "@/lib/log";
+
+const lookupPrintCandidateLog = createLog("lookupPrintCandidate");
+const searchPrintCandidatesLog = createLog("searchPrintCandidates");
 
 const DEFAULT_LIMIT = 24;
 
@@ -178,8 +182,8 @@ export async function lookupPrintCandidate(
       // Client navigated away / HMR killed the batch — not a provider fault.
       if (isAbortError(error) || options.signal?.aborted) throw error;
       // One provider failing must not hide a print another one could resolve.
-      console.warn(
-        `[lookupPrintCandidate] ${provider.info.id} failed for "${key}":`,
+      lookupPrintCandidateLog.warn(
+        `${provider.info.id} failed for "${key}":`,
         error,
       );
     }
@@ -256,8 +260,8 @@ export async function searchPrintCandidates(
   for (const [position, result] of settled.entries()) {
     if (result.status === "rejected") {
       // One provider failing must not empty the list the user is looking at.
-      console.warn(
-        `[searchPrintCandidates] ${modules[position]?.info.id} failed for "${trimmed}":`,
+      searchPrintCandidatesLog.warn(
+        `${modules[position]?.info.id} failed for "${trimmed}":`,
         result.reason,
       );
       continue;

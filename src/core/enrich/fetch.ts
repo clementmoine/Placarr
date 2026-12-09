@@ -241,8 +241,8 @@ function createProgressiveMergePersister(input: {
         lastImageUrl = imageUrl;
         recordContributionsFromMergedMetadata(merged, input.type);
       } catch (error) {
-        console.warn(
-          "[MetadataFetch] Progressive mid-batch store failed; continuing",
+        metadataFetchLog.warn(
+          "Progressive mid-batch store failed; continuing",
           error,
         );
       }
@@ -1680,6 +1680,9 @@ import {
   mergeMetadata,
   preferRequestedDisplayTitle,
 } from "@/core/enrich/merge";
+import { createLog } from "@/lib/log";
+
+const metadataFetchLog = createLog("MetadataFetch");
 
 export {
   METADATA_RESOLVE_CONCURRENCY,

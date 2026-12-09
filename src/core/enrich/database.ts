@@ -6,6 +6,10 @@ import {
   getProviderModule,
   nameDatabaseProviderForType,
 } from "@/core/catalog/catalog";
+import { createLog } from "@/lib/log";
+
+const confrontWithDatabaseLog = createLog("ConfrontWithDatabase");
+const getDatabaseSuggestionsLog = createLog("getDatabaseSuggestions");
 
 export async function confrontWithDatabase(
   name: string,
@@ -23,10 +27,7 @@ export async function confrontWithDatabase(
     const result = await adapter?.resolve({ name: cleanedName });
     return result?.title ?? null;
   } catch (error) {
-    console.warn(
-      `[ConfrontWithDatabase] Error for "${name}" (${type}):`,
-      error,
-    );
+    confrontWithDatabaseLog.warn(`Error for "${name}" (${type}):`, error);
     return null;
   }
 }
@@ -54,10 +55,7 @@ export async function getDatabaseSuggestions(
     });
     return list.map((item) => decodeHtmlEntities(item));
   } catch (error) {
-    console.warn(
-      `[getDatabaseSuggestions] Error for "${name}" (${type}):`,
-      error,
-    );
+    getDatabaseSuggestionsLog.warn(`Error for "${name}" (${type}):`, error);
   }
   return [];
 }

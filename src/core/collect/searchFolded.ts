@@ -12,6 +12,9 @@ import { buildItemSearchConditions } from "@/core/collect/search";
 import type { Prisma as PrismaBrowser } from "@/generated/prisma/browser";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { createLog } from "@/lib/log";
+
+const searchFoldedLog = createLog("searchFolded");
 
 const MIN_AND_TOKEN_LENGTH = 2;
 
@@ -69,8 +72,8 @@ export async function itemIdsMatchingFoldedText(
     `;
     return rows.map((row) => row.id);
   } catch (error) {
-    console.warn(
-      "[searchFolded] placarr_fold unavailable — accent-insensitive SQL skipped",
+    searchFoldedLog.warn(
+      "placarr_fold unavailable — accent-insensitive SQL skipped",
       error instanceof Error ? error.message : error,
     );
     return [];

@@ -7,6 +7,9 @@ import {
   putProviderEvidence,
   PROVIDER_EVIDENCE_DETAIL_KIND,
 } from "@/core/enrich/providerEvidenceStore";
+import { createLog } from "@/lib/log";
+
+const providerEvidenceLog = createLog("ProviderEvidence");
 
 export type RetailPriceDetailYield = {
   priceCents: number;
@@ -42,8 +45,8 @@ export async function readRetailPriceEvidence(
       sourceUrl: row.yieldJson.sourceUrl || url,
     };
   } catch (error) {
-    console.warn(
-      `[ProviderEvidence] Failed to read retail price for ${providerId}:`,
+    providerEvidenceLog.warn(
+      `Failed to read retail price for ${providerId}:`,
       error,
     );
     return null;
@@ -66,8 +69,8 @@ export async function promoteRetailPriceEvidence(
       yieldJson: yieldValue,
     });
   } catch (error) {
-    console.warn(
-      `[ProviderEvidence] Failed to promote retail price for ${providerId}:`,
+    providerEvidenceLog.warn(
+      `Failed to promote retail price for ${providerId}:`,
       error,
     );
   }

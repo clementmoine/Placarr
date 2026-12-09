@@ -15,6 +15,9 @@ import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { getJobAbortSignal, runWithJobAbortSignal } from "@/lib/http/jobAbort";
 import { runWithRequestPacing } from "@/lib/http/hostLimiter";
 import { readEnvNumberOrNull } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const metadataProviderQueueLog = createLog("MetadataProviderQueue");
 
 class ProviderQueue {
   private readonly queue: AsyncQueue;
@@ -243,8 +246,8 @@ export async function resolveProviderWithTimeout(
     if (isAbortError(error)) {
       timedOut = timeoutController.signal.aborted;
       if (timedOut) {
-        console.warn(
-          `[MetadataProviderQueue] Provider "${adapter.id}" timed out after ${timeoutMs}ms (soft guard — continuing batch)`,
+        metadataProviderQueueLog.warn(
+          `Provider "${adapter.id}" timed out after ${timeoutMs}ms (soft guard — continuing batch)`,
         );
       }
       // Une requête annulée par la source ne doit pas annuler les autres résultats.
@@ -325,10 +328,7 @@ export async function resolveMetadataProvidersInOrder(
         return { providerId, value };
       } catch (error) {
         if (isAbortError(error)) throw error;
-        console.warn(
-          `[MetadataProviderQueue] Provider "${providerId}" failed`,
-          error,
-        );
+        metadataProviderQueueLog.warn(`Provider "${providerId}" failed`, error);
         byProvider.set(providerId, null);
         if (options?.onProviderResult) {
           const callback = options.onProviderResult;

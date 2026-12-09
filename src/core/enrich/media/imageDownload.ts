@@ -21,6 +21,9 @@ import {
 import { ASSETS_URL_PREFIX } from "@/lib/packAssetUrls";
 import { FETCHED_IMAGE_MAX_SIDE, toUploadWebp } from "@/lib/media/losslessWebp";
 import { uploadsDir } from "@/lib/runtimeData";
+import { createLog } from "@/lib/log";
+
+const imageLocalizerLog = createLog("ImageLocalizer");
 
 function providerMatchesImageUrl(
   provider: { coverUrlHost?: string | null },
@@ -220,8 +223,8 @@ export async function downloadRemoteImage(
 
     let imageBuffer = fetched.buffer;
     if (await isUnavailableCoverPlaceholderBuffer(imageBuffer)) {
-      console.info(
-        `[ImageLocalizer] Rejected unavailable-art placeholder from ${fetched.sourceUrl}`,
+      imageLocalizerLog.info(
+        `Rejected unavailable-art placeholder from ${fetched.sourceUrl}`,
       );
       // Never keep the remote URL: marketplace "Visuel non disponible" tiles
       // would otherwise pollute Affiche via remoteImageFallback providers.
@@ -241,21 +244,19 @@ export async function downloadRemoteImage(
         // An image sharp cannot re-encode is not worth losing: the fallback is
         // to keep pointing at the remote URL rather than store something the
         // app will fail to decode later.
-        console.warn(
-          `[ImageLocalizer] Could not encode ${fetched.sourceUrl} as WebP:`,
+        imageLocalizerLog.warn(
+          `Could not encode ${fetched.sourceUrl} as WebP:`,
           err instanceof Error ? err.message : String(err),
         );
         return persistRemoteFallback();
       }
     }
     fs.writeFileSync(targetPath, imageBuffer);
-    console.log(
-      `[ImageLocalizer] Downloaded ${fetched.sourceUrl} -> ${targetPath}`,
-    );
+    imageLocalizerLog.info(`Downloaded ${fetched.sourceUrl} -> ${targetPath}`);
     return `/uploads/${filename}`;
   } catch (err) {
-    console.error(
-      `[ImageLocalizer] Failed to download image from ${url}:`,
+    imageLocalizerLog.error(
+      `Failed to download image from ${url}:`,
       err instanceof Error ? err.message : String(err),
     );
     return persistRemoteFallback();

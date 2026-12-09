@@ -8,6 +8,9 @@
  */
 import { providerIdForSourceToken } from "@/core/catalog/catalog";
 import { prisma } from "@/lib/db/prisma";
+import { createLog } from "@/lib/log";
+
+const providerAffinityLog = createLog("providerAffinity");
 
 export const PROVIDER_AFFINITY_CAPABILITIES = [
   "price",
@@ -83,7 +86,7 @@ export async function recordAffinitySuccess(
       },
     });
   } catch (error) {
-    console.warn("[providerAffinity] record failed", error);
+    providerAffinityLog.warn("record failed", error);
   }
 }
 
@@ -167,7 +170,7 @@ export async function listAffinities(input: {
         ? String((error as { code?: unknown }).code)
         : "";
     if (code !== "P2021") {
-      console.warn("[providerAffinity] list failed", error);
+      providerAffinityLog.warn("list failed", error);
     }
     return [];
   }

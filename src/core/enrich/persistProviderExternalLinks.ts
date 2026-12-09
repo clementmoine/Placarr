@@ -23,6 +23,9 @@ import {
 } from "@/core/catalog/catalog";
 import type { FieldEvidenceInput } from "@/core/enrich/evidence";
 import type { MetadataFact } from "@/types/metadataProvider";
+import { createLog } from "@/lib/log";
+
+const metadataLog = createLog("Metadata");
 
 function externalLinkSnapshot(facts: MetadataFact[]): string {
   return JSON.stringify(
@@ -323,8 +326,8 @@ export async function repairProviderExternalLinksForItem(
       shelfType: item.shelf?.type,
     });
   } catch (error) {
-    console.warn(
-      `[Metadata] Field-evidence fact projection failed for item ${itemId}:`,
+    metadataLog.warn(
+      `Field-evidence fact projection failed for item ${itemId}:`,
       error,
     );
   }

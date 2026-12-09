@@ -39,6 +39,9 @@ import {
 } from "@/core/commerce/pricing/pricePipeline";
 import { runWithConcurrency } from "@/lib/async";
 import { imputePriceCents } from "@/core/collect/buyPlan";
+import { createLog } from "@/lib/log";
+
+const pricesLog = createLog("Prices");
 
 export type {
   PriceObservation,
@@ -866,8 +869,8 @@ export async function refreshBarcodePrices(
     include: { rawNames: true },
   });
 
-  console.debug(
-    `[Prices] Fetching fresh prices for barcode ${cleanedBarcode} (shelf type: ${shelfType})`,
+  pricesLog.debug(
+    `Fetching fresh prices for barcode ${cleanedBarcode} (shelf type: ${shelfType})`,
   );
 
   const rawNamesList = cached?.rawNames?.map((rn) => rn.value) || [];
@@ -932,8 +935,8 @@ export async function refreshItemPrices(
     printKey,
   } = input;
 
-  console.debug(
-    `[Prices] Fetching title-based prices for item ${itemId} (shelf type: ${shelfType})`,
+  pricesLog.debug(
+    `Fetching title-based prices for item ${itemId} (shelf type: ${shelfType})`,
   );
 
   const match = buildMatchContext({

@@ -35,6 +35,10 @@ import { cloneMetadataForImageLocalization } from "@/core/enrich/media/attachmen
 import { prepareMetadataGalleryForStore } from "@/core/enrich/media/prepareMetadataGallery";
 import { resolveMetadataCoverAndHero } from "@/core/enrich/media/resolveMetadataCoverHero";
 import { syncItemFieldsAfterMetadataStore } from "@/core/enrich/media/syncItemAfterMetadataStore";
+import { createLog } from "@/lib/log";
+
+const metadataLog = createLog("Metadata");
+const metadataStorageLog = createLog("MetadataStorage");
 
 export {
   canUseBarcodeCacheCover,
@@ -127,8 +131,8 @@ function scheduleDeferredMetadataImageLocalization(
         expectLastFetched: fetchedAt,
       });
     } catch (error) {
-      console.error(
-        `[MetadataStorage] Deferred image localization failed for item ${itemId}:`,
+      metadataStorageLog.error(
+        `Deferred image localization failed for item ${itemId}:`,
         error,
       );
     }
@@ -395,8 +399,8 @@ export async function storeMetadata(
       shelfType: type,
     });
   } catch (error) {
-    console.warn(
-      `[Metadata] Price-offer external-link sync failed for item ${itemId}:`,
+    metadataLog.warn(
+      `Price-offer external-link sync failed for item ${itemId}:`,
       error,
     );
   }
@@ -409,8 +413,8 @@ export async function storeMetadata(
       shelfType: type,
     });
   } catch (error) {
-    console.warn(
-      `[Metadata] Field-evidence fact projection failed for item ${itemId}:`,
+    metadataLog.warn(
+      `Field-evidence fact projection failed for item ${itemId}:`,
       error,
     );
   }
@@ -435,8 +439,8 @@ export async function storeMetadata(
         metadata.facts ?? parseMetadataFactsJson(storedMetadata.facts),
       ),
     }).catch((error) => {
-      console.warn(
-        `[Metadata] Evidence-only price reconfront failed for item ${itemId}:`,
+      metadataLog.warn(
+        `Evidence-only price reconfront failed for item ${itemId}:`,
         error,
       );
     });

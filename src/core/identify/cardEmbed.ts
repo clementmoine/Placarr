@@ -14,6 +14,9 @@ import {
 } from "@/core/identify/embedMath";
 import { runServerOrtExclusive } from "@/lib/server/ortExclusive";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const cardEmbedLog = createLog("cardEmbed");
 
 export {
   CARD_EMBED_DIM,
@@ -56,7 +59,7 @@ export async function prefetchCardEmbed(): Promise<void> {
   try {
     await loadExtractor();
   } catch (err) {
-    console.warn("[cardEmbed] prefetch failed", err);
+    cardEmbedLog.warn("prefetch failed", err);
   }
 }
 

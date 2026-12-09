@@ -7,6 +7,9 @@ import type {
 
 import { resolveSettledLookups } from "./payload";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const recordLookupLog = createLog("record lookup");
 
 const RECORD_SLIM_BARCODE_TYPES: BarcodeLookupType[] = [
   "games",
@@ -99,11 +102,11 @@ export async function resolveBarcodeLookupTasks(
       try {
         const value = await task;
 
-        console.log(`[record lookup] ${key} ${Date.now() - started}ms ok`);
+        recordLookupLog.info(`${key} ${Date.now() - started}ms ok`);
         return value;
       } catch (error) {
-        console.log(
-          `[record lookup] ${key} ${Date.now() - started}ms error`,
+        recordLookupLog.info(
+          `${key} ${Date.now() - started}ms error`,
           error instanceof Error ? error.message : error,
         );
         throw error;
@@ -111,8 +114,8 @@ export async function resolveBarcodeLookupTasks(
     }),
   );
 
-  console.log(
-    `[record lookup] batch ${Date.now() - batchStarted}ms (${entries.map(([key]) => key).join(", ")})`,
+  recordLookupLog.info(
+    `batch ${Date.now() - batchStarted}ms (${entries.map(([key]) => key).join(", ")})`,
   );
 
   return entries.reduce<Record<string, unknown>>((acc, [key], index) => {

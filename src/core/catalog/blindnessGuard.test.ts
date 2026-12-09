@@ -133,7 +133,7 @@ const ALLOWED_PROVIDER_KEYS: ProviderLiteralInventory = {
 const ALLOWED_PROVIDER_REGEX_ALTERNATIVES: ProviderLiteralInventory = {
   // Faux positif : « steam » y est un mot de plateforme PC (`pc|windows|steam`)
   // pour choisir le visuel de boîte, pas une référence au provider Steam.
-  "src/app/shelves/[shelfId]/[itemId]/page.tsx": { steam: 1 },
+  "src/app/shelves/[shelfId]/[itemId]/_parts/itemDetailFacts.tsx": { steam: 1 },
 };
 
 const SHARED_PROVIDER_DIR = path.join("src", "providers", "shared");

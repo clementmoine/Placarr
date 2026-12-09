@@ -194,6 +194,15 @@ source, sous les tests existants.
 | `src/app/admin/page.tsx`                      |  2 555 |
 | `src/components/UnifiedScanCapture.tsx`       |  2 422 |
 
+Fait le 9 décembre, première passe sur la fiche objet (4 157 → 3 156
+lignes) : la logique pure de présentation des faits va dans
+`[itemId]/_parts/itemDetailFacts.tsx` (850 lignes), les rangées « même
+série / inclus dans » dans `_parts/ItemDiscoverySection.tsx`. Déplacement sans
+changement de code, par l'API TypeScript (dépendances vérifiées avant
+écriture), vérifié dans le navigateur (Beetlejuice, Arcane, Super Picsou Géant
+2 et sa série). Reste le composant de page lui-même, dont il faut sortir
+l'état et les requêtes dans des hooks.
+
 Un onglet ou une section = un composant. L'état et les appels vont dans des
 hooks (`useItemDetail`, `useItemForm`…), et les requêtes passent toutes par
 TanStack Query. On vise moins de 800 lignes par fichier, la règle « fusionner

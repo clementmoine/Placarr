@@ -1,7 +1,7 @@
 # Moteur de présentation des objets : un seul objet, tous les types, tous les écrans
 
 - **Date** : 2026-12-09
-- **Statut** : plan accepté (ADR-048), en cours — étapes 0 à 3 faites, étape 4
+- **Statut** : plan accepté (ADR-048), en cours — étapes 0 à 4 faites, étape 5
   à suivre
 - **Décision d'architecture** : ADR-048 (complète ADR-033 ; respecte ADR-005 et
   ADR-035)
@@ -363,3 +363,36 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
 - **Reste** : la carte (`FlippableCard`) et le disque gardent leurs propres
   gestes (retournement, inclinaison) ; les réunir sous `usePhysicalRotation`
   va avec le moteur de finitions (étape 5), qui touche aux mêmes composants.
+
+## 11. Étape 4 faite (9 décembre) : ordonnanceur de rendu
+
+- **`core/render/renderScheduler.ts`** (pur, testé) : `chooseRender` donne
+  aplati, CSS ou WebGL selon le plafond du mode (miniature : CSS, aplati au
+  tactile ; repos et zoom : WebGL), le meilleur rendu du support, la capacité
+  de l'appareil, la place dans le pool et la visibilité ; `needsWebglSlot`
+  dit si l'objet doit demander une place. Faute de place ou hors de l'écran,
+  l'objet descend au rendu léger CSS.
+- **Pool commun** : `useWebglSlot` (`lib/client/hooks`), sorti de
+  `FoilCardImage`, gère place et visibilité pour tout support. La carte foil
+  et la cartouche WebGL y passent : le plafond du pool (10) borne désormais
+  tous les contextes de la page.
+- **Contextes vraiment rendus** : la cartouche perd son contexte
+  (`WEBGL_lose_context`) quand elle quitte le WebGL ou se démonte (avant, il
+  restait vivant jusqu'au ramasse-miettes), et la sonde des capacités rend
+  le sien aussitôt la sonde faite.
+- **E8 appliqué** : le foil des miniatures est décidé par l'ordonnanceur
+  (CSS, aplati au tactile) dans `PhysicalObject`, plus dans `ItemCard`.
+- **Mesure** (navigateur intégré, contextes vivants) :
+
+  | Page                          | Avant (étape 0)         | Après |
+  | ----------------------------- | ----------------------- | ----- |
+  | Grille Lorcana (944 tuiles)   | 0 + 1 sonde             | 0     |
+  | Fiche cartouche               | 1 (hors pool) + 1 sonde | 1     |
+  | Fiche cartouche + plein écran | 2 (hors pool)           | 2     |
+  | Plein écran refermé           | 2 (le contexte reste)   | 1     |
+  | Fiche carte foil (survol)     | 1 + 1 sonde             | 1     |
+
+- **Reste** : le boîtier, le livre et le disque n'ont que des rendus CSS
+  (pas de WebGL à ordonnancer) ; un rendu WebGL pour eux passera par le même
+  pool. Préférence de l'utilisateur (forcer le léger) : à brancher sur
+  `chooseRender` quand le réglage existera.

@@ -1,6 +1,7 @@
 "use client";
 
 import nextDynamic from "next/dynamic";
+import { useState } from "react";
 import type {
   ComponentProps,
   CSSProperties,
@@ -25,6 +26,7 @@ import {
 } from "@/core/render/objectPresentation/describeObject";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { describedTurnLimits } from "@/core/render/physicalMotion";
+import { chooseRender } from "@/core/render/renderScheduler";
 
 const FoilCardImage = nextDynamic(
   () => import("@/components/FoilCardImage").then((m) => m.FoilCardImage),
@@ -94,6 +96,7 @@ function Miniature({
   placeholder,
 }: PhysicalObjectProps) {
   const tile = tileView(description);
+  const touch = useCoarsePointer();
   if (tile.support === "cartridge")
     return (
       <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit] bg-zinc-200 p-[12%] dark:bg-zinc-950">
@@ -122,8 +125,19 @@ function Miniature({
         </div>
       </div>
     );
-  if (tile.support === "flat" && flat)
-    return <CardFace {...flat} imageUrl={tile.front} alt={alt} />;
+  if (tile.support === "flat" && flat) {
+    // Ordonnanceur (E8) : finitions d'une miniature en CSS, à plat au tactile.
+    const finish = chooseRender({ mode: "miniature", best: "css", touch });
+    return (
+      <CardFace
+        {...flat}
+        imageUrl={tile.front}
+        alt={alt}
+        foilEnabled={finish !== "flat"}
+        foil={{ ...flat.foil, backend: "css" }}
+      />
+    );
+  }
   return <>{placeholder ?? null}</>;
 }
 
@@ -212,6 +226,16 @@ function Rest({
       </IdleCardLean>
     );
   return <>{placeholder ?? null}</>;
+}
+
+/** Écran tactile (pointeur grossier), lu une fois au montage. */
+function useCoarsePointer(): boolean {
+  const [coarse] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: coarse)").matches === true,
+  );
+  return coarse;
 }
 
 /** Arrête le clic dans l'objet : le fond du plein écran, lui, le ferme. */

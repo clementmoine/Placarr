@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -19,8 +18,8 @@ import {
   foilLookSuppressed,
   foilSurfacesReady,
 } from "@/components/foilFaceReady";
+import { useWebglSlot } from "@/lib/client/hooks/useWebglSlot";
 import {
-  acquireFoilSlot,
   applyHouseFoilFallback,
   cssFinishResolveKey,
   FOIL_MAX_TILT_DEG,
@@ -28,11 +27,8 @@ import {
   foilScrollModeForInteraction,
   getEffectPack,
   getFoilCapabilities,
-  hasFoilSlot,
   liveWebglTiltFromLight,
-  releaseFoilSlot,
   selectFoilBackend,
-  subscribeFoilPool,
   type FoilBackendPreference,
   type FoilCapabilities,
   type FoilMaterial,
@@ -446,15 +442,12 @@ export function FoilCardImage({
             : {}),
         };
 
-  const slotId = useId();
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<WebglHandle | null>(null);
   const tiltUniformRef = useRef<readonly [number, number]>([0, 0]);
   const leanDegreesRef = useRef<readonly [number, number]>([0, 0]);
 
-  const [observedInView, setObservedInView] = useState(false);
-  const [acquired, setAcquired] = useState(false);
   const foilIdentity = [
     preference,
     materialName,
@@ -501,46 +494,8 @@ export function FoilCardImage({
       hasPoolSlot: true,
     }) === "webgl";
 
-  useEffect(() => {
-    if (!eligible) return;
-    const frame = frameRef.current;
-    if (!frame) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setObservedInView(entry.isIntersecting),
-      // Small cushion so a 1px scroll does not thrash pool acquire/release
-      // (that read as a blink). Keep it modest — large margins starved HotFoil.
-      { rootMargin: "40px" },
-    );
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, [eligible]);
-  const inView = eligible && observedInView;
-
-  // A failed acquire must retry when someone else releases — otherwise the
-  // first N cards hog the pool forever and the rest stay on CSS even in view.
-  useEffect(() => {
-    if (!eligible || !inView) {
-      releaseFoilSlot(slotId);
-      return;
-    }
-    const tryAcquire = () => {
-      setAcquired(acquireFoilSlot(slotId));
-    };
-    tryAcquire();
-    const unsubscribe = subscribeFoilPool(() => {
-      // FIFO handoff may have granted the slot already — sync state.
-      if (hasFoilSlot(slotId)) {
-        setAcquired(true);
-        return;
-      }
-      tryAcquire();
-    });
-    return () => {
-      unsubscribe();
-      releaseFoilSlot(slotId);
-    };
-  }, [eligible, inView, slotId]);
-  const poolOk = eligible && inView && acquired && hasFoilSlot(slotId);
+  // Place dans le pool WebGL partagé par tous les objets (ordonnanceur, ADR-048).
+  const { inView, hasSlot: poolOk } = useWebglSlot(eligible, frameRef);
 
   const useWebgl =
     eligible &&

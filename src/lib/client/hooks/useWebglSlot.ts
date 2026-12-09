@@ -1,0 +1,67 @@
+"use client";
+
+import { useEffect, useId, useState, type RefObject } from "react";
+
+import {
+  acquireFoilSlot,
+  hasFoilSlot,
+  releaseFoilSlot,
+  subscribeFoilPool,
+} from "@/core/render/foil";
+
+/**
+ * Place d'un objet dans le pool de contextes WebGL (ADR-048, couche 4),
+ * partagé par tous les supports — carte foil, cartouche… — pour que le nombre
+ * de contextes reste borné sur toute la page. L'objet ne la demande que s'il
+ * en a l'usage (`wanted`) et qu'il est près de l'écran ; il la rend dès qu'il
+ * en sort. Un échec réessaie quand une place se libère : sinon les premiers
+ * venus garderaient le pool et les suivants resteraient en CSS.
+ */
+export function useWebglSlot(
+  wanted: boolean,
+  frameRef: RefObject<Element | null>,
+  /** Marge autour de l'écran : un défilement d'un pixel ne libère rien. */
+  rootMargin = "40px",
+): { inView: boolean; hasSlot: boolean } {
+  const slotId = useId();
+  const [observedInView, setObservedInView] = useState(false);
+  const [acquired, setAcquired] = useState(false);
+
+  useEffect(() => {
+    if (!wanted) return;
+    const frame = frameRef.current;
+    if (!frame) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setObservedInView(entry.isIntersecting),
+      { rootMargin },
+    );
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [wanted, frameRef, rootMargin]);
+  const inView = wanted && observedInView;
+
+  useEffect(() => {
+    if (!inView) {
+      releaseFoilSlot(slotId);
+      return;
+    }
+    const tryAcquire = () => {
+      setAcquired(acquireFoilSlot(slotId));
+    };
+    tryAcquire();
+    const unsubscribe = subscribeFoilPool(() => {
+      // Le passage de relais FIFO a pu déjà donner la place : on se resynchronise.
+      if (hasFoilSlot(slotId)) {
+        setAcquired(true);
+        return;
+      }
+      tryAcquire();
+    });
+    return () => {
+      unsubscribe();
+      releaseFoilSlot(slotId);
+    };
+  }, [inView, slotId]);
+
+  return { inView, hasSlot: inView && acquired && hasFoilSlot(slotId) };
+}

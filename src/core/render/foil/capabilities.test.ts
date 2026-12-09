@@ -31,6 +31,20 @@ describe("foil capabilities probe", () => {
     });
   });
 
+  it("rend son contexte après la sonde : il ne compte pas dans le budget WebGL", () => {
+    const loseContext = vi.fn();
+    vi.stubGlobal("document", {
+      createElement: () => ({
+        getContext: () => ({
+          getExtension: (name: string) =>
+            name === "WEBGL_lose_context" ? { loseContext } : null,
+        }),
+      }),
+    });
+    expect(probeFoilCapabilities().supportsWebgl2).toBe(true);
+    expect(loseContext).toHaveBeenCalledOnce();
+  });
+
   it("reports no WebGL when webgl2 context creation fails", () => {
     vi.stubGlobal("document", {
       createElement: () => ({

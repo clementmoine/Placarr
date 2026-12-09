@@ -6,6 +6,8 @@ import { SideTab } from "./FlippableCard";
 
 import { BOX_PITCH_LIMIT, usePhysicalRotation } from "./CaseBox3D";
 import { subscribeFoilFrame } from "@/core/render/foil";
+import { chooseRender, needsWebglSlot } from "@/core/render/renderScheduler";
+import { useWebglSlot } from "@/lib/client/hooks/useWebglSlot";
 import {
   IDLE_RESUME_MS,
   idleSway,
@@ -74,6 +76,20 @@ export function Cartridge3D({
   }, [frontFit]);
   const viewer = !onOpen;
   const rotation = usePhysicalRotation(viewer, onOpen);
+  /** Ordonnanceur : modèle WebGL avec une place du pool, à l'écran ; sinon CSS. */
+  const renderRequest = {
+    mode: viewer ? ("zoom" as const) : ("repos" as const),
+    best: "webgl" as const,
+  };
+  const { inView, hasSlot } = useWebglSlot(
+    needsWebglSlot(renderRequest),
+    frame,
+  );
+  const webglRender =
+    chooseRender({
+      ...renderRequest,
+      webgl: { supported: true, slot: hasSlot, visible: inView },
+    }) === "webgl";
   const { dragPointerId, lastInteractAt } = rotation;
   const [webgl, setWebgl] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -166,7 +182,9 @@ export function Cartridge3D({
       setWebgl(false);
     };
     surface.addEventListener("webglcontextlost", onLoss);
-    if (modelSpec) {
+    if (!webglRender) {
+      // Rendu léger : les faces CSS ; aucune place prise dans le pool.
+    } else if (modelSpec) {
       void import("@/core/render/cartridgeModel")
         .then(({ createCartridgeModel }) =>
           createCartridgeModel(
@@ -201,9 +219,12 @@ export function Cartridge3D({
       unsubscribe();
       surface.removeEventListener("webglcontextlost", onLoss);
       renderer?.dispose();
+      // Rendre vraiment le contexte : le pool compte les contextes vivants.
+      if (webglRender) loseCanvasContext(surface);
       setWebgl(false);
     };
   }, [
+    webglRender,
     frontUrl,
     endIsLabel,
     shape.depth,
@@ -244,7 +265,8 @@ export function Cartridge3D({
       }
     >
       <canvas
-        key={platformKey}
+        // Une toile neuve à chaque passage en WebGL : l'ancienne a rendu son contexte.
+        key={`${platformKey}|${webglRender}`}
         ref={canvas}
         aria-hidden
         style={{
@@ -386,4 +408,10 @@ export function Cartridge3D({
       {cartridge}
     </div>
   );
+}
+
+/** Perd le contexte WebGL d'une toile (sans en créer un si elle n'en a pas). */
+function loseCanvasContext(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
 }

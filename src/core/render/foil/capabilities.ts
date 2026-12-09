@@ -62,13 +62,17 @@ function probeOnce(): FoilCapabilities {
     };
   }
 
-  return {
+  const capabilities = {
     supportsWebgl2: true,
     supportsAstc: gl.getExtension("WEBGL_compressed_texture_astc") !== null,
     supportsS3tc: gl.getExtension("WEBGL_compressed_texture_s3tc") !== null,
     supportsS3tcSrgb:
       gl.getExtension("WEBGL_compressed_texture_s3tc_srgb") !== null,
   };
+  // La sonde rend son contexte : seuls les rendus comptent dans le budget
+  // WebGL de la page (ordonnanceur, ADR-048).
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return capabilities;
 }
 
 export function probeFoilCapabilities(): FoilCapabilities {

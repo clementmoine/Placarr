@@ -231,13 +231,6 @@ function ItemCardInner(props: ItemCardProps) {
     variantView.secondVarnishMaskUrl,
   );
   const [imageFit, setImageFit] = useState<"cover" | "contain">("contain");
-  // Sur mobile, les effets foil (masques CSS, filtres) sont trop coûteux :
-  // on affiche l'illustration brute pour garder la liste fluide.
-  const [isMobile] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(pointer: coarse)").matches === true,
-  );
   const artFrameRef = useRef<HTMLDivElement | null>(null);
   const isEnriching = isItemMetadataBusy(props);
   /**
@@ -479,8 +472,6 @@ function ItemCardInner(props: ItemCardProps) {
                 sealedBag: printVariant?.sealedBag,
                 cardBackUrl: cardBackSkeletonUrl,
                 showBack: !(edgeColors && !foilMaskUrl),
-                // Mobile tiles stay on plain art: CSS foil on a long grid is heavy.
-                foilEnabled: !isMobile,
                 faceQuarterTurns: displayQuarterTurns,
                 orientedAspect: aspectRatio,
                 image: {

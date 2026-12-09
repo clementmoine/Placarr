@@ -203,7 +203,12 @@ changement de code, par l'API TypeScript (dépendances vérifiées avant
 2 et sa série). Reste le composant de page lui-même, dont il faut sortir
 l'état et les requêtes dans des hooks.
 
-Admin (2 555 → 1 759 lignes, 9 décembre) : types et aides du démontage dans
+Admin (2 555 → 288 lignes, 9 décembre). Onglet « Providers » :
+`_parts/ProvidersPanel.tsx`, ses requêtes, filtres et tri dans
+`_parts/useAdminProviders.ts` (appelé avant le retour anticipé de la page),
+types et `SortIndicator` dans `_parts/adminProviderTypes.tsx` ; vérifié dans
+le navigateur (124 lignes, recherche conservée après un changement d'onglet,
+tri dans les deux sens). Onglet « Teardown » : types et aides du démontage dans
 `admin/_parts/adminTypes.ts`, onglet « Teardown » dans
 `_parts/ProductTeardownPanel.tsx`, son état dans `_parts/useProductTeardown.ts`
 appelé par la page (les onglets démontent leur contenu : vérifié dans le
@@ -211,9 +216,6 @@ navigateur qu'une saisie survit à un aller-retour d'onglet).
 
 Reste, avec une décision à prendre :
 
-- **Onglet « Providers » de l'admin** (~1 020 lignes) : ses 45 variables sont
-  des requêtes et des dérivés dispersés dans la page, en partie partagés avec
-  l'en-tête ; il faut d'abord en sortir un hook `useAdminProviders`.
 - **`ItemModal`** (2 450 lignes de logique, formulaire de 1 080 lignes d'un
   tenant) : vérifier un découpage demande d'enregistrer des modifications,
   donc une base de test ou un objet de test convenu.

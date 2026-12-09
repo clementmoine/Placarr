@@ -26,6 +26,10 @@ import {
 } from "../disk";
 import type { NarutoLangAppearances } from "../identity";
 import { loadNarutoAppearancesFile, NARUTO_PACK_ID } from "../identity";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 // --- from auditFaceCollisions.ts ---
 
@@ -177,11 +181,11 @@ function main(): void {
     (card) => titles.get(card) ?? null,
   );
   const wrong = collisions.filter((c) => !c.reprint);
-  console.log(
+  rawLog.info(
     `${collisions.length} images partagées — ${collisions.length - wrong.length} réimpressions, ${wrong.length} à vérifier`,
   );
   for (const c of wrong) {
-    console.log(
+    rawLog.info(
       `  ${c.cards.join(" = ")}  |  ${c.titles.join(" / ")}  |  ${c.sources.join(",")}`,
     );
   }

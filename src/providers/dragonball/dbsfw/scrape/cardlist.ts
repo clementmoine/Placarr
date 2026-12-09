@@ -29,6 +29,10 @@ import {
 } from "../indexStore";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 const HEADERS = browserHeaders("html", "en");
 const SEARCH_TIMEOUT_MS = 45_000;
 const DEFAULT_DELAY_MS = 350;
@@ -126,7 +130,7 @@ export async function scrapeDbsFwCardlist(
     let series = parseDbsFwSeriesOptions(indexHtml);
     if (opts.limit && opts.limit > 0) series = series.slice(0, opts.limit);
     seriesCount += series.length;
-    console.log(
+    rawLog.info(
       `── DBS Fusion World [${locale} → ${urls.lang}] — ${series.length} série(s)`,
     );
 
@@ -138,7 +142,7 @@ export async function scrapeDbsFwCardlist(
       );
       const parsed = parseDbsFwCardlistHtml(html, option.label);
       for (const card of parsed) byKey.set(card.printKey, card);
-      console.log(
+      rawLog.info(
         `   ${index + 1}/${series.length} ${option.label} → ${parsed.length} cartes (total ${byKey.size})`,
       );
       if (index < series.length - 1 && delayMs > 0) await sleep(delayMs);
@@ -164,7 +168,7 @@ export async function scrapeDbsFwCardlist(
     path.join(path.dirname(dbPath), "scrape-summary.json"),
     `${JSON.stringify({ printCount, seriesCount, locales, at: new Date().toISOString() })}\n`,
   );
-  console.log(
+  rawLog.info(
     `── DBS Fusion World : ${printCount} tirages, ${titles.length} titres sur ${locales.length} locale(s) → ${dbPath}`,
   );
   return { printCount, seriesCount };

@@ -23,6 +23,10 @@ import {
 import { dataRoot } from "@/lib/runtimeData";
 import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const PACK_ROOT = path.join(dataRoot(), "pokemon", "foil");
 const CARDS_ROOT = path.join(dataRoot(), "pokemon", "cards");
@@ -195,35 +199,35 @@ function main() {
   };
   writeJsonFile(REPORT_PATH, report);
 
-  console.log(
+  rawLog.info(
     `Store: bundles=${report.bundleCount} variants=${variants} frags=${frags.size}/${POKEMON_FOIL_NAMES.length}`,
   );
-  console.log(
+  rawLog.info(
     `Foils mapped: unmapped=${unmappedCount}, emptyMask=${emptyMask}, missingMaskFiles=${missingMasks}, shared=${sharedCount}`,
   );
   if (missingFrags.length) {
-    console.log(`  Missing .frag: ${missingFrags.join(", ")}`);
+    rawLog.info(`  Missing .frag: ${missingFrags.join(", ")}`);
   }
   if (foilsWithoutDump.length) {
-    console.log(
+    rawLog.info(
       `  Foil leaves with zero cards.json rows: ${foilsWithoutDump.join(", ")}`,
     );
   }
   if (unmappedSamples.length) {
-    console.log("  Unmapped foil samples:");
+    rawLog.info("  Unmapped foil samples:");
     for (const row of unmappedSamples.slice(0, 8)) {
-      console.log(
+      rawLog.info(
         `    ${row.bundle} ${row.variant}: foil=${row.foil} shader=${row.shader}`,
       );
     }
   }
   if (missingMaskSamples.length) {
-    console.log("  Missing mask samples:");
+    rawLog.info("  Missing mask samples:");
     for (const row of missingMaskSamples.slice(0, 8)) {
-      console.log(`    ${row.bundle} → ${row.maskTex}`);
+      rawLog.info(`    ${row.bundle} → ${row.maskTex}`);
     }
   }
-  console.log(`Report: ${path.relative(process.cwd(), REPORT_PATH)}`);
+  rawLog.info(`Report: ${path.relative(process.cwd(), REPORT_PATH)}`);
 
   const hardFail =
     missingFrags.length > 0 ||

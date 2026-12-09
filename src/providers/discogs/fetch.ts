@@ -6,6 +6,9 @@ import {
 } from "@/core/locale/preference";
 import { createGameEditionMatcher } from "@/core/identify/listingTerms";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const discogsLog = createLog("Discogs");
 
 /**
  * Discogs — base musicale de référence (vinyles/CD), recherche par code-barres.
@@ -191,8 +194,8 @@ export async function fetchFromDiscogs(
   if (!auth) {
     if (!warnedMissingAuth) {
       warnedMissingAuth = true;
-      console.warn(
-        "[Discogs] Auth manquante (DISCOGS_TOKEN ou DISCOGS_CONSUMER_KEY/SECRET) — source désactivée.",
+      discogsLog.warn(
+        "Auth manquante (DISCOGS_TOKEN ou DISCOGS_CONSUMER_KEY/SECRET) — source désactivée.",
       );
     }
     return null;

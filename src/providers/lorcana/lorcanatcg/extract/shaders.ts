@@ -15,6 +15,10 @@ import {
 import { resolveAssetManager } from "@/lib/unity/loadUnityFs";
 import { primaryUnityBundlePath } from "@/providers/lorcana/lorcanatcg/extract/unityApk";
 import { LORCANA_UNITY_REVISION } from "@/providers/lorcana/lorcanatcg/extract/unityRevision";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /** Golden parity target for ``data/lorcana/foil/shaders/``. */
 export const LORCANA_SHADER_FRAG_COUNT = 58;
@@ -72,7 +76,7 @@ export async function extractLorcanaShaders(
 
   const { maps, files } = nodeShaderExtract(am);
   if (files.size < LORCANA_SHADER_FRAG_COUNT) {
-    console.warn(
+    rawLog.warn(
       `  ⚠ Lorcana shader extract: ${files.size}/${LORCANA_SHADER_FRAG_COUNT} frags (expected ${LORCANA_SHADER_FRAG_COUNT}) — possible new/removed finish or stale APK`,
     );
   }

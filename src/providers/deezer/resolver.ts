@@ -13,6 +13,9 @@ import type {
   MetadataResult,
 } from "@/types/metadataProvider";
 import type { ObservationEvidenceSignal } from "@/types/metadataObservation";
+import { createLog } from "@/lib/log";
+
+const deezerLog = createLog("Deezer");
 
 interface DeezerArtist {
   name?: string;
@@ -364,7 +367,7 @@ export function createDeezerResolver() {
           }
         }
       } catch (error) {
-        console.error(`[Deezer] Error looking up barcode "${barcode}":`, error);
+        deezerLog.error(`Error looking up barcode "${barcode}":`, error);
       }
       return null;
     }

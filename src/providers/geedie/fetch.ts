@@ -23,6 +23,9 @@ import {
   parseJsonLdBlocks,
   schemaTypes,
 } from "@/providers/shared/jsonLdHtml";
+import { createLog } from "@/lib/log";
+
+const geedieLog = createLog("Geedie");
 
 const GEEDIE_BASE_URL = "https://geedie.lt";
 const MAX_GEEDIE_GALLERY_FETCHES = 6;
@@ -448,7 +451,7 @@ export async function searchGeedieProducts(
 
   const fromEvidence = await readGeedieSearchEvidence(url);
   if (fromEvidence) {
-    console.info(`[Geedie] Search evidence hit for ${url}`);
+    geedieLog.info(`Search evidence hit for ${url}`);
     return fromEvidence;
   }
 

@@ -17,6 +17,10 @@ import { installDbhFromLedger } from "./install/fromLedgers";
 import { DBH_PACK_ID, dbhCuratedDir } from "./pack";
 import { scrapeDbhCardlists } from "./scrape/cardlist";
 import { ingestDbhSealedProducts } from "./sealed";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const DBH_STEPS = ["scrape", "seed", "faces", "products"] as const;
 export type DbhStep = (typeof DBH_STEPS)[number];
@@ -66,7 +70,7 @@ export async function runDbhPackPipeline(
   argv: readonly string[] = [],
 ): Promise<{ cards: number; products: number }> {
   const steps = selectDbhSteps(argv);
-  console.log(
+  rawLog.info(
     `── Dragon Ball Heroes — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -80,7 +84,7 @@ export async function runDbhPackPipeline(
           ? maxCategories
           : undefined,
     });
-    console.log(
+    rawLog.info(
       `── DBH scrape — ${scraped.categories} catégories, ${scraped.cards.length} cartes → ${scraped.outPath}`,
     );
   }
@@ -102,7 +106,7 @@ export async function runDbhPackPipeline(
             const installed = await installDbhFromLedger(index, {
               downloadFaces: steps.includes("faces"),
             });
-            console.log(
+            rawLog.info(
               `── DBH seed — ${installed.prints} prints, ${installed.titles} titles, ${installed.faces} faces`,
             );
             return { prints: installed.prints, titles: installed.titles };

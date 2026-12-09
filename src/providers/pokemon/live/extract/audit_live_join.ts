@@ -35,6 +35,10 @@ import { dataRoot } from "@/lib/runtimeData";
 import "@/effects/pokemon/cardFoilIndex";
 import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const REPORT_PATH = path.join(
   dataRoot(),
@@ -256,17 +260,17 @@ async function main(argv: string[]): Promise<number> {
   };
   writeJsonFile(REPORT_PATH, report);
 
-  console.log(
+  rawLog.info(
     `Live→TCGdex (sample FR std): joined=${liveToTcgdex.joined} trueOrphans=${liveToTcgdex.trueOrphans} noTcgdexSet=${liveToTcgdex.noTcgdexSet} dumpMiss=${liveToTcgdex.dumpMiss} nonCatalogue=${liveToTcgdex.nonCatalogue} / ${liveToTcgdex.sampled}`,
   );
-  console.log(
+  rawLog.info(
     `TCGdex→Live (seed printKeys via resolveEffect): hits=${tcgdexToLive.hits} notInLive=${tcgdexToLive.notInLive} unexpectedMiss=${tcgdexToLive.unexpectedMiss}`,
   );
   for (const d of tcgdexToLive.details) {
     const extra = d.bundle ? ` → ${d.bundle}` : "";
-    console.log(`  ${d.label} (${d.printKey}): ${d.status}${extra}`);
+    rawLog.info(`  ${d.label} (${d.printKey}): ${d.status}${extra}`);
   }
-  console.log(`Wrote ${REPORT_PATH}`);
+  rawLog.info(`Wrote ${REPORT_PATH}`);
 
   if (
     strict &&

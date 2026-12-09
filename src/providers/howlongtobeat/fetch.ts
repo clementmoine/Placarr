@@ -14,6 +14,9 @@ import {
   foldDiacritics,
   titleComparisonKey as normalizeForComparison,
 } from "@/lib/text/fold";
+import { createLog } from "@/lib/log";
+
+const howLongToBeatLog = createLog("HowLongToBeat");
 
 interface HLTBInitResponse {
   token?: string;
@@ -464,7 +467,7 @@ export async function searchHowLongToBeat(
   });
   const fromEvidence = await readHowLongToBeatSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[HowLongToBeat] Search evidence hit for ${searchUrl}`);
+    howLongToBeatLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 
@@ -624,11 +627,11 @@ export async function fetchFromHowLongToBeat(
     };
   } catch (err) {
     if (isAbortError(err)) {
-      console.warn(`[HowLongToBeat] Timeout fetching "${name}"`);
+      howLongToBeatLog.warn(`Timeout fetching "${name}"`);
       return null;
     }
     const message = err instanceof Error ? err.message : String(err);
-    console.warn(`[HowLongToBeat] Error fetching "${name}":`, message);
+    howLongToBeatLog.warn(`Error fetching "${name}":`, message);
     return null;
   }
 }

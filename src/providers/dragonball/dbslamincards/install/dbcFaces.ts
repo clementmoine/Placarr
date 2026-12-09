@@ -43,6 +43,10 @@ import { parseSeriesFilter } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { printCardFolder } from "@/core/identify/printKey";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const LEDGER_FILE = "dragonball-center.json";
 const STAGING_FOLDER = "dbc-faces";
@@ -300,7 +304,7 @@ export async function harvestDbcFaces(
   let fail = 0;
 
   for (const series of seriesList) {
-    console.log(`── DBC ${series.setCode} — ${series.label}`);
+    rawLog.info(`── DBC ${series.setCode} — ${series.label}`);
     const report = await harvestSeries(series, {
       force: opts.force,
       stagingRoot,
@@ -309,7 +313,7 @@ export async function harvestDbcFaces(
     ok += report.ok;
     skip += report.skip;
     fail += report.fail;
-    console.log(
+    rawLog.info(
       `── DBC ${series.setCode} — ${report.cards} fiche(s) : ${report.ok} DL, ${report.skip} déjà là, ${report.fail} manqué${report.fail === 1 ? "" : "s"}`,
     );
   }

@@ -11,6 +11,10 @@ import {
   ensureLaunchBoxIndex,
   getLaunchBoxIndexPath,
 } from "@/providers/launchbox/indexStore";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const SAMPLE_QUERIES = [
   "GoldenEye: Rogue Agent",
@@ -37,7 +41,7 @@ function percentile(sorted: number[], p: number): number {
 async function main() {
   const db = await ensureLaunchBoxIndex();
   if (!db) {
-    console.error(
+    rawLog.error(
       `No LaunchBox index at ${getLaunchBoxIndexPath()}. Sync LaunchBox from admin Local indexes first.`,
     );
     process.exit(1);
@@ -48,13 +52,13 @@ async function main() {
       { count?: number } | undefined
   )?.count;
 
-  console.log(
+  rawLog.info(
     `LaunchBox FTS bench — index ${getLaunchBoxIndexPath()} (${typeof gameCount === "number" ? gameCount : "?"} games)`,
   );
-  console.log(
+  rawLog.info(
     `Match-plan budget: ≤${LAUNCHBOX_FTS_MATCH_PLAN_BUDGET} plans/title`,
   );
-  console.log("");
+  rawLog.info("");
 
   const durationsMs: number[] = [];
   let maxPlans = 0;
@@ -70,7 +74,7 @@ async function main() {
     durationsMs.push(ms);
     maxCandidates = Math.max(maxCandidates, candidates.length);
 
-    console.log(
+    rawLog.info(
       `${ms.toFixed(1).padStart(7)} ms | plans=${String(plans).padStart(2)} | hits=${String(candidates.length).padStart(4)} | ${query}`,
     );
   }
@@ -79,30 +83,30 @@ async function main() {
   const p50 = percentile(sorted, 50);
   const p95 = percentile(sorted, 95);
 
-  console.log("");
-  console.log(
+  rawLog.info("");
+  rawLog.info(
     `p50=${p50.toFixed(1)} ms  p95=${p95.toFixed(1)} ms  maxPlans=${maxPlans}  maxCandidates=${maxCandidates}`,
   );
 
   // Soft keep/remove signal for docs — not a CI fail on slow machines.
   if (p95 > 100) {
-    console.warn(
+    rawLog.warn(
       "WARN: p95 > 100ms — investigate FTS plan size or index health before relying on LaunchBox at scan.",
     );
   } else {
-    console.log(
+    rawLog.info(
       "OK: p95 ≤ 100ms on this machine (keep LaunchBox local index).",
     );
   }
 
   if (maxPlans > LAUNCHBOX_FTS_MATCH_PLAN_BUDGET) {
-    console.warn(
+    rawLog.warn(
       `WARN: max match plans ${maxPlans} > budget ${LAUNCHBOX_FTS_MATCH_PLAN_BUDGET}`,
     );
   }
 }
 
 main().catch((error) => {
-  console.error(error);
+  rawLog.error(error);
   process.exit(1);
 });

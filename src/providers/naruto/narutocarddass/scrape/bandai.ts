@@ -19,6 +19,10 @@ import {
   stagingRelFromUrl,
   type MirrorHit,
 } from "../sources/titles";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 // ─── shared helpers ─────────────────────────────────────────────────────
 
@@ -179,18 +183,18 @@ export async function scrapeNarutoEnCards(
   fs.mkdirSync(logsDir, { recursive: true });
   fs.mkdirSync(stagingDir, { recursive: true });
 
-  console.log(
+  rawLog.info(
     "── CDX Wayback bandaicg.com/naruto → staging (images + pages, no forum)",
   );
   const sweep = await sweepEn();
   let hits = sweep.hits;
-  console.log(
+  rawLog.info(
     `mirror=${hits.length} cardAssets=${sweep.cardAssets} cdxRows=${sweep.cdxRows}`,
   );
 
   if (options.limit && options.limit > 0) {
     hits = hits.slice(0, options.limit);
-    console.log(`limited assets=${hits.length}`);
+    rawLog.info(`limited assets=${hits.length}`);
   }
 
   const inventory = {
@@ -225,7 +229,7 @@ export async function scrapeNarutoEnCards(
   });
 
   if (options.cdxOnly) {
-    console.log(
+    rawLog.info(
       JSON.stringify(
         {
           cdxOnly: true,
@@ -244,7 +248,7 @@ export async function scrapeNarutoEnCards(
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
   const force = options.force ?? false;
 
-  console.log(
+  rawLog.info(
     `── download EN → ${NARUTO_STAGING_BANDAICG_EN}/ (${hits.length}) concurrency=${concurrency} delayMs=${delayMs}${force ? " force" : ""}`,
   );
 
@@ -269,7 +273,7 @@ export async function scrapeNarutoEnCards(
     ...summary,
     at: new Date().toISOString(),
   });
-  console.log(JSON.stringify(summary, null, 2));
+  rawLog.info(JSON.stringify(summary, null, 2));
 }
 
 // ─── scrapeCarddasJp ──────────────────────────────────────────────────────────
@@ -407,7 +411,7 @@ async function sweepJp(): Promise<{
     if (parseCarddasJpAssetPath(hit.original)) specials += 1;
   }
 
-  console.log(`JP alias extras from carddass.com (unique paths)=${aliasExtra}`);
+  rawLog.info(`JP alias extras from carddass.com (unique paths)=${aliasExtra}`);
 
   return {
     hits,
@@ -426,18 +430,18 @@ export async function scrapeNarutoJpCards(
   fs.mkdirSync(logsDir, { recursive: true });
   fs.mkdirSync(stagingDir, { recursive: true });
 
-  console.log(
+  rawLog.info(
     "── CDX Wayback carddas.com + carddass.com /naruto → staging (full site mirror)",
   );
   const sweep = await sweepJp();
   let hits = sweep.hits;
-  console.log(
+  rawLog.info(
     `mirror=${hits.length} specials=${sweep.specials} cdxRows=${sweep.cdxRows}`,
   );
 
   if (options.limit && options.limit > 0) {
     hits = hits.slice(0, options.limit);
-    console.log(`limited assets=${hits.length}`);
+    rawLog.info(`limited assets=${hits.length}`);
   }
 
   const inventory = {
@@ -467,7 +471,7 @@ export async function scrapeNarutoJpCards(
   });
 
   if (options.cdxOnly) {
-    console.log(
+    rawLog.info(
       JSON.stringify(
         {
           cdxOnly: true,
@@ -485,7 +489,7 @@ export async function scrapeNarutoJpCards(
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
   const force = options.force ?? false;
 
-  console.log(
+  rawLog.info(
     `── download JP → ${NARUTO_STAGING_CARDDAS_JP}/ (${hits.length}) concurrency=${concurrency} delayMs=${delayMs}${force ? " force" : ""}`,
   );
 
@@ -510,7 +514,7 @@ export async function scrapeNarutoJpCards(
     ...summary,
     at: new Date().toISOString(),
   });
-  console.log(JSON.stringify(summary, null, 2));
+  rawLog.info(JSON.stringify(summary, null, 2));
 }
 
 /** @deprecated alias */

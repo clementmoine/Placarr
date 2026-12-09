@@ -67,6 +67,10 @@ import { runWithConcurrency, sleep } from "@/lib/async";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 export const DBS_MASTERS_DECKPLANET_BASE =
   "https://multi-deckplanet.us-southeast-1.linodeobjects.com/dbs_masters";
 export const DBS_MASTERS_GITHUB_PAGES_BASE =
@@ -513,7 +517,7 @@ export async function fetchDbsCgFaces(
     total: 0,
   };
   if (!loaded) {
-    console.warn("── faces : pas de catalog.sqlite — scrape d’abord");
+    rawLog.warn("── faces : pas de catalog.sqlite — scrape d’abord");
     return empty;
   }
 
@@ -546,7 +550,7 @@ export async function fetchDbsCgFaces(
   const concurrency = Math.max(1, opts.concurrency ?? DEFAULT_CONCURRENCY);
   const delayMs = opts.delayMs ?? DEFAULT_DELAY_MS;
   const force = opts.force === true;
-  console.log(
+  rawLog.info(
     `── faces [${langs.join(",")}] (${prints.length} tirages) concurrency=${concurrency} delayMs=${delayMs}${force ? " force" : ""}`,
   );
 
@@ -568,10 +572,10 @@ export async function fetchDbsCgFaces(
   const remainingMs = softbanRemainingMs(cacheRoot, Date.now(), SOFTBAN_LEDGER);
   if (remainingMs > 0) {
     const waitS = Math.ceil(remainingMs / 1000);
-    console.warn(
+    rawLog.warn(
       `── refroidissement actif : ${waitS}s restantes avant de réinterroger la source préférée.`,
     );
-    console.warn(
+    rawLog.warn(
       "   La passe continue avec les sources de repli — relancer --force après ce délai pour la haute définition.",
     );
     banned.add(PREFERRED_HOST);
@@ -759,7 +763,7 @@ export async function fetchDbsCgFaces(
       if (now - lastProgressAt >= PROGRESS_EVERY_MS || done === jobs.length) {
         lastProgressAt = now;
         const pct = Math.round((done / jobs.length) * 100);
-        console.log(
+        rawLog.info(
           `   ${done}/${jobs.length} (${pct}%) ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} bridé=${stats.throttled}`,
         );
       }
@@ -785,7 +789,7 @@ export async function fetchDbsCgFaces(
     order,
   );
 
-  console.log(
+  rawLog.info(
     `── faces ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} fail=${stats.fail}`,
   );
   if (banned.has(PREFERRED_HOST) && remainingMs === 0) {
@@ -802,11 +806,11 @@ export async function fetchDbsCgFaces(
     clearSoftbanState(cacheRoot, SOFTBAN_LEDGER);
   }
   if (stats.throttled > 0) {
-    console.warn(
+    rawLog.warn(
       `── ATTENTION : ${stats.throttled} tirages ont reçu une face de repli parce que la source préférée nous a bridés (403/429).`,
     );
-    console.warn(`   Hôtes ayant refusé : ${[...banned].join(", ") || "—"}`);
-    console.warn(
+    rawLog.warn(`   Hôtes ayant refusé : ${[...banned].join(", ") || "—"}`);
+    rawLog.warn(
       "   Relancer --force plus tard : ces cartes sont en basse définition, pas absentes.",
     );
   }

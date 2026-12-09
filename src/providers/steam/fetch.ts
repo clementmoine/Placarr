@@ -8,6 +8,9 @@ import type {
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 import { titleComparisonKey as normalizeForComparison } from "@/lib/text/fold";
 import { cleanHtmlParagraphs as stripHtml } from "@/lib/text/html";
+import { createLog } from "@/lib/log";
+
+const steamLog = createLog("Steam");
 
 interface SteamSearchItem {
   id: number;
@@ -526,7 +529,7 @@ export async function fetchFromSteam(
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[Steam] Error fetching metadata for "${name}":`, message);
+    steamLog.error(`Error fetching metadata for "${name}":`, message);
     return null;
   }
 }

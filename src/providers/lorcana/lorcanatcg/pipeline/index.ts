@@ -15,6 +15,10 @@ import { lorcanaTcgDbPath } from "../indexStore";
 import { scrapeLorcardsProducts } from "../sources/lorcards";
 import { scrapeLorcanaCards } from "../scrape/cards";
 import { runOfficialSiteProductsStep } from "../scrape/officialSiteStep";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const LORCANA_PACK_ID = "lorcana";
 
@@ -45,7 +49,7 @@ const hooks = cardCatalogueHooks({
       await runOfficialSiteProductsStep({
         force: false,
         spoilers: false,
-        log: (message) => console.log(message),
+        log: (message) => rawLog.info(message),
       });
     },
   ),

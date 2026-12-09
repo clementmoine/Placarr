@@ -17,6 +17,10 @@ import { cardnexusApiKey } from "./client";
 import { fillCardnexusFaces, type CardnexusFaceFillReport } from "./fillFaces";
 import { cardnexusGameIdForPrintGame } from "./games";
 import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type CardnexusPackFillReport = CardnexusFaceFillReport & {
   packId: string;
@@ -428,7 +432,7 @@ export function withCardnexusPackFacesStep<T>(
     const skipAll = skipTokens.includes("cardnexus");
     const skipFaces = skipAll || skipTokens.includes("faces-cardnexus");
     const skipSealed = skipAll || skipTokens.includes("sealed-cardnexus");
-    const onLog = opts.onLog ?? ((line: string) => console.log(line));
+    const onLog = opts.onLog ?? ((line: string) => rawLog.info(line));
     if (!skipFaces) {
       await runCardnexusPackFacesStep({
         packId: opts.packId,

@@ -11,6 +11,10 @@ import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { retry } from "@/lib/http/retry";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type WebFoilAsset = { name: string; url: string };
 
@@ -56,7 +60,7 @@ export async function downloadWebFoilAssets(
 }> {
   const fetchBytes =
     opts.fetchBytes ?? ((url: string) => fetchWebAssetBytes(url));
-  const log = opts.log ?? ((line: string) => console.log(line));
+  const log = opts.log ?? ((line: string) => rawLog.info(line));
   fs.mkdirSync(destDir, { recursive: true });
   const written: string[] = [];
   const failed: string[] = [];

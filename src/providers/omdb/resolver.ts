@@ -30,6 +30,9 @@ type OmdbDetails = {
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const oMDbLog = createLog("OMDb");
 
 export type OMDbResolveOptions = {
   imdbId?: string | null;
@@ -330,7 +333,7 @@ export function createOMDbResolver() {
 
       return null;
     } catch (error) {
-      console.warn("[OMDb] resolver failed", error);
+      oMDbLog.warn("resolver failed", error);
       return null;
     }
   };

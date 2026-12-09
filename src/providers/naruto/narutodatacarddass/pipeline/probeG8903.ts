@@ -3,6 +3,12 @@ import https from "node:https";
 
 import { narutoDataCarddassSyncedSourcePath } from "../pack";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const nONNARUTOLog = createLog("NON-NARUTO");
 
 async function getFlareSession(): Promise<{ cookies: string; ua: string }> {
   return new Promise((resolve, reject) => {
@@ -135,9 +141,9 @@ async function fetchOne(
 }
 
 async function main() {
-  console.log("Obtaining session from FlareSolverr...");
+  rawLog.info("Obtaining session from FlareSolverr...");
   const session = await getFlareSession();
-  console.log("Session obtained! Scanning G8903745 to G8904010 (~265 IDs)...");
+  rawLog.info("Session obtained! Scanning G8903745 to G8904010 (~265 IDs)...");
 
   const start = 8903745;
   const end = 8904010;
@@ -156,15 +162,15 @@ async function main() {
     results.push(...chunkResults);
     for (const r of chunkResults) {
       if (!r.isNaruto) {
-        console.log(
-          `[NON-NARUTO] ${r.id}: status=${r.status} franchise=${r.franchise} | H1: ${r.h1.slice(0, 50)}`,
+        nONNARUTOLog.info(
+          `${r.id}: status=${r.status} franchise=${r.franchise} | H1: ${r.h1.slice(0, 50)}`,
         );
       } else {
         process.stdout.write(`.`);
       }
     }
   }
-  console.log("\nScan complete!");
+  rawLog.info("\nScan complete!");
 
   // Analysis
   const narutoItems = results.filter((r) => r.isNaruto);
@@ -173,16 +179,16 @@ async function main() {
     (r) => r.status === 302 || r.status === 404,
   );
 
-  console.log("\n=== SUMMARY ===");
-  console.log(`Total scanned: ${results.length}`);
-  console.log(`Naruto cards: ${narutoItems.length}`);
-  console.log(`Empty/Deleted IDs (302/404): ${emptyItems.length}`);
-  console.log(`Non-Naruto cards (status 200): ${nonNarutoItems.length}`);
+  rawLog.info("\n=== SUMMARY ===");
+  rawLog.info(`Total scanned: ${results.length}`);
+  rawLog.info(`Naruto cards: ${narutoItems.length}`);
+  rawLog.info(`Empty/Deleted IDs (302/404): ${emptyItems.length}`);
+  rawLog.info(`Non-Naruto cards (status 200): ${nonNarutoItems.length}`);
 
   if (nonNarutoItems.length > 0) {
-    console.log("\nLIST OF NON-NARUTO CARDS:");
+    rawLog.info("\nLIST OF NON-NARUTO CARDS:");
     for (const item of nonNarutoItems) {
-      console.log(`- ${item.id}: [${item.franchise}] ${item.h1}`);
+      rawLog.info(`- ${item.id}: [${item.franchise}] ${item.h1}`);
     }
   }
 
@@ -190,7 +196,7 @@ async function main() {
     "suruga-scan-g8903745-g8904010.json",
   );
   writeJsonFile(out, results);
-  console.log(`\nSaved full scan to ${out}`);
+  rawLog.info(`\nSaved full scan to ${out}`);
 }
 
-main().catch(console.error);
+main().catch((error: unknown) => rawLog.error(error));

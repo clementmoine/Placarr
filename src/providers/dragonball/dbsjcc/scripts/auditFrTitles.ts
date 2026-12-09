@@ -3,12 +3,16 @@ import { harvestCarddassFrDbzNames } from "../harvest/carddassFrNames";
 import { harvestDbzcollectionNames } from "../harvest/dbzcollectionNames";
 import { dbsJccSyncedSourcePath } from "../pack";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (argv.includes("--harvest-carddass")) {
     const out = await harvestCarddassFrDbzNames();
-    console.log(`── carddass.fr names — ${out.names} → ${out.path}`);
+    rawLog.info(`── carddass.fr names — ${out.names} → ${out.path}`);
   }
   if (argv.includes("--harvest-dbzc")) {
     const setsArg = argv
@@ -21,7 +25,7 @@ async function main(): Promise<void> {
           .filter(Boolean)
       : undefined;
     const out = await harvestDbzcollectionNames({ setCodes });
-    console.log(
+    rawLog.info(
       `── dbzcollection names — ${out.named} with Nom, ${out.missingNom} without → ${out.path}`,
     );
   }
@@ -33,16 +37,16 @@ async function main(): Promise<void> {
     flagged: rows.length,
     rows,
   });
-  console.log(`── audit FR titles — ${rows.length} flagged → ${reportPath}`);
+  rawLog.info(`── audit FR titles — ${rows.length} flagged → ${reportPath}`);
   for (const row of rows.slice(0, 40)) {
-    console.log(
+    rawLog.info(
       `${row.printKey} | ${row.catalogTitle} | ${row.flags.join(",")} | ${JSON.stringify(row.sources)}`,
     );
   }
-  if (rows.length > 40) console.log(`… +${rows.length - 40} more`);
+  if (rows.length > 40) rawLog.info(`… +${rows.length - 40} more`);
 }
 
 main().catch((err) => {
-  console.error(err);
+  rawLog.error(err);
   process.exit(1);
 });

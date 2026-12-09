@@ -27,6 +27,9 @@ import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresho
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const vivlioLog = createLog("Vivlio");
 
 const VIVLIO_BASE_URL = "https://shop.vivlio.com";
 
@@ -281,7 +284,7 @@ export async function searchVivlioHits(
 
   const fromEvidence = await readVivlioSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Vivlio] Search evidence hit for ${searchUrl}`);
+    vivlioLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

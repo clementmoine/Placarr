@@ -50,6 +50,10 @@ import {
 
 import { runWithConcurrency } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 /**
  * Resolve FR titles/rarities from cached Manga-News deck HTML → print_titles rows.
  * Reads `staging/manga-news/` (no network).
@@ -889,7 +893,7 @@ export async function downloadMirrorHits(
         done % progressEvery === 0 ||
         result === "fail"
       ) {
-        console.log(
+        rawLog.info(
           `${opts.label} ${done}/${total} (ok=${ok} skip=${skip} fail=${fail}) · ${hit.relPath}${result === "fail" ? " FAIL" : ""}`,
         );
       }

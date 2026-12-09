@@ -23,6 +23,9 @@ import type {
   LaunchBoxImageRecord,
 } from "./parse";
 import { foldDiacritics } from "@/lib/text/fold";
+import { createLog } from "@/lib/log";
+
+const launchBoxLog = createLog("LaunchBox");
 
 const LAUNCHBOX_STOP_WORDS = new Set([
   "a",
@@ -174,7 +177,7 @@ export function collectLaunchBoxCandidateIds(
       }
     }
   } catch (error) {
-    console.error("[LaunchBox] FTS query failed", error);
+    launchBoxLog.error("FTS query failed", error);
   }
 
   return [...candidateIdSet];
@@ -486,8 +489,8 @@ export async function fetchFromLaunchBox(
 ): Promise<MetadataResult | null> {
   const db = await ensureLaunchBoxIndex();
   if (!db) {
-    console.info(
-      "[LaunchBox] Index unavailable — sync LaunchBox from admin Local indexes (Metadata.zip → SQLite in data/launchbox)",
+    launchBoxLog.info(
+      "Index unavailable — sync LaunchBox from admin Local indexes (Metadata.zip → SQLite in data/launchbox)",
     );
     return null;
   }
@@ -556,7 +559,7 @@ export async function fetchFromLaunchBox(
       );
     }
   } catch (error) {
-    console.error("[LaunchBox] Failed to retrieve candidate records", error);
+    launchBoxLog.error("Failed to retrieve candidate records", error);
     return null;
   }
 

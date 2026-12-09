@@ -39,6 +39,13 @@ import {
   readEnvFlag,
   readEnvNumber,
 } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const iCollectScrapeLog = createLog("iCollect scrape");
+const iCollectSyncLog = createLog("iCollect sync");
 
 const ICE_SITEMAP_MASTER =
   "https://www.icollecteverything.com/sitemaps/sitemap-master.xml";
@@ -194,7 +201,7 @@ export async function runICollectFullSitemapSync(
         url: sitemapUrl,
         error,
       });
-      console.warn(
+      rawLog.warn(
         `── iCollect sitemap ${index + 1}/${sitemapUrls.length} failed (continue): ${sitemapUrl}`,
         error instanceof Error ? error.message : error,
       );
@@ -275,8 +282,8 @@ export async function runICollectSitemapSyncStep(
     );
   }
 
-  console.log(
-    `[iCollect sync] sitemap ${nextCursor}/${sitemapUrls.length} +${stats.barcodeUpserts} barcodes, +${stats.catalogUpserts} catalog rows`,
+  iCollectSyncLog.info(
+    `sitemap ${nextCursor}/${sitemapUrls.length} +${stats.barcodeUpserts} barcodes, +${stats.catalogUpserts} catalog rows`,
   );
   return stats;
 }
@@ -415,8 +422,8 @@ export async function runICollectPageScrapeBatch(
   let scrapeBudgetRemaining =
     batchSize <= 0 ? Number.MAX_SAFE_INTEGER : batchSize;
 
-  console.log(
-    `[iCollect scrape] batch start size=${batchLabel} items=${items.length} cursor=${cursor} delay=${baseDelayMs}ms concurrency=${concurrency}${requestStartGapMs > 0 ? ` startGap=${requestStartGapMs}ms` : ""}`,
+  iCollectScrapeLog.info(
+    `batch start size=${batchLabel} items=${items.length} cursor=${cursor} delay=${baseDelayMs}ms concurrency=${concurrency}${requestStartGapMs > 0 ? ` startGap=${requestStartGapMs}ms` : ""}`,
   );
 
   const refreshMetadataYieldFlag = async () => {
@@ -430,8 +437,8 @@ export async function runICollectPageScrapeBatch(
       },
     });
     if (waiting > 0 && !yieldForMetadata) {
-      console.log(
-        `[iCollect scrape] yielding — ${waiting} metadataRefresh job(s) waiting`,
+      iCollectScrapeLog.info(
+        `yielding — ${waiting} metadataRefresh job(s) waiting`,
       );
     }
     yieldForMetadata = waiting > 0;
@@ -449,8 +456,8 @@ export async function runICollectPageScrapeBatch(
       (skipped > 0 && skipped % 500 === 0) ||
       Date.now() - lastHeartbeatAt >= 30_000
     ) {
-      console.log(
-        `[iCollect scrape] scanning… skipped=${skipped} scraped=${scraped} failed=${failed} cursor=${cursor}/${items.length}`,
+      iCollectScrapeLog.info(
+        `scanning… skipped=${skipped} scraped=${scraped} failed=${failed} cursor=${cursor}/${items.length}`,
       );
       lastHeartbeatAt = Date.now();
     }
@@ -508,8 +515,8 @@ export async function runICollectPageScrapeBatch(
           pace.onSuccess();
         });
         scraped += 1;
-        console.log(
-          `[iCollect scrape] +${scraped} ${metadata.title} (${Date.now() - started}ms) cursor=${cursorSnapshot}/${items.length}`,
+        iCollectScrapeLog.info(
+          `+${scraped} ${metadata.title} (${Date.now() - started}ms) cursor=${cursorSnapshot}/${items.length}`,
         );
         if (scraped % 25 === 0) {
           writeMetaInt(db, META_PAGE_CURSOR, cursorSnapshot);
@@ -519,8 +526,8 @@ export async function runICollectPageScrapeBatch(
       }
 
       failed += 1;
-      console.warn(
-        `[iCollect scrape] miss item=${item.itemId} (${Date.now() - started}ms)`,
+      iCollectScrapeLog.warn(
+        `miss item=${item.itemId} (${Date.now() - started}ms)`,
       );
     } catch (error) {
       const kind = classifyICollectFetchError(error);
@@ -530,8 +537,8 @@ export async function runICollectPageScrapeBatch(
           backoffMs = pace.onRateLimited(readICollectRetryAfterMs(error));
           writePageBackoffUntil(db, Date.now() + backoffMs);
           rateLimited = true;
-          console.warn(
-            `[iCollect sync] rate limited — backing off ${Math.ceil(backoffMs / 1000)}s`,
+          iCollectSyncLog.warn(
+            `rate limited — backing off ${Math.ceil(backoffMs / 1000)}s`,
           );
         });
         return;
@@ -573,8 +580,8 @@ export async function runICollectPageScrapeBatch(
   writeICollectIndexMeta(db, META_LAST_PAGE_BATCH_AT, String(Date.now()));
 
   if (scraped > 0 || failed > 0 || rateLimited) {
-    console.log(
-      `[iCollect sync] page batch scraped=${scraped} failed=${failed} skipped=${skipped} rateLimited=${rateLimited} cursor=${wrapped ? items.length : cursor}/${items.length}`,
+    iCollectSyncLog.info(
+      `page batch scraped=${scraped} failed=${failed} skipped=${skipped} rateLimited=${rateLimited} cursor=${wrapped ? items.length : cursor}/${items.length}`,
     );
   }
 
@@ -628,7 +635,7 @@ export function maybeScheduleICollectCatalogSync(): void {
     })
     .catch((error) => {
       state.syncScheduled = false;
-      console.warn("[iCollect sync] failed to enqueue tick:", error);
+      iCollectSyncLog.warn("failed to enqueue tick:", error);
     });
 }
 

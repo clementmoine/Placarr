@@ -57,6 +57,10 @@ import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 /** Sixty, as for Masters: this host tarpits, and a short budget silently loses. */
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_FACE_BYTES = 2 * 1024 * 1024;
@@ -288,14 +292,14 @@ export async function fetchDbsFwFaces(
   };
   const loaded = loadDbsFwIndex();
   if (!loaded) {
-    console.warn("── fw faces : pas de catalogue, rien à faire");
+    rawLog.warn("── fw faces : pas de catalogue, rien à faire");
     return empty;
   }
 
   const cacheRoot = dataPackPath(DBS_FW_PACK_ID, "");
   const remaining = softbanRemainingMs(cacheRoot, Date.now(), SOFTBAN_LEDGER);
   if (remaining > 0) {
-    console.warn(
+    rawLog.warn(
       `── fw faces : refroidissement en cours, encore ${Math.ceil(remaining / 60000)} min`,
     );
     return empty;
@@ -320,14 +324,14 @@ export async function fetchDbsFwFaces(
       reason: `${host} a refusé 20 requêtes d'affilée`,
       name: SOFTBAN_LEDGER,
     });
-    console.warn("── fw faces : hôte fermé, arrêt et refroidissement");
+    rawLog.warn("── fw faces : hôte fermé, arrêt et refroidissement");
     return true;
   };
 
   for (const lang of langs) {
     const index = fwIndex(lang);
     if (index.size === 0) {
-      console.warn(
+      rawLog.warn(
         `── fw faces [${lang}] : liste dbscards absente — Bandai cardlist seulement`,
       );
     }
@@ -340,7 +344,7 @@ export async function fetchDbsFwFaces(
     stats.total += prints.length;
     let done = 0;
     let lastProgressAt = Date.now();
-    console.log(`── fw faces [${lang}] (${prints.length} tirages)`);
+    rawLog.info(`── fw faces [${lang}] (${prints.length} tirages)`);
 
     for (const print of prints) {
       done += 1;
@@ -430,7 +434,7 @@ export async function fetchDbsFwFaces(
       if (now - lastProgressAt >= PROGRESS_EVERY_MS || done === prints.length) {
         lastProgressAt = now;
         const pct = Math.round((done / prints.length) * 100);
-        console.log(
+        rawLog.info(
           `   ${done}/${prints.length} (${pct}%) ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} bridé=${stats.throttled}`,
         );
       }

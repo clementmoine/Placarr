@@ -40,6 +40,10 @@ import {
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const STAGING_FOLDER = "punk-records";
 const ARTEFACT_ID = "onepiece:punk-records";
@@ -338,7 +342,7 @@ export async function harvestPunkRecords(
     writeFileSync(dest, next, "utf8");
     ok += 1;
     cards += count;
-    console.log(`   punk-records ${lang} — ${count} cartes`);
+    rawLog.info(`   punk-records ${lang} — ${count} cartes`);
   }
 
   return {
@@ -557,14 +561,14 @@ export async function installOnepieceBandaiFaces(
       .map((title) => ({ row, title })),
   );
   const total = titleSlots.length;
-  console.log(
+  rawLog.info(
     `   faces — ${total} slot${total === 1 ? "" : "s"} (tirages × langues)`,
   );
 
   const progressEvery = total <= 250 ? 25 : 250;
   const maybeProgress = () => {
     if (processed === total || processed % progressEvery === 0) {
-      console.log(
+      rawLog.info(
         `   faces ${processed}/${total} — ok=${faces} skip=${skip} fail=${fail}`,
       );
     }

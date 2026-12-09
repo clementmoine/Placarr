@@ -13,6 +13,10 @@ import {
 } from "./install/fromLedgers";
 import { BLEACH_SCB_PACK_ID, bleachScbCuratedDir } from "./pack";
 import { ingestBleachScbSealedProducts } from "./sealed";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const BLEACH_SCB_STEPS = [
   "seed",
@@ -38,7 +42,7 @@ export async function runBleachScbPackPipeline(
   argv: readonly string[] = [],
 ): Promise<{ cards: number; products: number }> {
   const steps = selectBleachScbSteps(argv);
-  console.log(
+  rawLog.info(
     `── Bleach Soul Card Battle — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -51,7 +55,7 @@ export async function runBleachScbPackPipeline(
       packId: BLEACH_SCB_PACK_ID,
       curated: loadBleachScbCuratedDocuments(),
     });
-    console.log(
+    rawLog.info(
       `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
         `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
     );
@@ -60,7 +64,7 @@ export async function runBleachScbPackPipeline(
 
   if (steps.includes("seed")) {
     const harvested = await harvestBleachScbLedgers();
-    console.log(
+    rawLog.info(
       `── Bleach SCB ledgers — FR ${harvested.fr}, JA ${harvested.ja} (nikita), Coleka ${harvested.coleka}, deals ${harvested.colekaPrices}` +
         (harvested.promosCopied || harvested.promosMissing
           ? `, promos +${harvested.promosCopied} (pending ${harvested.promosMissing})`
@@ -79,7 +83,7 @@ export async function runBleachScbPackPipeline(
       const installed = await installBleachScbFromLedgers(index, {
         downloadFaces: steps.includes("faces"),
       });
-      console.log(
+      rawLog.info(
         `── Bleach SCB seed — ${installed.prints} prints, ${installed.titles} titles, ${installed.faces} faces` +
           (installed.rotated
             ? `, ${installed.rotated} JA paysage redressé${installed.rotated === 1 ? "" : "s"}`
@@ -90,7 +94,7 @@ export async function runBleachScbPackPipeline(
     seedProducts: steps.includes("products")
       ? () => {
           const sealed = ingestBleachScbSealedProducts();
-          console.log(
+          rawLog.info(
             `── Bleach SCB sealed — ${sealed.written} SKU (skip ${sealed.skipped})`,
           );
           return sealed;

@@ -16,6 +16,10 @@ import {
 import { cleanHtmlLine as stripHtml } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const HTML_HEADERS = browserHeaders("html");
 
@@ -237,7 +241,7 @@ export async function fetchShopifySearchHandles(
 
   const fromEvidence = await readShopifySearchEvidence(config.id, searchUrl);
   if (fromEvidence) {
-    console.info(`[${config.label}] Search evidence hit for ${searchUrl}`);
+    rawLog.info(`[${config.label}] Search evidence hit for ${searchUrl}`);
     const handles = [...fromEvidence.handles];
     if (normalizedBarcode) {
       handles.sort(

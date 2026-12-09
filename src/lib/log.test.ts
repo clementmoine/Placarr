@@ -21,6 +21,15 @@ describe("createLog", () => {
     expect(info).toHaveBeenCalledWith("[FoilExtract] étape 3");
   });
 
+  it("passe une erreur seule après le contexte", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("boom");
+    createLog("App").error(boom);
+    createLog().error(boom);
+    expect(error).toHaveBeenNthCalledWith(1, "[App]", boom);
+    expect(error).toHaveBeenNthCalledWith(2, boom);
+  });
+
   it("compose le contexte d'un journal enfant", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     createLog("Prices").child("Source").error("Échec");

@@ -18,6 +18,9 @@ import {
 
 import { fetchIidbPlatformAssets, fetchIidbPlatforms } from "./fetch";
 import type { IidbPlatform, IidbPlatformAsset } from "./parse";
+import { createLog } from "@/lib/log";
+
+const iiDBLog = createLog("iiDB");
 
 type PlatformArt = {
   platform: IidbPlatform;
@@ -76,7 +79,7 @@ async function refreshIidbIndex({
     } catch (error) {
       signal?.throwIfAborted();
       failures.push(platform.name);
-      console.warn(`[iiDB] ${platform.name}:`, error);
+      iiDBLog.warn(`${platform.name}:`, error);
       continue;
     }
     writeFileAtomic(cataloguePath(), JSON.stringify([...existing.values()]));

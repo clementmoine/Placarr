@@ -28,6 +28,10 @@ import {
   resolveLorcanaUnityDataDir,
 } from "@/providers/lorcana/lorcanatcg/extract/unityApk";
 import { foilPackDir, packCardsDir } from "@/providers/shared/foilPaths";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const PLAY_HINT =
   "https://play.google.com/store/apps/details?id=com.ravensburger.disney.lorcana";
@@ -129,7 +133,7 @@ export async function extractUnityNode(
 ): Promise<ExtractUnityNodeResult> {
   const dataDir = resolveLorcanaUnityDataDir(opts);
   const bundlePath = primaryUnityBundlePath(dataDir);
-  console.log(`Bundle: ${bundlePath}`);
+  rawLog.info(`Bundle: ${bundlePath}`);
 
   const pack = "lorcana";
   const foilDir = foilPackDir(opts.repo, pack);
@@ -141,20 +145,20 @@ export async function extractUnityNode(
 
   const unity = await loadLorcanaUnityBundle(bundlePath);
 
-  console.log("Phase 1 — shaders (Tilt + Time)");
+  rawLog.info("Phase 1 — shaders (Tilt + Time)");
   const { maps, files, shadersByPath } = await extractLorcanaShaders({
     dataDir,
     shadersDir,
     am: unity.am,
   });
-  console.log(`  Node: ${files.size}/${LORCANA_SHADER_FRAG_COUNT} frags`);
+  rawLog.info(`  Node: ${files.size}/${LORCANA_SHADER_FRAG_COUNT} frags`);
   if (!Object.keys(maps.tilt).length && !Object.keys(maps.time).length) {
     throw new Error(
       "No card-effect shaders found — merge base.apk + UnityDataAssetPack.apk",
     );
   }
 
-  console.log("Phase 2 — materials");
+  rawLog.info("Phase 2 — materials");
   const indexed = indexObjects(unity.am, shadersByPath);
   const { manifest, bundleTextures } = buildLorcanaManifest(
     indexed.materials.map((m) => m.object) as never[],
@@ -166,7 +170,7 @@ export async function extractUnityNode(
   );
   writeFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
-  console.log("Phase 3 — textures");
+  rawLog.info("Phase 3 — textures");
   clearStaleTextures(texturesDir);
   const { astcByName, astcFiles } = await dumpLorcanaTextures(
     unity,
@@ -178,7 +182,7 @@ export async function extractUnityNode(
     writeFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   }
 
-  console.log("Phase 4 — card back");
+  rawLog.info("Phase 4 — card back");
   const cardBack = await dumpLorcanaCardBack(unity, cardBackPath);
 
   return {

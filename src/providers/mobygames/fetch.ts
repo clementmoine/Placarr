@@ -11,6 +11,9 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { htmlAttribute, metaContent } from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { escapeRegExp } from "@/lib/text/regex";
+import { createLog } from "@/lib/log";
+
+const mobyGamesLog = createLog("MobyGames");
 
 export type MobyGamesPlatformRef = {
   platform_id: number;
@@ -160,9 +163,7 @@ async function fetchMobyGamesHtml(
     const retrySeconds = Math.ceil(
       circuitRetryAfterMs(RATE_LIMIT_CIRCUIT_KEY) / 1000,
     );
-    console.warn(
-      `[MobyGames] Rate-limited; lookup paused for ${retrySeconds}s`,
-    );
+    mobyGamesLog.warn(`Rate-limited; lookup paused for ${retrySeconds}s`);
     return null;
   }
 
@@ -179,17 +180,15 @@ async function fetchMobyGamesHtml(
     });
   } catch (error) {
     if (isAbortError(error)) throw error;
-    console.warn(
-      `[MobyGames] Request failed: ${error instanceof Error ? error.message : String(error)}`,
+    mobyGamesLog.warn(
+      `Request failed: ${error instanceof Error ? error.message : String(error)}`,
     );
     return null;
   }
 
   if (directResponse.status === 429) {
     recordCircuitFailure(RATE_LIMIT_CIRCUIT_KEY);
-    console.warn(
-      "[MobyGames] HTTP 429; lookup paused by the rate-limit circuit",
-    );
+    mobyGamesLog.warn("HTTP 429; lookup paused by the rate-limit circuit");
     return null;
   }
 
@@ -210,9 +209,7 @@ async function fetchMobyGamesHtml(
       return directResponse.data;
     }
 
-    console.warn(
-      `[MobyGames] Page unavailable (HTTP ${directResponse.status})`,
-    );
+    mobyGamesLog.warn(`Page unavailable (HTTP ${directResponse.status})`);
     return null;
   }
 
@@ -230,7 +227,7 @@ async function fetchMobyGamesHtml(
     isChallengePage(solvedResponse.data)
   ) {
     recordCircuitFailure(RATE_LIMIT_CIRCUIT_KEY);
-    console.warn("[MobyGames] Cloudflare challenge was not resolved");
+    mobyGamesLog.warn("Cloudflare challenge was not resolved");
     return null;
   }
 
@@ -609,7 +606,7 @@ export async function searchMobyGamesByTitle(
 
   const games = parseMobyGamesSearchPage(html);
   if (games.length === 0 && /results for/i.test(html)) {
-    console.warn("[MobyGames] Search page contained no parseable game rows");
+    mobyGamesLog.warn("Search page contained no parseable game rows");
   }
   return games;
 }

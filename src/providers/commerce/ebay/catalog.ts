@@ -12,6 +12,9 @@ import {
   type EbayProduct,
 } from "./ebayConfig";
 import { getEbayCatalogAccessToken } from "./oauth";
+import { createLog } from "@/lib/log";
+
+const eBayCatalogLog = createLog("eBay Catalog");
 
 type CatalogProductSummary = {
   title?: string | null;
@@ -97,7 +100,7 @@ export async function fetchFromEbayCatalog(
   const credentials = getEbayEnv();
   if (!credentials) return [];
 
-  console.log(`[eBay Catalog] Querying GTIN: ${cleaned}`);
+  eBayCatalogLog.info(`Querying GTIN: ${cleaned}`);
   try {
     const summaries = await searchEbayCatalog({ gtin: cleaned }, credentials);
     const out: EbayProduct[] = [];
@@ -111,8 +114,8 @@ export async function fetchFromEbayCatalog(
     }
     return out.slice(0, 5);
   } catch (error: unknown) {
-    console.error(
-      `[eBay Catalog] Error querying GTIN ${cleaned}:`,
+    eBayCatalogLog.error(
+      `Error querying GTIN ${cleaned}:`,
       error instanceof Error ? error.message : error,
     );
     return [];

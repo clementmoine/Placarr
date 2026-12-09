@@ -7,6 +7,10 @@
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type SqliteIndexHandle = {
   /** Index courant (mémoire de test, connexion ouverte, ou fichier valide). */
@@ -161,7 +165,7 @@ export function createSqliteIndexHandle(
           opts.schemaVersion != null &&
           readSqliteSchemaVersion(db) !== opts.schemaVersion
         ) {
-          console.info(
+          rawLog.info(
             `[${opts.label}] Index schema outdated — rebuild to v${opts.schemaVersion}`,
           );
           db.close();
@@ -173,7 +177,7 @@ export function createSqliteIndexHandle(
         }
         return keep(db, file);
       } catch (error) {
-        console.warn(`[${opts.label}] Index illisible`, error);
+        rawLog.warn(`[${opts.label}] Index illisible`, error);
         return null;
       }
     },

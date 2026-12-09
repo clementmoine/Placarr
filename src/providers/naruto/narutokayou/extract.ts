@@ -40,6 +40,10 @@ import {
 } from "./sources/crawl";
 import { harvestKayouFaces, installKayouFaces } from "./sources/faces";
 import { withTitlesOnlyAlias } from "@/providers/naruto/shared/titlesOnlyAlias";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const NARUTO_KAYOU_STEPS = [
   "seed",
@@ -65,7 +69,7 @@ export async function runNarutoKayouPackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectNarutoKayouSteps(argv);
-  console.log(
+  rawLog.info(
     `── Naruto Kayou — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -79,7 +83,7 @@ export async function runNarutoKayouPackPipeline(
       curated: loadKayouCuratedDocuments(),
       force,
     });
-    console.log(
+    rawLog.info(
       `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
         `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
     );
@@ -100,51 +104,51 @@ export async function runNarutoKayouPackPipeline(
           packId: NARUTO_KAYOU_PACK_ID,
           line: "kayou",
         });
-        console.log(
+        rawLog.info(
           `── narutocardgame.gg kayou — ${gg.cards} carte(s) indexées`,
         );
         const prices = await harvestGgArchivePrices({
           packId: NARUTO_KAYOU_PACK_ID,
           line: "kayou",
         });
-        console.log(
+        rawLog.info(
           `── narutocardgame.gg kayou prices — ${prices.rows} ligne(s)`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── narutocardgame.gg kayou — échec : ${err instanceof Error ? err.message : err}`,
         );
       }
     }
     if (!skipExternal) {
       const ext = await runKayouExternalCatalogCrawl();
-      console.log(
+      rawLog.info(
         `── capsulecorpgear — ${ext.capsulecorp.sets} set(s), ${ext.capsulecorp.cards} carte(s)${ext.capsulecorp.changed ? ", manifest mis à jour" : ", inchangé"}`,
       );
-      console.log(
+      rawLog.info(
         `── alertehit narutodex — ${ext.alertehit.images} image(s) hitmarket${ext.alertehit.changed ? ", index mis à jour" : ", inchangé"}`,
       );
-      console.log(
+      rawLog.info(
         `── narutopia kayou — ${ext.narutopia.images} face(s) / ${ext.narutopia.pages} page(s)${ext.narutopia.changed ? ", index mis à jour" : ", inchangé"}`,
       );
     }
     if (!skipNarutodb) {
       try {
         const crawled = await crawlNarutodbKayouChecklist({
-          onProgress: (m) => console.log(`   narutodb — ${m}`),
+          onProgress: (m) => rawLog.info(`   narutodb — ${m}`),
         });
-        console.log(
+        rawLog.info(
           `── narutodb.com checklist — ${crawled.cards} carte(s) / ${crawled.sets} set(s)${crawled.changed ? ", mis à jour" : ", inchangé"}`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── narutodb.com checklist — échec : ${err instanceof Error ? err.message : err}`,
         );
       }
     }
     if (!skipOfficial) {
       const crawl = await runKayouOfficialCatalogCrawl();
-      console.log(
+      rawLog.info(
         `── kayouofficial crawl — ${crawl.series} série(s), ${crawl.cards} carte(s)${crawl.changed ? ", manifest mis à jour" : ", inchangé"} (hash ${crawl.contentHash})`,
       );
     }
@@ -155,16 +159,16 @@ export async function runNarutoKayouPackPipeline(
         curatedCardsDir: packCardsDir(NARUTO_KAYOU_PACK_ID),
         catalog: skipOfficial ? null : readKayouOfficialCatalog(),
       });
-      console.log(
+      rawLog.info(
         `── kayouofficial backs — distinct [${backs.deduped.installed.join(", ") || "—"}], =défaut [${backs.deduped.skippedDefault.join(", ") || "—"}], conflits URL ${backs.conflicts}, CDN miss ${backs.fail} · per-card ${backs.perCardInstalled} new / ${backs.perCardSkipped} skip / ${backs.perCard} (${backs.cards} cartes / ${backs.series} séries)`,
       );
       const official = await installKayouOfficialCardBacks({
         curatedCardsDir: packCardsDir(NARUTO_KAYOU_PACK_ID),
         destCardsDir: packCardsDir(NARUTO_KAYOU_PACK_ID),
         force,
-        onProgress: (m) => console.log(`   kayou backs — ${m}`),
+        onProgress: (m) => rawLog.info(`   kayou backs — ${m}`),
       });
-      console.log(
+      rawLog.info(
         `── dos official — print ${official.print} / =tier ${official.tier} / =défaut ${official.defaulted} · ${official.installed} WebP new, ${official.skipped} skip`,
       );
       if (!skipNarutodb) {
@@ -172,24 +176,24 @@ export async function runNarutoKayouPackPipeline(
           const ndbBacks = await harvestNarutodbMissingCardBacks({
             force,
             curatedCardsDir: packCardsDir(NARUTO_KAYOU_PACK_ID),
-            onProgress: (m) => console.log(`   narutodb backs — ${m}`),
+            onProgress: (m) => rawLog.info(`   narutodb backs — ${m}`),
           });
-          console.log(
+          rawLog.info(
             `── narutodb.com backs — ${ndbBacks.installed} new / ${ndbBacks.skipped} skip / ${ndbBacks.fail} miss (${ndbBacks.probed} sondé(s))`,
           );
           const afterNdb = await installKayouOfficialCardBacks({
             curatedCardsDir: packCardsDir(NARUTO_KAYOU_PACK_ID),
             destCardsDir: packCardsDir(NARUTO_KAYOU_PACK_ID),
             force,
-            onProgress: (m) => console.log(`   kayou backs — ${m}`),
+            onProgress: (m) => rawLog.info(`   kayou backs — ${m}`),
           });
           if (afterNdb.installed) {
-            console.log(
+            rawLog.info(
               `── dos official (narutodb) — ${afterNdb.installed} WebP new · print ${afterNdb.print}`,
             );
           }
         } catch (err) {
-          console.warn(
+          rawLog.warn(
             `── narutodb.com backs — échec : ${err instanceof Error ? err.message : err}`,
           );
         }
@@ -199,13 +203,13 @@ export async function runNarutoKayouPackPipeline(
 
   const checklist = readKayouChecklist();
   if (wantFaces && !offline) {
-    console.log("── faces — harvest narutocards / CCG / alertehit…");
+    rawLog.info("── faces — harvest narutocards / CCG / alertehit…");
     const harvested = await harvestKayouFaces({
       checklist,
       force,
-      onProgress: (m) => console.log(`   ${m}`),
+      onProgress: (m) => rawLog.info(`   ${m}`),
     });
-    console.log(
+    rawLog.info(
       `── narutocards.ca + CCG + alertehit faces — ${harvested.ok} WebP, ${harvested.skip} déjà là, ${harvested.fail} manqué${harvested.fail === 1 ? "" : "s"}`,
     );
   }
@@ -222,24 +226,24 @@ export async function runNarutoKayouPackPipeline(
         prints = built.prints;
         titles = built.titles;
         if (built.skipped.length) {
-          console.log(`── Kayou — ${built.skipped.length} écartée(s)`);
+          rawLog.info(`── Kayou — ${built.skipped.length} écartée(s)`);
         }
         const purged = purgeKayouAliasPrints({ index });
         if (purged.migrated || purged.renamed) {
-          console.log(
+          rawLog.info(
             `── Kayou alias — ${purged.migrated} fusionnée(s), ${purged.renamed} renommée(s)`,
           );
         }
         const relocated = relocateKayouAliasFaceDirs();
         if (relocated.renamed || relocated.merged || relocated.stagingRenamed) {
-          console.log(
+          rawLog.info(
             `── Kayou faces alias — ${relocated.renamed} dossier(s) renommé(s), ${relocated.merged} fusionné(s), ${relocated.stagingRenamed} staging`,
           );
         }
       }
       if (wantFaces) {
         const faces = installKayouFaces(index, { checklist });
-        console.log(
+        rawLog.info(
           `── Faces — ${faces.faces} installée(s) (narutocards / capsulecorp / alertehit)${faces.missing.length ? `, manquant(s) ${faces.missing.length}` : ""}`,
         );
       }
@@ -252,12 +256,12 @@ export async function runNarutoKayouPackPipeline(
     if (!steps.includes("seed") && !wantFaces) return result;
     const rotated = markKayouRotatedLandscapePrints();
     if (rotated.marked || rotated.cleared) {
-      console.log(
+      rawLog.info(
         `── Kayou paysage pivoté — ${rotated.marked} marquée(s)${rotated.cleared ? `, ${rotated.cleared} dé-flaguée(s)` : ""}`,
       );
     }
     const lenticular = await markKayouLenticularGrids(NARUTO_KAYOU_PACK_ID, {
-      onProgress: (m) => console.log(`   ${m}`),
+      onProgress: (m) => rawLog.info(`   ${m}`),
     });
     if (
       lenticular.marked ||
@@ -265,7 +269,7 @@ export async function runNarutoKayouPackPipeline(
       lenticular.scanCropsMarked ||
       lenticular.scanCropsCleared
     ) {
-      console.log(
+      rawLog.info(
         `── Kayou lenticulaire — ${lenticular.marked} grille(s)${lenticular.cleared ? `, ${lenticular.cleared} retirée(s)` : ""}; ${lenticular.scanCropsMarked} recadrage(s)${lenticular.scanCropsCleared ? `, ${lenticular.scanCropsCleared} retiré(s)` : ""} (${lenticular.probed} sondée(s)${lenticular.missingArt ? `, ${lenticular.missingArt} sans art` : ""})`,
       );
     }

@@ -34,6 +34,9 @@ import {
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
+import { createLog } from "@/lib/log";
+
+const booknodeLog = createLog("Booknode");
 
 export interface BooknodeBook {
   id?: string;
@@ -108,7 +111,7 @@ async function loadBooknodeSearchCandidates(
 ): Promise<BooknodeSearchCandidate[]> {
   const fromEvidence = await readBooknodeSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Booknode] Search evidence hit for ${searchUrl}`);
+    booknodeLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

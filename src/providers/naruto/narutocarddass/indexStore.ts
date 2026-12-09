@@ -70,6 +70,9 @@ import {
 import { resolveNarutoDiskArtFilename } from "./diskArtAttachments";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const narutoLog = createLog("naruto");
 
 /**
  * Collector → series codes guaranteed by deck / deck_bundle sealed products
@@ -846,8 +849,8 @@ function refreshNarutoSealedPackshotsAfterCatalogRebuild(packId: string): void {
     const loaded = loadSealedProductsIndex(packId);
     persistSealedProductsIndex(packId, loaded.products);
   } catch (error) {
-    console.warn(
-      `[naruto] sealed packshot refresh after catalog rebuild failed: ${
+    narutoLog.warn(
+      `sealed packshot refresh after catalog rebuild failed: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );
@@ -869,8 +872,8 @@ function copyCatalogSideTablesFromPrevious(
       const row = probe.prepare("PRAGMA integrity_check").get() as
         { integrity_check?: string } | undefined;
       if ((row?.integrity_check ?? "").toLowerCase() !== "ok") {
-        console.warn(
-          `[naruto] skip side-table copy — previous catalog integrity: ${row?.integrity_check ?? "?"}`,
+        narutoLog.warn(
+          `skip side-table copy — previous catalog integrity: ${row?.integrity_check ?? "?"}`,
         );
         return;
       }
@@ -878,8 +881,8 @@ function copyCatalogSideTablesFromPrevious(
       probe.close();
     }
   } catch (error) {
-    console.warn(
-      `[naruto] skip side-table copy — previous catalog unreadable: ${
+    narutoLog.warn(
+      `skip side-table copy — previous catalog unreadable: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );

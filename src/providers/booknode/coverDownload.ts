@@ -21,6 +21,9 @@ import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 import { remoteImageProxyProviderFor } from "@/core/enrich/media/remoteProxy";
 import { getProviderModule } from "@/core/catalog/catalog";
 import { uploadsDir as runtimeUploadsDir } from "@/lib/runtimeData";
+import { createLog } from "@/lib/log";
+
+const booknodeCoverLog = createLog("BooknodeCover");
 
 const BOOKNODE_CDN_HOST = "cdn1.booknode.com/book_cover/";
 const LOCAL_IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
@@ -124,8 +127,8 @@ export function scheduleBooknodeCoverUpgrade(
     try {
       await upgradeBooknodeCoverToCanonical(sourceUrl, context);
     } catch (error) {
-      console.error(
-        `[BooknodeCover] Upgrade failed for ${sourceUrl}:`,
+      booknodeCoverLog.error(
+        `Upgrade failed for ${sourceUrl}:`,
         error instanceof Error ? error.message : String(error),
       );
     }

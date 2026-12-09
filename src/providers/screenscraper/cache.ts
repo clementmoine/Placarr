@@ -3,6 +3,9 @@ import { prisma } from "@/lib/db/prisma";
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { SSGame } from "./resolver";
 import { parseScreenScraperMediaUrl, pickSSCover } from "./mediaUrl";
+import { createLog } from "@/lib/log";
+
+const screenScraperLog = createLog("ScreenScraper");
 
 const MEMORY_GAME_TTL_MS = 24 * 60 * 60 * 1000;
 const MEMORY_SEARCH_TTL_MS = 6 * 60 * 60 * 1000;
@@ -143,10 +146,7 @@ export async function cacheScreenScraperGame(
       },
     })
     .catch((error) => {
-      console.warn(
-        `[ScreenScraper] Failed to persist game cache ${gameId}`,
-        error,
-      );
+      screenScraperLog.warn(`Failed to persist game cache ${gameId}`, error);
     });
 }
 
@@ -253,7 +253,7 @@ export function cacheScreenScraperLookup(
       },
     })
     .catch((error) => {
-      console.warn("[ScreenScraper] Failed to persist lookup cache", error);
+      screenScraperLog.warn("Failed to persist lookup cache", error);
     });
 }
 

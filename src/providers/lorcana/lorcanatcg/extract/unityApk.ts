@@ -18,6 +18,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { foilPackDir, packCardsDir } from "@/providers/shared/foilPaths";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const UNITY_BUNDLE_NAMES = ["data.unity3d", "datapack.unity3d"] as const;
 
@@ -155,7 +159,7 @@ export function mergeApksToUnityData(
   let total = 0;
   for (const apk of apkPaths) {
     total += extractUnityDataFromApk(apk, extracted);
-    console.log(
+    rawLog.info(
       `  Extracted files from ${path.basename(apk)} (total=${total})`,
     );
   }
@@ -188,7 +192,7 @@ export function resolveLorcanaUnityDataDir(opts: {
         ? listUnityApks(parent)
         : [apk];
     if (existsSync(persist) && persistNewerThanApks(persist, inputs)) {
-      console.log("  reuse staging/unity-data (newer than APKs)");
+      rawLog.info("  reuse staging/unity-data (newer than APKs)");
       return persist;
     }
     return mergeApksToUnityData(inputs, persist);
@@ -198,17 +202,17 @@ export function resolveLorcanaUnityDataDir(opts: {
   const hasDefaultApks = existsSync(defaultApks);
   const inputs = hasDefaultApks ? listUnityApks(defaultApks) : [];
   if (inputs.length === 1) {
-    console.warn(
+    rawLog.warn(
       "  ⚠ only base.apk found — split_UnityDataAssetPack.apk missing; Unity data (shaders/textures/back) may be incomplete. Pull it from the device or re-download.",
     );
   }
 
   if (existsSync(persist) && statSync(persist).isDirectory()) {
     if (!inputs.length || persistNewerThanApks(persist, inputs)) {
-      console.log("  reuse staging/unity-data (newer than APKs)");
+      rawLog.info("  reuse staging/unity-data (newer than APKs)");
       return persist;
     }
-    console.log("  staging/unity-data older than APKs — re-merging");
+    rawLog.info("  staging/unity-data older than APKs — re-merging");
   }
 
   if (inputs.length) {

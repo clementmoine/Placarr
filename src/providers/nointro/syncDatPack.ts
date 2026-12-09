@@ -22,6 +22,9 @@ import { fileExists } from "@/lib/fs/fileExists";
 import { extractZipToDir } from "@/providers/shared/zipArchive";
 import { nointroCacheDir as cacheDir } from "./paths";
 import { readEnv, readEnvFlag } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const noIntroLog = createLog("No-Intro");
 const DAT_FILE_RE = /\.(dat|xml)$/i;
 
 export type NoIntroDatSyncOptions = {
@@ -165,7 +168,7 @@ async function extractPackZip(
     await unzipToDir(zipPath, extractRoot);
     const nested = await collectDatFiles(extractRoot);
     if (nested.length === 0) {
-      console.warn(`[No-Intro] No .dat/.xml files inside pack ${zipPath}`);
+      noIntroLog.warn(`No .dat/.xml files inside pack ${zipPath}`);
       return null;
     }
     return flattenDatFilesInto(nested, destDir);
@@ -183,8 +186,8 @@ export async function syncNoIntroDatPack(
 ): Promise<NoIntroDatSyncResult | null> {
   const source = resolveNoIntroDatPackSource(options);
   if (!source) {
-    console.warn(
-      "[No-Intro] No DAT pack — set NOINTRO_DAT_PACK (local zip) or NOINTRO_DAT_PACK_URL, then admin Local indexes",
+    noIntroLog.warn(
+      "No DAT pack — set NOINTRO_DAT_PACK (local zip) or NOINTRO_DAT_PACK_URL, then admin Local indexes",
     );
     return null;
   }
@@ -200,7 +203,7 @@ export async function syncNoIntroDatPack(
 
   if (source.kind === "local") {
     if (!(await fileExists(source.path))) {
-      console.warn(`[No-Intro] DAT pack not found: ${source.path}`);
+      noIntroLog.warn(`DAT pack not found: ${source.path}`);
       return null;
     }
     zipPath = source.path;
@@ -209,8 +212,8 @@ export async function syncNoIntroDatPack(
       existing.length > 0 &&
       (await localArtifactUnchanged(zipPath, prior));
     if (unchanged && prior) {
-      console.info(
-        `[No-Intro] DAT pack unchanged — reusing ${existing.length} DAT file(s)`,
+      noIntroLog.info(
+        `DAT pack unchanged — reusing ${existing.length} DAT file(s)`,
       );
       return {
         destDir,
@@ -240,8 +243,8 @@ export async function syncNoIntroDatPack(
     packMeta = downloaded.meta;
     packChanged = downloaded.changed || options?.force === true;
     if (!packChanged && existing.length > 0 && !options?.force) {
-      console.info(
-        `[No-Intro] Remote DAT pack unchanged — reusing ${existing.length} DAT file(s)`,
+      noIntroLog.info(
+        `Remote DAT pack unchanged — reusing ${existing.length} DAT file(s)`,
       );
       return {
         destDir,
@@ -255,7 +258,7 @@ export async function syncNoIntroDatPack(
 
   const files = await extractPackZip(zipPath, destDir);
   if (!files) return null;
-  console.info(`[No-Intro] Synced ${files.length} DAT file(s) → ${destDir}`);
+  noIntroLog.info(`Synced ${files.length} DAT file(s) → ${destDir}`);
   return {
     destDir,
     files,

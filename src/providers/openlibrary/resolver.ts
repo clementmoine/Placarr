@@ -9,6 +9,12 @@ import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const openLibraryLog = createLog("OpenLibrary");
 
 function openLibraryTitleAligned(
   resultTitle: string,
@@ -164,8 +170,8 @@ export function createOpenLibraryResolver() {
         ) {
           const delay =
             OPENLIBRARY_INITIAL_RETRY_DELAY_MS * Math.pow(2, retryCount);
-          console.warn(
-            `[OpenLibrary] Request failed (${summarizeOpenLibraryError(error)}), retrying in ${delay}ms`,
+          openLibraryLog.warn(
+            `Request failed (${summarizeOpenLibraryError(error)}), retrying in ${delay}ms`,
           );
           await sleep(delay);
           return fetchWithRetry<T>(url, retryCount + 1);
@@ -200,8 +206,8 @@ export function createOpenLibraryResolver() {
               workId = isbnData.works[0].key;
               workData = isbnData;
             } else {
-              console.warn(
-                `[OpenLibrary] Barcode "${barcode}" resolved to title "${isbnData.title}", which does not match query name "${name}". Ignoring ISBN match.`,
+              openLibraryLog.warn(
+                `Barcode "${barcode}" resolved to title "${isbnData.title}", which does not match query name "${name}". Ignoring ISBN match.`,
               );
             }
           }
@@ -416,7 +422,7 @@ export function createOpenLibraryResolver() {
             }
           }
         } catch (error) {
-          console.error("Error parsing date:", error);
+          rawLog.error("Error parsing date:", error);
         }
       }
 
@@ -602,8 +608,8 @@ export function createOpenLibraryResolver() {
         workData.title &&
         !openLibraryTitleAligned(workData.title, name)
       ) {
-        console.warn(
-          `[OpenLibrary] Rejecting "${workData.title}" — not aligned with "${name}"`,
+        openLibraryLog.warn(
+          `Rejecting "${workData.title}" — not aligned with "${name}"`,
         );
         return null;
       }
@@ -646,8 +652,8 @@ export function createOpenLibraryResolver() {
         externalIds: openlibraryId ? { openlibrary: openlibraryId } : undefined,
       };
     } catch (error) {
-      console.warn(
-        `[OpenLibrary] Metadata lookup failed: ${summarizeOpenLibraryError(error)}`,
+      openLibraryLog.warn(
+        `Metadata lookup failed: ${summarizeOpenLibraryError(error)}`,
       );
       return null;
     }

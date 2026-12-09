@@ -17,6 +17,10 @@ import { ensureDbsFwCuratedAssets } from "./install/curated";
 import { scrapeDbsFwCardDetails } from "./scrape/cardDetails";
 import { scrapeDbsFwCardlist } from "./scrape/cardlist";
 import { selectDbsFwSteps } from "./extractSteps";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export { selectDbsFwSteps } from "./extractSteps";
 
@@ -26,11 +30,11 @@ export async function runDbsFwPackPipeline(
   const dryRun = argv.includes("--dry-run");
   const force = argv.includes("--force");
   const steps = selectDbsFwSteps(argv);
-  console.log(
+  rawLog.info(
     `── DBS Fusion World — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
-  console.log(`── curated sync${dryRun ? " (dry run)" : ""}`);
+  rawLog.info(`── curated sync${dryRun ? " (dry run)" : ""}`);
   await ensureDbsFwCuratedAssets({ dryRun, force });
 
   const langs = catalogueArgList(argv, "--langs").filter((l) =>
@@ -49,12 +53,12 @@ export async function runDbsFwPackPipeline(
           curated: loadDbsFwCuratedDocuments(),
           force,
         });
-        console.log(
+        rawLog.info(
           `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
             `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── documents — ${err instanceof Error ? err.message : err}`,
         );
       }
@@ -77,13 +81,13 @@ export async function runDbsFwPackPipeline(
             : undefined,
           onProgress: (page, total) => {
             if (page % 20 === 0) {
-              console.log(
+              rawLog.info(
                 `   dbscards fw ${lang} — page ${page}, ${total} cartes`,
               );
             }
           },
         });
-        console.log(
+        rawLog.info(
           `── dbscards fw ${lang} : ${result.cards} cartes sur ${result.pages} pages ` +
             `(${result.withBack} avec verso)`,
         );
@@ -99,9 +103,9 @@ export async function runDbsFwPackPipeline(
         limit: catalogueArgValue(argv, "--limit")
           ? Number(catalogueArgValue(argv, "--limit"))
           : undefined,
-        onProgress: (message) => console.log(`   products — ${message}`),
+        onProgress: (message) => rawLog.info(`   products — ${message}`),
       });
-      console.log(
+      rawLog.info(
         `── products : ${result.listed} SKU, ${result.detail} fiches, ` +
           `${result.printsLinked} liens carte (${result.fetched} GET, ` +
           `${result.catalogCompleted} complétés catalogue)`,
@@ -120,7 +124,7 @@ export async function runDbsFwPackPipeline(
           ? { delayMs: Number(catalogueArgValue(argv, "--delay")) }
           : {}),
       });
-      console.log(
+      rawLog.info(
         `── fw faces : ok=${result.ok} skip=${result.skip} miss=${result.miss} fail=${result.fail}`,
       );
     }
@@ -164,7 +168,7 @@ export async function runDbsFwPackPipeline(
         ...(match ? { match } : {}),
       });
       if (result.skipped) {
-        console.log(`── foil : skipped (${result.reason})`);
+        rawLog.info(`── foil : skipped (${result.reason})`);
       } else {
         const kit = result.kitSkipped;
         const skippedBits = kit
@@ -175,7 +179,7 @@ export async function runDbsFwPackPipeline(
               kit.faces && "faces",
             ].filter(Boolean)
           : [];
-        console.log(
+        rawLog.info(
           `── foil : ok` +
             (result.cdnReused ? " (cdn reused)" : "") +
             (skippedBits.length

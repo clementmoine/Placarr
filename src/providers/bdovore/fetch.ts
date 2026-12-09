@@ -24,6 +24,9 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { createLog } from "@/lib/log";
+
+const bdovoreLog = createLog("Bdovore");
 
 const BDOVORE_BASE_URL = "https://www.bdovore.com";
 const BDOVORE_HEADERS = {
@@ -248,7 +251,7 @@ export async function searchBdovoreSeries(
 
   const fromEvidence = await readBdovoreSeriesEvidence(requestUrl);
   if (fromEvidence) {
-    console.info(`[Bdovore] Series evidence hit for ${requestUrl}`);
+    bdovoreLog.info(`Series evidence hit for ${requestUrl}`);
     return fromEvidence;
   }
 

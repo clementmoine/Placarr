@@ -29,6 +29,9 @@ import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { packCacheDir } from "@/lib/packPaths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const gameTDBLog = createLog("GameTDB");
 export const GAMETDB_INDEX_SCHEMA_VERSION = "1";
 
 /** Bases publiées par GameTDB : fichier, dossier d'images, plateforme. */
@@ -213,7 +216,7 @@ export async function buildGameTdbIndex(options?: {
     if (existsSync(zipPath)) zips.push({ database, path: zipPath });
   }
   if (zips.length === 0) {
-    console.warn("[GameTDB] Aucune base disponible — Sync depuis l'admin");
+    gameTDBLog.warn("Aucune base disponible — Sync depuis l'admin");
     return null;
   }
 
@@ -241,7 +244,7 @@ export async function buildGameTdbIndex(options?: {
   for (const zip of zips) {
     const xml = await readZipText(zip.path, "GameTDB", "*.xml");
     if (!xml) {
-      console.warn(`[GameTDB] ${zip.database.file}.zip illisible, ignoré`);
+      gameTDBLog.warn(`${zip.database.file}.zip illisible, ignoré`);
       continue;
     }
     const games = parseGameTdbXml(xml);
@@ -265,7 +268,7 @@ export async function buildGameTdbIndex(options?: {
     zipsFp,
     builtAt: new Date().toISOString(),
   } satisfies BuildMeta);
-  console.info(`[GameTDB] Index prêt (${total} jeux, ${zips.length} bases)`);
+  gameTDBLog.info(`Index prêt (${total} jeux, ${zips.length} bases)`);
   return index.adopt(live);
 }
 

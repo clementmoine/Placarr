@@ -38,6 +38,10 @@ import {
 } from "./harvest/seedFromScryfall";
 import { scrapeMtgcardsProducts } from "./sources/mtgcards";
 import { argvSkips as skipToken } from "@/providers/shared/cliArgs";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /** Classic Magic sleeve — Scryfall card_back_id 0aeebaf5-… */
 const MAGIC_CARD_BACK_URL =
@@ -134,7 +138,7 @@ export async function runMtgPackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectMtgSteps(argv);
-  console.log(
+  rawLog.info(
     `── Magic: The Gathering — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -149,14 +153,12 @@ export async function runMtgPackPipeline(
         curated: loadMtgCuratedDocuments(),
         force,
       });
-      console.log(
+      rawLog.info(
         `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
           `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
       );
     } catch (err) {
-      console.warn(
-        `── documents — ${err instanceof Error ? err.message : err}`,
-      );
+      rawLog.warn(`── documents — ${err instanceof Error ? err.message : err}`);
     }
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
@@ -179,25 +181,25 @@ export async function runMtgPackPipeline(
 
   if (steps.includes("seed")) {
     if (!offline) {
-      console.log(
+      rawLog.info(
         `── Scryfall — bulk ${BULK_TYPE} (en original + fr, exclusives hors EN/FR)…`,
       );
       const bulk = await ensureScryfallBulkFile(BULK_TYPE, { force });
       bulkUpdatedAt = bulk.updatedAt;
       if (bulk.skippedFresh && !bulk.path) {
         skipScryfallSeed = true;
-        console.log(
+        rawLog.info(
           `── Scryfall — ledger frais (${bulk.updatedAt}) ; staging purgé, seed sauté`,
         );
       } else if (!bulk.path) {
         throw new Error(`Scryfall bulk ${BULK_TYPE} : chemin absent`);
       } else {
         bulkPath = bulk.path;
-        console.log(`── Scryfall — ${bulk.path} (updated ${bulk.updatedAt})`);
+        rawLog.info(`── Scryfall — ${bulk.path} (updated ${bulk.updatedAt})`);
       }
       if (!skipBacks) {
         const wrote = await ensureClassicCardBack(force);
-        console.log(
+        rawLog.info(
           wrote
             ? "── Scryfall — dos classique posé (curated/cards/back.jpg)"
             : "── Scryfall — dos déjà présent",
@@ -217,11 +219,11 @@ export async function runMtgPackPipeline(
             MTG_PACK_ID,
             ledger,
           );
-          console.log(
+          rawLog.info(
             `── Fullset.fr sets — ${ledger.sets.length} moissonnés, ${installed.codes} libellés → pack_documents`,
           );
         } catch (err) {
-          console.warn(
+          rawLog.warn(
             `── Fullset.fr sets — échec : ${err instanceof Error ? err.message : err}`,
           );
           try {
@@ -229,7 +231,7 @@ export async function runMtgPackPipeline(
               await import("@/providers/shared/fullset/setLabels");
             const fallback = installFullsetSetLabelsFromDisk(MTG_PACK_ID);
             if (fallback) {
-              console.log(
+              rawLog.info(
                 `── Fullset.fr sets — ledger disque : ${fallback.codes} libellés`,
               );
             }
@@ -251,12 +253,12 @@ export async function runMtgPackPipeline(
             await import("@/providers/shared/fullset/setLabels");
           const fallback = installFullsetSetLabelsFromDisk(MTG_PACK_ID);
           if (fallback) {
-            console.log(
+            rawLog.info(
               `── Fullset.fr sets — offline ledger : ${fallback.codes} libellés`,
             );
           }
         } catch (err) {
-          console.warn(
+          rawLog.warn(
             `── Fullset.fr sets — offline : ${err instanceof Error ? err.message : err}`,
           );
         }
@@ -279,10 +281,10 @@ export async function runMtgPackPipeline(
 
       if (steps.includes("seed")) {
         if (skipScryfallSeed) {
-          console.log("── Scryfall seed — skip (catalogue déjà à jour)");
+          rawLog.info("── Scryfall seed — skip (catalogue déjà à jour)");
         } else {
           seeded = await seedMtgFromScryfallBulk(index, bulkPath!);
-          console.log(
+          rawLog.info(
             `── Scryfall seed — ${seeded.prints} tirages, ${seeded.titles} titres, ${seeded.langs} langues, ${seeded.artUrls} artUrl, ${seeded.skipped} ignorés`,
           );
           if (bulkPath && bulkUpdatedAt) {
@@ -291,7 +293,7 @@ export async function runMtgPackPipeline(
               updatedAt: bulkUpdatedAt,
               stagingPath: bulkPath,
             });
-            console.log(
+            rawLog.info(
               `── Scryfall — ledger + purge staging (${bulkUpdatedAt})`,
             );
           }
@@ -305,7 +307,7 @@ export async function runMtgPackPipeline(
             maxPages: Number.isFinite(maxPagesRaw) ? maxPagesRaw : undefined,
             label: "mtgcards.fr",
           });
-          console.log(
+          rawLog.info(
             `── mtgcards.fr list — ${list.cards} tuiles, ${list.priced} cotes, ${list.pages} pages → ${list.file}`,
           );
         }
@@ -322,10 +324,10 @@ export async function runMtgPackPipeline(
           onProgress: (done, total) => {
             if (done - lastLog < 500 && done !== total) return;
             lastLog = done;
-            console.log(`   scryfall-faces progress ${done}/${total}`);
+            rawLog.info(`   scryfall-faces progress ${done}/${total}`);
           },
         });
-        console.log(
+        rawLog.info(
           `── Scryfall faces — ${scryfall.written} écrites, ${scryfall.skipped} déjà là, ${scryfall.unknownPrint} hors catalogue, ${scryfall.failed} échecs (${scryfall.tried} tentées / ${scryfall.slots} slots)`,
         );
       }
@@ -338,7 +340,7 @@ export async function runMtgPackPipeline(
           maxPages: Number.isFinite(maxPagesRaw) ? maxPagesRaw : undefined,
           limit: Number.isFinite(faceLimitRaw) ? faceLimitRaw : undefined,
         });
-        console.log(
+        rawLog.info(
           `── mtgcards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
         );
       }
@@ -350,7 +352,7 @@ export async function runMtgPackPipeline(
           const products = await scrapeMtgcardsProducts({
             force,
             offline,
-            onProgress: (message) => console.log(`   products — ${message}`),
+            onProgress: (message) => rawLog.info(`   products — ${message}`),
           });
           return {
             written: products.detail || products.listed,
@@ -362,7 +364,7 @@ export async function runMtgPackPipeline(
 
   if (steps.includes("seed")) {
     const arts = applyMtgScryfallArtUrls();
-    console.log(
+    rawLog.info(
       `── Scryfall — ${arts.patched} artUrl CDN dans curated/art-urls.json (browse join)`,
     );
   }

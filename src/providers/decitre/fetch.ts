@@ -24,6 +24,9 @@ import {
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { escapeRegExp } from "@/lib/text/regex";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const decitreLog = createLog("Decitre");
 
 const DECITRE_BASE_URL = "https://www.decitre.fr";
 const DECITRE_HEADERS = browserHeaders("html");
@@ -246,7 +249,7 @@ export async function searchDecitreHits(
 
   const fromEvidence = await readDecitreSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Decitre] Search evidence hit for ${searchUrl}`);
+    decitreLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

@@ -13,6 +13,9 @@ import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { createLog } from "@/lib/log";
+
+const okkazeoLog = createLog("Okkazeo");
 
 const HEADERS = browserHeaders("html");
 
@@ -232,7 +235,7 @@ export async function searchOkkazeoHits(
 
   const fromEvidence = await readOkkazeoSearchEvidence(requestUrl);
   if (fromEvidence) {
-    console.info(`[Okkazeo] Search evidence hit for ${requestUrl}`);
+    okkazeoLog.info(`Search evidence hit for ${requestUrl}`);
     return fromEvidence.slice(0, limit);
   }
 

@@ -25,6 +25,10 @@ import {
 } from "@/providers/dragonball/dbsfw/cdn/gus";
 import { requireSevenZipBinary } from "@/providers/dragonball/dbsfw/cdn/sevenZip";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /** Which foil-kit steps finished for this client version. */
 export type FwFoilKitStamp = {
@@ -252,7 +256,7 @@ export async function ensureFusionWorldClientFromCdn(
       cdnOrigin: DBS_FW_CDN_ORIGIN,
     });
   } catch (err) {
-    console.warn(
+    rawLog.warn(
       `── fw cdn : primary GUS/CDN failed (${err instanceof Error ? err.message : err}) — retry fallback origin`,
     );
     manifest = await fetchGusManifest({
@@ -277,7 +281,7 @@ export async function ensureFusionWorldClientFromCdn(
     existing.buildId === stamp.buildId &&
     bundlesDir
   ) {
-    console.log(
+    rawLog.info(
       `── fw cdn : reuse staging v${stamp.version} build ${stamp.buildId}`,
     );
     return {
@@ -290,7 +294,7 @@ export async function ensureFusionWorldClientFromCdn(
     };
   }
 
-  console.log(
+  rawLog.info(
     `── fw cdn : GUS v${manifest.version} build ${manifest.buildId} — ${manifest.volumes.length} volumes`,
   );
   let downloaded = false;
@@ -299,12 +303,12 @@ export async function ensureFusionWorldClientFromCdn(
     const had = existsSync(dest) && statSync(dest).size === vol.bytes;
     await downloadToFile(vol.url, dest, vol.bytes);
     if (!had) downloaded = true;
-    console.log(`   volume ${vol.fileName} (${vol.bytes} B)`);
+    rawLog.info(`   volume ${vol.fileName} (${vol.bytes} B)`);
   }
 
   const sevenZip = requireSevenZipBinary(repo);
   const firstPath = join(volumesDir, manifest.firstVolume.fileName);
-  console.log(`── fw cdn : 7z extract → ${gameRoot}`);
+  rawLog.info(`── fw cdn : 7z extract → ${gameRoot}`);
   await run7zExtract(sevenZip, firstPath, gameRoot);
 
   const ready = findStandaloneOsx(gameRoot);

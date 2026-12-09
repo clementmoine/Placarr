@@ -1,4 +1,7 @@
 import { httpGet } from "@/lib/http/httpClient";
+import { createLog } from "@/lib/log";
+
+const openLibraryLog = createLog("OpenLibrary");
 
 export async function getOpenLibrarySuggestions(
   name: string,
@@ -12,7 +15,7 @@ export async function getOpenLibrarySuggestions(
       .map((doc: { title?: string }) => doc.title as string)
       .filter(Boolean);
   } catch (error) {
-    console.warn("[OpenLibrary] Suggestions failed:", error);
+    openLibraryLog.warn("Suggestions failed:", error);
     return [];
   }
 }

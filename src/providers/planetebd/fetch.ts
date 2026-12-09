@@ -17,6 +17,9 @@ import {
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const planTeBDLog = createLog("Planète BD");
 
 const PLANETEBD_BASE_URL = "https://www.planetebd.com";
 
@@ -202,7 +205,7 @@ export async function searchPlanetebdHits(
 
   const fromEvidence = await readPlanetebdSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Planète BD] Search evidence hit for ${searchUrl}`);
+    planTeBDLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

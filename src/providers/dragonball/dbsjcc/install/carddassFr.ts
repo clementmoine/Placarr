@@ -28,6 +28,10 @@ import { splitDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 function loadFaces(): CarddassFrDbzFace[] {
   const p = dbsJccCarddassFrLedgerPath();
@@ -174,7 +178,7 @@ export async function installDbsJccCarddassFr(
       await flushAssets(index, pendingAssets.splice(0));
     }
     if ((i + 1) % 50 === 0) {
-      console.log(
+      rawLog.info(
         `── FR carddass.fr progress — ${i + 1}/${rows.length} (dl ${downloaded}, resume ${resumed}, fail ${failed})`,
       );
     }

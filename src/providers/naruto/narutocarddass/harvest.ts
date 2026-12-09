@@ -46,6 +46,10 @@ import { readNarutoCarddassSyncedSource } from "./syncedSources";
 import { runWithConcurrency, sleep } from "@/lib/async";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 export { NARUTO_STAGING_DRIVE };
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
@@ -194,7 +198,7 @@ export async function harvestCarddasVolumeFaces(
         })`
       : "巻ノ壱 *_1.gif";
 
-  console.log(
+  rawLog.info(
     `── JA carddas ${label} → ${NARUTO_STAGING_CARDDAS_JP}/ (${targets.length} stems)`,
   );
 
@@ -218,7 +222,7 @@ export async function harvestCarddasVolumeFaces(
     else failed += 1;
     log.push({ stem: target.stem, number: target.number, result });
     if (result === "fail") {
-      console.log(`JA volume ${target.stem} (${target.number}) FAIL`);
+      rawLog.info(`JA volume ${target.stem} (${target.number}) FAIL`);
     }
   }
 
@@ -233,7 +237,7 @@ export async function harvestCarddasVolumeFaces(
     log,
   });
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       carddasVolumeHarvest: true,
       listed: targets.length,
@@ -276,7 +280,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
         ? Number(process.argv[process.argv.indexOf("--limit") + 1])
         : undefined,
     }).catch((error) => {
-      console.error(error);
+      rawLog.error(error);
       process.exit(1);
     });
   } else if (process.argv.includes("--volume-faces")) {
@@ -295,7 +299,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
         ? Number(process.argv[process.argv.indexOf("--limit") + 1])
         : undefined,
     }).catch((error) => {
-      console.error(error);
+      rawLog.error(error);
       process.exit(1);
     });
   }
@@ -475,7 +479,7 @@ export async function harvestNarutoCcgDriveStaging(
   let limit = options.limit ?? Number.POSITIVE_INFINITY;
   const rootStats: DriveHarvestRootManifest[] = [];
 
-  console.log(
+  rawLog.info(
     `── Drive hub → ${NARUTO_STAGING_DRIVE}/hub/ (${roots.length} racines)`,
   );
 
@@ -521,7 +525,7 @@ export async function harvestNarutoCcgDriveStaging(
       { delayMs: delayMs },
     );
     rootStats.push(perRoot);
-    console.log(
+    rawLog.info(
       `── ${root.label} : ${perRoot.downloaded} DL, ${perRoot.skipped} déjà là, ${perRoot.failed} échecs`,
     );
   }
@@ -543,7 +547,7 @@ export async function harvestNarutoCcgDriveStaging(
   }
 
   writeManifest(packRootDir, rootStats);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       narutoCcgDriveStaging: true,
       downloaded: stats.downloaded.length,
@@ -759,7 +763,7 @@ export async function harvestNarutoProductPackshots(
 async function main(): Promise<void> {
   const force = process.argv.includes("--force");
   for (const r of await harvestNarutoProductPackshots({ force })) {
-    console.log(
+    rawLog.info(
       `── ${r.folder.padEnd(20)} ${r.written} écrits, ${r.failed} échecs`,
     );
   }
@@ -771,7 +775,7 @@ if (
   process.argv.includes("--product-packshots")
 ) {
   main().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }

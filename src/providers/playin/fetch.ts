@@ -20,6 +20,9 @@ import { browserHeaders } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { createLog } from "@/lib/log";
+
+const playInLog = createLog("Play-In");
 
 const BOARDGAME_CATALOGUE_PATH = "/fr/gamme/5/jeux-de-societe/catalogue";
 const HEADERS = browserHeaders("html");
@@ -226,7 +229,7 @@ export async function searchPlayInHits(
   const searchUrl = `${BASE_URL}${BOARDGAME_CATALOGUE_PATH}?search=${encodeURIComponent(cleanedQuery)}`;
   const fromEvidence = await readPlayInSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Play-In] Search evidence hit for ${searchUrl}`);
+    playInLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence.slice(0, limit);
   }
 
@@ -269,7 +272,7 @@ export async function searchPlayInCardHits(
   const searchUrl = playInCardSearchUrl(cleanedQuery);
   const fromEvidence = await readPlayInSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Play-In] Card search evidence hit for ${searchUrl}`);
+    playInLog.info(`Card search evidence hit for ${searchUrl}`);
     return fromEvidence
       .map((hit) => {
         const match = hit.url.match(/\/fr\/carte\/(\d+)\//i);
@@ -295,7 +298,7 @@ export async function searchPlayInCardHits(
     );
     return hits;
   } catch (error) {
-    console.error("[Play-In] Card search failed:", error);
+    playInLog.error("Card search failed:", error);
     return [];
   }
 }

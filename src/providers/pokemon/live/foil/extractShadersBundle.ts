@@ -28,6 +28,10 @@ import {
   rgbaFromTexture2DObject,
 } from "@/lib/unity/texture2d";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type ExtractShadersBundleOpts = {
   shadersBundlePath: string;
@@ -133,7 +137,7 @@ export async function extractShadersBundle(
       writeFileSync(path.join(shadersDir, destName), frag, "utf8");
       written.push(destName);
     }
-    console.log(`  shaders .frag → ${written.length}`);
+    rawLog.info(`  shaders .frag → ${written.length}`);
     const writtenSet = new Set(written);
     for (const name of readdirSync(shadersDir)) {
       if (!name.endsWith(".frag")) continue;
@@ -162,7 +166,7 @@ export async function extractShadersBundle(
       trees.push({ name, tree });
     }
     const texTotal = trees.length;
-    console.log(`  shared textures → décodage (${texTotal} Texture2D)`);
+    rawLog.info(`  shared textures → décodage (${texTotal} Texture2D)`);
 
     // Resume: ne pas recharger AssetManager si les WebP sont déjà là —
     // le typetree sync bloque la boucle d’événements (heartbeat foil → abandon).
@@ -172,10 +176,10 @@ export async function extractShadersBundle(
     const already = texTotal - pending.length;
     if (already > 0) {
       texN += already;
-      console.log(`  shared textures → ${already}/${texTotal} déjà sur disque`);
+      rawLog.info(`  shared textures → ${already}/${texTotal} déjà sur disque`);
     }
     if (pending.length === 0) {
-      console.log(`  shared textures → rien à écrire`);
+      rawLog.info(`  shared textures → rien à écrire`);
     } else {
       let am: Awaited<ReturnType<typeof resolveAssetManager>> | null = null;
       let objectBlobs: Map<string, Uint8Array> | null = null;
@@ -198,7 +202,7 @@ export async function extractShadersBundle(
           if (!am) {
             // typetree:false suffit (stream .resS) et reste <5s — typetree:true
             // peut bloquer le worker in-process assez longtemps pour tuer le lock.
-            console.log(
+            rawLog.info(
               "  shared textures → AssetManager (sans typetree, une fois)",
             );
             am = await resolveAssetManager(bytes, { enableTypeTree: false });
@@ -224,7 +228,7 @@ export async function extractShadersBundle(
         }
         if (!rgba?.length || !width || !height) {
           if (seen % 25 === 0 || seen === texTotal) {
-            console.log(
+            rawLog.info(
               `  shared textures ${seen}/${texTotal} écrites=${texN} (skip sans raster)`,
             );
           }
@@ -235,7 +239,7 @@ export async function extractShadersBundle(
         await writeLosslessRgbaWebp(rgba, width, height, dest);
         texN++;
         if (texN % 25 === 0 || seen === texTotal) {
-          console.log(`  shared textures ${seen}/${texTotal} écrites=${texN}`);
+          rawLog.info(`  shared textures ${seen}/${texTotal} écrites=${texN}`);
         }
       }
     }

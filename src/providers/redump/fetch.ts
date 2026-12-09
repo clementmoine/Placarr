@@ -20,6 +20,9 @@ import {
   redumpBarcodeKey,
 } from "./barcodeIndex";
 import { REDUMP_BASE_URL, parseRedumpDiscPage, type RedumpDisc } from "./parse";
+import { createLog } from "@/lib/log";
+
+const redumpLog = createLog("Redump");
 
 const PAGE_CACHE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -38,7 +41,7 @@ async function fetchDisc(discId: number): Promise<RedumpDisc | null> {
       ? parseRedumpDiscPage(response.data, discId)
       : null;
   } catch (error) {
-    console.warn(`[Redump] Fiche ${discId} injoignable`, error);
+    redumpLog.warn(`Fiche ${discId} injoignable`, error);
     return null;
   }
 }

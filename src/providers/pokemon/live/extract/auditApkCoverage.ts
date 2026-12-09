@@ -20,6 +20,10 @@ import {
 } from "@/providers/pokemon/live/cdn";
 import { repoRoot } from "@/providers/shared/foilPaths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type AuditApkPaths = {
   root: string;
@@ -122,7 +126,7 @@ export function runAuditApkCoverage(opts: AuditApkOptions = {}): number {
   } = paths;
 
   if (!fs.existsSync(configCache) || !fs.statSync(configCache).isDirectory()) {
-    console.error(`Missing config-cache: ${configCache}`);
+    rawLog.error(`Missing config-cache: ${configCache}`);
     return 1;
   }
 
@@ -137,7 +141,7 @@ export function runAuditApkCoverage(opts: AuditApkOptions = {}): number {
       `${[...rebuilt].sort().join("\n")}\n`,
       "utf8",
     );
-    console.log(
+    rawLog.info(
       `Wrote ${path.relative(root, cataloguePath)} (${rebuilt.size} setnums)`,
     );
   }
@@ -210,52 +214,52 @@ export function runAuditApkCoverage(opts: AuditApkOptions = {}): number {
   };
   writeJsonFile(reportPath, report);
 
-  console.log(
+  rawLog.info(
     `APK inventory: ${apkSetnums.size} setnums ` +
       `(compendium=${inv.fromCompendium.size}, ` +
       `longForm=${inv.fromLongform.size}, ` +
       `longForm-only=${longformOnly})`,
   );
-  console.log(`longForm variants: ${JSON.stringify(inv.longformVariants)}`);
-  console.log(
+  rawLog.info(`longForm variants: ${JSON.stringify(inv.longformVariants)}`);
+  rawLog.info(
     `Catalogue on disk: ${onDisk.size} — ` +
       `missing=${missingFromCatalogue.length}, extra=${extraInCatalogue.length}, ` +
       `builderDrift=${builderDrift.length}`,
   );
   if (missingFromCatalogue.length) {
-    console.log("  Catalogue MISSING (APK not listed):");
+    rawLog.info("  Catalogue MISSING (APK not listed):");
     for (const row of missingFromCatalogue.slice(0, 25))
-      console.log(`    ${row}`);
+      rawLog.info(`    ${row}`);
     if (missingFromCatalogue.length > 25) {
-      console.log(`    … +${missingFromCatalogue.length - 25} more`);
+      rawLog.info(`    … +${missingFromCatalogue.length - 25} more`);
     }
   }
-  console.log(
+  rawLog.info(
     `Scrape coverage: ${scraped.size}/${apkSetnums.size} ` +
       `(missing=${missingScrape.length}, orphans=${orphanScrape.length})`,
   );
   if (missingScrape.length) {
-    console.log("  Top stems still to scrape:");
+    rawLog.info("  Top stems still to scrape:");
     for (const [stem, n] of [...missingByStem.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 12)) {
-      console.log(`    ${stem}: ${n}`);
+      rawLog.info(`    ${stem}: ${n}`);
     }
   }
   if (compWithoutDb.length) {
-    console.log(`  Compendium stems without card-database: ${compWithoutDb}`);
+    rawLog.info(`  Compendium stems without card-database: ${compWithoutDb}`);
   }
-  console.log(`Report: ${path.relative(root, reportPath)}`);
+  rawLog.info(`Report: ${path.relative(root, reportPath)}`);
 
   if (missingFromCatalogue.length || builderDrift.length) {
-    console.error(
+    rawLog.error(
       "FAIL: catalogue does not cover APK inventory — " +
         "re-run with --write-catalogue or fix collectApkSetnumPairs",
     );
     return 2;
   }
   if (opts.strictScrape && missingScrape.length) {
-    console.error("FAIL: --strict-scrape and scrape still missing APK setnums");
+    rawLog.error("FAIL: --strict-scrape and scrape still missing APK setnums");
     return 2;
   }
   return 0;

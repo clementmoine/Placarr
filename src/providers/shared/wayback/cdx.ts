@@ -3,6 +3,10 @@
  */
 import { httpGet } from "@/lib/http/httpClient";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const WAYBACK_CDX_UA =
   "Mozilla/5.0 (compatible; PlacarrBot/1.0; +https://placarr.app)";
@@ -47,7 +51,7 @@ export async function fetchCdxRows(
   const attempts = opts?.attempts ?? 5;
   const timeout = opts?.timeoutMs ?? 180_000;
   const ua = opts?.userAgent ?? WAYBACK_CDX_UA;
-  const log = opts?.log ?? ((message: string) => console.log(message));
+  const log = opts?.log ?? ((message: string) => rawLog.info(message));
   let lastError: Error | null = null;
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -79,7 +83,7 @@ export async function fetchCdxRows(
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
       const wait = attempt * 3_000;
-      console.warn(
+      rawLog.warn(
         `CDX ${label} attempt ${attempt}/${attempts} failed: ${lastError.message} — retry in ${wait}ms`,
       );
       await sleep(wait);

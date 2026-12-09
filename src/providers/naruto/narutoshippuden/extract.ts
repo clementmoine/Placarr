@@ -5,6 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { refreshNarutoShippudenCatalog } from "./catalog";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export async function runNarutoShippudenPackPipeline(
   argv: readonly string[] = [],
@@ -14,11 +18,11 @@ export async function runNarutoShippudenPackPipeline(
     try {
       const { harvestSurugaShippuden } = await import("./pipeline/suruga");
       const res = await harvestSurugaShippuden();
-      console.log(
+      rawLog.info(
         `── Suruga Shippuden crawl : ${res.crawledPages} pages, ${res.totalListings} listings (+${res.newListings} nouveaux) → ${res.tsvPath}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Suruga Shippuden crawl — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -30,11 +34,11 @@ export async function runNarutoShippudenPackPipeline(
         "./harvest/surugaPrices"
       );
       const surugaPrices = await harvestSurugaShippudenPrices();
-      console.log(
+      rawLog.info(
         `── Suruga yen prices — ${surugaPrices.ledger.cardCount} diskId (${surugaPrices.fetched} fiches)`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Suruga yen prices — ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -50,14 +54,12 @@ export async function runNarutoShippudenPackPipeline(
         curated: loadShippudenCuratedDocuments(),
         force: argv.includes("--force"),
       });
-      console.log(
+      rawLog.info(
         `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
           `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
       );
     } catch (err) {
-      console.warn(
-        `── documents — ${err instanceof Error ? err.message : err}`,
-      );
+      rawLog.warn(`── documents — ${err instanceof Error ? err.message : err}`);
     }
   }
 
@@ -71,11 +73,11 @@ export async function runNarutoShippudenPackPipeline(
       writeAsset: (row) =>
         upsertShippudenFaceArt(row.printKey, row.art, row.sourceUrl),
     });
-    console.log(
+    rawLog.info(
       `── carddass.com 幕 (Wayback) — ${maku.written.length} écrites, ${maku.skipped.length} skip, ${maku.failed.length} fail`,
     );
   } catch (err) {
-    console.warn(
+    rawLog.warn(
       `── carddass.com 幕 — ${err instanceof Error ? err.message : err}`,
     );
   }
@@ -91,7 +93,7 @@ export async function runNarutoShippudenPackPipeline(
         packId: "naruto/shippuden",
         line: "shippuden",
       });
-      console.log(
+      rawLog.info(
         `── naruto-card.jp 疾風伝 — ${harvested.hits} faces → ${harvested.path}`,
       );
       const installed = await installNarutocardjpFaces({
@@ -128,18 +130,18 @@ export async function runNarutoShippudenPackPipeline(
           }
         },
       });
-      console.log(
+      rawLog.info(
         `── naruto-card.jp install — ${installed.written} écrites, ${installed.skipped} skip, ${installed.failed} fail`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── naruto-card.jp — ${err instanceof Error ? err.message : err}`,
       );
     }
   }
 
   const summary = await refreshNarutoShippudenCatalog();
-  console.log(`── Naruto Shippuden — catalogue rafraîchi`, summary);
+  rawLog.info(`── Naruto Shippuden — catalogue rafraîchi`, summary);
 }
 
 const isDirectCli =
@@ -148,7 +150,7 @@ const isDirectCli =
 
 if (isDirectCli) {
   runNarutoShippudenPackPipeline(process.argv.slice(2)).catch((err) => {
-    console.error(err);
+    rawLog.error(err);
     process.exit(1);
   });
 }

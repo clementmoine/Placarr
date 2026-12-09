@@ -95,6 +95,13 @@ import { fileURLToPath } from "node:url";
 import { scrapeTcgCardsProducts } from "@/providers/shared/tcgcards/scrapeProducts";
 import { installProviderProductsContents } from "@/providers/shared/sealedProducts/curatedContents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const cdnLog = createLog("cdn");
+const foilLog = createLog("foil");
 
 const POKEMON_PRODUCTS_CONTENTS = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -123,7 +130,7 @@ async function runManifestDump(
   );
   const hasDirsManifest = fs.existsSync(dirsManifest);
   if (!hasDirsManifest) {
-    console.warn(
+    rawLog.warn(
       `  missing asset-bundle-manifest — cold-start via CDN epoch probe` +
         ` (ADB config-cache optional enrichment)`,
     );
@@ -146,7 +153,7 @@ async function runManifestDump(
     knownDirs,
   });
   if (probed.probedOk.length) {
-    console.log(
+    rawLog.info(
       `  CDN epoch probe: +${probed.probedOk.length} dated bucket(s) ` +
         `(${probed.probedOk.slice(0, 6).join(", ")}${probed.probedOk.length > 6 ? "…" : ""})`,
     );
@@ -161,7 +168,7 @@ async function runManifestDump(
     buckets,
   };
   if (!opts.force && shouldReuseCdnManifestDump(targetOpts)) {
-    console.log(
+    rawLog.info(
       `  AssetManifests reuse (CDN target unchanged: ver=${opts.version} dir=${opts.contentDir} buckets=${buckets.length})`,
     );
     return 0;
@@ -178,14 +185,14 @@ async function runManifestDump(
     pokemonCdnManifestsLedgerFresh("pokemon", fingerprint) &&
     loadDurableCdnCatalogue(path.join(opts.staging, ".."))
   ) {
-    console.log(
+    rawLog.info(
       `  AssetManifests reuse via ingest ledger (staging purged; ver=${opts.version})`,
     );
     return 0;
   }
   const resume = !opts.force && shouldResumeCdnManifestDump(targetOpts);
   if (resume) {
-    console.log(
+    rawLog.info(
       `  AssetManifests resume (skip existing; ver=${opts.version} dir=${opts.contentDir})`,
     );
   }
@@ -208,7 +215,7 @@ async function runManifestDump(
     outDir,
     skipExisting: resume,
   });
-  console.log(JSON.stringify(result));
+  rawLog.info(JSON.stringify(result));
   if (result.failed.length === 0) {
     writeCdnManifestTargetMeta(outDir, {
       version: opts.version,
@@ -322,12 +329,12 @@ export async function runUpdate(
   };
   throwIfAborted();
   if (!opts.skipProducts) {
-    console.log("── products pkmcards.fr (papier scellé, famille TCG Cards)");
+    rawLog.info("── products pkmcards.fr (papier scellé, famille TCG Cards)");
     installProviderProductsContents("pokemon", POKEMON_PRODUCTS_CONTENTS);
     const products = await scrapeTcgCardsProducts("pkmcards", {
-      onProgress: (message) => console.log(`   products — ${message}`),
+      onProgress: (message) => rawLog.info(`   products — ${message}`),
     });
-    console.log(
+    rawLog.info(
       `── products : ${products.listed} SKU, ${products.detail} fiches, ` +
         `${products.printsLinked} liens carte (${products.fetched} GET)`,
     );
@@ -335,7 +342,7 @@ export async function runUpdate(
 
   let documentsReport: Record<string, unknown> | null = null;
   if (!opts.skipDocuments) {
-    console.log("── documents (rulebooks / OP PDFs → data/pokemon/documents)");
+    rawLog.info("── documents (rulebooks / OP PDFs → data/pokemon/documents)");
     const { loadPokemonCuratedDocuments } =
       await import("@/providers/pokemon/live/curated/documents");
     const { harvestPackDocuments } =
@@ -346,20 +353,20 @@ export async function runUpdate(
       signal,
     });
     documentsReport = docs as unknown as Record<string, unknown>;
-    console.log(
+    rawLog.info(
       `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
         `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
     );
   }
 
   if (!opts.skipSimey) {
-    console.log(
+    rawLog.info(
       "── simey (CSS + textures foil web → foil/simey, foil/textures)",
     );
     const { syncSimeyWebAssets } =
       await import("@/providers/pokemon/live/foil/simeyWeb");
     const simey = await syncSimeyWebAssets();
-    console.log(
+    rawLog.info(
       `── simey : ${simey.refreshed.length} rafraîchi(s), ${simey.upToDate.length} à jour, ${simey.failed.length} échec(s)`,
     );
   }
@@ -388,7 +395,7 @@ export async function runUpdate(
 
   const sources = await writeSourcesReport(cache);
   const target = await resolveCdnTarget(cache);
-  console.log(
+  rawLog.info(
     `CDN target ver=${target.version} dir=${target.content_dir}` +
       (target.content_base ? ` base=${target.content_base}` : "") +
       ` (ver:${target.versionSource}, dir:${target.dirSource}` +
@@ -400,7 +407,7 @@ export async function runUpdate(
   let malieIdentities: ReturnType<typeof collectIdentitiesFromConfigCache> = [];
   // Malie catalogue (skip unchanged DBs) — merge into APK inventory below.
   if (opts.bootstrapMalie !== false) {
-    console.log("── Malie bootstrap (catalogue stems; skip unchanged)");
+    rawLog.info("── Malie bootstrap (catalogue stems; skip unchanged)");
     const boot = await bootstrapMalieCatalogue({
       outDir: staging,
       langs: opts.langs,
@@ -409,7 +416,7 @@ export async function runUpdate(
     });
     malieReport = boot.report as unknown as Record<string, unknown>;
     malieIdentities = boot.identities;
-    console.log(
+    rawLog.info(
       `  Malie report: fetched=${boot.report.fetched}` +
         ` skipped=${boot.report.skipped}` +
         ` identities=${boot.report.identities}` +
@@ -434,7 +441,7 @@ export async function runUpdate(
   if (setnums.length) {
     fs.writeFileSync(catPath, `${setnums.join("\n")}\n`, "utf8");
   }
-  console.log(`Catalogue setnums=${setnums.length} → ${catPath}`);
+  rawLog.info(`Catalogue setnums=${setnums.length} → ${catPath}`);
 
   const apkIdentities = fs.existsSync(configCache)
     ? collectIdentitiesFromConfigCache(configCache)
@@ -443,7 +450,7 @@ export async function runUpdate(
 
   let liveCardsIndex: Record<string, unknown> | null = null;
   if (identityRows.length) {
-    console.log("── index live.sqlite (Malie ∪ APK)");
+    rawLog.info("── index live.sqlite (Malie ∪ APK)");
     liveCardsIndex = writeLiveCardsSqlite(
       identityRows,
       path.join(cache, "live.sqlite"),
@@ -453,7 +460,7 @@ export async function runUpdate(
       path.join(repo, "data", "pokemon", "liveFoilMasks.json"),
     );
     liveCardsIndex = { ...liveCardsIndex, foilMasks };
-    console.log(
+    rawLog.info(
       `  indexed rows=${(liveCardsIndex as { rows?: number }).rows ?? identityRows.length}` +
         ` foilMasks=${foilMasks.entries}`,
     );
@@ -461,7 +468,7 @@ export async function runUpdate(
     malieIdentities = [];
     identityRows.length = 0;
   } else if (fs.existsSync(configCache)) {
-    console.log("no card-database identities to index");
+    rawLog.info("no card-database identities to index");
   }
 
   // Malie writes stems under staging/ (same as bootstrap outDir).
@@ -474,13 +481,13 @@ export async function runUpdate(
       apkIdentities.map((r) => r.bundle_stem).filter((s) => Boolean(s?.trim())),
     ),
   ];
-  console.log("── scrape inventory (APK/config ∪ Malie)");
+  rawLog.info("── scrape inventory (APK/config ∪ Malie)");
   // When Malie stems exist they are lang-exact. Expanding setnum×langs
   // creates ~6× phantoms (Malie-miss) and wastes CDN GETs — ptcgl.dev /
   // Malie consumers scrape the exact list, not the cartesian product.
   const expandSetnums = malieStems.length === 0;
   if (!expandSetnums) {
-    console.log(
+    rawLog.info(
       `  Malie stems=${malieStems.length} → skip setnum×langs expand` +
         ` (would be ~${setnums.length * opts.langs.length} phantoms)`,
     );
@@ -493,7 +500,7 @@ export async function runUpdate(
     malieStems,
     includeFoilT: Boolean(opts.includeFoilT),
   });
-  console.log(
+  rawLog.info(
     JSON.stringify(
       {
         stems: inventory.report.stemCount,
@@ -506,7 +513,7 @@ export async function runUpdate(
     ),
   );
   if (inventory.report.malieUnavailable > 0) {
-    console.log(
+    rawLog.info(
       `  Malie miss: ${inventory.report.malieUnavailable} stems known from APK/config only → will try Pokémon CDN`,
     );
   }
@@ -517,7 +524,7 @@ export async function runUpdate(
   let catalogueFingerprint: string | null = null;
   if (opts.fromManifest) {
     if (opts.refreshManifests) {
-      console.log("── dump AssetManifests (14 buckets × langs)");
+      rawLog.info("── dump AssetManifests (14 buckets × langs)");
       const code = await runManifestDump(repo, {
         staging,
         contentBase: target.content_base,
@@ -526,11 +533,11 @@ export async function runUpdate(
         langs: opts.langs,
       });
       if (code !== 0) {
-        console.warn("  manifest dump failed — falling back to dumps on disk");
+        rawLog.warn("  manifest dump failed — falling back to dumps on disk");
       }
     }
     // Manifest dumps + dirs live under staging/ (post data-layout migrate).
-    console.log("── load CDN catalogue from AssetManifest dumps");
+    rawLog.info("── load CDN catalogue from AssetManifest dumps");
     const { cdnManifestTargetFingerprint: fpOf, readCdnManifestTargetMeta } =
       await import("@/providers/pokemon/live/cdn/cdnManifestTarget");
     const manifestMeta = readCdnManifestTargetMeta(
@@ -555,12 +562,12 @@ export async function runUpdate(
       includeThumbnails: Boolean(opts.includeFoilT),
       fingerprint: catalogueFingerprint,
     });
-    console.log(
+    rawLog.info(
       `── catalogue CDN: ${catalogue.names.length} bundles` +
         ` sur ${catalogue.buckets.length} buckets × ${catalogue.locales.length} langues`,
     );
     if (catalogue.buckets.length) {
-      console.log(`  buckets: ${catalogue.buckets.join(", ")}`);
+      rawLog.info(`  buckets: ${catalogue.buckets.join(", ")}`);
     }
     const freshSets = new Set<string>();
     for (const name of catalogue.names) {
@@ -574,13 +581,13 @@ export async function runUpdate(
     }
     const newSets = [...freshSets].filter((s) => !inventorySets.has(s)).sort();
     if (newSets.length) {
-      console.log(
+      rawLog.info(
         `  CDN sets absents de l'inventaire APK/Malie: ${newSets.length}` +
           ` (${newSets.slice(0, 12).join(", ")}${newSets.length > 12 ? "…" : ""})`,
       );
     }
     if (!catalogue.names.length) {
-      console.warn(
+      rawLog.warn(
         "  aucun dump de manifeste sous staging/cdn-manifests —" +
           " relance avec --refresh-manifests ; on retombe sur l'inventaire APK ∪ Malie",
       );
@@ -621,7 +628,7 @@ export async function runUpdate(
         contentBase: target.content_base,
         cacheRoot: path.dirname(staging),
       });
-      console.log(
+      rawLog.info(
         `  dossiers de contenu : ${contentDirs.length} (${contentDirs.slice(0, 5).join(", ")}${contentDirs.length > 5 ? "…" : ""})`,
       );
       const { dumpCdnManifests } =
@@ -647,16 +654,16 @@ export async function runUpdate(
             error: "absent-des-manifests",
           });
         }
-        console.log(
+        rawLog.info(
           `  manifests : ${split.located.length} bundle(s) localisé(s), ${split.absent.length} absent(s) de tous les dossiers`,
         );
       } else {
-        console.warn(
+        rawLog.warn(
           `  manifests incomplets (${dumped.failed.length} échec(s)) — sondage dossier par dossier`,
         );
       }
     }
-    console.log(
+    rawLog.info(
       `Scraping ${names.length} (${catalogue ? "catalogue CDN" : "inventory"} ∪ shared)` +
         ` langs=${opts.langs.join(",")}` +
         ` → ${bundles} (CDN; Malie-miss already logged)`,
@@ -688,7 +695,7 @@ export async function runUpdate(
     }
     const results = (scrapeReport.results ?? []) as BundleResult[];
     mergeCdnResultsIntoInventory(inventory, results);
-    console.log(
+    rawLog.info(
       `  CDN miss logged: ${inventory.report.cdnUnavailable}` +
         ` → ${inventory.report.cdnUnavailablePath}`,
     );
@@ -705,7 +712,7 @@ export async function runUpdate(
       "workers",
       "delayS",
     ] as const;
-    console.log(
+    rawLog.info(
       JSON.stringify(
         Object.fromEntries(keys.map((k) => [k, scrapeReport![k]])),
         null,
@@ -715,7 +722,7 @@ export async function runUpdate(
   }
 
   throwIfAborted();
-  console.log(`Extract → ${pack}`);
+  rawLog.info(`Extract → ${pack}`);
   const ew =
     opts.extractWorkers ?? Math.max(1, Math.floor((os.cpus().length || 4) / 2));
   const extractReport = await runExtract(
@@ -731,7 +738,7 @@ export async function runUpdate(
 
   let apkAuditRc: number | null = null;
   if (!opts.skipApkAudit && fs.existsSync(configCache)) {
-    console.log("── audit APK coverage");
+    rawLog.info("── audit APK coverage");
     const auditArgv: string[] = [];
     if (opts.strictApkScrape) auditArgv.push("--strict-scrape");
     apkAuditRc = auditApkMain(auditArgv);
@@ -739,7 +746,7 @@ export async function runUpdate(
 
   let storeAuditRc: number | null = null;
   if (!opts.skipStoreAudit) {
-    console.log("── audit store coverage");
+    rawLog.info("── audit store coverage");
     const storeCmd = [
       "exec",
       "tsx",
@@ -820,36 +827,34 @@ export async function runUpdate(
         apkVersionHash,
       });
       if (purged.cdnBundles.promoted > 0) {
-        console.log(
+        rawLog.info(
           `── cdn-bundles: ${purged.cdnBundles.promoted} assumed → verified (extract OK, pas de re-DL)`,
         );
       }
-      console.log(
+      rawLog.info(
         `── cdn-bundles purge (ledger verified): ${purged.cdnBundles.purged} removed, ${purged.cdnBundles.kept} kept` +
           (purged.orphans ? ` (+${purged.orphans} orphans)` : ""),
       );
       if (purged.durableCatalogue) {
-        console.log(
+        rawLog.info(
           "── cdn-manifests → logs durable catalogue + staging purge",
         );
       }
       if (purged.malieDatabases) {
-        console.log("── malie-databases purge (inventory durable under logs/)");
+        rawLog.info("── malie-databases purge (inventory durable under logs/)");
       }
       if (purged.apks.purgedApks > 0 || purged.apks.keptMeta) {
-        console.log(
+        rawLog.info(
           `── apks purge: ${purged.apks.purgedApks} .apk removed` +
             (purged.apks.keptMeta ? " (meta → logs/)" : ""),
         );
       }
       if (purged.configCachePurged) {
-        console.log("── config-cache purge (cold-start = Malie + epoch probe)");
+        rawLog.info("── config-cache purge (cold-start = Malie + epoch probe)");
       }
       (summary as { liveStagingPurge?: unknown }).liveStagingPurge = purged;
     } catch (err) {
-      console.warn(
-        `[cdn] purge skipped: ${err instanceof Error ? err.message : err}`,
-      );
+      cdnLog.warn(`purge skipped: ${err instanceof Error ? err.message : err}`);
     }
   }
 
@@ -859,18 +864,18 @@ export async function runUpdate(
   try {
     const { buildCardFoilIndex } = await import("../foil/indexCardFoil");
     const foil = buildCardFoilIndex();
-    console.log(
+    rawLog.info(
       `card_foil: ${foil.rows} rows from ${foil.bundles} bundles → ${foil.path}`,
     );
     (summary as { cardFoil?: unknown }).cardFoil = foil;
   } catch (err) {
-    console.warn(
-      `[foil] index-card-foil skipped: ${err instanceof Error ? err.message : err}`,
+    foilLog.warn(
+      `index-card-foil skipped: ${err instanceof Error ? err.message : err}`,
     );
   }
 
   if (opts.skipPaperFaces) {
-    console.log("── paper faces skipped");
+    rawLog.info("── paper faces skipped");
   } else {
     try {
       const { runPokemonPaperFacesHarvest } =
@@ -887,8 +892,8 @@ export async function runUpdate(
       );
       (summary as { paperFaces?: unknown }).paperFaces = paper;
     } catch (err) {
-      console.warn(
-        `[foil] paper faces skipped: ${err instanceof Error ? err.message : err}`,
+      foilLog.warn(
+        `paper faces skipped: ${err instanceof Error ? err.message : err}`,
       );
     }
   }
@@ -908,7 +913,7 @@ export async function runUpdate(
     });
     if (prunedLangs.removedDirs > 0) {
       const gb = (prunedLangs.removedBytes / 1e9).toFixed(1);
-      console.log(
+      rawLog.info(
         `── prune card langs: kept=${prunedLangs.keptLangs.join(",")}` +
           ` removed=${prunedLangs.removedLangs.join(",") || "—"}` +
           ` (${prunedLangs.removedDirs} dirs, ~${gb} Go)`,
@@ -916,8 +921,8 @@ export async function runUpdate(
     }
     (summary as { pruneCardLangs?: unknown }).pruneCardLangs = prunedLangs;
   } catch (err) {
-    console.warn(
-      `[cdn] prune card langs skipped: ${err instanceof Error ? err.message : err}`,
+    cdnLog.warn(
+      `prune card langs skipped: ${err instanceof Error ? err.message : err}`,
     );
   }
 
@@ -926,16 +931,16 @@ export async function runUpdate(
       await import("../pipeline/rebuildCardsIndex");
     const faces = rebuildPokemonCardsIndex({ root: repo });
     if (faces.skipped) {
-      console.warn("cards-index: skipped — no data/pokemon/cards yet");
+      rawLog.warn("cards-index: skipped — no data/pokemon/cards yet");
     } else {
-      console.log(
+      rawLog.info(
         `cards-index: ${faces.cards} stems (${faces.named} nommées) → ${faces.path}`,
       );
     }
     (summary as { cardsIndex?: unknown }).cardsIndex = faces;
   } catch (err) {
-    console.warn(
-      `[foil] cards-index skipped: ${err instanceof Error ? err.message : err}`,
+    foilLog.warn(
+      `cards-index skipped: ${err instanceof Error ? err.message : err}`,
     );
   }
 
@@ -950,7 +955,7 @@ export async function runPokemonFoilExtract(
   const repo = path.resolve(opts.repo || args.repo || repoRoot());
   const { repo: _repo, ...updateOpts } = args;
   const steps = selectPokemonSteps(argv);
-  console.log(`── Pokémon — étapes : ${steps.join(" → ") || "(rien)"}`);
+  rawLog.info(`── Pokémon — étapes : ${steps.join(" → ") || "(rien)"}`);
   return runUpdate(repo, {
     ...applyPokemonSteps(steps, updateOpts),
     signal: opts.signal,

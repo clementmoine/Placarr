@@ -8,6 +8,9 @@ import {
 } from "./durableEvidence";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const fullSetLog = createLog("FullSet");
 
 const BASE_URL = "https://full-set.net";
 const HEADERS = { ...browserHeaders("html"), Referer: `${BASE_URL}/` };
@@ -147,7 +150,7 @@ export async function searchFullSet(
   const searchUrl = fullSetSearchEvidenceUrl(cleaned);
   const fromEvidence = await readFullSetSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[FullSet] Search evidence hit for ${searchUrl}`);
+    fullSetLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence.slice(0, limit);
   }
 

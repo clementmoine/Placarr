@@ -29,6 +29,10 @@ import {
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const NARUTOCARDJP_SOURCE = "narutocardjp";
 
@@ -225,7 +229,7 @@ export async function installNarutocardjpFaces(
       line: opts.line,
       force: opts.force,
     });
-    console.log(
+    rawLog.info(
       `── naruto-card.jp browser prefetch (${opts.line}) — written=${pre.written} skipped=${pre.skipped} failed=${pre.failed}`,
     );
   }

@@ -25,6 +25,10 @@ import type {
   ProviderCatalogStatus,
 } from "@/types/providerModule";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type CardCatalogueHooksInput = {
   packId: string;
@@ -211,7 +215,7 @@ export function cardCatalogueHooks(
         langs: opts?.langs,
         force: forceEmbed,
         limit: opts?.limit,
-        onLog: (line) => console.log(line),
+        onLog: (line) => rawLog.info(line),
       });
       const logs = packLogsDir(input.packId);
       mkdirSync(logs, { recursive: true });
@@ -277,7 +281,7 @@ export function cardCatalogueHooks(
         await import("@/providers/shared/cardCatalogue/identifyIndexesStep");
       await runDataPackCardIdentifyIndexes(input.packId, {
         langs: opts?.langs,
-        onLog: (line) => console.log(line),
+        onLog: (line) => rawLog.info(line),
       });
     }
   };

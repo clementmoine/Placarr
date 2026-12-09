@@ -33,6 +33,10 @@ import {
   type DbsCgCardFacts,
 } from "./mastersFacts";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const DBS_CG_PACK_ID = "dragonball/cg";
 export const DBS_CG_FACTS_FILE = "facts.json";
@@ -156,7 +160,7 @@ export function tryBuildDbsCgFacts(
   try {
     return buildDbsCgFacts(opts);
   } catch (error) {
-    console.warn(
+    rawLog.warn(
       `── DBS/CG faits : ${error instanceof Error ? error.message : error}`,
     );
     return null;
@@ -197,7 +201,7 @@ export function buildDbsCgFacts(opts: { root?: string } = {}): DbsCgFactsFile {
   };
   mkdirSync(root, { recursive: true });
   writeJsonFile(dbsCgFactsPath(opts.root), file);
-  console.log(
+  rawLog.info(
     `── DBS/CG faits → ${DBS_CG_FACTS_FILE} : ${coverage.exact} exacts, ` +
       `${coverage.inherited} hérités, ${coverage.missing} sans faits ` +
       `(${file.count} fiches écrites)`,

@@ -18,6 +18,9 @@ import {
   parseOgdbSearchResults,
   type OgdbRelease,
 } from "./parse";
+import { createLog } from "@/lib/log";
+
+const oGDBLog = createLog("OGDB");
 
 const CACHE_MS = 24 * 60 * 60 * 1000;
 const MAX_PAGES = 3;
@@ -88,7 +91,7 @@ async function getHtml(url: string): Promise<string | null> {
     });
     return typeof response.data === "string" ? response.data : null;
   } catch (error) {
-    console.warn(`[OGDB] ${url} injoignable`, error);
+    oGDBLog.warn(`${url} injoignable`, error);
     return null;
   }
 }

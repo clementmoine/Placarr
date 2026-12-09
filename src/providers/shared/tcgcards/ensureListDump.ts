@@ -6,6 +6,10 @@ import {
   type ScrapeDbscardsIndexResult,
 } from "@/providers/shared/tcgcards/scrapeList";
 import type { DbscardsSite } from "@/providers/shared/tcgcards/list";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export async function ensureCardsFrListDump(opts: {
   packId: string;
@@ -26,7 +30,7 @@ export async function ensureCardsFrListDump(opts: {
     delayMs: opts.delayMs ?? 300,
     onProgress: (page, total) => {
       if (page === 1 || page % 25 === 0) {
-        console.log(`   ${label} list — page ${page} (${total} tuiles)`);
+        rawLog.info(`   ${label} list — page ${page} (${total} tuiles)`);
       }
     },
   });

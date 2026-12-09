@@ -98,6 +98,10 @@ import {
   selectCatalogueSteps,
 } from "@/providers/shared/cardCatalogue/catalogueSteps";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -179,7 +183,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
               packId: NARUTO_PACK_ID,
               line: "carddass-ja",
             });
-            console.log(
+            rawLog.info(
               `── naruto-card.jp Carddass JA — ${harvested.hits} faces → ${harvested.path}`,
             );
             const { DatabaseSync } = await import("node:sqlite");
@@ -232,11 +236,11 @@ async function runScrape(argv: readonly string[]): Promise<void> {
               },
             });
             catalog?.close();
-            console.log(
+            rawLog.info(
               `── naruto-card.jp Carddass JA install — ${installed.written} écrites, ${installed.skipped} skip, ${installed.failed} fail`,
             );
           } catch (err) {
-            console.warn(
+            rawLog.warn(
               `── naruto-card.jp Carddass JA — ${err instanceof Error ? err.message : err}`,
             );
           }
@@ -318,7 +322,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
         faces: true,
       });
       const ebayIt = await installEbayFaces({ force: shared.force });
-      console.log(
+      rawLog.info(
         `── eBay IT faces : ${ebayIt.written.length} écrits, ${ebayIt.skipped.length} sautés, ${ebayIt.failed.length} échecs`,
       );
     }
@@ -362,31 +366,31 @@ async function runScrape(argv: readonly string[]): Promise<void> {
           packId: NARUTO_PACK_ID,
           line: "classic-ccg",
         });
-        console.log(
+        rawLog.info(
           `── narutocardgame.gg classic prices — ${prices.rows} ligne(s)`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── narutocardgame.gg prices — ${err instanceof Error ? err.message : err}`,
         );
       }
       try {
         const colekaPrices = await harvestColekaCarddassPrices();
-        console.log(
+        rawLog.info(
           `── Coleka deals prices — ${colekaPrices.ledger.withPrintKey}/${colekaPrices.ledger.uniqueItems} printKey (cote ${colekaPrices.ledger.withQuotation})`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── Coleka deals prices — ${err instanceof Error ? err.message : err}`,
         );
       }
       try {
         const surugaPrices = await harvestSurugaCarddassPrices();
-        console.log(
+        rawLog.info(
           `── Suruga yen prices — ${surugaPrices.ledger.cardCount} diskId (${surugaPrices.fetched} fiches)`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── Suruga yen prices — ${err instanceof Error ? err.message : err}`,
         );
       }
@@ -404,11 +408,11 @@ async function runScrape(argv: readonly string[]): Promise<void> {
           sourceDir: driveLocal.replace(/^~/, homedir()),
           force: shared.force,
         });
-        console.log(
+        rawLog.info(
           `── Drive local : ${local.extracted || local.skipped} fichiers dans ${local.hubRel}/ (${local.zips.length} zip)`,
         );
       } else if (!shared.force && driveStagingHubPopulated()) {
-        console.log(
+        rawLog.info(
           `── Drive hub déjà en staging (${driveStagingHubFileCount()} fichiers) — skip harvest HTTP (--force pour re-télécharger)`,
         );
       } else {
@@ -429,7 +433,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
             driveContentHash,
           )
         ) {
-          console.log(
+          rawLog.info(
             "── Drive hub — ledger frais, staging purgé → skip harvest HTTP",
           );
         } else {
@@ -444,7 +448,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
             harvest.skipped.length ||
             harvest.failed.length
           ) {
-            console.log(
+            rawLog.info(
               `── Drive staging : ${harvest.downloaded.length} DL, ${harvest.skipped.length} déjà là, ${harvest.failed.length} échecs`,
             );
           }
@@ -461,7 +465,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
           driveFaces.skipped.length ||
           driveFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Drive → cards : ${driveFaces.written.length} écrits, ${driveFaces.skipped.length} sautés, ${driveFaces.failed.length} échecs`,
           );
         }
@@ -474,7 +478,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
           fansetFaces.skipped.length ||
           fansetFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Drive fanset fallback : ${fansetFaces.written.length} écrits, ${fansetFaces.skipped.length} sautés, ${fansetFaces.failed.length} échecs`,
           );
         }
@@ -482,7 +486,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
           force: shared.force,
         });
         if (driveBack === "ok") {
-          console.log("── Drive EN card back → back.en.webp");
+          rawLog.info("── Drive EN card back → back.en.webp");
         }
       }
     }
@@ -514,7 +518,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
           limit: shared.limit,
         });
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── chitoroshop JA — ${err instanceof Error ? err.message : err}`,
         );
       }
@@ -559,11 +563,11 @@ export async function runNarutoPackPipeline(
   const dryRun = argv.includes("--dry-run");
   const force = argv.includes("--force");
   const steps = selectSteps(argv);
-  console.log(`── Naruto pack — étapes : ${steps.join(" → ") || "(aucune)"}`);
+  rawLog.info(`── Naruto pack — étapes : ${steps.join(" → ") || "(aucune)"}`);
 
   // Always sync curated → data first (mtime), even for `--only index`.
   // Edits under curated/cards/ must not wait for `--only reconstruct`.
-  console.log(`── curated sync${dryRun ? " (dry run)" : ""}`);
+  rawLog.info(`── curated sync${dryRun ? " (dry run)" : ""}`);
   await ensureNarutoCuratedAssets({ dryRun, force });
 
   for (const step of steps) {
@@ -594,19 +598,19 @@ export async function runNarutoPackPipeline(
       case "products": {
         const trictrac = await installTrictracPackshots({ force });
         if (trictrac.written.length || trictrac.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Tric Trac : ${trictrac.written.length} écrits, ${trictrac.skipped.length} sautés`,
           );
         }
         const shop = await installVialudibundaPackshots({ force });
         if (shop.written.length || shop.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Via Ludibunda : ${shop.written.length} écrits, ${shop.skipped.length} sautés`,
           );
         }
         const ebay = await installEbayPackshots({ force });
         if (ebay.written.length || ebay.skipped.length) {
-          console.log(
+          rawLog.info(
             `── eBay packshots : ${ebay.written.length} écrits, ${ebay.skipped.length} sautés`,
           );
         }
@@ -616,7 +620,7 @@ export async function runNarutoPackPipeline(
           ebayFaces.skipped.length ||
           ebayFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── eBay faces : ${ebayFaces.written.length} écrits, ${ebayFaces.skipped.length} sautés, ${ebayFaces.failed.length} échecs`,
           );
         }
@@ -626,7 +630,7 @@ export async function runNarutoPackPipeline(
           rakutenFaces.skipped.length ||
           rakutenFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Rakuten faces : ${rakutenFaces.written.length} écrits, ${rakutenFaces.skipped.length} sautés, ${rakutenFaces.failed.length} échecs`,
           );
         }
@@ -636,7 +640,7 @@ export async function runNarutoPackPipeline(
           slabzFaces.skipped.length ||
           slabzFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Slabz faces : ${slabzFaces.written.length} écrits, ${slabzFaces.skipped.length} sautés, ${slabzFaces.failed.length} échecs`,
           );
         }
@@ -646,7 +650,7 @@ export async function runNarutoPackPipeline(
           tvtokyoFaces.skipped.length ||
           tvtokyoFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── TV Tokyo faces : ${tvtokyoFaces.written.length} écrits, ${tvtokyoFaces.skipped.length} sautés, ${tvtokyoFaces.failed.length} échecs`,
           );
         }
@@ -658,7 +662,7 @@ export async function runNarutoPackPipeline(
           carddasDoubles.skipped.length ||
           carddasDoubles.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Carddas doubles : ${carddasDoubles.written.length} écrits, ${carddasDoubles.skipped.length} sautés, ${carddasDoubles.failed.length} échecs`,
           );
         }
@@ -668,7 +672,7 @@ export async function runNarutoPackPipeline(
           lbcFaces.skipped.length ||
           lbcFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Leboncoin faces : ${lbcFaces.written.length} écrits, ${lbcFaces.skipped.length} sautés, ${lbcFaces.failed.length} échecs`,
           );
         }
@@ -678,84 +682,84 @@ export async function runNarutoPackPipeline(
           goatLocaleFaces.skipped.length ||
           goatLocaleFaces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Goat locale promos : ${goatLocaleFaces.written.length} écrits, ${goatLocaleFaces.skipped.length} sautés, ${goatLocaleFaces.failed.length} échecs`,
           );
         }
         const cgc = await installCardgameclubPackshots({ force });
         if (cgc.written.length || cgc.skipped.length) {
-          console.log(
+          rawLog.info(
             `── CardGameClub : ${cgc.written.length} écrits, ${cgc.skipped.length} sautés`,
           );
         }
         const martina = await installMartinaPackshots({ force });
         if (martina.written.length || martina.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Martina : ${martina.written.length} écrits, ${martina.skipped.length} sautés`,
           );
         }
         const mangaSanctuary = await installMangaSanctuaryPackshots({ force });
         if (mangaSanctuary.written.length || mangaSanctuary.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Manga Sanctuary : ${mangaSanctuary.written.length} écrits, ${mangaSanctuary.skipped.length} sautés`,
           );
         }
         const vinted = await installVintedPackshots({ force });
         if (vinted.written.length || vinted.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Vinted : ${vinted.written.length} écrits, ${vinted.skipped.length} sautés`,
           );
         }
         const lbcPack = await installLeboncoinPackshots({ force });
         if (lbcPack.written.length || lbcPack.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Leboncoin packshots : ${lbcPack.written.length} écrits, ${lbcPack.skipped.length} sautés`,
           );
         }
         const kinkai = await installKinkaiPackshots({ force });
         if (kinkai.written.length || kinkai.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Kinkai packshots : ${kinkai.written.length} écrits, ${kinkai.skipped.length} sautés`,
           );
         }
         const micromania = await installMicromaniaPackshots({ force });
         if (micromania.written.length || micromania.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Micromania packshots : ${micromania.written.length} écrits, ${micromania.skipped.length} sautés`,
           );
         }
         const fnac = await installFnacPackshots({ force });
         if (fnac.written.length || fnac.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Fnac packshots : ${fnac.written.length} écrits, ${fnac.skipped.length} sautés`,
           );
         }
         const sunny = await installSunnystorePackshots({ force });
         if (sunny.written.length || sunny.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Sunny Store : ${sunny.written.length} écrits, ${sunny.skipped.length} sautés`,
           );
         }
         const gcc = await installGradedcardcenterPackshots({ force });
         if (gcc.written.length || gcc.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Graded Card Center : ${gcc.written.length} écrits, ${gcc.skipped.length} sautés`,
           );
         }
         const goat = await installGoatPackshots({ force });
         if (goat.written.length || goat.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Goat EN boxes : ${goat.written.length} écrits, ${goat.skipped.length} sautés`,
           );
         }
         const scifi = await installScifiUniversePackshots({ force });
         if (scifi.written.length || scifi.skipped.length) {
-          console.log(
+          rawLog.info(
             `── SciFi-Universe : ${scifi.written.length} écrits, ${scifi.skipped.length} sautés`,
           );
         }
         const result = await ingestNarutoSealedProducts();
-        console.log(
+        rawLog.info(
           `── products : ${result.written} SKU (${result.skipped} sans packshot)`,
         );
         break;
@@ -769,7 +773,7 @@ export async function runNarutoPackPipeline(
         runNarutoKnownCards();
         const completeness = writeNarutoCompleteness();
         const ja = completeness.report.locales.ja;
-        console.log(
+        rawLog.info(
           `── complétude → ${path.basename(completeness.mdPath)} (JA image ${ja?.image.pct ?? "—"}, titre ${ja?.title.pct ?? "—"}, détail ${ja?.detail.pct ?? "—"})`,
         );
         break;
@@ -784,7 +788,7 @@ export async function runNarutoPackPipeline(
         } = await import("@/providers/naruto/narutocarddass/curated/documents");
         const staged = stageCarddassCuratedDocumentFiles();
         if (staged.staged.length) {
-          console.log(
+          rawLog.info(
             `── curated documents staged : ${staged.staged.length} → sources/curated-documents/`,
           );
         }
@@ -795,7 +799,7 @@ export async function runNarutoPackPipeline(
           curated: loadCarddassCuratedDocuments(),
           force,
         });
-        console.log(
+        rawLog.info(
           `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
             `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
         );

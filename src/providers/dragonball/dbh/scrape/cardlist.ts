@@ -6,6 +6,10 @@ import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const ORIGIN = "https://www.carddass.com";
 
@@ -126,11 +130,11 @@ export async function scrapeDbhCardlists(
       for (const card of parseDbhCategoryCards(html, cat.id, cat.label)) {
         if (!byPrinted.has(card.printed)) byPrinted.set(card.printed, card);
       }
-      console.log(
+      rawLog.info(
         `── DBH ${cat.label} (${cat.id}) — ${byPrinted.size} unique so far`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── DBH category ${cat.id} failed:`,
         err instanceof Error ? err.message : err,
       );

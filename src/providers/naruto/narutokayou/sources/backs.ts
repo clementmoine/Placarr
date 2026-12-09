@@ -54,6 +54,10 @@ import {
   fetchText,
 } from "@/providers/naruto/narutokayou/sources/fetchText";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 // ─── kayouOfficialCardBacks ───
 
@@ -492,7 +496,7 @@ export async function harvestKayouOfficialTierBacks(
   } = {},
 ): Promise<KayouOfficialBackHarvest> {
   const report =
-    opts.onProgress ?? ((m: string) => console.log(`   kayou backs — ${m}`));
+    opts.onProgress ?? ((m: string) => rawLog.info(`   kayou backs — ${m}`));
   const cardsDir = opts.curatedCardsDir ?? packCardsDir(NARUTO_KAYOU_PACK_ID);
   mkdirSync(cardsDir, { recursive: true });
 
@@ -772,7 +776,7 @@ export async function harvestNarutodbMissingCardBacks(opts?: {
 }> {
   const report =
     opts?.onProgress ??
-    ((m: string) => console.log(`   narutodb backs — ${m}`));
+    ((m: string) => rawLog.info(`   narutodb backs — ${m}`));
   const cardsDir = opts?.curatedCardsDir ?? packCardsDir(NARUTO_KAYOU_PACK_ID);
   const officialDir = path.join(cardsDir, "official");
   mkdirSync(officialDir, { recursive: true });

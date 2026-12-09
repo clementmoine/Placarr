@@ -7,6 +7,9 @@ import {
   promoteBackMarketSearchEvidence,
   readBackMarketSearchEvidence,
 } from "./durableEvidence";
+import { createLog } from "@/lib/log";
+
+const backMarketLog = createLog("Back Market");
 
 export { resetBackMarketResponseCacheForTests } from "./cache";
 
@@ -610,7 +613,7 @@ async function fetchBackMarketHtml(
 ): Promise<string | null> {
   const cached = getCachedBackMarketHtml(url);
   if (cached !== undefined) {
-    console.info(`[Back Market] HTML cache hit for ${url}`);
+    backMarketLog.info(`HTML cache hit for ${url}`);
     return cached || null;
   }
 
@@ -706,12 +709,12 @@ async function loadBackMarketSearchHits(
 ): Promise<BackMarketHit[]> {
   const fromEvidence = await readBackMarketSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Back Market] Search evidence hit for ${searchUrl}`);
+    backMarketLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
   if (options.evidenceOnly) return [];
 
-  console.info(`[Back Market] Querying search: ${searchUrl}`);
+  backMarketLog.info(`Querying search: ${searchUrl}`);
   const html = await fetchBackMarketHtml(searchUrl, options);
   if (!html) return [];
 

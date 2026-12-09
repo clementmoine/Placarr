@@ -19,6 +19,10 @@ import {
   cardVisualIndexPath,
   loadCardVisualIndex,
 } from "@/core/identify/cardVisualIndex";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 function embeddingLooksFresh(packId: string): CardEmbeddingIndexMeta | null {
   const visual = loadCardVisualIndex(packId);
@@ -62,7 +66,7 @@ export async function runDataPackCardEmbeddingIndex(
     onLog?: (line: string) => void;
   },
 ): Promise<CardEmbeddingIndexMeta | null> {
-  const log = opts?.onLog ?? ((line: string) => console.log(line));
+  const log = opts?.onLog ?? ((line: string) => rawLog.info(line));
 
   if (!opts?.force && opts?.limit == null) {
     const fresh = embeddingLooksFresh(packId);

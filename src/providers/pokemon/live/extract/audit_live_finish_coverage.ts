@@ -28,6 +28,10 @@ import { dataRoot } from "@/lib/runtimeData";
 import "@/effects/pokemon/cardFoilIndex";
 import { parseAuditArgs as parseArgs } from "@/providers/pokemon/live/extract/cliArgs";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const REPORT_PATH = path.join(
   dataRoot(),
@@ -109,25 +113,25 @@ function main() {
   };
   writeJsonFile(REPORT_PATH, report);
 
-  console.log(`Live finish coverage (FR dump)`);
-  console.log(`  Bundles:                 ${bundles.length}`);
-  console.log(`  Foil rows:               ${foilRows}`);
-  console.log(`  Dual-foil:               ${dualFoil}`);
-  console.log(`  Non-catalogue:           ${nonCatalogue}`);
-  console.log(`  Holo-only misses ph:     ${holoOnlyMissesPh}`);
-  console.log(`  Reverse-only misses std: ${reverseOnlyMissesStd}`);
-  console.log(`  Report: ${path.relative(process.cwd(), REPORT_PATH)}`);
+  rawLog.info(`Live finish coverage (FR dump)`);
+  rawLog.info(`  Bundles:                 ${bundles.length}`);
+  rawLog.info(`  Foil rows:               ${foilRows}`);
+  rawLog.info(`  Dual-foil:               ${dualFoil}`);
+  rawLog.info(`  Non-catalogue:           ${nonCatalogue}`);
+  rawLog.info(`  Holo-only misses ph:     ${holoOnlyMissesPh}`);
+  rawLog.info(`  Reverse-only misses std: ${reverseOnlyMissesStd}`);
+  rawLog.info(`  Report: ${path.relative(process.cwd(), REPORT_PATH)}`);
   if (samples.length) {
-    console.log(`  Samples (holo→miss ph):`);
+    rawLog.info(`  Samples (holo→miss ph):`);
     for (const s of samples.slice(0, 8)) {
-      console.log(
+      rawLog.info(
         `    ${s.bundle} foil=[${s.foil}] gap=[${s.holoUnreachable}]`,
       );
     }
   }
 
   if (strict && !existsSync(path.join(dataRoot(), "pokemon", "cards.json"))) {
-    console.error("strict: cards.json missing");
+    rawLog.error("strict: cards.json missing");
     process.exit(1);
   }
 }

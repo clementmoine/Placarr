@@ -7,6 +7,9 @@ import {
 } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
+import { createLog } from "@/lib/log";
+
+const freakxyLog = createLog("Freakxy");
 
 export interface FreakxyProduct {
   name: string;
@@ -113,11 +116,11 @@ export async function fetchFromFreakxy(
   if (!cleanedBarcode) return [];
 
   const url = freakxySearchUrl(cleanedBarcode);
-  console.log(`[Freakxy] Querying search: ${url}`);
+  freakxyLog.info(`Querying search: ${url}`);
 
   const fromEvidence = await readFreakxySearchEvidence(url);
   if (fromEvidence) {
-    console.info(`[Freakxy] Search evidence hit for ${url}`);
+    freakxyLog.info(`Search evidence hit for ${url}`);
     return fromEvidence;
   }
 
@@ -129,8 +132,8 @@ export async function fetchFromFreakxy(
     const html = String(res.data ?? "");
     const results = parseFreakxySearchHits(html);
     if (results.length === 0) {
-      console.log(
-        `[Freakxy] Search returned no results for barcode: ${cleanedBarcode}`,
+      freakxyLog.info(
+        `Search returned no results for barcode: ${cleanedBarcode}`,
       );
     }
     await promoteFreakxySearchEvidence(url, results);
@@ -140,10 +143,7 @@ export async function fetchFromFreakxy(
     if (message.toLowerCase().includes("timeout")) {
       throw error instanceof Error ? error : new Error(message);
     }
-    console.error(
-      `[Freakxy] Error querying barcode ${cleanedBarcode}:`,
-      message,
-    );
+    freakxyLog.error(`Error querying barcode ${cleanedBarcode}:`, message);
     return [];
   }
 }

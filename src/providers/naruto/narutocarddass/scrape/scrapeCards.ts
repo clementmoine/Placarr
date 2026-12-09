@@ -114,6 +114,10 @@ import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 
 import { runWithConcurrency, sleep } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 const CDX_URL =
   "https://web.archive.org/cdx/search/cdx?url=www.carddass.fr/naruto/images/*&output=json&fl=timestamp,original,mimetype,statuscode&filter=statuscode:200&collapse=urlkey&limit=20000";
 
@@ -248,12 +252,12 @@ async function fetchCdxSweep(): Promise<CdxSweep> {
   let lastError: Error | null = null;
   for (let attempt = 1; attempt <= 5; attempt++) {
     const started = Date.now();
-    console.log(
+    rawLog.info(
       `CDX fetch attempt ${attempt}/5 (Wayback index — often 20–90s, no cards yet)…`,
     );
     const heartbeat = setInterval(() => {
       const s = Math.round((Date.now() - started) / 1000);
-      console.log(`CDX still waiting… ${s}s (attempt ${attempt}/5)`);
+      rawLog.info(`CDX still waiting… ${s}s (attempt ${attempt}/5)`);
     }, 10_000);
     if (typeof heartbeat.unref === "function") heartbeat.unref();
     try {
@@ -263,23 +267,23 @@ async function fetchCdxSweep(): Promise<CdxSweep> {
         timeout: 180_000,
         validateStatus: () => true,
       });
-      console.log(
+      rawLog.info(
         `CDX HTTP ${response.status} in ${Math.round((Date.now() - started) / 1000)}s — parsing JSON…`,
       );
       if (response.status < 200 || response.status >= 300) {
         throw new Error(`CDX HTTP ${response.status}`);
       }
       const raw = response.data;
-      console.log(`CDX JSON rows=${raw.length} — classifying images…`);
+      rawLog.info(`CDX JSON rows=${raw.length} — classifying images…`);
       const sweep = parseCdxRows(raw);
-      console.log(
+      rawLog.info(
         `CDX done in ${Math.round((Date.now() - started) / 1000)}s → cards=${sweep.cards.length} siteExtras=${sweep.site.length}`,
       );
       return { ...sweep, source: "live" as const };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
       const wait = attempt * 2_000;
-      console.warn(
+      rawLog.warn(
         `CDX attempt ${attempt}/5 failed: ${lastError.message} — retry in ${wait}ms`,
       );
       if (attempt < 5) await sleep(wait);
@@ -1199,7 +1203,7 @@ function titlesForNarutoPrints(prints: NarutoPrintRow[], root: string) {
   const official = loadOfficialNames();
   const merged = applyOfficialNames(prints, titles, official);
   if (official.size) {
-    console.log(
+    rawLog.info(
       `── titles: ${merged.replaced} renommés / ${merged.added} ajoutés depuis les noms officiels (${official.size} connus)`,
     );
   }
@@ -1381,7 +1385,7 @@ function assembleNarutoCatalogue(
 
 /** EN CCG leftovers under `data/naruto/en-ccg/` are merged by layout migrate — no second index. */
 function indexNarutoEnPackFromDisk(): void {
-  console.log(JSON.stringify({ enCcgIndex: "merged-into-carddass" }));
+  rawLog.info(JSON.stringify({ enCcgIndex: "merged-into-carddass" }));
 }
 
 /**
@@ -1401,12 +1405,12 @@ function writeCarddassLocaleSpecificFaces(index: CardsIndexV1): number {
       { countLocalizedNames: true },
     );
     const out = writeLocaleSpecificFaces(NARUTO_PACK_ID, doc);
-    console.log(
+    rawLog.info(
       `── locale-specific-faces: ${out.faces} dual-locale → ${out.path}`,
     );
     return out.faces;
   } catch (err) {
-    console.warn(
+    rawLog.warn(
       `── locale-specific-faces: ${err instanceof Error ? err.message : err}`,
     );
     return 0;
@@ -1432,7 +1436,7 @@ export async function scrapeNarutoCards(
     const tinPromos = materializeTinBoxPromos(root);
     const fansetMove = relocateFansetCollectors(path.join(root, "cards"));
     if (fansetMove.moved.length) {
-      console.log(`── fanset relocate: ${fansetMove.moved.length} dossiers`);
+      rawLog.info(`── fanset relocate: ${fansetMove.moved.length} dossiers`);
     }
     const { prints, assets } = buildIndexFromDisk(root);
     const thumbMapped = mapSiteMedThumbsOntoAssets(root, prints, assets);
@@ -1484,7 +1488,7 @@ export async function scrapeNarutoCards(
     const { writeLocaleAnomalyReport } =
       await import("../pipeline/localeAnomalies");
     const anomalies = writeLocaleAnomalyReport();
-    console.log(
+    rawLog.info(
       JSON.stringify(
         {
           indexOnly: true,
@@ -1521,7 +1525,7 @@ export async function scrapeNarutoCards(
     return;
   }
 
-  console.log("── CDX Wayback carddass.fr/naruto/images (all image/*)");
+  rawLog.info("── CDX Wayback carddass.fr/naruto/images (all image/*)");
   let sweep: CdxSweep;
   const hitsLog = path.join(logsDir, "cdx-hits.json");
   try {
@@ -1534,25 +1538,25 @@ export async function scrapeNarutoCards(
       requireLive: options.cdxOnly === true,
     });
     if (sweep.source === "cache") {
-      console.warn(
+      rawLog.warn(
         `CDX ${err.message} — reprise du dernier index Wayback (${sweep.cards.length} faces, ${sweep.site.length} extras)`,
       );
     } else {
-      console.warn(
+      rawLog.warn(
         `CDX ${err.message} — Wayback indisponible, index depuis le disque (pas de nouvelles faces)`,
       );
     }
   }
   let hits = sweep.cards;
   let siteHits = sweep.site;
-  console.log(
+  rawLog.info(
     `CDX rows=${sweep.cdxRows} images=${sweep.imageRows} cards=${hits.length} siteExtras=${siteHits.length}${sweep.source && sweep.source !== "live" ? ` source=${sweep.source}` : ""}`,
   );
 
   if (options.limit && options.limit > 0) {
     hits = hits.slice(0, options.limit);
     siteHits = siteHits.slice(0, options.limit);
-    console.log(`limited cards=${hits.length} site=${siteHits.length}`);
+    rawLog.info(`limited cards=${hits.length} site=${siteHits.length}`);
   }
 
   if (sweep.source !== "cache" && sweep.source !== "unavailable") {
@@ -1577,7 +1581,7 @@ export async function scrapeNarutoCards(
   if (options.cdxOnly) {
     const byKind: Record<string, number> = {};
     for (const h of siteHits) byKind[h.kind] = (byKind[h.kind] ?? 0) + 1;
-    console.log(
+    rawLog.info(
       JSON.stringify(
         {
           cdxOnly: true,
@@ -1598,7 +1602,7 @@ export async function scrapeNarutoCards(
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
   const force = options.force ?? false;
 
-  console.log(
+  rawLog.info(
     `── download cards (${hits.length}) concurrency=${concurrency} delayMs=${delayMs}${force ? " force" : ""}`,
   );
 
@@ -1646,7 +1650,7 @@ export async function scrapeNarutoCards(
         doneHits % progressEvery === 0 ||
         result === "fail"
       ) {
-        console.log(
+        rawLog.info(
           `cards ${doneHits}/${totalHits} (ok=${ok} skip=${skip} fail=${fail}) · ${parsed.printKey}${result === "fail" ? " FAIL" : ""}`,
         );
       }
@@ -1694,7 +1698,7 @@ export async function scrapeNarutoCards(
   );
 
   if (appearanceRows.length) upsertNarutoAppearances(root, appearanceRows);
-  console.log(`── cards pass done (ok=${ok} skip=${skip} fail=${fail})`);
+  rawLog.info(`── cards pass done (ok=${ok} skip=${skip} fail=${fail})`);
 
   let siteOk = 0;
   let siteSkip = 0;
@@ -1706,7 +1710,7 @@ export async function scrapeNarutoCards(
       ? new Set<string>()
       : collectorNumbersWithThumb(root);
     const tinReady = force ? new Set<string>() : installedTinStagingPaths(root);
-    console.log(
+    rawLog.info(
       `── staging mirror (${siteHits.length} extras → data/naruto/${NARUTO_STAGING_SITE}/)`,
     );
     let siteDone = 0;
@@ -1745,18 +1749,18 @@ export async function scrapeNarutoCards(
           siteDone % siteEvery === 0 ||
           result === "fail"
         ) {
-          console.log(
+          rawLog.info(
             `site ${siteDone}/${siteHits.length} (ok=${siteOk} skip=${siteSkip} fail=${siteFail}) · ${hit.relPath}${result === "fail" ? " FAIL" : ""}`,
           );
         }
       },
       { delayMs: delayMs },
     );
-    console.log(
+    rawLog.info(
       `── site pass done (ok=${siteOk} skip=${siteSkip} fail=${siteFail}${siteMappedSkip ? ` mappedSkip=${siteMappedSkip}` : ""})`,
     );
   } else if (options.cardsOnly) {
-    console.log("── site mirror skipped (--cards-only)");
+    rawLog.info("── site mirror skipped (--cards-only)");
   }
 
   // Legacy: `-vc` was saved as back.jpg → art.corrected.jpg before indexing.
@@ -1765,7 +1769,7 @@ export async function scrapeNarutoCards(
   await promoteAllNarutoFaces(root);
   const fansetMove = relocateFansetCollectors(path.join(root, "cards"));
   if (fansetMove.moved.length) {
-    console.log(`── fanset relocate: ${fansetMove.moved.length} dossiers`);
+    rawLog.info(`── fanset relocate: ${fansetMove.moved.length} dossiers`);
   }
 
   // Merge disk for any pre-existing when not force-limited (keyed by print+lang).
@@ -1823,14 +1827,14 @@ export async function scrapeNarutoCards(
   let assetList = [...assetsByKey.values()];
   const thumbMapped = mapSiteMedThumbsOntoAssets(root, printList, assetList);
 
-  console.log("── index catalog.sqlite");
+  rawLog.info("── index catalog.sqlite");
   const assembled = assembleNarutoCatalogue(
     printList,
     titlesForNarutoPrints(printList, root),
     root,
   );
   if (assembled.attestedPromosAdded.length) {
-    console.log(
+    rawLog.info(
       `── attested promos: ${assembled.attestedPromosAdded.length} printKeys sans face encore`,
     );
   }
@@ -1838,12 +1842,12 @@ export async function scrapeNarutoCards(
     assembled.carteSemaineNamed.length ||
     assembled.carteSemaineAdded.length
   ) {
-    console.log(
+    rawLog.info(
       `── carte-semaine: ${assembled.carteSemaineNamed.length} titres, ${assembled.carteSemaineAdded.length} stubs`,
     );
   }
   if (assembled.found.bggAdded.length || assembled.found.physicalAdded.length) {
-    console.log(
+    rawLog.info(
       `── ledgers: BGG EN S1 +${assembled.found.bggAdded.length}, PR physiques +${assembled.found.physicalAdded.length}`,
     );
   }
@@ -1929,5 +1933,5 @@ export async function scrapeNarutoCards(
     ...summary,
     at: new Date().toISOString(),
   });
-  console.log(JSON.stringify(summary, null, 2));
+  rawLog.info(JSON.stringify(summary, null, 2));
 }

@@ -46,7 +46,8 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "tcgdex-refresh-"));
   vi.stubEnv("PLACARR_DATA_DIR", root);
   lines = [];
-  vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+  // Lignes d'information du journal commun (`@/lib/log` → console.info).
+  vi.spyOn(console, "info").mockImplementation((...args: unknown[]) => {
     lines.push(args.map(String).join(" "));
   });
   harvest.mockImplementation(

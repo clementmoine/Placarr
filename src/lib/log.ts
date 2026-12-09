@@ -39,11 +39,15 @@ export function logLevelThreshold(): LogLevel {
   return raw && isLogLevel(raw) ? raw : DEFAULT_LEVEL;
 }
 
+/**
+ * Le message est en général une chaîne ; une erreur ou un objet seul passe
+ * tel quel (après le contexte), comme avec `console`.
+ */
 export type Log = {
-  debug: (message: string, ...details: unknown[]) => void;
-  info: (message: string, ...details: unknown[]) => void;
-  warn: (message: string, ...details: unknown[]) => void;
-  error: (message: string, ...details: unknown[]) => void;
+  debug: (message: unknown, ...details: unknown[]) => void;
+  info: (message: unknown, ...details: unknown[]) => void;
+  warn: (message: unknown, ...details: unknown[]) => void;
+  error: (message: unknown, ...details: unknown[]) => void;
   /** Journal d'un sous-contexte : `[Parent:enfant]`. */
   child: (scope: string) => Log;
 };
@@ -56,9 +60,15 @@ export function createLog(scope?: string): Log {
   const prefix = scope ? `[${scope}] ` : "";
   const write =
     (level: LogLevel) =>
-    (message: string, ...details: unknown[]) => {
+    (message: unknown, ...details: unknown[]) => {
       if (LEVEL_RANK[level] < LEVEL_RANK[logLevelThreshold()]) return;
-      console[level](`${prefix}${message}`, ...details);
+      if (typeof message === "string") {
+        console[level](`${prefix}${message}`, ...details);
+      } else if (prefix) {
+        console[level](prefix.trimEnd(), message, ...details);
+      } else {
+        console[level](message, ...details);
+      }
     };
   return {
     debug: write("debug"),

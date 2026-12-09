@@ -29,6 +29,10 @@ import {
   loadCardsIndex as loadIndex,
 } from "@/providers/shared/cardCatalogue/faceFiles";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 type CardsFrFaceHost = "ygocards" | "mtgcards" | "opecards";
 
@@ -90,7 +94,7 @@ async function fillCardsFrFaces(opts: {
       delayMs: opts.delayMs ?? 300,
       onProgress: (page) => {
         if (page === 1 || page % 25 === 0) {
-          console.log(`   ${host} list — page ${page}`);
+          rawLog.info(`   ${host} list — page ${page}`);
         }
       },
     });

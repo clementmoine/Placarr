@@ -14,6 +14,10 @@ import { dbsjccPrintKey } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
 import { candidatesForNumber } from "./numberCandidates";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 type JapaneseShopFace = {
   printed: string;
@@ -81,7 +85,7 @@ export async function installDbsJccJapaneseShopFaces<
     if (decision.kind === "skip") {
       skipped.push(`${row.printed}: ${decision.reason}`);
       unmatched.push(row.printed);
-      console.log(`── ${source} skip — ${row.printed}: ${decision.reason}`);
+      rawLog.info(`── ${source} skip — ${row.printed}: ${decision.reason}`);
       continue;
     }
 

@@ -16,6 +16,10 @@ import {
 } from "@/providers/pokemon/paths";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 type RawVariant = {
   cardTex?: string;
@@ -121,11 +125,11 @@ export function buildCardFoilIndex(opts?: {
 function main(): void {
   try {
     const meta = buildCardFoilIndex();
-    console.log(
+    rawLog.info(
       `card_foil: ${meta.rows} rows from ${meta.bundles} bundles → ${meta.path}`,
     );
   } catch (err) {
-    console.error(err instanceof Error ? err.message : err);
+    rawLog.error(err instanceof Error ? err.message : err);
     process.exitCode = 1;
   }
 }

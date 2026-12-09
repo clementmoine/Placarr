@@ -19,6 +19,12 @@ import { POKEMON_PACK_ID } from "@/providers/pokemon/paths";
 import { applyCorpusPromotePokemon } from "./applyCorpusPromotePokemon";
 import { listTcgdexLocalSets, tcgdexDbPath } from "./indexStore";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const tcgdexLog = createLog("tcgdex");
 
 const PRINTS_LAST_RUN = "tcgdex-prints-last-run.json";
 
@@ -70,8 +76,8 @@ export function tcgdexCatalogStatus(): ProviderCatalogStatus {
       lastSyncAt,
     };
   } catch (error) {
-    console.warn(
-      "[tcgdex] catalog status skipped (sqlite busy or unreadable):",
+    tcgdexLog.warn(
+      "catalog status skipped (sqlite busy or unreadable):",
       error instanceof Error ? error.message : error,
     );
     return { empty: false, stale: false, lastSyncAt: null };
@@ -93,7 +99,7 @@ export async function refreshTcgdexCatalog(
     Logs. Each step announces itself and relays the progress the harvest
     already reports: a silent step cannot be told apart from a stuck one.
   */
-  const log = (line: string) => console.log(line);
+  const log = (line: string) => rawLog.info(line);
   const progress = (message: string) => log(`   ${message}`);
   const reason = (error: unknown) =>
     error instanceof Error ? error.message : String(error);

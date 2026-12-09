@@ -66,6 +66,10 @@ import { enabledDbzcSets } from "@/providers/dragonball/shared/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { printCardFolder } from "@/core/identify/printKey";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const LEDGER_FILE = "dbzcollection.json";
 const SUPER_LEDGER_FILE = "dbzcollection-super.json";
@@ -516,7 +520,7 @@ export async function harvestDbzcollection(
   let fail = 0;
 
   for (const set of sets) {
-    console.log(`── dbzc ${set.setCode} — ${set.label}`);
+    rawLog.info(`── dbzc ${set.setCode} — ${set.label}`);
     const report = await harvestSet(set, ledger, {
       force: opts.force,
       stagingRoot,
@@ -526,7 +530,7 @@ export async function harvestDbzcollection(
     ok += report.ok;
     skip += report.skip;
     fail += report.fail;
-    console.log(
+    rawLog.info(
       `── dbzc ${set.setCode} — ${report.cards} carte(s), ${report.packs} SKU : ${report.ok} DL, ${report.skip} déjà là, ${report.fail} manqué${report.fail === 1 ? "" : "s"}`,
     );
   }
@@ -568,7 +572,7 @@ export async function harvestDbzcollectionSuper(
   let fail = 0;
 
   for (const set of sets) {
-    console.log(`── dbzc Super ${set.setCode} — ${set.label}`);
+    rawLog.info(`── dbzc Super ${set.setCode} — ${set.label}`);
     const report = await harvestSet(set, ledger, {
       force: opts.force,
       stagingRoot,
@@ -578,7 +582,7 @@ export async function harvestDbzcollectionSuper(
     ok += report.ok;
     skip += report.skip;
     fail += report.fail;
-    console.log(
+    rawLog.info(
       `── dbzc Super ${set.setCode} — ${report.cards} carte(s), ${report.packs} SKU : ${report.ok} DL, ${report.skip} déjà là, ${report.fail} manqué${report.fail === 1 ? "" : "s"}`,
     );
   }

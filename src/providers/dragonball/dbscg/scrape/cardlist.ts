@@ -30,6 +30,10 @@ import {
 } from "../indexStore";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 const SEARCH_TIMEOUT_MS = 45_000;
 const DEFAULT_DELAY_MS = 350;
 const DEFAULT_LANGS: readonly DbsCardlistLocaleId[] = ["fr", "en"];
@@ -231,7 +235,7 @@ async function scrapeLocale(
     series = series.slice(0, opts.limit);
   }
   const urls = dbsCgCardlistUrls(locale);
-  console.log(
+  rawLog.info(
     `── DBS Masters ${locale} — ${series.length} série(s) ${urls.index}`,
   );
 
@@ -246,7 +250,7 @@ async function scrapeLocale(
     } catch (error) {
       // One series down must not throw away the series already read.
       failedSeries.push(option.label);
-      console.warn(
+      rawLog.warn(
         `   ${locale} ${index + 1}/${series.length} ${option.label} : échec — série sautée`,
         error instanceof Error ? error.message : error,
       );
@@ -256,7 +260,7 @@ async function scrapeLocale(
     for (const card of parsed) {
       byKey.set(card.printKey, card);
     }
-    console.log(
+    rawLog.info(
       `   ${locale} ${index + 1}/${series.length} ${option.label} → ${parsed.length} cartes (total ${byKey.size})`,
     );
     if (index < series.length - 1 && delayMs > 0) await sleep(delayMs);
@@ -295,7 +299,7 @@ export async function scrapeDbsCgCardlist(
     } catch (error) {
       lastError = error;
       failedLangs.push(locale);
-      console.warn(
+      rawLog.warn(
         `── cardlist ${locale} : échec — ses lignes déjà indexées sont gardées`,
         error,
       );
@@ -312,7 +316,7 @@ export async function scrapeDbsCgCardlist(
     const before = new Set(allCards.map((c) => c.printKey)).size;
     allCards.push(...tokens);
     const after = new Set(allCards.map((c) => c.printKey)).size;
-    console.log(
+    rawLog.info(
       `── jetons dbscards : +${after - before} print(s) TK (${tokens.length} titre(s) FR/EN)`,
     );
   }
@@ -334,7 +338,7 @@ export async function scrapeDbsCgCardlist(
       nextKeys.length === prevKeys.length &&
       nextKeys.every((key, i) => key === prevKeys[i])
     ) {
-      console.log(
+      rawLog.info(
         `── index inchangé (${nextKeys.length} prints) — sqlite non réécrit`,
       );
       return { printCount: nextKeys.length, seriesCount };
@@ -362,7 +366,7 @@ export async function scrapeDbsCgCardlist(
     indexPath,
     `${JSON.stringify({ printCount, seriesCount, seriesByLang, langs, at: new Date().toISOString() })}\n`,
   );
-  console.log(`── index ${printCount} prints → ${dbPath}`);
+  rawLog.info(`── index ${printCount} prints → ${dbPath}`);
   return { printCount, seriesCount };
 }
 

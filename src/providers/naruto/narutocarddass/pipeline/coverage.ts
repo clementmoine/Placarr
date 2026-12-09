@@ -32,6 +32,10 @@ import {
 } from "../parse/catalogues";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
 
@@ -232,13 +236,13 @@ export function writeApacheIndexSource(opts?: { dryRun?: boolean }): {
 }
 
 export function runNarutoSources(opts?: { dryRun?: boolean }): void {
-  console.log(`── Naruto derived sources${opts?.dryRun ? " (dry run)" : ""}`);
+  rawLog.info(`── Naruto derived sources${opts?.dryRun ? " (dry run)" : ""}`);
   const result = writeApacheIndexSource(opts);
-  console.log(
+  rawLog.info(
     `   apache-index.json  ${result.directories} dirs / ${result.files} files` +
       `${opts?.dryRun ? "" : ` → ${result.path}`}`,
   );
-  console.log(
+  rawLog.info(
     "   (curated ledgers: checklist / names / sets / coleka — not automated)",
   );
 }
@@ -911,17 +915,17 @@ export async function runNarutoChecklist(opts?: {
     forceFetch: opts?.forceFetch,
   });
   const outDir = logsDir();
-  console.log(`Coverage écrite : ${path.join(outDir, "coverage.md")}`);
-  console.log(JSON.stringify(report.summary, null, 2));
+  rawLog.info(`Coverage écrite : ${path.join(outDir, "coverage.md")}`);
+  rawLog.info(JSON.stringify(report.summary, null, 2));
   if (report.mangaNewsOnly.length) {
-    console.log(
+    rawLog.info(
       `Manquants local (${report.mangaNewsOnly.length}):`,
       report.mangaNewsOnly.slice(0, 40).join(", ") +
         (report.mangaNewsOnly.length > 40 ? "…" : ""),
     );
   }
   if (report.localOnly.length) {
-    console.log(
+    rawLog.info(
       `Local only (${report.localOnly.length}):`,
       report.localOnly.slice(0, 40).join(", ") +
         (report.localOnly.length > 40 ? "…" : ""),

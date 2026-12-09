@@ -174,6 +174,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 function ShelfIcon({ type, className }: { type: string; className?: string }) {
   return (
@@ -2211,7 +2215,7 @@ export function ItemModal({
           }
         }
       } catch (error) {
-        console.error("Erreur de recherche:", error);
+        rawLog.error("Erreur de recherche:", error);
         setSuggestions([]);
         setNameSuggestion(null);
         setMatches([]);
@@ -2431,7 +2435,7 @@ export function ItemModal({
       await finishCreateSubmit(updatedItem, values.shelfId);
     } catch (error) {
       if (!isAbortError(error)) {
-        console.error("Error submitting form:", error);
+        rawLog.error("Error submitting form:", error);
         toast.error(t("items.saveFailed"));
       }
     } finally {
@@ -2457,7 +2461,7 @@ export function ItemModal({
       onClose();
     } catch (error) {
       if (!isAbortError(error)) {
-        console.error(error);
+        rawLog.error(error);
         toast.error(t("scanner.receiveFailed"));
       }
     } finally {
@@ -2474,7 +2478,7 @@ export function ItemModal({
       await finishCreateSubmit(payload, String(payload.shelfId || shelfId));
     } catch (error) {
       if (!isAbortError(error)) {
-        console.error("Error submitting form:", error);
+        rawLog.error("Error submitting form:", error);
         toast.error(t("items.saveFailed"));
       }
     } finally {
@@ -2606,7 +2610,7 @@ export function ItemModal({
         toast.success(t("items.editTabs.removeImageSuccess"));
       } catch (error) {
         if (!isAbortError(error)) {
-          console.error("Error removing media image:", error);
+          rawLog.error("Error removing media image:", error);
           toast.error(t("items.editTabs.removeImageFailed"));
         }
       } finally {

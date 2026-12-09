@@ -31,6 +31,9 @@ import {
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const babelioLog = createLog("Babelio");
 
 const BABELIO_BASE_URL = "https://www.babelio.com";
 const BABELIO_SEARCH_URL = `${BABELIO_BASE_URL}/aj_recherche.php`;
@@ -503,7 +506,7 @@ export async function searchBabelioHits(
   const searchUrl = babelioSearchEvidenceUrl(trimmed);
   const fromEvidence = await readBabelioSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Babelio] Search evidence hit for ${searchUrl}`);
+    babelioLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

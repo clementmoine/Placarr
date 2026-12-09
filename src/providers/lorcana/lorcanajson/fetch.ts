@@ -34,6 +34,9 @@ import {
   trimmedStringOrNumber as text,
 } from "@/lib/shared/coerce";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+const lorcanajsonLog = createLog("lorcanajson");
 
 /** Game slug used in every print key this provider emits. */
 export const LORCANA_GAME = "lorcana";
@@ -463,8 +466,8 @@ function fallbackIndex(
 ): LorcanaIndex | null {
   const stale = indexCache.get(language);
   if (stale) {
-    console.warn(
-      `[lorcanajson] ${language}: using in-memory index (${stale.index.cards.length} cards) after ${reason instanceof Error ? reason.message : reason}`,
+    lorcanajsonLog.warn(
+      `${language}: using in-memory index (${stale.index.cards.length} cards) after ${reason instanceof Error ? reason.message : reason}`,
     );
     indexCache.set(language, {
       index: stale.index,
@@ -475,8 +478,8 @@ function fallbackIndex(
   const disk = readAllCardsLedger(language);
   if (!disk) return null;
   const index = indexFromPayload(language, disk.md5 || null, disk.payload);
-  console.warn(
-    `[lorcanajson] ${language}: using disk ledger (${index.cards.length} cards) after ${reason instanceof Error ? reason.message : reason}`,
+  lorcanajsonLog.warn(
+    `${language}: using disk ledger (${index.cards.length} cards) after ${reason instanceof Error ? reason.message : reason}`,
   );
   indexCache.set(language, { index, checkedAt: Date.now() });
   return index;

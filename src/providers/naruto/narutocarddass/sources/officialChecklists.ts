@@ -34,6 +34,10 @@ import {
   resetNarutoCarddassSyncedSourceCache,
 } from "../syncedSources";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type WaybackSeedPage = {
   page: string;
@@ -281,7 +285,7 @@ export async function syncOfficialChecklists(opts?: {
   root?: string;
   log?: (line: string) => void;
 }): Promise<OfficialChecklistsSyncResult> {
-  const log = opts?.log ?? ((line: string) => console.log(line));
+  const log = opts?.log ?? ((line: string) => rawLog.info(line));
   const staging = path.join(
     opts?.root ?? path.join(dataRoot(), NARUTO_PACK_ID),
     "staging",

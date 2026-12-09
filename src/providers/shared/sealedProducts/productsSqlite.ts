@@ -23,6 +23,9 @@ import {
   type SealedProductEntry,
 } from "./indexFormat";
 import { SEALED_KIND_ORDER, type SealedKind } from "./kinds";
+import { createLog } from "@/lib/log";
+
+const productsSqliteLog = createLog("productsSqlite");
 
 /** Wait for writers (Sync / browse / worker) instead of failing SQLITE_BUSY. */
 const PACK_SQLITE_BUSY_MS = 30_000;
@@ -376,8 +379,8 @@ export function writeProductsIndexToSqlite(
       if (!isSqliteCorrupt(retryErr)) throw retryErr;
     }
     const salvage = salvageCorruptPackCatalog(dbPath);
-    console.warn(
-      `[productsSqlite] ${packId}: catalog malformed — quarantined ${path.basename(salvage.quarantined)}; kept [${salvage.copiedTables.join(", ") || "—"}]; rewriting products`,
+    productsSqliteLog.warn(
+      `${packId}: catalog malformed — quarantined ${path.basename(salvage.quarantined)}; kept [${salvage.copiedTables.join(", ") || "—"}]; rewriting products`,
     );
     return writeProductsIndexToSqliteOnce(packId, index, dbPath);
   }

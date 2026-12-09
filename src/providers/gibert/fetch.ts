@@ -20,6 +20,9 @@ import {
 } from "./durableEvidence";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const gibertLog = createLog("Gibert");
 
 const GIBERT_BASE_URL = "https://www.gibert.com";
 
@@ -178,7 +181,7 @@ export async function searchGibertHits(
 
   const fromEvidence = await readGibertSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Gibert] Search evidence hit for ${searchUrl}`);
+    gibertLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

@@ -18,6 +18,12 @@ import {
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const surugaShippudenLog = createLog("suruga-shippuden");
 
 const TSV_PATH = narutoShippudenSyncedSourcePath(
   "suruga-ya-shippuden-listings.tsv",
@@ -87,7 +93,7 @@ export async function harvestSurugaShippuden(
   let crawledPages = 0;
 
   for (const q of QUERIES) {
-    console.log(`\n=== Harvesting Shippuden query: "${q.word}" ===`);
+    rawLog.info(`\n=== Harvesting Shippuden query: "${q.word}" ===`);
     let queryAdded = 0;
     const maxPages =
       pageCap != null ? Math.min(q.maxPages, pageCap) : q.maxPages;
@@ -97,12 +103,12 @@ export async function harvestSurugaShippuden(
       const url = `https://www.suruga-ya.jp/search?category=50108&search_word=${encodeURIComponent(q.word)}${pageParam}`;
 
       try {
-        console.log(`[suruga-shippuden] "${q.word}" page ${p}...`);
+        surugaShippudenLog.info(`"${q.word}" page ${p}...`);
         const html = await fetchSurugaHtml(url);
 
         if (!html || html.includes("Just a moment...")) {
-          console.warn(
-            `[suruga-shippuden] Cloudflare challenge on page ${p}, stopping query.`,
+          surugaShippudenLog.warn(
+            `Cloudflare challenge on page ${p}, stopping query.`,
           );
           break;
         }
@@ -133,15 +139,15 @@ export async function harvestSurugaShippuden(
           }
         }
 
-        console.log(
-          `[suruga-shippuden] Page ${p}: ${items.length} items parsed (+${pageAdded} new, total: ${byId.size})`,
+        surugaShippudenLog.info(
+          `Page ${p}: ${items.length} items parsed (+${pageAdded} new, total: ${byId.size})`,
         );
 
         if (items.length === 0 && p > 1) {
           break;
         }
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `Suruga Shippuden crawl error on page ${p}: ${err instanceof Error ? err.message : err}`,
         );
         break;
@@ -150,9 +156,7 @@ export async function harvestSurugaShippuden(
       await sleep(delayMs);
     }
 
-    console.log(
-      `[suruga-shippuden] Query "${q.word}" finished: +${queryAdded} new.`,
-    );
+    surugaShippudenLog.info(`Query "${q.word}" finished: +${queryAdded} new.`);
   }
 
   const merged = serializeSurugaShippudenListingsTsv(Array.from(byId.values()));
@@ -175,7 +179,7 @@ const isDirectCli =
 
 if (isDirectCli) {
   harvestSurugaShippuden().catch((err) => {
-    console.error(err);
+    rawLog.error(err);
     process.exit(1);
   });
 }

@@ -16,6 +16,9 @@ import {
 import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { createLog } from "@/lib/log";
+
+const philibertLog = createLog("Philibert");
 
 // Philibert ne sert le vrai ratio que sur l'URL originale (sans token de
 // taille) : toutes les variantes nommées sont paddées en carré. On lit donc
@@ -315,7 +318,7 @@ export async function fetchPhilibertReviews(
     const html = typeof payload?.html === "string" ? payload.html : "";
     return parsePhilibertReviewsHtml(html).slice(0, 5);
   } catch (error) {
-    console.error("[Philibert] Reviews fetch failed:", error);
+    philibertLog.error("Reviews fetch failed:", error);
     return [];
   }
 }
@@ -464,7 +467,7 @@ export async function searchPhilibertHits(
   const searchUrl = `${BASE_URL}/fr/recherche?search_query=${encodeURIComponent(searchTerm)}`;
   const fromEvidence = await readPhilibertSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Philibert] Search evidence hit for ${searchUrl}`);
+    philibertLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence.slice(0, hitLimit);
   }
 

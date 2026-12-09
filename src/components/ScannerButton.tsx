@@ -20,6 +20,10 @@ import {
   isBenignScannerMediaError,
   SCANNER_CLOSE_DELAY_MS,
 } from "@/components/BarcodeScannerView";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 interface BarcodeScannerProps {
   className?: string;
@@ -86,7 +90,7 @@ export function ScannerButton({
       if (isBenignScannerMediaError(error)) {
         return;
       }
-      console.log("Something went wrong while scanning", error);
+      rawLog.info("Something went wrong while scanning", error);
       toast.error(t("scanner.error"));
     },
     [t],

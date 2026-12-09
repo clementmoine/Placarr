@@ -74,6 +74,10 @@ import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { stagedPage } from "@/providers/shared/stagedPage";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const ledger = readNarutoCarddassSyncedSource("ultrajeux-s5.json");
 
@@ -139,7 +143,7 @@ async function fetchSearch(url: string): Promise<string | null> {
     return html.length > 2_000 ? html : null;
   } catch (error) {
     const err = error as { message?: string; response?: { status?: number } };
-    console.warn(
+    rawLog.warn(
       `── JA fril : recherche HTTP ${err.response?.status ?? "fail"} — ${err.message ?? error}`,
     );
     return null;
@@ -203,7 +207,7 @@ export async function scrapeFrilNarutoFaces(
   const maxPages = Math.max(1, opts.maxPages ?? DEFAULT_MAX_PAGES);
   const queries = opts.queries ?? FRIL_QUERIES;
 
-  console.log(
+  rawLog.info(
     "── JA fril / ラクマ → art.fril (photo vendeur, dernier recours)",
   );
   const all: FrilListing[] = [];
@@ -234,7 +238,7 @@ export async function scrapeFrilNarutoFaces(
     rejected,
     cards: rows,
   });
-  console.log(
+  rawLog.info(
     `── JA fril : ${all.length} annonces retenues, ${rows.length} ids distincts (${rejected.length} écartées)`,
   );
   if (opts.stagingOnly) {
@@ -264,7 +268,7 @@ export async function scrapeFrilNarutoFaces(
     const buf = await frilShop_downloadPhoto(row.imageUrl);
     if (!buf) {
       fail += 1;
-      console.log(`JA fril ${row.diskId} FAIL`);
+      rawLog.info(`JA fril ${row.diskId} FAIL`);
       continue;
     }
     const saved = await saveNarutoFace({
@@ -278,7 +282,7 @@ export async function scrapeFrilNarutoFaces(
     else ok += 1;
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       fril: true,
       listed: all.length,
@@ -382,7 +386,7 @@ export async function scrapeSurugaCarddassCards(
   const delayMs = opts.delayMs ?? surugaCarddass_DEFAULT_DELAY_MS;
   const concurrency = opts.concurrency ?? DEFAULT_CONCURRENCY;
 
-  console.log("── JA Suruga-ya Carddass → cards/{family}/{id}/ja/");
+  rawLog.info("── JA Suruga-ya Carddass → cards/{family}/{id}/ja/");
   const listings = opts.html
     ? parseSurugaCarddassSearchHtml(opts.html)
     : mergeSurugaCarddassListings(
@@ -398,7 +402,7 @@ export async function scrapeSurugaCarddassCards(
     ingest: "faces",
     cards,
   });
-  console.log(`── JA Suruga listing : ${cards.length} faces`);
+  rawLog.info(`── JA Suruga listing : ${cards.length} faces`);
 
   let ok = 0;
   let skip = 0;
@@ -420,7 +424,7 @@ export async function scrapeSurugaCarddassCards(
     }
     if (!buf) {
       fail += 1;
-      console.log(`JA suruga ${card.number} FAIL`);
+      rawLog.info(`JA suruga ${card.number} FAIL`);
       return;
     }
     const saved = await saveNarutoFace({
@@ -434,7 +438,7 @@ export async function scrapeSurugaCarddassCards(
     else ok += 1;
   });
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       surugaCarddass: true,
       listed: cards.length,
@@ -449,7 +453,7 @@ export async function scrapeSurugaCarddassCards(
 const thisFile = fileURLToPath(import.meta.url);
 if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   scrapeSurugaCarddassCards().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }
@@ -621,7 +625,7 @@ export async function fetchChitoroProducts(): Promise<ShopifyProduct[]> {
     };
     return parsed.products ?? [];
   } catch (err) {
-    console.warn(
+    rawLog.warn(
       `── chitoroshop products.json — ${err instanceof Error ? err.message : err}`,
     );
     return [];
@@ -771,7 +775,7 @@ export async function scrapeNarutoChitoroshopCards(
 ): Promise<void> {
   const root = path.join(options.root ?? dataRoot(), NARUTO_PACK_ID);
   const cardsDir = path.join(root, "cards");
-  console.log(
+  rawLog.info(
     "── chitoroshop JA scans → cards/{family}/{ni####}/ja/art.chitoroshop.*",
   );
   const products = await fetchChitoroProducts();
@@ -784,7 +788,7 @@ export async function scrapeNarutoChitoroshopCards(
     };
   }
   const ledger = writeChitoroLedger(harvest, root);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       chitoroshop: true,
       products: harvest.products,
@@ -799,9 +803,9 @@ export async function scrapeNarutoChitoroshopCards(
     cardsDir,
     force: options.force,
     delayMs: options.delayMs,
-    onProgress: (message) => console.log(message),
+    onProgress: (message) => rawLog.info(message),
   });
-  console.log(
+  rawLog.info(
     JSON.stringify({
       chitoroshopFaces: true,
       written: result.written,
@@ -870,7 +874,7 @@ async function fetchListing(): Promise<string | null> {
     return html;
   } catch (error) {
     const err = error as { message?: string; response?: { status?: number } };
-    console.warn(
+    rawLog.warn(
       `── JA avalon : listing HTTP ${err.response?.status ?? "fail"} — ${err.message ?? error}`,
     );
     return null;
@@ -912,12 +916,12 @@ export async function scrapeAvalonNarutoFaces(
   const force = opts.force === true;
   const delayMs = opts.delayMs ?? avalonShop_DEFAULT_DELAY_MS;
 
-  console.log(
+  rawLog.info(
     "── JA avalon shop → art.avalon (photo boutique, dernier recours)",
   );
   const html = await fetchListing();
   if (!html) {
-    console.warn("── JA avalon : listing absente, on s'arrête là");
+    rawLog.warn("── JA avalon : listing absente, on s'arrête là");
     return { listed: 0, downloaded: 0, skipped: 0, failed: 0 };
   }
   writeFileSync(path.join(staging, "listing.html"), html, "utf8");
@@ -937,7 +941,7 @@ export async function scrapeAvalonNarutoFaces(
       image: avalonFullImageUrl(row.pid),
     })),
   });
-  console.log(`── JA avalon listing : ${rows.length} singles`);
+  rawLog.info(`── JA avalon listing : ${rows.length} singles`);
   if (opts.stagingOnly) {
     return {
       listed: rows.length,
@@ -964,7 +968,7 @@ export async function scrapeAvalonNarutoFaces(
     const buf = await avalonShop_downloadPhoto(avalonFullImageUrl(row.pid));
     if (!buf) {
       fail += 1;
-      console.log(`JA avalon ${row.diskId} FAIL`);
+      rawLog.info(`JA avalon ${row.diskId} FAIL`);
       continue;
     }
     const saved = await saveNarutoFace({
@@ -978,7 +982,7 @@ export async function scrapeAvalonNarutoFaces(
     else ok += 1;
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       avalonShop: true,
       listed: rows.length,
@@ -1082,7 +1086,7 @@ export async function scrapeNarutoStorm3Cards(
   const force = options.force === true;
   const delayMs = options.delayMs ?? storm3_DEFAULT_DELAY_MS;
 
-  console.log(
+  rawLog.info(
     "── Storm 3 (CCG Bandai USA s28) stop2shop → cards/ninja|jutsu|mission/{n|j|m}####/en/",
   );
   const listingHtml = await fetchHtml(
@@ -1091,12 +1095,12 @@ export async function scrapeNarutoStorm3Cards(
     force,
   );
   if (!listingHtml) {
-    console.warn("── Storm 3 : listing absent, on continue");
+    rawLog.warn("── Storm 3 : listing absent, on continue");
     return;
   }
   let cards = parseStorm3Listing(listingHtml);
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
-  console.log(`── Storm 3 listing : ${cards.length} singles`);
+  rawLog.info(`── Storm 3 listing : ${cards.length} singles`);
 
   mkdirSync(path.join(staging, "pages"), { recursive: true });
   writeJsonFile(path.join(staging, "cards.json"), {
@@ -1140,19 +1144,19 @@ export async function scrapeNarutoStorm3Cards(
     const faceUrl = pageHtml ? parseStorm3ProductFaceUrl(pageHtml) : null;
     if (!faceUrl) {
       fail += 1;
-      console.log(`Storm 3 ${card.number} FAIL (pas de scan)`);
+      rawLog.info(`Storm 3 ${card.number} FAIL (pas de scan)`);
       continue;
     }
     const buf = await downloadFace(faceUrl);
     if (!buf) {
       fail += 1;
-      console.log(`Storm 3 ${card.number} FAIL (image)`);
+      rawLog.info(`Storm 3 ${card.number} FAIL (image)`);
       continue;
     }
     const ext = extFromMagic(buf);
     if (ext === ".bin") {
       fail += 1;
-      console.log(`Storm 3 ${card.number} FAIL (scan illisible)`);
+      rawLog.info(`Storm 3 ${card.number} FAIL (scan illisible)`);
       continue;
     }
     const saved = await saveNarutoFace({
@@ -1173,7 +1177,7 @@ export async function scrapeNarutoStorm3Cards(
     else ok += 1;
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       storm3: true,
       listed: cards.length,
@@ -1235,7 +1239,7 @@ export async function scrapeUltrajeuxS5Holes(
   let skipped = 0;
   const failed: string[] = [];
 
-  console.log("── Ultrajeux S5 holes → art.ultrajeux");
+  rawLog.info("── Ultrajeux S5 holes → art.ultrajeux");
   for (const hole of ledger.holes) {
     const cardDir = narutoCardAbsDir(cardsDir, hole.number, LANG);
     if (!cardDir) {
@@ -1250,7 +1254,7 @@ export async function scrapeUltrajeuxS5Holes(
     const buf = await downloadJpeg(url);
     if (!buf) {
       failed.push(hole.number);
-      console.log(`Ultrajeux ${hole.number} FAIL`);
+      rawLog.info(`Ultrajeux ${hole.number} FAIL`);
       continue;
     }
     writeFileSync(path.join(staging, hole.file), buf);
@@ -1264,7 +1268,7 @@ export async function scrapeUltrajeuxS5Holes(
     if (saved === "skip") skipped += 1;
     else downloaded += 1;
   }
-  console.log(
+  rawLog.info(
     JSON.stringify({
       ultrajeuxS5: true,
       downloaded,

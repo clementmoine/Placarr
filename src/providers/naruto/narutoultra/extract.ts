@@ -17,6 +17,10 @@ import {
 import { harvestColekaUltraPrices } from "./harvest/colekaPrices";
 import { ingestUltraSealedProducts } from "./sealed";
 import { NARUTO_ULTRA_PACK_ID, narutoUltraCuratedDir } from "./pack";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const NARUTO_ULTRA_STEPS = ["seed", "faces", "products"] as const;
 export type NarutoUltraStep = (typeof NARUTO_ULTRA_STEPS)[number];
@@ -36,36 +40,36 @@ export async function runNarutoUltraPackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectNarutoUltraSteps(argv);
-  console.log(
+  rawLog.info(
     `── Naruto Ultra Challenge — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
   if (steps.includes("faces") && !offline) {
     const harvested = await harvestColekaAlbum({ force });
-    console.log(
+    rawLog.info(
       `── Coleka album — ${harvested.ok} visuel, ${harvested.skip} déjà là, ${harvested.fail} manqué${harvested.fail === 1 ? "" : "s"}`,
     );
     const colekaFaces = await harvestColekaUltraFaces({ force });
-    console.log(
+    rawLog.info(
       `── Coleka faces — ${colekaFaces.pages} page(s), ${colekaFaces.cards} carte(s) : ${colekaFaces.ok} WebP, ${colekaFaces.skip} déjà là, ${colekaFaces.fail} manqué${colekaFaces.fail === 1 ? "" : "s"}`,
     );
     if (colekaFaces.rejected.length) {
-      console.log(
+      rawLog.info(
         `── Coleka faces — ${colekaFaces.rejected.length} fiche(s) refusée(s)`,
       );
     }
     try {
       const colekaPrices = await harvestColekaUltraPrices();
-      console.log(
+      rawLog.info(
         `── Coleka deals prices — ${colekaPrices.ledger.withPrintKey} printKey (cote ${colekaPrices.ledger.withQuotation})`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Coleka deals prices — ${err instanceof Error ? err.message : err}`,
       );
     }
     const acFaces = await harvestAnimeCollectionFaces({ force });
-    console.log(
+    rawLog.info(
       `── AnimeCollection faces — ${acFaces.ok} h400, ${acFaces.skip} déjà là, ${acFaces.fail} manqué${acFaces.fail === 1 ? "" : "s"}`,
     );
   }
@@ -82,7 +86,7 @@ export async function runNarutoUltraPackPipeline(
         prints = built.prints;
         titles = built.titles;
         if (built.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Ultra Challenge — ${built.skipped.length} écartée(s) : ${built.skipped.join(", ")}`,
           );
         }
@@ -98,7 +102,7 @@ export async function runNarutoUltraPackPipeline(
             onlyNumbers: coleka.purgedPlaceholders,
           });
         }
-        console.log(
+        rawLog.info(
           `── Faces — Coleka ${coleka.faces}, AnimeCollection ${ac.faces}${coleka.purgedPlaceholders.length ? `, gabarit(s) Coleka→AC ${coleka.purgedPlaceholders.length}` : ""}`,
         );
       }

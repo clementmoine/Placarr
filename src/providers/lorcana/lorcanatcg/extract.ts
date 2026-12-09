@@ -18,6 +18,10 @@ import { scrapeLorcardsProducts } from "@/providers/lorcana/lorcanatcg/sources/l
 import { scrapeLorcanaCards } from "@/providers/lorcana/lorcanatcg/scrape/cards";
 import { dumpLorcanaWeb } from "@/providers/lorcana/lorcanatcg/pipeline/dumpWeb";
 import { lorcanaUnityArtifactsFresh } from "@/providers/lorcana/lorcanatcg/extract/unityApk";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const LORCANA_STEPS = [
   "web",
@@ -92,7 +96,7 @@ async function runDocumentsHarvest(
     curated: loadLorcanaCuratedDocuments(),
     signal,
   });
-  console.log(
+  rawLog.info(
     `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
       `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
   );
@@ -128,7 +132,7 @@ async function runOfficialSiteOnly(
   const out = await runOfficialSiteProductsStep({
     force,
     spoilers: true,
-    log: (message) => console.log(message),
+    log: (message) => rawLog.info(message),
   });
   return {
     provider: "lorcanaofficial",
@@ -150,9 +154,9 @@ async function runLorcardsProducts(
   const result = await scrapeLorcardsProducts({
     force,
     offline,
-    onProgress: (message) => console.log(`   products — ${message}`),
+    onProgress: (message) => rawLog.info(`   products — ${message}`),
   });
-  console.log(
+  rawLog.info(
     `── products : ${result.listed} SKU, ${result.detail} fiches, ` +
       `${result.printsLinked} liens carte (${result.fetched} GET)`,
   );
@@ -170,7 +174,7 @@ async function runLorcardsProducts(
       force,
       label: "lorcards.fr",
     });
-    console.log(
+    rawLog.info(
       `── lorcards.fr list — ${list.cards} tuiles, ${list.priced} cotes, ${list.pages} pages → ${list.file}`,
     );
     listDump = {
@@ -229,7 +233,7 @@ async function runCardsScrape(
   } catch (error) {
     if (!isTransientNetworkError(error)) throw error;
     const message = error instanceof Error ? error.message : String(error);
-    console.warn(
+    rawLog.warn(
       `── cards — skip (network unreachable, local corpus kept): ${message}`,
     );
     return {
@@ -296,22 +300,22 @@ export async function runLorcanaFoilExtract(
   if (signal?.aborted) throw new Error("foil extract cancelled");
   ensureEffectsLayout(repo);
 
-  console.log(`── Lorcana — étapes : ${steps.join(" → ") || "(masks only)"}`);
+  rawLog.info(`── Lorcana — étapes : ${steps.join(" → ") || "(masks only)"}`);
 
   const { installFullFoilMask } =
     await import("@/providers/shared/cardCatalogue/curatedAssets");
   const fullMask = await installFullFoilMask("lorcana");
   if (fullMask.installed) {
-    console.log(`── full foil mask → ${fullMask.dest}`);
+    rawLog.info(`── full foil mask → ${fullMask.dest}`);
   }
 
   const { installAttestedArtMasks } =
     await import("@/providers/lorcana/lorcanatcg/curated/installAttestedArtMasks");
   for (const row of await installAttestedArtMasks()) {
     if (row.installed && row.dest) {
-      console.log(`── attested art mask ${row.printKey} → ${row.dest}`);
+      rawLog.info(`── attested art mask ${row.printKey} → ${row.dest}`);
     } else if (row.reason) {
-      console.log(`── attested art mask ${row.printKey}: ${row.reason}`);
+      rawLog.info(`── attested art mask ${row.printKey}: ${row.reason}`);
     }
   }
 
@@ -328,7 +332,7 @@ export async function runLorcanaFoilExtract(
       results.push(await runLorcardsProducts(args.force, args.offline));
     } else if (step === "mobile") {
       if (!unityInputsAvailable(repo, args.apk, args.data)) {
-        console.log(
+        rawLog.info(
           "skip Unity: no APK under data/lorcana/staging/apks/ (web + cards only)",
         );
         results.push({
@@ -340,7 +344,7 @@ export async function runLorcanaFoilExtract(
         continue;
       }
       if (!args.data && lorcanaUnityArtifactsFresh(repo)) {
-        console.log("skip Unity: shaders/manifest/back newer than APKs");
+        rawLog.info("skip Unity: shaders/manifest/back newer than APKs");
         results.push({
           provider: "lorcanamobile",
           ok: true,
@@ -357,6 +361,6 @@ export async function runLorcanaFoilExtract(
     }
   }
   writeLastRun(repo, "lorcana", { domain: "lorcana", results });
-  console.log(JSON.stringify(results, null, 2));
+  rawLog.info(JSON.stringify(results, null, 2));
   return results;
 }

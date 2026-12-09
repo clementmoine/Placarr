@@ -38,6 +38,10 @@ import { harvestTcdbLeclercSet, syncTcdbLeclercFaces } from "./tcdbFaces";
 import { colekaLeclercListingForSet } from "./parseColekaLeclerc";
 import { leclercSetLabel } from "./printKey";
 import { ingestLeclercSealedProducts } from "./sealed";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /**
  * Ledgers publics relus (online : checklist / finitions / scellés sous
@@ -69,13 +73,13 @@ export async function runLeclercOpPipeline(
 ): Promise<{ cards: number; products: number }> {
   const label = leclercSetLabel(op.setCode);
   const steps = selectLeclercSteps(argv);
-  console.log(
+  rawLog.info(
     `── ${label} — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
   if (steps.includes("ledgers")) {
     const ledgers = await syncLeclercLedgers(op.setCode, deps.ledgerSyncDeps);
     if (ledgers) {
-      console.log(
+      rawLog.info(
         `── ${label} — ledgers : checklist ${ledgers.checklist?.cards ?? "—"} (finitions ${ledgers.checklist?.rarities ?? "—"}), scellés ${ledgers.sealed?.products ?? "—"} (prix ${ledgers.sealed?.prices ?? "—"}), faces CDN ${ledgers.cdnFaces ?? "—"}` +
           (ledgers.skipped.length ? ` — ${ledgers.skipped.join("; ")}` : ""),
       );
@@ -94,11 +98,11 @@ export async function runLeclercOpPipeline(
         prints = built.prints;
         titles = built.titles;
         if (built.skipped.length) {
-          console.log(
+          rawLog.info(
             `── ${label} — ${built.skipped.length} écartée(s) : ${built.skipped.slice(0, 8).join(", ")}`,
           );
         }
-        console.log(
+        rawLog.info(
           `── ${label} — ${built.prints} print(s), ${built.placeholders} placeholder(s)`,
         );
       }
@@ -113,7 +117,7 @@ export async function runLeclercOpPipeline(
         fetchListingHtml: deps.fetchColekaListingHtml,
       });
       if (harvest) {
-        console.log(
+        rawLog.info(
           `── ${label} — Coleka faces harvest cards=${harvest.cards} pages=${harvest.pages} ok=${harvest.ok} skip=${harvest.skip} fail=${harvest.fail}`,
         );
       }
@@ -122,19 +126,19 @@ export async function runLeclercOpPipeline(
         packId: op.packId,
       });
       if (installed.faces || installed.missing.length) {
-        console.log(
+        rawLog.info(
           `── ${label} — Coleka faces install ${installed.faces} (missing ${installed.missing.length})`,
         );
       } else if (!hasListing) {
         const gate = leclercNameDensifyGate(op.setCode);
-        console.log(
+        rawLog.info(
           `── ${label} — pas de faces Coleka (listing / CDN) pour cette op` +
             (gate.ready
               ? ""
               : ` — densify noms bloqué (${gate.reasons.join("; ")})`),
         );
       } else if (!harvest?.cards) {
-        console.log(
+        rawLog.info(
           `── ${label} — Coleka listing murée / vide (staging conservé)`,
         );
       }
@@ -150,14 +154,14 @@ export async function runLeclercOpPipeline(
             packId: op.packId,
           });
           if (ebayHarvest) {
-            console.log(
+            rawLog.info(
               `── ${label} — eBay faces harvest cards=${ebayHarvest.cards} ok=${ebayHarvest.ok} skip=${ebayHarvest.skip} fail=${ebayHarvest.fail}`,
             );
           }
           const ebayInstalled = await installEbayDisney25Faces(index, {
             packId: op.packId,
           });
-          console.log(
+          rawLog.info(
             `── ${label} — eBay faces install ${ebayInstalled.faces} (missing ${ebayInstalled.missing.length})`,
           );
         }
@@ -168,7 +172,7 @@ export async function runLeclercOpPipeline(
           packId: op.packId,
         });
         if (ebayHarvest) {
-          console.log(
+          rawLog.info(
             `── ${label} — eBay faces harvest cards=${ebayHarvest.cards} ok=${ebayHarvest.ok} skip=${ebayHarvest.skip} fail=${ebayHarvest.fail}`,
           );
         }
@@ -176,11 +180,11 @@ export async function runLeclercOpPipeline(
           const ebayInstalled = await installEbayDisney26Faces(index, {
             packId: op.packId,
           });
-          console.log(
+          rawLog.info(
             `── ${label} — eBay faces install ${ebayInstalled.faces} (missing ${ebayInstalled.missing.length})`,
           );
         } else {
-          console.log(
+          rawLog.info(
             `── ${label} — eBay faces: ledger vide (Browse item group ${"237160946134"} / Fixeez ${"237152960926"} puis Sync)`,
           );
         }
@@ -194,7 +198,7 @@ export async function runLeclercOpPipeline(
           index,
           op.setCode,
         );
-        console.log(
+        rawLog.info(
           `── ${label} — ColleX faces ${collexHarvest.items} objet(s) (dl ${collexHarvest.downloaded}, skip ${collexHarvest.skipped}, fail ${collexHarvest.failed}) → affichées ${collexInstalled.faces}, candidates gardées ${collexInstalled.kept}, sans correspondance ${collexInstalled.unmatched.length}`,
         );
       }
@@ -205,7 +209,7 @@ export async function runLeclercOpPipeline(
         harvest: deps.harvestTcdbSet,
       });
       for (const { sid, report, error } of tcdbSync.harvests) {
-        console.log(
+        rawLog.info(
           report
             ? `── ${label} — TCDB ${sid} : ${report.cards} carte(s), grand ${report.grand}, petit ${report.small}, refus ${report.refused}`
             : `── ${label} — TCDB ${sid} : fetch en échec (${error}) — staging conservé`,
@@ -213,7 +217,7 @@ export async function runLeclercOpPipeline(
       }
       if (tcdbSync.ledger && tcdbSync.installed) {
         const tcdb = tcdbSync.installed;
-        console.log(
+        rawLog.info(
           `── ${label} — TCDB ${tcdbSync.ledger.items} carte(s) → rectos affichés ${tcdb.faces}, candidats gardés ${tcdb.kept}, versos ${tcdb.backs}, dos communs ${tcdb.stockBacks}, sans image ${tcdb.missingImages.length}, sans correspondance ${tcdb.unmatched.length}`,
         );
       }
@@ -224,7 +228,7 @@ export async function runLeclercOpPipeline(
       if (!steps.includes("products")) return { written: 0, skipped: 0 };
       const sealed = ingestLeclercSealedProducts(op.setCode);
       if (sealed.written || sealed.skipped) {
-        console.log(
+        rawLog.info(
           `── ${label} — scellés ${sealed.written} écrit(s), ${sealed.skipped} sauté(s)` +
             (sealed.file ? ` → ${sealed.file}` : ""),
         );
@@ -240,7 +244,7 @@ export async function runLeclercOpPipeline(
       const { harvestPackDocuments } =
         await import("@/providers/shared/documents/harvestPackDocuments");
       const docs = await harvestPackDocuments({ packId: op.packId, curated });
-      console.log(
+      rawLog.info(
         `── ${label} — documents : ${docs.fetched} téléchargé(s), ${docs.skipped} déjà là, ${docs.urlOnly} lien(s) seul(s), ${docs.failed} échec(s) / ${docs.total}`,
       );
     }

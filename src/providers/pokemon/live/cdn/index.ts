@@ -32,6 +32,10 @@ import { POKEMON_LIVE_SCRAPE_DEFAULT_LANGS_CSV } from "./languages";
 import { recordSoftbanFailure, softbanRemainingMs } from "./scrapePlan";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const CDN_HOST = "https://cdn.studio-prod.pokemon.com";
 export const DEFAULT_VERSION = "1.40.0";
@@ -491,7 +495,7 @@ export async function resolveContentDir(
       timeoutS: 15,
     });
     if (softBan) {
-      console.log(`  [dir] bundle=${name} → cloudfront soft-ban`);
+      rawLog.info(`  [dir] bundle=${name} → cloudfront soft-ban`);
       return { contentDir: null, softBan: true };
     }
     if (st === 200) {
@@ -501,14 +505,14 @@ export async function resolveContentDir(
           opts.setDirCache.set(setId, d);
           if (prev !== d) {
             const was = prev ? ` (was ${prev})` : "";
-            console.log(`  [dir] set=${setId} → ${d}${was}`);
+            rawLog.info(`  [dir] set=${setId} → ${d}${was}`);
           }
         });
       }
       return { contentDir: d, softBan: false };
     }
   }
-  console.log(
+  rawLog.info(
     `  [dir] bundle=${name} → none (${opts.dirs.length <= 1 ? "primary miss" : "all dirs miss"})`,
   );
   return { contentDir: null, softBan: false };
@@ -856,7 +860,7 @@ export async function scrape(
     const remaining = softbanRemainingMs(cacheRoot);
     if (remaining > 0) {
       const waitS = Math.ceil(remaining / 1000);
-      console.log(
+      rawLog.info(
         `  [soft-ban] cooldown ${waitS}s remaining — abort scrape (resume later; skip-existing keeps progress)`,
       );
       return {
@@ -900,7 +904,7 @@ export async function scrape(
       dirs = [contentDir, ...dirs.filter((d) => d !== contentDir)];
     }
   }
-  console.log(
+  rawLog.info(
     `  dirProbe=${dirProbe} dirs=${dirs.length}` +
       (dirs.length === 1 ? ` (${dirs[0]})` : ""),
   );
@@ -978,7 +982,7 @@ export async function scrape(
     let adopted = 0;
     let refreshed = 0;
     const workerCount = Math.max(1, Math.trunc(workers));
-    console.log(
+    rawLog.info(
       `  content dirs (${dirs.length}): ${dirs.slice(0, 6).join(", ")}…` +
         ` sequential workers=${workerCount}` +
         (delayS > 0 ? ` delay=${delayS}s` : " delay=0 (RTT-paced)"),
@@ -1011,7 +1015,7 @@ export async function scrape(
       // Circuit breaker : reset exponentiel (2 → 5 → 15 → 60 min) à chaque
       // ouverture consécutive — voir `providers/shared/softban`.
       const state = recordSoftbanFailure(cacheRoot, { reason });
-      console.log(
+      rawLog.info(
         `  [soft-ban] wrote cooldown → ${path.join(cacheRoot, "logs/cdn-softban-until.json")} (ouverture n°${state.openings ?? 1}, reset ${state.until})`,
       );
     }
@@ -1100,7 +1104,7 @@ export async function scrape(
               stop = true;
               persistSoftbanAbort("cloudfront-softban-max-pauses");
             } else {
-              console.log(
+              rawLog.info(
                 `  [soft-ban] cloudfront-request-blocked ` +
                   `streak=${softbanStreak} ` +
                   `→ cooldown ${SOFTBAN_COOLDOWN_S.toFixed(0)}s ` +
@@ -1129,7 +1133,7 @@ export async function scrape(
                 stop = true;
                 persistSoftbanAbort("cloudfront-softban-canary");
               } else {
-                console.log(
+                rawLog.info(
                   `  [soft-ban] canary=${canary.status}` +
                     `${canary.softBan ? "+blocked" : ""} ` +
                     `streak=${softbanStreak} ` +
@@ -1174,12 +1178,12 @@ export async function scrape(
         }
       }
       if (ok && (done <= 5 || done % 200 === 0 || done === names.length)) {
-        console.log(
+        rawLog.info(
           `  [ok] ${done}/${names.length} ${res.name} ` +
             `bytes=${res.bytes} skipped=${res.skipped}`,
         );
       } else if (logFail || done === names.length) {
-        console.log(
+        rawLog.info(
           `  [FAIL] ${done}/${names.length} ${res.name} ` +
             `status=${status} error=${JSON.stringify(res.error)}`,
         );
@@ -1191,7 +1195,7 @@ export async function scrape(
 
     if (stop && aborted == null) {
       aborted = "cloudfront-softban";
-      console.log(
+      rawLog.info(
         "  [abort] too many CloudFront soft-ban responses — " +
           "resume later (skip_existing keeps progress)",
       );
@@ -1200,7 +1204,7 @@ export async function scrape(
     // Saved even on abort: adopted + refreshed rows must survive a resume.
     if (ledger && cacheRoot) {
       const file = saveBundleLedger(cacheRoot, ledger);
-      console.log(
+      rawLog.info(
         `  freshness ledger: ${Object.keys(ledger.entries).length} entries` +
           ` (adopted=${adopted} refreshed=${refreshed}) → ${path.relative(cacheRoot, file)}`,
       );
@@ -1464,17 +1468,17 @@ export async function main(argv: string[] | null = null): Promise<number> {
     args = parseCli(argv ?? process.argv.slice(2));
   } catch (err) {
     if (err instanceof HelpRequested) {
-      console.log(HELP_TEXT);
+      rawLog.info(HELP_TEXT);
       return 0;
     }
-    console.error(String(err));
+    rawLog.error(String(err));
     return 2;
   }
 
   const repo = path.resolve(args.repo);
 
   if (args.cmd === "url") {
-    console.log(
+    rawLog.info(
       bundleUrl(args.urlName!, {
         version: args.version,
         contentDir: args.contentDir,
@@ -1493,7 +1497,7 @@ export async function main(argv: string[] | null = null): Promise<number> {
       : path.join(path.dirname(cfg), "cdn-catalogue-setnum.txt");
     const lines = catalogueSetnumsFromConfig(cfg);
     writeFileSync(out, `${lines.join("\n")}\n`, "utf8");
-    console.log(JSON.stringify({ count: lines.length, out }, null, 2));
+    rawLog.info(JSON.stringify({ count: lines.length, out }, null, 2));
     return 0;
   }
 
@@ -1514,7 +1518,7 @@ export async function main(argv: string[] | null = null): Promise<number> {
     const lines = catalogueSetnumsFromConfig(cfg);
     writeFileSync(cat, `${lines.join("\n")}\n`, "utf8");
     setnumsPath = cat;
-    console.log(`Catalogue: ${lines.length} setnums → ${cat}`);
+    rawLog.info(`Catalogue: ${lines.length} setnums → ${cat}`);
   }
 
   const extras: string[] = [];
@@ -1545,10 +1549,10 @@ export async function main(argv: string[] | null = null): Promise<number> {
   });
 
   if (!names.length) {
-    console.error("No bundle names to scrape.");
+    rawLog.error("No bundle names to scrape.");
     return 2;
   }
-  console.log(
+  rawLog.info(
     `Scraping ${names.length} bundle(s) langs=${langs.join(",")} → ${out}`,
   );
 
@@ -1577,9 +1581,9 @@ export async function main(argv: string[] | null = null): Promise<number> {
       const { fetchContentBase } = await import("../gameSettings");
       const resolved = await fetchContentBase({ version: args.version });
       contentBase = resolved.contentBase;
-      console.log(`  content base (${resolved.source}): ${contentBase}`);
+      rawLog.info(`  content base (${resolved.source}): ${contentBase}`);
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `  GameSettings unreachable (${(err as Error).message}) — ` +
           `falling back to ${CDN_HOST}`,
       );
@@ -1612,7 +1616,7 @@ export async function main(argv: string[] | null = null): Promise<number> {
     workers: report.workers,
     delayS: report.delayS,
   };
-  console.log(JSON.stringify(summary, null, 2));
+  rawLog.info(JSON.stringify(summary, null, 2));
   writeJsonFile(path.join(out, "last-scrape.json"), report);
 
   if (report.aborted) return 2;

@@ -28,6 +28,10 @@ import {
   type LorcanaWebRecipesFile,
 } from "@/providers/lorcana/lorcanatcg/pipeline/webRecipes";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const VIEWER_BASE = "https://cards.disneylorcana.com";
 const VIEWER_LOCALE = "fr-FR";
@@ -146,7 +150,7 @@ export async function scrapeViewer(): Promise<{
     await fetchViewerBytes(`${VIEWER_BASE}/${VIEWER_LOCALE}`)
   ).toString("utf8");
   const cssPaths = discoverCssPaths(html);
-  console.log(`  CSS sheets: ${cssPaths.length}`);
+  rawLog.info(`  CSS sheets: ${cssPaths.length}`);
   if (cssPaths.length === 0) {
     throw new Error(
       `viewer HTML has no routes/index CSS links (${VIEWER_BASE}/${VIEWER_LOCALE})`,
@@ -164,7 +168,7 @@ export async function scrapeViewer(): Promise<{
       cssSheets.push(css);
       const discovered = parseAllAssetStems(css);
       const refs = parseAssetRefs(css);
-      console.log(
+      rawLog.info(
         `  ${cssPath}: ${Object.keys(refs).length} foil / ${Object.keys(discovered).length} asset stem(s)`,
       );
       for (const [stem, asset] of Object.entries(discovered)) {
@@ -175,7 +179,7 @@ export async function scrapeViewer(): Promise<{
       }
     } catch (err) {
       cssFailures.push(cssPath);
-      console.log(`  ATTENTION CSS ${cssPath}: ${err}`);
+      rawLog.info(`  ATTENTION CSS ${cssPath}: ${err}`);
     }
   }
   if (cssSheets.length === 0) {
@@ -184,7 +188,7 @@ export async function scrapeViewer(): Promise<{
     );
   }
   if (cssFailures.length) {
-    console.log(
+    rawLog.info(
       `  ATTENTION ${cssFailures.length}/${cssPaths.length} CSS sheet(s) failed after retries — continuing with ${cssSheets.length}`,
     );
   }
@@ -252,8 +256,8 @@ export async function dumpLorcanaWeb(
 ): Promise<Record<string, unknown>> {
   const { dest, dataBase, logsDir } = resolveWebDest(opts.root);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  console.log(`Destination: ${dest}`);
-  console.log(`Phase 1 — scrape ${VIEWER_BASE}/${VIEWER_LOCALE} CSS`);
+  rawLog.info(`Destination: ${dest}`);
+  rawLog.info(`Phase 1 — scrape ${VIEWER_BASE}/${VIEWER_LOCALE} CSS`);
   let refs: Record<string, string> = {};
   let allStems: Record<string, string> = {};
   let cssSheets: string[] = [];
@@ -265,8 +269,8 @@ export async function dumpLorcanaWeb(
     cssSheets = scraped.cssSheets;
   } catch (err) {
     scrapeError = err instanceof Error ? err.message : String(err);
-    console.log(`  Viewer scrape failed after retries: ${scrapeError}`);
-    console.log(
+    rawLog.info(`  Viewer scrape failed after retries: ${scrapeError}`);
+    rawLog.info(
       `  Keeping on-disk recipes/textures under ${path.relative(dataBase, dest) || dest}`,
     );
   }
@@ -275,7 +279,7 @@ export async function dumpLorcanaWeb(
   if (cssSheets.length > 0) {
     recipes = recipesFromCssSheets(cssSheets);
     writeRecipesJson(dest, recipes);
-    console.log(
+    rawLog.info(
       `  recipes.json: ${Object.keys(recipes.looks).length} look(s), ${Object.keys(recipes.finishMap).length} finish(es)`,
     );
   }
@@ -285,7 +289,7 @@ export async function dumpLorcanaWeb(
     : lorcanaWebRecipeTextureStems();
   const unlisted = unlistedFoilStemCandidates(allStems, knownStems);
   if (unlisted.length) {
-    console.log(
+    rawLog.info(
       `  Asset stems from CSS (${unlisted.length}) — see logs/web-source.json`,
     );
   }
@@ -293,13 +297,13 @@ export async function dumpLorcanaWeb(
   try {
     const logos = await ensureLorcanaSetLogoIndex({ root: opts.root });
     setLogos = logos?.sets.filter((row) => row.logo).length ?? 0;
-    console.log(
+    rawLog.info(
       logos
         ? `  set logos : ${setLogos} / ${logos.sets.length} (catalog thumbs)`
         : "  set logos : indisponible",
     );
   } catch (err) {
-    console.log(`  ATTENTION set logos: ${err}`);
+    rawLog.info(`  ATTENTION set logos: ${err}`);
   }
   if (Object.keys(refs).length === 0) {
     const reason =
@@ -307,7 +311,7 @@ export async function dumpLorcanaWeb(
       (cssSheets.length === 0
         ? "no hashed foil assets found"
         : "CSS parsed but no image stems");
-    console.log(
+    rawLog.info(
       scrapeError
         ? "  Viewer unreachable — store unchanged (retry next Sync)"
         : "  No hashed foil assets found — store unchanged",
@@ -323,7 +327,7 @@ export async function dumpLorcanaWeb(
       unlistedStems: unlisted,
     };
   }
-  console.log(
+  rawLog.info(
     `Phase 2 — download ${Object.keys(refs).length} texture(s) as stable names`,
   );
   const { written, sources } = await downloadAssets(refs, dest);
@@ -331,11 +335,11 @@ export async function dumpLorcanaWeb(
   const rel = path.relative(dataBase, dest);
   const missing = Object.keys(refs).length - written.length;
   if (missing > 0) {
-    console.log(
+    rawLog.info(
       `  ATTENTION ${missing}/${Object.keys(refs).length} texture(s) failed after retries`,
     );
   }
-  console.log(`Terminé — ${written.length} fichier(s) → ${rel}`);
+  rawLog.info(`Terminé — ${written.length} fichier(s) → ${rel}`);
   return {
     provider: "lorcanaweb",
     ok: missing === 0,

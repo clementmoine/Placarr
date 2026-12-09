@@ -40,6 +40,9 @@ import { isRawgQuotaBlocked, markRawgQuotaHit } from "./quota";
 import { pickBestKnownTitleMatch } from "@/core/enrich/titles/knownTitleMatch";
 import { readEnv } from "@/lib/env";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+const rAWGLog = createLog("RAWG");
 
 type RawgResolverDeps = {
   formatScore: (value: number, scale: number) => string | null;
@@ -218,16 +221,12 @@ export function createRawgResolver(deps: RawgResolverDeps) {
           const status = readAxiosStatus(error);
           if (status === 429) {
             markRawgQuotaHit({ rateLimited: true });
-            console.warn(
-              "[RAWG] Rate limit exceeded — pausing lookups for 20m",
-            );
+            rAWGLog.warn("Rate limit exceeded — pausing lookups for 20m");
             return null;
           }
           if (status === 401) {
             markRawgQuotaHit({ authFailure: true });
-            console.warn(
-              "[RAWG] Unauthorized API key — pausing lookups for 1h",
-            );
+            rAWGLog.warn("Unauthorized API key — pausing lookups for 1h");
             return null;
           }
           const isTransient = status !== undefined && status >= 500;
@@ -236,8 +235,8 @@ export function createRawgResolver(deps: RawgResolverDeps) {
         }
       }
       if (lastError) {
-        console.warn(
-          `[RAWG] Request failed for "${name}"`,
+        rAWGLog.warn(
+          `Request failed for "${name}"`,
           lastError instanceof Error ? lastError.message : String(lastError),
         );
       }
@@ -295,10 +294,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
           detailWebsite = detail.website.trim();
         }
       } catch (error) {
-        console.warn(
-          `[RAWG] Failed to fetch details for "${bestMatch.slug}"`,
-          error,
-        );
+        rAWGLog.warn(`Failed to fetch details for "${bestMatch.slug}"`, error);
       }
     }
 

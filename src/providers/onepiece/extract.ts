@@ -34,6 +34,10 @@ import {
   seedOnepieceFromPunkRecords,
 } from "./punkRecords";
 import { argvSkips } from "@/providers/shared/cliArgs";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const ONEPIECE_PRODUCTS_CONTENTS = path.join(
   onepieceCuratedDir(),
@@ -66,7 +70,7 @@ export async function runOnepiecePackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectOnepieceSteps(argv);
-  console.log(
+  rawLog.info(
     `── One Piece Card Game — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -81,14 +85,12 @@ export async function runOnepiecePackPipeline(
         curated: loadOnepieceCuratedDocuments(),
         force,
       });
-      console.log(
+      rawLog.info(
         `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
           `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
       );
     } catch (err) {
-      console.warn(
-        `── documents — ${err instanceof Error ? err.message : err}`,
-      );
+      rawLog.warn(`── documents — ${err instanceof Error ? err.message : err}`);
     }
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
@@ -107,12 +109,12 @@ export async function runOnepiecePackPipeline(
 
   if (steps.includes("seed") && !offline) {
     const harvested = await harvestPunkRecords({ force });
-    console.log(
+    rawLog.info(
       `── punk-records — ${harvested.ok} mis à jour, ${harvested.skip} inchangé${harvested.skip === 1 ? "" : "s"}, ${harvested.fail} manqué${harvested.fail === 1 ? "" : "s"} (${harvested.cards} cartes brutes)`,
     );
     if (!skipBacks) {
       const backs = await harvestOpecardsDistinctBacks({ force });
-      console.log(
+      rawLog.info(
         `── opecards backs — observés ${backs.observedCount}, défaut=${backs.defaultSlug ?? "—"}, installés [${backs.installed.join(", ") || "—"}], skip défaut [${backs.skippedDefault.join(", ") || "—"}], CDN miss [${backs.missing.join(", ") || "—"}]`,
       );
     }
@@ -126,22 +128,22 @@ export async function runOnepiecePackPipeline(
       let seeded = { prints: 0, titles: 0 };
       if (steps.includes("seed")) {
         seeded = seedOnepieceFromPunkRecords(index);
-        console.log(
+        rawLog.info(
           `── punk-records seed — ${seeded.prints} tirage${seeded.prints === 1 ? "" : "s"}, ${seeded.titles} titre${seeded.titles === 1 ? "" : "s"}`,
         );
         if (seeded.prints > 0) {
           const purged = promoteAndPurgePunkRecordsStaging();
           if (purged.purged) {
-            console.log("── punk-records staging — purgé (indexes → logs/)");
+            rawLog.info("── punk-records staging — purgé (indexes → logs/)");
           }
         }
         const don = seedOnepieceDonFromCardlist(index);
         if (don.skipped) {
-          console.log(
+          rawLog.info(
             "── don-cardlist seed — skip (pas d'extract staging/don-cardlist-extract)",
           );
         } else {
-          console.log(
+          rawLog.info(
             `── don-cardlist seed — ${don.prints} tirage${don.prints === 1 ? "" : "s"}, ${don.titles} titre${don.titles === 1 ? "" : "s"}`,
           );
           seeded = {
@@ -158,7 +160,7 @@ export async function runOnepiecePackPipeline(
             maxPages: Number.isFinite(maxPagesRaw) ? maxPagesRaw : undefined,
             label: "opecards.fr",
           });
-          console.log(
+          rawLog.info(
             `── opecards.fr list — ${list.cards} tuiles, ${list.priced} cotes, ${list.pages} pages → ${list.file}`,
           );
         }
@@ -167,22 +169,22 @@ export async function runOnepiecePackPipeline(
       if (steps.includes("faces")) {
         const layout = migrateOnepieceCardLayout();
         if (layout.moved || layout.skippedExisting) {
-          console.log(
+          rawLog.info(
             `── layout cards — ${layout.moved} déplacé${layout.moved === 1 ? "" : "s"} set/lang→lang/set, ${layout.skippedExisting} déjà canonique${layout.skippedExisting === 1 ? "" : "s"}`,
           );
         }
-        console.log("── faces Bandai — téléchargement / pose en cours…");
+        rawLog.info("── faces Bandai — téléchargement / pose en cours…");
         const faces = await installOnepieceBandaiFaces(index, {
           force,
           // offline : on pose seulement les fichiers déjà téléchargés / skip
         });
-        console.log(
+        rawLog.info(
           `── faces Bandai — ${faces.faces} écrites, ${faces.skip} déjà là, ${faces.fail} manquée${faces.fail === 1 ? "" : "s"}`,
         );
         const donFaces = await installOnepieceDonCardlistFaces(index, {
           force,
         });
-        console.log(
+        rawLog.info(
           `── faces don-cardlist — ${donFaces.faces} écrites, ${donFaces.skip} déjà là, ${donFaces.fail} manquée${donFaces.fail === 1 ? "" : "s"}`,
         );
         if (!offline) {
@@ -193,7 +195,7 @@ export async function runOnepiecePackPipeline(
             maxPages: Number.isFinite(maxPagesRaw) ? maxPagesRaw : undefined,
             limit: Number.isFinite(faceLimitRaw) ? faceLimitRaw : undefined,
           });
-          console.log(
+          rawLog.info(
             `── opecards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
           );
         }
@@ -210,7 +212,7 @@ export async function runOnepiecePackPipeline(
           const products = await scrapeTcgCardsProducts("opecards", {
             force,
             offline,
-            onProgress: (message) => console.log(`   products — ${message}`),
+            onProgress: (message) => rawLog.info(`   products — ${message}`),
           });
           return {
             written: products.detail || products.listed,

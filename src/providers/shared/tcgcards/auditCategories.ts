@@ -25,6 +25,10 @@ import {
   type TcgCardsSite,
 } from "./sites";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type CategoryAudit = {
   site: string;
@@ -92,7 +96,7 @@ async function main(): Promise<void> {
   for (const site of Object.values(TCGCARDS_SITES)) {
     const audit = auditSiteCategories(site, await liveNavSlugs(site.origin));
     if (!audit.reachable) {
-      console.log(`${site.id.padEnd(10)} injoignable — ${site.origin}`);
+      rawLog.info(`${site.id.padEnd(10)} injoignable — ${site.origin}`);
       continue;
     }
     holes += audit.missing.length;
@@ -100,16 +104,16 @@ async function main(): Promise<void> {
     if (audit.missing.length) parts.push(`TROU: ${audit.missing.join(", ")}`);
     if (audit.stale.length) parts.push(`hors nav: ${audit.stale.join(", ")}`);
     if (audit.unknown.length) parts.push(`inconnus (${audit.unknown.length})`);
-    console.log(`${site.id.padEnd(10)} ${parts.join(" | ")}`);
+    rawLog.info(`${site.id.padEnd(10)} ${parts.join(" | ")}`);
   }
-  console.log(
+  rawLog.info(
     holes ? `\n${holes} rayon(s) à déclarer.` : "\nAucun rayon manquant.",
   );
 }
 
 if (process.argv[1]?.endsWith("auditCategories.ts")) {
   main().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }

@@ -1,4 +1,7 @@
 import { httpGet } from "@/lib/http/httpClient";
+import { createLog } from "@/lib/log";
+
+const deezerLog = createLog("Deezer");
 
 export async function getDeezerSuggestions(name: string): Promise<string[]> {
   try {
@@ -15,7 +18,7 @@ export async function getDeezerSuggestions(name: string): Promise<string[]> {
         ) as string;
       });
   } catch (error) {
-    console.warn("[Deezer] Suggestions failed:", error);
+    deezerLog.warn("Suggestions failed:", error);
     return [];
   }
 }

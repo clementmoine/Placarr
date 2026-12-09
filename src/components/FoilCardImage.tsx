@@ -59,6 +59,9 @@ import { useFoilIdleLean } from "@/lib/client/hooks/useFoilIdleLean";
 import { cn } from "@/lib/shared/utils";
 
 import "@/effects";
+import { createLog } from "@/lib/log";
+
+const foilLog = createLog("foil");
 
 /**
  * Product face for foil prints: metadata in, engine out.
@@ -670,7 +673,7 @@ export function FoilCardImage({
         }
       } catch (err) {
         // Stay on CSS until the user switches backend / material.
-        console.warn("[foil] WebGL init failed", material?.fragment, err);
+        foilLog.warn("WebGL init failed", material?.fragment, err);
         if (!cancelled) setFailed(true);
       }
     })();

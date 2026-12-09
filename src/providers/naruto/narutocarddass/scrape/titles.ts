@@ -21,6 +21,10 @@ import {
   surugaCarddassProductUrl,
 } from "../parse/marketplace";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 // ─── eBay listing titles ───────────────────────────────────────────────────
 
@@ -61,7 +65,7 @@ export async function resolveEbayListingTitles(
       imageUrls: item?.imageUrls ?? [],
     });
     writeJsonFile(outFile, resolved);
-    console.log(
+    rawLog.info(
       `${resolved.length}/${legacyIds.length} ${legacyId} -> ${item?.title?.slice(0, 80) ?? "(échec)"}`,
     );
   }
@@ -107,7 +111,7 @@ export async function resolveSurugaListingTitles(
     resolved.push({ id, url, title, printed });
     // Checkpoint après chaque fiche : un arrêt ne perd rien.
     writeJsonFile(outFile, resolved);
-    console.log(
+    rawLog.info(
       `${resolved.length}/${ids.length} ${id} -> ${printed ?? "∅"} ${title?.slice(0, 60) ?? "(403?)"}`,
     );
   }
@@ -172,7 +176,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   if (mode === "ebay") {
     const file = process.argv[3];
     if (!file) {
-      console.error("usage: tsx scrape/titles.ts ebay <ids.txt>");
+      rawLog.error("usage: tsx scrape/titles.ts ebay <ids.txt>");
       process.exit(1);
     }
     const ids = [
@@ -183,15 +187,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
           .filter((v): v is string => Boolean(v)),
       ),
     ];
-    console.log(`${ids.length} annonces à résoudre`);
+    rawLog.info(`${ids.length} annonces à résoudre`);
     resolveEbayListingTitles(ids).catch((error) => {
-      console.error(error);
+      rawLog.error(error);
       process.exit(1);
     });
   } else if (mode === "suruga") {
     const file = process.argv[3];
     if (!file) {
-      console.error("usage: tsx scrape/titles.ts suruga <ids.txt>");
+      rawLog.error("usage: tsx scrape/titles.ts suruga <ids.txt>");
       process.exit(1);
     }
     const ids = [
@@ -203,14 +207,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
           .map((id) => id.toUpperCase()),
       ),
     ];
-    console.log(`${ids.length} ids à résoudre`);
+    rawLog.info(`${ids.length} ids à résoudre`);
     resolveSurugaListingTitles(ids).catch((error) => {
-      console.error(error);
+      rawLog.error(error);
       process.exit(1);
     });
   } else if (mode === "merge" || mode === undefined) {
     const report = mergeSurugaResolvedTitles();
-    console.log(
+    rawLog.info(
       JSON.stringify(
         {
           added: report.added.length,
@@ -222,10 +226,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
       ),
     );
     for (const row of report.unresolved) {
-      console.log(`NON-CARDDASS ${row.id} — ${row.title ?? "(403)"}`);
+      rawLog.info(`NON-CARDDASS ${row.id} — ${row.title ?? "(403)"}`);
     }
   } else {
-    console.error("usage: tsx scrape/titles.ts [ebay|suruga|merge] …");
+    rawLog.error("usage: tsx scrape/titles.ts [ebay|suruga|merge] …");
     process.exit(1);
   }
 }

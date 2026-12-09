@@ -10,6 +10,9 @@ import {
   type EbayCredentials,
 } from "./ebayConfig";
 import { readEbayUserRefreshToken, writeEbayUserLink } from "./userTokenStore";
+import { createLog } from "@/lib/log";
+
+const eBayLog = createLog("eBay");
 
 const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
@@ -113,8 +116,8 @@ async function requestEbayAccessToken(
     const cause = lasting
       ? lasting(scope)
       : "vérifier EBAY_CLIENT_ID / EBAY_CLIENT_SECRET";
-    console.warn(
-      `[eBay] OAuth refusé (${res.status} ${error}) — ${cause} ; nouvel essai dans ${retryMs / 60_000} min`,
+    eBayLog.warn(
+      `OAuth refusé (${res.status} ${error}) — ${cause} ; nouvel essai dans ${retryMs / 60_000} min`,
     );
   }
   return null;
@@ -170,9 +173,7 @@ export async function exchangeEbayAuthorizationCode(
   });
   const data = res.data;
   if (res.status !== 200 || !data?.access_token || !data.refresh_token) {
-    console.warn(
-      `[eBay] Échange du code refusé (${res.status} ${data?.error ?? ""})`,
-    );
+    eBayLog.warn(`Échange du code refusé (${res.status} ${data?.error ?? ""})`);
     return null;
   }
   const lifetimeSec = Number(data.refresh_token_expires_in) || 0;

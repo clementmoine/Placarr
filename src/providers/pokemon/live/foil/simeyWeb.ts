@@ -26,6 +26,10 @@ import {
   type WebFoilAsset,
 } from "@/providers/shared/webFoilKit";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 type SharedImg = { src: string; destStem: string };
 
@@ -122,7 +126,7 @@ export async function syncSimeyWebAssets(
   const fetchJson = opts.fetchJson ?? defaultFetchJson;
   const fetchBytes =
     opts.fetchBytes ?? ((url: string) => fetchWebAssetBytes(url));
-  const log = opts.log ?? ((line: string) => console.log(line));
+  const log = opts.log ?? ((line: string) => rawLog.info(line));
   const texturesDir = path.join(foilDir, "textures");
   const ledgerPath = path.join(logsDir, "simey-source.json");
   const previous: { trees?: Record<string, TreeLedger> } = existsSync(

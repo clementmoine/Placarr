@@ -22,6 +22,10 @@ import { warmScanAssetsWhenIdle } from "@/lib/client/scan/scanRuntime";
 import dynamic from "next/dynamic";
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { Type } from "@/generated/prisma/browser";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const ItemModal = dynamic(
   () => import("./modals/ItemModal").then((m) => m.ItemModal),
@@ -144,7 +148,7 @@ export function ScanFAB() {
         );
       }
     } catch (error) {
-      console.error("Failed to save scanned item:", error);
+      rawLog.error("Failed to save scanned item:", error);
       toast.error(t("items.saveFailed"));
       throw error;
     }

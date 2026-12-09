@@ -39,6 +39,10 @@ import {
 import { buildDataCarddassFromLedgers } from "./pipeline/ledgers";
 import { mergeSurugaHtmlFileIntoListingsTsv } from "./pipeline/surugaPaste";
 import { ingestDataCarddassSealedProducts } from "./sealed";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const NARUTO_DATA_CARDDASS_STEPS = [
   "seed",
@@ -72,7 +76,7 @@ export async function runNarutoDataCarddassPackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectNarutoDataCarddassSteps(argv);
-  console.log(
+  rawLog.info(
     `── Naruto Data Carddass — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -83,11 +87,11 @@ export async function runNarutoDataCarddassPackPipeline(
   if (wantFaces && !offline && !skipArcade) {
     try {
       const arcade = await harvestArcadeDataCarddass({ force });
-      console.log(
+      rawLog.info(
         `── arcadegamecards DCD — ${arcade.cards} fiche(s) : ${arcade.ok} JPEG, ${arcade.skip} déjà là, ${arcade.fail} manqué${arcade.fail === 1 ? "" : "s"}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── arcadegamecards DCD — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -95,11 +99,11 @@ export async function runNarutoDataCarddassPackPipeline(
   if (wantFaces && !offline && crawlChito) {
     try {
       const chitoHarvest = await harvestChitoroshopDataCarddassFaces();
-      console.log(
+      rawLog.info(
         `── Chitoroshop crawl — ${chitoHarvest.products} produits → ${chitoHarvest.faces} faces → ${chitoHarvest.path}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Chitoroshop crawl — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -109,7 +113,7 @@ export async function runNarutoDataCarddassPackPipeline(
     try {
       await harvestSurugaDcd();
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Suruga crawl — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -125,11 +129,11 @@ export async function runNarutoDataCarddassPackPipeline(
         "./harvest/surugaPrices"
       );
       const surugaPrices = await harvestSurugaDataCarddassPrices();
-      console.log(
+      rawLog.info(
         `── Suruga yen prices — ${surugaPrices.ledger.cardCount} diskId (${surugaPrices.fetched} fiches)`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Suruga yen prices — ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -141,11 +145,11 @@ export async function runNarutoDataCarddassPackPipeline(
   if (steps.includes("seed") && surugaHtml) {
     try {
       const merged = mergeSurugaHtmlFileIntoListingsTsv(surugaHtml);
-      console.log(
+      rawLog.info(
         `── Suruga paste — ${merged.added} ajouté(s) (${merged.before}→${merged.after}) → ${merged.path}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Suruga paste — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -158,19 +162,19 @@ export async function runNarutoDataCarddassPackPipeline(
         await import("./harvest/officialMirror");
       const mirror = await harvestDataCarddassOfficialMirror({
         force,
-        log: (line) => console.log(line),
+        log: (line) => rawLog.info(line),
       });
-      console.log(
+      rawLog.info(
         `── checklists officielles (Wayback) : ${mirror.fetched} récupérée(s), ${mirror.kept} déjà là, ${mirror.missing.length} jamais archivée(s)`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── checklists officielles (Wayback) — échec : ${errorMessage(err)}`,
       );
     }
     try {
       const assembled = writeOfficialDataCarddassChecklist();
-      console.log(
+      rawLog.info(
         `── Data Carddass checklist — ${assembled.cards.length} fiche(s) (${Object.entries(
           assembled.byPrefix,
         )
@@ -178,7 +182,7 @@ export async function runNarutoDataCarddassPackPipeline(
           .join(", ")})`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Data Carddass checklist — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -186,11 +190,11 @@ export async function runNarutoDataCarddassPackPipeline(
       const forceSeesaa = argv.includes("--force-seesaa") || force;
       const ledger = await harvestNaoYoshiSeesaa({ force: forceSeesaa });
       const applied = applyNaoYoshiSeesaaToChecklist({ ledger });
-      console.log(
+      rawLog.info(
         `── nao-yoshi Seesaa — ${ledger.rows.length} refs : ${applied.nameFixed} nom(s), ${applied.raritySet} rareté(s)`,
       );
       const mojibake = applyMojibakeRepairToChecklist();
-      console.log(
+      rawLog.info(
         `── mojibake repair — ${mojibake.repaired}/${mojibake.scanned} nom(s)${
           mojibake.unresolved.length
             ? ` ; non résolu : ${mojibake.unresolved.join(", ")}`
@@ -198,7 +202,7 @@ export async function runNarutoDataCarddassPackPipeline(
         }`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── nao-yoshi Seesaa — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -216,7 +220,7 @@ export async function runNarutoDataCarddassPackPipeline(
         prints = built.prints;
         titles = built.titles;
         if (built.skipped.length) {
-          console.log(
+          rawLog.info(
             `── Data Carddass — ${built.skipped.length} écartée(s) : ${built.skipped.join(", ")}`,
           );
         }
@@ -228,7 +232,7 @@ export async function runNarutoDataCarddassPackPipeline(
           tvtokyo.skipped.length ||
           tvtokyo.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Data Carddass TV Tokyo : ${tvtokyo.written.length} écrits, ${tvtokyo.skipped.length} sautés, ${tvtokyo.failed.length} échecs`,
           );
         }
@@ -238,7 +242,7 @@ export async function runNarutoDataCarddassPackPipeline(
           suruga.skipped.length ||
           suruga.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Data Carddass Suruga : ${suruga.listed} listés, ${suruga.written.length} écrits, ${suruga.skipped.length} sautés, ${suruga.failed.length} échecs`,
           );
         }
@@ -248,7 +252,7 @@ export async function runNarutoDataCarddassPackPipeline(
           chito.skipped.length ||
           chito.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Data Carddass Chitoroshop : ${chito.written.length} écrits, ${chito.skipped.length} sautés, ${chito.failed.length} échecs`,
           );
         }
@@ -261,13 +265,13 @@ export async function runNarutoDataCarddassPackPipeline(
           mercari.skipped.length ||
           mercari.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Data Carddass Mercari : ${mercari.written.length} écrits, ${mercari.skipped.length} sautés, ${mercari.failed.length} échecs`,
           );
         }
         const fril = await installDataCarddassFrilFaces({ index, force });
         if (fril.written.length || fril.skipped.length || fril.failed.length) {
-          console.log(
+          rawLog.info(
             `── Data Carddass Fril : ${fril.written.length} écrits, ${fril.skipped.length} sautés, ${fril.failed.length} échecs`,
           );
         }
@@ -277,7 +281,7 @@ export async function runNarutoDataCarddassPackPipeline(
           faces.skipped.length ||
           faces.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Data Carddass eBay : ${faces.written.length} écrits, ${faces.skipped.length} sautés, ${faces.failed.length} échecs`,
           );
         }
@@ -290,13 +294,13 @@ export async function runNarutoDataCarddassPackPipeline(
           reconstructed.skipped.length ||
           reconstructed.failed.length
         ) {
-          console.log(
+          rawLog.info(
             `── Data Carddass reconstructed : ${reconstructed.written.length} écrits, ${reconstructed.skipped.length} sautés, ${reconstructed.failed.length} échecs`,
           );
         }
         const arcadeFaces = installArcadeDataCarddassFaces();
         if (arcadeFaces.faces || arcadeFaces.missing.length) {
-          console.log(
+          rawLog.info(
             `── Data Carddass arcade : ${arcadeFaces.faces} face(s)${arcadeFaces.missing.length ? `, ${arcadeFaces.missing.length} manquante(s)` : ""}`,
           );
         }
@@ -310,7 +314,7 @@ export async function runNarutoDataCarddassPackPipeline(
               packId: NARUTO_DATA_CARDDASS_PACK_ID,
               line: "data-carddass",
             });
-            console.log(
+            rawLog.info(
               `── naruto-card.jp Data — ${harvested.hits} faces → ${harvested.path}`,
             );
             const installed = await installNarutocardjpFaces({
@@ -343,18 +347,18 @@ export async function runNarutoDataCarddassPackPipeline(
                 ]);
               },
             });
-            console.log(
+            rawLog.info(
               `── naruto-card.jp Data install — ${installed.written} écrites, ${installed.skipped} skip, ${installed.failed} fail`,
             );
           } catch (err) {
-            console.warn(
+            rawLog.warn(
               `── naruto-card.jp Data — ${err instanceof Error ? err.message : err}`,
             );
           }
         }
         const settled = await settleDataCarddassFaces({ index });
         if (settled.settled) {
-          console.log(
+          rawLog.info(
             `── Data Carddass faceChoice : ${settled.settled} face(s) tranchée(s), ${settled.assets} index`,
           );
         }
@@ -377,12 +381,12 @@ export async function runNarutoDataCarddassPackPipeline(
         curated: loadDataCarddassCuratedDocuments(),
         force,
       });
-      console.log(
+      rawLog.info(
         `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
           `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
       );
     } catch (err) {
-      console.warn(`── documents — ${errorMessage(err)}`);
+      rawLog.warn(`── documents — ${errorMessage(err)}`);
     }
   }
 }
@@ -393,7 +397,7 @@ const isDirectCli =
 
 if (isDirectCli) {
   runNarutoDataCarddassPackPipeline(process.argv.slice(2)).catch((err) => {
-    console.error(err);
+    rawLog.error(err);
     process.exit(1);
   });
 }

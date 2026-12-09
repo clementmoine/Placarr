@@ -9,6 +9,10 @@ import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 type GithubContentEntry = {
   name?: unknown;
@@ -75,7 +79,7 @@ export async function mirrorGithubDirectory(opts: {
     });
     entries = Array.isArray(response.data) ? response.data : [];
   } catch (error) {
-    console.warn(
+    rawLog.warn(
       `[${opts.label}] Liste distante illisible, copie locale gardée`,
       error,
     );
@@ -113,7 +117,7 @@ export async function mirrorGithubDirectory(opts: {
       next[name] = entry.sha;
       downloaded += 1;
     } catch (error) {
-      console.warn(`[${opts.label}] ${name} non téléchargé`, error);
+      rawLog.warn(`[${opts.label}] ${name} non téléchargé`, error);
       if (manifest[name] && existsSync(target)) next[name] = manifest[name];
     }
   }

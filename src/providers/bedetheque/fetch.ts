@@ -29,6 +29,9 @@ import { metaContent } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const bedethequeLog = createLog("Bedetheque");
 
 export type BedethequeCreditEntry = {
   role: string;
@@ -721,7 +724,7 @@ export async function searchBedethequeSeries(
 
   const fromEvidence = await readBedethequeSeriesEvidence(requestUrl);
   if (fromEvidence) {
-    console.info(`[Bedetheque] Series evidence hit for ${requestUrl}`);
+    bedethequeLog.info(`Series evidence hit for ${requestUrl}`);
     return fromEvidence;
   }
 

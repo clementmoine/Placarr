@@ -38,6 +38,9 @@ import {
   createSqliteIndexHandle,
 } from "@/providers/shared/sqliteIndexHandle";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const lorcanaLog = createLog("lorcana");
 
 export const LORCANA_TCG_SCHEMA_VERSION = "2";
 export const LORCANA_PACK_ID = "lorcana";
@@ -296,8 +299,8 @@ export function writeLorcanaTcgIndex(input: WriteLorcanaTcgIndexInput): {
       row.secondVarnishMaskUrl,
     );
     if (conflict) {
-      console.warn(
-        `[lorcana] drop title ${row.printKey} lang=${row.lang} (CDN langue ≠ titre)`,
+      lorcanaLog.warn(
+        `drop title ${row.printKey} lang=${row.lang} (CDN langue ≠ titre)`,
       );
       return false;
     }

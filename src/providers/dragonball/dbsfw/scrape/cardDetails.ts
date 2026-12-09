@@ -13,6 +13,10 @@ import {
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const DBS_FW_PACK_ID = "dragonball/fw";
 export const DBS_FW_FACTS_FILE = "facts.json";
@@ -144,7 +148,7 @@ export async function scrapeDbsFwCardDetails(
   if (opts.limit && opts.limit > 0) numbers = numbers.slice(0, opts.limit);
 
   const dest = dbsFwFactsPath(opts.root);
-  console.log(
+  rawLog.info(
     `── FW détails → ${DBS_FW_FACTS_FILE} (${numbers.length} fiches à lire, ${Object.keys(cards).length} déjà tenues, ×${concurrency})`,
   );
 
@@ -174,7 +178,7 @@ export async function scrapeDbsFwCardDetails(
       cards[number] = card;
       fetched += 1;
       if (fetched % 50 === 0) {
-        console.log(`   FW ${fetched}/${numbers.length} fiches…`);
+        rawLog.info(`   FW ${fetched}/${numbers.length} fiches…`);
       }
       if (checkpointEvery > 0 && fetched % checkpointEvery === 0) {
         writeFactsFile(dest, locale, cards);
@@ -184,7 +188,7 @@ export async function scrapeDbsFwCardDetails(
   await Promise.all(workers);
 
   const file = writeFactsFile(dest, locale, cards);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       dbsFwDetails: true,
       listed: numbers.length,

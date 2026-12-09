@@ -10,6 +10,9 @@ import {
 import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { createLog } from "@/lib/log";
+
+const myLudoLog = createLog("MyLudo");
 
 const HEADERS = { ...browserHeaders("json"), Referer: `${BASE_URL}/` };
 
@@ -224,7 +227,7 @@ async function fetchMyLudoApi<T>(
     });
     return response.data as T;
   } catch (error) {
-    console.error("[MyLudo] API request failed:", error);
+    myLudoLog.error("API request failed:", error);
     sessionPromise = null;
     return null;
   }
@@ -243,7 +246,7 @@ export async function searchMyLudoHits(
     });
     const fromEvidence = await readMyLudoSearchEvidence(searchUrl);
     if (fromEvidence) {
-      console.info(`[MyLudo] Search evidence hit for ${searchUrl}`);
+      myLudoLog.info(`Search evidence hit for ${searchUrl}`);
       return fromEvidence.slice(0, limit);
     }
     const data = await fetchMyLudoApi<{ list?: MyLudoSearchRow[] }>(
@@ -264,7 +267,7 @@ export async function searchMyLudoHits(
   });
   const fromEvidence = await readMyLudoSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[MyLudo] Search evidence hit for ${searchUrl}`);
+    myLudoLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence.slice(0, limit);
   }
 

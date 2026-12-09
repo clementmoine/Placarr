@@ -19,6 +19,9 @@ import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
+import { createLog } from "@/lib/log";
+
+const hDJVLog = createLog("HDJV");
 
 export const HDJV_BASE_URL = "https://www.historiquedesjeuxvideo.com";
 const HDJV_SEARCH_URL = `${HDJV_BASE_URL}/ajax_recherche_jeu.php`;
@@ -380,7 +383,7 @@ export async function searchHdjv(
 
   const fromEvidence = await readHdjvSearchEvidence(requestUrl);
   if (fromEvidence) {
-    console.info(`[HDJV] Search evidence hit for ${requestUrl}`);
+    hDJVLog.info(`Search evidence hit for ${requestUrl}`);
     return fromEvidence;
   }
 

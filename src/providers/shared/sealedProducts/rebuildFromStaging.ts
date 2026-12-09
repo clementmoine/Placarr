@@ -18,6 +18,10 @@ import {
   printKeyFromCollectorRef,
 } from "@/providers/shared/sealedProducts/ingest";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 type Sku = {
   source: string;
@@ -94,7 +98,7 @@ function rebuildPack(
 ): void {
   const productsPath = findProductsJson(packId);
   if (!productsPath) {
-    console.log(packId, "no staging products.json");
+    rawLog.info(packId, "no staging products.json");
     return;
   }
   const raw = readJsonFile<
@@ -176,7 +180,7 @@ function rebuildPack(
   writeFileSync(path.join(dataCurated, "products-contents.json"), json);
   writeFileSync(path.join(dataCurated, "sealed-contents.json"), json);
 
-  console.log(
+  rawLog.info(
     packId,
     "skus",
     Object.keys(skus).length,
@@ -215,11 +219,11 @@ async function main() {
 
   for (const pack of ["dragonball/cg", "dragonball/fw", "onepiece"] as const) {
     const r = await ingestSealedProducts(pack);
-    console.log("ingest", r);
+    rawLog.info("ingest", r);
   }
 }
 
 main().catch((e) => {
-  console.error(e);
+  rawLog.error(e);
   process.exit(1);
 });

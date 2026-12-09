@@ -12,6 +12,10 @@ import type { CdnManifestDump, ManifestAssetEntry } from "./cdnManifest";
 import { DEFAULT_UA } from ".";
 import { normalizeContentBase } from "../gameSettings";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export function manifestUrl(
   contentBase: string,
@@ -178,7 +182,7 @@ export async function dumpCdnManifests(
       written.push(outPath);
       total += entries.length;
       done += 1;
-      console.log(`  [ok] ${locale}/${bucket} assets=${entries.length}`);
+      rawLog.info(`  [ok] ${locale}/${bucket} assets=${entries.length}`);
       // UnityFS parse + big write are sync — yield so foil heartbeats can run.
       if (done % 2 === 0 || done === planned) {
         await new Promise<void>((r) => setImmediate(r));

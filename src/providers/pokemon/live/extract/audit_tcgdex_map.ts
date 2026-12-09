@@ -17,6 +17,10 @@ import {
   TCGDEX_TO_LIVE_SETS,
 } from "@/effects/pokemon/setAliases";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const CARDS_PATH = path.join(dataRoot(), "pokemon", "cards.json");
 const REPORT_PATH = path.join(
@@ -330,7 +334,7 @@ async function main() {
   };
   writeJsonFile(REPORT_PATH, report);
 
-  console.log(
+  rawLog.info(
     `Live dump coverage: ${mapped + nonCatalogue}/${liveStems.length} (${(
       report.liveCoverage * 100
     ).toFixed(
@@ -338,47 +342,47 @@ async function main() {
     )}%) — mapped=${mapped}, non-catalogue=${nonCatalogue}, UNMAPPED=${unmapped}`,
   );
   if (unmapped > 0) {
-    console.log("Unmapped Live stems (wasted until aliased):");
+    rawLog.info("Unmapped Live stems (wasted until aliased):");
     for (const [stem, row] of Object.entries(liveReport)) {
       if (row.status !== "unmapped") continue;
-      console.log(`  ${stem} (${row.bundles} bundles) — ${row.hint}`);
+      rawLog.info(`  ${stem} (${row.bundles} bundles) — ${row.hint}`);
     }
   }
-  console.log(
+  rawLog.info(
     `TCGdex FR paper without Live dump (OK): ${tcgdexWithoutLive.length}`,
   );
 
   if (malieReport) {
-    console.log(
+    rawLog.info(
       `Malie en-US: ${malieReport.stemCount} stems, inDump=${malieReport.inDumpCount}, reachable=${malieReport.reachableCount}, abbrOk=${malieReport.abbrOkCount}`,
     );
     if (malieReport.unreachableInDump.length > 0) {
-      console.log(
+      rawLog.info(
         `  Malie stems in dump but unreachable from TCGdex: ${malieReport.unreachableInDump.join(", ")}`,
       );
     }
     if (malieReport.abbrMismatch.length > 0) {
-      console.log("  Malie abbr mismatches:");
+      rawLog.info("  Malie abbr mismatches:");
       for (const row of malieReport.abbrMismatch) {
-        console.log(
+        rawLog.info(
           `    ${row.stem}: expected ${row.expected}, got ${row.got || "(empty)"}`,
         );
       }
     }
     if (malieReport.missingDump.length > 0) {
-      console.log(
+      rawLog.info(
         `  Malie stems absent from local cards.json (OK if not scraped yet): ${malieReport.missingDump.join(", ")}`,
       );
     }
   }
 
   if (writeReprintMeta) {
-    console.log(
+    rawLog.info(
       `Reprint meta: ${reprintMetaCount} *sv fallback(s) → ${path.relative(process.cwd(), reprintMetaPath())}`,
     );
   }
 
-  console.log(`Report: ${path.relative(process.cwd(), REPORT_PATH)}`);
+  rawLog.info(`Report: ${path.relative(process.cwd(), REPORT_PATH)}`);
 
   let exit = 0;
   if (unmapped > 0) exit = 2;
@@ -393,6 +397,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error);
+  rawLog.error(error);
   process.exit(1);
 });

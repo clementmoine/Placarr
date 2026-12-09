@@ -88,6 +88,10 @@ import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { runWithConcurrency, sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const goatLedger = readNarutoCarddassSyncedSource("goat-en-ccg.json");
 const ledger = readNarutoCarddassSyncedSource("collectors-comet.json");
@@ -206,7 +210,7 @@ async function fetchListingPage(
     } catch (error) {
       const err = error as { code?: string; message?: string };
       if (attempt === 3) {
-        console.warn(
+        rawLog.warn(
           `   goat HTTP ${err.code ?? "fail"} — ${err.message ?? error}`,
         );
         return null;
@@ -231,7 +235,7 @@ async function scrapeListings(
       if (html === null) {
         // The shop hung up and kept hanging up: leave this set where it is
         // rather than lose the sets already walked.
-        console.warn(`   goat ${set.setCode} p${page} — abandon après retries`);
+        rawLog.warn(`   goat ${set.setCode} p${page} — abandon après retries`);
         break;
       }
       const rows = parseGoatEnCcgListing(html, set.setCode);
@@ -251,7 +255,7 @@ async function scrapeListings(
       page += 1;
       await sleep(delayMs);
     }
-    console.log(
+    rawLog.info(
       `   goat ${set.setCode} → ${[...byNumber.values()].filter((c) => c.setCode === set.setCode).length} titres`,
     );
   }
@@ -369,13 +373,13 @@ export async function scrapeGoatEnCcgTitles(
   if (needListing) {
     cards = await scrapeListings(sets, delay);
     goatEnCcg_writeLedger(dest, cards);
-    console.log(`── goat EN titles : ${cards.length} écrits`);
+    rawLog.info(`── goat EN titles : ${cards.length} écrits`);
   } else {
-    console.log(`── goat EN titles : ${cards.length} déjà en staging`);
+    rawLog.info(`── goat EN titles : ${cards.length} déjà en staging`);
   }
 
   const faces = await installGoatFaces(cards, opts);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       goatEnFaces: true,
       listed: cards.length,
@@ -391,7 +395,7 @@ export async function scrapeGoatEnCcgTitles(
 
 if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   scrapeGoatEnCcgTitles().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }
@@ -595,7 +599,7 @@ export async function scrapeVintageNarutoCcgFaces(
       }>(dest);
       if (Array.isArray(raw.cards) && raw.cards.length > 100) {
         const faces = await installFaces(raw.cards, opts);
-        console.log(JSON.stringify({ vintageNarutoFaces: true, ...faces }));
+        rawLog.info(JSON.stringify({ vintageNarutoFaces: true, ...faces }));
         return { written: raw.cards.length, downloaded: faces.downloaded };
       }
     } catch {
@@ -616,17 +620,17 @@ export async function scrapeVintageNarutoCcgFaces(
     vintageNarutoTitleHints(packDir),
   );
   vintageNarutoCcg_writeLedger(dest, cards);
-  console.log(
+  rawLog.info(
     `── vintage EN faces : ${cards.length} listées, ${cards.filter((c) => c.number).length} mappées`,
   );
   const faces = await installFaces(cards, opts);
-  console.log(JSON.stringify({ vintageNarutoFaces: true, ...faces }));
+  rawLog.info(JSON.stringify({ vintageNarutoFaces: true, ...faces }));
   return { written: cards.length, downloaded: faces.downloaded };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   scrapeVintageNarutoCcgFaces().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }
@@ -712,7 +716,7 @@ export async function scrapeCollectorsCometTitles(
   if (!opts.force && existsSync(dest)) {
     const existing = loadCollectorsCometLedger(packDir);
     if (existing.length) {
-      console.log(
+      rawLog.info(
         `── collectorscomet titles : ${existing.length} déjà en staging`,
       );
       return { written: existing.length, editions: 0 };
@@ -743,7 +747,7 @@ export async function scrapeCollectorsCometTitles(
     generatedAt: new Date().toISOString(),
     cards,
   });
-  console.log(
+  rawLog.info(
     `── collectorscomet titles : ${cards.length} cartes (${editions.length} éditions)`,
   );
   return { written: cards.length, editions: editions.length };
@@ -870,7 +874,7 @@ export async function scrapeHinokunian(
   let pages = hinokunianPages();
   if (opts.limit && opts.limit > 0) pages = pages.slice(0, opts.limit);
 
-  console.log(`── 火の国庵 : ${pages.length} page(s) à lire`);
+  rawLog.info(`── 火の国庵 : ${pages.length} page(s) à lire`);
   const releases: HinokunianRelease[] = [];
   let failed = 0;
   for (const [index, page] of pages.entries()) {
@@ -882,7 +886,7 @@ export async function scrapeHinokunian(
       continue;
     }
     releases.push({ path: page.path, label: page.label, cards });
-    console.log(
+    rawLog.info(
       `   ${String(index + 1).padStart(2)}/${pages.length} ${page.label} → ${cards.length} cartes`,
     );
   }
@@ -902,7 +906,7 @@ export async function scrapeHinokunian(
     mkdirSync(path.dirname(dest), { recursive: true });
   }
   writeJsonFile(dest, file);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       hinokunian: true,
       releases: releases.length,
@@ -1150,7 +1154,7 @@ export async function scrapeCardgameclubItTitles(
   if (!opts.force && existsSync(dest)) {
     const existing = loadCardgameclubItLedger(packDir);
     if (existing.length) {
-      console.log(`── CGC IT titles : ${existing.length} déjà en staging`);
+      rawLog.info(`── CGC IT titles : ${existing.length} déjà en staging`);
       return { written: existing.length };
     }
   }
@@ -1166,7 +1170,7 @@ export async function scrapeCardgameclubItTitles(
       }
       await sleep(delay);
     }
-    console.log(
+    rawLog.info(
       `   CGC IT ${series.setCode} → ${[...byNumber.values()].filter((c) => c.setCode === series.setCode).length} titres`,
     );
   }
@@ -1180,7 +1184,7 @@ export async function scrapeCardgameclubItTitles(
     ingest: "titles",
     cards,
   });
-  console.log(`── CGC IT titles : ${cards.length} écrits`);
+  rawLog.info(`── CGC IT titles : ${cards.length} écrits`);
   return { written: cards.length };
 }
 
@@ -1201,15 +1205,15 @@ export async function scrapeCardgameclubItFaces(
   let faces: CardgameclubItFace[];
   let redownloadOnly = opts.redownloadOnly === true;
   if (redownloadOnly && !loadCardgameclubItFacesLedger(rootDir).length) {
-    console.warn("── CGC IT : faces.json absent — crawl listings d'abord");
+    rawLog.warn("── CGC IT : faces.json absent — crawl listings d'abord");
     redownloadOnly = false;
   }
 
-  console.log("── CGC IT Wayback → art.cardgameclub (locale it)");
+  rawLog.info("── CGC IT Wayback → art.cardgameclub (locale it)");
   const existingFaces = loadCardgameclubItFacesLedger(rootDir);
   if (!redownloadOnly && existingFaces.length && !force) {
     redownloadOnly = true;
-    console.log(
+    rawLog.info(
       `── CGC IT faces hinokunianJp : ${existingFaces.length} URLs (skip listing crawl)`,
     );
   }
@@ -1229,7 +1233,7 @@ export async function scrapeCardgameclubItFaces(
         }
         await sleep(delay);
       }
-      console.log(
+      rawLog.info(
         `   CGC IT faces ${series.setCode} → ${[...byNumber.values()].filter((c) => c.setCode === series.setCode).length}`,
       );
     }
@@ -1245,7 +1249,7 @@ export async function scrapeCardgameclubItFaces(
     });
   } else {
     faces = loadCardgameclubItFacesLedger(rootDir);
-    console.log(`── CGC IT faces hinokunianJp : ${faces.length} URLs`);
+    rawLog.info(`── CGC IT faces hinokunianJp : ${faces.length} URLs`);
   }
 
   if (opts.limit && opts.limit > 0) faces = faces.slice(0, opts.limit);
@@ -1284,7 +1288,7 @@ export async function scrapeCardgameclubItFaces(
     if (cardgameclubItShouldAbortFaceDownloads(consecutiveFails)) {
       const rest = faces.length - i;
       failed += rest;
-      console.warn(
+      rawLog.warn(
         `── CGC IT : cache Magento JPEG absent — skip ${rest} remaining (Wayback 404)`,
       );
       break;
@@ -1293,7 +1297,7 @@ export async function scrapeCardgameclubItFaces(
     if (!buf) {
       consecutiveFails += 1;
       failed += 1;
-      console.log(`CGC IT ${face.number} FAIL`);
+      rawLog.info(`CGC IT ${face.number} FAIL`);
       continue;
     }
     consecutiveFails = 0;
@@ -1317,7 +1321,7 @@ export async function scrapeCardgameclubItFaces(
   }
 
   if (appearances.length) upsertNarutoAppearances(rootDir, appearances);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       cardgameclubItFaces: true,
       listed: faces.length,
@@ -1514,7 +1518,7 @@ export async function scrapePrimegameIt(
 
   if (!force && existsSync(cardsPath) && existsSync(expansionsPath)) {
     const existing = loadPrimegameItLedger(rootDir);
-    console.log(
+    rawLog.info(
       `── Primegame IT : ${existing.length} cartes en staging (skip — --force pour refetch)`,
     );
     return {
@@ -1528,10 +1532,10 @@ export async function scrapePrimegameIt(
     };
   }
 
-  console.log("── Primegame IT → staging/primegame-it (Singole/Naruto + ajax)");
+  rawLog.info("── Primegame IT → staging/primegame-it (Singole/Naruto + ajax)");
   const hub = await primegameIt_fetchHtml(PRIMEGAME_IT_HUB);
   if (!hub) {
-    console.warn("── Primegame IT : hub inaccessible");
+    rawLog.warn("── Primegame IT : hub inaccessible");
     return { expansions: 0, listed: 0, downloaded: 0, skipped: 0, failed: 0 };
   }
   const expansions = parsePrimegameExpansions(hub);
@@ -1548,14 +1552,14 @@ export async function scrapePrimegameIt(
       expansion.setCode === "s7" ||
       expansion.setCode === "s8"
     ) {
-      console.log(
+      rawLog.info(
         `   Primegame ${expansion.slug} (${expansion.expansionId}) → skip titres (set ${expansion.setCode ?? "?"} hors catalogue)`,
       );
       continue;
     }
     const rows = await crawlExpansion(expansion, delay);
     for (const row of rows) byNumber.set(row.number, row);
-    console.log(
+    rawLog.info(
       `   Primegame ${expansion.setCode} (${expansion.expansionId}) → ${rows.length} en stock`,
     );
     await sleep(delay);
@@ -1573,7 +1577,7 @@ export async function scrapePrimegameIt(
     ingest: "titles",
     cards,
   });
-  console.log(
+  rawLog.info(
     `── Primegame IT : ${cards.length} cartes, ${expansions.length} rubriques`,
   );
 
@@ -1703,7 +1707,7 @@ async function nikitaNrt_fetchHtml(url: string): Promise<string | null> {
     const html =
       typeof res.data === "string" ? res.data : String(res.data ?? "");
     if (html.length < 400) {
-      console.warn(
+      rawLog.warn(
         `── JA nikita : listing trop courte (${html.length} o, http ${res.status})`,
       );
       return null;
@@ -1711,7 +1715,7 @@ async function nikitaNrt_fetchHtml(url: string): Promise<string | null> {
     return html;
   } catch (error) {
     const err = error as { message?: string; response?: { status?: number } };
-    console.warn(
+    rawLog.warn(
       `── JA nikita : listing HTTP ${err.response?.status ?? "fail"} — ${err.message ?? error}`,
     );
     return null;
@@ -1754,12 +1758,12 @@ export async function scrapeNikitaNrtCards(
   const delayMs = opts.delayMs ?? nikitaNrt_DEFAULT_DELAY_MS;
   const concurrency = opts.concurrency ?? nikitaNrt_DEFAULT_CONCURRENCY;
 
-  console.log("── JA nikita.jp Carddass → cards/{family}/{id}/ja/");
+  rawLog.info("── JA nikita.jp Carddass → cards/{family}/{id}/ja/");
   const html = await nikitaNrt_fetchHtml(
     `${NIKITA_NRT_ORIGIN}${NIKITA_NRT_IMG_PATH}`,
   );
   if (!html) {
-    console.warn("── JA nikita : listing absente, on s'arrête là");
+    rawLog.warn("── JA nikita : listing absente, on s'arrête là");
     return { listed: 0, downloaded: 0, skipped: 0, failed: 0 };
   }
   writeFileSync(path.join(staging, "listing-img.html"), html, "utf8");
@@ -1773,7 +1777,7 @@ export async function scrapeNikitaNrtCards(
     ingest: "faces",
     cards,
   });
-  console.log(`── JA nikita listing : ${cards.length} faces`);
+  rawLog.info(`── JA nikita listing : ${cards.length} faces`);
 
   let ok = 0;
   let skip = 0;
@@ -1800,7 +1804,7 @@ export async function scrapeNikitaNrtCards(
     const buf = await nikitaNrt_downloadBytes(nikitaNrtFaceUrl(card.imagePath));
     if (!buf) {
       fail += 1;
-      console.log(`JA nikita ${card.number} FAIL`);
+      rawLog.info(`JA nikita ${card.number} FAIL`);
       return;
     }
     const saved = await saveNarutoFace({
@@ -1822,7 +1826,7 @@ export async function scrapeNikitaNrtCards(
   });
 
   if (appearances.length) upsertNarutoAppearances(root, appearances);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       nikitaNrt: true,
       listed: cards.length,
@@ -1836,7 +1840,7 @@ export async function scrapeNikitaNrtCards(
 
 if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   scrapeNikitaNrtCards().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }
@@ -2015,7 +2019,7 @@ async function fetchCardlist(): Promise<string | null> {
     return html.length > 2_000 ? html : null;
   } catch (error) {
     const err = error as { message?: string; response?: { status?: number } };
-    console.warn(
+    rawLog.warn(
       `── JA nikita cardlist : HTTP ${err.response?.status ?? "fail"} — ${err.message ?? error}`,
     );
     return null;
@@ -2029,10 +2033,10 @@ export async function scrapeNikitaCardlistFacts(
   const staging = path.join(root, NARUTO_STAGING_NIKITA_NRT_LIST);
   mkdirSync(staging, { recursive: true });
 
-  console.log("── JA nikita cardlist → pack_documents.facts-ja");
+  rawLog.info("── JA nikita cardlist → pack_documents.facts-ja");
   const html = opts.html ?? (await fetchCardlist());
   if (!html) {
-    console.warn("── JA nikita cardlist : page absente, on s'arrête là");
+    rawLog.warn("── JA nikita cardlist : page absente, on s'arrête là");
     return { parsed: 0, joined: 0, file: null };
   }
   writeFileSync(path.join(staging, "cardlist.html"), html, "utf8");
@@ -2048,7 +2052,7 @@ export async function scrapeNikitaCardlistFacts(
   };
   const dbPath = path.join(root, "catalog.sqlite");
   writePackDocument(NARUTO_PACK_ID, NARUTO_JA_FACTS_DOC_KEY, file, { dbPath });
-  console.log(
+  rawLog.info(
     JSON.stringify({
       nikitaCardlist: true,
       parsed: rows.length,
@@ -2112,7 +2116,7 @@ export async function scrapeNikitaShippudenFaces(
   const staging = path.join(root, NARUTO_STAGING_NIKITA_NRT_LIST);
   mkdirSync(staging, { recursive: true });
 
-  console.log("── JA nikita 疾風伝 (nrts) → art.nikita");
+  rawLog.info("── JA nikita 疾風伝 (nrts) → art.nikita");
   const html = opts.html ?? (await fetchPath(NIKITA_SHIPPUDEN_PATH));
   if (!html) return { listed: 0, downloaded: 0, skipped: 0, failed: 0 };
   writeFileSync(path.join(staging, "cardlist-nrts.html"), html, "utf8");
@@ -2149,7 +2153,7 @@ export async function scrapeNikitaShippudenFaces(
     if (saved === "skip") skip += 1;
     else ok += 1;
   }
-  console.log(
+  rawLog.info(
     JSON.stringify({
       nikitaShippuden: true,
       listed: rows.length,
@@ -2245,7 +2249,7 @@ export async function scrapeNarutoCardsCaTitles(
   if (!opts.force && existsSync(dest)) {
     const existing = loadNarutoCardsCaLedger(packDir);
     if (existing.length) {
-      console.log(
+      rawLog.info(
         `── narutocards.ca titles : ${existing.length} déjà en staging`,
       );
       return { written: existing.length, sets: 0 };
@@ -2271,7 +2275,7 @@ export async function scrapeNarutoCardsCaTitles(
     } catch {
       // Keep going — one dead set must not drop the rest.
     }
-    console.log(
+    rawLog.info(
       `   narutocards.ca ${set.setCode} → ${[...byNumber.values()].filter((c) => c.setCode === set.setCode).length} titres`,
     );
     await sleep(delay);
@@ -2287,7 +2291,7 @@ export async function scrapeNarutoCardsCaTitles(
     skip: ["kayou", "bandai-ccg-29"],
     cards,
   });
-  console.log(`── narutocards.ca titles : ${cards.length} écrits`);
+  rawLog.info(`── narutocards.ca titles : ${cards.length} écrits`);
   return { written: cards.length, sets: sets.length };
 }
 
@@ -2401,7 +2405,7 @@ export async function scrapeNarutoCardsNetTitles(
   if (!opts.force && existsSync(dest)) {
     const existing = loadNarutoCardsNetLedger(packDir);
     if (existing.length) {
-      console.log(
+      rawLog.info(
         `── narutocards.net titles : ${existing.length} déjà en staging`,
       );
       return { written: existing.length };
@@ -2425,7 +2429,7 @@ export async function scrapeNarutoCardsNetTitles(
   mkdirSync(path.dirname(dest), { recursive: true });
   writeFileSync(sitemapDest, xml, "utf8");
   syncNarutoCardsNetLedger(packDir, cards);
-  console.log(
+  rawLog.info(
     `── narutocards.net titles : ${cards.length} écrits (slug-derived)`,
   );
   return { written: cards.length };
@@ -2645,7 +2649,7 @@ export async function scrapeNarutoCardGameGgCards(
     typeof options.limit === "number" && options.limit > 0
       ? cards.slice(0, options.limit)
       : cards;
-  console.log(
+  rawLog.info(
     `── narutocardgame.gg : ${slice.length}/${cards.length} faces EN → art.narutocardgamegg.*`,
   );
   const result = await downloadGgFaces({
@@ -2656,11 +2660,11 @@ export async function scrapeNarutoCardGameGgCards(
     delayMs: options.delayMs,
     onProgress: (done, total) => {
       if (done % 200 === 0 || done === total) {
-        console.log(`── narutocardgame.gg : ${done}/${total}`);
+        rawLog.info(`── narutocardgame.gg : ${done}/${total}`);
       }
     },
   });
-  console.log(
+  rawLog.info(
     JSON.stringify({
       narutocardgamegg: true,
       written: result.written,
@@ -2710,7 +2714,7 @@ export async function scrapeNarutoZabuzaPromo(
 ): Promise<{ downloaded: number; skipped: number; failed: number }> {
   const diskId = narutoDiskCardId(zabuza.print.printedRef);
   if (!diskId) {
-    console.warn("── JA zabuza : PR忍-1-R ne parse pas");
+    rawLog.warn("── JA zabuza : PR忍-1-R ne parse pas");
     return { downloaded: 0, skipped: 0, failed: 1 };
   }
   const cardsDir = path.join(packRoot(opts.root), "cards");
@@ -2718,13 +2722,13 @@ export async function scrapeNarutoZabuzaPromo(
     narutoCardAbsDir(cardsDir, diskId, narutoZabuza_LANG) ??
     path.join(cardsDir, "promo", diskId, narutoZabuza_LANG);
   if (!opts.force && existingNarutoArtForSource(cardDir, "zabuza")) {
-    console.log(`── JA zabuza ${diskId} déjà là (zabuza)`);
+    rawLog.info(`── JA zabuza ${diskId} déjà là (zabuza)`);
     return { downloaded: 0, skipped: 1, failed: 0 };
   }
-  console.log(`── JA zabuza PR忍-1-R → ${diskId}/ja/art.zabuza.*`);
+  rawLog.info(`── JA zabuza PR忍-1-R → ${diskId}/ja/art.zabuza.*`);
   const buf = await narutoZabuza_downloadBytes(zabuza.image.url);
   if (!buf) {
-    console.log(`JA zabuza ${diskId} FAIL`);
+    rawLog.info(`JA zabuza ${diskId} FAIL`);
     return { downloaded: 0, skipped: 0, failed: 1 };
   }
   const saved = await saveNarutoFace({
@@ -2741,7 +2745,7 @@ export async function scrapeNarutoZabuzaPromo(
 
 if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   scrapeNarutoZabuzaPromo().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }

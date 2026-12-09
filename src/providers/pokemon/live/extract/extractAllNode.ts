@@ -22,6 +22,10 @@ import { writeMaterialSheets } from "@/providers/pokemon/live/foil/writeMaterial
 import { pokemonShadersDumpFresh } from "@/providers/pokemon/live/foil/shadersDumpFresh";
 import type { TextureMode } from "@/providers/pokemon/live/extract/extractCardTextures";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type ExtractAllNodeOpts = {
   repo: string;
@@ -58,14 +62,14 @@ export async function extractAllNode(
     await import("@/providers/shared/cardCatalogue/curatedAssets");
   const mask = await installFullFoilMask("pokemon");
   if (mask.installed) {
-    console.log(`  full foil mask → ${mask.dest}`);
+    rawLog.info(`  full foil mask → ${mask.dest}`);
   }
 
   let cardQuad: unknown = null;
   let cardBackOk = false;
-  console.log("── extract card UV rect + back (Node, ADR-021 D)");
+  rawLog.info("── extract card UV rect + back (Node, ADR-021 D)");
   const apkResult = await dumpPokemonCardApk({ repo: opts.repo });
-  console.log(
+  rawLog.info(
     `  cardQuad ok=${Boolean(apkResult.ok)} back=${Boolean(apkResult.cardBackOk)} → ${apkResult.uvRectPath ?? "?"}`,
   );
   cardQuad = apkResult.cardQuad;
@@ -75,12 +79,12 @@ export async function extractAllNode(
   let shaderReport: Record<string, unknown> = {};
   if (pathExists(shadersBundle)) {
     if (pokemonShadersDumpFresh(packDir, shadersBundle)) {
-      console.log(
+      rawLog.info(
         "── shaders + material sheets already newer than shadersbundle — skip",
       );
       shaderReport = { skipped: true, reason: "artifacts-fresh" };
     } else {
-      console.log("── extract shaders + shared textures (Node, ADR-021 C)");
+      rawLog.info("── extract shaders + shared textures (Node, ADR-021 C)");
       const shaderResult = await extractShadersBundle({
         shadersBundlePath: shadersBundle,
         packDir,
@@ -90,13 +94,13 @@ export async function extractAllNode(
         foilNames: shaderResult.foilNames,
         sharedTextures: shaderResult.sharedTextures,
       };
-      console.log(
+      rawLog.info(
         `  shaders done — frags=${shaderResult.shadersWritten.length} sharedTex=${shaderResult.sharedTextures}`,
       );
 
-      console.log("── material sheets (Node)");
+      rawLog.info("── material sheets (Node)");
       const sheets = writeMaterialSheets(opts.repo, shadersBundle);
-      console.log(
+      rawLog.info(
         `  material sheets → ${sheets.materialSheetsPath} + ${path.basename(sheets.sharedMotifsPath)}`,
       );
 
@@ -112,23 +116,23 @@ export async function extractAllNode(
 
   const carved = await ensureCssStencilAlpha(path.join(packDir, "textures"));
   if (carved.length > 0) {
-    console.log(`  stencils CSS → alpha : ${carved.join(", ")}`);
+    rawLog.info(`  stencils CSS → alpha : ${carved.join(", ")}`);
   }
 
-  console.log(`── extract card textures (Node, ADR-021 B) mode=${textureMode}`);
+  rawLog.info(`── extract card textures (Node, ADR-021 B) mode=${textureMode}`);
   const cardsResult = await extractCardsNode({
     repo: opts.repo,
     bundlesDir: opts.bundlesDir,
     textureMode,
     limitCards: opts.limitCards,
   });
-  console.log(
+  rawLog.info(
     `  cards done — bundles=${cardsResult.bundles} written=${cardsResult.written} skipped=${cardsResult.skipped} errors=${cardsResult.errors}`,
   );
 
   const foilManifestPath = writeFoilManifestDump(opts.repo, cardsResult.rows);
   const runtimeCards = writeRuntimeCards(opts.repo, cardsResult.rows);
-  console.log(
+  rawLog.info(
     `  runtime cards → ${runtimeCards} (${Object.keys(buildKeyedCards(cardsResult.rows)).length} bundles)`,
   );
 

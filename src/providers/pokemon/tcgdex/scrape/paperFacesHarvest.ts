@@ -39,6 +39,10 @@ import { fillPokecardexRetailFaces } from "./pokecardex/fillSets";
 import { learnPkmcardsSetCrosswalk } from "./setCrosswalks";
 import { fillPokellectorJaFaces } from "./pokellector/fillJaFaces";
 import { fillTrainersJaFaces } from "./trainers/fillJaFaces";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type PokemonPaperFacesReport = {
   tcgdex: Awaited<ReturnType<typeof fillTcgdexCatalogueFaces>>;
@@ -84,7 +88,7 @@ export async function runPokemonPaperFacesHarvest(
 
   const runTcgdexCatalogue = opts.tcgdexCatalogue !== false;
   if (runTcgdexCatalogue) {
-    console.log("── Pokémon paper faces — TCGdex catalogue CDN → disk");
+    rawLog.info("── Pokémon paper faces — TCGdex catalogue CDN → disk");
     let lastLog = 0;
     tcgdex = await fillTcgdexCatalogueFaces({
       force: opts.force,
@@ -97,16 +101,16 @@ export async function runPokemonPaperFacesHarvest(
       onProgress: (done, total) => {
         if (done - lastLog < 500 && done !== total) return;
         lastLog = done;
-        console.log(`   tcgdex progress ${done}/${total}`);
+        rawLog.info(`   tcgdex progress ${done}/${total}`);
       },
     });
-    console.log(
+    rawLog.info(
       `   tcgdex: ${tcgdex.written} écrites / ${tcgdex.skipped} skip / ${tcgdex.failed} fail (${tcgdex.prints} tirages × ${tcgdex.langs.join("+")})`,
     );
     if (tcgdex.interrupted === "circuit-open") {
       // La couche réseau a noté le CDN coupé : dans une Sync, le worker la
       // remet dans la file pour l'heure où le circuit rouvre.
-      console.warn(
+      rawLog.warn(
         `   tcgdex: CDN coupé (circuit ouvert) après ${tcgdex.tried} faces — ` +
           (syncResumeActive()
             ? "reprise automatique quand le circuit rouvre"
@@ -114,98 +118,98 @@ export async function runPokemonPaperFacesHarvest(
       );
     }
   } else {
-    console.log(
+    rawLog.info(
       "── Pokémon paper faces — TCGdex catalogue skipped (tcgdexCatalogue: false)",
     );
   }
 
-  console.log("── Pokémon paper faces — mcdn encyclopédie (cms3/cms2)");
+  rawLog.info("── Pokémon paper faces — mcdn encyclopédie (cms3/cms2)");
   const mcdn = await fillMcdnGalleryFaces({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
   });
   for (const row of mcdn) {
-    console.log(
+    rawLog.info(
       `   mcdn ${row.campaignId}: ${row.written} écrites / ${row.skipped} skip / ${row.failed} fail (${row.setId}/${row.lang} → ${row.galleryCode ?? "?"})`,
     );
   }
 
-  console.log("── Pokémon paper faces — pokemon.com McDo (official tiles)");
+  rawLog.info("── Pokémon paper faces — pokemon.com McDo (official tiles)");
   const pokemoncom = await fillPokemonComMcdoFaces({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
   });
   for (const row of pokemoncom) {
-    console.log(
+    rawLog.info(
       `   pokemon.com ${row.campaignId}: ${row.written} écrites / ${row.skipped} skip / ${row.failed} fail (${row.setId}/${row.lang})`,
     );
   }
 
-  console.log("── Pokémon paper faces — PokéCardex McDo (scans)");
+  rawLog.info("── Pokémon paper faces — PokéCardex McDo (scans)");
   const pokecardex = await fillPokecardexMcdoFaces({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
   });
   for (const row of pokecardex) {
-    console.log(
+    rawLog.info(
       `   pokecardex ${row.campaignId}: ${row.written} écrites / ${row.skipped} skip / ${row.failed} fail (${row.seriesCode} → ${row.setId}/${row.lang})`,
     );
   }
 
-  console.log(
+  rawLog.info(
     "── Pokémon paper faces — PokéCardex retail (kits / POP / sans CDN)",
   );
   const pokecardexRetail = await fillPokecardexRetailFaces({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
     language: "fr",
-    onProgress: (message) => console.log(`   ${message}`),
+    onProgress: (message) => rawLog.info(`   ${message}`),
   });
   const retailWritten = pokecardexRetail.reduce((n, r) => n + r.written, 0);
   const retailSkipped = pokecardexRetail.reduce((n, r) => n + r.skipped, 0);
   const retailFailed = pokecardexRetail.reduce((n, r) => n + r.failed, 0);
-  console.log(
+  rawLog.info(
     `   pokecardex retail: ${retailWritten} écrites / ${retailSkipped} skip / ${retailFailed} fail (${pokecardexRetail.length} sets)`,
   );
 
-  console.log("── Pokémon paper faces — Coleka McDo FR");
+  rawLog.info("── Pokémon paper faces — Coleka McDo FR");
   const coleka = await harvestColekaMcdoFaces({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
     lang: "fr",
   });
   for (const row of coleka) {
-    console.log(
+    rawLog.info(
       `   Coleka ${row.branch}: ${row.written} écrites / ${row.skipped} skip / ${row.failed} fail (${row.cards} cartes, ${row.pages} pages)`,
     );
   }
   try {
     const colekaPrices = await harvestColekaMcdoPrices();
-    console.log(
+    rawLog.info(
       `   Coleka deals prices: ${colekaPrices.ledger.withPrintKey} printKey (cote ${colekaPrices.ledger.withQuotation})`,
     );
   } catch (err) {
-    console.warn(
+    rawLog.warn(
       `   Coleka deals prices: ${err instanceof Error ? err.message : err}`,
     );
   }
   try {
     const tcgdexPrices = await harvestTcgdexMcdoPrices();
-    console.log(
+    rawLog.info(
       `   TCGdex Cardmarket McDo: ${tcgdexPrices.ledger.withPrintKey} printKey (cote ${tcgdexPrices.ledger.withQuotation})`,
     );
   } catch (err) {
-    console.warn(
+    rawLog.warn(
       `   TCGdex Cardmarket McDo: ${err instanceof Error ? err.message : err}`,
     );
   }
 
-  console.log("── Pokémon paper faces — TCGPlayer McDo 2023 EN");
+  rawLog.info("── Pokémon paper faces — TCGPlayer McDo 2023 EN");
   const tcgplayer = await fillTcgplayerMcdo2023({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
   });
-  console.log(
+  rawLog.info(
     `   TCGPlayer 2023sv: ${tcgplayer.written} écrites / ${tcgplayer.skipped} skip / ${tcgplayer.failed} fail`,
   );
 
@@ -222,7 +226,7 @@ export async function runPokemonPaperFacesHarvest(
         cardsRoot: opts.cardsRoot,
       });
       if (row.written + row.skipped > 0 || row.failed < row.tried) {
-        console.log(
+        rawLog.info(
           `   pokemontcg.io ${setId}/${lang}: ${row.written} écrites / ${row.skipped} skip / ${row.failed} fail`,
         );
       }
@@ -230,7 +234,7 @@ export async function runPokemonPaperFacesHarvest(
     }
   }
 
-  console.log("── Pokémon paper faces — Limitless Pocket (unprinted gaps)");
+  rawLog.info("── Pokémon paper faces — Limitless Pocket (unprinted gaps)");
   const pocket = await fillLimitlessPocketMissingFaces({
     lang: "fr",
     force: opts.force,
@@ -239,37 +243,37 @@ export async function runPokemonPaperFacesHarvest(
     syncAssets: false,
   });
   for (const set of pocket.sets) {
-    console.log(
+    rawLog.info(
       `   limitless pocket ${set.setId}: ${set.written} écrites / ${set.skipped} skip / ${set.failed} fail`,
     );
   }
   if (pocket.sets.length === 0) {
-    console.log("   limitless pocket: 0 gaps");
+    rawLog.info("   limitless pocket: 0 gaps");
   }
 
-  console.log("── Pokémon paper faces — pkmcards.fr");
+  rawLog.info("── Pokémon paper faces — pkmcards.fr");
   const pkmcards = await fillPkmcardsFaces({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
     lang: "fr",
-    onProgress: (message) => console.log(`   ${message}`),
+    onProgress: (message) => rawLog.info(`   ${message}`),
     // Tuile → tirage par le contenu (ADR-029), plus par l'abréviation.
     resolveCrosswalk: (entries) => {
       const learned = learnPkmcardsSetCrosswalk({ entries, lang: "fr" });
       if (learned) {
         const sets = new Set(learned.crosswalk.links.map((l) => l.setId)).size;
-        console.log(
+        rawLog.info(
           `   pkmcards crosswalk : ${sets} sets rattachés, ${learned.crosswalk.cards.length} tuiles attestées`,
         );
       }
       return learned?.crosswalk ?? null;
     },
   });
-  console.log(
+  rawLog.info(
     `   pkmcards: ${pkmcards.written} écrites / ${pkmcards.skipped} skip / ${pkmcards.unmapped} hors map / ${pkmcards.failed} fail (${pkmcards.indexCards} tuiles)`,
   );
 
-  console.log(
+  rawLog.info(
     "── Pokémon paper faces — Trainers Website JA (pokemon-card.com)",
   );
   const trainersJa = await fillTrainersJaFaces({
@@ -277,14 +281,14 @@ export async function runPokemonPaperFacesHarvest(
     cardsRoot: opts.cardsRoot,
     onProgress: (done, total) => {
       if (done !== total && done % 25 !== 0) return;
-      console.log(`   trainers JA progress ${done}/${total}`);
+      rawLog.info(`   trainers JA progress ${done}/${total}`);
     },
   });
-  console.log(
+  rawLog.info(
     `   trainers JA: ${trainersJa.written} écrites / ${trainersJa.skipped} skip / ${trainersJa.unmapped} hors map / ${trainersJa.failed} fail (${trainersJa.prints} cibles, ${trainersJa.products} produits → assets ${trainersJa.assetsSynced})`,
   );
 
-  console.log("── Pokémon paper faces — Limitless JA (TCGdex sans image)");
+  rawLog.info("── Pokémon paper faces — Limitless JA (TCGdex sans image)");
   let lastLimitlessLog = 0;
   const limitlessJa = await fillLimitlessJaFaces({
     force: opts.force,
@@ -292,14 +296,14 @@ export async function runPokemonPaperFacesHarvest(
     onProgress: (done, total) => {
       if (done - lastLimitlessLog < 250 && done !== total) return;
       lastLimitlessLog = done;
-      console.log(`   limitless JA progress ${done}/${total}`);
+      rawLog.info(`   limitless JA progress ${done}/${total}`);
     },
   });
-  console.log(
+  rawLog.info(
     `   limitless JA: ${limitlessJa.written} écrites / ${limitlessJa.skipped} skip / ${limitlessJa.failed} fail (${limitlessJa.prints} sans CDN → assets ${limitlessJa.assetsSynced})`,
   );
 
-  console.log("── Pokémon paper faces — Dittobase JA (collector-order CDN)");
+  rawLog.info("── Pokémon paper faces — Dittobase JA (collector-order CDN)");
   let lastDittobaseLog = 0;
   const dittobaseJa = await fillDittobaseJaFaces({
     force: opts.force,
@@ -307,14 +311,14 @@ export async function runPokemonPaperFacesHarvest(
     onProgress: (done, total) => {
       if (done - lastDittobaseLog < 50 && done !== total) return;
       lastDittobaseLog = done;
-      console.log(`   dittobase JA progress ${done}/${total}`);
+      rawLog.info(`   dittobase JA progress ${done}/${total}`);
     },
   });
-  console.log(
+  rawLog.info(
     `   dittobase JA: ${dittobaseJa.written} écrites / ${dittobaseJa.skipped} skip / ${dittobaseJa.unmapped} hors map / ${dittobaseJa.failed} fail (${dittobaseJa.prints} cibles → assets ${dittobaseJa.assetsSynced})`,
   );
 
-  console.log("── Pokémon paper faces — Alamedyang vintage JA");
+  rawLog.info("── Pokémon paper faces — Alamedyang vintage JA");
   let lastAlamedyangLog = 0;
   const alamedyangJa = await fillAlamedyangJaFaces({
     force: opts.force,
@@ -322,27 +326,27 @@ export async function runPokemonPaperFacesHarvest(
     onProgress: (done, total) => {
       if (done - lastAlamedyangLog < 50 && done !== total) return;
       lastAlamedyangLog = done;
-      console.log(`   alamedyang JA progress ${done}/${total}`);
+      rawLog.info(`   alamedyang JA progress ${done}/${total}`);
     },
   });
-  console.log(
+  rawLog.info(
     `   alamedyang JA: ${alamedyangJa.written} écrites / ${alamedyangJa.skipped} skip / ${alamedyangJa.unmapped} hors map / ${alamedyangJa.failed} fail (${alamedyangJa.prints} cibles → assets ${alamedyangJa.assetsSynced})`,
   );
 
-  console.log("── Pokémon paper faces — Pokéllector JA-order sets");
+  rawLog.info("── Pokémon paper faces — Pokéllector JA-order sets");
   const pokellectorJa = await fillPokellectorJaFaces({
     force: opts.force,
     cardsRoot: opts.cardsRoot,
     onProgress: (done, total) => {
       if (done !== total && done % 50 !== 0) return;
-      console.log(`   pokellector JA progress ${done}/${total}`);
+      rawLog.info(`   pokellector JA progress ${done}/${total}`);
     },
   });
-  console.log(
+  rawLog.info(
     `   pokellector JA: ${pokellectorJa.written} écrites / ${pokellectorJa.skipped} skip / ${pokellectorJa.unmapped} hors map / ${pokellectorJa.failed} fail (${pokellectorJa.prints} cibles → assets ${pokellectorJa.assetsSynced})`,
   );
 
-  console.log("── Pokémon paper faces — CardNexus catalogue CDN (gaps)");
+  rawLog.info("── Pokémon paper faces — CardNexus catalogue CDN (gaps)");
   let lastCardnexusLog = 0;
   const cardnexus = await fillPokemonCardnexusFaces({
     force: opts.force,
@@ -350,10 +354,10 @@ export async function runPokemonPaperFacesHarvest(
     onProgress: (done, total) => {
       if (done - lastCardnexusLog < 50 && done !== total) return;
       lastCardnexusLog = done;
-      console.log(`   cardnexus progress ${done}/${total}`);
+      rawLog.info(`   cardnexus progress ${done}/${total}`);
     },
   });
-  console.log(
+  rawLog.info(
     `   cardnexus: ${cardnexus.written} écrites / ${cardnexus.skipped} skip / ${cardnexus.unmapped} hors map / ${cardnexus.failed} fail (${cardnexus.prints} cibles → assets ${cardnexus.assetsSynced})`,
   );
 
@@ -362,13 +366,13 @@ export async function runPokemonPaperFacesHarvest(
     cardsRoot: opts.cardsRoot,
     languages: ["fr", "en", "ja"],
   });
-  console.log(`── print_assets sync-from-disk — ${assetsSynced} rows`);
+  rawLog.info(`── print_assets sync-from-disk — ${assetsSynced} rows`);
 
   // Rebuild only the live data root index (custom cardsRoot = tests).
   const shouldRebuild = opts.rebuildIndex !== false && !opts.cardsRoot;
   const index = shouldRebuild ? rebuildPokemonCardsIndex() : { cards: 0 };
   if (shouldRebuild) {
-    console.log(`── cards-index.json — ${index.cards} bundles`);
+    rawLog.info(`── cards-index.json — ${index.cards} bundles`);
   }
 
   return {

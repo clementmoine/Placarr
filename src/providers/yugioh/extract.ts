@@ -36,6 +36,10 @@ import { harvestYgocardsDistinctBacks } from "./ygocardsBacks";
 import { fillYgoresourcesFrFaces } from "./install/ygoresources";
 import { harvestYugiohYgoprodeck, installYugiohYgoprodeck } from "./ygoprodeck";
 import { argvSkips as skipToken } from "@/providers/shared/cliArgs";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const YUGIOH_STEPS = ["seed", "faces", "products", "documents"] as const;
 export type YugiohStep = (typeof YUGIOH_STEPS)[number];
@@ -85,7 +89,7 @@ export async function runYugiohPackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectYugiohSteps(argv);
-  console.log(
+  rawLog.info(
     `── Yu-Gi-Oh! — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -100,14 +104,12 @@ export async function runYugiohPackPipeline(
         curated: loadYugiohCuratedDocuments(),
         force,
       });
-      console.log(
+      rawLog.info(
         `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
           `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
       );
     } catch (err) {
-      console.warn(
-        `── documents — ${err instanceof Error ? err.message : err}`,
-      );
+      rawLog.warn(`── documents — ${err instanceof Error ? err.message : err}`);
     }
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
@@ -130,11 +132,11 @@ export async function runYugiohPackPipeline(
   if (steps.includes("seed") && !offline && !skipBacks) {
     try {
       const backs = await harvestYgocardsDistinctBacks({ force });
-      console.log(
+      rawLog.info(
         `── ygocards backs — observés ${backs.observedCount}, défaut=${backs.defaultSlug ?? "—"}, installés [${backs.installed.join(", ") || "—"}], skip défaut [${backs.skippedDefault.join(", ") || "—"}], CDN miss [${backs.missing.join(", ") || "—"}]`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── ygocards backs — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -145,11 +147,11 @@ export async function runYugiohPackPipeline(
       const harvested = await harvestYugiohYgoprodeck({
         maxCards: Number.isFinite(maxCards) ? maxCards : undefined,
       });
-      console.log(
+      rawLog.info(
         `── YGOPRODeck — EN ${harvested.en}, FR ${harvested.fr}, prints ${harvested.prints} → ${harvested.path}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── YGOPRODeck — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -160,11 +162,11 @@ export async function runYugiohPackPipeline(
       const harvested = await harvestYugiohScanflip({
         maxPages: Number.isFinite(maxPages) ? maxPages : undefined,
       });
-      console.log(
+      rawLog.info(
         `── ScanFlip YGO FR — ${harvested.cards}/${harvested.totalCount} → ${harvested.path}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── ScanFlip YGO FR — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -185,11 +187,11 @@ export async function runYugiohPackPipeline(
           YUGIOH_PACK_ID,
           ledger,
         );
-        console.log(
+        rawLog.info(
           `── Fullset.fr sets — ${ledger.sets.length} moissonnés, ${installed.codes} libellés → pack_documents`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── Fullset.fr sets — échec : ${err instanceof Error ? err.message : err}`,
         );
         try {
@@ -197,7 +199,7 @@ export async function runYugiohPackPipeline(
             await import("@/providers/shared/fullset/setLabels");
           const fallback = installFullsetSetLabelsFromDisk(YUGIOH_PACK_ID);
           if (fallback) {
-            console.log(
+            rawLog.info(
               `── Fullset.fr sets — ledger disque : ${fallback.codes} libellés`,
             );
           }
@@ -211,12 +213,12 @@ export async function runYugiohPackPipeline(
           await import("@/providers/shared/fullset/setLabels");
         const fallback = installFullsetSetLabelsFromDisk(YUGIOH_PACK_ID);
         if (fallback) {
-          console.log(
+          rawLog.info(
             `── Fullset.fr sets — offline ledger : ${fallback.codes} libellés`,
           );
         }
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── Fullset.fr sets — offline : ${err instanceof Error ? err.message : err}`,
         );
       }
@@ -243,7 +245,7 @@ export async function runYugiohPackPipeline(
             titles += installed.titles;
           }
           faces += installed.faces;
-          console.log(
+          rawLog.info(
             `── YGO YGOPRODeck — ${installed.prints} prints, ${installed.titles} titres, ${installed.faces} faces`,
           );
         }
@@ -258,13 +260,13 @@ export async function runYugiohPackPipeline(
             titles += installed.titles;
           }
           faces += installed.faces;
-          console.log(
+          rawLog.info(
             `── YGO ScanFlip — ${installed.prints} prints, ${installed.titles} titres, ${installed.faces} faces`,
           );
           if (installed.prints > 0) {
             const purged = promoteAndPurgeYugiohScanflipStaging();
             if (purged.purged) {
-              console.log("── ScanFlip staging — purgé (ledger → logs/)");
+              rawLog.info("── ScanFlip staging — purgé (ledger → logs/)");
             }
           }
         }
@@ -279,7 +281,7 @@ export async function runYugiohPackPipeline(
           maxPages: Number.isFinite(maxPages) ? maxPages : undefined,
           label: "ygocards.fr",
         });
-        console.log(
+        rawLog.info(
           `── ygocards.fr list — ${list.cards} tuiles, ${list.priced} cotes, ${list.pages} pages → ${list.file}`,
         );
       }
@@ -293,7 +295,7 @@ export async function runYugiohPackPipeline(
           limit: Number.isFinite(limit) ? limit : undefined,
         });
         faces += shop.written;
-        console.log(
+        rawLog.info(
           `── ygocards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
         );
       }
@@ -304,12 +306,12 @@ export async function runYugiohPackPipeline(
           limit: Number.isFinite(limit) ? limit : undefined,
         });
         faces += ygores.written;
-        console.log(
+        rawLog.info(
           `── ygoresources FR faces — ${ygores.written} écrites, ${ygores.skipped} déjà là, ${ygores.unmapped} sans FR art, ${ygores.failed} échecs (${ygores.tried} tentées)`,
         );
       }
 
-      console.log(
+      rawLog.info(
         `── YGO seed — ${prints} prints, ${titles} titres, ${faces} faces`,
       );
       return { prints, titles };
@@ -319,7 +321,7 @@ export async function runYugiohPackPipeline(
           const products = await scrapeYgocardsProducts({
             force,
             offline,
-            onProgress: (message) => console.log(`   products — ${message}`),
+            onProgress: (message) => rawLog.info(`   products — ${message}`),
           });
           return {
             written: products.detail || products.listed,
@@ -331,7 +333,7 @@ export async function runYugiohPackPipeline(
 
   if (steps.includes("seed")) {
     const arts = applyYugiohScanflipArtUrls();
-    console.log(
+    rawLog.info(
       `── ScanFlip artUrl — ${arts.patched} injecté${arts.patched === 1 ? "" : "s"}`,
     );
   }

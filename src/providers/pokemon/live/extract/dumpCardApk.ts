@@ -19,6 +19,10 @@ import {
   packStagingDir,
 } from "@/providers/shared/foilPaths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type DumpCardApkOpts = {
   repo: string;
@@ -95,13 +99,13 @@ function loadExistingQuad(uvRectPath: string): CardQuadPayload | null {
 /** Unity `Data/` of the game client: unzipped APK, or the desktop dir as-is. */
 function openClientData(source: PokemonClientSource): ExtractedApkData {
   if (source.kind === "desktop") {
-    console.log(`  Unity Data ← client desktop ${source.dataDir}`);
+    rawLog.info(`  Unity Data ← client desktop ${source.dataDir}`);
     return { tmpDir: "", dataDir: source.dataDir, cleanup: () => {} };
   }
-  console.log(`  unzip APK Unity Data ← ${path.basename(source.apkPath)}…`);
+  rawLog.info(`  unzip APK Unity Data ← ${path.basename(source.apkPath)}…`);
   const unzipStarted = Date.now();
   const extracted = openApkUnityData(source.apkPath);
-  console.log(
+  rawLog.info(
     `  unzip done (${Math.round((Date.now() - unzipStarted) / 1000)}s)`,
   );
   return extracted;
@@ -137,7 +141,7 @@ export async function dumpPokemonCardApk(
 
   if (uvFresh && backFresh) {
     const quad = loadExistingQuad(uvRectPath);
-    console.log(
+    rawLog.info(
       "  card quad + back already newer than the game client — skip scan",
     );
     return {
@@ -152,7 +156,7 @@ export async function dumpPokemonCardApk(
 
   if (!source) {
     const quad = loadExistingQuad(uvRectPath);
-    console.log(
+    rawLog.info(
       "  card quad ← no game client (APK / desktop) — reuse disk artifacts if present",
     );
     return {
@@ -169,15 +173,15 @@ export async function dumpPokemonCardApk(
   try {
     let quad: CardQuadPayload | null = loadExistingQuad(uvRectPath);
     if (uvFresh && quad) {
-      console.log(
+      rawLog.info(
         "  card quad already newer than the game client — skip mesh scan",
       );
     } else {
       extracted = openClientData(source);
-      console.log("  card quad ← scan serialized heads…");
+      rawLog.info("  card quad ← scan serialized heads…");
       const quadStarted = Date.now();
       quad = await cardQuadFromExtractedData(extracted);
-      console.log(
+      rawLog.info(
         `  card quad ${quad ? "ok" : "MISS"} (${Math.round((Date.now() - quadStarted) / 1000)}s)`,
       );
       if (quad) {
@@ -188,15 +192,15 @@ export async function dumpPokemonCardApk(
     const cropRect = quad ? loadUvRectFromJson(quad) : null;
     let cardBackOk = existsSync(cardBackPath);
     if (backFresh) {
-      console.log("  card back already newer than the game client — skip dump");
+      rawLog.info("  card back already newer than the game client — skip dump");
       cardBackOk = existsSync(cardBackPath);
     } else if (cropRect == null) {
       // Refuse to write a non-cropped (uncropped atlas) card back: without a
       // valid UV rect the dump would ship an atlas slice as the card back.
-      console.log("  card back skipped — no UV rect (cardQuad MISS)");
+      rawLog.info("  card back skipped — no UV rect (cardQuad MISS)");
       cardBackOk = existsSync(cardBackPath);
     } else {
-      console.log("  card back ← dump…");
+      rawLog.info("  card back ← dump…");
       const backStarted = Date.now();
       extracted ??= openClientData(source);
       cardBackOk = await dumpCardBackFromDataDir(
@@ -204,7 +208,7 @@ export async function dumpPokemonCardApk(
         cardBackPath,
         cropRect,
       );
-      console.log(
+      rawLog.info(
         `  card back ${cardBackOk ? "ok" : "MISS"} (${Math.round((Date.now() - backStarted) / 1000)}s)`,
       );
     }

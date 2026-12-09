@@ -58,6 +58,10 @@ import {
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { downloadColekaImageBytes } from "../scrape/coleka";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const ledger = readNarutoCarddassSyncedSource("coleka-us-promos.json");
 
@@ -819,7 +823,7 @@ export async function scrapeNarutoColekaUsPromoCards(
   const force = options.force === true;
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
 
-  console.log("── Coleka US promos → cards/promo/pr0nnn/en/");
+  rawLog.info("── Coleka US promos → cards/promo/pr0nnn/en/");
   const byNumber = new Map<string, ColekaUsPromoCard>();
   let pageIdx = 0;
   let pagesMissing = 0;
@@ -837,7 +841,7 @@ export async function scrapeNarutoColekaUsPromoCards(
     pageIdx += 1;
     if (!html) {
       pagesMissing += 1;
-      console.warn(
+      rawLog.warn(
         `── Coleka US promos : listing page ${pageIdx} absente ou mur Coleka, on continue`,
       );
       continue;
@@ -860,7 +864,7 @@ export async function scrapeNarutoColekaUsPromoCards(
     cards = parseColekaUsPromoLedgerFromStaging(root);
   }
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
-  console.log(`── Coleka US promos listing : ${cards.length} singles`);
+  rawLog.info(`── Coleka US promos listing : ${cards.length} singles`);
 
   writeJsonFile(path.join(staging, "cards.json"), {
     source: `${COLEKA_ORIGIN}${COLEKA_US_PROMO_LISTING_PATH}`,
@@ -903,13 +907,13 @@ export async function scrapeNarutoColekaUsPromoCards(
     const buf = await downloadColekaImageBytes(card.faceUrl, 4_000);
     if (!buf) {
       fail += 1;
-      console.log(`Coleka US promo ${card.number} FAIL (image)`);
+      rawLog.info(`Coleka US promo ${card.number} FAIL (image)`);
       continue;
     }
     const ext = extFromMagic(buf);
     if (ext === ".bin") {
       fail += 1;
-      console.log(`Coleka US promo ${card.number} FAIL (scan illisible)`);
+      rawLog.info(`Coleka US promo ${card.number} FAIL (scan illisible)`);
       continue;
     }
     const saved = await saveNarutoFace({
@@ -930,7 +934,7 @@ export async function scrapeNarutoColekaUsPromoCards(
     else ok += 1;
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       colekaUsPromos: true,
       listed: cards.length,

@@ -23,6 +23,9 @@ import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresho
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { createLog } from "@/lib/log";
+
+const izneoLog = createLog("Izneo");
 
 const IZNEO_WEB_API = "https://www.izneo.com/api/web";
 const IZNEO_HEADERS = browserHeaders("json");
@@ -251,7 +254,7 @@ export async function searchIzneoSeries(
   const searchUrl = izneoSearchEvidenceUrl(trimmed);
   const fromEvidence = await readIzneoSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Izneo] Search evidence hit for ${searchUrl}`);
+    izneoLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

@@ -35,6 +35,9 @@ import {
 } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
+import { createLog } from "@/lib/log";
+
+const chocoBonPlanLog = createLog("ChocoBonPlan");
 
 const CHOCOBONPLAN_HOME_URL = "https://www.chocobonplan.com/";
 
@@ -863,8 +866,8 @@ export async function fetchFromChocoBonPlan(
         attachments,
       };
     } catch (error) {
-      console.error(
-        `[ChocoBonPlan] Error fetching "${query}": ${
+      chocoBonPlanLog.error(
+        `Error fetching "${query}": ${
           error instanceof Error ? error.message : error
         }`,
       );

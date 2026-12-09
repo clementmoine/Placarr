@@ -2,6 +2,9 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import { isTheGamesDbQuotaBlocked, markTheGamesDbQuotaHit } from "./quota";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const theGamesDBLog = createLog("TheGamesDB");
 
 const API_BASE = "https://api.thegamesdb.net";
 
@@ -87,18 +90,18 @@ function warnAllowance(response: { remaining_monthly_allowance?: number }) {
   const remaining = response.remaining_monthly_allowance;
   if (typeof remaining === "number" && remaining <= 0) {
     markTheGamesDbQuotaHit({ monthlyExhausted: true });
-    console.warn("[TheGamesDB] Monthly API allowance exhausted");
+    theGamesDBLog.warn("Monthly API allowance exhausted");
     return;
   }
   if (typeof remaining === "number" && remaining <= 50) {
-    console.warn(`[TheGamesDB] Low monthly API allowance: ${remaining}`);
+    theGamesDBLog.warn(`Low monthly API allowance: ${remaining}`);
   }
 }
 
 function noteQuotaFailure(status: number, code?: number) {
   if (status === 429 || code === 429) {
     markTheGamesDbQuotaHit({ monthlyExhausted: true });
-    console.warn("[TheGamesDB] API quota exceeded — pausing lookups for 12h");
+    theGamesDBLog.warn("API quota exceeded — pausing lookups for 12h");
   }
 }
 
@@ -125,7 +128,7 @@ export async function searchTheGamesDbByName(
     if (isTheGamesDbQuotaBlocked()) return null;
     return response.data;
   } catch (error) {
-    console.warn("[TheGamesDB] Search failed", error);
+    theGamesDBLog.warn("Search failed", error);
     return null;
   }
 }
@@ -157,7 +160,7 @@ export async function fetchTheGamesDbById(
     if (isTheGamesDbQuotaBlocked()) return null;
     return response.data;
   } catch (error) {
-    console.warn(`[TheGamesDB] Details fetch failed for id=${gameId}`, error);
+    theGamesDBLog.warn(`Details fetch failed for id=${gameId}`, error);
     return null;
   }
 }

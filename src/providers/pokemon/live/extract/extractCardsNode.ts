@@ -18,6 +18,10 @@ import {
   type MaterialManifestRow,
   type TextureMode,
 } from "@/providers/pokemon/live/extract/extractCardTextures";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const BUNDLE_RE = /^[a-z0-9.-]+_[a-z]{2,4}_\d+(?:_[a-z])?$/i;
 
@@ -54,7 +58,7 @@ export async function extractCardsNode(
   const cardsRoot = packCardsDir(opts.repo, "pokemon");
   const cropRect = loadUvRectFile(foilPackDir(opts.repo, "pokemon"));
   if (textureMode === "cards" && !cropRect) {
-    console.warn(
+    rawLog.warn(
       "  card-uv-rect.json absent — faces Live non extraites (rectangle du maillage Card : client du jeu requis)",
     );
   }
@@ -129,7 +133,7 @@ export async function extractCardsNode(
       } catch (err) {
         errors++;
         if (errors <= 10) {
-          console.log(
+          rawLog.info(
             `  FAIL ${stem}: ${
               err instanceof Error ? err.message : String(err)
             }`,
@@ -141,7 +145,7 @@ export async function extractCardsNode(
     // already extracted and a `continue` used to swallow every log line —
     // minutes of silence while the loop was actually busy stat-ing 30k files.
     if ((i + 1) % 200 === 0 || i + 1 === cardFiles.length) {
-      console.log(
+      rawLog.info(
         `  cards ${i + 1}/${cardFiles.length} written=${written} manifests=${rows.length} skipped=${skipped} errors=${errors}${pendingCrop ? ` sans-découpe=${pendingCrop}` : ""}`,
       );
     }

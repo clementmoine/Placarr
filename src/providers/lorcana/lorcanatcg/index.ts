@@ -45,6 +45,10 @@ import {
   lorcanaCatalogueSetIdForProduct,
   lorcanaLogoUrlForSet,
 } from "./sources/setLogos";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export {
   exportLorcanaCardsIndexJson,
@@ -176,9 +180,9 @@ export const lorcanatcgModule = defineProvider({
         await import("./scrape/officialSiteApply");
       const harvested = await harvestOfficialLorcanaSite({
         force,
-        onProgress: (message) => console.log(`   official — ${message}`),
+        onProgress: (message) => rawLog.info(`   official — ${message}`),
       });
-      console.log(
+      rawLog.info(
         `── official site — ${harvested.pages} pages, ${harvested.logos} logos, ${harvested.packshots} packshots`,
       );
       const applied = applyOfficialSiteLogos({ index: logos });

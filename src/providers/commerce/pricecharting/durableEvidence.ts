@@ -9,6 +9,9 @@ import {
 } from "@/core/enrich/providerEvidenceStore";
 import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
 import type { PriceChartingPrices } from "@/core/identify/lookup/providerTypes";
+import { createLog } from "@/lib/log";
+
+const priceChartingLog = createLog("PriceCharting");
 
 const PROVIDER_ID = "pricecharting";
 
@@ -58,10 +61,7 @@ export async function readPriceChartingPriceEvidence(
       sourceUrl: row.yieldJson.sourceUrl || url,
     };
   } catch (error) {
-    console.warn(
-      "[PriceCharting] Failed to read durable price evidence:",
-      error,
-    );
+    priceChartingLog.warn("Failed to read durable price evidence:", error);
     return null;
   }
 }
@@ -80,10 +80,7 @@ export async function promotePriceChartingPriceEvidence(
       yieldJson: prices,
     });
   } catch (error) {
-    console.warn(
-      "[PriceCharting] Failed to promote durable price evidence:",
-      error,
-    );
+    priceChartingLog.warn("Failed to promote durable price evidence:", error);
   }
 }
 

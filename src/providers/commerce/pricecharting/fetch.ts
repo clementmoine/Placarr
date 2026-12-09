@@ -57,6 +57,11 @@ import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import type { NormalizablePriceOffer } from "@/providers/commerce/ebay/normalizeLegacyPriceOffer";
 import { foldDiacritics } from "@/lib/text/fold";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const priceChartingLog = createLog("PriceCharting");
+const priceChartingMetadataLog = createLog("PriceCharting Metadata");
+const priceChartingPricesLog = createLog("PriceCharting Prices");
 
 export type {
   PriceChartingMetadata,
@@ -258,7 +263,7 @@ async function loadPriceChartingSearchRows(
 }> {
   const cached = await readPriceChartingSearchEvidence(searchUrl);
   if (cached) {
-    console.info(`[PriceCharting] Search evidence hit for ${searchUrl}`);
+    priceChartingLog.info(`Search evidence hit for ${searchUrl}`);
     return {
       rows: cached,
       html: null,
@@ -509,9 +514,7 @@ async function fetchPriceChartingSiblingDetailFromUrl(
   siblingUrl: string,
   requestTitle: string | undefined,
 ): Promise<PriceChartingMetadata | null> {
-  console.log(
-    `[PriceCharting Metadata] Fetching sibling region fiche: ${siblingUrl}`,
-  );
+  priceChartingMetadataLog.info(`Fetching sibling region fiche: ${siblingUrl}`);
   const res = await priceChartingGet(siblingUrl);
   const finalUrl =
     (res.request as { res?: { responseUrl?: string } } | undefined)?.res
@@ -577,8 +580,8 @@ export async function enrichPriceChartingMetadataWithSiblingRegion(
       );
     } catch (error: unknown) {
       if (isRateLimitedError(error)) throw error;
-      console.warn(
-        `[PriceCharting Metadata] Sibling region fetch failed for ${siblingUrl}:`,
+      priceChartingMetadataLog.warn(
+        `Sibling region fetch failed for ${siblingUrl}:`,
         error instanceof Error ? error.message : error,
       );
     }
@@ -610,8 +613,8 @@ export async function enrichPriceChartingMetadataWithSiblingRegion(
           if (priceChartingGalleryImageCount(siblingMeta) > 0) break;
         } catch (error: unknown) {
           if (isRateLimitedError(error)) throw error;
-          console.warn(
-            `[PriceCharting Metadata] Sibling slug variant failed for ${variantUrl}:`,
+          priceChartingMetadataLog.warn(
+            `Sibling slug variant failed for ${variantUrl}:`,
             error instanceof Error ? error.message : error,
           );
         }
@@ -635,8 +638,8 @@ export async function enrichPriceChartingMetadataWithSiblingRegion(
     );
   } catch (error: unknown) {
     if (isRateLimitedError(error)) throw error;
-    console.warn(
-      `[PriceCharting Metadata] Sibling region enrich failed for ${siblingUrl}:`,
+    priceChartingMetadataLog.warn(
+      `Sibling region enrich failed for ${siblingUrl}:`,
       error instanceof Error ? error.message : error,
     );
     return taggedPrimary;
@@ -698,8 +701,8 @@ async function fetchPriceChartingSiblingViaTitleSearch(
   for (const seekTitle of seekTitles) {
     const searchUrl = `https://www.pricecharting.com/search-products?q=${encodeURIComponent(seekTitle)}&type=prices`;
     try {
-      console.log(
-        `[PriceCharting Metadata] Sibling region title search: ${seekTitle}`,
+      priceChartingMetadataLog.info(
+        `Sibling region title search: ${seekTitle}`,
       );
       const { rows: allRows } = await loadPriceChartingSearchRows(searchUrl);
       const rows = allRows.filter((row) =>
@@ -750,8 +753,8 @@ async function fetchPriceChartingSiblingViaTitleSearch(
       };
     } catch (error: unknown) {
       if (isRateLimitedError(error)) throw error;
-      console.warn(
-        `[PriceCharting Metadata] Sibling title search failed for "${seekTitle}":`,
+      priceChartingMetadataLog.warn(
+        `Sibling title search failed for "${seekTitle}":`,
         error instanceof Error ? error.message : error,
       );
     }
@@ -1684,8 +1687,8 @@ async function fetchDirectDetailHtmlFromNameFallback(
       } catch (error) {
         if (isRateLimitedError(error)) throw error;
         if (!isAxiosError(error) || error.response?.status !== 404) {
-          console.warn(
-            `[PriceCharting] Direct detail lookup failed for ${directUrl}:`,
+          priceChartingLog.warn(
+            `Direct detail lookup failed for ${directUrl}:`,
             error instanceof Error ? error.message : error,
           );
         }
@@ -2148,7 +2151,7 @@ export function parsePriceChartingPricesFromHtml(
         eurRate = rates.EUR;
       }
     } catch (e) {
-      console.warn(`[PriceCharting Prices] Failed to parse forex rates:`, e);
+      priceChartingPricesLog.warn(`Failed to parse forex rates:`, e);
     }
   }
 
@@ -2274,8 +2277,8 @@ async function fetchMetadataFromPriceChartingByNameUncached(
   } catch (error: unknown) {
     if (isRateLimitedError(error)) return null;
     const message = error instanceof Error ? error.message : String(error);
-    console.error(
-      `[PriceCharting Metadata] Error fetching by name "${cleanedName}":`,
+    priceChartingMetadataLog.error(
+      `Error fetching by name "${cleanedName}":`,
       message,
     );
     return null;
@@ -2313,7 +2316,7 @@ async function fetchMetadataFromPriceChartingGameUrlUncached(
   if (!cleaned.includes("/game/") || isSearchUrl(cleaned)) return null;
 
   try {
-    console.log(`[PriceCharting Metadata] Fetching pinned fiche: ${cleaned}`);
+    priceChartingMetadataLog.info(`Fetching pinned fiche: ${cleaned}`);
     const res = await priceChartingGet(cleaned);
     const finalUrl =
       (res.request as { res?: { responseUrl?: string } } | undefined)?.res
@@ -2352,8 +2355,8 @@ async function fetchMetadataFromPriceChartingGameUrlUncached(
   } catch (error: unknown) {
     if (isRateLimitedError(error)) return null;
     const message = error instanceof Error ? error.message : String(error);
-    console.error(
-      `[PriceCharting Metadata] Error fetching pinned fiche "${cleaned}":`,
+    priceChartingMetadataLog.error(
+      `Error fetching pinned fiche "${cleaned}":`,
       message,
     );
     return null;
@@ -2378,13 +2381,13 @@ async function fetchPricesFromPriceChartingGameUrlUncached(
 
   const cached = await readPriceChartingPriceEvidence(cleaned);
   if (cached) {
-    console.log(`[PriceCharting Prices] Reusing durable evidence: ${cleaned}`);
+    priceChartingPricesLog.info(`Reusing durable evidence: ${cleaned}`);
     return cached;
   }
   if (options?.evidenceOnly) return null;
 
   try {
-    console.log(`[PriceCharting Prices] Fetching stored fiche: ${cleaned}`);
+    priceChartingPricesLog.info(`Fetching stored fiche: ${cleaned}`);
     const res = await priceChartingGet(cleaned);
     const finalUrl =
       (res.request as { res?: { responseUrl?: string } } | undefined)?.res
@@ -2400,8 +2403,8 @@ async function fetchPricesFromPriceChartingGameUrlUncached(
     if (!prices && priceChartingUrlIsPal(finalUrl)) {
       const sibling = priceChartingSiblingRegionUrl(finalUrl);
       if (sibling) {
-        console.log(
-          `[PriceCharting Prices] PAL fiche has no market prices, trying NTSC: ${sibling}`,
+        priceChartingPricesLog.info(
+          `PAL fiche has no market prices, trying NTSC: ${sibling}`,
         );
         const siblingRes = await priceChartingGet(sibling);
         const siblingFinal =
@@ -2416,8 +2419,8 @@ async function fetchPricesFromPriceChartingGameUrlUncached(
     return prices;
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(
-      `[PriceCharting Prices] Error fetching stored fiche "${cleaned}":`,
+    priceChartingPricesLog.error(
+      `Error fetching stored fiche "${cleaned}":`,
       message,
     );
     return null;
@@ -2466,8 +2469,8 @@ async function fetchPricesFromPriceChartingUncached(
   if (!cleanedBarcode) {
     if (fallbackNames.length === 0) return null;
     try {
-      console.log(
-        `[PriceCharting Prices] Querying by name: ${fallbackNames.join(" | ")}`,
+      priceChartingPricesLog.info(
+        `Querying by name: ${fallbackNames.join(" | ")}`,
       );
       const loadPricedHtml = async (preferPal: boolean | undefined) => {
         const html = await fetchDetailHtmlFromNameFallback(
@@ -2502,8 +2505,8 @@ async function fetchPricesFromPriceChartingUncached(
       // EU shelves default to PAL, but older catalogs (Atari 2600, …) often have
       // empty PAL market tables ("-") while NTSC siblings are priced.
       if (!prices && isPal) {
-        console.log(
-          `[PriceCharting Prices] PAL page has no market prices for "${fallbackNames[0]}", trying NTSC`,
+        priceChartingPricesLog.info(
+          `PAL page has no market prices for "${fallbackNames[0]}", trying NTSC`,
         );
         html = await loadPricedHtml(false);
         prices = html
@@ -2513,8 +2516,8 @@ async function fetchPricesFromPriceChartingUncached(
       return prices;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(
-        `[PriceCharting Prices] Error fetching by name "${fallbackNames[0]}":`,
+      priceChartingPricesLog.error(
+        `Error fetching by name "${fallbackNames[0]}":`,
         message,
       );
       return null;
@@ -2526,7 +2529,7 @@ async function fetchPricesFromPriceChartingUncached(
   const searchUrl = `https://www.pricecharting.com/search-products?q=${cleanedBarcode}&type=prices`;
 
   try {
-    console.log(`[PriceCharting Prices] Querying barcode: ${cleanedBarcode}`);
+    priceChartingPricesLog.info(`Querying barcode: ${cleanedBarcode}`);
     const res = await priceChartingGet(searchUrl);
 
     let html = res.data;
@@ -2544,8 +2547,8 @@ async function fetchPricesFromPriceChartingUncached(
           : [];
 
       if (fallbackNames.length > 0) {
-        console.log(
-          `[PriceCharting Prices] Barcode ${cleanedBarcode} returned ambiguous results, trying ${fallbackNames.length} name fallback(s)`,
+        priceChartingPricesLog.info(
+          `Barcode ${cleanedBarcode} returned ambiguous results, trying ${fallbackNames.length} name fallback(s)`,
         );
         const fallbackHtml = await fetchDetailHtmlFromNameFallback(
           fallbackNames,
@@ -2578,8 +2581,8 @@ async function fetchPricesFromPriceChartingUncached(
       )
     ) {
       if (fallbackNames.length === 0) return null;
-      console.log(
-        `[PriceCharting Prices] Barcode ${cleanedBarcode} resolved to a different platform, trying name fallback(s)`,
+      priceChartingPricesLog.info(
+        `Barcode ${cleanedBarcode} resolved to a different platform, trying name fallback(s)`,
       );
       const fallbackHtml = await fetchDetailHtmlFromNameFallback(
         fallbackNames,
@@ -2622,8 +2625,8 @@ async function fetchPricesFromPriceChartingUncached(
       sourceUrl,
     );
     if (!prices && isPal && fallbackNames.length > 0) {
-      console.log(
-        `[PriceCharting Prices] PAL page has no market prices for barcode ${cleanedBarcode}, trying NTSC name fallback`,
+      priceChartingPricesLog.info(
+        `PAL page has no market prices for barcode ${cleanedBarcode}, trying NTSC name fallback`,
       );
       const ntscHtml = await fetchDetailHtmlFromNameFallback(
         fallbackNames,
@@ -2650,8 +2653,8 @@ async function fetchPricesFromPriceChartingUncached(
     }
     return prices;
   } catch (error) {
-    console.error(
-      `[PriceCharting Prices] Error fetching for barcode ${cleanedBarcode}:`,
+    priceChartingPricesLog.error(
+      `Error fetching for barcode ${cleanedBarcode}:`,
       error instanceof Error ? error.message : error,
     );
     return null;
@@ -2698,7 +2701,7 @@ async function fetchMetadataFromPriceChartingUncached(
   const searchUrl = `https://www.pricecharting.com/search-products?q=${cleanedBarcode}&type=prices`;
 
   try {
-    console.log(`[PriceCharting Metadata] Querying barcode: ${cleanedBarcode}`);
+    priceChartingMetadataLog.info(`Querying barcode: ${cleanedBarcode}`);
     const res = await priceChartingGet(searchUrl);
 
     let html = res.data;
@@ -2710,8 +2713,8 @@ async function fetchMetadataFromPriceChartingUncached(
       html.includes("Buy & Sell Search Results")
     ) {
       if (fallbackName) {
-        console.log(
-          `[PriceCharting Metadata] Barcode ${cleanedBarcode} returned ambiguous results, searching by name fallback: ${fallbackName}`,
+        priceChartingMetadataLog.info(
+          `Barcode ${cleanedBarcode} returned ambiguous results, searching by name fallback: ${fallbackName}`,
         );
         const fallbackHtml = await fetchDetailHtmlFromNameFallback(
           [fallbackName],
@@ -2746,8 +2749,8 @@ async function fetchMetadataFromPriceChartingUncached(
         acceptOpts,
       )
     ) {
-      console.log(
-        `[PriceCharting Metadata] Barcode ${cleanedBarcode} resolved to a different platform, searching by name fallback: ${fallbackName}`,
+      priceChartingMetadataLog.info(
+        `Barcode ${cleanedBarcode} resolved to a different platform, searching by name fallback: ${fallbackName}`,
       );
       const fallbackHtml = await fetchDetailHtmlFromNameFallback(
         [fallbackName],
@@ -2793,8 +2796,8 @@ async function fetchMetadataFromPriceChartingUncached(
       allowHardwareSlugVariants: options?.mediaType === "hardware",
     });
   } catch (error) {
-    console.error(
-      `[PriceCharting Metadata] Error fetching barcode ${cleanedBarcode}:`,
+    priceChartingMetadataLog.error(
+      `Error fetching barcode ${cleanedBarcode}:`,
       error instanceof Error ? error.message : error,
     );
     return null;

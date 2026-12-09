@@ -24,6 +24,9 @@ import { foldDiacritics } from "@/lib/text/fold";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const leDenicheurLog = createLog("LeDenicheur");
 
 export type { LeDenicheurPrices } from "@/core/identify/lookup/providerTypes";
 
@@ -649,7 +652,7 @@ async function fetchSingleQuery(
   const searchUrl = leDenicheurSearchEvidenceUrl(query);
   const fromEvidence = await readLeDenicheurSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[LeDenicheur] Search evidence hit for ${searchUrl}`);
+    leDenicheurLog.info(`Search evidence hit for ${searchUrl}`);
     return resolvePricesFromSearchNodes(fromEvidence, query, options);
   }
 
@@ -671,9 +674,7 @@ async function fetchSingleQuery(
   );
 
   if (response.status >= 400) {
-    console.warn(
-      `[LeDenicheur] BFF returned ${response.status} for query "${query}"`,
-    );
+    leDenicheurLog.warn(`BFF returned ${response.status} for query "${query}"`);
     return null;
   }
 
@@ -697,12 +698,12 @@ export async function fetchPricesFromLeDenicheur(
 
   for (const query of queries) {
     try {
-      console.log(`[LeDenicheur] Querying: ${query}`);
+      leDenicheurLog.info(`Querying: ${query}`);
       const result = await fetchSingleQuery(query, options);
       if (result) return result;
     } catch (error) {
-      console.error(
-        `[LeDenicheur] Error fetching prices for "${query}":`,
+      leDenicheurLog.error(
+        `Error fetching prices for "${query}":`,
         error instanceof Error ? error.message : error,
       );
     }

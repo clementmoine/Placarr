@@ -73,6 +73,10 @@ import {
 } from "../sources/faces";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const goatLocalePromoLedger = readNarutoCarddassSyncedSource(
   "goat-locale-promos.json",
@@ -698,7 +702,7 @@ export async function installCarddasJpStagingFaces(
   let listed = 0;
   let copied = 0;
   let skipped = 0;
-  console.log("── JA carddas.com GIFs → cards/ja/{set}/{id}/art.carddas.*");
+  rawLog.info("── JA carddas.com GIFs → cards/ja/{set}/{id}/art.carddas.*");
   for (const abs of files) {
     const basename = path.basename(abs);
     if (DOUBLE_GIF_BASENAMES.has(basename)) continue;
@@ -720,7 +724,7 @@ export async function installCarddasJpStagingFaces(
     if (saved === "skip") skipped += 1;
     else copied += 1;
   }
-  console.log(
+  rawLog.info(
     JSON.stringify({ carddasJpStagingFaces: true, listed, copied, skipped }),
   );
   return { listed, copied, skipped };
@@ -729,7 +733,7 @@ export async function installCarddasJpStagingFaces(
 const thisFile = fileURLToPath(import.meta.url);
 if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   installCarddasJpStagingFaces().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }
@@ -921,13 +925,13 @@ export async function installNarutoCcgDriveFansetFallbacks(
   };
   let winners = collectFansetFallbackCandidates(packRootDir, stats);
   if (options.limit != null) winners = winners.slice(0, options.limit);
-  console.log(
+  rawLog.info(
     `── Drive Fansets staging → art.fanset.webp (${winners.length} files, only onto cards that already exist)`,
   );
   for (const row of winners) {
     await installFansetFallback(cardsDir, row, options, stats);
   }
-  console.log(
+  rawLog.info(
     JSON.stringify({
       narutoCcgDriveFansetFallbacks: true,
       written: stats.written.length,
@@ -1023,7 +1027,7 @@ export async function installNarutoCcgDriveFaces(
       catalogArtefactIsFresh(ledger, "drive:naruto-ccg", driveContentHash) &&
       !existsSync(path.join(stagingRoot, "hub"))
     ) {
-      console.log(
+      rawLog.info(
         "── Drive Enhanced — ledger frais, staging purgé → skip install",
       );
       return {
@@ -1044,7 +1048,7 @@ export async function installNarutoCcgDriveFaces(
   const officialSets = new Set(
     driveEnhancedFolders().map((row) => row.setCode),
   );
-  console.log(
+  rawLog.info(
     `── Drive Enhanced staging → art.drive.webp (${winners.length} faces, sets officiels ${officialSets.size})`,
   );
 
@@ -1052,7 +1056,7 @@ export async function installNarutoCcgDriveFaces(
     await installWinner(packRootDir, cardsDir, row, options, stats);
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       narutoCcgDriveFaces: true,
       written: stats.written.length,
@@ -1077,7 +1081,7 @@ export async function installNarutoCcgDriveFaces(
       contentHash: driveContentHash,
       stagingPath: stagingRoot,
     });
-    console.log(
+    rawLog.info(
       JSON.stringify({
         narutoCcgDrivePurged: true,
         contentHash: driveContentHash,

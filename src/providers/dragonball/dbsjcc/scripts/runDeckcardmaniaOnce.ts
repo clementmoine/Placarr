@@ -6,19 +6,23 @@ import { harvestDbsJccDeckcardmania } from "../harvest/deckcardmania";
 import { installDbsJccDeckcardmania } from "../install/deckcardmania";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { DBS_JCC_PACK_ID } from "../pack";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 async function main(): Promise<void> {
   const harvest = await harvestDbsJccDeckcardmania({ delayMs: 250 });
-  console.log("harvest", harvest);
+  rawLog.info("harvest", harvest);
 
   const index = createLocalPrintsIndex(DBS_JCC_PACK_ID);
   const install = await installDbsJccDeckcardmania(index, {
     downloadFaces: true,
   });
-  console.log("install", JSON.stringify(install, null, 2));
+  rawLog.info("install", JSON.stringify(install, null, 2));
 }
 
 main().catch((err) => {
-  console.error(err);
+  rawLog.error(err);
   process.exit(1);
 });

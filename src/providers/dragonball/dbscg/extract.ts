@@ -20,6 +20,10 @@ import {
 } from "@/providers/shared/cardCatalogue/catalogueSteps";
 
 import { DBS_CG_PACK_ID } from "./indexStore";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const STEPS = [
   "scrape",
@@ -85,11 +89,11 @@ export async function runDbsCgPackPipeline(
   const offline = argv.includes("--offline");
   const langs = dbsCgScrapeLangs(argv);
   const steps = selectDbsCgSteps(argv);
-  console.log(
+  rawLog.info(
     `── DBS Masters — étapes : ${steps.join(" → ") || "(curated only)"} [${langs.join(",")}]`,
   );
 
-  console.log(`── curated sync${dryRun ? " (dry run)" : ""}`);
+  rawLog.info(`── curated sync${dryRun ? " (dry run)" : ""}`);
   await ensureDbsCgCuratedAssets({ dryRun, force });
 
   for (const step of steps) {
@@ -104,12 +108,12 @@ export async function runDbsCgPackPipeline(
           curated: loadDbsCgCuratedDocuments(),
           force,
         });
-        console.log(
+        rawLog.info(
           `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
             `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
         );
       } catch (err) {
-        console.warn(
+        rawLog.warn(
           `── documents — ${err instanceof Error ? err.message : err}`,
         );
       }
@@ -138,13 +142,13 @@ export async function runDbsCgPackPipeline(
           delayMs: optionalNumber(argv, "--delay"),
           onProgress: (page, total) => {
             if (page % 20 === 0) {
-              console.log(
+              rawLog.info(
                 `   dbscards ${lang} — page ${page}, ${total} cartes`,
               );
             }
           },
         });
-        console.log(
+        rawLog.info(
           result.pages === 0
             ? `── dbscards ${lang} : ${result.cards} cartes (liste fraîche, crawl sauté)`
             : `── dbscards ${lang} : ${result.cards} cartes sur ${result.pages} pages ` +
@@ -153,7 +157,7 @@ export async function runDbsCgPackPipeline(
       }
       const tokens = mergeDbscardsTokensIntoCatalog();
       if (tokens.added) {
-        console.log(
+        rawLog.info(
           `── jetons TK : +${tokens.added} → ${tokens.printCount} prints`,
         );
       }
@@ -164,9 +168,9 @@ export async function runDbsCgPackPipeline(
         offline,
         delayMs: optionalNumber(argv, "--delay"),
         limit: optionalNumber(argv, "--limit"),
-        onProgress: (message) => console.log(`   products — ${message}`),
+        onProgress: (message) => rawLog.info(`   products — ${message}`),
       });
-      console.log(
+      rawLog.info(
         `── products : ${result.listed} SKU, ${result.detail} fiches, ` +
           `${result.printsLinked} liens carte (${result.fetched} GET, ` +
           `${result.catalogCompleted} complétés catalogue)`,
@@ -175,7 +179,7 @@ export async function runDbsCgPackPipeline(
     if (step === "arena") {
       const ready = ensureArenaClone({ offline });
       if (!ready) {
-        console.warn("── arena : rien à ranger");
+        rawLog.warn("── arena : rien à ranger");
       } else {
         await installArenaFaces({
           force,
@@ -195,7 +199,7 @@ export async function runDbsCgPackPipeline(
           ? tryBuildDbsCgFacts()
           : null;
         if (!facts) {
-          console.warn(
+          rawLog.warn(
             "── arena : facts non reconstruits (masters_superset / catalogue) — pas de purge staging",
           );
         } else {
@@ -223,7 +227,7 @@ export async function runDbsCgPackPipeline(
               contentHash,
               stagingPath: staging,
             });
-            console.log("── arena staging — purgé (faces + facts promus)");
+            rawLog.info("── arena staging — purgé (faces + facts promus)");
           }
         }
       }

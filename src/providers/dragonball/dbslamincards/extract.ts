@@ -20,6 +20,10 @@ import {
   installDbzcollectionTitles,
 } from "./scrape/dbzcollection";
 import { DBS_LAMINCARDS_PACK_ID, dbsLamincardsCuratedDir } from "./pack";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const DBS_LAMINCARDS_STEPS = ["seed", "faces", "products"] as const;
 export type DbsLamincardsStep = (typeof DBS_LAMINCARDS_STEPS)[number];
@@ -39,18 +43,18 @@ export async function runDbsLamincardsPackPipeline(
 ): Promise<{ cards: number; products: number }> {
   const force = argv.includes("--force");
   const steps = selectDbsLamincardsSteps(argv);
-  console.log(
+  rawLog.info(
     `── Dragon Ball Lamincards — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
   if (steps.includes("faces") && !argv.includes("--offline")) {
     const harvested = await harvestDbcFaces({ force, argv });
-    console.log(
+    rawLog.info(
       `── DBC — ${harvested.series} série(s), ${harvested.cards} fiche(s) : ${harvested.ok} DL, ${harvested.skip} déjà là, ${harvested.fail} manqué${harvested.fail === 1 ? "" : "s"}`,
     );
 
     const dbzc = await harvestDbzcollection({ force, argv });
-    console.log(
+    rawLog.info(
       `── dbzc — ${dbzc.sets} set(s), ${dbzc.cards} carte(s), ${dbzc.packs} SKU : ${dbzc.ok} DL, ${dbzc.skip} déjà là, ${dbzc.fail} manqué${dbzc.fail === 1 ? "" : "s"}`,
     );
   }
@@ -74,17 +78,17 @@ export async function runDbsLamincardsPackPipeline(
             if (steps.includes("faces") || steps.includes("seed")) {
               const installed = installDbcFaces(index, { argv });
               if (installed.missing.length) {
-                console.log(
+                rawLog.info(
                   `── DBC faces — ${installed.missing.length} manquante(s) (ex. ${installed.missing.slice(0, 5).join(", ")})`,
                 );
               }
-              console.log(`── Faces DBC — ${installed.faces}`);
+              rawLog.info(`── Faces DBC — ${installed.faces}`);
               prints += installed.prints;
               titles += installed.titles;
 
               if (steps.includes("faces")) {
                 const dbzcFaces = installDbzcollectionFaces(index, { argv });
-                console.log(
+                rawLog.info(
                   `── Faces dbzc — ${dbzcFaces.faces} index, ${dbzcFaces.dumps} dump(s)`,
                 );
                 prints += dbzcFaces.prints;
@@ -93,7 +97,7 @@ export async function runDbsLamincardsPackPipeline(
 
               if (steps.includes("seed")) {
                 const dbzcTitles = installDbzcollectionTitles(index, { argv });
-                console.log(
+                rawLog.info(
                   `── Titres dbzc — ${dbzcTitles.titles} posé(s), ${dbzcTitles.matched} match, ${dbzcTitles.skipped} skip`,
                 );
                 titles += dbzcTitles.titles;

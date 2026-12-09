@@ -22,6 +22,10 @@ import {
   writeLosslessWebpFile,
 } from "@/lib/media/losslessWebp";
 import { isSafeSegment } from "@/providers/shared/cardCatalogue/faceFiles";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /** Pack/set sleeve — `back.webp`, locale `back.fr.*`, tier `back.ur.*` (Kayou). */
 const BACK_FILE = /^back(?:\.([a-z0-9][a-z0-9-]*))?\.(webp|png|jpe?g)$/i;
@@ -125,7 +129,7 @@ function warnMisplacedLangBacksUnder(cardsDir: string): void {
       if (!statSync(langDir).isDirectory()) continue;
       for (const file of readdirSync(langDir)) {
         if (!destBackWebpName(file)) continue;
-        console.warn(
+        rawLog.warn(
           `   curated back ignored at cards/${set}/${name}/${file} — ` +
             `place a shared sleeve at cards/${set}/back.png ` +
             `(or cards/${set}/back.${name}.png for that locale only)`,

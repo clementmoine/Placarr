@@ -48,6 +48,12 @@ import { syncItemQueries } from "@/core/collect/queryCache";
 import { cn } from "@/lib/shared/utils";
 import { findShelfByRouteKey, itemPath } from "@/lib/routing/slugs";
 import type { MetadataResult } from "@/types/metadataProvider";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const quickScanLog = createLog("QuickScan");
 
 function resolveQuickScanCustomTitle(
   customName: string,
@@ -286,8 +292,8 @@ export function QuickScanModal({
           );
         } catch (error) {
           if (activeLookupKeyRef.current !== lookupKey) return;
-          console.warn(
-            `[QuickScan] Metadata preview failed for "${result.title}"`,
+          quickScanLog.warn(
+            `Metadata preview failed for "${result.title}"`,
             error,
           );
           setResults((prev) =>
@@ -487,10 +493,7 @@ export function QuickScanModal({
             });
           } catch (refreshError) {
             if (activeLookupKeyRef.current !== lookupKey) return;
-            console.warn(
-              "[QuickScan] Background refresh failed:",
-              refreshError,
-            );
+            quickScanLog.warn("Background refresh failed:", refreshError);
           } finally {
             const elapsed = Date.now() - refreshStartedAt;
             if (elapsed < MIN_BACKGROUND_LOADING_MS) {
@@ -503,7 +506,7 @@ export function QuickScanModal({
         }
       } catch (error) {
         if (activeLookupKeyRef.current !== lookupKey) return;
-        console.error("Barcode lookup failed:", error);
+        rawLog.error("Barcode lookup failed:", error);
         toast.error(t("scanner.error"));
         setGuessedShelfId(null);
       } finally {
@@ -649,7 +652,7 @@ export function QuickScanModal({
           itemPath(ownedItem.shelf || { id: ownedItem.shelfId }, updated),
         );
       } catch (error) {
-        console.error("Failed to complete owned item:", error);
+        rawLog.error("Failed to complete owned item:", error);
         toast.error(t("scanner.completeFailed"));
       } finally {
         setCompletingItemId(null);
@@ -675,7 +678,7 @@ export function QuickScanModal({
         handleClose();
         router.push(itemPath(item.shelf || { id: item.shelfId }, updated));
       } catch (error) {
-        console.error("Failed to receive awaited item:", error);
+        rawLog.error("Failed to receive awaited item:", error);
         toast.error(t("scanner.receiveFailed"));
       } finally {
         setCompletingItemId(null);

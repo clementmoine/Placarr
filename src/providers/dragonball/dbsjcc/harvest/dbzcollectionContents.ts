@@ -20,6 +20,10 @@ import { readDbzcollectionLedger } from "../scrape/dbzcollection";
 import { foldMarks } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const DELAY_MS = 140;
 const SOURCE = "dbzcollection-contents";
@@ -198,7 +202,7 @@ export async function harvestDbzcollectionContents(
     if (!html) continue;
 
     const parsed = parseDbzcollectionListing(html);
-    console.log(`── contents ${setCode} — ${parsed.cards.length} carte(s)`);
+    rawLog.info(`── contents ${setCode} — ${parsed.cards.length} carte(s)`);
 
     for (const tile of parsed.cards) {
       const detailDest = path.join(staging, `${setCode}_${tile.cardId}.json`);

@@ -8,6 +8,9 @@ import path from "node:path";
 
 import { httpGet, httpHead } from "@/lib/http/httpClient";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+const artifactLog = createLog("artifact");
 
 export type RemoteArtifactValidators = {
   url?: string;
@@ -280,7 +283,7 @@ export async function downloadRemoteArtifactIfChanged(opts: {
     writeArtifactSourceMeta(opts.metaPath, meta);
     return { changed: true, path: opts.destPath, meta };
   } catch (error) {
-    console.warn(`[artifact] Failed to download ${opts.url}`, error);
+    artifactLog.warn(`Failed to download ${opts.url}`, error);
     return null;
   }
 }

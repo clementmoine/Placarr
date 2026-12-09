@@ -75,7 +75,7 @@ async function refreshPlayInTcgOffers(
       const offers = offersFromPlayInCardPage(page);
       if (offers.length > 0) return offers;
     } catch (error) {
-      console.warn(`[Play-In] TCG pin fetch failed for ${productUrl}:`, error);
+      playInLog.warn(`TCG pin fetch failed for ${productUrl}:`, error);
     }
   }
 
@@ -90,7 +90,7 @@ async function refreshPlayInTcgOffers(
       const offers = offersFromPlayInCardPage(page);
       if (offers.length > 0) return offers;
     } catch (error) {
-      console.warn(`[Play-In] TCG card fetch failed for ${hit.url}:`, error);
+      playInLog.warn(`TCG card fetch failed for ${hit.url}:`, error);
     }
   }
 
@@ -377,6 +377,9 @@ export const playinModule = defineProvider({
 export { createPlayInResolver, fetchPlayInProduct, searchPlayInHits };
 
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
+import { createLog } from "@/lib/log";
+
+const playInLog = createLog("Play-In");
 
 // This module owns the `playin` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

@@ -23,6 +23,10 @@ import {
 import { CLIENT_FACE_BAKE_ID } from "@/providers/dragonball/dbsfw/clientFacePolicy";
 import { DBS_FW_PACK_ID } from "@/providers/dragonball/dbsfw/indexStore";
 import { existsSync } from "node:fs";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type RunDbsFwFoilExtractOpts = {
   force?: boolean;
@@ -97,7 +101,7 @@ export async function runDbsFwFoilExtract(
 ): Promise<RunDbsFwFoilExtractResult> {
   const resolved = resolveBundlesDir(opts);
   if (!resolved) {
-    console.log(
+    rawLog.info(
       "skip foil: pas de client posé (l'étape client de la Sync le télécharge — GUS/Xsolla, 7-Zip)",
     );
     return { skipped: true, reason: "no-cdn-client" };
@@ -111,7 +115,7 @@ export async function runDbsFwFoilExtract(
     opts.force === true || (source === "cdn" && cdnReused === false);
   const partial = opts.limit != null || Boolean(opts.match);
 
-  console.log(
+  rawLog.info(
     `── fw foil : bundles ← ${source} (${bundlesDir})` +
       (stamp
         ? cdnReused
@@ -151,15 +155,15 @@ export async function runDbsFwFoilExtract(
   let shaders: RunDbsFwFoilExtractResult["shaders"];
   if (foilKitStepFresh(stamp, "shadersOk", kitOpts)) {
     kitSkipped.shaders = true;
-    console.log("── fw foil : shaders — skip (kit stamp ok for this version)");
+    rawLog.info("── fw foil : shaders — skip (kit stamp ok for this version)");
   } else {
-    console.log("── fw foil : shaders (FrostCard COUNT variants + UIHologram)");
+    rawLog.info("── fw foil : shaders (FrostCard COUNT variants + UIHologram)");
     shaders = await extractFusionWorldShaders({
       shadersDir,
       bundlesDir,
       force,
     });
-    console.log(
+    rawLog.info(
       `   shaders : ${shaders.written.length} written / ${shaders.frostVariants} Frost variants` +
         (shaders.uiHologram ? " + UIHologram" : ""),
     );
@@ -171,16 +175,16 @@ export async function runDbsFwFoilExtract(
   let textures: RunDbsFwFoilExtractResult["textures"];
   if (foilKitStepFresh(stamp, "texturesOk", kitOpts)) {
     kitSkipped.textures = true;
-    console.log("── fw foil : textures — skip (kit stamp ok for this version)");
+    rawLog.info("── fw foil : textures — skip (kit stamp ok for this version)");
   } else {
-    console.log("── fw foil : shared plates (WebP + S3TC)");
+    rawLog.info("── fw foil : shared plates (WebP + S3TC)");
     textures = await extractFusionWorldFoilTextures({
       bundlesDir,
       texturesDir,
       sidecarModulePath,
       force,
     });
-    console.log(
+    rawLog.info(
       `   textures : webp=${textures.webpWritten} s3tc=${textures.s3tcWritten} ` +
         `missing=${textures.missing.length} bc7skip=${textures.skippedBc7}`,
     );
@@ -192,22 +196,22 @@ export async function runDbsFwFoilExtract(
   let masks: RunDbsFwFoilExtractResult["masks"];
   if (foilKitStepFresh(stamp, "masksOk", kitOpts)) {
     kitSkipped.masks = true;
-    console.log("── fw foil : masks — skip (kit stamp ok for this version)");
+    rawLog.info("── fw foil : masks — skip (kit stamp ok for this version)");
   } else {
-    console.log("── fw foil : per-card masks");
+    rawLog.info("── fw foil : per-card masks");
     masks = await extractFusionWorldCardMasks({
       bundlesDir,
       force,
       limit: opts.limit,
       onProgress: (done, total, current) => {
         if (done % 100 === 0 || done === total) {
-          console.log(
+          rawLog.info(
             `   masks ${done}/${total}  written ${current.written}  skipped ${current.skipped}`,
           );
         }
       },
     });
-    console.log(
+    rawLog.info(
       `   masks : written=${masks.written} skipped=${masks.skipped} failed=${masks.failed}`,
     );
     if (!partial && masks.failed === 0 && masks.written + masks.skipped > 0) {
@@ -223,11 +227,11 @@ export async function runDbsFwFoilExtract(
     })
   ) {
     kitSkipped.faces = true;
-    console.log(
+    rawLog.info(
       "── fw foil : client faces — skip (already generated for this version)",
     );
   } else {
-    console.log("── fw foil : client faces (art.client + layers)");
+    rawLog.info("── fw foil : client faces (art.client + layers)");
     faces = await extractFusionWorldCardFaces({
       bundlesDir,
       force,
@@ -235,13 +239,13 @@ export async function runDbsFwFoilExtract(
       match: opts.match,
       onProgress: (done, total, current) => {
         if (done % 50 === 0 || done === total) {
-          console.log(
+          rawLog.info(
             `   faces ${done}/${total}  written ${current.written}  skipped ${current.skipped}`,
           );
         }
       },
     });
-    console.log(
+    rawLog.info(
       `   faces : written=${faces.written} skipped=${faces.skipped} failed=${faces.failed}`,
     );
     if (!partial && faces.failed === 0 && faces.written + faces.skipped > 0) {

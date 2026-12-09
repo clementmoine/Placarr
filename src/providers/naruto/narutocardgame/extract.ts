@@ -34,6 +34,10 @@ import {
   harvestNarutoTcgCards,
   installNarutoTcgCards,
 } from "./sources/narutotcgcards";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const NARUTO_CARDGAME_STEPS = [
   "seed",
@@ -70,7 +74,7 @@ export async function runNarutoCardgamePackPipeline(
   argv: readonly string[] = [],
 ): Promise<{ cards: number; products: number }> {
   const steps = selectNarutoCardgameSteps(argv);
-  console.log(
+  rawLog.info(
     `── Naruto Card Game — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -86,7 +90,7 @@ export async function runNarutoCardgamePackPipeline(
         const installed = await installNarutoCardgameWelcomeGallery(index, {
           downloadFaces: true,
         });
-        console.log(
+        rawLog.info(
           `── Naruto Card Game gallery — ${installed.prints} prints, ${installed.titles} titres, ${installed.faces} faces`,
         );
         prints += installed.prints;
@@ -96,14 +100,14 @@ export async function runNarutoCardgamePackPipeline(
       if (steps.includes("market")) {
         for (const locale of ["fr", "ja"] as const) {
           const harvested = await harvestNarutoMarketCards({ locale });
-          console.log(
+          rawLog.info(
             `── narutomarket[${locale}] — listing ${harvested.listed}, détails ${harvested.details}, fetch ${harvested.fetched}`,
           );
           const market = await installNarutoMarketCards(index, {
             downloadFaces: true,
             locale,
           });
-          console.log(
+          rawLog.info(
             `── narutomarket[${locale}] — ${market.prints} prints, ${market.titles} titres, ${market.faces} faces (skip artwork ${market.skippedArtwork})`,
           );
           prints += market.prints;
@@ -113,13 +117,13 @@ export async function runNarutoCardgamePackPipeline(
 
       if (steps.includes("tcghub")) {
         const harvested = await harvestNarutoTcgCards({});
-        console.log(
+        rawLog.info(
           `── narutotcgcards — listing ${harvested.listed}, détails ${harvested.details}, fetch ${harvested.fetched}`,
         );
         const hub = await installNarutoTcgCards(index, {
           downloadFaces: true,
         });
-        console.log(
+        rawLog.info(
           `── narutotcgcards — ${hub.prints} prints, ${hub.titles} titres, ${hub.faces} faces (skip ${hub.skipped})`,
         );
         prints += hub.prints;
@@ -128,13 +132,13 @@ export async function runNarutoCardgamePackPipeline(
 
       if (steps.includes("guide")) {
         const harvested = await harvestNarutoCardGuide({});
-        console.log(
+        rawLog.info(
           `── narutocardguide — listing ${harvested.listed}, fetch ${harvested.fetched}`,
         );
         const guide = await installNarutoCardGuide(index, {
           downloadFaces: true,
         });
-        console.log(
+        rawLog.info(
           `── narutocardguide — ${guide.prints} prints, ${guide.titles} titres, ${guide.faces} faces (skip ${guide.skipped})`,
         );
         prints += guide.prints;
@@ -146,11 +150,11 @@ export async function runNarutoCardgamePackPipeline(
         const parts = Object.entries(harvested.locales)
           .map(([loc, s]) => `${loc}:${s.listed}`)
           .join(" ");
-        console.log(`── narutomarket sim — ${parts}`);
+        rawLog.info(`── narutomarket sim — ${parts}`);
         const sim = await installNarutoMarketSim(index, {
           downloadFaces: true,
         });
-        console.log(
+        rawLog.info(
           `── narutomarket sim — ${sim.prints} prints, ${sim.titles} titres, ${sim.faces} faces (skip ${sim.skipped})`,
         );
         prints += sim.prints;
@@ -162,11 +166,11 @@ export async function runNarutoCardgamePackPipeline(
         const parts = Object.entries(harvested.locales)
           .map(([loc, s]) => `${loc}:${s.listed}/${s.details}`)
           .join(" ");
-        console.log(`── nindodb — ${parts}`);
+        rawLog.info(`── nindodb — ${parts}`);
         const nindo = await installNarutoNindo(index, {
           downloadFaces: true,
         });
-        console.log(
+        rawLog.info(
           `── nindodb — ${nindo.prints} prints, ${nindo.titles} titres, ${nindo.faces} faces (skip ${nindo.skipped}, prune k039 ${nindo.pruned})`,
         );
         prints += nindo.prints;
@@ -177,21 +181,21 @@ export async function runNarutoCardgamePackPipeline(
         const fest = await installBandaiFestPremiumVol00(index, {
           downloadFaces: true,
         });
-        console.log(
+        rawLog.info(
           `── bandai fest premium vol.00 — ${fest.prints} prints, ${fest.titles} titres JP, ${fest.faces} faces`,
         );
         prints += fest.prints;
         titles += fest.titles;
         const packshot = await ensureBandaiFestPremiumPackshot();
         if (packshot) {
-          console.log(`── bandai fest — packshot → ${packshot}`);
+          rawLog.info(`── bandai fest — packshot → ${packshot}`);
         }
       }
 
       // Toujours : K-039 mal-lu → N-009 (même si step nindo off).
       const pruned = pruneMisreadKakashiK039(index);
       if (pruned > 0) {
-        console.log(`── remap Kakashi — prune demo-k039 (${pruned})`);
+        rawLog.info(`── remap Kakashi — prune demo-k039 (${pruned})`);
       }
 
       return { prints, titles };
@@ -200,7 +204,7 @@ export async function runNarutoCardgamePackPipeline(
       ? async () => {
           await ensureBandaiFestPremiumPackshot();
           const sealed = ingestNarutoCardgameSealedProducts();
-          console.log(
+          rawLog.info(
             `── Naruto Card Game sealed — ${sealed.written} SKU (skip ${sealed.skipped})`,
           );
           return sealed;

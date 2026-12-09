@@ -45,6 +45,9 @@ import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 import { barcodeSourceFactsFromFields } from "@/core/identify/evidence/sourceFacts";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import type { PriceChartingMetadata } from "@/core/identify/lookup/providerTypes";
+import { createLog } from "@/lib/log";
+
+const priceChartingMetadataLog = createLog("PriceCharting Metadata");
 
 export { fetchMetadataFromPriceCharting, fetchPricesFromPriceCharting };
 
@@ -418,8 +421,8 @@ export const pricechartingModule = defineProvider({
                 },
               )
             ) {
-              console.log(
-                `[PriceCharting Metadata] Ignoring stale pinned fiche (title mismatch): ${pinnedUrl}`,
+              priceChartingMetadataLog.info(
+                `Ignoring stale pinned fiche (title mismatch): ${pinnedUrl}`,
               );
               pcMeta = null;
             }

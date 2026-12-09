@@ -21,6 +21,10 @@ import { NARUTO_PACK_ID } from "../identity";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { countFilesRecursive as countFiles } from "@/lib/fs/dirs";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -194,7 +198,7 @@ export async function ingestNarutoCcgDriveLocalExport(
 
   const existing = countFiles(hubDir);
   if (existing > 0 && !options.force) {
-    console.log(
+    rawLog.info(
       `── Drive local : hub/ déjà ${existing} fichiers — skip (utilise --force pour ré-extraire)`,
     );
     return {
@@ -217,12 +221,12 @@ export async function ingestNarutoCcgDriveLocalExport(
 
   mkdirSync(stagingDir, { recursive: true });
   const label = googleDriveExportLabel(options.sourceDir);
-  console.log(
+  rawLog.info(
     `── Drive local : ${zips.length} zip(s) « ${label} » → ${NARUTO_STAGING_DRIVE}/hub/`,
   );
 
   for (const zipPath of zips) {
-    console.log(`   unzip ${path.basename(zipPath)}…`);
+    rawLog.info(`   unzip ${path.basename(zipPath)}…`);
     await extractZip(zipPath, stagingDir);
   }
 
@@ -230,7 +234,7 @@ export async function ingestNarutoCcgDriveLocalExport(
   const fileCount = countFiles(hubDir);
   writeLocalManifest(packRootDir, options.sourceDir, zips, fileCount);
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       narutoCcgDriveLocalExport: true,
       zipParts: zips.length,

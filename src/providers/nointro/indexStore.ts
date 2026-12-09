@@ -30,6 +30,9 @@ import { searchableText } from "@/lib/text/fold";
 import { nointroCacheDir as cacheDir } from "./paths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const noIntroLog = createLog("No-Intro");
 // v2 : région, langues, code produit et groupe de clones Retool.
 export const NOINTRO_INDEX_SCHEMA_VERSION = "2";
 
@@ -399,16 +402,16 @@ export async function buildNoIntroIndex(
 ): Promise<DatabaseSync | null> {
   const resolved = await resolveDatRootForBuild(options);
   if (!resolved) {
-    console.warn(
-      "[No-Intro] No DAT path — set NOINTRO_DAT_PATH, or NOINTRO_DAT_PACK / URL, then admin Local indexes",
+    noIntroLog.warn(
+      "No DAT path — set NOINTRO_DAT_PATH, or NOINTRO_DAT_PACK / URL, then admin Local indexes",
     );
     return null;
   }
 
   const files = await resolveNoIntroDatFiles(resolved.datPath);
   if (files.length === 0) {
-    console.warn(
-      `[No-Intro] No .dat/.xml files found at ${resolved.datPath} — sync No-Intro from admin Local indexes with a pack or DAT path`,
+    noIntroLog.warn(
+      `No .dat/.xml files found at ${resolved.datPath} — sync No-Intro from admin Local indexes with a pack or DAT path`,
     );
     return null;
   }
@@ -423,9 +426,7 @@ export async function buildNoIntroIndex(
   if (!options?.force && packUnchanged && datsUnchanged && schemaMatches) {
     const existing = index.open();
     if (existing) {
-      console.info(
-        "[No-Intro] DAT pack / files unchanged — skipping index rebuild",
-      );
+      noIntroLog.info("DAT pack / files unchanged — skipping index rebuild");
       return existing;
     }
   }
@@ -440,12 +441,12 @@ export async function buildNoIntroIndex(
       unlinkSqliteSidecars(file);
     }
   } catch (error) {
-    console.warn("[No-Intro] Error unlinking old database", error);
+    noIntroLog.warn("Error unlinking old database", error);
   }
 
   try {
-    console.info(
-      `[No-Intro] Building SQLite index from ${files.length} DAT file(s)...`,
+    noIntroLog.info(
+      `Building SQLite index from ${files.length} DAT file(s)...`,
     );
     const db = new DatabaseSync(file);
     createIndexSchema(db);
@@ -454,7 +455,7 @@ export async function buildNoIntroIndex(
     let totalGames = 0;
     let totalRoms = 0;
     for (const datFile of files) {
-      console.info(`[No-Intro] Loading ${datFile}`);
+      noIntroLog.info(`Loading ${datFile}`);
       const xml = await fs.readFile(datFile, "utf8");
       const stats = loadNoIntroDatIntoDb(db, xml, {
         replaceSchema: false,
@@ -474,8 +475,8 @@ export async function buildNoIntroIndex(
       );
     }
     if (cloneTagged > 0) {
-      console.info(
-        `[No-Intro] ${cloneTagged} sortie(s) rattachée(s) à un groupe Retool`,
+      noIntroLog.info(
+        `${cloneTagged} sortie(s) rattachée(s) à un groupe Retool`,
       );
     }
     rebuildGamesFts(db);
@@ -484,8 +485,8 @@ export async function buildNoIntroIndex(
     ).run(NOINTRO_INDEX_SCHEMA_VERSION);
     db.exec("COMMIT");
 
-    console.info(
-      `[No-Intro] SQLite index ready (${totalGames} games, ${totalRoms} roms from ${files.length} DAT(s))`,
+    noIntroLog.info(
+      `SQLite index ready (${totalGames} games, ${totalRoms} roms from ${files.length} DAT(s))`,
     );
     db.close();
     const live = index.adopt(file);
@@ -498,7 +499,7 @@ export async function buildNoIntroIndex(
     });
     return live;
   } catch (error) {
-    console.error("[No-Intro] Failed to build SQLite index", error);
+    noIntroLog.error("Failed to build SQLite index", error);
     return null;
   }
 }
@@ -507,8 +508,8 @@ export async function buildNoIntroIndex(
 export async function ensureNoIntroIndex(): Promise<DatabaseSync | null> {
   const db = index.open();
   if (!db && !(await fileExists(indexPath()))) {
-    console.info(
-      "[No-Intro] Index unavailable — sync No-Intro from admin Local indexes",
+    noIntroLog.info(
+      "Index unavailable — sync No-Intro from admin Local indexes",
     );
   }
   return db;

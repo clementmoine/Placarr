@@ -12,6 +12,9 @@ import {
   cataloguePreviewPage,
   CATALOGUE_PREVIEW_PAGE_SIZE,
 } from "@/providers/shared/cataloguePreview";
+import { createLog } from "@/lib/log";
+
+const noIntroLog = createLog("No-Intro");
 
 export async function refreshNoIntroCatalog(
   opts?: ProviderCatalogRefreshOpts,
@@ -19,8 +22,8 @@ export async function refreshNoIntroCatalog(
   // No DAT / pack configured → nothing to build. Soft-skip even for manual
   // admin Sync so the job does not fail→retry (attempts spam) forever.
   if (!isNoIntroDatSourceConfigured({ allowDownload: true })) {
-    console.warn(
-      "[No-Intro] sync skipped — set NOINTRO_DAT_PATH or NOINTRO_DAT_PACK / URL, then admin Local indexes",
+    noIntroLog.warn(
+      "sync skipped — set NOINTRO_DAT_PATH or NOINTRO_DAT_PACK / URL, then admin Local indexes",
     );
     return;
   }
@@ -29,8 +32,8 @@ export async function refreshNoIntroCatalog(
   // Source configured but build still empty (bad path / empty zip / parse).
   // Auto: keep soft (Plex-like). Manual: fail so admin sees the misconfig.
   if (opts?.auto) {
-    console.warn(
-      "[No-Intro] auto sync skipped — DAT source configured but index build returned empty",
+    noIntroLog.warn(
+      "auto sync skipped — DAT source configured but index build returned empty",
     );
     return;
   }

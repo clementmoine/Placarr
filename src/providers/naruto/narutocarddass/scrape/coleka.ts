@@ -64,6 +64,10 @@ import { installColekaEnCcgCovers } from "../install/faces";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /** Image Coleka (Referer exigé) ; un `.webp` annoncé doit en être un, et assez lourd. */
 export async function downloadColekaImageBytes(
@@ -174,7 +178,7 @@ export async function scrapeNarutoColekaCarddassFrCards(
   const force = options.force === true;
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
 
-  console.log("── Coleka FR Carddass S1–S5 → art.coleka");
+  rawLog.info("── Coleka FR Carddass S1–S5 → art.coleka");
   const byNumber = new Map<string, ColekaCarddassFrCard>();
   let waited = false;
   let pagesMissing = 0;
@@ -198,7 +202,7 @@ export async function scrapeNarutoColekaCarddassFrCards(
       pageIdx += 1;
       if (!html) {
         pagesMissing += 1;
-        console.warn(
+        rawLog.warn(
           `── Coleka FR ${series.set} : page ${pageIdx} absente ou mur, on continue`,
         );
         continue;
@@ -218,7 +222,7 @@ export async function scrapeNarutoColekaCarddassFrCards(
     if (!colekaListingPagesCoherent(seriesPages)) {
       // Lecture partielle : les cartes déjà relevées restent (keepStaged).
       pagesMissing += 1;
-      console.warn(
+      rawLog.warn(
         `── Coleka FR ${series.set} : pages de gabarits mélangés (cache Coleka) — lecture partielle`,
       );
     }
@@ -235,7 +239,7 @@ export async function scrapeNarutoColekaCarddassFrCards(
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
   const named = cards.filter((c) => c.name).length;
   const withFace = cards.filter((c) => c.faceUrl).length;
-  console.log(
+  rawLog.info(
     `── Coleka FR listing : ${cards.length} singles (${named} nommées, ${withFace} photos)`,
   );
 
@@ -278,13 +282,13 @@ export async function scrapeNarutoColekaCarddassFrCards(
     const buf = await downloadColekaImageBytes(card.faceUrl, 8_000);
     if (!buf) {
       fail += 1;
-      console.log(`Coleka FR ${card.number} FAIL (image)`);
+      rawLog.info(`Coleka FR ${card.number} FAIL (image)`);
       continue;
     }
     const ext = extFromMagic(buf);
     if (ext === ".bin") {
       fail += 1;
-      console.log(`Coleka FR ${card.number} FAIL (scan illisible)`);
+      rawLog.info(`Coleka FR ${card.number} FAIL (scan illisible)`);
       continue;
     }
     const saved = await saveNarutoFace({
@@ -298,7 +302,7 @@ export async function scrapeNarutoColekaCarddassFrCards(
     else ok += 1;
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       colekaCarddassFr: true,
       listed: cards.length,
@@ -442,7 +446,7 @@ export async function scrapeNarutoColekaS6ItCards(
   const force = options.force === true;
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
 
-  console.log("── S6 IT (Coleka Rivalità Eterna) → cards/s6/it/");
+  rawLog.info("── S6 IT (Coleka Rivalità Eterna) → cards/s6/it/");
   const byNumber = new Map<string, ColekaS6ItCard>();
   let pageIdx = 0;
   let pagesMissing = 0;
@@ -460,7 +464,7 @@ export async function scrapeNarutoColekaS6ItCards(
     pageIdx += 1;
     if (!html) {
       pagesMissing += 1;
-      console.warn(
+      rawLog.warn(
         `── S6 IT : listing page ${pageIdx} absente ou mur Coleka, on continue`,
       );
       continue;
@@ -482,7 +486,7 @@ export async function scrapeNarutoColekaS6ItCards(
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
   const named = cards.filter((c) => c.name).length;
   const withFace = cards.filter((c) => c.faceUrl).length;
-  console.log(
+  rawLog.info(
     `── S6 IT listing : ${cards.length} singles (${named} nommées, ${withFace} photos)`,
   );
 
@@ -527,13 +531,13 @@ export async function scrapeNarutoColekaS6ItCards(
     const buf = await downloadColekaImageBytes(card.faceUrl, 8_000);
     if (!buf) {
       fail += 1;
-      console.log(`S6 IT ${card.number} FAIL (image)`);
+      rawLog.info(`S6 IT ${card.number} FAIL (image)`);
       continue;
     }
     const ext = extFromMagic(buf);
     if (ext === ".bin") {
       fail += 1;
-      console.log(`S6 IT ${card.number} FAIL (scan illisible)`);
+      rawLog.info(`S6 IT ${card.number} FAIL (scan illisible)`);
       continue;
     }
     const saved = await saveNarutoFace({
@@ -554,7 +558,7 @@ export async function scrapeNarutoColekaS6ItCards(
     else ok += 1;
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       colekaS6It: true,
       listed: cards.length,
@@ -718,7 +722,7 @@ async function scrapeColekaCcgFrSet(
   const force = options.force === true;
   const delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
 
-  console.log(`── ${spec.label} → cards/{family}/{n|j|m}####/fr/`);
+  rawLog.info(`── ${spec.label} → cards/{family}/{n|j|m}####/fr/`);
   const byNumber = new Map<string, ColekaStorm3Card>();
   let pageIdx = 0;
   let pagesMissing = 0;
@@ -739,7 +743,7 @@ async function scrapeColekaCcgFrSet(
     pageIdx += 1;
     if (!html) {
       pagesMissing += 1;
-      console.warn(
+      rawLog.warn(
         `── ${spec.label} : listing page ${pageIdx} absente ou mur Coleka, on continue`,
       );
       continue;
@@ -758,7 +762,7 @@ async function scrapeColekaCcgFrSet(
   }
   if (!colekaListingPagesCoherent(pages)) {
     pagesMissing += 1;
-    console.warn(
+    rawLog.warn(
       `── ${spec.label} : pages de gabarits mélangés (cache Coleka) — lecture partielle`,
     );
   }
@@ -772,7 +776,7 @@ async function scrapeColekaCcgFrSet(
     a.number.localeCompare(b.number, "en"),
   );
   if (options.limit && options.limit > 0) cards = cards.slice(0, options.limit);
-  console.log(`── ${spec.label} listing : ${cards.length} singles`);
+  rawLog.info(`── ${spec.label} listing : ${cards.length} singles`);
 
   writeJsonFile(path.join(staging, "cards.json"), {
     source: `${COLEKA_ORIGIN}${spec.listingPath}`,
@@ -788,7 +792,7 @@ async function scrapeColekaCcgFrSet(
     spec.coverUrl,
     spec.productLogo,
   );
-  console.log(`── ${spec.label} cover : ${coverOk ? "ok" : "manquante"}`);
+  rawLog.info(`── ${spec.label} cover : ${coverOk ? "ok" : "manquante"}`);
 
   if (options.cdxOnly) return;
 
@@ -819,13 +823,13 @@ async function scrapeColekaCcgFrSet(
     const buf = await downloadColekaImageBytes(card.faceUrl, 8_000);
     if (!buf) {
       fail += 1;
-      console.log(`${spec.label} ${card.number} FAIL (image)`);
+      rawLog.info(`${spec.label} ${card.number} FAIL (image)`);
       continue;
     }
     const ext = extFromMagic(buf);
     if (ext === ".bin") {
       fail += 1;
-      console.log(`${spec.label} ${card.number} FAIL (scan illisible)`);
+      rawLog.info(`${spec.label} ${card.number} FAIL (scan illisible)`);
       continue;
     }
     const saved = await saveNarutoFace({
@@ -846,7 +850,7 @@ async function scrapeColekaCcgFrSet(
     else ok += 1;
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       [spec.jsonKey]: true,
       listed: cards.length,
@@ -919,7 +923,7 @@ export async function scrapeNarutoColekaStorm3Cards(
     packRoot: root,
     force: options.force === true,
   });
-  console.log(
+  rawLog.info(
     `── Coleka EN CCG displays : ${covers.written.length} écrits, ${covers.skipped.length} sautés`,
   );
 }

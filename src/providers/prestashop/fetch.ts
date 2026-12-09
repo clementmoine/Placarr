@@ -33,6 +33,10 @@ import {
 } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const HEADERS = browserHeaders("json");
 
@@ -292,7 +296,7 @@ async function fetchPrestashopSearchProducts(
 
   const fromEvidence = await readPrestashopSearchEvidence(config.id, searchUrl);
   if (fromEvidence) {
-    console.info(`[${config.label}] Search evidence hit for ${searchUrl}`);
+    rawLog.info(`[${config.label}] Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

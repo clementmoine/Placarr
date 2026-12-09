@@ -10,6 +10,9 @@ import type {
   MetadataResult,
 } from "@/types/metadataProvider";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const steamGridDBLog = createLog("SteamGridDB");
 
 const STEAMGRIDDB_API_BASE = "https://www.steamgriddb.com/api/v2";
 const REQUEST_TIMEOUT_MS = 8000;
@@ -224,8 +227,8 @@ export async function fetchFromSteamGridDB(
       platformKey,
     );
   } catch (error) {
-    console.error(
-      `[SteamGridDB] Error fetching artwork for "${name}": ${
+    steamGridDBLog.error(
+      `Error fetching artwork for "${name}": ${
         error instanceof Error ? error.message : error
       }`,
     );

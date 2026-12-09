@@ -21,6 +21,9 @@ import {
 import { httpGet } from "@/lib/http/httpClient";
 import { packDataDir, packDocumentsDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
+import { createLog } from "@/lib/log";
+
+const documentsLog = createLog("documents");
 
 export type HarvestPackDocumentsResult = {
   packId: string;
@@ -246,8 +249,8 @@ export async function harvestPackDocuments(
         !isCompletePdfBytes(bytes)
       ) {
         // Keep bytes for « Ouvrir » — thumbs may still recover via embeds.
-        console.warn(
-          `[documents] truncated PDF kept (${bytes.byteLength} bytes, no trailing %%EOF): ${relativePath}`,
+        documentsLog.warn(
+          `truncated PDF kept (${bytes.byteLength} bytes, no trailing %%EOF): ${relativePath}`,
         );
       }
       const sha256 = createHash("sha256").update(bytes).digest("hex");

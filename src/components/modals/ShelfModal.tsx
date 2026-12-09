@@ -52,6 +52,10 @@ import {
   isShelfTypeComingSoon,
   isShelfTypeReady,
 } from "@/lib/shelfTypeReadiness";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 const FIELD_LABEL_CLASS =
   "text-[11px] font-semibold text-muted-foreground uppercase tracking-wider select-none";
@@ -472,7 +476,7 @@ export function ShelfModal({
       await onSubmit(updatedShelf);
       onClose();
     } catch (error) {
-      console.error("Error submitting form:", error);
+      rawLog.error("Error submitting form:", error);
       toast.error("Failed to save shelf");
     } finally {
       setIsSubmitting(false);

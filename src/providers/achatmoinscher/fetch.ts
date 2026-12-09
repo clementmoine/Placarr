@@ -27,6 +27,10 @@ import {
 } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
+import { createLog } from "@/lib/log";
+
+const achatMoinsCherLog = createLog("AchatMoinsCher");
+const achatMoinsCherPricesLog = createLog("AchatMoinsCher Prices");
 
 export { resetAchatMoinsCherResponseCacheForTests } from "./cache";
 export type { AchatMoinsCherSearchHit } from "./cache";
@@ -62,7 +66,7 @@ export async function fetchFromAchatMoinsCher(
   if (!cleanedBarcode) return [];
 
   try {
-    console.log(`[AchatMoinsCher] Querying barcode scanner: ${cleanedBarcode}`);
+    achatMoinsCherLog.info(`Querying barcode scanner: ${cleanedBarcode}`);
     const postRes = await httpPost(
       "https://www.achatmoinscher.com/scanner.php",
       `code=${cleanedBarcode}`,
@@ -78,8 +82,8 @@ export async function fetchFromAchatMoinsCher(
 
     const productId = String(postRes.data).trim();
     if (!productId || !/^\d+$/.test(productId)) {
-      console.log(
-        `[AchatMoinsCher] No product ID found for barcode: ${cleanedBarcode}`,
+      achatMoinsCherLog.info(
+        `No product ID found for barcode: ${cleanedBarcode}`,
       );
       return fetchFromAchatMoinsCherByQuery(
         cleanedBarcode,
@@ -107,8 +111,8 @@ export async function fetchFromAchatMoinsCher(
     }
 
     if (product) {
-      console.log(
-        `[AchatMoinsCher] Barcode ${cleanedBarcode} resolved to unrelated product "${product.name}", searching by name fallback`,
+      achatMoinsCherLog.info(
+        `Barcode ${cleanedBarcode} resolved to unrelated product "${product.name}", searching by name fallback`,
       );
     }
 
@@ -123,8 +127,8 @@ export async function fetchFromAchatMoinsCher(
 
     return [];
   } catch (error) {
-    console.error(
-      `[AchatMoinsCher] Error fetching barcode ${cleanedBarcode}:`,
+    achatMoinsCherLog.error(
+      `Error fetching barcode ${cleanedBarcode}:`,
       error instanceof Error ? error.message : error,
     );
     return [];
@@ -262,9 +266,7 @@ async function extractBestCover(
           return url;
         }
       } catch {
-        console.warn(
-          `[AchatMoinsCher] Validation failed for cover URL: ${url}`,
-        );
+        achatMoinsCherLog.warn(`Validation failed for cover URL: ${url}`);
       }
     }
   }
@@ -518,8 +520,8 @@ async function parseAchatMoinsCherProductPage(
     title &&
     !isRetailerCoverUrlAlignedWithTitle(coverUrl, title)
   ) {
-    console.warn(
-      `[AchatMoinsCher] Rejected mismatched cover for "${title}": ${coverUrl}`,
+    achatMoinsCherLog.warn(
+      `Rejected mismatched cover for "${title}": ${coverUrl}`,
     );
   }
 
@@ -547,12 +549,12 @@ async function fetchAchatMoinsCherProductHtml(
 ): Promise<string> {
   const cached = getCachedAchatMoinsCherProductHtml(productId);
   if (cached !== undefined) {
-    console.info(`[AchatMoinsCher] Product HTML cache hit for ${productId}`);
+    achatMoinsCherLog.info(`Product HTML cache hit for ${productId}`);
     return cached;
   }
 
   const productUrl = `https://www.achatmoinscher.com/${productId}.html`;
-  console.log(`[AchatMoinsCher] Fetching product page: ${productUrl}`);
+  achatMoinsCherLog.info(`Fetching product page: ${productUrl}`);
   const getRes = await fetchGetWithFlareFallback(productUrl, {
     headers: HEADERS,
     timeout: 5000,
@@ -581,19 +583,19 @@ async function fetchAchatMoinsCherSearchHits(
 
   const cached = getCachedAchatMoinsCherSearchHits(cleanedQuery);
   if (cached) {
-    console.info(`[AchatMoinsCher] Search cache hit for "${cleanedQuery}"`);
+    achatMoinsCherLog.info(`Search cache hit for "${cleanedQuery}"`);
     return cached;
   }
 
   const searchUrl = achatMoinsCherSearchUrl(cleanedQuery);
   const fromEvidence = await readAchatMoinsCherSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[AchatMoinsCher] Search evidence hit for "${cleanedQuery}"`);
+    achatMoinsCherLog.info(`Search evidence hit for "${cleanedQuery}"`);
     cacheAchatMoinsCherSearchHits(cleanedQuery, fromEvidence);
     return fromEvidence;
   }
 
-  console.log(`[AchatMoinsCher] Querying search: ${cleanedQuery}`);
+  achatMoinsCherLog.info(`Querying search: ${cleanedQuery}`);
   const searchRes = await fetchGetWithFlareFallback(searchUrl, {
     headers: HEADERS,
     timeout: 5000,
@@ -702,8 +704,8 @@ export async function fetchPricesFromAchatMoinsCher(
   const cleanedBarcode = query.replace(/[^\d]/g, "").trim();
   if (isBarcodeOnlyQuery(query) && cleanedBarcode) {
     try {
-      console.log(
-        `[AchatMoinsCher Prices] Querying barcode scanner: ${cleanedBarcode}`,
+      achatMoinsCherPricesLog.info(
+        `Querying barcode scanner: ${cleanedBarcode}`,
       );
       const postRes = await httpPost(
         "https://www.achatmoinscher.com/scanner.php",
@@ -737,8 +739,8 @@ export async function fetchPricesFromAchatMoinsCher(
         }
       }
     } catch (error) {
-      console.error(
-        `[AchatMoinsCher Prices] Error fetching for barcode ${cleanedBarcode}:`,
+      achatMoinsCherPricesLog.error(
+        `Error fetching for barcode ${cleanedBarcode}:`,
         error instanceof Error ? error.message : error,
       );
     }
@@ -751,8 +753,8 @@ export async function fetchPricesFromAchatMoinsCher(
       options,
     );
   } catch (error) {
-    console.error(
-      `[AchatMoinsCher Prices] Error fetching for query "${query}":`,
+    achatMoinsCherPricesLog.error(
+      `Error fetching for query "${query}":`,
       error instanceof Error ? error.message : error,
     );
     return null;

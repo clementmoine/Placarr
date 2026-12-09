@@ -12,6 +12,10 @@ import { runDataPackCardEmbeddingIndex } from "./embeddingIndexStep";
 import { runDataPackCardVisualIndex } from "./visualIndexStep";
 import { runDataPackProductEmbeddingIndex } from "@/providers/shared/sealedProducts/productEmbeddingIndexStep";
 import { runDataPackProductVisualIndex } from "@/providers/shared/sealedProducts/productVisualIndexStep";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export async function runDataPackCardIdentifyIndexes(
   packId: string,
@@ -27,7 +31,7 @@ export async function runDataPackCardIdentifyIndexes(
   productVisual: ProductVisualIndexFile | null;
   productEmbedding: ProductEmbeddingIndexMeta | null;
 }> {
-  const log = opts?.onLog ?? ((line: string) => console.log(line));
+  const log = opts?.onLog ?? ((line: string) => rawLog.info(line));
   let visual: CardVisualIndexFile | null = null;
   let embedding: CardEmbeddingIndexMeta | null = null;
   let productVisual: ProductVisualIndexFile | null = null;

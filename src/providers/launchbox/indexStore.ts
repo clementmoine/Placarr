@@ -31,6 +31,9 @@ import { extractZipEntryToFile } from "@/providers/shared/zipArchive";
 import { packCacheDir } from "@/lib/packPaths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { readEnv, readEnvFlag } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const launchBoxLog = createLog("LaunchBox");
 export type { LaunchBoxGameRecord };
 
 const DEFAULT_ZIP_URL = "https://gamesdb.launchbox-app.com/Metadata.zip";
@@ -160,7 +163,7 @@ async function resolveLaunchBoxSourceForBuild(
   const explicitXml = readEnv("LAUNCHBOX_METADATA_XML");
   if (explicitXml) {
     if (!(await fileExists(explicitXml))) {
-      console.warn(`[LaunchBox] Configured XML file not found: ${explicitXml}`);
+      launchBoxLog.warn(`Configured XML file not found: ${explicitXml}`);
       return null;
     }
     const prior = readBuildMeta()?.source ?? null;
@@ -442,8 +445,8 @@ export async function buildLaunchBoxIndex(
 ): Promise<DatabaseSync | null> {
   const resolved = await resolveLaunchBoxSourceForBuild(options);
   if (!resolved) {
-    console.warn(
-      "[LaunchBox] No Metadata.xml/zip — sync LaunchBox from admin Local indexes (download is opt-in, not at scan)",
+    launchBoxLog.warn(
+      "No Metadata.xml/zip — sync LaunchBox from admin Local indexes (download is opt-in, not at scan)",
     );
     return null;
   }
@@ -459,14 +462,14 @@ export async function buildLaunchBoxIndex(
   if (!options?.force && sourceUnchanged && xmlUnchanged && schemaMatches) {
     const existing = index.open();
     if (existing) {
-      console.info(
-        "[LaunchBox] Source unchanged — skipping Metadata download / index rebuild",
+      launchBoxLog.info(
+        "Source unchanged — skipping Metadata download / index rebuild",
       );
       return existing;
     }
   }
 
-  console.info(`[LaunchBox] Building SQLite index from ${resolved.xmlPath}...`);
+  launchBoxLog.info(`Building SQLite index from ${resolved.xmlPath}...`);
   const file = indexPath();
   await fs.mkdir(path.dirname(file), { recursive: true });
 
@@ -480,7 +483,7 @@ export async function buildLaunchBoxIndex(
     if (await fileExists(building)) await fs.unlink(building);
     unlinkSqliteSidecars(building);
   } catch (err) {
-    console.warn("[LaunchBox] Error clearing stale build file", err);
+    launchBoxLog.warn("Error clearing stale build file", err);
   }
 
   try {
@@ -490,8 +493,8 @@ export async function buildLaunchBoxIndex(
     index.close();
     replaceSqliteLiveFile(file, building);
     const db = index.adopt(file);
-    console.info(
-      `[LaunchBox] SQLite index ready (${stats.games} games, ${stats.alternateNames} alternate names, ${stats.images} images)`,
+    launchBoxLog.info(
+      `SQLite index ready (${stats.games} games, ${stats.alternateNames} alternate names, ${stats.images} images)`,
     );
 
     writeBuildMeta({
@@ -511,7 +514,7 @@ export async function buildLaunchBoxIndex(
 
     return db;
   } catch (error) {
-    console.error("[LaunchBox] Failed to build SQLite index", error);
+    launchBoxLog.error("Failed to build SQLite index", error);
     return null;
   }
 }
@@ -521,8 +524,8 @@ export async function ensureLaunchBoxIndex(): Promise<DatabaseSync | null> {
   if (existing) return existing;
 
   if (!shouldBuildLaunchBoxIndex()) {
-    console.info(
-      "[LaunchBox] Index unavailable — sync LaunchBox from admin Local indexes (no Metadata.zip download at scan)",
+    launchBoxLog.info(
+      "Index unavailable — sync LaunchBox from admin Local indexes (no Metadata.zip download at scan)",
     );
     return null;
   }

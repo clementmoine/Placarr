@@ -118,13 +118,8 @@ const eslintConfig = [
   {
     // Journal : `@/lib/log` (niveau LOG_LEVEL, contexte `[Scope]`). Il écrit
     // par console, donc le journal des Extract dans l'admin reçoit toujours
-    // les lignes. Verrouillé dossier par dossier, au fil de la migration ;
-    // src/providers suit avec le lot D.
-    files: [
-      "src/core/**/*.{ts,tsx}",
-      "src/lib/**/*.{ts,tsx}",
-      "src/app/**/*.{ts,tsx}",
-    ],
+    // les lignes. Tout src/ ; scripts/ garde console.
+    files: ["src/**/*.{ts,tsx}"],
     ignores: [
       "src/**/*.test.{ts,tsx}",
       "src/lib/log.ts",

@@ -11,6 +11,9 @@ import {
 } from "./durableEvidence";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { createLog } from "@/lib/log";
+
+const smartoysLog = createLog("Smartoys");
 
 /**
  * Smartoys (https://www.smartoys.be) is a Belgian retro-gaming retailer whose
@@ -303,7 +306,7 @@ async function loadSmartoysSearchHits(
 ): Promise<SmartoysSearchHit[]> {
   const fromEvidence = await readSmartoysSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Smartoys] Search evidence hit for ${searchUrl}`);
+    smartoysLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 
@@ -330,7 +333,7 @@ async function fetchSmartoysByName(
   if (!cleanedQuery) return null;
 
   const searchUrl = `${SMARTOYS_BASE}/catalog/advanced_search_result.php?keywords=${encodeURIComponent(cleanedQuery)}`;
-  console.info(`[Smartoys] Querying search: ${cleanedQuery}`);
+  smartoysLog.info(`Querying search: ${cleanedQuery}`);
 
   const names = expectedNames.length > 0 ? expectedNames : [cleanedQuery];
   const best = pickBestSmartoysSearchHit(
@@ -349,7 +352,7 @@ async function fetchSmartoysByBarcode(
   if (!cleaned) return null;
 
   const requestUrl = `${SMARTOYS_BASE}/catalog/product_info.php?products_id=${cleaned}`;
-  console.info(`[Smartoys] Querying product page for barcode: ${cleaned}`);
+  smartoysLog.info(`Querying product page for barcode: ${cleaned}`);
   return fetchSmartoysProductPage(requestUrl, [], {
     requireBarcode: cleaned,
   });
@@ -371,8 +374,8 @@ export async function fetchPricesFromSmartoys(
 
     return await fetchSmartoysByName(cleanedQuery, expectedNames, options);
   } catch (error) {
-    console.error(
-      `[Smartoys] Price lookup failed for "${cleanedQuery}":`,
+    smartoysLog.error(
+      `Price lookup failed for "${cleanedQuery}":`,
       error instanceof Error ? error.message : error,
     );
     return null;

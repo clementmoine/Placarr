@@ -33,6 +33,9 @@ import {
 import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+const chasseAuxLivresLog = createLog("ChasseAuxLivres");
 
 export interface ChasseAuxLivresProduct {
   name: string;
@@ -960,7 +963,7 @@ async function resolveChasseAuxLivresProductPage(
   // les mêmes lignes, au prix de deux rendus par le solver.
   const fromEvidence = await readChasseSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[ChasseAuxLivres] Search evidence hit for ${searchUrl}`);
+    chasseAuxLivresLog.info(`Search evidence hit for ${searchUrl}`);
     return resolveProductFromChasseSearchHits(fromEvidence, {
       validateProduct,
       anchoredBarcode: anchoredBarcode || undefined,
@@ -1041,8 +1044,8 @@ export async function fetchChasseAuxLivresMetadataProduct(
     return prices ? { ...product, ...prices } : product;
   } catch (error) {
     if (isAbortError(error)) throw error;
-    console.warn(
-      `[ChasseAuxLivres] Metadata lookup failed for query ${trimmedQuery}: ${describeChasseError(error)}`,
+    chasseAuxLivresLog.warn(
+      `Metadata lookup failed for query ${trimmedQuery}: ${describeChasseError(error)}`,
     );
     return null;
   }
@@ -1061,8 +1064,8 @@ export async function fetchFromChasseAuxLivres(
   try {
     const initialPage = await fetchChassePageHtml(searchUrl);
     if (!initialPage) {
-      console.warn(
-        `[ChasseAuxLivres] Search is protected or unreachable for barcode ${barcode}`,
+      chasseAuxLivresLog.warn(
+        `Search is protected or unreachable for barcode ${barcode}`,
       );
       return [];
     }
@@ -1071,7 +1074,7 @@ export async function fetchFromChasseAuxLivres(
     const finalUrl = initialPage.finalUrl;
 
     if (finalUrl.includes("/prix/")) {
-      console.log(`[ChasseAuxLivres] Direct redirect detected: ${finalUrl}`);
+      chasseAuxLivresLog.info(`Direct redirect detected: ${finalUrl}`);
       const redirPath = finalUrl.replace(/^https?:\/\/[^/]+/, "");
       const product =
         parseChasseAuxLivresProductPage(html, finalUrl) ||
@@ -1106,8 +1109,8 @@ export async function fetchFromChasseAuxLivres(
 
     const hashMatch = html.match(/data-hash="([^"]+)"/);
     if (!hashMatch) {
-      console.warn(
-        `[ChasseAuxLivres] Could not find data-hash in response HTML for barcode ${barcode}`,
+      chasseAuxLivresLog.warn(
+        `Could not find data-hash in response HTML for barcode ${barcode}`,
       );
       return [];
     }
@@ -1161,8 +1164,8 @@ export async function fetchFromChasseAuxLivres(
 
     return [];
   } catch (error) {
-    console.warn(
-      `[ChasseAuxLivres] Barcode lookup failed for ${barcode}: ${describeChasseError(error)}`,
+    chasseAuxLivresLog.warn(
+      `Barcode lookup failed for ${barcode}: ${describeChasseError(error)}`,
     );
     return [];
   } finally {
@@ -1293,8 +1296,8 @@ async function fetchChasseAuxLivresOffers(
 
     let params = extractParams(redirHtml);
     if (!params.asin) {
-      console.warn(
-        `[ChasseAuxLivres] Prices lookup: could not parse product details at ${redirUrl}`,
+      chasseAuxLivresLog.warn(
+        `Prices lookup: could not parse product details at ${redirUrl}`,
       );
       return null;
     }
@@ -1328,8 +1331,8 @@ async function fetchChasseAuxLivresOffers(
       if (resData.relook) {
         retryCount++;
         if (retryCount <= maxRetries) {
-          console.log(
-            `[ChasseAuxLivres] Relook is true, waiting 2.5s and retrying (${retryCount}/${maxRetries})...`,
+          chasseAuxLivresLog.info(
+            `Relook is true, waiting 2.5s and retrying (${retryCount}/${maxRetries})...`,
           );
           await sleep(2500);
           // Refetch product page to get new session/lvs parameters
@@ -1341,9 +1344,7 @@ async function fetchChasseAuxLivresOffers(
           ).data;
           params = extractParams(redirHtml);
         } else {
-          console.warn(
-            `[ChasseAuxLivres] Maximum retries reached at ${redirUrl}`,
-          );
+          chasseAuxLivresLog.warn(`Maximum retries reached at ${redirUrl}`);
         }
       } else {
         offersData = resData.offers ?? null;
@@ -1391,8 +1392,8 @@ async function fetchChasseAuxLivresOffers(
 
     return Object.keys(result).length > 0 ? result : null;
   } catch (error) {
-    console.warn(
-      `[ChasseAuxLivres] Offers lookup failed at ${redirUrl}: ${describeChasseError(error)}`,
+    chasseAuxLivresLog.warn(
+      `Offers lookup failed at ${redirUrl}: ${describeChasseError(error)}`,
     );
     return null;
   }
@@ -1437,8 +1438,8 @@ export async function fetchPricesFromChasseAuxLivres(
       sourceUrl: page.url,
     };
   } catch (error) {
-    console.warn(
-      `[ChasseAuxLivres] Prices lookup failed for query ${trimmedQuery}: ${describeChasseError(error)}`,
+    chasseAuxLivresLog.warn(
+      `Prices lookup failed for query ${trimmedQuery}: ${describeChasseError(error)}`,
     );
     return null;
   }

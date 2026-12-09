@@ -74,6 +74,9 @@ import { resolveAttachmentDisplayRegion } from "@/core/enrich/media/attachmentDi
 import { opticalMediaFormatFromRomBytes } from "@/core/enrich/media/opticalDisc";
 import { foldDiacritics } from "@/lib/text/fold";
 import { normalizePlayerCountText } from "@/providers/shared/playerCount";
+import { createLog } from "@/lib/log";
+
+const screenScraperLog = createLog("ScreenScraper");
 
 export { parseScreenScraperMediaUrl } from "./mediaUrl";
 export {
@@ -328,7 +331,7 @@ async function fetchScreenScraperGameById(
 ): Promise<SSGame | null> {
   const cached = await getCachedScreenScraperGame(gameId);
   if (cached) {
-    console.info(`[ScreenScraper] Cache hit for game ${gameId}`);
+    screenScraperLog.info(`Cache hit for game ${gameId}`);
     return cached;
   }
 
@@ -373,8 +376,8 @@ async function fetchScreenScraperGameById(
         allowStale: true,
       });
       if (stale) {
-        console.warn(
-          `[ScreenScraper] Quota hit — serving stale cache for game ${gameId}`,
+        screenScraperLog.warn(
+          `Quota hit — serving stale cache for game ${gameId}`,
         );
         return stale;
       }
@@ -777,7 +780,7 @@ async function searchScreenScraperGames(
 
   const cached = getCachedScreenScraperSearch(query, systemeid);
   if (cached) {
-    console.info(`[ScreenScraper] Search cache hit for "${query}"`);
+    screenScraperLog.info(`Search cache hit for "${query}"`);
     return cached;
   }
 
@@ -808,7 +811,7 @@ async function searchScreenScraperGames(
       // Pas un « rien trouvé » : on suspend les appels et on ne met pas en
       // cache un résultat vide qui ferait croire que le jeu n'existe pas.
       markScreenScraperQuotaHit();
-      console.warn(`[ScreenScraper] API refuse la requête : ${refusal}`);
+      screenScraperLog.warn(`API refuse la requête : ${refusal}`);
       return [];
     }
 
@@ -823,8 +826,8 @@ async function searchScreenScraperGames(
   } catch (error) {
     if (isScreenScraperQuotaError(error)) {
       markScreenScraperQuotaHit();
-      console.warn(
-        `[ScreenScraper] Quota exceeded during search for "${query}" — pausing API calls`,
+      screenScraperLog.warn(
+        `Quota exceeded during search for "${query}" — pausing API calls`,
       );
       const stale = getCachedScreenScraperSearch(query, systemeid);
       if (stale) return stale;
@@ -1133,7 +1136,7 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
     const credentials = getScreenScraperEnv();
 
     if (!credentials) {
-      console.info("[ScreenScraper] Not configured");
+      screenScraperLog.info("Not configured");
       return null;
     }
 
@@ -1167,18 +1170,18 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
               resolvedSystemId =
                 cachedGame.systemId ?? (Number(jeu.systeme?.id) || systemeid);
               resolvedFromBarcodeEvidence = true;
-              console.info(
-                `[ScreenScraper] Resolved game ${cachedGame.gameId} from barcode cache for "${barcode}"`,
+              screenScraperLog.info(
+                `Resolved game ${cachedGame.gameId} from barcode cache for "${barcode}"`,
               );
             }
           } catch (error) {
             if (isScreenScraperQuotaError(error)) {
-              console.warn(
-                `[ScreenScraper] Quota exceeded while loading cached game ${cachedGame.gameId}`,
+              screenScraperLog.warn(
+                `Quota exceeded while loading cached game ${cachedGame.gameId}`,
               );
             } else {
-              console.error(
-                `[ScreenScraper] Error loading cached game ${cachedGame.gameId}:`,
+              screenScraperLog.error(
+                `Error loading cached game ${cachedGame.gameId}:`,
                 error,
               );
             }
@@ -1223,8 +1226,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
               break;
             }
           } catch (err) {
-            console.error(
-              `[ScreenScraper] Search error for "${query}":`,
+            screenScraperLog.error(
+              `Search error for "${query}":`,
               err instanceof Error ? err.message : err,
             );
           }
@@ -1265,8 +1268,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
                   )) {
                     if (cand.toLowerCase() === cleanedName.toLowerCase())
                       continue;
-                    console.log(
-                      `[ScreenScraper] Trying cached barcode suggestion search: "${cand}"`,
+                    screenScraperLog.info(
+                      `Trying cached barcode suggestion search: "${cand}"`,
                     );
                     for (const query of buildScreenScraperSearchQueries(
                       cand,
@@ -1287,14 +1290,14 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
                         if (newValid.length > 0) {
                           validResults = newValid;
                           searchNameUsed = query;
-                          console.log(
-                            `[ScreenScraper] Found match via cached suggestion "${query}"`,
+                          screenScraperLog.info(
+                            `Found match via cached suggestion "${query}"`,
                           );
                           break;
                         }
                       } catch (err) {
-                        console.error(
-                          `[ScreenScraper] Cached suggestion search error for "${query}":`,
+                        screenScraperLog.error(
+                          `Cached suggestion search error for "${query}":`,
                           err instanceof Error ? err.message : err,
                         );
                       }
@@ -1303,16 +1306,16 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
                   }
                 }
               } catch (err) {
-                console.error(
-                  "[ScreenScraper] Error fetching barcode cache suggestions:",
+                screenScraperLog.error(
+                  "Error fetching barcode cache suggestions:",
                   err,
                 );
               }
             }
           }
         } else if (!allowCachedSuggestionFallback) {
-          console.info(
-            `[ScreenScraper] Skipping cached suggestion fallback for specific query "${cleanedName}"`,
+          screenScraperLog.info(
+            `Skipping cached suggestion fallback for specific query "${cleanedName}"`,
           );
         }
 
@@ -1325,8 +1328,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
             queryTokens.length <= 1 &&
             !BROAD_SCREENSCRAPER_FALLBACK_WORDS.has(firstWord.toLowerCase())
           ) {
-            console.log(
-              `[ScreenScraper] Search for "${cleanedName}" returned no results. Trying first word fallback search: "${firstWord}"`,
+            screenScraperLog.info(
+              `Search for "${cleanedName}" returned no results. Trying first word fallback search: "${firstWord}"`,
             );
             try {
               const fallbackResults = await searchScreenScraperGames(
@@ -1344,20 +1347,20 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
                 searchNameUsed = firstWord;
               }
             } catch (err) {
-              console.error(
-                `[ScreenScraper] Fallback search error:`,
+              screenScraperLog.error(
+                `Fallback search error:`,
                 err instanceof Error ? err.message : err,
               );
             }
           } else if (firstWord) {
-            console.info(
-              `[ScreenScraper] Skipping broad first word fallback search: "${firstWord}"`,
+            screenScraperLog.info(
+              `Skipping broad first word fallback search: "${firstWord}"`,
             );
           }
         }
 
         if (!validResults || validResults.length === 0) {
-          console.info(`[ScreenScraper] No results for "${name}"`);
+          screenScraperLog.info(`No results for "${name}"`);
           return null;
         }
 
@@ -1427,8 +1430,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
             deps.cleanSearchQuery,
           ).size >= 2
         ) {
-          console.info(
-            `[ScreenScraper] No sufficiently specific match for "${name}" (best score ${bestMatchScore.toFixed(2)})`,
+          screenScraperLog.info(
+            `No sufficiently specific match for "${name}" (best score ${bestMatchScore.toFixed(2)})`,
           );
           return null;
         }
@@ -1446,7 +1449,7 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
       }
 
       if (!gameData) {
-        console.info(`[ScreenScraper] Could not fetch game data for "${name}"`);
+        screenScraperLog.info(`Could not fetch game data for "${name}"`);
         return null;
       }
 
@@ -1547,8 +1550,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
         ),
       });
     } catch (err) {
-      console.error(
-        `[ScreenScraper] Unexpected error for "${name || barcode}": ${err}`,
+      screenScraperLog.error(
+        `Unexpected error for "${name || barcode}": ${err}`,
       );
       return null;
     }
@@ -1590,11 +1593,11 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
     const signatureAfter = screenScraperLookupAttachmentSignature(normalized);
     if (signatureAfter !== signatureBefore) {
       cacheScreenScraperLookup(lookupKey, normalized);
-      console.info(
-        `[ScreenScraper] Upgraded lookup cache for game ${cached.externalIds?.screenscraper} (${label})`,
+      screenScraperLog.info(
+        `Upgraded lookup cache for game ${cached.externalIds?.screenscraper} (${label})`,
       );
     } else {
-      console.info(`[ScreenScraper] Lookup cache hit for "${label}"`);
+      screenScraperLog.info(`Lookup cache hit for "${label}"`);
     }
     return normalized;
   };
@@ -1637,8 +1640,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
           name || barcode || lookupKey,
         );
       }
-      console.info(
-        `[ScreenScraper] Ignoring cached lookup "${persisted.title}" — does not match requested "${name}"`,
+      screenScraperLog.info(
+        `Ignoring cached lookup "${persisted.title}" — does not match requested "${name}"`,
       );
     }
 
@@ -1650,8 +1653,8 @@ export function createScreenScraperResolver(deps: ScreenScraperResolverDeps) {
         ? withScreenScraperObservations(stale)
         : null;
       if (normalizedStale && isCachedLookupAcceptable(name, normalizedStale)) {
-        console.warn(
-          `[ScreenScraper] Quota cooldown — serving stale lookup for "${name || barcode}"`,
+        screenScraperLog.warn(
+          `Quota cooldown — serving stale lookup for "${name || barcode}"`,
         );
         return serveCachedScreenScraperLookup(
           normalizedStale,

@@ -31,6 +31,12 @@ import {
 import { NARUTO_STAGING_SURUGA_CARDDASS } from "../scrape/marketplace";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const surugaCarddassLog = createLog("suruga-carddass");
 
 // --- from probeSurugaVol1Listings.ts ---
 
@@ -102,7 +108,7 @@ export async function probeSurugaVol1Listings(
   let skipped = 0;
   let failed = 0;
 
-  console.log(
+  rawLog.info(
     `── Suruga vol.1 probe GL${start}…GL${end} → ${path.basename(outFile)}`,
   );
 
@@ -141,7 +147,7 @@ export async function probeSurugaVol1Listings(
       lines.push(key);
       seen.add(id);
       added += 1;
-      console.log(`Suruga probe ${id} → ${row.printed}`);
+      rawLog.info(`Suruga probe ${id} → ${row.printed}`);
     } catch {
       failed += 1;
     }
@@ -151,7 +157,7 @@ export async function probeSurugaVol1Listings(
     writeFileSync(outFile, `${lines.join("\n")}\n`);
   }
 
-  console.log(
+  rawLog.info(
     JSON.stringify({
       surugaVol1Probe: true,
       probed,
@@ -167,7 +173,7 @@ export async function probeSurugaVol1Listings(
 const thisFile = fileURLToPath(import.meta.url);
 if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   probeSurugaVol1Listings().catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }
@@ -304,7 +310,7 @@ export async function probeSurugaMissingVol1(
     ? [...opts.printed]
     : vol1MissingPrinted(packDir);
 
-  console.log(
+  rawLog.info(
     `── Suruga vol.1 search probe (${printedList.length} missing printed refs)`,
   );
 
@@ -314,19 +320,19 @@ export async function probeSurugaMissingVol1(
       flareMaxTimeoutMs: 45_000,
     });
     if (!html) {
-      console.log(`Suruga search ${printed} FAIL`);
+      rawLog.info(`Suruga search ${printed} FAIL`);
       continue;
     }
     const hit = pickSearchHit(html, printed);
     if (!hit || seenId.has(hit.id)) continue;
     seenId.add(hit.id);
     found.push(hit);
-    console.log(`Suruga search ${printed} → ${hit.id}`);
+    rawLog.info(`Suruga search ${printed} → ${hit.id}`);
   }
 
   let gapProbed = 0;
   if (opts.gapIds !== false) {
-    console.log("── Suruga vol.1 gap IDs GL636801–816");
+    rawLog.info("── Suruga vol.1 gap IDs GL636801–816");
     for (let n = 801; n <= 816; n += 1) {
       const id = `GL636${n}`;
       gapProbed += 1;
@@ -338,12 +344,12 @@ export async function probeSurugaMissingVol1(
       }
       seenId.add(row.id);
       found.push(row);
-      console.log(`Suruga gap ${id} → ${row.printed}`);
+      rawLog.info(`Suruga gap ${id} → ${row.printed}`);
     }
   }
 
   const added = appendProbeRows(packDir, found, force);
-  console.log(
+  rawLog.info(
     JSON.stringify({
       surugaMissingVol1: true,
       searched: printedList.length,
@@ -364,7 +370,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === missingVol1ThisFile) {
     printed: printed?.length ? printed : undefined,
     gapIds: !process.argv.includes("--no-gap"),
   }).catch((error) => {
-    console.error(error);
+    rawLog.error(error);
     process.exit(1);
   });
 }
@@ -446,7 +452,7 @@ export async function harvestSurugaCarddass(
   }
 
   for (const q of queries) {
-    console.log(`\n=== Harvesting Carddass query: "${q}" ===`);
+    rawLog.info(`\n=== Harvesting Carddass query: "${q}" ===`);
     let queryAdded = 0;
 
     for (let page = 1; page <= maxPages; page++) {
@@ -454,12 +460,12 @@ export async function harvestSurugaCarddass(
       const url = `https://www.suruga-ya.jp/search?category=5&search_word=${encodedWord}&page=${page}`;
 
       try {
-        console.log(`[suruga-carddass] "${q}" page ${page}...`);
+        surugaCarddassLog.info(`"${q}" page ${page}...`);
         const html = await fetchSurugaHtml(url);
 
         if (!html || html.includes("Just a moment...")) {
-          console.warn(
-            `[suruga-carddass] Cloudflare challenge on page ${page}, stopping query.`,
+          surugaCarddassLog.warn(
+            `Cloudflare challenge on page ${page}, stopping query.`,
           );
           break;
         }
@@ -474,27 +480,27 @@ export async function harvestSurugaCarddass(
           }
         }
 
-        console.log(
-          `[suruga-carddass] Page ${page}: ${items.length} items parsed (+${pageAdded} new, total: ${byId.size})`,
+        surugaCarddassLog.info(
+          `Page ${page}: ${items.length} items parsed (+${pageAdded} new, total: ${byId.size})`,
         );
 
         if (!html.includes(`page=${page + 1}`) || items.length === 0) {
-          console.log(`[suruga-carddass] No next page for "${q}".`);
+          surugaCarddassLog.info(`No next page for "${q}".`);
           break;
         }
 
         await sleep(delayMs);
       } catch (err: unknown) {
-        console.error(
-          `[suruga-carddass] Error on page ${page}:`,
+        surugaCarddassLog.error(
+          `Error on page ${page}:`,
           err instanceof Error ? err.message : err,
         );
         break;
       }
     }
 
-    console.log(
-      `[suruga-carddass] Query "${q}" finished: +${queryAdded} new listings.`,
+    surugaCarddassLog.info(
+      `Query "${q}" finished: +${queryAdded} new listings.`,
     );
   }
 
@@ -504,7 +510,7 @@ export async function harvestSurugaCarddass(
   const after = allListings.length;
   const added = after - before;
 
-  console.log(
+  rawLog.info(
     `\n[suruga-carddass] Summary: before=${before}, after=${after}, added=${added}`,
   );
 
@@ -517,7 +523,7 @@ const isDirectCli =
 
 if (isDirectCli) {
   harvestSurugaCarddass().catch((err) => {
-    console.error(err);
+    rawLog.error(err);
     process.exit(1);
   });
 }

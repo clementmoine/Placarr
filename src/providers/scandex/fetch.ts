@@ -1,5 +1,8 @@
 import { httpGet, isAxiosError } from "@/lib/http/httpClient";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const scanDexLog = createLog("ScanDex");
 
 export interface ScanDexLookupResult {
   id: number;
@@ -28,9 +31,7 @@ export async function fetchFromScanDex(
 
   const token = readEnv("SCANDEX_ACCESS_TOKEN");
   if (!token) {
-    console.warn(
-      "[ScanDex] Access token not configured in environment variables.",
-    );
+    scanDexLog.warn("Access token not configured in environment variables.");
     return null;
   }
 
@@ -49,14 +50,11 @@ export async function fetchFromScanDex(
   } catch (error: unknown) {
     if (isAxiosError(error) && error.response?.status === 404) {
       if (!options.suppressNotFoundLog) {
-        console.info(`[ScanDex] Barcode "${cleanedBarcode}" not found (404).`);
+        scanDexLog.info(`Barcode "${cleanedBarcode}" not found (404).`);
       }
     } else {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(
-        `[ScanDex] Error fetching barcode "${cleanedBarcode}":`,
-        message,
-      );
+      scanDexLog.error(`Error fetching barcode "${cleanedBarcode}":`, message);
     }
     return null;
   }

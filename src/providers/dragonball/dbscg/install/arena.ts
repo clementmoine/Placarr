@@ -34,6 +34,10 @@ import { promoteBestFace } from "../disk/fetchFaces";
 import { DBS_CG_PACK_ID, dbsCgCardFolder } from "../indexStore";
 import { formatDbsCollectorNumber, parseDbsCollectorNumber } from "../identity";
 import { escapeRegExp } from "@/lib/text/regex";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const DBS_CG_ARENA_REPO =
   "https://github.com/vitorjcorreia/Dragon-Ball-Masters-Arena.git";
@@ -125,7 +129,7 @@ export function recoverArenaMastersSupersetFromPartials(
   if (!src) return false;
   mkdirSync(dest, { recursive: true });
   copyFileSync(src, arenaMastersSupersetPath(dest));
-  console.log(
+  rawLog.info(
     `── arena : masters_superset.json récupéré depuis ${path.basename(path.dirname(src))}`,
   );
   return arenaHasMastersSuperset(dest);
@@ -150,7 +154,7 @@ export function wipeOrphanArenaPartials(
     removed += 1;
   }
   if (removed) {
-    console.warn(`── arena : ${removed} partial orphelin(s) effacé(s)`);
+    rawLog.warn(`── arena : ${removed} partial orphelin(s) effacé(s)`);
   }
   return removed;
 }
@@ -273,7 +277,7 @@ export function arenaStagingUsable(root = arenaStagingDir()): boolean {
  */
 export function wipeUnusableArenaStaging(root = arenaStagingDir()): boolean {
   if (!existsSync(root) || arenaStagingUsable(root)) return false;
-  console.warn(
+  rawLog.warn(
     `── arena : staging inutilisable sous ${root}, on efface pour reclôner`,
   );
   rmSync(root, { recursive: true, force: true });
@@ -298,7 +302,7 @@ export function cloneArenaInto(dest: string): void {
     `${DBS_CG_ARENA_STAGING_NAME}.partial-${process.pid}`,
   );
   if (existsSync(tmp)) rmSync(tmp, { recursive: true, force: true });
-  console.log(`── arena : git clone --depth 1 ${DBS_CG_ARENA_REPO}`);
+  rawLog.info(`── arena : git clone --depth 1 ${DBS_CG_ARENA_REPO}`);
   try {
     runGit(["clone", "--depth", "1", DBS_CG_ARENA_REPO, tmp]);
     if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
@@ -318,7 +322,7 @@ export function ensureArenaClone(opts: EnsureArenaCloneOptions = {}): boolean {
 
   if (opts.offline) {
     if (!existsSync(assets)) {
-      console.warn(
+      rawLog.warn(
         `── arena : pas de clone sous ${dest} (relancer sans --offline)`,
       );
       return false;
@@ -331,12 +335,12 @@ export function ensureArenaClone(opts: EnsureArenaCloneOptions = {}): boolean {
 
   wipeUnusableArenaStaging(dest);
   if (existsSync(path.join(dest, ".git"))) {
-    console.log("── arena : git fetch (dump TCG Arena)");
+    rawLog.info("── arena : git fetch (dump TCG Arena)");
     try {
       runGit(["-C", dest, "fetch", "--depth", "1", "origin"]);
       runGit(["-C", dest, "reset", "--hard", "FETCH_HEAD"]);
     } catch (error) {
-      console.warn(
+      rawLog.warn(
         `── arena : fetch ignoré, on range le clone déjà là (${error instanceof Error ? error.message : error})`,
       );
     }
@@ -347,16 +351,16 @@ export function ensureArenaClone(opts: EnsureArenaCloneOptions = {}): boolean {
   }
   if (existsSync(assets)) {
     if (arenaHasMastersSuperset(dest)) {
-      console.log("── arena : dump local sans .git, on range tel quel");
+      rawLog.info("── arena : dump local sans .git, on range tel quel");
       return true;
     }
     if (recoverArenaMastersSupersetFromPartials(dest)) {
-      console.log(
+      rawLog.info(
         "── arena : dump local complété via partial, on range tel quel",
       );
       return true;
     }
-    console.warn(
+    rawLog.warn(
       "── arena : dump local incomplet (pas de masters_superset.json), on reclône",
     );
     rmSync(dest, { recursive: true, force: true });
@@ -404,7 +408,7 @@ export async function installArenaFaces(
     backs: 0,
     total: selected.length,
   };
-  console.log(
+  rawLog.info(
     `── arena : ranger ${keepArt.length} faces EN (+ verso Leader) → cards/{set}/en/`,
   );
 
@@ -442,7 +446,7 @@ export async function installArenaFaces(
     await promoteArenaCard(cardDir);
   }
 
-  console.log(`── arena ok=${stats.ok} skip=${stats.skip} dos=${stats.backs}`);
+  rawLog.info(`── arena ok=${stats.ok} skip=${stats.skip} dos=${stats.backs}`);
   return stats;
 }
 

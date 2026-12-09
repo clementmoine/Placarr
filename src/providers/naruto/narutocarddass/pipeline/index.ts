@@ -68,6 +68,10 @@ import type {
 import { pickPreferredFaceArtFilename } from "../parse/bandai";
 import { isNarutoS6FrPrintedNumber } from "../sources/titles";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type { NarutoAppearancesFile };
 
@@ -1129,13 +1133,13 @@ export async function checkNarutoThumbs(): Promise<ThumbCheck[]> {
 export async function runNarutoFixThumbs(opts?: {
   dryRun?: boolean;
 }): Promise<void> {
-  console.log(`── Naruto thumbs${opts?.dryRun ? " (dry run)" : ""}`);
+  rawLog.info(`── Naruto thumbs${opts?.dryRun ? " (dry run)" : ""}`);
   const checks = await checkNarutoThumbs();
   const bad = checks
     .filter((c) => c.distorted)
     .sort((a, b) => b.deviation - a.deviation);
 
-  console.log(`   ${checks.length} vignettes, ${bad.length} déformées`);
+  rawLog.info(`   ${checks.length} vignettes, ${bad.length} déformées`);
   for (const c of bad) {
     const size = correctedThumbSize(
       c.thumb.height,
@@ -1147,7 +1151,7 @@ export async function runNarutoFixThumbs(opts?: {
     const thumb = files.find((f) => /^thumb\.(jpe?g|png|webp|gif)$/i.test(f))!;
     const face = pickPreferredFaceArtFilename(files, c.lang)!;
 
-    console.log(
+    rawLog.info(
       `   ${c.set}/${c.cardId.padEnd(10)} ${c.thumb.width}x${c.thumb.height}` +
         ` (${(c.deviation * 100).toFixed(1)}% d'écart) → ${size.width}x${size.height}`,
     );
@@ -1161,5 +1165,5 @@ export async function runNarutoFixThumbs(opts?: {
       .toBuffer();
     await sharp(buf).toFile(path.join(dir, thumb));
   }
-  if (!bad.length) console.log("   rien à corriger");
+  if (!bad.length) rawLog.info("   rien à corriger");
 }

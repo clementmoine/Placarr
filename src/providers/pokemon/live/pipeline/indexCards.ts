@@ -16,6 +16,10 @@ import {
   writeLiveCardsSqlite,
   writeLiveFoilMasksJson,
 } from "../cdn/cardDatabase";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 function argValue(argv: string[], flag: string): string | undefined {
   const i = argv.indexOf(flag);
@@ -69,11 +73,11 @@ export function main(argv: string[] = process.argv.slice(2)): number {
       configCache: argValue(argv, "--config-cache"),
       out: argValue(argv, "--out"),
     });
-    console.log(JSON.stringify(result.meta, null, 2));
+    rawLog.info(JSON.stringify(result.meta, null, 2));
     return 0;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(message);
+    rawLog.error(message);
     if (message.startsWith("missing config-cache")) return 2;
     return 1;
   }

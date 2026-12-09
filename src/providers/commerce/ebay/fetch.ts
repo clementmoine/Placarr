@@ -32,6 +32,10 @@ import {
   type EbayProduct,
 } from "./ebayConfig";
 import { getEbayAccessToken, getEbayBrowseAccessToken } from "./oauth";
+import { createLog } from "@/lib/log";
+
+const eBayLog = createLog("eBay");
+const eBayPricesLog = createLog("eBay Prices");
 
 export type { EbayPrices, EbayProduct } from "./ebayConfig";
 export { bestEbayCoverUrl, ebayCoverDownloadCandidates } from "./ebayConfig";
@@ -145,8 +149,8 @@ async function searchEbayBrowse(
     validateStatus: () => true,
   });
   if (res.status === 429 || res.status >= 500) {
-    console.warn(
-      `[eBay] Browse search transient failure (${res.status}) for ${JSON.stringify(params)}`,
+    eBayLog.warn(
+      `Browse search transient failure (${res.status}) for ${JSON.stringify(params)}`,
     );
     return { items: [], retryableFailure: true };
   }
@@ -176,7 +180,7 @@ async function searchEbayBrowseCached(
   const searchUrl = ebayBrowseSearchEvidenceUrl(params);
   const fromEvidence = await readEbayBrowseSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[eBay] Browse evidence hit for ${searchUrl}`);
+    eBayLog.info(`Browse evidence hit for ${searchUrl}`);
     cacheEbayBrowseSummaries(cacheKey, fromEvidence);
     return { items: fromEvidence, retryableFailure: false };
   }
@@ -318,11 +322,11 @@ export async function fetchFromEbay(
 
   const cached = getCachedEbayGtinProducts(cleaned);
   if (cached) {
-    console.info(`[eBay] GTIN cache hit for ${cleaned}`);
+    eBayLog.info(`GTIN cache hit for ${cleaned}`);
     return cached;
   }
 
-  console.log(`[eBay] Querying GTIN: ${cleaned}`);
+  eBayLog.info(`Querying GTIN: ${cleaned}`);
   try {
     const products = await fetchEbayProductsByGtin(
       barcode,
@@ -332,8 +336,8 @@ export async function fetchFromEbay(
     cacheEbayGtinProducts(cleaned, products);
     return products;
   } catch (error: unknown) {
-    console.error(
-      `[eBay] Error querying GTIN ${barcode}:`,
+    eBayLog.error(
+      `Error querying GTIN ${barcode}:`,
       error instanceof Error ? error.message : error,
     );
     return [];
@@ -353,11 +357,11 @@ export async function fetchEbayProductsByQuery(
 
   const cached = getCachedEbaySearchProducts(cleaned);
   if (cached) {
-    console.info(`[eBay] Search cache hit for "${cleaned}"`);
+    eBayLog.info(`Search cache hit for "${cleaned}"`);
     return cached;
   }
 
-  console.log(`[eBay] Querying search: ${cleaned}`);
+  eBayLog.info(`Querying search: ${cleaned}`);
   try {
     const { items, retryableFailure } = await searchEbayBrowseCached(
       ebayBrowseQueryCacheKey(cleaned),
@@ -371,8 +375,8 @@ export async function fetchEbayProductsByQuery(
     }
     return products;
   } catch (error: unknown) {
-    console.error(
-      `[eBay] Error querying ${cleaned}:`,
+    eBayLog.error(
+      `Error querying ${cleaned}:`,
       error instanceof Error ? error.message : error,
     );
     return [];
@@ -392,7 +396,7 @@ export async function fetchPricesFromEbay(
 
   const cached = getCachedEbayPrices(cleaned);
   if (cached !== undefined) {
-    console.info(`[eBay] Price cache hit for "${cleaned}"`);
+    eBayLog.info(`Price cache hit for "${cleaned}"`);
     return cached;
   }
 
@@ -421,8 +425,8 @@ export async function fetchPricesFromEbay(
     cacheEbayPrices(cleaned, result);
     return result;
   } catch (error: unknown) {
-    console.error(
-      `[eBay Prices] Error querying ${cleaned}:`,
+    eBayPricesLog.error(
+      `Error querying ${cleaned}:`,
       error instanceof Error ? error.message : error,
     );
     return null;

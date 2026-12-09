@@ -41,6 +41,10 @@ import {
   type OfficialCatalogFillPrint,
 } from "./officialCatalogFill";
 import { resolveAttestedFinishes } from "../curated/attestedFinishes";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type ScrapeLorcanaCardsOptions = {
   force?: boolean;
@@ -332,7 +336,7 @@ export async function scrapeLorcanaCards(
   const cardsDir = path.join(root, "data/lorcana/cards");
   const dbPath = path.join(root, "data/lorcana/catalog.sqlite");
 
-  console.log(`Loading Lorcana indexes (${SCRAPE_LANGUAGES.join(" + ")})…`);
+  rawLog.info(`Loading Lorcana indexes (${SCRAPE_LANGUAGES.join(" + ")})…`);
 
   const jobs: Job[] = [];
   const prints = new Map<string, LorcanaTcgPrintRow>();
@@ -363,7 +367,7 @@ export async function scrapeLorcanaCards(
 
   for (const language of SCRAPE_LANGUAGES) {
     const index = await loadLorcanaIndex(language);
-    console.log(`  ${language}: ${index.cards.length} cards`);
+    rawLog.info(`  ${language}: ${index.cards.length} cards`);
     for (const card of index.cards) {
       if (!isLorcanaLanguage(card.language)) continue;
       // Language-agnostic print facts: last write wins (FR then EN); cost /
@@ -419,7 +423,7 @@ export async function scrapeLorcanaCards(
   }
 
   const fill = await loadLorcastFill(covered);
-  for (const note of fill.notes) console.log(`  lorcast: ${note}`);
+  for (const note of fill.notes) rawLog.info(`  lorcast: ${note}`);
   for (const print of fill.prints) {
     prints.set(print.printKey, {
       printKey: print.printKey,
@@ -474,7 +478,7 @@ export async function scrapeLorcanaCards(
     new Set(prints.keys()),
     { languages: SCRAPE_LANGUAGES },
   );
-  for (const note of officialFill.notes) console.log(`  official: ${note}`);
+  for (const note of officialFill.notes) rawLog.info(`  official: ${note}`);
   for (const print of officialFill.fills) {
     const existing = prints.get(print.printKey);
     if (!existing) continue;
@@ -544,14 +548,14 @@ export async function scrapeLorcanaCards(
       foilEffectColors: print.foilEffectColors ?? null,
     };
   });
-  for (const note of attested.notes) console.log(`  attesté: ${note}`);
+  for (const note of attested.notes) rawLog.info(`  attesté: ${note}`);
   for (const [printKey, finish] of attested.finishes) {
     const print = prints.get(printKey);
     if (!print) continue;
     prints.set(printKey, { ...print, ...finish });
   }
 
-  console.log(
+  rawLog.info(
     `Jobs ${jobs.length} (prints ${prints.size}, skip_existing=${skipExisting})`,
   );
 
@@ -601,19 +605,19 @@ export async function scrapeLorcanaCards(
       officialSpoilerUnmatched: spoilers.unmatched,
     };
     if (spoilers.written || spoilers.unmatched) {
-      console.log(
+      rawLog.info(
         `── official spoilers — ${spoilers.written} faces / ${spoilers.matched} matchés / ${spoilers.unmatched} sans ancre`,
       );
     }
   } catch (error) {
-    console.log(
+    rawLog.info(
       `── official spoilers — skip (${error instanceof Error ? error.message : String(error)})`,
     );
   }
 
   const legacy = cleanupLegacyPrintRootAssets(cardsDir);
 
-  console.log(
+  rawLog.info(
     JSON.stringify(
       {
         ok,

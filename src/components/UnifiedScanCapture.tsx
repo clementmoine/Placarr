@@ -109,6 +109,10 @@ import {
 } from "@/lib/client/scan/scanVisionOverlay";
 import { SharpestBurst } from "@/lib/client/scan/sharpestBurst";
 import { cn } from "@/lib/shared/utils";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /** @deprecated Always Auto — kept for call-site typing during migration. */
 export type ScanMode = "auto" | "barcode" | "card";
@@ -916,7 +920,7 @@ export function UnifiedScanCapture({
       toast.success(t("scanner.completeSuccess"));
       consumeReviewHead();
     } catch (error) {
-      console.error(error);
+      rawLog.error(error);
       toast.error(t("scanner.completeFailed"));
     }
   }, [consumeReviewHead, hydrations, reviewIndex, sessionLocks, t]);
@@ -938,7 +942,7 @@ export function UnifiedScanCapture({
       toast.success(t("scanner.receiveSuccess"));
       consumeReviewHead();
     } catch (error) {
-      console.error(error);
+      rawLog.error(error);
       toast.error(t("scanner.receiveFailed"));
     }
   }, [consumeReviewHead, hydrations, reviewIndex, sessionLocks, t]);

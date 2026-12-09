@@ -10,6 +10,10 @@ import {
   PROVIDER_EVIDENCE_SEARCH_KIND,
   PROVIDER_EVIDENCE_SEARCH_TTL_MS,
 } from "@/core/enrich/providerEvidenceStore";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type SearchEvidenceSpec<T> = {
   /** L'URL est bien une recherche de cette source (sinon rien n'est lu ni écrit). */
@@ -57,7 +61,7 @@ export function createSearchEvidenceStore<T>(spec: SearchEvidenceSpec<T>): {
         if (!row || row.kind !== PROVIDER_EVIDENCE_SEARCH_KIND) return null;
         return spec.isYield(row.yieldJson) ? row.yieldJson : null;
       } catch (error) {
-        console.warn(
+        rawLog.warn(
           `[${providerId}] Failed to read durable search evidence:`,
           error,
         );
@@ -76,7 +80,7 @@ export function createSearchEvidenceStore<T>(spec: SearchEvidenceSpec<T>): {
           ttlMs: PROVIDER_EVIDENCE_SEARCH_TTL_MS,
         });
       } catch (error) {
-        console.warn(
+        rawLog.warn(
           `[${providerId}] Failed to promote durable search evidence:`,
           error,
         );

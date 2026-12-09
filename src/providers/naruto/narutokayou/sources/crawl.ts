@@ -42,6 +42,10 @@ import {
 } from "@/providers/naruto/narutokayou/sources/fetchText";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 // ─── kayouOfficialCrawl ───
 
@@ -115,7 +119,7 @@ export async function crawlKayouOfficialNaruto(
   } = {},
 ): Promise<KayouOfficialCatalog> {
   const report =
-    opts.onProgress ?? ((m: string) => console.log(`   kayou crawl — ${m}`));
+    opts.onProgress ?? ((m: string) => rawLog.info(`   kayou crawl — ${m}`));
   const ipId = opts.ipId ?? KAYOU_NARUTO_IP_ID;
   const delayMs = opts.delayMs ?? 0;
 
@@ -226,7 +230,7 @@ export async function crawlNarutodbKayouChecklist(opts?: {
   changed: boolean;
 }> {
   const report =
-    opts?.onProgress ?? ((m: string) => console.log(`   narutodb — ${m}`));
+    opts?.onProgress ?? ((m: string) => rawLog.info(`   narutodb — ${m}`));
   report("sets…");
   const sets = parseNarutodbSetsJson(await fetchJson(narutodbSetsApiUrl()));
   const cardsBySet: Record<string, NarutodbCardListRow[]> = {};

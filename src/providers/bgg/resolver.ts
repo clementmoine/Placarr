@@ -19,6 +19,12 @@ import { formatBoardGamePlayerCount } from "@/core/enrich/boardGame";
 import { mapLanguageNameToAttachmentRole } from "@/core/locale/preference";
 import type { MetadataAdapterContext } from "@/types/providerModule";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const bGGLog = createLog("BGG");
 
 // Nœuds statistiques BGG (XML→JSON) : clé dynamique (ratings/ranks/average…)
 // portant valeur et/ou enfants.
@@ -288,7 +294,7 @@ export function createBGGResolver(deps: BggResolverDeps) {
     if (!token) {
       if (!warnedMissingToken) {
         warnedMissingToken = true;
-        console.warn("[BGG] BGG_API_TOKEN missing — source disabled.");
+        bGGLog.warn("BGG_API_TOKEN missing — source disabled.");
       }
       return null;
     }
@@ -680,11 +686,11 @@ export function createBGGResolver(deps: BggResolverDeps) {
           ? (error as { response?: { status?: number } }).response?.status
           : null;
       if (status === 401) {
-        console.warn(
-          "[BGG] Access denied (401). API temporarily unavailable in current runtime.",
+        bGGLog.warn(
+          "Access denied (401). API temporarily unavailable in current runtime.",
         );
       } else {
-        console.error("Error fetching from BGG:", error);
+        rawLog.error("Error fetching from BGG:", error);
       }
       return null;
     }

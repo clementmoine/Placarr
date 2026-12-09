@@ -13,6 +13,9 @@
  */
 import { fetchPostTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import type { SearchEvidencePromoteOptions } from "@/providers/shared/searchEvidence";
+import { createLog } from "@/lib/log";
+
+const algoliaLog = createLog("algolia");
 
 export type AlgoliaClientConfig = {
   appId: string;
@@ -206,6 +209,6 @@ export async function searchAlgoliaIndex<T>(
     }
     source.invalidate();
   }
-  console.warn(`[algolia] recherche refusée ou illisible`);
+  algoliaLog.warn(`recherche refusée ou illisible`);
   return [];
 }

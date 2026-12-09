@@ -6,6 +6,10 @@ import { httpGet } from "@/lib/http/httpClient";
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type HarvestedCard = {
   number: string;
@@ -199,29 +203,29 @@ export async function harvestColekaDisney25Page1(
 async function main(): Promise<void> {
   const out: Record<string, unknown> = {};
 
-  console.log("── Coleka disney25 (page 1)…");
+  rawLog.info("── Coleka disney25 (page 1)…");
   try {
     const disney = await harvestColekaDisney25Page1();
     out.disney25 = { count: disney.length, cards: disney };
-    console.log(`   ${disney.length} cards`);
+    rawLog.info(`   ${disney.length} cards`);
   } catch (e) {
-    console.error("   fail", e);
+    rawLog.error("   fail", e);
   }
 
   for (const spec of LECLERC_TCDB_SETS) {
-    console.log(`── TCDB ${spec.code}…`);
+    rawLog.info(`── TCDB ${spec.code}…`);
     try {
       const cards = await harvestTcdbSet(spec);
       out[spec.code] = { count: cards.length, cards };
-      console.log(`   ${cards.length} cards`);
+      rawLog.info(`   ${cards.length} cards`);
     } catch (e) {
-      console.error("   fail", e);
+      rawLog.error("   fail", e);
     }
   }
 
   const dest = path.join("/tmp", "leclerc-flare-harvest.json");
   writeJsonFile(dest, out);
-  console.log(`── wrote ${dest}`);
+  rawLog.info(`── wrote ${dest}`);
 }
 
 const isMain =
@@ -230,7 +234,7 @@ const isMain =
 
 if (isMain) {
   main().catch((e) => {
-    console.error(e);
+    rawLog.error(e);
     process.exit(1);
   });
 }

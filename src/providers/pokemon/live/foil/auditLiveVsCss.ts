@@ -30,6 +30,10 @@ import "@/effects/pokemon/cardFoilIndex";
 import { getEffectPack } from "@/core/render/foil";
 import { holoShader } from "@/core/render/holoShaders";
 import { POKEMON_FOIL_NAMES } from "@/effects/pokemon/foilNames";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 /** Per-print plates — the card's own art and masks, never shared motifs. */
 const PER_PRINT = /CardColorDiffuse|WhitePlateMask|CardEtch|ColdFoilMask/;
@@ -102,14 +106,14 @@ function cssPlates(startId: string | null): {
 function main(): void {
   const pack = getEffectPack("pokemon");
   if (!pack) {
-    console.error("pokemon effect pack not registered");
+    rawLog.error("pokemon effect pack not registered");
     process.exitCode = 1;
     return;
   }
 
   const findings: { material: string; missing: string[] }[] = [];
 
-  console.log("Live plates vs CSS paint — pokemon\n");
+  rawLog.info("Live plates vs CSS paint — pokemon\n");
   for (const name of POKEMON_FOIL_NAMES) {
     if (name === "NonFoil") continue;
     const material = pack.material?.(name);
@@ -162,7 +166,7 @@ function main(): void {
       : notes.length
         ? `ok (${notes.join(" ; ")})`
         : "ok";
-    console.log(
+    rawLog.info(
       `${name.padEnd(20)} live=${String(bound.length).padStart(2)}` +
         ` peint=${String(painted.size).padStart(2)}` +
         ` découpé=${carved.size}` +
@@ -172,12 +176,12 @@ function main(): void {
   }
 
   if (findings.length === 0) {
-    console.log("\nAucune plaque dessinable oubliée.");
+    rawLog.info("\nAucune plaque dessinable oubliée.");
     return;
   }
-  console.log(`\n${findings.length} matériau(x) avec une plaque non reprise.`);
+  rawLog.info(`\n${findings.length} matériau(x) avec une plaque non reprise.`);
   for (const f of findings) {
-    console.log(`  ${f.material}: ${f.missing.join(" ")}`);
+    rawLog.info(`  ${f.material}: ${f.missing.join(" ")}`);
   }
 }
 

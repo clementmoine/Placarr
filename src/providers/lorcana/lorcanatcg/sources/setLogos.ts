@@ -26,6 +26,10 @@ import {
 } from "@/providers/shared/sealedProducts/productsSqlite";
 import { foldDiacritics } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const LORCANA_SET_LOGO_CACHE_VERSION = 3;
 export const LORCANA_SET_LOGOS_DOC_KEY = "lorcana-set-logos";
@@ -545,7 +549,7 @@ async function downloadSetLogo(
     writeFileSync(dest, buf);
     return { ...row, aliases, logo: lorcanaSetLogoAssetUrl(row.id, ext) };
   } catch (err) {
-    console.log(`  ATTENTION set logo ${row.id}: ${err}`);
+    rawLog.info(`  ATTENTION set logo ${row.id}: ${err}`);
     return {
       ...row,
       aliases,

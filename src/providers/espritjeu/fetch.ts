@@ -13,6 +13,9 @@ import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { createLog } from "@/lib/log";
+
+const espritJeuLog = createLog("Esprit Jeu");
 
 const HEADERS = browserHeaders("html");
 
@@ -152,7 +155,7 @@ export async function searchEspritJeuHits(
   const searchUrl = `${BASE_URL}/dhtml/resultat_recherche.php?keywords=${encodeURIComponent(searchTerm)}`;
   const fromEvidence = await readEspritJeuSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Esprit Jeu] Search evidence hit for ${searchUrl}`);
+    espritJeuLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence.slice(0, limit);
   }
 

@@ -10,6 +10,9 @@ import {
 } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { createLog } from "@/lib/log";
+
+const sensCritiqueLog = createLog("SensCritique");
 
 const GRAPHQL_URL = "https://gql.senscritique.com/graphql";
 const SITE_URL = "https://www.senscritique.com";
@@ -241,8 +244,8 @@ async function fetchSensCritiqueGraphql(
     return response.data;
   } catch (error) {
     if (!isAbortError(error)) {
-      console.error(
-        "[SensCritique] GraphQL request failed:",
+      sensCritiqueLog.error(
+        "GraphQL request failed:",
         error instanceof Error ? error.message : error,
       );
     }
@@ -267,7 +270,7 @@ export async function searchSensCritique(
   });
   const fromEvidence = await readSensCritiqueSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[SensCritique] Search evidence hit for ${searchUrl}`);
+    sensCritiqueLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence.slice(0, limit);
   }
 

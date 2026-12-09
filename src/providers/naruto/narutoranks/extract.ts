@@ -32,6 +32,10 @@ import { buildFrenchNinjaRanksTitles } from "./sources/titles";
 import { ingestNinjaRanksSealedProducts } from "./sealed";
 import { installReconstructedFaces } from "./install/reconstructedFaces";
 import { NARUTO_RANKS_PACK_ID, narutoRanksCuratedDir } from "./pack";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const NARUTO_RANKS_STEPS = ["seed", "faces", "products"] as const;
 export type NarutoRanksStep = (typeof NARUTO_RANKS_STEPS)[number];
@@ -51,41 +55,41 @@ export async function runNarutoRanksPackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectNarutoRanksSteps(argv);
-  console.log(
+  rawLog.info(
     `── Naruto Ninja Ranks — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
   if (steps.includes("faces") && !offline) {
     const harvested = await harvestInkworksOfficialAssets({ force });
-    console.log(
+    rawLog.info(
       `── Inkworks — ${harvested.ok} JPEG, ${harvested.skip} déjà là, ${harvested.fail} manqué${harvested.fail === 1 ? "" : "s"}`,
     );
     const unofficial = await harvestBloggerPackRip({ force });
-    console.log(
+    rawLog.info(
       `── Blogger — ${unofficial.ok} JPEG, ${unofficial.skip} déjà là, ${unofficial.fail} manqué${unofficial.fail === 1 ? "" : "s"}`,
     );
     const coleka = await harvestColekaNinjaRanks({ force });
-    console.log(
+    rawLog.info(
       `── Coleka — ${coleka.pages} page(s) lue(s), ${coleka.cards} carte(s) retenue(s) : ${coleka.ok} recto, ${coleka.backOk} verso, ${coleka.skip + coleka.backSkip} déjà là, ${coleka.fail + coleka.backFail} manqué${coleka.fail + coleka.backFail === 1 ? "" : "s"}`,
     );
     try {
       const colekaPrices = await harvestColekaRanksPrices();
-      console.log(
+      rawLog.info(
         `── Coleka deals prices — ${colekaPrices.ledger.withPrintKey} printKey (cote ${colekaPrices.ledger.withQuotation})`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── Coleka deals prices — ${err instanceof Error ? err.message : err}`,
       );
     }
     const ebay = await syncEbayNinjaRanksFromBrowseApi({ force });
     if (ebay.fetched || ebay.expired.length || ebay.images) {
-      console.log(
+      rawLog.info(
         `── eBay Browse — ${ebay.fetched} annonce(s) lue(s), ${ebay.images} JPEG staging, ${ebay.expired.length} expirée${ebay.expired.length === 1 ? "" : "s"} (API, pas de scrape)`,
       );
     }
     if (coleka.rejected.length) {
-      console.log(
+      rawLog.info(
         `── Coleka — ${coleka.rejected.length} fiche(s) refusée(s) : ${coleka.rejected
           .slice(0, 4)
           .map((r) => `${r.ref} (${r.reason.slice(0, 48)}…)`)
@@ -93,11 +97,11 @@ export async function runNarutoRanksPackPipeline(
       );
     }
     const arcade = await harvestArcadeGameCards({ force });
-    console.log(
+    rawLog.info(
       `── arcadegamecards — ${arcade.pages} page(s), ${arcade.cards} carte(s) retenue(s) : ${arcade.ok} recto, ${arcade.backOk} verso, ${arcade.skip + arcade.backSkip} déjà là, ${arcade.fail + arcade.backFail} manqué${arcade.fail + arcade.backFail === 1 ? "" : "s"}`,
     );
     if (arcade.rejected.length) {
-      console.log(
+      rawLog.info(
         `── arcadegamecards — ${arcade.rejected.length} fiche(s) refusée(s) : ${arcade.rejected
           .map(
             (r: { printed: string; reason: string }) =>
@@ -110,11 +114,11 @@ export async function runNarutoRanksPackPipeline(
       force,
       refreshLedger: true,
     });
-    console.log(
+    rawLog.info(
       `── AnimeCollection — ${ac.cards} carte(s) : ${ac.ok} recto, ${ac.backsOk} verso, ${ac.skip + ac.backsSkip} déjà là, ${ac.fail + ac.backsFail} manqué${ac.fail + ac.backsFail === 1 ? "" : "s"}`,
     );
     const imadoki = await harvestImadokiSheets({ force });
-    console.log(
+    rawLog.info(
       `── Imadoki — ${imadoki.ok} planche(s), ${imadoki.skip} déjà là, ${imadoki.fail} manquée${imadoki.fail === 1 ? "" : "s"}`,
     );
   }
@@ -140,7 +144,7 @@ export async function runNarutoRanksPackPipeline(
         const promos = buildSupplementalPromosFromLedger({ index });
         const french = buildFrenchNinjaRanksTitles({ index });
         if (french.titles || french.sharedFromEnglish) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — ${french.titles} titre(s) localisés attestés, ${french.sharedFromEnglish} nom(s) partagés depuis l'EN${french.missing.length ? ` (${french.missing.length} trou${french.missing.length === 1 ? "" : "s"} sans attestation)` : ""}`,
           );
         }
@@ -151,31 +155,31 @@ export async function runNarutoRanksPackPipeline(
       if (steps.includes("faces")) {
         const faces = installInkworksSampleFaces(index);
         if (faces.installed) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — ${faces.installed} face${faces.installed === 1 ? "" : "s"} échantillon`,
           );
         }
         const usa = installArcadeGameCards(index);
         if (usa.faces || usa.backs) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — ${usa.faces} face(s) américaine(s), ${usa.backs} verso(s)`,
           );
         }
         const scans = installColekaNinjaRanks(index);
         if (scans.faces || scans.backs || scans.missing.length) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — ${scans.faces} face(s) Coleka, ${scans.backs} verso(s)${scans.missing.length ? `, ${scans.missing.length} sans octets en staging` : ""}`,
           );
         }
         const acFaces = installAnimeCollectionRanksFaces(index);
         if (acFaces.faces || acFaces.backs || acFaces.missing.length) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — ${acFaces.faces} face(s) AnimeCollection, ${acFaces.backs} verso(s)${acFaces.missing.length ? `, ${acFaces.missing.length} manquante(s)` : ""}`,
           );
         }
         const fan = installBloggerPackRip(index);
         if (fan.cards || fan.products || fan.backs) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — dumps fan : ${fan.cards} face, ${fan.backs} verso, ${fan.products} packshot`,
           );
         }
@@ -188,12 +192,12 @@ export async function runNarutoRanksPackPipeline(
           force,
         });
         if (reconstructed.faces || reconstructed.backs) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — ${reconstructed.faces} face(s) reconstruite(s), ${reconstructed.backs} verso(s)${reconstructed.skipped.length ? `, ${reconstructed.skipped.length} sans source curée` : ""}`,
           );
         }
         if (reconstructed.unattested.length) {
-          console.warn(
+          rawLog.warn(
             `   ${reconstructed.unattested.length} face(s) installée(s) sans ligne dans reconstructed-faces.json : ${reconstructed.unattested.join(", ")}`,
           );
         }
@@ -202,14 +206,14 @@ export async function runNarutoRanksPackPipeline(
           const dims =
             await enrichCardsIndexArtDimensions(NARUTO_RANKS_PACK_ID);
           if (dims.probed) {
-            console.log(
+            rawLog.info(
               `── Naruto Ninja Ranks — ${dims.probed} face(s) re-dimensionnée(s) après scans curés`,
             );
           }
         }
         const cut = await installImadokiSheets(seeded);
         if (cut.faces || cut.rejected.length) {
-          console.log(
+          rawLog.info(
             `── Naruto Ninja Ranks — ${cut.faces} face(s) italienne(s) sur ${cut.sheets} planche(s)${cut.rejected.length ? `, ${cut.rejected.length} case(s) refusée(s)` : ""}`,
           );
         }
@@ -218,7 +222,7 @@ export async function runNarutoRanksPackPipeline(
           const dims =
             await enrichCardsIndexArtDimensions(NARUTO_RANKS_PACK_ID);
           if (dims.probed) {
-            console.log(
+            rawLog.info(
               `── Naruto Ninja Ranks — ${dims.probed} face(s) re-dimensionnée(s) après Imadoki`,
             );
           }

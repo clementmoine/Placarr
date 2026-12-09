@@ -14,6 +14,9 @@ import {
   iidbPlatformAssetPageUrl,
   type IidbPlatformAsset,
 } from "./parse";
+import { createLog } from "@/lib/log";
+
+const iiDBLog = createLog("iiDB");
 
 const PROVIDER_ID = "iidb";
 const PROVIDER_LABEL = "iiDB";
@@ -71,8 +74,8 @@ async function suggestIidbShelfArt(input: {
       (["platform_logo", "platform_icon"] as const).map((kind) =>
         fetchIidbPlatformAssets(platform.id, kind, input.signal).catch(
           (error: unknown) => {
-            console.warn(
-              `[iiDB] ${kind} de la plateforme ${platform.id} injoignables`,
+            iiDBLog.warn(
+              `${kind} de la plateforme ${platform.id} injoignables`,
               error,
             );
             return [];

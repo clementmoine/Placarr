@@ -20,6 +20,10 @@ import {
 // Server-side: installs the SQLite lookups over the client-safe stubs.
 // Without it the pack answers empty and every audit reports zero.
 import "@/effects/pokemon/cardFoilIndex";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 function parseArgs(argv: string[]): { effect: string | null } {
   let effect: string | null = null;
@@ -42,14 +46,14 @@ function main(): void {
     : listPokemonFoilNames();
 
   if (effect && names.length === 0) {
-    console.error(`Unknown foil leaf: ${effect}`);
-    console.error(`Known: ${listPokemonFoilNames().join(", ")}`);
+    rawLog.error(`Unknown foil leaf: ${effect}`);
+    rawLog.error(`Known: ${listPokemonFoilNames().join(", ")}`);
     process.exit(1);
   }
 
-  console.log(`# Foil face inventory (Live dump)\n`);
+  rawLog.info(`# Foil face inventory (Live dump)\n`);
 
-  console.log(
+  rawLog.info(
     [
       "effect".padEnd(22),
       "dump".padStart(5),
@@ -68,7 +72,7 @@ function main(): void {
     } else {
       status = "NO dump — need scrape or TCGdex cold-start";
     }
-    console.log(
+    rawLog.info(
       [
         name.padEnd(22),
         String(dumps.length).padStart(5),

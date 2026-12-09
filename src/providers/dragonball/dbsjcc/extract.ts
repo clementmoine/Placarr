@@ -53,6 +53,10 @@ import { installDbsJccPressPackshots } from "./install/pressPackshots";
 import { writeSealedContentsFromDbzc } from "./install/sealedContentsFromDbzc";
 import { installDbsJccJaTitles } from "./install/nikitaJa";
 import { DBS_JCC_PACK_ID, dbsJccCuratedDir } from "./pack";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const DBS_JCC_STEPS = [
   "seed",
@@ -91,7 +95,7 @@ export async function runDbsJccPackPipeline(
   const force = argv.includes("--force");
   const offline = argv.includes("--offline");
   const steps = selectDbsJccSteps(argv);
-  console.log(
+  rawLog.info(
     `── Dragon Ball Carddass / JCC — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
 
@@ -105,7 +109,7 @@ export async function runDbsJccPackPipeline(
       curated: loadDbsJccCuratedDocuments(),
       force,
     });
-    console.log(
+    rawLog.info(
       `── documents : ${docs.fetched} fetched, ${docs.skipped} skipped, ` +
         `${docs.urlOnly} url-only, ${docs.failed} failed / ${docs.total}`,
     );
@@ -117,23 +121,23 @@ export async function runDbsJccPackPipeline(
 
   if ((steps.includes("seed") || wantFaces) && !offline) {
     const dbzc = await harvestDbzcollection({ force, argv });
-    console.log(
+    rawLog.info(
       `── dbzc — ${dbzc.sets} set(s), ${dbzc.cards} carte(s), ${dbzc.packs} SKU : ${dbzc.ok} DL, ${dbzc.skip} déjà là, ${dbzc.fail} manqué${dbzc.fail === 1 ? "" : "s"}`,
     );
     const dbzcSuper = await harvestDbzcollectionSuper({ force, argv });
-    console.log(
+    rawLog.info(
       `── dbzc Super JCC — ${dbzcSuper.sets} set(s), ${dbzcSuper.cards} carte(s), ${dbzcSuper.packs} SKU : ${dbzcSuper.ok} DL, ${dbzcSuper.skip} déjà là, ${dbzcSuper.fail} manqué${dbzcSuper.fail === 1 ? "" : "s"}`,
     );
 
     const frOfficial = harvestCarddassFrDbz();
-    console.log(
+    rawLog.info(
       `── carddass.fr/dbz — ${frOfficial.faces} face URL(s) → ${frOfficial.path}`,
     );
-    console.log(
+    rawLog.info(
       `── carddass.fr pouvoirs — ${frOfficial.pouvoirMarkers} marqueur(s) PA/PB/vc → ${frOfficial.pouvoirMarkersPath}`,
     );
     const dbzcPouvoirs = await harvestDbzcollectionPouvoirs({ force });
-    console.log(
+    rawLog.info(
       `── dbzcollection pouvoirs — ${dbzcPouvoirs.withPouvoir}/${dbzcPouvoirs.listed} → ${dbzcPouvoirs.path}`,
     );
     if (argv.includes("--names") || argv.includes("--harvest-names")) {
@@ -146,18 +150,18 @@ export async function runDbsJccPackPipeline(
         "./harvest/dbzcollectionNames"
       );
       const frNames = await harvestCarddassFrDbzNames();
-      console.log(`── carddass.fr names — ${frNames.names} → ${frNames.path}`);
+      rawLog.info(`── carddass.fr names — ${frNames.names} → ${frNames.path}`);
       const dbzcNames = await harvestDbzcollectionNames();
-      console.log(
+      rawLog.info(
         `── dbzcollection names — ${dbzcNames.named} Nom, ${dbzcNames.missingNom} sans → ${dbzcNames.path}`,
       );
     }
-    console.log(
+    rawLog.info(
       "── carddass.com DBC JA — pas de dump faces utilisable (voir curated/BACK.md)",
     );
 
     const ja = await harvestDbsJccJaFromNikita();
-    console.log(
+    rawLog.info(
       `── nikita DBC JA — ${ja.cards.length} titre(s) → ${ja.outPath}`,
     );
 
@@ -166,34 +170,34 @@ export async function runDbsJccPackPipeline(
     > | null = null;
     try {
       chitoro = await harvestDbsJccChitoroshopFaces();
-      console.log(
+      rawLog.info(
         `── chitoroshop DBC JA — ${chitoro.faces} face(s) / ${chitoro.products} produit(s) → ${chitoro.path}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── chitoroshop DBC JA — skip (${err instanceof Error ? err.message : err})`,
       );
     }
 
     try {
       const hatatoy = await harvestDbsJccHatatoyFaces();
-      console.log(
+      rawLog.info(
         `── hatatoy DBC JA — ${hatatoy.faces} face(s) / ${hatatoy.products} produit(s) → ${hatatoy.path}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── hatatoy DBC JA — skip (${err instanceof Error ? err.message : err})`,
       );
     }
 
     const dcm = await harvestDbsJccDeckcardmania();
-    console.log(
+    rawLog.info(
       `── deckcardmania fiches — ${dcm.albums} album(s), ${dcm.rares} rare(s), ${dcm.holos} holo(s), ${dcm.named} sample(s) → ${dcm.path}`,
     );
 
     if (wantFaces) {
       const backs = await harvestAndInstallDbsJccNikitaBacks({ force });
-      console.log(
+      rawLog.info(
         `── nikita DBC back EN/JA — ${backs.downloaded ? "téléchargé" : "curated"}, ${backs.installed} webp installé(s)`,
       );
     }
@@ -217,13 +221,13 @@ export async function runDbsJccPackPipeline(
             let titles = 0;
             if (steps.includes("seed") || wantFaces) {
               const dbzcFaces = installDbzcollectionFaces(index, { argv });
-              console.log(
+              rawLog.info(
                 `── Faces dbzc — ${dbzcFaces.faces} index, ${dbzcFaces.dumps} dump(s)`,
               );
               const dbzcSuperFaces = installDbzcollectionSuperFaces(index, {
                 argv,
               });
-              console.log(
+              rawLog.info(
                 `── Faces dbzc Super JCC — ${dbzcSuperFaces.faces} index, ${dbzcSuperFaces.dumps} dump(s), missing ${dbzcSuperFaces.missing.length}`,
               );
               prints += dbzcFaces.prints;
@@ -231,44 +235,44 @@ export async function runDbsJccPackPipeline(
             }
             if (steps.includes("seed")) {
               const dedupe = await dedupeDbsjccPrintSets(DBS_JCC_PACK_ID);
-              console.log(
+              rawLog.info(
                 `── dedupe print_sets — ${dedupe.canonical} canonique(s), ${dedupe.aliasesRemoved} alias retiré(s), ${dedupe.printSets} membership(s), items ${dedupe.itemsRemapped}, contents ${dedupe.productsRemapped}`,
               );
               const pouvoirs =
                 await applyDbsjccPouvoirGroupings(DBS_JCC_PACK_ID);
-              console.log(
+              rawLog.info(
                 `── pouvoirs groupings — ${pouvoirs.remapped} remap(s), skip ${pouvoirs.skipped}, items ${pouvoirs.itemsRemapped}, aliases +${pouvoirs.aliasesAdded}`,
               );
             }
             const carddassFr = await installDbsJccCarddassFr(index, {
               downloadFaces,
             });
-            console.log(
+            rawLog.info(
               `── FR carddass.fr — listed ${carddassFr.listed}, candidates ${carddassFr.candidates}, matched ${carddassFr.matched}, faces ${carddassFr.faces}, failed ${carddassFr.failed} (skip ${carddassFr.skipped.length})`,
             );
             const jaInstall = await installDbsJccJaTitles(index, {
               downloadFaces,
             });
-            console.log(
+            rawLog.info(
               `── JA nikita — ${jaInstall.titles} titres, ${jaInstall.faces} faces (unmatched ${jaInstall.unmatched.length})`,
             );
             titles += jaInstall.titles;
             if (steps.includes("seed")) {
               const detecteur = await installDbsjccDetecteur({ force });
-              console.log(
+              rawLog.info(
                 `── Détecteur — print ${detecteur.print ? "ok" : "ko"}, FR ${detecteur.faceFr ? "ok" : "—"}, JA ${detecteur.faceJa ? "ok" : "—"}, ${detecteur.purgedSealed} SKU scellé(s) retiré(s)`,
               );
             }
             const chitoroInstall = await installDbsJccChitoroshopJa(index, {
               downloadFaces,
             });
-            console.log(
+            rawLog.info(
               `── JA chitoroshop — listed ${chitoroInstall.listed}, matched ${chitoroInstall.matched}, minted ${chitoroInstall.minted}, titles ${chitoroInstall.titles}, faces ${chitoroInstall.faces} (skip ${chitoroInstall.skipped.length})`,
             );
             const hatatoyInstall = await installDbsJccHatatoyJa(index, {
               downloadFaces,
             });
-            console.log(
+            rawLog.info(
               `── JA hatatoy — listed ${hatatoyInstall.listed}, matched ${hatatoyInstall.matched}, minted ${hatatoyInstall.minted}, titles ${hatatoyInstall.titles}, faces ${hatatoyInstall.faces} (skip ${hatatoyInstall.skipped.length})`,
             );
             prints += chitoroInstall.minted + hatatoyInstall.minted;
@@ -277,7 +281,7 @@ export async function runDbsJccPackPipeline(
               downloadFaces,
               force,
             });
-            console.log(
+            rawLog.info(
               `── FR deckcardmania — packshots installed ${dcmInstall.packshots.packshotsInstalled} (dl ${dcmInstall.packshots.packshotsDownloaded}, staging-only ${dcmInstall.packshots.stagedOnly}), rarity stamped ${dcmInstall.rarity.stamped}/${dcmInstall.rarity.listed}, faces ${dcmInstall.faces.faces} matched ${dcmInstall.faces.matched} (skip ${dcmInstall.faces.skipped.length}), false SS→part links cleared ${dcmInstall.superSerie.cleared}`,
             );
             return { prints, titles };
@@ -294,22 +298,22 @@ export async function runDbsJccPackPipeline(
               contentHash: jccDbzcollectionContentHash(),
               stagingPath: staging,
             });
-            console.log("── dbzc staging — purgé (ledger frais)");
+            rawLog.info("── dbzc staging — purgé (ledger frais)");
           }
           const press = await installDbsJccPressPackshots({ force });
-          console.log(
+          rawLog.info(
             `── press packshots — ${press.installed} installé(s), ${press.renamed} renommé(s), ${press.minted} créé(s), ${press.failed} échec(s)`,
           );
           const contents = await harvestDbzcollectionContents({ force, argv });
-          console.log(
+          rawLog.info(
             `── dbzc contents — ${contents.cards} carte(s) → ${contents.path}`,
           );
           const sealedLists = writeSealedContentsFromDbzc();
-          console.log(
+          rawLog.info(
             `── sealed lists — ${sealedLists.decks} deck(s), ${sealedLists.prints} garantie(s), ${sealedLists.boosters} booster pool(s)`,
           );
           const posters = installDbsjccDeckPosters();
-          console.log(
+          rawLog.info(
             `── deck posters — ${posters.attached} attaché(s), ${posters.purged} SKU retiré(s)${posters.missing.length ? `, manquant: ${posters.missing.join(", ")}` : ""}`,
           );
           return sealed;

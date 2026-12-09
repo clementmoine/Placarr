@@ -14,6 +14,10 @@ import {
   createLocalPrintsIndex,
   type LocalPrintsIndex,
 } from "./localPrintsIndex";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export async function runLocalTcgPipeline(input: {
   packId: string;
@@ -41,14 +45,14 @@ export async function runLocalTcgPipeline(input: {
   // Faces encore rangées set-first par d'anciens writers → ordre du contrat.
   const relocated = relocateSetFirstCardDirs(packCardsDir(input.packId));
   if (relocated.moved || relocated.replaced || relocated.keptCanonical) {
-    console.log(
+    rawLog.info(
       `── ${input.label} — faces set-first → lang-first : ${relocated.moved} déplacée(s), ${relocated.replaced} remplacée(s) (plus récentes), ${relocated.keptCanonical} doublon(s) plus ancien(s) écarté(s)`,
     );
   }
   const index = createLocalPrintsIndex(input.packId);
   if (input.seed) {
     const seeded = await input.seed(index);
-    console.log(
+    rawLog.info(
       `── ${input.label} — ${seeded.prints} tirage${seeded.prints === 1 ? "" : "s"}, ${seeded.titles} titre${seeded.titles === 1 ? "" : "s"}`,
     );
   }
@@ -57,7 +61,7 @@ export async function runLocalTcgPipeline(input: {
   const written = input.seed
     ? (index.exportIndex() ?? index.bootstrapEmpty())
     : index.bootstrapEmpty();
-  console.log(
+  rawLog.info(
     `── ${input.label} — ${written.cards} carte${written.cards === 1 ? "" : "s"} → ${written.path}`,
   );
 
@@ -71,11 +75,11 @@ export async function runLocalTcgPipeline(input: {
         input.writeLocaleSpecificFacesFromIndex.note,
       );
       const out = writeLocaleSpecificFaces(input.packId, doc);
-      console.log(
+      rawLog.info(
         `── ${input.label} — ${out.faces} recto(s) language-specific → ${out.path}`,
       );
     } catch (err) {
-      console.warn(
+      rawLog.warn(
         `── ${input.label} — locale-specific-faces : ${err instanceof Error ? err.message : err}`,
       );
     }
@@ -84,7 +88,7 @@ export async function runLocalTcgPipeline(input: {
   throwIfJobAborted();
   const dims = await enrichCardsIndexArtDimensions(input.packId);
   if (dims.probed) {
-    console.log(
+    rawLog.info(
       `── ${input.label} — ${dims.probed} face${dims.probed === 1 ? "" : "s"} dimensionnée${dims.probed === 1 ? "" : "s"} (${dims.landscapePrints} paysage)`,
     );
   }
@@ -107,7 +111,7 @@ export async function runLocalTcgPipeline(input: {
   if (input.seedProducts) {
     const sealed = await input.seedProducts();
     products = sealed.written;
-    console.log(
+    rawLog.info(
       `── ${input.label} — ${sealed.written} produit${sealed.written === 1 ? "" : "s"} scellé${sealed.written === 1 ? "" : "s"}`,
     );
   }

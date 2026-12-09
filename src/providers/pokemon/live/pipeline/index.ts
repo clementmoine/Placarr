@@ -25,6 +25,12 @@ import { POKEMON_CATALOGUE_LANGUAGES } from "../cdn/languages";
 import { pokemonDesktopClient } from "../cdn/desktopClient";
 import { indexLiveCards } from "./indexCards";
 import { rebuildPokemonCardsIndex } from "./rebuildCardsIndex";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const pokemonCatalogLog = createLog("pokemon catalog");
 
 const POKEMON_PRODUCTS_CONTENTS = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -53,8 +59,8 @@ const hooks = cardCatalogueHooks({
     try {
       indexLiveCards();
     } catch (err) {
-      console.warn(
-        `[pokemon catalog] live index skipped: ${err instanceof Error ? err.message : err}`,
+      pokemonCatalogLog.warn(
+        `live index skipped: ${err instanceof Error ? err.message : err}`,
       );
     }
     // Offsets Shiny Vault (*sv) — dérivés du dump + TCGdex, jamais à la main.
@@ -62,18 +68,18 @@ const hooks = cardCatalogueHooks({
       const { refreshPokemonReprintMeta } =
         await import("@/providers/pokemon/live/extract/reprintMeta");
       const n = await refreshPokemonReprintMeta();
-      if (n != null) console.log(`── reprintMeta : ${n} split(s) *sv`);
+      if (n != null) rawLog.info(`── reprintMeta : ${n} split(s) *sv`);
     } catch (err) {
-      console.warn(
-        `[pokemon catalog] reprintMeta skipped: ${err instanceof Error ? err.message : err}`,
+      pokemonCatalogLog.warn(
+        `reprintMeta skipped: ${err instanceof Error ? err.message : err}`,
       );
     }
     const faces = rebuildPokemonCardsIndex();
     if (faces.skipped) {
-      console.warn("[pokemon catalog] cards-index skipped — no cards/ yet");
+      pokemonCatalogLog.warn("cards-index skipped — no cards/ yet");
     } else {
-      console.log(
-        `[pokemon catalog] cards-index ${faces.cards} stems (${faces.named} nommées) → ${faces.path}`,
+      pokemonCatalogLog.info(
+        `cards-index ${faces.cards} stems (${faces.named} nommées) → ${faces.path}`,
       );
     }
     installProviderProductsContents(POKEMON_PACK_ID, POKEMON_PRODUCTS_CONTENTS);

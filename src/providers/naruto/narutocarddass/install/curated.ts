@@ -76,6 +76,10 @@ import { materializePeerRetailFaces } from "../sources/materializePeerRetailFace
 import { materializeS1FrPrereleaseIdenticalRetailFaces } from "../sources/promos";
 import { isNarutoS6FrPrintedNumber } from "../sources/titles";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export {
   narutoCuratedDir,
@@ -191,7 +195,7 @@ function warnLegacyReconstructedDir(): void {
   if (!existsSync(legacy)) return;
   const leftover = readdirSync(legacy).filter((name) => /\.png$/i.test(name));
   if (leftover.length === 0) return;
-  console.warn(
+  rawLog.warn(
     "   leftover curated/reconstructed/*.png — move each face to " +
       "curated/cards/{lang}/{set}/{id}/art.reconstructed.png",
   );
@@ -239,13 +243,13 @@ export async function ensureNarutoCuratedAssets(opts?: {
   });
   for (const row of backs) {
     if (!row.installed) continue;
-    console.log(
+    rawLog.info(
       `   curated back → ${row.dest}${opts?.dryRun ? " (dry run)" : ""}`,
     );
   }
   const mask = await installNarutoFullFoilMask(opts ?? {});
   if (mask.installed) {
-    console.log(
+    rawLog.info(
       `   foil mask → ${mask.dest}${opts?.dryRun ? " (dry run)" : ""}`,
     );
   }
@@ -253,14 +257,14 @@ export async function ensureNarutoCuratedAssets(opts?: {
   if (!opts?.dryRun) {
     const pre = materializeS1FrPrereleaseIdenticalRetailFaces();
     for (const id of pre.installed) {
-      console.log(`   prerelease identical retail → ${id}`);
+      rawLog.info(`   prerelease identical retail → ${id}`);
     }
     for (const id of pre.missing) {
-      console.log(`   prerelease identical retail MISS → ${id}`);
+      rawLog.info(`   prerelease identical retail MISS → ${id}`);
     }
     const peers = materializePeerRetailFaces();
     for (const id of peers.installed) {
-      console.log(`   peer retail face → ${id}`);
+      rawLog.info(`   peer retail face → ${id}`);
     }
   }
   const yahoo = await installYahooAuctionFaces({
@@ -268,22 +272,22 @@ export async function ensureNarutoCuratedAssets(opts?: {
     force: opts?.force,
   });
   for (const key of yahoo.written) {
-    console.log(`   curated yahoo → ${key}${opts?.dryRun ? " (dry run)" : ""}`);
+    rawLog.info(`   curated yahoo → ${key}${opts?.dryRun ? " (dry run)" : ""}`);
   }
   for (const key of yahoo.failed) {
-    console.log(`   curated yahoo FAIL → ${key}`);
+    rawLog.info(`   curated yahoo FAIL → ${key}`);
   }
   const mercari = await installMercariFaces({
     dryRun: opts?.dryRun,
     force: opts?.force,
   });
   for (const key of mercari.written) {
-    console.log(
+    rawLog.info(
       `   curated mercari → ${key}${opts?.dryRun ? " (dry run)" : ""}`,
     );
   }
   for (const key of mercari.failed) {
-    console.log(`   curated mercari FAIL → ${key}`);
+    rawLog.info(`   curated mercari FAIL → ${key}`);
   }
   return {
     backInstalled: backs.some((row) => row.installed),
@@ -520,7 +524,7 @@ export async function installNarutoReconstructed(opts?: {
     const width = meta.width ?? 0;
     const height = meta.height ?? 0;
     if (!width || !height) {
-      console.warn(`   ${face.cardId.padEnd(12)} SKIP — unreadable`);
+      rawLog.warn(`   ${face.cardId.padEnd(12)} SKIP — unreadable`);
       continue;
     }
 
@@ -556,7 +560,7 @@ export async function installNarutoReconstructed(opts?: {
       from: { width, height },
       cropped,
     });
-    console.log(
+    rawLog.info(
       `   ${face.cardId.padEnd(12)} ${face.lang.padEnd(3)} ` +
         `${String(`${width}x${height}`).padEnd(11)}` +
         `→ ${RECONSTRUCTED_WIDTH}x${RECONSTRUCTED_HEIGHT}  ${setCode}` +
@@ -566,9 +570,9 @@ export async function installNarutoReconstructed(opts?: {
   }
 
   if (skippedFresh > 0 && installs.length === 0) {
-    console.log(`   reconstructed: ${skippedFresh} up to date`);
+    rawLog.info(`   reconstructed: ${skippedFresh} up to date`);
   } else if (skippedFresh > 0) {
-    console.log(`   reconstructed: ${skippedFresh} up to date, skipped`);
+    rawLog.info(`   reconstructed: ${skippedFresh} up to date, skipped`);
   }
 
   if (!opts?.dryRun && installs.length) {
@@ -618,7 +622,7 @@ export async function runNarutoReconstructed(opts?: {
   dryRun?: boolean;
   force?: boolean;
 }): Promise<void> {
-  console.log(`── Naruto curated → data${opts?.dryRun ? " (dry run)" : ""}`);
+  rawLog.info(`── Naruto curated → data${opts?.dryRun ? " (dry run)" : ""}`);
   const { installs } = await ensureNarutoCuratedAssets(opts);
-  console.log(`   ${installs.length} reconstructed installed`);
+  rawLog.info(`   ${installs.length} reconstructed installed`);
 }

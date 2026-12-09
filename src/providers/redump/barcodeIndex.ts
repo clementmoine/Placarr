@@ -23,6 +23,9 @@ import { readZipText } from "@/providers/shared/zipArchive";
 import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { packCacheDir } from "@/lib/packPaths";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const redumpLog = createLog("Redump");
 export const REDUMP_INDEX_SCHEMA_VERSION = "1";
 
 function cacheDir(): string {
@@ -94,7 +97,7 @@ export async function buildRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
   const content = await readZipText(zipPath, "Redump");
   const rows = content ? parseRedumpBarcodeExport(content) : [];
   if (rows.length === 0) {
-    console.warn("[Redump] Export des codes-barres vide ou illisible");
+    redumpLog.warn("Export des codes-barres vide ou illisible");
     return null;
   }
 
@@ -109,9 +112,7 @@ export async function buildRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
   db.close();
   index.close();
   replaceSqliteLiveFile(live, building);
-  console.info(
-    `[Redump] Index prêt (${count} codes-barres, ${rows.length} disques)`,
-  );
+  redumpLog.info(`Index prêt (${count} codes-barres, ${rows.length} disques)`);
   return index.adopt(live);
 }
 

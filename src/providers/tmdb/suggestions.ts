@@ -3,6 +3,9 @@ import { httpGet } from "@/lib/http/httpClient";
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { parseTMDBSeriesIntent } from "./resolver";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const tMDBLog = createLog("TMDB");
 
 type TmdbSuggestionHit = { title?: string; name?: string };
 type TmdbSuggestionResults = { results?: TmdbSuggestionHit[] };
@@ -41,7 +44,7 @@ export async function getTMDBSuggestions(name: string): Promise<string[]> {
       ),
     ).slice(0, 5);
   } catch (error) {
-    console.warn("[TMDB] Suggestions failed:", error);
+    tMDBLog.warn("Suggestions failed:", error);
     return [];
   }
 }

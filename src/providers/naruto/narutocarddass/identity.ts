@@ -62,6 +62,10 @@ import {
 } from "./packs";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { escapeRegExp } from "@/lib/text/regex";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export {
   NARUTO_PACK_ID,
@@ -2624,33 +2628,33 @@ export function runNarutoKnownCards(): KnownCardsReport {
     formatKnownCardsMarkdown(report),
   );
 
-  console.log("── Naruto known cards (all sources)");
+  rawLog.info("── Naruto known cards (all sources)");
   for (const source of KNOWN_SOURCES) {
-    console.log(`   ${source.padEnd(20)} ${report.counts[source]}`);
+    rawLog.info(`   ${source.padEnd(20)} ${report.counts[source]}`);
   }
-  console.log(`   ${"TOTAL".padEnd(20)} ${report.total}`);
-  console.log(`   ${"sans image".padEnd(20)} ${report.missingArt.length}`);
+  rawLog.info(`   ${"TOTAL".padEnd(20)} ${report.total}`);
+  rawLog.info(`   ${"sans image".padEnd(20)} ${report.missingArt.length}`);
   if (report.missingArt.length) {
-    console.log(`   → ${report.missingArt.join(", ")}`);
+    rawLog.info(`   → ${report.missingArt.join(", ")}`);
   }
-  console.log(
+  rawLog.info(
     `   ${"non publiées".padEnd(20)} ${report.unreleased.length}` +
       ` (S6 + refs HTML ; conservées)`,
   );
   if (report.unreleasedHtmlOnly.length) {
-    console.log(
+    rawLog.info(
       `   ${"dont HTML seule".padEnd(20)} ${report.unreleasedHtmlOnly.join(", ")}`,
     );
   }
   const photoHigh = report.photoFallbackArt.filter(
     (r) => r.priority === "high",
   );
-  console.log(
+  rawLog.info(
     `   ${"photo fallback".padEnd(20)} ${report.photoFallbackArt.length}` +
       ` (${photoHigh.length} high)`,
   );
   if (photoHigh.length) {
-    console.log(`   → ${photoHigh.map((r) => r.printKey).join(", ")}`);
+    rawLog.info(`   → ${photoHigh.map((r) => r.printKey).join(", ")}`);
   }
   return report;
 }

@@ -33,6 +33,10 @@ import { liveIdentityKey, type LiveCardIdentity } from "./cardDatabase";
 import { isPokemonLiveLanguage, type PokemonLiveLanguage } from "./languages";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const MALIE_CDN_BASE = "https://cdn.malie.io/file/malie-io/tcgl";
 export const MALIE_DATABASES_INDEX_URL = `${MALIE_CDN_BASE}/databases/index.json`;
@@ -99,7 +103,7 @@ const DEFAULT_UA = "Placarr-malie-bootstrap/1.0 (+https://malie.io/static/)";
  * made Malie look frozen while the event loop was busy parsing ~1.4k DBs.
  */
 function defaultMalieProgress(line: string): void {
-  console.log(line);
+  rawLog.info(line);
 }
 
 /**

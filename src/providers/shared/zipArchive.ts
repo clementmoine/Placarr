@@ -4,6 +4,10 @@
  */
 import { spawn } from "node:child_process";
 import { createWriteStream, promises as fs } from "node:fs";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 function runUnzip(
   args: string[],
@@ -17,7 +21,7 @@ function runUnzip(
     else if (onStdout) unzip.stdout.on("data", onStdout);
     else unzip.stdout.resume();
     unzip.stderr.on("data", (chunk) => {
-      console.warn(`[${label}] unzip:`, String(chunk));
+      rawLog.warn(`[${label}] unzip:`, String(chunk));
     });
     unzip.on("error", reject);
     unzip.on("close", (code) => {
@@ -42,7 +46,7 @@ export async function readZipText(
     );
     return Buffer.concat(chunks).toString("utf8");
   } catch (error) {
-    console.warn(`[${label}] ${zipFile} illisible`, error);
+    rawLog.warn(`[${label}] ${zipFile} illisible`, error);
     return null;
   }
 }

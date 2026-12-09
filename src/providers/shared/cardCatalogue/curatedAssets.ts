@@ -17,6 +17,10 @@ import {
   curatedCardsDir,
   installCuratedCardBacks,
 } from "@/providers/shared/curatedCardsInstall";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export type CuratedAssetsOptions = {
   dryRun?: boolean;
@@ -61,7 +65,7 @@ export async function ensureCuratedPackAssets(input: {
 }): Promise<void> {
   const opts = input.options ?? {};
   const report =
-    input.onProgress ?? ((message: string) => console.log(message));
+    input.onProgress ?? ((message: string) => rawLog.info(message));
   const suffix = opts.dryRun ? " (dry run)" : "";
 
   const backs = await installCuratedCardBacks({

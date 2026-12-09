@@ -18,6 +18,9 @@ import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const canalBDLog = createLog("Canal BD");
 
 const CANALBD_BASE_URL = "https://www.canalbd.net";
 
@@ -207,7 +210,7 @@ export async function searchCanalbdHits(
 
   const fromEvidence = await readCanalbdSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Canal BD] Search evidence hit for ${searchUrl}`);
+    canalBDLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

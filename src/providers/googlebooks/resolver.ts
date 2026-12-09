@@ -6,6 +6,9 @@ import { normalizeProductBarcode } from "@/core/identify/normalize";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const googleBooksLog = createLog("GoogleBooks");
 
 const BASE_URL = "https://www.googleapis.com/books/v1/volumes";
 
@@ -451,10 +454,7 @@ export function createGoogleBooksResolver() {
         );
       }
       const message = error instanceof Error ? error.message : String(error);
-      console.error(
-        `[GoogleBooks] Error fetching metadata for "${name}":`,
-        message,
-      );
+      googleBooksLog.error(`Error fetching metadata for "${name}":`, message);
       return null;
     }
   };

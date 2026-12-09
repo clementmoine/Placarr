@@ -25,6 +25,9 @@ import {
 import { escapeRegExp } from "@/lib/text/regex";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
+import { createLog } from "@/lib/log";
+
+const furetLog = createLog("Furet");
 
 const FURET_BASE_URL = "https://www.furet.com";
 const FURET_HEADERS = browserHeaders("html");
@@ -232,7 +235,7 @@ export async function searchFuretHits(
 
   const fromEvidence = await readFuretSearchEvidence(searchUrl);
   if (fromEvidence) {
-    console.info(`[Furet] Search evidence hit for ${searchUrl}`);
+    furetLog.info(`Search evidence hit for ${searchUrl}`);
     return fromEvidence;
   }
 

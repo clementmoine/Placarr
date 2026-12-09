@@ -32,7 +32,6 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type SyntheticEvent,
-  type TouchEvent,
 } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -146,7 +145,6 @@ import {
   platformDiscInShell,
   platformRetailMedia,
 } from "@/core/identify/platforms/platformList";
-import { shouldIgnoreItemSiblingNavigation } from "@/lib/client/itemSiblingNavigation";
 import {
   resolveDefaultCardBack,
   resolveSharedCardBackSkeleton,
@@ -191,7 +189,6 @@ import {
   itemSlugLookupVariants,
   shelfPath,
 } from "@/lib/routing/slugs";
-import { compareTitlesForSort } from "@/core/enrich/titles/sort";
 import { seriesSiblings } from "@/core/enrich/titles/series";
 import { FRANCHISE_FACT_KIND } from "@/core/enrich/facts/franchiseFact";
 import { usesPrintSearch } from "@/lib/printSearchTypes";
@@ -248,6 +245,7 @@ import {
   sortDetailFacts,
 } from "./_parts/itemDetailFacts";
 import { ItemDiscoverySection } from "./_parts/ItemDiscoverySection";
+import { useShelfSiblingNavigation } from "./_parts/useShelfSiblingNavigation";
 
 const metadataLog = createLog("Metadata");
 
@@ -284,7 +282,6 @@ export default function ItemDetailsPage() {
   // Garde « une seule tentative » : jamais rendu → ref, pas un state (évite
   // un setState synchrone dans l'effect de refresh).
   const autoMetadataRefreshAttemptedRef = useRef(false);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -497,117 +494,16 @@ export default function ItemDetailsPage() {
     };
   }, [item]);
 
-  const shelfItems = useMemo(
-    () =>
-      ((shelf?.items || []) as Item[])
-        .filter((shelfItem) => shelfItem.id)
-        .sort((a, b) => compareTitlesForSort(a.name, b.name)),
-    [shelf?.items],
-  );
-
-  const currentItemIndex = useMemo(() => {
-    if (!item?.id || shelfItems.length === 0) return -1;
-    return shelfItems.findIndex((shelfItem) => shelfItem.id === item.id);
-  }, [item, shelfItems]);
-
-  const hasSiblingNavigation =
-    shelfItems.length > 1 && currentItemIndex >= 0 && Boolean(shelf);
-  const previousShelfItem = hasSiblingNavigation
-    ? shelfItems[(currentItemIndex - 1 + shelfItems.length) % shelfItems.length]
-    : null;
-  const nextShelfItem = hasSiblingNavigation
-    ? shelfItems[(currentItemIndex + 1) % shelfItems.length]
-    : null;
-  const previousItemHref =
-    shelf && previousShelfItem ? itemPath(shelf, previousShelfItem) : null;
-  const nextItemHref =
-    shelf && nextShelfItem ? itemPath(shelf, nextShelfItem) : null;
   const isDetailOverlayOpen = modalVisible || Boolean(zoomImageUrl);
-
-  const navigateToSibling = useCallback(
-    (href?: string | null) => {
-      if (!href) return;
-      router.push(href);
-    },
-    [router],
-  );
-
-  useEffect(() => {
-    if (isDetailOverlayOpen || !previousItemHref || !nextItemHref) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        shouldIgnoreItemSiblingNavigation(event.target)
-      ) {
-        return;
-      }
-
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        navigateToSibling(previousItemHref);
-      }
-
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        navigateToSibling(nextItemHref);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isDetailOverlayOpen, navigateToSibling, nextItemHref, previousItemHref]);
-
-  const handleTouchStart = useCallback(
-    (event: TouchEvent<HTMLDivElement>) => {
-      if (
-        !previousItemHref ||
-        !nextItemHref ||
-        isDetailOverlayOpen ||
-        event.touches.length !== 1 ||
-        shouldIgnoreItemSiblingNavigation(event.target)
-      ) {
-        touchStartRef.current = null;
-        return;
-      }
-
-      const touch = event.touches[0];
-      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-    },
-    [isDetailOverlayOpen, nextItemHref, previousItemHref],
-  );
-
-  const handleTouchEnd = useCallback(
-    (event: TouchEvent<HTMLDivElement>) => {
-      const start = touchStartRef.current;
-      touchStartRef.current = null;
-      if (
-        !start ||
-        isDetailOverlayOpen ||
-        !previousItemHref ||
-        !nextItemHref ||
-        shouldIgnoreItemSiblingNavigation(event.target)
-      ) {
-        return;
-      }
-
-      const touch = event.changedTouches[0];
-      if (!touch) return;
-
-      const deltaX = touch.clientX - start.x;
-      const deltaY = touch.clientY - start.y;
-      const absX = Math.abs(deltaX);
-      const absY = Math.abs(deltaY);
-
-      if (absX < 80 || absX < absY * 1.5) return;
-
-      navigateToSibling(deltaX < 0 ? nextItemHref : previousItemHref);
-    },
-    [isDetailOverlayOpen, navigateToSibling, nextItemHref, previousItemHref],
-  );
+  const {
+    hasSiblingNavigation,
+    previousShelfItem,
+    nextShelfItem,
+    previousItemHref,
+    nextItemHref,
+    handleTouchStart,
+    handleTouchEnd,
+  } = useShelfSiblingNavigation({ shelf, item, isDetailOverlayOpen });
 
   const { mutate } = useMutation<
     Item,

@@ -10,6 +10,7 @@ import {
 } from "@/core/enrich/media/attachmentPlatformGate";
 import type { ScoredAttachmentInput } from "@/core/enrich/media/attachmentDisplayTypes";
 import { hammingDistance } from "@/core/enrich/media/coverConsensus";
+import { shortestImageEdge } from "@/core/enrich/media/coverResolution";
 import {
   isEditDerivativeUrl,
   urlsReferToSameLocalizedImage,
@@ -38,6 +39,9 @@ export type BoxFaceAttachment = {
   flatCoverScansSource?: boolean | null;
   /** dHash persisté (ADR-042) : rapproche deux photos de la même étiquette. */
   perceptualHash?: string | null;
+  /** Dimensions mesurées : départagent deux faces de même rang (la plus nette). */
+  width?: number | null;
+  height?: number | null;
 };
 
 function isKnownFlatFace(attachment: BoxFaceAttachment): boolean {
@@ -151,7 +155,9 @@ function pickBestUrl(
     if (platformDelta !== 0) return platformDelta;
     return (
       regionRank(a.region, preferredRegion) -
-      regionRank(b.region, preferredRegion)
+        regionRank(b.region, preferredRegion) ||
+      // À rang égal, la plus nette : jamais l'ordre de lecture (E3, ADR-048).
+      shortestImageEdge(b.attachment) - shortestImageEdge(a.attachment)
     );
   });
   return sorted[0]?.url;

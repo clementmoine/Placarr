@@ -101,17 +101,28 @@ describe("écarts relevés le 9 décembre (à trancher avant l'étape 1)", () =>
     );
   });
 
-  it("E3 — l'image choisie dépend de l'ordre de lecture des pièces jointes", () => {
-    const sensitive = witnesses.filter(
-      (entry) =>
-        changedFaces(
-          survey(entry),
-          survey(entry, reverseAttachments(entry.detailRow)),
-        ).length > 0,
-    );
-    expect(sensitive.map((entry) => entry.label)).toContain(
-      "Nintendo Gameboy · loose · Pokémon Jaune",
-    );
+  it("E3 (corrigé) — l'ordre de lecture des pièces jointes ne change aucune face", () => {
+    const rotate = (row: StoredRow): StoredRow => {
+      const attachments = (row.metadata?.attachments as unknown[]) ?? [];
+      return {
+        ...row,
+        metadata: {
+          ...row.metadata,
+          attachments: [...attachments.slice(1), ...attachments.slice(0, 1)],
+        },
+      };
+    };
+    const sensitive = witnesses.flatMap((entry) => {
+      const base = survey(entry);
+      return [reverseAttachments, rotate].flatMap((reorder) => {
+        const changes = changedFaces(
+          base,
+          survey(entry, reorder(entry.detailRow)),
+        );
+        return changes.length ? [`${entry.label} : ${changes.join(", ")}`] : [];
+      });
+    });
+    expect(sensitive).toEqual([]);
   });
 
   it("E4 — jeu loose dont l'image n'est pas une face du support : jaquette à plat des deux côtés", () => {

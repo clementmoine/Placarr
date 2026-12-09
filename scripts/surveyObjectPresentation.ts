@@ -12,7 +12,10 @@
  * - avec `--fixtures`, les objets témoins de la table de tests
  *   `src/core/render/objectPresentation/__fixtures__/collectionObjects.json`.
  *
- *   pnpm tsx scripts/surveyObjectPresentation.ts --report /tmp/releve.md [--fixtures]
+ *   pnpm tsx scripts/surveyObjectPresentation.ts --report /tmp/releve.md [--fixtures] [--dump objets.jsonl]
+ *
+ * `--dump` écrit une ligne par objet (ce que montrent miniature et fiche),
+ * pour comparer deux versions du code.
  *
  * Les tirages de cartes sont relevés sans leur variante de catalogue (face du
  * tirage et masque foil viennent d'une autre requête) : la table vérifie le
@@ -82,7 +85,7 @@ const REFERENCE_OBJECTS = [
   "Arc the Lad",
   "Super Picsou Géant 1",
 ];
-const ATTACHMENT_KEYS_DROPPED = ["id", "createdAt", "updatedAt", "metadataId"];
+const ATTACHMENT_KEYS_DROPPED = ["createdAt", "updatedAt", "metadataId"];
 
 function trimFacts(facts: unknown): unknown {
   const parsed: unknown = typeof facts === "string" ? JSON.parse(facts) : facts;
@@ -148,6 +151,9 @@ async function main() {
   const reportIndex = args.indexOf("--report");
   const reportPath = reportIndex >= 0 ? args[reportIndex + 1] : undefined;
   const writeFixtures = args.includes("--fixtures");
+  const dumpIndex = args.indexOf("--dump");
+  const dumpPath = dumpIndex >= 0 ? args[dumpIndex + 1] : undefined;
+  const dump: string[] = [];
   const shelves = await prisma.shelf.findMany({
     select: { id: true, type: true, name: true, cardFormat: true },
     orderBy: { name: "asc" },
@@ -191,6 +197,10 @@ async function main() {
       totals.set(bucket, (totals.get(bucket) ?? 0) + 1);
       const supports = `${shelf.type} · ${condition} : ${pair.tile.support} | ${pair.fiche.support}`;
       supportPairs.set(supports, (supportPairs.get(supports) ?? 0) + 1);
+      if (dumpPath)
+        dump.push(
+          JSON.stringify({ id: gridRow.id, name, shelf: shelf.name, ...pair }),
+        );
       const gap = gapKind(pair);
       if (gap) addName(gaps, gap, bucket, name);
 
@@ -251,6 +261,7 @@ async function main() {
     "",
   );
   section(lines, orderSensitive, totals);
+  if (dumpPath) await writeFile(dumpPath, `${dump.join("\n")}\n`);
   if (reportPath) await writeFile(reportPath, lines.join("\n"));
   else log.info(lines.join("\n"));
   if (writeFixtures) {

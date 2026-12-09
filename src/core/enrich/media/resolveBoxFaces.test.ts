@@ -163,6 +163,44 @@ describe("resolveBoxFaces", () => {
     expect(result).not.toHaveProperty("front");
   });
 
+  it("entre deux faces de même région, prend la plus nette quel que soit l'ordre", () => {
+    const sharp = {
+      type: "cover",
+      role: "fr",
+      url: "/uploads/front-net.webp",
+      width: 640,
+      height: 900,
+      flatCoverScansSource: true,
+    };
+    const blurry = {
+      ...sharp,
+      url: "/uploads/front-flou.webp",
+      width: 366,
+      height: 520,
+    };
+    const rest = [
+      {
+        type: "image",
+        role: "back-fr",
+        url: "https://ex/back-fr.jpg",
+        flatCoverScansSource: true,
+      },
+      {
+        type: "image",
+        role: "spine-fr",
+        url: "https://ex/spine-fr.jpg",
+        flatCoverScansSource: true,
+      },
+    ];
+    for (const fronts of [
+      [sharp, blurry],
+      [blurry, sharp],
+    ])
+      expect(
+        resolveBoxFaces([...fronts, ...rest], { preferredRegion: "fr" }),
+      ).toMatchObject({ complete: true, front: sharp.url });
+  });
+
   it("prefers the requested region when several faces compete", () => {
     expect(
       resolveBoxFaces(

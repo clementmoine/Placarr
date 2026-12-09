@@ -48,7 +48,10 @@ import {
   isPlaceholderCoverFromPersistedMetrics,
   type PlaceholderCoverSignals,
 } from "@/core/enrich/media/coverPlaceholder";
-import { isCoverResolutionAcceptable } from "@/core/enrich/media/coverResolution";
+import {
+  isCoverResolutionAcceptable,
+  shortestImageEdge,
+} from "@/core/enrich/media/coverResolution";
 import { expectedCoverAspectRatioForShelf } from "@/lib/text/cardFormat";
 import { isDiskCardArtUrl, isPrintRoleAssetUrl } from "@/lib/packAssetUrls";
 import {
@@ -231,7 +234,11 @@ export function preferLocalDisplayCoverUrl(
   const pinAttachment = findAttachmentForUrl(list, pin);
   const pinRole = pinAttachment?.role?.trim().toLowerCase() || null;
   // Same-role local only — never steal a marketplace `/uploads` pin as twin of
-  // a FR Booknode jaquette (different role, different face).
+  // a FR Booknode jaquette (different role, different face). Entre plusieurs
+  // jumeaux, le plus net, puis l'URL : jamais le premier lu, l'ordre des
+  // pièces jointes venant de la base n'est pas fixé (E3, ADR-048).
+  const metrics = persistedImageMetricsByUrl(item);
+  let best: { url: string; edge: number } | null = null;
   for (const attachment of list) {
     const url = attachment.url?.trim();
     if (!url || !isLocalUploadImageSrc(url)) continue;
@@ -242,10 +249,12 @@ export function preferLocalDisplayCoverUrl(
     } else if (role) {
       continue;
     }
-    return url;
+    const edge = shortestImageEdge(metrics?.get(url));
+    if (!best || edge > best.edge || (edge === best.edge && url < best.url))
+      best = { url, edge };
   }
 
-  return pin;
+  return best?.url ?? pin;
 }
 
 /** User uploads always lead the cover picker / gallery, ahead of catalog art. */

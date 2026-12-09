@@ -242,9 +242,22 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   exactement comme un jeu disque loose ; sans image de disque, pas d'affiche
   peinte sur un disque.
 - **E3 → ordre stable et départage explicite** (laissé au choix de la
-  session) : les requêtes trient les pièces jointes et le classement des faces
-  départage les égalités sur un critère stable ; livré avant l'étape 1, avec un
-  test qui inverse l'ordre des pièces jointes des témoins.
+  session), **fait le 9 décembre** :
+  - les pièces jointes lues en base sont triées par identifiant (ordre
+    d'insertion) dans `mapAttachments` (`core/enrich/dbMapping.ts`) ;
+  - le remplacement d'une couverture distante par son jumeau local
+    (`preferLocalDisplayCoverUrl`) prend le plus net, puis l'URL, au lieu du
+    premier lu ;
+  - les faces de boîtier de même plateforme et région (`resolveBoxFaces`) se
+    départagent par netteté.
+
+  Effet mesuré sur les 4 524 objets : plus aucune face ne dépend de l'ordre de
+  lecture (840 avant) ; 143 objets changent d'image, dont 52 fronts plus
+  nets, 5 moins nets (tous passés d'une affiche à plat à un boîtier 3D dont la
+  face vient du même jeu de scans que le dos), 16 boîtiers 3D gagnés, 2 perdus
+  (La Fée Clochette, Phantom Hourglass) et un objet sans image qui en reçoit
+  une (Toukon Retsuden).
+
 - **E6 → la 3D reste, la rotation se contraint.** Quand une face manque, on ne
   l'invente pas : le modèle garde sa 3D mais ne tourne pas vers ce qu'on ne sait
   pas montrer (carte sans dos : pas de retournement ; boîtier sans dos : pas de

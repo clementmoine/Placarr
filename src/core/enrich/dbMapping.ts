@@ -42,8 +42,17 @@ const mapPublishers = (publishers?: MetadataResult["publishers"]) =>
       }
     : undefined;
 
+/**
+ * Ordre stable avant tout classement : Postgres rend les pièces jointes dans
+ * un ordre libre (aucun `orderBy`), et le classement des faces garde l'ordre
+ * reçu entre deux images à égalité. Trié par identifiant (ordre d'insertion),
+ * l'étagère et la fiche choisissent la même image, d'une requête à l'autre.
+ */
+const byAttachmentId = (a: Attachment, b: Attachment) =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+
 const mapAttachments = (attachments?: Attachment[]) =>
-  attachments?.map((attachment) =>
+  attachments?.toSorted(byAttachmentId).map((attachment) =>
     withProviderAttachmentTraits({
       type: attachment.type,
       title: attachment.title ?? undefined,

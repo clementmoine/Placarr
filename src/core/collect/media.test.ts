@@ -1979,6 +1979,46 @@ describe("mergeCoverAttachmentsForPicker Perso/jaquette twin", () => {
     expect(getCoverImage(item)).toBe(local);
   });
 
+  it("prend le jumeau local le plus net, quel que soit l'ordre des pièces jointes", () => {
+    // Luigi's Mansion 2 : deux couvertures locales de même rôle, une jaquette
+    // de catalogue et une petite photo marchande (E3, ADR-048).
+    const remote =
+      "https://neoclone.screenscraper.fr/api2/mediaJeu.php?systemeid=17&jeuid=11011&media=box-2D(fr)";
+    const sharp = {
+      type: "cover" as const,
+      source: "gametdb",
+      url: "/uploads/481f460edf4041059bf214e1c0fd2560.webp",
+      role: "fr",
+      width: 752,
+      height: 680,
+    };
+    const small = {
+      type: "cover" as const,
+      source: "chocobonplan",
+      url: "/uploads/459a9e3a60ca46e8b642fa487cd450ef.webp",
+      role: "fr",
+      width: 375,
+      height: 330,
+    };
+    const pinned = {
+      type: "cover" as const,
+      source: "screenscraper",
+      url: remote,
+      role: "fr",
+    };
+    const item = (order: Array<typeof sharp | typeof pinned>) => ({
+      imageUrl: remote,
+      metadata: { imageUrl: remote, attachments: order },
+      shelf: { type: "games" as const, name: "Nintendo 3DS" },
+    });
+    expect(
+      preferLocalDisplayCoverUrl(remote, item([pinned, small, sharp])),
+    ).toBe(sharp.url);
+    expect(
+      preferLocalDisplayCoverUrl(remote, item([pinned, sharp, small])),
+    ).toBe(sharp.url);
+  });
+
   it("does not show Perso and Jaquette for the same cropped NetGamesRetro cover", () => {
     const crop = "/uploads/gamecube_edited.jpg";
     const remote =

@@ -38,7 +38,7 @@ Toutes les mesures portent sur `main` à `ec7cb927`, hors tests, fixtures,
 | `naruto/` · `pokemon/` · `dragonball/` · `lorcana/`     | 66 738 · 25 179 · 25 083 · 11 745                        |
 | Fichiers de plus de 1 500 lignes                        | 23 (le plus gros : 4 154)                                |
 | Code mort (knip, lot A)                                 | 42 fichiers, 1 188 exports, 128 types, 4 dépendances     |
-| `console.*`                                             | 1 724 appels dans 310 fichiers                           |
+| `console.*`                                             | 1 724 appels → 0 dans `src/` (lot B)                     |
 | `process.env` lus directement                           | 638 lectures, 77 fichiers → **0** hors `lib/env` (lot C) |
 | Séquence « cache de preuve → GET → promotion » réécrite | 29 fichiers                                              |
 | `durableEvidence.ts` déclaratifs                        | 33 fichiers (1 826 lignes)                               |
@@ -86,7 +86,7 @@ qui la résorbe.
   mortes repérées par knip (`@tanstack/react-virtual`, `@arkntools/unity-js`,
   `@radix-ui/react-avatar`, `embla-carousel-react`) partent avec le lot G.
 
-### Lot B — Journal commun — socle fait le 9 décembre
+### Lot B — Journal commun — fait le 9 décembre
 
 1 724 `console.*` sans niveau ni contexte : impossible de filtrer une
 récupération, de taire une source bavarde ou de compter les échecs par source.
@@ -105,9 +105,10 @@ récupération, de taire une source bavarde ou de compter les échecs par source
   `console` lui-même).
   Changement visible : les `console.debug` du résolveur de prix sont tus par
   défaut (`LOG_LEVEL=debug` pour les revoir).
-- Reste : `src/providers` (1 332 appels hors tests) avec le lot D, en ajoutant
-  le dossier au bloc `no-console` d'`eslint.config.mjs`.
-  Les scripts de `scripts/` gardent `console`.
+- Fait aussi le 9 décembre : `src/providers`, `src/components` et
+  `src/effects` (1 348 appels). Les lignes de progression des outils d'Extract
+  passent par un journal sans contexte (`createLog()`), texte inchangé.
+  `no-console` est en erreur sur tout `src/` ; `scripts/` garde `console`.
 
 ### Lot C — Variables d'environnement — fait le 9 décembre
 
@@ -177,10 +178,12 @@ source, sous les tests existants.
 6. **HTML par Cheerio.** Les 53 fichiers qui lisent le HTML par regex migrent
    quand on y touche, avec une fixture avant / après (méthode de l'audit du
    7 décembre sur AtariAge, Geedie et Bédéthèque).
-7. **Shopify côté TCG.** `shared/chitoroshop.ts`, `narutomythos`,
-   `narutoultra`, `narutodatacarddass` et `narutokayou` relisent
-   `products.json` chacun à leur façon. Ils passent par le client de
-   `providers/shopify/`.
+7. **Shopify côté TCG — vérifié le 9 décembre.** Le constat de départ était
+   faux : seule la moisson Chitoroshop (Naruto Data Carddass, Dragon Ball
+   dbsjcc) lit `products.json`, par une fonction déjà commune ; Mythos et
+   Ultra lisent des relevés locaux. Cette fonction, générique à Shopify, vit
+   maintenant dans `providers/shopify/collection.ts`
+   (`fetchShopifyCollectionProducts`).
 
 ### Lot E — Découper les écrans géants (1 semaine, risque moyen)
 
@@ -277,19 +280,19 @@ nous-mêmes, si elle est activement maintenue et largement utilisée, et si elle
 ne contredit pas une règle du projet (HTTP par `lib/http`, provenance des
 faits, sources aveugles).
 
-| Bibliothèque                      | Remplace                                | Verdict                                                                                                             |
-| --------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **pino** (+ `pino-pretty` en dev) | 1 724 `console.*`                       | **Adopter** (lot B). Standard Node, rapide, journaux enfants par source. À déclarer dans `serverExternalPackages`.  |
-| **knip** (dev)                    | balayage maison des imports             | **Adopter** (lot A). Code mort, exports et dépendances inutilisés, en une commande.                                 |
-| **jscpd** (dev)                   | lancement ponctuel                      | **Adopter** (lot A), déjà utilisé le 7 décembre sans être installé.                                                 |
-| zod (déjà là)                     | 638 lectures de `process.env`           | **Étendre** (lot C). Pas besoin de `@t3-oss/env` : le schéma tient en un fichier.                                   |
-| cheerio (déjà là)                 | 53 lecteurs HTML par regex              | **Étendre** (lot D.6), fichier par fichier, avec fixtures.                                                          |
-| lru-cache (déjà là)               | `Map` de cache sans borne               | **Étendre** (lot H).                                                                                                |
-| date-fns (déjà là, 1 import)      | 26 `Date.parse` maison                  | **À trancher** : l'utiliser pour les dates des sources, ou l'enlever.                                               |
-| dependency-cruiser (dev)          | une partie des tests de garde par regex | **À évaluer** après le lot A : utile si les gardes d'architecture (cœur aveugle, `lib` sans `core`) se multiplient. |
-| p-retry, undici RetryHandler      | `lib/http/retryBackoff.ts`              | **Écarté** (raisons de l'audit du 7 décembre : 429 rejoués, jitter différent).                                      |
-| axios → `fetch` natif / ky        | client HTTP                             | **Écarté** pour l'instant : intercepteurs, circuit et des centaines de tests reposent sur axios.                    |
-| fastest-levenshtein en direct     | `fast-levenshtein`                      | **Inutile** : la version 3 l'utilise déjà. Le travail est de centraliser les appels (lot D.5).                      |
+| Bibliothèque                  | Remplace                                | Verdict                                                                                                                                       |
+| ----------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **pino**                      | 1 724 `console.*`                       | **Écarté** (lot B) : il écrit hors de `console`, or le tee des Extract recopie `console` dans le journal du job. Journal maison `lib/log.ts`. |
+| **knip** (dev)                | balayage maison des imports             | **Adopter** (lot A). Code mort, exports et dépendances inutilisés, en une commande.                                                           |
+| **jscpd** (dev)               | lancement ponctuel                      | **Adopter** (lot A), déjà utilisé le 7 décembre sans être installé.                                                                           |
+| zod (déjà là)                 | 638 lectures de `process.env`           | **Étendre** (lot C). Pas besoin de `@t3-oss/env` : le schéma tient en un fichier.                                                             |
+| cheerio (déjà là)             | 53 lecteurs HTML par regex              | **Étendre** (lot D.6), fichier par fichier, avec fixtures.                                                                                    |
+| lru-cache (déjà là)           | `Map` de cache sans borne               | **Étendre** (lot H).                                                                                                                          |
+| date-fns (déjà là, 1 import)  | 26 `Date.parse` maison                  | **À trancher** : l'utiliser pour les dates des sources, ou l'enlever.                                                                         |
+| dependency-cruiser (dev)      | une partie des tests de garde par regex | **À évaluer** après le lot A : utile si les gardes d'architecture (cœur aveugle, `lib` sans `core`) se multiplient.                           |
+| p-retry, undici RetryHandler  | `lib/http/retryBackoff.ts`              | **Écarté** (raisons de l'audit du 7 décembre : 429 rejoués, jitter différent).                                                                |
+| axios → `fetch` natif / ky    | client HTTP                             | **Écarté** pour l'instant : intercepteurs, circuit et des centaines de tests reposent sur axios.                                              |
+| fastest-levenshtein en direct | `fast-levenshtein`                      | **Inutile** : la version 3 l'utilise déjà. Le travail est de centraliser les appels (lot D.5).                                                |
 
 ## 5. Outillage Claude
 

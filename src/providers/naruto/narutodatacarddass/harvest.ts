@@ -59,14 +59,20 @@ import {
   parseDataCarddassPrinted,
 } from "./printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
 import {
-  fetchChitoroshopCollectionProducts,
-  normalizeChitoroshopImageUrl,
-  type ChitoroshopProduct,
-} from "@/providers/shared/chitoroshop";
+  fetchShopifyCollectionProducts,
+  type ShopifyCollectionProduct,
+} from "@/providers/shopify/collection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 import { sleep } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
+
+const surugaDcdLog = createLog("suruga-dcd");
 
 // ─── Chitoroshop Shopify crawl ─────────────────────────────────────────────
 
@@ -97,7 +103,7 @@ export type ChitoroshopLedger = {
 };
 
 export function extractPrintedFromChitoroshopProduct(
-  product: Pick<ChitoroshopProduct, "handle" | "title">,
+  product: Pick<ShopifyCollectionProduct, "handle" | "title">,
 ): string | null {
   const handle = product.handle ?? "";
   const title = product.title ?? "";
@@ -111,7 +117,7 @@ export function extractPrintedFromChitoroshopProduct(
 }
 
 export function facesFromChitoroshopProducts(
-  products: readonly ChitoroshopProduct[],
+  products: readonly ShopifyCollectionProduct[],
 ): ChitoroshopFaceRow[] {
   const faces: ChitoroshopFaceRow[] = [];
   const seen = new Set<string>();
@@ -141,7 +147,7 @@ export function facesFromChitoroshopProducts(
 }
 
 export function buildChitoroshopLedger(
-  products: readonly ChitoroshopProduct[],
+  products: readonly ShopifyCollectionProduct[],
   observed = new Date().toISOString().slice(0, 10),
 ): ChitoroshopLedger {
   const faces = facesFromChitoroshopProducts(products);
@@ -171,7 +177,7 @@ export async function harvestChitoroshopDataCarddassFaces(): Promise<{
   faces: number;
   path: string;
 }> {
-  const products = await fetchChitoroshopCollectionProducts(COLLECTION);
+  const products = await fetchShopifyCollectionProducts(COLLECTION);
   const ledger = buildChitoroshopLedger(products);
   const out = writeChitoroshopLedger(ledger);
   return { products: products.length, faces: ledger.faces.length, path: out };
@@ -245,7 +251,7 @@ export async function harvestNaoYoshiSeesaa(
     if (!buf || buf.byteLength < 400) {
       buf = await fetchArticleBytes(url);
       if (!buf) {
-        console.warn(`── nao-yoshi — échec fetch ${article.id}`);
+        rawLog.warn(`── nao-yoshi — échec fetch ${article.id}`);
         continue;
       }
       writeFileSync(cachePath, buf);
@@ -262,7 +268,7 @@ export async function harvestNaoYoshiSeesaa(
       url,
       rows: rows.length,
     });
-    console.log(
+    rawLog.info(
       `── nao-yoshi ${article.cabinet} — ${article.id} : ${rows.length} ligne(s)`,
     );
   }
@@ -828,18 +834,18 @@ async function harvestSurugaDcdPages(
   for (let page = 1; page <= maxPages; page++) {
     const url = urlForPage(page);
     try {
-      console.log(`[suruga-dcd] ${label} page ${page}...`);
+      surugaDcdLog.info(`${label} page ${page}...`);
       const html = await fetchSurugaHtml(url);
       if (!html || html.includes("Just a moment...")) {
-        console.warn(
-          `[suruga-dcd] Cloudflare challenge on ${label} page ${page}, stopping.`,
+        surugaDcdLog.warn(
+          `Cloudflare challenge on ${label} page ${page}, stopping.`,
         );
         break;
       }
       const resMerge = mergeSurugaHtmlIntoListingsTsv(html);
       added += resMerge.added;
-      console.log(
-        `[suruga-dcd] ${label} page ${page}: listings ${resMerge.after} (+${resMerge.added})`,
+      surugaDcdLog.info(
+        `${label} page ${page}: listings ${resMerge.after} (+${resMerge.added})`,
       );
       const rowCount = (
         html.match(/name="shinaban"\s+value="[A-Za-z0-9]+"/g) ?? []
@@ -853,26 +859,24 @@ async function harvestSurugaDcdPages(
       if (resMerge.added === 0) {
         emptyStreak += 1;
         if (page > 1 && emptyStreak >= stopAfterEmpty) {
-          console.log(
-            `[suruga-dcd] ${emptyStreak} empty page(s) on ${label}, stop.`,
-          );
+          surugaDcdLog.info(`${emptyStreak} empty page(s) on ${label}, stop.`);
           break;
         }
       } else {
         emptyStreak = 0;
       }
       if (label === "kaitori" && rowCount === 0) {
-        console.log(`[suruga-dcd] Empty kaitori page ${page}, stop.`);
+        surugaDcdLog.info(`Empty kaitori page ${page}, stop.`);
         break;
       }
       if (!hasNext && page > 1) {
-        console.log(`[suruga-dcd] No next page for ${label}.`);
+        surugaDcdLog.info(`No next page for ${label}.`);
         break;
       }
       await sleep(400);
     } catch (err: unknown) {
-      console.error(
-        `[suruga-dcd] Error on ${label} page ${page}:`,
+      surugaDcdLog.error(
+        `Error on ${label} page ${page}:`,
         err instanceof Error ? err.message : err,
       );
       break;
@@ -900,7 +904,7 @@ export async function harvestSurugaDcd(
   let grandTotalAdded = 0;
 
   // Buyback catalogue first — denser SKU shelf (~55 pages / ~1100 ids).
-  console.log(`\n=== Harvesting Suruga DCD kaitori 501080113 ===`);
+  rawLog.info(`\n=== Harvesting Suruga DCD kaitori 501080113 ===`);
   grandTotalAdded += await harvestSurugaDcdPages(
     "kaitori",
     (page) =>
@@ -913,7 +917,7 @@ export async function harvestSurugaDcd(
   );
 
   // Bare used-stock category — covers whatever search_word would miss.
-  console.log(`\n=== Harvesting Suruga DCD category 501080113 ===`);
+  rawLog.info(`\n=== Harvesting Suruga DCD category 501080113 ===`);
   grandTotalAdded += await harvestSurugaDcdPages(
     "category",
     (page) =>
@@ -925,17 +929,17 @@ export async function harvestSurugaDcd(
 
   for (const q of queries) {
     const encoded = encodeURIComponent(q);
-    console.log(`\n=== Harvesting query: "${q}" ===`);
+    rawLog.info(`\n=== Harvesting query: "${q}" ===`);
     const queryAdded = await harvestSurugaDcdPages(
       `"${q}"`,
       (page) => `${SURUGA_DCD_JP_CATEGORY}&search_word=${encoded}&page=${page}`,
       maxPagesPerQuery,
     );
     grandTotalAdded += queryAdded;
-    console.log(`[suruga-dcd] Query "${q}" finished: added ${queryAdded}.`);
+    surugaDcdLog.info(`Query "${q}" finished: added ${queryAdded}.`);
   }
 
-  console.log(
+  rawLog.info(
     `\n[suruga-dcd] Grand total new listings added: ${grandTotalAdded}`,
   );
 }

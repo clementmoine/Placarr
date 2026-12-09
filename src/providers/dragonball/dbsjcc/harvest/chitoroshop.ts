@@ -9,11 +9,11 @@ import { existsSync } from "node:fs";
 
 import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
+import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
 import {
-  fetchChitoroshopCollectionProducts,
-  normalizeChitoroshopImageUrl,
-  type ChitoroshopProduct,
-} from "@/providers/shared/chitoroshop";
+  fetchShopifyCollectionProducts,
+  type ShopifyCollectionProduct,
+} from "@/providers/shopify/collection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 const COLLECTION =
@@ -62,7 +62,7 @@ export type ChitoroshopMatchResult =
   | { kind: "skip"; reason: string };
 
 export function extractPrintedFromChitoroshopProduct(
-  product: Pick<ChitoroshopProduct, "handle" | "title">,
+  product: Pick<ShopifyCollectionProduct, "handle" | "title">,
 ): { printed: string; number: string } | null {
   const handle = product.handle ?? "";
   const title = product.title ?? "";
@@ -81,7 +81,7 @@ export function extractPrintedFromChitoroshopProduct(
  * `series N` and `Part N` both mean retail part N for this Card Game line.
  */
 export function extractSetHintFromChitoroshopProduct(
-  product: Pick<ChitoroshopProduct, "title" | "body_html" | "handle">,
+  product: Pick<ShopifyCollectionProduct, "title" | "body_html" | "handle">,
   printedNumber: string,
 ): string | null {
   if (printedNumber.startsWith("sp")) return "sp";
@@ -108,7 +108,7 @@ export function extractSetHintFromChitoroshopProduct(
 
 /** Strip collector number / pipe / part parenthetical from Shopify EN title. */
 export function extractEnTitleFromChitoroshopProduct(
-  product: Pick<ChitoroshopProduct, "title">,
+  product: Pick<ShopifyCollectionProduct, "title">,
 ): string | null {
   let t = (product.title ?? "").trim();
   if (!t) return null;
@@ -216,7 +216,7 @@ export function matchChitoroshopToDbsjccPrint(
 }
 
 export function facesFromChitoroshopProducts(
-  products: readonly ChitoroshopProduct[],
+  products: readonly ShopifyCollectionProduct[],
 ): ChitoroshopFaceRow[] {
   const faces: ChitoroshopFaceRow[] = [];
   const seen = new Set<string>();
@@ -249,7 +249,7 @@ export function facesFromChitoroshopProducts(
 }
 
 export function buildChitoroshopLedger(
-  products: readonly ChitoroshopProduct[],
+  products: readonly ShopifyCollectionProduct[],
   observed = new Date().toISOString().slice(0, 10),
 ): ChitoroshopLedger {
   const faces = facesFromChitoroshopProducts(products);
@@ -290,7 +290,7 @@ export async function harvestDbsJccChitoroshopFaces(): Promise<{
   faces: number;
   path: string;
 }> {
-  const products = await fetchChitoroshopCollectionProducts(COLLECTION);
+  const products = await fetchShopifyCollectionProducts(COLLECTION);
   const ledger = buildChitoroshopLedger(products);
   const out = writeChitoroshopLedger(ledger);
   return { products: products.length, faces: ledger.faces.length, path: out };

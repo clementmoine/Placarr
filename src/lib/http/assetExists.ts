@@ -3,10 +3,14 @@
  * gardée en mémoire : avant de proposer une jaquette, on vérifie qu'elle
  * s'ouvre — jamais d'image cassée.
  */
+import { LRUCache } from "lru-cache";
 import { httpHead } from "@/lib/http/httpClient";
 
 const DEFAULT_CACHE_MS = 24 * 60 * 60 * 1000;
-const known = new Map<string, { at: number; ok: boolean }>();
+// Bornée : une vérification par URL d'image, dans un processus qui dure.
+const known = new LRUCache<string, { at: number; ok: boolean }>({
+  max: 5_000,
+});
 
 export async function remoteAssetExists(
   url: string,

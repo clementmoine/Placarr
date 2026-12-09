@@ -1,11 +1,10 @@
 import type { EbayPrices, EbayProduct } from "./ebayConfig";
+import { createTtlCache } from "@/lib/cache";
 
 const GTIN_CACHE_TTL_MS = 30 * 60 * 1000;
 const SEARCH_CACHE_TTL_MS = 15 * 60 * 1000;
 const PRICE_CACHE_TTL_MS = 30 * 60 * 1000;
 const BROWSE_SUMMARY_TTL_MS = 30 * 60 * 1000;
-
-type TimedEntry<T> = { expires: number; value: T };
 
 /** Raw Browse `itemSummaries` — shared SearchYield for listings + prices. */
 export type EbayBrowseSummary = {
@@ -17,10 +16,22 @@ export type EbayBrowseSummary = {
   itemWebUrl?: string | null;
 };
 
-const gtinCache = new Map<string, TimedEntry<EbayProduct[]>>();
-const searchCache = new Map<string, TimedEntry<EbayProduct[]>>();
-const priceCache = new Map<string, TimedEntry<EbayPrices | null>>();
-const browseSummaryCache = new Map<string, TimedEntry<EbayBrowseSummary[]>>();
+const gtinCache = createTtlCache<EbayProduct[]>({
+  ttlMs: GTIN_CACHE_TTL_MS,
+  max: 500,
+});
+const searchCache = createTtlCache<EbayProduct[]>({
+  ttlMs: SEARCH_CACHE_TTL_MS,
+  max: 500,
+});
+const priceCache = createTtlCache<EbayPrices | null>({
+  ttlMs: PRICE_CACHE_TTL_MS,
+  max: 500,
+});
+const browseSummaryCache = createTtlCache<EbayBrowseSummary[]>({
+  ttlMs: BROWSE_SUMMARY_TTL_MS,
+  max: 500,
+});
 
 function normalizeGtinKey(gtin: string): string {
   return gtin.replace(/[^\d]/g, "").trim();
@@ -51,12 +62,7 @@ export function getCachedEbayBrowseSummaries(
   cacheKey: string,
 ): EbayBrowseSummary[] | undefined {
   if (!cacheKey) return undefined;
-  const cached = browseSummaryCache.get(cacheKey);
-  if (!cached || cached.expires <= Date.now()) {
-    browseSummaryCache.delete(cacheKey);
-    return undefined;
-  }
-  return cached.value;
+  return browseSummaryCache.get(cacheKey);
 }
 
 export function cacheEbayBrowseSummaries(
@@ -64,10 +70,7 @@ export function cacheEbayBrowseSummaries(
   items: EbayBrowseSummary[],
 ): void {
   if (!cacheKey) return;
-  browseSummaryCache.set(cacheKey, {
-    expires: Date.now() + BROWSE_SUMMARY_TTL_MS,
-    value: items,
-  });
+  browseSummaryCache.set(cacheKey, items);
 }
 
 export function getCachedEbayGtinProducts(
@@ -75,12 +78,7 @@ export function getCachedEbayGtinProducts(
 ): EbayProduct[] | undefined {
   const key = normalizeGtinKey(gtin);
   if (!key) return undefined;
-  const cached = gtinCache.get(key);
-  if (!cached || cached.expires <= Date.now()) {
-    gtinCache.delete(key);
-    return undefined;
-  }
-  return cached.value;
+  return gtinCache.get(key);
 }
 
 export function cacheEbayGtinProducts(
@@ -89,10 +87,7 @@ export function cacheEbayGtinProducts(
 ): void {
   const key = normalizeGtinKey(gtin);
   if (!key) return;
-  gtinCache.set(key, {
-    expires: Date.now() + GTIN_CACHE_TTL_MS,
-    value: products,
-  });
+  gtinCache.set(key, products);
 }
 
 export function getCachedEbaySearchProducts(
@@ -100,12 +95,7 @@ export function getCachedEbaySearchProducts(
 ): EbayProduct[] | undefined {
   const key = normalizeSearchKey(query);
   if (!key) return undefined;
-  const cached = searchCache.get(key);
-  if (!cached || cached.expires <= Date.now()) {
-    searchCache.delete(key);
-    return undefined;
-  }
-  return cached.value;
+  return searchCache.get(key);
 }
 
 export function cacheEbaySearchProducts(
@@ -114,10 +104,7 @@ export function cacheEbaySearchProducts(
 ): void {
   const key = normalizeSearchKey(query);
   if (!key) return;
-  searchCache.set(key, {
-    expires: Date.now() + SEARCH_CACHE_TTL_MS,
-    value: products,
-  });
+  searchCache.set(key, products);
 }
 
 export function getCachedEbayPrices(
@@ -125,12 +112,7 @@ export function getCachedEbayPrices(
 ): EbayPrices | null | undefined {
   const key = normalizeSearchKey(query);
   if (!key) return undefined;
-  const cached = priceCache.get(key);
-  if (!cached || cached.expires <= Date.now()) {
-    priceCache.delete(key);
-    return undefined;
-  }
-  return cached.value;
+  return priceCache.get(key);
 }
 
 export function cacheEbayPrices(
@@ -139,8 +121,5 @@ export function cacheEbayPrices(
 ): void {
   const key = normalizeSearchKey(query);
   if (!key) return;
-  priceCache.set(key, {
-    expires: Date.now() + PRICE_CACHE_TTL_MS,
-    value: prices,
-  });
+  priceCache.set(key, prices);
 }

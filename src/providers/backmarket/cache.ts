@@ -1,8 +1,10 @@
+import { createTtlCache } from "@/lib/cache";
 const HTML_TTL_MS = 30 * 60 * 1000;
 
-type TimedEntry = { expires: number; value: string };
-
-const htmlCache = new Map<string, TimedEntry>();
+const htmlCache = createTtlCache<string>({
+  ttlMs: HTML_TTL_MS,
+  max: 200,
+});
 
 function normalizeCacheKey(url: string): string {
   try {
@@ -31,19 +33,11 @@ export function resetBackMarketResponseCacheForTests(): void {
 export function getCachedBackMarketHtml(url: string): string | undefined {
   const key = normalizeCacheKey(url);
   if (!key) return undefined;
-  const cached = htmlCache.get(key);
-  if (!cached || cached.expires <= Date.now()) {
-    htmlCache.delete(key);
-    return undefined;
-  }
-  return cached.value;
+  return htmlCache.get(key);
 }
 
 export function cacheBackMarketHtml(url: string, html: string): void {
   const key = normalizeCacheKey(url);
   if (!key || !html) return;
-  htmlCache.set(key, {
-    expires: Date.now() + HTML_TTL_MS,
-    value: html,
-  });
+  htmlCache.set(key, html);
 }

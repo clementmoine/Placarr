@@ -1,3 +1,4 @@
+import { LRUCache } from "lru-cache";
 import {
   BACKGROUND_WORK_KIND,
   enqueueBackgroundWorkJob,
@@ -59,7 +60,10 @@ export type ItemPricesContext = {
 const inFlightPriceRefresh = new Map<string, Promise<BarcodePricesResult>>();
 const scheduledPriceRefreshKeys = new Set<string>();
 /** Avoid hammering marketplace APIs when the item page polls every 2.5s. */
-const lastPriceRefreshStartedAt = new Map<string, number>();
+// Bornée : une entrée par objet dont on a rafraîchi les prix, dans le worker.
+const lastPriceRefreshStartedAt = new LRUCache<string, number>({
+  max: 10_000,
+});
 const MIN_PRICE_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 export type RefreshItemPricesOptions = {

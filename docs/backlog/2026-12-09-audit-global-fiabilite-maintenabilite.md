@@ -47,7 +47,7 @@ Toutes les mesures portent sur `main` à `ec7cb927`, hors tests, fixtures,
 | HTML lu par regex / par Cheerio                         | 53 fichiers / 4 fichiers                                 |
 | `html-entities` importé hors `lib/text/html`            | 20 fichiers → **0** (lot A)                              |
 | `fast-levenshtein` importé hors du calcul commun        | 16 fichiers → **0** (lot A)                              |
-| `Map` de module dans le code long-vivant                | 70 (dont caches sans borne)                              |
+| `Map` de module dans le code long-vivant                | 70, dont 9 caches sans borne → 0 (lot H)                 |
 | E/S disque synchrones dans `app/` et `core/`            | 19 fichiers                                              |
 | `eslint-disable` · `as unknown as`                      | 101 · 85                                                 |
 | Scripts dans `scripts/` / référencés par `package.json` | 49 / 6                                                   |
@@ -254,21 +254,31 @@ Reste, à décider :
 
 ### Lot H — Fiabilité à l'exécution (au fil de l'eau)
 
-- **Caches sans borne.** Le worker tourne des jours. Les `Map` indexées par
-  objet ou par URL (par exemple `inFlightPriceRefresh` et
-  `lastPriceRefreshStartedAt` dans `core/commerce/pricing/itemDisplay.ts`)
-  passent sur `lru-cache`, déjà adopté. Les registres de taille fixe restent
-  des `Map`.
+- **Caches sans borne — fait le 9 décembre.** `lib/cache.ts`
+  (`createTtlCache({ ttlMs, max })`, sur `lru-cache`, horloge `Date.now()`)
+  remplace les caches à durée de vie recopiés d'eBay, Back Market et
+  AchatMoinsCher : une entrée expirée jamais relue y restait pour toujours,
+  pages HTML comprises. ScreenScraper (lecture « allowStale »),
+  `remoteAssetExists` et le délai entre deux rafraîchissements de prix
+  (`itemDisplay.ts`) passent sur des `LRUCache` bornés. Les registres de
+  taille fixe restent des `Map`.
 - **E/S synchrones sur les chemins de requête** : 19 fichiers de `app/` et
   `core/`, surtout les index visuels et le cache d'images. Elles bloquent la
   boucle de Next pendant la lecture d'un index. On passe à `fs/promises` là
   où une route les appelle.
 - **Avertissement `pg`** (« client.query() alors qu'une requête est en
-  cours »), vu dans le worker le 9 décembre. Origine à trouver avec
-  `NODE_OPTIONS=--trace-deprecation`. Ce sera une erreur avec pg 9.
-- **Quotas partagés.** TheGamesDB a épuisé son quota mensuel le 9 décembre :
-  Next et le worker comptent chacun de leur côté. Le compteur doit être
-  persisté, comme les circuits.
+  cours »), vu dans le worker le 9 décembre. Rien trouvé à la lecture : le
+  seul client `pg` dédié (écoute des événements de collection, dans Next)
+  n'enchaîne pas de requêtes concurrentes, et les transactions Prisma sont des
+  lots séquentiels. Reste à le reproduire avec
+  `NODE_OPTIONS=--trace-deprecation pnpm worker` sur de vrais jobs. Ce sera
+  une erreur avec pg 9.
+- **Quotas partagés — fait le 9 décembre.** `lib/http/quotaBlock.ts`
+  (`createQuotaBlock(apiId)`) garde l'échéance en mémoire et sur disque, au
+  même endroit que les circuits HTTP, relue au plus toutes les 30 s.
+  TheGamesDB, RAWG et ScreenScraper s'en servent : quand Next apprend que le
+  quota mensuel est épuisé, les workers s'arrêtent aussi, et un redémarrage
+  reprend le blocage.
 - **Durée des tests (~8 min).** Mesurer les fichiers les plus lents
   (`vitest --reporter=json`) avant de toucher à `maxWorkers`, fixé à 4 à cause
   du pool Postgres.

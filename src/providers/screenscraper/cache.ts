@@ -1,9 +1,11 @@
+import { LRUCache } from "lru-cache";
 import { prisma } from "@/lib/db/prisma";
 
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { SSGame } from "./resolver";
 import { parseScreenScraperMediaUrl, pickSSCover } from "./mediaUrl";
 import { createLog } from "@/lib/log";
+import { createQuotaBlock } from "@/lib/http/quotaBlock";
 
 const screenScraperLog = createLog("ScreenScraper");
 
@@ -19,13 +21,18 @@ const QUOTA_COOLDOWN_MS = 20 * 60 * 1000;
 
 type TimedEntry<T> = { expires: number; value: T };
 
-const gameByIdMemory = new Map<number, TimedEntry<SSGame>>();
-const searchMemory = new Map<string, TimedEntry<SSGame[]>>();
-const lookupMemory = new Map<string, TimedEntry<MetadataResult>>();
-const lookupMissMemory = new Map<string, TimedEntry<true>>();
+// Bornés : le worker tourne des jours, et une entrée expirée jamais relue
+// resterait sinon en mémoire (la lecture « allowStale » garde son sens).
+const gameByIdMemory = new LRUCache<number, TimedEntry<SSGame>>({ max: 2_000 });
+const searchMemory = new LRUCache<string, TimedEntry<SSGame[]>>({ max: 1_000 });
+const lookupMemory = new LRUCache<string, TimedEntry<MetadataResult>>({
+  max: 1_000,
+});
+const lookupMissMemory = new LRUCache<string, TimedEntry<true>>({ max: 2_000 });
 const inFlightLookups = new Map<string, Promise<MetadataResult | null>>();
 
-let quotaBlockedUntil = 0;
+// Partagé entre Next et les workers : le quota journalier est commun.
+const quotaBlock = createQuotaBlock("screenscraper");
 
 function normalizeLookupPart(value?: string | null): string {
   return (value ?? "")
@@ -70,11 +77,11 @@ function searchMemoryKey(query: string, systemeid?: number): string {
 }
 
 export function markScreenScraperQuotaHit(): void {
-  quotaBlockedUntil = Date.now() + QUOTA_COOLDOWN_MS;
+  quotaBlock.mark(QUOTA_COOLDOWN_MS, "quota atteint");
 }
 
 export function isScreenScraperQuotaBlocked(): boolean {
-  return Date.now() < quotaBlockedUntil;
+  return quotaBlock.isBlocked();
 }
 
 export function getScreenScraperInFlightLookup(
@@ -190,7 +197,7 @@ export function resetScreenScraperCachesForTests(): void {
   lookupMemory.clear();
   lookupMissMemory.clear();
   inFlightLookups.clear();
-  quotaBlockedUntil = 0;
+  quotaBlock.resetForTests();
 }
 
 export function getCachedScreenScraperLookup(

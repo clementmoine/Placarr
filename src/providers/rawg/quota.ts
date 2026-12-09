@@ -1,22 +1,26 @@
+import { createQuotaBlock } from "@/lib/http/quotaBlock";
+
 const RATE_LIMIT_COOLDOWN_MS = 20 * 60 * 1000;
 const AUTH_FAILURE_COOLDOWN_MS = 60 * 60 * 1000;
 
-let quotaBlockedUntil = 0;
+// Partagé entre Next et les workers : le quota de la clé est commun.
+const quotaBlock = createQuotaBlock("rawg");
 
 export function markRawgQuotaHit(options?: {
   rateLimited?: boolean;
   authFailure?: boolean;
 }): void {
-  const cooldownMs = options?.authFailure
-    ? AUTH_FAILURE_COOLDOWN_MS
-    : RATE_LIMIT_COOLDOWN_MS;
-  quotaBlockedUntil = Date.now() + cooldownMs;
+  if (options?.authFailure) {
+    quotaBlock.mark(AUTH_FAILURE_COOLDOWN_MS, "clé refusée");
+  } else {
+    quotaBlock.mark(RATE_LIMIT_COOLDOWN_MS, "limite de débit");
+  }
 }
 
 export function isRawgQuotaBlocked(): boolean {
-  return Date.now() < quotaBlockedUntil;
+  return quotaBlock.isBlocked();
 }
 
 export function resetRawgQuotaBlockForTests(): void {
-  quotaBlockedUntil = 0;
+  quotaBlock.resetForTests();
 }

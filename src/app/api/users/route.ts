@@ -10,6 +10,9 @@ import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_HASH_ROUNDS,
 } from "@/lib/auth/passwordPolicy";
+import { createLog } from "@/lib/log";
+
+const aPIUsersLog = createLog("API Users");
 
 /** Mono-user: only the unlock password can be changed here. */
 export async function PATCH(req: NextRequest) {
@@ -55,7 +58,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json(user);
   } catch (error) {
-    console.error("Error updating password:", error);
+    aPIUsersLog.error("Error updating password:", error);
     return NextResponse.json(
       { error: "Failed to update password" },
       { status: 500 },

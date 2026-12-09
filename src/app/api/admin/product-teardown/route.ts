@@ -24,6 +24,9 @@ import {
   buildTeardownMetadataProviderTasks,
 } from "@/core/catalog/teardown";
 import { foldDiacritics } from "@/lib/text/fold";
+import { createLog } from "@/lib/log";
+
+const productTeardownLog = createLog("ProductTeardown");
 
 type ProviderPhase = "barcode" | "metadata" | "merged";
 type ProviderStatus = "hit" | "empty" | "error" | "skipped";
@@ -929,7 +932,7 @@ export async function POST(req: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("[ProductTeardown] Failed:", error);
+    productTeardownLog.error("Failed:", error);
     return NextResponse.json(
       {
         error:

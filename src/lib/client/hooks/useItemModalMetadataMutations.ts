@@ -4,6 +4,9 @@ import { useMutation } from "@tanstack/react-query";
 import { getMetadataPreview, getMetadataSuggestions } from "@/lib/api/metadata";
 import { isAbortError } from "@/lib/http/abort";
 import type { MetadataResult } from "@/types/metadataProvider";
+import { createLog } from "@/lib/log";
+
+const itemModalLog = createLog("ItemModal");
 
 type PreviewVariables = {
   name: string;
@@ -70,7 +73,7 @@ export function useItemModalMetadataMutations({
     },
     onError: (error) => {
       if (!isAbortError(error)) {
-        console.error("Error fetching metadata preview:", error);
+        itemModalLog.error("Error fetching metadata preview:", error);
       }
     },
   });
@@ -98,7 +101,7 @@ export function useItemModalMetadataMutations({
     },
     onError: (error) => {
       if (!isAbortError(error)) {
-        console.error("Error fetching name suggestions:", error);
+        itemModalLog.error("Error fetching name suggestions:", error);
       }
     },
   });

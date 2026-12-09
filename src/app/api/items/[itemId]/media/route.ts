@@ -6,6 +6,9 @@ import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireGuestOrHigher } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId } from "@/lib/routing/resolveIds";
+import { createLog } from "@/lib/log";
+
+const aPIItemMediaLog = createLog("API Item Media");
 
 /**
  * DELETE /api/items/:itemId/media — drop one gallery image (attachment and/or
@@ -86,7 +89,7 @@ export async function DELETE(
           : null,
       });
     } catch (error) {
-      console.error("[API Item Media] Error removing image:", error);
+      aPIItemMediaLog.error("Error removing image:", error);
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 },

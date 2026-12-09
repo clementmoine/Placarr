@@ -9,6 +9,9 @@ import {
 } from "@/core/locale/i18n";
 import { getBestLocale, setStoredLocale } from "@/core/locale/utils";
 import type { Locale, Messages } from "@/types/i18n";
+import { createLog } from "@/lib/log";
+
+const translationsLog = createLog("Translations");
 
 export function useTranslations() {
   const [messages, setMessages] = useState<Messages | null>(null);
@@ -30,7 +33,7 @@ export function useTranslations() {
         // Store in localStorage for future visits
         setStoredLocale(currentLocale);
       } catch (error) {
-        console.error("Failed to load messages:", error);
+        translationsLog.error("Failed to load messages:", error);
         // Fallback to default locale
         const fallbackMsgs = await getMessages(defaultLocale);
         setMessages(fallbackMsgs);

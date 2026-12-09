@@ -9,6 +9,9 @@ import { requireGuestOrHigher } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
 import { parseIdList as normalizeItemIds } from "@/lib/shared/idList";
+import { createLog } from "@/lib/log";
+
+const aPIItemsBatchLifecycleLog = createLog("API Items Batch Lifecycle");
 
 const ABSENCE_OVERLAY_KEYS = [
   "presence",
@@ -212,7 +215,7 @@ export async function PATCH(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    console.error("[API Items Batch Lifecycle] Error:", error);
+    aPIItemsBatchLifecycleLog.error("Error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

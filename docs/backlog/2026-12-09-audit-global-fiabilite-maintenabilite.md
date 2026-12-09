@@ -99,12 +99,14 @@ récupération, de taire une source bavarde ou de compter les échecs par source
   pour recopier chaque ligne dans le journal du job affiché dans l'admin, et 14
   fichiers de tests espionnent `console`. Le journal commun écrit donc par
   `console` : ces lignes restent visibles, et il marche aussi côté navigateur.
-- Fait : `src/core` et `src/lib/http` migrés (89 appels), `logHttpFailure`
-  passe par le journal, ESLint `no-console` en erreur sur ces deux dossiers.
+- Fait : `src/core`, `src/lib` et `src/app` migrés (173 appels),
+  `logHttpFailure` passe par le journal, ESLint `no-console` en erreur sur ces
+  trois dossiers (sauf `lib/log.ts` et le tee des Extract, qui remplace
+  `console` lui-même).
   Changement visible : les `console.debug` du résolveur de prix sont tus par
   défaut (`LOG_LEVEL=debug` pour les revoir).
-- Reste : `src/lib` (hors http), `src/app`, puis les sources avec le lot D,
-  en étendant le bloc `no-console` d'`eslint.config.mjs` dossier par dossier.
+- Reste : `src/providers` (1 332 appels hors tests) avec le lot D, en ajoutant
+  le dossier au bloc `no-console` d'`eslint.config.mjs`.
   Les scripts de `scripts/` gardent `console`.
 
 ### Lot C — Variables d'environnement — fait le 9 décembre

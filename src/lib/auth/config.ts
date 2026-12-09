@@ -6,6 +6,9 @@ import { UserRole } from "@/generated/prisma/browser";
 import { prisma } from "@/lib/db/prisma";
 import { clientIpFrom, consumeRateLimit } from "@/lib/http/rateLimit";
 import { readEnv } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const authLog = createLog("Auth");
 
 if (!readEnv("NEXTAUTH_SECRET")) {
   throw new Error("Please provide NEXTAUTH_SECRET environment variable");
@@ -31,7 +34,7 @@ export const authOptions: NextAuthOptions = {
           { limit: 20, windowMs: 15 * 60 * 1000 },
         );
         if (!perAddress.allowed) {
-          console.warn("[Auth] Throttled app-password unlock attempt");
+          authLog.warn("Throttled app-password unlock attempt");
           return null;
         }
 

@@ -1,10 +1,13 @@
+import { createLog } from "@/lib/log";
+
+const isUrlLog = createLog("isUrl");
 export function isUrl(string: string) {
   let url;
 
   try {
     url = new URL(string);
   } catch (e) {
-    console.log("Invalid URL:", e);
+    isUrlLog.info("Invalid URL:", e);
     return false;
   }
 

@@ -64,6 +64,9 @@ import {
   prefetchPaddleCollectorOcr,
   recognizeCollectorBandServer,
 } from "@/lib/server/ocr/paddleCollectorOcr";
+import { createLog } from "@/lib/log";
+
+const pOSTApiIdentifyCardImageLog = createLog("POST /api/identify/card-image");
 
 // Warm PP-OCR + DINOv2 outside the identify hot path (soft-fail).
 void prefetchPaddleCollectorOcr();
@@ -563,7 +566,7 @@ export async function POST(req: NextRequest) {
       ambiguous: fused.confidence !== "sure",
     });
   } catch (error) {
-    console.error("[POST /api/identify/card-image]", error);
+    pOSTApiIdentifyCardImageLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

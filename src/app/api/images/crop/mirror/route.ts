@@ -25,6 +25,9 @@ import { ASSETS_URL_PREFIX } from "@/lib/packAssetUrls";
 import { UPLOADS_PREFIX, uploadsFilePath } from "@/lib/media/uploadsPath";
 import { uploadsDir } from "@/lib/runtimeData";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+const gETApiImagesCropMirrorLog = createLog("GET /api/images/crop/mirror");
 
 /** Uploads path for a foil companion — pack assets are copied first. */
 function resolveMirrorTarget(target: string): string | null {
@@ -148,7 +151,7 @@ export async function GET(req: NextRequest) {
     );
     return NextResponse.json({ url: derivedUrl });
   } catch (error) {
-    console.error("[GET /api/images/crop/mirror]", error);
+    gETApiImagesCropMirrorLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

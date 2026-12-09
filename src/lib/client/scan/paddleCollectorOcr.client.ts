@@ -26,6 +26,9 @@ import {
   interpretPaddleTitleRaw,
 } from "@/lib/client/scan/paddleOcrInterpret";
 import { settleWithin as withTimeout } from "@/lib/async";
+import { createLog } from "@/lib/log";
+
+const paddleCollectorOcrClientLog = createLog("paddleCollectorOcr.client");
 
 type PaddleOcrInstance = InstanceType<typeof PaddleOcrServiceClass>;
 
@@ -63,7 +66,7 @@ async function loadService(): Promise<PaddleOcrInstance | null> {
         serviceReady = true;
         return service;
       } catch (err) {
-        console.warn("[paddleCollectorOcr.client] init failed", err);
+        paddleCollectorOcrClientLog.warn("init failed", err);
         return null;
       }
     })();

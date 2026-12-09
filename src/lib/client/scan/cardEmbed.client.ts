@@ -15,6 +15,9 @@ import {
   descriptorFromFeatures,
 } from "@/core/identify/embedMath";
 import { configureOrt, runOrtExclusive } from "@/lib/client/scan/ortRuntime";
+import { createLog } from "@/lib/log";
+
+const cardEmbedClientLog = createLog("cardEmbed.client");
 
 export function resolveClientEmbedModel(): string {
   return CARD_EMBED_MODEL;
@@ -94,7 +97,7 @@ async function loadExtractor(): Promise<FeatureExtractor | null> {
       extractorReady = true;
       return pipe as unknown as FeatureExtractor;
     } catch (err) {
-      console.warn("[cardEmbed.client] load failed", err);
+      cardEmbedClientLog.warn("load failed", err);
       loadedModelId = null;
       return null;
     }
@@ -215,7 +218,7 @@ export async function embedCardFaceBlobClient(
     const out = await runOrtExclusive("dinov2:run", () => extractor(image));
     return descriptorFromFeatures(out?.data ?? [], CARD_EMBED_DIM);
   } catch (err) {
-    console.warn("[cardEmbed.client] embed failed", err);
+    cardEmbedClientLog.warn("embed failed", err);
     return null;
   }
 }
@@ -259,7 +262,7 @@ export async function embedFullFrameBlobClient(
     const out = await runOrtExclusive("dinov2:run", () => extractor(image));
     return descriptorFromFeatures(out?.data ?? [], CARD_EMBED_DIM);
   } catch (err) {
-    console.warn("[cardEmbed.client] full-frame embed failed", err);
+    cardEmbedClientLog.warn("full-frame embed failed", err);
     return null;
   }
 }

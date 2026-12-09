@@ -7,6 +7,9 @@ import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQue
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
 import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
+import { createLog } from "@/lib/log";
+
+const aPIMetadataRefreshLog = createLog("API Metadata Refresh");
 
 export async function POST(
   req: NextRequest,
@@ -99,7 +102,7 @@ export async function POST(
         { status: 202 },
       );
     } catch (error) {
-      console.error("[API Metadata Refresh] Error refreshing metadata:", error);
+      aPIMetadataRefreshLog.error("Error refreshing metadata:", error);
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 },

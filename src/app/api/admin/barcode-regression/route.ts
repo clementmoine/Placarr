@@ -7,6 +7,9 @@ import {
   type BarcodeRegressionExpectation,
 } from "@/core/identify/lookup/regressionCases";
 import { foldDiacritics } from "@/lib/text/fold";
+import { createLog } from "@/lib/log";
+
+const barcodeRegressionLog = createLog("Barcode Regression");
 
 type BarcodeRegressionAssertion = {
   label: string;
@@ -319,7 +322,7 @@ export async function POST(req: NextRequest) {
       results,
     });
   } catch (error) {
-    console.error("[Barcode Regression] Failed to run batch:", error);
+    barcodeRegressionLog.error("Failed to run batch:", error);
     return NextResponse.json(
       { error: "Failed to run barcode regression batch" },
       { status: 500 },

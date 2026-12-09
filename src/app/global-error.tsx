@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { createLog } from "@/lib/log";
+
+const appErrorLog = createLog("App error");
 
 // global-error remplace entièrement le layout racine : aucun provider
 // (thème, i18n) n'est disponible ici. On reste donc volontairement minimal
@@ -13,7 +16,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    appErrorLog.error("Erreur non rattrapée", error);
   }, [error]);
 
   return (

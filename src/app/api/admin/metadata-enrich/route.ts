@@ -7,6 +7,9 @@ import { prisma } from "@/lib/db/prisma";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
 
 import { PROVIDERS } from "@/core/catalog/catalog";
+import { createLog } from "@/lib/log";
+
+const adminMetadataEnrichLog = createLog("Admin Metadata Enrich");
 
 const DEFAULT_BATCH_LIMIT = 10;
 const MAX_BATCH_LIMIT = 25;
@@ -103,8 +106,8 @@ export async function POST(req: NextRequest) {
         userId: item.userId,
       });
     } catch (error) {
-      console.error(
-        `[Admin Metadata Enrich] Failed to enqueue refresh for ${item.id}:`,
+      adminMetadataEnrichLog.error(
+        `Failed to enqueue refresh for ${item.id}:`,
         error,
       );
     }

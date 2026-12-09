@@ -5,6 +5,9 @@ import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { presentItemFromStorage } from "@/core/collect/present";
 import { prisma } from "@/lib/db/prisma";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
+import { createLog } from "@/lib/log";
+
+const adminItemsRefreshLog = createLog("Admin Items Refresh");
 
 export async function POST(
   req: NextRequest,
@@ -70,7 +73,7 @@ export async function POST(
         { status: 202 },
       );
     } catch (error) {
-      console.error("[Admin Items Refresh] Error refreshing item:", error);
+      adminItemsRefreshLog.error("Error refreshing item:", error);
       return NextResponse.json(
         { error: error instanceof Error ? error.message : "Refresh failed" },
         { status: 500 },

@@ -32,6 +32,9 @@
  */
 
 import { isScanDebugEnabled } from "@/lib/client/scan/scanDebugStore";
+import { createLog } from "@/lib/log";
+
+const ortLog = createLog("ort");
 
 export type OrtFlavour = "wasm" | "webgpu";
 
@@ -186,13 +189,11 @@ export function runOrtExclusive<T>(
   const traced = isScanDebugEnabled()
     ? async () => {
         const t0 = performance.now();
-        console.debug(`[ort] ▶ ${label}`);
+        ortLog.debug(`▶ ${label}`);
         try {
           return await fn();
         } finally {
-          console.debug(
-            `[ort] ■ ${label} ${Math.round(performance.now() - t0)}ms`,
-          );
+          ortLog.debug(`■ ${label} ${Math.round(performance.now() - t0)}ms`);
         }
       }
     : fn;

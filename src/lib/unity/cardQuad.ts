@@ -12,6 +12,9 @@ import {
   readSerializedHeadBytes,
   type ExtractedApkData,
 } from "@/lib/unity/apkAssets";
+import { createLog } from "@/lib/log";
+
+const rawLog = createLog();
 
 export const CARD_MESH_NAME = "Card";
 const ASPECT_MIN = 0.68;
@@ -197,11 +200,11 @@ export async function cardQuadFromExtractedData(
           : 2;
     return rank(a) - rank(b) || a.localeCompare(b);
   });
-  console.log(`  card quad scan: ${heads.length} serialized heads`);
+  rawLog.info(`  card quad scan: ${heads.length} serialized heads`);
   for (let i = 0; i < heads.length; i++) {
     const head = heads[i]!;
     if ((i + 1) % 10 === 0) {
-      console.log(`  card quad scan ${i + 1}/${heads.length} (${head})`);
+      rawLog.info(`  card quad scan ${i + 1}/${heads.length} (${head})`);
     }
     const bytes = readSerializedHeadBytes(extracted.dataDir, head);
     const quad = await cardQuadFromSerializedBytes(bytes, head);

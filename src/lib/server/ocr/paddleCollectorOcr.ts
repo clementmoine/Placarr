@@ -19,6 +19,9 @@ import {
   type PaddleFlatRaw,
 } from "@/lib/client/scan/paddleOcrInterpret";
 import { runServerOrtExclusive } from "@/lib/server/ortExclusive";
+import { createLog } from "@/lib/log";
+
+const paddleCollectorOcrLog = createLog("paddleCollectorOcr");
 
 export type ServerOcrStatus =
   "ok" | "empty" | "timeout" | "init_fail" | "bad_image";
@@ -68,7 +71,7 @@ async function getService(): Promise<PaddleService | null> {
         await runServerOrtExclusive(() => service.initialize());
         return service;
       } catch (err) {
-        console.warn("[paddleCollectorOcr] init failed", err);
+        paddleCollectorOcrLog.warn("init failed", err);
         return null;
       }
     })();
@@ -202,7 +205,7 @@ export async function recognizeCollectorBandServer(
         }),
       );
     } catch (err) {
-      console.warn("[paddleCollectorOcr] recognize failed", err);
+      paddleCollectorOcrLog.warn("recognize failed", err);
       return {
         text: "",
         words: [],

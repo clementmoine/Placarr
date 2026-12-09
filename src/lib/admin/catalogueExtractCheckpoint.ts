@@ -1,3 +1,6 @@
+import { createLog } from "@/lib/log";
+
+const rawLog = createLog();
 /**
  * Checkpoint protocol for long catalogue extracts.
  *
@@ -62,5 +65,5 @@ export function logCatalogueCheckpoint(step: string): void {
     .trim()
     .toLowerCase();
   if (!token) return;
-  console.log(`── checkpoint ${token}`);
+  rawLog.info(`── checkpoint ${token}`);
 }

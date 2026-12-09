@@ -65,6 +65,9 @@ import type { Shelf, Prisma } from "@/generated/prisma/browser";
 import type { MetadataResult } from "@/types/metadataProvider";
 
 import { replaceUrlQuietly, searchWithParam } from "@/lib/client/urlQuery";
+import { createLog } from "@/lib/log";
+
+const shelvesLog = createLog("Shelves");
 const shelfSchema = z.object({
   search: z.string(),
 });
@@ -202,7 +205,7 @@ function ShelvesComponent() {
   };
 
   const handleHeroScannerError = (error: unknown) => {
-    console.error("Scanner error:", error);
+    shelvesLog.error("Scanner error:", error);
     toast.error(t("scanner.error") || "Error scanning");
   };
 
@@ -241,7 +244,7 @@ function ShelvesComponent() {
       toast.success(t("common.success"));
       router.push(itemPath(newItem.shelf || { id: newItem.shelfId }, newItem));
     } catch (error) {
-      console.error("Failed to save scanned item:", error);
+      shelvesLog.error("Failed to save scanned item:", error);
       toast.error(t("items.saveFailed"));
       throw error;
     }

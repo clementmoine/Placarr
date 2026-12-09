@@ -38,6 +38,9 @@ import {
 import { reconcileOrphanedMetadataRefreshesForUser } from "@/core/collect/jobs/metadataRefreshSession";
 import type { Locale } from "@/types/i18n";
 import type { ShelfBestItem } from "@/types/shelves";
+import { createLog } from "@/lib/log";
+
+const aPIShelvesLog = createLog("API Shelves");
 
 async function formatShelfWithItemPrices<
   T extends {
@@ -369,7 +372,7 @@ export async function GET(req: NextRequest) {
 
       return NextResponse.json(lite ? shelves : await withBestItems(shelves));
     } catch (error) {
-      console.error("Error in GET request:", error);
+      aPIShelvesLog.error("Error in GET request:", error);
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 },
@@ -425,7 +428,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(shelf);
   } catch (error) {
-    console.error("Error in POST request:", error);
+    aPIShelvesLog.error("Error in POST request:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -529,7 +532,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json(updatedShelf);
   } catch (error) {
-    console.error("Error in PATCH request:", error);
+    aPIShelvesLog.error("Error in PATCH request:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -596,7 +599,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error in DELETE request:", error);
+    aPIShelvesLog.error("Error in DELETE request:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

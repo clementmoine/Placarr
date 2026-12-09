@@ -8,6 +8,9 @@ import { trimLightImageMargins } from "@/core/enrich/media/imageTrim";
 import { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
 import { toUploadWebp } from "@/lib/media/losslessWebp";
+import { createLog } from "@/lib/log";
+
+const aPIUploadLog = createLog("API Upload");
 
 /**
  * Raster formats only. SVG is deliberately absent: uploads are served from
@@ -128,7 +131,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: relativePath });
   } catch (error) {
-    console.error("Error in upload POST request:", error);
+    aPIUploadLog.error("Error in upload POST request:", error);
     return NextResponse.json(
       { error: "Internal server error during upload" },
       { status: 500 },

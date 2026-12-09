@@ -30,6 +30,11 @@ import { ASSETS_URL_PREFIX } from "@/lib/packAssetUrls";
 import { UPLOADS_PREFIX, uploadsFilePath } from "@/lib/media/uploadsPath";
 import { uploadsDir } from "@/lib/runtimeData";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { createLog } from "@/lib/log";
+
+const dELETEApiImagesCropLog = createLog("DELETE /api/images/crop");
+const gETApiImagesCropLog = createLog("GET /api/images/crop");
+const pOSTApiImagesCropLog = createLog("POST /api/images/crop");
 
 /**
  * Every raster this app writes is WebP — uploads, and the derivatives it makes
@@ -169,7 +174,7 @@ export async function GET(req: NextRequest) {
       ),
     });
   } catch (error) {
-    console.error("[GET /api/images/crop]", error);
+    gETApiImagesCropLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -319,7 +324,7 @@ export async function POST(req: NextRequest) {
       originalUrl: localUrl,
     });
   } catch (error) {
-    console.error("[POST /api/images/crop]", error);
+    pOSTApiImagesCropLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -366,7 +371,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ cleared: existed, url: localUrl });
   } catch (error) {
-    console.error("[DELETE /api/images/crop]", error);
+    dELETEApiImagesCropLog.error("", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

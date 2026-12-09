@@ -7,6 +7,9 @@ import { resolveSealedSkuByBarcode } from "@/core/identify/resolveSealedSkuByBar
 import { requireGuestOrHigher } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { assetsSealedProductRoleUrl } from "@/lib/packAssetUrls";
+import { createLog } from "@/lib/log";
+
+const barcodeLog = createLog("Barcode");
 
 function sealedPayload(barcode: string) {
   const resolved = resolveSealedSkuByBarcode(barcode);
@@ -132,7 +135,7 @@ function streamBarcodeResolution(
           result: { ...result, sealed: sealedPayload(cleanedBarcode) },
         });
       } catch (error) {
-        console.error("[Barcode] Scan progressif interrompu", error);
+        barcodeLog.error("Scan progressif interrompu", error);
         send({ phase: "error", error: "Barcode lookup failed" });
       } finally {
         open = false;

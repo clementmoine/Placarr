@@ -9,6 +9,7 @@ import {
   markCameraUnavailable,
   useCameraAvailability,
 } from "./useCameraAvailability";
+import { createLog } from "@/lib/log";
 
 export function useScannerCamera(
   active: boolean,
@@ -32,7 +33,7 @@ export function useScannerCamera(
   const handleError = useEffectEvent((error: unknown) => {
     markCameraUnavailable();
     toast.error(t("scanner.error"));
-    console.warn(`[${scanner}] camera`, error);
+    createLog(scanner).warn("camera", error);
   });
 
   useEffect(() => {

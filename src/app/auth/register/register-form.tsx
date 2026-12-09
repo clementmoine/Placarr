@@ -19,6 +19,9 @@ import {
 } from "@/components/ui/form";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { createLog } from "@/lib/log";
+
+const registerLog = createLog("Register");
 
 interface FormValues {
   name: string;
@@ -67,7 +70,7 @@ export function RegisterForm() {
       // Only redirect on success
       router.push("/auth/login?registered=true");
     } catch (err) {
-      console.error("Registration error:", err);
+      registerLog.error("Registration error:", err);
       setError(
         err instanceof Error ? err.message : t("common.somethingWentWrong"),
       );

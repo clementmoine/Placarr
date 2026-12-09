@@ -3,6 +3,9 @@
 import { useEffect } from "react";
 
 import { PageFailure } from "@/components/PageFailure";
+import { createLog } from "@/lib/log";
+
+const appErrorLog = createLog("App error");
 
 export default function Error({
   error,
@@ -12,7 +15,7 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    appErrorLog.error("Erreur non rattrapée", error);
   }, [error]);
 
   return <PageFailure kind="failed" onRetry={reset} />;

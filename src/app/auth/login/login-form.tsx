@@ -20,6 +20,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { createLog } from "@/lib/log";
+
+const unlockLog = createLog("Unlock");
 
 export function LoginForm() {
   const router = useRouter();
@@ -65,7 +68,7 @@ export function LoginForm() {
 
       router.push(callbackUrl);
     } catch (err) {
-      console.error("Unlock error:", err);
+      unlockLog.error("Unlock error:", err);
       setError(t("auth.loginError"));
       form.setValue("password", values.password);
     } finally {

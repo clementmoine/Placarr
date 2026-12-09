@@ -5,6 +5,9 @@ import {
   cancelAllBackgroundJobsForUser,
   listBackgroundJobsForUser,
 } from "@/core/collect/jobs/backgroundJobs";
+import { createLog } from "@/lib/log";
+
+const backgroundJobsLog = createLog("background-jobs");
 
 export async function GET(req: NextRequest) {
   const auth = await requireGuestOrHigher(req);
@@ -24,7 +27,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error("[background-jobs] list failed", error);
+    backgroundJobsLog.error("list failed", error);
     return NextResponse.json(
       { jobs: [], count: 0, error: "Failed to list background jobs" },
       { status: 500 },

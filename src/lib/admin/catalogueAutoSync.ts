@@ -18,6 +18,10 @@ import {
 } from "@/lib/admin/cataloguePacks";
 import { prisma } from "@/lib/db/prisma";
 import { readEnvFlag, readEnvNumber } from "@/lib/env";
+import { createLog } from "@/lib/log";
+
+const apkStoreLog = createLog("apk store");
+const catalogueSyncLog = createLog("catalogue sync");
 
 const DEFAULT_CHECK_MS = 60 * 60 * 1000;
 /** APK store updates are rare — one probe a day per pack is plenty. */
@@ -170,8 +174,8 @@ export async function maybeEnqueueCatalogueProviderSync(
     status = await mdl.catalog.status();
   } catch (error) {
     // SQLite busy / transient IO must not kill the catalog supervise loop.
-    console.warn(
-      `[catalogue sync] status failed for ${providerId}:`,
+    catalogueSyncLog.warn(
+      `status failed for ${providerId}:`,
       error instanceof Error ? error.message : error,
     );
     return false;
@@ -196,7 +200,7 @@ export async function maybeEnqueueCatalogueProviderSync(
     });
     return true;
   } catch (error) {
-    console.warn(`[catalogue sync] failed to enqueue ${providerId}:`, error);
+    catalogueSyncLog.warn(`failed to enqueue ${providerId}:`, error);
     return false;
   } finally {
     state.syncScheduled[providerId] = false;
@@ -208,12 +212,12 @@ export async function maybeEnqueueAllStaleCatalogueSyncs(): Promise<number> {
   try {
     const collapsed = await collapseDuplicateCatalogProviderSyncJobs();
     if (collapsed > 0) {
-      console.warn(
-        `[catalogue sync] collapsed ${collapsed} duplicate catalogProviderSync job(s)`,
+      catalogueSyncLog.warn(
+        `collapsed ${collapsed} duplicate catalogProviderSync job(s)`,
       );
     }
   } catch (error) {
-    console.warn("[catalogue sync] duplicate collapse failed:", error);
+    catalogueSyncLog.warn("duplicate collapse failed:", error);
   }
   let n = 0;
   for (const mdl of discoverCatalogProviderModules()) {
@@ -265,7 +269,7 @@ export async function maybeEnqueueApkStoreFetches(): Promise<number> {
       });
       n += 1;
     } catch (error) {
-      console.warn(`[apk store] failed to enqueue ${pack.id}:`, error);
+      apkStoreLog.warn(`failed to enqueue ${pack.id}:`, error);
     }
   }
   return n;

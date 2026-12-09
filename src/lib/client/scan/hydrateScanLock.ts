@@ -27,6 +27,9 @@ import {
 } from "@/lib/collect/suggestShelfForScan";
 import type { SessionLock } from "@/lib/client/scan/scanSession";
 import type { MetadataResult } from "@/types/metadataProvider";
+import { createLog } from "@/lib/log";
+
+const hydrateScanLockLog = createLog("hydrateScanLock");
 
 export type OwnedScanHit = {
   id: string;
@@ -761,7 +764,7 @@ export async function hydrateScanLock(
     if (ctx.signal?.aborted) {
       return { ...emptyHydrated(lock), status: "error" };
     }
-    console.warn("[hydrateScanLock]", lock.id, error);
+    hydrateScanLockLog.warn("", lock.id, error);
     return {
       ...emptyHydrated(lock),
       status: "error",

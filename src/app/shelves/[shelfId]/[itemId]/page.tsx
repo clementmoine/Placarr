@@ -253,6 +253,9 @@ import {
 import { StoryBodyWithMentions } from "@/components/storytelling/StoryBodyWithMentions";
 import { ProviderLinksBar } from "@/components/ProviderLinksBar";
 import { formatEuroCents } from "@/lib/money/formatEuros";
+import { createLog } from "@/lib/log";
+
+const metadataLog = createLog("Metadata");
 
 type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
 
@@ -1699,7 +1702,7 @@ export default function ItemDetailsPage() {
         ]);
       },
       onError: (error) => {
-        console.warn("[Metadata] Refresh failed:", error);
+        metadataLog.warn("Refresh failed:", error);
         metadataRefreshToastArmedRef.current = false;
         if (item?.id) {
           patchCachedItem(queryClient, {

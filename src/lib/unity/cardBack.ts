@@ -22,6 +22,9 @@ import {
 import { rgbaFromTexture2DObject } from "@/lib/unity/texture2d";
 
 import "unityfs-js/decoders/DecoderManager.js";
+import { createLog } from "@/lib/log";
+
+const rawLog = createLog();
 
 const execFileAsync = promisify(execFile);
 const CARD_BACK_NAMES = new Set(["cardback", "card_back"]);
@@ -78,18 +81,18 @@ async function loadCardBackBytesFromApk(
   apkPath: string,
 ): Promise<Buffer | null> {
   const started = Date.now();
-  console.log(`  card back: unzip ${CARD_BACK_ASSET_HASH} from APK…`);
+  rawLog.info(`  card back: unzip ${CARD_BACK_ASSET_HASH} from APK…`);
   const direct = await unzipEntry(
     apkPath,
     `assets/bin/Data/${CARD_BACK_ASSET_HASH}`,
   );
   if (direct?.length) {
-    console.log(
+    rawLog.info(
       `  card back: unzip ok (${direct.length} B, ${elapsedSec(started)})`,
     );
     return direct;
   }
-  console.log(`  card back: unzip miss — scanning APK Data/ entries…`);
+  rawLog.info(`  card back: unzip miss — scanning APK Data/ entries…`);
   const scanStarted = Date.now();
   for (const entry of await listApkDataEntries(apkPath)) {
     const bytes = await unzipEntry(apkPath, entry);
@@ -101,7 +104,7 @@ async function loadCardBackBytesFromApk(
       });
       const info = am.getObjectInfoByName("cardBack");
       if (info?.object) {
-        console.log(
+        rawLog.info(
           `  card back: scan hit ${entry.split("/").pop()} (${bytes.length} B, ${elapsedSec(scanStarted)})`,
         );
         return bytes;
@@ -110,7 +113,7 @@ async function loadCardBackBytesFromApk(
       /* try next */
     }
   }
-  console.log(`  card back: scan miss (${elapsedSec(scanStarted)})`);
+  rawLog.info(`  card back: scan miss (${elapsedSec(scanStarted)})`);
   return null;
 }
 
@@ -152,7 +155,7 @@ async function loadCardBackBytesFromDataDir(
     return { bytes: readFileSync(file), name: CARD_BACK_ASSET_HASH };
   }
 
-  console.log(`  card back: hash file missing — scanning ${dataDir}…`);
+  rawLog.info(`  card back: hash file missing — scanning ${dataDir}…`);
   const scanStarted = Date.now();
   for (const name of cardBackCandidateFiles(dataDir)) {
     const full = path.join(dataDir, name);
@@ -170,7 +173,7 @@ async function loadCardBackBytesFromDataDir(
       });
       const info = am.getObjectInfoByName("cardBack");
       if (info?.object) {
-        console.log(
+        rawLog.info(
           `  card back: scan hit ${name} (${bytes.length} B, ${elapsedSec(scanStarted)})`,
         );
         return { bytes, name };
@@ -179,7 +182,7 @@ async function loadCardBackBytesFromDataDir(
       /* try next */
     }
   }
-  console.log(`  card back: scan miss (${elapsedSec(scanStarted)})`);
+  rawLog.info(`  card back: scan miss (${elapsedSec(scanStarted)})`);
   return null;
 }
 
@@ -208,7 +211,7 @@ async function cardBackRgbaFromBytes(
   extraBlobs?: ReadonlyMap<string, Uint8Array>,
 ): Promise<{ rgba: Buffer; width: number; height: number } | null> {
   const parseStarted = Date.now();
-  console.log(`  card back: parse Unity (${bytes.length} B)…`);
+  rawLog.info(`  card back: parse Unity (${bytes.length} B)…`);
   const revision = unityRevisionFromBytes(bytes);
   const am = await resolveAssetManager(bytes, {
     unityRevision: revision,
@@ -216,15 +219,15 @@ async function cardBackRgbaFromBytes(
   });
   const info = am.getObjectInfoByName("cardBack");
   if (!info?.object) {
-    console.log(
+    rawLog.info(
       `  card back: no Texture2D cardBack (${elapsedSec(parseStarted)})`,
     );
     return null;
   }
-  console.log(`  card back: parse ok (${elapsedSec(parseStarted)})`);
+  rawLog.info(`  card back: parse ok (${elapsedSec(parseStarted)})`);
 
   const decodeStarted = Date.now();
-  console.log("  card back: decode Texture2D…");
+  rawLog.info("  card back: decode Texture2D…");
   const resourceBlobs = resourceBlobsFromAssetManager(am);
   for (const [key, blob] of extraBlobs ?? []) {
     if (!resourceBlobs.has(key)) resourceBlobs.set(key, blob);
@@ -233,10 +236,10 @@ async function cardBackRgbaFromBytes(
     resourceBlobs,
   });
   if (!decoded) {
-    console.log(`  card back: decode miss (${elapsedSec(decodeStarted)})`);
+    rawLog.info(`  card back: decode miss (${elapsedSec(decodeStarted)})`);
     return null;
   }
-  console.log(
+  rawLog.info(
     `  card back: decode ${decoded.width}×${decoded.height} (${elapsedSec(decodeStarted)})`,
   );
 
@@ -269,10 +272,10 @@ export async function cardBackRgbaFromDataDir(
 ): Promise<{ rgba: Buffer; width: number; height: number } | null> {
   const hit = await loadCardBackBytesFromDataDir(dataDir);
   if (!hit?.bytes.length) {
-    console.log("  card back: no cardBack asset found in extracted Data/");
+    rawLog.info("  card back: no cardBack asset found in extracted Data/");
     return null;
   }
-  console.log(`  card back: read ${hit.name} (${hit.bytes.length} B)`);
+  rawLog.info(`  card back: read ${hit.name} (${hit.bytes.length} B)`);
   return cardBackRgbaFromBytes(
     hit.bytes,
     cropRect,
@@ -288,11 +291,11 @@ async function writeCardBackWebp(
     ? destPath
     : destPath.replace(/\.[^.]+$/, "") + ".webp";
   const started = Date.now();
-  console.log(
+  rawLog.info(
     `  card back: write lossless webp ${decoded.width}×${decoded.height}…`,
   );
   await writeLosslessRgbaWebp(decoded.rgba, decoded.width, decoded.height, out);
-  console.log(`  card back: write ok (${elapsedSec(started)})`);
+  rawLog.info(`  card back: write ok (${elapsedSec(started)})`);
   const legacy = out.replace(/\.webp$/i, ".png");
   try {
     unlinkSync(legacy);

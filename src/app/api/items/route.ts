@@ -75,6 +75,9 @@ import {
   itemPricesContextFromPresentedShelfItem,
   shelfGridItemPriceFields,
 } from "@/core/commerce/pricing/itemDisplay";
+import { createLog } from "@/lib/log";
+
+const itemsLog = createLog("Items");
 
 const VALID_SHELF_TYPES = new Set<string>(Object.values(Type));
 
@@ -422,10 +425,7 @@ export async function POST(req: NextRequest) {
             resolvedName = title;
           }
         } catch (error) {
-          console.warn(
-            `[Items] print title lookup failed for ${printKey}:`,
-            error,
-          );
+          itemsLog.warn(`print title lookup failed for ${printKey}:`, error);
         }
       }
 
@@ -654,8 +654,8 @@ export async function POST(req: NextRequest) {
             skipDeferredLocalizationSchedule: true,
           });
         } catch (error) {
-          console.error(
-            `[Items] Failed to seed metadata preview for ${item.id}:`,
+          itemsLog.error(
+            `Failed to seed metadata preview for ${item.id}:`,
             error,
           );
         }
@@ -690,7 +690,7 @@ export async function POST(req: NextRequest) {
         presentItemFromStorage(itemForResponse ?? item, { uiLocale }),
       );
     } catch (error) {
-      console.error("Error in POST request:", error);
+      itemsLog.error("Error in POST request:", error);
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 },
@@ -1103,7 +1103,7 @@ export async function PATCH(req: NextRequest) {
         presentItemFromStorage(updatedItem, { uiLocale }),
       );
     } catch (error) {
-      console.error("Error in PATCH request:", error);
+      itemsLog.error("Error in PATCH request:", error);
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 },
@@ -1162,7 +1162,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error in DELETE request:", error);
+    itemsLog.error("Error in DELETE request:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

@@ -9,6 +9,9 @@ import {
   type MetadataResult,
 } from "@/core/enrich";
 import { testProviderHandlers } from "@/core/catalog/catalog";
+import { createLog } from "@/lib/log";
+
+const testProviderLog = createLog("TestProvider");
 
 async function processScrapedNames(
   rawNames: string[] | undefined,
@@ -162,7 +165,7 @@ export async function POST(req: NextRequest) {
       result,
     });
   } catch (error) {
-    console.error("[TestProvider] Error running provider test:", error);
+    testProviderLog.error("Error running provider test:", error);
     return NextResponse.json(
       {
         success: false,

@@ -11,6 +11,7 @@
  * currently have an affiliate opportunity (partial coverage per rubrique).
  */
 import { httpPost } from "@/lib/http/httpClient";
+import { readEnv } from "@/lib/env";
 
 export const COLEKA_ORIGIN = "https://www.coleka.com";
 export const COLEKA_DEALS_URL = `${COLEKA_ORIGIN}/_scripts/js/deals/ajax.php`;
@@ -180,7 +181,7 @@ export async function fetchColekaRubriqueDeals(
     lang,
     nbs: String(nbs),
   });
-  const cookie = opts.cookie?.trim() || process.env.COLEKA_COOKIE?.trim() || "";
+  const cookie = opts.cookie?.trim() || readEnv("COLEKA_COOKIE") || "";
   const res = await httpPost<unknown>(COLEKA_DEALS_URL, params.toString(), {
     signal: opts.signal,
     headers: {

@@ -11,6 +11,7 @@ import path from "node:path";
 
 import { mirrorGithubDirectory } from "@/providers/shared/githubDirectoryMirror";
 import { nointroCacheDir as cacheDir } from "./paths";
+import { readEnv, readEnvFlag } from "@/lib/env";
 const LIBRETRO_NOINTRO_API =
   "https://api.github.com/repos/libretro/libretro-database/contents/metadat/no-intro";
 const RETOOL_CLONELISTS_API =
@@ -25,8 +26,7 @@ export function retoolCloneListDir(): string {
 }
 
 export function isLibretroNoIntroSourceEnabled(): boolean {
-  const raw = process.env.NOINTRO_LIBRETRO?.trim().toLowerCase();
-  return !(raw === "0" || raw === "false" || raw === "off");
+  return readEnvFlag("NOINTRO_LIBRETRO", true);
 }
 
 /** Clone lists No-Intro seulement (les listes Redump portent d'autres noms). */
@@ -39,15 +39,13 @@ export async function syncLibretroNoIntroSources(): Promise<{
   changed: boolean;
 }> {
   const dats = await mirrorGithubDirectory({
-    apiUrl:
-      process.env.NOINTRO_LIBRETRO_INDEX_URL?.trim() || LIBRETRO_NOINTRO_API,
+    apiUrl: readEnv("NOINTRO_LIBRETRO_INDEX_URL") || LIBRETRO_NOINTRO_API,
     destDir: libretroDatDir(),
     accept: /\.dat$/i,
     label: "No-Intro libretro",
   });
   const cloneLists = await mirrorGithubDirectory({
-    apiUrl:
-      process.env.NOINTRO_RETOOL_INDEX_URL?.trim() || RETOOL_CLONELISTS_API,
+    apiUrl: readEnv("NOINTRO_RETOOL_INDEX_URL") || RETOOL_CLONELISTS_API,
     destDir: retoolCloneListDir(),
     accept: RETOOL_NOINTRO_LIST_RE,
     label: "No-Intro Retool",

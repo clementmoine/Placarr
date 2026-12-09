@@ -10,6 +10,7 @@ import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { httpGet } from "@/lib/http/httpClient";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { readEnv } from "@/lib/env";
 
 const BRICKSET_BASE = "https://brickset.com/api/v3.asmx";
 
@@ -67,7 +68,7 @@ type BricksetGetSetsResponse = {
 };
 
 export function bricksetApiKey(): string | undefined {
-  return process.env.BRICKSET_API_KEY?.trim() || undefined;
+  return readEnv("BRICKSET_API_KEY") || undefined;
 }
 
 function formatSetNumber(raw: BricksetRawSet): string | undefined {

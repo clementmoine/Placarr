@@ -10,6 +10,7 @@ import {
   isEbayUserLinkRefused,
 } from "./oauth";
 import { readEbayUserLink } from "./userTokenStore";
+import { readEnv } from "@/lib/env";
 
 /** Le code se lit dans l'adresse d'arrivée d'eBay ; une valeur nue est le code. */
 export function authorizationCodeFrom(input: string): string | null {
@@ -25,7 +26,7 @@ export function authorizationCodeFrom(input: string): string | null {
 
 /** RuName (developer.ebay.com/my/auth) : EBAY_RUNAME, sinon celui de la dernière liaison. */
 async function currentRuName(): Promise<string | null> {
-  const fromEnv = process.env.EBAY_RUNAME?.trim();
+  const fromEnv = readEnv("EBAY_RUNAME");
   if (fromEnv) return fromEnv;
   return (await readEbayUserLink())?.ruName ?? null;
 }

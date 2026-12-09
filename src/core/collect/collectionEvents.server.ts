@@ -2,6 +2,7 @@ import { Client } from "pg";
 
 import { prisma } from "@/lib/db/prisma";
 import { parseCollectionItemChange } from "./collectionEvents";
+import { readEnv } from "@/lib/env";
 
 const channel = "placarr_collection_items";
 type Subscriber = {
@@ -44,7 +45,7 @@ function startListener() {
   // LISTEN belongs to a single Postgres session. One connection serves all
   // open streams in this Next process and never takes a Prisma pool slot.
   const client = new Client({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: readEnv("DATABASE_URL"),
     connectionTimeoutMillis: 5_000,
     keepAlive: true,
   });

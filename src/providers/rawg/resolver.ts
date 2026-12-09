@@ -38,6 +38,7 @@ import {
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 import { isRawgQuotaBlocked, markRawgQuotaHit } from "./quota";
 import { pickBestKnownTitleMatch } from "@/core/enrich/titles/knownTitleMatch";
+import { readEnv } from "@/lib/env";
 
 type RawgResolverDeps = {
   formatScore: (value: number, scale: number) => string | null;
@@ -198,7 +199,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
     /** Titres déjà connus de l'objet (`MatchContext`) pour choisir le résultat. */
     knownTitles: readonly string[] = [],
   ): Promise<MetadataResult | null> {
-    if (!process.env.RAWG_API_KEY?.trim() || isRawgQuotaBlocked()) {
+    if (!readEnv("RAWG_API_KEY") || isRawgQuotaBlocked()) {
       return null;
     }
 
@@ -244,7 +245,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
       return null;
     };
 
-    const url = `https://api.rawg.io/api/games?search=${encodeURIComponent(name)}&key=${process.env.RAWG_API_KEY}`;
+    const url = `https://api.rawg.io/api/games?search=${encodeURIComponent(name)}&key=${readEnv("RAWG_API_KEY")}`;
     const data = await fetchWithRetry<RawgSearchResponse>(url, 2);
 
     if (!data?.results || data.results.length === 0) return null;
@@ -265,7 +266,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
     if (bestMatch.slug) {
       try {
         const detail = await fetchWithRetry<RawgGame>(
-          `https://api.rawg.io/api/games/${bestMatch.slug}?key=${process.env.RAWG_API_KEY}`,
+          `https://api.rawg.io/api/games/${bestMatch.slug}?key=${readEnv("RAWG_API_KEY")}`,
           2,
         );
         gameplayClip = readRawgGameplayClip(detail);

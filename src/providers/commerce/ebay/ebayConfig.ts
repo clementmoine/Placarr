@@ -1,4 +1,5 @@
 import { structuralCoverDownloadCandidates } from "@/core/enrich/media/coverUrlUpgrades";
+import { readEnv } from "@/lib/env";
 
 export interface EbayProduct {
   name: string;
@@ -53,7 +54,7 @@ export const EBAY_REQUEST_TIMEOUT_MS = 6000;
 
 /** eBay marketplace the Browse search runs against (prices/currency follow it). */
 export function getEbayMarketplaceId(): string {
-  return process.env.EBAY_MARKETPLACE_ID?.trim() || "EBAY_FR";
+  return readEnv("EBAY_MARKETPLACE_ID") || "EBAY_FR";
 }
 
 export type EbayCredentials = {
@@ -62,8 +63,8 @@ export type EbayCredentials = {
 };
 
 export function getEbayEnv(): EbayCredentials | null {
-  const clientId = process.env.EBAY_CLIENT_ID?.trim();
-  const clientSecret = process.env.EBAY_CLIENT_SECRET?.trim();
+  const clientId = readEnv("EBAY_CLIENT_ID");
+  const clientSecret = readEnv("EBAY_CLIENT_SECRET");
   if (!clientId || !clientSecret) return null;
   return { clientId, clientSecret };
 }

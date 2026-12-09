@@ -35,6 +35,7 @@ import {
   createSqliteIndexHandle,
   sqliteTableColumns,
 } from "@/providers/shared/sqliteIndexHandle";
+import { readEnv } from "@/lib/env";
 
 /** Bumped when `print_assets` moved `image_url`/`back_url` → `art`/`back`. */
 export const DBS_CG_SCHEMA_VERSION = "2";
@@ -88,7 +89,7 @@ function assetBack(row: DbsAssetRow): string | null {
 }
 
 export function dbsCgDbPath(): string {
-  const override = process.env.PLACARR_DBSCG_DB?.trim();
+  const override = readEnv("PLACARR_DBSCG_DB");
   if (override) return path.resolve(override);
   return path.join(dataRoot(), DBS_CG_PACK_ID, "catalog.sqlite");
 }

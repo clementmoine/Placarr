@@ -558,7 +558,7 @@ export async function compileResultForType(
   // board game), skip it: its echo of an unmatched name would otherwise become a
   // fake canonical that outranks the clean trusted-retailer title.
   const databaseEvidence =
-    hasAnchorSignals || isBarcodeRecordSlimMode() || process.env.RECORD
+    hasAnchorSignals || isBarcodeRecordSlimMode() || readEnv("RECORD")
       ? []
       : await buildDatabaseEvidence(
           trustedEvidence
@@ -729,6 +729,7 @@ import {
   pickRepresentativeEvidence,
   resolveEvidenceToMatches,
 } from "./resolve";
+import { readEnv } from "@/lib/env";
 
 export {
   preferHardwareCatalogConsoleTitle,

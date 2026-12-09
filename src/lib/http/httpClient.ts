@@ -46,6 +46,7 @@ import {
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { fullJitter, retryWithBackoff } from "@/lib/http/retryBackoff";
 import { noteHostCut } from "@/lib/http/syncResume";
+import { readEnvFlag } from "@/lib/env";
 
 /** Third-party JSON object whose members the caller narrows itself. */
 export type JsonObject = { [key: string]: unknown };
@@ -142,7 +143,7 @@ export function isTransientHttpError(error: unknown): boolean {
  * compté, fausserait le chemin rejoué. Jamais en production.
  */
 function httpResilienceOff(): boolean {
-  return process.env.PLACARR_HTTP_RESILIENCE?.trim().toLowerCase() === "off";
+  return !readEnvFlag("PLACARR_HTTP_RESILIENCE", true);
 }
 
 /** Rejoue `fn` sur erreur transitoire, backoff exponentiel à jitter complet. */

@@ -5,8 +5,9 @@ import { UserRole } from "@/generated/prisma/browser";
 
 import { prisma } from "@/lib/db/prisma";
 import { clientIpFrom, consumeRateLimit } from "@/lib/http/rateLimit";
+import { readEnv } from "@/lib/env";
 
-if (!process.env.NEXTAUTH_SECRET) {
+if (!readEnv("NEXTAUTH_SECRET")) {
   throw new Error("Please provide NEXTAUTH_SECRET environment variable");
 }
 
@@ -65,7 +66,7 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: readEnv("NEXTAUTH_SECRET"),
   pages: {
     signIn: "/auth/login",
     error: "/auth/error",

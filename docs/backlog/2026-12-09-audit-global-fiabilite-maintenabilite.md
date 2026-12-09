@@ -31,27 +31,27 @@ Toutes les mesures portent sur `main` à `ec7cb927`, hors tests, fixtures,
 
 ## 2. Mesures
 
-| Mesure                                                  | Valeur                                               |
-| ------------------------------------------------------- | ---------------------------------------------------- |
-| Lignes de production / de tests                         | 435 006 / 209 552                                    |
-| `src/providers` / dont pipelines TCG historiques        | 236 035 / ~72 000                                    |
-| `naruto/` · `pokemon/` · `dragonball/` · `lorcana/`     | 66 738 · 25 179 · 25 083 · 11 745                    |
-| Fichiers de plus de 1 500 lignes                        | 23 (le plus gros : 4 154)                            |
-| Code mort (knip, lot A)                                 | 42 fichiers, 1 188 exports, 128 types, 4 dépendances |
-| `console.*`                                             | 1 724 appels dans 310 fichiers                       |
-| `process.env` lus directement                           | 638 lectures, 111 variables, 70 fichiers             |
-| Séquence « cache de preuve → GET → promotion » réécrite | 29 fichiers                                          |
-| `durableEvidence.ts` déclaratifs                        | 33 fichiers (1 826 lignes)                           |
-| Objets `HEADERS` locaux                                 | 37                                                   |
-| `sleep` / `delay` locaux                                | 51                                                   |
-| HTML lu par regex / par Cheerio                         | 53 fichiers / 4 fichiers                             |
-| `html-entities` importé hors `lib/text/html`            | 20 fichiers → **0** (lot A)                          |
-| `fast-levenshtein` importé hors du calcul commun        | 16 fichiers → **0** (lot A)                          |
-| `Map` de module dans le code long-vivant                | 70 (dont caches sans borne)                          |
-| E/S disque synchrones dans `app/` et `core/`            | 19 fichiers                                          |
-| `eslint-disable` · `as unknown as`                      | 101 · 85                                             |
-| Scripts dans `scripts/` / référencés par `package.json` | 49 / 6                                               |
-| Durée de `pnpm test`                                    | ~8 min (1 238 fichiers)                              |
+| Mesure                                                  | Valeur                                                   |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| Lignes de production / de tests                         | 435 006 / 209 552                                        |
+| `src/providers` / dont pipelines TCG historiques        | 236 035 / ~72 000                                        |
+| `naruto/` · `pokemon/` · `dragonball/` · `lorcana/`     | 66 738 · 25 179 · 25 083 · 11 745                        |
+| Fichiers de plus de 1 500 lignes                        | 23 (le plus gros : 4 154)                                |
+| Code mort (knip, lot A)                                 | 42 fichiers, 1 188 exports, 128 types, 4 dépendances     |
+| `console.*`                                             | 1 724 appels dans 310 fichiers                           |
+| `process.env` lus directement                           | 638 lectures, 77 fichiers → **0** hors `lib/env` (lot C) |
+| Séquence « cache de preuve → GET → promotion » réécrite | 29 fichiers                                              |
+| `durableEvidence.ts` déclaratifs                        | 33 fichiers (1 826 lignes)                               |
+| Objets `HEADERS` locaux                                 | 37                                                       |
+| `sleep` / `delay` locaux                                | 51                                                       |
+| HTML lu par regex / par Cheerio                         | 53 fichiers / 4 fichiers                                 |
+| `html-entities` importé hors `lib/text/html`            | 20 fichiers → **0** (lot A)                              |
+| `fast-levenshtein` importé hors du calcul commun        | 16 fichiers → **0** (lot A)                              |
+| `Map` de module dans le code long-vivant                | 70 (dont caches sans borne)                              |
+| E/S disque synchrones dans `app/` et `core/`            | 19 fichiers                                              |
+| `eslint-disable` · `as unknown as`                      | 101 · 85                                                 |
+| Scripts dans `scripts/` / référencés par `package.json` | 49 / 6                                                   |
+| Durée de `pnpm test`                                    | ~8 min (1 238 fichiers)                                  |
 
 Depuis le lot A, ces chiffres se reproduisent avec `pnpm health` : jscpd
 (104 blocs, 0,45 %) puis knip. knip ignore les exports utilisés dans leur
@@ -91,9 +91,16 @@ qui la résorbe.
 1 724 `console.*` sans niveau ni contexte : impossible de filtrer une
 récupération, de taire une source bavarde ou de compter les échecs par source.
 
-- Un module `src/lib/log.ts` sur **pino**. Un journal enfant par source
-  (`log.child({ provider: "fullset" })`), niveau réglé par `LOG_LEVEL`, sortie
-  lisible en dev (`pino-pretty`), JSON en production.
+- Un module `src/lib/log.ts`. Un journal enfant par source
+  (`log.child({ provider: "fullset" })`), niveau réglé par `LOG_LEVEL`.
+- **À trancher avant de coder (relevé le 9 décembre)** : pino écrit
+  directement sur `stdout`, or `lib/admin/catalogueExtractRunner.ts` remplace
+  `console.*` pendant un Extract pour recopier les lignes dans le journal du
+  job affiché dans l'admin, et 14 fichiers de tests espionnent `console`. Un
+  journal sur pino ferait disparaître ces lignes de l'admin. Deux voies :
+  un module maison qui écrit par `console` (niveaux, contexte, zéro
+  dépendance, marche aussi côté navigateur pour `core/locale`), ou pino avec
+  un flux de destination qui alimente aussi le journal du job.
 - `logHttpFailure` (ajouté le 9 décembre) devient la première brique de ce
   journal.
 - Migration mécanique par dossier, en commençant par `src/lib/http` et
@@ -101,18 +108,30 @@ récupération, de taire une source bavarde ou de compter les échecs par source
 - Règle ESLint `no-console` sur `src/core`, `src/lib`, `src/providers`, une
   fois chaque dossier migré. Les scripts de `scripts/` gardent `console`.
 
-### Lot C — Variables d'environnement typées (1 jour, risque faible)
+### Lot C — Variables d'environnement — fait le 9 décembre
 
-111 variables lues à la main dans 70 fichiers, avec leurs valeurs par défaut
-recopiées. Une faute de frappe passe inaperçue et `.env.example` dérive.
+111 variables lues à la main dans 77 fichiers, avec au moins six lecteurs
+locaux recopiés (`envMs`, `readPositiveInt`, `resolveConcurrency`,
+`isTruthyEnv`…) et une quarantaine de variables absentes de `.env.example`.
 
-- `src/lib/env.ts` : un schéma **zod** (déjà dépendance) lu une fois,
-  paresseusement pour les jetons de source (règle « un jeton absent bloque la
-  source, il ne fait pas planter l'app »).
-- Un test vérifie que chaque clé du schéma est dans `.env.example` et
-  inversement.
-- Règle ESLint `no-restricted-properties` sur `process.env` hors de ce module
-  et de `scripts/`.
+- `src/lib/env.ts` : `readEnv`, `hasEnv`, `readEnvFlag`, `readEnvNumber`,
+  `readEnvNumberOrNull`. Lecture paresseuse à chaque appel (un jeton absent
+  bloque la source sans faire planter l'app), alias historiques passés en
+  liste (`["TRAWL_URL", "BYPARR_URL", "FLARESOLVERR_URL"]`), source
+  injectable pour les tests.
+- Pas de schéma zod central : il nommerait chaque source dans `lib/`, contre
+  la règle « le cœur ne nomme pas de source ». Les jetons restent déclarés
+  par chaque source dans `info.auth.env`.
+- `src/lib/guards/envExampleGuard.test.ts` retrouve chaque nom lu (lecteurs,
+  `auth.env`, `packCacheDir`, constantes `…_ENV`, `process.env` des scripts)
+  et le compare à `.env.example`, dans les deux sens. `.env.example` documente
+  désormais 40 variables de plus (alias Trawl, chemins `PLACARR_*`, réglages
+  iCollect, outils APK, variables de développement).
+- ESLint `no-restricted-properties` : `process.env` est interdit dans `src/`
+  hors de `lib/env.ts` et des tests. `scripts/` et `prisma/` le gardent.
+- Petites corrections au passage : `PLACARR_HTTP_RESILIENCE=0` coupe aussi la
+  résilience (seul `off` comptait), `ALLOW_REGISTRATION=on` est reconnu, une
+  valeur vide n'annule plus le plafond `BARCODE_LOOKUP_TASK_DEADLINE_MS`.
 
 ### Lot D — Une seule façon d'écrire une source (1 à 2 semaines, risque moyen)
 

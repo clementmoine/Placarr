@@ -35,6 +35,7 @@ import { persistBarcodePrices } from "@/core/commerce/pricing/resolver";
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import type { BarcodeCache } from "@/generated/prisma/browser";
 import { METADATA_OBSERVATION_SCHEMA_VERSION } from "@/core/enrich/observations";
+import { readEnv } from "@/lib/env";
 
 // Registry-derived evidence labels of providers whose ONLY media type is the
 // given one (board games: Philibert, Okkazeo, BoardGameGeek…; music: Discogs,
@@ -91,7 +92,7 @@ const barcodeLookupTaskBuilders = createBarcodeLookupTaskBuilders(
 );
 
 function recordStep(label: string) {
-  if (process.env.RECORD) {
+  if (readEnv("RECORD")) {
     console.log(`[record step] ${label}`);
   }
 }
@@ -403,7 +404,7 @@ export async function resolveBarcode(
   const { selectedType, selectedResult, mediaFormat, shelfHintObservations } =
     await compileBarcodeSelection(cleanedBarcode, type, payload);
   recordStep("compile:done");
-  if (process.env.RECORD) {
+  if (readEnv("RECORD")) {
     console.log(`[record step] compile:pc=${payload.pc?.title ?? "null"}`);
   }
 
@@ -456,7 +457,7 @@ export async function resolveBarcode(
 
     const scanOffers = collectScanPriceOffers(payload, selectedType);
 
-    if (scanOffers.length > 0 && !cachedPricesAreFresh && !process.env.RECORD) {
+    if (scanOffers.length > 0 && !cachedPricesAreFresh && !readEnv("RECORD")) {
       // Merge captured prices into the cache (never clobbers other providers'
       // offers — see mergePriceOffers).
       try {

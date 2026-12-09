@@ -8,9 +8,10 @@
  * (layout still ``<root>/<pack>/foil`` + ``<root>/<pack>/cards``).
  */
 import path from "node:path";
+import { readEnv } from "@/lib/env";
 
 export function dataRoot(): string {
-  const override = process.env.PLACARR_DATA_DIR?.trim();
+  const override = readEnv("PLACARR_DATA_DIR");
   if (override) return path.resolve(override);
   return path.join(process.cwd(), "data");
 }
@@ -21,7 +22,7 @@ export function uploadsDir(): string {
 
 /** Data-root for pack assets (``PLACARR_EFFECTS_DIR`` or ``dataRoot()``). */
 export function foilDataRoot(): string {
-  const override = process.env.PLACARR_EFFECTS_DIR?.trim();
+  const override = readEnv("PLACARR_EFFECTS_DIR");
   if (override) return path.resolve(override);
   return dataRoot();
 }
@@ -48,7 +49,7 @@ export function domainDataDir(domain: string): string {
 
 export function titleIdfDir(): string {
   return (
-    process.env.TOKEN_CORPUS_CACHE_DIR?.trim() ||
+    readEnv("TOKEN_CORPUS_CACHE_DIR") ||
     path.join(dataRoot(), "indexes", "title-idf")
   );
 }

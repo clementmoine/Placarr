@@ -61,7 +61,7 @@ const KNOWN_WORKER_KINDS = new Set<string>(Object.values(BACKGROUND_WORK_KIND));
  * - otherwise a comma list of kind ids
  */
 export function resolveWorkerKinds(
-  raw = process.env.WORKER_KINDS,
+  raw = readEnv("WORKER_KINDS"),
 ): BackgroundWorkKind[] | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
@@ -132,6 +132,7 @@ import type {
   CatalogueExtractScope,
   CatalogueExtractTarget,
 } from "@/lib/admin/catalogueExtractRunner";
+import { readEnv } from "@/lib/env";
 
 export type CatalogueExtractJobPayload = {
   target: CatalogueExtractTarget;

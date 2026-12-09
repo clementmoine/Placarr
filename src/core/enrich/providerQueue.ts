@@ -14,6 +14,7 @@ import type { MediaType, ProviderInfo } from "@/types/providerRegistry";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 import { getJobAbortSignal, runWithJobAbortSignal } from "@/lib/http/jobAbort";
 import { runWithRequestPacing } from "@/lib/http/hostLimiter";
+import { readEnvNumberOrNull } from "@/lib/env";
 
 class ProviderQueue {
   private readonly queue: AsyncQueue;
@@ -115,11 +116,8 @@ export const PROVIDER_RESOLVE_TIMEOUT_BACKGROUND_MS = 20_000;
 export const PROVIDER_RESOLVE_TIMEOUT_INTERACTIVE_MS = 35_000;
 
 function resolveProviderTimeoutMs(isBackground?: boolean): number {
-  const envRaw = Number.parseInt(
-    process.env.METADATA_PROVIDER_TIMEOUT_MS || "",
-    10,
-  );
-  if (Number.isFinite(envRaw) && envRaw > 0) return envRaw;
+  const fromEnv = readEnvNumberOrNull("METADATA_PROVIDER_TIMEOUT_MS");
+  if (fromEnv !== null) return fromEnv;
   return isBackground
     ? PROVIDER_RESOLVE_TIMEOUT_BACKGROUND_MS
     : PROVIDER_RESOLVE_TIMEOUT_INTERACTIVE_MS;

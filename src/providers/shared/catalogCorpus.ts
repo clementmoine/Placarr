@@ -13,6 +13,7 @@ import type {
 import { packLogsDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readEnvNumber } from "@/lib/env";
 
 const DEFAULT_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -219,10 +220,10 @@ export function buildCatalogLastGrowth(input: {
 }
 
 export function catalogMaxAgeMs(): number {
-  const raw = Number(process.env.PLACARR_CATALOG_SYNC_MAX_AGE_MS);
-  if (Number.isFinite(raw) && raw > 0) return raw;
-  const foil = Number(process.env.PLACARR_FOIL_SYNC_MAX_AGE_MS);
-  return Number.isFinite(foil) && foil > 0 ? foil : DEFAULT_MAX_AGE_MS;
+  return readEnvNumber(
+    ["PLACARR_CATALOG_SYNC_MAX_AGE_MS", "PLACARR_FOIL_SYNC_MAX_AGE_MS"],
+    DEFAULT_MAX_AGE_MS,
+  );
 }
 
 function readLastRunFile(dataPack: string): CatalogLastRunFile | null {

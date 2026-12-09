@@ -22,6 +22,7 @@ import {
 import { readZipText } from "@/providers/shared/zipArchive";
 import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { packCacheDir } from "@/lib/packPaths";
+import { readEnv } from "@/lib/env";
 export const REDUMP_INDEX_SCHEMA_VERSION = "1";
 
 function cacheDir(): string {
@@ -78,8 +79,7 @@ export async function buildRedumpBarcodeIndex(): Promise<DatabaseSync | null> {
   mkdirSync(dir, { recursive: true });
   const zipPath = path.join(dir, "barcodes.zip");
   const downloaded = await downloadRemoteArtifactIfChanged({
-    url:
-      process.env.REDUMP_BARCODES_URL?.trim() || `${REDUMP_BASE_URL}/barcodes/`,
+    url: readEnv("REDUMP_BARCODES_URL") || `${REDUMP_BASE_URL}/barcodes/`,
     destPath: zipPath,
     metaPath: path.join(dir, "barcodes.source.json"),
     timeoutMs: 5 * 60_000,

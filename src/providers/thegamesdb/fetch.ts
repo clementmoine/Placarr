@@ -1,6 +1,7 @@
 import { httpGet } from "@/lib/http/httpClient";
 
 import { isTheGamesDbQuotaBlocked, markTheGamesDbQuotaHit } from "./quota";
+import { readEnv } from "@/lib/env";
 
 const API_BASE = "https://api.thegamesdb.net";
 
@@ -78,7 +79,7 @@ export type TheGamesDbSearchResponse = {
 };
 
 function getApiKey(): string | null {
-  const apiKey = process.env.THEGAMESDB_API_KEY?.trim();
+  const apiKey = readEnv("THEGAMESDB_API_KEY");
   return apiKey || null;
 }
 

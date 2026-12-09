@@ -5,6 +5,7 @@ import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { defineProvider } from "@/providers/shared/defineProvider";
 
 import type { MetadataProviderAdapter } from "@/types/providerModule";
+import { readEnv } from "@/lib/env";
 
 const fetchFromOMDb = createOMDbResolver();
 
@@ -59,7 +60,7 @@ export const omdbModule = defineProvider({
     context: { name: "Aladdin" },
   },
   collectMappingRawKeys: async () => {
-    const key = process.env.OMDB_API_KEY;
+    const key = readEnv("OMDB_API_KEY");
     if (!key) return [];
     try {
       const details = await httpGet("https://www.omdbapi.com/", {

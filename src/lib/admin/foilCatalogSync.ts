@@ -13,15 +13,15 @@ import { dataRoot } from "@/lib/runtimeData";
 
 import { startCatalogueAutoSyncLoop } from "./catalogueAutoSync";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readEnvNumber } from "@/lib/env";
 
 const DEFAULT_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
 function maxAgeMs(): number {
-  const raw = Number(
-    process.env.PLACARR_CATALOG_SYNC_MAX_AGE_MS ??
-      process.env.PLACARR_FOIL_SYNC_MAX_AGE_MS,
+  return readEnvNumber(
+    ["PLACARR_CATALOG_SYNC_MAX_AGE_MS", "PLACARR_FOIL_SYNC_MAX_AGE_MS"],
+    DEFAULT_MAX_AGE_MS,
   );
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_MAX_AGE_MS;
 }
 
 function lastRunPath(pack: CatalogueExtractTarget): string {

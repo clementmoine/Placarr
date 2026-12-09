@@ -11,6 +11,7 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 
 import type { BarcodeLookupType } from "@/types/providerModule";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
+import { readEnv } from "@/lib/env";
 
 const fetchFromGoogleBooks = createGoogleBooksResolver();
 
@@ -113,7 +114,7 @@ export const googlebooksModule = defineProvider({
     context: { name: "Fantastic Mr. Fox", barcode: "9780140328721" },
   },
   collectMappingRawKeys: async () => {
-    const apiKey = process.env.GOOGLE_BOOKS_API_KEY?.trim();
+    const apiKey = readEnv("GOOGLE_BOOKS_API_KEY");
     try {
       const res = await httpGet<{ items?: Array<{ volumeInfo?: JsonObject }> }>(
         "https://www.googleapis.com/books/v1/volumes",

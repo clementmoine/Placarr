@@ -1,4 +1,5 @@
 import { AsyncQueue, yieldToEventLoop } from "@/lib/async";
+import { readEnvNumber } from "@/lib/env";
 
 /**
  * Residual in-process pools for work that still runs inside Next or the worker
@@ -15,24 +16,16 @@ import { AsyncQueue, yieldToEventLoop } from "@/lib/async";
 const DEFAULT_BACKGROUND_IO_CONCURRENCY = 4;
 const DEFAULT_BACKGROUND_CPU_CONCURRENCY = 2;
 
-function resolveConcurrency(envNames: string[], fallback: number): number {
-  for (const name of envNames) {
-    const raw = Number.parseInt(process.env[name] || "", 10);
-    if (Number.isFinite(raw) && raw > 0) return raw;
-  }
-  return fallback;
-}
-
 const ioQueue = new AsyncQueue(
-  resolveConcurrency(
+  readEnvNumber(
     ["BACKGROUND_IO_CONCURRENCY", "BACKGROUND_WORK_CONCURRENCY"],
     DEFAULT_BACKGROUND_IO_CONCURRENCY,
   ),
 );
 
 const cpuQueue = new AsyncQueue(
-  resolveConcurrency(
-    ["BACKGROUND_CPU_CONCURRENCY"],
+  readEnvNumber(
+    "BACKGROUND_CPU_CONCURRENCY",
     DEFAULT_BACKGROUND_CPU_CONCURRENCY,
   ),
 );

@@ -17,6 +17,7 @@ import {
 } from "@/core/collect/jobs/workQueue";
 import { ENRICHMENT_REVISION } from "@/core/enrich/enrichmentRevision";
 import { prisma } from "@/lib/db/prisma";
+import { readEnvFlag, readEnvNumber } from "@/lib/env";
 
 const DEFAULT_BATCH = 5;
 const DEFAULT_INTERVAL_MS = 5 * 60 * 1000;
@@ -86,13 +87,11 @@ export async function enqueueStaleEnrichmentRefreshes(
 }
 
 function isEnabled(): boolean {
-  const raw = process.env.PLACARR_ENRICHMENT_SWEEP?.trim().toLowerCase();
-  return !(raw === "0" || raw === "false" || raw === "off");
+  return readEnvFlag("PLACARR_ENRICHMENT_SWEEP", true);
 }
 
 function intervalMs(): number {
-  const raw = Number(process.env.PLACARR_ENRICHMENT_SWEEP_MS);
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_INTERVAL_MS;
+  return readEnvNumber("PLACARR_ENRICHMENT_SWEEP_MS", DEFAULT_INTERVAL_MS);
 }
 
 let loopStarted = false;

@@ -9,6 +9,7 @@ import type {
   MetadataAttachment,
   MetadataResult,
 } from "@/types/metadataProvider";
+import { readEnv } from "@/lib/env";
 
 const STEAMGRIDDB_API_BASE = "https://www.steamgriddb.com/api/v2";
 const REQUEST_TIMEOUT_MS = 8000;
@@ -36,11 +37,7 @@ interface SteamGridDbAsset {
 }
 
 function getSteamGridDbApiKey() {
-  return (
-    process.env.STEAMGRIDDB_API_KEY?.trim() ||
-    process.env.STEAM_GRID_DB_API_KEY?.trim() ||
-    ""
-  );
+  return readEnv(["STEAMGRIDDB_API_KEY", "STEAM_GRID_DB_API_KEY"]) || "";
 }
 
 async function fetchSteamGridDbJson<T>(

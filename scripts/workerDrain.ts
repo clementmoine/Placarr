@@ -10,16 +10,17 @@
  * ADR-003, addendum 2026-11-23.
  */
 
+import { type EnvSource, readEnvNumber } from "@/lib/env";
+
 /** Assez pour finir une étape courte, trop court pour attendre une Sync. */
 export const DEFAULT_WORKER_DRAIN_TIMEOUT_MS = 10 * 60 * 1000;
 
-export function resolveWorkerDrainTimeoutMs(
-  env: Record<string, string | undefined>,
-): number {
-  const raw = Number.parseInt(env.WORKER_DRAIN_TIMEOUT_MS ?? "", 10);
-  return Number.isFinite(raw) && raw > 0
-    ? raw
-    : DEFAULT_WORKER_DRAIN_TIMEOUT_MS;
+export function resolveWorkerDrainTimeoutMs(env?: EnvSource): number {
+  return readEnvNumber(
+    "WORKER_DRAIN_TIMEOUT_MS",
+    DEFAULT_WORKER_DRAIN_TIMEOUT_MS,
+    { source: env },
+  );
 }
 
 export type WorkerDrain = {

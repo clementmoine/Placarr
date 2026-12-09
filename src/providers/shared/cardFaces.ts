@@ -14,6 +14,7 @@ import path from "node:path";
 import { resolveCoverProvenance } from "@/core/enrich/media/coverProvenance";
 import { pickBestCatalogueFace } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
+import { readEnvFlag } from "@/lib/env";
 
 /**
  * Named files a catalogue folder can hold: `art.<source>.<ext>`,
@@ -51,9 +52,7 @@ export const CARD_FACE_DECISION_FILE = "face.json";
  * `PLACARR_WRITE_FACE_JSON=1` (or `true` / `on` / `yes`) for dig trails.
  */
 export function faceDecisionWritesEnabled(): boolean {
-  const raw = process.env.PLACARR_WRITE_FACE_JSON?.trim().toLowerCase();
-  if (!raw) return false;
-  return raw === "1" || raw === "true" || raw === "on" || raw === "yes";
+  return readEnvFlag("PLACARR_WRITE_FACE_JSON", false);
 }
 
 /** One filename per role that has a winner. */

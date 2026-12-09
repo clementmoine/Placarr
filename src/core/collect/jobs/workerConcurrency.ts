@@ -1,27 +1,27 @@
 import { trawlConcurrency } from "@/lib/http/trawl";
 import { challengeSolverUrl } from "@/lib/http/challengeSolverUrl";
+import { EnvSource, hasEnv, readEnvNumberOrNull } from "@/lib/env";
 
 /**
  * Interactive worker concurrency: I/O-bound enrich vs the Trawl slots.
  */
-export function resolveInteractiveWorkerConcurrency(
-  // Plain record, not `NodeJS.ProcessEnv`: Next declares NODE_ENV required
-  // there, which would force every caller to fake it.
-  env: Record<string, string | undefined> = process.env,
-): { concurrency: number; cappedForFlare: boolean } {
-  const raw = Number.parseInt(
-    env.WORKER_CONCURRENCY ||
-      env.BACKGROUND_IO_CONCURRENCY ||
-      env.BACKGROUND_WORK_CONCURRENCY ||
-      "",
-    10,
+export function resolveInteractiveWorkerConcurrency(env?: EnvSource): {
+  concurrency: number;
+  cappedForFlare: boolean;
+} {
+  const raw = readEnvNumberOrNull(
+    [
+      "WORKER_CONCURRENCY",
+      "BACKGROUND_IO_CONCURRENCY",
+      "BACKGROUND_WORK_CONCURRENCY",
+    ],
+    { source: env },
   );
   const flareConfigured = challengeSolverUrl(env) !== null;
-  const forceHighConcurrency = Boolean(env.WORKER_CONCURRENCY_FORCE?.trim());
+  const forceHighConcurrency = hasEnv("WORKER_CONCURRENCY_FORCE", env);
   // Default 6 drains manga/game backlogs when scrapes are direct. With Trawl
   // configured, default 2 — every job shares the Trawl slots.
-  const requested =
-    Number.isFinite(raw) && raw > 0 ? raw : flareConfigured ? 2 : 6;
+  const requested = raw ?? (flareConfigured ? 2 : 6);
 
   // Cap unless explicitly forced: more jobs than twice the Trawl slots →
   // 90s soft timeouts and abandoned progressive stores (audit P2). A job

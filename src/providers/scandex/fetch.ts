@@ -1,4 +1,5 @@
 import { httpGet, isAxiosError } from "@/lib/http/httpClient";
+import { readEnv } from "@/lib/env";
 
 export interface ScanDexLookupResult {
   id: number;
@@ -25,7 +26,7 @@ export async function fetchFromScanDex(
   const cleanedBarcode = barcode.replace(/[^\d]/g, "").trim();
   if (!cleanedBarcode) return null;
 
-  const token = process.env.SCANDEX_ACCESS_TOKEN;
+  const token = readEnv("SCANDEX_ACCESS_TOKEN");
   if (!token) {
     console.warn(
       "[ScanDex] Access token not configured in environment variables.",

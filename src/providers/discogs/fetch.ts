@@ -5,6 +5,7 @@ import {
   type LocalePreferenceOptions,
 } from "@/core/locale/preference";
 import { createGameEditionMatcher } from "@/core/identify/listingTerms";
+import { readEnv } from "@/lib/env";
 
 /**
  * Discogs — base musicale de référence (vinyles/CD), recherche par code-barres.
@@ -170,11 +171,11 @@ let warnedMissingAuth = false;
  * flow OAuth complet). Sans aucun, la source est inactive.
  */
 export function getDiscogsAuthParams(): Record<string, string> | null {
-  const token = process.env.DISCOGS_TOKEN?.trim();
+  const token = readEnv("DISCOGS_TOKEN");
   if (token) return { token };
 
-  const key = process.env.DISCOGS_CONSUMER_KEY?.trim();
-  const secret = process.env.DISCOGS_CONSUMER_SECRET?.trim();
+  const key = readEnv("DISCOGS_CONSUMER_KEY");
+  const secret = readEnv("DISCOGS_CONSUMER_SECRET");
   if (key && secret) return { key, secret };
 
   return null;

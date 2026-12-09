@@ -20,6 +20,7 @@ import { isOpenablePublicCitationUrl } from "@/core/enrich/citations/publicCitat
 import { PRESTASHOP_RETAILER_MODULES } from "@/providers/prestashop";
 import { SHOPIFY_RETAILER_MODULES } from "@/providers/shopify";
 import { PROVIDER_MODULES } from "./registry";
+import { hasEnv } from "@/lib/env";
 
 export type {
   Capability,
@@ -225,7 +226,7 @@ export function inferImageAttachmentFromMediaUrl(
 
 export function isProviderConfigured(p: ProviderInfo): boolean {
   if (p.auth.kind !== "key") return true;
-  return p.auth.env.every((name) => Boolean(process.env[name]?.trim()));
+  return hasEnv(p.auth.env);
 }
 
 export function providersForType(type: MediaType): ProviderInfo[] {

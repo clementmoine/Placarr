@@ -4,9 +4,10 @@
  * before an APK from a third-party mirror is promoted to staging.
  */
 import { execFileSync } from "node:child_process";
+import { readEnv } from "@/lib/env";
 
 const APKSIGNER_CANDIDATES = [
-  process.env.APKSIGNER_PATH,
+  readEnv("APKSIGNER_PATH"),
   "/Users/clement.moine/Library/Android/sdk/build-tools/36.0.0/apksigner",
   "/Users/clement.moine/Library/Android/sdk/build-tools/35.0.0/apksigner",
   "/opt/homebrew/share/android-commandlinetools/build-tools/35.0.0/apksigner",

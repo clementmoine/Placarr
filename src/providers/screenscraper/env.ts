@@ -1,3 +1,5 @@
+import { readEnv } from "@/lib/env";
+
 export const SCREEN_SCRAPER_ENV_NAMES = [
   "SCREENSCRAPER_DEV_PSEUDO",
   "SCREENSCRAPER_PASSWORD",
@@ -15,16 +17,12 @@ export type ScreenScraperEnv = {
   forceUpdate: boolean;
 };
 
-function env(name: string): string {
-  return process.env[name]?.trim() || "";
-}
-
 export function getScreenScraperEnv(): ScreenScraperEnv | null {
-  const devId = env("SCREENSCRAPER_DEV_PSEUDO");
-  const devPass = env("SCREENSCRAPER_PASSWORD");
-  const ssUser = env("SCREENSCRAPER_MEMBER");
-  const ssPass = env("SCREENSCRAPER_ACCOUNT_PASSWORD");
-  const devDebugPassword = env("SCREENSCRAPER_DEBUG_PASSWORD");
+  const devId = readEnv("SCREENSCRAPER_DEV_PSEUDO") ?? "";
+  const devPass = readEnv("SCREENSCRAPER_PASSWORD") ?? "";
+  const ssUser = readEnv("SCREENSCRAPER_MEMBER") ?? "";
+  const ssPass = readEnv("SCREENSCRAPER_ACCOUNT_PASSWORD") ?? "";
+  const devDebugPassword = readEnv("SCREENSCRAPER_DEBUG_PASSWORD") ?? "";
 
   if (!devId || !devPass) return null;
 
@@ -34,7 +32,7 @@ export function getScreenScraperEnv(): ScreenScraperEnv | null {
     ssUser,
     ssPass,
     devDebugPassword,
-    forceUpdate: process.env.SCREENSCRAPER_FORCE_UPDATE === "1",
+    forceUpdate: readEnv("SCREENSCRAPER_FORCE_UPDATE") === "1",
   };
 }
 

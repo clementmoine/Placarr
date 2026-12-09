@@ -15,6 +15,7 @@ import {
 } from "@/lib/http/flareSolverr";
 import { challengeSolverUrl } from "@/lib/http/challengeSolverUrl";
 import { isImpervaBlockPage } from "@/lib/http/impervaBlockPage";
+import { EnvSource } from "@/lib/env";
 
 const MAX_CHALLENGE_SCAN_BYTES = 16 * 1024;
 
@@ -66,9 +67,7 @@ export function isChallengePage(body: unknown): boolean {
   );
 }
 
-export function isChallengeSolverConfigured(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
+export function isChallengeSolverConfigured(env?: EnvSource): boolean {
   return challengeSolverUrl(env) !== null;
 }
 

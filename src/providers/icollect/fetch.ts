@@ -25,6 +25,7 @@ import { parseJsonLdBlocks, schemaTypes } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
+import { hasEnv, readEnv } from "@/lib/env";
 
 /**
  * Chemin frais (enregistrement / rejeu des fixtures code-barres) : on ne lit
@@ -34,7 +35,7 @@ import { escapeRegExp } from "@/lib/text/regex";
 function icollectFreshPathOnly(): boolean {
   // Lu directement (comme catalogSync) : importer recordMode créerait un
   // cycle avec le registre des providers.
-  return Boolean(process.env.RECORD) || process.env.BARCODE_RECORD_SLIM === "1";
+  return hasEnv("RECORD") || readEnv("BARCODE_RECORD_SLIM") === "1";
 }
 
 const ICE_BASE = "https://www.icollecteverything.com";

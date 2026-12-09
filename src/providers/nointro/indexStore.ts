@@ -29,6 +29,7 @@ import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { searchableText } from "@/lib/text/fold";
 import { nointroCacheDir as cacheDir } from "./paths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { readEnv } from "@/lib/env";
 // v2 : région, langues, code produit et groupe de clones Retool.
 export const NOINTRO_INDEX_SCHEMA_VERSION = "2";
 
@@ -58,7 +59,7 @@ export type NoIntroChecksumQuery = {
 };
 
 function indexPath(): string {
-  const customPath = process.env.NOINTRO_INDEX_PATH?.trim();
+  const customPath = readEnv("NOINTRO_INDEX_PATH");
   if (customPath) return customPath;
   return path.join(cacheDir(), "nointro.sqlite");
 }
@@ -74,7 +75,7 @@ export function getNoIntroIndexPath(): string {
 }
 
 function configuredDatPath(): string | null {
-  return process.env.NOINTRO_DAT_PATH?.trim() || null;
+  return readEnv("NOINTRO_DAT_PATH") || null;
 }
 
 function normalizeChecksum(value?: string | null): string | null {

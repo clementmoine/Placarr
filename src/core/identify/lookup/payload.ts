@@ -7,6 +7,7 @@ import type {
 import { scrapeCatalogRetailerLookupEntries } from "@/core/catalog/catalog";
 import { detectPlatformKey } from "@/core/identify/query";
 import type { MediaType } from "@/types/providerRegistry";
+import { readEnvNumber } from "@/lib/env";
 
 export type BarcodeMetadataHit = {
   title?: string;
@@ -93,12 +94,12 @@ export const DEFAULT_BARCODE_LOOKUP_TASK_DEADLINE_MS = 8000;
  * can be tuned without a rebuild.
  */
 export function barcodeLookupTaskDeadlineMs(): number {
-  const raw = process.env.BARCODE_LOOKUP_TASK_DEADLINE_MS;
-  if (raw === undefined) return DEFAULT_BARCODE_LOOKUP_TASK_DEADLINE_MS;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed)
-    ? parsed
-    : DEFAULT_BARCODE_LOOKUP_TASK_DEADLINE_MS;
+  // `0` ou une valeur négative coupe le plafond : pas de borne basse.
+  return readEnvNumber(
+    "BARCODE_LOOKUP_TASK_DEADLINE_MS",
+    DEFAULT_BARCODE_LOOKUP_TASK_DEADLINE_MS,
+    { min: -Infinity, integer: false },
+  );
 }
 
 export function withBarcodeLookupDeadline<T>(

@@ -17,6 +17,7 @@ import {
   cataloguePackForExtractTarget,
 } from "@/lib/admin/cataloguePacks";
 import { prisma } from "@/lib/db/prisma";
+import { readEnvFlag, readEnvNumber } from "@/lib/env";
 
 const DEFAULT_CHECK_MS = 60 * 60 * 1000;
 /** APK store updates are rare — one probe a day per pack is plenty. */
@@ -37,19 +38,17 @@ function globalSyncState(): GlobalSyncState {
 }
 
 function isEnabled(): boolean {
-  const raw =
-    process.env.PLACARR_CATALOGUE_AUTO_SYNC?.trim().toLowerCase() ??
-    process.env.PLACARR_FOIL_AUTO_SYNC?.trim().toLowerCase();
-  if (raw === "0" || raw === "false" || raw === "off") return false;
-  return true;
+  return readEnvFlag(
+    ["PLACARR_CATALOGUE_AUTO_SYNC", "PLACARR_FOIL_AUTO_SYNC"],
+    true,
+  );
 }
 
 function checkIntervalMs(): number {
-  const raw = Number(
-    process.env.PLACARR_CATALOGUE_SYNC_CHECK_MS ??
-      process.env.PLACARR_FOIL_SYNC_CHECK_MS,
+  return readEnvNumber(
+    ["PLACARR_CATALOGUE_SYNC_CHECK_MS", "PLACARR_FOIL_SYNC_CHECK_MS"],
+    DEFAULT_CHECK_MS,
   );
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_CHECK_MS;
 }
 
 /**
@@ -225,14 +224,15 @@ export async function maybeEnqueueAllStaleCatalogueSyncs(): Promise<number> {
 }
 
 function apkStoreAutoEnabled(): boolean {
-  const raw = process.env.PLACARR_APK_STORE_AUTO?.trim().toLowerCase();
-  if (raw === "0" || raw === "false" || raw === "off") return false;
-  return isEnabled();
+  // Suit l'auto-sync du catalogue ; ne peut que le couper pour les APK.
+  return readEnvFlag("PLACARR_APK_STORE_AUTO", true) && isEnabled();
 }
 
 function apkStoreCheckIntervalMs(): number {
-  const raw = Number(process.env.PLACARR_APK_STORE_CHECK_MS);
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_APK_STORE_CHECK_MS;
+  return readEnvNumber(
+    "PLACARR_APK_STORE_CHECK_MS",
+    DEFAULT_APK_STORE_CHECK_MS,
+  );
 }
 
 /**

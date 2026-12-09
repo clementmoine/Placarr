@@ -26,6 +26,7 @@ import {
   titleIntentYearScoreDelta,
 } from "@/core/enrich/titles/intentYear";
 import { foldDiacritics } from "@/lib/text/fold";
+import { readEnv } from "@/lib/env";
 
 const IGDB_BASE = "https://api.igdb.com/v4";
 const TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
@@ -37,8 +38,8 @@ const TOKEN_EXPIRY_KEY = "igdb_token_expiry";
 async function getToken(
   options: { forceRefresh?: boolean } = {},
 ): Promise<string | null> {
-  const clientId = process.env.IGDB_CLIENT_ID;
-  const clientSecret = process.env.IGDB_CLIENT_SECRET;
+  const clientId = readEnv("IGDB_CLIENT_ID");
+  const clientSecret = readEnv("IGDB_CLIENT_SECRET");
   if (!clientId || !clientSecret) return null;
 
   if (!options.forceRefresh) {
@@ -115,7 +116,7 @@ async function refreshTokenAfterUnauthorized(): Promise<string | null> {
 
 function igdbHeaders(token: string): Record<string, string> {
   return {
-    "Client-ID": process.env.IGDB_CLIENT_ID!,
+    "Client-ID": readEnv("IGDB_CLIENT_ID")!,
     Authorization: `Bearer ${token}`,
     Accept: "application/json",
   };

@@ -48,6 +48,7 @@ import {
   pickPreferredClusterDisplayName,
 } from "./matchUtils";
 import { regionRank, USER_VISIBLE_REGIONS } from "@/core/locale/preference";
+import { readEnv } from "@/lib/env";
 
 export async function buildDatabaseEvidence(
   names: string[],
@@ -55,7 +56,7 @@ export async function buildDatabaseEvidence(
 ): Promise<ProductEvidence[]> {
   // Fixture capture replays lookups only — DB echo would fan out to every type's
   // name-database provider and stall RECORD on live network timeouts.
-  if (isBarcodeRecordSlimMode() || process.env.RECORD) return [];
+  if (isBarcodeRecordSlimMode() || readEnv("RECORD")) return [];
 
   // Confront a wider slice so a specific edition the marketplace names ("… II:
   // The Arcade Game") is resolved even when noisier base-ish listings come first.

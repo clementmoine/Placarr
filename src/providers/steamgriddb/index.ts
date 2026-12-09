@@ -12,6 +12,7 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 
 import type { MetadataResult } from "@/types/metadataProvider";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
+import { readEnv } from "@/lib/env";
 
 export { fetchFromSteamGridDB, pingSteamGridDB } from "./fetch";
 
@@ -42,9 +43,7 @@ export const steamgriddbModule = defineProvider({
     },
   }),
   healthCheck: (() => {
-    const key =
-      process.env.STEAMGRIDDB_API_KEY?.trim() ||
-      process.env.STEAM_GRID_DB_API_KEY?.trim();
+    const key = readEnv(["STEAMGRIDDB_API_KEY", "STEAM_GRID_DB_API_KEY"]);
     if (!key) {
       return createUnconfiguredHealthCheck(
         "steamgriddb",

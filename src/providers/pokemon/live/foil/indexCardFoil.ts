@@ -15,6 +15,7 @@ import {
   pokemonLiveDbPath,
 } from "@/providers/pokemon/paths";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readEnv } from "@/lib/env";
 
 type RawVariant = {
   cardTex?: string;
@@ -28,7 +29,7 @@ type RawVariant = {
 const VARIANTS = ["std", "ph"] as const;
 
 function sourcePath(): string {
-  const override = process.env.PLACARR_CARDS_JSON?.trim();
+  const override = readEnv("PLACARR_CARDS_JSON");
   if (override) return path.resolve(override);
   return path.join(dataRoot(), "pokemon", "cards.json");
 }

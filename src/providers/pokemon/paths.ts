@@ -13,11 +13,12 @@ import { DatabaseSync } from "node:sqlite";
 
 import { dataRoot } from "@/lib/runtimeData";
 import { unlinkSqliteSidecars } from "@/providers/shared/sqliteLiveReplace";
+import { readEnv } from "@/lib/env";
 
 export const POKEMON_PACK_ID = "pokemon";
 
 export function pokemonLiveDbPath(): string {
-  const override = process.env.PLACARR_LIVE_CARDS_DB?.trim();
+  const override = readEnv("PLACARR_LIVE_CARDS_DB");
   if (override) return path.resolve(override);
   return path.join(dataRoot(), POKEMON_PACK_ID, "live.sqlite");
 }

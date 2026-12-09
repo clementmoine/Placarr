@@ -7,8 +7,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { readEnv } from "@/lib/env";
 
 export function repoRoot(): string {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -16,13 +18,13 @@ export function repoRoot(): string {
 
 export function dataDir(repo?: string): string {
   const root = path.resolve(repo ?? repoRoot());
-  const override = (process.env.PLACARR_DATA_DIR ?? "").trim();
+  const override = readEnv("PLACARR_DATA_DIR");
   if (override) return path.resolve(override.replace(/^~(?=\/|$)/, homedir()));
   return path.resolve(root, "data");
 }
 
 export function foilDataRoot(repo?: string): string {
-  const override = (process.env.PLACARR_EFFECTS_DIR ?? "").trim();
+  const override = readEnv("PLACARR_EFFECTS_DIR");
   if (override) return path.resolve(override.replace(/^~(?=\/|$)/, homedir()));
   return dataDir(repo);
 }
@@ -76,8 +78,4 @@ export function writeLastRun(
   };
   writeJsonFile(dest, body);
   return dest;
-}
-
-function homedir(): string {
-  return process.env.HOME ?? process.env.USERPROFILE ?? "";
 }

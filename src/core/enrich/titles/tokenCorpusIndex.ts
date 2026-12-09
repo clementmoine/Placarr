@@ -10,6 +10,7 @@ import {
   type CorpusTokenStats,
 } from "@/core/enrich/titles/tokenCorpusIdf";
 import { titleIdfDir } from "@/lib/runtimeData";
+import { readEnv } from "@/lib/env";
 
 export const TOKEN_CORPUS_INDEX_SCHEMA_VERSION = 1;
 
@@ -30,7 +31,7 @@ function cacheDir(): string {
 }
 
 export function tokenCorpusIndexPath(): string {
-  const custom = process.env.TOKEN_CORPUS_INDEX_PATH?.trim();
+  const custom = readEnv("TOKEN_CORPUS_INDEX_PATH");
   if (custom) return custom;
   return path.join(cacheDir(), "token-df.json");
 }

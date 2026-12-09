@@ -18,6 +18,7 @@ import { acceptRetailerCatalogCandidate } from "@/core/commerce/retailer/metadat
 import { formatBoardGamePlayerCount } from "@/core/enrich/boardGame";
 import { mapLanguageNameToAttachmentRole } from "@/core/locale/preference";
 import type { MetadataAdapterContext } from "@/types/providerModule";
+import { readEnv } from "@/lib/env";
 
 // Nœuds statistiques BGG (XML→JSON) : clé dynamique (ratings/ranks/average…)
 // portant valeur et/ou enfants.
@@ -283,7 +284,7 @@ export function createBGGResolver(deps: BggResolverDeps) {
         : [requestedName].filter(Boolean);
     if (queries.length === 0) return null;
 
-    const token = process.env.BGG_API_TOKEN?.trim();
+    const token = readEnv("BGG_API_TOKEN");
     if (!token) {
       if (!warnedMissingToken) {
         warnedMissingToken = true;

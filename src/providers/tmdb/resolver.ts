@@ -12,6 +12,7 @@ import type {
 } from "@/types/metadataProvider";
 import { buildFranchiseFact } from "@/core/enrich/facts/franchiseFact";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
+import { readEnv } from "@/lib/env";
 
 export type TMDBSeriesIntent = {
   isSeriesLike: boolean;
@@ -213,7 +214,7 @@ async function fetchTMDBOverviewFallback(
   if (localized) return localized;
   try {
     const enRes = await httpGet<{ overview?: string }>(
-      `https://api.themoviedb.org/3/${kind}/${id}?api_key=${process.env.TMDB_API_KEY}&language=en-US`,
+      `https://api.themoviedb.org/3/${kind}/${id}?api_key=${readEnv("TMDB_API_KEY")}&language=en-US`,
     );
     const enOverview = enRes.data?.overview?.trim();
     return enOverview || undefined;
@@ -351,7 +352,7 @@ async function fetchTMDBCertification(
   const endpoint = kind === "movie" ? "release_dates" : "content_ratings";
   try {
     const response = await httpGet<{ results?: TMDBCertificationCountry[] }>(
-      `https://api.themoviedb.org/3/${kind}/${id}/${endpoint}?api_key=${process.env.TMDB_API_KEY}`,
+      `https://api.themoviedb.org/3/${kind}/${id}/${endpoint}?api_key=${readEnv("TMDB_API_KEY")}`,
     );
     const countries = response.data?.results || [];
     for (const iso of ["FR", "BE", "CA", "US", "GB"]) {
@@ -441,7 +442,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
   async function fetchFromTMDBMovie(
     name: string,
   ): Promise<MetadataResult | null> {
-    const searchUrl = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(name)}&api_key=${process.env.TMDB_API_KEY}&language=fr-FR`;
+    const searchUrl = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(name)}&api_key=${readEnv("TMDB_API_KEY")}&language=fr-FR`;
     const res = await httpGet<{ results?: TMDBSearchResult[] }>(searchUrl);
     const data = res.data;
 
@@ -451,7 +452,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     if (!bestMatch) return null;
 
     const detailsRes = await httpGet<TMDBDetails>(
-      `https://api.themoviedb.org/3/movie/${bestMatch.id}?api_key=${process.env.TMDB_API_KEY}&language=fr-FR`,
+      `https://api.themoviedb.org/3/movie/${bestMatch.id}?api_key=${readEnv("TMDB_API_KEY")}&language=fr-FR`,
     );
     const details = detailsRes.data;
 
@@ -462,7 +463,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     );
 
     const creditsRes = await httpGet<TMDBCredits>(
-      `https://api.themoviedb.org/3/movie/${bestMatch.id}/credits?api_key=${process.env.TMDB_API_KEY}&language=fr-FR`,
+      `https://api.themoviedb.org/3/movie/${bestMatch.id}/credits?api_key=${readEnv("TMDB_API_KEY")}&language=fr-FR`,
     );
     const credits = creditsRes.data;
 
@@ -475,7 +476,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       // include_image_language ensures French + textless artwork is returned
       // (the default endpoint already returns every language, but be explicit).
       const imagesRes = await httpGet<TMDBImages>(
-        `https://api.themoviedb.org/3/movie/${bestMatch.id}/images?api_key=${process.env.TMDB_API_KEY}&include_image_language=fr,en,null`,
+        `https://api.themoviedb.org/3/movie/${bestMatch.id}/images?api_key=${readEnv("TMDB_API_KEY")}&include_image_language=fr,en,null`,
       );
       imagesData = imagesRes.data;
     } catch (err) {
@@ -493,7 +494,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     let regionalTitles: { region: string; text: string }[] = [];
     try {
       const titlesRes = await httpGet<{ titles?: TMDBAlternativeTitle[] }>(
-        `https://api.themoviedb.org/3/movie/${bestMatch.id}/alternative_titles?api_key=${process.env.TMDB_API_KEY}`,
+        `https://api.themoviedb.org/3/movie/${bestMatch.id}/alternative_titles?api_key=${readEnv("TMDB_API_KEY")}`,
       );
       const alternatives = (titlesRes.data?.titles ||
         []) as TMDBAlternativeTitle[];
@@ -564,7 +565,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     name: string,
   ): Promise<MetadataResult | null> {
     const intent = parseTMDBSeriesIntent(name, deps.cleanSearchQuery);
-    const searchUrl = `https://api.themoviedb.org/3/search/tv?query=${encodeURIComponent(intent.searchTitle)}&api_key=${process.env.TMDB_API_KEY}&language=fr-FR`;
+    const searchUrl = `https://api.themoviedb.org/3/search/tv?query=${encodeURIComponent(intent.searchTitle)}&api_key=${readEnv("TMDB_API_KEY")}&language=fr-FR`;
     const res = await httpGet<{ results?: TMDBSearchResult[] }>(searchUrl);
     const data = res.data;
 
@@ -577,7 +578,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     if (!bestMatch) return null;
 
     const detailsRes = await httpGet<TMDBDetails>(
-      `https://api.themoviedb.org/3/tv/${bestMatch.id}?api_key=${process.env.TMDB_API_KEY}&language=fr-FR`,
+      `https://api.themoviedb.org/3/tv/${bestMatch.id}?api_key=${readEnv("TMDB_API_KEY")}&language=fr-FR`,
     );
     const details = detailsRes.data;
 
@@ -585,7 +586,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     if (intent.seasonNumber) {
       try {
         const seasonRes = await httpGet<TMDBSeasonDetails>(
-          `https://api.themoviedb.org/3/tv/${bestMatch.id}/season/${intent.seasonNumber}?api_key=${process.env.TMDB_API_KEY}&language=fr-FR`,
+          `https://api.themoviedb.org/3/tv/${bestMatch.id}/season/${intent.seasonNumber}?api_key=${readEnv("TMDB_API_KEY")}&language=fr-FR`,
         );
         seasonDetails = seasonRes.data;
       } catch (err) {
@@ -603,7 +604,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     } = {};
     try {
       const imagesRes = await httpGet<TMDBImages>(
-        `https://api.themoviedb.org/3/tv/${bestMatch.id}/images?api_key=${process.env.TMDB_API_KEY}&include_image_language=fr,en,null`,
+        `https://api.themoviedb.org/3/tv/${bestMatch.id}/images?api_key=${readEnv("TMDB_API_KEY")}&include_image_language=fr,en,null`,
       );
       imagesData = imagesRes.data;
     } catch (err) {
@@ -617,7 +618,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     if (intent.seasonNumber) {
       try {
         const seasonImagesRes = await httpGet<{ posters?: TMDBImage[] }>(
-          `https://api.themoviedb.org/3/tv/${bestMatch.id}/season/${intent.seasonNumber}/images?api_key=${process.env.TMDB_API_KEY}&include_image_language=fr,en,null`,
+          `https://api.themoviedb.org/3/tv/${bestMatch.id}/season/${intent.seasonNumber}/images?api_key=${readEnv("TMDB_API_KEY")}&include_image_language=fr,en,null`,
         );
         seasonImagesData = seasonImagesRes.data;
       } catch (err) {
@@ -650,7 +651,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     let regionalTitles: { region: string; text: string }[] = [];
     try {
       const titlesRes = await httpGet<{ results?: TMDBAlternativeTitle[] }>(
-        `https://api.themoviedb.org/3/tv/${bestMatch.id}/alternative_titles?api_key=${process.env.TMDB_API_KEY}`,
+        `https://api.themoviedb.org/3/tv/${bestMatch.id}/alternative_titles?api_key=${readEnv("TMDB_API_KEY")}`,
       );
       const alternatives = (titlesRes.data?.results ||
         []) as TMDBAlternativeTitle[];

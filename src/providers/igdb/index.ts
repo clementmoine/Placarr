@@ -14,6 +14,7 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 
 import type { MetadataResult } from "@/types/metadataProvider";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
+import { readEnv } from "@/lib/env";
 
 export { fetchFromIGDB, getIGDBSuggestions, pingIGDB } from "./fetch";
 
@@ -67,8 +68,8 @@ export const igdbModule = defineProvider({
   suggestDatabaseTitles: ({ name, cleanedName, platform }) =>
     getIGDBDatabaseSuggestions(name, cleanedName, platform),
   healthCheck: (() => {
-    const clientId = process.env.IGDB_CLIENT_ID?.trim();
-    const clientSecret = process.env.IGDB_CLIENT_SECRET?.trim();
+    const clientId = readEnv("IGDB_CLIENT_ID");
+    const clientSecret = readEnv("IGDB_CLIENT_SECRET");
     if (!clientId || !clientSecret) {
       return createUnconfiguredHealthCheck(
         "igdb",

@@ -16,6 +16,7 @@ import {
   assetsSetBackRoleUrl,
   isIdentifyEmbedShardFile,
 } from "./packAssetUrls";
+import { readEnv } from "@/lib/env";
 
 export {
   ASSETS_URL_PREFIX,
@@ -639,6 +640,6 @@ export function listPackIdsContaining(fileName: string): string[] {
  * données configurée), sauf variable d'environnement qui le redirige.
  */
 export function packCacheDir(pack: string, envOverride?: string): string {
-  const override = envOverride ? process.env[envOverride]?.trim() : undefined;
+  const override = envOverride ? readEnv(envOverride) : undefined;
   return override || packDataDir(pack);
 }

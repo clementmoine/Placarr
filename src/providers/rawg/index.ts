@@ -10,6 +10,7 @@ import { createRawgResolver } from "./resolver";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { isRawgQuotaBlocked } from "./quota";
+import { readEnv } from "@/lib/env";
 
 const fetchFromRawg = createRawgResolver({ formatScore });
 
@@ -78,7 +79,7 @@ export const rawgModule = defineProvider({
     context: { name: "Hades" },
   },
   collectMappingRawKeys: async () => {
-    const key = process.env.RAWG_API_KEY;
+    const key = readEnv("RAWG_API_KEY");
     if (!key) return [];
     try {
       const res = await httpGet<{ results?: JsonObject[] }>(

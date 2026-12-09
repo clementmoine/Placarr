@@ -13,6 +13,7 @@ import {
   descriptorFromFeatures,
 } from "@/core/identify/embedMath";
 import { runServerOrtExclusive } from "@/lib/server/ortExclusive";
+import { readEnv } from "@/lib/env";
 
 export {
   CARD_EMBED_DIM,
@@ -34,8 +35,7 @@ async function loadExtractor(): Promise<FeatureExtractor> {
       const { pipeline, env } = await import("@huggingface/transformers");
       // Node: keep weights under the project cache, not a global home dir.
       env.cacheDir =
-        process.env.TRANSFORMERS_CACHE?.trim() ||
-        `${process.cwd()}/.cache/transformers`;
+        readEnv("TRANSFORMERS_CACHE") || `${process.cwd()}/.cache/transformers`;
       env.allowLocalModels = true;
       const pipe = await pipeline(
         "image-feature-extraction",

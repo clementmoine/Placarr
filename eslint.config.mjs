@@ -98,6 +98,26 @@ const eslintConfig = [
     },
   },
   {
+    // Variables d'environnement : une seule porte, `@/lib/env` (lecture
+    // paresseuse, alias, interrupteurs et nombres). Les noms y passent en
+    // littéral pour que `lib/guards/envExampleGuard.test.ts` les retrouve.
+    // Les tests posent leurs variables (vi.stubEnv) ; scripts/ et prisma/
+    // gardent process.env.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/env.ts", "src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "process",
+          property: "env",
+          message:
+            "Lis les variables d'environnement par @/lib/env (readEnv, readEnvFlag, readEnvNumber, hasEnv) et documente-les dans .env.example.",
+        },
+      ],
+    },
+  },
+  {
     files: SHARED_CHANNEL_OWNERS,
     rules: { "no-restricted-imports": "off" },
   },

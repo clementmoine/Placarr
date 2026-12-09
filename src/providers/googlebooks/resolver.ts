@@ -5,6 +5,7 @@ import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
+import { readEnv } from "@/lib/env";
 
 const BASE_URL = "https://www.googleapis.com/books/v1/volumes";
 
@@ -414,7 +415,7 @@ export function createGoogleBooksResolver() {
     name: string,
     barcode?: string | null,
   ): Promise<MetadataResult | null> {
-    const apiKey = process.env.GOOGLE_BOOKS_API_KEY?.trim();
+    const apiKey = readEnv("GOOGLE_BOOKS_API_KEY");
     const cleanedBarcode = normalizeProductBarcode(barcode);
     const query = cleanedBarcode
       ? `isbn:${cleanedBarcode}`

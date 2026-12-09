@@ -10,6 +10,7 @@ import {
   createSqliteIndexHandle,
   readSqliteSchemaVersion,
 } from "@/providers/shared/sqliteIndexHandle";
+import { readEnv } from "@/lib/env";
 export const DEFAULT_PAGE_CATALOG_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const ICOLLECT_INDEX_SCHEMA_VERSION = "2";
@@ -41,7 +42,7 @@ function cacheDir(): string {
 }
 
 export function icollectIndexPath(): string {
-  const customPath = process.env.ICOLLECT_INDEX_PATH?.trim();
+  const customPath = readEnv("ICOLLECT_INDEX_PATH");
   if (customPath) return customPath;
   return path.join(cacheDir(), "videogames.sqlite");
 }

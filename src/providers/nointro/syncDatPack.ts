@@ -21,6 +21,7 @@ import {
 import { fileExists } from "@/lib/fs/fileExists";
 import { extractZipToDir } from "@/providers/shared/zipArchive";
 import { nointroCacheDir as cacheDir } from "./paths";
+import { readEnv, readEnvFlag } from "@/lib/env";
 const DAT_FILE_RE = /\.(dat|xml)$/i;
 
 export type NoIntroDatSyncOptions = {
@@ -61,15 +62,13 @@ export function isNoIntroDownloadAllowed(
   options?: Pick<NoIntroDatSyncOptions, "allowDownload">,
 ): boolean {
   if (options?.allowDownload) return true;
-  const raw = process.env.NOINTRO_ALLOW_DOWNLOAD?.trim().toLowerCase();
-  return raw === "1" || raw === "true" || raw === "yes";
+  return readEnvFlag("NOINTRO_ALLOW_DOWNLOAD", false);
 }
 
 export function resolveNoIntroDatDestDir(
   options?: Pick<NoIntroDatSyncOptions, "destDir">,
 ): string {
-  const explicit =
-    options?.destDir?.trim() || process.env.NOINTRO_DAT_PATH?.trim();
+  const explicit = options?.destDir?.trim() || readEnv("NOINTRO_DAT_PATH");
   if (explicit) return explicit;
   return path.join(cacheDir(), "dats");
 }
@@ -81,14 +80,12 @@ export function resolveNoIntroDatDestDir(
 export function resolveNoIntroDatPackSource(
   options?: NoIntroDatSyncOptions,
 ): NoIntroDatPackSource | null {
-  const local =
-    options?.packPath?.trim() || process.env.NOINTRO_DAT_PACK?.trim() || "";
+  const local = options?.packPath?.trim() || readEnv("NOINTRO_DAT_PACK") || "";
   if (local) {
     return { kind: "local", path: local };
   }
 
-  const url =
-    options?.packUrl?.trim() || process.env.NOINTRO_DAT_PACK_URL?.trim() || "";
+  const url = options?.packUrl?.trim() || readEnv("NOINTRO_DAT_PACK_URL") || "";
   if (!url) return null;
   if (!isNoIntroDownloadAllowed(options)) return null;
   return { kind: "url", url };
@@ -101,7 +98,7 @@ export function resolveNoIntroDatPackSource(
 export function isNoIntroDatSourceConfigured(
   options?: NoIntroDatSyncOptions,
 ): boolean {
-  if (process.env.NOINTRO_DAT_PATH?.trim()) return true;
+  if (readEnv("NOINTRO_DAT_PATH")) return true;
   // Source par défaut : libretro-database (voir libretroSource.ts).
   if (isLibretroNoIntroSourceEnabled()) return true;
   return (

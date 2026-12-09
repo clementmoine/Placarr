@@ -7,6 +7,7 @@ import { isImpervaBlockPage } from "@/lib/http/impervaBlockPage";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { EnvSource, readEnvNumber } from "@/lib/env";
 
 export type FlareSolverrCookies = {
   cookie: string;
@@ -28,16 +29,12 @@ export type FlareSolverrDownloadedImage = {
  */
 const DEFAULT_TRAWL_CONCURRENCY = 3;
 
-export function byparrConcurrency(
-  env: Record<string, string | undefined> = process.env,
-): number {
-  const parsed = Number.parseInt(
-    env.TRAWL_CONCURRENCY ?? env.BYPARR_CONCURRENCY ?? "",
-    10,
+export function byparrConcurrency(env?: EnvSource): number {
+  return readEnvNumber(
+    ["TRAWL_CONCURRENCY", "BYPARR_CONCURRENCY"],
+    DEFAULT_TRAWL_CONCURRENCY,
+    { source: env },
   );
-  return Number.isFinite(parsed) && parsed > 0
-    ? parsed
-    : DEFAULT_TRAWL_CONCURRENCY;
 }
 
 let flareQueueState: { size: number; queue: AsyncQueue } | null = null;
@@ -50,22 +47,15 @@ function flareQueue(): AsyncQueue {
   return flareQueueState.queue;
 }
 
-function envMs(name: string, fallback: number): number {
-  const parsed = Number(process.env[name]);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-function envMsOptional(name: string): number | null {
-  const parsed = Number(process.env[name]);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
-
 /** Per-challenge solve budget handed to the sidecar itself. */
 function flareMaxTimeoutMs(): number {
-  return (
-    envMsOptional("TRAWL_MAX_TIMEOUT_MS") ??
-    envMsOptional("BYPARR_MAX_TIMEOUT_MS") ??
-    envMs("FLARESOLVERR_MAX_TIMEOUT_MS", 30_000)
+  return readEnvNumber(
+    [
+      "TRAWL_MAX_TIMEOUT_MS",
+      "BYPARR_MAX_TIMEOUT_MS",
+      "FLARESOLVERR_MAX_TIMEOUT_MS",
+    ],
+    30_000,
   );
 }
 
@@ -75,10 +65,13 @@ function flareMaxTimeoutMs(): number {
  * for is unchanged — this only bounds the waiting.
  */
 function flareMaxQueueWaitMs(): number {
-  return (
-    envMsOptional("TRAWL_MAX_QUEUE_WAIT_MS") ??
-    envMsOptional("BYPARR_MAX_QUEUE_WAIT_MS") ??
-    envMs("FLARESOLVERR_MAX_QUEUE_WAIT_MS", 45_000)
+  return readEnvNumber(
+    [
+      "TRAWL_MAX_QUEUE_WAIT_MS",
+      "BYPARR_MAX_QUEUE_WAIT_MS",
+      "FLARESOLVERR_MAX_QUEUE_WAIT_MS",
+    ],
+    45_000,
   );
 }
 

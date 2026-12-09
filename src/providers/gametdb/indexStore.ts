@@ -28,6 +28,7 @@ import { searchableText } from "@/lib/text/fold";
 import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { packCacheDir } from "@/lib/packPaths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { readEnv } from "@/lib/env";
 export const GAMETDB_INDEX_SCHEMA_VERSION = "1";
 
 /** Bases publiées par GameTDB : fichier, dossier d'images, plateforme. */
@@ -67,8 +68,7 @@ function buildMetaPath(): string {
 }
 
 function zipUrl(file: string): string {
-  const base =
-    process.env.GAMETDB_BASE_URL?.trim() || "https://www.gametdb.com";
+  const base = readEnv("GAMETDB_BASE_URL") || "https://www.gametdb.com";
   // LANG=EN : base complète (tous les titres régionaux), libellés en anglais.
   return `${base}/${file}.zip?LANG=EN`;
 }

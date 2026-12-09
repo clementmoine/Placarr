@@ -32,6 +32,13 @@ import {
   DEFAULT_PAGE_CATALOG_REFRESH_MS,
   type ICollectIngestStats,
 } from "./indexStore";
+import {
+  hasEnv,
+  isTestRuntime,
+  readEnv,
+  readEnvFlag,
+  readEnvNumber,
+} from "@/lib/env";
 
 const ICE_SITEMAP_MASTER =
   "https://www.icollecteverything.com/sitemaps/sitemap-master.xml";
@@ -72,18 +79,6 @@ function globalSyncState(): GlobalSyncState {
   return root[globalStateKey];
 }
 
-function readPositiveInt(envName: string, fallback: number, min = 1): number {
-  const raw = Number.parseInt(process.env[envName] || "", 10);
-  if (!Number.isFinite(raw) || raw < min) return fallback;
-  return raw;
-}
-
-function readNonNegativeInt(envName: string, fallback: number): number {
-  const raw = Number.parseInt(process.env[envName] || "", 10);
-  if (!Number.isFinite(raw) || raw < 0) return fallback;
-  return raw;
-}
-
 function readPageBackoffUntil(db: DatabaseSync): number {
   return readMetaInt(db, META_PAGE_BACKOFF_UNTIL, 0);
 }
@@ -97,10 +92,9 @@ function writePageBackoffUntil(db: DatabaseSync, untilMs: number): void {
 }
 
 export function isICollectCatalogSyncEnabled(): boolean {
-  if (process.env.ICOLLECT_CATALOG_SYNC === "0") return false;
-  if (process.env.RECORD || process.env.BARCODE_RECORD_SLIM === "1")
-    return false;
-  if (process.env.VITEST) return false;
+  if (!readEnvFlag("ICOLLECT_CATALOG_SYNC", true)) return false;
+  if (hasEnv("RECORD") || readEnv("BARCODE_RECORD_SLIM") === "1") return false;
+  if (isTestRuntime()) return false;
   return true;
 }
 
@@ -242,7 +236,7 @@ async function ensureSitemapUrlList(db: DatabaseSync): Promise<string[]> {
 export async function runICollectSitemapSyncStep(
   db: DatabaseSync,
 ): Promise<ICollectIngestStats | null> {
-  const passIntervalMs = readPositiveInt(
+  const passIntervalMs = readEnvNumber(
     "ICOLLECT_SITEMAP_PASS_INTERVAL_MS",
     DEFAULT_SITEMAP_PASS_INTERVAL_MS,
   );
@@ -308,7 +302,9 @@ export async function runICollectPageScrapeBatch(
 }> {
   const batchSize =
     options.batchSize ??
-    readNonNegativeInt("ICOLLECT_PAGE_SCRAPE_BATCH", DEFAULT_PAGE_SCRAPE_BATCH);
+    readEnvNumber("ICOLLECT_PAGE_SCRAPE_BATCH", DEFAULT_PAGE_SCRAPE_BATCH, {
+      min: 0,
+    });
   const items = listDistinctICollectItems(db);
   if (items.length === 0) {
     return {
@@ -323,33 +319,35 @@ export async function runICollectPageScrapeBatch(
 
   const baseDelayMs =
     options.delayMs ??
-    readNonNegativeInt(
+    readEnvNumber(
       "ICOLLECT_PAGE_SCRAPE_DELAY_MS",
       DEFAULT_PAGE_SCRAPE_DELAY_MS,
+      { min: 0 },
     );
   const concurrency =
     options.concurrency ??
-    readPositiveInt(
+    readEnvNumber(
       "ICOLLECT_PAGE_SCRAPE_CONCURRENCY",
       DEFAULT_PAGE_SCRAPE_CONCURRENCY,
     );
   const requestStartGapMs =
     options.startGapMs ??
-    readNonNegativeInt(
+    readEnvNumber(
       "ICOLLECT_PAGE_SCRAPE_START_GAP_MS",
       concurrency > 1
         ? Math.max(baseDelayMs, DEFAULT_PARALLEL_START_GAP_MS)
         : baseDelayMs,
+      { min: 0 },
     );
   const tickBudgetMs =
     options.tickBudgetMs ??
-    readPositiveInt(
+    readEnvNumber(
       "ICOLLECT_PAGE_SCRAPE_TICK_BUDGET_MS",
       DEFAULT_PAGE_SCRAPE_TICK_BUDGET_MS,
     );
   const refreshMaxAgeMs =
     options.refreshMaxAgeMs ??
-    readPositiveInt(
+    readEnvNumber(
       "ICOLLECT_PAGE_CATALOG_REFRESH_MS",
       DEFAULT_PAGE_CATALOG_REFRESH_MS,
     );
@@ -390,11 +388,8 @@ export async function runICollectPageScrapeBatch(
       nextRequestStartAt = Date.now() + requestStartGapMs;
     });
 
-  let fetchTimeoutMs = readPositiveInt(
-    "ICOLLECT_PAGE_FETCH_TIMEOUT_MS",
-    20_000,
-  );
-  const fetchTimeoutMaxMs = readPositiveInt(
+  let fetchTimeoutMs = readEnvNumber("ICOLLECT_PAGE_FETCH_TIMEOUT_MS", 20_000);
+  const fetchTimeoutMaxMs = readEnvNumber(
     "ICOLLECT_PAGE_FETCH_TIMEOUT_MAX_MS",
     120_000,
   );
@@ -602,7 +597,7 @@ export async function runICollectCatalogSyncTick(): Promise<void> {
   const sitemapStats = await runICollectSitemapSyncStep(db);
   if (sitemapStats) return;
 
-  const pageIntervalMs = readPositiveInt(
+  const pageIntervalMs = readEnvNumber(
     "ICOLLECT_PAGE_BATCH_INTERVAL_MS",
     DEFAULT_PAGE_BATCH_INTERVAL_MS,
   );
@@ -644,7 +639,7 @@ export function startICollectCatalogSyncLoop(): void {
   if (state.loopStarted) return;
   state.loopStarted = true;
 
-  const checkMs = readPositiveInt(
+  const checkMs = readEnvNumber(
     "ICOLLECT_SYNC_CHECK_MS",
     DEFAULT_SYNC_CHECK_MS,
   );

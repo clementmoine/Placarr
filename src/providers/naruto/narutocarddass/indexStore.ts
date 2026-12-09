@@ -69,6 +69,7 @@ import {
 } from "./disk";
 import { resolveNarutoDiskArtFilename } from "./diskArtAttachments";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readEnv } from "@/lib/env";
 
 /**
  * Collector → series codes guaranteed by deck / deck_bundle sealed products
@@ -263,7 +264,7 @@ const activeDbs = new Map<
 
 export function narutoPackDbPath(packId: string = NARUTO_PACK_ID): string {
   if (packId === NARUTO_PACK_ID) {
-    const override = process.env.PLACARR_NARUTO_DB?.trim();
+    const override = readEnv("PLACARR_NARUTO_DB");
     if (override) return path.resolve(override);
   }
   return path.join(dataRoot(), canonicalDataPack(packId), "catalog.sqlite");

@@ -1,9 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
-
-function isTruthyEnv(value?: string | null): boolean {
-  const raw = value?.trim().toLowerCase();
-  return raw === "1" || raw === "true" || raw === "yes";
-}
+import { readEnvFlag } from "@/lib/env";
 
 /** Open only for bootstrap (no accounts yet) or when ALLOW_REGISTRATION is set. */
 export async function isRegistrationOpen(): Promise<{
@@ -12,6 +8,6 @@ export async function isRegistrationOpen(): Promise<{
 }> {
   const userCount = await prisma.user.count();
   const bootstrap = userCount === 0;
-  const open = bootstrap || isTruthyEnv(process.env.ALLOW_REGISTRATION);
+  const open = bootstrap || readEnvFlag("ALLOW_REGISTRATION", false);
   return { open, bootstrap };
 }

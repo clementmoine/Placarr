@@ -6,6 +6,7 @@
  * Steps: scrape → reconstruct → index → products → thumbs → checklist → known → sources
  * (resume via --skip / --only from the admin extract plan).
  */
+import { homedir } from "node:os";
 import path from "node:path";
 import "dotenv/config";
 
@@ -96,6 +97,7 @@ import {
   catalogueArgValue,
   selectCatalogueSteps,
 } from "@/providers/shared/cardCatalogue/catalogueSteps";
+import { readEnv } from "@/lib/env";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -396,10 +398,10 @@ async function runScrape(argv: readonly string[]): Promise<void> {
       const stagingOnly = argv.includes("--staging-only");
       const driveLocal =
         catalogueArgValue(argv, "--drive-local") ??
-        process.env.NARUTO_DRIVE_EXPORT_DIR;
+        readEnv("NARUTO_DRIVE_EXPORT_DIR");
       if (driveLocal) {
         const local = await ingestNarutoCcgDriveLocalExport({
-          sourceDir: driveLocal.replace(/^~/, process.env.HOME ?? ""),
+          sourceDir: driveLocal.replace(/^~/, homedir()),
           force: shared.force,
         });
         console.log(

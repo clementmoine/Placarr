@@ -37,6 +37,7 @@ import {
   addMissingSqliteColumns,
   createSqliteIndexHandle,
 } from "@/providers/shared/sqliteIndexHandle";
+import { readEnv } from "@/lib/env";
 
 export const LORCANA_TCG_SCHEMA_VERSION = "2";
 export const LORCANA_PACK_ID = "lorcana";
@@ -114,7 +115,7 @@ export type LorcanaTcgAssetRow = LorcanaTcgAssetFiles & {
 export type LorcanaCardsIndexJson = CardsIndexV1;
 
 export function lorcanaTcgDbPath(): string {
-  const override = process.env.PLACARR_LORCANA_TCG_DB?.trim();
+  const override = readEnv("PLACARR_LORCANA_TCG_DB");
   if (override) return path.resolve(override);
   return path.join(dataRoot(), "lorcana", "catalog.sqlite");
 }

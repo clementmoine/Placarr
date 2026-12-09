@@ -6,6 +6,7 @@ import type {
 } from "@/types/providerModule";
 
 import { resolveSettledLookups } from "./payload";
+import { readEnv } from "@/lib/env";
 
 const RECORD_SLIM_BARCODE_TYPES: BarcodeLookupType[] = [
   "games",
@@ -58,7 +59,7 @@ function recordSlimSkipLookupKeys(): Set<string> {
 }
 
 export function isBarcodeRecordSlimMode(): boolean {
-  return process.env.BARCODE_RECORD_SLIM === "1";
+  return readEnv("BARCODE_RECORD_SLIM") === "1";
 }
 
 export function filterBarcodeLookupTasksForRecord(
@@ -86,7 +87,7 @@ export async function resolveBarcodeLookupTasks(
   onSettled?: (settledSoFar: Record<string, unknown>) => void,
 ): Promise<Record<string, unknown>> {
   const filtered = filterBarcodeLookupTasksForRecord(tasks);
-  if (!process.env.RECORD) {
+  if (!readEnv("RECORD")) {
     return resolveSettledLookups(filtered, onSettled);
   }
 

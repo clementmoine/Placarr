@@ -14,6 +14,7 @@ import type { BGGResponse } from "./resolver";
 import { getBGGSuggestions } from "./suggestions";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { defineProvider } from "@/providers/shared/defineProvider";
+import { readEnv } from "@/lib/env";
 
 const fetchFromBGG = createBGGResolver({ formatScore });
 
@@ -68,7 +69,7 @@ export const bggModule = defineProvider({
   healthCheck: {
     providerId: "boardgamegeek",
     async run() {
-      const token = process.env.BGG_API_TOKEN?.trim();
+      const token = readEnv("BGG_API_TOKEN");
       if (!token) {
         return createUnconfiguredHealthCheck(
           "boardgamegeek",
@@ -114,7 +115,7 @@ export const bggModule = defineProvider({
     context: { name: "Catan" },
   },
   collectMappingRawKeys: async () => {
-    const token = process.env.BGG_API_TOKEN?.trim();
+    const token = readEnv("BGG_API_TOKEN");
     if (!token) return [];
     try {
       const res = await httpGet<string>(

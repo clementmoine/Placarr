@@ -24,6 +24,7 @@ import type {
   ProviderCatalogRefreshOpts,
   ProviderCatalogStatus,
 } from "@/types/providerModule";
+import { readEnv } from "@/lib/env";
 
 export type CardCatalogueHooksInput = {
   packId: string;
@@ -261,7 +262,7 @@ export function cardCatalogueHooks(
     // must not die because a face is unreadable or the embed model is cold.
     // Skip with skip:["identify"] (or env) so unit tests / dry Sync stay fast.
     const skipIdentify =
-      process.env.PLACARR_SKIP_CARD_IDENTIFY_INDEX === "1" ||
+      readEnv("PLACARR_SKIP_CARD_IDENTIFY_INDEX") === "1" ||
       [
         ...(opts?.skip ?? []),
         ...(opts?.auto ? (input.autoSkip ?? []) : []),

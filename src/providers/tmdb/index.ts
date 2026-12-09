@@ -79,7 +79,7 @@ export const tmdbModule = defineProvider({
     context: { name: "Aladdin" },
   },
   collectMappingRawKeys: async () => {
-    const key = process.env.TMDB_API_KEY;
+    const key = readEnv("TMDB_API_KEY");
     if (!key) return [];
     try {
       const search = await httpGet<{ results?: JsonObject[] }>(
@@ -127,6 +127,7 @@ export const tmdbModule = defineProvider({
 export { createTMDBResolver, parseTMDBSeriesIntent } from "./resolver";
 
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
+import { readEnv } from "@/lib/env";
 
 // This module owns the `tmdb` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

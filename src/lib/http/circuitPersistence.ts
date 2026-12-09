@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { isTestRuntime } from "@/lib/env";
 
 export type CircuitPersistedState = {
   until: string;
@@ -28,7 +29,7 @@ export function circuitPersistenceRoot(): string | null {
   if (persistenceRoot === null) return null;
   if (typeof persistenceRoot === "string") return persistenceRoot;
   // Vitest : pas d'écriture sous data/ sauf si un test pose un root explicite.
-  if (process.env.VITEST) return null;
+  if (isTestRuntime()) return null;
   try {
     // Lazy import : évite un cycle runtimeData ↔ http au chargement des tests.
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- sync, one-shot

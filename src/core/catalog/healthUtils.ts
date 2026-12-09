@@ -4,6 +4,7 @@ import type {
   ProviderHealthCheck,
   ProviderHealthStatus,
 } from "@/types/providerModule";
+import { readEnv } from "@/lib/env";
 
 async function fetchWithTimeout<T>(
   promise: Promise<T>,
@@ -105,9 +106,7 @@ export function createKeyHealthCheck(
   buildUrl: (key: string) => string,
   missingError = "API key missing",
 ): ProviderHealthCheck {
-  const key = envKeys
-    .map((envKey) => process.env[envKey]?.trim())
-    .find(Boolean);
+  const key = readEnv(envKeys);
   if (!key) {
     return createUnconfiguredHealthCheck(providerId, name, missingError);
   }

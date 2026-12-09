@@ -29,6 +29,7 @@ type OmdbDetails = {
 
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
+import { readEnv } from "@/lib/env";
 
 export type OMDbResolveOptions = {
   imdbId?: string | null;
@@ -305,7 +306,7 @@ export function createOMDbResolver() {
     name: string,
     options: OMDbResolveOptions = {},
   ): Promise<MetadataResult | null> {
-    const key = process.env.OMDB_API_KEY;
+    const key = readEnv("OMDB_API_KEY");
     if (!key) return null;
 
     try {

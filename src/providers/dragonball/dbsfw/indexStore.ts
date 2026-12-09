@@ -37,6 +37,7 @@ import {
   createSqliteIndexHandle,
   sqliteTableColumns,
 } from "@/providers/shared/sqliteIndexHandle";
+import { readEnv } from "@/lib/env";
 
 export const DBS_FW_SCHEMA_VERSION = "1";
 export const DBS_FW_PACK_ID = "dragonball/fw";
@@ -73,7 +74,7 @@ function assetArt(row: DbsFwAssetRow): string | null {
 }
 
 export function dbsFwDbPath(): string {
-  const override = process.env.PLACARR_DBSFW_DB?.trim();
+  const override = readEnv("PLACARR_DBSFW_DB");
   if (override) return path.resolve(override);
   return path.join(dataRoot(), DBS_FW_PACK_ID, "catalog.sqlite");
 }

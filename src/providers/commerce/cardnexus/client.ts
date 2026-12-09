@@ -4,6 +4,7 @@
  */
 
 import { httpGet, httpPost } from "@/lib/http/httpClient";
+import { readEnv } from "@/lib/env";
 
 export const CARDNEXUS_API_KEY_ENV = "CARDNEXUS_API_KEY";
 export const CARDNEXUS_BASE_URL = "https://public-api.cardnexus.com/v1";
@@ -12,8 +13,7 @@ export const CARDNEXUS_BASE_URL = "https://public-api.cardnexus.com/v1";
 export const CARDNEXUS_MIN_INTERVAL_MS = 1_000;
 
 export function cardnexusApiKey(): string | null {
-  const key = process.env[CARDNEXUS_API_KEY_ENV]?.trim();
-  return key || null;
+  return readEnv(CARDNEXUS_API_KEY_ENV) ?? null;
 }
 
 function authHeaders(key: string): Record<string, string> {

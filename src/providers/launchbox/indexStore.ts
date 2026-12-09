@@ -30,6 +30,7 @@ import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 import { extractZipEntryToFile } from "@/providers/shared/zipArchive";
 import { packCacheDir } from "@/lib/packPaths";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { readEnv, readEnvFlag } from "@/lib/env";
 export type { LaunchBoxGameRecord };
 
 const DEFAULT_ZIP_URL = "https://gamesdb.launchbox-app.com/Metadata.zip";
@@ -42,7 +43,7 @@ function cacheDir(): string {
 }
 
 function indexPath(): string {
-  const customPath = process.env.LAUNCHBOX_INDEX_PATH?.trim();
+  const customPath = readEnv("LAUNCHBOX_INDEX_PATH");
   if (customPath) return customPath;
   return path.join(cacheDir(), "launchbox.sqlite");
 }
@@ -59,8 +60,7 @@ function zipPath(): string {
 
 function metadataXmlPath(): string {
   return (
-    process.env.LAUNCHBOX_METADATA_XML?.trim() ||
-    path.join(cacheDir(), "Metadata.xml")
+    readEnv("LAUNCHBOX_METADATA_XML") || path.join(cacheDir(), "Metadata.xml")
   );
 }
 
@@ -73,7 +73,7 @@ function buildMetaPath(): string {
 }
 
 function metadataZipUrl(): string {
-  return process.env.LAUNCHBOX_METADATA_ZIP_URL?.trim() || DEFAULT_ZIP_URL;
+  return readEnv("LAUNCHBOX_METADATA_ZIP_URL") || DEFAULT_ZIP_URL;
 }
 
 export type LaunchBoxIndexBuildOptions = {
@@ -112,12 +112,11 @@ export function isLaunchBoxDownloadAllowed(
   options?: LaunchBoxIndexBuildOptions,
 ): boolean {
   if (options?.allowDownload) return true;
-  const raw = process.env.LAUNCHBOX_ALLOW_DOWNLOAD?.trim().toLowerCase();
-  return raw === "1" || raw === "true" || raw === "yes";
+  return readEnvFlag("LAUNCHBOX_ALLOW_DOWNLOAD", false);
 }
 
 function hasLocalLaunchBoxMetadataSource(): boolean {
-  const explicitXml = process.env.LAUNCHBOX_METADATA_XML?.trim();
+  const explicitXml = readEnv("LAUNCHBOX_METADATA_XML");
   if (explicitXml && existsSync(explicitXml)) return true;
   return existsSync(metadataXmlPath()) || existsSync(zipPath());
 }
@@ -158,7 +157,7 @@ type LaunchBoxSourceResolution = {
 async function resolveLaunchBoxSourceForBuild(
   options?: LaunchBoxIndexBuildOptions,
 ): Promise<LaunchBoxSourceResolution | null> {
-  const explicitXml = process.env.LAUNCHBOX_METADATA_XML?.trim();
+  const explicitXml = readEnv("LAUNCHBOX_METADATA_XML");
   if (explicitXml) {
     if (!(await fileExists(explicitXml))) {
       console.warn(`[LaunchBox] Configured XML file not found: ${explicitXml}`);

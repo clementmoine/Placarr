@@ -87,6 +87,7 @@ describe("searchHowLongToBeat", () => {
     expect(promoteHowLongToBeatSearchEvidence).toHaveBeenCalledWith(
       "https://howlongtobeat.com/search?q=Hades&platform=Nintendo+Switch",
       expect.arrayContaining([expect.objectContaining({ game_id: 2127 })]),
+      { answeredEmpty: true },
     );
   });
 

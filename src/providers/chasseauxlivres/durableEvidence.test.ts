@@ -70,11 +70,13 @@ describe("chasseauxlivres durableEvidence", () => {
 
   // 2026-12-05 : une recherche à laquelle le site a répondu « rien » est
   // retenue (même durée de vie), pour que les passes suivantes d'une fiche
-  // ne la relancent pas par le solver.
+  // ne la relancent pas par le solver. Depuis le 9 décembre, la source doit
+  // certifier cette réponse vide (`answeredEmpty`).
   it("retient une recherche vide", async () => {
     await promoteChasseSearchEvidence(
       "https://www.chasse-aux-livres.fr/search?query=Black&catalog=fr",
       [],
+      { answeredEmpty: true },
     );
     expect(putProviderEvidence).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "search", yieldJson: [] }),

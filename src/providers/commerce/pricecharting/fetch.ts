@@ -283,7 +283,10 @@ async function loadPriceChartingSearchRows(
   const rows = onSearch ? parseSearchRows(html) : [];
   if (onSearch) {
     const evidenceUrl = isSearchUrl(finalUrl) ? finalUrl : searchUrl;
-    await promotePriceChartingSearchEvidence(evidenceUrl, rows);
+    // Page de résultats reconnue : une liste vide est une vraie réponse.
+    await promotePriceChartingSearchEvidence(evidenceUrl, rows, {
+      answeredEmpty: true,
+    });
   }
   return { rows, html, finalUrl, fromEvidence: false };
 }

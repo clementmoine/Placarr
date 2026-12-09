@@ -139,10 +139,24 @@ locaux recopiés (`envMs`, `readPositiveInt`, `resolveConcurrency`,
 C'est le plus gros gain de lignes hors TCG. Chaque point se fait source par
 source, sous les tests existants.
 
-1. **Recherche avec preuve durable.** Un helper commun remplace la séquence
-   des 29 sources : lire la preuve, journaliser, faire la requête, analyser,
-   promouvoir. La déclaration (`isSearchUrl`, garde des résultats) rejoint
-   `defineProvider` et les 33 `durableEvidence.ts` disparaissent.
+1. **Recherche avec preuve durable — réorientée le 9 décembre.** Les 30
+   séquences « lire la preuve → requête → enregistrer » sont trop
+   hétérogènes (POST, GraphQL, recherches en deux temps, résultats
+   transformés) pour un helper unique ; 63 tests simulent leurs fonctions
+   `read` / `promote`. Le vrai défaut était ailleurs : presque toutes les
+   sources enregistraient une liste **vide** comme preuve, alors qu'une page de
+   challenge, une analyse qui échoue ou une requête en erreur (GraphQL
+   SensCritique, Izneo…) en donnent aussi une, et le worker croyait ensuite,
+   pendant toute la durée de la preuve, qu'il n'y avait rien.
+   Corrigé à un seul endroit : `createSearchEvidenceStore.promote` refuse un
+   résultat vide (`isEmpty` pour une forme qui n'est pas un tableau) sauf si la
+   source passe `{ answeredEmpty: true }`. Le certifient : PriceCharting (page
+   de résultats reconnue), eBay (réponse Browse valide), Chasse aux livres
+   (`answeredEmpty`), Shopify (recherche prédictive), HowLongToBeat (réponse
+   2xx) et Algolia. Coût : une recherche vraiment vide est refaite au passage
+   suivant pour les autres sources.
+   Reste possible plus tard, avec une ADR : déclarer `isSearchUrl` et la garde
+   dans `defineProvider` pour supprimer les 33 `durableEvidence.ts`.
 2. **En-têtes — fait le 9 décembre.** `browserHeaders("html" | "json",
 "fr" | "en")` dans `lib/http/userAgents.ts` remplace 33 des 39 objets
    `HEADERS` (et le `BROWSER_HTML_HEADERS` de `shared/jsonLdHtml.ts`). Les

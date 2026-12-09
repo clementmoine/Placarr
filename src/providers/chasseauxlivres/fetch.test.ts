@@ -398,6 +398,7 @@ describe("parseChasseAuxLivresProductPage", () => {
     expect(promoteChasseSearchEvidence).toHaveBeenCalledWith(
       expect.stringContaining("query=602508779220"),
       [],
+      { answeredEmpty: true },
     );
 
     mockedGet.mockReset();
@@ -699,6 +700,7 @@ describe("fetchFromChasseAuxLivres", () => {
     expect(promoteChasseSearchEvidence).toHaveBeenCalledWith(
       "https://www.chasse-aux-livres.fr/search?query=602508779220&catalog=music",
       [],
+      { answeredEmpty: true },
     );
   });
 

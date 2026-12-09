@@ -141,6 +141,8 @@ describe("searchAlgoliaIndex", () => {
       read: vi.fn().mockResolvedValue(null),
       promote,
     });
-    expect(promote).toHaveBeenCalledWith("k", ["Zelda"]);
+    expect(promote).toHaveBeenCalledWith("k", ["Zelda"], {
+      answeredEmpty: true,
+    });
   });
 });

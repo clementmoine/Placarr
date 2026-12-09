@@ -5,6 +5,7 @@
 import {
   defineSearchEvidence,
   searchHitsGuard,
+  type SearchEvidencePromoteOptions,
 } from "@/providers/shared/searchEvidence";
 
 const PROVIDER_ID = "chasseauxlivres";
@@ -49,6 +50,7 @@ export const readChasseSearchEvidence = searchEvidence.read;
 export async function promoteChasseSearchEvidence(
   searchUrl: string,
   hits: ChasseSearchEvidenceHit[],
+  options?: SearchEvidencePromoteOptions,
 ): Promise<void> {
-  await searchEvidence.promote(searchUrl, hits);
+  await searchEvidence.promote(searchUrl, hits, options);
 }

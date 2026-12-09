@@ -514,7 +514,10 @@ export async function searchHowLongToBeat(
   if (!response) return [];
 
   const hits = response.data || [];
-  await promoteHowLongToBeatSearchEvidence(searchUrl, hits);
+  // Réponse 2xx de l'API de recherche : un tableau vide est une vraie réponse.
+  await promoteHowLongToBeatSearchEvidence(searchUrl, hits, {
+    answeredEmpty: Array.isArray(response.data),
+  });
   return hits;
 }
 

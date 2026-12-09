@@ -16,12 +16,38 @@ export type SearchEvidenceSpec<T> = {
   isSearchUrl: (url: string) => boolean;
   /** Le contenu stocké a la forme attendue (sinon la preuve est ignorée). */
   isYield: (value: unknown) => value is T;
+  /**
+   * Résultat vide pour une forme qui n'est pas un tableau (défaut : tableau
+   * de longueur nulle).
+   */
+  isEmpty?: (value: T) => boolean;
 };
+
+export type SearchEvidencePromoteOptions = {
+  /**
+   * La source certifie que la recherche a vraiment répondu « rien » (page de
+   * résultats reconnue, réponse d'API valide). Sans cela, un résultat vide
+   * n'est pas gardé : une page de challenge, une analyse qui échoue ou une
+   * requête en erreur donnent aussi une liste vide, et la garder ferait
+   * croire au worker, pendant toute la durée de la preuve, qu'il n'y a rien.
+   */
+  answeredEmpty?: boolean;
+};
+
+function isEmptyYield<T>(spec: SearchEvidenceSpec<T>, value: T): boolean {
+  if (spec.isEmpty) return spec.isEmpty(value);
+  return Array.isArray(value) && value.length === 0;
+}
 
 /** Lecture / écriture pour un connecteur partagé par plusieurs boutiques. */
 export function createSearchEvidenceStore<T>(spec: SearchEvidenceSpec<T>): {
   read(providerId: string, searchUrl: string): Promise<T | null>;
-  promote(providerId: string, searchUrl: string, value: T): Promise<void>;
+  promote(
+    providerId: string,
+    searchUrl: string,
+    value: T,
+    options?: SearchEvidencePromoteOptions,
+  ): Promise<void>;
 } {
   return {
     async read(providerId, searchUrl) {
@@ -38,8 +64,9 @@ export function createSearchEvidenceStore<T>(spec: SearchEvidenceSpec<T>): {
         return null;
       }
     },
-    async promote(providerId, searchUrl, value) {
+    async promote(providerId, searchUrl, value, options) {
       if (!providerId.trim() || !spec.isSearchUrl(searchUrl)) return;
+      if (isEmptyYield(spec, value) && !options?.answeredEmpty) return;
       try {
         await putProviderEvidence({
           providerId,
@@ -63,13 +90,17 @@ export function defineSearchEvidence<T>(
   spec: SearchEvidenceSpec<T> & { providerId: string },
 ): {
   read(searchUrl: string): Promise<T | null>;
-  promote(searchUrl: string, value: T): Promise<void>;
+  promote(
+    searchUrl: string,
+    value: T,
+    options?: SearchEvidencePromoteOptions,
+  ): Promise<void>;
 } {
   const store = createSearchEvidenceStore(spec);
   return {
     read: (searchUrl) => store.read(spec.providerId, searchUrl),
-    promote: (searchUrl, value) =>
-      store.promote(spec.providerId, searchUrl, value),
+    promote: (searchUrl, value, options) =>
+      store.promote(spec.providerId, searchUrl, value, options),
   };
 }
 

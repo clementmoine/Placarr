@@ -299,6 +299,7 @@ describe("fetchPricesFromEbay", () => {
       expect.arrayContaining([
         expect.objectContaining({ title: "Hades Switch" }),
       ]),
+      { answeredEmpty: true },
     );
   });
 

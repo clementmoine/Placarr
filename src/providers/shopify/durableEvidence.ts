@@ -28,6 +28,7 @@ const isShopifySearchUrl = searchUrlMatcher({ path: "/search", param: "q" });
 const searchEvidence = createSearchEvidenceStore({
   isSearchUrl: isShopifySearchUrl,
   isYield: isShopifySearchHandles,
+  isEmpty: (value) => value.handles.length === 0,
 });
 
 /** Fresh SearchYield handles for a `/search?q=` URL, or null. */

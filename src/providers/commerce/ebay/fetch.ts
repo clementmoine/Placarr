@@ -187,7 +187,10 @@ async function searchEbayBrowseCached(
   const result = await searchEbayBrowse(params, credentials);
   if (!result.retryableFailure) {
     cacheEbayBrowseSummaries(cacheKey, result.items);
-    await promoteEbayBrowseSearchEvidence(searchUrl, result.items);
+    // Réponse valide de l'API Browse : vide = aucune annonce.
+    await promoteEbayBrowseSearchEvidence(searchUrl, result.items, {
+      answeredEmpty: true,
+    });
   }
   return result;
 }

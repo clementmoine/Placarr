@@ -118,6 +118,7 @@ describe("fetchShopifySearchHandles", () => {
       "latelierdesjeux",
       expect.stringContaining("/search?q=Mille"),
       { handles: ["mille-sabords-3421272109517"] },
+      { answeredEmpty: true },
     );
   });
 

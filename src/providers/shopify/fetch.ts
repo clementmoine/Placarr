@@ -260,8 +260,11 @@ export async function fetchShopifySearchHandles(
   const pageFindsMore =
     Boolean(normalizedBarcode) && config.searchPageFindsBarcodes === true;
   let handles: string[];
+  // La recherche prédictive fait foi : sa réponse vide est une vraie réponse.
+  let answeredEmpty = false;
   if (suggested && (suggested.length > 0 || !pageFindsMore)) {
     handles = suggested;
+    answeredEmpty = true;
   } else {
     const chrome = await shopChromeHandles(config);
     handles = (await fetchSearchPageHandles(config, searchValue)).filter(
@@ -275,7 +278,12 @@ export async function fetchShopifySearchHandles(
         (a.includes(normalizedBarcode) ? 1 : 0),
     );
   }
-  await promoteShopifySearchEvidence(config.id, searchUrl, { handles });
+  await promoteShopifySearchEvidence(
+    config.id,
+    searchUrl,
+    { handles },
+    { answeredEmpty },
+  );
   return handles;
 }
 

@@ -846,7 +846,9 @@ async function resolveChasseSearchProductPage(
     }
 
     if (accumulatedHits.length > 0 || answeredEmpty) {
-      await promoteChasseSearchEvidence(searchUrl, accumulatedHits);
+      await promoteChasseSearchEvidence(searchUrl, accumulatedHits, {
+        answeredEmpty,
+      });
     }
   } finally {
     if (ownedFlareSession && flareSession) {
@@ -1115,7 +1117,9 @@ export async function fetchFromChasseAuxLivres(
         flareSession: initialPage.flareSession,
         maxPages: CHASSE_SEARCH_MAX_PAGES,
       });
-    if (answeredEmpty) await promoteChasseSearchEvidence(searchUrl, []);
+    if (answeredEmpty) {
+      await promoteChasseSearchEvidence(searchUrl, [], { answeredEmpty });
+    }
 
     for (const data of searchPayloads) {
       if (typeof data.redir === "string" && data.redir.trim()) {

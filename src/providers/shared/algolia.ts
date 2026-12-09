@@ -12,6 +12,7 @@
  * alors la même recherche sans POST.
  */
 import { fetchPostTextWithFlareFallback } from "@/lib/http/scrapeFetch";
+import type { SearchEvidencePromoteOptions } from "@/providers/shared/searchEvidence";
 
 export type AlgoliaClientConfig = {
   appId: string;
@@ -157,7 +158,11 @@ export type AlgoliaSearchEvidence<T> = {
   /** Clé de l'evidence (URL synthétique propre au provider). */
   key: string;
   read: (key: string) => Promise<T[] | null>;
-  promote: (key: string, hits: T[]) => Promise<void>;
+  promote: (
+    key: string,
+    hits: T[],
+    options?: SearchEvidencePromoteOptions,
+  ) => Promise<void>;
 };
 
 export type AlgoliaSearch<T> = AlgoliaQueryOptions & {
@@ -193,7 +198,10 @@ export async function searchAlgoliaIndex<T>(
     const raw = await queryIndex(config, index, search.params, search);
     if (raw) {
       const hits = search.select(raw);
-      if (evidence) await evidence.promote(evidence.key, hits);
+      // Réponse de l'index Algolia : une liste vide est une vraie réponse.
+      if (evidence) {
+        await evidence.promote(evidence.key, hits, { answeredEmpty: true });
+      }
       return hits;
     }
     source.invalidate();

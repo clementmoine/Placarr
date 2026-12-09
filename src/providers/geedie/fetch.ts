@@ -66,8 +66,14 @@ export interface GeedieGalleryResult {
   items: GeedieGalleryItem[];
 }
 
-function marketplaceCategory(platform?: string | null): string {
+/**
+ * Rubrique de la place de marché pour une plateforme. Geedie ne vend que du
+ * PlayStation, Xbox et Nintendo : une autre plateforme reconnue (Atari,
+ * Sega…) n'a pas de rubrique, `null`. Sans plateforme, PlayStation.
+ */
+function marketplaceCategory(platform?: string | null): string | null {
   const key = detectVideoGamePlatformKey(platform || "");
+  if (!key) return "playstation";
   if (
     key &&
     ["ps5", "ps4", "ps3", "ps2", "ps1", "psp", "psvita"].includes(key)
@@ -95,7 +101,7 @@ function marketplaceCategory(platform?: string | null): string {
   ) {
     return "nintendo";
   }
-  return "playstation";
+  return null;
 }
 
 export function upgradeGeedieImageUrl(url?: string | null): string | undefined {
@@ -442,6 +448,7 @@ export async function searchGeedieProducts(
   platform?: string,
 ): Promise<GeedieSearchHit[]> {
   const category = marketplaceCategory(platform);
+  if (!category) return [];
   const url = `${GEEDIE_BASE_URL}/en/marketplace/${category}?search=${encodeURIComponent(query)}`;
 
   const fromEvidence = await readGeedieSearchEvidence(url);

@@ -7,6 +7,7 @@ import {
 
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { buildFranchiseFact } from "@/core/enrich/facts/franchiseFact";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 export const WIKIDATA_USER_AGENT =
   "Placarr/1.0 (+https://github.com/clementmoine/Placarr)";
@@ -491,7 +492,7 @@ export function createWikidataResolver(
         observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
       };
     } catch (error) {
-      console.error("[Wikidata] Metadata lookup failed:", error);
+      logHttpFailure("[Wikidata] Metadata lookup failed", error);
       return null;
     }
   };

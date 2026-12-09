@@ -34,6 +34,7 @@ import {
   searchOkkazeoHits,
   type OkkazeoGame,
 } from "./fetch";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 // okkazeo.com is a FR board-game database → its single cover is the FR edition.
 // Tagging the attachment with the "fr" role lets the generic locale-aware image
@@ -308,7 +309,7 @@ export function createOkkazeoResolver() {
 
       return null;
     } catch (error) {
-      console.error("[Okkazeo] Metadata lookup failed:", error);
+      logHttpFailure("[Okkazeo] Metadata lookup failed", error);
       return null;
     }
   };

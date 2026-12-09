@@ -202,10 +202,27 @@ async function withApiCircuit<T>(
     noteApiAlive(key);
     return result;
   } catch (error) {
-    if (countsAsDown(error)) noteApiFailure(key, url);
+    if (isRateLimitedHttpError(error)) noteApiRateLimited(key, url);
+    else if (countsAsDown(error)) noteApiFailure(key, url);
     else if ((error as { response?: unknown })?.response) noteApiAlive(key);
     throw error;
   }
+}
+
+/**
+ * 429 : le host demande d'arrêter. Pas une panne (pas de rejeu), mais chaque
+ * requête suivante aggraverait le quota — le circuit s'ouvre dès le premier,
+ * quel que soit le profil, au palier suivant s'il était déjà ouvert.
+ */
+function isRateLimitedHttpError(error: unknown): boolean {
+  const e = error as { response?: { status?: number } } | null;
+  return e?.response?.status === 429;
+}
+
+function noteApiRateLimited(key: string, url: string): void {
+  apiFailures.delete(key);
+  apiOpened.add(key);
+  openApiCircuit(key, url);
 }
 
 /**

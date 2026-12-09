@@ -21,6 +21,7 @@ import type {
 } from "@/types/metadataObservation";
 
 import { fetchMyLudoGame, searchMyLudoHits, type MyLudoGame } from "./fetch";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const MYLUDO_REGION = "fr";
 
@@ -229,7 +230,7 @@ export function createMyLudoResolver() {
 
       return null;
     } catch (error) {
-      console.error("[MyLudo] Metadata lookup failed:", error);
+      logHttpFailure("[MyLudo] Metadata lookup failed", error);
       return null;
     }
   };

@@ -711,6 +711,7 @@ async function loadBackMarketSearchHits(
   }
   if (options.evidenceOnly) return [];
 
+  console.info(`[Back Market] Querying search: ${searchUrl}`);
   const html = await fetchBackMarketHtml(searchUrl, options);
   if (!html) return [];
 
@@ -732,7 +733,6 @@ export async function fetchFromBackMarket(
   if (!cleaned) return null;
 
   const searchUrl = backmarketSearchUrl(cleaned);
-  console.info(`[Back Market] Querying search: ${cleaned}`);
 
   const hits = await loadBackMarketSearchHits(searchUrl, options);
   if (hits.length === 0) return null;

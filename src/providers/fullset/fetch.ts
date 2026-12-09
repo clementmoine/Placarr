@@ -1,4 +1,4 @@
-import { isAbortError } from "@/lib/http/abort";
+import { logHttpFailure } from "@/lib/http/failureLog";
 import { httpGet } from "@/lib/http/httpClient";
 
 import {
@@ -167,12 +167,7 @@ export async function searchFullSet(
     await promoteFullSetSearchEvidence(searchUrl, hits);
     return hits;
   } catch (error) {
-    if (!isAbortError(error)) {
-      console.error(
-        "[FullSet] Search request failed:",
-        error instanceof Error ? error.message : error,
-      );
-    }
+    logHttpFailure("[FullSet] Search request failed", error);
     return [];
   }
 }
@@ -189,12 +184,7 @@ export async function fetchFullSetItem(
     });
     return parseFullSetItemHtml(String(response.data), url);
   } catch (error) {
-    if (!isAbortError(error)) {
-      console.error(
-        "[FullSet] Item request failed:",
-        error instanceof Error ? error.message : error,
-      );
-    }
+    logHttpFailure("[FullSet] Item request failed", error);
     return null;
   }
 }

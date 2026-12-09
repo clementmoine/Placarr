@@ -32,6 +32,7 @@ import {
 } from "./fetch";
 
 import type { PrestashopProduct, PrestashopRetailerConfig } from "./types";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const PRESTASHOP_LANGUAGE = "fr";
 
@@ -386,7 +387,7 @@ export function createPrestashopResolver(config: PrestashopRetailerConfig) {
       return null;
     } catch (error) {
       if (error instanceof PrestashopAccessDeniedError) throw error;
-      console.error(`[${config.label}] Metadata lookup failed:`, error);
+      logHttpFailure(`[${config.label}] Metadata lookup failed`, error);
       return null;
     }
   };

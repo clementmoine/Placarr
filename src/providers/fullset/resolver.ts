@@ -20,6 +20,7 @@ import {
   type FullSetItem,
   type FullSetSearchHit,
 } from "./fetch";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const FULLSET_REGION = "fr";
 /** Search cards for actual games (vs consoles/accessories/magazines). */
@@ -253,7 +254,7 @@ export function createFullSetResolver() {
 
       return null;
     } catch (error) {
-      console.error("[FullSet] Metadata lookup failed:", error);
+      logHttpFailure("[FullSet] Metadata lookup failed", error);
       return null;
     }
   };

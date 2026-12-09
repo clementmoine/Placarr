@@ -15,6 +15,7 @@ import {
 } from "./durableEvidence";
 import { cleanHtmlLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const HTML_HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
@@ -372,7 +373,7 @@ export async function fetchShopifyBarcodeProduct(
       priceCents: product.priceCents ?? null,
     };
   } catch (error) {
-    console.error(`[${config.label}] Barcode lookup failed:`, error);
+    logHttpFailure(`[${config.label}] Barcode lookup failed`, error);
     return null;
   }
 }

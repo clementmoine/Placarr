@@ -16,6 +16,7 @@ import {
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 // Philibert ne sert le vrai ratio que sur l'URL originale (sans token de
 // taille) : toutes les variantes nommées sont paddées en carré. On lit donc
@@ -485,7 +486,7 @@ export async function searchPhilibertHits(
     await promotePhilibertSearchEvidence(searchUrl, hits);
     return hits.slice(0, hitLimit);
   } catch (error) {
-    console.error("[Philibert] Search failed:", error);
+    logHttpFailure("[Philibert] Search failed", error);
     return [];
   }
 }
@@ -560,7 +561,7 @@ export async function fetchPhilibertBarcodeProduct(
       ageRating: product.ageRating ?? null,
     };
   } catch (error) {
-    console.error("[Philibert] Barcode lookup failed:", error);
+    logHttpFailure("[Philibert] Barcode lookup failed", error);
     return null;
   }
 }

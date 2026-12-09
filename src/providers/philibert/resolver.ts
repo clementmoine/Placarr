@@ -35,6 +35,7 @@ import {
   searchPhilibertHits,
   type PhilibertProduct,
 } from "./fetch";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const PHILIBERT_REGION = "fr";
 
@@ -440,7 +441,7 @@ export function createPhilibertResolver() {
 
       return null;
     } catch (error) {
-      console.error("[Philibert] Metadata lookup failed:", error);
+      logHttpFailure("[Philibert] Metadata lookup failed", error);
       return null;
     }
   };

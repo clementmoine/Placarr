@@ -32,6 +32,7 @@ import {
   readPrestashopSearchEvidence,
 } from "./durableEvidence";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
@@ -441,7 +442,7 @@ export async function fetchPrestashopBarcodeProduct(
       priceCents: product.priceCents ?? null,
     };
   } catch (error) {
-    console.error(`[${config.label}] Barcode lookup failed:`, error);
+    logHttpFailure(`[${config.label}] Barcode lookup failed`, error);
     return null;
   }
 }

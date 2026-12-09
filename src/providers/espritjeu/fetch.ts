@@ -12,6 +12,7 @@ import { metaContent as parseMetaContent } from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
@@ -169,7 +170,7 @@ export async function searchEspritJeuHits(
     await promoteEspritJeuSearchEvidence(searchUrl, hits);
     return hits;
   } catch (error) {
-    console.error("[Esprit Jeu] Search failed:", error);
+    logHttpFailure("[Esprit Jeu] Search failed", error);
     return [];
   }
 }
@@ -221,7 +222,7 @@ export async function fetchEspritJeuBarcodeProduct(
 
     return null;
   } catch (error) {
-    console.error("[Esprit Jeu] Barcode lookup failed:", error);
+    logHttpFailure("[Esprit Jeu] Barcode lookup failed", error);
     return null;
   }
 }

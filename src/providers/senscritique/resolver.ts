@@ -29,6 +29,7 @@ import {
   SENSCRITIQUE_UNIVERSES_BY_TYPE,
   type SensCritiqueProduct,
 } from "./fetch";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const SENSCRITIQUE_REGION = "fr";
 
@@ -267,7 +268,7 @@ export function createSensCritiqueResolver() {
 
       return null;
     } catch (error) {
-      console.error("[SensCritique] Metadata lookup failed:", error);
+      logHttpFailure("[SensCritique] Metadata lookup failed", error);
       return null;
     }
   };

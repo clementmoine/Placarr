@@ -221,6 +221,65 @@ describe("fetchFromAchatMoinsCher", () => {
     expect(products[0]?.coverUrl).toBeNull();
   });
 
+  it("garde la fiche du scanner quand son GTIN est le code-barres, même sous un titre de vendeur", async () => {
+    const productHtml = `
+      <h1 class="title select" id="h1">Space Cowboys Unlock Epic Adventure</h1>
+      <table><tr><td>EAN</td><td><b><p class="likeP">3558380071945</p></b></td></tr></table>
+      <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Space Cowboys Unlock Epic Adventure","gtin13":"3558380071945"}</script>
+    `;
+    mockedPost.mockResolvedValue({ data: "293143434" } as never);
+    mockedGet.mockResolvedValue({ status: 200, data: productHtml } as never);
+    mockedHead.mockResolvedValue({ status: 200 } as never);
+
+    const products = await fetchFromAchatMoinsCher(
+      "3558380071945",
+      ["Unlock! Epic Adventures"],
+      { shelfType: "boardgames" },
+    );
+
+    expect(products.map((product) => product.productId)).toEqual(["293143434"]);
+    // Pas de repli par nom : une seule page lue.
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+  });
+
+  it("garde une fiche jeu vidéo confirmée par GTIN malgré les mentions du vendeur", async () => {
+    const productHtml = `
+      <h1 class="title select" id="h1">Smurf Arcade Quality Video Game - Atari 2600 - Pal</h1>
+      <script>var EAN    = 169618983;</script>
+      <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Smurf Arcade Quality Video Game - Atari 2600 - Pal","gtin13":"5010779752678"}</script>
+    `;
+    mockedPost.mockResolvedValue({ data: "169618983" } as never);
+    mockedGet.mockResolvedValue({ status: 200, data: productHtml } as never);
+    mockedHead.mockResolvedValue({ status: 200 } as never);
+
+    const products = await fetchFromAchatMoinsCher("5010779752678", ["Smurf"], {
+      shelfType: "games",
+    });
+
+    expect(products.map((product) => product.productId)).toEqual(["169618983"]);
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+  });
+
+  it("n'accorde pas la confiance du GTIN à la fiche d'un autre code-barres", async () => {
+    const otherEanHtml = `
+      <h1>Space Cowboys Unlock Epic Adventure</h1>
+      <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Space Cowboys Unlock Epic Adventure","gtin13":"3558380099999"}</script>
+    `;
+    mockedPost.mockResolvedValue({ data: "293143434" } as never);
+    mockedGet.mockResolvedValue({ status: 200, data: otherEanHtml } as never);
+    mockedHead.mockResolvedValue({ status: 200 } as never);
+
+    const products = await fetchFromAchatMoinsCher(
+      "3558380071945",
+      ["Unlock! Epic Adventures"],
+      { shelfType: "boardgames" },
+    );
+
+    expect(products.map((product) => product.productId)).not.toContain(
+      "293143434",
+    );
+  });
+
   it("rejette Sirènes quand Femmes Fatales est attendu", async () => {
     const wrongProductHtml = `
       <h1>Sirènes : femmes fatales</h1>

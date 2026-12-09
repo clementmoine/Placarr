@@ -9,7 +9,9 @@ import {
   NAME_ONLY_RETAILER_TITLE_MIN_SIMILARITY,
   priceListingSharesItemIdentity,
 } from "@/core/commerce/retailer/titleMatch";
+import { isRetailerCatalogTitleAccepted } from "@/core/commerce/retailer/metadataLookup";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
+import { barcodesEquivalent } from "@/core/identify/normalize";
 import { normalizeRemoteImageTransportUrl } from "@/core/enrich/media/imageUrls";
 
 import {
@@ -38,6 +40,8 @@ export interface AchatMoinsCherProduct {
   category?: string | null;
   /** Brand / label from schema.org or fiche technique ("DISNEY JUNIOR"…). */
   brand?: string | null;
+  /** GTIN que la fiche déclare (JSON-LD `gtin13` / `gtin` …). */
+  gtin?: string | null;
   priceNew?: number; // cents — parsed from the same product page
   priceUsed?: number; // cents — parsed from the same product page
 }
@@ -92,11 +96,17 @@ export async function fetchFromAchatMoinsCher(
     const product = await fetchAchatMoinsCherProductById(productId);
     if (
       product &&
-      achatMoinsCherTitleMatchesExpectedNames(
-        product.name,
+      (achatMoinsCherBarcodeConfirmedProductAccepted(
+        product,
+        cleanedBarcode,
         expectedNames,
         options,
-      )
+      ) ||
+        achatMoinsCherTitleMatchesExpectedNames(
+          product.name,
+          expectedNames,
+          options,
+        ))
     ) {
       return [product];
     }
@@ -283,9 +293,11 @@ function cleanAmcSheetValue(raw: string): string {
 export function parseAchatMoinsCherCatalogHints(html: string): {
   category: string | null;
   brand: string | null;
+  gtin: string | null;
 } {
   let category: string | null = null;
   let brand: string | null = null;
+  let gtin: string | null = null;
 
   const jsonLdBlocks = html.match(
     /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
@@ -295,6 +307,17 @@ export function parseAchatMoinsCherCatalogHints(html: string): {
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       if (parsed?.["@type"] !== "Product") continue;
+      for (const key of ["gtin13", "gtin", "gtin12", "gtin14", "gtin8"]) {
+        const value = parsed[key];
+        const digits =
+          typeof value === "string" || typeof value === "number"
+            ? String(value).replace(/\D/g, "")
+            : "";
+        if (digits.length >= 8) {
+          gtin ??= digits;
+          break;
+        }
+      }
       if (typeof parsed.category === "string" && parsed.category.trim()) {
         category ??= cleanAmcSheetValue(parsed.category);
       }
@@ -332,6 +355,7 @@ export function parseAchatMoinsCherCatalogHints(html: string): {
   return {
     category: category || null,
     brand: brand || null,
+    gtin,
   };
 }
 
@@ -408,6 +432,35 @@ async function fetchAchatMoinsCherProductPrices(
 ): Promise<AchatMoinsCherPrices | null> {
   const html = await fetchAchatMoinsCherProductHtml(productId);
   return parseAchatMoinsCherPrices(html, productId);
+}
+
+/**
+ * La fiche renvoyée par le scanner déclare le GTIN scanné : c'est l'objet,
+ * même sous un titre de vendeur (« Space Cowboys Unlock Epic Adventure »).
+ * Seuls les garde-fous plateforme / édition / suite du contrat commun
+ * peuvent encore la refuser.
+ */
+function achatMoinsCherBarcodeConfirmedProductAccepted(
+  product: AchatMoinsCherProduct,
+  barcode: string,
+  expectedNames: string[],
+  options: { shelfType?: string | null } = {},
+): boolean {
+  if (!product.gtin || !barcodesEquivalent(product.gtin, barcode)) {
+    return false;
+  }
+  const names = expectedNames.filter(Boolean);
+  if (names.length === 0) return true;
+  return names.some((name) =>
+    isRetailerCatalogTitleAccepted({
+      requestedName: name,
+      catalogTitle: product.name,
+      shelfType: options.shelfType,
+      barcodeConfirmed: true,
+      trustConfirmedProductBarcode: true,
+      itemBarcode: barcode,
+    }),
+  );
 }
 
 function achatMoinsCherTitleMatchesExpectedNames(
@@ -489,6 +542,7 @@ async function parseAchatMoinsCherProductPage(
         : null,
     ...(catalogHints.category ? { category: catalogHints.category } : {}),
     ...(catalogHints.brand ? { brand: catalogHints.brand } : {}),
+    ...(catalogHints.gtin ? { gtin: catalogHints.gtin } : {}),
     ...(prices ?? {}),
   };
 }

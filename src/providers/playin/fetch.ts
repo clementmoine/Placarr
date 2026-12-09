@@ -19,6 +19,7 @@ import {
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { SITE_URL as BASE_URL } from "./site";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const BOARDGAME_CATALOGUE_PATH = "/fr/gamme/5/jeux-de-societe/catalogue";
 const HEADERS = {
@@ -243,7 +244,7 @@ export async function searchPlayInHits(
     await promotePlayInSearchEvidence(searchUrl, hits);
     return hits;
   } catch (error) {
-    console.error("[Play-In] Search failed:", error);
+    logHttpFailure("[Play-In] Search failed", error);
     return [];
   }
 }
@@ -342,7 +343,7 @@ export async function fetchPlayInBarcodeProduct(
 
     return null;
   } catch (error) {
-    console.error("[Play-In] Barcode lookup failed:", error);
+    logHttpFailure("[Play-In] Barcode lookup failed", error);
     return null;
   }
 }

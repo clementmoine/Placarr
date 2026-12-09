@@ -624,6 +624,25 @@ describe("geedie fetch", () => {
     expect(promoteGeedieSearchEvidence).not.toHaveBeenCalled();
   });
 
+  it("ne cherche pas une plateforme absente de la place de marché (Atari 2600)", async () => {
+    await expect(searchGeedieProducts("Smurf", "Atari 2600")).resolves.toEqual(
+      [],
+    );
+    expect(mockedGet).not.toHaveBeenCalled();
+    expect(readGeedieSearchEvidence).not.toHaveBeenCalled();
+  });
+
+  it("garde la rubrique PlayStation quand la plateforme est inconnue", async () => {
+    mockedGet.mockResolvedValueOnce({
+      status: 200,
+      data: SEARCH_FIXTURE,
+    } as never);
+    await searchGeedieProducts("Trine 4");
+    expect(String(mockedGet.mock.calls[0]?.[0])).toContain(
+      "/en/marketplace/playstation?search=Trine%204",
+    );
+  });
+
   it("promotes SearchYield after a live search GET", async () => {
     mockedGet.mockResolvedValueOnce({
       status: 200,

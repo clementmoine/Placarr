@@ -15,6 +15,7 @@ import type { MetadataAdapterContext } from "@/types/providerModule";
 
 import { searchShopifyHits, searchShopifyProduct } from "./fetch";
 import type { ShopifyProduct, ShopifyRetailerConfig } from "./types";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 // Shopify storefronts here are French shops; tag their cover/gallery so the
 // display scorer ranks region the same way the other FR retailers do.
@@ -211,7 +212,7 @@ export function createShopifyResolver(config: ShopifyRetailerConfig) {
 
       return null;
     } catch (error) {
-      console.error(`[${config.label}] Metadata lookup failed:`, error);
+      logHttpFailure(`[${config.label}] Metadata lookup failed`, error);
       return null;
     }
   };

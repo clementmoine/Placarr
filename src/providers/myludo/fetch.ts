@@ -9,6 +9,7 @@ import {
 } from "./durableEvidence";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
+import { logHttpFailure } from "@/lib/http/failureLog";
 
 const HEADERS = {
   "User-Agent": CHROME_USER_AGENT,
@@ -330,7 +331,7 @@ export async function fetchMyLudoBarcodeProduct(
       playtime: game.playtime ?? null,
     };
   } catch (error) {
-    console.error("[MyLudo] Barcode lookup failed:", error);
+    logHttpFailure("[MyLudo] Barcode lookup failed", error);
     return null;
   }
 }

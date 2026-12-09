@@ -723,6 +723,27 @@ describe("httpGet — résilience par défaut", () => {
     expect(mockedPost.mock.calls.length).toBe(postsBefore);
   });
 
+  it("un 429 coupe le host aussitôt : les requêtes suivantes ne partent plus", async () => {
+    for (const hostProfile of ["api", "scrape"] as const) {
+      mockedGet.mockReset();
+      resetCircuitBreakersForTests();
+      mockedGet.mockRejectedValueOnce(httpError(429));
+      await expect(
+        httpGet(`https://quota-${hostProfile}.test/a`, {
+          minIntervalMs: 0,
+          hostProfile,
+        }),
+      ).rejects.toThrow("HTTP 429");
+      await expect(
+        httpGet(`https://quota-${hostProfile}.test/b`, {
+          minIntervalMs: 0,
+          hostProfile,
+        }),
+      ).rejects.toMatchObject({ code: "ECIRCUITOPEN" });
+      expect(mockedGet).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("laisse le profil `scrape` à son propre circuit (scrapeFetch)", async () => {
     mockedGet.mockRejectedValue(networkError());
     for (let i = 0; i < 6; i += 1) {

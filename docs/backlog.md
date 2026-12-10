@@ -1,5 +1,36 @@
 # Backlog
 
+## En attente — demandes du 10 décembre, à reprendre après le chantier de fiabilisation
+
+Priorité fixée par le propriétaire le 10 décembre : **finir d'abord le
+chantier d'harmonisation, de factorisation et de simplification** (audit
+global ci-dessous, moteur de présentation ADR-048) pour rendre l'app plus
+fiable et stable ; les demandes suivantes attendent (et les crédits).
+
+- **Catalogue des jeux par plateforme** (Jeux / Matériel / Documents / Le
+  saviez-vous ? / Rendu, même structure et mêmes composants que le
+  catalogue des cartes ; les corpus LaunchBox, No-Intro, GameTDB, Redump,
+  iCollect Everything, IGDB sont des sources, pas des catalogues) et
+  **plateformes autogérées** (une nouvelle console apparaît seule par
+  consensus des sources) : [backlog/2026-12-10-catalogue-jeux-par-plateforme.md](backlog/2026-12-10-catalogue-jeux-par-plateforme.md).
+- **Consoles en 3D** : [backlog/2026-12-10-consoles-3d.md](backlog/2026-12-10-consoles-3d.md).
+  - Exigence : des modèles **haute fidélité** seulement.
+  - Consoles modernes : candidats Sketchfab CC BY listés (PS3, PS4, PS5,
+    Xbox One S, Series X, Switch OLED), à télécharger par le propriétaire ;
+    recherche arrêtée pour économiser les crédits, Wii U et 3DS à chercher.
+  - **PS Vita** : modèle jugé laid, à remplacer (console Sketchfab reprise de
+    Cartouche ; vérifier aussi la cartouche Vita).
+  - **Versions par région et par modèle** (PAL, NTSC, Japon ; PS2 fat /
+    slim…) : le manifeste de Cartouche porte déjà les codes de modèle.
+- **Manettes et accessoires** : recenser des modèles 3D des manettes et de
+  leurs coloris (DualSense et autres) pour l'onglet Matériel.
+- **Rôles des images de chaque source** : toute image reçue d'une source doit
+  être rangée par rôle (face, dos, tranche, support…) ; aujourd'hui ce n'est
+  pas toujours su (jeux de société : 816 images sans rôle). En faire une
+  procédure suivie automatiquement à chaque nouvelle source (skill
+  `add-provider` + garde de test), avec les règles habituelles : rien de
+  propre à une source dans le cœur, tout déclaré dans le module de la source.
+
 ## P1 — Fiabilité, factorisation et outillage (2026-12-09)
 
 Audit global en huit lots : verrous d'outillage (hooks Claude, règles ESLint, knip, jscpd), journal structuré (pino), variables d'environnement typées (zod), une seule façon d'écrire une source (29 séquences de recherche, 37 en-têtes, 51 `sleep`), écrans géants, convergence des pipelines TCG historiques (72 000 lignes, ADR requis), rangement, fiabilité à l'exécution. Reprend l'audit du 7 décembre. Détail : **[backlog/2026-12-09-audit-global-fiabilite-maintenabilite.md](backlog/2026-12-09-audit-global-fiabilite-maintenabilite.md)**.

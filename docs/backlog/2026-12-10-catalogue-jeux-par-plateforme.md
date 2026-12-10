@@ -32,6 +32,35 @@ fait ou image de ce jeu garde sa source (provenance, comme partout dans
 l'app). L'onglet par source actuel peut rester comme outil d'admin (Sync,
 état du corpus), mais ce n'est plus le catalogue.
 
+## Plateformes autogérées (nouvelle console = nouveau catalogue)
+
+Question du propriétaire : le jour où une PS6 sort, son catalogue doit
+apparaître seul, avec les données qu'on sait y rattacher. Contrairement aux
+TCG (déclarés un par un, on ne les gérera pas tous), la liste des consoles
+est connue des sources.
+
+- **Aujourd'hui** : liste fixe de 35 plateformes écrite à la main
+  (`core/identify/platforms/platformList.ts`), chacune avec ses identifiants
+  par source (noms LaunchBox, id ScreenScraper, id TheGamesDB) et ses
+  traits (disque, cartouche, coque UMD). Une plateforme absente n'existe
+  pas pour l'app.
+- **Cible** : chaque source déclare dans son module la liste de plateformes
+  qu'elle connaît (LaunchBox `Platforms.xml`, ScreenScraper
+  `systemesListe`, IGDB `platforms`, TheGamesDB, dats No-Intro / Redump), avec
+  ses identifiants et les faits qu'elle porte (support disque ou cartouche,
+  constructeur, date de sortie, génération). À chaque Sync, le cœur réunit
+  ces listes par consensus (même nom ou alias, même constructeur, dates
+  voisines) en un **registre de plateformes en données** : une plateforme
+  vue par assez de sources apparaît seule, avec sa provenance. Le code
+  n'écrit plus d'identifiants de source dans le cœur (règle « data first »).
+- **Ce qui reste déclaré à la main** : seulement ce qu'aucune source ne
+  donne — les modèles 3D (cartouche, console) et leurs géométries. Une
+  nouvelle plateforme sans modèle s'affiche avec les rendus génériques
+  (boîtier, disque, visuel indisponible) jusqu'à ce qu'un modèle arrive.
+- **À trancher** : le seuil de consensus (combien de sources), la reprise
+  des 35 plateformes actuelles (clés stables, migration sans perte des
+  étagères et objets qui les utilisent), et une ADR avant le code.
+
 ## Existant
 
 - Admin → Catalogue → vue « jeux » (`GamesCataloguePanel`) : **un onglet par
@@ -51,6 +80,9 @@ l'app). L'onglet par source actuel peut rester comme outil d'admin (Sync,
 
 ## Découpage proposé
 
+0. **Registre de plateformes en données** (ci-dessus), préalable à un
+   catalogue qui suit les sorties de consoles ; la navigation peut démarrer
+   sur la liste actuelle et basculer ensuite.
 1. **Navigation par plateforme** : la liste des plateformes (clés de
    `platformList`) comme onglets de premier niveau de la vue jeux ; les
    sources qui couvrent la plateforme n'apparaissent qu'en provenance et

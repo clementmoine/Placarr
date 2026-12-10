@@ -20,6 +20,8 @@ Audit global en huit lots : verrous d'outillage (hooks Claude, règles ESLint, k
 
 > **Suite (2026-12-09)** : moteur de présentation unique pour tous les types — plan [`backlog/2026-12-09-moteur-presentation-objets.md`](backlog/2026-12-09-moteur-presentation-objets.md), décision ADR-048 (acceptée).
 
+> **Suite (2026-12-10)** : consoles nues en 3D — [`backlog/2026-12-10-consoles-3d.md`](backlog/2026-12-10-consoles-3d.md) ; catalogue des jeux par plateforme (Jeux / Rendus / Matériel) — [`backlog/2026-12-10-catalogue-jeux-par-plateforme.md`](backlog/2026-12-10-catalogue-jeux-par-plateforme.md).
+
 Règle : tuile = maquette du support si loose, sinon affiche ; fiche = vue 3D au repos ; clic = plein écran. État relevé dans le code le 2026-12-02 (✓ fait, ~ partiel, ✗ manquant, ? à vérifier dans l'app) :
 
 | Type / support                  | Tuile loose (maquette)                                                                                                                                                                                    | Fiche 3D au repos                                                                                                                                                                                                                                                          | Plein écran                   |

@@ -498,13 +498,9 @@ migration) ; `faceFinish` pose alors le brillant maison sur la face avant.
   plus lues ni écrites. Les supprimer est une migration à part, à faire avec
   ton accord une fois le stockage par face éprouvé.
 - **Étape 7, reste — nouveaux supports** (réponses du 10 décembre) :
-  - boîte de jeu de société : le propriétaire demande d'abord si l'on a
-    l'avant, la tranche et le dos. Relevé (75 objets) : l'avant, oui (74) ;
-    aucune image rangée en dos ou tranche ; dans les galeries sans titre
-    (816 images), quelques dos de boîte existent (3 sur 30 tirées au
-    hasard) parmi des photos de matériel, et quelques vues 3D de boîte
-    montrent un flanc ; aucune tranche à plat. Décision à prendre avec ce
-    relevé.
+  - boîte de jeu de société : **reste à plat** (choix du propriétaire, avec
+    le relevé : avant pour 74 objets sur 75, aucun dos ni tranche rangés,
+    quelques dos de boîte noyés dans des galeries sans titre).
   - console nue : **modèles 3D** (choix du propriétaire). Aucune console
     dans la collection ni moyen d'en ranger une aujourd'hui : chantier à
     part (objet console, modèles sous licence libre comme les cartouches).

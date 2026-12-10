@@ -22,6 +22,16 @@ endroit. Exemple : Catalogue → PlayStation 4.
 - **Matériel** : la console et ses éditions / modèles (PS2 fat et slim…),
   les manettes, les accessoires.
 
+## Principe : les corpus sont des sources, pas des catalogues
+
+LaunchBox, No-Intro, GameTDB, Redump, iCollect Everything, IGDB… ne sont
+pas des catalogues à montrer chacun dans son onglet : ce sont des
+**sources de données** qui alimentent le catalogue d'une plateforme. Le
+catalogue est la plateforme ; chaque jeu y est un seul objet, et chaque
+fait ou image de ce jeu garde sa source (provenance, comme partout dans
+l'app). L'onglet par source actuel peut rester comme outil d'admin (Sync,
+état du corpus), mais ce n'est plus le catalogue.
+
 ## Existant
 
 - Admin → Catalogue → vue « jeux » (`GamesCataloguePanel`) : **un onglet par
@@ -42,8 +52,9 @@ endroit. Exemple : Catalogue → PlayStation 4.
 ## Découpage proposé
 
 1. **Navigation par plateforme** : la liste des plateformes (clés de
-   `platformList`) comme onglets de premier niveau de la vue jeux, avec,
-   pour chacune, les sources qui la couvrent.
+   `platformList`) comme onglets de premier niveau de la vue jeux ; les
+   sources qui couvrent la plateforme n'apparaissent qu'en provenance et
+   dans l'état des corpus.
 2. **Onglet Matériel** : la console (modèle 3D, ses variantes), puis les
    manettes et accessoires quand une source ou un modèle existe.
 3. **Onglet Rendus** : pour un jeu choisi, ses états via `describeObject` +

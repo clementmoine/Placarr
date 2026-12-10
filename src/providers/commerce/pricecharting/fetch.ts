@@ -1,4 +1,4 @@
-import { editDistance } from "@/lib/text/editDistance";
+import { comparisonKeySimilarity } from "@/core/enrich/titles/keySimilarity";
 
 import { isAxiosError } from "@/lib/http/httpClient";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
@@ -800,20 +800,11 @@ function titleTokens(value: string): string[] {
 }
 
 function titleSimilarityScore(a: string, b: string): number {
-  const normA = titleTokens(a).join(" ");
-  const normB = titleTokens(b).join(" ");
-  if (!normA || !normB) return 0;
-  if (normA === normB) return 1;
-  if (normA.includes(normB) || normB.includes(normA)) return 0.9;
-
-  const aTokens = new Set(normA.split(/\s+/));
-  const bTokens = new Set(normB.split(/\s+/));
-  const shared = [...aTokens].filter((token) => bTokens.has(token)).length;
-  const tokenScore = shared / Math.max(aTokens.size, bTokens.size);
-  const distanceScore =
-    1 - editDistance(normA, normB) / Math.max(normA.length, normB.length);
-
-  return Math.max(tokenScore, distanceScore);
+  return comparisonKeySimilarity(
+    titleTokens(a).join(" "),
+    titleTokens(b).join(" "),
+    { containedScore: 0.9, tokenOverlap: true },
+  );
 }
 
 function buildTitleSlugCandidates(

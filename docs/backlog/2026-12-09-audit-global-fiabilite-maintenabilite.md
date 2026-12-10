@@ -185,10 +185,16 @@ source, sous les tests existants.
    TMDB) — pas un calcul maison. Les vrais doublons sont trois fonctions de
    similarité à seuil : Steam (`titleSimilarity`, bonus d'inclusion 0,86,
    seuil 0,42), HowLongToBeat (0,9 à partir de 4 caractères, seuil 0,52) et
-   PriceCharting (`titleSimilarityScore`, mots communs + distance). Les passer
-   sur `metadataTitleSimilarity` change ce que ces sources acceptent : à faire
-   source par source avec un relevé avant / après sur des titres réels (corpus
-   de codes-barres), pas en bloc.
+   PriceCharting (`titleSimilarityScore`, mots communs + distance).
+   **Fait le 10 décembre** : le relevé avant / après sur les recherches
+   PriceCharting enregistrées a montré que `metadataTitleSimilarity` ne peut
+   pas les remplacer — il retire les numéros de suite (« mario kart » →
+   « Mario Kart 64 » et « Mario Kart 7 » à 1,00), donc Steam prendrait une
+   autre suite que le jeu cherché. Les trois passent par un calcul commun sur
+   clés déjà normalisées, `comparisonKeySimilarity`
+   (`core/enrich/titles/keySimilarity.ts`), chaque source gardant ses notes.
+   Résultat identique vérifié sur 5 060 paires × 3 sources (0 écart) : ce que
+   les sources acceptent ne change pas, pas de nouvelle version du cache.
 6. **HTML par Cheerio.** Les 53 fichiers qui lisent le HTML par regex migrent
    quand on y touche, avec une fixture avant / après (méthode de l'audit du
    7 décembre sur AtariAge, Geedie et Bédéthèque).

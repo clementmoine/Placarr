@@ -1,5 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
-import { editDistance } from "@/lib/text/editDistance";
+import { comparisonKeySimilarity } from "@/core/enrich/titles/keySimilarity";
 import type {
   MetadataAttachment,
   MetadataFact,
@@ -77,15 +77,11 @@ interface SteamAppDetails {
 }
 
 function titleSimilarity(a: string, b: string): number {
-  const normA = normalizeForComparison(a);
-  const normB = normalizeForComparison(b);
-  if (!normA || !normB) return 0;
-  if (normA === normB) return 1;
-  if (normA.includes(normB) || normB.includes(normA)) return 0.86;
-
-  const dist = editDistance(normA, normB);
-  const maxLen = Math.max(normA.length, normB.length);
-  return maxLen > 0 ? 1 - dist / maxLen : 0;
+  return comparisonKeySimilarity(
+    normalizeForComparison(a),
+    normalizeForComparison(b),
+    { containedScore: 0.86 },
+  );
 }
 
 function formatNumber(value?: number): string | null {

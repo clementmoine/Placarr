@@ -1,4 +1,4 @@
-import { editDistance } from "@/lib/text/editDistance";
+import { comparisonKeySimilarity } from "@/core/enrich/titles/keySimilarity";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
 import { isAbortError, mergeAbortSignals } from "@/lib/http/abort";
@@ -66,17 +66,11 @@ const HLTB_USER_AGENT =
 
 function titleSimilarity(a: string, b?: string | null): number {
   if (!b) return 0;
-  const normA = normalizeForComparison(a);
-  const normB = normalizeForComparison(b);
-  if (!normA || !normB) return 0;
-  if (normA === normB) return 1;
-  const shorter = normA.length <= normB.length ? normA : normB;
-  const longer = normA.length <= normB.length ? normB : normA;
-  if (shorter.length >= 4 && longer.includes(shorter)) return 0.9;
-
-  const dist = editDistance(normA, normB);
-  const maxLen = Math.max(normA.length, normB.length);
-  return maxLen > 0 ? 1 - dist / maxLen : 0;
+  return comparisonKeySimilarity(
+    normalizeForComparison(a),
+    normalizeForComparison(b),
+    { containedScore: 0.9, minContainedLength: 4 },
+  );
 }
 
 function hasUsableTime(entry: HLTBSearchGame): boolean {

@@ -501,9 +501,9 @@ migration) ; `faceFinish` pose alors le brillant maison sur la face avant.
   - boîte de jeu de société : **reste à plat** (choix du propriétaire, avec
     le relevé : avant pour 74 objets sur 75, aucun dos ni tranche rangés,
     quelques dos de boîte noyés dans des galeries sans titre).
-  - console nue : **modèles 3D** (choix du propriétaire). Aucune console
-    dans la collection ni moyen d'en ranger une aujourd'hui : chantier à
-    part (objet console, modèles sous licence libre comme les cartouches).
+  - console nue : **modèles 3D**, rangée seulement sur une étagère Matériel
+    (`hardware`), pas sur une étagère de jeux pour le moment (choix du
+    propriétaire). Cadrage : [2026-12-10-consoles-3d.md](2026-12-10-consoles-3d.md).
   - livre sans jaquette : **comme aujourd'hui** (choix du propriétaire),
     rien à faire.
   - onglet **Rendus** par catalogue de jeux vidéo dans l'admin (tâche

@@ -19,9 +19,9 @@ les nouvelles fonctions ensuite.
    propriétaire) ; LaunchBox « Poster », « Icon », « Arcade - Marquee » et
    Discogs `secondary-N` sans nature ; les galeries de boutiques sans
    libellé restent inconnues, honnêtement.
-3. **Audit global, lot E** : la fiche objet en hooks ; `ItemModal` dès
-   qu'une base ou un objet de test est convenu ; `UnifiedScanCapture` avec un
-   essai sur téléphone.
+3. **Audit global, lot E** : ~~la fiche objet en hooks~~ (fait le
+   10 décembre, 2 676 → 769 lignes) ; `ItemModal` dès qu'une base ou un objet
+   de test est convenu ; `UnifiedScanCapture` avec un essai sur téléphone.
 4. **Enrichissement qui perd ses résultats** quand le budget tombe (Death
    Note 1) et sources lentes à borner (§ P1 Présentation d'objet, « Sources
    muettes »).

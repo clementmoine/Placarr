@@ -1,50 +1,25 @@
 "use client";
 
-import { useCollectionEventsConnected } from "@/core/collect/CollectionEventsProvider";
 import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import Link from "next/link";
 import { toast } from "sonner";
-import {
-  Wrench,
-  Link2,
-  RefreshCw,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Maximize2,
-  ListMusic,
-  Loader2,
-  Sparkles,
-  HandHelping,
-  Award,
-  Trash2,
-  PackageOpen,
-  ListChecks,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { ShelfTypeIcon } from "@/components/ShelfTypeIcon";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   type SyntheticEvent,
 } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import Header from "@/components/Header";
 import { PageFailure } from "@/components/PageFailure";
 import { pageQueryFailure } from "@/lib/client/queryFailure";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import nextDynamic from "next/dynamic";
-import { ConditionIcon } from "@/components/ConditionIcon";
 
 const ItemModal = nextDynamic(
   () => import("@/components/modals/ItemModal").then((m) => m.ItemModal),
@@ -58,68 +33,19 @@ const SealedDeclareModal = nextDynamic(
   { ssr: false },
 );
 
-import { getShelf } from "@/lib/api/shelves";
-import {
-  getItem,
-  saveItem,
-  refreshItemMetadata,
-  removeItemMediaImage,
-  getItemSealedContainment,
-  getItemContainment,
-  attachItemContainment,
-  detachItemContainment,
-  openSealedItem,
-  getItemTrades,
-  type ItemPrices,
-} from "@/lib/api/items";
-import {
-  cancelBackgroundJob,
-  upsertBackgroundJobInCache,
-} from "@/lib/api/backgroundJobs";
-import {
-  getHeroImageLight,
-  getGalleryImagesLight,
-} from "@/core/collect/mediaDisplay";
-import {
-  getAttachmentGalleryLabels,
-  type AttachmentDisplayLocale,
-} from "@/core/enrich/media/attachmentDisplayLabels";
-import { AttachmentSourceChip } from "@/components/AttachmentSourceChip";
+import { getHeroImageLight } from "@/core/collect/mediaDisplay";
 import { ItemPresenceTimeline } from "@/components/ItemPresenceTimeline";
 import { ItemCatalogOrigin } from "@/components/ItemCatalogOrigin";
-import { ResetMetadataButton } from "@/components/ResetMetadataButton";
 import { ItemTradeLinks } from "@/components/ItemTradeLinks";
-import { formatGradeBadge } from "@/core/collect/itemGrade";
-import {
-  hasGameMediaGalleryAttachment,
-  hasDetailMetadataAttachments,
-  isMissingGameMediaGallery,
-  isMissingMusicGallery,
-  isMissingBookGallery,
-} from "@/core/enrich/media/galleries";
 
-import type { ShelfWithItems } from "@/types/shelves";
-import type { ItemWithMetadata } from "@/types/items";
-import type { Shelf, Prisma, Item } from "@/generated/prisma/browser";
+import type { Shelf, Item } from "@/generated/prisma/browser";
 import { useAccount } from "@/lib/client/hooks/useAccount";
 import { useDocumentTitle } from "@/lib/client/hooks/useDocumentTitle";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
-import {
-  isItemEnriching,
-  isItemMetadataBusy,
-  isItemMetadataRefreshing,
-  preserveActiveMetadataRefreshStamp,
-  metadataBusyRefetchInterval,
-} from "@/core/collect/enrichment";
-import { itemsBarcodeLabelKey } from "@/core/identify/shelfLabels";
 import { cn } from "@/lib/shared/utils";
-import { RemoteImage } from "@/components/RemoteImage";
 import { PhysicalObject, hasZoomModel } from "@/components/PhysicalObject";
-import { isSealedFinish, sealedBagOuterAspect } from "@/core/render/sealedBag";
-import {
-  imageIdentityKey,
-  urlsReferToSameLocalizedImage,
-} from "@/core/enrich/media/coverUrl";
+import { sealedBagOuterAspect } from "@/core/render/sealedBag";
+import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 import { edgeGradient } from "@/lib/client/hooks/useImageEdgeColors";
 import {
   usePrintVariant,
@@ -138,93 +64,35 @@ import {
 } from "@/lib/text/cardFormat";
 import { AmbientBackdrop } from "@/components/AmbientBackdrop";
 import { CardBackSkeleton } from "@/components/CardBackSkeleton";
-import { cardFaceRadius } from "@/components/OrientedMediaFrame";
-import { localizeFinishLabel } from "@/lib/text/finishLabel";
-import { prepareDescriptionMarkdown } from "@/lib/text/descriptionMarkdown";
-import {
-  itemMovedToAnotherShelf,
-  itemPath,
-  itemSlugLookupVariants,
-  shelfPath,
-} from "@/lib/routing/slugs";
-import { seriesSiblings } from "@/core/enrich/titles/series";
-import { FRANCHISE_FACT_KIND } from "@/core/enrich/facts/franchiseFact";
-import { usesPrintSearch } from "@/lib/printSearchTypes";
-import {
-  invalidateItemQueries,
-  patchCachedItem,
-  syncItemQueries,
-  shelfListItemMissingAttachments,
-} from "@/core/collect/queryCache";
-import { useRefetchItemWhenMetadataIdle } from "@/core/collect/useRefetchItemWhenMetadataIdle";
-import {
-  detailPriceChipIsObserved,
-  estimationFactDuplicatesPriceChip,
-  getItemValueEstimate,
-} from "@/core/collect/value";
-import { shelfShowsItemCondition } from "@/core/collect/condition";
-import { countsAsOwned, formatAbsenceBadge } from "@/core/collect/itemAbsence";
-import { canDeclareSealedPulls } from "@/core/collect/sealedOpen";
-import { formatCatalogEstimateObservationRange } from "@/core/commerce/pricing/catalogEstimateDisplay";
-import { displayAliasesForItem } from "@/core/enrich/aliases";
+import { shelfPath } from "@/lib/routing/slugs";
 
-import {
-  type DetailFact,
-  consolidatePlayerFacts,
-  consolidateGeneralFacts,
-} from "@/core/enrich/facts/playerFacts";
-import {
-  displayFactCitationUrl,
-  extractProviderLinkFacts,
-  filterRedundantDisplayFacts,
-  isStoryDisplayFact,
-  splitTagValues,
-} from "@/core/enrich/facts/displayFacts";
-import { StoryBodyWithMentions } from "@/components/storytelling/StoryBodyWithMentions";
-import { ProviderLinksBar } from "@/components/ProviderLinksBar";
-import { formatEuroCents } from "@/lib/money/formatEuros";
-import { createLog } from "@/lib/log";
-import {
-  DetailInfoItem,
-  FactSourceFooter,
-  buildAverageRatingFact,
-  consolidateAgeRatingFacts,
-  formatDurationSeconds,
-  formatRuntimeMinutes,
-  isDetailTableFact,
-  isDisplayableAgeRatingFact,
-  isNtscLikeGameShelf,
-  isPcLikeGameShelf,
-  isPrimaryInfoFact,
-  isTagLikeDetailFact,
-  localizeDisplayFact,
-  normalizeDisplayFacts,
-  priceObservationConditions,
-  sortDetailFacts,
-} from "./_parts/itemDetailFacts";
+import { type DetailFact } from "@/core/enrich/facts/playerFacts";
 import { ItemDiscoverySection } from "./_parts/ItemDiscoverySection";
 import { useShelfSiblingNavigation } from "./_parts/useShelfSiblingNavigation";
 import { useItemObjectPresentation } from "./_parts/useItemObjectPresentation";
-
-const metadataLog = createLog("Metadata");
-
-const ENRICHMENT_FEATURE_RELEASE = new Date("2026-06-16T17:30:00.000Z");
-const GAME_AGE_RATING_FEATURE_RELEASE = new Date("2026-06-18T08:00:00.000Z");
-const HLTB_COMPLETION_FEATURE_RELEASE = new Date("2026-06-19T09:29:04.000Z");
-const METADATA_REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+import { useItemDetailQueries } from "./_parts/useItemDetailQueries";
+import { useItemMetadataRefresh } from "./_parts/useItemMetadataRefresh";
+import { useItemSave } from "./_parts/useItemSave";
+import { useItemDetailFacts } from "./_parts/useItemDetailFacts";
+import { useItemShelfGroups } from "./_parts/useItemShelfGroups";
+import { useItemGalleryImages } from "./_parts/useItemGalleryImages";
+import { ItemZoomDialog } from "./_parts/ItemZoomDialog";
+import { ItemInfoStrip } from "./_parts/ItemInfoStrip";
+import { ItemGallery } from "./_parts/ItemGallery";
+import { ItemDetailsGrid } from "./_parts/ItemDetailsGrid";
+import { ItemDescription } from "./_parts/ItemDescription";
+import { ItemActionButtons } from "./_parts/ItemActionButtons";
+import { ItemTitleBadges } from "./_parts/ItemTitleBadges";
 
 export default function ItemDetailsPage() {
   const params = useParams();
-  const router = useRouter();
   const { isGuest, hasPermission, isAuthenticated } = useAccount();
   const { t, locale } = useLocale();
   const shelfId = params.shelfId as Shelf["id"];
   const itemId = params.itemId as Item["id"];
 
   const [modalVisible, setModalVisible] = useState<boolean>(false);
-  const [openingSealed, setOpeningSealed] = useState(false);
   const [declareSealedOpen, setDeclareSealedOpen] = useState(false);
-  const [containmentBusy, setContainmentBusy] = useState(false);
   const [modalActiveTab, setModalActiveTab] = useState<
     "general" | "poster" | "background" | "info"
   >("general");
@@ -238,221 +106,56 @@ export default function ItemDetailsPage() {
   const [coverImageFit, setCoverImageFit] = useState<"cover" | "contain">(
     "contain",
   );
-  // Garde « une seule tentative » : jamais rendu → ref, pas un state (évite
-  // un setState synchrone dans l'effect de refresh).
-  const autoMetadataRefreshAttemptedRef = useRef(false);
 
-  const queryClient = useQueryClient();
-
-  const { data: shelf } = useQuery({
-    queryKey: ["shelf", shelfId],
-    queryFn: () => getShelf(shelfId),
-  });
-
-  const collectionEventsConnected = useCollectionEventsConnected();
   const {
-    data: item,
+    queryClient,
+    shelf,
+    item,
     isPending,
-    error: itemError,
+    itemError,
     isFetched,
     isPlaceholderData,
-    refetch: refetchItem,
-  } = useQuery({
-    queryKey: ["shelf", shelfId, "items", itemId],
-    queryFn: async () => {
-      const fetched = await getItem(itemId, shelfId);
-      const previous = queryClient.getQueryData<ItemWithMetadata>([
-        "shelf",
-        shelfId,
-        "items",
-        itemId,
-      ]);
-      return preserveActiveMetadataRefreshStamp(fetched, previous);
-    },
-    initialData: () => {
-      const slugVariants = new Set(itemSlugLookupVariants(itemId));
-      const cached = queryClient
-        .getQueryData<ShelfWithItems>(["shelf", shelfId])
-        ?.items?.find(
-          (i) => i.id === itemId || (i.slug ? slugVariants.has(i.slug) : false),
-        ) as ItemWithMetadata | undefined;
-      if (!cached) return undefined;
-      // Instant cover/title from the grid, but never treat shelf cache as a
-      // complete metadata payload (attachments are omitted on list routes).
-      if (shelfListItemMissingAttachments(cached)) return undefined;
-      return cached;
-    },
-    // Shelf snapshots omit attachment galleries — refetch the full item
-    // immediately on detail mount instead of inheriting the 60s staleTime.
-    initialDataUpdatedAt: 0,
-    staleTime: 0,
-    refetchOnMount: "always",
-    placeholderData: (previousData, previousQuery) =>
-      previousQuery?.queryKey[3] === itemId ? previousData : undefined,
-    // Metadata is enriched in the background after an item is added, so poll
-    // while this item is still being enriched (no metadataId yet) — survives a
-    // page refresh since the state is derived from the persisted item.
-    refetchInterval: (query) =>
-      metadataBusyRefetchInterval(
-        query.state.data ? [query.state.data] : null,
-        collectionEventsConnected,
-      ),
-    refetchIntervalInBackground: true,
-  });
+    refetchItem,
+    includedInSources,
+    itemContainment,
+    itemTrades,
+    tradeCounterpartName,
+  } = useItemDetailQueries(shelfId, itemId);
 
-  const { data: sealedContainment } = useQuery({
-    queryKey: ["shelf", shelfId, "items", item?.id, "sealed-containment"],
-    queryFn: () => getItemSealedContainment(shelfId, item!.id),
-    enabled: Boolean(item?.id && item.printKey),
-    staleTime: 60_000,
-  });
-  const includedInSources = sealedContainment?.sources ?? [];
+  const canEdit = useMemo(() => {
+    if (!item) return false;
+    return hasPermission(item.userId);
+  }, [item, hasPermission]);
+  const canEditItem = Boolean(isAuthenticated && !isGuest && canEdit);
 
-  const { data: itemContainment } = useQuery({
-    queryKey: ["shelf", shelfId, "items", item?.id, "containment"],
-    queryFn: () => getItemContainment(item!.id, { shelfId }),
-    enabled: Boolean(
-      item?.id &&
-      (item.kind === "sealed" || item.kind === "card" || item.printKey),
-    ),
-    staleTime: 15_000,
-  });
-
-  const { data: itemTrades } = useQuery({
-    queryKey: ["itemTrades", shelfId, item?.id],
-    queryFn: () => getItemTrades(item!.id, shelfId),
-    enabled: Boolean(item?.id),
-    staleTime: 15_000,
-  });
-  const tradeCounterpartName =
-    itemTrades?.links?.[0]?.counterpart.name?.trim() || null;
-
-  const isMetadataBusy = isItemMetadataBusy(item);
-  const hasNoMetadata =
-    Boolean(item?.barcode) &&
-    !item?.metadataId &&
-    !item?.metadata &&
-    !isMetadataBusy;
-  const wasMetadataRefreshingRef = useRef(false);
-  const cancelledMetadataRefreshRef = useRef(false);
-  const metadataRefreshToastArmedRef = useRef(false);
-
-  useRefetchItemWhenMetadataIdle(queryClient, item, shelfId);
-
-  // Collector-code bookmarks (`/tfc-2`) resolve after title adoption — rewrite
-  // the address bar to the canonical catalog slug once the item is known.
-  useEffect(() => {
-    if (!item?.id || !item.slug || !shelf) return;
-    if (itemId === item.id || itemId === item.slug) return;
-    router.replace(itemPath(shelf, item));
-  }, [item, itemId, router, shelf]);
-
-  useEffect(() => {
-    if (!item?.id) return;
-    if (
-      item.priceNew == null &&
-      item.priceUsed == null &&
-      item.priceUsedCIB == null
-    ) {
-      return;
-    }
-    patchCachedItem(queryClient, {
-      id: item.id,
-      shelfId: item.shelfId ?? shelfId,
-      priceNew: item.priceNew ?? null,
-      priceUsed: item.priceUsed ?? null,
-      priceUsedCIB: item.priceUsedCIB ?? null,
-      priceLastUpdated: item.priceLastUpdated ?? null,
-    });
-    void queryClient.invalidateQueries({
-      predicate: (query) =>
-        query.queryKey[0] === "shelf" &&
-        (query.queryKey[1] === shelfId || query.queryKey[1] === item.shelfId),
-    });
-  }, [
-    item?.id,
-    item?.shelfId,
-    item?.priceNew,
-    item?.priceUsed,
-    item?.priceUsedCIB,
-    item?.priceLastUpdated,
+  const {
+    isMetadataBusy,
+    hasNoMetadata,
+    isRefreshingMetadata,
+    isMetadataRefreshing,
+    isEnrichingOnly,
+    isCancellingMetadataRefresh,
+    handleRefreshMetadata,
+    handleResetMetadata,
+    handleCancelMetadataRefresh,
+  } = useItemMetadataRefresh({
     queryClient,
     shelfId,
-  ]);
+    itemId,
+    item,
+    shelf,
+    canRefresh: canEditItem,
+    isFetched,
+    isPending,
+    isPlaceholderData,
+  });
 
-  useEffect(() => {
-    const refreshing = isItemMetadataRefreshing(item);
-    let idleTimer: ReturnType<typeof setTimeout> | null = null;
-
-    if (
-      metadataRefreshToastArmedRef.current &&
-      wasMetadataRefreshingRef.current &&
-      !refreshing
-    ) {
-      if (cancelledMetadataRefreshRef.current) {
-        metadataRefreshToastArmedRef.current = false;
-        cancelledMetadataRefreshRef.current = false;
-      } else {
-        // Debounce: a concurrent GET can briefly clear the optimistic stamp
-        // before the API/worker persists it — don't toast on that flicker.
-        idleTimer = setTimeout(() => {
-          if (
-            !metadataRefreshToastArmedRef.current ||
-            cancelledMetadataRefreshRef.current ||
-            isItemMetadataRefreshing(
-              queryClient.getQueryData<ItemWithMetadata>([
-                "shelf",
-                shelfId,
-                "items",
-                itemId,
-              ]),
-            )
-          ) {
-            cancelledMetadataRefreshRef.current = false;
-            return;
-          }
-          toast.success(t("items.refreshMetadataSuccess"));
-          metadataRefreshToastArmedRef.current = false;
-          cancelledMetadataRefreshRef.current = false;
-        }, 750);
-      }
-    }
-
-    wasMetadataRefreshingRef.current = refreshing;
-
-    return () => {
-      if (idleTimer) clearTimeout(idleTimer);
-    };
-  }, [item?.metadataRefreshStartedAt, item, itemId, queryClient, shelfId, t]);
-
-  const prices = useMemo<ItemPrices | null>(() => {
-    if (!item?.id) return null;
-    if (
-      item.priceNew == null &&
-      item.priceFoil == null &&
-      item.priceUsed == null &&
-      item.priceUsedCIB == null &&
-      item.priceEstimated == null &&
-      item.priceEstimatedFoil == null &&
-      !item.priceObservations?.length
-    ) {
-      return null;
-    }
-    return {
-      priceNew: item.priceNew ?? null,
-      priceFoil: item.priceFoil ?? null,
-      priceUsed: item.priceUsed ?? null,
-      priceUsedCIB: item.priceUsedCIB ?? null,
-      priceEstimated: item.priceEstimated ?? null,
-      priceEstimatedFoil: item.priceEstimatedFoil ?? null,
-      priceLastUpdated: item.priceLastUpdated ?? null,
-      priceSources: item.priceSources,
-      priceSourceDisplayNames: item.priceSourceDisplayNames,
-      isReferencePriceOnly: item.isReferencePriceOnly,
-      priceObservations: item.priceObservations,
-    };
-  }, [item]);
-
+  const {
+    handleModalSubmit,
+    removeGalleryImage,
+    isRemovingGalleryImage,
+    removingGalleryImageUrl,
+  } = useItemSave(queryClient, shelfId, itemId, item);
   const isDetailOverlayOpen = modalVisible || Boolean(zoomImageUrl);
   const {
     hasSiblingNavigation,
@@ -464,367 +167,9 @@ export default function ItemDetailsPage() {
     handleTouchEnd,
   } = useShelfSiblingNavigation({ shelf, item, isDetailOverlayOpen });
 
-  const { mutate } = useMutation<
-    Item,
-    Error,
-    | Prisma.ItemCreateInput
-    | (Prisma.ItemUpdateInput & {
-        refreshMetadata?: boolean;
-        lookupQuery?: string;
-        currentShelfId?: string | null;
-      })
-  >({
-    mutationFn: saveItem,
-    onSuccess: (item: Item) => {
-      const actualShelfId = item.shelfId;
-      void syncItemQueries(queryClient, item, [shelfId, actualShelfId]);
-    },
-    onError: () => {
-      toast.error(t("items.saveFailed"));
-    },
-  });
-
-  const { mutate: refreshMetadata, isPending: isRefreshingMetadata } =
-    useMutation({
-      mutationFn: (variables?: { reset?: boolean }) =>
-        refreshItemMetadata(itemId, shelfId, null, {
-          reset: variables?.reset,
-        }),
-      onMutate: () => {
-        metadataRefreshToastArmedRef.current = true;
-        cancelledMetadataRefreshRef.current = false;
-        const startedAt = new Date().toISOString();
-        if (item?.id) {
-          patchCachedItem(queryClient, {
-            id: item.id,
-            shelfId: item.shelfId ?? shelfId,
-            metadataRefreshStartedAt: startedAt,
-          });
-          const shelf = item.shelf;
-          if (shelf?.id && shelf.name && shelf.type) {
-            upsertBackgroundJobInCache(queryClient, {
-              id: item.id,
-              name: item.name,
-              slug: item.slug ?? "",
-              kind: "metadataRefresh",
-              startedAt,
-              cancellable: true,
-              shelf: {
-                id: shelf.id,
-                name: shelf.name,
-                slug: shelf.slug ?? "",
-                type: shelf.type,
-              },
-            });
-          }
-        }
-        // Don't invalidate backgroundJobs here — a refetch can wipe the
-        // optimistic job before the API has enqueued it.
-      },
-      onSuccess: (response) => {
-        const actualShelfId = item?.shelfId;
-
-        void queryClient.invalidateQueries({ queryKey: ["backgroundJobs"] });
-
-        if (response.item) {
-          void syncItemQueries(queryClient, response.item, [
-            shelfId,
-            actualShelfId,
-          ]);
-          return;
-        }
-
-        if (response.metadataRefreshStartedAt && item?.id) {
-          patchCachedItem(queryClient, {
-            id: item.id,
-            shelfId: actualShelfId || shelfId,
-            metadataRefreshStartedAt: response.metadataRefreshStartedAt,
-          });
-        }
-
-        if (response.metadata) {
-          patchCachedItem(queryClient, {
-            id: itemId,
-            shelfId: actualShelfId || shelfId,
-            metadata: response.metadata,
-          });
-        }
-
-        void invalidateItemQueries(queryClient, itemId, [
-          shelfId,
-          actualShelfId,
-        ]);
-      },
-      onError: (error) => {
-        metadataLog.warn("Refresh failed:", error);
-        metadataRefreshToastArmedRef.current = false;
-        if (item?.id) {
-          patchCachedItem(queryClient, {
-            id: item.id,
-            shelfId: item.shelfId ?? shelfId,
-            metadataRefreshStartedAt: null,
-          });
-        }
-        void queryClient.invalidateQueries({ queryKey: ["backgroundJobs"] });
-      },
-    });
-
-  const handleRefreshMetadata = useCallback(() => {
-    refreshMetadata(undefined, {
-      onError: () => {
-        toast.error(t("items.refreshMetadataFailed"));
-      },
-    });
-  }, [refreshMetadata, t]);
-
-  /** Réinitialiser la fiche : refaire la recherche sans rien reprendre. */
-  const handleResetMetadata = useCallback(() => {
-    refreshMetadata(
-      { reset: true },
-      {
-        onError: () => {
-          toast.error(t("items.refreshMetadataFailed"));
-        },
-      },
-    );
-  }, [refreshMetadata, t]);
-
-  const {
-    mutate: cancelMetadataRefresh,
-    isPending: isCancellingMetadataRefresh,
-  } = useMutation({
-    mutationFn: () => cancelBackgroundJob(item!.id),
-    onMutate: () => {
-      cancelledMetadataRefreshRef.current = true;
-      metadataRefreshToastArmedRef.current = false;
-      if (item?.id) {
-        patchCachedItem(queryClient, {
-          id: item.id,
-          shelfId: item.shelfId ?? shelfId,
-          metadataRefreshStartedAt: null,
-        });
-      }
-    },
-    onSuccess: () => {
-      void invalidateItemQueries(queryClient, item!.id, [
-        shelfId,
-        item?.shelfId,
-      ]);
-      void queryClient.invalidateQueries({ queryKey: ["backgroundJobs"] });
-      toast.success(t("items.cancelMetadataRefreshSuccess"));
-    },
-    onError: () => {
-      cancelledMetadataRefreshRef.current = false;
-      toast.error(t("items.cancelMetadataRefreshFailed"));
-    },
-  });
-
-  const handleCancelMetadataRefresh = useCallback(() => {
-    if (!item?.id) return;
-    cancelMetadataRefresh();
-  }, [cancelMetadataRefresh, item?.id]);
-
-  const {
-    mutate: removeGalleryImage,
-    isPending: isRemovingGalleryImage,
-    variables: removingGalleryImageUrl,
-  } = useMutation({
-    mutationFn: (url: string) =>
-      removeItemMediaImage(item!.id, url, item?.shelfId || shelfId),
-    onSuccess: (response) => {
-      if (response.item) {
-        void syncItemQueries(queryClient, response.item, [
-          shelfId,
-          item?.shelfId,
-        ]);
-      } else {
-        void invalidateItemQueries(queryClient, item!.id, [
-          shelfId,
-          item?.shelfId,
-        ]);
-      }
-      toast.success(t("items.editTabs.removeImageSuccess"));
-    },
-    onError: () => {
-      toast.error(t("items.editTabs.removeImageFailed"));
-    },
-  });
-
-  const isMetadataRefreshing =
-    isItemMetadataRefreshing(item) || isRefreshingMetadata;
-  const isEnrichingOnly = isMetadataBusy && !isMetadataRefreshing;
-
   const handleModalClose = useCallback(() => {
     setModalVisible(false);
   }, []);
-
-  const handleModalSubmit = useCallback(
-    async (itemData: Prisma.ItemUpdateInput | Prisma.ItemCreateInput) => {
-      return new Promise<void>((resolve, reject) => {
-        mutate(
-          {
-            ...itemData,
-            id: itemId,
-            currentShelfId: item?.shelfId || shelfId,
-          },
-          {
-            onSuccess: (savedItem) => {
-              if (itemMovedToAnotherShelf(item?.shelfId, savedItem.shelfId)) {
-                router.replace(
-                  itemPath(
-                    (savedItem as ItemWithMetadata).shelf || {
-                      id: savedItem.shelfId,
-                    },
-                    savedItem,
-                  ),
-                );
-              }
-              resolve();
-            },
-            onError: (error) => reject(error),
-          },
-        );
-      });
-    },
-    [item?.shelfId, itemId, mutate, router, shelfId],
-  );
-
-  const year = useMemo(() => {
-    if (!item?.metadata?.releaseDate) return undefined;
-    const date = new Date(item?.metadata?.releaseDate);
-    if (isNaN(date.getTime())) {
-      return undefined;
-    }
-    return date.getFullYear();
-  }, [item?.metadata?.releaseDate]);
-
-  const canEdit = useMemo(() => {
-    if (!item) return false;
-    return hasPermission(item.userId);
-  }, [item, hasPermission]);
-
-  // Le memo reste PUR : il renvoie les raisons indépendantes du temps et
-  // l'échéance de fraîcheur ; Date.now() est évalué dans l'effect (impureté
-  // permise), pas pendant le render (règle react-hooks/purity).
-  const metadataRefreshNeed = useMemo(() => {
-    if (!isAuthenticated || isGuest || !canEdit) {
-      return { needsRefresh: false, staleAfterMs: null };
-    }
-    if (!item?.metadataId || !item.metadata) {
-      return {
-        needsRefresh: isItemEnriching(item) && Boolean(item?.barcode),
-        staleAfterMs: null,
-      };
-    }
-    const metadata = item.metadata;
-    const facts = parseMetadataFactsJson<DetailFact>(metadata.facts);
-    const attachments = Array.isArray(metadata.attachments)
-      ? metadata.attachments
-      : [];
-    const canEvaluateGalleryRefresh = hasDetailMetadataAttachments(metadata);
-    const lastFetched = metadata.lastFetched
-      ? new Date(metadata.lastFetched)
-      : null;
-    const hasValidLastFetched =
-      !!lastFetched && !Number.isNaN(lastFetched.getTime());
-    const isPreEnrichmentMetadata =
-      facts.length === 0 &&
-      (!hasValidLastFetched || lastFetched < ENRICHMENT_FEATURE_RELEASE);
-    const isBeforeCurrentEnrichment =
-      !hasValidLastFetched || lastFetched < ENRICHMENT_FEATURE_RELEASE;
-    const hasHowLongToBeat = facts.some(
-      (fact) =>
-        ["duration", "completion-time", "time-to-beat"].includes(fact.kind) &&
-        fact.isHowLongToBeatSource,
-    );
-    const hasHowLongToBeatCompletion = facts.some(
-      (fact) =>
-        (fact.kind === "completion-time" ||
-          (fact.kind === "time-to-beat" &&
-            fact.label.toLowerCase().includes("compl"))) &&
-        fact.isHowLongToBeatSource,
-    );
-    const hasGameMediaGallery = hasGameMediaGalleryAttachment(attachments);
-    const hasRating = facts.some((fact) => fact.kind === "rating");
-    const hasDisplayableAgeRating = facts.some((fact) =>
-      isDisplayableAgeRatingFact(fact, shelf?.name),
-    );
-    const isBeforeGameAgeRatingEnrichment =
-      !hasValidLastFetched || lastFetched < GAME_AGE_RATING_FEATURE_RELEASE;
-    const isBeforeHltbCompletionEnrichment =
-      !hasValidLastFetched || lastFetched < HLTB_COMPLETION_FEATURE_RELEASE;
-    const isMissingGameEnrichment =
-      canEvaluateGalleryRefresh &&
-      shelf?.type === "games" &&
-      isBeforeCurrentEnrichment &&
-      (!hasHowLongToBeat || !hasGameMediaGallery || !hasRating);
-    const isMissingGameAgeRating =
-      shelf?.type === "games" &&
-      isBeforeGameAgeRatingEnrichment &&
-      !hasDisplayableAgeRating;
-    const isMissingHltbCompletion =
-      shelf?.type === "games" &&
-      isBeforeHltbCompletionEnrichment &&
-      hasHowLongToBeat &&
-      !hasHowLongToBeatCompletion;
-    const isMissingMusicGalleryRefresh =
-      canEvaluateGalleryRefresh &&
-      shelf?.type === "musics" &&
-      isMissingMusicGallery("musics", item?.barcode, attachments);
-    const isMissingBookGalleryRefresh =
-      canEvaluateGalleryRefresh &&
-      shelf?.type === "books" &&
-      isMissingBookGallery("books", item?.barcode, attachments);
-    const isMissingGameGalleryRefresh =
-      canEvaluateGalleryRefresh &&
-      shelf?.type === "games" &&
-      isMissingGameMediaGallery("games", item?.barcode, attachments);
-    return {
-      needsRefresh:
-        isPreEnrichmentMetadata ||
-        isMissingGameEnrichment ||
-        isMissingGameAgeRating ||
-        isMissingHltbCompletion ||
-        isMissingMusicGalleryRefresh ||
-        isMissingBookGalleryRefresh ||
-        isMissingGameGalleryRefresh,
-      staleAfterMs: hasValidLastFetched
-        ? lastFetched.getTime() + METADATA_REFRESH_TTL_MS
-        : null,
-    };
-  }, [canEdit, isAuthenticated, isGuest, item, shelf?.name, shelf?.type]);
-
-  useEffect(() => {
-    autoMetadataRefreshAttemptedRef.current = false;
-  }, [itemId]);
-
-  useEffect(() => {
-    const shouldAutoRefreshMetadata =
-      metadataRefreshNeed.needsRefresh ||
-      (metadataRefreshNeed.staleAfterMs !== null &&
-        Date.now() > metadataRefreshNeed.staleAfterMs);
-    if (
-      item?.id !== itemId ||
-      !isFetched ||
-      isPlaceholderData ||
-      !shouldAutoRefreshMetadata ||
-      autoMetadataRefreshAttemptedRef.current ||
-      isPending
-    ) {
-      return;
-    }
-
-    autoMetadataRefreshAttemptedRef.current = true;
-    refreshMetadata(undefined);
-  }, [
-    isFetched,
-    isPending,
-    isPlaceholderData,
-    item?.id,
-    itemId,
-    refreshMetadata,
-    metadataRefreshNeed,
-  ]);
 
   const heroImage = useMemo(() => {
     return item?.backgroundImageUrl || (item ? getHeroImageLight(item) : null);
@@ -899,52 +244,7 @@ export default function ItemDetailsPage() {
     [measureCoverEdges],
   );
 
-  const galleryImages = useMemo(() => {
-    if (!item) return [];
-    const displayLocale: AttachmentDisplayLocale =
-      locale === "en" ? "en" : "fr";
-    const allImages = getGalleryImagesLight(item);
-    // Exclude the cover, including its unedited twin: the cover is a derivative
-    // of a gallery image, so its source must not show again. Through the shared
-    // helper — a local copy of the rule went stale the moment the suffix moved.
-    const coverKey = coverImage ? imageIdentityKey(coverImage) : null;
-    return allImages
-      .filter(
-        (img) =>
-          img.url !== coverImage && imageIdentityKey(img.url) !== coverKey,
-      )
-      .slice(0, 24)
-      .map((img) => {
-        const gallery = getAttachmentGalleryLabels(
-          {
-            type: img.type,
-            role: img.role,
-            title: img.title,
-            url: img.url,
-            source: img.source,
-            providerLabel: img.providerLabel,
-            sourceNames: img.sourceNames,
-            gridStyleCoverLabelsSource:
-              img.gridStyleCoverLabelsSource ?? undefined,
-            flatCoverScansSource: img.flatCoverScansSource ?? undefined,
-            coverProvenance: img.coverProvenance ?? undefined,
-            platformKey: img.platformKey ?? undefined,
-          },
-          displayLocale,
-        );
-        return {
-          ...img,
-          galleryProvider: gallery.provider,
-          gallerySourceNames: gallery.sourceNames,
-          galleryDetail: gallery.detail,
-        };
-      });
-  }, [item, coverImage, locale]);
-
-  // Other volumes in the same series — consensus-gated (≥2 distinct volumes), so a
-  // lone numbered title never renders a phantom series. seriesBaseKey strips the
-  // marker + number, so padded shelf names and the unpadded detail name align.
-  const resolvedItemId = item?.id;
+  const galleryImages = useItemGalleryImages(item, coverImage, locale);
 
   const itemDisplayName = item?.name;
   useDocumentTitle(itemDisplayName);
@@ -963,81 +263,8 @@ export default function ItemDetailsPage() {
     return parts.length > 0 ? parts.join(" · ") : null;
   }, [item?.metadata?.facts, shelf?.type]);
 
-  const displayAliases = useMemo(() => {
-    return displayAliasesForItem({
-      name: itemDisplayName,
-      metadataTitle: item?.metadata?.title,
-      aliases: item?.metadata?.aliases,
-      attachments: item?.metadata?.attachments,
-    });
-  }, [
-    item?.metadata?.aliases,
-    item?.metadata?.attachments,
-    item?.metadata?.title,
-    itemDisplayName,
-  ]);
-
-  const seriesVolumes = useMemo(() => {
-    // Volume consensus is a books concept — collector codes like `TFC#001`
-    // look like "Tome #001" and would invent a phantom series on TCG shelves.
-    if (usesPrintSearch(shelf?.type)) return [];
-    if (!shelf?.items || !item || !resolvedItemId) return [];
-    const seriesTitle = item.storedName ?? item.name ?? "";
-    const entries = (shelf.items as unknown as ItemWithMetadata[]).map(
-      (shelfItem) => ({
-        ...shelfItem,
-        title: shelfItem.storedName ?? shelfItem.name ?? "",
-      }),
-    );
-    return seriesSiblings(seriesTitle, entries).filter(
-      (entry) => entry.id !== resolvedItemId,
-    );
-    // `shelf` whole: the compiler tracks the object, not the `.items` read.
-  }, [shelf, item, resolvedItemId]);
-
-  // Franchise grouping comes only from the provider-sourced franchise fact, never
-  // from title heuristics.
-  const franchiseName = useMemo(
-    () =>
-      parseMetadataFactsJson<DetailFact>(item?.metadata?.facts)
-        .find((fact) => fact.kind === FRANCHISE_FACT_KIND)
-        ?.value?.trim() || null,
-    [item?.metadata?.facts],
-  );
-
-  const franchiseItems = useMemo(() => {
-    if (!shelf?.items || !franchiseName || !resolvedItemId) return [];
-    const target = franchiseName.toLowerCase();
-    const seriesIds = new Set(seriesVolumes.map((entry) => entry.id));
-    return (shelf.items as unknown as ItemWithMetadata[]).filter(
-      (shelfItem) => {
-        if (shelfItem.id === resolvedItemId || seriesIds.has(shelfItem.id)) {
-          return false;
-        }
-        return parseMetadataFactsJson<DetailFact>(
-          shelfItem.metadata?.facts,
-        ).some(
-          (fact) =>
-            fact.kind === FRANCHISE_FACT_KIND &&
-            fact.value?.trim().toLowerCase() === target,
-        );
-      },
-    );
-  }, [shelf, franchiseName, seriesVolumes, resolvedItemId]);
-
-  // Generic "other items" excludes the more specific groups above, so each sibling
-  // shows up once in its most meaningful section.
-  const otherItems = useMemo(() => {
-    if (!shelf?.items || !resolvedItemId) return [];
-    const grouped = new Set<string>([
-      ...seriesVolumes.map((entry) => entry.id),
-      ...franchiseItems.map((entry) => entry.id),
-    ]);
-    return (shelf.items as unknown as ItemWithMetadata[]).filter(
-      (shelfItem) =>
-        shelfItem.id !== resolvedItemId && !grouped.has(shelfItem.id),
-    );
-  }, [shelf, resolvedItemId, seriesVolumes, franchiseItems]);
+  const { seriesVolumes, franchiseName, franchiseItems, otherItems } =
+    useItemShelfGroups(shelf, item);
 
   const artOrient = useArtFaceOrientation(
     heroArtworkUrl,
@@ -1094,314 +321,21 @@ export default function ItemDetailsPage() {
       ? faceQuarterTurns
       : 0;
 
-  const description = useMemo(() => {
-    return item?.description || item?.metadata?.description;
-  }, [item?.description, item?.metadata?.description]);
-  const markdownDescription = useMemo(() => {
-    if (!description) return null;
-    return prepareDescriptionMarkdown(description);
-  }, [description]);
-
-  const copyValue = useMemo(() => {
-    if (!prices) return null;
-    if (shelf?.type !== "tcg" && !item?.condition) return null;
-    return getItemValueEstimate({
-      condition: item?.condition,
-      shelfType: shelf?.type,
-      variant: item?.variant,
-      plainFinishes: printVariant?.plainFinishes,
-      priceNew: prices.priceNew,
-      priceFoil: prices.priceFoil,
-      priceUsed: prices.priceUsed,
-      priceUsedCIB: prices.priceUsedCIB,
-      priceEstimated: prices.priceEstimated,
-      priceEstimatedFoil: prices.priceEstimatedFoil,
-    });
-  }, [prices, item, shelf?.type, printVariant?.plainFinishes]);
-
-  const formattedCopyValue = useMemo(() => {
-    if (copyValue === null) return null;
-    const amount = formatEuroCents(copyValue.cents, locale);
-    return copyValue.isEstimate ? `~${amount}` : amount;
-  }, [copyValue, locale]);
-
-  const priceSourceSummary = useMemo(() => {
-    const conditions = priceObservationConditions(
-      item?.condition,
-      shelf?.type,
-      prices,
-      {
-        variant: item?.variant,
-        plainFinishes: printVariant?.plainFinishes,
-      },
-    );
-    const observations = prices?.priceObservations || [];
-    const marketObservations = observations.filter(
-      (observation) =>
-        observation.condition && conditions.includes(observation.condition),
-    );
-    // A cote has no `new`/`foil` row. Attribute the chip to the estimate
-    // observations so it stays one source, not an unlabeled "prix constaté".
-    const relevantObservations =
-      marketObservations.length > 0 || !copyValue?.isEstimate
-        ? marketObservations
-        : observations.filter(
-            (observation) => observation.condition === "estimated",
-          );
-    // Only sources that actually feed the grade shown — not every offer on the
-    // item (avoids attributing NetGamesRetro retail to a PriceCharting link).
-    const sources = Array.from(
-      new Set(
-        relevantObservations
-          .map((observation) => observation.source)
-          .filter(Boolean),
-      ),
-    );
-
-    const soleSource = sources[0];
-    const stampedReferenceOnly =
-      soleSource &&
-      relevantObservations.find(
-        (observation) => observation.source === soleSource,
-      )?.isReferencePriceSource;
-
-    const sourceDisplayNames = sources.map((source) => {
-      const fromObservation = relevantObservations.find(
-        (observation) => observation.source === source,
-      )?.sourceDisplayLabel;
-      if (fromObservation) return fromObservation;
-      const index = (prices?.priceSources || []).indexOf(source);
-      if (index >= 0 && prices?.priceSourceDisplayNames?.[index]) {
-        return prices.priceSourceDisplayNames[index]!;
-      }
-      return source;
-    });
-
-    const sourceUrls = Array.from(
-      new Set(
-        relevantObservations
-          .map((observation) => observation.sourceUrl?.trim())
-          .filter((url): url is string => Boolean(url)),
-      ),
-    );
-
-    return {
-      count: sources.length,
-      sources,
-      sourceDisplayNames,
-      /** Prefer the contributing offer URL; never invent a PriceCharting link. */
-      sourceUrl: sourceUrls.length === 1 ? sourceUrls[0] : null,
-      isReferencePriceOnly:
-        sources.length === 1 &&
-        (Boolean(stampedReferenceOnly) ||
-          (prices?.isReferencePriceOnly ?? false)),
-    };
-  }, [
-    copyValue?.isEstimate,
-    item?.condition,
-    item?.variant,
+  const {
     prices,
-    shelf?.type,
-    printVariant?.plainFinishes,
-  ]);
-
-  const { usefulFacts, providerLinkFacts } = useMemo(() => {
-    const facts: DetailFact[] = [];
-    const metadata = item?.metadata;
-    const sourceFacts = parseMetadataFactsJson<DetailFact>(metadata?.facts);
-
-    if (shelf?.type === "movies") {
-      const runtime = formatRuntimeMinutes(metadata?.duration);
-      if (runtime) {
-        facts.push({
-          kind: "duration",
-          label: t("items.info.duration"),
-          value: runtime,
-          priority: 95,
-        });
-      }
-    }
-
-    if (shelf?.type === "musics") {
-      const duration = formatDurationSeconds(metadata?.duration);
-      if (duration) {
-        facts.push({
-          kind: "duration",
-          label: t("items.info.duration"),
-          value: duration,
-          priority: 95,
-        });
-      }
-      if (metadata?.tracksCount) {
-        facts.push({
-          kind: "tracks",
-          label: t("items.info.tracks"),
-          value: String(metadata.tracksCount),
-          priority: 92,
-        });
-      }
-    }
-
-    if (shelf?.type === "books" && metadata?.pageCount) {
-      facts.push({
-        kind: "pages",
-        label: t("items.info.pages"),
-        value: String(metadata.pageCount),
-        priority: 95,
-      });
-    }
-
-    const normalizedFacts = consolidateGeneralFacts(
-      consolidatePlayerFacts(
-        consolidateAgeRatingFacts(
-          normalizeDisplayFacts(sourceFacts, {
-            includeEsrbAgeRatings:
-              shelf?.type !== "games" || isNtscLikeGameShelf(shelf?.name),
-            includePcFacts:
-              shelf?.type === "games" && isPcLikeGameShelf(shelf?.name),
-          }),
-        ),
-      ),
-    );
-    const providerLinks = extractProviderLinkFacts(normalizedFacts);
-    const displayFacts = filterRedundantDisplayFacts(normalizedFacts);
-    const averageRating = buildAverageRatingFact(normalizedFacts, t, locale);
-    facts.push(
-      ...displayFacts
-        .filter((fact) => fact.kind !== "rating")
-        .map((fact) =>
-          localizeDisplayFact(fact, t, {
-            compactVideoGamePlayers: shelf?.type === "games",
-          }),
-        )
-        .filter((fact): fact is DetailFact => Boolean(fact)),
-    );
-    if (averageRating) {
-      facts.push(averageRating);
-    }
-
-    const seen = new Set<string>();
-    const sortedFacts = facts
-      .filter((fact) => fact.label && fact.value)
-      .filter((fact) => {
-        const key = `${fact.kind}:${fact.label}:${fact.value}`.toLowerCase();
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .sort(sortDetailFacts);
-
-    return {
-      usefulFacts: sortedFacts,
-      providerLinkFacts: providerLinks,
-    };
-  }, [item?.metadata, locale, shelf?.name, shelf?.type, t]);
-  const catalogEstimateDisplay = useMemo(() => {
-    const estimateObservation = prices?.priceObservations?.find(
-      (observation) =>
-        observation.condition === "estimated" &&
-        (observation.catalogEstimateMinCents != null ||
-          observation.catalogEstimateMaxCents != null ||
-          observation.catalogEstimateDisplayValue),
-    );
-    if (!estimateObservation) return null;
-    return formatCatalogEstimateObservationRange(estimateObservation, locale);
-  }, [locale, prices?.priceObservations]);
-
-  const primaryInfoFacts = useMemo(() => {
-    const facts: DetailFact[] = [];
-    const priceDisplayValue = formattedCopyValue ?? catalogEstimateDisplay;
-    const priceChipIsEstimate =
-      !detailPriceChipIsObserved({
-        hasAmount: Boolean(formattedCopyValue),
-        isEstimate: copyValue?.isEstimate === true,
-        isReferencePriceOnly: priceSourceSummary.isReferencePriceOnly,
-      }) && Boolean(priceDisplayValue);
-
-    if (priceDisplayValue) {
-      const priceLabel = priceChipIsEstimate
-        ? t("items.info.estimatedValue")
-        : t("items.info.observedPrice");
-      facts.push({
-        kind: "estimated-value",
-        label: priceLabel,
-        value: priceDisplayValue,
-        url: priceSourceSummary.sourceUrl ?? undefined,
-        sourceCount: priceSourceSummary.count,
-        sourceNames: priceSourceSummary.sourceDisplayNames,
-        priority: 110,
-      });
-    }
-    facts.push(
-      ...usefulFacts.filter(
-        (fact) =>
-          isPrimaryInfoFact(fact) &&
-          !estimationFactDuplicatesPriceChip(fact, priceChipIsEstimate),
-      ),
-    );
-    return facts.sort(sortDetailFacts);
-  }, [
-    catalogEstimateDisplay,
-    copyValue?.isEstimate,
     formattedCopyValue,
-    priceSourceSummary.count,
-    priceSourceSummary.isReferencePriceOnly,
-    priceSourceSummary.sourceDisplayNames,
-    priceSourceSummary.sourceUrl,
-    t,
-    usefulFacts,
-  ]);
-
-  const detailTableFacts = useMemo(
-    () => usefulFacts.filter(isDetailTableFact).sort(sortDetailFacts),
-    [usefulFacts],
-  );
-
-  const storyFacts = useMemo(
-    () => usefulFacts.filter(isStoryDisplayFact).sort(sortDetailFacts),
-    [usefulFacts],
-  );
-
-  const audioTracks = useMemo(() => {
-    const attachments = (item?.metadata?.attachments || []) as Array<{
-      type?: string;
-      title?: string | null;
-      duration?: number | null;
-    }>;
-    return attachments
-      .filter((attachment) => attachment.type === "audio" && attachment.title)
-      .slice(0, 24);
-  }, [item?.metadata]);
-
-  const showInfoStrip =
-    primaryInfoFacts.length > 0 ||
-    Boolean(prices && !formattedCopyValue && !catalogEstimateDisplay);
+    catalogEstimateDisplay,
+    primaryInfoFacts,
+    providerLinkFacts,
+    detailTableFacts,
+    storyFacts,
+    audioTracks,
+  } = useItemDetailFacts(item, shelf, printVariant);
 
   const shelfHref = shelf ? shelfPath(shelf) : `/shelves/${shelfId}`;
   const backToShelfLabel = shelf?.name
     ? t("items.backToShelf", { name: shelf.name })
     : t("items.backToShelfFallback");
-
-  const infoStrip = showInfoStrip ? (
-    <div className="max-w-3xl w-full border-y border-border/60 dark:border-zinc-800/50 py-3 mt-1 space-y-3">
-      {primaryInfoFacts.length > 0 && (
-        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5">
-          {primaryInfoFacts.map((fact) => (
-            <DetailInfoItem
-              key={`${fact.kind}-${fact.label}-${fact.value}`}
-              fact={fact}
-            />
-          ))}
-        </div>
-      )}
-
-      {prices && !formattedCopyValue && !catalogEstimateDisplay && (
-        <span className="text-xs text-zinc-500 italic">
-          {t("items.noPricesFound")}
-        </span>
-      )}
-    </div>
-  ) : null;
 
   const failure = pageQueryFailure({
     settled: !isPending && isFetched,
@@ -1700,424 +634,42 @@ export default function ItemDetailsPage() {
                       {printReferenceLine}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-2 mt-2">
-                    {isMetadataBusy && (
-                      <Badge
-                        variant="secondary"
-                        className="flex items-center gap-1.5 bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-400/20 font-bold px-2.5 py-0.5"
-                      >
-                        <Loader2 className="size-3 animate-spin" />
-                        {t("items.fetching")}
-                      </Badge>
-                    )}
-                    {hasNoMetadata && (
-                      <Badge
-                        variant="outline"
-                        className="border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300 font-semibold px-2.5 py-0.5"
-                      >
-                        {t("items.unknownBarcodeMetadata")}
-                      </Badge>
-                    )}
-                    {year && (
-                      <Badge
-                        variant="secondary"
-                        className="bg-zinc-200 dark:bg-zinc-800/80 hover:bg-zinc-300 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-none font-bold px-2.5 py-0.5"
-                      >
-                        {year}
-                      </Badge>
-                    )}
-                    {item?.condition &&
-                      shelfShowsItemCondition(shelf?.type) && (
-                        <Badge
-                          variant="outline"
-                          className="border-border dark:border-zinc-800 text-zinc-650 dark:text-zinc-400 font-semibold px-2 py-0.5 flex gap-1 items-center bg-zinc-100/50 dark:bg-zinc-900/30"
-                        >
-                          <ConditionIcon condition={item.condition} />
-                          {t(`items.conditions.${item.condition}`)}
-                        </Badge>
-                      )}
-                    {/* Finish is the TCG copy axis (foil vs plain); condition is
-                        hidden for cards — see shelfShowsItemCondition. */}
-                    {resolvedVariant && (
-                      <Badge
-                        variant="outline"
-                        className="border-border dark:border-zinc-800 text-zinc-650 dark:text-zinc-400 font-semibold px-2 py-0.5 flex gap-1 items-center bg-zinc-100/50 dark:bg-zinc-900/30"
-                      >
-                        <Sparkles className="size-3" />
-                        {localizeFinishLabel(resolvedVariant, t)}
-                      </Badge>
-                    )}
-                    {(() => {
-                      const absence = formatAbsenceBadge({
-                        ...(item ?? {}),
-                        tradeCounterpartName,
-                      });
-                      if (!absence) return null;
-                      const label = t(
-                        `items.absence.badge.${absence.labelKey}`,
-                        {
-                          ...(absence.name ? { name: absence.name } : {}),
-                          ...(absence.detail ? { detail: absence.detail } : {}),
-                          ...(absence.price ? { price: absence.price } : {}),
-                          ...(absence.days ? { days: absence.days } : {}),
-                        },
-                      );
-                      const dated =
-                        absence.labelKey === "loaned_to" && item?.absenceSince
-                          ? t("items.loan.badgeWithDate", {
-                              name: absence.name ?? "",
-                              date: new Date(
-                                item.absenceSince,
-                              ).toLocaleDateString(
-                                locale === "en" ? "en-GB" : "fr-FR",
-                              ),
-                            })
-                          : label;
-                      const toneClass =
-                        absence.tone === "away"
-                          ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300"
-                          : "border-zinc-500/30 bg-zinc-500/10 text-zinc-700 dark:text-zinc-300";
-                      return (
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "font-semibold px-2 py-0.5 flex gap-1 items-center",
-                            toneClass,
-                          )}
-                        >
-                          <HandHelping className="size-3" />
-                          {dated}
-                        </Badge>
-                      );
-                    })()}
-                    {formatGradeBadge(item) ? (
-                      <Badge
-                        variant="outline"
-                        className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold px-2 py-0.5 flex gap-1 items-center"
-                      >
-                        <Award className="size-3" />
-                        {formatGradeBadge(item)}
-                      </Badge>
-                    ) : null}
-                    {shelf?.type && (
-                      <Badge className="bg-amber-550/10 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 px-2 py-0.5 text-xs font-semibold">
-                        {t(`shelf.type.${shelf.type}`)}
-                      </Badge>
-                    )}
-                  </div>
+                  <ItemTitleBadges
+                    item={item}
+                    shelf={shelf}
+                    isMetadataBusy={isMetadataBusy}
+                    hasNoMetadata={hasNoMetadata}
+                    resolvedVariant={resolvedVariant}
+                    tradeCounterpartName={tradeCounterpartName}
+                  />
                 </div>
 
-                {/* Action Buttons */}
-                {isPending ? (
-                  <div className="flex flex-wrap gap-2.5 mt-1">
-                    <Skeleton className="h-10 w-28 rounded-xl" />
-                    <Skeleton className="h-10 w-36 rounded-xl" />
-                  </div>
-                ) : (
-                  isAuthenticated &&
-                  !isGuest &&
-                  canEdit && (
-                    <div className="flex flex-wrap gap-2.5 mt-1 select-none">
-                      <Button
-                        variant="default"
-                        className="bg-primary hover:bg-primary/95 text-primary-foreground border-none rounded-xl h-10 px-4 text-sm font-bold shadow-sm cursor-pointer"
-                        onClick={() => {
-                          setModalActiveTab("general");
-                          setModalVisible(true);
-                        }}
-                      >
-                        <Wrench className="size-4 mr-1.5" />
-                        {t("items.editItem")}
-                      </Button>
-                      {item?.kind === "sealed" && !item.openedAt ? (
-                        <Button
-                          variant="secondary"
-                          className="bg-card hover:bg-accent hover:text-accent-foreground text-foreground border border-border dark:border-zinc-800 rounded-xl h-10 px-4 text-sm font-bold shadow-sm cursor-pointer"
-                          disabled={openingSealed}
-                          onClick={() => {
-                            void (async () => {
-                              setOpeningSealed(true);
-                              try {
-                                let packCount: number | null = null;
-                                let childBoosterSlug: string | null = null;
-                                let result: Awaited<
-                                  ReturnType<typeof openSealedItem>
-                                > | null = null;
-                                for (
-                                  let attempt = 0;
-                                  attempt < 3;
-                                  attempt += 1
-                                ) {
-                                  try {
-                                    result = await openSealedItem(item.id, {
-                                      shelfId,
-                                      createShell: true,
-                                      ...(packCount != null
-                                        ? { packCount }
-                                        : {}),
-                                      ...(childBoosterSlug
-                                        ? { childBoosterSlug }
-                                        : {}),
-                                    });
-                                    break;
-                                  } catch (err) {
-                                    const reason =
-                                      err &&
-                                      typeof err === "object" &&
-                                      "response" in err &&
-                                      (
-                                        err as {
-                                          response?: {
-                                            data?: { reason?: string };
-                                          };
-                                        }
-                                      ).response?.data?.reason;
-                                    if (reason === "needs_pack_count") {
-                                      const raw = window.prompt(
-                                        t("items.sealedOpen.askPackCount"),
-                                      );
-                                      if (raw == null) return;
-                                      const parsed = Number.parseInt(
-                                        raw.trim(),
-                                        10,
-                                      );
-                                      if (
-                                        !Number.isFinite(parsed) ||
-                                        parsed <= 0
-                                      ) {
-                                        toast.error(
-                                          t("items.sealedOpen.failed"),
-                                        );
-                                        return;
-                                      }
-                                      packCount = parsed;
-                                      continue;
-                                    }
-                                    if (reason === "needs_child_slug") {
-                                      const raw = window.prompt(
-                                        t("items.sealedOpen.askChildSlug"),
-                                      );
-                                      if (raw == null) return;
-                                      const slug = raw.trim();
-                                      if (!slug) {
-                                        toast.error(
-                                          t("items.sealedOpen.failed"),
-                                        );
-                                        return;
-                                      }
-                                      childBoosterSlug = slug;
-                                      continue;
-                                    }
-                                    throw err;
-                                  }
-                                }
-                                if (!result) {
-                                  toast.error(t("items.sealedOpen.failed"));
-                                  return;
-                                }
-                                toast.success(
-                                  result.childCount > 0
-                                    ? t("items.sealedOpen.success", {
-                                        count: result.childCount,
-                                      })
-                                    : t("items.sealedOpen.successUnit"),
-                                );
-                                await queryClient.invalidateQueries({
-                                  queryKey: ["shelf", shelfId],
-                                });
-                                await queryClient.invalidateQueries({
-                                  queryKey: ["item-events", item.id],
-                                });
-                              } catch {
-                                toast.error(t("items.sealedOpen.failed"));
-                              } finally {
-                                setOpeningSealed(false);
-                              }
-                            })();
-                          }}
-                        >
-                          {openingSealed ? (
-                            <Loader2 className="size-4 mr-1.5 animate-spin" />
-                          ) : (
-                            <PackageOpen className="size-4 mr-1.5" />
-                          )}
-                          {t("items.sealedOpen.action")}
-                        </Button>
-                      ) : null}
-                      {item &&
-                      canDeclareSealedPulls({
-                        kind: item.kind,
-                        skuKey: item.skuKey,
-                        countsAsOwned: countsAsOwned(item),
-                      }) ? (
-                        <Button
-                          variant="secondary"
-                          className="bg-card hover:bg-accent hover:text-accent-foreground text-foreground border border-border dark:border-zinc-800 rounded-xl h-10 px-4 text-sm font-bold shadow-sm cursor-pointer"
-                          onClick={() => setDeclareSealedOpen(true)}
-                        >
-                          <ListChecks className="size-4 mr-1.5" />
-                          {t("items.sealedDeclare.action")}
-                        </Button>
-                      ) : null}
-                      {itemContainment?.currentParent ? (
-                        <Button
-                          variant="secondary"
-                          className="bg-card hover:bg-accent hover:text-accent-foreground text-foreground border border-border dark:border-zinc-800 rounded-xl h-10 px-4 text-sm font-bold shadow-sm cursor-pointer"
-                          disabled={containmentBusy}
-                          title={t("items.containment.inside", {
-                            name: itemContainment.currentParent.name,
-                          })}
-                          onClick={() => {
-                            void (async () => {
-                              setContainmentBusy(true);
-                              try {
-                                await detachItemContainment(item!.id, {
-                                  shelfId,
-                                });
-                                toast.success(t("items.containment.detached"));
-                                await queryClient.invalidateQueries({
-                                  queryKey: [
-                                    "shelf",
-                                    shelfId,
-                                    "items",
-                                    item!.id,
-                                    "containment",
-                                  ],
-                                });
-                                await queryClient.invalidateQueries({
-                                  queryKey: ["item-events", item!.id],
-                                });
-                              } catch {
-                                toast.error(
-                                  t("items.containment.detachFailed"),
-                                );
-                              } finally {
-                                setContainmentBusy(false);
-                              }
-                            })();
-                          }}
-                        >
-                          {containmentBusy ? (
-                            <Loader2 className="size-4 mr-1.5 animate-spin" />
-                          ) : (
-                            <PackageOpen className="size-4 mr-1.5" />
-                          )}
-                          {t("items.containment.detach")}
-                        </Button>
-                      ) : null}
-                      {!itemContainment?.currentParent &&
-                      (itemContainment?.candidates?.length ?? 0) > 0 ? (
-                        <label className="inline-flex items-center gap-2 bg-card border border-border dark:border-zinc-800 rounded-xl h-10 px-3 text-sm font-bold shadow-sm">
-                          <span className="text-muted-foreground whitespace-nowrap">
-                            {t("items.containment.reattach")}
-                          </span>
-                          <select
-                            className="bg-transparent border-0 text-foreground text-sm font-bold max-w-[14rem] cursor-pointer disabled:opacity-60"
-                            disabled={containmentBusy}
-                            defaultValue=""
-                            onChange={(event) => {
-                              const parentId = event.target.value;
-                              event.target.value = "";
-                              if (!parentId || !item) return;
-                              const parentName =
-                                itemContainment?.candidates.find(
-                                  (row) => row.id === parentId,
-                                )?.name ?? parentId;
-                              void (async () => {
-                                setContainmentBusy(true);
-                                try {
-                                  await attachItemContainment(item.id, {
-                                    shelfId,
-                                    parentId,
-                                  });
-                                  toast.success(
-                                    t("items.containment.attached", {
-                                      name: parentName,
-                                    }),
-                                  );
-                                  await queryClient.invalidateQueries({
-                                    queryKey: [
-                                      "shelf",
-                                      shelfId,
-                                      "items",
-                                      item.id,
-                                      "containment",
-                                    ],
-                                  });
-                                  await queryClient.invalidateQueries({
-                                    queryKey: ["item-events", item.id],
-                                  });
-                                } catch {
-                                  toast.error(
-                                    t("items.containment.attachFailed"),
-                                  );
-                                } finally {
-                                  setContainmentBusy(false);
-                                }
-                              })();
-                            }}
-                          >
-                            <option value="">
-                              {t("items.containment.reattachPick")}
-                            </option>
-                            {itemContainment!.candidates.map((row) => (
-                              <option key={row.id} value={row.id}>
-                                {row.name} (
-                                {t("items.containment.slotsLeft", {
-                                  remaining: row.remaining,
-                                })}
-                                )
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ) : null}
-                      <Button
-                        variant="secondary"
-                        className="bg-card hover:bg-accent hover:text-accent-foreground text-foreground border border-border dark:border-zinc-800 rounded-xl h-10 px-4 text-sm font-bold shadow-sm cursor-pointer"
-                        onClick={
-                          isMetadataRefreshing
-                            ? handleCancelMetadataRefresh
-                            : handleRefreshMetadata
-                        }
-                        disabled={
-                          isEnrichingOnly ||
-                          isCancellingMetadataRefresh ||
-                          (isRefreshingMetadata && !item?.id)
-                        }
-                      >
-                        {isMetadataRefreshing ? (
-                          <>
-                            {isCancellingMetadataRefresh ? (
-                              <Loader2 className="size-4 mr-1.5 animate-spin" />
-                            ) : (
-                              <X className="size-4 mr-1.5" />
-                            )}
-                            {t("items.cancelMetadataRefresh")}
-                          </>
-                        ) : (
-                          <>
-                            <RefreshCw
-                              className={cn(
-                                "size-4 mr-1.5",
-                                isEnrichingOnly && "animate-spin",
-                              )}
-                            />
-                            {t("items.refreshMetadata")}
-                          </>
-                        )}
-                      </Button>
-                      {!isMetadataRefreshing ? (
-                        <ResetMetadataButton
-                          disabled={isEnrichingOnly || isRefreshingMetadata}
-                          onConfirm={handleResetMetadata}
-                        />
-                      ) : null}
-                    </div>
-                  )
-                )}
+                <ItemActionButtons
+                  item={item}
+                  shelfId={shelfId}
+                  isPending={isPending}
+                  canEditItem={canEditItem}
+                  itemContainment={itemContainment}
+                  onEdit={() => {
+                    setModalActiveTab("general");
+                    setModalVisible(true);
+                  }}
+                  onDeclareSealed={() => setDeclareSealedOpen(true)}
+                  isMetadataRefreshing={isMetadataRefreshing}
+                  isEnrichingOnly={isEnrichingOnly}
+                  isCancellingMetadataRefresh={isCancellingMetadataRefresh}
+                  isRefreshingMetadata={isRefreshingMetadata}
+                  handleCancelMetadataRefresh={handleCancelMetadataRefresh}
+                  handleRefreshMetadata={handleRefreshMetadata}
+                  handleResetMetadata={handleResetMetadata}
+                />
 
-                {infoStrip}
+                <ItemInfoStrip
+                  primaryInfoFacts={primaryInfoFacts}
+                  prices={prices}
+                  formattedCopyValue={formattedCopyValue}
+                  catalogEstimateDisplay={catalogEstimateDisplay}
+                />
 
                 {hasNoMetadata && (
                   <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
@@ -2125,339 +677,28 @@ export default function ItemDetailsPage() {
                   </p>
                 )}
 
-                {/* Description */}
-                {markdownDescription && (
-                  <div
-                    className={cn(
-                      "text-foreground/90 dark:text-zinc-300 text-sm leading-relaxed max-w-3xl bg-zinc-50/50 dark:bg-zinc-950/20 backdrop-blur-sm border border-border dark:border-zinc-800/50 p-4 rounded-xl shadow-inner mt-1",
-                      "[&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0",
-                      "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1",
-                      "[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-bold [&_h2]:mt-3 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold",
-                      "[&_strong]:font-semibold [&_em]:italic",
-                      "[&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3",
-                      "[&_code]:rounded [&_code]:bg-zinc-200/60 [&_code]:px-1 [&_code]:py-0.5 dark:[&_code]:bg-zinc-800/60",
-                      "[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-zinc-900 [&_pre]:p-3 [&_pre]:text-zinc-100 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
-                      "[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border/70 [&_th]:bg-zinc-100/70 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left dark:[&_th]:bg-zinc-900/40 [&_td]:border [&_td]:border-border/60 [&_td]:px-2 [&_td]:py-1",
-                      "[&_hr]:my-3 [&_hr]:border-border/70",
-                      "[&_a]:font-semibold [&_a]:text-primary [&_a]:underline-offset-2 hover:[&_a]:underline",
-                    )}
-                  >
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm]}
-                      components={{
-                        a: ({ node, ...props }) => {
-                          void node;
-                          return (
-                            <a
-                              {...props}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            />
-                          );
-                        },
-                      }}
-                    >
-                      {markdownDescription}
-                    </ReactMarkdown>
-                  </div>
-                )}
+                <ItemDescription item={item} />
 
-                {/* Key Details Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 max-w-3xl bg-zinc-50/40 dark:bg-zinc-950/10 backdrop-blur-sm border border-border dark:border-zinc-800/40 p-5 rounded-2xl shadow-sm mt-3">
-                  {displayAliases.length > 0 && (
-                    <div className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:col-span-2 sm:border-b-0 sm:pb-0">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                        {t("items.info.alsoKnownAs")}
-                      </span>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {displayAliases.map((alias) => (
-                          <Badge
-                            key={alias}
-                            variant="secondary"
-                            className="rounded-md border border-border/60 bg-background/70 px-2 py-0.5 text-[11px] font-semibold text-zinc-650 shadow-none dark:border-zinc-800/70 dark:bg-zinc-950/30 dark:text-zinc-300"
-                          >
-                            {alias}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {item?.storedName && (
-                    <div className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:border-b-0 sm:pb-0">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                        {t("items.originalTitle")}
-                      </span>
-                      <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                        {item.storedName}
-                      </span>
-                    </div>
-                  )}
-
-                  {item?.metadata?.authors &&
-                    item.metadata.authors.length > 0 && (
-                      <div className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:border-b-0 sm:pb-0">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                          {t("items.authors")}
-                        </span>
-                        <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                          {item.metadata.authors.map((a) => a.name).join(", ")}
-                        </span>
-                      </div>
-                    )}
-
-                  {item?.metadata?.publishers &&
-                    item.metadata.publishers.length > 0 && (
-                      <div className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:border-b-0 sm:pb-0">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                          {t("items.publishers")}
-                        </span>
-                        <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                          {item.metadata.publishers
-                            .map((p) => p.name)
-                            .join(", ")}
-                        </span>
-                      </div>
-                    )}
-
-                  {providerLinkFacts.length > 0 && (
-                    <ProviderLinksBar
-                      facts={providerLinkFacts}
-                      title={t("items.providerLinks")}
-                    />
-                  )}
-
-                  {storyFacts.length > 0 && (
-                    <div className="sm:col-span-2 space-y-3 border-y border-border/60 py-3 dark:border-zinc-800/50">
-                      {storyFacts.map((fact) => {
-                        const proofUrl = displayFactCitationUrl(fact.url);
-                        return (
-                          <div
-                            key={`${fact.kind}-${fact.label}-${fact.value}`}
-                            className="space-y-1.5"
-                          >
-                            <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                              {t("items.didYouKnow")}
-                            </span>
-                            <StoryBodyWithMentions
-                              body={fact.value}
-                              className="text-foreground dark:text-zinc-200"
-                            />
-                            {proofUrl ? (
-                              <a
-                                href={proofUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 underline decoration-dotted underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-300"
-                              >
-                                <span>{t("items.didYouKnowSource")}</span>
-                                <Link2 className="size-3 shrink-0" />
-                              </a>
-                            ) : null}
-                            <FactSourceFooter fact={fact} />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {detailTableFacts.map((fact) => {
-                    const proofUrl = displayFactCitationUrl(fact.url);
-                    const valueNode =
-                      isTagLikeDetailFact(fact) && !proofUrl ? (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {splitTagValues(fact.value).map((tag) => (
-                            <Badge
-                              key={tag}
-                              variant="secondary"
-                              className="rounded-md border border-border/60 bg-background/70 px-2 py-0.5 text-[11px] font-semibold text-zinc-650 shadow-none dark:border-zinc-800/70 dark:bg-zinc-950/30 dark:text-zinc-300"
-                            >
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                      ) : proofUrl ? (
-                        <a
-                          href={proofUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline decoration-dotted underline-offset-2 hover:text-zinc-700 dark:text-zinc-200 dark:hover:text-zinc-50"
-                        >
-                          <span>{fact.value}</span>
-                          <Link2 className="size-3 shrink-0 text-zinc-400" />
-                        </a>
-                      ) : (
-                        <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                          {fact.value}
-                        </span>
-                      );
-                    return (
-                      <div
-                        key={`${fact.kind}-${fact.label}-${fact.value}`}
-                        className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:col-span-2 sm:border-b-0 sm:pb-0"
-                      >
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                          {fact.label}
-                        </span>
-                        {valueNode}
-                        <FactSourceFooter fact={fact} />
-                      </div>
-                    );
-                  })}
-
-                  {item?.metadata?.releaseDate &&
-                    !isNaN(new Date(item.metadata.releaseDate).getTime()) && (
-                      <div className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:border-b-0 sm:pb-0">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                          {t("items.releaseDate")}
-                        </span>
-                        <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                          {new Date(
-                            item.metadata.releaseDate,
-                          ).toLocaleDateString(locale, {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}
-                        </span>
-                      </div>
-                    )}
-
-                  {item?.barcode && (
-                    <div className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:border-b-0 sm:pb-0">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                        {t(itemsBarcodeLabelKey(shelf?.type))}
-                      </span>
-                      <span className="text-sm font-medium text-foreground dark:text-zinc-200 font-mono">
-                        {item.barcode}
-                      </span>
-                    </div>
-                  )}
-
-                  {item?.createdAt &&
-                    !isNaN(new Date(item.createdAt).getTime()) && (
-                      <div className="flex flex-col gap-0.5 border-b border-border/60 dark:border-zinc-800/40 pb-2 sm:border-b-0 sm:pb-0">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                          {t("items.addedDate")}
-                        </span>
-                        <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                          {new Date(item.createdAt).toLocaleDateString(locale, {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}
-                        </span>
-                      </div>
-                    )}
-
-                  {item?.updatedAt &&
-                    !isNaN(new Date(item.updatedAt).getTime()) && (
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 select-none">
-                          {t("items.lastUpdate")}
-                        </span>
-                        <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                          {new Date(item.updatedAt).toLocaleDateString(locale, {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}
-                        </span>
-                      </div>
-                    )}
-                </div>
-
-                {audioTracks.length > 0 && (
-                  <div className="max-w-3xl w-full border-t border-border/60 dark:border-zinc-800/50 pt-4 mt-1">
-                    <div className="flex items-center gap-2 mb-3 text-xs font-bold uppercase tracking-wider text-zinc-500 select-none">
-                      <ListMusic className="size-4 text-amber-600 dark:text-amber-400" />
-                      <span>Tracklist</span>
-                    </div>
-                    <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5">
-                      {audioTracks.map((track, index) => (
-                        <li
-                          key={`${track.title}-${index}`}
-                          className="min-w-0 flex items-baseline gap-2 text-sm text-foreground dark:text-zinc-200"
-                        >
-                          <span className="w-5 shrink-0 text-[10px] font-black text-zinc-400 tabular-nums">
-                            {index + 1}
-                          </span>
-                          <span className="truncate font-medium">
-                            {track.title}
-                          </span>
-                          {track.duration && (
-                            <span className="ml-auto shrink-0 text-[10px] font-semibold text-zinc-500">
-                              {formatDurationSeconds(track.duration)}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
+                <ItemDetailsGrid
+                  item={item}
+                  shelf={shelf}
+                  providerLinkFacts={providerLinkFacts}
+                  storyFacts={storyFacts}
+                  detailTableFacts={detailTableFacts}
+                  audioTracks={audioTracks}
+                />
               </div>
             </div>
           )}
 
-          {!isPending && galleryImages.length > 0 && (
-            <div className="mt-8 flex flex-col gap-3">
-              <h3 className="text-foreground dark:text-zinc-200 font-bold text-lg tracking-tight select-none">
-                {t("items.artworksAndScreenshots")}
-              </h3>
-              <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-zinc-300 dark:scrollbar-thumb-zinc-800 scrollbar-track-transparent">
-                {galleryImages.map((img, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => setZoomImageUrl(img.url)}
-                    className="relative group/gallery shrink-0 w-64 aspect-video rounded-lg overflow-hidden bg-zinc-100/30 dark:bg-zinc-950/30 shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer"
-                  >
-                    <RemoteImage
-                      src={img.url}
-                      alt={img.type}
-                      width={512}
-                      height={512}
-                      className="w-full h-full object-cover group-hover/gallery:scale-105 transition-transform duration-500"
-                    />
-                    {/* Hover Zoom Overlay */}
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/gallery:opacity-100 transition-opacity duration-300 flex items-center justify-center z-20">
-                      <div className="bg-white/20 hover:bg-white/35 text-white backdrop-blur-md p-2.5 rounded-full border border-white/20 shadow-md active:scale-95 transition-all">
-                        <Maximize2 className="size-5" />
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      title={t("items.editTabs.removeImage")}
-                      disabled={
-                        isRemovingGalleryImage &&
-                        removingGalleryImageUrl === img.url
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        removeGalleryImage(img.url);
-                      }}
-                      className="absolute bottom-2 right-2 z-30 bg-black/60 hover:bg-red-700/90 text-white backdrop-blur-md p-2 rounded-lg border border-white/10 shadow-md opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/gallery:opacity-100 transition-all disabled:opacity-50"
-                    >
-                      {isRemovingGalleryImage &&
-                      removingGalleryImageUrl === img.url ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="size-4" />
-                      )}
-                    </button>
-                    <div
-                      className="absolute top-2 right-2 z-30"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <AttachmentSourceChip
-                        sourceNames={img.gallerySourceNames ?? []}
-                        detail={img.galleryDetail}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <ItemGallery
+            isPending={isPending}
+            galleryImages={galleryImages}
+            onZoom={setZoomImageUrl}
+            removeGalleryImage={removeGalleryImage}
+            isRemovingGalleryImage={isRemovingGalleryImage}
+            removingGalleryImageUrl={removingGalleryImageUrl}
+          />
 
           {item?.id &&
           (item.absenceReason === "exchanged" ||
@@ -2500,174 +741,26 @@ export default function ItemDetailsPage() {
         </div>
       </div>
 
-      {/* Lightbox Zoom Dialog */}
-      <Dialog
-        open={!!zoomImageUrl || (caseViewerOpen && objectHasModel)}
-        onOpenChange={(open) => {
-          if (!open) closeZoom();
-        }}
-      >
-        {/* Transparent: the blur alone separates the card from the page, and a
-            black plate fought the holographic sheen it was meant to showcase. */}
-        {/*
-          Full-viewport shell, not a shrink-wrapped box: clicking the dimmed
-          edge must close. Radix's content owns `pointer-events: auto` inline and
-          used to swallow those clicks before they reached the overlay — so the
-          shell itself is the dismiss target, and the card stops propagation.
-        */}
-        <DialogContent
-          showClose={false}
-          onClick={closeZoom}
-          className="fixed inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-none bg-transparent p-0 shadow-none sm:max-w-none"
-        >
-          <DialogTitle className="sr-only">Zoom Image</DialogTitle>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              closeZoom();
-            }}
-            aria-label={t("common.close")}
-            className="absolute top-4 right-4 z-50 rounded-full bg-black/60 p-2 text-white opacity-90 shadow-md backdrop-blur-sm transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-white/40"
-          >
-            <X className="size-4" />
-          </button>
-          {caseViewerOpen && objectHasModel && (
-            <PhysicalObject
-              description={objectDescription}
-              mode="zoom"
-              alt={itemDisplayName ?? ""}
-              failed={failedRenders}
-              pageCount={item?.metadata?.pageCount ?? null}
-            />
-          )}
-          {zoomImageUrl &&
-            /* Fullscreen is where a foil card is worth looking at, so the
-               holographic layers belong here above all — but only for the
-               cover itself: zooming a gallery image shows that image. */
-            /* A card is a physical object whether or not its print is foil, so
-               the whole treatment — the card shape, the perspective, the lean,
-               and the turn when a back is known — hangs on it being a card,
-               not on it shimmering. `printKey` is what makes it one. */
-            (item?.printKey &&
-            urlsReferToSameLocalizedImage(
-              zoomImageUrl,
-              /* Live catalogue face (`/prints/…`) often beats a stale
-                 `item.imageUrl` (`/cards/…/art.*`). Zoom opens on
-                 heroArtworkUrl — compare to that, or Face·Dos never mounts. */
-              heroArtworkUrl ?? coverImage ?? "",
-            ) ? (
-              /**
-               * Sized from its *width*, so the card can never be wider than
-               * the screen.
-               *
-               * Driven from the height (`h-[80vh] aspect-[5/7]`) it was 464px
-               * wide inside a 375px iPhone — 44px off each edge, corners and
-               * card number cut away. Deriving the height from the width
-               * instead keeps the 5:7 exact at every size: the width takes
-               * whichever is smaller, the room on screen or what 80dvh of
-               * height would allow.
-               *
-               * Measured against the **viewport**, not the parent. `min(100%,
-               * …)` looks tidier and is circular: this dialog is shrink-to-fit,
-               * so its width comes from its content while the content's came
-               * from its width — the same card measured 480px wide one moment
-               * and 331px the next.
-               *
-               * `dvh`, not `vh`: on iOS `vh` measures the viewport with the
-               * URL bar hidden, so 80vh is taller than what can actually be
-               * seen and the card slid under the browser chrome. The `2rem`
-               * is padding on both sides.
-               *
-               * The height budget is spent through the *same* oriented ratio
-               * the box is given, so a sideways print (or a shelf format that
-               * is not 5:7 at all) cannot drift from it.
-               */
-              <PhysicalObject
-                description={objectDescription}
-                mode="zoom"
-                alt={itemDisplayName ?? ""}
-                flatZoom={{
-                  frame: {
-                    // The card's own corner, quoted against this (oriented)
-                    // box. FlippableCard clips to the same shape; this is what
-                    // its `rounded-[inherit]` chain starts from.
-                    borderRadius: cardFaceRadius(displayQuarterTurns),
-                    aspectRatio: coverOrientedAspect,
-                    width: `min(calc(100vw - 2rem), calc(80dvh * ${coverOrientedAspect}))`,
-                  },
-                  flippable: {
-                    backUrl: cardBackUrl,
-                    backAlt: `${itemDisplayName ?? ""} — dos`,
-                    sealedBag:
-                      isSealedFinish(variantView.finish ?? item?.variant) ||
-                      Boolean(printVariant?.sealedBag),
-                    flipLabel: t("items.flipCard"),
-                    tiltPromptLabel: t("items.tiltPrompt"),
-                    faceQuarterTurns: displayQuarterTurns,
-                    orientedAspect: coverOrientedAspect,
-                    faceTabLabel: t("items.cardFace"),
-                    backTabLabel: t("items.cardBack"),
-                  },
-                  rotator: {
-                    faceQuarterTurns: displayQuarterTurns,
-                    orientedAspect: coverOrientedAspect,
-                  },
-                  foil: {
-                    effectPack: variantView.effectPackId,
-                    printKey: item?.printKey,
-                    title: itemDisplayName,
-                    imageUrl: variantView.imageUrl ?? zoomImageUrl,
-                    alt: "Zoom",
-                    finish: variantView.finish,
-                    sealedBag: printVariant?.sealedBag,
-                    materialName: variantView.materialName,
-                    varnishType: variantView.varnishType,
-                    cssFinishShaderId: variantView.shader?.id ?? null,
-                    cssVarnishShaderId: variantView.varnish?.id ?? null,
-                    lenticularGrid: variantView.lenticularGrid,
-                    lenticularCropProfile: variantView.lenticularCropProfile,
-                    scanCrop: variantView.scanCrop,
-                    faceQuarterTurns: displayQuarterTurns,
-                    /* Pointer still tips the wrapper so the back turns with
-                       it. Device tilt does not: the plane stays square and
-                       only the light on this surface follows the phone. */
-                    tilt: false,
-                    trackPointer: true,
-                    disableCompass: true,
-                    /* The mirrored masks were cut for the hero's framing. They
-                       only fit here if this is the same file — zooming the
-                       uncropped original of a cropped cover is not. */
-                    maskUrl:
-                      (variantView.imageUrl ?? zoomImageUrl) === heroArtworkUrl
-                        ? foilMaskUrl
-                        : variantView.foilMaskUrl,
-                    varnishMaskUrl:
-                      (variantView.imageUrl ?? zoomImageUrl) === heroArtworkUrl
-                        ? varnishMaskUrl
-                        : variantView.varnishMaskUrl,
-                    varnishColor: variantView.varnishColor,
-                    secondVarnishMaskUrl,
-                    secondVarnishColor: variantView.secondVarnishColor,
-                  },
-                }}
-              />
-            ) : (
-              <div onClick={(event) => event.stopPropagation()}>
-                <RemoteImage
-                  src={zoomImageUrl}
-                  alt="Zoom"
-                  width={1920}
-                  height={1920}
-                  // `dvh` for the same reason as the card branch above: on iOS
-                  // `vh` measures the viewport with the URL bar hidden, so a
-                  // tall gallery image ran under the browser chrome.
-                  className="max-w-full max-h-[80dvh] w-auto h-auto object-contain rounded-lg shadow-2xl transition-transform duration-300 animate-zoom-in"
-                />
-              </div>
-            ))}
-        </DialogContent>
-      </Dialog>
+      <ItemZoomDialog
+        item={item}
+        zoomImageUrl={zoomImageUrl}
+        caseViewerOpen={caseViewerOpen}
+        objectHasModel={objectHasModel}
+        closeZoom={closeZoom}
+        coverImage={coverImage}
+        coverOrientedAspect={coverOrientedAspect}
+        displayQuarterTurns={displayQuarterTurns}
+        itemDisplayName={itemDisplayName}
+        variantView={variantView}
+        printVariant={printVariant}
+        objectDescription={objectDescription}
+        cardBackUrl={cardBackUrl}
+        failedRenders={failedRenders}
+        foilMaskUrl={foilMaskUrl}
+        heroArtworkUrl={heroArtworkUrl}
+        varnishMaskUrl={varnishMaskUrl}
+        secondVarnishMaskUrl={secondVarnishMaskUrl}
+      />
     </div>
   );
 }

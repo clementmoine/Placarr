@@ -223,6 +223,28 @@ changement de code, par l'API TypeScript (dépendances vérifiées avant
 2 et sa série). Reste le composant de page lui-même, dont il faut sortir
 l'état et les requêtes dans des hooks.
 
+Fait le 10 décembre, seconde passe (2 676 → 769 lignes ; le fichier avait
+repris du poids avec le moteur de présentation). Dans `[itemId]/_parts/` :
+
+- hooks : `useItemDetailQueries` (étagère, objet sondé pendant
+  l'enrichissement, contenant, échanges, slug canonique, prix poussés dans la
+  grille), `useItemMetadataRefresh` (lancement manuel ou automatique,
+  réinitialisation, annulation, toast de fin), `useItemSave` (formulaire,
+  retrait d'une image), `useItemDetailFacts` (prix, valeur de l'exemplaire,
+  faits rangés par place), `useItemShelfGroups` (série, franchise, reste),
+  `useItemGalleryImages` ;
+- la décision « faut-il redemander la fiche » devient une fonction pure,
+  `metadataRefreshNeed`, testée (`metadataRefreshNeed.test.ts`) ;
+- composants : `ItemTitleBadges`, `ItemActionButtons` (avec l'état
+  d'ouverture de scellé et de contenant), `ItemInfoStrip`, `ItemDescription`,
+  `ItemDetailsGrid`, `ItemGallery`, `ItemZoomDialog`.
+
+Déplacement sans changement de comportement. Vérifié dans le navigateur, sur
+des fiches récentes pour qu'aucun rafraîchissement automatique n'écrive en
+base : Anastasia (DVD : faits, galerie, zoom, formulaire ouvert puis fermé
+sans enregistrer) et une carte Lorcana (zoom, retournement face/dos) ; seules
+des requêtes GET sont parties.
+
 Admin (2 555 → 288 lignes, 9 décembre). Onglet « Providers » :
 `_parts/ProvidersPanel.tsx`, ses requêtes, filtres et tri dans
 `_parts/useAdminProviders.ts` (appelé avant le retour anticipé de la page),

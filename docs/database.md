@@ -65,6 +65,27 @@ La restauration affiche le nombre de lignes par table :
 tester une restauration au moins une fois par mois (`pnpm db:restore latest`)
 et comparer avec la base vivante.
 
+## Base de test (vérifier des écritures)
+
+Pour vérifier dans le navigateur un écran qui enregistre (formulaire d'objet,
+ouverture de scellé…) sans toucher la base vivante :
+
+```bash
+pnpm db:restore latest placarr_test   # copie de la dernière sauvegarde (~20 s)
+pnpm dev:testdb                       # Next seul, port 3001, base placarr_test
+```
+
+`scripts/dev-testdb.sh` reprend `DATABASE_URL` de `.env` en ne changeant que
+le nom de la base (`PLACARR_TEST_DB`, défaut `placarr_test`) et refuse la base
+vivante. Pas de workers : les tâches mises en file restent dans la copie. La
+sortie de build va dans `.next-testdb`, le serveur de dev normal continue sur
+le port 3000. Le cookie de session est partagé entre les deux ports : le
+compte connecté sur 3000 l'est sur 3001. Les deux serveurs écrivent dans le
+même `data/` (caches de sources). Avant de croire une vérification, s'assurer
+que 3001 lit bien la copie : modifier un objet dans `placarr_test` seulement
+(`psql`) et le voir changé sur 3001, pas sur 3000. Refaire la copie
+(`pnpm db:restore latest placarr_test`) remet la base de test à zéro.
+
 ## Commandes à ne pas lancer sans dump récent
 
 `docker compose down -v`, `docker volume rm placarr-db`, `docker volume prune`,

@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
       "port": 3000
+    },
+    {
+      "name": "placarr-testdb",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev:testdb"],
+      "port": 3001
     }
   ]
 }

@@ -14,6 +14,7 @@
     "dev": "sh scripts/with-dev-node.sh concurrently -k -n next,worker,catalog -c cyan,magenta,yellow \"pnpm dev:app\" \"pnpm worker:dev\" \"pnpm worker:catalog:dev\"",
     "dev:webpack": "concurrently -k -n next,worker,catalog -c cyan,magenta,yellow \"pnpm dev:app:webpack\" \"pnpm worker:dev\" \"pnpm worker:catalog:dev\"",
     "dev:turbo": "pnpm dev",
+    "dev:testdb": "sh scripts/dev-testdb.sh",
     "dev:docker": "docker compose --profile dev up",
     "dev:docker:down": "docker compose --profile dev down",
     "db:backup": "tsx scripts/db/backup.ts",

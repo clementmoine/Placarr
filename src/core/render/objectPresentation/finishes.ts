@@ -37,11 +37,18 @@ export function faceFinish(input: {
   /** Finition déclarée de l'objet (tirage de carte, édition brillante…). */
   finish?: string | null;
   opticalKind?: OpticalDiscKind;
+  /** Édition brillante déclarée sur l'objet (`Item.faces.front.finish`). */
+  shinyEdition?: boolean;
 }): FaceFinish | null {
   const { support, face, finish } = input;
   if (support === "disc" && face === "back")
     return { kind: "optical", disc: input.opticalKind ?? "generic" };
-  if (face !== "front" || !shiny(finish)) return null;
+  if (face !== "front") return null;
+  // Une édition brillante n'a de rendu que sur un support à modèle.
+  if (!shiny(finish))
+    return input.shinyEdition && support !== "flat" && support !== "placeholder"
+      ? { kind: "house" }
+      : null;
   if (support === "flat") return { kind: "foil", finish: finish.trim() };
   if (support === "placeholder") return null;
   return { kind: "house" };

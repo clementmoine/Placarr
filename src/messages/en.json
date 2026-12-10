@@ -889,6 +889,10 @@
       "modeFree": "Free (4 corners)",
       "modeFreeHint": "Drag four corners to flatten a skewed photo (perspective)"
     },
+    "finish": "Finish",
+    "finishStandard": "Standard",
+    "finishShiny": "Shiny",
+    "finishShinyHint": "Steelbook, holographic cover…: a glint sweeps across the model's front face.",
     "variant": "Variant",
     "finishes": {
       "none": "Regular",

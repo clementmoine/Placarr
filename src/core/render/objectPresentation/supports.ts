@@ -69,3 +69,8 @@ export const SUPPORTS: Record<SupportKind, SupportSpec> = {
 export function supportDrawsWithoutImage(support: SupportKind): boolean {
   return SUPPORTS[support].faces.front === "unavailable";
 }
+
+/** Supports dessinés en modèle (3D ou dessin du support), pas une image à plat. */
+export function supportHasModel(support: SupportKind): boolean {
+  return support !== "flat" && support !== "placeholder";
+}

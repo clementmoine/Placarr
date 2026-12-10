@@ -1,6 +1,6 @@
 import type { Condition } from "@/generated/prisma/browser";
 
-import { itemFaceUrl } from "@/core/collect/itemFaces";
+import { itemFaceFinish, itemFaceUrl } from "@/core/collect/itemFaces";
 import { isBarcodePlaceholderItemName } from "@/core/collect/placeholderName";
 import {
   filterMetadataForShelfPlatform,
@@ -59,6 +59,8 @@ export type ItemModalFormValues = {
   spineImageUrl: string | File | null;
   topImageUrl: string | File | null;
   endImageUrl: string | File | null;
+  /** Édition brillante (steelbook, couverture holographique) : `Item.faces`. */
+  shinyEdition: boolean;
 };
 
 export type ItemModalShelfMediaContext = {
@@ -160,6 +162,7 @@ function defaultFormValues(
     spineImageUrl: null,
     topImageUrl: null,
     endImageUrl: null,
+    shinyEdition: false,
     description: "",
     barcode: prefilledValues?.barcode || "",
     variant: null,
@@ -295,6 +298,7 @@ export function buildItemModalSessionInit(input: {
       spineImageUrl: itemFaceUrl(item.faces, "spine"),
       topImageUrl: itemFaceUrl(item.faces, "top"),
       endImageUrl: itemFaceUrl(item.faces, "end"),
+      shinyEdition: itemFaceFinish(item.faces, "front") === "shiny",
       barcode: item.barcode || defaults.barcode,
       purchasePrice: priceCentsInputValue(item.purchasePriceCents),
       purchasedAt: absenceSinceInputValue(item.purchasedAt),

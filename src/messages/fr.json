@@ -889,6 +889,10 @@
       "modeFree": "Libre (4 coins)",
       "modeFreeHint": "Glisser quatre coins pour redresser une photo en biais (perspective)"
     },
+    "finish": "Finition",
+    "finishStandard": "Standard",
+    "finishShiny": "Brillante",
+    "finishShinyHint": "Steelbook, couverture holographique… : un reflet passe sur la face avant du modèle.",
     "variant": "Variante",
     "finishes": {
       "none": "Normale",

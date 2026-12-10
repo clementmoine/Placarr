@@ -148,7 +148,11 @@ import {
   type CartridgeFaceFingerprint,
 } from "@/core/enrich/media/resolveBoxFaces";
 import { cn } from "@/lib/shared/utils";
-import { editableFaceTabs } from "@/core/render/objectPresentation/editableFaces";
+import {
+  editableFaceTabs,
+  editingSupport,
+} from "@/core/render/objectPresentation/editableFaces";
+import { supportHasModel } from "@/core/render/objectPresentation/supports";
 import { FACE_IMAGE_FIELDS } from "@/core/collect/itemFaces";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { regionOrderForUiLocale } from "@/core/locale/preference";
@@ -433,6 +437,8 @@ export function ItemModal({
         t("items.invalidImage"),
       )
       .optional(),
+    /** Édition brillante : brillant maison sur la face avant (`Item.faces`). */
+    shinyEdition: z.boolean().optional(),
   });
 
   type FormValues = z.infer<typeof itemSchema>;
@@ -448,6 +454,7 @@ export function ItemModal({
       spineImageUrl: null,
       topImageUrl: null,
       endImageUrl: null,
+      shinyEdition: false,
       description: "",
       barcode: prefilledValues?.barcode || "",
       variant: null,
@@ -1319,6 +1326,25 @@ export function ItemModal({
   });
   const showBackTab = faceTabs.includes("back");
   const showSpineTab = faceTabs.includes("spine");
+  /**
+   * Édition brillante : offerte pour un objet dessiné en modèle (boîtier,
+   * livre, cartouche, disque) dont la source ne donne pas déjà ses finitions.
+   */
+  const offersShinyEdition =
+    item?.kind !== "card" &&
+    variantOptions.length <= 1 &&
+    supportHasModel(
+      editingSupport({
+        shelfType: activeShelfType,
+        condition: watchedCondition,
+        platformKey: sidePlatformKey,
+        known: {
+          back: boxFaceCandidates.back.length > 0 || Boolean(currentBackImage),
+          spine:
+            boxFaceCandidates.spine.length > 0 || Boolean(currentSpineImage),
+        },
+      }),
+    );
   const showTopTab = faceTabs.includes("top");
   const showEndTab = faceTabs.includes("end");
   // Revenir à la face si un changement de support masque l’onglet actif.
@@ -3299,6 +3325,53 @@ export function ItemModal({
                               </ToggleGroup>
                             </FormControl>
                             <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
+                    {offersShinyEdition && (
+                      <FormField
+                        control={form.control}
+                        name="shinyEdition"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                              {t("items.finish")}
+                            </FormLabel>
+                            <FormControl>
+                              <ToggleGroup
+                                size="sm"
+                                type="single"
+                                variant="outline"
+                                className="flex w-full flex-wrap gap-2 p-1 bg-zinc-200/50 dark:bg-zinc-900/60 rounded-xl border border-border/40"
+                                value={field.value ? "shiny" : "standard"}
+                                onValueChange={(value) => {
+                                  if (value) field.onChange(value === "shiny");
+                                }}
+                              >
+                                {(["standard", "shiny"] as const).map(
+                                  (option) => (
+                                    <ToggleGroupItem
+                                      key={option}
+                                      value={option}
+                                      className="flex-1 gap-1.5 rounded-lg border-0 text-xs data-[state=on]:bg-white data-[state=on]:text-zinc-950 data-[state=on]:shadow-sm dark:data-[state=on]:bg-zinc-800 dark:data-[state=on]:text-zinc-50"
+                                    >
+                                      <span className="shrink-0 font-medium">
+                                        {t(
+                                          option === "shiny"
+                                            ? "items.finishShiny"
+                                            : "items.finishStandard",
+                                        )}
+                                      </span>
+                                    </ToggleGroupItem>
+                                  ),
+                                )}
+                              </ToggleGroup>
+                            </FormControl>
+                            <p className="text-xs text-muted-foreground">
+                              {t("items.finishShinyHint")}
+                            </p>
                           </FormItem>
                         )}
                       />

@@ -396,3 +396,33 @@ describe("faces enregistrées sur l'objet (étape 6, `Item.faces`)", () => {
     ).toBe("/uploads/dessus.webp");
   });
 });
+
+describe("édition brillante enregistrée sur l'objet", () => {
+  it("le boîtier d'une édition brillante reçoit le brillant maison", () => {
+    const description = describeObject({
+      item: {
+        condition: "used",
+        faces: {
+          back: { url: "/uploads/dos.webp" },
+          front: { finish: "shiny" },
+        },
+      },
+      shelf: { type: "movies", name: "Blu-ray" },
+      coverImage: "/uploads/face.webp",
+    });
+    expect(description.support).toBe("case");
+    expect(description.faces.front.finish).toEqual({ kind: "house" });
+  });
+
+  it("sans édition brillante, pas de finition", () => {
+    const description = describeObject({
+      item: {
+        condition: "used",
+        faces: { back: { url: "/uploads/dos.webp" } },
+      },
+      shelf: { type: "movies", name: "Blu-ray" },
+      coverImage: "/uploads/face.webp",
+    });
+    expect(description.faces.front.finish).toBeNull();
+  });
+});

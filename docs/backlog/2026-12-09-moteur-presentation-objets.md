@@ -482,22 +482,33 @@ fingerprint? }`), lu et écrit seulement par `core/collect/itemFaces.ts`.
   Desktop) ; remplacé par `scripts/db/` (exec + flux, délais), voir
   `docs/database.md`.
 
+## 16. Édition brillante (10 décembre)
+
+Choix du propriétaire : saisie dans l'édition. Champ « Finition : Standard /
+Brillante » de l'onglet Général, offert à un objet dessiné en modèle
+(boîtier, livre, cartouche, disque) dont la source ne propose pas déjà ses
+finitions. Stocké par face (`faces.front.finish = "shiny"`, pas de
+migration) ; `faceFinish` pose alors le brillant maison sur la face avant.
+`Item.variant` reste le vocabulaire des sources.
+
 ## En attente du propriétaire
 
 - **Suppression des anciennes colonnes** (`backImageUrl`, `spineImageUrl`,
   `cartTopImageUrl`) : copiées dans `Item.faces` le 10 décembre, figées et
   plus lues ni écrites. Les supprimer est une migration à part, à faire avec
   ton accord une fois le stockage par face éprouvé.
-- **Finition hors cartes** : faut-il une saisie « édition brillante »
-  (steelbook, couverture holographique…) pour les jeux, films, livres ?
-- **Étape 7, reste — nouveaux supports** : chacun demande un choix de rendu
-  avant d'être déclaré :
-  - boîte de jeu de société (69 objets aujourd'hui à plat, sans dos ni
-    flancs connus) : boîte profonde aux flancs dessinés et rotation
-    contrainte (E6), ou rester à plat tant qu'aucune source n'a le dos ?
-  - console nue (matériel loose) : photo « system only » détourée, modèle
-    dessiné, ou modèles 3D comme les cartouches ?
-  - livre sans jaquette (manga loose) : quel rendu (couverture nue unie,
-    photo) ?
+- **Étape 7, reste — nouveaux supports** (réponses du 10 décembre) :
+  - boîte de jeu de société : le propriétaire demande d'abord si l'on a
+    l'avant, la tranche et le dos. Relevé (75 objets) : l'avant, oui (74) ;
+    aucune image rangée en dos ou tranche ; dans les galeries sans titre
+    (816 images), quelques dos de boîte existent (3 sur 30 tirées au
+    hasard) parmi des photos de matériel, et quelques vues 3D de boîte
+    montrent un flanc ; aucune tranche à plat. Décision à prendre avec ce
+    relevé.
+  - console nue : **modèles 3D** (choix du propriétaire). Aucune console
+    dans la collection ni moyen d'en ranger une aujourd'hui : chantier à
+    part (objet console, modèles sous licence libre comme les cartouches).
+  - livre sans jaquette : **comme aujourd'hui** (choix du propriétaire),
+    rien à faire.
   - onglet **Rendus** par catalogue de jeux vidéo dans l'admin (tâche
     nouvelle décidée avec E1 + E4) : à cadrer (contenu, place dans l'admin).

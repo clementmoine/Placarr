@@ -12,7 +12,11 @@
  * - le reste : livre, boîtier (avant et dos connus), sinon l'image à plat.
  */
 import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
-import { itemFaceFingerprint, itemFaceUrl } from "@/core/collect/itemFaces";
+import {
+  itemFaceFingerprint,
+  itemFaceFinish,
+  itemFaceUrl,
+} from "@/core/collect/itemFaces";
 import { contentObjectForm } from "@/core/schemas/content-types";
 import {
   resolveBoxFaces,
@@ -187,6 +191,7 @@ export function describeObject(input: ObjectInput): ObjectDescription {
         face,
         finish: input.finish,
         opticalKind: common.opticalKind,
+        shinyEdition: itemFaceFinish(item?.faces, "front") === "shiny",
       }),
     ),
     ...common,

@@ -78,9 +78,10 @@ import {
 import { createLog } from "@/lib/log";
 import {
   EDITABLE_STORED_FACES,
+  faceFinishFromBody,
   faceImageUrlsFromBody,
+  withItemFaceFinish,
   withItemFaceUrls,
-  type EditableStoredFace,
   type ItemFaces,
 } from "@/core/collect/itemFaces";
 
@@ -104,19 +105,26 @@ function parseShelfTypesParam(value: string | null): {
   return { values: requested as Type[] };
 }
 
-/** Faces après l'édition, chaque image distante téléchargée comme la couverture. */
-async function downloadedItemFaces(
+/**
+ * Faces après l'édition (images, chaque image distante téléchargée comme la
+ * couverture, et édition brillante) ; `null` quand le formulaire n'en change
+ * aucune.
+ */
+async function editedItemFaces(
   current: unknown,
-  urls: Partial<Record<EditableStoredFace, string | null>>,
-): Promise<ItemFaces> {
-  const downloaded = { ...urls };
+  body: Record<string, unknown>,
+): Promise<ItemFaces | null> {
+  const urls = faceImageUrlsFromBody(body);
+  const finish = faceFinishFromBody(body);
+  if (Object.keys(urls).length === 0 && finish === undefined) return null;
   for (const face of EDITABLE_STORED_FACES) {
-    const url = downloaded[face];
-    if (url) {
-      downloaded[face] = await downloadRemoteImage(url, { budgetMs: 8_000 });
-    }
+    const url = urls[face];
+    if (url) urls[face] = await downloadRemoteImage(url, { budgetMs: 8_000 });
   }
-  return withItemFaceUrls(current, downloaded);
+  const faces = withItemFaceUrls(current, urls);
+  return finish === undefined
+    ? faces
+    : withItemFaceFinish(faces, "front", finish);
 }
 
 export async function GET(req: NextRequest) {
@@ -524,7 +532,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const faces = await downloadedItemFaces({}, faceImageUrlsFromBody(body));
+      const faces = (await editedItemFaces({}, body)) ?? {};
 
       const itemSlug = await allocateUniqueItemSlug(
         resolvedShelfId,
@@ -802,8 +810,6 @@ export async function PATCH(req: NextRequest) {
       ) {
         data.backgroundImageUrl = raw.backgroundImageUrl;
       }
-      // Faces posées dans l'édition : null = retour au choix automatique.
-      const faceUrls = faceImageUrlsFromBody(raw as Record<string, unknown>);
       if (
         "barcode" in raw &&
         (typeof raw.barcode === "string" || raw.barcode === null)
@@ -951,9 +957,12 @@ export async function PATCH(req: NextRequest) {
           { budgetMs: 8_000 },
         );
       }
-      if (Object.keys(faceUrls).length > 0) {
-        data.faces = await downloadedItemFaces(item.faces, faceUrls);
-      }
+      // Faces posées dans l'édition : null = retour au choix automatique.
+      const editedFaces = await editedItemFaces(
+        item.faces,
+        raw as Record<string, unknown>,
+      );
+      if (editedFaces) data.faces = editedFaces;
 
       const gradePatch = mergeItemGrade(item, {
         gradeStatus: raw.gradeStatus,

@@ -25,7 +25,17 @@ const DHASH_PATTERN = /^[01]{64}$/;
 /** Empreinte dHash 64 bits (chaîne binaire) de l'image `url`. */
 export type FaceFingerprint = { url: string; hash: string };
 
-export type StoredFace = { url?: string; fingerprint?: FaceFingerprint };
+/**
+ * Finition déclarée d'une face : `shiny` = édition brillante (steelbook,
+ * couverture holographique…), rendue par le brillant maison (ADR-048 § 5).
+ */
+export type StoredFaceFinish = "shiny";
+
+export type StoredFace = {
+  url?: string;
+  fingerprint?: FaceFingerprint;
+  finish?: StoredFaceFinish;
+};
 
 export type ItemFaces = Partial<Record<StoredFaceKind, StoredFace>>;
 
@@ -48,6 +58,7 @@ function compactFace(face: StoredFace): StoredFace | undefined {
   const out: StoredFace = {};
   if (face.url) out.url = face.url;
   if (face.fingerprint) out.fingerprint = face.fingerprint;
+  if (face.finish) out.finish = face.finish;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -61,6 +72,7 @@ export function readItemFaces(value: unknown): ItemFaces {
     const face = compactFace({
       url: readText(entry.url),
       fingerprint: readFingerprint(entry.fingerprint),
+      finish: entry.finish === "shiny" ? "shiny" : undefined,
     });
     if (face) faces[kind] = face;
   }
@@ -176,4 +188,35 @@ export function faceImageUrlsFromBody(
     else if (value === null) urls[face] = null;
   }
   return urls;
+}
+
+/** Finition déclarée pour la face, ou `null`. */
+export function itemFaceFinish(
+  value: unknown,
+  face: StoredFaceKind,
+): StoredFaceFinish | null {
+  return readItemFaces(value)[face]?.finish ?? null;
+}
+
+export function withItemFaceFinish(
+  value: unknown,
+  face: StoredFaceKind,
+  finish: StoredFaceFinish | null,
+): ItemFaces {
+  const faces = readItemFaces(value);
+  const next = compactFace({ ...faces[face], finish: finish ?? undefined });
+  if (next) faces[face] = next;
+  else delete faces[face];
+  return faces;
+}
+
+/**
+ * Édition brillante envoyée par le formulaire (`shinyEdition`) : `shiny`,
+ * `null` pour la retirer, `undefined` quand le champ est absent.
+ */
+export function faceFinishFromBody(
+  body: Record<string, unknown>,
+): StoredFaceFinish | null | undefined {
+  if (!("shinyEdition" in body)) return undefined;
+  return body.shinyEdition === true ? "shiny" : null;
 }

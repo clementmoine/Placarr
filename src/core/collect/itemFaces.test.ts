@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  faceFinishFromBody,
   faceImageUrlsFromBody,
+  itemFaceFinish,
   itemFaceFingerprint,
   itemFaceUrl,
   itemFacesClearedBy,
   readItemFaces,
   withItemFaceFingerprint,
+  withItemFaceFinish,
   withItemFaceUrls,
 } from "@/core/collect/itemFaces";
 
@@ -117,5 +120,30 @@ describe("faceImageUrlsFromBody", () => {
         endImageUrl: 3,
       }),
     ).toEqual({ back: "/dos.jpg", spine: null, top: null });
+  });
+});
+
+describe("édition brillante (finition de la face avant)", () => {
+  it("se pose, se lit et se retire sans toucher au reste de la face", () => {
+    const faces = withItemFaceFinish(
+      { front: { fingerprint: { url: "/f.jpg", hash: H } } },
+      "front",
+      "shiny",
+    );
+    expect(itemFaceFinish(faces, "front")).toBe("shiny");
+    expect(faces.front?.fingerprint?.hash).toBe(H);
+    const cleared = withItemFaceFinish(faces, "front", null);
+    expect(itemFaceFinish(cleared, "front")).toBeNull();
+    expect(cleared.front?.fingerprint?.hash).toBe(H);
+  });
+
+  it("ignore une finition inconnue", () => {
+    expect(readItemFaces({ front: { finish: "or" } })).toEqual({});
+  });
+
+  it("se lit dans le formulaire (`shinyEdition`)", () => {
+    expect(faceFinishFromBody({ shinyEdition: true })).toBe("shiny");
+    expect(faceFinishFromBody({ shinyEdition: false })).toBeNull();
+    expect(faceFinishFromBody({ name: "x" })).toBeUndefined();
   });
 });

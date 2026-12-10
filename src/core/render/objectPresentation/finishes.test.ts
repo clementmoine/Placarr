@@ -38,6 +38,19 @@ describe("finitions des faces (ADR-048, étape 5)", () => {
     ).toBeNull();
   });
 
+  it("édition brillante déclarée sur l'objet : brillant maison sur un support à modèle seulement", () => {
+    for (const support of ["case", "book", "cartridge", "disc"] as const)
+      expect(
+        faceFinish({ support, face: "front", shinyEdition: true }),
+      ).toEqual({ kind: "house" });
+    expect(
+      faceFinish({ support: "flat", face: "front", shinyEdition: true }),
+    ).toBeNull();
+    expect(
+      faceFinish({ support: "case", face: "back", shinyEdition: true }),
+    ).toBeNull();
+  });
+
   it("un tirage scellé est un emballage, pas une finition", () => {
     expect(
       faceFinish({ support: "flat", face: "front", finish: "Sealed" }),

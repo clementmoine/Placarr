@@ -1,5 +1,44 @@
 # Backlog
 
+## Ordre de priorité (10 décembre)
+
+Décidé avec le propriétaire : **la fiabilité et la simplification d'abord**,
+les nouvelles fonctions ensuite.
+
+**Maintenant — fiabilité et simplification**
+
+1. **Audit global, lot D** : une seule façon d'écrire une source (entités
+   HTML, similarité de titres, HTML par Cheerio), source par source sous les
+   tests. Le plus gros gain : une correction profite à toutes les sources.
+2. **Rôles des images de chaque source** + procédure automatique à chaque
+   nouvelle source (skill `add-provider`, garde de test) : condition de
+   fiabilité des faces, des rendus et du futur catalogue.
+3. **Audit global, lot E** : la fiche objet en hooks ; `ItemModal` dès
+   qu'une base ou un objet de test est convenu ; `UnifiedScanCapture` avec un
+   essai sur téléphone.
+4. **Enrichissement qui perd ses résultats** quand le budget tombe (Death
+   Note 1) et sources lentes à borner (§ P1 Présentation d'objet, « Sources
+   muettes »).
+5. **Moteur de présentation, reliquats** : suppression des trois anciennes
+   colonnes d'images (migration, accord du propriétaire), variantes de
+   consoles, petites suites (reflet sur la cartouche WebGL, sachet hors
+   cartes, sélecteur d'impression) —
+   [backlog/2026-12-09-moteur-presentation-objets.md](backlog/2026-12-09-moteur-presentation-objets.md).
+6. **Audit global, lot G** : décisions de rangement (scripts de migration
+   passés, façades `index.ts`, CCG Trader, `date-fns`).
+7. **Audit global, lot H** : avertissement `pg` du worker à reproduire ;
+   surveiller la sauvegarde automatique (le partage de fichiers de Docker
+   Desktop l'a bloquée le 10 décembre, reprise après redémarrage).
+8. **Audit global, lot F** : ADR de convergence des pipelines de cartes,
+   puis pilote `dbscg`.
+
+**Ensuite — nouvelles fonctions** (section « En attente » ci-dessous)
+
+9. Catalogue des jeux par plateforme, puis plateformes autogérées.
+10. Consoles : PS Vita à remplacer, consoles modernes, versions par région,
+    manettes.
+11. Le reste du backlog, dans l'ordre de ses sections.
+
 ## En attente — demandes du 10 décembre, à reprendre après le chantier de fiabilisation
 
 Priorité fixée par le propriétaire le 10 décembre : **finir d'abord le
@@ -22,8 +61,17 @@ fiable et stable ; les demandes suivantes attendent (et les crédits).
     Cartouche ; vérifier aussi la cartouche Vita).
   - **Versions par région et par modèle** (PAL, NTSC, Japon ; PS2 fat /
     slim…) : le manifeste de Cartouche porte déjà les codes de modèle.
+  - **Sources de modèles** : chercher d'abord un gros dépôt qui couvre le
+    plus de consoles d'un coup (ensemble homogène), avant les modèles
+    isolés ; recherche GitHub faite le 10 décembre : Cartouche est la seule
+    source Godot, aucune autre.
 - **Manettes et accessoires** : recenser des modèles 3D des manettes et de
   leurs coloris (DualSense et autres) pour l'onglet Matériel.
+- **Rendu harmonisé 3D / 2D / CSS / WebGL** (question du propriétaire) :
+  fait par le moteur de présentation (ADR-048 : une description, un
+  composant, un ordonnanceur de rendu) ; reste à le vérifier type par type
+  dans l'app au premier objet de chaque type (films, musique, matériel,
+  jeux de société : voir le tableau ci-dessous).
 - **Rôles des images de chaque source** : toute image reçue d'une source doit
   être rangée par rôle (face, dos, tranche, support…) ; aujourd'hui ce n'est
   pas toujours su (jeux de société : 816 images sans rôle). En faire une

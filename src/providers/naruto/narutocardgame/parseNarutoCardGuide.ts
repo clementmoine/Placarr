@@ -1,5 +1,6 @@
 import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export type NarutoCardGuideCard = {
   id: string;
@@ -25,13 +26,7 @@ export function narutoCardGuideListingUrl(): string {
 }
 
 function decodeAttr(raw: string): string {
-  return raw
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .trim();
+  return decodeHtmlEntities(raw, "attribute").trim();
 }
 
 function attr(block: string, name: string): string {

@@ -5,6 +5,7 @@
 
 import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
 import { foldDiacritics } from "@/lib/text/fold";
+import { decodeHtmlLine } from "@/lib/text/html";
 
 // ─── Coleka Ninja Ranks ──────────────────────────────────────────────────
 
@@ -69,19 +70,7 @@ export type ColekaNinjaRanksParse = {
 };
 
 function decodeColekaEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
-      String.fromCharCode(Number.parseInt(n, 16)),
-    )
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlLine(raw);
 }
 
 /** Le nom de fichier répète-t-il le slug de la collection ? Alors c'est un gabarit. */
@@ -522,15 +511,9 @@ const SHORT_CARD_NAME_RE =
   /agc-card-name[^>]*>\s*#?\s*([A-Za-z]{0,2}\d{1,3})\s+([^<]+)</i;
 
 function decodeArcadeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&ldquo;|&rdquo;|&lsquo;|&rsquo;/gi, '"')
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  // Guillemets et apostrophes typographiques ramenés au guillemet droit,
+  // comme le relevé d'Arcade Game Cards l'attend.
+  return decodeHtmlLine(raw).replace(/[\u2018\u2019\u201c\u201d]/g, '"');
 }
 
 /** `02` → `nr`/`0002` ; `FF1` → `ff`/`0001`. */

@@ -1,5 +1,6 @@
 import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { decodeHtmlLine } from "@/lib/text/html";
 
 export type NarutoNindoCard = {
   slug: string;
@@ -54,15 +55,7 @@ export function parseNarutoNindoListingSlugs(html: string): string[] {
 }
 
 function stripTags(raw: string): string {
-  return raw
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlLine(raw.replace(/<[^>]+>/g, " "));
 }
 
 function parseDtDd(html: string): Record<string, string> {

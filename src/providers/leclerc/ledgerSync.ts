@@ -71,6 +71,7 @@ import { leclercCampaignTitle } from "./sealedSeed";
 import { foldMarks } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export { LECLERC_LEDGER_SOURCES, leclercLedgerSourceSpec };
 
@@ -235,11 +236,11 @@ export function leclercOperationFromAnnouncement(
   url: string,
 ): LeclercOperationFacts | null {
   const body = html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html;
-  const text = body
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&#8217;|&rsquo;/g, "'")
-    .replace(/&nbsp;|&#160;/g, " ")
+  // Apostrophe typographique ramenée à la droite pour les expressions qui suivent.
+  const text = decodeHtmlEntities(
+    body.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " "),
+  )
+    .replace(/\u2019/g, "'")
     .replace(/\s+/g, " ");
   const year = Number(url.match(/\/(20\d{2})\/\d{2}\//)?.[1]) || undefined;
   const range = parseFrenchDayMonthRange(text, year);

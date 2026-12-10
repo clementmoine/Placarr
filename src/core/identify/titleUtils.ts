@@ -697,7 +697,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   jamais couverture ; l'accord de deux sources de l'objet la protège.
 // v87: apostrophes typographiques normalisées dans les titres ;
 //   `textMatchKey` garde les marques des écritures non latines (dakuten).
-export const BARCODE_CACHE_VERSION = "canonical-v87";
+// v88: les titres LaunchBox décodent toutes les entités HTML (décodeur
+//   commun `lib/text/html.ts`), plus seulement cinq.
+export const BARCODE_CACHE_VERSION = "canonical-v88";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

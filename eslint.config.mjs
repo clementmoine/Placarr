@@ -87,6 +87,19 @@ const LOCAL_SLEEP_SELECTORS = [
   },
 ];
 
+// Entités HTML décodées à la main (`.replace(/&amp;/g, "&")`…) : un seul
+// décodeur pour l'app, `decodeHtmlEntities` / `decodeHtmlLine` /
+// `htmlToLine` de `@/lib/text/html` (toutes les entités, sans double
+// décodage). Audit global, lot D.4.
+const HTML_ENTITY_SELECTORS = [
+  {
+    selector:
+      "CallExpression[callee.property.name=/^replace(All)?$/][arguments.0.regex.pattern=/&(amp|quot|apos|lt|gt|nbsp|[a-z]+(acute|grave|circ|uml|cedil|quo|lig);|#)/i]",
+    message:
+      "Entités HTML décodées à la main — passe par decodeHtmlEntities / decodeHtmlLine / htmlToLine de @/lib/text/html.",
+  },
+];
+
 const eslintConfig = [
   {
     // `next lint` gérait ces exclusions ; avec `eslint .` elles doivent être
@@ -197,7 +210,13 @@ const eslintConfig = [
   {
     files: ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}"],
     ignores: ["src/lib/async.ts", "**/*.test.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...LOCAL_SLEEP_SELECTORS] },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...LOCAL_SLEEP_SELECTORS,
+        ...HTML_ENTITY_SELECTORS,
+      ],
+    },
   },
   {
     files: SHARED_CHANNEL_OWNERS,
@@ -221,6 +240,7 @@ const eslintConfig = [
         "error",
         // Redéfinie ici, la règle remplace celle du bloc général : on la reprend.
         ...LOCAL_SLEEP_SELECTORS,
+        ...HTML_ENTITY_SELECTORS,
         {
           selector: 'CallExpression[callee.name="fetch"]',
           message:

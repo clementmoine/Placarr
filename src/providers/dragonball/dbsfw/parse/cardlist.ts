@@ -4,8 +4,8 @@ import {
   normalizeDbsFwParallel,
   parseDbsFwCollectorNumber,
 } from "../identity";
-import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { escapeRegExp } from "@/lib/text/regex";
+import { decodeHtmlEntities, htmlToLine as stripHtml } from "@/lib/text/html";
 
 export const DBS_FW_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
 
@@ -107,7 +107,9 @@ function parseCardItem(
 ): DbsFwParsedCard | null {
   const detail = html.match(/data-src="detail\.php\?([^"]+)"/i);
   if (!detail) return null;
-  const params = new URLSearchParams(detail[1]!.replace(/&amp;/g, "&"));
+  const params = new URLSearchParams(
+    decodeHtmlEntities(detail[1]!, "attribute"),
+  );
   const cardNo = params.get("card_no")?.trim();
   if (!cardNo) return null;
   const parallel = normalizeDbsFwParallel(params.get("p"));

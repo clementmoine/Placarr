@@ -1,3 +1,4 @@
+import { decodeHtmlLine } from "@/lib/text/html";
 /**
  * Fusion World card detail — everything the listing page does not say.
  *
@@ -35,15 +36,7 @@ function textNodes(html: string): string[] {
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<br\s*\/?>/gi, " ")
     .split(/<[^>]+>/)
-    .map((chunk) =>
-      chunk
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&amp;/g, "&")
-        .replace(/&nbsp;/g, " ")
-        .replace(/\s+/g, " ")
-        .trim(),
-    )
+    .map((chunk) => decodeHtmlLine(chunk))
     .filter(Boolean);
 }
 

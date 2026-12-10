@@ -58,6 +58,7 @@ import type { NormalizablePriceOffer } from "@/providers/commerce/ebay/normalize
 import { foldDiacritics } from "@/lib/text/fold";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 const priceChartingLog = createLog("PriceCharting");
 const priceChartingMetadataLog = createLog("PriceCharting Metadata");
@@ -317,9 +318,9 @@ export function resolvePriceChartingGamePageUrl(
 
   for (const raw of candidates) {
     if (!raw?.trim()) continue;
-    const url = decodePriceChartingHtmlEntities(raw.trim()).replace(
-      /&amp;/g,
-      "&",
+    // Liens encodés deux fois dans certaines pages (`&amp;amp;`).
+    const url = decodePriceChartingHtmlEntities(
+      decodePriceChartingHtmlEntities(raw.trim()),
     );
     if (!url.includes("/game/") || isSearchUrl(url)) continue;
     return url.split(/[?#]/)[0];
@@ -764,18 +765,7 @@ async function fetchPriceChartingSiblingViaTitleSearch(
 }
 
 export function decodePriceChartingHtmlEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, code) =>
-      String.fromCharCode(Number.parseInt(code, 10)),
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
-      String.fromCharCode(Number.parseInt(hex, 16)),
-    );
+  return decodeHtmlEntities(value);
 }
 
 function normalizeTitleForComparison(value: string): string {

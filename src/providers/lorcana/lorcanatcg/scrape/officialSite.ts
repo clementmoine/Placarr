@@ -458,9 +458,7 @@ export function parseOfficialProductContents(
     html
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
       .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/\s+/g, " "),
+      .replace(/<[^>]+>/g, " "),
   );
   const section =
     /(?:Contents Include|Gateway Includes|Here'?s what you'?ll find inside):\s*(.+?)(?=Welcome to the story|Bienvenue dans l'histoire|How To Play|Store Locator|$)/i.exec(

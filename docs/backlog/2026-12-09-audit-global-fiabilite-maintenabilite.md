@@ -169,12 +169,26 @@ source, sous les tests existants.
    annulable. 47 copies et 47 attentes en ligne migrées ; ESLint
    (`no-restricted-syntax`) interdit de recopier
    `new Promise((r) => setTimeout(r, ms))`, une course de délai reste permise.
-4. **Entités HTML.** Les 20 imports directs passent par `lib/text/html.ts`.
-5. **Similarité de titres.** Les 16 calculs maison passent par
-   `core/enrich/titles/titleSimilarity.ts`. La bibliothèque n'est pas en cause :
-   `fast-levenshtein` 3 délègue déjà à `fastest-levenshtein`. Le problème est
-   que chaque source a son propre seuil, sa propre normalisation et son
-   propre bug.
+4. **Entités HTML — fait le 10 décembre.** 25 sources décodaient les
+   entités à la main (une centaine de `.replace(/&amp;/g, "&")`…, souvent
+   partiels : `&eacute;` ou `&#x27;` restaient tels quels). Toutes passent par
+   `decodeHtmlEntities` / `decodeHtmlLine` de `lib/text/html.ts` ; BGG et
+   PriceCharting, qui encodent deux fois, décodent deux fois par le même
+   décodeur ; AchatMoinsCher lit ses prix par `parseEuroPriceCents`. Une règle
+   ESLint (`HTML_ENTITY_SELECTORS`, tout `src/` et `scripts/`) refuse désormais
+   un décodage d'entités écrit à la main. `BARCODE_CACHE_VERSION` → v88 (titres
+   LaunchBox).
+5. **Similarité de titres — relevé du 10 décembre.** Le constat de départ
+   surestimait : sur 11 sources, 8 utilisent déjà `editDistance` commun
+   (`lib/text/editDistance.ts`) pour **classer** des candidats déjà retenus
+   (Google Books, Open Library, IGDB, Wikidata, ScreenScraper, Deezer, BGG,
+   TMDB) — pas un calcul maison. Les vrais doublons sont trois fonctions de
+   similarité à seuil : Steam (`titleSimilarity`, bonus d'inclusion 0,86,
+   seuil 0,42), HowLongToBeat (0,9 à partir de 4 caractères, seuil 0,52) et
+   PriceCharting (`titleSimilarityScore`, mots communs + distance). Les passer
+   sur `metadataTitleSimilarity` change ce que ces sources acceptent : à faire
+   source par source avec un relevé avant / après sur des titres réels (corpus
+   de codes-barres), pas en bloc.
 6. **HTML par Cheerio.** Les 53 fichiers qui lisent le HTML par regex migrent
    quand on y touche, avec une fixture avant / après (méthode de l'audit du
    7 décembre sur AtariAge, Geedie et Bédéthèque).

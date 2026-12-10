@@ -13,7 +13,7 @@ import {
   formatDataCarddassReference,
   parseDataCarddassPrinted,
 } from "../printKey";
-import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
+import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
 
 // ─── Official cardlists ───────────────────────────────────────────────────
 
@@ -44,14 +44,7 @@ export function decodeOfficialCardlistBytes(raw: Buffer | Uint8Array): string {
 }
 
 function unescapeHtml(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .trim();
+  return decodeHtmlEntities(value).trim();
 }
 
 function dedupe(cards: OfficialDcdCard[]): OfficialDcdCard[] {
@@ -333,13 +326,7 @@ export type NaoYoshiSeesaaRow = {
 };
 
 function stripTags(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlLine(html.replace(/<[^>]+>/g, ""));
 }
 
 function decodeHtmlBytes(raw: Buffer | string): string {
@@ -751,7 +738,7 @@ export function parseSurugaDataCarddassCategoryHtml(
   while ((match = DATA_INFO_RE.exec(html))) {
     let payload: { id?: string; name?: string };
     try {
-      payload = JSON.parse(decodeSurugaHtmlEntities(match[1]!)) as {
+      payload = JSON.parse(decodeHtmlEntities(match[1]!)) as {
         id?: string;
         name?: string;
       };

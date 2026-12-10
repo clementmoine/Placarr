@@ -69,6 +69,7 @@ import { pickPreferredFaceArtFilename } from "../parse/bandai";
 import { isNarutoS6FrPrintedNumber } from "../sources/titles";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -228,16 +229,7 @@ export function isImplausibleNarutoTitle(name: string): boolean {
 
 export function decodeNarutoHtmlEntities(raw: string): string {
   if (!raw.includes("&")) return raw;
-  return raw
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-      String.fromCharCode(Number.parseInt(hex, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;/gi, "'")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">");
+  return decodeHtmlEntities(raw);
 }
 
 export function pickBetterNarutoTitle(

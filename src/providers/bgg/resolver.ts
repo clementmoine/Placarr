@@ -372,11 +372,9 @@ export function createBGGResolver(deps: BggResolverDeps) {
           const rawDescription = game.children.find(
             (child: BGGChild) => child.description,
           )?.description?.content;
+          // BGG encode ses descriptions deux fois (`&amp;#10;`) : deux décodages.
           const description = rawDescription
-            ? decodeHtmlEntities(rawDescription)
-                .replace(/&#10;/g, "\n")
-                .replace(/&ouml;/g, "ö")
-                .replace(/&mdash;/g, "—")
+            ? decodeHtmlEntities(decodeHtmlEntities(rawDescription))
             : undefined;
 
           const yearPublished = game.children.find(

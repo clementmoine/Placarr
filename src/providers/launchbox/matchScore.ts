@@ -6,6 +6,7 @@ import {
   resolveLaunchBoxPlatformNames,
 } from "./platformMap";
 import { foldDiacritics } from "@/lib/text/fold";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 const TOKEN_SYNONYMS: Record<string, string[]> = {
   football: ["soccer"],
@@ -18,12 +19,7 @@ const FRANCHISE_CONFLICTS: Record<string, string[]> = {
 };
 
 export function decodeLaunchBoxTitle(value: string): string {
-  return value
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">");
+  return decodeHtmlEntities(value);
 }
 
 export function normalizeLaunchBoxTitle(value: string): string {

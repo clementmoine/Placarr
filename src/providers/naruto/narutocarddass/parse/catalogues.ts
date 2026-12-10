@@ -23,7 +23,7 @@ import fansetEnTitles from "../curated/sources/fanset-en-titles.json";
 import tcdbLedger from "../curated/sources/tcdb-en-ccg.json";
 import path from "node:path";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
-import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -140,7 +140,7 @@ export function normalizeGoatValue(value: string | null): string | null {
 }
 
 export function parseGoatProductName(raw: string): GoatCatalogueRow | null {
-  const text = decodeEntities(raw).replace(/\s+/g, " ").trim();
+  const text = decodeHtmlEntities(raw).replace(/\s+/g, " ").trim();
   const parts = text.split(" - ").map((p) => p.trim());
   const refAt = parts.findIndex((p) => goatCatalogue_REF_RE.test(p));
   if (refAt <= 0) return null;
@@ -495,10 +495,7 @@ export function toHalfWidth(value: string): string {
 }
 
 function cellText(raw: string): string {
-  return raw
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
+  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, ""))
     .replace(/[　\s]+/g, " ")
     .trim();
 }
@@ -1618,12 +1615,11 @@ export function vintageNarutoCcgFaceUrl(assetIdOrUrl: string): string {
 }
 
 export function normalizeVintageNarutoName(name: string): string {
-  return name
+  return decodeHtmlEntities(name)
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/&(#x27|#39|apos);/gi, "'")
-    .replace(/&amp;/gi, "and")
+    .replace(/&/g, "and")
     .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .replace(
@@ -2061,11 +2057,7 @@ export function parseMangaNewsChecklistText(
   const seenRaw = new Set<string>();
 
   for (const rough of text.split(/\r?\n|<br\s*\/?>/i)) {
-    const line = rough
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    const line = decodeHtmlLine(rough.replace(/<[^>]+>/g, " "));
     if (!line) continue;
     const m = line.match(LINE_RE);
     if (!m) continue;
@@ -2143,17 +2135,14 @@ export function mangaNewsDeckImageUrl(html: string): string | null {
 
 /** Strip scripts/styles then keep text-ish content for the line parser. */
 export function htmlToChecklistText(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, "\n")
-    .replace(/<style[\s\S]*?<\/style>/gi, "\n")
-    .replace(/<\/(p|div|li|tr|h\d|br)>/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#8364;/g, "€")
-    .replace(/&nbsp;/gi, " ");
+  return decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, "\n")
+      .replace(/<style[\s\S]*?<\/style>/gi, "\n")
+      .replace(/<\/(p|div|li|tr|h\d|br)>/gi, "\n")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<[^>]+>/g, " "),
+  );
 }
 
 // ─── parseTcdbNaruto ──────────────────────────────────────────────────────────
@@ -2329,13 +2318,7 @@ export type DriveEnhancedFolder = {
 };
 
 export function decodeDriveTitle(raw: string): string {
-  return raw
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .trim();
+  return decodeHtmlEntities(raw).trim();
 }
 
 export function parseDriveNarutoFaceFilename(

@@ -11,10 +11,10 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
-import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export const DECKCARDMANIA_ORIGIN = "https://www.deckcardmania.com";
 export const DECKCARDMANIA_IDF = 3;
@@ -87,7 +87,7 @@ export function deckcardmaniaAlbumUrl(idm: number): string {
 }
 
 export function deckcardmaniaAbsoluteFileUrl(src: string): string | null {
-  const trimmed = src.trim().replace(/&amp;/g, "&");
+  const trimmed = decodeHtmlEntities(src, "attribute").trim();
   if (!trimmed) return null;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   if (trimmed.startsWith("//")) return `https:${trimmed}`;
@@ -107,7 +107,7 @@ export function preferDeckcardmaniaBigImage(src: string): string {
 }
 
 function stripTags(html: string): string {
-  return decodeEntities(html.replace(/<[^>]+>/g, " "))
+  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -453,7 +453,7 @@ export function parseDeckcardmaniaAlbumHtml(
     const big = bigRaw ? preferDeckcardmaniaBigImage(bigRaw) : null;
     if (!big || seen.has(big)) continue;
     seen.add(big);
-    const titleAttr = decodeEntities(m[3]!).trim();
+    const titleAttr = decodeHtmlEntities(m[3]!).trim();
     const named = extractNamedCardFromDeckcardmaniaTitle(titleAttr);
     gallery.push({
       title: titleAttr,
@@ -475,7 +475,7 @@ export function parseDeckcardmaniaAlbumHtml(
     const big = bigRaw ? preferDeckcardmaniaBigImage(bigRaw) : null;
     if (!big || seen.has(big)) continue;
     seen.add(big);
-    const titleAttr = decodeEntities(m[3]!).trim();
+    const titleAttr = decodeHtmlEntities(m[3]!).trim();
     const named = extractNamedCardFromDeckcardmaniaTitle(titleAttr);
     gallery.push({
       title: titleAttr,

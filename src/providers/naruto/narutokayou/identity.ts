@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from "@/lib/text/html";
+
 /**
  * Kayou identity — checklist shapes, id normalize, official id helpers.
  */
@@ -100,11 +102,7 @@ export function kayouBoxToSetCode(box: string): string | null {
 
 /** Strip HTML entities and lenticular diamond from a printed id. */
 export function kayouCleanPrintedId(raw: string): string {
-  return raw
-    .replace(/&#x25C7;/gi, "")
-    .replace(/◇/g, "")
-    .replace(/&[^;]+;/g, "")
-    .trim();
+  return decodeHtmlEntities(raw).replace(/◇/g, "").trim();
 }
 
 /**

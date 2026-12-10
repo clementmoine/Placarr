@@ -15,6 +15,7 @@ import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInst
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 import { sleep } from "@/lib/async";
+import { decodeHtmlLine } from "@/lib/text/html";
 
 export const DBZC_ORIGIN = "http://www.dbzcollection.fr/2v2";
 
@@ -38,38 +39,7 @@ export function dbzcPackInfoUrl(packId: string): string {
 
 /** Decode HTML entities from dbzcollection pages. */
 export function decodeDbzcEntities(raw: string): string {
-  return raw
-    .replace(/&Agrave;/g, "À")
-    .replace(/&agrave;/g, "à")
-    .replace(/&Eacute;/g, "É")
-    .replace(/&eacute;/gi, "é")
-    .replace(/&Egrave;/g, "È")
-    .replace(/&egrave;/gi, "è")
-    .replace(/&Ecirc;/g, "Ê")
-    .replace(/&ecirc;/g, "ê")
-    .replace(/&Icirc;/g, "Î")
-    .replace(/&icirc;/g, "î")
-    .replace(/&Iuml;/g, "Ï")
-    .replace(/&iuml;/g, "ï")
-    .replace(/&Ocirc;/g, "Ô")
-    .replace(/&ocirc;/gi, "ô")
-    .replace(/&Ucirc;/g, "Û")
-    .replace(/&ucirc;/g, "û")
-    .replace(/&Uuml;/g, "Ü")
-    .replace(/&uuml;/gi, "ü")
-    .replace(/&Ccedil;/g, "Ç")
-    .replace(/&ccedil;/g, "ç")
-    .replace(/&Acirc;/g, "Â")
-    .replace(/&acirc;/gi, "â")
-    .replace(/&OElig;/g, "Œ")
-    .replace(/&oelig;/gi, "œ")
-    .replace(/&deg;/gi, "°")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlLine(raw);
 }
 
 /**

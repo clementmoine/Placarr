@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/text/html";
 /**
  * Parse Bleach FR starter decklists from carddass.fr catalogue HTML (Wayback).
  */
@@ -36,14 +37,7 @@ export function parseBleachStarterLines(block: string): BleachStarterLine[] {
  * Source: `curated/sources/wayback/bleach-s1.html` (Wayback carddass.fr S1).
  */
 export function parseBleachS1StarterDecks(html: string): BleachStarterDeck[] {
-  const normalized = html
-    .replace(/&quot;/g, '"')
-    .replace(/&agrave;/gi, "à")
-    .replace(/&eacute;/gi, "é")
-    .replace(/&egrave;/gi, "è")
-    .replace(/&ecirc;/gi, "ê")
-    .replace(/&acirc;/gi, "â")
-    .replace(/&nbsp;/gi, " ");
+  const normalized = decodeHtmlEntities(html);
 
   const decks: BleachStarterDeck[] = [];
   const specs: Array<{ slug: string; nameFr: string; marker: string }> = [

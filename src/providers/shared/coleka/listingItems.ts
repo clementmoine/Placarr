@@ -1,3 +1,4 @@
+import { decodeHtmlLine } from "@/lib/text/html";
 /**
  * Tuiles d'une page de liste Coleka, quel que soit le gabarit servi :
  * - historique : `<a class="lib_has_2_lines" data-id …>` + `<h3 class="product-title">`
@@ -26,19 +27,7 @@ const K5_RE =
   /<article\s([^>]*class="[^"]*\bk5\b[^"]*"[^>]*)>([\s\S]*?)<\/article>/gi;
 
 function decodeBasicEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
-      String.fromCharCode(Number.parseInt(n, 16)),
-    )
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;|&#039;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlLine(raw);
 }
 
 function thumbOf(inner: string): string | null {

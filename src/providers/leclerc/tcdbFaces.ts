@@ -47,6 +47,7 @@ import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export const TCDB_LECLERC_SOURCE_ID = "tcdb";
 const LANG = "fr";
@@ -194,12 +195,7 @@ export function parseTcdbGalleryDump(text: string): TcdbGallerySet[] {
 }
 
 function decodeTcdbText(value: string): string {
-  const decoded = value
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">");
+  const decoded = decodeHtmlEntities(value);
   if (!decoded.includes("%")) return decoded;
   try {
     return decodeURIComponent(decoded);

@@ -6,6 +6,7 @@
  */
 import { canonicalNarutoCardgameCollector } from "./canonicalCollector";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export type NarutoMarketCard = {
   slug: string;
@@ -92,12 +93,7 @@ export function narutoMarketFaceUrl(imagePath: string): string {
 
 function decodeDataCardAttr(raw: string): NarutoMarketCard | null {
   try {
-    const json = raw
-      .replace(/&quot;/g, '"')
-      .replace(/&#039;/g, "'")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">");
+    const json = decodeHtmlEntities(raw, "attribute");
     const row = JSON.parse(json) as Record<string, unknown>;
     const slug = typeof row.slug === "string" ? row.slug.trim() : "";
     if (!slug) return null;

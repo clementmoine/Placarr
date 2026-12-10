@@ -13,6 +13,7 @@ import { NARUTO_DATA_CARDDASS_PACK_ID } from "./pack";
 import { parseDataCarddassPrinted } from "./printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { decodeHtmlEntities } from "@/lib/text/html";
 
 export const ARCADE_DCD_CATEGORY =
   "https://www.arcadegamecards.com/product-category/naruto-narutimate-ninja-fight/";
@@ -42,10 +43,7 @@ export function arcadeNormalizeFaceUrl(
   raw: string | null | undefined,
 ): string | null {
   if (!raw) return null;
-  const decoded = raw
-    .replace(/&amp;/g, "&")
-    .replace(/&#038;/g, "&")
-    .trim();
+  const decoded = decodeHtmlEntities(raw, "attribute").trim();
   const m =
     /^(https?:\/\/(?:i\d+\.wp\.com\/)?www\.arcadegamecards\.com\/wp-content\/uploads\/\d{4}\/\d{2}\/narutimate[^?]+\.(?:jpe?g|png|webp))/i.exec(
       decoded,

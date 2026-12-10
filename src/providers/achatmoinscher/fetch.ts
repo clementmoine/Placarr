@@ -28,6 +28,7 @@ import {
 import { browserHeaders } from "@/lib/http/userAgents";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
 import { createLog } from "@/lib/log";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const achatMoinsCherLog = createLog("AchatMoinsCher");
 const achatMoinsCherPricesLog = createLog("AchatMoinsCher Prices");
@@ -400,16 +401,8 @@ export function parseAchatMoinsCherPrices(
     let match;
     priceRegex.lastIndex = 0;
     while ((match = priceRegex.exec(block)) !== null) {
-      const priceStr = match[1]
-        .replace(/&nbsp;/g, "")
-        .replace(/\s/g, "")
-        .replace(",", ".")
-        .replace("€", "")
-        .trim();
-      const val = parseFloat(priceStr);
-      if (!isNaN(val)) {
-        prices.push(Math.round(val * 100));
-      }
+      const cents = parseEuroPriceCents(decodeHtmlEntities(match[1]));
+      if (cents !== undefined) prices.push(cents);
     }
     return prices;
   };

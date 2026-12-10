@@ -41,6 +41,7 @@ import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
+import { decodeHtmlLine } from "@/lib/text/html";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -129,15 +130,7 @@ export function promoteAndPurgePunkRecordsStaging(opts?: {
 }
 
 function decodeHtmlName(raw: string): string {
-  return raw
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlLine(raw);
 }
 
 /**

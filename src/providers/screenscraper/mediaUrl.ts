@@ -1,4 +1,5 @@
 import type { AttachmentType } from "@/generated/prisma/browser";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 export interface SSMedia {
   type: string;
@@ -133,18 +134,18 @@ export function screenScraperMediaAttachmentSemantics(media: {
     return { type: "cover", role: region ? `3d-${region}` : "3d-wor" };
   }
   if (mediaType === "box-2D-back" || mediaType === "box-back") {
-    return { type: "image", role: region ? `back-${region}` : "back" };
+    return { type: "image", role: imageRole("back", region) };
   }
   if (mediaType === "box-2D-side" || mediaType === "box-side") {
-    return { type: "image", role: region ? `spine-${region}` : "spine" };
+    return { type: "image", role: imageRole("spine", region) };
   }
   // `support-texture` : l'étiquette seule (impression à plat) ; `support-2D` :
   // photo du support entier. Le rendu 3D cadre l'une et l'autre différemment.
   if (mediaType === "support-texture") {
-    return { type: "image", role: region ? `label-${region}` : "label" };
+    return { type: "image", role: imageRole("label", region) };
   }
   if (mediaType === "support-2D") {
-    return { type: "image", role: region ? `disc-${region}` : "disc" };
+    return { type: "image", role: imageRole("disc", region) };
   }
   if (mediaType === "ss") {
     return { type: "screenshot", role: region || "wor" };

@@ -3,6 +3,7 @@ import {
   roleWithoutCollectorRegion,
 } from "@/core/enrich/media/collectorCoverRegion";
 import { foldDiacritics } from "@/lib/text/fold";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 export type ICollectImageKind = "cover" | "back" | "disc";
 
@@ -46,14 +47,8 @@ export function icollectAttachmentRole(
   region?: string | null,
 ): string | undefined {
   const kind = icollectImageKindFromLabel(label, url);
-  if (!region) {
-    if (kind === "back") return "back";
-    if (kind === "disc") return "disc";
-    return undefined;
-  }
-  if (kind === "back") return `back-${region}`;
-  if (kind === "disc") return `disc-${region}`;
-  return region;
+  if (kind === "back" || kind === "disc") return imageRole(kind, region);
+  return region || undefined;
 }
 
 export function icollectRoleWithoutCollectorRegion(

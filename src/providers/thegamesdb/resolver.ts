@@ -29,6 +29,7 @@ import type {
   ObservationEvidenceSignal,
 } from "@/types/metadataObservation";
 import { normalizePlayerCountText } from "@/providers/shared/playerCount";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 const THEGAMESDB_PROVIDER_ID = "thegamesdb";
 const MIN_REGIONAL_SIBLING_SCORE = 0.55;
@@ -83,7 +84,7 @@ function buildAttachments(
     return [
       {
         type,
-        role: isBack ? (role ? `back-${role}` : "back") : role,
+        role: isBack ? imageRole("back", role) : role,
         url: `${base}${entry.filename}`,
         source: "thegamesdb",
       },

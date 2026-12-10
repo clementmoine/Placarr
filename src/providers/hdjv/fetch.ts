@@ -20,6 +20,7 @@ import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
 import { createLog } from "@/lib/log";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 const hdjvLog = createLog("HDJV");
 
@@ -193,7 +194,7 @@ function galleryLabelToAttachment(
 ): Pick<HdjvGalleryItem, "type" | "role"> {
   const normalized = foldDiacritics(label.toLowerCase());
   if (normalized.includes("verso")) {
-    return { type: "cover", role: "back-fr" };
+    return { type: "cover", role: imageRole("back", "fr") };
   }
   if (normalized.includes("recto") || normalized.includes("pochette")) {
     return { type: "cover", role: "fr" };
@@ -204,10 +205,10 @@ function galleryLabelToAttachment(
   // « Disque du jeu » dit disque ; « Media du jeu » vaut pour disque OU
   // cartouche : un support, que la plateforme départage (`platformRetailMedia`).
   if (normalized.includes("disque")) {
-    return { type: "image", role: "disc-fr" };
+    return { type: "image", role: imageRole("disc", "fr") };
   }
   if (/\bmedia\s+du\s+jeu\b/.test(normalized)) {
-    return { type: "image", role: "fr-support" };
+    return { type: "image", role: imageRole("support", "fr") };
   }
   return { type: "image" };
 }

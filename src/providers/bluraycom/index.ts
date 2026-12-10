@@ -14,6 +14,7 @@ import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import { BLURAY_COM_BASE_URL, fetchBluRayComByTitle } from "./fetch";
 import type { BluRayComProduct } from "./parse";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 const PROVIDER_ID = "bluraycom";
 const PROVIDER_LABEL = "Blu-ray.com";
@@ -40,7 +41,7 @@ export function mapBluRayComMetadata(
               type: "cover" as const,
               url: product.backUrl,
               title: product.title,
-              role: "back",
+              role: imageRole("back"),
               source: PROVIDER_ID,
               sourceUrl: product.productUrl,
             },

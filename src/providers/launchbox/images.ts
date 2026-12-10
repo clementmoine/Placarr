@@ -3,6 +3,7 @@ import { resolveLocaleRegion } from "@/core/locale/preference";
 
 import { decodeLaunchBoxTitle } from "./matchScore";
 import type { LaunchBoxImageRecord } from "./parse";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 export const LAUNCHBOX_IMAGE_BASE_URL = "https://images.launchbox-app.com/";
 
@@ -85,18 +86,15 @@ function localizedRegionRole(region?: string | null): string | undefined {
 }
 
 function mapBackRole(region?: string | null): string {
-  const locale = localizedRegionRole(region);
-  return locale ? `back-${locale}` : "back";
+  return imageRole("back", localizedRegionRole(region));
 }
 
 function mapDiscRole(region?: string | null): string {
-  const locale = localizedRegionRole(region);
-  return locale ? `disc-${locale}` : "disc";
+  return imageRole("disc", localizedRegionRole(region));
 }
 
 function mapSpineRole(region?: string | null): string {
-  const locale = localizedRegionRole(region);
-  return locale ? `spine-${locale}` : "spine";
+  return imageRole("spine", localizedRegionRole(region));
 }
 
 function pickBestImage(

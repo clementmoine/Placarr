@@ -17,6 +17,7 @@ import type {
 
 import { resolveLddbTitle } from "./fetch";
 import type { LddbTitle } from "./parse";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 export {
   lddbCoverBucket,
@@ -72,7 +73,7 @@ function buildAttachments(title: LddbTitle): MetadataAttachment[] {
     out.push({
       type: "image",
       url: title.backUrl,
-      role: region ? `back-${region}` : "back",
+      role: imageRole("back", region),
       title: "Box - Back",
       source: PROVIDER_ID,
     });

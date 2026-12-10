@@ -31,6 +31,7 @@ import {
   searchGameTdbByTitle,
   type GameTdbIndexedGame,
 } from "./indexStore";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 
 const ART_BASE = "https://art.gametdb.com";
 const SITE_BASE = "https://www.gametdb.com";
@@ -162,7 +163,7 @@ export async function gameTdbAttachments(
         out.push({
           type: "image",
           url: disc,
-          role: role ? `disc-${role}` : "disc",
+          role: imageRole("disc", role),
           source: "gametdb",
         });
       }

@@ -50,6 +50,13 @@ main :
 Une image dont la source ne dit pas la face garde la région seule et le type
 `image` : nature inconnue, honnêtement (galeries des boutiques).
 
+Verrous : un rôle monté à la main dans `src/providers/` (`` `back-${région}` ``,
+`` `${région}-support` ``, `role: "back"` dans une image) est une erreur ESLint
+(`IMAGE_ROLE_SELECTORS`, `eslint.config.mjs`). Après la première Sync d'une
+source, `pnpm images:audit <id>` (lecture seule) liste ses images de nature
+inconnue et leurs libellés : un libellé qui nomme une face est une traduction
+manquante dans le module de la source (étape du skill `add-provider`).
+
 Relevé du 10 décembre (base, lecture seule) : 3 047 images de couverture ou
 de galerie sur 60 953 sans nature connue. Une part venait de libellés que la
 source donnait sans qu'on les lise — Bédéthèque (268 versos, 231 planches),

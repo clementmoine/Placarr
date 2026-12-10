@@ -147,7 +147,7 @@ describe("hdjv fetch", () => {
     expect(disc.items[0]?.label).toBe("Media du jeu");
     expect(disc.items[0]?.type).toBe("image");
     // Disque ou cartouche : la plateforme tranche, pas le libellé.
-    expect(disc.items[0]?.role).toBe("fr-support");
+    expect(disc.items[0]?.role).toBe("support-fr");
 
     const disque = parseHdjvGalleryPage(GALLERY_DISQUE_LABEL_FIXTURE);
     expect(disque.items[0]?.role).toBe("disc-fr");

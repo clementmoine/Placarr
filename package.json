@@ -45,7 +45,8 @@
     "test:record": "RECORD=1 BARCODE_RECORD_SLIM=1 vitest run src/core/identify/resolver.fresh.test.ts",
     "test:record:one": "RECORD=1 BARCODE_RECORD_SLIM=1 RECORD_CASE_ID=mario-kart-wii vitest run src/core/identify/resolver.fresh.test.ts",
     "test:record:all": "tsx scripts/record-all-barcode-fixtures.ts",
-    "providers:audit:mapping": "tsx scripts/providerMappingAudit.ts"
+    "providers:audit:mapping": "tsx scripts/providerMappingAudit.ts",
+    "images:audit": "tsx scripts/auditImageRoles.ts"
   },
   "dependencies": {
     "7zip-bin": "5.2.0",

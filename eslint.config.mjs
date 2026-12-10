@@ -100,6 +100,30 @@ const HTML_ENTITY_SELECTORS = [
   },
 ];
 
+// Rôle d'image monté à la main dans une source (`back-${region}`,
+// `${region}-support`, role: "back") : passe par imageRole(face, région) de
+// @/core/enrich/media/imageRoles, la seule grammaire relue par le cœur.
+const IMAGE_FACE_PREFIX =
+  "back|spine|disc|label|cart|cart-end|support|manual|page";
+const IMAGE_ROLE_SELECTORS = [
+  {
+    selector: `TemplateLiteral[quasis.0.value.raw=/^(${IMAGE_FACE_PREFIX})-$/]`,
+    message:
+      "Rôle d'image écrit à la main — passe par imageRole(face, région) de @/core/enrich/media/imageRoles.",
+  },
+  {
+    selector:
+      'TemplateLiteral[quasis.length=2][quasis.0.value.raw=""][quasis.1.value.raw="-support"]',
+    message:
+      "Rôle d'image écrit à la main — passe par imageRole(face, région) de @/core/enrich/media/imageRoles.",
+  },
+  {
+    selector: `ObjectExpression:has(> Property[key.name=/^(url|type)$/]) > Property[key.name="role"] > Literal[value=/^((${IMAGE_FACE_PREFIX})(-[a-z]+)?|[a-z]+-support)$/]`,
+    message:
+      "Rôle d'image écrit à la main — passe par imageRole(face, région) de @/core/enrich/media/imageRoles.",
+  },
+];
+
 const eslintConfig = [
   {
     // `next lint` gérait ces exclusions ; avec `eslint .` elles doivent être
@@ -241,6 +265,7 @@ const eslintConfig = [
         // Redéfinie ici, la règle remplace celle du bloc général : on la reprend.
         ...LOCAL_SLEEP_SELECTORS,
         ...HTML_ENTITY_SELECTORS,
+        ...IMAGE_ROLE_SELECTORS,
         {
           selector: 'CallExpression[callee.name="fetch"]',
           message:

@@ -36,6 +36,12 @@ describe("priceCharting imageLabels", () => {
     expect(priceChartingAttachmentRole("Back", true)).toBe("back-eu");
     expect(priceChartingAttachmentRole("Box View", false)).toBe("us");
     expect(priceChartingAttachmentRole("Console", true)).toBe("eu");
+    expect(priceChartingAttachmentRole("Rear", false)).toBe("back-us");
+    expect(priceChartingAttachmentRole("Disk", false)).toBe("disc-us");
+    expect(priceChartingAttachmentRole("Cartridge", false)).toBe("cart-us");
+    expect(priceChartingAttachmentRole("Cart", true)).toBe("cart-eu");
+    expect(priceChartingAttachmentRole("Manual", false)).toBe("manual-us");
+    expect(priceChartingAttachmentRole("Photo By Someone", false)).toBe("us");
     expect(priceChartingAttachmentType("Console")).toBe("image");
     expect(priceChartingAttachmentType("Box View")).toBe("cover");
     expect(priceChartingAttachmentType("Foxigami")).toBe("image");

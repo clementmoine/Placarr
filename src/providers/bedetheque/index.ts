@@ -1,4 +1,6 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
+import { imageRole } from "@/core/enrich/media/imageRoles";
+import { bedethequeMediaImage } from "@/providers/bedetheque/mediaRoles";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -174,14 +176,6 @@ async function refreshBedethequeOffers(ctx: BarcodePriceRefreshContext) {
   return [];
 }
 
-function bedethequeMediaAttachmentType(
-  mediaKind: string,
-): MetadataAttachment["type"] {
-  const normalized = mediaKind.toLowerCase();
-  if (normalized === "couvertures") return "cover";
-  return "image";
-}
-
 function buildBedethequeAttachments(
   album: NonNullable<Awaited<ReturnType<typeof fetchBedethequeMetadata>>>,
 ): MetadataAttachment[] | undefined {
@@ -198,16 +192,15 @@ function buildBedethequeAttachments(
     push({
       type: "cover",
       url: album.imageUrl,
-      role: "fr",
+      role: imageRole("front", "fr"),
       source: "bedetheque",
     });
   }
 
   for (const item of album.media ?? []) {
     push({
-      type: bedethequeMediaAttachmentType(item.mediaKind),
+      ...bedethequeMediaImage(item.mediaKind),
       url: item.url,
-      role: item.mediaKind.toLowerCase(),
       source: "bedetheque",
     });
   }

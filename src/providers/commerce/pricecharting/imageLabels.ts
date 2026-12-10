@@ -1,4 +1,5 @@
 import { foldDiacritics } from "@/lib/text/fold";
+import { imageRole, type ImageFace } from "@/core/enrich/media/imageRoles";
 function normalizePriceChartingLabel(value?: string | null): string {
   return foldDiacritics(value || "")
     .toLowerCase()
@@ -52,13 +53,23 @@ export function priceChartingAttachmentRole(
   label: string | undefined,
   isPal: boolean,
 ): string {
-  const region = isPal ? "eu" : "us";
-  const kind = priceChartingImageKindFromLabel(label);
-  if (kind === "back") return `back-${region}`;
-  if (kind === "spine") return `spine-${region}`;
-  if (kind === "disc") return `disc-${region}`;
   // Product photos use type "image"; region alone keeps locale ranking.
-  return region;
+  return imageRole(priceChartingImageFace(label), isPal ? "eu" : "us");
+}
+
+/**
+ * Face montrée par une image de la galerie, pour son rôle seulement : le choix
+ * de l'image principale reste celui de `priceChartingImageKindFromLabel`.
+ */
+function priceChartingImageFace(label: string | undefined): ImageFace {
+  const kind = priceChartingImageKindFromLabel(label);
+  if (kind === "back" || kind === "spine" || kind === "disc") return kind;
+  const normalized = normalizePriceChartingLabel(label);
+  if (/^rear$/.test(normalized)) return "back";
+  if (/^disk$/.test(normalized)) return "disc";
+  if (/^cart(?:ridge)?$/.test(normalized)) return "cart";
+  if (/^manual$/.test(normalized)) return "manual";
+  return "front";
 }
 
 export function priceChartingAttachmentType(

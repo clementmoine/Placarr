@@ -4,6 +4,7 @@ import {
   observationsFromMetadataResult,
 } from "@/core/enrich/observations";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
+import { imageRole, type ImageFace } from "@/core/enrich/media/imageRoles";
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 import { detectPlatformKey } from "@/core/identify/query";
 import { metadataTitleSimilarity } from "@/core/enrich/titles/titleSimilarity";
@@ -117,8 +118,15 @@ export function regionForCountries(
   return undefined;
 }
 
-function prefixedRole(prefix: string, region?: string): string {
-  return region ? `${prefix}-${region}` : prefix;
+/** Libellé « scan of » de MobyGames → face de l'objet (`null` : non décrite). */
+function mobyScanFace(scanOf: string): ImageFace | null {
+  const kind = scanOf.toLowerCase();
+  if (kind === "front cover") return "front";
+  if (kind === "back cover") return "back";
+  if (kind === "media") return "support";
+  if (kind.startsWith("spine")) return "spine";
+  if (kind.startsWith("manual")) return "manual";
+  return null;
 }
 
 export function buildMobyGamesCoverAttachments(
@@ -135,14 +143,10 @@ export function buildMobyGamesCoverAttachments(
       if (!url || seen.has(url)) continue;
       seen.add(url);
       const scanOf = cover.scan_of?.trim() || "";
-      const kind = scanOf.toLowerCase();
-      let type: MetadataAttachment["type"] = "image";
-      let role: string | undefined = region;
-      if (kind === "front cover") type = "cover";
-      else if (kind === "back cover") role = prefixedRole("back", region);
-      else if (kind === "media")
-        role = region ? `${region}-support` : "support";
-      else if (kind.startsWith("spine")) role = prefixedRole("spine", region);
+      const face = mobyScanFace(scanOf);
+      const type: MetadataAttachment["type"] =
+        face === "front" ? "cover" : "image";
+      const role = face && face !== "front" ? imageRole(face, region) : region;
       attachments.push({
         type,
         role,

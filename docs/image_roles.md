@@ -22,7 +22,41 @@ vendeur prises de face). **Si la source ne le dit pas, on ne le dit pas.**
 | **Disque**           | Rôle `disc-*`, ou « support » sur une plateforme `opticalDiscMedia`.                                                                       |
 | **Support**          | « Support » (ScreenScraper `-support`, HDJV « Média du jeu ») sur une plateforme dont le média n'est pas déclaré.                          |
 
+| **Notice** | Rôle `manual-*` (MobyGames « Manual Front/Back », PriceCharting « Manual »). |
+| **Planche** | Rôle `page-*` : page intérieure (Bédéthèque « Planches »). |
+
 Grille, Bannière, Logo, Capture, Fond, Flyer, Face (cartes) : inchangés.
+
+## Écrire le rôle d'une image (sources)
+
+Une source traduit **dans son module** ses propres libellés vers une face du
+vocabulaire commun `IMAGE_FACES` (`src/core/enrich/media/imageRoles.ts`), puis
+écrit le rôle avec `imageRole(face, région)` — jamais une chaîne montée à la
+main :
+
+| Face       | Rôle écrit       | Nature relue                     |
+| ---------- | ---------------- | -------------------------------- |
+| `front`    | région seule     | Jaquette / Visuel (type `cover`) |
+| `back`     | `back-<région>`  | Dos                              |
+| `spine`    | `spine-<région>` | Tranche                          |
+| `disc`     | `disc-<région>`  | Disque                           |
+| `label`    | `label-<région>` | Disque (étiquette à plat)        |
+| `cart`     | `cart-<région>`  | Cartouche                        |
+| `cart-end` | `cart-end-…`     | Tranche de cartouche             |
+| `support`  | `support-…`      | Disque ou cartouche (plateforme) |
+| `manual`   | `manual-…`       | Notice                           |
+| `page`     | `page-…`         | Planche                          |
+
+Une image dont la source ne dit pas la face garde la région seule et le type
+`image` : nature inconnue, honnêtement (galeries des boutiques).
+
+Relevé du 10 décembre (base, lecture seule) : 3 047 images de couverture ou
+de galerie sur 60 953 sans nature connue. Une part venait de libellés que la
+source donnait sans qu'on les lise — Bédéthèque (268 versos, 231 planches),
+MobyGames (notices), PriceCharting (« Rear », « Disk », « Cartridge »,
+« Manual ») — corrigés ; les images déjà stockées prennent leur rôle au
+prochain rafraîchissement de la fiche. Le reste est surtout des galeries de
+boutiques sans libellé (Philibert, Myludo, Ludocortex, NetGamesRetro…).
 
 ## Conséquences
 

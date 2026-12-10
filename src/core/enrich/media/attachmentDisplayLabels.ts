@@ -21,6 +21,10 @@ export type AttachmentDisplayKind =
   /** Support (disque ou cartouche) dont le média n'est pas connu. */
   | "media"
   | "spine"
+  /** Notice, livret. */
+  | "manual"
+  /** Page intérieure (planche de BD, page de livre). */
+  | "page"
   | "cover3d"
   | "grid"
   | "grid3d"
@@ -98,6 +102,8 @@ const KIND_LABELS: Record<
     cartEnd: "Tranche de cartouche",
     media: "Support",
     spine: "Tranche",
+    manual: "Notice",
+    page: "Planche",
     cover3d: "Packshot",
     grid: "Grille",
     grid3d: "Grille 3D",
@@ -119,6 +125,8 @@ const KIND_LABELS: Record<
     cartEnd: "Cartridge end",
     media: "Media",
     spine: "Spine",
+    manual: "Manual",
+    page: "Page",
     cover3d: "Packshot",
     grid: "Grid",
     grid3d: "3D grid",
@@ -406,8 +414,9 @@ function parseRegionFromRole(role?: string | null): LocaleRegion | null {
   if (!normalized) return null;
 
   const compoundMatch =
-    normalized.match(/^(?:back|disc|label|spine|3d|cart-end|cart)-(.+)$/) ||
-    normalized.match(/^(.+)-(?:back|support|3d)$/);
+    normalized.match(
+      /^(?:back|disc|label|spine|3d|cart-end|cart|support|manual|page)-(.+)$/,
+    ) || normalized.match(/^(.+)-(?:back|support|3d)$/);
   if (compoundMatch?.[1]) {
     return parseRegionToken(compoundMatch[1]);
   }
@@ -445,8 +454,17 @@ function parseKindFromRole(role?: string | null): AttachmentDisplayKind | null {
   ) {
     return "cart";
   }
+  // Notice et page intérieure (`imageRole("manual" | "page", région)`).
+  if (normalized === "manual" || normalized.startsWith("manual-")) {
+    return "manual";
+  }
+  if (normalized === "page" || normalized.startsWith("page-")) return "page";
   // ScreenScraper `support-2D` : disque ou cartouche selon la plateforme.
-  if (normalized.endsWith("-support") || normalized === "support") {
+  if (
+    normalized.endsWith("-support") ||
+    normalized.startsWith("support-") ||
+    normalized === "support"
+  ) {
     return "media";
   }
   if (normalized.startsWith("spine-") || normalized === "spine") {

@@ -10,9 +10,15 @@ les nouvelles fonctions ensuite.
 1. **Audit global, lot D** : une seule façon d'écrire une source (entités
    HTML, similarité de titres, HTML par Cheerio), source par source sous les
    tests. Le plus gros gain : une correction profite à toutes les sources.
-2. **Rôles des images de chaque source** + procédure automatique à chaque
-   nouvelle source (skill `add-provider`, garde de test) : condition de
-   fiabilité des faces, des rendus et du futur catalogue.
+2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre
+   (vocabulaire `imageRole`, verrou ESLint, `pnpm images:audit`, étape du
+   skill `add-provider` : `docs/image_roles.md`). Reste : les images déjà
+   stockées de Bédéthèque, MobyGames et PriceCharting prennent leur rôle au
+   prochain rafraîchissement de leur fiche (écrit en base : au fil des
+   rafraîchissements, ou un rafraîchissement groupé avec l'accord du
+   propriétaire) ; LaunchBox « Poster », « Icon », « Arcade - Marquee » et
+   Discogs `secondary-N` sans nature ; les galeries de boutiques sans
+   libellé restent inconnues, honnêtement.
 3. **Audit global, lot E** : la fiche objet en hooks ; `ItemModal` dès
    qu'une base ou un objet de test est convenu ; `UnifiedScanCapture` avec un
    essai sur téléphone.
@@ -72,7 +78,7 @@ fiable et stable ; les demandes suivantes attendent (et les crédits).
   composant, un ordonnanceur de rendu) ; reste à le vérifier type par type
   dans l'app au premier objet de chaque type (films, musique, matériel,
   jeux de société : voir le tableau ci-dessous).
-- **Rôles des images de chaque source** : toute image reçue d'une source doit
+- **Rôles des images de chaque source** (fait le 10 décembre, voir priorité 2) : toute image reçue d'une source doit
   être rangée par rôle (face, dos, tranche, support…) ; aujourd'hui ce n'est
   pas toujours su (jeux de société : 816 images sans rôle). En faire une
   procédure suivie automatiquement à chaque nouvelle source (skill

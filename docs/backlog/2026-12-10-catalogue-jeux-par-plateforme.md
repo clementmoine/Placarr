@@ -32,6 +32,25 @@ fait ou image de ce jeu garde sa source (provenance, comme partout dans
 l'app). L'onglet par source actuel peut rester comme outil d'admin (Sync,
 état du corpus), mais ce n'est plus le catalogue.
 
+## Même structure que le catalogue des cartes (décision du propriétaire)
+
+Les onglets suivent **la structure du catalogue des cartes**, avec les
+mêmes composants, pour qu'une amélioration d'un côté profite à l'autre :
+
+| Cartes                               | Jeux vidéo                                                  |
+| ------------------------------------ | ----------------------------------------------------------- |
+| Franchise (Pokémon, Naruto…)         | Constructeur ou famille (Sony, Nintendo…)                   |
+| Ligne (une édition du jeu de cartes) | Plateforme (PlayStation 4…)                                 |
+| Cartes                               | Jeux                                                        |
+| Scellés                              | Matériel (consoles et leurs modèles, manettes, accessoires) |
+| Documents, Le saviez-vous ?          | les mêmes, par plateforme                                   |
+| Rendu                                | Rendu (déjà prévu pour boîtiers et disques)                 |
+
+Composants à rendre communs plutôt que dupliquer : `CatalogueNav` (deux
+sélecteurs), les scopes de `FoilPlayroom` (`SegmentedControl`,
+`CatalogueBrowseScope`), la grille et la fenêtre de détail (faces d'une
+carte ↔ images d'un jeu par face).
+
 ## Plateformes autogérées (nouvelle console = nouveau catalogue)
 
 Question du propriétaire : le jour où une PS6 sort, son catalogue doit

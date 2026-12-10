@@ -225,6 +225,7 @@ function ShelfComponent() {
             slug: null,
             imageUrl: null,
             backgroundImageUrl: null,
+            faces: {},
             backImageUrl: null,
             spineImageUrl: null,
             cartTopImageUrl: null,

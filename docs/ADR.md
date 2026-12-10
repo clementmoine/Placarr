@@ -1359,10 +1359,15 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   5. **Mouvements** : une couche commune (balancement, inclinaison, rotation,
      retournement, ouverture) sur une seule horloge.
   6. **Édition** : la fenêtre d'édition génère un onglet par face déclarée.
-  7. **Données** : `backImageUrl`, `spineImageUrl`, `cartTopImageUrl` restent la
-     source des choix de l'utilisateur jusqu'à la première face sans colonne
-     (tranche haute d'un livre), qui introduit un stockage par face par
-     migration.
+  7. **Données** : les choix de l'utilisateur sont stockés par face dans
+     `Item.faces` (JSON `{ back, spine, top, end, front }`, chaque entrée
+     `{ url?, fingerprint? }`), lu et écrit par `core/collect/itemFaces.ts`
+     seulement. Introduit avec la tranche haute du livre (migration
+     `20261210100000_item_faces`, qui y copie `backImageUrl`,
+     `spineImageUrl` et `cartTopImageUrl` ; ces colonnes restent figées, plus
+     lues ni écrites, jusqu'à leur suppression par une migration à part). L'empreinte
+     lue sur la face avant affichée y est enregistrée quand sa pièce jointe
+     n'en a pas (E7).
 - **Conséquences** :
   - La miniature est l'aplati de la même description que la fiche : étagère,
     repos et zoom montrent le même objet.

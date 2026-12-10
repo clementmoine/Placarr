@@ -193,7 +193,7 @@ export function resolveBoxFaces(
     preferredRegion?: LocaleRegion | null;
     /** Shelf / metadata platform — drop foreign PC spines on a PS2 item, etc. */
     preferredPlatformKey?: string | null;
-    /** Dos / tranche choisis par l'utilisateur (`Item.backImageUrl`…). */
+    /** Dos / tranche choisis par l'utilisateur (`Item.faces`, `itemFaces.ts`). */
     backOverrideUrl?: string | null;
     spineOverrideUrl?: string | null;
   },

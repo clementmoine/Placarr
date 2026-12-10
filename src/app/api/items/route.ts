@@ -76,6 +76,13 @@ import {
   shelfGridItemPriceFields,
 } from "@/core/commerce/pricing/itemDisplay";
 import { createLog } from "@/lib/log";
+import {
+  EDITABLE_STORED_FACES,
+  faceImageUrlsFromBody,
+  withItemFaceUrls,
+  type EditableStoredFace,
+  type ItemFaces,
+} from "@/core/collect/itemFaces";
 
 const itemsLog = createLog("Items");
 
@@ -95,6 +102,21 @@ function parseShelfTypesParam(value: string | null): {
   if (invalid.length > 0) return { invalid };
 
   return { values: requested as Type[] };
+}
+
+/** Faces après l'édition, chaque image distante téléchargée comme la couverture. */
+async function downloadedItemFaces(
+  current: unknown,
+  urls: Partial<Record<EditableStoredFace, string | null>>,
+): Promise<ItemFaces> {
+  const downloaded = { ...urls };
+  for (const face of EDITABLE_STORED_FACES) {
+    const url = downloaded[face];
+    if (url) {
+      downloaded[face] = await downloadRemoteImage(url, { budgetMs: 8_000 });
+    }
+  }
+  return withItemFaceUrls(current, downloaded);
 }
 
 export async function GET(req: NextRequest) {
@@ -287,7 +309,6 @@ export async function POST(req: NextRequest) {
         description,
         imageUrl,
         backgroundImageUrl,
-        cartTopImageUrl: rawCartTopImageUrl,
         barcode,
         printKey: rawPrintKey,
         setCode: rawSetCode,
@@ -503,12 +524,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const cartTopImageUrl =
-        typeof rawCartTopImageUrl === "string" && rawCartTopImageUrl.trim()
-          ? await downloadRemoteImage(rawCartTopImageUrl.trim(), {
-              budgetMs: 8_000,
-            })
-          : null;
+      const faces = await downloadedItemFaces({}, faceImageUrlsFromBody(body));
 
       const itemSlug = await allocateUniqueItemSlug(
         resolvedShelfId,
@@ -573,7 +589,7 @@ export async function POST(req: NextRequest) {
           description,
           imageUrl: localImageUrl,
           backgroundImageUrl: localBackgroundImageUrl,
-          cartTopImageUrl,
+          faces,
           barcode: normalizedBarcode ?? barcode,
           printKey,
           setCode,
@@ -735,9 +751,7 @@ export async function PATCH(req: NextRequest) {
         imageUrl?: string | null;
         coverMode?: string | null;
         backgroundImageUrl?: string | null;
-        backImageUrl?: string | null;
-        spineImageUrl?: string | null;
-        cartTopImageUrl?: string | null;
+        faces?: ItemFaces;
         barcode?: string | null;
         variant?: string | null;
         condition?: NonNullable<ReturnType<typeof parseItemCondition>>;
@@ -788,17 +802,8 @@ export async function PATCH(req: NextRequest) {
       ) {
         data.backgroundImageUrl = raw.backgroundImageUrl;
       }
-      // Dos / tranche du boîtier : null = retour au choix automatique.
-      for (const field of [
-        "backImageUrl",
-        "spineImageUrl",
-        "cartTopImageUrl",
-      ] as const) {
-        if (!(field in raw)) continue;
-        const value = raw[field];
-        if (typeof value === "string") data[field] = value.trim() || null;
-        else if (value === null) data[field] = null;
-      }
+      // Faces posées dans l'édition : null = retour au choix automatique.
+      const faceUrls = faceImageUrlsFromBody(raw as Record<string, unknown>);
       if (
         "barcode" in raw &&
         (typeof raw.barcode === "string" || raw.barcode === null)
@@ -842,6 +847,7 @@ export async function PATCH(req: NextRequest) {
         where: { id: resolvedId },
         select: {
           userId: true,
+          faces: true,
           presence: true,
           absenceReason: true,
           absenceSince: true,
@@ -945,15 +951,8 @@ export async function PATCH(req: NextRequest) {
           { budgetMs: 8_000 },
         );
       }
-      for (const field of [
-        "backImageUrl",
-        "spineImageUrl",
-        "cartTopImageUrl",
-      ] as const) {
-        const value = data[field];
-        if (value) {
-          data[field] = await downloadRemoteImage(value, { budgetMs: 8_000 });
-        }
+      if (Object.keys(faceUrls).length > 0) {
+        data.faces = await downloadedItemFaces(item.faces, faceUrls);
       }
 
       const gradePatch = mergeItemGrade(item, {

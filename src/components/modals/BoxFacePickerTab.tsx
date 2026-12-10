@@ -26,8 +26,11 @@ export type BoxFaceCandidate = {
 const PAGE_SIZE = 12;
 
 type Props = {
-  /** `back` (dos) ou `spine` (tranche) — sert aux ids et aux textes. */
-  face: "back" | "spine" | "top";
+  /**
+   * `back` (dos), `spine` (tranche), `top` (tranche haute du livre) ou `end`
+   * (dessus de la cartouche) — sert aux ids et aux textes.
+   */
+  face: "back" | "spine" | "top" | "end";
   /** Valeur du formulaire : null = automatique, comme l'Affiche en `auto`. */
   value: string | File | null | undefined;
   onChange: (next: string | File | null) => void;
@@ -82,14 +85,14 @@ export function BoxFacePickerTab({
   }, [pendingPreview]);
 
   const selectedUrl = typeof value === "string" && value ? value : null;
+  /** Tranche haute et dessus sont couchés, dos et tranche debout. */
+  const horizontal = face === "top" || face === "end";
   const isAuto = value == null || value === "";
-  // Le dessus est horizontal, la tranche du boîtier verticale.
-  const aspectClassName =
-    face === "top"
-      ? "aspect-[4/1] min-h-20"
-      : face === "spine"
-        ? "aspect-[1/2.4]"
-        : "aspect-[1/1.15]";
+  const aspectClassName = horizontal
+    ? "aspect-[4/1] min-h-20"
+    : face === "spine"
+      ? "aspect-[1/2.4]"
+      : "aspect-[1/1.15]";
 
   type Tile = {
     key: string;
@@ -218,7 +221,7 @@ export function BoxFacePickerTab({
           <LinkIcon className="size-4" />
           {t("items.editTabs.enterUrl")}
         </Button>
-        {face === "top" && !isAuto && !autoUrl && (
+        {horizontal && !isAuto && !autoUrl && (
           <Button
             type="button"
             variant="outline"
@@ -275,7 +278,7 @@ export function BoxFacePickerTab({
           <div
             className={cn(
               "grid gap-4 mt-2",
-              face === "top"
+              horizontal
                 ? "grid-cols-2 sm:grid-cols-3"
                 : "grid-cols-3 sm:grid-cols-4 md:grid-cols-5",
             )}
@@ -293,7 +296,7 @@ export function BoxFacePickerTab({
                   selected={isSelected(tile)}
                   isAppChoice={tile.isAppChoice}
                   aspectClassName={aspectClassName}
-                  captionBelow={face === "top"}
+                  captionBelow={horizontal}
                   onSelect={() => {
                     if (tile.isPending) return;
                     onChange(tile.isAppChoice ? null : tile.url);

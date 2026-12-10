@@ -149,6 +149,7 @@ import {
 } from "@/core/enrich/media/resolveBoxFaces";
 import { cn } from "@/lib/shared/utils";
 import { editableFaceTabs } from "@/core/render/objectPresentation/editableFaces";
+import { FACE_IMAGE_FIELDS } from "@/core/collect/itemFaces";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { regionOrderForUiLocale } from "@/core/locale/preference";
 import type { ItemWithMetadata } from "@/types/items";
@@ -194,12 +195,8 @@ const BOX_FACE_GALLERY_TYPES = new Set([
   "screenshot",
 ]);
 
-/** Champs d'image de l'édition : Face, Fond, Dos, Tranche. */
-const SIDE_IMAGE_FIELDS = {
-  back: "backImageUrl",
-  spine: "spineImageUrl",
-  top: "cartTopImageUrl",
-} as const;
+/** Champs d'image des faces de l'édition (Dos, Tranche, Tranche haute, Dessus). */
+const SIDE_IMAGE_FIELDS = FACE_IMAGE_FIELDS;
 type SideImageTab = keyof typeof SIDE_IMAGE_FIELDS;
 type MediaImageField =
   "imageUrl" | "backgroundImageUrl" | (typeof SIDE_IMAGE_FIELDS)[SideImageTab];
@@ -210,7 +207,8 @@ const CROP_ROLE_BY_FIELD: Record<MediaImageField, string> = {
   backgroundImageUrl: "background",
   backImageUrl: "back",
   spineImageUrl: "spine",
-  cartTopImageUrl: "carttop",
+  topImageUrl: "top",
+  endImageUrl: "carttop",
 };
 
 function attachmentTraitsOf(attachment: unknown) {
@@ -411,7 +409,19 @@ export function ItemModal({
         t("items.invalidImage"),
       )
       .optional(),
-    cartTopImageUrl: z
+    topImageUrl: z
+      .any()
+      .refine(
+        (url) =>
+          url == null ||
+          url instanceof File ||
+          (typeof url === "string" && isServedLocalPath(url)) ||
+          isUrl(url) ||
+          /^data:image\/[a-zA-Z+]+;base64,[^\s]+$/.test(url),
+        t("items.invalidImage"),
+      )
+      .optional(),
+    endImageUrl: z
       .any()
       .refine(
         (url) =>
@@ -436,7 +446,8 @@ export function ItemModal({
       backgroundImageUrl: null,
       backImageUrl: null,
       spineImageUrl: null,
-      cartTopImageUrl: null,
+      topImageUrl: null,
+      endImageUrl: null,
       description: "",
       barcode: prefilledValues?.barcode || "",
       variant: null,
@@ -1198,12 +1209,17 @@ export function ItemModal({
 
   const currentTopImage = useWatch({
     control: form.control,
-    name: "cartTopImageUrl",
+    name: "topImageUrl",
+  });
+  const currentEndImage = useWatch({
+    control: form.control,
+    name: "endImageUrl",
   });
   const sideImageValues = {
     back: currentBackImage,
     spine: currentSpineImage,
     top: currentTopImage,
+    end: currentEndImage,
   };
   const sideMetadata = useMemo(
     () =>
@@ -1225,10 +1241,12 @@ export function ItemModal({
    * est plate : elle n'a ni dos de boîte ni tranche, les onglets restent cachés.
    */
   const boxFaceCandidates = useMemo(() => {
-    const empty = { back: [], spine: [], top: [], all: [] } as {
+    const empty = { back: [], spine: [], top: [], end: [], all: [] } as {
       back: BoxFaceCandidate[];
       spine: BoxFaceCandidate[];
+      /** Aucune source ne range de tranche haute : l'utilisateur la dépose. */
       top: BoxFaceCandidate[];
+      end: BoxFaceCandidate[];
       /** Toutes les images de la fiche, pour « Tout afficher ». */
       all: BoxFaceCandidate[];
     };
@@ -1267,7 +1285,7 @@ export function ItemModal({
       };
       empty.all.push(candidate);
       if (kind === "back" || kind === "spine") empty[kind].push(candidate);
-      if (kind === "cartEnd") empty.top.push(candidate);
+      if (kind === "cartEnd") empty.end.push(candidate);
     }
     return empty;
   }, [item?.kind, sideMetadata, locale]);
@@ -1301,12 +1319,14 @@ export function ItemModal({
   });
   const showBackTab = faceTabs.includes("back");
   const showSpineTab = faceTabs.includes("spine");
-  const showTopTab = faceTabs.includes("end");
+  const showTopTab = faceTabs.includes("top");
+  const showEndTab = faceTabs.includes("end");
   // Revenir à la face si un changement de support masque l’onglet actif.
   if (
     (activeTab === "back" && !showBackTab) ||
     (activeTab === "spine" && !showSpineTab) ||
-    (activeTab === "top" && !showTopTab)
+    (activeTab === "top" && !showTopTab) ||
+    (activeTab === "end" && !showEndTab)
   ) {
     setActiveTab("poster");
   }
@@ -1775,7 +1795,7 @@ export function ItemModal({
     watchedCondition,
   ]);
   const automaticCartridgeTopUrl = useMemo(() => {
-    if (!showTopTab) return null;
+    if (!showEndTab) return null;
     const attachments = sideMetadata?.attachments ?? [];
     return resolveCartridgeEnd(attachments, {
       faceUrl: resolveDisplayedShellFace(
@@ -1791,7 +1811,7 @@ export function ItemModal({
     afficheSelectedCoverUrl,
     cartridgeFaceFingerprint,
     locale,
-    showTopTab,
+    showEndTab,
     sideMetadata,
     sidePlatformKey,
   ]);
@@ -2320,8 +2340,12 @@ export function ItemModal({
         values.backImageUrl,
         { trim: false },
       );
-      const cartTopImageUrl = await localizeImageFieldForSubmit(
-        values.cartTopImageUrl,
+      const topImageUrl = await localizeImageFieldForSubmit(
+        values.topImageUrl,
+        { trim: false },
+      );
+      const endImageUrl = await localizeImageFieldForSubmit(
+        values.endImageUrl,
         { trim: false },
       );
       const spineImageUrl = await localizeImageFieldForSubmit(
@@ -2369,7 +2393,8 @@ export function ItemModal({
         backgroundImageUrl: backgroundImageUrl,
         backImageUrl: backImageUrl ?? null,
         spineImageUrl: spineImageUrl ?? null,
-        cartTopImageUrl: cartTopImageUrl ?? null,
+        topImageUrl: topImageUrl ?? null,
+        endImageUrl: endImageUrl ?? null,
         purchasePriceCents: parsePriceCents(purchasePrice),
         purchasedAt: purchasedAt?.trim() || null,
         absenceReason: absenceReason?.trim() || null,
@@ -2802,6 +2827,7 @@ export function ItemModal({
                       showBackTab && (["back", BookOpen] as const),
                       showSpineTab && (["spine", PanelLeft] as const),
                       showTopTab && (["top", PanelTop] as const),
+                      showEndTab && (["end", PanelTop] as const),
                     ].filter(Boolean) as (readonly [
                       SideImageTab,
                       typeof BookOpen,
@@ -3788,7 +3814,8 @@ export function ItemModal({
 
                 {(activeTab === "back" ||
                   activeTab === "spine" ||
-                  activeTab === "top") && (
+                  activeTab === "top" ||
+                  activeTab === "end") && (
                   <BoxFacePickerTab
                     key={activeTab}
                     face={activeTab}
@@ -3801,9 +3828,11 @@ export function ItemModal({
                     candidates={boxFaceCandidates[activeTab]}
                     allCandidates={boxFaceCandidates.all}
                     autoUrl={
-                      activeTab === "top"
+                      activeTab === "end"
                         ? automaticCartridgeTopUrl
-                        : boxFaceAutoUrls[activeTab]
+                        : activeTab === "top"
+                          ? null
+                          : boxFaceAutoUrls[activeTab]
                     }
                     displayUrlFor={displayUrlFor}
                     onZoom={setZoomImageUrl}

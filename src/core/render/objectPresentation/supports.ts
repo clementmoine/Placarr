@@ -10,7 +10,7 @@ export type SupportKind =
   "cartridge" | "disc" | "case" | "book" | "flat" | "placeholder";
 
 /** Faces qu'un support peut déclarer. */
-export type FaceKind = "front" | "back" | "spine" | "end";
+export type FaceKind = "front" | "back" | "spine" | "top" | "end";
 
 /**
  * Ce que montre une face sans image :
@@ -51,10 +51,13 @@ export const SUPPORTS: Record<SupportKind, SupportSpec> = {
     faces: { front: "absent", back: "absent", spine: "absent" },
     editable: ["back", "spine"],
   },
-  /** Livre : couverture ; sans dos ni tranche connus, le modèle ne s'y tourne pas (E6). */
+  /**
+   * Livre : couverture ; sans dos ni tranche connus, le modèle ne s'y tourne
+   * pas (E6). La tranche haute est le bloc de pages, dessiné sans image.
+   */
   book: {
-    faces: { front: "absent", back: "absent", spine: "absent" },
-    editable: ["back", "spine"],
+    faces: { front: "absent", back: "absent", spine: "absent", top: "drawn" },
+    editable: ["back", "spine", "top"],
   },
   /** Carte, affiche, jaquette à plat ; le dos n'existe qu'avec son image. */
   flat: { faces: { front: "absent", back: "absent" } },

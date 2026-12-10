@@ -101,18 +101,20 @@ describe("boxFaceOverridesClearedBy", () => {
     expect(
       boxFaceOverridesClearedBy(
         {
-          backImageUrl: "/uploads/back.webp",
-          spineImageUrl: "/uploads/spine.webp",
+          faces: {
+            back: { url: "/uploads/back.webp" },
+            spine: { url: "/uploads/spine.webp" },
+          },
         },
         "/uploads/spine.webp",
       ),
-    ).toEqual({ spineImageUrl: null });
+    ).toEqual({ faces: { back: { url: "/uploads/back.webp" } } });
   });
 
   it("leaves unrelated choices alone", () => {
     expect(
       boxFaceOverridesClearedBy(
-        { backImageUrl: "/uploads/back.webp", spineImageUrl: null },
+        { faces: { back: { url: "/uploads/back.webp" } } },
         "/uploads/other.webp",
       ),
     ).toEqual({});
@@ -122,11 +124,13 @@ describe("boxFaceOverridesClearedBy", () => {
     expect(
       boxFaceOverridesClearedBy(
         {
-          spineImageUrl: "/uploads/box-spine.webp",
-          cartTopImageUrl: "/uploads/label.webp",
+          faces: {
+            spine: { url: "/uploads/box-spine.webp" },
+            end: { url: "/uploads/label.webp" },
+          },
         },
         "/uploads/label.webp",
       ),
-    ).toEqual({ cartTopImageUrl: null });
+    ).toEqual({ faces: { spine: { url: "/uploads/box-spine.webp" } } });
   });
 });

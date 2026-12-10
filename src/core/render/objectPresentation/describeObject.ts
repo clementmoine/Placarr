@@ -12,6 +12,7 @@
  * - le reste : livre, boîtier (avant et dos connus), sinon l'image à plat.
  */
 import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
+import { itemFaceFingerprint, itemFaceUrl } from "@/core/collect/itemFaces";
 import { contentObjectForm } from "@/core/schemas/content-types";
 import {
   resolveBoxFaces,
@@ -19,7 +20,6 @@ import {
   cartridgeEndOverrideIsLabel,
   resolveSpinelessCaseFaces,
   type BoxFaceAttachment,
-  type CartridgeFaceFingerprint,
   type CartridgeFaceFit,
 } from "@/core/enrich/media/resolveBoxFaces";
 import {
@@ -51,9 +51,8 @@ export type ObjectInputItem = {
   coverIsDisc?: boolean;
   coverFaceFit?: CartridgeFaceFit;
   coverCartridgeKey?: string | null;
-  backImageUrl?: string | null;
-  spineImageUrl?: string | null;
-  cartTopImageUrl?: string | null;
+  /** Faces posées par l'utilisateur et empreintes (`Item.faces`, `itemFaces.ts`). */
+  faces?: unknown;
   metadata?: {
     platformKey?: string | null;
     attachments?: readonly BoxFaceAttachment[] | null;
@@ -71,8 +70,6 @@ export type ObjectInput = {
   /** Le tirage a un masque foil : la carte à plat l'emporte sur tout support. */
   foilMasked?: boolean;
   preferredRegion?: LocaleRegion | null;
-  /** Empreinte lue sur la face affichée (appariement de la tranche haute). */
-  cartridgeFaceFingerprint?: CartridgeFaceFingerprint | null;
   /** Finition déclarée (tirage de carte, édition brillante…) : finitions et emballage. */
   finish?: string | null;
   /** Le tirage se présente dans son sachet scellé (catalogue). */
@@ -164,7 +161,7 @@ export function describeObject(input: ObjectInput): ObjectDescription {
       platformKey: item?.coverCartridgeKey ?? platformKey,
       endIsLabel: cartridgeEndOverrideIsLabel(
         attachments,
-        item?.cartTopImageUrl,
+        itemFaceUrl(item?.faces, "end"),
       ),
     },
     opticalKind: resolveOpticalDiscKind({
@@ -200,10 +197,10 @@ export function describeObject(input: ObjectInput): ObjectDescription {
     if (isLooseShellShelfPresentation(condition, shelfType, platformKey)) {
       const front = item?.coverFaceFit ? coverImage : null;
       const end =
-        item?.cartTopImageUrl ||
+        itemFaceUrl(item?.faces, "end") ||
         resolveCartridgeEnd(attachments, {
           faceUrl: front,
-          faceFingerprint: input.cartridgeFaceFingerprint ?? null,
+          faceFingerprint: itemFaceFingerprint(item?.faces, "front", front),
           preferredRegion,
           preferredPlatformKey: platformKey,
         }) ||
@@ -222,8 +219,8 @@ export function describeObject(input: ObjectInput): ObjectDescription {
       displayFrontUrl: shelfType === "games" ? coverImage : undefined,
       preferredRegion,
       preferredPlatformKey: platformKey,
-      backOverrideUrl: item.backImageUrl,
-      spineOverrideUrl: item.spineImageUrl,
+      backOverrideUrl: itemFaceUrl(item.faces, "back"),
+      spineOverrideUrl: itemFaceUrl(item.faces, "spine"),
     });
     const spineless = boxFaces.complete
       ? null
@@ -240,6 +237,7 @@ export function describeObject(input: ObjectInput): ObjectDescription {
         front: coverImage,
         back: caseFaces?.back,
         spine: caseFaces?.spine,
+        top: itemFaceUrl(item.faces, "top"),
       });
     if (caseFaces) return described("case", caseFaces);
   }

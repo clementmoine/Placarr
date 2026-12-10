@@ -3,6 +3,7 @@
  * may recreate provider attachments; user uploads stay gone unless re-added.
  */
 import { prisma } from "@/lib/db/prisma";
+import type { ItemFaces } from "@/core/collect/itemFaces";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 
 import {
@@ -45,9 +46,7 @@ export async function removeItemMediaImage(input: {
       id: true,
       imageUrl: true,
       backgroundImageUrl: true,
-      backImageUrl: true,
-      spineImageUrl: true,
-      cartTopImageUrl: true,
+      faces: true,
       metadataId: true,
       shelf: { select: { name: true, type: true } },
       metadata: {
@@ -109,9 +108,7 @@ export async function removeItemMediaImage(input: {
   const itemPatch: {
     imageUrl?: string | null;
     backgroundImageUrl?: string | null;
-    backImageUrl?: null;
-    spineImageUrl?: null;
-    cartTopImageUrl?: null;
+    faces?: ItemFaces;
   } = { ...clearedBoxFaces };
   if (clearedCover) {
     itemPatch.imageUrl = nextImageUrl;

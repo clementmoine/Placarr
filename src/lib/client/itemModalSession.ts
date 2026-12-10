@@ -1,5 +1,6 @@
 import type { Condition } from "@/generated/prisma/browser";
 
+import { itemFaceUrl } from "@/core/collect/itemFaces";
 import { isBarcodePlaceholderItemName } from "@/core/collect/placeholderName";
 import {
   filterMetadataForShelfPlatform,
@@ -56,7 +57,8 @@ export type ItemModalFormValues = {
   backgroundImageUrl: string | File | null;
   backImageUrl: string | File | null;
   spineImageUrl: string | File | null;
-  cartTopImageUrl: string | File | null;
+  topImageUrl: string | File | null;
+  endImageUrl: string | File | null;
 };
 
 export type ItemModalShelfMediaContext = {
@@ -156,7 +158,8 @@ function defaultFormValues(
     backgroundImageUrl: null,
     backImageUrl: null,
     spineImageUrl: null,
-    cartTopImageUrl: null,
+    topImageUrl: null,
+    endImageUrl: null,
     description: "",
     barcode: prefilledValues?.barcode || "",
     variant: null,
@@ -288,9 +291,10 @@ export function buildItemModalSessionInit(input: {
       coverMode: seededCoverMode,
       backgroundImageUrl:
         item.backgroundImageUrl || defaults.backgroundImageUrl,
-      backImageUrl: item.backImageUrl ?? null,
-      spineImageUrl: item.spineImageUrl ?? null,
-      cartTopImageUrl: item.cartTopImageUrl ?? null,
+      backImageUrl: itemFaceUrl(item.faces, "back"),
+      spineImageUrl: itemFaceUrl(item.faces, "spine"),
+      topImageUrl: itemFaceUrl(item.faces, "top"),
+      endImageUrl: itemFaceUrl(item.faces, "end"),
       barcode: item.barcode || defaults.barcode,
       purchasePrice: priceCentsInputValue(item.purchasePriceCents),
       purchasedAt: absenceSinceInputValue(item.purchasedAt),

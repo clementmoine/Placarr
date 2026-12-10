@@ -55,6 +55,8 @@ export type Book3DProps = {
   back?: string | null;
   /** Scan du dos ; absent : le dos prolonge le bord du plat avant. */
   spine?: string | null;
+  /** Tranche haute (tête du bloc de pages) ; absente : le papier dessiné. */
+  top?: string | null;
   /** Nombre de pages (épaisseur sans scan du dos). */
   pageCount?: number | null;
   alt?: string;
@@ -86,6 +88,7 @@ export function Book3D({
   front: frontUrl,
   back: backUrl,
   spine: spineUrl,
+  top,
   pageCount,
   alt = "",
   mode = "hero",
@@ -401,7 +404,13 @@ export function Book3D({
             pages.width,
             pages.depth,
             `translateX(${pagesCenterX}px) rotateX(90deg) translateZ(${pages.height / 2}px)`,
-            pageEdges("0deg"),
+            top
+              ? {
+                  backgroundColor: PAPER,
+                  backgroundImage: `url(${JSON.stringify(top)})`,
+                  backgroundSize: "100% 100%",
+                }
+              : pageEdges("0deg"),
           )}
         />
         <div

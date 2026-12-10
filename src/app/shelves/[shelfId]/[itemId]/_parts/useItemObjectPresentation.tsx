@@ -2,9 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { getShelf } from "@/lib/api/shelves";
-import { getItem } from "@/lib/api/items";
+import { getItem, storeItemFaceFingerprint } from "@/lib/api/items";
 import { readImageDHash } from "@/lib/client/imagePixels";
 import type { CartridgeFaceFingerprint } from "@/core/enrich/media/resolveBoxFaces";
+import {
+  itemFaceFingerprint,
+  withItemFaceFingerprint,
+} from "@/core/collect/itemFaces";
 import {
   describeObject,
   presentedSupport,
@@ -42,6 +46,7 @@ export function useItemObjectPresentation({
   caseViewerOpen,
   setCaseViewerOpen,
   setCoverImageFit,
+  canPersistFaces,
 }: {
   item: ItemDetail | undefined;
   shelf: ShelfDetail | undefined;
@@ -52,40 +57,55 @@ export function useItemObjectPresentation({
   caseViewerOpen: boolean;
   setCaseViewerOpen: Dispatch<SetStateAction<boolean>>;
   setCoverImageFit: Dispatch<SetStateAction<"cover" | "contain">>;
+  /** L'utilisateur peut modifier l'objet : l'empreinte lue est enregistrée (E7). */
+  canPersistFaces: boolean;
 }) {
   const [disc3dFailed, setDisc3dFailed] = useState(false);
   const [box3dFailed, setBox3dFailed] = useState(false);
   const [book3dFailed, setBook3dFailed] = useState(false);
   const preferredCoverRegion = regionOrderForUiLocale(locale)[0] ?? null;
   // Empreinte de la face lue sur l'image affichée : apparie la tranche quand
-  // l'attachement de la face n'a pas été mesuré au stockage.
-  const [cartridgeFaceFingerprint, setCartridgeFaceFingerprint] =
+  // l'attachement de la face n'a pas été mesuré au stockage. Enregistrée sur
+  // l'objet (`Item.faces`, E7) ; la valeur lue sert en attendant.
+  const [readFaceFingerprint, setReadFaceFingerprint] =
     useState<CartridgeFaceFingerprint | null>(null);
+  const presentedItem = useMemo(
+    () =>
+      item && readFaceFingerprint
+        ? {
+            ...item,
+            faces: withItemFaceFingerprint(
+              item.faces,
+              "front",
+              readFaceFingerprint,
+            ),
+          }
+        : item,
+    [item, readFaceFingerprint],
+  );
   const foilMasked = Boolean(variantView.foilMaskUrl);
   /** Support et faces : la description de l'objet (ADR-048), seule source. */
   const description = useMemo(
     () =>
       describeObject({
-        item,
+        item: presentedItem,
         shelf,
         coverImage,
         variantImageUrl: variantView.imageUrl,
         preferredRegion: preferredCoverRegion,
         foilMasked,
-        cartridgeFaceFingerprint,
         finish: variantView.finish ?? item?.variant ?? null,
         sealedBag: Boolean(printVariant?.sealedBag),
       }),
     [
       variantView.finish,
       printVariant?.sealedBag,
-      item,
+      presentedItem,
       shelf,
       coverImage,
       variantView.imageUrl,
       preferredCoverRegion,
       foilMasked,
-      cartridgeFaceFingerprint,
     ],
   );
   const { faces, isLooseGame } = description;
@@ -114,13 +134,34 @@ export function useItemObjectPresentation({
           spine: faces.spine?.url ?? null,
         }
       : null;
+  /** Empreinte de la face affichée : enregistrée, sinon lue sur l'image. */
+  const cartridgeFaceFingerprint = itemFaceFingerprint(
+    presentedItem?.faces,
+    "front",
+    cartridgeFaceUrl,
+  );
+  const itemId = item?.id ?? null;
+  const storedFaces = item?.faces;
   const onCartridgeFaceLoad = useCallback(
     (image: HTMLImageElement) => {
       if (!cartridgeFaceUrl) return;
+      const stored = itemFaceFingerprint(
+        storedFaces,
+        "front",
+        cartridgeFaceUrl,
+      );
+      if (stored) return;
       const hash = readImageDHash(image);
-      if (hash) setCartridgeFaceFingerprint({ url: cartridgeFaceUrl, hash });
+      if (!hash) return;
+      const fingerprint = { url: cartridgeFaceUrl, hash };
+      setReadFaceFingerprint(fingerprint);
+      if (canPersistFaces && itemId) {
+        void storeItemFaceFingerprint(itemId, fingerprint).catch(() => {
+          // L'empreinte lue reste en mémoire : la tranche s'apparie quand même.
+        });
+      }
     },
-    [cartridgeFaceUrl],
+    [canPersistFaces, cartridgeFaceUrl, itemId, storedFaces],
   );
 
   const [prevBoxFaceKey, setPrevBoxFaceKey] = useState<string | null>(null);

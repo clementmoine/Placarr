@@ -33,10 +33,10 @@ Grille, Bannière, Logo, Capture, Fond, Flyer, Face (cartes) : inchangés.
 - **Face d'un objet sans boîte** : disque, cartouche et support sont « le
   média du jeu » (`isGameMediumKind`) ; le Disc3D ne prend que de vrais
   disques.
-- **Dos / tranche personnalisés** : onglets **Dos** et **Tranche** de
-  l'édition, visibles pour un objet qui n'est pas une carte et qui a des dos /
-  tranches dans ses sources (ou un choix déjà fait). Stockés dans
-  `Item.backImageUrl` / `Item.spineImageUrl` ; vide = automatique.
+- **Faces personnalisées** : onglets **Dos**, **Tranche**, **Tranche haute**
+  (livre) et **Dessus** (cartouche) de l'édition, générés depuis les faces
+  éditables du support (`editableFaceTabs`, ADR-048). Stockés par face dans
+  `Item.faces` (`core/collect/itemFaces.ts`) ; face absente = automatique.
 
 ## Onglets d'image de l'édition
 

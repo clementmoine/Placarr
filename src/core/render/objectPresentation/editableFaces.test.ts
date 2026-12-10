@@ -46,10 +46,10 @@ describe("onglets de l'édition générés depuis les faces du support (étape 6
     );
   });
 
-  it("un livre propose Dos et Tranche, même sans image trouvée", () => {
+  it("un livre propose Dos, Tranche et Tranche haute, même sans image trouvée", () => {
     expect(
       editableFaceTabs({ shelfType: "books", condition: "used", known: none }),
-    ).toEqual(["back", "spine"]);
+    ).toEqual(["back", "spine", "top"]);
   });
 
   it("un jeu ou un film complet : Dos et Tranche ; un album : Dos", () => {

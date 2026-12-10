@@ -887,6 +887,7 @@ export default function ItemDetailsPage() {
     caseViewerOpen,
     setCaseViewerOpen,
     setCoverImageFit,
+    canPersistFaces: Boolean(isAuthenticated && !isGuest && canEdit),
   });
   /** Le support dessine son propre cadre : ni bordure peinte ni zoom d'image. */
   const objectHasModel = hasZoomModel(objectDescription, failedRenders);

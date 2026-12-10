@@ -5,6 +5,7 @@
 import { pickBestCoverFromAttachments } from "@/core/enrich/media/coverDisplayRank";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
 import type { Attachment } from "@/generated/prisma/browser";
+import { itemFacesClearedBy, type ItemFaces } from "@/core/collect/itemFaces";
 
 const COVER_TYPES = new Set(["cover", "artwork", "image"]);
 
@@ -41,30 +42,15 @@ export function nextCoverUrlAfterRemoval(
 }
 
 /**
- * Dos / tranche choisis par l'utilisateur qui désignent l'image retirée :
- * ils reviennent au choix automatique (`null`).
+ * Faces choisies par l'utilisateur (dos, tranche, dessus…) qui désignent
+ * l'image retirée : elles reviennent au choix automatique.
  */
 export function boxFaceOverridesClearedBy(
-  item: {
-    backImageUrl?: string | null;
-    spineImageUrl?: string | null;
-    cartTopImageUrl?: string | null;
-  },
+  item: { faces?: unknown },
   target: string,
-): { backImageUrl?: null; spineImageUrl?: null; cartTopImageUrl?: null } {
-  const patch: {
-    backImageUrl?: null;
-    spineImageUrl?: null;
-    cartTopImageUrl?: null;
-  } = {};
-  if (mediaUrlMatchesTarget(item.backImageUrl, target)) {
-    patch.backImageUrl = null;
-  }
-  if (mediaUrlMatchesTarget(item.spineImageUrl, target)) {
-    patch.spineImageUrl = null;
-  }
-  if (mediaUrlMatchesTarget(item.cartTopImageUrl, target)) {
-    patch.cartTopImageUrl = null;
-  }
-  return patch;
+): { faces?: ItemFaces } {
+  const faces = itemFacesClearedBy(item.faces, (url) =>
+    mediaUrlMatchesTarget(url, target),
+  );
+  return faces ? { faces } : {};
 }

@@ -325,11 +325,16 @@ model Item {
   createdAt                 DateTime        @default(now())
   updatedAt                 DateTime        @updatedAt
   backgroundImageUrl        String?
-  /// Dos et tranche choisis par l'utilisateur pour le boîtier 3D (objets en
-  /// boîte). Null = choix automatique parmi les images de la fiche.
+  /// Faces de l'objet posées par l'utilisateur, une entrée par face du support
+  /// (`back`, `spine`, `top` = tranche haute du livre, `end` = dessus de la
+  /// cartouche loose) : `{ url?, fingerprint? }`. Face absente = choix
+  /// automatique parmi les images de la fiche. Lu et écrit par
+  /// `core/collect/itemFaces.ts` seulement (ADR-048, étape 6).
+  faces                     Json            @default("{}")
+  /// Obsolètes : copiées dans `faces` (migration `item_faces`), plus lues ni
+  /// écrites. Gardées jusqu'à leur suppression, migration à part.
   backImageUrl              String?
   spineImageUrl             String?
-  /// Dessus de la cartouche loose, distinct de la tranche de sa boîte.
   cartTopImageUrl           String?
   metadataRefreshStartedAt  DateTime?
   metadataRefreshGeneration Int             @default(0)

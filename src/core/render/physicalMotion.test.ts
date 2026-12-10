@@ -53,7 +53,7 @@ describe("rotation contrainte par les faces connues (E6)", () => {
 describe("limites lues dans la description", () => {
   it("boîtier sans tranche connue : rotation contrainte", () => {
     const description = describeObject({
-      item: { condition: "used", backImageUrl: "/dos.webp" },
+      item: { condition: "used", faces: { back: { url: "/dos.webp" } } },
       shelf: { type: "games", name: "PlayStation" },
       coverImage: "/face.webp",
     });

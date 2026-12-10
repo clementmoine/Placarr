@@ -528,6 +528,15 @@ export const removeItemMediaImage = (
     .then((res) => res.data);
 };
 
+/** Empreinte de la face avant affichée (E7) : appariement de la tranche. */
+export const storeItemFaceFingerprint = (
+  itemId: string,
+  fingerprint: { url: string; hash: string },
+): Promise<void> =>
+  axios
+    .put(`/api/items/${itemId}/faces`, { fingerprint })
+    .then(() => undefined);
+
 export type ItemCatalogOriginDto =
   | { kind: "catalogue" }
   | { kind: "linked"; linkId: string; method: string; linkedAt: string }

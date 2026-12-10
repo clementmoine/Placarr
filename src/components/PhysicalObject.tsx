@@ -197,6 +197,7 @@ function Rest({
         front={faces.front.url}
         back={faces.back?.url ?? null}
         spine={faces.spine?.url ?? null}
+        top={faces.top?.url ?? null}
         pageCount={pageCount ?? null}
         alt={alt}
         actionLabel={t("items.openBook3d")}
@@ -315,6 +316,7 @@ function Zoom({
           front={faces.front.url}
           back={faces.back?.url ?? null}
           spine={faces.spine?.url ?? null}
+          top={faces.top?.url ?? null}
           pageCount={pageCount ?? null}
           alt={alt}
           actionLabel={t("items.flipCard")}

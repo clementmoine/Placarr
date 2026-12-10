@@ -169,7 +169,10 @@ describe("branches que la collection n'atteint pas", () => {
   /** Un boîtier : face et dos connus (dos posé par l'utilisateur). */
   const describeBox = (extra: { foilMasked?: boolean; finish?: string } = {}) =>
     describeObject({
-      item: { condition: "used", backImageUrl: "/uploads/dos.webp" },
+      item: {
+        condition: "used",
+        faces: { back: { url: "/uploads/dos.webp" } },
+      },
       shelf: { type: "games", name: "PlayStation" },
       coverImage: "/uploads/face.webp",
       preferredRegion: "fr",
@@ -237,7 +240,10 @@ describe("finitions et emballage dans la description (étape 5)", () => {
 
   it("boîtier d'une édition brillante : brillant maison sur la face avant", () => {
     const description = describeObject({
-      item: { condition: "used", backImageUrl: "/uploads/dos.webp" },
+      item: {
+        condition: "used",
+        faces: { back: { url: "/uploads/dos.webp" } },
+      },
       shelf: { type: "games", name: "PlayStation" },
       coverImage: "/uploads/face.webp",
       finish: "Holographique",
@@ -262,7 +268,10 @@ describe("finitions et emballage dans la description (étape 5)", () => {
 describe("coque du boîtier (étape 7)", () => {
   const caseOf = (type: string, name: string) =>
     describeObject({
-      item: { condition: "used", backImageUrl: "/uploads/dos.webp" },
+      item: {
+        condition: "used",
+        faces: { back: { url: "/uploads/dos.webp" } },
+      },
       shelf: { type, name },
       coverImage: "/uploads/face.webp",
     });
@@ -278,7 +287,7 @@ describe("coque du boîtier (étape 7)", () => {
     const description = describeObject({
       item: {
         condition: "used",
-        backImageUrl: "/uploads/dos.webp",
+        faces: { back: { url: "/uploads/dos.webp" } },
         metadata: {
           facts: [
             { kind: "media-format", label: "Support", value: "LaserDisc" },
@@ -295,12 +304,95 @@ describe("coque du boîtier (étape 7)", () => {
     const description = describeObject({
       item: {
         condition: "used",
-        backImageUrl: "/uploads/dos.webp",
+        faces: { back: { url: "/uploads/dos.webp" } },
         metadata: { platformKey: "ps2" },
       },
       shelf: { type: "games", name: "PlayStation 2" },
       coverImage: "/uploads/face.webp",
     });
     expect(description.caseShell).toBe("ps2");
+  });
+});
+
+describe("faces enregistrées sur l'objet (étape 6, `Item.faces`)", () => {
+  it("livre : la tranche haute posée, sinon le papier dessiné", () => {
+    const book = (faces: unknown) =>
+      describeObject({
+        item: { condition: "used", faces },
+        shelf: { type: "books", name: "Mangas" },
+        coverImage: "/uploads/couverture.webp",
+      });
+    expect(book({ top: { url: "/uploads/tete.webp" } }).faces.top).toEqual({
+      url: "/uploads/tete.webp",
+      fallback: "drawn",
+      finish: null,
+    });
+    expect(book({}).faces.top?.url).toBeNull();
+    expect(book({}).faces.top?.fallback).toBe("drawn");
+  });
+
+  /** Deux variantes d'étiquette, chacune avec sa tranche ; la face affichée n'est pas mesurée. */
+  const variant = (id: string, region: string, hash: string) => [
+    {
+      type: "image",
+      url: `https://ex/${id}-front.jpg`,
+      role: `cart-${region}`,
+      title: `River Raid — ${id}`,
+      source: "atariage",
+      platformKey: "atari2600",
+      perceptualHash: hash,
+    },
+    {
+      type: "image",
+      url: `https://ex/${id}-end.jpg`,
+      role: `cart-end-${region}`,
+      title: `River Raid — ${id}`,
+      source: "atariage",
+      platformKey: "atari2600",
+    },
+  ];
+  const cartridge = (faces: unknown) =>
+    describeObject({
+      item: {
+        condition: "loose",
+        coverFaceFit: "label",
+        faces,
+        metadata: {
+          platformKey: "atari2600",
+          attachments: [
+            {
+              type: "image",
+              url: "https://hdjv/52.jpg",
+              role: "fr-support",
+            },
+            ...variant("standard", "us", "0".repeat(64)),
+            ...variant("blue", "eu", "1".repeat(64)),
+          ],
+        },
+      },
+      shelf: { type: "games", name: "Atari 2600" },
+      coverImage: "https://hdjv/52.jpg",
+      preferredRegion: "us",
+    });
+
+  it("E7 — l'empreinte enregistrée de la face apparie la tranche, sans lecture dans le navigateur", () => {
+    const fingerprint = { url: "https://hdjv/52.jpg", hash: "1".repeat(64) };
+    expect(cartridge({ front: { fingerprint } }).faces.end?.url).toBe(
+      "https://ex/blue-end.jpg",
+    );
+    expect(cartridge({}).faces.end?.url).toBe("https://ex/standard-end.jpg");
+  });
+
+  it("E7 — l'empreinte d'une autre image que la face affichée est ignorée", () => {
+    const fingerprint = { url: "/uploads/ancienne.jpg", hash: "1".repeat(64) };
+    expect(cartridge({ front: { fingerprint } }).faces.end?.url).toBe(
+      "https://ex/standard-end.jpg",
+    );
+  });
+
+  it("le dessus posé par l'utilisateur passe avant l'appariement", () => {
+    expect(
+      cartridge({ end: { url: "/uploads/dessus.webp" } }).faces.end?.url,
+    ).toBe("/uploads/dessus.webp");
   });
 });

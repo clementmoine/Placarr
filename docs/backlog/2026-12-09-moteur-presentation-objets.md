@@ -460,18 +460,34 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   Le format de l'étagère l'emporte sur une source qui décrit une autre
   édition (Aladdin : LaserDisc chez LDDb, étagère DVD).
 
+## 15. Étape 6 finie (10 décembre) : stockage par face, tranche haute, E7
+
+- **Stockage** : `Item.faces` (JSON, une entrée par face `{ url?,
+fingerprint? }`), lu et écrit seulement par `core/collect/itemFaces.ts`.
+  Migration `20261210100000_item_faces` : ajout de la colonne et copie des
+  trois anciennes colonnes, sans suppression (accord du propriétaire,
+  appliquée sur la base vivante après sauvegarde). Vérifiée d'abord sur
+  `placarr_restore_test` (4 524 objets avant et après, copie exacte, écriture
+  d'essai relue et décrite), puis sur la base vivante en lecture : un seul
+  choix existant (tranche de Ryse Son of Rome), copié et affiché.
+- **Tranche haute du livre** : face `top` du support livre (repli `drawn`, le
+  papier), onglet « Tranche haute » dans l'édition, image posée sur la tête du
+  bloc de pages de `Book3D`. L'onglet « Dessus » de la cartouche devient la
+  face `end`. Champs du formulaire et de l'API : `FACE_IMAGE_FIELDS`.
+- **E7** : l'empreinte lue sur la face avant affichée est enregistrée dans
+  `faces.front.fingerprint` (`PUT /api/items/:id/faces`, utilisateur qui peut
+  modifier l'objet) ; `describeObject` ne prend plus d'empreinte en entrée,
+  il la lit sur l'objet.
+- **Sauvegarde** : `pnpm db:backup` bloquait (partage de fichiers de Docker
+  Desktop) ; remplacé par `scripts/db/` (exec + flux, délais), voir
+  `docs/database.md`.
+
 ## En attente du propriétaire
 
-- **Étape 6, reste — tranche haute et stockage par face** : la tranche haute
-  du livre (« Tranche haute » dans l'édition) et la migration du stockage par
-  face (colonnes `backImageUrl`, `spineImageUrl`,
-  `cartTopImageUrl` → une table ou un JSON par face) demandent une migration
-  Prisma de la base live et une vérification par écriture (objet de test ou
-  base de test à convenir, § 6). Rien n'est appliqué sans ton accord ; la
-  partie sans migration (onglets d'édition générés depuis les faces du
-  registre) peut se faire avant.
-- **E7 (confirmé)** : persister l'empreinte de la face de cartouche
-  (ADR-042) touche aussi au stockage : même décision que l'étape 6.
+- **Suppression des anciennes colonnes** (`backImageUrl`, `spineImageUrl`,
+  `cartTopImageUrl`) : copiées dans `Item.faces` le 10 décembre, figées et
+  plus lues ni écrites. Les supprimer est une migration à part, à faire avec
+  ton accord une fois le stockage par face éprouvé.
 - **Finition hors cartes** : faut-il une saisie « édition brillante »
   (steelbook, couverture holographique…) pour les jeux, films, livres ?
 - **Étape 7, reste — nouveaux supports** : chacun demande un choix de rendu

@@ -567,6 +567,8 @@
     "fetching": "Récupération",
     "flipCard": "Voir le dos",
     "flipCartridge": "Retourner la cartouche",
+    "openConsole3d": "Voir la console en 3D",
+    "inspectConsole": "Tourner la console",
     "openCartridge3d": "Voir la cartouche en grand",
     "inspectCartridge": "Pivoter la cartouche par glissement ou avec les flèches. Cliquer pour la retourner.",
     "openCase3d": "Voir le boîtier en 3D",

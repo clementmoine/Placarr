@@ -10,6 +10,7 @@ import type {
 } from "react";
 
 import { Book3D } from "@/components/Book3D";
+import { Console3D } from "@/components/Console3D";
 import { CardFace } from "@/components/CardFace";
 import { Cartridge3D } from "@/components/Cartridge3D";
 import { CartridgeFace } from "@/components/CartridgeFace";
@@ -112,6 +113,19 @@ function Miniature({
         />
       </div>
     );
+  if (tile.support === "console")
+    return (
+      <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit] bg-zinc-200 p-[8%] dark:bg-zinc-950">
+        {/* eslint-disable-next-line @next/next/no-img-element -- vue fixe du modèle, WebP détouré servi tel quel */}
+        <img
+          src={tile.front}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          onLoad={onImageLoad}
+          className="max-h-full max-w-full object-contain"
+        />
+      </div>
+    );
   if (tile.support === "disc")
     return (
       <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]">
@@ -170,6 +184,16 @@ function Rest({
         frontFinish={faces.front.finish}
         alt={alt}
         actionLabel={t("items.openCartridge3d")}
+        pausePreview={pausePreview}
+        onOpen={onOpen}
+      />
+    );
+  if (support === "console" && description.console)
+    return (
+      <Console3D
+        console={description.console}
+        alt={alt}
+        actionLabel={t("items.openConsole3d")}
         pausePreview={pausePreview}
         onOpen={onOpen}
       />
@@ -286,6 +310,16 @@ function Zoom({
         topLabel={t("items.cartTop")}
       />
     );
+  if (support === "console" && description.console)
+    return (
+      <div className="animate-zoom-in" onClick={stop}>
+        <Console3D
+          console={description.console}
+          alt={alt}
+          actionLabel={t("items.inspectConsole")}
+        />
+      </div>
+    );
   if (support === "disc")
     return (
       <div
@@ -367,6 +401,7 @@ export function hasZoomModel(
   const support = presentedSupport(description, failed);
   return (
     support === "cartridge" ||
+    support === "console" ||
     support === "disc" ||
     support === "book" ||
     support === "case"

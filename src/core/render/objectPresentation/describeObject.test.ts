@@ -426,3 +426,55 @@ describe("édition brillante enregistrée sur l'objet", () => {
     expect(description.faces.front.finish).toBeNull();
   });
 });
+
+describe("console nue (support `console`)", () => {
+  const hardware = (item: Record<string, unknown>, shelfName = "Consoles") =>
+    describeObject({
+      item: { condition: "loose", ...item },
+      shelf: { type: "hardware", name: shelfName },
+      coverImage: "/uploads/console-photo.webp",
+    });
+
+  it("une console loose d'une étagère Matériel est son modèle 3D", () => {
+    const description = hardware({ metadata: { platformKey: "gamecube" } });
+    expect(description.support).toBe("console");
+    expect(description.console).toEqual({
+      platformKey: "gamecube",
+      model: "/models/consoles/gamecube.glb",
+      thumbnail: "/models/consoles/thumbnails/gamecube.webp",
+    });
+    expect(description.faces.front.fallback).toBe("drawn");
+  });
+
+  it("la plateforme se lit sur le nom de l'objet quand la fiche n'en a pas", () => {
+    expect(hardware({ name: "PlayStation 2 Slim" }).console?.platformKey).toBe(
+      "ps2",
+    );
+  });
+
+  it("la miniature est la vue fixe du même modèle", () => {
+    expect(tileView(hardware({ metadata: { platformKey: "n64" } }))).toEqual({
+      support: "console",
+      front: "/models/consoles/thumbnails/n64.webp",
+    });
+  });
+
+  it("sans modèle pour la plateforme, ou en boîte, pas de console", () => {
+    expect(hardware({ metadata: { platformKey: "ps5" } }).support).not.toBe(
+      "console",
+    );
+    expect(
+      hardware({ condition: "used", metadata: { platformKey: "gamecube" } })
+        .support,
+    ).not.toBe("console");
+  });
+
+  it("une console sur une étagère de jeux reste hors du support (pas pour le moment)", () => {
+    const description = describeObject({
+      item: { condition: "loose", metadata: { platformKey: "gamecube" } },
+      shelf: { type: "games", name: "GameCube" },
+      coverImage: null,
+    });
+    expect(description.support).not.toBe("console");
+  });
+});

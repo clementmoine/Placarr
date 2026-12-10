@@ -42,6 +42,7 @@ const SUPPORT_RENDERS = [
   "CaseBox3D",
   "Cartridge3D",
   "CartridgeFace",
+  "Console3D",
   "Disc3D",
   "DiscFaceArt",
   "DiscOpticalBack",

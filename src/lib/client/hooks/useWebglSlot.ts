@@ -65,3 +65,12 @@ export function useWebglSlot(
 
   return { inView, hasSlot: inView && acquired && hasFoilSlot(slotId) };
 }
+
+/**
+ * Perd le contexte WebGL d'une toile (sans en créer un si elle n'en a pas) :
+ * le pool compte les contextes vivants, un démontage doit vraiment le rendre.
+ */
+export function loseCanvasContext(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+}

@@ -7,7 +7,7 @@
 
 /** Support qu'un objet présente, du plus spécifique au repli. */
 export type SupportKind =
-  "cartridge" | "disc" | "case" | "book" | "flat" | "placeholder";
+  "cartridge" | "disc" | "case" | "book" | "console" | "flat" | "placeholder";
 
 /** Faces qu'un support peut déclarer. */
 export type FaceKind = "front" | "back" | "spine" | "top" | "end";
@@ -59,6 +59,11 @@ export const SUPPORTS: Record<SupportKind, SupportSpec> = {
     faces: { front: "absent", back: "absent", spine: "absent", top: "drawn" },
     editable: ["back", "spine", "top"],
   },
+  /**
+   * Console nue : son modèle 3D est l'objet lui-même, sans image à poser
+   * (`core/render/consoleModels.ts`).
+   */
+  console: { faces: { front: "drawn" } },
   /** Carte, affiche, jaquette à plat ; le dos n'existe qu'avec son image. */
   flat: { faces: { front: "absent", back: "absent" } },
   /** Rien à montrer : l'icône du type. */
@@ -67,7 +72,8 @@ export const SUPPORTS: Record<SupportKind, SupportSpec> = {
 
 /** Supports dont le modèle se dessine même sans aucune image de l'objet. */
 export function supportDrawsWithoutImage(support: SupportKind): boolean {
-  return SUPPORTS[support].faces.front === "unavailable";
+  const front = SUPPORTS[support].faces.front;
+  return front === "unavailable" || front === "drawn";
 }
 
 /** Supports dessinés en modèle (3D ou dessin du support), pas une image à plat. */

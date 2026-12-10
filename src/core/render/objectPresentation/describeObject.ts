@@ -34,6 +34,7 @@ import {
 } from "@/core/enrich/media/opticalDisc";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platformList";
 import { mediaCaseShell } from "@/core/enrich/media/keepCasePlastic";
+import { consoleModel, type ConsoleModel } from "@/core/render/consoleModels";
 import type { DetailFact } from "@/core/enrich/facts/playerFacts";
 import type { LocaleRegion } from "@/core/locale/preference";
 import {
@@ -50,6 +51,8 @@ import {
 } from "@/core/render/objectPresentation/supports";
 
 export type ObjectInputItem = {
+  /** Nom de l'objet : la plateforme d'une console quand la fiche n'en a pas. */
+  name?: string | null;
   condition?: string | null;
   /** Posés par `presentItem` : l'image affichée est la face du support. */
   coverIsDisc?: boolean;
@@ -111,6 +114,8 @@ export type ObjectDescription = {
   caseShell: string | null;
   /** Enveloppe autour de l'objet (sachet scellé), pas une finition. */
   wrapping: ObjectWrapping;
+  /** Modèle de la console nue (support `console`), sinon `null`. */
+  console: ConsoleModel | null;
 };
 
 type FaceUrls = Partial<Record<FaceKind, string | null>>;
@@ -175,6 +180,7 @@ export function describeObject(input: ObjectInput): ObjectDescription {
     }),
     caseShell:
       shelfType === "games" ? platformKey : mediaCaseShell(declaredFormat),
+    console: null as ConsoleModel | null,
   };
   const wrapping = objectWrapping({
     finish: input.finish,
@@ -197,6 +203,17 @@ export function describeObject(input: ObjectInput): ObjectDescription {
     ...common,
     wrapping,
   });
+
+  // Console nue : rangée sur une étagère Matériel seulement (pas sur une
+  // étagère de jeux, choix du propriétaire), loose, avec un modèle.
+  const looseConsole =
+    !foilMasked && condition === "loose" && shelfType === "hardware"
+      ? consoleModel(
+          platformKey ?? detectVideoGamePlatformKey(item?.name ?? ""),
+        )
+      : null;
+  if (looseConsole)
+    return { ...described("console", {}), console: looseConsole };
 
   if (!foilMasked) {
     if (isLooseShellShelfPresentation(condition, shelfType, platformKey)) {
@@ -275,6 +292,7 @@ export function presentedSupport(
 export type TileView =
   | { support: "cartridge"; front: string | null }
   | { support: "disc"; front: string | null }
+  | { support: "console"; front: string }
   | { support: "flat"; front: string }
   | { support: "placeholder"; front: null };
 
@@ -283,6 +301,8 @@ export function tileView(description: ObjectDescription): TileView {
   const front = description.faces.front.url;
   if (support === "cartridge") return { support, front };
   if (support === "disc") return { support, front };
+  if (support === "console" && description.console)
+    return { support, front: description.console.thumbnail };
   if (support === "placeholder" || !flat)
     return { support: "placeholder", front: null };
   return {

@@ -110,6 +110,9 @@ function faceKnown(description: ObjectDescription, face: FaceKind): boolean {
 export function describedTurnLimits(
   description: ObjectDescription,
 ): TurnLimits {
+  // Un support dessiné tout entier (console nue) : le modèle est l'objet,
+  // toutes ses faces existent.
+  if (SUPPORTS[description.support].faces.front === "drawn") return null;
   return turnLimits({
     back: faceKnown(description, "back"),
     spine: faceKnown(description, "spine"),

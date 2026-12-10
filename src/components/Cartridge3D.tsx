@@ -7,7 +7,10 @@ import { SideTab } from "./FlippableCard";
 import { BOX_PITCH_LIMIT, usePhysicalRotation } from "./CaseBox3D";
 import { subscribeFoilFrame } from "@/core/render/foil";
 import { chooseRender, needsWebglSlot } from "@/core/render/renderScheduler";
-import { useWebglSlot } from "@/lib/client/hooks/useWebglSlot";
+import {
+  loseCanvasContext,
+  useWebglSlot,
+} from "@/lib/client/hooks/useWebglSlot";
 import {
   IDLE_RESUME_MS,
   idleSway,
@@ -414,10 +417,4 @@ export function Cartridge3D({
       {cartridge}
     </div>
   );
-}
-
-/** Perd le contexte WebGL d'une toile (sans en créer un si elle n'en a pas). */
-function loseCanvasContext(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
 }

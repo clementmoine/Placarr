@@ -9,7 +9,8 @@
 ## chacun devient un StandardMaterial3D avec les mêmes valeurs (`solid` :
 ## couleur, rugosité, métal, vernis, émission ; `label` : le marquage SVG en
 ## texture de couleur ; `clear_plastic` : fenêtre translucide). L'axe de
-## disque (`Spindle`), qui ne sert qu'aux animations de lancement, est retiré.
+## disque (`Spindle`), qui ne sert qu'aux animations de lancement, et les
+## couleurs de sommets cuites sont retirés.
 extends SceneTree
 
 ## Dossier Cartouche → clé de plateforme de l'app (suffixe = variante).
@@ -74,6 +75,21 @@ func _standard(source: Material) -> Material:
 			mat.emission_energy_multiplier = _param(shader, "emission_energy", 1.0)
 	return mat
 
+## Les maillages de Cartouche portent des couleurs de sommets cuites, que ses
+## shaders ignorent mais qu'un lecteur glTF multiplie à la couleur (consoles
+## presque noires) : retirées, comme dans export-cartouche-cartridges.gd.
+func _strip_vertex_colors(instance: MeshInstance3D) -> void:
+	var source := instance.mesh as ArrayMesh
+	if not source:
+		return
+	var mesh := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		arrays[Mesh.ARRAY_COLOR] = null
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays)
+		mesh.surface_set_material(surface, source.surface_get_material(surface))
+	instance.mesh = mesh
+
 func _convert(node: Node) -> void:
 	for child in node.get_children():
 		if child.name == "Spindle":
@@ -83,6 +99,7 @@ func _convert(node: Node) -> void:
 		_convert(child)
 	if node is MeshInstance3D:
 		var instance: MeshInstance3D = node
+		_strip_vertex_colors(instance)
 		if instance.material_override:
 			instance.material_override = _standard(instance.material_override)
 		for surface in instance.get_surface_override_material_count():

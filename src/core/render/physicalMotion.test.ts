@@ -80,3 +80,15 @@ describe("limites lues dans la description", () => {
     expect(describedTurnLimits(cartridge)).toBeNull();
   });
 });
+
+describe("console nue : un modèle complet tourne librement", () => {
+  it("aucune limite de rotation", () => {
+    const description = describeObject({
+      item: { condition: "loose", metadata: { platformKey: "n64" } },
+      shelf: { type: "hardware", name: "Consoles" },
+      coverImage: null,
+    });
+    expect(description.support).toBe("console");
+    expect(describedTurnLimits(description)).toBeNull();
+  });
+});

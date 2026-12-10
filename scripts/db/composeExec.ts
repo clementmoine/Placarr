@@ -74,9 +74,9 @@ export function execInDb(script: string, options: ExecOptions): Promise<void> {
 
 /** Dossier des dumps sur le Mac (`PLACARR_BACKUP_DIR`, comme `compose.yml`). */
 export function backupDir(
-  env: Record<string, string | undefined> = process.env,
+  configured: string | undefined = process.env.PLACARR_BACKUP_DIR,
 ): string {
-  return env.PLACARR_BACKUP_DIR?.trim() || "backups/postgres";
+  return configured?.trim() || "backups/postgres";
 }
 
 /** Nom d'un dump, au format de `backup.sh` (`placarr-YYYYmmdd-HHMMSS.dump`). */

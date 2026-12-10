@@ -29,10 +29,8 @@ describe("sauvegardes Postgres sans dossier monté", () => {
   });
 
   it("suit PLACARR_BACKUP_DIR comme compose.yml", () => {
-    expect(backupDir({})).toBe("backups/postgres");
-    expect(backupDir({ PLACARR_BACKUP_DIR: "/Volumes/nas/pg" })).toBe(
-      "/Volumes/nas/pg",
-    );
+    expect(backupDir("")).toBe("backups/postgres");
+    expect(backupDir("/Volumes/nas/pg")).toBe("/Volumes/nas/pg");
   });
 
   it("refuse un nom de base qui sortirait de la commande SQL", () => {

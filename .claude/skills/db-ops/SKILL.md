@@ -17,12 +17,14 @@ Reference: `docs/database.md` (storage, retention, restore, migration between ho
 ## Commands
 
 ```bash
-pnpm db:backup                         # dump now (+ retention)
+pnpm db:backup                         # dump now, ~10 s (retention: the db-backup service)
 pnpm db:backups                        # list dumps
 pnpm db:restore latest                 # restore into placarr_restore_test (safe)
 pnpm prisma migrate deploy             # apply pending migrations
 pnpm prisma db seed                    # owner account (first run)
 ```
+
+`db:backup` / `db:restore` (`scripts/db/`) stream through `docker compose exec -T db` with a timeout per step — no new container, no bind mount. Never go back to `docker compose run … db-backup`: when Docker Desktop's file sharing hangs, new containers stay "Created" forever and any access to a bind mount blocks (see `docs/database.md`). Bound every Docker command you run with `timeout`.
 
 ## Always ask the user first
 

@@ -37,14 +37,31 @@ restaure le dump le plus récent (`docker/postgres/initdb/10-restore-latest.sh`)
 ## Manuel
 
 ```bash
-pnpm db:backup                         # dump immédiat (+ rétention)
+pnpm db:backup                         # dump immédiat (~10 s ; rétention : le service)
 pnpm db:backups                        # lister les dumps
 pnpm db:restore latest                 # test : restaure dans placarr_restore_test
 pnpm db:restore placarr-20261118-220000.dump placarr_restore_test
 FORCE=1 pnpm db:restore latest placarr # ÉCRASE la base vivante — arrêter Next/workers avant
 ```
 
-`restore.sh` affiche le nombre de lignes par table après restauration :
+`db:backup` et `db:restore` (`scripts/db/`) tournent sur le Mac : `pg_dump` /
+`pg_restore` s'exécutent dans le conteneur `db` déjà lancé
+(`docker compose exec -T db`) et le dump passe par stdin / stdout. Ils ne créent
+aucun conteneur et ne lisent pas le dossier monté `/backups` ; chaque étape a
+un délai maximal (Postgres prêt 15 s, dump 10 min, relecture 2 min,
+restauration 30 min) et s'arrête avec un message au lieu d'attendre.
+
+**Partage de fichiers de Docker Desktop bloqué** (10 décembre 2026) : les
+anciennes commandes (`docker compose run … db-backup`) restaient bloquées sans
+fin. Symptômes : un nouveau conteneur reste « Created » (`docker ps -a`), même
+`docker run --rm postgres:16-alpine echo` sans montage ; dans un conteneur qui
+tourne, un `ls /backups` ne rend jamais la main (état `request_wait_answer`,
+attente FUSE). Le service `db-backup` est alors bloqué aussi : plus aucun dump
+automatique. Remède : redémarrer Docker Desktop (le volume `placarr-db` est
+conservé), puis vérifier `ls -lt backups/postgres` après le passage suivant du
+service.
+
+La restauration affiche le nombre de lignes par table :
 tester une restauration au moins une fois par mois (`pnpm db:restore latest`)
 et comparer avec la base vivante.
 

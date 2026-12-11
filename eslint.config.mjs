@@ -131,6 +131,8 @@ const eslintConfig = [
     // scratch/ = scripts de debug gitignorés (Prettier les saute déjà).
     ignores: [
       ".next/",
+      // Build du serveur de dev sur base de test (`pnpm dev:testdb`).
+      ".next-testdb/",
       "node_modules/",
       "public/",
       "coverage/",

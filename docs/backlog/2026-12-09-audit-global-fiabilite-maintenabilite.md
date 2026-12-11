@@ -258,9 +258,18 @@ navigateur qu'une saisie survit à un aller-retour d'onglet).
 
 Reste, avec une décision à prendre :
 
-- **`ItemModal`** (2 450 lignes de logique, formulaire de 1 080 lignes d'un
-  tenant) : vérifier un découpage demande d'enregistrer des modifications,
-  donc une base de test ou un objet de test convenu.
+- ~~**`ItemModal`**~~ — fait le 11 décembre (4 093 → 218 lignes). Le schéma
+  du formulaire et ses valeurs par défaut vont dans
+  `modals/itemModal/itemFormSchema.ts`, testé ; la règle d'image, copiée six
+  fois, n'y est plus écrite qu'une fois. La logique est découpée en six hooks
+  appelés dans l'ordre (`useItemModalSetup`, `…Session`, `…Faces`,
+  `…Covers`, `…Submit`, `…Lifecycle`) : chacun lit les props et ce que les
+  précédents rendent, `ItemModalState` est le tout. Les onglets (Général,
+  Face, Fond d'écran, barre d'onglets) et les dialogues reçoivent cet état.
+  Vérifié sur la base de test (`pnpm dev:testdb`, copie de la sauvegarde du
+  10 décembre, isolement contrôlé) : prix d'achat enregistré, couverture
+  choisie et épinglée, onglets Dos et Fond d'écran, création puis
+  suppression d'un objet ; rien n'a changé dans la base vivante.
 - **`UnifiedScanCapture`** : dépend de la caméra, invérifiable dans le
   navigateur intégré ; à faire avec un essai sur téléphone.
 

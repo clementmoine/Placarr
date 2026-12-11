@@ -1163,6 +1163,12 @@ export async function fetchMetadata(
   // runQueuedMetadataProviderCall: on a concurrency-1 provider queue the outer
   // task would hold the only slot while awaiting the inner task, which can never
   // start — a re-entrant deadlock that hangs the request.
+  //
+  // Comme les autres passes, celle-ci publie chaque réponse dès qu'elle arrive
+  // (instantané, l'état partagé n'est commis qu'en fin de passe) : un job coupé
+  // par son budget en cours de passe garde ce que les sources rapides ont
+  // trouvé.
+  const fallbackCompleted = new Map<string, MetadataResult>();
   const fallbackResults = await runWithConcurrency(
     orderMetadataResolveIds(fallbackProviderIds, type, options),
     METADATA_RESOLVE_CONCURRENCY,
@@ -1206,6 +1212,13 @@ export async function fetchMetadata(
         finalAdapterContext,
         type,
       );
+
+      if (resolved) {
+        fallbackCompleted.set(providerId, resolved);
+        const snapshot = new Map(byProvider);
+        for (const [id, value] of fallbackCompleted) snapshot.set(id, value);
+        await progressive.persistFromByProvider(snapshot);
+      }
 
       return { providerId, resolved };
     },

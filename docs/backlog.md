@@ -23,9 +23,14 @@ les nouvelles fonctions ensuite.
    10 décembre, 2 676 → 769 lignes) ; ~~`ItemModal`~~ (fait le 11 décembre,
    4 093 → 218 lignes, vérifié sur la base de test `pnpm dev:testdb`) ;
    `UnifiedScanCapture` avec un essai sur téléphone.
-4. **Enrichissement qui perd ses résultats** quand le budget tombe (Death
-   Note 1) et sources lentes à borner (§ P1 Présentation d'objet, « Sources
-   muettes »).
+4. ~~**Enrichissement qui perd ses résultats**~~ — fait le 11 décembre :
+   toutes les passes publient chaque réponse dès qu'elle arrive, la passe de
+   repli comprise (seul trou restant) ; les sources lentes y étaient déjà
+   bornées. Relevé sur 7 jours : 24 120 enrichissements réussis (12,9 s en
+   moyenne), 9 coupés au budget, tous le 4 décembre, aucun depuis ; Death
+   Note 1 a sa fiche depuis le 5 décembre. Reste : « Zombie - 60 minutes
+   pour vous échapper » sans fiche (coupé 7 fois le 4 décembre) et Death
+   Note Kana 2 / Kana R sans fiche, à rediagnostiquer source par source.
 5. **Moteur de présentation, reliquats** : suppression des trois anciennes
    colonnes d'images (migration, accord du propriétaire), variantes de
    consoles, petites suites (reflet sur la cartouche WebGL, sachet hors
@@ -139,7 +144,7 @@ Règle : tuile = maquette du support si loose, sinon affiche ; fiche = vue 3D au
 **Sources muettes, diagnostic source par source (2026-12-02)** — chaque source candidate appelée seule sur l'objet réel, puis le pipeline complet :
 
 - **Corrigé** (révision d'enrichissement 6) : Unlock! — 9 boutiques trouvaient la boîte, la fusion jetait leurs images (titre « Unlock ! … ») ; Anastasia — jaquette DVD Chasse aux Livres jetée sur un identifiant d'image (`41Yior2iEaL`) ; films — les boutiques de jaquettes d'édition n'étaient jamais interrogées quand TMDB donnait des affiches.
-- **Ouvert — Death Note 1** : Google Books, izneo et BDfugue le trouvent avec image, mais le job d'enrichissement a dépassé son budget (90 s) et a été abandonné sans rien garder ; 25 sources livres, dont Jikan > 60 s, Chasse aux Livres 19 s, Gibert 18 s, Babelio 16 s. À faire : garder ce qui a répondu quand le budget tombe, et borner les sources lentes.
+- **Résolu — Death Note 1** (fiche et image depuis le 5 décembre) : le job dépassait son budget (90 s) sans rien garder. Les sources lentes sont bornées (délai souple par source, passe de repli comprise) et, depuis le 11 décembre, chaque passe publie ses réponses au fil de l'eau, la passe de repli aussi.
 - **Ouvert — affiche d'un film** : la jaquette d'édition est maintenant dans la galerie, mais l'affiche reste une affiche de cinéma (Là-haut, SensCritique) ou un **LaserDisc** (Anastasia, LDDB) sur une étagère DVD. À faire : sur une étagère de films, préférer la jaquette d'édition et écarter un autre support que celui de l'étagère.
 - **Bruit relevé** (rejeté par la fusion aujourd'hui, à surveiller) : Gibert renvoie le `<title>` de la page comme titre produit ; ChocoBonPlan propose le vinyle de la BO de Death Note ; AchatMoinsCher un coffret DVD ; OMDb « Là-haut sur ces montagnes » pour Là-haut. Vides sur Death Note 1 : Open Library, Nautiljon, Babelio, Booknode, Bédéthèque.
 

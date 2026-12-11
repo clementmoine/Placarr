@@ -1394,6 +1394,48 @@ describe("fetchMetadataByType generic routing", () => {
     }
   }, 10_000);
 
+  it("garde ce que la passe de repli a trouvé quand le job est coupé en cours de passe", async () => {
+    const controller = new AbortController();
+    const persisted: MetadataResult[] = [];
+    const imageUrl = "https://cdn.example/naruto-37.jpg";
+    let fastAnswered = false;
+    mockResolve.mockImplementation(
+      async (ctx: MetadataAdapterContext, id: string) => {
+        if (ctx.name === "Naruto 37") {
+          return id === "openlibrary"
+            ? ({ title: "Naruto, Tome 37" } as MetadataResult)
+            : null;
+        }
+        // Passe de repli : la première source répond avec une couverture, les
+        // autres restent muettes jusqu'à la coupure du job.
+        if (!fastAnswered) {
+          fastAnswered = true;
+          setTimeout(() => controller.abort(), 30);
+          return { title: "Naruto, Tome 37", imageUrl } as MetadataResult;
+        }
+        return new Promise<null>((_resolve, reject) => {
+          ctx.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        });
+      },
+    );
+
+    await fetchMetadataByType("Naruto 37", "books", null, null, {
+      shelfName: "Mangas",
+      isBackground: true,
+      signal: controller.signal,
+      onApiPassComplete: async (partial) => {
+        persisted.push(partial);
+      },
+    }).catch(() => null);
+
+    expect(fastAnswered).toBe(true);
+    expect(persisted.some((partial) => partial.imageUrl === imageUrl)).toBe(
+      true,
+    );
+  }, 10_000);
+
   it("skips Tier 0+1 API swarm when seededActiveResults already complete", async () => {
     const seeded: MetadataResult = {
       title: "Tony Hawk's American Wasteland",

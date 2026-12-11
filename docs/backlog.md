@@ -50,6 +50,14 @@ les nouvelles fonctions ensuite.
    l'export, pilote `dbscg`) ; à valider, puis pilote (demande une Sync du
    pack depuis l'admin).
 
+8 bis. **Audit d'harmonisation du 11 décembre** —
+[backlog/2026-12-11-audit-harmonisation.md](backlog/2026-12-11-audit-harmonisation.md) :
+montants en euros et dates formatés de plusieurs façons (visible : « 5.95 € »
+sur la grille, « 8,58 € » sur la fiche), deux caches sans borne (textures de
+foil côté navigateur, iCollect), accents retirés à la main dans 11 endroits,
+457 déclarations mortes et 857 ré-exports de façades, familles de code
+dupliqué (librairies, boutiques de jeux, prestashop / shopify).
+
 **Ensuite — nouvelles fonctions** (section « En attente » ci-dessous)
 
 9. Catalogue des jeux par plateforme, puis plateformes autogérées.

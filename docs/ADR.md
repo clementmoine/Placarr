@@ -1386,3 +1386,69 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   l'ADR-035 garde le CSS là où un modèle n'apporte rien) ; faire du sachet une
   finition (il change la forme et les marges de l'objet, pas l'aspect d'une
   face).
+
+## ADR-049 — Les packs de cartes historiques convergent vers l'index partagé, un pack à la fois
+
+- **Date** : 2026-12-11
+- **Statut** : Proposé (à valider par le propriétaire avant le pilote)
+- **Contexte** : l'ADR-004 a choisi de factoriser par comportement et de
+  faire migrer les packs peu à peu. Relevé du 11 décembre :
+  - Les cinq packs historiques reprennent déjà l'essentiel des briques
+    communes : pipeline et étapes du catalogue, sets, faces disque,
+    produits scellés, recherche SQL du catalogue.
+    - `narutocarddass` : 39 000 lignes ;
+    - `pokemon/live` : 12 400 ;
+    - `lorcanatcg` : 8 900 ;
+    - `dbsfw` : 7 400 ;
+    - `dbscg` : 4 600.
+  - Ce qu'ils gardent en propre :
+    - leur magasin d'index SQLite, avec son schéma maison
+      (`DBS_CG_SCHEMA_VERSION`, tables de tirages, titres et assets), en
+      double de `LocalPrintsIndex` : `indexStore.ts` de `narutocarddass`
+      (1 320 lignes), `lorcanatcg` (1 173), `dbscg` (527) et `dbsfw` (459),
+      soit 3 479 lignes. `pokemon/live` écrit le sien depuis sa chaîne
+      (`printSearch.ts`, `pipeline/rebuildCardsIndex.ts`) ;
+    - leur câblage de module, au lieu de `createLocalTcgLine`.
+  - Seules trois lignes Naruto récentes passent par la fabrique. Chaque
+    correction de l'index ou de la recherche se fait donc une fois dans
+    `localPrintsIndex`, puis à la main dans cinq copies, ou pas du tout.
+- **Décision** :
+  1. **Ce qui converge** : l'index de tirages (`LocalPrintsIndex` :
+     schéma, écriture par `printInstallBatch`, recherche, navigation) et le
+     câblage du module (`createLocalTcgLine`). Un pack converti n'a plus
+     d'`indexStore.ts`.
+  2. **Ce qui reste au pack** (ADR-004) :
+     - le savoir du jeu : scrape, parse, `fetchFaces`, documents curatés ;
+     - les ledgers Naruto ;
+     - la chaîne Unity de Pokémon Live ;
+     - les effets foil (ADR-005).
+  3. **La fabrique n'apprend un comportement que s'il sert à deux packs au
+     moins.** Les candidats déjà vus sont les variantes de tirage, les
+     langues de face par set et les dos par set ; ils sont ajoutés au
+     contrat, pas recopiés.
+  4. **Un pack à la fois, sous garde d'équivalence.** Avant la conversion,
+     on enregistre l'export `cards-index` et la liste des sets du pack
+     depuis `data/`, en lecture seule. Après une Sync du pack converti, les
+     deux sorties doivent être identiques, à l'ordre près. Tout écart est
+     expliqué dans le commit ou corrigé.
+  5. **Pilote : `dbscg`**, le plus petit, qui partage déjà ses briques
+     avec `dbsfw`. Puis `dbsfw`, `lorcanatcg`, `pokemon/live`, et
+     `narutocarddass` en dernier.
+- **Conséquences** :
+  - Une correction d'index ou de recherche profite à toutes les lignes.
+  - Il reste environ 3 500 lignes d'index en double à retirer, plus
+    l'index de `pokemon/live`.
+  - Chaque conversion demande une Sync du pack depuis l'admin, qui
+    reconstruit son index dans `data/` (re-dérivable, ADR-006). Cette Sync
+    est lancée par le propriétaire, pas par une session.
+  - Gardes à poser avec le pilote :
+    - un test d'équivalence de l'export par pack converti ;
+    - une règle qui refuse un nouvel `indexStore.ts` sous `src/providers/`
+      hors des packs encore listés comme historiques.
+- **Alternatives écartées** :
+  - **La méga-fabrique `createCardPack`** : déjà écartée par l'ADR-004, la
+    connaissance du jeu ne se factorise pas.
+  - **Tout convertir d'un coup** : cinq index à reconstruire et à comparer
+    en même temps ; un écart ne dirait plus d'où il vient.
+  - **Garder les copies et reporter les corrections à la main** : c'est
+    l'état actuel, et les corrections ne sont pas reportées.

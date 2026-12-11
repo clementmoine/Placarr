@@ -287,8 +287,12 @@ nouvelles lignes passent par `createLocalTcgLine` ; seules trois lignes Naruto
 récentes le font. Chaque correction faite dans la chaîne commune doit donc
 être refaite cinq fois, ou n'est pas faite.
 
-- Écrire l'ADR de convergence : ce que la fabrique doit savoir faire de plus
-  (variantes, ledgers Naruto, foils), ce qui reste propre à un pack.
+- ~~Écrire l'ADR de convergence~~ — **proposée** le 11 décembre (ADR-049) :
+  l'index de tirages et le câblage du module convergent, le savoir du jeu,
+  les ledgers Naruto, la chaîne Unity de Pokémon Live et les foils restent au
+  pack ; la fabrique n'apprend qu'un comportement partagé par deux packs ;
+  un pack à la fois, l'export `cards-index` identique avant et après Sync.
+  À valider par le propriétaire.
 - Pilote sur `dbscg`, le plus petit. Les tests golden et le catalogue SQLite
   servent de référence : même nombre de tirages, de titres et de faces, octet
   pour octet.

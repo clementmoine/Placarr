@@ -42,8 +42,11 @@ les nouvelles fonctions ensuite.
 7. **Audit global, lot H** : avertissement `pg` du worker à reproduire ;
    surveiller la sauvegarde automatique (le partage de fichiers de Docker
    Desktop l'a bloquée le 10 décembre, reprise après redémarrage).
-8. **Audit global, lot F** : ADR de convergence des pipelines de cartes,
-   puis pilote `dbscg`.
+8. **Audit global, lot F** : ADR de convergence des pipelines de cartes
+   **proposée** le 11 décembre (ADR-049 : index partagé et
+   `createLocalTcgLine`, un pack à la fois sous garde d'équivalence de
+   l'export, pilote `dbscg`) ; à valider, puis pilote (demande une Sync du
+   pack depuis l'admin).
 
 **Ensuite — nouvelles fonctions** (section « En attente » ci-dessous)
 

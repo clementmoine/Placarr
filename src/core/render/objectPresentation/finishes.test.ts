@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   faceFinish,
+  HOUSE_SHINE_BAND,
+  houseShineBandCenter,
   houseShineSweep,
   objectWrapping,
 } from "@/core/render/objectPresentation/finishes";
@@ -71,5 +73,18 @@ describe("balayage du brillant maison", () => {
     expect(Math.max(...positions) - Math.min(...positions)).toBeGreaterThan(
       150,
     );
+  });
+});
+
+describe("bande du brillant maison sur une face", () => {
+  it("suit le reflet CSS : hors champ en haut, au milieu, hors champ en bas", () => {
+    expect(houseShineBandCenter(0)).toBeCloseTo(-0.5);
+    expect(houseShineBandCenter(100)).toBeCloseTo(0.5);
+    expect(houseShineBandCenter(200)).toBeCloseTo(1.5);
+  });
+
+  it("garde une bande d'un cinquième de la face, comme le lobe CSS", () => {
+    expect(HOUSE_SHINE_BAND.halfHeight).toBeCloseTo(0.1);
+    expect(HOUSE_SHINE_BAND.opacity).toBeCloseTo(0.7);
   });
 });

@@ -232,3 +232,21 @@ export function labelAtlasTransform(
     ? [x.sign * spanU, 0, 0, y.sign * spanV, originU, originV]
     : [0, x.sign * spanV, y.sign * spanU, 0, originU, originV];
 }
+
+/**
+ * Où court la hauteur de l'étiquette dans l'atlas UV : sur `u` ou sur `v`,
+ * avec `coordonnée = origin + span × y` (y = 0 en haut de l'étiquette, 1 en
+ * bas ; `span` négatif quand l'UV la parcourt à rebours). Le reflet d'une
+ * finition se place ainsi sur l'étiquette, quelle que soit sa pose dans
+ * l'atlas du modèle.
+ */
+export function labelVerticalInAtlas(
+  frame: LabelFrame,
+  rect: LabelCrop,
+): { onU: boolean; origin: number; span: number } {
+  const [a, , c, d, e, f] = labelAtlasTransform(frame, rect, 1, 1);
+  // atlas = (a·x + c·y + e, b·x + d·y + f) : y vit sur v si a ≠ 0, sinon sur u.
+  return a !== 0
+    ? { onU: false, origin: f, span: d }
+    : { onU: true, origin: e, span: c };
+}

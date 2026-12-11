@@ -72,3 +72,33 @@ const HOUSE_SHINE_PERIOD = 6.5;
 export function houseShineSweep(seconds: number): number {
   return 100 - 100 * Math.cos((seconds * 2 * Math.PI) / HOUSE_SHINE_PERIOD);
 }
+
+/**
+ * Le lobe du reflet, mesuré sur `.holo-flare-shimmer__sweep::after`
+ * (`globals.css`) : une bande de 20 % de la hauteur de la face, opacité 0,7,
+ * fondue en lumière douce. Les rendus WebGL dessinent la même bande.
+ */
+export const HOUSE_SHINE_BAND = { halfHeight: 0.1, opacity: 0.7 } as const;
+
+/**
+ * Centre de la bande sur la face (0 = bord haut, 1 = bord bas) pour un
+ * balayage `houseShineSweep` : le lobe CSS, centré à 50 %, est translaté de
+ * `balayage − 100 %`.
+ */
+export function houseShineBandCenter(sweepPercent: number): number {
+  return 0.5 + (sweepPercent - 100) / 100;
+}
+
+/** Centre de bande hors de toute face : le reflet est éteint. */
+export const HOUSE_SHINE_OFF = -10;
+
+/**
+ * Le même lobe en GLSL, pour les rendus WebGL : `houseShine(couleur, y,
+ * centre)` éclaire `couleur` en lumière douce (fusion `soft-light` avec du
+ * blanc : `c · (2 − c)`) selon la distance de `y` au centre de la bande.
+ */
+export const HOUSE_SHINE_GLSL = `
+vec3 houseShine(vec3 color, float y, float center) {
+  float lobe = clamp(1.0 - abs(y - center) / ${HOUSE_SHINE_BAND.halfHeight.toFixed(3)}, 0.0, 1.0);
+  return mix(color, color * (2.0 - color), ${HOUSE_SHINE_BAND.opacity.toFixed(3)} * lobe);
+}`;

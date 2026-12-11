@@ -37,8 +37,14 @@ import {
 import {
   labelAtlasTransform,
   labelFrame,
+  labelVerticalInAtlas,
   type LabelMesh,
 } from "@/core/render/labelFrame";
+import {
+  HOUSE_SHINE_GLSL,
+  HOUSE_SHINE_OFF,
+  houseShineBandCenter,
+} from "@/core/render/objectPresentation/finishes";
 
 /** Matériau à texture de base (standard ou unlit). */
 function hasMap(
@@ -165,6 +171,49 @@ function labelMesh(meshes: Mesh[]): LabelMesh {
     }
   }
   return { positions, uvs, indices };
+}
+
+/**
+ * Pose le reflet du brillant maison sur les matériaux qui portent l'atlas de
+ * l'étiquette, borné à la fenêtre de l'étiquette : `y` est sa hauteur, lue
+ * sur l'axe de l'atlas où elle court (`labelVerticalInAtlas`).
+ */
+function addLabelShine(
+  material: Material,
+  uniforms: {
+    uShine: { value: number };
+    uShineAxis: { value: [number, number, number, number] };
+    uShineRect: { value: [number, number, number, number] };
+  },
+) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        `uniform float uShine;
+uniform vec4 uShineAxis;
+uniform vec4 uShineRect;
+${HOUSE_SHINE_GLSL}
+void main() {`,
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+{
+  // Atlas en coordonnées d'image (haut à 0), comme la fenêtre de l'étiquette.
+  vec2 atlasUv = vec2(vMapUv.x, uShineAxis.w > 0.5 ? 1.0 - vMapUv.y : vMapUv.y);
+  float along = uShineAxis.x > 0.5 ? atlasUv.x : atlasUv.y;
+  float across = uShineAxis.x > 0.5 ? atlasUv.y : atlasUv.x;
+  float labelY = (along - uShineAxis.y) / uShineAxis.z;
+  float acrossMin = uShineAxis.x > 0.5 ? uShineRect.y : uShineRect.x;
+  float acrossSpan = uShineAxis.x > 0.5 ? uShineRect.w : uShineRect.z;
+  if (labelY >= 0.0 && labelY <= 1.0 && across >= acrossMin && across <= acrossMin + acrossSpan)
+    diffuseColor.rgb = houseShine(diffuseColor.rgb, labelY, uShine);
+}`,
+      );
+  };
+  material.needsUpdate = true;
 }
 
 export async function createCartridgeModel(
@@ -370,6 +419,32 @@ export async function createCartridgeModel(
       shell.add(new Mesh(sticker, stickerMaterial));
     }
 
+    // Brillant maison : éteint tant que la face n'est pas déclarée brillante.
+    const axis = labelVerticalInAtlas(frame, rect);
+    const shineUniforms = {
+      uShine: { value: HOUSE_SHINE_OFF },
+      uShineAxis: {
+        value: [
+          Number(axis.onU),
+          axis.origin,
+          axis.span,
+          Number(map.flipY),
+        ] as [number, number, number, number],
+      },
+      uShineRect: {
+        value: [rect.left, rect.top, rect.width, rect.height] as [
+          number,
+          number,
+          number,
+          number,
+        ],
+      },
+    };
+    for (const material of materials) {
+      if (hasMap(material) && material.map === map)
+        addLabelShine(material, shineUniforms);
+    }
+
     renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
     const gl = renderer;
     map.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
@@ -445,6 +520,11 @@ export async function createCartridgeModel(
         previous = "";
         return true;
       },
+      /** Balayage du brillant maison (`houseShineSweep`), ou `null` : éteint. */
+      shine(sweep: number | null) {
+        shineUniforms.uShine.value =
+          sweep === null ? HOUSE_SHINE_OFF : houseShineBandCenter(sweep);
+      },
       draw(yaw: number, pitch: number) {
         const width = canvas.clientWidth,
           height = canvas.clientHeight;
@@ -456,6 +536,7 @@ export async function createCartridgeModel(
           ratio,
           yaw.toFixed(2),
           pitch.toFixed(2),
+          shineUniforms.uShine.value.toFixed(3),
         ].join("/");
         if (state === previous) return;
         previous = state;

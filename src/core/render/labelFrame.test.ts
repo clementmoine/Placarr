@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { labelAtlasTransform, labelFrame, type LabelMesh } from "./labelFrame";
+import {
+  labelAtlasTransform,
+  labelFrame,
+  labelVerticalInAtlas,
+  type LabelMesh,
+} from "./labelFrame";
 
 /**
  * Un quad face +Z (normale vers l'observateur), 2 × 1 en monde, dont l'UV
@@ -122,5 +127,37 @@ describe("labelAtlasTransform", () => {
     expect(apply(t, 0, 0)).toEqual([0, 20]);
     expect(apply(t, 1, 0)).toEqual([0, 0]);
     expect(apply(t, 0, 1)).toEqual([10, 20]);
+  });
+});
+
+describe("labelVerticalInAtlas", () => {
+  const along = (
+    axis: ReturnType<typeof labelVerticalInAtlas>,
+    labelY: number,
+  ) => axis.origin + axis.span * labelY;
+
+  it("donne la hauteur de l'étiquette le long de v quand elle est droite", () => {
+    const mesh = quad((x, y) => [0.25 + x * 0.5, 0.5 + y * 0.25]);
+    const axis = labelVerticalInAtlas(labelFrame(mesh, RECT, "up")!, RECT);
+    expect(axis.onU).toBe(false);
+    expect(along(axis, 0)).toBeCloseTo(0.5);
+    expect(along(axis, 1)).toBeCloseTo(0.75);
+  });
+
+  it("suit une étiquette retournée dans l'atlas", () => {
+    const mesh = quad((x, y) => [0.75 - x * 0.5, 0.75 - y * 0.25]);
+    const axis = labelVerticalInAtlas(labelFrame(mesh, RECT, "down")!, RECT);
+    expect(axis.onU).toBe(false);
+    expect(along(axis, 0)).toBeCloseTo(0.75);
+    expect(along(axis, 1)).toBeCloseTo(0.5);
+  });
+
+  it("passe sur u quand l'étiquette est couchée dans l'atlas", () => {
+    // Le haut de l'étiquette court le long de u.
+    const mesh = quad((x, y) => [0.25 + y * 0.5, 0.5 + x * 0.25]);
+    const axis = labelVerticalInAtlas(labelFrame(mesh, RECT, "left")!, RECT);
+    expect(axis.onU).toBe(true);
+    expect(along(axis, 0)).toBeCloseTo(0.25);
+    expect(along(axis, 1)).toBeCloseTo(0.75);
   });
 });

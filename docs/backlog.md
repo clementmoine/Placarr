@@ -33,8 +33,9 @@ les nouvelles fonctions ensuite.
    Note Kana 2 / Kana R sans fiche, à rediagnostiquer source par source.
 5. **Moteur de présentation, reliquats** : suppression des trois anciennes
    colonnes d'images (migration, accord du propriétaire), variantes de
-   consoles, petites suites (reflet sur la cartouche WebGL, sachet hors
-   cartes, sélecteur d'impression) —
+   consoles, petites suites (~~reflet sur la cartouche WebGL~~, fait le
+   11 décembre, à voir dans le navigateur ; sachet hors cartes, sélecteur
+   d'impression) —
    [backlog/2026-12-09-moteur-presentation-objets.md](backlog/2026-12-09-moteur-presentation-objets.md).
 6. **Audit global, lot G** : décisions de rangement (scripts de migration
    passés, façades `index.ts`, CCG Trader, `date-fns`).

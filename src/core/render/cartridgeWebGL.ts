@@ -1,4 +1,9 @@
 import { physicalPerspective } from "./physicalPerspective";
+import {
+  HOUSE_SHINE_GLSL,
+  HOUSE_SHINE_OFF,
+  houseShineBandCenter,
+} from "./objectPresentation/finishes";
 
 const vertexSource = `
 attribute vec3 aPosition;
@@ -23,11 +28,13 @@ void main() {
 const fragmentSource = `
 precision mediump float;
 uniform sampler2D uScan;
+uniform float uShine;
 uniform int uFace;
 uniform bool uHasScan;
 uniform bool uCard;
 varying vec2 vUv;
 varying float vLight;
+${HOUSE_SHINE_GLSL}
 void main() {
   vec3 color = vec3(0.23, 0.235, 0.25);
   if (uFace == 0 && uHasScan) color = texture2D(uScan, vUv).rgb;
@@ -38,7 +45,10 @@ void main() {
     }
     if (vUv.y > 0.16 && vUv.y < 0.48 && vUv.x > 0.15 && vUv.x < 0.85) color *= 0.8;
   }
-  gl_FragColor = vec4(color * vLight, 1.);
+  color *= vLight;
+  // Brillant maison : le reflet de la face avant, comme sa version CSS.
+  if (uFace == 0) color = houseShine(color, vUv.y, uShine);
+  gl_FragColor = vec4(color, 1.);
 }`;
 
 type Point = [number, number, number];
@@ -106,6 +116,8 @@ export function createCartridgeRenderer(
   const fit = gl.getUniformLocation(program, "uFit");
   const face = gl.getUniformLocation(program, "uFace");
   const hasScan = gl.getUniformLocation(program, "uHasScan");
+  const shine = gl.getUniformLocation(program, "uShine");
+  gl.uniform1f(shine, HOUSE_SHINE_OFF);
   gl.uniform1i(gl.getUniformLocation(program, "uCard"), Number(card));
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -142,6 +154,13 @@ export function createCartridgeRenderer(
       } catch {
         return false;
       }
+    },
+    /** Balayage du brillant maison (`houseShineSweep`), ou `null` : éteint. */
+    shine(sweep: number | null) {
+      gl.uniform1f(
+        shine,
+        sweep === null ? HOUSE_SHINE_OFF : houseShineBandCenter(sweep),
+      );
     },
     draw(yaw: number, pitch: number) {
       const { clientWidth, clientHeight } = canvas;

@@ -425,8 +425,15 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
   - le sachet scellé reste dessiné par `CardFace` (cartes seulement) ;
     l'envelopper autour de tout support demande un objet scellé hors
     cartes pour le vérifier ;
-  - le modèle WebGL de la cartouche ne reçoit pas encore le brillant maison
-    (seule sa version CSS) ;
+  - ~~le modèle WebGL de la cartouche ne reçoit pas encore le brillant
+    maison~~ — fait le 11 décembre : la boîte générique et les modèles par
+    console dessinent le même lobe que la version CSS (`HOUSE_SHINE_GLSL`,
+    `houseShineBandCenter`), borné à l'étiquette sur un modèle
+    (`labelVerticalInAtlas`) et mené par l'horloge commune, éteint si
+    « réduire les animations ». Tests sur la bande et l'axe de l'étiquette ;
+    **vu dans le navigateur : pas encore** (le serveur de la base de test n'a
+    pas pu être relancé sans toi) — à regarder sur une cartouche loose cochée
+    « Édition brillante » dans `pnpm dev:testdb` ;
   - aucune saisie de finition pour un objet hors cartes dans la fenêtre
     d'édition : à décider avec l'étape 6 (voir « En attente du
     propriétaire »).

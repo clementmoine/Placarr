@@ -25,7 +25,10 @@ import { cartridgeShape } from "@/core/render/cartridgeGeometry";
 import { cartridgeModelSpec } from "@/core/render/cartridgeModels";
 import { CartridgeLabel } from "./CartridgeFace";
 import { FaceFinishLayer } from "@/components/FaceFinishLayer";
-import type { FaceFinish } from "@/core/render/objectPresentation/finishes";
+import {
+  houseShineSweep,
+  type FaceFinish,
+} from "@/core/render/objectPresentation/finishes";
 import { unavailableVisualImageUrl } from "@/core/render/unavailableVisual";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { RemoteImage } from "./RemoteImage";
@@ -114,6 +117,8 @@ export function Cartridge3D({
   const canvasBox = cartridgeCanvasBox(parseFloat(shape.aspect));
   const faceX = canvasBox.face.x;
   const faceY = canvasBox.face.y;
+  /** Brillant maison : le modèle WebGL dessine le reflet de la face CSS. */
+  const shiny = frontFinish?.kind === "house";
 
   useEffect(() => {
     const surface = canvas.current;
@@ -134,7 +139,7 @@ export function Cartridge3D({
     let lastFrame = performance.now();
     let uploaded = "";
     let uploadedEnd = "";
-    const draw = () => {
+    const draw = (seconds?: number) => {
       const now = performance.now();
       button.style.perspective = physicalPerspective(button.clientWidth) + "px";
       const image = [...button.querySelectorAll("img")].find(
@@ -179,6 +184,12 @@ export function Cartridge3D({
         );
         const yaw = (Math.atan2(matrix.m31, matrix.m11) * 180) / Math.PI;
         const pitch = (Math.atan2(matrix.m23, matrix.m22) * 180) / Math.PI;
+        // Même horloge que la face CSS ; éteint quand les animations le sont.
+        renderer.shine(
+          shiny && seconds !== undefined && !motion.matches
+            ? houseShineSweep(seconds)
+            : null,
+        );
         renderer.draw(yaw, -pitch);
       }
       setWebgl(Boolean(renderer && (modelSpec || !frontUrl || uploaded)));
@@ -243,6 +254,7 @@ export function Cartridge3D({
     viewer,
     dragPointerId,
     lastInteractAt,
+    shiny,
   ]);
 
   const cartridge = (

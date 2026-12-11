@@ -23,9 +23,6 @@ import { identifyCropRect, type VideoRegion } from "./scanCaptureMath";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 export const rawLog = createLog();
 
-/** @deprecated Always Auto — kept for call-site typing during migration. */
-export type ScanMode = "auto" | "barcode" | "card";
-
 /**
  * One identify sample: 640 px face thumbnail + native-res collector band,
  * plus the same band taken from the other end of the card (which end carries

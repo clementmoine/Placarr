@@ -431,9 +431,10 @@ page. Le plafond du pool (10) n'est atteint nulle part aujourd'hui.
     `houseShineBandCenter`), borné à l'étiquette sur un modèle
     (`labelVerticalInAtlas`) et mené par l'horloge commune, éteint si
     « réduire les animations ». Tests sur la bande et l'axe de l'étiquette ;
-    **vu dans le navigateur : pas encore** (le serveur de la base de test n'a
-    pas pu être relancé sans toi) — à regarder sur une cartouche loose cochée
-    « Édition brillante » dans `pnpm dev:testdb` ;
+    vérifié le 11 décembre sur la base de test (Cats Academy, DS loose,
+    modèle WebGL) : sur 7 s, la luminosité maximale de chaque bande de
+    l'étiquette monte de 14 à 22 niveaux avec « Brillante », minimums
+    identiques au témoin « Standard » ; reflet discret, comme en CSS ;
   - aucune saisie de finition pour un objet hors cartes dans la fenêtre
     d'édition : à décider avec l'étape 6 (voir « En attente du
     propriétaire »).

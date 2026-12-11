@@ -33,9 +33,8 @@ les nouvelles fonctions ensuite.
    Note Kana 2 / Kana R sans fiche, à rediagnostiquer source par source.
 5. **Moteur de présentation, reliquats** : suppression des trois anciennes
    colonnes d'images (migration, accord du propriétaire), variantes de
-   consoles, petites suites (~~reflet sur la cartouche WebGL~~, fait le
-   11 décembre, à voir dans le navigateur ; sachet hors cartes, sélecteur
-   d'impression) —
+   consoles, petites suites (~~reflet sur la cartouche WebGL~~, fait et
+   vérifié le 11 décembre ; sachet hors cartes, sélecteur d'impression) —
    [backlog/2026-12-09-moteur-presentation-objets.md](backlog/2026-12-09-moteur-presentation-objets.md).
 6. **Audit global, lot G** : décisions de rangement (scripts de migration
    passés, façades `index.ts`, CCG Trader, `date-fns`).
@@ -60,10 +59,6 @@ les nouvelles fonctions ensuite.
 Ce que la session ne peut pas faire seule. Le reste des priorités 1 à 8 est
 fait.
 
-- **À regarder dans l'app** : le brillant maison sur une cartouche WebGL.
-  Lancer `pnpm dev:testdb` (base `placarr_test`), cocher « Édition
-  brillante » sur une cartouche loose, ouvrir la fiche. Le serveur de test
-  n'a pas pu être relancé cette nuit sans ta validation dans l'app.
 - **Essai sur téléphone** : découpage de `UnifiedScanCapture` (lot E), qui a
   besoin de la caméra.
 - **Décisions** :

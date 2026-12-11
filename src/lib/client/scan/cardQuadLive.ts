@@ -16,6 +16,9 @@ export type LiveCardDetection = ClassicalCardQuad & {
   videoHeight: number;
 };
 
+let grayBuffer: Uint8Array | undefined;
+let blurBuffer: Uint8Array | undefined;
+
 function readDetectGray(video: HTMLVideoElement): {
   gray: Uint8Array;
   dw: number;
@@ -36,8 +39,11 @@ function readDetectGray(video: HTMLVideoElement): {
   const { ctx } = frame;
   ctx.drawImage(video, 0, 0, fullW, fullH, 0, 0, dw, dh);
   const image = ctx.getImageData(0, 0, dw, dh);
-  const gray = rgbaToGray(image.data, dw, dh);
-  return { gray: boxBlur3(gray, dw, dh), dw, dh, fullW, fullH };
+  // Tableaux de gris réutilisés d'un passage à l'autre : la détection est
+  // synchrone et ne les garde pas (mémoire iOS, docs/scan_mobile_memoire.md).
+  grayBuffer = rgbaToGray(image.data, dw, dh, grayBuffer);
+  blurBuffer = boxBlur3(grayBuffer, dw, dh, blurBuffer);
+  return { gray: blurBuffer, dw, dh, fullW, fullH };
 }
 
 /**
@@ -86,8 +92,14 @@ export function detectCardQuadsFromVideo(
   }));
 }
 
-function boxBlur3(gray: Uint8Array, width: number, height: number): Uint8Array {
-  const out = new Uint8Array(gray.length);
+function boxBlur3(
+  gray: Uint8Array,
+  width: number,
+  height: number,
+  into?: Uint8Array,
+): Uint8Array {
+  const out =
+    into && into.length === gray.length ? into : new Uint8Array(gray.length);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       let sum = 0;

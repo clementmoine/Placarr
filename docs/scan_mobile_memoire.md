@@ -76,8 +76,9 @@ moment-là.
   sur un appareil à mémoire limitée (aujourd'hui 1920 × 1080, pour lire la
   ligne de collection en pleine résolution ; à vérifier sur la lecture du
   numéro de carte).
-- La détection de contours alloue encore ses tableaux de gris à chaque
-  passage (`readDetectGray`) : les réutiliser si la courbe JavaScript remonte.
+- ~~Tableaux de gris de la détection de contours alloués à chaque passage~~ :
+  réutilisés depuis le 11 décembre (`rgbaToGray(…, into)`, `readDetectGray`).
+  Reste l'image des pixels (`getImageData`), qu'on ne peut pas réutiliser.
 
 ## Sources
 

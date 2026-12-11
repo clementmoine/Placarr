@@ -475,4 +475,14 @@ describe("rgbaToGray", () => {
     expect(g[0]).toBeGreaterThan(50);
     expect(g[1]).toBeGreaterThan(100);
   });
+
+  it("écrit dans le tableau fourni quand sa taille convient (boucle par image)", () => {
+    const rgba = new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255]);
+    const reused = new Uint8Array(2);
+    expect(rgbaToGray(rgba, 2, 1, reused)).toBe(reused);
+    expect(Array.from(reused)).toEqual(Array.from(rgbaToGray(rgba, 2, 1)));
+    // Taille différente : un nouveau tableau, l'ancien n'est pas touché.
+    const tooSmall = new Uint8Array(1);
+    expect(rgbaToGray(rgba, 2, 1, tooSmall)).not.toBe(tooSmall);
+  });
 });

@@ -936,13 +936,20 @@ function aabbFromBlob(
   return aabb;
 }
 
-/** RGBA → grayscale luminance (BT.601). */
+/**
+ * RGBA → grayscale luminance (BT.601). `into` : tableau réutilisé quand sa
+ * taille convient (boucle par image, pas d'allocation à chaque passage).
+ */
 export function rgbaToGray(
   rgba: Uint8ClampedArray | Uint8Array,
   width: number,
   height: number,
+  into?: Uint8Array,
 ): Uint8Array {
-  const out = new Uint8Array(width * height);
+  const out =
+    into && into.length === width * height
+      ? into
+      : new Uint8Array(width * height);
   for (let i = 0, p = 0; i < out.length; i++, p += 4) {
     out[i] = (rgba[p]! * 77 + rgba[p + 1]! * 150 + rgba[p + 2]! * 29) >> 8;
   }

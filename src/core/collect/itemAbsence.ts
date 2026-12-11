@@ -6,6 +6,8 @@
  * always recoverable. Legacy `wanted` rows are read as `away`.
  */
 
+import { formatEuroCents } from "@/lib/money/formatEuros";
+
 export const ITEM_PRESENCES = ["owned", "away", "past"] as const;
 export type ItemPresence = (typeof ITEM_PRESENCES)[number];
 
@@ -339,14 +341,18 @@ export function resolveAbsenceReminder(
   return null;
 }
 
-/** Euro label from absence sale cents — null if unknown / zero. */
+/**
+ * Prix de vente d'un objet sorti, dans la langue de l'utilisateur (par le
+ * formateur commun des euros) — null si inconnu ou nul.
+ */
 export function formatAbsencePriceEuros(
   cents: number | null | undefined,
+  locale = "fr",
 ): string | null {
   if (typeof cents !== "number" || !Number.isFinite(cents) || cents <= 0) {
     return null;
   }
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+  return formatEuroCents(cents, locale);
 }
 
 /**
@@ -381,7 +387,7 @@ export function sumSoldAbsenceCents(
  */
 export function formatAbsenceBadge(
   item: AbsenceBadgeFields | null | undefined,
-  opts?: { now?: Date },
+  opts?: { now?: Date; locale?: string },
 ): AbsenceBadgeInfo | null {
   if (!item) return null;
   const presence = coerceItemPresence(item.presence);
@@ -427,7 +433,7 @@ export function formatAbsenceBadge(
 
   // past
   if (reason === "sold") {
-    const price = formatAbsencePriceEuros(item.absencePriceCents);
+    const price = formatAbsencePriceEuros(item.absencePriceCents, opts?.locale);
     if (detail && price) {
       return { tone: "past", labelKey: "sold_detail_price", detail, price };
     }

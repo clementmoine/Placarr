@@ -41,6 +41,7 @@ import { WorkQueuePauseSwitch } from "@/components/admin/WorkQueuePauseSwitch";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { hasGameMediaGalleryAttachment } from "@/core/enrich/media/galleries";
 import { sleep } from "@/lib/async";
+import { intlLocale } from "@/core/locale/intl";
 
 type RefreshableType =
   | "games"
@@ -166,7 +167,7 @@ export function MetadataRefreshPanel() {
     if (!value) return locale === "fr" ? "Jamais" : "Never";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+    return new Intl.DateTimeFormat(intlLocale(locale), {
       dateStyle: "short",
       timeStyle: "short",
     }).format(date);

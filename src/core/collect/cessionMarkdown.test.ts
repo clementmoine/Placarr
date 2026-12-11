@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatCessionMarkdown } from "./cessionMarkdown";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 describe("formatCessionMarkdown", () => {
   it("lists past items with presence / reason / channel / price", () => {
@@ -24,7 +25,7 @@ describe("formatCessionMarkdown", () => {
     });
     expect(md).toContain("# Déjà eus — Naruto FR");
     expect(md).toContain(
-      "- NI-001 · Naruto | past | sold | 2026-10-12 | Vinted | 25,00 €",
+      `- NI-001 · Naruto | past | sold | 2026-10-12 | Vinted | ${formatEuroCents(2500, "fr")}`,
     );
     expect(md).not.toContain("Still owned");
   });

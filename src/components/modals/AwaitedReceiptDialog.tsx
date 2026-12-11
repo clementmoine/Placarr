@@ -29,8 +29,9 @@ function pairVerb(
 function pairDetailLine(
   item: ReceivableShelfItem,
   t: (key: string, values?: Record<string, string | number>) => string,
+  locale: string,
 ): string {
-  const badge = formatAbsenceBadge(item);
+  const badge = formatAbsenceBadge(item, { locale });
   const reasonKey = item.absenceReason
     ? `items.timeline.reason.${item.absenceReason}`
     : null;
@@ -66,7 +67,7 @@ export function AwaitedReceiptDialog({
   onReceive: () => void | Promise<void>;
   onAddAsNew: () => void | Promise<void>;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const busy = Boolean(isReceiving);
 
   return (
@@ -123,7 +124,7 @@ export function AwaitedReceiptDialog({
               {pair.query.title || pair.match.name}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {pairDetailLine(pair.match, t)}
+              {pairDetailLine(pair.match, t, locale)}
             </p>
           </li>
         ))}

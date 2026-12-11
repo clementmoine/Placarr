@@ -9,6 +9,7 @@ import {
 } from "@/core/collect/presenceTimeline";
 import { getItemEvents } from "@/lib/api/items";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
+import { intlLocale } from "@/core/locale/intl";
 
 type Props = {
   itemId: string;
@@ -40,7 +41,7 @@ export function ItemPresenceTimeline({
   if (isLoading && events.length === 0) return null;
   if (!isLoading && events.length === 0) return null;
 
-  const dateFmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "fr-FR", {
+  const dateFmt = new Intl.DateTimeFormat(intlLocale(locale), {
     dateStyle: compact ? "short" : "medium",
     timeStyle: compact ? undefined : "short",
   });

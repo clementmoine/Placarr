@@ -128,6 +128,7 @@ import {
 import type { ItemWithMetadata } from "@/types/items";
 
 import { replaceUrlQuietly, searchWithParam } from "@/lib/client/urlQuery";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 const itemSearchSchema = z.object({
   search: z.string(),
 });
@@ -137,7 +138,7 @@ type FormValues = z.infer<typeof itemSearchSchema>;
 function ShelfComponent() {
   const params = useParams();
   const { isGuest, isAuthenticated, hasPermission } = useAccount();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const shelfId = params.shelfId as Shelf["id"];
 
   const [editingItemId, setEditingItemId] = useState<Item["id"]>();
@@ -956,7 +957,7 @@ function ShelfComponent() {
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 shadow-sm backdrop-blur-md">
                   <span>{t("items.cession.salesLabel")}</span>
                   <span className="font-extrabold text-sm">
-                    {formatAbsencePriceEuros(soldStats.cents)}
+                    {formatAbsencePriceEuros(soldStats.cents, locale)}
                   </span>
                   <span className="opacity-70 font-semibold">
                     ({t("items.cession.salesCount", { count: soldStats.count })}
@@ -966,10 +967,13 @@ function ShelfComponent() {
               ) : null}
               {totalValue.total > 0 && shelfView !== "past" && (
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-sm backdrop-blur-md">
-                  <span>Valeur estimée :</span>
+                  <span>{t("items.collection.estimatedValue")}</span>
                   <span className="font-extrabold text-sm">
                     {totalValue.includesEstimates ? "~" : ""}
-                    {totalValue.total.toFixed(2)} €
+                    {formatEuroCents(
+                      Math.round(totalValue.total * 100),
+                      locale,
+                    )}
                   </span>
                 </div>
               )}

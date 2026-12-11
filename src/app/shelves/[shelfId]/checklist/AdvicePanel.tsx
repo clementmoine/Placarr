@@ -21,6 +21,8 @@ import {
   type ChecklistArtOrientation,
 } from "./ChecklistHoverThumb";
 import { formatEuroCents } from "@/lib/money/formatEuros";
+import { useLocale } from "@/lib/client/providers/LocaleProvider";
+import { formatAppNumber } from "@/core/locale/intl";
 
 type ChecklistPrint = {
   printKey: string;
@@ -64,28 +66,29 @@ const GRID_PAGE = 24;
 const STACK_MAX = 3;
 const YIELD_PAGE = 6;
 
-function euros(cents: number): string {
-  return formatEuroCents(cents, "fr-FR");
-}
-
-/** Cartes de synthèse : à l'euro près, les centimes sont dans la modale. */
-function eurosRounded(cents: number): string {
-  return formatEuroCents(cents, "fr-FR", { wholeEuros: true });
-}
-
-function integer(value: number): string {
-  return new Intl.NumberFormat("fr-FR").format(Math.round(value));
+/**
+ * Montants et nombres du panneau, dans la langue de l'utilisateur (ils
+ * étaient figés en français, même en anglais).
+ */
+function usePanelFormat() {
+  const { locale } = useLocale();
+  return useMemo(
+    () => ({
+      euros: (cents: number) => formatEuroCents(cents, locale),
+      /** Cartes de synthèse : à l'euro près, les centimes sont dans la modale. */
+      eurosRounded: (cents: number) =>
+        formatEuroCents(cents, locale, { wholeEuros: true }),
+      integer: (value: number) => formatAppNumber(Math.round(value), locale),
+      decimal: (value: number, digits = 1) =>
+        formatAppNumber(value, locale, { maximumFractionDigits: digits }),
+    }),
+    [locale],
+  );
 }
 
 /** Nombre d'unités scellées à acheter (boîtes, decks, boosters…), pas l'équivalent sachets. */
 function sealedUnitCount(items: readonly PlanItem[]): number {
   return items.reduce((sum, item) => sum + item.quantity, 0);
-}
-
-function decimal(value: number, digits = 1): string {
-  return new Intl.NumberFormat("fr-FR", {
-    maximumFractionDigits: digits,
-  }).format(value);
 }
 
 function ProductThumb({ src }: { src: string | null | undefined }) {
@@ -104,6 +107,7 @@ function ProductThumb({ src }: { src: string | null | undefined }) {
 
 /** Vignettes du panier (×n), nom en infobulle, « +k » au-delà. */
 function CartStack({ items, t }: { items: readonly PlanItem[]; t: Translate }) {
+  const { euros } = usePanelFormat();
   if (items.length === 0) return null;
   const shown = items.slice(0, STACK_MAX);
   const more = items.length - shown.length;
@@ -199,6 +203,7 @@ function CartLines({
   t: Translate;
   perCardBySlug?: ReadonlyMap<string, number | null>;
 }) {
+  const { decimal, euros } = usePanelFormat();
   if (items.length === 0) return null;
   return (
     <ul className={styles.sealedCart}>
@@ -257,6 +262,7 @@ function SinglesGrid({
   label: string;
   t: Translate;
 }) {
+  const { euros } = usePanelFormat();
   const [limit, setLimit] = useState(GRID_PAGE);
   if (rows.length === 0) return null;
   const shown = rows.slice(0, limit);
@@ -335,6 +341,7 @@ export function Advice({
   virtualCoveredCount?: number;
   t: Translate;
 }) {
+  const { decimal, euros, eurosRounded, integer } = usePanelFormat();
   const [selected, setSelected] = useState<Track | null>(null);
   const [yieldLimit, setYieldLimit] = useState(YIELD_PAGE);
   const plan = useMemo(

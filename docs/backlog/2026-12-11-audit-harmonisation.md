@@ -21,42 +21,33 @@ knip compte les tests et les scripts comme points d'entrée et ignore les
 exports utilisés dans leur propre fichier : un export signalé ne sert
 **nulle part**.
 
-## Lot 1 — Ce qui se voit à l'écran (priorité haute, petit)
+## Lot 1 — Ce qui se voit à l'écran — fait le 11 décembre
 
-- **Montants en euros formatés de cinq façons.** La grille d'étagère montre
-  « 5.95 € » et « Valeur estimée : 756.60 € », la fiche « 8,58 € ».
-  `lib/money/formatEuros.ts` (`formatEuroCents`) existe, mais ces endroits
-  font leur propre format (`toFixed(2)`, `.replace(".", ",")`) :
-  - `components/ItemCard.tsx` (prix de la tuile) ;
-  - `app/shelves/[shelfId]/page.tsx`, `app/items/page.tsx` (totaux) ;
-  - `components/modals/QuickScanModal.tsx` ;
-  - `core/collect/itemAbsence.ts` (prix de vente d'un objet sorti) ;
-  - `core/commerce/retailer/catalogueResolver.ts` ;
-  - `app/shelves/[shelfId]/checklist/AdvicePanel.tsx`,
-    `components/admin/CatalogueBrowser.tsx`,
-    `CatalogueSealedDetailDialog.tsx` (`Intl.NumberFormat` en dur).
-    Recherche : `grep -rn 'toFixed(2)\|Intl.NumberFormat(' src`.
-- **Dates : la langue de l'app traduite en locale de trois façons.** L'admin
-  passe `fr-FR` / `en-US`, la frise et l'origine catalogue `fr-FR` / `en-GB`,
-  `ItemDetailsGrid` passe `fr` / `en` tel quel. En anglais, une même date
-  sort au format américain dans l'admin et britannique ailleurs. Aucun
-  utilitaire commun : en créer un dans `core/locale` (locale d'affichage →
-  locale `Intl`), y passer les 9 endroits (`toLocaleDateString(`,
-  `Intl.DateTimeFormat(`), et `formatEuroCents` avec.
+- **Une seule locale `Intl` par langue** : `core/locale/intl.ts`
+  (`intlLocale` : `fr-FR`, `en-GB` ; `formatAppDate`, `formatAppNumber`),
+  testé. `formatEuroCents` passe par lui.
+- **Montants** : tuile d'objet, totaux des pages d'étagère et d'objets, scan
+  rapide, checklist et son panneau de conseils (export Markdown compris),
+  prix de vente d'un objet sorti (`formatAbsencePriceEuros`,
+  `formatAbsenceBadge(…, { locale })`) passent par `formatEuroCents` dans la
+  langue de l'utilisateur. Le libellé en dur « Valeur estimée : » de la page
+  d'étagère passe par sa clé de traduction.
+- **Dates** : frise, origine catalogue, fiche (sortie, ajout, mise à jour,
+  prêt), panneaux d'admin passent par `intlLocale` / `formatAppDate` ; plus
+  aucun `en-US` à l'écran.
+- Vérifié dans le navigateur : grille « 5,95 € » et total « 763,41 € » en
+  français, « €5.95 » et « €763.41 » en anglais ; dates « 20 novembre 1997 »
+  / « 20 November 1997 ».
 
-## Lot 2 — Mémoire (priorité haute)
+## Lot 2 — Mémoire — fait le 11 décembre
 
-- **Cache des textures de foil sans borne, côté navigateur**
-  (`core/render/foil/cache.ts`) : `imageCache` garde chaque `ImageBitmap`
-  décodée, indexée par URL, sans jamais rien retirer (idem fragments et
-  tampons). Parcourir beaucoup de cartes brillantes fait grossir la mémoire
-  de l'onglet sans limite, le même genre de cause que les plantages iOS du
-  scan ([scan_mobile_memoire.md](../scan_mobile_memoire.md)). À passer sur un
-  LRU borné qui ferme (`close()`) les images évincées.
-- **iCollect, `memoryItemUrlByBarcodeKey`** (`providers/icollect/fetch.ts`) :
-  une durée de vie, mais une entrée expirée jamais relue reste pour toujours
-  (clé : code-barres). C'est le défaut corrigé le 9 décembre pour eBay, Back
-  Market et AchatMoinsCher ; passer sur `createTtlCache` (`lib/cache.ts`).
+- **Textures de foil** (`core/render/foil/cache.ts`) : sur `createTtlCache`,
+  48 images décodées au plus (256 fragments, 32 tampons), 30 minutes. Une
+  entrée évincée est lâchée, pas fermée (un rendu peut encore la tenir). Un
+  échec reste mémorisé (contrat testé : un shader introuvable n'est pas
+  redemandé à chaque image) ; il est réessayé après éviction ou expiration.
+- **iCollect** (`providers/icollect/fetch.ts`) : code-barres → page sur
+  `createTtlCache` (une heure, 2 000 codes).
 
 ## Lot 3 — Canaux partagés contournés (priorité moyenne)
 
@@ -77,6 +68,11 @@ exports utilisés dans leur propre fichier : un export signalé ne sert
   dos TCG, scellés Naruto, documents de pack) à côté de
   `lib/routing/slugs.ts`. Certaines ont une forme imposée par un site
   (apostrophes, `_`) : garder la forme, partager le pliage.
+- **Prix écrits dans les faits des sources** (« 12,50 € ») : une vingtaine
+  de sources (librairies, boutiques, Back Market, Brickset, Nautiljon…) ont
+  chacune leur copie de `(cents / 100).toFixed(2).replace(".", ",") + " €"`,
+  `backmarket` une fonction homonyme de `formatEuroCents`. Un utilitaire
+  partagé dans `providers/shared/` (le texte d'un fait reste en français).
 - **Compteurs formatés à la main** (« 1 234 avis ») :
   `new Intl.NumberFormat("fr-FR").format(n)` dans 10 sources (bgg, deezer,
   philibert, googlebooks, openlibrary, rawg, discogs ×2, steam ×3) : un
@@ -139,8 +135,8 @@ Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
 
 ## Ordre proposé
 
-1. Lot 1 (montants, dates) et lot 2 (deux caches) : visibles ou risqués,
-   petits, sans décision.
+1. ~~Lot 1 (montants, dates) et lot 2 (deux caches)~~ — faits le
+   11 décembre.
 2. Lot 3 (accents + verrou ESLint, compteurs, drapeaux, slugs).
 3. Lot 4, déclarations mortes et doublons d'export, zone par zone ; les
    façades et CCG Trader attendent la décision du lot G.

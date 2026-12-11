@@ -54,6 +54,7 @@ import {
 } from "@/core/render/objectPresentation/describeObject";
 import { PhysicalObject } from "@/components/PhysicalObject";
 import { cn } from "@/lib/shared/utils";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 function conditionBadgeClass(condition: Condition) {
   switch (condition) {
@@ -154,14 +155,14 @@ function ItemCardInner(props: ItemCardProps) {
     priority,
     copyCount = 1,
   } = props;
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   /**
    * The copy marker in the title becomes noise once the tile says how many
    * there are — and on the lead copy it was always arbitrary which of the four
    * wore it.
    */
   const displayName = copyCount > 1 ? withoutCopyMarker(name) : name;
-  const absenceBadge = formatAbsenceBadge(props);
+  const absenceBadge = formatAbsenceBadge(props, { locale });
   const absenceLabel = absenceBadge
     ? t(`items.absence.badge.${absenceBadge.labelKey}`, {
         ...(absenceBadge.name ? { name: absenceBadge.name } : {}),
@@ -364,7 +365,7 @@ function ItemCardInner(props: ItemCardProps) {
       priceEstimatedFoil: props.priceEstimatedFoil,
     });
     if (!value || value.cents === 0) return null;
-    return { euros: value.cents / 100, isEstimate: value.isEstimate };
+    return { cents: value.cents, isEstimate: value.isEstimate };
   }, [
     props.condition,
     props.shelfType,
@@ -391,7 +392,7 @@ function ItemCardInner(props: ItemCardProps) {
           {estimatedPrice !== null && (
             <span className="text-[9px] font-black tabular-nums px-2 py-0.5 rounded-full bg-zinc-950/90 text-emerald-300 border border-emerald-400/30 shadow-sm">
               {estimatedPrice.isEstimate ? "~" : ""}
-              {estimatedPrice.euros.toFixed(2)} €
+              {formatEuroCents(estimatedPrice.cents, locale)}
             </span>
           )}
           {copyCount > 1 && (

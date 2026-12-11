@@ -18,6 +18,7 @@ import { shelfShowsItemCondition } from "@/core/collect/condition";
 import { formatAbsenceBadge } from "@/core/collect/itemAbsence";
 
 import type { useItemObjectPresentation } from "./useItemObjectPresentation";
+import { formatAppDate } from "@/core/locale/intl";
 type Presentation = ReturnType<typeof useItemObjectPresentation>;
 
 /**
@@ -91,10 +92,10 @@ export function ItemTitleBadges({
           </Badge>
         )}
         {(() => {
-          const absence = formatAbsenceBadge({
-            ...(item ?? {}),
-            tradeCounterpartName,
-          });
+          const absence = formatAbsenceBadge(
+            { ...(item ?? {}), tradeCounterpartName },
+            { locale },
+          );
           if (!absence) return null;
           const label = t(`items.absence.badge.${absence.labelKey}`, {
             ...(absence.name ? { name: absence.name } : {}),
@@ -106,9 +107,12 @@ export function ItemTitleBadges({
             absence.labelKey === "loaned_to" && item?.absenceSince
               ? t("items.loan.badgeWithDate", {
                   name: absence.name ?? "",
-                  date: new Date(item.absenceSince).toLocaleDateString(
-                    locale === "en" ? "en-GB" : "fr-FR",
-                  ),
+                  date:
+                    formatAppDate(item.absenceSince, locale, {
+                      day: "numeric",
+                      month: "numeric",
+                      year: "numeric",
+                    }) ?? "",
                 })
               : label;
           const toneClass =

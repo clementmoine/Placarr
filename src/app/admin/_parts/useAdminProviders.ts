@@ -16,6 +16,7 @@ import {
   ProviderType,
   normalizeProviderKey,
 } from "./adminTypes";
+import { intlLocale } from "@/core/locale/intl";
 
 /**
  * Données et réglages de l'onglet « Providers » de l'admin : statut des API,
@@ -109,7 +110,7 @@ export function useAdminProviders({
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
 
-    return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+    return new Intl.DateTimeFormat(intlLocale(locale), {
       dateStyle: "short",
       timeStyle: "short",
     }).format(date);

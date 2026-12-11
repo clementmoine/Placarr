@@ -11,6 +11,7 @@ import type {
   ProviderAccountLinkResult,
   ProviderAccountLinkStatus,
 } from "@/types/providerModule";
+import { intlLocale } from "@/core/locale/intl";
 
 /** Relier quand il reste moins que ça avant l'expiration. */
 const RELINK_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;
@@ -60,7 +61,7 @@ export function ProviderAccountLinkPanel({
   if (!data) return null;
 
   const expiresAt = data.expiresAt ? new Date(data.expiresAt) : null;
-  const date = expiresAt?.toLocaleDateString(locale);
+  const date = expiresAt?.toLocaleDateString(intlLocale(locale));
   const expiresSoon =
     expiresAt != null && expiresAt.getTime() - now < RELINK_WINDOW_MS;
   const showForm = !data.linked || expiresSoon;

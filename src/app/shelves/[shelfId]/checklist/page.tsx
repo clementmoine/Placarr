@@ -161,9 +161,16 @@ type ChecklistResponse = {
   };
 };
 
-/** Les centimes ne s'affichent pas à l'utilisateur ; les euros, si. */
-function euros(cents: number): string {
-  return formatEuroCents(cents, "fr-FR", { trimRoundCents: true });
+/**
+ * Les centimes ne s'affichent pas à l'utilisateur ; les euros, si — dans sa
+ * langue.
+ */
+function useEuros() {
+  const { locale } = useLocale();
+  return useCallback(
+    (cents: number) => formatEuroCents(cents, locale, { trimRoundCents: true }),
+    [locale],
+  );
 }
 
 function CompletionBar({ value }: { value: number }) {
@@ -218,6 +225,7 @@ function SetRow({
   forceExpand: boolean;
   t: (key: string, values?: Record<string, string | number>) => string;
 }) {
+  const euros = useEuros();
   const searching = Boolean(searchQuery);
   const setMatches = searching
     ? checklistTextMatches(searchQuery, set.label, set.group, set.id)
@@ -552,6 +560,7 @@ function SetRow({
 }
 
 export default function ChecklistPage() {
+  const euros = useEuros();
   const params = useParams<{ shelfId: string }>();
   const shelfId = params?.shelfId ?? "";
   const { t } = useLocale();
@@ -835,6 +844,7 @@ export default function ChecklistPage() {
     showPrices,
     showImputedPrices,
     adviceBySet,
+    euros,
     t,
   ]);
 

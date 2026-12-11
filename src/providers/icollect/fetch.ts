@@ -26,6 +26,7 @@ import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 import { hasEnv, readEnv } from "@/lib/env";
+import { createTtlCache } from "@/lib/cache";
 
 /**
  * Chemin frais (enregistrement / rejeu des fixtures code-barres) : on ne lit
@@ -521,11 +522,15 @@ async function streamSearchSitemapForBarcode(
 }
 
 let cachedVideoGameSitemapUrls: string[] | null = null;
-const memoryItemUrlByBarcodeKey = new Map<
-  string,
-  { itemUrl: string; expires: number }
->();
-const MEMORY_ITEM_URL_TTL_MS = 60 * 60 * 1000;
+/**
+ * Code-barres → page iCollect, une heure. Borné : une `Map` à échéance ne
+ * retirait jamais une entrée expirée qu'on ne relisait pas (audit du
+ * 11 décembre, même défaut qu'eBay le 9).
+ */
+const memoryItemUrlByBarcodeKey = createTtlCache<string>({
+  ttlMs: 60 * 60 * 1000,
+  max: 2000,
+});
 
 function touchICollectCatalogSync(): void {
   void import("./catalogSync").then((mod) => {
@@ -578,9 +583,7 @@ export async function resolveICollectVideoGameItemUrlByBarcode(
 
   const barcodeKey = barcodeMatchKey(normalized);
   const memoryHit = memoryItemUrlByBarcodeKey.get(barcodeKey);
-  if (memoryHit && memoryHit.expires > Date.now()) {
-    return memoryHit.itemUrl;
-  }
+  if (memoryHit) return memoryHit;
 
   const db = await ensureICollectIndex();
   touchICollectCatalogSync();
@@ -590,10 +593,7 @@ export async function resolveICollectVideoGameItemUrlByBarcode(
       barcodeKey,
     )?.itemUrl;
     if (cachedUrl) {
-      memoryItemUrlByBarcodeKey.set(barcodeKey, {
-        itemUrl: cachedUrl,
-        expires: Date.now() + MEMORY_ITEM_URL_TTL_MS,
-      });
+      memoryItemUrlByBarcodeKey.set(barcodeKey, cachedUrl);
       return cachedUrl;
     }
   }
@@ -601,10 +601,7 @@ export async function resolveICollectVideoGameItemUrlByBarcode(
   const itemUrl = await scanSitemapsForItemUrl(normalized);
   if (!itemUrl) return null;
 
-  memoryItemUrlByBarcodeKey.set(barcodeKey, {
-    itemUrl,
-    expires: Date.now() + MEMORY_ITEM_URL_TTL_MS,
-  });
+  memoryItemUrlByBarcodeKey.set(barcodeKey, itemUrl);
 
   if (db) {
     rememberICollectBarcodeMapping(db, normalized, itemUrl);

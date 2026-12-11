@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  FOIL_IMAGE_CACHE_MAX,
   __foilCacheStats,
   __resetFoilCachesForTests,
   fetchArrayBuffer,
@@ -60,6 +61,26 @@ describe("foil cache", () => {
       colorSpaceConversion: "none",
     });
     expect(__foilCacheStats().imageFetches).toBe(1);
+  });
+
+  it("borne les images décodées gardées en mémoire (onglet sur téléphone)", async () => {
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width: 1, height: 1 }) as ImageBitmap),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, blob: async () => new Blob(["x"]) })),
+    );
+
+    const first = "/assets/pokemon/textures/0.png";
+    await fetchImageBitmap(first);
+    for (let i = 1; i <= FOIL_IMAGE_CACHE_MAX; i++) {
+      await fetchImageBitmap(`/assets/pokemon/textures/${i}.png`);
+    }
+    // La plus ancienne est sortie : la redemander la recharge.
+    await fetchImageBitmap(first);
+    expect(__foilCacheStats().imageFetches).toBe(FOIL_IMAGE_CACHE_MAX + 2);
   });
 
   it("routes allowlisted remote art through /_next/image for WebGL CORS", async () => {

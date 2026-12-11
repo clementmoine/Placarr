@@ -43,6 +43,7 @@ import { metadataBusyRefetchInterval } from "@/core/collect/enrichment";
 import { useRefetchCollectionItemsWhenMetadataIdle } from "@/core/collect/useRefetchItemWhenMetadataIdle";
 
 import type { ItemWithMetadata } from "@/types/items";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 const searchSchema = z.object({
   search: z.string(),
@@ -64,7 +65,7 @@ const COLLECTION_SHELF_TYPES = [
 type CollectionShelfType = (typeof COLLECTION_SHELF_TYPES)[number];
 
 function ItemsPageComponent() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { isGuest, isAuthenticated, hasPermission } = useAccount();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -300,7 +301,7 @@ function ItemsPageComponent() {
               <span className="text-emerald-500">
                 {t("items.collection.estimatedValue")}:{" "}
                 {totalValue.includesEstimates ? "~" : ""}
-                {totalValue.total.toFixed(2)} €
+                {formatEuroCents(Math.round(totalValue.total * 100), locale)}
               </span>
             )}
           </div>

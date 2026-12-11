@@ -49,6 +49,7 @@ import { cn } from "@/lib/shared/utils";
 import { findShelfByRouteKey, itemPath } from "@/lib/routing/slugs";
 import type { MetadataResult } from "@/types/metadataProvider";
 import { createLog } from "@/lib/log";
+import { formatEuroCents } from "@/lib/money/formatEuros";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -141,7 +142,7 @@ export function QuickScanModal({
     metadataPreview?: MetadataResult | null;
   }) => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -729,7 +730,7 @@ export function QuickScanModal({
   // Barcode-level scan insights shown above the candidate list.
   const formatEuroFromCents = (cents?: number | null) =>
     typeof cents === "number" && cents > 0
-      ? `${(cents / 100).toFixed(2)} €`
+      ? formatEuroCents(cents, locale)
       : null;
   const estimatedType = results[0]?.shelfType ?? null;
   const estimatedShelfName = guessedShelfId

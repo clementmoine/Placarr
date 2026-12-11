@@ -24,6 +24,7 @@ import {
   formatDurationSeconds,
   isTagLikeDetailFact,
 } from "./itemDetailFacts";
+import { formatAppDate } from "@/core/locale/intl";
 type Facts = ReturnType<typeof useItemDetailFacts>;
 
 /**
@@ -202,14 +203,7 @@ export function ItemDetailsGrid({
                 {t("items.releaseDate")}
               </span>
               <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-                {new Date(item.metadata.releaseDate).toLocaleDateString(
-                  locale,
-                  {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  },
-                )}
+                {formatAppDate(item.metadata.releaseDate, locale)}
               </span>
             </div>
           )}
@@ -231,11 +225,7 @@ export function ItemDetailsGrid({
               {t("items.addedDate")}
             </span>
             <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-              {new Date(item.createdAt).toLocaleDateString(locale, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+              {formatAppDate(item.createdAt, locale)}
             </span>
           </div>
         )}
@@ -246,11 +236,7 @@ export function ItemDetailsGrid({
               {t("items.lastUpdate")}
             </span>
             <span className="text-sm font-medium text-foreground dark:text-zinc-200">
-              {new Date(item.updatedAt).toLocaleDateString(locale, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+              {formatAppDate(item.updatedAt, locale)}
             </span>
           </div>
         )}

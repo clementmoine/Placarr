@@ -52,9 +52,8 @@ les nouvelles fonctions ensuite.
 
 8 bis. **Audit d'harmonisation du 11 décembre** —
 [backlog/2026-12-11-audit-harmonisation.md](backlog/2026-12-11-audit-harmonisation.md) :
-montants en euros et dates formatés de plusieurs façons (visible : « 5.95 € »
-sur la grille, « 8,58 € » sur la fiche), deux caches sans borne (textures de
-foil côté navigateur, iCollect), accents retirés à la main dans 11 endroits,
+~~montants, dates, deux caches sans borne~~ (lots 1 et 2, faits le
+11 décembre) ; reste : accents retirés à la main dans 11 endroits,
 457 déclarations mortes et 857 ré-exports de façades, familles de code
 dupliqué (librairies, boutiques de jeux, prestashop / shopify).
 

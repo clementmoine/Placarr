@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/items";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { cn } from "@/lib/shared/utils";
+import { intlLocale } from "@/core/locale/intl";
 
 type Props = {
   itemId: string;
@@ -68,7 +69,7 @@ export function ItemCatalogOrigin({
   if (!state) return null;
 
   const { origin, proposals } = state;
-  const dateFmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "fr-FR", {
+  const dateFmt = new Intl.DateTimeFormat(intlLocale(locale), {
     dateStyle: "medium",
   });
 

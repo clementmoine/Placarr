@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { formatEuroCents } from "@/lib/money/formatEuros";
+
 import {
   applyAbsenceAction,
   commitAbsenceWrite,
@@ -127,7 +129,11 @@ describe("formatAbsenceBadge", () => {
         absenceReason: "sold",
         absencePriceCents: 2500,
       }),
-    ).toEqual({ tone: "past", labelKey: "sold_price", price: "25,00 €" });
+    ).toEqual({
+      tone: "past",
+      labelKey: "sold_price",
+      price: formatEuroCents(2500, "fr"),
+    });
     expect(
       formatAbsenceBadge({
         presence: "past",
@@ -139,7 +145,7 @@ describe("formatAbsenceBadge", () => {
       tone: "past",
       labelKey: "sold_detail_price",
       detail: "Vinted",
-      price: "12,00 €",
+      price: formatEuroCents(1200, "fr"),
     });
     expect(
       formatAbsenceBadge({
@@ -240,7 +246,18 @@ describe("sumSoldAbsenceCents", () => {
         { presence: "owned", absencePriceCents: 500 },
       ]),
     ).toEqual({ cents: 1250, count: 2 });
-    expect(formatAbsencePriceEuros(31250)).toBe("312,50 €");
+    expect(formatAbsencePriceEuros(31250)).toBe(formatEuroCents(31250, "fr"));
+  });
+
+  it("écrit le prix de vente dans la langue de l'utilisateur", () => {
+    expect(formatAbsencePriceEuros(31250, "en")).toBe("€312.50");
+    expect(formatAbsencePriceEuros(31250, "fr")).toMatch(/^312,50\s€$/u);
+    expect(
+      formatAbsenceBadge(
+        { presence: "past", absenceReason: "sold", absencePriceCents: 2500 },
+        { locale: "en" },
+      ),
+    ).toEqual({ tone: "past", labelKey: "sold_price", price: "€25.00" });
   });
 });
 

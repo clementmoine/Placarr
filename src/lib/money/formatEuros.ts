@@ -1,3 +1,5 @@
+import { intlLocale } from "@/core/locale/intl";
+
 /** Montant en centimes → euros affichés dans la locale de l'utilisateur. */
 export function formatEuroCents(
   cents: number,
@@ -11,7 +13,7 @@ export function formatEuroCents(
 ): string {
   const dropCents =
     opts.wholeEuros || (opts.trimRoundCents && cents % 100 === 0);
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(intlLocale(locale), {
     style: "currency",
     currency: "EUR",
     ...(dropCents ? { maximumFractionDigits: 0 } : {}),

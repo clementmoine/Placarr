@@ -33,6 +33,7 @@ import {
 
 import type { PrestashopProduct, PrestashopRetailerConfig } from "./types";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 const PRESTASHOP_LANGUAGE = "fr";
 
@@ -56,7 +57,7 @@ function buildPrestashopFacts(
     facts.push({
       kind: "price",
       label: `Prix ${label}`,
-      value: `${(product.priceCents / 100).toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(product.priceCents),
       source: product.source,
       confidence: 0.66,
       priority: 52,

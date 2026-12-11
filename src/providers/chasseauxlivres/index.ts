@@ -78,6 +78,7 @@ import {
 } from "./fetch";
 import { chasseCoverDownloadCandidates } from "./coverUrl";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchChasseAuxLivresMetadataProduct,
@@ -300,10 +301,6 @@ function buildChasseAuxLivresAttachments(
   }));
 }
 
-function formatChasseEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
-
 function buildChasseAuxLivresObservations(
   product: NonNullable<
     Awaited<ReturnType<typeof fetchChasseAuxLivresMetadataProduct>>
@@ -407,7 +404,7 @@ function mapChasseAuxLivresMetadata(
     facts.push({
       kind: "price",
       label: "Neuf (port inclus)",
-      value: formatChasseEuroPrice(product.priceNew),
+      value: euroFactText(product.priceNew),
       source: "chasseauxlivres",
       confidence: 0.58,
       priority: 50,
@@ -417,7 +414,7 @@ function mapChasseAuxLivresMetadata(
     facts.push({
       kind: "price",
       label: "Occasion (port inclus)",
-      value: formatChasseEuroPrice(product.priceUsed),
+      value: euroFactText(product.priceUsed),
       source: "chasseauxlivres",
       confidence: 0.56,
       priority: 48,

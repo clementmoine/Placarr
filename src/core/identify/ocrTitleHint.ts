@@ -5,6 +5,8 @@
  * Only reorders an existing shortlist; does not invent printKeys.
  */
 
+import { foldCompatMarks } from "@/lib/text/fold";
+
 const STOP = new Set([
   "the",
   "and",
@@ -29,7 +31,7 @@ const STOP = new Set([
 
 /** Meaningful words from an OCR line — collector-like tokens are left out. */
 export function ocrTitleTokens(text: string | null | undefined): string[] {
-  const raw = text?.normalize("NFKD").replace(/\p{M}/gu, "") ?? "";
+  const raw = text ? foldCompatMarks(text) : "";
   const words = raw
     .toLowerCase()
     .replace(/[^a-z0-9\s'-]/g, " ")
@@ -44,10 +46,7 @@ export function titleTokenHits(
   tokens: readonly string[],
 ): number {
   if (!tokens.length) return 0;
-  const hay = (title ?? "")
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+  const hay = foldCompatMarks(title ?? "").toLowerCase();
   if (!hay) return 0;
   let n = 0;
   for (const t of tokens) {

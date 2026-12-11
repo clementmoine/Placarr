@@ -26,6 +26,7 @@ import {
   type VivlioProduct,
 } from "./fetch";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchVivlioProduct,
@@ -41,10 +42,6 @@ export {
 const PROVIDER_KEY = "vivlio";
 const PRICE_SOURCE = "Vivlio";
 const SAMPLE_BARCODE = "9782749961347";
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 export function mapVivlioMetadata(
   product: VivlioProduct | null,
@@ -124,7 +121,7 @@ export function mapVivlioMetadata(
     facts.push({
       kind: "price",
       label: "Ebook",
-      value: formatEuroPrice(product.priceCents),
+      value: euroFactText(product.priceCents),
       source: PROVIDER_KEY,
       confidence: 0.64,
       priority: 50,

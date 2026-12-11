@@ -20,6 +20,7 @@ import { mapLanguageNameToAttachmentRole } from "@/core/locale/preference";
 import type { MetadataAdapterContext } from "@/types/providerModule";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
+import { countFactText } from "@/providers/shared/factText";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -521,7 +522,7 @@ export function createBGGResolver(deps: BggResolverDeps) {
             if (value) {
               const count =
                 usersRated && Number(usersRated) > 0
-                  ? ` (${new Intl.NumberFormat("fr-FR").format(Number(usersRated))} votes)`
+                  ? ` (${countFactText(Number(usersRated))} votes)`
                   : "";
               facts.push({
                 kind: "rating",
@@ -537,7 +538,7 @@ export function createBGGResolver(deps: BggResolverDeps) {
             facts.push({
               kind: "popularity",
               label: "Classement BGG",
-              value: `#${new Intl.NumberFormat("fr-FR").format(Number(boardGameRank))}`,
+              value: `#${countFactText(Number(boardGameRank))}`,
               source: "BGG",
               confidence: 0.76,
               priority: 70,

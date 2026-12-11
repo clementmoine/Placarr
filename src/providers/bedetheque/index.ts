@@ -33,6 +33,7 @@ import { collectBedethequeMappingRawKeys } from "./fetch";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { defineProvider } from "@/providers/shared/defineProvider";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchBedethequeMetadata,
@@ -44,10 +45,6 @@ export {
   isKnownBedethequePriceEstimate,
 } from "./fetch";
 
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
-
 function buildBedethequePriceFacts(
   album: NonNullable<Awaited<ReturnType<typeof fetchBedethequeMetadata>>>,
 ): MetadataFact[] {
@@ -57,7 +54,7 @@ function buildBedethequePriceFacts(
     facts.push({
       kind: "price",
       label: "Neuf dès",
-      value: formatEuroPrice(album.retailPrices.priceNewCents),
+      value: euroFactText(album.retailPrices.priceNewCents),
       source: "bedetheque",
       confidence: 0.64,
       priority: 56,
@@ -84,9 +81,7 @@ function buildBedethequePriceFacts(
   facts.push({
     kind: "price",
     label: "Marketplace dès",
-    value: formatEuroPrice(
-      Math.min(...listings.map((entry) => entry.priceCents)),
-    ),
+    value: euroFactText(Math.min(...listings.map((entry) => entry.priceCents))),
     source: "bedetheque",
     confidence: 0.62,
     priority: 54,
@@ -98,7 +93,7 @@ function buildBedethequePriceFacts(
     facts.push({
       kind: "price",
       label: `Bédéthèque · ${seller}`,
-      value: `${formatEuroPrice(listing.priceCents)}${conditionSuffix}`,
+      value: `${euroFactText(listing.priceCents)}${conditionSuffix}`,
       source: "bedetheque",
       confidence: 0.56,
       priority: 44,

@@ -105,6 +105,17 @@ const HTML_ENTITY_SELECTORS = [
 // @/core/enrich/media/imageRoles, la seule grammaire relue par le cœur.
 const IMAGE_FACE_PREFIX =
   "back|spine|disc|label|cart|cart-end|support|manual|page";
+// Accents : un seul pliage, `@/lib/text/fold` (foldDiacritics, foldMarks,
+// foldCompatMarks, textMatchKey). Onze copies de `normalize("NFKD")` puis
+// retrait des marques avaient poussé à côté (audit du 11 décembre 2026).
+const TEXT_FOLD_SELECTORS = [
+  {
+    selector:
+      "CallExpression[callee.property.name='normalize'][arguments.0.value=/^NFK?D$/]",
+    message:
+      "Accents retirés à la main — passe par foldDiacritics / foldMarks / foldCompatMarks / textMatchKey de @/lib/text/fold.",
+  },
+];
 const IMAGE_ROLE_SELECTORS = [
   {
     selector: `TemplateLiteral[quasis.0.value.raw=/^(${IMAGE_FACE_PREFIX})-$/]`,
@@ -235,12 +246,13 @@ const eslintConfig = [
   },
   {
     files: ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}"],
-    ignores: ["src/lib/async.ts", "**/*.test.{ts,tsx}"],
+    ignores: ["src/lib/async.ts", "src/lib/text/fold.ts", "**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": [
         "error",
         ...LOCAL_SLEEP_SELECTORS,
         ...HTML_ENTITY_SELECTORS,
+        ...TEXT_FOLD_SELECTORS,
       ],
     },
   },
@@ -267,6 +279,7 @@ const eslintConfig = [
         // Redéfinie ici, la règle remplace celle du bloc général : on la reprend.
         ...LOCAL_SLEEP_SELECTORS,
         ...HTML_ENTITY_SELECTORS,
+        ...TEXT_FOLD_SELECTORS,
         ...IMAGE_ROLE_SELECTORS,
         {
           selector: 'CallExpression[callee.name="fetch"]',

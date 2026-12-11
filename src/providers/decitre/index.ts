@@ -29,6 +29,7 @@ import {
   resolveDecitreMetadata,
   type DecitreProduct,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   decitreAttributeValue,
@@ -44,10 +45,6 @@ export {
 const PRICE_SOURCE = "Decitre";
 const PROVIDER_KEY = "decitre";
 const SAMPLE_BARCODE = "9782017321675";
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 function mapDecitreMetadata(
   product: DecitreProduct | null,
@@ -100,7 +97,7 @@ function mapDecitreMetadata(
     facts.push({
       kind: "price",
       label: "Neuf",
-      value: formatEuroPrice(product.priceCents),
+      value: euroFactText(product.priceCents),
       source: PROVIDER_KEY,
       confidence: 0.68,
       priority: 52,

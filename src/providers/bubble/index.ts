@@ -32,6 +32,7 @@ import {
   resolveBubbleAlbum,
   type BubbleAlbum,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   bubbleSearchHitTitle,
@@ -45,10 +46,6 @@ const LABEL = "Bubble";
 const SAMPLE_BARCODE = "9782822249546";
 const SAMPLE_TITLE = "Complot à Versailles tome 14";
 const BARCODE_TYPES: BarcodeLookupType[] = ["books", "generic"];
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 export function mapBubbleMetadata(
   album: BubbleAlbum | null,
@@ -94,7 +91,7 @@ export function mapBubbleMetadata(
     push({
       kind: "price",
       label: "Neuf",
-      value: formatEuroPrice(album.priceCents),
+      value: euroFactText(album.priceCents),
       confidence: 0.68,
       priority: 52,
     });

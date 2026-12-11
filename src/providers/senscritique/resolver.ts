@@ -30,6 +30,7 @@ import {
   type SensCritiqueProduct,
 } from "./fetch";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { countFactText } from "@/providers/shared/factText";
 
 const SENSCRITIQUE_REGION = "fr";
 
@@ -51,7 +52,7 @@ function buildSensCritiqueFacts(product: SensCritiqueProduct): MetadataFact[] {
   if (rating) {
     const votes =
       product.ratingCount != null && product.ratingCount > 0
-        ? ` (${product.ratingCount.toLocaleString("fr-FR")} votes)`
+        ? ` (${countFactText(product.ratingCount)} votes)`
         : "";
     facts.push({
       kind: "rating",

@@ -21,6 +21,7 @@ import {
   fetchPricesFromChocoBonPlan,
   pingChocoBonPlan,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchFromChocoBonPlan,
@@ -57,7 +58,7 @@ function productToMetadata(
           {
             kind: "observed-price" as const,
             label: "ChocoBonPlan",
-            value: `${(product.priceNew / 100).toFixed(2).replace(".", ",")} €`,
+            value: euroFactText(product.priceNew),
             source: "chocobonplan",
           },
         ]

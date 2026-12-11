@@ -146,10 +146,10 @@ function buildDiscogsFacts(discogs: DiscogsResult): MetadataFact[] | undefined {
   ) {
     const parts = [
       typeof discogs.communityHave === "number" && discogs.communityHave > 0
-        ? `${new Intl.NumberFormat("fr-FR").format(discogs.communityHave)} possédé${discogs.communityHave > 1 ? "s" : ""}`
+        ? `${countFactText(discogs.communityHave)} possédé${discogs.communityHave > 1 ? "s" : ""}`
         : null,
       typeof discogs.communityWant === "number" && discogs.communityWant > 0
-        ? `${new Intl.NumberFormat("fr-FR").format(discogs.communityWant)} recherché${discogs.communityWant > 1 ? "s" : ""}`
+        ? `${countFactText(discogs.communityWant)} recherché${discogs.communityWant > 1 ? "s" : ""}`
         : null,
     ].filter(Boolean);
     if (parts.length > 0) {
@@ -462,6 +462,7 @@ export const discogsModule = defineProvider({
 });
 
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
+import { countFactText } from "@/providers/shared/factText";
 
 // This module owns the `discogs` barcode-lookup slot: it declares its type here
 // and its empty value in `info.barcodeLookupSlots`, so core enumerates none.

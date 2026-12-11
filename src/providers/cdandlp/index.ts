@@ -17,6 +17,7 @@ import type {
 
 import { resolveCdandlpListing } from "./fetch";
 import { cdandlpHitMatchesType, type CdandlpListing } from "./parse";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   cdandlpHitMatchesType,
@@ -76,7 +77,7 @@ export function mapCdandlpMetadata(
     facts.push({
       kind: "price",
       label: "Prix",
-      value: `${listing.priceEur.toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(Math.round(listing.priceEur * 100)),
       source: PROVIDER_ID,
       confidence: 0.55,
       priority: 40,

@@ -35,6 +35,7 @@ import {
   type OkkazeoGame,
 } from "./fetch";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 // okkazeo.com is a FR board-game database → its single cover is the FR edition.
 // Tagging the attachment with the "fr" role lets the generic locale-aware image
@@ -58,7 +59,7 @@ function buildOkkazeoFacts(game: OkkazeoGame): MetadataFact[] {
     facts.push({
       kind: "price",
       label: "Prix Okkazeo",
-      value: `${(game.priceCents / 100).toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(game.priceCents),
       source: "okkazeo",
       confidence: 0.66,
       priority: 54,

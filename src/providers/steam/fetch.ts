@@ -9,6 +9,7 @@ import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 import { titleComparisonKey as normalizeForComparison } from "@/lib/text/fold";
 import { cleanHtmlParagraphs as stripHtml } from "@/lib/text/html";
 import { createLog } from "@/lib/log";
+import { countFactText } from "@/providers/shared/factText";
 
 const steamLog = createLog("Steam");
 
@@ -86,7 +87,7 @@ function titleSimilarity(a: string, b: string): number {
 
 function formatNumber(value?: number): string | null {
   if (!value || value <= 0) return null;
-  return new Intl.NumberFormat("fr-FR").format(value);
+  return countFactText(value);
 }
 
 function buildSteamFacts(appId: number, data: SteamAppDetails): MetadataFact[] {

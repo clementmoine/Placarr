@@ -14,6 +14,7 @@ import type {
 } from "@/types/metadataProvider";
 import type { ObservationEvidenceSignal } from "@/types/metadataObservation";
 import { createLog } from "@/lib/log";
+import { countFactText } from "@/providers/shared/factText";
 
 const deezerLog = createLog("Deezer");
 
@@ -103,7 +104,7 @@ function buildDeezerFacts(album: DeezerAlbum): MetadataFact[] | undefined {
     facts.push({
       kind: "popularity",
       label: "Fans Deezer",
-      value: new Intl.NumberFormat("fr-FR").format(album.fans),
+      value: countFactText(album.fans),
       source: "deezer",
       confidence: 0.62,
       priority: 35,

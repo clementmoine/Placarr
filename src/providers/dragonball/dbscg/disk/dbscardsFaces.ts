@@ -18,6 +18,8 @@
  * `fetchFaces` keeps Deckplanet behind this.
  */
 
+import { foldCompatMarks } from "@/lib/text/fold";
+
 /** Ligatures NFKD drops entirely — `cœur` became `cur` and missed the file. */
 const LIGATURES: ReadonlyArray<readonly [RegExp, string]> = [
   [/œ/g, "oe"],
@@ -41,7 +43,7 @@ export function dbscardsNameSlug(
     value = value.replace(pattern, replacement);
   }
   value = value.replace(/['’]/g, opts.apostropheAsSeparator ? " " : "");
-  value = value.normalize("NFKD").replace(/[̀-ͯ]/g, "");
+  value = foldCompatMarks(value);
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

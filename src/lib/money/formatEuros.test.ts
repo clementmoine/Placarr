@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatEuroCents } from "./formatEuros";
+import { euroFactText, formatEuroCents } from "./formatEuros";
 
 const nbsp = (s: string) => s.replace(/[  ]/g, " ");
 
@@ -23,5 +23,13 @@ describe("formatEuroCents", () => {
     expect(nbsp(formatEuroCents(1250, "fr-FR", { wholeEuros: true }))).toBe(
       "13 €",
     );
+  });
+});
+
+describe("euroFactText", () => {
+  it("écrit un prix de fait sous une forme fixe, indépendante de la langue", () => {
+    expect(euroFactText(1250)).toBe("12,50 €");
+    expect(euroFactText(5)).toBe("0,05 €");
+    expect(euroFactText(123456)).toBe("1234,56 €");
   });
 });

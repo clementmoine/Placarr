@@ -26,6 +26,7 @@ import {
   searchBricksetSets,
   type BricksetSet,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   bricksetApiKey,
@@ -173,7 +174,7 @@ export function mapBricksetMetadata(
     facts.push({
       kind: "price",
       label: "Prix LEGO",
-      value: `${(set.retailPriceEur / 100).toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(set.retailPriceEur),
       source: PROVIDER_KEY,
       confidence: 0.5,
       priority: 34,

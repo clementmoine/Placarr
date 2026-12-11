@@ -267,14 +267,17 @@ describe("foilForceRasterOverride", () => {
   });
 
   it("reads localStorage placarrForceFoilRaster=1", () => {
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => (key === "placarrForceFoilRaster" ? "1" : null),
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) =>
+          key === "placarrForceFoilRaster" ? "1" : null,
+      },
     });
     expect(foilForceRasterOverride()).toBe(true);
   });
 
   it("is false when localStorage is missing or unset", () => {
-    vi.stubGlobal("localStorage", undefined);
+    vi.stubGlobal("window", undefined);
     expect(foilForceRasterOverride()).toBe(false);
   });
 });

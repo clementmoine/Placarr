@@ -27,6 +27,8 @@ import {
   type CanalbdArticle,
 } from "./fetch";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
+import { euroFactText } from "@/lib/money/formatEuros";
+import { countFactText } from "@/providers/shared/factText";
 
 export {
   canalbdOffersUrl,
@@ -45,16 +47,12 @@ const PROVIDER_KEY = "canalbd";
 const PRICE_SOURCE = "CanalBD";
 const SAMPLE_QUERY = "Astérix chez les Normands";
 
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
-
 function formatRating(value: number, count?: number): string {
   const formatted = value.toLocaleString("fr-FR", {
     maximumFractionDigits: 1,
   });
   return count && count > 0
-    ? `${formatted}/5 (${count.toLocaleString("fr-FR")} avis)`
+    ? `${formatted}/5 (${countFactText(count)} avis)`
     : `${formatted}/5`;
 }
 
@@ -103,7 +101,7 @@ export function mapCanalbdMetadata(
     facts.push({
       kind: "price",
       label: "Neuf",
-      value: formatEuroPrice(article.priceCents),
+      value: euroFactText(article.priceCents),
       source: PROVIDER_KEY,
       confidence: 0.62,
       priority: 50,

@@ -10,6 +10,7 @@ import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
+import { countFactText } from "@/providers/shared/factText";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -455,7 +456,7 @@ export function createOpenLibraryResolver() {
             facts.push({
               kind: "rating",
               label: "OpenLibrary",
-              value: `${average.toFixed(1)}/5 (${new Intl.NumberFormat("fr-FR").format(count)} avis)`,
+              value: `${average.toFixed(1)}/5 (${countFactText(count)} avis)`,
               source: "openlibrary",
               confidence: 0.64,
               priority: 68,

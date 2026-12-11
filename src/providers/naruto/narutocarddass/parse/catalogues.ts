@@ -24,6 +24,7 @@ import tcdbLedger from "../curated/sources/tcdb-en-ccg.json";
 import path from "node:path";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
+import { foldCompatMarks } from "@/lib/text/fold";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
 
@@ -1615,9 +1616,7 @@ export function vintageNarutoCcgFaceUrl(assetIdOrUrl: string): string {
 }
 
 export function normalizeVintageNarutoName(name: string): string {
-  return decodeHtmlEntities(name)
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+  return foldCompatMarks(decodeHtmlEntities(name))
     .toLowerCase()
     .replace(/&/g, "and")
     .replace(/['’]/g, "")

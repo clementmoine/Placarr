@@ -6,6 +6,7 @@ import type {
   ScanVisionRect,
   ScanVisionText,
 } from "@/lib/client/scan/scanVisionOverlay";
+import { readLocalValue, writeLocalValue } from "@/lib/client/localValue";
 
 export const SCAN_DEBUG_FLAG = "placarr.scan.debug";
 export const SCAN_DOCALIGNER_FLAG = "placarr.scan.docaligner";
@@ -73,22 +74,12 @@ let snapshot: ScanDebugSnapshot = { ...EMPTY };
 const listeners = new Set<() => void>();
 
 export function isScanDebugEnabled(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(SCAN_DEBUG_FLAG) === "1";
-  } catch {
-    return false;
-  }
+  return readLocalValue(SCAN_DEBUG_FLAG) === "1";
 }
 
 export function setScanDebugEnabled(on: boolean): void {
   if (typeof window === "undefined") return;
-  try {
-    if (on) window.localStorage.setItem(SCAN_DEBUG_FLAG, "1");
-    else window.localStorage.removeItem(SCAN_DEBUG_FLAG);
-  } catch {
-    /* ignore */
-  }
+  writeLocalValue(SCAN_DEBUG_FLAG, on ? "1" : null);
   listeners.forEach((l) => l());
 }
 
@@ -99,13 +90,8 @@ export function setScanDebugEnabled(on: boolean): void {
  */
 export function isDocAlignerEnabled(): boolean {
   if (typeof window === "undefined") return false;
-  try {
-    const raw = window.localStorage.getItem(SCAN_DOCALIGNER_FLAG);
-    if (raw === "0" || raw === "false" || raw === "off") return false;
-    return true;
-  } catch {
-    return true;
-  }
+  const raw = readLocalValue(SCAN_DOCALIGNER_FLAG);
+  return raw !== "0" && raw !== "false" && raw !== "off";
 }
 
 export function getScanDebugSnapshot(): ScanDebugSnapshot {

@@ -7,6 +7,7 @@ import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
+import { countFactText } from "@/providers/shared/factText";
 
 const googleBooksLog = createLog("GoogleBooks");
 
@@ -225,7 +226,7 @@ function buildGoogleBooksFacts(
   ) {
     const count =
       typeof volumeInfo.ratingsCount === "number" && volumeInfo.ratingsCount > 0
-        ? ` (${new Intl.NumberFormat("fr-FR").format(volumeInfo.ratingsCount)} avis)`
+        ? ` (${countFactText(volumeInfo.ratingsCount)} avis)`
         : "";
     facts.push({
       kind: "rating",

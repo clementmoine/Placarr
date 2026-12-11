@@ -41,6 +41,7 @@ import { pickBestKnownTitleMatch } from "@/core/enrich/titles/knownTitleMatch";
 import { readEnv } from "@/lib/env";
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
+import { countFactText } from "@/providers/shared/factText";
 
 const rawgLog = createLog("RAWG");
 
@@ -458,7 +459,7 @@ export function createRawgResolver(deps: RawgResolverDeps) {
       facts.push({
         kind: "rating",
         label: "Avis RAWG",
-        value: new Intl.NumberFormat("fr-FR").format(bestMatch.reviews_count),
+        value: countFactText(bestMatch.reviews_count),
         source: "RAWG",
         confidence: 0.6,
         priority: 68,

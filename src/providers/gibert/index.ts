@@ -25,6 +25,7 @@ import {
   resolveGibertMetadata,
   type GibertProduct,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchGibertProduct,
@@ -38,10 +39,6 @@ export {
 const PROVIDER_KEY = "gibert";
 const PRICE_SOURCE = "Gibert";
 const SAMPLE_BARCODE = "9782070360024";
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 export function mapGibertMetadata(
   product: GibertProduct | null,
@@ -72,7 +69,7 @@ export function mapGibertMetadata(
     facts.push({
       kind: "price",
       label: product.condition === "used" ? "Occasion" : "Neuf",
-      value: formatEuroPrice(product.priceCents),
+      value: euroFactText(product.priceCents),
       source: PROVIDER_KEY,
       confidence: 0.66,
       priority: 52,

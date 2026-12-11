@@ -33,6 +33,15 @@ export function foldMarks(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "");
 }
 
+/**
+ * {@link foldMarks} après décomposition de compatibilité (NFKD) : ligatures
+ * (« ﬁ » → « fi »), pleine chasse, exposants (« ² » → « 2 ») tombent aussi.
+ * Pour les slugs et les clés qui ne gardent que `[a-z0-9]`.
+ */
+export function foldCompatMarks(value: string): string {
+  return value.normalize("NFKD").replace(/\p{M}/gu, "");
+}
+
 /** Remove Latin accents while retaining marks that are part of other scripts. */
 export function foldLatinDiacritics(value: string): string {
   return value

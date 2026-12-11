@@ -31,6 +31,7 @@ import {
   pinnedProviderRecordId,
   pinnedProviderRecordUrl,
 } from "@/providers/shared/pinnedRecord";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchBdovoreMetadata,
@@ -58,10 +59,6 @@ function parseBdovoreRecordIdFromUrl(url: string): string | null {
   } catch {
     return null;
   }
-}
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
 function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
@@ -166,7 +163,7 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
     facts.push({
       kind: "price",
       label: "Neuf (BDnet)",
-      value: formatEuroPrice(album.priceNewCents),
+      value: euroFactText(album.priceNewCents),
       source: "bdovore",
       confidence: 0.6,
       priority: 52,

@@ -15,12 +15,11 @@ import type {
 } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 
 import { parsePkmcardsPokemonSlug } from "../faces";
+import { foldCompatMarks } from "@/lib/text/fold";
 
 /** Même forme que les slugs du site : sans accents, apostrophes ni points. */
 function slugify(raw: string): string {
-  return raw
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
+  return foldCompatMarks(raw)
     .toLowerCase()
     .replace(/['’.]/g, "")
     .replace(/[^a-z0-9]+/g, "-")

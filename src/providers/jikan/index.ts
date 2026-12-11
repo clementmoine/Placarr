@@ -18,6 +18,7 @@ import {
   searchJikanManga,
   type JikanManga,
 } from "./fetch";
+import { countFactText } from "@/providers/shared/factText";
 
 export {
   fetchJikanMangaById,
@@ -68,7 +69,7 @@ export function mapJikanMetadata(
       label: "MAL",
       value:
         manga.scoredBy && manga.scoredBy > 0
-          ? `${manga.score}/10 (${manga.scoredBy.toLocaleString("fr-FR")} notes)`
+          ? `${manga.score}/10 (${countFactText(manga.scoredBy)} notes)`
           : `${manga.score}/10`,
       source: PROVIDER_KEY,
       confidence: 0.62,

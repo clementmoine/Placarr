@@ -9,6 +9,8 @@
  * visible / inclus).
  */
 
+import { readLocalValue, writeLocalValue } from "@/lib/client/localValue";
+
 export type ChecklistShelfPrefs = {
   showOwned: boolean;
   /** Absents temporaires (commande, prêt…). */
@@ -140,12 +142,9 @@ export function parseChecklistPrefs(raw: unknown): ChecklistShelfPrefs {
 }
 
 export function readChecklistPrefs(shelfId: string): ChecklistShelfPrefs {
-  if (typeof window === "undefined" || !shelfId.trim()) {
-    return { ...DEFAULT_CHECKLIST_PREFS };
-  }
+  const raw = shelfId.trim() ? readLocalValue(storageKey(shelfId)) : null;
+  if (!raw) return { ...DEFAULT_CHECKLIST_PREFS };
   try {
-    const raw = window.localStorage.getItem(storageKey(shelfId));
-    if (!raw) return { ...DEFAULT_CHECKLIST_PREFS };
     return parseChecklistPrefs(JSON.parse(raw) as unknown);
   } catch {
     return { ...DEFAULT_CHECKLIST_PREFS };
@@ -156,13 +155,9 @@ export function writeChecklistPrefs(
   shelfId: string,
   prefs: ChecklistShelfPrefs,
 ): void {
-  if (typeof window === "undefined" || !shelfId.trim()) return;
-  try {
-    window.localStorage.setItem(
-      storageKey(shelfId),
-      JSON.stringify(parseChecklistPrefs(prefs)),
-    );
-  } catch {
-    /* quota / private mode — ignore */
-  }
+  if (!shelfId.trim()) return;
+  writeLocalValue(
+    storageKey(shelfId),
+    JSON.stringify(parseChecklistPrefs(prefs)),
+  );
 }

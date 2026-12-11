@@ -6,6 +6,7 @@
  */
 import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
 import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
+import { foldCompatMarks } from "@/lib/text/fold";
 
 export const COLEKA_LECLERC_ORIGIN = "https://www.coleka.com";
 export const COLEKA_LECLERC_LANG = "fr";
@@ -224,9 +225,7 @@ function parseFixeezNumber(
 
 /** Fold Fixeez / checklist labels for name → `fNN` matching (Coleka sans n° F). */
 export function foldLeclercFixeezKey(raw: string): string {
-  const stripped = raw
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+  const stripped = foldCompatMarks(raw)
     .replace(/^fixeez\s*[—\-:]?\s*/i, "")
     .toLowerCase();
   return stripped.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

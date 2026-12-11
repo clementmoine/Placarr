@@ -6,15 +6,10 @@
  * savoir si la reconnaissance faite sur l'appareil fait tuer la page par iOS
  * (mémoire). À poser depuis la console de l'inspecteur web.
  */
+
+import { readLocalValue } from "@/lib/client/localValue";
 export const SCAN_SERVER_IDENTIFY_FLAG = "placarr.scan.serverIdentify";
 
 export function serverIdentifyOnly(): boolean {
-  try {
-    return (
-      typeof window !== "undefined" &&
-      window.localStorage.getItem(SCAN_SERVER_IDENTIFY_FLAG) === "1"
-    );
-  } catch {
-    return false;
-  }
+  return readLocalValue(SCAN_SERVER_IDENTIFY_FLAG) === "1";
 }

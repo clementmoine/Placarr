@@ -29,6 +29,8 @@ import {
   pinnedProviderRecordId,
   pinnedProviderRecordUrl,
 } from "@/providers/shared/pinnedRecord";
+import { euroFactText } from "@/lib/money/formatEuros";
+import { countFactText } from "@/providers/shared/factText";
 
 export {
   fetchIzneoAlbum,
@@ -62,16 +64,12 @@ function parseIzneoRecordIdFromUrl(url: string): string | null {
   }
 }
 
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
-
 function formatRating(value: number, count?: number): string {
   const formatted = value.toLocaleString("fr-FR", {
     maximumFractionDigits: 1,
   });
   return count && count > 0
-    ? `${formatted}/5 (${count.toLocaleString("fr-FR")} notes)`
+    ? `${formatted}/5 (${countFactText(count)} notes)`
     : `${formatted}/5`;
 }
 
@@ -142,7 +140,7 @@ export function mapIzneoMetadata(
     facts.push({
       kind: "price",
       label: "Numérique",
-      value: formatEuroPrice(album.priceCents),
+      value: euroFactText(album.priceCents),
       source: PROVIDER_KEY,
       confidence: 0.62,
       priority: 48,

@@ -10,6 +10,7 @@ import { packDocumentsDir, packDocumentsIndexPath } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import type { PackDocumentKind } from "@/lib/shared/packDocumentKinds";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { foldCompatMarks } from "@/lib/text/fold";
 
 export {
   isPackDocumentKind,
@@ -60,9 +61,7 @@ export type CuratedPackDocument = {
 export function slugifyDocumentStem(raw: string): string {
   const decoded = decodeURIComponent(raw).trim();
   const base = decoded.replace(/\.[a-z0-9]+$/i, "");
-  const slug = base
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+  const slug = foldCompatMarks(base)
     .replace(/[^a-zA-Z0-9._-]+/g, "_")
     .replace(/_+/g, "_")
     .replace(/^_|_$/g, "")

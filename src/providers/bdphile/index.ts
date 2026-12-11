@@ -24,6 +24,7 @@ import {
   fetchBdphileMetadata,
   type BdphileIssue,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   composeBdphileIssueTitle,
@@ -39,10 +40,6 @@ export {
   rankBdphileRevues,
   resetBdphileRevueIndexCache,
 } from "./fetch";
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 function mapBdphileMetadata(issue: BdphileIssue | null): MetadataResult | null {
   if (!issue?.title) return null;
@@ -136,7 +133,7 @@ function mapBdphileMetadata(issue: BdphileIssue | null): MetadataResult | null {
     facts.push({
       kind: "price",
       label: "Tarif catalogue",
-      value: formatEuroPrice(issue.priceNewCents),
+      value: euroFactText(issue.priceNewCents),
       source: "bdphile",
       confidence: 0.54,
       priority: 50,

@@ -20,6 +20,7 @@ import {
   resolveBabelioMetadata,
   type BabelioBook,
 } from "./fetch";
+import { countFactText } from "@/providers/shared/factText";
 
 export {
   fetchBabelioBook,
@@ -40,7 +41,7 @@ function formatBabelioRating(value: number, count?: number): string {
     maximumFractionDigits: 2,
   });
   return count && count > 0
-    ? `${formatted}/5 (${count.toLocaleString("fr-FR")} notes)`
+    ? `${formatted}/5 (${countFactText(count)} notes)`
     : `${formatted}/5`;
 }
 
@@ -74,13 +75,13 @@ export function mapBabelioMetadata(
   } else if (book.ratingCount || book.reviewCount || book.copies) {
     const parts: string[] = [];
     if (book.ratingCount) {
-      parts.push(`${book.ratingCount.toLocaleString("fr-FR")} notes`);
+      parts.push(`${countFactText(book.ratingCount)} notes`);
     }
     if (book.reviewCount) {
-      parts.push(`${book.reviewCount.toLocaleString("fr-FR")} critiques`);
+      parts.push(`${countFactText(book.reviewCount)} critiques`);
     }
     if (book.copies) {
-      parts.push(`${book.copies.toLocaleString("fr-FR")} lecteurs`);
+      parts.push(`${countFactText(book.copies)} lecteurs`);
     }
     facts.push({
       kind: "popularity",

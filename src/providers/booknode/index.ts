@@ -30,16 +30,13 @@ import {
   normalizeBooknodeCoverUrl,
 } from "./coverUrl";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchBooknodeMetadata,
   parseBooknodeBookPage,
   parseBooknodePriceOffers,
 } from "./fetch";
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 function booknodePriceFactLabel(offer: BooknodePriceOffer): string {
   const condition =
@@ -68,7 +65,7 @@ function buildBooknodePriceFacts(
     facts.push({
       kind: "price",
       label: "Neuf dès",
-      value: formatEuroPrice(Math.min(...newPrices)),
+      value: euroFactText(Math.min(...newPrices)),
       source: "booknode",
       confidence: 0.64,
       priority: 54,
@@ -78,7 +75,7 @@ function buildBooknodePriceFacts(
     facts.push({
       kind: "price",
       label: "Occasion dès",
-      value: formatEuroPrice(Math.min(...usedPrices)),
+      value: euroFactText(Math.min(...usedPrices)),
       source: "booknode",
       confidence: 0.62,
       priority: 52,
@@ -89,7 +86,7 @@ function buildBooknodePriceFacts(
     facts.push({
       kind: "price",
       label: booknodePriceFactLabel(offer),
-      value: formatEuroPrice(offer.priceCents),
+      value: euroFactText(offer.priceCents),
       url: offer.url,
       source: "booknode",
       confidence: 0.58,

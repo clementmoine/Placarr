@@ -29,6 +29,16 @@ describe("foldMarks", () => {
   });
 });
 
+describe("foldCompatMarks", () => {
+  it("décompose aussi les formes de compatibilité avant de retirer les marques", async () => {
+    const { foldCompatMarks, foldMarks } = await import("./fold");
+    expect(
+      foldCompatMarks("\uFB01nal \uFF30\uFF4F\uFF4Bémon\u00B2 \u304C"),
+    ).toBe("final Pokemon2 \u304B");
+    expect(foldMarks("\uFB01")).toBe("\uFB01");
+  });
+});
+
 describe("Unicode title keys", () => {
   it("equates case, Latin accents, apostrophes and fullwidth numbers", () => {
     expect(textMatchKey("L’Été — Tome ０４")).toBe(

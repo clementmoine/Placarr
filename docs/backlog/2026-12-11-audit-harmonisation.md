@@ -49,42 +49,37 @@ exports utilisés dans leur propre fichier : un export signalé ne sert
 - **iCollect** (`providers/icollect/fetch.ts`) : code-barres → page sur
   `createTtlCache` (une heure, 2 000 codes).
 
-## Lot 3 — Canaux partagés contournés (priorité moyenne)
+## Lot 3 — Canaux partagés contournés — fait le 11 décembre, sauf les canvas
 
-- **Accents retirés à la main dans 11 endroits** (`normalize("NFKD")` puis
-  suppression des marques) alors que `lib/text/fold.ts` fait exactement
-  cela (`foldMarks`, `foldDiacritics`) :
-  `core/identify/ocrTitleHint.ts` (×2),
-  `providers/pokemon/tcgdex/scrape/pkmcards/crosswalk.ts`,
-  `providers/shared/tcgcards/parseCommonBacks.ts` (×2),
-  `providers/shared/setCrosswalk/learnSetCrosswalk.ts` (×2),
-  `providers/naruto/narutocarddass/parse/catalogues.ts`,
-  `providers/dragonball/dbscg/disk/dbscardsFaces.ts`,
-  `providers/leclerc/parseColekaLeclerc.ts`, `lib/admin/packDocuments.ts`.
-  Les y faire passer, puis verrouiller par ESLint (`no-restricted-syntax`
-  sur `.normalize("NFD" | "NFKD")` hors `lib/text/fold.ts`), comme les
-  entités HTML : une règle que rien ne vérifie se contourne.
-- **Slugs** : quatre variantes locales de `slugify` (crosswalk Pokémon,
-  dos TCG, scellés Naruto, documents de pack) à côté de
-  `lib/routing/slugs.ts`. Certaines ont une forme imposée par un site
-  (apostrophes, `_`) : garder la forme, partager le pliage.
-- **Prix écrits dans les faits des sources** (« 12,50 € ») : une vingtaine
-  de sources (librairies, boutiques, Back Market, Brickset, Nautiljon…) ont
-  chacune leur copie de `(cents / 100).toFixed(2).replace(".", ",") + " €"`,
-  `backmarket` une fonction homonyme de `formatEuroCents`. Un utilitaire
-  partagé dans `providers/shared/` (le texte d'un fait reste en français).
-- **Compteurs formatés à la main** (« 1 234 avis ») :
-  `new Intl.NumberFormat("fr-FR").format(n)` dans 10 sources (bgg, deezer,
-  philibert, googlebooks, openlibrary, rawg, discogs ×2, steam ×3) : un
-  utilitaire partagé, à la locale de l'app plutôt que `fr-FR` en dur.
-- **Drapeaux `localStorage`** : cinq lecteurs avec chacun leur
-  `try / catch` (`checklistPrefs`, `scanBlackBox`, `scanDebugStore`,
-  `cardQuadOnnx`, `serverIdentifyFlag`) ; un lecteur commun dans
-  `lib/client/` (`idbStore.ts` en est le pendant pour IndexedDB).
-- **Canvas jetables** : 28 `createElement("canvas")` côté navigateur ;
-  ceux du scan sont passés par `frameCanvas` / `releaseCanvas` le
-  11 décembre. Le reste (foil, cartouche, admin) : même traitement là où
-  un canvas est créé à chaque image.
+- **Accents** : les 11 copies de `normalize("NFKD")` puis retrait des
+  marques passent par `foldCompatMarks` (nouveau, `lib/text/fold.ts`, testé :
+  NFKD garde le pliage des ligatures, pleines chasses et exposants que ces
+  clés faisaient). Verrou ESLint `TEXT_FOLD_SELECTORS`
+  (`no-restricted-syntax` sur `.normalize("NFD" | "NFKD")`) dans `src/` et
+  `scripts/`, hors `lib/text/fold.ts` et les tests.
+- **Slugs** : les slugifieurs propres à un site (crosswalk Pokémon, dos TCG,
+  noms Naruto vintage, faces dbscards, Fixeez Leclerc, documents de pack)
+  gardent leur forme imposée et partagent désormais le pliage.
+- **Prix des faits** : `euroFactText` (`lib/money/formatEuros.ts`) remplace
+  23 copies (14 fonctions locales, dont le `formatEuroCents` homonyme de
+  Back Market, et 9 gabarits en ligne, dont `catalogueResolver`). Forme
+  fixe « 12,50 € », inchangée : le fait est persisté et relu.
+- **Compteurs des faits** : `countFactText`
+  (`providers/shared/factText.ts`) dans 13 sources (19 appels). Reste en
+  français : le texte d'un fait l'est, comme son prix. Les notes décimales
+  (`toLocaleString("fr-FR", { maximumFractionDigits })`) n'ont pas bougé.
+- **Drapeaux `localStorage`** : `lib/client/localValue.ts`
+  (`readLocalValue`, `writeLocalValue`, testé) pour les préférences de
+  checklist, les interrupteurs du scan (debug, DocAligner et son URL,
+  identification serveur), le forçage raster du foil et la langue choisie.
+  La langue écrit désormais son cookie même si `localStorage` refuse.
+  `scanBlackBox` garde son magasin injecté (tests).
+- **Reste — canvas jetables** : non traité (foil, cartouche, admin) ; à
+  mesurer d'abord, seuls ceux créés à chaque image comptent.
+- **Vu en passant** : `<html lang="en">` en dur dans `src/app/layout.tsx`
+  quelle que soit la langue ; l'admin (`CatalogueBrowser`,
+  `CatalogueSealedBrowser`, `PackDocumentsPanel`) formate ses compteurs en
+  `fr-FR` avec des libellés français en dur (pas traduit du tout).
 
 ## Lot 4 — Code mort (priorité moyenne, mécanique)
 
@@ -137,7 +132,8 @@ Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
 
 1. ~~Lot 1 (montants, dates) et lot 2 (deux caches)~~ — faits le
    11 décembre.
-2. Lot 3 (accents + verrou ESLint, compteurs, drapeaux, slugs).
+2. ~~Lot 3 (accents + verrou ESLint, compteurs, drapeaux, slugs)~~ — fait
+   le 11 décembre ; restent les canvas jetables.
 3. Lot 4, déclarations mortes et doublons d'export, zone par zone ; les
    façades et CCG Trader attendent la décision du lot G.
 4. Lot 5 au fil des besoins (les librairies d'abord : cinq sources d'un

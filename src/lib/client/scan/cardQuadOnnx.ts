@@ -14,6 +14,7 @@ import { configureOrt, runOrtExclusive } from "@/lib/client/scan/ortRuntime";
 import { isDocAlignerEnabled } from "@/lib/client/scan/scanDebugStore";
 
 import { createIdbStore } from "@/lib/client/idbStore";
+import { readLocalValue } from "@/lib/client/localValue";
 /** Official DocAligner 1.1.1 LCNet-100 heatmap (matches GitHub release name). */
 export const DEFAULT_DOCALIGNER_URL =
   "/models/lcnet100_h_e_bifpn_256_fp32.onnx";
@@ -60,15 +61,7 @@ let sessionPromise: Promise<OrtSession | null> | null = null;
 let ortModule: OrtModule | null = null;
 
 function modelUrl(): string {
-  if (typeof window === "undefined") return DEFAULT_DOCALIGNER_URL;
-  try {
-    return (
-      window.localStorage.getItem("placarr.scan.docalignerUrl") ||
-      DEFAULT_DOCALIGNER_URL
-    );
-  } catch {
-    return DEFAULT_DOCALIGNER_URL;
-  }
+  return readLocalValue("placarr.scan.docalignerUrl") || DEFAULT_DOCALIGNER_URL;
 }
 
 async function loadOrt(): Promise<OrtModule | null> {

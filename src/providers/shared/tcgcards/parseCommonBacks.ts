@@ -8,6 +8,7 @@
  * the default page (DON!!, Stage, …).
  */
 import type { TcgCardsSite } from "./sites";
+import { foldCompatMarks } from "@/lib/text/fold";
 
 export type ObservedTcgCardsBack = {
   url: string;
@@ -37,9 +38,7 @@ export function tcgCardsStaticOrigin(siteOrigin: string): string {
  * Local stamp / filename slug: keep `[a-z0-9-]` only (`don!!` → `don`).
  */
 export function localBackSlugFromCdnSegment(segment: string): string {
-  const raw = segment
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+  const raw = foldCompatMarks(segment)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -48,9 +47,7 @@ export function localBackSlugFromCdnSegment(segment: string): string {
 
 /** Slugify a type filter label for CDN probe (`DON!!` → `don!!`). */
 export function slugifyTcgCardsTypeLabel(label: string): string {
-  return label
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+  return foldCompatMarks(label)
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9!]+/g, "-")

@@ -27,6 +27,7 @@ import {
   type FuretProduct,
 } from "./fetch";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchFuretByBarcode,
@@ -42,10 +43,6 @@ export {
 const PRICE_SOURCE = "Furet";
 const PROVIDER_KEY = "furet";
 const SAMPLE_BARCODE = "9782070360024";
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 export function mapFuretMetadata(
   product: FuretProduct | null,
@@ -76,7 +73,7 @@ export function mapFuretMetadata(
     facts.push({
       kind: "price",
       label: "Neuf",
-      value: formatEuroPrice(product.priceCents),
+      value: euroFactText(product.priceCents),
       source: PROVIDER_KEY,
       confidence: 0.66,
       priority: 52,

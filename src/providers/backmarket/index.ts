@@ -30,6 +30,7 @@ import {
   pingBackMarket,
   type BackMarketProduct,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   backmarketSearchUrl,
@@ -72,10 +73,6 @@ function buildAttachments(
     source: PROVIDER_ID,
     retailCatalogImageTitlesSource: true,
   }));
-}
-
-function formatEuroCents(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
 export function mapBackMarketMetadata(
@@ -147,7 +144,7 @@ export function mapBackMarketMetadata(
     facts.push({
       kind: "observed-price",
       label: "Back Market",
-      value: formatEuroCents(product.priceCents),
+      value: euroFactText(product.priceCents),
       source: PROVIDER_ID,
       confidence: 0.7,
       priority: 34,

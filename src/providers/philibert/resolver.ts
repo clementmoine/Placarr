@@ -36,6 +36,8 @@ import {
   type PhilibertProduct,
 } from "./fetch";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { euroFactText } from "@/lib/money/formatEuros";
+import { countFactText } from "@/providers/shared/factText";
 
 const PHILIBERT_REGION = "fr";
 
@@ -56,7 +58,7 @@ function buildPhilibertFacts(product: PhilibertProduct): MetadataFact[] {
     facts.push({
       kind: "price",
       label: "Prix Philibert",
-      value: `${(product.priceCents / 100).toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(product.priceCents),
       source: "philibert",
       confidence: 0.7,
       priority: 55,
@@ -100,7 +102,7 @@ function buildPhilibertFacts(product: PhilibertProduct): MetadataFact[] {
     const formattedRating = product.rating.replace(".", ",");
     const countSuffix =
       product.reviewCount != null && product.reviewCount > 0
-        ? ` (${new Intl.NumberFormat("fr-FR").format(product.reviewCount)} avis)`
+        ? ` (${countFactText(product.reviewCount)} avis)`
         : "";
     facts.push({
       kind: "rating",

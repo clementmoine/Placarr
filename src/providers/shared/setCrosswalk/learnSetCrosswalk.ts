@@ -14,6 +14,8 @@
  * vide (absence honnête plutôt que faux positif).
  */
 
+import { foldCompatMarks } from "@/lib/text/fold";
+
 export type CrosswalkCatalogueCard = {
   localId: string;
   /** Titre dans la langue du crosswalk. */
@@ -99,20 +101,14 @@ export function crosswalkNumberKey(raw: string): string {
  * source), sans accents, sans casse ni ponctuation.
  */
 export function crosswalkTitleKey(raw: string): string {
-  return raw
-    .replace(/\([^)]*\)/g, " ")
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
+  return foldCompatMarks(raw.replace(/\([^)]*\)/g, " "))
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 /** Mots du titre comparables (même normalisation que {@link crosswalkTitleKey}). */
 function titleTokens(raw: string): string[] {
-  return raw
-    .replace(/\([^)]*\)/g, " ")
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
+  return foldCompatMarks(raw.replace(/\([^)]*\)/g, " "))
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);

@@ -29,6 +29,7 @@ import {
   resolveBdFugueMetadata,
   type BdFugueProduct,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   bdfugueAttributeValue,
@@ -46,10 +47,6 @@ export {
 const PRICE_SOURCE = "BD Fugue";
 const PROVIDER_KEY = "bdfugue";
 const SAMPLE_BARCODE = "9782377170319";
-
-function formatEuroPrice(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
-}
 
 function mapBdFugueMetadata(
   product: BdFugueProduct | null,
@@ -131,7 +128,7 @@ function mapBdFugueMetadata(
     facts.push({
       kind: "price",
       label: "Neuf",
-      value: formatEuroPrice(product.priceCents),
+      value: euroFactText(product.priceCents),
       source: PROVIDER_KEY,
       confidence: 0.68,
       priority: 52,

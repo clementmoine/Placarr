@@ -1,3 +1,4 @@
+import { readLocalValue } from "@/lib/client/localValue";
 export type FoilCapabilities = {
   supportsWebgl2: boolean;
   supportsAstc: boolean;
@@ -186,11 +187,7 @@ export function preferS3tcTextureUpload(opts: {
 
 /** Read the smoke override; safe when `localStorage` is missing. */
 export function foilForceRasterOverride(): boolean {
-  try {
-    return globalThis.localStorage?.getItem("placarrForceFoilRaster") === "1";
-  } catch {
-    return false;
-  }
+  return readLocalValue("placarrForceFoilRaster") === "1";
 }
 
 /**

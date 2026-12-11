@@ -27,6 +27,7 @@ import type {
   ObservationEvidenceSignal,
 } from "@/types/metadataObservation";
 import { createLog } from "@/lib/log";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 type RetailerIdentity = { id: string; label: string };
 
@@ -74,7 +75,7 @@ function buildRetailerProductFacts(
     facts.push({
       kind: "price",
       label: `Prix ${retailer.label}`,
-      value: `${(product.priceCents / 100).toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(product.priceCents),
       source: retailer.id,
       confidence: 0.66,
       priority: 54,

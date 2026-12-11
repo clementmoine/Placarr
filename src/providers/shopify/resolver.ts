@@ -16,6 +16,7 @@ import type { MetadataAdapterContext } from "@/types/providerModule";
 import { searchShopifyHits, searchShopifyProduct } from "./fetch";
 import type { ShopifyProduct, ShopifyRetailerConfig } from "./types";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 // Shopify storefronts here are French shops; tag their cover/gallery so the
 // display scorer ranks region the same way the other FR retailers do.
@@ -40,7 +41,7 @@ function buildShopifyFacts(
     facts.push({
       kind: "price",
       label: `Prix ${label}`,
-      value: `${(product.priceCents / 100).toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(product.priceCents),
       source: product.source,
       confidence: 0.66,
       priority: 52,

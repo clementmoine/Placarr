@@ -29,6 +29,7 @@ import {
   resolveNautiljonVolume,
   type NautiljonVolume,
 } from "./fetch";
+import { euroFactText } from "@/lib/money/formatEuros";
 
 export {
   fetchNautiljonVolumeByUrl,
@@ -131,7 +132,7 @@ export function mapNautiljonMetadata(
     facts.push({
       kind: "price",
       label: "Prix VF",
-      value: `${(volume.priceEuroCents / 100).toFixed(2).replace(".", ",")} €`,
+      value: euroFactText(volume.priceEuroCents),
       source: PROVIDER_KEY,
       confidence: 0.6,
       priority: 40,

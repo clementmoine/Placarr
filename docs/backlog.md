@@ -55,6 +55,32 @@ les nouvelles fonctions ensuite.
     manettes.
 11. Le reste du backlog, dans l'ordre de ses sections.
 
+## En attente du propriétaire (nuit du 10 au 11 décembre)
+
+Ce que la session ne peut pas faire seule. Le reste des priorités 1 à 8 est
+fait.
+
+- **À regarder dans l'app** : le brillant maison sur une cartouche WebGL.
+  Lancer `pnpm dev:testdb` (base `placarr_test`), cocher « Édition
+  brillante » sur une cartouche loose, ouvrir la fiche. Le serveur de test
+  n'a pas pu être relancé cette nuit sans ta validation dans l'app.
+- **Essai sur téléphone** : découpage de `UnifiedScanCapture` (lot E), qui a
+  besoin de la caméra.
+- **Décisions** :
+  - ADR-049 (convergence des packs de cartes), puis une Sync de `dbscg`
+    pour le pilote ;
+  - lot G : supprimer les 13 migrations ponctuelles, les façades
+    `index.ts`, brancher ou retirer CCG Trader, `date-fns` ;
+  - migration de suppression des trois anciennes colonnes d'images ;
+  - rafraîchissement groupé pour re-rôler les images déjà stockées.
+- **À relancer en écrivant en base** : l'avertissement `pg` du worker
+  (lot H), à reproduire sur de vrais jobs, par exemple sur la base de test.
+- **Sans fiche, à rediagnostiquer** : « Zombie - 60 minutes pour vous
+  échapper », Death Note Kana 2 et Kana R.
+- **Bases de test** : `placarr_test` sert à `pnpm dev:testdb`.
+  `placarr_test_itemmodal`, une première copie du 10 décembre, ne sert plus :
+  à supprimer quand tu veux (`DROP DATABASE`, donc ton accord).
+
 ## En attente — demandes du 10 décembre, à reprendre après le chantier de fiabilisation
 
 Priorité fixée par le propriétaire le 10 décembre : **finir d'abord le

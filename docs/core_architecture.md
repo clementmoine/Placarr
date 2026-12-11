@@ -121,7 +121,7 @@ Wiring : `createCardFaceChoice`, `resolvePrintFace`, sealed /
 `productVisualIndex`, `coverProvenanceForArtFile` + index stamps.
 
 Shelf pin / soft-fill / print-role collapse restent hors scorer
-([shared_blocks_audit.md](shared_blocks_audit.md)).
+([archive/shared_blocks_audit.md](archive/shared_blocks_audit.md)).
 
 ## Checklist PR core
 

@@ -328,8 +328,11 @@ Reste, à décider :
   `Date.parse` maison, ou l'enlever.
 - **Racine** : `.tmp-commit-split/` et `scratch/` sont ignorés par git mais
   encore sur disque ; à supprimer à la main après vérification.
-- **Docs** : `docs/shared_blocks_audit.md` (8 novembre) en `archive/` une fois
-  ses points repris ici.
+- ~~**Docs** : `docs/shared_blocks_audit.md` en `archive/`~~ — fait le
+  11 décembre. Ses 15 étapes sont faites ; sa règle de frontière des packs
+  vit dans `src/providers/CLAUDE.md`. Deux points restent reportés (P3), sans
+  demandeur : les parseurs carddass.fr de Bleach et de DBS restent séparés
+  (dialectes de chemins et de PK différents), et le JSON `arts_meta` voisin.
 
 ### Lot H — Fiabilité à l'exécution (au fil de l'eau)
 

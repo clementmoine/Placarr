@@ -290,7 +290,7 @@ disparu.
 
 ### Shared blocks / adapters — **P1 architecture** (2026-11-08)
 
-Audit Phase 0 : **[shared_blocks_audit.md](shared_blocks_audit.md)** (covers, foils, digs).  
+Audit Phase 0 : **[archive/shared_blocks_audit.md](archive/shared_blocks_audit.md)** (covers, foils, digs ; tout fait sauf deux points P3 reportés).  
 Baseline `pnpm test` vert avant chantier. Ordre : Wayback shared → face.json unifié → métadonnées art + Affiche auto/pin → retirement basename/`face.json` préférence → foil policies + Unity↔WebGL gates.
 
 | Priorité   | Item                                   | Détail                                                                                                                                                                                                                                                                                                                                                      |

@@ -1,4 +1,5 @@
 "use client";
+import { scanBlackBox } from "@/lib/client/scan/scanBlackBox";
 
 import { useCallback, useEffect, useState } from "react";
 import type { Prisma } from "@/generated/prisma/browser";
@@ -31,10 +32,6 @@ const ItemModal = dynamic(
   () => import("./modals/ItemModal").then((m) => m.ItemModal),
   { ssr: false },
 );
-const QuickScanModal = dynamic(
-  () => import("./modals/QuickScanModal").then((m) => m.QuickScanModal),
-  { ssr: false },
-);
 
 type PrefillState = {
   name: string;
@@ -52,8 +49,6 @@ type PrefillState = {
 
 export function ScanFAB() {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [quickScanOpen, setQuickScanOpen] = useState(false);
-  const [scannedBarcode, setScannedBarcode] = useState("");
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [prefilledItemValues, setPrefilledItemValues] = useState<
     PrefillState | undefined
@@ -65,6 +60,19 @@ export function ScanFAB() {
   const queryClient = useQueryClient();
   const { isCameraUnavailable, isCheckingCamera } = useCameraAvailability();
 
+  // Boîte noire : une session de scan restée ouverte au chargement veut dire
+  // que la page a été tuée pendant le scan (iOS, mémoire) ; son journal part
+  // au serveur, une seule fois.
+  useEffect(() => {
+    const crashed = scanBlackBox().takeCrashed();
+    if (!crashed) return;
+    void fetch("/api/scan/crash-report", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(crashed),
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!isCameraUnavailable && !isCheckingCamera) warmScanAssetsWhenIdle();
   }, [isCameraUnavailable, isCheckingCamera]);
@@ -72,14 +80,8 @@ export function ScanFAB() {
   const shelfMatch = pathname.match(/^\/shelves\/([^/]+)/);
   const shelfId = shelfMatch ? shelfMatch[1] : undefined;
 
-  const handleScanButtonClick = () => {
-    if (isCameraUnavailable || isCheckingCamera) {
-      setScannedBarcode("");
-      setQuickScanOpen(true);
-      return;
-    }
-    setIsScannerOpen(true);
-  };
+  // L'écran de scan choisit seul : caméra en direct, sinon mode photo.
+  const handleScanButtonClick = () => setIsScannerOpen(true);
 
   const openAddModal = useCallback((prefill: PrefillState) => {
     setPrefilledItemValues(prefill);
@@ -112,21 +114,7 @@ export function ScanFAB() {
     [router],
   );
 
-  const shouldUseManualScan = isCameraUnavailable || isCheckingCamera;
-  const scanButtonLabel = shouldUseManualScan
-    ? t("scanner.manualScanTitle")
-    : t("scanner.title");
-
-  const handleSelectProduct = (product: {
-    name: string;
-    imageUrl: string | null;
-    barcode: string;
-    shelfId?: string;
-    metadataPreview?: MetadataResult | null;
-  }) => {
-    setQuickScanOpen(false);
-    openAddModal(product);
-  };
+  const scanButtonLabel = t("scanner.title");
 
   const handleItemModalSubmit = async (
     itemData: Prisma.ItemCreateInput | Prisma.ItemUpdateInput,
@@ -165,14 +153,8 @@ export function ScanFAB() {
           title={scanButtonLabel}
           className="size-14 rounded-full bg-primary text-primary-foreground shadow-xl flex items-center justify-center relative focus:outline-none cursor-pointer border border-primary-foreground/10"
         >
-          {shouldUseManualScan ? (
-            <Barcode className="size-6" />
-          ) : (
-            <>
-              <Scan className="size-6" />
-              <Barcode className="absolute size-3" />
-            </>
-          )}
+          <Scan className="size-6" />
+          <Barcode className="absolute size-3" />
         </motion.button>
       </div>
 
@@ -196,15 +178,6 @@ export function ScanFAB() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* No-camera fallback only — hunt path no longer stacks QuickScan. */}
-      <QuickScanModal
-        isOpen={quickScanOpen}
-        onClose={() => setQuickScanOpen(false)}
-        barcode={scannedBarcode}
-        defaultShelfId={shelfId}
-        onSelectProduct={handleSelectProduct}
-      />
 
       {isItemModalOpen && prefilledItemValues && (
         <ItemModal

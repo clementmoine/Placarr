@@ -127,7 +127,13 @@
     "awaitedHint": "Tu l'attendais ? — {shelf}",
     "receiveSuccess": "Reçu — présent sur l'étagère",
     "receiveFailed": "Impossible de recevoir cet objet",
-    "pickMatch": "Choisir le bon produit"
+    "pickMatch": "Choisir le bon produit",
+    "photoModeTitle": "Scanner en photo",
+    "photoModeInsecure": "La caméra en direct a besoin d'une adresse en https. Prends le code-barres ou l'objet en photo : l'app le reconnaît pareil.",
+    "photoModeUnavailable": "La caméra en direct n'est pas disponible. Prends le code-barres ou l'objet en photo : l'app le reconnaît pareil.",
+    "photoModeTake": "Prendre une photo",
+    "photoModePick": "Choisir une image",
+    "photoModeBusy": "Analyse de la photo…"
   },
   "user": {
     "lock": "Verrouiller",

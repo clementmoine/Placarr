@@ -14,6 +14,7 @@ import {
   RESIDENT_BUDGET_BYTES,
   RESIDENT_BUDGET_CONSTRAINED_BYTES,
   residentBudgetForDevice,
+  shardFitsDevice,
   residentBytesUsedForTests,
   residentPackIds,
   resetClientEmbeddingMemory,
@@ -142,6 +143,25 @@ describe("residentBudgetForDevice", () => {
     expect(RESIDENT_BUDGET_CONSTRAINED_BYTES).toBeLessThan(
       RESIDENT_BUDGET_BYTES,
     );
+  });
+});
+
+describe("shardFitsDevice", () => {
+  const MB = 1024 * 1024;
+
+  it("n'ouvre jamais sur un téléphone un index plus gros que la moitié de son budget", () => {
+    // Relevé du 11 décembre : charger Magic (129 Mo) tuait l'onglet iOS.
+    expect(shardFitsDevice(129 * MB, undefined)).toBe(false);
+    expect(shardFitsDevice(45 * MB, undefined)).toBe(false);
+    expect(shardFitsDevice(37 * MB, undefined)).toBe(true);
+    expect(
+      shardFitsDevice(RESIDENT_BUDGET_CONSTRAINED_BYTES / 2, undefined),
+    ).toBe(true);
+  });
+
+  it("laisse tout passer sur un ordinateur, et une taille inconnue partout", () => {
+    expect(shardFitsDevice(129 * MB, 8)).toBe(true);
+    expect(shardFitsDevice(0, undefined)).toBe(true);
   });
 });
 

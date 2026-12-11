@@ -22,7 +22,10 @@ les nouvelles fonctions ensuite.
 3. **Audit global, lot E** : ~~la fiche objet en hooks~~ (fait le
    10 décembre, 2 676 → 769 lignes) ; ~~`ItemModal`~~ (fait le 11 décembre,
    4 093 → 218 lignes, vérifié sur la base de test `pnpm dev:testdb`) ;
-   `UnifiedScanCapture` avec un essai sur téléphone.
+   ~~`UnifiedScanCapture`~~ (fait le 11 décembre, 2 426 → ~680 lignes, avec
+   le mode photo sans caméra et les corrections mémoire iOS :
+   [scan_mobile_memoire.md](scan_mobile_memoire.md)) — **à vérifier sur
+   l'iPhone** (voir « En attente du propriétaire »).
 4. ~~**Enrichissement qui perd ses résultats**~~ — fait le 11 décembre :
    toutes les passes publient chaque réponse dès qu'elle arrive, la passe de
    repli comprise (seul trou restant) ; les sources lentes y étaient déjà
@@ -59,8 +62,21 @@ les nouvelles fonctions ensuite.
 Ce que la session ne peut pas faire seule. Le reste des priorités 1 à 8 est
 fait.
 
-- **Essai sur téléphone** : découpage de `UnifiedScanCapture` (lot E), qui a
-  besoin de la caméra.
+- **À vérifier sur l'iPhone — scan** (11 décembre,
+  [scan_mobile_memoire.md](scan_mobile_memoire.md)). Avant les corrections,
+  Safari tuait la page en 13 à 30 s de scan (700 à 1 000 Mo de mémoire).
+  - Avec `pnpm dev:ssl` : scanner une bonne minute (codes-barres, cartes,
+    objets) avec la chronologie Mémoire de l'inspecteur. La courbe
+    JavaScript doit rester plate et le total nettement sous 700 Mo, sans
+    plantage.
+  - Retirer l'interrupteur de diagnostic s'il est encore posé :
+    `localStorage.removeItem("placarr.scan.serverIdentify")`.
+  - Vérifier aussi le mode photo en http (`http://<ip>:3000`), le petit
+    bouton photo de la caméra en direct (lit maintenant les codes-barres),
+    et une carte Magic ou Yu-Gi-Oh (reconnue par le serveur, plus sur le
+    téléphone).
+  - En cas de plantage : recharger la page, le rapport de la boîte noire
+    arrive dans `data/diagnostics/scan-crashes.jsonl`.
 - **Décisions** :
   - ADR-049 (convergence des packs de cartes), puis une Sync de `dbscg`
     pour le pilote ;

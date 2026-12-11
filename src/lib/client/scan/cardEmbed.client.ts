@@ -16,6 +16,7 @@ import {
 } from "@/core/identify/embedMath";
 import { configureOrt, runOrtExclusive } from "@/lib/client/scan/ortRuntime";
 import { createLog } from "@/lib/log";
+import { releaseCanvas } from "./frameCanvas";
 
 const cardEmbedClientLog = createLog("cardEmbed.client");
 
@@ -197,6 +198,8 @@ async function cropArtBand(
       target.height,
     );
     const { data } = ctx.getImageData(0, 0, target.width, target.height);
+    releaseCanvas(canvas);
+    if (src !== bitmap) releaseCanvas(src as HTMLCanvasElement);
     return { data, width: target.width, height: target.height };
   } finally {
     bitmap.close();
@@ -242,6 +245,7 @@ async function prepareFullFramePixels(
     if (!ctx) return null;
     ctx.drawImage(bitmap, 0, 0, target.width, target.height);
     const { data } = ctx.getImageData(0, 0, target.width, target.height);
+    releaseCanvas(canvas);
     return { data, width: target.width, height: target.height };
   } finally {
     bitmap.close();

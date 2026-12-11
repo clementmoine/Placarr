@@ -46,6 +46,29 @@ describe("startVideoFrameLoop", () => {
     loop.stop();
   });
 
+  it("espace les passages d'un intervalle minimal (mémoire et processeur iOS)", () => {
+    const calls: number[] = [];
+    let frameCb: ((now: number) => void) | null = null;
+    const video = {
+      requestVideoFrameCallback: (cb: (now: number) => void) => {
+        frameCb = cb;
+        return 1;
+      },
+      cancelVideoFrameCallback: () => {
+        frameCb = null;
+      },
+    } as unknown as HTMLVideoElement;
+
+    const loop = startVideoFrameLoop(video, () => calls.push(1), {
+      minIntervalMs: 66,
+    });
+    // Images à 30 i/s : seules celles espacées d'au moins 66 ms travaillent.
+    for (const now of [0, 33, 50, 66, 100, 133, 150]) frameCb!(now);
+    expect(calls).toHaveLength(3); // 0, 66, 133
+
+    loop.stop();
+  });
+
   it("falls back to requestAnimationFrame without rVFC", () => {
     const queued: FrameRequestCallback[] = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {

@@ -127,7 +127,13 @@
     "awaitedHint": "Were you waiting for this? — {shelf}",
     "receiveSuccess": "Received — now on the shelf",
     "receiveFailed": "Could not receive this item",
-    "pickMatch": "Pick the right product"
+    "pickMatch": "Pick the right product",
+    "photoModeTitle": "Scan with a photo",
+    "photoModeInsecure": "The live camera needs an https address. Take a photo of the barcode or the item: the app recognizes it just the same.",
+    "photoModeUnavailable": "The live camera is not available. Take a photo of the barcode or the item: the app recognizes it just the same.",
+    "photoModeTake": "Take a photo",
+    "photoModePick": "Choose an image",
+    "photoModeBusy": "Analyzing the photo…"
   },
   "user": {
     "lock": "Lock",

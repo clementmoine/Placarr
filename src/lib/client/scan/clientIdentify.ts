@@ -4,6 +4,8 @@
  * Falls back to null so the caller can POST fallback=1 to the server — the
  * OCR stage result is kept separately so its text still reaches the server.
  */
+import { serverIdentifyOnly } from "./serverIdentifyFlag";
+import { scanBlackBox } from "./scanBlackBox";
 import { shortlistPacksByCentroid } from "@/core/identify/cardEmbeddingSearch";
 import { finalizeIdentifyConfidence } from "@/core/identify/identifyConfidence";
 import { parseCollectorNumberHint } from "@/core/identify/collectorNumberHint";
@@ -24,7 +26,9 @@ import {
   prefetchClientEmbeddingPacks,
   prioritizePack,
   promotePacksHot,
+  residentMemorySummary,
   residentPackIds,
+  shardFitsThisDevice,
   type ClientEmbedHit,
   type ClientLoadedPack,
 } from "@/lib/client/scan/cardEmbeddingIndex.client";
@@ -117,6 +121,18 @@ export async function recognizeCollectorBandClient(
   band?: CollectorBandGrab | null,
   bandHalfTurn?: CollectorBandGrab | null,
 ): Promise<ClientOcrOutcome> {
+  // Diagnostic : rien n'est lu sur l'appareil, le serveur fait son OCR.
+  if (serverIdentifyOnly()) {
+    return {
+      text: "",
+      status: "unavailable",
+      engine: "none",
+      words: [],
+      sourceWidth: null,
+      sourceHeight: null,
+      halfTurn: false,
+    };
+  }
   const first = await readBand(face, band, false);
   let best = first;
   if (bandHalfTurn && !parseCollectorNumberHint(first.text)) {
@@ -273,9 +289,12 @@ function parseManifestList(raw: unknown): ClientPackManifest[] {
 
 function parseManifestBundle(body: unknown): IdentifyManifestBundle {
   const root = body as { packs?: unknown; productPacks?: unknown };
+  // Un index trop gros pour l'appareil n'entre pas dans le périmètre du
+  // téléphone (ni préchargé, ni demandé) : le serveur reconnaît ses cartes.
+  const fits = (m: ClientPackManifest) => shardFitsThisDevice(m.bytesF16);
   return {
-    packs: parseManifestList(root?.packs),
-    productPacks: parseManifestList(root?.productPacks),
+    packs: parseManifestList(root?.packs).filter(fits),
+    productPacks: parseManifestList(root?.productPacks).filter(fits),
   };
 }
 
@@ -334,6 +353,8 @@ export function resetClientIdentifyPackIds(): void {
 export async function prefetchClientIdentify(
   packIds: readonly string[] = [],
 ): Promise<void> {
+  // Diagnostic : ni modèles ni index chargés sur l'appareil.
+  if (serverIdentifyOnly()) return;
   const shards = (async () => {
     const bundle = await resolveIdentifyManifest();
     const cardIds = packIds.length
@@ -490,6 +511,7 @@ export async function identifyCardBlobClient(
     ocr?: ClientOcrOutcome | null;
   },
 ): Promise<ClientIdentifyResult | null> {
+  if (serverIdentifyOnly()) return null;
   if (!isCardEmbedClientReady()) {
     void prefetchCardEmbedClient();
     return null;
@@ -519,14 +541,20 @@ export async function identifyCardBlobClient(
     const query = await embedCardFaceBlobClient(blob, {
       quarterTurns: startTurn,
     });
+    scanBlackBox().crumb("embed-done", { ok: Boolean(query) });
     if (query) {
       let attempt = await matchQuery(query, scope, ocrText);
+      scanBlackBox().crumb("match", {
+        confidence: attempt?.finalized.confidence ?? "not-ready",
+        ...residentMemorySummary(),
+      });
       if (attempt) {
         cardAttemptReady = true;
         let bestQuery = query;
         if (attempt.finalized.confidence === "miss") {
           for (const turn of [1, 2, 3]) {
             const quarterTurns = (startTurn + turn) % 4;
+            scanBlackBox().crumb("rotate", { quarterTurns });
             const rotated = await embedCardFaceBlobClient(blob, {
               quarterTurns,
             });
@@ -577,10 +605,12 @@ export async function identifyCardBlobClient(
 
   let productHits: ClientProductHit[] = [];
   if (tryProducts) {
+    scanBlackBox().crumb("product-embed");
     const full = await embedFullFrameBlobClient(blob);
     if (full) {
       productHits = matchResidentProducts(full, productScope);
     }
+    scanBlackBox().crumb("product-match", { hits: productHits.length });
   }
 
   // Card shards still loading and no product answer yet → server fallback.

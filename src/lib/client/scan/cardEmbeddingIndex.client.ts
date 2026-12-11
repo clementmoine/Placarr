@@ -114,6 +114,28 @@ export function residentBudgetForDevice(
     : RESIDENT_BUDGET_BYTES;
 }
 
+/**
+ * Un index ne s'ouvre sur l'appareil que s'il tient dans la moitié de son
+ * budget résident. Sur un téléphone, charger un index plus gros le met en
+ * mémoire en entier (plus sa copie IndexedDB et sa description) avant toute
+ * éviction : Magic (129 Mo) tuait l'onglet iOS, relevé du 11 décembre. Ces
+ * cartes-là passent par le serveur, comme un index pas encore prêt. Une
+ * taille inconnue (0) ne bloque rien.
+ */
+export function shardFitsDevice(
+  bytesF16: number,
+  deviceMemoryGiB: number | undefined,
+): boolean {
+  if (!(bytesF16 > 0)) return true;
+  if (!isMemoryConstrainedDevice(deviceMemoryGiB)) return true;
+  return bytesF16 <= residentBudgetForDevice(deviceMemoryGiB) / 2;
+}
+
+/** `shardFitsDevice` pour l'appareil courant. */
+export function shardFitsThisDevice(bytesF16: number): boolean {
+  return shardFitsDevice(bytesF16, deviceMemoryGiB());
+}
+
 function deviceMemoryGiB(): number | undefined {
   return typeof navigator === "undefined"
     ? undefined
@@ -490,6 +512,14 @@ export function setResidentBudgetForTests(bytes: number): void {
 /** Tests / diagnostics: bytes of resident matrices currently held. */
 export function residentBytesUsedForTests(): number {
   return residentBytesUsed();
+}
+
+/** Diagnostic (boîte noire du scan) : index résidents et leur poids. */
+export function residentMemorySummary(): { packs: number; mb: number } {
+  return {
+    packs: memory.size,
+    mb: Math.round((residentBytesUsed() / (1024 * 1024)) * 10) / 10,
+  };
 }
 
 /** Tests: make a raw f16 shard resident exactly like a loaded one. */

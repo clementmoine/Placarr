@@ -7,6 +7,8 @@ import { settleWithin as withTimeout } from "@/lib/async"; /**
  * offline helper — not on the scan critical path.
  */
 
+import { releaseCanvas } from "./frameCanvas";
+
 export type CollectorBandRect = {
   sx: number;
   sy: number;
@@ -232,7 +234,14 @@ export async function cropCollectorBandBlob(image: Blob): Promise<Blob | null> {
     if (!ctx) return null;
     ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, sw, sh);
     return await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob((b) => resolve(b), "image/jpeg", 0.92);
+      canvas.toBlob(
+        (b) => {
+          releaseCanvas(canvas);
+          resolve(b);
+        },
+        "image/jpeg",
+        0.92,
+      );
     });
   } finally {
     bitmap.close();

@@ -270,8 +270,14 @@ Reste, avec une décision à prendre :
   10 décembre, isolement contrôlé) : prix d'achat enregistré, couverture
   choisie et épinglée, onglets Dos et Fond d'écran, création puis
   suppression d'un objet ; rien n'a changé dans la base vivante.
-- **`UnifiedScanCapture`** : dépend de la caméra, invérifiable dans le
-  navigateur intégré ; à faire avec un essai sur téléphone.
+- ~~**`UnifiedScanCapture`**~~ — fait le 11 décembre (2 426 → ~680 lignes) :
+  calculs purs dans `scan/scanCaptureMath.ts` (testés), quatre hooks appelés
+  dans l'ordre (état, session, identification, caméra), le fichier garde
+  l'affichage. Ajouts du même jour : mode photo quand la caméra en direct
+  est impossible (http), boîte noire des plantages, corrections mémoire iOS
+  ([scan_mobile_memoire.md](../scan_mobile_memoire.md)). Vérifié dans le
+  navigateur (mode photo, code-barres lu par ZXing) ; **essai sur iPhone à
+  faire**.
 
 Un onglet ou une section = un composant. L'état et les appels vont dans des
 hooks (`useItemDetail`, `useItemForm`…), et les requêtes passent toutes par

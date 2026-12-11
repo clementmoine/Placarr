@@ -11,6 +11,7 @@ import {
   type CollectorBandRect,
 } from "@/lib/client/scan/collectorOcr";
 import type { PreCroppedBand } from "@/lib/client/scan/paddleCollectorOcr.client";
+import { releaseCanvas } from "./frameCanvas";
 
 export type VideoRegionLike = {
   left: number;
@@ -63,6 +64,7 @@ export async function grabCollectorBandBlob(
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), "image/jpeg", 0.92),
   );
+  releaseCanvas(canvas);
   if (!blob) return null;
   return { blob, band, sourceWidth: width, sourceHeight: height };
 }

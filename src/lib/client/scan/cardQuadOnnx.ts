@@ -9,6 +9,7 @@
  * / Cornelius (AGPL).
  */
 
+import { frameCanvas } from "./frameCanvas";
 import { configureOrt, runOrtExclusive } from "@/lib/client/scan/ortRuntime";
 import { isDocAlignerEnabled } from "@/lib/client/scan/scanDebugStore";
 
@@ -442,11 +443,9 @@ export async function detectQuadOnnxFromVideo(
   const scale = Math.min(1, 480 / Math.max(fullW, fullH));
   const dw = Math.max(64, Math.round(fullW * scale));
   const dh = Math.max(64, Math.round(fullH * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = dw;
-  canvas.height = dh;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
+  const frame = frameCanvas("quad-onnx", dw, dh);
+  if (!frame) return null;
+  const { ctx } = frame;
   ctx.drawImage(video, 0, 0, fullW, fullH, 0, 0, dw, dh);
   const image = ctx.getImageData(0, 0, dw, dh);
   const local = await runOnRgba(image.data, dw, dh);

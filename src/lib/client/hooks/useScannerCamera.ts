@@ -10,6 +10,7 @@ import {
   useCameraAvailability,
 } from "./useCameraAvailability";
 import { createLog } from "@/lib/log";
+import { usePageVisible } from "./usePageVisible";
 
 export function useScannerCamera(
   active: boolean,
@@ -21,7 +22,11 @@ export function useScannerCamera(
 ) {
   const { t } = useLocale();
   const { hasCamera } = useCameraAvailability();
-  const showCamera = active && hasCamera;
+  // Page en arrière-plan : la caméra est rendue (pistes arrêtées, vidéo
+  // vidée) et relancée au retour, plutôt que de garder ses fils de décodage
+  // vivants pour rien — iOS tue plus volontiers une page qui les garde.
+  const pageVisible = usePageVisible();
+  const showCamera = active && hasCamera && pageVisible;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [wasShowing, setWasShowing] = useState(showCamera);

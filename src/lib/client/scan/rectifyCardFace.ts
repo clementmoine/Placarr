@@ -22,6 +22,7 @@ import {
   type WarpPoint,
   type WarpQuad,
 } from "@/lib/shared/vision/perspectiveWarp";
+import { releaseCanvas } from "./frameCanvas";
 
 /** Long edge of the identify face (DINOv2 sees 224; headroom for dHash). */
 export const RECTIFIED_FACE_MAX_EDGE = 640;
@@ -151,6 +152,7 @@ function readSourcePatch(
   if (!ctx) return null;
   ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
   const image = ctx.getImageData(0, 0, sw, sh);
+  releaseCanvas(canvas);
   return {
     data: image.data,
     width: sw,
@@ -176,7 +178,14 @@ function toJpeg(
   const image = new ImageData(new Uint8ClampedArray(data), width, height);
   ctx.putImageData(image, -(columns?.start ?? 0), 0);
   return new Promise<Blob | null>((resolve) =>
-    canvas.toBlob((b) => resolve(b), "image/jpeg", 0.92),
+    canvas.toBlob(
+      (b) => {
+        releaseCanvas(canvas);
+        resolve(b);
+      },
+      "image/jpeg",
+      0.92,
+    ),
   );
 }
 

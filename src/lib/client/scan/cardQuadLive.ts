@@ -1,6 +1,7 @@
 /**
  * Live classical card-edge detection from a video frame (client).
  */
+import { frameCanvas } from "./frameCanvas";
 import {
   detectCardQuadFromGray,
   detectCardQuadsFromGray,
@@ -30,11 +31,9 @@ function readDetectGray(video: HTMLVideoElement): {
   const dw = Math.max(32, Math.round(fullW * scale));
   const dh = Math.max(32, Math.round(fullH * scale));
 
-  const canvas = document.createElement("canvas");
-  canvas.width = dw;
-  canvas.height = dh;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
+  const frame = frameCanvas("quad", dw, dh);
+  if (!frame) return null;
+  const { ctx } = frame;
   ctx.drawImage(video, 0, 0, fullW, fullH, 0, 0, dw, dh);
   const image = ctx.getImageData(0, 0, dw, dh);
   const gray = rgbaToGray(image.data, dw, dh);

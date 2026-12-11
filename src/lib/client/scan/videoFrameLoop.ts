@@ -21,6 +21,13 @@ export type VideoFrameLoopOptions = {
    * next frame (caller still mid-pass). Default: always run.
    */
   isBusy?: () => boolean;
+  /**
+   * Écart minimal entre deux passages (ms, horloge de l'image présentée).
+   * La vidéo présente jusqu'à 30–60 images/s ; chaque passage lit des pixels
+   * et alloue des tableaux : sur iPhone, ces déchets s'ajoutaient à la vidéo
+   * jusqu'à faire tuer la page. Défaut : chaque image.
+   */
+  minIntervalMs?: number;
 };
 
 /**
@@ -35,15 +42,22 @@ export function startVideoFrameLoop(
   let rafId: number | null = null;
   let vfcId: number | null = null;
   let passBusy = false;
+  let lastRunAt = Number.NEGATIVE_INFINITY;
 
-  const tick = () => {
+  const tick = (now: number) => {
     if (stopped) return;
+    const minInterval = opts?.minIntervalMs ?? 0;
+    if (now - lastRunAt < minInterval) {
+      schedule();
+      return;
+    }
     if (passBusy || opts?.isBusy?.()) {
       // Drop this frame; ask for the next one.
       schedule();
       return;
     }
     passBusy = true;
+    lastRunAt = now;
     try {
       onFrame();
     } catch {
@@ -58,15 +72,15 @@ export function startVideoFrameLoop(
     if (stopped) return;
     const v = video as VideoWithFrameCallback | null | undefined;
     if (v && typeof v.requestVideoFrameCallback === "function") {
-      vfcId = v.requestVideoFrameCallback(() => {
+      vfcId = v.requestVideoFrameCallback((now) => {
         vfcId = null;
-        tick();
+        tick(now);
       });
       return;
     }
-    rafId = requestAnimationFrame(() => {
+    rafId = requestAnimationFrame((now) => {
       rafId = null;
-      tick();
+      tick(now);
     });
   };
 

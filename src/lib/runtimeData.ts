@@ -32,19 +32,9 @@ export function foilPackDir(pack: string): string {
   return path.join(foilDataRoot(), pack, "foil");
 }
 
-/** Catalogue faces — ``data/<pack>/cards``. */
-export function packCardsDir(pack: string): string {
-  return path.join(foilDataRoot(), pack, "cards");
-}
-
 /** Domain staging for a pack — ``data/<pack>`` (last-run, staging, logs, …). */
 export function foilPackDataDir(pack: string): string {
   return path.join(dataRoot(), pack);
-}
-
-/** Private provider / scrape bytes — never HTTP. */
-export function domainDataDir(domain: string): string {
-  return path.join(dataRoot(), domain);
 }
 
 export function titleIdfDir(): string {

@@ -31,20 +31,6 @@ import { ensureICollectIndex } from "./indexStore";
 import { barcodeCandidateFact } from "@/core/collect/barcodeCandidates";
 import { withMetadataPlatformKeys } from "@/core/enrich/media/platformKeyStamp";
 
-export {
-  fetchICollectMetadataByBarcode,
-  fetchICollectVideoGameItem,
-  pingICollect,
-  resolveICollectVideoGameItemUrlByBarcode,
-} from "./fetch";
-export {
-  countICollectBarcodeIndex,
-  ensureICollectIndex,
-  extractBarcodeEntriesFromSitemapXml,
-  icollectIndexPath,
-  ingestICollectSitemapXml,
-} from "./indexStore";
-
 const FALLBACK_BARCODES = ["0045496365226", "5030917191690", "045496360730"];
 const BARCODE_TYPES: BarcodeLookupType[] = ["games", "hardware", "generic"];
 const PRICE_SOURCE = "iCollect Everything";

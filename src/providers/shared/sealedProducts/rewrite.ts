@@ -12,7 +12,6 @@ import {
 } from "./kinds";
 import { resolveSealedLang } from "./lang";
 import { backfillSealedProductPackshots } from "./packshotUrl";
-import { persistSealedProductsIndexDoc } from "./persistProductsIndex";
 import { foldMarks } from "@/lib/text/fold";
 
 function rewriteEntryAssetUrl(url: string | null | undefined): string | null {
@@ -268,13 +267,4 @@ export function rewriteSealedProductsIndex(index: ProductsIndexV1): {
     },
     changed,
   };
-}
-
-export function writeRewrittenSealedProductsIndex(
-  packId: string,
-  index: ProductsIndexV1,
-): { changed: number; file: string } {
-  const { index: next, changed } = rewriteSealedProductsIndex(index);
-  const { file } = persistSealedProductsIndexDoc({ ...next, pack: packId });
-  return { changed, file };
 }

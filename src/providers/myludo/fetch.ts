@@ -333,7 +333,3 @@ export async function fetchMyLudoBarcodeProduct(
     return null;
   }
 }
-
-export function resetMyLudoSessionForTests(): void {
-  sessionPromise = null;
-}

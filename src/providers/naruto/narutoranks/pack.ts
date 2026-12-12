@@ -19,7 +19,5 @@ export function narutoRanksCuratedDir(): string {
 }
 
 const synced = definePackSyncedSources(NARUTO_RANKS_PACK_ID);
-/** Write target under `dataRoot()`. */
-export const narutoRanksSyncedSourcePath = synced.syncedSourcePath;
 /** Read path — dataRoot first, then repo `cwd/data` fallback. */
 export const narutoRanksSourcePath = synced.sourcePath;

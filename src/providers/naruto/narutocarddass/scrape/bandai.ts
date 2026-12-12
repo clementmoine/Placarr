@@ -516,6 +516,3 @@ export async function scrapeNarutoJpCards(
   });
   rawLog.info(JSON.stringify(summary, null, 2));
 }
-
-/** @deprecated alias */
-export const scrapeNarutoJpStaging = scrapeNarutoJpCards;

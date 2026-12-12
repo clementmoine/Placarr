@@ -25,9 +25,6 @@ export type PokemonLiveLanguage = (typeof POKEMON_LIVE_LANGUAGES)[number];
  */
 export const POKEMON_CATALOGUE_LANGUAGES = ["en", "fr"] as const;
 
-export type PokemonCatalogueLanguage =
-  (typeof POKEMON_CATALOGUE_LANGUAGES)[number];
-
 /** Comma form for catalogue extract ``--langs`` (EN+FR only). */
 export const POKEMON_CATALOGUE_LANGS_CSV =
   POKEMON_CATALOGUE_LANGUAGES.join(",");

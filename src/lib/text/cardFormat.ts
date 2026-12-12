@@ -200,59 +200,6 @@ export function expectedCoverAspectRatioForShelf(
   );
 }
 
-export function getTailwindAspectRatioClass(
-  cardFormat: string | null | undefined,
-  type: Type | string | null | undefined,
-): string {
-  if (cardFormat && cardFormat !== "default") {
-    switch (cardFormat) {
-      case "square":
-        return "aspect-square";
-      case "tcg":
-        return "aspect-[5/7]";
-      case "bluray":
-        return "aspect-[1/1.18]";
-      case "ds":
-        return "aspect-[1.12/1]";
-      case "book":
-        return "aspect-[1/1.5]";
-      case "dvd":
-      case "game":
-      case "poster":
-        return "aspect-[1/1.414]";
-      case "switch":
-        return "aspect-[1/1.618]";
-      case "psp":
-        return "aspect-[1/1.73]";
-      case "vhs":
-        return "aspect-[1/1.8]";
-      case "landscape_retro":
-        return "aspect-[1.4/1]";
-      case "landscape":
-        return "aspect-video";
-      default:
-        break;
-    }
-  }
-
-  // Fallback to type (keep in sync with getDefaultCardFormatAlias)
-  switch (type) {
-    case "musics":
-    case "boardgames":
-    case "toys":
-    case "hardware":
-      return "aspect-square";
-    case "books":
-      return "aspect-[1/1.5]";
-    case "tcg":
-      return "aspect-[5/7]";
-    case "movies":
-    case "games":
-    default:
-      return "aspect-[1/1.414]";
-  }
-}
-
 export function getDetailCoverClass(
   cardFormat: string | null | undefined,
   type: string | null | undefined,
@@ -292,47 +239,5 @@ export function getDetailCoverClass(
       return "aspect-video w-full max-w-[320px]";
     default:
       return "aspect-[1/1.414] w-full max-w-[240px]";
-  }
-}
-
-export function getExploreDetailCoverClass(
-  cardFormat: string | null | undefined,
-  type: string | null | undefined,
-): string {
-  const format = cardFormat && cardFormat !== "default" ? cardFormat : type;
-  switch (format) {
-    case "musics":
-    case "boardgames":
-    case "toys":
-    case "hardware":
-    case "square":
-      return "aspect-square w-full max-w-[200px]";
-    case "tcg":
-      return "aspect-[5/7] w-full max-w-[170px]";
-    case "bluray":
-      return "aspect-[1/1.18] w-full max-w-[190px]";
-    case "ds":
-      return "aspect-[1.12/1] w-full max-w-[210px]";
-    case "book":
-    case "books":
-      return "aspect-[1/1.5] w-full max-w-[180px]";
-    case "dvd":
-    case "movies":
-    case "games":
-    case "game":
-    case "poster":
-      return "aspect-[1/1.414] w-full max-w-[180px]";
-    case "switch":
-      return "aspect-[1/1.618] w-full max-w-[160px]";
-    case "psp":
-      return "aspect-[1/1.73] w-full max-w-[150px]";
-    case "vhs":
-      return "aspect-[1/1.8] w-full max-w-[145px]";
-    case "landscape_retro":
-      return "aspect-[1.4/1] w-full max-w-[220px]";
-    case "landscape":
-      return "aspect-video w-full max-w-[240px]";
-    default:
-      return "aspect-[1/1.414] w-full max-w-[180px]";
   }
 }

@@ -28,14 +28,6 @@ import {
   normalizeKayouSearchQuery,
 } from "./printKey";
 
-export {
-  NARUTO_KAYOU_EFFECT_PACK_ID,
-  NARUTO_KAYOU_PACK_ID,
-  NARUTO_KAYOU_PRINT_GAME,
-  NARUTO_KAYOU_PROVIDER_ID,
-  narutoKayouCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: NARUTO_KAYOU_PROVIDER_ID,
@@ -93,8 +85,6 @@ function stampList(cards: PrintCandidate[]): PrintCandidate[] {
   return cards.map(stampKayouPrint);
 }
 
-export const narutoKayouLine = built.line;
-export const narutoKayouCatalog = built.catalog;
 export const narutokayouModule = {
   ...built.module,
   info: {

@@ -1,10 +1,3 @@
-/**
- * Discoverable field/image signals on scraped pages or intermediate fetch
- * objects — used by the provider mapping audit to detect under-extraction.
- */
-
-import type { Capability } from "@/types/providerRegistry";
-
 const IMAGE_URL =
   /^https?:\/\/[^\s"'<>]+\.(?:jpg|jpeg|png|webp|gif|avif)(?:[?#][^\s"'<>]*)?$/i;
 
@@ -17,77 +10,6 @@ function pushUnique(target: Set<string>, ...values: string[]) {
     const trimmed = value.trim();
     if (trimmed) target.add(trimmed);
   }
-}
-
-export function collectCapabilityExpectedSignals(
-  capabilities: Capability[] = [],
-): string[] {
-  const signals = new Set<string>();
-  for (const capability of capabilities) {
-    switch (capability) {
-      case "cover":
-        pushUnique(signals, "image:cover", "field:imageurl", "field:cover");
-        break;
-      case "screenshots":
-        pushUnique(
-          signals,
-          "image:gallery",
-          "image:screenshot",
-          "field:screenshots",
-        );
-        break;
-      case "description":
-        pushUnique(
-          signals,
-          "field:description",
-          "field:synopsis",
-          "field:overview",
-        );
-        break;
-      case "price":
-        pushUnique(
-          signals,
-          "field:price",
-          "field:pricecents",
-          "field:pricenew",
-        );
-        break;
-      case "rating":
-        pushUnique(signals, "field:rating", "field:ratingvalue");
-        break;
-      case "ageRating":
-        pushUnique(signals, "field:agerating", "field:certification");
-        break;
-      case "releaseDate":
-        pushUnique(
-          signals,
-          "field:releasedate",
-          "field:year",
-          "field:released",
-        );
-        break;
-      case "people":
-        pushUnique(signals, "field:authors", "field:people", "field:director");
-        break;
-      case "players":
-        pushUnique(signals, "field:players", "field:maxplayers");
-        break;
-      case "duration":
-        pushUnique(
-          signals,
-          "field:duration",
-          "field:playtime",
-          "field:runtime",
-        );
-        break;
-      case "identify":
-        pushUnique(signals, "field:title", "field:name", "field:barcode");
-        break;
-      default:
-        break;
-    }
-  }
-  return [...signals].sort((a, b) => a.localeCompare(b, "fr"));
 }
 
 export function collectHtmlMappingSignals(html: string): string[] {

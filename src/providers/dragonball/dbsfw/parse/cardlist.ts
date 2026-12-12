@@ -59,8 +59,6 @@ export function dbsFwCardlistUrls(locale: DbsFwLocaleId = "en"): {
   return { lang, index, base: index };
 }
 
-/** @deprecated Prefer {@link dbsFwCardlistUrls}. Kept for existing imports. */
-export const DBS_FW_CARDLIST_PATH = DBS_FW_CARDLIST_LOCALES.en.path;
 export const DBS_FW_INDEX_URL = dbsFwCardlistUrls("en").index;
 
 const SEARCH_BASE = DBS_FW_INDEX_URL;

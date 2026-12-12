@@ -101,5 +101,3 @@ export const dbsfwModule = createDbsCatalogModule({
     return raw?.version === 1 ? raw : null;
   },
 });
-
-export { dbsFwDbPath, ensureDbsFwIndex, writeDbsFwIndex } from "./indexStore";

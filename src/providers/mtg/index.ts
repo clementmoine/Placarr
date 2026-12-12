@@ -13,14 +13,6 @@ import {
 } from "./pack";
 import { formatMtgReference } from "./printKey";
 
-export {
-  MTG_EFFECT_PACK_ID,
-  MTG_PACK_ID,
-  MTG_PRINT_GAME,
-  MTG_PROVIDER_ID,
-  mtgCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: MTG_PROVIDER_ID,
@@ -65,6 +57,4 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const mtgLine = built.line;
-export const mtgCatalog = built.catalog;
 export const mtgModule = built.module;

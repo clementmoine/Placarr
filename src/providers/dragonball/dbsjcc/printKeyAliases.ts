@@ -59,10 +59,6 @@ function loadFromCurated(): Map<string, string> | null {
   }
 }
 
-export function resetDbsjccPrintKeyAliasCache(): void {
-  cache = null;
-}
-
 export function resolveDbsjccPrintKeyAlias(
   printKey: string,
   packId: string = DBS_JCC_PACK_ID,

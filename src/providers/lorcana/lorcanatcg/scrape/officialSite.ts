@@ -35,7 +35,6 @@ export const OFFICIAL_SITE_LOCALES = [
   "de-DE",
   "it-IT",
 ] as const;
-export type OfficialSiteLocale = (typeof OFFICIAL_SITE_LOCALES)[number];
 export const OFFICIAL_SITE_UA = "Placarr-lorcana-official/1.0";
 const STAGING_FOLDER = "official-site";
 const OFFICIAL_SITE_ARTEFACT_ID = "lorcana:official-site";

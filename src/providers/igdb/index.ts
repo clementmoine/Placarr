@@ -16,8 +16,6 @@ import type { MetadataResult } from "@/types/metadataProvider";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { readEnv } from "@/lib/env";
 
-export { fetchFromIGDB, getIGDBSuggestions, pingIGDB } from "./fetch";
-
 export const igdbModule = defineProvider({
   info: {
     id: "igdb",

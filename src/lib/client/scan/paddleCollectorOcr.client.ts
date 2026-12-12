@@ -42,11 +42,6 @@ export const PPOCR_CLIENT_MODELS = {
 let servicePromise: Promise<PaddleOcrInstance | null> | null = null;
 let serviceReady = false;
 
-/** True once det/rec sessions exist — before that, OCR is simply skipped. */
-export function isPaddleOcrClientReady(): boolean {
-  return serviceReady;
-}
-
 async function loadService(): Promise<PaddleOcrInstance | null> {
   if (typeof window === "undefined") return null;
   if (!servicePromise) {
@@ -80,18 +75,6 @@ export async function prefetchPaddleCollectorOcrClient(): Promise<void> {
     await loadService();
   } catch {
     /* soft */
-  }
-}
-
-export async function resetPaddleCollectorOcrClient(): Promise<void> {
-  const pending = servicePromise;
-  servicePromise = null;
-  serviceReady = false;
-  const service = pending ? await pending : null;
-  try {
-    await service?.destroy();
-  } catch {
-    /* ignore */
   }
 }
 

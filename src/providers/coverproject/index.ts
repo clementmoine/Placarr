@@ -105,10 +105,3 @@ export const coverprojectModule = defineProvider({
     });
   },
 });
-
-export { fetchCoverFromCoverProject, fetchFromCoverProject } from "./resolver";
-export {
-  buildCoverProjectCdnCandidates,
-  fetchCoverFromCoverProjectCdn,
-  slugCoverProjectTitle,
-} from "./cdnLookup";

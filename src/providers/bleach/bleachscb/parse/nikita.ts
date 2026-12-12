@@ -7,16 +7,9 @@
  *
  * Structure HTML parsée par le client partagé ; ici seulement l'identité BLC.
  */
-import {
-  NIKITA_TCG_DB_ORIGIN,
-  nikitaCardlistPath,
-  parseNikitaCardlistRows,
-} from "@/providers/shared/nikita/cardlist";
+import { parseNikitaCardlistRows } from "@/providers/shared/nikita/cardlist";
 
 import { BLEACH_SCB_ABILITY_SET, parseBleachScbPrinted } from "../printKey";
-
-export const NIKITA_BLC_ORIGIN = NIKITA_TCG_DB_ORIGIN;
-export const NIKITA_BLC_CARDLIST_PATH = nikitaCardlistPath("blc");
 
 export type NikitaBlcCard = {
   printed: string;

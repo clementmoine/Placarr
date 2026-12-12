@@ -85,15 +85,6 @@ export function catalogArtefactIsFreshWithin(
   return now.getTime() - promotedMs < maxAgeMs;
 }
 
-/** Inverse of {@link catalogArtefactIsFresh} — true when a fetch is required. */
-export function catalogArtefactNeedsFetch(
-  ledger: CatalogIngestLedger,
-  artefactId: string,
-  contentHash: string,
-): boolean {
-  return !catalogArtefactIsFresh(ledger, artefactId, contentHash);
-}
-
 export function purgeStagingArtefact(stagingPath: string): boolean {
   if (!existsSync(stagingPath)) return false;
   try {

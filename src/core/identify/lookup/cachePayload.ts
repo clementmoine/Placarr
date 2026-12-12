@@ -235,10 +235,6 @@ export async function buildCachedBarcodePayload(
   };
 }
 
-export type CachedBarcodePayload = Awaited<
-  ReturnType<typeof buildCachedBarcodePayload>
->;
-
 export function cleanCompiledResultForResponse(
   selectedResult: {
     rawNames: string[];

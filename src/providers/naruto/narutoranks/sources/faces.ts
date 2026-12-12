@@ -73,7 +73,6 @@ import {
   parseArcadeListing,
   type ArcadeCard,
   type ArcadeNameCheck,
-  COLEKA_NINJA_RANKS_LANG,
   COLEKA_NINJA_RANKS_SET,
   colekaNinjaRanksBackUrlCandidates,
   colekaNinjaRanksCardKey,
@@ -102,8 +101,6 @@ const UA_EBAY =
 const UA_INKWORKS = "PlacarrNarutoScrape/1.0 (local collection)";
 
 // Re-export for callers that imported COLEKA_NINJA_RANKS_LANG from colekaNinjaRanks.
-export { COLEKA_NINJA_RANKS_LANG };
-
 // ─── AnimeCollection faces ───────────────────────────────────────────────
 
 /**

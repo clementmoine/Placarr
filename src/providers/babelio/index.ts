@@ -22,17 +22,6 @@ import {
 } from "./fetch";
 import { countFactText } from "@/providers/shared/factText";
 
-export {
-  fetchBabelioBook,
-  getBabelioSuggestions,
-  normalizeBabelioCoverUrl,
-  parseBabelioAjaxHits,
-  parseBabelioBookPage,
-  parseBabelioHtmlSearchHits,
-  resolveBabelioMetadata,
-  searchBabelioHits,
-} from "./fetch";
-
 const PROVIDER_KEY = "babelio";
 const SAMPLE_QUERY = "Dragon Ball Z - Cycle 1, tome 2";
 

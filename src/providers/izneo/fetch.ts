@@ -281,14 +281,6 @@ export async function fetchIzneoSerieVolumes(
   return parseIzneoVolumesPayload(payload);
 }
 
-/** Prefer a rich volume payload as album when the list already embeds fiche fields. */
-export function mapIzneoVolumeToAlbum(
-  volume: IzneoVolumeHit,
-): IzneoAlbum | null {
-  if (!volume.raw) return null;
-  return mapIzneoAlbumPayload(volume.raw);
-}
-
 export async function fetchIzneoAlbum(
   albumId: string,
   signal?: AbortSignal,

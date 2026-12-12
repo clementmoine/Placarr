@@ -34,11 +34,6 @@ export function dbsCgCardlistUrls(
   };
 }
 
-/** @deprecated Prefer {@link dbsCgCardlistUrls}("fr") — kept for existing imports. */
-export const DBS_CG_CARDLIST_PATH = DBS_CG_CARDLIST_LOCALES.fr.path;
-export const DBS_CG_SEARCH_URL = dbsCgCardlistUrls("fr").search;
-export const DBS_CG_INDEX_URL = dbsCgCardlistUrls("fr").index;
-
 export type DbsSeriesOption = {
   categoryId: string;
   label: string;

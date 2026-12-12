@@ -113,11 +113,6 @@ export function shelfSuggestsLddbFormat(
   return null;
 }
 
-/** True when the shelf is an LDDb video format (not Magazines PDF archive). */
-export function shelfSuggestsLddbCatalog(shelfName?: string | null): boolean {
-  return shelfSuggestsLddbFormat(shelfName) != null;
-}
-
 /** @deprecated use {@link shelfSuggestsLddbFormat} / {@link shelfSuggestsLddbCatalog} */
 export function shelfSuggestsLaserDisc(shelfName?: string | null): boolean {
   return shelfSuggestsLddbFormat(shelfName)?.id === "ld";

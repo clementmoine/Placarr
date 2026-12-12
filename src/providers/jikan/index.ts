@@ -20,13 +20,6 @@ import {
 } from "./fetch";
 import { countFactText } from "@/providers/shared/factText";
 
-export {
-  fetchJikanMangaById,
-  mapJikanRawManga,
-  resolveJikanManga,
-  searchJikanManga,
-} from "./fetch";
-
 const PROVIDER_KEY = "jikan";
 const SAMPLE_QUERY = "Monster";
 

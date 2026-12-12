@@ -35,10 +35,7 @@ import {
 } from "@/providers/pokemon/paths";
 import { liveSetCandidatesFromTcgdexSet } from "@/effects/pokemon/liveSetId";
 import { remapCollectorNumberForLive } from "@/effects/pokemon/liveJoin";
-import {
-  pokemonCardFolderId,
-  resolvePokemonCatalogueArtFilename,
-} from "./disk/paperCardDisk";
+import { resolvePokemonCatalogueArtFilename } from "./disk/paperCardDisk";
 import { POKEMON_GAME } from "./fetch";
 import { tcgdexEraKey } from "./localSetIds";
 export { tcgdexEraKey } from "./localSetIds";
@@ -569,20 +566,6 @@ export function syncTcgdexPrintAssetsFromDisk(input: {
   }
 }
 
-/** Build `/assets/pokemon/cards/…` disk id from a printKey + art basename. */
-export function tcgdexAssetDiskId(
-  printKey: string,
-  lang: string,
-): { set: string; lang: string; card: string } | null {
-  const id = parsePrintKey(printKey);
-  if (!id || id.game !== POKEMON_GAME) return null;
-  return {
-    set: id.set.trim().toLowerCase(),
-    lang: lang.trim().toLowerCase() || "fr",
-    card: pokemonCardFolderId(id.number),
-  };
-}
-
 /**
  * Patch `official_count` / `total_count` on existing set rows (no card rewrite).
  * Used when the set index already announced sizes but an older harvest left
@@ -1090,64 +1073,6 @@ export function listTcgdexUnprintedMissingArt(opts?: {
       setId: string;
       localId: string;
       imageBaseUrl: string | null;
-    }[];
-  } finally {
-    db.close();
-  }
-}
-
-/**
- * Printed titles missing local art whose `image_base_url` already points at
- * the requested locale CDN segment — densify-ready without cross-locale copy.
- */
-export function listTcgdexPrintsMissingArtWithLocaleCdn(opts: {
-  lang: string;
-  dbPath?: string;
-  limit?: number;
-}): {
-  printKey: string;
-  setId: string;
-  localId: string;
-  imageBaseUrl: string;
-}[] {
-  const pathToDb = opts.dbPath ?? tcgdexDbPath();
-  if (!existsSync(pathToDb)) return [];
-  const lang = opts.lang.trim().toLowerCase();
-  if (!lang) return [];
-  const db = openTcgdexSqliteRead(pathToDb);
-  try {
-    const lim =
-      opts.limit != null
-        ? Math.max(1, Math.min(Math.floor(opts.limit), 50_000))
-        : null;
-    const like = `%://assets.tcgdex.net/${lang}/%`;
-    const sql = `
-      SELECT p.print_key AS printKey,
-             p.set_id AS setId,
-             p.local_id AS localId,
-             p.image_base_url AS imageBaseUrl
-        FROM print_titles t
-        JOIN prints p ON p.print_key = t.print_key
-        LEFT JOIN print_assets a
-               ON a.print_key = t.print_key AND a.lang = t.lang
-       WHERE t.lang = ?
-         AND COALESCE(p.printed, 1) != 0
-         AND (a.art IS NULL OR TRIM(a.art) = '')
-         AND p.image_base_url IS NOT NULL
-         AND TRIM(p.image_base_url) != ''
-         AND p.image_base_url LIKE ?
-       ORDER BY LOWER(p.set_id), CAST(p.local_id AS INTEGER), p.local_id
-       ${lim != null ? "LIMIT ?" : ""}
-    `;
-    const rows =
-      lim != null
-        ? db.prepare(sql).all(lang, like, lim)
-        : db.prepare(sql).all(lang, like);
-    return rows as {
-      printKey: string;
-      setId: string;
-      localId: string;
-      imageBaseUrl: string;
     }[];
   } finally {
     db.close();
@@ -1739,54 +1664,4 @@ export function tcgdexEraSerieForKey(
 
 function foldLabel(value: string): string {
   return foldMarks(value).toLowerCase();
-}
-
-/**
- * Retire du catalogue les sets qu'on ne sert pas.
- *
- * Une étagère tient du carton : les sets 100 % numériques n'y entrent pas. Le
- * filtre vit désormais à la moisson, mais une base déjà écrite les contient —
- * et un catalogue qui garde ce qu'il refuse de servir finit toujours par le
- * servir quand même, au premier chemin de lecture qui oublie le filtre.
- */
-export function pruneTcgdexSets(
-  setIds: readonly string[],
-  dbPath = tcgdexDbPath(),
-): number {
-  if (setIds.length === 0 || !existsSync(dbPath)) return 0;
-  const db = openTcgdexSqliteWrite(dbPath);
-  try {
-    createSchema(db);
-    const dropAssets = db.prepare(
-      `DELETE FROM print_assets
-        WHERE print_key IN (SELECT print_key FROM prints WHERE LOWER(set_id) = ?)`,
-    );
-    const dropTitles = db.prepare(
-      `DELETE FROM print_titles
-        WHERE print_key IN (SELECT print_key FROM prints WHERE LOWER(set_id) = ?)`,
-    );
-    const dropPrints = db.prepare(`DELETE FROM prints WHERE LOWER(set_id) = ?`);
-    const dropSet = db.prepare(`DELETE FROM sets WHERE LOWER(set_id) = ?`);
-    let removed = 0;
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      for (const raw of setIds) {
-        const setId = raw.trim().toLowerCase();
-        if (!setId) continue;
-        dropAssets.run(setId);
-        dropTitles.run(setId);
-        const result = dropPrints.run(setId);
-        dropSet.run(setId);
-        removed += Number(result.changes ?? 0);
-      }
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
-    return removed;
-  } finally {
-    db.close();
-    resetTcgdexIndexCache();
-  }
 }

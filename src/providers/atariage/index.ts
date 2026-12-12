@@ -6,8 +6,6 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 import { ATARIAGE_ORIGIN } from "./fetch";
 import { ATARIAGE_ID, fetchFromAtariAge } from "./resolver";
 
-export { fetchFromAtariAge } from "./resolver";
-
 const SAMPLE = { name: "River Raid", platform: "atari2600" };
 
 export const atariageModule = defineProvider({

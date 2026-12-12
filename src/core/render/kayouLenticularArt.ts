@@ -896,17 +896,6 @@ export function lenticularBackgroundPosition(
   };
 }
 
-/** One panel’s pixel size in the sprite. */
-export function lenticularPanelSize(
-  naturalWidth: number,
-  naturalHeight: number,
-  grid: LenticularGrid,
-): { w: number; h: number } {
-  const cols = Math.max(1, grid.cols);
-  const rows = Math.max(1, grid.rows);
-  return { w: naturalWidth / cols, h: naturalHeight / rows };
-}
-
 /** True when cropped panel art is wider than tall. */
 export function lenticularPanelIsLandscape(
   naturalWidth: number,
@@ -954,22 +943,6 @@ export function lenticularArtAspectRatio(
 export function lenticularIdlePanelIndex(grid: LenticularGrid): number {
   const idle = lenticularIdleNorm(grid);
   return resolveLenticularStripQuad(grid, idle.x, idle.y).tl;
-}
-
-export function lenticularArtStyle(
-  imageUrl: string,
-  grid: LenticularGrid,
-  panelIndex = 0,
-): Record<string, string | number> {
-  const { x, y } = lenticularBackgroundPosition(panelIndex, grid);
-  const cols = Math.max(1, grid.cols);
-  const rows = Math.max(1, grid.rows);
-  return {
-    backgroundImage: `url("${imageUrl}")`,
-    backgroundRepeat: "no-repeat",
-    backgroundSize: `${cols * 100}% ${rows * 100}%`,
-    backgroundPosition: `${x}% ${y}%`,
-  };
 }
 
 /** Which two panels to interleave for a Kayou sprite grid + pointer position. */
@@ -1406,17 +1379,4 @@ export function resolveLenticularStripPair(
     blend: top === bottom ? 1 : quad.blendY,
     scrubAxis: "y",
   };
-}
-
-export function applyLenticularArtCss(
-  node: HTMLElement,
-  grid: LenticularGrid,
-  lightX: number,
-): void {
-  const { x, y } = lenticularBackgroundPosition(
-    lenticularPanelIndex(lightX, grid),
-    grid,
-  );
-  node.style.setProperty("--lenticular-bg-x", `${x}%`);
-  node.style.setProperty("--lenticular-bg-y", `${y}%`);
 }

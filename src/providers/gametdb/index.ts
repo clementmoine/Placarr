@@ -86,5 +86,3 @@ export const gametdbModule = defineProvider({
     );
   },
 });
-
-export { resolveGameTdbMetadata } from "./resolver";

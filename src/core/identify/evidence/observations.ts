@@ -31,23 +31,11 @@ import {
 import type { ProductEvidence } from "./types";
 
 export {
-  compareFactObservations,
-  compareImageObservations,
-  compareTitleObservations,
-  factObservationRankScore,
-  imageObservationRankScore,
   pickCoverUrlFromObservations,
   pickDisplayTitleFromObservations,
-  rankFactObservations,
-  titleObservationRankScore,
 } from "./ranking";
 
-export {
-  barcodeClusterSourceScore,
-  barcodeEvidenceRankScore,
-  barcodeEvidenceTier,
-  TIER_RANK_MULTIPLIER,
-} from "./scoring";
+export { barcodeEvidenceRankScore, barcodeEvidenceTier } from "./scoring";
 
 export function compareBarcodeEvidenceByRank(
   a: ProductEvidence,
@@ -151,16 +139,6 @@ export function barcodeEvidenceObservationSourceWeight(
     OBSERVATION_ROLE_CLUSTER_WEIGHT[titleObservation.role] ??
     OBSERVATION_ROLE_CLUSTER_WEIGHT.listing_title;
   return roleWeight * 0.85 + evidence.sourceWeight * 0.15;
-}
-
-/** Maps projected title observations to a cluster-confidence weight (~1–3.5). */
-export function barcodeEvidenceObservationSupportWeight(
-  evidence: ProductEvidence,
-): number {
-  return (
-    barcodeEvidenceTier(evidence) +
-    barcodeEvidenceObservationSourceWeight(evidence)
-  );
 }
 
 /**

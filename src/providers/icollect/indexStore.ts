@@ -220,17 +220,6 @@ export async function ensureICollectIndex(): Promise<DatabaseSync | null> {
   return index.open();
 }
 
-export function lookupICollectItemUrlByBarcodeKey(
-  db: DatabaseSync,
-  barcodeKey: string,
-): string | null {
-  if (!barcodeKey) return null;
-  const row = db
-    .prepare("SELECT item_url FROM barcode_index WHERE barcode_key = ?")
-    .get(barcodeKey) as { item_url?: string } | undefined;
-  return row?.item_url ?? null;
-}
-
 export function lookupICollectItemRefByBarcodeKey(
   db: DatabaseSync,
   barcodeKey: string,
@@ -463,22 +452,6 @@ export function writeCachedICollectMetadata(
 export function countICollectBarcodeIndex(db: DatabaseSync): number {
   const row = db
     .prepare("SELECT COUNT(*) AS count FROM barcode_index")
-    .get() as { count?: number } | undefined;
-  return Number(row?.count || 0);
-}
-
-export function countICollectItemCatalog(db: DatabaseSync): number {
-  const row = db
-    .prepare("SELECT COUNT(*) AS count FROM item_metadata")
-    .get() as { count?: number } | undefined;
-  return Number(row?.count || 0);
-}
-
-export function countICollectPageCatalog(db: DatabaseSync): number {
-  const row = db
-    .prepare(
-      'SELECT COUNT(*) AS count FROM item_metadata WHERE payload LIKE \'%"catalogSource":"page"%\'',
-    )
     .get() as { count?: number } | undefined;
   return Number(row?.count || 0);
 }

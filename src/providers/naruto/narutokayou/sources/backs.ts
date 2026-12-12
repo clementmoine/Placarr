@@ -7,7 +7,6 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -726,18 +725,6 @@ export function dedupeKayouCuratedTierBacks(
   };
 }
 
-/** True when pack tier PNG is older than the manifest (re-harvest hint). */
-export function kayouOfficialBacksStale(curatedCardsDir: string): boolean {
-  const manifestPath = narutoKayouSourcePath("kayou-official-tier-backs.json");
-  if (!existsSync(manifestPath)) return true;
-  const manifestMtime = statSync(manifestPath).mtimeMs;
-  for (const name of ["back.r.png", "back.ur.png"]) {
-    const p = path.join(curatedCardsDir, name);
-    if (existsSync(p) && statSync(p).mtimeMs < manifestMtime) return true;
-  }
-  return false;
-}
-
 async function narutodbDownloadPng(url: string): Promise<Buffer | null> {
   try {
     const res = await httpGet(url, {
@@ -853,43 +840,4 @@ export async function harvestNarutodbMissingCardBacks(opts?: {
   resetKayouOfficialCardBackManifestCache();
 
   return { probed, installed, skipped, fail };
-}
-
-export async function runNarutodbKayouCrawl(opts?: {
-  force?: boolean;
-  skipBacks?: boolean;
-  onProgress?: (message: string) => void;
-}): Promise<{
-  checklist: { sets: number; cards: number; changed: boolean };
-  backs: { probed: number; installed: number; skipped: number; fail: number };
-}> {
-  const { crawlNarutodbKayouChecklist } = await import("./crawl");
-  const crawled = await crawlNarutodbKayouChecklist({
-    onProgress: opts?.onProgress,
-  });
-  const sets = parseNarutodbSetsJson(await fetchJson(narutodbSetsApiUrl()));
-  const cardsBySet: Record<string, NarutodbCardListRow[]> = {};
-  for (const set of sets) {
-    cardsBySet[set.id] = parseNarutodbCardsJson(
-      await fetchJson(narutodbSetCardsApiUrl(set.id)),
-    );
-  }
-  const backs = opts?.skipBacks
-    ? { probed: 0, installed: 0, skipped: 0, fail: 0 }
-    : await harvestNarutodbMissingCardBacks({
-        force: opts?.force,
-        cardsBySet,
-        sets,
-        onProgress: opts?.onProgress
-          ? (m) => opts.onProgress!(`backs — ${m}`)
-          : undefined,
-      });
-  return {
-    checklist: {
-      sets: crawled.sets,
-      cards: crawled.cards,
-      changed: crawled.changed,
-    },
-    backs,
-  };
 }

@@ -12,8 +12,6 @@
 
 import type { Requirement, SealedSku } from "./types";
 
-export type HitLookup = (sku: SealedSku, requirement: Requirement) => number;
-
 function canon(key: string): string {
   return key.trim().toLowerCase();
 }

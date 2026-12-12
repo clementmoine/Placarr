@@ -68,16 +68,9 @@ export function verifiedCatalogProductLinkFromFacts(
   return fallback;
 }
 
-/** @deprecated Prefer {@link verifiedCatalogProductLinkFromFacts}. */
-export function priceChartingGameUrlFromFacts(facts: unknown): string | null {
-  return verifiedCatalogProductLinkFromFacts(facts)?.url ?? null;
-}
-
 function normalizeFactList(facts: unknown): Array<Record<string, unknown>> {
   return parseMetadataFactsJson<unknown>(facts).filter(
     (fact): fact is Record<string, unknown> =>
       !!fact && typeof fact === "object",
   );
 }
-
-export { metadataAliases } from "@/core/enrich/aliases";

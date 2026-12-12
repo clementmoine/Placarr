@@ -191,15 +191,6 @@ export function markScreenScraperLookupMiss(lookupKey: string): void {
   });
 }
 
-export function resetScreenScraperCachesForTests(): void {
-  gameByIdMemory.clear();
-  searchMemory.clear();
-  lookupMemory.clear();
-  lookupMissMemory.clear();
-  inFlightLookups.clear();
-  quotaBlock.resetForTests();
-}
-
 export function getCachedScreenScraperLookup(
   lookupKey: string,
 ): MetadataResult | null {

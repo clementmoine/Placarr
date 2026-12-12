@@ -87,8 +87,6 @@ const hooks = cardCatalogueHooks({
   },
 });
 
-export const refreshPokemonLiveCatalog = hooks.refresh;
-export const pokemonLiveCatalogStatus = hooks.status;
 export const pokemontcgliveCatalog: ProviderCatalogHooks = {
   ...hooks,
   // Build desktop officiel (updater de l'éditeur) : les miroirs d'APK ne

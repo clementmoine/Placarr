@@ -23,5 +23,3 @@ export function dbsLamincardsCuratedDir(): string {
 const synced = definePackSyncedSources(DBS_LAMINCARDS_PACK_ID);
 /** Write target under `dataRoot()`. */
 export const dbsLamincardsSyncedSourcePath = synced.syncedSourcePath;
-/** Read path — dataRoot first, then repo `cwd/data` fallback. */
-export const dbsLamincardsSourcePath = synced.sourcePath;

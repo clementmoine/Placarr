@@ -449,8 +449,3 @@ export async function filterOutFlatImageAttachments<
   );
   return attachments.filter((attachment) => !flatUrls.has(attachment.url));
 }
-
-export {
-  formatMetadataForStorage,
-  formatMetadataFromStorage,
-} from "@/core/enrich/dbMapping";

@@ -3,7 +3,6 @@
  */
 import {
   foldFullsetSetName,
-  fullsetSetsIndexUrl,
   normalizeFullsetSetRef,
   parseFullsetSetsHtml,
   type FullsetSetRow,
@@ -14,10 +13,6 @@ export type FullsetPokemonSetRow = FullsetSetRow;
 export type FullsetPokemonSetsLedger = Omit<FullsetSetsLedger, "game"> & {
   game?: "pokemon";
 };
-
-export function fullsetPokemonSetsIndexUrl(): string {
-  return fullsetSetsIndexUrl("pokemon");
-}
 
 export { foldFullsetSetName, normalizeFullsetSetRef };
 

@@ -39,10 +39,6 @@ export function affinityScopePackFromPrintKey(
   return pack ? `pack:${pack}` : null;
 }
 
-export function affinityScopePack(dataPack: string): string {
-  return `pack:${dataPack.trim().toLowerCase()}`;
-}
-
 export type RecordAffinitySuccessInput = {
   scopeKey: string;
   capability: ProviderAffinityCapability;

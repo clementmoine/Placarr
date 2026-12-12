@@ -118,12 +118,6 @@ export async function prefetchCardEmbedClient(): Promise<void> {
   }
 }
 
-export function resetCardEmbedClient(): void {
-  extractorPromise = null;
-  loadedModelId = null;
-  extractorReady = false;
-}
-
 export function clientEmbedModelId(): string {
   return loadedModelId ?? resolveClientEmbedModel();
 }

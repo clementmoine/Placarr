@@ -40,9 +40,6 @@ import {
   parseCollectorsCometProduct,
   type CollectorsCometCard,
   mergeCollectorsCometIntoIndex,
-  decodeHinokunianHtml,
-  hinokunianPageUrl,
-  parseHinokunianPage,
   type HinokunianCard,
   cardgameclubItCuratedCards,
   mergeCardgameclubItCardsIntoIndex,
@@ -62,7 +59,6 @@ import {
   NIKITA_NRT_ORIGIN,
   nikitaNrtFaceUrl,
   parseNikitaNrtImgList,
-  type NikitaNrtCard,
   NIKITA_CARDLIST_PATH,
   parseNikitaCardlist,
   type NikitaCardFacts,
@@ -770,8 +766,6 @@ export async function scrapeCollectorsCometTitles(
  */
 export const HINOKUNIAN_FACTS_FILE = "facts-hinokunian.json";
 
-const hinokunian_DEFAULT_DELAY_MS = 900;
-
 export type HinokunianRelease = {
   path: string;
   label: string;
@@ -813,30 +807,6 @@ export function hinokunianPages(): { path: string; label: string }[] {
   return (hinokunianJp.pages ?? []) as { path: string; label: string }[];
 }
 
-async function fetchPage(url: string, delayMs: number): Promise<string | null> {
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    try {
-      const res = await httpGet(url, {
-        headers: {
-          "User-Agent": SAFARI_USER_AGENT,
-          Accept: "text/html,*/*",
-          "Accept-Language": "ja,en;q=0.8",
-          Referer: "https://hinokunian.konohashigure.com/cardseal.html",
-        },
-        responseType: "arraybuffer",
-        timeout: 25_000,
-        validateStatus: (status) => status === 200,
-      });
-      const data = (res as { data?: ArrayBuffer }).data;
-      return data ? decodeHinokunianHtml(new Uint8Array(data)) : null;
-    } catch {
-      if (attempt === 3) return null;
-      await sleep(Math.max(delayMs, 600) * attempt * 2);
-    }
-  }
-  return null;
-}
-
 /**
  * Les noms japonais du relevé, prêts à être versés : un identifiant de disque
  * et un nom, sans doublon.
@@ -865,56 +835,6 @@ export function hinokunianJaNames(
     }
   }
   return out;
-}
-
-export async function scrapeHinokunian(
-  opts: { root?: string; delayMs?: number; limit?: number } = {},
-): Promise<{ releases: number; cards: number; failed: number; file: string }> {
-  const delayMs = opts.delayMs ?? hinokunian_DEFAULT_DELAY_MS;
-  let pages = hinokunianPages();
-  if (opts.limit && opts.limit > 0) pages = pages.slice(0, opts.limit);
-
-  rawLog.info(`── 火の国庵 : ${pages.length} page(s) à lire`);
-  const releases: HinokunianRelease[] = [];
-  let failed = 0;
-  for (const [index, page] of pages.entries()) {
-    if (index > 0 && delayMs > 0) await sleep(delayMs);
-    const html = await fetchPage(hinokunianPageUrl(page.path), delayMs);
-    const cards = html ? parseHinokunianPage(html) : [];
-    if (!html) {
-      failed += 1;
-      continue;
-    }
-    releases.push({ path: page.path, label: page.label, cards });
-    rawLog.info(
-      `   ${String(index + 1).padStart(2)}/${pages.length} ${page.label} → ${cards.length} cartes`,
-    );
-  }
-
-  const cardCount = releases.reduce((sum, r) => sum + r.cards.length, 0);
-  const file: HinokunianFactsFile = {
-    version: 1,
-    source: "https://hinokunian.konohashigure.com/",
-    lang: "ja",
-    capturedAt: new Date().toISOString(),
-    releaseCount: releases.length,
-    cardCount,
-    releases,
-  };
-  const dest = hinokunianFactsPath(opts.root);
-  if (!existsSync(path.dirname(dest))) {
-    mkdirSync(path.dirname(dest), { recursive: true });
-  }
-  writeJsonFile(dest, file);
-  rawLog.info(
-    JSON.stringify({
-      hinokunian: true,
-      releases: releases.length,
-      cards: cardCount,
-      failed,
-    }),
-  );
-  return { releases: releases.length, cards: cardCount, failed, file: dest };
 }
 
 // ─── scrapeCardgameclubIt ──────────────────────────────────────────────────────────
@@ -1664,32 +1584,6 @@ export type ScrapeNikitaNrtOptions = {
   concurrency?: number;
   root?: string;
 };
-
-export function nikitaNrtLedgerPath(packDir?: string): string {
-  return path.join(
-    packDir ?? packRoot(),
-    NARUTO_STAGING_NIKITA_NRT,
-    "cards.json",
-  );
-}
-
-export function loadNikitaNrtLedger(packDir?: string): NikitaNrtCard[] {
-  const file = nikitaNrtLedgerPath(packDir);
-  if (!existsSync(file)) return [];
-  try {
-    const raw = readJsonFile<{ cards?: unknown }>(file);
-    if (!Array.isArray(raw.cards)) return [];
-    return raw.cards.filter((row): row is NikitaNrtCard => {
-      if (!row || typeof row !== "object") return false;
-      const card = row as NikitaNrtCard;
-      return (
-        typeof card.number === "string" && typeof card.imagePath === "string"
-      );
-    });
-  } catch {
-    return [];
-  }
-}
 
 async function nikitaNrt_fetchHtml(url: string): Promise<string | null> {
   try {

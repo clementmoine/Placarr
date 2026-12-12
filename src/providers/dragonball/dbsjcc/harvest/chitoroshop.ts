@@ -1,12 +1,3 @@
-/**
- * Harvest JA Dragon Ball Card Game singles from Chitoroshop Shopify collection
- * → curated ledger (`sources/chitoroshop.json`).
- *
- * Collection: cartes-dragon-ball-card-game-2003-2004 (~261 products, ~249 D-/SP-).
- * Faces are Japanese card photos; product titles are English.
- */
-import { existsSync } from "node:fs";
-
 import { dbsJccSyncedSourcePath } from "../pack";
 import { parseDbsjccNumber } from "../printKey";
 import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
@@ -14,7 +5,7 @@ import {
   fetchShopifyCollectionProducts,
   type ShopifyCollectionProduct,
 } from "@/providers/shopify/collection";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const COLLECTION =
   "https://chitoroshop.com/collections/cartes-dragon-ball-card-game-2003-2004/products.json?limit=250";
@@ -275,13 +266,6 @@ export function writeChitoroshopLedger(
 ): string {
   writeJsonFile(outPath, ledger);
   return outPath;
-}
-
-export function readChitoroshopLedger(
-  ledgerPath = dbsJccChitoroshopLedgerPath(),
-): ChitoroshopLedger | null {
-  if (!existsSync(ledgerPath)) return null;
-  return readJsonFile<ChitoroshopLedger>(ledgerPath);
 }
 
 /** Live harvest → rewrite curated ledger. */

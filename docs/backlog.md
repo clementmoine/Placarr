@@ -53,8 +53,8 @@ les nouvelles fonctions ensuite.
 8 bis. **Audit d'harmonisation du 11 décembre** —
 [backlog/2026-12-11-audit-harmonisation.md](backlog/2026-12-11-audit-harmonisation.md) :
 ~~montants, dates, deux caches sans borne~~ (lots 1 et 2, faits le
-11 décembre), ~~canaux contournés~~ (lot 3, sauf les canvas) ; reste :
-457 déclarations mortes et 857 ré-exports de façades, familles de code
+11 décembre), ~~canaux contournés~~ (lot 3, sauf les canvas), ~~code mort~~ (lot 4, 12 décembre) ; reste :
+ré-exports des façades (lot G), familles de code
 dupliqué (librairies, boutiques de jeux, prestashop / shopify).
 
 **Ensuite — nouvelles fonctions** (section « En attente » ci-dessous)

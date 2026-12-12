@@ -181,7 +181,7 @@ export function __setTokenCorpusIndexForTests(
   loadedMtimeMs = null;
 }
 
-export function __tokenCorpusIndexPathsForTests() {
+function __tokenCorpusIndexPathsForTests() {
   return {
     cacheDir: cacheDir(),
     indexPath: tokenCorpusIndexPath(),

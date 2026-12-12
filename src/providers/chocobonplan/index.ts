@@ -23,12 +23,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchFromChocoBonPlan,
-  fetchPricesFromChocoBonPlan,
-  pingChocoBonPlan,
-} from "./fetch";
-
 const PRICE_SOURCE = "ChocoBonPlan";
 const LANGUAGE = "fr";
 

@@ -112,20 +112,6 @@ export function normalizeCatalogueExtractScope(
     : "inventory";
 }
 
-/**
- * Build argv + log prelude for a catalogue extract (validation + UI).
- * @deprecated alias — prefer {@link resolveCatalogueExtractPlan}
- */
-export async function resolveCatalogueExtractCommand(
-  target: CatalogueExtractTarget,
-  opts: {
-    scope?: CatalogueExtractScope;
-    completedSteps?: readonly string[];
-  } = {},
-): Promise<CatalogueExtractPlan> {
-  return resolveCatalogueExtractPlan(target, opts);
-}
-
 /** Lorcana in-process providers — Unity only when an APK is available. */
 export function lorcanaExtractProviders(opts: {
   hasApk: boolean;

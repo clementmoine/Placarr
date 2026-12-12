@@ -11,16 +11,6 @@ import {
   readSync,
 } from "node:fs";
 
-import { readFileRawImageDimensions } from "@/core/enrich/media/imageMetrics";
-
-export async function probeFaceFileDimensions(
-  absPath: string,
-): Promise<{ width: number; height: number } | null> {
-  const dims = await readFileRawImageDimensions(absPath);
-  if (!dims?.width || !dims?.height) return null;
-  return { width: dims.width, height: dims.height };
-}
-
 /** Les dimensions sont dans l'en-tête : 64 Ko suffisent presque toujours. */
 const HEADER_PROBE_BYTES = 64 * 1024;
 

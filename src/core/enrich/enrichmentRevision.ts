@@ -47,10 +47,3 @@
  *     appris des résultats alignés sur la demande.
  */
 export const ENRICHMENT_REVISION = 11;
-
-/** Fiche produite par des règles plus anciennes que celles du code. */
-export function isEnrichmentRevisionStale(
-  revision: number | null | undefined,
-): boolean {
-  return revision == null || revision < ENRICHMENT_REVISION;
-}

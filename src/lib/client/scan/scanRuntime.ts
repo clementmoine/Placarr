@@ -130,9 +130,3 @@ export function warmScanAssetsWhenIdle(): void {
   if (idle) idle(() => void run(), { timeout: 4000 });
   else setTimeout(() => void run(), 1500);
 }
-
-export function resetScanRuntimeForTests(): void {
-  assetsWarmed = false;
-  runtime = null;
-  bootPromise = null;
-}

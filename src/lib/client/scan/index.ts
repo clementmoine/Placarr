@@ -12,22 +12,14 @@ export * from "@/lib/client/scan/scanBudget";
 export * from "@/lib/client/scan/isUsableSubject";
 export * from "@/lib/client/scan/subjectQuadEma";
 export {
-  COLLECTOR_OCR_LANGS,
   collectorBandRect,
-  cropCollectorBandBlob,
   isPlausibleCollectorWord,
-  prefetchCollectorOcr,
-  recognizeCollectorOcr,
-  recognizeCollectorOcrDetailed,
-  recognizeCollectorOcrFromVideoRegion,
-  resetCollectorOcrWorker,
   type CollectorOcrResult,
   type OcrWordBox,
 } from "@/lib/client/scan/collectorOcr";
 export {
   prefetchPaddleCollectorOcrClient,
   recognizeCollectorOcrClient,
-  resetPaddleCollectorOcrClient,
   type PreCroppedBand,
 } from "@/lib/client/scan/paddleCollectorOcr.client";
 export {
@@ -54,7 +46,6 @@ export {
 export {
   CARD_FACE_RATIO,
   CARD_GUIDE_WIDTH_FRAC,
-  CARD_LIVE_WIDTH_FRAC,
   mapRoiCornersToObjectCover,
   mapVideoCornersToObjectCover,
   mapVideoPointToObjectCover,
@@ -66,7 +57,6 @@ export {
   type ScanVisionTone,
 } from "@/lib/client/scan/scanVisionOverlay";
 export {
-  detectCardQuadFromVideo,
   detectCardQuadsFromVideo,
   type LiveCardDetection,
 } from "@/lib/client/scan/cardQuadLive";
@@ -77,10 +67,8 @@ export {
 } from "@/lib/client/scan/subjectFocus";
 export { startVideoFrameLoop } from "@/lib/client/scan/videoFrameLoop";
 export {
-  detectQuadOnnx,
   detectQuadOnnxFromVideo,
   prefetchDocAligner,
   DEFAULT_DOCALIGNER_URL,
-  resetDocAlignerSession,
   type OnnxQuadResult,
 } from "@/lib/client/scan/cardQuadOnnx";

@@ -11,7 +11,6 @@ export type GradeStatus = (typeof GRADE_STATUSES)[number];
 
 /** Common houses — free text still allowed for others. */
 export const KNOWN_GRADE_HOUSES = ["PSA", "CGC", "BGS", "SGC", "ACE"] as const;
-export type KnownGradeHouse = (typeof KNOWN_GRADE_HOUSES)[number];
 
 export type ItemGradeFields = {
   gradeStatus: GradeStatus;

@@ -83,15 +83,6 @@ function detectSpecialistSignal(
   return anchors.some(isSpecialist) ? 1 : 0;
 }
 
-export {
-  areLikelySameProduct,
-  cleanTitleForDisplay,
-  filterPlatformRedundancies,
-  isListingDiscardable,
-  versionProvider,
-} from "@/core/identify/titleUtils";
-export { isCanonicalProvider } from "@/core/catalog/evidence";
-
 const barcodeLookupTaskBuilders = createBarcodeLookupTaskBuilders(
   createBarcodeLookupDeps(),
 );

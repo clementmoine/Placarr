@@ -40,11 +40,7 @@ import type {
   WebglFoilSurfaces,
 } from "./webglTypes";
 
-export type {
-  WebglFoilRenderer,
-  WebglFoilScrollMode,
-  WebglFoilSurfaces,
-} from "./webglTypes";
+export type { WebglFoilRenderer, WebglFoilSurfaces } from "./webglTypes";
 
 /**
  * The mobile app's own foil shaders, run in the browser.

@@ -927,11 +927,3 @@ export function getAttachmentGalleryLabels(
     caption: detail,
   };
 }
-
-/** @deprecated Use getAttachmentGalleryLabels instead */
-export function getMediaTypeLabel(
-  type: string,
-  locale: AttachmentDisplayLocale = "fr",
-): string {
-  return formatAttachmentKindLabel(parseKindFromType(type), locale);
-}

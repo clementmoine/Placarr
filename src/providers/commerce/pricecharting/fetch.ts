@@ -68,8 +68,6 @@ export type {
   PriceChartingMetadata,
   PriceChartingPrices,
 } from "@/core/identify/lookup/providerTypes";
-export { parsePriceChartingBarcode } from "@/core/identify/lookup/priceChartingParse";
-
 // ─── quota ───────────────────────────────────────────────────────────────────
 
 const RATE_LIMIT_COOLDOWN_MS = 10 * 60 * 1000;

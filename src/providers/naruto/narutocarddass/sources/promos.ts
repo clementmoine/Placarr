@@ -46,10 +46,7 @@ import {
   colekaUsPromoListingPageUrls,
   parseColekaUsPromoListing,
 } from "../parse/coleka";
-import {
-  narutoCarddassSourcePath,
-  readNarutoCarddassSyncedSource,
-} from "../syncedSources";
+import { narutoCarddassSourcePath } from "../syncedSources";
 import type { ColekaUsPromoCard } from "../parse/coleka";
 import {
   fetchColekaListingHtml,
@@ -62,8 +59,6 @@ import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
-
-const ledger = readNarutoCarddassSyncedSource("coleka-us-promos.json");
 
 /**
  * Promo checklist = dedicated `PR-…` / `OP忍` **or** the FR tournament
@@ -124,11 +119,6 @@ function loadDigTournamentNumbers(): Set<string> {
     cached = new Set();
   }
   return cached;
-}
-
-/** Reset between tests that stub the dig file. */
-export function resetConfirmedCarddassTournamentPromosCache(): void {
-  cached = null;
 }
 
 function isTourneyReprint(id: NarutoCollectorId): boolean {
@@ -638,10 +628,6 @@ export type ScrapeColekaUsPromosOptions = {
   root?: string;
 };
 
-export function colekaUsPromoLedger() {
-  return ledger;
-}
-
 function packRoot(dataDir?: string): string {
   return path.join(dataDir ?? dataRoot(), NARUTO_PACK_ID);
 }
@@ -980,10 +966,6 @@ function loadPairs(): Map<string, string> {
   }
   cache = map;
   return map;
-}
-
-export function resetNarutoAttestedPairsCache(): void {
-  cache = null;
 }
 
 /** Other disk id when a named source attested the pair; never inferred. */

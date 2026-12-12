@@ -36,7 +36,7 @@ import {
 } from "@/core/identify/listingChrome";
 import {
   BOARDGAME_CATEGORY_CHROME_RE,
-  BUNDLE_PERIPHERAL_RE,
+  CONTROLLER_RE,
   listingLooksLikeGameAccessory,
   listingLooksLikeNonBookProduct,
 } from "@/core/identify/listingMerch";
@@ -66,8 +66,6 @@ export { isLotListing } from "@/core/identify/listingLot";
 export {
   listingAddsUnrequestedControllerAccessory,
   listingAddsUnrequestedConsoleSystem,
-  listingLooksLikeControllerProduct,
-  listingLooksLikeConsoleSystemProduct,
   listingLooksLikeGameAccessory,
   listingLooksLikeMerchAccessory,
   listingLooksLikeNonBookProduct,
@@ -293,14 +291,14 @@ function stripAccessorySegments(value: string): string {
   return value
     .replace(
       new RegExp(
-        `\\s*(?:\\+|\\bet\\b|\\bavec\\b|\\bsans\\b)\\s*(?:wii\\s+)?(?:${BUNDLE_PERIPHERAL_RE.source})\\b.*$`,
+        `\\s*(?:\\+|\\bet\\b|\\bavec\\b|\\bsans\\b)\\s*(?:wii\\s+)?(?:${CONTROLLER_RE.source})\\b.*$`,
         "i",
       ),
       "",
     )
     .replace(
       new RegExp(
-        `\\s*\\+\\s*jeux?\\s+wii\\s*\\+\\s*(?:${BUNDLE_PERIPHERAL_RE.source})\\b.*$`,
+        `\\s*\\+\\s*jeux?\\s+wii\\s*\\+\\s*(?:${CONTROLLER_RE.source})\\b.*$`,
         "i",
       ),
       " Wii",
@@ -707,26 +705,9 @@ export function versionProvider(provider: string): string {
 }
 
 export {
-  explicitVolumeNumbers,
   hasExplicitVolumeMarker,
   priceListingVolumeConflictsWithItem,
-  stripVolumeMarkersFromTitle,
-  volumeNumberFromPriceListing,
-  volumeNumberFromTitle,
 } from "@/core/enrich/titles/volumeNumber";
-
-/**
- * Checks whether a marketplace/barcode listing refers to the same numbered item
- * as the shelf entry (e.g. blocks ISBN hits for "Tome 01" on "Super Picsou n°10").
- */
-export function barcodeListingMatchesAnyItemName(
-  itemNames: string[],
-  listingName?: string | null,
-): boolean {
-  const listing = listingName?.trim();
-  if (!listing) return true;
-  return itemNames.some((name) => barcodeListingMatchesItem(name, listing));
-}
 
 function normalizeEditionSubtitleTokens(value: string): string {
   return normalizeForTokens(value)

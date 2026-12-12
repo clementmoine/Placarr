@@ -390,17 +390,6 @@ export function pickHybridIdentifyMatches<
 }
 
 export {
-  IDENTIFY_DOUBT_MAX,
-  IDENTIFY_DOUBT_RADIUS_DHASH,
-  IDENTIFY_DOUBT_RADIUS_EMBED,
   IDENTIFY_EMBED_SHORTLIST_MAX,
-  IDENTIFY_SURE_DHASH,
-  IDENTIFY_SURE_EMBED,
-  IDENTIFY_SURE_EMBED_OCR,
-  IDENTIFY_SURE_MARGIN_DHASH,
-  IDENTIFY_SURE_MARGIN_EMBED,
   finalizeIdentifyConfidence,
-  sameGameOrAbstain,
-  trimDoubtShortlist,
-  type IdentifyConfidence,
 } from "@/core/identify/identifyConfidence";

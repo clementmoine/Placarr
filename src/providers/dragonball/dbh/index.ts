@@ -19,14 +19,6 @@ import {
   dbhSealedDistributionCitation,
 } from "./sources/digCitations";
 
-export {
-  DBH_EFFECT_PACK_ID,
-  DBH_PACK_ID,
-  DBH_PRINT_GAME,
-  DBH_PROVIDER_ID,
-  dbhCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: DBH_PROVIDER_ID,
@@ -64,6 +56,4 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const dbhLine = built.line;
-export const dbhCatalog = built.catalog;
 export const dbhModule = built.module;

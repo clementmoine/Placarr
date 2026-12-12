@@ -20,14 +20,6 @@ import {
   normalizeMythosSearchQuery,
 } from "./printKey";
 
-export {
-  NARUTO_MYTHOS_EFFECT_PACK_ID,
-  NARUTO_MYTHOS_PACK_ID,
-  NARUTO_MYTHOS_PRINT_GAME,
-  NARUTO_MYTHOS_PROVIDER_ID,
-  narutoMythosCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: NARUTO_MYTHOS_PROVIDER_ID,
@@ -75,9 +67,6 @@ const built = createEmptyLocalTcgProvider({
     )(argv);
   },
 });
-
-export const narutoMythosLine = built.line;
-export const narutoMythosCatalog = built.catalog;
 
 const baseMetadataAdapter = built.module.createMetadataAdapter?.();
 

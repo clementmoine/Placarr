@@ -16,14 +16,6 @@ import {
   onepieceSealedDistributionCitation,
 } from "./sources/digCitations";
 
-export {
-  ONEPIECE_EFFECT_PACK_ID,
-  ONEPIECE_PACK_ID,
-  ONEPIECE_PRINT_GAME,
-  ONEPIECE_PROVIDER_ID,
-  onepieceCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: ONEPIECE_PROVIDER_ID,
@@ -70,6 +62,4 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const onepieceLine = built.line;
-export const onepieceCatalog = built.catalog;
 export const onepieceModule = built.module;

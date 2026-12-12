@@ -24,20 +24,6 @@ export const UNITY_TEXTURE2D_CLASS_ID = 28;
 export type FrostCatalogueLayer =
   "picture" | "frame" | "middle" | "frameTop" | "text" | "costRing" | "badge";
 
-/**
- * Frost gate → catalogue mapping. FrameTex is a Texture2DArray: z=0 under
- * Middle, z=2 over Middle (`frameTop`). Frame2/Chara → text; CostNumber → badge.
- */
-export const FROST_CATALOGUE_STACK = [
-  { gate: "_UseFront", tex: "_FrontTex", layer: "picture" },
-  { gate: "_UseFrame", tex: "_FrameTex", layer: "frame" },
-  { gate: "_ShowMiddleTex", tex: "_MiddleTex", layer: "middle" },
-  { gate: "_UseFrame", tex: "_FrameTex", layer: "frameTop" },
-  { gate: "_UseFrame2", tex: "_Frame2Tex", layer: "text" },
-  { gate: "_UseChara", tex: "_CharaTex", layer: "text" },
-  { gate: "_UseCostNumberTex", tex: "_CostNumberTex", layer: "badge" },
-] as const;
-
 export type FrostCardMaterial = {
   /** Texture2D name bound to `_FrontTex`, or null. */
   frontTex: string | null;

@@ -26,21 +26,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  composeBdphileIssueTitle,
-  fetchBdphileIssueById,
-  fetchBdphileIssueByUrl,
-  fetchBdphileMetadata,
-  fetchBdphileRevueIndex,
-  parseBdphileFormatField,
-  parseBdphileIssuePage,
-  parseBdphileRevueIndexPage,
-  parseBdphileRevueIssueLinks,
-  pickBdphileIssueLink,
-  rankBdphileRevues,
-  resetBdphileRevueIndexCache,
-} from "./fetch";
-
 function mapBdphileMetadata(issue: BdphileIssue | null): MetadataResult | null {
   if (!issue?.title) return null;
 

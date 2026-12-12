@@ -16,11 +16,7 @@ import {
   type LddbFormatId,
 } from "./formats";
 
-export {
-  shelfSuggestsLaserDisc,
-  shelfSuggestsLddbCatalog,
-  shelfSuggestsLddbFormat,
-} from "./formats";
+export { shelfSuggestsLaserDisc, shelfSuggestsLddbFormat } from "./formats";
 
 const LDDB_ORIGIN = "https://www.lddb.com";
 

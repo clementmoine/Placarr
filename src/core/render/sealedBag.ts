@@ -18,10 +18,6 @@ const SLICES_BASE = `${PACKAGING_BASE}/slices`;
 
 /** Master bag (crop source for {@link SEALED_BAG_SLICES}). Not used at runtime. */
 export const SEALED_BAG_MASTER_URL = `${PACKAGING_BASE}/card-bag-seal-both.png`;
-/** @deprecated Use {@link SEALED_BAG_MASTER_URL}. */
-export const SEALED_BAG_URL = SEALED_BAG_MASTER_URL;
-/** @deprecated Use {@link SEALED_BAG_MASTER_URL}. */
-export const SEALED_BAG_SEAL_BOTH_URL = SEALED_BAG_MASTER_URL;
 
 export const SEALED_BAG_PEEL_STRIP_URL = `${PACKAGING_BASE}/card-bag-peel-strip.png`;
 
@@ -200,9 +196,6 @@ export const SEALED_CARD_INSET: SealedCardInset = {
   bottom: _adaptiveVertInset.bottom,
   left: insetPctFromWindowMargin(ADAPTIVE_RIM_OVER_WINDOW),
 };
-
-/** @deprecated Alias of {@link SEALED_CARD_INSET}. */
-export const SEALED_CARD_INSET_ADAPTIVE = SEALED_CARD_INSET;
 
 export function sealedCardInsetStyle(): SealedCardInset {
   return { ...SEALED_CARD_INSET };

@@ -81,28 +81,31 @@ exports utilisés dans leur propre fichier : un export signalé ne sert
   `CatalogueSealedBrowser`, `PackDocumentsPanel`) formate ses compteurs en
   `fr-FR` avec des libellés français en dur (pas traduit du tout).
 
-## Lot 4 — Code mort (priorité moyenne, mécanique)
+## Lot 4 — Code mort — fait le 12 décembre, hors décisions du lot G
 
-- **857 ré-exports de façades** : des lignes `export … from` dans des
-  fichiers `index.ts` que tout le monde contourne en important le module
-  directement. Les plus gros : `core/render/foil/index.ts` (69),
-  `effects/pokemon/index.ts` (50), `core/collect/buyPlan/index.ts` (43),
-  `core/enrich/index.ts`. Avec les **10 façades entièrement inutilisées**
-  (`core/index.ts`, `core/catalog`, `core/identify`, `core/locale`,
-  `lib/client`, `lib/client/scan`, `lib/unity`…), c'est la décision du
-  lot G : soit on s'en sert, soit on les retire et on corrige CLAUDE.md
-  (qui présente `@/core` comme façade publique).
-- **457 déclarations mortes** : fonctions et constantes déclarées, jamais
-  appelées. Par zone : Naruto 92, Dragon Ball 55, Leclerc 38, Pokémon 32,
-  `lib/client` 19, `core/collect` 18, `core/enrich` 18, `providers/shared`
-  18, `core/render` 15, `lib/packPaths.ts` 13. À retirer zone par zone, sous
-  les tests ; liste exacte : `pnpm exec knip --reporter json`.
-- **21 doublons d'export** : le même objet sous deux noms, souvent un ancien
-  nom gardé (`loadClientEmbeddingPack` = `ensurePackResident`, marqué
-  `@deprecated`), ou des identifiants de pack Naruto / Leclerc. Garder un
-  nom, migrer les appels.
-- **CCG Trader** : cinq fichiers câblés, jamais appelés (décision du
-  lot G : brancher ou retirer).
+- **Déclarations mortes** : knip (`--fix --fix-type exports,types`) a ôté
+  les `export` que rien n'importe, tests compris ; les déclarations devenues
+  inutilisées (ESLint `no-unused-vars`) ont été supprimées avec leur
+  JSDoc, en cascade (trois tours). Bilan : 363 fichiers, environ 5 000
+  lignes en moins ; knip passe de 1 187 exports et 127 types inutilisés à
+  146 et 46, presque tous des ré-exports de façades.
+- **Gardés exprès** : les façades `core/**/index.ts` et `effects/*/index.ts`
+  (seules en ont été retirées les lignes qui ré-exportaient une déclaration
+  supprimée), les cinq fichiers CCG Trader, et `core/schemas/content-types.ts`
+  entier (contrat d'objet de l'ADR-020, `coreMetadataSchema` compris, même
+  non importé).
+- **Doublons d'export** : 21 → 1. Un nom gardé, appels migrés :
+  `NARUTO_CARDDASS_*` (alias CCG / EN CCG retirés), `NARUTO_PACK_ID`
+  (`NARUTO_EN_PACK_ID`), packs Leclerc par ligne (`LECLERC_EFFECT_PACK_ID`,
+  `leclercEffectPack`), `absenceSinceInputValue` (`loanedAtInputValue`),
+  `CONTROLLER_RE` (`BUNDLE_PERIPHERAL_RE`). Reste exprès
+  `BACKGROUND_JOBS_BUSY_POLL_MS` : réglage distinct, testé, qui vaut
+  aujourd'hui `METADATA_POLL_INTERVAL_MS`.
+- **Reste — décision du lot G** : les 10 façades entièrement inutilisées et
+  les ré-exports inutilisés des façades gardées (`core/render/foil` 68,
+  `effects/pokemon` 45, `core/collect/buyPlan` 43…), CCG Trader. Pour
+  refaire la passe après décision : `pnpm exec knip --fix --fix-type
+exports,types`, puis retirer ce qu'ESLint signale inutilisé.
 
 ## Lot 5 — Familles de code dupliqué (jscpd, priorité selon le besoin)
 
@@ -134,7 +137,7 @@ Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
    11 décembre.
 2. ~~Lot 3 (accents + verrou ESLint, compteurs, drapeaux, slugs)~~ — fait
    le 11 décembre ; restent les canvas jetables.
-3. Lot 4, déclarations mortes et doublons d'export, zone par zone ; les
-   façades et CCG Trader attendent la décision du lot G.
+3. ~~Lot 4, déclarations mortes et doublons d'export~~ — fait le
+   12 décembre ; les façades et CCG Trader attendent la décision du lot G.
 4. Lot 5 au fil des besoins (les librairies d'abord : cinq sources d'un
    coup) ; Dragon Ball avec l'ADR-049.

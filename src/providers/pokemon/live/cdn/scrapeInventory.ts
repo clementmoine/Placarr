@@ -367,15 +367,6 @@ export function mergeCdnResultsIntoInventory(
   return inventory;
 }
 
-export function loadScrapeInventoryStems(outDir: string): string[] {
-  const p = path.join(outDir, "scrape-inventory.txt");
-  if (!existsSync(p)) return [];
-  return readFileSync(p, "utf8")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith("#"));
-}
-
 /** Merge identity rows per card and language (Malie wins on field clash). */
 export function mergeLiveIdentities<
   T extends { long_form_id: string; lang: string },

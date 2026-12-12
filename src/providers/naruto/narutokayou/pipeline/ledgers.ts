@@ -25,17 +25,10 @@ import { enrichChecklistWithOfficialFaces } from "../sources/faces";
 import { mergeKayouChecklists } from "./checklists";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
-export type { KayouChecklistCard, KayouChecklistSet } from "../identity";
-
 const NARUTOCARDS_CHECKLIST_FILE = "narutocards-kayou-checklist.json";
 
 export function narutocardsKayouChecklistPath(): string {
   return narutoKayouSourcePath(NARUTOCARDS_CHECKLIST_FILE);
-}
-
-/** @deprecated use readNarutocardsKayouChecklist */
-export function kayouChecklistPath(): string {
-  return narutocardsKayouChecklistPath();
 }
 
 export function readNarutocardsKayouChecklist(): KayouChecklist {

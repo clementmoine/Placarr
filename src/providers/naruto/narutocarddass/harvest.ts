@@ -25,7 +25,7 @@ import {
 } from "./disk";
 import { NARUTO_PACK_ID } from "./identity";
 import { NARUTO_STAGING_CARDDAS_JP } from "./scrape/bandai";
-import { fetchCdxRows, stagingRelFromUrl, WAYBACK_UA } from "./sources/titles";
+import { stagingRelFromUrl, WAYBACK_UA } from "./sources/titles";
 import {
   driveDownloadUrl,
   driveEmbeddedFolderUrl,
@@ -262,14 +262,6 @@ export async function harvestCarddasVol1Faces(
     ...opts,
     setCodes: opts.setCodes ?? ["maki1"],
   });
-}
-
-/** Optional bulk CDX sweep for any retained `*_1.gif` under card_img. */
-export async function sweepCarddasVol1Cdx(): Promise<number> {
-  const url =
-    "https://web.archive.org/cdx/search/cdx?url=www.carddas.com/naruto/cardlist/card_img/*_1.gif&matchType=prefix&output=json&fl=timestamp,original,statuscode&filter=statuscode:200&collapse=urlkey&limit=5000";
-  const rows = await fetchCdxRows(url, "JP carddas vol1 *_1.gif");
-  return rows.length;
 }
 
 const thisFile = fileURLToPath(import.meta.url);

@@ -1,6 +1,4 @@
 import {
-  coerceItemPresence,
-  isAbsenceReason,
   isAwaitingReceiptReason,
   isItemAway,
   type AbsenceReason,
@@ -208,21 +206,4 @@ export function pairReceivableAdds(
   });
 
   return { pairs, unmatchedIndexes };
-}
-
-export function receivableMatchLabelFields(item: ReceivableShelfItem): {
-  presence: ItemPresence;
-  reason: AbsenceReason | null;
-  detail: string | null;
-} {
-  const presence = coerceItemPresence(item.presence);
-  const reason = isAbsenceReason(item.absenceReason)
-    ? item.absenceReason
-    : null;
-  const detail =
-    item.absenceRecipient?.trim() ||
-    item.absenceCarrier?.trim() ||
-    item.absenceSource?.trim() ||
-    null;
-  return { presence, reason, detail };
 }

@@ -199,8 +199,3 @@ export const pokemontcgliveModule = defineProvider({
     },
   ),
 });
-
-export {
-  buildPokemonLiveAttachments,
-  liveFrontUrlForPrint,
-} from "./disk/liveAssets";

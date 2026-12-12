@@ -7,8 +7,6 @@ import {
   listDbsCgRowsForLanguage,
 } from "./indexStore";
 
-export type { PrintCatalogueBrowsePageOptions as DbsCgCatalogueBrowsePageInput } from "@/providers/shared/cardCatalogue/printCatalogueBrowseSql";
-
 const catalogue = createDragonBallCatalogueBrowse({
   packId: DBS_CG_PACK_ID,
   languages: DBS_CG_FACE_LANGS,

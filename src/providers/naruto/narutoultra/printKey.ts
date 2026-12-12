@@ -31,7 +31,3 @@ export function formatUltraChallengeReference(number: string): string {
   const n = Number.parseInt(number.trim(), 10);
   return Number.isFinite(n) ? String(n) : number.trim();
 }
-
-export function ultraChallengeSetLabel(): string {
-  return "Ultra Challenge";
-}

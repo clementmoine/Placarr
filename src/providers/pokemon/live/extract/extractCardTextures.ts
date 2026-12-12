@@ -309,12 +309,6 @@ export function readExtractSidecarMeta(faceDir: string): ExtractSidecar | null {
   }
 }
 
-export function readExtractSidecar(
-  faceDir: string,
-): MaterialManifestRow[] | null {
-  return readExtractSidecarMeta(faceDir)?.rows ?? null;
-}
-
 /**
  * Whether on-disk faces still match the UnityFS bundle.
  *

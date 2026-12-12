@@ -24,11 +24,7 @@ import {
   readEbayDisney26AllLedgers,
 } from "./ebayDisney26Faces";
 import { leclercCuratedDir } from "./curatedPaths";
-import {
-  leclercOpForExtractTarget,
-  leclercOpForSetCode,
-  type LeclercOpSpec,
-} from "./pack";
+import { leclercOpForExtractTarget, type LeclercOpSpec } from "./pack";
 import {
   harvestCollexLeclercFaces,
   installCollexLeclercFaces,
@@ -252,15 +248,6 @@ export async function runLeclercOpPipeline(
   return result;
 }
 
-export async function runLeclercSetPipeline(
-  setCode: string,
-  argv: readonly string[] = [],
-): Promise<{ cards: number; products: number }> {
-  const op = leclercOpForSetCode(setCode);
-  if (!op) throw new Error(`Unknown Leclerc set: ${setCode}`);
-  return runLeclercOpPipeline(op, argv);
-}
-
 export async function runLeclercExtractTargetPipeline(
   extractTarget: string,
   argv: readonly string[] = [],
@@ -268,25 +255,4 @@ export async function runLeclercExtractTargetPipeline(
   const op = leclercOpForExtractTarget(extractTarget);
   if (!op) throw new Error(`Unknown Leclerc extract target: ${extractTarget}`);
   return runLeclercOpPipeline(op, argv);
-}
-
-/** @deprecated Prefer per-op runners. */
-export async function runLeclercMarvelPackPipeline(
-  argv: readonly string[] = [],
-): Promise<{ cards: number; products: number }> {
-  return runLeclercSetPipeline("marvel21", argv);
-}
-
-/** @deprecated Prefer per-op runners. */
-export async function runLeclercDisneyPackPipeline(
-  argv: readonly string[] = [],
-): Promise<{ cards: number; products: number }> {
-  return runLeclercSetPipeline("disney25", argv);
-}
-
-/** @deprecated Prefer per-op runners. */
-export async function runLeclercPackPipeline(
-  argv: readonly string[] = [],
-): Promise<{ cards: number; products: number }> {
-  return runLeclercSetPipeline("marvel21", argv);
 }

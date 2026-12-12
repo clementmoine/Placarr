@@ -12,14 +12,6 @@ import {
 } from "./pack";
 import { formatYugiohReference, normalizeYugiohSearchQuery } from "./printKey";
 
-export {
-  YUGIOH_EFFECT_PACK_ID,
-  YUGIOH_PACK_ID,
-  YUGIOH_PRINT_GAME,
-  YUGIOH_PROVIDER_ID,
-  yugiohCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: YUGIOH_PROVIDER_ID,
@@ -59,6 +51,4 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const yugiohLine = built.line;
-export const yugiohCatalog = built.catalog;
 export const yugiohModule = built.module;

@@ -95,5 +95,3 @@ export const rawgModule = defineProvider({
     }
   },
 });
-
-export { createRawgResolver } from "./resolver";

@@ -774,7 +774,7 @@ export function __setNoIntroIndexFromXmlForTests(
   return memoryDb;
 }
 
-export function __noIntroPathsForTests() {
+function __noIntroPathsForTests() {
   return {
     cacheDir: cacheDir(),
     indexPath: indexPath(),

@@ -112,22 +112,6 @@ export async function enqueueItemMetadataRefresh(
   await publishCollectionItemChange(input.itemId);
 }
 
-/**
- * Enqueue after the caller stamped `metadataRefreshStartedAt`.
- * Prefer `startItemMetadataRefresh` / awaited enqueue from request handlers.
- */
-export function scheduleItemMetadataRefresh(
-  input: ScheduleItemMetadataRefreshInput,
-  session: Pick<ItemMetadataRefreshSession, "generation">,
-): void {
-  void enqueueItemMetadataRefresh(input, session).catch((error) => {
-    metadataRefreshLog.error(
-      `Failed to enqueue refresh for ${input.itemId}:`,
-      error,
-    );
-  });
-}
-
 /** Plex-style : chaque item est stampé puis enfilé (génération toujours neuve). */
 export function scheduleBatchItemMetadataRefresh(
   items: BatchMetadataRefreshItem[],

@@ -305,16 +305,6 @@ async function writeCardBackWebp(
   return true;
 }
 
-export async function dumpCardBackWebp(
-  apkPath: string,
-  destPath: string,
-  cropRect: UvRect | null,
-): Promise<boolean> {
-  const decoded = await cardBackRgbaFromApk(apkPath, cropRect);
-  if (!decoded) return false;
-  return writeCardBackWebp(decoded, destPath);
-}
-
 export async function dumpCardBackFromDataDir(
   dataDir: string,
   destPath: string,

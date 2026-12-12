@@ -10,8 +10,6 @@ import type {
 import {
   getCoverImage,
   isHonoredUserCoverPin,
-  getGalleryImages,
-  getHeroImage,
   filterMetadataForShelfPlatform,
 } from "@/core/collect/media";
 import {
@@ -117,17 +115,6 @@ const itemDetailMetadataInclude = {
         productName: true,
         rawValue: true,
       },
-    },
-  },
-} as const;
-
-const itemWithMetadataInclude = {
-  shelf: { select: { type: true, name: true } },
-  metadata: {
-    include: {
-      attachments: true,
-      authors: true,
-      publishers: true,
     },
   },
 } as const;
@@ -501,20 +488,4 @@ export function presentItemFromStorage<
   ) as T;
 }
 
-export function presentItemWithMedia<T extends PresentableItemInput>(
-  item: T,
-  options?: PresentOptions,
-): T & {
-  heroImageUrl: string | null;
-  galleryImages: ReturnType<typeof getGalleryImages>;
-} {
-  const input = mediaInput(item);
-  const presented = presentItem(item, options);
-  return {
-    ...presented,
-    heroImageUrl: getHeroImage(input, options?.uiLocale),
-    galleryImages: getGalleryImages(input, undefined, options?.uiLocale),
-  };
-}
-
-export { itemWithMetadataInclude, itemDetailMetadataInclude };
+export { itemDetailMetadataInclude };

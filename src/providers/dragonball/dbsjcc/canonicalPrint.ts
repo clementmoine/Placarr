@@ -316,5 +316,3 @@ export function resolveCanonicalForListing(input: {
     }
   );
 }
-
-export { baseNumber as dbsjccBaseNumber, withArtLetter as dbsjccWithArtLetter };

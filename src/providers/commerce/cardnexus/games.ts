@@ -113,30 +113,3 @@ export function cardnexusPrintLanguage(gameId: CardnexusGameId): string | null {
 export function supportedPrintGames(): readonly string[] {
   return Object.keys(PRINT_GAME_TO_CARDNEXUS);
 }
-
-/** Every CardNexus game id we may query (incl. locale forks). */
-export function supportedCardnexusGameIds(): readonly CardnexusGameId[] {
-  return [
-    "lorcana",
-    "pokemon",
-    "pokemon-japan",
-    "ygo",
-    "ygo-ocg",
-    "mtg",
-    "onepiece",
-    "naruto-mythos",
-    "dbs-fusion",
-    "dbs-masters",
-    "fab",
-    "swu",
-    "riftbound",
-    "sorcery",
-    "gundam",
-    "grand-archive",
-    "rise",
-    "cyberpunk",
-    "eoa",
-    "chrono-core",
-    "palworld",
-  ];
-}

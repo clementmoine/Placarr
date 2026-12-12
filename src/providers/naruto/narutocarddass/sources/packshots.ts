@@ -138,10 +138,6 @@ export type EmporiodimiloPackshot =
 
 const emporiodimiloApi = defineLedgerPackshots(emporiodimiloLedgerJson);
 
-export function emporiodimiloLedger() {
-  return emporiodimiloApi.ledger();
-}
-
 export function emporiodimiloIngestPackshots(): EmporiodimiloPackshot[] {
   return emporiodimiloApi.ingest() as EmporiodimiloPackshot[];
 }
@@ -255,10 +251,6 @@ export function vintedIngestBacks(): VintedPackshot[] {
 
 export type PsYoyakuProduct = (typeof psYoyakuLedgerJson.products)[number];
 
-export function psYoyakuLedger() {
-  return psYoyakuLedgerJson;
-}
-
 export function psYoyakuIngestPackshots(): PsYoyakuProduct[] {
   return psYoyakuLedgerJson.products.filter((row) => row.ingest);
 }
@@ -330,10 +322,6 @@ export function cardgameclubImageUrl(url: string): string {
 
 export type RakutenPackshot = (typeof rakutenLedgerJson.products)[number];
 export type RakutenFace = (typeof rakutenLedgerJson.faces)[number];
-
-export function rakutenPackshotLedger() {
-  return rakutenLedgerJson;
-}
 
 export function rakutenFaceLedger() {
   return rakutenLedgerJson;
@@ -427,9 +415,6 @@ export type GoatDisplayPackshot = {
   title: string;
 };
 
-/** @deprecated Prefer {@link GoatDisplayPackshot}. */
-export type GoatGapPackshot = GoatDisplayPackshot;
-
 export function goatPackshotLedger() {
   return goatLedgerJson;
 }
@@ -516,10 +501,6 @@ export type AmazonFrPackshot = (typeof amazonFrLedgerJson.products)[number];
 
 const amazonFrApi = defineLedgerPackshots(amazonFrLedgerJson);
 
-export function amazonFrPackshotLedger() {
-  return amazonFrApi.ledger();
-}
-
 export function amazonFrIngestPackshots(): AmazonFrPackshot[] {
   return amazonFrApi.ingest() as AmazonFrPackshot[];
 }
@@ -529,10 +510,6 @@ export function amazonFrIngestPackshots(): AmazonFrPackshot[] {
 export type AmazonJaPackshot = (typeof amazonJaLedgerJson.products)[number];
 
 const amazonJaApi = defineLedgerPackshots(amazonJaLedgerJson);
-
-export function amazonJaPackshotLedger() {
-  return amazonJaApi.ledger();
-}
 
 export function amazonJaIngestPackshots(): AmazonJaPackshot[] {
   return amazonJaApi.ingest() as AmazonJaPackshot[];
@@ -545,10 +522,6 @@ export type UltrajeuxSealedPackshot =
 
 const ultrajeuxSealedApi = defineLedgerPackshots(ultrajeuxSealedLedgerJson);
 
-export function ultrajeuxSealedPackshotLedger() {
-  return ultrajeuxSealedApi.ledger();
-}
-
 export function ultrajeuxSealedIngestPackshots(): UltrajeuxSealedPackshot[] {
   return ultrajeuxSealedApi.ingest() as UltrajeuxSealedPackshot[];
 }
@@ -559,10 +532,6 @@ export type ColekaFrStarterPackshot =
   (typeof colekaFrStartersLedgerJson.products)[number];
 
 const colekaFrStartersApi = defineLedgerPackshots(colekaFrStartersLedgerJson);
-
-export function colekaFrStartersPackshotLedger() {
-  return colekaFrStartersApi.ledger();
-}
 
 export function colekaFrStartersIngestPackshots(): ColekaFrStarterPackshot[] {
   return colekaFrStartersApi.ingest() as ColekaFrStarterPackshot[];

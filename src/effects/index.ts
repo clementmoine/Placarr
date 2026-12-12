@@ -26,10 +26,7 @@ markEffectsRegistered();
 export { getEffectPack, listEffectPacks } from "@/core/render/foil/backend";
 export { LORCANA_EFFECT_PACK_ID } from "@/effects/lorcana";
 export { POKEMON_EFFECT_PACK_ID } from "@/effects/pokemon";
-export {
-  NARUTO_CARDDASS_EFFECT_PACK_ID,
-  NARUTO_CCG_EFFECT_PACK_ID,
-} from "@/effects/narutocarddass";
+export { NARUTO_CARDDASS_EFFECT_PACK_ID } from "@/effects/narutocarddass";
 export { DBS_CG_EFFECT_PACK_ID } from "@/effects/dbscg";
 export { DBS_FW_EFFECT_PACK_ID } from "@/effects/dbsfw";
 export { DBS_LAMINCARDS_EFFECT_PACK_ID } from "@/effects/dbslamincards";
@@ -48,7 +45,6 @@ export { YUGIOH_EFFECT_PACK_ID } from "@/effects/yugioh";
 export { MTG_EFFECT_PACK_ID } from "@/effects/mtg";
 export {
   LECLERC_DISNEY_EFFECT_PACK_ID,
-  LECLERC_EFFECT_PACK_ID,
   LECLERC_MARVEL_EFFECT_PACK_ID,
   LECLERC_STARWARS_EFFECT_PACK_ID,
 } from "@/effects/leclerc";

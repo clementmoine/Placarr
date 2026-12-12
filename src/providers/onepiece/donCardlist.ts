@@ -4,13 +4,7 @@
  * punk-records / vegapull omit category `Don`. Identity = PDF order
  * (`DON-NNN` → `onepiece:don-NNN`) + product caption under each face.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { toLosslessWebp } from "@/lib/media/losslessWebp";
@@ -23,7 +17,7 @@ import type {
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { ONEPIECE_PACK_ID } from "./pack";
-import { formatOnepieceReference, onepiecePrintKey } from "./printIdentity";
+import { onepiecePrintKey } from "./printIdentity";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SOURCE_ID = "don-cardlist";
@@ -233,23 +227,4 @@ export async function installOnepieceDonCardlistFaces(
 
   if (assets.length) index.writeAssets(assets);
   return { faces, skip, fail };
-}
-
-/** Keep a durable copy of the extract script output reference for Sync logs. */
-export function donCardlistReference(entry: DonCardlistEntry): string {
-  return formatOnepieceReference(
-    "don",
-    String(entry.donIndex).padStart(3, "0"),
-  );
-}
-
-/** Test helper — copy a fixture jpeg into extract layout. */
-export function ensureDonExtractFixtureCopy(
-  fromFile: string,
-  toRel: string,
-  extractDir = onepieceDonExtractDir(),
-): void {
-  const dest = path.join(extractDir, toRel);
-  mkdirSync(path.dirname(dest), { recursive: true });
-  copyFileSync(fromFile, dest);
 }

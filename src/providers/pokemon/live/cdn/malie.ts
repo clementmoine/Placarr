@@ -40,19 +40,10 @@ const rawLog = createLog();
 
 export const MALIE_CDN_BASE = "https://cdn.malie.io/file/malie-io/tcgl";
 export const MALIE_DATABASES_INDEX_URL = `${MALIE_CDN_BASE}/databases/index.json`;
-/** Interchange export (SV+) — not used for inventory bootstrap; foil labels differ. */
-export const MALIE_EXPORT_INDEX_URL = `${MALIE_CDN_BASE}/export/index.json`;
-/** Spec for export shape + foil.type/mask enums (draft 2024-05-20). */
-export const MALIE_EXPORT_SPEC_URL =
-  "https://malie.io/static/draft/html/pkproto_sv.html";
 
 /** Live file stem: ``card-database-bw10_0_fr_0.0``. */
 export const MALIE_CARD_DATABASE_KEY_RE =
   /^card-database-([a-z0-9.-]+)_(\d+)_([a-z]{2,4})_/i;
-
-/** CDN / Malie image stem without variant: ``me1_fr_001``. */
-export const MALIE_BUNDLE_STEM_RE =
-  /^([a-z0-9.-]+)_([a-z]{2,4})_(\d{3})(?:_[a-z]+)?$/i;
 
 /** Live ``cardID``: ``bw10_1`` or ``bw10_1_ph``. */
 export const MALIE_CARD_ID_RE = /^([a-z0-9.-]+)_(\d+)(?:_([a-z]+))?$/i;

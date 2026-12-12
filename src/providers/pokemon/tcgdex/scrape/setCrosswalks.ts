@@ -16,7 +16,6 @@ import {
   type SetCrosswalk,
 } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 import {
-  readSetCrosswalk,
   writeSetCrosswalk,
   type StoredSetCrosswalk,
 } from "@/providers/shared/setCrosswalk/store";
@@ -152,11 +151,4 @@ export function learnPkmcardsSetCrosswalk(opts: {
       ? null
       : writeSetCrosswalk(POKEMON_PACK_ID, crosswalk);
   return { crosswalk, file };
-}
-
-export function readPokemonSetCrosswalk(
-  sourceId: string,
-  lang = "fr",
-): StoredSetCrosswalk | null {
-  return readSetCrosswalk(POKEMON_PACK_ID, sourceId, lang);
 }

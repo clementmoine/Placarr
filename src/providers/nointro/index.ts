@@ -83,23 +83,3 @@ export const nointroModule = defineProvider({
     return collectObjectMappingSignals(metadata);
   },
 });
-
-export {
-  fetchFromNoIntro,
-  fetchFromNoIntroByChecksum,
-  resolveNoIntroMetadata,
-  romChecksumsFromMetadataContext,
-} from "./resolver";
-export {
-  ensureNoIntroIndex,
-  buildNoIntroIndex,
-  resolveNoIntroDatFiles,
-  lookupNoIntroGamesByChecksum,
-  searchNoIntroGamesByTitle,
-} from "./indexStore";
-export {
-  isNoIntroDownloadAllowed,
-  resolveNoIntroDatPackSource,
-  syncNoIntroDatPack,
-} from "./syncDatPack";
-export { parseNoIntroDatXml } from "./parseDat";

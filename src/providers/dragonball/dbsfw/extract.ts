@@ -22,8 +22,6 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-export { selectDbsFwSteps } from "./extractSteps";
-
 export async function runDbsFwPackPipeline(
   argv: readonly string[] = [],
 ): Promise<void> {

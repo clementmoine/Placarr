@@ -18,7 +18,5 @@ export function narutoUltraCuratedDir(): string {
 }
 
 const synced = definePackSyncedSources(NARUTO_ULTRA_PACK_ID);
-/** Write target under `dataRoot()`. */
-export const narutoUltraSyncedSourcePath = synced.syncedSourcePath;
 /** Read path — dataRoot first, then repo `cwd/data` fallback. */
 export const narutoUltraSourcePath = synced.sourcePath;

@@ -3,7 +3,6 @@ import { resolveLocaleRegion } from "@/core/locale/preference";
 import { lddbCoverUrls, lddbRefFromPath } from "./coverUrl";
 import {
   LDDB_PATH_SEGMENT_RE,
-  lddbFormatById,
   type LddbFormat,
   type LddbFormatId,
 } from "./formats";
@@ -504,9 +503,4 @@ export function lddbHitListCoversQuery(
     if (matched / qTokens.length >= 0.6) return true;
   }
   return false;
-}
-
-/** Resolve format label for facts when only an id is known. */
-export function lddbFormatLabel(id: LddbFormatId): string {
-  return lddbFormatById(id)?.label ?? id;
 }

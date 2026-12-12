@@ -185,8 +185,3 @@ export function entryIsLocaleSpecificFace(
     : Object.keys(entry.langs).filter(present).length;
   return hitCount >= 2;
 }
-
-/** Test seam. */
-export function clearLocaleSpecificFacesCache(): void {
-  cache.clear();
-}

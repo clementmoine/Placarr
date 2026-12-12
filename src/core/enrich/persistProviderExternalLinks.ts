@@ -15,7 +15,6 @@ import {
   type ProviderMetadataLinkInput,
 } from "@/core/enrich/providerExternalLinks";
 import { dedupeFacts } from "@/core/enrich/facts";
-import { formatMetadataFromStorage } from "@/core/enrich/dbMapping";
 import { syncMetadataDisplayFactsFromFieldEvidence } from "@/core/enrich/metadataFactsProjection";
 import {
   getProviderModule,
@@ -430,10 +429,4 @@ export async function persistProviderExternalLinksForBarcodeItems(
       });
     }),
   );
-}
-
-export function metadataFactsFromStorageRow(
-  metadata: Parameters<typeof formatMetadataFromStorage>[0],
-): MetadataFact[] {
-  return formatMetadataFromStorage(metadata).facts ?? [];
 }

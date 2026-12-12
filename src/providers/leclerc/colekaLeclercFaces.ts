@@ -27,7 +27,6 @@ import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import {
   COLEKA_LECLERC_LANG,
-  COLEKA_LECLERC_LISTINGS,
   COLEKA_LECLERC_MAX_LISTING_PAGES,
   COLEKA_LECLERC_ORIGIN,
   COLEKA_LECLERC_SOURCE_ID,
@@ -376,20 +375,4 @@ export function installColekaLeclercFaces(
     lang,
     sourceId,
   );
-}
-
-/** Harvest every Coleka-backed active set (used by scripts). */
-export async function harvestAllColekaLeclercFaces(
-  opts: { force?: boolean } = {},
-): Promise<ColekaLeclercHarvest[]> {
-  const out: ColekaLeclercHarvest[] = [];
-  const setCodes = new Set<string>([
-    ...COLEKA_LECLERC_LISTINGS.map((r) => r.setCode),
-    ...Object.keys(readColekaCdnFacesLedger()?.sets ?? {}),
-  ]);
-  for (const setCode of setCodes) {
-    const report = await harvestColekaLeclercFacesForSet(setCode, opts);
-    if (report) out.push(report);
-  }
-  return out;
 }

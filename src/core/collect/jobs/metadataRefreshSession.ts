@@ -343,18 +343,6 @@ export async function cancelAndClearItemMetadataRefresh(
   if (cleared.count > 0) await publishCollectionItemChange(itemId);
 }
 
-export async function cancelAllMetadataRefreshesForItems(
-  itemIds: string[],
-): Promise<number> {
-  let cancelled = 0;
-  for (const itemId of itemIds) {
-    const hadSession = activeSessions.has(itemId);
-    await cancelAndClearItemMetadataRefresh(itemId);
-    if (hadSession) cancelled++;
-  }
-  return cancelled;
-}
-
 export function resetMetadataRefreshSessionsForTests(): void {
   for (const session of activeSessions.values()) {
     session.controller.abort();

@@ -747,5 +747,3 @@ export function icollectCoverRegionRole(
   // Country of purchase is collector metadata, not box-art region — never use it here.
   return icollectCoverRegionFromAgeRating(ageRating);
 }
-
-export { icollectCoverRegionFromAgeRating } from "./imageLabels";

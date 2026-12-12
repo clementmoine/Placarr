@@ -14,9 +14,6 @@ import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
 import { serializePriceOffers } from "@/core/commerce/pricing/pricePipeline";
 
-export type { CatalogEstimateObservationDisplay } from "./catalogEstimateDisplay";
-export { formatCatalogEstimateObservationRange } from "./catalogEstimateDisplay";
-
 function parseEuroAmountCents(token: string): number | null {
   return parseEuroPriceCents(token) ?? null;
 }

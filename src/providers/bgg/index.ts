@@ -139,6 +139,3 @@ export const bggModule = defineProvider({
     }
   },
 });
-
-export { createBGGResolver } from "./resolver";
-export type { BGGChild, BGGResponse } from "./resolver";

@@ -133,15 +133,6 @@ export function priceLookupNamesFromContext(
   );
 }
 
-/** Item + metadata title only (no aliases). */
-export function primaryItemNamesFromContext(
-  context: ItemPricesContext,
-): string[] {
-  return [context.name, context.metadataTitle].filter(
-    (name): name is string => !!name && name.trim().length > 0,
-  );
-}
-
 function priceRefreshProviderProductUrls(
   context: ItemPricesContext,
 ): ReturnType<typeof providerProductUrlsFromMetadataFacts> {

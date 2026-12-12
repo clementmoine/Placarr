@@ -33,17 +33,6 @@ import {
 } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchBdovoreMetadata,
-  fetchBdovoreAlbumByEan,
-  fetchBdovoreAlbumById,
-  fetchBdovoreSeriesAlbums,
-  mapBdovoreAlbumRecord,
-  pickBdovoreAlbum,
-  rankBdovoreSeriesCandidates,
-  searchBdovoreSeries,
-} from "./fetch";
-
 const PRICE_SOURCE = "BDovore";
 
 function parseBdovoreRecordIdFromUrl(url: string): string | null {

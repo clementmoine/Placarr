@@ -11,8 +11,6 @@ import path from "node:path";
 import {
   CARD_EMBED_DIM,
   CARD_EMBED_MODEL,
-  cosineSimilarity,
-  cosineToDistance,
   embedFullFrameBuffer,
 } from "@/core/identify/cardEmbed";
 import {
@@ -47,10 +45,7 @@ import { PRODUCT_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 import { packDataDir } from "@/lib/packPaths";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
-export type {
-  ProductEmbeddingIndexEntry,
-  ProductEmbeddingIndexEntryWire,
-} from "@/core/identify/productEmbeddingEntry";
+export type { ProductEmbeddingIndexEntry } from "@/core/identify/productEmbeddingEntry";
 
 export type ProductEmbeddingIndexMeta = {
   version: 1;
@@ -439,15 +434,4 @@ export function productEmbeddingIndexesAvailable(packIds?: string[]): boolean {
     if (loadProductEmbeddingIndex(id)?.meta.entries.length) return true;
   }
   return false;
-}
-
-/** Cosine distance helper for ad-hoc row scoring (tests / diagnostics). */
-export function productRowDistance(
-  query: Float32Array,
-  index: LoadedProductIndex,
-  row: number,
-): number {
-  const start = row * CARD_EMBED_DIM;
-  const vec = index.matrix.subarray(start, start + CARD_EMBED_DIM);
-  return cosineToDistance(cosineSimilarity(query, vec));
 }

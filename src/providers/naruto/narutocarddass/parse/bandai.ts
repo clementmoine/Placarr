@@ -568,14 +568,6 @@ export function mergeNoihjpCarddassIntoIndex(input: {
 /** Pack + printKey game slug — all Naruto TCG locales. */
 export const NARUTO_GAME = "naruto";
 
-/** On-disk / title locales for the shared series tree. */
-export const NARUTO_LANG_FR = "fr";
-export const NARUTO_LANG_EN = "en";
-export const NARUTO_LANG_JAP = "jap";
-
-/** @deprecated Use {@link NARUTO_GAME} — kept for one release of grep/migrate. */
-export const NARUTO_CCG_GAME = NARUTO_GAME;
-
 export type CarddassCardType = "ni" | "te" | "ta" | "cl";
 
 export type ParsedCarddassAsset = {
@@ -621,19 +613,9 @@ const SERIES_DIR: Record<string, string> = {
   promo: "promo",
 };
 
-/** Series / promo / special set folders under `cards/`. */
-export function isNarutoSetDir(name: string): boolean {
-  return /^(s\d+|promo|ns|spc)$/i.test(name);
-}
-
 /** Identity set code from a series slug (`s1`, `promo`, …). */
 export function narutoSetCode(series: string): string {
   return series.trim().toLowerCase();
-}
-
-/** @deprecated Prefer {@link narutoSetCode} — same value now (no line prefix). */
-export function cacgSetCode(series: string): string {
-  return narutoSetCode(series);
 }
 
 function buildKey(

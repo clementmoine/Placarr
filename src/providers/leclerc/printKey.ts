@@ -3,40 +3,40 @@ import { buildPrintKey } from "@/core/identify/printKey";
 import { LECLERC_PRINT_GAME } from "./pack";
 
 /** Star Wars Cosmic Shells — Leclerc 2015. */
-export const LECLERC_SW15_SET = "sw15";
+const LECLERC_SW15_SET = "sw15";
 /** Star Wars Cosmic Shells II — Leclerc 2016. */
-export const LECLERC_SW16_SET = "sw16";
+const LECLERC_SW16_SET = "sw16";
 /** Star Wars — Leclerc 2018. */
 /** MicroPopz 2017 — figurines ; n° = ordre de la planche officielle (rien d'imprimé). */
-export const LECLERC_SW17_SET = "sw17";
+const LECLERC_SW17_SET = "sw17";
 
-export const LECLERC_SW18_SET = "sw18";
+const LECLERC_SW18_SET = "sw18";
 /** Star Wars « Maîtriser la Force » — Leclerc 2019. */
 export const LECLERC_SW19_SET = "sw19";
 /**
  * @deprecated Alias TCDB « Sticker Backs » — même campagne que {@link LECLERC_SW19_SET}.
  * Ne pas créer de ligne admin séparée.
  */
-export const LECLERC_SW19_STICKER_SET = "sw19sb";
+const LECLERC_SW19_STICKER_SET = "sw19sb";
 /** Marvel « Deviens un Héros » — Leclerc 2020 (stickers + cartes mémoire). */
 export const LECLERC_MARVEL20_SET = "marvel20";
 /**
  * @deprecated Alias TCDB « Sticker Backs » — même campagne que {@link LECLERC_MARVEL20_SET}.
  * Ne pas créer de ligne admin séparée.
  */
-export const LECLERC_MARVEL20_STICKER_SET = "marvel20sb";
+const LECLERC_MARVEL20_STICKER_SET = "marvel20sb";
 /** Marvel « Révèle ton Pouvoir » — Leclerc automne 2021. */
-export const LECLERC_MARVEL21_SET = "marvel21";
+const LECLERC_MARVEL21_SET = "marvel21";
 /** Marvel « Pars en Mission » — Leclerc automne 2022. */
-export const LECLERC_MARVEL22_SET = "marvel22";
+const LECLERC_MARVEL22_SET = "marvel22";
 /** Marvel « Défie tes Héros » — Leclerc automne 2023. */
-export const LECLERC_MARVEL23_SET = "marvel23";
+const LECLERC_MARVEL23_SET = "marvel23";
 /** Marvel « Explore l'univers Marvel avec Groot » — Leclerc automne 2024. */
-export const LECLERC_MARVEL24_SET = "marvel24";
+const LECLERC_MARVEL24_SET = "marvel24";
 /** Disney « Découvre la magie de Disney » — Leclerc automne 2025. */
-export const LECLERC_DISNEY25_SET = "disney25";
+const LECLERC_DISNEY25_SET = "disney25";
 /** Disney « Le Monde avec Disney » / album « En route pour l'aventure ! » — Leclerc automne 2026. */
-export const LECLERC_DISNEY26_SET = "disney26";
+const LECLERC_DISNEY26_SET = "disney26";
 
 /** Anciens codes TCDB « … - Sticker Backs » → set canonique Placarr. */
 const SET_ALIASES: Readonly<Record<string, string>> = {

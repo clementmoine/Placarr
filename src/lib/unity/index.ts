@@ -77,7 +77,6 @@ export {
 export {
   preferredMetalFragment,
   translateMetalSource,
-  translatePreferredFragment,
   type TranslatedMetal,
 } from "@/lib/unity/metalToGlsl";
 export {

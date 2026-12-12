@@ -13,8 +13,6 @@ import { pingTheGamesDb } from "./fetch";
 import { fetchFromTheGamesDB } from "./resolver";
 import { isTheGamesDbQuotaBlocked } from "./quota";
 
-export { fetchFromTheGamesDB } from "./resolver";
-
 export const thegamesdbModule = defineProvider({
   info: {
     id: "thegamesdb",

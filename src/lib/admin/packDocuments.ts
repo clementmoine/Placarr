@@ -13,7 +13,6 @@ import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { foldCompatMarks } from "@/lib/text/fold";
 
 export {
-  isPackDocumentKind,
   PACK_DOCUMENT_KINDS,
   type PackDocumentKind,
 } from "@/lib/shared/packDocumentKinds";

@@ -123,11 +123,6 @@ function fwIndex(lang: string): DbscardsIndex {
   return index;
 }
 
-/** @internal test hook */
-export function resetDbsFwIndexCache(): void {
-  indexCache.clear();
-}
-
 /** Their listed URL for one side, when the tile carries it. */
 export function fwListedUrl(
   entry: DbscardsIndexEntry,

@@ -6,11 +6,7 @@
  */
 import { existsSync, unlinkSync } from "node:fs";
 
-import {
-  emptyCardsIndex,
-  isCardsIndexV1,
-  type CardsIndexV1,
-} from "@/effects/cardsIndex";
+import { isCardsIndexV1, type CardsIndexV1 } from "@/effects/cardsIndex";
 import { packCardsIndexPath, packCatalogDb } from "@/lib/packPaths";
 import {
   readPackDocument,
@@ -63,8 +59,4 @@ export function persistCardsIndexDoc(
     }
   }
   return { dbPath: dbPath || packCatalogDb(packId) };
-}
-
-export function emptyCardsIndexDoc(packId: string): CardsIndexV1 {
-  return emptyCardsIndex(packId);
 }

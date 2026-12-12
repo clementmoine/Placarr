@@ -15,24 +15,6 @@ export type { MaskKind } from "@/core/enrich/media/maskCoverage";
 export { lumaOf, normalMapCoverage } from "@/core/enrich/media/maskCoverage";
 
 /**
- * Turning a published mask into something both CSS and the Unity shaders wear.
- *
- * Prefer storing publisher JPEGs under `/assets/<pack>/cards/…` and converting
- * at display time (`maskBlobStore` / Safari alpha). This server bake remains
- * for legacy `/uploads/` localize of remote hotlinks.
- *
- * Formulas match the publisher's `generate Safari mask` (BT.601 luma for foil;
- * normal-map coverage for varnish).
- */
-
-const MASK_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
-
-function extensionFor(url: string): string {
-  const guess = path.extname(new URL(url).pathname).toLowerCase();
-  return MASK_EXTENSIONS.has(guess) ? guess : ".jpg";
-}
-
-/**
  * Where a mask lands under uploads. The kind is part of the hash.
  * Always lossless WebP — the output carries an alpha channel.
  */
@@ -42,11 +24,6 @@ export function maskUploadPath(url: string, kind: MaskKind): string {
     .update(`${url}#${kind}#v3-webp`)
     .digest("hex");
   return `/uploads/${hash}.webp`;
-}
-
-/** @internal exposed so the extension policy stays testable. */
-export function sourceExtension(url: string): string {
-  return extensionFor(url);
 }
 
 /** Bake coverage into alpha; keep RGB for Unity `.xyz` sampling. */

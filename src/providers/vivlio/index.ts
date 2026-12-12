@@ -28,17 +28,6 @@ import {
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchVivlioProduct,
-  normalizeVivlioCoverUrl,
-  parseVivlioProductPage,
-  parseVivlioSearchHits,
-  resolveVivlioMetadata,
-  searchVivlioHits,
-  vivlioCoverDownloadCandidates,
-  vivlioSearchUrl,
-} from "./fetch";
-
 const PROVIDER_KEY = "vivlio";
 const PRICE_SOURCE = "Vivlio";
 const SAMPLE_BARCODE = "9782749961347";

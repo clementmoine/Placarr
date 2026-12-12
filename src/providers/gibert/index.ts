@@ -27,15 +27,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchGibertProduct,
-  gibertSearchUrl,
-  parseGibertProductPage,
-  parseGibertSearchHits,
-  resolveGibertMetadata,
-  searchGibertHits,
-} from "./fetch";
-
 const PROVIDER_KEY = "gibert";
 const PRICE_SOURCE = "Gibert";
 const SAMPLE_BARCODE = "9782070360024";

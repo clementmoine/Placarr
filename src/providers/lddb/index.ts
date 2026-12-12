@@ -19,32 +19,6 @@ import { resolveLddbTitle } from "./fetch";
 import type { LddbTitle } from "./parse";
 import { imageRole } from "@/core/enrich/media/imageRoles";
 
-export {
-  lddbCoverBucket,
-  lddbCoverUrls,
-  lddbIdFromPath,
-  lddbRefFromPath,
-  shelfSuggestsLaserDisc,
-  shelfSuggestsLddbCatalog,
-  shelfSuggestsLddbFormat,
-} from "./coverUrl";
-export { LDDB_FORMATS, type LddbFormat, type LddbFormatId } from "./formats";
-export {
-  isLddbBlockedHtml,
-  lddbHitListCoversQuery,
-  lddbSiblingTitles,
-  normalizeLddbImdbId,
-  parseLddbSearchHits,
-  parseLddbTitlePage,
-  pickBestLddbHit,
-} from "./parse";
-export {
-  resolveLddbTitle,
-  searchLddbByImdb,
-  searchLddbByTitle,
-  searchLddbByUpc,
-} from "./fetch";
-
 const PROVIDER_ID = "lddb";
 const PROVIDER_LABEL = "LDDb";
 

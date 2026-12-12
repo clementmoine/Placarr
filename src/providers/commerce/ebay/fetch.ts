@@ -38,10 +38,6 @@ const eBayLog = createLog("eBay");
 const eBayPricesLog = createLog("eBay Prices");
 
 export type { EbayPrices, EbayProduct } from "./ebayConfig";
-export { bestEbayCoverUrl, ebayCoverDownloadCandidates } from "./ebayConfig";
-export { resetEbayTokenCache } from "./oauth";
-export { resetEbayResponseCacheForTests } from "./cache";
-
 type EbayItemSummary = EbayBrowseSummary;
 
 function priceToCents(value?: string | null): number | null {

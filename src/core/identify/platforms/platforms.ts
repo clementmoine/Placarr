@@ -8,26 +8,19 @@ export {
   SCREEN_SCRAPER_PLATFORM_REFERENCES,
 } from "@/core/identify/platforms/platformSources";
 
-export type {
-  CoverProjectPlatformSpec,
-  VideoGamePlatformKey,
-} from "@/core/identify/platforms/platformList";
+export type { VideoGamePlatformKey } from "@/core/identify/platforms/platformList";
 
 export {
   VIDEO_GAME_PLATFORMS,
-  VIDEO_GAME_PLATFORM_KEYS,
-  VIDEO_GAME_PLATFORM_TERMS,
   VIDEO_GAME_PLATFORM_TOKEN_TERMS,
   isVideoGamePlatformKey,
   normalizeVideoGamePlatformText,
   detectVideoGamePlatformKey,
   isVideoGamePlatformName,
   getVideoGamePlatform,
-  platformHasOpticalDiscMedia,
   createVideoGamePlatformMatcher,
   createTrailingVideoGamePlatformSuffixMatcher,
   createSequelNumberBeforePlatformMatcher,
-  videoGamePlatformTermAlternation,
   getTheGamesDbPlatformId,
   getPlatformKeyByTheGamesDbPlatformId,
   getScreenScraperSystemId,

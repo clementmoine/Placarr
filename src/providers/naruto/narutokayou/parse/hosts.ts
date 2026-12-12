@@ -9,7 +9,6 @@ import {
   canonicalizeKayouNumber,
   kayouBoxToSetCode,
   kayouCleanPrintedId,
-  kayouHitmarketFileToNumber,
   kayouHitmarketRelativePath,
   kayouNumberToPrinted,
   kayouOfficialIdToPrint,
@@ -238,10 +237,6 @@ export type NarutodbCardListRow = {
   image_back_url?: string | null;
   image_thumb_url?: string | null;
 };
-
-export function narutodbCardApiUrl(cardNumber: string): string {
-  return `${NARUTODB_API_ORIGIN}/api/cards/${encodeURIComponent(cardNumber)}`;
-}
 
 export function narutodbSetCardsApiUrl(setId: string): string {
   return `${NARUTODB_API_ORIGIN}/api/sets/${encodeURIComponent(setId)}/cards`;
@@ -743,40 +738,6 @@ function enrichCardWithAlertehit(
     ...card,
     faceUrlAlternates: [...alts],
     ...(card.faceUrl ? {} : { faceUrl, faceSource: "alertehit" }),
-  };
-}
-
-export function buildAlertehitChecklist(js: string): KayouChecklist {
-  const images = parseAlertehitImages(js);
-  const bySet = new Map<string, KayouChecklistCard[]>();
-
-  for (const row of images) {
-    const number = kayouHitmarketFileToNumber(row.file);
-    if (!number) continue;
-    const setCode = "smritiheavenscrolls1";
-    const printed = kayouNumberToPrinted(number);
-    const list = bySet.get(setCode) ?? [];
-    list.push({
-      printed,
-      number,
-      name: printed,
-      rarity: row.folder,
-      faceUrl: row.faceUrl,
-      faceSource: "alertehit",
-    });
-    bySet.set(setCode, list);
-  }
-
-  return {
-    source: "alertehit.fr/narutodex — prefix-only rows",
-    url: ALERTEHIT_NARUTODEX_URL,
-    sets: [...bySet.entries()].map(([code, cards]) => ({
-      slug: `alertehit-${code}`,
-      code,
-      label: `Alerte Hit — ${code}`,
-      url: ALERTEHIT_NARUTODEX_URL,
-      cards,
-    })),
   };
 }
 

@@ -12,13 +12,9 @@ import {
 } from "@/core/render/holoShaderIds";
 import { loadLorcanaWebRecipes } from "@/lib/foilMetaLoad";
 import {
-  LORCANA_WEB_TEXTURE_BASE,
   textureStemsFromRecipes,
   type LorcanaWebRecipesFile,
 } from "@/providers/lorcana/lorcanatcg/pipeline/webRecipes";
-
-/** Where dumped CSS foil textures live for this pack. */
-export const WEB_TEXTURE_BASE = LORCANA_WEB_TEXTURE_BASE;
 
 /** Unknown catalogue finish → shared house flare (not Lorcana silver texture). */
 export const DEFAULT_FINISH_CSS_ID = HOUSE_FOIL_FALLBACK_CSS_ID;

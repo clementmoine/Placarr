@@ -36,10 +36,6 @@ function kayouCardIndex(): Map<string, string> {
   return map;
 }
 
-export function resetKayouGgPriceIndexCache(): void {
-  cardToPrintKey = null;
-}
-
 export function resolveKayouGgPricePrintKey(row: GgPriceRow): string | null {
   const card =
     kayouGgNumberToCard(row.number ?? "") ||

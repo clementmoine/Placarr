@@ -88,5 +88,3 @@ export const launchboxModule = defineProvider({
     return collectObjectMappingSignals(metadata);
   },
 });
-
-export { fetchFromLaunchBox } from "./resolver";

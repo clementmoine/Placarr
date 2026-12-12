@@ -273,9 +273,6 @@ export type ProductInsertCitation = {
   url: string;
 };
 
-/** @deprecated alias — Insert DVD / jeu / duopack share the same shape. */
-export type DvdInsertCitation = ProductInsertCitation;
-
 let youtubeCache: YoutubeDigFile | null | undefined;
 let kanaCache: KanaMangaDigFile | null | undefined;
 let youtubeGapsCache: YoutubeGapsDigFile | null | undefined;

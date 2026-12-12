@@ -47,11 +47,7 @@ import {
 import { resolveNarutoArtDiskNumber } from "./diskArtAttachments";
 import { resolveNarutoPrintFace } from "./printFaceResolve";
 import { resolveNarutoLocalePrinted } from "./printedLocale";
-import {
-  ensureNarutoPackIndex,
-  narutoIndexPacks,
-  type NarutoPrintRow,
-} from "./indexStore";
+import { ensureNarutoPackIndex, narutoIndexPacks } from "./indexStore";
 import { RAMPAGE_TORNADO_SET } from "./parse/coleka";
 import {
   parsePrintKey,
@@ -1273,26 +1269,6 @@ function isNarutoPromoCandidate(row: PrintCandidate): boolean {
   return id?.grouping === "promo" || id?.grouping === "cdf";
 }
 
-/** Sets from sqlite `print_sets` for one print key. */
-function printSetsFromIndex(printKey: string): string[] {
-  const sets = new Set<string>();
-  for (const pack of narutoIndexPacks()) {
-    const db = ensureNarutoPackIndex(pack);
-    if (!db || !hasPrintSetsTable(db)) continue;
-    for (const row of db
-      .prepare(
-        `SELECT LOWER(set_code) AS setCode
-           FROM print_sets
-          WHERE print_key = ?`,
-      )
-      .all(printKey) as { setCode: string }[]) {
-      const code = row.setCode?.trim().toLowerCase();
-      if (code && code !== "unknown") sets.add(code);
-    }
-  }
-  return [...sets];
-}
-
 /** Series whose decks / deck bundles guarantee this print key. */
 function deckSetsForPrintKey(printKey: string): string[] {
   const key = printKey.trim();
@@ -1312,46 +1288,6 @@ function deckSetsForPrintKey(printKey: string): string[] {
     }
   }
   return [...sets];
-}
-
-function compareNarutoSetCodes(a: string, b: string): number {
-  const series = (code: string) => {
-    const m = /^s(\d+)$/.exec(code);
-    return m ? Number(m[1]) : null;
-  };
-  const sa = series(a);
-  const sb = series(b);
-  if (sa != null && sb != null) return sa - sb;
-  if (sa != null) return -1;
-  if (sb != null) return 1;
-  if (a === "promo") return 1;
-  if (b === "promo") return -1;
-  return a.localeCompare(b);
-}
-
-/**
- * Appartenances d'un tirage pour le sélecteur sans filtre set :
- * checklist papier ∪ `print_sets` ∪ garanties deck ∪ set primaire.
- */
-export function narutoPrintSetMemberships(
-  printKey: string,
-  primarySet?: string | null,
-): string[] {
-  const sets = new Set<string>();
-  const primary = primarySet?.trim().toLowerCase();
-  if (primary && primary !== "unknown") sets.add(primary);
-
-  const raw = narutoCollectorRawFromPrintKey(printKey);
-  const id = parseNarutoCollector(raw);
-  if (id?.grouping === "promo" || primary === "promo") {
-    return ["promo"];
-  }
-
-  for (const code of officialFrChecklistSetsForNumber(raw)) sets.add(code);
-  for (const code of printSetsFromIndex(printKey)) sets.add(code);
-  for (const code of deckSetsForPrintKey(printKey)) sets.add(code);
-
-  return [...sets].sort(compareNarutoSetCodes);
 }
 
 function stampNarutoCandidateSet(
@@ -1521,8 +1457,6 @@ export function lookupNarutoPrint(
   const retail = lookupRetailSiblingForUnattestedPromo(row, lang);
   return toCandidate(retail ?? row);
 }
-
-export type { NarutoPrintRow };
 
 /**
  * PrintKeys guaranteed by decks / deck bundles of `setId`, including

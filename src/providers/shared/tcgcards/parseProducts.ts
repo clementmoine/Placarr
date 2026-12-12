@@ -17,21 +17,8 @@ import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { mergeSealedBarcodes } from "@/providers/shared/sealedProducts/barcodes";
 
-import {
-  tcgCardsCategoryRole,
-  tcgCardsDetailCategories,
-  tcgCardsListingCategories,
-} from "./sites";
+import { tcgCardsCategoryRole } from "./sites";
 import { parseDbscardsTiles, type DbscardsTile } from "./tile";
-
-/** Masters defaults — other hosts use `tcgCardsListingCategories(id)`. */
-export const DBSCARDS_PRODUCT_LISTING_CATEGORIES =
-  tcgCardsListingCategories("masters");
-
-export const DBSCARDS_PRODUCT_DETAIL_CATEGORIES =
-  tcgCardsDetailCategories("masters");
-
-export type DbscardsProductCategory = string;
 
 export type DbscardsProductListingRow = {
   category: string;

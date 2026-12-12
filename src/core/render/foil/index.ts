@@ -75,7 +75,6 @@ export {
   selectFoilBackend,
   sharedCardBackSkeletonUrl,
   type CardBackCandidate,
-  type CardBackScope,
 } from "./backend";
 export { foilRenderScale, FOIL_SHARP_WIDTH_PX } from "./capabilities";
 export { subscribeFoilFrame, foilClockSeconds } from "./clock";

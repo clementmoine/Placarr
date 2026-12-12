@@ -17,11 +17,7 @@ import {
 import { foilManifestToShader, type PokemonPaperFoilName } from "./foilNames";
 import { remapCollectorNumberForLive } from "./liveJoin";
 import { lookupByName, lookupBySetNum } from "./liveCardsLookups";
-import {
-  liveSetCandidatesForResolve,
-  liveSetCandidatesFromTcgdexSet,
-  liveSetIdFromTcgdexSet,
-} from "./liveSetId";
+import { liveSetCandidatesForResolve } from "./liveSetId";
 import { paperMaterial } from "./materials";
 
 export type PaperCardVariant = {
@@ -409,8 +405,4 @@ export function resolveLiveBundleForPrintKey(
   return null;
 }
 
-export {
-  liveSetCandidatesForResolve,
-  liveSetCandidatesFromTcgdexSet,
-  liveSetIdFromTcgdexSet,
-};
+export { liveSetCandidatesForResolve };

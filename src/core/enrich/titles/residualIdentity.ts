@@ -13,7 +13,6 @@
  */
 
 export type {
-  ResidualIdentityDecision,
   ResidualIdentityInput,
   ResidualIdentityResult,
 } from "@/core/enrich/titles/residualIdentityTypes";
@@ -129,13 +128,5 @@ export function hardwareProductTitlesAlign(
       candidateTitles: [candidate],
       shelfType: "hardware",
     }).decision === "accept"
-  );
-}
-
-/** @deprecated structural helper kept for tests — prefer structured authors. */
-export function residualLooksLikeTrailingPersonName(tokens: string[]): boolean {
-  if (tokens.length < 2 || tokens.length > 4) return false;
-  return tokens.every(
-    (token) => /^[a-z]{2,30}$/i.test(token) && !/\d/.test(token),
   );
 }

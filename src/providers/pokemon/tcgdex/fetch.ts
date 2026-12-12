@@ -25,8 +25,6 @@ import {
 
 /** Append TCGdex CDN quality suffix — see `tcgdexAssetUrls` for fallback chain. */
 export {
-  synthesizeTcgdexImageBase,
-  tcgdexDisplayCandidates,
   tcgdexImageCandidates,
   tcgdexImageUrl,
 } from "@/core/enrich/media/tcgdexAssetUrls";
@@ -79,14 +77,6 @@ export function resolveTcgdexLanguage(
 ): TcgdexLanguage {
   return tcgdexLanguageFromLiveOrDex(value) ?? TCGDEX_DEFAULT_LANGUAGE;
 }
-
-export type TcgdexVariants = {
-  normal: boolean;
-  holo: boolean;
-  reverse: boolean;
-  firstEdition: boolean;
-  wPromo: boolean;
-};
 
 export type TcgdexCard = {
   /** TCGdex id, e.g. `sv03.5-006`. */

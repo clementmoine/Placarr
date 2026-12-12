@@ -77,15 +77,6 @@ export function dbsCgFactsPath(root?: string): string {
   return path.join(packRoot(root), DBS_CG_FACTS_FILE);
 }
 
-export function loadDbsCgFacts(root?: string): DbsCgFactsFile | null {
-  try {
-    const raw = readJsonFile<DbsCgFactsFile>(dbsCgFactsPath(root));
-    return raw?.version === 1 && raw.cards ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Numéros normalisés des tirages du pack. */
 export function dbsCgIndexNumbers(index: CardsIndexV1): string[] {
   const out = new Set<string>();

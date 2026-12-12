@@ -334,8 +334,6 @@ const shards = createClientEmbeddingShardLoader<ClientEmbeddingMeta>({
 });
 
 export const ensurePackResident = shards.ensure;
-/** @deprecated alias kept for callers that still think in "load". */
-export const loadClientEmbeddingPack = ensurePackResident;
 export const prefetchClientEmbeddingPacks = shards.prefetch;
 export const prioritizePack = shards.prioritize;
 

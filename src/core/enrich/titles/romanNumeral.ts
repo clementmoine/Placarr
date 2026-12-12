@@ -1,12 +1,6 @@
-import {
-  deromanize,
-  deromanizeText,
-  matchRomans,
-  romanize,
-  romanizeText,
-} from "romanizr";
+import { deromanize, romanize } from "romanizr";
 
-export { deromanize, deromanizeText, matchRomans, romanize, romanizeText };
+export { deromanize, romanize };
 
 const ROMAN_TOKEN = /^[IVXLCDM]+$/i;
 const SINGLE_ROMAN_SEQUEL = new Set(["i", "v", "x"]);

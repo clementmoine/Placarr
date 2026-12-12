@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import { narutoShippudenSourcePath } from "../assets";
 import {
   openNarutoShippudenDbForWrite,
@@ -34,10 +32,6 @@ const LEDGER_FILES = [
 
 /** La liste officielle des sorties, avec les plages de numéros de chacune. */
 const CHECKLIST_FILE = "cardcheckbox-shippuden.json";
-
-export function narutoShippudenSourcesDir(): string {
-  return path.dirname(narutoShippudenSourcePath(CHECKLIST_FILE));
-}
 
 export function readShippudenLedgers(): Ledger[] {
   return LEDGER_FILES.map((file) =>

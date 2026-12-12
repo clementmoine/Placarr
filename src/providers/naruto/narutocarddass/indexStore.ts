@@ -214,7 +214,7 @@ function rampageTornadoCollectors(): Set<string> {
 }
 
 export const NARUTO_CCG_SCHEMA_VERSION = "3";
-export { NARUTO_EN_PACK_ID, NARUTO_PACK_ID } from "./identity";
+export { NARUTO_PACK_ID } from "./identity";
 
 export type NarutoPrintRow = {
   printKey: string;

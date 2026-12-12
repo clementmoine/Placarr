@@ -1,6 +1,5 @@
 import path from "node:path";
 
-import type { CardsIndexV1 } from "@/effects/cardsIndex";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 
@@ -61,21 +60,6 @@ export function loadDbsFwFacts(root?: string): DbsFwFactsFile | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Distinct printed numbers behind the index entries.
- * `st01-001` and `st01-001-p1` are one card, one detail page.
- */
-export function dbsFwDetailNumbers(index: CardsIndexV1): string[] {
-  const numbers = new Set<string>();
-  for (const card of Object.values(index.cards)) {
-    const set = (card.set ?? "").trim();
-    const number = (card.card ?? "").trim();
-    if (!set || !number) continue;
-    numbers.add(`${set}-${number}`.replace(/-p\d+$/i, "").toUpperCase());
-  }
-  return [...numbers].sort((a, b) => a.localeCompare(b));
 }
 
 async function fetchDetail(

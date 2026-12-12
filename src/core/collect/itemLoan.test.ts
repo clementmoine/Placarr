@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isItemOnLoan,
-  loanedAtInputValue,
+  absenceSinceInputValue,
   normalizeItemLoanInput,
 } from "./itemLoan";
 
@@ -16,10 +16,10 @@ describe("isItemOnLoan", () => {
   });
 });
 
-describe("loanedAtInputValue", () => {
+describe("absenceSinceInputValue", () => {
   it("formats a date for date inputs", () => {
-    expect(loanedAtInputValue(new Date(2026, 8, 6))).toBe("2026-09-06");
-    expect(loanedAtInputValue(null)).toBe("");
+    expect(absenceSinceInputValue(new Date(2026, 8, 6))).toBe("2026-09-06");
+    expect(absenceSinceInputValue(null)).toBe("");
   });
 });
 
@@ -46,6 +46,6 @@ describe("normalizeItemLoanInput", () => {
       loanedAt: "2026-01-15",
     });
     expect(result?.loanedTo).toBe("Bob");
-    expect(loanedAtInputValue(result?.loanedAt)).toBe("2026-01-15");
+    expect(absenceSinceInputValue(result?.loanedAt)).toBe("2026-01-15");
   });
 });

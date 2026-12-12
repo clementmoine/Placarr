@@ -449,18 +449,3 @@ export async function installArenaFaces(
   rawLog.info(`── arena ok=${stats.ok} skip=${stats.skip} dos=${stats.backs}`);
   return stats;
 }
-
-/** Bytes on disk for logs — clone size, not catalogue size. */
-export function arenaDumpBytes(root = arenaStagingDir()): number {
-  const assets = arenaAssetsDir(root);
-  if (!existsSync(assets)) return 0;
-  let total = 0;
-  walkWebp(assets, (absPath) => {
-    try {
-      total += statSync(absPath).size;
-    } catch {
-      /* ignore */
-    }
-  });
-  return total;
-}

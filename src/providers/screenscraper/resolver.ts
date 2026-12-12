@@ -590,13 +590,6 @@ export function screenScraperLookupHasCanonicalCover(
   return false;
 }
 
-export function screenScraperLookupNeedsCoverHydration(
-  cached: MetadataResult,
-): boolean {
-  if (!cached.externalIds?.screenscraper?.trim()) return false;
-  return !screenScraperLookupHasCanonicalCover(cached);
-}
-
 export function mergeScreenScraperLookupWithGame(
   cached: MetadataResult,
   gameData: SSGame,

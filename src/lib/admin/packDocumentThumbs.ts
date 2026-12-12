@@ -17,7 +17,6 @@ import { renderPageAsImage } from "unpdf";
 import {
   documentThumbRelativePath,
   resolvePackDocumentFile,
-  type PackDocumentEntry,
 } from "@/lib/admin/packDocuments";
 
 export { documentThumbRelativePath };
@@ -374,18 +373,4 @@ export async function ensurePackDocumentThumb(opts: {
   const webp = await toThumbWebp(raster);
   writeFileSync(absOut, webp);
   return thumbRel;
-}
-
-/** Attach `thumbRelativePath` when the sibling already exists on disk. */
-export function attachExistingDocumentThumb(
-  packId: string,
-  entry: PackDocumentEntry,
-): PackDocumentEntry & { thumbRelativePath: string | null } {
-  if (!entry.relativePath) {
-    return { ...entry, thumbRelativePath: null };
-  }
-  const thumbRel = documentThumbRelativePath(entry.relativePath);
-  if (!thumbRel) return { ...entry, thumbRelativePath: null };
-  const abs = resolvePackDocumentFile(packId, thumbRel);
-  return { ...entry, thumbRelativePath: abs ? thumbRel : null };
 }

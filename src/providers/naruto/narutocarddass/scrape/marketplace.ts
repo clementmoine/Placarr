@@ -661,10 +661,6 @@ export function writeChitoroLedger(
   return file;
 }
 
-export function chitoroStagingExists(root?: string): boolean {
-  return existsSync(stagingDir(root));
-}
-
 /**
  * Rapatrie le scan de référence de chaque carte identifiée.
  *

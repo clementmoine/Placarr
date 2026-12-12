@@ -27,8 +27,6 @@ import {
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 
 export { fetchFromDiscogs, getDiscogsAuthParams };
-export type { DiscogsResult, DiscogsImage } from "./fetch";
-
 const DISCOGS_PROVIDER_ID = "discogs";
 const DISCOGS_PROVIDER_LABEL = "Discogs";
 

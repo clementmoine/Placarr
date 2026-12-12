@@ -948,10 +948,6 @@ export function mergePrimegameItIntoIndex(input: {
   };
 }
 
-export function primegameDiskCardId(printedRef: string): string | null {
-  return narutoDiskCardId(printedRef);
-}
-
 // ─── parseNikitaCardlist ──────────────────────────────────────────────────────────
 
 /**
@@ -1261,10 +1257,6 @@ export type NarutoCardsCaCard = {
 };
 
 const LABEL_RE = /aria-label="([^"]+)"/gi;
-
-export function decodeNarutoCardsCaEntities(raw: string): string {
-  return decodeNarutoHtmlEntities(raw);
-}
 
 export function narutoCardsCaSetsToScrape(): Array<{
   slug: string;

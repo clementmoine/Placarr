@@ -52,7 +52,6 @@ import { narutoCarddassSourcePath } from "./syncedSources";
 
 import {
   NARUTO_PACK_ID,
-  NARUTO_EN_PACK_ID,
   NARUTO_LEGACY_EN_CCG_DISK,
   type NarutoCardLine,
   isNarutoDataCarddassPrintedRef,
@@ -69,7 +68,6 @@ const rawLog = createLog();
 
 export {
   NARUTO_PACK_ID,
-  NARUTO_EN_PACK_ID,
   NARUTO_LEGACY_EN_CCG_DISK,
   type NarutoCardLine,
   isNarutoDataCarddassPrintedRef,

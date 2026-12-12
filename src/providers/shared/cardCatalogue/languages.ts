@@ -16,10 +16,6 @@ import { DatabaseSync } from "node:sqlite";
 /** Mémorisé par chemin : la question est posée à chaque ouverture de modale. */
 const cache = new Map<string, string[]>();
 
-export function resetPrintLanguagesCache(): void {
-  cache.clear();
-}
-
 export function distinctPrintLanguages(dbPath: string): string[] {
   const held = cache.get(dbPath);
   if (held) return held;

@@ -11,34 +11,22 @@ export {
   buildMetadataAlignmentNames,
   buildGameMetadataSearchQueries,
   buildHardwareMetadataSearchQueries,
-  namesFromMetadataSource,
 } from "@/core/enrich/titles/metadataSearchQueries";
 
-export {
-  catalogEditionIdentityMismatch,
-  editionIdentityBasesMismatch,
-} from "@/core/enrich/titles/editionIdentity";
+export { catalogEditionIdentityMismatch } from "@/core/enrich/titles/editionIdentity";
 
-export {
-  gameProductIdentityMismatch,
-  stripTrailingPlatformSuffix,
-  variantIdentityTokens,
-  stripProductLinePackaging,
-  normalizeMetadataCandidateTitle,
-} from "@/core/enrich/titles/variantIdentity";
+export { gameProductIdentityMismatch } from "@/core/enrich/titles/variantIdentity";
 
 export { catalogAttachmentTitleConflicts } from "@/core/enrich/titles/attachmentTitleConflicts";
 
 export {
   catalogLabelSimilarity,
   metadataTitleSimilarity,
-  compactedFranchiseNearMiss,
 } from "@/core/enrich/titles/titleSimilarity";
 
 export {
   franchiseLeadTokens,
   franchiseLeadTokensConflict,
-  franchiseLeadsShareRoot,
 } from "@/core/enrich/titles/franchiseLead";
 
 export {
@@ -49,30 +37,17 @@ export {
   metadataTitleMatchScore,
   descriptionMatchesRequestedTitle,
   hasUnrequestedVariantMarker,
-  hasUnrequestedPreVolumeProductLine,
   hasUnrequestedSeriesSuffixToken,
   BARCODE_CONFIRMED_TITLE_FLOOR,
   METADATA_TITLE_ALIGN_FLOOR,
 } from "@/core/enrich/titles/metadataTitleAlign";
 
-export {
-  catalogMatchTokenSet,
-  distinctiveTokenCoverage,
-} from "@/core/enrich/titles/catalogTitleTokens";
-export { distinctiveTitleTokens } from "@/core/enrich/titles/displayScore";
-export { allNumbers } from "@/core/enrich/titles/titleNumbers";
+export { distinctiveTokenCoverage } from "@/core/enrich/titles/catalogTitleTokens";
 export { attachmentTitleMediaTypeConflicts } from "@/core/enrich/titles/attachmentMediaTypeConflicts";
-export {
-  albumSpecificDistinctiveTokens,
-  sameVolumeAlbumSubtitleConflicts,
-} from "@/core/enrich/titles/albumSubtitleConflicts";
+export { albumSpecificDistinctiveTokens } from "@/core/enrich/titles/albumSubtitleConflicts";
 export {
   extractBaseTitleVariant,
   isGameEditionVariant,
 } from "@/core/enrich/titles/gameEditionVariant";
-export {
-  franchiseSequelNumbersAreAligned,
-  franchiseSequelNumbersConflict,
-  franchiseSequelTokens,
-} from "@/core/enrich/titles/franchiseSequel";
+export { franchiseSequelNumbersConflict } from "@/core/enrich/titles/franchiseSequel";
 export { supplementGameEditionMetadata } from "@/core/enrich/titles/gameEditionSupplement";

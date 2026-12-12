@@ -1,12 +1,3 @@
-/**
- * Harvest JA Dragon Ball Card Game singles from Hatatoy (shop-pro.jp / ColorMe)
- * → curated ledger (`sources/hatatoy.json`).
- *
- * Category: バンダイ ドラゴンボール (cbid=2849233&csid=31) — ~878 products /
- * 12 per page / 74 pages. HTML is EUC-JP. Ignore the site-wide sidebar;
- * only parse `table.list` after `category_title` / `pagenavi`.
- */
-import { existsSync } from "node:fs";
 import dns from "node:dns/promises";
 import type { LookupAddress } from "node:dns";
 import https from "node:https";
@@ -22,7 +13,7 @@ import {
 } from "./chitoroshop";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { urlWithoutQuery as stripQuery } from "@/lib/url/query";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
 
 export const HATATOY_ORIGIN = "https://hatatoy.shop";
@@ -343,13 +334,6 @@ export function writeHatatoyLedger(
 ): string {
   writeJsonFile(outPath, ledger);
   return outPath;
-}
-
-export function readHatatoyLedger(
-  ledgerPath = dbsJccHatatoyLedgerPath(),
-): HatatoyLedger | null {
-  if (!existsSync(ledgerPath)) return null;
-  return readJsonFile<HatatoyLedger>(ledgerPath);
 }
 
 /** Live harvest → rewrite curated ledger. */

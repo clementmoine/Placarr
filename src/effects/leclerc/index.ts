@@ -7,9 +7,6 @@ export const LECLERC_MARVEL_EFFECT_PACK_ID = "leclerc-marvel";
 export const LECLERC_DISNEY_EFFECT_PACK_ID = "leclerc-disney";
 export const LECLERC_STARWARS_EFFECT_PACK_ID = "leclerc-starwars";
 
-/** @deprecated Use line-specific ids. */
-export const LECLERC_EFFECT_PACK_ID = LECLERC_MARVEL_EFFECT_PACK_ID;
-
 const MARVEL_ASSET_BASE = "/assets/leclerc/marvel";
 const DISNEY_ASSET_BASE = "/assets/leclerc/disney";
 const STARWARS_ASSET_BASE = "/assets/leclerc/starwars";
@@ -38,6 +35,3 @@ export const leclercStarWarsEffectPack = defineCatalogueOnlyPack({
   assetBase: STARWARS_ASSET_BASE,
   cardBackUrl: `${STARWARS_ASSET_BASE}/backs/en`,
 });
-
-/** @deprecated Prefer leclercMarvelEffectPack. */
-export const leclercEffectPack = leclercMarvelEffectPack;

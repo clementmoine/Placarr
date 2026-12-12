@@ -320,6 +320,3 @@ export const screenscraperModule = defineProvider({
     };
   },
 });
-
-export { createScreenScraperResolver, pickSSCover } from "./resolver";
-export type { SSMedia } from "./resolver";

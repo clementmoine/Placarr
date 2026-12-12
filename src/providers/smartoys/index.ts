@@ -10,8 +10,6 @@ import { pricedOffers } from "@/core/catalog/priceOffers";
 
 import { fetchPricesFromSmartoys } from "./fetch";
 
-export { fetchPricesFromSmartoys, type SmartoysPrices } from "./fetch";
-
 const PRICE_SOURCE = "Smartoys";
 
 async function refreshSmartoysOffers(ctx: BarcodePriceRefreshContext) {

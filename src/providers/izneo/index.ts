@@ -32,18 +32,6 @@ import {
 import { euroFactText } from "@/lib/money/formatEuros";
 import { countFactText } from "@/providers/shared/factText";
 
-export {
-  fetchIzneoAlbum,
-  fetchIzneoSerieVolumes,
-  getIzneoSuggestions,
-  izneoAlbumCoverUrl,
-  mapIzneoAlbumPayload,
-  parseIzneoSearchPayload,
-  parseIzneoVolumesPayload,
-  resolveIzneoMetadata,
-  searchIzneoSeries,
-} from "./fetch";
-
 const PROVIDER_KEY = "izneo";
 const PRICE_SOURCE = "Izneo";
 const SAMPLE_QUERY = "Astérix et Cléopâtre";

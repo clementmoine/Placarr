@@ -617,12 +617,3 @@ export async function installNarutoReconstructed(opts?: {
 
   return installs;
 }
-
-export async function runNarutoReconstructed(opts?: {
-  dryRun?: boolean;
-  force?: boolean;
-}): Promise<void> {
-  rawLog.info(`── Naruto curated → data${opts?.dryRun ? " (dry run)" : ""}`);
-  const { installs } = await ensureNarutoCuratedAssets(opts);
-  rawLog.info(`   ${installs.length} reconstructed installed`);
-}

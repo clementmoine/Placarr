@@ -124,8 +124,6 @@ export const tmdbModule = defineProvider({
   },
 });
 
-export { createTMDBResolver, parseTMDBSeriesIntent } from "./resolver";
-
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
 import { readEnv } from "@/lib/env";
 

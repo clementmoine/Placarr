@@ -50,17 +50,6 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-export {
-  exportLorcanaCardsIndexJson,
-  writeLorcanaTcgIndex,
-  lorcanaTcgDbPath,
-  lookupLorcanaTcgTitle,
-  lookupLorcanaTcgPrint,
-  ensureLorcanaTcgIndex,
-} from "./indexStore";
-
-export { scrapeLorcanaCards } from "./scrape/cards";
-
 const PROVIDER_ID = "lorcanatcg";
 const PROVIDER_LABEL = "Lorcana TCG";
 

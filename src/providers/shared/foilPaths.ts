@@ -41,20 +41,8 @@ export function packStagingDir(repo: string, pack: string): string {
   return path.join(dataDir(repo), pack, "staging");
 }
 
-export function packCatalogDb(repo: string, pack: string): string {
-  return path.join(dataDir(repo), pack, "catalog.sqlite");
-}
-
-export function packCardsIndexPath(repo: string, pack: string): string {
-  return path.join(dataDir(repo), pack, "cards-index.json");
-}
-
 export function packDataDir(repo: string, pack: string): string {
   return path.join(dataDir(repo), pack);
-}
-
-export function effectsSrcDir(repo: string, pack: string): string {
-  return path.resolve(repo, "src", "effects", pack);
 }
 
 export function ensureEffectsLayout(repo: string): string {

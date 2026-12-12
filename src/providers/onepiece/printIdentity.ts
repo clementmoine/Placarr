@@ -7,15 +7,9 @@ import {
   bandaiPrintIdentity,
   bandaiPrintKey,
   formatBandaiCollectorNumber,
-  parseBandaiCollectorNumber,
-  type BandaiCollectorNumber,
 } from "@/providers/dragonball/shared/dbs/bandaiCollector";
 
 import { ONEPIECE_PRINT_GAME } from "./pack";
-
-export type OnepieceCollectorNumber = BandaiCollectorNumber;
-
-export const parseOnepieceCollectorNumber = parseBandaiCollectorNumber;
 
 export function onepiecePrintIdentity(
   raw: string | null | undefined,

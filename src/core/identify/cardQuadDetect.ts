@@ -10,7 +10,6 @@ import sharp from "sharp";
 import {
   applyCropQuad,
   type CropQuad,
-  type Point2,
 } from "@/core/enrich/media/imageHomography";
 import {
   detectCardQuadFromGray,
@@ -138,4 +137,3 @@ export async function dewarpCardFace(
 }
 
 // Keep Point2 import used via re-exports / types for callers.
-export type { Point2 };

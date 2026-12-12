@@ -22,13 +22,6 @@ import {
   normalizeNinjaRanksSearchQuery,
 } from "./printKey";
 
-export {
-  NARUTO_RANKS_EFFECT_PACK_ID,
-  NARUTO_RANKS_PACK_ID,
-  NARUTO_RANKS_PROVIDER_ID,
-  narutoRanksCuratedDir,
-} from "./pack";
-
 const line = createLocalTcgLine({
   providerId: NARUTO_RANKS_PROVIDER_ID,
   providerLabel: "Naruto Ninja Ranks",
@@ -53,9 +46,6 @@ const line = createLocalTcgLine({
     "Panini Ninja Ranks Premium Trading Cards → `data/naruto/ninja-ranks/`. Checklist officielle Inkworks (100 titres EN, juin 2006). Packshots officiels en produits scellés (booster, display, album). Faces échantillon Inkworks (SD-1, BL-1) et dumps fan (sachet vert, SD-4). Ni Carddass, ni CCG Bandai, ni 疾風伝, ni Ultra Challenge. Les NS européennes d'AnimeCollection ne sont pas sur la feuille US.",
 });
 
-export const narutoRanksLine = line;
-export const narutoRanksDbPath = line.index.dbPath;
-
 const hooks = cardCatalogueHooks({
   packId: NARUTO_RANKS_PACK_ID,
   effectPackId: NARUTO_RANKS_EFFECT_PACK_ID,
@@ -69,9 +59,5 @@ const hooks = cardCatalogueHooks({
     return runNarutoRanksPackPipeline(argv);
   },
 });
-
-export const refreshNarutoRanksCatalog = hooks.refresh;
-export const narutoRanksCatalogStatus = hooks.status;
-export const narutoRanksCatalog = hooks;
 
 export const narutoranksModule = line.attachCatalog(hooks);

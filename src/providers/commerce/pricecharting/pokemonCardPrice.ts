@@ -33,10 +33,6 @@ const PC_TCG_PATH_TOKENS: Readonly<Record<string, RegExp>> = {
   lorcana: /lorcana/i,
 };
 
-export function supportedPriceChartingTcgPrintGames(): readonly string[] {
-  return Object.keys(PC_TCG_PATH_TOKENS);
-}
-
 /*
   Card lines whose PriceCharting *fiche* (image, link) may describe a print.
   Wider than the priced lines: Naruto fiches are the English Bandai CCG — the

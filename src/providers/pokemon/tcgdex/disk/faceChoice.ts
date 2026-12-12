@@ -10,12 +10,8 @@ import path from "node:path";
 
 import { probeFaceFileDimensionsSync } from "@/providers/shared/faceFileDimensions";
 import {
-  CARD_FACE_DECISION_FILE,
-  CARD_FACE_ROLES,
   createCardFaceChoice,
   promoteResolvedFace,
-  type CardFaceRole,
-  type FaceDecision,
   type StoredFace as SharedStoredFace,
 } from "@/providers/shared/cardFaces";
 
@@ -58,18 +54,10 @@ const choice = createCardFaceChoice<PokemonFaceSource>({
   sourceCoverProvenance: pokemonFaceCoverProvenance,
 });
 
-export const POKEMON_FACE_ROLES = CARD_FACE_ROLES;
-export type PokemonFaceRole = CardFaceRole;
-export const POKEMON_FACE_DECISION_FILE = CARD_FACE_DECISION_FILE;
-export type { FaceDecision };
 export type StoredFace = SharedStoredFace<PokemonFaceSource>;
 
 export const pokemonFaceFilename = choice.faceFilename;
-export const pokemonFaceFileOf = choice.faceFileOf;
 export const pickBestPokemonFace = choice.pickBestFace;
-export const parsePokemonFaceDecision = choice.parseFaceDecision;
-export const serializePokemonFaceDecision = choice.serializeFaceDecision;
-export const recordPokemonFaceDecision = choice.recordFaceDecision;
 
 const LIVE_ART_RE = /^art\.(webp|png|jpe?g)$/i;
 

@@ -17,10 +17,6 @@ import { collectBarcodesFromLedgerRow } from "@/providers/shared/sealedProducts/
 import { DBH_PACK_ID, dbhCuratedDir } from "./pack";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
-const SOURCE =
-  "carddass / Amazon / Meccha / NipponTCG / Chitoroshop / toy-let / Rappcollect / Full Ahead packshots 2026-09-20";
-const VERIFIED = "2026-09-20";
-
 type DbhSealedSpec = {
   slug: string;
   kind: SealedKind;
@@ -901,6 +897,3 @@ export function ingestDbhSealedProducts(): {
     allowMissingArt: true,
   });
 }
-
-export const DBH_SEALED_SOURCE = SOURCE;
-export const DBH_SEALED_VERIFIED = VERIFIED;

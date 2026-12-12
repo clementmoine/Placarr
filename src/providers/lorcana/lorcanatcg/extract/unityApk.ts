@@ -11,7 +11,6 @@ import {
   readdirSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -233,8 +232,4 @@ export function primaryUnityBundlePath(dataDir: string): string {
   const preferred = path.join(dataDir, "data.unity3d");
   if (existsSync(preferred)) return preferred;
   return resolveUnityDataFile(dataDir);
-}
-
-export function touchExtractMarker(dataDir: string): void {
-  writeFileSync(path.join(dataDir, ".extract-source"), "node\n", "utf8");
 }

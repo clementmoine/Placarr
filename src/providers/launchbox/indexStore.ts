@@ -1,6 +1,4 @@
 import { createReadStream, existsSync, promises as fs } from "node:fs";
-import { createHash } from "node:crypto";
-import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -617,18 +615,6 @@ export function __setLaunchBoxIndexForTests(
   index.useMemory(memoryDb);
 }
 
-export function hashLaunchBoxQuery(value: string): string {
-  return createHash("sha1").update(value.normalize("NFKC")).digest("hex");
-}
-
-export function getLaunchBoxCacheDir(): string {
-  return cacheDir();
-}
-
 export function getLaunchBoxIndexPath(): string {
   return indexPath();
-}
-
-export function getLaunchBoxDefaultTempDir(): string {
-  return path.join(os.tmpdir(), "placarr-launchbox");
 }

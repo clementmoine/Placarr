@@ -6,10 +6,7 @@
  * as_type, and discard_fragment. Not a general Metal compiler.
  */
 
-import {
-  metalSourcesFromBlob,
-  type MetalProgramSource,
-} from "@/lib/unity/metalBlob";
+import { metalSourcesFromBlob } from "@/lib/unity/metalBlob";
 
 export type TranslatedMetal = {
   stage: "vertex" | "fragment";
@@ -466,11 +463,3 @@ export function preferredMetalFragment(data: Uint8Array): string | null {
   fragments.sort((a, b) => scoreFragment(b.source) - scoreFragment(a.source));
   return fragments[0]!.source;
 }
-
-export function translatePreferredFragment(data: Uint8Array): string | null {
-  const source = preferredMetalFragment(data);
-  if (!source) return null;
-  return translateMetalSource(source)?.glsl ?? null;
-}
-
-export type { MetalProgramSource };

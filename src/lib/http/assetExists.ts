@@ -39,6 +39,6 @@ export async function remoteAssetExists(
   return ok;
 }
 
-export function __resetRemoteAssetExistsForTests(): void {
+function __resetRemoteAssetExistsForTests(): void {
   known.clear();
 }

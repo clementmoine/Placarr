@@ -202,12 +202,6 @@ const HARDWARE_PERIPHERAL_OR_REPAIR_RE =
 export const BOARDGAME_CATEGORY_CHROME_RE =
   /(?:(?:jeu\s+d['']?\s*)?(?:d['']?\s*)?escape\s+game|jeu\s+d['']?\s*enqu[eê]te)/i;
 
-/**
- * After "+ / et / avec / sans", strip a trailing controller-family clause.
- * Alias of CONTROLLER_RE — one pad class, no parallel peripheral word list.
- */
-export const BUNDLE_PERIPHERAL_RE = CONTROLLER_RE;
-
 function acceptsControllers(shelfType?: string | null): boolean {
   return shelfType === "hardware";
 }

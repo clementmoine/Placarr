@@ -4,7 +4,6 @@
  */
 export {
   isItemOnLoan,
-  loanedAtInputValue,
+  absenceSinceInputValue,
   normalizeItemLoanInput,
-  type ItemAbsenceFields as ItemLoanFields,
 } from "./itemAbsence";

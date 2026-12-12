@@ -16,7 +16,6 @@ import path from "node:path";
 import { assetsCardUrl } from "@/lib/packAssetUrls";
 import {
   CARD_FACE_DECISION_FILE,
-  CARD_FACE_ROLES,
   createCardFaceChoice,
   promoteResolvedFace,
   type CardFaceRole,
@@ -99,19 +98,6 @@ export function narutoCardRelPath(id: NarutoCardPathId): string {
   return `${id.lang}/${id.set}/${id.diskId}`;
 }
 
-export function narutoCardRelSegments(id: NarutoCardPathId): string[] {
-  return [id.lang, id.set, id.diskId];
-}
-
-/** @deprecated Old dump `s1/fr/ni001` — removed; use {@link narutoCardRelPath}. */
-export function legacyNarutoCardRelPath(
-  appearanceSet: string,
-  lang: string,
-  cardId: string,
-): string {
-  return `${lang}/${appearanceSet}/${cardId}`;
-}
-
 export function narutoAssetsCardUrl(
   pack: string,
   id: NarutoCardPathId,
@@ -128,10 +114,6 @@ const NARUTO_LANGS = new Set(["fr", "en", "it", "ja"]);
 
 export function isNarutoLangDir(name: string): boolean {
   return NARUTO_LANGS.has(normalizeNarutoLang(name));
-}
-
-export function isNewNarutoCardLayoutRoot(name: string): boolean {
-  return isNarutoLangDir(name);
 }
 
 // --- from faceChoice.ts ---
@@ -301,14 +283,10 @@ const choice = createCardFaceChoice<NarutoFaceSource>({
   areaDecidesBelow: 200_000,
 });
 
-export const NARUTO_FACE_ROLES = CARD_FACE_ROLES;
-export type NarutoFaceRole = CardFaceRole;
 export const NARUTO_FACE_DECISION_FILE = CARD_FACE_DECISION_FILE;
-export type { FaceDecision };
 export type NarutoStoredFace = SharedStoredFace<NarutoFaceSource>;
 
 export const narutoFaceFilename = choice.faceFilename;
-export const narutoFaceFileOf = choice.faceFileOf;
 export const recordNarutoFaceDecision = choice.recordFaceDecision;
 
 /**

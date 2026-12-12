@@ -79,13 +79,6 @@ export function parseFrostCostDiscTable(fragSource: string): FrostCostDisc[] {
   return discs.length > 0 ? discs : [FROST_COST_DISC_1];
 }
 
-export function frostCostDiscForCost(
-  discs: readonly FrostCostDisc[],
-  cost: number,
-): FrostCostDisc {
-  return discs.find((d) => d.cost === cost) ?? discs[0] ?? FROST_COST_DISC_1;
-}
-
 /** Frost cost disc diameter in card pixels (`cardWidth / scaleX`). */
 export function frostCostDiscDiameter(
   cardWidth: number,

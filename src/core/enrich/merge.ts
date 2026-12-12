@@ -60,13 +60,6 @@ import {
 } from "@/core/enrich/mergeObservationRanking";
 
 export type { ProviderMetadataInput } from "@/core/enrich/mergeObservationRanking";
-export {
-  pickBestMetadataTitle,
-  pickBestMetadataFactsFromObservations,
-  orderResultsByObservationStrength,
-  pickBestMetadataObservationTitle,
-  pickBestMetadataObservationImageUrl,
-} from "@/core/enrich/mergeObservationRanking";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 
 function dedupePeople(

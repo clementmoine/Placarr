@@ -58,6 +58,3 @@ export interface Messages {
     description: string;
   };
 }
-
-export type MessageKey = keyof Messages;
-export type NestedMessageKey<T extends keyof Messages> = keyof Messages[T];

@@ -62,19 +62,3 @@ installPokemonShaderStemScanner(() => {
 });
 
 invalidatePokemonFoilNamesCache();
-
-export {
-  FOIL_META_KEYS,
-  hydrateFoilMetaFromAssets,
-  loadCardsIndexJson,
-  loadFoilManifest,
-  loadFragStems,
-  loadLiveFoilMasks,
-  loadMaterialSheets,
-  loadReprintMeta,
-  loadSharedMotifs,
-  loadTextureFlags,
-  readDataJsonSync,
-  resetFoilMetaCache,
-  writeDataJsonSync,
-} from "@/lib/foilMetaLoad";

@@ -31,19 +31,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  bdfugueAttributeValue,
-  bdfugueSearchUrl,
-  fetchBdFugueByBarcode,
-  fetchBdFugueProduct,
-  parseBdFugueCredits,
-  parseBdFugueFrenchDate,
-  parseBdFugueProductPage,
-  parseBdFugueSearchHits,
-  resolveBdFugueMetadata,
-  searchBdFugueHits,
-} from "./fetch";
-
 const PRICE_SOURCE = "BD Fugue";
 const PROVIDER_KEY = "bdfugue";
 const SAMPLE_BARCODE = "9782377170319";

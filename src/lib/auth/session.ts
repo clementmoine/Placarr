@@ -9,19 +9,6 @@ export async function getAuthSession() {
   return await getServerSession(authOptions);
 }
 
-export async function requireAuth() {
-  const session = await getAuthSession();
-
-  if (!session) {
-    return NextResponse.json(
-      { error: "Authentication required" },
-      { status: 401 },
-    );
-  }
-
-  return session;
-}
-
 export async function requireAdmin() {
   const session = await getAuthSession();
 

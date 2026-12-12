@@ -35,16 +35,6 @@ import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchBedethequeMetadata,
-  fetchBedethequeAlbumByUrl,
-  parseBedethequeAlbumPage,
-  parseBedethequeSeriesAlbumLinks,
-  parseBedethequeSaleListings,
-  parseBedethequeRetailPrices,
-  isKnownBedethequePriceEstimate,
-} from "./fetch";
-
 function buildBedethequePriceFacts(
   album: NonNullable<Awaited<ReturnType<typeof fetchBedethequeMetadata>>>,
 ): MetadataFact[] {

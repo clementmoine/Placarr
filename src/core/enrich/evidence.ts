@@ -123,43 +123,6 @@ export function mergeFieldEvidenceForStorage(
   return [...incoming, ...preserved];
 }
 
-export async function replacePriceOffers(
-  scope: EvidenceScope,
-  offers: PriceOfferInput[],
-) {
-  if (!hasScope(scope)) return;
-
-  const where = scopeWhere(scope);
-  const rows = offers
-    .filter(
-      (offer) =>
-        offer.source &&
-        Number.isInteger(offer.priceCents) &&
-        offer.priceCents > 0,
-    )
-    .map((offer) => ({
-      ...where,
-      source: offer.source,
-      productName: offer.productName ?? null,
-      merchantName: offer.merchantName ?? null,
-      condition: offer.condition ?? null,
-      priceCents: offer.priceCents,
-      currency: offer.currency ?? "EUR",
-      shippingCents: offer.shippingCents ?? null,
-      totalCents: offer.totalCents ?? null,
-      sourceUrl: sanitizePublicCitationUrl(offer.sourceUrl),
-      availability: offer.availability ?? null,
-      offerCount: offer.offerCount ?? null,
-      rawValue: offer.rawValue as Prisma.InputJsonValue,
-      observedAt: offer.observedAt ?? new Date(),
-    }));
-
-  await prisma.$transaction([
-    prisma.priceOffer.deleteMany({ where }),
-    ...(rows.length > 0 ? [prisma.priceOffer.createMany({ data: rows })] : []),
-  ]);
-}
-
 export type MergedPriceOffer = {
   source: string;
   productName: string | null;

@@ -13,7 +13,6 @@ import { fileURLToPath } from "node:url";
 
 import {
   ensureCuratedPackAssets,
-  installFullFoilMask,
   type CuratedAssetsOptions,
 } from "@/providers/shared/cardCatalogue/curatedAssets";
 import { installProviderProductsContents } from "@/providers/shared/sealedProducts/curatedContents";
@@ -27,12 +26,6 @@ const PROVIDER_DIR = path.resolve(
 
 export function dbsFwCuratedDir(): string {
   return path.join(PROVIDER_DIR, "curated");
-}
-
-export function installDbsFwFullFoilMask(
-  opts: CuratedAssetsOptions = {},
-): Promise<{ installed: boolean; dest: string }> {
-  return installFullFoilMask(DBS_FW_PACK_ID, opts);
 }
 
 export function ensureDbsFwCuratedAssets(

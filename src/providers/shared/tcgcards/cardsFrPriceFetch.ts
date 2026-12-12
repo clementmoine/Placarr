@@ -23,11 +23,6 @@ const memoryById = new Map<
 /** Dumps are static until the next scrape; a day is plenty. */
 export const CARDS_FR_PRICE_TTL_MS = 24 * 60 * 60 * 1000;
 
-export function resetCardsFrPriceIndexCache(cacheId?: string): void {
-  if (cacheId) memoryById.delete(cacheId);
-  else memoryById.clear();
-}
-
 function readTiles(file: string): DbscardsTile[] {
   if (!existsSync(file)) return [];
   try {

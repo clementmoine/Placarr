@@ -19,18 +19,6 @@ import { resolveCdandlpListing } from "./fetch";
 import { cdandlpHitMatchesType, type CdandlpListing } from "./parse";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  cdandlpHitMatchesType,
-  cleanListingTitle,
-  isCdandlpBlockedHtml,
-  isCdandlpLaserDiscFormat,
-  parseCdandlpProductPage,
-  parseCdandlpSearchHits,
-  pickBestCdandlpHit,
-  upgradeCdandlpImageUrl,
-} from "./parse";
-export { resolveCdandlpListing, searchCdandlp } from "./fetch";
-
 const PROVIDER_ID = "cdandlp";
 const PROVIDER_LABEL = "CDandLP";
 

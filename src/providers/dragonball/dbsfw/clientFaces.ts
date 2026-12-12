@@ -29,27 +29,16 @@ import {
 } from "./frostCostDisc";
 
 export {
-  CLIENT_FACE_BAKE_ID,
   CLIENT_FACE_LAYOUT_ID,
   CLIENT_FACE_TONE_ID,
   COST_FILL_DRAW_SIZE,
-  COST_RING_DISC_FEATHER,
-  FROST_COST_FILL_SLOT,
-  FW_PRINT_ASPECT,
 } from "./clientFacePolicy";
 export {
-  DEFAULT_COST_RING_GEOMETRY,
   deriveCostRingGeometry,
   deriveCostRingHoleCenters,
   type CostRingGeometry,
 } from "./costRingGeometry";
-export {
-  FROST_COST_DISC_1,
-  frostCostDiscDiameter,
-  frostCostDiscForCost,
-  parseFrostCostDiscTable,
-  type FrostCostDisc,
-} from "./frostCostDisc";
+export { type FrostCostDisc } from "./frostCostDisc";
 
 export type FwFaceSide = "front" | "back";
 
@@ -128,9 +117,6 @@ export function clientCostNumberSpriteName(
   if (!parts) return null;
   return `BattleCard_${parts.Color}_01_cost${parts.digit}`;
 }
-
-/** @deprecated Prefer geometry.outerDiam from {@link deriveCostRingGeometry}. */
-export const COST_RING_OUTER_DIAM = DEFAULT_COST_RING_GEOMETRY.outerDiam;
 
 /** Centre of the blitted disc, in sprite pixels (fill / hole centre). */
 export function clientCostRingAnchor(
@@ -276,8 +262,6 @@ export function isolateCostRingDisc(
   }
   return out;
 }
-
-export const DBS_FW_COST_RING = "Cost_01";
 
 /**
  * Specified-cost pip count → `Cost_0N` / `{Color}_0N_cost*` slot (1–3).

@@ -152,5 +152,3 @@ export function parseNarutocardjpArchiveHtml(
 
   return hits;
 }
-
-export { ARCHIVE_PATHS as NARUTOCARDJP_ARCHIVE_PATHS };

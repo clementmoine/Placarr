@@ -20,31 +20,13 @@ import { readEnv } from "@/lib/env";
 
 export {
   ASSETS_URL_PREFIX,
-  ASSET_PACK_ALIASES,
   assetsCardUrl,
-  assetsPackBackRoleUrl,
-  assetsPackBase,
   assetsPackFileUrl,
-  assetsPackTierBackRoleUrl,
-  assetsPrintFaceUrl,
-  assetsSetBackRoleUrl,
-  canonicalAssetPack,
   cardDiskIdFromBundleStem,
   cardDiskIdFromPrintKey,
   pokemonCardTextureUrl,
   pokemonFaceFileFromTex,
-  rewriteAssetPackUrl,
-  type AssetsPrintRole,
-  type CardDiskId,
 } from "./packAssetUrls";
-
-/** Preferred order when several pack backs exist on disk. */
-export const PACK_BACK_FILENAMES = [
-  "back.webp",
-  "back.png",
-  "back.jpg",
-  "back.jpeg",
-] as const;
 
 const BACK_EXTENSIONS = ["webp", "png", "jpg", "jpeg"] as const;
 
@@ -117,11 +99,6 @@ export function packApksDir(pack: string): string {
   return path.join(packStagingDir(pack), "apks");
 }
 
-/** Cached Unity Data extract — `data/<pack>/staging/unity-data`. */
-export function packUnityDataDir(pack: string): string {
-  return path.join(packStagingDir(pack), "unity-data");
-}
-
 /**
  * Simey CSS trees — `data/<pack>/foil/simey/` (porting reference; not served).
  * Shared FX textures live next door under `foil/textures/simey_*`.
@@ -131,11 +108,6 @@ export type PokemonSimeyTreeId = "poke-holo" | "poke-151";
 /** Foil-side Simey CSS dump for a pack (défaut Pokémon). */
 export function packSimeyDir(pack = "pokemon"): string {
   return path.join(foilPackDir(pack), "simey");
-}
-
-/** @deprecated Prefer {@link packSimeyDir} — kept for call-site renames. */
-export function packSimeyStagingDir(pack = "pokemon"): string {
-  return packSimeyDir(pack);
 }
 
 export function packSimeyTreeDir(
@@ -151,16 +123,6 @@ export function packSimeyCssCardsDir(
   pack = "pokemon",
 ): string {
   return path.join(packSimeyTreeDir(tree, pack), "public", "css", "cards");
-}
-
-/** @deprecated Prefer {@link packSimeyDir}. */
-export function pokemonSimeyStagingDir(): string {
-  return packSimeyDir("pokemon");
-}
-
-/** @deprecated Prefer {@link packSimeyTreeDir}. */
-export function pokemonSimeyTreeDir(tree: PokemonSimeyTreeId): string {
-  return packSimeyTreeDir(tree, "pokemon");
 }
 
 /** @deprecated Prefer {@link packSimeyCssCardsDir}. */
@@ -268,18 +230,6 @@ export function packDocumentsDir(pack: string): string {
 /** Pack documents manifest — `data/<pack>/documents/index.json`. */
 export function packDocumentsIndexPath(pack: string): string {
   return path.join(packDocumentsDir(pack), "index.json");
-}
-
-/**
- * Absolute path to the pack default card back under `cards/`.
- * Prefers `back.webp` (Lorcana / Pokémon dump, Naruto curated install), then
- * `back.png` / jpeg legacy. Falls back to the webp path even if missing
- * (callers that write a back still have a canonical destination).
- */
-export function packBackPath(pack: string): string {
-  return (
-    resolvePackBackPath(pack) ?? path.join(packCardsDir(pack), "back.webp")
-  );
 }
 
 /** Disk path of an existing pack back, or `null` if none. */
@@ -471,35 +421,14 @@ export function assetsSetBackUrl(
   return assetsSetBackRoleUrl(pack, set, code);
 }
 
-/** Lorcana Unity materials manifest — `data/lorcana/foil/manifest.json`. */
-export function packFoilManifestPath(pack: string): string {
-  return path.join(foilPackDir(pack), "manifest.json");
-}
-
 /** Material float/color sheets — `data/<pack>/foil/materialSheets.json`. */
 export function packMaterialSheetsPath(pack: string): string {
   return path.join(foilPackDir(pack), "materialSheets.json");
 }
 
-export function packTextureFlagsPath(pack: string): string {
-  return path.join(foilPackDir(pack), "textureFlags.json");
-}
-
-export function packFragStemsPath(pack: string): string {
-  return path.join(foilPackDir(pack), "frag-stems.json");
-}
-
-export function packSharedMotifsPath(pack: string): string {
-  return path.join(foilPackDir(pack), "shared-motifs.json");
-}
-
 /** Client-safe Live foil_mask overrides (beside catalog). */
 export function packLiveFoilMasksPath(pack: string): string {
   return path.join(dataRoot(), canonicalDataPack(pack), "liveFoilMasks.json");
-}
-
-export function packReprintMetaPath(pack: string): string {
-  return path.join(dataRoot(), canonicalDataPack(pack), "reprintMeta.json");
 }
 
 export function packShadersDir(pack: string): string {

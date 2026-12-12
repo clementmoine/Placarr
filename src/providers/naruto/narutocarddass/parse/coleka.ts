@@ -251,7 +251,6 @@ export { STORM3_SET };
 
 export const SAGES_LEGACY_SET = "s24";
 export const COLEKA_CCG_FR_LANG = "fr";
-export const COLEKA_STORM3_LANG = COLEKA_CCG_FR_LANG;
 export const COLEKA_ORIGIN = "https://www.coleka.com";
 export const COLEKA_SAGES_LEGACY_LISTING_PATH =
   "/fr/cartes-de-collection/cartes-anime-manga/naruto-cartes-a-jouer-et-a-collectionner/cartes-naruto-serie-24-sage-s-legacy_r15466";

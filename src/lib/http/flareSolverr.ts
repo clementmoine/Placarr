@@ -490,11 +490,3 @@ export async function flareSolverrDestroySession(
     }
   });
 }
-
-export async function fetchWithFlareSolverr(
-  url: string,
-  maxTimeoutMs = flareMaxTimeoutMs(),
-  signal?: AbortSignal,
-): Promise<string | null> {
-  return flareSolverrRequestGet(url, { maxTimeoutMs, signal });
-}

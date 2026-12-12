@@ -29,17 +29,6 @@ import {
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchFuretByBarcode,
-  fetchFuretProduct,
-  furetAttributeValue,
-  furetSearchUrl,
-  parseFuretProductPage,
-  parseFuretSearchHits,
-  resolveFuretMetadata,
-  searchFuretHits,
-} from "./fetch";
-
 const PRICE_SOURCE = "Furet";
 const PROVIDER_KEY = "furet";
 const SAMPLE_BARCODE = "9782070360024";

@@ -127,5 +127,3 @@ export const dbscgModule = createDbsCatalogModule({
     return raw?.version === 1 ? raw : null;
   },
 });
-
-export { dbsCgDbPath, ensureDbsCgIndex, writeDbsCgIndex } from "./indexStore";

@@ -268,14 +268,6 @@ export function normalizeMetadataAdapterContext(
   return withMatchOnAdapterContext(ctx, ctx.match);
 }
 
-/** Harvest barcodes a metadata result may have contributed. */
-export function barcodesFromMetadataContribution(input: {
-  barcode?: string | null;
-  itemBarcode?: string | null;
-}): string[] {
-  return uniqueBarcodes([input.itemBarcode, input.barcode]);
-}
-
 /** Aggregate titles / barcodes / dates providers already returned. */
 export function matchInputsFromMetadataResults(
   results: Array<{

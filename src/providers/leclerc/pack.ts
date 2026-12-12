@@ -90,10 +90,6 @@ export function leclercOpForSetCode(setCode: string): LeclercOpSpec | null {
   return LECLERC_OPS.find((row) => row.setCode === code) ?? null;
 }
 
-export function leclercOpForPackId(packId: string): LeclercOpSpec | null {
-  return LECLERC_OPS.find((row) => row.packId === packId) ?? null;
-}
-
 export function leclercOpForExtractTarget(
   target: string,
 ): LeclercOpSpec | null {
@@ -103,15 +99,3 @@ export function leclercOpForExtractTarget(
 export function leclercFamilyMeta(family: LeclercFamilyId) {
   return FAMILY_META[family];
 }
-
-/** @deprecated Prefer per-op pack ids (`leclerc/marvel21`, …). */
-export const LECLERC_MARVEL_PACK_ID = "leclerc/marvel21";
-/** @deprecated Prefer per-op pack ids. */
-export const LECLERC_DISNEY_PACK_ID = "leclerc/disney25";
-/** @deprecated Prefer per-op provider ids. */
-export const LECLERC_MARVEL_PROVIDER_ID = "leclercmarvel21";
-/** @deprecated Prefer per-op provider ids. */
-export const LECLERC_DISNEY_PROVIDER_ID = "leclercdisney25";
-export const LECLERC_MARVEL_EFFECT_PACK_ID = FAMILY_EFFECT.marvel;
-export const LECLERC_DISNEY_EFFECT_PACK_ID = FAMILY_EFFECT.disney;
-export const LECLERC_STARWARS_EFFECT_PACK_ID = FAMILY_EFFECT.starwars;

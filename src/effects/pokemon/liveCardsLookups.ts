@@ -55,11 +55,6 @@ export function installLiveCardsLookups(next: LiveCardsLookups): void {
   impl = next;
 }
 
-/** Test helper — restore null stubs. */
-export function resetLiveCardsLookups(): void {
-  impl = stubs;
-}
-
 export function lookupByBundle(
   ...args: Parameters<LiveCardsLookups["lookupByBundle"]>
 ): LiveCardRow | null {
@@ -76,8 +71,4 @@ export function lookupByName(
   ...args: Parameters<LiveCardsLookups["lookupByName"]>
 ): LiveCardRow | null {
   return impl.lookupByName(...args);
-}
-
-export function liveCardsIndexAvailable(dbPath?: string): boolean {
-  return impl.liveCardsIndexAvailable(dbPath);
 }

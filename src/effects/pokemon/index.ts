@@ -52,7 +52,6 @@ export {
 export {
   listLiveSetIds,
   listPaperBundleIds,
-  liveSetIdFromTcgdexSet,
   paperArtUrl,
   paperBundleId,
   paperCard,
@@ -74,7 +73,6 @@ export {
 export {
   faceQuarterTurnsForPokemonPrint,
   joinLiveForPrint,
-  listReprintMetaSets,
   remapCollectorNumberForLive,
   reprintMetaForTcgdexSet,
   SM115_SHINY_VAULT_LIVE_OFFSET,
@@ -84,14 +82,11 @@ export {
   lookupByBundle,
   lookupByName,
   lookupBySetNum,
-  liveCardsIndexAvailable,
   type LiveCardRow,
 } from "./liveCardsLookups";
 export {
   LIVE_SET_NON_CATALOGUE,
-  isLiveNonCatalogueSet,
   liveSetToTcgdexSets,
-  TCGDEX_TO_LIVE_SET,
   TCGDEX_TO_LIVE_SETS,
 } from "./setAliases";
 export {

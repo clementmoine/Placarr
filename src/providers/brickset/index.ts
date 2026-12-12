@@ -28,14 +28,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  bricksetApiKey,
-  fetchBricksetSetByNumber,
-  mapBricksetRawSet,
-  resolveBricksetSet,
-  searchBricksetSets,
-} from "./fetch";
-
 const PROVIDER_KEY = "brickset";
 const SAMPLE_QUERY = "75192-1";
 

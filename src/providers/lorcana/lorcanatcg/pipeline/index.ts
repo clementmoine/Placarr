@@ -55,8 +55,6 @@ const hooks = cardCatalogueHooks({
   ),
 });
 
-export const refreshLorcanaTcgCatalog = hooks.refresh;
-export const lorcanaTcgCatalogStatus = hooks.status;
 export const lorcanatcgCatalog: ProviderCatalogHooks = {
   ...hooks,
   ensureClient: apkStoreClient(LORCANA_PACK_ID),

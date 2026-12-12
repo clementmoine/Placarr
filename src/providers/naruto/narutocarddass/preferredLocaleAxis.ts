@@ -1,23 +1,3 @@
-/**
- * Carddass preferred-lang axis + browse locales — lives on the provider,
- * not in admin.
- *
- * JA ↔ 巻ノ, FR/IT ↔ Carddass EU, EN ↔ CCG. Blocks hung JA shop scans on
- * EU-only printKeys and CCG `N-013` Coleka FR shells next to Carddass
- * `NI-013` on S1. « Toutes locales » still lists all (caller skips this).
- */
-
-/**
- * Admin browse surface — measured corpus langs.
- * Kept off {@link cataloguePackInfo}.catalogueLocales so materialize does not
- * invent empty FR shells for EN-only CCG printKeys.
- */
-export const CARDDASS_CATALOGUE_BROWSE_LOCALES = [
-  "en",
-  "fr",
-  "it",
-  "ja",
-] as const;
 import {
   canonicalizeNarutoPrintKey,
   isJpOnlyNarutoArtwork,

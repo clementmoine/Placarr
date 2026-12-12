@@ -13,12 +13,6 @@ import {
   nextCoverUrlAfterRemoval,
 } from "./removeItemMediaImage.shared";
 
-export {
-  filterAttachmentsRemovingUrl,
-  mediaUrlMatchesTarget,
-  nextCoverUrlAfterRemoval,
-} from "./removeItemMediaImage.shared";
-
 export type RemoveItemMediaImageResult = {
   removedAttachmentIds: string[];
   clearedCover: boolean;

@@ -14,8 +14,6 @@ import type { MetadataResult } from "@/types/metadataProvider";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { readEnv } from "@/lib/env";
 
-export { fetchFromSteamGridDB, pingSteamGridDB } from "./fetch";
-
 export const steamgriddbModule = defineProvider({
   info: {
     id: "steamgriddb",

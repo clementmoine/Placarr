@@ -63,8 +63,6 @@ export const AVALON_ORIGIN = "https://dp00013984.shop-pro.jp";
 export const AVALON_IMAGE_ORIGIN = "https://img08.shop-pro.jp/PA01034/747";
 export const AVALON_NARUTO_PATH = "/?mode=cate&cbid=1910612&csid=24";
 export const AVALON_LANG = "ja";
-/** Same shop, different product line (ナルティメット) — never this catalogue. */
-export const AVALON_NARUTIMATE_PATH = "/?mode=cate&cbid=1910612&csid=133";
 
 export type AvalonCard = {
   pid: string;

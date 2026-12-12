@@ -9,7 +9,6 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { dHashFromBuffer } from "@/core/enrich/media/imageAssets";
 import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 import { listRankedCatalogueFaceFiles } from "@/core/enrich/media/catalogueFaceFiles";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
@@ -95,8 +94,6 @@ export function productVisualEntryKey(
     ? `${productKey}\0${lang}\0${artRel}`
     : `${productKey}\0${lang}`;
 }
-
-export { dHashFromBuffer };
 
 export function productVisualIndexEntriesEqual(
   a: readonly ProductVisualIndexEntry[],
@@ -369,40 +366,4 @@ export function matchProductVisualHash(
     return top.map((row) => ({ ...row, ambiguous: true }));
   }
   return top;
-}
-
-export function matchProductVisualHashAcrossPacks(
-  hash: string,
-  opts?: {
-    limit?: number;
-    maxDistance?: number;
-    minMargin?: number;
-    packIds?: string[];
-  },
-): ProductVisualMatch[] {
-  const packIds = opts?.packIds ?? listProductVisualIndexPackIds();
-  const limit = opts?.limit ?? 5;
-  const maxDistance = opts?.maxDistance ?? 10;
-  const scored: ProductVisualMatch[] = [];
-  for (const packId of packIds) {
-    const index = loadProductVisualIndex(packId);
-    if (!index?.entries.length) continue;
-    scored.push(
-      ...matchProductVisualHash(hash, index, {
-        limit: Math.max(limit, 12),
-        maxDistance,
-        minMargin: 0,
-      }),
-    );
-  }
-  scored.sort(
-    (a, b) =>
-      a.distance - b.distance || a.productKey.localeCompare(b.productKey),
-  );
-  const top = scored.slice(0, limit);
-  const minMargin = opts?.minMargin ?? 2;
-  if (top.length >= 2 && top[1]!.distance - top[0]!.distance < minMargin) {
-    return top.map((row) => ({ ...row, ambiguous: true }));
-  }
-  return top.map(({ ambiguous: _a, ...row }) => row);
 }

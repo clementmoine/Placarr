@@ -58,35 +58,11 @@ export const COST_RING_DISC_FEATHER = 1.25;
 export const PASTE_SPRITE_SUPERSAMPLE = 4;
 
 /**
- * DECISION: opaque underlay for `art.client.webp` (shelf/grid). The live
- * app leaves Front holes see-through to the 3D scene (`_UseMainTex: 0`);
- * catalogue cannot. White matches print/energy plates better than black.
- */
-export const CLIENT_FACE_UNDERLAY_RGBA = [255, 255, 255, 255] as const;
-
-/**
- * DECISION: catalogue product inserts around the Frost material stack.
- * Actual per-card order comes from `frostCatalogueComposeOrder` (Material
- * Card gates). Fallback when no Card material: art then UI on top
- * (Front→Frame→text→costRing→badge). Never costRing under Middle.
- */
-export const CLIENT_FACE_COMPOSE_ORDER = [
-  "picture",
-  "frame",
-  "text",
-  "costRing",
-  "badge",
-] as const;
-
-/**
  * DECISION: Frost samples FrameTex at z=0 (under Middle) and z=2 (footer /
  * chrome over Middle). Slice 1 is empty in dumps. Catalogue keeps both.
  */
 export const FRAME_ARRAY_SLICE_UNDER = 0;
 export const FRAME_ARRAY_SLICE_OVER = 2;
-/** @deprecated use FRAME_ARRAY_SLICE_UNDER */
-export const FRAME_ARRAY_SLICE = 0;
-export const FRAME_ARRAY_MIP = 0;
 
 /**
  * Unity GraphicsFormat values observed for Card_*_Frame arrays (BC3/DXT5).

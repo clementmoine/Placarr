@@ -686,10 +686,6 @@ export function surugaDataCarddassFaceUrl(productId: string): string {
   return `${SURUGA_DCD_CDN}/${productId.toLowerCase()}.jpg`;
 }
 
-export function surugaDataCarddassProductUrl(productId: string): string {
-  return `${SURUGA_DCD_ORIGIN}/en/product/detail/${productId}`;
-}
-
 function toHalfWidthSuruga(s: string): string {
   return s.replace(/[！-～]/g, (c) =>
     String.fromCharCode(c.charCodeAt(0) - 0xfee0),

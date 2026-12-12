@@ -29,14 +29,6 @@ export function dbsJccNikitaBackDataPaths(): {
   };
 }
 
-/** @deprecated Prefer dbsJccNikitaBackDataPaths — CDN bytes no longer mirror into curated. */
-export function dbsJccNikitaBackCuratedPaths(): {
-  ja: string;
-  en: string;
-} {
-  return dbsJccNikitaBackDataPaths();
-}
-
 /**
  * Download the nikita DBC sleeve straight into `data/dragonball/jcc/cards/`
  * as lossless WebP (no curated mirror — URL is stable).

@@ -30,7 +30,6 @@ import type {
   MobyGamesGame,
   MobyGamesGamePlatform,
   MobyGamesImage,
-  MobyGamesPlatformRef,
 } from "./fetch";
 
 export const MOBYGAMES_PROVIDER_ID = "mobygames";
@@ -54,20 +53,6 @@ export function mobyHttps(url?: string | null): string | undefined {
   );
 }
 
-/** Plateforme MobyGames dont le nom désigne la même console que la demande. */
-export function matchMobyGamesPlatform(
-  platforms: readonly MobyGamesPlatformRef[],
-  requested?: string | null,
-): MobyGamesPlatformRef | null {
-  const wanted = detectPlatformKey(requested);
-  if (!wanted) return null;
-  return (
-    platforms.find(
-      (platform) => detectPlatformKey(platform.platform_name) === wanted,
-    ) ?? null
-  );
-}
-
 /** Meilleur score de titre, titre principal et titres alternatifs confondus. */
 export function scoreMobyGamesTitle(
   requested: string,
@@ -84,28 +69,6 @@ export function scoreMobyGamesTitle(
 }
 
 export const MIN_MOBYGAMES_TITLE_SCORE = 0.6;
-
-export function pickBestMobyGamesGame(
-  games: readonly MobyGamesGame[],
-  requested: string,
-  platform?: MobyGamesPlatformRef | null,
-): MobyGamesGame | null {
-  let best: { game: MobyGamesGame; score: number } | null = null;
-  for (const game of games) {
-    let score = scoreMobyGamesTitle(requested, game);
-    if (score < MIN_MOBYGAMES_TITLE_SCORE) continue;
-    if (
-      platform &&
-      game.platforms?.some(
-        (entry) => entry.platform_id === platform.platform_id,
-      )
-    ) {
-      score += 0.2;
-    }
-    if (!best || score > best.score) best = { game, score };
-  }
-  return best?.game ?? null;
-}
 
 /** Région d'un groupe de jaquettes : premier pays que le core sait résoudre. */
 export function regionForCountries(

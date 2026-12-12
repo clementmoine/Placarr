@@ -117,11 +117,3 @@ export async function runLocalTcgPipeline(input: {
   }
   return { cards: written.cards, products };
 }
-
-export async function runEmptyLocalTcgPipeline(input: {
-  packId: string;
-  curatedDir: string;
-  label: string;
-}): Promise<{ cards: number; products: number }> {
-  return runLocalTcgPipeline(input);
-}

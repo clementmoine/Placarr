@@ -12,10 +12,7 @@ import {
   BACKGROUND_WORK_STATUS,
   enqueueBackgroundWorkJob,
 } from "@/core/collect/jobs/workQueue";
-import {
-  catalogueApkPacks,
-  cataloguePackForExtractTarget,
-} from "@/lib/admin/cataloguePacks";
+import { catalogueApkPacks } from "@/lib/admin/cataloguePacks";
 import { prisma } from "@/lib/db/prisma";
 import { readEnvFlag, readEnvNumber } from "@/lib/env";
 import { createLog } from "@/lib/log";
@@ -286,29 +283,4 @@ export function startCatalogueAutoSyncLoop(): void {
   setInterval(() => {
     void maybeEnqueueAllStaleCatalogueSyncs();
   }, checkIntervalMs()).unref?.();
-}
-
-/** @deprecated Prefer startCatalogueAutoSyncLoop */
-export function startFoilCatalogSyncLoop(): void {
-  startCatalogueAutoSyncLoop();
-}
-
-/** @deprecated Prefer maybeEnqueueCatalogueProviderSync by dataPack mapping */
-export async function maybeEnqueueFoilCatalogSync(
-  pack: string,
-): Promise<boolean> {
-  const byPack = discoverCatalogProviderModules().find(
-    (mdl) =>
-      mdl.catalog?.dataPack === pack ||
-      mdl.catalog?.dataPack === cataloguePackForExtractTarget(pack)?.id,
-  );
-  if (!byPack) return false;
-  return maybeEnqueueCatalogueProviderSync(byPack.info.id);
-}
-
-/** @internal */
-export function resetCatalogueAutoSyncForTests(): void {
-  const state = globalSyncState();
-  state.loopStarted = false;
-  state.syncScheduled = {};
 }

@@ -559,14 +559,6 @@ export function withTcgdexSetSymbols<
   });
 }
 
-/** Shop abbr (`CRI`) → catalogue id (`me04`). Unique hit only. */
-export function tcgdexCatalogueSetIdForCode(
-  setCode: string | null | undefined,
-  index: TcgdexSetLogoIndex | null | undefined,
-): string | null {
-  return tcgdexSetRowForCode(setCode, index)?.id ?? null;
-}
-
 function tcgdexSetRowForCode(
   setCode: string | null | undefined,
   index: TcgdexSetLogoIndex | null | undefined,

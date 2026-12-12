@@ -662,22 +662,6 @@ export function loadColekaRampageTornadoLedger(
   return readColekaCcgFrLedger(packDir, NARUTO_STAGING_COLEKA_RAMPAGE);
 }
 
-/** FR CCG titles from Coleka s24 + s28 + Rampage Tornado, unique by collector. */
-export function loadColekaCcgFrLedgers(packDir?: string): ColekaStorm3Card[] {
-  const seen = new Set<string>();
-  const out: ColekaStorm3Card[] = [];
-  for (const card of [
-    ...loadColekaSagesLegacyLedger(packDir),
-    ...loadColekaStorm3Ledger(packDir),
-    ...loadColekaRampageTornadoLedger(packDir),
-  ]) {
-    if (seen.has(card.number)) continue;
-    seen.add(card.number);
-    out.push(card);
-  }
-  return out;
-}
-
 function colekaStorm3_mergeByNumber(
   into: Map<string, ColekaStorm3Card>,
   cards: ColekaStorm3Card[],
@@ -905,12 +889,6 @@ export async function scrapeNarutoColekaSagesLegacyCards(
   options: ScrapeColekaStorm3Options = {},
 ): Promise<void> {
   await scrapeColekaCcgFrSet(sagesLegacySpec(), options);
-}
-
-export async function scrapeNarutoColekaRampageTornadoCards(
-  options: ScrapeColekaStorm3Options = {},
-): Promise<void> {
-  await scrapeColekaCcgFrSet(rampageTornadoSpec(), options);
 }
 
 export async function scrapeNarutoColekaStorm3Cards(

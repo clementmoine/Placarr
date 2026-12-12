@@ -89,14 +89,3 @@ export function compactProductEmbeddingEntry(
   if (entry.fp) wire.fp = entry.fp;
   return wire;
 }
-
-export function expandProductEmbeddingEntries(
-  raw: readonly (ProductEmbeddingIndexEntryWire | ProductEmbeddingIndexEntry)[],
-): ProductEmbeddingIndexEntry[] {
-  const out: ProductEmbeddingIndexEntry[] = [];
-  for (const row of raw) {
-    const expanded = expandProductEmbeddingEntry(row);
-    if (expanded) out.push(expanded);
-  }
-  return out;
-}

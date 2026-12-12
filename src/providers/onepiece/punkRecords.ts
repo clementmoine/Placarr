@@ -32,11 +32,7 @@ import {
 } from "@/providers/shared/catalogIngestLedger";
 
 import { ONEPIECE_PACK_ID, ONEPIECE_PRINT_GAME } from "./pack";
-import {
-  formatOnepieceReference,
-  onepiecePrintIdentity,
-  onepiecePrintKey,
-} from "./printIdentity";
+import { onepiecePrintIdentity, onepiecePrintKey } from "./printIdentity";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
@@ -638,5 +634,3 @@ export async function installOnepieceBandaiFaces(
   if (assets.length) index.writeAssets(assets);
   return { faces, skip, fail };
 }
-
-export { formatOnepieceReference };

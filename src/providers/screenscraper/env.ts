@@ -36,10 +36,6 @@ export function getScreenScraperEnv(): ScreenScraperEnv | null {
   };
 }
 
-export function isScreenScraperConfigured(): boolean {
-  return Boolean(getScreenScraperEnv());
-}
-
 export function buildScreenScraperBaseParams(
   credentials: ScreenScraperEnv,
 ): Record<string, string> {

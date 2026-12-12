@@ -318,28 +318,6 @@ async function resolveIdentifyManifest(): Promise<IdentifyManifestBundle> {
   return manifestPromise;
 }
 
-/**
- * Pack manifest (size + centroid per pack, cheapest first) — asked once per
- * session, soft-fail to none (identify then falls back to the server route,
- * never to a guess).
- */
-export async function resolveClientIdentifyPacks(): Promise<
-  ClientPackManifest[]
-> {
-  return (await resolveIdentifyManifest()).packs;
-}
-
-export async function resolveClientProductIdentifyPacks(): Promise<
-  ClientPackManifest[]
-> {
-  return (await resolveIdentifyManifest()).productPacks;
-}
-
-/** Pack ids with shards (manifest order). */
-export async function resolveClientIdentifyPackIds(): Promise<string[]> {
-  return (await resolveClientIdentifyPacks()).map((p) => p.packId);
-}
-
 /** Tests: forget the cached manifest. */
 export function resetClientIdentifyPackIds(): void {
   manifestPromise = null;

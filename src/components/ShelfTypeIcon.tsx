@@ -39,7 +39,3 @@ export function ShelfTypeIcon({ type, ...props }: ShelfTypeIconProps) {
   const IconComponent = SHELF_TYPE_ICONS[type ?? ""] ?? DEFAULT_SHELF_TYPE_ICON;
   return <IconComponent {...props} />;
 }
-
-export function getShelfTypeIconComponent(type: string | null | undefined) {
-  return SHELF_TYPE_ICONS[type ?? ""] ?? Gamepad2;
-}

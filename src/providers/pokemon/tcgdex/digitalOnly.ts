@@ -18,9 +18,6 @@ const API_BASE = "https://api.tcgdex.net/v2";
 /** TCGdex serie ids whose sets we never catalogue. */
 export const EXCLUDED_CATALOGUE_SERIES = ["tcgp", "misc"] as const;
 
-/** @deprecated Prefer {@link EXCLUDED_CATALOGUE_SERIES}; Pocket was the first. */
-export const DIGITAL_ONLY_SERIE = "tcgp";
-
 type RawSerie = { sets?: { id?: unknown }[] };
 
 let cached: Promise<ReadonlySet<string>> | null = null;
@@ -70,8 +67,4 @@ export function __resetDigitalOnlyCacheForTests(): void {
 /** Skip the serie lookup so a test can keep mocking HTTP call by call. */
 export function __seedDigitalOnlyCacheForTests(ids: readonly string[]): void {
   cached = Promise.resolve(new Set(ids.map((id) => id.toLowerCase())));
-}
-
-export async function isDigitalOnlySetId(setId: string): Promise<boolean> {
-  return (await digitalOnlySetIds()).has(setId.toLowerCase());
 }

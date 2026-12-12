@@ -24,8 +24,6 @@ function loadIndex(): CardsIndexV1 {
   return isCardsIndexV1(raw) ? raw : { version: 1, pack: "lorcana", cards: {} };
 }
 
-export const LORCANA_CARDS_BASE = "/assets/lorcana/cards";
-
 function entry(printKey: string | null | undefined) {
   if (!printKey) return null;
   const INDEX = loadIndex();

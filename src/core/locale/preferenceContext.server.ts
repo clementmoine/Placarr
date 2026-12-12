@@ -11,10 +11,6 @@ export type LocalePreferenceStore = {
 export const localePreferenceStorage =
   new AsyncLocalStorage<LocalePreferenceStore>();
 
-export function activeUiLocale(): Locale | undefined {
-  return localePreferenceStorage.getStore()?.uiLocale;
-}
-
 export function runWithUiLocale<T>(uiLocale: Locale, fn: () => T): T {
   return localePreferenceStorage.run({ uiLocale }, fn);
 }

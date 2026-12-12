@@ -222,10 +222,6 @@ export function slabzFaceUrl(media: string): string {
 
 export type NarutoCcgTvTokyoFace = (typeof tvtokyoLedgerJson.faces)[number];
 
-export function narutoCcgTvTokyoFaceLedger() {
-  return tvtokyoLedgerJson;
-}
-
 export function narutoCcgTvTokyoIngestFaces(): NarutoCcgTvTokyoFace[] {
   return tvtokyoLedgerJson.faces.filter((row) => row.ingest !== false);
 }

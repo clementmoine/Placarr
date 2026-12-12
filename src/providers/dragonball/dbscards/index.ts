@@ -4,13 +4,6 @@ import type { DbscardsPriceCard } from "@/providers/shared/tcgcards/priceIndex";
 
 import { fetchDbscardsCardForPrintKey } from "./fetch";
 
-export {
-  fetchDbscardsCardForPrintKey,
-  loadDbscardsPriceIndex,
-  loadDbscardsPriceIndexFromDisk,
-  resetDbscardsPriceIndexCache,
-} from "./fetch";
-
 /**
  * Prix-only. Id `dbsmarket` (pas `dbscards`) : l'étape Catalogue Sync et les
  * packs staging portent déjà le slug site `dbscards`.

@@ -45,7 +45,6 @@ const pricesLog = createLog("Prices");
 
 export type {
   PriceObservation,
-  SerializedPriceObservation,
   BarcodePricesResult,
   RefreshBarcodePricesInput,
   RefreshItemPricesInput,
@@ -54,11 +53,9 @@ export type {
 
 export {
   summarizeObservedPrices,
-  emptyBarcodePrices,
   filterPriceOfferInputsForPersist,
   filterItemPriceOffers,
   alignBarcodePricesForItemNames,
-  shouldKeepReferencePricesOnTitleMiss,
   resolveItemDisplayPrices,
 } from "@/core/commerce/pricing/pricePipeline";
 
@@ -980,10 +977,7 @@ export async function refreshItemPrices(
 export {
   finalizeGamePriceProviders,
   getPriceCacheLifetimeMs,
-  hasGameUsedPricing,
-  hasReferencePriceOffers,
   isPriceCacheFresh,
-  parsePriceProviderSources,
   shouldRefreshPriceCache,
   shouldReturnCachedPrices,
 } from "@/core/commerce/pricing/cachePolicy";

@@ -31,17 +31,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  decitreAttributeValue,
-  decitreSearchUrl,
-  fetchDecitreByBarcode,
-  fetchDecitreProduct,
-  parseDecitreProductPage,
-  parseDecitreSearchHits,
-  resolveDecitreMetadata,
-  searchDecitreHits,
-} from "./fetch";
-
 const PRICE_SOURCE = "Decitre";
 const PROVIDER_KEY = "decitre";
 const SAMPLE_BARCODE = "9782017321675";

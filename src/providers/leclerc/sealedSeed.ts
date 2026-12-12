@@ -14,8 +14,6 @@ export const LECLERC_SEALED_SEED_SLUGS = [
   "display",
 ] as const;
 
-export type LeclercSealedSeedSlug = (typeof LECLERC_SEALED_SEED_SLUGS)[number];
-
 export type LeclercSealedSkuDraft = {
   slug: string;
   kind: SealedKind;

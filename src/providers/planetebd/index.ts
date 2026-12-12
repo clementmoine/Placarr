@@ -21,16 +21,6 @@ import {
   type PlanetebdAlbum,
 } from "./fetch";
 
-export {
-  fetchPlanetebdAlbum,
-  getPlanetebdSuggestions,
-  parsePlanetebdAlbumPage,
-  parsePlanetebdSearchHits,
-  planetebdSearchUrl,
-  resolvePlanetebdMetadata,
-  searchPlanetebdHits,
-} from "./fetch";
-
 const PROVIDER_KEY = "planetebd";
 const SAMPLE_QUERY = "Astérix en Lusitanie";
 

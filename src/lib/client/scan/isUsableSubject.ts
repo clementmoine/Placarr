@@ -10,18 +10,10 @@ import { CARD_EMBED_PREPROCESS } from "@/core/identify/embedMath";
 import {
   CARD_ASPECT_MAX,
   CARD_ASPECT_MIN,
-  CARD_ASPECT_PERSPECTIVE_SLACK,
   CARD_PRINT_ASPECT,
-  CARD_PRINT_SIDES,
 } from "@/lib/shared/vision/cardGeometry";
 
-export {
-  CARD_ASPECT_MAX,
-  CARD_ASPECT_MIN,
-  CARD_ASPECT_PERSPECTIVE_SLACK,
-  CARD_PRINT_ASPECT,
-  CARD_PRINT_SIDES,
-};
+export { CARD_ASPECT_MAX, CARD_ASPECT_MIN, CARD_PRINT_ASPECT };
 
 /**
  * Short side in video pixels must clear the embed shortest-edge enough for

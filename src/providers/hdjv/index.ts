@@ -14,8 +14,6 @@ import { deriveAttachmentPlatformKeyFromUrl } from "@/core/enrich/media/attachme
 
 import { fetchFromHdjv, fetchHdjvGallery, pingHdjv } from "./fetch";
 
-export { fetchFromHdjv, fetchHdjvGallery, pingHdjv } from "./fetch";
-
 function galleryToMetadata(
   gallery: NonNullable<Awaited<ReturnType<typeof fetchHdjvGallery>>>,
   platform?: string | null,

@@ -9,36 +9,6 @@ export const defaultLocale: Locale = "en";
 
 const MESSAGES: Record<Locale, typeof en> = { en, fr };
 
-// Locale detection from URL path
-export function getLocaleFromPath(pathname: string): Locale {
-  const segments = pathname.split("/");
-  const locale = segments[1] as Locale;
-  return locales.includes(locale) ? locale : defaultLocale;
-}
-
-// Get pathname with locale
-export function getPathnameWithLocale(
-  pathname: string,
-  locale: Locale,
-): string {
-  const segments = pathname.split("/");
-  if (locales.includes(segments[1] as Locale)) {
-    segments[1] = locale;
-  } else {
-    segments.splice(1, 0, locale);
-  }
-  return segments.join("/");
-}
-
-// Get pathname without locale
-export function getPathnameWithoutLocale(pathname: string): string {
-  const segments = pathname.split("/");
-  if (locales.includes(segments[1] as Locale)) {
-    segments.splice(1, 1);
-  }
-  return segments.join("/") || "/";
-}
-
 /**
  * Sync catalogue — avoid `import(\`@/messages/${locale}.json\`)`.
  * That webpack lazy context can hang in the browser (keys stuck as
@@ -71,9 +41,4 @@ export function resolveMessage(obj: unknown, path: string): string | undefined {
     current = record[segment];
   }
   return typeof current === "string" ? current : undefined;
-}
-
-// Type-safe message key access
-export function getNestedValue(obj: unknown, path: string): string {
-  return resolveMessage(obj, path) ?? path;
 }

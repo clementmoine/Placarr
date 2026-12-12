@@ -316,10 +316,6 @@ export function dataPackPath(dataPack: string, ...parts: string[]): string {
   return path.join(dataRoot(), dataPack, ...parts);
 }
 
-export function pathExists(...parts: string[]): boolean {
-  return existsSync(path.join(...parts));
-}
-
 /**
  * État d'un catalogue local tenu dans un seul fichier d'index (SQLite) :
  * absent = vide, sinon périmé selon l'âge du fichier (la Sync ne refait rien

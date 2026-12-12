@@ -18,7 +18,6 @@ export type {
   TeardownBarcodeContext,
   TeardownMetadataContext,
   TeardownProviderTask,
-  TeardownProviderTaskPhase,
 } from "@/types/providerModule";
 
 function buildFallbackBarcodeTeardownTasks(

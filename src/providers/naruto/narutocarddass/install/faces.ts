@@ -740,12 +740,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
 
 // ─── Naruto CCG Drive faces ──────────────────────────────────────
 
-/** @deprecated legacy normalized tree — still read for older harvests */
-export const NARUTO_STAGING_DRIVE_ENHANCED = path.join(
-  NARUTO_STAGING_DRIVE,
-  "enhanced",
-);
-
 const DRIVE_LANG = "en";
 
 export type InstallNarutoCcgDriveFacesOptions = {

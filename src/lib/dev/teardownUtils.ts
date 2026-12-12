@@ -45,18 +45,6 @@ export function dedupeTeardownQueries(values: string[]): string[] {
   return Array.from(new Set(values.filter(Boolean)));
 }
 
-export function shouldRunMusicBarcodeTeardown(
-  ctx: TeardownBarcodeContext,
-): boolean {
-  return Boolean(ctx.barcode && (ctx.type === "musics" || !ctx.type));
-}
-
-export function shouldRunGameBarcodeTeardown(
-  ctx: TeardownBarcodeContext,
-): boolean {
-  return Boolean(ctx.barcode && (ctx.type === "games" || !ctx.type));
-}
-
 export function shouldRunBookBarcodeTeardown(
   ctx: TeardownBarcodeContext,
 ): boolean {

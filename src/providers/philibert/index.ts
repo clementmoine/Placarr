@@ -261,13 +261,6 @@ export const philibertModule = defineProvider({
   refreshBarcodePriceOffers: refreshPhilibertOffers,
 });
 
-export { createPhilibertResolver } from "./resolver";
-export {
-  fetchPhilibertProduct,
-  searchPhilibert,
-  searchPhilibertHits,
-} from "./fetch";
-
 import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
 import { SITE_URL } from "./site";
 

@@ -23,27 +23,16 @@ import sharp from "sharp";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { softRetryNull } from "@/lib/http/softRetry";
-import {
-  catalogUrlMayStayRemote,
-  catalogUrlRequiresLocalConservation,
-} from "@/providers/shared/catalogDurableCdn";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
 /** UA navigateur partagé pour les téléchargements de faces. */
 export const CARD_FACE_UA = SAFARI_USER_AGENT;
 
 /** Réexport contrat — harvests décident remote vs local avant install. */
-export { catalogUrlMayStayRemote, catalogUrlRequiresLocalConservation };
-
 /**
  * Après promote d'un fichier staging → data/ : enregistre le hash puis purge.
  * Skip re-fetch au sync suivant si {@link catalogArtefactIsFresh}.
  */
-export {
-  recordCatalogPromoteAndPurgeStaging,
-  catalogArtefactIsFresh,
-} from "@/providers/shared/catalogIngestLedger";
-
 export type DownloadCardFaceOptions = {
   referer?: string;
   /** En dessous, c'est un placeholder / une erreur HTML — rejeté. */

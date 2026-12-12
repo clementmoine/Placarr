@@ -96,17 +96,6 @@ import {
 } from "./fetch";
 import { suggestTcgdexFoilPlayroomSamples } from "./playroomSamples";
 
-export {
-  fetchTcgdexCardById,
-  fetchTcgdexCardByPrintKey,
-  mapTcgdexCard,
-  resolveTcgdexLanguage,
-  searchTcgdexCards,
-  tcgdexIdFromPrintKey,
-  tcgdexImageUrl,
-  tcgdexLanguageFromLiveOrDex,
-} from "./fetch";
-
 const PROVIDER_ID = "tcgdex";
 const PROVIDER_LABEL = "TCGdex";
 const PRICE_SOURCE = "TCGdex";

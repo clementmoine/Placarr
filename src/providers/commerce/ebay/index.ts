@@ -35,7 +35,6 @@ import {
   pingEbay,
   type EbayProduct,
 } from "./fetch";
-import { fetchFromEbayCatalog } from "./catalog";
 import { prepareEbayProductsForGameShelf } from "./platformFilter";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 import {
@@ -93,12 +92,9 @@ export function ebayPriceSearchQueries(
 export {
   fetchEbayProductsByQuery,
   fetchFromEbay,
-  fetchFromEbayCatalog,
   fetchPricesFromEbay,
   pingEbay,
 };
-export { fetchEbayBrowseItem, ebayBrowseItemId } from "./browseItem";
-
 const BARCODE_TYPES: BarcodeLookupType[] = [
   "games",
   "musics",

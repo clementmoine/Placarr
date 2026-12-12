@@ -207,16 +207,6 @@ export function kayouHitmarketRelativePath(
   return `${rarity}/${rarity}-${tailNum}.webp`;
 }
 
-export function kayouHitmarketFaceUrl(
-  printed: string,
-  rank: string | null,
-  index: ReadonlyMap<string, string>,
-): string | null {
-  const rel = kayouHitmarketRelativePath(printed, rank);
-  if (!rel) return null;
-  return index.get(rel.toUpperCase()) ?? null;
-}
-
 /** Hitmarket filename stem → dotted number when it carries a full Kayou prefix. */
 export function kayouHitmarketFileToNumber(file: string): string | null {
   const stem = file.replace(/\.webp$/i, "").trim();

@@ -7,14 +7,9 @@
  * Structure HTML parsée par le client partagé ; ici seulement l'identité DBC.
  */
 import {
-  NIKITA_TCG_DB_ORIGIN,
-  nikitaCardlistPath,
   nikitaFaceUrl,
   parseNikitaCardlistRows,
 } from "@/providers/shared/nikita/cardlist";
-
-export const NIKITA_DBC_ORIGIN = NIKITA_TCG_DB_ORIGIN;
-export const NIKITA_DBC_CARDLIST_PATH = nikitaCardlistPath("dbc");
 
 export type NikitaDbcCard = {
   printed: string;

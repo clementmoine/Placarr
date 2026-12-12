@@ -498,19 +498,6 @@ export function writeNarutoCompleteness(root?: string): {
 
 // --- from buildCoverageChecklist.ts ---
 
-/**
- * Cross-source coverage checklist for Naruto CACG FR.
- *
- * Anchors:
- * - Manga-News deck goodies (S1–S5 checklists + Nouvelle Série note)
- * - Local cards-index / disk (Wayback carddass.fr dump)
- *
- *   Catalogue Sync --only checklist
- *     HTML decks + photos (`staging/manga-news/images/`). Pas un grab manuel.
- */
-
-export type CoverageSource = "manga-news" | "local-index";
-
 export type CoverageCardRow = {
   number: string;
   type: string;
@@ -679,8 +666,6 @@ async function fetchDeckImage(
   writeFileSync(dest, Buffer.from(res.data));
   return dest;
 }
-
-export { htmlToChecklistText } from "../parse/catalogues";
 
 export async function buildNarutoCoverageChecklist(opts?: {
   forceFetch?: boolean;

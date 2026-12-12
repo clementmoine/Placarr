@@ -28,12 +28,6 @@ export const PAGE_SCRAPE_PACE: PageScrapePaceConfig = {
   throttleOnTransient: false,
 };
 
-/** @deprecated use PAGE_SCRAPE_PACE */
-export const FILL_PAGE_SCRAPE_PACE = PAGE_SCRAPE_PACE;
-
-/** @deprecated use PAGE_SCRAPE_PACE */
-export const DEFAULT_PAGE_SCRAPE_PACE = PAGE_SCRAPE_PACE;
-
 function parseRetryAfterMs(value: unknown): number | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const seconds = Number.parseInt(value, 10);

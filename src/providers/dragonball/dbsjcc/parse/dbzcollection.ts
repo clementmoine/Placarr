@@ -12,7 +12,6 @@ import {
 } from "@/providers/dragonball/shared/dbzcollection/site";
 
 export {
-  DBZC_ORIGIN,
   dbzcAbsoluteUrl,
   dbzcCardInfoUrl,
   dbzcPackInfoUrl,

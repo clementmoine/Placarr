@@ -9,16 +9,6 @@ import {
   type PresenceEventKind,
 } from "@/core/collect/itemAbsence";
 
-export type PresenceTimelineEvent = {
-  id: string;
-  at: string;
-  fromPresence: string;
-  toPresence: string;
-  reason: string | null;
-  kind: string;
-  snapshot: Record<string, unknown> | null;
-};
-
 export type PresenceTimelineLabelKey =
   | `items.timeline.kind.${PresenceEventKind}`
   | `items.timeline.reason.${AbsenceReason}`

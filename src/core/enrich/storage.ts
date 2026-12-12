@@ -41,7 +41,6 @@ const metadataLog = createLog("Metadata");
 const metadataStorageLog = createLog("MetadataStorage");
 
 export {
-  canUseBarcodeCacheCover,
   getCachedMetadata,
   metadataImageAttachmentSemantics,
 } from "@/core/enrich/media/metadataCoverBootstrap";
@@ -50,13 +49,8 @@ export {
   planCroppedCoverAttachmentSync,
   shouldRewriteCatalogTwinOntoLocalizedUpload,
   syncCroppedCoverAttachment,
-  type CroppedCoverAttachmentSyncPlan,
 } from "@/core/enrich/media/croppedCoverSync";
-export {
-  MAX_ATTACHMENTS_TO_LOCALIZE,
-  selectAttachmentsForLocalization,
-} from "@/core/enrich/media/attachmentLocalization";
-export { isMissingMusicGallery } from "@/core/enrich/media/galleries";
+export { selectAttachmentsForLocalization } from "@/core/enrich/media/attachmentLocalization";
 export { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
 export {
   canKeepRemoteImageOnDownloadFailure,
@@ -64,19 +58,12 @@ export {
 } from "@/core/enrich/media/imageDownload";
 export {
   dedupeByPerceptualHash,
-  dedupeLocalizedAttachmentsByContent,
-  filterOutFlatImageAttachments,
   keepSourcelessCoverOnlyWithoutCatalogTwin,
   readAttachmentImageMetrics,
   retargetUserHonorPinIfCatalogTwin,
-  retargetUserHonorPinsInAttachmentGallery,
-  shouldReadImageMetricsForAttachment,
 } from "@/core/enrich/media/imageAssets";
 export { hammingDistance } from "@/core/enrich/media/coverConsensus";
-export {
-  formatMetadataForStorage,
-  formatMetadataFromStorage,
-} from "@/core/enrich/dbMapping";
+export { formatMetadataFromStorage } from "@/core/enrich/dbMapping";
 export {
   providerOriginalImageUrl,
   retailerOriginalImageUrl,

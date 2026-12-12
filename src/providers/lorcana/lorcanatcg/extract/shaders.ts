@@ -102,13 +102,3 @@ export async function extractLorcanaShaders(
     shadersByPath: shadersByPathFromManager(am),
   };
 }
-
-/** Read frags already written under ``shadersDir`` (tests). */
-export function readFragsFromDisk(shadersDir: string): Map<string, string> {
-  const files = new Map<string, string>();
-  for (const name of readdirSync(shadersDir)) {
-    if (!name.endsWith(".frag")) continue;
-    files.set(name, readFileSync(`${shadersDir}/${name}`, "utf8"));
-  }
-  return files;
-}

@@ -204,14 +204,6 @@ export const IDENTITY_LISTING_PACKAGING_NOISE: ReadonlySet<string> = new Set([
   ),
 ]);
 
-export function isIdentityEditionPackagingToken(token: string): boolean {
-  return IDENTITY_EDITION_PACKAGING_TOKENS.has(token.toLowerCase());
-}
-
-export function isIdentityFunctionWord(token: string): boolean {
-  return IDENTITY_FUNCTION_WORDS.has(token.toLowerCase());
-}
-
 /**
  * Bare media category nouns from listing taxonomies (`LISTING_NOISE_TERMS` +
  * lot plurals). Kept as a small IDENTITY set so GENERIC can derive them
@@ -432,12 +424,6 @@ export function hardwareFinishEnSeekSpellings(canonical: string): string[] {
   const family = hardwareFinishFamily(canonical);
   if (family) return [...family.enSeek];
   return [];
-}
-
-/** Lowercase EN finish token for PriceCharting product slugs (`white-…`). */
-export function hardwareFinishEnSlugToken(token: string): string | null {
-  const spellings = hardwareFinishEnSlugTokens(token);
-  return spellings[0] ?? null;
 }
 
 /** All synonym EN slug tokens for finish reorder variants (`gray` + `silver`). */

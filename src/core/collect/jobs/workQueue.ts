@@ -48,9 +48,6 @@ export const CATALOG_WORKER_KINDS: readonly BackgroundWorkKind[] = [
   BACKGROUND_WORK_KIND.catalogProviderSync,
 ];
 
-/** @deprecated Use `CATALOG_WORKER_KINDS` — name kept for one release. */
-export const ICOLLECT_WORKER_KINDS = CATALOG_WORKER_KINDS;
-
 const KNOWN_WORKER_KINDS = new Set<string>(Object.values(BACKGROUND_WORK_KIND));
 
 /**
@@ -88,9 +85,6 @@ export const BACKGROUND_WORK_STATUS = {
   failed: "failed",
   cancelled: "cancelled",
 } as const;
-
-export type BackgroundWorkStatus =
-  (typeof BACKGROUND_WORK_STATUS)[keyof typeof BACKGROUND_WORK_STATUS];
 
 export type MetadataRefreshJobPayload = {
   itemId: string;

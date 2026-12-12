@@ -13,11 +13,6 @@ const OVERLAY_BY_FINISH: Readonly<Record<string, HoloShaderId>> = {
   satin: "satinShine",
 };
 
-export function lorcanaWebLookIds(): ReadonlySet<string> {
-  const looks = loadLorcanaWebRecipes().looks ?? {};
-  return new Set(Object.keys(looks));
-}
-
 export function hasLorcanaWebLook(id: string): boolean {
   return Boolean(loadLorcanaWebRecipes().looks?.[id]);
 }

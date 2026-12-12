@@ -9,19 +9,6 @@ import {
   type DotggCardPrices,
 } from "./fetch";
 
-export {
-  fetchDotggCardForPrintKey,
-  loadDotggPriceIndex,
-  mapDotggCard,
-  priceIndexFromDotggCards,
-  lookupDotggCard,
-} from "./fetch";
-export {
-  dotggLookupFromPrintKey,
-  padDotggMainSetId,
-  dotggPromoSetFromGrouping,
-} from "./match";
-
 export const lorcanaggModule = createPrintKeyPriceModule<DotggCardPrices>({
   providerId: "lorcanagg",
   label: "Lorcana.gg",

@@ -89,20 +89,6 @@ export type ItemAbsenceFields = {
   absenceExpectedAt: Date | null;
 };
 
-export type ItemAbsenceSnapshot = Partial<{
-  absenceReason: AbsenceReason | null;
-  absenceSince: Date | string | null;
-  absenceRecipient: string | null;
-  absenceSource: string | null;
-  absenceCarrier: string | null;
-  absenceTracking: string | null;
-  absenceOrderRef: string | null;
-  absenceOrderUrl: string | null;
-  absenceNote: string | null;
-  absencePriceCents: number | null;
-  absenceExpectedAt: Date | string | null;
-}>;
-
 export type ItemPresenceEventDraft = {
   at: Date;
   fromPresence: ItemPresence;
@@ -203,17 +189,6 @@ export function loanRecipient(item: LoanCompatFields): string | null {
   }
   const legacy = item.loanedTo?.trim();
   return legacy || null;
-}
-
-/** Date for loan badges — absenceSince, with legacy loanedAt fallback. */
-export function loanSince(item: LoanCompatFields): Date | string | null {
-  if (
-    coerceItemPresence(item.presence) === "away" &&
-    item.absenceReason === "loaned"
-  ) {
-    return item.absenceSince ?? null;
-  }
-  return item.loanedAt ?? null;
 }
 
 export type AbsenceBadgeTone = "away" | "past";
@@ -513,9 +488,6 @@ export function priceCentsInputValue(cents: number | null | undefined): string {
   const euros = cents / 100;
   return Number.isInteger(euros) ? String(euros) : euros.toFixed(2);
 }
-
-/** @deprecated use absenceSinceInputValue */
-export const loanedAtInputValue = absenceSinceInputValue;
 
 function startOfToday(): Date {
   const today = new Date();

@@ -19,14 +19,6 @@ import {
   bleachScbSealedDistributionCitation,
 } from "./sources/digCitations";
 
-export {
-  BLEACH_SCB_EFFECT_PACK_ID,
-  BLEACH_SCB_PACK_ID,
-  BLEACH_SCB_PRINT_GAME,
-  BLEACH_SCB_PROVIDER_ID,
-  bleachScbCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: BLEACH_SCB_PROVIDER_ID,
@@ -65,6 +57,4 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const bleachScbLine = built.line;
-export const bleachScbCatalog = built.catalog;
 export const bleachscbModule = built.module;

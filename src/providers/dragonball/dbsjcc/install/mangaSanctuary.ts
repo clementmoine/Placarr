@@ -1,9 +1,5 @@
 import { dbsJccSourcePath } from "../pack";
 
-export {
-  installDbsJccPressPackshots as installDbsJccMangaSanctuaryPackshots,
-  type InstallPressPackshotsReport as InstallMangaSanctuaryReport,
-} from "./pressPackshots";
 import type { PressPackshotLedger } from "./pressPackshots";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 

@@ -17,12 +17,6 @@ import { createFactsStore } from "@/providers/shared/cardCatalogue/factsStore";
 import type { DbsCgFactsEntry } from "./buildMastersFacts";
 import { normalizeDbsCgNumber } from "./mastersFacts";
 
-export type DbsCgFactsPayload = {
-  version: number;
-  locale?: string;
-  cards: Record<string, DbsCgFactsEntry>;
-};
-
 const store = createFactsStore<DbsCgFactsEntry>({
   packSegments: ["dragonball", "cg"],
   // Les Masters ont leur propre normalisation de numéro, déjà éprouvée.

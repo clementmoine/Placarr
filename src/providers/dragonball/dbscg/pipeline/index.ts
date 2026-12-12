@@ -30,6 +30,4 @@ const hooks = cardCatalogueHooks({
   ),
 });
 
-export const refreshDbsCgCatalog = hooks.refresh;
-export const dbsCgCatalogStatus = hooks.status;
 export const dbscgCatalog: ProviderCatalogHooks = hooks;

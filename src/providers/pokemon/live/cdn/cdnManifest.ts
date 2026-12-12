@@ -8,12 +8,11 @@
  */
 
 import { existsSync } from "node:fs";
-import path from "node:path";
 
 import { DEFAULT_CONTENT_DIR } from ".";
 import { normalizeContentBase } from "../gameSettings";
 import type { PokemonLiveLanguage } from "./languages";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Live CDN locale tags inside manifest filenames (ptbr, not pt-BR). */
 export type ManifestLocale = PokemonLiveLanguage;
@@ -215,23 +214,4 @@ export function loadCdnManifestDump(filePath: string): CdnManifestDump | null {
   } catch {
     return null;
   }
-}
-
-export function writeCdnManifestDump(
-  filePath: string,
-  dump: CdnManifestDump,
-): void {
-  writeJsonFile(filePath, dump);
-}
-
-export function defaultManifestDumpPath(
-  cacheRoot: string,
-  bucket: string,
-  locale: string,
-): string {
-  return path.join(
-    cacheRoot,
-    "cdn-manifests",
-    `manifest_${locale}_${bucket}.json`,
-  );
 }

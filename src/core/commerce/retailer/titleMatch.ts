@@ -85,11 +85,6 @@ function identityTokenPrefixLength(a: string[], b: string[]): number {
   return matched;
 }
 
-export function retailerIdentityTokenCount(requestedName: string): number {
-  const requestedBase = extractBaseTitleVariant(requestedName) ?? requestedName;
-  return distinctiveProductTokens(requestedBase).length;
-}
-
 function distinctiveProductTokens(
   value: string,
   shelfType?: string | null,

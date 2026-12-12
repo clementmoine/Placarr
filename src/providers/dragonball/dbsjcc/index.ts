@@ -24,14 +24,6 @@ import {
 } from "./printKey";
 import { resolveDbsjccPrintKeyAlias } from "./printKeyAliases";
 
-export {
-  DBS_JCC_EFFECT_PACK_ID,
-  DBS_JCC_PACK_ID,
-  DBS_JCC_PRINT_GAME,
-  DBS_JCC_PROVIDER_ID,
-  dbsJccCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: DBS_JCC_PROVIDER_ID,
@@ -81,9 +73,6 @@ const built = createEmptyLocalTcgProvider({
     return runDbsJccPackPipeline(argv);
   },
 });
-
-export const dbsJccLine = built.line;
-export const dbsJccCatalog = built.catalog;
 
 const baseLookup = built.module.lookupPrint!;
 export const dbsjccModule = {

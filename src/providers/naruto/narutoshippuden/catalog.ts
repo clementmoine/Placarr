@@ -112,5 +112,4 @@ const hooks = cardCatalogueHooks({
 });
 
 export const refreshNarutoShippudenCatalog = hooks.refresh;
-export const narutoShippudenCatalogStatus = hooks.status;
 export const narutoShippudenCatalog: ProviderCatalogHooks = hooks;

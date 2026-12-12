@@ -446,26 +446,6 @@ export function loadProductsIndexFromSqlite(
   }
 }
 
-/** True when catalog.sqlite already holds at least one sealed SKU row. */
-export function catalogHasProductsCorpus(packId: string): boolean {
-  const dbPath = packCatalogDb(packId);
-  const db = openPackSqliteRead(dbPath);
-  if (!db) return false;
-  try {
-    const row = db.prepare(`SELECT COUNT(*) AS n FROM products`).get() as
-      { n: number } | undefined;
-    return (row?.n ?? 0) > 0;
-  } catch {
-    return false;
-  } finally {
-    try {
-      db.close();
-    } catch {
-      /* corrupt handle */
-    }
-  }
-}
-
 /**
  * Catalogue packs that expect retail sealed SKUs (`hasSealedProducts !== false`).
  * Used as the default scan set for multi-pack GTIN lookup.

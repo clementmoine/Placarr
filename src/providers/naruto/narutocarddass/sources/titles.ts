@@ -654,10 +654,6 @@ export function resetNarutoS6FrPrintedCache(): void {
   diskNumbers = null;
 }
 
-export function narutoS6FrPrintedNumbers(): Set<string> {
-  return loadKeys();
-}
-
 /** Formes `prints.number` / disque pour élargir la membership S6 FR. */
 export function narutoS6FrPrintedDiskNumbers(): string[] {
   if (diskNumbers) return diskNumbers;

@@ -344,18 +344,3 @@ export function dedupeFieldEvidence(
 
   return [...output, ...factSlotBest.values()];
 }
-
-export function withProviderEvidence(
-  metadata: MetadataResult | null,
-  source: string,
-): MetadataResult | null {
-  if (!metadata) return null;
-  const providerEvidence = metadataFieldEvidence(source, metadata);
-  return {
-    ...metadata,
-    fieldEvidence: dedupeFieldEvidence([
-      ...(metadata.fieldEvidence || []),
-      ...providerEvidence,
-    ]),
-  };
-}

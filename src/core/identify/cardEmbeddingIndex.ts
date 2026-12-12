@@ -49,10 +49,7 @@ import { CARD_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 import { packDataDir } from "@/lib/packPaths";
 
 import { listPackIdsContaining } from "@/lib/packPaths";
-export type {
-  CardEmbeddingIndexEntry,
-  CardEmbeddingIndexEntryWire,
-} from "@/core/identify/cardEmbeddingEntry";
+export type { CardEmbeddingIndexEntry } from "@/core/identify/cardEmbeddingEntry";
 
 export type CardEmbeddingIndexMeta = {
   version: 1;
@@ -69,8 +66,6 @@ const META_NAME = CARD_EMBED_SHARD_FILES.meta;
 const BIN_NAME = "card-embedding-index.f32";
 /** Half-precision matrix for on-device IndexedDB shards (same vectors as f32). */
 const BIN_F16_NAME = CARD_EMBED_SHARD_FILES.f16;
-
-export { embeddingCheckpointInterval } from "@/core/identify/embeddingCheckpoint";
 
 export type LoadedIndex = {
   meta: CardEmbeddingIndexMeta;

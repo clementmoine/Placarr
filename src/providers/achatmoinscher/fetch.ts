@@ -33,7 +33,6 @@ import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 const achatMoinsCherLog = createLog("AchatMoinsCher");
 const achatMoinsCherPricesLog = createLog("AchatMoinsCher Prices");
 
-export { resetAchatMoinsCherResponseCacheForTests } from "./cache";
 export type { AchatMoinsCherSearchHit } from "./cache";
 
 export interface AchatMoinsCherProduct {

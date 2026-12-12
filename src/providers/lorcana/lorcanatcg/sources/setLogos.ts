@@ -89,9 +89,7 @@ export function __resetLorcanaSetLogoIndexForTests(): void {
   memory = null;
 }
 
-export function __seedLorcanaSetLogoIndexForTests(
-  index: LorcanaSetLogoIndex,
-): void {
+function __seedLorcanaSetLogoIndexForTests(index: LorcanaSetLogoIndex): void {
   memory = { file: ":test:", index };
 }
 

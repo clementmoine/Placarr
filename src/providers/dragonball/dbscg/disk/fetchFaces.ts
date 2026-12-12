@@ -196,11 +196,6 @@ function dbscardsIndex(lang: string): DbscardsIndex {
   return index;
 }
 
-/** @internal test hook */
-export function resetDbscardsIndexCache(): void {
-  dbscardsIndexCache.clear();
-}
-
 /**
  * Their own URL for this print, both sides, when the list carries it.
  *

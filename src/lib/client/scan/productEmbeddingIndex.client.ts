@@ -3,7 +3,6 @@
  * Separate IDB from card shards — same packId can publish both.
  */
 import {
-  computePackCentroid,
   shortlistPacksByCentroid,
   topKMilliDistances,
 } from "@/core/identify/cardEmbeddingSearch";
@@ -62,20 +61,6 @@ export function residentProductPackIds(): string[] {
 export function resetClientProductEmbeddingMemory(): void {
   memory.clear();
   shards.reset();
-}
-
-/** Tests: inject a resident product shard. */
-export function admitProductShardForTests(
-  meta: ClientProductMeta,
-  matrix: Float32Array,
-): ClientLoadedProductPack {
-  const pack: ClientLoadedProductPack = {
-    meta,
-    matrix,
-    centroid: computePackCentroid(matrix, meta.entries.length, meta.dim),
-  };
-  memory.set(meta.packId, pack);
-  return pack;
 }
 
 const shards = createClientEmbeddingShardLoader<ClientProductMeta>({

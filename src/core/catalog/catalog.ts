@@ -25,17 +25,8 @@ import { hasEnv } from "@/lib/env";
 export type {
   Capability,
   MediaType,
-  ProviderAuth,
   ProviderInfo,
 } from "@/types/providerRegistry";
-
-export type {
-  ProviderHealthCheck,
-  ProviderHealthStatus,
-  TestProviderHandler,
-  TestProviderHandlerKind,
-  TestProviderFormatContext,
-} from "@/types/providerModule";
 
 export { PROVIDER_MODULES };
 

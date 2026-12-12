@@ -63,12 +63,6 @@ export const TCGDEX_TO_LIVE_SETS: Readonly<Record<string, readonly string[]>> =
     "30th-c": ["me5-5c"],
   };
 
-/** @deprecated Prefer {@link TCGDEX_TO_LIVE_SETS}; kept for single-stem callers. */
-export const TCGDEX_TO_LIVE_SET: Readonly<Record<string, string>> =
-  Object.fromEntries(
-    Object.entries(TCGDEX_TO_LIVE_SETS).map(([k, v]) => [k, v[0]!]),
-  );
-
 /**
  * Live stems that are dump utilities / not paper catalogue prints.
  * They may stay without a TCGdex set id.
@@ -86,16 +80,6 @@ export const LIVE_SET_NON_CATALOGUE: ReadonlySet<string> = new Set([
   "swshalt",
   "xyalt",
 ]);
-
-export function isLiveNonCatalogueSet(
-  stem: string | null | undefined,
-): boolean {
-  const s = stem?.trim().toLowerCase() ?? "";
-  if (!s) return false;
-  if (LIVE_SET_NON_CATALOGUE.has(s)) return true;
-  // Future APK alt tables keep the `*alt` suffix convention.
-  return s.endsWith("alt");
-}
 
 /** Reverse index: Live stem → TCGdex ids that list it. */
 export function liveSetToTcgdexSets(): Map<string, string[]> {

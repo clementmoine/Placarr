@@ -69,11 +69,6 @@ export function installCardFoilLookups(next: CardFoilLookups): void {
   impl = next;
 }
 
-/** Test helper — restore empty stubs. */
-export function resetCardFoilLookups(): void {
-  impl = stubs;
-}
-
 export function variantsForBundle(bundleId: string): CardFoilVariant[] {
   return impl.variantsForBundle(bundleId);
 }
@@ -91,8 +86,4 @@ export function listBundleIds(): string[] {
 
 export function listSetIds(): string[] {
   return impl.listSetIds();
-}
-
-export function cardFoilIndexAvailable(dbPath?: string): boolean {
-  return impl.cardFoilIndexAvailable(dbPath);
 }

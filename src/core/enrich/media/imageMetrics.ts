@@ -4,7 +4,6 @@ import sharp from "sharp";
 
 export {
   type ImageDimensions,
-  coverUrlExpectsHighResolution,
   isCoverResolutionAcceptable,
   shortestImageEdge,
 } from "@/core/enrich/media/coverResolution";

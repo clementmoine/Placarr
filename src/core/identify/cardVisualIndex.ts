@@ -22,7 +22,6 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import { dHashFromBuffer } from "@/core/enrich/media/imageAssets";
 import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import {
@@ -90,8 +89,6 @@ export function isFaceLang(name: string): boolean {
   const code = name.trim().toLowerCase();
   return FACE_LANGS.has(code) && LANG_SEGMENT.test(code);
 }
-
-export { dHashFromBuffer };
 
 /**
  * Reuse key for a face row. Three parts when `artRel` is set (recto and

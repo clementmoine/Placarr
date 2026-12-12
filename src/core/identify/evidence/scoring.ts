@@ -173,15 +173,6 @@ export function barcodeEvidenceRankScore(evidence: {
  */
 export const OBSERVATION_RANK_SOURCE_WEIGHT_SCALE = 0.05;
 
-/** Cluster confidence base: tier dominates, weight is a within-tier tie-break. */
-export function barcodeClusterSourceScore(evidence: {
-  isCanonical: boolean;
-  isTrustedRetailer: boolean;
-  sourceWeight: number;
-}): number {
-  return barcodeEvidenceTier(evidence) + evidence.sourceWeight;
-}
-
 /** Default per-role weights when observation tier overrides provider flags. */
 export const OBSERVATION_ROLE_CLUSTER_WEIGHT = {
   object_title: 0.36,

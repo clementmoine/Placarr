@@ -49,5 +49,3 @@ export const filterMetadataForPrintKey: typeof filterGalleryMetadata = (
   metadata,
   printKey,
 ) => filterGalleryMetadata(metadata, printKey, attachmentBelongsViaRegistry);
-
-export { metadataForPrintKeyImagePicker } from "@/core/collect/printKeyGallery";

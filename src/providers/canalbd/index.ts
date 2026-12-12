@@ -30,19 +30,6 @@ import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
 import { countFactText } from "@/providers/shared/factText";
 
-export {
-  canalbdOffersUrl,
-  canalbdSearchUrl,
-  fetchCanalbdArticle,
-  getCanalbdSuggestions,
-  looksLikeCanalbdArticlePage,
-  parseCanalbdArticlePage,
-  parseCanalbdOffersPrice,
-  parseCanalbdSearchHits,
-  resolveCanalbdMetadata,
-  searchCanalbdHits,
-} from "./fetch";
-
 const PROVIDER_KEY = "canalbd";
 const PRICE_SOURCE = "CanalBD";
 const SAMPLE_QUERY = "Astérix chez les Normands";

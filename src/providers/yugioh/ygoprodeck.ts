@@ -520,13 +520,6 @@ export function mirrorYgoprodeckEnFacesOntoLocaleSiblings(
   return mirrored;
 }
 
-/** @deprecated Prefer {@link mirrorYgoprodeckEnFacesOntoLocaleSiblings}. */
-export function mirrorYgoprodeckEnFacesOntoPtSiblings(
-  index: LocalPrintsIndex,
-): number {
-  return mirrorYgoprodeckEnFacesOntoLocaleSiblings(index);
-}
-
 function resolveYgoprodeckArtFile(cardDir: string): string | null {
   if (!existsSync(cardDir)) return null;
   const preferred = path.join(cardDir, "art.ygoprodeck.webp");

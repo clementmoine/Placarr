@@ -115,8 +115,6 @@ const narutocarddassCatalogHooks = cardCatalogueHooks({
   autoSkip: ["checklist"],
 });
 
-export const refreshNarutoCcgCatalog = narutocarddassCatalogHooks.refresh;
-export const narutoCcgCatalogStatus = narutocarddassCatalogHooks.status;
 const narutocarddassCatalog: ProviderCatalogHooks = narutocarddassCatalogHooks;
 
 const PROVIDER_ID = "narutocarddass";
@@ -387,11 +385,3 @@ export const narutocarddassModule = defineProvider({
     },
   ),
 });
-
-export {
-  writeNarutoCcgIndex,
-  exportNarutoCardsIndexJson,
-  loadNarutoCardsIndexFromSqlite,
-  narutoCcgDbPath,
-  ensureNarutoCcgIndex,
-} from "./indexStore";

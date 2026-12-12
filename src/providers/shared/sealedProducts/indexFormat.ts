@@ -1,10 +1,7 @@
 import type { PackCompositionField } from "./packCompositionTypes";
 import type { SealedBehavior, SealedKind } from "./kinds";
 
-export type {
-  PackCompositionField,
-  SkuPackComposition,
-} from "./packCompositionTypes";
+export type { PackCompositionField } from "./packCompositionTypes";
 
 export type SealedPrintLink = {
   name: string;

@@ -34,9 +34,6 @@ export const CARD_FACE_RATIO = 63 / 88;
 export const OCR_BAND_INSET_X = 0.04;
 export const OCR_BAND_HEIGHT = 0.12;
 
-/** Server live AABB fallback — cover ~0.9 of max card-aspect (CSS approx). */
-export const CARD_LIVE_WIDTH_FRAC = 0.9;
-
 export function ocrBandWithinCard(): {
   left: string;
   right: string;

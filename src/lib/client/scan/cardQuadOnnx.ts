@@ -412,17 +412,6 @@ async function runOnRgba(
 }
 
 /**
- * Run DocAligner on an RGBA ROI. Returns null when flag/model/runtime missing.
- */
-export async function detectQuadOnnx(
-  data: Uint8ClampedArray | Uint8Array,
-  width: number,
-  height: number,
-): Promise<OnnxQuadResult | null> {
-  return runOnRgba(data, width, height);
-}
-
-/**
  * Live video path — downscale then DocAligner. Soft-fails always.
  */
 export async function detectQuadOnnxFromVideo(
@@ -453,9 +442,4 @@ export async function detectQuadOnnxFromVideo(
       y: p.y * sy,
     })) as OnnxQuadResult["corners"],
   };
-}
-
-/** Reset cached session (tests). */
-export function resetDocAlignerSession(): void {
-  sessionPromise = null;
 }

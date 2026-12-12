@@ -17,7 +17,6 @@ import type { PrintCandidate } from "@/types/providerModule";
 import type { SealedSkuResolve } from "@/core/identify/resolveSealedSkuByBarcode";
 import { textMatchKey } from "@/lib/text/fold";
 
-export type CatalogLinkStatus = "proposed" | "linked" | "rejected" | "reverted";
 export type CatalogLinkMethod = "barcode" | "title";
 
 export type CatalogLinkTarget =

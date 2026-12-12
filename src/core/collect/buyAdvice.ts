@@ -44,15 +44,9 @@ import {
 import { foldMarks } from "@/lib/text/fold";
 
 export type {
-  SealedContentNode,
   SealedContentsSource,
   SealedContentsTree,
 } from "./sealedContentsTree";
-export {
-  buyProductToContentsSource,
-  toContentsTree,
-} from "./sealedContentsTree";
-
 /** Ce qu'un produit fait des cartes qu'il contient. */
 export type ProductBehavior =
   "known_bundle" | "mixed_bundle" | "random_pack" | "pack_container";
@@ -1546,20 +1540,12 @@ export function singlesCostBreakdown(pricesCents: readonly (number | null)[]): {
   };
 }
 
-import {
-  cardsPerPackFromShopText,
-  packsContainedFromShopText,
-} from "./sealedContents";
+import { cardsPerPackFromShopText } from "./sealedContents";
 
 /**
  * @deprecated Prefer `cardsPerPackFromShopText` — alias conservé pour les tests.
  */
 export const packSizeFromName = cardsPerPackFromShopText;
-
-/**
- * @deprecated Prefer `packsContainedFromShopText`.
- */
-export const packsInContainerFromText = packsContainedFromShopText;
 
 /**
  * Sachets ouverts d'un coup pour l'espérance.

@@ -5,13 +5,10 @@ import {
   type MediaType,
   type ProviderInfo,
 } from "@/core/catalog/catalog";
-import { metadataProviderResolverMap } from "@/core/catalog/bootstrap";
-import { withProviderEvidence } from "@/core/enrich/facts";
 import {
   detectVideoGamePlatformKey,
   isVideoGamePlatformKey,
 } from "@/core/identify/platforms/platforms";
-import type { MetadataResult } from "@/types/metadataProvider";
 
 const metadataSelectionCapabilities: Capability[] = [
   "identify",
@@ -54,32 +51,6 @@ export function metadataCandidatesForType(type: MediaType): ProviderInfo[] {
         ),
     )
     .sort((a, b) => Number(b.canonical) - Number(a.canonical));
-}
-
-export function orderedProviderIdsForType(
-  type: MediaType,
-  preferredOrder: string[],
-): string[] {
-  const available = new Set(metadataCandidatesForType(type).map((p) => p.id));
-  return preferredOrder.filter((id) => available.has(id));
-}
-
-export async function fetchFromRegistryMetadataResolvers(
-  name: string,
-  type: string,
-  barcode?: string | null,
-  platform?: string | null,
-): Promise<MetadataResult | null> {
-  if (!isMediaType(type)) return null;
-  for (const provider of metadataCandidatesForType(type)) {
-    const adapter = metadataProviderResolverMap.get(provider.id);
-    if (!adapter) continue;
-    const metadata = await adapter.resolve({ type, name, barcode, platform });
-    if (metadata) {
-      return withProviderEvidence(metadata, provider.label);
-    }
-  }
-  return null;
 }
 
 const METADATA_QUOTA_BLOCKED_BY_PROVIDER_ID = new Map(

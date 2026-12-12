@@ -20,14 +20,6 @@ import {
   lamincardsSetLabel,
 } from "./printKey";
 
-export {
-  DBS_LAMINCARDS_EFFECT_PACK_ID,
-  DBS_LAMINCARDS_PACK_ID,
-  DBS_LAMINCARDS_PRINT_GAME,
-  DBS_LAMINCARDS_PROVIDER_ID,
-  dbsLamincardsCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: DBS_LAMINCARDS_PROVIDER_ID,
@@ -62,6 +54,4 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const dbsLamincardsLine = built.line;
-export const dbsLamincardsCatalog = built.catalog;
 export const dbslamincardsModule = built.module;

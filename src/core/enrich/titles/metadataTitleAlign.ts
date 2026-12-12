@@ -34,7 +34,6 @@ import { isGenericTitleFragment } from "@/core/enrich/titles/genericTitleFragmen
 
 export {
   hasUnrequestedVariantMarker,
-  hasUnrequestedPreVolumeProductLine,
   hasUnrequestedSeriesSuffixToken,
 } from "@/core/enrich/titles/seriesLineMarkers";
 export { metadataTitleMatchScore } from "@/core/enrich/titles/metadataTitleScore";

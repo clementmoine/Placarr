@@ -1,4 +1,3 @@
-import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrints";
 /**
  * Catalogue du 「NARUTO-ナルト- 疾風伝 カードゲーム」 (Bandai, 2007-2009).
  *
@@ -28,15 +27,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { dataRoot } from "@/lib/runtimeData";
-import {
-  finalizeSetOptions,
-  isAnsweredQuery,
-  setScopedWhere,
-} from "@/providers/shared/cardCatalogue/sets";
-import {
-  ensureSqliteFold,
-  foldedLikePattern,
-} from "@/providers/shared/sqliteFold";
+import { ensureSqliteFold } from "@/providers/shared/sqliteFold";
 import { createSqliteIndexHandle } from "@/providers/shared/sqliteIndexHandle";
 
 export const NARUTO_SHIPPUDEN_PACK_ID = "naruto/shippuden";
@@ -56,19 +47,6 @@ export const SHIPPUDEN_FAMILIES = [
   "prmsa",
   "prgaku",
 ] as const;
-
-export type ShippudenSearchRow = {
-  printKey: string;
-  setCode: string;
-  number: string;
-  cardType: string;
-  grouping: string | null;
-  lang: string;
-  fullName: string | null;
-  rarity: string | null;
-  art: string | null;
-  thumb: string | null;
-};
 
 export function narutoShippudenDbPath(): string {
   return path.join(dataRoot(), "naruto", "shippuden", "catalog.sqlite");
@@ -170,96 +148,6 @@ export function shippudenSetLabel(setCode: string): string {
   if (setCode.trim().toLowerCase() === "coin") return "Coin＋ (2007)";
   if (setCode.trim().toLowerCase() === "promo") return "プロモーション";
   return setCode.trim().toUpperCase();
-}
-
-export function listNarutoShippudenSets(): { id: string; label: string }[] {
-  const db = ensureNarutoShippudenIndex();
-  if (!db) return [];
-  const rows = db
-    .prepare(
-      `SELECT DISTINCT set_code AS setCode FROM prints
-        WHERE set_code IS NOT NULL AND TRIM(set_code) <> ''`,
-    )
-    .all() as { setCode: string }[];
-  return finalizeSetOptions(
-    rows
-      // `unknown` n'est pas une extension : c'est l'absence d'extension connue.
-      .filter((row) => row.setCode.trim().toLowerCase() !== "unknown")
-      .map((row) => ({
-        id: row.setCode,
-        label: shippudenSetLabel(row.setCode),
-        // Le jeu n'est jamais sorti hors du Japon.
-        languages: ["ja"],
-        /*
-          L'ordre est dans le **numéro d'acte**, pas dans le libellé : trié par
-          texte, 第一幕 / 第三幕 / 第二幕 / 第四幕 sortait dans l'ordre des codes
-          des kanji. 忍伝-学 n'a pas d'acte et se range donc en dernier, ce qui
-          est sa place : c'est une sous-série, pas un cinquième acte.
-        */
-        /*
-          Les sorties hors actes se rangent après eux : ni 忍伝-学 ni le Coin＋
-          ne sont un neuvième acte. Elles gardent leur ordre alphabétique entre
-          elles, ce qui suffit puisqu'il n'y en a que deux.
-        */
-        sortKey: shippudenActNumber(row.setCode),
-      })),
-  );
-}
-
-export function searchNarutoShippudenRows(
-  query: string,
-  opts: {
-    language?: string;
-    limit?: number;
-    setId?: string | null;
-    catalogueBrowse?: boolean;
-  } = {},
-): ShippudenSearchRow[] {
-  const db = ensureNarutoShippudenIndex();
-  if (!db) return [];
-
-  const trimmed = query.trim().toLowerCase();
-  const setId = opts.setId?.trim();
-  if (!isAnsweredQuery(trimmed, setId, opts.catalogueBrowse)) return [];
-
-  const lang = (opts.language || "ja").toLowerCase();
-  /*
-    Le plafond monte à `SET_ENUMERATION_LIMIT` pour la check-list, qui doit
-    énumérer un set entier : compté sur les deux cents premières lignes, un set
-    de 452 cartes annonçait une complétion fausse, et fausse par excès. Le
-    sélecteur, lui, ne demande jamais autant.
-  */
-  const limit = Math.max(1, Math.min(opts.limit ?? 40, SET_ENUMERATION_LIMIT));
-  const like = `%${trimmed}%`;
-  const nameLike = foldedLikePattern(trimmed);
-  const compact = trimmed.replace(/[\s-]/g, "");
-
-  const scope = setScopedWhere({
-    setColumn: "p.set_code",
-    setId,
-    textClause: trimmed
-      ? `placarr_fold(t.full_name) LIKE ?
-           OR LOWER(p.print_key) LIKE ?
-           OR LOWER(p.number) LIKE ?`
-      : null,
-    textParams: [nameLike, like, `%${compact}%`],
-  });
-
-  return db
-    .prepare(
-      `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,
-              p.card_type AS cardType, p.grouping,
-              COALESCE(t.lang, a.lang, 'ja') AS lang, t.full_name AS fullName, t.rarity,
-              a.art, a.thumb
-         FROM prints p
-         LEFT JOIN print_titles t ON t.print_key = p.print_key
-         LEFT JOIN print_assets a
-                ON a.print_key = p.print_key AND (a.lang = t.lang OR t.lang IS NULL)
-        WHERE ${scope.where}
-        ORDER BY (t.lang = ?) DESC, p.card_type, CAST(p.number AS INTEGER)
-        LIMIT ?`,
-    )
-    .all(...scope.params, lang, limit * 3) as ShippudenSearchRow[];
 }
 
 /**

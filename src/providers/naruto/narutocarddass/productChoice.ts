@@ -7,8 +7,6 @@
  * already do one wordmark per product; Naruto S1–S5 share a GIF — still copy).
  */
 import {
-  CARD_FACE_DECISION_FILE,
-  CARD_FACE_ROLES,
   createCardFaceChoice,
   type StoredFace as SharedStoredFace,
 } from "@/providers/shared/cardFaces";
@@ -407,8 +405,6 @@ const choice = createCardFaceChoice<NarutoProductSource>({
   areaDecidesBelow: 200_000,
 });
 
-export const NARUTO_PRODUCT_ROLES = CARD_FACE_ROLES;
-export const NARUTO_PRODUCT_DECISION_FILE = CARD_FACE_DECISION_FILE;
 export type NarutoProductStoredFace = SharedStoredFace<NarutoProductSource>;
 
 export const narutoProductFilename = choice.faceFilename;

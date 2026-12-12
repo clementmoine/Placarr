@@ -6,7 +6,6 @@
  * listings, printed→diskId mapper, packId, and ledger path.
  */
 import { existsSync } from "node:fs";
-import path from "node:path";
 
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
@@ -260,18 +259,6 @@ export async function refreshSurugaYenPriceOffersFromLedger(
       },
     },
   ]);
-}
-
-/** Curated sources dir under a Naruto provider folder (attested maps only). */
-export function narutoProviderCuratedSourcesDir(
-  providerFolder: string,
-): string {
-  return path.join(
-    process.cwd(),
-    "src/providers/naruto",
-    providerFolder,
-    "curated/sources",
-  );
 }
 
 /** Provider module folder → catalogue / data pack id. */

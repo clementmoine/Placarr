@@ -32,11 +32,7 @@ import {
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchBooknodeMetadata,
-  parseBooknodeBookPage,
-  parseBooknodePriceOffers,
-} from "./fetch";
+export { fetchBooknodeMetadata } from "./fetch";
 
 function booknodePriceFactLabel(offer: BooknodePriceOffer): string {
   const condition =

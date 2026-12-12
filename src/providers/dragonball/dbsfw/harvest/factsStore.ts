@@ -15,13 +15,6 @@ import { createFactsStore } from "@/providers/shared/cardCatalogue/factsStore";
 
 import type { DbsFwCardDetail } from "../parse/cardDetail";
 
-export type DbsFwFactsPayload = {
-  version: number;
-  locale?: string;
-  count?: number;
-  cards: Record<string, DbsFwCardDetail>;
-};
-
 const store = createFactsStore<DbsFwCardDetail>({
   packSegments: ["dragonball", "fw"],
   /*

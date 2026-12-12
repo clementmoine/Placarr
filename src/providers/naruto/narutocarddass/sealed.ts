@@ -1455,12 +1455,6 @@ export function narutoSealedSpecs(): NarutoSealedSpec[] {
   return out;
 }
 
-/**
- * Langues scellées du **catalogue** Carddass — aligné faces JA+FR+EN.
- * IT / DE / ES restent listés dans `NARUTO_SEALED_SKUS` pour la moisson.
- */
-export const NARUTO_CATALOGUE_SEALED_LANGS = new Set(["JA", "FR", "EN"]);
-
 export function isNarutoCatalogueSealedLang(
   lang: string | null | undefined,
 ): boolean {

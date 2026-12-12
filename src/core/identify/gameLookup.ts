@@ -3,10 +3,7 @@ import {
   pickPlatformKeyFromSignals,
   type PlatformSignal,
 } from "@/core/identify/platformPick";
-import {
-  containsGameClassicsKeyword,
-  GAME_CLASSICS_KEYWORDS,
-} from "@/core/identify/listingTerms";
+import { containsGameClassicsKeyword } from "@/core/identify/listingTerms";
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { createGameBarcodeEnrichmentDeps } from "@/core/catalog/barcode";
 
@@ -14,8 +11,6 @@ import type { GameBarcodeEnrichmentDeps } from "@/types/providerModule";
 import { createLog } from "@/lib/log";
 
 const barcodeEnrichLog = createLog("Barcode enrich");
-
-export const CLASSICS_KEYWORDS = GAME_CLASSICS_KEYWORDS;
 
 export type { PlatformSignal } from "@/core/identify/platformPick";
 export { pickPlatformKeyFromSignals } from "@/core/identify/platformPick";

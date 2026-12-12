@@ -1081,27 +1081,6 @@ export function priceLastUpdatedFromOffers(
   return first instanceof Date ? first : new Date(first);
 }
 
-export function observedSummaryFromAlignedOffers(
-  shelfType: string,
-  shelfName: string | null | undefined,
-  itemNames: string[],
-  offers: PriceObservation[],
-) {
-  if (offers.length === 0) return null;
-  if (itemNames.length === 0) {
-    return summarizeObservedPrices(shelfType, offers);
-  }
-
-  const aligned = filterItemPriceOffers(
-    shelfType,
-    shelfName,
-    itemNames,
-    offers,
-  );
-  if (aligned.length === 0) return null;
-  return summarizeObservedPrices(shelfType, aligned);
-}
-
 export function priceSummaryMatchesOffers(
   shelfType: string,
   summary: Pick<CacheSummaryFields, "priceNew" | "priceUsed" | "priceUsedCIB">,

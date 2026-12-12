@@ -3,7 +3,6 @@
  */
 import { frameCanvas } from "./frameCanvas";
 import {
-  detectCardQuadFromGray,
   detectCardQuadsFromGray,
   rgbaToGray,
   type ClassicalCardQuad,
@@ -44,30 +43,6 @@ function readDetectGray(video: HTMLVideoElement): {
   grayBuffer = rgbaToGray(image.data, dw, dh, grayBuffer);
   blurBuffer = boxBlur3(grayBuffer, dw, dh, blurBuffer);
   return { gray: blurBuffer, dw, dh, fullW, fullH };
-}
-
-/**
- * Detect card edges in the current video frame.
- * Returns null when nothing card-like dominates the frame.
- */
-export function detectCardQuadFromVideo(
-  video: HTMLVideoElement,
-): LiveCardDetection | null {
-  const buf = readDetectGray(video);
-  if (!buf) return null;
-  const found = detectCardQuadFromGray(
-    buf.gray,
-    buf.dw,
-    buf.dh,
-    buf.fullW,
-    buf.fullH,
-  );
-  if (!found) return null;
-  return {
-    ...found,
-    videoWidth: buf.fullW,
-    videoHeight: buf.fullH,
-  };
 }
 
 /**

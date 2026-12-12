@@ -199,9 +199,6 @@ export function SyncAllCorporaButton({
   );
 }
 
-/** @deprecated Use {@link SyncAllCorporaButton} */
-export const RefreshAllCorporaButton = SyncAllCorporaButton;
-
 /**
  * A corpus with no item browser of its own: status + its own refresh controls.
  */

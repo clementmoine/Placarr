@@ -11,10 +11,8 @@ import {
 } from "@/providers/dragonball/shared/dbzcollection/site";
 
 export {
-  DBZC_ORIGIN,
   dbzcAbsoluteUrl,
   dbzcCardInfoUrl,
-  decodeDbzcEntities,
 } from "@/providers/dragonball/shared/dbzcollection/site";
 
 export const DBZC_COLLECTION_IDC = "94";

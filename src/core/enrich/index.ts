@@ -71,7 +71,6 @@ export type {
 } from "@/types/metadataProvider";
 
 export {
-  formatMetadataForStorage,
   formatMetadataFromStorage,
   downloadRemoteImage,
   readAttachmentImageMetrics,

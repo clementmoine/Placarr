@@ -8,13 +8,11 @@
  */
 import { existsSync } from "node:fs";
 
-import { foilPackDataDir } from "@/lib/runtimeData";
 import { dbscardsIndexPath } from "@/providers/shared/tcgcards/scrapeList";
 import type { DbscardsIndexEntry } from "@/providers/shared/tcgcards/list";
 
 import type { DbsParsedCard } from "../parse/cardlist";
 import {
-  DBS_CG_GAME,
   dbsPrintKey,
   formatDbsCollectorNumber,
   parseDbsCollectorNumber,
@@ -172,18 +170,3 @@ export function loadDbscardsTokenCards(
     loadDbscardsIndex("en"),
   );
 }
-
-/** Chemins utiles aux tests / diagnostics. */
-export function dbscardsTokenIndexPaths(packId = DBS_CG_PACK_ID): {
-  fr: string;
-  en: string;
-  packDir: string;
-} {
-  return {
-    fr: dbscardsIndexPath(packId, "fr"),
-    en: dbscardsIndexPath(packId, "en"),
-    packDir: foilPackDataDir(packId),
-  };
-}
-
-export const DBS_CG_TOKEN_GAME = DBS_CG_GAME;

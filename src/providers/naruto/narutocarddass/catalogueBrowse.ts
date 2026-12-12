@@ -32,10 +32,7 @@ import {
   loadNarutoCardsIndexFromSqlite,
   narutoPackDbPath,
 } from "./indexStore";
-import {
-  CARDDASS_CATALOGUE_BROWSE_LOCALES,
-  matchesNarutoPreferredLocaleAxis,
-} from "./preferredLocaleAxis";
+import { matchesNarutoPreferredLocaleAxis } from "./preferredLocaleAxis";
 import { resolveNarutoPrintFace } from "./printFaceResolve";
 import { resolveNarutoLocalePrinted } from "./printedLocale";
 import {
@@ -44,8 +41,6 @@ import {
   searchNarutoPrints,
 } from "./search";
 import { attestedNarutoCarddassFinishes } from "./sources/faces";
-
-export { CARDDASS_CATALOGUE_BROWSE_LOCALES };
 
 type Cache = { stamp: string; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;

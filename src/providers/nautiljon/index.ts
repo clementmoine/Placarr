@@ -31,15 +31,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  fetchNautiljonVolumeByUrl,
-  parseNautiljonSearchHits,
-  parseNautiljonVolumeLinks,
-  parseNautiljonVolumePage,
-  resolveNautiljonVolume,
-  searchNautiljonSeries,
-} from "./fetch";
-
 const PROVIDER_KEY = "nautiljon";
 const PRICE_SOURCE = "Nautiljon";
 const SAMPLE_QUERY = "Your Name. Vol. 1";

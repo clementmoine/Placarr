@@ -84,21 +84,6 @@ export function readDataJsonSync<T>(relativeUnderData: string, fallback: T): T {
   return fallback;
 }
 
-/** Server/scripts: write + refresh cache (no-op reader required for mkdir). */
-export function writeDataJsonSync(
-  relativeUnderData: string,
-  value: unknown,
-): void {
-  const writer = g.__PLACARR_FOIL_META_WRITER__;
-  if (!writer) {
-    throw new Error(
-      "foil meta writer not installed — import @/lib/foilMetaLoad.server",
-    );
-  }
-  writer(relativeUnderData, value);
-  cache()[relativeUnderData] = value as unknown;
-}
-
 export function installFoilMetaFileWriter(writer: FoilMetaFileWriter): void {
   g.__PLACARR_FOIL_META_WRITER__ = writer;
 }

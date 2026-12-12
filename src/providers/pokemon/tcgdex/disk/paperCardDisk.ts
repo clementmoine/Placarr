@@ -83,21 +83,6 @@ export function resolvePokemonCatalogueArtFilename(opts: {
   return resolvePokemonArtFilename(pokemonLiveCardDir(opts), opts.lang);
 }
 
-export function pokemonPaperCardDirFromPrintKey(
-  printKey: string,
-  lang: string,
-  cardsRoot?: string,
-): string | null {
-  const id = parsePrintKey(printKey);
-  if (!id || id.game !== POKEMON_GAME) return null;
-  return pokemonPaperCardDir({
-    setId: id.set,
-    lang,
-    localId: id.number,
-    cardsRoot,
-  });
-}
-
 /**
  * `/assets/pokemon/cards/{lang}/{set}/{num}/{art}` when a local face exists.
  * Prefers the requested language, then `fr`, then `en` — unless `languages`

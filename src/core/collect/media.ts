@@ -1275,30 +1275,6 @@ export function getCoverImage(
   return null;
 }
 
-export function getHeroImage(
-  item: MediaInput,
-  uiLocale?: Locale | null,
-): string | null {
-  // Quality-ranked hero computed at enrichment time (sharp, landscape). Takes
-  // precedence over the legacy type-order heuristic, which has no resolution
-  // signal at display time.
-  if (item.metadata?.heroImageUrl) return item.metadata.heroImageUrl;
-
-  const ranked = rankedAttachments(item, uiLocale);
-  const bg = ranked.find((attachment) => attachment.type === "background");
-  if (bg) return bg.url;
-
-  const artwork = ranked.find((attachment) => attachment.type === "artwork");
-  if (artwork) return artwork.url;
-
-  const screenshot = ranked.find(
-    (attachment) => attachment.type === "screenshot",
-  );
-  if (screenshot) return screenshot.url;
-
-  return getCoverImage(item, uiLocale);
-}
-
 export function getGalleryImages(
   item: MediaInput,
   max?: number,
@@ -1399,13 +1375,4 @@ export function getGalleryImages(
   }
 
   return max ? result.slice(0, max) : result;
-}
-
-export { getMediaTypeLabel } from "@/core/enrich/media/attachmentDisplayLabels";
-
-/** Score objectif d'un attachment (debug/admin, sans I/O). */
-export function getAttachmentDisplayScore(
-  attachment: ScoredAttachmentInput,
-): number {
-  return scoreAttachmentForDisplay(attachment);
 }

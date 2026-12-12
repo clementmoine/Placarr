@@ -9,8 +9,6 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 import { fetchFromMobyGames } from "./resolver";
 import { MOBYGAMES_LABEL, MOBYGAMES_PROVIDER_ID } from "./parse";
 
-export { fetchFromMobyGames } from "./resolver";
-
 const PROBE_SAMPLE = {
   name: "Professor Layton and the Diabolical Box",
   platform: "Nintendo DS",

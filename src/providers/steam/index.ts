@@ -10,8 +10,6 @@ import { defineProvider } from "@/providers/shared/defineProvider";
 import type { MetadataResult } from "@/types/metadataProvider";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 
-export { fetchFromSteam } from "./fetch";
-
 export const steamModule = defineProvider({
   info: {
     id: "steam",

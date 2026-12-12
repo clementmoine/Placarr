@@ -21,17 +21,13 @@ import { packDataDir } from "@/lib/packPaths";
 export type {
   BoosterCompositionFile,
   BoosterCompositionProfile,
-  BoosterSlot,
   PackCompositionField,
-  PullRateConfidence,
   RarityHitRate,
-  SkuPackComposition,
 } from "./packCompositionTypes";
 export {
   isSkuPackComposition,
   profileToSkuPackComposition,
   sealedSkuNeedsPackComposition,
-  skuPackCompositionAsProfile,
 } from "./packCompositionTypes";
 
 import type {

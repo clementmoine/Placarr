@@ -53,16 +53,6 @@ import {
   type LorcanaLanguage,
 } from "./fetch";
 
-export {
-  fetchLorcanaCardByPrintKey,
-  fetchLorcanaCardByProviderId,
-  fetchLorcanaLanguageVariants,
-  loadLorcanaIndex,
-  loadLorcanaIndexes,
-  lorcanaLanguagesToTry,
-  searchLorcanaCards,
-} from "./fetch";
-
 import { suggestLorcanaFoilPlayroomSamples } from "./playroomSamples";
 
 const PROVIDER_ID = "lorcanajson";

@@ -9,8 +9,6 @@ import type { MetadataResult } from "@/types/metadataProvider";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
 
-export { fetchFromHowLongToBeat } from "./fetch";
-
 export const howlongtobeatModule = defineProvider({
   info: {
     id: "howlongtobeat",

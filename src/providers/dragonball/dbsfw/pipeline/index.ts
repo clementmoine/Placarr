@@ -34,8 +34,6 @@ const hooks = cardCatalogueHooks({
   ),
 });
 
-export const refreshDbsFwCatalog = hooks.refresh;
-export const dbsFwCatalogStatus = hooks.status;
 /**
  * Client du jeu = volumes GUS du CDN Xsolla (ADR-026) : téléchargés seulement
  * quand la version change ; l'étape `foil` lit le client posé.

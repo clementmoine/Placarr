@@ -45,10 +45,6 @@ export function formatKayouReference(
     .join("-");
 }
 
-export function kayouSetLabel(setCode: string): string {
-  return setCode.trim().toUpperCase();
-}
-
 /** Ordre approximatif : t1…t4, ex, boxes / specials en dernier. */
 export function kayouSetSortKey(setCode: string): number | null {
   const code = setCode.trim().toLowerCase();

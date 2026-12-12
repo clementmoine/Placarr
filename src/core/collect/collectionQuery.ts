@@ -25,11 +25,8 @@ import type { ItemWithMetadata } from "@/types/items";
 
 export type { ItemCollectionShelfView } from "@/core/collect/shelfView";
 export {
-  DEFAULT_ITEM_COLLECTION_SHELF_VIEW,
   ITEM_COLLECTION_SHELF_VIEWS,
   filterItemsByShelfView,
-  itemMatchesShelfView,
-  parseItemCollectionShelfView,
 } from "@/core/collect/shelfView";
 
 /** Extension catalogue pour le tri binder. */
@@ -290,13 +287,6 @@ export function summarizeCollectionEstimatedValue(
   return { total: totalCents / 100, includesEstimates };
 }
 
-export function sumCollectionEstimatedValue(
-  items: ItemWithMetadata[],
-  shelfType?: string | null,
-): number {
-  return summarizeCollectionEstimatedValue(items, shelfType).total;
-}
-
 export function parseItemCollectionSort(
   value: string | null | undefined,
   shelfType?: string | null,
@@ -344,31 +334,4 @@ export function parseItemCollectionFilters(searchParams: {
           : parseItemCollectionShelfView(viewParam);
 
   return { condition, ratingMin, pricedOnly, shelfView };
-}
-
-export function hasActiveCollectionFilters(
-  filters: ItemCollectionFilters,
-): boolean {
-  return (
-    filters.condition !== "all" ||
-    filters.ratingMin !== null ||
-    filters.pricedOnly ||
-    filters.shelfView !== DEFAULT_ITEM_COLLECTION_SHELF_VIEW
-  );
-}
-
-export function collectionFiltersToSearchParams(
-  filters: ItemCollectionFilters,
-): Record<string, string | null> {
-  return {
-    condition: filters.condition === "all" ? null : filters.condition,
-    ratingMin: filters.ratingMin === null ? null : String(filters.ratingMin),
-    priced: filters.pricedOnly ? "1" : null,
-    view:
-      filters.shelfView === DEFAULT_ITEM_COLLECTION_SHELF_VIEW
-        ? null
-        : filters.shelfView,
-    // Drop legacy param when writing URLs.
-    duplicates: null,
-  };
 }

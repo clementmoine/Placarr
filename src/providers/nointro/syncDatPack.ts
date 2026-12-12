@@ -268,7 +268,7 @@ export async function syncNoIntroDatPack(
   };
 }
 
-export function __noIntroSyncPathsForTests() {
+function __noIntroSyncPathsForTests() {
   return {
     cacheDir: cacheDir(),
     destDir: resolveNoIntroDatDestDir(),

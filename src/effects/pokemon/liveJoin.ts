@@ -99,10 +99,6 @@ export function reprintMetaForTcgdexSet(
   return meta().byTcgdexSet[raw] ?? null;
 }
 
-export function listReprintMetaSets(): string[] {
-  return Object.keys(meta().byTcgdexSet).sort();
-}
-
 // ── Collector-number remaps ─────────────────────────────────────────────────
 
 /**

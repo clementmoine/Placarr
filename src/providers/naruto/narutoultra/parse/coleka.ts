@@ -11,7 +11,6 @@ export const COLEKA_ULTRA_ORIGIN = "https://www.coleka.com";
 export const COLEKA_ULTRA_LISTING_PATH =
   "/en/trading-cards/panini-cards/naruto-ultra-challenge_r18770";
 export const COLEKA_ULTRA_LANG = "fr";
-export const COLEKA_ULTRA_SOURCE_ID = "coleka";
 export const COLEKA_ULTRA_CARD_COUNT = 100;
 /** Slug collection dans les noms de fichier Coleka. */
 export const COLEKA_ULTRA_SLUG = "naruto-ultra-challenge";

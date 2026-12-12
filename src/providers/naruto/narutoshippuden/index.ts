@@ -31,13 +31,6 @@ import {
   shippudenFamilyLabel,
 } from "./search";
 
-export {
-  NARUTO_SHIPPUDEN_PACK_ID,
-  narutoShippudenDbPath,
-  ensureNarutoShippudenIndex,
-} from "./indexStore";
-export { narutoShippudenCuratedDir } from "./assets";
-
 const PROVIDER_ID = "narutoshippuden";
 /** Sonde : うずまきナルト, 忍伝-1, la première carte du premier acte. */
 const PROBE_PRINT_KEY = "naruto:shi-0001";
@@ -75,8 +68,6 @@ const line = createLocalTcgLine({
   notes:
     "Jeu 疾風伝 (2007-2009), japonais seul → `data/naruto/shippuden/`. Familles 忍伝 / 術伝 / 作伝 / 忍伝-学. **Huit actes sortis** (le scellé les atteste tous) ; le catalogue de cartes n'en tient que quatre, les listes officielles moissonnées s'arrêtant au 第四幕. Distinct du Carddass et du CCG anglais. Catalogue migré depuis le pack Carddass.",
 });
-
-export const narutoShippudenLine = line;
 
 /**
  * Le pipeline historique reste la source de vérité des étapes (migration →

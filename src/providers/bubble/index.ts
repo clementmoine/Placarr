@@ -34,13 +34,6 @@ import {
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
 
-export {
-  bubbleSearchHitTitle,
-  parseBubbleAlbumPage,
-  resolveBubbleAlbum,
-  searchBubbleAlbums,
-} from "./fetch";
-
 const PROVIDER_KEY = "bubble";
 const LABEL = "Bubble";
 const SAMPLE_BARCODE = "9782822249546";

@@ -232,11 +232,6 @@ function foilGapsStamp(): string {
 
 let foilGapsCache: { stamp: string; report: FoilGapsReport } | null = null;
 
-/** Test seam. */
-export function clearFoilGapsCache(): void {
-  foilGapsCache = null;
-}
-
 /** Compute foil integration gaps from on-disk dump + ported registries. */
 export function computeFoilGaps(): FoilGapsReport {
   const stamp = foilGapsStamp();

@@ -47,8 +47,6 @@ import { refreshPokecardexSeriesIndex } from "./seriesIndex";
 import { downloadScan } from "@/providers/pokemon/tcgdex/scrape/pokecardex/downloadScan";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
-export { loadPokecardexSeriesAliases } from "./seriesCodes";
-
 /**
  * PokéCardex scan folder for a catalogue set id.
  * Curated alias first, then logo-index `officialAbbr` / `localizedAbbr`.

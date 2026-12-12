@@ -6,8 +6,6 @@ import type { PriceOfferInput } from "@/core/enrich/evidence";
  * modules; catalog is the only core surface allowed to import them.
  */
 import {
-  ebayItemUrlFromPicClickUrl,
-  isLegacyPicClickPriceSource,
   needsLegacyPriceOfferNormalization,
   normalizeLegacyPriceOffer as normalizeEbayLegacyPriceOffer,
   type NormalizablePriceOffer,
@@ -46,12 +44,7 @@ export function pricedOffers(
   });
 }
 
-export {
-  ebayItemUrlFromPicClickUrl,
-  isLegacyPicClickPriceSource,
-  needsLegacyPriceOfferNormalization,
-  type NormalizablePriceOffer,
-};
+export { needsLegacyPriceOfferNormalization, type NormalizablePriceOffer };
 
 export function normalizeLegacyPriceOffer<T extends NormalizablePriceOffer>(
   offer: T,

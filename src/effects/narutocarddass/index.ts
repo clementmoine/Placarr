@@ -16,9 +16,6 @@ import type { PlayroomArt } from "@/effects/pokemon/playroomArt";
  * innocent mention as a leak into core.
  */
 export const NARUTO_CARDDASS_EFFECT_PACK_ID = "naruto-carddass";
-export const NARUTO_CCG_EFFECT_PACK_ID = NARUTO_CARDDASS_EFFECT_PACK_ID;
-/** @deprecated Same pack — CCG sleeve is `back.en.webp` on Carddass. */
-export const NARUTO_EN_CCG_EFFECT_PACK_ID = NARUTO_CARDDASS_EFFECT_PACK_ID;
 
 const ASSET_BASE = "/assets/naruto/carddass";
 
@@ -31,7 +28,6 @@ const ASSET_BASE = "/assets/naruto/carddass";
  * a print without one renders flat before the pack fallback is ever consulted.
  */
 export const NARUTO_CARDDASS_FULL_FOIL_MASK_URL = `${ASSET_BASE}/full_foil_mask.webp`;
-export const NARUTO_CCG_FULL_FOIL_MASK_URL = NARUTO_CARDDASS_FULL_FOIL_MASK_URL;
 /** USA CCG sleeve — FR Storm 3 uses this verso, not the Carddass back. */
 export const NARUTO_CCG_SLEEVE_BACK_URL = `${ASSET_BASE}/backs/en`;
 /** S6 FR cancelled run — dedicated verso (`cards/fr/s6/back.fr.webp`). */
@@ -67,7 +63,6 @@ export const NARUTO_CARDDASS_PLAYROOM_MATERIALS = [
 
 /** Finish names this pack renders as foil, lower-cased as they are stored. */
 export const NARUTO_CARDDASS_FINISHES = Object.keys(FINISH_SHADER);
-export const NARUTO_CCG_FINISHES = NARUTO_CARDDASS_FINISHES;
 
 /** Demo face for the foils / bag playroom (S1 FR NI-019). */
 const PLAYROOM_DEMO_ART = `${ASSET_BASE}/cards/fr/s1/ni0019/art.carddass.jpg`;
@@ -233,5 +228,3 @@ pack.parseMaterialName = (name) => {
 };
 
 export const narutoCarddassEffectPack = pack;
-export const narutoCcgEffectPack = narutoCarddassEffectPack;
-export const narutoEnCcgEffectPack = narutoCarddassEffectPack;

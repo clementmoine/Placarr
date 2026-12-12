@@ -46,9 +46,6 @@ const ASSET_URL_RE =
   /url\(\s*['"]?(\/assets\/([a-z0-9]+)(?:-([A-Za-z0-9_-]+))?\.((?:jpe?g|png|webp)))['"]?\s*\)/gi;
 const CSS_FALLBACK_RE = /\/assets\/[^"'\\\s]+\.css/g;
 
-/** @deprecated Allowlist removed — all image stems download; kept for audit imports. */
-export const FOIL_STEMS = new Set<string>();
-
 export type DumpLorcanaWebOptions = {
   /** Repo root (defaults to parent of `dataRoot()`). */
   root?: string;
@@ -244,11 +241,6 @@ function resolveWebDest(root?: string): {
     dataBase: dataRoot(),
     logsDir: packLogsDir("lorcana"),
   };
-}
-
-/** @deprecated Prefer `dumpLorcanaWeb`. */
-export async function runDump(repo: string): Promise<Record<string, unknown>> {
-  return dumpLorcanaWeb({ root: repo });
 }
 
 export async function dumpLorcanaWeb(

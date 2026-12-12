@@ -118,16 +118,6 @@ export function dbscardsListPageUrl(
   return `${site.origin}${base}${suffix}`;
 }
 
-/** Locales a site publishes a list for. */
-export function dbscardsListLangs(
-  site: DbscardsSite = DBSCARDS_SITES.masters,
-): string[] {
-  return Object.keys(site.lists);
-}
-
-/** @deprecated Masters' locales — prefer {@link dbscardsListLangs}. */
-export const DBSCARDS_LIST_LANGS = Object.keys(DBSCARDS_SITES.masters.lists);
-
 /** The front image of a Leader, whose list entry points at its awakened side. */
 export function dbscardsFrontFromBack(image: string): string {
   return image.replace(/-back\.webp$/i, ".webp");

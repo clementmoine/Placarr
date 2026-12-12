@@ -17,14 +17,6 @@ import {
   narutoCardgameSetSortKey,
 } from "./printKey";
 
-export {
-  NARUTO_CARDGAME_EFFECT_PACK_ID,
-  NARUTO_CARDGAME_PACK_ID,
-  NARUTO_CARDGAME_PRINT_GAME,
-  NARUTO_CARDGAME_PROVIDER_ID,
-} from "./pack";
-export { narutoCardgameCuratedDir } from "./curatedPaths";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: NARUTO_CARDGAME_PROVIDER_ID,
@@ -65,6 +57,4 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const narutoCardgameLine = built.line;
-export const narutoCardgameCatalog = built.catalog;
 export const narutocardgameModule = built.module;

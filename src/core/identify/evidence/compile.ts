@@ -737,12 +737,5 @@ const barcodeAPILog = createLog("Barcode API");
 export {
   preferHardwareCatalogConsoleTitle,
   selectConsensusTitle,
-  type ConsensusTitleInput,
 } from "./consensusTitle";
-export {
-  buildDatabaseEvidence,
-  filterDisplayEvidenceForSuggestions,
-  pickRepresentativeEvidence,
-  resolveEvidenceToMatches,
-} from "./resolve";
-export { NON_CANONICAL_CONTEXT_TOKENS } from "@/core/identify/listingTerms";
+export { buildDatabaseEvidence, pickRepresentativeEvidence } from "./resolve";

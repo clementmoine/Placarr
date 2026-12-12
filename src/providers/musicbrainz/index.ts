@@ -1,11 +1,7 @@
 import { httpGet, type JsonObject } from "@/lib/http/httpClient";
 
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
-import {
-  fetchFromMusicBrainz,
-  formatMusicTitle,
-  artistFromCredit,
-} from "./fetch";
+import { fetchFromMusicBrainz } from "./fetch";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 
@@ -16,9 +12,7 @@ import {
   metadataTeardownLabel,
 } from "@/lib/dev/teardownUtils";
 
-export { fetchFromMusicBrainz, formatMusicTitle, artistFromCredit };
-export type { MusicBrainzResult } from "./fetch";
-
+export { fetchFromMusicBrainz };
 function createMusicBrainzAdapter(): MetadataProviderAdapter {
   return {
     id: "musicbrainz",

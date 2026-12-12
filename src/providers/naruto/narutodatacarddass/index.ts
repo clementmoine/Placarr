@@ -20,14 +20,6 @@ import {
   normalizeDataCarddassSearchQuery,
 } from "./printKey";
 
-export {
-  NARUTO_DATA_CARDDASS_EFFECT_PACK_ID,
-  NARUTO_DATA_CARDDASS_PACK_ID,
-  NARUTO_DATA_CARDDASS_PRINT_GAME,
-  NARUTO_DATA_CARDDASS_PROVIDER_ID,
-  narutoDataCarddassCuratedDir,
-} from "./pack";
-
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
     providerId: NARUTO_DATA_CARDDASS_PROVIDER_ID,
@@ -64,9 +56,6 @@ const built = createEmptyLocalTcgProvider({
     return runNarutoDataCarddassPackPipeline(argv);
   },
 });
-
-export const narutoDataCarddassLine = built.line;
-export const narutoDataCarddassCatalog = built.catalog;
 
 export const narutodatacarddassModule = {
   ...built.module,

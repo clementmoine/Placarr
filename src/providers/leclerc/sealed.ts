@@ -41,14 +41,6 @@ export type LeclercSealedLedger = {
   products: LeclercSealedSku[];
 };
 
-export {
-  LECLERC_POCHETTE_PACK_COMPOSITION,
-  LECLERC_SEALED_SEED_SLUGS,
-  leclercCampaignTitle,
-  leclercSealedSeedProducts,
-  mergeLeclercSealedSeedWithLedger,
-} from "./sealedSeed";
-
 export function leclercSealedLedgerPath(setCode: string): string {
   return leclercSourcePath(
     `leclerc-${setCode.trim().toLowerCase()}-sealed.json`,

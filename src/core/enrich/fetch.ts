@@ -1698,40 +1698,11 @@ import { createLog } from "@/lib/log";
 const metadataFetchLog = createLog("MetadataFetch");
 
 export {
-  METADATA_RESOLVE_CONCURRENCY,
-  alignedProviderResultsForFallback,
-  bootstrapBookProvidersWithDiscoveredIsbn,
   consoleShelfRejectsWebOnlyGameMetadata,
-  isMetadataPlatformCompatible,
-  mergeInputWithTrait,
-  metadataAlignmentNames,
-  metadataCapabilitiesOf,
-  metadataFallbackQueryLimit,
-  metadataHasBarcode,
-  metadataProvidersReadyToResolve,
-  metadataResultIsPinnedForRecheck,
-  normalizeMetadataPlatformKey,
-  resolveWithFallbackNames,
-  shouldFetchGameGallerySourceInStage2,
   shouldFetchMarketplaceListingInStage2,
-  shouldResolveProviderForGallery,
-  shouldSkipMetadataFallbackProvider,
-  shouldSkipRateLimitedStageOneFallback,
   shouldSkipRedundantBookScrapeRound,
-  shouldSkipRedundantGameScrapeRound,
-  stage1HasMetadataCapability,
-  supplementGameEditionProviderResults,
 } from "@/core/enrich/metadataFetchGating";
 export {
   mergeMetadata,
   preferRequestedDisplayTitle,
-  pickBestMetadataTitle,
-  pickBestMetadataFactsFromObservations,
-  orderResultsByObservationStrength,
-  pickBestMetadataObservationTitle,
-  pickBestMetadataObservationImageUrl,
-  type ProviderMetadataInput,
 } from "@/core/enrich/merge";
-export { preferredMetadataLanguagesFromShelfName } from "@/core/enrich/shelfContentLocale";
-export { buildBookMetadataSearchQueries } from "@/core/enrich/search/bookSearch";
-export { withCrossEditionAliases } from "@/core/enrich/search/crossEditionAliases";

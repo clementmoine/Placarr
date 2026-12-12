@@ -17,8 +17,6 @@ import { stripLegalMarkSymbols } from "@/core/enrich/search/query";
 
 import { fetchFromGeedie, fetchGeedieGallery, pingGeedie } from "./fetch";
 
-export { fetchFromGeedie, fetchGeedieGallery, pingGeedie } from "./fetch";
-
 function galleryToMetadata(
   gallery: NonNullable<Awaited<ReturnType<typeof fetchGeedieGallery>>>,
   platform?: string | null,

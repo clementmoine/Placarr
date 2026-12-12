@@ -57,7 +57,6 @@ import {
   lorcanaSetLogoCachePath,
   persistLorcanaSetLogoIndex,
   type LorcanaSetLogoIndex,
-  type LorcanaSetLogoRow,
   LORCANA_SET_LOGO_CACHE_VERSION,
   LORCANA_CATALOG_URL,
 } from "../sources/setLogos";
@@ -823,5 +822,3 @@ export function upsertOfficialSiteProducts(
   }
   return { written, skipped };
 }
-
-export type { LorcanaSetLogoRow };

@@ -1,12 +1,6 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { pricedOffers } from "@/core/catalog/priceOffers";
-import {
-  METADATA_OBSERVATION_SCHEMA_VERSION,
-  observationsFromMetadataResult,
-} from "@/core/enrich/observations";
-import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
@@ -26,6 +20,13 @@ import {
   type GibertProduct,
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
+import {
+  bookshopRefreshBarcode,
+  retailerEvidence,
+  pageLinkFact,
+  retailerOffers,
+  withRetailerObservations,
+} from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "gibert";
 const PRICE_SOURCE = "Gibert";
@@ -37,15 +38,10 @@ export function mapGibertMetadata(
   if (!product?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Gibert",
-      value: "Voir la fiche",
-      url: product.productUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Gibert", product.productUrl, {
       confidence: 0.68,
       priority: 34,
-    },
+    }),
   ];
 
   facts.push(
@@ -89,29 +85,16 @@ export function mapGibertMetadata(
     externalIds: product.barcode ? { gibert: product.barcode } : undefined,
   };
 
-  return {
-    ...metadata,
-    observations: observationsFromMetadataResult(metadata, {
-      providerId: PROVIDER_KEY,
-      providerLabel: "Gibert",
-      sourceDocumentRole: "catalog_product",
-      sourceUrl: product.productUrl,
-      evidenceSignals: product.barcode
-        ? ["structured_data", "barcode_match"]
-        : ["structured_data"],
-      titleRole: "catalog_title",
-      aliasRole: "provider_grouped_alias",
-      imageRole: "cover_front",
-      factRole: "structured_fact",
-      language: "fr",
-    }),
-    observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
-  };
+  return withRetailerObservations(metadata, {
+    providerId: PROVIDER_KEY,
+    providerLabel: "Gibert",
+    sourceUrl: product.productUrl,
+    evidenceSignals: retailerEvidence(Boolean(product.barcode)),
+  });
 }
 
 async function refreshGibertOffers(ctx: BarcodePriceRefreshContext) {
-  if (ctx.shelfType !== "books") return [];
-  const barcode = normalizeProductBarcode(ctx.cleanedBarcode);
+  const barcode = bookshopRefreshBarcode(ctx);
   if (!barcode) return [];
 
   const existingUrls = providerProductUrlsForKey(
@@ -121,17 +104,10 @@ async function refreshGibertOffers(ctx: BarcodePriceRefreshContext) {
   for (const url of existingUrls) {
     const product = await fetchGibertProduct(url);
     if (product?.priceCents && product.barcode === barcode) {
-      return pricedOffers(PRICE_SOURCE, [
-        {
-          condition: product.condition === "used" ? "used" : "new",
-          priceCents: product.priceCents,
-          rawValue: product,
-          extra: {
-            productName: product.title,
-            sourceUrl: product.productUrl,
-          },
-        },
-      ]);
+      return retailerOffers(PRICE_SOURCE, product, {
+        sourceUrl: product.productUrl,
+        condition: product.condition === "used" ? "used" : "new",
+      });
     }
   }
 
@@ -141,17 +117,10 @@ async function refreshGibertOffers(ctx: BarcodePriceRefreshContext) {
     lookupQueries: ctx.fallbackNames,
   });
   if (!product?.priceCents) return [];
-  return pricedOffers(PRICE_SOURCE, [
-    {
-      condition: product.condition === "used" ? "used" : "new",
-      priceCents: product.priceCents,
-      rawValue: product,
-      extra: {
-        productName: product.title,
-        sourceUrl: product.productUrl,
-      },
-    },
-  ]);
+  return retailerOffers(PRICE_SOURCE, product, {
+    sourceUrl: product.productUrl,
+    condition: product.condition === "used" ? "used" : "new",
+  });
 }
 
 export const gibertModule = defineProvider({

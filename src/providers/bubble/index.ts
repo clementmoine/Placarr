@@ -1,7 +1,6 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { pricedOffers } from "@/core/catalog/priceOffers";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -33,6 +32,7 @@ import {
   type BubbleAlbum,
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact, retailerOffers } from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "bubble";
 const LABEL = "Bubble";
@@ -46,15 +46,10 @@ export function mapBubbleMetadata(
   if (!album?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: LABEL,
-      value: "Voir la fiche",
-      url: album.productUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, LABEL, album.productUrl, {
       confidence: 0.7,
       priority: 34,
-    },
+    }),
   ];
   const push = (fact: Omit<MetadataFact, "source">) =>
     facts.push({ ...fact, source: PROVIDER_KEY });
@@ -135,18 +130,10 @@ export function mapBubbleMetadata(
 
 function albumOffers(album: BubbleAlbum | null) {
   if (!album?.priceCents) return [];
-  return pricedOffers(LABEL, [
-    {
-      condition: "new",
-      priceCents: album.priceCents,
-      rawValue: album,
-      extra: {
-        productName: album.title,
-        merchantName: LABEL,
-        sourceUrl: album.productUrl,
-      },
-    },
-  ]);
+  return retailerOffers(LABEL, album, {
+    sourceUrl: album.productUrl,
+    merchantName: LABEL,
+  });
 }
 
 async function refreshBubbleOffers(ctx: BarcodePriceRefreshContext) {

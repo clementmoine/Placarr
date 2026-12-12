@@ -32,6 +32,10 @@ import {
   pinnedProviderRecordUrl,
 } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
+import {
+  bookshopRefreshBarcode,
+  pageLinkFact,
+} from "@/providers/shared/productPage";
 
 const PRICE_SOURCE = "BDovore";
 
@@ -54,15 +58,10 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
   if (!album?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "BDovore",
-      value: "Voir la fiche",
-      url: album.sourceUrl,
-      source: "bdovore",
+    pageLinkFact("bdovore", "BDovore", album.sourceUrl, {
       confidence: 0.66,
       priority: 34,
-    },
+    }),
   ];
 
   facts.push(
@@ -203,8 +202,7 @@ function mapBdovoreMetadata(album: BdovoreAlbum | null): MetadataResult | null {
 }
 
 async function refreshBdovoreOffers(ctx: BarcodePriceRefreshContext) {
-  if (ctx.shelfType !== "books") return [];
-  const barcode = normalizeProductBarcode(ctx.cleanedBarcode);
+  const barcode = bookshopRefreshBarcode(ctx);
   if (!barcode) return [];
 
   const album = await fetchBdovoreAlbumByEan(barcode);

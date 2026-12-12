@@ -21,6 +21,7 @@ import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
 import { createLog } from "@/lib/log";
+import { schemaOfType } from "@/providers/shared/jsonLdHtml";
 
 const playInLog = createLog("Play-In");
 
@@ -99,27 +100,8 @@ function parseJsonLdProductNode(
 
 /** Parse schema.org Product JSON-LD from standard scripts or Next.js RSC payloads. */
 export function parsePlayInProductJsonLd(html: string): PlayInJsonLd {
-  for (const match of html.matchAll(
-    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  )) {
-    let data: unknown;
-    try {
-      data = JSON.parse(match[1].trim());
-    } catch {
-      continue;
-    }
-    const nodes = Array.isArray(data) ? data : [data];
-    for (const node of nodes) {
-      if (!node || typeof node !== "object") continue;
-      const product = node as Record<string, unknown>;
-      const type = product["@type"];
-      const isProduct = Array.isArray(type)
-        ? type.includes("Product")
-        : type === "Product";
-      if (!isProduct) continue;
-      return parseJsonLdProductNode(product);
-    }
-  }
+  const product = schemaOfType(html, ["product"]);
+  if (product) return parseJsonLdProductNode(product);
 
   const escapedMarker = '\\"@type\\":\\"Product\\"';
   const markerIndex = html.indexOf(escapedMarker);

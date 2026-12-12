@@ -31,6 +31,7 @@ import {
   type BackMarketProduct,
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 export { type BackMarketProduct } from "./fetch";
 
@@ -67,15 +68,10 @@ export function mapBackMarketMetadata(
 
   const uuid = parseBackMarketProductUuidFromUrl(product.sourceUrl);
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Back Market",
-      value: "Voir la fiche",
-      url: product.sourceUrl,
-      source: PROVIDER_ID,
+    pageLinkFact(PROVIDER_ID, "Back Market", product.sourceUrl, {
       confidence: 0.62,
       priority: 32,
-    },
+    }),
   ];
 
   if (product.brand?.trim()) {

@@ -14,6 +14,7 @@ import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
 import { createLog } from "@/lib/log";
+import { schemaOfType } from "@/providers/shared/jsonLdHtml";
 
 const okkazeoLog = createLog("Okkazeo");
 
@@ -53,50 +54,31 @@ type OkkazeoJsonLd = {
  * price in a stable structured form.
  */
 export function parseOkkazeoJsonLd(html: string): OkkazeoJsonLd {
-  for (const match of html.matchAll(
-    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  )) {
-    let data: unknown;
-    try {
-      data = JSON.parse(match[1].trim());
-    } catch {
-      continue;
-    }
-    const nodes = Array.isArray(data) ? data : [data];
-    for (const node of nodes) {
-      if (!node || typeof node !== "object") continue;
-      const product = node as Record<string, unknown>;
-      const type = product["@type"];
-      const isProduct = Array.isArray(type)
-        ? type.includes("Product")
-        : type === "Product";
-      if (!isProduct) continue;
+  const product = schemaOfType(html, ["product"]);
+  if (product) {
+    const offers = (product.offers as Record<string, unknown>) || {};
+    const lowPriceRaw = offers.lowPrice ?? offers.price;
+    const lowPrice =
+      typeof lowPriceRaw === "number"
+        ? lowPriceRaw
+        : Number.parseFloat(String(lowPriceRaw ?? ""));
 
-      const offers = (product.offers as Record<string, unknown>) || {};
-      const lowPriceRaw = offers.lowPrice ?? offers.price;
-      const lowPrice =
-        typeof lowPriceRaw === "number"
-          ? lowPriceRaw
-          : Number.parseFloat(String(lowPriceRaw ?? ""));
-
-      return {
-        name:
-          typeof product.name === "string" ? product.name.trim() : undefined,
-        description:
-          typeof product.description === "string"
-            ? product.description.trim()
-            : undefined,
-        image:
-          typeof product.image === "string" ? product.image.trim() : undefined,
-        gtin13:
-          typeof product.gtin13 === "string"
-            ? product.gtin13.replace(/[^\d]/g, "")
-            : undefined,
-        priceCents: Number.isFinite(lowPrice)
-          ? Math.round(lowPrice * 100)
+    return {
+      name: typeof product.name === "string" ? product.name.trim() : undefined,
+      description:
+        typeof product.description === "string"
+          ? product.description.trim()
           : undefined,
-      };
-    }
+      image:
+        typeof product.image === "string" ? product.image.trim() : undefined,
+      gtin13:
+        typeof product.gtin13 === "string"
+          ? product.gtin13.replace(/[^\d]/g, "")
+          : undefined,
+      priceCents: Number.isFinite(lowPrice)
+        ? Math.round(lowPrice * 100)
+        : undefined,
+    };
   }
   return {};
 }

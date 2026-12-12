@@ -1,22 +1,15 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { findPricedRetailerProductAtStoredUrls } from "@/core/commerce/retailer/productLookup";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
-import { pricedOffers } from "@/core/catalog/priceOffers";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
   mappingRawKeysFromFetch,
   probeContextOrDefault,
 } from "@/lib/dev/mappingRawKeys";
-import {
-  METADATA_OBSERVATION_SCHEMA_VERSION,
-  observationsFromMetadataResult,
-} from "@/core/enrich/observations";
 
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
-import type { ObservationEvidenceSignal } from "@/types/metadataObservation";
 import type {
   BarcodePriceRefreshContext,
   MetadataProviderAdapter,
@@ -29,7 +22,14 @@ import {
   resolveDecitreMetadata,
   type DecitreProduct,
 } from "./fetch";
-import { euroFactText } from "@/lib/money/formatEuros";
+import {
+  bookshopRefreshBarcode,
+  pageLinkFact,
+  retailerEvidence,
+  retailerNewPriceFacts,
+  retailerOffers,
+  withRetailerObservations,
+} from "@/providers/shared/productPage";
 
 const PRICE_SOURCE = "Decitre";
 const PROVIDER_KEY = "decitre";
@@ -41,15 +41,10 @@ function mapDecitreMetadata(
   if (!product?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Decitre",
-      value: "Voir la fiche",
-      url: product.productUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Decitre", product.productUrl, {
       confidence: 0.7,
       priority: 34,
-    },
+    }),
   ];
 
   facts.push(
@@ -82,16 +77,12 @@ function mapDecitreMetadata(
     });
   }
 
-  if (product.priceCents) {
-    facts.push({
-      kind: "price",
-      label: "Neuf",
-      value: euroFactText(product.priceCents),
-      source: PROVIDER_KEY,
+  facts.push(
+    ...retailerNewPriceFacts(PROVIDER_KEY, product.priceCents, {
       confidence: 0.68,
       priority: 52,
-    });
-  }
+    }),
+  );
 
   const authors = product.authors.map((name) => ({ name }));
 
@@ -115,30 +106,16 @@ function mapDecitreMetadata(
     externalIds: product.barcode ? { decitre: product.barcode } : undefined,
   };
 
-  const evidenceSignals: ObservationEvidenceSignal[] = ["structured_data"];
-  if (product.barcode) evidenceSignals.push("barcode_match");
-
-  return {
-    ...metadata,
-    observations: observationsFromMetadataResult(metadata, {
-      providerId: PROVIDER_KEY,
-      providerLabel: "Decitre",
-      sourceDocumentRole: "catalog_product",
-      sourceUrl: product.productUrl,
-      evidenceSignals,
-      titleRole: "catalog_title",
-      aliasRole: "provider_grouped_alias",
-      imageRole: "cover_front",
-      factRole: "structured_fact",
-      language: "fr",
-    }),
-    observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
-  };
+  return withRetailerObservations(metadata, {
+    providerId: PROVIDER_KEY,
+    providerLabel: "Decitre",
+    sourceUrl: product.productUrl,
+    evidenceSignals: retailerEvidence(Boolean(product.barcode)),
+  });
 }
 
 async function refreshDecitreOffers(ctx: BarcodePriceRefreshContext) {
-  if (ctx.shelfType !== "books") return [];
-  const barcode = normalizeProductBarcode(ctx.cleanedBarcode);
+  const barcode = bookshopRefreshBarcode(ctx);
   if (!barcode) return [];
 
   const product =
@@ -150,18 +127,10 @@ async function refreshDecitreOffers(ctx: BarcodePriceRefreshContext) {
     )) ?? (await fetchDecitreByBarcode(barcode, { signal: ctx.signal }));
   if (!product?.priceCents) return [];
 
-  return pricedOffers(PRICE_SOURCE, [
-    {
-      condition: "new",
-      priceCents: product.priceCents,
-      rawValue: product,
-      extra: {
-        productName: product.title,
-        merchantName: "Decitre",
-        sourceUrl: product.productUrl,
-      },
-    },
-  ]);
+  return retailerOffers(PRICE_SOURCE, product, {
+    sourceUrl: product.productUrl,
+    merchantName: "Decitre",
+  });
 }
 
 export const decitreModule = defineProvider({

@@ -31,20 +31,16 @@ import {
 } from "./fetch";
 import { logHttpFailure } from "@/lib/http/failureLog";
 import { countFactText } from "@/providers/shared/factText";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const SENSCRITIQUE_REGION = "fr";
 
 function buildSensCritiqueFacts(product: SensCritiqueProduct): MetadataFact[] {
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "SensCritique",
-      value: "Voir la fiche",
-      url: product.productUrl,
-      source: "senscritique",
+    pageLinkFact("senscritique", "SensCritique", product.productUrl, {
       confidence: 0.72,
       priority: 40,
-    },
+    }),
   ];
 
   const rating =

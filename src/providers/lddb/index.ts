@@ -18,6 +18,7 @@ import type {
 import { resolveLddbTitle } from "./fetch";
 import type { LddbTitle } from "./parse";
 import { imageRole } from "@/core/enrich/media/imageRoles";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_ID = "lddb";
 const PROVIDER_LABEL = "LDDb";
@@ -62,15 +63,10 @@ export function mapLddbMetadata(
   if (!title?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: PROVIDER_LABEL,
-      value: "Voir la fiche",
-      url: title.sourceUrl,
-      source: PROVIDER_ID,
+    pageLinkFact(PROVIDER_ID, PROVIDER_LABEL, title.sourceUrl, {
       confidence: 0.78,
       priority: 48,
-    },
+    }),
   ];
   if (title.reference) {
     facts.push({

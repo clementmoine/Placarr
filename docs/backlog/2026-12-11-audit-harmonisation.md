@@ -109,6 +109,28 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
 
 ## Lot 5 — Familles de code dupliqué (jscpd, priorité selon le besoin)
 
+**Fait le 12 décembre** (jscpd : 104 blocs / 1 964 lignes → 95 / 1 769) :
+
+- **Fiches produit** : `providers/shared/productPage.ts` (testé) —
+  `withRetailerObservations` (observations d'une fiche de détaillant en
+  français), `retailerEvidence`, `pageLinkFact` (« Voir la fiche »),
+  `retailerNewPriceFacts`, `retailerOffers`, `bookshopRefreshBarcode`.
+  Seuls les blocs de forme identique ont été remplacés, dans toutes les
+  sources (27 liens, 10 offres, 8 filtres d'entrée, 8 blocs
+  d'observations). Pas de fabrique « librairie » : confiances, champs et
+  règles de rapprochement des prix diffèrent (Gibert et Canal BD comparent
+  l'EAN strictement, les autres par équivalence ISBN-10/13) ; les unifier
+  changerait un comportement.
+- **Lecture HTML** : BD Fugue, Decitre, Furet passent par
+  `fetchHtmlDocument({ flare: true })` (`lib/http/htmlPage.ts`) au lieu de
+  leur copie ; une page de défi anti-robot est désormais rejetée.
+- **JSON-LD** : Okkazeo, Play-in, CD and LP, Smartoys passent par
+  `schemaOfType` (`providers/shared/jsonLdHtml.ts`), qui lit aussi
+  `@graph` et le JSON échappé. Restent à part : achatmoinscher (parcourt
+  plusieurs produits pour l'EAN) et les pages tcgcards.
+
+**Reste** :
+
 | Famille                      | Fichiers                                                           | Lignes | Piste                                               |
 | ---------------------------- | ------------------------------------------------------------------ | ------ | --------------------------------------------------- |
 | Librairies                   | bdfugue, decitre, furet, gibert, canalbd (`index`, `fetch`)        | ~150   | une fabrique « librairie » dans `providers/shared/` |

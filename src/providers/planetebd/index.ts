@@ -20,6 +20,7 @@ import {
   resolvePlanetebdMetadata,
   type PlanetebdAlbum,
 } from "./fetch";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "planetebd";
 const SAMPLE_QUERY = "Astérix en Lusitanie";
@@ -30,15 +31,10 @@ export function mapPlanetebdMetadata(
   if (!album?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Planète BD",
-      value: "Voir la fiche",
-      url: album.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Planète BD", album.sourceUrl, {
       confidence: 0.64,
       priority: 34,
-    },
+    }),
   ];
 
   if (album.ratingLabel || album.ratingStars) {

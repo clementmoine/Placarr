@@ -36,6 +36,7 @@ import {
 } from "./fetch";
 import { logHttpFailure } from "@/lib/http/failureLog";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 // okkazeo.com is a FR board-game database → its single cover is the FR edition.
 // Tagging the attachment with the "fr" role lets the generic locale-aware image
@@ -44,15 +45,10 @@ const OKKAZEO_REGION = "fr";
 
 function buildOkkazeoFacts(game: OkkazeoGame): MetadataFact[] {
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Okkazeo",
-      value: "Voir la fiche",
-      url: game.productUrl,
-      source: "okkazeo",
+    pageLinkFact("okkazeo", "Okkazeo", game.productUrl, {
       confidence: 0.72,
       priority: 40,
-    },
+    }),
   ];
 
   if (game.priceCents != null && Number.isFinite(game.priceCents)) {

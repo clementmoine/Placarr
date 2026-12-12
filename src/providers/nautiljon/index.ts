@@ -30,6 +30,7 @@ import {
   type NautiljonVolume,
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "nautiljon";
 const PRICE_SOURCE = "Nautiljon";
@@ -42,15 +43,10 @@ export function mapNautiljonMetadata(
   if (!volume?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Nautiljon",
-      value: "Voir la fiche",
-      url: volume.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Nautiljon", volume.sourceUrl, {
       confidence: 0.68,
       priority: 36,
-    },
+    }),
   ];
 
   const normalizedBarcode = normalizeProductBarcode(volume.barcode);

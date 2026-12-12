@@ -1,6 +1,9 @@
 import { foldDiacritics } from "@/lib/text/fold";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
-import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import {
+  absoluteUrlFromBase,
+  schemaOfType,
+} from "@/providers/shared/jsonLdHtml";
 
 const CDANDLP_ORIGIN = "https://www.cdandlp.com";
 
@@ -171,29 +174,7 @@ export function pickBestCdandlpHit(
 }
 
 function parseJsonLdProduct(html: string): Record<string, unknown> | null {
-  const blocks = html.matchAll(
-    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  );
-  for (const block of blocks) {
-    const raw = block[1]?.trim();
-    if (!raw) continue;
-    try {
-      const data = JSON.parse(raw) as unknown;
-      const candidates = Array.isArray(data) ? data : [data];
-      for (const entry of candidates) {
-        if (
-          entry &&
-          typeof entry === "object" &&
-          (entry as { "@type"?: string })["@type"] === "Product"
-        ) {
-          return entry as Record<string, unknown>;
-        }
-      }
-    } catch {
-      // ignore malformed JSON-LD
-    }
-  }
-  return null;
+  return schemaOfType(html, ["product"]) ?? null;
 }
 
 function propertyValue(

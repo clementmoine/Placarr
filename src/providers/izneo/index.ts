@@ -1,11 +1,6 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { pricedOffers } from "@/core/catalog/priceOffers";
-import {
-  METADATA_OBSERVATION_SCHEMA_VERSION,
-  observationsFromMetadataResult,
-} from "@/core/enrich/observations";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
@@ -31,6 +26,12 @@ import {
 } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
 import { countFactText } from "@/providers/shared/factText";
+import {
+  retailerEvidence,
+  pageLinkFact,
+  retailerOffers,
+  withRetailerObservations,
+} from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "izneo";
 const PRICE_SOURCE = "Izneo";
@@ -67,15 +68,10 @@ export function mapIzneoMetadata(
   if (!album?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Izneo",
-      value: "Voir la fiche",
-      url: album.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Izneo", album.sourceUrl, {
       confidence: 0.66,
       priority: 34,
-    },
+    }),
   ];
 
   if (album.ratingValue != null) {
@@ -164,24 +160,12 @@ export function mapIzneoMetadata(
     externalIds: { izneo: album.id },
   };
 
-  return {
-    ...metadata,
-    observations: observationsFromMetadataResult(metadata, {
-      providerId: PROVIDER_KEY,
-      providerLabel: "Izneo",
-      sourceDocumentRole: "catalog_product",
-      sourceUrl: album.sourceUrl,
-      evidenceSignals: album.barcode
-        ? ["structured_data", "barcode_match"]
-        : ["structured_data"],
-      titleRole: "catalog_title",
-      aliasRole: "provider_grouped_alias",
-      imageRole: "cover_front",
-      factRole: "structured_fact",
-      language: "fr",
-    }),
-    observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
-  };
+  return withRetailerObservations(metadata, {
+    providerId: PROVIDER_KEY,
+    providerLabel: "Izneo",
+    sourceUrl: album.sourceUrl,
+    evidenceSignals: retailerEvidence(Boolean(album.barcode)),
+  });
 }
 
 async function refreshIzneoOffers(ctx: BarcodePriceRefreshContext) {
@@ -193,17 +177,7 @@ async function refreshIzneoOffers(ctx: BarcodePriceRefreshContext) {
     lookupQueries: ctx.fallbackNames,
   });
   if (!album?.priceCents) return [];
-  return pricedOffers(PRICE_SOURCE, [
-    {
-      condition: "new",
-      priceCents: album.priceCents,
-      rawValue: album,
-      extra: {
-        productName: album.title,
-        sourceUrl: album.sourceUrl,
-      },
-    },
-  ]);
+  return retailerOffers(PRICE_SOURCE, album, { sourceUrl: album.sourceUrl });
 }
 
 export const izneoModule = defineProvider({

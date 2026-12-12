@@ -31,6 +31,7 @@ import {
 } from "./coverUrl";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 export { fetchBooknodeMetadata } from "./fetch";
 
@@ -192,15 +193,10 @@ export function mapBooknodeMetadata(
   if (!book?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Booknode",
-      value: "Voir la fiche",
-      url: book.sourceUrl,
-      source: "booknode",
+    pageLinkFact("booknode", "Booknode", book.sourceUrl, {
       confidence: 0.66,
       priority: 34,
-    },
+    }),
   ];
 
   if (book.genres?.length) {

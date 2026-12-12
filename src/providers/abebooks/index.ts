@@ -8,10 +8,6 @@ import {
   probeContextOrDefault,
 } from "@/lib/dev/mappingRawKeys";
 import { pricedOffers } from "@/core/catalog/priceOffers";
-import {
-  METADATA_OBSERVATION_SCHEMA_VERSION,
-  observationsFromMetadataResult,
-} from "@/core/enrich/observations";
 import { throwIfAborted } from "@/lib/http/abort";
 
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
@@ -27,6 +23,11 @@ import {
   fetchAbeBooksSeriesVolumesFromBarcode,
   type AbeBooksProduct,
 } from "./fetch";
+import {
+  bookshopRefreshBarcode,
+  pageLinkFact,
+  withRetailerObservations,
+} from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "abebooks";
 const PRICE_SOURCE = "AbeBooks";
@@ -39,15 +40,10 @@ export function mapAbeBooksMetadata(
   if (!product.productName && !product.coverUrl) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "AbeBooks",
-      value: "Voir la fiche",
-      url: product.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "AbeBooks", product.sourceUrl, {
       confidence: 0.62,
       priority: 32,
-    },
+    }),
   ];
 
   facts.push(
@@ -70,27 +66,16 @@ export function mapAbeBooksMetadata(
     facts,
   };
 
-  return {
-    ...metadata,
-    observations: observationsFromMetadataResult(metadata, {
-      providerId: PROVIDER_KEY,
-      providerLabel: "AbeBooks",
-      sourceDocumentRole: "catalog_product",
-      sourceUrl: product.sourceUrl,
-      evidenceSignals: ["barcode_match", "title_match"],
-      titleRole: "catalog_title",
-      aliasRole: "provider_grouped_alias",
-      imageRole: "cover_front",
-      factRole: "structured_fact",
-      language: "fr",
-    }),
-    observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
-  };
+  return withRetailerObservations(metadata, {
+    providerId: PROVIDER_KEY,
+    providerLabel: "AbeBooks",
+    sourceUrl: product.sourceUrl,
+    evidenceSignals: ["barcode_match", "title_match"],
+  });
 }
 
 async function refreshAbeBooksOffers(ctx: BarcodePriceRefreshContext) {
-  if (ctx.shelfType !== "books") return [];
-  const barcode = normalizeProductBarcode(ctx.cleanedBarcode);
+  const barcode = bookshopRefreshBarcode(ctx);
   if (!barcode) return [];
 
   const product = await fetchAbeBooksProduct(barcode);

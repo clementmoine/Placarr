@@ -25,20 +25,16 @@ import {
   type BdphileIssue,
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 function mapBdphileMetadata(issue: BdphileIssue | null): MetadataResult | null {
   if (!issue?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "BDphile",
-      value: "Voir la fiche",
-      url: issue.sourceUrl,
-      source: "bdphile",
+    pageLinkFact("bdphile", "BDphile", issue.sourceUrl, {
       confidence: 0.62,
       priority: 32,
-    },
+    }),
   ];
 
   if (issue.revueName) {

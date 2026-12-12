@@ -22,20 +22,16 @@ import type {
 
 import { fetchMyLudoGame, searchMyLudoHits, type MyLudoGame } from "./fetch";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const MYLUDO_REGION = "fr";
 
 function buildMyLudoFacts(game: MyLudoGame): MetadataFact[] {
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "MyLudo",
-      value: "Voir la fiche",
-      url: game.productUrl,
-      source: "myludo",
+    pageLinkFact("myludo", "MyLudo", game.productUrl, {
       confidence: 0.72,
       priority: 40,
-    },
+    }),
   ];
 
   if (game.players) {

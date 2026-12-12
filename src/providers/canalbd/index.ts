@@ -1,12 +1,6 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { pricedOffers } from "@/core/catalog/priceOffers";
-import {
-  METADATA_OBSERVATION_SCHEMA_VERSION,
-  observationsFromMetadataResult,
-} from "@/core/enrich/observations";
-import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
@@ -27,8 +21,15 @@ import {
   type CanalbdArticle,
 } from "./fetch";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
-import { euroFactText } from "@/lib/money/formatEuros";
 import { countFactText } from "@/providers/shared/factText";
+import {
+  bookshopRefreshBarcode,
+  retailerEvidence,
+  pageLinkFact,
+  retailerNewPriceFacts,
+  retailerOffers,
+  withRetailerObservations,
+} from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "canalbd";
 const PRICE_SOURCE = "CanalBD";
@@ -49,15 +50,10 @@ export function mapCanalbdMetadata(
   if (!article?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Canal BD",
-      value: "Voir la fiche",
-      url: article.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Canal BD", article.sourceUrl, {
       confidence: 0.64,
       priority: 34,
-    },
+    }),
   ];
 
   if (article.ratingValue != null) {
@@ -84,16 +80,12 @@ export function mapCanalbdMetadata(
     ]),
   );
 
-  if (article.priceCents) {
-    facts.push({
-      kind: "price",
-      label: "Neuf",
-      value: euroFactText(article.priceCents),
-      source: PROVIDER_KEY,
+  facts.push(
+    ...retailerNewPriceFacts(PROVIDER_KEY, article.priceCents, {
       confidence: 0.62,
       priority: 50,
-    });
-  }
+    }),
+  );
 
   const metadata: MetadataResult = {
     title: article.title,
@@ -117,29 +109,16 @@ export function mapCanalbdMetadata(
     externalIds: { canalbd: article.id },
   };
 
-  return {
-    ...metadata,
-    observations: observationsFromMetadataResult(metadata, {
-      providerId: PROVIDER_KEY,
-      providerLabel: "Canal BD",
-      sourceDocumentRole: "catalog_product",
-      sourceUrl: article.sourceUrl,
-      evidenceSignals: article.barcode
-        ? ["structured_data", "barcode_match"]
-        : ["structured_data", "title_match"],
-      titleRole: "catalog_title",
-      aliasRole: "provider_grouped_alias",
-      imageRole: "cover_front",
-      factRole: "structured_fact",
-      language: "fr",
-    }),
-    observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
-  };
+  return withRetailerObservations(metadata, {
+    providerId: PROVIDER_KEY,
+    providerLabel: "Canal BD",
+    sourceUrl: article.sourceUrl,
+    evidenceSignals: retailerEvidence(Boolean(article.barcode), "title_match"),
+  });
 }
 
 async function refreshCanalbdOffers(ctx: BarcodePriceRefreshContext) {
-  if (ctx.shelfType !== "books") return [];
-  const barcode = normalizeProductBarcode(ctx.cleanedBarcode);
+  const barcode = bookshopRefreshBarcode(ctx);
   if (!barcode) return [];
 
   for (const url of providerProductUrlsForKey(
@@ -148,17 +127,9 @@ async function refreshCanalbdOffers(ctx: BarcodePriceRefreshContext) {
   )) {
     const article = await fetchCanalbdArticle(url);
     if (article?.priceCents && article.barcode === barcode) {
-      return pricedOffers(PRICE_SOURCE, [
-        {
-          condition: "new",
-          priceCents: article.priceCents,
-          rawValue: article,
-          extra: {
-            productName: article.title,
-            sourceUrl: article.sourceUrl,
-          },
-        },
-      ]);
+      return retailerOffers(PRICE_SOURCE, article, {
+        sourceUrl: article.sourceUrl,
+      });
     }
   }
 
@@ -168,17 +139,9 @@ async function refreshCanalbdOffers(ctx: BarcodePriceRefreshContext) {
     lookupQueries: ctx.fallbackNames,
   });
   if (!article?.priceCents) return [];
-  return pricedOffers(PRICE_SOURCE, [
-    {
-      condition: "new",
-      priceCents: article.priceCents,
-      rawValue: article,
-      extra: {
-        productName: article.title,
-        sourceUrl: article.sourceUrl,
-      },
-    },
-  ]);
+  return retailerOffers(PRICE_SOURCE, article, {
+    sourceUrl: article.sourceUrl,
+  });
 }
 
 export const canalbdModule = defineProvider({

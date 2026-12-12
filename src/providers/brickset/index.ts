@@ -27,6 +27,7 @@ import {
   type BricksetSet,
 } from "./fetch";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "brickset";
 const SAMPLE_QUERY = "75192-1";
@@ -57,15 +58,10 @@ export function mapBricksetMetadata(
     undefined;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Brickset",
-      value: "Voir la fiche",
-      url: set.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Brickset", set.sourceUrl, {
       confidence: 0.7,
       priority: 36,
-    },
+    }),
     {
       kind: "identifier",
       label: "Set",

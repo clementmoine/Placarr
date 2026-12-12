@@ -23,6 +23,7 @@ import {
   fetchDvdfrProduct,
 } from "./fetch";
 import type { DvdfrProduct } from "./parse";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_ID = "dvdfr";
 const PROVIDER_LABEL = "DVDfr";
@@ -45,15 +46,10 @@ function mapDvdfrMetadata(
   const edition = match === "barcode";
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: PROVIDER_LABEL,
-      value: "Voir la fiche",
-      url: product.productUrl,
-      source: PROVIDER_ID,
+    pageLinkFact(PROVIDER_ID, PROVIDER_LABEL, product.productUrl, {
       confidence: 0.76,
       priority: 40,
-    },
+    }),
   ];
   if (edition) {
     facts.push({

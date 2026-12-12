@@ -21,6 +21,7 @@ import {
   type BabelioBook,
 } from "./fetch";
 import { countFactText } from "@/providers/shared/factText";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "babelio";
 const SAMPLE_QUERY = "Dragon Ball Z - Cycle 1, tome 2";
@@ -41,15 +42,10 @@ export function mapBabelioMetadata(
   if (!book?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Babelio",
-      value: "Voir la fiche",
-      url: book.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Babelio", book.sourceUrl, {
       confidence: 0.66,
       priority: 34,
-    },
+    }),
   ];
 
   if (book.ratingValue != null) {

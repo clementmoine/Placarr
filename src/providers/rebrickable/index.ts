@@ -21,6 +21,7 @@ import {
   searchRebrickableSets,
   type RebrickableSet,
 } from "./fetch";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "rebrickable";
 const SAMPLE_QUERY = "75192-1";
@@ -32,15 +33,10 @@ export function mapRebrickableMetadata(
   if (!set?.name) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Rebrickable",
-      value: "Voir la fiche",
-      url: set.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Rebrickable", set.sourceUrl, {
       confidence: 0.66,
       priority: 34,
-    },
+    }),
     {
       kind: "identifier",
       label: "Set",

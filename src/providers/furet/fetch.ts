@@ -7,8 +7,6 @@ import {
   retailerProductMatchesBarcode,
 } from "@/core/commerce/retailer/productUrl";
 import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
-import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { isAbortError } from "@/lib/http/abort";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import {
   absoluteUrlFromBase,
@@ -26,6 +24,7 @@ import { escapeRegExp } from "@/lib/text/regex";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
+import { fetchHtmlDocument } from "@/lib/http/htmlPage";
 
 const furetLog = createLog("Furet");
 
@@ -192,26 +191,13 @@ async function fetchFuretHtml(
   url: string,
   signal?: AbortSignal,
 ): Promise<{ html: string; finalUrl: string } | null> {
-  try {
-    const response = await fetchGetWithFlareFallback(url, {
-      headers: FURET_HEADERS,
-      responseType: "text",
-      transformResponse: [(data) => data],
-      timeout: 20_000,
-      flareMaxTimeoutMs: 35_000,
-      validateStatus: () => true,
-      signal,
-    });
-    const html = String(response.data || "");
-    if (response.status >= 400 || !html.trim()) return null;
-    return {
-      html,
-      finalUrl: response.responseUrl || url,
-    };
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    return null;
-  }
+  return fetchHtmlDocument(url, {
+    headers: FURET_HEADERS,
+    timeoutMs: 20_000,
+    flare: true,
+    flareMaxTimeoutMs: 35_000,
+    signal,
+  });
 }
 
 export async function fetchFuretProduct(

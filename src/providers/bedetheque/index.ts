@@ -34,6 +34,7 @@ import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { defineProvider } from "@/providers/shared/defineProvider";
 import { euroFactText } from "@/lib/money/formatEuros";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 function buildBedethequePriceFacts(
   album: NonNullable<Awaited<ReturnType<typeof fetchBedethequeMetadata>>>,
@@ -199,15 +200,10 @@ function mapBedethequeMetadata(
   if (!album?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Bédéthèque",
-      value: "Voir la fiche",
-      url: album.sourceUrl,
-      source: "bedetheque",
+    pageLinkFact("bedetheque", "Bédéthèque", album.sourceUrl, {
       confidence: 0.68,
       priority: 36,
-    },
+    }),
   ];
 
   facts.push(

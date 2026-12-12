@@ -38,20 +38,16 @@ import {
 import { logHttpFailure } from "@/lib/http/failureLog";
 import { euroFactText } from "@/lib/money/formatEuros";
 import { countFactText } from "@/providers/shared/factText";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PHILIBERT_REGION = "fr";
 
 function buildPhilibertFacts(product: PhilibertProduct): MetadataFact[] {
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Philibert",
-      value: "Voir la fiche",
-      url: product.productUrl,
-      source: "philibert",
+    pageLinkFact("philibert", "Philibert", product.productUrl, {
       confidence: 0.72,
       priority: 40,
-    },
+    }),
   ];
 
   if (product.priceCents != null && Number.isFinite(product.priceCents)) {

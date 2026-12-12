@@ -10,7 +10,10 @@ import {
   readSmartoysSearchEvidence,
 } from "./durableEvidence";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
-import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import {
+  absoluteUrlFromBase,
+  schemaOfType,
+} from "@/providers/shared/jsonLdHtml";
 import { createLog } from "@/lib/log";
 
 const smartoysLog = createLog("Smartoys");
@@ -72,20 +75,7 @@ function normalizeBarcode(value: string): string {
 }
 
 function extractProductJsonLd(html: string): SmartoysJsonLdProduct | null {
-  const blocks = html.matchAll(
-    /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi,
-  );
-  for (const block of blocks) {
-    try {
-      const data = JSON.parse(block[1].trim());
-      if (data && data["@type"] === "Product") {
-        return data as SmartoysJsonLdProduct;
-      }
-    } catch {
-      // Ignore malformed JSON-LD blocks.
-    }
-  }
-  return null;
+  return (schemaOfType(html, ["product"]) as SmartoysJsonLdProduct) ?? null;
 }
 
 /** Plus bas prix des offres JSON-LD d'un état (`NewCondition`, `UsedCondition`). */

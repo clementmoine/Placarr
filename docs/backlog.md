@@ -55,7 +55,8 @@ les nouvelles fonctions ensuite.
 ~~montants, dates, deux caches sans borne~~ (lots 1 et 2, faits le
 11 décembre), ~~canaux contournés~~ (lot 3, sauf les canvas), ~~code mort~~ (lot 4, 12 décembre) ; reste :
 ré-exports des façades (lot G), familles de code
-dupliqué (librairies, boutiques de jeux, prestashop / shopify).
+dupliqué restantes (lot 5 : librairies et JSON-LD faits le 12 décembre ;
+Dragon Ball, rendu 3D, index d'empreintes, pages d'étagères, API objets).
 
 **Ensuite — nouvelles fonctions** (section « En attente » ci-dessous)
 

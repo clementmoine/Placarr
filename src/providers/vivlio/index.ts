@@ -1,12 +1,6 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
 import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
-import { pricedOffers } from "@/core/catalog/priceOffers";
-import {
-  METADATA_OBSERVATION_SCHEMA_VERSION,
-  observationsFromMetadataResult,
-} from "@/core/enrich/observations";
-import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { probeContextOrDefault } from "@/lib/dev/mappingRawKeys";
 import { throwIfAborted } from "@/lib/http/abort";
@@ -27,6 +21,12 @@ import {
 } from "./fetch";
 import { pinnedProviderRecordUrl } from "@/providers/shared/pinnedRecord";
 import { euroFactText } from "@/lib/money/formatEuros";
+import {
+  bookshopRefreshBarcode,
+  pageLinkFact,
+  retailerOffers,
+  withRetailerObservations,
+} from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "vivlio";
 const PRICE_SOURCE = "Vivlio";
@@ -38,15 +38,10 @@ export function mapVivlioMetadata(
   if (!product?.title) return null;
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Vivlio",
-      value: "Voir la fiche",
-      url: product.productUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "Vivlio", product.productUrl, {
       confidence: 0.66,
       priority: 34,
-    },
+    }),
   ];
 
   facts.push(
@@ -138,27 +133,16 @@ export function mapVivlioMetadata(
     externalIds: product.barcode ? { vivlio: product.barcode } : undefined,
   };
 
-  return {
-    ...metadata,
-    observations: observationsFromMetadataResult(metadata, {
-      providerId: PROVIDER_KEY,
-      providerLabel: "Vivlio",
-      sourceDocumentRole: "catalog_product",
-      sourceUrl: product.productUrl,
-      evidenceSignals: ["structured_data"],
-      titleRole: "catalog_title",
-      aliasRole: "provider_grouped_alias",
-      imageRole: "cover_front",
-      factRole: "structured_fact",
-      language: "fr",
-    }),
-    observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
-  };
+  return withRetailerObservations(metadata, {
+    providerId: PROVIDER_KEY,
+    providerLabel: "Vivlio",
+    sourceUrl: product.productUrl,
+    evidenceSignals: ["structured_data"],
+  });
 }
 
 async function refreshVivlioOffers(ctx: BarcodePriceRefreshContext) {
-  if (ctx.shelfType !== "books") return [];
-  const barcode = normalizeProductBarcode(ctx.cleanedBarcode);
+  const barcode = bookshopRefreshBarcode(ctx);
   if (!barcode) return [];
   const product = await resolveVivlioMetadata({
     barcode,
@@ -166,17 +150,9 @@ async function refreshVivlioOffers(ctx: BarcodePriceRefreshContext) {
     lookupQueries: ctx.fallbackNames,
   });
   if (!product?.priceCents) return [];
-  return pricedOffers(PRICE_SOURCE, [
-    {
-      condition: "new",
-      priceCents: product.priceCents,
-      rawValue: product,
-      extra: {
-        productName: product.title,
-        sourceUrl: product.productUrl,
-      },
-    },
-  ]);
+  return retailerOffers(PRICE_SOURCE, product, {
+    sourceUrl: product.productUrl,
+  });
 }
 
 export const vivlioModule = defineProvider({

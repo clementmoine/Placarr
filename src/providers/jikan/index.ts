@@ -19,6 +19,7 @@ import {
   type JikanManga,
 } from "./fetch";
 import { countFactText } from "@/providers/shared/factText";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const PROVIDER_KEY = "jikan";
 const SAMPLE_QUERY = "Monster";
@@ -45,15 +46,10 @@ export function mapJikanMetadata(
   );
 
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "MyAnimeList",
-      value: "Voir la fiche",
-      url: manga.sourceUrl,
-      source: PROVIDER_KEY,
+    pageLinkFact(PROVIDER_KEY, "MyAnimeList", manga.sourceUrl, {
       confidence: 0.66,
       priority: 34,
-    },
+    }),
   ];
 
   if (manga.score != null) {

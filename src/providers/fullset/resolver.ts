@@ -21,6 +21,7 @@ import {
   type FullSetSearchHit,
 } from "./fetch";
 import { logHttpFailure } from "@/lib/http/failureLog";
+import { pageLinkFact } from "@/providers/shared/productPage";
 
 const FULLSET_REGION = "fr";
 /** Search cards for actual games (vs consoles/accessories/magazines). */
@@ -39,15 +40,10 @@ export function fullSetCategoryMatchesMediaType(
 
 function buildFullSetFacts(item: FullSetItem): MetadataFact[] {
   const facts: MetadataFact[] = [
-    {
-      kind: "external-link",
-      label: "Full Set",
-      value: "Voir la fiche",
-      url: item.productUrl,
-      source: "fullset",
+    pageLinkFact("fullset", "Full Set", item.productUrl, {
       confidence: 0.72,
       priority: 40,
-    },
+    }),
   ];
 
   if (item.medianPrice) {

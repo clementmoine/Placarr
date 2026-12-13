@@ -176,6 +176,17 @@ export async function refreshTcgdexCatalog(
       `titres FR : ${fullsetTitles.updated} mis à jour, ${fullsetTitles.matched} reconnus, ${fullsetTitles.unmatched} sans correspondance`,
     );
   }
+  try {
+    const { syncPokemonCcgtraderSets } = await import("./sources/ccgtrader");
+    const sets = await syncPokemonCcgtraderSets({ signal: opts?.signal });
+    if (sets) {
+      progress(
+        `CCG Trader : ${sets.codes} sets reliés, ${sets.unmatched} absents du catalogue`,
+      );
+    }
+  } catch (error) {
+    progress(`CCG Trader indisponible (${reason(error)})`);
+  }
   log(
     `── tcgdex : terminé — ${harvest.sets} sets, ${harvest.prints} tirages, ${details.patched} détails`,
   );

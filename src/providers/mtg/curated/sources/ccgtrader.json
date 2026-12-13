@@ -1,7 +1,7 @@
 {
   "source": "ccgtrader.net/games/magic-the-gathering-ccg",
   "observed": "2026-11-10",
-  "ingest": "none",
+  "ingest": "sets-index",
   "status": "harvest",
   "line": "mtg",
   "lang": "en",

@@ -332,16 +332,23 @@ Reste, à décider :
 - **Fichiers `index.ts` de façade** (`core/index.ts` et 6 autres, plus 3 dans
   `lib/`) : aucun import. CLAUDE.md présente `@/core` comme façade publique ;
   soit on s'en sert, soit on les retire et on corrige la doc.
-- **CCG Trader** (`sources/ccgtrader.ts` ×4 + `shared/ccgtrader/harvestSets`) :
-  analysé le 13 décembre. Il n'apporte qu'un index de sets (nom, date,
-  série), couvert ailleurs : Scryfall pour MTG, Fullset.fr pour Yu-Gi-Oh!
-  (aucun des 38 sets sans libellé n'y figure chez CCG Trader), TCGdex pour
-  Pokémon, Bandai / dbscards pour Dragon Ball. L'analyse a montré un vrai
-  trou : 702 des 949 sets MTG du catalogue s'affichaient en code brut
-  (Fullset ne nomme que les sets FR). Corrigé par la bonne source : la
-  Sync MTG garde les noms Scryfall (`pack_documents`
-  `scryfall-set-labels`), utilisés après Fullset ; visible après la
-  prochaine Sync MTG. Le câblage CCG Trader est à retirer (accord demandé).
+- ~~**CCG Trader**~~ — branché le 13 décembre comme source secondaire de
+  sets, à la demande du propriétaire. Une étape commune
+  (`shared/ccgtrader/setIndex.ts`, testée) moissonne les sets à la Sync de
+  MTG, Yu-Gi-Oh!, Pokémon et Dragon Ball (registre disque si le site ne
+  répond pas ou hors ligne), les relie aux codes du catalogue (MTG par
+  `url_title`, Dragon Ball par le code entre crochets normalisé, Yu-Gi-Oh!
+  par le nom anglais de Fullset.fr, Pokémon par le nom TCGdex) et range nom,
+  date et série dans `pack_documents` (`ccgtrader-set-index`). Usages : nom
+  de set en dernier recours (MTG, Yu-Gi-Oh!), ordre chronologique des sets
+  (MTG avec la date Scryfall d'abord, Yu-Gi-Oh!, Dragon Ball), et contrôle
+  croisé : les sets connus de CCG Trader absents du catalogue sont listés
+  dans le journal de la Sync. Contrôle à blanc sur les registres du
+  10 novembre : MTG 901 sets reliés (202 absents, surtout Art Series et
+  Alchemy), Yu-Gi-Oh! 493 (187), Dragon Ball 54 / 54, Pokémon 156 (37
+  promos et kits). Effet visible après la Sync de chaque pack.
+  MTG garde aussi les noms Scryfall (`scryfall-set-labels`), devant CCG
+  Trader : 702 des 949 sets s'affichaient en code brut.
 - ~~**`date-fns`**~~ — retiré le 13 décembre. Les dates lues dans les
   sources passent par un module commun, `lib/text/dates.ts` (testé) : noms
   de mois tirés d'`Intl`, calcul en UTC, date impossible refusée. BD Fugue,

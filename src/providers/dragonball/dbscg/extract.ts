@@ -243,4 +243,13 @@ export async function runDbsCgPackPipeline(
     }
     logCatalogueCheckpoint(step);
   }
+  if (!argv.includes("--skip-ccgtrader")) {
+    const { syncDbsCgCcgtraderSets } = await import("./sources/ccgtrader");
+    const sets = await syncDbsCgCcgtraderSets({ offline });
+    if (sets) {
+      rawLog.info(
+        `── CCG Trader sets — ${sets.codes} reliés au catalogue, ${sets.unmatched} absents${sets.fromDisk ? " (registre disque)" : ""}`,
+      );
+    }
+  }
 }

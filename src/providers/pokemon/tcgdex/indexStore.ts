@@ -1223,6 +1223,23 @@ export function patchTcgdexTitleDetails(
  * l'ère), puis la date de l'extension dans le bloc — pour ne pas intercaler
  * POP / promos au milieu d'EX (le chrono pur le faisait).
  */
+/** Noms bruts des sets dans une langue (sans code ni série), pour rapprocher une autre source. */
+export function tcgdexSetNames(
+  language = "en",
+): { id: string; name: string }[] {
+  const db = ensureTcgdexIndex();
+  if (!db) return [];
+  return db
+    .prepare(
+      `SELECT LOWER(set_id) AS id, MIN(NULLIF(TRIM(name), '')) AS name
+         FROM sets
+        WHERE lang = ?
+        GROUP BY LOWER(set_id)
+       HAVING name IS NOT NULL`,
+    )
+    .all(language.trim().toLowerCase()) as { id: string; name: string }[];
+}
+
 export function listTcgdexLocalSets(
   language = "fr",
   opts?: { includeUnprinted?: boolean },

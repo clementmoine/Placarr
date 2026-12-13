@@ -84,6 +84,18 @@ export function isoDate(
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/**
+ * Jours depuis le 1er janvier 1970 (UTC) d'une date ISO complète : clé de tri
+ * chronologique. `null` pour une date partielle ou impossible.
+ */
+export function isoDayNumber(date: string | null | undefined): number | null {
+  const match = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const [, year, month, day] = match.map(Number);
+  if (!isoDate(year!, month!, day!)) return null;
+  return Date.UTC(year!, month! - 1, day!) / 86_400_000;
+}
+
 /** « 12/03/2020 », « 1.3.2020 », « 01-03-2020 » (jour d'abord par défaut). */
 export function parseNumericDate(
   text: string,

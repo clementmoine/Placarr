@@ -3,6 +3,7 @@
  * Sync. Fullset.fr ne nomme qu'une partie des sets (libellés FR) : sans ce
  * relais, les autres s'affichaient en code brut (« 10E », « ARN »).
  */
+import { createTtlCache } from "@/lib/cache";
 import {
   readPackDocument,
   writePackDocument,
@@ -60,7 +61,27 @@ export function installScryfallSetLabels(
   opts?: { dbPath?: string },
 ): { codes: number } {
   writePackDocument(MTG_PACK_ID, SCRYFALL_SET_LABELS_DOC_KEY, doc, opts);
+  docCache.delete(opts?.dbPath ?? "");
   return { codes: Object.keys(doc.byCode).length };
+}
+
+const docCache = createTtlCache<ScryfallSetLabelsDoc | null>({
+  ttlMs: 60_000,
+  max: 8,
+});
+
+function readLabels(opts?: { dbPath?: string }): ScryfallSetLabelsDoc | null {
+  const key = opts?.dbPath ?? "";
+  const cached = docCache.get(key);
+  if (cached !== undefined) return cached;
+  const raw = readPackDocument<ScryfallSetLabelsDoc>(
+    MTG_PACK_ID,
+    SCRYFALL_SET_LABELS_DOC_KEY,
+    opts,
+  );
+  const doc = raw?.version === 1 && raw.byCode ? raw : null;
+  docCache.set(key, doc);
+  return doc;
 }
 
 /** Nom Scryfall d'un code d'extension, ou `null`. */
@@ -70,11 +91,15 @@ export function scryfallSetLabel(
 ): string | null {
   const code = setCode.trim().toLowerCase();
   if (!code) return null;
-  const doc = readPackDocument<ScryfallSetLabelsDoc>(
-    MTG_PACK_ID,
-    SCRYFALL_SET_LABELS_DOC_KEY,
-    opts,
-  );
-  if (!doc || doc.version !== 1) return null;
-  return doc.byCode?.[code]?.name ?? null;
+  return readLabels(opts)?.byCode[code]?.name ?? null;
+}
+
+/** Date de sortie Scryfall d'un code d'extension (`YYYY-MM-DD`), ou `null`. */
+export function scryfallSetReleaseDate(
+  setCode: string,
+  opts?: { dbPath?: string },
+): string | null {
+  const code = setCode.trim().toLowerCase();
+  if (!code) return null;
+  return readLabels(opts)?.byCode[code]?.releasedAt ?? null;
 }

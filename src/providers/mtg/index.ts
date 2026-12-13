@@ -12,7 +12,15 @@ import {
   MTG_PROVIDER_ID,
 } from "./pack";
 import { formatMtgReference } from "./printKey";
-import { scryfallSetLabel } from "./harvest/scryfallSetLabels";
+import {
+  scryfallSetLabel,
+  scryfallSetReleaseDate,
+} from "./harvest/scryfallSetLabels";
+import { isoDayNumber } from "@/lib/text/dates";
+import {
+  ccgtraderSetInfo,
+  ccgtraderSetSortKey,
+} from "@/providers/shared/ccgtrader/setIndex";
 
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
@@ -35,7 +43,12 @@ const built = createEmptyLocalTcgProvider({
     setLabel: (code, language) =>
       fullsetSetLabel(MTG_PACK_ID, code, language) ??
       scryfallSetLabel(code) ??
+      ccgtraderSetInfo(MTG_PACK_ID, code)?.name ??
       code.trim().toUpperCase(),
+    // Ordre chronologique : date Scryfall, sinon CCG Trader.
+    setSortKey: (code) =>
+      isoDayNumber(scryfallSetReleaseDate(code)) ??
+      ccgtraderSetSortKey(MTG_PACK_ID, code),
     listRemotePrintSets: async (language) => {
       const { listScryfallRemoteSets } = await import(
         /* webpackIgnore: true */

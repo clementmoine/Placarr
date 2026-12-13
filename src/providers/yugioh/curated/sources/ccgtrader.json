@@ -1,7 +1,7 @@
 {
   "source": "ccgtrader.net/games/yu-gi-oh-tcg",
   "observed": "2026-11-10",
-  "ingest": "none",
+  "ingest": "sets-index",
   "status": "harvest",
   "line": "yugioh",
   "lang": "en",

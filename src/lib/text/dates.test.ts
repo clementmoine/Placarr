@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   calendarMonthTerms,
   isoDate,
+  isoDayNumber,
   monthFromName,
   parseNumericDate,
   parseReleaseDate,
@@ -100,5 +101,15 @@ describe("calendarMonthTerms", () => {
       expect(terms).toContain(word);
     }
     expect(terms).toHaveLength(new Set(terms).size);
+  });
+});
+
+describe("isoDayNumber", () => {
+  it("rend le numéro de jour UTC d'une date complète, sinon null", () => {
+    expect(isoDayNumber("1970-01-02")).toBe(1);
+    expect(isoDayNumber("2017-07-28")).toBe(Date.UTC(2017, 6, 28) / 86_400_000);
+    expect(isoDayNumber("2017-07")).toBeNull();
+    expect(isoDayNumber("2017-02-30")).toBeNull();
+    expect(isoDayNumber(null)).toBeNull();
   });
 });

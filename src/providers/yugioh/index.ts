@@ -11,6 +11,10 @@ import {
   YUGIOH_PROVIDER_ID,
 } from "./pack";
 import { formatYugiohReference, normalizeYugiohSearchQuery } from "./printKey";
+import {
+  ccgtraderSetInfo,
+  ccgtraderSetSortKey,
+} from "@/providers/shared/ccgtrader/setIndex";
 
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
@@ -29,7 +33,10 @@ const built = createEmptyLocalTcgProvider({
     normalizeSearchQuery: normalizeYugiohSearchQuery,
     setLabel: (code, language) =>
       fullsetSetLabel(YUGIOH_PACK_ID, code, language) ??
+      ccgtraderSetInfo(YUGIOH_PACK_ID, code)?.name ??
       code.trim().toUpperCase(),
+    // Ordre chronologique d'après CCG Trader (sets reliés par Fullset.fr).
+    setSortKey: (code) => ccgtraderSetSortKey(YUGIOH_PACK_ID, code),
     syncHint: "Catalogue Sync (admin)",
     websiteUrl: "https://www.db.yugioh-card.com/yugiohdb/",
     notes:

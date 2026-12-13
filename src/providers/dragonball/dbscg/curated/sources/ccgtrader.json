@@ -1,7 +1,7 @@
 {
   "source": "ccgtrader.net/games/dragon-ball-super-card-game",
   "observed": "2026-11-10",
-  "ingest": "none",
+  "ingest": "sets-index",
   "status": "harvest",
   "line": "dragonball/cg",
   "lang": "en",

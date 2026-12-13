@@ -36,6 +36,7 @@ import {
   sqliteTableColumns,
 } from "@/providers/shared/sqliteIndexHandle";
 import { readEnv } from "@/lib/env";
+import { ccgtraderSetSortKey } from "@/providers/shared/ccgtrader/setIndex";
 
 /** Bumped when `print_assets` moved `image_url`/`back_url` → `art`/`back`. */
 export const DBS_CG_SCHEMA_VERSION = "2";
@@ -520,6 +521,8 @@ export function listDbsCgPrintSets(): {
       return {
         id,
         label: pickCatalogueSetNameByCount(names),
+        // Ordre chronologique : date de sortie d'après CCG Trader.
+        sortKey: ccgtraderSetSortKey(DBS_CG_PACK_ID, id),
         languages: languages.length ? languages : undefined,
       };
     }),

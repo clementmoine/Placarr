@@ -42,7 +42,7 @@ describe("ccgtrader curated ledgers", () => {
   it.each(LEDGERS)(
     "$id is harvest-ready with matching url_title + game page",
     ({ ledger, urlTitle, gameId, minSets }) => {
-      expect(ledger.ingest).toBe("none");
+      expect(ledger.ingest).toBe("sets-index");
       expect(ledger.status).toBe("harvest");
       expect(ledger.api.urlTitle).toBe(urlTitle);
       expect(ledger.api.gameId).toBe(gameId);

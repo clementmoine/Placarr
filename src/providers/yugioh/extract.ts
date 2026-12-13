@@ -337,5 +337,14 @@ export async function runYugiohPackPipeline(
       `── ScanFlip artUrl — ${arts.patched} injecté${arts.patched === 1 ? "" : "s"}`,
     );
   }
+  if (steps.includes("seed") && !skipToken(argv, "ccgtrader")) {
+    const { syncYugiohCcgtraderSets } = await import("./sources/ccgtrader");
+    const sets = await syncYugiohCcgtraderSets({ offline });
+    if (sets) {
+      rawLog.info(
+        `── CCG Trader sets — ${sets.codes} reliés au catalogue, ${sets.unmatched} absents${sets.fromDisk ? " (registre disque)" : ""}`,
+      );
+    }
+  }
   return result;
 }

@@ -31,6 +31,7 @@ import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
+import { parseTextDate } from "@/lib/text/dates";
 
 const omDbLog = createLog("OMDb");
 
@@ -41,9 +42,7 @@ export type OMDbResolveOptions = {
 
 function normalizeOmdbDate(value?: string): string | undefined {
   if (!value || value === "N/A") return undefined;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed.toISOString().slice(0, 10);
+  return parseTextDate(value, ["en"]);
 }
 
 function splitOmdbList(value: unknown): string[] {

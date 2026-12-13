@@ -205,6 +205,25 @@ export async function runMtgPackPipeline(
             : "── Scryfall — dos déjà présent",
         );
       }
+      try {
+        const { fetchScryfallSetRows } =
+          await import("./harvest/listScryfallSets");
+        const { installScryfallSetLabels, scryfallSetLabelsFromRows } =
+          await import("./harvest/scryfallSetLabels");
+        const installed = installScryfallSetLabels(
+          scryfallSetLabelsFromRows(
+            await fetchScryfallSetRows(),
+            new Date().toISOString(),
+          ),
+        );
+        rawLog.info(
+          `── Scryfall sets — ${installed.codes} noms d'extensions → pack_documents`,
+        );
+      } catch (err) {
+        rawLog.warn(
+          `── Scryfall sets — échec : ${err instanceof Error ? err.message : err}`,
+        );
+      }
       if (!skipToken(argv, "fullset")) {
         try {
           const { harvestFullsetSets } =

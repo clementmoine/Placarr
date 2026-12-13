@@ -18,6 +18,7 @@ import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { escapeRegExp } from "@/lib/text/regex";
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { parseNumericDate } from "@/lib/text/dates";
 
 const NAUTILJON_BASE = "https://www.nautiljon.com";
 
@@ -73,9 +74,7 @@ function parseYen(raw?: string | null): number | undefined {
 function parseFrDate(raw?: string | null): string | undefined {
   const text = cleanText(raw);
   if (!text) return undefined;
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
-  if (!match) return text;
-  return `${match[3]}-${match[2]}-${match[1]}`;
+  return parseNumericDate(text) ?? text;
 }
 
 function volumeIdFromUrl(url: string): string | undefined {

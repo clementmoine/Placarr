@@ -8,6 +8,7 @@
 import { decodeHtmlEntities } from "@/lib/text/html";
 
 import { productCodeFromSerial } from "@/providers/shared/productCode";
+import { parseNumericDate } from "@/lib/text/dates";
 
 export const OGDB_BASE_URL = "https://ogdb.eu";
 
@@ -85,10 +86,8 @@ function splitList(value: string): string[] {
 }
 
 function germanDate(value: string): string | undefined {
-  const full = value.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-  if (full) {
-    return `${full[3]}-${full[2].padStart(2, "0")}-${full[1].padStart(2, "0")}`;
-  }
+  const full = parseNumericDate(value);
+  if (full) return full;
   return value.match(/\b(19|20)\d{2}\b/)?.[0];
 }
 

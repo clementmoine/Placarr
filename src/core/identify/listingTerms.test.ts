@@ -6,12 +6,49 @@ import {
   createGameEditionMatcher,
   createNonGameMediaMatcher,
   createTermMatcher,
+  LISTING_CALENDAR_MONTH_TERMS,
   LISTING_CONDITION_TERMS,
   LISTING_PHYSICAL_SHELF_FORMAT_TERMS,
   NON_CANONICAL_CONTEXT_TOKENS,
 } from "@/core/identify/listingTerms";
 
 describe("listingTerms", () => {
+  it("keeps the same calendar month words now derived from Intl", () => {
+    // Liste écrite à la main avant le 13 décembre 2026 : le titre nettoyé ne
+    // doit pas changer (cache des codes-barres).
+    expect([...LISTING_CALENDAR_MONTH_TERMS].sort()).toEqual(
+      [
+        "janvier",
+        "fevrier",
+        "février",
+        "mars",
+        "avril",
+        "mai",
+        "juin",
+        "juillet",
+        "aout",
+        "août",
+        "septembre",
+        "octobre",
+        "novembre",
+        "decembre",
+        "décembre",
+        "january",
+        "february",
+        "march",
+        "april",
+        "may",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december",
+      ].sort(),
+    );
+  });
+
   it("matches shared edition markers", () => {
     expect(
       "Halo 2 - Player's Choice".match(createGameEditionMatcher()),

@@ -9,32 +9,33 @@ import { httpGet, HTTP_DEFAULT_USER_AGENT } from "@/lib/http/httpClient";
 import { fullsetSetLabel } from "@/providers/shared/fullset/setLabels";
 
 import { MTG_PACK_ID } from "../pack";
+import type { ScryfallSetRow } from "./scryfallSetLabels";
 
 const SETS_URL = "https://api.scryfall.com/sets";
 const SCRYFALL_UA = `${HTTP_DEFAULT_USER_AGENT} Scryfall-sets`;
 
-type ScryfallSetRow = {
-  code?: string;
-  name?: string;
-  digital?: boolean;
-  set_type?: string;
-};
+/** Toutes les extensions publiées par Scryfall (vide en cas d'échec). */
+export async function fetchScryfallSetRows(
+  signal?: AbortSignal,
+): Promise<ScryfallSetRow[]> {
+  const res = await httpGet<{ data?: ScryfallSetRow[] }>(SETS_URL, {
+    headers: {
+      "User-Agent": SCRYFALL_UA,
+      Accept: "application/json",
+    },
+    timeout: 20_000,
+    hostProfile: "api",
+    signal,
+  });
+  return Array.isArray(res.data?.data) ? res.data.data : [];
+}
 
 export async function listScryfallRemoteSets(opts?: {
   signal?: AbortSignal;
   language?: string | null;
 }): Promise<{ id: string; label: string }[]> {
   try {
-    const res = await httpGet<{ data?: ScryfallSetRow[] }>(SETS_URL, {
-      headers: {
-        "User-Agent": SCRYFALL_UA,
-        Accept: "application/json",
-      },
-      timeout: 20_000,
-      hostProfile: "api",
-      signal: opts?.signal,
-    });
-    const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+    const rows = await fetchScryfallSetRows(opts?.signal);
     const out: { id: string; label: string }[] = [];
     const lang = opts?.language ?? null;
     for (const row of rows) {

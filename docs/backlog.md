@@ -39,8 +39,13 @@ les nouvelles fonctions ensuite.
    consoles, petites suites (~~reflet sur la cartouche WebGL~~, fait et
    vérifié le 11 décembre ; sachet hors cartes, sélecteur d'impression) —
    [backlog/2026-12-09-moteur-presentation-objets.md](backlog/2026-12-09-moteur-presentation-objets.md).
-6. **Audit global, lot G** : décisions de rangement (scripts de migration
-   passés, façades `index.ts`, CCG Trader, `date-fns`).
+6. **Audit global, lot G** : décisions prises le 13 décembre. ~~`date-fns`~~
+   (module `lib/text/dates.ts`) et noms des sets MTG par Scryfall faits.
+   En attente d'accord pour supprimer : les 10 façades `index.ts`
+   inutilisées (et la ligne « façade publique » de `src/core/CLAUDE.md`), le
+   câblage CCG Trader (périmètre couvert ailleurs), les 13 migrations
+   ponctuelles de `scripts/`. Ensuite : intégrer dans l'admin les outils
+   récurrents de `scripts/` (pas d'outil en ligne de commande en prod).
 7. **Audit global, lot H** : avertissement `pg` du worker à reproduire ;
    surveiller la sauvegarde automatique (le partage de fichiers de Docker
    Desktop l'a bloquée le 10 décembre, reprise après redémarrage).

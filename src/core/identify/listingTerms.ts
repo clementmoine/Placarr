@@ -1,6 +1,7 @@
 import { BOARDGAME_CATEGORY_CHROME_RE } from "@/core/identify/listingMerch";
 import { VIDEO_GAME_PLATFORM_TOKEN_TERMS } from "@/core/identify/platforms/platformList";
 import { escapeRegExp } from "@/lib/text/regex";
+import { calendarMonthTerms } from "@/lib/text/dates";
 
 export type GameEditionDefinition = {
   label: string;
@@ -389,35 +390,8 @@ export const LISTING_PUBLISHER_BRAND_TOKENS = Array.from(
  * Calendar month names in marketplace magazine/comic copy ("Picsou janvier 2020").
  * Closed factual calendar taxonomy — not product vocabulary.
  */
-export const LISTING_CALENDAR_MONTH_TERMS = [
-  "janvier",
-  "fevrier",
-  "février",
-  "mars",
-  "avril",
-  "mai",
-  "juin",
-  "juillet",
-  "aout",
-  "août",
-  "septembre",
-  "octobre",
-  "novembre",
-  "decembre",
-  "décembre",
-  "january",
-  "february",
-  "march",
-  "april",
-  "may",
-  "june",
-  "july",
-  "august",
-  "september",
-  "october",
-  "november",
-  "december",
-] as const;
+export const LISTING_CALENDAR_MONTH_TERMS: readonly string[] =
+  calendarMonthTerms(["fr", "en"]);
 
 /**
  * Core media nouns: "sans jeu" / "no disc" means the listing is not the product.

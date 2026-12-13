@@ -12,6 +12,7 @@ import {
   MTG_PROVIDER_ID,
 } from "./pack";
 import { formatMtgReference } from "./printKey";
+import { scryfallSetLabel } from "./harvest/scryfallSetLabels";
 
 const built = createEmptyLocalTcgProvider({
   lineSpec: {
@@ -32,7 +33,9 @@ const built = createEmptyLocalTcgProvider({
     borrowFaceAcrossLocales: true,
     decorateCandidate: (base) => decorateMtgCandidate(base),
     setLabel: (code, language) =>
-      fullsetSetLabel(MTG_PACK_ID, code, language) ?? code.trim().toUpperCase(),
+      fullsetSetLabel(MTG_PACK_ID, code, language) ??
+      scryfallSetLabel(code) ??
+      code.trim().toUpperCase(),
     listRemotePrintSets: async (language) => {
       const { listScryfallRemoteSets } = await import(
         /* webpackIgnore: true */

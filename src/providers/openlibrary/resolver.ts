@@ -1,7 +1,5 @@
 import { httpGet } from "@/lib/http/httpClient";
 import { editDistance } from "@/lib/text/editDistance";
-import { parse, format } from "date-fns";
-import { fr, enUS } from "date-fns/locale";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { volumeNumberFromTitle } from "@/core/enrich/titles/volumeNumber";
@@ -11,9 +9,7 @@ import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresho
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
 import { countFactText } from "@/providers/shared/factText";
-
-// Lignes de progression : sortie telle quelle (journal du job compris).
-const rawLog = createLog();
+import { parseTextDate } from "@/lib/text/dates";
 
 const openLibraryLog = createLog("OpenLibrary");
 
@@ -395,37 +391,9 @@ export function createOpenLibraryResolver() {
         } => Boolean(author),
       );
 
-      let formattedDate: string | undefined;
-      if (workData.publish_date) {
-        try {
-          const locales = [
-            { locale: fr, format: "d MMMM yyyy" },
-            { locale: enUS, format: "MMMM d, yyyy" },
-            { locale: enUS, format: "d MMMM yyyy" },
-          ];
-
-          for (const { locale, format: dateFormat } of locales) {
-            try {
-              const date = parse(
-                workData.publish_date,
-                dateFormat,
-                new Date(),
-                {
-                  locale,
-                },
-              );
-              if (!isNaN(date.getTime())) {
-                formattedDate = format(date, "yyyy-MM-dd");
-                break;
-              }
-            } catch {
-              continue;
-            }
-          }
-        } catch (error) {
-          rawLog.error("Error parsing date:", error);
-        }
-      }
+      const formattedDate = workData.publish_date
+        ? parseTextDate(workData.publish_date)
+        : undefined;
 
       const alternateNames = workData.alternate_names || [];
       const aliases = alternateNames.filter(

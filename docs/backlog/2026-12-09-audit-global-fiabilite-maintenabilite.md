@@ -333,9 +333,24 @@ Reste, à décider :
   `lib/`) : aucun import. CLAUDE.md présente `@/core` comme façade publique ;
   soit on s'en sert, soit on les retire et on corrige la doc.
 - **CCG Trader** (`sources/ccgtrader.ts` ×4 + `shared/ccgtrader/harvestSets`) :
-  câblage d'une source documentée mais non ingérée. À brancher ou retirer.
-- **`date-fns`** ne sert qu'à un fichier : s'en servir pour les 26
-  `Date.parse` maison, ou l'enlever.
+  analysé le 13 décembre. Il n'apporte qu'un index de sets (nom, date,
+  série), couvert ailleurs : Scryfall pour MTG, Fullset.fr pour Yu-Gi-Oh!
+  (aucun des 38 sets sans libellé n'y figure chez CCG Trader), TCGdex pour
+  Pokémon, Bandai / dbscards pour Dragon Ball. L'analyse a montré un vrai
+  trou : 702 des 949 sets MTG du catalogue s'affichaient en code brut
+  (Fullset ne nomme que les sets FR). Corrigé par la bonne source : la
+  Sync MTG garde les noms Scryfall (`pack_documents`
+  `scryfall-set-labels`), utilisés après Fullset ; visible après la
+  prochaine Sync MTG. Le câblage CCG Trader est à retirer (accord demandé).
+- ~~**`date-fns`**~~ — retiré le 13 décembre. Les dates lues dans les
+  sources passent par un module commun, `lib/text/dates.ts` (testé) : noms
+  de mois tirés d'`Intl`, calcul en UTC, date impossible refusée. BD Fugue,
+  Nautiljon, Babelio, OMDb (qui reculait d'un jour en France :
+  `new Date("12 Mar 2010")` lu en heure locale), OGDB, OpenLibrary, les
+  plages « du 3 novembre au 20 décembre » et la liste des mois des titres
+  d'annonces (mêmes 27 mots, verrouillés par un test) y passent. Les
+  `Date.parse` restants relisent des horodatages ISO écrits par l'app :
+  c'est l'API standard, pas une copie.
 - **Racine** : `.tmp-commit-split/` et `scratch/` sont ignorés par git mais
   encore sur disque ; à supprimer à la main après vérification.
 - ~~**Docs** : `docs/shared_blocks_audit.md` en `archive/`~~ — fait le

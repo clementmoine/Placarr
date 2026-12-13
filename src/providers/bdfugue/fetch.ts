@@ -17,45 +17,17 @@ import {
   promoteBdFugueSearchEvidence,
   readBdFugueSearchEvidence,
 } from "./durableEvidence";
-import { foldDiacritics } from "@/lib/text/fold";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { escapeRegExp } from "@/lib/text/regex";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
 import { fetchHtmlDocument } from "@/lib/http/htmlPage";
+import { parseReleaseDate } from "@/lib/text/dates";
 
 const bdFugueLog = createLog("BD Fugue");
 
 const BDFUGUE_BASE_URL = "https://www.bdfugue.com";
 const BDFUGUE_HEADERS = browserHeaders("html");
-
-const FR_MONTHS: Record<string, string> = {
-  janv: "01",
-  janvier: "01",
-  févr: "02",
-  fevr: "02",
-  février: "02",
-  fevrier: "02",
-  mars: "03",
-  avr: "04",
-  avril: "04",
-  mai: "05",
-  juin: "06",
-  juil: "07",
-  juillet: "07",
-  août: "08",
-  aout: "08",
-  sept: "09",
-  septembre: "09",
-  oct: "10",
-  octobre: "10",
-  nov: "11",
-  novembre: "11",
-  déc: "12",
-  dec: "12",
-  décembre: "12",
-  decembre: "12",
-};
 
 export type BdFugueSearchHit = {
   title: string;
@@ -133,18 +105,8 @@ export function parseBdFugueFrenchDate(
   if (!raw) return undefined;
   const cleaned = cleanHtmlText(raw);
   if (!cleaned) return undefined;
-  if (/^\d{4}-\d{2}-\d{2}/.test(cleaned)) return cleaned.slice(0, 10);
 
-  const match = cleaned.match(/(\d{1,2})\s+([A-Za-zÀ-ÿ.]+)\s+(\d{4})/i);
-  if (!match) return cleaned;
-  const day = match[1].padStart(2, "0");
-  const monthKey = foldDiacritics(match[2]).replace(/\./g, "").toLowerCase();
-  const month =
-    FR_MONTHS[monthKey] ||
-    FR_MONTHS[monthKey.slice(0, 4)] ||
-    FR_MONTHS[monthKey.slice(0, 3)];
-  if (!month) return cleaned;
-  return `${match[3]}-${month}-${day}`;
+  return parseReleaseDate(cleaned, ["fr"]) ?? cleaned;
 }
 
 function barcodeFromCoverUrl(url?: string | null): string | undefined {

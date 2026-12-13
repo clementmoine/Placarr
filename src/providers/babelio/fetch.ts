@@ -32,6 +32,7 @@ import {
 } from "@/providers/shared/jsonLdHtml";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
+import { parseNumericDate } from "@/lib/text/dates";
 
 const babelioLog = createLog("Babelio");
 
@@ -118,11 +119,7 @@ function parseFrNumber(value?: string | null): number | undefined {
 function parseIsoDateFromFr(value?: string | null): string | undefined {
   const text = cleanText(value);
   if (!text) return undefined;
-  const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!match) return text;
-  const day = match[1].padStart(2, "0");
-  const month = match[2].padStart(2, "0");
-  return `${match[3]}-${month}-${day}`;
+  return parseNumericDate(text) ?? text;
 }
 
 function authorName(prenoms?: unknown, nom?: unknown): string | undefined {

@@ -116,7 +116,6 @@ function Miniature({
   if (tile.support === "console")
     return (
       <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit] bg-zinc-200 p-[8%] dark:bg-zinc-950">
-        {/* eslint-disable-next-line @next/next/no-img-element -- vue fixe du modèle, WebP détouré servi tel quel */}
         <img
           src={tile.front}
           alt={alt}

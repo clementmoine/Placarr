@@ -328,7 +328,6 @@ export function SealedDeclareModal({
                   )}
                 >
                   {candidate.thumbnailUrl || candidate.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={candidate.thumbnailUrl || candidate.imageUrl || ""}
                       alt=""

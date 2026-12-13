@@ -25,7 +25,7 @@ import { rankSuggestions } from "@/lib/text/rankSuggestions";
 import type { MetadataResult } from "@/types/metadataProvider";
 
 import { SideImageTab, MediaImageField, GameMatch } from "./itemModalShared";
-import type { ItemModalBase } from "./itemModalTypes";
+import type { ItemFormPayload, ItemModalBase } from "./itemModalTypes";
 import type { useItemModalSetup } from "./useItemModalSetup";
 
 type Ctx = ItemModalBase & ReturnType<typeof useItemModalSetup>;
@@ -56,8 +56,7 @@ export function useItemModalSession(ctx: Ctx) {
   const [isReceivingAwaited, setIsReceivingAwaited] = useState(false);
   const [awaitedPrompt, setAwaitedPrompt] = useState<{
     match: ReceivableShelfItem;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    payload: any;
+    payload: ItemFormPayload;
   } | null>(null);
   const [nameSuggestion, setNameSuggestion] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);

@@ -352,7 +352,6 @@ function SetRow({
           aria-hidden
         />
         {iconSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element -- CDN set glyph; chain on 404
           <img
             key={iconSrc}
             src={remoteImageDisplaySrc(iconSrc)}

@@ -57,7 +57,6 @@ function BagFaceImg({
 }) {
   return (
     <div className={cn("relative h-full w-full", className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt=""
@@ -67,7 +66,6 @@ function BagFaceImg({
           mirrored && "scale-x-[-1]",
         )}
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt=""
@@ -117,14 +115,12 @@ function BagLayers({ mirrored }: { mirrored: boolean }) {
       </div>
       {mirrored ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={SEALED_BAG_PEEL_STRIP_URL}
             alt=""
             draggable={false}
             className="absolute inset-0 h-full w-full object-fill brightness-0 opacity-[0.1]"
           />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={SEALED_BAG_PEEL_STRIP_URL}
             alt=""

@@ -372,7 +372,6 @@ export function UnifiedScanCapture({
                   >
                     <div className="aspect-[3/4] bg-muted relative">
                       {row.faceUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={row.faceUrl}
                           alt={row.productKey}
@@ -413,7 +412,6 @@ export function UnifiedScanCapture({
                   >
                     <div className="aspect-[63/88] bg-muted relative">
                       {row.faceUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={row.faceUrl}
                           alt={row.printKey}
@@ -526,7 +524,6 @@ export function UnifiedScanCapture({
                     >
                       <div className="aspect-square bg-muted relative">
                         {hit.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={hit.imageUrl}
                             alt=""

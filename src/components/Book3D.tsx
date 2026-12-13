@@ -297,7 +297,6 @@ export function Book3D({
             { borderRadius: coverRadius, backgroundColor: PAPER_SHADE },
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
           <img
             src={back}
             alt=""
@@ -337,7 +336,6 @@ export function Book3D({
           )}
         >
           {spine ? (
-            // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
             <img
               src={spine}
               alt=""
@@ -353,7 +351,6 @@ export function Book3D({
           ) : (
             // Bord gauche du plat avant, en miroir : la couleur continue
             // au pli entre le dos et le plat.
-            // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
             <img
               src={front}
               alt=""
@@ -463,7 +460,6 @@ export function Book3D({
               backgroundColor: PAPER_SHADE,
             })}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
             <img
               src={front}
               alt=""

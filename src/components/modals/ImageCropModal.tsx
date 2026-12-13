@@ -468,7 +468,6 @@ export function ImageCropModal({
             onChange={(_, percentCrop) => setCrop(percentCrop)}
             className="max-h-[55vh]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
               alt=""
@@ -479,7 +478,6 @@ export function ImageCropModal({
         )}
         {!isLoading && previewUrl && mode === "free" && (
           <div ref={freeWrapRef} className="relative max-h-[55vh]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
               alt=""

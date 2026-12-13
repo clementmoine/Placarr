@@ -445,9 +445,9 @@ async function remapPrismaItems(
 
 type RepairPrisma = {
   item: {
-    // PrismaClient method signatures are invariant on args; keep this loose.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    findMany: (args?: any) => Promise<
+    // Signatures de méthode : paramètres bivariants, donc le client Prisma
+    // (arguments typés) s'y range sans `any`.
+    findMany(args?: unknown): Promise<
       Array<{
         id: string;
         printKey: string | null;
@@ -459,21 +459,17 @@ type RepairPrisma = {
         variant?: string | null;
       }>
     >;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    update: (args: any) => Promise<unknown>;
+    update(args: unknown): Promise<unknown>;
   };
   metadata: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    update: (args: any) => Promise<unknown>;
+    update(args: unknown): Promise<unknown>;
   };
 };
 
 type RemapPrisma = RepairPrisma & {
   item: RepairPrisma["item"] & {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    findFirst: (args?: any) => Promise<{ id: string } | null>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    delete: (args: any) => Promise<unknown>;
+    findFirst(args?: unknown): Promise<{ id: string } | null>;
+    delete(args: unknown): Promise<unknown>;
   };
 };
 

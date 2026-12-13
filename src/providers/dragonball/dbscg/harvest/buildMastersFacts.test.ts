@@ -42,8 +42,7 @@ describe("dbsCgIndexNumbers", () => {
         "dbscg:bt1-001": { set: "bt1", card: "001" },
         "dbscg:ex06-35": { set: "ex06", card: "35" },
         "dbscg:sans-set": { card: "010" },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      } as any,
+      } as never,
     });
     expect(numbers).toEqual(["BT1-001", "EX06-035"]);
   });

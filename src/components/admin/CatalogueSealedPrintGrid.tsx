@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { FoilCardImage } from "@/components/FoilCardImage";
 import { RemoteImage } from "@/components/RemoteImage";
@@ -42,20 +42,15 @@ function SealedPrintThumb({
   const qty = sealedPrintQty(print);
   const finishHint = print.finish?.trim() || null;
   const printVariant = usePrintVariant(printKey, SHELF_TYPE);
-  const effectsReady = useSyncExternalStore(
-    subscribeEffectsReady,
-    effectsRegistered,
-    () => false,
-  );
+  // Abonnement seul : le composant se redessine quand les packs d'effets
+  // s'enregistrent, et `variantRendering` relit alors le registre.
+  useSyncExternalStore(subscribeEffectsReady, effectsRegistered, () => false);
 
   useEffect(() => {
     if (printKey || finishHint) void ensureEffects();
   }, [printKey, finishHint]);
 
-  const view = useMemo(
-    () => variantRendering(finishHint, printVariant, null),
-    [finishHint, printVariant, effectsReady],
-  );
+  const view = variantRendering(finishHint, printVariant, null);
 
   const art = view.imageUrl || print.image?.trim() || null;
   const label =
@@ -148,7 +143,6 @@ function SealedPrintThumb({
                   {label}
                 </div>
               ) : art ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={art}
                   alt=""
@@ -385,7 +379,6 @@ export function CatalogueSealedContainedGrid({
                       }}
                     >
                       {product.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={product.image}
                           alt=""

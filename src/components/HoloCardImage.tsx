@@ -501,7 +501,6 @@ export function HoloCardImage({
         onLoad={onKayouScanLoad}
       />
     ) : (
-      /* eslint-disable-next-line @next/next/no-img-element */
       <img
         src={imageUrl}
         alt={alt}
@@ -521,7 +520,6 @@ export function HoloCardImage({
         )}
       >
         {/* Preload art (and masks via hooks) while the parent card-back shows. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}
           alt=""
@@ -549,7 +547,6 @@ export function HoloCardImage({
         )}
       >
         {!useLenticularArt ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={imageUrl}
             alt={alt}

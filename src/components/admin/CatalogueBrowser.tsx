@@ -132,7 +132,6 @@ function CatalogueCardArt({
               className="h-full w-full"
             />
           ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={artUrl}
               alt={card.label}

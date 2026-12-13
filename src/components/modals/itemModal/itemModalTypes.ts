@@ -6,6 +6,19 @@ import { type Prisma, type Item, type Shelf } from "@/generated/prisma/browser";
 import { type CartridgeFaceFingerprint } from "@/core/enrich/media/resolveBoxFaces";
 import type { MetadataResult } from "@/types/metadataProvider";
 
+/**
+ * Charge du formulaire d'objet transmise à `onSubmit`. Elle porte un
+ * `shelfId` scalaire (et l'`id` brut), que les entrées Prisma vérifiées
+ * n'acceptent pas (`shelf: { connect }`) : le parent l'adapte avant Prisma.
+ */
+export type ItemFormPayload = Record<string, unknown> & {
+  id?: string;
+  shelfId?: string | null;
+};
+
+/** Le type que `onSubmit` déclare ; la charge réelle est {@link ItemFormPayload}. */
+export type ItemSubmitInput = Prisma.ItemUpdateInput | Prisma.ItemCreateInput;
+
 export type ItemModalProps = {
   isOpen: boolean;
   onClose: () => void;

@@ -145,13 +145,21 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
 
 Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
 
-## Lot 6 — Hygiène du lint (priorité basse)
+## Lot 6 — Hygiène du lint — fait le 13 décembre
 
-- 60 `eslint-disable-next-line @next/next/no-img-element` : des `<img>`
-  voulus (textures 3D, data URI, canvas). Une exception par dossier dans
-  `eslint.config.mjs` (`components/*3D*`, foil, admin) remplacerait les
-  commentaires un par un.
-- 9 `no-explicit-any` désactivés localement : à revoir un par un.
+- **`<img>` voulus** : les 60 `eslint-disable-next-line
+@next/next/no-img-element` sont remplacés par une exception déclarée une
+  fois dans `eslint.config.mjs` pour `src/components/**` et la checklist
+  (`next/image` passe par `RemoteImage` ; ailleurs, textures et faces 3D,
+  assets de pack, data URI). Les pages de `src/app/` gardent la règle.
+- **`no-explicit-any`** : plus aucune exception dans `src/`. Charge du
+  formulaire d'objet typée (`ItemFormPayload`, adaptée par le parent avant
+  Prisma), réponse du scan rapide sur `BarcodeLookupView`, client Prisma
+  de `dedupePrintSets` en signatures de méthode à paramètre `unknown`.
+- **Avertissements** : `pnpm lint` à zéro. Dépendance `item?.variant`
+  ajoutée au `useMemo` de la description de l'objet (finition périmée
+  possible) ; `useMemo` inutile retiré de la grille des scellés (le
+  composant se redessine déjà à l'enregistrement des effets).
 
 ## Ordre proposé
 

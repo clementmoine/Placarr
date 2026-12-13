@@ -101,7 +101,6 @@ export function RemoteImage({
   if (isBlobImageSrc(activeSrc)) {
     return (
       // Aperçus locaux blob:/data: — hors optimiseur next/image.
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         key={activeSrc}
         src={activeSrc}

@@ -66,7 +66,6 @@ export function ItemModalDialogs({ modal }: { modal: ItemModalState }) {
             {zoomImageUrl && (
               // Zoom plein écran d'une URL arbitraire (distante ou blob),
               // affichée telle quelle sans optimisation.
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={zoomImageUrl}
                 alt="Zoom"

@@ -164,7 +164,6 @@ export function Console3D({
             viewer && !rotation.reducedMotion ? rotation.boxTransition : "none",
         }}
       />
-      {/* eslint-disable-next-line @next/next/no-img-element -- vue fixe servie telle quelle (WebP détouré) */}
       <img
         src={model.thumbnail}
         alt={alt}

@@ -836,7 +836,6 @@ export function FoilCardImage({
         the only thing that still clips it.
       */}
       <div className="relative h-full w-full rounded-[inherit]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}
           alt={rendererReady ? alt : ""}

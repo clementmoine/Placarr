@@ -261,6 +261,17 @@ const eslintConfig = [
     rules: { "no-restricted-imports": "off" },
   },
   {
+    // Images : `next/image` passe par `RemoteImage` (vignettes distantes).
+    // Ailleurs dans les composants, `<img>` est voulu : textures et faces 3D,
+    // assets de pack servis par l'app, data URI, canvas. L'exception tient ici
+    // plutôt qu'en 60 commentaires (audit du 11 décembre 2026, lot 6).
+    files: [
+      "src/components/**/*.tsx",
+      "src/app/shelves/[[]shelfId]/checklist/**/*.tsx",
+    ],
+    rules: { "@next/next/no-img-element": "off" },
+  },
+  {
     // Scripts CommonJS : require() est l'idiome attendu.
     files: ["**/*.cjs"],
     rules: {

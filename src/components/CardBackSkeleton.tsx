@@ -47,7 +47,6 @@ export function CardBackSkeleton({
         faceQuarterTurns={faceQuarterTurns}
         orientedAspect={orientedAspect}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}
           alt=""

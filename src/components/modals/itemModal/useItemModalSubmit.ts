@@ -28,7 +28,11 @@ import { invalidateItemQueries } from "@/core/collect/queryCache";
 import { coverFieldsForSubmit } from "@/components/modals/coverSubmit";
 
 import { rawLog, GameMatch, BarcodeApiPayload } from "./itemModalShared";
-import type { ItemModalBase } from "./itemModalTypes";
+import type {
+  ItemFormPayload,
+  ItemModalBase,
+  ItemSubmitInput,
+} from "./itemModalTypes";
 import type { useItemModalSetup } from "./useItemModalSetup";
 import type { useItemModalSession } from "./useItemModalSession";
 import type { useItemModalFaces } from "./useItemModalFaces";
@@ -342,9 +346,9 @@ export function useItemModalSubmit(ctx: Ctx) {
   );
 
   const finishCreateSubmit = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    async (updatedItem: any, valuesShelfId: string) => {
-      await onSubmit(updatedItem);
+    async (updatedItem: ItemFormPayload, valuesShelfId: string) => {
+      // Le parent adapte la charge (shelfId scalaire) avant Prisma.
+      await onSubmit(updatedItem as unknown as ItemSubmitInput);
       if (itemId) {
         void invalidateItemQueries(queryClient, itemId, [
           shelfId,
@@ -408,9 +412,8 @@ export function useItemModalSubmit(ctx: Ctx) {
       // Form payload forwarded to the parent's onSubmit. It carries a scalar
       // `shelfId` (and a raw `id`), which Prisma's *checked* create/update input
       // types don't accept (they expect `shelf: { connect }`); the parent
-      // adapts it before hitting Prisma. `any` is load-bearing at that boundary.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const updatedItem: any = {
+      // adapts it before hitting Prisma (see ItemFormPayload).
+      const updatedItem: ItemFormPayload = {
         ...restValues,
         id: item ? item?.id : undefined,
         ...coverFieldsForSubmit({

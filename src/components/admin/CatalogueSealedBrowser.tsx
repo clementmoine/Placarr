@@ -343,7 +343,6 @@ export function CatalogueSealedBrowser({
                   }
                 >
                   {product.image ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={product.image}
                       alt={product.label}
@@ -359,7 +358,6 @@ export function CatalogueSealedBrowser({
                     </div>
                   )}
                   {product.setLogo ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={product.setLogo}
                       alt=""

@@ -49,7 +49,6 @@ export function ProviderLinksBar({
               )}
             >
               {host ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={googleFaviconUrl(host)}
                   alt=""

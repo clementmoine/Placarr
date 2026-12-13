@@ -188,7 +188,6 @@ export function ShelfArtCatalogue({ locale }: { locale: string }) {
               >
                 <div className="flex aspect-[2/1] items-center justify-center bg-muted p-3">
                   {logo.preview ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- vignette WebP du catalogue privé
                     <img
                       src={logo.preview}
                       alt={logo.name}

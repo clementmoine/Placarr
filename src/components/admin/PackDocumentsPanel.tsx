@@ -102,7 +102,6 @@ function DocumentCardArt({ doc, fr }: { doc: PackDocumentRow; fr: boolean }) {
           </span>
         </div>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt=""

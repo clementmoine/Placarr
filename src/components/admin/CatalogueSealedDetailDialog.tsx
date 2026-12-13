@@ -159,7 +159,6 @@ export function CatalogueSealedDetailDialog({
             <div className="flex gap-3">
               <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-md bg-muted/40">
                 {detail.image ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={detail.image}
                     alt=""
@@ -172,7 +171,6 @@ export function CatalogueSealedDetailDialog({
                   </div>
                 )}
                 {detail.setLogo ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={detail.setLogo}
                     alt=""
@@ -345,7 +343,6 @@ export function CatalogueSealedDetailDialog({
                 <p className="text-[11px] text-muted-foreground">
                   {fr ? "Dos emballage" : "Pack back"}
                 </p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={detail.imageBack}
                   alt=""
@@ -360,7 +357,6 @@ export function CatalogueSealedDetailDialog({
                 <p className="text-[11px] text-muted-foreground">
                   {fr ? "Poster / affiche" : "Poster"}
                 </p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={detail.poster}
                   alt=""

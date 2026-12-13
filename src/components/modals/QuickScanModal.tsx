@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { toast } from "sonner";
@@ -39,8 +38,9 @@ import { getCoverImage } from "@/core/collect/media";
 import { RemoteImage } from "@/components/RemoteImage";
 import { ShelfTypeIcon } from "@/components/ShelfTypeIcon";
 import {
-  guessShelfFromBarcodeLookup,
+  type BarcodeLookupView,
   barcodeShelfSearchNames,
+  guessShelfFromBarcodeLookup,
 } from "@/core/identify/query";
 import { buildBarcodePlaceholderItemName } from "@/core/collect/placeholderName";
 import { saveItem } from "@/lib/api/items";
@@ -50,6 +50,16 @@ import { findShelfByRouteKey, itemPath } from "@/lib/routing/slugs";
 import type { MetadataResult } from "@/types/metadataProvider";
 import { createLog } from "@/lib/log";
 import { formatEuroCents } from "@/lib/money/formatEuros";
+
+/** Réponse de `/api/barcode` telle que l'écran de scan rapide la lit. */
+type QuickScanLookupPayload = BarcodeLookupView & {
+  shelfType?: string | null;
+  platformKey?: string | null;
+  provider?: string | null;
+  priceNew?: number | null;
+  priceUsed?: number | null;
+  priceUsedCIB?: number | null;
+};
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -310,7 +320,7 @@ export function QuickScanModal({
 
   const applyLookupResponse = useCallback(
     (
-      payload: any,
+      payload: QuickScanLookupPayload | null | undefined,
       lookupKey: string,
       code: string,
       requestedType?: string,
@@ -343,11 +353,11 @@ export function QuickScanModal({
       }
 
       const resolvedList: QuickScanResult[] = matches.map(
-        (m: any, index: number) => {
+        (m, index: number) => {
           const shouldHideBarcodeImage = metadataType === "games";
           return {
             id: `${index}:${m.name || "match"}`,
-            title: m.name,
+            title: m.name ?? "",
             imageUrl: shouldHideBarcodeImage ? null : m.coverUrl || null,
             placeholderImageUrl: shouldHideBarcodeImage
               ? m.coverUrl || null
@@ -459,17 +469,28 @@ export function QuickScanModal({
         // remplace.
         const data = await fetchBarcodeProgressive(params, (partial) => {
           if (activeLookupKeyRef.current !== lookupKey) return;
-          applyLookupResponse(partial, lookupKey, code, type, {
-            suppressNoMatchToast: true,
-            keepPreviousResultsOnNoMatches: true,
-          });
+          applyLookupResponse(
+            partial as QuickScanLookupPayload,
+            lookupKey,
+            code,
+            type,
+            {
+              suppressNoMatchToast: true,
+              keepPreviousResultsOnNoMatches: true,
+            },
+          );
           setIsSearching(false);
           setIsRevalidating(true);
         });
         if (activeLookupKeyRef.current !== lookupKey) return;
 
         setIsRevalidating(false);
-        const initial = applyLookupResponse(data, lookupKey, code, type);
+        const initial = applyLookupResponse(
+          data as QuickScanLookupPayload,
+          lookupKey,
+          code,
+          type,
+        );
         if (activeLookupKeyRef.current !== lookupKey) return;
         setIsSearching(false);
 

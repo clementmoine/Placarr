@@ -63,7 +63,6 @@ export function ChecklistHoverThumb({
   }
 
   const img = (
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       key={current}
       src={displaySrc}
@@ -119,7 +118,6 @@ export function ChecklistHoverThumb({
               landscapeFace={orient.landscapeFace}
               className={styles.thumbPopoverOriented}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 key={current}
                 src={displaySrc}
@@ -129,7 +127,6 @@ export function ChecklistHoverThumb({
               />
             </OrientedMediaFrame>
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               key={current}
               src={displaySrc}

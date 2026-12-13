@@ -95,7 +95,6 @@ export function KayouScanArt({
       role="img"
       aria-label={alt}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
         src={imageUrl}

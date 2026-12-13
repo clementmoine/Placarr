@@ -99,6 +99,7 @@ export function useItemObjectPresentation({
       }),
     [
       variantView.finish,
+      item?.variant,
       printVariant?.sealedBag,
       presentedItem,
       shelf,

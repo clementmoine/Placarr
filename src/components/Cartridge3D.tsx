@@ -331,7 +331,6 @@ export function Cartridge3D({
               {/* Pas d'image de l'étiquette : le modèle reste, visuel
                 indisponible (en CSS, et en texture pour le modèle WebGL). */}
               <CartridgeLabel src={null} alt={alt} platformKey={platformKey} />
-              {/* eslint-disable-next-line @next/next/no-img-element -- source de texture en data:, jamais affichée */}
               <img
                 data-cart-unavailable="1"
                 src={unavailableVisualImageUrl(

@@ -85,7 +85,6 @@ function FaceThumb({ face, fr }: { face: CatalogueFaceFile; fr: boolean }) {
             {fr ? "illisible" : "unreadable"}
           </div>
         ) : (
-          /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={face.url}
             alt={face.file}

@@ -178,7 +178,6 @@ export function CataloguePreview({
                           : `Open the ${corpus.label} source image`
                       }
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- image distante, chargée à la demande */}
                       <img
                         src={entry.imageUrl}
                         alt={entry.title}

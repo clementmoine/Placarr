@@ -573,7 +573,6 @@ export const LenticularStripArt = forwardRef<
           <>
             <div ref={colFrontRef} className={cn(layerClass, "z-[1]")}>
               <div ref={tlLayerRef} className={cn(layerClass, "z-[1]")}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   ref={tlRef}
                   src={imageUrl}
@@ -585,7 +584,6 @@ export const LenticularStripArt = forwardRef<
                 />
               </div>
               <div ref={blLayerRef} className={cn(layerClass, "z-[2]")}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   ref={blRef}
                   src={imageUrl}
@@ -598,7 +596,6 @@ export const LenticularStripArt = forwardRef<
             </div>
             <div ref={colBackRef} className={cn(layerClass, "z-[2]")}>
               <div ref={trLayerRef} className={cn(layerClass, "z-[1]")}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   ref={trRef}
                   src={imageUrl}
@@ -609,7 +606,6 @@ export const LenticularStripArt = forwardRef<
                 />
               </div>
               <div ref={brLayerRef} className={cn(layerClass, "z-[2]")}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   ref={brRef}
                   src={imageUrl}
@@ -624,7 +620,6 @@ export const LenticularStripArt = forwardRef<
         ) : (
           <>
             <div ref={backLayerRef} className={cn(layerClass, "z-[1]")}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 ref={backRef}
                 src={imageUrl}
@@ -635,7 +630,6 @@ export const LenticularStripArt = forwardRef<
               />
             </div>
             <div ref={frontLayerRef} className={cn(layerClass, "z-[2]")}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 ref={frontRef}
                 src={imageUrl}

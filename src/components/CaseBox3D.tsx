@@ -583,7 +583,6 @@ export function CaseBox3D({
   const spineArt = (opts?: { measure?: boolean }) => (
     <div style={spineInsertFrame()}>
       {spine ? (
-        // eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame
         <img
           ref={opts?.measure ? spineImgRef : undefined}
           src={spine}
@@ -702,7 +701,6 @@ export function CaseBox3D({
           style={{ ...frontStyle, ...shellFace() }}
         >
           <div style={insertFrame(keepCase ? "right" : "none")}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
             <img
               ref={frontImgRef}
               src={front}
@@ -721,7 +719,6 @@ export function CaseBox3D({
           style={{ ...backStyle, ...shellFace() }}
         >
           <div style={insertFrame(keepCase ? "left" : "none")}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- face of a 3D object, sized by its own frame */}
             <img src={back} alt="" draggable={false} className={artClass} />
           </div>
         </div>

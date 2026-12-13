@@ -140,7 +140,6 @@ export function ItemCatalogOrigin({
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {proposal.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- vignette catalogue locale (/assets), pas de loader next/image
                     <img
                       src={proposal.imageUrl}
                       alt=""

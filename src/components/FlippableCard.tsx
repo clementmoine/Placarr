@@ -416,7 +416,6 @@ export function FlippableCard({
                   >
                     {sealedBag ? (
                       <SealedBagOverlay side="back">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={backUrl}
                           alt={backAlt}
@@ -430,7 +429,6 @@ export function FlippableCard({
                       </SealedBagOverlay>
                     ) : (
                       <div className="relative h-full w-full">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={backUrl}
                           alt={backAlt}

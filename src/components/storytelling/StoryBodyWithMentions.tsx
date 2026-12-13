@@ -118,7 +118,6 @@ function MentionChip({
         className="max-w-[14rem] border border-border bg-popover p-2 text-popover-foreground shadow-md"
       >
         {preview?.thumbUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={preview.thumbUrl}
             alt={preview.title || mention.label}
@@ -193,7 +192,6 @@ export function StoryBodyWithMentions({
             </DialogTitle>
           </DialogHeader>
           {printEnlarge?.artUrl || printEnlarge?.thumbUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={printEnlarge.artUrl || printEnlarge.thumbUrl || ""}
               alt={printEnlarge.title || printEnlarge.label}

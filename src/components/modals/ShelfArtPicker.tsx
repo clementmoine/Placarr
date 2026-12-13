@@ -110,7 +110,6 @@ export function ShelfArtPicker({
                 )}
                 style={{ backgroundColor: color }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- vignette servie par le proxy d'images, pas par l'optimiseur */}
                 <img
                   src={remoteImageDisplaySrc(
                     suggestion.previewUrl || suggestion.url,

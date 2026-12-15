@@ -1499,10 +1499,11 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
     fournies par le runtime du garde `envExampleGuard`.
   - Le garde de cécité du core perd ses exceptions pour
     `lib/admin/cataloguePacks.ts`.
-  - Garde de migration : `cataloguePacks.equivalence.json` fige la table
-    d'avant, et un test exige que le hub annoncé lui soit identique. À
-    retirer une fois les étapes suivantes closes, pour qu'un nouveau pack
-    n'ait pas à s'y inscrire.
+  - Garde de migration : `cataloguePacks.equivalence.json` figeait la table
+    d'avant, et un test exigeait que le hub annoncé lui soit identique.
+    Retiré le 15 décembre, les six étapes closes, pour qu'un nouveau pack
+    n'ait pas à s'y inscrire ; restent trois invariants du hub (ids, rangs,
+    alias et cibles d'extraction uniques).
 - **Étape 2 (même jour)** : les crochets serveur d'un pack (page de
   navigation servie par son index, complétion d'une ligne, repli de l'index,
   face par tirage, regroupement d'identités, axe de langue) se déclarent sur

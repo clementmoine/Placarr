@@ -2668,34 +2668,27 @@ describe("mergeCatalogueBackRows", () => {
 });
 
 describe("hub annoncé par les providers (ADR-050)", () => {
-  it("reste identique à la table écrite à la main qu'il remplace", () => {
-    // Garde de migration : `cataloguePacks.equivalence.json` est la table
-    // d'avant, figée le jour du déplacement. À retirer une fois la migration
-    // close — un nouveau pack ne doit pas avoir à s'y inscrire.
-    const before = JSON.parse(
-      readFileSync(
-        path.join(__dirname, "cataloguePacks.equivalence.json"),
-        "utf8",
-      ),
-    ) as Array<Record<string, unknown>>;
-    // `extract.postExtract` nommait une fonction du pack : devenu le crochet
-    // `afterExtract`, il n'est plus une donnée du descripteur.
-    for (const pack of before) {
-      const extract = pack.extract as Record<string, unknown> | undefined;
-      if (extract) delete extract.postExtract;
+  // Le hub n'a plus de table centrale : ces invariants tiennent lieu de
+  // relecture quand un pack s'annonce.
+  it("chaque pack a un id et un rang qui lui sont propres", () => {
+    const packs = cataloguePacks();
+    expect(packs.length).toBeGreaterThan(0);
+    expect(new Set(packs.map((pack) => pack.id)).size).toBe(packs.length);
+    expect(new Set(packs.map((pack) => pack.hubOrder)).size).toBe(packs.length);
+  });
+
+  it("un alias ou un ancien id ne désigne qu'un pack", () => {
+    const owners = new Map<string, string[]>();
+    for (const pack of cataloguePacks()) {
+      for (const name of [...(pack.aliases ?? []), ...(pack.legacyIds ?? [])]) {
+        owners.set(name, [...(owners.get(name) ?? []), pack.id]);
+      }
     }
-    const announced = JSON.parse(JSON.stringify(cataloguePacks())) as Array<
-      Record<string, unknown>
-    >;
-    const withoutAnnounceFields = announced.map((pack) => {
-      const {
-        hubOrder: _hubOrder,
-        aliases: _aliases,
-        legacyIds: _legacyIds,
-        ...rest
-      } = pack;
-      return rest;
-    });
-    expect(withoutAnnounceFields).toEqual(before);
+    expect([...owners].filter(([, ids]) => ids.length > 1)).toEqual([]);
+  });
+
+  it("une cible d'extraction ne désigne qu'un pack", () => {
+    const targets = cataloguePacks().map((pack) => pack.extractTarget);
+    expect(new Set(targets).size).toBe(targets.length);
   });
 });

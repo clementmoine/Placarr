@@ -26,6 +26,8 @@ export const hubPack: CataloguePackInfo = {
     "bandaiccg",
     "storm3",
   ],
+  // La ligne CCG anglaise vivait dans son propre pack avant la fusion.
+  legacyIds: ["naruto/ccg", "naruto/en-ccg"],
   franchiseId: "naruto",
   franchiseLabelFr: "Naruto",
   franchiseLabelEn: "Naruto",

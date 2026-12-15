@@ -21,6 +21,10 @@ import {
   catalogueCollectorKey,
   mergeNarutoCatalogueFaces,
 } from "@/providers/naruto/narutocarddass/catalogueRows";
+import {
+  narutoCatalogueLineForCard,
+  narutoCatalogueLineForSealed,
+} from "@/providers/naruto/narutocarddass/packs";
 import { matchesNarutoPreferredLocaleAxis } from "@/providers/naruto/narutocarddass/preferredLocaleAxis";
 import {
   listNarutoPrintSets,
@@ -40,8 +44,6 @@ import {
   catalogueLineFamilies,
   cataloguePackForExtractTarget,
   foilExtractNeedsApk,
-  narutoCatalogueLineForCard,
-  narutoCatalogueLineForSealed,
   resolveCataloguePackId,
   resolveCatalogueScope,
   cataloguePackInfo,
@@ -2676,7 +2678,12 @@ describe("hub annoncé par les providers (ADR-050)", () => {
       Record<string, unknown>
     >;
     const withoutAnnounceFields = announced.map((pack) => {
-      const { hubOrder: _hubOrder, aliases: _aliases, ...rest } = pack;
+      const {
+        hubOrder: _hubOrder,
+        aliases: _aliases,
+        legacyIds: _legacyIds,
+        ...rest
+      } = pack;
       return rest;
     });
     expect(withoutAnnounceFields).toEqual(before);

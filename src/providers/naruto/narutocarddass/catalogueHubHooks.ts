@@ -14,7 +14,9 @@ import {
   resolveCarddassPrintScopedFace,
 } from "./catalogueMaterialize";
 import { narutoCollectorNumberKey } from "./identity";
+import { NARUTO_PACK_ID } from "./packs";
 import { foldNarutoCardsIndex } from "./pipeline";
+import { listCarddassPackStories } from "./sources/packStories";
 import { matchesNarutoPreferredLocaleAxis } from "./preferredLocaleAxis";
 
 export const hubHooks: CataloguePackServerHooks = {
@@ -37,6 +39,7 @@ export const hubHooks: CataloguePackServerHooks = {
       localeMode: input.localeMode,
     }),
   collectorKey: narutoCollectorNumberKey,
+  listStories: () => listCarddassPackStories(NARUTO_PACK_ID),
   foldCardsIndex: foldNarutoCardsIndex,
   resolvePrintScopedFace: resolveCarddassPrintScopedFace,
   collapseCatalogueIdentityRows: collapseNarutoCatalogueIdentityRows,

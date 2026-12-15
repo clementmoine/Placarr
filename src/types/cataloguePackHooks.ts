@@ -27,6 +27,25 @@ export type CatalogueFaceBrowsePage = {
   total: number;
 };
 
+export type PackStorySource = {
+  claim: string;
+  url: string;
+};
+
+export type PackStoryRow = {
+  packId: string;
+  id: string;
+  /** Editorial live vs dig claim waiting for prose. */
+  status: "editorial" | "draft";
+  bodyFr: string;
+  plainText: string;
+  targets: {
+    sealed: readonly string[];
+    prints: readonly string[];
+  };
+  sources: readonly PackStorySource[];
+};
+
 export type CataloguePackServerHooks = {
   /**
    * Page de navigation servie par l'index du pack (SQL). Absent : le moteur
@@ -52,6 +71,17 @@ export type CataloguePackServerHooks = {
     thumbUrl?: string;
     artFallbackFrom?: string;
   } | null;
+  /**
+   * Clé sous laquelle les sources de prix connaissent ce tirage, quand le
+   * catalogue du pack l'identifie autrement. Rend la clé inchangée sinon.
+   */
+  priceLookupKey?: (printKey: string) => string;
+  /**
+   * Récits éditoriaux du pack (et brouillons en attente de rédaction), pour
+   * l'onglet Récits de l'admin. `searchText` : texte de recherche propre à un
+   * récit, en plus de ses champs affichés.
+   */
+  listStories?: () => Array<{ row: PackStoryRow; searchText?: string }>;
   /**
    * Clé normalisée d'une référence de collection, pour rapprocher une
    * recherche de la carte qu'elle désigne. `null` : pas une référence.

@@ -6,6 +6,14 @@ import {
   type CatalogueCardRow,
 } from "./catalogueCards";
 import { catalogueCardPriceCentsByPrintKey } from "./catalogueCardPrices";
+import { registerCataloguePackHooksSource } from "@/core/catalog/cataloguePackHooksStore";
+import { hubHooks as pokemonHubHooks } from "@/providers/pokemon/tcgdex/catalogueHubHooks";
+
+// Le registre est simulé plus bas : les crochets que le pack Pokémon déclare
+// (clé de prix d'un bundle Live) sont donc fournis ici, tels quels.
+registerCataloguePackHooksSource(() => [
+  { dataPack: "pokemon", hooks: pokemonHubHooks },
+]);
 
 vi.mock("@/providers/shared/packOwner", () => ({
   providerModulesForPack: vi.fn((packId: string) => {

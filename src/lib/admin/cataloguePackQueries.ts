@@ -8,11 +8,6 @@
  * le registre des providers — c'est lui qui annonce.
  */
 import { announcedCataloguePacks } from "@/core/catalog/cataloguePackStore";
-import {
-  narutoCatalogueLineForCard as narutoLineForCard,
-  narutoCatalogueLineForSealed as narutoLineForSealed,
-  type NarutoCardLine,
-} from "@/providers/naruto/narutocarddass/packs";
 import type {
   CatalogueBrowseScope,
   CatalogueFranchise,
@@ -40,9 +35,6 @@ export type {
   CataloguePackInfo,
   CataloguePackPostExtract,
 } from "@/types/cataloguePack";
-
-/** Naruto disk / verso line — same game, different back and sealed SKUs. */
-export type CatalogueCardLine = NarutoCardLine;
 
 const UNGROUPED_LINE_FAMILY_ID = "other";
 
@@ -176,7 +168,8 @@ export function resolveCataloguePackId(
   const raw = (slug ?? "").trim().toLowerCase();
   if (!raw) return null;
   if (cataloguePackIds().includes(raw)) return raw;
-  if (raw === "naruto/ccg" || raw === "naruto/en-ccg") return "naruto/carddass";
+  const legacy = packForLegacyId(raw);
+  if (legacy) return legacy.id;
   const wanted = raw.replace(/[^a-z0-9]/g, "");
   if (!wanted) return null;
   const mapped = cataloguePacks().find((pack) =>
@@ -302,21 +295,10 @@ export function cataloguePackForDataPack(
 
 /** Disk pack behind a Catalogue tab. */
 export function catalogueCorpusPack(packId: string): string {
-  if (packId === "naruto/en-ccg") return "naruto/carddass";
-  return packId;
+  return packForLegacyId(packId)?.id ?? packId;
 }
 
-export function narutoCatalogueLineForCard(
-  card: string,
-  set?: string,
-): CatalogueCardLine {
-  return narutoLineForCard(card, set);
-}
-
-export function narutoCatalogueLineForSealed(entry: {
-  lang?: string | null;
-  setCode?: string | null;
-  slug: string;
-}): CatalogueCardLine {
-  return narutoLineForSealed(entry);
+/** Pack qui a repris un ancien id de pack (`legacyIds` de son descripteur). */
+function packForLegacyId(id: string): CataloguePackInfo | null {
+  return cataloguePacks().find((pack) => pack.legacyIds?.includes(id)) ?? null;
 }

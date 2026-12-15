@@ -6,7 +6,7 @@
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { parsePrintKey } from "@/core/identify/printKey";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
-import { cataloguePokemonPriceLookupKey } from "@/providers/pokemon/pkmmarket";
+import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 import { catalogueColekaPriceQuoteByPrintKey } from "@/providers/shared/coleka/priceIndex";
 import type { DbscardsPriceCard } from "@/providers/shared/tcgcards/priceIndex";
 import type { MediaType } from "@/types/providerRegistry";
@@ -24,16 +24,13 @@ import { providerModulesForPack } from "@/providers/shared/packOwner";
  * so we remap any Live-shaped key before asking *cards.fr pricers.
  */
 export function cataloguePriceLookupKey(
-  _packId: string,
+  packId: string,
   printKey: string,
 ): string {
   const trimmed = printKey.trim();
   if (!trimmed) return trimmed;
   if (trimmed.includes(":")) return trimmed;
-  if (/^[a-z0-9.-]+_[a-z]{2,4}_\d/i.test(trimmed)) {
-    return cataloguePokemonPriceLookupKey(trimmed);
-  }
-  return trimmed;
+  return cataloguePackServerHooks(packId).priceLookupKey?.(trimmed) ?? trimmed;
 }
 
 export type CatalogueCardPriceQuote = {

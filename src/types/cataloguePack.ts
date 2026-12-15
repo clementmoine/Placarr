@@ -76,6 +76,11 @@ export type CataloguePackInfo = {
    * comparés sans ponctuation ni casse.
    */
   aliases?: readonly string[];
+  /**
+   * Anciens ids de pack que celui-ci a repris (une ligne fusionnée dans une
+   * autre) : ils désignent toujours ce pack et son dossier `data/`.
+   */
+  legacyIds?: readonly string[];
   /** Top-level Catalogue tab. Several packs share one franchise. */
   franchiseId: CatalogueFranchiseId;
   franchiseLabelFr: string;

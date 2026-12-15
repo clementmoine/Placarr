@@ -25,11 +25,8 @@ const NAMED_PROVIDER_IMPORT = /from\s+"@\/providers\/(?!shared\/)([^"]+)"/g;
  * Faire baisser un nombre : mettre la liste à jour. En ajouter : non.
  */
 const REMAINING: Record<string, number> = {
-  "catalogueCardPrices.ts": 1,
   "catalogueExtractRunner.ts": 1,
-  "cataloguePackQueries.ts": 1,
   "foilGaps.ts": 1,
-  "packStorytelling.ts": 3,
 };
 
 function namedProviderImports(): Record<string, number> {

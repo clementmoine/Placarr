@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import sharp from "sharp";
+import { z } from "zod";
 
 import { requireOwner } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { downloadRemoteImage } from "@/core/enrich/media/imageDownload";
 import {
   editDerivativeBaseName,
@@ -180,34 +182,33 @@ export async function GET(req: NextRequest) {
   }
 }
 
-type CropRequest = {
-  url?: unknown;
-  /** Quarter-turn applied before the box — see {@link CropBox.rotate}. */
-  rotate?: unknown;
-  crop?: { left?: unknown; top?: unknown; width?: unknown; height?: unknown };
-  /** Free perspective quad (TL→TR→BR→BL). When set, takes precedence over crop. */
-  quad?: { points?: unknown };
-};
+const INVALID_CROP = "Invalid crop";
 
-function parseQuadPoints(
-  raw: unknown,
-): [Point2, Point2, Point2, Point2] | null {
-  if (!Array.isArray(raw) || raw.length !== 4) return null;
-  const points: Point2[] = [];
-  for (const entry of raw) {
-    if (!entry || typeof entry !== "object") return null;
-    const x = positiveInt((entry as { x?: unknown }).x);
-    const y = positiveInt((entry as { y?: unknown }).y);
-    if (x == null || y == null) return null;
-    points.push({ x, y });
-  }
-  return points as [Point2, Point2, Point2, Point2];
-}
+/** Pixel reçu en décimal, arrondi ; négatif refusé. */
+const pixel = z
+  .number({ error: INVALID_CROP })
+  .transform(Math.round)
+  .refine((value) => value >= 0, INVALID_CROP);
+const pixelSize = pixel.refine((value) => value > 0, INVALID_CROP);
+const point = z.object({ x: pixel, y: pixel });
 
-function positiveInt(value: unknown): number | null {
-  const parsed = typeof value === "number" ? Math.round(value) : Number.NaN;
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
+const cropBody = z
+  .object({
+    url: requiredText("url is required"),
+    role: z.string().nullish(),
+    /** Quarter-turn applied before the box — see {@link CropBox.rotate}. */
+    rotate: z.number().nullish(),
+    crop: z
+      .object({ left: pixel, top: pixel, width: pixelSize, height: pixelSize })
+      .nullish(),
+    /** Free perspective quad (TL→TR→BR→BL). When set, takes precedence over crop. */
+    quad: z
+      .object({
+        points: z.tuple([point, point, point, point], { error: INVALID_CROP }),
+      })
+      .nullish(),
+  })
+  .refine((body) => body.crop || body.quad, INVALID_CROP);
 
 /**
  * Write the cropped derivative and return its URL. The original file stays on
@@ -238,19 +239,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as CropRequest;
-    const raw = typeof body.url === "string" ? body.url : "";
-    const quadPoints = parseQuadPoints(body.quad?.points);
-    const left = positiveInt(body.crop?.left);
-    const top = positiveInt(body.crop?.top);
-    const width = positiveInt(body.crop?.width);
-    const height = positiveInt(body.crop?.height);
+    const body = await readJsonBody(req, cropBody);
+    if (body instanceof NextResponse) return body;
 
-    if (!quadPoints && (left == null || top == null || !width || !height)) {
-      return NextResponse.json({ error: "Invalid crop" }, { status: 400 });
-    }
-
-    const original = await resolveOriginal(raw);
+    const original = await resolveOriginal(body.url);
     if (!original) {
       return NextResponse.json({ error: "Image not found" }, { status: 404 });
     }
@@ -271,16 +263,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unreadable image" }, { status: 422 });
     }
 
-    const role = parseCropRole(
-      typeof (body as { role?: unknown }).role === "string"
-        ? (body as { role?: string }).role
-        : null,
-    );
+    const role = parseCropRole(body.role);
 
     let sidecar: StoredCrop;
     let croppedBuffer: Buffer;
-    if (quadPoints) {
-      const clamped = quadPoints.map((p) => ({
+    if (body.quad) {
+      const clamped = body.quad.points.map((p) => ({
         x: Math.min(Math.max(0, p.x), imageWidth - 1),
         y: Math.min(Math.max(0, p.y), imageHeight - 1),
       })) as [Point2, Point2, Point2, Point2];
@@ -296,14 +284,13 @@ export async function POST(req: NextRequest) {
     } else {
       // Clamp instead of rejecting: a rectangle dragged to the very edge can round
       // a pixel past the bounds, and losing the edit over that would be absurd.
+      const left = Math.min(body.crop!.left, imageWidth - 1);
+      const top = Math.min(body.crop!.top, imageHeight - 1);
       const box: CropBox = {
-        left: Math.min(left!, imageWidth - 1),
-        top: Math.min(top!, imageHeight - 1),
-        width: Math.min(width!, imageWidth - Math.min(left!, imageWidth - 1)),
-        height: Math.min(
-          height!,
-          imageHeight - Math.min(top!, imageHeight - 1),
-        ),
+        left,
+        top,
+        width: Math.min(body.crop!.width, imageWidth - left),
+        height: Math.min(body.crop!.height, imageHeight - top),
         imageWidth,
         imageHeight,
         rotate,

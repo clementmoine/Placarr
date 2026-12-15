@@ -278,6 +278,64 @@ describe("POST /api/shelves — autorisation", () => {
   });
 });
 
+describe("corps de /api/shelves", () => {
+  beforeEach(() => {
+    h.access.mockResolvedValue(USER);
+    h.shelf.findUnique.mockResolvedValue({ userId: "u1" });
+  });
+
+  it("accepte ce que la fenêtre d'étagère envoie", async () => {
+    h.shelf.create.mockResolvedValue({ id: "s1", items: [] });
+    h.shelf.update.mockResolvedValue({ id: "s1", items: [] });
+    const form = {
+      name: "S",
+      imageUrl: null,
+      color: "#3b82f6",
+      type: "games",
+      cardFormat: "default",
+    };
+
+    expect((await POST(withBody("POST", form))).status).toBe(200);
+    const res = await PATCH(withBody("PATCH", { ...form, id: "s1" }));
+
+    expect(res.status).toBe(200);
+    expect(h.shelf.update.mock.calls[0][0].data).toEqual({
+      ...form,
+      slug: "slug-u1-S",
+    });
+  });
+
+  it("ne touche que les champs envoyés", async () => {
+    h.shelf.update.mockResolvedValue({ id: "s1", items: [] });
+
+    await PATCH(withBody("PATCH", { id: "s1", color: null }));
+
+    expect(h.shelf.update.mock.calls[0][0].data).toEqual({ color: null });
+  });
+
+  it("refuse en 400 un corps invalide", async () => {
+    for (const body of [
+      { type: "games" },
+      { name: 3, type: "games" },
+      { name: "S", type: "inconnu" },
+      { name: "S", type: "games", color: 3 },
+    ]) {
+      const res = await POST(withBody("POST", body));
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    for (const body of [
+      { name: "S" },
+      { id: "s1", name: 3 },
+      { id: "s1", type: "inconnu" },
+    ]) {
+      const res = await PATCH(withBody("PATCH", body));
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    expect(h.shelf.create).not.toHaveBeenCalled();
+    expect(h.shelf.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("PATCH /api/shelves — autorisation", () => {
   it("403 pour un invité", async () => {
     h.access.mockResolvedValue(GUEST);

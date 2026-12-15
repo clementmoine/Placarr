@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { UserRole } from "@/generated/prisma/browser";
 import bcrypt from "bcryptjs";
 import { getToken } from "next-auth/jwt";
+import { z } from "zod";
 
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/db/prisma";
@@ -10,9 +11,18 @@ import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_HASH_ROUNDS,
 } from "@/lib/auth/passwordPolicy";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { createLog } from "@/lib/log";
 
 const apiUsersLog = createLog("API Users");
+
+const PASSWORD_TOO_SHORT = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+
+const updatePasswordBody = z.object({
+  password: z
+    .string({ error: PASSWORD_TOO_SHORT })
+    .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT),
+});
 
 /** Mono-user: only the unlock password can be changed here. */
 export async function PATCH(req: NextRequest) {
@@ -31,22 +41,13 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const data = await req.json();
-    const password = data?.password;
-
-    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-      return NextResponse.json(
-        {
-          error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
-        },
-        { status: 400 },
-      );
-    }
+    const body = await readJsonBody(req, updatePasswordBody);
+    if (body instanceof NextResponse) return body;
 
     const user = await prisma.user.update({
       where: { email: session.user.email },
       data: {
-        password: await bcrypt.hash(password, PASSWORD_HASH_ROUNDS),
+        password: await bcrypt.hash(body.password, PASSWORD_HASH_ROUNDS),
       },
       select: {
         id: true,

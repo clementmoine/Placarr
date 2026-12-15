@@ -88,6 +88,23 @@ describe("PATCH /api/users", () => {
     expect(h.update).not.toHaveBeenCalled();
   });
 
+  it("refuse en 400 un corps illisible", async () => {
+    h.getServerSession.mockResolvedValue({
+      user: { email: "a@b.c", role: "admin" },
+    });
+    h.getToken.mockResolvedValue({ sub: "u1" });
+
+    const res = await PATCH(
+      new NextRequest("http://localhost/api/users", {
+        method: "PATCH",
+        body: "pas du json",
+      }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(h.update).not.toHaveBeenCalled();
+  });
+
   it("403 pour un rôle guest", async () => {
     h.getServerSession.mockResolvedValue({
       user: { email: "guest@b.c", role: "guest" },

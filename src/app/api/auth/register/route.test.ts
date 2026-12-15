@@ -57,6 +57,20 @@ describe("POST /api/auth/register", () => {
     expect(h.create).not.toHaveBeenCalled();
   });
 
+  it("dit pourquoi dans `message`, que le formulaire affiche", async () => {
+    const cases = [
+      [{ email: "a@b.c", password: VALID_PASSWORD }, /missing/i],
+      [{ name: "A", email: "x", password: VALID_PASSWORD }, /invalid email/i],
+      [{ name: "A", email: "a@b.c", password: "pw" }, /at least/i],
+      [null, /invalid request body/i],
+    ] as const;
+    for (const [body, message] of cases) {
+      const res = await POST(req(body));
+      expect(res.status).toBe(400);
+      expect((await res.json()).message).toMatch(message);
+    }
+  });
+
   it("refuse une adresse qui n'est pas un email", async () => {
     const res = await POST(
       req({ name: "A", email: "pas-un-email", password: VALID_PASSWORD }),

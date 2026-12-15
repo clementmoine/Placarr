@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { requireOwner } from "@/lib/auth";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { createLog } from "@/lib/log";
 import { dataRoot } from "@/lib/runtimeData";
 
@@ -39,18 +40,9 @@ export async function POST(req: NextRequest) {
   const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-  const parsed = reportSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid report" }, { status: 400 });
-  }
+  const report = await readJsonBody(req, reportSchema);
+  if (report instanceof NextResponse) return report;
 
-  const report = parsed.data;
   const lastStep = report.crumbs.at(-1)?.step ?? null;
   const dir = path.join(dataRoot(), "diagnostics");
   await mkdir(dir, { recursive: true });

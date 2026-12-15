@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { Type } from "@/generated/prisma/browser";
 import { prisma } from "@/lib/db/prisma";
@@ -11,6 +12,7 @@ import {
   requireOwner,
 } from "@/lib/auth";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { isShelfTypeReady } from "@/lib/shelfTypeReadiness";
 
 import type { MetadataResult } from "@/types/metadataProvider";
@@ -381,6 +383,25 @@ export async function GET(req: NextRequest) {
   });
 }
 
+const SHELF_TYPE_UNAVAILABLE = "Shelf type is not available yet";
+
+const shelfType = z
+  .enum(Type, { error: SHELF_TYPE_UNAVAILABLE })
+  .refine(isShelfTypeReady, SHELF_TYPE_UNAVAILABLE);
+
+const createShelfBody = z.object({
+  name: z.string({ error: "Shelf name is required" }),
+  imageUrl: z.string().nullish(),
+  color: z.string().nullish(),
+  type: shelfType,
+  cardFormat: z.string().nullish(),
+});
+
+/** Un champ absent n'est pas touché. */
+const updateShelfBody = createShelfBody
+  .partial()
+  .extend({ id: requiredText("Shelf ID is required") });
+
 export async function POST(req: NextRequest) {
   const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
@@ -394,20 +415,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-
+    const body = await readJsonBody(req, createShelfBody);
+    if (body instanceof NextResponse) return body;
     const { name, imageUrl, color, type, cardFormat } = body;
-
-    if (
-      typeof type !== "string" ||
-      !(Object.values(Type) as string[]).includes(type) ||
-      !isShelfTypeReady(type)
-    ) {
-      return NextResponse.json(
-        { error: "Shelf type is not available yet" },
-        { status: 400 },
-      );
-    }
 
     const shelf = await prisma.shelf.create({
       data: {
@@ -415,10 +425,8 @@ export async function POST(req: NextRequest) {
         slug: await allocateUniqueShelfSlug(auth.user.id, name),
         imageUrl,
         color,
-        type: type as Type,
-        ...(typeof cardFormat === "string" && cardFormat.trim()
-          ? { cardFormat: cardFormat.trim() }
-          : {}),
+        type,
+        ...(cardFormat?.trim() ? { cardFormat: cardFormat.trim() } : {}),
         userId: auth.user.id,
       },
       include: {
@@ -449,14 +457,9 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, updateShelfBody);
+    if (body instanceof NextResponse) return body;
     const { id } = body;
-    if (typeof id !== "string" || !id.trim()) {
-      return NextResponse.json(
-        { error: "Shelf ID is required" },
-        { status: 400 },
-      );
-    }
 
     const data: {
       name?: string;
@@ -466,36 +469,11 @@ export async function PATCH(req: NextRequest) {
       type?: Type;
       cardFormat?: string;
     } = {};
-    if (typeof body.name === "string") {
-      data.name = body.name;
-    }
-    if (
-      "imageUrl" in body &&
-      (typeof body.imageUrl === "string" || body.imageUrl === null)
-    ) {
-      data.imageUrl = body.imageUrl;
-    }
-    if (
-      "color" in body &&
-      (typeof body.color === "string" || body.color === null)
-    ) {
-      data.color = body.color;
-    }
-    if (
-      typeof body.type === "string" &&
-      (Object.values(Type) as string[]).includes(body.type)
-    ) {
-      if (!isShelfTypeReady(body.type)) {
-        return NextResponse.json(
-          { error: "Shelf type is not available yet" },
-          { status: 400 },
-        );
-      }
-      data.type = body.type as Type;
-    }
-    if (typeof body.cardFormat === "string" && body.cardFormat.trim()) {
-      data.cardFormat = body.cardFormat.trim();
-    }
+    if (body.name !== undefined) data.name = body.name;
+    if (body.imageUrl !== undefined) data.imageUrl = body.imageUrl;
+    if (body.color !== undefined) data.color = body.color;
+    if (body.type !== undefined) data.type = body.type;
+    if (body.cardFormat?.trim()) data.cardFormat = body.cardFormat.trim();
 
     // Check if shelf exists and user has permission to update it
     const shelf = await prisma.shelf.findUnique({

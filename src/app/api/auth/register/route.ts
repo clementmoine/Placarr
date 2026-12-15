@@ -1,5 +1,6 @@
 import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { UserRole } from "@/generated/prisma/browser";
 import { prisma } from "@/lib/db/prisma";
 import {
@@ -8,9 +9,28 @@ import {
 } from "@/lib/auth/passwordPolicy";
 import { isRegistrationOpen } from "@/lib/auth/registrationOpen";
 import { clientIpFrom, consumeRateLimit } from "@/lib/http/rateLimit";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { createLog } from "@/lib/log";
 
 const apiRegisterLog = createLog("API Register");
+
+const MISSING_FIELDS = "Missing required fields";
+
+const registerBody = z.object({
+  name: requiredText(MISSING_FIELDS),
+  // Stored lowercase: `A@b.com` and `a@b.com` are the same account, and the
+  // uniqueness check is only meaningful on a normalized value.
+  email: requiredText(MISSING_FIELDS)
+    .toLowerCase()
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Invalid email"),
+  password: z
+    .string({ error: MISSING_FIELDS })
+    .min(1, MISSING_FIELDS)
+    .min(
+      MIN_PASSWORD_LENGTH,
+      `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    ),
+});
 
 export async function GET() {
   const status = await isRegistrationOpen();
@@ -36,34 +56,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
-    const name = typeof body?.name === "string" ? body.name.trim() : "";
-    // Stored lowercase: `A@b.com` and `a@b.com` are the same account, and the
-    // uniqueness check is only meaningful on a normalized value.
-    const email =
-      typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-    const password = typeof body?.password === "string" ? body.password : "";
-
-    // Validate input
-    if (!name || !email || !password) {
-      return NextResponse.json(
-        { message: "Missing required fields" },
-        { status: 400 },
-      );
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ message: "Invalid email" }, { status: 400 });
-    }
-
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      return NextResponse.json(
-        {
-          message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
-        },
-        { status: 400 },
-      );
-    }
+    const body = await readJsonBody(req, registerBody, {
+      errorBody: (message) => ({ message }),
+    });
+    if (body instanceof NextResponse) return body;
+    const { name, email, password } = body;
 
     // Mono-instance: registration stays closed after bootstrap unless
     // ALLOW_REGISTRATION reopens it (rare — usually seed/admin only).

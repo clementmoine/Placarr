@@ -22,9 +22,11 @@ import {
   ccgtraderSetSortKey,
 } from "@/providers/shared/ccgtrader/setIndex";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const built = createEmptyLocalTcgProvider({
   hub: hubPack,
+  hubHooks,
   lineSpec: {
     providerId: MTG_PROVIDER_ID,
     providerLabel: "Magic: The Gathering (Scryfall)",

@@ -1503,9 +1503,15 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
     d'avant, et un test exige que le hub annoncé lui soit identique. À
     retirer une fois les étapes suivantes closes, pour qu'un nouveau pack
     n'ait pas à s'y inscrire.
+- **Étape 2 (même jour)** : les crochets serveur d'un pack (page de
+  navigation servie par son index, complétion d'une ligne, repli de l'index,
+  face par tirage, regroupement d'identités, axe de langue) se déclarent sur
+  le module par `ProviderCatalogHooks.hubHooks`
+  (`src/types/cataloguePackHooks.ts`). Le registre les fournit à
+  `core/catalog/cataloguePackHooksStore.ts`, que le moteur lit par pack.
+  `lib/admin/catalogueBrowseRegistry.ts` et `cataloguePackHooks.ts`, qui
+  importaient neuf providers par leur nom, sont supprimés.
 - **Reste nommé hors des providers, à traiter ensuite** :
-  - `lib/admin/catalogueBrowseRegistry.ts` et `cataloguePackHooks.ts`
-    importent encore des providers nommés : à passer en crochets du module.
   - `lib/admin/catalogueCards.ts` porte les règles Naruto : à sortir
     derrière des crochets, après des tests de caractérisation.
   - `lib/admin/catalogueExtractRunner.ts` garde un `case` par cible.

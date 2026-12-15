@@ -1,0 +1,60 @@
+/**
+ * Crochets serveur qu'un provider attache à son pack du hub Catalogue
+ * (`ProviderCatalogHooks.hubHooks`, ADR-050) : ce que l'admin doit demander
+ * au pack plutôt que deviner. Le pendant « code » de `CataloguePackInfo`, qui
+ * reste des données seules lisibles côté client.
+ */
+import type { CardsIndexV1 } from "@/effects/cardsIndex";
+import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+
+export type CatalogueFaceBrowsePageInput = {
+  langs: readonly string[];
+  q?: string;
+  offset: number;
+  limit: number;
+  missingArtOnly?: boolean;
+  missingNameOnly?: boolean;
+  incompleteOnly?: boolean;
+  foilOnly?: boolean;
+  printed?: "all" | "printed" | "unprinted";
+  preferLang?: string | null;
+  localeMode?: "preferred" | "all";
+  identityOnly?: boolean;
+};
+
+export type CatalogueFaceBrowsePage = {
+  rows: CatalogueCardRow[];
+  total: number;
+};
+
+export type CataloguePackServerHooks = {
+  /**
+   * Page de navigation servie par l'index du pack (SQL). Absent : le moteur
+   * commun matérialise depuis l'index partagé.
+   */
+  browsePage?: (input: CatalogueFaceBrowsePageInput) => CatalogueFaceBrowsePage;
+  /**
+   * Complète une ligne après un parcours « identité seule » (l'art n'y est
+   * pas résolu). Absent : la ligne est déjà complète.
+   */
+  hydrateBrowseRow?: (row: CatalogueCardRow) => CatalogueCardRow;
+  foldCardsIndex?: (index: CardsIndexV1) => CardsIndexV1;
+  resolvePrintScopedFace?: (opts: { printKey: string; lang: string }) => {
+    artUrl: string;
+    thumbUrl?: string;
+    artFallbackFrom?: string;
+  } | null;
+  collapseCatalogueIdentityRows?: (
+    rows: CatalogueCardRow[],
+  ) => CatalogueCardRow[];
+  matchesPreferredLocaleAxis?: (
+    row: {
+      kind?: string;
+      printKey: string;
+      set: string;
+      card: string;
+      appearanceSets?: readonly string[];
+    },
+    preferLang: string,
+  ) => boolean;
+};

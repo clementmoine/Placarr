@@ -6,6 +6,7 @@
  *
  * Discovery, queries, and materialization live in `catalog.ts`.
  */
+import { registerCataloguePackHooksSource } from "@/core/catalog/cataloguePackHooksStore";
 import { registerCataloguePackSource } from "@/core/catalog/cataloguePackStore";
 import { abebooksModule } from "@/providers/abebooks";
 import { achatmoinscherModule } from "@/providers/achatmoinscher";
@@ -222,4 +223,12 @@ export const PROVIDER_MODULES: ProviderModule[] = [
 // pas encore défini pendant le chargement de ce fichier.
 registerCataloguePackSource(() =>
   PROVIDER_MODULES.flatMap((module) => module?.catalog?.hubPacks ?? []),
+);
+
+registerCataloguePackHooksSource(() =>
+  PROVIDER_MODULES.flatMap((module) =>
+    module?.catalog?.hubHooks
+      ? [{ dataPack: module.catalog.dataPack, hooks: module.catalog.hubHooks }]
+      : [],
+  ),
 );

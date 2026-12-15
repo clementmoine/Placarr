@@ -17,6 +17,7 @@ import { scrapeLorcanaCards } from "../scrape/cards";
 import { runOfficialSiteProductsStep } from "../scrape/officialSiteStep";
 import { createLog } from "@/lib/log";
 import { hubPack } from "../cataloguePack";
+import { hubHooks } from "../catalogueHubHooks";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -25,6 +26,7 @@ const LORCANA_PACK_ID = "lorcana";
 
 const hooks = cardCatalogueHooks({
   hub: hubPack,
+  hubHooks,
   packId: LORCANA_PACK_ID,
   effectPackId: LORCANA_EFFECT_PACK_ID,
   printGame: "lorcana",

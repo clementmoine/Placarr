@@ -57,11 +57,7 @@ import {
   overscanFilterPage,
   overscanFilterPageAsync,
 } from "@/lib/admin/catalogueOverscan";
-import {
-  hydrateRegisteredBrowseRow,
-  listRegisteredFaceBrowsePage,
-} from "@/lib/admin/catalogueBrowseRegistry";
-import { cataloguePackHooks } from "@/lib/admin/cataloguePackHooks";
+import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 import {
   matchesNarutoPreferredLocaleAxis,
   narutoPrintKeySetCode,
@@ -74,7 +70,7 @@ import { resolveCatalogueLocalArtUrl } from "@/providers/shared/cardCatalogue/lo
 import { resolvePrintScopedCatalogueFace } from "@/providers/shared/cardCatalogue/resolvePrintScopedFace";
 import { printCardFolder } from "@/core/identify/printKey";
 export { isNarutoJapaneseVolumeSet };
-/** @deprecated Prefer {@link cataloguePackHooks}.matchesPreferredLocaleAxis. */
+/** @deprecated Prefer {@link cataloguePackServerHooks}.matchesPreferredLocaleAxis. */
 export { matchesNarutoPreferredLocaleAxis };
 
 /** Client-safe catalogue browse row (API + UI). */
@@ -674,7 +670,7 @@ export function buildCatalogueCardRows(
   preferLang?: string,
 ): CatalogueCardRow[] {
   const packInfo = cataloguePackInfo(pack);
-  const hooks = cataloguePackHooks(pack);
+  const hooks = cataloguePackServerHooks(pack);
   const allowFallback = packInfo?.sameNumberArtFallback === true;
   const artBorrowFrom = packInfo?.artBorrowFrom;
   const expandLocales = packInfo?.expandLocales === true;
@@ -1321,7 +1317,7 @@ export function matchesCataloguePreferredLang(
   opts: {
     expandLocales?: boolean;
     /**
-     * Provider axis from {@link cataloguePackHooks}.matchesPreferredLocaleAxis.
+     * Provider axis from {@link cataloguePackServerHooks}.matchesPreferredLocaleAxis.
      * @deprecated `narutoLocaleAxis: true` still maps to Carddass axis.
      */
     localeAxis?: (row: CatalogueCardRow, preferLang: string) => boolean;
@@ -1643,7 +1639,10 @@ function listSqlBrowseFacePage(
     localeMode: input.locales ?? "preferred",
     identityOnly: opts?.identityOnly,
   };
-  const registered = listRegisteredFaceBrowsePage(input.pack, pageOpts);
+  // Le pack sert sa page depuis son propre index quand il l'a déclaré.
+  const registered = cataloguePackServerHooks(input.pack).browsePage?.(
+    pageOpts,
+  );
   if (registered) return registered;
 
   const index = createLocalPrintsIndex(input.pack);
@@ -1740,9 +1739,12 @@ async function listMissingPriceCataloguePage(
       }),
   });
 
-  let cards = overscan.rows.map((row) =>
-    hydrateRegisteredBrowseRow(input.pack, row),
-  );
+  const hydrateBrowseRow = cataloguePackServerHooks(
+    input.pack,
+  ).hydrateBrowseRow;
+  let cards = hydrateBrowseRow
+    ? overscan.rows.map((row) => hydrateBrowseRow(row))
+    : overscan.rows;
   if (offset === 0) {
     cards = withCatalogueBackRows(input.pack, cards);
   }
@@ -1939,7 +1941,7 @@ export async function listCatalogueCards(
   }
   const packInfo = cataloguePackInfo(input.pack);
   const expandsLocales = packInfo?.expandLocales === true;
-  const hooks = cataloguePackHooks(input.pack);
+  const hooks = cataloguePackServerHooks(input.pack);
   if (localeMode === "all") {
     /*
       Declared catalogueLocales are the admin surface (Pokémon = ja/fr/en).

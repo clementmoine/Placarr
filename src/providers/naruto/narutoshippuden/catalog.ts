@@ -27,9 +27,11 @@ import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 
 import { narutoShippudenDbPath, NARUTO_SHIPPUDEN_PACK_ID } from "./indexStore";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const hooks = cardCatalogueHooks({
   hub: hubPack,
+  hubHooks,
   packId: NARUTO_SHIPPUDEN_PACK_ID,
   effectPackId: NARUTO_SHIPPUDEN_EFFECT_PACK_ID,
   printGame: "naruto",

@@ -161,9 +161,9 @@ export type CataloguePackInfo = {
   foilAwareBrowse?: boolean;
   /**
    * Prefixed pack backs for every browse locale (shared `back.webp` deduped).
-   * Server fold / collapse / print-scoped / locale-axis hooks live in
-   * `cataloguePackHooks` — never attach Node callbacks here (`cataloguePackInfo`
-   * is imported by client scan UI).
+   * Server fold / collapse / print-scoped / locale-axis hooks live on the
+   * module (`catalog.hubHooks`) — never attach Node callbacks here
+   * (`cataloguePackInfo` is read by client code).
    */
   unifiedCatalogueBacks?: boolean;
   /**

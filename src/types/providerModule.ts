@@ -1,4 +1,5 @@
 import type { CataloguePackInfo } from "@/types/cataloguePack";
+import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 import type { AttachmentType } from "@/generated/prisma/browser";
 
 import type { SourceProduct } from "@/core/identify/evidence/types";
@@ -734,6 +735,12 @@ export interface ProviderCatalogHooks {
    * n'est nommé hors de son provider (ADR-050). Données seules, sérialisables.
    */
   hubPacks?: readonly CataloguePackInfo[];
+  /**
+   * Crochets serveur de ce pack pour l'admin Catalogue (navigation SQL,
+   * matérialisation des faces…). L'admin les lit par pack, sans nommer de
+   * provider (ADR-050).
+   */
+  hubHooks?: CataloguePackServerHooks;
   /**
    * Client de jeu téléchargé dont l'extract tire les rendus (APK du store,
    * client CDN…). Appelé par une seule étape commune avant Sync et Extract

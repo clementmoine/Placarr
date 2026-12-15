@@ -28,9 +28,11 @@ import {
   normalizeKayouSearchQuery,
 } from "./printKey";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const built = createEmptyLocalTcgProvider({
   hub: hubPack,
+  hubHooks,
   lineSpec: {
     providerId: NARUTO_KAYOU_PROVIDER_ID,
     providerLabel: "Naruto Kayou",

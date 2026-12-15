@@ -20,6 +20,7 @@ import { applyCorpusPromotePokemon } from "./applyCorpusPromotePokemon";
 import { listTcgdexLocalSets, tcgdexDbPath } from "./indexStore";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
+import { hubHooks } from "./catalogueHubHooks";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -209,6 +210,7 @@ export async function refreshTcgdexCatalog(
 
 export const tcgdexCatalog: ProviderCatalogHooks = {
   dataPack: "pokemon",
+  hubHooks,
   status: tcgdexCatalogStatus,
   refresh: refreshTcgdexCatalog,
   applyCorpusPromote: applyCorpusPromotePokemon,

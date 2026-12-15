@@ -170,7 +170,7 @@ Audit global en huit lots : verrous d'outillage (hooks Claude, règles ESLint, k
 
 ## ~~P2 — Détection de blocage : faux positifs~~ (2026-11-26) — fait
 
-**Fait 2026-11-26** (`9b84b03a`) : `scrapeAccessBlocked` ne regarde plus que le `<title>` exact et `isChallengePage` (marqueurs de challenge). **Reste mineur** : `flareSolverrCookiesFor` / `flareSolverrDownloadImages` acceptent un `signal` mais ne résolvent pas le signal de job ambiant (`resolveRequestAbortSignal`) ; la file Byparr reste par processus (Next + 2 workers).
+**Fait 2026-11-26** (`9b84b03a`) : `scrapeAccessBlocked` ne regarde plus que le `<title>` exact et `isChallengePage` (marqueurs de challenge). ~~**Reste mineur** : `flareSolverrCookiesFor` / `flareSolverrDownloadImages` ne résolvaient pas le signal de job ambiant~~ (fait : `resolveRequestAbortSignal(options.signal)` dans `lib/http/flareSolverr.ts`, relevé du 15 décembre) ; la file Byparr reste par processus (Next + 2 workers).
 
 ## P1 — Leclerc : fetch serveur TCDB et Coleka (2026-11-26)
 
@@ -997,7 +997,7 @@ Règles persistantes (ex-`.cursor/rules/placarr-principles.mdc` + `placarr-testi
 ## Priorités ouvertes (ordre suggéré)
 
 > **2026-07-24** — la file active est en tête du fichier
-> ([§ Ouverts](#ouverts--base-clean-2026-07-24)). Les tableaux ci-dessous sont
+> ([§ Ouverts](#ouverts)). Les tableaux ci-dessous sont
 > surtout **historique** (beaucoup de ~~Fait~~) ; ne pas les traiter comme TODO.
 
 ### P1 — Match prix / metadata (qualité continue)

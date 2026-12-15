@@ -104,6 +104,94 @@ PR `perf/gains-rapides` ; ce fichier garde **ce qui reste**, classé par gain.
   est chargé au démarrage ; le séparer en manifeste de données et en modules à
   crochets reste une piste pour alléger la compilation de chaque route.
 
+## Backlog recoupé avec le code (15 décembre)
+
+`docs/backlog.md` relu en entier et comparé au code. Les numéros de ligne
+sont ceux du fichier ce jour-là.
+
+### Fait dans le code, entrée périmée
+
+- Boîtiers DVD / Blu-ray / CD (« ? » ou « ✗ », l. 193 et 206–208) :
+  `core/enrich/media/keepCasePlastic.ts`.
+- Console nue (« ✗ », l. 195) : `components/Console3D.tsx` et 22 modèles
+  sous `public/models/consoles/`.
+- PS Vita en repli CSS (l. 235) : `psvita.glb` est déclaré dans
+  `core/render/cartridgeModels.ts`. Neo Geo manque toujours.
+- Ligne `UnifiedScanCapture` ↔ `CardScanCapture` (l. 273) : le second
+  fichier n'existe plus.
+- Check-list de collection « à implémenter après » (l. 425) : la page, le
+  calcul et `buyPlan/` existent.
+- Module `pkmmarket` « option ultérieure » (l. 1344) : il existe et est au
+  registre.
+- « Allowlist vide » (l. 853, 957, 1115) : inexact,
+  `ALLOWED_PROVIDER_KEYS` garde deux entrées (voir ci-dessous).
+- Chiffres datés : instantané « 46 providers, 1 722 tests » (l. 871–881),
+  couverture JA 55 % (l. 1043, 98,2 % ailleurs dans le même fichier).
+
+### Ouvert, faisable sans le propriétaire (par gain)
+
+1. **Seaux `ebay` / `freakxy` de `GameLookupInputs`** (l. 778, 806) :
+   `core/identify/gameLookup.ts` et `lookup/lookups.ts` nomment encore ces
+   deux sources ; ce sont les deux dernières entrées de
+   `ALLOWED_PROVIDER_KEYS`. Le préalable noté (seaux déclarés par les
+   providers) est fait. Change peut-être un choix de titre : version du
+   cache à monter, golden masters à repasser.
+2. **Trois sortes de job nommées** : `workRunner.ts` importe
+   `icollect|launchbox|nointro/pipeline` alors que l'admin les remappe déjà
+   sur `catalogProviderSync`.
+3. **Renommage `croppedImageUrl`** (l. 536) : 43 occurrences dans 6 fichiers
+   de `core/enrich`, couche peu testée.
+4. **`axios` nu** dans `lib/admin/apkStoreFetch.ts` (l. 317) : vérifier
+   d'abord le téléchargement en flux de `lib/http`.
+5. **Classement des faces d'un objet nu** (l. 237) : préférer `label-*` /
+   `disc-*`, refuser une grille. Change le choix de couverture.
+6. **Recadrage d'étiquette NES décentrée** (l. 234) : commencer par un test
+   sur fixture, deux correctifs postérieurs existent.
+7. **Étagère films** (l. 217) : préférer la jaquette de l'édition.
+8. **`facts-ja.json` Naruto** (l. 1075) : écrit par le scrape, lu par
+   personne.
+9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
+   liste seule.
+10. **Petits** : `<html lang="en">` en dur dans `app/layout.tsx` ; une seule
+    route valide son corps par zod ; `CARD_FAMILY` défini deux fois.
+11. **Construction Docker jamais prouvée** (l. 768) : pas de
+    `.github/workflows` ; un `docker build` complet est lançable (7 min).
+
+### Bloqué sur le propriétaire
+
+- **Regard** : foils Pokémon dans le comparateur (l. 410, 472–476).
+- **Appareil ou compte** : scan iPhone (l. 312, 639–641), compte PTCS et
+  stockage du jeton (l. 477–483), modèles Sketchfab (Neo Geo, consoles
+  modernes, Vita).
+- **Sync à lancer** : première moisson Leclerc réelle (l. 177), dépôt
+  Masters (l. 1076), fusion des scrapers `dbzcollection` (l. 269).
+- **Décisions** : ADR-049 ; objectif d'étagère (l. 299) ; catalogues de
+  jeux (l. 313) ; droits des images GameTDB (l. 279) ; gabarits DBS
+  (l. 426) ; publication Internet Archive (l. 1026) ;
+  `/api/admin/foil-meta` public ou non.
+- **Migrations de base** : suppression des anciennes colonnes d'images ;
+  `Condition.loose` (l. 703).
+- **Suppression à la main** : `scratch/` (208 fichiers, 15 Mo, dernier du
+  23 novembre) et `.tmp-commit-split/` (14 fichiers). Ignorés par git, rien
+  dans `src/`, `scripts/` ni `package.json` ne les référence.
+
+### À rouvrir, pas obsolète
+
+- **Apriloshop** (l. 889, 1024, 1284) : la boutique a quitté le code il y a
+  longtemps, seules deux fixtures de test la citent. Le backlog demande de
+  la revérifier par Byparr ; un challenge seul n'est pas une raison de la
+  retirer (ADR-036). Demande une sonde réseau.
+
+### État du dépôt
+
+- Aucune branche, locale ou distante, ne porte de commit absent de `main`
+  (97 branches locales, 3 distantes, toutes fusionnées).
+- Aucun marqueur `TODO` / `FIXME` dans `src/` ni `scripts/` ; aucun test
+  `.skip` ou `.todo`. 69 tests sont conditionnés à la présence de données
+  locales (`skipIf`) : sur une machine sans `data/`, ils passent sans rien
+  vérifier.
+- Dernière sauvegarde de `backups/postgres/` : 10 décembre.
+
 ## Vu en passant
 
 - La Sync Lorcana annonce 23 documents en échec sur 85 : leurs fichiers sont

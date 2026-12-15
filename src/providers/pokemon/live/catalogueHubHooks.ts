@@ -6,8 +6,10 @@
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 
 import { POKEMON_CATALOGUE_LANGS_CSV } from "./cdn/languages";
+import { pokemonFoilGapAudit } from "./foilGapAudit";
 
 export const hubHooks: CataloguePackServerHooks = {
+  foilGapAudit: pokemonFoilGapAudit,
   runExtract: async (argv, ctx) => {
     const { runPokemonFoilExtract } = await import("./extract");
     await runPokemonFoilExtract(argv, {

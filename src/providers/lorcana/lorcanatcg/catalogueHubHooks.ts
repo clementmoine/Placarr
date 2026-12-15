@@ -13,8 +13,10 @@ import {
 } from "./catalogueBrowse";
 import { lorcanaTcgDbPath } from "./indexStore";
 import { lorcanaExtractPlan } from "./extractPlan";
+import { lorcanaFoilGapAudit } from "./foilGapAudit";
 
 export const hubHooks: CataloguePackServerHooks = {
+  foilGapAudit: lorcanaFoilGapAudit,
   extractPlan: lorcanaExtractPlan,
   runExtract: async (argv, ctx) => {
     const { runLorcanaFoilExtract } = await import("./extract");

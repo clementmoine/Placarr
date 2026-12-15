@@ -1542,10 +1542,15 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
     déclare `runExtract`, et au besoin `extractPlan` (Lorcana, Pokémon) et
     `afterExtract` (Pokémon, à la place de l'union `postExtract`). Un test
     exige que tout pack du hub déclare `runExtract`.
-- **Reste nommé hors des providers** : `lib/admin/foilGaps.ts`, l'audit des
-  écarts de foil, écrit pour Pokémon et Lorcana (dossiers de shaders, index
-  Lorcana). Il demande de repenser l'audit par pack d'effets, pas seulement
-  de déplacer un import ; c'est le dernier fichier de la liste du garde.
+- **Étape 6 (même jour)** : l'audit des écarts de foil. `foilGaps.ts`
+  lisait lui-même les dumps Pokémon et Lorcana ; chaque pack qui a un rendu
+  foil déclare maintenant `foilGapAudit` (ses entrées sur disque et ses
+  écarts), et l'admin réunit les audits dans l'ordre du hub. Les mesures par
+  jeu du rapport (`pokemonWebgl`, `pokemonCss`, `lorcanaCss`), que l'écran
+  n'utilisait pas, deviennent `details[<pack>]`. Rapport identique avant et
+  après, sur les données réelles et sur un dossier de données vide.
+- **État** : `src/lib/admin` n'importe plus aucun provider nommé ; la liste
+  du garde `adminProviderBlindnessGuard` est vide.
 - **Alternatives écartées** :
   - **Une liste centrale qui importe le descripteur de chaque provider** :
     c'est encore nommer les providers hors du registre.

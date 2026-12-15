@@ -18,15 +18,14 @@ const ADMIN_DIR = path.join(process.cwd(), "src/lib/admin");
 const NAMED_PROVIDER_IMPORT = /from\s+"@\/providers\/(?!shared\/)([^"]+)"/g;
 
 /**
- * Fichiers qui importent encore un provider nommé, avec leur nombre
- * d'imports — **liste qui doit rétrécir jusqu'à `{}`**. Le jour du garde
- * (2026-12-15), `catalogueCards.ts` venait d'en sortir avec ses 7 imports,
- * puis `catalogueIdentityBrowse.ts` avec ses 14.
- * Faire baisser un nombre : mettre la liste à jour. En ajouter : non.
+ * Fichiers qui importent encore un provider nommé — **vide, et fait pour le
+ * rester**. La liste comptait six fichiers le jour du garde (2026-12-15) ;
+ * `catalogueCards.ts`, `catalogueIdentityBrowse.ts`, les prix, les récits, le
+ * lanceur d'extraction puis l'audit foil en sont sortis le même jour. Ne rien
+ * y ajouter : un besoin propre à un pack se déclare par un crochet
+ * (`catalog.hubHooks`).
  */
-const REMAINING: Record<string, number> = {
-  "foilGaps.ts": 1,
-};
+const REMAINING: Record<string, number> = {};
 
 function namedProviderImports(): Record<string, number> {
   const found: Record<string, number> = {};
@@ -40,7 +39,7 @@ function namedProviderImports(): Record<string, number> {
 }
 
 describe("adminProviderBlindnessGuard", () => {
-  it("n'importe aucun provider nommé hors de la liste qui rétrécit", () => {
+  it("n'importe aucun provider nommé", () => {
     expect(namedProviderImports()).toEqual(REMAINING);
   });
 });

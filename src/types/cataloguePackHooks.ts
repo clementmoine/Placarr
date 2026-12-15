@@ -49,6 +49,24 @@ export type CataloguePackExtractPlan = {
   prelude: string[];
 };
 
+export type FoilGapItem = {
+  id: string;
+  section: string;
+  detail: string;
+  /** Needs APK / research — see docs/foil_apk_sources.md */
+  apkGated?: boolean;
+};
+
+export type PackFoilGapAudit = {
+  /** Change quand une entrée de l'audit change sur disque (mémo du rapport). */
+  stamp: () => string;
+  run: () => {
+    items: FoilGapItem[];
+    /** Mesures du pack, rendues telles quelles dans le rapport. */
+    details?: Record<string, unknown>;
+  };
+};
+
 export type PackStorySource = {
   claim: string;
   url: string;
@@ -111,6 +129,11 @@ export type CataloguePackServerHooks = {
   ) => CataloguePackExtractPlan | Promise<CataloguePackExtractPlan>;
   /** Après une extraction réussie (caches que le pack tient en mémoire). */
   afterExtract?: () => void | Promise<void>;
+  /**
+   * Audit des écarts de rendu foil du pack, pour le statut foil de l'admin.
+   * Seuls les packs qui ont un rendu foil le déclarent.
+   */
+  foilGapAudit?: PackFoilGapAudit;
   /**
    * Clé sous laquelle les sources de prix connaissent ce tirage, quand le
    * catalogue du pack l'identifie autrement. Rend la clé inchangée sinon.

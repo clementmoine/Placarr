@@ -5,10 +5,8 @@ import {
   kebabCssStemToCamelId,
   liveLeavesMissingCssMap,
   liveLeavesMissingSharedMotifs,
-  lorcanaCatalogueCssGaps,
-  lorcanaWebStemGaps,
   simeyCssGaps,
-} from "@/lib/admin/foilGapMaps";
+} from "./foilGapMaps";
 
 describe("foilGapMaps", () => {
   it("kebabCssStemToCamelId", () => {
@@ -45,25 +43,5 @@ describe("foilGapMaps", () => {
       portedIds: new Set(["radiantHolo"]),
     });
     expect(gaps).toEqual([]);
-  });
-
-  it("lorcanaCatalogueCssGaps", () => {
-    expect(
-      lorcanaCatalogueCssGaps({
-        finishes: ["Silver", "Kaleidoscope"],
-        varnishes: ["HighGloss", "MysteryCoat"],
-        isFinishFallbackOnly: (f) => f === "Kaleidoscope",
-        isVarnishFallbackOnly: (v) => v === "MysteryCoat",
-      }),
-    ).toEqual({
-      finishes: ["Kaleidoscope"],
-      varnishes: ["MysteryCoat"],
-    });
-  });
-
-  it("lorcanaWebStemGaps skips chrome", () => {
-    expect(
-      lorcanaWebStemGaps({ unlistedStems: ["frame", "menu", "newfoil"] }),
-    ).toEqual(["newfoil"]);
   });
 });

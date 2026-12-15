@@ -235,7 +235,7 @@ web**, jamais `tsx` métier.
 
 Pack extracts: in-process via `catalogueExtractRunner` (admin Catalogue Sync /
 worker). Audits locaux optionnels : `tsx src/providers/pokemon/live/audit*.ts` (**dev**).
-Foil gaps: admin `/api/admin/foil-status` → `computeFoilGaps()` (`src/lib/admin/foilGaps.ts`).
+Foil gaps: admin `/api/admin/foil-status` → `computeFoilGaps()` (`src/lib/admin/foilGaps.ts`, qui réunit l'audit que chaque pack déclare : `foilGapAudit.ts` chez Pokémon Live et Lorcana).
 Unity extract: Node in-process via Catalogue Sync / worker (ADR-021 A–E). Voir
 [unity_without_python.md](archive/unity_without_python.md).
 

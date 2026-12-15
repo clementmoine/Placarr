@@ -33,8 +33,11 @@ SKU
 ```
 
 Implémentation : `src/core/collect/sealedContentsTree.ts` (`toContentsTree`,
-projection depuis les champs plats). Le conseil d'achat **expand** les nœuds
-`sku` (`expandBuyImpact` dans `buyAdvice.ts`).
+projection depuis les champs plats). L'arbre sert à l'ouverture et au cycle de
+vie des scellés (`sealedOpen.ts`, `sealedLifecycle.ts`, `sealedReattach.ts`) et
+au catalogue admin. Le planificateur d'achat (`buyPlan/`) ne le parcourt pas :
+l'ancien moteur qui développait les nœuds `sku` (`expandBuyImpact`) a été
+retiré en décembre 2026, sans appelant depuis l'arrivée de `buyPlan`.
 
 **Admin Catalogue → Scellés** : le dialogue détail affiche les trois couches ;
 cliquer un SKU enfant ouvre son détail (pile + retour). Lecture seule — pas

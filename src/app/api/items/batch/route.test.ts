@@ -287,6 +287,33 @@ describe("POST /api/items/batch", () => {
   });
 });
 
+describe("corps de /api/items/batch", () => {
+  it("refuse en 400 un corps invalide, sans rien écrire", async () => {
+    const itemIds = ["i1"];
+    const cases = [
+      [POST, "POST", null],
+      [POST, "POST", { names: ["Tome 1"] }],
+      [POST, "POST", { shelfId: "s1", names: "Tome 1" }],
+      [POST, "POST", { shelfId: "s1", names: [1] }],
+      [POST, "POST", { shelfId: "s1", names: ["A"], condition: "neuf" }],
+      [PATCH, "PATCH", { itemIds }],
+      [PATCH, "PATCH", { itemIds: "i1", targetShelfId: "s2" }],
+      [PATCH, "PATCH", { itemIds, targetShelfId: "s2", sourceShelfId: 3 }],
+      [PUT, "PUT", null],
+      [PUT, "PUT", { itemIds: "i1" }],
+      [DELETE, "DELETE", null],
+      [DELETE, "DELETE", { itemIds, sourceShelfId: {} }],
+    ] as const;
+    for (const [handler, method, body] of cases) {
+      const res = await handler(withBody(body, method));
+      expect(res.status, `${method} ${JSON.stringify(body)}`).toBe(400);
+    }
+    expect(h.transaction).not.toHaveBeenCalled();
+    expect(h.item.deleteMany).not.toHaveBeenCalled();
+    expect(h.stampItemMetadataRefresh).not.toHaveBeenCalled();
+  });
+});
+
 describe("PATCH /api/items/batch", () => {
   it("moves items to the target shelf", async () => {
     h.resolveItemId.mockImplementation(async (id: string) => id);

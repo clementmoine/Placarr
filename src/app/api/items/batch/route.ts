@@ -1,8 +1,14 @@
 import { Condition, type Prisma, Type } from "@/generated/prisma/browser";
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import {
+  readJsonBody,
+  requiredText,
+  requiredTextList,
+} from "@/lib/http/requestBody";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
 import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
 import {
@@ -21,7 +27,7 @@ import {
   parsePrintKey,
 } from "@/core/identify/printKey";
 import { shelfPrintSearchScope } from "@/lib/collect/shelfPrintSearchScope";
-import { parseIdList as normalizeItemIds } from "@/lib/shared/idList";
+import { idListField } from "@/lib/shared/idList";
 import { createLog } from "@/lib/log";
 
 const apiItemsBatchDeleteLog = createLog("API Items Batch Delete");
@@ -29,7 +35,25 @@ const apiItemsBatchLog = createLog("API Items Batch");
 const apiItemsBatchMoveLog = createLog("API Items Batch Move");
 const apiItemsBatchRefreshLog = createLog("API Items Batch Refresh");
 
-const VALID_CONDITIONS = new Set<string>(ITEM_CONDITIONS);
+/** Objets sélectionnés ; l'étagère d'origine aide à résoudre leurs slugs. */
+const selectionBody = z.object({
+  itemIds: idListField("Provide at least one item ID"),
+  sourceShelfId: z.string().nullish(),
+});
+
+const moveBody = z.object({
+  targetShelfId: requiredText("Target shelf ID is required"),
+  ...selectionBody.shape,
+});
+
+const createBatchBody = z.object({
+  shelfId: requiredText("Shelf ID is required"),
+  names: requiredTextList("Provide at least one item name"),
+  condition: z
+    .enum(ITEM_CONDITIONS, { error: "Invalid condition" })
+    .default(Condition.new),
+});
+
 const CREATE_CHUNK_SIZE = 100;
 const MOVE_CHUNK_SIZE = 100;
 const DELETE_CHUNK_SIZE = 100;
@@ -42,17 +66,6 @@ const itemCreateSelect = {
 type CreatedBatchItem = Prisma.ItemGetPayload<{
   select: typeof itemCreateSelect;
 }>;
-
-function normalizeNames(value: unknown): string[] | null {
-  if (!Array.isArray(value)) return null;
-
-  const names = value
-    .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
-    .filter(Boolean);
-
-  if (names.length === 0) return null;
-  return names;
-}
 
 type BatchItemRow = {
   id: string;
@@ -67,31 +80,19 @@ type BatchItemRow = {
 };
 
 async function resolveBatchItems(
-  itemIds: unknown,
-  sourceShelfId: unknown,
+  { itemIds, sourceShelfId }: z.output<typeof selectionBody>,
   userId: string,
   role: string,
 ): Promise<
   | { error: NextResponse }
   | { items: BatchItemRow[]; resolvedSourceShelfId: string | null }
 > {
-  const normalizedItemIds = normalizeItemIds(itemIds);
-  if (!normalizedItemIds) {
-    return {
-      error: NextResponse.json(
-        { error: "Provide at least one item ID" },
-        { status: 400 },
-      ),
-    };
-  }
-
-  const resolvedSourceShelfId =
-    typeof sourceShelfId === "string" && sourceShelfId.trim()
-      ? await resolveShelfId(sourceShelfId, userId)
-      : null;
+  const resolvedSourceShelfId = sourceShelfId?.trim()
+    ? await resolveShelfId(sourceShelfId, userId)
+    : null;
 
   const resolvedIds = await Promise.all(
-    normalizedItemIds.map((itemId) =>
+    itemIds.map((itemId) =>
       resolveItemId(itemId, resolvedSourceShelfId, userId),
     ),
   );
@@ -330,27 +331,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const { shelfId, names, condition = Condition.new } = body;
-
-    if (typeof shelfId !== "string" || !shelfId.trim()) {
-      return NextResponse.json(
-        { error: "Shelf ID is required" },
-        { status: 400 },
-      );
-    }
-
-    const normalizedNames = normalizeNames(names);
-    if (!normalizedNames) {
-      return NextResponse.json(
-        { error: "Provide at least one item name" },
-        { status: 400 },
-      );
-    }
-
-    if (!VALID_CONDITIONS.has(condition)) {
-      return NextResponse.json({ error: "Invalid condition" }, { status: 400 });
-    }
+    const body = await readJsonBody(req, createBatchBody);
+    if (body instanceof NextResponse) return body;
+    const { shelfId, names, condition } = body;
 
     const resolvedShelfId = await resolveShelfId(shelfId, auth.user.id);
     const shelf = await prisma.shelf.findUnique({
@@ -384,7 +367,7 @@ export async function POST(req: NextRequest) {
         })
       : {};
     const createRows = await resolveBatchCreateRows(
-      normalizedNames,
+      names,
       shelf.type,
       printScope,
     );
@@ -424,32 +407,17 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, moveBody);
+    if (body instanceof NextResponse) return body;
     const { itemIds, targetShelfId, sourceShelfId } = body;
-
-    if (typeof targetShelfId !== "string" || !targetShelfId.trim()) {
-      return NextResponse.json(
-        { error: "Target shelf ID is required" },
-        { status: 400 },
-      );
-    }
-
-    const normalizedItemIds = normalizeItemIds(itemIds);
-    if (!normalizedItemIds) {
-      return NextResponse.json(
-        { error: "Provide at least one item ID" },
-        { status: 400 },
-      );
-    }
 
     const resolvedTargetShelfId = await resolveShelfId(
       targetShelfId,
       auth.user.id,
     );
-    const resolvedSourceShelfId =
-      typeof sourceShelfId === "string" && sourceShelfId.trim()
-        ? await resolveShelfId(sourceShelfId, auth.user.id)
-        : null;
+    const resolvedSourceShelfId = sourceShelfId?.trim()
+      ? await resolveShelfId(sourceShelfId, auth.user.id)
+      : null;
 
     const targetShelf = await prisma.shelf.findUnique({
       where: { id: resolvedTargetShelfId },
@@ -468,7 +436,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const resolvedIds = await Promise.all(
-      normalizedItemIds.map((itemId) =>
+      itemIds.map((itemId) =>
         resolveItemId(itemId, resolvedSourceShelfId, auth.user.id),
       ),
     );
@@ -583,12 +551,10 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const { itemIds, sourceShelfId } = body;
-
+    const body = await readJsonBody(req, selectionBody);
+    if (body instanceof NextResponse) return body;
     const resolved = await resolveBatchItems(
-      itemIds,
-      sourceShelfId,
+      body,
       auth.user.id,
       auth.user.role,
     );
@@ -633,12 +599,10 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const { itemIds, sourceShelfId } = body;
-
+    const body = await readJsonBody(req, selectionBody);
+    if (body instanceof NextResponse) return body;
     const resolved = await resolveBatchItems(
-      itemIds,
-      sourceShelfId,
+      body,
       auth.user.id,
       auth.user.role,
     );

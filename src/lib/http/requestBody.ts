@@ -16,6 +16,14 @@ export function requiredText(message: string) {
   return z.string({ error: message }).trim().min(1, message);
 }
 
+/** Liste de textes obligatoire, rognés, les vides écartés. */
+export function requiredTextList(message: string) {
+  return z
+    .array(z.string({ error: message }).trim(), { error: message })
+    .transform((values) => values.filter(Boolean))
+    .refine((values) => values.length > 0, message);
+}
+
 /**
  * Corps JSON d'une route d'écriture, validé par `schema` — ou la réponse 400 à
  * renvoyer telle quelle, comme `requireOwner()` :

@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { INVALID_BODY_ERROR, readJsonBody, requiredText } from "./requestBody";
+import {
+  INVALID_BODY_ERROR,
+  readJsonBody,
+  requiredText,
+  requiredTextList,
+} from "./requestBody";
 
 const schema = z.object({
   name: requiredText("Name is required"),
@@ -76,5 +81,22 @@ describe("readJsonBody", () => {
       status: 400,
       body: { ok: false, reason: "Name is required" },
     });
+  });
+});
+
+describe("requiredTextList", () => {
+  const listed = z.object({ names: requiredTextList("Provide a name") });
+
+  it("rogne et écarte les vides", async () => {
+    const raw = '{"names":[" a ",""," "]}';
+    expect(await readJsonBody(request(raw), listed)).toEqual({ names: ["a"] });
+  });
+
+  it("refuse une liste absente, vide ou qui contient autre chose", async () => {
+    for (const raw of ["{}", '{"names":[" "]}', '{"names":["a",3]}']) {
+      const result = await refusal(await readJsonBody(request(raw), listed));
+      expect(result.status).toBe(400);
+      expect(result.body.error).toBe("Provide a name");
+    }
   });
 });

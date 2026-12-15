@@ -1,32 +1,28 @@
 import { type Prisma } from "@/generated/prisma/browser";
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import {
   commitAbsenceWrite,
   parsePriceCents,
 } from "@/core/collect/itemAbsence";
+import {
+  ABSENCE_OVERLAY_KEYS,
+  itemLifecycleFields,
+} from "@/core/collect/itemWriteBody";
 import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
-import { parseIdList as normalizeItemIds } from "@/lib/shared/idList";
+import { idListField } from "@/lib/shared/idList";
 import { createLog } from "@/lib/log";
 
 const apiItemsBatchLifecycleLog = createLog("API Items Batch Lifecycle");
 
-const ABSENCE_OVERLAY_KEYS = [
-  "presence",
-  "absenceReason",
-  "absenceSince",
-  "absenceRecipient",
-  "absenceSource",
-  "absenceCarrier",
-  "absenceTracking",
-  "absenceOrderRef",
-  "absenceOrderUrl",
-  "absenceNote",
-  "absencePriceCents",
-  "absenceExpectedAt",
-] as const;
+const lifecycleBody = itemLifecycleFields.extend({
+  itemIds: idListField("Provide at least one item ID"),
+  sourceShelfId: z.string().nullish(),
+});
 
 function hasAbsenceOverlay(patch: Record<string, unknown>): boolean {
   return ABSENCE_OVERLAY_KEYS.some((key) => key in patch);
@@ -49,16 +45,9 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as Record<string, unknown>;
+    const body = await readJsonBody(req, lifecycleBody);
+    if (body instanceof NextResponse) return body;
     const { itemIds, sourceShelfId, ...patch } = body;
-
-    const normalizedItemIds = normalizeItemIds(itemIds);
-    if (!normalizedItemIds) {
-      return NextResponse.json(
-        { error: "Provide at least one item ID" },
-        { status: 400 },
-      );
-    }
 
     const overlayAbsence = hasAbsenceOverlay(patch);
     const hasPurchasePrice = "purchasePriceCents" in patch;
@@ -71,13 +60,12 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const resolvedSourceShelfId =
-      typeof sourceShelfId === "string" && sourceShelfId.trim()
-        ? await resolveShelfId(sourceShelfId, auth.user.id)
-        : null;
+    const resolvedSourceShelfId = sourceShelfId?.trim()
+      ? await resolveShelfId(sourceShelfId, auth.user.id)
+      : null;
 
     const resolvedIds = await Promise.all(
-      normalizedItemIds.map((itemId) =>
+      itemIds.map((itemId) =>
         resolveItemId(itemId, resolvedSourceShelfId, auth.user.id),
       ),
     );
@@ -134,7 +122,7 @@ export async function PATCH(req: NextRequest) {
       if (patch.purchasedAt == null || patch.purchasedAt === "") {
         purchaseData.purchasedAt = null;
       } else {
-        const d = new Date(patch.purchasedAt as string | number | Date);
+        const d = new Date(patch.purchasedAt);
         purchaseData.purchasedAt = Number.isNaN(d.getTime()) ? null : d;
       }
     }

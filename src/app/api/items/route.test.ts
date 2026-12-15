@@ -496,6 +496,138 @@ describe("POST /api/items — autorisation", () => {
   });
 });
 
+describe("corps de /api/items", () => {
+  /** Charge de la fenêtre d'objet (`useItemModalSubmit`), création ou édition. */
+  const form = {
+    shelfId: "s1",
+    name: "Catan",
+    barcode: "",
+    variant: null,
+    description: "",
+    condition: "used",
+    presence: "owned",
+    gradeStatus: "raw",
+    imageUrl: null,
+    coverMode: null,
+    backgroundImageUrl: null,
+    backImageUrl: null,
+    spineImageUrl: "/uploads/tranche.webp",
+    topImageUrl: null,
+    endImageUrl: null,
+    shinyEdition: true,
+    purchasePriceCents: 1250,
+    purchasedAt: "2026-01-02",
+    absenceReason: null,
+    absenceSince: null,
+    absenceRecipient: null,
+    absenceSource: null,
+    absenceCarrier: null,
+    absenceTracking: null,
+    absenceOrderRef: null,
+    absenceOrderUrl: null,
+    absenceNote: null,
+    absencePriceCents: null,
+    absenceExpectedAt: null,
+    gradeHouse: null,
+    gradeLabel: null,
+    gradeCertNo: null,
+    gradedAt: null,
+    refreshMetadata: true,
+  };
+  const faces = {
+    front: { finish: "shiny" },
+    spine: { url: "/uploads/tranche.webp" },
+  };
+
+  beforeEach(() => {
+    h.access.mockResolvedValue(USER);
+    h.resolveShelfId.mockImplementation(async (id: string) => id);
+    h.resolveItemId.mockImplementation(async (id: string) => id);
+    h.downloadRemoteImage.mockImplementation(async (url: string) => url);
+    h.startItemMetadataRefresh.mockResolvedValue({ startedAt: new Date() });
+    h.shelf.findUnique.mockResolvedValue({ type: "boardgames", userId: "u1" });
+    h.item.create.mockResolvedValue({ id: "i1" });
+    h.item.findUnique.mockResolvedValue({
+      userId: "u1",
+      shelfId: "s1",
+      name: "Catan",
+      presence: "owned",
+    });
+    h.item.update.mockResolvedValue({
+      id: "i1",
+      name: "Catan",
+      shelf: { type: "boardgames", name: "Jeux" },
+    });
+  });
+
+  it("crée avec la charge complète de la fenêtre d'objet", async () => {
+    const res = await POST(
+      withBody("POST", { ...form, metadataPreview: null }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(h.item.create.mock.calls[0]![0].data).toMatchObject({
+      name: "Catan",
+      purchasePriceCents: 1250,
+      purchasedAt: new Date("2026-01-02"),
+      presence: "owned",
+      faces,
+    });
+  });
+
+  it("modifie avec la charge complète de la fenêtre d'objet", async () => {
+    const res = await PATCH(withBody("PATCH", { ...form, id: "i1" }));
+
+    expect(res.status).toBe(200);
+    expect(h.item.update.mock.calls[0]![0].data).toMatchObject({
+      name: "Catan",
+      description: "",
+      barcode: "",
+      variant: null,
+      purchasePriceCents: 1250,
+      presence: "owned",
+      gradeStatus: "raw",
+      faces,
+    });
+  });
+
+  it("ne touche que les champs envoyés", async () => {
+    await PATCH(withBody("PATCH", { id: "i1", barcode: "3558380126133" }));
+
+    expect(h.item.update.mock.calls[0]![0].data).toEqual({
+      barcode: "3558380126133",
+    });
+  });
+
+  it("refuse en 400 un corps invalide, sans rien écrire", async () => {
+    for (const body of [
+      null,
+      { name: "Catan" },
+      { shelfId: "s1" },
+      { shelfId: "s1", name: 3 },
+      { shelfId: "s1", name: "Catan", barcode: 3558380126133 },
+      { shelfId: "s1", name: "Catan", imageUrl: {} },
+      { shelfId: "s1", name: "Catan", fetchMetadata: "non" },
+    ]) {
+      const res = await POST(withBody("POST", body));
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    for (const body of [
+      null,
+      { name: "Catan" },
+      { id: "i1", name: 3 },
+      { id: "i1", imageUrl: ["a"] },
+      { id: "i1", absenceNote: {} },
+      { id: "i1", shinyEdition: "oui" },
+    ]) {
+      const res = await PATCH(withBody("PATCH", body));
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    expect(h.item.create).not.toHaveBeenCalled();
+    expect(h.item.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("PATCH /api/items — autorisation", () => {
   it("403 pour un invité", async () => {
     h.access.mockResolvedValue(GUEST);

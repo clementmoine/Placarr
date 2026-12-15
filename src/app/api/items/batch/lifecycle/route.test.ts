@@ -56,6 +56,20 @@ describe("PATCH /api/items/batch/lifecycle", () => {
     h.itemPresenceEvent.createMany.mockResolvedValue({ count: 2 });
   });
 
+  it("refuse en 400 un corps invalide, sans rien écrire", async () => {
+    for (const body of [
+      null,
+      { itemIds: "i1", presence: "owned" },
+      { itemIds: ["i1"] },
+      { itemIds: ["i1"], absenceNote: 3 },
+      { itemIds: ["i1"], purchasePriceCents: {} },
+    ]) {
+      const res = await PATCH(withBody(body));
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    expect(h.transaction).not.toHaveBeenCalled();
+  });
+
   it("overlays ordered onto owned items and records events", async () => {
     h.item.findMany.mockResolvedValue([
       {

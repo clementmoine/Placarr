@@ -62,6 +62,7 @@ import {
   sealedAcquisitionSnapshot,
   type ItemKind,
 } from "@/core/collect/itemKind";
+import { createItemBody, updateItemBody } from "@/core/collect/itemWriteBody";
 import { buildExactBarcodeSearchCondition } from "@/core/collect/search";
 import { buildItemSearchConditionsFolded } from "@/core/collect/searchFolded";
 import {
@@ -76,6 +77,7 @@ import {
   itemPricesContextFromPresentedShelfItem,
   shelfGridItemPriceFields,
 } from "@/core/commerce/pricing/itemDisplay";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { createLog } from "@/lib/log";
 import {
   EDITABLE_STORED_FACES,
@@ -321,7 +323,8 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      const body = await req.json();
+      const body = await readJsonBody(req, createItemBody);
+      if (body instanceof NextResponse) return body;
       const {
         shelfId,
         name,
@@ -363,12 +366,6 @@ export async function POST(req: NextRequest) {
         gradeCertNo: rawGradeCertNo,
         gradedAt: rawGradedAt,
       } = body;
-      if (typeof shelfId !== "string" || !shelfId.trim()) {
-        return NextResponse.json(
-          { error: "Shelf ID is required" },
-          { status: 400 },
-        );
-      }
 
       const resolvedCondition = parseItemCondition(condition, "used");
       if (resolvedCondition == null) {
@@ -378,23 +375,18 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const normalizedBarcode = normalizeProductBarcode(
-        typeof barcode === "string" ? barcode : null,
-      );
+      const normalizedBarcode = normalizeProductBarcode(barcode ?? null);
       // Cards are anchored by their printing rather than a barcode. Store only
       // a key that parses: an unusable one would never resolve again, and would
       // be indistinguishable from a real anchor at read time.
       let printKey =
-        typeof rawPrintKey === "string" && parsePrintKey(rawPrintKey)
+        rawPrintKey && parsePrintKey(rawPrintKey)
           ? rawPrintKey.trim().toLowerCase()
           : null;
       // Free text on purpose: the vocabulary is the provider's, not ours. It is
       // validated against the metadata's declared options at read time, so an
       // unknown value degrades to "no variant" rather than being rejected here.
-      const variant =
-        typeof rawVariant === "string" && rawVariant.trim()
-          ? rawVariant.trim()
-          : null;
+      const variant = rawVariant?.trim() || null;
       /*
         La langue de **cet exemplaire**, pas du tirage : une clé vaut pour
         toutes les localisations d'une carte, et sans cette colonne l'Inari
@@ -402,24 +394,15 @@ export async function POST(req: NextRequest) {
         minuscules, comme les sources le donnent ; absent = inconnu, jamais
         « la langue par défaut ».
       */
-      const language =
-        typeof rawLanguage === "string" && rawLanguage.trim()
-          ? rawLanguage.trim().toLowerCase()
-          : null;
-      const earlySkuName =
-        typeof rawSkuName === "string" && rawSkuName.trim()
-          ? rawSkuName.trim()
-          : null;
-      const earlySkuKey =
-        typeof rawSkuKey === "string" && rawSkuKey.trim()
-          ? rawSkuKey.trim()
-          : null;
-      let resolvedName = typeof name === "string" ? name.trim() : "";
+      const language = rawLanguage?.trim().toLowerCase() || null;
+      const skuName = rawSkuName?.trim() || null;
+      const skuKey = rawSkuKey?.trim() || null;
+      let resolvedName = name?.trim() ?? "";
       if (!resolvedName) {
         if (normalizedBarcode) {
           resolvedName = buildBarcodePlaceholderItemName(normalizedBarcode);
-        } else if (earlySkuName || earlySkuKey) {
-          resolvedName = earlySkuName || earlySkuKey!;
+        } else if (skuName || skuKey) {
+          resolvedName = skuName || skuKey!;
         } else {
           return NextResponse.json(
             { error: "Name, barcode, or sealed SKU is required" },
@@ -474,28 +457,11 @@ export async function POST(req: NextRequest) {
         printKey (`naruto:s3-ta0074`, `lorcana:1-106`). Legacy family-as-set
         keys (`naruto:ni-0049`) yield null — set is not the series.
       */
-      const setCodeFromBody =
-        typeof rawSetCode === "string" && rawSetCode.trim()
-          ? rawSetCode.trim().toLowerCase()
-          : null;
-      const setCode = setCodeFromBody || catalogueSetFromPrintKey(printKey);
+      const setCode =
+        rawSetCode?.trim().toLowerCase() || catalogueSetFromPrintKey(printKey);
 
-      const skuKey =
-        typeof rawSkuKey === "string" && rawSkuKey.trim()
-          ? rawSkuKey.trim()
-          : null;
-      const skuName =
-        typeof rawSkuName === "string" && rawSkuName.trim()
-          ? rawSkuName.trim()
-          : null;
-      const skuLanguage =
-        typeof rawSkuLanguage === "string" && rawSkuLanguage.trim()
-          ? rawSkuLanguage.trim().toLowerCase()
-          : language;
-      const catalogueKind =
-        typeof rawCatalogueKind === "string" && rawCatalogueKind.trim()
-          ? rawCatalogueKind.trim()
-          : null;
+      const skuLanguage = rawSkuLanguage?.trim().toLowerCase() || language;
+      const catalogueKind = rawCatalogueKind?.trim() || null;
       const purchasePriceCents = (() => {
         if (
           typeof rawPurchasePriceCents === "number" &&
@@ -512,7 +478,7 @@ export async function POST(req: NextRequest) {
       })();
       const purchasedAt = (() => {
         if (rawPurchasedAt == null || rawPurchasedAt === "") return null;
-        const d = new Date(rawPurchasedAt as string | number | Date);
+        const d = new Date(rawPurchasedAt);
         return Number.isNaN(d.getTime()) ? null : d;
       })();
       const kind: ItemKind = defaultItemKind({
@@ -520,9 +486,6 @@ export async function POST(req: NextRequest) {
         skuKey,
         kind: isItemKind(rawKind) ? rawKind : null,
       });
-      if (skuKey && !resolvedName) {
-        resolvedName = skuName || skuKey;
-      }
       resolvedName = normalizeApostrophes(resolvedName);
 
       let localImageUrl = imageUrl;
@@ -585,7 +548,7 @@ export async function POST(req: NextRequest) {
             skuLanguage,
             purchasePriceCents,
             purchasedAt,
-            imageUrl: typeof localImageUrl === "string" ? localImageUrl : null,
+            imageUrl: localImageUrl ?? null,
             catalogueKind,
           })
         : null;
@@ -749,13 +712,11 @@ export async function PATCH(req: NextRequest) {
 
     try {
       const searchParams = req.nextUrl.searchParams;
-      const body = await req.json();
+      const body = await readJsonBody(req, updateItemBody);
+      if (body instanceof NextResponse) return body;
       const { id, refreshMetadata, lookupQuery, currentShelfId, ...raw } = body;
-      const requestId = typeof id === "string" ? id : searchParams.get("id");
-      const sourceShelfId =
-        typeof currentShelfId === "string"
-          ? currentShelfId
-          : searchParams.get("shelfId");
+      const requestId = id ?? searchParams.get("id");
+      const sourceShelfId = currentShelfId ?? searchParams.get("shelfId");
 
       if (!requestId) {
         return NextResponse.json(
@@ -785,48 +746,22 @@ export async function PATCH(req: NextRequest) {
       if (typeof raw.name === "string")
         data.name = normalizeApostrophes(raw.name);
       if ("variant" in raw) {
-        const next =
-          typeof raw.variant === "string" && raw.variant.trim()
-            ? raw.variant.trim()
-            : null;
-        data.variant = next;
+        data.variant = raw.variant?.trim() || null;
       }
-      if (
-        "description" in raw &&
-        (typeof raw.description === "string" || raw.description === null)
-      ) {
-        data.description = raw.description;
-      }
-      if (
-        "imageUrl" in raw &&
-        (typeof raw.imageUrl === "string" || raw.imageUrl === null)
-      ) {
-        data.imageUrl = raw.imageUrl;
-      }
+      if (raw.description !== undefined) data.description = raw.description;
+      if (raw.imageUrl !== undefined) data.imageUrl = raw.imageUrl;
       if ("coverMode" in raw) {
-        const mode =
-          typeof raw.coverMode === "string"
-            ? raw.coverMode.trim().toLowerCase()
-            : null;
+        const mode = raw.coverMode?.trim().toLowerCase();
         if (mode === "auto" || mode === "pinned") {
           data.coverMode = mode;
         } else if (raw.coverMode === null) {
           data.coverMode = null;
         }
       }
-      if (
-        "backgroundImageUrl" in raw &&
-        (typeof raw.backgroundImageUrl === "string" ||
-          raw.backgroundImageUrl === null)
-      ) {
+      if (raw.backgroundImageUrl !== undefined) {
         data.backgroundImageUrl = raw.backgroundImageUrl;
       }
-      if (
-        "barcode" in raw &&
-        (typeof raw.barcode === "string" || raw.barcode === null)
-      ) {
-        data.barcode = raw.barcode;
-      }
+      if (raw.barcode !== undefined) data.barcode = raw.barcode;
       if ("condition" in raw) {
         const resolvedCondition = parseItemCondition(raw.condition);
         if (resolvedCondition == null) {
@@ -844,7 +779,7 @@ export async function PATCH(req: NextRequest) {
         if (raw.purchasedAt == null || raw.purchasedAt === "") {
           data.purchasedAt = null;
         } else {
-          const d = new Date(raw.purchasedAt as string | number | Date);
+          const d = new Date(raw.purchasedAt);
           data.purchasedAt = Number.isNaN(d.getTime()) ? null : d;
         }
       }
@@ -969,10 +904,7 @@ export async function PATCH(req: NextRequest) {
         );
       }
       // Faces posées dans l'édition : null = retour au choix automatique.
-      const editedFaces = await editedItemFaces(
-        item.faces,
-        raw as Record<string, unknown>,
-      );
+      const editedFaces = await editedItemFaces(item.faces, raw);
       if (editedFaces) data.faces = editedFaces;
 
       const gradePatch = mergeItemGrade(item, {
@@ -986,10 +918,7 @@ export async function PATCH(req: NextRequest) {
         Object.assign(data, gradePatch);
       }
 
-      const absenceWrite = commitAbsenceWrite(
-        item,
-        raw as Record<string, unknown>,
-      );
+      const absenceWrite = commitAbsenceWrite(item, raw);
       if (absenceWrite) {
         Object.assign(data, absenceWrite.fields);
       }
@@ -1072,8 +1001,7 @@ export async function PATCH(req: NextRequest) {
           name: updatedItem.name,
           barcode: updatedItem.barcode,
           metadataTitle: updatedItem.metadata?.title,
-          explicitQuery:
-            typeof lookupQuery === "string" ? lookupQuery.trim() : undefined,
+          explicitQuery: lookupQuery?.trim(),
         });
 
         const metadataRefreshStartedAt = (

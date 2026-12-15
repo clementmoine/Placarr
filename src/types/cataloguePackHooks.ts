@@ -44,6 +44,11 @@ export type CataloguePackServerHooks = {
     thumbUrl?: string;
     artFallbackFrom?: string;
   } | null;
+  /**
+   * Clé normalisée d'une référence de collection, pour rapprocher une
+   * recherche de la carte qu'elle désigne. `null` : pas une référence.
+   */
+  collectorKey?: (reference: string) => string | null;
   collapseCatalogueIdentityRows?: (
     rows: CatalogueCardRow[],
   ) => CatalogueCardRow[];

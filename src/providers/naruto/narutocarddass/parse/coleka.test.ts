@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogueCollectorKey } from "@/lib/admin/catalogueCards";
+import { catalogueCollectorKey } from "@/providers/naruto/narutocarddass/catalogueRows";
 import { colekaHtmlIsVerifyWall } from "@/providers/shared/coleka/verifyWall";
 import {
   COLEKA_CARDDASS_FR_SERIES,

@@ -10,7 +10,7 @@ vi.mock("@/providers/shared/cardCatalogue/resolvePrintScopedFace", () => ({
   resolvePrintScopedCatalogueFace,
 }));
 
-import { buildCatalogueCardRows } from "@/lib/admin/catalogueCards";
+import { buildCatalogueCardRows } from "@/providers/naruto/narutocarddass/catalogueRows";
 
 describe("buildCatalogueCardRows print-scoped soft fill", () => {
   beforeEach(() => {

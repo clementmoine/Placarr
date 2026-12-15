@@ -2,11 +2,11 @@
  * Carddass materialize helpers — collapse + print-scoped faces.
  * Called from admin via {@link CataloguePackInfo} hooks (not pack-id branches).
  */
+import { type CatalogueCardRow } from "@/lib/admin/catalogueCards";
 import {
   compareNarutoCatalogueRows,
   narutoFaceBandKey,
-  type CatalogueCardRow,
-} from "@/lib/admin/catalogueCards";
+} from "@/providers/naruto/narutocarddass/catalogueRows";
 import { narutoPrintKeySetCode } from "./preferredLocaleAxis";
 import { resolvePrintScopedCatalogueFace } from "@/providers/shared/cardCatalogue/resolvePrintScopedFace";
 

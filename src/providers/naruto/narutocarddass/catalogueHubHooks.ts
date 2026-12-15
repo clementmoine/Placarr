@@ -9,6 +9,7 @@ import {
   collapseNarutoCatalogueIdentityRows,
   resolveCarddassPrintScopedFace,
 } from "./catalogueMaterialize";
+import { narutoCollectorNumberKey } from "./identity";
 import { foldNarutoCardsIndex } from "./pipeline";
 import { matchesNarutoPreferredLocaleAxis } from "./preferredLocaleAxis";
 
@@ -27,6 +28,7 @@ export const hubHooks: CataloguePackServerHooks = {
       preferLang: input.preferLang,
       localeMode: input.localeMode,
     }),
+  collectorKey: narutoCollectorNumberKey,
   foldCardsIndex: foldNarutoCardsIndex,
   resolvePrintScopedFace: resolveCarddassPrintScopedFace,
   collapseCatalogueIdentityRows: collapseNarutoCatalogueIdentityRows,

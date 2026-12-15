@@ -1511,9 +1511,21 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   `core/catalog/cataloguePackHooksStore.ts`, que le moteur lit par pack.
   `lib/admin/catalogueBrowseRegistry.ts` et `cataloguePackHooks.ts`, qui
   importaient neuf providers par leur nom, sont supprimés.
+- **Étape 3 (même jour)** : `lib/admin/catalogueCards.ts` n'importe plus
+  aucun provider nommé. `buildCatalogueCardRows` et ses règles (canaux promo
+  et prerelease, familles de sets, emprunt d'art entre tirages de même
+  numéro, volumes japonais, numéros imprimés) n'étaient appelées en
+  production que par Carddass : elles sont déplacées telles quelles dans
+  `providers/naruto/narutocarddass/catalogueRows.ts`, sans crochet nouveau.
+  Le seul besoin du moteur commun, rapprocher une recherche d'une référence
+  de collection, passe par le crochet `collectorKey`. Équivalence vérifiée
+  sur les données réelles : 80 combinaisons de pack, langue et filtre,
+  sorties identiques avant et après. Garde posé :
+  `lib/guards/adminProviderBlindnessGuard.test.ts`, liste qui rétrécit.
 - **Reste nommé hors des providers, à traiter ensuite** :
-  - `lib/admin/catalogueCards.ts` porte les règles Naruto : à sortir
-    derrière des crochets, après des tests de caractérisation.
+  - `lib/admin/catalogueIdentityBrowse.ts` (14 imports de providers nommés),
+    `packStorytelling.ts` (3), `catalogueCardPrices.ts`, `foilGaps.ts` : la
+    liste exacte est celle du garde.
   - `lib/admin/catalogueExtractRunner.ts` garde un `case` par cible.
   - `cataloguePackQueries.ts` garde deux alias d'id écrits en dur
     (`naruto/ccg`, `naruto/en-ccg`) et les deux fonctions

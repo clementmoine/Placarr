@@ -10,11 +10,11 @@ import { existsSync, statSync } from "node:fs";
 import type { SQLInputValue } from "node:sqlite";
 
 import {
-  buildCatalogueCardRows,
   matchesCatalogueAuditFilter,
   matchesCataloguePreferredLang,
   type CatalogueCardRow,
 } from "@/lib/admin/catalogueCards";
+import { buildCatalogueCardRows } from "@/providers/naruto/narutocarddass/catalogueRows";
 import { overscanFilterPage } from "@/lib/admin/catalogueOverscan";
 import { assetsPrintFaceUrl } from "@/lib/packAssetUrls";
 import { foldedLikePattern } from "@/providers/shared/sqliteFold";

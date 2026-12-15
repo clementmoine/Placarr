@@ -4,21 +4,24 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  buildCatalogueCardRows,
   catalogueDiskCard,
   catalogueAvailableLocales,
-  catalogueCollectorKey,
   entryHasFoil,
   langFilesHaveFoil,
   listCatalogueCards,
   matchesCatalogueAuditFilter,
   matchesCataloguePreferredLang,
-  mergeNarutoCatalogueFaces,
   catalogueBackLangFromTierSlug,
   packFaceAssetUrl,
   resetCatalogueCardsCache,
   restrictRowsToCatalogueLocales,
 } from "@/lib/admin/catalogueCards";
+import {
+  buildCatalogueCardRows,
+  catalogueCollectorKey,
+  mergeNarutoCatalogueFaces,
+} from "@/providers/naruto/narutocarddass/catalogueRows";
+import { matchesNarutoPreferredLocaleAxis } from "@/providers/naruto/narutocarddass/preferredLocaleAxis";
 import {
   listNarutoPrintSets,
   listNarutoSetPrints,
@@ -483,7 +486,7 @@ describe("cataloguePacks", () => {
     expect(
       matchesCataloguePreferredLang(fr!, "fr", {
         expandLocales: true,
-        narutoLocaleAxis: true,
+        localeAxis: matchesNarutoPreferredLocaleAxis,
       }),
     ).toBe(true);
   });
@@ -843,7 +846,7 @@ describe("Naruto catalogue lines", () => {
     expect(
       matchesCataloguePreferredLang(row, "fr", {
         expandLocales: true,
-        narutoLocaleAxis: true,
+        localeAxis: matchesNarutoPreferredLocaleAxis,
       }),
     ).toBe(false);
     expect(
@@ -855,13 +858,16 @@ describe("Naruto catalogue lines", () => {
           card: "ni0001",
         },
         "fr",
-        { expandLocales: true, narutoLocaleAxis: true },
+        { expandLocales: true, localeAxis: matchesNarutoPreferredLocaleAxis },
       ),
     ).toBe(true);
   });
 
   it("preferred FR: Carddass NI-013 oui, CCG N-013 S1 non (pas de double Hokage)", () => {
-    const opts = { expandLocales: true, narutoLocaleAxis: true } as const;
+    const opts = {
+      expandLocales: true,
+      localeAxis: matchesNarutoPreferredLocaleAxis,
+    } as const;
     expect(
       matchesCataloguePreferredLang(
         {
@@ -947,14 +953,14 @@ describe("Naruto catalogue lines", () => {
       matchesCataloguePreferredLang(
         rows.find((r) => r.card === "ni0200" && r.lang === "ja")!,
         "ja",
-        { expandLocales: true, narutoLocaleAxis: true },
+        { expandLocales: true, localeAxis: matchesNarutoPreferredLocaleAxis },
       ),
     ).toBe(false);
     expect(
       matchesCataloguePreferredLang(
         rows.find((r) => r.card === "ni0009" && r.lang === "ja")!,
         "ja",
-        { expandLocales: true, narutoLocaleAxis: true },
+        { expandLocales: true, localeAxis: matchesNarutoPreferredLocaleAxis },
       ),
     ).toBe(true);
   });

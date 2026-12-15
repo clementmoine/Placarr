@@ -11,7 +11,7 @@ import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { createLog } from "@/lib/log";
 import { dataRoot } from "@/lib/runtimeData";
 
@@ -36,7 +36,7 @@ const reportSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   let body: unknown;

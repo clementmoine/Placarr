@@ -7,7 +7,8 @@ import {
   canReadOwnedRow,
   collectionUserIdFor,
   getCollectionOwnerId,
-  requireGuestOrHigher,
+  readSession,
+  requireOwner,
 } from "@/lib/auth";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 
@@ -138,8 +139,7 @@ function parseListLimit(raw: string | null): number | null {
 
 export async function GET(req: NextRequest) {
   return withRequestUiLocale(req, async (uiLocale) => {
-    const auth = await requireGuestOrHigher(req);
-    if (auth instanceof NextResponse) return auth;
+    const auth = await readSession();
     const isAdmin = auth.user.role === "admin";
 
     const searchParams = req.nextUrl.searchParams;
@@ -309,7 +309,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   return withRequestUiLocale(req, async (uiLocale) => {
-    const auth = await requireGuestOrHigher(req);
+    const auth = await requireOwner();
     if (auth instanceof NextResponse) return auth;
 
     // Only admin and regular users can create items
@@ -736,7 +736,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   return withRequestUiLocale(req, async (uiLocale) => {
-    const auth = await requireGuestOrHigher(req);
+    const auth = await requireOwner();
     if (auth instanceof NextResponse) return auth;
 
     // Only admin and regular users can update items
@@ -1132,7 +1132,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   // Only admin and regular users can delete items

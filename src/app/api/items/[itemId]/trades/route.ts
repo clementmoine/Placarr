@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { tradeLinksForItem } from "@/core/collect/itemTrade";
-import { requireGuestOrHigher } from "@/lib/auth";
+import { readSession, requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 
@@ -43,8 +43,7 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ itemId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
+  const auth = await readSession();
 
   const { itemId: rawId } = await context.params;
   const shelfIdParam = req.nextUrl.searchParams.get("shelfId");
@@ -80,7 +79,7 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ itemId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {
@@ -177,7 +176,7 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ itemId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {

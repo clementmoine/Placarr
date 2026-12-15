@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { readSession } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import {
@@ -15,8 +15,7 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ itemId: string }> },
 ) {
-  const session = await requireGuestOrHigher(req);
-  if (session instanceof NextResponse) return session;
+  const session = await readSession();
 
   const { itemId } = await context.params;
   const shelfId = req.nextUrl.searchParams.get("shelfId");

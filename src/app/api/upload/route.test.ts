@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   mkdir: vi.fn(),
   writeFile: vi.fn(),
 }));
 
-vi.mock("@/lib/auth", () => ({ requireGuestOrHigher: h.requireGuestOrHigher }));
+vi.mock("@/lib/auth", () => ({
+  readSession: h.access,
+  requireOwner: h.access,
+}));
 vi.mock("fs/promises", () => ({ mkdir: h.mkdir, writeFile: h.writeFile }));
 vi.mock("@/lib/media/losslessWebp", () => ({
   toUploadWebp: async (buf: Buffer) => buf,
@@ -33,7 +36,7 @@ beforeEach(() => {
   // Le limiteur est un compteur de process : sans ça les cas suivants
   // héritent des hits des précédents.
   resetRateLimitsForTests();
-  h.requireGuestOrHigher.mockReset().mockResolvedValue(USER);
+  h.access.mockReset().mockResolvedValue(USER);
   h.mkdir.mockReset().mockResolvedValue(undefined);
   h.writeFile.mockReset().mockResolvedValue(undefined);
 });
@@ -45,7 +48,7 @@ const PNG_BYTES = new Uint8Array([
 
 describe("POST /api/upload", () => {
   it("renvoie la réponse d'auth (401) quand non authentifié", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
+    h.access.mockResolvedValue(
       NextResponse.json({ error: "x" }, { status: 401 }),
     );
 
@@ -57,7 +60,7 @@ describe("POST /api/upload", () => {
   });
 
   it("403 pour un invité", async () => {
-    h.requireGuestOrHigher.mockResolvedValue({
+    h.access.mockResolvedValue({
       user: { id: "g", role: "guest" },
     });
 

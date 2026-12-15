@@ -4,7 +4,7 @@ import {
   itemFaceFingerprint,
   withItemFaceFingerprint,
 } from "@/core/collect/itemFaces";
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { createLog } from "@/lib/log";
@@ -21,7 +21,7 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ itemId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
   if (auth.user.role === "guest") {
     return NextResponse.json(

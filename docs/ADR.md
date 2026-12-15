@@ -1558,3 +1558,40 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
     le fichier central reste à éditer pour chaque pack.
   - **Importer le registre depuis le code navigateur** : il embarquerait
     tous les providers et leur code Node.
+
+## ADR-051 — Chaque méthode de route déclare son niveau d'accès
+
+- **Date** : 2026-12-15
+- **Statut** : Accepté
+- **Contexte** : la lecture est publique, l'écriture demande le propriétaire
+  déverrouillé. 33 fichiers de routes passaient par `requireGuestOrHigher`,
+  marquée dépréciée, qui devinait le niveau d'après la méthode HTTP : `GET`
+  rendait un invité anonyme, le reste exigeait le propriétaire. Rien ne
+  disait, à la lecture d'une route, qui avait le droit de l'appeler ; onze
+  `GET` lisaient une session dont ils ne faisaient rien ; cinq tests
+  affirmaient qu'un `GET` pouvait répondre 401, ce que l'aide ne produisait
+  jamais.
+- **Décision** : trois niveaux, déclarés en tête de chaque méthode
+  (`lib/auth/session.ts`) :
+  - `readSession()` — lecture publique, `GET` / `HEAD` seulement ; rend la
+    session ou un invité anonyme, ne refuse jamais ;
+  - `requireOwner()` — écriture ;
+  - `requireAdmin()` — administration.
+    Une route purement publique, qui n'a pas besoin de savoir qui lit, ne
+    lit pas la session. `requireGuestOrHigher` est supprimée.
+- **Conséquences** :
+  - Garde `lib/guards/routeAccessGuard.test.ts` : toute méthode `POST`,
+    `PUT`, `PATCH` ou `DELETE` appelle `requireOwner` ou `requireAdmin` ;
+    aucune ne se contente de `readSession`. Deux exceptions déclarées avec
+    leur raison : l'inscription, et le changement de mot de passe qui vérifie
+    session et jeton sur place.
+  - `GET /api/shelves/art`, réservé à qui peut modifier une étagère, passe
+    par `requireOwner` : un visiteur sans session reçoit 401 au lieu de 403.
+  - Les refus d'invité écrits à la main dans les méthodes d'écriture restent,
+    en seconde barrière ; ils ne sont plus la seule.
+  - Vérifié sans session sur le serveur de dev : lectures 200, écritures 401.
+- **Alternatives écartées** :
+  - **Une enveloppe `route({ access }, handler)`** : elle changerait la forme
+    de 70 fichiers et de leurs tests pour le même verrou ; le garde suffit.
+  - **Garder l'aide dépréciée** : le niveau d'accès reste implicite, et une
+    route `GET` qui écrit passe pour une lecture.

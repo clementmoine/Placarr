@@ -5,7 +5,7 @@ import {
   commitAbsenceWrite,
   parsePriceCents,
 } from "@/core/collect/itemAbsence";
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
 import { parseIdList as normalizeItemIds } from "@/lib/shared/idList";
@@ -38,7 +38,7 @@ function hasAbsenceOverlay(patch: Record<string, unknown>): boolean {
  * semantics for empty / untouched bulk fields).
  */
 export async function PATCH(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {

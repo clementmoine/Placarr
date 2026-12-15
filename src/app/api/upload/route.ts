@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { uploadsDir } from "@/lib/runtimeData";
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { randomUUID } from "crypto";
@@ -32,7 +32,7 @@ const ALLOWED_MIMETYPES = [
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   // Guest users are read-only and cannot upload images

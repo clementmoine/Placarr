@@ -1,7 +1,7 @@
 import { UserRole } from "@/generated/prisma/browser";
 import { getServerSession } from "next-auth";
 import type { Session } from "next-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth/config";
 
@@ -29,15 +29,39 @@ export async function requireAdmin() {
   return session;
 }
 
-/** Public read — returns the session when unlocked, otherwise null. */
-export async function requireReadAccess(
-  _req?: NextRequest,
-): Promise<Session | null> {
-  return getAuthSession();
+/**
+ * Les trois niveaux d'accès d'une route, à déclarer en tête de chaque
+ * méthode (`lib/guards/routeAccessGuard.test.ts`) :
+ *
+ * - {@link readSession} — lecture publique : `GET` / `HEAD` seulement ;
+ * - {@link requireOwner} — écriture : le propriétaire déverrouillé ;
+ * - {@link requireAdmin} — administration.
+ */
+
+/** Visiteur sans session : il lit la collection du propriétaire, rien d'autre. */
+function anonymousGuestSession(): Session {
+  return {
+    user: {
+      id: "",
+      role: UserRole.guest,
+      email: null,
+      name: null,
+      image: null,
+    },
+    expires: "",
+  } as Session;
+}
+
+/**
+ * Lecture publique — la session quand l'app est déverrouillée, sinon un
+ * invité anonyme. Ne refuse jamais : à ne pas utiliser pour une écriture.
+ */
+export async function readSession(): Promise<Session> {
+  return (await getAuthSession()) ?? anonymousGuestSession();
 }
 
 /** Write access — unlocked owner (app password) only. */
-export async function requireOwner(_req?: NextRequest) {
+export async function requireOwner() {
   const session = await getAuthSession();
 
   if (!session?.user?.id) {
@@ -55,27 +79,4 @@ export async function requireOwner(_req?: NextRequest) {
   }
 
   return session;
-}
-
-/**
- * @deprecated Prefer requireReadAccess / requireOwner.
- * GET → session or null-as-guest stand-in for legacy call sites;
- * other methods → requireOwner.
- */
-export async function requireGuestOrHigher(req: NextRequest) {
-  if (req.method === "GET" || req.method === "HEAD") {
-    const session = await requireReadAccess(req);
-    if (session) return session;
-    return {
-      user: {
-        id: "",
-        role: UserRole.guest,
-        email: null,
-        name: null,
-        image: null,
-      },
-      expires: "",
-    } as Session;
-  }
-  return requireOwner(req);
 }

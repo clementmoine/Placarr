@@ -1,7 +1,7 @@
 import { Condition, type Prisma, Type } from "@/generated/prisma/browser";
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
 import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
@@ -319,7 +319,7 @@ async function resolveBatchCreateRows(
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {
@@ -413,7 +413,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {
@@ -572,7 +572,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {
@@ -622,7 +622,7 @@ export async function DELETE(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {

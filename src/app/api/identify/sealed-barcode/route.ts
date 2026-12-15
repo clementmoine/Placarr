@@ -5,7 +5,6 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { cleanCode } from "@/core/identify/query";
 import { resolveSealedSkuByBarcode } from "@/core/identify/resolveSealedSkuByBarcode";
-import { requireGuestOrHigher } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { assetsSealedProductRoleUrl } from "@/lib/packAssetUrls";
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
@@ -30,9 +29,6 @@ function enrichHit(productKey: string, packId: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
-
   const code = cleanCode(req.nextUrl.searchParams.get("q"));
   if (!code) {
     return NextResponse.json({ error: "Missing barcode" }, { status: 400 });

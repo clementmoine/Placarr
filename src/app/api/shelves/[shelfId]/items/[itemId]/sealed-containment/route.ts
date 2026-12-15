@@ -9,7 +9,7 @@ import {
   canReadOwnedRow,
   collectionUserIdFor,
   getCollectionOwnerId,
-  requireGuestOrHigher,
+  readSession,
 } from "@/lib/auth";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
 import type { MediaType } from "@/types/providerRegistry";
@@ -18,8 +18,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ shelfId: string; itemId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(request);
-  if (auth instanceof NextResponse) return auth;
+  const auth = await readSession();
 
   const { shelfId: rawShelf, itemId: rawItem } = await context.params;
   const scopeUserId = await collectionUserIdFor(auth.user);

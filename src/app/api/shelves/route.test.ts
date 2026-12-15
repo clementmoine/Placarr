@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   summarizeShelfItemPrices: vi.fn(),
   reconcileOrphanedMetadataRefreshesForUser: vi.fn(),
   shelf: {
@@ -25,7 +25,8 @@ vi.mock("@/core/commerce/pricing/resolver", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: h.requireGuestOrHigher,
+  readSession: h.access,
+  requireOwner: h.access,
   collectionUserIdFor: async (user: { id: string; role: string }) =>
     user.role === "guest" ? "owner-1" : user.id,
   getCollectionOwnerId: async () => "owner-1",
@@ -83,7 +84,7 @@ function withBody(method: string, body: unknown) {
 
 beforeEach(() => {
   for (const fn of [
-    h.requireGuestOrHigher,
+    h.access,
     h.summarizeShelfItemPrices,
     h.reconcileOrphanedMetadataRefreshesForUser,
     h.shelf.findUnique,
@@ -105,18 +106,18 @@ beforeEach(() => {
 });
 
 describe("GET /api/shelves — autorisation & cloisonnement", () => {
-  it("401 non authentifié", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
-      NextResponse.json({ error: "x" }, { status: 401 }),
-    );
+  it("la lecture ne renvoie pas 401 : sans session, on lit en invité", async () => {
+    // `readSession` ne refuse jamais ; sans session il rend un invité anonyme.
+    h.access.mockResolvedValue({ user: { id: "", role: "guest" } });
+    h.shelf.findMany.mockResolvedValue([]);
 
     const res = await GET(get("/api/shelves"));
 
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
   });
 
   it("403 sur l'étagère d'un autre user (non admin)", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findUnique.mockResolvedValue({ userId: "u2", items: [] });
 
     const res = await GET(get("/api/shelves?id=s1"));
@@ -128,7 +129,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
   });
 
   it("autorise le propriétaire", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findUnique.mockResolvedValue({ userId: "u1", items: [] });
 
     const res = await GET(get("/api/shelves?id=s1"));
@@ -137,7 +138,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
   });
 
   it("la liste est cloisonnée à l'utilisateur courant", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findMany.mockResolvedValue([]);
 
     await GET(get("/api/shelves"));
@@ -146,7 +147,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
   });
 
   it("le guest lit la collection du propriétaire", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(GUEST);
+    h.access.mockResolvedValue(GUEST);
     h.shelf.findMany.mockResolvedValue([]);
 
     await GET(get("/api/shelves"));
@@ -156,7 +157,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
   });
 
   it("un visiteur anonyme (session guest vide) lit aussi la collection owner", async () => {
-    h.requireGuestOrHigher.mockResolvedValue({
+    h.access.mockResolvedValue({
       user: { id: "", role: "guest" },
     });
     h.shelf.findMany.mockResolvedValue([]);
@@ -167,7 +168,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
   });
 
   it("attache le bestItem = l'item le mieux noté ayant un fond", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findMany.mockResolvedValue([
       { id: "s1", name: "S", _count: { items: 2 } },
     ]);
@@ -204,7 +205,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
   });
 
   it("lite=1 saute l'enrichissement bestItem", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findMany.mockResolvedValue([
       { id: "s1", name: "S", _count: { items: 2 } },
     ]);
@@ -218,7 +219,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
   });
 
   it("aligne les numéros de volume d'une série, sans toucher aux items isolés", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findUnique.mockResolvedValue({
       userId: "u1",
       type: "books",
@@ -250,7 +251,7 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
 
 describe("POST /api/shelves — autorisation", () => {
   it("403 pour un invité", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(GUEST);
+    h.access.mockResolvedValue(GUEST);
 
     const res = await POST(withBody("POST", { name: "S", type: "games" }));
 
@@ -259,7 +260,7 @@ describe("POST /api/shelves — autorisation", () => {
   });
 
   it("crée l'étagère avec le userId du propriétaire", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.create.mockResolvedValue({ id: "s1", items: [] });
 
     const res = await POST(
@@ -279,7 +280,7 @@ describe("POST /api/shelves — autorisation", () => {
 
 describe("PATCH /api/shelves — autorisation", () => {
   it("403 pour un invité", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(GUEST);
+    h.access.mockResolvedValue(GUEST);
 
     const res = await PATCH(withBody("PATCH", { id: "s1", name: "Y" }));
 
@@ -288,7 +289,7 @@ describe("PATCH /api/shelves — autorisation", () => {
   });
 
   it("403 sur l'étagère d'un autre user", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findUnique.mockResolvedValue({ userId: "u2" });
 
     const res = await PATCH(withBody("PATCH", { id: "s1", name: "Y" }));
@@ -298,7 +299,7 @@ describe("PATCH /api/shelves — autorisation", () => {
   });
 
   it("un admin peut modifier l'étagère d'un autre user", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(ADMIN);
+    h.access.mockResolvedValue(ADMIN);
     h.shelf.findUnique.mockResolvedValue({ userId: "u2" });
     h.shelf.update.mockResolvedValue({ id: "s1", items: [] });
 
@@ -312,7 +313,7 @@ describe("PATCH /api/shelves — autorisation", () => {
 
 describe("DELETE /api/shelves — autorisation", () => {
   it("403 pour un invité", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(GUEST);
+    h.access.mockResolvedValue(GUEST);
 
     const res = await DELETE(get("/api/shelves?id=s1"));
 
@@ -321,7 +322,7 @@ describe("DELETE /api/shelves — autorisation", () => {
   });
 
   it("400 quand id manque", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
 
     const res = await DELETE(get("/api/shelves"));
 
@@ -329,7 +330,7 @@ describe("DELETE /api/shelves — autorisation", () => {
   });
 
   it("403 sur l'étagère d'un autre user", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findUnique.mockResolvedValue({ userId: "u2" });
 
     const res = await DELETE(get("/api/shelves?id=s1"));
@@ -339,7 +340,7 @@ describe("DELETE /api/shelves — autorisation", () => {
   });
 
   it("supprime l'étagère de son propriétaire", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findUnique.mockResolvedValue({ userId: "u1" });
     h.item.count.mockResolvedValue(0);
     h.shelf.delete.mockResolvedValue({});
@@ -351,7 +352,7 @@ describe("DELETE /api/shelves — autorisation", () => {
   });
 
   it("refuse de supprimer une étagère non vide", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.shelf.findUnique.mockResolvedValue({ userId: "u1" });
     h.item.count.mockResolvedValue(3);
 

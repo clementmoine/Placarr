@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: async () => ({ user: { id: "owner", role: "user" } }),
+  requireOwner: async () => ({ user: { id: "owner", role: "user" } }),
 }));
 vi.mock("@/lib/routing/resolveIds", () => ({
   resolveItemId: async () => "box",

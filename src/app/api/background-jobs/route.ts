@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { readSession, requireOwner } from "@/lib/auth";
 import {
   cancelAllBackgroundJobsForUser,
   listBackgroundJobsForUser,
@@ -9,9 +9,8 @@ import { createLog } from "@/lib/log";
 
 const backgroundJobsLog = createLog("background-jobs");
 
-export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
+export async function GET(_req: NextRequest) {
+  const auth = await readSession();
 
   if (auth.user.role === "guest") {
     return NextResponse.json({ jobs: [], count: 0 });
@@ -35,8 +34,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+export async function DELETE(_req: NextRequest) {
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   if (auth.user.role === "guest") {

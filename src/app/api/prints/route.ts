@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
 import {
   lookupPrintCandidate,
   printSearchCatalogues,
@@ -82,9 +81,6 @@ async function withLocalMasks<
  * this is how an item gets identified before it exists.
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
-
   try {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim();

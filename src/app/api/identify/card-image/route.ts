@@ -52,7 +52,7 @@ import {
 } from "@/core/identify/productEmbeddingIndex";
 import { fuseCardAndProductIdentify } from "@/core/identify/productIdentifyFuse";
 import type { ProductVisualMatch } from "@/core/identify/productVisualIndex";
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
 import { isCataloguePackId } from "@/lib/admin/cataloguePacks";
 import {
@@ -284,7 +284,7 @@ async function matchVisualViews(
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   // Live camera ~1 sample/s while hunting; slower once a suggestion is stable.

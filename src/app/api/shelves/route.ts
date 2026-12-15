@@ -7,7 +7,8 @@ import {
   canReadOwnedRow,
   collectionUserIdFor,
   getCollectionOwnerId,
-  requireGuestOrHigher,
+  readSession,
+  requireOwner,
 } from "@/lib/auth";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { isShelfTypeReady } from "@/lib/shelfTypeReadiness";
@@ -207,8 +208,7 @@ async function withBestItems<T extends { id: string }>(
 
 export async function GET(req: NextRequest) {
   return withRequestUiLocale(req, async (uiLocale) => {
-    const auth = await requireGuestOrHigher(req);
-    if (auth instanceof NextResponse) return auth;
+    const auth = await readSession();
 
     if (auth.user.role !== "guest") {
       await reconcileOrphanedMetadataRefreshesForUser(auth.user.id);
@@ -382,7 +382,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   // Only admin and regular users can create shelves
@@ -437,7 +437,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   // Only admin and regular users can update shelves
@@ -541,7 +541,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
 
   // Only admin and regular users can delete shelves

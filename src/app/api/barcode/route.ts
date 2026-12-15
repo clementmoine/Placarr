@@ -4,7 +4,6 @@ import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
 import { cleanCode } from "@/core/identify/query";
 import { resolveBarcode } from "@/core/identify/resolver";
 import { resolveSealedSkuByBarcode } from "@/core/identify/resolveSealedSkuByBarcode";
-import { requireGuestOrHigher } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { assetsSealedProductRoleUrl } from "@/lib/packAssetUrls";
 import { createLog } from "@/lib/log";
@@ -67,9 +66,6 @@ function sealedPayload(barcode: string) {
 
 export async function GET(req: NextRequest) {
   // Proxy vers des API tierces (souvent payantes) → auth obligatoire.
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
-
   const refreshParam =
     req.nextUrl.searchParams.get("refresh") ||
     req.nextUrl.searchParams.get("noCache") ||

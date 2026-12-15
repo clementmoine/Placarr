@@ -3,7 +3,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { readSession } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 
@@ -11,8 +11,7 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ itemId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
+  const auth = await readSession();
 
   const { itemId: rawId } = await context.params;
   const shelfId = req.nextUrl.searchParams.get("shelfId");

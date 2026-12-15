@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { presentItemFromStorage } from "@/core/collect/present";
 import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQuery";
@@ -16,7 +16,7 @@ export async function POST(
   context: { params: Promise<{ itemId: string }> },
 ) {
   return withRequestUiLocale(req, async (uiLocale) => {
-    const auth = await requireGuestOrHigher(req);
+    const auth = await requireOwner();
     if (auth instanceof NextResponse) return auth;
 
     if (auth.user.role === "guest") {

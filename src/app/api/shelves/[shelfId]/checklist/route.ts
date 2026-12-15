@@ -34,7 +34,6 @@ import { makeVirtualProductLoader } from "@/lib/collect/sealedProductsLoad";
 */
 import "@/core/catalog/registry";
 import { prisma } from "@/lib/db/prisma";
-import { requireGuestOrHigher } from "@/lib/auth";
 import { resolveShelfId } from "@/lib/routing/resolveIds";
 import type { MediaType } from "@/types/providerRegistry";
 
@@ -71,9 +70,6 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ shelfId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(request);
-  if (auth instanceof NextResponse) return auth;
-
   const { shelfId: raw } = await context.params;
   const shelfId = await resolveShelfId(raw);
   if (!shelfId) {

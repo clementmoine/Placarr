@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   item: {
     create: vi.fn(),
     findMany: vi.fn(),
@@ -22,7 +22,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: h.requireGuestOrHigher,
+  readSession: h.access,
+  requireOwner: h.access,
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
@@ -83,7 +84,7 @@ function withBody(
 
 beforeEach(() => {
   for (const fn of [
-    h.requireGuestOrHigher,
+    h.access,
     h.item.create,
     h.item.findMany,
     h.item.update,
@@ -101,7 +102,7 @@ beforeEach(() => {
   ]) {
     fn.mockReset();
   }
-  h.requireGuestOrHigher.mockResolvedValue(USER);
+  h.access.mockResolvedValue(USER);
   h.resolveShelfId.mockImplementation(async (id: string) => id);
   h.supportsPrintSearch.mockReturnValue(false);
   h.resolveUniquePrintCandidate.mockResolvedValue(null);
@@ -271,7 +272,7 @@ describe("POST /api/items/batch", () => {
   });
 
   it("blocks guests", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
+    h.access.mockResolvedValue(
       NextResponse.json({ error: "x" }, { status: 403 }),
     );
 
@@ -478,7 +479,7 @@ describe("DELETE /api/items/batch", () => {
   });
 
   it("blocks guests", async () => {
-    h.requireGuestOrHigher.mockResolvedValue({
+    h.access.mockResolvedValue({
       user: { id: "g1", role: "guest" },
     });
 

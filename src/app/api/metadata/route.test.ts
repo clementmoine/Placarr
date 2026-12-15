@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   getMetadata: vi.fn(),
   getDatabaseSuggestions: vi.fn(),
   filterMetadataForShelfPlatform: vi.fn((_m: unknown) => _m),
@@ -12,7 +12,10 @@ const h = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@/lib/auth", () => ({ requireGuestOrHigher: h.requireGuestOrHigher }));
+vi.mock("@/lib/auth", () => ({
+  readSession: h.access,
+  requireOwner: h.access,
+}));
 vi.mock("@/core/enrich", () => ({
   getMetadata: h.getMetadata,
   getDatabaseSuggestions: h.getDatabaseSuggestions,
@@ -32,7 +35,7 @@ function metadataReq(query: string) {
 }
 
 beforeEach(() => {
-  h.requireGuestOrHigher.mockReset().mockResolvedValue(USER);
+  h.access.mockReset().mockResolvedValue(USER);
   h.getMetadata.mockReset().mockResolvedValue({ title: "Tetris" });
   h.getDatabaseSuggestions.mockReset().mockResolvedValue([]);
   h.filterMetadataForShelfPlatform.mockClear();
@@ -41,12 +44,10 @@ beforeEach(() => {
 });
 
 describe("GET /api/metadata", () => {
-  it("renvoie 401 quand non authentifié", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
-      NextResponse.json({ error: "x" }, { status: 401 }),
-    );
-    const res = await GET(metadataReq("name=Tetris&type=games"));
-    expect(res.status).toBe(401);
+  it("lecture publique : ne demande aucune session", async () => {
+    const res = await GET(metadataReq("type=games"));
+    expect(res.status).not.toBe(401);
+    expect(h.access).not.toHaveBeenCalled();
   });
 
   it("400 sans name/type", async () => {

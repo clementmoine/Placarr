@@ -17,7 +17,7 @@ import {
   reattachChildRef,
 } from "@/core/collect/sealedReattach";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
-import { requireGuestOrHigher } from "@/lib/auth";
+import { readSession, requireOwner } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { itemEventSnapshot } from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
@@ -85,8 +85,7 @@ export async function GET(
   context: { params: Promise<{ itemId: string }> },
 ) {
   return withRequestUiLocale(req, async () => {
-    const auth = await requireGuestOrHigher(req);
-    if (auth instanceof NextResponse) return auth;
+    const auth = await readSession();
 
     const { itemId: rawId } = await context.params;
     const shelfIdParam = req.nextUrl.searchParams.get("shelfId");
@@ -186,7 +185,7 @@ export async function POST(
   context: { params: Promise<{ itemId: string }> },
 ) {
   return withRequestUiLocale(req, async (uiLocale) => {
-    const auth = await requireGuestOrHigher(req);
+    const auth = await requireOwner();
     if (auth instanceof NextResponse) return auth;
     if (auth.user.role === "guest") {
       return NextResponse.json(
@@ -343,7 +342,7 @@ export async function DELETE(
   context: { params: Promise<{ itemId: string }> },
 ) {
   return withRequestUiLocale(req, async (uiLocale) => {
-    const auth = await requireGuestOrHigher(req);
+    const auth = await requireOwner();
     if (auth instanceof NextResponse) return auth;
     if (auth.user.role === "guest") {
       return NextResponse.json(

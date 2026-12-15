@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
 import { isAllowedRemoteImageProxyTarget } from "@/core/enrich/media/remoteImageProxyValidation.server";
 import { fetchRemoteImageBuffer } from "@/core/enrich/media/remoteFetch";
 import {
@@ -58,9 +57,6 @@ async function fetchWithinBudget<T>(
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
-
   const rawUrl = req.nextUrl.searchParams.get("url")?.trim();
   if (!rawUrl) {
     return NextResponse.json(

@@ -4,15 +4,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
-import { requireGuestOrHigher } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { assetsSealedProductRoleUrl } from "@/lib/packAssetUrls";
 import { sealedProductKey } from "@/providers/shared/sealedProducts/indexFormat";
 
 export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
-
   const skuKey = (req.nextUrl.searchParams.get("skuKey") || "").trim();
   if (!skuKey) {
     return NextResponse.json({ error: "skuKey required" }, { status: 400 });

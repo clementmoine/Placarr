@@ -5,7 +5,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { readSession } from "@/lib/auth";
 import {
   gamesInShelf,
   sealedProductModulesForShelf,
@@ -33,8 +33,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ shelfId: string }> },
 ) {
-  const auth = await requireGuestOrHigher(request);
-  if (auth instanceof NextResponse) return auth;
+  const auth = await readSession();
 
   const { shelfId: raw } = await context.params;
   const shelfId = await resolveShelfId(raw);

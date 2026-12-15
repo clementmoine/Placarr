@@ -6,12 +6,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   dataDir: "",
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: h.requireGuestOrHigher,
+  readSession: h.access,
+  requireOwner: h.access,
 }));
 vi.mock("@/lib/runtimeData", () => ({
   dataRoot: () => h.dataDir,
@@ -41,7 +42,7 @@ const report = {
 describe("POST /api/scan/crash-report", () => {
   beforeEach(() => {
     h.dataDir = mkdtempSync(path.join(tmpdir(), "scan-crash-"));
-    h.requireGuestOrHigher.mockResolvedValue({ user: { id: "u1" } });
+    h.access.mockResolvedValue({ user: { id: "u1" } });
   });
   afterEach(() => {
     rmSync(h.dataDir, { recursive: true, force: true });
@@ -73,7 +74,7 @@ describe("POST /api/scan/crash-report", () => {
   });
 
   it("suit le contrôle d'accès des routes de scan", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
+    h.access.mockResolvedValue(
       NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
     );
     expect((await POST(post(report))).status).toBe(401);

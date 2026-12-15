@@ -37,9 +37,16 @@ PR `perf/gains-rapides` ; ce fichier garde **ce qui reste**, classé par gain.
 
 ## Reste — routes API (risque d'erreur, risque moyen)
 
-- Pas d'enveloppe de route commune. 44 fichiers de routes passent par
-  `requireGuestOrHigher`, marqué déprécié ; le refus d'écriture d'un invité
-  est un contrôle recopié à la main dans chaque route.
+- ~~Niveau d'accès implicite~~ — fait le 15 décembre (ADR-051) : chaque
+  méthode déclare `readSession`, `requireOwner` ou `requireAdmin`, l'aide
+  dépréciée est supprimée, un garde refuse une écriture sans contrôle. Reste
+  le rapport d'erreur recopié (une quarantaine de `catch` et de réponses
+  d'erreur écrits à la main) et la validation des corps de requête (une
+  seule route utilise zod).
+- `GET /api/admin/foil-meta` n'exige qu'une session, pas le rôle admin, et
+  les pages publiques l'appellent : un visiteur reçoit 401 (vu dans la
+  console). À trancher : route publique sous un autre chemin, ou foils
+  réservés aux sessions. Elle nomme aussi `pokemon` et `lorcana` en dur.
 - `prisma.item.create` existe à quatre endroits ; le POST et le PATCH de
   `api/items/route.ts` font environ 400 lignes chacun. Piste : services
   `createItem` / `updateItem` dans `core/collect`, appelés par les routes

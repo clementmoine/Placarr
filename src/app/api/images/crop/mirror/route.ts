@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 
-import { requireGuestOrHigher } from "@/lib/auth";
 import { downloadRemoteImage } from "@/core/enrich/media/imageDownload";
 import {
   editDerivativeBaseName,
@@ -85,9 +84,6 @@ function readStoredCrop(sourceUrl: string, role: string): CropBox | null {
  * caller can use the result unconditionally.
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
-
   try {
     const params = new URL(req.url).searchParams;
     const source = params.get("source");

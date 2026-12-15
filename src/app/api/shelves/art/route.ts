@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { suggestShelfArt } from "@/core/catalog/shelfArt";
 
 /**
@@ -8,7 +8,7 @@ import { suggestShelfArt } from "@/core/catalog/shelfArt";
  * Réservé à qui peut modifier une étagère.
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
   if (auth.user.role === "guest") {
     return NextResponse.json(

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   item: {
     findMany: vi.fn(),
     update: vi.fn(),
@@ -16,7 +16,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: h.requireGuestOrHigher,
+  readSession: h.access,
+  requireOwner: h.access,
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
@@ -45,7 +46,7 @@ function withBody(body: unknown) {
 describe("PATCH /api/items/batch/lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.resolveItemId.mockImplementation(async (id: string) => id);
     h.resolveShelfId.mockImplementation(async (id: string) => id);
     h.item.update.mockResolvedValue({});
@@ -175,7 +176,7 @@ describe("PATCH /api/items/batch/lifecycle", () => {
   });
 
   it("blocks guests", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
+    h.access.mockResolvedValue(
       NextResponse.json({ error: "x" }, { status: 403 }),
     );
     const res = await PATCH(

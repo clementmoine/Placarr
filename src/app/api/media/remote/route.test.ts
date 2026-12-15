@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 
 const h = vi.hoisted(() => ({
   authReturn: { user: { id: "u1", role: "user" } } as unknown,
@@ -9,7 +9,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: vi.fn(async () => h.authReturn),
+  readSession: vi.fn(async () => h.authReturn),
+  requireOwner: vi.fn(async () => h.authReturn),
 }));
 vi.mock("@/core/enrich/media/remoteFetch", () => ({
   fetchRemoteImageBuffer: h.fetchRemoteImageBuffer,
@@ -171,11 +172,8 @@ describe("GET /api/media/remote", () => {
     }
   });
 
-  it("requires authentication", async () => {
-    const { requireGuestOrHigher } = await import("@/lib/auth");
-    vi.mocked(requireGuestOrHigher).mockResolvedValueOnce(
-      NextResponse.json({ error: "Authentication required" }, { status: 401 }),
-    );
+  it("is a public read: asks for no session", async () => {
+    const { readSession, requireOwner } = await import("@/lib/auth");
 
     const res = await GET(
       new NextRequest(
@@ -183,6 +181,8 @@ describe("GET /api/media/remote", () => {
       ),
     );
 
-    expect(res.status).toBe(401);
+    expect(res.status).not.toBe(401);
+    expect(readSession).not.toHaveBeenCalled();
+    expect(requireOwner).not.toHaveBeenCalled();
   });
 });

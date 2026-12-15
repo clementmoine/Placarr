@@ -9,7 +9,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: vi.fn(async () => h.authReturn),
+  readSession: vi.fn(async () => h.authReturn),
+  requireOwner: vi.fn(async () => h.authReturn),
 }));
 vi.mock("@/core/collect/jobs/backgroundJobs", () => ({
   listBackgroundJobsForUser: h.listBackgroundJobsForUser,

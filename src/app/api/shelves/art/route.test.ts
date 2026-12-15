@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   suggestShelfArt: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: h.requireGuestOrHigher,
+  readSession: h.access,
+  requireOwner: h.access,
 }));
 vi.mock("@/core/catalog/shelfArt", () => ({
   suggestShelfArt: h.suggestShelfArt,
@@ -21,7 +22,7 @@ const request = (query: string) =>
 describe("GET /api/shelves/art", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    h.requireGuestOrHigher.mockResolvedValue({
+    h.access.mockResolvedValue({
       user: { id: "u1", role: "admin" },
     });
     h.suggestShelfArt.mockResolvedValue({
@@ -62,7 +63,7 @@ describe("GET /api/shelves/art", () => {
   });
 
   it("refuse un invité", async () => {
-    h.requireGuestOrHigher.mockResolvedValue({
+    h.access.mockResolvedValue({
       user: { id: "g", role: "guest" },
     });
     const response = await GET(request("name=Wii&type=games"));
@@ -70,7 +71,7 @@ describe("GET /api/shelves/art", () => {
   });
 
   it("laisse passer la réponse d'authentification", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
+    h.access.mockResolvedValue(
       NextResponse.json({ error: "no" }, { status: 401 }),
     );
     expect((await GET(request("name=Wii&type=games"))).status).toBe(401);

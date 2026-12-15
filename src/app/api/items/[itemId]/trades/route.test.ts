@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const h = vi.hoisted(() => ({
-  requireGuestOrHigher: vi.fn(),
+  access: vi.fn(),
   resolveItemId: vi.fn(),
   item: { findUnique: vi.fn() },
   itemTradeLink: {
@@ -15,7 +15,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  requireGuestOrHigher: h.requireGuestOrHigher,
+  readSession: h.access,
+  requireOwner: h.access,
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
@@ -45,7 +46,7 @@ const params = Promise.resolve({ itemId: "a" });
 describe("/api/items/[itemId]/trades", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.access.mockResolvedValue(USER);
     h.resolveItemId.mockImplementation(async (id: string) => id);
     h.item.findUnique.mockResolvedValue({
       id: "a",
@@ -132,7 +133,7 @@ describe("/api/items/[itemId]/trades", () => {
   });
 
   it("blocks guests on POST", async () => {
-    h.requireGuestOrHigher.mockResolvedValue(
+    h.access.mockResolvedValue(
       NextResponse.json({ error: "x" }, { status: 403 }),
     );
     const res = await POST(req("POST", { counterpartItemId: "b" }), {

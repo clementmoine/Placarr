@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import sharp from "sharp";
 
-import { requireGuestOrHigher } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
 import { downloadRemoteImage } from "@/core/enrich/media/imageDownload";
 import {
@@ -143,9 +143,6 @@ async function resolveOriginal(
 
 /** Suggested rectangle + source dimensions, to seed the editor. */
 export async function GET(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
-  if (auth instanceof NextResponse) return auth;
-
   try {
     const raw = new URL(req.url).searchParams.get("url");
     if (!raw) {
@@ -217,7 +214,7 @@ function positiveInt(value: unknown): number | null {
  * disk untouched, so "revert" is just dropping the `_edited` suffix.
  */
 export async function POST(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
   if (auth.user.role === "guest") {
     return NextResponse.json(
@@ -344,7 +341,7 @@ export async function POST(req: NextRequest) {
  * point at it, and an unreferenced file costs nothing next to a broken cover.
  */
 export async function DELETE(req: NextRequest) {
-  const auth = await requireGuestOrHigher(req);
+  const auth = await requireOwner();
   if (auth instanceof NextResponse) return auth;
   if (auth.user.role === "guest") {
     return NextResponse.json(

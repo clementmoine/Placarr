@@ -18,8 +18,10 @@ import {
   dbhPrintFacts,
   dbhSealedDistributionCitation,
 } from "./sources/digCitations";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: DBH_PROVIDER_ID,
     providerLabel: "Dragon Ball Heroes",

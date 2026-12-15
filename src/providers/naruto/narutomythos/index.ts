@@ -19,8 +19,10 @@ import {
   mythosSetSortKey,
   normalizeMythosSearchQuery,
 } from "./printKey";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: NARUTO_MYTHOS_PROVIDER_ID,
     providerLabel: "Naruto Mythos",

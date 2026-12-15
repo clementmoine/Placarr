@@ -6,6 +6,7 @@
  *
  * Discovery, queries, and materialization live in `catalog.ts`.
  */
+import { registerCataloguePackSource } from "@/core/catalog/cataloguePackStore";
 import { abebooksModule } from "@/providers/abebooks";
 import { achatmoinscherModule } from "@/providers/achatmoinscher";
 import { babelioModule } from "@/providers/babelio";
@@ -215,3 +216,10 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   cardnexusModule,
   scandexModule,
 ];
+
+// Le hub Catalogue se dérive de ce que les modules annoncent (ADR-050). Lu
+// au premier appel seulement : un module pris dans un cycle d'imports n'est
+// pas encore défini pendant le chargement de ce fichier.
+registerCataloguePackSource(() =>
+  PROVIDER_MODULES.flatMap((module) => module?.catalog?.hubPacks ?? []),
+);

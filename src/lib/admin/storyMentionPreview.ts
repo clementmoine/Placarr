@@ -8,7 +8,7 @@ import {
   isCataloguePackId,
   resolveCataloguePackId,
   type CataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 import {
   listCatalogueProducts,
   type CatalogueSealedRow,

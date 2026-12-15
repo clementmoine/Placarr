@@ -14,7 +14,7 @@ vi.mock("@/providers/dragonball/dbsfw/cdn/ensureClient", () => ({
 import { discoverCatalogProviderModules } from "@/core/catalog/catalog";
 
 import { ensurePackClient } from "./catalogueClient";
-import { CATALOGUE_PACKS } from "./cataloguePacks";
+import { cataloguePacks } from "./cataloguePacks";
 
 function moduleForPack(packId: string) {
   return discoverCatalogProviderModules().find(
@@ -24,7 +24,7 @@ function moduleForPack(packId: string) {
 
 describe("ADR-026 — client du jeu déclaré par le pack", () => {
   it("tout pack à APK du store déclare ensureClient", () => {
-    const apkPacks = CATALOGUE_PACKS.filter((p) => p.androidPackageId);
+    const apkPacks = cataloguePacks().filter((p) => p.androidPackageId);
     expect(apkPacks.length).toBeGreaterThan(0);
     for (const pack of apkPacks) {
       expect(moduleForPack(pack.id)?.catalog?.ensureClient, pack.id).toBeTypeOf(

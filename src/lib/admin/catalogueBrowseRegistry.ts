@@ -9,7 +9,7 @@
  * core guard does not see bare `mtg:` / `pokemon:` key literals.
  */
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
-import type { CataloguePackId } from "@/lib/admin/cataloguePacks";
+import type { CataloguePackId } from "@/lib/admin/cataloguePackQueries";
 import { listDbsCgCatalogueBrowsePageRows } from "@/providers/dragonball/dbscg/catalogueBrowse";
 import { DBS_CG_PACK_ID } from "@/providers/dragonball/dbscg/indexStore";
 import { listDbsFwCatalogueBrowsePageRows } from "@/providers/dragonball/dbsfw/catalogueBrowse";

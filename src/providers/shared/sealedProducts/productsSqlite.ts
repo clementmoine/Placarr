@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, renameSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
-import { CATALOGUE_PACKS } from "@/lib/admin/cataloguePacks";
+import { cataloguePacks } from "@/lib/admin/cataloguePackQueries";
 import { packCatalogDb } from "@/lib/packPaths";
 import {
   replaceSqliteLiveFile,
@@ -451,9 +451,9 @@ export function loadProductsIndexFromSqlite(
  * Used as the default scan set for multi-pack GTIN lookup.
  */
 export function sealedCataloguePackIds(): string[] {
-  return CATALOGUE_PACKS.filter((pack) => pack.hasSealedProducts !== false).map(
-    (pack) => pack.id,
-  );
+  return cataloguePacks()
+    .filter((pack) => pack.hasSealedProducts !== false)
+    .map((pack) => pack.id);
 }
 
 /**

@@ -15,8 +15,10 @@ import {
   onepiecePrintFacts,
   onepieceSealedDistributionCitation,
 } from "./sources/digCitations";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: ONEPIECE_PROVIDER_ID,
     providerLabel: "One Piece Card Game",

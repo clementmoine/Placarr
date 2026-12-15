@@ -16,8 +16,10 @@ import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 
 import { dbsFwDbPath, DBS_FW_PACK_ID } from "../indexStore";
 import { DBS_FW_GAME } from "../identity";
+import { hubPack } from "../cataloguePack";
 
 const hooks = cardCatalogueHooks({
+  hub: hubPack,
   packId: DBS_FW_PACK_ID,
   effectPackId: DBS_FW_EFFECT_PACK_ID,
   printGame: DBS_FW_GAME,

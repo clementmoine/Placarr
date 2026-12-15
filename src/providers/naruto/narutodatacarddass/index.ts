@@ -19,8 +19,10 @@ import {
   dataCarddassSetSortKey,
   normalizeDataCarddassSearchQuery,
 } from "./printKey";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: NARUTO_DATA_CARDDASS_PROVIDER_ID,
     providerLabel: "Naruto Data Carddass",

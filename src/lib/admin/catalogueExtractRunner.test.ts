@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/runtimeData", () => ({
+vi.mock("@/lib/runtimeData", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/runtimeData")>()),
   dataRoot: () => "/tmp/placarr-data",
 }));
 
@@ -12,7 +13,7 @@ vi.mock("@/lib/admin/catalogueClient", () => ({ ensurePackClient }));
 import {
   CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,
   CATALOGUE_EXTRACT_DBS_FACES_TIMEOUT_MS,
-  CATALOGUE_EXTRACT_TARGETS,
+  catalogueExtractTargets,
   catalogueExtractLabel,
   catalogueExtractTimeoutMs,
   isCatalogueExtractTarget,
@@ -22,15 +23,15 @@ import {
   normalizeCatalogueExtractTarget,
   resolveCatalogueExtractPlan,
 } from "./catalogueExtractRunner";
-import { CATALOGUE_PACKS } from "./cataloguePacks";
+import { cataloguePacks } from "./cataloguePacks";
 
 describe("catalogueExtractRunner targets", () => {
   it("covers every catalogue pack extract target", () => {
-    for (const pack of CATALOGUE_PACKS) {
+    for (const pack of cataloguePacks()) {
       expect(isCatalogueExtractTarget(pack.extractTarget), pack.id).toBe(true);
     }
-    expect(CATALOGUE_EXTRACT_TARGETS).toEqual([
-      ...new Set(CATALOGUE_PACKS.map((pack) => pack.extractTarget)),
+    expect(catalogueExtractTargets()).toEqual([
+      ...new Set(cataloguePacks().map((pack) => pack.extractTarget)),
     ]);
   });
 

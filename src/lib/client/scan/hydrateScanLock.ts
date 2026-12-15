@@ -20,7 +20,8 @@ import {
   type BarcodeLookupView,
 } from "@/core/identify/query";
 import { getMetadataPreview } from "@/lib/api/metadata";
-import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
+import { cataloguePackInfo } from "@/lib/admin/cataloguePackQueries";
+import { ensureCataloguePacks } from "@/lib/client/cataloguePacksClient";
 import {
   suggestShelfForScan,
   type SuggestShelfRow,
@@ -485,6 +486,7 @@ async function hydrateCardLock(
   const printKey = lock.key.trim();
   ctx.onProgress?.(base);
 
+  await ensureCataloguePacks();
   const pack = cataloguePackInfo(lock.packId);
   const catalogueLabels = pack
     ? [pack.labelFr, pack.labelEn, pack.lineLabelFr, pack.lineLabelEn].filter(

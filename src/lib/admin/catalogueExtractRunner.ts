@@ -19,13 +19,13 @@ import {
   CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,
   CATALOGUE_EXTRACT_SCOPES,
   CATALOGUE_EXTRACT_TIMEOUT_MS,
-  CATALOGUE_PACKS,
+  cataloguePacks,
   cataloguePackForExtractTarget,
   cataloguePackInfo,
   resolveCataloguePackId,
   type CatalogueExtractScope,
   type CatalogueExtractTarget,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 
 import { fileExists } from "@/lib/fs/fileExists";
 /** Same vocabulary as Catalogue packs — adding a pack is enough. */
@@ -37,9 +37,10 @@ export {
   CATALOGUE_EXTRACT_TIMEOUT_MS,
 };
 
-export const CATALOGUE_EXTRACT_TARGETS: readonly CatalogueExtractTarget[] = [
-  ...new Set(CATALOGUE_PACKS.map((pack) => pack.extractTarget)),
-];
+/** Cibles d'extraction annoncées par les packs du hub, sans doublon. */
+export function catalogueExtractTargets(): readonly CatalogueExtractTarget[] {
+  return [...new Set(cataloguePacks().map((pack) => pack.extractTarget))];
+}
 
 /** Legacy admin targets → single pack extract. */
 const LEGACY_LORCANA_TARGETS = new Set([
@@ -53,7 +54,7 @@ export function normalizeCatalogueExtractTarget(
 ): CatalogueExtractTarget | null {
   if (typeof value !== "string") return null;
   const raw = value.trim();
-  if ((CATALOGUE_EXTRACT_TARGETS as readonly string[]).includes(raw)) {
+  if (catalogueExtractTargets().includes(raw)) {
     return raw as CatalogueExtractTarget;
   }
   if (LEGACY_LORCANA_TARGETS.has(raw)) return "lorcana";
@@ -67,7 +68,9 @@ export function isCatalogueExtractTarget(
 }
 
 export function catalogueExtractLabel(target: CatalogueExtractTarget): string {
-  const packs = CATALOGUE_PACKS.filter((pack) => pack.extractTarget === target);
+  const packs = cataloguePacks().filter(
+    (pack) => pack.extractTarget === target,
+  );
   if (packs.length > 1) return packs[0]!.franchiseLabelEn;
   return packs[0]?.labelEn ?? target;
 }
@@ -392,10 +395,8 @@ async function invokePackPipeline(
       await runMtgPackPipeline(argv);
       return;
     }
-    default: {
-      const _exhaustive: never = target;
-      throw new Error(`No in-process pipeline for ${_exhaustive}`);
-    }
+    default:
+      throw new Error(`No in-process pipeline for ${target}`);
   }
 }
 

@@ -1452,3 +1452,71 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
     en même temps ; un écart ne dirait plus d'où il vient.
   - **Garder les copies et reporter les corrections à la main** : c'est
     l'état actuel, et les corrections ne sont pas reportées.
+
+## ADR-050 — Le hub Catalogue se dérive de ce que les providers annoncent
+
+- **Date** : 2026-12-15
+- **Statut** : Accepté (principe posé par le propriétaire ; étape 1 livrée,
+  étapes suivantes listées plus bas)
+- **Contexte** : la règle du dépôt est que rien n'est nommé hors de son
+  module : un provider s'annonce au core, le core ne connaît ni source ni
+  jeu. Le hub Catalogue de l'admin y dérogeait. `lib/admin/cataloguePacks.ts`
+  portait une table écrite à la main de 31 packs, trois unions
+  d'identifiants (`CataloguePackId`, `CatalogueExtractTarget`,
+  `CatalogueFranchiseId`) et une carte d'alias de 70 entrées. 33 fichiers en
+  dépendaient, dont le core et 8 composants client. Ajouter une ligne TCG
+  demandait d'éditer ce fichier central.
+- **Décision** :
+  1. **Le provider annonce son pack.** Le descripteur
+     (`CataloguePackInfo`, contrat dans `src/types/cataloguePack.ts`) vit
+     dans le dossier du provider (`cataloguePack.ts`) et se branche sur son
+     module par `ProviderCatalogHooks.hubPacks`. Il porte aussi son rang
+     (`hubOrder`) et ses alias (`aliases`). Données seules, sérialisables.
+  2. **Le core dérive le hub du registre.** `core/catalog/registry.ts`
+     déclare sa source à `core/catalog/cataloguePackStore.ts`, lue au premier
+     appel. Aucune seconde liste de packs n'existe.
+  3. **Les identifiants sont des chaînes.** Plus d'union à tenir à jour.
+  4. **Le navigateur reçoit le hub du serveur**, il n'embarque pas les
+     providers : le layout `app/admin` le fournit aux écrans d'admin, et
+     `GET /api/catalogue/packs` au reste (scan).
+  5. **Deux entrées pour lire le hub.**
+     `lib/admin/cataloguePackQueries.ts` est sans dépendance serveur : c'est
+     celle du code navigateur, des providers et des modules admin qu'un
+     provider peut atteindre. `lib/admin/cataloguePacks.ts` charge d'abord le
+     registre : c'est celle des routes, des scripts et des jobs. Un provider
+     ne doit jamais atteindre le registre par ses imports (cycle).
+  6. **Le serveur Next charge le registre au démarrage**
+     (`src/instrumentation.ts`), pour qu'aucune route ne lise un hub vide.
+- **Conséquences** :
+  - Un nouveau pack de cartes = son dossier provider (avec son
+    `cataloguePack.ts`), son entrée au registre, son import dans `effects`.
+    Plus rien à éditer sous `lib/admin`.
+  - Lire le hub avant toute annonce renvoie une liste vide et journalise un
+    avertissement (`CatalogueHub`), une seule fois.
+  - `src/instrumentation.ts` lit `process.env.NEXT_RUNTIME` en clair, seule
+    forme que Next remplace à la compilation ; d'où une exception dans la
+    règle de lint sur `process.env` et `NEXT_RUNTIME` dans les variables
+    fournies par le runtime du garde `envExampleGuard`.
+  - Le garde de cécité du core perd ses exceptions pour
+    `lib/admin/cataloguePacks.ts`.
+  - Garde de migration : `cataloguePacks.equivalence.json` fige la table
+    d'avant, et un test exige que le hub annoncé lui soit identique. À
+    retirer une fois les étapes suivantes closes, pour qu'un nouveau pack
+    n'ait pas à s'y inscrire.
+- **Reste nommé hors des providers, à traiter ensuite** :
+  - `lib/admin/catalogueBrowseRegistry.ts` et `cataloguePackHooks.ts`
+    importent encore des providers nommés : à passer en crochets du module.
+  - `lib/admin/catalogueCards.ts` porte les règles Naruto : à sortir
+    derrière des crochets, après des tests de caractérisation.
+  - `lib/admin/catalogueExtractRunner.ts` garde un `case` par cible.
+  - `cataloguePackQueries.ts` garde deux alias d'id écrits en dur
+    (`naruto/ccg`, `naruto/en-ccg`) et les deux fonctions
+    `narutoCatalogueLineFor…`.
+  - `postExtract` reste une union à un nom de jeu.
+- **Alternatives écartées** :
+  - **Une liste centrale qui importe le descripteur de chaque provider** :
+    c'est encore nommer les providers hors du registre.
+  - **Garder la table et n'en dériver que les unions** (état du 23 octobre) :
+    le fichier central reste à éditer pour chaque pack.
+  - **Importer le registre depuis le code navigateur** : il embarquerait
+    tous les providers et leur code Node.

@@ -13,7 +13,7 @@ import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
 import {
   cataloguePackInfo,
   type CataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 import {
   isLocaleSpecificFace,
   loadLocaleSpecificFaces,

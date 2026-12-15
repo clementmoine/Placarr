@@ -10,6 +10,7 @@ import {
   LECLERC_PRINT_GAME,
   type LeclercOpSpec,
 } from "./pack";
+import { leclercHubPack } from "./cataloguePack";
 import {
   formatLeclercReference,
   leclercSetLabel,
@@ -19,6 +20,7 @@ import {
 function buildOpModule(op: LeclercOpSpec) {
   const label = leclercSetLabel(op.setCode);
   return createEmptyLocalTcgProvider({
+    hub: leclercHubPack(op),
     lineSpec: {
       providerId: op.providerId,
       providerLabel: `E.Leclerc — ${label}`,

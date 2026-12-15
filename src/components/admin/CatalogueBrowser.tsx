@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { useArtFaceOrientation } from "@/lib/client/hooks/useArtFaceOrientation";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
-import type { CataloguePackId } from "@/lib/admin/cataloguePacks";
+import type { CataloguePackId } from "@/lib/admin/cataloguePackQueries";
 import type {
   CatalogueCardRow,
   CataloguePrintedFilter,

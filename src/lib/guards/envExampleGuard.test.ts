@@ -24,7 +24,14 @@ const PROCESS_ENV = /process\.env(?:\.([A-Z][A-Z0-9_]*)|\[\s*"([^"]+)"\s*\])/g;
 const STRING_LITERAL = /"([^"]+)"/g;
 
 /** Variables du système ou de l'outillage, jamais à documenter. */
-const RUNTIME_PROVIDED = new Set(["NODE_ENV", "VITEST", "HOME", "CI"]);
+const RUNTIME_PROVIDED = new Set([
+  "NODE_ENV",
+  "VITEST",
+  "HOME",
+  "CI",
+  // Posée par Next selon le runtime qui exécute le code (nodejs / edge).
+  "NEXT_RUNTIME",
+]);
 
 function trackedSources({ tests }: { tests: boolean }): string[] {
   return execSync("git ls-files -z -- src scripts prisma", {

@@ -1,7 +1,10 @@
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
-import { CATALOGUE_PACKS, type CatalogueExtractTarget } from "./cataloguePacks";
+import {
+  cataloguePacks,
+  type CatalogueExtractTarget,
+} from "./cataloguePackQueries";
 
 export type FoilPackId = CatalogueExtractTarget;
 
@@ -122,7 +125,7 @@ export function clearFoilPackStatusesCache(): void {
 
 async function foilStatusFingerprint(dataRoot: string): Promise<string> {
   const parts: string[] = [dataRoot];
-  for (const pack of CATALOGUE_PACKS) {
+  for (const pack of cataloguePacks()) {
     const apkDir = path.join(dataRoot, pack.id, "staging", "apks");
     const shadersDir = path.join(dataRoot, pack.id, "foil", "shaders");
     for (const root of [
@@ -143,7 +146,7 @@ async function foilStatusFingerprint(dataRoot: string): Promise<string> {
 
 /**
  * Observe on-disk APK + foil extract state for the admin APK lab.
- * Pure FS walk — one row per CATALOGUE_PACKS entry, paths from the registry.
+ * Pure FS walk — one row per cataloguePacks() entry, paths from the registry.
  * Memoized by aggregate mtime of apk / shaders / extract markers.
  */
 export async function readFoilPackStatuses(opts: {
@@ -164,7 +167,7 @@ export async function readFoilPackStatuses(opts: {
     staging: string;
     extractTarget: CatalogueExtractTarget;
     extractMarkers: string[];
-  }> = CATALOGUE_PACKS.map((pack) => ({
+  }> = cataloguePacks().map((pack) => ({
     id: pack.extractTarget,
     label: pack.labelEn,
     dataPack: pack.id,

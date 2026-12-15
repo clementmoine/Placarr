@@ -22,7 +22,7 @@ import {
 import {
   catalogueCorpusPack,
   type CataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 import {
   matchPrintsAssetRest,
   resolvePrintFace,

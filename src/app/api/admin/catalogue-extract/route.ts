@@ -6,7 +6,7 @@ import {
   enqueueBackgroundWorkJob,
 } from "@/core/collect/jobs/workQueue";
 import {
-  CATALOGUE_EXTRACT_TARGETS,
+  catalogueExtractTargets,
   catalogueExtractLabel,
   normalizeCatalogueExtractScope,
   normalizeCatalogueExtractTarget,
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   if (!target) {
     return NextResponse.json(
       {
-        error: `target must be ${CATALOGUE_EXTRACT_TARGETS.join(", ")}`,
+        error: `target must be ${catalogueExtractTargets().join(", ")}`,
       },
       { status: 400 },
     );

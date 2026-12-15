@@ -8,7 +8,7 @@ import {
   catalogueCorpusPack,
   cataloguePackInfo,
   type CataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 import {
   includesFolded,
   normalizeForTokens,

@@ -12,7 +12,7 @@ import {
   BACKGROUND_WORK_STATUS,
   enqueueBackgroundWorkJob,
 } from "@/core/collect/jobs/workQueue";
-import { catalogueApkPacks } from "@/lib/admin/cataloguePacks";
+import { catalogueApkPacks } from "@/lib/admin/cataloguePackQueries";
 import { prisma } from "@/lib/db/prisma";
 import { readEnvFlag, readEnvNumber } from "@/lib/env";
 import { createLog } from "@/lib/log";

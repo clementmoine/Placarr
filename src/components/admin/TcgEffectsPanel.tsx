@@ -28,7 +28,7 @@ import {
   cataloguePackForDataPack,
   resolveCataloguePackId,
   type CataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 import { catalogueCorporaForMediaType } from "@/lib/client/catalogueCorpora";
 
 /**

@@ -1,7 +1,7 @@
 /**
  * Wiring auto — a local_catalog TCG module must be hub + effect wired.
  * Growth (new sets/cards/sealed after Sync) uses ProviderModule surfaces;
- * a brand-new pack still needs registry + CATALOGUE_PACKS + effects import
+ * a brand-new pack still needs registry + cataloguePacks() + effects import
  * until hub derivation lands — this guard fails loud when any link is missing.
  *
  * @see docs/tcg_new_pack.md
@@ -14,8 +14,8 @@ import { describe, expect, it } from "vitest";
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import { getEffectPack } from "@/core/render/foil/backend";
 import {
-  CATALOGUE_PACK_IDS,
-  CATALOGUE_PACKS,
+  cataloguePackIds,
+  cataloguePacks,
   cataloguePackForDataPack,
 } from "@/lib/admin/cataloguePacks";
 import type { ProviderModule } from "@/types/providerModule";
@@ -32,14 +32,14 @@ function localCatalogTcgModules(): ProviderModule[] {
 }
 
 describe("local TCG wiring (hub + effect)", () => {
-  it("derives CATALOGUE_PACK_IDS from CATALOGUE_PACKS (no drifted hand-list)", () => {
-    expect([...CATALOGUE_PACK_IDS]).toEqual(
-      CATALOGUE_PACKS.map((pack) => pack.id),
+  it("derives cataloguePackIds() from cataloguePacks() (no drifted hand-list)", () => {
+    expect([...cataloguePackIds()]).toEqual(
+      cataloguePacks().map((pack) => pack.id),
     );
-    expect(new Set(CATALOGUE_PACK_IDS).size).toBe(CATALOGUE_PACK_IDS.length);
+    expect(new Set(cataloguePackIds()).size).toBe(cataloguePackIds().length);
   });
 
-  it("every local_catalog TCG module resolves a CATALOGUE_PACKS hub entry", () => {
+  it("every local_catalog TCG module resolves a cataloguePacks() hub entry", () => {
     const missing: string[] = [];
     for (const mdl of localCatalogTcgModules()) {
       const dataPack = mdl.catalog!.dataPack;
@@ -50,13 +50,13 @@ describe("local TCG wiring (hub + effect)", () => {
     expect(missing).toEqual([]);
   });
 
-  it("every CATALOGUE_PACKS entry has a local_catalog TCG owner", () => {
+  it("every cataloguePacks() entry has a local_catalog TCG owner", () => {
     const owned = new Set(
       localCatalogTcgModules().map((mdl) => mdl.catalog!.dataPack),
     );
-    const orphan = CATALOGUE_PACKS.map((pack) => pack.id).filter(
-      (id) => !owned.has(id),
-    );
+    const orphan = cataloguePacks()
+      .map((pack) => pack.id)
+      .filter((id) => !owned.has(id));
     expect(orphan).toEqual([]);
   });
 

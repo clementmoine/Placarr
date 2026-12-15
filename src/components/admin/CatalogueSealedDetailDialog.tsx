@@ -15,7 +15,7 @@ import {
   CatalogueSealedContainedGrid,
   CatalogueSealedPrintGrid,
 } from "@/components/admin/CatalogueSealedPrintGrid";
-import type { CataloguePackId } from "@/lib/admin/cataloguePacks";
+import type { CataloguePackId } from "@/lib/admin/cataloguePackQueries";
 import type {
   CatalogueSealedContainedProduct,
   CatalogueSealedDetail,

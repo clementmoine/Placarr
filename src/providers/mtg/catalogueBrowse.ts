@@ -11,7 +11,6 @@
 import { existsSync, statSync } from "node:fs";
 
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
-import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
 import { assetsCardUrl } from "@/lib/packAssetUrls";
 import { packCatalogDb } from "@/lib/packPaths";
 import { catalogUrlMayStayRemote } from "@/providers/shared/catalogDurableCdn";
@@ -30,6 +29,7 @@ import {
 } from "./artUrls";
 import { MTG_PACK_ID } from "./pack";
 import { printCardFolder } from "@/core/identify/printKey";
+import { hubPack } from "./cataloguePack";
 
 type Cache = { stamp: string; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
@@ -129,8 +129,7 @@ export function buildMtgCatalogueBrowseRows(): CatalogueCardRow[] {
   const stamp = cacheStamp();
   if (cache && cache.stamp === stamp) return cache.rows;
 
-  const packInfo = cataloguePackInfo(MTG_PACK_ID);
-  const locales = packInfo?.catalogueLocales ?? (["en", "fr"] as const);
+  const locales = hubPack.catalogueLocales ?? (["en", "fr"] as const);
 
   const byKeyLang = new Map<string, CatalogueCardRow>();
   for (const lang of locales) {

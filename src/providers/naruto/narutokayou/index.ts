@@ -27,8 +27,10 @@ import {
   kayouSetSortKey,
   normalizeKayouSearchQuery,
 } from "./printKey";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: NARUTO_KAYOU_PROVIDER_ID,
     providerLabel: "Naruto Kayou",

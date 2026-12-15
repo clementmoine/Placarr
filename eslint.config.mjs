@@ -229,9 +229,14 @@ const eslintConfig = [
     // paresseuse, alias, interrupteurs et nombres). Les noms y passent en
     // littéral pour que `lib/guards/envExampleGuard.test.ts` les retrouve.
     // Les tests posent leurs variables (vi.stubEnv) ; scripts/ et prisma/
-    // gardent process.env.
+    // gardent process.env. `src/instrumentation.ts` lit NEXT_RUNTIME en
+    // clair : Next ne remplace que ce littéral à la compilation.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/env.ts", "src/**/*.test.{ts,tsx}"],
+    ignores: [
+      "src/lib/env.ts",
+      "src/instrumentation.ts",
+      "src/**/*.test.{ts,tsx}",
+    ],
     rules: {
       "no-restricted-properties": [
         "error",

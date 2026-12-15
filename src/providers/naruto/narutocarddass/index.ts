@@ -67,6 +67,7 @@ import {
   refreshGgArchivePriceOffers,
 } from "@/providers/naruto/shared/gg/ggArchivePrices";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
+import { hubPack } from "./cataloguePack";
 
 /**
  * Dig FR d'abord ; sinon Suruga yen (marché JA, FX → ~EUR) ; sinon
@@ -94,6 +95,7 @@ export async function refreshNarutoCarddassPriceOffers(
 const DATA_PACK = "naruto/carddass";
 
 const narutocarddassCatalogHooks = cardCatalogueHooks({
+  hub: hubPack,
   packId: DATA_PACK,
   effectPackId: NARUTO_CARDDASS_EFFECT_PACK_ID,
   printGame: "naruto",

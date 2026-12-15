@@ -16,7 +16,7 @@ import {
   resetCatalogueCardsCache,
 } from "@/lib/admin/catalogueCards";
 import {
-  CATALOGUE_PACK_IDS,
+  cataloguePackIds,
   cataloguePackInfo,
   type CataloguePackId,
   isCataloguePackId,
@@ -57,7 +57,7 @@ async function auditPack(pack: CataloguePackId): Promise<{
 async function main(): Promise<void> {
   const argv = process.argv.slice(2).filter((a) => !a.startsWith("-"));
   const packs = (
-    argv.length ? argv.filter(isCataloguePackId) : [...CATALOGUE_PACK_IDS]
+    argv.length ? argv.filter(isCataloguePackId) : [...cataloguePackIds()]
   ) as CataloguePackId[];
 
   const outDir = path.join(process.cwd(), "logs", "catalogue-missing-art");

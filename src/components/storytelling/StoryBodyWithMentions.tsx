@@ -20,7 +20,7 @@ import {
   parseStoryMentions,
   type StoryMention,
 } from "@/core/enrich/storytelling/mentions";
-import type { CataloguePackId } from "@/lib/admin/cataloguePacks";
+import type { CataloguePackId } from "@/lib/admin/cataloguePackQueries";
 import type { CatalogueSealedRow } from "@/lib/admin/catalogueProducts";
 import { cn } from "@/lib/shared/utils";
 

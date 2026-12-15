@@ -13,7 +13,6 @@ import {
   parsePrintKey,
   printCardFolder,
 } from "@/core/identify/printKey";
-import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
 import { packCardsDir } from "@/lib/packPaths";
 
 import { resolveNarutoDiskArtFilename } from "./diskArtAttachments";
@@ -27,6 +26,7 @@ import {
 import { narutoCatalogueLineForCard } from "./packs";
 import { belongsOnNarutoPromoChecklist } from "./sources/promos";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
+import { hubPack } from "./cataloguePack";
 
 const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource(
   "carddas-jp-double-illustrations.json",
@@ -115,13 +115,12 @@ function mintDonorKey(set: string, card: string): string {
 }
 
 function borrowChainFor(channelSet: string): readonly string[] {
-  const chain =
-    cataloguePackInfo("naruto/carddass")?.artBorrowFrom?.[channelSet];
+  const chain = hubPack.artBorrowFrom?.[channelSet];
   return chain ?? [];
 }
 
 function sameNumberArtFallbackEnabled(): boolean {
-  return cataloguePackInfo("naruto/carddass")?.sameNumberArtFallback === true;
+  return hubPack.sameNumberArtFallback === true;
 }
 
 /** Prefer earlier retail boosters, then TP / tin / promo / other. */

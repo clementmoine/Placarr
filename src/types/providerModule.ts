@@ -1,3 +1,4 @@
+import type { CataloguePackInfo } from "@/types/cataloguePack";
 import type { AttachmentType } from "@/generated/prisma/browser";
 
 import type { SourceProduct } from "@/core/identify/evidence/types";
@@ -727,6 +728,12 @@ export type ProviderCatalogPreview = {
 export interface ProviderCatalogHooks {
   /** Pack slug under `data/<pack>/` (may differ from provider id). */
   dataPack: string;
+  /**
+   * Packs que ce corpus annonce au hub Catalogue de l'admin (onglet, libellés,
+   * locales, extraction…). Le hub se dérive de ces annonces : aucun pack
+   * n'est nommé hors de son provider (ADR-050). Données seules, sérialisables.
+   */
+  hubPacks?: readonly CataloguePackInfo[];
   /**
    * Client de jeu téléchargé dont l'extract tire les rendus (APK du store,
    * client CDN…). Appelé par une seule étape commune avant Sync et Extract

@@ -23,8 +23,10 @@ import {
   parseDbsjccNumber,
 } from "./printKey";
 import { resolveDbsjccPrintKeyAlias } from "./printKeyAliases";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: DBS_JCC_PROVIDER_ID,
     providerLabel: "Dragon Ball JCC",

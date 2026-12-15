@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import {
   cataloguePackInfo,
   type CataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 import type { CatalogueSealedRow } from "@/lib/admin/catalogueProducts";
 import { printLanguageLabel } from "@/lib/shared/printLanguages";
 import { sealedKindLabel } from "@/providers/shared/sealedProducts/kinds";

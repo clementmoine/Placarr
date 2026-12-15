@@ -30,7 +30,7 @@ import {
   CATALOGUE_EXTRACT_DBS_FACES_TIMEOUT_MS,
   CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,
   CATALOGUE_EXTRACT_TIMEOUT_MS,
-  CATALOGUE_PACKS,
+  cataloguePacks,
   catalogueCorpusPack,
   catalogueFranchises,
   catalogueFranchiseForPack,
@@ -260,7 +260,7 @@ describe("cataloguePacks", () => {
   });
 
   it("keeps every pack self-describing: markers, empty probes, extract timeouts", () => {
-    for (const pack of CATALOGUE_PACKS) {
+    for (const pack of cataloguePacks()) {
       expect(pack.extractMarkers.length, pack.id).toBeGreaterThan(0);
       expect(pack.emptyUnless.length, pack.id).toBeGreaterThan(0);
       // Registry paths stay relative — foilStatus / foilCatalogSync root them.
@@ -303,7 +303,9 @@ describe("cataloguePacks", () => {
 
   it("limits foil meta / APK lab to Pokémon and Lorcana", () => {
     expect(
-      CATALOGUE_PACKS.filter((pack) => pack.hasFoilMeta).map((pack) => pack.id),
+      cataloguePacks()
+        .filter((pack) => pack.hasFoilMeta)
+        .map((pack) => pack.id),
     ).toEqual(["pokemon", "lorcana"]);
   });
 
@@ -2650,5 +2652,27 @@ describe("mergeCatalogueBackRows", () => {
         setBackUrls: {},
       }),
     ).toEqual(faces);
+  });
+});
+
+describe("hub annoncé par les providers (ADR-050)", () => {
+  it("reste identique à la table écrite à la main qu'il remplace", () => {
+    // Garde de migration : `cataloguePacks.equivalence.json` est la table
+    // d'avant, figée le jour du déplacement. À retirer une fois la migration
+    // close — un nouveau pack ne doit pas avoir à s'y inscrire.
+    const before = JSON.parse(
+      readFileSync(
+        path.join(__dirname, "cataloguePacks.equivalence.json"),
+        "utf8",
+      ),
+    ) as unknown[];
+    const announced = JSON.parse(JSON.stringify(cataloguePacks())) as Array<
+      Record<string, unknown>
+    >;
+    const withoutAnnounceFields = announced.map((pack) => {
+      const { hubOrder: _hubOrder, aliases: _aliases, ...rest } = pack;
+      return rest;
+    });
+    expect(withoutAnnounceFields).toEqual(before);
   });
 });

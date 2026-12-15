@@ -12,7 +12,7 @@ import path from "node:path";
 import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
-import { catalogueCorpusPack } from "@/lib/admin/cataloguePacks";
+import { catalogueCorpusPack } from "@/lib/admin/cataloguePackQueries";
 import { canonicalAssetPack } from "@/lib/packAssetUrls";
 import { packCardsDir } from "@/lib/packPaths";
 import { probeFaceFileDimensionsSync } from "@/providers/shared/faceFileDimensions";

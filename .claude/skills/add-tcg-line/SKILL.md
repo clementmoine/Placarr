@@ -28,7 +28,7 @@ src/providers/<franchise>/<id>/
   curated/      # cards/ products/ sources/ (+ BACK.md notes, never installed)
 ```
 
-Then: registry entry in `src/core/catalog/registry.ts`, `CATALOGUE_PACKS` entry, `src/effects/<id>/` + side-effect import in `src/effects/index.ts`, minimal curated back, a `catalogueSetFromPrintKey` test on a real printKey, add the id to `FACTORY_LOCAL_TCG_IDS` in `localTcgContract.test.ts`. Never copy a legacy pack (`narutocarddass`, `lorcanatcg`, `pokemontcglive`, `dbscg`, `dbsfw`) — start from the factory. References: `bleach/bleachscb`, `naruto/narutoranks`, `onepiece`.
+Then: registry entry in `src/core/catalog/registry.ts`, a `cataloguePack.ts` descriptor in the provider folder passed to the factory as `hub` (the admin hub is derived from what modules announce, ADR-050 — nothing to edit under `src/lib/admin`), `src/effects/<id>/` + side-effect import in `src/effects/index.ts`, minimal curated back, a `catalogueSetFromPrintKey` test on a real printKey, add the id to `FACTORY_LOCAL_TCG_IDS` in `localTcgContract.test.ts`. Never copy a legacy pack (`narutocarddass`, `lorcanatcg`, `pokemontcglive`, `dbscg`, `dbsfw`) — start from the factory. References: `bleach/bleachscb`, `naruto/narutoranks`, `onepiece`.
 
 ## Growing a pack (new sets / cards / sealed / faces)
 

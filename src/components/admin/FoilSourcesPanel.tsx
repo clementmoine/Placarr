@@ -24,7 +24,7 @@ import {
   cataloguePackInfo,
   foilExtractNeedsApk,
   resolveCataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 
 type FoilLogResponse = {
   pack: CatalogueExtractTarget;

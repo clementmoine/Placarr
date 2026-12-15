@@ -1,7 +1,7 @@
 import axios from "axios";
 import type { QueryClient } from "@tanstack/react-query";
 
-import type { CatalogueExtractTarget } from "@/lib/admin/cataloguePacks";
+import type { CatalogueExtractTarget } from "@/lib/admin/cataloguePackQueries";
 
 export type BackgroundJob = {
   id: string;

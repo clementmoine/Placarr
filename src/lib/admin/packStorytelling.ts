@@ -5,7 +5,7 @@ import "server-only";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 import { storyBodyPlainText } from "@/core/enrich/storytelling/mentions";
-import type { CataloguePackId } from "@/lib/admin/cataloguePacks";
+import type { CataloguePackId } from "@/lib/admin/cataloguePackQueries";
 import { NARUTO_PACK_ID } from "@/providers/naruto/narutocarddass/packs";
 import {
   listNarutoStorytellingEntries,

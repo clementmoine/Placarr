@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { foilPackDataDir } from "@/lib/runtimeData";
-import { cataloguePackForExtractTarget } from "@/lib/admin/cataloguePacks";
+import { cataloguePackForExtractTarget } from "@/lib/admin/cataloguePackQueries";
 import type { CatalogueExtractTarget } from "@/lib/admin/catalogueExtractRunner";
 
 export const CATALOGUE_EXTRACT_LOG_NAME = "foil-extract.log";

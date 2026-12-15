@@ -18,8 +18,10 @@ import {
   bleachScbPrintFacts,
   bleachScbSealedDistributionCitation,
 } from "./sources/digCitations";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: BLEACH_SCB_PROVIDER_ID,
     providerLabel: "Bleach Soul Card Battle",

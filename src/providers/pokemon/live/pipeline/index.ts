@@ -26,6 +26,7 @@ import { pokemonDesktopClient } from "../cdn/desktopClient";
 import { indexLiveCards } from "./indexCards";
 import { rebuildPokemonCardsIndex } from "./rebuildCardsIndex";
 import { createLog } from "@/lib/log";
+import { hubPack } from "../cataloguePack";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -43,6 +44,7 @@ function cardsDbPath(): string {
 }
 
 const hooks = cardCatalogueHooks({
+  hub: hubPack,
   packId: POKEMON_PACK_ID,
   effectPackId: POKEMON_EFFECT_PACK_ID,
   dbPath: cardsDbPath,

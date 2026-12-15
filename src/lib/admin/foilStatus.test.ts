@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { clearFoilPackStatusesCache, readFoilPackStatuses } from "./foilStatus";
-import { CATALOGUE_PACKS } from "./cataloguePacks";
+import { cataloguePacks } from "./cataloguePacks";
 
 const tmpDirs: string[] = [];
 
@@ -33,7 +33,7 @@ describe("readFoilPackStatuses", () => {
       repoRoot: repo,
     });
     expect(packs.map((pack) => pack.id)).toEqual(
-      CATALOGUE_PACKS.map((pack) => pack.extractTarget),
+      cataloguePacks().map((pack) => pack.extractTarget),
     );
     // Drift guard: every Naruto line shows up, not just the Carddass.
     expect(packs.map((pack) => pack.id)).toEqual([

@@ -2,7 +2,7 @@
  * Admin catalogue extract — enqueue durable background job (`POST /api/admin/catalogue-extract`).
  */
 
-import type { CatalogueExtractTarget } from "@/lib/admin/cataloguePacks";
+import type { CatalogueExtractTarget } from "@/lib/admin/cataloguePackQueries";
 
 export type { CatalogueExtractTarget };
 

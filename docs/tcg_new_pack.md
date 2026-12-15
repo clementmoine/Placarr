@@ -20,13 +20,14 @@ src/providers/<franchise>/<id>/
 ```
 
 Registry : une entrée dans `core/catalog/registry.ts` — **aucun** literal de
-provider id hors `providers/`. Aussi : ligne `CATALOGUE_PACKS` + import
-`effects/` (garde `localTcgWiring.test.ts` : `catalog.dataPack` ⇒ hub,
-`catalog.effectPack` ⇒ pack enregistré, `effects/index.ts` couvre chaque
-dossier). **Croissance** (nouveau set / carte / scellé / face) : Sync seul —
-pas de nouvel `if` core. **Nouveau jeu** : registry + effects + entrée
-`CATALOGUE_PACKS` (les ids hub sont dérivés de ce tableau ; Leclerc = ops).
-Garde `localTcgWiring.test.ts`.
+provider id hors `providers/`. Aussi : `cataloguePack.ts` dans le dossier du
+provider, passé à la fabrique par `hub` (le hub admin se dérive de ce que les
+modules annoncent, ADR-050) + import `effects/` (garde
+`localTcgWiring.test.ts` : `catalog.dataPack` ⇒ hub, `catalog.effectPack` ⇒
+pack enregistré, `effects/index.ts` couvre chaque dossier). **Croissance**
+(nouveau set / carte / scellé / face) : Sync seul — pas de nouvel `if` core.
+**Nouveau jeu** : registry + effects + `cataloguePack.ts` ; rien à éditer sous
+`lib/admin`. Garde `localTcgWiring.test.ts`.
 
 | Factory                                     | Quand                                                               |
 | ------------------------------------------- | ------------------------------------------------------------------- |
@@ -132,7 +133,7 @@ dans le core.
 2. [ ] `printKey.ts` — mint/parse/format + `CATALOGUE_SET_CODES` si sets alpha
 3. [ ] `index.ts` — `createEmptyLocalTcgProvider({ lineSpec, runPipeline })`
 4. [ ] Registry + test module (`info.id`, `printGames`, `catalog.dataPack`)
-5. [ ] Hub admin : entrée `CATALOGUE_PACKS` (`extractTarget`, markers, labels)
+5. [ ] Hub admin : `cataloguePack.ts` du provider (`hubOrder`, `extractTarget`, markers, labels), passé par `hub`
 6. [ ] `effects/<id>/` + import side-effect dans `effects/index.ts`
 7. [ ] `extract.ts` — `runLocalTcgPipeline` (seed peut écrire 0 cartes)
 8. [ ] Curated minimal (`cards/back.*`, éventuellement `products/`)

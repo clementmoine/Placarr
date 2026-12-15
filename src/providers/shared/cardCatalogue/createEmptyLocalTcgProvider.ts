@@ -8,6 +8,7 @@ import {
   type LocalTcgLine,
   type LocalTcgLineSpec,
 } from "@/providers/shared/cardCatalogue/localTcgLine";
+import type { CataloguePackInfo } from "@/types/cataloguePack";
 import type {
   ProviderCatalogHooks,
   ProviderModule,
@@ -21,6 +22,8 @@ export type EmptyLocalTcgProvider = {
 
 export function createEmptyLocalTcgProvider(input: {
   lineSpec: LocalTcgLineSpec;
+  /** Pack annoncé au hub Catalogue (`catalog.hubPacks`, ADR-050). */
+  hub?: CataloguePackInfo;
   runPipeline: (
     argv: readonly string[],
   ) => Promise<{ cards: number; products: number }>;
@@ -30,6 +33,7 @@ export function createEmptyLocalTcgProvider(input: {
   const line = createLocalTcgLine(input.lineSpec);
   const catalog = cardCatalogueHooks({
     packId: input.lineSpec.packId,
+    hub: input.hub,
     effectPackId: input.lineSpec.effectPackId,
     printGame: input.lineSpec.printGame,
     dbPath: line.index.dbPath,

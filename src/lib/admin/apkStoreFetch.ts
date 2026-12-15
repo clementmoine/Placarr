@@ -34,7 +34,7 @@ import { promisify } from "node:util";
 
 import axios from "axios";
 
-import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
+import { cataloguePackInfo } from "@/lib/admin/cataloguePackQueries";
 import { flareSolverrCookiesFor } from "@/lib/http/flareSolverr";
 import { verifyApkSignature } from "@/lib/admin/apkSignature";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";

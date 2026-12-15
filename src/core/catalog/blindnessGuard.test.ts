@@ -47,18 +47,11 @@ const ALLOWED_PROVIDER_LITERALS: ProviderLiteralInventory = {
   /*
     Vague TCG locale (ADR-014) : l'id de **pack** catalogue / effets /
     staging dbscards est volontairement le même slug que le provider
-    `createLocalTcgLine` (un dossier data = une ligne = un module). Ce n'est
-    pas du câblage core→provider — c'est le registre des packs et le lien
-    site→pack. Renommer les packs casserait `data/<pack>/`.
-  */
-  "src/lib/admin/cataloguePacks.ts": {
-    mtg: 9,
-    onepiece: 8,
-    yugioh: 8,
-  },
-  /*
-    Extract targets = pack ids pour OPTCG / YGO / MTG (même collision
-    pack/provider que cataloguePacks). Un `case` par ligne.
+    `createLocalTcgLine` (un dossier data = une ligne = un module). Renommer
+    les packs casserait `data/<pack>/`. La table du hub n'est plus ici : chaque
+    provider annonce son pack (ADR-050).
+
+    Extract targets = pack ids pour OPTCG / YGO / MTG. Un `case` par ligne.
   */
   "src/lib/admin/catalogueExtractRunner.ts": {
     mtg: 1,
@@ -104,23 +97,6 @@ const ALLOWED_PROVIDER_KEYS: ProviderLiteralInventory = {
   // from them in provider-preference order — tracked in docs/backlog.md.
   "src/core/identify/gameLookup.ts": { ebay: 2, freakxy: 1 },
   "src/core/identify/lookup/lookups.ts": { ebay: 1, freakxy: 1 },
-  // Alias map pack extract target → CataloguePackId (même collision pack/provider).
-  "src/lib/admin/cataloguePacks.ts": {
-    mtg: 1,
-    onepiece: 1,
-    yugioh: 1,
-    leclercsw15: 1,
-    leclercsw16: 1,
-    leclercsw18: 1,
-    leclercsw19: 1,
-    leclercmarvel20: 1,
-    leclercmarvel21: 1,
-    leclercmarvel22: 1,
-    leclercmarvel23: 1,
-    leclercmarvel24: 1,
-    leclercdisney25: 1,
-    leclercdisney26: 1,
-  },
 };
 
 /**

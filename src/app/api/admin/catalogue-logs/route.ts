@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth";
 import {
-  CATALOGUE_EXTRACT_TARGETS,
+  catalogueExtractTargets,
   normalizeCatalogueExtractTarget,
 } from "@/lib/admin/catalogueExtractRunner";
 import {
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   );
   if (!pack) {
     return NextResponse.json(
-      { error: `pack must be one of: ${CATALOGUE_EXTRACT_TARGETS.join(", ")}` },
+      { error: `pack must be one of: ${catalogueExtractTargets().join(", ")}` },
       { status: 400 },
     );
   }

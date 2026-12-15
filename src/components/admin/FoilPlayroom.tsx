@@ -37,13 +37,13 @@ import {
   simeyIsoForLeaf,
 } from "@/effects/pokemon/simeyIsoCompare";
 import {
-  CATALOGUE_PACKS,
+  cataloguePacks,
   cataloguePackInfo,
   resolveCataloguePackId,
   resolveCatalogueScope,
   type CatalogueBrowseScope,
   type CataloguePackId,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 import { useOptimisticUrlValue } from "@/lib/client/useOptimisticUrlValue";
 import { hydrateFoilMetaFromAssets } from "@/lib/foilMetaLoad";
 import {
@@ -902,12 +902,12 @@ export function FoilPlayroom({
 
   const packs = listEffectPacks();
   const packFromUrl =
-    resolveCataloguePackId(searchParams.get("pack")) ?? CATALOGUE_PACKS[0]!.id;
+    resolveCataloguePackId(searchParams.get("pack")) ?? cataloguePacks()[0]!.id;
   const cataloguePackId: CataloguePackId = cataloguePackIdProp ?? packFromUrl;
   /** URL still on the previous pack while the parent already switched. */
   const urlPackInSync = packFromUrl === cataloguePackId;
   const catalogueInfo =
-    cataloguePackInfo(cataloguePackId) ?? CATALOGUE_PACKS[0]!;
+    cataloguePackInfo(cataloguePackId) ?? cataloguePacks()[0]!;
 
   const urlBrowseScope: CatalogueBrowseScope = resolveCatalogueScope(
     urlPackInSync ? searchParams.get("scope") : null,

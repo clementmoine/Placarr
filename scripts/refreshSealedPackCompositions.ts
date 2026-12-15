@@ -15,7 +15,7 @@ try {
 import { existsSync } from "node:fs";
 
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
-import { CATALOGUE_PACK_IDS } from "@/lib/admin/cataloguePacks";
+import { cataloguePackIds } from "@/lib/admin/cataloguePacks";
 import { packCatalogDb, packProductsIndexPath } from "@/lib/packPaths";
 import {
   curatedBoosterCompositionPath,
@@ -126,7 +126,7 @@ function main() {
 
   const packIds = [
     ...new Set([
-      ...CATALOGUE_PACK_IDS,
+      ...cataloguePackIds(),
       ...[...seeds.keys()],
       ...PROVIDER_MODULES.map((m) => m.catalog?.dataPack?.trim()).filter(
         (id): id is string => Boolean(id),

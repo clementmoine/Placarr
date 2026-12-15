@@ -16,8 +16,10 @@ import {
   narutoCardgameSetLabel,
   narutoCardgameSetSortKey,
 } from "./printKey";
+import { hubPack } from "./cataloguePack";
 
 const built = createEmptyLocalTcgProvider({
+  hub: hubPack,
   lineSpec: {
     providerId: NARUTO_CARDGAME_PROVIDER_ID,
     providerLabel: "Naruto Card Game (Bandai 2027)",

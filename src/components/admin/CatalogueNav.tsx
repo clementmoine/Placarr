@@ -15,7 +15,7 @@ import {
   type CatalogueFranchise,
   type CataloguePackId,
   type CataloguePackInfo,
-} from "@/lib/admin/cataloguePacks";
+} from "@/lib/admin/cataloguePackQueries";
 
 export type CatalogueTopTab =
   | { kind: "franchise"; franchise: CatalogueFranchise }

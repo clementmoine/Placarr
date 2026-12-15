@@ -9,7 +9,7 @@ import "server-only";
 
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
-import type { CataloguePackId } from "@/lib/admin/cataloguePacks";
+import type { CataloguePackId } from "@/lib/admin/cataloguePackQueries";
 import {
   collapseNarutoCatalogueIdentityRows,
   resolveCarddassPrintScopedFace,

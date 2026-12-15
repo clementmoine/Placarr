@@ -24,6 +24,7 @@ import type {
   ProviderCatalogRefreshOpts,
   ProviderCatalogStatus,
 } from "@/types/providerModule";
+import type { CataloguePackInfo } from "@/types/cataloguePack";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
 
@@ -31,6 +32,8 @@ import { createLog } from "@/lib/log";
 const rawLog = createLog();
 
 export type CardCatalogueHooksInput = {
+  /** Pack annoncé au hub Catalogue (`catalog.hubPacks`, ADR-050). */
+  hub?: CataloguePackInfo;
   packId: string;
   /**
    * Effect-pack id for `PrintCandidate.effectPack` / foil backs. Required for
@@ -80,6 +83,7 @@ export type CardCatalogueHooksInput = {
  */
 export type CardCatalogueHooks = {
   dataPack: string;
+  hubPacks?: readonly CataloguePackInfo[];
   effectPack?: string;
   status: () => ProviderCatalogStatus;
   refresh: (opts?: ProviderCatalogRefreshOpts) => Promise<void>;
@@ -300,6 +304,7 @@ export function cardCatalogueHooks(
 
   return {
     dataPack: input.packId,
+    ...(input.hub ? { hubPacks: [input.hub] } : {}),
     ...(input.effectPackId ? { effectPack: input.effectPackId } : {}),
     status,
     refresh,

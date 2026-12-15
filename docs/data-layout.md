@@ -118,7 +118,7 @@ la tuile. Filtre admin « Art emprunté » = `artFallbackFrom` / `artLocaleFrom`
 
 `printed=false` (S6 FR) : visible au catalogue, absent du picker ; le
 recto peut quand même s’afficher via emprunt S5→S1.
-Migration one-shot : `tsx scripts/migrateCardsLangFirst.ts` (pas d'alias npm).
+La migration ponctuelle vers cette forme (`scripts/migrateCardsLangFirst.ts`) a été retirée le 13 décembre 2026 ; elle reste dans l'historique git.
 Faces : **jamais ignorer un hôte** parce qu’une autre illustration est déjà là.
 Chaque dump reste `art.<source>.<ext>` ; l’affichage re-ranke (pixels +
 provenance + artKind), `face.json` = audit dig opt-in seulement. Même contrat

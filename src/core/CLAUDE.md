@@ -16,7 +16,7 @@ Principles and history: `docs/core_architecture.md`. Where to look per bug: `doc
 | Logical item contract (ADR-020)                                | `schemas/content-types.ts`           |
 | Auth / DB / HTTP                                               | `src/lib/`, not core                 |
 
-Public facade `@/core`; otherwise import `@/core/<pillar>/…` directly. Stable entry points: `@/core/enrich/fetch`, `@/core/commerce/pricing/resolver`, `@/core/identify/evidence/compile`.
+No barrel `index.ts` at pillar level: import `@/core/<pillar>/<module>` directly (the unused barrels were removed on 2026-12-13). Stable entry points: `@/core/enrich/fetch`, `@/core/commerce/pricing/resolver`, `@/core/identify/evidence/compile`.
 
 ## Rules
 

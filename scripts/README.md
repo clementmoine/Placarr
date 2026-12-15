@@ -55,22 +55,6 @@ Classement établi le 9 décembre 2026 (lot G de
 
 ## Migrations et rattrapages ponctuels
 
-Écrits pour un passage unique. À supprimer une fois confirmé qu'ils ont tourné
-sur la base et sur `data/` (git garde l'historique) ; ne pas les relancer sans
-relire leur en-tête et prendre une sauvegarde (`pnpm db:backup`).
-
-| Script                                        | Rôle                                                    |
-| --------------------------------------------- | ------------------------------------------------------- |
-| `backfill-blank-variant-plain.ts`             | Objets sans `variant` → finition plain (`DRY_RUN=1`)    |
-| `backfillItemLanguage.ts`                     | Langue de chaque exemplaire, puis nouveau slug          |
-| `backfillItemSetCodeExpand.ts`                | Pose `Item.setCode`, duplique les cartes inter-sets     |
-| `backfillOnepieceEb05Faces.ts`                | Faces Bandai EB-05 manquantes                           |
-| `seedOnepieceDonAndEb05.ts`                   | Graines DON!! + faces EB-05                             |
-| `migrate-carddass-synced-sources.mjs`         | Sources Carddass vers `data/naruto/carddass/sources`    |
-| `rewrite-carddass-synced-imports.mjs`         | Réécrit les imports des sources Carddass synchronisées  |
-| `migrateCardsLangFirst.ts`                    | Bascule `cards/{set}/{lang}/{card}`                     |
-| `migrateCatalogueSqlite.ts`                   | JSON restés à la racine des packs → `catalog.sqlite`    |
-| `migrateNarutoCatalogPrintKeysSetScoped.ts`   | printKeys Naruto du catalogue, forme par set            |
-| `migrateNarutoItemPrintKeysSetScoped.ts`      | printKeys Naruto des objets, forme par set              |
-| `remintNarutoTitlesFromPreSetScopedBackup.ts` | Titres repris de la sauvegarde d'avant la forme par set |
-| `reencode-mythos-faces.ts`                    | Faces Mythos encore en PNG/JPEG → WebP                  |
+Aucun. Un script écrit pour un passage unique est supprimé une fois passé
+(git garde l'historique) : les 13 qui restaient l'ont été le 13 décembre 2026. Un outil qui reste utile s'intègre dans l'app (admin + worker), pas en
+ligne de commande : il n'y a pas d'outil en ligne de commande en prod.

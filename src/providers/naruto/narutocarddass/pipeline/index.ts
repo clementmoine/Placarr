@@ -657,8 +657,8 @@ export function planNarutoCanonicalDiskRename(
   const destLang = normalizeNarutoLang(lang);
   if (destFolder === family && destId === diskId) return null;
   /*
-    Family-tree rename → lang/set/card. Real bulk moves live in
-    `scripts/migrateCardsLangFirst.ts` (appearances-aware). This planner keeps
+    Family-tree rename → lang/set/card. The one-off bulk move was `scripts/migrateCardsLangFirst.ts` (removed
+    2026-12-13, see git history). This planner keeps
     promo / alt-line folders as the set segment.
   */
   const set =

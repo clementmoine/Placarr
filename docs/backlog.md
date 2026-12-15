@@ -42,10 +42,9 @@ les nouvelles fonctions ensuite.
 6. **Audit global, lot G** : décisions prises le 13 décembre. ~~`date-fns`~~
    (module `lib/text/dates.ts`), noms des sets MTG par Scryfall et ~~CCG
    Trader~~ (branché : noms, dates, ordre et contrôle croisé des sets ; à voir
-   après la Sync de MTG, Yu-Gi-Oh!, Pokémon et Dragon Ball) faits. En
-   attente d'accord pour supprimer : les 10 façades `index.ts` inutilisées
-   (et la ligne « façade publique » de `src/core/CLAUDE.md`), les 13
-   migrations ponctuelles de `scripts/`. Ensuite : intégrer dans l'admin les outils
+   après la Sync de MTG, Yu-Gi-Oh!, Pokémon et Dragon Ball) faits ;
+   ~~10 façades `index.ts` inutilisées et 13 migrations ponctuelles~~
+   supprimées le 13 décembre. Ensuite : intégrer dans l'admin les outils
    récurrents de `scripts/` (pas d'outil en ligne de commande en prod).
 7. **Audit global, lot H** : avertissement `pg` du worker à reproduire ;
    surveiller la sauvegarde automatique (le partage de fichiers de Docker

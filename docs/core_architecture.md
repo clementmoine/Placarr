@@ -16,7 +16,7 @@ Transverse : `core/locale/` (préférences UI/région) ; `core/schemas/`
 (contrat logique item — [content-types.ts](../src/core/schemas/content-types.ts),
 ADR-020).
 
-**API publique** : `@/core` ré-exporte les entrypoints (`resolveBarcode`, `getMetadata`, `fetchAndStoreMetadata`, …). Le reste = imports ciblés dans le pilier.
+**API publique** : pas de façade `@/core` (supprimée le 13 décembre 2026, jamais importée) ; on importe le module du pilier (`@/core/identify/resolver`, `@/core/enrich/fetch`, …).
 
 ## Principes pro (core)
 

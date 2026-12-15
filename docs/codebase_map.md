@@ -19,7 +19,7 @@ src/
   app/ + components/
 ```
 
-**Entrypoints** : `@/core` (facade) ou `@/core/<pilier>/…`.
+**Entrypoints** : `@/core/<pilier>/<module>` (pas de façade `index.ts`).
 
 ---
 

@@ -6,6 +6,7 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { dataRoot } from "@/lib/runtimeData";
+import "@/core/catalog/registry";
 import { listCatalogueCards } from "@/lib/admin/catalogueCards";
 import {
   formatNarutoReference,

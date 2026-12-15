@@ -4,9 +4,20 @@
  */
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 
-import { listMtgCatalogueBrowsePage } from "./catalogueBrowse";
+import {
+  buildMtgCatalogueBrowseRows,
+  clearMtgCatalogueBrowseCache,
+  listMtgCatalogueBrowsePage,
+} from "./catalogueBrowse";
+import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import { MTG_PACK_ID } from "./pack";
 
 export const hubHooks: CataloguePackServerHooks = {
+  identityRows: () =>
+    createLocalPrintsIndex(MTG_PACK_ID).hasIdentityCorpus()
+      ? buildMtgCatalogueBrowseRows()
+      : null,
+  clearBrowseCache: clearMtgCatalogueBrowseCache,
   browsePage: (input) =>
     listMtgCatalogueBrowsePage({
       langs: input.langs,

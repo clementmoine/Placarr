@@ -2,14 +2,22 @@
  * Crochets serveur que ce pack déclare à l'admin Catalogue (ADR-050),
  * branchés sur le module par `catalog.hubHooks`.
  */
+import { existsSync } from "node:fs";
+
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 
 import {
+  buildPokemonCatalogueBrowseRows,
+  clearPokemonCatalogueBrowseCache,
   hydratePokemonCatalogueBrowseRow,
   listPokemonCatalogueBrowsePage,
 } from "./catalogueBrowse";
+import { tcgdexDbPath } from "./indexStore";
 
 export const hubHooks: CataloguePackServerHooks = {
+  identityRows: () =>
+    existsSync(tcgdexDbPath()) ? buildPokemonCatalogueBrowseRows() : null,
+  clearBrowseCache: clearPokemonCatalogueBrowseCache,
   browsePage: (input) =>
     listPokemonCatalogueBrowsePage({
       langs: input.langs,

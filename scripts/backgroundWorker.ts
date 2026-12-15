@@ -17,6 +17,9 @@
  */
 
 import "dotenv/config";
+// Les providers s'annoncent au core par le registre (hub Catalogue et ses
+// crochets, ADR-050) : chargé dès le démarrage, comme côté serveur Next.
+import "../src/core/catalog/registry";
 
 import { randomUUID } from "node:crypto";
 

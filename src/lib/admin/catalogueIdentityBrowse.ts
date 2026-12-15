@@ -1,14 +1,18 @@
 /**
  * Admin Catalogue identity browse — sqlite SSOT, all TCG packs.
  *
- * Pokémon / Lorcana / DBS cg+fw : stores dédiés.
- * Autres packs LocalPrintsIndex : `data/<pack>/catalog.sqlite`.
- * Naruto Carddass : même sqlite + face rules (collector-disk / same-number).
+ * Un pack qui tient son propre index le déclare (`catalog.hubHooks`,
+ * `identityRows`, ADR-050) ; les autres passent par LocalPrintsIndex,
+ * `data/<pack>/catalog.sqlite`.
  *
  * @see docs/catalogue_contract.md
  */
 import { existsSync, statSync } from "node:fs";
 
+import {
+  allCataloguePackServerHooks,
+  cataloguePackServerHooks,
+} from "@/core/catalog/cataloguePackHooksStore";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
 import {
   cataloguePackInfo,
@@ -20,48 +24,7 @@ import {
 } from "@/lib/admin/localeSpecificFaces";
 import { assetsCardUrl } from "@/lib/packAssetUrls";
 import { packCatalogDb } from "@/lib/packPaths";
-import {
-  buildLorcanaCatalogueBrowseRows,
-  clearLorcanaCatalogueBrowseCache,
-} from "@/providers/lorcana/lorcanatcg/catalogueBrowse";
-import {
-  lorcanaTcgDbPath,
-  LORCANA_PACK_ID,
-} from "@/providers/lorcana/lorcanatcg/indexStore";
-import {
-  buildDbsCgCatalogueBrowseRows,
-  clearDbsCgCatalogueBrowseCache,
-} from "@/providers/dragonball/dbscg/catalogueBrowse";
-import { dbsCgDbPath } from "@/providers/dragonball/dbscg/indexStore";
-import {
-  buildDbsFwCatalogueBrowseRows,
-  clearDbsFwCatalogueBrowseCache,
-} from "@/providers/dragonball/dbsfw/catalogueBrowse";
-import { dbsFwDbPath } from "@/providers/dragonball/dbsfw/indexStore";
-import {
-  buildPokemonCatalogueBrowseRows,
-  clearPokemonCatalogueBrowseCache,
-} from "@/providers/pokemon/tcgdex/catalogueBrowse";
-import { tcgdexDbPath } from "@/providers/pokemon/tcgdex/indexStore";
-import { POKEMON_PACK_ID } from "@/providers/pokemon/paths";
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import {
-  buildCarddassCatalogueBrowseRows,
-  clearCarddassCatalogueBrowseCache,
-} from "@/providers/naruto/narutocarddass/catalogueBrowse";
-import {
-  buildShippudenCatalogueBrowseRows,
-  clearShippudenCatalogueBrowseCache,
-} from "@/providers/naruto/narutoshippuden/catalogueBrowse";
-import {
-  NARUTO_SHIPPUDEN_PACK_ID,
-  narutoShippudenDbPath,
-} from "@/providers/naruto/narutoshippuden/indexStore";
-import {
-  buildMtgCatalogueBrowseRows,
-  clearMtgCatalogueBrowseCache,
-} from "@/providers/mtg/catalogueBrowse";
-import { MTG_PACK_ID } from "@/providers/mtg/pack";
 import { printCardFolder } from "@/core/identify/printKey";
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
@@ -182,45 +145,14 @@ function buildLocalPrintsBrowseRows(
 export function tryBuildIdentityCatalogueRows(
   pack: CataloguePackId,
 ): CatalogueCardRow[] | null {
-  if (pack === POKEMON_PACK_ID) {
-    if (!existsSync(tcgdexDbPath())) return null;
-    return buildPokemonCatalogueBrowseRows();
-  }
-  if (pack === LORCANA_PACK_ID) {
-    if (!existsSync(lorcanaTcgDbPath())) return null;
-    return buildLorcanaCatalogueBrowseRows();
-  }
-  if (pack === "dragonball/cg") {
-    if (!existsSync(dbsCgDbPath())) return null;
-    return buildDbsCgCatalogueBrowseRows();
-  }
-  if (pack === "dragonball/fw") {
-    if (!existsSync(dbsFwDbPath())) return null;
-    return buildDbsFwCatalogueBrowseRows();
-  }
-  if (pack === "naruto/carddass") {
-    return buildCarddassCatalogueBrowseRows();
-  }
-  if (pack === NARUTO_SHIPPUDEN_PACK_ID) {
-    if (!existsSync(narutoShippudenDbPath())) return null;
-    return buildShippudenCatalogueBrowseRows();
-  }
-  if (pack === MTG_PACK_ID) {
-    const index = createLocalPrintsIndex(MTG_PACK_ID);
-    if (!index.hasIdentityCorpus()) return null;
-    return buildMtgCatalogueBrowseRows();
-  }
+  // Le pack lit son propre index quand il l'a déclaré ; sinon l'index partagé.
+  const identityRows = cataloguePackServerHooks(pack).identityRows;
+  if (identityRows) return identityRows();
   return buildLocalPrintsBrowseRows(pack);
 }
 
 /** Test seam. */
 export function clearIdentityCatalogueBrowseCache(): void {
   localCache.clear();
-  clearCarddassCatalogueBrowseCache();
-  clearShippudenCatalogueBrowseCache();
-  clearMtgCatalogueBrowseCache();
-  clearDbsFwCatalogueBrowseCache();
-  clearDbsCgCatalogueBrowseCache();
-  clearPokemonCatalogueBrowseCache();
-  clearLorcanaCatalogueBrowseCache();
+  for (const hooks of allCataloguePackServerHooks()) hooks.clearBrowseCache?.();
 }

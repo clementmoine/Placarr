@@ -20,13 +20,13 @@ const NAMED_PROVIDER_IMPORT = /from\s+"@\/providers\/(?!shared\/)([^"]+)"/g;
 /**
  * Fichiers qui importent encore un provider nommé, avec leur nombre
  * d'imports — **liste qui doit rétrécir jusqu'à `{}`**. Le jour du garde
- * (2026-12-15), `catalogueCards.ts` venait d'en sortir avec ses 7 imports.
+ * (2026-12-15), `catalogueCards.ts` venait d'en sortir avec ses 7 imports,
+ * puis `catalogueIdentityBrowse.ts` avec ses 14.
  * Faire baisser un nombre : mettre la liste à jour. En ajouter : non.
  */
 const REMAINING: Record<string, number> = {
   "catalogueCardPrices.ts": 1,
   "catalogueExtractRunner.ts": 1,
-  "catalogueIdentityBrowse.ts": 14,
   "cataloguePackQueries.ts": 1,
   "foilGaps.ts": 1,
   "packStorytelling.ts": 3,

@@ -4,7 +4,11 @@
  */
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 
-import { listCarddassCatalogueBrowsePage } from "./catalogueBrowse";
+import {
+  buildCarddassCatalogueBrowseRows,
+  clearCarddassCatalogueBrowseCache,
+  listCarddassCatalogueBrowsePage,
+} from "./catalogueBrowse";
 import {
   collapseNarutoCatalogueIdentityRows,
   resolveCarddassPrintScopedFace,
@@ -14,6 +18,10 @@ import { foldNarutoCardsIndex } from "./pipeline";
 import { matchesNarutoPreferredLocaleAxis } from "./preferredLocaleAxis";
 
 export const hubHooks: CataloguePackServerHooks = {
+  // Pas de garde d'existence ici : sans sqlite, la fonction rend un
+  // catalogue vide, pas « pas de corpus ».
+  identityRows: () => buildCarddassCatalogueBrowseRows(),
+  clearBrowseCache: clearCarddassCatalogueBrowseCache,
   browsePage: (input) =>
     listCarddassCatalogueBrowsePage({
       langs: input.langs,

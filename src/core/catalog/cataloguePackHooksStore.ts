@@ -26,12 +26,15 @@ export function registerCataloguePackHooksSource(
   byPack = null;
 }
 
-/** Crochets déclarés pour ce pack ; plusieurs modules d'un même pack se cumulent. */
-export function cataloguePackServerHooks(
-  packId: string,
-): CataloguePackServerHooks {
+function hooksByPack(): Map<string, CataloguePackServerHooks> {
   if (!byPack) {
-    if (!source) return NO_HOOKS;
+    if (!source) {
+      // Sans registre, tous les packs paraîtraient sans crochet et l'admin
+      // rendrait des résultats faux sans rien dire : mieux vaut s'arrêter.
+      throw new Error(
+        "Crochets du hub Catalogue lus avant le chargement du registre des providers : importer `@/core/catalog/registry` (ou `@/lib/admin/cataloguePacks`) au point d'entrée.",
+      );
+    }
     byPack = new Map();
     for (const entry of source()) {
       byPack.set(entry.dataPack, {
@@ -40,5 +43,17 @@ export function cataloguePackServerHooks(
       });
     }
   }
-  return byPack.get(packId) ?? NO_HOOKS;
+  return byPack;
+}
+
+/** Crochets déclarés pour ce pack ; plusieurs modules d'un même pack se cumulent. */
+export function cataloguePackServerHooks(
+  packId: string,
+): CataloguePackServerHooks {
+  return hooksByPack().get(packId) ?? NO_HOOKS;
+}
+
+/** Crochets de tous les packs qui en déclarent (vidage de caches, audits). */
+export function allCataloguePackServerHooks(): CataloguePackServerHooks[] {
+  return [...hooksByPack().values()];
 }

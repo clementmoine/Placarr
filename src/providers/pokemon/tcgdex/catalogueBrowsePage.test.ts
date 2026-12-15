@@ -1,3 +1,7 @@
+// Le moteur lit les crochets que les packs annoncent : le registre d'abord,
+// comme au démarrage du serveur.
+import "@/core/catalog/registry";
+
 import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

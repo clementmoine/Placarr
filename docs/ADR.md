@@ -1522,10 +1522,21 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   sur les données réelles : 80 combinaisons de pack, langue et filtre,
   sorties identiques avant et après. Garde posé :
   `lib/guards/adminProviderBlindnessGuard.test.ts`, liste qui rétrécit.
+- **Étape 4 (même jour)** : `lib/admin/catalogueIdentityBrowse.ts`
+  branchait sur sept packs pour lire leurs lignes d'identité et vider leurs
+  caches (14 imports). Chaque pack qui tient son propre index déclare
+  maintenant `identityRows` et `clearBrowseCache` dans ses crochets ; les
+  autres passent par l'index partagé, comme avant. Équivalence vérifiée sur
+  les données réelles : lignes d'identité identiques pour les 31 packs.
+  Conséquence apprise en route : sans ses imports de providers, le moteur
+  n'atteint plus le registre par ricochet. Lire les crochets avant le
+  chargement du registre **lève une erreur** au lieu de rendre des résultats
+  faux en silence, et le worker charge le registre à son démarrage comme le
+  serveur Next (`scripts/backgroundWorker.ts`).
 - **Reste nommé hors des providers, à traiter ensuite** :
-  - `lib/admin/catalogueIdentityBrowse.ts` (14 imports de providers nommés),
-    `packStorytelling.ts` (3), `catalogueCardPrices.ts`, `foilGaps.ts` : la
-    liste exacte est celle du garde.
+  - `lib/admin/packStorytelling.ts` (3 imports de providers nommés),
+    `catalogueCardPrices.ts`, `foilGaps.ts` : la liste exacte est celle du
+    garde.
   - `lib/admin/catalogueExtractRunner.ts` garde un `case` par cible.
   - `cataloguePackQueries.ts` garde deux alias d'id écrits en dur
     (`naruto/ccg`, `naruto/en-ccg`) et les deux fonctions

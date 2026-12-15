@@ -34,6 +34,14 @@ export type CataloguePackServerHooks = {
    */
   browsePage?: (input: CatalogueFaceBrowsePageInput) => CatalogueFaceBrowsePage;
   /**
+   * Toutes les lignes d'identité du pack, lues dans son propre index.
+   * `null` : le pack n'a pas encore de corpus local. Absent : le moteur lit
+   * l'index partagé (`LocalPrintsIndex`).
+   */
+  identityRows?: () => CatalogueCardRow[] | null;
+  /** Vide le cache que `identityRows` / `browsePage` tiennent en mémoire. */
+  clearBrowseCache?: () => void;
+  /**
    * Complète une ligne après un parcours « identité seule » (l'art n'y est
    * pas résolu). Absent : la ligne est déjà complète.
    */

@@ -2,11 +2,21 @@
  * Crochets serveur que ce pack déclare à l'admin Catalogue (ADR-050),
  * branchés sur le module par `catalog.hubHooks`.
  */
+import { existsSync } from "node:fs";
+
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 
-import { listDbsFwCatalogueBrowsePageRows } from "./catalogueBrowse";
+import {
+  buildDbsFwCatalogueBrowseRows,
+  clearDbsFwCatalogueBrowseCache,
+  listDbsFwCatalogueBrowsePageRows,
+} from "./catalogueBrowse";
+import { dbsFwDbPath } from "./indexStore";
 
 export const hubHooks: CataloguePackServerHooks = {
+  identityRows: () =>
+    existsSync(dbsFwDbPath()) ? buildDbsFwCatalogueBrowseRows() : null,
+  clearBrowseCache: clearDbsFwCatalogueBrowseCache,
   browsePage: (input) =>
     listDbsFwCatalogueBrowsePageRows({
       langs: input.langs,

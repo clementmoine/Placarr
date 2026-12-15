@@ -2,11 +2,23 @@
  * Crochets serveur que ce pack déclare à l'admin Catalogue (ADR-050),
  * branchés sur le module par `catalog.hubHooks`.
  */
+import { existsSync } from "node:fs";
+
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 
-import { listShippudenCatalogueBrowsePage } from "./catalogueBrowse";
+import {
+  buildShippudenCatalogueBrowseRows,
+  clearShippudenCatalogueBrowseCache,
+  listShippudenCatalogueBrowsePage,
+} from "./catalogueBrowse";
+import { narutoShippudenDbPath } from "./indexStore";
 
 export const hubHooks: CataloguePackServerHooks = {
+  identityRows: () =>
+    existsSync(narutoShippudenDbPath())
+      ? buildShippudenCatalogueBrowseRows()
+      : null,
+  clearBrowseCache: clearShippudenCatalogueBrowseCache,
   browsePage: (input) =>
     listShippudenCatalogueBrowsePage({
       langs: input.langs,

@@ -130,15 +130,21 @@ sont ceux du fichier ce jour-là.
 
 ### Ouvert, faisable sans le propriétaire (par gain)
 
-1. **Seaux `ebay` / `freakxy` de `GameLookupInputs`** (l. 778, 806) :
+1. **Seaux `ebay` / `freakxy` de `GameLookupInputs`** (l. 778, 806) —
+   **décision à prendre, pas un renommage** : le choix du titre suit un ordre
+   de sources (eBay, AchatMoinsCher, ChasseAuxLivres, FreakXY) et chaque
+   source a son poids de plateforme (0,8 à 1,1) écrit dans le core. Retirer
+   les noms sans retirer la préférence ne ferait que la déplacer ; la
+   remplacer par un accord entre annonces change le titre cherché en repli.
    `core/identify/gameLookup.ts` et `lookup/lookups.ts` nomment encore ces
    deux sources ; ce sont les deux dernières entrées de
    `ALLOWED_PROVIDER_KEYS`. Le préalable noté (seaux déclarés par les
    providers) est fait. Change peut-être un choix de titre : version du
    cache à monter, golden masters à repasser.
-2. **Trois sortes de job nommées** : `workRunner.ts` importe
-   `icollect|launchbox|nointro/pipeline` alors que l'admin les remappe déjà
-   sur `catalogProviderSync`.
+2. ~~**Trois sortes de job nommées**~~ — fait le 15 décembre : le lanceur
+   résout ces sortes par `catalogModuleForLegacyWorkKind`,
+   `core/collect/jobs` n'importe plus aucun provider nommé. Les trois noms
+   de sorte restent dans la file (priorités SQL, libellés du menu).
 3. **Renommage `croppedImageUrl`** (l. 536) : 43 occurrences dans 6 fichiers
    de `core/enrich`, couche peu testée.
 4. **`axios` nu** dans `lib/admin/apkStoreFetch.ts` (l. 317) : vérifier
@@ -152,8 +158,10 @@ sont ceux du fichier ce jour-là.
    personne.
 9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
    liste seule.
-10. **Petits** : `<html lang="en">` en dur dans `app/layout.tsx` ; une seule
-    route valide son corps par zod ; `CARD_FAMILY` défini deux fois.
+10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; une
+    seule route valide son corps par zod ; `CARD_FAMILY` défini deux fois
+    (les deux tables diffèrent : celle d'`identity.ts` a trois clés
+    japonaises de plus, à trancher avant de fusionner).
 11. **Construction Docker jamais prouvée** (l. 768) : pas de
     `.github/workflows` ; un `docker build` complet est lançable (7 min).
 
@@ -193,6 +201,14 @@ sont ceux du fichier ce jour-là.
 - Dernière sauvegarde de `backups/postgres/` : 10 décembre.
 
 ## Vu en passant
+
+- **Nouveau foil Pokémon à porter** : pendant la Sync Pokémon Live du
+  15 décembre (périmètre catalogue), `cssGuard.test.ts` et
+  `materials.test.ts` se sont mis à échouer : la feuille `DoubleRainbow`
+  n'a pas de rendu CSS, et le motif `StitchedRings` n'est plus lié comme
+  attendu. À revoir une fois la Sync terminée (skill `foil-finish`,
+  `docs/foil_new_finish.md`) : soit un nouveau finish de l'amont, soit un
+  dump encore incomplet.
 
 - La Sync Lorcana annonce 23 documents en échec sur 85 : leurs fichiers sont
   attendus sous `data/lorcana/staging/ravensburger-cdn/` et

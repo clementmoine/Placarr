@@ -83,14 +83,10 @@ const ALLOWED_PROVIDER_LITERALS: ProviderLiteralInventory = {
  * Same idea for provider ids used as **unquoted object keys** (`philibert: …`).
  * The quoted-literal sweep above cannot see those, which is how two tables of
  * provider knowledge survived in core (the queue knobs, closed 2026-07-25, and
- * the entries below). Shrink this to `{}`.
+ * the two marketplace buckets of `GameLookupInputs`, closed 2026-12-15).
+ * **Empty, and meant to stay that way.**
  */
-const ALLOWED_PROVIDER_KEYS: ProviderLiteralInventory = {
-  // `GameLookupInputs` still names two marketplace buckets, and picks a title
-  // from them in provider-preference order — tracked in docs/backlog.md.
-  "src/core/identify/gameLookup.ts": { ebay: 2, freakxy: 1 },
-  "src/core/identify/lookup/lookups.ts": { ebay: 1, freakxy: 1 },
-};
+const ALLOWED_PROVIDER_KEYS: ProviderLiteralInventory = {};
 
 /**
  * Troisième angle mort : un id de provider **membre d'une alternance de regex**

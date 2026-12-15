@@ -2,7 +2,6 @@ import {
   enrichGameBarcodeLookups,
   fetchTmdbForMovieTitle,
   pickMovieTitleFromListings,
-  type NamedListing,
 } from "@/core/identify/gameLookup";
 import {
   buildBarcodeRecordEnrichmentDeps,
@@ -19,6 +18,7 @@ import {
   catalogIceBarcodeHit,
   collectRetailerBarcodeHits,
   createEmptyBarcodeLookupPayload,
+  namedListingGroups,
   type BarcodeLookupPayload,
 } from "@/core/identify/lookup/payload";
 import type { PriceChartingMetadata } from "@/core/identify/lookup/providerTypes";
@@ -197,7 +197,6 @@ async function finishBarcodeLookups(
   // Jeux, et le chemin générique (sans type ou type inconnu).
   if (type === "games" || type === null || !KNOWN_TYPES.has(type)) {
     const generic = type !== "games";
-    const calListings = generic ? payload.calGeneric : payload.calJeuxVideo;
     const enriched = await enrichGameBarcodeLookups({
       cleanedBarcode,
       contextPlatformKey,
@@ -205,7 +204,6 @@ async function finishBarcodeLookups(
       searchLabel: generic ? "generic" : "games",
       inputs: buildGameLookupInputs(
         payload,
-        calListings,
         contextPlatformKey,
         catalogTitleHint,
       ),
@@ -223,11 +221,7 @@ async function finishBarcodeLookups(
     if (generic) {
       payload.tmdb = asMetadataHit(
         await fetchTmdbForMovieTitle(
-          pickMovieTitleFromListings(
-            payload.ebay,
-            payload.amc,
-            payload.calGeneric,
-          ),
+          pickMovieTitleFromListings(namedListingGroups(payload)),
           "Generic Lookup",
         ),
       );
@@ -239,11 +233,7 @@ async function finishBarcodeLookups(
       isBarcodeRecordSlimMode()
         ? null
         : await fetchTmdbForMovieTitle(
-            pickMovieTitleFromListings(
-              payload.ebay,
-              payload.amc,
-              payload.calDvd,
-            ),
+            pickMovieTitleFromListings(namedListingGroups(payload)),
             "Movie Lookup",
           ),
     );
@@ -311,7 +301,6 @@ export async function runBarcodeLookups(params: {
 
 function buildGameLookupInputs(
   payload: BarcodeLookupPayload,
-  calListings: NamedListing[],
   contextPlatformKey: string | null,
   catalogTitleHint: string | null = null,
 ) {
@@ -320,10 +309,7 @@ function buildGameLookupInputs(
     sd: payload.sd,
     ice: payload.ice,
     catalogTitleHint,
-    calListings,
-    amc: payload.amc,
-    freakxy: payload.freakxy,
-    ebay: payload.ebay,
+    listingGroups: namedListingGroups(payload),
     contextPlatformKey,
   };
 }

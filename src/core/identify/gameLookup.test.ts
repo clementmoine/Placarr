@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  buildGameLookupContext,
   enrichGameBarcodeLookups,
+  pickMovieTitleFromListings,
   type GameLookupInputs,
 } from "@/core/identify/gameLookup";
 import type { GameBarcodeEnrichmentDeps } from "@/types/providerModule";
@@ -16,10 +18,7 @@ function makeInputs(
     sd: null,
     ice: null,
     catalogTitleHint: null,
-    calListings: [],
-    amc: [],
-    freakxy: [],
-    ebay: [],
+    listingGroups: [],
     contextPlatformKey: null,
     ...overrides,
   };
@@ -54,7 +53,7 @@ describe("enrichGameBarcodeLookups", () => {
       searchLabel: "generic",
       enrichmentDeps,
       inputs: makeInputs({
-        amc: [{ name: "Mille Sabords Gigamic" }],
+        listingGroups: [[{ name: "Mille Sabords Gigamic" }]],
       }),
     });
 
@@ -72,7 +71,7 @@ describe("enrichGameBarcodeLookups", () => {
       searchLabel: "generic",
       enrichmentDeps,
       inputs: makeInputs({
-        amc: [{ name: "Mario Kart Wii" }],
+        listingGroups: [[{ name: "Mario Kart Wii" }]],
       }),
     });
 
@@ -99,7 +98,7 @@ describe("enrichGameBarcodeLookups", () => {
       searchLabel: "games",
       enrichmentDeps,
       inputs: makeInputs({
-        amc: [{ name: "Halo Combat Evolved" }],
+        listingGroups: [[{ name: "Halo Combat Evolved" }]],
         contextPlatformKey: "xbox",
       }),
     });
@@ -120,7 +119,7 @@ describe("enrichGameBarcodeLookups", () => {
       searchLabel: "games",
       enrichmentDeps,
       inputs: makeInputs({
-        amc: [{ name: "Tom Clancy's Ghost Recon - Big Box - PC" }],
+        listingGroups: [[{ name: "Tom Clancy's Ghost Recon - Big Box - PC" }]],
         contextPlatformKey: "xbox",
       }),
     });
@@ -176,5 +175,77 @@ describe("enrichGameBarcodeLookups", () => {
       true,
       false,
     );
+  });
+});
+
+describe("titre de repli : l'accord des annonces, pas un ordre de sources", () => {
+  const NOISY = "LA COULEUR DES SENTIMENTS Jessica CHASTAIN Viola DAVIS DVD";
+  const CLEAN = "La Couleur des sentiments";
+
+  it("retient le titre que les annonces corroborent, où qu'il soit rangé", () => {
+    const first = buildGameLookupContext(
+      makeInputs({
+        listingGroups: [
+          [{ name: NOISY }],
+          [{ name: CLEAN }],
+          [{ name: CLEAN }],
+        ],
+      }),
+    );
+    const last = buildGameLookupContext(
+      makeInputs({
+        listingGroups: [
+          [{ name: CLEAN }],
+          [{ name: CLEAN }],
+          [{ name: NOISY }],
+        ],
+      }),
+    );
+
+    expect(first.gameTitle).toBe(CLEAN);
+    expect(last.gameTitle).toBe(CLEAN);
+  });
+
+  it("garde l'unique annonce quand il n'y en a qu'une", () => {
+    const context = buildGameLookupContext(
+      makeInputs({ listingGroups: [[{ name: "Halo Combat Evolved" }]] }),
+    );
+    expect(context.gameTitle).toBe("Halo Combat Evolved");
+  });
+
+  it("une fiche de référence passe toujours avant les annonces", () => {
+    const context = buildGameLookupContext(
+      makeInputs({
+        pc: { title: "Mario Kart Wii", platform: "Wii" },
+        listingGroups: [[{ name: "lot jeux wii mario kart + volant" }]],
+      }),
+    );
+    expect(context.gameTitle).toBe("Mario Kart Wii");
+  });
+
+  it("chaque source d'annonces compte pour une voix dans le choix de plateforme", () => {
+    const context = buildGameLookupContext(
+      makeInputs({
+        listingGroups: [
+          [{ name: "Mario Kart Wii" }, { name: "Mario Kart Wii PAL" }],
+          [{ name: "Mario Kart Wii" }],
+        ],
+      }),
+    );
+    const voices = new Set(
+      context.platformSignals.map((signal) => signal.providerKey),
+    );
+    expect(voices.size).toBe(2);
+    expect(new Set(context.platformSignals.map((s) => s.weight)).size).toBe(1);
+  });
+
+  it("films : même accord, sans source préférée", () => {
+    expect(
+      pickMovieTitleFromListings([
+        [{ name: "Anastasia Don Bluth •" }],
+        [{ name: "Anastasia" }],
+      ]),
+    ).toBe("Anastasia");
+    expect(pickMovieTitleFromListings([])).toBe("");
   });
 });

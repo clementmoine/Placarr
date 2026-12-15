@@ -697,7 +697,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   `textMatchKey` garde les marques des écritures non latines (dakuten).
 // v88: les titres LaunchBox décodent toutes les entités HTML (décodeur
 //   commun `lib/text/html.ts`), plus seulement cinq.
-export const BARCODE_CACHE_VERSION = "canonical-v88";
+// v89: le titre de repli (recherche de fiche de référence, média de jeu,
+//   film par titre) est celui que les annonces corroborent, plus la première
+//   annonce d'une source préférée ; une voix et un poids par source.
+export const BARCODE_CACHE_VERSION = "canonical-v89";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

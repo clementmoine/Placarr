@@ -130,17 +130,11 @@ sont ceux du fichier ce jour-là.
 
 ### Ouvert, faisable sans le propriétaire (par gain)
 
-1. **Seaux `ebay` / `freakxy` de `GameLookupInputs`** (l. 778, 806) —
-   **décision à prendre, pas un renommage** : le choix du titre suit un ordre
-   de sources (eBay, AchatMoinsCher, ChasseAuxLivres, FreakXY) et chaque
-   source a son poids de plateforme (0,8 à 1,1) écrit dans le core. Retirer
-   les noms sans retirer la préférence ne ferait que la déplacer ; la
-   remplacer par un accord entre annonces change le titre cherché en repli.
-   `core/identify/gameLookup.ts` et `lookup/lookups.ts` nomment encore ces
-   deux sources ; ce sont les deux dernières entrées de
-   `ALLOWED_PROVIDER_KEYS`. Le préalable noté (seaux déclarés par les
-   providers) est fait. Change peut-être un choix de titre : version du
-   cache à monter, golden masters à repasser.
+1. ~~**Seaux `ebay` / `freakxy` de `GameLookupInputs`**~~ — fait le
+   15 décembre, par décision du propriétaire : le titre de repli est celui
+   que les annonces corroborent, plus la première annonce d'une source
+   préférée. Détail et mesure dans `docs/backlog.md`. `ALLOWED_PROVIDER_KEYS`
+   est vide.
 2. ~~**Trois sortes de job nommées**~~ — fait le 15 décembre : le lanceur
    résout ces sortes par `catalogModuleForLegacyWorkKind`,
    `core/collect/jobs` n'importe plus aucun provider nommé. Les trois noms

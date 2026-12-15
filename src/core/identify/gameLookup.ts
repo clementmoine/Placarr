@@ -4,6 +4,7 @@ import {
   type PlatformSignal,
 } from "@/core/identify/platformPick";
 import { containsGameClassicsKeyword } from "@/core/identify/listingTerms";
+import { selectConsensusTitle } from "@/core/identify/evidence/consensusTitle";
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { createGameBarcodeEnrichmentDeps } from "@/core/catalog/barcode";
 
@@ -41,12 +42,26 @@ export type GameLookupInputs = {
   } | null;
   ice: { title?: string; platform?: string | null } | null;
   catalogTitleHint?: string | null;
-  calListings: NamedListing[];
-  amc: NamedListing[];
-  freakxy: NamedListing[];
-  ebay: NamedListing[];
+  /**
+   * Annonces de places de marché, un groupe par source. Aucune source n'est
+   * nommée ni préférée : chaque groupe compte pour une voix, et le titre de
+   * repli est celui que les annonces corroborent.
+   */
+  listingGroups: NamedListing[][];
   contextPlatformKey: string | null;
 };
+
+/** Poids d'une annonce dans le choix de plateforme, le même pour toute source. */
+const LISTING_PLATFORM_WEIGHT = 0.9;
+
+/**
+ * Titre que les annonces corroborent entre elles (`selectConsensusTitle`) :
+ * l'accord des sources, jamais le rang de l'une d'elles.
+ */
+function consensusListingTitle(groups: readonly NamedListing[][]): string {
+  const names = groups.flat().map((listing) => listing.name);
+  return selectConsensusTitle({ canonical: [], marketplace: names }) ?? "";
+}
 
 function pushListingSignals(
   listings: NamedListing[],
@@ -120,34 +135,16 @@ export function buildGameLookupContext(inputs: GameLookupInputs) {
     }
   }
 
-  pushListingSignals(
-    inputs.calListings,
-    candidates,
-    productPlatformSignals,
-    0.9,
-    "calListings",
-  );
-  pushListingSignals(
-    inputs.amc,
-    candidates,
-    productPlatformSignals,
-    1.1,
-    "amcListings",
-  );
-  pushListingSignals(
-    inputs.freakxy,
-    candidates,
-    productPlatformSignals,
-    0.8,
-    "freakxyListings",
-  );
-  pushListingSignals(
-    inputs.ebay,
-    candidates,
-    productPlatformSignals,
-    0.9,
-    "ebayListings",
-  );
+  inputs.listingGroups.forEach((listings, index) => {
+    pushListingSignals(
+      listings,
+      candidates,
+      productPlatformSignals,
+      LISTING_PLATFORM_WEIGHT,
+      // Une voix par source, sans la nommer.
+      `listings:${index}`,
+    );
+  });
 
   const detectedPlatform =
     pickPlatformKeyFromSignals(productPlatformSignals) ||
@@ -159,10 +156,7 @@ export function buildGameLookupContext(inputs: GameLookupInputs) {
     gameTitle = inputs.sd.igdb_metadata.name;
   } else if (inputs.catalogTitleHint) gameTitle = inputs.catalogTitleHint;
   else if (inputs.ice?.title) gameTitle = inputs.ice.title;
-  else if (inputs.ebay[0]?.name) gameTitle = inputs.ebay[0].name;
-  else if (inputs.amc[0]?.name) gameTitle = inputs.amc[0].name;
-  else if (inputs.calListings[0]?.name) gameTitle = inputs.calListings[0].name;
-  else if (inputs.freakxy[0]?.name) gameTitle = inputs.freakxy[0].name;
+  else gameTitle = consensusListingTitle(inputs.listingGroups);
 
   const hasNtscIndicator = candidates.some((candidate) =>
     /\b(ntsc|us|usa|jp|jpn|japan)\b/i.test(candidate),
@@ -236,14 +230,9 @@ export async function enrichGameBarcodeLookups(params: {
 }
 
 export function pickMovieTitleFromListings(
-  ebay: NamedListing[],
-  amc: NamedListing[],
-  calListings: NamedListing[],
+  listingGroups: readonly NamedListing[][],
 ): string {
-  if (ebay[0]?.name) return ebay[0].name;
-  if (amc[0]?.name) return amc[0].name;
-  if (calListings[0]?.name) return calListings[0].name;
-  return "";
+  return consensusListingTitle(listingGroups);
 }
 
 export async function fetchTmdbForMovieTitle(

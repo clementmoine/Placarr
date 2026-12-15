@@ -773,9 +773,9 @@ propre durcissement, corrigé depuis :
 seul build aurait montré que la chaîne était déjà morte, au lieu d'un build par
 couche découverte.
 
-| Priorité | Item                                     | Détail                                                                                                                       |
-| -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| P2       | `GameLookupInputs` : buckets marketplace | Deux slots nommés (`ebay`, `freakxy`) et un ordre de préférence provider dans `pickMovieTitleFromListings`. Voir ci-dessous. |
+| Priorité | Item                                     | Détail                                                                                                     |
+| -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| ~~P2~~   | `GameLookupInputs` : buckets marketplace | **Fait le 2026-12-15** : titre de repli par accord des annonces, plus d'ordre de sources. Voir ci-dessous. |
 
 ### `BarcodeLookupPayload` — fait 2026-07-25
 
@@ -803,7 +803,20 @@ ressemble pas à son id — le guard ne les voit pas. Même mécanisme applicabl
 sans urgence. Les six `cal*` sont un cas à part : une seule tâche provider que
 le core éclate par type de média.
 
-### `GameLookupInputs` — ouvert, et bloqué par le payload
+### `GameLookupInputs` — fait le 2026-12-15
+
+Les deux buckets nommés et l'ordre de préférence ont quitté le core.
+`GameLookupInputs` porte des `listingGroups` anonymes (un groupe par slot
+d'annonces du payload, reconnu à sa forme par `namedListingGroups`), chaque
+groupe pèse le même poids dans le choix de plateforme, et le titre de repli
+est celui que les annonces corroborent (`selectConsensusTitle`). Mesuré sur
+les 763 recherches gardées en base : le repli ne joue que 8 fois, 6 titres
+inchangés, 2 changés et plus propres (« Anastasia » au lieu de « Anastasia
+Don Bluth • ») ; aucun écart de plateforme sur 290 jeux. Cache `canonical-v89`.
+`ALLOWED_PROVIDER_KEYS` est vide. Reste : `mapBarcodeLookups` range encore
+`payload.ebay` / `payload.freakxy` par leur nom, type par type.
+
+Historique de la question :
 
 `gameLookup.ts` nomme deux buckets marketplace (`ebay`, `freakxy`), et
 `pickMovieTitleFromListings` encode une **préférence de provider** : eBay avant

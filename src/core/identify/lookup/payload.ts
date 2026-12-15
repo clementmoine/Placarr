@@ -230,6 +230,20 @@ export function asNamedListings(value: unknown): NamedListing[] {
   );
 }
 
+/**
+ * Annonces de places de marché d'un payload, un groupe par slot non vide.
+ * Un slot d'annonces est un tableau d'objets nommés : le core les reconnaît
+ * à leur forme, sans savoir quelle source a déclaré quel slot.
+ */
+export function namedListingGroups(
+  payload: BarcodeLookupPayload,
+): NamedListing[][] {
+  return Object.values(payload)
+    .filter((slot): slot is unknown[] => Array.isArray(slot))
+    .map((slot) => asNamedListings(slot))
+    .filter((group) => group.length > 0);
+}
+
 export type RetailerBarcodeHit = BarcodeMetadataHit & {
   providerId: string;
   providerName: string;

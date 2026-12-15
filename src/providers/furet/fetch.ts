@@ -1,273 +1,40 @@
-import {
-  barcodesEquivalent,
-  normalizeProductBarcode,
-} from "@/core/identify/normalize";
-import {
-  retailerProductBarcodeConfirmed,
-  retailerProductMatchesBarcode,
-} from "@/core/commerce/retailer/productUrl";
-import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import {
-  absoluteUrlFromBase,
-  cleanHtmlText,
-  firstSchemaStringValue,
-  schemaNames,
-  schemaOfType as bookSchema,
-} from "@/providers/shared/jsonLdHtml";
+  captionedAttributeValue,
+  createBookshopStorefront,
+  type BookshopProduct,
+} from "@/providers/shared/bookshopStorefront";
 
 import {
   promoteFuretSearchEvidence,
   readFuretSearchEvidence,
 } from "./durableEvidence";
-import { escapeRegExp } from "@/lib/text/regex";
-import { parseEuroPriceCents } from "@/lib/money/parsePrice";
-import { browserHeaders } from "@/lib/http/userAgents";
-import { createLog } from "@/lib/log";
-import { fetchHtmlDocument } from "@/lib/http/htmlPage";
 
-const furetLog = createLog("Furet");
+export type FuretProduct = BookshopProduct;
 
-const FURET_BASE_URL = "https://www.furet.com";
-const FURET_HEADERS = browserHeaders("html");
+const storefront = createBookshopStorefront({
+  logScope: "Furet",
+  baseUrl: "https://www.furet.com",
+  search: { path: "/rechercher/result", param: "q" },
+  productSections: ["livres"],
+  editionSuffix: "[A-Z0-9]+",
+  titleSuffix: "Furet du Nord",
+  titleFallback: /class=["'][^"']*product-title[^"']*["'][^>]*>([^<]+)/i,
+  coverImageBase: "https://products-images.di-static.com/image/",
+  evidence: {
+    read: readFuretSearchEvidence,
+    promote: promoteFuretSearchEvidence,
+  },
+});
 
-export type FuretSearchHit = {
-  title: string;
-  productUrl: string;
-  barcode?: string;
-  coverUrl?: string;
-  priceCents?: number;
-};
-
-export type FuretProduct = {
-  title: string;
-  productUrl: string;
-  barcode?: string;
-  description?: string;
-  coverUrl?: string;
-  authors: string[];
-  publisher?: string;
-  pageCount?: number;
-  releaseDate?: string;
-  priceCents?: number;
-};
-
-export function furetSearchUrl(query: string): string {
-  const params = new URLSearchParams({ q: query.trim() });
-  return `${FURET_BASE_URL}/rechercher/result?${params.toString()}`;
-}
-
-export function furetAttributeValue(
-  html: string,
-  label: string,
-): string | undefined {
-  const escaped = escapeRegExp(label);
-  const match = html.match(
-    new RegExp(
-      `caption\\s+title[^>]*>\\s*${escaped}\\s*<\\/span>\\s*<span[^>]*>\\s*([^<]+)`,
-      "i",
-    ),
-  );
-  return cleanHtmlText(match?.[1]);
-}
-
-function barcodeFromProductUrl(url: string): string | undefined {
-  const match = url.match(/-(\d{10,13})(?:_[A-Z0-9]+)*\.html(?:[?#]|$)/i);
-  return normalizeProductBarcode(match?.[1]) || undefined;
-}
-
-export function parseFuretSearchHits(html: string): FuretSearchHit[] {
-  const hits: FuretSearchHit[] = [];
-  const seen = new Set<string>();
-
-  for (const match of html.matchAll(
-    /<a[^>]+href=["']([^"']*\/livres\/[^"']*-(\d{10,13})(?:_[A-Z0-9]+)*\.html)["'][^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const productUrl = absoluteUrlFromBase(FURET_BASE_URL, match[1]);
-    const barcode = normalizeProductBarcode(match[2]) || undefined;
-    if (!productUrl || seen.has(productUrl)) continue;
-
-    const title =
-      cleanHtmlText(match[3].replace(/<[^>]+>/g, " ")) ||
-      cleanHtmlText(
-        match[1].match(/\/livres\/(.+)-\d{10,13}/i)?.[1]?.replace(/-/g, " "),
-      );
-    if (!title || title.length < 2) continue;
-    if (/^(tout voir|types de|accueil)$/i.test(title)) continue;
-
-    seen.add(productUrl);
-    hits.push({ title, productUrl, barcode });
-  }
-
-  return hits;
-}
-
-export function parseFuretProductPage(
-  html: string,
-  sourceUrl: string,
-): FuretProduct | null {
-  const schema = bookSchema(html);
-  const productUrl =
-    absoluteUrlFromBase(FURET_BASE_URL, sourceUrl) || sourceUrl;
-
-  const title =
-    firstSchemaStringValue(schema?.name) ||
-    cleanHtmlText(
-      html
-        .match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]
-        ?.replace(/\s*[|\-–—]\s*Furet du Nord\s*$/i, ""),
-    ) ||
-    cleanHtmlText(
-      html.match(/class=["'][^"']*product-title[^"']*["'][^>]*>([^<]+)/i)?.[1],
-    );
-  if (!title) return null;
-
-  const description = firstSchemaStringValue(schema?.description);
-  const coverUrl = absoluteUrlFromBase(
-    FURET_BASE_URL,
-    firstSchemaStringValue(schema?.image) ||
-      html.match(
-        /https:\/\/products-images\.di-static\.com\/image\/[^"'>\s]+/i,
-      )?.[0],
-  );
-
-  const isbnRaw =
-    firstSchemaStringValue(schema?.isbn) || furetAttributeValue(html, "ISBN");
-  const barcode =
-    normalizeProductBarcode(furetAttributeValue(html, "EAN")) ||
-    normalizeProductBarcode(isbnRaw) ||
-    barcodeFromProductUrl(productUrl);
-
-  const authors = schemaNames(schema?.author);
-  const publisher =
-    firstSchemaStringValue(
-      schema?.publisher && typeof schema.publisher === "object"
-        ? (schema.publisher as { name?: unknown }).name
-        : schema?.publisher,
-    ) || furetAttributeValue(html, "Éditeur");
-
-  const pageCountRaw =
-    furetAttributeValue(html, "Nombre de pages") ||
-    firstSchemaStringValue(schema?.numberOfPages);
-  const pageCount = pageCountRaw
-    ? Number.parseInt(pageCountRaw.replace(/\D+/g, ""), 10)
-    : undefined;
-
-  const releaseDate =
-    firstSchemaStringValue(schema?.datePublished) ||
-    (() => {
-      const raw = furetAttributeValue(html, "Date de parution");
-      if (!raw) return undefined;
-      const m = raw.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-      return m ? `${m[3]}-${m[2]}-${m[1]}` : raw;
-    })();
-
-  const offer =
-    schema?.offers && typeof schema.offers === "object"
-      ? (schema.offers as { price?: unknown })
-      : undefined;
-  const priceCents =
-    parseEuroPriceCents(offer?.price as string | number | null | undefined) ||
-    parseEuroPriceCents(html.match(/(\d+[.,]\d{2})\s*€/)?.[1]);
-
-  return {
-    title,
-    productUrl,
-    barcode: barcode || undefined,
-    description,
-    coverUrl,
-    authors,
-    publisher,
-    pageCount:
-      Number.isFinite(pageCount) && pageCount && pageCount > 0
-        ? pageCount
-        : undefined,
-    releaseDate,
-    priceCents,
-  };
-}
-
-async function fetchFuretHtml(
-  url: string,
-  signal?: AbortSignal,
-): Promise<{ html: string; finalUrl: string } | null> {
-  return fetchHtmlDocument(url, {
-    headers: FURET_HEADERS,
-    timeoutMs: 20_000,
-    flare: true,
-    flareMaxTimeoutMs: 35_000,
-    signal,
-  });
-}
-
-export async function fetchFuretProduct(
-  productUrl: string,
-  options: { signal?: AbortSignal } = {},
-): Promise<FuretProduct | null> {
-  const absolute = absoluteUrlFromBase(FURET_BASE_URL, productUrl);
-  if (!absolute) return null;
-  const page = await fetchFuretHtml(absolute, options.signal);
-  if (!page) return null;
-  return parseFuretProductPage(page.html, page.finalUrl);
-}
-
-export async function searchFuretHits(
-  query: string,
-  options: { signal?: AbortSignal } = {},
-): Promise<FuretSearchHit[]> {
-  const trimmed = query.trim();
-  if (!trimmed) return [];
-  const searchUrl = furetSearchUrl(trimmed);
-
-  const fromEvidence = await readFuretSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    furetLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-
-  const page = await fetchFuretHtml(searchUrl, options.signal);
-  if (!page) return [];
-  const hits = parseFuretSearchHits(page.html);
-  await promoteFuretSearchEvidence(searchUrl, hits);
-  return hits;
-}
-
-export async function fetchFuretByBarcode(
-  barcode: string,
-  options: { signal?: AbortSignal } = {},
-): Promise<FuretProduct | null> {
-  const normalized = normalizeProductBarcode(barcode);
-  if (!normalized) return null;
-
-  const hits = await searchFuretHits(normalized, options);
-  const preferred =
-    hits.find(
-      (hit) => hit.barcode && barcodesEquivalent(hit.barcode, normalized),
-    ) ||
-    hits.find((hit) =>
-      retailerProductBarcodeConfirmed(hit.productUrl, hit.barcode, normalized),
-    );
-
-  if (!preferred) return null;
-
-  const product = await fetchFuretProduct(preferred.productUrl, options);
-  if (!product) return null;
-  if (!retailerProductMatchesBarcode(product, normalized)) return null;
-  return product;
-}
-
-export async function resolveFuretMetadata(input: {
-  name?: string | null;
-  barcode?: string | null;
-  lookupQueries?: string[];
-  signal?: AbortSignal;
-}): Promise<FuretProduct | null> {
-  return resolveRetailerProduct(input, {
-    fetchByBarcode: fetchFuretByBarcode,
-    searchHits: searchFuretHits,
-    fetchProduct: fetchFuretProduct,
-  });
-}
+export const furetAttributeValue = captionedAttributeValue;
+export const furetSearchUrl = storefront.searchUrl;
+export const parseFuretSearchHits = storefront.parseSearchHits;
+export const parseFuretProductPage = storefront.parseProductPage;
+export const fetchFuretProduct = storefront.fetchProduct;
+export const searchFuretHits = storefront.searchHits;
+export const fetchFuretByBarcode = storefront.fetchByBarcode;
+export const resolveFuretMetadata = storefront.resolveMetadata;
 
 export async function collectFuretMappingRawKeys(
   barcode: string,

@@ -1,284 +1,51 @@
 import {
-  barcodesEquivalent,
-  normalizeProductBarcode,
-} from "@/core/identify/normalize";
-import {
-  retailerProductBarcodeConfirmed,
-  retailerProductMatchesBarcode,
-} from "@/core/commerce/retailer/productUrl";
-import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
-import {
-  absoluteUrlFromBase,
-  cleanHtmlText,
-  firstSchemaStringValue,
-  schemaNames,
-  schemaOfType as bookSchema,
-} from "@/providers/shared/jsonLdHtml";
+  captionedAttributeValue,
+  createBookshopStorefront,
+  type BookshopProduct,
+} from "@/providers/shared/bookshopStorefront";
+import { firstSchemaStringValue } from "@/providers/shared/jsonLdHtml";
 
 import {
   promoteDecitreSearchEvidence,
   readDecitreSearchEvidence,
 } from "./durableEvidence";
-import { parseEuroPriceCents } from "@/lib/money/parsePrice";
-import { escapeRegExp } from "@/lib/text/regex";
-import { browserHeaders } from "@/lib/http/userAgents";
-import { createLog } from "@/lib/log";
-import { fetchHtmlDocument } from "@/lib/http/htmlPage";
 
-const decitreLog = createLog("Decitre");
-
-const DECITRE_BASE_URL = "https://www.decitre.fr";
-const DECITRE_HEADERS = browserHeaders("html");
-
-export type DecitreSearchHit = {
-  title: string;
-  productUrl: string;
-  barcode?: string;
-  coverUrl?: string;
-  priceCents?: number;
-  author?: string;
-};
-
-export type DecitreProduct = {
-  title: string;
-  productUrl: string;
-  barcode?: string;
+type DecitreFields = {
   isbn?: string;
-  description?: string;
-  coverUrl?: string;
-  authors: string[];
   translators: string[];
-  publisher?: string;
-  pageCount?: number;
   bookFormat?: string;
-  releaseDate?: string;
-  priceCents?: number;
 };
 
-export function decitreSearchUrl(query: string): string {
-  const params = new URLSearchParams({ search: query.trim() });
-  return `${DECITRE_BASE_URL}/search?${params.toString()}`;
-}
+export type DecitreProduct = BookshopProduct & DecitreFields;
 
-/** Product-attribute row: `<span class="caption title">EAN</span><span …>978…</span>`. */
-export function decitreAttributeValue(
-  html: string,
-  label: string,
-): string | undefined {
-  const escaped = escapeRegExp(label);
-  const match = html.match(
-    new RegExp(
-      `caption\\s+title[^>]*>\\s*${escaped}\\s*<\\/span>\\s*<span[^>]*>\\s*([^<]+)`,
-      "i",
-    ),
-  );
-  return cleanHtmlText(match?.[1]);
-}
+const storefront = createBookshopStorefront<DecitreFields>({
+  logScope: "Decitre",
+  baseUrl: "https://www.decitre.fr",
+  search: { path: "/search", param: "search" },
+  productSections: ["livres", "ebooks"],
+  editionSuffix: "\\d+",
+  titleSuffix: "Decitre",
+  coverImageBase: "https://products-images.di-static.com/image/",
+  extraFields: ({ schema, attribute, isbn }) => {
+    const translator = attribute("Traducteur");
+    return {
+      isbn: isbn || undefined,
+      translators: translator ? [translator] : [],
+      bookFormat:
+        firstSchemaStringValue(schema?.bookFormat) || attribute("Format"),
+    };
+  },
+  evidence: {
+    read: readDecitreSearchEvidence,
+    promote: promoteDecitreSearchEvidence,
+  },
+});
 
-function barcodeFromProductUrl(url: string): string | undefined {
-  const match = url.match(/-(\d{10,13})(?:_\d+)*\.html(?:[?#]|$)/i);
-  return normalizeProductBarcode(match?.[1]) || undefined;
-}
-
-export function parseDecitreSearchHits(html: string): DecitreSearchHit[] {
-  const hits: DecitreSearchHit[] = [];
-  const seen = new Set<string>();
-
-  for (const match of html.matchAll(
-    /<a[^>]+href=["']([^"']*\/(?:livres|ebooks)\/[^"']*-(\d{10,13})(?:_\d+)*\.html)["'][^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const productUrl = absoluteUrlFromBase(DECITRE_BASE_URL, match[1]);
-    const barcode = normalizeProductBarcode(match[2]) || undefined;
-    if (!productUrl || seen.has(productUrl)) continue;
-
-    const title =
-      cleanHtmlText(match[3].replace(/<[^>]+>/g, " ")) ||
-      cleanHtmlText(
-        match[1]
-          .match(/\/(?:livres|ebooks)\/(.+)-\d{10,13}/i)?.[1]
-          ?.replace(/-/g, " "),
-      );
-    if (!title || title.length < 2) continue;
-    // Skip nav / “tout voir” noise.
-    if (/^(tout voir|types de|accueil)$/i.test(title)) continue;
-
-    seen.add(productUrl);
-    hits.push({ title, productUrl, barcode });
-  }
-
-  return hits;
-}
-
-export function parseDecitreProductPage(
-  html: string,
-  sourceUrl: string,
-): DecitreProduct | null {
-  const schema = bookSchema(html);
-  const productUrl =
-    absoluteUrlFromBase(DECITRE_BASE_URL, sourceUrl) || sourceUrl;
-
-  const title =
-    firstSchemaStringValue(schema?.name) ||
-    cleanHtmlText(
-      html
-        .match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]
-        ?.replace(/\s*[|\-–—]\s*Decitre\s*$/i, ""),
-    );
-  if (!title) return null;
-
-  const description = firstSchemaStringValue(schema?.description);
-  const coverUrl = absoluteUrlFromBase(
-    DECITRE_BASE_URL,
-    firstSchemaStringValue(schema?.image) ||
-      html.match(
-        /https:\/\/products-images\.di-static\.com\/image\/[^"'>\s]+/i,
-      )?.[0],
-  );
-
-  const isbnRaw =
-    firstSchemaStringValue(schema?.isbn) || decitreAttributeValue(html, "ISBN");
-  const barcode =
-    normalizeProductBarcode(decitreAttributeValue(html, "EAN")) ||
-    normalizeProductBarcode(isbnRaw) ||
-    barcodeFromProductUrl(productUrl);
-
-  const authors = schemaNames(schema?.author);
-  const translatorAttr = decitreAttributeValue(html, "Traducteur");
-  const translators = translatorAttr ? [translatorAttr] : [];
-
-  const publisher =
-    firstSchemaStringValue(
-      schema?.publisher && typeof schema.publisher === "object"
-        ? (schema.publisher as { name?: unknown }).name
-        : schema?.publisher,
-    ) || decitreAttributeValue(html, "Éditeur");
-
-  const pageCountRaw =
-    decitreAttributeValue(html, "Nombre de pages") ||
-    firstSchemaStringValue(schema?.numberOfPages);
-  const pageCount = pageCountRaw
-    ? Number.parseInt(pageCountRaw.replace(/\D+/g, ""), 10)
-    : undefined;
-
-  const bookFormat =
-    firstSchemaStringValue(schema?.bookFormat) ||
-    decitreAttributeValue(html, "Format");
-
-  const releaseDate =
-    firstSchemaStringValue(schema?.datePublished) ||
-    (() => {
-      const raw = decitreAttributeValue(html, "Date de parution");
-      if (!raw) return undefined;
-      const m = raw.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-      return m ? `${m[3]}-${m[2]}-${m[1]}` : raw;
-    })();
-
-  const offer =
-    schema?.offers && typeof schema.offers === "object"
-      ? (schema.offers as { price?: unknown })
-      : undefined;
-  const priceCents =
-    parseEuroPriceCents(offer?.price as string | number | null | undefined) ||
-    parseEuroPriceCents(html.match(/(\d+[.,]\d{2})\s*€/)?.[1]);
-
-  return {
-    title,
-    productUrl,
-    barcode: barcode || undefined,
-    isbn: isbnRaw || undefined,
-    description,
-    coverUrl,
-    authors,
-    translators,
-    publisher,
-    pageCount:
-      Number.isFinite(pageCount) && pageCount && pageCount > 0
-        ? pageCount
-        : undefined,
-    bookFormat,
-    releaseDate,
-    priceCents,
-  };
-}
-
-async function fetchDecitreHtml(
-  url: string,
-  signal?: AbortSignal,
-): Promise<{ html: string; finalUrl: string } | null> {
-  return fetchHtmlDocument(url, {
-    headers: DECITRE_HEADERS,
-    timeoutMs: 20_000,
-    flare: true,
-    flareMaxTimeoutMs: 35_000,
-    signal,
-  });
-}
-
-export async function fetchDecitreProduct(
-  productUrl: string,
-  options: { signal?: AbortSignal } = {},
-): Promise<DecitreProduct | null> {
-  const absolute = absoluteUrlFromBase(DECITRE_BASE_URL, productUrl);
-  if (!absolute) return null;
-  const page = await fetchDecitreHtml(absolute, options.signal);
-  if (!page) return null;
-  return parseDecitreProductPage(page.html, page.finalUrl);
-}
-
-export async function searchDecitreHits(
-  query: string,
-  options: { signal?: AbortSignal } = {},
-): Promise<DecitreSearchHit[]> {
-  const trimmed = query.trim();
-  if (!trimmed) return [];
-  const searchUrl = decitreSearchUrl(trimmed);
-
-  const fromEvidence = await readDecitreSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    decitreLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-
-  const page = await fetchDecitreHtml(searchUrl, options.signal);
-  if (!page) return [];
-  const hits = parseDecitreSearchHits(page.html);
-  await promoteDecitreSearchEvidence(searchUrl, hits);
-  return hits;
-}
-
-export async function fetchDecitreByBarcode(
-  barcode: string,
-  options: { signal?: AbortSignal } = {},
-): Promise<DecitreProduct | null> {
-  const normalized = normalizeProductBarcode(barcode);
-  if (!normalized) return null;
-
-  const hits = await searchDecitreHits(normalized, options);
-  const preferred =
-    hits.find(
-      (hit) => hit.barcode && barcodesEquivalent(hit.barcode, normalized),
-    ) ||
-    hits.find((hit) =>
-      retailerProductBarcodeConfirmed(hit.productUrl, hit.barcode, normalized),
-    );
-
-  if (!preferred) return null;
-
-  const product = await fetchDecitreProduct(preferred.productUrl, options);
-  if (!product) return null;
-  if (!retailerProductMatchesBarcode(product, normalized)) return null;
-  return product;
-}
-
-export async function resolveDecitreMetadata(input: {
-  name?: string | null;
-  barcode?: string | null;
-  lookupQueries?: string[];
-  signal?: AbortSignal;
-}): Promise<DecitreProduct | null> {
-  return resolveRetailerProduct(input, {
-    fetchByBarcode: fetchDecitreByBarcode,
-    searchHits: searchDecitreHits,
-    fetchProduct: fetchDecitreProduct,
-  });
-}
+export const decitreAttributeValue = captionedAttributeValue;
+export const decitreSearchUrl = storefront.searchUrl;
+export const parseDecitreSearchHits = storefront.parseSearchHits;
+export const parseDecitreProductPage = storefront.parseProductPage;
+export const fetchDecitreProduct = storefront.fetchProduct;
+export const searchDecitreHits = storefront.searchHits;
+export const fetchDecitreByBarcode = storefront.fetchByBarcode;
+export const resolveDecitreMetadata = storefront.resolveMetadata;

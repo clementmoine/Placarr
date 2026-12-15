@@ -196,14 +196,30 @@ sont ceux du fichier ce jour-là.
 
 ## Vu en passant
 
-- **Nouveau foil Pokémon à porter** : pendant la Sync Pokémon Live du
-  15 décembre (périmètre catalogue), `cssGuard.test.ts` et
-  `materials.test.ts` se sont mis à échouer : la feuille `DoubleRainbow`
-  n'a pas de rendu CSS, et le motif `StitchedRings` n'est plus lié comme
-  attendu. À revoir une fois la Sync terminée (skill `foil-finish`,
-  `docs/foil_new_finish.md`) : soit un nouveau finish de l'amont, soit un
-  dump encore incomplet.
-
+- **Foil Pokémon `DoubleRainbow` — nouveau finish à porter** (relevé du
+  15 décembre au soir, Sync Pokémon Live en périmètre catalogue encore en
+  cours) :
+  - le dump compte 28 shaders au lieu de 27 ; le 28e est
+    `DoubleRainbow.frag`, avec sa fiche matière et ses motifs partagés
+    (`FX_T_Spectrum_DoubleRainbow`, `FX_T_Spectrum_SVHolo2`,
+    `T_Holofoil_Mask_RadiantHolo_RG_X_Grad_5`,
+    `T_Holofoil_Mask_Bar_Wide_Single`). Le client n'a pas changé
+    (`df851aaab247`, 1.44.0) : c'est le périmètre catalogue, plus large que
+    l'inventaire, qui l'a fait sortir. Aucune mention dans `src/effects/` ;
+  - `cssGuard.test.ts` échoue donc à raison : il manque son rendu CSS (alias
+    dans `cssRecipes.ts` ou recette `HoloShader`), à choisir à l'œil dans le
+    playroom (skill `foil-finish`) ;
+  - `materials.test.ts` (PikachuFoil, `_UseCCFoil` attendu à 1) : **ne pas
+    conclure avant la fin de la Sync**. Les 28 fiches matière portent
+    `_UseCCFoil: 0`, `cards.json` est vide et `extract-report.json` annonce
+    0 bundle traité : le dump est en cours de réécriture.
+- **Une Sync longue redémarre à chaque modification de `src/` ou
+  `scripts/`** : le superviseur de dev demande au worker de se vider, mais
+  après 10 minutes (`WORKER_DRAIN_TIMEOUT_MS`) il interrompt le job et le
+  remet en file. La Sync Pokémon du 15 décembre a ainsi redémarré plusieurs
+  fois pendant une session qui commitait dans `src/`. Tant qu'une Sync de
+  plusieurs heures tourne, ne pas modifier le code, ou la lancer avec
+  `pnpm worker:catalog` (sans superviseur).
 - La Sync Lorcana annonce 23 documents en échec sur 85 : leurs fichiers sont
   attendus sous `data/lorcana/staging/ravensburger-cdn/` et
   `staging/drive-checklists/`, absents du disque.

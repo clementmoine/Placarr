@@ -2,12 +2,7 @@
  * Planète BD promote/reuse of durable SearchYield (typed recherche hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "planetebd";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type PlanetebdSearchEvidenceHit = {
@@ -18,27 +13,13 @@ export type PlanetebdSearchEvidenceHit = {
   ratingStars?: number;
 };
 
-const isPlanetebdSearchHits = searchHitsGuard<PlanetebdSearchEvidenceHit>({
-  required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
-  optional: { coverUrl: "string", ratingStars: "number" },
-});
-
-function isPlanetebdSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/recherche") &&
-      Boolean(parsed.searchParams.get("mot-clef")?.trim())
-    );
-  } catch {
-    return url.includes("/recherche") && url.includes("mot-clef=");
-  }
-}
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isPlanetebdSearchUrl,
-  isYield: isPlanetebdSearchHits,
+const searchEvidence = defineSearchHitsEvidence<PlanetebdSearchEvidenceHit>({
+  providerId: "planetebd",
+  searchUrl: { path: "/recherche", param: "mot-clef" },
+  hits: {
+    required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
+    optional: { coverUrl: "string", ratingStars: "number" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/recherche?mot-clef=` URL, or null. */

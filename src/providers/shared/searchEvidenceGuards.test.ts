@@ -42,6 +42,30 @@ describe("searchUrlMatcher", () => {
     expect(suffix("/search?search=a")).toBe(true);
     expect(suffix("/searching")).toBe(false);
   });
+
+  it("exige le domaine déclaré, même pour une URL non analysable", () => {
+    const hosted = searchUrlMatcher({
+      host: "x.fr",
+      path: "/search",
+      param: "q",
+    });
+    expect(hosted("https://www.x.fr/search?q=a")).toBe(true);
+    expect(hosted("https://autre.example/search?q=a")).toBe(false);
+    expect(hosted("https://www.x.fr/fiche?q=a")).toBe(false);
+    expect(hosted("x.fr?q=a")).toBe(true);
+    expect(hosted("/search?q=a")).toBe(false);
+  });
+
+  it("accepte un texte de repli propre à la source", () => {
+    const strict = searchUrlMatcher({
+      path: "/search",
+      param: "q",
+      fallbackText: "/search?",
+    });
+    expect(strict("https://x.fr/search/?q=a")).toBe(true);
+    expect(strict("/search?q=a")).toBe(true);
+    expect(strict("/search/?q=a")).toBe(false);
+  });
 });
 
 describe("searchHitsGuard", () => {
@@ -72,5 +96,17 @@ describe("searchHitsGuard", () => {
   it("accepte null sur les optionnels quand la source l'écrit", () => {
     expect(isNullableHits([{ name: "a", coverUrl: null }])).toBe(true);
     expect(isNullableHits([{ name: " " }])).toBe(false);
+  });
+
+  it("distingue nombre fini et liste de chaînes", () => {
+    const isTyped = searchHitsGuard({
+      required: { id: "finiteNumber" },
+      optional: { authors: "stringArray" },
+    });
+    expect(isTyped([{ id: 1, authors: ["a"] }, { id: 0 }])).toBe(true);
+    expect(isTyped([{ id: Number.NaN }])).toBe(false);
+    expect(isTyped([{ id: "1" }])).toBe(false);
+    expect(isTyped([{ id: 1, authors: ["a", 1] }])).toBe(false);
+    expect(isTyped([{ id: 1, authors: "a" }])).toBe(false);
   });
 });

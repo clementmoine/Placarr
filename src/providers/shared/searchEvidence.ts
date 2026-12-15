@@ -108,17 +108,32 @@ export function defineSearchEvidence<T>(
   };
 }
 
+export type SearchUrlSpec = {
+  path: string;
+  param: string | readonly string[];
+  pathIsSuffix?: boolean;
+  /** Domaine exigé, pour une clé d'URL fabriquée par la source. */
+  host?: string;
+  /**
+   * Texte exigé quand l'URL n'est pas analysable (défaut : le domaine s'il est
+   * déclaré, sinon le chemin).
+   */
+  fallbackText?: string;
+};
+
 /**
  * URL de recherche d'une boutique : chemin (contenu, ou en suffixe) + un des
  * paramètres de requête non vide. Une URL non analysable retombe sur un test
  * textuel.
  */
-export function searchUrlMatcher(spec: {
-  path: string;
-  param: string | readonly string[];
-  pathIsSuffix?: boolean;
-}): (url: string) => boolean {
+export function searchUrlMatcher(
+  spec: SearchUrlSpec,
+): (url: string) => boolean {
   const params = typeof spec.param === "string" ? [spec.param] : spec.param;
+  const fallbackText =
+    spec.fallbackText ??
+    spec.host ??
+    (spec.pathIsSuffix ? `${spec.path}?` : spec.path);
   return (url) => {
     try {
       const parsed = new URL(url);
@@ -127,32 +142,42 @@ export function searchUrlMatcher(spec: {
         : parsed.pathname.includes(spec.path);
       return (
         pathOk &&
+        (!spec.host || parsed.hostname.includes(spec.host)) &&
         params.some((param) => Boolean(parsed.searchParams.get(param)?.trim()))
       );
     } catch {
       return (
-        url.includes(spec.pathIsSuffix ? `${spec.path}?` : spec.path) &&
+        url.includes(fallbackText) &&
         params.some((param) => url.includes(`${param}=`))
       );
     }
   };
 }
 
-type SearchHitFieldKind = "string" | "nonEmptyString" | "number";
+type SearchHitFieldKind =
+  "string" | "nonEmptyString" | "number" | "finiteNumber" | "stringArray";
 
 function hasFieldKind(value: unknown, kind: SearchHitFieldKind): boolean {
   if (kind === "number") return typeof value === "number";
+  if (kind === "finiteNumber") return Number.isFinite(value);
+  if (kind === "stringArray") {
+    return Array.isArray(value) && value.every((v) => typeof v === "string");
+  }
   if (typeof value !== "string") return false;
   return kind === "string" || value.trim().length > 0;
 }
 
-/** Garde de forme pour un tableau de résultats de recherche stocké. */
-export function searchHitsGuard<T>(spec: {
+export type SearchHitsSpec = {
   required: Record<string, SearchHitFieldKind>;
   optional?: Record<string, SearchHitFieldKind>;
   /** La source écrit `null` pour un champ optionnel absent. */
   nullableOptional?: boolean;
-}): (value: unknown) => value is T[] {
+};
+
+/** Garde de forme pour un tableau de résultats de recherche stocké. */
+export function searchHitsGuard<T>(
+  spec: SearchHitsSpec,
+): (value: unknown) => value is T[] {
   const required = Object.entries(spec.required);
   const optional = Object.entries(spec.optional ?? {});
   return (value): value is T[] =>
@@ -170,4 +195,27 @@ export function searchHitsGuard<T>(spec: {
         })
       );
     });
+}
+
+/**
+ * Preuve de recherche d'une source unique qui stocke une liste de résultats :
+ * la source déclare son URL et les champs d'une ligne. Une fonction ne sert
+ * qu'à ce qui ne se déclare pas (deux formes de recherche, champs imbriqués).
+ */
+export function defineSearchHitsEvidence<Hit>(spec: {
+  providerId: string;
+  searchUrl: SearchUrlSpec | ((url: string) => boolean);
+  hits: SearchHitsSpec | ((value: unknown) => value is Hit[]);
+}) {
+  return defineSearchEvidence<Hit[]>({
+    providerId: spec.providerId,
+    isSearchUrl:
+      typeof spec.searchUrl === "function"
+        ? spec.searchUrl
+        : searchUrlMatcher(spec.searchUrl),
+    isYield:
+      typeof spec.hits === "function"
+        ? spec.hits
+        : searchHitsGuard<Hit>(spec.hits),
+  });
 }

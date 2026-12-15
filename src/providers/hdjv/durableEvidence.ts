@@ -2,12 +2,7 @@
  * HDJV promote/reuse of durable SearchYield (typed ajax_recherche hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "hdjv";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type HdjvSearchEvidenceHit = {
@@ -17,16 +12,6 @@ export type HdjvSearchEvidenceHit = {
   ficheUrl: string;
   gameCode: string;
 };
-
-const isHdjvSearchHits = searchHitsGuard<HdjvSearchEvidenceHit>({
-  required: {
-    label: "string",
-    title: "string",
-    support: "string",
-    ficheUrl: "nonEmptyString",
-    gameCode: "nonEmptyString",
-  },
-});
 
 function isHdjvSearchUrl(url: string): boolean {
   try {
@@ -45,10 +30,18 @@ function isHdjvSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isHdjvSearchUrl,
-  isYield: isHdjvSearchHits,
+const searchEvidence = defineSearchHitsEvidence<HdjvSearchEvidenceHit>({
+  providerId: "hdjv",
+  searchUrl: isHdjvSearchUrl,
+  hits: {
+    required: {
+      label: "string",
+      title: "string",
+      support: "string",
+      ficheUrl: "nonEmptyString",
+      gameCode: "nonEmptyString",
+    },
+  },
 });
 
 /** Fresh SearchYield hits for an `ajax_recherche_jeu.php?q=&support=` URL, or null. */

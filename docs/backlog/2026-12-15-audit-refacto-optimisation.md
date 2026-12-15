@@ -93,14 +93,26 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   (registre, staging, téléchargement séquentiel, installation). AnimeCollection
   et Coleka sont écrits deux fois. Piste : une fabrique « source de faces en
   staging » dans `shared/cardCatalogue`.
-- **Librairies et boutiques** : `furet/fetch.ts` et `decitre/fetch.ts` ne
-  diffèrent que de 46 lignes (lot 5 de l'audit d'harmonisation).
+- ~~**Librairies** : `furet/fetch.ts` et `decitre/fetch.ts`~~ — fait le
+  16 décembre : `shared/bookshopStorefront.ts` porte la lecture commune,
+  chaque source ne déclare que son hôte, ses chemins et ses champs en plus.
+  Vivlio, Gibert, BD Fugue et Canal BD restent à part : leurs fiches et leur
+  façon de retenir un résultat diffèrent. Reste commun à 27 `fetch.ts` :
+  l'enchaînement « relire la preuve, sinon chercher puis la promouvoir »
+  (une dizaine de lignes chacun).
 - **`narutocarddass`** : `scrape/catalogues.ts` et `parse/catalogues.ts`
   concatènent une dizaine de sites, chacun avec son propre `fetch` ;
   `NARUTO_SEALED_SKUS` (766 lignes) est une table de données en TypeScript
   (ADR-006 : `curated/`) ; ~~`CARD_FAMILY` est défini deux fois~~ (une seule table depuis le 15 décembre, `narutoCardFamily`).
 - **Packs historiques** : ADR-049, toujours « Proposé ».
-- 33 fichiers `durableEvidence.ts` quasi identiques (déjà noté au lot D).
+- ~~33 fichiers `durableEvidence.ts` quasi identiques~~ — fait le
+  16 décembre : 31 déclarent leur URL et leurs champs à
+  `defineSearchHitsEvidence` (`shared/searchEvidence.ts`). Gardent une
+  fonction pour ce qui ne se déclare pas : l'URL chez `achatmoinscher`,
+  `backmarket`, `bdovore`, `espritjeu`, `hdjv`, `myludo`, `playin`,
+  `pricecharting` et `smartoys` ; la forme des lignes chez `ebay` et
+  `ledenicheur` (champs imbriqués ou alternatifs). `shopify` et `prestashop`
+  ne bougent pas : un même connecteur y sert plusieurs boutiques.
 
 ## Reste — core (risque moyen à élevé)
 

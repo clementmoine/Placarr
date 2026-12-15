@@ -2,13 +2,7 @@
  * Freakxy promote/reuse of durable SearchYield (typed Magento catalogsearch hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "freakxy";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type FreakxySearchEvidenceHit = {
@@ -18,21 +12,17 @@ export type FreakxySearchEvidenceHit = {
   sourceUrl?: string | null;
 };
 
-const isFreakxySearchHits = searchHitsGuard<FreakxySearchEvidenceHit>({
-  required: { name: "nonEmptyString" },
-  optional: { coverUrl: "string", priceCents: "number", sourceUrl: "string" },
-  nullableOptional: true,
-});
-
-const isFreakxySearchUrl = searchUrlMatcher({
-  path: "/catalogsearch/result",
-  param: "q",
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isFreakxySearchUrl,
-  isYield: isFreakxySearchHits,
+const searchEvidence = defineSearchHitsEvidence<FreakxySearchEvidenceHit>({
+  providerId: "freakxy",
+  searchUrl: {
+    path: "/catalogsearch/result",
+    param: "q",
+  },
+  hits: {
+    required: { name: "nonEmptyString" },
+    optional: { coverUrl: "string", priceCents: "number", sourceUrl: "string" },
+    nullableOptional: true,
+  },
 });
 
 /** Fresh SearchYield hits for a `/catalogsearch/result/?q=` URL, or null. */

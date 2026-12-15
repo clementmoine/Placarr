@@ -2,31 +2,13 @@
  * Bdovore promote/reuse of durable series SearchYield (typed getjson Serie hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "bdovore";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed series SearchYield hit. */
 export type BdovoreSeriesEvidenceHit = {
   id: string;
   label: string;
 };
-
-function isBdovoreSeriesHits(
-  value: unknown,
-): value is BdovoreSeriesEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.id === "string" &&
-      record.id.trim().length > 0 &&
-      typeof record.label === "string" &&
-      record.label.trim().length > 0
-    );
-  });
-}
 
 function isBdovoreSeriesSearchUrl(url: string): boolean {
   try {
@@ -45,10 +27,10 @@ function isBdovoreSeriesSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isBdovoreSeriesSearchUrl,
-  isYield: isBdovoreSeriesHits,
+const searchEvidence = defineSearchHitsEvidence<BdovoreSeriesEvidenceHit>({
+  providerId: "bdovore",
+  searchUrl: isBdovoreSeriesSearchUrl,
+  hits: { required: { id: "nonEmptyString", label: "nonEmptyString" } },
 });
 
 /** Fresh series SearchYield for a `/getjson?data=Serie&term=` URL, or null. */

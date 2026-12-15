@@ -2,13 +2,7 @@
  * Vivlio promote/reuse of durable SearchYield (typed /search hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "vivlio";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type VivlioSearchEvidenceHit = {
@@ -17,21 +11,17 @@ export type VivlioSearchEvidenceHit = {
   barcode?: string;
 };
 
-const isVivlioSearchHits = searchHitsGuard<VivlioSearchEvidenceHit>({
-  required: { title: "string", productUrl: "nonEmptyString" },
-  optional: { barcode: "string" },
-});
-
-const isVivlioSearchUrl = searchUrlMatcher({
-  path: "/search",
-  param: "search",
-  pathIsSuffix: true,
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isVivlioSearchUrl,
-  isYield: isVivlioSearchHits,
+const searchEvidence = defineSearchHitsEvidence<VivlioSearchEvidenceHit>({
+  providerId: "vivlio",
+  searchUrl: {
+    path: "/search",
+    param: "search",
+    pathIsSuffix: true,
+  },
+  hits: {
+    required: { title: "string", productUrl: "nonEmptyString" },
+    optional: { barcode: "string" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/search?search=` URL, or null. */

@@ -2,13 +2,7 @@
  * BD Fugue promote/reuse of durable SearchYield (typed catalogsearch hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "bdfugue";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type BdFugueSearchEvidenceHit = {
@@ -18,20 +12,16 @@ export type BdFugueSearchEvidenceHit = {
   coverUrl?: string;
 };
 
-const isBdFugueSearchHits = searchHitsGuard<BdFugueSearchEvidenceHit>({
-  required: { title: "string", productUrl: "nonEmptyString" },
-  optional: { barcode: "string", coverUrl: "string" },
-});
-
-const isBdFugueSearchUrl = searchUrlMatcher({
-  path: "/catalogsearch/result",
-  param: "q",
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isBdFugueSearchUrl,
-  isYield: isBdFugueSearchHits,
+const searchEvidence = defineSearchHitsEvidence<BdFugueSearchEvidenceHit>({
+  providerId: "bdfugue",
+  searchUrl: {
+    path: "/catalogsearch/result",
+    param: "q",
+  },
+  hits: {
+    required: { title: "string", productUrl: "nonEmptyString" },
+    optional: { barcode: "string", coverUrl: "string" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/catalogsearch/result/?q=` URL, or null. */

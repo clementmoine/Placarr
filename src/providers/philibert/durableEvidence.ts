@@ -2,13 +2,7 @@
  * Philibert promote/reuse of durable SearchYield (typed search hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "philibert";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type PhilibertSearchEvidenceHit = {
@@ -17,20 +11,16 @@ export type PhilibertSearchEvidenceHit = {
   barcode?: string;
 };
 
-const isPhilibertSearchHits = searchHitsGuard<PhilibertSearchEvidenceHit>({
-  required: { url: "nonEmptyString" },
-  optional: { title: "string", barcode: "string" },
-});
-
-const isPhilibertSearchUrl = searchUrlMatcher({
-  path: "/recherche",
-  param: "search_query",
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isPhilibertSearchUrl,
-  isYield: isPhilibertSearchHits,
+const searchEvidence = defineSearchHitsEvidence<PhilibertSearchEvidenceHit>({
+  providerId: "philibert",
+  searchUrl: {
+    path: "/recherche",
+    param: "search_query",
+  },
+  hits: {
+    required: { url: "nonEmptyString" },
+    optional: { title: "string", barcode: "string" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/fr/recherche?search_query=` URL, or null. */

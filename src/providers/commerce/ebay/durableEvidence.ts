@@ -3,12 +3,10 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Process-local browseSummaryCache remains L1; durable evidence is L2.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 import { EBAY_BROWSE_SEARCH_URL } from "./ebayConfig";
 import type { EbayBrowseSummary } from "./cache";
-
-const PROVIDER_ID = "ebay";
 
 /** Typed SearchYield hit — Browse `itemSummaries` row. */
 export type EbayBrowseSearchEvidenceHit = EbayBrowseSummary;
@@ -53,23 +51,6 @@ function isEbayBrowseSearchHits(
   });
 }
 
-function isEbayBrowseSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    if (!parsed.pathname.includes("/item_summary/search")) return false;
-    return Boolean(
-      parsed.searchParams.get("gtin")?.trim() ||
-      parsed.searchParams.get("q")?.trim() ||
-      parsed.searchParams.get("epid")?.trim(),
-    );
-  } catch {
-    return (
-      url.includes("item_summary/search") &&
-      (url.includes("gtin=") || url.includes("q=") || url.includes("epid="))
-    );
-  }
-}
-
 /** Evidence key for a Browse item_summary search (gtin / q / epid). */
 export function ebayBrowseSearchEvidenceUrl(
   params: Record<string, string>,
@@ -84,10 +65,14 @@ export function ebayBrowseSearchEvidenceUrl(
   return url.toString();
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isEbayBrowseSearchUrl,
-  isYield: isEbayBrowseSearchHits,
+const searchEvidence = defineSearchHitsEvidence<EbayBrowseSearchEvidenceHit>({
+  providerId: "ebay",
+  searchUrl: {
+    path: "/item_summary/search",
+    param: ["gtin", "q", "epid"],
+    fallbackText: "item_summary/search",
+  },
+  hits: isEbayBrowseSearchHits,
 });
 
 /** Fresh Browse SearchYield for a search URL, or null. */

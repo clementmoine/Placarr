@@ -2,13 +2,7 @@
  * Furet promote/reuse of durable SearchYield (typed rechercher hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "furet";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type FuretSearchEvidenceHit = {
@@ -19,20 +13,16 @@ export type FuretSearchEvidenceHit = {
   priceCents?: number;
 };
 
-const isFuretSearchHits = searchHitsGuard<FuretSearchEvidenceHit>({
-  required: { title: "string", productUrl: "nonEmptyString" },
-  optional: { barcode: "string", coverUrl: "string", priceCents: "number" },
-});
-
-const isFuretSearchUrl = searchUrlMatcher({
-  path: "/rechercher/result",
-  param: "q",
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isFuretSearchUrl,
-  isYield: isFuretSearchHits,
+const searchEvidence = defineSearchHitsEvidence<FuretSearchEvidenceHit>({
+  providerId: "furet",
+  searchUrl: {
+    path: "/rechercher/result",
+    param: "q",
+  },
+  hits: {
+    required: { title: "string", productUrl: "nonEmptyString" },
+    optional: { barcode: "string", coverUrl: "string", priceCents: "number" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/rechercher/result?q=` URL, or null. */

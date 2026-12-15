@@ -2,9 +2,7 @@
  * Back Market promote/reuse of durable SearchYield (typed listing cards)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "backmarket";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield card (subset required for promote/reuse). */
 export type BackMarketSearchHit = {
@@ -23,24 +21,6 @@ export type BackMarketSearchHit = {
   warrantyMonths?: number | null;
 };
 
-function isBackMarketSearchHits(
-  value: unknown,
-): value is BackMarketSearchHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.title === "string" &&
-      typeof record.priceCents === "number" &&
-      Number.isFinite(record.priceCents) &&
-      typeof record.currency === "string" &&
-      typeof record.sourceUrl === "string" &&
-      record.sourceUrl.trim().length > 0
-    );
-  });
-}
-
 function isBackMarketSearchUrl(url: string): boolean {
   try {
     return new URL(url).pathname.includes("/search");
@@ -49,10 +29,17 @@ function isBackMarketSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isBackMarketSearchUrl,
-  isYield: isBackMarketSearchHits,
+const searchEvidence = defineSearchHitsEvidence<BackMarketSearchHit>({
+  providerId: "backmarket",
+  searchUrl: isBackMarketSearchUrl,
+  hits: {
+    required: {
+      title: "string",
+      priceCents: "finiteNumber",
+      currency: "string",
+      sourceUrl: "nonEmptyString",
+    },
+  },
 });
 
 /** Fresh SearchYield cards for a `/search?q=` URL, or null. */

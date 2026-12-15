@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Algolia is POST; evidence uses a synthetic `/search?q=` URL key.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "chocobonplan";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type ChocoBonPlanSearchEvidenceHit = {
@@ -18,30 +13,6 @@ export type ChocoBonPlanSearchEvidenceHit = {
   objectID: string;
 };
 
-const isChocoBonPlanSearchHits = searchHitsGuard<ChocoBonPlanSearchEvidenceHit>(
-  {
-    required: {
-      title: "nonEmptyString",
-      url: "nonEmptyString",
-      image: "string",
-      objectID: "string",
-    },
-  },
-);
-
-function isChocoBonPlanSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.hostname.includes("chocobonplan.com") &&
-      parsed.pathname.includes("/search") &&
-      Boolean(parsed.searchParams.get("q")?.trim())
-    );
-  } catch {
-    return url.includes("chocobonplan.com") && url.includes("q=");
-  }
-}
-
 /** Synthetic evidence key for an Algolia deal search. */
 export function chocoBonPlanSearchEvidenceUrl(query: string): string {
   const url = new URL("https://www.chocobonplan.com/search");
@@ -49,10 +20,17 @@ export function chocoBonPlanSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isChocoBonPlanSearchUrl,
-  isYield: isChocoBonPlanSearchHits,
+const searchEvidence = defineSearchHitsEvidence<ChocoBonPlanSearchEvidenceHit>({
+  providerId: "chocobonplan",
+  searchUrl: { host: "chocobonplan.com", path: "/search", param: "q" },
+  hits: {
+    required: {
+      title: "nonEmptyString",
+      url: "nonEmptyString",
+      image: "string",
+      objectID: "string",
+    },
+  },
 });
 
 /** Fresh SearchYield hits for a synthetic `/search?q=` URL, or null. */

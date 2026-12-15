@@ -2,38 +2,19 @@
  * Booknode promote/reuse of durable SearchYield (typed search candidates)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "booknode";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 export type BooknodeSearchHit = {
   title: string;
   url: string;
 };
 
-const isBooknodeSearchHits = searchHitsGuard<BooknodeSearchHit>({
-  required: { title: "string", url: "nonEmptyString" },
-});
-
-function isBooknodeSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.pathname.includes("/search") &&
-      Boolean(parsed.searchParams.get("q")?.trim())
-    );
-  } catch {
-    return url.includes("/search?") && url.includes("q=");
-  }
-}
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isBooknodeSearchUrl,
-  isYield: isBooknodeSearchHits,
+const searchEvidence = defineSearchHitsEvidence<BooknodeSearchHit>({
+  providerId: "booknode",
+  searchUrl: { path: "/search", param: "q", fallbackText: "/search?" },
+  hits: {
+    required: { title: "string", url: "nonEmptyString" },
+  },
 });
 
 /** Fresh SearchYield candidates for a `/search?q=` URL, or null. */

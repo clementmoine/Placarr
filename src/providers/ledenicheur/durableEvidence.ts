@@ -3,9 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is GraphQL POST; evidence uses a synthetic `/search?q=` URL key.
  */
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "ledenicheur";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 type PriceSummary = {
   regular?: number | string | null;
@@ -59,19 +57,6 @@ function isLeDenicheurSearchHits(
   });
 }
 
-function isLeDenicheurSearchUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.hostname.includes("ledenicheur.fr") &&
-      parsed.pathname.includes("/search") &&
-      Boolean(parsed.searchParams.get("q")?.trim())
-    );
-  } catch {
-    return url.includes("ledenicheur.fr") && url.includes("q=");
-  }
-}
-
 /** Synthetic evidence key for a LeDénicheur GraphQL search. */
 export function leDenicheurSearchEvidenceUrl(query: string): string {
   const url = new URL("https://ledenicheur.fr/search");
@@ -79,10 +64,10 @@ export function leDenicheurSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isLeDenicheurSearchUrl,
-  isYield: isLeDenicheurSearchHits,
+const searchEvidence = defineSearchHitsEvidence<LeDenicheurSearchEvidenceHit>({
+  providerId: "ledenicheur",
+  searchUrl: { host: "ledenicheur.fr", path: "/search", param: "q" },
+  hits: isLeDenicheurSearchHits,
 });
 
 /** Fresh SearchYield nodes for a synthetic `/search?q=` URL, or null. */

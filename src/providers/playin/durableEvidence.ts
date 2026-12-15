@@ -2,23 +2,13 @@
  * Play-In promote/reuse of durable SearchYield (typed catalogue hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "playin";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type PlayInSearchEvidenceHit = {
   url: string;
   productId?: string;
 };
-
-const isPlayInSearchHits = searchHitsGuard<PlayInSearchEvidenceHit>({
-  required: { url: "nonEmptyString" },
-  optional: { productId: "string" },
-});
 
 function isPlayInSearchUrl(url: string): boolean {
   try {
@@ -39,10 +29,13 @@ function isPlayInSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isPlayInSearchUrl,
-  isYield: isPlayInSearchHits,
+const searchEvidence = defineSearchHitsEvidence<PlayInSearchEvidenceHit>({
+  providerId: "playin",
+  searchUrl: isPlayInSearchUrl,
+  hits: {
+    required: { url: "nonEmptyString" },
+    optional: { productId: "string" },
+  },
 });
 
 /** Fresh SearchYield hits for a catalogue `?search=` URL, or null. */

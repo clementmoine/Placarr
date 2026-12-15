@@ -2,13 +2,7 @@
  * Gibert promote/reuse of durable SearchYield (typed catalogsearch hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "gibert";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type GibertSearchEvidenceHit = {
@@ -19,20 +13,16 @@ export type GibertSearchEvidenceHit = {
   priceCents?: number;
 };
 
-const isGibertSearchHits = searchHitsGuard<GibertSearchEvidenceHit>({
-  required: { title: "string", productUrl: "nonEmptyString" },
-  optional: { barcode: "string", coverUrl: "string", priceCents: "number" },
-});
-
-const isGibertSearchUrl = searchUrlMatcher({
-  path: "/catalogsearch/result",
-  param: "q",
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isGibertSearchUrl,
-  isYield: isGibertSearchHits,
+const searchEvidence = defineSearchHitsEvidence<GibertSearchEvidenceHit>({
+  providerId: "gibert",
+  searchUrl: {
+    path: "/catalogsearch/result",
+    param: "q",
+  },
+  hits: {
+    required: { title: "string", productUrl: "nonEmptyString" },
+    optional: { barcode: "string", coverUrl: "string", priceCents: "number" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/catalogsearch/result/?q=` URL, or null. */

@@ -7,7 +7,7 @@ import {
   putProviderEvidence,
   PROVIDER_EVIDENCE_DETAIL_KIND,
 } from "@/core/enrich/providerEvidenceStore";
-import { defineSearchEvidence } from "@/providers/shared/searchEvidence";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 import type { PriceChartingPrices } from "@/core/identify/lookup/providerTypes";
 import { createLog } from "@/lib/log";
 
@@ -30,22 +30,6 @@ function isPriceChartingPrices(value: unknown): value is PriceChartingPrices {
     typeof record.priceUsedCIB === "number" ||
     typeof record.priceNew === "number"
   );
-}
-
-function isPriceChartingSearchRows(
-  value: unknown,
-): value is PriceChartingSearchRow[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.id === "string" &&
-      typeof record.gamePath === "string" &&
-      typeof record.title === "string" &&
-      typeof record.platform === "string"
-    );
-  });
 }
 
 /** Fresh DetailYield prices for a pinned `/game/` URL, or null. */
@@ -84,10 +68,17 @@ export async function promotePriceChartingPriceEvidence(
   }
 }
 
-const searchEvidence = defineSearchEvidence({
+const searchEvidence = defineSearchHitsEvidence<PriceChartingSearchRow>({
   providerId: PROVIDER_ID,
-  isSearchUrl: (url) => url.includes("search-products"),
-  isYield: isPriceChartingSearchRows,
+  searchUrl: (url) => url.includes("search-products"),
+  hits: {
+    required: {
+      id: "string",
+      gamePath: "string",
+      title: "string",
+      platform: "string",
+    },
+  },
 });
 
 /** Fresh SearchYield rows for a `search-products` URL, or null. */

@@ -3,12 +3,7 @@
  * via ProviderEvidence — bridges Next scan and worker refresh.
  * Search is dual POST; evidence uses a synthetic `/recherche.php?term=` URL key.
  */
-import {
-  defineSearchEvidence,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "babelio";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type BabelioSearchEvidenceHit = {
@@ -21,35 +16,6 @@ export type BabelioSearchEvidenceHit = {
   ratingValue?: number;
 };
 
-function isBabelioSearchHits(
-  value: unknown,
-): value is BabelioSearchEvidenceHit[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((row) => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return (
-      typeof record.id === "string" &&
-      record.id.trim().length > 0 &&
-      typeof record.title === "string" &&
-      typeof record.url === "string" &&
-      record.url.trim().length > 0 &&
-      (record.authors === undefined ||
-        (Array.isArray(record.authors) &&
-          record.authors.every((a) => typeof a === "string"))) &&
-      (record.coverUrl === undefined || typeof record.coverUrl === "string") &&
-      (record.copies === undefined || typeof record.copies === "number") &&
-      (record.ratingValue === undefined ||
-        typeof record.ratingValue === "number")
-    );
-  });
-}
-
-const isBabelioSearchUrl = searchUrlMatcher({
-  path: "/recherche.php",
-  param: "term",
-});
-
 /** Synthetic evidence key for a Babelio dual-search. */
 export function babelioSearchEvidenceUrl(term: string): string {
   const url = new URL("https://www.babelio.com/recherche.php");
@@ -57,10 +23,21 @@ export function babelioSearchEvidenceUrl(term: string): string {
   return url.toString();
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isBabelioSearchUrl,
-  isYield: isBabelioSearchHits,
+const searchEvidence = defineSearchHitsEvidence<BabelioSearchEvidenceHit>({
+  providerId: "babelio",
+  searchUrl: {
+    path: "/recherche.php",
+    param: "term",
+  },
+  hits: {
+    required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
+    optional: {
+      authors: "stringArray",
+      coverUrl: "string",
+      copies: "number",
+      ratingValue: "number",
+    },
+  },
 });
 
 /** Fresh SearchYield hits for a synthetic `/recherche.php?term=` URL, or null. */

@@ -2,27 +2,20 @@
  * AchatMoinsCher promote/reuse of durable SearchYield (typed search hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-} from "@/providers/shared/searchEvidence";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 import type { AchatMoinsCherSearchHit } from "./cache";
-
-const PROVIDER_ID = "achatmoinscher";
-
-const isAchatMoinsCherSearchHits = searchHitsGuard<AchatMoinsCherSearchHit>({
-  required: { productId: "nonEmptyString", title: "string" },
-});
 
 function isAchatMoinsCherSearchUrl(url: string): boolean {
   return url.includes("recherche.php");
 }
 
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isAchatMoinsCherSearchUrl,
-  isYield: isAchatMoinsCherSearchHits,
+const searchEvidence = defineSearchHitsEvidence<AchatMoinsCherSearchHit>({
+  providerId: "achatmoinscher",
+  searchUrl: isAchatMoinsCherSearchUrl,
+  hits: {
+    required: { productId: "nonEmptyString", title: "string" },
+  },
 });
 
 /** Fresh SearchYield hits for a `recherche.php?q=` URL, or null. */

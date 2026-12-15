@@ -2,13 +2,7 @@
  * Okkazeo promote/reuse of durable SearchYield (typed resultats hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "okkazeo";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type OkkazeoSearchEvidenceHit = {
@@ -16,20 +10,16 @@ export type OkkazeoSearchEvidenceHit = {
   gameId?: string;
 };
 
-const isOkkazeoSearchHits = searchHitsGuard<OkkazeoSearchEvidenceHit>({
-  required: { url: "nonEmptyString" },
-  optional: { gameId: "string" },
-});
-
-const isOkkazeoSearchUrl = searchUrlMatcher({
-  path: "/jeux/resultats",
-  param: ["ean", "titre_jeu"],
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isOkkazeoSearchUrl,
-  isYield: isOkkazeoSearchHits,
+const searchEvidence = defineSearchHitsEvidence<OkkazeoSearchEvidenceHit>({
+  providerId: "okkazeo",
+  searchUrl: {
+    path: "/jeux/resultats",
+    param: ["ean", "titre_jeu"],
+  },
+  hits: {
+    required: { url: "nonEmptyString" },
+    optional: { gameId: "string" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/jeux/resultats?ean|titre_jeu=` URL, or null. */

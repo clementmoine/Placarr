@@ -2,13 +2,7 @@
  * Canal BD promote/reuse of durable SearchYield (typed recherche hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "canalbd";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type CanalbdSearchEvidenceHit = {
@@ -18,17 +12,13 @@ export type CanalbdSearchEvidenceHit = {
   coverUrl?: string;
 };
 
-const isCanalbdSearchHits = searchHitsGuard<CanalbdSearchEvidenceHit>({
-  required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
-  optional: { coverUrl: "string" },
-});
-
-const isCanalbdSearchUrl = searchUrlMatcher({ path: "/recherche", param: "q" });
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isCanalbdSearchUrl,
-  isYield: isCanalbdSearchHits,
+const searchEvidence = defineSearchHitsEvidence<CanalbdSearchEvidenceHit>({
+  providerId: "canalbd",
+  searchUrl: { path: "/recherche", param: "q" },
+  hits: {
+    required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
+    optional: { coverUrl: "string" },
+  },
 });
 
 /** Fresh SearchYield hits for a `/recherche/?q=` URL, or null. */

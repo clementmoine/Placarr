@@ -2,13 +2,7 @@
  * Geedie promote/reuse of durable SearchYield (typed marketplace hits)
  * via ProviderEvidence — bridges Next scan and worker refresh.
  */
-import {
-  defineSearchEvidence,
-  searchHitsGuard,
-  searchUrlMatcher,
-} from "@/providers/shared/searchEvidence";
-
-const PROVIDER_ID = "geedie";
+import { defineSearchHitsEvidence } from "@/providers/shared/searchEvidence";
 
 /** Typed SearchYield hit (subset required for promote/reuse). */
 export type GeedieSearchEvidenceHit = {
@@ -17,23 +11,19 @@ export type GeedieSearchEvidenceHit = {
   thumbnailUrl: string;
 };
 
-const isGeedieSearchHits = searchHitsGuard<GeedieSearchEvidenceHit>({
-  required: {
-    title: "string",
-    productUrl: "nonEmptyString",
-    thumbnailUrl: "string",
+const searchEvidence = defineSearchHitsEvidence<GeedieSearchEvidenceHit>({
+  providerId: "geedie",
+  searchUrl: {
+    path: "/marketplace/",
+    param: "search",
   },
-});
-
-const isGeedieSearchUrl = searchUrlMatcher({
-  path: "/marketplace/",
-  param: "search",
-});
-
-const searchEvidence = defineSearchEvidence({
-  providerId: PROVIDER_ID,
-  isSearchUrl: isGeedieSearchUrl,
-  isYield: isGeedieSearchHits,
+  hits: {
+    required: {
+      title: "string",
+      productUrl: "nonEmptyString",
+      thumbnailUrl: "string",
+    },
+  },
 });
 
 /** Fresh SearchYield hits for a `/marketplace/…?search=` URL, or null. */

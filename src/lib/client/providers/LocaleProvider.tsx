@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, ReactNode } from "react";
+import React, { createContext, useContext, useEffect, ReactNode } from "react";
 import { useTranslations } from "@/lib/client/hooks/useTranslations";
 import type { Locale } from "@/types/i18n";
 
@@ -28,6 +28,12 @@ interface LocaleProviderProps {
 
 export function LocaleProvider({ children }: LocaleProviderProps) {
   const localeData = useTranslations();
+
+  // La page est servie avec la langue par défaut ; les lecteurs d'écran et la
+  // césure suivent `<html lang>`, qui doit donc suivre la langue choisie.
+  useEffect(() => {
+    document.documentElement.lang = localeData.locale;
+  }, [localeData.locale]);
 
   return (
     <LocaleContext.Provider value={localeData}>

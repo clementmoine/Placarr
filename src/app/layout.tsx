@@ -9,6 +9,7 @@ import SessionProvider from "@/lib/client/providers/SessionProvider";
 import { LocaleProvider } from "@/lib/client/providers/LocaleProvider";
 
 import "./globals.css";
+import { defaultLocale } from "@/core/locale/i18n";
 
 const APP_NAME = "Placarr - Inventory Management";
 const APP_DESCRIPTION = "All your inventory, always in your pocket.";
@@ -50,7 +51,7 @@ export default function RootLayout({
 }) {
   return (
     // Suppress hydration warning for the html tag due to the theme provider
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang={defaultLocale} dir="ltr" suppressHydrationWarning>
       <body>
         <SessionProvider>
           <ReactQueryProvider>

@@ -1601,7 +1601,7 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 
 - **Date** : 2026-12-16
 - **Statut** : Accepté
-- **Contexte** : 23 fichiers de routes lisaient un corps JSON, un seul le
+- **Contexte** : 26 fichiers de routes lisaient un corps JSON, un seul le
   validait par zod. Les autres triaient les champs à la main ou pas du tout :
   un corps illisible donnait une erreur 500 (ou passait pour un corps vide),
   un champ du mauvais type était ignoré en silence.

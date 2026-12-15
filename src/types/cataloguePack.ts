@@ -37,13 +37,6 @@ export const CATALOGUE_EXTRACT_DBS_FACES_TIMEOUT_MS = 2 * 60 * 60 * 1000;
 export const CATALOGUE_EXTRACT_SCOPES = ["inventory", "catalogue"] as const;
 export type CatalogueExtractScope = (typeof CATALOGUE_EXTRACT_SCOPES)[number];
 
-/**
- * Server-side hook the extract runner runs after a successful extract.
- * Declarative token — this module stays client-bundle safe (no node:), so the
- * runner resolves the token to its dynamic import.
- */
-export type CataloguePackPostExtract = "invalidatePokemonFoilNamesCache";
-
 /** Extract descriptor — in-process pipeline via catalogueExtractRunner. */
 export type CataloguePackExtract = {
   /**
@@ -55,7 +48,6 @@ export type CataloguePackExtract = {
   timeoutMs: number;
   /** Heavier per-scope timeout (Pokémon catalogue scope). */
   timeoutMsByScope?: Partial<Record<CatalogueExtractScope, number>>;
-  postExtract?: CataloguePackPostExtract;
   /**
    * Ordered pipeline steps the pack accepts via `--skip` / `--only`.
    * When set, the foil worker can resume after a crash by appending

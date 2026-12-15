@@ -21,6 +21,12 @@ function buildOpModule(op: LeclercOpSpec) {
   const label = leclercSetLabel(op.setCode);
   return createEmptyLocalTcgProvider({
     hub: leclercHubPack(op),
+    hubHooks: {
+      runExtract: async (argv) => {
+        const { runLeclercExtractTargetPipeline } = await import("./extract");
+        await runLeclercExtractTargetPipeline(op.extractTarget, argv);
+      },
+    },
     lineSpec: {
       providerId: op.providerId,
       providerLabel: `E.Leclerc — ${label}`,

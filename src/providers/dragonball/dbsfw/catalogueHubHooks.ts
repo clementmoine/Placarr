@@ -14,6 +14,10 @@ import {
 import { dbsFwDbPath } from "./indexStore";
 
 export const hubHooks: CataloguePackServerHooks = {
+  runExtract: async (argv) => {
+    const { runDbsFwPackPipeline } = await import("./extract");
+    await runDbsFwPackPipeline(argv);
+  },
   identityRows: () =>
     existsSync(dbsFwDbPath()) ? buildDbsFwCatalogueBrowseRows() : null,
   clearBrowseCache: clearDbsFwCatalogueBrowseCache,

@@ -7,6 +7,10 @@ import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 import { listKayouCatalogueBrowsePage } from "./catalogueBrowse";
 
 export const hubHooks: CataloguePackServerHooks = {
+  runExtract: async (argv) => {
+    const { runNarutoKayouPackPipeline } = await import("./extract");
+    await runNarutoKayouPackPipeline(argv);
+  },
   browsePage: (input) =>
     listKayouCatalogueBrowsePage({
       langs: input.langs,

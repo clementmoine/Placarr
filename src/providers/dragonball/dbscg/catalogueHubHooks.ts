@@ -14,6 +14,10 @@ import {
 import { dbsCgDbPath } from "./indexStore";
 
 export const hubHooks: CataloguePackServerHooks = {
+  runExtract: async (argv) => {
+    const { runDbsCgPackPipeline } = await import("./extract");
+    await runDbsCgPackPipeline(argv);
+  },
   identityRows: () =>
     existsSync(dbsCgDbPath()) ? buildDbsCgCatalogueBrowseRows() : null,
   clearBrowseCache: clearDbsCgCatalogueBrowseCache,

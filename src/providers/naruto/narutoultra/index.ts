@@ -16,6 +16,7 @@ import {
 } from "./pack";
 import { ULTRA_CHALLENGE_CATALOGUE_SET_CODES } from "./printKey";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const line = createLocalTcgLine({
   providerId: NARUTO_ULTRA_PROVIDER_ID,
@@ -38,6 +39,7 @@ const line = createLocalTcgLine({
 
 const hooks = cardCatalogueHooks({
   hub: hubPack,
+  hubHooks,
   packId: NARUTO_ULTRA_PACK_ID,
   effectPackId: NARUTO_ULTRA_EFFECT_PACK_ID,
   printGame: "naruto",

@@ -20,9 +20,11 @@ import {
   normalizeMythosSearchQuery,
 } from "./printKey";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const built = createEmptyLocalTcgProvider({
   hub: hubPack,
+  hubHooks,
   lineSpec: {
     providerId: NARUTO_MYTHOS_PROVIDER_ID,
     providerLabel: "Naruto Mythos",

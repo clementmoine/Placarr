@@ -13,6 +13,10 @@ import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPr
 import { MTG_PACK_ID } from "./pack";
 
 export const hubHooks: CataloguePackServerHooks = {
+  runExtract: async (argv) => {
+    const { runMtgPackPipeline } = await import("./extract");
+    await runMtgPackPipeline(argv);
+  },
   identityRows: () =>
     createLocalPrintsIndex(MTG_PACK_ID).hasIdentityCorpus()
       ? buildMtgCatalogueBrowseRows()

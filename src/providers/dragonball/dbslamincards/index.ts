@@ -20,9 +20,11 @@ import {
   lamincardsSetLabel,
 } from "./printKey";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const built = createEmptyLocalTcgProvider({
   hub: hubPack,
+  hubHooks,
   lineSpec: {
     providerId: DBS_LAMINCARDS_PROVIDER_ID,
     providerLabel: "Dragon Ball Lamincards",

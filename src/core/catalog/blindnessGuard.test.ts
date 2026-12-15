@@ -49,15 +49,8 @@ const ALLOWED_PROVIDER_LITERALS: ProviderLiteralInventory = {
     staging dbscards est volontairement le même slug que le provider
     `createLocalTcgLine` (un dossier data = une ligne = un module). Renommer
     les packs casserait `data/<pack>/`. La table du hub n'est plus ici : chaque
-    provider annonce son pack (ADR-050).
-
-    Extract targets = pack ids pour OPTCG / YGO / MTG. Un `case` par ligne.
+    provider annonce son pack et son extraction (ADR-050).
   */
-  "src/lib/admin/catalogueExtractRunner.ts": {
-    mtg: 1,
-    onepiece: 1,
-    yugioh: 1,
-  },
   "src/effects/mtg/index.ts": { mtg: 1 },
   "src/effects/onepiece/index.ts": { onepiece: 1 },
   "src/effects/yugioh/index.ts": { yugioh: 1 },

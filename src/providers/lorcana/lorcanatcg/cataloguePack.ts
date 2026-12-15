@@ -10,6 +10,8 @@ import {
 export const hubPack: CataloguePackInfo = {
   id: "lorcana",
   hubOrder: 100,
+  // Anciennes cibles d'extraction, une par source, réunies dans ce pack.
+  aliases: ["lorcanaweb", "lorcanamobile", "lorcanacards"],
   franchiseId: "lorcana",
   franchiseLabelFr: "Lorcana",
   franchiseLabelEn: "Lorcana",

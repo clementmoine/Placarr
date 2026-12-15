@@ -20,6 +20,10 @@ import { listCarddassPackStories } from "./sources/packStories";
 import { matchesNarutoPreferredLocaleAxis } from "./preferredLocaleAxis";
 
 export const hubHooks: CataloguePackServerHooks = {
+  runExtract: async (argv) => {
+    const { runNarutoPackPipeline } = await import("./extract");
+    await runNarutoPackPipeline(argv);
+  },
   // Pas de garde d'existence ici : sans sqlite, la fonction rend un
   // catalogue vide, pas « pas de corpus ».
   identityRows: () => buildCarddassCatalogueBrowseRows(),

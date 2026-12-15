@@ -22,6 +22,7 @@ import {
   normalizeNinjaRanksSearchQuery,
 } from "./printKey";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const line = createLocalTcgLine({
   providerId: NARUTO_RANKS_PROVIDER_ID,
@@ -49,6 +50,7 @@ const line = createLocalTcgLine({
 
 const hooks = cardCatalogueHooks({
   hub: hubPack,
+  hubHooks,
   packId: NARUTO_RANKS_PACK_ID,
   effectPackId: NARUTO_RANKS_EFFECT_PACK_ID,
   printGame: "naruto",

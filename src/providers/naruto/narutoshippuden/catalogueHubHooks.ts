@@ -14,6 +14,10 @@ import {
 import { narutoShippudenDbPath } from "./indexStore";
 
 export const hubHooks: CataloguePackServerHooks = {
+  runExtract: async (_argv) => {
+    const { runNarutoShippudenPackPipeline } = await import("./extract");
+    await runNarutoShippudenPackPipeline();
+  },
   identityRows: () =>
     existsSync(narutoShippudenDbPath())
       ? buildShippudenCatalogueBrowseRows()

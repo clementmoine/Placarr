@@ -18,12 +18,13 @@ import {
   catalogueExtractTimeoutMs,
   isCatalogueExtractTarget,
   autoExtractPolicy,
-  lorcanaExtractProviders,
   maybeFetchStoreApkForExtract,
   normalizeCatalogueExtractTarget,
   resolveCatalogueExtractPlan,
 } from "./catalogueExtractRunner";
 import { cataloguePacks } from "./cataloguePacks";
+import { lorcanaExtractProviders } from "@/providers/lorcana/lorcanatcg/extractPlan";
+import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 
 describe("catalogueExtractRunner targets", () => {
   it("covers every catalogue pack extract target", () => {
@@ -278,5 +279,16 @@ describe("withConsoleTee", () => {
       },
     );
     expect(seen).toEqual(["hello", "world"]);
+  });
+});
+
+describe("extraction déclarée par les packs (ADR-050)", () => {
+  it("chaque pack du hub déclare comment s'extraire", () => {
+    // Remplace l'exhaustivité du `switch` par cible : un pack annoncé sans
+    // `runExtract` ferait échouer son bouton Extract au clic.
+    const missing = cataloguePacks()
+      .filter((pack) => !cataloguePackServerHooks(pack.id).runExtract)
+      .map((pack) => pack.id);
+    expect(missing).toEqual([]);
   });
 });

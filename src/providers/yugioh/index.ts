@@ -16,9 +16,11 @@ import {
   ccgtraderSetSortKey,
 } from "@/providers/shared/ccgtrader/setIndex";
 import { hubPack } from "./cataloguePack";
+import { hubHooks } from "./catalogueHubHooks";
 
 const built = createEmptyLocalTcgProvider({
   hub: hubPack,
+  hubHooks,
   lineSpec: {
     providerId: YUGIOH_PROVIDER_ID,
     providerLabel: "Yu-Gi-Oh!",

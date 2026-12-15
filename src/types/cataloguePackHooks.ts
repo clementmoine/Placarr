@@ -6,6 +6,7 @@
  */
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+import type { CatalogueExtractScope } from "@/types/cataloguePack";
 
 export type CatalogueFaceBrowsePageInput = {
   langs: readonly string[];
@@ -25,6 +26,27 @@ export type CatalogueFaceBrowsePageInput = {
 export type CatalogueFaceBrowsePage = {
   rows: CatalogueCardRow[];
   total: number;
+};
+
+export type CataloguePackExtractContext = {
+  /** Racine du dépôt (parent de `data/`). */
+  repoRoot: string;
+  signal?: AbortSignal;
+};
+
+export type CataloguePackExtractPlanInput = {
+  scope: CatalogueExtractScope;
+  /** `--skip …` des étapes déjà faites, quand l'extraction reprend. */
+  skipArgs: readonly string[];
+  /** Ligne d'annonce de la reprise, vide sinon. */
+  resumePrelude: readonly string[];
+  /** Auto Sync : pas de nouveau client, le dump Unity peut être sauté. */
+  skipUnity?: boolean;
+};
+
+export type CataloguePackExtractPlan = {
+  argv: string[];
+  prelude: string[];
 };
 
 export type PackStorySource = {
@@ -71,6 +93,24 @@ export type CataloguePackServerHooks = {
     thumbUrl?: string;
     artFallbackFrom?: string;
   } | null;
+  /**
+   * Lance l'extraction du pack dans le processus courant (job Extract de
+   * l'admin). Sans ce crochet, le pack n'a pas d'extraction.
+   */
+  runExtract?: (
+    argv: string[],
+    ctx: CataloguePackExtractContext,
+  ) => Promise<void>;
+  /**
+   * Arguments et lignes d'annonce de l'extraction quand le pack ne se
+   * contente pas des étapes à reprendre (choix de fournisseurs, d'APK, de
+   * langues…). Absent : `skipArgs` et le `prelude` du descripteur.
+   */
+  extractPlan?: (
+    input: CataloguePackExtractPlanInput,
+  ) => CataloguePackExtractPlan | Promise<CataloguePackExtractPlan>;
+  /** Après une extraction réussie (caches que le pack tient en mémoire). */
+  afterExtract?: () => void | Promise<void>;
   /**
    * Clé sous laquelle les sources de prix connaissent ce tirage, quand le
    * catalogue du pack l'identifie autrement. Rend la clé inchangée sinon.

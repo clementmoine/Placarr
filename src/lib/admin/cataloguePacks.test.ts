@@ -52,6 +52,7 @@ import {
   buildCarddassCatalogueBrowseRows,
   clearCarddassCatalogueBrowseCache,
 } from "@/providers/naruto/narutocarddass/catalogueBrowse";
+import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 
 describe("cataloguePacks", () => {
   it("resolves pack ids and aliases", () => {
@@ -287,7 +288,10 @@ describe("cataloguePacks", () => {
     expect(pokemon.extract.timeoutMsByScope?.catalogue).toBe(
       CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,
     );
-    expect(pokemon.extract.postExtract).toBe("invalidatePokemonFoilNamesCache");
+    // L'après-extraction (cache des noms de foil) est un crochet du pack.
+    expect(cataloguePackServerHooks("pokemon").afterExtract).toBeTypeOf(
+      "function",
+    );
 
     const masters = cataloguePackInfo("dragonball/cg")!;
     expect(masters.extract.timeoutMs).toBe(
@@ -2673,7 +2677,13 @@ describe("hub annoncé par les providers (ADR-050)", () => {
         path.join(__dirname, "cataloguePacks.equivalence.json"),
         "utf8",
       ),
-    ) as unknown[];
+    ) as Array<Record<string, unknown>>;
+    // `extract.postExtract` nommait une fonction du pack : devenu le crochet
+    // `afterExtract`, il n'est plus une donnée du descripteur.
+    for (const pack of before) {
+      const extract = pack.extract as Record<string, unknown> | undefined;
+      if (extract) delete extract.postExtract;
+    }
     const announced = JSON.parse(JSON.stringify(cataloguePacks())) as Array<
       Record<string, unknown>
     >;

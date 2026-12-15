@@ -33,7 +33,6 @@ export type {
   CataloguePackExtract,
   CataloguePackId,
   CataloguePackInfo,
-  CataloguePackPostExtract,
 } from "@/types/cataloguePack";
 
 const UNGROUPED_LINE_FAMILY_ID = "other";

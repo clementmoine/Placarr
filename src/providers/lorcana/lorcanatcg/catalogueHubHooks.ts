@@ -12,8 +12,17 @@ import {
   listLorcanaCatalogueBrowsePageRows,
 } from "./catalogueBrowse";
 import { lorcanaTcgDbPath } from "./indexStore";
+import { lorcanaExtractPlan } from "./extractPlan";
 
 export const hubHooks: CataloguePackServerHooks = {
+  extractPlan: lorcanaExtractPlan,
+  runExtract: async (argv, ctx) => {
+    const { runLorcanaFoilExtract } = await import("./extract");
+    await runLorcanaFoilExtract(argv, {
+      repo: ctx.repoRoot,
+      signal: ctx.signal,
+    });
+  },
   identityRows: () =>
     existsSync(lorcanaTcgDbPath()) ? buildLorcanaCatalogueBrowseRows() : null,
   clearBrowseCache: clearLorcanaCatalogueBrowseCache,

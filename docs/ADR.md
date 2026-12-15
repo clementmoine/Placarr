@@ -1533,15 +1533,19 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   chargement du registre **lève une erreur** au lieu de rendre des résultats
   faux en silence, et le worker charge le registre à son démarrage comme le
   serveur Next (`scripts/backgroundWorker.ts`).
-- **Reste nommé hors des providers, à traiter ensuite** :
-  - `lib/admin/packStorytelling.ts` (3 imports de providers nommés),
-    `catalogueCardPrices.ts`, `foilGaps.ts` : la liste exacte est celle du
-    garde.
-  - `lib/admin/catalogueExtractRunner.ts` garde un `case` par cible.
-  - `cataloguePackQueries.ts` garde deux alias d'id écrits en dur
-    (`naruto/ccg`, `naruto/en-ccg`) et les deux fonctions
-    `narutoCatalogueLineFor…`.
-  - `postExtract` reste une union à un nom de jeu.
+- **Étape 5 (même jour)** : prix, récits, anciens ids et extraction.
+  - `priceLookupKey` (clé de prix d'un bundle Pokémon Live) et `listStories`
+    (récits Carddass) sont des crochets du pack.
+  - Les alias `naruto/ccg` / `naruto/en-ccg` deviennent le champ `legacyIds`
+    du descripteur.
+  - Le lanceur d'extraction n'a plus de `case` par cible : chaque pack
+    déclare `runExtract`, et au besoin `extractPlan` (Lorcana, Pokémon) et
+    `afterExtract` (Pokémon, à la place de l'union `postExtract`). Un test
+    exige que tout pack du hub déclare `runExtract`.
+- **Reste nommé hors des providers** : `lib/admin/foilGaps.ts`, l'audit des
+  écarts de foil, écrit pour Pokémon et Lorcana (dossiers de shaders, index
+  Lorcana). Il demande de repenser l'audit par pack d'effets, pas seulement
+  de déplacer un import ; c'est le dernier fichier de la liste du garde.
 - **Alternatives écartées** :
   - **Une liste centrale qui importe le descripteur de chaque provider** :
     c'est encore nommer les providers hors du registre.

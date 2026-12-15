@@ -10,8 +10,7 @@ import path from "node:path";
 
 import { dataRoot } from "@/lib/runtimeData";
 import type { ProviderClientOutcome } from "@/types/providerModule";
-import { packApksDir } from "@/lib/packPaths";
-import { POKEMON_CATALOGUE_LANGS_CSV } from "@/providers/pokemon/live/cdn/languages";
+import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 import { catalogueExtractSkipArgs } from "@/lib/admin/catalogueExtractCheckpoint";
 import { runWithJobAbortSignal } from "@/lib/http/jobAbort";
 import {
@@ -27,7 +26,6 @@ import {
   type CatalogueExtractTarget,
 } from "@/lib/admin/cataloguePackQueries";
 
-import { fileExists } from "@/lib/fs/fileExists";
 /** Same vocabulary as Catalogue packs — adding a pack is enough. */
 export type { CatalogueExtractScope, CatalogueExtractTarget };
 export {
@@ -42,13 +40,6 @@ export function catalogueExtractTargets(): readonly CatalogueExtractTarget[] {
   return [...new Set(cataloguePacks().map((pack) => pack.extractTarget))];
 }
 
-/** Legacy admin targets → single pack extract. */
-const LEGACY_LORCANA_TARGETS = new Set([
-  "lorcana-web",
-  "lorcana-mobile",
-  "lorcana-cards",
-]);
-
 export function normalizeCatalogueExtractTarget(
   value: unknown,
 ): CatalogueExtractTarget | null {
@@ -57,7 +48,6 @@ export function normalizeCatalogueExtractTarget(
   if (catalogueExtractTargets().includes(raw)) {
     return raw as CatalogueExtractTarget;
   }
-  if (LEGACY_LORCANA_TARGETS.has(raw)) return "lorcana";
   return cataloguePackInfo(resolveCataloguePackId(raw))?.extractTarget ?? null;
 }
 
@@ -88,15 +78,6 @@ function repoRoot(): string {
   return path.dirname(dataRoot());
 }
 
-async function preferredLorcanaApk(): Promise<string | null> {
-  const dir = packApksDir("lorcana");
-  for (const name of ["base.apk", "split_UnityDataAssetPack.apk"]) {
-    const full = path.join(dir, name);
-    if (await fileExists(full)) return full;
-  }
-  return null;
-}
-
 export type CatalogueExtractPlan = {
   target: CatalogueExtractTarget;
   /** Flags passed to the in-process pack pipeline (no CLI path). */
@@ -116,15 +97,6 @@ export function normalizeCatalogueExtractScope(
 }
 
 /** Lorcana in-process providers — Unity only when an APK is available. */
-export function lorcanaExtractProviders(opts: {
-  hasApk: boolean;
-  skipUnity?: boolean;
-}): string[] {
-  const providers = ["lorcanaweb", "lorcanacards", "lorcanaproducts"];
-  if (opts.hasApk && !opts.skipUnity) providers.push("lorcanamobile");
-  return providers;
-}
-
 export async function resolveCatalogueExtractPlan(
   target: CatalogueExtractTarget,
   opts: {
@@ -146,51 +118,16 @@ export async function resolveCatalogueExtractPlan(
   const resumePrelude =
     skipArgs.length > 0 ? [`reprise: ${skipArgs[0]} ${skipArgs[1]}`] : [];
 
-  if (target === "lorcana") {
-    const apk = await preferredLorcanaApk();
-    const providers = lorcanaExtractProviders({
-      hasApk: Boolean(apk),
+  // Un pack qui choisit ses fournisseurs, son client ou ses langues le dit.
+  const extractPlan = cataloguePackServerHooks(pack.id).extractPlan;
+  if (extractPlan) {
+    const plan = await extractPlan({
+      scope,
+      skipArgs,
+      resumePrelude,
       skipUnity: opts.skipUnity,
     });
-    const argv = ["--providers", ...providers, ...skipArgs];
-    const prelude: string[] = [...resumePrelude];
-    if (apk && !opts.skipUnity) {
-      argv.push("--apk", apk);
-      prelude.push(`apk=${apk}`);
-    } else if (!apk) {
-      prelude.push(
-        "skip Unity: no APK under data/lorcana/staging/apks/ (web + cards + products)",
-      );
-    } else {
-      prelude.push("skip Unity: APK unchanged — web + cards + products");
-    }
-    prelude.push(
-      "produits scellés lorcards.fr (famille TCG Cards) — HTML déjà là = reprise",
-    );
-    return { target, argv, prelude };
-  }
-
-  if (target === "pokemon") {
-    const argv = ["--langs", POKEMON_CATALOGUE_LANGS_CSV, ...skipArgs];
-    const prelude =
-      scope === "catalogue"
-        ? [
-            ...resumePrelude,
-            "Pokémon: catalogue CDN (AssetManifests, 14 buckets) → tous les bundles listés",
-            "chaque bundle porte son bucket : aucune sonde de dossiers",
-            "langs catalogue = en,fr (Live original + FR ; DE/IT/ES/ptbr hors dump)",
-          ]
-        : [
-            ...resumePrelude,
-            "Pokémon: inventory APK/config ∪ Malie → CDN sequential (workers=1, delay=0; misses logged)",
-          ];
-    prelude.push(
-      "produits papier scellés pkmcards.fr (famille dbscards) — HTML déjà là = reprise",
-      "faces papier : Coleka FR + TCGPlayer EN + pokemontcg.io + pkmcards.fr (toutes sources)",
-    );
-    if (scope === "catalogue") argv.push("--refresh-manifests");
-    prelude.push(`langs=${POKEMON_CATALOGUE_LANGS_CSV}`, `scope=${scope}`);
-    return { target, argv, prelude };
+    return { target, argv: plan.argv, prelude: plan.prelude };
   }
 
   return {
@@ -262,142 +199,13 @@ async function invokePackPipeline(
   signal?: AbortSignal,
 ): Promise<void> {
   if (signal?.aborted) throw new Error("foil extract aborted");
-  const root = repoRoot();
-
-  switch (target) {
-    case "pokemon": {
-      const { runPokemonFoilExtract } =
-        await import("@/providers/pokemon/live/extract");
-      await runPokemonFoilExtract(argv, { repo: root, signal });
-      return;
-    }
-    case "lorcana": {
-      const { runLorcanaFoilExtract } =
-        await import("@/providers/lorcana/lorcanatcg/extract");
-      await runLorcanaFoilExtract(argv, { repo: root, signal });
-      return;
-    }
-    case "naruto": {
-      const { runNarutoPackPipeline } =
-        await import("@/providers/naruto/narutocarddass/extract");
-      await runNarutoPackPipeline(argv);
-      return;
-    }
-    case "naruto-shippuden": {
-      const { runNarutoShippudenPackPipeline } =
-        await import("@/providers/naruto/narutoshippuden/extract");
-      await runNarutoShippudenPackPipeline();
-      return;
-    }
-    case "naruto-ranks": {
-      const { runNarutoRanksPackPipeline } =
-        await import("@/providers/naruto/narutoranks/extract");
-      await runNarutoRanksPackPipeline(argv);
-      return;
-    }
-    case "naruto-ultra": {
-      const { runNarutoUltraPackPipeline } =
-        await import("@/providers/naruto/narutoultra/extract");
-      await runNarutoUltraPackPipeline(argv);
-      return;
-    }
-    case "naruto-mythos": {
-      const { runNarutoMythosPackPipeline } =
-        await import("@/providers/naruto/narutomythos/extract");
-      await runNarutoMythosPackPipeline(argv);
-      return;
-    }
-    case "naruto-cardgame": {
-      const { runNarutoCardgamePackPipeline } =
-        await import("@/providers/naruto/narutocardgame/extract");
-      await runNarutoCardgamePackPipeline(argv);
-      return;
-    }
-    case "naruto-kayou": {
-      const { runNarutoKayouPackPipeline } =
-        await import("@/providers/naruto/narutokayou/extract");
-      await runNarutoKayouPackPipeline(argv);
-      return;
-    }
-    case "naruto-data-carddass": {
-      const { runNarutoDataCarddassPackPipeline } =
-        await import("@/providers/naruto/narutodatacarddass/extract");
-      await runNarutoDataCarddassPackPipeline(argv);
-      return;
-    }
-    case "dbs-cg": {
-      const { runDbsCgPackPipeline } =
-        await import("@/providers/dragonball/dbscg/extract");
-      await runDbsCgPackPipeline(argv);
-      return;
-    }
-    case "dbs-fw": {
-      const { runDbsFwPackPipeline } =
-        await import("@/providers/dragonball/dbsfw/extract");
-      await runDbsFwPackPipeline(argv);
-      return;
-    }
-    case "dbs-lamincards": {
-      const { runDbsLamincardsPackPipeline } =
-        await import("@/providers/dragonball/dbslamincards/extract");
-      await runDbsLamincardsPackPipeline(argv);
-      return;
-    }
-    case "dbs-jcc": {
-      const { runDbsJccPackPipeline } =
-        await import("@/providers/dragonball/dbsjcc/extract");
-      await runDbsJccPackPipeline(argv);
-      return;
-    }
-    case "dbs-heroes": {
-      const { runDbhPackPipeline } =
-        await import("@/providers/dragonball/dbh/extract");
-      await runDbhPackPipeline(argv);
-      return;
-    }
-    case "bleach-scb": {
-      const { runBleachScbPackPipeline } =
-        await import("@/providers/bleach/bleachscb/extract");
-      await runBleachScbPackPipeline(argv);
-      return;
-    }
-    case "onepiece": {
-      const { runOnepiecePackPipeline } =
-        await import("@/providers/onepiece/extract");
-      await runOnepiecePackPipeline(argv);
-      return;
-    }
-    case "leclerc-sw15":
-    case "leclerc-sw16":
-    case "leclerc-sw17":
-    case "leclerc-sw18":
-    case "leclerc-sw19":
-    case "leclerc-marvel20":
-    case "leclerc-marvel21":
-    case "leclerc-marvel22":
-    case "leclerc-marvel23":
-    case "leclerc-marvel24":
-    case "leclerc-disney25":
-    case "leclerc-disney26": {
-      const { runLeclercExtractTargetPipeline } =
-        await import("@/providers/leclerc/extract");
-      await runLeclercExtractTargetPipeline(target, argv);
-      return;
-    }
-    case "yugioh": {
-      const { runYugiohPackPipeline } =
-        await import("@/providers/yugioh/extract");
-      await runYugiohPackPipeline(argv);
-      return;
-    }
-    case "mtg": {
-      const { runMtgPackPipeline } = await import("@/providers/mtg/extract");
-      await runMtgPackPipeline(argv);
-      return;
-    }
-    default:
-      throw new Error(`No in-process pipeline for ${target}`);
-  }
+  // Le pack déclare son extraction (`catalog.hubHooks.runExtract`).
+  const pack = cataloguePackForExtractTarget(target);
+  const runExtract = pack
+    ? cataloguePackServerHooks(pack.id).runExtract
+    : undefined;
+  if (!runExtract) throw new Error(`No in-process pipeline for ${target}`);
+  await runExtract(argv, { repoRoot: repoRoot(), signal });
 }
 
 /**
@@ -552,12 +360,7 @@ export async function runCatalogueExtractCommand(
 
     if (options.signal?.aborted) throw abortError;
     const pack = cataloguePackForExtractTarget(target);
-    const postExtract = pack?.extract.postExtract;
-    if (postExtract === "invalidatePokemonFoilNamesCache") {
-      const { invalidatePokemonFoilNamesCache } =
-        await import("@/effects/pokemon/foilNames");
-      invalidatePokemonFoilNamesCache();
-    }
+    if (pack) await cataloguePackServerHooks(pack.id).afterExtract?.();
     // Every TCG extract refreshes camera identify indexes (dHash + CLIP).
     // Soft-fail so extract success is preserved if embeddings can't load.
     if (pack?.id) {

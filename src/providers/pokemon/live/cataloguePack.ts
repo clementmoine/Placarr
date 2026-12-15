@@ -44,7 +44,6 @@ export const hubPack: CataloguePackInfo = {
   extract: {
     timeoutMs: CATALOGUE_EXTRACT_TIMEOUT_MS,
     timeoutMsByScope: { catalogue: CATALOGUE_EXTRACT_FULL_TIMEOUT_MS },
-    postExtract: "invalidatePokemonFoilNamesCache",
     // Mirrors selectPokemonSteps defaults — SKUs/scellés/packshots included.
     pipelineSteps: [
       "malie",

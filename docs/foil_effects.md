@@ -37,6 +37,17 @@ sur noir (étoiles R + G, une par sample du frag) : l'extract cuit le canal le
 plus fort en alpha pour le `carve` CSS (`ensureCssStencilAlpha`), à chaque
 Sync. Les deux plaques Poké Ball ont déjà leur alpha.
 
+**Client Live `cf40df27e3ae` (vérifié 2026-12-15) :** deux changements de
+l'amont, sortis par une Sync en périmètre catalogue.
+
+- Un 28e shader, `DoubleRainbow`, avec son spectre
+  (`FX_T_Spectrum_DoubleRainbow`). Même ossature que `Rainbow` : rendu CSS
+  `rainbowHolo`, par parenté. **Aucune carte ne le porte encore** : à juger à
+  l'œil dans le playroom dès qu'une carte sort.
+- La fiche `PikachuFoil` livre maintenant `_UseCCFoil = 0`, comme
+  `SunPillar`. La plaque `TEX_StitchedRings` reste allumée au rendu par le
+  `foil_mask` `CastAndCure` : les 60 cartes PikachuFoil du dump le portent.
+
 **Statut Pokémon (2026-09-06) :** WebGL = Live ; CSS = Simey-backed only
 (`LIVE_FINISH_CSS`), sinon `flare`. Pas d’invention CSS pour leaves sans
 amont Simey. Voir [foil_css_sources.md](foil_css_sources.md) §0.

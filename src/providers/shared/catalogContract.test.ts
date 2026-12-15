@@ -253,6 +253,9 @@ describe("catalogue identity browse anti-désync", () => {
       }
       expect(faces.every((r) => r.printKey.includes(":"))).toBe(true);
     },
+    // MTG compte 166 000 lignes : 3 à 4 s seul, plus de 15 s quand toute la
+    // suite tourne. Même marge que le test Pokémon voisin, pour la même raison.
+    120_000,
   );
 
   it("Carddass identity browse is non-null when catalog.sqlite exists", () => {

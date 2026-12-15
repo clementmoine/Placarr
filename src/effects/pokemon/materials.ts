@@ -128,6 +128,8 @@ const SHARED_MOTIF_OVERRIDES: Record<string, Record<string, string>> = {
   // override. Prior Celebration / Desaturate / wrong-slot plates washed foils.
   /**
    * me5-5 PikachuFoil — CC plate is StitchedRings, never TEX_SVPokeBall.
+   * Since client cf40df27e3ae the sheet ships `_UseCCFoil = 0`; the cards'
+   * CastAndCure `foil_mask` turns the plate on (see `applyLiveFoilMask`).
    * A bad pathid resolve once wrote Poké Ball laminate into shared-motifs;
    * override wins over stale server hydrate too.
    */

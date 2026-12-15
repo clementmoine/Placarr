@@ -196,23 +196,13 @@ sont ceux du fichier ce jour-là.
 
 ## Vu en passant
 
-- **Foil Pokémon `DoubleRainbow` — nouveau finish à porter** (relevé du
-  15 décembre au soir, Sync Pokémon Live en périmètre catalogue encore en
-  cours) :
-  - le dump compte 28 shaders au lieu de 27 ; le 28e est
-    `DoubleRainbow.frag`, avec sa fiche matière et ses motifs partagés
-    (`FX_T_Spectrum_DoubleRainbow`, `FX_T_Spectrum_SVHolo2`,
-    `T_Holofoil_Mask_RadiantHolo_RG_X_Grad_5`,
-    `T_Holofoil_Mask_Bar_Wide_Single`). Le client n'a pas changé
-    (`df851aaab247`, 1.44.0) : c'est le périmètre catalogue, plus large que
-    l'inventaire, qui l'a fait sortir. Aucune mention dans `src/effects/` ;
-  - `cssGuard.test.ts` échoue donc à raison : il manque son rendu CSS (alias
-    dans `cssRecipes.ts` ou recette `HoloShader`), à choisir à l'œil dans le
-    playroom (skill `foil-finish`) ;
-  - `materials.test.ts` (PikachuFoil, `_UseCCFoil` attendu à 1) : **ne pas
-    conclure avant la fin de la Sync**. Les 28 fiches matière portent
-    `_UseCCFoil: 0`, `cards.json` est vide et `extract-report.json` annonce
-    0 bundle traité : le dump est en cours de réécriture.
+- ~~**Foil Pokémon `DoubleRainbow`**~~ — porté le 15 décembre, la Sync
+  finie. Le client du jeu avait été mis à jour pendant la Sync
+  (`cf40df27e3ae`) : un 28e shader, rendu CSS `rainbowHolo` par parenté avec
+  `Rainbow`, et la fiche `PikachuFoil` qui livre désormais `_UseCCFoil = 0`
+  (la plaque reste allumée par le masque `CastAndCure` des 60 cartes).
+  Détail dans `docs/foil_effects.md`. **Reste à juger à l'œil** : le rendu de
+  `DoubleRainbow`, qu'aucune carte ne porte encore.
 - **Une Sync longue redémarre à chaque modification de `src/` ou
   `scripts/`** : le superviseur de dev demande au worker de se vider, mais
   après 10 minutes (`WORKER_DRAIN_TIMEOUT_MS`) il interrompt le job et le

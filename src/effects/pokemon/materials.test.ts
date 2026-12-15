@@ -286,7 +286,15 @@ describe("PikachuFoil motifs", () => {
     expect(m).toBeTruthy();
     expect(m.textures._CCPatternTex?.file).toContain("TEX_StitchedRings");
     expect(JSON.stringify(m.textures)).not.toContain("TEX_SVPokeBall");
-    expect(m.floats._UseCCFoil).toBe(1);
+    /*
+      Depuis le client cf40df27e3ae, la fiche PikachuFoil livre
+      `_UseCCFoil = 0`, comme SunPillar : c'est le `foil_mask` CastAndCure,
+      que portent les 60 cartes PikachuFoil du dump, qui allume la plaque.
+    */
+    expect(
+      paperMaterial("PikachuFoil", { foilMask: "CastAndCure" })!.floats
+        ._UseCCFoil,
+    ).toBe(1);
     // ReverseLaminate must not be applied by default
     expect(m.textures._Tex_CC).toBeUndefined();
   });

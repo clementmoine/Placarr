@@ -215,6 +215,19 @@ export const SIMEY_DEMO_ANCHORS: Readonly<Record<string, SimeyDemoAnchor>> = {
     bundleId: "swsh7_fr_215",
     demoSearch: "Umbreon",
   },
+  // Pas encore de carte Live en DoubleRainbow : même exemple Simey que
+  // Rainbow, dont il partage le rendu CSS.
+  DoubleRainbow: {
+    leaf: "DoubleRainbow",
+    cssId: "rainbowHolo",
+    tree: "poke-holo",
+    stem: "rainbow-holo",
+    pokeId: "swsh7-215",
+    name: "Mentali VMAX",
+    rarity: "Rare Rainbow",
+    bundleId: "swsh7_fr_215",
+    demoSearch: "Umbreon",
+  },
   Celebrations: {
     leaf: "Celebrations",
     cssId: "trainerGalleryHolo",

@@ -1,3 +1,4 @@
+import { providerNamedListingGroups } from "@/core/identify/lookup/listingSlots";
 import type { BarcodeLookupPayload } from "@/core/identify/lookup/payload";
 import { normalizeForTokens } from "@/core/identify/titleUtils";
 import {
@@ -153,8 +154,10 @@ export function collectPayloadListingNames(
 
   pushListings(payload.amc);
   pushCatalogHints(payload.amc);
-  pushListings(payload.ebay);
-  pushListings(payload.freakxy);
+  // Annonces des places de marché, quelle que soit la source qui les déclare.
+  for (const listings of providerNamedListingGroups(payload)) {
+    pushListings(listings);
+  }
   pushListings(payload.calGeneric);
   pushListings(payload.calToys);
 

@@ -8,6 +8,15 @@ import { scrapeCatalogRetailerLookupEntries } from "@/core/catalog/catalog";
 import { detectPlatformKey } from "@/core/identify/query";
 import type { MediaType } from "@/types/providerRegistry";
 import { readEnvNumber } from "@/lib/env";
+import { asNamedListings } from "@/core/identify/lookup/listingSlots";
+
+export {
+  asArray,
+  asNamedListings,
+  CORE_BARCODE_LOOKUP_SLOT_DEFAULTS,
+  providerListingSlotKeys,
+  providerNamedListingGroups,
+} from "@/core/identify/lookup/listingSlots";
 
 export type BarcodeMetadataHit = {
   title?: string;
@@ -155,10 +164,6 @@ export async function resolveSettledLookups(
   }, {});
 }
 
-export function asArray<T>(value: unknown): T[] {
-  return Array.isArray(value) ? (value as T[]) : [];
-}
-
 export function asMetadataHit(value: unknown): BarcodeMetadataHit | null {
   if (!value || typeof value !== "object") return null;
   const hit = value as BarcodeMetadataHit;
@@ -222,12 +227,6 @@ export function catalogIceBarcodeHit(
     ice: null,
     catalogTitleHint: catalogTitleHint || null,
   };
-}
-
-export function asNamedListings(value: unknown): NamedListing[] {
-  return asArray<NamedListing>(value).filter(
-    (listing) => typeof listing?.name === "string" && listing.name.trim(),
-  );
 }
 
 /**

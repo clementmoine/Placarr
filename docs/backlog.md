@@ -813,8 +813,11 @@ est celui que les annonces corroborent (`selectConsensusTitle`). Mesuré sur
 les 763 recherches gardées en base : le repli ne joue que 8 fois, 6 titres
 inchangés, 2 changés et plus propres (« Anastasia » au lieu de « Anastasia
 Don Bluth • ») ; aucun écart de plateforme sur 290 jeux. Cache `canonical-v89`.
-`ALLOWED_PROVIDER_KEYS` est vide. Reste : `mapBarcodeLookups` range encore
-`payload.ebay` / `payload.freakxy` par leur nom, type par type.
+`ALLOWED_PROVIDER_KEYS` est vide. Fait le 15 décembre : `mapBarcodeLookups` et le signal de type ne nomment
+plus de slot d'annonces de provider, ils les lisent par leur forme
+(`lookup/listingSlots.ts`, garde dans `lookups.test.ts`). Reste : le mapping
+nomme encore les slots de métadonnées des providers (`philibert`, `okkazeo`,
+`espritjeu`, `playin`, `myludo`, `discogs`, `deezer`), type par type.
 
 Historique de la question :
 

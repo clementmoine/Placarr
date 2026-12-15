@@ -5,7 +5,13 @@ vi.mock("@/core/catalog/catalog", async (importOriginal) => ({
   scrapeCatalogRetailerLookupEntries: () => [],
 }));
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
+
 import { mapBarcodeLookups } from "./lookups";
+import { providerListingSlotKeys } from "./payload";
 
 describe("mapBarcodeLookups", () => {
   it("recopie les slots déclarés par un provider (réponse d'OGDB, de Redump…)", () => {
@@ -36,5 +42,38 @@ describe("mapBarcodeLookups", () => {
   it("ne recopie pas brut un slot que le mapping du type lit déjà", () => {
     const { payload } = mapBarcodeLookups("games", { pc: "pas un hit" }, null);
     expect(payload.pc).toBeNull();
+  });
+
+  it("un slot d'annonces déclaré par un provider ne garde que des annonces nommées, quel que soit le type", () => {
+    const listings = [{ name: "Mario Kart DS" }, { name: " " }, { prix: 3 }];
+    for (const type of ["games", "books", "musics", "movies", null]) {
+      const { payload } = mapBarcodeLookups(
+        type,
+        { ebay: listings, freakxy: "pas une liste" },
+        null,
+      );
+      expect(payload.ebay, String(type)).toEqual([{ name: "Mario Kart DS" }]);
+      expect(payload.freakxy, String(type)).toEqual([]);
+    }
+  });
+
+  it("le mapping et le signal de type ne nomment aucun slot d'annonces de provider", () => {
+    const defaults = barcodeLookupSlotDefaults() as unknown as Record<
+      string,
+      () => unknown
+    >;
+    const owned = providerListingSlotKeys(defaults);
+    expect(owned.length).toBeGreaterThan(0);
+    for (const file of ["lookup/lookups.ts", "boardGameSignal.ts"]) {
+      const source = readFileSync(
+        path.join(process.cwd(), "src/core/identify", file),
+        "utf8",
+      );
+      for (const key of owned) {
+        expect(source, `${file} nomme ${key}`).not.toMatch(
+          new RegExp(`\\.${key}\\b`),
+        );
+      }
+    }
   });
 });

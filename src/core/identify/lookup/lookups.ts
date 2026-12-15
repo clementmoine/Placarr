@@ -56,7 +56,9 @@ function assignProviderOwnedSlots(
   const slots = payload as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(lookups)) {
     if (read.has(key) || !(key in defaults) || value == null) continue;
-    slots[key] = value;
+    // Un slot dont la valeur vide est une liste est un slot d'annonces : on
+    // n'y laisse entrer que des annonces nommées, quel que soit le type.
+    slots[key] = Array.isArray(slots[key]) ? asNamedListings(value) : value;
   }
 }
 
@@ -98,15 +100,12 @@ export function mapBarcodeLookups(
     payload.calJeuxVideo = asNamedListings(seen.cal);
     if (type === "games") payload.sd = asScanDexHit(seen.sd);
     payload.amc = asNamedListings(seen.amc);
-    payload.freakxy = asNamedListings(seen.freakxy);
-    payload.ebay = asNamedListings(seen.ebay);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
     payload.retailers = collectRetailerBarcodeHits(lookups);
   } else if (type === "books") {
     payload.ol = asMetadataHit(seen.ol);
     payload.calFr = asNamedListings(seen.cal);
     payload.amc = asNamedListings(seen.amc);
-    payload.ebay = asNamedListings(seen.ebay);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
   } else if (type === "musics") {
     payload.mb = asMetadataHit(seen.mb);
@@ -118,13 +117,11 @@ export function mapBarcodeLookups(
   } else if (type === "movies") {
     payload.calDvd = asNamedListings(seen.cal);
     payload.amc = asNamedListings(seen.amc);
-    payload.ebay = asNamedListings(seen.ebay);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
   } else if (type === "boardgames") {
     payload.sd = asScanDexHit(seen.sd);
     payload.calToys = asNamedListings(seen.cal);
     payload.amc = asNamedListings(seen.amc);
-    payload.ebay = asNamedListings(seen.ebay);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
     payload.philibert = asMetadataHit(seen.philibert);
     payload.okkazeo = asMetadataHit(seen.okkazeo);
@@ -143,8 +140,6 @@ export function mapBarcodeLookups(
     payload.calGeneric = asNamedListings(seen.cal);
     payload.sd = asScanDexHit(seen.sd);
     payload.amc = asNamedListings(seen.amc);
-    payload.freakxy = asNamedListings(seen.freakxy);
-    payload.ebay = asNamedListings(seen.ebay);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
     // Board-game anchors (Okkazeo + Philibert + retailers), in parity with the
     // video-game stack above, so a board game scanned without a type has a

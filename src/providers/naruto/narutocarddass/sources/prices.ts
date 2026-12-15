@@ -337,7 +337,7 @@ export function narutoIndicativeQuoteForPrintKey(
 ): NarutoIndicativeQuote | null {
   if (parsePrintKey(printKey)?.game !== "naruto") return null;
   if (!ensureNarutoCcgIndex()) return null;
-  const row = lookupNarutoPrintDetail(printKey);
+  const row = lookupNarutoPrintDetail(printKey, { art: false });
   if (!row) return null;
   return narutoIndicativeQuoteForPrint({
     setCode: row.setCode,

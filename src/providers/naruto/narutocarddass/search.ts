@@ -1347,6 +1347,7 @@ const NARUTO_PRINT_DETAIL_SELECT = (db: DatabaseSync) =>
 function lookupNarutoSetScopedPrintDetail(
   printKey: string,
   lang: string,
+  withArt: (row: NarutoPrintDetail) => NarutoPrintDetail,
 ): NarutoPrintDetail | null {
   const parsed = parsePrintKey(printKey);
   if (!parsed || parsed.game !== "naruto") return null;
@@ -1388,8 +1389,7 @@ function lookupNarutoSetScopedPrintDetail(
       )
       .get(requestedSet, number, lang) as NarutoPrintDetail | undefined;
     if (exact) {
-      const row = { ...exact, printKey: canonical };
-      return withNarutoRetailArtFallback([row])[0] ?? row;
+      return withArt({ ...exact, printKey: canonical });
     }
 
     const template = db
@@ -1401,12 +1401,11 @@ function lookupNarutoSetScopedPrintDetail(
       )
       .get(number, lang) as NarutoPrintDetail | undefined;
     if (template) {
-      const row = {
+      return withArt({
         ...template,
         printKey: canonical,
         setCode: requestedSet,
-      };
-      return withNarutoRetailArtFallback([row])[0] ?? row;
+      });
     }
   }
   return null;
@@ -1418,9 +1417,18 @@ function lookupNarutoSetScopedPrintDetail(
  */
 export function lookupNarutoPrintDetail(
   printKey: string,
-  opts: { language?: string } = {},
+  opts: {
+    language?: string;
+    /**
+     * `false` : les faits du tirage sans chercher sa face (emprunt d'art,
+     * dossier sur disque). Pour qui ne montre pas d'image — un prix.
+     */
+    art?: boolean;
+  } = {},
 ): NarutoPrintDetail | null {
   const lang = (opts.language || "fr").toLowerCase();
+  const withArt = (row: NarutoPrintDetail): NarutoPrintDetail =>
+    opts.art === false ? row : (withNarutoRetailArtFallback([row])[0] ?? row);
   const keys = [...new Set([printKey, canonicalizeNarutoPrintKey(printKey)])];
   for (const pack of narutoIndexPacks()) {
     const db = ensureNarutoPackIndex(pack);
@@ -1434,12 +1442,10 @@ export function lookupNarutoPrintDetail(
             LIMIT 1`,
         )
         .get(key, lang) as NarutoPrintDetail | undefined;
-      if (row) {
-        return withNarutoRetailArtFallback([row])[0] ?? row;
-      }
+      if (row) return withArt(row);
     }
   }
-  return lookupNarutoSetScopedPrintDetail(printKey, lang);
+  return lookupNarutoSetScopedPrintDetail(printKey, lang, withArt);
 }
 
 /**

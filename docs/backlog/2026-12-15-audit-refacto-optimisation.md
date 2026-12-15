@@ -33,9 +33,12 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   numéro pour trouver les donneurs d'art (une requête, filtre en mémoire) ;
   l'index des scellés rechargé pour chaque set (garanties de decks gardées
   5 s) ; un pack sans index de cartes rouvrait sa base à chaque tirage
-  (absence mémorisée 30 s). Reste : le prix des cartes manquantes, calculé
-  tirage par tirage (environ 40 % du temps restant), et la check-list en
-  master set, encore à 6 à 7 s.
+  (absence mémorisée 30 s). Suite le même jour : le chiffrage d'une carte
+  ne cherche plus sa face sur disque, et le fichier de cotes n'est relu que
+  quand il change. **Correction** : les 6 à 7 s du master set étaient un
+  artefact du script de mesure (import dynamique passant par le chargeur
+  tsx à chaque carte) ; sur le serveur, toutes les variantes répondent en
+  0,8 à 1,2 s. Plus rien de dominant au profileur : on s'arrête là.
 
 - `GET /api/shelves` lance trois réconciliations à chaque lecture
   (`reconcileOrphanedMetadataRefreshesForUser`, `reconcileDuplicateShelfSlugs`,

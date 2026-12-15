@@ -3,7 +3,6 @@
  * L'UI / checklist ne les affichent en EUR qu'via le fallback FX existant
  * (`fxFallbackEstimatedCents`) quand aucun prix euros natif n'existe.
  */
-import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { pricedOffers } from "@/core/catalog/priceOffers";
@@ -16,6 +15,8 @@ import { GG_STAGING_FOLDER } from "./ggArchiveHarvest";
 import type { GgArchiveLine } from "./parseNarutoCardGameGg";
 import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { fileMtimeMs } from "@/lib/fs/dirs";
+import { createTtlCache } from "@/lib/cache";
 
 export const GG_ARCHIVE_PRICE_SOURCE = "narutocardgame.gg";
 
@@ -101,11 +102,32 @@ export function ggPricesStagingPath(packId: string): string {
   return path.join(packStagingDir(packId), GG_STAGING_FOLDER, "prices.json");
 }
 
+/**
+ * Fichiers de cotes déjà lus, gardés tant que leur date de modification ne
+ * bouge pas : le chiffrage d'une check-list demande le même fichier une fois
+ * par carte, et le relire puis le reparser à chaque fois coûtait le plus
+ * clair du temps. Une récolte qui réécrit le fichier est vue aussitôt.
+ */
+const pricesFileCache = createTtlCache<{
+  mtimeMs: number;
+  file: GgPricesFile;
+}>({ ttlMs: 10 * 60_000, max: 8 });
+
+const priceIndexByFile = new WeakMap<
+  GgPricesFile,
+  Map<string, ReturnType<typeof indexGgPrices>>
+>();
+
 export function loadGgPricesFile(packId: string): GgPricesFile | null {
   const file = ggPricesStagingPath(packId);
-  if (!existsSync(file)) return null;
+  const mtimeMs = fileMtimeMs(file);
+  if (!mtimeMs) return null;
+  const cached = pricesFileCache.get(file);
+  if (cached && cached.mtimeMs === mtimeMs) return cached.file;
   try {
-    return readJsonFile<GgPricesFile>(file);
+    const parsed = readJsonFile<GgPricesFile>(file);
+    pricesFileCache.set(file, { mtimeMs, file: parsed });
+    return parsed;
   } catch {
     return null;
   }
@@ -166,7 +188,14 @@ export function refreshGgArchivePriceOffers(input: {
 
   const file = loadGgPricesFile(packId);
   if (!file) return [];
-  const index = indexGgPrices(file, resolvePrintKey);
+  // Un fichier lu = un index : il n'est rebâti que si le fichier est relu.
+  let index = priceIndexByFile.get(file)?.get(printGame);
+  if (!index) {
+    index = indexGgPrices(file, resolvePrintKey);
+    const byGame = priceIndexByFile.get(file) ?? new Map();
+    byGame.set(printGame, index);
+    priceIndexByFile.set(file, byGame);
+  }
   const hit = index.get(printKey);
   if (!hit) return [];
 

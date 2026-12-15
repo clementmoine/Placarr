@@ -19,6 +19,24 @@ PR `perf/gains-rapides` ; ce fichier garde **ce qui reste**, classé par gain.
 
 ## Reste — lectures d'étagères (gain visible, risque faible à moyen)
 
+**Mesuré le 15 décembre au soir**, sur le serveur de dev : la liste des
+étagères répond en 0,3 s et le détail d'une étagère en 0,2 à 1,3 s (1 045
+cartes pour la plus grosse). Les trois points ci-dessous restent vrais mais
+ne se voient pas à cette taille de collection. Le vrai point lent était la
+**check-list** :
+
+- ~~Check-list Naruto Carddass en 6,3 s~~ — 1,2 s depuis le 15 décembre,
+  sortie identique octet pour octet sur cinq cas réels (trois langues, master
+  set, Lorcana, Leclerc). Quatre causes, toutes chez Carddass ou dans une
+  aide partagée : l'arborescence des faces relue pour chaque tirage
+  (instantané de disque partagé entre lectures, 5 s) ; une clause SQL par
+  numéro pour trouver les donneurs d'art (une requête, filtre en mémoire) ;
+  l'index des scellés rechargé pour chaque set (garanties de decks gardées
+  5 s) ; un pack sans index de cartes rouvrait sa base à chaque tirage
+  (absence mémorisée 30 s). Reste : le prix des cartes manquantes, calculé
+  tirage par tirage (environ 40 % du temps restant), et la check-list en
+  master set, encore à 6 à 7 s.
+
 - `GET /api/shelves` lance trois réconciliations à chaque lecture
   (`reconcileOrphanedMetadataRefreshesForUser`, `reconcileDuplicateShelfSlugs`,
   `reconcileDuplicateItemSlugsOnShelf`). Elles ne sont pas un simple

@@ -7,14 +7,26 @@ import {
 } from "@/lib/text/artFaceOrientation";
 import { orientationFromIndexSlot } from "@/lib/text/artFaceOrientationLenticular";
 import { loadCardsIndexDoc } from "@/providers/shared/cardCatalogue/cardsIndexDoc";
+import { createTtlCache } from "@/lib/cache";
 
 const cache = new Map<string, CardsIndexV1>();
+
+/**
+ * Packs sans index de cartes : sans cette mémoire, chaque tirage rouvrait la
+ * base du pack pour constater la même absence. Courte, pour qu'un index
+ * écrit par une Sync soit vu peu après.
+ */
+const missingIndex = createTtlCache<true>({ ttlMs: 30_000, max: 64 });
 
 function loadPackIndex(packId: string): CardsIndexV1 | null {
   const cached = cache.get(packId);
   if (cached) return cached;
+  if (missingIndex.has(packId)) return null;
   const raw = loadCardsIndexDoc(packId);
-  if (!raw || !isCardsIndexV1(raw)) return null;
+  if (!raw || !isCardsIndexV1(raw)) {
+    missingIndex.set(packId, true);
+    return null;
+  }
   cache.set(packId, raw);
   return raw;
 }
@@ -80,4 +92,5 @@ export function artOrientationForPackPrint(
 /** @internal test hook */
 export function resetCardsIndexOrientationCache(): void {
   cache.clear();
+  missingIndex.clear();
 }

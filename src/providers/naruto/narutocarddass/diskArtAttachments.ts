@@ -153,6 +153,92 @@ export function narutoLangFirstAssetsRest(
   return null;
 }
 
+/** Dossiers de set sous `cards/{lang}/` (les fichiers et entrées cachées exclus). */
+function listSetDirs(langDir: string): string[] {
+  if (!existsSync(langDir)) return [];
+  return readdirSync(langDir).filter((name) => {
+    if (name.startsWith(".")) return false;
+    try {
+      return statSync(path.join(langDir, name)).isDirectory();
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * Vue figée de l'arborescence des faces, le temps d'un lot de tirages.
+ *
+ * Résoudre le dossier d'une face listait `cards/{lang}/` et sondait chaque
+ * set pour **chaque** tirage : sur une check-list de plusieurs milliers de
+ * tirages, des dizaines de milliers d'appels disque synchrones. L'instantané
+ * liste chaque dossier une fois ; une face installée pendant le lot n'y
+ * apparaît pas, d'où sa durée de vie limitée à un lot.
+ */
+export type NarutoDiskSnapshot = {
+  setDirs(langDir: string): readonly string[];
+  /** Faux seulement si le set est lisible et ne contient pas ce dossier. */
+  hasCardDir(langDir: string, set: string, card: string): boolean;
+};
+
+export function createNarutoDiskSnapshot(): NarutoDiskSnapshot {
+  const setDirsByLang = new Map<string, readonly string[]>();
+  const cardDirsBySet = new Map<string, ReadonlySet<string> | null>();
+  return {
+    setDirs(langDir) {
+      let dirs = setDirsByLang.get(langDir);
+      if (!dirs) {
+        dirs = listSetDirs(langDir);
+        setDirsByLang.set(langDir, dirs);
+      }
+      return dirs;
+    },
+    hasCardDir(langDir, set, card) {
+      const setDir = path.join(langDir, set);
+      let cards = cardDirsBySet.get(setDir);
+      if (cards === undefined) {
+        try {
+          // Casse repliée : le disque peut y être insensible, le test final
+          // (`existsSync`) reste celui du système de fichiers.
+          cards = new Set(
+            readdirSync(setDir).map((name) => name.toLowerCase()),
+          );
+        } catch {
+          cards = null; // illisible ou absent : on laisse le disque répondre
+        }
+        cardDirsBySet.set(setDir, cards);
+      }
+      return cards === null ? true : cards.has(card.toLowerCase());
+    },
+  };
+}
+
+/**
+ * Durée de vie de l'instantané partagé par les lectures (recherche, fiche,
+ * check-list). Assez longue pour couvrir une check-list entière, assez courte
+ * pour qu'une face tout juste installée soit vue presque aussitôt.
+ */
+const READ_SNAPSHOT_TTL_MS = 5_000;
+let readSnapshot: { snapshot: NarutoDiskSnapshot; at: number } | null = null;
+
+/**
+ * Instantané commun aux lectures : la recherche résout les tirages un par un
+ * autant que par lots, et un instantané par appel relirait le disque à chaque
+ * tirage. Les écritures (installation de faces, pipelines) n'en veulent pas :
+ * elles appellent sans instantané et lisent le disque tel qu'il est.
+ */
+export function readNarutoDiskSnapshot(): NarutoDiskSnapshot {
+  const now = Date.now();
+  if (!readSnapshot || now - readSnapshot.at >= READ_SNAPSHOT_TTL_MS) {
+    readSnapshot = { snapshot: createNarutoDiskSnapshot(), at: now };
+  }
+  return readSnapshot.snapshot;
+}
+
+export function resetNarutoDiskSnapshotForTests(): void {
+  readSnapshot = null;
+}
+
 /**
  * Disk folder that actually holds the face file.
  *
@@ -168,6 +254,11 @@ export function resolveNarutoArtDiskNumber(opts: {
   /** When set, require this exact filename under the candidate folder. */
   artFile?: string | null;
   cardsRoot?: string;
+  /**
+   * Vue du disque partagée par un lot d'appels (une liste de tirages) : les
+   * dossiers ne sont listés qu'une fois pour tout le lot.
+   */
+  snapshot?: NarutoDiskSnapshot;
 }): string {
   const cardsRoot = opts.cardsRoot ?? packCardsDir(NARUTO_PACK_ID);
   const lang = opts.lang.trim().toLowerCase();
@@ -179,20 +270,14 @@ export function resolveNarutoArtDiskNumber(opts: {
   }
   const langDir = path.join(cardsRoot, lang);
   const setHint = opts.set?.trim().toLowerCase();
-  const listed = existsSync(langDir)
-    ? readdirSync(langDir).filter((name) => {
-        if (name.startsWith(".")) return false;
-        try {
-          return statSync(path.join(langDir, name)).isDirectory();
-        } catch {
-          return false;
-        }
-      })
-    : [];
+  const snapshot = opts.snapshot;
+  const listed = snapshot ? snapshot.setDirs(langDir) : listSetDirs(langDir);
   // Prefer the print's set, then every other set under the locale (promo→retail).
   const sets = [...new Set([...(setHint ? [setHint] : []), ...listed])];
   for (const candidate of candidates) {
     for (const set of sets) {
+      // Dossier de carte absent du set : inutile d'interroger le disque.
+      if (snapshot && !snapshot.hasCardDir(langDir, set, candidate)) continue;
       const dir = path.join(langDir, set, candidate);
       if (artFile) {
         if (existsSync(path.join(dir, artFile))) return candidate;

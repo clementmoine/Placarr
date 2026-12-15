@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +8,9 @@ import {
   buildNarutoDiskArtAttachments,
   narutoLangFirstAssetsRest,
   narutoRetailAssetsRest,
+  createNarutoDiskSnapshot,
+  readNarutoDiskSnapshot,
+  resetNarutoDiskSnapshotForTests,
   resolveNarutoArtDiskNumber,
   resolveNarutoArtDiskSet,
 } from "./diskArtAttachments";
@@ -221,5 +224,75 @@ describe("buildNarutoDiskArtAttachments", () => {
     expect(coleka?.watermarked).toBe(true);
     expect(carddass?.artKind).toBe("dump");
     expect(carddass?.watermarked).toBe(false);
+  });
+
+  it("with a disk snapshot, resolves the same folders while listing each directory once", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "naruto-snapshot-"));
+    const retailDir = path.join(root, "fr", "s2", "ta0081");
+    mkdirSync(retailDir, { recursive: true });
+    writeFileSync(path.join(retailDir, "art.carddass.jpg"), "face");
+    mkdirSync(path.join(root, "fr", "promo"), { recursive: true });
+
+    const snapshot = createNarutoDiskSnapshot();
+    const ask = (number: string) =>
+      resolveNarutoArtDiskNumber({
+        number,
+        lang: "fr",
+        artFile: "art.carddass.jpg",
+        cardsRoot: root,
+        snapshot,
+      });
+
+    // Mêmes réponses que sans instantané.
+    expect(ask("ta0081-promo")).toBe("ta0081");
+    expect(ask("ta0081")).toBe("ta0081");
+    expect(ask("ni0001")).toBe("ni0001");
+    expect(ask("ta0081-promo")).toBe(
+      resolveNarutoArtDiskNumber({
+        number: "ta0081-promo",
+        lang: "fr",
+        artFile: "art.carddass.jpg",
+        cardsRoot: root,
+      }),
+    );
+  });
+
+  it("a disk snapshot is frozen: a folder created afterwards is not seen by it", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "naruto-snapshot-"));
+    mkdirSync(path.join(root, "fr", "s1"), { recursive: true });
+    const snapshot = createNarutoDiskSnapshot();
+    const ask = (withSnapshot: boolean) =>
+      resolveNarutoArtDiskNumber({
+        number: "te0034-promo",
+        lang: "fr",
+        artFile: "art.carddass.jpg",
+        cardsRoot: root,
+        ...(withSnapshot ? { snapshot } : {}),
+      });
+    expect(ask(true)).toBe("te0034-promo");
+
+    const retailDir = path.join(root, "fr", "s1", "te0034");
+    mkdirSync(retailDir, { recursive: true });
+    writeFileSync(path.join(retailDir, "art.carddass.jpg"), "face");
+
+    // Sans instantané : le disque fait foi tout de suite.
+    expect(ask(false)).toBe("te0034");
+    // L'instantané, lui, garde la vue du lot en cours.
+    expect(ask(true)).toBe("te0034-promo");
+  });
+
+  it("the shared read snapshot is reused, then renewed after its short life", () => {
+    vi.useFakeTimers();
+    resetNarutoDiskSnapshotForTests();
+    try {
+      const first = readNarutoDiskSnapshot();
+      vi.advanceTimersByTime(4_000);
+      expect(readNarutoDiskSnapshot()).toBe(first);
+      vi.advanceTimersByTime(1_001);
+      expect(readNarutoDiskSnapshot()).not.toBe(first);
+    } finally {
+      vi.useRealTimers();
+      resetNarutoDiskSnapshotForTests();
+    }
   });
 });

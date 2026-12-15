@@ -44,7 +44,10 @@ import {
   parseNarutoCollector,
   type NarutoPrintDetail,
 } from "./identity";
-import { resolveNarutoArtDiskNumber } from "./diskArtAttachments";
+import {
+  readNarutoDiskSnapshot,
+  resolveNarutoArtDiskNumber,
+} from "./diskArtAttachments";
 import { resolveNarutoPrintFace } from "./printFaceResolve";
 import { resolveNarutoLocalePrinted } from "./printedLocale";
 import { ensureNarutoPackIndex, narutoIndexPacks } from "./indexStore";
@@ -65,6 +68,7 @@ import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { isNarutoS6FrPrintedNumber } from "./sources/titles";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 import { sqliteTableColumns } from "@/providers/shared/sqliteIndexHandle";
+import { createTtlCache } from "@/lib/cache";
 
 const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource(
   "carddas-jp-double-illustrations.json",
@@ -428,10 +432,23 @@ function loadSameNumberArtDonors(
   if (bases.length === 0) return out;
 
   const wantLang = lang.toLowerCase();
-  const clause = bases
-    .map(() => `(LOWER(p.number) = ? OR LOWER(p.number) LIKE ?)`)
-    .join(" OR ");
-  const params = bases.flatMap((base) => [base, `${base}-%`]);
+  /*
+    Les numéros voulus sont filtrés ici, pas dans le SQL : une clause par
+    numéro (`LOWER(number) = ? OR LOWER(number) LIKE ?`) faisait relire la
+    table autant de fois qu'il y a de numéros, plus d'une seconde sur une
+    check-list. Un tirage correspond s'il porte le numéro de base, ou ce
+    numéro suivi d'un suffixe (`te0034-promo`).
+  */
+  const wanted = new Set(bases.map((base) => base.toLowerCase()));
+  const matchesWantedBase = (number: string): boolean => {
+    const lower = number.toLowerCase();
+    if (wanted.has(lower)) return true;
+    for (let dash = lower.indexOf("-"); dash !== -1;) {
+      if (wanted.has(lower.slice(0, dash))) return true;
+      dash = lower.indexOf("-", dash + 1);
+    }
+    return false;
+  };
 
   for (const pack of narutoIndexPacks()) {
     const db = ensureNarutoPackIndex(pack);
@@ -447,10 +464,9 @@ function loadSameNumberArtDonors(
            JOIN print_assets a
              ON a.print_key = p.print_key
           WHERE a.art IS NOT NULL AND TRIM(a.art) <> ''
-            AND (${clause})
-          ORDER BY (LOWER(a.lang) = ?) DESC`,
+            AND LOWER(a.lang) = ?`,
       )
-      .all(...params, wantLang) as {
+      .all(wantLang) as {
       number: string;
       setCode: string;
       art: string;
@@ -461,6 +477,7 @@ function loadSameNumberArtDonors(
     for (const row of rows) {
       // Same locale only — never park EN Drive under a FR fallback key.
       if (row.lang.toLowerCase() !== wantLang) continue;
+      if (!matchesWantedBase(row.number)) continue;
       const key = narutoCollectorNumberKey(row.number);
       if (!key) continue;
       const mapKey = `${key}\0${wantLang}`;
@@ -504,6 +521,9 @@ export function withNarutoRetailArtFallback(
   for (const [lang, numbers] of byLang) {
     donorsByLang.set(lang, loadSameNumberArtDonors(numbers, lang));
   }
+  // L'arborescence des faces est lue une fois pour toutes les lectures
+  // rapprochées, pas une fois par tirage.
+  const snapshot = readNarutoDiskSnapshot();
 
   return rows.map((row) => {
     const lang = (row.lang || "fr").toLowerCase();
@@ -518,6 +538,7 @@ export function withNarutoRetailArtFallback(
         number: row.number,
         lang,
         artFile: row.art,
+        snapshot,
       });
       if (diskNumber.toLowerCase() !== row.number.toLowerCase()) {
         return { ...row, artNumber: diskNumber };
@@ -1467,17 +1488,44 @@ export function lookupNarutoPrint(
 export function narutoSeriesDeckGuaranteePrintKeys(setId: string): string[] {
   const sid = setId.trim();
   if (!sid) return [];
-  const keys = new Set<string>();
+  return [...(deckGuaranteesBySet().get(sid) ?? [])];
+}
+
+/**
+ * Tirages garantis par les decks, par set. Une check-list demande chaque set
+ * tour à tour : charger l'index des scellés à chaque fois coûtait plusieurs
+ * secondes. Gardé peu de temps, pour qu'un index réécrit par une Sync soit
+ * relu aussitôt après.
+ */
+const DECK_GUARANTEES_TTL_MS = 5_000;
+const deckGuaranteesCache = createTtlCache<
+  ReadonlyMap<string, readonly string[]>
+>({ ttlMs: DECK_GUARANTEES_TTL_MS, max: 1 });
+
+function deckGuaranteesBySet(): ReadonlyMap<string, readonly string[]> {
+  const cached = deckGuaranteesCache.get(NARUTO_PACK_ID);
+  if (cached) return cached;
+  const bySet = new Map<string, Set<string>>();
   for (const entry of loadSealedProductEntries(NARUTO_PACK_ID)) {
-    const productSet = (entry.catalogueSetId ?? entry.setCode ?? "").trim();
-    if (productSet !== sid) continue;
     if (entry.kind !== "deck" && entry.kind !== "deck_bundle") continue;
+    const productSet = (entry.catalogueSetId ?? entry.setCode ?? "").trim();
+    if (!productSet) continue;
+    const keys = bySet.get(productSet) ?? new Set<string>();
     for (const link of entry.guaranteedPrints ?? []) {
       const key = link.printKey?.trim();
       if (key) keys.add(key);
     }
+    bySet.set(productSet, keys);
   }
-  return [...keys];
+  const frozen = new Map(
+    [...bySet].map(([set, keys]) => [set, [...keys]] as const),
+  );
+  deckGuaranteesCache.set(NARUTO_PACK_ID, frozen);
+  return frozen;
+}
+
+export function resetNarutoDeckGuaranteesForTests(): void {
+  deckGuaranteesCache.clear();
 }
 
 function appendMissingPrintCandidates(

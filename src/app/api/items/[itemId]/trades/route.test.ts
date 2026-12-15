@@ -132,6 +132,47 @@ describe("/api/items/[itemId]/trades", () => {
     });
   });
 
+  it("accepte une note vide et un retrait par contrepartie", async () => {
+    h.itemTradeLink.upsert.mockResolvedValue({
+      id: "l1",
+      note: null,
+      createdAt: new Date(),
+      itemOutId: "a",
+      itemInId: "b",
+      itemOut: { id: "a", name: "Naruto" },
+      itemIn: { id: "b", name: "Luffy" },
+    });
+    h.item.findUnique.mockResolvedValue({ id: "b", userId: "u1" });
+
+    const linked = await POST(
+      req("POST", { counterpartItemId: "c", note: null }),
+      { params },
+    );
+    expect(linked.status).toBe(201);
+    const unlinked = await DELETE(req("DELETE", { counterpartItemId: "c" }), {
+      params,
+    });
+    expect(unlinked.status).toBe(200);
+  });
+
+  it("refuse en 400 un corps invalide", async () => {
+    for (const body of [
+      null,
+      {},
+      { counterpartItemId: 3 },
+      { counterpartItemId: "b", note: {} },
+    ]) {
+      const res = await POST(req("POST", body), { params });
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    for (const body of [undefined, {}, { linkId: 3, counterpartItemId: "b" }]) {
+      const res = await DELETE(req("DELETE", body), { params });
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    expect(h.itemTradeLink.upsert).not.toHaveBeenCalled();
+    expect(h.itemTradeLink.deleteMany).not.toHaveBeenCalled();
+  });
+
   it("blocks guests on POST", async () => {
     h.access.mockResolvedValue(
       NextResponse.json({ error: "x" }, { status: 403 }),

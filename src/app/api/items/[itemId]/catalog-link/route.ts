@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { deriveItemCatalogOrigin } from "@/core/collect/catalogLink";
 import {
@@ -7,10 +8,16 @@ import {
 } from "@/core/collect/jobs/catalogAutoLink";
 import { readSession, requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 
-const ACTIONS = new Set(["accept", "reject", "revert"] as const);
-type Action = "accept" | "reject" | "revert";
+const DECISION_REQUIRED =
+  "linkId and action (accept | reject | revert) are required";
+
+const decisionBody = z.object({
+  linkId: requiredText(DECISION_REQUIRED),
+  action: z.enum(["accept", "reject", "revert"], { error: DECISION_REQUIRED }),
+});
 
 async function loadItem(
   rawId: string,
@@ -111,18 +118,9 @@ export async function POST(
   );
   if (loaded.error) return loaded.error;
 
-  const body = (await req.json().catch(() => ({}))) as {
-    linkId?: unknown;
-    action?: unknown;
-  };
-  const linkId = typeof body.linkId === "string" ? body.linkId.trim() : "";
-  const action = body.action as Action;
-  if (!linkId || !ACTIONS.has(action)) {
-    return NextResponse.json(
-      { error: "linkId and action (accept | reject | revert) are required" },
-      { status: 400 },
-    );
-  }
+  const body = await readJsonBody(req, decisionBody);
+  if (body instanceof NextResponse) return body;
+  const { linkId, action } = body;
 
   try {
     await decideItemCatalogLink({ itemId: loaded.item.id, linkId, action });

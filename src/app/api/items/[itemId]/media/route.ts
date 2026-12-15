@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { removeItemMediaImage } from "@/core/collect/removeItemMediaImage";
 import { presentItemFromStorage } from "@/core/collect/present";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { createLog } from "@/lib/log";
 
 const apiItemMediaLog = createLog("API Item Media");
+
+const removeImageBody = z.object({ url: requiredText("url is required") });
 
 /**
  * DELETE /api/items/:itemId/media — drop one gallery image (attachment and/or
@@ -33,11 +37,9 @@ export async function DELETE(
     const shelfId = req.nextUrl.searchParams.get("shelfId");
 
     try {
-      const body = await req.json().catch(() => ({}));
-      const url = typeof body.url === "string" ? body.url.trim() : "";
-      if (!url) {
-        return NextResponse.json({ error: "url is required" }, { status: 400 });
-      }
+      const body = await readJsonBody(req, removeImageBody);
+      if (body instanceof NextResponse) return body;
+      const { url } = body;
 
       const resolvedItemId = await resolveItemId(itemId, shelfId, auth.user.id);
       const item = await prisma.item.findUnique({

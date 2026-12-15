@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import {
   itemFaceFingerprint,
@@ -6,10 +7,26 @@ import {
 } from "@/core/collect/itemFaces";
 import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { createLog } from "@/lib/log";
 
 const apiItemFacesLog = createLog("API Item Faces");
+
+const FINGERPRINT_REQUIRED = "fingerprint { url, hash } is required";
+
+const faceFingerprintBody = z.object(
+  {
+    fingerprint: z.object(
+      {
+        url: requiredText(FINGERPRINT_REQUIRED),
+        hash: requiredText(FINGERPRINT_REQUIRED),
+      },
+      { error: FINGERPRINT_REQUIRED },
+    ),
+  },
+  { error: FINGERPRINT_REQUIRED },
+);
 
 /**
  * PUT /api/items/:itemId/faces — enregistre l'empreinte lue sur la face avant
@@ -33,12 +50,13 @@ export async function PUT(
   const { itemId } = await context.params;
   const shelfId = req.nextUrl.searchParams.get("shelfId");
   try {
-    const body = await req.json().catch(() => ({}));
-    const next = withItemFaceFingerprint({}, "front", body?.fingerprint);
+    const body = await readJsonBody(req, faceFingerprintBody);
+    if (body instanceof NextResponse) return body;
+    const next = withItemFaceFingerprint({}, "front", body.fingerprint);
     const fingerprint = next.front?.fingerprint;
     if (!fingerprint) {
       return NextResponse.json(
-        { error: "fingerprint { url, hash } is required" },
+        { error: FINGERPRINT_REQUIRED },
         { status: 400 },
       );
     }

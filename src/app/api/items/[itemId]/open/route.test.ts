@@ -142,3 +142,44 @@ it("records both pull declarations and only one opening event", async () => {
   expect(mocks.createChild).toHaveBeenCalledTimes(2);
   expect(mocks.lookupPrintCandidate).not.toHaveBeenCalled();
 });
+
+it("accepts the body sent by the open button", async () => {
+  mocks.createEvent.mockResolvedValue({ id: "event" });
+  const response = await POST(
+    new NextRequest("http://localhost/api/items/box/open", {
+      method: "POST",
+      body: JSON.stringify({
+        createShell: false,
+        childBoosterSlug: "booster",
+        packCount: 2,
+        takeSealedCount: 0,
+      }),
+    }),
+    { params: Promise.resolve({ itemId: "box" }) },
+  );
+  expect(response.status).toBe(200);
+});
+
+it("refuse en 400 un corps invalide, sans rien ouvrir", async () => {
+  const context = { params: Promise.resolve({ itemId: "box" }) };
+  const request = (body: unknown) =>
+    new NextRequest("http://localhost/api/items/box", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+
+  for (const body of [null, { createShell: "oui" }, { packCount: "2" }]) {
+    const response = await POST(request(body), context);
+    expect(response.status, JSON.stringify(body)).toBe(400);
+  }
+  for (const body of [
+    {},
+    { prints: "lorcana:1-1" },
+    { prints: ["lorcana:1-1"] },
+    { prints: [{ printKey: "lorcana:1-1", name: 3 }] },
+  ]) {
+    const response = await declare(request(body), context);
+    expect(response.status, JSON.stringify(body)).toBe(400);
+  }
+  expect(mocks.transaction).not.toHaveBeenCalled();
+});

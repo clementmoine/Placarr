@@ -6,6 +6,7 @@
  * avec une pile de boosters déjà matérialisée.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { countsAsOwned } from "@/core/collect/itemAbsence";
 import { buildPresenceEvent } from "@/core/collect/itemAbsence";
@@ -21,7 +22,20 @@ import {
   loadSealedPrintTitles,
 } from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { randomUUID } from "node:crypto";
+
+const declareBody = z.object({
+  prints: z
+    .array(
+      z.object({
+        printKey: z.string().trim(),
+        name: z.string().nullish(),
+        language: z.string().nullish(),
+      }),
+    )
+    .nullish(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -39,8 +53,8 @@ export async function POST(
 
     const { itemId: rawId } = await context.params;
     const shelfIdParam = req.nextUrl.searchParams.get("shelfId");
-    const body = await req.json().catch(() => ({}));
-    const rawPrints: unknown[] = Array.isArray(body?.prints) ? body.prints : [];
+    const body = await readJsonBody(req, declareBody, { allowEmpty: true });
+    if (body instanceof NextResponse) return body;
 
     const item = await loadSealedLifecycleItem(
       rawId,
@@ -56,28 +70,7 @@ export async function POST(
       );
     }
 
-    const printsInput = rawPrints
-      .map((row: unknown) => {
-        if (!row || typeof row !== "object") return null;
-        const rec = row as Record<string, unknown>;
-        const printKey =
-          typeof rec.printKey === "string" ? rec.printKey.trim() : "";
-        if (!printKey) return null;
-        return {
-          printKey,
-          name: typeof rec.name === "string" ? rec.name : null,
-          language: typeof rec.language === "string" ? rec.language : null,
-        };
-      })
-      .filter(
-        (
-          row,
-        ): row is {
-          printKey: string;
-          name: string | null;
-          language: string | null;
-        } => row != null,
-      );
+    const printsInput = (body.prints ?? []).filter((row) => row.printKey);
 
     const titles = await loadSealedPrintTitles(
       printsInput.filter((row) => !row.name?.trim()).map((row) => row.printKey),

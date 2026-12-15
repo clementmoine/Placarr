@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { requireOwner } from "@/lib/auth";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { presentItemFromStorage } from "@/core/collect/present";
 import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQuery";
@@ -10,6 +12,11 @@ import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
 import { createLog } from "@/lib/log";
 
 const apiMetadataRefreshLog = createLog("API Metadata Refresh");
+
+const refreshBody = z.object({
+  lookupQuery: z.string().nullish(),
+  reset: z.boolean().nullish(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -30,7 +37,8 @@ export async function POST(
     const shelfId = req.nextUrl.searchParams.get("shelfId");
 
     try {
-      const body = await req.json().catch(() => ({}));
+      const body = await readJsonBody(req, refreshBody, { allowEmpty: true });
+      if (body instanceof NextResponse) return body;
       const resolvedItemId = await resolveItemId(itemId, shelfId, auth.user.id);
       const item = await prisma.item.findUnique({
         where: { id: resolvedItemId },
@@ -58,8 +66,7 @@ export async function POST(
         barcode: item.barcode,
         // Après un reset, l'ancien titre fusionné ne doit pas guider la recherche.
         metadataTitle: reset ? null : item.metadata?.title,
-        explicitQuery:
-          typeof body.lookupQuery === "string" ? body.lookupQuery : undefined,
+        explicitQuery: body.lookupQuery ?? undefined,
       });
 
       const { startedAt: metadataRefreshStartedAt } =

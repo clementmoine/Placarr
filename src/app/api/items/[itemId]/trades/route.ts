@@ -1,9 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { tradeLinksForItem } from "@/core/collect/itemTrade";
 import { readSession, requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
+
+const linkTradeBody = z.object({
+  counterpartItemId: requiredText("counterpartItemId is required"),
+  note: z.string().nullish(),
+});
+
+/** L'un des deux suffit. */
+const unlinkTradeBody = z.object({
+  linkId: z.string().trim().nullish(),
+  counterpartItemId: z.string().trim().nullish(),
+});
 
 const counterpartSelect = {
   id: true,
@@ -99,23 +112,11 @@ export async function POST(
   );
   if (loaded.error) return loaded.error;
 
-  const body = (await req.json()) as {
-    counterpartItemId?: unknown;
-    note?: unknown;
-  };
-  const counterpartRaw =
-    typeof body.counterpartItemId === "string"
-      ? body.counterpartItemId.trim()
-      : "";
-  if (!counterpartRaw) {
-    return NextResponse.json(
-      { error: "counterpartItemId is required" },
-      { status: 400 },
-    );
-  }
+  const body = await readJsonBody(req, linkTradeBody);
+  if (body instanceof NextResponse) return body;
 
   const counterpartId = await resolveItemId(
-    counterpartRaw,
+    body.counterpartItemId,
     shelfIdParam,
     auth.user.id,
   );
@@ -146,8 +147,7 @@ export async function POST(
     }
   }
 
-  const note =
-    typeof body.note === "string" && body.note.trim() ? body.note.trim() : null;
+  const note = body.note?.trim() || null;
 
   const link = await prisma.itemTradeLink.upsert({
     where: {
@@ -196,16 +196,9 @@ export async function DELETE(
   );
   if (loaded.error) return loaded.error;
 
-  const body = (await req.json().catch(() => ({}))) as {
-    linkId?: unknown;
-    counterpartItemId?: unknown;
-  };
-
-  const linkId = typeof body.linkId === "string" ? body.linkId.trim() : "";
-  const counterpartRaw =
-    typeof body.counterpartItemId === "string"
-      ? body.counterpartItemId.trim()
-      : "";
+  const body = await readJsonBody(req, unlinkTradeBody, { allowEmpty: true });
+  if (body instanceof NextResponse) return body;
+  const { linkId, counterpartItemId: counterpartRaw } = body;
 
   if (linkId) {
     const existing = await prisma.itemTradeLink.findUnique({

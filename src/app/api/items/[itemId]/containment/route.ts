@@ -5,6 +5,7 @@
  * - DELETE : détacher du parent content actuel
  */
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { buildPresenceEvent, countsAsOwned } from "@/core/collect/itemAbsence";
 import { presentItemFromStorage } from "@/core/collect/present";
@@ -21,8 +22,11 @@ import { readSession, requireOwner } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import { itemEventSnapshot } from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
+
+const attachBody = z.object({ parentId: requiredText("parentId required") });
 
 function entryToContentsSource(
   entry: SealedProductEntry,
@@ -196,15 +200,11 @@ export async function POST(
 
     const { itemId: rawId } = await context.params;
     const shelfIdParam = req.nextUrl.searchParams.get("shelfId");
-    const body = await req.json().catch(() => ({}));
-    const parentId =
-      typeof body?.parentId === "string" ? body.parentId.trim() : "";
-    if (!parentId) {
-      return NextResponse.json(
-        { error: "parentId required", reason: "missing_parent" },
-        { status: 400 },
-      );
-    }
+    const body = await readJsonBody(req, attachBody, {
+      errorBody: (error) => ({ error, reason: "missing_parent" }),
+    });
+    if (body instanceof NextResponse) return body;
+    const { parentId } = body;
 
     const item = await loadChildItem(rawId, shelfIdParam, auth.user.id);
     if (!item) {

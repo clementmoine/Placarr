@@ -7,6 +7,7 @@
  * Body optionnel : `takeSealedCount`, `childBoosterSlug`, `packCount`.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { countsAsOwned } from "@/core/collect/itemAbsence";
 import { buildPresenceEvent } from "@/core/collect/itemAbsence";
@@ -23,8 +24,16 @@ import {
   loadSealedPrintTitles,
 } from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
 import { randomUUID } from "node:crypto";
+
+const openBody = z.object({
+  createShell: z.boolean().nullish(),
+  childBoosterSlug: z.string().nullish(),
+  packCount: z.number().nullish(),
+  takeSealedCount: z.number().nullish(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -42,20 +51,16 @@ export async function POST(
 
     const { itemId: rawId } = await context.params;
     const shelfIdParam = req.nextUrl.searchParams.get("shelfId");
-    const body = await req.json().catch(() => ({}));
-    const createShell = body?.createShell === true;
-    const childBoosterSlug =
-      typeof body?.childBoosterSlug === "string"
-        ? body.childBoosterSlug.trim()
-        : "";
+    const body = await readJsonBody(req, openBody, { allowEmpty: true });
+    if (body instanceof NextResponse) return body;
+    const createShell = body.createShell === true;
+    const childBoosterSlug = body.childBoosterSlug?.trim();
     const packCount =
-      typeof body?.packCount === "number" && body.packCount > 0
+      body.packCount != null && body.packCount > 0
         ? Math.floor(body.packCount)
         : null;
     const takeSealedCount =
-      typeof body?.takeSealedCount === "number"
-        ? Math.floor(body.takeSealedCount)
-        : null;
+      body.takeSealedCount != null ? Math.floor(body.takeSealedCount) : null;
 
     const item = await loadSealedLifecycleItem(
       rawId,

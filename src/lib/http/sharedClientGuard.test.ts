@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * (`src/app`, `src/components`, `src/lib/api`, …) talks to our own API and is
  * out of scope.
  */
-const GUARDED_ROOTS = ["src/providers", "src/core"];
+const GUARDED_ROOTS = ["src/providers", "src/core", "src/lib/admin"];
 const ALLOWED = new Set(["src/lib/http/httpClient.ts"]);
 const DIRECT_CALL = /\baxios\.(get|post|request|put|patch|delete|head)\s*[<(]/;
 const CORE_FETCH_ALLOWLIST = new Set([

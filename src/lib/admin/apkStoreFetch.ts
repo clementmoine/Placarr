@@ -32,10 +32,10 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 
-import axios from "axios";
-
 import { cataloguePackInfo } from "@/lib/admin/cataloguePackQueries";
+import { isAbortError } from "@/lib/http/abort";
 import { flareSolverrCookiesFor } from "@/lib/http/flareSolverr";
+import { httpGet } from "@/lib/http/httpClient";
 import { verifyApkSignature } from "@/lib/admin/apkSignature";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { packApksDir, packLogsDir } from "@/lib/packPaths";
@@ -402,18 +402,26 @@ async function fileIsZip(filePath: string): Promise<boolean> {
   }
 }
 
-async function downloadToFile(
+export async function downloadToFile(
   url: string,
   dest: string,
   options: { cookie?: string; userAgent?: string; signal?: AbortSignal },
 ): Promise<{ ok: boolean; detail: string }> {
   try {
-    const response = await axios.get(url, {
+    /*
+      Canal HTTP partagé (délai de connexion, annulation du job en cours,
+      cadence par host). Un seul essai et pas de solveur de défi : un flux
+      ne se rejoue pas, et l'appelant essaie déjà plusieurs sources avec
+      leurs cookies.
+    */
+    const response = await httpGet<NodeJS.ReadableStream>(url, {
       responseType: "stream",
       maxRedirects: 10,
       timeout: DOWNLOAD_TIMEOUT_MS,
       maxContentLength: MAX_ARTIFACT_BYTES,
       validateStatus: () => true,
+      retries: 1,
+      challengeFallback: false,
       signal: options.signal,
       headers: {
         "User-Agent": options.userAgent ?? CHROME_USER_AGENT,
@@ -421,9 +429,8 @@ async function downloadToFile(
         ...(options.cookie ? { Cookie: options.cookie } : {}),
       },
     });
-    const stream = response.data as NodeJS.ReadableStream & {
-      destroy?: () => void;
-    };
+    const stream: NodeJS.ReadableStream & { destroy?: () => void } =
+      response.data;
     if (response.status >= 400) {
       stream.destroy?.();
       return { ok: false, detail: `HTTP ${response.status}` };
@@ -435,9 +442,7 @@ async function downloadToFile(
     }
     await pipeline(stream, createWriteStream(dest));
   } catch (error) {
-    if (axios.isCancel(error) || (error as Error)?.name === "AbortError") {
-      throw error;
-    }
+    if (isAbortError(error)) throw error;
     return {
       ok: false,
       detail: error instanceof Error ? error.message : String(error),

@@ -162,8 +162,15 @@ sont ceux du fichier ce jour-là.
    de sorte restent dans la file (priorités SQL, libellés du menu).
 3. **Renommage `croppedImageUrl`** (l. 536) : 43 occurrences dans 6 fichiers
    de `core/enrich`, couche peu testée.
-4. **`axios` nu** dans `lib/admin/apkStoreFetch.ts` (l. 317) : vérifier
-   d'abord le téléchargement en flux de `lib/http`.
+4. ~~**`axios` nu** dans `lib/admin/apkStoreFetch.ts`~~ — fait le 15
+   décembre : le téléchargement d'APK passe par `httpGet` en flux (un seul
+   essai, pas de solveur de défi), et le garde `sharedClientGuard` couvre
+   maintenant `src/lib/admin`. Six tests sur serveur local (archive,
+   redirection, 404, page de défi, plafond de taille, annulation). **Non
+   vérifié sur un vrai téléchargement d'APK** : à surveiller à la prochaine
+   Sync qui en récupère un. Reste `pingUrl` (`core/catalog/healthUtils.ts`),
+   qui appelle `axios({…})` sous une forme que le garde ne voit pas : à
+   décider, une sonde de santé ne doit pas être faussée par le disjoncteur.
 5. **Classement des faces d'un objet nu** (l. 237) : préférer `label-*` /
    `disc-*`, refuser une grille. Change le choix de couverture.
 6. **Recadrage d'étiquette NES décentrée** (l. 234) : commencer par un test

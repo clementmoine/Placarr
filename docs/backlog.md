@@ -63,6 +63,15 @@ ré-exports des façades (lot G), familles de code
 dupliqué restantes (lot 6, lint, fait le 13 décembre ; lot 5 : librairies et JSON-LD faits le 12 décembre ;
 Dragon Ball, rendu 3D, index d'empreintes, pages d'étagères, API objets).
 
+8 ter. **Audit refacto et optimisation du 15 décembre** —
+[backlog/2026-12-15-audit-refacto-optimisation.md](backlog/2026-12-15-audit-refacto-optimisation.md) :
+~~gains de perf rapides~~, ~~code mort~~ (dont les façades et migrations du
+lot G, commitées ce jour-là) et ~~hub Catalogue dérivé des providers~~
+(ADR-050, six étapes : `src/lib/admin` n'importe plus aucun provider nommé),
+faits le 15 décembre dans la PR `perf/gains-rapides`. Reste : lectures
+d'étagères, enveloppe des routes API, file de jobs, fabriques de providers,
+gros modules du core.
+
 **Ensuite — nouvelles fonctions** (section « En attente » ci-dessous)
 
 9. Catalogue des jeux par plateforme, puis plateformes autogérées.
@@ -90,6 +99,12 @@ fait.
     téléphone).
   - En cas de plantage : recharger la page, le rapport de la boîte noire
     arrive dans `data/diagnostics/scan-crashes.jsonl`.
+- **À vérifier à l'écran — admin Catalogue** (15 décembre, ADR-050) : les
+  onglets Catalogue, Foil et Effets TCG reçoivent maintenant le hub par un
+  layout serveur et lisent les crochets des packs. Vérifié par les tests et
+  sur les données réelles, pas à l'écran (mot de passe). Une Sync Leclerc,
+  une Sync Lorcana et une extraction Leclerc sont passées ; une extraction
+  complète de Lorcana ou de Pokémon reste à lancer.
 - **Décisions** :
   - ADR-049 (convergence des packs de cartes), puis une Sync de `dbscg`
     pour le pilote ;

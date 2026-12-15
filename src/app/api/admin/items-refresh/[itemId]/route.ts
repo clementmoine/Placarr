@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { presentItemFromStorage } from "@/core/collect/present";
 import { prisma } from "@/lib/db/prisma";
@@ -8,6 +10,8 @@ import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRe
 import { createLog } from "@/lib/log";
 
 const adminItemsRefreshLog = createLog("Admin Items Refresh");
+
+const refreshBody = z.object({ lookupQuery: z.string().nullish() });
 
 export async function POST(
   req: NextRequest,
@@ -20,7 +24,8 @@ export async function POST(
     const { itemId } = await context.params;
 
     try {
-      const body = await req.json().catch(() => ({}));
+      const body = await readJsonBody(req, refreshBody, { allowEmpty: true });
+      if (body instanceof NextResponse) return body;
       const item = await prisma.item.findUnique({
         where: { id: itemId },
         include: {
@@ -34,9 +39,7 @@ export async function POST(
       }
 
       const lookupQuery =
-        typeof body.lookupQuery === "string" && body.lookupQuery.trim()
-          ? body.lookupQuery.trim()
-          : item.metadata?.title || item.name;
+        body.lookupQuery?.trim() || item.metadata?.title || item.name;
 
       const { startedAt: metadataRefreshStartedAt } =
         await startItemMetadataRefresh({

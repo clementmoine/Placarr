@@ -49,5 +49,9 @@ describe("/api/admin/work-queue/pause", () => {
       { kinds: ["metadataRefresh"] },
     );
     expect((await put({ kinds: "x" })).status).toBe(400);
+    expect((await put(null)).status).toBe(400);
+    expect(await (await put({})).json()).toMatchObject({
+      error: "kinds must be a list",
+    });
   });
 });

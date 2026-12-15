@@ -80,6 +80,17 @@ describe("/api/admin/providers/[providerId]/account-link", () => {
     expect(accountLink.complete).toHaveBeenCalledWith("https://back?code=c");
   });
 
+  it("dit pourquoi dans `reason`, que le panneau affiche", async () => {
+    const res = await POST(post({ returnUrl: 3 }), context("x"));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      ok: false,
+      reason: "returnUrl requis",
+    });
+    expect((await POST(post(null), context("x"))).status).toBe(400);
+    expect(accountLink.complete).not.toHaveBeenCalled();
+  });
+
   it("400 sans adresse, ou quand la source refuse", async () => {
     expect((await POST(post({}), context("x"))).status).toBe(400);
     accountLink.complete.mockResolvedValueOnce({

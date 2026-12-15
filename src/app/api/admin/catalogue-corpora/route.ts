@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { catalogRefreshOptsFromPayload } from "@/lib/admin/catalogRefreshOpts";
 import {
   cataloguePackInfo,
@@ -20,6 +22,21 @@ import { isIdentifyOnlyRefresh } from "@/providers/shared/cardCatalogue/pipeline
 import type { Prisma } from "@/generated/prisma/client";
 
 export const maxDuration = 30;
+
+/** Liste, ou valeurs séparées par des virgules. */
+const refreshList = z.union([z.array(z.string()), z.string()]).nullish();
+
+const corporaSyncBody = z.object({
+  providerId: z.string().nullish(),
+  all: z.boolean().nullish(),
+  auto: z.boolean().nullish(),
+  only: refreshList,
+  skip: refreshList,
+  langs: refreshList,
+  limit: z.union([z.number(), z.string()]).nullish(),
+  extractScope: z.string().nullish(),
+  scope: z.string().nullish(),
+});
 
 function pipelineStepsForDataPack(dataPack: string): string[] | undefined {
   const pack = cataloguePackInfo(resolveCataloguePackId(dataPack));
@@ -75,14 +92,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = (await req.json()) as Record<string, unknown>;
+  const body = await readJsonBody(req, corporaSyncBody);
+  if (body instanceof NextResponse) return body;
   const refreshOpts = catalogRefreshOptsFromPayload(body);
   const identifyOnly = isIdentifyOnlyRefresh(refreshOpts.only);
 
   const targets = body.all
     ? discoverCatalogProviderModules()
     : (() => {
-        const id = String(body.providerId || "").trim();
+        const id = body.providerId?.trim();
         const mdl = id ? getCatalogProviderModule(id) : undefined;
         return mdl ? [mdl] : [];
       })();

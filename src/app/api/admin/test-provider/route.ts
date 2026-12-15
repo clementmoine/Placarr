@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAxiosError } from "axios";
+import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { extractProductName } from "@/lib/text/productName";
 
 import {
@@ -105,6 +107,14 @@ function metadataBarcodeResult(metadata: MetadataResult | null) {
   };
 }
 
+const MISSING_INPUT = "Missing provider or query";
+
+const testProviderBody = z.object({
+  provider: requiredText(MISSING_INPUT),
+  query: requiredText(MISSING_INPUT),
+  type: z.string().nullish(),
+});
+
 export async function POST(req: NextRequest) {
   // Ensure the user is an admin
   const adminCheck = await requireAdmin();
@@ -113,15 +123,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, testProviderBody);
+    if (body instanceof NextResponse) return body;
     const { provider, query, type } = body;
-
-    if (!provider || !query) {
-      return NextResponse.json(
-        { error: "Missing provider or query" },
-        { status: 400 },
-      );
-    }
 
     let result: unknown = null;
     let providerName = "";

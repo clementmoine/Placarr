@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
+import { readJsonBody } from "@/lib/http/requestBody";
 import {
   decideCorpusPromoteCandidate,
   enqueueCorpusPromoteCandidate,
@@ -9,6 +11,13 @@ import {
 } from "@/core/catalog/corpusPromote";
 
 export const maxDuration = 30;
+
+const promoteBody = z.object({
+  itemId: z.string().nullish(),
+  id: z.string().nullish(),
+  status: z.string().nullish(),
+  note: z.string().nullish(),
+});
 
 /** List pending (or filtered) promote candidates. */
 export async function GET(req: NextRequest) {
@@ -58,12 +67,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
-  const body = (await req.json()) as {
-    itemId?: string;
-    id?: string;
-    status?: string;
-    note?: string;
-  };
+  const body = await readJsonBody(req, promoteBody);
+  if (body instanceof NextResponse) return body;
 
   if (body.id && (body.status === "accepted" || body.status === "rejected")) {
     try {
@@ -85,7 +90,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const itemId = String(body.itemId || "").trim();
+  const itemId = body.itemId?.trim();
   if (!itemId) {
     return NextResponse.json(
       { error: "itemId required (or id + status accept/reject)" },

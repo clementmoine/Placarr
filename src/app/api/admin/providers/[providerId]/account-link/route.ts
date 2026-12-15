@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { getProviderModule } from "@/core/catalog/catalog";
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 
 type RouteContext = {
   params: Promise<{ providerId: string }>;
 };
+
+const completeLinkBody = z.object({
+  returnUrl: requiredText("returnUrl requis"),
+});
 
 async function accountLinkOf(context: RouteContext) {
   const { providerId } = await context.params;
@@ -33,17 +39,10 @@ export async function POST(req: Request, context: RouteContext) {
   if (!accountLink) {
     return NextResponse.json({ error: "no account link" }, { status: 404 });
   }
-  const body = (await req.json().catch(() => null)) as {
-    returnUrl?: unknown;
-  } | null;
-  const returnUrl =
-    typeof body?.returnUrl === "string" ? body.returnUrl.trim() : "";
-  if (!returnUrl) {
-    return NextResponse.json(
-      { ok: false, reason: "returnUrl requis" },
-      { status: 400 },
-    );
-  }
-  const result = await accountLink.complete(returnUrl);
+  const body = await readJsonBody(req, completeLinkBody, {
+    errorBody: (reason) => ({ ok: false, reason }),
+  });
+  if (body instanceof NextResponse) return body;
+  const result = await accountLink.complete(body.returnUrl);
   return NextResponse.json(result, { status: result.ok ? 200 : 400 });
 }

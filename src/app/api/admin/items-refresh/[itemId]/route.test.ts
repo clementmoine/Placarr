@@ -95,6 +95,13 @@ describe("POST /api/admin/items-refresh/[itemId]", () => {
     });
   });
 
+  it("refuse en 400 un corps invalide, sans rien planifier", async () => {
+    for (const body of [null, { lookupQuery: 3 }]) {
+      expect((await POST(post(body), context)).status).toBe(400);
+    }
+    expect(h.startItemMetadataRefresh).not.toHaveBeenCalled();
+  });
+
   it("utilise lookupQuery quand fourni", async () => {
     h.item.findUnique
       .mockResolvedValueOnce({

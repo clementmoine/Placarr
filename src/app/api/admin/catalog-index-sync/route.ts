@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { catalogModuleForLegacyWorkKind } from "@/core/catalog/catalog";
 import {
   BACKGROUND_WORK_KIND,
@@ -10,6 +12,12 @@ import {
 } from "@/core/collect/jobs/workQueue";
 
 export const maxDuration = 30;
+
+const indexSyncBody = z.object({
+  kind: z.string().nullish(),
+  target: z.string().nullish(),
+  providerId: z.string().nullish(),
+});
 
 const KIND_SPECS: Record<
   string,
@@ -71,15 +79,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = (await req.json()) as {
-    kind?: string;
-    target?: string;
-    providerId?: string;
-  };
+  const body = await readJsonBody(req, indexSyncBody);
+  if (body instanceof NextResponse) return body;
 
-  const rawKind = String(body.kind || body.target || "").trim();
+  const rawKind = (body.kind || body.target || "").trim();
   if (rawKind === BACKGROUND_WORK_KIND.catalogProviderSync) {
-    const providerId = String(body.providerId || "").trim();
+    const providerId = body.providerId?.trim();
     if (!providerId) {
       return NextResponse.json(
         { error: "catalogProviderSync requires providerId" },

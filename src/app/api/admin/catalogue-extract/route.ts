@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody } from "@/lib/http/requestBody";
 import {
   BACKGROUND_WORK_KIND,
   enqueueBackgroundWorkJob,
@@ -17,6 +19,11 @@ import { catalogProviderIdsForDataPack } from "@/providers/shared/packOwner";
 
 export const maxDuration = 60;
 
+const extractBody = z.object({
+  target: z.string().nullish(),
+  scope: z.string().nullish(),
+});
+
 /**
  * Admin Sync for a catalogue extract target → unified
  * `catalogProviderSync` → `ProviderModule.catalog.refresh` (includes harvest,
@@ -27,10 +34,9 @@ export async function POST(req: NextRequest) {
   const auth = await requireAdmin();
   if (auth instanceof NextResponse) return auth;
 
-  const body = (await req.json()) as { target?: string; scope?: string };
-  const target = normalizeCatalogueExtractTarget(
-    String(body.target || "").trim(),
-  );
+  const body = await readJsonBody(req, extractBody);
+  if (body instanceof NextResponse) return body;
+  const target = normalizeCatalogueExtractTarget(body.target?.trim());
   if (!target) {
     return NextResponse.json(
       {

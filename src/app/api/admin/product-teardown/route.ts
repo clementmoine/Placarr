@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody } from "@/lib/http/requestBody";
 import { prisma } from "@/lib/db/prisma";
 import { cleanCode, detectPlatformKey } from "@/core/identify/query";
 import {
@@ -105,8 +107,7 @@ function normalizeProviderToken(value: string) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-function parseProviderSelection(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+function parseProviderSelection(value: readonly string[]): string[] {
   return value
     .map((entry) => cleanText(entry))
     .filter(Boolean)
@@ -816,19 +817,29 @@ async function loadPersistedEvidence(barcode: string, selectedName: string) {
   };
 }
 
+const teardownBody = z.object({
+  barcode: z.string().nullish(),
+  name: z.string().nullish(),
+  type: z.string().nullish(),
+  platform: z.string().nullish(),
+  providers: z.array(z.string()).nullish(),
+  refresh: z.boolean().nullish(),
+});
+
 export async function POST(req: NextRequest) {
   const auth = await requireAdmin();
   if (auth instanceof NextResponse) return auth;
 
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, teardownBody);
+    if (body instanceof NextResponse) return body;
     const barcode = cleanCode(body.barcode);
     const rawName = cleanText(body.name);
     const requestedType = cleanText(body.type);
     const type =
       requestedType && requestedType !== "auto" ? requestedType : null;
     const platform = cleanText(body.platform) || null;
-    const selectedProviders = parseProviderSelection(body.providers);
+    const selectedProviders = parseProviderSelection(body.providers ?? []);
 
     if (!barcode && !rawName) {
       return NextResponse.json(

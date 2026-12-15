@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody } from "@/lib/http/requestBody";
 import {
   DEFAULT_BARCODE_REGRESSION_CASES,
   type BarcodeRegressionCase,
@@ -170,25 +172,49 @@ function evaluateCase(
   return assertions;
 }
 
-type BarcodeRegressionRequestBody = {
-  cases?: BarcodeRegressionCase[];
-  barcodes?: string[];
-  type?: string | null;
-};
+const textList = z.array(z.string()).optional();
+
+const regressionExpectation = z.object({
+  cleanName: z.string().optional(),
+  cleanNameIncludes: textList,
+  platformKey: z.string().nullable().optional(),
+  shelfType: z.string().optional(),
+  maxMatches: z.number().optional(),
+  minConfidence: z.number().optional(),
+  suggestionsInclude: textList,
+  suggestionsExclude: textList,
+  providerIncludes: textList,
+}) satisfies z.ZodType<BarcodeRegressionExpectation>;
+
+const regressionCase = z.object({
+  id: z.string(),
+  label: z.string(),
+  barcode: z.string(),
+  type: z.string().optional(),
+  expected: regressionExpectation.default({}),
+}) satisfies z.ZodType<BarcodeRegressionCase>;
+
+const regressionBody = z.object({
+  cases: z.array(regressionCase).nullish(),
+  barcodes: z.array(z.string()).nullish(),
+  type: z.string().nullish(),
+  refresh: z.boolean().nullish(),
+  concurrency: z.union([z.number(), z.string()]).nullish(),
+});
 
 function normalizeCases(
-  body: BarcodeRegressionRequestBody | null | undefined,
+  body: z.output<typeof regressionBody>,
 ): BarcodeRegressionCase[] {
-  if (Array.isArray(body?.cases) && body.cases.length > 0) {
+  if (body.cases?.length) {
     return body.cases;
   }
 
-  if (Array.isArray(body?.barcodes) && body.barcodes.length > 0) {
+  if (body.barcodes?.length) {
     return body.barcodes.map((barcode, index) => ({
       id: `batch-${index + 1}`,
       label: barcode,
       barcode,
-      type: body?.type ?? undefined,
+      type: body.type ?? undefined,
       expected: {},
     }));
   }
@@ -298,7 +324,8 @@ export async function POST(req: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const body = await readJsonBody(req, regressionBody, { allowEmpty: true });
+    if (body instanceof NextResponse) return body;
     const cases = normalizeCases(body);
     const refresh = body.refresh !== false;
     const concurrency = Math.max(

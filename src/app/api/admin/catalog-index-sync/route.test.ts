@@ -45,4 +45,19 @@ describe("POST /api/admin/catalog-index-sync", () => {
       }),
     );
   });
+
+  it("refuse en 400 un corps invalide", async () => {
+    for (const body of [
+      null,
+      {},
+      { kind: 3 },
+      { kind: "inconnu" },
+      { kind: "catalogProviderSync" },
+      { kind: "catalogProviderSync", providerId: ["lorcanatcg"] },
+    ]) {
+      const response = await POST(post(body));
+      expect(response.status, JSON.stringify(body)).toBe(400);
+    }
+    expect(h.enqueue).not.toHaveBeenCalled();
+  });
 });

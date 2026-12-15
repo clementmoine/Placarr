@@ -229,8 +229,18 @@ sont ceux du fichier ce jour-là.
   (`cf40df27e3ae`) : un 28e shader, rendu CSS `rainbowHolo` par parenté avec
   `Rainbow`, et la fiche `PikachuFoil` qui livre désormais `_UseCCFoil = 0`
   (la plaque reste allumée par le masque `CastAndCure` des 60 cartes).
-  Détail dans `docs/foil_effects.md`. **Reste à juger à l'œil** : le rendu de
-  `DoubleRainbow`, qu'aucune carte ne porte encore.
+  Détail dans `docs/foil_effects.md`. **Vu au playroom le 16 décembre** : la tuile
+  `DoubleRainbow` s'affiche dans les deux moteurs. En WebGL, le shader et sa
+  texture de spectre se chargent et donnent des bandes arc-en-ciel verticales
+  sur toute la carte ; en CSS, le rendu est discret au repos, comme `RGBFoil`
+  qui partage la même recette. Rien de cassé. La fidélité au jeu reste
+  invérifiable tant qu'aucune carte ne porte ce finish (la tuile emprunte une
+  carte d'exemple).
+- **Écrans du hub Catalogue (ADR-050) vus le 16 décembre** dans l'admin :
+  les neuf franchises du sélecteur, le second sélecteur de pack (Naruto),
+  et les cinq sous-onglets Cartes, Scellés, Documents, Le saviez-vous ?,
+  Rendu sur Pokémon et Naruto Carddass. Seules erreurs en console : des 404
+  sur `layers.s3tc.json`, fichier optionnel sondé par le rendu.
 - **Une Sync longue redémarre à chaque modification de `src/` ou
   `scripts/`** : le superviseur de dev demande au worker de se vider, mais
   après 10 minutes (`WORKER_DRAIN_TIMEOUT_MS`) il interrompt le job et le

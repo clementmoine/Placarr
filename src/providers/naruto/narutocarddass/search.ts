@@ -41,6 +41,7 @@ import {
   officialFrChecklistIds,
   officialFrChecklistSetsForNumber,
   NARUTO_PACK_ID,
+  narutoCardFamily,
   parseNarutoCollector,
   type NarutoPrintDetail,
 } from "./identity";
@@ -294,25 +295,6 @@ const ART_B_BY_NUMBER = new Map<string, string>(
 export function narutoIllustrationBArt(number: string): string | null {
   return ART_B_BY_NUMBER.get(number.trim().toLowerCase()) ?? null;
 }
-
-/**
- * Card families, as carddass.fr itself spelled them: the site filed faces under
- * `cartes/5/ninjas/`, `tactique/`, `technique/` and `clients/`. The stored
- * `card_type` is the two-letter prefix of the collector number.
- */
-const CARD_FAMILY: Record<string, string> = {
-  ni: "Ninja",
-  ta: "Tactique",
-  te: "Technique",
-  cl: "Client",
-  ki: "Chevalier",
-  pr: "Promo",
-  n: "Ninja",
-  j: "Jutsu",
-  m: "Mission",
-  st: "Tactique",
-  c: "Client",
-};
 
 export { formatNarutoReference };
 
@@ -665,7 +647,7 @@ function toCandidate(row: NarutoPrintDetail): PrintCandidate {
     setLabel: narutoSetLabel(row.setCode, row.number, row.lang),
     ...(row.rarity ? { rarity: row.rarity } : {}),
     ...(row.cardType
-      ? { category: CARD_FAMILY[row.cardType.toLowerCase()] ?? row.cardType }
+      ? { category: narutoCardFamily(row.cardType) ?? row.cardType }
       : {}),
     ...(imageUrl ? { imageUrl } : {}),
     ...(thumbnailUrl ? { thumbnailUrl } : {}),

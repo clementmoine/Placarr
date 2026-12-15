@@ -95,7 +95,7 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 - **`narutocarddass`** : `scrape/catalogues.ts` et `parse/catalogues.ts`
   concatènent une dizaine de sites, chacun avec son propre `fetch` ;
   `NARUTO_SEALED_SKUS` (766 lignes) est une table de données en TypeScript
-  (ADR-006 : `curated/`) ; `CARD_FAMILY` est défini deux fois.
+  (ADR-006 : `curated/`) ; ~~`CARD_FAMILY` est défini deux fois~~ (une seule table depuis le 15 décembre, `narutoCardFamily`).
 - **Packs historiques** : ADR-049, toujours « Proposé ».
 - 33 fichiers `durableEvidence.ts` quasi identiques (déjà noté au lot D).
 
@@ -181,7 +181,7 @@ sont ceux du fichier ce jour-là.
 9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
    liste seule.
 10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; une
-    seule route valide son corps par zod ; `CARD_FAMILY` défini deux fois
+    seule route valide son corps par zod ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; reste environ 580 cartes Carddass dont la recherche affiche le préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — faute de nom de famille attesté)
     (les deux tables diffèrent : celle d'`identity.ts` a trois clés
     japonaises de plus, à trancher avant de fusionner).
 11. **Construction Docker jamais prouvée** (l. 768) : pas de

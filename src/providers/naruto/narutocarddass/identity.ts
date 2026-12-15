@@ -1160,6 +1160,18 @@ const CARD_FAMILY: Record<string, string> = {
   prgaku: "PR学",
 };
 
+/**
+ * Famille d'une carte d'après son `card_type` (le préfixe du numéro). Un code
+ * inconnu est rendu tel quel : mieux vaut « mus » qu'une famille inventée.
+ * Seule table du pack — la fiche, la recherche et le catalogue la lisent.
+ */
+export function narutoCardFamily(
+  cardType: string | null | undefined,
+): string | null {
+  if (!cardType) return null;
+  return CARD_FAMILY[cardType.toLowerCase()] ?? cardType;
+}
+
 type SetsFile = {
   sets?: Record<
     string,
@@ -1418,8 +1430,7 @@ export function narutoPrintFacts(
   const code = row.cardType?.toLowerCase() ?? "";
   // `pr` is not a card family — the promo line reuses Ninja / Tactique /
   // Technique art. Emitting it here would just repeat the rarity.
-  const family =
-    code && code !== "pr" ? (CARD_FAMILY[code] ?? row.cardType) : null;
+  const family = code && code !== "pr" ? narutoCardFamily(row.cardType) : null;
   if (family) {
     facts.push({
       kind: "category",

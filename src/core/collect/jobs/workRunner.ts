@@ -440,26 +440,16 @@ export async function executeBackgroundWorkJob(
     return;
   }
 
-  if (job.kind === BACKGROUND_WORK_KIND.icollectCatalogSync) {
-    const { refreshICollectCatalog } =
-      await import("@/providers/icollect/pipeline");
-    await refreshICollectCatalog({
-      auto: catalogIndexJobIsAuto(payload),
-    });
-    return;
-  }
-
-  if (job.kind === BACKGROUND_WORK_KIND.launchboxIndexSync) {
-    const { refreshLaunchBoxCatalog } =
-      await import("@/providers/launchbox/pipeline");
-    await refreshLaunchBoxCatalog();
-    return;
-  }
-
-  if (job.kind === BACKGROUND_WORK_KIND.nointroIndexSync) {
-    const { refreshNoIntroCatalog } =
-      await import("@/providers/nointro/pipeline");
-    await refreshNoIntroCatalog({
+  /*
+    Sortes historiques d'index local (une par corpus) : le module qui en
+    déclare une (`catalog.legacyWorkKind`) la traite par son rafraîchissement,
+    comme une Sync. Le lanceur ne nomme aucun corpus.
+  */
+  const { catalogModuleForLegacyWorkKind } =
+    await import("@/core/catalog/catalog");
+  const legacyModule = catalogModuleForLegacyWorkKind(job.kind);
+  if (legacyModule?.catalog) {
+    await legacyModule.catalog.refresh({
       auto: catalogIndexJobIsAuto(payload),
     });
     return;

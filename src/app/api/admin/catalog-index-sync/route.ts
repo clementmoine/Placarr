@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
-import { PROVIDER_MODULES } from "@/core/catalog/registry";
+import { catalogModuleForLegacyWorkKind } from "@/core/catalog/catalog";
 import {
   BACKGROUND_WORK_KIND,
   enqueueBackgroundWorkJob,
@@ -43,15 +43,8 @@ function moduleForLegacyWorkKind(kind: string): {
   providerId: string;
   label: string;
 } | null {
-  for (const mod of PROVIDER_MODULES) {
-    if (mod.catalog?.legacyWorkKind === kind) {
-      return {
-        providerId: mod.info.id,
-        label: mod.info.label,
-      };
-    }
-  }
-  return null;
+  const mod = catalogModuleForLegacyWorkKind(kind);
+  return mod ? { providerId: mod.info.id, label: mod.info.label } : null;
 }
 
 /**

@@ -12,6 +12,11 @@ const h = vi.hoisted(() => ({
   refreshItemPricesFromContext: vi.fn(),
   prismaItemFindUnique: vi.fn(),
   prismaItemUpdate: vi.fn(),
+  catalogModuleForLegacyWorkKind: vi.fn(),
+}));
+
+vi.mock("@/core/catalog/catalog", () => ({
+  catalogModuleForLegacyWorkKind: h.catalogModuleForLegacyWorkKind,
 }));
 
 vi.mock("@/core/collect/jobs/workQueue", () => ({
@@ -102,6 +107,7 @@ vi.mock("@/core/collect/seriesSiblingBarcodes", () => ({
 }));
 
 import {
+  executeBackgroundWorkJob,
   executeMetadataRefreshJob,
   executePriceRefreshJob,
 } from "./workRunner";
@@ -398,5 +404,45 @@ describe("executePriceRefreshJob", () => {
       expect.objectContaining({ printKey: "lorcana:7-24b-p2" }),
       expect.any(Object),
     );
+  });
+});
+
+describe("sortes de job historiques d'index local", () => {
+  const job = (kind: string, payload: unknown): BackgroundWorkJobRow =>
+    ({ id: "job-1", kind, payload }) as unknown as BackgroundWorkJobRow;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("lance le rafraîchissement du module qui déclare cette sorte", async () => {
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    h.catalogModuleForLegacyWorkKind.mockReturnValue({ catalog: { refresh } });
+
+    await executeBackgroundWorkJob(job("launchboxIndexSync", { tick: true }));
+
+    expect(h.catalogModuleForLegacyWorkKind).toHaveBeenCalledWith(
+      "launchboxIndexSync",
+    );
+    expect(refresh).toHaveBeenCalledWith({ auto: true });
+  });
+
+  it("un job lancé depuis l'admin n'est pas automatique", async () => {
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    h.catalogModuleForLegacyWorkKind.mockReturnValue({ catalog: { refresh } });
+
+    await executeBackgroundWorkJob(
+      job("icollectCatalogSync", { source: "admin" }),
+    );
+
+    expect(refresh).toHaveBeenCalledWith({ auto: false });
+  });
+
+  it("une sorte qu'aucun module ne déclare reste une erreur", async () => {
+    h.catalogModuleForLegacyWorkKind.mockReturnValue(undefined);
+
+    await expect(
+      executeBackgroundWorkJob(job("sorteInconnue", {})),
+    ).rejects.toThrow(/Unknown background work kind/);
   });
 });

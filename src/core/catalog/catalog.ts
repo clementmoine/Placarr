@@ -55,6 +55,16 @@ export function getCatalogProviderModule(
   return mdl?.catalog ? mdl : undefined;
 }
 
+/**
+ * Module dont le corpus répond à une sorte de job historique
+ * (`catalog.legacyWorkKind`), du temps où chaque index local avait la sienne.
+ */
+export function catalogModuleForLegacyWorkKind(
+  kind: string,
+): ProviderModule | undefined {
+  return PROVIDER_MODULES.find((mdl) => mdl?.catalog?.legacyWorkKind === kind);
+}
+
 /** Provider that owns a custom cover download path for this remote URL. */
 export function providerModuleForCoverDownload(
   url: string,

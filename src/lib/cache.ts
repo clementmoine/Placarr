@@ -27,6 +27,9 @@ export function createTtlCache<V>(options: {
   const lru = new LRUCache<string, { value: V }>({
     max: options.max,
     ttl: options.ttlMs,
+    // Pas d'heure mémorisée : lru-cache la tient par un minuteur, qui reste
+    // figé quand un test repasse des faux minuteurs aux vrais.
+    ttlResolution: 0,
     perf: { now: () => Date.now() },
   });
   return {

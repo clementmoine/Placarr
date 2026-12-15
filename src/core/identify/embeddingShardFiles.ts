@@ -4,6 +4,7 @@ import { computePackCentroid } from "@/core/identify/cardEmbeddingSearch";
 import type { EmbeddingShardMeta } from "./embeddingShardMeta";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
+import { invalidatePackDiscovery } from "@/lib/packPaths";
 import { decodeFloat16Matrix, encodeFloat16Matrix } from "@/lib/shared/float16";
 
 type EntryWithRow = { row: number };
@@ -154,5 +155,6 @@ export function writeEmbeddingShard<
     files.meta,
     JSON.stringify({ ...meta, entries: meta.entries.map(compact) }),
   );
+  invalidatePackDiscovery();
   return meta;
 }

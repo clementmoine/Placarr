@@ -18,7 +18,10 @@ import {
 } from "@/core/identify/visualIndexReuse";
 import { packDataDir, packSealedProductsDir } from "@/lib/packPaths";
 
-import { listPackIdsContaining } from "@/lib/packPaths";
+import {
+  invalidatePackDiscovery,
+  listPackIdsContaining,
+} from "@/lib/packPaths";
 import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 export type ProductVisualIndexEntry = {
@@ -176,6 +179,7 @@ export function writeProductVisualIndex(
 ): ProductVisualIndexFile {
   const dest = productVisualIndexPath(file.packId);
   writeFileSync(dest, JSON.stringify(file));
+  invalidatePackDiscovery();
   try {
     writeFileSync(
       productVisualIndexCountPath(file.packId),

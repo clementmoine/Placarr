@@ -389,6 +389,8 @@ export const deleteItem = (id: Item["id"]): Promise<void> => {
 export type GetItemsOptions = {
   excludeShelfTypes?: string[];
   shelfTypes?: string[];
+  /** Les N plus récents seulement (le serveur plafonne). */
+  limit?: number;
 };
 
 export const getItems = (
@@ -411,6 +413,9 @@ export const getItems = (
   }
   if (options?.shelfTypes?.length) {
     url.searchParams.set("shelfTypes", options.shelfTypes.join(","));
+  }
+  if (options?.limit) {
+    url.searchParams.set("limit", String(options.limit));
   }
   return axios.get(url.toString()).then((response) => response.data);
 };

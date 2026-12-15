@@ -78,6 +78,9 @@ const defaultValues: FormValues = {
   search: "",
 };
 
+/** Tuiles « ajouts récents » : seules celles-là sont demandées au serveur. */
+const RECENT_ITEMS_COUNT = 15;
+
 function ShelvesComponent() {
   const form = useForm({
     resolver: zodResolver(shelfSchema),
@@ -123,7 +126,7 @@ function ShelvesComponent() {
 
   const { data: recentItems, isFetching: isFetchingRecent } = useQuery({
     queryKey: ["recentItems"],
-    queryFn: () => getItems(),
+    queryFn: () => getItems(null, null, { limit: RECENT_ITEMS_COUNT }),
   });
 
   // Search items across all shelves
@@ -537,7 +540,7 @@ function ShelvesComponent() {
                       {t("home.recentAdditions")}
                     </h2>
                     <div className="flex gap-4 overflow-x-auto pb-3 scrollbar-thin scrollbar-thumb-zinc-200 dark:scrollbar-thumb-zinc-800 scrollbar-track-transparent">
-                      {recentItems.slice(0, 15).map((item) => (
+                      {recentItems.slice(0, RECENT_ITEMS_COUNT).map((item) => (
                         <div key={item.id} className="w-28 sm:w-32 shrink-0">
                           <Link
                             href={itemPath(

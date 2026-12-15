@@ -58,6 +58,7 @@ import type { NormalizablePriceOffer } from "@/providers/commerce/ebay/normalize
 import { foldDiacritics } from "@/lib/text/fold";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
+import { createQuotaBlock } from "@/lib/http/quotaBlock";
 import { decodeHtmlEntities } from "@/lib/text/html";
 
 const priceChartingLog = createLog("PriceCharting");
@@ -72,7 +73,8 @@ export type {
 
 const RATE_LIMIT_COOLDOWN_MS = 10 * 60 * 1000;
 
-let quotaBlockedUntil = 0;
+/** Partagé entre Next et les workers, et gardé au redémarrage. */
+const quotaBlock = createQuotaBlock("pricecharting");
 
 export class PriceChartingRateLimitedError extends Error {
   constructor() {
@@ -82,15 +84,15 @@ export class PriceChartingRateLimitedError extends Error {
 }
 
 export function markPriceChartingQuotaHit(): void {
-  quotaBlockedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+  quotaBlock.mark(RATE_LIMIT_COOLDOWN_MS, "limite de débit");
 }
 
 export function isPriceChartingQuotaBlocked(): boolean {
-  return Date.now() < quotaBlockedUntil;
+  return quotaBlock.isBlocked();
 }
 
 export function resetPriceChartingQuotaBlockForTests(): void {
-  quotaBlockedUntil = 0;
+  quotaBlock.resetForTests();
 }
 
 // ─── title slugs ─────────────────────────────────────────────────────────────

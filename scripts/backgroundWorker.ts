@@ -26,6 +26,7 @@ import {
   DEFAULT_STALE_RUNNING_MS,
   failBackgroundWorkJob,
   isBackgroundWorkJobCancelled,
+  pruneFinishedBackgroundWorkJobs,
   recoverStaleRunningBackgroundWorkJobs,
   releaseRunningJobsForWorker,
   resolveWorkerKinds,
@@ -197,6 +198,20 @@ async function sweepStaleLocks(): Promise<void> {
   }
 }
 
+const PRUNE_FINISHED_JOBS_EVERY_MS = 6 * 60 * 60 * 1000;
+
+async function pruneFinishedJobs(): Promise<void> {
+  try {
+    const removed = await pruneFinishedBackgroundWorkJobs();
+    if (removed > 0) {
+      console.info(`[Worker ${WORKER_ID}] pruned ${removed} finished job(s)`);
+    }
+  } catch (error) {
+    // Le ménage ne doit jamais arrêter le worker : il repassera plus tard.
+    console.warn(`[Worker ${WORKER_ID}] finished-job prune skipped`, error);
+  }
+}
+
 /** Wait until Prisma can reach Postgres (hybrid Mac: compose db + host workers). */
 async function waitForDatabase(opts?: {
   attempts?: number;
@@ -280,6 +295,12 @@ async function main(): Promise<void> {
 
   await sweepStaleLocks();
 
+  const pruneTimer = setInterval(() => {
+    void pruneFinishedJobs();
+  }, PRUNE_FINISHED_JOBS_EVERY_MS);
+  if (typeof pruneTimer.unref === "function") pruneTimer.unref();
+  void pruneFinishedJobs();
+
   const { CATALOG_WORKER_KINDS } =
     await import("../src/core/collect/jobs/workQueue");
   const runsCatalogueAutoSync =
@@ -309,6 +330,7 @@ async function main(): Promise<void> {
     stopping = true;
     console.info(`[Worker ${WORKER_ID}] shutting down on ${signal}`);
     clearInterval(recoverTimer);
+    clearInterval(pruneTimer);
     const count = await releaseRunningJobsForWorker(WORKER_ID);
     if (count > 0) {
       console.info(
@@ -328,6 +350,7 @@ async function main(): Promise<void> {
   );
   if (draining && !stopping) {
     clearInterval(recoverTimer);
+    clearInterval(pruneTimer);
     await exitAfterDrain("drained");
   }
 }

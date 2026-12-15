@@ -8,6 +8,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { createTtlCache } from "./cache";
 import { dataRoot, foilDataRoot } from "./runtimeData";
 import {
   ASSET_PACK_ALIASES,
@@ -535,9 +536,34 @@ export function resolveAssetsDiskRoot(
 /**
  * Packs (`data/<pack>/…`, jusqu'à 3 niveaux) qui contiennent ce fichier :
  * découverte sur disque, aucun pack nommé. Ids au format `a/b`, triés.
+ *
+ * Le parcours lit des centaines de dossiers : son résultat est gardé
+ * `PACK_DISCOVERY_TTL_MS`. Qui écrit un tel fichier dans ce processus appelle
+ * `invalidatePackDiscovery()` ; un fichier écrit par un autre processus (le
+ * worker pour Next) est vu à l'expiration.
  */
 export function listPackIdsContaining(fileName: string): string[] {
   const root = dataRoot();
+  const cacheKey = `${root}\0${fileName}`;
+  const cached = packDiscoveryCache.get(cacheKey);
+  if (cached) return [...cached];
+  const found = walkPackIdsContaining(root, fileName);
+  packDiscoveryCache.set(cacheKey, found);
+  return [...found];
+}
+
+const PACK_DISCOVERY_TTL_MS = 30_000;
+const packDiscoveryCache = createTtlCache<readonly string[]>({
+  ttlMs: PACK_DISCOVERY_TTL_MS,
+  max: 64,
+});
+
+/** À appeler après avoir écrit ou retiré un fichier d'index de pack. */
+export function invalidatePackDiscovery(): void {
+  packDiscoveryCache.clear();
+}
+
+function walkPackIdsContaining(root: string, fileName: string): string[] {
   if (!existsSync(root)) return [];
   const found: string[] = [];
   const walk = (rel: string, depth: number) => {

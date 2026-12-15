@@ -40,4 +40,19 @@ describe("createTtlCache", () => {
     vi.advanceTimersByTime(101);
     expect(cache.get("court")).toBeUndefined();
   });
+
+  it("lit l'heure à chaque appel, même après un retour aux vrais minuteurs", () => {
+    const cache = createTtlCache<number>({ ttlMs: 60_000, max: 10 });
+    vi.useFakeTimers();
+    cache.set("a", 1);
+    vi.advanceTimersByTime(5 * 60_000);
+    cache.get("a");
+    // Un minuteur interne en attente serait abandonné ici, l'heure resterait
+    // figée cinq minutes dans le futur.
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    cache.set("b", 2, 30_000);
+    expect(cache.get("b")).toBe(2);
+    vi.useRealTimers();
+  });
 });

@@ -15,6 +15,7 @@ import {
   recoverStaleRunningBackgroundWorkJobs,
   releaseRunningJobsForWorker,
   resolveWorkerKinds,
+  pruneFinishedBackgroundWorkJobs,
   setPausedBackgroundWorkKinds,
   touchBackgroundWorkJobLock,
   WORK_QUEUE_PAUSED_KINDS_SETTING_KEY,
@@ -23,6 +24,7 @@ import {
 const h = vi.hoisted(() => ({
   create: vi.fn(),
   updateMany: vi.fn(),
+  deleteMany: vi.fn(),
   update: vi.fn(),
   findFirst: vi.fn(),
   findUnique: vi.fn(),
@@ -37,6 +39,7 @@ vi.mock("@/lib/db/prisma", () => ({
     backgroundWorkJob: {
       create: h.create,
       updateMany: h.updateMany,
+      deleteMany: h.deleteMany,
       update: h.update,
       findFirst: h.findFirst,
       findUnique: h.findUnique,
@@ -479,5 +482,29 @@ describe("replacing an open job of the same kind", () => {
       replaceOpenForKind: true,
     });
     expect(h.updateMany.mock.calls[0]?.[0]?.where?.payload).toBeUndefined();
+  });
+});
+
+describe("pruneFinishedBackgroundWorkJobs", () => {
+  it("deletes only finished jobs older than the retention window", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-15T12:00:00.000Z"));
+    h.deleteMany.mockResolvedValue({ count: 42 });
+
+    await expect(pruneFinishedBackgroundWorkJobs()).resolves.toBe(42);
+
+    expect(h.deleteMany).toHaveBeenCalledWith({
+      where: {
+        status: {
+          in: [
+            BACKGROUND_WORK_STATUS.completed,
+            BACKGROUND_WORK_STATUS.cancelled,
+            BACKGROUND_WORK_STATUS.failed,
+          ],
+        },
+        finishedAt: { lt: new Date("2026-12-08T12:00:00.000Z") },
+      },
+    });
+    vi.useRealTimers();
   });
 });

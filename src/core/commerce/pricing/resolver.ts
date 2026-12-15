@@ -38,6 +38,7 @@ import {
   displayEstimatedCentsFromOffers,
 } from "@/core/commerce/pricing/pricePipeline";
 import { runWithConcurrency } from "@/lib/async";
+import { createTtlCache } from "@/lib/cache";
 import { imputePriceCents } from "@/core/collect/buyPlan";
 import { createLog } from "@/lib/log";
 
@@ -450,7 +451,41 @@ export async function summarizeShelfItemPrices(
 
 const PRINT_KEY_ESTIMATE_CONCURRENCY = 8;
 
+/**
+ * Une étagère est relue à chaque rafraîchissement de l'écran : sans mémoire,
+ * chaque carte sans prix de marché réinterroge toutes les sources de preuves.
+ * Une cote trouvée tient cinq minutes ; une absence, trente secondes, pour
+ * qu'une cote fraîchement écrite par un worker apparaisse vite.
+ */
+const PRINT_KEY_ESTIMATE_TTL_MS = 5 * 60 * 1000;
+const PRINT_KEY_ESTIMATE_MISS_TTL_MS = 30 * 1000;
+const printKeyEstimateCache = createTtlCache<number | null>({
+  ttlMs: PRINT_KEY_ESTIMATE_TTL_MS,
+  max: 20_000,
+});
+
+export function resetPrintKeyEstimateCacheForTests(): void {
+  printKeyEstimateCache.clear();
+}
+
 async function estimatedCentsForPrintKey(input: {
+  shelfType: string;
+  printKey: string;
+  name: string;
+}): Promise<number | null> {
+  const cacheKey = `${input.shelfType}\0${input.printKey}\0${input.name.trim()}`;
+  const cached = printKeyEstimateCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const estimated = (await fetchEstimatedCentsForPrintKey(input)) ?? null;
+  printKeyEstimateCache.set(
+    cacheKey,
+    estimated,
+    estimated == null ? PRINT_KEY_ESTIMATE_MISS_TTL_MS : undefined,
+  );
+  return estimated;
+}
+
+async function fetchEstimatedCentsForPrintKey(input: {
   shelfType: string;
   printKey: string;
   name: string;

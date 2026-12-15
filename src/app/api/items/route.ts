@@ -127,6 +127,15 @@ async function editedItemFaces(
     : withItemFaceFinish(faces, "front", finish);
 }
 
+const LIST_LIMIT_MAX = 500;
+
+/** `?limit=` : les N plus récents ; absent ou invalide = liste entière. */
+function parseListLimit(raw: string | null): number | null {
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const value = Number.parseInt(raw, 10);
+  return value > 0 ? Math.min(value, LIST_LIMIT_MAX) : null;
+}
+
 export async function GET(req: NextRequest) {
   return withRequestUiLocale(req, async (uiLocale) => {
     const auth = await requireGuestOrHigher(req);
@@ -158,6 +167,7 @@ export async function GET(req: NextRequest) {
     const excludeShelfTypes = parsedExcludeShelfTypes.values;
     const includeShelfTypes = parsedIncludeShelfTypes.values;
     const includeMetadata = searchParams.get("includeMetadata") !== "false"; // Par défaut true
+    const limit = parseListLimit(searchParams.get("limit"));
     const scopeUserId = await collectionUserIdFor(auth.user);
     const collectionOwnerId =
       auth.user.role === "guest" ? scopeUserId : await getCollectionOwnerId();
@@ -260,6 +270,7 @@ export async function GET(req: NextRequest) {
           : false,
       },
       orderBy: { createdAt: "desc" },
+      ...(limit ? { take: limit } : {}),
     });
 
     if (includeMetadata) {

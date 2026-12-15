@@ -235,6 +235,20 @@ describe("GET /api/items — autorisation & cloisonnement", () => {
     expect(h.item.findMany.mock.calls[0][0].where.userId).toBe("u1");
   });
 
+  it("borne la liste quand limit est fourni, sinon la renvoie entière", async () => {
+    h.requireGuestOrHigher.mockResolvedValue(USER);
+    h.item.findMany.mockResolvedValue([]);
+
+    await GET(get("/api/items?includeMetadata=false&limit=15"));
+    await GET(get("/api/items?includeMetadata=false"));
+    await GET(get("/api/items?includeMetadata=false&limit=abc"));
+    await GET(get("/api/items?includeMetadata=false&limit=0"));
+    await GET(get("/api/items?includeMetadata=false&limit=99999"));
+
+    const takes = h.item.findMany.mock.calls.map((call) => call[0].take);
+    expect(takes).toEqual([15, undefined, undefined, undefined, 500]);
+  });
+
   it("le guest liste les items du propriétaire", async () => {
     h.requireGuestOrHigher.mockResolvedValue(GUEST);
     h.item.findMany.mockResolvedValue([]);

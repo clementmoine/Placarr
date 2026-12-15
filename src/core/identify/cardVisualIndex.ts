@@ -30,7 +30,10 @@ import {
 } from "@/core/identify/visualIndexReuse";
 import { packDataDir } from "@/lib/packPaths";
 
-import { listPackIdsContaining } from "@/lib/packPaths";
+import {
+  invalidatePackDiscovery,
+  listPackIdsContaining,
+} from "@/lib/packPaths";
 import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 export type CardVisualIndexEntry = {
@@ -203,6 +206,7 @@ export function writeCardVisualIndex(
 ): CardVisualIndexFile {
   const dest = cardVisualIndexPath(file.packId);
   writeFileSync(dest, JSON.stringify(file));
+  invalidatePackDiscovery();
   try {
     writeFileSync(
       cardVisualIndexCountPath(file.packId),

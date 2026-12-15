@@ -33,6 +33,7 @@ import {
   filterPriceOfferInputsForPersist,
   getCachedBarcodePrices,
   getCachedItemPrices,
+  resetPrintKeyEstimateCacheForTests,
   summarizeObservedPrices,
   summarizeShelfItemPrices,
   type BarcodePricesResult,
@@ -159,6 +160,53 @@ describe("summarizeShelfItemPrices", () => {
     h.priceOffer.findMany.mockReset();
     h.collectRefreshBarcodePriceOffers.mockReset();
     h.collectRefreshBarcodePriceOffers.mockResolvedValue([]);
+    resetPrintKeyEstimateCacheForTests();
+    vi.useRealTimers();
+  });
+
+  it("asks the evidence sources once per printKey across shelf reads", async () => {
+    vi.useFakeTimers();
+    h.barcodeCache.findMany.mockResolvedValue([]);
+    h.priceOffer.findMany.mockResolvedValue([]);
+    h.collectRefreshBarcodePriceOffers.mockResolvedValue([
+      {
+        source: "Collection Naruto",
+        condition: "estimated",
+        priceCents: 2000,
+        productName: "NI-019",
+      },
+    ]);
+    const items = [
+      { id: "a", barcode: null, name: "NI-019", printKey: "naruto:ni-0019" },
+    ];
+
+    const first = await summarizeShelfItemPrices("tcg", items);
+    const second = await summarizeShelfItemPrices("tcg", items);
+
+    expect(h.collectRefreshBarcodePriceOffers).toHaveBeenCalledTimes(1);
+    expect(first.get("a")?.priceEstimated).toBe(2000);
+    expect(second.get("a")?.priceEstimated).toBe(2000);
+
+    vi.advanceTimersByTime(5 * 60 * 1000 + 1);
+    await summarizeShelfItemPrices("tcg", items);
+    expect(h.collectRefreshBarcodePriceOffers).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries an empty estimate sooner than a found one", async () => {
+    vi.useFakeTimers();
+    h.barcodeCache.findMany.mockResolvedValue([]);
+    h.priceOffer.findMany.mockResolvedValue([]);
+    const items = [
+      { id: "a", barcode: null, name: "NI-020", printKey: "naruto:ni-0020" },
+    ];
+
+    await summarizeShelfItemPrices("tcg", items);
+    await summarizeShelfItemPrices("tcg", items);
+    expect(h.collectRefreshBarcodePriceOffers).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(30 * 1000 + 1);
+    await summarizeShelfItemPrices("tcg", items);
+    expect(h.collectRefreshBarcodePriceOffers).toHaveBeenCalledTimes(2);
   });
 
   it("fills TCG priceEstimated from evidence-only printKey sources", async () => {

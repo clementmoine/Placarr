@@ -37,6 +37,27 @@ describe("createLocalPrintsIndex", () => {
     expect(index.listSets()).toEqual([]);
   });
 
+  it("recounts the browse total after the catalogue is rewritten", () => {
+    tmpDataRoot();
+    const index = createLocalPrintsIndex("dragonball/jcc");
+    const print = (n: string) => ({
+      printKey: `dbsjcc:part1-${n}`,
+      setCode: "part1",
+      number: n,
+      cardType: "d",
+      titles: [{ lang: "fr", fullName: `Carte ${n}` }],
+    });
+    const page = () =>
+      index.listBrowsePage({ langs: ["fr"], offset: 0, limit: 10 });
+
+    index.writePrints([print("d0001")]);
+    expect(page().total).toBe(1);
+    expect(page().total).toBe(1);
+
+    index.writePrints([print("d0001"), print("d0002")]);
+    expect(page().total).toBe(2);
+  });
+
   it("does not treat an empty query as a question", () => {
     tmpDataRoot();
     const index = createLocalPrintsIndex("naruto/ultra-challenge");

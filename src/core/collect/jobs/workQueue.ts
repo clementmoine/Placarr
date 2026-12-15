@@ -832,3 +832,29 @@ export async function recoverStaleRunningBackgroundWorkJobs(
 
   return { requeued, abandoned };
 }
+
+/** Un job fini n'est relu que dans les minutes qui suivent (menu des tâches). */
+export const FINISHED_JOB_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Retire les jobs terminés (réussis, annulés, en échec) plus vieux que la
+ * rétention : sans cela la table garde chaque rafraîchissement et son payload
+ * pour toujours. Les jobs en attente ou en cours ne sont jamais touchés.
+ */
+export async function pruneFinishedBackgroundWorkJobs(
+  retentionMs = FINISHED_JOB_RETENTION_MS,
+): Promise<number> {
+  const { count } = await prisma.backgroundWorkJob.deleteMany({
+    where: {
+      status: {
+        in: [
+          BACKGROUND_WORK_STATUS.completed,
+          BACKGROUND_WORK_STATUS.cancelled,
+          BACKGROUND_WORK_STATUS.failed,
+        ],
+      },
+      finishedAt: { lt: new Date(Date.now() - retentionMs) },
+    },
+  });
+  return count;
+}

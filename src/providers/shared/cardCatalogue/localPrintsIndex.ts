@@ -30,6 +30,7 @@ import {
   foldedLikePattern,
 } from "@/providers/shared/sqliteFold";
 import { printCardFolder } from "@/core/identify/printKey";
+import { createTtlCache, type TtlCache } from "@/lib/cache";
 import {
   addMissingSqliteColumns,
   createSqliteIndexHandle,
@@ -318,8 +319,20 @@ export function createPrintsSchema(db: DatabaseSync): void {
   migrateProductsSchema(db);
 }
 
-/** Process-level browse COUNT cache — keyed by pack + db mtime + filter. */
-const browseTotalCache = new Map<string, number>();
+/**
+ * Process-level browse COUNT cache — one bounded cache per pack, keyed by db
+ * mtime + filter. The filter carries the search text, hence the bound.
+ */
+const browseTotalCaches = new Map<string, TtlCache<number>>();
+
+function browseTotalCacheFor(packId: string): TtlCache<number> {
+  let cache = browseTotalCaches.get(packId);
+  if (!cache) {
+    cache = createTtlCache<number>({ ttlMs: 60 * 60 * 1000, max: 500 });
+    browseTotalCaches.set(packId, cache);
+  }
+  return cache;
+}
 
 const indexSingletons = new Map<string, LocalPrintsIndex>();
 
@@ -340,14 +353,12 @@ export function clearLocalPrintsIndexSingletons(packId?: string): void {
   if (packId) {
     indexSingletons.get(packId)?.resetCache();
     indexSingletons.delete(packId);
-    for (const key of [...browseTotalCache.keys()]) {
-      if (key.startsWith(`${packId}\0`)) browseTotalCache.delete(key);
-    }
+    browseTotalCaches.delete(packId);
     return;
   }
   for (const index of indexSingletons.values()) index.resetCache();
   indexSingletons.clear();
-  browseTotalCache.clear();
+  browseTotalCaches.clear();
 }
 
 export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
@@ -376,9 +387,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
 
   const resetCache = () => {
     index.close();
-    for (const key of [...browseTotalCache.keys()]) {
-      if (key.startsWith(`${packId}\0`)) browseTotalCache.delete(key);
-    }
+    browseTotalCaches.delete(packId);
   };
 
   const ensure = (): DatabaseSync | null => index.open();
@@ -691,7 +700,8 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
       let total: number;
       const file = dbPath();
       const mtime = existsSync(file) ? statSync(file).mtimeMs : 0;
-      const totalKey = `${packId}\0${mtime}\0${whereSql}\0${JSON.stringify(params)}`;
+      const totalKey = `${mtime}\0${whereSql}\0${JSON.stringify(params)}`;
+      const browseTotalCache = browseTotalCacheFor(packId);
       const cachedTotal = browseTotalCache.get(totalKey);
       if (cachedTotal != null) {
         total = cachedTotal;

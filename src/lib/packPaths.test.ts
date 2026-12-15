@@ -1,14 +1,16 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   assetsCardUrl,
   canonicalDataPack,
   cardDiskIdFromBundleStem,
   cardDiskIdFromPrintKey,
+  invalidatePackDiscovery,
+  listPackIdsContaining,
   packCatalogDb,
   packDataDir,
   pokemonCardTextureUrl,
@@ -24,6 +26,47 @@ describe("packPaths", () => {
     else process.env.PLACARR_DATA_DIR = previousData;
     if (tmpData) rmSync(tmpData, { recursive: true, force: true });
     tmpData = "";
+    invalidatePackDiscovery();
+    vi.useRealTimers();
+  });
+
+  it("walks data/ once per file name, until invalidated or expired", () => {
+    vi.useFakeTimers();
+    previousData = process.env.PLACARR_DATA_DIR;
+    tmpData = mkdtempSync(path.join(tmpdir(), "placarr-packpaths-"));
+    process.env.PLACARR_DATA_DIR = tmpData;
+    const addIndex = (pack: string) => {
+      mkdirSync(path.join(tmpData, pack), { recursive: true });
+      writeFileSync(path.join(tmpData, pack, "some-index.json"), "{}");
+    };
+
+    addIndex("naruto/a");
+    expect(listPackIdsContaining("some-index.json")).toEqual(["naruto/a"]);
+
+    // Écrit par un autre processus : vu à l'expiration, pas avant.
+    addIndex("naruto/b");
+    expect(listPackIdsContaining("some-index.json")).toEqual(["naruto/a"]);
+    vi.advanceTimersByTime(30_000 + 1);
+    expect(listPackIdsContaining("some-index.json")).toEqual([
+      "naruto/a",
+      "naruto/b",
+    ]);
+
+    // Écrit par ce processus : l'écrivain invalide, vu tout de suite.
+    addIndex("naruto/c");
+    invalidatePackDiscovery();
+    expect(listPackIdsContaining("some-index.json")).toHaveLength(3);
+  });
+
+  it("hands out a copy, so a caller cannot alter the cached list", () => {
+    previousData = process.env.PLACARR_DATA_DIR;
+    tmpData = mkdtempSync(path.join(tmpdir(), "placarr-packpaths-"));
+    process.env.PLACARR_DATA_DIR = tmpData;
+    mkdirSync(path.join(tmpData, "naruto/a"), { recursive: true });
+    writeFileSync(path.join(tmpData, "naruto/a", "some-index.json"), "{}");
+
+    listPackIdsContaining("some-index.json").push("intrus");
+    expect(listPackIdsContaining("some-index.json")).toEqual(["naruto/a"]);
   });
 
   it("unwraps absolute pack dirs under data/ instead of nesting data/Users/…", () => {

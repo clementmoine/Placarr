@@ -1596,3 +1596,35 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
     de 70 fichiers et de leurs tests pour le même verrou ; le garde suffit.
   - **Garder l'aide dépréciée** : le niveau d'accès reste implicite, et une
     route `GET` qui écrit passe pour une lecture.
+
+## ADR-052 — Le corps JSON d'une route est validé par zod à la lecture
+
+- **Date** : 2026-12-16
+- **Statut** : Accepté
+- **Contexte** : 23 fichiers de routes lisaient un corps JSON, un seul le
+  validait par zod. Les autres triaient les champs à la main ou pas du tout :
+  un corps illisible donnait une erreur 500 (ou passait pour un corps vide),
+  un champ du mauvais type était ignoré en silence.
+- **Décision** : une seule lecture, `readJsonBody(req, schema)`
+  (`lib/http/requestBody.ts`), qui rend le corps validé ou la réponse 400 à
+  renvoyer, sur le modèle de `requireOwner()`.
+  - Le message est celui que le schéma déclare pour le champ fautif, sinon
+    `Invalid request body` ; jamais le texte interne de zod. Réponse
+    `{ error, field? }`, ou la forme que le client de la route lit déjà
+    (`message`, `reason`) par l'option `errorBody`.
+  - Un corps vide n'est accepté que si la route le déclare (`allowEmpty`).
+  - Le schéma décrit ce que les clients envoient. Les valeurs de vocabulaire
+    d'un objet (état, présence, motif) restent du texte : leurs lecteurs en
+    connaissent les anciennes formes.
+  - Les champs d'écriture d'un objet sont décrits une fois, dans
+    `core/collect/itemWriteBody.ts`.
+- **Conséquences** :
+  - Garde `lib/guards/routeBodyGuard.test.ts`, sans exception déclarée :
+    aucune route ne lit `json()`, `text()` ni `body` sur sa requête.
+  - Un champ connu du mauvais type est refusé en 400 ; un champ inconnu
+    reste ignoré.
+  - Les envois de fichiers (`formData()`) gardent leur contrôle propre : type,
+    taille, octets.
+- **Alternatives écartées** :
+  - **Refuser les champs inconnus** : la fenêtre d'objet envoie à la création
+    des champs qui ne servent qu'à la modification.

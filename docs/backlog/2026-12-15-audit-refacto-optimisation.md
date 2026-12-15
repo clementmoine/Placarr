@@ -62,8 +62,11 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   méthode déclare `readSession`, `requireOwner` ou `requireAdmin`, l'aide
   dépréciée est supprimée, un garde refuse une écriture sans contrôle. Reste
   le rapport d'erreur recopié (une quarantaine de `catch` et de réponses
-  d'erreur écrits à la main) et la validation des corps de requête (une
-  seule route utilise zod).
+  d'erreur écrits à la main).
+- ~~Validation des corps de requête~~ — fait le 16 décembre (ADR-052) :
+  tout corps JSON passe par `readJsonBody` et un schéma zod, un garde refuse
+  une lecture directe. Les deux routes `formData` (`upload`,
+  `identify/card-image`) gardent leur contrôle propre.
 - `GET /api/admin/foil-meta` n'exige qu'une session, pas le rôle admin, et
   les pages publiques l'appellent : un visiteur reçoit 401 (vu dans la
   console). À trancher : route publique sous un autre chemin, ou foils
@@ -180,8 +183,8 @@ sont ceux du fichier ce jour-là.
    personne.
 9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
    liste seule.
-10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; une
-    seule route valide son corps par zod ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; reste environ 580 cartes Carddass dont la recherche affiche le préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — faute de nom de famille attesté)
+10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; ~~une
+    seule route valide son corps par zod~~ (fait le 16 décembre, ADR-052) ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; reste environ 580 cartes Carddass dont la recherche affiche le préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — faute de nom de famille attesté)
     (les deux tables diffèrent : celle d'`identity.ts` a trois clés
     japonaises de plus, à trancher avant de fusionner).
 11. **Construction Docker jamais prouvée** (l. 768) : pas de

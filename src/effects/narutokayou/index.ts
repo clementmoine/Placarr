@@ -12,7 +12,6 @@ import { orientationFromLenticularGrid } from "@/lib/text/artFaceOrientationLent
 import {
   kayouLenticularFinishShader,
   kayouLenticularTypeForFinish,
-  KAYOU_LENTICULAR_TYPE_IDS,
 } from "./lenticularTypes";
 
 export const NARUTO_KAYOU_EFFECT_PACK_ID = "naruto-kayou";
@@ -27,13 +26,7 @@ export const NARUTO_KAYOU_FULL_FOIL_MASK_URL = `${ASSET_BASE}/full_foil_mask.web
 
 const FINISH_SHADER = kayouLenticularFinishShader();
 
-/** Finish names this pack renders, lower-cased as they are stored. */
-export const NARUTO_KAYOU_FINISHES = KAYOU_LENTICULAR_TYPE_IDS;
-
-export {
-  KAYOU_LENTICULAR_TYPES,
-  kayouLenticularTypeForFinish,
-} from "./lenticularTypes";
+export { KAYOU_LENTICULAR_TYPES } from "./lenticularTypes";
 
 function resolveKayouCss(finish: string): FoilCssRecipe {
   // Catalogue finishes may use × (HR-2×2); shader map keys are ascii `x`.

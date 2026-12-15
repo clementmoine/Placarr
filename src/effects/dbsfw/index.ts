@@ -38,12 +38,6 @@ import { dbsFwMaterialRecipe } from "./materialRecipes";
 import { dbsFwFrostLeafForPrint } from "./frostLeaf";
 import { DBS_FW_S3TC_BY_WEBP } from "./s3tcSidecars.generated";
 
-export {
-  dbsFwFrostLeafForPrint,
-  dbsFwCatalogueFacePath,
-  dbsFwFolderLooksParallel,
-} from "./frostLeaf";
-
 export const DBS_FW_EFFECT_PACK_ID = "dbs-fw";
 
 const ASSET_BASE = "/assets/dragonball/fw";

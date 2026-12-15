@@ -1,10 +1,6 @@
 import { LRUCache } from "lru-cache";
 
-import {
-  explainAttachmentScoreForDisplay,
-  type AttachmentDisplayScoreDetails,
-  type ScoredAttachmentInput,
-} from "@/core/enrich/media/attachmentDisplayScore";
+import { explainAttachmentScoreForDisplay } from "@/core/enrich/media/attachmentDisplayScore";
 import {
   fetchMetadataByType,
   type FetchMetadataOptions,
@@ -24,11 +20,7 @@ import { resolveGameMetadataPlatform } from "@/core/enrich/platform";
 import { isMediaType } from "@/core/enrich/selection";
 import { filterMetadataForShelfPlatform } from "@/core/collect/media";
 export { filterMetadataForShelfPlatform };
-export {
-  filterMetadataForPrintKey,
-  filterAttachmentsForPrintKey,
-} from "@/core/collect/printKeyGallery.server";
-export { metadataForPrintKeyImagePicker } from "@/core/collect/printKeyGallery";
+export { filterMetadataForPrintKey } from "@/core/collect/printKeyGallery.server";
 import {
   assertRefreshCanPersist,
   type ItemMetadataRefreshSession,
@@ -58,31 +50,15 @@ import { createLog } from "@/lib/log";
 
 const metadataRefreshLog = createLog("MetadataRefresh");
 
-export {
-  explainAttachmentScoreForDisplay,
-  type AttachmentDisplayScoreDetails,
-  type ScoredAttachmentInput,
-};
+export { explainAttachmentScoreForDisplay };
 
-export type {
-  MetadataAttachment,
-  MetadataFact,
-  MetadataResult,
-} from "@/types/metadataProvider";
+export type { MetadataResult } from "@/types/metadataProvider";
 
-export {
-  formatMetadataFromStorage,
-  downloadRemoteImage,
-  readAttachmentImageMetrics,
-} from "@/core/enrich/storage";
+export { readAttachmentImageMetrics } from "@/core/enrich/storage";
 export {
   confrontWithDatabase,
   getDatabaseSuggestions,
 } from "@/core/enrich/database";
-export {
-  getMetadataProviderAdapter,
-  metadataProviderResolverMap,
-} from "@/core/catalog/bootstrap";
 export { cleanSearchQuery } from "@/core/enrich/search/query";
 
 /**

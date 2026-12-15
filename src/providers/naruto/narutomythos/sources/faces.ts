@@ -4,22 +4,15 @@
  * Merged from: siteCardId, narutopiaMap, scanflipFaces, siteFaces,
  * officialFaces, narutopiaFaces, lorenzoneFaces.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import sharp, { type OutputInfo } from "sharp";
+import sharp from "sharp";
 
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { httpGet } from "@/lib/http/httpClient";
-import { packCardDir, packCardsDir, packStagingDir } from "@/lib/packPaths";
+import { packCardDir, packStagingDir } from "@/lib/packPaths";
 import {
   downloadCardFaceBytes,
   installCardFace,
@@ -1382,14 +1375,6 @@ export async function mythosFaceToWebp(buf: Buffer): Promise<Buffer> {
   }
 }
 
-function isRealWebp(buf: Buffer): boolean {
-  return (
-    buf.length >= 12 &&
-    buf.toString("ascii", 0, 4) === "RIFF" &&
-    buf.toString("ascii", 8, 12) === "WEBP"
-  );
-}
-
 function resolveLorenzoneStagingFile(
   staging: string,
   setCode: string,
@@ -1643,78 +1628,4 @@ export async function installMythosOfficialStampFaces(
 
   if (assets.length) index.writeAssets(assets);
   return { faces, missing };
-}
-
-/**
- * One-shot: re-encode on-disk `art.*.webp` that are still PNG/JPEG bytes, or
- * that still carry a transparent gutter (CICABOOM CDN framing).
- *
- * Skips the WebP encode when trim would not change dimensions — bulk runs
- * cover thousands of faces.
- */
-export async function reencodeMythosDiskFaces(
-  opts: {
-    cardsRoot?: string;
-  } = {},
-): Promise<{ converted: number; skipped: number; failed: number }> {
-  const root = opts.cardsRoot ?? packCardsDir(NARUTO_MYTHOS_PACK_ID);
-  let converted = 0;
-  let skipped = 0;
-  let failed = 0;
-  const files: string[] = [];
-
-  const walk = (dir: string) => {
-    if (!existsSync(dir)) return;
-    for (const name of readdirSync(dir)) {
-      const p = path.join(dir, name);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (/^art\..+\.webp$/i.test(name)) files.push(p);
-    }
-  };
-  walk(root);
-
-  for (const file of files) {
-    try {
-      const raw = readFileSync(file);
-      if (!isRealWebp(raw)) {
-        writeFileSync(file, await mythosFaceToWebp(raw));
-        converted += 1;
-        continue;
-      }
-      const before = await sharp(raw).metadata();
-      let trimmed: { data: Buffer; info: OutputInfo };
-      try {
-        trimmed = await sharp(raw)
-          .rotate()
-          .trim({ threshold: 12 })
-          .toBuffer({ resolveWithObject: true });
-      } catch {
-        skipped += 1;
-        continue;
-      }
-      if (
-        trimmed.info.width === before.width &&
-        trimmed.info.height === before.height
-      ) {
-        skipped += 1;
-        continue;
-      }
-      writeFileSync(
-        file,
-        await sharp(trimmed.data, {
-          raw: {
-            width: trimmed.info.width,
-            height: trimmed.info.height,
-            channels: trimmed.info.channels,
-          },
-        })
-          .webp({ quality: 90 })
-          .toBuffer(),
-      );
-      converted += 1;
-    } catch {
-      failed += 1;
-    }
-  }
-  return { converted, skipped, failed };
 }

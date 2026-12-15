@@ -22,8 +22,6 @@ const FINISH_SHADER: Readonly<Record<string, string>> = {
   holo: "flare",
 };
 
-export const NARUTO_MYTHOS_FINISHES = Object.keys(FINISH_SHADER);
-
 /** Demo face for the foils playroom (KS1 promo Mythos VV2 Naruto). */
 const PLAYROOM_DEMO_ART = `${ASSET_BASE}/cards/en/ks1promo/0133-vv2/art.official.webp`;
 

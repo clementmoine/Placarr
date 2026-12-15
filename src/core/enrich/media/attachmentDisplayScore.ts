@@ -5,7 +5,6 @@ export type {
   AttachmentImageMetrics,
   ScoredAttachmentInput,
   AttachmentDisplayScoreOptions,
-  AttachmentDisplayScoreDetails,
 } from "@/core/enrich/media/attachmentDisplayTypes";
 export {
   isDiscOrSupportCoverCandidate,

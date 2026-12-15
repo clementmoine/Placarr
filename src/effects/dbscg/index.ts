@@ -20,7 +20,8 @@ const FINISH_SHADER: Record<string, string> = {
 
 export const DBS_CG_FINISHES = Object.keys(FINISH_SHADER);
 
-export const dbsCgEffectPack = defineCatalogueOnlyPack({
+// Enregistre le pack à l'import (`@/effects`).
+defineCatalogueOnlyPack({
   id: DBS_CG_EFFECT_PACK_ID,
   label: "Dragon Ball Super Card Game",
   blurb: "Catalogue Bandai Masters — dos sleeve, sans dump foil",

@@ -119,10 +119,6 @@ export const KAYOU_LENTICULAR_TYPES: readonly KayouLenticularType[] = [
   },
 ];
 
-export const KAYOU_LENTICULAR_TYPE_IDS = KAYOU_LENTICULAR_TYPES.map(
-  (row) => row.id,
-);
-
 export function kayouLenticularTypeForFinish(
   finish: string,
 ): KayouLenticularType | null {

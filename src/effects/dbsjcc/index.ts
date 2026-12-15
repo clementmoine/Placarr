@@ -22,8 +22,6 @@ const FINISH_SHADER: Readonly<Record<string, string>> = {
   prism: "flare",
 };
 
-export const DBS_JCC_FINISHES = Object.keys(FINISH_SHADER);
-
 export const dbsJccEffectPack = defineCatalogueOnlyPack({
   id: DBS_JCC_EFFECT_PACK_ID,
   label: "Dragon Ball JCC",

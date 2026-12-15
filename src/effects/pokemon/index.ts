@@ -40,67 +40,6 @@ export const POKEMON_CARD_BACK_URL = `${POKEMON_ASSET_BASE}/backs/en`;
 /** Opaque white when a HoloFoil material needs a mask and none is dumped yet. */
 export const POKEMON_FULL_FOIL_MASK_URL = `${POKEMON_ASSET_BASE}/full_foil_mask.webp`;
 
-export { foilManifestToShader, POKEMON_FOIL_NAMES } from "./foilNames";
-export {
-  applyLiveFoilMask,
-  listPokemonMaterialNames,
-  paperMaterial,
-  parsePaperMaterialName,
-  POKEMON_MATERIAL_NAMES,
-  POKEMON_MAT_ALIASES,
-} from "./materials";
-export {
-  listLiveSetIds,
-  listPaperBundleIds,
-  paperArtUrl,
-  paperBundleId,
-  paperCard,
-  paperMaskUrl,
-  pickPaperVariant,
-  isPaperFoilVariant,
-  resolveEffectForPaperCard,
-  resolveEffectForPrintKey,
-  resolveLiveBundleForPrintKey,
-} from "./resolveEffect";
-export {
-  LIVE_PH_FINISH,
-  LIVE_STD_FINISH,
-  appendUnreachableLiveFinishes,
-  coveredLiveKeys,
-  isLiveSyntheticFinish,
-  unreachableLiveKeys,
-} from "./liveFinishVariants";
-export {
-  faceQuarterTurnsForPokemonPrint,
-  joinLiveForPrint,
-  remapCollectorNumberForLive,
-  reprintMetaForTcgdexSet,
-  SM115_SHINY_VAULT_LIVE_OFFSET,
-  type LiveJoinResult,
-} from "./liveJoin";
-export {
-  lookupByBundle,
-  lookupByName,
-  lookupBySetNum,
-  type LiveCardRow,
-} from "./liveCardsLookups";
-export {
-  LIVE_SET_NON_CATALOGUE,
-  liveSetToTcgdexSets,
-  TCGDEX_TO_LIVE_SETS,
-} from "./setAliases";
-export {
-  liveSetCandidatesForResolve,
-  liveSetCandidatesFromTcgdexSet,
-  mechanicalReprintFallbackStems,
-} from "./liveSetId";
-export {
-  playroomArtForMaterial,
-  listPlayroomArtsForMaterial,
-  PLAYROOM_FACES_PER_MATERIAL,
-} from "./playroomArt";
-export type { PlayroomArt } from "./playroomArt";
-
 function foilMaskForPrint(opts: {
   foilMask?: string | null;
   bundleId?: string | null;

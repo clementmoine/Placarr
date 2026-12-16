@@ -97,7 +97,10 @@ data/<pack>/foil/   →  /assets/<pack>/…          (shaders, textures FX, web,
 Scène du client (ADR-053) : `data/<pack>/foil/scene.json`, écrit
 par l'extraction, chaque valeur avec sa preuve. Le pack l'attache à ses
 matériaux (`FoilMaterial.scene`), le moteur l'applique sans nom de jeu.
-Branché aujourd'hui : le rectangle d'UV du mesh (Pokémon).
+Branché aujourd'hui (Pokémon) : `mesh.uvRect` ; `propertyBlock`, les valeurs que
+le client pose sur toute carte, par nom d'uniforme, qui priment sur la fiche ;
+`globals`, la loi `{ speed, wrap }` d'un global de temps. Le serveur Next garde
+ce fichier en mémoire : après un Extract, il faut le redémarrer.
 
 Sync produit : Catalogue Extract (admin / worker in-process) ·
 `/admin?tab=catalogue` (backends **Auto | WebGL | CSS**).

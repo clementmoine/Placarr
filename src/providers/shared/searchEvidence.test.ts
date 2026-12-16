@@ -11,6 +11,8 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
+import { createLog } from "@/lib/log";
+
 import {
   createSearchEvidenceStore,
   defineSearchEvidence,
@@ -106,5 +108,78 @@ describe("searchEvidence", () => {
     expect(await evidence.read(SEARCH_URL)).toBeNull();
     await expect(evidence.promote(SEARCH_URL, ["x"])).resolves.toBeUndefined();
     warn.mockRestore();
+  });
+
+  describe("readOrSearch", () => {
+    const log = createLog("Shop");
+    const evidence = defineSearchEvidence({ providerId: "shop", ...spec });
+
+    it("rend la preuve fraîche sans lancer la recherche", async () => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const search = vi.fn();
+      getFreshProviderEvidence.mockResolvedValue({
+        kind: "search",
+        yieldJson: ["a"],
+      });
+      expect(await evidence.readOrSearch(SEARCH_URL, log, search)).toEqual([
+        "a",
+      ]);
+      expect(info).toHaveBeenLastCalledWith(
+        `[Shop] Search evidence hit for ${SEARCH_URL}`,
+      );
+      await evidence.readOrSearch(SEARCH_URL, log, search, "Series");
+      expect(info).toHaveBeenLastCalledWith(
+        `[Shop] Series evidence hit for ${SEARCH_URL}`,
+      );
+      expect(search).not.toHaveBeenCalled();
+      expect(putProviderEvidence).not.toHaveBeenCalled();
+      info.mockRestore();
+    });
+
+    it("une preuve vide certifiée sert aussi", async () => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const search = vi.fn();
+      getFreshProviderEvidence.mockResolvedValueOnce({
+        kind: "search",
+        yieldJson: [],
+      });
+      expect(await evidence.readOrSearch(SEARCH_URL, log, search)).toEqual([]);
+      expect(search).not.toHaveBeenCalled();
+      info.mockRestore();
+    });
+
+    it("sans preuve, cherche puis promeut sous l'identifiant donné", async () => {
+      getFreshProviderEvidence.mockResolvedValueOnce(null);
+      const store = createSearchEvidenceStore(spec);
+      expect(
+        await store.readOrSearch("shop-b", SEARCH_URL, log, async () => ["x"]),
+      ).toEqual(["x"]);
+      expect(putProviderEvidence).toHaveBeenCalledTimes(1);
+      expect(putProviderEvidence).toHaveBeenCalledWith(
+        expect.objectContaining({
+          providerId: "shop-b",
+          url: SEARCH_URL,
+          yieldJson: ["x"],
+        }),
+      );
+    });
+
+    it("rend un résultat vide sans le promouvoir", async () => {
+      getFreshProviderEvidence.mockResolvedValueOnce(null);
+      expect(
+        await evidence.readOrSearch(SEARCH_URL, log, async () => []),
+      ).toEqual([]);
+      expect(putProviderEvidence).not.toHaveBeenCalled();
+    });
+
+    it("une recherche en erreur remonte et ne promeut rien", async () => {
+      getFreshProviderEvidence.mockResolvedValueOnce(null);
+      await expect(
+        evidence.readOrSearch(SEARCH_URL, log, async () => {
+          throw new Error("réseau");
+        }),
+      ).rejects.toThrow("réseau");
+      expect(putProviderEvidence).not.toHaveBeenCalled();
+    });
   });
 });

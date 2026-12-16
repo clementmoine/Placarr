@@ -10,7 +10,7 @@ import {
   PROVIDER_EVIDENCE_SEARCH_KIND,
   PROVIDER_EVIDENCE_SEARCH_TTL_MS,
 } from "@/core/enrich/providerEvidenceStore";
-import { createLog } from "@/lib/log";
+import { createLog, type Log } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -43,8 +43,7 @@ function isEmptyYield<T>(spec: SearchEvidenceSpec<T>, value: T): boolean {
   return Array.isArray(value) && value.length === 0;
 }
 
-/** Lecture / écriture pour un connecteur partagé par plusieurs boutiques. */
-export function createSearchEvidenceStore<T>(spec: SearchEvidenceSpec<T>): {
+export type SearchEvidenceStore<T> = {
   read(providerId: string, searchUrl: string): Promise<T | null>;
   promote(
     providerId: string,
@@ -52,8 +51,43 @@ export function createSearchEvidenceStore<T>(spec: SearchEvidenceSpec<T>): {
     value: T,
     options?: SearchEvidencePromoteOptions,
   ): Promise<void>;
-} {
-  return {
+  /** Comme `SearchEvidence.readOrSearch`, pour la boutique donnée. */
+  readOrSearch(
+    providerId: string,
+    searchUrl: string,
+    log: Log,
+    search: () => Promise<T>,
+    label?: string,
+  ): Promise<T>;
+};
+
+export type SearchEvidence<T> = {
+  read(searchUrl: string): Promise<T | null>;
+  promote(
+    searchUrl: string,
+    value: T,
+    options?: SearchEvidencePromoteOptions,
+  ): Promise<void>;
+  /**
+   * Preuve fraîche si elle existe, sinon `search` puis promotion de son
+   * résultat. Un résultat vide est rendu sans être gardé : `search` rend donc
+   * une liste vide quand la page manque ou est refusée. Une source qui
+   * certifie ses réponses vides (`answeredEmpty`) enchaîne `read` et `promote`
+   * elle-même. `label` nomme la recherche dans le journal (défaut : `Search`).
+   */
+  readOrSearch(
+    searchUrl: string,
+    log: Log,
+    search: () => Promise<T>,
+    label?: string,
+  ): Promise<T>;
+};
+
+/** Lecture / écriture pour un connecteur partagé par plusieurs boutiques. */
+export function createSearchEvidenceStore<T>(
+  spec: SearchEvidenceSpec<T>,
+): SearchEvidenceStore<T> {
+  const store: SearchEvidenceStore<T> = {
     async read(providerId, searchUrl) {
       try {
         if (!providerId.trim() || !spec.isSearchUrl(searchUrl)) return null;
@@ -86,25 +120,31 @@ export function createSearchEvidenceStore<T>(spec: SearchEvidenceSpec<T>): {
         );
       }
     },
+    async readOrSearch(providerId, searchUrl, log, search, label = "Search") {
+      const fromEvidence = await store.read(providerId, searchUrl);
+      if (fromEvidence) {
+        log.info(`${label} evidence hit for ${searchUrl}`);
+        return fromEvidence;
+      }
+      const value = await search();
+      await store.promote(providerId, searchUrl, value);
+      return value;
+    },
   };
+  return store;
 }
 
 /** Lecture / écriture pour une source unique. */
 export function defineSearchEvidence<T>(
   spec: SearchEvidenceSpec<T> & { providerId: string },
-): {
-  read(searchUrl: string): Promise<T | null>;
-  promote(
-    searchUrl: string,
-    value: T,
-    options?: SearchEvidencePromoteOptions,
-  ): Promise<void>;
-} {
+): SearchEvidence<T> {
   const store = createSearchEvidenceStore(spec);
   return {
     read: (searchUrl) => store.read(spec.providerId, searchUrl),
     promote: (searchUrl, value, options) =>
       store.promote(spec.providerId, searchUrl, value, options),
+    readOrSearch: (searchUrl, log, search, label) =>
+      store.readOrSearch(spec.providerId, searchUrl, log, search, label),
   };
 }
 

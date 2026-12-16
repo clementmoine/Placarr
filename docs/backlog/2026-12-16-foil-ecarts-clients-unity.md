@@ -47,7 +47,7 @@ Les cinq écarts qui pèsent le plus :
    propriétés. La matrice monde → objet est l'identité alors que la carte est
    inclinée.
 4. **Fusion World, position et normale permutées. Corrigé (`556cb933`, voir F1
-   et F2 au §3.4 ; shaders à ré-extraire).** L'adaptation Metal →
+   et F2 au §3.4).** L'adaptation Metal →
    GLSL lie la normale à la place de la position et l'inverse. Vue,
    réflexion et décalage arc-en-ciel du holo sont calculés sur de mauvaises
    grandeurs. Le temps est par ailleurs 20 fois trop lent.
@@ -408,10 +408,11 @@ Détail et références : annexe Fusion World §3.
 
 **F1 et F2, faits (`556cb933`).** L'adaptation lit dans le vertex du client ce que
 porte chaque interpolateur, et déduit `_TimeParameters` de l'horloge du moteur
-en secondes. Le disque ne change qu'après
-`pnpm exec tsx scripts/extractFusionWorldShaders.ts` (pas encore lancé) : le
-Sync admin saute les shaders d'une version déjà extraite. F3 devient plus
-visible une fois F2 sur disque, et les axes du holo restent ceux de F13.
+en secondes. Shaders ré-extraits sur
+disque le 2026-12-16. Sur une autre machine, lancer
+`pnpm exec tsx scripts/extractFusionWorldShaders.ts` : le Sync admin saute les
+shaders d'une version déjà extraite. F3 devient plus
+visible avec F2, et les axes du holo restent ceux de F13.
 Détail, rendu vu et non vu : annexe §3.1 et §3.2.
 
 ## 4. Piloté par les données ou codé en dur
@@ -731,7 +732,7 @@ d'effets) ; ce que le script du coût écrit à l'exécution.
 Dans l'ordre du rapport gain sur effort :
 
 1. ~~**P1 seul**~~ : fait (`7e601dbb`), sauf le repli sur 800 s (§3.2).
-2. ~~**F1 et F2**~~ : faits (`556cb933`), shaders à ré-extraire (§3.4).
+2. ~~**F1 et F2**~~ : faits (`556cb933`) (§3.4).
 3. ~~**Garde « uniforme actif sans valeur »** dans `foil-status`~~ : faite
    pour tous les packs (`unsetFragmentUniforms`, `foilUniformGaps`), une
    ligne par uniforme. État au 2026-12-16 : rien pour Pokémon ni Lorcana,

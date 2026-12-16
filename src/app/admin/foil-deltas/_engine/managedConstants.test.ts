@@ -8,9 +8,12 @@ import {
   constantArgumentBefore,
   fieldInitialiser,
   globalConstants,
+  overridingFields,
   readManagedAssembly,
+  readSerializedFields,
+  type SerializedField,
 } from "./managedConstants";
-import { restBasis } from "./clientScenes";
+import { majorityValue, restBasis } from "./clientScenes";
 
 /** `ldc.r4 <valeur>` en octets. */
 function ldcR4(value: number): number[] {
@@ -62,6 +65,77 @@ describe("constantArgumentBefore", () => {
 describe("readManagedAssembly", () => {
   it("refuse ce qui n'est pas un assemblage", () => {
     expect(readManagedAssembly(new Uint8Array(256))).toBeNull();
+  });
+});
+
+/** Un `MonoBehaviour` brut : en-tête, nom, puis les octets des champs. */
+function monoBehaviour(name: string, fields: number[]): Uint8Array {
+  const text = [...new TextEncoder().encode(name)];
+  while (text.length % 4 !== 0) text.push(0);
+  const header = new Array<number>(28).fill(0);
+  return new Uint8Array([...header, name.length, 0, 0, 0, ...text, ...fields]);
+}
+
+const int32 = (value: number) => [value & 0xff, (value >> 8) & 0xff, 0, 0];
+const POINTER = new Array<number>(12).fill(0);
+
+describe("readSerializedFields", () => {
+  const layout: SerializedField[] = [
+    { name: "target", kind: { is: "pptr" } },
+    { name: "reversed", kind: { is: "bool" } },
+    { name: "sensitivity", kind: { is: "int" } },
+    { name: "depth", kind: { is: "float" } },
+    {
+      name: "setting",
+      kind: { is: "inline", fields: [{ name: "preset", kind: { is: "int" } }] },
+    },
+    { name: "curve", kind: { is: "unknown" } },
+    { name: "after", kind: { is: "float" } },
+  ];
+
+  it("lit les champs dans l'ordre, booléens alignés sur quatre octets", () => {
+    const raw = monoBehaviour("Card", [
+      ...POINTER,
+      1,
+      0,
+      0,
+      0,
+      ...int32(3),
+      ...ldcR4(1800).slice(1),
+      ...int32(1),
+      ...ldcR4(9).slice(1),
+    ]);
+    expect(readSerializedFields(raw, layout)).toEqual({
+      reversed: true,
+      sensitivity: 3,
+      depth: 1800,
+      setting: { preset: 1 },
+    });
+  });
+
+  it("s'arrête à une référence d'objet invraisemblable", () => {
+    const raw = monoBehaviour("Card", [0xff, 0xff, 0xff, 0x7f, ...POINTER]);
+    expect(readSerializedFields(raw, layout)).toEqual({});
+  });
+});
+
+describe("majorityValue", () => {
+  it("rend la valeur la plus fréquente et son décompte", () => {
+    const type = {
+      instances: 16,
+      variants: [
+        { values: { shading: false, name: "a" }, count: 13 },
+        { values: { shading: false, name: "b" }, count: 2 },
+        { values: { shading: true, name: "b" }, count: 1 },
+      ],
+    };
+    expect(majorityValue(type, "shading")).toEqual({
+      value: false,
+      count: 15,
+      instances: 16,
+    });
+    expect(majorityValue(type, "absent")).toBeNull();
+    expect(majorityValue(undefined, "shading")).toBeNull();
   });
 });
 
@@ -123,6 +197,41 @@ describe.skipIf(!existsSync(clientDll))("client posé sous data/", () => {
       wrap: 800,
       speed: 1,
     });
+  });
+
+  it("décrit la forme sérialisée d'un script, classes de base d'abord", () => {
+    const names = (type: string) =>
+      assembly!.serializedLayout(type)?.map((field) => field.name);
+    expect(names("DragRotator")?.slice(0, 9)).toEqual([
+      "viewportCamera",
+      "rotatingObject",
+      "reverseControls",
+      "dragSensitivity",
+      "dragResolution",
+      "dragSlerpSpeed",
+      "dragLimit",
+      "invertLookVector",
+      "returnSlerpDuration",
+    ]);
+    expect(names("Card3DGraphicLoader")).toEqual([
+      "cardFrontMesh",
+      "defaultMaterial",
+      "loadingMaterial",
+      "defaultCardFrontMeshShaderName",
+      "_lightDirectionSetting",
+      "_useCardEdgeShading",
+    ]);
+    expect(assembly!.serializedLayout("TypeQuiNExistePas")).toBeNull();
+  });
+
+  it("trouve le champ sérialisé qui remplace une valeur du bloc", () => {
+    expect(overridingFields(assembly!, ["_CardLighting_On"])).toEqual([
+      {
+        uniform: "_CardLighting_On",
+        type: "Card3DGraphicLoader",
+        field: "_useCardEdgeShading",
+      },
+    ]);
   });
 
   it("retrouve les bornes du glisser", () => {

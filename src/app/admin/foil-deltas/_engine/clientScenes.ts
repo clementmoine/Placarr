@@ -18,7 +18,17 @@ import {
   POKEMON_EFFECT_PACK_ID,
 } from "@/effects";
 
-import type { BlockConstant, GlobalConstant } from "./managedConstants";
+import type {
+  BlockConstant,
+  GlobalConstant,
+  SerializedValue,
+} from "./managedConstants";
+
+/** Les réglages distincts d'un script, avec le nombre d'instances de chacun. */
+export type SerializedVariants = {
+  instances: number;
+  variants: { values: Record<string, SerializedValue>; count: number }[];
+};
 import type {
   UnityCardBasis,
   UnityCardScene,
@@ -52,7 +62,12 @@ export type SceneDump = {
   managed: "read" | "absent";
   block: BlockConstant[];
   globals: GlobalConstant[];
-  tilt: { limit: number; depth: number; source: string } | null;
+  /** Bornes du glisser telles que le constructeur du script les pose. */
+  tilt: { limit: number; depth: number; source: string; type: string } | null;
+  /** Champs sérialisés qui remplacent une valeur du bloc par défaut. */
+  overrides: { uniform: string; type: string; field: string }[];
+  /** Réglages réels des scripts, lus dans les scènes et prefabs du client. */
+  serialized: Record<string, SerializedVariants>;
 };
 
 export type SceneFact = {
@@ -179,6 +194,25 @@ export function restBasis(light: readonly number[] | null): UnityCardBasis {
   return { tangent, bitangent, normal };
 }
 
+/** La valeur la plus fréquente d'un champ parmi les instances d'un script. */
+export function majorityValue(
+  type: SerializedVariants | undefined,
+  field: string,
+): { value: SerializedValue; count: number; instances: number } | null {
+  if (!type) return null;
+  const counts = new Map<string, { value: SerializedValue; count: number }>();
+  for (const variant of type.variants) {
+    const value = variant.values[field];
+    if (value === undefined) continue;
+    const key = JSON.stringify(value);
+    const entry = counts.get(key) ?? { value, count: 0 };
+    entry.count += variant.count;
+    counts.set(key, entry);
+  }
+  const best = [...counts.values()].sort((a, b) => b.count - a.count)[0];
+  return best ? { ...best, instances: type.instances } : null;
+}
+
 /** La scène et ses preuves, à partir de ce que la route a relu. */
 export function sceneFromDump(
   recipe: ClientSceneRecipe,
@@ -193,6 +227,22 @@ export function sceneFromDump(
     const shown = Array.isArray(constant.value)
       ? `(${constant.value.join(", ")})`
       : String(constant.value);
+    // Le réglage sérialisé du champ qui remplace cette valeur, s'il est lu.
+    const override = dump.overrides.find(
+      (entry) => entry.uniform === constant.uniform,
+    );
+    const real = override
+      ? majorityValue(dump.serialized[override.type], override.field)
+      : null;
+    if (override && real && typeof real.value === "boolean") {
+      floats[constant.uniform] = real.value ? 1 : 0;
+      facts.push({
+        label: constant.uniform,
+        value: `${real.value ? 1 : 0} (${real.count} instances sur ${real.instances})`,
+        proof: `${override.type}.${override.field}, sérialisé`,
+      });
+      continue;
+    }
     // Une bascule que le client recalcule par carte n'est pas une mesure.
     const skipped = constant.toggle && constant.overridable;
     facts.push({
@@ -231,15 +281,38 @@ export function sceneFromDump(
     };
   });
 
-  const maxTiltDeg = dump.tilt
-    ? (Math.atan2(dump.tilt.limit, dump.tilt.depth) * 180) / Math.PI
+  // Les bornes sérialisées font foi ; le constructeur n'est qu'un défaut.
+  const tiltType = dump.tilt ? dump.serialized[dump.tilt.type] : undefined;
+  const limit = recipe.tiltFields
+    ? majorityValue(tiltType, recipe.tiltFields.limit)
+    : null;
+  const depth = recipe.tiltFields
+    ? majorityValue(tiltType, recipe.tiltFields.depth)
+    : null;
+  const bounds =
+    limit &&
+    depth &&
+    typeof limit.value === "number" &&
+    typeof depth.value === "number"
+      ? {
+          limit: limit.value,
+          depth: depth.value,
+          proof: `${dump.tilt!.type} sérialisé, ${limit.count} instances sur ${limit.instances} (déport ${limit.value}, profondeur ${depth.value})`,
+        }
+      : dump.tilt
+        ? {
+            limit: dump.tilt.limit,
+            depth: dump.tilt.depth,
+            proof: `${dump.tilt.source}, valeur du constructeur (déport ${dump.tilt.limit}, profondeur ${dump.tilt.depth})`,
+          }
+        : null;
+  const maxTiltDeg = bounds
+    ? (Math.atan2(bounds.limit, bounds.depth) * 180) / Math.PI
     : FOIL_MAX_TILT_DEG;
   facts.push({
     label: "Inclinaison au bord",
     value: `${maxTiltDeg.toFixed(1)}°`,
-    proof: dump.tilt
-      ? `${dump.tilt.source} (déport ${dump.tilt.limit}, profondeur ${dump.tilt.depth})`
-      : null,
+    proof: bounds?.proof ?? null,
   });
   facts.push({
     label: "UV du mesh",

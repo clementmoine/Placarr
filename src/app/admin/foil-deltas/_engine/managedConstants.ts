@@ -20,8 +20,26 @@ export type ManagedMethod = {
   code: Uint8Array | null;
 };
 
+/** Un champ sérialisé d'un script, dans l'ordre où Unity l'écrit. */
+export type SerializedField = {
+  name: string;
+  kind:
+    | { is: "bool" | "int" | "float" | "string" | "pptr" }
+    /** Structure mathématique d'Unity : `count` flottants. */
+    | { is: "floats"; count: number }
+    /** Classe sérialisable du client, écrite sur place. */
+    | { is: "inline"; fields: SerializedField[] }
+    /** Type dont la forme n'est pas connue : la lecture s'arrête là. */
+    | { is: "unknown" };
+};
+
 export type ManagedAssembly = {
   methods: ManagedMethod[];
+  /**
+   * Champs qu'Unity sérialise pour ce type, classes de base d'abord, ou
+   * `null` si le type n'est pas dans cet assemblage.
+   */
+  serializedLayout(typeName: string): SerializedField[] | null;
   /** RID de champ → nom et type propriétaire. */
   fields: Map<number, { name: string; type: string }>;
   /** Décalage d'une chaîne littérale dans le tas `#US`, ou `null`. */
@@ -58,10 +76,34 @@ const TABLE = {
   methodPtr: 5,
   methodDef: 6,
   param: 8,
+  interfaceImpl: 9,
+  memberRef: 10,
+  constant: 11,
+  customAttribute: 12,
+  declSecurity: 14,
+  standAloneSig: 17,
+  event: 20,
+  property: 23,
   moduleRef: 26,
   typeSpec: 27,
+  assembly: 32,
   assemblyRef: 35,
+  file: 38,
+  exportedType: 39,
+  manifestResource: 40,
+  genericParam: 42,
+  methodSpec: 43,
+  genericParamConstraint: 44,
 } as const;
+
+/** Structures d'Unity écrites comme une suite de flottants. */
+const FLOAT_STRUCTS: Readonly<Record<string, number>> = {
+  Vector2: 2,
+  Vector3: 3,
+  Vector4: 4,
+  Quaternion: 4,
+  Color: 4,
+};
 
 function findBytes(haystack: Uint8Array, needle: Uint8Array, from = 0): number {
   outer: for (let i = from; i <= haystack.length - needle.length; i++) {
@@ -234,7 +276,55 @@ export function readManagedAssembly(bytes: Uint8Array): ManagedAssembly | null {
     2 + stringIndex + blobIndex,
     index(TABLE.methodDef),
     8 + stringIndex + blobIndex + index(TABLE.param),
+    index(TABLE.param),
+    4 + stringIndex,
+    index(TABLE.typeDef) + typeDefOrRef,
+    coded(
+      [
+        TABLE.typeDef,
+        TABLE.typeRef,
+        TABLE.moduleRef,
+        TABLE.methodDef,
+        TABLE.typeSpec,
+      ],
+      3,
+    ) +
+      stringIndex +
+      blobIndex,
+    2 + coded([TABLE.field, TABLE.param, TABLE.property], 2) + blobIndex,
+    0,
   ];
+  const hasCustomAttribute = coded(
+    [
+      TABLE.methodDef,
+      TABLE.field,
+      TABLE.typeRef,
+      TABLE.typeDef,
+      TABLE.param,
+      TABLE.interfaceImpl,
+      TABLE.memberRef,
+      TABLE.module,
+      TABLE.declSecurity,
+      TABLE.property,
+      TABLE.event,
+      TABLE.standAloneSig,
+      TABLE.moduleRef,
+      TABLE.typeSpec,
+      TABLE.assembly,
+      TABLE.assemblyRef,
+      TABLE.file,
+      TABLE.exportedType,
+      TABLE.manifestResource,
+      TABLE.genericParam,
+      TABLE.genericParamConstraint,
+      TABLE.methodSpec,
+    ],
+    5,
+  );
+  const customAttributeType = coded([TABLE.methodDef, TABLE.memberRef], 3);
+  const memberRefParent = rowSize[TABLE.memberRef]! - stringIndex - blobIndex;
+  rowSize[TABLE.customAttribute] =
+    hasCustomAttribute + customAttributeType + blobIndex;
   const tableStart: number[] = [];
   for (let i = 0; i < rowSize.length; i++) {
     tableStart.push(at);
@@ -251,13 +341,20 @@ export function readManagedAssembly(bytes: Uint8Array): ManagedAssembly | null {
     );
   };
 
-  type TypeRow = { name: string; fieldStart: number; methodStart: number };
+  type TypeRow = {
+    name: string;
+    /** Jeton `TypeDefOrRef` de la classe de base. */
+    extendsToken: number;
+    fieldStart: number;
+    methodStart: number;
+  };
   const types: TypeRow[] = [];
   for (let i = 0; i < rows[TABLE.typeDef]!; i++) {
     const row = tableStart[TABLE.typeDef]! + i * rowSize[TABLE.typeDef]!;
     const lists = row + 4 + stringIndex * 2 + typeDefOrRef;
     types.push({
       name: readString(readIndex(row + 4, stringIndex)),
+      extendsToken: readIndex(row + 4 + stringIndex * 2, typeDefOrRef),
       fieldStart: readIndex(lists, index(TABLE.field)),
       methodStart: readIndex(
         lists + index(TABLE.field),
@@ -307,9 +404,122 @@ export function readManagedAssembly(bytes: Uint8Array): ManagedAssembly | null {
     });
   }
 
+  const blobs = streams.get("#Blob");
+  const typeRefName = (rid: number): string => {
+    const row =
+      tableStart[TABLE.typeRef]! + (rid - 1) * rowSize[TABLE.typeRef]!;
+    return readString(readIndex(row + resolutionScope, stringIndex));
+  };
+  /** Champs porteurs de l'attribut `SerializeField`. */
+  const serializeField = new Set<number>();
+  for (let i = 0; i < rows[TABLE.customAttribute]!; i++) {
+    const row =
+      tableStart[TABLE.customAttribute]! + i * rowSize[TABLE.customAttribute]!;
+    const parent = readIndex(row, hasCustomAttribute);
+    if ((parent & 31) !== 1) continue;
+    const type = readIndex(row + hasCustomAttribute, customAttributeType);
+    if ((type & 7) !== 3) continue;
+    const member =
+      tableStart[TABLE.memberRef]! +
+      ((type >> 3) - 1) * rowSize[TABLE.memberRef]!;
+    const owner = readIndex(member, memberRefParent);
+    if ((owner & 7) === 1 && typeRefName(owner >> 3) === "SerializeField") {
+      serializeField.add(parent >> 5);
+    }
+  }
+
+  /** Entier compressé ECMA-335 : valeur et octets lus. */
+  const compressed = (offset: number): [number, number] => {
+    const first = bytes[offset]!;
+    if ((first & 0x80) === 0) return [first, 1];
+    if ((first & 0xc0) === 0x80) {
+      return [((first & 0x3f) << 8) | bytes[offset + 1]!, 2];
+    }
+    return [
+      ((first & 0x1f) << 24) |
+        (bytes[offset + 1]! << 16) |
+        (bytes[offset + 2]! << 8) |
+        bytes[offset + 3]!,
+      4,
+    ];
+  };
+
+  const layoutOf = (typeIndex: number, depth: number): SerializedField[] => {
+    const type = types[typeIndex]!;
+    const out: SerializedField[] = [];
+    // Classe de base du même assemblage : ses champs s'écrivent d'abord.
+    if (
+      (type.extendsToken & 3) === 0 &&
+      type.extendsToken >> 2 > 0 &&
+      depth < 8
+    ) {
+      out.push(...layoutOf((type.extendsToken >> 2) - 1, depth + 1));
+    }
+    const end =
+      typeIndex + 1 < types.length
+        ? types[typeIndex + 1]!.fieldStart
+        : rows[TABLE.field]! + 1;
+    for (let rid = type.fieldStart; rid < end; rid++) {
+      const row = tableStart[TABLE.field]! + (rid - 1) * rowSize[TABLE.field]!;
+      const flags = view.getUint16(row, true);
+      const isStatic = (flags & 0x10) !== 0 || (flags & 0x40) !== 0;
+      const notSerialized = (flags & 0x80) !== 0;
+      const isPublic = (flags & 7) === 6;
+      if (isStatic || notSerialized) continue;
+      if (!isPublic && !serializeField.has(rid)) continue;
+      const name = readString(readIndex(row + 2, stringIndex));
+      out.push({ name, kind: fieldKind(row, depth) });
+    }
+    return out;
+  };
+
+  const fieldKind = (row: number, depth: number): SerializedField["kind"] => {
+    if (!blobs) return { is: "unknown" };
+    let at = blobs.offset + readIndex(row + 2 + stringIndex, blobIndex);
+    at += compressed(at)[1];
+    if (bytes[at] !== 0x06) return { is: "unknown" };
+    const element = bytes[at + 1]!;
+    if (element === 0x02) return { is: "bool" };
+    if (element === 0x08 || element === 0x09) return { is: "int" };
+    if (element === 0x0c) return { is: "float" };
+    if (element === 0x0e) return { is: "string" };
+    if (element !== 0x11 && element !== 0x12) return { is: "unknown" };
+    const [coded] = compressed(at + 2);
+    const rid = coded >> 2;
+    if ((coded & 3) === 1) {
+      const name = typeRefName(rid);
+      const floats = FLOAT_STRUCTS[name];
+      if (element === 0x11) {
+        return floats ? { is: "floats", count: floats } : { is: "unknown" };
+      }
+      // Classe d'un autre assemblage : une référence d'objet Unity.
+      return { is: "pptr" };
+    }
+    if ((coded & 3) !== 0 || rid < 1 || depth > 4) return { is: "unknown" };
+    const target = types[rid - 1]!;
+    const base = target.extendsToken;
+    // Base générique (dictionnaire sérialisable…) : forme inconnue.
+    if ((base & 3) === 2) return { is: "unknown" };
+    if ((base & 3) === 1 && typeRefName(base >> 2) === "Enum") {
+      return { is: "int" };
+    }
+    if (
+      element === 0x11 ||
+      ((base & 3) === 1 && typeRefName(base >> 2) === "Object")
+    ) {
+      return { is: "inline", fields: layoutOf(rid - 1, depth + 1) };
+    }
+    // Classe du client qui dérive d'un objet Unity : une référence.
+    return { is: "pptr" };
+  };
+
   return {
     methods,
     fields,
+    serializedLayout(typeName: string) {
+      const found = types.findIndex((type) => type.name === typeName);
+      return found < 0 ? null : layoutOf(found, 0);
+    },
     userStringOffset(text: string) {
       if (!userStrings || text.length === 0 || text.length > 63) return null;
       const needle = new Uint8Array(text.length * 2 + 1);
@@ -493,4 +703,115 @@ export function fieldInitialiser(
     }
   }
   return null;
+}
+
+/** Valeur lue pour un champ sérialisé. */
+export type SerializedValue =
+  number | boolean | string | number[] | { [field: string]: SerializedValue };
+
+/**
+ * Lit les champs d'un `MonoBehaviour` brut dans l'ordre de sa forme. La
+ * lecture s'arrête au premier champ de forme inconnue : ce qui précède est
+ * sûr, ce qui suit n'est pas rendu.
+ */
+export function readSerializedFields(
+  raw: Uint8Array,
+  layout: readonly SerializedField[],
+): Record<string, SerializedValue> {
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  // En-tête : objet (12), actif (1, aligné sur 4), script (12), nom.
+  let at = 28;
+  const align = () => {
+    at = (at + 3) & ~3;
+  };
+  const text = (): string => {
+    const length = view.getInt32(at, true);
+    const value = new TextDecoder().decode(
+      raw.subarray(at + 4, at + 4 + length),
+    );
+    at += 4 + length;
+    align();
+    return value;
+  };
+  text();
+
+  const read = (
+    fields: readonly SerializedField[],
+    into: Record<string, SerializedValue>,
+  ): boolean => {
+    for (const field of fields) {
+      const kind = field.kind;
+      if (kind.is === "unknown" || at > raw.length - 1) return false;
+      if (kind.is === "bool") {
+        into[field.name] = raw[at] !== 0;
+        at += 1;
+        align();
+      } else if (kind.is === "int") {
+        into[field.name] = view.getInt32(at, true);
+        at += 4;
+      } else if (kind.is === "float") {
+        into[field.name] = view.getFloat32(at, true);
+        at += 4;
+      } else if (kind.is === "string") {
+        into[field.name] = text();
+      } else if (kind.is === "pptr") {
+        // Un index de fichier absurde : ce n'était pas une référence d'objet
+        // (classe Unity écrite sur place), la forme n'est plus fiable.
+        const file = view.getInt32(at, true);
+        if (file < 0 || file > 255) return false;
+        at += 12;
+      } else if (kind.is === "floats") {
+        const values: number[] = [];
+        for (let i = 0; i < kind.count; i++) {
+          values.push(view.getFloat32(at + i * 4, true));
+        }
+        into[field.name] = values;
+        at += kind.count * 4;
+      } else if (kind.is === "inline") {
+        const nested: Record<string, SerializedValue> = {};
+        const complete = read(kind.fields, nested);
+        into[field.name] = nested;
+        if (!complete) return false;
+      }
+    }
+    return true;
+  };
+  const out: Record<string, SerializedValue> = {};
+  read(layout, out);
+  return out;
+}
+
+/**
+ * Champ dont un appelant lit la valeur juste avant de la passer à un
+ * accesseur (`ldfld champ ; call accesseur`) : c'est la valeur sérialisée qui
+ * remplace la constante par défaut.
+ */
+export function overridingFields(
+  assembly: ManagedAssembly,
+  uniforms: readonly string[],
+): { uniform: string; type: string; field: string }[] {
+  const out: { uniform: string; type: string; field: string }[] = [];
+  for (const uniform of uniforms) {
+    const setters = methodsLoading(assembly, uniform).filter(({ method }) =>
+      method.name.startsWith("set_"),
+    );
+    for (const { method: setter } of setters) {
+      const target = token(0x06, setter.rid);
+      for (const caller of assembly.methods) {
+        if (!caller.code) continue;
+        for (const call of findCalls(caller.code, [CALL, CALLVIRT], target)) {
+          // `ldfld` (0x7B) suivi de son jeton de champ, juste avant l'appel.
+          if (call < 5 || caller.code[call - 5] !== 0x7b) continue;
+          if (caller.code[call - 1] !== 0x04) continue;
+          const rid =
+            caller.code[call - 4]! |
+            (caller.code[call - 3]! << 8) |
+            (caller.code[call - 2]! << 16);
+          const field = assembly.fields.get(rid);
+          if (field) out.push({ uniform, type: field.type, field: field.name });
+        }
+      }
+    }
+  }
+  return out;
 }

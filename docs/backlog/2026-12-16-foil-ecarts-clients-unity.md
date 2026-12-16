@@ -31,10 +31,11 @@ dump ne donnait pas ces entrées, le moteur les a remplacées par des réglages
 
 Les cinq écarts qui pèsent le plus :
 
-1. **Pokémon, animation figée sur tous les foils.** Depuis le client
-   `cf40df27e3ae`, 26 fragments sur 28 lisent `_GlobalHolofoilAnimTime` et
-   aucun ne lit plus `_GlobalReducedMotionSetting`, le seul global que nous
-   posons. L'uniforme reste à 0 : tout ce qui défile dans le temps est arrêté.
+1. **Pokémon, animation figée sur tous les foils. Corrigé (`7e601dbb`,
+   voir P1 au §3.2).** Depuis le client `cf40df27e3ae`, 26 fragments sur 28
+   lisent `_GlobalHolofoilAnimTime` ; seul `SwSecret` lit encore
+   `_GlobalReducedMotionSetting`, le seul global que nous posions.
+   L'uniforme restait à 0 : tout ce qui défile dans le temps était arrêté.
 2. **Pokémon, UV du mesh.** Le mesh `Card` n'occupe que `u ∈ [0,142 ; 0,858]`
    de sa texture carrée. Les fragments calculent leurs motifs dans ces UV ;
    nous leur donnons `0..1`. Tous les motifs sont comprimés de 28 % en
@@ -308,7 +309,7 @@ Ce qui ne l'est pas :
 | ------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------- |
 | Largeur des bandes       | `uv.x × 2` sur 0,716 de large : 1,43 période        | `uv.x × 2` sur 1 : 2 périodes, bandes 28 % plus étroites (`renderer.ts:99-102`)                                               | 1       |
 | Réaction à l'inclinaison | décalage par `N.xy` de la normale monde (`:92-106`) | matrice identité : le vecteur vaut la bitangente au repos, puis un mélange non linéaire (`renderer.ts:1100-1108`, `:111-125`) | 1       |
-| Animation                | `_Time.y × _GlobalHolofoilAnimTime` (`:109`)        | `_GlobalHolofoilAnimTime` jamais posé, donc 0 : figé (`materials.ts:41-52`)                                                   | 1       |
+| Animation                | `_Time.y × _GlobalHolofoilAnimTime` (`:109`)        | corrigé (`7e601dbb`) ; était figé, global jamais posé                                                                         | 1       |
 | Luminosité               | vue de face : `N·V ≈ 1`                             | caméra à 37° de la normale : tout l'albédo multiplié par environ 0,79 (`lightDirection.ts:181-186`)                           | 2       |
 | Ombre                    | aucune, de face (`_CardLighting_On = 0`)            | lumière qui tourne avec le pointeur autour de `(0,1,0)` lu dans la fiche                                                      | 2       |
 
@@ -330,7 +331,7 @@ couverture du texte indéterminée tant qu'aucune carte réelle n'existe.
 
 | #   | Écart                                                                                                                                                                                                                                                                                                                                                    | Preuve client                                                                                  | Preuve moteur                                                                                                             | Gravité |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- |
-| P1  | Global de temps du foil jamais posé : 26 fragments figés (28 matériaux sur 30). `_GlobalReducedMotionSetting` et `_FoilAnimation`, que nous posons, ne sont lus par aucun fragment (sauf `_FoilAnimation` dans `SwSecret`)                                                                                                                               | `grep _GlobalHolofoilAnimTime data/pokemon/foil/shaders/*.frag` ; `HolofoilAnimManager.Update` | `src/effects/pokemon/materials.ts:41-52`                                                                                  | 1       |
+| P1  | **Fait (`7e601dbb`, détail sous le tableau).** Global de temps du foil jamais posé : 26 fragments figés (28 matériaux sur 30). `_GlobalReducedMotionSetting`, que nous posions, n'est lu que par `SwSecret` ; `_FoilAnimation` n'est lu par aucun fragment                                                                                               | `grep _GlobalHolofoilAnimTime data/pokemon/foil/shaders/*.frag` ; `HolofoilAnimManager.Update` | `src/effects/pokemon/materials.ts:41-52`                                                                                  | 1       |
 | P2  | UV `0..1` au lieu des UV du mesh : motifs comprimés de 28 % en largeur et décalés                                                                                                                                                                                                                                                                        | `card-uv-rect.json` ; lectures sans `_ST` (§2.2)                                               | `renderer.ts:99-102` ; le commentaire `materials.ts:448-450` connaît le recadrage mais en conclut que tout est équivalent | 1       |
 | P3  | La compensation de P2 est une réécriture de source par nom d'échantillonneur (`_Tex_CC`, `_StarsTexture`, `_CrossTexture`…) : elle ne couvre ni spectres, ni reflets, ni cartes de direction, et elle nomme des textures d'un jeu dans le core                                                                                                           | —                                                                                              | `renderer.ts:243-316`                                                                                                     | 1       |
 | P4  | `unity_WorldToObject` = identité alors que la base est inclinée : la « normale objet » varie, la réaction à l'inclinaison est fausse pour 26 fragments                                                                                                                                                                                                   | `DoubleRainbow.frag:92-104`                                                                    | `renderer.ts:1100-1108`, `:340-353`                                                                                       | 1       |
@@ -345,6 +346,24 @@ couverture du texte indéterminée tant qu'aucune carte réelle n'existe.
 | P13 | Repli d'un slot non lié choisi par rôle (blanc, noir, gris) ; le client garde la texture par défaut du shader                                                                                                                                                                                                                                            | `MaterialManager.TrySetTexture`                                                                | `renderer.ts:435-463`                                                                                                     | 2       |
 | P14 | `_FoilAnimation` forcé à 1 quand la fiche dit 0                                                                                                                                                                                                                                                                                                          | —                                                                                              | `materials.ts:332-348`                                                                                                    | 3       |
 | P15 | Résolution de rendu relevée pour un finish (`SunLava`)                                                                                                                                                                                                                                                                                                   | —                                                                                              | `capabilities.ts:204-216`                                                                                                 | 3       |
+
+**P1, état au 2026-12-16.** Le pack déclare le global dans `timeFloats` et
+le moteur lui donne l'horloge partagée, en secondes (`7e601dbb`). Vérifié
+dans le navigateur, moteur actuel, sans pointeur : deux images séparées de
+2π s (une période de l'oscillation de repos, qui s'annule donc) diffèrent
+pour 28 matériaux sur 30 au banc, et pour les 8 cartes actives du playroom.
+Pas comparé à un client en marche. Restent :
+
+- **`SwSecret` et `SwSecreT02` ne défilent pas.** Leur fragment lit
+  `_Time.y × _GlobalReducedMotionSetting` (`SwSecret.frag:111`). Ce nom
+  n'apparaît dans aucun fichier du client gardé sous
+  `data/pokemon/staging/desktop-client`, code managé compris : rien de lu ne
+  le pose, il vaudrait donc 0 dans le client aussi. Avant `7e601dbb` nous
+  posions 1, valeur non attestée, et ce finish défilait. Laissé à 0 ;
+  `foil-status` le signale (`94ddee51`).
+- **Repli sur 800 s non repris.** La vitesse du client (1) est celle de
+  notre horloge ; le repli, attesté, ne change rien avant 13 minutes
+  d'affichage continu. Il attend `scene.json` (§4.2).
 
 ### 3.3 Lorcana
 
@@ -698,10 +717,11 @@ d'effets) ; ce que le script du coût écrit à l'exécution.
 
 Dans l'ordre du rapport gain sur effort :
 
-1. **P1 seul**, tout de suite : poser le global de temps du foil. Une
-   ligne de données, tous les foils Pokémon retrouvent leur animation.
+1. ~~**P1 seul**~~ : fait (`7e601dbb`), sauf le repli sur 800 s (§3.2).
 2. **F1 et F2** : deux corrections de l'adaptation Metal, sans dépendance.
-3. **Garde « uniforme actif sans valeur »** dans `foil-status`.
+3. ~~**Garde « uniforme actif sans valeur »** dans `foil-status`~~ : faite
+   pour Pokémon (`94ddee51`, `unsetFragmentUniforms`). Lorcana et Fusion World
+   ne l'appellent pas encore.
 4. **ADR du contrat §4.2**, puis `scene.json` et le vertex générique :
    P2 à P9, F13, et la suppression des réglages de scène du core.
 5. **Extractions manquantes** : `shaderProps.json`, `textures.json`,

@@ -225,8 +225,7 @@ export const DBS_FW_MATERIAL_RECIPES: Readonly<
   },
   // FB02-036_front Card — full COUNT_FIVE stack (m_ValidKeywords).
   // HoloFoilEnabled=0 / FoilType=0: EffectsLayers scroll via `_Time`+motion
-  // (Frost has no `_Tilt`). Idle = wall clock; tilt = lean→time phase on top
-  // (`foilEffectsClockSeconds`). L1=uv_line_rainbow.
+  // only (Frost has no `_Tilt`): lean never shifts the clock. L1=uv_line_rainbow.
   "effects-uv-rainbow": {
     profile: "effects",
     keywords: ["ARTWORK_ON", "EFFECTS_LAYER_COUNT_FIVE"],

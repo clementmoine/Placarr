@@ -186,7 +186,7 @@ export const DBS_FW_CLIENT_RENDERS: readonly DbsFwClientRender[] = [
     label: "Effects · uv_line_rainbow",
     shader: "FrostCard.frag",
     // FB02-036_front Card dump (COUNT_FIVE). L1=uv_line_rainbow; Holo off —
-    // stack scrolls via `_Time`+motion (lean→time phase in the WebGL renderer).
+    // stack scrolls via `_Time`+motion, whatever the lean.
     playroomFace: {
       path: "fb02/036",
       label: "FB02-036 · branché",

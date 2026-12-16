@@ -15,7 +15,6 @@ import {
   s3tcFormatConstant,
 } from "@/core/render/foil/capabilities";
 import { foilClockSeconds, subscribeFoilFrame } from "../clock";
-import { foilEffectsClockSeconds } from "../leanPolicy";
 import { packFrostEffectsLayers } from "@/lib/unity/webglAdapt";
 
 import type {
@@ -1214,19 +1213,25 @@ export function createWebglFoilRenderer(
         gl!.uniform3f(active.cameraPosLoc, cam[0], cam[1], cam[2]);
       }
     }
-    // Frost EffectsLayers: idle = wall `_Time` scroll; tilt = lean phase on top.
-    const clock = foilEffectsClockSeconds(seconds, tilt, material.floats);
+    // Comme Unity : le temps est le temps. L'inclinaison passe par la géométrie
+    // (`u_CardLean`) ou par `_Tilt`, jamais par l'horloge.
     if (active.cosTimeLoc) {
-      const cos = foilCosTime(clock);
+      const cos = foilCosTime(seconds);
       gl!.uniform4f(active.cosTimeLoc, cos[0], cos[1], cos[2], cos[3]);
     }
     if (active.sinTimeLoc) {
-      const sin = foilSinTime(clock);
+      const sin = foilSinTime(seconds);
       gl!.uniform4f(active.sinTimeLoc, sin[0], sin[1], sin[2], sin[3]);
     }
     if (active.timeLoc) {
       // Unity `_Time`: (t/20, t, t*2, t*3) — Live frags mostly read `.y`.
-      gl!.uniform4f(active.timeLoc, clock / 20, clock, clock * 2, clock * 3);
+      gl!.uniform4f(
+        active.timeLoc,
+        seconds / 20,
+        seconds,
+        seconds * 2,
+        seconds * 3,
+      );
     }
     if (active.deviceRotLoc) {
       gl!.uniform1f(active.deviceRotLoc, deviceRotation);

@@ -119,9 +119,21 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 - `enrich/fetch.ts` : `fetchMetadata` est une fonction de 1 100 lignes en
   cinq passes, avec le même bloc « replier les ids puis construire le
   contexte » copié trois fois. Refactor le plus risqué de la liste.
-- `identify/cardVisualIndex.ts` ↔ `productVisualIndex.ts` et
-  `cardEmbeddingIndex.ts` ↔ `productEmbeddingIndex.ts` sont des quasi-copies
-  (1 894 lignes à quatre).
+- ~~`identify/cardVisualIndex.ts` ↔ `productVisualIndex.ts` et
+  `cardEmbeddingIndex.ts` ↔ `productEmbeddingIndex.ts`~~ — fait le
+  16 décembre : `visualIndexStore.ts` (fichier, cache, réemploi, recherche
+  dHash) et `embeddingIndexStore.ts` (shard, recherche, réemploi,
+  construction) portent la mécanique ; chaque module ne déclare que son champ
+  clé, ses fichiers, ses versions, son cadrage et la forme d'une entrée.
+  Format disque inchangé, figé par `visualIndexes.characterization.test.ts`.
+  Restent propres à chaque type, parce qu'ils diffèrent sur le fond : le
+  parcours des dossiers (deux arborescences et recto / verso côté cartes,
+  `products/{slug}/{lang}` classé par critères côté produits), la recherche
+  dHash entre packs et celle par numéro de collection (cartes seulement).
+  Pas traité : les formes compactes `cardEmbeddingEntry.ts` ↔
+  `productEmbeddingEntry.ts` et la paire navigateur
+  `lib/client/scan/{card,product}EmbeddingIndex.client.ts`, dont la recherche
+  ne suit pas les mêmes règles (pas de langue préférée côté produits).
 - Le rendu propre à un jeu vit dans le core (`render/holoShadersPokemon.ts`,
   `holoShadersLorcana.ts`, `kayouLenticularArt.ts`, environ 4 100 lignes).
 - `identify/titleUtils.ts` (1 443 lignes) mêle nettoyage de titre, version

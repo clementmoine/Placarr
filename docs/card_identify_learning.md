@@ -174,6 +174,8 @@ Hors ces conditions, FT = coût + risque sans levier produit.
 - `src/providers/shared/cardCatalogue/embeddingIndexStep.ts`
 - `src/core/identify/cardEmbeddingIndex.ts`
 - `src/core/identify/cardVisualIndex.ts`
+- Socles communs avec les produits scellés : `visualIndexStore.ts`,
+  `embeddingIndexStore.ts` (même dossier)
 - Caméra : `UnifiedScanCapture`, `scanAccept`, soft abstain hybrid
 
 ## Sources (sélection)

@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 
 import { claimRulesSql, type ClaimRule } from "@/core/collect/jobs/claimRules";
 import { backgroundWorkRetryDelayMs } from "@/core/collect/jobs/retryDelay";
+import { notifyWorkAvailable } from "@/core/collect/jobs/workWakeup";
 import { prisma } from "@/lib/db/prisma";
 
 export const BACKGROUND_WORK_KIND = {
@@ -285,7 +286,7 @@ export async function enqueueBackgroundWorkJob(input: {
     });
   }
 
-  return prisma.backgroundWorkJob.create({
+  const job = await prisma.backgroundWorkJob.create({
     data: {
       kind: input.kind,
       status: BACKGROUND_WORK_STATUS.pending,
@@ -296,12 +297,23 @@ export async function enqueueBackgroundWorkJob(input: {
       ...(preserveCreatedAt ? { createdAt: preserveCreatedAt } : {}),
     },
   });
+  await notifyWorkAvailable(job.runAfter);
+  return job;
+}
+
+/**
+ * Une annulation peut libérer la place d'un job qui attendait derrière
+ * (extract en cours, métadonnée prioritaire) : les workers doivent revenir voir.
+ */
+async function wakeAfterCancel(count: number): Promise<number> {
+  if (count > 0) await notifyWorkAvailable();
+  return count;
 }
 
 export async function cancelBackgroundWorkJobsForItem(
   itemId: string,
 ): Promise<number> {
-  return cancelOpenJobs({ itemId });
+  return wakeAfterCancel(await cancelOpenJobs({ itemId }));
 }
 
 export async function cancelBackgroundWorkJobById(
@@ -325,13 +337,13 @@ export async function cancelBackgroundWorkJobById(
       lockedBy: null,
     },
   });
-  return result.count > 0;
+  return (await wakeAfterCancel(result.count)) > 0;
 }
 
 export async function cancelBackgroundWorkJobsForUser(
   userId: string,
 ): Promise<number> {
-  return cancelOpenJobs({ userId });
+  return wakeAfterCancel(await cancelOpenJobs({ userId }));
 }
 
 /**
@@ -366,7 +378,7 @@ export async function cancelOpenCatalogueJobsVisibleToUser(
       lockedBy: null,
     },
   });
-  return result.count;
+  return wakeAfterCancel(result.count);
 }
 
 /** Items among `itemIds` that a pending or running job still owns (one query). */
@@ -445,6 +457,7 @@ export async function setPausedBackgroundWorkKinds(
     create: { key: WORK_QUEUE_PAUSED_KINDS_SETTING_KEY, value },
     update: { value },
   });
+  await notifyWorkAvailable();
   return paused;
 }
 
@@ -560,6 +573,7 @@ export async function failBackgroundWorkJob(
   if (job.attempts < maxAttempts) {
     const retryDelayMs =
       options.retryDelayMs ?? backgroundWorkRetryDelayMs(job.attempts);
+    const runAfter = new Date(Date.now() + retryDelayMs);
     await prisma.backgroundWorkJob.update({
       where: { id: jobId },
       data: {
@@ -567,9 +581,10 @@ export async function failBackgroundWorkJob(
         lockedAt: null,
         lockedBy: null,
         error: message,
-        runAfter: new Date(Date.now() + retryDelayMs),
+        runAfter,
       },
     });
+    await notifyWorkAvailable(runAfter);
     return;
   }
 
@@ -703,6 +718,7 @@ export async function releaseRunningJobsForWorker(
       updatedAt: new Date(),
     },
   });
+  if (result.count > 0) await notifyWorkAvailable();
   return result.count;
 }
 
@@ -808,6 +824,7 @@ export async function recoverStaleRunningBackgroundWorkJobs(
     requeued += result.count;
   }
 
+  if (requeued + abandoned > 0) await notifyWorkAvailable();
   return { requeued, abandoned };
 }
 

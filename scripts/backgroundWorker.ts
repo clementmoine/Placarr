@@ -46,6 +46,10 @@ import {
   isBackgroundWorkInterruptedError,
 } from "../src/core/collect/jobs/workJobOutcome";
 import { executeBackgroundWorkJob } from "../src/core/collect/jobs/workRunner";
+import {
+  startWorkWakeup,
+  type WorkWakeup,
+} from "../src/core/collect/jobs/workWakeup";
 import { resolveInteractiveWorkerConcurrency } from "../src/core/collect/jobs/workerConcurrency";
 import {
   resolveWorkerDrainTimeoutMs,
@@ -55,6 +59,7 @@ import {
 import { sleep } from "@/lib/async";
 
 const WORKER_ID = process.env.WORKER_ID || `worker-${randomUUID().slice(0, 8)}`;
+/** Interrogation rapprochée : seulement tant que l'écoute `NOTIFY` est tombée. */
 const POLL_IDLE_MS = Number.parseInt(process.env.WORKER_POLL_MS || "1000", 10);
 /**
  * Non-foil stale window. Foil uses a shorter heartbeat window inside
@@ -108,10 +113,14 @@ const workerInterrupt = new AbortController();
 /** After the deadline, jobs deaf to the signal get this long before a hard exit. */
 const DRAIN_HARD_EXIT_GRACE_MS = 30_000;
 const claimKinds = resolveClaimKinds();
+let wakeup: WorkWakeup | null = null;
 
-async function processOneJob(): Promise<boolean> {
+async function processOneJob(wakeup: WorkWakeup): Promise<boolean> {
   const job = await claimNextBackgroundWorkJob(WORKER_ID, claimKinds);
   if (!job) return false;
+  // Prendre un job peut en débloquer un autre (un prix cède à la dernière
+  // métadonnée en attente) : les slots endormis reviennent voir.
+  wakeup.wake();
 
   if (shouldLogJobLifecycle(job.kind)) {
     console.info(`[Worker ${WORKER_ID}] claimed ${job.kind} ${job.id}`, {
@@ -158,11 +167,12 @@ async function processOneJob(): Promise<boolean> {
   return true;
 }
 
-async function runSlot(slot: number): Promise<void> {
+async function runSlot(slot: number, wakeup: WorkWakeup): Promise<void> {
   while (!stopping && !draining) {
     try {
-      const worked = await processOneJob();
-      if (!worked) await sleep(POLL_IDLE_MS);
+      const signal = wakeup.signal();
+      const worked = await processOneJob(wakeup);
+      if (!worked) await wakeup.wait(signal);
     } catch (error) {
       console.error(`[Worker ${WORKER_ID}] slot ${slot} error:`, error);
       await sleep(POLL_IDLE_MS);
@@ -257,6 +267,7 @@ async function main(): Promise<void> {
   process.on("SIGUSR2", () => {
     if (draining || stopping) return;
     draining = true;
+    wakeup?.close();
     const timeoutMs = resolveWorkerDrainTimeoutMs(process.env);
     console.info(
       `[Worker ${WORKER_ID}] draining for reload — finishing in-flight jobs (≤ ${Math.round(timeoutMs / 1000)}s), claiming nothing new`,
@@ -331,6 +342,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string) => {
     if (stopping) return shuttingDown ?? Promise.resolve();
     stopping = true;
+    wakeup?.close();
     console.info(`[Worker ${WORKER_ID}] shutting down on ${signal}`);
     clearInterval(recoverTimer);
     clearInterval(pruneTimer);
@@ -348,8 +360,14 @@ async function main(): Promise<void> {
     shuttingDown = shutdown("SIGTERM").finally(() => process.exit(0));
   });
 
+  const slotsWakeup = startWorkWakeup({ pollMs: POLL_IDLE_MS });
+  wakeup = slotsWakeup;
+  // Signal de drain reçu pendant le démarrage : rien à écouter.
+  if (draining || stopping) slotsWakeup.close();
   await Promise.all(
-    Array.from({ length: concurrency }, (_, slot) => runSlot(slot)),
+    Array.from({ length: concurrency }, (_, slot) =>
+      runSlot(slot, slotsWakeup),
+    ),
   );
   if (draining && !stopping) {
     clearInterval(recoverTimer);

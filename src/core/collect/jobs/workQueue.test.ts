@@ -5,7 +5,9 @@ import { Prisma } from "@/generated/prisma/client";
 import {
   BACKGROUND_WORK_KIND,
   BACKGROUND_WORK_STATUS,
+  cancelBackgroundWorkJobById,
   cancelBackgroundWorkJobsForItem,
+  cancelBackgroundWorkJobsForUser,
   cancelOpenCatalogueJobsVisibleToUser,
   claimNextBackgroundWorkJob,
   completeBackgroundWorkJob,
@@ -32,6 +34,7 @@ const h = vi.hoisted(() => ({
   findUnique: vi.fn(),
   findMany: vi.fn(),
   queryRaw: vi.fn(),
+  notify: vi.fn(),
   settingFindUnique: vi.fn(),
   settingUpsert: vi.fn(),
 }));
@@ -51,6 +54,8 @@ vi.mock("@/lib/db/prisma", () => ({
     $queryRaw: h.queryRaw,
   },
 }));
+
+vi.mock("./workWakeup", () => ({ notifyWorkAvailable: h.notify }));
 
 describe("workQueue", () => {
   beforeEach(() => {
@@ -442,6 +447,75 @@ describe("workQueue", () => {
         }),
       }),
     );
+  });
+});
+
+describe("réveil des workers", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.updateMany.mockResolvedValue({ count: 1 });
+    h.findMany.mockResolvedValue([]);
+  });
+
+  const enqueue = (runAfter?: Date) =>
+    enqueueBackgroundWorkJob({
+      kind: BACKGROUND_WORK_KIND.catalogProviderSync,
+      payload: { providerId: "x" },
+      runAfter,
+    });
+
+  it("annonce un job enfilé à l'heure où il sera prenable", async () => {
+    const runAfter = new Date("2026-12-16T13:00:00.000Z");
+    h.create.mockResolvedValueOnce({ id: "job", runAfter });
+    await enqueue(runAfter);
+    expect(h.notify.mock.calls).toEqual([[runAfter]]);
+    // Après l'écriture : un réveil plus tôt ne verrait pas le job.
+    expect(h.create.mock.invocationCallOrder[0]).toBeLessThan(
+      h.notify.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("annonce la reprise d'un job en échec, pas un échec définitif", async () => {
+    h.findUnique.mockResolvedValueOnce({ attempts: 1, status: "running" });
+    await failBackgroundWorkJob("job", new Error("boom"));
+    expect(h.notify.mock.calls).toEqual([
+      [h.update.mock.calls[0][0].data.runAfter],
+    ]);
+
+    h.notify.mockClear();
+    h.findUnique.mockResolvedValueOnce({ attempts: 3, status: "running" });
+    await failBackgroundWorkJob("job", new Error("boom"));
+    expect(h.notify).not.toHaveBeenCalled();
+  });
+
+  it("annonce les jobs rendus à l'arrêt ou repris à un verrou périmé", async () => {
+    await releaseRunningJobsForWorker("worker-a");
+    expect(h.notify).toHaveBeenCalledTimes(1);
+
+    h.findMany.mockResolvedValueOnce([
+      { id: "a", kind: BACKGROUND_WORK_KIND.metadataRefresh, attempts: 1 },
+      { id: "b", kind: BACKGROUND_WORK_KIND.priceRefresh, attempts: 1 },
+    ]);
+    await recoverStaleRunningBackgroundWorkJobs();
+    expect(h.notify).toHaveBeenCalledTimes(2);
+  });
+
+  it("annonce ce qui débloque un job déjà en attente : pause levée, annulation", async () => {
+    await setPausedBackgroundWorkKinds([]);
+    await cancelBackgroundWorkJobById("job");
+    await cancelBackgroundWorkJobsForItem("item");
+    await cancelBackgroundWorkJobsForUser("user");
+    await cancelOpenCatalogueJobsVisibleToUser("user");
+    expect(h.notify).toHaveBeenCalledTimes(5);
+  });
+
+  it("se tait quand rien n'a changé", async () => {
+    h.updateMany.mockResolvedValue({ count: 0 });
+    await releaseRunningJobsForWorker("worker-a");
+    await recoverStaleRunningBackgroundWorkJobs();
+    await cancelBackgroundWorkJobsForItem("item");
+    await cancelBackgroundWorkJobById("job");
+    expect(h.notify).not.toHaveBeenCalled();
   });
 });
 

@@ -824,30 +824,28 @@ dont le titre vaut une annonce pour le signal de type le déclare
 (`barcodeListingNames`). Le garde couvre tous les slots de provider dans
 `src/core/identify`. Aucun résultat changé, cache inchangé.
 
-### Scan d'un livre : réponse de Google Books jetée — mesuré le 2026-12-16, à décider
+### Scan d'un livre : Google Books et numéro de tome — fait le 2026-12-16
 
-La tâche code-barres `googlebooks` tourne à chaque scan de livre ou sans type,
-mais aucun slot ne l'a jamais reçue, depuis l'ajout du provider (`06d0360be`,
-2026-06-19). Rien n'indique que c'était voulu. Le faux ISBN allemand n'est pas
-en cause : au scan, la recherche se fait sans nom et le résolveur ne rend que
-la fiche dont l'ISBN est celui demandé.
+La réponse de Google Books au scan était jetée, faute de slot, depuis l'ajout du
+provider (2026-06-19). Le déclarer seul faisait perdre le numéro de tome à 16
+livres sur 101 : Google titre souvent un tome par son sous-titre (« Le jour du
+départ!! » pour Naruto 27) ou par la série seule (« Soul eater »).
 
-**Déclarer le slot ne suffit pas, et dégrade les scans.** Essai sur les 110
-livres de `BarcodeCache` (vrais appels à Google Books, autres sources reprises
-des observations gardées en base) : 101 réponses, 41 titres changés, dont 16
-perdent leur numéro de tome. L'ISBN est juste, mais Google titre le tome par
-son sous-titre (« Le jour du départ!! » pour Naruto 27) ou par la série seule
-(« Soul eater »). `selectConsensusTitle` suit : sans annonce qui tranche, le
-titre de référence le plus court gagne. L'API ne donne ni série ni numéro ; la
-fiche détaillée (`/volumes/{id}`) en ajoute parfois un dans le titre, pas
-toujours. Le corpus de régression n'a qu'un livre, sans tome : il ne voit rien.
+Réglé pour toutes les sources dans `identify/evidence/volumeTitles.ts` : quand
+une source donne un numéro de tome, une référence qui n'en donne aucun ne vote
+plus pour le titre ; si un titre numéroté la contient, elle confirme ce tome, et
+si elle n'a aucun mot en commun avec lui, elle est écartée (observation gardée).
+Des numéros contradictoires ne concluent rien. Deux titres du même tome, avec ou
+sans sous-titre, font un seul candidat. Hors jeux et matériel, dont les numéros
+de suite ont leurs règles d'édition. Cache `canonical-v90`.
 
-Piste essayée, non retenue sans décision : pour un livre, quand une source donne
-un numéro de tome, un titre de référence sans aucun chiffre ne vote pas pour le
-titre. Plus aucun tome perdu, 24 titres changés, aucun changement sans Google
-Books ; mais 14 scans proposent deux candidats du même nom (1 avant). À faire
-avec : regrouper ces candidats, ajouter des tomes au corpus, monter
-`BARCODE_CACHE_VERSION`.
+Mesuré sur 733 scans gardés en base, sources reprises des observations : la
+règle seule ne change aucun titre. Avec Google Books, 24 titres de livres
+changent, aucun tome perdu, aucune confiance en baisse. Reste : Google écrit
+parfois le titre en capitales (« THE PROMISED NEVERLAND 02 ») ou sans l'édition
+(« Naruto 25 » pour l'édition catalane), et quatre livres gardent un second
+candidat (« Band 12 » n'est pas lu comme un tome). Le corpus de régression n'a
+toujours aucun tome enregistré.
 
 Historique de la question :
 

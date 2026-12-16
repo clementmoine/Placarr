@@ -115,6 +115,7 @@ const PROVIDER_OBJECT_SLOT_TYPES: Record<string, BarcodeLookupType[]> = {
   redump: ["games", "generic"],
   dvdfr: ["movies", "generic"],
   bubble: ["books", "generic"],
+  googlebooks: ["books", "generic"],
   tmdb: [],
 };
 

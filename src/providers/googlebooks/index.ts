@@ -9,6 +9,7 @@ import {
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { defineProvider } from "@/providers/shared/defineProvider";
 
+import type { BarcodeMetadataHit } from "@/core/identify/lookup/payload";
 import type { BarcodeLookupType } from "@/types/providerModule";
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 import { readEnv } from "@/lib/env";
@@ -53,7 +54,20 @@ export const googlebooksModule = defineProvider({
     if (!BARCODE_TYPES.includes(type)) {
       return {} as Record<string, Promise<unknown>>;
     }
+    // Sans nom, le résolveur ne rend que la fiche portant l'ISBN demandé.
     return { googlebooks: deps.fetchFromGoogleBooks("", barcode) };
+  },
+  barcodeLookupSlots: { googlebooks: () => null },
+  buildBarcodeSources(payload) {
+    const hit = payload.googlebooks;
+    if (!hit?.title) return [];
+    return [
+      {
+        mediaType: "books",
+        label: "Google Books",
+        products: [{ name: hit.title, coverUrl: hit.imageUrl }],
+      },
+    ];
   },
   buildTeardownBarcodeTasks(ctx, deps) {
     if (!shouldRunBookBarcodeTeardown(ctx)) return [];
@@ -135,3 +149,11 @@ export const googlebooksModule = defineProvider({
 });
 
 export { createGoogleBooksResolver };
+
+// Ce module possède le slot code-barres `googlebooks` : type déclaré ici,
+// valeur vide dans `barcodeLookupSlots` ; le core n'en nomme aucun.
+declare module "@/core/identify/lookup/payload" {
+  interface BarcodeLookupSlots {
+    googlebooks: BarcodeMetadataHit | null;
+  }
+}

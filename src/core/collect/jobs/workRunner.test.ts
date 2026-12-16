@@ -23,9 +23,6 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
   BACKGROUND_WORK_KIND: {
     metadataRefresh: "metadataRefresh",
     priceRefresh: "priceRefresh",
-    icollectCatalogSync: "icollectCatalogSync",
-    launchboxIndexSync: "launchboxIndexSync",
-    nointroIndexSync: "nointroIndexSync",
     catalogueExtract: "foilExtract",
   },
   enqueueBackgroundWorkJob: h.enqueueBackgroundWorkJob,
@@ -407,42 +404,17 @@ describe("executePriceRefreshJob", () => {
   });
 });
 
-describe("sortes de job historiques d'index local", () => {
-  const job = (kind: string, payload: unknown): BackgroundWorkJobRow =>
-    ({ id: "job-1", kind, payload }) as unknown as BackgroundWorkJobRow;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("lance le rafraîchissement du module qui déclare cette sorte", async () => {
-    const refresh = vi.fn().mockResolvedValue(undefined);
-    h.catalogModuleForLegacyWorkKind.mockReturnValue({ catalog: { refresh } });
-
-    await executeBackgroundWorkJob(job("launchboxIndexSync", { tick: true }));
-
-    expect(h.catalogModuleForLegacyWorkKind).toHaveBeenCalledWith(
-      "launchboxIndexSync",
-    );
-    expect(refresh).toHaveBeenCalledWith({ auto: true });
-  });
-
-  it("un job lancé depuis l'admin n'est pas automatique", async () => {
-    const refresh = vi.fn().mockResolvedValue(undefined);
-    h.catalogModuleForLegacyWorkKind.mockReturnValue({ catalog: { refresh } });
-
-    await executeBackgroundWorkJob(
-      job("icollectCatalogSync", { source: "admin" }),
-    );
-
-    expect(refresh).toHaveBeenCalledWith({ auto: false });
-  });
-
+describe("executeBackgroundWorkJob", () => {
+  // Les sortes historiques déclarées : `legacyCatalogKinds.test.ts`.
   it("une sorte qu'aucun module ne déclare reste une erreur", async () => {
     h.catalogModuleForLegacyWorkKind.mockReturnValue(undefined);
 
     await expect(
-      executeBackgroundWorkJob(job("sorteInconnue", {})),
+      executeBackgroundWorkJob({
+        id: "job-1",
+        kind: "sorteInconnue",
+        payload: {},
+      } as unknown as BackgroundWorkJobRow),
     ).rejects.toThrow(/Unknown background work kind/);
   });
 });

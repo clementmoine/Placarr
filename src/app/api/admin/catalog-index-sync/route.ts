@@ -8,7 +8,6 @@ import { catalogModuleForLegacyWorkKind } from "@/core/catalog/catalog";
 import {
   BACKGROUND_WORK_KIND,
   enqueueBackgroundWorkJob,
-  type BackgroundWorkKind,
 } from "@/core/collect/jobs/workQueue";
 
 export const maxDuration = 30;
@@ -19,40 +18,26 @@ const indexSyncBody = z.object({
   providerId: z.string().nullish(),
 });
 
-const KIND_SPECS: Record<
-  string,
-  { kind: BackgroundWorkKind; label: string; hint: string }
-> = {
-  [BACKGROUND_WORK_KIND.icollectCatalogSync]: {
-    kind: BACKGROUND_WORK_KIND.icollectCatalogSync,
-    label: "iCollect catalog",
-    hint: "Sync iCollect en file (worker catalog).",
-  },
-  [BACKGROUND_WORK_KIND.launchboxIndexSync]: {
-    kind: BACKGROUND_WORK_KIND.launchboxIndexSync,
-    label: "LaunchBox index",
-    hint: "Build LaunchBox index en file (worker catalog).",
-  },
-  [BACKGROUND_WORK_KIND.nointroIndexSync]: {
-    kind: BACKGROUND_WORK_KIND.nointroIndexSync,
-    label: "No-Intro index",
-    hint: "Build No-Intro index en file (worker catalog).",
-  },
-};
-
-function normalizeKind(raw: string): BackgroundWorkKind | null {
-  const key = raw.trim();
-  if (key in KIND_SPECS) return KIND_SPECS[key]!.kind;
-  return null;
-}
-
-/** Remap legacy Local-indexes kinds → unified Sync via module trait (no id literals). */
-function moduleForLegacyWorkKind(kind: string): {
-  providerId: string;
-  label: string;
-} | null {
-  const mod = catalogModuleForLegacyWorkKind(kind);
-  return mod ? { providerId: mod.info.id, label: mod.info.label } : null;
+/** Provider visé par la demande, ou `null` quand `kind` ne désigne rien. */
+function syncTarget(
+  kind: string,
+  providerId: string | undefined,
+): { providerId: string; label: string; hint: string } | null {
+  if (kind === BACKGROUND_WORK_KIND.catalogProviderSync) {
+    if (!providerId) return null;
+    return {
+      providerId,
+      label: `Catalogue Sync (${providerId})`,
+      hint: "Unified Sync via ProviderModule.catalog.refresh",
+    };
+  }
+  const legacy = catalogModuleForLegacyWorkKind(kind);
+  if (!legacy) return null;
+  return {
+    providerId: legacy.info.id,
+    label: legacy.info.label,
+    hint: `Unified Sync (catalogProviderSync → ${legacy.info.id}.catalog.refresh)`,
+  };
 }
 
 /**
@@ -82,87 +67,30 @@ export async function POST(req: NextRequest) {
   const body = await readJsonBody(req, indexSyncBody);
   if (body instanceof NextResponse) return body;
 
-  const rawKind = (body.kind || body.target || "").trim();
-  if (rawKind === BACKGROUND_WORK_KIND.catalogProviderSync) {
-    const providerId = body.providerId?.trim();
-    if (!providerId) {
-      return NextResponse.json(
-        { error: "catalogProviderSync requires providerId" },
-        { status: 400 },
-      );
-    }
-    const job = await enqueueBackgroundWorkJob({
-      kind: BACKGROUND_WORK_KIND.catalogProviderSync,
-      userId: auth.user.id,
-      payload: {
-        providerId,
-        allowDownload: true,
-        source: "admin",
-      },
-      // Une Sync par catalogue : ne pas annuler celles des autres providers.
-      replaceOpenForKind: true,
-      replaceOpenPayloadMatch: { path: ["providerId"], equals: providerId },
-    });
-    return NextResponse.json({
-      ok: true,
-      jobId: job.id,
-      kind: BACKGROUND_WORK_KIND.catalogProviderSync,
-      providerId,
-      label: `Catalogue Sync (${providerId})`,
-      hint: "Unified Sync via ProviderModule.catalog.refresh",
-    });
-  }
-
-  const legacy = moduleForLegacyWorkKind(rawKind);
-  if (legacy) {
-    const job = await enqueueBackgroundWorkJob({
-      kind: BACKGROUND_WORK_KIND.catalogProviderSync,
-      userId: auth.user.id,
-      payload: {
-        providerId: legacy.providerId,
-        allowDownload: true,
-        source: "admin",
-      },
-      replaceOpenForKind: true,
-      replaceOpenPayloadMatch: {
-        path: ["providerId"],
-        equals: legacy.providerId,
-      },
-    });
-    return NextResponse.json({
-      ok: true,
-      jobId: job.id,
-      kind: BACKGROUND_WORK_KIND.catalogProviderSync,
-      providerId: legacy.providerId,
-      label: legacy.label,
-      hint: `Unified Sync (catalogProviderSync → ${legacy.providerId}.catalog.refresh)`,
-    });
-  }
-
-  const kind = normalizeKind(rawKind);
-  if (!kind) {
+  const kind = (body.kind || body.target || "").trim();
+  const target = syncTarget(kind, body.providerId?.trim());
+  if (!target) {
     return NextResponse.json(
-      {
-        error:
-          "kind must be catalogProviderSync (+ providerId), launchboxIndexSync, icollectCatalogSync, or nointroIndexSync",
-      },
+      { error: "kind must be catalogProviderSync, with a providerId" },
       { status: 400 },
     );
   }
 
-  const spec = KIND_SPECS[kind]!;
+  const { providerId, label, hint } = target;
   const job = await enqueueBackgroundWorkJob({
-    kind: spec.kind,
+    kind: BACKGROUND_WORK_KIND.catalogProviderSync,
     userId: auth.user.id,
-    payload: { allowDownload: true, source: "admin" },
+    payload: { providerId, allowDownload: true, source: "admin" },
+    // Une Sync par catalogue : ne pas annuler celles des autres providers.
     replaceOpenForKind: true,
+    replaceOpenPayloadMatch: { path: ["providerId"], equals: providerId },
   });
-
   return NextResponse.json({
     ok: true,
     jobId: job.id,
-    kind: spec.kind,
-    label: spec.label,
-    hint: spec.hint,
+    kind: BACKGROUND_WORK_KIND.catalogProviderSync,
+    providerId,
+    label,
+    hint,
   });
 }

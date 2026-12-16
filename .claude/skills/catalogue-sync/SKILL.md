@@ -12,7 +12,8 @@ References: `docs/admin_surface.md` (admin vs CLI), `docs/data-layout.md`, `docs
 - Product surface is **admin web + worker only** (Plex-like). `scripts/*.ts` and `tsx src/providers/<id>/…` CLIs are dev-only debug tools; never add an npm alias for a business ingest without an admin surface, and never tell the user to run a CLI to densify a corpus.
 - Queue: Postgres table `BackgroundWorkJob`, claimed with `SKIP LOCKED` — kinds and pools in `src/core/collect/jobs/workQueue.ts`, execution in `workRunner.ts`, process `scripts/backgroundWorker.ts`.
   - Interactive pool (`pnpm worker`): `metadataRefresh`, `priceRefresh`, `catalogueExtract`, `apkStoreFetch`, `catalogProviderSync`.
-  - Catalog pool (`pnpm worker:catalog`, `WORKER_KINDS=catalog`): `icollectCatalogSync`, `launchboxIndexSync`, `nointroIndexSync`, `catalogProviderSync`.
+  - Catalog pool (`pnpm worker:catalog`, `WORKER_KINDS=catalog`): `catalogProviderSync`.
+  - Old per-corpus kinds still stored in rows are aliases of `catalogProviderSync`, declared by their provider (`catalog.legacyWorkKind`) and read only by `jobs/legacyCatalogKinds.ts`. Any worker that claims `catalogProviderSync` claims them too. Never enqueue one, never declare one for a new corpus.
   - In dev, `pnpm dev` starts both through `scripts/superviseDevWorker.ts`, which restarts the child on crash or source change.
 - Catalogue Sync = one job `catalogProviderSync` → `ProviderModule.catalog.refresh` (harvest + faces + embeddings), granular via `only` / `langs` / `limit`. Long extracts checkpoint into `payload.completedSteps`. Legacy `CATALOGUE_PACKS` / `catalogueExtract` still exist; the target is a single Sync path.
 - Pack data under `data/<pack>/` (gitignored, re-derivable), served at `/assets/<pack>/…`; paths only through `src/lib/packPaths.ts`. Fetch only when the remote hash differs from the ledger; staging is transit and gets purged after promotion.

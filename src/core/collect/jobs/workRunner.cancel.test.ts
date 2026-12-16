@@ -22,9 +22,6 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
   BACKGROUND_WORK_KIND: {
     metadataRefresh: "metadataRefresh",
     priceRefresh: "priceRefresh",
-    icollectCatalogSync: "icollectCatalogSync",
-    launchboxIndexSync: "launchboxIndexSync",
-    nointroIndexSync: "nointroIndexSync",
     catalogProviderSync: "catalogProviderSync",
     catalogueExtract: "foilExtract",
     apkStoreFetch: "apkStoreFetch",

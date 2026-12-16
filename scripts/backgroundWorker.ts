@@ -7,7 +7,7 @@
  *
  * Pools (set `WORKER_KINDS`):
  *   interactive (default) → metadata + price + extract (+ catalog fallback)
- *   catalog               → catalogProviderSync + legacy index kinds
+ *   catalog               → catalogProviderSync (+ its stored legacy kinds)
  *   all / *               → every kind (legacy / debug)
  *
  *   pnpm worker
@@ -35,7 +35,6 @@ import {
   resolveWorkerKinds,
   INTERACTIVE_WORKER_KINDS,
   BACKGROUND_WORK_KIND,
-  type BackgroundWorkKind,
 } from "../src/core/collect/jobs/workQueue";
 
 const BACKGROUND_WORK_KIND_METADATA_REFRESH =
@@ -45,6 +44,7 @@ import {
   isBackgroundWorkAbandonedError,
   isBackgroundWorkInterruptedError,
 } from "../src/core/collect/jobs/workJobOutcome";
+import { withLegacyCatalogKinds } from "../src/core/collect/jobs/legacyCatalogKinds";
 import { executeBackgroundWorkJob } from "../src/core/collect/jobs/workRunner";
 import {
   startWorkWakeup,
@@ -76,11 +76,12 @@ const STALE_SWEEP_MS = Number.parseInt(
 );
 
 /** Default pool: keep heavy catalog crawls off the interactive enrich worker. */
-function resolveClaimKinds(): readonly BackgroundWorkKind[] | null {
-  if (process.env.WORKER_KINDS?.trim()) {
-    return resolveWorkerKinds(process.env.WORKER_KINDS);
-  }
-  return INTERACTIVE_WORKER_KINDS;
+function resolveClaimKinds(): readonly string[] | null {
+  return withLegacyCatalogKinds(
+    process.env.WORKER_KINDS?.trim()
+      ? resolveWorkerKinds(process.env.WORKER_KINDS)
+      : INTERACTIVE_WORKER_KINDS,
+  );
 }
 
 /** Item-grain kinds — claim/complete would drown stdout during shelf refresh. */

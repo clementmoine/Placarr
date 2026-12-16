@@ -13,9 +13,6 @@ export type BackgroundJob = {
     | "priceRefresh"
     | "foilExtract"
     | "apkStoreFetch"
-    | "icollectCatalogSync"
-    | "launchboxIndexSync"
-    | "nointroIndexSync"
     | "catalogProviderSync";
   startedAt: string;
   cancellable: boolean;

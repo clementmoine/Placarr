@@ -34,7 +34,13 @@ vi.mock("@/core/collect/jobs/catalogAutoLink", () => ({
 
 import { getProviderModule } from "@/core/catalog/catalog";
 
-import type { BackgroundWorkJobRow } from "./workQueue";
+import { catalogSyncKinds, withLegacyCatalogKinds } from "./legacyCatalogKinds";
+import { isBackgroundWorkInterruptedError } from "./workJobOutcome";
+import {
+  CATALOG_WORKER_KINDS,
+  INTERACTIVE_WORKER_KINDS,
+  type BackgroundWorkJobRow,
+} from "./workQueue";
 import { executeBackgroundWorkJob } from "./workRunner";
 
 const STORED_KINDS = [
@@ -88,5 +94,53 @@ describe.each(STORED_KINDS)("ligne ancienne %s", (kind, providerId) => {
     await expect(executeBackgroundWorkJob(job(kind, {}))).rejects.toThrow(
       "index illisible",
     );
+  });
+
+  it("suit la voie d'une Sync : verrou rafraîchi, signal, propagation", async () => {
+    const refresh = spyRefresh(providerId);
+
+    await executeBackgroundWorkJob(job(kind, { tick: true }));
+
+    expect(refresh).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(h.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "job-ancien", status: "running" },
+        data: expect.objectContaining({ lockedAt: expect.any(Date) }),
+      }),
+    );
+    expect(h.propagate).toHaveBeenCalledWith({ providerId });
+    expect(h.autoLink).toHaveBeenCalledWith({ providerId });
+  });
+
+  it("s'interrompt au rechargement du worker au lieu de rester en cours", async () => {
+    const refresh = spyRefresh(providerId).mockImplementation(
+      (opts) =>
+        new Promise((_resolve, reject) => {
+          opts?.signal?.addEventListener("abort", () =>
+            reject(opts.signal?.reason),
+          );
+        }),
+    );
+    const worker = new AbortController();
+    const run = executeBackgroundWorkJob(job(kind, {}), {
+      signal: worker.signal,
+    }).catch((error: unknown) => error);
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    worker.abort(new Error("rechargement"));
+
+    expect(isBackgroundWorkInterruptedError(await run)).toBe(true);
+  });
+
+  it("est réclamée par tout worker qui prend les Sync catalogue", () => {
+    expect(catalogSyncKinds()).toContain(kind);
+    expect(withLegacyCatalogKinds(CATALOG_WORKER_KINDS)).toContain(kind);
+    expect(withLegacyCatalogKinds(INTERACTIVE_WORKER_KINDS)).toContain(kind);
+    expect(withLegacyCatalogKinds(["metadataRefresh"])).toEqual([
+      "metadataRefresh",
+    ]);
+    expect(withLegacyCatalogKinds([])).toEqual([]);
+    expect(withLegacyCatalogKinds(null)).toBeNull();
   });
 });

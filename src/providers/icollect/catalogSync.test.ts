@@ -16,7 +16,6 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
   BACKGROUND_WORK_KIND: {
     metadataRefresh: "metadataRefresh",
     priceRefresh: "priceRefresh",
-    icollectCatalogSync: "icollectCatalogSync",
     catalogProviderSync: "catalogProviderSync",
   },
   enqueueBackgroundWorkJob: h.enqueueBackgroundWorkJob,

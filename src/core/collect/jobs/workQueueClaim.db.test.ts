@@ -10,7 +10,6 @@ import {
   CATALOG_WORKER_KINDS,
   claimNextBackgroundWorkJob,
   INTERACTIVE_WORKER_KINDS,
-  type BackgroundWorkKind,
 } from "./workQueue";
 
 /**
@@ -35,6 +34,13 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: h.prisma }));
 
 const K = BACKGROUND_WORK_KIND;
 const UNKNOWN_KIND = "sorteInconnue";
+/**
+ * Valeurs encore stockables d'anciennes Sync par corpus (alias déclarés par
+ * les providers, `legacyCatalogKinds.ts`). La file ne les connaît pas : elles
+ * passent au rang d'une `catalogProviderSync`.
+ */
+const LEGACY_KIND = "icollectCatalogSync";
+const OTHER_LEGACY_KINDS = ["nointroIndexSync", "launchboxIndexSync"] as const;
 
 type Job = {
   id: string;
@@ -76,7 +82,6 @@ function expectedClaim(
 
   const allowed = ready.filter((job) => {
     if (kinds && !kinds.includes(job.kind)) return false;
-    if (job.kind === K.icollectCatalogSync) return !metadataWaits;
     if (job.kind === K.priceRefresh) return !metadataWaits || priceSlotFree;
     if (job.kind === K.catalogueExtract) return running(job.kind) === 0;
     return true;
@@ -84,7 +89,6 @@ function expectedClaim(
   const rank = (kind: string) => {
     if (kind === K.priceRefresh && priceSlotFree) return -1;
     if (kind === K.metadataRefresh) return 0;
-    if (kind === K.icollectCatalogSync) return 2;
     if (kind === K.catalogueExtract) return 3;
     return 1;
   };
@@ -95,7 +99,7 @@ function expectedClaim(
 /** Prend jusqu'à ce que plus rien ne soit prenable, en comparant à chaque fois. */
 async function expectDrainMatches(
   initial: readonly Job[],
-  kinds: readonly BackgroundWorkKind[] | null,
+  kinds: readonly string[] | null,
 ): Promise<string[]> {
   const jobs = initial.map((job) => ({ ...job }));
   await seed(jobs);
@@ -127,8 +131,9 @@ function combinations<T>(choices: readonly (readonly T[])[]): T[][] {
 
 const POOLS = [
   ["toutes les sortes", null],
-  ["interactif", INTERACTIVE_WORKER_KINDS],
-  ["catalogue", CATALOG_WORKER_KINDS],
+  // Comme `withLegacyCatalogKinds` : qui prend les Sync prend leurs alias.
+  ["interactif", [...INTERACTIVE_WORKER_KINDS, LEGACY_KIND]],
+  ["catalogue", [...CATALOG_WORKER_KINDS, LEGACY_KIND]],
 ] as const;
 
 describe.skipIf(!hasEnv("DATABASE_URL"))("ordre de prise de la file", () => {
@@ -176,7 +181,7 @@ describe.skipIf(!hasEnv("DATABASE_URL"))("ordre de prise de la file", () => {
       const pendingKinds = [
         K.metadataRefresh,
         K.priceRefresh,
-        K.icollectCatalogSync,
+        LEGACY_KIND,
         K.catalogueExtract,
         K.catalogProviderSync,
       ];
@@ -226,10 +231,10 @@ describe.skipIf(!hasEnv("DATABASE_URL"))("ordre de prise de la file", () => {
 
   it("départage par ancienneté les sortes sans règle propre, même inconnues", async () => {
     const plain = [
-      K.nointroIndexSync,
+      OTHER_LEGACY_KINDS[0],
       UNKNOWN_KIND,
       K.apkStoreFetch,
-      K.launchboxIndexSync,
+      OTHER_LEGACY_KINDS[1],
       K.catalogProviderSync,
     ];
     const jobs = plain.map((kind, age): Job => ({
@@ -261,9 +266,10 @@ describe.skipIf(!hasEnv("DATABASE_URL"))("ordre de prise de la file", () => {
   it("une métadonnée en attente bloque même hors du pool qui prend", async () => {
     const jobs: Job[] = [
       { id: "m", kind: K.metadataRefresh, status: "pending", age: 1 },
-      { id: "i", kind: K.icollectCatalogSync, status: "pending", age: 0 },
+      { id: "p", kind: K.priceRefresh, status: "pending", age: 0 },
+      { id: "p-tourne", kind: K.priceRefresh, status: "running", age: 0 },
     ];
-    expect(await expectDrainMatches(jobs, CATALOG_WORKER_KINDS)).toEqual([]);
+    expect(await expectDrainMatches(jobs, [K.priceRefresh])).toEqual([]);
   });
 
   it("une sorte en pause n'est pas prise, mais bloque toujours les autres", async () => {
@@ -275,9 +281,10 @@ describe.skipIf(!hasEnv("DATABASE_URL"))("ordre de prise de la file", () => {
         { id: "m", kind: K.metadataRefresh, status: "pending", age: 0 },
         { id: "p-tourne", kind: K.priceRefresh, status: "running", age: 0 },
         { id: "p", kind: K.priceRefresh, status: "pending", age: 1 },
-        { id: "i", kind: K.icollectCatalogSync, status: "pending", age: 2 },
+        { id: "i", kind: LEGACY_KIND, status: "pending", age: 2 },
         { id: "s", kind: K.catalogProviderSync, status: "pending", age: 3 },
       ]);
+      expect((await claimNextBackgroundWorkJob("test"))?.id).toBe("i");
       expect((await claimNextBackgroundWorkJob("test"))?.id).toBe("s");
       expect(await claimNextBackgroundWorkJob("test")).toBeNull();
     } finally {

@@ -9,10 +9,11 @@ import { prisma } from "@/lib/db/prisma";
 export const BACKGROUND_WORK_KIND = {
   metadataRefresh: "metadataRefresh",
   priceRefresh: "priceRefresh",
-  icollectCatalogSync: "icollectCatalogSync",
-  launchboxIndexSync: "launchboxIndexSync",
-  nointroIndexSync: "nointroIndexSync",
-  /** Provider-blind catalog refresh — payload `{ providerId, auto? }`. */
+  /**
+   * Provider-blind catalog refresh — payload `{ providerId, auto? }`.
+   * Les sortes historiques par corpus en sont des alias déclarés par leur
+   * provider : voir `legacyCatalogKinds.ts`.
+   */
   catalogProviderSync: "catalogProviderSync",
   /** Legacy store-only job — new work goes through `catalogueExtract` (APK first). */
   apkStoreFetch: "apkStoreFetch",
@@ -45,9 +46,6 @@ export const INTERACTIVE_WORKER_KINDS: readonly BackgroundWorkKind[] = [
 
 /** Local index / catalog crawl — dedicated process (`pnpm worker:catalog`). */
 export const CATALOG_WORKER_KINDS: readonly BackgroundWorkKind[] = [
-  BACKGROUND_WORK_KIND.icollectCatalogSync,
-  BACKGROUND_WORK_KIND.launchboxIndexSync,
-  BACKGROUND_WORK_KIND.nointroIndexSync,
   BACKGROUND_WORK_KIND.catalogProviderSync,
 ];
 
@@ -104,12 +102,6 @@ const CLAIM_RULES = {
   },
   [BACKGROUND_WORK_KIND.apkStoreFetch]: { rank: 1 },
   [BACKGROUND_WORK_KIND.catalogProviderSync]: { rank: 1 },
-  [BACKGROUND_WORK_KIND.launchboxIndexSync]: { rank: 1 },
-  [BACKGROUND_WORK_KIND.nointroIndexSync]: { rank: 1 },
-  [BACKGROUND_WORK_KIND.icollectCatalogSync]: {
-    rank: 2,
-    yieldsTo: [BACKGROUND_WORK_KIND.metadataRefresh],
-  },
   // Long et bavard sur le CDN : un seul à la fois.
   [BACKGROUND_WORK_KIND.catalogueExtract]: { rank: 3, maxRunning: 1 },
 } satisfies Record<BackgroundWorkKind, ClaimRule>;
@@ -351,17 +343,17 @@ export async function cancelBackgroundWorkJobsForUser(
  * admin — including system-wide rows (`userId` null) that enqueue from auto
  * Sync. « Tout annuler » must hit the same set as the list, not only rows
  * stamped with the caller's id.
+ *
+ * @param syncKinds Stored kinds that mean a catalogue Sync (`catalogSyncKinds()`).
  */
 export async function cancelOpenCatalogueJobsVisibleToUser(
   userId: string,
+  syncKinds: readonly string[],
 ): Promise<number> {
-  const kinds: BackgroundWorkKind[] = [
+  const kinds = [
     BACKGROUND_WORK_KIND.catalogueExtract,
     BACKGROUND_WORK_KIND.apkStoreFetch,
-    BACKGROUND_WORK_KIND.catalogProviderSync,
-    BACKGROUND_WORK_KIND.icollectCatalogSync,
-    BACKGROUND_WORK_KIND.launchboxIndexSync,
-    BACKGROUND_WORK_KIND.nointroIndexSync,
+    ...syncKinds,
   ];
   const result = await prisma.backgroundWorkJob.updateMany({
     where: {
@@ -470,13 +462,13 @@ export async function setPausedBackgroundWorkKinds(
  */
 export async function claimNextBackgroundWorkJob(
   workerId: string = randomUUID(),
-  kinds: readonly BackgroundWorkKind[] | null = null,
+  kinds: readonly string[] | null = null,
 ): Promise<BackgroundWorkJobRow | null> {
   // Empty array = misconfigured pool (never claim). null = all kinds.
   if (kinds && kinds.length === 0) {
     return null;
   }
-  const paused = await readPausedBackgroundWorkKinds();
+  const paused: readonly string[] = await readPausedBackgroundWorkKinds();
   if (kinds && kinds.every((kind) => paused.includes(kind))) {
     return null;
   }

@@ -73,16 +73,6 @@ const METADATA_JOB_TIMEOUT_MS = 90_000;
 /** Price scrapes must not monopolize every worker slot for minutes. */
 const PRICE_JOB_TIMEOUT_MS = 60_000;
 
-/** Admin Local indexes → full rebuild; tick / auto schedule → soft pass. */
-function catalogIndexJobIsAuto(payload: unknown): boolean {
-  if (payload && typeof payload === "object" && !Array.isArray(payload)) {
-    const row = payload as Record<string, unknown>;
-    if (row.source === "admin") return false;
-    if (row.tick === true) return true;
-  }
-  return true;
-}
-
 function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
@@ -440,176 +430,6 @@ export async function executeBackgroundWorkJob(
     return;
   }
 
-  /*
-    Sortes historiques d'index local (une par corpus) : le module qui en
-    déclare une (`catalog.legacyWorkKind`) la traite par son rafraîchissement,
-    comme une Sync. Le lanceur ne nomme aucun corpus.
-  */
-  const { catalogModuleForLegacyWorkKind } =
-    await import("@/core/catalog/catalog");
-  const legacyModule = catalogModuleForLegacyWorkKind(job.kind);
-  if (legacyModule?.catalog) {
-    await legacyModule.catalog.refresh({
-      auto: catalogIndexJobIsAuto(payload),
-    });
-    return;
-  }
-
-  if (job.kind === BACKGROUND_WORK_KIND.catalogProviderSync) {
-    /*
-      Restreint ici comme les autres branches le font : `payload` est
-      volontairement `unknown` en tête de fonction, et chaque type de job dit
-      lui-même ce qu'il attend. La forme est documentée sur `workQueue` —
-      `{ providerId, auto?, only?, skip?, langs?, limit? }`.
-    */
-    const catalogPayload =
-      payload && typeof payload === "object" && !Array.isArray(payload)
-        ? (payload as Record<string, unknown>)
-        : {};
-    const providerId =
-      typeof catalogPayload.providerId === "string"
-        ? catalogPayload.providerId.trim()
-        : "";
-    if (!providerId) throw new Error("catalogProviderSync requires providerId");
-    const { getCatalogProviderModule } = await import("@/core/catalog/catalog");
-    const { catalogRefreshOptsFromPayload } =
-      await import("@/lib/admin/catalogRefreshOpts");
-    const mdl = getCatalogProviderModule(providerId);
-    if (!mdl?.catalog) {
-      throw new Error(`No catalog hooks for provider ${providerId}`);
-    }
-    // Heartbeat like foilExtract — Bandai/dbscards crawls outlive the 30 min
-    // stale window and used to flip running→pending while still working.
-    const heartbeat = setInterval(() => {
-      void touchBackgroundWorkJobLock(job.id);
-    }, FOIL_LOCK_HEARTBEAT_MS);
-    if (typeof heartbeat.unref === "function") heartbeat.unref();
-    void touchBackgroundWorkJobLock(job.id);
-
-    /*
-      Admin Logs polls `data/<pack>/logs/foil-extract.log`. The enqueue route
-      only seeds « waiting for worker… » — tee console into that file so Sync
-      progress (scryfall-faces, seed, …) is visible like legacy foilExtract.
-    */
-    const { cataloguePackInfo } = await import("@/lib/admin/cataloguePacks");
-    const extractTarget = cataloguePackInfo(
-      mdl.catalog.dataPack,
-    )?.extractTarget;
-    const {
-      appendCatalogueExtractLog,
-      appendCatalogueExtractLogSync,
-      catalogueLogLineForProvider,
-    } = await import("@/lib/admin/catalogueExtractLog");
-    const { catalogProviderIdsForDataPack } =
-      await import("@/providers/shared/packOwner");
-    const sharedLog =
-      catalogProviderIdsForDataPack(mdl.catalog.dataPack).length > 1;
-    const { withConsoleTee } =
-      await import("@/lib/admin/catalogueExtractRunner");
-
-    const runRefresh = async (signal: AbortSignal) => {
-      // Client du jeu d'abord (APK du store, client CDN… — ADR-026) :
-      // l'extract qui suit a son binaire.
-      const { ensurePackClient } = await import("@/lib/admin/catalogueClient");
-      await ensurePackClient(mdl.catalog!.dataPack, {
-        onLog: (line) => rawLog.info(line),
-        signal,
-      });
-      throwIfJobAborted(signal);
-      const { resume } = await runWithCatalogSyncResumeScope(() =>
-        mdl.catalog!.refresh({
-          ...catalogRefreshOptsFromPayload(catalogPayload),
-          signal,
-        }),
-      );
-      // Annulé pendant la dernière étape : pas de propagation d'une Sync à moitié.
-      throwIfJobAborted(signal);
-      await enqueueCatalogSyncResume({
-        jobId: job.id,
-        userId: job.userId,
-        providerId,
-        payload: catalogPayload,
-        resume,
-      });
-      // Corpus densified → soft-refresh shelf items sharing those printKeys.
-      const { enqueuePrintCatalogPropagate } =
-        await import("@/core/collect/jobs/printCatalogPropagate");
-      const n = await enqueuePrintCatalogPropagate({ providerId });
-      await mergeBackgroundWorkJobPayload(job.id, {
-        propagatedItemCount: n,
-      });
-      if (n > 0) {
-        catalogProviderSyncLog.info(
-          `${providerId}: propagated soft refresh to ${n} shelf item(s)`,
-        );
-      }
-      // Items manuels que la Sync permet désormais de relier (P0 §5).
-      const { runCatalogAutoLink } =
-        await import("@/core/collect/jobs/catalogAutoLink");
-      const linkResult = await runCatalogAutoLink({ providerId });
-      await mergeBackgroundWorkJobPayload(job.id, {
-        catalogLinkedItemCount: linkResult.linked,
-        catalogLinkProposalCount: linkResult.proposed,
-      });
-      if (linkResult.linked > 0 || linkResult.proposed > 0) {
-        catalogProviderSyncLog.info(
-          `${providerId}: linked ${linkResult.linked} manual item(s), ${linkResult.proposed} proposal(s)`,
-        );
-      }
-    };
-
-    try {
-      if (extractTarget) {
-        await appendCatalogueExtractLog(
-          extractTarget,
-          `status=running jobId=${job.id} provider=${providerId}`,
-        );
-        try {
-          let cancelled = false;
-          await runJobCancellable(job, options, async (signal) => {
-            try {
-              await withConsoleTee(
-                (line) =>
-                  appendCatalogueExtractLogSync(
-                    extractTarget,
-                    catalogueLogLineForProvider(line, providerId, sharedLog),
-                  ),
-                () => runRefresh(signal),
-              );
-            } catch (err) {
-              if (signal.aborted) cancelled = true;
-              throw err;
-            }
-          });
-          if (cancelled || (await isBackgroundWorkJobCancelled(job.id))) {
-            await appendCatalogueExtractLog(extractTarget, "status=cancelled");
-          } else {
-            await appendCatalogueExtractLog(extractTarget, "status=done");
-          }
-        } catch (err) {
-          if (isBackgroundWorkInterruptedError(err)) {
-            await appendCatalogueExtractLog(
-              extractTarget,
-              "status=interrupted (rechargement du worker — reprise en attente)",
-            );
-            throw err;
-          }
-          await appendCatalogueExtractLog(extractTarget, "status=failed");
-          await appendCatalogueExtractLog(
-            extractTarget,
-            err instanceof Error ? err.message : String(err),
-          );
-          throw err;
-        }
-      } else {
-        await runJobCancellable(job, options, runRefresh);
-      }
-    } finally {
-      clearInterval(heartbeat);
-    }
-    return;
-  }
-
   if (job.kind === BACKGROUND_WORK_KIND.catalogueExtract) {
     await executeFoilExtractJob(
       job,
@@ -628,7 +448,165 @@ export async function executeBackgroundWorkJob(
     return;
   }
 
+  // Le registre ne se charge que pour une Sync (ou une sorte inconnue).
+  const { catalogSyncPayloadOf } =
+    await import("@/core/collect/jobs/legacyCatalogKinds");
+  const syncPayload = catalogSyncPayloadOf(job);
+  if (syncPayload) {
+    await executeCatalogProviderSyncJob(job, syncPayload, options);
+    return;
+  }
+
   throw new Error(`Unknown background work kind: ${job.kind}`);
+}
+
+/**
+ * Sync d'un catalogue par son provider. `catalogPayload` :
+ * `{ providerId, auto?, only?, skip?, langs?, limit? }`.
+ */
+async function executeCatalogProviderSyncJob(
+  job: BackgroundWorkJobRow,
+  catalogPayload: Record<string, unknown>,
+  options?: ExecuteBackgroundWorkOptions,
+): Promise<void> {
+  const providerId =
+    typeof catalogPayload.providerId === "string"
+      ? catalogPayload.providerId.trim()
+      : "";
+  if (!providerId) throw new Error("catalogProviderSync requires providerId");
+  const { getCatalogProviderModule } = await import("@/core/catalog/catalog");
+  const { catalogRefreshOptsFromPayload } =
+    await import("@/lib/admin/catalogRefreshOpts");
+  const mdl = getCatalogProviderModule(providerId);
+  if (!mdl?.catalog) {
+    throw new Error(`No catalog hooks for provider ${providerId}`);
+  }
+  // Heartbeat like foilExtract — Bandai/dbscards crawls outlive the 30 min
+  // stale window and used to flip running→pending while still working.
+  const heartbeat = setInterval(() => {
+    void touchBackgroundWorkJobLock(job.id);
+  }, FOIL_LOCK_HEARTBEAT_MS);
+  if (typeof heartbeat.unref === "function") heartbeat.unref();
+  void touchBackgroundWorkJobLock(job.id);
+
+  /*
+      Admin Logs polls `data/<pack>/logs/foil-extract.log`. The enqueue route
+      only seeds « waiting for worker… » — tee console into that file so Sync
+      progress (scryfall-faces, seed, …) is visible like legacy foilExtract.
+    */
+  const { cataloguePackInfo } = await import("@/lib/admin/cataloguePacks");
+  const extractTarget = cataloguePackInfo(mdl.catalog.dataPack)?.extractTarget;
+  const {
+    appendCatalogueExtractLog,
+    appendCatalogueExtractLogSync,
+    catalogueLogLineForProvider,
+  } = await import("@/lib/admin/catalogueExtractLog");
+  const { catalogProviderIdsForDataPack } =
+    await import("@/providers/shared/packOwner");
+  const sharedLog =
+    catalogProviderIdsForDataPack(mdl.catalog.dataPack).length > 1;
+  const { withConsoleTee } = await import("@/lib/admin/catalogueExtractRunner");
+
+  const runRefresh = async (signal: AbortSignal) => {
+    // Client du jeu d'abord (APK du store, client CDN… — ADR-026) :
+    // l'extract qui suit a son binaire.
+    const { ensurePackClient } = await import("@/lib/admin/catalogueClient");
+    await ensurePackClient(mdl.catalog!.dataPack, {
+      onLog: (line) => rawLog.info(line),
+      signal,
+    });
+    throwIfJobAborted(signal);
+    const { resume } = await runWithCatalogSyncResumeScope(() =>
+      mdl.catalog!.refresh({
+        ...catalogRefreshOptsFromPayload(catalogPayload),
+        signal,
+      }),
+    );
+    // Annulé pendant la dernière étape : pas de propagation d'une Sync à moitié.
+    throwIfJobAborted(signal);
+    await enqueueCatalogSyncResume({
+      jobId: job.id,
+      userId: job.userId,
+      providerId,
+      payload: catalogPayload,
+      resume,
+    });
+    // Corpus densified → soft-refresh shelf items sharing those printKeys.
+    const { enqueuePrintCatalogPropagate } =
+      await import("@/core/collect/jobs/printCatalogPropagate");
+    const n = await enqueuePrintCatalogPropagate({ providerId });
+    await mergeBackgroundWorkJobPayload(job.id, {
+      propagatedItemCount: n,
+    });
+    if (n > 0) {
+      catalogProviderSyncLog.info(
+        `${providerId}: propagated soft refresh to ${n} shelf item(s)`,
+      );
+    }
+    // Items manuels que la Sync permet désormais de relier (P0 §5).
+    const { runCatalogAutoLink } =
+      await import("@/core/collect/jobs/catalogAutoLink");
+    const linkResult = await runCatalogAutoLink({ providerId });
+    await mergeBackgroundWorkJobPayload(job.id, {
+      catalogLinkedItemCount: linkResult.linked,
+      catalogLinkProposalCount: linkResult.proposed,
+    });
+    if (linkResult.linked > 0 || linkResult.proposed > 0) {
+      catalogProviderSyncLog.info(
+        `${providerId}: linked ${linkResult.linked} manual item(s), ${linkResult.proposed} proposal(s)`,
+      );
+    }
+  };
+
+  try {
+    if (extractTarget) {
+      await appendCatalogueExtractLog(
+        extractTarget,
+        `status=running jobId=${job.id} provider=${providerId}`,
+      );
+      try {
+        let cancelled = false;
+        await runJobCancellable(job, options, async (signal) => {
+          try {
+            await withConsoleTee(
+              (line) =>
+                appendCatalogueExtractLogSync(
+                  extractTarget,
+                  catalogueLogLineForProvider(line, providerId, sharedLog),
+                ),
+              () => runRefresh(signal),
+            );
+          } catch (err) {
+            if (signal.aborted) cancelled = true;
+            throw err;
+          }
+        });
+        if (cancelled || (await isBackgroundWorkJobCancelled(job.id))) {
+          await appendCatalogueExtractLog(extractTarget, "status=cancelled");
+        } else {
+          await appendCatalogueExtractLog(extractTarget, "status=done");
+        }
+      } catch (err) {
+        if (isBackgroundWorkInterruptedError(err)) {
+          await appendCatalogueExtractLog(
+            extractTarget,
+            "status=interrupted (rechargement du worker — reprise en attente)",
+          );
+          throw err;
+        }
+        await appendCatalogueExtractLog(extractTarget, "status=failed");
+        await appendCatalogueExtractLog(
+          extractTarget,
+          err instanceof Error ? err.message : String(err),
+        );
+        throw err;
+      }
+    } else {
+      await runJobCancellable(job, options, runRefresh);
+    }
+  } finally {
+    clearInterval(heartbeat);
+  }
 }
 
 /**

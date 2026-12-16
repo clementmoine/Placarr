@@ -99,9 +99,13 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   `VACUUM FULL "BackgroundWorkJob"` (verrou exclusif bref, workers arrêtés,
   après `pnpm db:backup`). Sans effet sensible sur la prise : à faire
   seulement pour la place.
-- `core/collect/jobs/workQueue.ts` et `workRunner.ts` importent encore
-  `providers/icollect|launchbox|nointro/pipeline` pour trois sortes de job
-  historiques, alors que l'admin les remappe déjà sur `catalogProviderSync`.
+- ~~Trois sortes de job historiques nommées dans la file~~ — fait le
+  16 décembre 2026 (ADR-003, addendum « sortes historiques »). Les imports de
+  pipelines étaient déjà partis la veille ; restaient les trois valeurs dans la
+  file, ses règles, le menu et l'API admin. Ce sont maintenant des alias de
+  `catalogProviderSync`, déclarés par `catalog.legacyWorkKind`. Les trois
+  déclarations pourront partir quand plus aucune base (ni dump à restaurer) ne
+  porte de ligne ouverte de ces sortes.
 
 ## Reste — providers (gain de lignes, risque faible à moyen)
 
@@ -218,7 +222,8 @@ sont ceux du fichier ce jour-là.
 2. ~~**Trois sortes de job nommées**~~ — fait le 15 décembre : le lanceur
    résout ces sortes par `catalogModuleForLegacyWorkKind`,
    `core/collect/jobs` n'importe plus aucun provider nommé. Les trois noms
-   de sorte restent dans la file (priorités SQL, libellés du menu).
+   de sorte, restés dans la file (priorités SQL, libellés du menu), en sont
+   sortis le 16 décembre.
 3. **Renommage `croppedImageUrl`** (l. 536) : 43 occurrences dans 6 fichiers
    de `core/enrich`, couche peu testée.
 4. ~~**`axios` nu** dans `lib/admin/apkStoreFetch.ts`~~ — fait le 15

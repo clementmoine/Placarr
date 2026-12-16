@@ -89,6 +89,32 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
     avec 500 jobs en attente, et une priorité figée à l'enfilage ne sait pas
     dire « premier tant qu'aucun prix ne tourne ».
   - Reprises après échec : 15 s, 1 min, puis 4 min au plus, avec 20 % d'aléa.
+- **Addendum 2026-12-16 — sortes historiques déclarées par les providers** :
+  - Constat : trois corpus locaux gardaient leur propre sorte de job, écrite
+    dans la file, ses pools, ses règles, le menu et l'API admin, alors que
+    plus rien ne les enfilait. Leur branche d'exécution n'avait ni battement de
+    cœur, ni annulation, ni reprise, ni propagation aux étagères.
+  - Contrat : `catalog.legacyWorkKind` (valeur stockée, jamais renommée) fait
+    d'une ligne ancienne un alias de `catalogProviderSync` pour ce provider.
+    `core/collect/jobs/legacyCatalogKinds.ts` est le seul lecteur : payload
+    équivalent (`auto`, sauf `source: "admin"`), sortes à réclamer, à lister et
+    à annuler. Un worker qui prend les Sync prend aussi leurs alias. La file
+    (`workQueue.ts`) ne peut pas lire le registre, que des providers
+    importent : ses appelants lui passent les sortes.
+  - Pas de réécriture des lignes en base ni de migration : l'alias suffit et
+    ne coûte qu'une déclaration. Un nouveau corpus n'en déclare pas.
+  - Ordre de prise : un alias n'a pas de règle et prend le rang par défaut (1),
+    celui de `catalogProviderSync`. La règle propre au crawl iCollect (rang 2,
+    cède aux métadonnées) disparaît ; elle ne protégeait déjà plus rien, ses
+    ticks étant enfilés en `catalogProviderSync`. La protection tient au rang
+    0 des métadonnées, au pool `catalog` séparé, et au crawl lui-même, qui
+    borne sa tranche et s'arrête quand une métadonnée attend. Aucune Sync
+    longue ne cède à la prise : décision séparée si le besoin se mesure. La
+    limite « débloqué dans un autre processus » ci-dessus ne vise plus que les
+    prix.
+  - Garde : `lib/guards/jobQueueBlindnessGuard.test.ts` (aucun import de
+    provider nommé sous `jobs/`, aucune sorte déclarée écrite hors de son
+    provider).
 
 ## ADR-004 : Extraction par comportement, pas de méga-fabrique `createCardPack`
 

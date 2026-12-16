@@ -65,6 +65,11 @@ export function catalogModuleForLegacyWorkKind(
   return PROVIDER_MODULES.find((mdl) => mdl?.catalog?.legacyWorkKind === kind);
 }
 
+/** Toutes les sortes de job historiques déclarées par les corpus locaux. */
+export function catalogLegacyWorkKinds(): string[] {
+  return PROVIDER_MODULES.flatMap((mdl) => mdl?.catalog?.legacyWorkKind ?? []);
+}
+
 /** Provider that owns a custom cover download path for this remote URL. */
 export function providerModuleForCoverDownload(
   url: string,

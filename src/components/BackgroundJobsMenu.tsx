@@ -33,11 +33,6 @@ function jobKindLabel(job: BackgroundJob, t: (key: string) => string): string {
   if (job.kind === "priceRefresh") return t("backgroundJobs.kindPrice");
   if (job.kind === "foilExtract") return t("backgroundJobs.kindFoil");
   if (job.kind === "apkStoreFetch") return t("backgroundJobs.kindApkStore");
-  if (job.kind === "icollectCatalogSync")
-    return t("backgroundJobs.kindCatalog");
-  if (job.kind === "launchboxIndexSync")
-    return t("backgroundJobs.kindLaunchbox");
-  if (job.kind === "nointroIndexSync") return t("backgroundJobs.kindNointro");
   if (job.kind === "catalogProviderSync")
     return t("backgroundJobs.kindProviderSync");
   return t("backgroundJobs.kindEnrich");

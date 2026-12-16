@@ -253,9 +253,6 @@ describe("workQueue", () => {
       BACKGROUND_WORK_KIND.catalogProviderSync,
     ]);
     expect(resolveWorkerKinds("catalog")).toEqual([
-      BACKGROUND_WORK_KIND.icollectCatalogSync,
-      BACKGROUND_WORK_KIND.launchboxIndexSync,
-      BACKGROUND_WORK_KIND.nointroIndexSync,
       BACKGROUND_WORK_KIND.catalogProviderSync,
     ]);
     expect(resolveWorkerKinds("all")).toBeNull();
@@ -277,9 +274,12 @@ describe("workQueue", () => {
 
   it("cancels catalogue Sync jobs visible in the menu (user or system)", async () => {
     h.updateMany.mockResolvedValueOnce({ count: 4 });
-    await expect(cancelOpenCatalogueJobsVisibleToUser("user-1")).resolves.toBe(
-      4,
-    );
+    await expect(
+      cancelOpenCatalogueJobsVisibleToUser("user-1", [
+        BACKGROUND_WORK_KIND.catalogProviderSync,
+        "ancienneSorte",
+      ]),
+    ).resolves.toBe(4);
     expect(h.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -289,9 +289,7 @@ describe("workQueue", () => {
               BACKGROUND_WORK_KIND.catalogueExtract,
               BACKGROUND_WORK_KIND.apkStoreFetch,
               BACKGROUND_WORK_KIND.catalogProviderSync,
-              BACKGROUND_WORK_KIND.icollectCatalogSync,
-              BACKGROUND_WORK_KIND.launchboxIndexSync,
-              BACKGROUND_WORK_KIND.nointroIndexSync,
+              "ancienneSorte",
             ],
           },
         }),
@@ -505,7 +503,7 @@ describe("réveil des workers", () => {
     await cancelBackgroundWorkJobById("job");
     await cancelBackgroundWorkJobsForItem("item");
     await cancelBackgroundWorkJobsForUser("user");
-    await cancelOpenCatalogueJobsVisibleToUser("user");
+    await cancelOpenCatalogueJobsVisibleToUser("user", []);
     expect(h.notify).toHaveBeenCalledTimes(5);
   });
 

@@ -14,6 +14,10 @@ import {
   cancelBackgroundWorkJobsForUser,
   cancelOpenCatalogueJobsVisibleToUser,
 } from "@/core/collect/jobs/workQueue";
+import {
+  catalogSyncKinds,
+  catalogSyncPayloadOf,
+} from "@/core/collect/jobs/legacyCatalogKinds";
 import { getProviderModule } from "@/core/catalog/catalog";
 import {
   adminCatalogueHref,
@@ -35,9 +39,6 @@ export type BackgroundJobKind =
   | "priceRefresh"
   | "foilExtract"
   | "apkStoreFetch"
-  | "icollectCatalogSync"
-  | "launchboxIndexSync"
-  | "nointroIndexSync"
   | "catalogProviderSync";
 
 export type BackgroundJobRow = {
@@ -222,41 +223,17 @@ async function listPriceRefreshJobsForUser(
   return rows;
 }
 
-/**
- * Index-sync job kinds encode the provider id as a prefix
- * (`…CatalogSync` / `…IndexSync`). Avoid quoting provider ids here — the
- * blindness guard treats those as core→provider wiring.
- */
-function indexSyncProviderId(kind: string): string | null {
-  if (kind === "catalogProviderSync") return null;
-  if (kind.endsWith("CatalogSync")) {
-    const id = kind.slice(0, -"CatalogSync".length);
-    return id || null;
-  }
-  if (kind.endsWith("IndexSync")) {
-    const id = kind.slice(0, -"IndexSync".length);
-    return id || null;
-  }
-  return null;
-}
-
 async function listCatalogIndexJobsForUser(
   userId: string,
 ): Promise<BackgroundJobRow[]> {
-  const kinds = [
-    BACKGROUND_WORK_KIND.icollectCatalogSync,
-    BACKGROUND_WORK_KIND.launchboxIndexSync,
-    BACKGROUND_WORK_KIND.nointroIndexSync,
-    BACKGROUND_WORK_KIND.catalogProviderSync,
-    BACKGROUND_WORK_KIND.apkStoreFetch,
-  ] as const;
+  const kinds = [...catalogSyncKinds(), BACKGROUND_WORK_KIND.apkStoreFetch];
 
   const doneSince = new Date(Date.now() - CATALOG_SYNC_DONE_WINDOW_MS);
   const jobs = await prisma.backgroundWorkJob.findMany({
     where: {
       OR: [
         {
-          kind: { in: [...kinds] },
+          kind: { in: kinds },
           status: {
             in: [
               BACKGROUND_WORK_STATUS.pending,
@@ -286,15 +263,6 @@ async function listCatalogIndexJobsForUser(
     },
   });
 
-  const labels: Record<
-    Exclude<(typeof kinds)[number], "catalogProviderSync" | "apkStoreFetch">,
-    string
-  > = {
-    [BACKGROUND_WORK_KIND.icollectCatalogSync]: "iCollect catalog",
-    [BACKGROUND_WORK_KIND.launchboxIndexSync]: "LaunchBox index",
-    [BACKGROUND_WORK_KIND.nointroIndexSync]: "No-Intro index",
-  };
-
   return jobs.map((job) => {
     if (job.kind === BACKGROUND_WORK_KIND.apkStoreFetch) {
       const packRaw =
@@ -316,38 +284,23 @@ async function listCatalogIndexJobsForUser(
         shelf: null,
       };
     }
-    if (job.kind === BACKGROUND_WORK_KIND.catalogProviderSync) {
-      const providerId =
-        typeof (job.payload as { providerId?: unknown })?.providerId ===
-        "string"
-          ? (job.payload as { providerId: string }).providerId
-          : "catalogue";
-      const label =
-        getProviderModule(providerId)?.info.label?.trim() || providerId;
-      const propagatedItemCount = propagatedItemCountFromPayload(job.payload);
-      const done = job.status === BACKGROUND_WORK_STATUS.completed;
-      return {
-        id: job.id,
-        name: label,
-        slug: null,
-        kind: "catalogProviderSync" as const,
-        startedAt: job.lockedAt ?? job.createdAt,
-        cancellable: !done,
-        href: hrefForCatalogProvider(providerId),
-        ...(propagatedItemCount !== undefined ? { propagatedItemCount } : {}),
-        ...(done ? { done: true } : {}),
-        shelf: null,
-      };
-    }
-    const indexProviderId = indexSyncProviderId(job.kind);
+    const syncProviderId = catalogSyncPayloadOf(job)?.providerId;
+    const providerId =
+      typeof syncProviderId === "string" ? syncProviderId : "catalogue";
+    const label =
+      getProviderModule(providerId)?.info.label?.trim() || providerId;
+    const propagatedItemCount = propagatedItemCountFromPayload(job.payload);
+    const done = job.status === BACKGROUND_WORK_STATUS.completed;
     return {
       id: job.id,
-      name: labels[job.kind as keyof typeof labels] ?? job.kind,
+      name: label,
       slug: null,
-      kind: job.kind as BackgroundJobKind,
+      kind: "catalogProviderSync" as const,
       startedAt: job.lockedAt ?? job.createdAt,
-      cancellable: true,
-      href: indexProviderId ? hrefForCatalogProvider(indexProviderId) : null,
+      cancellable: !done,
+      href: hrefForCatalogProvider(providerId),
+      ...(propagatedItemCount !== undefined ? { propagatedItemCount } : {}),
+      ...(done ? { done: true } : {}),
       shelf: null,
     };
   });
@@ -447,7 +400,10 @@ export async function cancelAllBackgroundJobsForUser(
 ): Promise<number> {
   // Foil / catalogue Sync first — often `userId: null` (auto + admin Sync)
   // while still listed in the menu.
-  const catalogueCancelled = await cancelOpenCatalogueJobsVisibleToUser(userId);
+  const catalogueCancelled = await cancelOpenCatalogueJobsVisibleToUser(
+    userId,
+    catalogSyncKinds(),
+  );
   // Remaining work rows stamped with this user (price / metadata queue…).
   const workCancelled = await cancelBackgroundWorkJobsForUser(userId);
 

@@ -757,8 +757,10 @@ export interface ProviderCatalogHooks {
    */
   effectPack?: string;
   /**
-   * Legacy admin Local-indexes work kind that remaps to
-   * `catalogProviderSync` + this module (no provider-id literals in the API).
+   * Sorte de job que ce corpus avait avant `catalogProviderSync`. Valeur
+   * stockée dans `BackgroundWorkJob.kind` : ne pas la renommer. Une ligne ou
+   * une demande admin qui la porte vaut une Sync de ce module ; le core lit
+   * cette déclaration et ne nomme pas la sorte. Aucun nouveau corpus n'en a.
    */
   legacyWorkKind?: string;
   status: () => ProviderCatalogStatus | Promise<ProviderCatalogStatus>;

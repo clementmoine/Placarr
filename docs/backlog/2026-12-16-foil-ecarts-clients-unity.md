@@ -627,9 +627,16 @@ vignette du client. Non vérifié : le rendu sur une vraie carte de ce finish
 (le catalogue n'en propose aucune), et quelles cartes le portent. La colonne
 « Actuel » reste vide pour ce matériau, le moteur ne l'ayant pas.
 
-À porter dans le produit : remplacer le filtre de nom par ce critère dans
-l'extraction (le nombre de fragments attendu, `LORCANA_SHADER_FRAG_COUNT`,
-passe de 58 à 62) et déclarer le finish dans le pack. Détail d'outillage :
+Porté dans le produit : `isCardShader` (`src/lib/unity/lorcanaShader.ts`)
+remplace le filtre de nom par ce critère, et `LORCANA_SHADER_FRAG_COUNT`
+passe de 58 à 62. Rien à déclarer dans le pack : il liste ses matériaux
+depuis le manifeste, et `parseMaterialName` lit le finish
+`SatinShatteredGlass` dans le nom du matériau. Le finish n'apparaît dans
+l'app qu'après un nouvel Extract Lorcana, qui réécrit `data/lorcana/foil/`
+(4 fragments, 1 matériau, 1 texture en plus) ; d'ici là les deux tests de
+parité avec le disque (`unityFsPhase.test.ts`) sont rouges. Côté CSS, le
+finish n'a pas de recette : il prend le repli maison et l'audit des écarts
+le signale. Détail d'outillage :
 le décodeur ASTC ne se charge pas quand le serveur de dev l'empaquette (son
 binaire wasm n'est plus trouvé) ; le banc le fait charger par Node.
 

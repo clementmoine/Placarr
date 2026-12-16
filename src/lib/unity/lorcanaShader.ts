@@ -8,7 +8,6 @@ import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
 import { decompressPlatformBlobs } from "@/lib/unity/shader";
 import { variantKey } from "@/lib/unity/variantKey";
 
-const CARD_EFFECT_KEYS = ["Foil", "Varnish", "Holo"] as const;
 const SCROLL_TILT = "_SCROLLMODE_TILT";
 const SCROLL_TIME = "_SCROLLMODE_TIME";
 
@@ -39,12 +38,18 @@ type UnityShaderLike = {
   decompressedLengths?: unknown;
 };
 
-function isCardEffect(name: string): boolean {
-  // Keep the known finish keywords; a brand-new finish whose shader name does
-  // not contain one of these is surfaced via the foil gap audit instead of
-  // being silently extracted under an unknown classification. Broadening this
-  // filter also changes the golden frag count (see LORCANA_SHADER_FRAG_COUNT).
-  return CARD_EFFECT_KEYS.some((k) => name.includes(k));
+/**
+ * Un shader de carte est compilé en deux variantes de défilement : au repos
+ * (temps) et incliné. C'est ce que le client y met qui le désigne, pas son
+ * nom : un filtre par mots attendus (`Foil`, `Varnish`, `Holo`) a laissé de
+ * côté un finish entier, `SatinShatteredGlass`. Élargir ou resserrer ce
+ * critère change le nombre de fragments (voir LORCANA_SHADER_FRAG_COUNT).
+ */
+export function isCardShader(
+  parsedForm: { name?: string; keywordNames?: string[] } | null | undefined,
+): boolean {
+  const keywords = parsedForm?.keywordNames ?? [];
+  return keywords.includes(SCROLL_TILT) && keywords.includes(SCROLL_TIME);
 }
 
 /** First platform chunk — parity with ``dump_unity.py``. */
@@ -135,7 +140,7 @@ export function extractLorcanaShaderFrags(shaders: UnityShaderLike[]): {
   for (const shader of shaders) {
     const pf = shader.parsedForm;
     const graph = String(pf?.name ?? "");
-    if (!isCardEffect(graph) || !graph.startsWith("Shader Graphs/")) continue;
+    if (!isCardShader(pf)) continue;
 
     const data = firstPlatformBlob(shader);
     if (!data?.length || !pf) continue;

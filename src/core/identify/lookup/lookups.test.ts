@@ -5,12 +5,32 @@ vi.mock("@/core/catalog/catalog", async (importOriginal) => ({
   scrapeCatalogRetailerLookupEntries: () => [],
 }));
 
+const movieByTitle = vi.hoisted(() => vi.fn());
+vi.mock("@/core/catalog/barcode", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/core/catalog/barcode")>();
+  return {
+    ...actual,
+    // Recherches secondaires sans réseau : seule la recherche de film répond.
+    createGameBarcodeEnrichmentDeps: () => ({
+      ...actual.createGameBarcodeEnrichmentDeps(),
+      fetchReferencePriceByBarcode: undefined,
+      fetchGameMediaByBarcode: undefined,
+      fetchMovieByTitle: movieByTitle,
+    }),
+  };
+});
+
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
 
-import { mapBarcodeLookups } from "./lookups";
+import { createBarcodeLookupTaskBuilders } from "@/core/catalog/barcode";
+import { PROVIDER_MODULES } from "@/core/catalog/registry";
+import type { BarcodeLookupType } from "@/types/providerModule";
+
+import { mapBarcodeLookups, runBarcodeLookups } from "./lookups";
 import { providerListingSlotKeys } from "./payload";
 
 describe("mapBarcodeLookups", () => {
@@ -75,5 +95,170 @@ describe("mapBarcodeLookups", () => {
         );
       }
     }
+  });
+});
+
+/**
+ * Slots « objet » (valeur vide `null`) déclarés par un provider, et types de
+ * scan pour lesquels sa tâche tourne. Établi sur les constructeurs de tâches ;
+ * un slot sans type est rempli après coup par une recherche secondaire.
+ */
+const PROVIDER_OBJECT_SLOT_TYPES: Record<string, BarcodeLookupType[]> = {
+  philibert: ["boardgames", "generic"],
+  okkazeo: ["boardgames", "generic"],
+  espritjeu: ["boardgames", "generic"],
+  playin: ["boardgames", "generic"],
+  myludo: ["boardgames", "generic"],
+  discogs: ["musics"],
+  deezer: ["musics", "generic"],
+  ogdb: ["games", "generic"],
+  redump: ["games", "generic"],
+  dvdfr: ["movies", "generic"],
+  bubble: ["books", "generic"],
+  tmdb: [],
+};
+
+const SCAN_TYPES: BarcodeLookupType[] = [
+  "games",
+  "books",
+  "musics",
+  "movies",
+  "boardgames",
+  "hardware",
+  "generic",
+];
+
+function slotOf(payload: unknown, key: string): unknown {
+  return (payload as Record<string, unknown>)[key];
+}
+
+describe("slots objet des providers : tableau slot × type", () => {
+  it("le tableau couvre tous les slots objet déclarés", () => {
+    const declared = PROVIDER_MODULES.flatMap((providerModule) =>
+      Object.entries(providerModule.barcodeLookupSlots ?? {})
+        .filter(([, empty]) => empty() === null)
+        .map(([key]) => key),
+    );
+    expect(declared.sort()).toEqual(
+      Object.keys(PROVIDER_OBJECT_SLOT_TYPES).sort(),
+    );
+  });
+
+  it("chaque tâche ne tourne que pour les types du tableau", () => {
+    // Code-barres vide : les tâches sans injection s'arrêtent avant le réseau.
+    const noopDeps = new Proxy(
+      {},
+      { get: () => () => Promise.resolve(null) },
+    ) as never;
+    const actual = Object.fromEntries(
+      Object.keys(PROVIDER_OBJECT_SLOT_TYPES).map((key) => [
+        key,
+        [] as string[],
+      ]),
+    );
+    for (const type of SCAN_TYPES) {
+      for (const providerModule of PROVIDER_MODULES) {
+        const owned = Object.keys(
+          providerModule.barcodeLookupSlots ?? {},
+        ).filter((key) => key in actual);
+        if (owned.length === 0) continue;
+        const tasks =
+          providerModule.buildBarcodeTasks?.(noopDeps, type, { barcode: "" }) ??
+          {};
+        for (const [key, task] of Object.entries(tasks)) {
+          void task.catch(() => null);
+          if (owned.includes(key)) actual[key]!.push(type);
+        }
+      }
+    }
+    expect(actual).toEqual(PROVIDER_OBJECT_SLOT_TYPES);
+  });
+
+  for (const [key, types] of Object.entries(PROVIDER_OBJECT_SLOT_TYPES)) {
+    for (const type of types) {
+      it(`${key} × ${type} : la réponse titrée entre telle quelle`, () => {
+        const hit = { title: "Un titre", priceCents: 1200, autre: ["x"] };
+        const scanType = type === "generic" ? null : type;
+        expect(
+          slotOf(
+            mapBarcodeLookups(scanType, { [key]: hit }, null).payload,
+            key,
+          ),
+        ).toBe(hit);
+        expect(
+          slotOf(
+            mapBarcodeLookups(scanType, { [key]: null }, null).payload,
+            key,
+          ),
+        ).toBeNull();
+      });
+    }
+  }
+
+  it("une réponse sans titre laisse vide un slot validé", () => {
+    for (const bad of [{ title: "  " }, { title: 3 }, {}, "texte"]) {
+      for (const [type, key] of [
+        ["musics", "discogs"],
+        ["musics", "deezer"],
+        [null, "deezer"],
+        ...["philibert", "okkazeo", "espritjeu", "playin", "myludo"].flatMap(
+          (slot) => [
+            ["boardgames", slot],
+            [null, slot],
+          ],
+        ),
+      ] as Array<[string | null, string]>) {
+        expect(
+          slotOf(mapBarcodeLookups(type, { [key]: bad }, null).payload, key),
+          `${key} × ${type}`,
+        ).toBeNull();
+      }
+    }
+  });
+
+  it("un slot du core que le type ne lit pas garde sa forme propre", () => {
+    const sd = { igdb_metadata: { name: "Mario Kart DS" } };
+    expect(mapBarcodeLookups("hardware", { sd }, null).payload.sd).toBe(sd);
+  });
+});
+
+describe("recherche de film par titre d'annonce", () => {
+  const listings = [{ name: "Aladdin" }];
+  const run = (type: string | null) =>
+    runBarcodeLookups({
+      cleanedBarcode: "3760133691557",
+      type,
+      contextPlatformKey: null,
+      taskBuilders: new Proxy({} as never, {
+        get: () => () => ({ ebay: Promise.resolve(listings) }),
+      }) as ReturnType<typeof createBarcodeLookupTaskBuilders>,
+    });
+
+  it("range la réponse dans le slot de sa source : films et scan sans type", async () => {
+    const hit = { title: "Aladdin", imageUrl: "x" };
+    movieByTitle.mockResolvedValue(hit);
+    for (const type of ["movies", null]) {
+      expect((await run(type)).tmdb, String(type)).toEqual(hit);
+    }
+    movieByTitle.mockClear();
+    for (const type of ["games", "books", "musics", "boardgames", "hardware"]) {
+      expect((await run(type)).tmdb, type).toBeNull();
+    }
+    expect(movieByTitle).not.toHaveBeenCalled();
+  });
+
+  it("reste vide sans titre, et ne cherche rien en enregistrement réduit", async () => {
+    movieByTitle.mockResolvedValue({ title: " " });
+    expect((await run("movies")).tmdb).toBeNull();
+    movieByTitle.mockClear();
+    vi.stubEnv("BARCODE_RECORD_SLIM", "1");
+    try {
+      for (const type of ["movies", null]) {
+        expect((await run(type)).tmdb).toBeNull();
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(movieByTitle).not.toHaveBeenCalled();
   });
 });

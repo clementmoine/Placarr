@@ -7,7 +7,10 @@ import {
   detectVideoFormatSignal,
   detectVideoGameSignal,
 } from "./boardGameSignal";
-import { createEmptyBarcodeLookupPayload } from "./lookup/payload";
+import {
+  CORE_BARCODE_LOOKUP_SLOT_DEFAULTS,
+  createEmptyBarcodeLookupPayload,
+} from "./lookup/payload";
 import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
 
 describe("detectVideoFormatSignal", () => {
@@ -156,5 +159,18 @@ describe("collectPayloadListingNames", () => {
       ]),
     );
     expect(detectBoardGameSignal(names)).toBe(1);
+  });
+
+  it("parmi les slots objet des providers, seul celui d'une boutique d'annonces compte", () => {
+    const payload = createEmptyBarcodeLookupPayload(
+      barcodeLookupSlotDefaults(),
+    );
+    const slots = payload as unknown as Record<string, unknown>;
+    for (const [key, value] of Object.entries(slots)) {
+      if (value === null && !(key in CORE_BARCODE_LOOKUP_SLOT_DEFAULTS)) {
+        slots[key] = { title: `titre ${key}` };
+      }
+    }
+    expect(collectPayloadListingNames(payload)).toEqual(["titre philibert"]);
   });
 });

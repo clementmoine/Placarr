@@ -13,17 +13,16 @@ export type PlanetebdSearchEvidenceHit = {
   ratingStars?: number;
 };
 
-const searchEvidence = defineSearchHitsEvidence<PlanetebdSearchEvidenceHit>({
-  providerId: "planetebd",
-  searchUrl: { path: "/recherche", param: "mot-clef" },
-  hits: {
-    required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
-    optional: { coverUrl: "string", ratingStars: "number" },
-  },
-});
-
-/** Fresh SearchYield hits for a `/recherche?mot-clef=` URL, or null. */
-export const readPlanetebdSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promotePlanetebdSearchEvidence = searchEvidence.promote;
+export const planetebdSearchEvidence =
+  defineSearchHitsEvidence<PlanetebdSearchEvidenceHit>({
+    providerId: "planetebd",
+    searchUrl: { path: "/recherche", param: "mot-clef" },
+    hits: {
+      required: {
+        id: "nonEmptyString",
+        title: "string",
+        url: "nonEmptyString",
+      },
+      optional: { coverUrl: "string", ratingStars: "number" },
+    },
+  });

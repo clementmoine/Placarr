@@ -4,10 +4,7 @@ import {
   barcodesEquivalent,
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
-import {
-  promoteEspritJeuSearchEvidence,
-  readEspritJeuSearchEvidence,
-} from "./durableEvidence";
+import { espritJeuSearchEvidence } from "./durableEvidence";
 import { metaContent as parseMetaContent } from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -153,24 +150,23 @@ export async function searchEspritJeuHits(
   if (!searchTerm) return [];
 
   const searchUrl = `${BASE_URL}/dhtml/resultat_recherche.php?keywords=${encodeURIComponent(searchTerm)}`;
-  const fromEvidence = await readEspritJeuSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    espritJeuLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence.slice(0, limit);
-  }
-
-  try {
-    const response = await fetchGetWithFlareFallback(searchUrl, {
-      headers: HEADERS,
-      timeout: 10_000,
-    });
-    const hits = parseEspritJeuSearchHits(response.data as string, limit);
-    await promoteEspritJeuSearchEvidence(searchUrl, hits);
-    return hits;
-  } catch (error) {
-    logHttpFailure("[Esprit Jeu] Search failed", error);
-    return [];
-  }
+  const found = await espritJeuSearchEvidence.readOrSearch(
+    searchUrl,
+    espritJeuLog,
+    async () => {
+      try {
+        const response = await fetchGetWithFlareFallback(searchUrl, {
+          headers: HEADERS,
+          timeout: 10_000,
+        });
+        return parseEspritJeuSearchHits(response.data as string, limit);
+      } catch (error) {
+        logHttpFailure("[Esprit Jeu] Search failed", error);
+        return [];
+      }
+    },
+  );
+  return found.slice(0, limit);
 }
 
 export async function fetchEspritJeuProduct(

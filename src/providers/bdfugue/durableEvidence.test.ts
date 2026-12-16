@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteBdFugueSearchEvidence,
-  readBdFugueSearchEvidence,
-} from "./durableEvidence";
+import { bdFugueSearchEvidence } from "./durableEvidence";
 
 describe("bdfugue durableEvidence", () => {
   beforeEach(() => {
@@ -41,13 +38,13 @@ describe("bdfugue durableEvidence", () => {
     });
 
     await expect(
-      readBdFugueSearchEvidence(
+      bdFugueSearchEvidence.read(
         "https://www.bdfugue.com/catalogsearch/result/?q=alice",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteBdFugueSearchEvidence(
+    await bdFugueSearchEvidence.promote(
       "https://www.bdfugue.com/catalogsearch/result/?q=alice",
       hits,
     );
@@ -61,7 +58,7 @@ describe("bdfugue durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteBdFugueSearchEvidence(
+    await bdFugueSearchEvidence.promote(
       "https://www.bdfugue.com/alice-19th-t-1",
       [],
     );

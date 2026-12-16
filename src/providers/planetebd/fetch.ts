@@ -10,10 +10,7 @@ import {
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
 
-import {
-  promotePlanetebdSearchEvidence,
-  readPlanetebdSearchEvidence,
-} from "./durableEvidence";
+import { planetebdSearchEvidence } from "./durableEvidence";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -203,17 +200,15 @@ export async function searchPlanetebdHits(
   if (!trimmed) return [];
   const searchUrl = planetebdSearchUrl(trimmed);
 
-  const fromEvidence = await readPlanetebdSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    planTeBDLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-
-  const html = await fetchHtml(searchUrl, signal);
-  if (!html) return [];
-  const hits = parsePlanetebdSearchHits(html);
-  await promotePlanetebdSearchEvidence(searchUrl, hits);
-  return hits;
+  return planetebdSearchEvidence.readOrSearch(
+    searchUrl,
+    planTeBDLog,
+    async () => {
+      const html = await fetchHtml(searchUrl, signal);
+      if (!html) return [];
+      return parsePlanetebdSearchHits(html);
+    },
+  );
 }
 
 export async function fetchPlanetebdAlbum(

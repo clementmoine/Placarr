@@ -18,7 +18,7 @@ import {
   freakxySearchUrl,
   type FreakxyProduct,
 } from "./fetch";
-import { readFreakxySearchEvidence } from "./durableEvidence";
+import { freakxySearchEvidence } from "./durableEvidence";
 
 export { fetchFromFreakxy };
 
@@ -52,7 +52,7 @@ async function refreshFreakxyOffers(ctx: BarcodePriceRefreshContext) {
   const barcode = matchPrimaryBarcode(ctx) || ctx.cleanedBarcode;
   if (!barcode) return [];
   if (ctx.evidenceOnly) {
-    const cached = await readFreakxySearchEvidence(freakxySearchUrl(barcode));
+    const cached = await freakxySearchEvidence.read(freakxySearchUrl(barcode));
     return freakxyOffersFromHits(cached ?? []);
   }
   const hits = await fetchFromFreakxy(barcode);

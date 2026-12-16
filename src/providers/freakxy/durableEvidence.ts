@@ -12,21 +12,20 @@ export type FreakxySearchEvidenceHit = {
   sourceUrl?: string | null;
 };
 
-const searchEvidence = defineSearchHitsEvidence<FreakxySearchEvidenceHit>({
-  providerId: "freakxy",
-  searchUrl: {
-    path: "/catalogsearch/result",
-    param: "q",
-  },
-  hits: {
-    required: { name: "nonEmptyString" },
-    optional: { coverUrl: "string", priceCents: "number", sourceUrl: "string" },
-    nullableOptional: true,
-  },
-});
-
-/** Fresh SearchYield hits for a `/catalogsearch/result/?q=` URL, or null. */
-export const readFreakxySearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteFreakxySearchEvidence = searchEvidence.promote;
+export const freakxySearchEvidence =
+  defineSearchHitsEvidence<FreakxySearchEvidenceHit>({
+    providerId: "freakxy",
+    searchUrl: {
+      path: "/catalogsearch/result",
+      param: "q",
+    },
+    hits: {
+      required: { name: "nonEmptyString" },
+      optional: {
+        coverUrl: "string",
+        priceCents: "number",
+        sourceUrl: "string",
+      },
+      nullableOptional: true,
+    },
+  });

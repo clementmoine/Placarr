@@ -12,10 +12,7 @@ import {
   mergeMappingSignalSets,
 } from "@/lib/dev/scrapeMappingSignals";
 import { booknodeCoverMediaKey, normalizeBooknodeCoverUrl } from "./coverUrl";
-import {
-  promoteBooknodeSearchEvidence,
-  readBooknodeSearchEvidence,
-} from "./durableEvidence";
+import { booknodeSearchEvidence } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { foldDiacritics } from "@/lib/text/fold";
 import {
@@ -109,18 +106,16 @@ async function loadBooknodeSearchCandidates(
   searchUrl: string,
   signal?: AbortSignal,
 ): Promise<BooknodeSearchCandidate[]> {
-  const fromEvidence = await readBooknodeSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    booknodeLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
+  return booknodeSearchEvidence.readOrSearch(
+    searchUrl,
+    booknodeLog,
+    async () => {
+      const searchHtml = await fetchBooknodePage(searchUrl, signal);
+      if (!searchHtml) return [];
 
-  const searchHtml = await fetchBooknodePage(searchUrl, signal);
-  if (!searchHtml) return [];
-
-  const candidates = parseBooknodeSearchCandidates(searchHtml);
-  await promoteBooknodeSearchEvidence(searchUrl, candidates);
-  return candidates;
+      return parseBooknodeSearchCandidates(searchHtml);
+    },
+  );
 }
 
 function cleanMarkdownText(value?: string | null): string | undefined {

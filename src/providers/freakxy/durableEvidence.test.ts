@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteFreakxySearchEvidence,
-  readFreakxySearchEvidence,
-} from "./durableEvidence";
+import { freakxySearchEvidence } from "./durableEvidence";
 
 describe("freakxy durableEvidence", () => {
   beforeEach(() => {
@@ -40,13 +37,13 @@ describe("freakxy durableEvidence", () => {
     });
 
     await expect(
-      readFreakxySearchEvidence(
+      freakxySearchEvidence.read(
         "https://www.freakxy.fr/catalogsearch/result/?q=711719541226",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteFreakxySearchEvidence(
+    await freakxySearchEvidence.promote(
       "https://www.freakxy.fr/catalogsearch/result/?q=711719541226",
       hits,
     );
@@ -60,7 +57,7 @@ describe("freakxy durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteFreakxySearchEvidence(
+    await freakxySearchEvidence.promote(
       "https://www.freakxy.fr/manette-dualsense.html",
       [],
     );

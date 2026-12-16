@@ -30,22 +30,17 @@ function isHdjvSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchHitsEvidence<HdjvSearchEvidenceHit>({
-  providerId: "hdjv",
-  searchUrl: isHdjvSearchUrl,
-  hits: {
-    required: {
-      label: "string",
-      title: "string",
-      support: "string",
-      ficheUrl: "nonEmptyString",
-      gameCode: "nonEmptyString",
+export const hdjvSearchEvidence =
+  defineSearchHitsEvidence<HdjvSearchEvidenceHit>({
+    providerId: "hdjv",
+    searchUrl: isHdjvSearchUrl,
+    hits: {
+      required: {
+        label: "string",
+        title: "string",
+        support: "string",
+        ficheUrl: "nonEmptyString",
+        gameCode: "nonEmptyString",
+      },
     },
-  },
-});
-
-/** Fresh SearchYield hits for an `ajax_recherche_jeu.php?q=&support=` URL, or null. */
-export const readHdjvSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteHdjvSearchEvidence = searchEvidence.promote;
+  });

@@ -4,8 +4,7 @@ import { normalizeProductBarcode } from "@/core/identify/normalize";
 
 import {
   myLudoSearchEvidenceUrl,
-  promoteMyLudoSearchEvidence,
-  readMyLudoSearchEvidence,
+  myLudoSearchEvidence,
 } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
@@ -239,45 +238,27 @@ export async function searchMyLudoHits(
   limit = 8,
 ): Promise<MyLudoSearchHit[]> {
   const normalizedBarcode = normalizeProductBarcode(barcode);
-  if (normalizedBarcode) {
-    const searchUrl = myLudoSearchEvidenceUrl({
-      type: "barcode",
-      code: normalizedBarcode,
-    });
-    const fromEvidence = await readMyLudoSearchEvidence(searchUrl);
-    if (fromEvidence) {
-      myLudoLog.info(`Search evidence hit for ${searchUrl}`);
-      return fromEvidence.slice(0, limit);
-    }
-    const data = await fetchMyLudoApi<{ list?: MyLudoSearchRow[] }>(
-      "/views/search/datas.php",
-      { type: "barcode", code: normalizedBarcode },
-    );
-    const hits = parseMyLudoSearchList(data, limit);
-    await promoteMyLudoSearchEvidence(searchUrl, hits);
-    return hits;
-  }
-
   const cleanedQuery = query.trim();
-  if (!cleanedQuery) return [];
+  if (!normalizedBarcode && !cleanedQuery) return [];
 
-  const searchUrl = myLudoSearchEvidenceUrl({
-    type: "search",
-    words: cleanedQuery,
-  });
-  const fromEvidence = await readMyLudoSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    myLudoLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence.slice(0, limit);
-  }
-
-  const data = await fetchMyLudoApi<{ list?: MyLudoSearchRow[] }>(
-    "/views/search/datas.php",
-    { type: "search", words: cleanedQuery },
+  const params:
+    { type: "barcode"; code: string } | { type: "search"; words: string } =
+    normalizedBarcode
+      ? { type: "barcode", code: normalizedBarcode }
+      : { type: "search", words: cleanedQuery };
+  const found = await myLudoSearchEvidence.readOrSearch(
+    myLudoSearchEvidenceUrl(params),
+    myLudoLog,
+    async () =>
+      parseMyLudoSearchList(
+        await fetchMyLudoApi<{ list?: MyLudoSearchRow[] }>(
+          "/views/search/datas.php",
+          params,
+        ),
+        limit,
+      ),
   );
-  const hits = parseMyLudoSearchList(data, limit);
-  await promoteMyLudoSearchEvidence(searchUrl, hits);
-  return hits;
+  return found.slice(0, limit);
 }
 
 export async function fetchMyLudoGameById(gameId: string): Promise<MyLudoGame> {

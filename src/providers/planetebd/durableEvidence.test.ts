@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promotePlanetebdSearchEvidence,
-  readPlanetebdSearchEvidence,
-} from "./durableEvidence";
+import { planetebdSearchEvidence } from "./durableEvidence";
 
 describe("planetebd durableEvidence", () => {
   beforeEach(() => {
@@ -42,13 +39,13 @@ describe("planetebd durableEvidence", () => {
     });
 
     await expect(
-      readPlanetebdSearchEvidence(
+      planetebdSearchEvidence.read(
         "https://www.planetebd.com/recherche?mot-clef=Ast%C3%A9rix",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promotePlanetebdSearchEvidence(
+    await planetebdSearchEvidence.promote(
       "https://www.planetebd.com/recherche?mot-clef=Ast%C3%A9rix",
       hits,
     );
@@ -62,7 +59,7 @@ describe("planetebd durableEvidence", () => {
   });
 
   it("skips search promote for album URLs", async () => {
-    await promotePlanetebdSearchEvidence(
+    await planetebdSearchEvidence.promote(
       "https://www.planetebd.com/bd/albert-rene/asterix/asterix-en-lusitanie/58791.html",
       [],
     );

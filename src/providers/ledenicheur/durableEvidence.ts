@@ -64,14 +64,9 @@ export function leDenicheurSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
-const searchEvidence = defineSearchHitsEvidence<LeDenicheurSearchEvidenceHit>({
-  providerId: "ledenicheur",
-  searchUrl: { host: "ledenicheur.fr", path: "/search", param: "q" },
-  hits: isLeDenicheurSearchHits,
-});
-
-/** Fresh SearchYield nodes for a synthetic `/search?q=` URL, or null. */
-export const readLeDenicheurSearchEvidence = searchEvidence.read;
-
-/** Persist typed search nodes so worker can skip repeating the same BFF search POST. */
-export const promoteLeDenicheurSearchEvidence = searchEvidence.promote;
+export const leDenicheurSearchEvidence =
+  defineSearchHitsEvidence<LeDenicheurSearchEvidenceHit>({
+    providerId: "ledenicheur",
+    searchUrl: { host: "ledenicheur.fr", path: "/search", param: "q" },
+    hits: isLeDenicheurSearchHits,
+  });

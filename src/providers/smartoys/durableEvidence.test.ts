@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteSmartoysSearchEvidence,
-  readSmartoysSearchEvidence,
-} from "./durableEvidence";
+import { smartoysSearchEvidence } from "./durableEvidence";
 
 describe("smartoys durableEvidence", () => {
   beforeEach(() => {
@@ -40,13 +37,13 @@ describe("smartoys durableEvidence", () => {
     });
 
     await expect(
-      readSmartoysSearchEvidence(
+      smartoysSearchEvidence.read(
         "https://www.smartoys.be/catalog/advanced_search_result.php?keywords=tlou",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteSmartoysSearchEvidence(
+    await smartoysSearchEvidence.promote(
       "https://www.smartoys.be/catalog/advanced_search_result.php?keywords=tlou",
       hits,
     );
@@ -60,7 +57,7 @@ describe("smartoys durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteSmartoysSearchEvidence(
+    await smartoysSearchEvidence.promote(
       "https://www.smartoys.be/catalog/product_info.php?products_id=123",
       [],
     );

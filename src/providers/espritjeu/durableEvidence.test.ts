@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteEspritJeuSearchEvidence,
-  readEspritJeuSearchEvidence,
-} from "./durableEvidence";
+import { espritJeuSearchEvidence } from "./durableEvidence";
 
 describe("espritjeu durableEvidence", () => {
   beforeEach(() => {
@@ -40,13 +37,13 @@ describe("espritjeu durableEvidence", () => {
     });
 
     await expect(
-      readEspritJeuSearchEvidence(
+      espritJeuSearchEvidence.read(
         "https://www.espritjeu.com/dhtml/resultat_recherche.php?keywords=black",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteEspritJeuSearchEvidence(
+    await espritJeuSearchEvidence.promote(
       "https://www.espritjeu.com/dhtml/resultat_recherche.php?keywords=black",
       hits,
     );
@@ -60,7 +57,7 @@ describe("espritjeu durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteEspritJeuSearchEvidence(
+    await espritJeuSearchEvidence.promote(
       "https://www.espritjeu.com/jeu-de-societe/black-stories.html",
       [],
     );

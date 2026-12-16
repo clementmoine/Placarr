@@ -13,10 +13,7 @@ import {
   schemaTypes,
 } from "@/providers/shared/jsonLdHtml";
 
-import {
-  promoteBdFugueSearchEvidence,
-  readBdFugueSearchEvidence,
-} from "./durableEvidence";
+import { bdFugueSearchEvidence } from "./durableEvidence";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { escapeRegExp } from "@/lib/text/regex";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -314,37 +311,32 @@ export async function searchBdFugueHits(
   if (!trimmed) return [];
   const searchUrl = bdfugueSearchUrl(trimmed);
 
-  const fromEvidence = await readBdFugueSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    bdFugueLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
+  return bdFugueSearchEvidence.readOrSearch(searchUrl, bdFugueLog, async () => {
+    const page = await fetchBdFugueHtml(searchUrl, options.signal);
+    if (!page) return [];
 
-  const page = await fetchBdFugueHtml(searchUrl, options.signal);
-  if (!page) return [];
-
-  let hits: BdFugueSearchHit[];
-  // Exact ISBN often redirects straight to the product page.
-  if (isProductPage(page.html, page.finalUrl)) {
-    const product = parseBdFugueProductPage(page.html, page.finalUrl);
-    if (product?.title) {
-      hits = [
-        {
-          title: product.title,
-          productUrl: product.productUrl,
-          barcode: product.barcode,
-          coverUrl: product.coverUrl,
-        },
-      ];
+    let hits: BdFugueSearchHit[];
+    // Exact ISBN often redirects straight to the product page.
+    if (isProductPage(page.html, page.finalUrl)) {
+      const product = parseBdFugueProductPage(page.html, page.finalUrl);
+      if (product?.title) {
+        hits = [
+          {
+            title: product.title,
+            productUrl: product.productUrl,
+            barcode: product.barcode,
+            coverUrl: product.coverUrl,
+          },
+        ];
+      } else {
+        hits = [];
+      }
     } else {
-      hits = [];
+      hits = parseBdFugueSearchHits(page.html);
     }
-  } else {
-    hits = parseBdFugueSearchHits(page.html);
-  }
 
-  await promoteBdFugueSearchEvidence(searchUrl, hits);
-  return hits;
+    return hits;
+  });
 }
 
 export async function fetchBdFugueByBarcode(

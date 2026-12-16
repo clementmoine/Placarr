@@ -29,17 +29,12 @@ function isPlayInSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchHitsEvidence<PlayInSearchEvidenceHit>({
-  providerId: "playin",
-  searchUrl: isPlayInSearchUrl,
-  hits: {
-    required: { url: "nonEmptyString" },
-    optional: { productId: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for a catalogue `?search=` URL, or null. */
-export const readPlayInSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promotePlayInSearchEvidence = searchEvidence.promote;
+export const playInSearchEvidence =
+  defineSearchHitsEvidence<PlayInSearchEvidenceHit>({
+    providerId: "playin",
+    searchUrl: isPlayInSearchUrl,
+    hits: {
+      required: { url: "nonEmptyString" },
+      optional: { productId: "string" },
+    },
+  });

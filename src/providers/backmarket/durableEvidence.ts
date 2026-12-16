@@ -29,21 +29,16 @@ function isBackMarketSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchHitsEvidence<BackMarketSearchHit>({
-  providerId: "backmarket",
-  searchUrl: isBackMarketSearchUrl,
-  hits: {
-    required: {
-      title: "string",
-      priceCents: "finiteNumber",
-      currency: "string",
-      sourceUrl: "nonEmptyString",
+export const backMarketSearchEvidence =
+  defineSearchHitsEvidence<BackMarketSearchHit>({
+    providerId: "backmarket",
+    searchUrl: isBackMarketSearchUrl,
+    hits: {
+      required: {
+        title: "string",
+        priceCents: "finiteNumber",
+        currency: "string",
+        sourceUrl: "nonEmptyString",
+      },
     },
-  },
-});
-
-/** Fresh SearchYield cards for a `/search?q=` URL, or null. */
-export const readBackMarketSearchEvidence = searchEvidence.read;
-
-/** Persist typed search cards so worker can skip repeating the same search GET. */
-export const promoteBackMarketSearchEvidence = searchEvidence.promote;
+  });

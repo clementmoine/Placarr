@@ -9,10 +9,7 @@ import {
 } from "@/core/enrich/titleMatching";
 import { slugify } from "@/lib/routing/slugs";
 
-import {
-  promoteHdjvSearchEvidence,
-  readHdjvSearchEvidence,
-} from "./durableEvidence";
+import { hdjvSearchEvidence } from "./durableEvidence";
 import { HDJV_PLATFORM_BY_KEY, resolveHdjvPlatform } from "./platforms";
 import { foldDiacritics } from "@/lib/text/fold";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
@@ -382,19 +379,13 @@ export async function searchHdjv(
   searchUrl.searchParams.set("support", cleanedSupport);
   const requestUrl = searchUrl.toString();
 
-  const fromEvidence = await readHdjvSearchEvidence(requestUrl);
-  if (fromEvidence) {
-    hdjvLog.info(`Search evidence hit for ${requestUrl}`);
-    return fromEvidence;
-  }
-
-  const response = await fetchGetWithFlareFallback(requestUrl, {
-    headers: HEADERS,
-    timeout: 12000,
+  return hdjvSearchEvidence.readOrSearch(requestUrl, hdjvLog, async () => {
+    const response = await fetchGetWithFlareFallback(requestUrl, {
+      headers: HEADERS,
+      timeout: 12000,
+    });
+    return parseHdjvSearchResults(response.data);
   });
-  const hits = parseHdjvSearchResults(response.data);
-  await promoteHdjvSearchEvidence(requestUrl, hits);
-  return hits;
 }
 
 async function fetchHdjvGalleryPages(

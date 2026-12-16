@@ -21,8 +21,7 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import {
   babelioSearchEvidenceUrl,
-  promoteBabelioSearchEvidence,
-  readBabelioSearchEvidence,
+  babelioSearchEvidence,
 } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { foldDiacritics } from "@/lib/text/fold";
@@ -501,41 +500,35 @@ export async function searchBabelioHits(
   if (!trimmed) return [];
 
   const searchUrl = babelioSearchEvidenceUrl(trimmed);
-  const fromEvidence = await readBabelioSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    babelioLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-
-  let ajaxHits: BabelioSearchHit[] = [];
-  try {
-    const response = await httpPost(
-      BABELIO_SEARCH_URL,
-      { id_user: "", isMobile: false, term: trimmed },
-      {
-        headers: {
-          ...BABELIO_HEADERS,
-          Accept: "application/json",
-          "Content-Type": "application/json",
+  return babelioSearchEvidence.readOrSearch(searchUrl, babelioLog, async () => {
+    let ajaxHits: BabelioSearchHit[] = [];
+    try {
+      const response = await httpPost(
+        BABELIO_SEARCH_URL,
+        { id_user: "", isMobile: false, term: trimmed },
+        {
+          headers: {
+            ...BABELIO_HEADERS,
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          timeout: 15_000,
+          signal,
+          validateStatus: () => true,
         },
-        timeout: 15_000,
-        signal,
-        validateStatus: () => true,
-      },
-    );
-    if (response.status < 400) {
-      ajaxHits = parseBabelioAjaxHits(response.data);
+      );
+      if (response.status < 400) {
+        ajaxHits = parseBabelioAjaxHits(response.data);
+      }
+    } catch (error) {
+      if (isAbortError(error)) throw error;
     }
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-  }
 
-  // HTML search ranks real albums ahead of side products and keeps full titles
-  // (AJAX often truncates with "…" or returns a single noisy hit).
-  const htmlHits = await searchBabelioHtmlHits(trimmed, signal);
-  const hits = mergeBabelioHits(htmlHits, ajaxHits);
-  await promoteBabelioSearchEvidence(searchUrl, hits);
-  return hits;
+    // HTML search ranks real albums ahead of side products and keeps full titles
+    // (AJAX often truncates with "…" or returns a single noisy hit).
+    const htmlHits = await searchBabelioHtmlHits(trimmed, signal);
+    return mergeBabelioHits(htmlHits, ajaxHits);
+  });
 }
 
 export async function fetchBabelioBook(

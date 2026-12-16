@@ -10,17 +10,12 @@ export type BedethequeSeriesEvidenceHit = {
   label: string;
 };
 
-const searchEvidence = defineSearchHitsEvidence<BedethequeSeriesEvidenceHit>({
-  providerId: "bedetheque",
-  searchUrl: {
-    path: "/ajax/tout",
-    param: "term",
-  },
-  hits: { required: { id: "finiteNumber", label: "nonEmptyString" } },
-});
-
-/** Fresh series SearchYield for an `/ajax/tout?term=` URL, or null. */
-export const readBedethequeSeriesEvidence = searchEvidence.read;
-
-/** Persist typed series hits so worker can skip repeating the same ajax GET. */
-export const promoteBedethequeSeriesEvidence = searchEvidence.promote;
+export const bedethequeSeriesEvidence =
+  defineSearchHitsEvidence<BedethequeSeriesEvidenceHit>({
+    providerId: "bedetheque",
+    searchUrl: {
+      path: "/ajax/tout",
+      param: "term",
+    },
+    hits: { required: { id: "finiteNumber", label: "nonEmptyString" } },
+  });

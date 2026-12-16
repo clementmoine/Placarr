@@ -1,10 +1,7 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { decodeHtmlEntities } from "@/lib/text/html";
 
-import {
-  promoteFreakxySearchEvidence,
-  readFreakxySearchEvidence,
-} from "./durableEvidence";
+import { freakxySearchEvidence } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { createLog } from "@/lib/log";
@@ -118,32 +115,27 @@ export async function fetchFromFreakxy(
   const url = freakxySearchUrl(cleanedBarcode);
   freakxyLog.info(`Querying search: ${url}`);
 
-  const fromEvidence = await readFreakxySearchEvidence(url);
-  if (fromEvidence) {
-    freakxyLog.info(`Search evidence hit for ${url}`);
-    return fromEvidence;
-  }
-
-  try {
-    const res = await fetchGetWithFlareFallback(url, {
-      headers: HEADERS,
-      timeout: REQUEST_TIMEOUT_MS,
-    });
-    const html = String(res.data ?? "");
-    const results = parseFreakxySearchHits(html);
-    if (results.length === 0) {
-      freakxyLog.info(
-        `Search returned no results for barcode: ${cleanedBarcode}`,
-      );
+  return freakxySearchEvidence.readOrSearch(url, freakxyLog, async () => {
+    try {
+      const res = await fetchGetWithFlareFallback(url, {
+        headers: HEADERS,
+        timeout: REQUEST_TIMEOUT_MS,
+      });
+      const html = String(res.data ?? "");
+      const results = parseFreakxySearchHits(html);
+      if (results.length === 0) {
+        freakxyLog.info(
+          `Search returned no results for barcode: ${cleanedBarcode}`,
+        );
+      }
+      return results;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.toLowerCase().includes("timeout")) {
+        throw error instanceof Error ? error : new Error(message);
+      }
+      freakxyLog.error(`Error querying barcode ${cleanedBarcode}:`, message);
+      return [];
     }
-    await promoteFreakxySearchEvidence(url, results);
-    return results;
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.toLowerCase().includes("timeout")) {
-      throw error instanceof Error ? error : new Error(message);
-    }
-    freakxyLog.error(`Error querying barcode ${cleanedBarcode}:`, message);
-    return [];
-  }
+  });
 }

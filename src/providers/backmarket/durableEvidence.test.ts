@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteBackMarketSearchEvidence,
-  readBackMarketSearchEvidence,
-} from "./durableEvidence";
+import { backMarketSearchEvidence } from "./durableEvidence";
 
 describe("backmarket durableEvidence", () => {
   beforeEach(() => {
@@ -43,13 +40,13 @@ describe("backmarket durableEvidence", () => {
     });
 
     await expect(
-      readBackMarketSearchEvidence(
+      backMarketSearchEvidence.read(
         "https://www.backmarket.fr/fr-fr/search?q=wii%20bleu",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteBackMarketSearchEvidence(
+    await backMarketSearchEvidence.promote(
       "https://www.backmarket.fr/fr-fr/search?q=wii%20bleu",
       hits,
     );
@@ -63,7 +60,7 @@ describe("backmarket durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteBackMarketSearchEvidence(
+    await backMarketSearchEvidence.promote(
       "https://www.backmarket.fr/fr-fr/p/nintendo-wii-bleu/7383740a-64c1-4b44-aa1c-b65a512979a1",
       [],
     );

@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteOkkazeoSearchEvidence,
-  readOkkazeoSearchEvidence,
-} from "./durableEvidence";
+import { okkazeoSearchEvidence } from "./durableEvidence";
 
 describe("okkazeo durableEvidence", () => {
   beforeEach(() => {
@@ -40,13 +37,13 @@ describe("okkazeo durableEvidence", () => {
     });
 
     await expect(
-      readOkkazeoSearchEvidence(
+      okkazeoSearchEvidence.read(
         "https://www.okkazeo.com/jeux/resultats?ean=3421272109517&action=Rechercher",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteOkkazeoSearchEvidence(
+    await okkazeoSearchEvidence.promote(
       "https://www.okkazeo.com/jeux/resultats?ean=3421272109517&action=Rechercher",
       hits,
     );
@@ -60,7 +57,7 @@ describe("okkazeo durableEvidence", () => {
   });
 
   it("skips search promote for fiche URLs", async () => {
-    await promoteOkkazeoSearchEvidence(
+    await okkazeoSearchEvidence.promote(
       "https://www.okkazeo.com/jeux/10267/mille-sabords",
       [],
     );

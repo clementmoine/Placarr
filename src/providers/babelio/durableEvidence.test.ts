@@ -14,8 +14,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
 
 import {
   babelioSearchEvidenceUrl,
-  promoteBabelioSearchEvidence,
-  readBabelioSearchEvidence,
+  babelioSearchEvidence,
 } from "./durableEvidence";
 
 describe("babelio durableEvidence", () => {
@@ -42,10 +41,10 @@ describe("babelio durableEvidence", () => {
     });
 
     const searchUrl = babelioSearchEvidenceUrl("Dragon Ball");
-    await expect(readBabelioSearchEvidence(searchUrl)).resolves.toEqual(hits);
+    await expect(babelioSearchEvidence.read(searchUrl)).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteBabelioSearchEvidence(searchUrl, hits);
+    await babelioSearchEvidence.promote(searchUrl, hits);
     expect(putProviderEvidence).toHaveBeenCalledWith({
       providerId: "babelio",
       url: searchUrl,
@@ -56,7 +55,7 @@ describe("babelio durableEvidence", () => {
   });
 
   it("skips promote for book URLs", async () => {
-    await promoteBabelioSearchEvidence(
+    await babelioSearchEvidence.promote(
       "https://www.babelio.com/livres/Toriyama-Dragon-Ball-Z-Cycle-1-tome-2/53653",
       [],
     );

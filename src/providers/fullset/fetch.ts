@@ -3,8 +3,7 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import {
   fullSetSearchEvidenceUrl,
-  promoteFullSetSearchEvidence,
-  readFullSetSearchEvidence,
+  fullSetSearchEvidence,
 } from "./durableEvidence";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -148,26 +147,25 @@ export async function searchFullSet(
 
   const limit = options.limit ?? 8;
   const searchUrl = fullSetSearchEvidenceUrl(cleaned);
-  const fromEvidence = await readFullSetSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    fullSetLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence.slice(0, limit);
-  }
-
-  try {
-    const response = await httpGet(`${BASE_URL}/recherche.php`, {
-      params: { q: cleaned },
-      headers: HEADERS,
-      timeout: 12_000,
-      signal: options.signal,
-    });
-    const hits = parseFullSetSearchHtml(String(response.data), limit);
-    await promoteFullSetSearchEvidence(searchUrl, hits);
-    return hits;
-  } catch (error) {
-    logHttpFailure("[FullSet] Search request failed", error);
-    return [];
-  }
+  const found = await fullSetSearchEvidence.readOrSearch(
+    searchUrl,
+    fullSetLog,
+    async () => {
+      try {
+        const response = await httpGet(`${BASE_URL}/recherche.php`, {
+          params: { q: cleaned },
+          headers: HEADERS,
+          timeout: 12_000,
+          signal: options.signal,
+        });
+        return parseFullSetSearchHtml(String(response.data), limit);
+      } catch (error) {
+        logHttpFailure("[FullSet] Search request failed", error);
+        return [];
+      }
+    },
+  );
+  return found.slice(0, limit);
 }
 
 export async function fetchFullSetItem(

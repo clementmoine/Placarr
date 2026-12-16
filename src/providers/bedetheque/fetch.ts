@@ -20,10 +20,7 @@ import {
 } from "@/core/enrich/titleMatching";
 import { collectHtmlMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 
-import {
-  promoteBedethequeSeriesEvidence,
-  readBedethequeSeriesEvidence,
-} from "./durableEvidence";
+import { bedethequeSeriesEvidence } from "./durableEvidence";
 import { foldDiacritics, foldMarks, textMatchKey } from "@/lib/text/fold";
 import { metaContent } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
@@ -722,33 +719,32 @@ export async function searchBedethequeSeries(
   searchUrl.searchParams.set("term", trimmed);
   const requestUrl = searchUrl.toString();
 
-  const fromEvidence = await readBedethequeSeriesEvidence(requestUrl);
-  if (fromEvidence) {
-    bedethequeLog.info(`Series evidence hit for ${requestUrl}`);
-    return fromEvidence;
-  }
+  return bedethequeSeriesEvidence.readOrSearch(
+    requestUrl,
+    bedethequeLog,
+    async () => {
+      try {
+        const response = await fetchGetWithFlareFallback(requestUrl, {
+          headers: BEDETHEQUE_HEADERS,
+          timeout: 10_000,
+          validateStatus: () => true,
+        });
+        if (response.status >= 400 || !Array.isArray(response.data)) return [];
 
-  try {
-    const response = await fetchGetWithFlareFallback(requestUrl, {
-      headers: BEDETHEQUE_HEADERS,
-      timeout: 10_000,
-      validateStatus: () => true,
-    });
-    if (response.status >= 400 || !Array.isArray(response.data)) return [];
-
-    const hits = response.data.flatMap(
-      (entry: { id?: string; label?: string }) => {
-        const id = entry.id?.match(/^S(\d+)$/)?.[1];
-        const label = cleanText(entry.label);
-        if (!id || !label) return [];
-        return [{ id: Number.parseInt(id, 10), label }];
-      },
-    );
-    await promoteBedethequeSeriesEvidence(requestUrl, hits);
-    return hits;
-  } catch {
-    return [];
-  }
+        return response.data.flatMap(
+          (entry: { id?: string; label?: string }) => {
+            const id = entry.id?.match(/^S(\d+)$/)?.[1];
+            const label = cleanText(entry.label);
+            if (!id || !label) return [];
+            return [{ id: Number.parseInt(id, 10), label }];
+          },
+        );
+      } catch {
+        return [];
+      }
+    },
+    "Series",
+  );
 }
 
 async function fetchBedethequeAlbumByUrl(

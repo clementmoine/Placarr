@@ -4,10 +4,7 @@ import {
   barcodesEquivalent,
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
-import {
-  promoteOkkazeoSearchEvidence,
-  readOkkazeoSearchEvidence,
-} from "./durableEvidence";
+import { okkazeoSearchEvidence } from "./durableEvidence";
 import { metaContent as parseMetaContent } from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -215,24 +212,23 @@ export async function searchOkkazeoHits(
   searchUrl.searchParams.set("action", "Rechercher");
   const requestUrl = searchUrl.toString();
 
-  const fromEvidence = await readOkkazeoSearchEvidence(requestUrl);
-  if (fromEvidence) {
-    okkazeoLog.info(`Search evidence hit for ${requestUrl}`);
-    return fromEvidence.slice(0, limit);
-  }
-
-  try {
-    const response = await fetchGetWithFlareFallback(requestUrl, {
-      headers: HEADERS,
-      timeout: 10000,
-    });
-    const hits = parseOkkazeoSearchHits(response.data as string, limit);
-    await promoteOkkazeoSearchEvidence(requestUrl, hits);
-    return hits;
-  } catch (error) {
-    logHttpFailure("[Okkazeo] Search failed", error);
-    return [];
-  }
+  const found = await okkazeoSearchEvidence.readOrSearch(
+    requestUrl,
+    okkazeoLog,
+    async () => {
+      try {
+        const response = await fetchGetWithFlareFallback(requestUrl, {
+          headers: HEADERS,
+          timeout: 10000,
+        });
+        return parseOkkazeoSearchHits(response.data as string, limit);
+      } catch (error) {
+        logHttpFailure("[Okkazeo] Search failed", error);
+        return [];
+      }
+    },
+  );
+  return found.slice(0, limit);
 }
 
 export async function searchOkkazeo(

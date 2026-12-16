@@ -10,20 +10,15 @@ export type OkkazeoSearchEvidenceHit = {
   gameId?: string;
 };
 
-const searchEvidence = defineSearchHitsEvidence<OkkazeoSearchEvidenceHit>({
-  providerId: "okkazeo",
-  searchUrl: {
-    path: "/jeux/resultats",
-    param: ["ean", "titre_jeu"],
-  },
-  hits: {
-    required: { url: "nonEmptyString" },
-    optional: { gameId: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for a `/jeux/resultats?ean|titre_jeu=` URL, or null. */
-export const readOkkazeoSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteOkkazeoSearchEvidence = searchEvidence.promote;
+export const okkazeoSearchEvidence =
+  defineSearchHitsEvidence<OkkazeoSearchEvidenceHit>({
+    providerId: "okkazeo",
+    searchUrl: {
+      path: "/jeux/resultats",
+      param: ["ean", "titre_jeu"],
+    },
+    hits: {
+      required: { url: "nonEmptyString" },
+      optional: { gameId: "string" },
+    },
+  });

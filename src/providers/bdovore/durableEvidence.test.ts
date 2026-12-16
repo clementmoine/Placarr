@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteBdovoreSeriesEvidence,
-  readBdovoreSeriesEvidence,
-} from "./durableEvidence";
+import { bdovoreSeriesEvidence } from "./durableEvidence";
 
 describe("bdovore durableEvidence", () => {
   beforeEach(() => {
@@ -35,13 +32,13 @@ describe("bdovore durableEvidence", () => {
     });
 
     await expect(
-      readBdovoreSeriesEvidence(
+      bdovoreSeriesEvidence.read(
         "https://www.bdovore.com/getjson?data=Serie&mode=2&term=Alpha",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteBdovoreSeriesEvidence(
+    await bdovoreSeriesEvidence.promote(
       "https://www.bdovore.com/getjson?data=Serie&mode=2&term=Alpha",
       hits,
     );
@@ -55,7 +52,7 @@ describe("bdovore durableEvidence", () => {
   });
 
   it("skips promote for non-Serie getjson URLs", async () => {
-    await promoteBdovoreSeriesEvidence(
+    await bdovoreSeriesEvidence.promote(
       "https://www.bdovore.com/getjson?data=Album&mode=1&id_serie=59",
       [],
     );

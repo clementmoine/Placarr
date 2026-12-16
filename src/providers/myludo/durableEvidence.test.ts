@@ -14,8 +14,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
 
 import {
   myLudoSearchEvidenceUrl,
-  promoteMyLudoSearchEvidence,
-  readMyLudoSearchEvidence,
+  myLudoSearchEvidence,
 } from "./durableEvidence";
 
 describe("myludo durableEvidence", () => {
@@ -54,10 +53,10 @@ describe("myludo durableEvidence", () => {
       type: "search",
       words: "Black Stories",
     });
-    await expect(readMyLudoSearchEvidence(searchUrl)).resolves.toEqual(hits);
+    await expect(myLudoSearchEvidence.read(searchUrl)).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteMyLudoSearchEvidence(searchUrl, hits);
+    await myLudoSearchEvidence.promote(searchUrl, hits);
     expect(putProviderEvidence).toHaveBeenCalledWith({
       providerId: "myludo",
       url: searchUrl,
@@ -68,7 +67,7 @@ describe("myludo durableEvidence", () => {
   });
 
   it("skips promote for game URLs", async () => {
-    await promoteMyLudoSearchEvidence(
+    await myLudoSearchEvidence.promote(
       "https://www.myludo.fr/#!/game/black-stories-morts-de-rire-4503",
       [],
     );

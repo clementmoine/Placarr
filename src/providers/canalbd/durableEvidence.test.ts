@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteCanalbdSearchEvidence,
-  readCanalbdSearchEvidence,
-} from "./durableEvidence";
+import { canalbdSearchEvidence } from "./durableEvidence";
 
 describe("canalbd durableEvidence", () => {
   beforeEach(() => {
@@ -41,11 +38,13 @@ describe("canalbd durableEvidence", () => {
     });
 
     await expect(
-      readCanalbdSearchEvidence("https://www.canalbd.net/recherche/?q=Astérix"),
+      canalbdSearchEvidence.read(
+        "https://www.canalbd.net/recherche/?q=Astérix",
+      ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteCanalbdSearchEvidence(
+    await canalbdSearchEvidence.promote(
       "https://www.canalbd.net/recherche/?q=Astérix",
       hits,
     );
@@ -59,7 +58,7 @@ describe("canalbd durableEvidence", () => {
   });
 
   it("skips search promote for article URLs", async () => {
-    await promoteCanalbdSearchEvidence(
+    await canalbdSearchEvidence.promote(
       "https://www.canalbd.net/articles/asterix-t9-1269046/",
       [],
     );

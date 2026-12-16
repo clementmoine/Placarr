@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteBedethequeSeriesEvidence,
-  readBedethequeSeriesEvidence,
-} from "./durableEvidence";
+import { bedethequeSeriesEvidence } from "./durableEvidence";
 
 describe("bedetheque durableEvidence", () => {
   beforeEach(() => {
@@ -35,13 +32,13 @@ describe("bedetheque durableEvidence", () => {
     });
 
     await expect(
-      readBedethequeSeriesEvidence(
+      bedethequeSeriesEvidence.read(
         "https://www.bedetheque.com/ajax/tout?term=Ast%C3%A9rix",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteBedethequeSeriesEvidence(
+    await bedethequeSeriesEvidence.promote(
       "https://www.bedetheque.com/ajax/tout?term=Ast%C3%A9rix",
       hits,
     );
@@ -55,7 +52,7 @@ describe("bedetheque durableEvidence", () => {
   });
 
   it("skips promote for album URLs", async () => {
-    await promoteBedethequeSeriesEvidence(
+    await bedethequeSeriesEvidence.promote(
       "https://www.bedetheque.com/album-123-BD-Asterix.html",
       [],
     );

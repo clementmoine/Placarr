@@ -11,23 +11,18 @@ export type GeedieSearchEvidenceHit = {
   thumbnailUrl: string;
 };
 
-const searchEvidence = defineSearchHitsEvidence<GeedieSearchEvidenceHit>({
-  providerId: "geedie",
-  searchUrl: {
-    path: "/marketplace/",
-    param: "search",
-  },
-  hits: {
-    required: {
-      title: "string",
-      productUrl: "nonEmptyString",
-      thumbnailUrl: "string",
+export const geedieSearchEvidence =
+  defineSearchHitsEvidence<GeedieSearchEvidenceHit>({
+    providerId: "geedie",
+    searchUrl: {
+      path: "/marketplace/",
+      param: "search",
     },
-  },
-});
-
-/** Fresh SearchYield hits for a `/marketplace/…?search=` URL, or null. */
-export const readGeedieSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteGeedieSearchEvidence = searchEvidence.promote;
+    hits: {
+      required: {
+        title: "string",
+        productUrl: "nonEmptyString",
+        thumbnailUrl: "string",
+      },
+    },
+  });

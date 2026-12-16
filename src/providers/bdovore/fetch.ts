@@ -17,10 +17,7 @@ import {
   distinctiveTokenCoverage,
 } from "@/core/enrich/titleMatching";
 
-import {
-  promoteBdovoreSeriesEvidence,
-  readBdovoreSeriesEvidence,
-} from "./durableEvidence";
+import { bdovoreSeriesEvidence } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
@@ -249,25 +246,24 @@ export async function searchBdovoreSeries(
   searchUrl.searchParams.set("term", trimmed);
   const requestUrl = searchUrl.toString();
 
-  const fromEvidence = await readBdovoreSeriesEvidence(requestUrl);
-  if (fromEvidence) {
-    bdovoreLog.info(`Series evidence hit for ${requestUrl}`);
-    return fromEvidence;
-  }
-
-  const rows = await fetchBdovoreJson({
-    data: "Serie",
-    mode: "2",
-    term: trimmed,
-  });
-  const hits = rows.flatMap((row) => {
-    const id = cleanBdovoreText(row.ID_SERIE);
-    const label = cleanBdovoreText(row.NOM_SERIE);
-    if (!id || !label) return [];
-    return [{ id, label }];
-  });
-  await promoteBdovoreSeriesEvidence(requestUrl, hits);
-  return hits;
+  return bdovoreSeriesEvidence.readOrSearch(
+    requestUrl,
+    bdovoreLog,
+    async () => {
+      const rows = await fetchBdovoreJson({
+        data: "Serie",
+        mode: "2",
+        term: trimmed,
+      });
+      return rows.flatMap((row) => {
+        const id = cleanBdovoreText(row.ID_SERIE);
+        const label = cleanBdovoreText(row.NOM_SERIE);
+        if (!id || !label) return [];
+        return [{ id, label }];
+      });
+    },
+    "Series",
+  );
 }
 
 export async function fetchBdovoreSeriesAlbums(

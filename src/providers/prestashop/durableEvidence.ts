@@ -34,13 +34,7 @@ function isPrestashopSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = createSearchEvidenceStore({
+export const prestashopSearchEvidence = createSearchEvidenceStore({
   isSearchUrl: isPrestashopSearchUrl,
   isYield: isPrestashopSearchProducts,
 });
-
-/** Fresh SearchYield products for a Presta AJAX search URL, or null. */
-export const readPrestashopSearchEvidence = searchEvidence.read;
-
-/** Persist typed search products so worker can skip repeating the same search GET. */
-export const promotePrestashopSearchEvidence = searchEvidence.promote;

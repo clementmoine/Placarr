@@ -16,8 +16,7 @@ import type { LeDenicheurPrices } from "@/core/identify/lookup/providerTypes";
 
 import {
   leDenicheurSearchEvidenceUrl,
-  promoteLeDenicheurSearchEvidence,
-  readLeDenicheurSearchEvidence,
+  leDenicheurSearchEvidence,
   type LeDenicheurSearchEvidenceHit,
 } from "./durableEvidence";
 import { foldDiacritics } from "@/lib/text/fold";
@@ -650,36 +649,37 @@ async function fetchSingleQuery(
   options?: LeDenicheurFetchOptions,
 ): Promise<LeDenicheurPrices | null> {
   const searchUrl = leDenicheurSearchEvidenceUrl(query);
-  const fromEvidence = await readLeDenicheurSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    leDenicheurLog.info(`Search evidence hit for ${searchUrl}`);
-    return resolvePricesFromSearchNodes(fromEvidence, query, options);
-  }
+  const nodes = await leDenicheurSearchEvidence.readOrSearch(
+    searchUrl,
+    leDenicheurLog,
+    async () => {
+      const response = await httpPost(
+        BFF_URL,
+        {
+          query: SEARCH_QUERY,
+          variables: {
+            query,
+            offset: 0,
+            limit: options?.itemBarcode ? 24 : 5,
+          },
+        },
+        {
+          headers: HEADERS,
+          timeout: 6000,
+          validateStatus: (status) => status >= 200 && status < 500,
+        },
+      );
 
-  const response = await httpPost(
-    BFF_URL,
-    {
-      query: SEARCH_QUERY,
-      variables: {
-        query,
-        offset: 0,
-        limit: options?.itemBarcode ? 24 : 5,
-      },
-    },
-    {
-      headers: HEADERS,
-      timeout: 6000,
-      validateStatus: (status) => status >= 200 && status < 500,
+      if (response.status >= 400) {
+        leDenicheurLog.warn(
+          `BFF returned ${response.status} for query "${query}"`,
+        );
+        return [];
+      }
+
+      return extractSearchNodes(response.data);
     },
   );
-
-  if (response.status >= 400) {
-    leDenicheurLog.warn(`BFF returned ${response.status} for query "${query}"`);
-    return null;
-  }
-
-  const nodes = extractSearchNodes(response.data);
-  await promoteLeDenicheurSearchEvidence(searchUrl, nodes);
   return resolvePricesFromSearchNodes(nodes, query, options);
 }
 

@@ -11,20 +11,15 @@ export type PhilibertSearchEvidenceHit = {
   barcode?: string;
 };
 
-const searchEvidence = defineSearchHitsEvidence<PhilibertSearchEvidenceHit>({
-  providerId: "philibert",
-  searchUrl: {
-    path: "/recherche",
-    param: "search_query",
-  },
-  hits: {
-    required: { url: "nonEmptyString" },
-    optional: { title: "string", barcode: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for a `/fr/recherche?search_query=` URL, or null. */
-export const readPhilibertSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promotePhilibertSearchEvidence = searchEvidence.promote;
+export const philibertSearchEvidence =
+  defineSearchHitsEvidence<PhilibertSearchEvidenceHit>({
+    providerId: "philibert",
+    searchUrl: {
+      path: "/recherche",
+      param: "search_query",
+    },
+    hits: {
+      required: { url: "nonEmptyString" },
+      optional: { title: "string", barcode: "string" },
+    },
+  });

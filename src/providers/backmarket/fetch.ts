@@ -3,10 +3,7 @@ import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { priceListingSharesItemIdentity } from "@/core/commerce/retailer/titleMatch";
 
 import { cacheBackMarketHtml, getCachedBackMarketHtml } from "./cache";
-import {
-  promoteBackMarketSearchEvidence,
-  readBackMarketSearchEvidence,
-} from "./durableEvidence";
+import { backMarketSearchEvidence } from "./durableEvidence";
 import { createLog } from "@/lib/log";
 
 const backMarketLog = createLog("Back Market");
@@ -707,20 +704,19 @@ async function loadBackMarketSearchHits(
   searchUrl: string,
   options: BackMarketFetchOptions = {},
 ): Promise<BackMarketHit[]> {
-  const fromEvidence = await readBackMarketSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    backMarketLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-  if (options.evidenceOnly) return [];
+  return backMarketSearchEvidence.readOrSearch(
+    searchUrl,
+    backMarketLog,
+    async () => {
+      if (options.evidenceOnly) return [];
 
-  backMarketLog.info(`Querying search: ${searchUrl}`);
-  const html = await fetchBackMarketHtml(searchUrl, options);
-  if (!html) return [];
+      backMarketLog.info(`Querying search: ${searchUrl}`);
+      const html = await fetchBackMarketHtml(searchUrl, options);
+      if (!html) return [];
 
-  const hits = parseBackMarketSearchHits(html);
-  await promoteBackMarketSearchEvidence(searchUrl, hits);
-  return hits;
+      return parseBackMarketSearchHits(html);
+    },
+  );
 }
 
 /**

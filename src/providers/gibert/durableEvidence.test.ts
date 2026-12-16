@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteGibertSearchEvidence,
-  readGibertSearchEvidence,
-} from "./durableEvidence";
+import { gibertSearchEvidence } from "./durableEvidence";
 
 describe("gibert durableEvidence", () => {
   beforeEach(() => {
@@ -41,13 +38,13 @@ describe("gibert durableEvidence", () => {
     });
 
     await expect(
-      readGibertSearchEvidence(
+      gibertSearchEvidence.read(
         "https://www.gibert.com/catalogsearch/result/?q=9782070360024",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteGibertSearchEvidence(
+    await gibertSearchEvidence.promote(
       "https://www.gibert.com/catalogsearch/result/?q=9782070360024",
       hits,
     );
@@ -61,7 +58,7 @@ describe("gibert durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteGibertSearchEvidence(
+    await gibertSearchEvidence.promote(
       "https://www.gibert.com/etranger-9782070360024.html",
       [],
     );

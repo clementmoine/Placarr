@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteHdjvSearchEvidence,
-  readHdjvSearchEvidence,
-} from "./durableEvidence";
+import { hdjvSearchEvidence } from "./durableEvidence";
 
 describe("hdjv durableEvidence", () => {
   beforeEach(() => {
@@ -44,13 +41,13 @@ describe("hdjv durableEvidence", () => {
     });
 
     await expect(
-      readHdjvSearchEvidence(
+      hdjvSearchEvidence.read(
         "https://www.historiquedesjeuxvideo.com/ajax_recherche_jeu.php?q=Le+Parrain+2&support=5",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteHdjvSearchEvidence(
+    await hdjvSearchEvidence.promote(
       "https://www.historiquedesjeuxvideo.com/ajax_recherche_jeu.php?q=Le+Parrain+2&support=5",
       hits,
     );
@@ -64,7 +61,7 @@ describe("hdjv durableEvidence", () => {
   });
 
   it("skips search promote for fiche URLs", async () => {
-    await promoteHdjvSearchEvidence(
+    await hdjvSearchEvidence.promote(
       "https://www.historiquedesjeuxvideo.com/fiches/Xbox%20360/le-parrain-2.html",
       [],
     );

@@ -12,11 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  izneoSearchEvidenceUrl,
-  promoteIzneoSearchEvidence,
-  readIzneoSearchEvidence,
-} from "./durableEvidence";
+import { izneoSearchEvidenceUrl, izneoSearchEvidence } from "./durableEvidence";
 
 describe("izneo durableEvidence", () => {
   beforeEach(() => {
@@ -43,10 +39,10 @@ describe("izneo durableEvidence", () => {
     });
 
     const searchUrl = izneoSearchEvidenceUrl("Astérix");
-    await expect(readIzneoSearchEvidence(searchUrl)).resolves.toEqual(hits);
+    await expect(izneoSearchEvidence.read(searchUrl)).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteIzneoSearchEvidence(searchUrl, hits);
+    await izneoSearchEvidence.promote(searchUrl, hits);
     expect(putProviderEvidence).toHaveBeenCalledWith({
       providerId: "izneo",
       url: searchUrl,
@@ -57,7 +53,7 @@ describe("izneo durableEvidence", () => {
   });
 
   it("skips promote for album URLs", async () => {
-    await promoteIzneoSearchEvidence(
+    await izneoSearchEvidence.promote(
       "https://www.izneo.com/fr/bd/humour/asterix-5841",
       [],
     );

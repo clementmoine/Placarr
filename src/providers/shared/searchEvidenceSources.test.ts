@@ -50,8 +50,8 @@ type Source = {
 const SOURCES: Source[] = [
   {
     id: "babelio",
-    read: babelio.readBabelioSearchEvidence,
-    promote: babelio.promoteBabelioSearchEvidence,
+    read: babelio.babelioSearchEvidence.read,
+    promote: babelio.babelioSearchEvidence.promote,
     accepted: [babelio.babelioSearchEvidenceUrl(" naruto ")],
     refused: ["https://www.babelio.com/recherche.php?term=%20"],
     row: { id: "1", title: "", url: "/l/1", authors: ["A"], copies: 3 },
@@ -69,8 +69,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "backmarket",
-    read: backmarket.readBackMarketSearchEvidence,
-    promote: backmarket.promoteBackMarketSearchEvidence,
+    read: backmarket.backMarketSearchEvidence.read,
+    promote: backmarket.backMarketSearchEvidence.promote,
     accepted: ["https://www.backmarket.fr/fr-fr/search?q=wii", "/search"],
     refused: ["https://www.backmarket.fr/fr-fr/p/wii"],
     row: { title: "", priceCents: 100, currency: "EUR", sourceUrl: "/p" },
@@ -84,8 +84,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "bdovore",
-    read: bdovore.readBdovoreSeriesEvidence,
-    promote: bdovore.promoteBdovoreSeriesEvidence,
+    read: bdovore.bdovoreSeriesEvidence.read,
+    promote: bdovore.bdovoreSeriesEvidence.promote,
     accepted: [
       "https://www.bdovore.com/getjson?data=Serie&term=x",
       "/getjson?data=serie&term=x",
@@ -99,8 +99,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "bedetheque",
-    read: bedetheque.readBedethequeSeriesEvidence,
-    promote: bedetheque.promoteBedethequeSeriesEvidence,
+    read: bedetheque.bedethequeSeriesEvidence.read,
+    promote: bedetheque.bedethequeSeriesEvidence.promote,
     accepted: ["https://www.bedetheque.com/ajax/tout?term=x"],
     refused: ["https://www.bedetheque.com/ajax/tout?q=x"],
     row: { id: 1, label: "Naruto" },
@@ -108,8 +108,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "booknode",
-    read: booknode.readBooknodeSearchEvidence,
-    promote: booknode.promoteBooknodeSearchEvidence,
+    read: booknode.booknodeSearchEvidence.read,
+    promote: booknode.booknodeSearchEvidence.promote,
     accepted: ["https://booknode.com/search?q=x", "/search?q=x"],
     refused: ["https://booknode.com/search?q=", "/search/?q=x"],
     row: { title: "", url: "/l" },
@@ -182,8 +182,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "decitre",
-    read: decitre.readDecitreSearchEvidence,
-    promote: decitre.promoteDecitreSearchEvidence,
+    read: decitre.decitreSearchEvidence.read,
+    promote: decitre.decitreSearchEvidence.promote,
     accepted: ["https://www.decitre.fr/search?search=x", "/search?search=x"],
     refused: ["https://www.decitre.fr/search/plus?search=x"],
     row: { title: "", productUrl: "/p", priceCents: 1, author: "A" },
@@ -191,8 +191,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "freakxy",
-    read: freakxy.readFreakxySearchEvidence,
-    promote: freakxy.promoteFreakxySearchEvidence,
+    read: freakxy.freakxySearchEvidence.read,
+    promote: freakxy.freakxySearchEvidence.promote,
     accepted: ["https://www.freakxy.fr/catalogsearch/result/?q=x"],
     refused: ["https://www.freakxy.fr/catalogsearch/result/?q="],
     row: { name: "a", coverUrl: null, priceCents: null },
@@ -200,8 +200,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "fullset",
-    read: fullset.readFullSetSearchEvidence,
-    promote: fullset.promoteFullSetSearchEvidence,
+    read: fullset.fullSetSearchEvidence.read,
+    promote: fullset.fullSetSearchEvidence.promote,
     accepted: [fullset.fullSetSearchEvidenceUrl("x"), "full-set.net?q=x"],
     refused: ["https://autre.example/recherche.php?q=x", "/recherche.php?q=x"],
     row: { url: "/p", title: "a", year: "1999" },
@@ -232,8 +232,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "izneo",
-    read: izneo.readIzneoSearchEvidence,
-    promote: izneo.promoteIzneoSearchEvidence,
+    read: izneo.izneoSearchEvidence.read,
+    promote: izneo.izneoSearchEvidence.promote,
     accepted: [izneo.izneoSearchEvidenceUrl("x"), "izneo.com?q=x"],
     refused: ["https://autre.example/search?q=x", "/search?q=x"],
     row: { id: "1", title: "a", ratingValue: 4 },
@@ -241,8 +241,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "ledenicheur",
-    read: ledenicheur.readLeDenicheurSearchEvidence,
-    promote: ledenicheur.promoteLeDenicheurSearchEvidence,
+    read: ledenicheur.leDenicheurSearchEvidence.read,
+    promote: ledenicheur.leDenicheurSearchEvidence.promote,
     accepted: [
       ledenicheur.leDenicheurSearchEvidenceUrl("x"),
       "ledenicheur.fr?q=x",
@@ -259,8 +259,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "okkazeo",
-    read: okkazeo.readOkkazeoSearchEvidence,
-    promote: okkazeo.promoteOkkazeoSearchEvidence,
+    read: okkazeo.okkazeoSearchEvidence.read,
+    promote: okkazeo.okkazeoSearchEvidence.promote,
     accepted: [
       "https://www.okkazeo.com/jeux/resultats?ean=1",
       "https://www.okkazeo.com/jeux/resultats?titre_jeu=x",
@@ -271,8 +271,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "planetebd",
-    read: planetebd.readPlanetebdSearchEvidence,
-    promote: planetebd.promotePlanetebdSearchEvidence,
+    read: planetebd.planetebdSearchEvidence.read,
+    promote: planetebd.planetebdSearchEvidence.promote,
     accepted: [
       "https://www.planetebd.com/recherche?mot-clef=x",
       "/recherche?mot-clef=x",
@@ -283,8 +283,8 @@ const SOURCES: Source[] = [
   },
   {
     id: "senscritique",
-    read: senscritique.readSensCritiqueSearchEvidence,
-    promote: senscritique.promoteSensCritiqueSearchEvidence,
+    read: senscritique.sensCritiqueSearchEvidence.read,
+    promote: senscritique.sensCritiqueSearchEvidence.promote,
     accepted: [
       senscritique.sensCritiqueSearchEvidenceUrl({ keywords: "x" }),
       "senscritique.com?keywords=x",

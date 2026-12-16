@@ -9,16 +9,11 @@ export type BooknodeSearchHit = {
   url: string;
 };
 
-const searchEvidence = defineSearchHitsEvidence<BooknodeSearchHit>({
-  providerId: "booknode",
-  searchUrl: { path: "/search", param: "q", fallbackText: "/search?" },
-  hits: {
-    required: { title: "string", url: "nonEmptyString" },
-  },
-});
-
-/** Fresh SearchYield candidates for a `/search?q=` URL, or null. */
-export const readBooknodeSearchEvidence = searchEvidence.read;
-
-/** Persist typed search candidates so worker can skip repeating the same search GET. */
-export const promoteBooknodeSearchEvidence = searchEvidence.promote;
+export const booknodeSearchEvidence =
+  defineSearchHitsEvidence<BooknodeSearchHit>({
+    providerId: "booknode",
+    searchUrl: { path: "/search", param: "q", fallbackText: "/search?" },
+    hits: {
+      required: { title: "string", url: "nonEmptyString" },
+    },
+  });

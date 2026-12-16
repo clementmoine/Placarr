@@ -14,8 +14,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
 
 import {
   fullSetSearchEvidenceUrl,
-  promoteFullSetSearchEvidence,
-  readFullSetSearchEvidence,
+  fullSetSearchEvidence,
 } from "./durableEvidence";
 
 describe("fullset durableEvidence", () => {
@@ -45,10 +44,10 @@ describe("fullset durableEvidence", () => {
     });
 
     const searchUrl = fullSetSearchEvidenceUrl("Rayman");
-    await expect(readFullSetSearchEvidence(searchUrl)).resolves.toEqual(hits);
+    await expect(fullSetSearchEvidence.read(searchUrl)).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteFullSetSearchEvidence(searchUrl, hits);
+    await fullSetSearchEvidence.promote(searchUrl, hits);
     expect(putProviderEvidence).toHaveBeenCalledWith({
       providerId: "fullset",
       url: searchUrl,
@@ -59,7 +58,7 @@ describe("fullset durableEvidence", () => {
   });
 
   it("skips promote for item URLs", async () => {
-    await promoteFullSetSearchEvidence(
+    await fullSetSearchEvidence.promote(
       "https://full-set.net/psx/item/rayman.html",
       [],
     );

@@ -10,10 +10,7 @@ import {
 } from "@/core/enrich/titleMatching";
 import { detectVideoGamePlatformKey } from "@/core/identify/platforms/platforms";
 import { resolveLocaleRegion } from "@/core/locale/preference";
-import {
-  promoteGeedieSearchEvidence,
-  readGeedieSearchEvidence,
-} from "./durableEvidence";
+import { geedieSearchEvidence } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
@@ -449,21 +446,15 @@ export async function searchGeedieProducts(
   if (!category) return [];
   const url = `${GEEDIE_BASE_URL}/en/marketplace/${category}?search=${encodeURIComponent(query)}`;
 
-  const fromEvidence = await readGeedieSearchEvidence(url);
-  if (fromEvidence) {
-    geedieLog.info(`Search evidence hit for ${url}`);
-    return fromEvidence;
-  }
-
-  const response = await fetchGetWithFlareFallback(url, {
-    headers: HEADERS,
-    timeout: 12_000,
-    validateStatus: (status) => status < 500,
+  return geedieSearchEvidence.readOrSearch(url, geedieLog, async () => {
+    const response = await fetchGetWithFlareFallback(url, {
+      headers: HEADERS,
+      timeout: 12_000,
+      validateStatus: (status) => status < 500,
+    });
+    if (response.status >= 400 || !response.data) return [];
+    return parseGeedieSearchResults(String(response.data));
   });
-  if (response.status >= 400 || !response.data) return [];
-  const hits = parseGeedieSearchResults(String(response.data));
-  await promoteGeedieSearchEvidence(url, hits);
-  return hits;
 }
 
 export async function fetchGeedieProduct(

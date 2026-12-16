@@ -6,18 +6,25 @@ vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),
 }));
 
+const evidence = {
+  read: vi.fn<(url: string) => Promise<BookshopSearchHit[] | null>>(),
+  promote: vi.fn<(url: string, hits: unknown) => Promise<void>>(),
+};
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (await import("./searchEvidenceStoreMock")).searchEvidenceStoreMock({
+    read: (url) => evidence.read(url),
+    promote: (url, hits) => evidence.promote(url, hits),
+  }),
+);
+
 import {
   captionedAttributeValue,
   createBookshopStorefront,
   type BookshopSearchHit,
 } from "./bookshopStorefront";
+import { defineSearchHitsEvidence } from "./searchEvidence";
 
 const mockedGet = vi.mocked(axios.get);
-const evidence = {
-  read: vi.fn<(url: string) => Promise<BookshopSearchHit[] | null>>(),
-  promote: vi.fn<(url: string, hits: BookshopSearchHit[]) => Promise<void>>(),
-};
-
 const EAN = "9782070360024";
 const BASE_URL = "https://librairie.example";
 
@@ -29,7 +36,11 @@ const base = {
   editionSuffix: "[A-Z0-9]+",
   titleSuffix: "La Librairie",
   coverImageBase: "https://images.example/image/",
-  evidence,
+  evidence: defineSearchHitsEvidence<BookshopSearchHit>({
+    providerId: "librairie",
+    searchUrl: { path: "/chercher", param: "mot" },
+    hits: { required: { title: "string", productUrl: "nonEmptyString" } },
+  }),
 } as const;
 
 const shop = createBookshopStorefront(base);

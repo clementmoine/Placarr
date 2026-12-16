@@ -5,10 +5,7 @@ import {
   type BookshopProduct,
 } from "@/providers/shared/bookshopStorefront";
 
-import {
-  promoteFuretSearchEvidence,
-  readFuretSearchEvidence,
-} from "./durableEvidence";
+import { furetSearchEvidence } from "./durableEvidence";
 
 export type FuretProduct = BookshopProduct;
 
@@ -21,10 +18,7 @@ const storefront = createBookshopStorefront({
   titleSuffix: "Furet du Nord",
   titleFallback: /class=["'][^"']*product-title[^"']*["'][^>]*>([^<]+)/i,
   coverImageBase: "https://products-images.di-static.com/image/",
-  evidence: {
-    read: readFuretSearchEvidence,
-    promote: promoteFuretSearchEvidence,
-  },
+  evidence: furetSearchEvidence,
 });
 
 export const furetAttributeValue = captionedAttributeValue;

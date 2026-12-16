@@ -97,9 +97,22 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   16 décembre : `shared/bookshopStorefront.ts` porte la lecture commune,
   chaque source ne déclare que son hôte, ses chemins et ses champs en plus.
   Vivlio, Gibert, BD Fugue et Canal BD restent à part : leurs fiches et leur
-  façon de retenir un résultat diffèrent. Reste commun à 27 `fetch.ts` :
-  l'enchaînement « relire la preuve, sinon chercher puis la promouvoir »
-  (une dizaine de lignes chacun).
+  façon de retenir un résultat diffèrent.
+- ~~**Relire la preuve, sinon chercher puis la promouvoir**~~ — fait le
+  16 décembre 2026 : `readOrSearch` (`shared/searchEvidence.ts`) porte
+  l'enchaînement pour 26 sources (24 `fetch.ts`, plus Furet et Decitre par
+  `bookshopStorefront.ts`) ; `durableEvidence.ts` y exporte un seul objet.
+  Comportement figé avant migration par `shared/searchEvidenceFlow.test.ts`.
+  Gardent leur propre enchaînement, pour une raison de fond :
+  - `howlongtobeat`, `ebay`, `pricecharting`, `shopify` et `chasseauxlivres`
+    certifient une réponse vide (`answeredEmpty`), que `readOrSearch` ne garde
+    jamais ; eBay ajoute un cache mémoire et un échec à retenter,
+    PriceCharting promeut sous l'URL finale, Shopify retrie ce qu'il relit,
+    Chasse aux livres promeut au fil des pages ;
+  - `achatmoinscher` : cache mémoire par requête devant la preuve ;
+  - la recherche de **cartes** de `playin` : elle rend le titre mais ne garde
+    que l'URL et l'id, donc promeut autre chose que ce qu'elle rend ;
+  - `chocobonplan` : déjà porté par `shared/algolia.ts`.
 - **`narutocarddass`** : `scrape/catalogues.ts` et `parse/catalogues.ts`
   concatènent une dizaine de sites, chacun avec son propre `fetch` ;
   `NARUTO_SEALED_SKUS` (766 lignes) est une table de données en TypeScript

@@ -9,10 +9,7 @@ import {
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
 import { retailerCatalogBarcodeGate } from "@/core/commerce/retailer/productUrl";
-import {
-  promotePhilibertSearchEvidence,
-  readPhilibertSearchEvidence,
-} from "./durableEvidence";
+import { philibertSearchEvidence } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
@@ -465,27 +462,27 @@ export async function searchPhilibertHits(
   if (!searchTerm) return [];
 
   const searchUrl = `${BASE_URL}/fr/recherche?search_query=${encodeURIComponent(searchTerm)}`;
-  const fromEvidence = await readPhilibertSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    philibertLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence.slice(0, hitLimit);
-  }
-
-  try {
-    const response = await fetchGetWithFlareFallback(searchUrl, {
-      headers: HEADERS,
-      timeout: 10000,
-    });
-    const hits = parseProductLinks(
-      String(response.data ?? ""),
-      cleanedBarcode || undefined,
-    );
-    await promotePhilibertSearchEvidence(searchUrl, hits);
-    return hits.slice(0, hitLimit);
-  } catch (error) {
-    logHttpFailure("[Philibert] Search failed", error);
-    return [];
-  }
+  const found = await philibertSearchEvidence.readOrSearch(
+    searchUrl,
+    philibertLog,
+    async () => {
+      try {
+        const response = await fetchGetWithFlareFallback(searchUrl, {
+          headers: HEADERS,
+          timeout: 10000,
+        });
+        // Liste complète : la preuve sert aussi aux appels de limite différente.
+        return parseProductLinks(
+          String(response.data ?? ""),
+          cleanedBarcode || undefined,
+        );
+      } catch (error) {
+        logHttpFailure("[Philibert] Search failed", error);
+        return [];
+      }
+    },
+  );
+  return found.slice(0, hitLimit);
 }
 
 export async function searchPhilibert(

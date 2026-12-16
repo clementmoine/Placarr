@@ -13,20 +13,15 @@ export type GibertSearchEvidenceHit = {
   priceCents?: number;
 };
 
-const searchEvidence = defineSearchHitsEvidence<GibertSearchEvidenceHit>({
-  providerId: "gibert",
-  searchUrl: {
-    path: "/catalogsearch/result",
-    param: "q",
-  },
-  hits: {
-    required: { title: "string", productUrl: "nonEmptyString" },
-    optional: { barcode: "string", coverUrl: "string", priceCents: "number" },
-  },
-});
-
-/** Fresh SearchYield hits for a `/catalogsearch/result/?q=` URL, or null. */
-export const readGibertSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteGibertSearchEvidence = searchEvidence.promote;
+export const gibertSearchEvidence =
+  defineSearchHitsEvidence<GibertSearchEvidenceHit>({
+    providerId: "gibert",
+    searchUrl: {
+      path: "/catalogsearch/result",
+      param: "q",
+    },
+    hits: {
+      required: { title: "string", productUrl: "nonEmptyString" },
+      optional: { barcode: "string", coverUrl: "string", priceCents: "number" },
+    },
+  });

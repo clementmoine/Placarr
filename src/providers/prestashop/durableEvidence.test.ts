@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promotePrestashopSearchEvidence,
-  readPrestashopSearchEvidence,
-} from "./durableEvidence";
+import { prestashopSearchEvidence } from "./durableEvidence";
 
 describe("prestashop durableEvidence", () => {
   beforeEach(() => {
@@ -41,14 +38,14 @@ describe("prestashop durableEvidence", () => {
     });
 
     await expect(
-      readPrestashopSearchEvidence(
+      prestashopSearchEvidence.read(
         "monsieurde",
         "https://www.monsieurde.com/recherche?controller=search&s=catan&ajax=1",
       ),
     ).resolves.toEqual(products);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promotePrestashopSearchEvidence(
+    await prestashopSearchEvidence.promote(
       "monsieurde",
       "https://www.monsieurde.com/recherche?controller=search&s=catan&ajax=1",
       products,
@@ -63,7 +60,7 @@ describe("prestashop durableEvidence", () => {
   });
 
   it("skips promote without a search identity param", async () => {
-    await promotePrestashopSearchEvidence(
+    await prestashopSearchEvidence.promote(
       "monsieurde",
       "https://www.monsieurde.com/famille/359-catan.html",
       [],

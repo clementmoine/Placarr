@@ -27,14 +27,9 @@ function isBdovoreSeriesSearchUrl(url: string): boolean {
   }
 }
 
-const searchEvidence = defineSearchHitsEvidence<BdovoreSeriesEvidenceHit>({
-  providerId: "bdovore",
-  searchUrl: isBdovoreSeriesSearchUrl,
-  hits: { required: { id: "nonEmptyString", label: "nonEmptyString" } },
-});
-
-/** Fresh series SearchYield for a `/getjson?data=Serie&term=` URL, or null. */
-export const readBdovoreSeriesEvidence = searchEvidence.read;
-
-/** Persist typed series hits so worker can skip repeating the same getjson GET. */
-export const promoteBdovoreSeriesEvidence = searchEvidence.promote;
+export const bdovoreSeriesEvidence =
+  defineSearchHitsEvidence<BdovoreSeriesEvidenceHit>({
+    providerId: "bdovore",
+    searchUrl: isBdovoreSeriesSearchUrl,
+    hits: { required: { id: "nonEmptyString", label: "nonEmptyString" } },
+  });

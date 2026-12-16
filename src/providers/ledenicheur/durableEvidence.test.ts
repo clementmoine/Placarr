@@ -14,8 +14,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
 
 import {
   leDenicheurSearchEvidenceUrl,
-  promoteLeDenicheurSearchEvidence,
-  readLeDenicheurSearchEvidence,
+  leDenicheurSearchEvidence,
 } from "./durableEvidence";
 
 describe("ledenicheur durableEvidence", () => {
@@ -49,12 +48,12 @@ describe("ledenicheur durableEvidence", () => {
     });
 
     const searchUrl = leDenicheurSearchEvidenceUrl("hades switch");
-    await expect(readLeDenicheurSearchEvidence(searchUrl)).resolves.toEqual(
+    await expect(leDenicheurSearchEvidence.read(searchUrl)).resolves.toEqual(
       hits,
     );
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteLeDenicheurSearchEvidence(searchUrl, hits);
+    await leDenicheurSearchEvidence.promote(searchUrl, hits);
     expect(putProviderEvidence).toHaveBeenCalledWith({
       providerId: "ledenicheur",
       url: searchUrl,
@@ -65,7 +64,7 @@ describe("ledenicheur durableEvidence", () => {
   });
 
   it("skips promote for product URLs", async () => {
-    await promoteLeDenicheurSearchEvidence(
+    await leDenicheurSearchEvidence.promote(
       "https://ledenicheur.fr/product.php?p=5752524",
       [],
     );

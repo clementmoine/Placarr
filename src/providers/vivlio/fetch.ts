@@ -19,10 +19,7 @@ import {
   type JsonLdSchema as JsonLd,
 } from "@/providers/shared/jsonLdHtml";
 
-import {
-  promoteVivlioSearchEvidence,
-  readVivlioSearchEvidence,
-} from "./durableEvidence";
+import { vivlioSearchEvidence } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
@@ -282,17 +279,11 @@ export async function searchVivlioHits(
   if (!trimmed) return [];
   const searchUrl = vivlioSearchUrl(trimmed);
 
-  const fromEvidence = await readVivlioSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    vivlioLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-
-  const html = await fetchHtml(searchUrl, signal);
-  if (!html) return [];
-  const hits = parseVivlioSearchHits(html);
-  await promoteVivlioSearchEvidence(searchUrl, hits);
-  return hits;
+  return vivlioSearchEvidence.readOrSearch(searchUrl, vivlioLog, async () => {
+    const html = await fetchHtml(searchUrl, signal);
+    if (!html) return [];
+    return parseVivlioSearchHits(html);
+  });
 }
 
 export async function fetchVivlioProduct(

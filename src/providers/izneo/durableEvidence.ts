@@ -23,23 +23,18 @@ export function izneoSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
-const searchEvidence = defineSearchHitsEvidence<IzneoSearchEvidenceHit>({
-  providerId: "izneo",
-  searchUrl: { host: "izneo.com", path: "/search", param: "q" },
-  hits: {
-    required: { id: "nonEmptyString", title: "nonEmptyString" },
-    optional: {
-      slug: "string",
-      shelf: "string",
-      ratingValue: "number",
-      ratingCount: "number",
-      genreName: "string",
+export const izneoSearchEvidence =
+  defineSearchHitsEvidence<IzneoSearchEvidenceHit>({
+    providerId: "izneo",
+    searchUrl: { host: "izneo.com", path: "/search", param: "q" },
+    hits: {
+      required: { id: "nonEmptyString", title: "nonEmptyString" },
+      optional: {
+        slug: "string",
+        shelf: "string",
+        ratingValue: "number",
+        ratingCount: "number",
+        genreName: "string",
+      },
     },
-  },
-});
-
-/** Fresh SearchYield hits for a synthetic `/search?q=` URL, or null. */
-export const readIzneoSearchEvidence = searchEvidence.read;
-
-/** Persist typed series hits so worker can skip repeating the same search GET. */
-export const promoteIzneoSearchEvidence = searchEvidence.promote;
+  });

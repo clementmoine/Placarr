@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteFuretSearchEvidence,
-  readFuretSearchEvidence,
-} from "./durableEvidence";
+import { furetSearchEvidence } from "./durableEvidence";
 
 describe("furet durableEvidence", () => {
   beforeEach(() => {
@@ -42,13 +39,13 @@ describe("furet durableEvidence", () => {
     });
 
     await expect(
-      readFuretSearchEvidence(
+      furetSearchEvidence.read(
         "https://www.furet.com/rechercher/result?q=L%27%C3%A9tranger",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteFuretSearchEvidence(
+    await furetSearchEvidence.promote(
       "https://www.furet.com/rechercher/result?q=L%27%C3%A9tranger",
       hits,
     );
@@ -62,7 +59,7 @@ describe("furet durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteFuretSearchEvidence(
+    await furetSearchEvidence.promote(
       "https://www.furet.com/livres/l-etranger-albert-camus-9782070360024.html",
       [],
     );

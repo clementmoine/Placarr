@@ -5,10 +5,7 @@ import {
   barcodesEquivalent,
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
-import {
-  promotePlayInSearchEvidence,
-  readPlayInSearchEvidence,
-} from "./durableEvidence";
+import { playInSearchEvidence } from "./durableEvidence";
 import {
   parsePlayInCardHits,
   parsePlayInCardPageHtml,
@@ -209,24 +206,23 @@ export async function searchPlayInHits(
   if (!cleanedQuery) return [];
 
   const searchUrl = `${BASE_URL}${BOARDGAME_CATALOGUE_PATH}?search=${encodeURIComponent(cleanedQuery)}`;
-  const fromEvidence = await readPlayInSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    playInLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence.slice(0, limit);
-  }
-
-  try {
-    const response = await fetchGetWithFlareFallback(searchUrl, {
-      headers: HEADERS,
-      timeout: 10_000,
-    });
-    const hits = parsePlayInCatalogueHits(response.data as string, limit);
-    await promotePlayInSearchEvidence(searchUrl, hits);
-    return hits;
-  } catch (error) {
-    logHttpFailure("[Play-In] Search failed", error);
-    return [];
-  }
+  const found = await playInSearchEvidence.readOrSearch(
+    searchUrl,
+    playInLog,
+    async () => {
+      try {
+        const response = await fetchGetWithFlareFallback(searchUrl, {
+          headers: HEADERS,
+          timeout: 10_000,
+        });
+        return parsePlayInCatalogueHits(response.data as string, limit);
+      } catch (error) {
+        logHttpFailure("[Play-In] Search failed", error);
+        return [];
+      }
+    },
+  );
+  return found.slice(0, limit);
 }
 
 export async function fetchPlayInProduct(url: string): Promise<PlayInProduct> {
@@ -252,7 +248,7 @@ export async function searchPlayInCardHits(
   if (!cleanedQuery) return [];
 
   const searchUrl = playInCardSearchUrl(cleanedQuery);
-  const fromEvidence = await readPlayInSearchEvidence(searchUrl);
+  const fromEvidence = await playInSearchEvidence.read(searchUrl);
   if (fromEvidence) {
     playInLog.info(`Card search evidence hit for ${searchUrl}`);
     return fromEvidence
@@ -274,7 +270,7 @@ export async function searchPlayInCardHits(
       timeout: 15_000,
     });
     const hits = parsePlayInCardHits(response.data as string, limit);
-    await promotePlayInSearchEvidence(
+    await playInSearchEvidence.promote(
       searchUrl,
       hits.map((hit) => ({ url: hit.url, productId: hit.productId })),
     );

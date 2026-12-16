@@ -13,8 +13,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
 }));
 
 import {
-  promoteSensCritiqueSearchEvidence,
-  readSensCritiqueSearchEvidence,
+  sensCritiqueSearchEvidence,
   sensCritiqueSearchEvidenceUrl,
 } from "./durableEvidence";
 
@@ -46,12 +45,12 @@ describe("senscritique durableEvidence", () => {
       keywords: "Rayman",
       universe: "game",
     });
-    await expect(readSensCritiqueSearchEvidence(searchUrl)).resolves.toEqual(
+    await expect(sensCritiqueSearchEvidence.read(searchUrl)).resolves.toEqual(
       hits,
     );
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteSensCritiqueSearchEvidence(searchUrl, hits);
+    await sensCritiqueSearchEvidence.promote(searchUrl, hits);
     expect(putProviderEvidence).toHaveBeenCalledWith({
       providerId: "senscritique",
       url: searchUrl,
@@ -62,7 +61,7 @@ describe("senscritique durableEvidence", () => {
   });
 
   it("skips promote for product URLs", async () => {
-    await promoteSensCritiqueSearchEvidence(
+    await sensCritiqueSearchEvidence.promote(
       "https://www.senscritique.com/jeuvideo/rayman/35074",
       [],
     );

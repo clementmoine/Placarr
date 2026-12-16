@@ -5,10 +5,7 @@ import {
 } from "@/providers/shared/bookshopStorefront";
 import { firstSchemaStringValue } from "@/providers/shared/jsonLdHtml";
 
-import {
-  promoteDecitreSearchEvidence,
-  readDecitreSearchEvidence,
-} from "./durableEvidence";
+import { decitreSearchEvidence } from "./durableEvidence";
 
 type DecitreFields = {
   isbn?: string;
@@ -35,10 +32,7 @@ const storefront = createBookshopStorefront<DecitreFields>({
         firstSchemaStringValue(schema?.bookFormat) || attribute("Format"),
     };
   },
-  evidence: {
-    read: readDecitreSearchEvidence,
-    promote: promoteDecitreSearchEvidence,
-  },
+  evidence: decitreSearchEvidence,
 });
 
 export const decitreAttributeValue = captionedAttributeValue;

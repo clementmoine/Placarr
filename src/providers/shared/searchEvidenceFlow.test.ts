@@ -420,4 +420,34 @@ describe("preuve de recherche : promotion des formes secondaires", () => {
       "playin",
     );
   });
+
+  it("philibert : garde toute la liste, ne rend que la limite demandée", async () => {
+    const page = (id: number) =>
+      `<a href="/fr/jeux/${id}-naruto.html">Naruto</a>`;
+    mockedGet.mockResolvedValue({
+      status: 200,
+      data: [1001, 1002, 1003].map(page).join("\n"),
+    });
+    const hits = await searchPhilibertHits("naruto", null, 2);
+    expect(hits).toHaveLength(2);
+    expect(promoteEvidence).toHaveBeenCalledTimes(1);
+    const promoted = promoteEvidence.mock.calls[0][1] as unknown[];
+    expect(promoted).toHaveLength(3);
+    expect(promoted.slice(0, 2)).toEqual(hits);
+  });
+
+  it("myludo : interroge par titre avec les paramètres de la clé", async () => {
+    mockedGet.mockResolvedValue({
+      status: 200,
+      headers: { "set-cookie": ["MYLUDO_SESSID=x"] },
+      data: '<meta name="csrf-token" content="t">',
+    });
+    await searchMyLudoHits("naruto");
+    const last = mockedGet.mock.calls.at(-1);
+    expect(readEvidence).toHaveBeenCalledWith(
+      "https://www.myludo.fr/views/search/datas.php?type=search&words=naruto",
+      "myludo",
+    );
+    expect(last?.[1]?.params).toEqual({ type: "search", words: "naruto" });
+  });
 });

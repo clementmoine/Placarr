@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteDecitreSearchEvidence,
-  readDecitreSearchEvidence,
-} from "./durableEvidence";
+import { decitreSearchEvidence } from "./durableEvidence";
 
 describe("decitre durableEvidence", () => {
   beforeEach(() => {
@@ -42,13 +39,13 @@ describe("decitre durableEvidence", () => {
     });
 
     await expect(
-      readDecitreSearchEvidence(
+      decitreSearchEvidence.read(
         "https://www.decitre.fr/search?search=9782017321675",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteDecitreSearchEvidence(
+    await decitreSearchEvidence.promote(
       "https://www.decitre.fr/search?search=9782017321675",
       hits,
     );
@@ -62,7 +59,7 @@ describe("decitre durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteDecitreSearchEvidence(
+    await decitreSearchEvidence.promote(
       "https://www.decitre.fr/livres/ecris-notre-histoire-9782017321675.html",
       [],
     );

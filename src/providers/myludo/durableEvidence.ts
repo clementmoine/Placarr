@@ -50,17 +50,12 @@ export function myLudoSearchEvidenceUrl(params: {
   return url.toString();
 }
 
-const searchEvidence = defineSearchHitsEvidence<MyLudoSearchEvidenceHit>({
-  providerId: "myludo",
-  searchUrl: isMyLudoSearchUrl,
-  hits: {
-    required: { url: "nonEmptyString", gameId: "nonEmptyString" },
-    optional: { title: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for a synthetic datas.php search URL, or null. */
-export const readMyLudoSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteMyLudoSearchEvidence = searchEvidence.promote;
+export const myLudoSearchEvidence =
+  defineSearchHitsEvidence<MyLudoSearchEvidenceHit>({
+    providerId: "myludo",
+    searchUrl: isMyLudoSearchUrl,
+    hits: {
+      required: { url: "nonEmptyString", gameId: "nonEmptyString" },
+      optional: { title: "string" },
+    },
+  });

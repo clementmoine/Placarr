@@ -10,10 +10,7 @@ import {
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
 
-import {
-  promoteCanalbdSearchEvidence,
-  readCanalbdSearchEvidence,
-} from "./durableEvidence";
+import { canalbdSearchEvidence } from "./durableEvidence";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { isCandidateAligned } from "@/providers/shared/bdRetailerMatch";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
@@ -208,33 +205,28 @@ export async function searchCanalbdHits(
   if (!trimmed) return [];
   const searchUrl = canalbdSearchUrl(trimmed);
 
-  const fromEvidence = await readCanalbdSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    canalBDLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
+  return canalbdSearchEvidence.readOrSearch(searchUrl, canalBDLog, async () => {
+    const fetched = await fetchHtml(searchUrl, signal);
+    if (!fetched) return [];
 
-  const fetched = await fetchHtml(searchUrl, signal);
-  if (!fetched) return [];
+    let hits: CanalbdSearchHit[];
+    if (looksLikeCanalbdArticlePage(fetched.html)) {
+      const article = parseCanalbdArticlePage(fetched.html, fetched.finalUrl);
+      if (!article) return [];
+      hits = [
+        {
+          id: article.id,
+          title: article.title,
+          url: article.sourceUrl,
+          coverUrl: article.imageUrl,
+        },
+      ];
+    } else {
+      hits = parseCanalbdSearchHits(fetched.html);
+    }
 
-  let hits: CanalbdSearchHit[];
-  if (looksLikeCanalbdArticlePage(fetched.html)) {
-    const article = parseCanalbdArticlePage(fetched.html, fetched.finalUrl);
-    if (!article) return [];
-    hits = [
-      {
-        id: article.id,
-        title: article.title,
-        url: article.sourceUrl,
-        coverUrl: article.imageUrl,
-      },
-    ];
-  } else {
-    hits = parseCanalbdSearchHits(fetched.html);
-  }
-
-  await promoteCanalbdSearchEvidence(searchUrl, hits);
-  return hits;
+    return hits;
+  });
 }
 
 export async function fetchCanalbdArticle(

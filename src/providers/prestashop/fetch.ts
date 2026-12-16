@@ -27,16 +27,10 @@ import type {
   PrestashopRetailerConfig,
   PrestashopSearchProduct,
 } from "./types";
-import {
-  promotePrestashopSearchEvidence,
-  readPrestashopSearchEvidence,
-} from "./durableEvidence";
+import { prestashopSearchEvidence } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { logHttpFailure } from "@/lib/http/failureLog";
 import { createLog } from "@/lib/log";
-
-// Lignes de progression : sortie telle quelle (journal du job compris).
-const rawLog = createLog();
 
 const HEADERS = browserHeaders("json");
 
@@ -294,44 +288,46 @@ async function fetchPrestashopSearchProducts(
   url.searchParams.set("ajax", "1");
   const searchUrl = url.toString();
 
-  const fromEvidence = await readPrestashopSearchEvidence(config.id, searchUrl);
-  if (fromEvidence) {
-    rawLog.info(`[${config.label}] Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
+  return prestashopSearchEvidence.readOrSearch(
+    config.id,
+    searchUrl,
+    createLog(config.label),
+    async () => {
+      const response = await fetchGetWithFlareFallback(searchUrl, {
+        headers: HEADERS,
+        timeout: timeoutMs,
+        validateStatus: (status) => status >= 200 && status < 500,
+      });
 
-  const response = await fetchGetWithFlareFallback(searchUrl, {
-    headers: HEADERS,
-    timeout: timeoutMs,
-    validateStatus: (status) => status >= 200 && status < 500,
-  });
+      const denied = prestashopAccessDeniedMessage(
+        config,
+        response.status,
+        response.data,
+      );
+      if (denied) {
+        throw new PrestashopAccessDeniedError(config.id, denied);
+      }
 
-  const denied = prestashopAccessDeniedMessage(
-    config,
-    response.status,
-    response.data,
+      const payload =
+        response.data && typeof response.data === "object"
+          ? (response.data as Record<string, unknown>)
+          : null;
+
+      let products: PrestashopSearchProduct[] = [];
+      if (config.searchStrategy === "iqit") {
+        const rendered = payload?.rendered_products;
+        products =
+          typeof rendered === "string"
+            ? parseIqitRenderedProducts(rendered)
+            : [];
+      } else {
+        const raw = payload?.products;
+        products = Array.isArray(raw) ? raw : [];
+      }
+
+      return products;
+    },
   );
-  if (denied) {
-    throw new PrestashopAccessDeniedError(config.id, denied);
-  }
-
-  const payload =
-    response.data && typeof response.data === "object"
-      ? (response.data as Record<string, unknown>)
-      : null;
-
-  let products: PrestashopSearchProduct[] = [];
-  if (config.searchStrategy === "iqit") {
-    const rendered = payload?.rendered_products;
-    products =
-      typeof rendered === "string" ? parseIqitRenderedProducts(rendered) : [];
-  } else {
-    const raw = payload?.products;
-    products = Array.isArray(raw) ? raw : [];
-  }
-
-  await promotePrestashopSearchEvidence(config.id, searchUrl, products);
-  return products;
 }
 
 export async function searchPrestashopHits(

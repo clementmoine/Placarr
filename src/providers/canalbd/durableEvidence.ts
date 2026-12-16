@@ -12,17 +12,16 @@ export type CanalbdSearchEvidenceHit = {
   coverUrl?: string;
 };
 
-const searchEvidence = defineSearchHitsEvidence<CanalbdSearchEvidenceHit>({
-  providerId: "canalbd",
-  searchUrl: { path: "/recherche", param: "q" },
-  hits: {
-    required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
-    optional: { coverUrl: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for a `/recherche/?q=` URL, or null. */
-export const readCanalbdSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteCanalbdSearchEvidence = searchEvidence.promote;
+export const canalbdSearchEvidence =
+  defineSearchHitsEvidence<CanalbdSearchEvidenceHit>({
+    providerId: "canalbd",
+    searchUrl: { path: "/recherche", param: "q" },
+    hits: {
+      required: {
+        id: "nonEmptyString",
+        title: "string",
+        url: "nonEmptyString",
+      },
+      optional: { coverUrl: "string" },
+    },
+  });

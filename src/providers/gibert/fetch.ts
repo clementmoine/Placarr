@@ -14,10 +14,7 @@ import {
   schemaNames,
 } from "@/providers/shared/jsonLdHtml";
 
-import {
-  promoteGibertSearchEvidence,
-  readGibertSearchEvidence,
-} from "./durableEvidence";
+import { gibertSearchEvidence } from "./durableEvidence";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
@@ -179,17 +176,11 @@ export async function searchGibertHits(
   if (!trimmed) return [];
   const searchUrl = gibertSearchUrl(trimmed);
 
-  const fromEvidence = await readGibertSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    gibertLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-
-  const html = await fetchHtml(searchUrl, signal);
-  if (!html) return [];
-  const hits = parseGibertSearchHits(html);
-  await promoteGibertSearchEvidence(searchUrl, hits);
-  return hits;
+  return gibertSearchEvidence.readOrSearch(searchUrl, gibertLog, async () => {
+    const html = await fetchHtml(searchUrl, signal);
+    if (!html) return [];
+    return parseGibertSearchHits(html);
+  });
 }
 
 export async function fetchGibertProduct(

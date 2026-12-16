@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteVivlioSearchEvidence,
-  readVivlioSearchEvidence,
-} from "./durableEvidence";
+import { vivlioSearchEvidence } from "./durableEvidence";
 
 describe("vivlio durableEvidence", () => {
   beforeEach(() => {
@@ -42,13 +39,13 @@ describe("vivlio durableEvidence", () => {
     });
 
     await expect(
-      readVivlioSearchEvidence(
+      vivlioSearchEvidence.read(
         "https://shop.vivlio.com/search?search=Survivantes",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteVivlioSearchEvidence(
+    await vivlioSearchEvidence.promote(
       "https://shop.vivlio.com/search?search=Survivantes",
       hits,
     );
@@ -62,7 +59,7 @@ describe("vivlio durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteVivlioSearchEvidence(
+    await vivlioSearchEvidence.promote(
       "https://shop.vivlio.com/product/9782749961347_9782749961347_3/survivantes",
       [],
     );

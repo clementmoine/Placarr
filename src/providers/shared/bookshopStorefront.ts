@@ -30,6 +30,7 @@ import {
   schemaOfType,
   type JsonLdSchema,
 } from "./jsonLdHtml";
+import type { SearchEvidence } from "./searchEvidence";
 
 export type BookshopSearchHit = {
   title: string;
@@ -76,10 +77,7 @@ export type BookshopStorefrontSpec<Extra extends object> = {
     /** ISBN tel qu'écrit par la page (tirets compris). */
     isbn: string | undefined;
   }) => Extra;
-  evidence: {
-    read(searchUrl: string): Promise<BookshopSearchHit[] | null>;
-    promote(searchUrl: string, hits: BookshopSearchHit[]): Promise<void>;
-  };
+  evidence: Pick<SearchEvidence<BookshopSearchHit[]>, "readOrSearch">;
 };
 
 /** Ligne d'attribut : `<span class="caption title">EAN</span><span …>978…</span>`. */
@@ -251,17 +249,10 @@ export function createBookshopStorefront<Extra extends object = object>(
     if (!trimmed) return [];
     const url = searchUrl(trimmed);
 
-    const fromEvidence = await spec.evidence.read(url);
-    if (fromEvidence) {
-      log.info(`Search evidence hit for ${url}`);
-      return fromEvidence;
-    }
-
-    const page = await fetchPage(url, options.signal);
-    if (!page) return [];
-    const hits = parseSearchHits(page.html);
-    await spec.evidence.promote(url, hits);
-    return hits;
+    return spec.evidence.readOrSearch(url, log, async () => {
+      const page = await fetchPage(url, options.signal);
+      return page ? parseSearchHits(page.html) : [];
+    });
   }
 
   async function fetchByBarcode(

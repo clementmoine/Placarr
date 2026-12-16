@@ -22,22 +22,17 @@ export function fullSetSearchEvidenceUrl(query: string): string {
   return url.toString();
 }
 
-const searchEvidence = defineSearchHitsEvidence<FullSetSearchEvidenceHit>({
-  providerId: "fullset",
-  searchUrl: { host: "full-set.net", path: "/recherche.php", param: "q" },
-  hits: {
-    required: { url: "nonEmptyString", title: "nonEmptyString" },
-    optional: {
-      category: "string",
-      platformLabel: "string",
-      year: "string",
-      consoleSlug: "string",
+export const fullSetSearchEvidence =
+  defineSearchHitsEvidence<FullSetSearchEvidenceHit>({
+    providerId: "fullset",
+    searchUrl: { host: "full-set.net", path: "/recherche.php", param: "q" },
+    hits: {
+      required: { url: "nonEmptyString", title: "nonEmptyString" },
+      optional: {
+        category: "string",
+        platformLabel: "string",
+        year: "string",
+        consoleSlug: "string",
+      },
     },
-  },
-});
-
-/** Fresh SearchYield hits for a `/recherche.php?q=` URL, or null. */
-export const readFullSetSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the rate-limited search GET. */
-export const promoteFullSetSearchEvidence = searchEvidence.promote;
+  });

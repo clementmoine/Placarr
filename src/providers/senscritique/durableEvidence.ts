@@ -29,22 +29,17 @@ export function sensCritiqueSearchEvidenceUrl(input: {
   return url.toString();
 }
 
-const searchEvidence = defineSearchHitsEvidence<SensCritiqueSearchEvidenceHit>({
-  providerId: "senscritique",
-  searchUrl: { host: "senscritique.com", path: "/search", param: "keywords" },
-  hits: {
-    required: { id: "finiteNumber", title: "string", url: "nonEmptyString" },
-    optional: {
-      universe: "string",
-      year: "number",
-      rating: "number",
-      coverUrl: "string",
+export const sensCritiqueSearchEvidence =
+  defineSearchHitsEvidence<SensCritiqueSearchEvidenceHit>({
+    providerId: "senscritique",
+    searchUrl: { host: "senscritique.com", path: "/search", param: "keywords" },
+    hits: {
+      required: { id: "finiteNumber", title: "string", url: "nonEmptyString" },
+      optional: {
+        universe: "string",
+        year: "number",
+        rating: "number",
+        coverUrl: "string",
+      },
     },
-  },
-});
-
-/** Fresh SearchYield hits for a synthetic `/search?keywords=` URL, or null. */
-export const readSensCritiqueSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same GraphQL GET. */
-export const promoteSensCritiqueSearchEvidence = searchEvidence.promote;
+  });

@@ -4,8 +4,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import type { MediaType } from "@/types/providerRegistry";
 
 import {
-  promoteSensCritiqueSearchEvidence,
-  readSensCritiqueSearchEvidence,
+  sensCritiqueSearchEvidence,
   sensCritiqueSearchEvidenceUrl,
 } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -268,21 +267,20 @@ export async function searchSensCritique(
     keywords: cleaned,
     universe: options.universe,
   });
-  const fromEvidence = await readSensCritiqueSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    sensCritiqueLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence.slice(0, limit);
-  }
+  const found = await sensCritiqueSearchEvidence.readOrSearch(
+    searchUrl,
+    sensCritiqueLog,
+    async () => {
+      const universeArg = options.universe
+        ? `, universe: ${JSON.stringify(options.universe)}`
+        : "";
+      const query = `{ searchResult(keywords: ${JSON.stringify(cleaned)}${universeArg}, limit: ${limit}) { total_count results { universe products_list { ${SEARCH_PRODUCT_FIELDS} } } } }`;
 
-  const universeArg = options.universe
-    ? `, universe: ${JSON.stringify(options.universe)}`
-    : "";
-  const query = `{ searchResult(keywords: ${JSON.stringify(cleaned)}${universeArg}, limit: ${limit}) { total_count results { universe products_list { ${SEARCH_PRODUCT_FIELDS} } } } }`;
-
-  const data = await fetchSensCritiqueGraphql(query, options.signal);
-  const hits = mapSensCritiqueSearchPayload(data, limit);
-  await promoteSensCritiqueSearchEvidence(searchUrl, hits);
-  return hits;
+      const data = await fetchSensCritiqueGraphql(query, options.signal);
+      return mapSensCritiqueSearchPayload(data, limit);
+    },
+  );
+  return found.slice(0, limit);
 }
 
 const PRODUCT_FIELDS =

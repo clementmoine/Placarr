@@ -16,16 +16,11 @@ function isSmartoysSearchUrl(url: string): boolean {
   );
 }
 
-const searchEvidence = defineSearchHitsEvidence<SmartoysSearchEvidenceHit>({
-  providerId: "smartoys",
-  searchUrl: isSmartoysSearchUrl,
-  hits: {
-    required: { url: "nonEmptyString", title: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for an `advanced_search_result.php?keywords=` URL, or null. */
-export const readSmartoysSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteSmartoysSearchEvidence = searchEvidence.promote;
+export const smartoysSearchEvidence =
+  defineSearchHitsEvidence<SmartoysSearchEvidenceHit>({
+    providerId: "smartoys",
+    searchUrl: isSmartoysSearchUrl,
+    hits: {
+      required: { url: "nonEmptyString", title: "string" },
+    },
+  });

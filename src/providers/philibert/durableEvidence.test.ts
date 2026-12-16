@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promotePhilibertSearchEvidence,
-  readPhilibertSearchEvidence,
-} from "./durableEvidence";
+import { philibertSearchEvidence } from "./durableEvidence";
 
 describe("philibert durableEvidence", () => {
   beforeEach(() => {
@@ -41,13 +38,13 @@ describe("philibert durableEvidence", () => {
     });
 
     await expect(
-      readPhilibertSearchEvidence(
+      philibertSearchEvidence.read(
         "https://www.philibertnet.com/fr/recherche?search_query=catan",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promotePhilibertSearchEvidence(
+    await philibertSearchEvidence.promote(
       "https://www.philibertnet.com/fr/recherche?search_query=catan",
       hits,
     );
@@ -61,7 +58,7 @@ describe("philibert durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promotePhilibertSearchEvidence(
+    await philibertSearchEvidence.promote(
       "https://www.philibertnet.com/fr/kosmos/123-catan.html",
       [],
     );

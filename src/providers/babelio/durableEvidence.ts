@@ -23,25 +23,24 @@ export function babelioSearchEvidenceUrl(term: string): string {
   return url.toString();
 }
 
-const searchEvidence = defineSearchHitsEvidence<BabelioSearchEvidenceHit>({
-  providerId: "babelio",
-  searchUrl: {
-    path: "/recherche.php",
-    param: "term",
-  },
-  hits: {
-    required: { id: "nonEmptyString", title: "string", url: "nonEmptyString" },
-    optional: {
-      authors: "stringArray",
-      coverUrl: "string",
-      copies: "number",
-      ratingValue: "number",
+export const babelioSearchEvidence =
+  defineSearchHitsEvidence<BabelioSearchEvidenceHit>({
+    providerId: "babelio",
+    searchUrl: {
+      path: "/recherche.php",
+      param: "term",
     },
-  },
-});
-
-/** Fresh SearchYield hits for a synthetic `/recherche.php?term=` URL, or null. */
-export const readBabelioSearchEvidence = searchEvidence.read;
-
-/** Persist merged search hits so worker can skip repeating AJAX+HTML POSTs. */
-export const promoteBabelioSearchEvidence = searchEvidence.promote;
+    hits: {
+      required: {
+        id: "nonEmptyString",
+        title: "string",
+        url: "nonEmptyString",
+      },
+      optional: {
+        authors: "stringArray",
+        coverUrl: "string",
+        copies: "number",
+        ratingValue: "number",
+      },
+    },
+  });

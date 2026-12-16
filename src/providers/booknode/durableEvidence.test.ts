@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteBooknodeSearchEvidence,
-  readBooknodeSearchEvidence,
-} from "./durableEvidence";
+import { booknodeSearchEvidence } from "./durableEvidence";
 
 describe("booknode durableEvidence", () => {
   beforeEach(() => {
@@ -40,11 +37,11 @@ describe("booknode durableEvidence", () => {
     });
 
     await expect(
-      readBooknodeSearchEvidence("https://booknode.com/search?q=asterix"),
+      booknodeSearchEvidence.read("https://booknode.com/search?q=asterix"),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteBooknodeSearchEvidence(
+    await booknodeSearchEvidence.promote(
       "https://booknode.com/search?q=asterix",
       hits,
     );
@@ -58,7 +55,7 @@ describe("booknode durableEvidence", () => {
   });
 
   it("skips search promote for book URLs", async () => {
-    await promoteBooknodeSearchEvidence(
+    await booknodeSearchEvidence.promote(
       "https://booknode.com/asterix-la-serpe-dor_123",
       [],
     );

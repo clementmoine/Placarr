@@ -14,17 +14,12 @@ function isEspritJeuSearchUrl(url: string): boolean {
   return url.includes("resultat_recherche.php") && url.includes("keywords=");
 }
 
-const searchEvidence = defineSearchHitsEvidence<EspritJeuSearchEvidenceHit>({
-  providerId: "espritjeu",
-  searchUrl: isEspritJeuSearchUrl,
-  hits: {
-    required: { url: "nonEmptyString" },
-    optional: { title: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for a `resultat_recherche.php?keywords=` URL, or null. */
-export const readEspritJeuSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteEspritJeuSearchEvidence = searchEvidence.promote;
+export const espritJeuSearchEvidence =
+  defineSearchHitsEvidence<EspritJeuSearchEvidenceHit>({
+    providerId: "espritjeu",
+    searchUrl: isEspritJeuSearchUrl,
+    hits: {
+      required: { url: "nonEmptyString" },
+      optional: { title: "string" },
+    },
+  });

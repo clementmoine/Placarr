@@ -14,11 +14,7 @@ import { volumeNumberFromTitle } from "@/core/enrich/titles/volumeNumber";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { isAbortError, throwIfAborted } from "@/lib/http/abort";
 
-import {
-  izneoSearchEvidenceUrl,
-  promoteIzneoSearchEvidence,
-  readIzneoSearchEvidence,
-} from "./durableEvidence";
+import { izneoSearchEvidenceUrl, izneoSearchEvidence } from "./durableEvidence";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -252,20 +248,14 @@ export async function searchIzneoSeries(
   if (!trimmed) return [];
 
   const searchUrl = izneoSearchEvidenceUrl(trimmed);
-  const fromEvidence = await readIzneoSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    izneoLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
-
-  const encoded = encodeURIComponent(trimmed);
-  const payload = await izneoGet<unknown>(
-    `/search/v2/search-all/${encoded}`,
-    signal,
-  );
-  const hits = parseIzneoSearchPayload(payload);
-  await promoteIzneoSearchEvidence(searchUrl, hits);
-  return hits;
+  return izneoSearchEvidence.readOrSearch(searchUrl, izneoLog, async () => {
+    const encoded = encodeURIComponent(trimmed);
+    const payload = await izneoGet<unknown>(
+      `/search/v2/search-all/${encoded}`,
+      signal,
+    );
+    return parseIzneoSearchPayload(payload);
+  });
 }
 
 export async function fetchIzneoSerieVolumes(

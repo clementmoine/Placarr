@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promotePlayInSearchEvidence,
-  readPlayInSearchEvidence,
-} from "./durableEvidence";
+import { playInSearchEvidence } from "./durableEvidence";
 
 describe("playin durableEvidence", () => {
   beforeEach(() => {
@@ -40,13 +37,13 @@ describe("playin durableEvidence", () => {
     });
 
     await expect(
-      readPlayInSearchEvidence(
+      playInSearchEvidence.read(
         "https://www.play-in.com/fr/gamme/5/jeux-de-societe/catalogue?search=black",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promotePlayInSearchEvidence(
+    await playInSearchEvidence.promote(
       "https://www.play-in.com/fr/gamme/5/jeux-de-societe/catalogue?search=black",
       hits,
     );
@@ -60,7 +57,7 @@ describe("playin durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promotePlayInSearchEvidence(
+    await playInSearchEvidence.promote(
       "https://www.play-in.com/fr/produit/202062/black-stories",
       [],
     );
@@ -77,7 +74,7 @@ describe("playin durableEvidence", () => {
       },
     ];
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promotePlayInSearchEvidence(url, hits);
+    await playInSearchEvidence.promote(url, hits);
     expect(putProviderEvidence).toHaveBeenCalledWith(
       expect.objectContaining({ url, yieldJson: hits }),
     );

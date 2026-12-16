@@ -5,10 +5,7 @@ import {
   NAME_ONLY_RETAILER_TITLE_MIN_SIMILARITY,
 } from "@/core/commerce/retailer/titleMatch";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
-import {
-  promoteSmartoysSearchEvidence,
-  readSmartoysSearchEvidence,
-} from "./durableEvidence";
+import { smartoysSearchEvidence } from "./durableEvidence";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
 import {
   absoluteUrlFromBase,
@@ -294,24 +291,22 @@ export function pickBestSmartoysSearchHit(
 async function loadSmartoysSearchHits(
   searchUrl: string,
 ): Promise<SmartoysSearchHit[]> {
-  const fromEvidence = await readSmartoysSearchEvidence(searchUrl);
-  if (fromEvidence) {
-    smartoysLog.info(`Search evidence hit for ${searchUrl}`);
-    return fromEvidence;
-  }
+  return smartoysSearchEvidence.readOrSearch(
+    searchUrl,
+    smartoysLog,
+    async () => {
+      const res = await fetchGetWithFlareFallback(searchUrl, {
+        headers: {
+          "User-Agent": SMARTOYS_USER_AGENT,
+          "Accept-Language": "fr-BE,fr;q=0.9",
+        },
+        timeout: SMARTOYS_TIMEOUT_MS,
+        responseType: "text",
+      });
 
-  const res = await fetchGetWithFlareFallback(searchUrl, {
-    headers: {
-      "User-Agent": SMARTOYS_USER_AGENT,
-      "Accept-Language": "fr-BE,fr;q=0.9",
+      return parseSmartoysSearchHits(String(res.data ?? ""));
     },
-    timeout: SMARTOYS_TIMEOUT_MS,
-    responseType: "text",
-  });
-
-  const hits = parseSmartoysSearchHits(String(res.data ?? ""));
-  await promoteSmartoysSearchEvidence(searchUrl, hits);
-  return hits;
+  );
 }
 
 async function fetchSmartoysByName(

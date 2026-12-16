@@ -12,10 +12,7 @@ vi.mock("@/core/enrich/providerEvidenceStore", () => ({
   putProviderEvidence: (...args: unknown[]) => putProviderEvidence(...args),
 }));
 
-import {
-  promoteGeedieSearchEvidence,
-  readGeedieSearchEvidence,
-} from "./durableEvidence";
+import { geedieSearchEvidence } from "./durableEvidence";
 
 describe("geedie durableEvidence", () => {
   beforeEach(() => {
@@ -41,13 +38,13 @@ describe("geedie durableEvidence", () => {
     });
 
     await expect(
-      readGeedieSearchEvidence(
+      geedieSearchEvidence.read(
         "https://geedie.lt/en/marketplace/playstation?search=lollipop",
       ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
-    await promoteGeedieSearchEvidence(
+    await geedieSearchEvidence.promote(
       "https://geedie.lt/en/marketplace/playstation?search=lollipop",
       hits,
     );
@@ -61,7 +58,7 @@ describe("geedie durableEvidence", () => {
   });
 
   it("skips search promote for product URLs", async () => {
-    await promoteGeedieSearchEvidence(
+    await geedieSearchEvidence.promote(
       "https://geedie.lt/en/ps5-lollipop-chainsaw-repop",
       [],
     );

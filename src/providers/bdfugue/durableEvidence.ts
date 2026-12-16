@@ -12,20 +12,15 @@ export type BdFugueSearchEvidenceHit = {
   coverUrl?: string;
 };
 
-const searchEvidence = defineSearchHitsEvidence<BdFugueSearchEvidenceHit>({
-  providerId: "bdfugue",
-  searchUrl: {
-    path: "/catalogsearch/result",
-    param: "q",
-  },
-  hits: {
-    required: { title: "string", productUrl: "nonEmptyString" },
-    optional: { barcode: "string", coverUrl: "string" },
-  },
-});
-
-/** Fresh SearchYield hits for a `/catalogsearch/result/?q=` URL, or null. */
-export const readBdFugueSearchEvidence = searchEvidence.read;
-
-/** Persist typed search hits so worker can skip repeating the same search GET. */
-export const promoteBdFugueSearchEvidence = searchEvidence.promote;
+export const bdFugueSearchEvidence =
+  defineSearchHitsEvidence<BdFugueSearchEvidenceHit>({
+    providerId: "bdfugue",
+    searchUrl: {
+      path: "/catalogsearch/result",
+      param: "q",
+    },
+    hits: {
+      required: { title: "string", productUrl: "nonEmptyString" },
+      optional: { barcode: "string", coverUrl: "string" },
+    },
+  });

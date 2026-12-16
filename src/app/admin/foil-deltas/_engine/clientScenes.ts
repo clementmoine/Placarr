@@ -1,0 +1,285 @@
+/**
+ * Où lire la scène de chaque client, et comment en faire une `UnityCardScene`.
+ *
+ * Aucune valeur de scène n'est écrite ici : le rectangle d'UV vient du dump du
+ * mesh, le bloc de propriétés, les globaux et les limites d'inclinaison sont
+ * lus dans le code managé du client (`managedConstants`), le ratio vient du
+ * dump ou de la face. Ce fichier ne porte que la recette de lecture, et ce qui
+ * reste non attesté est nommé comme tel.
+ *
+ * Fichier du spike « écarts clients Unity » : dans le produit, la recette
+ * appartient au pack d'effets et la lecture à sa Sync.
+ */
+
+import { FOIL_MAX_TILT_DEG } from "@/core/render/foil/leanPolicy";
+import {
+  DBS_FW_EFFECT_PACK_ID,
+  LORCANA_EFFECT_PACK_ID,
+  POKEMON_EFFECT_PACK_ID,
+} from "@/effects";
+
+import type { BlockConstant, GlobalConstant } from "./managedConstants";
+import type {
+  UnityCardBasis,
+  UnityCardScene,
+  UnityUvRect,
+  Vec3,
+} from "./unityCardMath";
+import type { UnityCardRendererOptions } from "./unityCardRenderer";
+
+export type ClientSceneRecipe = {
+  /** Fichier du dump qui porte le rectangle d'UV du mesh, sous le kit foil. */
+  uvRectFile: string | null;
+  /** Champs du client qui bornent le glisser : déport maximal et profondeur. */
+  tiltFields: { limit: string; depth: string } | null;
+  /**
+   * Vecteur du bloc de propriétés auquel la face fait front au repos
+   * (la lumière de la carte), ou `null`.
+   */
+  restFacesVector: string | null;
+  timeUniform: UnityCardRendererOptions["timeUniform"];
+  patchFragment?: UnityCardRendererOptions["patchFragment"];
+  output: UnityCardRendererOptions["output"];
+  tiltPhase?: UnityCardRendererOptions["tiltPhase"];
+  /** Corrections d'adaptation propres au client, avec leur preuve. */
+  adaptations: SceneFact[];
+};
+
+/** Ce que la route `/api/admin/foil-deltas/scene` relit dans le client. */
+export type SceneDump = {
+  uvRect: UnityUvRect | null;
+  aspect: number | null;
+  managed: "read" | "absent";
+  block: BlockConstant[];
+  globals: GlobalConstant[];
+  tilt: { limit: number; depth: number; source: string } | null;
+};
+
+export type SceneFact = {
+  label: string;
+  value: string;
+  /** Fichier ou symbole du client qui porte la valeur ; `null` : non attesté. */
+  proof: string | null;
+};
+
+/**
+ * Distance de caméra tant qu'aucune scène de client n'est lue : une inconnue
+ * assumée, réglable sur la page, commune à tous les finishes.
+ */
+export const UNATTESTED_CAMERA_DISTANCE = 3;
+
+/**
+ * L'adaptation Metal → GLSL lie `INTERP1` à la normale et `INTERP2` à la
+ * position ; le fragment normalise `INTERP2` (normale) et soustrait `INTERP1`
+ * à la caméra (position). On rend à chacun sa grandeur.
+ */
+function swapPositionAndNormal(source: string): string {
+  const position = "vec3 INTERP1 = vs_NORMAL0;";
+  const normal = "vec3 INTERP2 = vs_TEXCOORD4.xyz;";
+  if (!source.includes(position) || !source.includes(normal)) return source;
+  return source
+    .replace(position, "vec3 INTERP1 = vs_TEXCOORD4.xyz;")
+    .replace(normal, "vec3 INTERP2 = vs_WORLD_NORMAL;")
+    .replace("void main() {", "in vec3 vs_WORLD_NORMAL;\nvoid main() {");
+}
+
+const RECIPES: Record<string, ClientSceneRecipe> = {
+  [POKEMON_EFFECT_PACK_ID]: {
+    uvRectFile: "card-uv-rect.json",
+    tiltFields: { limit: "dragLimit", depth: "dragResolution" },
+    restFacesVector: "_LightDirection",
+    timeUniform: "builtin",
+    output: "opaque",
+    adaptations: [],
+  },
+  [DBS_FW_EFFECT_PACK_ID]: {
+    uvRectFile: null,
+    tiltFields: null,
+    restFacesVector: null,
+    timeUniform: "timeParameters",
+    patchFragment: swapPositionAndNormal,
+    output: "opaque",
+    adaptations: [
+      {
+        label: "Position et normale",
+        value: "INTERP1 = position monde, INTERP2 = normale monde",
+        proof:
+          "vertex Metal de Frost/Card ; FrostCard.frag (normalize(INTERP2), caméra − INTERP1)",
+      },
+      {
+        label: "Temps",
+        value: "_TimeParameters.x, en secondes",
+        proof:
+          "struct d'uniformes du fragment Metal (renommé _Time à l'extraction)",
+      },
+    ],
+  },
+  [LORCANA_EFFECT_PACK_ID]: {
+    uvRectFile: null,
+    tiltFields: null,
+    restFacesVector: null,
+    timeUniform: "builtin",
+    output: "premultiplied",
+    tiltPhase: { uniform: "_Tilt", amplitudeFloat: "_TimeFactor" },
+    adaptations: [
+      {
+        label: "Alpha de sortie",
+        value: "prémultiplié, gardé (coins et liseré transparents)",
+        proof:
+          "shaders d'UI Canvas, Blend One OneMinusSrcAlpha ; SV_TARGET0.xyz = α × couleur",
+      },
+      {
+        label: "Phase au repos",
+        value: "_TimeFactor × cos(t), comme la variante _SCROLLMODE_TIME",
+        proof:
+          "CardFoilSilver___SCROLLMODE_TIME.frag (s = _TimeFactor · _CosTime.w)",
+      },
+      {
+        label: "Phase sous le pointeur",
+        value: "pointeur borné à ± _TimeFactor au total",
+        proof: null,
+      },
+    ],
+  },
+};
+
+export function clientSceneRecipe(packId: string): ClientSceneRecipe | null {
+  return RECIPES[packId] ?? null;
+}
+
+export function declaredPackIds(): string[] {
+  return Object.keys(RECIPES);
+}
+
+/**
+ * Pose au repos : la face regarde sa lumière quand le client en pose une
+ * (`N·L = 1`), sinon la caméra d'Unity (qui regarde vers +Z).
+ */
+export function restBasis(light: readonly number[] | null): UnityCardBasis {
+  const raw: Vec3 = light
+    ? [light[0] ?? 0, light[1] ?? 0, light[2] ?? 0]
+    : [0, 0, -1];
+  const length = Math.hypot(raw[0], raw[1], raw[2]) || 1;
+  const normal: Vec3 = [raw[0] / length, raw[1] / length, raw[2] / length];
+  // Haut du monde, sauf carte à plat : alors le fond de la scène.
+  const up: Vec3 = Math.abs(normal[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
+  const t: Vec3 = [
+    up[1] * normal[2] - up[2] * normal[1],
+    up[2] * normal[0] - up[0] * normal[2],
+    up[0] * normal[1] - up[1] * normal[0],
+  ];
+  const tLength = Math.hypot(t[0], t[1], t[2]) || 1;
+  // u vers la droite de qui regarde la face.
+  const tangent: Vec3 = [-t[0] / tLength, -t[1] / tLength, -t[2] / tLength];
+  const bitangent: Vec3 = [
+    tangent[1] * normal[2] - tangent[2] * normal[1],
+    tangent[2] * normal[0] - tangent[0] * normal[2],
+    tangent[0] * normal[1] - tangent[1] * normal[0],
+  ];
+  return { tangent, bitangent, normal };
+}
+
+/** La scène et ses preuves, à partir de ce que la route a relu. */
+export function sceneFromDump(
+  recipe: ClientSceneRecipe,
+  dump: SceneDump,
+  faceAspect: number,
+  cameraDistance: number,
+): { scene: UnityCardScene; facts: SceneFact[] } {
+  const facts: SceneFact[] = [];
+  const floats: Record<string, number> = {};
+  const vectors: Record<string, readonly number[]> = {};
+  for (const constant of dump.block) {
+    const shown = Array.isArray(constant.value)
+      ? `(${constant.value.join(", ")})`
+      : String(constant.value);
+    // Une bascule que le client recalcule par carte n'est pas une mesure.
+    const skipped = constant.toggle && constant.overridable;
+    facts.push({
+      label: constant.uniform,
+      value: skipped
+        ? `${shown} par défaut, recalculé par carte : non appliqué`
+        : constant.overridable
+          ? `${shown} (le client peut le remplacer à l'exécution)`
+          : shown,
+      proof: constant.source,
+    });
+    if (skipped) continue;
+    if (Array.isArray(constant.value))
+      vectors[constant.uniform] = constant.value;
+    else floats[constant.uniform] = constant.value;
+  }
+
+  const globals = dump.globals.map((global) => {
+    facts.push({
+      label: global.uniform,
+      value: `Σ dt × ${global.speed ?? 1}, replié sur ${global.wrap} s`,
+      proof: global.source,
+    });
+    if (global.speed === null) {
+      facts.push({
+        label: `Vitesse de ${global.uniform}`,
+        value: "1",
+        proof: null,
+      });
+    }
+    return {
+      name: global.uniform,
+      kind: "accumulatedTime" as const,
+      speed: global.speed ?? 1,
+      wrap: global.wrap,
+    };
+  });
+
+  const maxTiltDeg = dump.tilt
+    ? (Math.atan2(dump.tilt.limit, dump.tilt.depth) * 180) / Math.PI
+    : FOIL_MAX_TILT_DEG;
+  facts.push({
+    label: "Inclinaison au bord",
+    value: `${maxTiltDeg.toFixed(1)}°`,
+    proof: dump.tilt
+      ? `${dump.tilt.source} (déport ${dump.tilt.limit}, profondeur ${dump.tilt.depth})`
+      : null,
+  });
+  facts.push({
+    label: "UV du mesh",
+    value: dump.uvRect
+      ? `u de ${dump.uvRect.u0.toFixed(3)} à ${dump.uvRect.u1.toFixed(3)}, v de ${dump.uvRect.v0.toFixed(3)} à ${dump.uvRect.v1.toFixed(3)}`
+      : "0 à 1",
+    proof: dump.uvRect ? recipe.uvRectFile : null,
+  });
+  facts.push({
+    label: "Ratio de la face",
+    value: (dump.aspect ?? faceAspect).toFixed(4),
+    proof: dump.aspect ? recipe.uvRectFile : "dimensions de la face",
+  });
+  facts.push({
+    label: "Distance de la caméra",
+    value: `${cameraDistance} hauteurs de carte`,
+    proof: null,
+  });
+  if (dump.managed === "absent") {
+    facts.push({
+      label: "Constantes du code",
+      value: "aucun assemblage managé sous staging (client natif)",
+      proof: null,
+    });
+  }
+
+  return {
+    scene: {
+      uvRect: dump.uvRect,
+      aspect: dump.aspect ?? faceAspect,
+      rest: restBasis(
+        recipe.restFacesVector
+          ? (vectors[recipe.restFacesVector] ?? null)
+          : null,
+      ),
+      cameraDistance,
+      maxTiltDeg,
+      propertyBlock: { floats, vectors },
+      globals,
+    },
+    facts: [...facts, ...recipe.adaptations],
+  };
+}

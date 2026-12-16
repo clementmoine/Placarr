@@ -6,24 +6,20 @@
  *
  * Disk layout: `products/{slug}/{lang}/art.*` (ranked by catalogue criteria).
  */
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { hammingDistance } from "@/core/enrich/media/coverConsensus";
 import { listRankedCatalogueFaceFiles } from "@/core/enrich/media/catalogueFaceFiles";
-import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import {
-  canReuseVisualEntry,
-  faceFingerprint,
-} from "@/core/identify/visualIndexReuse";
-import { packDataDir, packSealedProductsDir } from "@/lib/packPaths";
-
-import {
-  invalidatePackDiscovery,
-  listPackIdsContaining,
-} from "@/lib/packPaths";
+  createVisualIndexStore,
+  isFaceLang,
+  matchVisualHash,
+  readVisualFace,
+  visualEntriesByKey,
+  visualFaceKey,
+} from "@/core/identify/visualIndexStore";
 import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { packSealedProductsDir } from "@/lib/packPaths";
+
 export type ProductVisualIndexEntry = {
   /** `${packId}::${slug}` */
   productKey: string;
@@ -48,28 +44,23 @@ export type ProductVisualIndexFile = {
 
 export const PRODUCT_VISUAL_INDEX_VERSION = 1 as const;
 
-const INDEX_NAME = "product-visual-index.json";
-const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/i;
-
-const FACE_LANGS = new Set([
-  "fr",
-  "en",
-  "ja",
-  "it",
-  "de",
-  "es",
-  "pt",
-  "ko",
-  "zh",
-  "nl",
-  "pl",
-  "ru",
-]);
-
-function isFaceLang(name: string): boolean {
-  const code = name.trim().toLowerCase();
-  return FACE_LANGS.has(code) && LANG_SEGMENT.test(code);
-}
+const store = createVisualIndexStore<
+  ProductVisualIndexEntry,
+  ProductVisualIndexFile
+>({
+  fileName: "product-visual-index.json",
+  versions: [1],
+  comparedFields: [
+    "productKey",
+    "lang",
+    "slug",
+    "artRel",
+    "hash",
+    "aHash",
+    "color",
+    "fp",
+  ],
+});
 
 export function makeProductKey(packId: string, slug: string): string {
   return `${packId.trim()}::${slug.trim()}`;
@@ -88,138 +79,22 @@ export function parseProductKey(
 }
 
 /** Reuse key for a product face row. */
-export function productVisualEntryKey(
-  productKey: string,
-  lang: string,
-  artRel?: string,
-): string {
-  return artRel
-    ? `${productKey}\0${lang}\0${artRel}`
-    : `${productKey}\0${lang}`;
-}
+export const productVisualEntryKey = visualFaceKey;
 
-export function productVisualIndexEntriesEqual(
-  a: readonly ProductVisualIndexEntry[],
-  b: readonly ProductVisualIndexEntry[],
-): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i]!;
-    const y = b[i]!;
-    if (
-      x.productKey !== y.productKey ||
-      x.lang !== y.lang ||
-      x.slug !== y.slug ||
-      x.artRel !== y.artRel ||
-      x.hash !== y.hash ||
-      x.aHash !== y.aHash ||
-      x.color !== y.color ||
-      x.fp !== y.fp
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
+export const productVisualIndexEntriesEqual = store.entriesEqual;
 
-export function productVisualIndexPath(packId: string): string {
-  return path.join(packDataDir(packId), INDEX_NAME);
-}
+export const productVisualIndexPath = store.indexPath;
 
-export function productVisualIndexCountPath(packId: string): string {
-  return `${productVisualIndexPath(packId)}.count`;
-}
+export const productVisualIndexCountPath = store.countPath;
 
-const indexCache = new Map<
-  string,
-  { mtimeMs: number; file: ProductVisualIndexFile }
->();
+export const loadProductVisualIndex = store.load;
 
-export function loadProductVisualIndex(
-  packId: string,
-): ProductVisualIndexFile | null {
-  const filePath = productVisualIndexPath(packId);
-  if (!existsSync(filePath)) {
-    indexCache.delete(packId);
-    return null;
-  }
-  try {
-    const mtimeMs = statSync(filePath).mtimeMs;
-    const cached = indexCache.get(packId);
-    if (cached && cached.mtimeMs === mtimeMs) return cached.file;
-    const parsed = readJsonFile<ProductVisualIndexFile>(filePath);
-    if (parsed?.version !== 1 || !Array.isArray(parsed.entries)) {
-      return null;
-    }
-    indexCache.set(packId, { mtimeMs, file: parsed });
-    return parsed;
-  } catch {
-    indexCache.delete(packId);
-    return null;
-  }
-}
+export const writeProductVisualIndexIfChanged = store.writeIfChanged;
 
-export function writeProductVisualIndexIfChanged(
-  file: ProductVisualIndexFile,
-  prior: ProductVisualIndexFile | null,
-): { file: ProductVisualIndexFile; written: boolean } {
-  if (
-    prior &&
-    prior.version === file.version &&
-    prior.lang === file.lang &&
-    productVisualIndexEntriesEqual(prior.entries, file.entries)
-  ) {
-    return { file: prior, written: false };
-  }
-  return { file: writeProductVisualIndex(file), written: true };
-}
-
-export function writeProductVisualIndex(
-  file: ProductVisualIndexFile,
-): ProductVisualIndexFile {
-  const dest = productVisualIndexPath(file.packId);
-  writeFileSync(dest, JSON.stringify(file));
-  invalidatePackDiscovery();
-  try {
-    writeFileSync(
-      productVisualIndexCountPath(file.packId),
-      String(file.entries.length),
-      "utf8",
-    );
-  } catch {
-    /* count sidecar is best-effort */
-  }
-  try {
-    indexCache.set(file.packId, {
-      mtimeMs: statSync(dest).mtimeMs,
-      file,
-    });
-  } catch {
-    indexCache.delete(file.packId);
-  }
-  return file;
-}
+export const writeProductVisualIndex = store.write;
 
 /** Pack ids that already have a product visual index on disk. */
-export function listProductVisualIndexPackIds(): string[] {
-  return listPackIdsContaining(INDEX_NAME);
-}
-
-async function signalsFromFile(
-  filePath: string,
-): Promise<{ hash: string; aHash: string; color: string } | null> {
-  if (!existsSync(filePath)) return null;
-  // Full-frame — sealed packshots must never use CARD_ART_BAND.
-  const signals = await extractCardVisualSignals(readFileSync(filePath), {
-    artBand: false,
-  });
-  if (!signals) return null;
-  return {
-    hash: signals.dHash,
-    aHash: signals.aHash,
-    color: signals.color,
-  };
-}
+export const listProductVisualIndexPackIds = store.listPackIds;
 
 /**
  * Ranked `art.*` siblings (catalogue criteria). Always full-frame files —
@@ -232,16 +107,7 @@ export function listProductArtFaces(dir: string): string[] {
 export function productIndexEntriesByKey(
   entries: readonly ProductVisualIndexEntry[] | null | undefined,
 ): Map<string, ProductVisualIndexEntry> | null {
-  if (!entries?.length) return null;
-  const map = new Map<string, ProductVisualIndexEntry>();
-  for (const entry of entries) {
-    map.set(
-      productVisualEntryKey(entry.productKey, entry.lang, entry.artRel),
-      entry,
-    );
-    map.set(productVisualEntryKey(entry.productKey, entry.lang), entry);
-  }
-  return map;
+  return visualEntriesByKey(entries, "productKey");
 }
 
 /**
@@ -285,28 +151,21 @@ export async function buildProductVisualIndex(opts: {
         const faceKey = productVisualEntryKey(productKey, lang, artRel);
         if (seen.has(faceKey)) continue;
         const abs = path.join(langDir, artName);
-        const fp = faceFingerprint(abs);
-        const prev =
-          prior?.get(faceKey) ??
-          prior?.get(productVisualEntryKey(productKey, lang));
-        if (canReuseVisualEntry(prev, artRel, fp)) {
-          seen.add(faceKey);
-          entries.push({ ...prev, slug });
-          continue;
-        }
-        const signals = await signalsFromFile(abs);
-        if (!signals) continue;
-        seen.add(faceKey);
-        entries.push({
-          productKey,
-          lang,
-          slug,
+        // Full-frame — sealed packshots must never use CARD_ART_BAND.
+        const face = await readVisualFace(
+          abs,
           artRel,
-          hash: signals.hash,
-          aHash: signals.aHash,
-          color: signals.color,
-          ...(fp ? { fp } : {}),
-        });
+          prior?.get(faceKey) ??
+            prior?.get(productVisualEntryKey(productKey, lang)),
+          { artBand: false },
+        );
+        if (!face) continue;
+        seen.add(faceKey);
+        entries.push(
+          "reused" in face
+            ? { ...face.reused, slug }
+            : { productKey, lang, slug, artRel, ...face.signals },
+        );
       }
     }
   }
@@ -339,35 +198,24 @@ export type ProductVisualMatch = {
   ambiguous?: boolean;
 };
 
+/** A catalogue row as a match — shared with the embedding index. */
+export function productMatchFrom(
+  entry: Pick<
+    ProductVisualIndexEntry,
+    "productKey" | "lang" | "slug" | "artRel"
+  >,
+  distance: number,
+  packId: string,
+): ProductVisualMatch {
+  const { productKey, lang, slug, artRel } = entry;
+  return { productKey, lang, slug, distance, artRel, packId };
+}
+
 /** Top‑k nearest dHash neighbours. Caller must confirm — never auto-accept. */
 export function matchProductVisualHash(
   hash: string,
   index: ProductVisualIndexFile,
   opts?: { limit?: number; maxDistance?: number; minMargin?: number },
 ): ProductVisualMatch[] {
-  const limit = opts?.limit ?? 5;
-  const maxDistance = opts?.maxDistance ?? 10;
-  const minMargin = opts?.minMargin ?? 2;
-  const scored: ProductVisualMatch[] = [];
-  for (const entry of index.entries) {
-    const distance = hammingDistance(hash, entry.hash);
-    if (distance > maxDistance) continue;
-    scored.push({
-      productKey: entry.productKey,
-      lang: entry.lang,
-      slug: entry.slug,
-      distance,
-      artRel: entry.artRel,
-      packId: index.packId,
-    });
-  }
-  scored.sort(
-    (a, b) =>
-      a.distance - b.distance || a.productKey.localeCompare(b.productKey),
-  );
-  const top = scored.slice(0, limit);
-  if (top.length >= 2 && top[1]!.distance - top[0]!.distance < minMargin) {
-    return top.map((row) => ({ ...row, ambiguous: true }));
-  }
-  return top;
+  return matchVisualHash(hash, index, "productKey", productMatchFrom, opts);
 }

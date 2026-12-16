@@ -13,29 +13,26 @@
  * (catalogue `print_assets`) when a pack has a sqlite ledger — disk walk is
  * the fallback when art paths are not yet joined to printKeys.
  */
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { hammingDistance } from "@/core/enrich/media/coverConsensus";
-import { extractCardVisualSignals } from "@/core/identify/cardVisualSignals";
 import {
-  canReuseVisualEntry,
-  faceFingerprint,
-} from "@/core/identify/visualIndexReuse";
+  createVisualIndexStore,
+  isFaceLang,
+  matchVisualHash,
+  readVisualFace,
+  visualEntriesByKey,
+  visualFaceKey,
+} from "@/core/identify/visualIndexStore";
+import {
+  byDistanceThenKey,
+  topWithAmbiguity,
+} from "@/core/identify/visualMatchRanking";
+import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
 import { packDataDir } from "@/lib/packPaths";
 
-import {
-  invalidatePackDiscovery,
-  listPackIdsContaining,
-} from "@/lib/packPaths";
-import { listSubdirectories as listSubdirs } from "@/lib/fs/dirs";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+export { isFaceLang };
+
 export type CardVisualIndexEntry = {
   printKey: string;
   lang: string;
@@ -69,42 +66,29 @@ export type CardVisualIndexFile = {
 /** v3: every on-disk `art.*` sibling (not only `print_assets.art`). */
 export const CARD_VISUAL_INDEX_VERSION = 3 as const;
 
-const INDEX_NAME = "card-visual-index.json";
-const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/i;
-
-/** Face locales — excludes 2–4 letter set codes (`ec`, `gaku`, …). */
-const FACE_LANGS = new Set([
-  "fr",
-  "en",
-  "ja",
-  "it",
-  "de",
-  "es",
-  "pt",
-  "ko",
-  "zh",
-  "nl",
-  "pl",
-  "ru",
-]);
-
-export function isFaceLang(name: string): boolean {
-  const code = name.trim().toLowerCase();
-  return FACE_LANGS.has(code) && LANG_SEGMENT.test(code);
-}
+const store = createVisualIndexStore<CardVisualIndexEntry, CardVisualIndexFile>(
+  {
+    fileName: "card-visual-index.json",
+    versions: [1, 2, 3],
+    // `set` / `card` derive from the printKey — not compared.
+    comparedFields: [
+      "printKey",
+      "lang",
+      "artRel",
+      "hash",
+      "aHash",
+      "color",
+      "fp",
+    ],
+  },
+);
 
 /**
  * Reuse key for a face row. Three parts when `artRel` is set (recto and
  * verso of the same print are different files); two parts = "this print in
  * this locale" (layout-merge exclude / legacy prior lookup).
  */
-export function visualEntryKey(
-  printKey: string,
-  lang: string,
-  artRel?: string,
-): string {
-  return artRel ? `${printKey}\0${lang}\0${artRel}` : `${printKey}\0${lang}`;
-}
+export const visualEntryKey = visualFaceKey;
 
 /** Front scan (`art.*`). Versos use `back.*` and share the printKey. */
 export function isFrontArtRel(artRel: string): boolean {
@@ -113,142 +97,22 @@ export function isFrontArtRel(artRel: string): boolean {
 }
 
 /** Same faces, same signals — order-sensitive, ignores `builtAt`. */
-export function visualIndexEntriesEqual(
-  a: readonly CardVisualIndexEntry[],
-  b: readonly CardVisualIndexEntry[],
-): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i]!;
-    const y = b[i]!;
-    if (
-      x.printKey !== y.printKey ||
-      x.lang !== y.lang ||
-      x.artRel !== y.artRel ||
-      x.hash !== y.hash ||
-      x.aHash !== y.aHash ||
-      x.color !== y.color ||
-      x.fp !== y.fp
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
+export const visualIndexEntriesEqual = store.entriesEqual;
 
-export function cardVisualIndexPath(packId: string): string {
-  return path.join(packDataDir(packId), INDEX_NAME);
-}
+export const cardVisualIndexPath = store.indexPath;
 
 /** Sidecar count for admin corpora — avoid scanning the full JSON on poll. */
-export function cardVisualIndexCountPath(packId: string): string {
-  return `${cardVisualIndexPath(packId)}.count`;
-}
+export const cardVisualIndexCountPath = store.countPath;
 
-/** Process-local cache — live camera hits this every ~1s; avoid re-parsing 70k+ JSON. */
-const indexCache = new Map<
-  string,
-  { mtimeMs: number; file: CardVisualIndexFile }
->();
+export const loadCardVisualIndex = store.load;
 
-export function loadCardVisualIndex(
-  packId: string,
-): CardVisualIndexFile | null {
-  const filePath = cardVisualIndexPath(packId);
-  if (!existsSync(filePath)) {
-    indexCache.delete(packId);
-    return null;
-  }
-  try {
-    const mtimeMs = statSync(filePath).mtimeMs;
-    const cached = indexCache.get(packId);
-    if (cached && cached.mtimeMs === mtimeMs) return cached.file;
-    const parsed = readJsonFile<CardVisualIndexFile>(filePath);
-    if (
-      (parsed?.version !== 1 &&
-        parsed?.version !== 2 &&
-        parsed?.version !== 3) ||
-      !Array.isArray(parsed.entries)
-    ) {
-      return null;
-    }
-    indexCache.set(packId, { mtimeMs, file: parsed });
-    return parsed;
-  } catch {
-    indexCache.delete(packId);
-    return null;
-  }
-}
-
-/**
- * Persist an index unless it is byte-for-byte the same faces/signals as
- * `prior`: a no-op Sync must not bump mtimes (that is what tells the
- * embedding step and the client shards whether anything changed).
- */
-export function writeCardVisualIndexIfChanged(
-  file: CardVisualIndexFile,
-  prior: CardVisualIndexFile | null,
-): { file: CardVisualIndexFile; written: boolean } {
-  if (
-    prior &&
-    prior.version === file.version &&
-    prior.lang === file.lang &&
-    visualIndexEntriesEqual(prior.entries, file.entries)
-  ) {
-    return { file: prior, written: false };
-  }
-  return { file: writeCardVisualIndex(file), written: true };
-}
+export const writeCardVisualIndexIfChanged = store.writeIfChanged;
 
 /** Persist an already-built index file. */
-export function writeCardVisualIndex(
-  file: CardVisualIndexFile,
-): CardVisualIndexFile {
-  const dest = cardVisualIndexPath(file.packId);
-  writeFileSync(dest, JSON.stringify(file));
-  invalidatePackDiscovery();
-  try {
-    writeFileSync(
-      cardVisualIndexCountPath(file.packId),
-      String(file.entries.length),
-      "utf8",
-    );
-  } catch {
-    /* count sidecar is best-effort */
-  }
-  try {
-    indexCache.set(file.packId, {
-      mtimeMs: statSync(dest).mtimeMs,
-      file,
-    });
-  } catch {
-    indexCache.delete(file.packId);
-  }
-  return file;
-}
+export const writeCardVisualIndex = store.write;
 
-/**
- * Pack ids that already have a visual index on disk (no hardcode — discover).
- * Walks `data/` up to depth 3 for `card-visual-index.json`.
- */
-export function listCardVisualIndexPackIds(): string[] {
-  return listPackIdsContaining(INDEX_NAME);
-}
-
-async function signalsFromFile(
-  filePath: string,
-): Promise<{ hash: string; aHash: string; color: string } | null> {
-  if (!existsSync(filePath)) return null;
-  const signals = await extractCardVisualSignals(readFileSync(filePath), {
-    artBand: true,
-  });
-  if (!signals) return null;
-  return {
-    hash: signals.dHash,
-    aHash: signals.aHash,
-    color: signals.color,
-  };
-}
+/** Pack ids that already have a visual index on disk (no hardcode — discover). */
+export const listCardVisualIndexPackIds = store.listPackIds;
 
 function listRoleFiles(dir: string, role: "art" | "back"): string[] {
   if (!existsSync(dir)) return [];
@@ -301,29 +165,27 @@ async function pushFaceFile(opts: {
   ) {
     return false;
   }
-  const fp = faceFingerprint(opts.abs);
-  const prev =
+  const face = await readVisualFace(
+    opts.abs,
+    opts.artRel,
     opts.prior?.get(faceKey) ??
-    (isFrontArtRel(opts.artRel) ? opts.prior?.get(localeKey) : undefined);
-  if (canReuseVisualEntry(prev, opts.artRel, fp)) {
-    opts.seen.add(faceKey);
-    opts.entries.push({ ...prev, set: opts.set, card: opts.card });
-    return true;
-  }
-  const signals = await signalsFromFile(opts.abs);
-  if (!signals) return false;
+      (isFrontArtRel(opts.artRel) ? opts.prior?.get(localeKey) : undefined),
+    { artBand: true },
+  );
+  if (!face) return false;
   opts.seen.add(faceKey);
-  opts.entries.push({
-    printKey: opts.printKey,
-    lang: opts.lang,
-    set: opts.set,
-    card: opts.card,
-    artRel: opts.artRel,
-    hash: signals.hash,
-    aHash: signals.aHash,
-    color: signals.color,
-    ...(fp ? { fp } : {}),
-  });
+  opts.entries.push(
+    "reused" in face
+      ? { ...face.reused, set: opts.set, card: opts.card }
+      : {
+          printKey: opts.printKey,
+          lang: opts.lang,
+          set: opts.set,
+          card: opts.card,
+          artRel: opts.artRel,
+          ...face.signals,
+        },
+  );
   return true;
 }
 
@@ -483,15 +345,9 @@ export async function buildCardVisualIndex(opts: {
 export function indexEntriesByKey(
   entries: readonly CardVisualIndexEntry[] | null | undefined,
 ): Map<string, CardVisualIndexEntry> | null {
-  if (!entries?.length) return null;
-  const map = new Map<string, CardVisualIndexEntry>();
-  for (const entry of entries) {
-    map.set(visualEntryKey(entry.printKey, entry.lang, entry.artRel), entry);
-    if (isFrontArtRel(entry.artRel)) {
-      map.set(visualEntryKey(entry.printKey, entry.lang), entry);
-    }
-  }
-  return map;
+  return visualEntriesByKey(entries, "printKey", (entry) =>
+    isFrontArtRel(entry.artRel),
+  );
 }
 
 export type CardVisualMatch = {
@@ -509,35 +365,23 @@ export type CardVisualMatch = {
   votes?: number;
 };
 
+/** A catalogue row as a match — shared with the embedding index. */
+export function cardMatchFrom(
+  entry: Pick<CardVisualIndexEntry, "printKey" | "lang" | "artRel">,
+  distance: number,
+  packId: string,
+): CardVisualMatch {
+  const { printKey, lang, artRel } = entry;
+  return { printKey, lang, distance, artRel, packId };
+}
+
 /** Top‑k nearest dHash neighbours. Caller must confirm — never auto-accept. */
 export function matchCardVisualHash(
   hash: string,
   index: CardVisualIndexFile,
   opts?: { limit?: number; maxDistance?: number; minMargin?: number },
 ): CardVisualMatch[] {
-  const limit = opts?.limit ?? 5;
-  const maxDistance = opts?.maxDistance ?? 10;
-  const minMargin = opts?.minMargin ?? 2;
-  const scored: CardVisualMatch[] = [];
-  for (const entry of index.entries) {
-    const distance = hammingDistance(hash, entry.hash);
-    if (distance > maxDistance) continue;
-    scored.push({
-      printKey: entry.printKey,
-      lang: entry.lang,
-      distance,
-      artRel: entry.artRel,
-      packId: index.packId,
-    });
-  }
-  scored.sort(
-    (a, b) => a.distance - b.distance || a.printKey.localeCompare(b.printKey),
-  );
-  const top = scored.slice(0, limit);
-  if (top.length >= 2 && top[1]!.distance - top[0]!.distance < minMargin) {
-    return top.map((row) => ({ ...row, ambiguous: true }));
-  }
-  return top;
+  return matchVisualHash(hash, index, "printKey", cardMatchFrom, opts);
 }
 
 /** Match against every on-disk visual index (pack-agnostic MVP). */
@@ -567,13 +411,6 @@ export function matchCardVisualHashAcrossPacks(
       }),
     );
   }
-  scored.sort(
-    (a, b) => a.distance - b.distance || a.printKey.localeCompare(b.printKey),
-  );
-  const top = scored.slice(0, limit);
-  const minMargin = opts?.minMargin ?? 2;
-  if (top.length >= 2 && top[1]!.distance - top[0]!.distance < minMargin) {
-    return top.map((row) => ({ ...row, ambiguous: true }));
-  }
-  return top.map(({ ambiguous: _a, ...row }) => row);
+  scored.sort(byDistanceThenKey("printKey"));
+  return topWithAmbiguity(scored, limit, opts?.minMargin ?? 2);
 }

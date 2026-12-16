@@ -13,6 +13,18 @@ export function faceFingerprint(absPath: string): string | null {
   }
 }
 
+/** Same rows in the same order, compared on `fields` only. */
+export function sameIndexRows<Row>(
+  a: readonly Row[],
+  b: readonly Row[],
+  fields: readonly (keyof Row)[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((row, i) => fields.every((field) => row[field] === b[i]![field]))
+  );
+}
+
 /** Legacy hashes without the full set of signals are recomputed. */
 export function canReuseVisualEntry<
   Entry extends FingerprintedFace & { aHash?: string; color?: string },

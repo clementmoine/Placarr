@@ -822,9 +822,32 @@ provider dont la valeur vide est `null` n'accepte qu'un objet titré ; la source
 qui cherche un film par titre déclare son slot (`movieByTitleSlot`), et celle
 dont le titre vaut une annonce pour le signal de type le déclare
 (`barcodeListingNames`). Le garde couvre tous les slots de provider dans
-`src/core/identify`. Aucun résultat changé, cache inchangé. Reste un
-constat, non traité : la tâche code-barres `googlebooks` tourne mais aucun
-slot ne la reçoit, sa réponse est jetée.
+`src/core/identify`. Aucun résultat changé, cache inchangé.
+
+### Scan d'un livre : réponse de Google Books jetée — mesuré le 2026-12-16, à décider
+
+La tâche code-barres `googlebooks` tourne à chaque scan de livre ou sans type,
+mais aucun slot ne l'a jamais reçue, depuis l'ajout du provider (`06d0360be`,
+2026-06-19). Rien n'indique que c'était voulu. Le faux ISBN allemand n'est pas
+en cause : au scan, la recherche se fait sans nom et le résolveur ne rend que
+la fiche dont l'ISBN est celui demandé.
+
+**Déclarer le slot ne suffit pas, et dégrade les scans.** Essai sur les 110
+livres de `BarcodeCache` (vrais appels à Google Books, autres sources reprises
+des observations gardées en base) : 101 réponses, 41 titres changés, dont 16
+perdent leur numéro de tome. L'ISBN est juste, mais Google titre le tome par
+son sous-titre (« Le jour du départ!! » pour Naruto 27) ou par la série seule
+(« Soul eater »). `selectConsensusTitle` suit : sans annonce qui tranche, le
+titre de référence le plus court gagne. L'API ne donne ni série ni numéro ; la
+fiche détaillée (`/volumes/{id}`) en ajoute parfois un dans le titre, pas
+toujours. Le corpus de régression n'a qu'un livre, sans tome : il ne voit rien.
+
+Piste essayée, non retenue sans décision : pour un livre, quand une source donne
+un numéro de tome, un titre de référence sans aucun chiffre ne vote pas pour le
+titre. Plus aucun tome perdu, 24 titres changés, aucun changement sans Google
+Books ; mais 14 scans proposent deux candidats du même nom (1 avant). À faire
+avec : regrouper ces candidats, ajouter des tomes au corpus, monter
+`BARCODE_CACHE_VERSION`.
 
 Historique de la question :
 

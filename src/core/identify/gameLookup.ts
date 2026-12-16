@@ -238,13 +238,14 @@ export function pickMovieTitleFromListings(
 
 /**
  * Réponse de la source de films, avec le slot où elle déclare la ranger.
- * `null` si la source échoue : le scan rend ce que les autres ont répondu.
+ * Si la source échoue, le slot reste vide et `failed` le dit : le scan rend ce
+ * que les autres ont répondu, sans passer pour complet.
  */
 export async function fetchMovieForListingTitle(
   movieTitle: string,
   logLabel: string,
   enrichmentDeps?: GameBarcodeEnrichmentDeps,
-): Promise<{ slot: string; hit: unknown } | null> {
+): Promise<{ slot: string; hit: unknown; failed?: boolean } | null> {
   if (!movieTitle) return null;
 
   const deps = enrichmentDeps ?? createGameBarcodeEnrichmentDeps();
@@ -267,6 +268,6 @@ export async function fetchMovieForListingTitle(
       `Movie name-database lookup failed (${logLabel}):`,
       message,
     );
-    return null;
+    return { slot: deps.movieByTitleSlot, hit: null, failed: true };
   }
 }

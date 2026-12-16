@@ -394,12 +394,16 @@ export async function resolveBarcode(
   const progress = opts.onProgress
     ? createProgressEmitter(cleanedBarcode, type, opts.onProgress)
     : null;
+  let incomplete = false;
   const payload = await runBarcodeLookups({
     cleanedBarcode,
     type,
     contextPlatformKey,
     taskBuilders: barcodeLookupTaskBuilders,
     onPartialPayload: progress?.push,
+    onIncomplete: () => {
+      incomplete = true;
+    },
   });
   progress?.close();
   recordStep("lookups:done");
@@ -422,13 +426,17 @@ export async function resolveBarcode(
         METADATA_OBSERVATION_SCHEMA_VERSION,
     };
     recordStep("cache:start");
-    await cacheBarcodeResult(
-      cleanedBarcode,
-      resultWithShelfHints,
-      selectedType,
-      cachedResult,
-      mediaFormat,
-    );
+    // Une recherche a échoué : rendu tel quel, refait au prochain scan plutôt
+    // que gardé (et sans écraser une fiche complète déjà en cache).
+    if (!incomplete) {
+      await cacheBarcodeResult(
+        cleanedBarcode,
+        resultWithShelfHints,
+        selectedType,
+        cachedResult,
+        mediaFormat,
+      );
+    }
     recordStep("cache:done");
     const cleaned = cleanCompiledResultForResponse(
       resultWithShelfHints,
@@ -459,7 +467,16 @@ export async function resolveBarcode(
 
     const scanOffers = collectScanPriceOffers(payload, selectedType);
 
-    if (scanOffers.length > 0 && !cachedPricesAreFresh && !readEnv("RECORD")) {
+    // Les prix réécrivent aussi le type de la fiche : un scan incomplet ne
+    // change pas celui d'une fiche gardée.
+    const canPersistPrices = !incomplete || cachedShelfTypeMatches;
+
+    if (
+      scanOffers.length > 0 &&
+      canPersistPrices &&
+      !cachedPricesAreFresh &&
+      !readEnv("RECORD")
+    ) {
       // Merge captured prices into the cache (never clobbers other providers'
       // offers — see mergePriceOffers).
       try {

@@ -174,12 +174,14 @@ function lookupTasksFor(
 async function assignMovieForListingTitle(
   payload: BarcodeLookupPayload,
   logLabel: string,
+  onIncomplete?: () => void,
 ): Promise<void> {
   const found = await fetchMovieForListingTitle(
     pickMovieTitleFromListings(namedListingGroups(payload)),
     logLabel,
   );
   if (!found) return;
+  if (found.failed) onIncomplete?.();
   Object.assign(payload, { [found.slot]: asMetadataHit(found.hit) });
 }
 
@@ -189,6 +191,7 @@ async function finishBarcodeLookups(
   mapped: MappedLookups,
   cleanedBarcode: string,
   contextPlatformKey: string | null,
+  onIncomplete?: () => void,
 ): Promise<BarcodeLookupPayload> {
   const { payload, catalogTitleHint } = mapped;
   // Jeux, et le chemin générique (sans type ou type inconnu).
@@ -213,12 +216,12 @@ async function finishBarcodeLookups(
     }
     payload.ss = asMetadataHit(enriched.ss);
     if (generic) {
-      await assignMovieForListingTitle(payload, "Generic Lookup");
+      await assignMovieForListingTitle(payload, "Generic Lookup", onIncomplete);
     }
     return payload;
   }
   if (type === "movies" && !isBarcodeRecordSlimMode()) {
-    await assignMovieForListingTitle(payload, "Movie Lookup");
+    await assignMovieForListingTitle(payload, "Movie Lookup", onIncomplete);
   }
   return payload;
 }
@@ -244,6 +247,12 @@ export async function runBarcodeLookups(params: {
    * recherches secondaires, faites à la fin).
    */
   onPartialPayload?: (payload: BarcodeLookupPayload) => void;
+  /**
+   * La recherche de film par titre a échoué : le payload est bon à rendre, pas
+   * à garder. Les tâches principales n'en préviennent pas — une source lente
+   * parmi toutes est courante, rien ne serait plus jamais gardé.
+   */
+  onIncomplete?: () => void;
 }): Promise<BarcodeLookupPayload> {
   const {
     cleanedBarcode,
@@ -251,6 +260,7 @@ export async function runBarcodeLookups(params: {
     contextPlatformKey,
     taskBuilders,
     onPartialPayload,
+    onIncomplete,
   } = params;
   const tasks = lookupTasksFor(
     type,
@@ -278,6 +288,7 @@ export async function runBarcodeLookups(params: {
     mapBarcodeLookups(type, lookups, contextPlatformKey),
     cleanedBarcode,
     contextPlatformKey,
+    onIncomplete,
   );
 }
 

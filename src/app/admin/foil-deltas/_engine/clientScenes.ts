@@ -12,6 +12,13 @@
  */
 
 import { FOIL_MAX_TILT_DEG } from "@/core/render/foil/leanPolicy";
+import type { FoilMaterial } from "@/core/render/foil/types";
+import {
+  FROST_EFFECTS_LAYER_COUNT_NAMES,
+  frostEffectsLayerMax,
+} from "@/lib/unity/frostCardVariants";
+
+import type { VaryingRole } from "./faithfulFragment";
 import {
   DBS_FW_EFFECT_PACK_ID,
   LORCANA_EFFECT_PACK_ID,
@@ -76,6 +83,30 @@ export type ClientSceneRecipe = {
   patchFragment?: UnityCardRendererOptions["patchFragment"];
   output: UnityCardRendererOptions["output"];
   tiltPhase?: UnityCardRendererOptions["tiltPhase"];
+  /**
+   * Où retraduire le fragment du client, quand l'extraction l'a simplifié :
+   * bundle sous staging, shader, variante, et ce que porte chaque
+   * interpolateur.
+   */
+  fragmentSource?: {
+    bundle: string;
+    shader: string;
+    varyings: Readonly<Record<string, VaryingRole>>;
+    /** La source Metal qui correspond à ce nom de fragment extrait. */
+    selectVariant(fragments: readonly string[], file: string): string | null;
+  };
+  arraySlices?: UnityCardRendererOptions["arraySlices"];
+  /** Le matériau tel que le client le lie, quand le pack le lie autrement. */
+  patchMaterial?: (material: FoilMaterial) => FoilMaterial;
+  /**
+   * Projet en espace linéaire, quand c'est attesté : bundles où lire le
+   * drapeau sRGB de chaque texture, et nom Unity d'un fichier du pack.
+   */
+  linearColorSpace?: {
+    proof: string;
+    textureBundles: readonly string[];
+    unityName(file: string): string;
+  };
   /** Corrections d'adaptation propres au client, avec leur preuve. */
   adaptations: SceneFact[];
 };
@@ -95,6 +126,8 @@ export type SceneDump = {
   serialized: Record<string, SerializedVariants>;
   /** Vues de carte du client, de la plus grande à l'écran à la plus petite. */
   contexts: CardContext[];
+  /** Drapeau sRGB des textures du client, par nom normalisé. */
+  textureSrgb: Record<string, boolean>;
 };
 
 export type SceneFact = {
@@ -110,19 +143,57 @@ export type SceneFact = {
  */
 export const UNATTESTED_CAMERA_DISTANCE = 3;
 
+/** Même choix de variante que l'extraction : par nombre d'EffectsLayers. */
+function frostVariant(
+  fragments: readonly string[],
+  file: string,
+): string | null {
+  const named = /EFFECTS_LAYER_COUNT_([A-Z]+)/.exec(file)?.[1] ?? "ZERO";
+  const want = FROST_EFFECTS_LAYER_COUNT_NAMES.findIndex(
+    (name) => name === named,
+  );
+  let best: string | null = null;
+  let bestScore = -1;
+  for (const source of fragments) {
+    if (frostEffectsLayerMax(source) !== want) continue;
+    let score = source.length;
+    if (want === 0 && /HoloMap|_HoloMask|_FoilMask/.test(source)) score += 1e9;
+    if (want > 0 && /_EffectsLayer1Tex\b/.test(source)) score += 1e9;
+    if (/_FrontTex|_FrameTex|_CharaTex/.test(source)) score += 1e5;
+    if (score > bestScore) {
+      bestScore = score;
+      best = source;
+    }
+  }
+  return best;
+}
+
 /**
- * L'adaptation Metal → GLSL lie `INTERP1` à la normale et `INTERP2` à la
- * position ; le fragment normalise `INTERP2` (normale) et soustrait `INTERP1`
- * à la caméra (position). On rend à chacun sa grandeur.
+ * Les liaisons du client : la plaque de texte est dans `_Frame2Tex` (après
+ * le holo), et chaque EffectsLayer a sa propre texture (le pack les regroupe
+ * en tableaux pour le fragment simplifié).
  */
-function swapPositionAndNormal(source: string): string {
-  const position = "vec3 INTERP1 = vs_NORMAL0;";
-  const normal = "vec3 INTERP2 = vs_TEXCOORD4.xyz;";
-  if (!source.includes(position) || !source.includes(normal)) return source;
-  return source
-    .replace(position, "vec3 INTERP1 = vs_TEXCOORD4.xyz;")
-    .replace(normal, "vec3 INTERP2 = vs_WORLD_NORMAL;")
-    .replace("void main() {", "in vec3 vs_WORLD_NORMAL;\nvoid main() {");
+function frostClientBindings(material: FoilMaterial): FoilMaterial {
+  const textures = { ...material.textures };
+  const floats = { ...material.floats };
+  if (textures._CharaTex?.role === "ink") {
+    textures._Frame2Tex = textures._CharaTex;
+    delete textures._CharaTex;
+    floats._UseChara = 0;
+    floats._UseFrame2 = 1;
+  }
+  for (const [packed, single] of [
+    ["_EffectsLayersTex", "Tex"],
+    ["_EffectsLayersMotion", "Motion"],
+  ] as const) {
+    const layers = textures[packed]?.arrayLayers;
+    if (!layers) continue;
+    layers.forEach((layer, index) => {
+      textures[`_EffectsLayer${index + 1}${single}`] = layer;
+    });
+    delete textures[packed];
+  }
+  return { ...material, textures, floats };
 }
 
 const RECIPES: Record<string, ClientSceneRecipe> = {
@@ -145,21 +216,70 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
     tiltFields: null,
     cardRects: null,
     restFacesVector: null,
-    timeUniform: "timeParameters",
-    patchFragment: swapPositionAndNormal,
+    timeUniform: "builtin",
     output: "opaque",
+    fragmentSource: {
+      bundle: "packdata_assets_shader.bundle",
+      shader: "Frost/Card",
+      varyings: {
+        INTERP0: "uv",
+        INTERP1: "worldPosition",
+        INTERP2: "worldNormal",
+      },
+      selectVariant: frostVariant,
+    },
+    arraySlices: { _FrameTex: ["frameUrl", null, "frameTopUrl"] },
+    patchMaterial: frostClientBindings,
+    linearColorSpace: {
+      proof:
+        "constantes du fragment : (1 ; 0,6038 ; 0,0999) est la conversion linéaire exacte du sRGB (1 ; 0,8 ; 0,35)",
+      textureBundles: [
+        "packdata_assets_shader.bundle",
+        "packdata_assets_card_materials.bundle",
+        "packdata_assets_card_premiumtex.bundle",
+      ],
+      // Le pack nomme ses fichiers `client-<nom Unity en minuscules>`.
+      unityName: (file) => file.replace(/^client-/, "").replace(/\.\w+$/, ""),
+    },
     adaptations: [
+      {
+        label: "Fragment",
+        value: "retraduit du bundle, sans simplification",
+        proof: "packdata_assets_shader.bundle, shader Frost/Card (Metal)",
+      },
       {
         label: "Position et normale",
         value: "INTERP1 = position monde, INTERP2 = normale monde",
         proof:
-          "vertex Metal de Frost/Card ; FrostCard.frag (normalize(INTERP2), caméra − INTERP1)",
+          "vertex Metal de Frost/Card ; fragment : normalize(INTERP2), caméra − INTERP1",
       },
       {
         label: "Temps",
         value: "_TimeParameters.x, en secondes",
+        proof: "bloc FGlobals du fragment Metal",
+      },
+      {
+        label: "Cadre",
+        value:
+          "tableau de textures : tranche 0 sous le Middle, tranche 2 au-dessus",
+        proof: "fragment : texture(_FrameTex, vec3(uv, 0.0)) et (uv, 2.0)",
+      },
+      {
+        label: "Plaque de texte",
+        value: "_Frame2Tex, après le holo ; _UseChara 0, _UseFrame2 1",
+        proof: "les cinq matériaux de packdata_assets_card_materials.bundle",
+      },
+      {
+        label: "Espace colorimétrique",
+        value: "linéaire : textures sRGB décodées, sortie encodée",
         proof:
-          "struct d'uniformes du fragment Metal (renommé _Time à l'extraction)",
+          "constantes du fragment : (1 ; 0,6038 ; 0,0999) = sRGB (1 ; 0,8 ; 0,35) converti ; drapeaux sRGB lus par texture",
+      },
+      {
+        label: "Reflet d'environnement",
+        value: "cubemap imposé par le shader, lu aux niveaux 4 et 5",
+        proof:
+          "m_NonModifiableTextures du shader ; orientation des faces non attestée",
       },
     ],
   },
@@ -417,5 +537,49 @@ export function sceneFromDump(
       globals,
     },
     facts: [...facts, ...recipe.adaptations],
+  };
+}
+
+/** Nom de texture ramené à des minuscules séparées par des tirets. */
+export function normalizedTextureName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Le matériau en espace linéaire : sortie encodée en sRGB, et chaque texture
+ * décodée ou non selon le drapeau lu dans le client. Une texture de carte
+ * (rôle) est une couleur ; une texture que le client ne connaît pas garde son
+ * réglage.
+ */
+export function linearMaterial(
+  recipe: ClientSceneRecipe,
+  dump: SceneDump,
+  material: FoilMaterial,
+): FoilMaterial {
+  const space = recipe.linearColorSpace;
+  if (!space) return material;
+  type Binding = FoilMaterial["textures"][string];
+  const flag = (binding: Binding): Binding => {
+    if (binding.arrayLayers) {
+      return { ...binding, arrayLayers: binding.arrayLayers.map(flag) };
+    }
+    if (binding.role) return { ...binding, srgb: true };
+    if (!binding.file) return binding;
+    const known =
+      dump.textureSrgb[normalizedTextureName(space.unityName(binding.file))];
+    return known === undefined ? binding : { ...binding, srgb: known };
+  };
+  return {
+    ...material,
+    linearOutput: true,
+    textures: Object.fromEntries(
+      Object.entries(material.textures).map(([slot, binding]) => [
+        slot,
+        flag(binding),
+      ]),
+    ),
   };
 }

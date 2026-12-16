@@ -482,6 +482,9 @@ Fichiers, tous nouveaux :
 | `_engine/clientScenes.ts`                                   | recette de lecture par client, aucune valeur de scène                       |
 | `_engine/serializedInstances.ts`                            | réglages des scripts, rectangles, canevas et caméras lus dans les scènes    |
 | `_engine/sceneLayout.ts`                                    | mise en page d'une carte : de son rectangle à la distance de caméra (testé) |
+| `_engine/faithfulFragment.ts`                               | adaptation fidèle d'un fragment traduit de Metal (testé)                    |
+| `src/app/api/admin/foil-deltas/fragment/route.ts`           | retraduit un fragment depuis le bundle du client                            |
+| `src/app/api/admin/foil-deltas/cubemap/route.ts`            | faces d'un cubemap imposé par le shader                                     |
 | `src/app/api/admin/foil-deltas/scene/route.ts`              | relit la scène dans `data/` à chaque appel                                  |
 
 **Aucune valeur de scène n'est écrite dans le code.** Pour Pokémon, la
@@ -506,11 +509,39 @@ Fusion World) ce lecteur ne trouve rien et le dit.
 
 Ce que le rendu proposé corrige, et sur quoi :
 
-| Client       | Corrigé                                                | Non corrigé sur le banc                                                         |
-| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Pokémon      | P1 à P9                                                | P10 à P13 (demandent des extractions qui n'existent pas)                        |
-| Fusion World | F1, F2, F3, F12                                        | F4 à F11 (cubemap, plaque de texte, espace colorimétrique, matériaux par print) |
-| Lorcana      | L4, et L2 en bornant la phase à ce que balaie le repos | L1, L3, L5 à L9 ; la plage réelle de `_Tilt` reste non attestée                 |
+| Client       | Corrigé                                                | Non corrigé sur le banc                                                                                        |
+| ------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Pokémon      | P1 à P9                                                | P10 à P13 (demandent des extractions qui n'existent pas)                                                       |
+| Fusion World | F1 à F7, F11, F12                                      | F8 à F10 (portes et textures par print : il faut le matériau entier de chaque carte), F13 (scène non attestée) |
+| Lorcana      | L4, et L2 en bornant la phase à ce que balaie le repos | L1, L3, L5 à L9 ; la plage réelle de `_Tilt` reste non attestée                                                |
+
+**Fusion World sur le banc.** L'extraction du produit simplifie le
+fragment pour le faire tenir dans le renderer partagé. Le banc le retraduit
+à la demande depuis le bundle du client, sans rien retirer :
+
+- **Tableau du cadre.** La traduction de Metal perd la tranche et le niveau
+  des lectures de tableau (`_FrameTex.sample(s, uv, round(z), level(l))`
+  devient `texture(_FrameTex, uv)`). Le banc les remet depuis la source
+  Metal : tranche 0 sous le Middle, tranche 2 au-dessus, dans le shader et
+  non plus recollée côté CPU.
+- **Plaque de texte après le holo**, dans `_Frame2Tex`, comme les cinq
+  matériaux du client.
+- **Reflet d'environnement.** Le lien échantillonneur → cubemap est lu dans
+  le shader (`m_NonModifiableTextures`) ; le fragment lit les niveaux 4 et
+  5, seuls livrés au navigateur (131 Ko).
+- **Textures non liées.** Le fragment brut déclare 17 textures, plus que
+  les 16 unités d'un GPU courant. Le produit en supprime par liste de noms ;
+  le banc remplace par leur constante celles que le matériau ne lie pas,
+  comme Unity. Les 11 matériaux tiennent alors (de 6 à 16 unités).
+- **Niveaux de mip**, taille des textures, paramètres d'écran : fournis
+  comme des entrées, plus figés à 1 ou à 0.
+- **Espace linéaire**, attesté par les constantes du fragment : l'or du
+  foil, `(1 ; 0,6038 ; 0,0999)`, est la conversion linéaire exacte du sRGB
+  `(1 ; 0,8 ; 0,35)`. Le drapeau sRGB de chaque texture est lu dans les
+  bundles.
+
+Il ne reste aucun uniforme sans valeur. Restent faux ou non lus : les
+portes et textures propres à chaque print (F8 à F10), et la scène.
 
 Limites du banc, à connaître avant de juger à l'œil :
 
@@ -550,9 +581,10 @@ signe de la tangente du mesh ; justesse des 101 liaisons de textures écrites
 bascule entre repos et inclinaison ; sens de `_DeviceRotationDegrees` ; UV
 et couleur de sommet du Graphic ; contenu de `SatinShatteredGlass`.
 
-**Fusion World** : espace colorimétrique ; ce qui fait tourner la carte, et
-de combien ; type de caméra ; maillage ; matériaux des bundles de cartes
-au-delà des cinq lus ; usage réel de `PakipakiFoil`.
+**Fusion World** : ce qui fait tourner la carte, et de combien ; type et
+pose de la caméra ; maillage ; orientation des faces du cubemap ; texture
+par défaut d'un slot non lié (le banc met du transparent) ; matériaux des
+bundles de cartes au-delà des cinq lus ; usage réel de `PakipakiFoil`.
 
 ## 7. Suite proposée
 

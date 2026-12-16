@@ -11,6 +11,7 @@ import { hydrateFoilMetaFromAssets } from "@/lib/foilMetaLoad";
 import {
   clientSceneRecipe,
   declaredPackIds,
+  linearMaterial,
   sceneFromDump,
   UNATTESTED_CAMERA_DISTANCE,
   type ClientSceneRecipe,
@@ -114,6 +115,16 @@ function ProposedCard({
           timeUniform: recipe.timeUniform,
           output: recipe.output,
           tiltPhase: recipe.tiltPhase,
+          arraySlices: recipe.arraySlices,
+          ...(recipe.fragmentSource
+            ? {
+                inlineUnbound: true,
+                cubemapUrl: (sampler: string, fromLevel: number) =>
+                  `/api/admin/foil-deltas/cubemap?pack=${encodeURIComponent(pack.id)}&sampler=${encodeURIComponent(sampler)}&from=${fromLevel}`,
+                fragmentUrl: (fragment: string) =>
+                  `/api/admin/foil-deltas/fragment?pack=${encodeURIComponent(pack.id)}&file=${encodeURIComponent(fragment)}`,
+              }
+            : {}),
           patchFragment: recipe.patchFragment,
         },
       );
@@ -286,6 +297,14 @@ export function FoilDeltasBench() {
     void metaReady;
     return pack && selected ? materialFor(pack, selected, face) : null;
   }, [pack, selected, face, metaReady]);
+  /** Le matériau tel que le client le lie, pour le rendu proposé seulement. */
+  const proposedMaterial = useMemo(() => {
+    if (!material || !recipe) return material;
+    const bound = recipe.patchMaterial?.(material) ?? material;
+    return dump && dump.packId === packId
+      ? linearMaterial(recipe, dump.dump, bound)
+      : bound;
+  }, [material, recipe, dump, packId]);
 
   const onReport = useMemo(
     () => (next: UnityCardReport | null, nextError: string | null) => {
@@ -438,7 +457,7 @@ export function FoilDeltasBench() {
                 <ProposedCard
                   key={`${packId}-${selected}-${face.imageUrl}`}
                   pack={pack}
-                  material={material}
+                  material={proposedMaterial ?? material}
                   face={face}
                   recipe={recipe}
                   scene={built.scene}
@@ -527,6 +546,13 @@ export function FoilDeltasBench() {
                 {report.squareTextures
                   ? "reposées dans leur carré d'origine"
                   : "plein cadre"}
+              </dd>
+              <dt className="text-muted-foreground">Textures</dt>
+              <dd>
+                {report.textureUnits} liées sur {report.maxTextureUnits} unités
+                {report.inlined.length > 0
+                  ? ` ; non liées, rendues par leur constante : ${report.inlined.join(", ")}`
+                  : ""}
               </dd>
               <dt className="text-muted-foreground">Fournis par la scène</dt>
               <dd>{report.fromScene.join(", ") || "aucun"}</dd>

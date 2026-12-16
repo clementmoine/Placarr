@@ -38,6 +38,13 @@ import {
 import type { WebglFoilSurfaces } from "@/core/render/foil/webgl/webglTypes";
 
 import {
+  baseLevelUniform,
+  declaredSamplers,
+  finestCubeLevel,
+  inlineUnboundSamplers,
+  mipCountUniform,
+} from "./faithfulFragment";
+import {
   advanceGlobal,
   cameraPosition,
   cardBasisFromPointer,
@@ -68,6 +75,25 @@ export type UnityCardRendererOptions = {
    * fragment ; sous le pointeur, le pointeur borné à la même amplitude.
    */
   tiltPhase?: { uniform: string; amplitudeFloat: string };
+  /** Adresse d'un fragment retraduit du client, à la place du fichier extrait. */
+  fragmentUrl?: (fragment: string) => string;
+  /**
+   * Textures en tableau du client : pour chaque tranche, la surface de la
+   * carte qui la remplit (`null` : tranche vide).
+   */
+  arraySlices?: Readonly<
+    Record<string, readonly (keyof WebglFoilSurfaces | null)[]>
+  >;
+  /**
+   * Adresse des faces d'un cubemap du client, par échantillonneur, à partir
+   * du niveau de mip le plus fin que le fragment lit.
+   */
+  cubemapUrl?: (sampler: string, fromLevel: number) => string | null;
+  /**
+   * Remplace par leur constante les textures que le matériau ne lie pas,
+   * comme Unity : elles ne consomment plus d'unité de texture.
+   */
+  inlineUnbound?: boolean;
 };
 
 /** Ce que le renderer a constaté en préparant le matériau. */
@@ -78,6 +104,11 @@ export type UnityCardReport = {
   /** Uniformes que le bloc de propriétés ou un global a fournis. */
   fromScene: string[];
   squareTextures: boolean;
+  /** Textures non liées, remplacées par leur constante. */
+  inlined: string[];
+  /** Unités de texture consommées, et ce que le GPU en offre. */
+  textureUnits: number;
+  maxTextureUnits: number;
 };
 
 export type UnityCardRenderer = {
@@ -180,6 +211,13 @@ void main() {
 `;
 }
 
+type SamplerKind = "2d" | "array" | "cube";
+
+/** Niveaux d'une chaîne de mips complète pour une texture de cette taille. */
+function fullMipLevels(width: number, height: number): number {
+  return Math.floor(Math.log2(Math.max(width, height, 1))) + 1;
+}
+
 export function createUnityCardRenderer(
   canvas: HTMLCanvasElement,
   material: FoilMaterial,
@@ -205,12 +243,26 @@ export function createUnityCardRenderer(
   let lastSeconds: number | null = null;
   let unsubscribe: (() => void) | null = null;
   const globalValues = new Map<string, number>();
-  const textures = new Map<string, { texture: WebGLTexture; target: number }>();
+  const textures = new Map<
+    string,
+    {
+      texture: WebGLTexture;
+      target: number;
+      levels?: number;
+      baseLevel?: number;
+      size?: readonly [number, number];
+    }
+  >();
+  const mipCounts: { location: WebGLUniformLocation; slot: string }[] = [];
+  const baseLevels: { location: WebGLUniformLocation; slot: string }[] = [];
+  const texelSizes: { location: WebGLUniformLocation; slot: string }[] = [];
+  /** Niveau le plus fin que le fragment lit dans chaque cubemap. */
+  const cubeLevels = new Map<string, number>();
   const samplers: {
     location: WebGLUniformLocation;
     unit: number;
     slot: string;
-    array: boolean;
+    kind: SamplerKind;
   }[] = [];
   const dynamic: {
     time: WebGLUniformLocation | null;
@@ -240,13 +292,32 @@ export function createUnityCardRenderer(
 
   function solid(
     rgba: readonly number[],
-    array: boolean,
+    kind: SamplerKind,
   ): { texture: WebGLTexture; target: number } {
     const texture = gl.createTexture()!;
-    const target = array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+    const target =
+      kind === "array"
+        ? gl.TEXTURE_2D_ARRAY
+        : kind === "cube"
+          ? gl.TEXTURE_CUBE_MAP
+          : gl.TEXTURE_2D;
     gl.bindTexture(target, texture);
     const pixel = new Uint8Array(rgba);
-    if (array) {
+    if (kind === "cube") {
+      for (let face = 0; face < 6; face++) {
+        gl.texImage2D(
+          gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
+          0,
+          gl.RGBA,
+          1,
+          1,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          pixel,
+        );
+      }
+    } else if (kind === "array") {
       gl.texImage3D(
         target,
         0,
@@ -360,6 +431,7 @@ export function createUnityCardRenderer(
 
   async function loadArray(
     layers: readonly FoilTextureBinding[],
+    empty: "white" | "transparent",
   ): Promise<WebGLTexture | null> {
     const bitmaps: (ImageBitmap | null)[] = [];
     for (const layer of layers) {
@@ -391,7 +463,7 @@ export function createUnityCardRenderer(
       const ctx = sized.getContext("2d");
       if (!ctx) return;
       if (bitmap) ctx.drawImage(bitmap, 0, 0, first.width, first.height);
-      else {
+      else if (empty === "white") {
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, first.width, first.height);
       }
@@ -413,25 +485,110 @@ export function createUnityCardRenderer(
     return texture;
   }
 
-  async function loadSlot(slot: string, array: boolean): Promise<void> {
+  /** Surfaces qu'une tranche de tableau consomme : pas recollées ailleurs. */
+  const sliced = new Set<keyof WebglFoilSurfaces>(
+    Object.values(options.arraySlices ?? {})
+      .flat()
+      .filter((key): key is keyof WebglFoilSurfaces => key !== null),
+  );
+
+  /**
+   * Cubemap livré en `taille, premier niveau, nombre de niveaux`, puis six
+   * faces RGBA par niveau.
+   */
+  async function loadCube(
+    url: string,
+  ): Promise<{ texture: WebGLTexture; baseLevel: number } | null> {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const header = new DataView(bytes.buffer);
+    const size = header.getUint32(0, true);
+    const baseLevel = header.getUint32(4, true);
+    const levels = header.getUint32(8, true);
+    if (destroyed) return null;
+    const texture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
+    let cursor = 12;
+    for (let level = 0; level < levels; level++) {
+      const edge = Math.max(1, size >> level);
+      for (let face = 0; face < 6; face++) {
+        const length = edge * edge * 4;
+        if (cursor + length > bytes.length) return null;
+        gl.texImage2D(
+          gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
+          level,
+          material.linearOutput ? gl.SRGB8_ALPHA8 : gl.RGBA8,
+          edge,
+          edge,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          bytes.subarray(cursor, cursor + length),
+        );
+        cursor += length;
+      }
+    }
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAX_LEVEL, levels - 1);
+    gl.texParameteri(
+      gl.TEXTURE_CUBE_MAP,
+      gl.TEXTURE_MIN_FILTER,
+      gl.LINEAR_MIPMAP_LINEAR,
+    );
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    for (const parameter of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) {
+      gl.texParameteri(gl.TEXTURE_CUBE_MAP, parameter, gl.CLAMP_TO_EDGE);
+    }
+    return { texture, baseLevel };
+  }
+
+  async function loadSlot(slot: string, kind: SamplerKind): Promise<void> {
     const binding = material.textures[slot];
     const fallback =
       (binding?.role && ROLE_TEXTURE_FALLBACK[binding.role]) ??
       UNBOUND_TEXTURE_FALLBACK;
     textures.set(
       slot,
-      solid(array ? UNBOUND_TEXTURE_FALLBACK : fallback, array),
+      solid(kind === "2d" ? fallback : UNBOUND_TEXTURE_FALLBACK, kind),
     );
-    if (!binding) return;
 
-    if (binding.arrayLayers?.length) {
-      const texture = await loadArray(binding.arrayLayers);
+    if (kind === "cube") {
+      const url = options.cubemapUrl?.(slot, cubeLevels.get(slot) ?? 0);
+      const cube = url ? await loadCube(url).catch(() => null) : null;
+      if (cube) {
+        textures.set(slot, {
+          texture: cube.texture,
+          target: gl.TEXTURE_CUBE_MAP,
+          baseLevel: cube.baseLevel,
+        });
+      }
+      return;
+    }
+
+    const slices = options.arraySlices?.[slot];
+    if (kind === "array" && slices) {
+      const layers = slices.map((key): FoilTextureBinding => {
+        const url = key ? surfaces[key] : null;
+        return typeof url === "string"
+          ? { file: url, srgb: binding?.srgb }
+          : {};
+      });
+      const texture = await loadArray(layers, "transparent");
       if (texture && !destroyed) {
         textures.set(slot, { texture, target: gl.TEXTURE_2D_ARRAY });
       }
       return;
     }
-    if (array) return;
+    if (!binding) return;
+
+    if (binding.arrayLayers?.length) {
+      const texture = await loadArray(binding.arrayLayers, "white");
+      if (texture && !destroyed) {
+        textures.set(slot, { texture, target: gl.TEXTURE_2D_ARRAY });
+      }
+      return;
+    }
+    if (kind === "array") return;
 
     const url = binding.file
       ? binding.file.startsWith("/")
@@ -446,14 +603,17 @@ export function createUnityCardRenderer(
       return;
     }
     if (binding.role === "ink") {
-      for (const overlay of [
-        surfaces.frameTopUrl,
-        surfaces.costRingUrl,
-        surfaces.badgeUrl,
-      ]) {
+      const overlays: (keyof WebglFoilSurfaces)[] = [
+        "frameTopUrl",
+        "costRingUrl",
+        "badgeUrl",
+      ];
+      for (const key of overlays) {
+        if (sliced.has(key)) continue;
+        const overlay = surfaces[key];
         image = await compositeOptionalOverlay(
           image,
-          overlay,
+          typeof overlay === "string" ? overlay : null,
           fetchImageBitmap,
         );
       }
@@ -470,7 +630,15 @@ export function createUnityCardRenderer(
       binding.role ? restoreSquare(image) : image,
     );
     samplerState(gl.TEXTURE_2D, binding);
-    textures.set(slot, { texture, target: gl.TEXTURE_2D });
+    textures.set(slot, {
+      texture,
+      target: gl.TEXTURE_2D,
+      levels:
+        binding.mipmaps && !binding.role
+          ? fullMipLevels(image.width, image.height)
+          : 1,
+      size: [image.width, image.height],
+    });
   }
 
   function bindStatic(linked: WebGLProgram, report: UnityCardReport): void {
@@ -483,9 +651,20 @@ export function createUnityCardRenderer(
       const location = gl.getUniformLocation(linked, info.name);
       if (!location) continue;
       const name = info.name.replace(/\[\d+\]$/, "");
+      const mipPrefix = mipCountUniform("");
+      if (name.startsWith(mipPrefix)) {
+        mipCounts.push({ location, slot: name.slice(mipPrefix.length) });
+        continue;
+      }
+      const basePrefix = baseLevelUniform("");
+      if (name.startsWith(basePrefix)) {
+        baseLevels.push({ location, slot: name.slice(basePrefix.length) });
+        continue;
+      }
       if (
         info.type === gl.SAMPLER_2D ||
         info.type === gl.SAMPLER_2D_ARRAY ||
+        info.type === gl.SAMPLER_CUBE ||
         name.startsWith("u_")
       ) {
         continue;
@@ -504,6 +683,55 @@ export function createUnityCardRenderer(
         dynamic.worldToObject = location;
       } else if (name === "hlslcc_mtx4x4unity_ObjectToWorld") {
         dynamic.objectToWorld = location;
+      }
+      // Intégrés d'Unity que tout pipeline fournit, quel que soit le matériau.
+      if (info.type === gl.FLOAT_VEC4 && /_TexelSize$/.test(name)) {
+        texelSizes.push({ location, slot: name.replace(/_TexelSize$/, "") });
+        continue;
+      }
+      if (name === "_ScaledScreenParams") {
+        const { width, height } = canvas;
+        gl.uniform4f(location, width, height, 1 + 1 / width, 1 + 1 / height);
+        continue;
+      }
+      if (name === "_GlobalMipBias") {
+        // Biais de mip global nul : (biais, 2^biais).
+        gl.uniform2f(location, 0, 1);
+        continue;
+      }
+      if (name === "_ProjectionParams") {
+        // Pas d'inversion verticale ; plans proche et lointain par défaut
+        // d'une caméra Unity (0,3 et 1000).
+        gl.uniform4f(location, 1, 0.3, 1000, 1 / 1000);
+        continue;
+      }
+      if (name === "hlslcc_mtx4x4unity_MatrixV") {
+        // Vue de la caméra au repos : droite, haut, et l'opposé de la visée.
+        const { tangent: t, bitangent: b, normal: n } = scene.rest;
+        gl.uniform4fv(location, [
+          t[0],
+          b[0],
+          n[0],
+          0,
+          t[1],
+          b[1],
+          n[1],
+          0,
+          t[2],
+          b[2],
+          n[2],
+          0,
+          0,
+          0,
+          0,
+          1,
+        ]);
+        continue;
+      }
+      if (name === "unity_OrthoParams") {
+        // Caméra perspective : le quatrième terme vaut 0.
+        gl.uniform4f(location, 0, 0, 0, 0);
+        continue;
       }
       if (ENGINE_UNIFORMS.has(name)) {
         if (name === "_WorldSpaceCameraPos") {
@@ -628,9 +856,26 @@ export function createUnityCardRenderer(
 
   const ready = (async (): Promise<UnityCardReport> => {
     const raw = await fetchFragmentSource(
-      `${assetBase}/shaders/${material.fragment}`,
+      options.fragmentUrl?.(material.fragment) ??
+        `${assetBase}/shaders/${material.fragment}`,
     );
-    const patched = options.patchFragment ? options.patchFragment(raw) : raw;
+    let patched = options.patchFragment ? options.patchFragment(raw) : raw;
+    let inlined: string[] = [];
+    if (options.inlineUnbound) {
+      const bound = new Set<string>([
+        ...Object.keys(material.textures),
+        ...Object.keys(options.arraySlices ?? {}),
+      ]);
+      for (const [name, type] of declaredSamplers(patched)) {
+        if (type !== "samplerCube") continue;
+        const level = finestCubeLevel(patched, name);
+        cubeLevels.set(name, level);
+        if (options.cubemapUrl?.(name, level)) bound.add(name);
+      }
+      const result = inlineUnboundSamplers(patched, bound, [0, 0, 0, 0]);
+      patched = result.source;
+      inlined = result.inlined;
+    }
     const aligned = alignFragmentVaryings(patched);
     const opaque =
       options.output === "opaque" ? restoreOpaqueFoilOutput(aligned) : aligned;
@@ -640,6 +885,9 @@ export function createUnityCardRenderer(
       unset: [],
       fromScene: [],
       squareTextures: Boolean(scene.uvRect),
+      inlined,
+      textureUnits: 0,
+      maxTextureUnits: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) as number,
     };
     if (destroyed) return report;
 
@@ -685,27 +933,41 @@ export function createUnityCardRenderer(
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const count = gl.getProgramParameter(linked, gl.ACTIVE_UNIFORMS) as number;
-    const entries: { name: string; array: boolean }[] = [];
+    const entries: { name: string; kind: SamplerKind }[] = [];
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(linked, i);
       if (!info) continue;
       if (info.type === gl.SAMPLER_2D) {
-        entries.push({ name: info.name, array: false });
+        entries.push({ name: info.name, kind: "2d" });
       } else if (info.type === gl.SAMPLER_2D_ARRAY) {
-        entries.push({ name: info.name, array: true });
+        entries.push({ name: info.name, kind: "array" });
+      } else if (info.type === gl.SAMPLER_CUBE) {
+        entries.push({ name: info.name, kind: "cube" });
       }
     }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     entries.forEach((entry, unit) => {
       const location = gl.getUniformLocation(linked, entry.name);
       if (location) {
-        samplers.push({ location, unit, slot: entry.name, array: entry.array });
+        samplers.push({ location, unit, slot: entry.name, kind: entry.kind });
       }
     });
+    report.textureUnits = samplers.length;
     await Promise.all(
-      samplers.map((sampler) => loadSlot(sampler.slot, sampler.array)),
+      samplers.map((sampler) => loadSlot(sampler.slot, sampler.kind)),
     );
     if (destroyed) return report;
+    gl.useProgram(linked);
+    for (const entry of mipCounts) {
+      gl.uniform1f(entry.location, textures.get(entry.slot)?.levels ?? 1);
+    }
+    for (const entry of texelSizes) {
+      const [width, height] = textures.get(entry.slot)?.size ?? [1, 1];
+      gl.uniform4f(entry.location, 1 / width, 1 / height, width, height);
+    }
+    for (const entry of baseLevels) {
+      gl.uniform1f(entry.location, textures.get(entry.slot)?.baseLevel ?? 0);
+    }
     unsubscribe = subscribeFoilFrame(draw);
     return report;
   })();

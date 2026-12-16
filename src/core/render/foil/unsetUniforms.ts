@@ -1,0 +1,52 @@
+/**
+ * Garde « uniforme lu sans valeur ». Un flottant que personne ne pose vaut 0
+ * en WebGL, sans erreur : un global renommé par le client fige ou éteint un
+ * foil en silence. Lecture du source, sans contexte WebGL : utilisable par
+ * l'audit des écarts (`foilGapAudit`) et par les tests.
+ */
+import type { FoilMaterial } from "./types";
+
+/** Ce que `webgl/renderer.ts` pose pour tout matériau, sans déclaration. */
+const ENGINE_UNIFORMS = new Set([
+  "_Time",
+  "_CosTime",
+  "_SinTime",
+  "_Tilt",
+  "_DeviceRotationDegrees",
+  "_LightDirection",
+  "_WorldSpaceCameraPos",
+  "_OverallBrightness",
+]);
+
+/** Matrices objet ↔ monde et `*_ST` : identité par défaut. */
+const ENGINE_UNIFORM_PATTERN =
+  /^hlslcc_mtx4x4unity_(?:WorldToObject|ObjectToWorld)$|_ST$/;
+
+const UNIFORM_DECLARATION =
+  /\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(?:float|vec[234])\s+(\w+)/g;
+
+/**
+ * Uniformes numériques que le fragment lit et que ni le matériau ni le moteur
+ * ne posent. Les textures ont leur propre repli et n'y figurent pas.
+ */
+export function unsetFragmentUniforms(
+  fragmentSource: string,
+  material: Pick<FoilMaterial, "floats" | "colors" | "timeFloats">,
+): string[] {
+  const provided = new Set([
+    ...ENGINE_UNIFORMS,
+    ...Object.keys(material.floats),
+    ...Object.keys(material.colors),
+    ...(material.timeFloats ?? []),
+  ]);
+  return [...fragmentSource.matchAll(UNIFORM_DECLARATION)]
+    .map((match) => match[1]!)
+    .filter(
+      (name) =>
+        !provided.has(name) &&
+        !ENGINE_UNIFORM_PATTERN.test(name) &&
+        // Déclaré mais jamais lu : le compilateur l'élimine.
+        (fragmentSource.match(new RegExp(`\\b${name}\\b`, "g"))?.length ?? 0) >
+          1,
+    );
+}

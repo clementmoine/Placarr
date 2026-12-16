@@ -1,10 +1,16 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { packMaterialSheetsPath } from "@/lib/packPaths";
+import { unsetFragmentUniforms } from "@/core/render/foil/unsetUniforms";
+import { packMaterialSheetsPath, packShadersDir } from "@/lib/packPaths";
 
-import { paperMaterial, sharedMotifStems } from "./materials";
+import {
+  listPokemonMaterialNames,
+  paperMaterial,
+  sharedMotifStems,
+} from "./materials";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SHARED_MOTIFS_PATH = path.join(
@@ -81,5 +87,20 @@ describe("Pokémon foil motif audit", () => {
     // Dead override slots must stay unbound.
     expect(m.textures._FoilShineTexture).toBeUndefined();
     expect(m.textures._speccyspect).toBeUndefined();
+  });
+
+  it("aucun fragment du dump ne lit le temps du foil sans le recevoir", () => {
+    const readers: string[] = [];
+    for (const name of listPokemonMaterialNames()) {
+      const material = paperMaterial(name)!;
+      const source = readFileSync(
+        path.join(packShadersDir("pokemon"), material.fragment!),
+        "utf8",
+      );
+      if (!source.includes("_GlobalHolofoilAnimTime")) continue;
+      readers.push(name);
+      expect(unsetFragmentUniforms(source, material), name).toEqual([]);
+    }
+    expect(readers.length).toBeGreaterThan(0);
   });
 });

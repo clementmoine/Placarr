@@ -27,12 +27,12 @@ Après sync : nouveaux sets/cartes/frags/textures **sans edit `src/`**. Index so
 
 ## 1. Pokémon WebGL ← TCG Live
 
-| Étape | Action                                                        |
-| ----- | ------------------------------------------------------------- |
-| 1     | Catalogue Sync Pokémon (admin / worker)                       |
-| 2     | Admin foil-status gaps → motifs manquants                     |
-| 3     | Si motif pathologique : override B dans `materials.ts` (rare) |
-| 4     | Playroom WebGL                                                |
+| Étape | Action                                                           |
+| ----- | ---------------------------------------------------------------- |
+| 1     | Catalogue Sync Pokémon (admin / worker)                          |
+| 2     | Admin foil-status gaps → motifs manquants, uniformes sans valeur |
+| 3     | Si motif pathologique : override B dans `materials.ts` (rare)    |
+| 4     | Playroom WebGL                                                   |
 
 Les `.frag` sont découverts sur disque — plus de liste `POKEMON_FOIL_NAMES`.
 

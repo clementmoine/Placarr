@@ -1,8 +1,6 @@
-import { Client } from "pg";
-
 import { prisma } from "@/lib/db/prisma";
 import { parseCollectionItemChange } from "./collectionEvents";
-import { readEnv } from "@/lib/env";
+import { openPgListener } from "@/lib/db/pgListener";
 import { createLog } from "@/lib/log";
 
 const collectionEventsLog = createLog("CollectionEvents");
@@ -16,7 +14,7 @@ type Subscriber = {
 };
 
 const subscribers = new Set<Subscriber>();
-let listener: Client | undefined;
+let listener: { close: () => void } | undefined;
 let listening = false;
 
 /** Sent after the write commits. The owner and shelf come from the stored item. */
@@ -37,59 +35,35 @@ export async function publishCollectionItemChange(
   }
 }
 
-function stopListener(client: Client) {
-  if (listener !== client) return;
-  listener = undefined;
-  listening = false;
-  void client.end().catch(() => undefined);
-}
-
 function startListener() {
-  // LISTEN belongs to a single Postgres session. One connection serves all
-  // open streams in this Next process and never takes a Prisma pool slot.
-  const client = new Client({
-    connectionString: readEnv("DATABASE_URL"),
-    connectionTimeoutMillis: 5_000,
-    keepAlive: true,
-  });
-  listener = client;
-
-  const disconnect = () => {
-    if (listener !== client) return;
-    stopListener(client);
-    for (const subscriber of subscribers) subscriber.disconnected();
-    subscribers.clear();
-  };
-  client.on("error", disconnect);
-  client.on("end", disconnect);
-  client.on("notification", ({ channel: received, payload }) => {
-    if (received !== channel || !payload || listener !== client) return;
-    const change = parseCollectionItemChange(payload);
-    if (!change) return;
-    const { userId } = JSON.parse(payload);
-    if (typeof userId !== "string") return;
-    const { itemId, shelfId, itemSlug, shelfSlug } = change;
-    const body = JSON.stringify({ itemId, shelfId, itemSlug, shelfSlug });
-    for (const subscriber of subscribers) {
-      if (subscriber.userId === userId) subscriber.changed(body);
-    }
-  });
-
-  void (async () => {
-    try {
-      await client.connect();
-      if (listener !== client) return;
-      await client.query(`LISTEN ${channel}`);
-      if (listener !== client) return;
+  // One connection serves all open streams in this Next process and never
+  // takes a Prisma pool slot.
+  listener = openPgListener(channel, {
+    onListening: () => {
       listening = true;
       for (const subscriber of subscribers) subscriber.ready();
-    } catch (error) {
-      if (listener === client) {
-        collectionEventsLog.warn("PostgreSQL listener unavailable", error);
-        disconnect();
+    },
+    onNotification: (payload) => {
+      const change = parseCollectionItemChange(payload);
+      if (!change) return;
+      const { userId } = JSON.parse(payload);
+      if (typeof userId !== "string") return;
+      const { itemId, shelfId, itemSlug, shelfSlug } = change;
+      const body = JSON.stringify({ itemId, shelfId, itemSlug, shelfSlug });
+      for (const subscriber of subscribers) {
+        if (subscriber.userId === userId) subscriber.changed(body);
       }
-    }
-  })();
+    },
+    onClosed: (error) => {
+      if (!listening) {
+        collectionEventsLog.warn("PostgreSQL listener unavailable", error);
+      }
+      listener = undefined;
+      listening = false;
+      for (const subscriber of subscribers) subscriber.disconnected();
+      subscribers.clear();
+    },
+  });
 }
 
 export function subscribeToCollectionItems(subscriber: Subscriber): () => void {
@@ -99,6 +73,10 @@ export function subscribeToCollectionItems(subscriber: Subscriber): () => void {
 
   return () => {
     subscribers.delete(subscriber);
-    if (!subscribers.size && listener) stopListener(listener);
+    if (!subscribers.size && listener) {
+      listener.close();
+      listener = undefined;
+      listening = false;
+    }
   };
 }

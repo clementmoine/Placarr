@@ -11,12 +11,15 @@ import { hydrateFoilMetaFromAssets } from "@/lib/foilMetaLoad";
 import {
   clientSceneRecipe,
   declaredPackIds,
+  foilMaterialFromClient,
   linearMaterial,
+  rankedClientMaterials,
   sceneFromDump,
   UNATTESTED_CAMERA_DISTANCE,
   type ClientSceneRecipe,
   type SceneDump,
 } from "./_engine/clientScenes";
+import type { ClientMaterial } from "./_engine/clientMaterials";
 import {
   cssAnglesFromPointer,
   type UnityCardScene,
@@ -204,6 +207,13 @@ export function FoilDeltasBench() {
     UNATTESTED_CAMERA_DISTANCE,
   );
   const [contextIndex, setContextIndex] = useState(0);
+  /** Matériaux du client pour la face affichée, et celui qui est choisi. */
+  const [clientMaterials, setClientMaterials] = useState<{
+    face: string;
+    materials: ClientMaterial[];
+  } | null>(null);
+  /** −1 : la recette du pack ; sinon le rang du matériau du client. */
+  const [clientIndex, setClientIndex] = useState(0);
   const [report, setReport] = useState<UnityCardReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -298,13 +308,55 @@ export function FoilDeltasBench() {
     return pack && selected ? materialFor(pack, selected, face) : null;
   }, [pack, selected, face, metaReady]);
   /** Le matériau tel que le client le lie, pour le rendu proposé seulement. */
+  const faceForMaterials = face?.imageUrl ?? null;
+  const wantsClientMaterials = Boolean(recipe?.cardMaterials);
+  useEffect(() => {
+    if (!faceForMaterials || !wantsClientMaterials) return;
+    let cancelled = false;
+    const query = new URLSearchParams({ pack: packId, face: faceForMaterials });
+    fetch(`/api/admin/foil-deltas/materials?${query.toString()}`)
+      .then(async (response) =>
+        response.ok
+          ? ((await response.json()) as { materials?: ClientMaterial[] })
+          : { materials: [] },
+      )
+      .then((body) => {
+        if (cancelled) return;
+        setClientMaterials({
+          face: faceForMaterials,
+          materials: body.materials ?? [],
+        });
+        setClientIndex(0);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [packId, faceForMaterials, wantsClientMaterials]);
+
+  const rankedMaterials = useMemo(
+    () =>
+      recipe && faceForMaterials && clientMaterials?.face === faceForMaterials
+        ? rankedClientMaterials(
+            recipe,
+            clientMaterials.materials,
+            faceForMaterials,
+          )
+        : [],
+    [recipe, clientMaterials, faceForMaterials],
+  );
+
   const proposedMaterial = useMemo(() => {
     if (!material || !recipe) return material;
+    const fromClient = rankedMaterials[clientIndex];
+    if (fromClient) {
+      return foilMaterialFromClient(packId, recipe, fromClient) ?? material;
+    }
     const bound = recipe.patchMaterial?.(material) ?? material;
     return dump && dump.packId === packId
       ? linearMaterial(recipe, dump.dump, bound)
       : bound;
-  }, [material, recipe, dump, packId]);
+  }, [material, recipe, dump, packId, rankedMaterials, clientIndex]);
 
   const onReport = useMemo(
     () => (next: UnityCardReport | null, nextError: string | null) => {
@@ -473,6 +525,29 @@ export function FoilDeltasBench() {
                 : "Chargement des métadonnées foil…"}
             </p>
           )}
+
+          {rankedMaterials.length > 0 ? (
+            <label className="flex max-w-2xl flex-col gap-1 text-sm">
+              <span>
+                Matériau du rendu proposé ({rankedMaterials.length} livrés par
+                le client pour cette carte)
+              </span>
+              <select
+                className="rounded border bg-background px-2 py-1"
+                value={clientIndex}
+                onChange={(event) => setClientIndex(Number(event.target.value))}
+              >
+                {rankedMaterials.map((entry, index) => (
+                  <option key={`${entry.name}-${index}`} value={index}>
+                    {entry.name} · {entry.keywords.join(", ")} ·{" "}
+                    {Object.values(entry.textures).filter(Boolean).length}{" "}
+                    textures liées
+                  </option>
+                ))}
+                <option value={-1}>Recette du pack (écrite à la main)</option>
+              </select>
+            </label>
+          ) : null}
 
           {contexts.length > 0 ? (
             <label className="flex max-w-2xl flex-col gap-1 text-sm">

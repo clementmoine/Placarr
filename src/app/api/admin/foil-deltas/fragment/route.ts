@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import path from "node:path";
+import { readFileSync, statSync } from "node:fs";
 
 import { NextResponse } from "next/server";
 
@@ -10,6 +9,7 @@ import {
 } from "@/app/admin/foil-deltas/_engine/faithfulFragment";
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
 import { listEffectPacks } from "@/effects";
+import { findFile } from "@/app/admin/foil-deltas/_engine/stagingFiles";
 import { requireAdmin } from "@/lib/auth";
 import { createTtlCache } from "@/lib/cache";
 import { packStagingDir } from "@/lib/packPaths";
@@ -27,31 +27,6 @@ const fragmentCache = createTtlCache<string>({
   ttlMs: 10 * 60 * 1000,
   max: 32,
 });
-
-/** Premier fichier de ce nom sous un dossier (profondeur bornée). */
-function findFile(root: string, name: string, depth = 12): string | null {
-  let entries: string[];
-  try {
-    entries = readdirSync(root);
-  } catch {
-    return null;
-  }
-  if (entries.includes(name)) return path.join(root, name);
-  if (depth === 0) return null;
-  for (const entry of entries) {
-    const full = path.join(root, entry);
-    let isDir = false;
-    try {
-      isDir = statSync(full).isDirectory();
-    } catch {
-      continue;
-    }
-    if (!isDir) continue;
-    const found = findFile(full, name, depth - 1);
-    if (found) return found;
-  }
-  return null;
-}
 
 /**
  * Un fragment du client, retraduit à la demande depuis le bundle posé sous

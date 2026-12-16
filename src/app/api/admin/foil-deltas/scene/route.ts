@@ -25,6 +25,7 @@ import {
 } from "@/app/admin/foil-deltas/_engine/serializedInstances";
 import { loadUvRectFromJson } from "@/core/render/unity/cardCrop";
 import { listEffectPacks } from "@/effects";
+import { findFile } from "@/app/admin/foil-deltas/_engine/stagingFiles";
 import { requireAdmin } from "@/lib/auth";
 import { createTtlCache } from "@/lib/cache";
 import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
@@ -32,31 +33,6 @@ import { foilPackDir, packStagingDir } from "@/lib/packPaths";
 import { iterClassTrees, loadUnityFs } from "@/lib/unity/loadUnityFs";
 
 const TEXTURE_2D_CLASS_ID = 28;
-
-/** Premier fichier de ce nom sous un dossier (profondeur bornée). */
-function findFile(root: string, name: string, depth = 12): string | null {
-  let entries: string[];
-  try {
-    entries = readdirSync(root);
-  } catch {
-    return null;
-  }
-  if (entries.includes(name)) return path.join(root, name);
-  if (depth === 0) return null;
-  for (const entry of entries) {
-    const full = path.join(root, entry);
-    let isDir = false;
-    try {
-      isDir = statSync(full).isDirectory();
-    } catch {
-      continue;
-    }
-    if (!isDir) continue;
-    const found = findFile(full, name, depth - 1);
-    if (found) return found;
-  }
-  return null;
-}
 
 /** Scènes déjà lues : ouvrir tous les fichiers d'un client prend des secondes. */
 const sceneCache = createTtlCache<SceneDump>({ ttlMs: 10 * 60 * 1000, max: 8 });

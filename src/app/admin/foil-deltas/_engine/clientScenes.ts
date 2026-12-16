@@ -15,9 +15,13 @@ import { FOIL_MAX_TILT_DEG } from "@/core/render/foil/leanPolicy";
 import type { FoilMaterial } from "@/core/render/foil/types";
 import {
   FROST_EFFECTS_LAYER_COUNT_NAMES,
+  frostCardFragmentForKeywords,
   frostEffectsLayerMax,
 } from "@/lib/unity/frostCardVariants";
 
+import { fusionWorldCardBundle } from "@/providers/dragonball/dbsfw/masks";
+
+import type { ClientMaterial } from "./clientMaterials";
 import type { VaryingRole } from "./faithfulFragment";
 import {
   DBS_FW_EFFECT_PACK_ID,
@@ -98,6 +102,27 @@ export type ClientSceneRecipe = {
   arraySlices?: UnityCardRendererOptions["arraySlices"];
   /** Le matériau tel que le client le lie, quand le pack le lie autrement. */
   patchMaterial?: (material: FoilMaterial) => FoilMaterial;
+  /**
+   * Les matériaux que le client livre par carte : où les lire, et comment
+   * relier une face du pack au bundle de sa carte.
+   */
+  cardMaterials?: {
+    sharedBundles: readonly string[];
+    cardOfFace(
+      url: string,
+    ): { set: string; folder: string; lang: string } | null;
+    cardOfBundle(file: string): { set: string; folder: string } | null;
+    /** Nom du fragment extrait qui correspond à ces mots-clés. */
+    fragmentFor(keywords: readonly string[]): string;
+    /**
+     * Propriété de la plaque de texte : le banc y garde la plaque du
+     * catalogue, qui porte les encarts de coût que le client pose à
+     * l'exécution.
+     */
+    textSlot: string;
+    /** Rang d'un matériau pour une langue ; négatif : pas un rendu de carte. */
+    rank(material: ClientMaterial, lang: string): number;
+  };
   /**
    * Projet en espace linéaire, quand c'est attesté : bundles où lire le
    * drapeau sRGB de chaque texture, et nom Unity d'un fichier du pack.
@@ -230,6 +255,32 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
     },
     arraySlices: { _FrameTex: ["frameUrl", null, "frameTopUrl"] },
     patchMaterial: frostClientBindings,
+    cardMaterials: {
+      sharedBundles: [
+        "packdata_assets_shader.bundle",
+        "packdata_assets_card_materials.bundle",
+        "packdata_assets_card_premiumtex.bundle",
+        "packdata_assets_card_frame.bundle",
+      ],
+      cardOfFace(url) {
+        const match = /\/cards\/([a-z]+)\/([a-z0-9]+)\/([^/]+)\//i.exec(url);
+        return match
+          ? { lang: match[1]!, set: match[2]!, folder: match[3]! }
+          : null;
+      },
+      cardOfBundle: fusionWorldCardBundle,
+      fragmentFor: frostCardFragmentForKeywords,
+      textSlot: "_Frame2Tex",
+      rank(material, lang) {
+        // `Card` : la carte en main ; `CardField` : la vignette sur le terrain.
+        if (material.name !== "Card" && material.name !== "CardField") {
+          return -1;
+        }
+        const text = material.textures._Frame2Tex?.name ?? "";
+        const spoken = new RegExp(`_${lang}$`, "i").test(text) ? 4 : 0;
+        return (material.name === "Card" ? 2 : 0) + spoken;
+      },
+    },
     linearColorSpace: {
       proof:
         "constantes du fragment : (1 ; 0,6038 ; 0,0999) est la conversion linéaire exacte du sRGB (1 ; 0,8 ; 0,35)",
@@ -582,4 +633,78 @@ export function linearMaterial(
       ]),
     ),
   };
+}
+
+/** Formats que la route de textures sait décoder (RGBA32, DXT1, DXT5). */
+const SERVED_TEXTURE_FORMATS = new Set([4, 10, 12]);
+
+/**
+ * Un matériau du client, tel quel : mots-clés, flottants, couleurs et
+ * textures viennent du bundle de la carte, plus aucune recette du pack.
+ *
+ * Les textures en tableau et les cubemaps restent liés par le renderer
+ * (tranches du catalogue, cubemap du shader). Une texture dont le format
+ * n'est pas servi reste non liée, donc rendue par sa constante.
+ */
+export function foilMaterialFromClient(
+  packId: string,
+  recipe: ClientSceneRecipe,
+  client: ClientMaterial,
+): FoilMaterial | null {
+  const source = recipe.cardMaterials;
+  if (!source) return null;
+  const textures: FoilMaterial["textures"] = {};
+  for (const [slot, texture] of Object.entries(client.textures)) {
+    if (!texture) continue;
+    if (slot === source.textSlot) {
+      textures[slot] = { role: "ink", srgb: true };
+    } else if (texture.kind === "array") {
+      if (recipe.arraySlices?.[slot]) textures[slot] = { srgb: texture.srgb };
+    } else if (
+      texture.kind === "2d" &&
+      SERVED_TEXTURE_FORMATS.has(texture.format)
+    ) {
+      const query = new URLSearchParams({
+        pack: packId,
+        bundle: texture.bundle,
+        name: texture.name,
+      });
+      textures[slot] = {
+        file: `/api/admin/foil-deltas/texture?${query.toString()}`,
+        srgb: texture.srgb,
+        wrap: texture.wrap,
+        filter: "bilinear",
+        mipmaps: texture.mips > 1,
+      };
+    }
+  }
+  return {
+    graph: "client",
+    keywords: client.keywords,
+    fragment: source.fragmentFor(client.keywords),
+    linearOutput: Boolean(recipe.linearColorSpace),
+    textures,
+    floats: client.floats,
+    colors: client.colors,
+  };
+}
+
+/** Les matériaux d'une carte qui sont des rendus de carte, le meilleur d'abord. */
+export function rankedClientMaterials(
+  recipe: ClientSceneRecipe,
+  materials: readonly ClientMaterial[],
+  faceUrl: string,
+): ClientMaterial[] {
+  const source = recipe.cardMaterials;
+  const lang = source?.cardOfFace(faceUrl)?.lang;
+  if (!source || !lang) return [];
+  return materials
+    .map((material, index) => ({
+      material,
+      index,
+      rank: source.rank(material, lang),
+    }))
+    .filter((entry) => entry.rank >= 0)
+    .sort((a, b) => b.rank - a.rank || a.index - b.index)
+    .map((entry) => entry.material);
 }

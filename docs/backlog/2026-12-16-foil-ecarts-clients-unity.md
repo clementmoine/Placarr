@@ -485,6 +485,9 @@ Fichiers, tous nouveaux :
 | `_engine/faithfulFragment.ts`                               | adaptation fidèle d'un fragment traduit de Metal (testé)                    |
 | `src/app/api/admin/foil-deltas/fragment/route.ts`           | retraduit un fragment depuis le bundle du client                            |
 | `src/app/api/admin/foil-deltas/cubemap/route.ts`            | faces d'un cubemap imposé par le shader                                     |
+| `_engine/clientMaterials.ts`                                | matériaux d'une carte lus en entier dans son bundle                         |
+| `src/app/api/admin/foil-deltas/materials/route.ts`          | les matériaux du client pour la carte d'une face                            |
+| `src/app/api/admin/foil-deltas/texture/route.ts`            | une texture décodée depuis son bundle                                       |
 | `src/app/api/admin/foil-deltas/scene/route.ts`              | relit la scène dans `data/` à chaque appel                                  |
 
 **Aucune valeur de scène n'est écrite dans le code.** Pour Pokémon, la
@@ -509,11 +512,11 @@ Fusion World) ce lecteur ne trouve rien et le dit.
 
 Ce que le rendu proposé corrige, et sur quoi :
 
-| Client       | Corrigé                                                | Non corrigé sur le banc                                                                                        |
-| ------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Pokémon      | P1 à P9                                                | P10 à P13 (demandent des extractions qui n'existent pas)                                                       |
-| Fusion World | F1 à F7, F11, F12                                      | F8 à F10 (portes et textures par print : il faut le matériau entier de chaque carte), F13 (scène non attestée) |
-| Lorcana      | L4, et L2 en bornant la phase à ce que balaie le repos | L1, L3, L5 à L9 ; la plage réelle de `_Tilt` reste non attestée                                                |
+| Client       | Corrigé                                                | Non corrigé sur le banc                                         |
+| ------------ | ------------------------------------------------------ | --------------------------------------------------------------- |
+| Pokémon      | P1 à P9                                                | P10 à P13 (demandent des extractions qui n'existent pas)        |
+| Fusion World | F1 à F12                                               | F13 (scène non attestée) ; le coût reste un encart du catalogue |
+| Lorcana      | L4, et L2 en bornant la phase à ce que balaie le repos | L1, L3, L5 à L9 ; la plage réelle de `_Tilt` reste non attestée |
 
 **Fusion World sur le banc.** L'extraction du produit simplifie le
 fragment pour le faire tenir dans le renderer partagé. Le banc le retraduit
@@ -540,8 +543,39 @@ fragment pour le faire tenir dans le renderer partagé. Le banc le retraduit
   `(1 ; 0,8 ; 0,35)`. Le drapeau sRGB de chaque texture est lu dans les
   bundles.
 
-Il ne reste aucun uniforme sans valeur. Restent faux ou non lus : les
-portes et textures propres à chaque print (F8 à F10), et la scène.
+**Le matériau de chaque carte, lu en entier.** Le bundle d'une carte ne
+contient pas un matériau mais plusieurs, tous sur le même shader :
+
+- `Card`, un par langue (plaque de texte et masque de foil `_En` ou `_Ja`) ;
+- `CardField`, la vignette posée sur le terrain (`_FrontTex` = `…_Thumbnail`,
+  sans cadre ni texte) ;
+- pour certaines cartes, une seconde paire avec des couches d'effets
+  (`EFFECTS_LAYER_COUNT_FOUR` ou `FIVE`) à côté de la paire sans effets
+  (`ZERO`) : deux rendus de la même carte.
+
+Chaque matériau porte ses mots-clés, 72 flottants, ses couleurs et ses
+textures. Les textures hors du bundle de la carte (cartes de normales et
+arcs-en-ciel du holo, textures d'effets, tableau du cadre, cubemap) sont des
+références vers d'autres bundles, résolues par le nom d'archive. Le banc
+rend le matériau choisi tel quel : plus aucune des 12 recettes du pack. Les
+textures sont décodées à la demande depuis les bundles (DXT1, DXT5, RGBA32),
+sans passer par les fichiers du pack ni par leurs transformations.
+
+Ce que cette lecture apprend, par rapport aux recettes :
+
+- `ST01-004 PARA` lie les textures holo du bundle `card_materials`, pas
+  celles du bundle de shaders que le pack met partout ;
+- le cadre d'une carte est un tableau nommé (par exemple
+  `Card_SB_BattleSR_Yellow_Frame`), lié par le matériau : il n'a pas à être
+  déduit de la couleur et du coût ;
+- le coût, lui, n'est pas dans le matériau (`_ColorCost` nul,
+  `_CostNumberTex` non lié) : le client le pose à l'exécution. Le banc garde
+  l'encart du catalogue sur la plaque de texte.
+
+Il ne reste qu'un uniforme sans valeur, `_AlphaToMaskAvailable`, un global
+du pipeline. Restent non lus : la scène, et deux textures imposées par le
+shader dans un format que le banc ne décode pas (BC7 : l'hologramme de
+championnat et l'atlas de coût, inactifs sur ces cartes).
 
 Limites du banc, à connaître avant de juger à l'œil :
 
@@ -583,8 +617,9 @@ et couleur de sommet du Graphic ; contenu de `SatinShatteredGlass`.
 
 **Fusion World** : ce qui fait tourner la carte, et de combien ; type et
 pose de la caméra ; maillage ; orientation des faces du cubemap ; texture
-par défaut d'un slot non lié (le banc met du transparent) ; matériaux des
-bundles de cartes au-delà des cinq lus ; usage réel de `PakipakiFoil`.
+par défaut d'un slot non lié (le banc met du transparent) ; lequel des
+matériaux d'une carte le client affiche selon la vue (avec ou sans couches
+d'effets) ; ce que le script du coût écrit à l'exécution.
 
 ## 7. Suite proposée
 

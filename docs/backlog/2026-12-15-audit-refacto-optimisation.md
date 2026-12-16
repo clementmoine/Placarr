@@ -89,7 +89,9 @@ vrai :
   Sync (6,4 s, 90 % sous 10,6 s). Limite : les 8 Sync terminées encore en
   base ont duré moins d'une minute ; à remesurer le jour d'une très longue
   Sync si les fiches se remplissent lentement.
-- **Le dépôt reste dans Synology Drive** (voir « Vu en passant »).
+- **Le dépôt reste dans Synology Drive** (voir « Vu en passant ») :
+  `CLAUDE.md`, `docs/database.md` et le skill `catalogue-sync` le disent
+  depuis le 16 décembre.
 
 ### En attente du propriétaire
 
@@ -100,9 +102,6 @@ vrai :
 - Suppression de `scratch/` et de `.tmp-commit-split/`.
 - Branche locale `fix/scan-google-books` : son contenu est dans `main` sous
   d'autres commits, git ne la supprime qu'en forçant (`git branch -D`).
-- `CLAUDE.md`, `docs/database.md` et le skill `catalogue-sync` : la copie de
-  travail porte des modifications non commitées qui les alignent sur la
-  décision Synology Drive.
 
 ## Reste — lectures d'étagères (gain visible, risque faible à moyen)
 

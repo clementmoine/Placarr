@@ -700,7 +700,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v89: le titre de repli (recherche de fiche de référence, média de jeu,
 //   film par titre) est celui que les annonces corroborent, plus la première
 //   annonce d'une source préférée ; une voix et un poids par source.
-export const BARCODE_CACHE_VERSION = "canonical-v89";
+// v90: un titre sans numéro de tome ne l'emporte plus sur un titre numéroté du
+//   même code-barres, et deux titres du même tome font un seul candidat ;
+//   Google Books entre dans le consensus des livres.
+export const BARCODE_CACHE_VERSION = "canonical-v90";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

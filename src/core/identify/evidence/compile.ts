@@ -22,6 +22,7 @@ import {
 import { NON_CANONICAL_CONTEXT_TOKENS } from "@/core/identify/listingTerms";
 import { applyEditionToCompiledResult } from "./edition";
 import type { CompiledResult, ProductEvidence, SourceProduct } from "./types";
+import { resolveIncompleteVolumeTitles } from "./volumeTitles";
 import { BOOK_BARCODE_PREFIX, CONSENSUS, TYPE_SCORE } from "./scoring";
 
 /**
@@ -472,6 +473,17 @@ export async function compileResultForType(
     }
   }
 
+  // Le numéro d'un jeu est celui d'une suite, déjà jugé par les règles
+  // d'édition ci-dessous ; partout ailleurs, c'est un tome.
+  const unrelatedToVolume =
+    type === "games" || type === "hardware"
+      ? []
+      : resolveIncompleteVolumeTitles(sourceEvidence);
+  for (const unrelated of unrelatedToVolume) {
+    sourceEvidence.splice(sourceEvidence.indexOf(unrelated), 1);
+    rejectedEvidence.push(unrelated);
+  }
+
   if (sourceEvidence.length === 0) return null;
 
   promoteReferenceCatalogBarcodeAnchors(sourceEvidence);
@@ -501,7 +513,14 @@ export async function compileResultForType(
       }),
     );
   let consensusTitleValue = selectConsensusTitle({
-    canonical: affirmedLeadingPrefixes,
+    canonical: sourceEvidence
+      .filter(
+        (e) =>
+          (e.isCanonical || e.isTrustedRetailer || e.catalogTitleAnchor) &&
+          !e.lacksVolume,
+      )
+      .map((e) => e.cleanName)
+      .filter(Boolean),
     marketplace: marketplaceConsensusTitles,
   });
   consensusTitleValue = preferHardwareCatalogConsoleTitle(

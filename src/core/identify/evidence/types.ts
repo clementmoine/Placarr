@@ -55,6 +55,11 @@ export interface ProductEvidence {
   // alternate, not a genuinely different product, so it must NOT be surfaced as
   // a pickable alternate (it would shelve the wrong game).
   contradictedEdition?: boolean;
+  // Le numéro de tome manque à ce titre alors que d'autres sources le donnent :
+  // il ne vote pas pour le titre (voir ./volumeTitles).
+  lacksVolume?: boolean;
+  // Le titre numéroté qui contient celui-ci : même objet, qu'il confirme.
+  completedBy?: ProductEvidence;
 }
 
 export interface MatchEvidenceSummary {

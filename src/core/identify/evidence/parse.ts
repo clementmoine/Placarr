@@ -19,6 +19,7 @@ import { editDistance } from "@/lib/text/editDistance";
 import { GENERIC_TITLE_TOKENS } from "@/core/enrich/titles/identityNoise";
 
 import { extractEditionFromText } from "./edition";
+import { nameSameVolume } from "./volumeTitles";
 import {
   barcodeSourceFactsFromFields,
   mergeBarcodeSourceFacts,
@@ -104,6 +105,7 @@ export function evidenceSimilarity(
   a: ProductEvidence,
   b: ProductEvidence,
 ): number {
+  if (nameSameVolume(a, b)) return 1;
   if (!a.parsed.normalizedTitle || !b.parsed.normalizedTitle) return 0;
   if (!indicatorsMatch(a.parsed.indicators, b.parsed.indicators)) return 0;
 
@@ -165,6 +167,7 @@ export function areEvidenceSameProduct(
   a: ProductEvidence,
   b: ProductEvidence,
 ): boolean {
+  if (nameSameVolume(a, b)) return true;
   const score = evidenceSimilarity(a, b);
   const extraTokens = distinctiveExtraTokens(a, b);
   const hasDistinctiveSubtitle =

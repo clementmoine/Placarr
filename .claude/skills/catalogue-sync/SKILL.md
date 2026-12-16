@@ -17,7 +17,7 @@ References: `docs/admin_surface.md` (admin vs CLI), `docs/data-layout.md`, `docs
   - In dev, `pnpm dev` starts both through `scripts/superviseDevWorker.ts`, which restarts the child on crash or source change.
 - Catalogue Sync = one job `catalogProviderSync` → `ProviderModule.catalog.refresh` (harvest + faces + embeddings), granular via `only` / `langs` / `limit`. Long extracts checkpoint into `payload.completedSteps`. Legacy `CATALOGUE_PACKS` / `catalogueExtract` still exist; the target is a single Sync path.
 - Pack data under `data/<pack>/` (gitignored, re-derivable), served at `/assets/<pack>/…`; paths only through `src/lib/packPaths.ts`. Fetch only when the remote hash differs from the ledger; staging is transit and gets purged after promotion.
-- `next.config.js` excludes `data/` from the webpack watcher so dumps do not thrash `next dev`. `data/` must never sit in a cloud-synced folder: Syncs rewrite hundreds of thousands of files.
+- `next.config.js` excludes `data/` from the webpack watcher so dumps do not thrash `next dev`. `data/` sits in the Synology Drive folder with the repo (user's decision, 2026-12-16): Syncs rewrite hundreds of thousands of files, so prefer narrow re-Syncs.
 
 ## Debugging checklist
 

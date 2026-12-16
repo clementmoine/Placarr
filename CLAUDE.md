@@ -78,7 +78,7 @@ Reading path (`ARCHITECTURE.md`): `src/core/schemas/content-types.ts` (item cont
 
 ## Environment traps
 
-- The working copy lives in `~/Documents/Projets/Placarr`, **outside** any cloud-synced folder. In Nov 2026 a Synology Drive sync of the whole project (including the constantly rewritten `data/`) crawled for days, then wiped most tracked files and `.git`. Never move the repo, `data/` or the Postgres volume back into a synced folder; GitHub is the code backup, dumps are the DB backup. `.env` is local-only (keep a copy in a password manager).
+- The working copy lives in the Synology Drive folder (`~/Library/CloudStorage/SynologyDrive-Clément/Projets/Personnel/Web/Placarr`) by the user's decision (2026-12-16): do not move it or propose moving it. Known risk: in Nov 2026 a Synology Drive sync of the whole project (including the constantly rewritten `data/`) crawled for days, then wiped most tracked files and `.git`. Never put the live Postgres volume in a synced folder; GitHub is the code backup, dumps are the DB backup. `.env` is local-only (keep a copy in a password manager).
 - If tracked files suddenly vanish or `git` reports no commits, stop writing and tell the user — recover from GitHub, never by "fixing" files one by one.
 - Live Postgres is the Docker volume `placarr-db`; dumps go to `./backups/postgres/`. Never run `docker compose down -v`, volume removal/prunes or a forced restore without a fresh `pnpm db:backup` and the user's OK (`db-ops` skill, `docs/database.md`).
 - `data/` holds ~120 GB of runtime data: never `rm -rf` it or a pack folder; prefer narrow re-Syncs.

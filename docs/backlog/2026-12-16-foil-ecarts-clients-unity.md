@@ -683,6 +683,10 @@ Limites du banc, à connaître avant de juger à l'œil :
 - La vitesse du foil est lue par un script d'analyse, pas encore par la
   route : le premier champ du script est un dictionnaire dont le lecteur ne
   connaît pas la forme.
+- `RGBFoil` ne défile pas du côté proposé, alors qu'il défile dans le
+  moteur actuel. Non expliqué. Écarté : le moteur du banc dessine bien à
+  chaque image, il envoie un `_GlobalHolofoilAnimTime` qui avance, et
+  incliner la carte n'y change rien.
 - Chaque carte s'incline sous son propre pointeur, à l'amplitude de son
   moteur (18° à gauche, 29,1° à droite).
 - La vue du client se choisit dans une liste (les 26 lues, de la carte la
@@ -720,8 +724,9 @@ Dans l'ordre du rapport gain sur effort :
 1. ~~**P1 seul**~~ : fait (`7e601dbb`), sauf le repli sur 800 s (§3.2).
 2. **F1 et F2** : deux corrections de l'adaptation Metal, sans dépendance.
 3. ~~**Garde « uniforme actif sans valeur »** dans `foil-status`~~ : faite
-   pour Pokémon (`94ddee51`, `unsetFragmentUniforms`). Lorcana et Fusion World
-   ne l'appellent pas encore.
+   pour tous les packs (`unsetFragmentUniforms`, `foilUniformGaps`), une
+   ligne par uniforme. État au 2026-12-16 : rien pour Pokémon ni Lorcana,
+   13 pour Fusion World, les mêmes que l'annexe Fusion World §3.12.
 4. **ADR du contrat §4.2**, puis `scene.json` et le vertex générique :
    P2 à P9, F13, et la suppression des réglages de scène du core.
 5. **Extractions manquantes** : `shaderProps.json`, `textures.json`,

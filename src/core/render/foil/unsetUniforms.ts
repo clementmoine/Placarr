@@ -2,7 +2,7 @@
  * Garde « uniforme lu sans valeur ». Un flottant que personne ne pose vaut 0
  * en WebGL, sans erreur : un global renommé par le client fige ou éteint un
  * foil en silence. Lecture du source, sans contexte WebGL : utilisable par
- * l'audit des écarts (`foilGapAudit`) et par les tests.
+ * l'audit des écarts (`foilUniformGaps`) et par les tests.
  */
 import type { FoilMaterial } from "./types";
 

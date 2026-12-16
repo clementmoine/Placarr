@@ -5,17 +5,14 @@
  */
 import "@/lib/foilMetaLoad.server";
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { unsetFragmentUniforms } from "@/core/render/foil/unsetUniforms";
 import { POKEMON_HOLO_SHADER_IDS } from "@/core/render/holoShadersPokemon";
 import { SIMEY_HOLO_SHADER_IDS } from "@/core/render/holoShadersSimey";
 import { isCssFinishFallbackOnly } from "@/effects/pokemon/cssRecipes";
 import { listPokemonFoilNames } from "@/effects/pokemon/foilNames";
 import {
-  listPokemonMaterialNames,
-  paperMaterial,
   POKEMON_MAT_ALIASES,
   sharedMotifStems,
 } from "@/effects/pokemon/materials";
@@ -58,21 +55,6 @@ function listSimeyCssFiles(): Array<{ tree: string; stem: string }> {
     }
   }
   return out;
-}
-
-/** Uniformes qu'un fragment lit et que rien ne pose (ils valent 0). */
-function unsetUniforms(
-  shadersDir: string,
-): Array<{ leaf: string; uniform: string }> {
-  return listPokemonMaterialNames().flatMap((leaf) => {
-    const material = paperMaterial(leaf);
-    if (!material?.fragment) return [];
-    const file = path.join(shadersDir, material.fragment);
-    if (!existsSync(file)) return [];
-    return unsetFragmentUniforms(readFileSync(file, "utf8"), material).map(
-      (uniform) => ({ leaf, uniform }),
-    );
-  });
 }
 
 function apkGatedItems(): FoilGapItem[] {
@@ -133,8 +115,6 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
       ]),
     });
 
-    const uniformsWithoutValue = unsetUniforms(packShadersDir(POKEMON_PACK_ID));
-
     const items: FoilGapItem[] = [
       ...extraFrags.map((f) => ({
         id: `frag-${f}`,
@@ -145,11 +125,6 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
         id: `motif-${f}`,
         section: "pokemon-webgl-missing-motifs",
         detail: f,
-      })),
-      ...uniformsWithoutValue.map(({ leaf, uniform }) => ({
-        id: `uniform-${leaf}-${uniform}`,
-        section: "pokemon-webgl-unset-uniform",
-        detail: `${leaf} reads ${uniform}, nothing sets it (stays 0)`,
       })),
       ...fallbackOnlyLeaves.map((f) => ({
         id: `css-${f}`,
@@ -171,7 +146,6 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
           knownLeafCount: foilNames.length,
           extraFrags,
           missingSharedMotifs,
-          uniformsWithoutValue,
         },
         css: { fallbackOnlyLeaves, simeyUnported },
       },

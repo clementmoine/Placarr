@@ -10,6 +10,8 @@ const VARNISH_SUFFIXES = [
   "MatteHotFoil",
   "SnowHotFoil",
   "HighGloss",
+  // Couche du client (`FoilTopLayer.ShatteredGlass`), portée par le seul `Satin`.
+  "ShatteredGlass",
   // Unity leaf `CardFreeForm2VarnishFoil` — generic varnish coat, not HotFoil.
   "VarnishFoil",
 ] as const;
@@ -43,9 +45,11 @@ export function parseMaterialName(name: string): {
 
   let varnish: string | null = null;
   for (const suffix of VARNISH_SUFFIXES) {
-    if (rest.endsWith(suffix)) {
+    // `CardSatinShatteredGlassFoil` : la couche, puis le `Foil` du finish.
+    const tail = [suffix, `${suffix}Foil`].find((end) => rest.endsWith(end));
+    if (tail) {
       varnish = suffix;
-      rest = rest.slice(0, -suffix.length);
+      rest = rest.slice(0, -tail.length);
       break;
     }
   }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 
+import { claimRulesSql, type ClaimRule } from "@/core/collect/jobs/claimRules";
 import { backgroundWorkRetryDelayMs } from "@/core/collect/jobs/retryDelay";
 import { prisma } from "@/lib/db/prisma";
 
@@ -86,6 +87,33 @@ export const BACKGROUND_WORK_STATUS = {
   failed: "failed",
   cancelled: "cancelled",
 } as const;
+
+/**
+ * Qui passe avant qui. La requête de prise est générée depuis cette table :
+ * une nouvelle sorte y déclare sa règle (le typage l'exige) et rien d'autre.
+ */
+const CLAIM_RULES = {
+  [BACKGROUND_WORK_KIND.metadataRefresh]: { rank: 0 },
+  // Un slot lui est réservé : sinon une métadonnée en attente gagne toujours
+  // et les prix n'avancent jamais.
+  [BACKGROUND_WORK_KIND.priceRefresh]: {
+    rank: 1,
+    yieldsTo: [BACKGROUND_WORK_KIND.metadataRefresh],
+    reservedSlots: 1,
+  },
+  [BACKGROUND_WORK_KIND.apkStoreFetch]: { rank: 1 },
+  [BACKGROUND_WORK_KIND.catalogProviderSync]: { rank: 1 },
+  [BACKGROUND_WORK_KIND.launchboxIndexSync]: { rank: 1 },
+  [BACKGROUND_WORK_KIND.nointroIndexSync]: { rank: 1 },
+  [BACKGROUND_WORK_KIND.icollectCatalogSync]: {
+    rank: 2,
+    yieldsTo: [BACKGROUND_WORK_KIND.metadataRefresh],
+  },
+  // Long et bavard sur le CDN : un seul à la fois.
+  [BACKGROUND_WORK_KIND.catalogueExtract]: { rank: 3, maxRunning: 1 },
+} satisfies Record<BackgroundWorkKind, ClaimRule>;
+
+const CLAIM_RULES_SQL = claimRulesSql(CLAIM_RULES, BACKGROUND_WORK_STATUS);
 
 export type MetadataRefreshJobPayload = {
   itemId: string;
@@ -421,7 +449,8 @@ export async function setPausedBackgroundWorkKinds(
 }
 
 /**
- * Claim the next pending job (Postgres `FOR UPDATE SKIP LOCKED`).
+ * Claim the next pending job (Postgres `FOR UPDATE SKIP LOCKED`), in the order
+ * set by {@link CLAIM_RULES}.
  * Returns null when the queue is empty.
  *
  * @param kinds When set, only claim jobs of these kinds (pool isolation).
@@ -462,61 +491,8 @@ export async function claimNextBackgroundWorkJob(
         AND candidate."runAfter" <= NOW()
         ${kindsFilter}
         ${pausedFilter}
-        AND (
-          -- Never starve interactive metadata behind a legacy catalog crawl tick.
-          candidate."kind" <> ${BACKGROUND_WORK_KIND.icollectCatalogSync}
-          OR NOT EXISTS (
-            SELECT 1
-            FROM "BackgroundWorkJob" AS waiting_meta
-            WHERE waiting_meta."status" = ${BACKGROUND_WORK_STATUS.pending}
-              AND waiting_meta."kind" = ${BACKGROUND_WORK_KIND.metadataRefresh}
-              AND waiting_meta."runAfter" <= NOW()
-          )
-        )
-        AND (
-          -- Leave worker capacity for metadata when a refresh is waiting.
-          candidate."kind" <> ${BACKGROUND_WORK_KIND.priceRefresh}
-          OR NOT EXISTS (
-            SELECT 1
-            FROM "BackgroundWorkJob" AS waiting_meta
-            WHERE waiting_meta."status" = ${BACKGROUND_WORK_STATUS.pending}
-              AND waiting_meta."kind" = ${BACKGROUND_WORK_KIND.metadataRefresh}
-              AND waiting_meta."runAfter" <= NOW()
-          )
-          OR (
-            SELECT COUNT(*)::int
-            FROM "BackgroundWorkJob" AS running_price
-            WHERE running_price."status" = ${BACKGROUND_WORK_STATUS.running}
-              AND running_price."kind" = ${BACKGROUND_WORK_KIND.priceRefresh}
-          ) < 1
-        )
-        AND (
-          -- At most one long foil extract at a time (CDN scrape).
-          candidate."kind" <> ${BACKGROUND_WORK_KIND.catalogueExtract}
-          OR (
-            SELECT COUNT(*)::int
-            FROM "BackgroundWorkJob" AS running_foil
-            WHERE running_foil."status" = ${BACKGROUND_WORK_STATUS.running}
-              AND running_foil."kind" = ${BACKGROUND_WORK_KIND.catalogueExtract}
-          ) < 1
-        )
-      ORDER BY
-        -- The price slot reserved above is only real if it ranks first:
-        -- otherwise a pending metadata refresh always wins and prices starve.
-        CASE
-          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.priceRefresh}
-            AND (
-              SELECT COUNT(*)::int
-              FROM "BackgroundWorkJob" AS running_price
-              WHERE running_price."status" = ${BACKGROUND_WORK_STATUS.running}
-                AND running_price."kind" = ${BACKGROUND_WORK_KIND.priceRefresh}
-            ) < 1 THEN -1
-          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.metadataRefresh} THEN 0
-          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.icollectCatalogSync} THEN 2
-          WHEN candidate."kind" = ${BACKGROUND_WORK_KIND.catalogueExtract} THEN 3
-          ELSE 1
-        END ASC,
-        candidate."createdAt" ASC
+        ${CLAIM_RULES_SQL.guards}
+      ORDER BY ${CLAIM_RULES_SQL.rank} ASC, candidate."createdAt" ASC
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )

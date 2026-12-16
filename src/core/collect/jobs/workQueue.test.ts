@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Prisma } from "@/generated/prisma/client";
+
 import {
   BACKGROUND_WORK_KIND,
   BACKGROUND_WORK_STATUS,
@@ -150,15 +152,24 @@ describe("workQueue", () => {
 
   it("passe un job de prix en tête quand aucun ne tourne, même avec des métadonnées en attente", async () => {
     await claimNextBackgroundWorkJob("worker-a");
-    const [strings] = h.queryRaw.mock.calls[0] as [TemplateStringsArray];
-    const sql = strings
-      .join("?")
-      .replace(/--[^\n]*/g, "")
-      .replace(/\s+/g, " ");
-    const orderBy = sql.slice(sql.indexOf("ORDER BY"));
+    const [strings, ...values] = h.queryRaw.mock.calls[0] as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
+    const query = Prisma.sql(strings, ...values);
+    const orderAt = query.sql.indexOf("ORDER BY");
+    const before = query.sql.slice(0, orderAt).split("?").length - 1;
+    const orderBy = query.sql.slice(orderAt).replace(/\s+/g, " ");
     expect(orderBy).toMatch(
-      /ORDER BY CASE WHEN candidate\."kind" = \? AND \( SELECT COUNT\(\*\)::int FROM "BackgroundWorkJob" AS running_price WHERE running_price\."status" = \? AND running_price\."kind" = \? \) < 1 THEN -1/,
+      /ORDER BY CASE WHEN candidate\."kind" = \? AND \( SELECT COUNT\(\*\)::int FROM "BackgroundWorkJob" AS running WHERE running\."status" = \? AND running\."kind" = \? \) < \?::int THEN \?::int/,
     );
+    expect(query.values.slice(before, before + 5)).toEqual([
+      BACKGROUND_WORK_KIND.priceRefresh,
+      BACKGROUND_WORK_STATUS.running,
+      BACKGROUND_WORK_KIND.priceRefresh,
+      1,
+      -1,
+    ]);
   });
 
   it("ne réclame aucun job d'un type mis en pause", async () => {

@@ -88,7 +88,7 @@ export type UnityCardRendererOptions = {
    */
   unboundTexture?: readonly [number, number, number, number];
   /** Adresse d'un fragment retraduit du client, à la place du fichier extrait. */
-  fragmentUrl?: (fragment: string) => string;
+  fragmentUrl?: (fragment: string) => string | null;
   /**
    * Textures en tableau du client : pour chaque tranche, la surface de la
    * carte qui la remplit (`null` : tranche vide).

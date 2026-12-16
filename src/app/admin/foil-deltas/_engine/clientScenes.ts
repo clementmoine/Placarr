@@ -12,7 +12,7 @@
  */
 
 import { FOIL_MAX_TILT_DEG } from "@/core/render/foil/leanPolicy";
-import type { FoilMaterial } from "@/core/render/foil/types";
+import type { FoilMaterial, FoilTextureRole } from "@/core/render/foil/types";
 import {
   FROST_EFFECTS_LAYER_COUNT_NAMES,
   frostCardFragmentForKeywords,
@@ -104,6 +104,19 @@ export type ClientSceneRecipe = {
   unboundTexture?: UnityCardRendererOptions["unboundTexture"];
   /** Le matériau tel que le client le lie, quand le pack le lie autrement. */
   patchMaterial?: (material: FoilMaterial) => FoilMaterial;
+  /**
+   * Shaders de carte d'un client mobile, reconnus à leurs deux variantes de
+   * défilement et non à leur nom : bundle, mots-clés, propriétés que le
+   * client remplit par carte, et fichier du pack pour une texture du client.
+   */
+  scrollShaders?: {
+    bundle: string;
+    tilt: string;
+    time: string;
+    decoderPackage: string;
+    roles: Readonly<Record<string, FoilTextureRole>>;
+    packTexture(name: string): string;
+  };
   /**
    * Les matériaux que le client livre par carte : où les lire, et comment
    * relier une face du pack au bundle de sa carte.
@@ -344,6 +357,20 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
     timeUniform: "builtin",
     output: "premultiplied",
     tiltPhase: { uniform: "_Tilt", amplitudeFloat: "_TimeFactor" },
+    scrollShaders: {
+      bundle: "data.unity3d",
+      tilt: "_SCROLLMODE_TILT",
+      time: "_SCROLLMODE_TIME",
+      decoderPackage: "@arkntools/unity-js-tools",
+      roles: {
+        _Motif: "art",
+        _MotifMask: "foilMask",
+        _TopLayerMask: "varnishMask",
+        _SecondTopLayerMask: "secondVarnishMask",
+        _NormalMap: "normals",
+      },
+      packTexture: (name) => `${name.toLowerCase()}.webp`,
+    },
     scriptedColors: {
       _HotFoilColor: "hotFoilColor",
       _SecondHotFoilColor: "secondHotFoilColor",
@@ -726,4 +753,107 @@ export function rankedClientMaterials(
     .filter((entry) => entry.rank >= 0)
     .sort((a, b) => b.rank - a.rank || a.index - b.index)
     .map((entry) => entry.material);
+}
+
+/** Un matériau du client absent du pack, tel que la route le rend. */
+export type ScrollClientMaterial = {
+  name: string;
+  graph: string;
+  keywords: string[];
+  fragment: string | null;
+  fragmentTime: string | null;
+  floats: Record<string, number>;
+  colors: Record<string, number[]>;
+  textures: Record<
+    string,
+    {
+      name: string;
+      wrap: "repeat" | "clamp";
+      filter: "point" | "bilinear" | "trilinear";
+      mipmaps: boolean;
+      /** Fichier du pack qui porte déjà cette texture, ou `null`. */
+      packFile: string | null;
+    }
+  >;
+};
+
+/** Adresse d'une ressource du client mobile d'un pack. */
+export function scrollClientUrl(
+  packId: string,
+  kind: "fragment" | "texture",
+  name: string,
+): string {
+  const query = new URLSearchParams({ pack: packId, [kind]: name });
+  return `/api/admin/foil-deltas/scroll-client?${query.toString()}`;
+}
+
+/**
+ * Le matériau du banc pour un matériau du client absent du pack : les
+ * propriétés que le client remplit par carte deviennent des rôles, les autres
+ * textures viennent du pack quand il les a, sinon du client.
+ */
+export function foilMaterialFromScrollClient(
+  packId: string,
+  recipe: ClientSceneRecipe,
+  client: ScrollClientMaterial,
+): FoilMaterial | null {
+  const source = recipe.scrollShaders;
+  if (!source || !client.fragment) return null;
+  const textures: FoilMaterial["textures"] = {};
+  for (const [slot, texture] of Object.entries(client.textures)) {
+    const role = source.roles[slot];
+    textures[slot] = role
+      ? { role }
+      : {
+          file:
+            texture.packFile ??
+            scrollClientUrl(packId, "texture", texture.name),
+          wrap: texture.wrap,
+          filter: texture.filter,
+          mipmaps: texture.mipmaps,
+        };
+  }
+  return {
+    graph: client.graph,
+    keywords: client.keywords,
+    fragment: client.fragment,
+    ...(client.fragmentTime ? { fragmentTime: client.fragmentTime } : {}),
+    textures,
+    floats: client.floats,
+    colors: client.colors,
+  };
+}
+
+/**
+ * La carte d'exemple que le client range dans le matériau lui-même : ses
+ * textures de rôle, servies depuis le client.
+ */
+export function scrollClientExampleFace(
+  packId: string,
+  recipe: ClientSceneRecipe,
+  client: ScrollClientMaterial,
+): {
+  imageUrl: string;
+  maskUrl: string | null;
+  varnishMaskUrl: string | null;
+  secondVarnishMaskUrl: string | null;
+  label: string;
+} | null {
+  const source = recipe.scrollShaders;
+  if (!source) return null;
+  const byRole = new Map<FoilTextureRole, string>();
+  for (const [slot, texture] of Object.entries(client.textures)) {
+    const role = source.roles[slot];
+    if (role)
+      byRole.set(role, scrollClientUrl(packId, "texture", texture.name));
+  }
+  const art = byRole.get("art");
+  if (!art) return null;
+  return {
+    imageUrl: art,
+    maskUrl: byRole.get("foilMask") ?? null,
+    varnishMaskUrl: byRole.get("varnishMask") ?? null,
+    secondVarnishMaskUrl: byRole.get("secondVarnishMask") ?? null,
+    label: "carte d'exemple du client",
+  };
 }

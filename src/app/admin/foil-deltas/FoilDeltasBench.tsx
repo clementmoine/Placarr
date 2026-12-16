@@ -12,6 +12,10 @@ import {
   clientSceneRecipe,
   declaredPackIds,
   foilMaterialFromClient,
+  foilMaterialFromScrollClient,
+  scrollClientExampleFace,
+  scrollClientUrl,
+  type ScrollClientMaterial,
   linearMaterial,
   rankedClientMaterials,
   sceneFromDump,
@@ -95,8 +99,11 @@ function ProposedCard({
   face,
   recipe,
   scene,
+  fromMobileClient,
   onReport,
 }: {
+  /** Le fragment n'est pas dans le pack : il vient du client lui-même. */
+  fromMobileClient: boolean;
   pack: EffectPackModule;
   material: FoilMaterial;
   face: Face;
@@ -153,6 +160,12 @@ function ProposedCard({
                   `/api/admin/foil-deltas/fragment?pack=${encodeURIComponent(pack.id)}&file=${encodeURIComponent(fragment)}`,
               }
             : {}),
+          ...(fromMobileClient
+            ? {
+                fragmentUrl: (fragment: string) =>
+                  scrollClientUrl(pack.id, "fragment", fragment),
+              }
+            : {}),
           patchFragment: recipe.patchFragment,
         },
       );
@@ -174,7 +187,7 @@ function ProposedCard({
       rendererRef.current = null;
       renderer.destroy();
     };
-  }, [pack, material, face, recipe, scene, onReport]);
+  }, [pack, material, face, recipe, scene, fromMobileClient, onReport]);
 
   function applyPointer(x: number, y: number, active = true) {
     rendererRef.current?.setPointer(x, y, active);
@@ -239,6 +252,10 @@ export function FoilDeltasBench() {
   } | null>(null);
   /** −1 : la recette du pack ; sinon le rang du matériau du client. */
   const [clientIndex, setClientIndex] = useState(0);
+  const [mobileOnly, setMobileOnly] = useState<{
+    packId: string;
+    materials: ScrollClientMaterial[];
+  } | null>(null);
   const [report, setReport] = useState<UnityCardReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -277,10 +294,40 @@ export function FoilDeltasBench() {
     void metaReady;
     return pack?.listMaterials() ?? [];
   }, [pack, metaReady]);
-  const selected =
-    materialName && materials.includes(materialName)
+  /** Matériaux de carte que le client contient et que le pack n'a pas. */
+  const missing = useMemo(
+    () => (mobileOnly?.packId === packId ? mobileOnly.materials : []),
+    [mobileOnly, packId],
+  );
+  const missingSelected =
+    missing.find((entry) => entry.name === materialName) ?? null;
+  const selected = missingSelected
+    ? missingSelected.name
+    : materialName && materials.includes(materialName)
       ? materialName
       : (materials[0] ?? null);
+
+  const wantsMobileClient = Boolean(recipe?.scrollShaders);
+  useEffect(() => {
+    if (!wantsMobileClient) return;
+    let cancelled = false;
+    fetch(
+      `/api/admin/foil-deltas/scroll-client?pack=${encodeURIComponent(packId)}`,
+    )
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`client : ${response.status}`);
+        return (await response.json()) as { materials: ScrollClientMaterial[] };
+      })
+      .then((next) => {
+        if (!cancelled) setMobileOnly({ packId, materials: next.materials });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setSamplesError(String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [packId, wantsMobileClient]);
 
   useEffect(() => {
     let cancelled = false;
@@ -302,6 +349,27 @@ export function FoilDeltasBench() {
 
   const faces = useMemo<Face[]>(() => {
     if (!pack || !selected) return [];
+    if (missingSelected && recipe) {
+      // Aucune carte du catalogue ne porte ce finish : des cartes empruntées
+      // qui ont un masque, puis la vignette que le client range avec lui.
+      const borrowed = samples
+        .filter(
+          (sample) =>
+            sample.imageUrl &&
+            sample.foilMaskUrl &&
+            (!sample.effectPack || sample.effectPack === pack.id),
+        )
+        .slice(0, 2)
+        .map((sample) => ({
+          imageUrl: sample.imageUrl!,
+          maskUrl: sample.foilMaskUrl ?? null,
+          varnishMaskUrl: sample.varnishMaskUrl ?? null,
+          secondVarnishMaskUrl: sample.secondVarnishMaskUrl ?? null,
+          label: `${sample.name ?? "carte"} (empruntée)`,
+        }));
+      const example = scrollClientExampleFace(pack.id, recipe, missingSelected);
+      return example ? [...borrowed, example] : borrowed;
+    }
     const fromServer = packArts[pack.id]?.[selected];
     if (fromServer?.length) return fromServer;
     const one = pack.playroomArtForMaterial?.(selected);
@@ -330,14 +398,17 @@ export function FoilDeltasBench() {
         varnishColor: sample.varnishColor ?? null,
         secondVarnishColor: sample.secondVarnishColor ?? null,
       }));
-  }, [pack, selected, packArts, samples]);
+  }, [pack, selected, packArts, samples, missingSelected, recipe]);
   const face =
     faces[Math.min(faceIndex, Math.max(faces.length - 1, 0))] ?? null;
 
   const material = useMemo(() => {
     void metaReady;
+    if (missingSelected && recipe) {
+      return foilMaterialFromScrollClient(packId, recipe, missingSelected);
+    }
     return pack && selected ? materialFor(pack, selected, face) : null;
-  }, [pack, selected, face, metaReady]);
+  }, [pack, selected, face, metaReady, missingSelected, recipe, packId]);
   /** Le matériau tel que le client le lie, pour le rendu proposé seulement. */
   const faceForMaterials = face?.imageUrl ?? null;
   const wantsClientMaterials = Boolean(recipe?.cardMaterials);
@@ -486,6 +557,29 @@ export function FoilDeltasBench() {
               {name}
             </button>
           ))}
+          {missing.length > 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Dans le client, absents du pack
+            </p>
+          ) : null}
+          {missing.map((entry) => (
+            <button
+              key={entry.name}
+              type="button"
+              onClick={() => {
+                setMaterialName(entry.name);
+                setFaceIndex(0);
+                setReport(null);
+                setError(null);
+              }}
+              className={`truncate rounded px-2 py-1 text-left text-sm ${
+                entry.name === selected ? "bg-muted font-medium" : ""
+              }`}
+              title={`${entry.name} · ${entry.graph}`}
+            >
+              {entry.name}
+            </button>
+          ))}
           {materials.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Aucun matériau extrait pour ce pack.
@@ -518,26 +612,33 @@ export function FoilDeltasBench() {
             <div className="flex flex-wrap gap-10">
               <figure className="flex flex-col gap-2">
                 <div style={{ width: CARD_WIDTH, height }}>
-                  <FoilCardImage
-                    key={`${packId}-${selected}-${face.imageUrl}`}
-                    effectPack={packId}
-                    imageUrl={face.imageUrl}
-                    alt={selected}
-                    materialName={selected}
-                    liveFoilMask={face.foilMask ?? null}
-                    maskUrl={face.maskUrl ?? null}
-                    useMaskFallback={!face.maskUrl}
-                    varnishMaskUrl={face.varnishMaskUrl ?? null}
-                    secondVarnishMaskUrl={face.secondVarnishMaskUrl ?? null}
-                    varnishType={
-                      pack.parseMaterialName?.(selected).varnish ?? null
-                    }
-                    varnishColor={face.varnishColor ?? null}
-                    secondVarnishColor={face.secondVarnishColor ?? null}
-                    backend="webgl"
-                    trackPointer
-                    className="rounded-lg shadow-lg"
-                  />
+                  {missingSelected ? (
+                    <p className="p-4 text-sm text-muted-foreground">
+                      Le moteur actuel n&apos;a pas ce matériau : son shader
+                      n&apos;est pas extrait.
+                    </p>
+                  ) : (
+                    <FoilCardImage
+                      key={`${packId}-${selected}-${face.imageUrl}`}
+                      effectPack={packId}
+                      imageUrl={face.imageUrl}
+                      alt={selected}
+                      materialName={selected}
+                      liveFoilMask={face.foilMask ?? null}
+                      maskUrl={face.maskUrl ?? null}
+                      useMaskFallback={!face.maskUrl}
+                      varnishMaskUrl={face.varnishMaskUrl ?? null}
+                      secondVarnishMaskUrl={face.secondVarnishMaskUrl ?? null}
+                      varnishType={
+                        pack.parseMaterialName?.(selected).varnish ?? null
+                      }
+                      varnishColor={face.varnishColor ?? null}
+                      secondVarnishColor={face.secondVarnishColor ?? null}
+                      backend="webgl"
+                      trackPointer
+                      className="rounded-lg shadow-lg"
+                    />
+                  )}
                 </div>
                 <figcaption className="text-sm font-medium">Actuel</figcaption>
               </figure>
@@ -549,6 +650,7 @@ export function FoilDeltasBench() {
                   face={face}
                   recipe={recipe}
                   scene={built.scene}
+                  fromMobileClient={Boolean(missingSelected)}
                   onReport={onReport}
                 />
                 <figcaption className="text-sm font-medium">Proposé</figcaption>

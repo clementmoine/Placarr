@@ -89,7 +89,8 @@ l'écran, que le client calcule à l'exécution.
 
 **Lorcana.** Un finish compilé n'est pas extrait : `Shader
 Graphs/SatinShatteredGlass` (4 variantes), écarté par le filtre de nom
-`src/lib/unity/lorcanaShader.ts:11`. Le script qui pose `_Tilt` est natif :
+`src/lib/unity/lorcanaShader.ts:11`. Le banc le lit maintenant dans le
+client sans ce filtre (§5). Le script qui pose `_Tilt` est natif :
 plage, signe et lissage sont non attestés.
 
 **Fusion World.** La passe de rendu a 25 variantes, 7 sont extraites
@@ -512,11 +513,11 @@ Fusion World) ce lecteur ne trouve rien et le dit.
 
 Ce que le rendu proposé corrige, et sur quoi :
 
-| Client       | Corrigé                                                        | Non corrigé sur le banc                                                                                                                                                    |
-| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pokémon      | P1 à P9                                                        | P10 à P13 (demandent des extractions qui n'existent pas)                                                                                                                   |
-| Fusion World | F1 à F12                                                       | F13 (scène non attestée) ; le coût reste un encart du catalogue                                                                                                            |
-| Lorcana      | L1, L3, L4, et L2 en bornant la phase à ce que balaie le repos | L5 (sens non attesté), L6 (finish à extraire, aucune carte d'exemple), L7 (aucune carte d'exemple à second masque), L8, L9 ; la plage réelle de `_Tilt` reste non attestée |
+| Client       | Corrigé                                                                                  | Non corrigé sur le banc                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Pokémon      | P1 à P9                                                                                  | P10 à P13 (demandent des extractions qui n'existent pas)                                                                   |
+| Fusion World | F1 à F12                                                                                 | F13 (scène non attestée) ; le coût reste un encart du catalogue                                                            |
+| Lorcana      | L1, L3, L4, L6 (sur carte empruntée), et L2 en bornant la phase à ce que balaie le repos | L5 (sens non attesté), L7 (aucune carte d'exemple à second masque), L8, L9 ; la plage réelle de `_Tilt` reste non attestée |
 
 **Fusion World sur le banc.** L'extraction du produit simplifie le
 fragment pour le faire tenir dans le renderer partagé. Le banc le retraduit
@@ -595,11 +596,44 @@ Les mips des motifs sont régénérés depuis le WebP (le banc ne prend pas le
 chemin ASTC), ce qui n'est pas la chaîne du client. La face d'exemple est
 maintenant une carte qui porte le finish **et** le vernis du matériau.
 
-Deux écarts ne peuvent pas être montrés faute de carte d'exemple : le
-catalogue ne propose aucune carte à second masque de vernis (L7), ni aucune
-carte au finish `SatinShatteredGlass` (L6). Pour L6, la cause est un filtre
-par nom à l'extraction (`lorcanaShader.ts:11` ne garde que les shaders dont
-le nom contient `Foil`, `Varnish` ou `Holo`). Aucune des cartes d'exemple
+Un écart ne peut pas être montré faute de carte d'exemple : le catalogue ne
+propose aucune carte à second masque de vernis (L7).
+
+**Finish manquant (L6).** La cause est un filtre par nom à l'extraction
+(`lorcanaShader.ts:11` ne garde que les shaders dont le nom contient `Foil`,
+`Varnish` ou `Holo`). Le banc lit le client autrement
+(`_engine/scrollShaderClient.ts`, route `scroll-client`) : un shader de
+carte est un shader compilé avec les deux mots-clés de défilement
+(`_SCROLLMODE_TILT` et `_SCROLLMODE_TIME`), quel que soit son nom. Lu dans
+`data/lorcana/staging/unity-data/data.unity3d` :
+
+- 11 shaders répondent au critère, 62 fragments. Les 58 déjà extraits
+  ressortent identiques octet pour octet ; les 4 nouveaux sont ceux de
+  `Shader Graphs/SatinShatteredGlass`.
+- 26 matériaux les utilisent, dont un seul absent du manifeste :
+  `CardSatinShatteredGlassFoil` (mots-clés `_FOILOFFSETSRAINBOW`,
+  `_SCROLLMODE_TIME`, `_VARNISHTYPE_NONE`).
+- Ses textures : `ShatteredGlassPattern` (743×754, ASTC 6×6, filtrage
+  point, sans mips), absente du pack et servie depuis le client ;
+  `RainbowGradientLore`, `RainbowGradientSeaWave`, `SilverShine`,
+  `SatinFoilNoise` et `CardMasks`, déjà dans le pack.
+- Le matériau range une carte d'exemple dans ses propriétés par carte
+  (`card_962`, `card_962_mask`, `card_962_varnish`, 128×256) : le banc la
+  propose comme face, en plus de deux cartes empruntées au catalogue.
+
+Vérifié dans le navigateur : le fragment compile, 9 textures liées sur 16
+unités, aucun uniforme sans valeur, sur une carte empruntée et sur la
+vignette du client. Non vérifié : le rendu sur une vraie carte de ce finish
+(le catalogue n'en propose aucune), et quelles cartes le portent. La colonne
+« Actuel » reste vide pour ce matériau, le moteur ne l'ayant pas.
+
+À porter dans le produit : remplacer le filtre de nom par ce critère dans
+l'extraction (le nombre de fragments attendu, `LORCANA_SHADER_FRAG_COUNT`,
+passe de 58 à 62) et déclarer le finish dans le pack. Détail d'outillage :
+le décodeur ASTC ne se charge pas quand le serveur de dev l'empaquette (son
+binaire wasm n'est plus trouvé) ; le banc le fait charger par Node.
+
+Aucune des cartes d'exemple
 qui ont une couleur de plaque n'utilise un matériau sans `_HotFoilColor` :
 l'écart L1 est corrigé mais ne se voit pas sur ces faces.
 
@@ -639,7 +673,8 @@ signe de la tangente du mesh ; justesse des 101 liaisons de textures écrites
 
 **Lorcana** : plage, signe, axes et lissage de `_Tilt` ; condition de
 bascule entre repos et inclinaison ; sens de `_DeviceRotationDegrees` ; UV
-et couleur de sommet du Graphic ; contenu de `SatinShatteredGlass`.
+et couleur de sommet du Graphic ; quelles cartes portent
+`SatinShatteredGlass`.
 
 **Fusion World** : ce qui fait tourner la carte, et de combien ; type et
 pose de la caméra ; maillage ; orientation des faces du cubemap ; texture

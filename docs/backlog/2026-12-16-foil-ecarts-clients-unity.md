@@ -51,9 +51,10 @@ Les cinq écarts qui pèsent le plus :
    GLSL lie la normale à la place de la position et l'inverse. Vue,
    réflexion et décalage arc-en-ciel du holo sont calculés sur de mauvaises
    grandeurs. Le temps est par ailleurs 20 fois trop lent.
-5. **Lorcana, alpha de carte supprimé et phase d'inclinaison doublée.**
+5. **Lorcana, alpha de carte supprimé (corrigé, `90c5810a`, voir L4 au §3.3)
+   et phase d'inclinaison doublée.**
    Lorcana est le pack le plus conforme (projet Gamma, aucun uniforme sans
-   valeur, varyings équivalents), mais la carte perd ses coins transparents
+   valeur, varyings équivalents), mais la carte perdait ses coins transparents
    et sa phase sous le pointeur balaie ±0,8 quand le client au repos balaie
    ±0,4.
 
@@ -69,7 +70,7 @@ la carte d'exemple, pas du rendu (§3.1).
 | Client                | bureau, build `548eff18…` (`boot.config`), shaders du client `cf40df27e3ae` | Android, 2026.5 / `versionCode` 14571530                                | Mac, app 14.0.2, build CDN 98                                                |
 | Code                  | **Mono, assemblages lisibles** (`Data/Managed/*.dll`)                       | IL2CPP (natif)                                                          | IL2CPP (natif)                                                               |
 | Pipeline              | graphes Amplify (`TPCi/Cards3D/HoloFoil/*`)                                 | Shader Graph, cible UI Canvas                                           | URP, Shader Graph, Unlit                                                     |
-| Fragments extraits    | 28 `.frag` GLES3                                                            | 58 `.frag` GLES3 (29 paires TILT / `_SCROLLMODE_TIME`)                  | 9 `.frag` traduits de Metal                                                  |
+| Fragments extraits    | 28 `.frag` GLES3                                                            | 62 `.frag` GLES3 (31 paires TILT / `_SCROLLMODE_TIME`)                  | 9 `.frag` traduits de Metal                                                  |
 | Vertex                | non extrait (bundle purgé)                                                  | lisible dans le blob, non extrait                                       | lisible dans le blob, non extrait                                            |
 | Matériaux             | `materialSheets.json` (floats, couleurs), `shared-motifs.json` (textures)   | `manifest.json` complet (mots-clés, textures avec wrap / filtre / mips) | 5 matériaux de `card_materials` ; 12 recettes écrites à la main dans le pack |
 | Textures              | 112 WebP, drapeau sRGB seul (`textureFlags.json`)                           | 27 WebP + 26 ASTC, niveau 0 seul                                        | 74 WebP + 69 DXT                                                             |
@@ -89,10 +90,9 @@ valeurs sérialisées dans les scènes et prefabs n'ont pas d'arbre de types :
 le spike les lit quand même (§2.2 et §5), sauf la taille de la carte à
 l'écran, que le client calcule à l'exécution.
 
-**Lorcana.** Un finish compilé n'est pas extrait : `Shader
-Graphs/SatinShatteredGlass` (4 variantes), écarté par le filtre de nom
-`src/lib/unity/lorcanaShader.ts:11`. Le banc le lit maintenant dans le
-client sans ce filtre (§5). Le script qui pose `_Tilt` est natif :
+**Lorcana.** Un finish compilé n'était pas extrait : `Shader
+Graphs/SatinShatteredGlass` (4 variantes), écarté par un filtre de nom,
+retiré depuis (L6, §3.3). Le script qui pose `_Tilt` est natif :
 plage, signe et lissage sont non attestés.
 
 **Fusion World.** La passe de rendu a 25 variantes, 7 sont extraites
@@ -370,17 +370,39 @@ Pas comparé à un client en marche. Restent :
 
 Détail et références : annexe Lorcana §3.
 
-| #   | Écart                                                                                                                                                                                     | Gravité |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| L1  | Couleur de plaque écrite sur `_VarnishLightColor` quand le matériau n'a pas `_HotFoilColor` (`backend.ts:74-79`, `renderer.ts:1045-1056`) ; le client n'écrit jamais cet uniforme         | 1       |
-| L2  | Phase d'inclinaison : ±`_TimeFactor` par axe, soit `s` jusqu'à ±0,8 contre ±0,4 au repos (`leanPolicy.ts:32-37`, `:65-74`). `_TimeFactor` n'entre pas dans la variante inclinée du client | 1       |
-| L3  | Mips coupés sur le chemin ASTC (`renderer.ts:655-661`) ; le client en a 10 ou 11 sur six textures de motif                                                                                | 1       |
-| L4  | Alpha de carte supprimé : `restoreOpaqueFoilOutput` part d'un « alpha = 1/255 » qui n'existe pas (`renderer.ts:195-215`). Coins et liseré deviennent opaques                              | 2       |
-| L5  | `_DeviceRotationDegrees` reçoit un cap de boussole ; le client y met une orientation par paliers                                                                                          | 2       |
-| L6  | Finish `SatinShatteredGlass` non extrait                                                                                                                                                  | 2       |
-| L7  | Second vernis : la liste manuelle a 4 fragments, 5 lisent `_SecondTopLayerMask` (`effects/lorcana/manifest.ts:58-67`)                                                                     | 2       |
-| L8  | Textures de carte sans mips (fichiers de 1468×2048) : crénelage                                                                                                                           | 2       |
-| L9  | L'extraction lit `wrapU` et `aniso`, champs qui n'existent pas ; l'anisotropie (8 sur `GlitterPattern`) n'est jamais appliquée                                                            | 3       |
+| #   | Écart                                                                                                                                                                                       | Gravité |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| L1  | **Fait (`a1ce3476`, transcrit).** Couleur de plaque écrite sur `_VarnishLightColor` quand le matériau n'a pas `_HotFoilColor` ; le client n'écrit jamais cet uniforme                       | 1       |
+| L2  | Phase d'inclinaison : ±`_TimeFactor` par axe, soit `s` jusqu'à ±0,8 contre ±0,4 au repos (`leanPolicy.ts:32-37`, `:65-74`). `_TimeFactor` n'entre pas dans la variante inclinée du client   | 1       |
+| L3  | Mips coupés sur le chemin ASTC (`renderer.ts:655-661`) ; le client en a 10 ou 11 sur six textures de motif                                                                                  | 1       |
+| L4  | **Fait (`90c5810a`, transcrit).** Alpha de carte supprimé : `restoreOpaqueFoilOutput` partait d'un « alpha = 1/255 » qui n'existe pas. Les coins devenaient opaques                         | 2       |
+| L5  | `_DeviceRotationDegrees` reçoit un cap de boussole ; le client y met une orientation par paliers                                                                                            | 2       |
+| L6  | **Fait (`0f99cc23` pour l'extraction, `4d8b2db6` pour le pack, transcrit).** Finish `SatinShatteredGlass` non extrait, puis lu comme un finish alors que c'est une couche du finish `Satin` | 2       |
+| L7  | **Fait (`36f04c3e`, transcrit).** Second vernis : la liste manuelle avait 4 fragments, 5 lisent `_SecondTopLayerMask`. Le manifeste remplace la liste                                       | 2       |
+| L8  | Textures de carte sans mips (fichiers de 1468×2048) : crénelage                                                                                                                             | 2       |
+| L9  | L'extraction lit `wrapU` et `aniso`, champs qui n'existent pas ; l'anisotropie (8 sur `GlitterPattern`) n'est jamais appliquée                                                              | 3       |
+
+**L1, L4, L6 et L7, ce qui a été vérifié (2026-12-16).** Les quatre
+corrections transcrivent le client, aucune valeur n'est choisie.
+
+- **L1.** `global-metadata.dat` contient `_HotFoilColor` et
+  `_SecondHotFoilColor`, pas `_VarnishLightColor`. Aucun effet visible
+  aujourd'hui : les 18 cartes Snow et les cartes HighGloss du catalogue n'ont
+  pas de couleur de plaque. Vu avec une couleur rouge simulée sur une Snow : la
+  plaque garde sa teinte.
+- **L4.** `CardMasks.g` vaut 253 à 255 à l'intérieur et 0 dans les coins ; le
+  « liseré » se réduit au premier ou au second pixel de la texture (2048 de
+  haut). Au pixel près, le moteur et le banc donnent maintenant le même alpha
+  (coins 0, intérieur 253 au moins). Dans l'app l'arrondi CSS de la carte (7 %
+  de la largeur sur la fiche) est plus large que celui du masque (environ
+  4 %) : la différence ne se voit que là où rien ne redécoupe la carte.
+- **L6.** Le client range `ShatteredGlass` dans ses couches (`FoilTopLayer`) et
+  n'a que la paire `Satin_ShatteredGlass`. Le pack rend donc `finish: "Satin"`,
+  `varnish: "ShatteredGlass"`. Aucune carte du catalogue ne la porte : le
+  rendu n'a été vu que sur une Satin empruntée. Reste sans recette CSS (la
+  carte prend le look Satin et le vernis par défaut).
+- **L7.** Seules `13-244` et `13-245` (Magma) ont un second masque : aucune
+  Tinsel. La variante a été vue avec le masque de `13-244` posé sur une Tinsel.
 
 Conforme, vérifié : aucun uniforme actif sans valeur sur les 58 fragments,
 varyings, espace Gamma, wrap et filtre des textures de pack, loi au repos.
@@ -437,7 +459,6 @@ Codé en dur, avec le nombre de finishes concernés :
 | `core/render/foil/leanPolicy.ts`                   | amplitudes 18°, 0,4, 1 ; pilotage du temps par l'inclinaison pour un shader                                                                                                                                                                                                     |
 | `effects/pokemon/materials.ts`                     | 101 liaisons de textures, 6 textures en plus proche voisin, 3 plaques de laminé, flottants de base                                                                                                                                                                              |
 | `effects/dbsfw/materialRecipes.ts`, `cardSheet.ts` | 12 recettes littérales, une fiche recopiée servant de socle                                                                                                                                                                                                                     |
-| `effects/lorcana/manifest.ts`                      | liste des fragments à second vernis                                                                                                                                                                                                                                             |
 
 Aucun de ces réglages n'est faux par négligence : chacun remplace une
 entrée que le dump ne donnait pas. Mais chacun est une dette par finish, et
@@ -616,9 +637,8 @@ recette du pack :
 
 - **Couleur de plaque** écrite sur `_HotFoilColor` et `_SecondHotFoilColor`
   seulement, et seulement quand le fragment les lit : ce sont les deux
-  seuls noms de couleur que les scripts du client écrivent. Le produit
-  l'écrit sur `_VarnishLightColor` quand le matériau n'a pas
-  `_HotFoilColor`.
+  seuls noms de couleur que les scripts du client écrivent. Le produit fait
+  de même depuis `a1ce3476` (L1).
 - **Alpha de sortie gardé** : coins et liseré transparents.
 - **Phase** : au repos la loi de la variante `_SCROLLMODE_TIME` ; sous le
   pointeur, bornée à ce que cette loi balaie.
@@ -629,8 +649,9 @@ Les mips des motifs sont régénérés depuis le WebP (le banc ne prend pas le
 chemin ASTC), ce qui n'est pas la chaîne du client. La face d'exemple est
 maintenant une carte qui porte le finish **et** le vernis du matériau.
 
-Un écart ne peut pas être montré faute de carte d'exemple : le catalogue ne
-propose aucune carte à second masque de vernis (L7).
+Un écart ne se montre pas sur une vraie carte : les deux seules cartes à
+second masque de vernis (`13-244`, `13-245`) sont des Magma, pas des Tinsel
+(L7).
 
 **Finish manquant (L6).** La cause est un filtre par nom à l'extraction
 (`lorcanaShader.ts:11` ne garde que les shaders dont le nom contient `Foil`,
@@ -662,19 +683,17 @@ vignette du client. Non vérifié : le rendu sur une vraie carte de ce finish
 
 Porté dans le produit : `isCardShader` (`src/lib/unity/lorcanaShader.ts`)
 remplace le filtre de nom par ce critère, et `LORCANA_SHADER_FRAG_COUNT`
-passe de 58 à 62. Rien à déclarer dans le pack : il liste ses matériaux
-depuis le manifeste, et `parseMaterialName` lit le finish
-`SatinShatteredGlass` dans le nom du matériau. L'étape mobile de l'Extract Lorcana a été relancée seule sur
+passe de 58 à 62. Le pack liste ses matériaux depuis le manifeste, mais il
+fallait lui déclarer la couche : le client ne connaît pas de finish
+`SatinShatteredGlass`, il connaît `Satin` + `ShatteredGlass` (L6, §3.3). L'étape mobile de l'Extract Lorcana a été relancée seule sur
 `data/lorcana/staging/unity-data` : le résultat est purement additif (4
 fragments, `shatteredglasspattern.webp` et `.astc`, 1 matériau ; les 58
 fragments, les textures et les 25 matériaux d'avant sont inchangés) et les
 tests de parité avec le disque repassent. Le serveur Next garde le manifeste
 en mémoire (`foilMetaLoad.ts`, cache sur `globalThis`) : après un Extract
 fait par un autre processus, le finish n'apparaît qu'au redémarrage du
-serveur. Le rendu par le moteur actuel n'a donc pas encore été vu.
-Côté CSS, le
-finish n'a pas de recette : il prend le repli maison et l'audit des écarts
-le signale. Détail d'outillage :
+serveur. Le rendu par le moteur actuel a été vu depuis, sur une Satin
+empruntée. Côté CSS, la couche n'a pas de recette. Détail d'outillage :
 le décodeur ASTC ne se charge pas quand le serveur de dev l'empaquette (son
 binaire wasm n'est plus trouvé) ; le banc le fait charger par Node.
 
@@ -745,4 +764,5 @@ Dans l'ordre du rapport gain sur effort :
    P2 à P9, F13, et la suppression des réglages de scène du core.
 5. **Extractions manquantes** : `shaderProps.json`, `textures.json`,
    matériau entier par print, champ `_cc` : P10 à P13, F5 à F11, L3, L8, L9.
-6. **L1, L4, L6, L7** : corrections locales Lorcana.
+6. ~~**L1, L4, L6, L7** : corrections locales Lorcana~~ : faites
+   (`a1ce3476`, `90c5810a`, `4d8b2db6`, `36f04c3e`) (§3.3).

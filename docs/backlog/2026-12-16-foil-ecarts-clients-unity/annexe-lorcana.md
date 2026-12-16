@@ -1,6 +1,7 @@
 # Lorcana — rendu foil du client Unity et écarts du moteur WebGL
 
-Constat en lecture seule, 2026-12-16. Aucun fichier du dépôt modifié. Scripts de sonde et sorties brutes :
+Constat en lecture seule, 2026-12-16. Aucun fichier du dépôt modifié au moment du constat ; les écarts corrigés depuis
+portent la mention « Fait » et leur commit (les numéros de ligne cités sont ceux d'avant). Scripts de sonde et sorties brutes :
 `/private/tmp/claude-1750933457/s/532728785576/scratchpad/lorcana/` (`probe1..9.ts`, `out/`, `apk/`).
 Chemins relatifs = racine du dépôt Placarr. « Non attesté » = pas de preuve dans les fichiers lus.
 
@@ -350,6 +351,9 @@ propriétés : `"white"` (`out/shader_props.json`).
 
 **A1 — La couleur de plaque écrase `_VarnishLightColor`, que le client ne touche jamais.**
 
+**Fait (`a1ce3476`).** Transcription : le repli sur `_VarnishLightColor` est supprimé, la couleur de plaque ne va que sur
+`_HotFoilColor`. Pas d'effet visible aujourd'hui, aucune carte Snow ou HighGloss du catalogue n'ayant de couleur.
+
 - Moteur : `hotFoilStampUniforms` renvoie `_HotFoilColor` si le matériau l'a, sinon **`_VarnishLightColor`**
   (`src/core/render/foil/backend.ts:74-79`) ; appliqué en `R:1045-1056` dès que `surfaces.hotFoilColor` existe
   (`src/components/FoilCardImage.tsx:615`).
@@ -383,7 +387,9 @@ propriétés : `"white"` (`out/shader_props.json`).
 
 ### B. Moyenne
 
-**B1 — Alpha de carte supprimé.** `restoreOpaqueFoilOutput` remplace la queue § 2.4 par `rgb` non multiplié et
+**B1 — Alpha de carte supprimé. Fait (`90c5810a`).** Transcription : la réécriture est supprimée, le fragment sort son alpha
+prémultiplié. Mesuré : `CardMasks.g` = 253 à 255 à l'intérieur, 0 dans les coins, un ou deux pixels de texture seulement sur
+les bords. Constat d'origine : `restoreOpaqueFoilOutput` remplace la queue § 2.4 par `rgb` non multiplié et
 `w = 1` (`R:204-215`), au motif d'un « α = 1/255 » que « le blit de l'app défait » (`R:195-203`). Faux : alpha =
 `CardMasks.g` × alpha du Graphic, mélange prémultiplié standard (§ 1.3, § 2.4). Effet : coins et liseré opaques
 (couleur du `_Motif` au lieu de transparent) ; visible partout où le DOM ne redécoupe pas la carte à l'identique.
@@ -396,11 +402,15 @@ dont le commentaire affirme que l'app fait de même). Client : valeur issue de `
 paliers. Effet sur mobile : la bande de brillance, le biseau du vernis et le gradient Satin pivotent quand
 l'utilisateur tourne sur lui-même. Sur ordinateur : 0, comme le matériau.
 
-**B3 — Finish du client absent.** `CardSatinShatteredGlassFoil` / `Shader Graphs/SatinShatteredGlass` (§ 1.4) :
+**B3 — Finish du client absent. Fait (`0f99cc23`, puis `4d8b2db6`).** L'extraction sort les 4 frags, le matériau et la
+texture. Le pack lisait encore « SatinShatteredGlass » comme un finish : les métadonnées énumèrent `ShatteredGlass` parmi les
+couches (`Foil_TopLayer`), avec la seule paire `Satin_ShatteredGlass`, et le pack suit désormais cette paire. Constat
+d'origine : `CardSatinShatteredGlassFoil` / `Shader Graphs/SatinShatteredGlass` (§ 1.4) :
 ni frags, ni matériau, ni texture `ShatteredGlassPattern`. Les cartes de ce finish tombent sur un autre matériau ou
 sur le CSS.
 
-**B4 — Variante « second vernis » non reconnue.** `ACTIVE_SECOND_TOP_LAYER_FRAGMENTS`
+**B4 — Variante « second vernis » non reconnue. Fait (`36f04c3e`).** La liste est remplacée par le manifeste, où
+`_SecondTopLayerMask` n'est gardé que si un fragment du matériau (frère compris) le lit. Constat d'origine : `ACTIVE_SECOND_TOP_LAYER_FRAGMENTS`
 (`src/effects/lorcana/manifest.ts:58-67`) liste 4 frags TILT ; le disque en a **5** qui échantillonnent
 `_SecondTopLayerMask`. Manque
 `CardFoilLore___HOTFOILSURFACE_COLORRAINBOW___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL.frag` (et sa variante TIME),
@@ -480,28 +490,25 @@ au repos dans le client : **non attesté** (`TiltAnimationContainer`, `TILT_ANIM
 
 ### Codé en dur dans `src/core/` pour ce jeu
 
-| Où                                                     | Quoi                                                                                           |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `R:1034-1043`, `R:1165-1174`, `R:1187`, `R:1226-1228`  | noms `_Tilt` et `_DeviceRotationDegrees` (propriétés des scripts Lorcana), pilotes dédiés      |
-| `R:100-101`, commentaire `R:79`                        | varyings `vs_INTERP0` / `vs_INTERP2` et leur contenu supposé                                   |
-| `R:204-215`                                            | réécriture de sortie indexée sur la constante `0.00392156886`                                  |
-| `src/core/render/foil/backend.ts:74-79`, `R:1045-1065` | noms `_HotFoilColor`, `_VarnishLightColor`, `_SecondHotFoilColor` et règle de repli (écart A1) |
-| `src/core/render/foil/leanPolicy.ts:16`, `:65-74`      | `FOIL_DUAL_FRAG_TIME_FACTOR = 0.4`, amplitude du tilt tirée de `_TimeFactor` (écart A2)        |
-| `R:435-451`                                            | couleurs de repli par rôle                                                                     |
-| `R:653-661`                                            | `clamp` et absence de mips pour tout rôle                                                      |
-| `R:558-562`, `R:1391-1394`                             | commentaires nommant le jeu                                                                    |
+| Où                                                     | Quoi                                                                                      |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `R:1034-1043`, `R:1165-1174`, `R:1187`, `R:1226-1228`  | noms `_Tilt` et `_DeviceRotationDegrees` (propriétés des scripts Lorcana), pilotes dédiés |
+| `R:100-101`, commentaire `R:79`                        | varyings `vs_INTERP0` / `vs_INTERP2` et leur contenu supposé                              |
+| `src/core/render/foil/backend.ts:74-79`, `R:1045-1065` | noms `_HotFoilColor`, `_SecondHotFoilColor` (règle de repli retirée, écart A1)            |
+| `src/core/render/foil/leanPolicy.ts:16`, `:65-74`      | `FOIL_DUAL_FRAG_TIME_FACTOR = 0.4`, amplitude du tilt tirée de `_TimeFactor` (écart A2)   |
+| `R:435-451`                                            | couleurs de repli par rôle                                                                |
+| `R:653-661`                                            | `clamp` et absence de mips pour tout rôle                                                 |
+| `R:558-562`, `R:1391-1394`                             | commentaires nommant le jeu                                                               |
 
 ### Codé en dur dans le pack ou l'extraction
 
 | Où                                                            | Quoi                                                                                                  |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `src/lib/unity/lorcanaShader.ts:11`                           | filtre `Foil` / `Varnish` / `Holo` sur le nom du graphe (écart B3)                                    |
 | `src/lib/unity/lorcanaShader.ts:151-156`                      | rejet des variantes `UNITY_UI_*`                                                                      |
 | `src/providers/lorcana/lorcanatcg/extract/materials.ts:11-17` | table propriété → rôle (`_Motif`, `_MotifMask`, `_TopLayerMask`, `_SecondTopLayerMask`, `_NormalMap`) |
 | `…/extract/materials.ts:114-127`, `:160-171`                  | union des uniformes du frère `USESECONDTOPLAYER`, don de `DistortionTex`                              |
 | `…/extract/unityNode.ts:99-108`                               | noms de champs de sampler erronés (écart C1)                                                          |
 | `…/extract/shaders.ts:24`                                     | compte attendu de 58 frags                                                                            |
-| `src/effects/lorcana/manifest.ts:58-67`                       | liste manuelle des frags à second vernis (écart B4)                                                   |
 | `src/effects/lorcana/manifest.ts:74-75`                       | GUID du second `DistortionTex`                                                                        |
 | `src/effects/lorcana/manifest.ts:38-44`, `:146-151`           | retrait du second masque fantôme, repli de `_SecondHotFoilColor`                                      |
 | `src/effects/lorcana/resolveMaterial.ts:6-15`, `:25-29`       | suffixes de vernis, alias `VertWave` → `VerticalWave`                                                 |

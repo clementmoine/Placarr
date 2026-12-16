@@ -13,11 +13,14 @@ import {
   globalConstants,
   overridingFields,
   readManagedAssembly,
+  staticInitialiser,
   type SerializedField,
 } from "@/app/admin/foil-deltas/_engine/managedConstants";
 import {
+  readClientScenes,
   sceneFilesStamp,
-  serializedVariants,
+  UI_ASPECT_FITTER,
+  UI_SCALER,
 } from "@/app/admin/foil-deltas/_engine/serializedInstances";
 import { loadUvRectFromJson } from "@/core/render/unity/cardCrop";
 import { listEffectPacks } from "@/effects";
@@ -117,10 +120,14 @@ export async function GET(req: Request) {
     tilt: null,
     overrides: [],
     serialized: {},
+    contexts: [],
   };
 
   for (const dir of managed) {
     const layouts = new Map<string, readonly SerializedField[]>();
+    const rectClasses = new Set<string>();
+    let cardWidth: number | null = null;
+    let cardHeight: number | null = null;
     for (const file of readdirSync(dir)) {
       if (!file.endsWith(".dll")) continue;
       const bytes = new Uint8Array(readFileSync(path.join(dir, file)));
@@ -130,6 +137,21 @@ export async function GET(req: Request) {
       const block = blockConstants(assembly, uniforms);
       if (block.length > dump.block.length) dump.block = block;
       dump.globals.push(...globalConstants(assembly, uniforms));
+      // Scripts d'interface d'Unity : échelle du canevas, ajusteur de ratio.
+      for (const helper of [UI_SCALER, UI_ASPECT_FITTER]) {
+        const layout = assembly.serializedLayout(helper);
+        if (layout && !layouts.has(helper)) layouts.set(helper, layout);
+      }
+      if (recipe.cardRects) {
+        const { baseClass, sizeType, width, height } = recipe.cardRects;
+        for (const name of assembly.typesDerivedFrom(baseClass)) {
+          rectClasses.add(name);
+        }
+        cardWidth ??=
+          staticInitialiser(assembly, sizeType, width)?.value ?? null;
+        cardHeight ??=
+          staticInitialiser(assembly, sizeType, height)?.value ?? null;
+      }
       for (const override of overridingFields(assembly, uniforms)) {
         dump.overrides.push(override);
         const layout = assembly.serializedLayout(override.type);
@@ -152,11 +174,17 @@ export async function GET(req: Request) {
         }
       }
     }
-    Object.assign(
-      dump.serialized,
-      await serializedVariants(path.dirname(dir), layouts),
+    const scenes = await readClientScenes(
+      path.dirname(dir),
+      layouts,
+      cardWidth && cardHeight && rectClasses.size > 0
+        ? { classes: rectClasses, cardSize: [cardWidth, cardHeight] }
+        : null,
     );
+    Object.assign(dump.serialized, scenes.serialized);
+    dump.contexts.push(...scenes.contexts);
   }
+  dump.contexts.sort((a, b) => b.view.screenFraction - a.view.screenFraction);
 
   sceneCache.set(cacheKey, dump);
   return NextResponse.json(dump);

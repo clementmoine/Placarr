@@ -192,6 +192,7 @@ export function FoilDeltasBench() {
   const [cameraDistance, setCameraDistance] = useState(
     UNATTESTED_CAMERA_DISTANCE,
   );
+  const [contextIndex, setContextIndex] = useState(0);
   const [report, setReport] = useState<UnityCardReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -316,8 +317,15 @@ export function FoilDeltasBench() {
     const measured = faceAspect?.url === faceUrl ? faceAspect.aspect : null;
     const aspect = dump.dump.aspect ?? measured;
     if (!aspect) return null;
-    return sceneFromDump(recipe, dump.dump, aspect, cameraDistance);
-  }, [recipe, dump, packId, faceAspect, faceUrl, cameraDistance]);
+    return sceneFromDump(
+      recipe,
+      dump.dump,
+      aspect,
+      cameraDistance,
+      dump.dump.contexts[contextIndex] ?? null,
+    );
+  }, [recipe, dump, packId, faceAspect, faceUrl, cameraDistance, contextIndex]);
+  const contexts = dump && dump.packId === packId ? dump.dump.contexts : [];
   const height = built ? Math.round(CARD_WIDTH / built.scene.aspect) : 420;
   const distance = cameraDistance;
 
@@ -343,6 +351,7 @@ export function FoilDeltasBench() {
               setPackId(id);
               setMaterialName(null);
               setFaceIndex(0);
+              setContextIndex(0);
               setReport(null);
               setError(null);
             }}
@@ -446,7 +455,33 @@ export function FoilDeltasBench() {
             </p>
           )}
 
-          {recipe ? (
+          {contexts.length > 0 ? (
+            <label className="flex max-w-2xl flex-col gap-1 text-sm">
+              <span>
+                Vue du client ({contexts.length} lues dans ses scènes, de la
+                carte la plus grande à l&apos;écran à la plus petite)
+              </span>
+              <select
+                className="rounded border bg-background px-2 py-1"
+                value={contextIndex}
+                onChange={(event) =>
+                  setContextIndex(Number(event.target.value))
+                }
+              >
+                {contexts.map((context, index) => (
+                  <option
+                    key={`${context.file}-${context.canvas}-${context.rect}-${index}`}
+                    value={index}
+                  >
+                    {context.canvas} / {context.rect} ·{" "}
+                    {(context.view.screenFraction * 100).toFixed(0)} % de
+                    l&apos;écran · caméra à {context.view.distance.toFixed(2)}{" "}
+                    hauteur(s), champ {context.fovDeg}°
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : recipe ? (
             <label className="flex max-w-md flex-col gap-1 text-sm">
               <span>
                 Distance de la caméra : {distance.toFixed(1)} hauteurs de carte

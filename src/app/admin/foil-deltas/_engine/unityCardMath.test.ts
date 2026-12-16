@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   advanceGlobal,
+  basisFacingCamera,
   cameraPosition,
   cardBasisFromPointer,
   cssAnglesFromPointer,
@@ -98,6 +99,7 @@ describe("scène", () => {
     aspect: 0.72,
     rest: FRONT,
     cameraDistance: 3,
+    cameraOffset: [0, 0],
     maxTiltDeg: 40,
     propertyBlock: { floats: {}, vectors: {} },
     globals: [],
@@ -105,6 +107,28 @@ describe("scène", () => {
 
   it("pose la caméra sur la normale au repos", () => {
     expect(cameraPosition(scene)).toEqual([0, 0, -3]);
+  });
+
+  it("écarte la caméra quand la carte n'est pas sur l'axe optique", () => {
+    // Carte à droite de l'axe : la caméra est à sa gauche.
+    const position = cameraPosition({ ...scene, cameraOffset: [0.5, 0] });
+    expect(position[0]).toBeCloseTo(-0.5);
+    expect(position[2]).toBeCloseTo(-3);
+  });
+
+  it("tourne la face vers une caméra sans rotation", () => {
+    const basis = basisFacingCamera([0, 0, 0, 1]);
+    expect(basis.normal).toEqual([0, 0, -1]);
+    expect(basis.tangent).toEqual([1, 0, 0]);
+  });
+
+  it("suit une caméra qui plonge vers une table", () => {
+    // Rotation de 63° autour de X : la face regarde vers le haut et l'arrière.
+    const half = (62.9 * Math.PI) / 360;
+    const basis = basisFacingCamera([Math.sin(half), 0, 0, Math.cos(half)]);
+    expect(basis.normal[1]).toBeCloseTo(0.89, 2);
+    expect(basis.normal[2]).toBeCloseTo(-0.456, 2);
+    expect(basis.tangent[0]).toBeCloseTo(1);
   });
 
   it("donne à l'élément CSS l'angle du shader", () => {

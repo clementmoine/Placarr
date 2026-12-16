@@ -185,14 +185,39 @@ sérialisées disent toutes autre chose : `dragLimit = 1000`,
 à 29,1°**, atteinte à 333 pixels du centre de la carte. La caméra ne bouge
 pas.
 
-**Caméra.** Les `DragRotator` des prefabs de carte visent une caméra
-`CardCamera` : perspective, champ vertical de 60°, plans à 0,3 et 1000,
-posée en `(0, 0, −1300)` et regardant vers `+Z` (lecture par position de
-l'objet `Camera`, qui n'a pas d'arbre de types ; les valeurs voisines
-attendues, ouverture 16 et capteur 36×24, tombent juste). À cette distance
-elle voit 1501 unités de haut. La taille de la carte à l'écran est calculée
-à l'exécution (`PositionCardInRect`) : la distance en hauteurs de carte
-reste non attestée, mais elle vaut au moins 0,87 (carte plein cadre).
+**Caméra et taille de la carte.** Le client pose la carte dans un
+rectangle d'interface et la met à l'échelle `largeur du rectangle / 6,4`
+(`RectTransformExtensions.GetCardFitScale`, `Card3D.cardWidth`). Les
+canevas sont en mode caméra : ils remplissent exactement la vue de leur
+caméra, toujours perspective. La distance de la caméra en hauteurs de carte
+se calcule donc, sans rien supposer : taille du canevas (2560×1440,
+hauteur fixe), ancres et marges des rectangles, ajusteur de ratio 0,716,
+champ de la caméra. Le client contient 26 rectangles de carte ; les
+principaux :
+
+| Vue (canevas / rectangle)                              | Carte à l'écran | Champ | Distance, en hauteurs de carte | Caméra        |
+| ------------------------------------------------------ | --------------- | ----- | ------------------------------ | ------------- |
+| `OverlayCanvas_BigCard` (carte en grand, menus)        | 85 %            | 60°   | 1,03                           | sans rotation |
+| `OverlayCanvas_PurchaseCard`                           | 69 %            | 60°   | 1,35                           | sans rotation |
+| `OverlayCanvas_FullCard` (fiche de carte, menus)       | 61 %            | 60°   | 1,43                           | sans rotation |
+| `…BattleLandscapeCanvasesHolder / CardParent` (combat) | 58 %            | 20°   | 4,80                           | plonge de 63° |
+| `MatchResultsCanvas / MvpCardMover` (fin de partie)    | 59 %            | 15°   | 6,51                           | sans rotation |
+
+Deux conséquences. **La caméra est proche dans les menus** (1 à 1,4
+hauteur de carte) : la direction de vue varie beaucoup d'un bord à l'autre
+de la carte, ce que les termes de vue des shaders traduisent. **En combat
+la carte inspectée n'a pas la même pose monde** : la caméra plonge vers la
+table, la normale monde de la carte vaut `(0 ; 0,89 ; −0,46)` et non
+`(0 ; 0 ; −1)`. Les fragments qui lisent la normale monde (la plupart) ne
+rendent donc pas le même foil en combat et dans les menus.
+
+Réserves : les objets natifs (`Transform`, `Canvas`, `Camera`) n'ont pas
+d'arbre de types et sont lus par position, pour Unity 6000.3 (les valeurs
+voisines attendues, ouverture 16 et capteur 36×24, tombent juste) ; les
+calculs valent à 16:9 (un second réglage d'échelle maison,
+`CustomCanvasScaler`, n'est pas lu) ; les interfaces rangées hors écran
+(`BigCard`, `FullCard`) ne donnent pas leur position à l'affichage ; une
+animation peut changer une échelle sérialisée.
 
 **Temps.** `HolofoilAnimManager.Update` pose le global
 `_GlobalHolofoilAnimTime = (cumul + deltaTime × vitesse) % 800`. La
@@ -448,15 +473,16 @@ valeur, et un tableau valeur / preuve où ce qui n'est pas attesté est écrit
 
 Fichiers, tous nouveaux :
 
-| Fichier                                                     | Rôle                                                             |
-| ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| `src/app/admin/foil-deltas/page.tsx`, `FoilDeltasBench.tsx` | le banc                                                          |
-| `_engine/unityCardMath.ts`                                  | scène Unity en mathématiques pures (testé)                       |
-| `_engine/unityCardRenderer.ts`                              | renderer de comparaison ; importe l'existant sans le modifier    |
-| `_engine/managedConstants.ts`                               | lecteur d'assemblage .NET (testé, y compris sur le client posé)  |
-| `_engine/clientScenes.ts`                                   | recette de lecture par client, aucune valeur de scène            |
-| `_engine/serializedInstances.ts`                            | valeurs sérialisées des scripts, lues dans les scènes et prefabs |
-| `src/app/api/admin/foil-deltas/scene/route.ts`              | relit la scène dans `data/` à chaque appel                       |
+| Fichier                                                     | Rôle                                                                        |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `src/app/admin/foil-deltas/page.tsx`, `FoilDeltasBench.tsx` | le banc                                                                     |
+| `_engine/unityCardMath.ts`                                  | scène Unity en mathématiques pures (testé)                                  |
+| `_engine/unityCardRenderer.ts`                              | renderer de comparaison ; importe l'existant sans le modifier               |
+| `_engine/managedConstants.ts`                               | lecteur d'assemblage .NET (testé, y compris sur le client posé)             |
+| `_engine/clientScenes.ts`                                   | recette de lecture par client, aucune valeur de scène                       |
+| `_engine/serializedInstances.ts`                            | réglages des scripts, rectangles, canevas et caméras lus dans les scènes    |
+| `_engine/sceneLayout.ts`                                    | mise en page d'une carte : de son rectangle à la distance de caméra (testé) |
+| `src/app/api/admin/foil-deltas/scene/route.ts`              | relit la scène dans `data/` à chaque appel                                  |
 
 **Aucune valeur de scène n'est écrite dans le code.** Pour Pokémon, la
 route relit à chaque appel : le rectangle d'UV et le ratio dans
@@ -480,11 +506,11 @@ Fusion World) ce lecteur ne trouve rien et le dit.
 
 Ce que le rendu proposé corrige, et sur quoi :
 
-| Client       | Corrigé                                                | Non corrigé sur le banc                                                                                              |
-| ------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Pokémon      | P1, P2, P3, P4, P5, P6, P7, P9                         | P10 à P13 (demandent des extractions qui n'existent pas) ; P8 : la distance de caméra reste un curseur, non attestée |
-| Fusion World | F1, F2, F3, F12                                        | F4 à F11 (cubemap, plaque de texte, espace colorimétrique, matériaux par print)                                      |
-| Lorcana      | L4, et L2 en bornant la phase à ce que balaie le repos | L1, L3, L5 à L9 ; la plage réelle de `_Tilt` reste non attestée                                                      |
+| Client       | Corrigé                                                | Non corrigé sur le banc                                                         |
+| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Pokémon      | P1 à P9                                                | P10 à P13 (demandent des extractions qui n'existent pas)                        |
+| Fusion World | F1, F2, F3, F12                                        | F4 à F11 (cubemap, plaque de texte, espace colorimétrique, matériaux par print) |
+| Lorcana      | L4, et L2 en bornant la phase à ce que balaie le repos | L1, L3, L5 à L9 ; la plage réelle de `_Tilt` reste non attestée                 |
 
 Limites du banc, à connaître avant de juger à l'œil :
 
@@ -503,6 +529,10 @@ Limites du banc, à connaître avant de juger à l'œil :
   connaît pas la forme.
 - Chaque carte s'incline sous son propre pointeur, à l'amplitude de son
   moteur (18° à gauche, 29,1° à droite).
+- La vue du client se choisit dans une liste (les 26 lues, de la carte la
+  plus grande à l'écran à la plus petite) ; elle fixe la distance de la
+  caméra, son décalage et la pose monde de la carte. Le banc s'ouvre sur la
+  plus grande.
 
 ## 6. Non attesté
 
@@ -510,8 +540,9 @@ Commun : rien n'a été comparé à un client en marche.
 
 **Pokémon** : vertex shader ; texture par défaut d'un slot non lié ; wrap,
 filtre, mips des textures partagées ; espace colorimétrique du projet ;
-taille de la carte à l'écran, donc distance de caméra en hauteurs de carte
-(au moins 0,87) ; quelle vue du client utilise le seul chargeur « à plat » ;
+position à l'affichage des interfaces rangées hors écran ; effet de
+`CustomCanvasScaler` hors 16:9 ; quelle vue du client utilise le seul
+chargeur « à plat » ;
 signe de la tangente du mesh ; justesse des 101 liaisons de textures écrites
 à la main.
 

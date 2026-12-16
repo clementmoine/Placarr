@@ -24,11 +24,26 @@ import type {
   SerializedValue,
 } from "./managedConstants";
 
+/** Une vue de carte du client : où sa caméra voit la carte. */
+export type CardContext = {
+  file: string;
+  /** Canevas racine, rectangle de la carte et caméra, par leur nom d'objet. */
+  canvas: string;
+  rect: string;
+  camera: string;
+  fovDeg: number;
+  /** Rotation monde de la caméra, quaternion `(x, y, z, w)`. */
+  cameraRotation: number[];
+  view: CardView;
+};
+
 /** Les réglages distincts d'un script, avec le nombre d'instances de chacun. */
 export type SerializedVariants = {
   instances: number;
   variants: { values: Record<string, SerializedValue>; count: number }[];
 };
+import type { CardView } from "./sceneLayout";
+import { basisFacingCamera } from "./unityCardMath";
 import type {
   UnityCardBasis,
   UnityCardScene,
@@ -42,6 +57,16 @@ export type ClientSceneRecipe = {
   uvRectFile: string | null;
   /** Champs du client qui bornent le glisser : déport maximal et profondeur. */
   tiltFields: { limit: string; depth: string } | null;
+  /**
+   * Script de base des rectangles qui accueillent une carte, et champs
+   * statiques qui portent sa taille de référence.
+   */
+  cardRects: {
+    baseClass: string;
+    sizeType: string;
+    width: string;
+    height: string;
+  } | null;
   /**
    * Vecteur du bloc de propriétés auquel la face fait front au repos
    * (la lumière de la carte), ou `null`.
@@ -68,6 +93,8 @@ export type SceneDump = {
   overrides: { uniform: string; type: string; field: string }[];
   /** Réglages réels des scripts, lus dans les scènes et prefabs du client. */
   serialized: Record<string, SerializedVariants>;
+  /** Vues de carte du client, de la plus grande à l'écran à la plus petite. */
+  contexts: CardContext[];
 };
 
 export type SceneFact = {
@@ -102,6 +129,12 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
   [POKEMON_EFFECT_PACK_ID]: {
     uvRectFile: "card-uv-rect.json",
     tiltFields: { limit: "dragLimit", depth: "dragResolution" },
+    cardRects: {
+      baseClass: "CardRectTransformMover",
+      sizeType: "Card3D",
+      width: "cardWidth",
+      height: "cardHeight",
+    },
     restFacesVector: "_LightDirection",
     timeUniform: "builtin",
     output: "opaque",
@@ -110,6 +143,7 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
   [DBS_FW_EFFECT_PACK_ID]: {
     uvRectFile: null,
     tiltFields: null,
+    cardRects: null,
     restFacesVector: null,
     timeUniform: "timeParameters",
     patchFragment: swapPositionAndNormal,
@@ -132,6 +166,7 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
   [LORCANA_EFFECT_PACK_ID]: {
     uvRectFile: null,
     tiltFields: null,
+    cardRects: null,
     restFacesVector: null,
     timeUniform: "builtin",
     output: "premultiplied",
@@ -219,6 +254,7 @@ export function sceneFromDump(
   dump: SceneDump,
   faceAspect: number,
   cameraDistance: number,
+  context: CardContext | null = null,
 ): { scene: UnityCardScene; facts: SceneFact[] } {
   const facts: SceneFact[] = [];
   const floats: Record<string, number> = {};
@@ -326,11 +362,33 @@ export function sceneFromDump(
     value: (dump.aspect ?? faceAspect).toFixed(4),
     proof: dump.aspect ? recipe.uvRectFile : "dimensions de la face",
   });
-  facts.push({
-    label: "Distance de la caméra",
-    value: `${cameraDistance} hauteurs de carte`,
-    proof: null,
-  });
+  if (context) {
+    facts.push({
+      label: "Distance de la caméra",
+      value: `${context.view.distance.toFixed(2)} hauteurs de carte (carte à ${(context.view.screenFraction * 100).toFixed(0)} % de la hauteur d'écran, champ ${context.fovDeg}°)`,
+      proof: `${context.file} : ${context.canvas} / ${context.rect}, caméra ${context.camera}`,
+    });
+    facts.push({
+      label: "Décalage de la carte",
+      value: context.view.parked
+        ? "interface rangée hors écran : centrée par défaut"
+        : `(${context.view.offset[0].toFixed(2)}, ${context.view.offset[1].toFixed(2)}) hauteurs de carte`,
+      proof: context.view.parked ? null : `${context.canvas} / ${context.rect}`,
+    });
+    if (context.view.scaled) {
+      facts.push({
+        label: "Échelle",
+        value: "un rectangle de la chaîne porte une échelle sérialisée ≠ 1",
+        proof: `${context.canvas} / ${context.rect}`,
+      });
+    }
+  } else {
+    facts.push({
+      label: "Distance de la caméra",
+      value: `${cameraDistance} hauteurs de carte`,
+      proof: null,
+    });
+  }
   if (dump.managed === "absent") {
     facts.push({
       label: "Constantes du code",
@@ -343,12 +401,17 @@ export function sceneFromDump(
     scene: {
       uvRect: dump.uvRect,
       aspect: dump.aspect ?? faceAspect,
-      rest: restBasis(
-        recipe.restFacesVector
-          ? (vectors[recipe.restFacesVector] ?? null)
-          : null,
-      ),
-      cameraDistance,
+      // La carte fait face à la caméra de sa vue quand elle est lue.
+      rest: context
+        ? basisFacingCamera(context.cameraRotation)
+        : restBasis(
+            recipe.restFacesVector
+              ? (vectors[recipe.restFacesVector] ?? null)
+              : null,
+          ),
+      cameraDistance: context ? context.view.distance : cameraDistance,
+      cameraOffset:
+        context && !context.view.parked ? context.view.offset : [0, 0],
       maxTiltDeg,
       propertyBlock: { floats, vectors },
       globals,

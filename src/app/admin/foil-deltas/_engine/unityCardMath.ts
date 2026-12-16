@@ -37,6 +37,11 @@ export type UnityCardScene = {
   rest: UnityCardBasis;
   /** Distance de la caméra, le long de la normale au repos, en hauteurs de carte. */
   cameraDistance: number;
+  /**
+   * Décalage du centre de la carte par rapport à l'axe optique, en hauteurs
+   * de carte (vers la droite, vers le haut).
+   */
+  cameraOffset: readonly [number, number];
   /** Angle au bord du pointeur : la carte pivote, la lumière et la caméra non. */
   maxTiltDeg: number;
   /** Valeurs que le client pose par bloc de propriétés, par-dessus la fiche. */
@@ -124,7 +129,34 @@ export function worldToObjectColumns(basis: UnityCardBasis): number[][] {
 
 /** Position monde de la caméra : fixe, sur la normale au repos. */
 export function cameraPosition(scene: UnityCardScene): Vec3 {
-  return scale(scene.rest.normal, scene.cameraDistance);
+  return add(
+    scale(scene.rest.normal, scene.cameraDistance),
+    add(
+      scale(scene.rest.tangent, -scene.cameraOffset[0]),
+      scale(scene.rest.bitangent, -scene.cameraOffset[1]),
+    ),
+  );
+}
+
+/** Rotation d'un vecteur par un quaternion `(x, y, z, w)`. */
+function rotate(q: readonly number[], v: Vec3): Vec3 {
+  const u: Vec3 = [q[0] ?? 0, q[1] ?? 0, q[2] ?? 0];
+  const w = q[3] ?? 1;
+  const t = scale(cross(u, v), 2);
+  return add(v, add(scale(t, w), cross(u, t)));
+}
+
+/**
+ * Pose d'une carte qui fait face à une caméra de cette rotation monde : la
+ * tangente est la droite de la caméra, la bitangente son haut, la normale
+ * l'opposé de son axe de visée.
+ */
+export function basisFacingCamera(rotation: readonly number[]): UnityCardBasis {
+  return {
+    tangent: rotate(rotation, [1, 0, 0]),
+    bitangent: rotate(rotation, [0, 1, 0]),
+    normal: rotate(rotation, [0, 0, -1]),
+  };
 }
 
 /** Angles CSS (degrés) qui donnent à l'élément la même pose que le shader. */

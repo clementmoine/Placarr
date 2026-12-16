@@ -40,6 +40,8 @@ export type ManagedAssembly = {
    * `null` si le type n'est pas dans cet assemblage.
    */
   serializedLayout(typeName: string): SerializedField[] | null;
+  /** Ce type et ceux du même assemblage qui en dérivent. */
+  typesDerivedFrom(typeName: string): string[];
   /** RID de champ → nom et type propriétaire. */
   fields: Map<number, { name: string; type: string }>;
   /** Décalage d'une chaîne littérale dans le tas `#US`, ou `null`. */
@@ -520,6 +522,18 @@ export function readManagedAssembly(bytes: Uint8Array): ManagedAssembly | null {
       const found = types.findIndex((type) => type.name === typeName);
       return found < 0 ? null : layoutOf(found, 0);
     },
+    typesDerivedFrom(typeName: string) {
+      const derives = (index: number, depth: number): boolean => {
+        const type = types[index]!;
+        if (type.name === typeName) return true;
+        const base = type.extendsToken;
+        if ((base & 3) !== 0 || base >> 2 < 1 || depth > 12) return false;
+        return derives((base >> 2) - 1, depth + 1);
+      };
+      return types
+        .filter((_type, index) => derives(index, 0))
+        .map((type) => type.name);
+    },
     userStringOffset(text: string) {
       if (!userStrings || text.length === 0 || text.length > 63) return null;
       const needle = new Uint8Array(text.length * 2 + 1);
@@ -693,6 +707,29 @@ export function fieldInitialiser(
     const store = new Uint8Array([STFLD, ...token(0x04, rid)]);
     for (const method of assembly.methods) {
       if (!method.code || method.name !== ".ctor") continue;
+      const at = findBytes(method.code, store);
+      if (at >= 5 && method.code[at - 5] === LDC_R4) {
+        return {
+          value: float32At(method.code, at - 4),
+          source: `${method.type}::${method.name} (${fieldName})`,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+/** Valeur flottante que le constructeur statique d'un type donne à un champ. */
+export function staticInitialiser(
+  assembly: ManagedAssembly,
+  typeName: string,
+  fieldName: string,
+): { value: number; source: string } | null {
+  for (const [rid, field] of assembly.fields) {
+    if (field.name !== fieldName || field.type !== typeName) continue;
+    const store = new Uint8Array([STSFLD, ...token(0x04, rid)]);
+    for (const method of assembly.methods) {
+      if (!method.code || method.name !== ".cctor") continue;
       const at = findBytes(method.code, store);
       if (at >= 5 && method.code[at - 5] === LDC_R4) {
         return {

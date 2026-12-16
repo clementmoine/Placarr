@@ -517,6 +517,8 @@ type ProgramBindings = {
   sinTimeLoc: WebGLUniformLocation | null;
   timeLoc: WebGLUniformLocation | null;
   deviceRotLoc: WebGLUniformLocation | null;
+  /** Flottants pilotés par l'horloge (`FoilMaterial.timeFloats`). */
+  timeFloatLocs: WebGLUniformLocation[];
   samplers: {
     location: WebGLUniformLocation;
     unit: number;
@@ -1172,6 +1174,9 @@ export function createWebglFoilRenderer(
       sinTimeLoc: gl!.getUniformLocation(program, "_SinTime"),
       timeLoc: gl!.getUniformLocation(program, "_Time"),
       deviceRotLoc: gl!.getUniformLocation(program, "_DeviceRotationDegrees"),
+      timeFloatLocs: (material.timeFloats ?? [])
+        .map((name) => gl!.getUniformLocation(program, name))
+        .filter((loc): loc is WebGLUniformLocation => loc !== null),
       samplers: collectSamplers(program),
     };
   }
@@ -1226,6 +1231,7 @@ export function createWebglFoilRenderer(
     if (active.deviceRotLoc) {
       gl!.uniform1f(active.deviceRotLoc, deviceRotation);
     }
+    for (const loc of active.timeFloatLocs) gl!.uniform1f(loc, seconds);
 
     for (const sampler of active.samplers) {
       gl!.uniform1i(sampler.location, sampler.unit);

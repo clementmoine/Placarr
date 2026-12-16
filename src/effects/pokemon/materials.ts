@@ -1,3 +1,4 @@
+import { parseFoilScene } from "@/core/render/foil/scene";
 import type {
   FoilMaterial,
   FoilTextureBinding,
@@ -5,6 +6,7 @@ import type {
 import { foilTextureFile } from "@/effects/foilTextureFile";
 import { lazyLiveList } from "@/effects/lazyLiveList";
 import {
+  loadFoilScene,
   loadMaterialSheets,
   loadSharedMotifs,
   loadTextureFlags,
@@ -55,6 +57,9 @@ const BASE_FLOATS: FoilMaterial["floats"] = {
  * (docs/backlog/2026-12-16-foil-ecarts-clients-unity.md §4.2).
  */
 const TIME_FLOATS: string[] = ["_GlobalHolofoilAnimTime"];
+
+/** Dossier du pack sous `data/` : là où l'extraction écrit `scene.json`. */
+const PACK_DATA_ID = "pokemon";
 
 /**
  * `MAT_Cards3D_*` recorded uniforms — `data/pokemon/foil/materialSheets.json`.
@@ -461,9 +466,10 @@ function materialForSheet(
     textures,
     floats: mergeMaterialFloats(sheet?.floats, sheetName),
     timeFloats: TIME_FLOATS,
-    // `*_ST` stays identity like the sheet says: the app crops its square
-    // card textures through mesh UVs, the dump crops the files themselves
-    // (`card_crop`), so both sample the full texture.
+    // Le mesh `Card` n'occupe qu'une partie de sa texture carrée : les UV du
+    // mesh viennent de la scène du client (ADR-053), `*_ST` reste l'identité
+    // de la fiche.
+    scene: parseFoilScene(loadFoilScene(PACK_DATA_ID)),
     colors: { ...sheetColorsFrom(sheet) },
   };
 }

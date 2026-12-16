@@ -21,6 +21,8 @@ import {
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
 
+import { syncFoilSceneFile } from "./foilScene";
+
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
@@ -112,6 +114,18 @@ function openClientData(source: PokemonClientSource): ExtractedApkData {
 }
 
 export async function dumpPokemonCardApk(
+  opts: DumpCardApkOpts,
+): Promise<DumpCardApkResult> {
+  const result = await dumpCardQuadAndBack(opts);
+  // La scène du rendu suit le mesh, y compris quand le scan a été sauté.
+  syncFoilSceneFile(
+    foilPackDir(opts.repo, opts.pack ?? "pokemon"),
+    result.cardQuad,
+  );
+  return result;
+}
+
+async function dumpCardQuadAndBack(
   opts: DumpCardApkOpts,
 ): Promise<DumpCardApkResult> {
   const pack = opts.pack ?? "pokemon";

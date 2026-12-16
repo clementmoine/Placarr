@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -24,6 +24,14 @@ const SHARED_DIR = path.join(
   "pokemon",
   "foil",
   "textures",
+);
+
+const SCENE_FILE = path.join(
+  process.cwd(),
+  "data",
+  "pokemon",
+  "foil",
+  "scene.json",
 );
 
 describe("pokemon materials shared motifs", () => {
@@ -65,6 +73,21 @@ describe("pokemon materials shared motifs", () => {
       }
     }
   });
+
+  it.skipIf(!existsSync(SCENE_FILE))(
+    "chaque matériau porte les UV du mesh lus dans scene.json",
+    () => {
+      const onDisk = JSON.parse(readFileSync(SCENE_FILE, "utf8")) as {
+        mesh: { uvRect: { value: Record<string, number>; source: string } };
+      };
+      expect(onDisk.mesh.uvRect.source).toBeTruthy();
+      for (const name of listPokemonMaterialNames()) {
+        expect(paperMaterial(name)!.scene?.mesh.uvRect, name).toEqual(
+          onDisk.mesh.uvRect,
+        );
+      }
+    },
+  );
 
   it("NonFoil stays CSS-only — no fake Unity↔web foil gap", () => {
     const m = paperMaterial("NonFoil")!;

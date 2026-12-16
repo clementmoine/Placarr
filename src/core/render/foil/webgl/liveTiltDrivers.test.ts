@@ -259,16 +259,12 @@ describe("WebGL fragment ↔ shared VS varyings", () => {
   );
 
   it("prepareFragment pipeline keeps every dump linkable (static)", async () => {
-    const {
-      restoreOpaqueFoilOutput,
-      aspectCorrectSquareMotifUv,
-      encodeLinearFoilOutput,
-    } = await import("./renderer");
+    const { restoreOpaqueFoilOutput, encodeLinearFoilOutput } =
+      await import("./renderer");
     const prepare = (source: string, linear: boolean) => {
       const aligned = alignFragmentVaryings(source);
       const opaque = restoreOpaqueFoilOutput(aligned);
-      const isotropic = aspectCorrectSquareMotifUv(opaque);
-      return linear ? encodeLinearFoilOutput(isotropic) : isotropic;
+      return linear ? encodeLinearFoilOutput(opaque) : opaque;
     };
     const problems: string[] = [];
     for (const [dir, linear] of [

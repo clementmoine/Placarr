@@ -14,7 +14,9 @@ import {
   preferS3tcTextureUpload,
   s3tcFormatConstant,
 } from "@/core/render/foil/capabilities";
+import { squarePlacement } from "@/core/render/unity/cardCrop";
 import { foilClockSeconds, subscribeFoilFrame } from "../clock";
+import { meshUvTransform } from "../scene";
 import { packFrostEffectsLayers } from "@/lib/unity/webglAdapt";
 
 import type {
@@ -58,7 +60,7 @@ export type { WebglFoilRenderer, WebglFoilSurfaces } from "./webglTypes";
  * Live `Card` mesh width/height (`data/pokemon/foil/card-uv-rect.json`). Portrait
  * UVs are not isometric: equal Δu/Δv map to unequal millimetres.
  */
-export const LIVE_CARD_ASPECT = 0.7187859711391763;
+const LIVE_CARD_ASPECT = 0.7187859711391763;
 
 /**
  * Half-height of the Live Card in the same world units as
@@ -84,6 +86,8 @@ export const LIVE_CARD_HALF_HEIGHT = 0.12;
 const VERTEX_SRC = `#version 300 es
 layout(location = 0) in vec2 position;
 uniform vec2 u_CardLean;
+// UV du mesh de carte sur sa texture (scène du matériau) : décalage, étendue.
+uniform vec4 u_MeshUv;
 out highp vec4 vs_INTERP0;
 out highp vec4 vs_INTERP2;
 out highp vec2 vs_TEXCOORD0;
@@ -95,9 +99,12 @@ out highp vec3 vs_NORMAL0;
 out highp vec4 vs_TEXCOORD4;
 void main() {
   vec2 uv = position * 0.5 + 0.5;
-  vs_INTERP0 = vec4(uv, 0.0, 0.0);
+  // Les fragments calculent leurs motifs dans les UV du mesh ; la géométrie
+  // de la face, elle, reste celle du quad.
+  vec2 meshUv = u_MeshUv.xy + uv * u_MeshUv.zw;
+  vs_INTERP0 = vec4(meshUv, 0.0, 0.0);
   vs_INTERP2 = vec4(1.0);
-  vs_TEXCOORD0 = uv;
+  vs_TEXCOORD0 = meshUv;
   // Unity packing: TEXCOORD<i> = (T.<i>, B.<i>, N.<i>, worldPos.<i>) —
   // frags read normal as (T1.z, T2.z, T3.z), worldPos as (T1.w, T2.w, T3.w).
   // Rest lean: T=(1,0,0), B=(0,0,1), N=(0,1,0) — same as MAT _LightDirection.
@@ -209,92 +216,6 @@ export function restoreOpaqueFoilOutput(source: string): string {
     /\bSV_TARGET0\.w\s*=\s*0(?:\.0)?\s*;/g,
     "SV_TARGET0.w = 1.0;",
   );
-  return out;
-}
-
-/**
- * Square / isotropic motifs (`TEX_SVPokeBall`, `TEX_StitchedRings`, stars, confetti
- * dots, Radiant cross lattice, …) are authored for equal UV scales. Live frags
- * use `vec2(s, s)`, which stretches them tall on the portrait card. CSS tiles
- * in square pixels; scale.x *= aspect so WebGL matches that isotropy.
- *
- * - `_Tex_CC` / `_CCPatternTex` / stars / dots: equal `vs_TEXCOORD0` tilings
- *   near `texture(…)`.
- * - `_CrossTexture` / Squares direction: lattice math sits between scale and
- *   sample — rewrite every equal `vs_TEXCOORD0.xy * vec2(s,s)` in those frags.
- */
-export function aspectCorrectSquareMotifUv(
-  source: string,
-  aspect: number = LIVE_CARD_ASPECT,
-): string {
-  if (!(aspect > 0)) return source;
-  // FlatSilver / PikachuFoil GLES dumps rename MAT `_Tex_CC` → `_CCPatternTex`.
-  const hasCc = source.includes("_Tex_CC") || source.includes("_CCPatternTex");
-  const hasStarDot =
-    source.includes("_StarsTexture") ||
-    source.includes("_TexDots") ||
-    source.includes("_T_noise_dots");
-  const hasCross = source.includes("_CrossTexture");
-  const hasSquareDir = source.includes("_T_Direction_RGB_Random");
-  if (!hasCc && !hasStarDot && !hasCross && !hasSquareDir) return source;
-
-  const motifSampler =
-    "_Tex_CC(?!_)|_CCPatternTex|_StarsTexture|_TexDots|_T_noise_dots";
-
-  // Equal vec2 → earliest texture(motif) within the next 1–3 lines.
-  // Non-greedy so two back-to-back CC samples (SunPillar) each match once.
-  let out = source.replace(
-    new RegExp(
-      String.raw`vs_TEXCOORD0\.xy \* vec2\(([0-9.eE+-]+),\s*\1\)((?:[^\n]*\n){1,3}?[^\n]*texture\((${motifSampler}))`,
-      "g",
-    ),
-    (_match, scale: string, tail: string) => {
-      const s = Number(scale);
-      if (!Number.isFinite(s)) return _match;
-      return `vs_TEXCOORD0.xy * vec2(${s * aspect}, ${s})${tail}`;
-    },
-  );
-
-  // Radiant / Ace cross lattice and Squares grid: scale is followed by rotate /
-  // trunc math, not an immediate texture(). Rewrite every equal TEXCOORD0 pair
-  // (`vec2(s,s)` → unequal args, so a second pass is a no-op).
-  if (hasCross || hasSquareDir) {
-    out = out.replace(
-      /vs_TEXCOORD0\.xy \* vec2\(([0-9.eE+-]+),\s*\1\)/g,
-      (_match, scale: string) => {
-        const s = Number(scale);
-        if (!Number.isFinite(s)) return _match;
-        return `vs_TEXCOORD0.xy * vec2(${s * aspect}, ${s})`;
-      },
-    );
-  }
-
-  if (!hasStarDot && !hasCross) return out;
-
-  // Equal vec4 xyxy — Cosmos / Galaxy star grids; Ace cross quantize.
-  out = out.replace(
-    /vs_TEXCOORD0\.xyxy \* vec4\(([0-9.eE+-]+),\s*\1,\s*\1,\s*\1\)/g,
-    (_match, scale: string) => {
-      const s = Number(scale);
-      if (!Number.isFinite(s)) return _match;
-      return `vs_TEXCOORD0.xyxy * vec4(${s * aspect}, ${s}, ${s * aspect}, ${s})`;
-    },
-  );
-
-  // Paired equals `vec4(sx,sx,sz,sz)` — CrackedIce stars / Ace 192×256 grid.
-  out = out.replace(
-    /vs_TEXCOORD0\.xyxy \* vec4\(([0-9.eE+-]+),\s*\1,\s*([0-9.eE+-]+),\s*\2\)/g,
-    (_match, sx: string, sz: string) => {
-      const a = Number(sx);
-      const b = Number(sz);
-      if (!Number.isFinite(a) || !Number.isFinite(b)) return _match;
-      // Already rewritten all-equal form keeps sx===sz numerically after
-      // aspect on x — skip if this still looks like the all-equal rewrite.
-      if (a === b * aspect || b === a * aspect) return _match;
-      return `vs_TEXCOORD0.xyxy * vec4(${a * aspect}, ${a}, ${b * aspect}, ${b})`;
-    },
-  );
-
   return out;
 }
 
@@ -534,6 +455,7 @@ export function createWebglFoilRenderer(
     throw new Error("WebGL2 indisponible");
   }
 
+  const meshUvRect = material.scene?.mesh.uvRect.value ?? null;
   const shaderBase = `${assetBase}/shaders/`;
   const textureBase = `${assetBase}/textures/`;
 
@@ -761,8 +683,28 @@ export function createWebglFoilRenderer(
     return canvas;
   }
 
+  /**
+   * Une texture de carte (liée par rôle) est recadrée sur disque ; le mesh,
+   * lui, l'indexe dans sa texture d'origine. Avec un rectangle d'UV de mesh,
+   * elle y est reposée pour que les UV du mesh tombent au même endroit.
+   */
+  function restoreMeshLayout(image: ImageBitmap): TexImageSource {
+    if (!meshUvRect) return image;
+    const placed = squarePlacement(meshUvRect, image.width, image.height);
+    const square = document.createElement("canvas");
+    square.width = placed.size;
+    square.height = placed.size;
+    const ctx = square.getContext("2d");
+    if (!ctx) return image;
+    // Fond étiré : le filtrage au bord du rectangle ne tire pas du vide.
+    ctx.drawImage(image, 0, 0, placed.size, placed.size);
+    ctx.clearRect(placed.x, placed.y, placed.width, placed.height);
+    ctx.drawImage(image, placed.x, placed.y, placed.width, placed.height);
+    return square;
+  }
+
   function uploadTexture(
-    image: ImageBitmap,
+    image: TexImageSource,
     binding: FoilTextureBinding | undefined,
   ): WebGLTexture {
     const texture = gl!.createTexture();
@@ -950,6 +892,7 @@ export function createWebglFoilRenderer(
     // S3TC is available — GPU bilinear matches Unity; cured WebP is fallback.
     if (
       role === "front" &&
+      !meshUvRect &&
       surfaces.frontS3tc &&
       preferS3tcTextureUpload({
         hasS3tcBinding: true,
@@ -1006,7 +949,10 @@ export function createWebglFoilRenderer(
     const prepared =
       role === "foilMask" ? await recoverFoilMaskRgb(image) : image;
     if (destroyed) return;
-    texturesBySlot.set(slot, uploadTexture(prepared, binding));
+    texturesBySlot.set(
+      slot,
+      uploadTexture(role ? restoreMeshLayout(prepared) : prepared, binding),
+    );
   }
 
   function bindStaticUniforms(program: WebGLProgram): void {
@@ -1142,6 +1088,8 @@ export function createWebglFoilRenderer(
   function buildBindings(program: WebGLProgram): ProgramBindings {
     gl!.useProgram(program);
     bindStaticUniforms(program);
+    const meshUv = gl!.getUniformLocation(program, "u_MeshUv");
+    if (meshUv) gl!.uniform4f(meshUv, ...meshUvTransform(material.scene));
     const light = vecBinding(program, "_LightDirection");
     const camera = vecBinding(program, "_WorldSpaceCameraPos");
     return {
@@ -1301,10 +1249,9 @@ export function createWebglFoilRenderer(
         : source;
     const aligned = alignFragmentVaryings(packed);
     const opaque = restoreOpaqueFoilOutput(aligned);
-    const isotropic = aspectCorrectSquareMotifUv(opaque);
     return foilFragmentNeedsLinearEncode(material.linearOutput)
-      ? encodeLinearFoilOutput(isotropic)
-      : isotropic;
+      ? encodeLinearFoilOutput(opaque)
+      : opaque;
   };
 
   async function loadFragmentSource(name: string): Promise<string> {

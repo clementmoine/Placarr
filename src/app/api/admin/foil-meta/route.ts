@@ -7,6 +7,7 @@ import "@/lib/foilMetaLoad.server";
 import {
   loadCardsIndexJson,
   loadFoilManifest,
+  loadFoilScene,
   loadFragStems,
   loadLiveFoilMasks,
   loadLorcanaWebRecipes,
@@ -45,5 +46,6 @@ export async function GET(req: Request) {
     textureFlags: loadTextureFlags(),
     sharedMotifs: loadSharedMotifs(),
     fragStems: loadFragStems(),
+    scene: loadFoilScene(pack.id),
   });
 }

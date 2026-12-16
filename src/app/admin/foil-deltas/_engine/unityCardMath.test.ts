@@ -8,7 +8,6 @@ import {
   cssAnglesFromPointer,
   declaredUniforms,
   objectToWorldColumns,
-  squarePlacement,
   varyingPacking,
   worldToObjectColumns,
   type UnityCardBasis,
@@ -135,23 +134,6 @@ describe("scène", () => {
     const angles = cssAnglesFromPointer(40, 1, 0);
     expect(angles.rotateYDeg).toBeCloseTo(40, 5);
     expect(angles.rotateXDeg).toBeCloseTo(0, 5);
-  });
-});
-
-describe("squarePlacement", () => {
-  it("replace la carte recadrée dans sa texture carrée", () => {
-    const placed = squarePlacement(
-      { u0: 0.14, v0: 0, u1: 0.86, v1: 1 },
-      720,
-      1000,
-    );
-    expect(placed).toEqual({
-      size: 1000,
-      x: 140,
-      y: 0,
-      width: 720,
-      height: 1000,
-    });
   });
 });
 

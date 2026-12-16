@@ -172,25 +172,6 @@ export function cssAnglesFromPointer(
   return { rotateXDeg: deg(y), rotateYDeg: deg(x) };
 }
 
-/**
- * Où poser une texture de carte recadrée dans sa texture carrée d'origine,
- * en pixels, origine en haut à gauche.
- */
-export function squarePlacement(
-  rect: UnityUvRect,
-  cardWidth: number,
-  cardHeight: number,
-): { size: number; x: number; y: number; width: number; height: number } {
-  const size = Math.round(cardHeight / (rect.v1 - rect.v0));
-  return {
-    size,
-    x: Math.round(rect.u0 * size),
-    y: Math.round((1 - rect.v1) * size),
-    width: Math.round((rect.u1 - rect.u0) * size) || cardWidth,
-    height: Math.round((rect.v1 - rect.v0) * size) || cardHeight,
-  };
-}
-
 /** Temps cumulé d'un global, replié sur sa période. */
 export function advanceGlobal(
   driver: UnityGlobalDriver,

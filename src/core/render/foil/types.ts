@@ -1,3 +1,5 @@
+import type { FoilScene } from "./scene";
+
 export type FoilBackend = "webgl" | "css";
 export type FoilBackendPreference = "auto" | "webgl" | "css";
 
@@ -107,6 +109,11 @@ export type FoilMaterial = {
    * secondes ; sans cela ils valent 0 et ce qu'ils font défiler se fige.
    */
   timeFloats?: string[];
+  /**
+   * Scène du client (ADR-053), lue par le pack dans son `scene.json`. Absente :
+   * le renderer garde son comportement neutre (UV du mesh `0..1`).
+   */
+  scene?: FoilScene | null;
   /** Pocket: property list for UBO rebound. */
   unityProps?: FoilUnityProps;
   /**

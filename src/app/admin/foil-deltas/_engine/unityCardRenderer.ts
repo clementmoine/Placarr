@@ -37,6 +37,7 @@ import {
 } from "@/core/render/foil/webgl/renderer";
 import type { WebglFoilSurfaces } from "@/core/render/foil/webgl/webglTypes";
 
+import { squarePlacement } from "@/core/render/unity/cardCrop";
 import {
   baseLevelUniform,
   declaredSamplers,
@@ -49,7 +50,6 @@ import {
   cameraPosition,
   cardBasisFromPointer,
   objectToWorldColumns,
-  squarePlacement,
   varyingPacking,
   worldToObjectColumns,
   type UnityCardScene,

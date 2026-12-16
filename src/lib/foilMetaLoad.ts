@@ -40,6 +40,7 @@ export const FOIL_META_KEYS = {
   textureFlags: "pokemon/foil/textureFlags.json",
   sharedMotifs: "pokemon/foil/shared-motifs.json",
   fragStems: "pokemon/foil/frag-stems.json",
+  pokemonScene: "pokemon/foil/scene.json",
   lorcanaManifest: "lorcana/foil/manifest.json",
   lorcanaWebRecipes: "lorcana/foil/web/recipes.json",
   liveFoilMasks: "pokemon/liveFoilMasks.json",
@@ -126,6 +127,14 @@ export function loadLorcanaWebRecipes(): LorcanaWebRecipesMeta {
   );
 }
 
+/**
+ * Scène du client d'un pack (ADR-053), brute : le pack la relit par
+ * `parseFoilScene`. `null` tant que l'extraction ne l'a pas écrite.
+ */
+export function loadFoilScene(pack: string): unknown {
+  return readDataJsonSync<unknown>(`${pack}/foil/scene.json`, null);
+}
+
 export function loadMaterialSheets() {
   return readDataJsonSync<Record<string, unknown>>(
     FOIL_META_KEYS.materialSheets,
@@ -197,6 +206,7 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       { field: "textureFlags", key: FOIL_META_KEYS.textureFlags },
       { field: "sharedMotifs", key: FOIL_META_KEYS.sharedMotifs },
       { field: "fragStems", key: FOIL_META_KEYS.fragStems, asStems: true },
+      { field: "scene", key: FOIL_META_KEYS.pokemonScene },
     ],
     assetFallbacks: [
       {
@@ -214,6 +224,10 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       {
         key: FOIL_META_KEYS.fragStems,
         url: "/assets/pokemon/frag-stems.json",
+      },
+      {
+        key: FOIL_META_KEYS.pokemonScene,
+        url: "/assets/pokemon/scene.json",
       },
     ],
     afterHydrate: async () => {

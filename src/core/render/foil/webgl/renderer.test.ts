@@ -107,8 +107,11 @@ u_xlat0.xy = vs_TEXCOORD0.xy;`;
 });
 
 describe("restoreOpaqueFoilOutput", () => {
-  it("remet une couleur opaque à la place de l'encodage α=1/255 Unity", () => {
+  it("garde la couverture prémultipliée qu'un fragment calcule", () => {
+    // α = couverture × 255 (arrondi d'UI) × 1/255 : la silhouette de la carte,
+    // pas un encodage à défaire.
     const source = `
+    u_xlat1.w = u_xlat16_1.y * u_xlat1.x;
     u_xlat0.w = 0.00392156886;
     u_xlat1.xyz = vs_INTERP2.xyz;
     u_xlat0 = u_xlat0 * u_xlat1;
@@ -116,13 +119,10 @@ describe("restoreOpaqueFoilOutput", () => {
     SV_TARGET0.w = u_xlat0.w;
     return;
 }`;
-    const patched = restoreOpaqueFoilOutput(source);
-    expect(patched).toContain("SV_TARGET0.xyz = u_xlat0.xyz;");
-    expect(patched).toContain("SV_TARGET0.w = 1.0;");
-    expect(patched).not.toContain("u_xlat0.www * u_xlat0.xyz");
+    expect(restoreOpaqueFoilOutput(source)).toBe(source);
   });
 
-  it("laisse intact un fragment sans cet encodage", () => {
+  it("laisse intact un fragment déjà opaque", () => {
     const source = "SV_TARGET0 = vec4(1.0);";
     expect(restoreOpaqueFoilOutput(source)).toBe(source);
   });

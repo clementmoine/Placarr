@@ -191,26 +191,11 @@ export function foilSinTime(
 }
 
 /**
- * Unity card fragments finish with α = 1/255 and RGB already multiplied by it —
- * an encoding the app's blit undoes when it composites the render target. The
- * browser paints the canvas as-is, so that α lets the tile behind
- * (`bg-white` / edge gradient) bleed through as washed horizontal bands exactly
- * where the foil mask is dense.
- *
- * Restore a normal opaque colour before link.
+ * Rend visible un fragment qui écrit α = 0 en dur. Un fragment qui calcule sa
+ * couverture la garde : sortie prémultipliée, comme le canvas.
  */
 export function restoreOpaqueFoilOutput(source: string): string {
   let out = source;
-  /*
-    Live HoloFoil dumps often write coverage α then premultiply colour. Our
-    canvas composites over the page (not Unity's opaque RT) — restore opaque.
-  */
-  if (out.includes("0.00392156886")) {
-    out = out.replace(
-      /SV_TARGET0\.xyz = (\w+)\.www \* \1\.xyz;\s*SV_TARGET0\.w = \1\.w;/g,
-      "SV_TARGET0.xyz = $1.xyz;\n    SV_TARGET0.w = 1.0;",
-    );
-  }
   /*
     FlatSilver / SvUltra GLES dumps hardcode `SV_Target0.w = 0.0` (Unity wrote
     colour into an opaque target and ignored α). On WebGL that makes the whole

@@ -29,5 +29,6 @@ References: `docs/admin_surface.md` (admin vs CLI), `docs/data-layout.md`, `docs
 ## Rules for changes
 
 - New step → inside the pack's `catalog.refresh` / `selectCatalogueSteps` (`--only` / `--skip` / `--offline` contract), not a new script.
-- New job kind → add to `BACKGROUND_WORK_KIND` and the right pool list in `workQueue.ts`, with a `workQueue.test.ts` case.
+- New job kind → add to `BACKGROUND_WORK_KIND`, the right pool list and `CLAIM_RULES` (rank, cap, yields, reserved slots) in `workQueue.ts`, with a `workQueue.test.ts` case. Never edit the claim SQL: it is generated, and `workQueueClaim.db.test.ts` pins its order.
+- Any write that makes a job claimable, or unblocks one, calls `notifyWorkAvailable` (`workWakeup.ts`): workers sleep up to 30 s without it.
 - Growth of a living catalogue must not need code edits per set/card (`catalogLifecycle: living` auto-syncs when stale; `finished` packs never auto-sync).

@@ -78,7 +78,7 @@ part.
   `catalogueExtract` encore présent — cible = **un** chemin Sync. Refresh
   granulaire : `only` / `langs` / `limit` (ADR-018).
 - **Jobs de fond** : processus séparé (`pnpm worker`), file Postgres
-  `BackgroundWorkJob` (SKIP LOCKED), kinds dans `core/collect/jobs/workQueue.ts`
+  `BackgroundWorkJob` (SKIP LOCKED, réveil `LISTEN/NOTIFY`), kinds dans `core/collect/jobs/workQueue.ts`
   ; extracts longs → `payload.completedSteps` (ADR-017).
 - **Données** : `data/<pack>/` écrit par les CLIs/pipelines des providers
   (Catalogue Sync / Extract admin + worker in-process), servi via `/assets/<pack>/…` ;

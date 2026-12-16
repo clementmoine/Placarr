@@ -78,11 +78,27 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 
 ## Reste — file de jobs (risque faible)
 
-- Sept emplacements interrogent la file chaque seconde ; la requête de prise
-  trie par un `CASE` avec sous-requêtes et nomme des sortes de job. Les
-  reprises sont à 15 s fixes, trois essais. Piste : colonnes `priority` et
-  clé de concurrence posées à l'enfilage, délai croissant, réveil par
-  `LISTEN/NOTIFY`.
+- ~~Interrogation chaque seconde, règles de prise en dur dans le SQL, reprises
+  à 15 s fixes~~ — fait le 16 décembre 2026 (ADR-003, addendum du même jour) :
+  - réveil par `LISTEN/NOTIFY` (`jobs/workWakeup.ts`), interrogation de
+    secours toutes les 30 s. Mesuré sur une base jetable, sept slots : 420 → 14
+    requêtes de prise par minute au repos, délai médian entre enfilage et prise
+    510 → 8 ms (p95 953 → 23 ms) ;
+  - ordre de prise déclaré dans `CLAIM_RULES` (`jobs/workQueue.ts`), SQL généré
+    par `jobs/claimRules.ts`, comportement figé par `workQueueClaim.db.test.ts` ;
+  - reprises à 15 s, 1 min puis 4 min au plus, avec 20 % d'aléa
+    (`jobs/retryDelay.ts`). À trois essais, seuls les deux premiers délais
+    servent.
+  - Colonnes `priority` et clé de concurrence **non ajoutées** : la prise
+    coûte 0,06 ms file vide, 0,45 ms avec 500 jobs en attente, 8 ms avec
+    10 000, et le slot réservé aux prix dépend de ce qui tourne à l'instant.
+- **Table gonflée** : 88 Mo pour 2 744 lignes (2,5 Mo de `payload`). Ce ne sont
+  pas des lignes mortes (17) mais la place laissée par les 95 500 lignes
+  purgées : 61 des 63 Mo du tas sont libres et réutilisables, plus 18 Mo
+  d'index. La table ne grossira plus ; la ramener à quelques Mo demande un
+  `VACUUM FULL "BackgroundWorkJob"` (verrou exclusif bref, workers arrêtés,
+  après `pnpm db:backup`). Sans effet sensible sur la prise : à faire
+  seulement pour la place.
 - `core/collect/jobs/workQueue.ts` et `workRunner.ts` importent encore
   `providers/icollect|launchbox|nointro/pipeline` pour trois sortes de job
   historiques, alors que l'admin les remappe déjà sur `catalogProviderSync`.

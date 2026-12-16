@@ -66,6 +66,29 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
     rend à `pending` et sort. Un job sourd au signal a 30 s de grâce avant la
     sortie forcée. Une Sync interrompue reprend via `completedSteps`
     (ADR-017) ou depuis le début.
+- **Addendum 2026-12-16 — réveil par `LISTEN/NOTIFY`, règles déclarées** :
+  - Constat : sept slots interrogeaient la file chaque seconde (420 requêtes
+    par minute au repos) et la requête de prise nommait ses sortes en dur.
+  - Réveil : tout ce qui rend un job prenable (enfilage, reprise, libération à
+    l'arrêt, verrou périmé) ou en débloque un autre (pause levée, annulation)
+    appelle `notifyWorkAvailable` (`core/collect/jobs/workWakeup.ts`). La
+    notification porte l'attente restante, calculée par Postgres : un job daté
+    par Node peut être en avance sur l'horloge que la prise regarde. Chaque
+    worker écoute sur une connexion dédiée (`lib/db/pgListener.ts`) et
+    réveille ses slots ; une prise réussie réveille aussi les slots endormis,
+    car elle peut en débloquer un autre.
+  - Filet : une interrogation toutes les 30 s par slot couvre une notification
+    perdue et les reports de plus de 30 s. Écoute tombée : `WORKER_POLL_MS`
+    (1 s) jusqu'à la reconnexion, retentée de 1 à 30 s.
+  - Limite acceptée : un job débloqué par une prise faite dans **un autre
+    processus** (une Sync iCollect qui cédait à la dernière métadonnée en
+    attente) peut patienter jusqu'à 30 s.
+  - Règles : `CLAIM_RULES` (`workQueue.ts`) déclare par sorte `rank`,
+    `maxRunning`, `yieldsTo` et `reservedSlots` ; `claimRules.ts` en génère le
+    SQL. Pas de colonne `priority` : la prise coûte moins d'une milliseconde
+    avec 500 jobs en attente, et une priorité figée à l'enfilage ne sait pas
+    dire « premier tant qu'aucun prix ne tourne ».
+  - Reprises après échec : 15 s, 1 min, puis 4 min au plus, avec 20 % d'aléa.
 
 ## ADR-004 : Extraction par comportement, pas de méga-fabrique `createCardPack`
 

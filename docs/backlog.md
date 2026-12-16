@@ -822,11 +822,9 @@ provider dont la valeur vide est `null` n'accepte qu'un objet titré ; la source
 qui cherche un film par titre déclare son slot (`movieByTitleSlot`), et celle
 dont le titre vaut une annonce pour le signal de type le déclare
 (`barcodeListingNames`). Le garde couvre tous les slots de provider dans
-`src/core/identify`. Aucun résultat changé, cache inchangé. Restent deux
-constats, non traités : la tâche code-barres `googlebooks` tourne mais aucun
-slot ne la reçoit, sa réponse est jetée ; un échec réseau de la
-recherche de film par titre fait rejeter `runBarcodeLookups` au lieu de laisser
-le slot vide.
+`src/core/identify`. Aucun résultat changé, cache inchangé. Reste un
+constat, non traité : la tâche code-barres `googlebooks` tourne mais aucun
+slot ne la reçoit, sa réponse est jetée.
 
 Historique de la question :
 

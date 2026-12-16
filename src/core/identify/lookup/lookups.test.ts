@@ -258,8 +258,39 @@ describe("recherche de film par titre d'annonce", () => {
     expect(movieByTitle).not.toHaveBeenCalled();
   });
 
-  it("laisse remonter un échec de la source", async () => {
-    movieByTitle.mockRejectedValue(new Error("source injoignable"));
-    await expect(run("movies")).rejects.toThrow("source injoignable");
+  it.each([
+    ["erreur réseau", new Error("source injoignable")],
+    [
+      "délai dépassé",
+      Object.assign(new Error("timeout of 15000ms exceeded"), {
+        code: "ECONNABORTED",
+      }),
+    ],
+  ])(
+    "un échec de la source (%s) laisse son slot vide et rend le reste",
+    async (_cas, echec) => {
+      const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+      movieByTitle.mockRejectedValue(echec);
+      try {
+        for (const type of ["movies", null]) {
+          journal.mockClear();
+          const payload = await run(type);
+          expect(payload.tmdb, String(type)).toBeNull();
+          expect(payload.ebay, String(type)).toEqual(listings);
+          expect(journal, String(type)).toHaveBeenCalledTimes(1);
+          expect(journal.mock.calls[0]!.join(" ")).toContain(echec.message);
+        }
+      } finally {
+        journal.mockRestore();
+      }
+    },
+  );
+
+  it("laisse remonter une annulation demandée par l'appelant", async () => {
+    const annulation = new DOMException("Job annulé", "AbortError");
+    movieByTitle.mockRejectedValue(annulation);
+    for (const type of ["movies", null]) {
+      await expect(run(type), String(type)).rejects.toBe(annulation);
+    }
   });
 });

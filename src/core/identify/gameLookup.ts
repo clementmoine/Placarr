@@ -9,6 +9,7 @@ import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { createGameBarcodeEnrichmentDeps } from "@/core/catalog/barcode";
 
 import type { GameBarcodeEnrichmentDeps } from "@/types/providerModule";
+import { isAbortError } from "@/lib/http/abort";
 import { createLog } from "@/lib/log";
 
 const barcodeEnrichLog = createLog("Barcode enrich");
@@ -235,7 +236,10 @@ export function pickMovieTitleFromListings(
   return consensusListingTitle(listingGroups);
 }
 
-/** Réponse de la source de films, avec le slot où elle déclare la ranger. */
+/**
+ * Réponse de la source de films, avec le slot où elle déclare la ranger.
+ * `null` si la source échoue : le scan rend ce que les autres ont répondu.
+ */
 export async function fetchMovieForListingTitle(
   movieTitle: string,
   logLabel: string,
@@ -246,7 +250,6 @@ export async function fetchMovieForListingTitle(
   const deps = enrichmentDeps ?? createGameBarcodeEnrichmentDeps();
   if (!deps.fetchMovieByTitle || !deps.movieByTitleSlot) return null;
 
-  let pending: Promise<unknown>;
   try {
     const cleanedMovieTitle = cleanSearchQuery(movieTitle);
     if (!cleanedMovieTitle) return null;
@@ -254,8 +257,11 @@ export async function fetchMovieForListingTitle(
     barcodeEnrichLog.info(
       `Movie name-database lookup (${logLabel}): "${cleanedMovieTitle}"`,
     );
-    pending = deps.fetchMovieByTitle(cleanedMovieTitle);
+    const hit = await deps.fetchMovieByTitle(cleanedMovieTitle);
+    return { slot: deps.movieByTitleSlot, hit };
   } catch (error: unknown) {
+    // Job annulé : la résolution s'arrête, ce n'est pas un échec de la source.
+    if (isAbortError(error)) throw error;
     const message = error instanceof Error ? error.message : String(error);
     barcodeEnrichLog.error(
       `Movie name-database lookup failed (${logLabel}):`,
@@ -263,6 +269,4 @@ export async function fetchMovieForListingTitle(
     );
     return null;
   }
-  // Hors du `try` : un échec de la source remonte à l'appelant.
-  return { slot: deps.movieByTitleSlot, hit: await pending };
 }

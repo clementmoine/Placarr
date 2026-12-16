@@ -319,12 +319,22 @@ const SHARED_MOTIF_OVERRIDES: Record<string, Record<string, string>> = {
 };
 
 /**
+ * `SwSecret.frag` est le seul fragment du client `cf40df27e3ae` à lire encore
+ * cet ancien global (`_Time.y × global`). Rien de lu dans le client ne le
+ * pose : 1 (vitesse normale) est non attesté, choisi par le propriétaire pour
+ * que le finish défile comme les autres plutôt que de rester figé à 0.
+ */
+const LEGACY_MOTION_ON = { _GlobalReducedMotionSetting: 1 };
+
+/**
  * Sheet aliases that reuse a parent MAT dump but need different floats.
  * FlatSilver_CC has no own sheet — it inherits FlatSilver's `_UseCCFoil = 0`,
  * which gates Poké Ball CC off even with `_CCPatternTex` bound.
  */
 const SHARED_FLOAT_OVERRIDES: Record<string, Record<string, number>> = {
   FlatSilver_CC: { _UseCCFoil: 1 },
+  SwSecret: LEGACY_MOTION_ON,
+  SwSecreT02: LEGACY_MOTION_ON,
   // Stamped keeps dump floats (SDL 0.3 + UseVertexNomal). WebGL light must
   // orbit the sheet rest `(0,0,1)` — see `restLightFromSheet` / lean contract.
 };

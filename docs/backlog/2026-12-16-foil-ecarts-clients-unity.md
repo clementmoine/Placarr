@@ -354,13 +354,13 @@ dans le navigateur, moteur actuel, sans pointeur : deux images séparées de
 pour 28 matériaux sur 30 au banc, et pour les 8 cartes actives du playroom.
 Pas comparé à un client en marche. Restent :
 
-- **`SwSecret` et `SwSecreT02` ne défilent pas.** Leur fragment lit
-  `_Time.y × _GlobalReducedMotionSetting` (`SwSecret.frag:111`). Ce nom
-  n'apparaît dans aucun fichier du client gardé sous
-  `data/pokemon/staging/desktop-client`, code managé compris : rien de lu ne
-  le pose, il vaudrait donc 0 dans le client aussi. Avant `7e601dbb` nous
-  posions 1, valeur non attestée, et ce finish défilait. Laissé à 0 ;
-  `foil-status` le signale (`94ddee51`).
+- **`SwSecret` et `SwSecreT02` défilent par choix, pas par preuve.** Leur
+  fragment lit `_Time.y × _GlobalReducedMotionSetting`
+  (`SwSecret.frag:111`). Ce nom n'apparaît dans aucun fichier du client
+  gardé sous `data/pokemon/staging/desktop-client`, code managé compris :
+  rien de lu ne le pose, ce finish est donc peut-être immobile dans le
+  client. Le propriétaire a choisi de le faire défiler (2026-12-16) : le
+  pack pose 1 pour ce seul finish, valeur **non attestée**.
 - **Repli sur 800 s non repris.** La vitesse du client (1) est celle de
   notre horloge ; le repli, attesté, ne change rien avant 13 minutes
   d'affichage continu. Il attend `scene.json` (§4.2).

@@ -156,10 +156,12 @@ describe("pokemon materials shared motifs", () => {
     }
   });
 
-  it("ne pose plus le global que le client a retiré", () => {
-    expect(
-      paperMaterial("SvHolo")!.floats._GlobalReducedMotionSetting,
-    ).toBeUndefined();
+  it("ne pose l'ancien global d'animation qu'au finish qui le lit encore", () => {
+    const value = (name: string) =>
+      paperMaterial(name)!.floats._GlobalReducedMotionSetting;
+    expect(value("SvHolo")).toBeUndefined();
+    expect(value("SwSecret")).toBe(1);
+    expect(value("SwSecreT02")).toBe(1);
   });
 
   it("FlatSilver_CC / Rainbow02 / SwSecreT02: sheet alias → frag parent", () => {

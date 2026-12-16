@@ -46,6 +46,34 @@ describe("POST /api/admin/catalog-index-sync", () => {
     );
   });
 
+  it.each([
+    ["icollectCatalogSync", "icollect"],
+    ["launchboxIndexSync", "launchbox"],
+    ["nointroIndexSync", "nointro"],
+  ])("enfile %s comme la Sync de %s", async (kind, providerId) => {
+    // `target` : ancien nom du champ `kind`.
+    for (const body of [{ kind }, { target: kind }]) {
+      h.enqueue.mockClear();
+      const response = await POST(post(body));
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        ok: true,
+        jobId: "job1",
+        kind: "catalogProviderSync",
+        providerId,
+      });
+      expect(h.enqueue).toHaveBeenCalledTimes(1);
+      expect(h.enqueue).toHaveBeenCalledWith({
+        kind: "catalogProviderSync",
+        userId: "u1",
+        payload: { providerId, allowDownload: true, source: "admin" },
+        replaceOpenForKind: true,
+        replaceOpenPayloadMatch: { path: ["providerId"], equals: providerId },
+      });
+    }
+  });
+
   it("refuse en 400 un corps invalide", async () => {
     for (const body of [
       null,

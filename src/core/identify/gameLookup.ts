@@ -235,16 +235,18 @@ export function pickMovieTitleFromListings(
   return consensusListingTitle(listingGroups);
 }
 
-export async function fetchTmdbForMovieTitle(
+/** Réponse de la source de films, avec le slot où elle déclare la ranger. */
+export async function fetchMovieForListingTitle(
   movieTitle: string,
   logLabel: string,
   enrichmentDeps?: GameBarcodeEnrichmentDeps,
-): Promise<unknown> {
+): Promise<{ slot: string; hit: unknown } | null> {
   if (!movieTitle) return null;
 
   const deps = enrichmentDeps ?? createGameBarcodeEnrichmentDeps();
-  if (!deps.fetchMovieByTitle) return null;
+  if (!deps.fetchMovieByTitle || !deps.movieByTitleSlot) return null;
 
+  let pending: Promise<unknown>;
   try {
     const cleanedMovieTitle = cleanSearchQuery(movieTitle);
     if (!cleanedMovieTitle) return null;
@@ -252,7 +254,7 @@ export async function fetchTmdbForMovieTitle(
     barcodeEnrichLog.info(
       `Movie name-database lookup (${logLabel}): "${cleanedMovieTitle}"`,
     );
-    return deps.fetchMovieByTitle(cleanedMovieTitle);
+    pending = deps.fetchMovieByTitle(cleanedMovieTitle);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     barcodeEnrichLog.error(
@@ -261,4 +263,6 @@ export async function fetchTmdbForMovieTitle(
     );
     return null;
   }
+  // Hors du `try` : un échec de la source remonte à l'appelant.
+  return { slot: deps.movieByTitleSlot, hit: await pending };
 }

@@ -1,6 +1,6 @@
 import {
   enrichGameBarcodeLookups,
-  fetchTmdbForMovieTitle,
+  fetchMovieForListingTitle,
   pickMovieTitleFromListings,
 } from "@/core/identify/gameLookup";
 import {
@@ -16,6 +16,7 @@ import {
   asScanDexHit,
   asICollectHit,
   catalogIceBarcodeHit,
+  CORE_BARCODE_LOOKUP_SLOT_DEFAULTS,
   collectRetailerBarcodeHits,
   createEmptyBarcodeLookupPayload,
   namedListingGroups,
@@ -42,10 +43,11 @@ type MappedLookups = {
 };
 
 /**
- * Slots qu'un provider déclare lui-même (`declare module … BarcodeLookupSlots`)
- * et que le mapping par type ne lit pas : sa tâche rend déjà la forme de son
- * slot, on la recopie telle quelle. Sans ça, la réponse d'une source ajoutée
- * par un provider (OGDB, Redump…) était calculée puis jetée.
+ * Slots que le mapping par type ne lit pas, dont tous ceux qu'un provider
+ * déclare lui-même (`declare module … BarcodeLookupSlots`). Le core ne les
+ * nomme pas, il les reconnaît à leur valeur vide :
+ * - une liste : slot d'annonces, n'y entrent que des annonces nommées ;
+ * - `null` : slot objet, n'y entre qu'une réponse titrée.
  */
 function assignProviderOwnedSlots(
   payload: BarcodeLookupPayload,
@@ -56,9 +58,10 @@ function assignProviderOwnedSlots(
   const slots = payload as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(lookups)) {
     if (read.has(key) || !(key in defaults) || value == null) continue;
-    // Un slot dont la valeur vide est une liste est un slot d'annonces : on
-    // n'y laisse entrer que des annonces nommées, quel que soit le type.
-    slots[key] = Array.isArray(slots[key]) ? asNamedListings(value) : value;
+    if (Array.isArray(slots[key])) slots[key] = asNamedListings(value);
+    // Un slot du core a sa propre forme, pas forcément titrée.
+    else if (key in CORE_BARCODE_LOOKUP_SLOT_DEFAULTS) slots[key] = value;
+    else slots[key] = asMetadataHit(value);
   }
 }
 
@@ -77,7 +80,7 @@ export function mapBarcodeLookups(
     scrapeCatalogRetailerLookupEntries().map((entry) => entry.lookupKey),
   );
   // Lecture suivie : chaque slot lu par le mapping du type est noté, les
-  // autres (déclarés par un provider) sont recopiés tels quels à la fin.
+  // autres (déclarés par un provider) sont rangés par leur forme à la fin.
   const seen = new Proxy(lookups, {
     get(target, key) {
       if (typeof key === "string") read.add(key);
@@ -109,8 +112,6 @@ export function mapBarcodeLookups(
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
   } else if (type === "musics") {
     payload.mb = asMetadataHit(seen.mb);
-    payload.discogs = asMetadataHit(seen.discogs);
-    payload.deezer = asMetadataHit(seen.deezer);
     payload.calMusic = asNamedListings(seen.cal);
     payload.amc = asNamedListings(seen.amc);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
@@ -123,33 +124,21 @@ export function mapBarcodeLookups(
     payload.calToys = asNamedListings(seen.cal);
     payload.amc = asNamedListings(seen.amc);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
-    payload.philibert = asMetadataHit(seen.philibert);
-    payload.okkazeo = asMetadataHit(seen.okkazeo);
-    payload.espritjeu = asMetadataHit(seen.espritjeu);
-    payload.playin = asMetadataHit(seen.playin);
-    payload.myludo = asMetadataHit(seen.myludo);
     payload.retailers = collectRetailerBarcodeHits(lookups);
   } else if (type === "tcg" || type === "toys") {
     // Pas encore de chemin code-barres spécialisé : vide honnête.
     return { payload, catalogTitleHint };
   } else {
     payload.ol = asMetadataHit(seen.ol);
-    payload.deezer = asMetadataHit(seen.deezer);
     payload.pc = asPriceChartingHit(seen.pc);
     payload.ice = ice();
     payload.calGeneric = asNamedListings(seen.cal);
     payload.sd = asScanDexHit(seen.sd);
     payload.amc = asNamedListings(seen.amc);
     payload.leDenicheur = asLeDenicheurHit(seen.leDenicheur);
-    // Board-game anchors (Okkazeo + Philibert + retailers), in parity with the
-    // video-game stack above, so a board game scanned without a type has a
-    // trusted source and is not misclassified as "games". Retailers are routed
-    // by their declared types.
-    payload.philibert = asMetadataHit(seen.philibert);
-    payload.okkazeo = asMetadataHit(seen.okkazeo);
-    payload.espritjeu = asMetadataHit(seen.espritjeu);
-    payload.playin = asMetadataHit(seen.playin);
-    payload.myludo = asMetadataHit(seen.myludo);
+    // Board-game retailers, in parity with the video-game stack above, so a
+    // board game scanned without a type has a trusted source and is not
+    // misclassified as "games". Retailers are routed by their declared types.
     payload.retailers = collectRetailerBarcodeHits(lookups);
   }
   assignProviderOwnedSlots(payload, lookups, read);
@@ -181,6 +170,19 @@ function lookupTasksFor(
   return taskBuilders.generic({ barcode: cleanedBarcode });
 }
 
+/** Film trouvé par le titre des annonces, rangé dans le slot de sa source. */
+async function assignMovieForListingTitle(
+  payload: BarcodeLookupPayload,
+  logLabel: string,
+): Promise<void> {
+  const found = await fetchMovieForListingTitle(
+    pickMovieTitleFromListings(namedListingGroups(payload)),
+    logLabel,
+  );
+  if (!found) return;
+  Object.assign(payload, { [found.slot]: asMetadataHit(found.hit) });
+}
+
 /** Étapes qui demandent tout ce qui est arrivé (recherches secondaires). */
 async function finishBarcodeLookups(
   type: string | null,
@@ -206,32 +208,17 @@ async function finishBarcodeLookups(
     });
     payload.pc = enriched.pc as PriceChartingMetadata | null;
     if (isBarcodeRecordSlimMode()) {
-      if (generic) {
-        payload.ss = null;
-        payload.tmdb = null;
-      }
+      if (generic) payload.ss = null;
       return payload;
     }
     payload.ss = asMetadataHit(enriched.ss);
     if (generic) {
-      payload.tmdb = asMetadataHit(
-        await fetchTmdbForMovieTitle(
-          pickMovieTitleFromListings(namedListingGroups(payload)),
-          "Generic Lookup",
-        ),
-      );
+      await assignMovieForListingTitle(payload, "Generic Lookup");
     }
     return payload;
   }
-  if (type === "movies") {
-    payload.tmdb = asMetadataHit(
-      isBarcodeRecordSlimMode()
-        ? null
-        : await fetchTmdbForMovieTitle(
-            pickMovieTitleFromListings(namedListingGroups(payload)),
-            "Movie Lookup",
-          ),
-    );
+  if (type === "movies" && !isBarcodeRecordSlimMode()) {
+    await assignMovieForListingTitle(payload, "Movie Lookup");
   }
   return payload;
 }

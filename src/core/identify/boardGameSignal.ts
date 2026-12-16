@@ -133,9 +133,15 @@ export function detectBoardGameSignal(names: string[]): number {
   return 0;
 }
 
-/** Gather every name a barcode lookup harvested, for signal detection. */
+/**
+ * Gather every name a barcode lookup harvested, for signal detection.
+ * `providerListingNames` comes from the registry
+ * (`collectProviderListingNames`), which this module must not import: providers
+ * import it.
+ */
 export function collectPayloadListingNames(
   payload: BarcodeLookupPayload,
+  providerListingNames: readonly string[],
 ): string[] {
   const names: string[] = [];
   const pushListings = (listings: { name: string }[]) => {
@@ -161,7 +167,7 @@ export function collectPayloadListingNames(
   pushListings(payload.calGeneric);
   pushListings(payload.calToys);
 
-  if (payload.philibert?.title) names.push(payload.philibert.title);
+  names.push(...providerListingNames);
   for (const retailer of payload.retailers) {
     if (retailer.title) names.push(retailer.title);
   }

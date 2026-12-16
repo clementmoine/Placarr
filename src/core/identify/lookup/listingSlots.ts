@@ -44,21 +44,6 @@ export function asNamedListings(value: unknown): NamedListing[] {
   );
 }
 
-/**
- * Slots d'annonces qu'un provider a déclarés lui-même : ceux dont la valeur
- * vide est une liste et que le core ne possède pas. Le core les reconnaît à
- * leur forme, sans savoir quelle source a déclaré lequel.
- */
-export function providerListingSlotKeys(
-  defaults: Readonly<Record<string, () => unknown>>,
-): string[] {
-  return Object.keys(defaults).filter(
-    (key) =>
-      !(key in CORE_BARCODE_LOOKUP_SLOT_DEFAULTS) &&
-      Array.isArray(defaults[key]!()),
-  );
-}
-
 /** Annonces des slots déclarés par les providers, un groupe par slot non vide. */
 export function providerNamedListingGroups(
   payload: BarcodeLookupPayload,

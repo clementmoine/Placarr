@@ -815,9 +815,18 @@ inchangés, 2 changés et plus propres (« Anastasia » au lieu de « Anastasia
 Don Bluth • ») ; aucun écart de plateforme sur 290 jeux. Cache `canonical-v89`.
 `ALLOWED_PROVIDER_KEYS` est vide. Fait le 15 décembre : `mapBarcodeLookups` et le signal de type ne nomment
 plus de slot d'annonces de provider, ils les lisent par leur forme
-(`lookup/listingSlots.ts`, garde dans `lookups.test.ts`). Reste : le mapping
-nomme encore les slots de métadonnées des providers (`philibert`, `okkazeo`,
-`espritjeu`, `playin`, `myludo`, `discogs`, `deezer`), type par type.
+(`lookup/listingSlots.ts`, garde dans `lookups.test.ts`). Fait le 16 décembre : les slots
+de métadonnées non plus (`philibert`, `okkazeo`, `espritjeu`, `playin`,
+`myludo`, `discogs`, `deezer`, et `tmdb` rempli après coup). Un slot de
+provider dont la valeur vide est `null` n'accepte qu'un objet titré ; la source
+qui cherche un film par titre déclare son slot (`movieByTitleSlot`), et celle
+dont le titre vaut une annonce pour le signal de type le déclare
+(`barcodeListingNames`). Le garde couvre tous les slots de provider dans
+`src/core/identify`. Aucun résultat changé, cache inchangé. Restent deux
+constats, non traités : la tâche code-barres `googlebooks` tourne mais aucun
+slot ne la reçoit, sa réponse est jetée ; un échec réseau de la
+recherche de film par titre fait rejeter `runBarcodeLookups` au lieu de laisser
+le slot vide.
 
 Historique de la question :
 

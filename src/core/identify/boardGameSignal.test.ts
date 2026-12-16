@@ -11,7 +11,10 @@ import {
   CORE_BARCODE_LOOKUP_SLOT_DEFAULTS,
   createEmptyBarcodeLookupPayload,
 } from "./lookup/payload";
-import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
+import {
+  barcodeLookupSlotDefaults,
+  collectProviderListingNames,
+} from "@/core/catalog/barcodePrices";
 
 describe("detectVideoFormatSignal", () => {
   it("repère un format vidéo (LaserDisc/VHS/dessin animé)", () => {
@@ -148,7 +151,10 @@ describe("collectPayloadListingNames", () => {
     ];
     payload.leDenicheur = { productName: "Mille Sabords" } as never;
 
-    const names = collectPayloadListingNames(payload);
+    const names = collectPayloadListingNames(
+      payload,
+      collectProviderListingNames(payload),
+    );
 
     expect(names).toEqual(
       expect.arrayContaining([
@@ -171,6 +177,8 @@ describe("collectPayloadListingNames", () => {
         slots[key] = { title: `titre ${key}` };
       }
     }
-    expect(collectPayloadListingNames(payload)).toEqual(["titre philibert"]);
+    expect(
+      collectPayloadListingNames(payload, collectProviderListingNames(payload)),
+    ).toEqual(["titre philibert"]);
   });
 });

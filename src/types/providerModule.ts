@@ -417,6 +417,8 @@ export type GameBarcodeEnrichmentDeps = {
     platform: string,
   ) => Promise<unknown>;
   fetchMovieByTitle?: (title: string) => Promise<unknown>;
+  /** Slot du payload où ranger la réponse de `fetchMovieByTitle`. */
+  movieByTitleSlot?: keyof BarcodeLookupPayload;
 };
 
 /** One volume in a publisher series with a discovered barcode (e.g. AbeBooks). */
@@ -1136,8 +1138,17 @@ export interface ProviderModule {
    * Empty value for each barcode-lookup slot this provider owns, keyed by slot
    * name. Declare it next to the matching `declare module` augmentation of
    * `BarcodeLookupSlots` so the type and its default stay adjacent.
+   *
+   * The empty value tells core how to fill the slot: a list (`[]`) takes named
+   * listings only, an object (`null`) takes a hit with a non-empty `title`.
    */
   barcodeLookupSlots?: Record<string, () => unknown>;
+  /**
+   * Names from this provider's slot that read like shop listings, added to the
+   * marketplace listing names used to detect the item type. Opt-in: a catalogue
+   * title is evidence for its own type, not a listing.
+   */
+  barcodeListingNames?: (payload: BarcodeLookupPayload) => string[];
   buildBarcodeSources?: (
     payload: BarcodeLookupPayload,
     ctx: BarcodeSourceContext,

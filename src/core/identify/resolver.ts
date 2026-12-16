@@ -30,7 +30,10 @@ import { detectPlatformKey } from "@/core/identify/query";
 import { isPriceCacheFresh } from "@/core/commerce/pricing/resolver";
 import { createBarcodeLookupDeps } from "@/core/catalog/barcode";
 import { createBarcodeLookupTaskBuilders } from "@/core/catalog/barcode";
-import { collectScanPriceOffers } from "@/core/catalog/barcodePrices";
+import {
+  collectProviderListingNames,
+  collectScanPriceOffers,
+} from "@/core/catalog/barcodePrices";
 import { persistBarcodePrices } from "@/core/commerce/pricing/resolver";
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import type { BarcodeCache } from "@/generated/prisma/browser";
@@ -260,7 +263,10 @@ async function compileBarcodeSelection(
     type,
     payload,
   });
-  const listingNames = collectPayloadListingNames(payload);
+  const listingNames = collectPayloadListingNames(
+    payload,
+    collectProviderListingNames(payload),
+  );
   const boardGameSignal = Math.max(
     detectBoardGameSignal(listingNames),
     detectSpecialistSignal(

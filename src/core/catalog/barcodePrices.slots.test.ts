@@ -5,7 +5,24 @@ import { describe, expect, it } from "vitest";
 
 import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
-import { createEmptyBarcodeLookupPayload } from "@/core/identify/lookup/payload";
+import {
+  CORE_BARCODE_LOOKUP_SLOT_DEFAULTS,
+  createEmptyBarcodeLookupPayload,
+  type BarcodeLookupSlots,
+} from "@/core/identify/lookup/payload";
+
+type ProviderSlots = Omit<
+  BarcodeLookupSlots,
+  keyof typeof CORE_BARCODE_LOOKUP_SLOT_DEFAULTS
+>;
+/** Slots de provider qui ne sont ni une liste, ni un objet portant `title`. */
+type UntitledProviderSlot = {
+  [K in keyof ProviderSlots]: NonNullable<ProviderSlots[K]> extends unknown[]
+    ? never
+    : "title" extends keyof NonNullable<ProviderSlots[K]>
+      ? never
+      : K;
+}[keyof ProviderSlots];
 
 /**
  * The type side of a lookup slot (a provider's `declare module` augmentation)
@@ -40,6 +57,15 @@ describe("barcode lookup slots", () => {
       expect(payload, `provider slot "${key}" missing`).toHaveProperty(key);
       expect(payload[key], `provider slot "${key}" is undefined`).toBeDefined();
     }
+  });
+
+  it("declares object slots that carry a title", () => {
+    // Le mapping écarte un objet sans titre : un slot typé sans `title` serait
+    // toujours vide. L'erreur est de compilation (`tsc`), sur cette ligne.
+    const everyObjectSlotIsTitled: [UntitledProviderSlot] extends [never]
+      ? true
+      : false = true;
+    expect(everyObjectSlotIsTitled).toBe(true);
   });
 
   it("keeps array slots independent between payloads", () => {

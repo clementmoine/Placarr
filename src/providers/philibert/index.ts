@@ -223,6 +223,8 @@ export const philibertModule = defineProvider({
     return mappingRawKeysFromFetch(() => fetchPhilibertProduct(hit.url));
   },
   barcodeLookupSlots: { philibert: () => null },
+  barcodeListingNames: ({ philibert }) =>
+    philibert?.title ? [philibert.title] : [],
   buildBarcodeSources(payload) {
     const hit = payload.philibert;
     if (!hit?.title?.trim()) return [];

@@ -43,6 +43,7 @@ export const tmdbModule = defineProvider({
   },
   contributeGameBarcodeEnrichment: () => ({
     fetchMovieByTitle: (title) => fetchFromTMDB(title),
+    movieByTitleSlot: "tmdb",
   }),
   evidence: {
     label: "TMDB",

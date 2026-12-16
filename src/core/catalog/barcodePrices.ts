@@ -47,6 +47,15 @@ function moduleSupportsShelfType(
   return (types as readonly string[]).includes(shelfType);
 }
 
+/** Noms d'annonces que les providers tirent de leur propre slot. */
+export function collectProviderListingNames(
+  payload: BarcodeLookupPayload,
+): string[] {
+  return PROVIDER_MODULES.flatMap(
+    (module) => module.barcodeListingNames?.(payload) ?? [],
+  );
+}
+
 export function collectScanPriceOffers(
   payload: BarcodeLookupPayload,
   shelfType: string,

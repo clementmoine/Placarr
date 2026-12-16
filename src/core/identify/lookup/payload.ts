@@ -14,7 +14,6 @@ export {
   asArray,
   asNamedListings,
   CORE_BARCODE_LOOKUP_SLOT_DEFAULTS,
-  providerListingSlotKeys,
   providerNamedListingGroups,
 } from "@/core/identify/lookup/listingSlots";
 

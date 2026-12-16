@@ -21,17 +21,14 @@ vi.mock("@/core/catalog/barcode", async (importOriginal) => {
   };
 });
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-
-import { barcodeLookupSlotDefaults } from "@/core/catalog/barcodePrices";
 
 import { createBarcodeLookupTaskBuilders } from "@/core/catalog/barcode";
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import type { BarcodeLookupType } from "@/types/providerModule";
 
 import { mapBarcodeLookups, runBarcodeLookups } from "./lookups";
-import { providerListingSlotKeys } from "./payload";
 
 describe("mapBarcodeLookups", () => {
   it("recopie les slots déclarés par un provider (réponse d'OGDB, de Redump…)", () => {
@@ -77,21 +74,24 @@ describe("mapBarcodeLookups", () => {
     }
   });
 
-  it("le mapping et le signal de type ne nomment aucun slot d'annonces de provider", () => {
-    const defaults = barcodeLookupSlotDefaults() as unknown as Record<
-      string,
-      () => unknown
-    >;
-    const owned = providerListingSlotKeys(defaults);
+  it("aucun fichier de l'identification ne nomme un slot déclaré par un provider", () => {
+    const owned = PROVIDER_MODULES.flatMap((providerModule) =>
+      Object.keys(providerModule.barcodeLookupSlots ?? {}),
+    );
     expect(owned.length).toBeGreaterThan(0);
-    for (const file of ["lookup/lookups.ts", "boardGameSignal.ts"]) {
-      const source = readFileSync(
-        path.join(process.cwd(), "src/core/identify", file),
-        "utf8",
-      );
+    const root = path.join(process.cwd(), "src/core/identify");
+    const files = readdirSync(root, {
+      recursive: true,
+      encoding: "utf8",
+    }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+    expect(files).toContain(path.join("lookup", "lookups.ts"));
+    expect(files).toContain("boardGameSignal.ts");
+    for (const file of files) {
+      const source = readFileSync(path.join(root, file), "utf8");
       for (const key of owned) {
+        // `payload.x`, `"x"` comme nom de slot, ou `{ x: … }`.
         expect(source, `${file} nomme ${key}`).not.toMatch(
-          new RegExp(`\\.${key}\\b`),
+          new RegExp(`\\.${key}\\b|["'\`]${key}["'\`]|\\b${key}\\??:`),
         );
       }
     }
@@ -195,23 +195,19 @@ describe("slots objet des providers : tableau slot × type", () => {
     }
   }
 
-  it("une réponse sans titre laisse vide un slot validé", () => {
+  it("une réponse sans titre laisse vide tout slot objet de provider", () => {
     for (const bad of [{ title: "  " }, { title: 3 }, {}, "texte"]) {
-      for (const [type, key] of [
-        ["musics", "discogs"],
-        ["musics", "deezer"],
-        [null, "deezer"],
-        ...["philibert", "okkazeo", "espritjeu", "playin", "myludo"].flatMap(
-          (slot) => [
-            ["boardgames", slot],
-            [null, slot],
-          ],
-        ),
-      ] as Array<[string | null, string]>) {
-        expect(
-          slotOf(mapBarcodeLookups(type, { [key]: bad }, null).payload, key),
-          `${key} × ${type}`,
-        ).toBeNull();
+      for (const [key, types] of Object.entries(PROVIDER_OBJECT_SLOT_TYPES)) {
+        for (const type of types) {
+          const scanType = type === "generic" ? null : type;
+          expect(
+            slotOf(
+              mapBarcodeLookups(scanType, { [key]: bad }, null).payload,
+              key,
+            ),
+            `${key} × ${type}`,
+          ).toBeNull();
+        }
       }
     }
   });
@@ -260,5 +256,10 @@ describe("recherche de film par titre d'annonce", () => {
       vi.unstubAllEnvs();
     }
     expect(movieByTitle).not.toHaveBeenCalled();
+  });
+
+  it("laisse remonter un échec de la source", async () => {
+    movieByTitle.mockRejectedValue(new Error("source injoignable"));
+    await expect(run("movies")).rejects.toThrow("source injoignable");
   });
 });

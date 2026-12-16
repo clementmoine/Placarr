@@ -7,6 +7,9 @@ import {
 } from "./ebayDisney25Faces";
 import {
   EBAY_DISNEY26_CARD_CROP,
+  EBAY_DISNEY26_FIXEEZ_LEGACY_ITEM_ID,
+  EBAY_DISNEY26_LEGACY_ITEM_ID,
+  ebayDisney26AssetRow,
   parseEbayDisney26GroupNumber,
 } from "./ebayDisney26Faces";
 
@@ -109,5 +112,43 @@ describe("ebayVariationCardNumbers", () => {
     // f02 → f12 (Bambi des Fixeez, pas l'album 001) entre en collision avec
     // f12 : aucune des deux n'est posée.
     expect(Object.fromEntries(map)).toEqual({});
+  });
+});
+
+describe("ebayDisney26AssetRow", () => {
+  const row = { variationId: "42" };
+  const ledger = (legacyItemId: string) => ({
+    legacyItemId,
+    listingUrl: `https://www.ebay.fr/itm/${legacyItemId}`,
+  });
+
+  it("annonce Fixeez : photos signées par le vendeur → face marquée filigranée", () => {
+    expect(
+      ebayDisney26AssetRow(
+        ledger(EBAY_DISNEY26_FIXEEZ_LEGACY_ITEM_ID),
+        row,
+        "f06",
+        "art.ebay.jpg",
+        "fr",
+      ),
+    ).toEqual({
+      printKey: "leclerc:disney26-f06",
+      lang: "fr",
+      art: "art.ebay.jpg",
+      sourceUrl: `https://www.ebay.fr/itm/${EBAY_DISNEY26_FIXEEZ_LEGACY_ITEM_ID}?var=42`,
+      watermarked: true,
+    });
+  });
+
+  it("annonce album : cartes recadrées, sans signature → marquée non filigranée", () => {
+    expect(
+      ebayDisney26AssetRow(
+        ledger(EBAY_DISNEY26_LEGACY_ITEM_ID),
+        row,
+        "008",
+        "art.ebay.jpg",
+        "fr",
+      ),
+    ).toMatchObject({ printKey: "leclerc:disney26-008", watermarked: false });
   });
 });

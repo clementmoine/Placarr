@@ -131,6 +131,11 @@ export type LocalTcgLineSpec = {
    */
   cardAssetUrl?: (id: CardDiskId, file: string) => string;
   /**
+   * Face filigranée d'après sa source (constat déclaré par le pack) — suit
+   * chaque fichier `art.*` de la carte, gagnant ou non.
+   */
+  faceWatermarked?: (id: CardDiskId, file: string) => boolean;
+  /**
    * Si le titre n'a pas de scan dans sa langue, emprunter une face d'une
    * autre locale (comme Catalogue `bestFaceAcrossLocales`).
    */
@@ -465,6 +470,12 @@ export function createLocalTcgLine(spec: LocalTcgLineSpec): LocalTcgLine {
       proofUrl: row.sourceUrl,
       winnerArtKind: row.artKind,
       winnerWatermarked: row.watermarked,
+      ...(spec.faceWatermarked
+        ? {
+            watermarkedForFile: (file: string) =>
+              spec.faceWatermarked!(diskId, file),
+          }
+        : {}),
     });
   };
 

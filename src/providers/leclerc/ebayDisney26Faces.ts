@@ -40,6 +40,11 @@ import {
   type EbayDisney25Install,
   type EbayDisney25Variation,
 } from "./ebayDisney25Faces";
+import { bestArtFile } from "./collexFaces";
+import {
+  leclercFaceWatermarked,
+  leclercWatermarkCheck,
+} from "./faceWatermarks";
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
@@ -51,6 +56,31 @@ export const EBAY_LECLERC_DISNEY26_LANG = "fr";
 export const EBAY_DISNEY26_LEGACY_ITEM_ID = "237160946134";
 /** Live MSKU — Fixeez f01–f24. */
 export const EBAY_DISNEY26_FIXEEZ_LEGACY_ITEM_ID = "237152960926";
+
+/** Ligne d'index d'une face eBay, filigrane déclaré (`faceWatermarks`). */
+export function ebayDisney26AssetRow(
+  ledger: { listingUrl: string },
+  row: { variationId: string },
+  card: string,
+  art: string,
+  lang: string,
+): {
+  printKey: string;
+  lang: string;
+  art: string;
+  sourceUrl: string;
+  watermarked: boolean;
+} | null {
+  const printKey = leclercPrintKey(SET, card);
+  if (!printKey) return null;
+  return {
+    printKey,
+    lang,
+    art,
+    sourceUrl: `${ledger.listingUrl}?var=${row.variationId}`,
+    watermarked: leclercFaceWatermarked(SET, card, art),
+  };
+}
 
 /**
  * Crop studio eBay Disney26 (1200×1600). Disney25 L/R 255 coupait le cadre
@@ -368,12 +398,7 @@ export async function installEbayDisney26Faces(
   const packId = opts.packId ?? op.packId;
   const staging = opts.stagingDir ?? ebayDisney26FacesStagingDir(packId);
   const missing: string[] = [];
-  const assets: {
-    printKey: string;
-    lang: string;
-    art: string;
-    sourceUrl: string;
-  }[] = [];
+  const assets: NonNullable<ReturnType<typeof ebayDisney26AssetRow>>[] = [];
 
   for (const ledger of readEbayDisney26AllLedgers()) {
     const lang = ledger.lang || EBAY_LECLERC_DISNEY26_LANG;
@@ -414,12 +439,18 @@ export async function installEbayDisney26Faces(
       } else {
         copyFileSync(src, dest);
       }
-      assets.push({
-        printKey,
-        lang,
-        art,
-        sourceUrl: `${ledger.listingUrl}?var=${row.variationId}` || imageUrl,
-      });
+      const asset = ebayDisney26AssetRow(ledger, row, card, art, lang);
+      if (!asset) continue;
+      // Photo filigranée : candidate sur disque, l'index ne pointe dessus que
+      // si le moteur n'a rien de mieux (Coleka posée juste avant, sinon les
+      // installeurs suivants tranchent avec le même prédicat).
+      if (
+        asset.watermarked &&
+        (await bestArtFile(destDir, leclercWatermarkCheck(SET, card))) !== art
+      ) {
+        continue;
+      }
+      assets.push(asset);
     }
   }
 

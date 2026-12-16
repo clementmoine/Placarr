@@ -47,6 +47,12 @@ export type CatalogueDiskFaceAttachmentsInput = {
   coverProvenanceForFile?: (
     file: string,
   ) => NonNullable<MetadataAttachment["coverProvenance"]>;
+  /**
+   * Filigrane déclaré par fichier (signature de vendeur…). L'index ne porte
+   * que le marquage de la face gagnante : sans ceci, une candidate filigranée
+   * qui a perdu l'affichage ne serait plus signalée.
+   */
+  watermarkedForFile?: (file: string) => boolean;
 };
 
 export type CatalogueDiskFaceAttachmentsResult = {
@@ -116,7 +122,8 @@ export function buildCatalogueDiskFaceAttachments(
       coverProvenance: input.coverProvenanceForFile?.(file) ?? "catalog",
       ...(proofUrl ? { sourceUrl: proofUrl } : {}),
       artKind: meta.artKind,
-      watermarked: meta.watermarked,
+      watermarked:
+        meta.watermarked || Boolean(input.watermarkedForFile?.(file)),
     };
   });
 

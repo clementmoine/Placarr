@@ -29,6 +29,7 @@ import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPri
 import { parseCollexCollectionItems } from "@/providers/shared/collexstash/parseCollection";
 
 import { leclercSourcePath, leclercSyncedSourcePath } from "./curatedPaths";
+import { leclercWatermarkCheck } from "./faceWatermarks";
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import { foldDiacritics } from "@/lib/text/fold";
@@ -204,8 +205,15 @@ function leclercFaceProvenance(source: string): string {
   return LECLERC_PHOTO_SOURCES.has(source) ? "listing_photo" : "catalog";
 }
 
-/** Face `art.*` gagnante du dossier selon le moteur de priorité (toutes sources Leclerc). */
-export async function bestArtFile(dir: string): Promise<string | null> {
+/**
+ * Face `art.*` gagnante du dossier selon le moteur de priorité (toutes sources
+ * Leclerc). `watermarked` : prédicat du dossier (`leclercWatermarkCheck`) —
+ * une face filigranée ne garde l'affichage que faute de mieux.
+ */
+export async function bestArtFile(
+  dir: string,
+  watermarked?: (artFile: string) => boolean,
+): Promise<string | null> {
   const files = readdirSync(dir).filter((f) =>
     /^art\.[a-z0-9-]+\.[a-z0-9]+$/i.test(f),
   );
@@ -219,6 +227,7 @@ export async function bestArtFile(dir: string): Promise<string | null> {
         width: meta.width ?? 0,
         height: meta.height ?? 0,
         coverProvenance: leclercFaceProvenance(file.split(".")[1] ?? ""),
+        ...(watermarked?.(file) ? { watermarked: true } : {}),
       });
     } catch {
       /* fichier illisible : pas candidat */
@@ -280,7 +289,9 @@ export async function installCollexLeclercFaces(
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, art), readFileSync(src));
     // Candidate gardée sur disque ; l'index ne pointe dessus que si elle gagne.
-    if ((await bestArtFile(dir)) === art) {
+    if (
+      (await bestArtFile(dir, leclercWatermarkCheck(setCode, number))) === art
+    ) {
       assets.push({ printKey, lang: LANG, art, sourceUrl: item.collectionUrl });
     } else {
       kept += 1;

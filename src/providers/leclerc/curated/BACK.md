@@ -508,3 +508,22 @@ urlkey en tête).
   à l'affichage.
 - **Reste ouvert** : une planche en meilleure définition (scan de l'album,
   visuel presse) remplacerait ces vignettes telles quelles.
+
+## Session 2026-12-16 — filigrane des photos eBay Fixeez disney26
+
+- **Filigrane déclaré — done** : les 24 photos de l'annonce eBay Fixeez
+  [237152960926](https://www.ebay.fr/itm/237152960926) portent la signature
+  du vendeur en surimpression (« \*misslili\* »). L'installeur les pose avec
+  `watermarked: true` dans l'index ; les 108 cartes de l'annonce album
+  (recadrées, sans signature) restent à `false`. Au classement d'affichage
+  d'un objet, la face eBay passe alors derrière Coleka, ColleX et la planche.
+- **Index corrigé — done** : le constat vit en un seul endroit
+  (`faceWatermarks.ts`, une ligne par série / source / type, page citée).
+  `bestArtFile` le reçoit des installeurs Coleka-suivants (eBay, curated,
+  ColleX, TCDB) ; une photo eBay filigranée ne prend l'index que si le moteur
+  n'a rien de mieux. Après Sync : les 24 Fixeez pointent sur
+  `art.coleka.webp` (fiche Coleka citée), les 108 cartes restent sur
+  `art.ebay.jpg`.
+- **Versions d'une carte** : l'index ne porte que le marquage de la gagnante ;
+  `LocalTcgLineSpec.faceWatermarked` le fait suivre par fichier, pour que la
+  candidate eBay reste signalée dans la galerie.

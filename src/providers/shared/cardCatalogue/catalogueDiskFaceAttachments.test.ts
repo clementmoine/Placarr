@@ -26,6 +26,26 @@ function tmpDataRoot(): string {
 }
 
 describe("buildCatalogueDiskFaceAttachments", () => {
+  it("une candidate filigranée le reste quand elle n'est pas la face indexée", () => {
+    const result = buildCatalogueDiskFaceAttachments({
+      packId: "demo/pack",
+      diskId: { set: "s1", lang: "fr", card: "f06" },
+      artFiles: ["art.scan.webp", "art.photo.jpg"],
+      preferredArt: "art.scan.webp",
+      providerId: "demo",
+      printGame: "demo",
+      title: "Demo",
+      winnerWatermarked: 0,
+      watermarkedForFile: (file) => file === "art.photo.jpg",
+    });
+    expect(
+      result.attachments.map((a) => [a.url.split("/").pop(), a.watermarked]),
+    ).toEqual([
+      ["art.scan.webp", false],
+      ["art.photo.jpg", true],
+    ]);
+  });
+
   it("lists lang-first art dumps and stamps artKind", () => {
     tmpDataRoot();
     const packId = "dragonball/cg";

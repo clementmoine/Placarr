@@ -19,6 +19,7 @@ import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPri
 
 import { bestArtFile } from "./collexFaces";
 import { leclercCuratedDir } from "./curatedPaths";
+import { leclercWatermarkCheck } from "./faceWatermarks";
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 
@@ -130,7 +131,10 @@ export async function installLeclercCuratedFaces(
       unattested.push(face.number);
       continue;
     }
-    if ((await bestArtFile(dir)) === face.art) {
+    if (
+      (await bestArtFile(dir, leclercWatermarkCheck(setCode, face.number))) ===
+      face.art
+    ) {
       assets.push({ printKey, lang: face.lang, art: face.art, sourceUrl: url });
     } else {
       kept += 1;

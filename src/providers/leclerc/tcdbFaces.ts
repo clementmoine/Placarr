@@ -38,6 +38,7 @@ import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInst
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { bestArtFile } from "./collexFaces";
+import { leclercWatermarkCheck } from "./faceWatermarks";
 import {
   LECLERC_FAMILY_PACK_ID,
   leclercSourcePath,
@@ -717,7 +718,12 @@ export async function installTcdbLeclercFaces(
       const art = `art.${TCDB_LECLERC_SOURCE_ID}.jpg`;
       copyFileSync(front, path.join(dir, art));
       // Candidate gardée sur disque ; l'index ne pointe dessus que si elle gagne.
-      if ((await bestArtFile(dir)) === art) {
+      if (
+        (await bestArtFile(
+          dir,
+          leclercWatermarkCheck(setCode, item.number),
+        )) === art
+      ) {
         asset.art = art;
         result.faces += 1;
       } else {

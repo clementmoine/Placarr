@@ -11,6 +11,7 @@ import {
   type LeclercOpSpec,
 } from "./pack";
 import { leclercHubPack } from "./cataloguePack";
+import { leclercFaceWatermarked } from "./faceWatermarks";
 import {
   formatLeclercReference,
   leclercSetLabel,
@@ -42,6 +43,8 @@ function buildOpModule(op: LeclercOpSpec) {
       setLabel: leclercSetLabel,
       setSortKey: leclercSetSortKey,
       formatReference: formatLeclercReference,
+      faceWatermarked: (id, file) =>
+        leclercFaceWatermarked(id.set, id.card, file),
     },
     runPipeline: async (argv) => {
       const { runLeclercOpPipeline } = await import(

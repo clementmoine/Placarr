@@ -36,11 +36,12 @@ Les cinq écarts qui pèsent le plus :
    lisent `_GlobalHolofoilAnimTime` ; seul `SwSecret` lit encore
    `_GlobalReducedMotionSetting`, le seul global que nous posions.
    L'uniforme restait à 0 : tout ce qui défile dans le temps était arrêté.
-2. **Pokémon, UV du mesh.** Le mesh `Card` n'occupe que `u ∈ [0,142 ; 0,858]`
-   de sa texture carrée. Les fragments calculent leurs motifs dans ces UV ;
-   nous leur donnons `0..1`. Tous les motifs sont comprimés de 28 % en
-   largeur. Une réécriture par nom d'échantillonneur le compense pour une
-   partie des finishes seulement.
+2. **Pokémon, UV du mesh. Corrigé (`9009bea4`, voir P2 au §3.2).** Le mesh
+   `Card` n'occupe que `u ∈ [0,142 ; 0,858]` de sa texture carrée. Les
+   fragments calculent leurs motifs dans ces UV ; nous leur donnions `0..1`.
+   Tous les motifs étaient comprimés de 28 % en largeur. Une réécriture par
+   nom d'échantillonneur le compensait pour une partie des finishes
+   seulement.
 3. **Pokémon, scène inventée.** Dans le client la lumière est fixe et la
    carte pivote. Chez nous la lumière tourne avec le pointeur autour d'un axe
    lu dans la fiche du matériau, valeur que le client écrase par un bloc de
@@ -308,7 +309,7 @@ Ce qui ne l'est pas :
 
 | Écart                    | Client                                              | Nous                                                                                                                          | Gravité |
 | ------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Largeur des bandes       | `uv.x × 2` sur 0,716 de large : 1,43 période        | `uv.x × 2` sur 1 : 2 périodes, bandes 28 % plus étroites (`renderer.ts:99-102`)                                               | 1       |
+| Largeur des bandes       | `uv.x × 2` sur 0,716 de large : 1,43 période        | corrigé (`9009bea4`) ; était `uv.x × 2` sur 1 : 2 périodes, bandes 28 % plus étroites                                         | 1       |
 | Réaction à l'inclinaison | décalage par `N.xy` de la normale monde (`:92-106`) | matrice identité : le vecteur vaut la bitangente au repos, puis un mélange non linéaire (`renderer.ts:1100-1108`, `:111-125`) | 1       |
 | Animation                | `_Time.y × _GlobalHolofoilAnimTime` (`:109`)        | corrigé (`7e601dbb`) ; était figé, global jamais posé                                                                         | 1       |
 | Luminosité               | vue de face : `N·V ≈ 1`                             | caméra à 37° de la normale : tout l'albédo multiplié par environ 0,79 (`lightDirection.ts:181-186`)                           | 2       |
@@ -333,8 +334,8 @@ couverture du texte indéterminée tant qu'aucune carte réelle n'existe.
 | #   | Écart                                                                                                                                                                                                                                                                                                                                                    | Preuve client                                                                                  | Preuve moteur                                                                                                             | Gravité |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- |
 | P1  | **Fait (`7e601dbb`, détail sous le tableau).** Global de temps du foil jamais posé : 26 fragments figés (28 matériaux sur 30). `_GlobalReducedMotionSetting`, que nous posions, n'est lu que par `SwSecret` ; `_FoilAnimation` n'est lu par aucun fragment                                                                                               | `grep _GlobalHolofoilAnimTime data/pokemon/foil/shaders/*.frag` ; `HolofoilAnimManager.Update` | `src/effects/pokemon/materials.ts:41-52`                                                                                  | 1       |
-| P2  | UV `0..1` au lieu des UV du mesh : motifs comprimés de 28 % en largeur et décalés                                                                                                                                                                                                                                                                        | `card-uv-rect.json` ; lectures sans `_ST` (§2.2)                                               | `renderer.ts:99-102` ; le commentaire `materials.ts:448-450` connaît le recadrage mais en conclut que tout est équivalent | 1       |
-| P3  | La compensation de P2 est une réécriture de source par nom d'échantillonneur (`_Tex_CC`, `_StarsTexture`, `_CrossTexture`…) : elle ne couvre ni spectres, ni reflets, ni cartes de direction, et elle nomme des textures d'un jeu dans le core                                                                                                           | —                                                                                              | `renderer.ts:243-316`                                                                                                     | 1       |
+| P2  | **Fait (`9009bea4`, détail sous le tableau).** UV `0..1` au lieu des UV du mesh : motifs comprimés de 28 % en largeur et décalés                                                                                                                                                                                                                         | `card-uv-rect.json` ; lectures sans `_ST` (§2.2)                                               | `renderer.ts:99-102` ; le commentaire `materials.ts:448-450` connaît le recadrage mais en conclut que tout est équivalent | 1       |
+| P3  | **Fait avec P2 (`9009bea4`) : réécriture supprimée.** La compensation de P2 était une réécriture de source par nom d'échantillonneur (`_Tex_CC`, `_StarsTexture`, `_CrossTexture`…) : elle ne couvre ni spectres, ni reflets, ni cartes de direction, et elle nomme des textures d'un jeu dans le core                                                   | —                                                                                              | `renderer.ts:243-316`                                                                                                     | 1       |
 | P4  | `unity_WorldToObject` = identité alors que la base est inclinée : la « normale objet » varie, la réaction à l'inclinaison est fausse pour 26 fragments                                                                                                                                                                                                   | `DoubleRainbow.frag:92-104`                                                                    | `renderer.ts:1100-1108`, `:340-353`                                                                                       | 1       |
 | P5  | La lumière tourne avec le pointeur ; dans le client elle est fixe et la carte tourne                                                                                                                                                                                                                                                                     | `CardLightDirectionSetting`, `DragRotator`                                                     | `lightDirection.ts:74-104`, `renderer.ts:1195-1202`                                                                       | 1       |
 | P6  | Axe de lumière et limite d'ombre lus dans la fiche, que le client écrase par bloc de propriétés. Les fiches disent `(0,1,0)`, `(0,0,1)`, `(0,0,−1)`, `(5,1,0)` et des limites de 0,3 à 1 ; le client pose `(0,0,−1)` et 0,7 pour toutes, puis coupe l'ombrage pour les cartes vues de face : nous assombrissons des cartes que le client n'assombrit pas | `CardMaterialProperties.Default`                                                               | `lightDirection.ts:107-114` (`restLightFromSheet`), `materialSheets.json`                                                 | 1       |
@@ -365,6 +366,48 @@ Pas comparé à un client en marche. Restent :
 - **Repli sur 800 s non repris.** La vitesse du client (1) est celle de
   notre horloge ; le repli, attesté, ne change rien avant 13 minutes
   d'affichage continu. Il attend `scene.json` (§4.2).
+
+**P2 et P3, état au 2026-12-16.** Première tranche du contrat de scène
+(ADR-053, proposée). L'extraction écrit `data/pokemon/foil/scene.json` à côté
+de `card-uv-rect.json`, du même mesh, avec sa preuve
+(`sharedassets1.assets, mesh Card`) ; le pack attache la scène à ses
+matériaux (`FoilMaterial.scene`) ; le vertex du moteur émet les UV du mesh et
+les textures de carte (liées par rôle, recadrées sur disque) sont reposées
+dans leur carré d'origine au chargement. La réécriture par nom
+d'échantillonneur (`aspectCorrectSquareMotifUv`) est supprimée : un seul
+chemin. Sans `scene.json`, le moteur garde les UV `0..1` (Lorcana, Fusion
+World : inchangés).
+
+- **Revérifié dans les sources** : le rectangle (`card-uv-rect.json`), et les
+  quatre lectures d'une texture de carte à `vs_TEXCOORD0.xy` brut
+  (`RGBFoil.frag:218`, `SunPillar.frag:127`, `:304`, `SvUltra.frag:91`).
+- **Fichier écrit sur disque** : `scene.json` a été produit par le générateur
+  (`syncFoilSceneFile`) depuis le `card-uv-rect.json` déjà présent, sans
+  relancer l'extraction (elle aurait aussi réécrit le dos de carte). Une Sync
+  l'écrit désormais d'elle-même, y compris quand le scan du mesh est sauté.
+- **Vu dans le navigateur**, serveur de dev, avant puis après, au banc
+  (moteur à gauche, scène du client à droite) : `DoubleRainbow`, bandes
+  verticales plus étroites que la référence avant, de même largeur après ;
+  `FlatSilver_CC`, Poké Balls de même taille mais grille décalée avant,
+  alignée sur la référence après. Vus après seulement : `SunPillar`,
+  `RGBFoil`, `Cosmos`, `RadiantHolo`, `SvUltraGoldRainbow` (faces et textes
+  en place, dont les lectures sans `_ST`), le playroom Pokémon (les 8 tuiles
+  WebGL rendent), et une carte Lorcana et une Fusion World au banc (rendu
+  WebGL présent, pas de régression visible).
+- **Non vu** : les 20 autres matériaux Pokémon un par un ; la carte sous le
+  pointeur (inclinaison) ; Lorcana et Fusion World avant/après côte à côte
+  (leur chemin ne change que par un uniforme à l'identité) ; un client en
+  marche.
+- **Ce que la tranche change pour les finishes que la réécriture couvrait**
+  (plaques CC, étoiles, points, croix, grille Squares) : l'échelle reste la
+  même à 0,4 % près (0,7158 lu du mesh contre 0,7188 de l'ancienne
+  constante), mais le motif est décalé de `0,142 × s` en `u`, comme dans le
+  client. Pour tout le reste (spectres, barres, reflets, cartes de
+  direction), l'échelle en largeur change de 28 %.
+- **Coût** : chaque texture de carte Pokémon est agrandie à son carré
+  (environ 40 % de mémoire GPU en plus par texture de carte).
+- **Reste dans le core** : la constante `LIVE_CARD_ASPECT` (géométrie de la
+  face dans le vertex), qui part avec la pose et la caméra (P4, P8).
 
 ### 3.3 Lorcana
 
@@ -452,13 +495,13 @@ seulement pour recadrer les fichiers).
 
 Codé en dur, avec le nombre de finishes concernés :
 
-| Où                                                 | Quoi                                                                                                                                                                                                                                                                            |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/render/foil/webgl/renderer.ts`               | vertex unique pour trois clients ; ratio et demi-hauteur de la carte Pokémon ; réécriture d'UV par nom d'échantillonneur ; replis par rôle ; constante `0.00392156886` ; noms `_Tilt`, `_DeviceRotationDegrees`, `_OverallBrightness`, `_HotFoilColor` ; repli `FrostCard.frag` |
-| `core/render/foil/webgl/lightDirection.ts`         | caméra `(0, 1.7, 1.3)`, repos penché selon l'axe de lumière de la fiche, fonctions nommées d'après deux finishes                                                                                                                                                                |
-| `core/render/foil/leanPolicy.ts`                   | amplitudes 18°, 0,4, 1 ; pilotage du temps par l'inclinaison pour un shader                                                                                                                                                                                                     |
-| `effects/pokemon/materials.ts`                     | 101 liaisons de textures, 6 textures en plus proche voisin, 3 plaques de laminé, flottants de base                                                                                                                                                                              |
-| `effects/dbsfw/materialRecipes.ts`, `cardSheet.ts` | 12 recettes littérales, une fiche recopiée servant de socle                                                                                                                                                                                                                     |
+| Où                                                 | Quoi                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/render/foil/webgl/renderer.ts`               | vertex unique pour trois clients ; ratio et demi-hauteur de la carte Pokémon ; ~~réécriture d'UV par nom d'échantillonneur~~ (supprimée, P2) ; replis par rôle ; constante `0.00392156886` ; noms `_Tilt`, `_DeviceRotationDegrees`, `_OverallBrightness`, `_HotFoilColor` ; repli `FrostCard.frag` |
+| `core/render/foil/webgl/lightDirection.ts`         | caméra `(0, 1.7, 1.3)`, repos penché selon l'axe de lumière de la fiche, fonctions nommées d'après deux finishes                                                                                                                                                                                    |
+| `core/render/foil/leanPolicy.ts`                   | amplitudes 18°, 0,4, 1 ; pilotage du temps par l'inclinaison pour un shader                                                                                                                                                                                                                         |
+| `effects/pokemon/materials.ts`                     | 101 liaisons de textures, 6 textures en plus proche voisin, 3 plaques de laminé, flottants de base                                                                                                                                                                                                  |
+| `effects/dbsfw/materialRecipes.ts`, `cardSheet.ts` | 12 recettes littérales, une fiche recopiée servant de socle                                                                                                                                                                                                                                         |
 
 Aucun de ces réglages n'est faux par négligence : chacun remplace une
 entrée que le dump ne donnait pas. Mais chacun est une dette par finish, et
@@ -760,9 +803,38 @@ Dans l'ordre du rapport gain sur effort :
    pour tous les packs (`unsetFragmentUniforms`, `foilUniformGaps`), une
    ligne par uniforme. État au 2026-12-16 : rien pour Pokémon ni Lorcana,
    13 pour Fusion World, les mêmes que l'annexe Fusion World §3.12.
-4. **ADR du contrat §4.2**, puis `scene.json` et le vertex générique :
-   P2 à P9, F13, et la suppression des réglages de scène du core.
+4. **ADR du contrat §4.2** : écrite, **proposée** (ADR-053, à valider par le
+   propriétaire). Première tranche faite : P2 et P3 (`9009bea4`). Suite,
+   tranche par tranche : §8.
 5. **Extractions manquantes** : `shaderProps.json`, `textures.json`,
    matériau entier par print, champ `_cc` : P10 à P13, F5 à F11, L3, L8, L9.
 6. ~~**L1, L4, L6, L7** : corrections locales Lorcana~~ : faites
    (`a1ce3476`, `90c5810a`, `4d8b2db6`, `36f04c3e`) (§3.3).
+
+## 8. Tranches suivantes du contrat de scène (proposé, 2026-12-16)
+
+Une tranche branche une notion de `scene.json` et supprime dans le même
+commit le réglage du core qu'elle remplace (ADR-053). Ordre proposé, par gain
+sur effort. « Attesté » renvoie au §2.2 et au §5 ; rien n'a été comparé à un
+client en marche.
+
+| #   | Tranche                                                          | Écarts         | Attesté                                                                                                                                                                                              | Non attesté                                                                                                                                                            | Ce qu'elle demande                                                                                                            |
+| --- | ---------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1   | ~~Mesh : rectangle d'UV~~                                        | P2, P3         | fait (`9009bea4`)                                                                                                                                                                                    | —                                                                                                                                                                      | —                                                                                                                             |
+| 2   | Globaux et bloc de propriétés par défaut                         | P6, fin P1     | `CardMaterialProperties.Default` (luminosité 1, limite d'ombre 0,7, lumière `(0,0,−1,0)`, `_CardLighting_On = 0`) ; 15 chargeurs sur 16 de face sans ombrage ; loi du temps (vitesse 1, repli 800 s) | quelle vue utilise le chargeur « à plat » ; qui pose `_GlobalReducedMotionSetting` ; la vitesse est lue par un script d'analyse, pas encore par le lecteur             | porter le lecteur d'assemblage et d'instances du banc dans l'extraction ; un ordre de priorité des uniformes dans le moteur   |
+| 3   | Pose, inclinaison, matrices, vertex générique à deux conventions | P4, P5, P7, P9 | la carte pivote, la lumière est fixe ; bornes sérialisées du glisser (29,1°, 23 instances) ; les deux conventions de varyings, lues dans les fragments                                               | le vertex lui-même (bundle purgé : conventions déduites de l'algèbre des fragments) ; signe de la tangente du mesh                                                     | `unityCardMath.ts` du banc passe dans le core ; `u_CardLean`, `lightDirectionFromTilt`, l'identité des matrices disparaissent |
+| 4   | Caméra                                                           | P8             | 26 vues lues (champ, distance en hauteurs de carte, rotation), à 16:9                                                                                                                                | position à l'affichage des interfaces rangées hors écran ; `CustomCanvasScaler` hors 16:9 ; **laquelle des vues est « la » vue du produit** (décision du propriétaire) | la caméra `(0, 1.7, 1.3)`, la demi-hauteur 0,12 et `LIVE_CARD_ASPECT` disparaissent                                           |
+| 5   | Scène Fusion World                                               | F13            | les varyings (vertex lu dans le blob) ; l'espace linéaire                                                                                                                                            | ce qui fait tourner la carte et de combien ; type et pose de la caméra ; maillage : **toute la scène est une déclaration manuelle du pack, `source: null`**            | une déclaration dans `src/effects/dbsfw/`, visible « non attestée » au banc                                                   |
+| 6   | Phase d'inclinaison Lorcana                                      | L2, L5         | la loi au repos (`_TimeFactor × _CosTime.w`) ; `_TimeFactor` absent de la variante inclinée                                                                                                          | plage, signe, axes et lissage de `_Tilt` ; sens de `_DeviceRotationDegrees` : déclaration manuelle                                                                     | les amplitudes de `leanPolicy.ts` deviennent une déclaration du pack                                                          |
+
+Puis les extractions manquantes (étape 5 du §7), qui ne sont pas de la scène :
+
+| #   | Extraction                                   | Écarts                  | Attesté                                                                   | Non attesté                                                                                      |
+| --- | -------------------------------------------- | ----------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 7   | Champ `_cc` du manifeste par carte (Pokémon) | P10                     | le client lit la plaque dans le manifeste (`ApplyCardMaterialProperties`) | rien : donnée présente dans les bundles de cartes                                                |
+| 8   | Matériau entier par print (Fusion World)     | F5, F6, F8, F9          | lu en entier par le banc (`clientMaterials.ts`) sur les cartes d'exemple  | lequel des matériaux d'une carte le client affiche selon la vue ; ce que le script du coût écrit |
+| 9   | `textures.json` (réglages par texture)       | L3, L8, L9, F11, P12    | Lorcana et Fusion World : lisibles dans les bundles                       | Pokémon : bundle de shaders purgé, il faut le retélécharger (Sync réseau) avant de savoir        |
+| 10  | `shaderProps.json` (défauts par shader)      | P13, F10, P11 en partie | Lorcana : propriétés déclarées blanches (banc)                            | Pokémon : même bundle purgé ; Fusion World : texture par défaut d'un slot non lié                |
+
+F4 (cubemap), F7 (espace colorimétrique) et F12 (calque `middle` absent)
+sont des corrections locales du pack Fusion World, hors contrat de scène.

@@ -1713,10 +1713,10 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   matériaux. Le pack déclare, l'extraction lit, le core applique. Le core ne
   connaît que des notions Unity.
   - **Un fichier par client** : `data/<pack>/foil/scene.json`, écrit par
-    l'extraction du pack, chemin donné par `packFoilScenePath`
-    (`lib/packPaths.ts`), lu à l'exécution par le canal existant des
-    métadonnées foil (`loadFoilScene`, `lib/foilMetaLoad.ts`, serveur et
-    navigateur). Gitignoré et re-dérivable (ADR-006).
+    l'extraction du pack dans son dossier foil, servi comme le reste du kit
+    (`/assets/<pack>/scene.json`, `lib/packPaths.ts`) et lu à l'exécution par
+    le canal existant des métadonnées foil (`loadFoilScene`,
+    `lib/foilMetaLoad.ts`, serveur et navigateur). Gitignoré et re-dérivable (ADR-006).
   - **Ce qu'il porte**, par notion : `mesh` (rectangle d'UV, ratio), `pose`
     (base de la carte au repos), `camera`, `light`, `globals` (globaux de
     shader et leur loi), `tilt` (bornes de l'inclinaison). Seul le format de
@@ -1762,7 +1762,7 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
     fichiers.
   - Gardes : `src/effects/blindnessGuard.test.ts` (aucun identifiant de pack
     dans le core) ; `core/render/foil/webgl/renderer.test.ts` (le renderer ne
-    nomme aucun échantillonneur de pack pour corriger des UV) ;
+    réécrit aucun UV dans la source d'un fragment) ;
     `core/render/foil/scene.test.ts` (une valeur absente reste `null`).
 - **Alternatives écartées** :
   - **Garder les réglages par finish dans le core** : chaque nouveau finish

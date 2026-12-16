@@ -94,6 +94,11 @@ data/<pack>/cards/  →  /assets/<pack>/cards/…   (faces + back.webp)
 data/<pack>/foil/   →  /assets/<pack>/…          (shaders, textures FX, web, …)
 ```
 
+Scène du client (ADR-053, proposée) : `data/<pack>/foil/scene.json`, écrit
+par l'extraction, chaque valeur avec sa preuve. Le pack l'attache à ses
+matériaux (`FoilMaterial.scene`), le moteur l'applique sans nom de jeu.
+Branché aujourd'hui : le rectangle d'UV du mesh (Pokémon).
+
 Sync produit : Catalogue Extract (admin / worker in-process) ·
 `/admin?tab=catalogue` (backends **Auto | WebGL | CSS**).
 

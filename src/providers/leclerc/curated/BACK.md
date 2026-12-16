@@ -2,18 +2,18 @@
 
 Dos de carte (Paninimania) curés par opération :
 
-| Set        | Source Paninimania / Bibelotmania                                                                                                                                                                                                                                                                                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sw15`     | Bibelotmania idm=6150 (jetons Cosmic Shells) — pas de verso carte commun                                                                                                                                                                                                                                                                                                            |
-| `sw16`     | Bibelotmania idm=7174 (jetons Cosmic Shells II / Rogue One) — idem                                                                                                                                                                                                                                                                                                                  |
-| `sw18`     | Scan dos carte Solo 2018 (STAR WARS + rayons or) → `cards/sw18/back.png`                                                                                                                                                                                                                                                                                                            |
-| `sw19`     | Stickers / jeu : pas de sleeve pack ; dos **album** → `products/sw19/collector-album/fr/back.scan.jpg`                                                                                                                                                                                                                                                                              |
-| `marvel21` | idm=7251 « Dos de carte »                                                                                                                                                                                                                                                                                                                                                           |
-| `marvel22` | idm=7429                                                                                                                                                                                                                                                                                                                                                                            |
-| `marvel23` | idm=7561                                                                                                                                                                                                                                                                                                                                                                            |
-| `marvel24` | idm=7726                                                                                                                                                                                                                                                                                                                                                                            |
-| `disney25` | idm=7872 « Dos de cartes 1 » (mosaïque 2×4 → crop 1 dos, variante « 3 »)                                                                                                                                                                                                                                                                                                            |
-| `disney26` | Album « En route pour l'aventure ! » (27/10–13/12/2026). **Noms 2026-11-04** via [ColleX cartes](https://www.collexstash.com/fr/collections/cards/cartes-disney-leclerc-2026) + [Fixeez](https://www.collexstash.com/fr/collections/figures/fixeez-disney-leclerc-2026) (lecture album) — 7 n° illisibles + 2 partiels restent stubs. Pas de dos Paninimania / Coleka faces encore. |
+| Set        | Source Paninimania / Bibelotmania                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sw15`     | Bibelotmania idm=6150 (jetons Cosmic Shells) — pas de verso carte commun                                                                                                                                                                                                                                                                                                                                                                                             |
+| `sw16`     | Bibelotmania idm=7174 (jetons Cosmic Shells II / Rogue One) — idem                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `sw18`     | Scan dos carte Solo 2018 (STAR WARS + rayons or) → `cards/sw18/back.png`                                                                                                                                                                                                                                                                                                                                                                                             |
+| `sw19`     | Stickers / jeu : pas de sleeve pack ; dos **album** → `products/sw19/collector-album/fr/back.scan.jpg`                                                                                                                                                                                                                                                                                                                                                               |
+| `marvel21` | idm=7251 « Dos de carte »                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `marvel22` | idm=7429                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `marvel23` | idm=7561                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `marvel24` | idm=7726                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `disney25` | idm=7872 « Dos de cartes 1 » (mosaïque 2×4 → crop 1 dos, variante « 3 »)                                                                                                                                                                                                                                                                                                                                                                                             |
+| `disney26` | Album « En route pour l'aventure ! » (27/10–13/12/2026). **Noms 2026-11-04** via [ColleX cartes](https://www.collexstash.com/fr/collections/cards/cartes-disney-leclerc-2026) + [Fixeez](https://www.collexstash.com/fr/collections/figures/fixeez-disney-leclerc-2026) (lecture album) — 7 n° illisibles + 2 partiels restent stubs jusqu'à la prochaine Sync : la rubrique Coleka `_r51712` (branchée le 2026-12-16) nomme les 108 cartes. Pas de dos Paninimania. |
 
 Fichiers : `curated/cards/<set>/back.{png,jpg,webp}` → Sync les convertit en
 `data/leclerc/<set>/cards/<set>/back.webp`.
@@ -130,7 +130,7 @@ Sync → `art.coleka.webp` sous `data/leclerc/<set>/cards/<set>/fr/<n>/`.
 | marvel23 |                                            **132** |                         108+24 Fixeez | Fixeez matchés checklist (+ `aka`) — pas de n° F Coleka                                                                                                                          |
 | marvel24 |                                            **132** |                         108+24 Fixeez | Fixeez f01–f24 dans le filename Coleka                                                                                                                                           |
 | disney25 | **132** Coleka + **108** eBay cartes + Fixeez MSKU |                         108+24 Fixeez | Cartes : `236426654358`. Fixeez : `236423984089` (noms nus → checklist). f06 Main de Mickey = galerie eBay `art.ebay.jpg`. Install eBay cartes : crop fixe L/R 255 (pas Fixeez). |
-| disney26 |                                                  — | **99+24** noms ColleX (9 stubs album) | Faces encore absentes ; Coleka listing toujours null — gate faces/Coleka ouverte, **noms densifiés**.                                                                            |
+| disney26 |                                                  — | **99+24** noms ColleX (9 stubs album) | Rubrique Coleka `_r51712` branchée le 2026-12-16 (108 cartes + 24 Fixeez) ; **noms densifiés**, stubs nommés à la Sync.                                                          |
 
 ### Trous faces (0 art sur disque) — audit sources 2026-10-24
 
@@ -462,3 +462,49 @@ urlkey en tête).
   (`ebayVariationCardNumbers`) : une seule carte de la même série porte ce nom
   → c'est elle ; sinon le numéro du vendeur reste. Contrôle : disney25 (cartes
   et Fixeez) et l'album disney26 ne bougent pas, les numéros y sont imprimés.
+
+## Session 2026-12-16 — rubrique Coleka disney26
+
+- **Rubrique branchée — done** :
+  [`en-route-pour-l-aventure-disney-leclerc_r51712`](https://www.coleka.com/fr/cartes-de-collection/cartes-de-supermarche/en-route-pour-l-aventure-disney-leclerc_r51712)
+  (133 fiches lues le 2026-12-16 : 108 cartes « Ref. 001–108 », 24 Fixeez
+  « Ref. F01–F24 », l'album). Les 9 stubs de l'album y ont un nom (008 Rouleau
+  Pote, 024 Mirabel, 034 Loto, 035 Kele, 036 Moni, 046 Mulan et Cri-Kee,
+  048 Mulan et Li Shang, 052 Baloo et Bagheera, 096 Elsa et Nokk) ; les deux lectures partielles
+  ColleX (046, 052) concordent, les numéros de cartes suivent donc l'album.
+- **« Ref. F » Coleka ≠ album — done** : troisième ordre pour les Fixeez, après
+  l'album et l'annonce eBay. Coleka les range dans le sien (F01 Bambi,
+  F13 Flash McQueen, puis alphabétique ; vignette `fixeez-woody-f25` pour
+  « Ref. F24 »). Le nom de la checklist fait foi (`resolveLeclercFixeez`), pour
+  les faces, la checklist et les offres de prix ; le numéro du site ne reste que
+  pour un nom absent de l'album. Les 24 noms Coleka retombent sur 24 numéros
+  distincts (« Pumba » → f16 « Timon et Pumbaa »). Une ligne numérotée par la
+  checklist ne la réécrit pas : les noms lus sur l'album restent.
+- **Pagination — done** : sur le gabarit k5 la 2e page est `?p=1`
+  (« Page 2 sur 3 »), la 3e `?p=2`. Le pack demandait `?p=2` puis `?p=3` et
+  sautait la 2e page (cartes 061–108 + F01–F12 ici). `colekaLeclercListingUrl`
+  passe par `colekaListingPageUrls` (partagé). Contrôle : les 25 dumps
+  `listing-*.html` du staging (toutes séries) se lisent à l'identique avant /
+  après, avec et sans table Fixeez.
+- **Sync `disney26` — done (2026-12-16)** : checklist 132 nommés, 0 stub,
+  Fixeez et finitions inchangés ; 132 faces `art.coleka.webp` posées (contrôle
+  visuel : f06 Flash McQueen, f02 Woody, 008 Rouleau Pote). Coleka étant
+  désormais la source de la checklist, 8 noms de cartes prennent sa casse
+  (« Flash Mcqueen », « Hector », « OLAF »…).
+- **Reste ouvert** : libellé de série « Le Monde avec Disney » inchangé (Coleka
+  et l'album disent « En route pour l'aventure »).
+
+## Session 2026-12-16 — planche Fixeez disney26 (curated)
+
+- **24 faces découpées — done** : planche des 24 Fixeez publiée le 2026-11-05
+  ([post Facebook](https://www.facebook.com/LeaSenis0508/posts/hello-je-vous-remets-la-photo-des-fixeez-en-meilleure-qualit%C3%A9-si-jamais-vous-sav/2984763191884558/),
+  image 771×960, visuels nets sans numéro ni nom), découpée à la main en
+  vignettes 160×160 → `cards/fr/disney26/fNN/art.facebook.png`. La planche
+  n'atteste aucun numéro : ils viennent de la checklist de l'album, appariés
+  par personnage (contrôle visuel des 24).
+- **Installeur** : `curatedFaces.ts` — l'arbre commande, la source est citée
+  par `sources/card-faces.json` (une face sans ligne reste hors index). Posées
+  comme candidates : à 160 px elles ne délogent pas les photos eBay (1600 px)
+  à l'affichage.
+- **Reste ouvert** : une planche en meilleure définition (scan de l'album,
+  visuel presse) remplacerait ces vignettes telles quelles.

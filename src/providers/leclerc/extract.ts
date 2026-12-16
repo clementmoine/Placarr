@@ -29,6 +29,7 @@ import {
   harvestCollexLeclercFaces,
   installCollexLeclercFaces,
 } from "./collexFaces";
+import { installLeclercCuratedFaces } from "./curatedFaces";
 import { syncLeclercLedgers, type LeclercLedgerSyncDeps } from "./ledgerSync";
 import { harvestTcdbLeclercSet, syncTcdbLeclercFaces } from "./tcdbFaces";
 import { colekaLeclercListingForSet } from "./parseColekaLeclerc";
@@ -184,6 +185,18 @@ export async function runLeclercOpPipeline(
             `── ${label} — eBay faces: ledger vide (Browse item group ${"237160946134"} / Fixeez ${"237152960926"} puis Sync)`,
           );
         }
+      }
+
+      // Faces découpées à la main (curated) : candidates, hors réseau.
+      const curatedFaces = await installLeclercCuratedFaces(index, op.setCode);
+      if (
+        curatedFaces.faces ||
+        curatedFaces.kept ||
+        curatedFaces.unattested.length
+      ) {
+        rawLog.info(
+          `── ${label} — faces curated : affichées ${curatedFaces.faces}, candidates gardées ${curatedFaces.kept}, sans provenance ${curatedFaces.unattested.length}`,
+        );
       }
 
       // En dernier : le moteur compare ColleX à toutes les faces déjà posées

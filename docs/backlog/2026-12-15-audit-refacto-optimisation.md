@@ -132,8 +132,10 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   dHash entre packs et celle par numéro de collection (cartes seulement).
   Pas traité : les formes compactes `cardEmbeddingEntry.ts` ↔
   `productEmbeddingEntry.ts` et la paire navigateur
-  `lib/client/scan/{card,product}EmbeddingIndex.client.ts`, dont la recherche
-  ne suit pas les mêmes règles (pas de langue préférée côté produits).
+  `lib/client/scan/{card,product}EmbeddingIndex.client.ts`, où la
+  version cartes ajoute un budget mémoire avec éviction, une marge de
+  présélection différente (200 contre 140) et un repli par numéro de
+  collection.
 - Le rendu propre à un jeu vit dans le core (`render/holoShadersPokemon.ts`,
   `holoShadersLorcana.ts`, `kayouLenticularArt.ts`, environ 4 100 lignes).
 - `identify/titleUtils.ts` (1 443 lignes) mêle nettoyage de titre, version

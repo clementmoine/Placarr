@@ -17,6 +17,93 @@ PR `perf/gains-rapides` ; ce fichier garde **ce qui reste**, classé par gain.
 - **ADR-050** : le hub Catalogue et ses crochets se dérivent de ce que les
   providers annoncent ; `src/lib/admin` n'importe plus aucun provider nommé.
 
+## État au 16 décembre au soir
+
+Résumé de ce qui reste après les sessions du 15 et du 16 décembre. Le détail
+de chaque point est dans les sections plus bas.
+
+### Fait le 16 décembre
+
+- File de jobs : réveil par notification, règles de prise déclarées, délais
+  de reprise croissants, trois sortes historiques devenues des alias.
+- Routes API : tout corps JSON validé par zod (ADR-052).
+- Providers : `readOrSearch` pour 26 sources, `defineSearchHitsEvidence` pour
+  31, librairies Furet et Decitre réunies, table des scellés Naruto en
+  `curated/`.
+- Index visuels : mécanique commune aux cartes et aux produits.
+- Scan : Google Books branché avec la règle de tome ; les slots de
+  métadonnées ne sont plus nommés dans le core ; une recherche de film par
+  titre qui échoue ne fait plus tomber le scan, et ce scan incomplet n'entre
+  pas dans le cache (`resolver.incomplete.test.ts`).
+- Leclerc `disney26` : rubrique Coleka, planche des 24 Fixeez, filigrane des
+  photos eBay signalé. Intégré dans `main` **sans relecture du contenu**.
+
+### Reste à faire, délégable
+
+1. **Récolte des faces** : fabrique pour les 96 fonctions `harvest*`.
+2. **Copies navigateur des index visuels** :
+   `lib/client/scan/{card,product}EmbeddingIndex.client.ts` et les formes
+   compactes `cardEmbeddingEntry.ts` ↔ `productEmbeddingEntry.ts`.
+3. **Naruto Carddass** : `scrape/catalogues.ts` et `parse/catalogues.ts` ;
+   environ 580 cartes dont la recherche affiche le préfixe de famille brut.
+4. **Sources hors de `readOrSearch`** (8) et preuves de `shopify` /
+   `prestashop` : gardées à part pour une raison de fond, à ne reprendre que
+   si le contrat s'étend à la réponse vide certifiée.
+5. **Rapport d'erreur des routes** : une quarantaine de `catch` écrits à la
+   main ; services `createItem` / `updateItem`.
+6. **Lectures d'étagères** : réconciliations hors de la lecture, tuile
+   allégée, recherche par `pg_trgm`.
+7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
+   absents du disque.
+8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à
+   profiler.
+
+### Reste à faire, à garder pour une session de fond
+
+- Découpage de `fetchMetadata` (1 100 lignes, cinq passes).
+- `identify/titleUtils.ts` (1 443 lignes).
+- Rendu propre à un jeu dans le core (environ 4 100 lignes).
+- Listes de mots et identifiants de sources dans le core : ADR d'abord.
+
+### Non vérifié après les intégrations du 16 décembre
+
+Typage, lint, format et suite complète passent (11 319 tests). Pas vu en
+vrai :
+
+- une Sync réelle d'iCollect, de LaunchBox ou de No-Intro, et une ancienne
+  ligne de job de ces sortes exécutée de bout en bout ;
+- le menu des tâches dans le navigateur ;
+- les écritures dans l'app : créer ou modifier un objet, modifier une
+  étagère, recadrer une image ;
+- le scan par la caméra, et le scan d'un jeu de société ou d'un film ;
+- un scan réel pendant que la source de films est en panne ;
+- `pnpm build` et le build Docker.
+
+### Décisions prises le 16 décembre
+
+- **Table `BackgroundWorkJob`** : on laisse les 61 Mo libres, pas de
+  `VACUUM FULL`.
+- **Les Sync ne cèdent pas la place aux métadonnées** : rien à coder.
+  Mesuré en base depuis le 15 décembre, 15 h 58 : 1 106 métadonnées prises
+  pendant une Sync (attente médiane 0 s, 90 % sous 1,1 s) contre 552 sans
+  Sync (6,4 s, 90 % sous 10,6 s). Limite : les 8 Sync terminées encore en
+  base ont duré moins d'une minute ; à remesurer le jour d'une très longue
+  Sync si les fiches se remplissent lentement.
+- **Le dépôt reste dans Synology Drive** (voir « Vu en passant »).
+
+### En attente du propriétaire
+
+- `/api/admin/foil-meta` : route publique sous un autre chemin, ou foils
+  réservés aux sessions.
+- `pingUrl` : passer ou non par le client HTTP partagé.
+- ADR-049 (convergence des packs de cartes), toujours « Proposé ».
+- Suppression de `scratch/` et de `.tmp-commit-split/`.
+- Branche locale `fix/scan-google-books` : son contenu est dans `main` sous
+  d'autres commits, git ne la supprime qu'en forçant (`git branch -D`).
+- `CLAUDE.md`, `docs/database.md` et le skill `catalogue-sync` : la copie de
+  travail porte des modifications non commitées qui les alignent sur la
+  décision Synology Drive.
+
 ## Reste — lectures d'étagères (gain visible, risque faible à moyen)
 
 **Mesuré le 15 décembre au soir**, sur le serveur de dev : la liste des
@@ -98,7 +185,8 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   d'index. La table ne grossira plus ; la ramener à quelques Mo demande un
   `VACUUM FULL "BackgroundWorkJob"` (verrou exclusif bref, workers arrêtés,
   après `pnpm db:backup`). Sans effet sensible sur la prise : à faire
-  seulement pour la place.
+  seulement pour la place. **Décision du propriétaire le 16 décembre : on
+  laisse.**
 - ~~Trois sortes de job historiques nommées dans la file~~ — fait le
   16 décembre 2026 (ADR-003, addendum « sortes historiques »). Les imports de
   pipelines étaient déjà partis la veille ; restaient les trois valeurs dans la
@@ -278,13 +366,14 @@ sont ceux du fichier ce jour-là.
 
 ### État du dépôt
 
-- Aucune branche, locale ou distante, ne porte de commit absent de `main`
-  (97 branches locales, 3 distantes, toutes fusionnées).
+- Aucune branche, locale ou distante, ne porte de contenu absent de `main`.
+  Le 16 décembre il reste une branche locale, `fix/scan-google-books`, dont
+  le contenu est dans `main` sous d'autres commits.
 - Aucun marqueur `TODO` / `FIXME` dans `src/` ni `scripts/` ; aucun test
   `.skip` ou `.todo`. 69 tests sont conditionnés à la présence de données
   locales (`skipIf`) : sur une machine sans `data/`, ils passent sans rien
   vérifier.
-- Dernière sauvegarde de `backups/postgres/` : 10 décembre.
+- Dernière sauvegarde de `backups/postgres/` : 16 décembre, 7 h 57.
 
 ## Vu en passant
 
@@ -317,5 +406,8 @@ sont ceux du fichier ce jour-là.
   `staging/drive-checklists/`, absents du disque.
 - Le test `catalogContract` « mtg identity browse » (166 000 lignes réelles)
   dépasse parfois son délai de 15 s quand la machine est chargée.
-- Le dépôt de travail était encore dans le dossier Synology Drive le
-  15 décembre, contrairement à la règle de `CLAUDE.md`.
+- Le dépôt de travail est dans le dossier Synology Drive. **Décision du
+  propriétaire le 16 décembre : il y reste**, ne plus proposer de le
+  déplacer. Le risque connu demeure (synchronisation de novembre 2026) :
+  GitHub est la sauvegarde du code, les dumps celle de la base, et le volume
+  Postgres vivant reste hors de tout dossier synchronisé.

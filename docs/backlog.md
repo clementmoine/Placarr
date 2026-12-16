@@ -68,9 +68,13 @@ Dragon Ball, rendu 3D, index d'empreintes, pages d'étagères, API objets).
 ~~gains de perf rapides~~, ~~code mort~~ (dont les façades et migrations du
 lot G, commitées ce jour-là) et ~~hub Catalogue dérivé des providers~~
 (ADR-050, six étapes : `src/lib/admin` n'importe plus aucun provider nommé),
-faits le 15 décembre dans la PR `perf/gains-rapides`. Reste : lectures
-d'étagères, enveloppe des routes API, file de jobs, fabriques de providers,
-gros modules du core.
+faits le 15 décembre dans la PR `perf/gains-rapides`. Faits le 16 décembre :
+~~file de jobs~~, ~~validation des corps de requête~~, ~~preuves et recherche
+des sources~~, ~~index visuels~~. Reste, résumé dans la section « État au
+16 décembre au soir » du fichier : récolte des faces, copies navigateur des
+index visuels, Naruto Carddass, rapport d'erreur des routes, lectures
+d'étagères, gros modules du core, build Docker, et ce qui n'a pas été vérifié
+dans l'app.
 
 **Ensuite — nouvelles fonctions** (section « En attente » ci-dessous)
 

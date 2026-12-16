@@ -6,7 +6,7 @@ import { variantKey } from "@/lib/unity/variantKey";
 import { metalSourcesFromBlob } from "@/lib/unity/metalBlob";
 import { translateMetalSource } from "@/lib/unity/metalToGlsl";
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
-import { adaptClientFragment } from "@/lib/unity/webglAdapt";
+import { adaptClientFragment, interpolatorRoles } from "@/lib/unity/webglAdapt";
 import {
   FROST_EFFECTS_LAYER_COUNT_NAMES,
   frostEffectsLayerMax,
@@ -42,10 +42,12 @@ export type FrostCardVariantFile = {
 export function extractFrostCardVariantFiles(
   metalBlob: Uint8Array,
 ): FrostCardVariantFile[] {
-  const fragments = metalSourcesFromBlob(metalBlob).filter(
-    (p) => p.stage === "fragment",
-  );
+  const programs = metalSourcesFromBlob(metalBlob);
+  const fragments = programs.filter((p) => p.stage === "fragment");
   if (fragments.length === 0) return [];
+  const roles = interpolatorRoles(
+    programs.find((p) => p.stage === "vertex")?.source ?? "",
+  );
 
   const byCount = new Map<number, string>();
   for (let want = 0; want <= 6; want += 1) {
@@ -70,6 +72,7 @@ export function extractFrostCardVariantFiles(
     const wrapped = `#ifdef FRAGMENT\n${translated.glsl}\n#endif\n`;
     const glsl = adaptClientFragment(
       toWebgl2Fragment(wrapped, { stripControlChars: true }),
+      roles,
     );
     const countKeyword = `EFFECTS_LAYER_COUNT_${FROST_EFFECTS_LAYER_COUNT_NAMES[want]!}`;
     const keywords = ["ARTWORK_ON", countKeyword];

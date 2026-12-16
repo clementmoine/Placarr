@@ -3,6 +3,10 @@
  * quad. The quad already writes `vs_INTERP0` (uv), `vs_NORMAL0` and
  * `vs_TEXCOORD4` (world position). Unity's buffer structs become plain
  * uniforms so the renderer can drive `_Time` and `_WorldSpaceCameraPos`.
+ *
+ * Le rang d'un interpolateur change d'un shader à l'autre (une couleur de
+ * sommet décale les suivants) : leur contenu vient du vertex du client, via
+ * `interpolatorRoles`.
  */
 import { escapeRegExp } from "@/lib/text/regex";
 
@@ -319,11 +323,46 @@ function rewriteDemotedSamples(src: string, demoted: Set<string>): string {
   return out + src.slice(last);
 }
 
+export type InterpolatorRole = "worldPosition" | "worldNormal";
+export type InterpolatorRoles = Readonly<Record<string, InterpolatorRole>>;
+
 /**
+ * Ce que le vertex Metal du client met dans chaque interpolateur `float3` :
+ * on suit, d'affectation en affectation, l'attribut de sommet d'origine.
+ */
+export function interpolatorRoles(vertexMetal: string): InterpolatorRoles {
+  const origins = new Map<string, Set<string>>();
+  const roles: Record<string, InterpolatorRole> = {};
+  for (const [, target, value] of vertexMetal.matchAll(
+    /^\s*([\w.]+)\s*=\s*([^;]+);/gm,
+  )) {
+    const from = new Set<string>();
+    for (const [, attribute] of value!.matchAll(/\binput\.([A-Z]+)\d/g)) {
+      from.add(attribute!);
+    }
+    for (const [temp] of value!.matchAll(/\bu_xlat\w*/g)) {
+      for (const attribute of origins.get(temp) ?? []) from.add(attribute);
+    }
+    const interpolator = /^output\.(\w+)\.xyz$/.exec(target!)?.[1];
+    if (!interpolator) {
+      origins.set(target!.split(".")[0]!, from);
+    } else if (from.size === 1) {
+      if (from.has("POSITION")) roles[interpolator] = "worldPosition";
+      if (from.has("NORMAL")) roles[interpolator] = "worldNormal";
+    }
+  }
+  return roles;
+}
+
+/**
+ * @param roles contenu des interpolateurs, lu par {@link interpolatorRoles}.
  * @returns GLSL that declares only the shared quad varyings plus locals for
  * the Metal interpolators the vertex stage does not emit.
  */
-export function adaptClientFragment(source: string): string {
+export function adaptClientFragment(
+  source: string,
+  roles: InterpolatorRoles,
+): string {
   const structs = new Map<string, Field[]>();
   let src = source.replace(STRUCT_RE, (_all, name: string, body: string) => {
     structs.set(name, structFields(body));
@@ -338,12 +377,12 @@ export function adaptClientFragment(source: string): string {
     const instance = found[1]!;
     const lines: string[] = [];
     for (const field of fields) {
-      let name = field.name;
-      if (name === "_TimeParameters") name = "_Time";
+      // Le moteur ne pilote que `_Time` : `_TimeParameters` en est déduit.
+      const name = field.name === "_TimeParameters" ? "_Time" : field.name;
+      src = src.replaceAll(`${instance}.${field.name}`, field.name);
       if (emitted.has(name)) continue;
       emitted.add(name);
       lines.push(`uniform ${field.type} ${name}${field.array};`);
-      src = src.replaceAll(`${instance}.${field.name}`, name);
     }
     src = src.replace(found[0], lines.join("\n"));
   }
@@ -361,6 +400,12 @@ export function adaptClientFragment(source: string): string {
   let needsUv = false;
   let needsNormal = false;
   let needsWorld = false;
+  if (src.includes("_TimeParameters")) {
+    // URP : (t, sin t, cos t, 0), `t` en secondes, soit `_Time.y` du moteur.
+    locals.push(
+      "vec4 _TimeParameters = vec4(_Time.y, sin(_Time.y), cos(_Time.y), 0.0);",
+    );
+  }
   for (const input of inputs) {
     if (input.name === "INTERP0") {
       needsUv = true;
@@ -371,19 +416,14 @@ export function adaptClientFragment(source: string): string {
       locals.push("vec4 INTERP1 = vec4(1.0);");
       continue;
     }
-    if (input.name === "INTERP1" && input.type === "vec3") {
-      needsNormal = true;
-      locals.push("vec3 INTERP1 = vs_NORMAL0;");
-      continue;
-    }
-    if (input.name === "INTERP2" && input.type === "vec3") {
+    if (input.type === "vec3" && roles[input.name] === "worldPosition") {
       needsWorld = true;
-      locals.push("vec3 INTERP2 = vs_TEXCOORD4.xyz;");
+      locals.push(`vec3 ${input.name} = vs_TEXCOORD4.xyz;`);
       continue;
     }
-    if (input.name === "INTERP3" && input.type === "vec3") {
+    if (input.type === "vec3" && roles[input.name] === "worldNormal") {
       needsNormal = true;
-      locals.push("vec3 INTERP3 = vs_NORMAL0;");
+      locals.push(`vec3 ${input.name} = vs_NORMAL0;`);
       continue;
     }
     locals.push(`${input.type} ${input.name} = ${zeroOf(input.type)};`);

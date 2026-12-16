@@ -58,6 +58,26 @@ de chaque point est dans les sections plus bas.
 8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à
    profiler.
 
+### Sync automatique des catalogues (constat du 16 décembre)
+
+- **Elle est coupée par `.env`** : le worker lit « désactivé » pour
+  `PLACARR_CATALOGUE_AUTO_SYNC` (ou son ancien nom `PLACARR_FOIL_AUTO_SYNC`).
+  Aucune Sync automatique depuis le 18 novembre, dernier contrôle automatique
+  de l'application Pokémon le 22 novembre. Le code de la boucle est sain :
+  rejouée à la main, elle désigne 25 catalogues à relancer. À réactiver par le
+  propriétaire (retirer la ligne) ; les Sync réécrivent `data/`, qui est dans
+  Synology Drive.
+- ~~« Terminé » exclu de la Sync automatique~~ — fait le 16 décembre (ADR-022,
+  addendum) : une ligne terminée est recontrôlée tous les 30 jours. Les
+  albums Leclerc de 2015 à 2025 sont déclarés terminés, `disney26` reste
+  vivant.
+- **Reste** : `dbh` ne déclare aucun cycle de vie (traité comme vivant) ;
+  aucune étape de Sync n'est déclarée « recherche de nouveautés », donc le
+  recontrôle d'une ligne terminée repasse par ses étapes de découverte ; le
+  bilan d'une Sync (`last-run.json`) ne garde que des compteurs, une source en
+  échec dans une Sync réussie ne s'y voit pas ; pas vérifié ligne par ligne
+  que chaque source est relue et qu'un nouveau set serait détecté.
+
 ### Reste à faire, à garder pour une session de fond
 
 - Découpage de `fetchMetadata` (1 100 lignes, cinq passes).

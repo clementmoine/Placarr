@@ -1,18 +1,97 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  catalogSkipsAutoSync,
+  catalogAutoSyncDue,
   duplicateCatalogProviderSyncIdsToCancel,
 } from "@/lib/admin/catalogueAutoSync";
 import { BACKGROUND_WORK_STATUS } from "@/core/collect/jobs/workQueue";
 
-describe("catalogSkipsAutoSync", () => {
-  it.each([
-    { lifecycle: undefined, skip: false },
-    { lifecycle: "living", skip: false },
-    { lifecycle: "finished", skip: true },
-  ] as const)("lifecycle $lifecycle → skip=$skip", ({ lifecycle, skip }) => {
-    expect(catalogSkipsAutoSync(lifecycle)).toBe(skip);
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = new Date("2026-12-16T12:00:00Z");
+const RECHECK_MS = 30 * DAY;
+
+function statusAt(daysAgo: number | null, over: { stale?: boolean } = {}) {
+  return {
+    empty: false,
+    stale: over.stale ?? true,
+    lastSyncAt:
+      daysAgo == null
+        ? null
+        : new Date(NOW.getTime() - daysAgo * DAY).toISOString(),
+  };
+}
+
+describe("catalogAutoSyncDue", () => {
+  it.each([undefined, "living"] as const)(
+    "ligne vivante (%s) : suit `stale`, quel que soit l'âge",
+    (lifecycle) => {
+      const base = { lifecycle, now: NOW, finishedRecheckMs: RECHECK_MS };
+      expect(catalogAutoSyncDue({ ...base, status: statusAt(3) })).toBe(true);
+      expect(
+        catalogAutoSyncDue({ ...base, status: statusAt(90, { stale: false }) }),
+      ).toBe(false);
+    },
+  );
+
+  it("ligne terminée : pas relancée parce qu'elle est seulement périmée", () => {
+    expect(
+      catalogAutoSyncDue({
+        lifecycle: "finished",
+        status: statusAt(10),
+        now: NOW,
+        finishedRecheckMs: RECHECK_MS,
+      }),
+    ).toBe(false);
+  });
+
+  it("ligne terminée : recontrôlée une fois le délai passé", () => {
+    expect(
+      catalogAutoSyncDue({
+        lifecycle: "finished",
+        status: statusAt(31),
+        now: NOW,
+        finishedRecheckMs: RECHECK_MS,
+      }),
+    ).toBe(true);
+  });
+
+  it("ligne terminée jamais synchronisée ou vide : à faire", () => {
+    const base = {
+      lifecycle: "finished",
+      now: NOW,
+      finishedRecheckMs: RECHECK_MS,
+    } as const;
+    expect(catalogAutoSyncDue({ ...base, status: statusAt(null) })).toBe(true);
+    expect(
+      catalogAutoSyncDue({
+        ...base,
+        status: { ...statusAt(1), empty: true },
+      }),
+    ).toBe(true);
+  });
+
+  it("catalogue vide mais pas périmé (aucune source à synchroniser) : rien", () => {
+    for (const lifecycle of [undefined, "finished"] as const) {
+      expect(
+        catalogAutoSyncDue({
+          lifecycle,
+          status: { empty: true, stale: false, lastSyncAt: null },
+          now: NOW,
+          finishedRecheckMs: RECHECK_MS,
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it("ligne terminée à jour selon son propre statut : rien à faire", () => {
+    expect(
+      catalogAutoSyncDue({
+        lifecycle: "finished",
+        status: statusAt(400, { stale: false }),
+        now: NOW,
+        finishedRecheckMs: RECHECK_MS,
+      }),
+    ).toBe(false);
   });
 });
 

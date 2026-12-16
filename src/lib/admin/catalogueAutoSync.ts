@@ -1,6 +1,7 @@
 /**
  * Catalogue auto-sync — Plex-like: enqueue ProviderModule.catalog.refresh when
  * status().stale. Extends the former foil-only loop to all catalog corpora.
+ * A finished line is still re-checked, at a slower pace ({@link catalogAutoSyncDue}).
  */
 
 import {
@@ -16,6 +17,7 @@ import { catalogueApkPacks } from "@/lib/admin/cataloguePackQueries";
 import { prisma } from "@/lib/db/prisma";
 import { readEnvFlag, readEnvNumber } from "@/lib/env";
 import { createLog } from "@/lib/log";
+import type { ProviderCatalogStatus } from "@/types/providerModule";
 
 const apkStoreLog = createLog("apk store");
 const catalogueSyncLog = createLog("catalogue sync");
@@ -52,12 +54,42 @@ function checkIntervalMs(): number {
   );
 }
 
+/** Une ligne terminée est recontrôlée une fois par mois. */
+const DEFAULT_FINISHED_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
+
+function finishedRecheckMs(): number {
+  return readEnvNumber(
+    "PLACARR_CATALOG_FINISHED_RECHECK_MS",
+    DEFAULT_FINISHED_RECHECK_MS,
+  );
+}
+
 /**
- * Finished catalogues stay on disk until a human forces refresh — auto-sync
- * must not wake them from `status().stale` alone.
+ * Faut-il enfiler une Sync automatique ?
+ *
+ * - ligne vivante (ou sans cycle de vie déclaré) : dès que `status().stale` ;
+ * - ligne terminée : on n'y attend plus de nouveautés, mais ce qu'elle porte
+ *   déjà peut changer chez ses sources. Elle est donc recontrôlée, à un rythme
+ *   espacé (`finishedRecheckMs`) au lieu du délai de péremption ordinaire. La
+ *   Sync ne retélécharge que ce dont l'empreinte a changé.
+ *
+ * Une ligne terminée vide ou jamais synchronisée est à faire tout de suite.
  */
-export function catalogSkipsAutoSync(lifecycle: string | undefined): boolean {
-  return lifecycle === "finished";
+export function catalogAutoSyncDue(input: {
+  lifecycle: string | undefined;
+  status: Pick<ProviderCatalogStatus, "empty" | "stale" | "lastSyncAt">;
+  now?: Date;
+  finishedRecheckMs: number;
+}): boolean {
+  const { lifecycle, status } = input;
+  // `stale` reste le seul juge : un catalogue sans source à synchroniser se
+  // dit vide mais pas périmé, pour ne pas être relancé sans fin.
+  if (!status.stale) return false;
+  if (lifecycle !== "finished" || status.empty) return true;
+  const last = Date.parse(status.lastSyncAt ?? "");
+  if (!Number.isFinite(last)) return true;
+  const now = (input.now ?? new Date()).getTime();
+  return now - last > input.finishedRecheckMs;
 }
 
 function providerIdFromPayload(payload: unknown): string | null {
@@ -165,7 +197,6 @@ export async function maybeEnqueueCatalogueProviderSync(
   if (!isEnabled()) return false;
   const mdl = getCatalogProviderModule(providerId);
   if (!mdl?.catalog) return false;
-  if (catalogSkipsAutoSync(mdl.info.catalogLifecycle)) return false;
   let status;
   try {
     status = await mdl.catalog.status();
@@ -177,7 +208,12 @@ export async function maybeEnqueueCatalogueProviderSync(
     );
     return false;
   }
-  if (!status.stale) return false;
+  const due = catalogAutoSyncDue({
+    lifecycle: mdl.info.catalogLifecycle,
+    status,
+    finishedRecheckMs: finishedRecheckMs(),
+  });
+  if (!due) return false;
 
   const state = globalSyncState();
   state.syncScheduled ??= {};

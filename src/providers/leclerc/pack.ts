@@ -19,6 +19,12 @@ export type LeclercOpSpec = {
   family: LeclercFamilyId;
   /** Toujours `true` pour une op listée — sinon elle n’est pas dans `LECLERC_OPS`. */
   enabled: boolean;
+  /**
+   * `finished` : l'opération est close en magasin, plus rien de nouveau n'y
+   * est attendu ; la Sync automatique se contente de la recontrôler de loin
+   * en loin. `living` : opération en cours ou encore en cours de moisson.
+   */
+  lifecycle: "living" | "finished";
 };
 
 const FAMILY_EFFECT: Record<LeclercFamilyId, string> = {
@@ -40,6 +46,7 @@ function op(
   setCode: string,
   family: LeclercFamilyId,
   enabled: boolean,
+  lifecycle: LeclercOpSpec["lifecycle"] = "finished",
 ): LeclercOpSpec {
   return {
     setCode,
@@ -49,6 +56,7 @@ function op(
     effectPackId: FAMILY_EFFECT[family],
     family,
     enabled,
+    lifecycle,
   };
 }
 
@@ -71,7 +79,7 @@ export const LECLERC_OPS: readonly LeclercOpSpec[] = [
   op("marvel23", "marvel", true),
   op("marvel24", "marvel", true),
   op("disney25", "disney", true),
-  op("disney26", "disney", true),
+  op("disney26", "disney", true, "living"),
 ];
 
 export const LECLERC_ACTIVE_OPS: readonly LeclercOpSpec[] = LECLERC_OPS.filter(

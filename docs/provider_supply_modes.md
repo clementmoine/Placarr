@@ -50,13 +50,21 @@ Default when unset after materialize: `api_live`.
 
 ## `catalogLifecycle` (on `ProviderInfo`)
 
-| Value      | Meaning                                                   | Auto-sync                        |
-| ---------- | --------------------------------------------------------- | -------------------------------- |
-| `living`   | New prints / APK / API still arrive                       | Enqueue when `status().stale`    |
-| `finished` | Closed historical line (no new official product expected) | **Skip** auto-enqueue; manual OK |
+| Value      | Meaning                                                   | Auto-sync                                                         |
+| ---------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
+| `living`   | New prints / APK / API still arrive                       | Enqueue when `status().stale` (2 days by default)                 |
+| `finished` | Closed historical line (no new official product expected) | Re-check only: enqueue when stale **and** last Sync > 30 days old |
 
 Unset ⇒ treated as living for auto-sync. **Never** branch on provider ids in
-core / admin — read the trait only (`catalogSkipsAutoSync`).
+core / admin — read the trait only (`catalogAutoSyncDue`).
+
+`finished` does not mean frozen (owner's rule, 2026-12-16): we stop looking for
+new data, but what the line already holds may change at its sources, and a
+detected change must land. The re-check is the line's ordinary automatic Sync
+(`auto: true`): it downloads only what the ingest ledger sees as changed, and
+skips what the pack declares in `autoSkip`. Period:
+`PLACARR_CATALOG_FINISHED_RECHECK_MS`. An empty or never-synced finished line is
+synced at once. A manual Sync stays available at any time.
 
 Examples: Pokémon Live / TCGdex / Lorcana = `living`; Naruto Carddass /
 疾風伝 / Ultra / Ranks = `finished`.

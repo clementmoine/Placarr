@@ -343,7 +343,9 @@ export interface ProviderInfo {
   /**
    * Catalogue corpus lifecycle. Auto-sync reads this trait — never provider ids.
    * - `living`: new prints / APK / API still arrive → stale auto-enqueue OK.
-   * - `finished`: closed historical line → skip Plex-like auto-sync (manual OK).
+   * - `finished`: closed historical line → nothing new is expected, but what it
+   *   already holds may change at its sources: auto-sync re-checks it at a
+   *   slower pace (a month by default) instead of every stale period.
    * Unset = treat as living when `supplyMode` implies a catalog.
    * @see docs/provider_supply_modes.md
    */

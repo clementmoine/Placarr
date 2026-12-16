@@ -37,6 +37,7 @@ function buildOpModule(op: LeclercOpSpec) {
       effectPackId: op.effectPackId,
       printGame: LECLERC_PRINT_GAME,
       defaultLanguage: "fr",
+      catalogLifecycle: op.lifecycle,
       syncHint: `Catalogue Sync (admin) — ${label}`,
       websiteUrl: "https://www.e.leclerc/",
       notes: `Opération collector E.Leclerc « ${label} » → \`data/${op.packId}/\`. Checklist curated. Catalogue-only, pas de foil.`,

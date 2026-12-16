@@ -141,7 +141,8 @@ export type LocalTcgLineSpec = {
    */
   borrowFaceAcrossLocales?: boolean;
   /**
-   * Closed historical line → skip Plex-like auto-sync. Default unset (= living).
+   * Closed historical line → auto-sync only re-checks it from time to time.
+   * Default unset (= living).
    */
   catalogLifecycle?: "living" | "finished";
   /**

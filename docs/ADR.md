@@ -474,6 +474,18 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
 - **Conséquences** : voir `docs/provider_supply_modes.md` ; densification
   `faces.ts` / dossiers d'action live ; Nest commerce / Naruto en phases
   suivantes.
+- **Addendum du 16 décembre 2026 — « terminé » n'est pas « figé »** (décision
+  du propriétaire) : sur une ligne terminée on ne cherche plus de nouvelles
+  données, mais l'existant peut changer chez ses sources et un changement
+  détecté doit arriver. La Sync automatique ne saute donc plus ces lignes :
+  elle les recontrôle quand leur dernière Sync a plus de 30 jours
+  (`PLACARR_CATALOG_FINISHED_RECHECK_MS`), au lieu des 2 jours d'une ligne
+  vivante (`catalogAutoSyncDue`, `lib/admin/catalogueAutoSync.ts`). Le
+  recontrôle est la Sync automatique ordinaire de la ligne : le registre
+  d'ingestion ne retélécharge que ce dont l'empreinte a changé. Limite
+  connue : aucune étape n'est encore déclarée « recherche de nouveautés » ;
+  une ligne terminée repasse donc aussi par ses étapes de découverte, sauf
+  celles que son pack range dans `autoSkip`.
 
 ## ADR-023 — Croissance catalogue : ré-embed, pas retrain
 

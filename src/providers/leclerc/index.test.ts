@@ -29,6 +29,15 @@ import {
 } from "./printKey";
 
 describe("leclerc provider hooks", () => {
+  it("une opération close est une ligne terminée, celle en cours reste vivante", () => {
+    expect(leclercDisney25Module.info.catalogLifecycle).toBe("finished");
+    expect(leclercMarvel21Module.info.catalogLifecycle).toBe("finished");
+    expect(leclercDisney26Module.info.catalogLifecycle).toBe("living");
+    for (const [i, op] of LECLERC_ACTIVE_OPS.entries()) {
+      expect(leclercModules[i]!.info.catalogLifecycle).toBe(op.lifecycle);
+    }
+  });
+
   it("declares one local catalogue line per active opération", () => {
     expect(leclercModules.map((m) => m.info.id)).toEqual(
       LECLERC_ACTIVE_OPS.map((op) => op.providerId),

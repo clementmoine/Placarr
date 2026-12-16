@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 
+import { backgroundWorkRetryDelayMs } from "@/core/collect/jobs/retryDelay";
 import { prisma } from "@/lib/db/prisma";
 
 export const BACKGROUND_WORK_KIND = {
@@ -571,7 +572,6 @@ export async function failBackgroundWorkJob(
   options: { retryDelayMs?: number; maxAttempts?: number } = {},
 ): Promise<void> {
   const maxAttempts = options.maxAttempts ?? 3;
-  const retryDelayMs = options.retryDelayMs ?? 15_000;
   const job = await prisma.backgroundWorkJob.findUnique({
     where: { id: jobId },
     select: { attempts: true, status: true },
@@ -582,6 +582,8 @@ export async function failBackgroundWorkJob(
     error instanceof Error ? error.message.slice(0, 2000) : String(error);
 
   if (job.attempts < maxAttempts) {
+    const retryDelayMs =
+      options.retryDelayMs ?? backgroundWorkRetryDelayMs(job.attempts);
     await prisma.backgroundWorkJob.update({
       where: { id: jobId },
       data: {

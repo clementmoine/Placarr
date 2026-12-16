@@ -317,6 +317,36 @@ describe("workQueue", () => {
     );
   });
 
+  it("espace les reprises à mesure que les essais s'accumulent", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-16T12:00:00.000Z"));
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const runAfterFor = async (
+      attempts: number,
+      options?: { retryDelayMs?: number },
+    ) => {
+      h.update.mockClear();
+      h.findUnique.mockResolvedValueOnce({ attempts, status: "running" });
+      await failBackgroundWorkJob("job-1", new Error("boom"), options);
+      return h.update.mock.calls[0]?.[0].data.runAfter;
+    };
+    try {
+      expect(await runAfterFor(1)).toEqual(
+        new Date("2026-12-16T12:00:15.000Z"),
+      );
+      expect(await runAfterFor(2)).toEqual(
+        new Date("2026-12-16T12:01:00.000Z"),
+      );
+      // Un délai explicite garde la priorité, sans aléa.
+      expect(await runAfterFor(2, { retryDelayMs: 5_000 })).toEqual(
+        new Date("2026-12-16T12:00:05.000Z"),
+      );
+    } finally {
+      vi.mocked(Math.random).mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("marks a job failed after max attempts", async () => {
     h.findUnique.mockResolvedValueOnce({ attempts: 3, status: "running" });
     await failBackgroundWorkJob("job-1", new Error("boom"));

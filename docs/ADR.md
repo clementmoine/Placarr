@@ -1694,7 +1694,7 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 ## ADR-053 — La scène d'un client foil est une donnée extraite, déclarée par le pack
 
 - **Date** : 2026-12-16
-- **Statut** : Proposé
+- **Statut** : Accepté (validée par le propriétaire le 2026-12-16)
 - **Contexte** : le moteur WebGL exécute tels quels les fragments extraits des
   clients Unity (28 Pokémon TCG Live, 62 Lorcana, 9 Fusion World). Le constat
   `docs/backlog/2026-12-16-foil-ecarts-clients-unity.md` montre que les écarts

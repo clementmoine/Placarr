@@ -115,8 +115,9 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   - `chocobonplan` : déjà porté par `shared/algolia.ts`.
 - **`narutocarddass`** : `scrape/catalogues.ts` et `parse/catalogues.ts`
   concatènent une dizaine de sites, chacun avec son propre `fetch` ;
-  `NARUTO_SEALED_SKUS` (766 lignes) est une table de données en TypeScript
-  (ADR-006 : `curated/`) ; ~~`CARD_FAMILY` est défini deux fois~~ (une seule table depuis le 15 décembre, `narutoCardFamily`).
+  ~~`NARUTO_SEALED_SKUS` (766 lignes) est une table de données en TypeScript
+  (ADR-006 : `curated/`)~~ (fait le 16 décembre 2026 : 59 SKU dans
+  `curated/sources/sealed-skus.json`, 21 displays EN toujours déduits) ; ~~`CARD_FAMILY` est défini deux fois~~ (une seule table depuis le 15 décembre, `narutoCardFamily`).
 - **Packs historiques** : ADR-049, toujours « Proposé ».
 - ~~33 fichiers `durableEvidence.ts` quasi identiques~~ — fait le
   16 décembre : 31 déclarent leur URL et leurs champs à

@@ -8,7 +8,7 @@ Root is organised by **action**, not by leftover verb filenames.
 | Provider contract       | `index.ts`             | Thin `ProviderModule` only                                       |
 | Extract orchestration   | `extract.ts`           | Catalogue Sync step runner                                       |
 | Search prints           | `search.ts`            | Print search, orientation, candidates                            |
-| Sealed products         | `sealed.ts`            | SKUs, volume products, tin-box promos                            |
+| Sealed products         | `sealed.ts`            | SKUs (`curated/sources/sealed-skus.json`), volumes, tin promos   |
 | Disk / faces            | `disk.ts`              | Card paths, face bytes, face choice, vol.1 faces                 |
 | Identity                | `identity.ts`          | Collectors, appearances, facts, known-cards, FR checklist, names |
 | Pack line (client-safe) | `packs.ts`             | Pack id + verso/line helpers (admin bundle; no `node:`)          |

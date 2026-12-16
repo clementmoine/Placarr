@@ -120,6 +120,15 @@ Wayback durable…) attestant ce qu'un dump ne prouve plus. Importés au build d
 pack : `narutocarddass` (`mergeAttestedLedgers.ts`), `narutoshippuden`
 (`buildFromLedgers.ts`), `narutoranks`, `narutoultra`.
 
+**Table de SKU scellés** — `narutocarddass/curated/sources/sealed-skus.json`
+(lue par `sources/sealedSkus.ts`) : les produits Carddass assemblés à la main,
+dans l'ordre que voient les lecteurs. Provenance et réserves vont dans le champ
+`notes` de l'entrée, jamais dans les specs rendues. Le chargeur valide chaque
+entrée et lève si l'une est mal formée. Les displays EN déduits des relevés de
+packshots n'y sont pas : `sealed.ts` les insère derrière
+`derivedDisplaysAfter`. Contenu garanti d'un SKU : toujours
+`products-contents.json`.
+
 **Syncables ≠ curated.** Checklists / ledgers crawlés + `observed` (y compris
 dumps historiques plus jamais réécrits) → `data/<pack>/sources/` via
 `definePackSyncedSources(packId)` (`@/providers/shared/syncedSources`) :

@@ -16,7 +16,7 @@ export const FOIL_MAX_TILT_DEG = 18;
 export const FOIL_DUAL_FRAG_TIME_FACTOR = 0.4;
 
 /**
- * Live light lean: full edge → ±1 into `_LightDirection` (camera stays rest).
+ * Live lean: full edge → ±1 (camera and light stay at rest).
  * Mesh TBN (`u_CardLean`) is scaled to {@link FOIL_MAX_TILT_DEG} in the renderer.
  */
 export const FOIL_LIVE_LEAN_AMPLITUDE = 1;
@@ -60,7 +60,7 @@ export function liveWebglTiltFromLight(
  * - Dual-frag without an explicit factor falls back to
  *   {@link FOIL_DUAL_FRAG_TIME_FACTOR}.
  * - Single-frag Live sheets omit `_TimeFactor` — use full ±1 so
- *   `_LightDirection` swings (a ±0.4 light cap starved the sheen vs TCG Live).
+ *   the mesh tip swings (a ±0.4 cap starved the sheen vs TCG Live).
  */
 export function foilLeanAmplitude(opts: {
   timeFactor?: number | null;

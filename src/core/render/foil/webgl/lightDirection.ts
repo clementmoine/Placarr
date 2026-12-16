@@ -3,16 +3,12 @@
  *
  * 1. `_WorldSpaceCameraPos` stays at rest `(0, 1.7, 1.3)` — Unity world camera
  *    (slightly elevated frontal), not a MAT lean slider.
- * 2. Pointer lean splits:
- *    - `_LightDirection` — orbits the **MAT sheet** rest (AceFoil `(0,1,0)`,
- *      Stamped/SvHolo `(0,0,1)`, SunPillar `(0,0,-1)`, …) at full ±1 edge.
- *      Forcing every leaf to +Y made UseVertexNomal leaves (Stamped) get
- *      N·L≈0 and crush under SDL 0.3.
- *    - `u_CardLean` — physical mesh tip matching CSS ±18°
- *      ({@link LIVE_MESH_LEAN_SCALE}), always Y-up card space — not ±45°.
+ * 2. Pointer lean moves `u_CardLean` only — physical mesh tip matching CSS
+ *    ±18° ({@link LIVE_MESH_LEAN_SCALE}), always Y-up card space — not ±45°.
+ *    La lumière ne bouge pas : c'est une constante du monde, posée par le bloc
+ *    de propriétés du client (`FoilScene.propertyBlock`), sinon par la fiche.
  *
- * Callers should pass full-range lean (±1 at card edge) for Live light —
- * a Lorcana-style ±0.4 `_TimeFactor` cap leaves the light almost frontal.
+ * Callers should pass full-range lean (±1 at card edge).
  */
 
 /** CSS / playroom card tip (±18°) → VS `normalize(lean.x, 1, lean.y)` scale. */
@@ -67,9 +63,10 @@ export function meshLeanWithRestBias(
   return tip;
 }
 /**
- * Map pointer lean onto a unit `_LightDirection`, orbiting the sheet rest.
+ * Map pointer lean onto a unit vector tipped around a rest axis (the card
+ * normal, see {@link liveCardTbnFromLean}).
  *
- * Dominant rest axis picks the lean plane (Y-up AceFoil vs Z-forward Stamped).
+ * Dominant rest axis picks the lean plane.
  */
 export function lightDirectionFromTilt(
   x: number,

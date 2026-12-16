@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { meshUvTransform, parseFoilScene } from "./scene";
+import {
+  foilTimeAt,
+  meshUvTransform,
+  parseFoilScene,
+  propertyBlockValue,
+} from "./scene";
 
 const RECT = { u0: 0.14, v0: 0, u1: 0.86, v1: 1 };
 
@@ -61,5 +66,51 @@ describe("meshUvTransform", () => {
     const [ox, oy, sx, sy] = meshUvTransform(scene);
     expect([ox, oy, sy]).toEqual([0.14, 0, 1]);
     expect(sx).toBeCloseTo(0.72, 10);
+  });
+});
+
+describe("bloc de propriétés et globaux", () => {
+  const scene = parseFoilScene({
+    propertyBlock: {
+      _Limit: { value: 0.7, source: "client.dll, Props::Default" },
+      _Light: { value: [0, 0, -1, 0], source: "client.dll, Props::Default" },
+      _PerCard: { value: null, source: null },
+      _Broken: { value: "0.7", source: "x" },
+      _BrokenVector: { value: [0, null, 1], source: "x" },
+    },
+    globals: {
+      _Clock: {
+        value: { speed: 1, wrap: 800 },
+        source: "client.dll, Clock::Update",
+      },
+      _NoWrap: { value: { speed: 1, wrap: 0 }, source: "x" },
+    },
+  });
+
+  it("garde chaque valeur attestée avec sa preuve", () => {
+    expect(scene?.propertyBlock._Limit).toEqual({
+      value: 0.7,
+      source: "client.dll, Props::Default",
+    });
+    expect(propertyBlockValue(scene, "_Light")).toEqual([0, 0, -1, 0]);
+    expect(scene?.globals._Clock?.value).toEqual({ speed: 1, wrap: 800 });
+  });
+
+  it("laisse à null une valeur absente ou illisible", () => {
+    for (const name of ["_PerCard", "_Broken", "_BrokenVector", "_Absent"]) {
+      expect(propertyBlockValue(scene, name), name).toBeNull();
+    }
+    expect(scene?.globals._NoWrap?.value).toBeNull();
+    expect(propertyBlockValue(null, "_Limit")).toBeNull();
+    expect(parseFoilScene({})).toMatchObject({
+      propertyBlock: {},
+      globals: {},
+    });
+  });
+
+  it("replie le temps cumulé du client sur sa période", () => {
+    expect(foilTimeAt({ speed: 1, wrap: 800 }, 10)).toBe(10);
+    expect(foilTimeAt({ speed: 1, wrap: 800 }, 800)).toBe(0);
+    expect(foilTimeAt({ speed: 0.5, wrap: 800 }, 1700)).toBe(50);
   });
 });

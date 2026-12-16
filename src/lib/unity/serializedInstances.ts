@@ -14,13 +14,31 @@ import path from "node:path";
 
 import { loadSerializedAssets } from "@/lib/unity/apkAssets";
 
-import type { CardContext, SerializedVariants } from "./clientScenes";
 import {
   readSerializedFields,
   type SerializedField,
   type SerializedValue,
+  type SerializedVariants,
 } from "./managedConstants";
-import { cardView, type RectNode, type Vec2 } from "./sceneLayout";
+import {
+  cardView,
+  type CardView,
+  type RectNode,
+  type Vec2,
+} from "./sceneLayout";
+
+/** Une vue de carte du client : où sa caméra voit la carte. */
+export type CardContext = {
+  file: string;
+  /** Canevas racine, rectangle de la carte et caméra, par leur nom d'objet. */
+  canvas: string;
+  rect: string;
+  camera: string;
+  fovDeg: number;
+  /** Rotation monde de la caméra, quaternion `(x, y, z, w)`. */
+  cameraRotation: number[];
+  view: CardView;
+};
 
 const GAME_OBJECT = 1;
 const CAMERA = 20;

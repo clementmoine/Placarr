@@ -39,24 +39,15 @@ const BASE_TEXTURES: FoilMaterial["textures"] = {
   _CardColdFoilMask: { role: "secondVarnishMask", srgb: true },
 };
 
-/** Shared defaults from `MAT_Cards3D_*` when a leaf omits the sheet value. */
+/**
+ * Shared defaults from `MAT_Cards3D_*` when a leaf omits the sheet value.
+ * Luminosité, ombrage et limite d'ombre n'y sont pas : le client les pose par
+ * bloc de propriétés, lu dans sa scène (`FoilScene.propertyBlock`).
+ */
 const BASE_FLOATS: FoilMaterial["floats"] = {
-  _OverallBrightness: 1,
-  _CardLighting_On: 1,
   _NormalMask_On: 1,
-  _ShadowDarknessLimit: 0.75,
   _FoilAnimation: 1,
 };
-
-/**
- * Global de shader que le client pose par script, pas par la fiche : le temps
- * cumulé du foil (`HolofoilAnimManager.Update`, client `cf40df27e3ae`). 26 des
- * 28 fragments y lisent leur défilement ; sans valeur il vaut 0 et tout se
- * fige. Le client le replie sur 800 s et le multiplie par une vitesse réglable
- * (1 par défaut) : ces deux valeurs attendent la scène lue du client
- * (docs/backlog/2026-12-16-foil-ecarts-clients-unity.md §4.2).
- */
-const TIME_FLOATS: string[] = ["_GlobalHolofoilAnimTime"];
 
 /** Dossier du pack sous `data/` : là où l'extraction écrit `scene.json`. */
 const PACK_DATA_ID = "pokemon";
@@ -340,8 +331,6 @@ const SHARED_FLOAT_OVERRIDES: Record<string, Record<string, number>> = {
   FlatSilver_CC: { _UseCCFoil: 1 },
   SwSecret: LEGACY_MOTION_ON,
   SwSecreT02: LEGACY_MOTION_ON,
-  // Stamped keeps dump floats (SDL 0.3 + UseVertexNomal). WebGL light must
-  // orbit the sheet rest `(0,0,1)` — see `restLightFromSheet` / lean contract.
 };
 
 /**
@@ -465,10 +454,9 @@ function materialForSheet(
     ...(isNonFoil ? { webgl: false as const } : {}),
     textures,
     floats: mergeMaterialFloats(sheet?.floats, sheetName),
-    timeFloats: TIME_FLOATS,
-    // Le mesh `Card` n'occupe qu'une partie de sa texture carrée : les UV du
-    // mesh viennent de la scène du client (ADR-053), `*_ST` reste l'identité
-    // de la fiche.
+    // Scène du client (ADR-053) : UV du mesh `Card` (il n'occupe qu'une partie
+    // de sa texture carrée, `*_ST` reste l'identité de la fiche), bloc de
+    // propriétés par-dessus la fiche, temps du foil.
     scene: parseFoilScene(loadFoilScene(PACK_DATA_ID)),
     colors: { ...sheetColorsFrom(sheet) },
   };

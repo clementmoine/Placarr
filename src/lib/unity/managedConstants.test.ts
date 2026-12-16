@@ -8,12 +8,13 @@ import {
   constantArgumentBefore,
   fieldInitialiser,
   globalConstants,
+  majorityValue,
   overridingFields,
   readManagedAssembly,
   readSerializedFields,
+  resolveBlockConstant,
   type SerializedField,
 } from "./managedConstants";
-import { majorityValue, restBasis } from "./clientScenes";
 
 /** `ldc.r4 <valeur>` en octets. */
 function ldcR4(value: number): number[] {
@@ -139,21 +140,52 @@ describe("majorityValue", () => {
   });
 });
 
-describe("restBasis", () => {
-  it("tourne la face vers sa lumière, u à droite et v en haut", () => {
-    const basis = restBasis([0, 0, -1, 0]);
-    expect(basis.normal).toEqual([0, 0, -1]);
-    expect(basis.tangent[0]).toBeCloseTo(1);
-    expect(basis.bitangent[1]).toBeCloseTo(1);
+const constant = {
+  uniform: "_Shading",
+  value: 1,
+  source: "Props::Default",
+  overridable: true,
+  toggle: true,
+};
+
+describe("resolveBlockConstant", () => {
+  it("le booléen sérialisé prime sur la constante du code", () => {
+    const serialized = {
+      Loader: {
+        instances: 16,
+        variants: [
+          { values: { _shade: false }, count: 15 },
+          { values: { _shade: true }, count: 1 },
+        ],
+      },
+    };
+    expect(
+      resolveBlockConstant(
+        constant,
+        [{ uniform: "_Shading", type: "Loader", field: "_shade" }],
+        serialized,
+      ),
+    ).toEqual({
+      value: 0,
+      source: "Loader._shade, sérialisé (15 instances sur 16)",
+    });
   });
 
-  it("garde une base orthonormée pour une carte à plat", () => {
-    const { tangent, bitangent, normal } = restBasis([0, 1, 0, 0]);
-    const dot = (a: readonly number[], b: readonly number[]) =>
-      a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-    expect(dot(tangent, normal)).toBeCloseTo(0);
-    expect(dot(bitangent, normal)).toBeCloseTo(0);
-    expect(dot(tangent, bitangent)).toBeCloseTo(0);
+  it("une bascule recalculée par carte n'est pas une mesure", () => {
+    expect(resolveBlockConstant(constant, [], {})).toEqual({
+      value: null,
+      source: null,
+    });
+  });
+
+  it("une constante du code garde sa valeur et sa méthode", () => {
+    expect(
+      resolveBlockConstant(
+        { ...constant, value: 0.7, toggle: false, overridable: false },
+        [],
+        {},
+      ),
+    ).toEqual({ value: 0.7, source: "Props::Default" });
   });
 });
 

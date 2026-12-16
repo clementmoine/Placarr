@@ -66,7 +66,7 @@ export function idlePointerFromSeconds(seconds: number): {
  *
  * `leanFromPointer` scales CSS tip degrees by {@link IDLE_LEAN_FACTOR}.
  * `lightX`/`lightY` use {@link IDLE_LIGHT_FACTOR} — Live WebGL maps those
- * through ±1 `_LightDirection` / `u_CardLean` (see `foilLeanAmplitude`). Full
+ * through ±1 `u_CardLean` (see `foilLeanAmplitude`). Full
  * fake-pointer (±28%) was hover-hot on SunLava; matching tip factor (0.35)
  * made idle foil look frozen. Light stays a bit livelier than the tip.
  */

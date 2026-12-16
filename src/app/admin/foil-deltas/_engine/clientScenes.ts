@@ -3,7 +3,7 @@
  *
  * Aucune valeur de scène n'est écrite ici : le rectangle d'UV vient du dump du
  * mesh, le bloc de propriétés, les globaux et les limites d'inclinaison sont
- * lus dans le code managé du client (`managedConstants`), le ratio vient du
+ * lus dans le code managé du client (`lib/unity/managedConstants`), le ratio vient du
  * dump ou de la face. Ce fichier ne porte que la recette de lecture, et ce qui
  * reste non attesté est nommé comme tel.
  *
@@ -19,6 +19,16 @@ import {
   frostEffectsLayerMax,
 } from "@/lib/unity/frostCardVariants";
 
+import {
+  majorityValue,
+  resolveBlockConstant,
+  type BlockConstant,
+  type BlockOverride,
+  type GlobalConstant,
+  type SerializedVariants,
+} from "@/lib/unity/managedConstants";
+import type { CardContext } from "@/lib/unity/serializedInstances";
+
 import { fusionWorldCardBundle } from "@/providers/dragonball/dbsfw/masks";
 
 import type { ClientMaterial } from "./clientMaterials";
@@ -29,31 +39,6 @@ import {
   POKEMON_EFFECT_PACK_ID,
 } from "@/effects";
 
-import type {
-  BlockConstant,
-  GlobalConstant,
-  SerializedValue,
-} from "./managedConstants";
-
-/** Une vue de carte du client : où sa caméra voit la carte. */
-export type CardContext = {
-  file: string;
-  /** Canevas racine, rectangle de la carte et caméra, par leur nom d'objet. */
-  canvas: string;
-  rect: string;
-  camera: string;
-  fovDeg: number;
-  /** Rotation monde de la caméra, quaternion `(x, y, z, w)`. */
-  cameraRotation: number[];
-  view: CardView;
-};
-
-/** Les réglages distincts d'un script, avec le nombre d'instances de chacun. */
-export type SerializedVariants = {
-  instances: number;
-  variants: { values: Record<string, SerializedValue>; count: number }[];
-};
-import type { CardView } from "./sceneLayout";
 import { basisFacingCamera } from "./unityCardMath";
 import type {
   UnityCardBasis,
@@ -161,7 +146,7 @@ export type SceneDump = {
   /** Bornes du glisser telles que le constructeur du script les pose. */
   tilt: { limit: number; depth: number; source: string; type: string } | null;
   /** Champs sérialisés qui remplacent une valeur du bloc par défaut. */
-  overrides: { uniform: string; type: string; field: string }[];
+  overrides: BlockOverride[];
   /** Réglages réels des scripts, lus dans les scènes et prefabs du client. */
   serialized: Record<string, SerializedVariants>;
   /** Vues de carte du client, de la plus grande à l'écran à la plus petite. */
@@ -446,25 +431,6 @@ export function restBasis(light: readonly number[] | null): UnityCardBasis {
   return { tangent, bitangent, normal };
 }
 
-/** La valeur la plus fréquente d'un champ parmi les instances d'un script. */
-export function majorityValue(
-  type: SerializedVariants | undefined,
-  field: string,
-): { value: SerializedValue; count: number; instances: number } | null {
-  if (!type) return null;
-  const counts = new Map<string, { value: SerializedValue; count: number }>();
-  for (const variant of type.variants) {
-    const value = variant.values[field];
-    if (value === undefined) continue;
-    const key = JSON.stringify(value);
-    const entry = counts.get(key) ?? { value, count: 0 };
-    entry.count += variant.count;
-    counts.set(key, entry);
-  }
-  const best = [...counts.values()].sort((a, b) => b.count - a.count)[0];
-  return best ? { ...best, instances: type.instances } : null;
-}
-
 /** La scène et ses preuves, à partir de ce que la route a relu. */
 export function sceneFromDump(
   recipe: ClientSceneRecipe,
@@ -480,37 +446,32 @@ export function sceneFromDump(
     const shown = Array.isArray(constant.value)
       ? `(${constant.value.join(", ")})`
       : String(constant.value);
-    // Le réglage sérialisé du champ qui remplace cette valeur, s'il est lu.
-    const override = dump.overrides.find(
-      (entry) => entry.uniform === constant.uniform,
+    const applied = resolveBlockConstant(
+      constant,
+      dump.overrides,
+      dump.serialized,
     );
-    const real = override
-      ? majorityValue(dump.serialized[override.type], override.field)
-      : null;
-    if (override && real && typeof real.value === "boolean") {
-      floats[constant.uniform] = real.value ? 1 : 0;
+    if (applied.value === null) {
+      // Une bascule que le client recalcule par carte n'est pas une mesure.
       facts.push({
         label: constant.uniform,
-        value: `${real.value ? 1 : 0} (${real.count} instances sur ${real.instances})`,
-        proof: `${override.type}.${override.field}, sérialisé`,
+        value: `${shown} par défaut, recalculé par carte : non appliqué`,
+        proof: constant.source,
       });
       continue;
     }
-    // Une bascule que le client recalcule par carte n'est pas une mesure.
-    const skipped = constant.toggle && constant.overridable;
+    const fromCode = applied.source === constant.source;
     facts.push({
       label: constant.uniform,
-      value: skipped
-        ? `${shown} par défaut, recalculé par carte : non appliqué`
+      value: !fromCode
+        ? String(applied.value)
         : constant.overridable
           ? `${shown} (le client peut le remplacer à l'exécution)`
           : shown,
-      proof: constant.source,
+      proof: applied.source,
     });
-    if (skipped) continue;
-    if (Array.isArray(constant.value))
-      vectors[constant.uniform] = constant.value;
-    else floats[constant.uniform] = constant.value;
+    if (Array.isArray(applied.value)) vectors[constant.uniform] = applied.value;
+    else floats[constant.uniform] = applied.value;
   }
 
   const globals = dump.globals.map((global) => {

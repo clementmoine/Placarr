@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { foilPackDir } from "@/providers/shared/foilPaths";
+import { foilPackDir, packStagingDir } from "@/providers/shared/foilPaths";
 import {
   buildKeyedCards,
   writeFoilManifestDump,
@@ -14,6 +14,7 @@ import {
 } from "@/providers/pokemon/live/extract/buildRuntimeCards";
 import { dumpPokemonCardApk } from "@/providers/pokemon/live/extract/dumpCardApk";
 import { extractCardsNode } from "@/providers/pokemon/live/extract/extractCardsNode";
+import { syncFoilSceneFile } from "@/providers/pokemon/live/extract/foilScene";
 import {
   ensureCssStencilAlpha,
   extractShadersBundle,
@@ -113,6 +114,16 @@ export async function extractAllNode(
       }
     }
   }
+
+  // Après les fragments : leurs uniformes disent quoi chercher dans le client.
+  const scene = await syncFoilSceneFile({
+    foilDir: packDir,
+    stagingDir: packStagingDir(opts.repo, "pokemon"),
+    quad: apkResult.cardQuad,
+  });
+  rawLog.info(
+    `── foil scene → block=${Object.keys(scene.propertyBlock).length} globals=${Object.keys(scene.globals).length}`,
+  );
 
   const carved = await ensureCssStencilAlpha(path.join(packDir, "textures"));
   if (carved.length > 0) {

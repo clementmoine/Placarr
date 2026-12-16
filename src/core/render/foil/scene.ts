@@ -4,8 +4,9 @@
  * l'extraction du pack et rangé dans `data/<pack>/foil/scene.json`.
  *
  * Le pack attache la scène à ses matériaux (`FoilMaterial.scene`) ; le
- * renderer l'applique sans savoir de quel jeu elle vient. Seule la notion
- * `mesh.uvRect` est branchée ; les autres arrivent tranche par tranche.
+ * renderer l'applique sans savoir de quel jeu elle vient. Sont branchés le
+ * rectangle d'UV du mesh, le bloc de propriétés et les globaux de shader ; les
+ * autres notions arrivent tranche par tranche.
  */
 
 import type { UvRect } from "@/core/render/unity/cardCrop";
@@ -18,6 +19,12 @@ import type { UvRect } from "@/core/render/unity/cardCrop";
  */
 export type FoilAttested<T> = { value: T | null; source: string | null };
 
+/**
+ * Loi d'un global de temps que le client cumule à chaque image :
+ * `(Σ dt × speed) % wrap`, en secondes.
+ */
+export type FoilTimeLaw = { speed: number; wrap: number };
+
 export type FoilScene = {
   mesh: {
     /**
@@ -26,6 +33,13 @@ export type FoilScene = {
      */
     uvRect: FoilAttested<UvRect>;
   };
+  /**
+   * Valeurs que le client pose par bloc de propriétés sur toute carte, par nom
+   * d'uniforme. Elles priment sur la fiche du matériau.
+   */
+  propertyBlock: Record<string, FoilAttested<number | number[]>>;
+  /** Globaux de shader que le client pilote par le temps, par nom. */
+  globals: Record<string, FoilAttested<FoilTimeLaw>>;
 };
 
 /** Forme de `scene.json`. */
@@ -54,15 +68,82 @@ function uvRect(raw: unknown): UvRect | null {
   return rect.u1 > rect.u0 && rect.v1 > rect.v0 ? rect : null;
 }
 
+function blockValue(raw: unknown): number | number[] | null {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  return Array.isArray(raw) &&
+    raw.length > 0 &&
+    raw.every((n) => typeof n === "number" && Number.isFinite(n))
+    ? (raw as number[])
+    : null;
+}
+
+function timeLaw(raw: unknown): FoilTimeLaw | null {
+  const law = record(raw);
+  const { speed, wrap } = law ?? {};
+  return typeof speed === "number" &&
+    Number.isFinite(speed) &&
+    typeof wrap === "number" &&
+    Number.isFinite(wrap) &&
+    wrap > 0
+    ? { speed, wrap }
+    : null;
+}
+
+/** Une entrée `{ value, source }` ; illisible, elle vaut « non trouvée ». */
+function attested<T>(
+  raw: unknown,
+  read: (value: unknown) => T | null,
+): FoilAttested<T> {
+  const entry = record(raw);
+  const value = read(entry?.value);
+  if (value === null) return UNKNOWN;
+  const source = typeof entry?.source === "string" ? entry.source : null;
+  return { value, source };
+}
+
+function attestedByName<T>(
+  raw: unknown,
+  read: (value: unknown) => T | null,
+): Record<string, FoilAttested<T>> {
+  return Object.fromEntries(
+    Object.entries(record(raw) ?? {}).map(([name, entry]) => [
+      name,
+      attested(entry, read),
+    ]),
+  );
+}
+
 /** `scene.json` relu ; `null` quand le fichier est absent ou illisible. */
 export function parseFoilScene(raw: unknown): FoilScene | null {
   const file = record(raw);
   if (!file) return null;
-  const entry = record(record(file.mesh)?.uvRect);
-  const value = uvRect(entry?.value);
-  if (!value) return { mesh: { uvRect: UNKNOWN } };
-  const source = typeof entry?.source === "string" ? entry.source : null;
-  return { mesh: { uvRect: { value, source } } };
+  return {
+    mesh: { uvRect: attested(record(file.mesh)?.uvRect, uvRect) },
+    propertyBlock: attestedByName(file.propertyBlock, blockValue),
+    globals: attestedByName(file.globals, timeLaw),
+  };
+}
+
+/** Valeur du bloc de propriétés pour cet uniforme ; `null` : non attestée. */
+export function propertyBlockValue(
+  scene: FoilScene | null | undefined,
+  uniform: string,
+): number | number[] | null {
+  return scene?.propertyBlock[uniform]?.value ?? null;
+}
+
+/** Les globaux de temps dont la loi est attestée. */
+export function timeGlobals(
+  scene: FoilScene | null | undefined,
+): { name: string; law: FoilTimeLaw }[] {
+  return Object.entries(scene?.globals ?? {}).flatMap(([name, { value }]) =>
+    value ? [{ name, law: value }] : [],
+  );
+}
+
+/** Valeur d'un global de temps après `seconds` secondes d'affichage. */
+export function foilTimeAt(law: FoilTimeLaw, seconds: number): number {
+  return (seconds * law.speed) % law.wrap;
 }
 
 /**

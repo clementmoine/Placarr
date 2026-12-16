@@ -104,14 +104,9 @@ export type FoilMaterial = {
   floats: Record<string, number>;
   colors: Record<string, number[]>;
   /**
-   * Flottants qu'un script du client pose à chaque image avec le temps écoulé
-   * (globaux de shader). Le renderer leur donne l'horloge partagée, en
-   * secondes ; sans cela ils valent 0 et ce qu'ils font défiler se fige.
-   */
-  timeFloats?: string[];
-  /**
    * Scène du client (ADR-053), lue par le pack dans son `scene.json`. Absente :
-   * le renderer garde son comportement neutre (UV du mesh `0..1`).
+   * le renderer garde son comportement neutre (UV du mesh `0..1`, fiche du
+   * matériau telle quelle, globaux du client à 0).
    */
   scene?: FoilScene | null;
   /** Pocket: property list for UBO rebound. */

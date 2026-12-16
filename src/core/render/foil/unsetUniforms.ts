@@ -4,6 +4,7 @@
  * foil en silence. Lecture du source, sans contexte WebGL : utilisable par
  * l'audit des écarts (`foilUniformGaps`) et par les tests.
  */
+import { propertyBlockValue, timeGlobals } from "./scene";
 import type { FoilMaterial } from "./types";
 
 /** Ce que `webgl/renderer.ts` pose pour tout matériau, sans déclaration. */
@@ -13,9 +14,7 @@ const ENGINE_UNIFORMS = new Set([
   "_SinTime",
   "_Tilt",
   "_DeviceRotationDegrees",
-  "_LightDirection",
   "_WorldSpaceCameraPos",
-  "_OverallBrightness",
 ]);
 
 /** Matrices objet ↔ monde et `*_ST` : identité par défaut. */
@@ -31,19 +30,20 @@ const UNIFORM_DECLARATION =
  */
 export function unsetFragmentUniforms(
   fragmentSource: string,
-  material: Pick<FoilMaterial, "floats" | "colors" | "timeFloats">,
+  material: Pick<FoilMaterial, "floats" | "colors" | "scene">,
 ): string[] {
   const provided = new Set([
     ...ENGINE_UNIFORMS,
     ...Object.keys(material.floats),
     ...Object.keys(material.colors),
-    ...(material.timeFloats ?? []),
+    ...timeGlobals(material.scene).map(({ name }) => name),
   ]);
   return [...fragmentSource.matchAll(UNIFORM_DECLARATION)]
     .map((match) => match[1]!)
     .filter(
       (name) =>
         !provided.has(name) &&
+        propertyBlockValue(material.scene, name) === null &&
         !ENGINE_UNIFORM_PATTERN.test(name) &&
         // Déclaré mais jamais lu : le compilateur l'élimine.
         (fragmentSource.match(new RegExp(`\\b${name}\\b`, "g"))?.length ?? 0) >

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { parseFoilScene } from "@/core/render/foil/scene";
 import type { FoilMaterial } from "@/core/render/foil/types";
 
 import { foilUniformGaps } from "./foilUniformGaps";
@@ -39,7 +40,13 @@ describe("foilUniformGaps", () => {
         pack({
           a: material("a.frag"),
           b: material("a.frag"),
-          c: material("a.frag", { timeFloats: ["_Clock"] }),
+          c: material("a.frag", {
+            scene: parseFoilScene({
+              globals: {
+                _Clock: { value: { speed: 1, wrap: 800 }, source: "x" },
+              },
+            }),
+          }),
         }),
       ],
       (dataPack, fragment) => {

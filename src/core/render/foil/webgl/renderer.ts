@@ -16,7 +16,13 @@ import {
 } from "@/core/render/foil/capabilities";
 import { squarePlacement } from "@/core/render/unity/cardCrop";
 import { foilClockSeconds, subscribeFoilFrame } from "../clock";
-import { meshUvTransform } from "../scene";
+import {
+  foilTimeAt,
+  meshUvTransform,
+  propertyBlockValue,
+  timeGlobals,
+  type FoilTimeLaw,
+} from "../scene";
 import { packFrostEffectsLayers } from "@/lib/unity/webglAdapt";
 
 import type {
@@ -29,7 +35,6 @@ import type {
 } from "@/core/render/foil/types";
 import {
   cameraPosFromTilt,
-  lightDirectionFromTilt,
   meshLeanWithRestBias,
   restLightFromSheet,
 } from "./lightDirection";
@@ -411,9 +416,6 @@ type ProgramBindings = {
   tiltLoc: WebGLUniformLocation | null;
   /** Tips Live TBN in the VS (AceFoil lattice, etch view, …). */
   cardLeanLoc: WebGLUniformLocation | null;
-  /** TCG Live HoloFoil: lean as a front-facing light vector. */
-  lightDirLoc: WebGLUniformLocation | null;
-  lightDirSize: 3 | 4;
   /** View-dependent frags (SolidColor, …) — moved with lean each draw. */
   cameraPosLoc: WebGLUniformLocation | null;
   cameraPosSize: 3 | 4;
@@ -421,8 +423,8 @@ type ProgramBindings = {
   sinTimeLoc: WebGLUniformLocation | null;
   timeLoc: WebGLUniformLocation | null;
   deviceRotLoc: WebGLUniformLocation | null;
-  /** Flottants pilotés par l'horloge (`FoilMaterial.timeFloats`). */
-  timeFloatLocs: WebGLUniformLocation[];
+  /** Globaux de temps du client, et leur loi (`FoilScene.globals`). */
+  timeGlobals: { loc: WebGLUniformLocation; law: FoilTimeLaw }[];
   samplers: {
     location: WebGLUniformLocation;
     unit: number;
@@ -994,16 +996,13 @@ export function createWebglFoilRenderer(
         continue;
       }
 
-      const float = material.floats[info.name];
-      const color = material.colors[info.name];
+      // Comme Unity : le bloc de propriétés du client prime sur la fiche.
+      const block = propertyBlockValue(material.scene, info.name);
+      const float =
+        typeof block === "number" ? block : material.floats[info.name];
+      const color = Array.isArray(block) ? block : material.colors[info.name];
       if (info.type === gl!.FLOAT) {
-        if (float !== undefined) {
-          gl!.uniform1f(location, float);
-        } else if (info.name === "_OverallBrightness") {
-          // Unity dumps leave brightness in the material sheet; unset → 0
-          // blacks every Live HoloFoil leaf.
-          gl!.uniform1f(location, 1);
-        }
+        if (float !== undefined) gl!.uniform1f(location, float);
       } else if (info.type === gl!.FLOAT_VEC2 && color) {
         gl!.uniform2f(location, color[0], color[1]);
       } else if (info.type === gl!.FLOAT_VEC3) {
@@ -1090,23 +1089,21 @@ export function createWebglFoilRenderer(
     bindStaticUniforms(program);
     const meshUv = gl!.getUniformLocation(program, "u_MeshUv");
     if (meshUv) gl!.uniform4f(meshUv, ...meshUvTransform(material.scene));
-    const light = vecBinding(program, "_LightDirection");
     const camera = vecBinding(program, "_WorldSpaceCameraPos");
     return {
       program,
       tiltLoc: gl!.getUniformLocation(program, "_Tilt"),
       cardLeanLoc: gl!.getUniformLocation(program, "u_CardLean"),
-      lightDirLoc: light.loc,
-      lightDirSize: light.size,
       cameraPosLoc: camera.loc,
       cameraPosSize: camera.size,
       cosTimeLoc: gl!.getUniformLocation(program, "_CosTime"),
       sinTimeLoc: gl!.getUniformLocation(program, "_SinTime"),
       timeLoc: gl!.getUniformLocation(program, "_Time"),
       deviceRotLoc: gl!.getUniformLocation(program, "_DeviceRotationDegrees"),
-      timeFloatLocs: (material.timeFloats ?? [])
-        .map((name) => gl!.getUniformLocation(program, name))
-        .filter((loc): loc is WebGLUniformLocation => loc !== null),
+      timeGlobals: timeGlobals(material.scene).flatMap(({ name, law }) => {
+        const loc = gl!.getUniformLocation(program, name);
+        return loc ? [{ loc, law }] : [];
+      }),
       samplers: collectSamplers(program),
     };
   }
@@ -1120,20 +1117,12 @@ export function createWebglFoilRenderer(
     gl!.useProgram(active.program);
 
     if (active.tiltLoc) gl!.uniform2f(active.tiltLoc, tilt[0], tilt[1]);
-    // Orbit MAT sheet rest (Stamped +Z, AceFoil +Y) — not a forced +Y.
-    const restLight = restLightFromSheet(material.colors._LightDirection);
     if (active.cardLeanLoc) {
+      // Repos penché selon l'axe de la fiche : réglage de pose, pas de lumière.
+      const restLight = restLightFromSheet(material.colors._LightDirection);
       // Mesh tip matches CSS ±18°, plus Z-rest bias (SunLava soft / SunPillar).
       const mesh = meshLeanWithRestBias(tilt[0], tilt[1], restLight);
       gl!.uniform2f(active.cardLeanLoc, mesh[0], mesh[1]);
-    }
-    if (active.lightDirLoc) {
-      const dir = lightDirectionFromTilt(tilt[0], tilt[1], restLight);
-      if (active.lightDirSize === 4) {
-        gl!.uniform4f(active.lightDirLoc, dir[0], dir[1], dir[2], 0);
-      } else {
-        gl!.uniform3f(active.lightDirLoc, dir[0], dir[1], dir[2]);
-      }
     }
     if (active.cameraPosLoc) {
       // Live lean contract: world camera stays at rest; mesh tip is u_CardLean.
@@ -1167,7 +1156,9 @@ export function createWebglFoilRenderer(
     if (active.deviceRotLoc) {
       gl!.uniform1f(active.deviceRotLoc, deviceRotation);
     }
-    for (const loc of active.timeFloatLocs) gl!.uniform1f(loc, seconds);
+    for (const { loc, law } of active.timeGlobals) {
+      gl!.uniform1f(loc, foilTimeAt(law, seconds));
+    }
 
     for (const sampler of active.samplers) {
       gl!.uniform1i(sampler.location, sampler.unit);

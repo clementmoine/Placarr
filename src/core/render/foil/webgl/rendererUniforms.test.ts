@@ -8,15 +8,17 @@ vi.mock("@/core/render/foil/cache", () => ({
 }));
 
 import { resetFoilClock } from "../clock";
+import { parseFoilScene } from "../scene";
 import { createWebglFoilRenderer } from "./renderer";
 
 const TIME_UNIFORMS = ["_Time", "_SinTime", "_CosTime", "_FoilSeconds"];
 
 /**
  * GL factice : retient la dernière valeur de chaque uniforme posé.
- * `activeUniforms` : les vec4 que le fragment déclare et lit.
+ * `activeUniforms` : les uniformes que le fragment déclare et lit, des vec4
+ * sauf ceux nommés dans `floats`.
  */
-function fakeGl(activeUniforms: string[] = []) {
+function fakeGl(activeUniforms: string[] = [], floats: string[] = []) {
   const uniforms: Record<string, number[]> = {};
   const gl = new Proxy({} as Record<string, unknown>, {
     get(_target, key: string) {
@@ -32,7 +34,9 @@ function fakeGl(activeUniforms: string[] = []) {
       if (key === "getActiveUniform") {
         return (_program: unknown, index: number) => ({
           name: activeUniforms[index],
-          type: "FLOAT_VEC4",
+          type: floats.includes(activeUniforms[index]!)
+            ? "FLOAT"
+            : "FLOAT_VEC4",
           size: 1,
         });
       }
@@ -88,7 +92,11 @@ it("l'inclinaison ne décale pas le temps d'un fragment à couches mobiles", asy
     floats: { _EffectsLayer1MotionSpeed: 3 },
     colors: {},
     textures: {},
-    timeFloats: ["_FoilSeconds"],
+    scene: parseFoilScene({
+      globals: {
+        _FoilSeconds: { value: { speed: 1, wrap: 800 }, source: "x" },
+      },
+    }),
   };
   const renderer = createWebglFoilRenderer(
     { getContext: () => gl, width: 1, height: 1 } as never,
@@ -149,4 +157,72 @@ it("la couleur de plaque d'une carte ne s'écrit que sur la propriété que le c
   // Fragment qui n'a pas la propriété : la lumière du vernis reste au matériau.
   const snow = await uniformsFor({ _VarnishLightColor: light });
   expect(snow._VarnishLightColor).toEqual(light);
+});
+
+it("le bloc de propriétés du client prime sur la fiche du matériau", async () => {
+  const { gl, uniforms } = fakeGl(
+    ["_Limit", "_PerCard", "_SheetOnly", "_LightDirection"],
+    ["_Limit", "_PerCard", "_SheetOnly"],
+  );
+  const renderer = createWebglFoilRenderer(
+    { getContext: () => gl, width: 1, height: 1 } as never,
+    {
+      graph: "Block",
+      fragment: "block.frag",
+      keywords: [],
+      floats: { _Limit: 0.3, _PerCard: 1, _SheetOnly: 0.5 },
+      colors: { _LightDirection: [0, 1, 0, 0] },
+      textures: {},
+      scene: parseFoilScene({
+        propertyBlock: {
+          _Limit: { value: 0.7, source: "x" },
+          _PerCard: { value: null, source: null },
+          _LightDirection: { value: [0, 0, -1, 0], source: "x" },
+        },
+      }),
+    },
+    { artUrl: "" } as never,
+    "",
+  );
+  await renderer.ready;
+  expect(uniforms._Limit).toEqual([0.7]);
+  // Non attesté : la fiche, ou ce que la carte y a mis, reste.
+  expect(uniforms._PerCard).toEqual([1]);
+  expect(uniforms._SheetOnly).toEqual([0.5]);
+
+  // La lumière du client est une constante du monde : le pointeur ne la
+  // déplace pas.
+  renderer.setTilt(1, -1);
+  tick();
+  expect(uniforms._LightDirection).toEqual([0, 0, -1, 0]);
+  renderer.destroy();
+});
+
+it("le global de temps suit la loi du client, repli compris", async () => {
+  const { gl, uniforms } = fakeGl();
+  const renderer = createWebglFoilRenderer(
+    { getContext: () => gl, width: 1, height: 1 } as never,
+    {
+      graph: "Clock",
+      fragment: "clock.frag",
+      keywords: [],
+      floats: {},
+      colors: {},
+      textures: {},
+      scene: parseFoilScene({
+        globals: {
+          _FoilSeconds: { value: { speed: 1, wrap: 800 }, source: "x" },
+        },
+      }),
+    },
+    { artUrl: "" } as never,
+    "",
+  );
+  await renderer.ready;
+  now = 1_000 + 805_000;
+  tick();
+  expect(uniforms._FoilSeconds).toEqual([5]);
+  // Le temps d'Unity, lui, n'est pas replié.
+  expect(uniforms._Time![1]).toBe(805);
+  renderer.destroy();
 });

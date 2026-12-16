@@ -826,8 +826,8 @@ export function readSerializedFields(
 export function overridingFields(
   assembly: ManagedAssembly,
   uniforms: readonly string[],
-): { uniform: string; type: string; field: string }[] {
-  const out: { uniform: string; type: string; field: string }[] = [];
+): BlockOverride[] {
+  const out: BlockOverride[] = [];
   for (const uniform of uniforms) {
     const setters = methodsLoading(assembly, uniform).filter(({ method }) =>
       method.name.startsWith("set_"),
@@ -851,4 +851,65 @@ export function overridingFields(
     }
   }
   return out;
+}
+
+/** Les réglages distincts d'un script, avec le nombre d'instances de chacun. */
+export type SerializedVariants = {
+  instances: number;
+  variants: { values: Record<string, SerializedValue>; count: number }[];
+};
+
+/** La valeur la plus fréquente d'un champ parmi les instances d'un script. */
+export function majorityValue(
+  type: SerializedVariants | undefined,
+  field: string,
+): { value: SerializedValue; count: number; instances: number } | null {
+  if (!type) return null;
+  const counts = new Map<string, { value: SerializedValue; count: number }>();
+  for (const variant of type.variants) {
+    const value = variant.values[field];
+    if (value === undefined) continue;
+    const key = JSON.stringify(value);
+    const entry = counts.get(key) ?? { value, count: 0 };
+    entry.count += variant.count;
+    counts.set(key, entry);
+  }
+  const best = [...counts.values()].sort((a, b) => b.count - a.count)[0];
+  return best ? { ...best, instances: type.instances } : null;
+}
+
+/** Champ sérialisé d'un script qui remplace une valeur du bloc. */
+export type BlockOverride = { uniform: string; type: string; field: string };
+
+/** `null` / `null` : le client calcule la valeur, rien de lu ne la donne. */
+export type Proven<T> =
+  { value: T; source: string } | { value: null; source: null };
+
+export const UNPROVEN = { value: null, source: null } as const;
+
+/**
+ * La valeur du bloc que le client applique vraiment. Un booléen sérialisé
+ * prime sur la constante du code (réglage le plus fréquent). Une bascule
+ * recalculée à l'exécution sans champ sérialisé dépend de la carte : elle
+ * n'est pas une mesure.
+ */
+export function resolveBlockConstant(
+  constant: BlockConstant,
+  overrides: readonly BlockOverride[],
+  serialized: Readonly<Record<string, SerializedVariants>>,
+): Proven<number | number[]> {
+  const override = overrides.find(
+    (entry) => entry.uniform === constant.uniform,
+  );
+  const real = override
+    ? majorityValue(serialized[override.type], override.field)
+    : null;
+  if (override && real && typeof real.value === "boolean") {
+    return {
+      value: real.value ? 1 : 0,
+      source: `${override.type}.${override.field}, sérialisé (${real.count} instances sur ${real.instances})`,
+    };
+  }
+  if (constant.toggle && constant.overridable) return UNPROVEN;
+  return { value: constant.value, source: constant.source };
 }

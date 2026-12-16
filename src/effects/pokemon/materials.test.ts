@@ -170,13 +170,35 @@ describe("pokemon materials shared motifs", () => {
     expect(a).not.toBe(paperMaterial("SunPillar"));
   });
 
-  it("déclare le global de temps du foil comme flottant piloté par l'horloge", () => {
-    for (const name of ["FlatSilver", "SvHolo", "DoubleRainbow"]) {
-      const material = paperMaterial(name)!;
-      expect(material.timeFloats).toContain("_GlobalHolofoilAnimTime");
-      // Une valeur figée dans la fiche gèlerait le défilement.
-      expect(material.floats._GlobalHolofoilAnimTime).toBeUndefined();
-    }
+  it.skipIf(!existsSync(SCENE_FILE))(
+    "le bloc de propriétés et le temps du foil viennent de la scène du client",
+    () => {
+      for (const name of ["FlatSilver", "Stamped", "DoubleRainbow"]) {
+        const material = paperMaterial(name)!;
+        const { propertyBlock, globals } = material.scene!;
+        expect(propertyBlock._CardLighting_On?.value, name).toBe(0);
+        expect(propertyBlock._ShadowDarknessLimit?.value).toBeCloseTo(0.7, 6);
+        expect(globals._GlobalHolofoilAnimTime?.value).toEqual({
+          speed: 1,
+          wrap: 800,
+        });
+        for (const entry of [
+          ...Object.values(propertyBlock),
+          ...Object.values(globals),
+        ]) {
+          expect(entry.value === null).toBe(entry.source === null);
+        }
+        // Une valeur figée dans la fiche gèlerait le défilement.
+        expect(material.floats._GlobalHolofoilAnimTime).toBeUndefined();
+      }
+    },
+  );
+
+  it("n'invente ni luminosité, ni ombrage, ni limite d'ombre", () => {
+    const floats = mergeMaterialFloats(undefined);
+    expect(floats._OverallBrightness).toBeUndefined();
+    expect(floats._CardLighting_On).toBeUndefined();
+    expect(floats._ShadowDarknessLimit).toBeUndefined();
   });
 
   it("ne pose l'ancien global d'animation qu'au finish qui le lit encore", () => {

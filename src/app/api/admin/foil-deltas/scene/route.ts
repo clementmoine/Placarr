@@ -16,13 +16,13 @@ import {
   readManagedAssembly,
   staticInitialiser,
   type SerializedField,
-} from "@/app/admin/foil-deltas/_engine/managedConstants";
+} from "@/lib/unity/managedConstants";
 import {
   readClientScenes,
   sceneFilesStamp,
   UI_ASPECT_FITTER,
   UI_SCALER,
-} from "@/app/admin/foil-deltas/_engine/serializedInstances";
+} from "@/lib/unity/serializedInstances";
 import { loadUvRectFromJson } from "@/core/render/unity/cardCrop";
 import { listEffectPacks } from "@/effects";
 import { findFile } from "@/app/admin/foil-deltas/_engine/stagingFiles";
@@ -30,6 +30,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createTtlCache } from "@/lib/cache";
 import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 import { foilPackDir, packStagingDir } from "@/lib/packPaths";
+import { declaredValueUniforms } from "@/lib/unity/clientShaderState";
 import { iterClassTrees, loadUnityFs } from "@/lib/unity/loadUnityFs";
 
 const TEXTURE_2D_CLASS_ID = 28;
@@ -59,27 +60,6 @@ function managedDirs(root: string, depth = 6): string[] {
     else if (depth > 0) out.push(...managedDirs(full, depth - 1));
   }
   return out;
-}
-
-/** Uniformes scalaires et vectoriels que déclarent les fragments du pack. */
-function declaredValueUniforms(shadersDir: string): string[] {
-  const names = new Set<string>();
-  let files: string[];
-  try {
-    files = readdirSync(shadersDir);
-  } catch {
-    return [];
-  }
-  for (const file of files) {
-    if (!file.endsWith(".frag")) continue;
-    const source = readFileSync(path.join(shadersDir, file), "utf8");
-    for (const match of source.matchAll(
-      /uniform\s+(?:\w+\s+)?(?:float|vec[234])\s+(\w+)/g,
-    )) {
-      names.add(match[1]!);
-    }
-  }
-  return [...names];
 }
 
 /**

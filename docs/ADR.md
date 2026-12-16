@@ -1690,3 +1690,90 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 - **Alternatives écartées** :
   - **Refuser les champs inconnus** : la fenêtre d'objet envoie à la création
     des champs qui ne servent qu'à la modification.
+
+## ADR-053 — La scène d'un client foil est une donnée extraite, déclarée par le pack
+
+- **Date** : 2026-12-16
+- **Statut** : Proposé
+- **Contexte** : le moteur WebGL exécute tels quels les fragments extraits des
+  clients Unity (28 Pokémon TCG Live, 62 Lorcana, 9 Fusion World). Le constat
+  `docs/backlog/2026-12-16-foil-ecarts-clients-unity.md` montre que les écarts
+  ne sont pas dans les shaders mais dans ce qu'on leur fournit : UV du mesh,
+  pose de la carte, caméra, lumière, globaux posés par script. Faute de
+  données, `core/render/foil/webgl/` les remplace par des réglages à l'œil :
+  un vertex unique pour trois clients, une caméra `(0, 1.7, 1.3)`, une lumière
+  qui tourne avec le pointeur, et une réécriture de source par nom
+  d'échantillonneur (`_Tex_CC`, `_StarsTexture`, `_CrossTexture`…) qui
+  compense, pour une partie des finishes seulement, des UV `0..1` donnés à des
+  fragments écrits pour un mesh qui couvre `u ∈ [0,142 ; 0,858]`. Chaque
+  réglage est une dette par finish et met un nom de jeu dans le core. Le banc
+  `/admin/foil-deltas` a prouvé que ces entrées se lisent dans le client
+  (mesh, code managé, scènes sérialisées).
+- **Décision** : la scène est une donnée du pack, sur le modèle des fiches de
+  matériaux. Le pack déclare, l'extraction lit, le core applique. Le core ne
+  connaît que des notions Unity.
+  - **Un fichier par client** : `data/<pack>/foil/scene.json`, écrit par
+    l'extraction du pack, chemin donné par `packFoilScenePath`
+    (`lib/packPaths.ts`), lu à l'exécution par le canal existant des
+    métadonnées foil (`loadFoilScene`, `lib/foilMetaLoad.ts`, serveur et
+    navigateur). Gitignoré et re-dérivable (ADR-006).
+  - **Ce qu'il porte**, par notion : `mesh` (rectangle d'UV, ratio), `pose`
+    (base de la carte au repos), `camera`, `light`, `globals` (globaux de
+    shader et leur loi), `tilt` (bornes de l'inclinaison). Seul le format de
+    `mesh.uvRect` est fixé ici ; chaque autre notion fixe le sien dans la
+    tranche qui la branche, à partir de ce que le client donne réellement.
+  - **Chaque valeur porte sa preuve** : `{ "value": …, "source": "<fichier et
+symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
+    source. Ce qu'elle ne trouve pas vaut `{ "value": null, "source": null }`.
+  - **Le pack attache la scène à ses matériaux** (`FoilMaterial.scene`), comme
+    il attache déjà fiches et textures. Le renderer ne reçoit que le
+    matériau : il n'apprend pas de quel jeu il s'agit.
+  - **Le core applique chaque notion de façon générique**, sans nom de jeu,
+    de finish ni d'échantillonneur. Une notion `null` laisse le comportement
+    neutre du moteur (UV `0..1` pour le mesh). Pour `mesh.uvRect` : le vertex
+    émet les UV du mesh, et les textures de carte (celles liées par rôle),
+    recadrées sur disque, sont reposées dans leur disposition d'origine.
+  - **Un seul chemin par notion** : la tranche qui branche une notion sur le
+    contrat supprime dans le même commit le réglage du core qu'elle remplace.
+    Tant qu'une notion n'est pas branchée, son réglage actuel reste.
+  - **Déclaration manuelle** : ce que ni bundle, ni code managé, ni scène
+    sérialisée ne donne (distance de caméra d'un client natif, amplitude
+    d'inclinaison, espace colorimétrique illisible) se déclare dans le code du
+    pack (`src/effects/<pack>/`), en un seul endroit par client, avec
+    `source: null`. Jamais dans `scene.json`, jamais dans le core. Une valeur
+    sans source est « non attestée » partout où elle s'affiche.
+  - **Hors de ce fichier** : les réglages par texture (sRGB, wrap, filtre,
+    mips) et les défauts par shader restent par texture et par shader
+    (`textureFlags.json`, `manifest.json`, puis les extractions du §4.2 du
+    constat). `card-uv-rect.json` reste l'entrée de recadrage de
+    l'extraction ; `scene.json` est ce que le rendu lit, écrit du même mesh
+    par la même étape.
+- **Conséquences** :
+  - Un nouveau finish arrive sans code de scène ; un nouveau client demande
+    une recette de lecture dans son provider, pas du code de rendu.
+  - Le rendu d'un pack change quand sa scène arrive : chaque tranche se
+    vérifie à l'œil (playroom, `/admin/foil-deltas`) et dit ce qui n'a pas été
+    comparé à un client en marche.
+  - Les textures de carte d'un pack à rectangle d'UV sont agrandies à leur
+    carré d'origine au chargement (environ 40 % de mémoire GPU en plus par
+    texture de carte pour Pokémon).
+  - Pas de méga-shader, pas de bijection CSS ↔ WebGL, duplication entre packs
+    acceptée (ADR-005) : deux clients qui ont la même scène écrivent deux
+    fichiers.
+  - Gardes : `src/effects/blindnessGuard.test.ts` (aucun identifiant de pack
+    dans le core) ; `core/render/foil/webgl/renderer.test.ts` (le renderer ne
+    nomme aucun échantillonneur de pack pour corriger des UV) ;
+    `core/render/foil/scene.test.ts` (une valeur absente reste `null`).
+- **Alternatives écartées** :
+  - **Garder les réglages par finish dans le core** : chaque nouveau finish
+    en demande d'autres, et la réécriture par nom ne couvre ni spectres, ni
+    reflets, ni cartes de direction.
+  - **Mettre la scène dans le code du pack** : ce sont des valeurs lues du
+    client, elles changent avec lui ; les recopier à la main est ce que le
+    constat reproche aux 101 liaisons de textures.
+  - **Exécuter le vertex extrait partout, tout de suite** : il n'est pas
+    extrait pour Pokémon (bundle purgé). Le vertex générique reste, alimenté
+    par la scène ; le vertex extrait pourra le remplacer pack par pack.
+  - **Corriger les UV par `_ST` des textures de carte** plutôt que de les
+    reposer dans leur carré : quatre lectures du client se font sans `_ST`
+    (`RGBFoil.frag:218`, `SunPillar.frag:127` et `:304`, `SvUltra.frag:91`).

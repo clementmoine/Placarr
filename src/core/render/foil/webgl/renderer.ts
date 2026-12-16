@@ -25,7 +25,6 @@ import type {
   FoilTextureBinding,
   FoilWrap,
 } from "@/core/render/foil/types";
-import { hotFoilStampUniforms } from "@/core/render/foil/backend";
 import {
   cameraPosFromTilt,
   lightDirectionFromTilt,
@@ -1043,10 +1042,9 @@ export function createWebglFoilRenderer(
         continue;
       }
 
-      if (
-        surfaces.hotFoilColor &&
-        hotFoilStampUniforms(material).has(info.name)
-      ) {
+      // La couleur de plaque ne remplace que cette propriété. Un fragment qui
+      // ne la lit pas garde les couleurs de son matériau, vernis compris.
+      if (surfaces.hotFoilColor && info.name === "_HotFoilColor") {
         const c = surfaces.hotFoilColor;
         if (info.type === gl!.FLOAT_VEC3) {
           gl!.uniform3f(location, c[0], c[1], c[2]);

@@ -12,8 +12,11 @@ import { createWebglFoilRenderer } from "./renderer";
 
 const TIME_UNIFORMS = ["_Time", "_SinTime", "_CosTime", "_FoilSeconds"];
 
-/** GL factice : retient la dernière valeur de chaque uniforme posé par `draw`. */
-function fakeGl() {
+/**
+ * GL factice : retient la dernière valeur de chaque uniforme posé.
+ * `activeUniforms` : les vec4 que le fragment déclare et lit.
+ */
+function fakeGl(activeUniforms: string[] = []) {
   const uniforms: Record<string, number[]> = {};
   const gl = new Proxy({} as Record<string, unknown>, {
     get(_target, key: string) {
@@ -24,7 +27,14 @@ function fakeGl() {
       }
       if (key === "getProgramParameter") {
         return (_program: unknown, what: string) =>
-          what === "ACTIVE_UNIFORMS" ? 0 : true;
+          what === "ACTIVE_UNIFORMS" ? activeUniforms.length : true;
+      }
+      if (key === "getActiveUniform") {
+        return (_program: unknown, index: number) => ({
+          name: activeUniforms[index],
+          type: "FLOAT_VEC4",
+          size: 1,
+        });
       }
       if (key === "getShaderParameter") return () => true;
       if (/^create/.test(key)) return () => ({});
@@ -104,4 +114,39 @@ it("l'inclinaison ne décale pas le temps d'un fragment à couches mobiles", asy
   // L'inclinaison agit toujours : par la géométrie, pas par l'horloge.
   expect(uniforms.u_CardLean).not.toEqual(leanAtRest);
   renderer.destroy();
+});
+
+it("la couleur de plaque d'une carte ne s'écrit que sur la propriété que le client écrit", async () => {
+  const plate = [0.1, 0.2, 0.3, 1] as const;
+  const light = [0.86, 0.94, 0.95, 1];
+  const uniformsFor = async (colors: FoilMaterial["colors"]) => {
+    const { gl, uniforms } = fakeGl(Object.keys(colors));
+    const renderer = createWebglFoilRenderer(
+      { getContext: () => gl, width: 1, height: 1 } as never,
+      {
+        graph: "Plate",
+        fragment: "plate.frag",
+        keywords: [],
+        floats: {},
+        colors,
+        textures: {},
+      },
+      { artUrl: "", hotFoilColor: plate } as never,
+      "",
+    );
+    await renderer.ready;
+    renderer.destroy();
+    return uniforms;
+  };
+
+  const metallic = await uniformsFor({
+    _HotFoilColor: [0.2, 0.4, 0.2, 1],
+    _VarnishLightColor: light,
+  });
+  expect(metallic._HotFoilColor).toEqual([...plate]);
+  expect(metallic._VarnishLightColor).toEqual(light);
+
+  // Fragment qui n'a pas la propriété : la lumière du vernis reste au matériau.
+  const snow = await uniformsFor({ _VarnishLightColor: light });
+  expect(snow._VarnishLightColor).toEqual(light);
 });

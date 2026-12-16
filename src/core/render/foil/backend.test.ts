@@ -4,7 +4,6 @@ import {
   __resetEffectPacksForTests,
   applyHouseFoilFallback,
   cssFinishResolveKey,
-  hotFoilStampUniforms,
   HOUSE_FOIL_FALLBACK_CSS_ID,
   pickDefaultCardBack,
   rankCardBacks,
@@ -17,11 +16,7 @@ import {
   sharedCardBackSkeletonUrl,
   type CardBackCandidate,
 } from "./backend";
-import type { EffectPackModule, FoilMaterial } from "./types";
-
-function colors(entries: FoilMaterial["colors"]): Pick<FoilMaterial, "colors"> {
-  return { colors: entries };
-}
+import type { EffectPackModule } from "./types";
 
 function fakePack(
   overrides: Partial<EffectPackModule> &
@@ -37,29 +32,6 @@ function fakePack(
     ...overrides,
   };
 }
-
-describe("hotFoilStampUniforms", () => {
-  it("routes Metallic-style stamps to _HotFoilColor only", () => {
-    expect(
-      hotFoilStampUniforms(
-        colors({
-          _HotFoilColor: [0.2, 0.4, 0.2, 1],
-          _VarnishLightColor: [0.8, 0.6, 0.4, 1],
-        }),
-      ),
-    ).toEqual(new Set(["_HotFoilColor"]));
-  });
-
-  it("routes Snow-style stamps to _VarnishLightColor (HotFoilColor compiled out)", () => {
-    expect(
-      hotFoilStampUniforms(
-        colors({
-          _VarnishLightColor: [0.86, 0.94, 0.95, 1],
-        }),
-      ),
-    ).toEqual(new Set(["_VarnishLightColor"]));
-  });
-});
 
 describe("selectFoilBackend", () => {
   const ready = {

@@ -7,7 +7,6 @@ import {
   LORCANA_MATERIAL_NAMES,
   lorcanaMaterial,
   lorcanaMaterialForPrint,
-  hotFoilStampUniforms,
   secondTopLayerFragment,
 } from "./manifest";
 
@@ -268,16 +267,13 @@ describe("CardMagmaSnowHotFoil APK fidelity", () => {
     "garde les reglages Snow de l'APK (pas de HotFoilColor)",
     () => {
       const material = lorcanaMaterial("CardMagmaSnowHotFoil")!;
-      // Snow compiles _HotFoilColor out — stamp rides on VarnishLightColor.
+      // Snow ne lit pas _HotFoilColor : sa plaque garde la teinte du matériau.
       expect(material.colors._HotFoilColor).toBeUndefined();
       expect(material.colors._VarnishLightColor).toEqual([
         0.858824, 0.937255, 0.952941, 1.0,
       ]);
       expect(material.keywords).toContain("_HOTFOILSURFACE_SNOW");
       expect(material.fragment).toContain("HOTFOILSURFACE_SNOW");
-      expect(hotFoilStampUniforms(material)).toEqual(
-        new Set(["_VarnishLightColor"]),
-      );
     },
   );
 
@@ -287,9 +283,6 @@ describe("CardMagmaSnowHotFoil APK fidelity", () => {
       const material = lorcanaMaterial("CardMagmaMetallicHotFoil")!;
       expect(material.colors._HotFoilColor).toBeDefined();
       expect(material.colors._VarnishLightColor).toBeDefined();
-      expect(hotFoilStampUniforms(material)).toEqual(
-        new Set(["_HotFoilColor"]),
-      );
     },
   );
 

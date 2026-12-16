@@ -1,9 +1,6 @@
 import type { FoilMaterial } from "@/core/render/foil/types";
-import { hotFoilStampUniforms } from "@/core/render/foil/backend";
 import { lazyLiveList } from "@/effects/lazyLiveList";
 import { loadFoilManifest } from "@/lib/foilMetaLoad";
-
-export { hotFoilStampUniforms };
 
 /**
  * Lorcana card-effect materials, verbatim from the mobile app bundle.

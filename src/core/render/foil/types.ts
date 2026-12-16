@@ -101,7 +101,11 @@ export type FoilMaterial = {
   textures: Record<string, FoilTextureBinding>;
   floats: Record<string, number>;
   colors: Record<string, number[]>;
-  /** Pocket: Unity time-driven float property names. */
+  /**
+   * Flottants qu'un script du client pose à chaque image avec le temps écoulé
+   * (globaux de shader). Le renderer leur donne l'horloge partagée, en
+   * secondes ; sans cela ils valent 0 et ce qu'ils font défiler se fige.
+   */
   timeFloats?: string[];
   /** Pocket: property list for UBO rebound. */
   unityProps?: FoilUnityProps;

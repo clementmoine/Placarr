@@ -44,12 +44,17 @@ const BASE_FLOATS: FoilMaterial["floats"] = {
   _NormalMask_On: 1,
   _ShadowDarknessLimit: 0.75,
   _FoilAnimation: 1,
-  /*
-    Live global — not on MAT sheets. Unbound WebGL floats stay 0 and freeze
-    spectrum/time scroll that multiplies `_Time.y * _GlobalReducedMotionSetting`.
-  */
-  _GlobalReducedMotionSetting: 1,
 };
+
+/**
+ * Global de shader que le client pose par script, pas par la fiche : le temps
+ * cumulé du foil (`HolofoilAnimManager.Update`, client `cf40df27e3ae`). 26 des
+ * 28 fragments y lisent leur défilement ; sans valeur il vaut 0 et tout se
+ * fige. Le client le replie sur 800 s et le multiplie par une vitesse réglable
+ * (1 par défaut) : ces deux valeurs attendent la scène lue du client
+ * (docs/backlog/2026-12-16-foil-ecarts-clients-unity.md §4.2).
+ */
+const TIME_FLOATS: string[] = ["_GlobalHolofoilAnimTime"];
 
 /**
  * `MAT_Cards3D_*` recorded uniforms — `data/pokemon/foil/materialSheets.json`.
@@ -445,6 +450,7 @@ function materialForSheet(
     ...(isNonFoil ? { webgl: false as const } : {}),
     textures,
     floats: mergeMaterialFloats(sheet?.floats, sheetName),
+    timeFloats: TIME_FLOATS,
     // `*_ST` stays identity like the sheet says: the app crops its square
     // card textures through mesh UVs, the dump crops the files themselves
     // (`card_crop`), so both sample the full texture.

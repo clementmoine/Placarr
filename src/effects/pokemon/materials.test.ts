@@ -147,11 +147,19 @@ describe("pokemon materials shared motifs", () => {
     expect(a).not.toBe(paperMaterial("SunPillar"));
   });
 
-  it("GlobalReducedMotion defaults to 1 (not on MAT sheets)", () => {
+  it("déclare le global de temps du foil comme flottant piloté par l'horloge", () => {
+    for (const name of ["FlatSilver", "SvHolo", "DoubleRainbow"]) {
+      const material = paperMaterial(name)!;
+      expect(material.timeFloats).toContain("_GlobalHolofoilAnimTime");
+      // Une valeur figée dans la fiche gèlerait le défilement.
+      expect(material.floats._GlobalHolofoilAnimTime).toBeUndefined();
+    }
+  });
+
+  it("ne pose plus le global que le client a retiré", () => {
     expect(
-      paperMaterial("FlatSilver")!.floats._GlobalReducedMotionSetting,
-    ).toBe(1);
-    expect(paperMaterial("SvHolo")!.floats._GlobalReducedMotionSetting).toBe(1);
+      paperMaterial("SvHolo")!.floats._GlobalReducedMotionSetting,
+    ).toBeUndefined();
   });
 
   it("FlatSilver_CC / Rainbow02 / SwSecreT02: sheet alias → frag parent", () => {

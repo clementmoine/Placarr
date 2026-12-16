@@ -512,11 +512,11 @@ Fusion World) ce lecteur ne trouve rien et le dit.
 
 Ce que le rendu proposé corrige, et sur quoi :
 
-| Client       | Corrigé                                                | Non corrigé sur le banc                                         |
-| ------------ | ------------------------------------------------------ | --------------------------------------------------------------- |
-| Pokémon      | P1 à P9                                                | P10 à P13 (demandent des extractions qui n'existent pas)        |
-| Fusion World | F1 à F12                                               | F13 (scène non attestée) ; le coût reste un encart du catalogue |
-| Lorcana      | L4, et L2 en bornant la phase à ce que balaie le repos | L1, L3, L5 à L9 ; la plage réelle de `_Tilt` reste non attestée |
+| Client       | Corrigé                                                        | Non corrigé sur le banc                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pokémon      | P1 à P9                                                        | P10 à P13 (demandent des extractions qui n'existent pas)                                                                                                                   |
+| Fusion World | F1 à F12                                                       | F13 (scène non attestée) ; le coût reste un encart du catalogue                                                                                                            |
+| Lorcana      | L1, L3, L4, et L2 en bornant la phase à ce que balaie le repos | L5 (sens non attesté), L6 (finish à extraire, aucune carte d'exemple), L7 (aucune carte d'exemple à second masque), L8, L9 ; la plage réelle de `_Tilt` reste non attestée |
 
 **Fusion World sur le banc.** L'extraction du produit simplifie le
 fragment pour le faire tenir dans le renderer partagé. Le banc le retraduit
@@ -576,6 +576,32 @@ Il ne reste qu'un uniforme sans valeur, `_AlphaToMaskAvailable`, un global
 du pipeline. Restent non lus : la scène, et deux textures imposées par le
 shader dans un format que le banc ne décode pas (BC7 : l'hologramme de
 championnat et l'atlas de coût, inactifs sur ces cartes).
+
+**Lorcana sur le banc.** Quatre corrections, toutes déclarées dans la
+recette du pack :
+
+- **Couleur de plaque** écrite sur `_HotFoilColor` et `_SecondHotFoilColor`
+  seulement, et seulement quand le fragment les lit : ce sont les deux
+  seuls noms de couleur que les scripts du client écrivent. Le produit
+  l'écrit sur `_VarnishLightColor` quand le matériau n'a pas
+  `_HotFoilColor`.
+- **Alpha de sortie gardé** : coins et liseré transparents.
+- **Phase** : au repos la loi de la variante `_SCROLLMODE_TIME` ; sous le
+  pointeur, bornée à ce que cette loi balaie.
+- **Texture par défaut blanche** pour une propriété non liée ou un masque
+  absent, comme les propriétés du shader le déclarent.
+
+Les mips des motifs sont régénérés depuis le WebP (le banc ne prend pas le
+chemin ASTC), ce qui n'est pas la chaîne du client. La face d'exemple est
+maintenant une carte qui porte le finish **et** le vernis du matériau.
+
+Deux écarts ne peuvent pas être montrés faute de carte d'exemple : le
+catalogue ne propose aucune carte à second masque de vernis (L7), ni aucune
+carte au finish `SatinShatteredGlass` (L6). Pour L6, la cause est un filtre
+par nom à l'extraction (`lorcanaShader.ts:11` ne garde que les shaders dont
+le nom contient `Foil`, `Varnish` ou `Holo`). Aucune des cartes d'exemple
+qui ont une couleur de plaque n'utilise un matériau sans `_HotFoilColor` :
+l'écart L1 est corrigé mais ne se voit pas sur ces faces.
 
 Limites du banc, à connaître avant de juger à l'œil :
 

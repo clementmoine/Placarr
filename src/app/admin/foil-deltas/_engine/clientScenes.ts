@@ -100,6 +100,8 @@ export type ClientSceneRecipe = {
     selectVariant(fragments: readonly string[], file: string): string | null;
   };
   arraySlices?: UnityCardRendererOptions["arraySlices"];
+  scriptedColors?: UnityCardRendererOptions["scriptedColors"];
+  unboundTexture?: UnityCardRendererOptions["unboundTexture"];
   /** Le matériau tel que le client le lie, quand le pack le lie autrement. */
   patchMaterial?: (material: FoilMaterial) => FoilMaterial;
   /**
@@ -342,6 +344,11 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
     timeUniform: "builtin",
     output: "premultiplied",
     tiltPhase: { uniform: "_Tilt", amplitudeFloat: "_TimeFactor" },
+    scriptedColors: {
+      _HotFoilColor: "hotFoilColor",
+      _SecondHotFoilColor: "secondHotFoilColor",
+    },
+    unboundTexture: [255, 255, 255, 255],
     adaptations: [
       {
         label: "Alpha de sortie",
@@ -354,6 +361,18 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
         value: "_TimeFactor × cos(t), comme la variante _SCROLLMODE_TIME",
         proof:
           "CardFoilSilver___SCROLLMODE_TIME.frag (s = _TimeFactor · _CosTime.w)",
+      },
+      {
+        label: "Couleur de plaque",
+        value:
+          "écrite sur _HotFoilColor et _SecondHotFoilColor seulement, quand le fragment les lit",
+        proof:
+          "seuls noms de couleur que les scripts Lorcana.CardFX écrivent (global-metadata.dat)",
+      },
+      {
+        label: "Texture par défaut",
+        value: "blanche, pour une propriété non liée ou un masque absent",
+        proof: "propriétés du shader : texture par défaut « white » partout",
       },
       {
         label: "Phase sous le pointeur",

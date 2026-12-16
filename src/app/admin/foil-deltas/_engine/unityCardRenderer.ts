@@ -75,6 +75,18 @@ export type UnityCardRendererOptions = {
    * fragment ; sous le pointeur, le pointeur borné à la même amplitude.
    */
   tiltPhase?: { uniform: string; amplitudeFloat: string };
+  /**
+   * Couleurs que le client pose par script : uniforme → couleur de la carte
+   * qui le remplit. Un uniforme que le fragment ne déclare pas est ignoré.
+   */
+  scriptedColors?: Readonly<
+    Record<string, "hotFoilColor" | "secondHotFoilColor">
+  >;
+  /**
+   * Couleur de la texture par défaut des propriétés du shader (0..255), pour
+   * une texture de carte absente ou une propriété non liée.
+   */
+  unboundTexture?: readonly [number, number, number, number];
   /** Adresse d'un fragment retraduit du client, à la place du fichier extrait. */
   fragmentUrl?: (fragment: string) => string;
   /**
@@ -545,6 +557,7 @@ export function createUnityCardRenderer(
   async function loadSlot(slot: string, kind: SamplerKind): Promise<void> {
     const binding = material.textures[slot];
     const fallback =
+      options.unboundTexture ??
       (binding?.role && ROLE_TEXTURE_FALLBACK[binding.role]) ??
       UNBOUND_TEXTURE_FALLBACK;
     textures.set(
@@ -744,6 +757,28 @@ export function createUnityCardRenderer(
         continue;
       }
 
+      const scripted = options.scriptedColors?.[name];
+      const scriptedColor = scripted ? surfaces[scripted] : null;
+      if (scriptedColor) {
+        report.fromScene.push(name);
+        if (info.type === gl.FLOAT_VEC3) {
+          gl.uniform3f(
+            location,
+            scriptedColor[0],
+            scriptedColor[1],
+            scriptedColor[2],
+          );
+        } else if (info.type === gl.FLOAT_VEC4) {
+          gl.uniform4f(
+            location,
+            scriptedColor[0],
+            scriptedColor[1],
+            scriptedColor[2],
+            scriptedColor[3] ?? 1,
+          );
+        }
+        continue;
+      }
       const blockFloat = scene.propertyBlock.floats[name];
       const blockVector = scene.propertyBlock.vectors[name];
       if (blockFloat !== undefined || blockVector !== undefined) {

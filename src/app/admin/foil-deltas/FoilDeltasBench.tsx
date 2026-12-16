@@ -38,6 +38,9 @@ type Face = {
   secondVarnishMaskUrl?: string | null;
   foilMask?: string | null;
   label?: string | null;
+  /** Couleurs de plaque de la carte, telles que le catalogue les donne. */
+  varnishColor?: string | null;
+  secondVarnishColor?: string | null;
 };
 
 type PackArts = Record<string, Record<string, Face[]>>;
@@ -50,8 +53,26 @@ type Sample = {
   foilMaskUrl?: string | null;
   varnishMaskUrl?: string | null;
   secondVarnishMaskUrl?: string | null;
+  varnishType?: string | null;
+  varnishColor?: string | null;
+  secondVarnishColor?: string | null;
   effectPack?: string | null;
 };
+
+/** Couleur CSS hexadécimale → composantes 0..1, ou `null`. */
+function hexColor(
+  color: string | null | undefined,
+): [number, number, number, number] | null {
+  const hex = (color ?? "").trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+  const value = Number.parseInt(hex, 16);
+  return [
+    ((value >> 16) & 255) / 255,
+    ((value >> 8) & 255) / 255,
+    (value & 255) / 255,
+    1,
+  ];
+}
 
 const CARD_WIDTH = 300;
 
@@ -111,6 +132,8 @@ function ProposedCard({
           costRingUrl: layers?.costRingUrl ?? null,
           badgeUrl: layers?.badgeUrl ?? null,
           holoMaskUrl: layers?.holoMaskUrl ?? null,
+          hotFoilColor: hexColor(face.varnishColor),
+          secondHotFoilColor: hexColor(face.secondVarnishColor),
         },
         pack.assetBase,
         {
@@ -119,6 +142,8 @@ function ProposedCard({
           output: recipe.output,
           tiltPhase: recipe.tiltPhase,
           arraySlices: recipe.arraySlices,
+          scriptedColors: recipe.scriptedColors,
+          unboundTexture: recipe.unboundTexture,
           ...(recipe.fragmentSource
             ? {
                 inlineUnbound: true,
@@ -282,13 +307,17 @@ export function FoilDeltasBench() {
     const one = pack.playroomArtForMaterial?.(selected);
     if (one) return [one];
     // Sans face de pack : les prints du catalogue qui portent ce finish.
-    const finish = pack.parseMaterialName?.(selected).finish?.toLowerCase();
-    if (!finish) return [];
+    const parsed = pack.parseMaterialName?.(selected);
+    const finish = parsed?.finish?.toLowerCase() ?? null;
+    const varnish = parsed?.varnish?.toLowerCase() ?? null;
+    if (!finish && !varnish) return [];
+    // Même finish et même vernis que le matériau : une carte qui le porte.
     return samples
       .filter(
         (sample) =>
           sample.imageUrl &&
-          sample.variant?.toLowerCase() === finish &&
+          (sample.variant?.toLowerCase() ?? null) === finish &&
+          (sample.varnishType?.toLowerCase() ?? null) === varnish &&
           (!sample.effectPack || sample.effectPack === pack.id),
       )
       .slice(0, 4)
@@ -298,6 +327,8 @@ export function FoilDeltasBench() {
         varnishMaskUrl: sample.varnishMaskUrl ?? null,
         secondVarnishMaskUrl: sample.secondVarnishMaskUrl ?? null,
         label: sample.name ?? null,
+        varnishColor: sample.varnishColor ?? null,
+        secondVarnishColor: sample.secondVarnishColor ?? null,
       }));
   }, [pack, selected, packArts, samples]);
   const face =
@@ -498,6 +529,11 @@ export function FoilDeltasBench() {
                     useMaskFallback={!face.maskUrl}
                     varnishMaskUrl={face.varnishMaskUrl ?? null}
                     secondVarnishMaskUrl={face.secondVarnishMaskUrl ?? null}
+                    varnishType={
+                      pack.parseMaterialName?.(selected).varnish ?? null
+                    }
+                    varnishColor={face.varnishColor ?? null}
+                    secondVarnishColor={face.secondVarnishColor ?? null}
                     backend="webgl"
                     trackPointer
                     className="rounded-lg shadow-lg"

@@ -16,8 +16,8 @@ Chemins du dépôt relatifs à `/Users/clement.moine/Library/CloudStorage/Synolo
 
 ## 0. Les six écarts qui comptent
 
-1. **Varyings permutés** : le client envoie `INTERP1` = position monde et `INTERP2` = normale monde ; notre adaptation branche `INTERP1` sur la normale et `INTERP2` sur la position. Tout le holo (vecteur de vue, réflexion, décalage arc-en-ciel) est calculé avec une « normale » qui est la position du pixel. (§3.1)
-2. **Temps 20 fois trop lent** : le shader lit `_TimeParameters.x` (secondes) ; l'adaptation le renomme `_Time` et le moteur y met `t/20`. Défilement des EffectsLayers, balayage du foil, bruit : tout tourne à 1/20 de la vitesse du client. (§3.2)
+1. **Varyings permutés. Fait (`556cb933`)** : le client envoie `INTERP1` = position monde et `INTERP2` = normale monde ; notre adaptation branche `INTERP1` sur la normale et `INTERP2` sur la position. Tout le holo (vecteur de vue, réflexion, décalage arc-en-ciel) est calculé avec une « normale » qui est la position du pixel. (§3.1)
+2. **Temps 20 fois trop lent. Fait (`556cb933`)** : le shader lit `_TimeParameters.x` (secondes) ; l'adaptation le renomme `_Time` et le moteur y met `t/20`. Défilement des EffectsLayers, balayage du foil, bruit : tout tourne à 1/20 de la vitesse du client. (§3.2)
 3. **Réflexion d'environnement supprimée** : le cubemap `DogCubemap`, échantillonné deux fois (reflet holo, couleur du foil doré), est remplacé par la constante `vec4(1.0)`. C'est le seul terme du foil doré qui dépend de l'inclinaison. (§3.3)
 4. **Ordre des couches changé** : la plaque de texte est liée à `_CharaTex` (sous le holo) au lieu de `_Frame2Tex` (au-dessus du holo) ; `FrameTex` z=2, disque de coût et pastille sont recollés côté CPU dans cette même plaque. (§3.4)
 5. **Espace colorimétrique** : le projet client est en Linear selon tous les indices ; notre pack ne pose pas `linearOutput`, donc textures sRGB échantillonnées brutes, constantes linéaires du shader, sortie non encodée. (§3.5)
@@ -258,6 +258,8 @@ La valeur de `_AlphaToMaskAvailable` à l'exécution (dépend du MSAA) : **non a
 
 #### 3.1 Varyings permutés : la normale est la position, la position est la normale
 
+**Fait (`556cb933`).** Vérifié dans le bundle : les 16 vertex de `Frost/Card` écrivent la position dans `INTERP1` et la normale dans `INTERP2`. `UIHologram` porte une couleur de sommet dans `INTERP1`, ce qui décale les deux autres d'un rang (`INTERP2` position, `INTERP3` normale) : l'ancienne table, figée par rang, était juste pour lui et fausse pour `Frost/Card`. L'adaptation ne suppose plus de rang : `interpolatorRoles` (`src/lib/unity/webglAdapt.ts`) suit, dans le vertex Metal du même blob, chaque interpolateur jusqu'à l'attribut `POSITION` ou `NORMAL`. Mise sur disque : voir la note sous §3.2. Ce qui suit décrit l'état d'avant.
+
 - Client : `INTERP1` = position monde, `INTERP2` = normale monde (§1.3, segment 2).
 - Nous : `src/lib/unity/webglAdapt.ts:374-383` écrit `vec3 INTERP1 = vs_NORMAL0;` et `vec3 INTERP2 = vs_TEXCOORD4.xyz;`. Résultat sur disque : `FrostCard.frag:182-183`.
 - Notre VS : `vs_NORMAL0 = N` et `vs_TEXCOORD4 = vec4(worldPos, 1.0)` (`src/core/render/foil/webgl/renderer.ts:126-127`).
@@ -266,6 +268,14 @@ Donc dans `FrostCard.frag:325-333`, la « normale » est `normalize(worldPos)` :
 L'en-tête de `webglAdapt.ts:3-4` décrit pourtant bien `vs_NORMAL0` comme la normale et `vs_TEXCOORD4` comme la position : c'est la table de correspondance des `INTERP` qui est inversée pour ce shader.
 
 #### 3.2 Temps : 20 fois trop lent, et l'astuce d'inclinaison n'a presque aucun effet
+
+**Fait (`556cb933`).** Vérifié dans le bundle : les fragments de rendu de `Frost/Card` et `UIHologram` déclarent `_TimeParameters` et aucun ne lit `_Time`. L'adaptation garde ce nom et le déduit de l'horloge du moteur : `_TimeParameters = (_Time.y, sin, cos, 0)`. Le renderer et les autres packs ne changent pas. La phase d'inclinaison ajoutée au temps (F3, plus bas) reste en place : elle valait au plus 0,075 s, elle vaut maintenant jusqu'à 1,5 s sur les finishes à EffectsLayers mobiles, et se verra davantage tant que F3 n'est pas traité.
+
+**Mise sur disque (3.1 et 3.2).** L'adaptation tourne à l'Extract : `data/dragonball/fw/foil/shaders/` garde les anciens fragments tant que l'étape shaders n'est pas rejouée. Le Sync admin la **saute** pour la version 98 déjà extraite (`kit.shadersOk` dans `version.json`, `foilKitStepFresh`). Il faut lancer `pnpm exec tsx scripts/extractFusionWorldShaders.ts`, qui réécrit les fichiers dont le contenu change. Non lancé ici.
+
+**Vu à l'écran** (2026-12-16, banc et playroom, réponses `.frag` remplacées dans la page par le texte régénéré, SHA-256 identique) : les fragments 0, 1 et 2 couches compilent et s'animent, holo moins centré sur `foil-holo`. Inclinaison coupée, écart moyen entre deux images à 250 ms : `tabac-holo` 0,15 → 0,50, les autres finishes sans écart net. Non vus : `UIHologram`, les variantes 3 à 6 couches, le client en marche.
+
+Ce qui suit décrit l'état d'avant.
 
 - Client : `_TimeParameters.x` = `t` secondes (§2.4).
 - Nous : `webglAdapt.ts:342` renomme `_TimeParameters` en `_Time` ; `renderer.ts:1222-1225` y écrit `(clock / 20, clock, clock * 2, clock * 3)`, la convention de `_Time` du pipeline Built-in. Le fragment lit `.x` (`FrostCard.frag:342, 349, 1242, 1751, 1765, 2038`), donc `t/20`.

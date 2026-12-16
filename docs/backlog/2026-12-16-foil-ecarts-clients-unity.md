@@ -46,7 +46,8 @@ Les cinq écarts qui pèsent le plus :
    lu dans la fiche du matériau, valeur que le client écrase par un bloc de
    propriétés. La matrice monde → objet est l'identité alors que la carte est
    inclinée.
-4. **Fusion World, position et normale permutées.** L'adaptation Metal →
+4. **Fusion World, position et normale permutées. Corrigé (`556cb933`, voir F1
+   et F2 au §3.4 ; shaders à ré-extraire).** L'adaptation Metal →
    GLSL lie la normale à la place de la position et l'inverse. Vue,
    réflexion et décalage arc-en-ciel du holo sont calculés sur de mauvaises
    grandeurs. Le temps est par ailleurs 20 fois trop lent.
@@ -388,22 +389,30 @@ varyings, espace Gamma, wrap et filtre des textures de pack, loi au repos.
 
 Détail et références : annexe Fusion World §3.
 
-| #   | Écart                                                                                                                                                                          | Gravité |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| F1  | Position et normale permutées (`src/lib/unity/webglAdapt.ts:374-383` contre `FrostCard.frag:325-336`)                                                                          | 1       |
-| F2  | Temps 20 fois trop lent : `_TimeParameters` renommé `_Time` (`webglAdapt.ts:342`), puis rempli par `t/20` (`renderer.ts:1222-1225`)                                            | 1       |
-| F3  | Le temps est décalé par l'inclinaison (`leanPolicy.ts:96-142`), ce que le client ne fait pas, et cela déplace aussi l'angle du holo                                            | 1       |
-| F4  | Cubemap d'environnement remplacé par du blanc (`webglAdapt.ts:85-91`) : plus de reflet dans le holo ni dans le foil doré                                                       | 1       |
-| F5  | La plaque de texte est liée à `_CharaTex`, avant le holo ; le client la met dans `_Frame2Tex`, après (`effects/dbsfw/index.ts:289`, `:303-304`) : le holo passe sur le texte   | 1       |
-| F6  | Trois calques recollés sur cette plaque côté CPU (`renderer.ts:1002-1019`) au lieu d'être des entrées du shader                                                                | 1       |
-| F7  | Espace colorimétrique : `linearOutput` non posé, et l'encodage ne s'appliquerait pas à ce fragment (sortie sans `layout`)                                                      | 1       |
-| F8  | Portes forcées pour tous les finishes (`_ShowMiddleTex`, `_UseFrame`, `_UseFrame2`, `_UseChara`, `_UseMainTex`)                                                                | 2       |
-| F9  | Une seule paire de textures holo pour tous ; le dump en lie d'autres pour deux matériaux                                                                                       | 2       |
-| F10 | Masques : plaque inversée à l'extraction alors que le shader inverse déjà ; repli blanc quand Unity donne noir                                                                 | 2       |
-| F11 | Mips : nombre de niveaux remplacé par 1, biais de −1,5 niveau du client perdu                                                                                                  | 2       |
-| F12 | Un calque `middle` absent fait échouer tout le rendu WebGL, qui retombe en CSS (`renderer.ts:1362-1372` ne tolère que `front`, `frame`, `ink`). Vu sur le banc avec `ST01-020` | 2       |
-| F13 | Scène (plan, caméra, matrices) reprise d'un autre jeu                                                                                                                          | 2       |
-| F14 | Noms de ce shader dans le core (`renderer.ts:19`, `:1301-1307`, `:1322-1323`)                                                                                                  | 3       |
+| #   | Écart                                                                                                                                                                              | Gravité |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| F1  | **Fait (`556cb933`, détail sous le tableau).** Position et normale permutées (`src/lib/unity/webglAdapt.ts:374-383` contre `FrostCard.frag:325-336`)                               | 1       |
+| F2  | **Fait (`556cb933`, détail sous le tableau).** Temps 20 fois trop lent : `_TimeParameters` renommé `_Time` (`webglAdapt.ts:342`), puis rempli par `t/20` (`renderer.ts:1222-1225`) | 1       |
+| F3  | Le temps est décalé par l'inclinaison (`leanPolicy.ts:96-142`), ce que le client ne fait pas, et cela déplace aussi l'angle du holo                                                | 1       |
+| F4  | Cubemap d'environnement remplacé par du blanc (`webglAdapt.ts:85-91`) : plus de reflet dans le holo ni dans le foil doré                                                           | 1       |
+| F5  | La plaque de texte est liée à `_CharaTex`, avant le holo ; le client la met dans `_Frame2Tex`, après (`effects/dbsfw/index.ts:289`, `:303-304`) : le holo passe sur le texte       | 1       |
+| F6  | Trois calques recollés sur cette plaque côté CPU (`renderer.ts:1002-1019`) au lieu d'être des entrées du shader                                                                    | 1       |
+| F7  | Espace colorimétrique : `linearOutput` non posé, et l'encodage ne s'appliquerait pas à ce fragment (sortie sans `layout`)                                                          | 1       |
+| F8  | Portes forcées pour tous les finishes (`_ShowMiddleTex`, `_UseFrame`, `_UseFrame2`, `_UseChara`, `_UseMainTex`)                                                                    | 2       |
+| F9  | Une seule paire de textures holo pour tous ; le dump en lie d'autres pour deux matériaux                                                                                           | 2       |
+| F10 | Masques : plaque inversée à l'extraction alors que le shader inverse déjà ; repli blanc quand Unity donne noir                                                                     | 2       |
+| F11 | Mips : nombre de niveaux remplacé par 1, biais de −1,5 niveau du client perdu                                                                                                      | 2       |
+| F12 | Un calque `middle` absent fait échouer tout le rendu WebGL, qui retombe en CSS (`renderer.ts:1362-1372` ne tolère que `front`, `frame`, `ink`). Vu sur le banc avec `ST01-020`     | 2       |
+| F13 | Scène (plan, caméra, matrices) reprise d'un autre jeu                                                                                                                              | 2       |
+| F14 | Noms de ce shader dans le core (`renderer.ts:19`, `:1301-1307`, `:1322-1323`)                                                                                                      | 3       |
+
+**F1 et F2, faits (`556cb933`).** L'adaptation lit dans le vertex du client ce que
+porte chaque interpolateur, et déduit `_TimeParameters` de l'horloge du moteur
+en secondes. Le disque ne change qu'après
+`pnpm exec tsx scripts/extractFusionWorldShaders.ts` (pas encore lancé) : le
+Sync admin saute les shaders d'une version déjà extraite. F3 devient plus
+visible une fois F2 sur disque, et les axes du holo restent ceux de F13.
+Détail, rendu vu et non vu : annexe §3.1 et §3.2.
 
 ## 4. Piloté par les données ou codé en dur
 
@@ -722,7 +731,7 @@ d'effets) ; ce que le script du coût écrit à l'exécution.
 Dans l'ordre du rapport gain sur effort :
 
 1. ~~**P1 seul**~~ : fait (`7e601dbb`), sauf le repli sur 800 s (§3.2).
-2. **F1 et F2** : deux corrections de l'adaptation Metal, sans dépendance.
+2. ~~**F1 et F2**~~ : faits (`556cb933`), shaders à ré-extraire (§3.4).
 3. ~~**Garde « uniforme actif sans valeur »** dans `foil-status`~~ : faite
    pour tous les packs (`unsetFragmentUniforms`, `foilUniformGaps`), une
    ligne par uniforme. État au 2026-12-16 : rien pour Pokémon ni Lorcana,

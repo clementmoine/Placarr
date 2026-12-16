@@ -12,12 +12,14 @@ vi.mock("@/lib/http/flareSolverr", () => ({
 const readBackMarketSearchEvidence = vi.fn();
 const promoteBackMarketSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readBackMarketSearchEvidence: (...args: unknown[]) =>
-    readBackMarketSearchEvidence(...args),
-  promoteBackMarketSearchEvidence: (...args: unknown[]) =>
-    promoteBackMarketSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readBackMarketSearchEvidence(url),
+    promote: (url, hits) => promoteBackMarketSearchEvidence(url, hits),
+  }),
+);
 
 import axios from "axios";
 

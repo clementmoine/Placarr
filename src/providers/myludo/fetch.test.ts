@@ -5,26 +5,14 @@ vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 const readMyLudoSearchEvidence = vi.fn();
 const promoteMyLudoSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  myLudoSearchEvidenceUrl: (params: {
-    type: "search" | "barcode";
-    words?: string;
-    code?: string;
-  }) => {
-    const url = new URL("https://www.myludo.fr/views/search/datas.php");
-    url.searchParams.set("type", params.type);
-    if (params.type === "barcode" && params.code) {
-      url.searchParams.set("code", params.code);
-    } else if (params.words) {
-      url.searchParams.set("words", params.words);
-    }
-    return url.toString();
-  },
-  readMyLudoSearchEvidence: (...args: unknown[]) =>
-    readMyLudoSearchEvidence(...args),
-  promoteMyLudoSearchEvidence: (...args: unknown[]) =>
-    promoteMyLudoSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readMyLudoSearchEvidence(url),
+    promote: (url, hits) => promoteMyLudoSearchEvidence(url, hits),
+  }),
+);
 
 import axios from "axios";
 

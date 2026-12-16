@@ -10,12 +10,14 @@ vi.mock("axios", () => ({
 const readDecitreSearchEvidence = vi.fn();
 const promoteDecitreSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readDecitreSearchEvidence: (...args: unknown[]) =>
-    readDecitreSearchEvidence(...args),
-  promoteDecitreSearchEvidence: (...args: unknown[]) =>
-    promoteDecitreSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readDecitreSearchEvidence(url),
+    promote: (url, hits) => promoteDecitreSearchEvidence(url, hits),
+  }),
+);
 
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),

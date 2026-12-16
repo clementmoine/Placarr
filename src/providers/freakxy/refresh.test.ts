@@ -11,11 +11,14 @@ vi.mock("./fetch", async (importOriginal) => {
   };
 });
 
-vi.mock("./durableEvidence", () => ({
-  readFreakxySearchEvidence: (...args: unknown[]) =>
-    readFreakxySearchEvidence(...args),
-  promoteFreakxySearchEvidence: vi.fn(),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readFreakxySearchEvidence(url),
+    promote: () => undefined,
+  }),
+);
 
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";

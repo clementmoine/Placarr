@@ -5,12 +5,14 @@ vi.mock("axios", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 const readCanalbdSearchEvidence = vi.fn();
 const promoteCanalbdSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readCanalbdSearchEvidence: (...args: unknown[]) =>
-    readCanalbdSearchEvidence(...args),
-  promoteCanalbdSearchEvidence: (...args: unknown[]) =>
-    promoteCanalbdSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readCanalbdSearchEvidence(url),
+    promote: (url, hits) => promoteCanalbdSearchEvidence(url, hits),
+  }),
+);
 
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),

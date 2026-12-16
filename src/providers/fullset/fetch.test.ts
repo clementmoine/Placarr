@@ -10,17 +10,14 @@ vi.mock("axios", () => ({
 const readFullSetSearchEvidence = vi.fn();
 const promoteFullSetSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  fullSetSearchEvidenceUrl: (query: string) => {
-    const url = new URL("https://full-set.net/recherche.php");
-    url.searchParams.set("q", query.trim());
-    return url.toString();
-  },
-  readFullSetSearchEvidence: (...args: unknown[]) =>
-    readFullSetSearchEvidence(...args),
-  promoteFullSetSearchEvidence: (...args: unknown[]) =>
-    promoteFullSetSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readFullSetSearchEvidence(url),
+    promote: (url, hits) => promoteFullSetSearchEvidence(url, hits),
+  }),
+);
 
 import axios from "axios";
 

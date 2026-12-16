@@ -10,12 +10,14 @@ vi.mock("axios", () => ({
 const readBdFugueSearchEvidence = vi.fn();
 const promoteBdFugueSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readBdFugueSearchEvidence: (...args: unknown[]) =>
-    readBdFugueSearchEvidence(...args),
-  promoteBdFugueSearchEvidence: (...args: unknown[]) =>
-    promoteBdFugueSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readBdFugueSearchEvidence(url),
+    promote: (url, hits) => promoteBdFugueSearchEvidence(url, hits),
+  }),
+);
 
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),

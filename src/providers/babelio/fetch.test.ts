@@ -11,17 +11,14 @@ vi.mock("axios", () => ({
 const readBabelioSearchEvidence = vi.fn();
 const promoteBabelioSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  babelioSearchEvidenceUrl: (term: string) => {
-    const url = new URL("https://www.babelio.com/recherche.php");
-    url.searchParams.set("term", term.trim());
-    return url.toString();
-  },
-  readBabelioSearchEvidence: (...args: unknown[]) =>
-    readBabelioSearchEvidence(...args),
-  promoteBabelioSearchEvidence: (...args: unknown[]) =>
-    promoteBabelioSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readBabelioSearchEvidence(url),
+    promote: (url, hits) => promoteBabelioSearchEvidence(url, hits),
+  }),
+);
 
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),

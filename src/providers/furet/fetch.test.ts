@@ -10,12 +10,14 @@ vi.mock("axios", () => ({
 const readFuretSearchEvidence = vi.fn();
 const promoteFuretSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readFuretSearchEvidence: (...args: unknown[]) =>
-    readFuretSearchEvidence(...args),
-  promoteFuretSearchEvidence: (...args: unknown[]) =>
-    promoteFuretSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readFuretSearchEvidence(url),
+    promote: (url, hits) => promoteFuretSearchEvidence(url, hits),
+  }),
+);
 
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),

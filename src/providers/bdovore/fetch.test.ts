@@ -10,12 +10,14 @@ vi.mock("axios", () => ({
 const readBdovoreSeriesEvidence = vi.fn();
 const promoteBdovoreSeriesEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readBdovoreSeriesEvidence: (...args: unknown[]) =>
-    readBdovoreSeriesEvidence(...args),
-  promoteBdovoreSeriesEvidence: (...args: unknown[]) =>
-    promoteBdovoreSeriesEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readBdovoreSeriesEvidence(url),
+    promote: (url, hits) => promoteBdovoreSeriesEvidence(url, hits),
+  }),
+);
 
 import {
   composeBdovoreTitle,

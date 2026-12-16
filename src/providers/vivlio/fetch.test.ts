@@ -6,12 +6,14 @@ vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 const readVivlioSearchEvidence = vi.fn();
 const promoteVivlioSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readVivlioSearchEvidence: (...args: unknown[]) =>
-    readVivlioSearchEvidence(...args),
-  promoteVivlioSearchEvidence: (...args: unknown[]) =>
-    promoteVivlioSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readVivlioSearchEvidence(url),
+    promote: (url, hits) => promoteVivlioSearchEvidence(url, hits),
+  }),
+);
 
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),

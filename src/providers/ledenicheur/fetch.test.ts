@@ -10,17 +10,14 @@ vi.mock("axios", () => ({
 const readLeDenicheurSearchEvidence = vi.fn();
 const promoteLeDenicheurSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  leDenicheurSearchEvidenceUrl: (query: string) => {
-    const url = new URL("https://ledenicheur.fr/search");
-    url.searchParams.set("q", query.trim());
-    return url.toString();
-  },
-  readLeDenicheurSearchEvidence: (...args: unknown[]) =>
-    readLeDenicheurSearchEvidence(...args),
-  promoteLeDenicheurSearchEvidence: (...args: unknown[]) =>
-    promoteLeDenicheurSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readLeDenicheurSearchEvidence(url),
+    promote: (url, hits) => promoteLeDenicheurSearchEvidence(url, hits),
+  }),
+);
 
 import axios from "axios";
 

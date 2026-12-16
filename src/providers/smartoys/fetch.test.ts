@@ -5,12 +5,14 @@ vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 const readSmartoysSearchEvidence = vi.fn();
 const promoteSmartoysSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readSmartoysSearchEvidence: (...args: unknown[]) =>
-    readSmartoysSearchEvidence(...args),
-  promoteSmartoysSearchEvidence: (...args: unknown[]) =>
-    promoteSmartoysSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readSmartoysSearchEvidence(url),
+    promote: (url, hits) => promoteSmartoysSearchEvidence(url, hits),
+  }),
+);
 
 import axios from "axios";
 

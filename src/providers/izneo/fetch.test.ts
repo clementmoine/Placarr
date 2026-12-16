@@ -9,17 +9,14 @@ vi.mock("axios", () => ({
 const readIzneoSearchEvidence = vi.fn();
 const promoteIzneoSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  izneoSearchEvidenceUrl: (query: string) => {
-    const url = new URL("https://www.izneo.com/search");
-    url.searchParams.set("q", query.trim());
-    return url.toString();
-  },
-  readIzneoSearchEvidence: (...args: unknown[]) =>
-    readIzneoSearchEvidence(...args),
-  promoteIzneoSearchEvidence: (...args: unknown[]) =>
-    promoteIzneoSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readIzneoSearchEvidence(url),
+    promote: (url, hits) => promoteIzneoSearchEvidence(url, hits),
+  }),
+);
 
 import axios from "axios";
 

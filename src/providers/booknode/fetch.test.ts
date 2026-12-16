@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const readBooknodeSearchEvidence = vi.fn();
 const promoteBooknodeSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readBooknodeSearchEvidence: (...args: unknown[]) =>
-    readBooknodeSearchEvidence(...args),
-  promoteBooknodeSearchEvidence: (...args: unknown[]) =>
-    promoteBooknodeSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readBooknodeSearchEvidence(url),
+    promote: (url, hits) => promoteBooknodeSearchEvidence(url, hits),
+  }),
+);
 
 vi.mock("axios", () => ({
   default: {

@@ -10,23 +10,14 @@ vi.mock("axios", () => ({
 const readSensCritiqueSearchEvidence = vi.fn();
 const promoteSensCritiqueSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  sensCritiqueSearchEvidenceUrl: (input: {
-    keywords: string;
-    universe?: string;
-  }) => {
-    const url = new URL("https://www.senscritique.com/search");
-    url.searchParams.set("keywords", input.keywords.trim());
-    if (input.universe?.trim()) {
-      url.searchParams.set("universe", input.universe.trim());
-    }
-    return url.toString();
-  },
-  readSensCritiqueSearchEvidence: (...args: unknown[]) =>
-    readSensCritiqueSearchEvidence(...args),
-  promoteSensCritiqueSearchEvidence: (...args: unknown[]) =>
-    promoteSensCritiqueSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url) => readSensCritiqueSearchEvidence(url),
+    promote: (url, hits) => promoteSensCritiqueSearchEvidence(url, hits),
+  }),
+);
 
 import axios from "axios";
 

@@ -9,12 +9,14 @@ vi.mock("axios", () => ({
 const readPrestashopSearchEvidence = vi.fn();
 const promotePrestashopSearchEvidence = vi.fn();
 
-vi.mock("./durableEvidence", () => ({
-  readPrestashopSearchEvidence: (...args: unknown[]) =>
-    readPrestashopSearchEvidence(...args),
-  promotePrestashopSearchEvidence: (...args: unknown[]) =>
-    promotePrestashopSearchEvidence(...args),
-}));
+vi.mock("@/core/enrich/providerEvidenceStore", async () =>
+  (
+    await import("@/providers/shared/searchEvidenceStoreMock")
+  ).searchEvidenceStoreMock({
+    read: (url, id) => readPrestashopSearchEvidence(id, url),
+    promote: (url, hits, id) => promotePrestashopSearchEvidence(id, url, hits),
+  }),
+);
 
 import axios from "axios";
 

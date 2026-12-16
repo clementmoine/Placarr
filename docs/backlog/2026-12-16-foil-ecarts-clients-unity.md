@@ -393,7 +393,7 @@ Détail et références : annexe Fusion World §3.
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | F1  | **Fait (`556cb933`, détail sous le tableau).** Position et normale permutées (`src/lib/unity/webglAdapt.ts:374-383` contre `FrostCard.frag:325-336`)                               | 1       |
 | F2  | **Fait (`556cb933`, détail sous le tableau).** Temps 20 fois trop lent : `_TimeParameters` renommé `_Time` (`webglAdapt.ts:342`), puis rempli par `t/20` (`renderer.ts:1222-1225`) | 1       |
-| F3  | Le temps est décalé par l'inclinaison (`leanPolicy.ts:96-142`), ce que le client ne fait pas, et cela déplace aussi l'angle du holo                                                | 1       |
+| F3  | **Fait (`47ffc3c0`, détail sous le tableau).** Le temps était décalé par l'inclinaison (`leanPolicy.ts`), ce que le client ne fait pas, et cela déplaçait aussi l'angle du holo    | 1       |
 | F4  | Cubemap d'environnement remplacé par du blanc (`webglAdapt.ts:85-91`) : plus de reflet dans le holo ni dans le foil doré                                                           | 1       |
 | F5  | La plaque de texte est liée à `_CharaTex`, avant le holo ; le client la met dans `_Frame2Tex`, après (`effects/dbsfw/index.ts:289`, `:303-304`) : le holo passe sur le texte       | 1       |
 | F6  | Trois calques recollés sur cette plaque côté CPU (`renderer.ts:1002-1019`) au lieu d'être des entrées du shader                                                                    | 1       |
@@ -411,9 +411,13 @@ porte chaque interpolateur, et déduit `_TimeParameters` de l'horloge du moteur
 en secondes. Shaders ré-extraits sur
 disque le 2026-12-16. Sur une autre machine, lancer
 `pnpm exec tsx scripts/extractFusionWorldShaders.ts` : le Sync admin saute les
-shaders d'une version déjà extraite. F3 devient plus
-visible avec F2, et les axes du holo restent ceux de F13.
-Détail, rendu vu et non vu : annexe §3.1 et §3.2.
+shaders d'une version déjà extraite. Les axes du holo
+restent ceux de F13. Détail, rendu vu et non vu : annexe §3.1 et §3.2.
+
+**F3, fait (`47ffc3c0`).** Le décalage est retiré du moteur : les fragments
+reçoivent l'horloge, quelle que soit l'inclinaison. Aucune ré-extraction
+nécessaire. Ce qui fait tourner la carte dans le client, et de combien, reste
+non attesté. Détail et mesures : annexe §3.2.
 
 ## 4. Piloté par les données ou codé en dur
 

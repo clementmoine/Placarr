@@ -269,13 +269,35 @@ L'en-tête de `webglAdapt.ts:3-4` décrit pourtant bien `vs_NORMAL0` comme la no
 
 #### 3.2 Temps : 20 fois trop lent, et l'astuce d'inclinaison n'a presque aucun effet
 
-**Fait (`556cb933`).** Vérifié dans le bundle : les fragments de rendu de `Frost/Card` et `UIHologram` déclarent `_TimeParameters` et aucun ne lit `_Time`. L'adaptation garde ce nom et le déduit de l'horloge du moteur : `_TimeParameters = (_Time.y, sin, cos, 0)`. Le renderer et les autres packs ne changent pas. La phase d'inclinaison ajoutée au temps (F3, plus bas) reste en place : elle valait au plus 0,075 s, elle vaut maintenant jusqu'à 1,5 s sur les finishes à EffectsLayers mobiles, et se verra davantage tant que F3 n'est pas traité.
+**Fait (`556cb933`).** Vérifié dans le bundle : les fragments de rendu de `Frost/Card` et `UIHologram` déclarent `_TimeParameters` et aucun ne lit `_Time`. L'adaptation garde ce nom et le déduit de l'horloge du moteur : `_TimeParameters = (_Time.y, sin, cos, 0)`. Le renderer et les autres packs ne changent pas. La phase d'inclinaison ajoutée au temps, passée de 0,075 s à 1,5 s au plus avec cette correction, est retirée depuis (F3, ci-dessous).
 
 **Mise sur disque (3.1 et 3.2).** L'adaptation tourne à l'Extract : `data/dragonball/fw/foil/shaders/` garde les anciens fragments tant que l'étape shaders n'est pas rejouée. **Rejouée le 2026-12-16** depuis le client 98 déjà posé : les 9 fichiers sont réécrits, identiques au texte vérifié à l'écran. Sur une autre machine, le Sync admin la **saute** pour la version 98 déjà extraite (`kit.shadersOk` dans `version.json`, `foilKitStepFresh`). Il faut lancer `pnpm exec tsx scripts/extractFusionWorldShaders.ts`, qui réécrit les fichiers dont le contenu change (et télécharge le client si le CDN en publie un plus récent).
 
 **Vu à l'écran** (2026-12-16, banc et playroom, réponses `.frag` remplacées dans la page par le texte régénéré, SHA-256 identique) : les fragments 0, 1 et 2 couches compilent et s'animent, holo moins centré sur `foil-holo`. Inclinaison coupée, écart moyen entre deux images à 250 ms : `tabac-holo` 0,15 → 0,50, les autres finishes sans écart net. Non vus : `UIHologram`, les variantes 3 à 6 couches, le client en marche.
 
-Ce qui suit décrit l'état d'avant.
+**F3, fait (`47ffc3c0`) : l'inclinaison ne décale plus le temps.** `foilEffectsLeanTimePhase`, `foilEffectsClockSeconds` et leurs constantes 0,85 et 0,65 sont supprimées ; `_Time`, `_SinTime` et `_CosTime` reçoivent l'horloge telle quelle. Test : `webgl/rendererClock.test.ts`. Seuls les matériaux avec un `_EffectsLayer{i}MotionSpeed` non nul étaient touchés, donc aucun autre pack.
+
+- **Attesté** (Metal de `Frost/Card`, relu) : 57 des 82 fragments lisent le temps, toujours par `_TimeParameters`, `_SinTime` ou `_CosTime` ; aucun des 16 vertex ne le lit ; aucun uniforme ni aucune propriété de matériau ne porte une inclinaison ou une phase. L'inclinaison n'agit que par la géométrie (§2.2). Le retrait est donc une transcription, pas un réglage.
+- **Non attesté** : ce qui fait tourner la carte, de combien, et sa pose au repos. Les noms de `global-metadata.dat` ne désignent aucun script d'inclinaison de carte au gyroscope ; le code IL2CPP n'est pas lu. Notre amplitude (±18°) et notre balancement au repos restent des choix.
+
+Mesure (banc, colonne « Actuel », 600 × 838, horloge de la page pilotée à 60 images/s ; écart moyen par canal, sur 255, entre deux images) :
+
+| Finish                      | Phase                        | Saut du temps en une image, avant | Après   | Écart d'image, avant | Après |
+| --------------------------- | ---------------------------- | --------------------------------- | ------- | -------------------- | ----- |
+| `tabac-holo`                | repos                        | 0,015 à 0,019 s                   | 0,017 s | 0,05                 | 0,05  |
+| `tabac-holo`                | entrée du pointeur (coin)    | **−1,52 s**                       | 0,017 s | **3,45**             | 0,05  |
+| `tabac-holo`                | balayage en 0,3 s            | +0,175 s                          | 0,017 s | 0,49                 | 0,07  |
+| `tabac-holo`                | balayage inverse             | −0,141 s (temps à rebours)        | 0,017 s | 0,40                 | 0,07  |
+| `superpara`                 | entrée du pointeur (maximum) | −1,20 s                           | 0,017 s | 0,83                 | 0,11  |
+| `foil-holo` (couches fixes) | balayage                     | 0,017 s                           | 0,017 s | 0,48                 | 0,36  |
+
+`foil-holo` sert de témoin : son temps n'a jamais été décalé, et l'écart entre ses deux passages vient de l'instant de départ, non aligné.
+
+**Conséquence visible** : sous le pointeur, les couches mobiles ne suivent plus le doigt, elles défilent à leur vitesse. Reste la réaction du holo à la vue, faible sur `tabac-holo` (0,07 contre 0,05 au repos) ; le reflet d'environnement qui manque (§3.3) et la scène (F13) y participent peut-être, non vérifié.
+
+Vu aussi dans le playroom, après correction seulement : `tabac-holo` et `superpara`, carte inclinée, décalage nul. Non vus : `effects-uv-rainbow` (pas de rendu WebGL sur cette machine, ni sur le banc ni dans le playroom, avant comme après sur le banc), le gyroscope d'un téléphone, le client en marche, et le mouvement à l'œil nu (volet masqué : mesures et captures fixes).
+
+Ce qui suit décrit l'état d'avant F1, F2 et F3.
 
 - Client : `_TimeParameters.x` = `t` secondes (§2.4).
 - Nous : `webglAdapt.ts:342` renomme `_TimeParameters` en `_Time` ; `renderer.ts:1222-1225` y écrit `(clock / 20, clock, clock * 2, clock * 3)`, la convention de `_Time` du pipeline Built-in. Le fragment lit `.x` (`FrostCard.frag:342, 349, 1242, 1751, 1765, 2038`), donc `t/20`.
@@ -405,20 +427,19 @@ Pour `Frost/Card`, la direction `(0.35, -0.35, 0.85)` et le passage en espace ob
 
 ### Constantes et branches propres à ce jeu logées dans `src/core/` ou `src/lib/unity/`
 
-| Lieu                                                                            | Ce qui s'y trouve                                                                                                                                 |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/core/render/foil/webgl/renderer.ts:1322-1323`                              | nom de fichier `FrostCard.frag` et motif `FrostCard__` en dur                                                                                     |
-| `renderer.ts:19`, `:1301-1307`                                                  | import et appel de `packFrostEffectsLayers`, test sur `_EffectsLayer[1-6](Tex\|Motion)`                                                           |
-| `renderer.ts:1002-1019`                                                         | branche `role === "ink"` qui recolle `frameTop`, `costRing`, `badge`                                                                              |
-| `renderer.ts:1370`                                                              | rôles `front`, `frame`, `ink` tolérés absents                                                                                                     |
-| `renderer.ts:465-503`, `:1021-1022`                                             | heuristique `recoverFoilMaskRgb`                                                                                                                  |
-| `src/core/render/foil/leanPolicy.ts:96-142`                                     | `foilEffectsLayersScroll`, `foilEffectsLeanTimePhase`, `foilEffectsClockSeconds`, constantes `0.85` et `0.65`, clés `_EffectsLayer{i}MotionSpeed` |
-| `src/core/render/foil/types.ts:7, 14, 63, 163, 175` et `webgl/webglTypes.ts:12` | rôles `middle`, `holoMask`, `arrayLayers` documentés par les noms d'uniformes Frost                                                               |
-| `src/lib/unity/webglAdapt.ts:56-91`                                             | listes `SAMPLER_KEEP` et `SAMPLER_DROP` de noms d'uniformes Frost                                                                                 |
-| `webglAdapt.ts:117-186`                                                         | `packFrostEffectsLayers`                                                                                                                          |
-| `webglAdapt.ts:342`                                                             | renommage `_TimeParameters` → `_Time`                                                                                                             |
-| `webglAdapt.ts:364-390`                                                         | table `INTERP0…3` → varyings                                                                                                                      |
-| `src/lib/unity/frostCardExtract.ts`, `frostCardVariants.ts`                     | modules entiers nommés d'après ce shader                                                                                                          |
+| Lieu                                                                            | Ce qui s'y trouve                                                                       |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `src/core/render/foil/webgl/renderer.ts:1322-1323`                              | nom de fichier `FrostCard.frag` et motif `FrostCard__` en dur                           |
+| `renderer.ts:19`, `:1301-1307`                                                  | import et appel de `packFrostEffectsLayers`, test sur `_EffectsLayer[1-6](Tex\|Motion)` |
+| `renderer.ts:1002-1019`                                                         | branche `role === "ink"` qui recolle `frameTop`, `costRing`, `badge`                    |
+| `renderer.ts:1370`                                                              | rôles `front`, `frame`, `ink` tolérés absents                                           |
+| `renderer.ts:465-503`, `:1021-1022`                                             | heuristique `recoverFoilMaskRgb`                                                        |
+| `src/core/render/foil/types.ts:7, 14, 63, 163, 175` et `webgl/webglTypes.ts:12` | rôles `middle`, `holoMask`, `arrayLayers` documentés par les noms d'uniformes Frost     |
+| `src/lib/unity/webglAdapt.ts:56-91`                                             | listes `SAMPLER_KEEP` et `SAMPLER_DROP` de noms d'uniformes Frost                       |
+| `webglAdapt.ts:117-186`                                                         | `packFrostEffectsLayers`                                                                |
+| `webglAdapt.ts:342`                                                             | renommage `_TimeParameters` → `_Time`                                                   |
+| `webglAdapt.ts:364-390`                                                         | table `INTERP0…3` → varyings                                                            |
+| `src/lib/unity/frostCardExtract.ts`, `frostCardVariants.ts`                     | modules entiers nommés d'après ce shader                                                |
 
 Les gardes de cécité cherchent des identifiants de fournisseur et de jeu ; « Frost » est un nom de shader et passe donc au travers. L'en-tête de `renderer.ts:54-56` (« the renderer knows no shader by name ») n'est plus vrai.
 

@@ -2,16 +2,20 @@
  * Listing Coleka — opérations collector Leclerc (supermarché).
  * Pages `?p=` : parfois OK via Flare (cache HIT). `?nbpp=240` = toujours
  * uncached → Turnstile — ne pas l’utiliser pour le harvest auto.
+ * Gabarit k5 : 60 tuiles par page, la 2e page est `?p=1` (pagination partagée).
  * Complément CDN : `data/leclerc/sources/coleka-cdn-faces.json` (index Bing → thumbs.coleka.com).
  */
-import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
+import {
+  colekaListingItems,
+  colekaListingPageUrls,
+} from "@/providers/shared/coleka/listingItems";
 import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 import { foldCompatMarks } from "@/lib/text/fold";
 
 export const COLEKA_LECLERC_ORIGIN = "https://www.coleka.com";
 export const COLEKA_LECLERC_LANG = "fr";
 export const COLEKA_LECLERC_SOURCE_ID = "coleka";
-/** Max listing pages to try (1 = no `?p=`, then 2…). */
+/** Max listing pages to try (1 = no `?p=`, then `?p=1`, `?p=2`). */
 export const COLEKA_LECLERC_MAX_LISTING_PAGES = 3;
 
 export type ColekaLeclercListing = {
@@ -81,6 +85,12 @@ export const COLEKA_LECLERC_LISTINGS: readonly ColekaLeclercListing[] = [
     listingPath:
       "/fr/cartes-de-collection/cartes-de-supermarche/decouvre-la-magie-de-disney-leclerc_r46879",
   },
+  {
+    /** Album « En route pour l'aventure ! » : 108 cartes + 24 Fixeez + album. */
+    setCode: "disney26",
+    listingPath:
+      "/fr/cartes-de-collection/cartes-de-supermarche/en-route-pour-l-aventure-disney-leclerc_r51712",
+  },
 ] as const;
 
 /** Hub Cosmic Shells (pas une feuille harvest — doc / navigation). */
@@ -95,6 +105,12 @@ export type ColekaLeclercCard = {
   thumbUrl: string;
   faceUrl: string;
   pageUrl: string;
+  /**
+   * `checklist` : le site ne donne pas le numéro de l'album, il vient du nom
+   * retrouvé dans la checklist — la ligne n'apprend donc rien à la checklist.
+   * Absent : numéro lu sur la source (« Ref. », chemin).
+   */
+  numberFrom?: "checklist";
 };
 
 export type ColekaLeclercParse = {
@@ -107,13 +123,14 @@ export function colekaLeclercFaceUrl(thumbUrl: string): string {
   return thumbUrl.replace(/_\d+x\d+(?=\.(?:webp|jpe?g|png|gif)(?:\?|$))/i, "");
 }
 
-/** Listing URL for page index (1-based). Page 1 has no `?p=`. */
+/** Listing URL for page index (1-based). Page 1 has no `?p=`, page 2 is `?p=1`. */
 export function colekaLeclercListingUrl(
   listing: ColekaLeclercListing,
   page = 1,
 ): string {
   const base = `${COLEKA_LECLERC_ORIGIN}${listing.listingPath}`;
-  return page <= 1 ? base : `${base}?p=${page}`;
+  const count = Math.max(1, page);
+  return colekaListingPageUrls(base, count)[count - 1]!;
 }
 
 const CDN_SKIP =
@@ -268,19 +285,20 @@ export function buildLeclercFixeezLookup(
   return out;
 }
 
-/**
- * Resolve Fixeez number from Coleka title / CDN path, then checklist name lookup.
- */
-export function resolveLeclercFixeezNumber(
+/** Lignes Fixeez d'une checklist → table nom → `fNN`. */
+export function leclercFixeezLookupFromChecklist(
+  cards: readonly (LeclercFixeezLookupRow & { kind?: string })[],
+): Map<string, string> {
+  return buildLeclercFixeezLookup(
+    cards.filter((card) => card.kind === "fixeez" || /^f\d/i.test(card.number)),
+  );
+}
+
+function fixeezNumberFromChecklist(
   name: string,
-  href: string,
-  thumbUrl: string,
   lookup?: ReadonlyMap<string, string>,
 ): string | null {
-  const fromPath = parseFixeezNumber(name, href, thumbUrl);
-  if (fromPath) return fromPath;
   if (!lookup?.size) return null;
-
   const key = foldLeclercFixeezKey(name);
   if (!key) return null;
   const exact = lookup.get(key);
@@ -291,6 +309,33 @@ export function resolveLeclercFixeezNumber(
   );
   const nums = [...new Set(containment.map(([, n]) => n))];
   return nums.length === 1 ? nums[0]! : null;
+}
+
+/**
+ * Numéro d'un Fixeez : d'abord son nom dans la checklist (numérotation de
+ * l'album), sinon le numéro que porte le site (titre / chemin CDN). Coleka
+ * range parfois les Fixeez dans son propre ordre (disney26 : « Ref. F13 » =
+ * Flash McQueen, f06 sur l'album) — même piège que les variations eBay.
+ */
+export function resolveLeclercFixeez(
+  name: string,
+  href: string,
+  thumbUrl: string,
+  lookup?: ReadonlyMap<string, string>,
+): { number: string; from: "checklist" | "source" } | null {
+  const fromChecklist = fixeezNumberFromChecklist(name, lookup);
+  if (fromChecklist) return { number: fromChecklist, from: "checklist" };
+  const fromPath = parseFixeezNumber(name, href, thumbUrl);
+  return fromPath ? { number: fromPath, from: "source" } : null;
+}
+
+export function resolveLeclercFixeezNumber(
+  name: string,
+  href: string,
+  thumbUrl: string,
+  lookup?: ReadonlyMap<string, string>,
+): string | null {
+  return resolveLeclercFixeez(name, href, thumbUrl, lookup)?.number ?? null;
 }
 
 export type ParseColekaLeclercOptions = {
@@ -372,12 +417,15 @@ export function parseColekaLeclercListing(
 
     const isFixeez = /^fixeez\b/i.test(name);
     let number: string | null = null;
+    let fromChecklist = false;
     if (isFixeez) {
-      number = resolveLeclercFixeezNumber(name, href, thumbUrl, lookup);
-      if (!number) {
+      const resolved = resolveLeclercFixeez(name, href, thumbUrl, lookup);
+      if (!resolved) {
         rejected.push({ name, reason: "fixeez-no-number" });
         continue;
       }
+      number = resolved.number;
+      fromChecklist = resolved.from === "checklist";
     } else {
       number = colekaLeclercListingRefToNumber(refRaw, href, name);
       if (!number) {
@@ -400,6 +448,7 @@ export function parseColekaLeclercListing(
       thumbUrl,
       faceUrl: colekaLeclercFaceUrl(thumbUrl),
       pageUrl,
+      ...(fromChecklist ? { numberFrom: "checklist" as const } : {}),
     });
   }
 

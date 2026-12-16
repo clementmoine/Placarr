@@ -100,24 +100,32 @@ describe("leclerc printKey / ledgers", () => {
     expect(disney25.placeholders).toBe(0);
     expect(disney26.sets).toEqual(["disney26"]);
     expect(disney26.prints).toBe(132);
-    // 7 illisibles + 2 partiels (ColleX album) restent stubs.
-    expect(disney26.placeholders).toBe(9);
+    // Les 9 stubs de l'album sont nommés par la rubrique Coleka (2026-12-16).
+    expect(disney26.placeholders).toBe(0);
     expect(marvel24.prints).toBe(132);
     expect(marvel24.placeholders).toBe(0);
   });
 
-  it("densifies disney26 names from ColleX album; Coleka faces gate still closed", () => {
-    expect(colekaLeclercListingForSet("disney26")).toBeNull();
+  it("densifies disney26 names from Coleka; album Fixeez numbering stays", () => {
+    expect(colekaLeclercListingForSet("disney26")?.listingPath).toContain(
+      "_r51712",
+    );
     const gate = leclercNameDensifyGate("disney26");
-    expect(gate.ready).toBe(false);
-    expect(gate.named).toBe(123); // 99 cartes + 24 Fixeez
-    expect(gate.stubs).toBe(9);
-    expect(gate.reasons).toEqual(["pas de listing Coleka"]);
+    expect(gate.ready).toBe(true);
+    expect(gate.named).toBe(132); // 108 cartes + 24 Fixeez
+    expect(gate.stubs).toBe(0);
+    expect(gate.reasons).toEqual([]);
     const ledger = readLeclercChecklistForSet("disney26");
-    expect(ledger?.url).toContain("collexstash.com");
+    expect(ledger?.url).toContain("coleka.com");
     expect(ledger?.cards.find((c) => c.number === "001")?.name).toBe("Woody");
     expect(ledger?.cards.find((c) => c.number === "f24")?.name).toBe("Joie");
-    expect(ledger?.cards.find((c) => c.number === "008")?.note).toMatch(/stub/);
+    // Numéros de l'album, pas le « Ref. F » de Coleka (F13 = Flash McQueen).
+    expect(ledger?.cards.find((c) => c.number === "f06")?.name).toBe(
+      "Flash McQueen",
+    );
+    const named = ledger?.cards.find((c) => c.number === "008");
+    expect(named?.name).toBe("Rouleau Pote");
+    expect(named?.note).toBeUndefined();
     // Named ops stay ungated.
     expect(leclercNameDensifyGate("disney25").ready).toBe(true);
   });

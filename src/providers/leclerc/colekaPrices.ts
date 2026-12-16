@@ -1,5 +1,5 @@
 /**
- * Coleka deals prices for E.Leclerc supermarché ops (marvel21–24, disney25).
+ * Coleka deals prices for E.Leclerc supermarché ops (marvel21–24, disney25–26).
  */
 import {
   harvestColekaDealsForPack,
@@ -8,7 +8,12 @@ import {
   type ColekaPriceLedger,
 } from "@/providers/shared/coleka/dealsHarvest";
 import { packColekaPricesPath } from "@/lib/packPaths";
-import { COLEKA_LECLERC_LISTINGS } from "./parseColekaLeclerc";
+import type { ColekaDealOffer } from "@/providers/shared/coleka/deals";
+import { leclercFixeezLookupForSet } from "./buildFromLedgers";
+import {
+  COLEKA_LECLERC_LISTINGS,
+  resolveLeclercFixeez,
+} from "./parseColekaLeclerc";
 import { leclercPrintKey } from "./printKey";
 
 /** Ledger pack id (shared across `leclerc/marvel21` … admin lines). */
@@ -53,23 +58,40 @@ export function colekaLeclercRefToNumber(
   return String(num).padStart(3, "0");
 }
 
-export function colekaLeclercDealsTargets(): ColekaDealsRubriqueTarget[] {
+/**
+ * `lookupForSet` : table Fixeez nom → `fNN` de la checklist. Le « Ref. F » du
+ * site n'est pas toujours le numéro de l'album (disney26) : le nom fait foi,
+ * le numéro du site ne reste que pour un nom absent de l'album.
+ */
+export function colekaLeclercDealsTargets(
+  lookupForSet: (
+    setCode: string,
+  ) => ReadonlyMap<string, string> = leclercFixeezLookupForSet,
+): ColekaDealsRubriqueTarget[] {
   return COLEKA_LECLERC_LISTINGS.map((listing) => {
     const rubriqueId = rubriqueIdFromListingPath(listing.listingPath);
     if (!rubriqueId) {
       throw new Error(`Leclerc listing ${listing.setCode} missing _r id`);
     }
     const setCode = listing.setCode;
+    let lookup: ReadonlyMap<string, string> | null = null;
+    const numberOf = (deal: ColekaDealOffer): string | null => {
+      const number = colekaLeclercRefToNumber(deal.refItem);
+      if (!number?.startsWith("f") || !deal.title) return number;
+      lookup ??= lookupForSet(setCode);
+      const named = resolveLeclercFixeez(deal.title, "", "", lookup);
+      return named?.from === "checklist" ? named.number : number;
+    };
     return {
       rubriqueId,
       label: `Leclerc ${setCode}`,
       listedCount: null,
       resolvePrintKey: (deal) => {
-        const number = colekaLeclercRefToNumber(deal.refItem);
+        const number = numberOf(deal);
         if (!number) return null;
         return leclercPrintKey(setCode, number);
       },
-      resolvePrinted: (deal) => colekaLeclercRefToNumber(deal.refItem),
+      resolvePrinted: numberOf,
     } satisfies ColekaDealsRubriqueTarget;
   });
 }

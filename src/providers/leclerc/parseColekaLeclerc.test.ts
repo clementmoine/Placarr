@@ -97,6 +97,9 @@ describe("parseColekaLeclercListing", () => {
     expect(colekaLeclercListingForSet("marvel20")?.listingPath).toContain(
       "stickers-de-supermarche/marvel-2020-deviens-un-heros-leclerc_r15811",
     );
+    expect(colekaLeclercListingForSet("disney26")?.listingPath).toBe(
+      "/fr/cartes-de-collection/cartes-de-supermarche/en-route-pour-l-aventure-disney-leclerc_r51712",
+    );
     expect(COLEKA_LECLERC_COSMIC_SHELLS_HUB_PATH).toContain(
       "cosmic-shells-star-wars-leclerc_r440",
     );
@@ -124,7 +127,11 @@ describe("parseColekaLeclercListing", () => {
     expect(colekaLeclercListingUrl(listing, 1)).toBe(
       "https://www.coleka.com/fr/x_r1",
     );
+    // Gabarit k5 : la 2e page est `?p=1` (« Page 2 sur 3 »), la 3e `?p=2`.
     expect(colekaLeclercListingUrl(listing, 2)).toBe(
+      "https://www.coleka.com/fr/x_r1?p=1",
+    );
+    expect(colekaLeclercListingUrl(listing, 3)).toBe(
       "https://www.coleka.com/fr/x_r1?p=2",
     );
   });
@@ -239,5 +246,46 @@ describe("parseColekaLeclercListing", () => {
     expect(
       parsed.rejected.filter((r) => r.reason === "fixeez-no-number"),
     ).toEqual([]);
+  });
+
+  it("Fixeez : le nom de l'album fait foi, pas le « Ref. F » ni la vignette du site (disney26)", () => {
+    // Coleka range ses Fixeez dans son propre ordre (Ref. F13 = Flash McQueen,
+    // vignette « woody-f25 » pour Ref. F24) ; l'album imprime f06 et f02.
+    const lookup = buildLeclercFixeezLookup([
+      { number: "f02", name: "Woody" },
+      { number: "f06", name: "Flash McQueen" },
+      { number: "f13", name: "Panpan" },
+      { number: "f16", name: "Timon et Pumbaa" },
+    ]);
+    const tile = (id: number, title: string, ref: string, file: string) => `
+      <article class="k5" data-id="${id}">
+        <a class="k5-lien" href="/fr/x/fixeez_i${id}">
+          <div class="k5-img"><img src="https://thumbs.coleka.com/media/item/202611/03/${file}_250x250.webp" alt="" width="250" height="250"></div>
+          <div class="k5-corps"><h3>${title}</h3><p>Ref. ${ref}</p></div>
+        </a>
+      </article>`;
+    const html = [
+      tile(
+        2174640,
+        "Fixeez Flash Mcqueen",
+        "F13",
+        "fixeez-flash-mcqueen-f13-002",
+      ),
+      tile(2174652, "Fixeez Woody", "F24", "fixeez-woody-f25-002"),
+      tile(2174630, "Fixeez Pumba", "F05", "fixeez-pumba-f05"),
+      tile(2174699, "Fixeez Inconnu", "F09", "fixeez-inconnu-f09"),
+    ].join("\n");
+    const parsed = parseColekaLeclercListing(html, "disney26", {
+      fixeezLookup: lookup,
+    });
+    expect(
+      parsed.cards.map((c) => [c.number, c.name, c.numberFrom ?? "source"]),
+    ).toEqual([
+      ["f02", "Woody", "checklist"],
+      ["f06", "Flash Mcqueen", "checklist"],
+      // Nom absent de l'album : le numéro du site reste (comportement d'avant).
+      ["f09", "Inconnu", "source"],
+      ["f16", "Pumba", "checklist"],
+    ]);
   });
 });

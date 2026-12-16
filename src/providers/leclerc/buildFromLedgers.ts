@@ -9,9 +9,8 @@ import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPr
 import { leclercOpForSetCode } from "./pack";
 import { leclercSyncedSourcesDir } from "./curatedPaths";
 import {
-  buildLeclercFixeezLookup,
   colekaLeclercListingForSet,
-  type LeclercFixeezLookupRow,
+  leclercFixeezLookupFromChecklist,
 } from "./parseColekaLeclerc";
 import { leclercPrintKey } from "./printKey";
 import { readJsonFile } from "@/lib/fs/jsonFile";
@@ -99,14 +98,7 @@ export function leclercFixeezLookupForSet(
 ): Map<string, string> {
   const ledger = readLeclercChecklistForSet(setCode);
   if (!ledger) return new Map();
-  const rows: LeclercFixeezLookupRow[] = ledger.cards
-    .filter((card) => card.kind === "fixeez" || /^f\d/i.test(card.number))
-    .map((card) => ({
-      number: card.number,
-      name: card.name,
-      ...(card.aka?.length ? { aka: card.aka } : {}),
-    }));
-  return buildLeclercFixeezLookup(rows);
+  return leclercFixeezLookupFromChecklist(ledger.cards);
 }
 
 export type LeclercLedgerBuildReport = {

@@ -531,6 +531,58 @@ describe("syncLeclercLedgers — marvel20 (Ref. + finitions Paninimania)", () =>
   });
 
   it("hors liste déclarée : pas d'étape", async () => {
-    expect(await syncLeclercLedgers("disney26", tmpDeps({}).deps)).toBeNull();
+    expect(await syncLeclercLedgers("zz99", tmpDeps({}).deps)).toBeNull();
+  });
+
+  it("disney26 : Coleka nomme les stubs, la numérotation Fixeez de l'album ne bouge pas", async () => {
+    const k5 = (title: string, ref: string, file: string, id: number) => `
+      <article class="k5" data-id="${id}">
+        <a class="k5-lien" href="/fr/x/t_i${id}">
+          <div class="k5-img"><img src="https://thumbs.coleka.com/media/item/202611/03/${file}_250x250.webp" alt="" width="250" height="250"></div>
+          <div class="k5-corps"><h3>${title}</h3><p>Ref. ${ref}</p></div>
+        </a>
+      </article>`;
+    const listing = colekaLeclercListingForSet("disney26")!;
+    const { deps, sources, read } = tmpDeps({
+      [colekaLeclercListingUrl(listing, 1)]: k5(
+        "Rex",
+        "008 · 2026",
+        "rex-008",
+        1,
+      ),
+      [colekaLeclercListingUrl(listing, 2)]: k5(
+        "Fixeez Flash Mcqueen",
+        "F13",
+        "fixeez-flash-mcqueen-f13-002",
+        2,
+      ),
+    });
+    writeFileSync(
+      path.join(sources, "leclerc-disney26-checklist.json"),
+      JSON.stringify({
+        source: "s",
+        url: "u",
+        set: { code: "disney26" },
+        cards: [
+          { number: "008", kind: "card", name: "Carte #008", note: "stub" },
+          { number: "f06", kind: "fixeez", name: "Flash McQueen" },
+          { number: "f13", kind: "fixeez", name: "Panpan" },
+        ],
+      }),
+    );
+    await syncLeclercLedgers("disney26", deps);
+    expect(
+      read("leclerc-disney26-checklist.json").cards.map(
+        (c: { number: string; name: string; note?: string }) => [
+          c.number,
+          c.name,
+          c.note,
+        ],
+      ),
+    ).toEqual([
+      ["008", "Rex", undefined],
+      ["f06", "Flash McQueen", undefined],
+      ["f13", "Panpan", undefined],
+    ]);
   });
 });

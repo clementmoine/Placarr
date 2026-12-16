@@ -58,6 +58,7 @@ import {
   colekaLeclercListingForSet,
   colekaLeclercListingRefToNumber,
   colekaLeclercListingUrl,
+  leclercFixeezLookupFromChecklist,
   parseColekaLeclercListing,
   type ColekaLeclercCard,
 } from "./parseColekaLeclerc";
@@ -129,15 +130,21 @@ export function leclercCardsByColekaItemOrder(
     }));
 }
 
+/**
+ * Les lignes numérotées par la checklist elle-même (`numberFrom`) n'y
+ * reviennent pas : elle les porte déjà, sous le nom lu sur l'album.
+ */
 export function leclercCardsFromListingCards(
   cards: readonly ColekaLeclercCard[],
 ): LeclercBuiltCard[] {
-  return cards.map((c) => ({
-    number: c.number,
-    name: c.name,
-    kind: c.kind,
-    href: c.pageUrl,
-  }));
+  return cards
+    .filter((c) => c.numberFrom !== "checklist")
+    .map((c) => ({
+      number: c.number,
+      name: c.name,
+      kind: c.kind,
+      href: c.pageUrl,
+    }));
 }
 
 /** `rarity` = finition Paninimania ; les cartes hors liste n'en ont pas. */
@@ -495,6 +502,12 @@ export async function syncLeclercLedgers(
     skipped: [],
   };
   const staging = deps.stagingDir(code);
+  const checklistFile = "leclerc-" + code + "-checklist.json";
+  const existing = deps.readJson<LeclercChecklist & Record<string, unknown>>(
+    deps.readSource(checklistFile),
+  );
+  // Fixeez : numéro de l'album (checklist), pas l'ordre propre du site.
+  const fixeezLookup = leclercFixeezLookupFromChecklist(existing?.cards ?? []);
   const listingUrl = colekaLeclercListingUrl(listing, 1);
   const livePages: LeclercPageRead[] = [];
   for (
@@ -512,7 +525,8 @@ export async function syncLeclercLedgers(
     const hasItems =
       spec.numbering === "colekaItemOrder"
         ? colekaListingItems(page.html).length > 0
-        : parseColekaLeclercListing(page.html, code).cards.length > 0;
+        : parseColekaLeclercListing(page.html, code, { fixeezLookup }).cards
+            .length > 0;
     if (!hasItems) {
       livePages.pop();
       break;
@@ -542,7 +556,9 @@ export async function syncLeclercLedgers(
     ];
     const byNumber = new Map<string, ColekaLeclercCard>();
     for (const html of htmls) {
-      for (const card of parseColekaLeclercListing(html, code).cards) {
+      for (const card of parseColekaLeclercListing(html, code, {
+        fixeezLookup,
+      }).cards) {
         byNumber.set(card.number, card);
       }
     }
@@ -587,10 +603,6 @@ export async function syncLeclercLedgers(
   }
 
   // Finitions + opération (Paninimania).
-  const checklistFile = "leclerc-" + code + "-checklist.json";
-  const existing = deps.readJson<LeclercChecklist & Record<string, unknown>>(
-    deps.readSource(checklistFile),
-  );
   let cards = mergeLeclercChecklistCards(
     existing?.cards ?? [],
     built.map(({ faceUrl: _f, ...c }) => c),

@@ -205,7 +205,7 @@ function AdminDashboardComponent() {
                           : "page"
                       }
                     >
-                      {locale === "fr" ? "Cartes et SKU" : "Cards and SKUs"}
+                      TCG
                     </Link>
                   </Button>
                   <Button

@@ -1298,7 +1298,8 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   volumineux. L’index LaunchBox local contient 1 366 670 images, dont 145 799
   « Clear Logo ».
 - **Décision** :
-  1. Le Catalogue expose des vues distinctes « Cartes et SKU », « Jeux » et
+  1. Le Catalogue expose des vues distinctes « TCG » (nommée
+     « Cartes et SKU » jusqu’au 16 décembre 2026), « Jeux » et
      « Logos d’étagère ». D’autres familles seront ajoutées quand elles ont
      une source et un catalogue d’images adaptés.
   2. La vue Jeux lit l’index SQLite LaunchBox existant, filtre par type d’image

@@ -631,10 +631,15 @@ Porté dans le produit : `isCardShader` (`src/lib/unity/lorcanaShader.ts`)
 remplace le filtre de nom par ce critère, et `LORCANA_SHADER_FRAG_COUNT`
 passe de 58 à 62. Rien à déclarer dans le pack : il liste ses matériaux
 depuis le manifeste, et `parseMaterialName` lit le finish
-`SatinShatteredGlass` dans le nom du matériau. Le finish n'apparaît dans
-l'app qu'après un nouvel Extract Lorcana, qui réécrit `data/lorcana/foil/`
-(4 fragments, 1 matériau, 1 texture en plus) ; d'ici là les deux tests de
-parité avec le disque (`unityFsPhase.test.ts`) sont rouges. Côté CSS, le
+`SatinShatteredGlass` dans le nom du matériau. L'étape mobile de l'Extract Lorcana a été relancée seule sur
+`data/lorcana/staging/unity-data` : le résultat est purement additif (4
+fragments, `shatteredglasspattern.webp` et `.astc`, 1 matériau ; les 58
+fragments, les textures et les 25 matériaux d'avant sont inchangés) et les
+tests de parité avec le disque repassent. Le serveur Next garde le manifeste
+en mémoire (`foilMetaLoad.ts`, cache sur `globalThis`) : après un Extract
+fait par un autre processus, le finish n'apparaît qu'au redémarrage du
+serveur. Le rendu par le moteur actuel n'a donc pas encore été vu.
+Côté CSS, le
 finish n'a pas de recette : il prend le repli maison et l'audit des écarts
 le signale. Détail d'outillage :
 le décodeur ASTC ne se charge pas quand le serveur de dev l'empaquette (son

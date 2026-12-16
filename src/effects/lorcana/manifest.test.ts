@@ -144,7 +144,7 @@ describe("manifest lorcana", () => {
         // que `lorcanaMaterialForPrint` bascule dès qu'une carte a un second
         // vernis, et `_SecondHotFoilColor` est la couleur que le matériau Unity
         // porte pour lui — pas une valeur orpheline.
-        const sibling = secondTopLayerFragment(material.fragment);
+        const sibling = secondTopLayerFragment(name);
         const declared = new Set<string>();
         for (const source of [
           readFileSync(fragmentPath, "utf8"),
@@ -222,6 +222,35 @@ describe("USESECONDTOPLAYER", () => {
     },
   );
 
+  it.skipIf(!hasDump)(
+    "bascule exactement les matériaux dont le frère lit le 2e masque",
+    () => {
+      const sampling = LORCANA_MATERIAL_NAMES.filter((name) => {
+        const sibling = lorcanaMaterial(name)!.fragment.replace(
+          "___VARNISHTYPE_",
+          "___USESECONDTOPLAYER___VARNISHTYPE_",
+        );
+        const file = path.join(SHADERS_DIR, sibling);
+        return (
+          sibling.includes("USESECONDTOPLAYER") &&
+          existsSync(file) &&
+          readFileSync(file, "utf8").includes("texture(_SecondTopLayerMask")
+        );
+      });
+      const upgraded = LORCANA_MATERIAL_NAMES.filter((name) => {
+        const print = lorcanaMaterialForPrint(name, {
+          secondVarnishMaskUrl: "/uploads/second.png",
+        })!;
+        return (
+          print.fragment.includes("USESECONDTOPLAYER") &&
+          Boolean(print.fragmentTime?.includes("USESECONDTOPLAYER"))
+        );
+      });
+      expect(upgraded).toEqual(sampling);
+      expect(upgraded).toContain("CardTinselChromeRainbowHotFoilMaterial");
+    },
+  );
+
   it.skipIf(!hasDump)("ne change rien sans second masque", () => {
     const base = lorcanaMaterial("CardMagmaMetallicHotFoil")!;
     const same = lorcanaMaterialForPrint("CardMagmaMetallicHotFoil", {});
@@ -251,7 +280,7 @@ describe("USESECONDTOPLAYER", () => {
   );
 
   it("ne invente pas de sibling pour Silver (pas de variante HotFoil)", () => {
-    expect(secondTopLayerFragment("CardFoilSilver.frag")).toBeNull();
+    expect(secondTopLayerFragment("CardFoilSilver")).toBeNull();
     if (!hasDump) return;
     const same = lorcanaMaterialForPrint("CardFoilSilver", {
       secondVarnishMaskUrl: "/uploads/second.png",

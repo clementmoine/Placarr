@@ -231,7 +231,7 @@ function AdminDashboardComponent() {
                       scroll={false}
                       aria-current={shelfArtCatalogue ? "page" : undefined}
                     >
-                      {locale === "fr" ? "Logos d’étagère" : "Shelf logos"}
+                      Logos
                     </Link>
                   </Button>
                 </nav>

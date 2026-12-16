@@ -1300,7 +1300,7 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 - **Décision** :
   1. Le Catalogue expose des vues distinctes « TCG » (nommée
      « Cartes et SKU » jusqu’au 16 décembre 2026), « Jeux » et
-     « Logos d’étagère ». D’autres familles seront ajoutées quand elles ont
+     « Logos » (« Logos d’étagère » jusqu’au 16 décembre 2026). D’autres familles seront ajoutées quand elles ont
      une source et un catalogue d’images adaptés.
   2. La vue Jeux lit l’index SQLite LaunchBox existant, filtre par type d’image
      et recherche les titres et alias via FTS ; elle est paginée et les images

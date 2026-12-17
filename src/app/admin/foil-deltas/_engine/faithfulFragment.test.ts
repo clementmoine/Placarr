@@ -15,8 +15,8 @@ import {
   finestCubeLevel,
   inlineUnboundSamplers,
   mipCountUniform,
-  restoreArraySamples,
 } from "./faithfulFragment";
+import { restoreArraySamples } from "@/lib/unity/webglAdapt";
 
 /** Un fragment traduit de Metal, réduit à ce que l'adaptation touche. */
 const TRANSLATED = `#version 300 es

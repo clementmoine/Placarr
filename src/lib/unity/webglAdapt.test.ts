@@ -82,10 +82,10 @@ void main() {
     expect(adapted).toContain("vec3 INTERP2 = vs_NORMAL0;");
   });
 
-  it("samples a demoted array as a 2D plate", () => {
-    expect(glsl).toContain("uniform sampler2D _FrameTex;");
-    expect(glsl).not.toContain("sampler2DArray");
-    expect(glsl).toContain("texture(_FrameTex, (vec3(vs_INTERP0.xy, 0.0)).xy)");
+  it("garde un tableau de textures et la tranche que le client lit", () => {
+    expect(glsl).toContain("precision highp sampler2DArray;");
+    expect(glsl).toContain("uniform sampler2DArray _FrameTex;");
+    expect(glsl).toContain("texture(_FrameTex, vec3(vs_INTERP0.xy, 0.0))");
   });
 
   it("turns Metal vector compares into GLSL equal and component or", () => {
@@ -117,7 +117,8 @@ void main() {
     expect(repaired).toContain(
       "bvec2(u_xlatb5.y||u_xlatb5.x, u_xlatb5.y||u_xlatb5.z)",
     );
-    expect(repaired).toContain("1u");
+    // GLSL ES n'a pas l'appel : le nombre de niveaux vient de la taille.
+    expect(repaired).toContain("textureSize(_FrontTex, 0)");
     expect(repaired).not.toContain("get_num_mip_levels");
   });
 

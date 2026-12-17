@@ -14,6 +14,72 @@ const STRUCT_RE = /struct\s+(\w+)\s*\{([^}]*)\}\s*;?/g;
 
 type Field = { type: string; name: string; array: string };
 
+/** Position qui suit la parenthèse fermant un appel ouvert avant `from`. */
+function callEnd(source: string, from: number): number {
+  let depth = 1;
+  let end = from;
+  for (; end < source.length && depth > 0; end++) {
+    if (source[end] === "(") depth += 1;
+    else if (source[end] === ")") depth -= 1;
+  }
+  return end;
+}
+
+/** Réécrit chaque appel `fonction(nom, …)` à partir de ses arguments. */
+export function rewriteCalls(
+  source: string,
+  opening: RegExp,
+  rewrite: (args: string) => string,
+): string {
+  let out = "";
+  let last = 0;
+  for (let match = opening.exec(source); match; match = opening.exec(source)) {
+    const start = match.index + match[0].length;
+    const end = callEnd(source, start);
+    out +=
+      source.slice(last, match.index) + rewrite(source.slice(start, end - 1));
+    last = end;
+    opening.lastIndex = end;
+  }
+  return out + source.slice(last);
+}
+
+/**
+ * La traduction de Metal perd la tranche et le niveau des lectures de
+ * tableaux de textures (`t.sample(s, uv, round(z), level(l))` devient
+ * `texture(t, uv)`). On les remet depuis la source Metal, appel par appel.
+ */
+export function restoreArraySamples(glsl: string, metal: string): string {
+  let out = glsl;
+  for (const declared of metal.matchAll(
+    /texture2d_array<[^>]*>\s*(\w+)\s*\[\[/g,
+  )) {
+    const name = declared[1]!;
+    const samples = [
+      ...metal.matchAll(
+        new RegExp(
+          `${name}\\.sample\\([^,]+,\\s*([^,]+),\\s*round\\(([^)]+)\\)(?:,\\s*level\\(([^)]+)\\))?\\)`,
+          "g",
+        ),
+      ),
+    ];
+    let index = 0;
+    out = rewriteCalls(
+      out,
+      new RegExp(`texture\\(\\s*${name}\\s*,`, "g"),
+      (args) => {
+        const sample = samples[index++];
+        if (!sample) return `texture(${name},${args})`;
+        const coordinate = `vec3(${args.trim()}, round(${sample[2]}))`;
+        return sample[3]
+          ? `textureLod(${name}, ${coordinate}, ${sample[3]})`
+          : `texture(${name}, ${coordinate})`;
+      },
+    );
+  }
+  return out;
+}
+
 function structFields(body: string): Field[] {
   const fields: Field[] = [];
   for (const raw of body.split(";")) {
@@ -86,11 +152,14 @@ const SAMPLER_DROP = [
   "_LeaderIconMask",
 ];
 
+/** Motif de l'hologramme de championnat, que le shader impose (`CardHologram`). */
+const HOLOGRAM_ASSET = /^_Texture2DAsset_32da5d23/;
+
 function shouldDropSampler(name: string): boolean {
   return (
     SAMPLER_DROP.includes(name) ||
     /cubemap/i.test(name) ||
-    /Texture2DAsset_/i.test(name)
+    (/Texture2DAsset_/i.test(name) && !HOLOGRAM_ASSET.test(name))
   );
 }
 
@@ -212,6 +281,7 @@ function capSamplers(src: string, max = 16): string {
   let out = src;
   for (const name of drop) {
     out = out.replace(new RegExp(`^uniform sampler2D ${name};\\n`, "m"), "");
+    out = out.replaceAll(mipLevels(name), "1u");
     out = replaceSamplerCalls(out, name);
   }
   return out;
@@ -240,10 +310,21 @@ function replaceSamplerCalls(src: string, name: string): string {
   return out + src.slice(last);
 }
 
+/**
+ * `get_num_mip_levels()` de Metal, que GLSL ES n'a pas. Les textures du client
+ * ont une chaîne complète ou un seul niveau ; dans ce dernier cas un niveau
+ * demandé au-delà se lit au niveau 0.
+ */
+function mipLevels(sampler: string): string {
+  return `uint(1.0 + floor(log2(float(max(textureSize(${sampler}, 0).x, textureSize(${sampler}, 0).y)))))`;
+}
+
 export function repairClientGlsl(src: string): string {
   let out = src.replaceAll("mtl_FragCoord", "gl_FragCoord");
   out = out.replace(/uniform\s+vec4\s+gl_FragCoord\s*;\s*/g, "");
-  out = out.replace(/[\w.]+\.get_num_mip_levels\(\)/g, "1u");
+  out = out.replace(/(\w+)\.get_num_mip_levels\(\)/g, (_all, name: string) =>
+    mipLevels(name),
+  );
   out = vectorCompare(out);
   out = out.replace(/\((\w+)\s*>=\s*\(-\1\)\)/g, "greaterThanEqual($1, -$1)");
   out = out.replace(
@@ -440,18 +521,20 @@ export function adaptClientFragment(
     `${varyings.join("\n")}\nvoid main() {\n${locals.join("\n")}`,
   );
 
-  // Pack Frost EffectsLayer1…6 into two array units before demoting other
-  // arrays (FrameTex) / cubemaps — those still become sampler2D plates.
+  // Pack Frost EffectsLayer1…6 into two array units. Un cubemap devient une
+  // lecture 2D (puis une constante) ; un tableau du client reste un tableau.
   src = packFrostEffectsLayers(src);
+  if (
+    /\buniform\s+sampler2DArray\b/.test(src) &&
+    !/precision\s+\w+\s+sampler2DArray\s*;/.test(src)
+  ) {
+    src = insertAfterGlslPreamble(src, "precision highp sampler2DArray;");
+  }
 
-  const keepArray = new Set(["_EffectsLayersTex", "_EffectsLayersMotion"]);
   const demoted = new Set<string>();
   src = src.replace(
-    /uniform\s+(sampler2DArray|samplerCube|sampler2DShadow)\s+(\w+)\s*;/g,
-    (_all, type: string, name: string) => {
-      if (type === "sampler2DArray" && keepArray.has(name)) {
-        return `uniform sampler2DArray ${name};`;
-      }
+    /uniform\s+(?:samplerCube|sampler2DShadow)\s+(\w+)\s*;/g,
+    (_all, name: string) => {
       demoted.add(name);
       return `uniform sampler2D ${name};`;
     },

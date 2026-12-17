@@ -11,7 +11,7 @@
  * Mathématiques de texte pures : aucun nom de jeu ni de shader.
  */
 
-import { repairClientGlsl } from "@/lib/unity/webglAdapt";
+import { repairClientGlsl, rewriteCalls } from "@/lib/unity/webglAdapt";
 
 /** Ce que le vertex du client met dans chaque interpolateur. */
 export type VaryingRole = "uv" | "worldPosition" | "worldNormal";
@@ -27,72 +27,6 @@ export function mipCountUniform(sampler: string): string {
 /** Nom de l'uniforme qui porte le premier niveau de mip livré d'un cubemap. */
 export function baseLevelUniform(sampler: string): string {
   return `uBaseLevel${sampler}`;
-}
-
-/** Position qui suit la parenthèse fermant un appel ouvert avant `from`. */
-function callEnd(source: string, from: number): number {
-  let depth = 1;
-  let end = from;
-  for (; end < source.length && depth > 0; end++) {
-    if (source[end] === "(") depth += 1;
-    else if (source[end] === ")") depth -= 1;
-  }
-  return end;
-}
-
-/** Réécrit chaque appel `fonction(nom, …)` à partir de ses arguments. */
-function rewriteCalls(
-  source: string,
-  opening: RegExp,
-  rewrite: (args: string) => string,
-): string {
-  let out = "";
-  let last = 0;
-  for (let match = opening.exec(source); match; match = opening.exec(source)) {
-    const start = match.index + match[0].length;
-    const end = callEnd(source, start);
-    out +=
-      source.slice(last, match.index) + rewrite(source.slice(start, end - 1));
-    last = end;
-    opening.lastIndex = end;
-  }
-  return out + source.slice(last);
-}
-
-/**
- * La traduction de Metal perd la tranche et le niveau des lectures de
- * tableaux de textures (`t.sample(s, uv, round(z), level(l))` devient
- * `texture(t, uv)`). On les remet depuis la source Metal, appel par appel.
- */
-export function restoreArraySamples(glsl: string, metal: string): string {
-  let out = glsl;
-  for (const declared of metal.matchAll(
-    /texture2d_array<[^>]*>\s*(\w+)\s*\[\[/g,
-  )) {
-    const name = declared[1]!;
-    const samples = [
-      ...metal.matchAll(
-        new RegExp(
-          `${name}\\.sample\\([^,]+,\\s*([^,]+),\\s*round\\(([^)]+)\\)(?:,\\s*level\\(([^)]+)\\))?\\)`,
-          "g",
-        ),
-      ),
-    ];
-    let index = 0;
-    out = rewriteCalls(
-      out,
-      new RegExp(`texture\\(\\s*${name}\\s*,`, "g"),
-      (args) => {
-        const sample = samples[index++];
-        if (!sample) return `texture(${name},${args})`;
-        const coordinate = `vec3(${args.trim()}, round(${sample[2]}))`;
-        return sample[3]
-          ? `textureLod(${name}, ${coordinate}, ${sample[3]})`
-          : `texture(${name}, ${coordinate})`;
-      },
-    );
-  }
-  return out;
 }
 
 /** Les blocs d'uniformes d'Unity deviennent des uniformes simples. */

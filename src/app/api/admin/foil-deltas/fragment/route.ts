@@ -3,10 +3,8 @@ import { readFileSync, statSync } from "node:fs";
 import { NextResponse } from "next/server";
 
 import { clientSceneRecipe } from "@/app/admin/foil-deltas/_engine/clientScenes";
-import {
-  adaptMetalFragment,
-  restoreArraySamples,
-} from "@/app/admin/foil-deltas/_engine/faithfulFragment";
+import { adaptMetalFragment } from "@/app/admin/foil-deltas/_engine/faithfulFragment";
+import { restoreArraySamples } from "@/lib/unity/webglAdapt";
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
 import { listEffectPacks } from "@/effects";
 import { findFile } from "@/app/admin/foil-deltas/_engine/stagingFiles";

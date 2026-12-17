@@ -6,7 +6,11 @@ import { variantKey } from "@/lib/unity/variantKey";
 import { metalSourcesFromBlob } from "@/lib/unity/metalBlob";
 import { translateMetalSource } from "@/lib/unity/metalToGlsl";
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
-import { adaptClientFragment, interpolatorRoles } from "@/lib/unity/webglAdapt";
+import {
+  adaptClientFragment,
+  interpolatorRoles,
+  restoreArraySamples,
+} from "@/lib/unity/webglAdapt";
 import {
   FROST_EFFECTS_LAYER_COUNT_NAMES,
   frostEffectsLayerMax,
@@ -69,7 +73,8 @@ export function extractFrostCardVariantFiles(
   )) {
     const translated = translateMetalSource(metal);
     if (!translated?.glsl || translated.stage !== "fragment") continue;
-    const wrapped = `#ifdef FRAGMENT\n${translated.glsl}\n#endif\n`;
+    const restored = restoreArraySamples(translated.glsl, metal);
+    const wrapped = `#ifdef FRAGMENT\n${restored}\n#endif\n`;
     const glsl = adaptClientFragment(
       toWebgl2Fragment(wrapped, { stripControlChars: true }),
       roles,

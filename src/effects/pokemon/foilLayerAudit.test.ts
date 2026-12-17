@@ -65,20 +65,29 @@ const hasDump =
  */
 function readsOnePointOnly(source: string, slot: string): boolean {
   const reads = [
-    ...source.matchAll(new RegExp(`texture\\(${slot}, (\\w+)\\.\\w+\\)`, "g")),
+    ...source.matchAll(
+      new RegExp(`texture\\(${slot}, (\\w+)\\.(\\w+)\\)`, "g"),
+    ),
   ];
   return (
     reads.length > 0 &&
     reads.every((read) => {
-      const assigned = source
-        .slice(0, read.index)
-        .match(new RegExp(`\\b${read[1]}(?:\\.\\w+)? = [^;]+;`, "g"))
-        ?.at(-1);
-      const scale = /vs_TEXCOORD0\.\w+ \* vec\d\(([^)]+)\)/.exec(
-        assigned ?? "",
-      )?.[1];
+      const assigned = [
+        ...source
+          .slice(0, read.index)
+          .matchAll(new RegExp(`\\b${read[1]}(?:\\.(\\w+))? = ([^;]+);`, "g")),
+      ].at(-1);
+      const scale = /vs_TEXCOORD0\.\w+ \* vec\d\(([^)]+)\)/
+        .exec(assigned?.[2] ?? "")?.[1]
+        ?.split(",");
+      // Seules comptent les composantes lues : `.zw` d'un vec4 a son échelle.
+      const components = assigned?.[1] ?? "xyzw";
       return Boolean(
-        scale?.split(",").every((value) => Math.abs(Number(value)) < 1e-6),
+        scale &&
+        [...read[2]!].every((component) => {
+          const value = scale[components.indexOf(component)];
+          return value !== undefined && Math.abs(Number(value)) < 1e-6;
+        }),
       );
     })
   );

@@ -243,23 +243,6 @@ describe("pokemon materials shared motifs", () => {
     }
   });
 
-  it.skipIf(!existsSync(SCENE_FILE))(
-    "le facteur de vitesse vient de la scène, avec sa preuve, pas d'un finish nommé",
-    () => {
-      for (const name of ["SwSecret", "Cosmos", "SvHolo"]) {
-        const material = paperMaterial(name)!;
-        expect(material.floats._GlobalReducedMotionSetting).toBeUndefined();
-        const factor =
-          material.scene!.speedFactors!._GlobalReducedMotionSetting!;
-        // La vitesse que le client donne au temps qui l'a remplacé.
-        expect(factor.value).toBe(
-          material.scene!.globals._GlobalHolofoilAnimTime!.value!.speed,
-        );
-        expect(factor.source).toContain("_GlobalHolofoilAnimTime");
-      }
-    },
-  );
-
   it("ClassicFoil: dump motifs bind without override (me5-5c)", () => {
     expect(sharedMotifStems("ClassicFoil")).toMatchObject({
       _Tex_Starry: "T_Holofoil_Star_Classic",

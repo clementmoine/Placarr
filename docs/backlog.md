@@ -88,6 +88,12 @@ dans l'app.
 Ce que la session ne peut pas faire seule. Le reste des priorités 1 à 8 est
 fait.
 
+- **À vérifier dans TCG Live — vitesse des foils** (17 décembre). Avec la
+  dernière version de l'application, ouvrir en grand une carte `SunBeam` ou
+  `Cosmos` et la laisser plusieurs minutes : le reflet accélère-t-il, comme chez
+  nous ? Le rendu suit la dernière version telle quelle, sans correctif ; si
+  l'app n'accélère pas, c'est nous qui la lisons mal. Marche à suivre et pistes :
+  [écarts foil, P1](backlog/2026-12-16-foil-ecarts-clients-unity.md).
 - **À vérifier sur l'iPhone — scan** (11 décembre,
   [scan_mobile_memoire.md](scan_mobile_memoire.md)). Avant les corrections,
   Safari tuait la page en 13 à 30 s de scan (700 à 1 000 Mo de mémoire).

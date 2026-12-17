@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { timeGlobals } from "@/core/render/foil/scene";
 import { unsetFragmentUniforms } from "@/core/render/foil/unsetUniforms";
 import { packMaterialSheetsPath, packShadersDir } from "@/lib/packPaths";
 
@@ -103,39 +102,5 @@ describe("Pokémon foil motif audit", () => {
       expect(unsetFragmentUniforms(source, material), name).toEqual([]);
     }
     expect(readers.length).toBeGreaterThan(0);
-  });
-
-  it("aucun finish servi ne multiplie deux temps (il accélérerait sans fin)", () => {
-    const faulty: string[] = [];
-    for (const name of listPokemonMaterialNames()) {
-      const material = paperMaterial(name)!;
-      const source = readFileSync(
-        path.join(packShadersDir("pokemon"), material.fragment!),
-        "utf8",
-      );
-      const times = timeGlobals(material.scene).map((global) => global.name);
-      if (
-        times.some((time) =>
-          new RegExp(`_Time\\.\\w+ \\* ${time}\\b`).test(source),
-        )
-      ) {
-        faulty.push(name);
-      }
-    }
-    // Né dans la version qui a le défaut : aucune version à vitesse constante.
-    // Aucune carte ne le porte.
-    expect(faulty.filter((name) => name !== "DoubleRainbow")).toEqual([]);
-  });
-
-  it("aucun finish servi ne lit le facteur de vitesse sans le recevoir", () => {
-    for (const name of listPokemonMaterialNames()) {
-      const material = paperMaterial(name)!;
-      const source = readFileSync(
-        path.join(packShadersDir("pokemon"), material.fragment!),
-        "utf8",
-      );
-      if (!source.includes("_GlobalReducedMotionSetting")) continue;
-      expect(unsetFragmentUniforms(source, material), name).toEqual([]);
-    }
   });
 });

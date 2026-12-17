@@ -103,11 +103,9 @@ la liaison), le moteur les applique sans nom de jeu. Pokémon ajoute
 `laminates.json` (plaque du laminé par carte, champ `_cc`), Fusion World
 `cardMaterials.json` (matériau entier par carte).
 
-Fragments Pokémon : `foil/shader-versions/<version>/` garde ceux de chaque version
-du client ; `foil/shaders/`, ce qui est servi, reprend la version courante, sauf
-pour un fragment qui multiplie deux temps et accélérerait sans fin : il vient alors
-de la version la plus récente sans ce défaut (`shaderVersions.ts`). Les facteurs de
-vitesse qu'il lit sont dans `scene.json` (`speedFactors`).
+Fragments Pokémon : `foil/shaders/` est la dernière version du client, telle
+quelle. Pas de fragment repris d'une version antérieure, pas de valeur changée
+pour corriger un comportement surprenant (décision du propriétaire, 2026-12-17).
 
 Scène du client (ADR-053) : `data/<pack>/foil/scene.json`, écrit
 par l'extraction, chaque valeur avec sa preuve. Le pack l'attache à ses

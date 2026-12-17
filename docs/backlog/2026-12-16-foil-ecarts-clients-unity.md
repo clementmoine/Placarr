@@ -355,18 +355,31 @@ dans le navigateur, moteur actuel, sans pointeur : deux images séparées de
 pour 28 matériaux sur 30 au banc, et pour les 8 cartes actives du playroom.
 Pas comparé à un client en marche. Restent :
 
-- ~~**`SwSecret` et `SwSecreT02` défilent par choix**~~ : leur fragment lit
-  `_Time.y × _GlobalReducedMotionSetting` (`SwSecret.frag:111`), un nom absent
-  du client 1.45.1. Le 1 posé à la main est remplacé par `speedFactors` (point
-  suivant). Dans le client, ce finish est peut-être immobile.
-- **8 fragments accéléraient sans fin, corrigé (2026-12-17).** Le client
-  1.44.0 calcule `_Time.y × _GlobalReducedMotionSetting` (un facteur de
-  vitesse). La 1.45.1 remplace ce facteur par `_GlobalHolofoilAnimTime`, un
-  temps cumulé, et réduit les coefficients (`AngledPillars` 0,0075 → 0,0005 ;
-  `SunBeam` 0,01 → 0,00025). 18 fragments lisent le global seul ; les 8 autres
-  gardent `_Time.y` et multiplient deux temps. C'est un défaut du client, pas de
-  l'extraction : le GLSL brut du `shadersbundle` le porte, dans toutes ses
-  variantes, et rien dans le code du client ne remet ces temps à zéro.
+- **`SwSecret` est immobile.** Son fragment lit `_Time.y ×
+_GlobalReducedMotionSetting` (`SwSecret.frag:111`), un nom que rien n'écrit
+  dans le client 1.45.1 : il vaut 0, comme un global Unity jamais posé. Le 1
+  ajouté un temps est retiré. À voir dans la vérification ci-dessous.
+- **8 fragments accélèrent : à vérifier dans le client en marche.**
+  `AngledPillars`, `Celebrations`, `Cosmos`, `CrackedIce`, `DoubleRainbow`,
+  `Stamped`, `SunBeam` et `SunLava` multiplient `_Time.y` par
+  `_GlobalHolofoilAnimTime`, deux temps dans notre lecture : leur vitesse croît
+  avec la durée d'affichage. **Décision du propriétaire (2026-12-17)** : servir
+  la dernière version telle quelle, sans reprendre la 1.44.0 ni changer une
+  valeur. Un tel bug visible chez l'éditeur est peu probable ; nous interprétons
+  sans doute mal quelque chose. Le mécanisme de reprise de versions
+  (`00ce2231`, `aca637cb`) est retiré.
+  - **À faire** : lancer la dernière version de TCG Live, ouvrir en grand une
+    carte `SunBeam` (3 898 faces) ou `Cosmos` (1 289 faces), la laisser plusieurs
+    minutes, et regarder si le reflet accélère. Refaire après avoir fermé et
+    rouvert la carte, puis après un retour au menu. Regarder aussi si une carte
+    `SwSecret` est immobile.
+  - **Si le client n'accélère pas**, chercher ce qu'on lit mal : l'origine de
+    `_Time` (remise à zéro ?), la vitesse courante du
+    `HolofoilAnimManager` (son instance porte `0 → 0`, `1 → 0,5`, `2 → 1`), ou un
+    réglage du joueur.
+  - **Historique** : la 1.44.0 calculait `_Time.y × _GlobalReducedMotionSetting`,
+    un facteur ; la 1.45.1 met le temps cumulé à sa place et réduit les
+    coefficients (`AngledPillars` 0,0075 → 0,0005 ; `SunBeam` 0,01 → 0,00025).
   - **Vérifié dans tout le client macOS 1.45.1** (2026-12-17) : ses shaders Metal
     (`shadersbundle` StandaloneOSX) portent le même produit dans les mêmes 8
     fragments. Seul `HolofoilAnimManager` appelle `SetGlobalFloat` ; aucun
@@ -377,30 +390,11 @@ Pas comparé à un client en marche. Restent :
     durée de la scène, pas absente. L'instance
     (`level1`, objet `GameManager`, active, gardée entre les scènes) porte
     `0 → 0`, `1 → 0,5`, `2 → 1` et une vitesse de 1 au départ. Non vu : un client en marche, l'APK.
-  - **Règle, sans nom ni valeur en dur**
-    (`src/providers/pokemon/live/foil/shaderVersions.ts`) : chaque Extract garde
-    les fragments de sa version dans `data/pokemon/foil/shader-versions/`. Un
-    fragment qui multiplie `_Time` par un global de temps (lu dans `scene.json`)
-    cède la place à celui de la version la plus récente sans ce défaut, au
-    besoin reprise sur le CDN. Si le client corrige, son fragment est servi dès
-    l'Extract suivant.
-  - **Facteur de vitesse** : `scene.json` / `speedFactors`. C'est le flottant que
-    le temps a remplacé d'une version à l'autre ; il vaut la vitesse du client
-    pour ce temps (1, constructeur de `HolofoilAnimManager`). `SwSecret`, qui le
-    lit encore, le reçoit par le même chemin : le choix à la main (`c360938a`)
-    est supprimé. Attesté : la vitesse et la substitution. Déduit : que
-    l'ancien facteur avait la même valeur (client 1.44.0 plus téléchargeable).
   - **Échantillonneurs numérotés** (`_Sampler5779`…) : leur nom change à chaque
     version du client, qui ne leur donne ni propriété, ni texture. Plus aucun
     n'est cité ni lié dans le pack : le fragment n'en lit qu'un point (une
     graine), le repli neutre du moteur suffit. Un test échoue si une version
     future les lit sur toute la face.
-  - **Version sans réédition des shaders** : le bundle n'est alors pas
-    retéléchargé ; les fragments servis restent ceux de la dernière version
-    gardée.
-  - Reste : `DoubleRainbow`, absent de la 1.44.0, accélère encore (aucune carte
-    ne le porte). Un reflet de `CrackedIce` est quadratique dans la 1.44.0
-    aussi, 12 fois plus faible (`6,25e-5 × t²`).
 - **Noms de finishes sans table (2026-12-17).** `FlatSilver_CC`, `Rainbow02` et
   `SwSecreT02` (matériaux) et `25thConfetti` (fragment) ne sont dans aucun bundle,
   1.44.0 ou 1.45.1, ni sur aucune carte : correspondances, fiches de playroom et
@@ -727,16 +721,6 @@ Détail et références : annexe Lorcana §3.
 | L7  | **Fait (`36f04c3e`, transcrit).** Second vernis : la liste manuelle avait 4 fragments, 5 lisent `_SecondTopLayerMask`. Le manifeste remplace la liste                                       | 2       |
 | L8  | **Pas un écart (2026-12-17, lu dans le code natif, annexe §3 B5).** Textures de carte sans mips : le client les charge ainsi, mêmes fichiers et mêmes réglages que nous                     | —       |
 | L9  | **Fait (`7e23f5d5`, `31c603ac`, détail au §3.5).** L'extraction lit `wrapU` et `aniso`, champs qui n'existent pas ; l'anisotropie (8 sur `GlitterPattern`) n'est jamais appliquée           | 3       |
-
-**Pokémon, vitesse de `DoubleRainbow` et `CrackedIce` (2026-12-17).** Le Sync
-sert déjà, pour un shader qui multiplie deux temps, la dernière version du client
-qui ne le fait pas. `DoubleRainbow` n'existe que dans la 1.45.1, fautive ; la
-1.44.0 de `CrackedIce` garde un petit terme en t², par une variable
-intermédiaire. Pour eux, le temps de trop devient une durée fixe : la médiane
-des durées qui égalent les coefficients des deux versions, sur les six fragments
-comparables, soit 27,5 s aujourd'hui. **Déduit, pas attesté.** Recalculé à
-chaque Sync ; une version corrigée du client reprend la main d'elle-même.
-Mesuré dans l'app : mouvement constant de 91 à 158 s d'affichage.
 
 **Pile CSS du site Lorcana, relue le 2026-12-17.** Les règles extraites de
 `cards.disneylorcana.com` étaient justes ; l'intégration en perdait une partie.
@@ -1274,8 +1258,8 @@ Limites du banc, à connaître avant de juger à l'œil :
 - Le banc prend le réglage sérialisé le plus fréquent (15 chargeurs sur 16 :
   de face, sans ombrage). L'autre contexte (à plat, ombrage allumé) n'est
   pas proposé.
-- ~~8 fragments Pokémon multiplient le temps du foil par `_Time.y` et
-  accélèrent~~ : corrigé le 2026-12-17, sauf `DoubleRainbow` (P1, §3.2).
+- 8 fragments Pokémon multiplient le temps du foil par `_Time.y` et
+  accélèrent : servis tels quels, à vérifier dans le client (P1, §3.2).
 - La vitesse du foil est lue par un script d'analyse, pas encore par la
   route : le premier champ du script est un dictionnaire dont le lecteur ne
   connaît pas la forme.

@@ -67,11 +67,6 @@ export type FoilScene = {
   propertyBlock: Record<string, FoilAttested<number | number[]>>;
   /** Globaux de shader que le client pilote par le temps, par nom. */
   globals: Record<string, FoilAttested<FoilTimeLaw>>;
-  /**
-   * Facteurs de vitesse constants que des fragments multiplient par `_Time`,
-   * par nom d'uniforme.
-   */
-  speedFactors?: Record<string, FoilAttested<number>>;
   /** Ce que le client tire du mouvement de l'appareil, quand il en tire. */
   motion?: {
     /** Phase de défilement (`_Tilt`). */
@@ -244,7 +239,6 @@ export function parseFoilScene(raw: unknown): FoilScene | null {
     },
     propertyBlock: attestedByName(file.propertyBlock, blockValue),
     globals: attestedByName(file.globals, timeLaw),
-    speedFactors: attestedByName(file.speedFactors, finite),
     motion: {
       tiltPhase: attested(record(file.motion)?.tiltPhase, tiltPhaseLaw),
       deviceRotation: attested(
@@ -281,19 +275,12 @@ export function cardViewpoint(
   return size && eyeDistance ? { ...size, eyeDistance } : null;
 }
 
-/**
- * Valeur constante que la scène donne à cet uniforme (bloc de propriétés, sinon
- * facteur de vitesse) ; `null` : non attestée.
- */
+/** Valeur du bloc de propriétés pour cet uniforme ; `null` : non attestée. */
 export function propertyBlockValue(
   scene: FoilScene | null | undefined,
   uniform: string,
 ): number | number[] | null {
-  return (
-    scene?.propertyBlock[uniform]?.value ??
-    scene?.speedFactors?.[uniform]?.value ??
-    null
-  );
+  return scene?.propertyBlock[uniform]?.value ?? null;
 }
 
 /** Phase que le client tire de la rotation ; `null` : non attestée. */

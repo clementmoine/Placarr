@@ -4,7 +4,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { parseFoilScene } from "@/core/render/foil/scene";
+import { cardFrame } from "@/core/render/foil/cardPose";
+import { meshFace, parseFoilScene, restPose } from "@/core/render/foil/scene";
 import type { CardContext } from "@/lib/unity/serializedInstances";
 
 import {
@@ -82,6 +83,26 @@ describe("buildFoilScene", () => {
     });
     // Ce que l'extraction écrit, le core le relit tel quel.
     expect(parseFoilScene(file)?.mesh.uvRect.value).toEqual(QUAD.uvRect);
+  });
+
+  it("une carte de face est le mesh tourné d'un demi-tour, pas son miroir", () => {
+    const face = {
+      tangent: [-1, 0, 0],
+      bitangent: [0, 1, 0],
+      normal: [0, 0, 1],
+    } as const;
+    const scene = parseFoilScene(
+      buildFoilScene(
+        { quad: { ...QUAD, face }, client: CLIENT },
+        null,
+        DECLARED,
+      ),
+    );
+    const frame = cardFrame(restPose(scene), null, 0, 0, 18, meshFace(scene));
+    // `CardModelAnchor` du client : demi-tour autour de Y.
+    expect(frame.objectToWorld.flat().map((c) => c + 0)).toEqual([
+      -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1,
+    ]);
   });
 
   it("écrit le bloc et les globaux lus, que le core relit tels quels", () => {

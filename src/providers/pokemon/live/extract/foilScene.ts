@@ -25,7 +25,10 @@ import { pokemonClientDataDir } from "@/providers/pokemon/live/cdn/desktopClient
 
 export const FOIL_SCENE_FILE = "scene.json";
 
-type SceneQuad = Pick<CardQuadPayload, "mesh" | "uvRect" | "size" | "source">;
+type SceneQuad = Pick<
+  CardQuadPayload,
+  "mesh" | "uvRect" | "size" | "face" | "source"
+>;
 
 /** Scripts du client Live qui posent une carte dans un rectangle d'interface. */
 const CARD_RECTS: CardRectRecipe = {
@@ -150,6 +153,9 @@ export function buildFoilScene(
             source: meshSource,
           }
         : (previous?.mesh?.size ?? NOT_FOUND),
+      face: quad?.face
+        ? { value: quad.face, source: meshSource }
+        : (previous?.mesh?.face ?? NOT_FOUND),
     },
     pose: client
       ? { rest: view ? restPose(view, client.cardViews) : NOT_FOUND }

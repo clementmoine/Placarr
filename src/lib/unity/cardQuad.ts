@@ -12,6 +12,7 @@ import {
   readSerializedHeadBytes,
   type ExtractedApkData,
 } from "@/lib/unity/apkAssets";
+import type { CardBasis } from "@/core/render/foil/cardPose";
 import { createLog } from "@/lib/log";
 
 const rawLog = createLog();
@@ -34,6 +35,11 @@ export type CardQuadPayload = {
   aspect: number;
   /** Taille de la face, en unités d'objet ; absente des relevés anciens. */
   size?: { width: number; height: number };
+  /**
+   * Sens de la face en espace objet : u croissant, v croissant, normale.
+   * Absent des relevés anciens.
+   */
+  face?: CardBasis;
   frontVertices: number;
   residual: number;
   source?: string;
@@ -97,7 +103,13 @@ export function unityStFromQuad(
   };
 }
 
-/** UV rect of the front face from Wavefront OBJ text, or null. */
+/**
+ * UV rect of the front face from Wavefront OBJ text, or null.
+ *
+ * Le mesh porte la carte sur ses deux côtés. Le recto est celui de +Z : le
+ * client l'affiche par un mesh à part, `CardFront`, qui en est la copie, et
+ * met le dos (`CardBackSleeve`) sur -Z.
+ */
 export function cardQuadFromObjText(
   text: string,
 ): Omit<CardQuadPayload, "st"> | null {
@@ -148,6 +160,13 @@ export function cardQuadFromObjText(
     },
     aspect,
     size: { width, height },
+    face: {
+      // L'export OBJ d'`unityfs-js` inverse X : u qui y croît décroît en X
+      // dans le mesh.
+      tangent: [aU > 0 ? -1 : 1, 0, 0],
+      bitangent: [0, aV > 0 ? 1 : -1, 0],
+      normal: [0, 0, 1],
+    },
     frontVertices: front.length,
     residual,
   };

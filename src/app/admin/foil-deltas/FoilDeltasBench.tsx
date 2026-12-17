@@ -11,6 +11,7 @@ import { hydrateFoilMetaFromAssets } from "@/lib/foilMetaLoad";
 import {
   clientSceneRecipe,
   declaredPackIds,
+  declaredViewIndex,
   foilMaterialFromClient,
   foilMaterialFromScrollClient,
   scrollClientExampleFace,
@@ -243,7 +244,8 @@ export function FoilDeltasBench() {
   const [cameraDistance, setCameraDistance] = useState(
     UNATTESTED_CAMERA_DISTANCE,
   );
-  const [contextIndex, setContextIndex] = useState(0);
+  /** Vue choisie dans la liste ; `null` : celle que le pack déclare. */
+  const [chosenView, setChosenView] = useState<number | null>(null);
   /** Matériaux du client pour la face affichée, et celui qui est choisi. */
   const [clientMaterials, setClientMaterials] = useState<{
     face: string;
@@ -484,6 +486,11 @@ export function FoilDeltasBench() {
     };
   }, [faceUrl]);
 
+  const contexts = useMemo(
+    () => (dump?.packId === packId ? dump.dump.contexts : []),
+    [dump, packId],
+  );
+  const contextIndex = chosenView ?? declaredViewIndex(recipe, contexts);
   const built = useMemo(() => {
     if (!recipe || !dump || dump.packId !== packId) return null;
     const measured = faceAspect?.url === faceUrl ? faceAspect.aspect : null;
@@ -494,10 +501,18 @@ export function FoilDeltasBench() {
       dump.dump,
       aspect,
       cameraDistance,
-      dump.dump.contexts[contextIndex] ?? null,
+      contexts[contextIndex] ?? null,
     );
-  }, [recipe, dump, packId, faceAspect, faceUrl, cameraDistance, contextIndex]);
-  const contexts = dump && dump.packId === packId ? dump.dump.contexts : [];
+  }, [
+    recipe,
+    dump,
+    packId,
+    faceAspect,
+    faceUrl,
+    cameraDistance,
+    contexts,
+    contextIndex,
+  ]);
   const height = built ? Math.round(CARD_WIDTH / built.scene.aspect) : 420;
   const distance = cameraDistance;
 
@@ -523,7 +538,7 @@ export function FoilDeltasBench() {
               setPackId(id);
               setMaterialName(null);
               setFaceIndex(0);
-              setContextIndex(0);
+              setChosenView(null);
               setReport(null);
               setError(null);
             }}
@@ -695,9 +710,7 @@ export function FoilDeltasBench() {
               <select
                 className="rounded border bg-background px-2 py-1"
                 value={contextIndex}
-                onChange={(event) =>
-                  setContextIndex(Number(event.target.value))
-                }
+                onChange={(event) => setChosenView(Number(event.target.value))}
               >
                 {contexts.map((context, index) => (
                   <option

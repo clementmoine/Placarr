@@ -10,47 +10,57 @@ import type { CardContext } from "@/lib/unity/serializedInstances";
 import {
   buildFoilScene,
   FOIL_SCENE_FILE,
-  restPoseFromViews,
+  viewFromDeclaration,
   syncFoilSceneFile,
 } from "./foilScene";
 
 const QUAD = {
   mesh: "Card",
   uvRect: { u0: 0.142, u1: 0.858, v0: 0, v1: 1 },
+  size: { width: 6.4, height: 8.9 },
   source: "sharedassets1.assets",
 } as const;
 
 /** Une vue de carte lue dans une scène du client. */
 function view(
-  rect: string,
-  screenFraction: number,
-  cameraRotation: number[],
+  canvas: string,
+  over: Partial<Omit<CardContext, "view">> & {
+    view?: Partial<CardContext["view"]>;
+  } = {},
 ): CardContext {
   return {
     file: "level4",
-    canvas: "Canvas",
-    rect,
+    canvas,
+    rect: "Ancre",
     camera: "Cam",
     fovDeg: 60,
-    cameraRotation,
+    cameraRotation: [0, 0, 0, 1],
+    ...over,
     view: {
-      screenFraction,
-      distance: 1,
+      screenFraction: 0.6,
+      distance: 1.5,
       offset: [0, 0],
       parked: false,
       scaled: false,
+      ...over.view,
     },
   };
 }
 
+const DECLARED = { canvas: "Fiche", rect: "Ancre" };
+
 const VIEWS = [
-  view("Table", 0.58, [0.5225, 0, 0, 0.8526]),
-  view("Big", 0.85, [0, 0, 0, 1]),
-  view("Full", 0.61, [0, 0, 0, 1]),
+  view("Boutique", { view: { screenFraction: 0.85, distance: 1 } }),
+  view("Fiche"),
+  view("Fiche", { view: { offset: [-2, 4], parked: true } }),
+  // Échelle d'animation sérialisée : pas la taille à l'affichage.
+  view("Fiche", { view: { distance: 2.2, scaled: true } }),
+  view("Table", { fovDeg: 20, cameraRotation: [0.5225, 0, 0, 0.8526] }),
 ];
 
 const CLIENT = {
   cardViews: VIEWS,
+  cardHeight: { value: 8.8, source: "Client.dll, Carte::.cctor (hauteur)" },
   propertyBlock: {
     _Limit: { value: 0.7, source: "Client.dll, Props::Default" },
     _PerCard: { value: null, source: null },
@@ -81,26 +91,64 @@ describe("buildFoilScene", () => {
     expect(scene?.globals).toEqual(CLIENT.globals);
   });
 
-  it("écrit la pose de la vue où la carte est la plus grande, que le core relit", () => {
-    const file = buildFoilScene({ quad: QUAD, client: CLIENT });
-    expect(file.pose.rest.value).toEqual({
-      tangent: [1, 0, 0],
-      bitangent: [0, 1, 0],
-      normal: [0, 0, -1],
+  it("écrit la pose et la caméra de la vue déclarée, que le core relit", () => {
+    const file = buildFoilScene({ quad: QUAD, client: CLIENT }, null, DECLARED);
+    expect(file.pose.rest).toEqual({
+      value: { tangent: [1, 0, 0], bitangent: [0, 1, 0], normal: [0, 0, -1] },
+      source:
+        "level4, Fiche / Ancre, caméra Cam de rotation (0, 0, 0, 1) : la carte lui fait face ; même pose pour 4 vues sur 5",
     });
-    expect(file.pose.rest.source).toBe(
-      "level4, Canvas / Big, caméra Cam de rotation (0, 0, 0, 1) : la carte lui fait face ; vue où la carte est la plus grande à l'écran, même pose pour 2 vues sur 3",
+    expect(file.camera.fovDeg).toEqual({
+      value: 60,
+      source: "level4, Fiche / Ancre, caméra Cam",
+    });
+    // 1,5 hauteur de carte de référence, en unités d'objet du mesh.
+    expect(file.camera.distance.value).toBeCloseTo(13.2, 6);
+    expect(file.camera.distance.source).toBe(
+      "level4, Fiche / Ancre, caméra Cam : 1.5 hauteurs de carte (écran 16:9) × 8.8 (Client.dll, Carte::.cctor (hauteur))",
     );
-    expect(parseFoilScene(file)?.pose.rest).toEqual(file.pose.rest);
+    const scene = parseFoilScene(file);
+    expect(scene?.pose.rest).toEqual(file.pose.rest);
+    expect(scene?.camera).toEqual(file.camera);
+    expect(scene?.mesh.size.value).toEqual(QUAD.size);
   });
 
-  it("ne donne pas de pose quand aucune vue n'a été lue", () => {
-    expect(restPoseFromViews([])).toEqual({ value: null, source: null });
+  it("ne prend pas une autre vue quand la vue déclarée n'est pas lue", () => {
+    const absent = { canvas: "Absente", rect: "Ancre" };
+    expect(viewFromDeclaration(VIEWS, absent)).toBeNull();
+    expect(
+      buildFoilScene({ quad: QUAD, client: CLIENT }, null, absent),
+    ).toMatchObject({
+      pose: { rest: { value: null, source: null } },
+      camera: {
+        distance: { value: null, source: null },
+        fovDeg: { value: null, source: null },
+      },
+    });
+  });
+
+  it("ne tranche pas entre deux rectangles qui ne voient pas la carte pareil", () => {
+    expect(
+      viewFromDeclaration(
+        [view("Fiche"), view("Fiche", { view: { distance: 3 } })],
+        DECLARED,
+      ),
+    ).toBeNull();
+  });
+
+  it("sans hauteur de carte lue, ne donne pas de distance", () => {
+    const client = { ...CLIENT, cardHeight: { value: null, source: null } };
+    const file = buildFoilScene({ quad: QUAD, client }, null, DECLARED);
+    expect(file.camera.distance).toEqual({ value: null, source: null });
+    expect(file.camera.fovDeg.value).toBe(60);
   });
 
   it("n'écrit aucune valeur sans source", () => {
     expect(buildFoilScene({ quad: null, client: null })).toMatchObject({
-      mesh: { uvRect: { value: null, source: null } },
+      mesh: {
+        uvRect: { value: null, source: null },
+        size: { value: null, source: null },
+      },
       pose: { rest: { value: null, source: null } },
       propertyBlock: {},
       globals: {},
@@ -108,10 +156,14 @@ describe("buildFoilScene", () => {
   });
 
   it("garde ce qui était attesté quand le client n'est pas lu", () => {
-    const before = buildFoilScene({ quad: QUAD, client: CLIENT });
-    expect(buildFoilScene({ quad: null, client: null }, before)).toEqual(
-      before,
+    const before = buildFoilScene(
+      { quad: QUAD, client: CLIENT },
+      null,
+      DECLARED,
     );
+    expect(
+      buildFoilScene({ quad: null, client: null }, before, DECLARED),
+    ).toEqual(before);
   });
 });
 

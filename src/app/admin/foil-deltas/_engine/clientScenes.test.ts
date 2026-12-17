@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { POKEMON_EFFECT_PACK_ID } from "@/effects/pokemon";
+import { POKEMON_CLIENT_CARD_VIEW } from "@/effects/pokemon/clientView";
+import type { CardContext } from "@/lib/unity/serializedInstances";
 
 import {
   clientSceneRecipe,
+  declaredViewIndex,
   restBasis,
   sceneFromDump,
   type SceneDump,
@@ -75,5 +78,32 @@ describe("sceneFromDump", () => {
       faceHeight: 1,
       cameraDistance: 3,
     });
+  });
+});
+
+describe("declaredViewIndex", () => {
+  const view = (canvas: string, scaled = false): CardContext => ({
+    file: "level",
+    canvas,
+    rect: POKEMON_CLIENT_CARD_VIEW.rect,
+    camera: "Caméra",
+    fovDeg: 60,
+    cameraRotation: [0, 0, 0, 1],
+    view: {
+      distance: 1,
+      offset: [0, 0],
+      screenFraction: 0.6,
+      scaled,
+      parked: false,
+    },
+  });
+
+  it("ouvre le banc sur la vue que le pack déclare", () => {
+    const recipe = clientSceneRecipe(POKEMON_EFFECT_PACK_ID);
+    const { canvas } = POKEMON_CLIENT_CARD_VIEW;
+    const views = [view("Autre"), view(canvas, true), view(canvas)];
+    expect(declaredViewIndex(recipe, views)).toBe(2);
+    expect(declaredViewIndex(recipe, [view("Autre")])).toBe(0);
+    expect(declaredViewIndex(null, views)).toBe(0);
   });
 });

@@ -20,6 +20,7 @@ import { cardFrame, varyingPacking } from "../cardPose";
 import { foilClockSeconds, subscribeFoilFrame } from "../clock";
 import { FOIL_MAX_TILT_DEG } from "../leanPolicy";
 import {
+  cardViewpoint,
   foilTimeAt,
   meshUvTransform,
   propertyBlockValue,
@@ -66,19 +67,6 @@ export type { WebglFoilRenderer, WebglFoilSurfaces } from "./webglTypes";
  */
 
 /**
- * Live `Card` mesh width/height (`data/pokemon/foil/card-uv-rect.json`). Portrait
- * UVs are not isometric: equal Δu/Δv map to unequal millimetres.
- */
-const LIVE_CARD_ASPECT = 0.7187859711391763;
-
-/**
- * Demi-hauteur de la carte, dans les unités monde de l'œil du moteur
- * (`cardFrame`). Réglée à l'œil avec lui : les facteurs de vue absolus
- * demandent un quad à la taille d'une carte sous cette caméra.
- */
-export const LIVE_CARD_HALF_HEIGHT = 0.12;
-
-/**
  * Quad plein écran → UV, plus les varyings d'une carte Unity posée et
  * inclinée. Les fragments à UV seuls lisent `vs_INTERP*` ; les autres lisent
  * `vs_TEXCOORD*` selon l'une des deux conventions de `varyingPacking`.
@@ -93,6 +81,8 @@ uniform vec3 u_CardBitangent;
 uniform vec3 u_CardNormal;
 // Normale de la face en espace objet.
 uniform vec3 u_ObjectNormal;
+// Largeur et hauteur de la face, dans l'unité de la caméra.
+uniform vec2 u_CardSize;
 // 1 : le fragment lit tangente, normale et bitangente en vecteurs entiers.
 uniform float u_VectorVaryings;
 // UV du mesh de carte sur sa texture (scène du matériau) : décalage, étendue.
@@ -115,9 +105,8 @@ void main() {
   vs_TEXCOORD0 = meshUv;
   // La position monde doit varier sur la carte : des fragments en tirent un
   // décalage de vue par dFdx/dFdy ; une constante donne inversesqrt(0) = ∞.
-  // uv.y croît vers le haut de la carte. Taille : {@link LIVE_CARD_HALF_HEIGHT}.
-  float halfH = ${LIVE_CARD_HALF_HEIGHT};
-  vec2 local = vec2((uv.x - 0.5) * ${LIVE_CARD_ASPECT} * 2.0 * halfH, (uv.y - 0.5) * 2.0 * halfH);
+  // uv.y croît vers le haut de la carte.
+  vec2 local = (uv - 0.5) * u_CardSize;
   vec3 T = u_CardTangent;
   vec3 B = u_CardBitangent;
   vec3 N = u_CardNormal;
@@ -379,6 +368,7 @@ type ProgramBindings = {
   bitangentLoc: WebGLUniformLocation | null;
   normalLoc: WebGLUniformLocation | null;
   objectNormalLoc: WebGLUniformLocation | null;
+  cardSizeLoc: WebGLUniformLocation | null;
   /** Matrices objet ↔ monde que le fragment déclare, entières ou en partie. */
   matrices: {
     loc: WebGLUniformLocation;
@@ -1112,6 +1102,7 @@ export function createWebglFoilRenderer(
       bitangentLoc: gl!.getUniformLocation(program, "u_CardBitangent"),
       normalLoc: gl!.getUniformLocation(program, "u_CardNormal"),
       objectNormalLoc: gl!.getUniformLocation(program, "u_ObjectNormal"),
+      cardSizeLoc: gl!.getUniformLocation(program, "u_CardSize"),
       matrices: matrixBindings(program),
       cameraPosLoc: camera.loc,
       cameraPosSize: camera.size,
@@ -1140,6 +1131,7 @@ export function createWebglFoilRenderer(
     // constantes du monde. L'amplitude est celle de l'app (`FOIL_MAX_TILT_DEG`).
     const pose = cardFrame(
       restPose(material.scene),
+      cardViewpoint(material.scene),
       tilt[0],
       tilt[1],
       FOIL_MAX_TILT_DEG,
@@ -1154,6 +1146,7 @@ export function createWebglFoilRenderer(
     if (active.objectNormalLoc) {
       gl!.uniform3f(active.objectNormalLoc, ...pose.objectNormal);
     }
+    if (active.cardSizeLoc) gl!.uniform2f(active.cardSizeLoc, ...pose.size);
     for (const { loc, which, first, size } of active.matrices) {
       gl!.uniform4fv(loc, matrixColumns(pose[which], first, size));
     }

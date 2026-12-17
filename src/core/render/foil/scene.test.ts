@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cardViewpoint,
   foilTimeAt,
   meshUvTransform,
   parseFoilScene,
@@ -89,6 +90,55 @@ describe("pose de la carte", () => {
           .value,
       ).toBeNull();
     }
+  });
+});
+
+describe("caméra de la carte", () => {
+  const size = { value: { width: 6.4, height: 8.9 }, source: "mesh X" };
+  const camera = {
+    distance: { value: 12.6, source: "level4, canevas Y" },
+    fovDeg: { value: 60, source: "level4, caméra Z" },
+  };
+
+  it("garde la taille du mesh, la distance et le champ, avec leur preuve", () => {
+    const scene = parseFoilScene({ mesh: { size }, camera });
+    expect(scene?.mesh.size).toEqual(size);
+    expect(scene?.camera).toEqual(camera);
+    expect(cardViewpoint(scene)).toEqual({
+      width: 6.4,
+      height: 8.9,
+      eyeDistance: 12.6,
+    });
+  });
+
+  it("laisse à null ce qui manque ou n'a pas de sens", () => {
+    const empty = { value: null, source: null };
+    expect(parseFoilScene({})?.camera).toEqual({
+      distance: empty,
+      fovDeg: empty,
+    });
+    for (const value of [0, -1, "12", null]) {
+      expect(
+        parseFoilScene({ camera: { distance: { value, source: "x" } } })?.camera
+          .distance,
+      ).toEqual(empty);
+    }
+    for (const value of [0, 180, "60"]) {
+      expect(
+        parseFoilScene({ camera: { fovDeg: { value, source: "x" } } })?.camera
+          .fovDeg,
+      ).toEqual(empty);
+    }
+    expect(
+      parseFoilScene({ mesh: { size: { value: { width: 6 }, source: "x" } } })
+        ?.mesh.size,
+    ).toEqual(empty);
+  });
+
+  it("une distance n'a de sens qu'avec la taille du mesh : l'une sans l'autre, rien", () => {
+    expect(cardViewpoint(parseFoilScene({ camera }))).toBeNull();
+    expect(cardViewpoint(parseFoilScene({ mesh: { size } }))).toBeNull();
+    expect(cardViewpoint(undefined)).toBeNull();
   });
 });
 

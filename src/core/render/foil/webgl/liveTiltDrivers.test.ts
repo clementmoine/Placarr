@@ -165,6 +165,7 @@ describe("Live HoloFoil tilt drivers", () => {
     const rebuilt = (x: number, y: number): Vec3 => {
       const { basis, worldToObject } = cardFrame(
         { tangent: [1, 0, 0], bitangent: [0, 1, 0], normal: [0, 0, -1] },
+        null,
         x,
         y,
         18,
@@ -197,11 +198,12 @@ describe("Live HoloFoil tilt drivers", () => {
     expect(src).not.toMatch(/u_CardLean|meshLeanWithRestBias/);
   });
 
-  it("VS card height is +Z toward UV top at Live card scale", () => {
-    // La hauteur de la carte suit la bitangente, uv.y - 0.5 (pas 0.5 - uv.y).
+  it("la hauteur de la carte suit la bitangente, à la taille que donne la scène", () => {
+    // uv.y - 0.5 (pas 0.5 - uv.y), et aucune taille en dur dans le vertex.
     const src = readFileSync(RENDERER_PATH, "utf8");
-    expect(src).toMatch(/LIVE_CARD_HALF_HEIGHT/);
-    expect(src).toMatch(/\(uv\.y - 0\.5\) \* 2\.0 \* halfH/);
+    expect(src).toMatch(/\(uv - 0\.5\) \* u_CardSize/);
+    expect(src).toMatch(/worldPos = T \* local\.x \+ B \* local\.y/);
+    expect(src).not.toMatch(/LIVE_CARD_/);
     expect(src).not.toMatch(/\(0\.5 - uv\.y\) \* 1\.0/);
   });
 });

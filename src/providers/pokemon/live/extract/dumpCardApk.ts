@@ -132,6 +132,8 @@ export async function dumpPokemonCardApk(
     !opts.force &&
     clientMtime != null &&
     existsSync(uvRectPath) &&
+    // Un relevé d'avant la taille du mesh se relit une fois.
+    loadExistingQuad(uvRectPath)?.size != null &&
     statSync(uvRectPath).mtimeMs >= clientMtime;
   const backFresh =
     !opts.force &&

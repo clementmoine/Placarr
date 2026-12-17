@@ -5,13 +5,13 @@
  *
  * Le pack attache la scène à ses matériaux (`FoilMaterial.scene`) ; le
  * renderer l'applique sans savoir de quel jeu elle vient. Sont branchés le
- * rectangle d'UV du mesh, la pose de la carte, le bloc de propriétés et les
+ * mesh (UV et taille), la pose de la carte, sa caméra, le bloc de propriétés et les
  * globaux de shader ; les autres notions arrivent tranche par tranche.
  */
 
 import type { UvRect } from "@/core/render/unity/cardCrop";
 
-import type { CardBasis, Vec3 } from "./cardPose";
+import type { CardBasis, CardViewpoint, Vec3 } from "./cardPose";
 
 /**
  * Une valeur de scène et sa preuve (fichier et symbole du client).
@@ -34,6 +34,8 @@ export type FoilScene = {
      * calculent leurs motifs dans ces UV, pas dans 0..1.
      */
     uvRect: FoilAttested<UvRect>;
+    /** Taille de la face, en unités d'objet du mesh. */
+    size: FoilAttested<{ width: number; height: number }>;
   };
   pose: {
     /**
@@ -41,6 +43,16 @@ export type FoilScene = {
      * lumière et de ses globaux. La carte pivote autour de cette pose.
      */
     rest: FoilAttested<CardBasis>;
+  };
+  /** Caméra perspective de la même vue, sur la normale de repos. */
+  camera: {
+    /** Distance à la carte, en unités d'objet du mesh. */
+    distance: FoilAttested<number>;
+    /**
+     * Champ vertical, en degrés. Déjà compris dans la distance ; le rendu ne
+     * projette pas la carte et n'en fait rien de plus.
+     */
+    fovDeg: FoilAttested<number>;
   };
   /**
    * Valeurs que le client pose par bloc de propriétés sur toute carte, par nom
@@ -103,6 +115,21 @@ function cardBasis(raw: unknown): CardBasis | null {
   return orthonormal ? { tangent, bitangent, normal } : null;
 }
 
+const positive = (raw: unknown): number | null =>
+  typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : null;
+
+const fieldOfView = (raw: unknown): number | null => {
+  const degrees = positive(raw);
+  return degrees !== null && degrees < 180 ? degrees : null;
+};
+
+function meshSize(raw: unknown): { width: number; height: number } | null {
+  const size = record(raw);
+  const width = positive(size?.width);
+  const height = positive(size?.height);
+  return width !== null && height !== null ? { width, height } : null;
+}
+
 function blockValue(raw: unknown): number | number[] | null {
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
   return Array.isArray(raw) &&
@@ -153,8 +180,15 @@ export function parseFoilScene(raw: unknown): FoilScene | null {
   const file = record(raw);
   if (!file) return null;
   return {
-    mesh: { uvRect: attested(record(file.mesh)?.uvRect, uvRect) },
+    mesh: {
+      uvRect: attested(record(file.mesh)?.uvRect, uvRect),
+      size: attested(record(file.mesh)?.size, meshSize),
+    },
     pose: { rest: attested(record(file.pose)?.rest, cardBasis) },
+    camera: {
+      distance: attested(record(file.camera)?.distance, positive),
+      fovDeg: attested(record(file.camera)?.fovDeg, fieldOfView),
+    },
     propertyBlock: attestedByName(file.propertyBlock, blockValue),
     globals: attestedByName(file.globals, timeLaw),
   };
@@ -165,6 +199,18 @@ export function restPose(
   scene: FoilScene | null | undefined,
 ): CardBasis | null {
   return scene?.pose.rest.value ?? null;
+}
+
+/**
+ * D'où la carte est vue. `null` quand la distance ou la taille du mesh manque :
+ * l'une ne se lit que dans l'unité de l'autre.
+ */
+export function cardViewpoint(
+  scene: FoilScene | null | undefined,
+): CardViewpoint | null {
+  const size = scene?.mesh.size.value;
+  const eyeDistance = scene?.camera.distance.value;
+  return size && eyeDistance ? { ...size, eyeDistance } : null;
 }
 
 /** Valeur du bloc de propriétés pour cet uniforme ; `null` : non attestée. */

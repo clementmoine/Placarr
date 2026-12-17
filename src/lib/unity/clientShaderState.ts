@@ -50,6 +50,8 @@ export type ClientShaderState = {
    * à la plus petite. Vide sans recette ou quand rien n'est lisible.
    */
   cardViews: CardContext[];
+  /** Hauteur de référence d'une carte, l'unité des distances de `cardViews`. */
+  cardHeight: Proven<number>;
   propertyBlock: Record<string, Proven<number | number[]>>;
   /** Temps cumulé : `(Σ dt × speed) % wrap`. */
   globals: Record<string, Proven<{ speed: number; wrap: number }>>;
@@ -92,7 +94,7 @@ export async function readClientShaderState(
   const layouts = new Map<string, readonly SerializedField[]>();
   const rectClasses = new Set<string>();
   let cardWidth: number | null = null;
-  let cardHeight: number | null = null;
+  let cardHeight: Proven<number> = UNPROVEN;
   for (const file of readdirSync(managedDir)) {
     if (!file.endsWith(".dll")) continue;
     const assembly = readManagedAssembly(
@@ -111,8 +113,10 @@ export async function readClientShaderState(
       }
       const { sizeType, width, height } = cardRects;
       cardWidth ??= staticInitialiser(assembly, sizeType, width)?.value ?? null;
-      cardHeight ??=
-        staticInitialiser(assembly, sizeType, height)?.value ?? null;
+      const found = staticInitialiser(assembly, sizeType, height);
+      if (found && cardHeight.value === null) {
+        cardHeight = { ...found, source: `${file}, ${found.source}` };
+      }
     }
     const constants = blockConstants(assembly, uniforms);
     if (constants.length > (block?.constants.length ?? 0)) {
@@ -132,14 +136,15 @@ export async function readClientShaderState(
   const { serialized, contexts } = await readClientScenes(
     dataDir,
     layouts,
-    cardWidth && cardHeight && rectClasses.size > 0
-      ? { classes: rectClasses, cardSize: [cardWidth, cardHeight] }
+    cardWidth && cardHeight.value && rectClasses.size > 0
+      ? { classes: rectClasses, cardSize: [cardWidth, cardHeight.value] }
       : null,
   );
   const state: ClientShaderState = {
     cardViews: contexts.sort(
       (a, b) => b.view.screenFraction - a.view.screenFraction,
     ),
+    cardHeight,
     propertyBlock: {},
     globals: {},
   };

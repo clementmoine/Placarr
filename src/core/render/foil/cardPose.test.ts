@@ -99,6 +99,8 @@ describe("basisFacingCamera", () => {
 
 describe("cardFrame", () => {
   const MAX = 18;
+  /** Face de 6 × 9 unités d'objet, caméra à 12 unités. */
+  const VIEWPOINT = { width: 6, height: 9, eyeDistance: 12 };
 
   it("pose déclarée : les matrices suivent l'inclinaison", () => {
     for (const [x, y] of [
@@ -106,7 +108,7 @@ describe("cardFrame", () => {
       [1, 0],
       [-0.6, 0.8],
     ] as const) {
-      const frame = cardFrame(FACING, x, y, MAX);
+      const frame = cardFrame(FACING, VIEWPOINT, x, y, MAX);
       const { tangent, bitangent, normal } = frame.basis;
       expectVec(apply(frame.worldToObject, normal), [0, 0, 1]);
       expectVec(apply(frame.worldToObject, tangent), [1, 0, 0]);
@@ -119,13 +121,13 @@ describe("cardFrame", () => {
 
   it("pose déclarée : le côté sous le pointeur recule, de l'amplitude de l'app", () => {
     // Pointeur à droite : la normale penche à droite.
-    const right = cardFrame(FACING, 1, 0, MAX).basis.normal;
+    const right = cardFrame(FACING, VIEWPOINT, 1, 0, MAX).basis.normal;
     expect(dot(right, FACING.tangent)).toBeCloseTo(
       Math.sin((MAX * Math.PI) / 180),
       6,
     );
     // Pointeur en bas (y vers le bas, comme le pointeur) : elle penche en bas.
-    const bottom = cardFrame(FACING, 0, 1, MAX).basis.normal;
+    const bottom = cardFrame(FACING, VIEWPOINT, 0, 1, MAX).basis.normal;
     expect(dot(bottom, FACING.bitangent)).toBeCloseTo(
       -Math.sin((MAX * Math.PI) / 180),
       6,
@@ -134,34 +136,52 @@ describe("cardFrame", () => {
 
   it("pose déclarée : face à la lumière du client au repos", () => {
     const light: Vec3 = [0, 0, -1];
-    expect(dot(cardFrame(FACING, 0, 0, MAX).basis.normal, light)).toBe(1);
-    expect(dot(cardFrame(FACING, 1, 1, MAX).basis.normal, light)).toBeLessThan(
-      1,
-    );
+    expect(
+      dot(cardFrame(FACING, VIEWPOINT, 0, 0, MAX).basis.normal, light),
+    ).toBe(1);
+    expect(
+      dot(cardFrame(FACING, VIEWPOINT, 1, 1, MAX).basis.normal, light),
+    ).toBeLessThan(1);
   });
 
   it("pose déclarée : la caméra est fixe, dans l'axe de la face au repos", () => {
-    const rest = cardFrame(FACING, 0, 0, MAX);
-    expectVec(cardFrame(FACING, 1, -1, MAX).camera, rest.camera);
+    const rest = cardFrame(FACING, VIEWPOINT, 0, 0, MAX);
+    expectVec(cardFrame(FACING, VIEWPOINT, 1, -1, MAX).camera, rest.camera);
     // La carte fait face à sa caméra : vue de face, N·V = 1 au centre.
     const distance = Math.hypot(...rest.camera);
     expect(dot(rest.camera, FACING.normal)).toBeCloseTo(distance, 6);
-    // Même distance que l'œil de la pose neutre.
-    expect(distance).toBeCloseTo(
-      Math.hypot(...cardFrame(null, 0, 0, MAX).camera),
+    // Distance et taille de la scène, dans la même unité.
+    expect(distance).toBeCloseTo(12, 6);
+    expect(rest.size).toEqual([6, 9]);
+  });
+
+  it("pose déclarée sans caméra attestée : taille et distance neutres, ensemble", () => {
+    const frame = cardFrame(FACING, null, 0, 0, MAX);
+    const neutral = cardFrame(null, null, 0, 0, MAX);
+    expect(frame.size).toEqual(neutral.size);
+    expect(Math.hypot(...frame.camera)).toBeCloseTo(
+      Math.hypot(...neutral.camera),
       6,
     );
   });
 
+  it("sans pose déclarée, une caméra seule ne change rien", () => {
+    expect(cardFrame(null, VIEWPOINT, 0.3, 0.2, MAX)).toEqual(
+      cardFrame(null, null, 0.3, 0.2, MAX),
+    );
+  });
+
   it("sans pose déclarée : pose neutre du moteur, inchangée", () => {
-    const rest = cardFrame(null, 0, 0, MAX);
+    const rest = cardFrame(null, null, 0, 0, MAX);
     expectVec(rest.basis.tangent, [1, 0, 0]);
     expectVec(rest.basis.bitangent, [0, 0, 1]);
     expectVec(rest.basis.normal, [0, 1, 0]);
     expectVec(rest.camera, [0, 1.7, 1.3]);
+    expect(rest.size[1]).toBeCloseTo(0.24, 10);
+    expect(rest.size[0] / rest.size[1]).toBeCloseTo(0.7187859711391763, 10);
 
     const reach = Math.tan((MAX * Math.PI) / 180);
-    const tipped = cardFrame(null, 1, 0.5, MAX);
+    const tipped = cardFrame(null, null, 1, 0.5, MAX);
     const length = Math.hypot(reach, 1, 0.5 * reach);
     expectVec(tipped.basis.normal, [
       reach / length,

@@ -32,6 +32,8 @@ export type CardQuadPayload = {
   mesh: string;
   uvRect: UvRect;
   aspect: number;
+  /** Taille de la face, en unités d'objet ; absente des relevés anciens. */
+  size?: { width: number; height: number };
   frontVertices: number;
   residual: number;
   source?: string;
@@ -145,6 +147,7 @@ export function cardQuadFromObjText(
       v1: Math.max(v0, v1),
     },
     aspect,
+    size: { width, height },
     frontVertices: front.length,
     residual,
   };

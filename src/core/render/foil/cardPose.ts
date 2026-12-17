@@ -164,16 +164,22 @@ function neutralTiltedBasis(leanX: number, leanY: number): CardBasis {
  */
 const NEUTRAL_EYE = { alongNormal: 1.7, alongBitangent: 1.3 } as const;
 
+/** Taille de la face et distance de l'œil, dans une même unité. */
+export type CardViewpoint = {
+  width: number;
+  height: number;
+  eyeDistance: number;
+};
+
 /**
- * Distance de l'œil à une carte posée, dans les unités de la pose neutre.
- * Une carte posée fait face à sa caméra : l'œil est sur sa normale de repos.
- * La distance, elle, n'est attestée par rien ici ; elle garde celle de l'œil
- * neutre et part avec la tranche caméra du contrat de scène.
+ * Taille et distance neutres, réglées ensemble à l'œil : ce que prend un pack
+ * dont la scène n'atteste pas les siennes.
  */
-const POSED_EYE_DISTANCE = Math.hypot(
-  NEUTRAL_EYE.alongNormal,
-  NEUTRAL_EYE.alongBitangent,
-);
+const NEUTRAL_VIEWPOINT: CardViewpoint = {
+  width: 0.24 * 0.7187859711391763,
+  height: 0.24,
+  eyeDistance: Math.hypot(NEUTRAL_EYE.alongNormal, NEUTRAL_EYE.alongBitangent),
+};
 
 /** Ce qu'un fragment attend de la pose de la carte, pour une image. */
 export type CardFrame = {
@@ -185,6 +191,8 @@ export type CardFrame = {
   objectNormal: Vec3;
   /** Position monde de la caméra : fixe, elle ne suit pas l'inclinaison. */
   camera: Vec3;
+  /** Largeur et hauteur de la face, dans l'unité de la caméra. */
+  size: readonly [number, number];
 };
 
 /**
@@ -194,10 +202,12 @@ export type CardFrame = {
  * pointeur) ; `maxTiltDeg` : angle au bord. Le côté sous le pointeur recule.
  *
  * `rest` est la pose déclarée par la scène du matériau. `null` : pose neutre
- * du moteur, sans espace objet (matrices à l'identité).
+ * du moteur, sans espace objet (matrices à l'identité). `viewpoint` est la
+ * taille et la distance que la même scène atteste ; `null` : les neutres.
  */
 export function cardFrame(
   rest: CardBasis | null,
+  viewpoint: CardViewpoint | null,
   tiltX: number,
   tiltY: number,
   maxTiltDeg: number,
@@ -214,14 +224,18 @@ export function cardFrame(
         scale(NEUTRAL_REST.normal, NEUTRAL_EYE.alongNormal),
         scale(NEUTRAL_REST.bitangent, NEUTRAL_EYE.alongBitangent),
       ),
+      size: [NEUTRAL_VIEWPOINT.width, NEUTRAL_VIEWPOINT.height],
     };
   }
+  const { width, height, eyeDistance } = viewpoint ?? NEUTRAL_VIEWPOINT;
   const basis = tiltedBasis(rest, tiltX * reach, -tiltY * reach);
   return {
     basis,
     objectToWorld: objectToWorldColumns(basis),
     worldToObject: worldToObjectColumns(basis),
     objectNormal: [0, 0, 1],
-    camera: scale(rest.normal, POSED_EYE_DISTANCE),
+    // La carte fait face à sa caméra : l'œil est sur sa normale de repos.
+    camera: scale(rest.normal, eyeDistance),
+    size: [width, height],
   };
 }

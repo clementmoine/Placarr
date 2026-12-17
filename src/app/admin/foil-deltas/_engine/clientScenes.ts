@@ -39,6 +39,7 @@ import {
   POKEMON_EFFECT_PACK_ID,
 } from "@/effects";
 
+import { POKEMON_CLIENT_CARD_VIEW } from "@/effects/pokemon/clientView";
 import { basisFacingCamera } from "@/core/render/foil/cardPose";
 import type {
   UnityCardBasis,
@@ -63,6 +64,8 @@ export type ClientSceneRecipe = {
     width: string;
     height: string;
   } | null;
+  /** Vue que le pack déclare : celle sur laquelle le banc s'ouvre. */
+  cardView?: { canvas: string; rect: string };
   /**
    * Vecteur du bloc de propriétés auquel la face fait front au repos
    * (la lumière de la carte), ou `null`.
@@ -226,6 +229,7 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
       width: "cardWidth",
       height: "cardHeight",
     },
+    cardView: POKEMON_CLIENT_CARD_VIEW,
     restFacesVector: "_LightDirection",
     timeUniform: "builtin",
     output: "opaque",
@@ -395,6 +399,21 @@ export function clientSceneRecipe(packId: string): ClientSceneRecipe | null {
 
 export function declaredPackIds(): string[] {
   return Object.keys(RECIPES);
+}
+
+/** Rang de la vue que le pack déclare ; la première, sans déclaration. */
+export function declaredViewIndex(
+  recipe: ClientSceneRecipe | null,
+  contexts: readonly CardContext[],
+): number {
+  const declared = recipe?.cardView;
+  return Math.max(
+    contexts.findIndex(
+      ({ canvas, rect, view }) =>
+        canvas === declared?.canvas && rect === declared.rect && !view.scaled,
+    ),
+    0,
+  );
 }
 
 /**

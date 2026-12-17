@@ -12,6 +12,7 @@ import {
   type FoilAttested,
   type FoilSceneFile,
 } from "@/core/render/foil/scene";
+import { POKEMON_CLIENT_CARD_VIEW } from "@/effects/pokemon/clientView";
 import { readJsonFileIfExists, writeJsonFile } from "@/lib/fs/jsonFile";
 import type { CardQuadPayload } from "@/lib/unity/cardQuad";
 import {
@@ -24,7 +25,7 @@ import { pokemonClientDataDir } from "@/providers/pokemon/live/cdn/desktopClient
 
 export const FOIL_SCENE_FILE = "scene.json";
 
-type SceneQuad = Pick<CardQuadPayload, "mesh" | "uvRect" | "source">;
+type SceneQuad = Pick<CardQuadPayload, "mesh" | "uvRect" | "size" | "source">;
 
 /** Scripts du client Live qui posent une carte dans un rectangle d'interface. */
 const CARD_RECTS: CardRectRecipe = {
@@ -45,22 +46,46 @@ const clean = (axis: readonly number[]) =>
     number,
   ];
 
+/** Une vue du client, par le nom de son canevas et de son rectangle de carte. */
+type ViewDeclaration = { canvas: string; rect: string };
+
+const NOT_FOUND = { value: null, source: null } as const;
+
 /**
- * Pose de la carte au repos : elle fait face à la caméra de sa vue (canevas en
- * mode caméra). Le client a plusieurs vues ; la pose écrite est celle de la vue
- * où la carte est la plus grande à l'écran, et la preuve dit combien de vues
- * la partagent.
+ * La vue déclarée par le pack, telle que le client la sérialise. Un rectangle
+ * à l'échelle est écarté : c'est une animation, pas la taille à l'affichage.
+ * Rien quand la vue n'est pas lue, ou quand ses rectangles ne s'accordent pas :
+ * une autre vue ne la remplace pas.
  */
-export function restPoseFromViews(
+export function viewFromDeclaration(
+  views: readonly CardContext[],
+  declared: ViewDeclaration,
+): CardContext | null {
+  const found = views.filter(
+    ({ canvas, rect, view }) =>
+      canvas === declared.canvas && rect === declared.rect && !view.scaled,
+  );
+  const [first] = found;
+  const agree = found.every(
+    (other) =>
+      sameRotation(other.cameraRotation, first!.cameraRotation) &&
+      Math.abs(other.fovDeg - first!.fovDeg) < 1e-4 &&
+      Math.abs(other.view.distance - first!.view.distance) < 1e-4,
+  );
+  return first && agree ? first : null;
+}
+
+const place = ({ file, canvas, rect, camera }: CardContext) =>
+  `${file}, ${canvas} / ${rect}, caméra ${camera}`;
+
+/** Pose au repos : la carte fait face à la caméra de sa vue. */
+function restPose(
+  view: CardContext,
   views: readonly CardContext[],
 ): FoilAttested<CardBasis> {
-  const largest = [...views].sort(
-    (a, b) => b.view.screenFraction - a.view.screenFraction,
-  )[0];
-  if (!largest) return { value: null, source: null };
-  const rotation = largest.cameraRotation;
-  const shared = views.filter((view) =>
-    sameRotation(view.cameraRotation, rotation),
+  const rotation = view.cameraRotation;
+  const shared = views.filter((other) =>
+    sameRotation(other.cameraRotation, rotation),
   ).length;
   const basis = basisFacingCamera(rotation);
   return {
@@ -69,7 +94,25 @@ export function restPoseFromViews(
       bitangent: clean(basis.bitangent),
       normal: clean(basis.normal),
     },
-    source: `${largest.file}, ${largest.canvas} / ${largest.rect}, caméra ${largest.camera} de rotation (${clean(rotation).join(", ")}) : la carte lui fait face ; vue où la carte est la plus grande à l'écran, même pose pour ${shared} vues sur ${views.length}`,
+    source: `${place(view)} de rotation (${clean(rotation).join(", ")}) : la carte lui fait face ; même pose pour ${shared} vues sur ${views.length}`,
+  };
+}
+
+/** Caméra de la vue, sa distance ramenée aux unités d'objet du mesh. */
+function viewCamera(
+  view: CardContext,
+  cardHeight: ClientShaderState["cardHeight"],
+): FoilSceneFile["camera"] {
+  const heights = Math.round(view.view.distance * 1e4) / 1e4;
+  return {
+    distance:
+      cardHeight.value === null
+        ? NOT_FOUND
+        : {
+            value: view.view.distance * cardHeight.value,
+            source: `${place(view)} : ${heights} hauteurs de carte (écran 16:9) × ${Math.round(cardHeight.value * 1e4) / 1e4} (${cardHeight.source})`,
+          },
+    fovDeg: { value: view.fovDeg, source: place(view) },
   };
 }
 
@@ -80,28 +123,42 @@ export function restPoseFromViews(
 export function buildFoilScene(
   read: { quad: SceneQuad | null; client: ClientShaderState | null },
   previous: Partial<FoilSceneFile> | null = null,
+  declared: ViewDeclaration = POKEMON_CLIENT_CARD_VIEW,
 ): FoilSceneFile {
   const { quad, client } = read;
+  const view = client && viewFromDeclaration(client.cardViews, declared);
+  const meshSource = quad
+    ? [quad.source, `mesh ${quad.mesh}`].filter(Boolean).join(", ")
+    : null;
   return {
     version: FOIL_SCENE_VERSION,
-    mesh: quad
-      ? {
-          uvRect: {
+    mesh: {
+      uvRect: quad
+        ? {
             value: {
               u0: quad.uvRect.u0,
               u1: quad.uvRect.u1,
               v0: quad.uvRect.v0,
               v1: quad.uvRect.v1,
             },
-            source: [quad.source, `mesh ${quad.mesh}`]
-              .filter(Boolean)
-              .join(", "),
-          },
-        }
-      : (previous?.mesh ?? { uvRect: { value: null, source: null } }),
+            source: meshSource,
+          }
+        : (previous?.mesh?.uvRect ?? NOT_FOUND),
+      size: quad?.size
+        ? {
+            value: { width: quad.size.width, height: quad.size.height },
+            source: meshSource,
+          }
+        : (previous?.mesh?.size ?? NOT_FOUND),
+    },
     pose: client
-      ? { rest: restPoseFromViews(client.cardViews) }
-      : (previous?.pose ?? { rest: { value: null, source: null } }),
+      ? { rest: view ? restPose(view, client.cardViews) : NOT_FOUND }
+      : (previous?.pose ?? { rest: NOT_FOUND }),
+    camera: client
+      ? view
+        ? viewCamera(view, client.cardHeight)
+        : { distance: NOT_FOUND, fovDeg: NOT_FOUND }
+      : (previous?.camera ?? { distance: NOT_FOUND, fovDeg: NOT_FOUND }),
     propertyBlock: client?.propertyBlock ?? previous?.propertyBlock ?? {},
     globals: client?.globals ?? previous?.globals ?? {},
   };

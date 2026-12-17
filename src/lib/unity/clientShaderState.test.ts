@@ -38,6 +38,10 @@ describe("readClientShaderState", () => {
       expect(views.filter((view) => view.cameraRotation[3] === 1)).toHaveLength(
         11,
       );
+      expect(state!.cardHeight.value).toBeCloseTo(8.8, 5);
+      expect(state!.cardHeight.source).toMatch(
+        /^TPCI\.RainierClient\.dll, .*cardHeight/,
+      );
       const block = state!.propertyBlock;
       expect(block._OverallBrightness?.value).toBe(1);
       expect(block._ShadowDarknessLimit?.value).toBeCloseTo(0.7, 6);

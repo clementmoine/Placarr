@@ -3,7 +3,7 @@
  * ``extract.py``.
  */
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { foilPackDir, packStagingDir } from "@/providers/shared/foilPaths";
@@ -14,12 +14,14 @@ import {
 } from "@/providers/pokemon/live/extract/buildRuntimeCards";
 import { dumpPokemonCardApk } from "@/providers/pokemon/live/extract/dumpCardApk";
 import { extractCardsNode } from "@/providers/pokemon/live/extract/extractCardsNode";
+import { writeCardLaminates } from "@/providers/pokemon/live/extract/cardLaminates";
 import { syncFoilSceneFile } from "@/providers/pokemon/live/extract/foilScene";
 import {
   ensureCssStencilAlpha,
   extractShadersBundle,
 } from "@/providers/pokemon/live/foil/extractShadersBundle";
 import { writeMaterialSheets } from "@/providers/pokemon/live/foil/writeMaterialSheets";
+import { writeShaderBundleData } from "@/providers/pokemon/live/foil/shaderBundleData";
 import { pokemonShadersDumpFresh } from "@/providers/pokemon/live/foil/shadersDumpFresh";
 import type { TextureMode } from "@/providers/pokemon/live/extract/extractCardTextures";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
@@ -105,13 +107,10 @@ export async function extractAllNode(
         `  material sheets → ${sheets.materialSheetsPath} + ${path.basename(sheets.sharedMotifsPath)}`,
       );
 
-      if (Object.keys(shaderResult.textureFlags).length > 0) {
-        writeFileSync(
-          path.join(packDir, "textureFlags.json"),
-          `${JSON.stringify(shaderResult.textureFlags, null, 1)}\n`,
-          "utf8",
-        );
-      }
+      const data = writeShaderBundleData(shadersBundle, packDir);
+      rawLog.info(
+        `  réglages de texture=${data.textures} défauts de shader=${data.shaders}`,
+      );
     }
   }
 
@@ -140,6 +139,9 @@ export async function extractAllNode(
   rawLog.info(
     `  cards done — bundles=${cardsResult.bundles} written=${cardsResult.written} skipped=${cardsResult.skipped} errors=${cardsResult.errors}`,
   );
+
+  const laminates = writeCardLaminates(packDir, cardsResult.rows);
+  rawLog.info(`  laminés par carte → ${laminates}`);
 
   const foilManifestPath = writeFoilManifestDump(opts.repo, cardsResult.rows);
   const runtimeCards = writeRuntimeCards(opts.repo, cardsResult.rows);

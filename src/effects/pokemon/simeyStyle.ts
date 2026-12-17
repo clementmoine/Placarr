@@ -152,52 +152,42 @@ const LIVE_BEAMS: Readonly<Record<string, { angle: string; width: string }>> = {
   SunBeam: { angle: "46.6deg", width: "25%" },
 };
 
-/** Effets que le banc sait mesurer : un motif, ou un reverse. */
-export const MEASURABLE_EFFECTS: readonly string[] = [
-  ...Object.keys(LIVE_MOTIFS),
-  ...Object.keys(LIVE_BEAMS),
-  "Rainbow",
-  "FlatSilver",
-];
-
 const textureUrl = (stem: string) => `/assets/pokemon/textures/${stem}.webp`;
 
 /**
  * Réglages relevés par `scripts/measureFoilAccent.ts`, qui compare notre CSS au
- * shader du client. Un effet absent n'a pas d'ajout : pas mesuré, ou l'ajout
- * n'approche pas du client.
+ * shader du client. Un couple absent n'a pas d'ajout : pas mesuré, ou l'ajout
+ * ne rapproche pas assez du client.
  */
-const MEASURED: Readonly<Record<string, FoilAccentLook>> = accentFit.effects;
+const MEASURED: Readonly<Record<string, FoilAccentLook>> = accentFit.looks;
+
+export const accentKey = (effect: string, rarity: string) =>
+  `${effect} | ${rarity}`;
 
 /**
- * Images TCG Live d'un effet, pour les deux styles où Simey n'a qu'un dessin
- * générique : l'arc-en-ciel pour un reverse, le motif quand il y en a un.
+ * Images TCG Live d'un effet, ajoutées au style de Simey : son arc-en-ciel,
+ * découpé par son motif là où Simey n'a qu'un dessin générique.
  */
 function liveAccent(
   effect: string,
   rarity: string,
-  look: FoilAccentLook | undefined = MEASURED[effect],
+  look: FoilAccentLook | undefined = MEASURED[accentKey(effect, rarity)],
 ): FoilAccent | null {
-  if (rarity !== REVERSE_HOLO && rarity !== PLAIN_HOLO) return null;
   if (!look) return null;
   const textures = sharedMotifStems(effect);
   const spectrum = Object.entries(textures).find(
     ([field]) => /spectrum/i.test(field) && !field.startsWith("_CC"),
   )?.[1];
   if (!spectrum) return null;
-  const live = LIVE_MOTIFS[effect];
+  const accent: FoilAccent = { spectrum: textureUrl(spectrum), look };
+  const generic = rarity === REVERSE_HOLO || rarity === PLAIN_HOLO;
+  const live = generic ? LIVE_MOTIFS[effect] : undefined;
   const motif = live && textures[live.field];
   if (motif) {
     const size = live.repeat.map((n) => `${+(100 / n).toFixed(2)}%`).join(" ");
-    return {
-      spectrum: textureUrl(spectrum),
-      motif: { url: textureUrl(motif), size },
-      look,
-    };
-  }
-  if (rarity !== REVERSE_HOLO) return null;
-  const beams = LIVE_BEAMS[effect];
-  return { spectrum: textureUrl(spectrum), look, ...(beams ? { beams } : {}) };
+    accent.motif = { url: textureUrl(motif), size };
+  } else if (LIVE_BEAMS[effect]) accent.beams = LIVE_BEAMS[effect];
+  return accent;
 }
 
 /** Avec un motif officiel, le dessin générique s'efface ; sinon il le porte. */

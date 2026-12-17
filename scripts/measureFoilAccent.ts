@@ -1,20 +1,27 @@
 /**
  * Règle l'ajout d'images TCG Live (`FoilAccent`) sur le shader du client.
  *
- * Rien n'est jugé à l'œil : pour chaque effet, la même carte est dessinée par le
- * moteur WebGL et par notre CSS, aux mêmes angles, et les réglages gardés sont
- * ceux du plus petit écart. Un tiers des cartes ne sert qu'à vérifier.
+ * Pour chaque couple effet | style, la même carte est dessinée par le moteur
+ * WebGL et par notre CSS, aux mêmes angles ; les réglages gardés sont ceux du
+ * plus petit écart. Un tiers des cartes ne sert qu'à vérifier, et l'ajout n'est
+ * retenu que s'il y rapproche nettement du client.
  *
- * À relancer quand le client ou les feuilles de Simey changent, puis reporter
- * les valeurs utiles dans `src/effects/pokemon/accentFit.json` :
+ * À relancer quand le client ou les feuilles de Simey changent. Le script met à
+ * jour `src/effects/pokemon/accentFit.json` :
  *
  *   CHROME_PATH=… NODE_OPTIONS="--conditions=react-server" \
- *     pnpm exec tsx scripts/measureFoilAccent.ts [CrackedIce Rainbow …]
+ *     pnpm exec tsx scripts/measureFoilAccent.ts [--resume] ["Rainbow | rare secret" …]
  *
- * Compter deux à trois minutes par effet.
+ * Compter une à deux minutes par couple.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -23,13 +30,11 @@ import { DatabaseSync } from "node:sqlite";
 
 import sharp from "sharp";
 
-import type { FoilAccentLook } from "@/core/render/foil/types";
+import type { FoilAccent, FoilAccentLook } from "@/core/render/foil/types";
 import "@/effects/pokemon/cardFoilIndex";
 import { liveCardsDbPath } from "@/effects/pokemon/liveCardsIndex";
-import {
-  MEASURABLE_EFFECTS,
-  simeyStyleForBundle,
-} from "@/effects/pokemon/simeyStyle";
+import { variantsForBundle } from "@/effects/pokemon/cardFoilLookups";
+import { accentKey, simeyStyleForBundle } from "@/effects/pokemon/simeyStyle";
 import { sleep } from "@/lib/async";
 import "@/lib/foilMetaLoad.server";
 import { dataRoot } from "@/lib/runtimeData";
@@ -37,9 +42,12 @@ import { dataRoot } from "@/lib/runtimeData";
 import type { Angle, BenchCard, BenchVariant } from "./measureFoilAccentPage";
 
 const TILE = { width: 120, height: 168 };
-const CARDS_PER_EFFECT = 12;
-/** Au-delà, le navigateur se fige sur tant de fusions à la fois. */
-const VARIANTS_PER_SHOT = 10;
+const CARDS_PER_STYLE = 9;
+/** En dessous, trop peu de cartes pour régler puis vérifier. */
+const MIN_CARDS_IN_CATALOGUE = 30;
+const FIT_FILE = "src/effects/pokemon/accentFit.json";
+/** Une à la fois : le navigateur se fige sur trop de fusions dans une image. */
+const VARIANTS_PER_SHOT = 1;
 const STALL_MS = 6000;
 const ANGLES: Angle[] = [
   [15, 35],
@@ -166,7 +174,10 @@ class Browser {
     const waiting = this.waiting;
     socket.addEventListener("message", (event) => {
       const reply = JSON.parse(String(event.data)) as Reply;
-      if (reply.id) waiting.get(reply.id)?.(reply);
+      if (!reply.id) return;
+      // Une capture pèse lourd : la réponse ne reste pas en mémoire.
+      waiting.get(reply.id)?.(reply);
+      waiting.delete(reply.id);
     });
     this.socket = socket;
     await this.send("Page.enable");
@@ -416,14 +427,10 @@ async function score(
   return totals;
 }
 
-const BLENDS = [
-  "overlay",
-  "soft-light",
-  "color-dodge",
-  "hard-light",
-  "screen",
-  "normal",
-];
+/** Des modes qui teintent la carte. */
+const BLENDS = ["overlay", "soft-light", "color-dodge", "hard-light", "screen"];
+/** Un voile opaque : bon score, mais il ternit l'image. Les points d'un motif, si. */
+const COVERING_BLEND = "normal";
 const OPACITIES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1];
 const SPREADS = [100, 150, 200, 300, 400, 800];
 const TRAVELS = [0, 2, 4, 6, 9, 12, 16, 24];
@@ -431,8 +438,9 @@ const TRAVELS = [0, 2, 4, 6, 9, 12, 16, 24];
 async function fit(
   browser: Browser,
   subjects: Subject[],
-  beams: boolean,
+  accent: FoilAccent,
 ): Promise<FoilAccentLook> {
+  const blends = accent.motif ? [...BLENDS, COVERING_BLEND] : BLENDS;
   const best = async (looks: FoilAccentLook[]) => {
     const scores = await score(
       browser,
@@ -449,12 +457,12 @@ async function fit(
   };
   for (let round = 0; round < 2; round++) {
     look = await best(
-      BLENDS.flatMap((blend) =>
+      blends.flatMap((blend) =>
         OPACITIES.map((opacity) => ({ ...look, blend, opacity })),
       ),
     );
     look = await best(
-      (beams ? [look.spread] : SPREADS).flatMap((spread) =>
+      (accent.beams ? [look.spread] : SPREADS).flatMap((spread) =>
         TRAVELS.map((travel) => ({ ...look, spread, travel })),
       ),
     );
@@ -471,39 +479,108 @@ async function fit(
 
 // --- Cartes : réparties entre les séries, avec face et masque sur le disque.
 
-function cardsOf(effect: string): BenchCard[] {
+type Row = {
+  bundle: string;
+  variant: string;
+  liveSet: string;
+  effect: string;
+};
+const ANY_LOOK: FoilAccentLook = {
+  blend: "screen",
+  opacity: 1,
+  spread: 100,
+  travel: 0,
+};
+
+/** Cartes par couple effet | style, les couples les plus fréquents d'abord. */
+function cardsByStyle(): Map<string, BenchCard[]> {
   const db = new DatabaseSync(liveCardsDbPath(), { readOnly: true });
   const rows = db
     .prepare(
-      `SELECT bundle_stem AS bundle, variant, live_set AS liveSet
-       FROM live_cards WHERE lang = 'fr' AND foil_effect = ?
+      `SELECT bundle_stem AS bundle, variant, live_set AS liveSet,
+              foil_effect AS effect
+       FROM live_cards WHERE lang = 'fr' AND foil_effect <> 'NonFoil'
        ORDER BY (num * 7919) % 1009`,
     )
-    .all(effect) as { bundle: string; variant: string; liveSet: string }[];
-  const picked = new Map<string, BenchCard>();
+    .all() as Row[];
+  const groups = new Map<string, { row: Row; card: BenchCard }[]>();
+  for (const row of rows) {
+    const { bundle, variant, effect } = row;
+    const [, set, lang, num] = /^(.+)_(\w\w)_(\d+)$/.exec(bundle) ?? [];
+    if (!set) continue;
+    const printed = variantsForBundle(bundle).find((entry) =>
+      /^[sm]ph$/.test(variant)
+        ? entry.maskTex?.includes(`_wp_${variant}_`)
+        : entry.variant === variant,
+    );
+    const style = simeyStyleForBundle(
+      { bundleId: bundle, variant, effect, etchTex: printed?.etchTex || null },
+      ANY_LOOK,
+    );
+    if (!style?.accent) continue;
+    const base = `/assets/pokemon/cards/${lang}/${set}/${num}`;
+    const mask = variant === "std" ? "mask" : `mask-${variant}`;
+    const key = accentKey(effect, style.attributes["data-rarity"]!);
+    const group = groups.get(key) ?? [];
+    groups.set(key, group);
+    group.push({
+      row,
+      card: {
+        id: bundle,
+        effect,
+        art: `${base}/art.webp`,
+        mask: `${base}/${mask}.webp`,
+        etch: printed?.etchTex ? `${base}/etch.webp` : null,
+        style,
+      },
+    });
+  }
+  return new Map(
+    [...groups]
+      .filter(([, group]) => group.length >= MIN_CARDS_IN_CATALOGUE)
+      .sort(([, a], [, b]) => b.length - a.length)
+      .map(([key, group]) => [key, spreadOverSets(group)]),
+  );
+}
+
+/** Quelques cartes présentes sur le disque, réparties entre les séries. */
+function spreadOverSets(group: { row: Row; card: BenchCard }[]): BenchCard[] {
+  const picked = new Set<BenchCard>();
   const perSet = new Map<string, number>();
-  for (const cap of [1, 2, 4, CARDS_PER_EFFECT]) {
-    for (const { bundle, variant, liveSet } of rows) {
-      const taken = perSet.get(liveSet) ?? 0;
-      if (picked.size >= CARDS_PER_EFFECT) return [...picked.values()];
-      if (taken >= cap || picked.has(bundle)) continue;
-      const [, set, lang, num] = /^(.+)_(\w\w)_(\d+)$/.exec(bundle) ?? [];
-      const base = `/assets/pokemon/cards/${lang}/${set}/${num}`;
-      const art = `${base}/art.webp`;
-      const mask = `${base}/${variant === "std" ? "mask" : `mask-${variant}`}.webp`;
-      if (!set || !existsSync(diskPath(art)) || !existsSync(diskPath(mask))) {
-        continue;
-      }
-      const style = simeyStyleForBundle(
-        { bundleId: bundle, variant, effect },
-        { blend: "normal", opacity: 1, spread: 100, travel: 0 },
-      );
-      if (!style?.accent) continue;
-      picked.set(bundle, { id: bundle, effect, art, mask, style });
-      perSet.set(liveSet, taken + 1);
+  for (const cap of [1, 2, 4, CARDS_PER_STYLE]) {
+    for (const { row, card } of group) {
+      const taken = perSet.get(row.liveSet) ?? 0;
+      if (picked.size >= CARDS_PER_STYLE) return [...picked];
+      if (taken >= cap || picked.has(card)) continue;
+      const files = [card.art, card.mask, ...(card.etch ? [card.etch] : [])];
+      if (!files.every((url) => existsSync(diskPath(url)))) continue;
+      picked.add(card);
+      perSet.set(row.liveSet, taken + 1);
     }
   }
-  return [...picked.values()];
+  return [...picked];
+}
+
+type Gaps = { without: number; with: number; cards: number };
+type FitFile = {
+  source: string;
+  measuredAt: string;
+  looks: Record<string, FoilAccentLook>;
+  gaps: Record<string, Gaps>;
+};
+
+/** Un gain net, pas du bruit : un quart de l'écart, et plus que la dispersion. */
+const isWorthIt = ({ without, with: measured }: Gaps) =>
+  measured < without * 0.75 && without - measured > 3;
+
+function record(key: string, look: FoilAccentLook, gaps: Gaps): void {
+  const file = path.join(repo, FIT_FILE);
+  const fitted = JSON.parse(readFileSync(file, "utf8")) as FitFile;
+  fitted.measuredAt = new Date().toISOString().slice(0, 10);
+  fitted.gaps[key] = gaps;
+  delete fitted.looks[key];
+  if (isWorthIt(gaps)) fitted.looks[key] = look;
+  writeFileSync(file, `${JSON.stringify(fitted, null, 2)}\n`);
 }
 
 async function main(): Promise<void> {
@@ -530,19 +607,33 @@ async function main(): Promise<void> {
   const { port } = server.address() as { port: number };
   const browser = new Browser(`http://127.0.0.1:${port}/`);
   await browser.start();
-  const asked = process.argv.slice(2);
+  const resume = process.argv.includes("--resume");
+  const asked = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+  const styles = cardsByStyle();
+  const done = resume
+    ? Object.keys(
+        (JSON.parse(readFileSync(path.join(repo, FIT_FILE), "utf8")) as FitFile)
+          .gaps,
+      )
+    : [];
   try {
-    for (const effect of asked.length ? asked : MEASURABLE_EFFECTS) {
-      const cards = cardsOf(effect);
+    for (const key of asked.length ? asked : styles.keys()) {
+      if (done.includes(key)) continue;
       const subjects: Subject[] = [];
-      for (const card of cards) subjects.push(await prepare(browser, card));
+      for (const card of styles.get(key) ?? []) {
+        const subject = await prepare(browser, card);
+        if (subject.zone.length > 100) subjects.push(subject);
+      }
       const cut = Math.ceil((subjects.length * 2) / 3);
-      if (cut === subjects.length) {
-        console.warn(`${effect} : trop peu de cartes (${subjects.length})`);
+      if (subjects.length < 3) {
+        console.warn(`${key} : trop peu de cartes (${subjects.length})`);
         continue;
       }
-      const beams = Boolean(cards[0]!.style.accent?.beams);
-      const look = await fit(browser, subjects.slice(0, cut), beams);
+      const look = await fit(
+        browser,
+        subjects.slice(0, cut),
+        subjects[0]!.card.style.accent!,
+      );
       const [without, measured] = await score(browser, subjects.slice(cut), [
         { look: null },
         { look },
@@ -552,11 +643,13 @@ async function main(): Promise<void> {
         with: Number(measured!.toFixed(2)),
         cards: subjects.length,
       };
-      console.log(JSON.stringify({ effect, look, gaps }));
+      record(key, look, gaps);
+      console.log(JSON.stringify({ key, look, gaps, kept: isWorthIt(gaps) }));
     }
   } finally {
     browser.stop();
     server.close();
+    rmSync(work, { recursive: true, force: true });
   }
 }
 

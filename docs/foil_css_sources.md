@@ -64,37 +64,78 @@ feuille attend et ses attributs ; le navigateur fait la cascade.
 le seul style que rien n'appelle : Simey le réserve à une liste de cartes écrite
 à la main.
 
-## 4 bis. Images officielles dans les styles génériques
+## 4 bis. Images officielles ajoutées aux styles de Simey
 
-Simey n'a qu'un dessin pour tous les reverses, et un seul pour les holos
-ordinaires. Là, et là seulement, `simeyStyle.ts` peut ajouter une couche
-(`FoilSheetStyle.accent`) faite des images TCG Live de l'effet : son arc-en-ciel,
-en rayons pour `SunBeam`, ou découpé par son motif, qui remplace alors les barres
-de Simey.
+`simeyStyle.ts` peut ajouter aux styles de Simey une couche faite des images
+TCG Live de l'effet (`FoilSheetStyle.accent`) : son arc-en-ciel, en rayons pour
+`SunBeam`, ou découpé par son motif là où Simey n'a qu'un dessin générique
+(holo, reverse). Le motif remplace alors les barres de Simey.
 
 **Rien n'y est réglé à l'œil.** `scripts/measureFoilAccent.ts` dessine la même
-carte avec le shader du client et avec notre CSS, sous sept angles, et garde les
-réglages du plus petit écart de couleur (Lab). Un tiers des cartes sert seulement
-à vérifier. Les valeurs sont dans `src/effects/pokemon/accentFit.json`. Un effet
-absent de ce fichier n'a pas d'ajout.
-
-| Effet         | Cartes mesurées | Simey seul | Avec l'ajout |
-| ------------- | --------------- | ---------- | ------------ |
-| `ClassicFoil` | 12              | 60,04      | 17,04        |
-| `CrackedIce`  | 4               | 27,8       | 13,13        |
-| `FlatSilver`  | 12              | 8,83       | 8,77         |
-| `Galaxy`      | 12              | 39,27      | 16           |
-| `PikachuFoil` | 12              | 19,96      | 12,51        |
-| `Rainbow`     | 12              | 34,09      | 14,73        |
-| `SunBeam`     | 12              | 42,88      | 13,71        |
-| `Tinsel`      | 12              | 35,37      | 16,1         |
+carte avec le shader du client et avec notre CSS, sous sept angles, pour chaque
+couple effet | style d'au moins 30 cartes. Il garde les réglages du plus petit
+écart de couleur (Lab), vérifie sur un tiers des cartes non vues, et ne retient
+l'ajout que s'il réduit l'écart d'un quart. Résultats et réglages :
+`src/effects/pokemon/accentFit.json`. Un couple absent garde Simey seul.
 
 L'écart compare la répartition des couleurs, leur variation avec l'angle et le
-long de la carte. Il ne compare pas point à point : les motifs n'ont pas la même
-phase des deux côtés. Répétitions et angle des motifs viennent du shader.
+long de la carte, pas les points un à un (les motifs n'ont pas la même phase). Il
+peut préférer une absence d'effet quand le client est discret : les modes qui
+recouvrent la carte (`normal`) ne sont essayés qu'avec un motif. Une vérification
+à l'image a confirmé les couples retenus le 2026-12-18.
 
-`FlatSilver` (4 900 reverses) reste à Simey seul : l'ajout n'approche pas du
-client. Le premier réglage, fait à l'œil, l'en éloignait (24,3).
+**Comparé à nos anciens styles** (recopiés à la main, supprimés le 2026-12-17),
+sur les 29 couples les plus courants : l'ajout mesuré fait mieux presque
+partout. Leur seul atout, les images officielles, est repris ici. Les 273
+finitions de holofoil n'ont rien apporté qu'un effet presque invisible.
+
+| Effet \| style | Cartes mesurées            | Simey seul | Avec l'ajout | Retenu |
+| -------------- | -------------------------- | ---------- | ------------ | ------ |
+| `SunBeam       | rare holo`                 | 9          | 121,49       | 36,12  | oui |
+| `Rainbow       | rare ultra`                | 9          | 74,54        | 26     | oui |
+| `ClassicFoil   | rare holo`                 | 12         | 60,04        | 17,04  | oui |
+| `SvHolo        | rare holo`                 | 9          | 55,08        | 54,71  | non |
+| `Rainbow       | rare secret`               | 9          | 54,19        | 14,71  | oui |
+| `Rainbow       | masterball holo`           | 9          | 51,38        | 12,88  | oui |
+| `SunBeam       | reverse holo`              | 9          | 49,62        | 16,23  | oui |
+| `Rainbow       | rare shiny`                | 9          | 44,34        | 17,75  | oui |
+| `AngledPillars | rare holo`                 | 9          | 43,53        | 26,45  | oui |
+| `Rainbow       | rare holo`                 | 9          | 43,46        | 32,73  | non |
+| `Rainbow       | pokeball holo`             | 9          | 41,79        | 15,53  | oui |
+| `SunPillar     | rare shiny`                | 9          | 40,93        | 19,57  | oui |
+| `SunPillar     | rare ultra`                | 9          | 40,15        | 17,96  | oui |
+| `Galaxy        | rare holo`                 | 12         | 39,27        | 16     | oui |
+| `Rainbow       | rare holo v`               | 9          | 39,2         | 15,74  | oui |
+| `Thatch        | rare holo`                 | 8          | 37,95        | 38,28  | non |
+| `Rainbow       | rare shiny v`              | 9          | 37,17        | 11,98  | oui |
+| `Rainbow       | rare rainbow`              | 9          | 36,5         | 13,99  | oui |
+| `Tinsel        | rare holo`                 | 12         | 35,37        | 16,1   | oui |
+| `SunLava       | rare holo`                 | 9          | 35,08        | 16,31  | oui |
+| `AceFoil       | ultra rare`                | 9          | 34,96        | 15,9   | oui |
+| `SunPillar     | ultra rare`                | 9          | 32,12        | 20,17  | oui |
+| `SunLava       | rare holo v`               | 9          | 32,12        | 12,1   | oui |
+| `SunPillar     | rare holo vmax`            | 9          | 31,78        | 12,98  | oui |
+| `SvUltra       | hyper rare`                | 9          | 31,76        | 31,38  | non |
+| `Squares       | rare secret`               | 9          | 31,1         | 29,42  | non |
+| `SunPillar     | double rare`               | 9          | 30,37        | 14,51  | oui |
+| `SunPillar     | illustration rare`         | 9          | 30,31        | 19,79  | oui |
+| `FlatSilver    | rare holo`                 | 9          | 29,95        | 30,39  | non |
+| `Cosmos        | rare holo cosmos`          | 9          | 29,91        | 25,28  | non |
+| `Rainbow       | reverse holo`              | 9          | 29,35        | 10,42  | oui |
+| `CrackedIce    | rare holo`                 | 4          | 27,8         | 13,13  | oui |
+| `SvUltra       | special illustration rare` | 9          | 26,71        | 26,89  | non |
+| `SwHolo        | rare holo`                 | 9          | 24,94        | 26,1   | non |
+| `SunPillar     | rare holo v`               | 9          | 24,42        | 10,47  | oui |
+| `SwSecret      | rare secret`               | 9          | 22,71        | 14,03  | oui |
+| `PikachuFoil   | rare holo`                 | 12         | 19,96        | 12,51  | oui |
+| `SvUltra       | ultra rare`                | 9          | 18,39        | 8,93   | oui |
+| `Rainbow       | trainer gallery rare holo` | 9          | 17,98        | 18,08  | non |
+| `SvUltra       | double rare`               | 9          | 16,62        | 9      | oui |
+| `SwSecret      | rare rainbow`              | 9          | 16,16        | 17,84  | non |
+| `SunPillar     | rare holo vstar`           | 9          | 14,87        | 7,87   | oui |
+| `FlatSilver    | pokeball holo`             | 9          | 11,68        | 11,8   | non |
+| `FlatSilver    | masterball holo`           | 9          | 9,9          | 9,95   | non |
+| `FlatSilver    | reverse holo`              | 9          | 8,56         | 8,51   | non |
 
 **Poké Ball et Master Ball gravées** (Évolutions Prismatiques) : leur motif est la
 grande Ball de la gravure TCG Live. Elles prennent le style reverse, qui lit la

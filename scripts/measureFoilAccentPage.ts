@@ -12,6 +12,7 @@ import {
 } from "@/core/render/foil/types";
 import { createWebglFoilRenderer } from "@/core/render/foil/webgl/renderer";
 import { pokemonPaperEffectPack as pack } from "@/effects/pokemon";
+import { projectRgbaBufferToSimeyFoil } from "@/effects/pokemon/simeyPaintSpace";
 import { hydrateFoilMetaFromAssets } from "@/lib/foilMetaLoad";
 
 export type BenchCard = {
@@ -19,6 +20,8 @@ export type BenchCard = {
   effect: string;
   art: string;
   mask: string;
+  /** Gravure de la carte, si elle en a une. */
+  etch: string | null;
   style: FoilSheetStyle;
 };
 /** `null` : la carte nue. Sans `look` : le style amont complet, sans ajout. */
@@ -68,7 +71,7 @@ function draw(
 
 const cached = new Map<string, Promise<string>>();
 /** Image réduite, une fois pour toutes, avec sa couverture dans l'alpha. */
-function prepared(url: string, kind: "art" | "mask" | "motif") {
+function prepared(url: string, kind: "art" | "mask" | "motif" | "lines") {
   const key = `${kind}|${url}`;
   const known = cached.get(key);
   if (known) return known;
@@ -76,7 +79,10 @@ function prepared(url: string, kind: "art" | "mask" | "motif") {
     const canvas = draw(await load(url), kind === "motif" ? 512 : 240);
     const context = canvas.getContext("2d")!;
     const image = context.getImageData(0, 0, canvas.width, canvas.height);
-    if (kind !== "art") {
+    if (kind === "lines") {
+      projectRgbaBufferToSimeyFoil(image.data);
+      context.putImageData(image, 0, 0);
+    } else if (kind !== "art") {
       const { data } = image;
       for (let i = 0; i < data.length; i += 4) {
         const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
@@ -116,7 +122,11 @@ async function client(card: BenchCard, angles: Angle[]): Promise<string[]> {
   const renderer = createWebglFoilRenderer(
     canvas,
     material,
-    { artUrl: card.art, foilMaskUrl: card.mask },
+    {
+      artUrl: card.art,
+      foilMaskUrl: card.mask,
+      varnishMaskUrl: card.etch,
+    },
     pack.assetBase,
   );
   await renderer.ready;
@@ -148,10 +158,13 @@ async function css(
 ): Promise<void> {
   const { style } = card;
   const { accent } = style;
-  const [face, mask, motif] = await Promise.all([
+  const [face, mask, motif, etch] = await Promise.all([
     prepared(card.art, "art"),
     prepared(card.mask, "mask"),
     accent?.motif ? prepared(accent.motif.url, "motif") : null,
+    card.etch && style.engraving !== "none"
+      ? prepared(card.etch, style.engraving === "asIs" ? "art" : "lines")
+      : null,
   ]);
   if (accent) await load(accent.spectrum);
   document.body.replaceChildren();
@@ -172,7 +185,7 @@ async function css(
       const sheet = layer(`foil-sheet card interactive masked ${style.scope}`, {
         "--mask": image(mask),
         "--card-mask": image(mask),
-        "--foil": image(mask),
+        "--foil": image(etch ?? mask),
         "--seedx": "0.3",
         "--seedy": "0.7",
         "--cosmosbg": "10px 20px",

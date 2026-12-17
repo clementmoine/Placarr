@@ -1,90 +1,419 @@
 {
   "source": "scripts/measureFoilAccent.ts : écart moyen (Lab) avec le shader TCG Live, sur des cartes non vues au réglage",
   "measuredAt": "2026-12-17",
-  "effects": {
-    "ClassicFoil": {
+  "gaps": {
+    "ClassicFoil | rare holo": {
+      "without": 60.04,
+      "with": 17.04,
+      "cards": 12
+    },
+    "CrackedIce | rare holo": {
+      "without": 27.8,
+      "with": 13.13,
+      "cards": 4
+    },
+    "FlatSilver | reverse holo": {
+      "without": 8.56,
+      "with": 8.51,
+      "cards": 9
+    },
+    "Galaxy | rare holo": {
+      "without": 39.27,
+      "with": 16,
+      "cards": 12
+    },
+    "PikachuFoil | rare holo": {
+      "without": 19.96,
+      "with": 12.51,
+      "cards": 12
+    },
+    "Rainbow | reverse holo": {
+      "without": 29.35,
+      "with": 10.42,
+      "cards": 9
+    },
+    "SunBeam | reverse holo": {
+      "without": 49.62,
+      "with": 16.23,
+      "cards": 9
+    },
+    "Tinsel | rare holo": {
+      "without": 35.37,
+      "with": 16.1,
+      "cards": 12
+    },
+    "Cosmos | rare holo cosmos": {
+      "without": 29.91,
+      "with": 25.28,
+      "cards": 9
+    },
+    "SunPillar | illustration rare": {
+      "without": 30.31,
+      "with": 19.79,
+      "cards": 9
+    },
+    "SunPillar | rare ultra": {
+      "without": 40.15,
+      "with": 17.96,
+      "cards": 9
+    },
+    "SvHolo | rare holo": {
+      "without": 55.08,
+      "with": 54.71,
+      "cards": 9
+    },
+    "SunPillar | double rare": {
+      "without": 30.37,
+      "with": 14.51,
+      "cards": 9
+    },
+    "SunPillar | rare holo v": {
+      "without": 24.42,
+      "with": 10.47,
+      "cards": 9
+    },
+    "SunPillar | ultra rare": {
+      "without": 32.12,
+      "with": 20.17,
+      "cards": 9
+    },
+    "SwHolo | rare holo": {
+      "without": 24.94,
+      "with": 26.1,
+      "cards": 9
+    },
+    "SunLava | rare holo": {
+      "without": 35.08,
+      "with": 16.31,
+      "cards": 9
+    },
+    "Rainbow | rare ultra": {
+      "without": 74.54,
+      "with": 26,
+      "cards": 9
+    },
+    "Rainbow | rare holo v": {
+      "without": 39.2,
+      "with": 15.74,
+      "cards": 9
+    },
+    "SvUltra | special illustration rare": {
+      "without": 26.71,
+      "with": 26.89,
+      "cards": 9
+    },
+    "SunLava | rare holo v": {
+      "without": 32.12,
+      "with": 12.1,
+      "cards": 9
+    },
+    "SunPillar | rare shiny": {
+      "without": 40.93,
+      "with": 19.57,
+      "cards": 9
+    },
+    "SwSecret | rare rainbow": {
+      "without": 16.16,
+      "with": 17.84,
+      "cards": 9
+    },
+    "AngledPillars | rare holo": {
+      "without": 43.53,
+      "with": 26.45,
+      "cards": 9
+    },
+    "Rainbow | rare holo": {
+      "without": 43.46,
+      "with": 32.73,
+      "cards": 9
+    },
+    "FlatSilver | pokeball holo": {
+      "without": 11.68,
+      "with": 11.8,
+      "cards": 9
+    },
+    "Rainbow | rare secret": {
+      "without": 54.19,
+      "with": 14.71,
+      "cards": 9
+    },
+    "Rainbow | rare rainbow": {
+      "without": 36.5,
+      "with": 13.99,
+      "cards": 9
+    },
+    "FlatSilver | masterball holo": {
+      "without": 9.9,
+      "with": 9.95,
+      "cards": 9
+    },
+    "SvUltra | double rare": {
+      "without": 16.62,
+      "with": 9,
+      "cards": 9
+    },
+    "SwSecret | rare secret": {
+      "without": 22.71,
+      "with": 14.03,
+      "cards": 9
+    },
+    "SunPillar | rare holo vmax": {
+      "without": 31.78,
+      "with": 12.98,
+      "cards": 9
+    },
+    "Rainbow | trainer gallery rare holo": {
+      "without": 17.98,
+      "with": 18.08,
+      "cards": 9
+    },
+    "SvUltra | ultra rare": {
+      "without": 18.39,
+      "with": 8.93,
+      "cards": 9
+    },
+    "SvUltra | hyper rare": {
+      "without": 31.76,
+      "with": 31.38,
+      "cards": 9
+    },
+    "Thatch | rare holo": {
+      "without": 37.95,
+      "with": 38.28,
+      "cards": 8
+    },
+    "Rainbow | pokeball holo": {
+      "without": 41.79,
+      "with": 15.53,
+      "cards": 9
+    },
+    "SunBeam | rare holo": {
+      "without": 121.49,
+      "with": 36.12,
+      "cards": 9
+    },
+    "Rainbow | rare shiny": {
+      "without": 44.34,
+      "with": 17.75,
+      "cards": 9
+    },
+    "FlatSilver | rare holo": {
+      "without": 29.95,
+      "with": 30.39,
+      "cards": 9
+    },
+    "Rainbow | masterball holo": {
+      "without": 51.38,
+      "with": 12.88,
+      "cards": 9
+    },
+    "SunPillar | rare holo vstar": {
+      "without": 14.87,
+      "with": 7.87,
+      "cards": 9
+    },
+    "Rainbow | rare shiny v": {
+      "without": 37.17,
+      "with": 11.98,
+      "cards": 9
+    },
+    "Squares | rare secret": {
+      "without": 31.1,
+      "with": 29.42,
+      "cards": 9
+    },
+    "AceFoil | ultra rare": {
+      "without": 34.96,
+      "with": 15.9,
+      "cards": 9
+    }
+  },
+  "looks": {
+    "ClassicFoil | rare holo": {
       "blend": "hard-light",
       "opacity": 0.45,
       "spread": 200,
       "travel": 24
     },
-    "CrackedIce": {
+    "CrackedIce | rare holo": {
       "blend": "color-dodge",
       "opacity": 0.95,
       "spread": 800,
       "travel": 16
     },
-    "Galaxy": {
+    "Galaxy | rare holo": {
       "blend": "screen",
       "opacity": 0.1,
       "spread": 400,
       "travel": 0
     },
-    "PikachuFoil": {
+    "PikachuFoil | rare holo": {
       "blend": "normal",
       "opacity": 0.9,
       "spread": 300,
       "travel": 16
     },
-    "Rainbow": {
-      "blend": "screen",
-      "opacity": 1,
-      "spread": 150,
-      "travel": 12
-    },
-    "SunBeam": {
-      "blend": "overlay",
-      "opacity": 0.8,
-      "spread": 300,
-      "travel": 16
-    },
-    "Tinsel": {
+    "Tinsel | rare holo": {
       "blend": "color-dodge",
       "opacity": 0.35,
       "spread": 150,
       "travel": 6
-    }
-  },
-  "gaps": {
-    "ClassicFoil": {
-      "without": 60.04,
-      "with": 17.04,
-      "cards": 12
     },
-    "CrackedIce": {
-      "without": 27.8,
-      "with": 13.13,
-      "cards": 4
+    "Rainbow | reverse holo": {
+      "blend": "screen",
+      "opacity": 1,
+      "spread": 150,
+      "travel": 24
     },
-    "FlatSilver": {
-      "without": 8.83,
-      "with": 8.77,
-      "cards": 12
+    "SunBeam | reverse holo": {
+      "blend": "overlay",
+      "opacity": 0.75,
+      "spread": 300,
+      "travel": 16
     },
-    "Galaxy": {
-      "without": 39.27,
-      "with": 16,
-      "cards": 12
+    "SunPillar | illustration rare": {
+      "blend": "overlay",
+      "opacity": 0.35,
+      "spread": 100,
+      "travel": 0
     },
-    "PikachuFoil": {
-      "without": 19.96,
-      "with": 12.51,
-      "cards": 12
+    "SunPillar | rare ultra": {
+      "blend": "hard-light",
+      "opacity": 0.35,
+      "spread": 150,
+      "travel": 4
     },
-    "Rainbow": {
-      "without": 34.09,
-      "with": 14.73,
-      "cards": 12
+    "SunPillar | double rare": {
+      "blend": "soft-light",
+      "opacity": 0.95,
+      "spread": 150,
+      "travel": 16
     },
-    "SunBeam": {
-      "without": 42.88,
-      "with": 13.71,
-      "cards": 12
+    "SunPillar | rare holo v": {
+      "blend": "overlay",
+      "opacity": 0.55,
+      "spread": 150,
+      "travel": 4
     },
-    "Tinsel": {
-      "without": 35.37,
-      "with": 16.1,
-      "cards": 12
+    "SunPillar | ultra rare": {
+      "blend": "hard-light",
+      "opacity": 0.35,
+      "spread": 150,
+      "travel": 6
+    },
+    "SunLava | rare holo": {
+      "blend": "overlay",
+      "opacity": 0.9,
+      "spread": 300,
+      "travel": 6
+    },
+    "Rainbow | rare ultra": {
+      "blend": "overlay",
+      "opacity": 0.8,
+      "spread": 150,
+      "travel": 24
+    },
+    "Rainbow | rare holo v": {
+      "blend": "screen",
+      "opacity": 0.75,
+      "spread": 150,
+      "travel": 12
+    },
+    "SunLava | rare holo v": {
+      "blend": "overlay",
+      "opacity": 0.8,
+      "spread": 150,
+      "travel": 6
+    },
+    "SunPillar | rare shiny": {
+      "blend": "hard-light",
+      "opacity": 0.35,
+      "spread": 150,
+      "travel": 9
+    },
+    "AngledPillars | rare holo": {
+      "blend": "soft-light",
+      "opacity": 0.7,
+      "spread": 100,
+      "travel": 0
+    },
+    "Rainbow | rare secret": {
+      "blend": "hard-light",
+      "opacity": 0.55,
+      "spread": 150,
+      "travel": 12
+    },
+    "Rainbow | rare rainbow": {
+      "blend": "overlay",
+      "opacity": 0.65,
+      "spread": 200,
+      "travel": 24
+    },
+    "SvUltra | double rare": {
+      "blend": "color-dodge",
+      "opacity": 0.2,
+      "spread": 100,
+      "travel": 0
+    },
+    "SwSecret | rare secret": {
+      "blend": "hard-light",
+      "opacity": 0.1,
+      "spread": 100,
+      "travel": 0
+    },
+    "SunPillar | rare holo vmax": {
+      "blend": "hard-light",
+      "opacity": 0.35,
+      "spread": 150,
+      "travel": 6
+    },
+    "SvUltra | ultra rare": {
+      "blend": "screen",
+      "opacity": 0.2,
+      "spread": 100,
+      "travel": 0
+    },
+    "Rainbow | pokeball holo": {
+      "blend": "screen",
+      "opacity": 0.8,
+      "spread": 150,
+      "travel": 6
+    },
+    "SunBeam | rare holo": {
+      "blend": "hard-light",
+      "opacity": 0.55,
+      "spread": 300,
+      "travel": 16
+    },
+    "Rainbow | rare shiny": {
+      "blend": "hard-light",
+      "opacity": 0.45,
+      "spread": 150,
+      "travel": 16
+    },
+    "Rainbow | masterball holo": {
+      "blend": "screen",
+      "opacity": 0.95,
+      "spread": 150,
+      "travel": 24
+    },
+    "SunPillar | rare holo vstar": {
+      "blend": "overlay",
+      "opacity": 0.65,
+      "spread": 200,
+      "travel": 0
+    },
+    "Rainbow | rare shiny v": {
+      "blend": "screen",
+      "opacity": 0.6,
+      "spread": 400,
+      "travel": 12
+    },
+    "AceFoil | ultra rare": {
+      "blend": "screen",
+      "opacity": 0.8,
+      "spread": 150,
+      "travel": 24
     }
   }
 }

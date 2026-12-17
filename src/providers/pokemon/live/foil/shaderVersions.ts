@@ -9,6 +9,11 @@
  * Constaté dans la 1.45.1, qui a remplacé un facteur de vitesse par un temps
  * cumulé en laissant `_Time.y` à côté.
  *
+ * Un fragment fautif dans toutes ses versions garde la sienne, où le temps de
+ * trop devient une durée fixe. Cette durée est déduite, pas lue : c'est la
+ * médiane de celles qui égalent les coefficients d'avant et d'après, dans les
+ * fragments dont les deux versions existent.
+ *
  * Rien n'est nommé ici, ni finish, ni version, ni uniforme : le défaut se lit
  * dans le fragment, les temps dans `scene.json`, les versions sur le CDN. Une
  * version corrigée du client est donc servie dès son Extract.
@@ -70,6 +75,106 @@ export function multipliesTwoTimes(
   times: readonly string[],
 ): boolean {
   return times.some((name) => timeProduct(name).test(source));
+}
+
+/** Variable → vrai si sa dernière affectation, à cette ligne, porte un temps. */
+function* timedLines(
+  source: string,
+  times: readonly string[],
+): Generator<{ line: string; timed: ReadonlySet<string> }> {
+  const time = new RegExp(`\\b_Time\\.|\\b(?:${times.join("|") || "$^"})\\b`);
+  const timed = new Set<string>();
+  for (const line of source.split("\n")) {
+    yield { line, timed };
+    const assigned = /^\s*(\w+)(?:\.\w+)? = (.*);/.exec(line);
+    if (!assigned) continue;
+    // Seul un produit direct compte : plus loin, le temps n'est qu'un terme.
+    const [, name, value] = assigned;
+    if (time.test(value!) && !/[+(]/.test(value!)) timed.add(name!);
+    else timed.delete(name!);
+  }
+}
+
+/** Remplace par `seconds` tout temps qui en multiplie déjà un autre. */
+function replaceSecondTime(
+  source: string,
+  times: readonly string[],
+  seconds: string,
+): string {
+  const lines: string[] = [];
+  for (const { line, timed } of timedLines(source, times)) {
+    let next = line;
+    for (const name of times) {
+      next = next.replace(timeProduct(name), (product) =>
+        product.replace(new RegExp(`\\b${name}\\b`), seconds),
+      );
+    }
+    next = next.replace(
+      /\b(\w+)((?:\.\w+)? \* )_Time\.\w+/g,
+      (product, name: string, between: string) =>
+        timed.has(name) ? `${name}${between}${seconds}` : product,
+    );
+    lines.push(next);
+  }
+  return lines.join("\n");
+}
+
+/** Vrai quand la vitesse du fragment croît avec le temps, même indirectement. */
+export function acceleratesOverTime(
+  source: string,
+  times: readonly string[],
+): boolean {
+  return replaceSecondTime(source, times, "1.0") !== source;
+}
+
+/** Plus grand coefficient qu'un fragment donne au produit de `_Time` et `factor`. */
+function largestTimeCoefficient(source: string, factor: string): number {
+  const product = timeProduct(factor);
+  let name: string | null = null;
+  let largest = 0;
+  for (const line of source.split("\n")) {
+    if (name) {
+      const scaled = new RegExp(
+        `\\b${name}(?:\\.\\w+)?\\)? \\* (?:vec\\d\\(([^)]*)\\)|(-?[\\d.]+(?:e-?\\d+)?))`,
+        "g",
+      );
+      for (const [, list, single] of line.matchAll(scaled)) {
+        for (const text of (list ?? single ?? "").split(",")) {
+          const value = Math.abs(Number(text));
+          if (Number.isFinite(value)) largest = Math.max(largest, value);
+        }
+      }
+    }
+    const assigned = /^\s*(\w+)(?:\.\w+)? = /.exec(line)?.[1];
+    if (product.test(line)) name = assigned ?? null;
+    else if (assigned === name) name = null;
+  }
+  return largest;
+}
+
+/**
+ * Durée, en secondes, à laquelle la version fautive d'un fragment défile comme
+ * la version saine : le rapport de leurs coefficients. `null` : illisible.
+ */
+export function equivalentSeconds(
+  before: string,
+  after: string,
+  time: string,
+): number | null {
+  const factor = replacedSpeedFactor(before, after, time);
+  if (!factor) return null;
+  const from = largestTimeCoefficient(before, factor);
+  const to = largestTimeCoefficient(after, time);
+  return from > 0 && to > 0 ? from / to : null;
+}
+
+function median(values: readonly number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 === 1
+    ? sorted[middle]!
+    : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
 
 function numericUniforms(source: string): Set<string> {
@@ -203,7 +308,11 @@ export async function keepEarlierKits(opts: {
 export type ServedShaders = {
   /** Finish → version servie, quand ce n'est pas la version courante. */
   earlier: Record<string, string>;
-  /** Finishes qui accélèrent dans toutes les versions où ils existent. */
+  /** Finishes sans version saine, ramenés à une vitesse fixe par `seconds`. */
+  steadied: string[];
+  /** Durée déduite des fragments dont les deux versions existent. */
+  seconds: number | null;
+  /** Finishes qui accélèrent encore, faute d'une durée à leur appliquer. */
   unresolved: string[];
   /**
    * Facteurs de vitesse que les fragments servis lisent encore. Le client les a
@@ -257,12 +366,24 @@ export async function serveConstantSpeedShaders(opts: {
 
   const served: ServedShaders = {
     earlier: {},
+    steadied: [],
+    seconds: null,
     unresolved: [],
     speedFactors: {},
   };
   const found = new Map<string, AttestedTime[]>();
   const shadersDir = path.join(packDir, "shaders");
   mkdirSync(shadersDir, { recursive: true });
+  served.seconds = median(
+    faulty.flatMap((name) => {
+      const before = pick(name)?.source;
+      const after = current.get(name)!;
+      if (!before || acceleratesOverTime(before, names)) return [];
+      return names.flatMap(
+        (time) => equivalentSeconds(before, after, time) ?? [],
+      );
+    }),
+  );
   for (const [name, source] of current) {
     const earlier = faulty.includes(name) ? pick(name) : null;
     if (earlier) {
@@ -271,11 +392,17 @@ export async function serveConstantSpeedShaders(opts: {
         const factor = replacedSpeedFactor(earlier.source, source, time.name);
         if (factor) found.set(factor, [...(found.get(factor) ?? []), time]);
       }
-    } else if (faulty.includes(name)) {
-      served.unresolved.push(name);
     }
     const file = path.join(shadersDir, `${name}.frag`);
-    const next = earlier?.source ?? source;
+    let next = earlier?.source ?? source;
+    if (acceleratesOverTime(next, names)) {
+      if (served.seconds === null) {
+        served.unresolved.push(name);
+      } else {
+        next = replaceSecondTime(next, names, served.seconds.toFixed(3));
+        served.steadied.push(name);
+      }
+    }
     if (!existsSync(file) || readFileSync(file, "utf8") !== next) {
       writeFileSync(file, next, "utf8");
     }

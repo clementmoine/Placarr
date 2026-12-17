@@ -728,6 +728,16 @@ Détail et références : annexe Lorcana §3.
 | L8  | **Pas un écart (2026-12-17, lu dans le code natif, annexe §3 B5).** Textures de carte sans mips : le client les charge ainsi, mêmes fichiers et mêmes réglages que nous                     | —       |
 | L9  | **Fait (`7e23f5d5`, `31c603ac`, détail au §3.5).** L'extraction lit `wrapU` et `aniso`, champs qui n'existent pas ; l'anisotropie (8 sur `GlitterPattern`) n'est jamais appliquée           | 3       |
 
+**Pokémon, vitesse de `DoubleRainbow` et `CrackedIce` (2026-12-17).** Le Sync
+sert déjà, pour un shader qui multiplie deux temps, la dernière version du client
+qui ne le fait pas. `DoubleRainbow` n'existe que dans la 1.45.1, fautive ; la
+1.44.0 de `CrackedIce` garde un petit terme en t², par une variable
+intermédiaire. Pour eux, le temps de trop devient une durée fixe : la médiane
+des durées qui égalent les coefficients des deux versions, sur les six fragments
+comparables, soit 27,5 s aujourd'hui. **Déduit, pas attesté.** Recalculé à
+chaque Sync ; une version corrigée du client reprend la main d'elle-même.
+Mesuré dans l'app : mouvement constant de 91 à 158 s d'affichage.
+
 **Pile CSS du site Lorcana, relue le 2026-12-17.** Les règles extraites de
 `cards.disneylorcana.com` étaient justes ; l'intégration en perdait une partie.
 

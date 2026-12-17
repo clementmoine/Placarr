@@ -5,7 +5,9 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  acceleratesOverTime,
   clientVersionOf,
+  equivalentSeconds,
   keepShaderKit,
   keptVersionsBefore,
   multipliesTwoTimes,
@@ -168,6 +170,8 @@ describe("serveConstantSpeedShaders", () => {
     });
     expect(result).toEqual({
       earlier: {},
+      steadied: [],
+      seconds: null,
       unresolved: ["New"],
       speedFactors: {},
     });
@@ -199,5 +203,47 @@ describe("serveConstantSpeedShaders", () => {
         download: offline,
       }),
     ).toBeNull();
+  });
+});
+
+describe("vitesse fixe sans version saine", () => {
+  const INDIRECT =
+    "uniform float _Motion;\na.x = _Time.y * _Motion;\nb = a.x * _Time.y;\nc = b * 0.01;\n";
+
+  it("voit un temps multiplié par un temps à travers une variable", () => {
+    expect(multipliesTwoTimes(INDIRECT, ["_FoilTime"])).toBe(false);
+    expect(acceleratesOverTime(INDIRECT, ["_FoilTime"])).toBe(true);
+    expect(acceleratesOverTime(CONSTANT, ["_FoilTime"])).toBe(false);
+    expect(acceleratesOverTime(LINEAR, ["_FoilTime"])).toBe(false);
+    // La variable ne porte plus de temps : rien n'accélère.
+    expect(
+      acceleratesOverTime("a = _Time.y * 2.0;\na = u;\nb = a * _Time.y;\n", [
+        "_FoilTime",
+      ]),
+    ).toBe(false);
+  });
+
+  it("déduit la durée du rapport des coefficients", () => {
+    expect(equivalentSeconds(CONSTANT, SQUARED, "_FoilTime")).toBeCloseTo(20);
+    expect(equivalentSeconds(LINEAR, SQUARED, "_FoilTime")).toBeNull();
+  });
+
+  it("l'applique au fragment sans autre version, et au reste indirect", async () => {
+    const { packDir, served } = pack({
+      "1.44.0": { Fast: CONSTANT, Ice: INDIRECT },
+      "1.45.1": { Fast: SQUARED, Ice: SQUARED, New: SQUARED },
+    });
+    const result = await serveConstantSpeedShaders({
+      packDir,
+      version: "1.45.1",
+      times: TIMES,
+      download: offline,
+    });
+    expect(result?.seconds).toBeCloseTo(20);
+    expect(result?.steadied).toEqual(["Ice", "New"]);
+    expect(result?.unresolved).toEqual([]);
+    expect(served("Fast")).toBe(CONSTANT);
+    expect(served("New")).toContain("x = _Time.y * 20.000;");
+    expect(served("Ice")).toContain("b = a.x * 20.000;");
   });
 });

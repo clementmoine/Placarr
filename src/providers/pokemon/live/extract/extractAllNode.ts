@@ -106,6 +106,11 @@ export async function serveShaders(
       `  vitesse constante → ${earlier.map(([name, from]) => `${name} (${from})`).join(", ")}`,
     );
   }
+  if (served.steadied.length > 0) {
+    rawLog.info(
+      `  sans version saine, temps de trop fixé à ${served.seconds} s → ${served.steadied.join(", ")}`,
+    );
+  }
   if (served.unresolved.length > 0) {
     rawLog.warn(
       `  accélèrent dans toutes les versions connues → ${served.unresolved.join(", ")}`,

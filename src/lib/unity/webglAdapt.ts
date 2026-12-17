@@ -10,39 +10,16 @@
  */
 import { escapeRegExp } from "@/lib/text/regex";
 
+import {
+  baseLevelUniform,
+  declaredCubes,
+  offsetCubeLevels,
+} from "./cubeLevels";
+import { rewriteCalls } from "./glslCalls";
+
 const STRUCT_RE = /struct\s+(\w+)\s*\{([^}]*)\}\s*;?/g;
 
 type Field = { type: string; name: string; array: string };
-
-/** Position qui suit la parenthèse fermant un appel ouvert avant `from`. */
-function callEnd(source: string, from: number): number {
-  let depth = 1;
-  let end = from;
-  for (; end < source.length && depth > 0; end++) {
-    if (source[end] === "(") depth += 1;
-    else if (source[end] === ")") depth -= 1;
-  }
-  return end;
-}
-
-/** Réécrit chaque appel `fonction(nom, …)` à partir de ses arguments. */
-export function rewriteCalls(
-  source: string,
-  opening: RegExp,
-  rewrite: (args: string) => string,
-): string {
-  let out = "";
-  let last = 0;
-  for (let match = opening.exec(source); match; match = opening.exec(source)) {
-    const start = match.index + match[0].length;
-    const end = callEnd(source, start);
-    out +=
-      source.slice(last, match.index) + rewrite(source.slice(start, end - 1));
-    last = end;
-    opening.lastIndex = end;
-  }
-  return out + source.slice(last);
-}
 
 /**
  * La traduction de Metal perd la tranche et le niveau des lectures de
@@ -265,7 +242,10 @@ function capSamplers(src: string, max = 16): string {
   const decls = [...src.matchAll(/^uniform sampler2D (\w+);/gm)].map(
     (m) => m[1]!,
   );
-  const budget = Math.max(0, max - arrayDecls.length);
+  const budget = Math.max(
+    0,
+    max - arrayDecls.length - declaredCubes(src).length,
+  );
   const forceDrop = new Set(decls.filter((name) => shouldDropSampler(name)));
   const keep = new Set(
     SAMPLER_KEEP.filter(
@@ -521,8 +501,8 @@ export function adaptClientFragment(
     `${varyings.join("\n")}\nvoid main() {\n${locals.join("\n")}`,
   );
 
-  // Pack Frost EffectsLayer1…6 into two array units. Un cubemap devient une
-  // lecture 2D (puis une constante) ; un tableau du client reste un tableau.
+  // Pack Frost EffectsLayer1…6 into two array units. Un cubemap et un tableau
+  // du client restent ce qu'ils sont.
   src = packFrostEffectsLayers(src);
   if (
     /\buniform\s+sampler2DArray\b/.test(src) &&
@@ -531,9 +511,20 @@ export function adaptClientFragment(
     src = insertAfterGlslPreamble(src, "precision highp sampler2DArray;");
   }
 
+  const cubes = declaredCubes(src);
+  if (cubes.length > 0) {
+    src = insertAfterGlslPreamble(
+      offsetCubeLevels(src),
+      [
+        "precision highp samplerCube;",
+        ...cubes.map((name) => `uniform float ${baseLevelUniform(name)};`),
+      ].join("\n"),
+    );
+  }
+
   const demoted = new Set<string>();
   src = src.replace(
-    /uniform\s+(?:samplerCube|sampler2DShadow)\s+(\w+)\s*;/g,
+    /uniform\s+(?:sampler2DShadow)\s+(\w+)\s*;/g,
     (_all, name: string) => {
       demoted.add(name);
       return `uniform sampler2D ${name};`;

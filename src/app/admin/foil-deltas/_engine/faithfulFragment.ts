@@ -11,7 +11,13 @@
  * Mathématiques de texte pures : aucun nom de jeu ni de shader.
  */
 
-import { repairClientGlsl, rewriteCalls } from "@/lib/unity/webglAdapt";
+import {
+  baseLevelUniform,
+  declaredCubes,
+  offsetCubeLevels,
+} from "@/lib/unity/cubeLevels";
+import { rewriteCalls } from "@/lib/unity/glslCalls";
+import { repairClientGlsl } from "@/lib/unity/webglAdapt";
 
 /** Ce que le vertex du client met dans chaque interpolateur. */
 export type VaryingRole = "uv" | "worldPosition" | "worldNormal";
@@ -22,11 +28,6 @@ const STRUCT = /struct\s+(\w+)\s*\{([^}]*)\}\s*;?/g;
 export function mipCountUniform(sampler: string): string {
   // Pas de double tiret bas : GLSL le réserve.
   return `uMipCount${sampler}`;
-}
-
-/** Nom de l'uniforme qui porte le premier niveau de mip livré d'un cubemap. */
-export function baseLevelUniform(sampler: string): string {
-  return `uBaseLevel${sampler}`;
 }
 
 /** Les blocs d'uniformes d'Unity deviennent des uniformes simples. */
@@ -113,20 +114,8 @@ export function adaptMetalFragment(
 
   // Un cubemap n'est livré qu'à partir du niveau le plus fin que le fragment
   // lit : ses niveaux se comptent depuis ce premier niveau.
-  const cubes = [...out.matchAll(/^uniform samplerCube (\w+);/gm)].map(
-    (match) => match[1]!,
-  );
-  for (const cube of cubes) {
-    out = rewriteCalls(
-      out,
-      new RegExp(`textureLod\\(\\s*${cube}\\s*,`, "g"),
-      (args) => {
-        const comma = args.lastIndexOf(",");
-        const level = args.slice(comma + 1).trim();
-        return `textureLod(${cube},${args.slice(0, comma)}, (${level}) - ${baseLevelUniform(cube)})`;
-      },
-    );
-  }
+  const cubes = declaredCubes(out);
+  out = offsetCubeLevels(out);
 
   // Les réparations de syntaxe du produit plafonnent aussi les textures :
   // on lui cache les déclarations le temps de l'appel.
@@ -192,20 +181,4 @@ export function inlineUnboundSamplers(
     );
   }
   return { source: out, inlined };
-}
-
-/**
- * Le niveau de mip le plus fin qu'un fragment lit dans un cubemap, quand
- * tous ses niveaux sont des constantes ; 0 sinon.
- */
-export function finestCubeLevel(source: string, cube: string): number {
-  const levels = [
-    ...source.matchAll(
-      new RegExp(`\\(([^()]+)\\) - ${baseLevelUniform(cube)}`, "g"),
-    ),
-  ].map((match) => Number(match[1]));
-  if (levels.length === 0 || levels.some((level) => !Number.isFinite(level))) {
-    return 0;
-  }
-  return Math.floor(Math.min(...levels));
 }

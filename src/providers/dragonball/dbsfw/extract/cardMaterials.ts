@@ -4,7 +4,13 @@
  * partagent les mêmes valeurs : le fichier range chaque matériau une fois.
  */
 
-import { readFileSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import {
@@ -27,6 +33,8 @@ import {
   type ClientMaterial,
   type ClientTextureRef,
 } from "@/lib/unity/clientMaterials";
+import { readShaderCubemaps } from "@/lib/unity/cubemap";
+import { declaredCubes, finestCubeLevel } from "@/lib/unity/cubeLevels";
 import { iterClassTrees, loadUnityFs } from "@/lib/unity/loadUnityFs";
 import { SHADER_CLASS_ID } from "@/lib/unity/shader";
 import {
@@ -35,7 +43,11 @@ import {
 } from "@/lib/unity/shaderProps";
 
 import { fusionWorldCardBundle, fusionWorldMaskTexture } from "../masks";
-import { sharedPlateFile, SHARED_PLATE_BUNDLES } from "./foilTextures";
+import {
+  clientFoilWebpName,
+  sharedPlateFile,
+  SHARED_PLATE_BUNDLES,
+} from "./foilTextures";
 import { cardFragmentSource } from "./shaders";
 
 export const CARD_MATERIALS_FILE = "cardMaterials.json";
@@ -192,6 +204,19 @@ export function buildCardMaterials(
 }
 
 /**
+ * Niveau de mip le plus fin que les fragments extraits lisent dans ce cubemap :
+ * les niveaux plus fins ne servent à personne.
+ */
+function finestLevelRead(shadersDir: string, sampler: string): number {
+  const levels = (existsSync(shadersDir) ? readdirSync(shadersDir) : [])
+    .filter((file) => file.endsWith(".frag"))
+    .map((file) => readFileSync(path.join(shadersDir, file), "utf8"))
+    .filter((source) => declaredCubes(source).includes(sampler))
+    .map((source) => finestCubeLevel(source, sampler));
+  return levels.length > 0 ? Math.min(...levels) : 0;
+}
+
+/**
  * Écrit `shaderProps.json` et `cardMaterials.json` depuis les bundles posés
  * sous staging. Un client illisible lève : rien n'est écrasé.
  */
@@ -201,13 +226,29 @@ export function extractFusionWorldCardMaterials(opts: {
 }): { materials: number; cards: number; library: number } {
   const shaderBundle = SHARED_PLATE_BUNDLES.shader;
   const bytes = readFileSync(path.join(opts.bundlesDir, shaderBundle));
+  const loaded = loadUnityFs(bytes);
   const props = buildShaderPropsFile(
-    iterClassTrees(loadUnityFs(bytes), SHADER_CLASS_ID),
+    iterClassTrees(loaded, SHADER_CLASS_ID),
     shaderBundle,
     (name) => name === CARD_SHADER,
   );
   const entry = props.shaders[CARD_SHADER];
-  if (entry) entry.samplers = readInlineSamplers(cardFragmentSource(bytes));
+  const cubes = new Map<string, Uint8Array>();
+  if (entry) {
+    entry.samplers = readInlineSamplers(cardFragmentSource(bytes));
+    const read = readShaderCubemaps(loaded, CARD_SHADER, (sampler) =>
+      finestLevelRead(path.join(opts.foilDir, "shaders"), sampler),
+    );
+    for (const [sampler, cube] of read) {
+      const file = clientFoilWebpName(cube.name).replace(/\.webp$/, ".cube");
+      cubes.set(file, cube.payload);
+      (entry.cubemaps ??= {})[sampler] = {
+        file,
+        srgb: cube.srgb,
+        source: `${shaderBundle}, Shader ${CARD_SHADER}, m_NonModifiableTextures → Cubemap ${cube.name}`,
+      };
+    }
+  }
   const defaults = parseShaderDefaults(props, CARD_SHADER);
   if (!defaults) {
     throw new Error(`${CARD_SHADER} illisible dans ${shaderBundle}`);
@@ -231,6 +272,11 @@ export function extractFusionWorldCardMaterials(opts: {
     read(LIBRARY_BUNDLE),
     defaults,
   );
+  const texturesDir = path.join(opts.foilDir, "textures");
+  mkdirSync(texturesDir, { recursive: true });
+  for (const [file, payload] of cubes) {
+    writeFileSync(path.join(texturesDir, file), payload);
+  }
   writeJsonFile(path.join(opts.foilDir, FW_SHADER_PROPS_FILE), props);
   // Sans indentation : le navigateur charge ce fichier en entier.
   writeFileAtomic(

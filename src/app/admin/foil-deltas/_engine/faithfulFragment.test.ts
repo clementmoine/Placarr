@@ -10,12 +10,11 @@ import {
 } from "./clientScenes";
 import {
   adaptMetalFragment,
-  baseLevelUniform,
   declaredSamplers,
-  finestCubeLevel,
   inlineUnboundSamplers,
   mipCountUniform,
 } from "./faithfulFragment";
+import { baseLevelUniform, finestCubeLevel } from "@/lib/unity/cubeLevels";
 import { restoreArraySamples } from "@/lib/unity/webglAdapt";
 
 /** Un fragment traduit de Metal, réduit à ce que l'adaptation touche. */

@@ -29,7 +29,7 @@ import { createLog } from "@/lib/log";
 const rawLog = createLog();
 
 /** À changer quand les fragments, les textures ou les matériaux s'écrivent autrement. */
-const FOIL_KIT_ID = "client-material-v1";
+const FOIL_KIT_ID = "client-material-v2";
 
 export type RunDbsFwFoilExtractOpts = {
   force?: boolean;

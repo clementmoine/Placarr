@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { adaptClientFragment, interpolatorRoles } from "@/lib/unity/webglAdapt";
+import { baseLevelUniform, finestCubeLevel } from "./cubeLevels";
 
 const SAMPLE = `#version 300 es
 precision highp float;
@@ -175,6 +176,47 @@ void main() {
     // Dropped cubemap samples must stub white — black zeros crush Frost holo.
     expect(adapted).toContain("fragColor += vec4(1.0);");
     expect(adapted).toContain("fragColor += vec4(0.0);");
+  });
+});
+
+describe("cubemap du client", () => {
+  const source = `#version 300 es
+precision highp float;
+uniform samplerCube _Env;
+uniform sampler2D _MainTex;
+out vec4 fragColor;
+void main() {
+  fragColor = textureLod(_Env, vec3(0.0, 1.0, 0.0), 4.0);
+  fragColor += textureLod(_Env, normalize(vec3(0.5, 1.0, 0.0)), 5.0);
+  fragColor += texture(_MainTex, vec2(0.5));
+}
+`;
+
+  it("reste un cubemap, lu depuis le premier niveau livré", () => {
+    const adapted = adaptClientFragment(source, {});
+    expect(adapted).toContain("uniform samplerCube _Env;");
+    expect(adapted).toContain("precision highp samplerCube;");
+    expect(adapted).toContain(`uniform float ${baseLevelUniform("_Env")};`);
+    expect(adapted).toContain(
+      `textureLod(_Env, normalize(vec3(0.5, 1.0, 0.0)), (5.0) - ${baseLevelUniform("_Env")})`,
+    );
+    expect(adapted).not.toContain("vec4(1.0)");
+    expect(adapted.trimStart().startsWith("#version")).toBe(true);
+    expect(finestCubeLevel(adapted, "_Env")).toBe(4);
+  });
+
+  it("compte dans les seize unités de texture", () => {
+    const many = source.replace(
+      "uniform sampler2D _MainTex;",
+      [
+        "uniform sampler2D _MainTex;",
+        ...Array.from({ length: 20 }, (_, i) => `uniform sampler2D _T${i};`),
+      ].join("\n"),
+    );
+    const samplers = adaptClientFragment(many, {}).match(
+      /^uniform sampler\w+ /gm,
+    );
+    expect(samplers).toHaveLength(16);
   });
 });
 

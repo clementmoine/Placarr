@@ -27,6 +27,15 @@ export type FoilShaderDefaults = {
    * réglages de celle-ci. Absent : la texture garde les siens.
    */
   samplers?: Record<string, { wrap: FoilWrap; filter: FoilFilter }>;
+  /** Cubemaps que le shader impose à tous ses matériaux, par échantillonneur. */
+  cubemaps?: Record<string, FoilCubemap>;
+};
+
+export type FoilCubemap = {
+  /** Fichier du kit, sous `textures/`. */
+  file: string;
+  srgb: boolean;
+  source: string;
 };
 
 /** Forme de `shaderProps.json` : les défauts, par nom de shader du client. */
@@ -131,11 +140,15 @@ export function parseShaderDefaults(
   const samplers = record(entry.samplers) as NonNullable<
     FoilShaderDefaults["samplers"]
   >;
+  const cubemaps = record(entry.cubemaps) as NonNullable<
+    FoilShaderDefaults["cubemaps"]
+  >;
   return {
     source: entry.source,
     textures: keep(entry.textures, isText),
     floats: keep(entry.floats, isNumber),
     colors: keep(entry.colors, isVector),
     ...(Object.keys(samplers).length > 0 ? { samplers } : {}),
+    ...(Object.keys(cubemaps).length > 0 ? { cubemaps } : {}),
   };
 }

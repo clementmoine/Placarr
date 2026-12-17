@@ -42,12 +42,12 @@ import type { WebglFoilSurfaces } from "@/core/render/foil/webgl/webglTypes";
 
 import { squarePlacement } from "@/core/render/unity/cardCrop";
 import {
-  baseLevelUniform,
   declaredSamplers,
-  finestCubeLevel,
   inlineUnboundSamplers,
   mipCountUniform,
 } from "./faithfulFragment";
+import { uploadCubeTexture } from "@/core/render/foil/webgl/cubeTexture";
+import { baseLevelUniform, finestCubeLevel } from "@/lib/unity/cubeLevels";
 import {
   objectToWorldColumns,
   varyingPacking,
@@ -513,45 +513,9 @@ export function createUnityCardRenderer(
   ): Promise<{ texture: WebGLTexture; baseLevel: number } | null> {
     const response = await fetch(url);
     if (!response.ok) return null;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const header = new DataView(bytes.buffer);
-    const size = header.getUint32(0, true);
-    const baseLevel = header.getUint32(4, true);
-    const levels = header.getUint32(8, true);
+    const data = await response.arrayBuffer();
     if (destroyed) return null;
-    const texture = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
-    let cursor = 12;
-    for (let level = 0; level < levels; level++) {
-      const edge = Math.max(1, size >> level);
-      for (let face = 0; face < 6; face++) {
-        const length = edge * edge * 4;
-        if (cursor + length > bytes.length) return null;
-        gl.texImage2D(
-          gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-          level,
-          material.linearOutput ? gl.SRGB8_ALPHA8 : gl.RGBA8,
-          edge,
-          edge,
-          0,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          bytes.subarray(cursor, cursor + length),
-        );
-        cursor += length;
-      }
-    }
-    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAX_LEVEL, levels - 1);
-    gl.texParameteri(
-      gl.TEXTURE_CUBE_MAP,
-      gl.TEXTURE_MIN_FILTER,
-      gl.LINEAR_MIPMAP_LINEAR,
-    );
-    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    for (const parameter of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) {
-      gl.texParameteri(gl.TEXTURE_CUBE_MAP, parameter, gl.CLAMP_TO_EDGE);
-    }
-    return { texture, baseLevel };
+    return uploadCubeTexture(gl, data, Boolean(material.linearOutput));
   }
 
   async function loadSlot(slot: string, kind: SamplerKind): Promise<void> {

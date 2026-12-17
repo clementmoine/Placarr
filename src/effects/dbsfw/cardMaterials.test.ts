@@ -1,6 +1,13 @@
 /** Le pack rend le matériau que le client livre, sans valeur à lui. */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { parseShaderDefaults } from "@/core/render/foil/shaderDefaults";
+import { readJsonFile } from "@/lib/fs/jsonFile";
+import { foilPackDir } from "@/lib/packPaths";
+import { declaredCubes, finestCubeLevel } from "@/lib/unity/cubeLevels";
 import { FOIL_META_KEYS, resetFoilMetaCache } from "@/lib/foilMetaLoad";
 
 import {
@@ -165,3 +172,30 @@ describe("dbsFwCatalogueFacePath", () => {
     expect(dbsFwCatalogueFacePath(key)).toBe(face);
   });
 });
+
+const FOIL_DIR = foilPackDir("dragonball/fw");
+const SHADERS = path.join(FOIL_DIR, "shaders");
+it.skipIf(!existsSync(SHADERS))(
+  "le reflet d'environnement que lit un fragment est dans le kit",
+  () => {
+    const defaults = parseShaderDefaults(
+      readJsonFile(path.join(FOIL_DIR, "shaderProps.json")),
+      "Frost/Card",
+    );
+    for (const file of readdirSync(SHADERS)) {
+      const source = readFileSync(path.join(SHADERS, file), "utf8");
+      if (!file.startsWith("FrostCard")) continue;
+      const cubes = declaredCubes(source);
+      expect(cubes.length, file).toBeGreaterThan(0);
+      for (const cube of cubes) {
+        const entry = defaults?.cubemaps?.[cube];
+        expect(entry?.source, file).toContain("Cubemap");
+        const data = readFileSync(path.join(FOIL_DIR, "textures", entry!.file));
+        // Le premier niveau livré n'est pas plus flou que le plus fin lu.
+        expect(data.readUInt32LE(4), file).toBeLessThanOrEqual(
+          finestCubeLevel(source, cube),
+        );
+      }
+    }
+  },
+);

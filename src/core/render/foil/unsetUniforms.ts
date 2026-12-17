@@ -4,6 +4,8 @@
  * foil en silence. Lecture du source, sans contexte WebGL : utilisable par
  * l'audit des écarts (`foilUniformGaps`) et par les tests.
  */
+import { baseLevelUniform, declaredCubes } from "@/lib/unity/cubeLevels";
+
 import { propertyBlockValue, timeGlobals } from "./scene";
 import type { FoilMaterial } from "./types";
 
@@ -43,6 +45,9 @@ export function unsetFragmentUniforms(
     ...Object.keys(material.shaderDefaults?.colors ?? {}),
     ...timeGlobals(material.scene).map(({ name }) => name),
   ]);
+  const cubeLevels = new Set(
+    declaredCubes(fragmentSource).map(baseLevelUniform),
+  );
   return [...fragmentSource.matchAll(UNIFORM_DECLARATION)]
     .map((match) => match[1]!)
     .filter(
@@ -50,6 +55,7 @@ export function unsetFragmentUniforms(
         !provided.has(name) &&
         propertyBlockValue(material.scene, name) === null &&
         !ENGINE_UNIFORM_PATTERN.test(name) &&
+        !cubeLevels.has(name) &&
         // Déclaré mais jamais lu : le compilateur l'élimine.
         (fragmentSource.match(new RegExp(`\\b${name}\\b`, "g"))?.length ?? 0) >
           1,

@@ -3,6 +3,7 @@ import {
   fetchFragmentSource,
   fetchImageBitmap,
 } from "@/core/render/foil/cache";
+import { neutralCubeTexture, uploadCubeTexture } from "./cubeTexture";
 import { compositeOptionalOverlay } from "./layerComposite";
 import {
   astcFormatConstant,
@@ -33,6 +34,7 @@ import {
   UNATTESTED_TEXTURE,
   type BuiltinTexture,
 } from "../shaderDefaults";
+import { baseLevelUniform } from "@/lib/unity/cubeLevels";
 import { packFrostEffectsLayers } from "@/lib/unity/webglAdapt";
 
 import type {
@@ -389,7 +391,9 @@ type ProgramBindings = {
     unit: number;
     slot: string;
     /** Frost packs EffectsLayer into `sampler2DArray`. */
-    target: "2d" | "2d_array";
+    target: "2d" | "2d_array" | "cube";
+    /** Premier niveau livré d'un cubemap (`baseLevelUniform`). */
+    baseLevelLoc?: WebGLUniformLocation | null;
   }[];
 };
 
@@ -441,6 +445,10 @@ export function createWebglFoilRenderer(
    */
   let unsubscribeClock: (() => void) | null = null;
   const texturesBySlot = new Map<string, WebGLTexture>();
+  const cubesBySlot = new Map<
+    string,
+    { texture: WebGLTexture; baseLevel: number }
+  >();
   /** Slots uploaded as `TEXTURE_2D_ARRAY` (Frost EffectsLayer pack). */
   const arraySlots = new Set<string>();
 
@@ -780,6 +788,25 @@ export function createWebglFoilRenderer(
     }
   }
 
+  /** Reflet imposé par le shader ; absent du kit, il reste neutre. */
+  async function loadCubeTexture(slot: string): Promise<void> {
+    const cube = material.shaderDefaults?.cubemaps?.[slot];
+    if (!cube) return;
+    const data = await fetchArrayBuffer(textureBase + cube.file).catch(
+      () => null,
+    );
+    if (destroyed || !data) return;
+    const loaded = uploadCubeTexture(
+      gl!,
+      data,
+      foilTextureInternalFormat({
+        linearOutput: material.linearOutput,
+        srgb: cube.srgb,
+      }) === "srgb8_alpha8",
+    );
+    if (loaded) cubesBySlot.set(slot, loaded);
+  }
+
   async function loadSlotTexture(
     slot: string,
     binding: FoilTextureBinding | undefined,
@@ -948,7 +975,8 @@ export function createWebglFoilRenderer(
         info.name === "_SinTime" ||
         info.name === "_DeviceRotationDegrees" ||
         info.type === gl!.SAMPLER_2D ||
-        info.type === gl!.SAMPLER_2D_ARRAY
+        info.type === gl!.SAMPLER_2D_ARRAY ||
+        info.type === gl!.SAMPLER_CUBE
       ) {
         continue;
       }
@@ -1019,7 +1047,10 @@ export function createWebglFoilRenderer(
 
   function collectSamplers(program: WebGLProgram): ProgramBindings["samplers"] {
     const samplers: ProgramBindings["samplers"] = [];
-    const entries: { name: string; target: "2d" | "2d_array" }[] = [];
+    const entries: {
+      name: string;
+      target: ProgramBindings["samplers"][number]["target"];
+    }[] = [];
     const uniformCount = gl!.getProgramParameter(program, gl!.ACTIVE_UNIFORMS);
     for (let i = 0; i < uniformCount; i++) {
       const info = gl!.getActiveUniform(program, i);
@@ -1028,6 +1059,8 @@ export function createWebglFoilRenderer(
         entries.push({ name: info.name, target: "2d" });
       } else if (info.type === gl!.SAMPLER_2D_ARRAY) {
         entries.push({ name: info.name, target: "2d_array" });
+      } else if (info.type === gl!.SAMPLER_CUBE) {
+        entries.push({ name: info.name, target: "cube" });
       }
     }
     entries.sort((a, b) => a.name.localeCompare(b.name));
@@ -1039,6 +1072,14 @@ export function createWebglFoilRenderer(
           unit,
           slot: entry.name,
           target: entry.target,
+          ...(entry.target === "cube"
+            ? {
+                baseLevelLoc: gl!.getUniformLocation(
+                  program,
+                  baseLevelUniform(entry.name),
+                ),
+              }
+            : {}),
         });
       }
     });
@@ -1188,6 +1229,18 @@ export function createWebglFoilRenderer(
     for (const sampler of active.samplers) {
       gl!.uniform1i(sampler.location, sampler.unit);
       gl!.activeTexture(gl!.TEXTURE0 + sampler.unit);
+      if (sampler.target === "cube") {
+        let cube = cubesBySlot.get(sampler.slot);
+        if (!cube) {
+          cube = { texture: neutralCubeTexture(gl!), baseLevel: 0 };
+          cubesBySlot.set(sampler.slot, cube);
+        }
+        gl!.bindTexture(gl!.TEXTURE_CUBE_MAP, cube.texture);
+        if (sampler.baseLevelLoc) {
+          gl!.uniform1f(sampler.baseLevelLoc, cube.baseLevel);
+        }
+        continue;
+      }
       /*
         Toujours lier : un slot vide ne doit pas reprendre la texture de
         l'unité précédente. Il prend le défaut du shader (`slotFallback`).
@@ -1310,11 +1363,15 @@ export function createWebglFoilRenderer(
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const slots = new Set<string>();
+    const cubes = new Set<string>();
     for (const bindings of [tiltProgram, timeProgram]) {
       if (!bindings) continue;
-      for (const sampler of bindings.samplers) slots.add(sampler.slot);
+      for (const sampler of bindings.samplers) {
+        (sampler.target === "cube" ? cubes : slots).add(sampler.slot);
+      }
     }
 
+    const reflections = Promise.all([...cubes].map(loadCubeTexture));
     await Promise.all(
       [...slots].map(async (slot) => {
         try {
@@ -1335,6 +1392,7 @@ export function createWebglFoilRenderer(
         }
       }),
     );
+    await reflections;
     if (destroyed) return;
     for (const bindings of [tiltProgram, timeProgram]) {
       if (bindings) bindTexelSizes(bindings.program);
@@ -1377,6 +1435,9 @@ export function createWebglFoilRenderer(
       unsubscribeClock = null;
       document.removeEventListener("visibilitychange", onVisibilityChange);
       if (frame) cancelAnimationFrame(frame);
+      for (const { texture } of cubesBySlot.values()) {
+        gl.deleteTexture(texture);
+      }
       for (const texture of texturesBySlot.values()) {
         gl.deleteTexture(texture);
       }

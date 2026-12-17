@@ -171,6 +171,7 @@ export function ItemZoomDialog({
                     sealedBag: printVariant?.sealedBag,
                     materialName: variantView.materialName,
                     varnishType: variantView.varnishType,
+                    cssSheet: variantView.sheet,
                     cssFinishShaderId: variantView.shader?.id ?? null,
                     cssVarnishShaderId: variantView.varnish?.id ?? null,
                     lenticularGrid: variantView.lenticularGrid,

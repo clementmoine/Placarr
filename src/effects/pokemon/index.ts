@@ -1,8 +1,8 @@
 /**
  * Pokémon TCG **paper** foil pack — same `EffectPackModule` shape as Lorcana.
  *
- * Sources (fidélité) : WebGL = TCG Live HoloFoil ; CSS = Live plates + intention
- * frag (`holoShadersPokemon`) ; Simey = analyse / catalogue non-Live only.
+ * Sources (fidélité) : WebGL = TCG Live HoloFoil ; CSS = feuilles de Simey,
+ * servies telles quelles et choisies par rareté (`simeyStyle.ts`).
  * Backend auto = WebGL2 si matériau, sinon CSS. Voir `docs/foil_effects.md`.
  * Pack id `pokemon` (not a provider id). Catalogue art prefers Live dump front
  * when joined; TCGdex = attachment / fallback.
@@ -33,7 +33,6 @@ import {
   resolveEffectForPaperCard,
   resolveEffectForPrintKey,
 } from "./resolveEffect";
-import { isLiveSyntheticFinish } from "./liveFinishVariants";
 
 export const POKEMON_EFFECT_PACK_ID = "pokemon";
 export const POKEMON_ASSET_BASE = "/assets/pokemon";
@@ -102,7 +101,7 @@ function materialFromName(name: string, opts?: { foilMask?: string | null }) {
 export const pokemonPaperEffectPack: EffectPackModule = {
   id: POKEMON_EFFECT_PACK_ID,
   label: "Pokémon",
-  blurb: "CSS Live + WebGL Live",
+  blurb: "CSS Simey + WebGL Live",
   assetBase: POKEMON_ASSET_BASE,
   cardBackUrl: POKEMON_CARD_BACK_URL,
   fallbackFoilMaskUrl: POKEMON_FULL_FOIL_MASK_URL,
@@ -126,34 +125,8 @@ export const pokemonPaperEffectPack: EffectPackModule = {
     }
     return materialFromName(finish, { foilMask: opts?.foilMask });
   },
-  // CSS = Live plates (fallback when WebGL unavailable) — `docs/foil_effects.md`.
-  resolveCss: (finish, varnish, opts) => {
-    let foilMask = opts?.foilMask ?? null;
-    let finishForCss = finish;
-    if (opts?.printKey) {
-      const resolved = resolveEffectForPrintKey(
-        opts.printKey,
-        finish,
-        "fr",
-        opts.title,
-      );
-      if (resolved) {
-        foilMask = foilMaskForPrint({
-          foilMask: opts.foilMask,
-          bundleId: resolved.bundle,
-          variant: resolved.variant,
-          maskTex: resolved.maskTex,
-        });
-        // Synthetic live-std / live-ph are catalogue buckets, not Live leaves.
-        // Resolve CSS from the leaf (PikachuFoil, Rainbow, …) or the look is the
-        // generic regularHolo bars instead of the print's shader.
-        if (finish && isLiveSyntheticFinish(finish) && resolved.shader) {
-          finishForCss = resolved.shader;
-        }
-      }
-    }
-    return resolveCssRecipe(finishForCss, varnish, { foilMask });
-  },
+  // Le style de la rareté est joint par le catalogue (`finishSheets`).
+  resolveCss: (finish, varnish) => resolveCssRecipe(finish, varnish),
   listMaterials: () => listPokemonMaterialNames(),
   material: (name) => paperMaterial(name),
   materialForPrint: (name, opts) => {

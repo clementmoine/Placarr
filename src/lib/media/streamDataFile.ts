@@ -34,6 +34,7 @@ const MIME: Record<string, string> = {
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
   ".json": "application/json",
+  ".css": "text/css; charset=utf-8",
   ".frag": "text/plain; charset=utf-8",
   ".vert": "text/plain; charset=utf-8",
   ".glsl": "text/plain; charset=utf-8",

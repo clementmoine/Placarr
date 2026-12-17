@@ -93,6 +93,7 @@ export type PrintCandidateView = {
   sealedBag?: boolean | null;
   effectPack?: string | null;
   finishShaders?: Record<string, string>;
+  finishSheets?: PrintVariantInfo["finishSheets"];
   finishFoilMaskUrls?: Record<string, string>;
   varnishShaders?: Record<string, string>;
   varnishType?: string | null;
@@ -204,6 +205,7 @@ function candidateAsVariantInfo(
     sealedBag: candidate.sealedBag,
     effectPack: candidate.effectPack,
     finishShaders: candidate.finishShaders,
+    finishSheets: candidate.finishSheets,
     finishFoilMaskUrls: candidate.finishFoilMaskUrls,
     varnishShaders: candidate.varnishShaders,
     varnishType: candidate.varnishType,

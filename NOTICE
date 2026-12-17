@@ -13,7 +13,7 @@ See the file LICENSE for the full text of the GNU General Public License.
 Foil CSS (simeydotme)
 ---------------------
 
-Portions of the Pokémon foil CSS recipes are adapted from:
+The Pokémon foil CSS is the work of:
 
   pokemon-cards-css (poke-holo) and pokemon-cards-151
   Copyright (C) 2022 Simon Goellner (@simeydotme)
@@ -21,15 +21,10 @@ Portions of the Pokémon foil CSS recipes are adapted from:
   <https://github.com/simeydotme/pokemon-cards-151>
   Licensed under the GNU General Public License v3.0
 
-Vendored reference trees (CSS only, no upstream foil PNGs) live under
-volatile staging (re-sync with `tsx src/providers/pokemon/live/foil/syncSimeyCss.ts`):
-
-  data/pokemon/staging/simey/poke-holo/   → public/css/cards/
-  data/pokemon/staging/simey/poke-151/    → public/css/cards/
-  (see each tree’s UPSTREAM_COMMIT for the pinned revision)
-
-Adapted into Placarr as `HoloShader` recipes (e.g. radiantHolo, regularHolo,
-reverseHolo). See docs/foil_css_sources.md.
+The catalogue Sync copies these stylesheets and their shared textures (no card
+image, mask or foil scan) at a pinned upstream commit into data/pokemon/foil/
+(gitignored), scopes them under a class and rewrites their image URLs. See
+docs/foil_css_sources.md.
 
 ---------------------------------------------------------------------------
 

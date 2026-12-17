@@ -9,24 +9,15 @@ import { describe, expect, it } from "vitest";
 
 import { HOUSE_FOIL_FALLBACK_CSS_ID } from "@/core/render/foil/backend";
 import { HOLO_SHADER_IDS } from "@/core/render/holoShaderIds";
-import { POKEMON_HOLO_SHADER_IDS } from "@/core/render/holoShadersPokemon";
-import { SIMEY_HOLO_SHADER_IDS } from "@/core/render/holoShadersSimey";
 import {
   finishCssMap,
   resolveCssRecipe as resolveLorcanaCss,
 } from "@/effects/lorcana/cssRecipes";
-import {
-  LIVE_FINISH_CSS,
-  resolveCssRecipe as resolvePokemonCss,
-  resolveLiveFinishCssId,
-} from "@/effects/pokemon/cssRecipes";
 import { POKEMON_MATERIAL_NAMES } from "@/effects/pokemon/materials";
 import { packShadersDir } from "@/lib/packPaths";
 
 const CSS_LOOK_IDS = new Set<string>([
   ...(HOLO_SHADER_IDS as readonly string[]),
-  ...(POKEMON_HOLO_SHADER_IDS as readonly string[]),
-  ...(SIMEY_HOLO_SHADER_IDS as readonly string[]),
   HOUSE_FOIL_FALLBACK_CSS_ID,
 ]);
 
@@ -42,20 +33,7 @@ function listFragStems(dir: string): Set<string> {
   );
 }
 
-describe("finish → CSS matrix (Pokémon Live)", () => {
-  it("every LIVE_FINISH_CSS look id is a known CSS recipe id", () => {
-    for (const [leaf, cssId] of Object.entries(LIVE_FINISH_CSS)) {
-      expect(CSS_LOOK_IDS.has(cssId), `${leaf} → ${cssId}`).toBe(true);
-    }
-  });
-
-  it("resolveCssRecipe mirrors LIVE_FINISH_CSS for each Live leaf", () => {
-    for (const [leaf, cssId] of Object.entries(LIVE_FINISH_CSS)) {
-      expect(resolveLiveFinishCssId(leaf)).toBe(cssId);
-      expect(resolvePokemonCss(leaf, null).finishShaderId).toBe(cssId);
-    }
-  });
-
+describe("leaf → shader matrix (Pokémon Live)", () => {
   it.skipIf(!existsSync(POKEMON_SHADERS))(
     "every pack material leaf has a dumped .frag",
     () => {
@@ -63,20 +41,6 @@ describe("finish → CSS matrix (Pokémon Live)", () => {
       expect(stems.size).toBeGreaterThan(0);
       for (const name of POKEMON_MATERIAL_NAMES) {
         expect(stems.has(name), `missing frag ${name}`).toBe(true);
-      }
-    },
-  );
-
-  it.skipIf(!existsSync(POKEMON_SHADERS))(
-    "every LIVE_FINISH_CSS Unity leaf maps to a dumped .frag when known as a material",
-    () => {
-      const stems = listFragStems(POKEMON_SHADERS);
-      const materialSet = new Set<string>(
-        POKEMON_MATERIAL_NAMES as readonly string[],
-      );
-      for (const leaf of Object.keys(LIVE_FINISH_CSS)) {
-        if (!materialSet.has(leaf)) continue;
-        expect(stems.has(leaf), `${leaf}.frag`).toBe(true);
       }
     },
   );

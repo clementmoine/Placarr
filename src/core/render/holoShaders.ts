@@ -9,17 +9,6 @@ import {
   hasLorcanaWebLook,
   lorcanaWebHoloShader,
 } from "@/core/render/holoShadersLorcana";
-import {
-  isPokemonHoloShaderId,
-  pokemonHoloShader,
-  type PokemonHoloShaderId,
-} from "@/core/render/holoShadersPokemon";
-import {
-  isSimeyHoloShaderId,
-  simeyHoloShader,
-  type SimeyHoloShaderId,
-} from "@/core/render/holoShadersSimey";
-
 /**
  * The looks a foil printing can be drawn with.
  *
@@ -58,8 +47,7 @@ export type HoloShader = {
    * every Pokémon card came back wearing Lorcana's silver texture — the one
    * thing `cssGuard` exists to forbid, arriving by a path it could not see.
    */
-  id:
-    HoloShaderId | HouseHoloShaderId | PokemonHoloShaderId | SimeyHoloShaderId;
+  id: HoloShaderId | HouseHoloShaderId;
   /** Comma-separated `background-image` layers. */
   backgroundImage: string;
   backgroundRepeat: string;
@@ -83,20 +71,7 @@ export type HoloShader = {
     three passes — dodge for the highlights, exclusion for the iridescence,
     multiply for the depth — because no single blend does all three.
   */
-  overlay?:
-    HoloShaderId | HouseHoloShaderId | PokemonHoloShaderId | SimeyHoloShaderId;
-  /**
-   * A repeating pattern that **cuts** this finish into shapes, rather than
-   * being painted with it.
-   *
-   * Some plates in a publisher's extract are stencils, not pictures: cosmos
-   * dots, galaxy stars, cracked ice, the Poké Ball laminate. They carry the
-   * shape in their alpha and near-black RGB everywhere, so painting one can
-   * only darken the card — under `overlay` it reads as grime. Fed through here
-   * it intersects the print's own masks and the shimmer appears *in* the
-   * shapes, which is what a cast-and-cure or cosmos print actually does.
-   */
-  carve?: MaskLayer;
+  overlay?: HoloShaderId | HouseHoloShaderId;
   /** Vernis que sa source dessine au-dessus du halo de lumière. */
   aboveGlare?: boolean;
   /**
@@ -106,16 +81,6 @@ export type HoloShader = {
    * Full-card lattices (Radiant lozenges) also need this.
    */
   pointerFalloff?: boolean;
-  /**
-   * Optional `clip-path` (simey Radiant: borders on shine, art-window on
-   * `:after`). Applied on the layer node after masks.
-   */
-  clipPath?: string;
-  /**
-   * When true, layer opacity is `var(--opacity)` (pointer glare). Idle pins
-   * that to 0 — use for spotlight/halo only, never for motif lattices.
-   */
-  opacityFollowsGlare?: boolean;
   /**
    * Extra class on the shine layer node. Used when the look is owned by a
    * stylesheet animation (house `flare` → Pokémon gallery `card__shine`)
@@ -187,10 +152,6 @@ export function holoShader(id: string | null | undefined): HoloShader | null {
     const lorcana = lorcanaWebHoloShader(id);
     if (lorcana) return lorcana;
   }
-  // Pokémon looks built from that pack's own extracted FX textures.
-  if (isPokemonHoloShaderId(id)) return pokemonHoloShader(id);
-  // Catalogue rarities adapted from simeydotme poke-holo / poke-151 (GPL).
-  if (isSimeyHoloShaderId(id)) return simeyHoloShader(id);
   // House looks (pure CSS) — the fallback for finishes with no texture recipe.
   if (isHouseHoloShaderId(id)) return houseHoloShader(id);
   return null;
@@ -289,15 +250,9 @@ export function holoLayerStyle(
     backgroundPosition: shader.backgroundPosition,
     backgroundBlendMode: shader.backgroundBlendMode,
     mixBlendMode: shader.mixBlendMode as CSSProperties["mixBlendMode"],
-    // Glare-linked layers (Radiant halo) read `--opacity`; idle pins it to 0.
-    // Motif lattices keep a numeric opacity so they never vanish with glare.
-    opacity: shader.opacityFollowsGlare
-      ? "var(--opacity)"
-      : motif === 1
-        ? shader.opacity
-        : round((shader.opacity ?? 1) * motif),
+    opacity:
+      motif === 1 ? shader.opacity : round((shader.opacity ?? 1) * motif),
     filter: withFilter(shader.filter, added),
-    ...(shader.clipPath ? { clipPath: shader.clipPath } : {}),
   };
 }
 

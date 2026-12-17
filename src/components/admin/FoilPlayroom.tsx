@@ -32,10 +32,6 @@ import { listEffectPacks } from "@/effects";
 import { SegmentedControl } from "@/components/admin/SegmentedControl";
 import type { PlayroomArt } from "@/effects/pokemon/playroomArt";
 import {
-  simeyDemoUrl,
-  simeyIsoForLeaf,
-} from "@/effects/pokemon/simeyIsoCompare";
-import {
   cataloguePacks,
   cataloguePackInfo,
   resolveCataloguePackId,
@@ -525,6 +521,7 @@ function MaterialTile({
     label?: string | null;
     faceQuarterTurns?: 0 | 1 | 2 | 3;
     cardGlow?: string | null;
+    sheet?: PlayroomArt["sheet"];
   } | null;
 }) {
   const fr = locale === "fr";
@@ -724,10 +721,6 @@ function MaterialTile({
         // Pack face without a per-card mask still needs the kit fallback so
         // Unity can start (otherwise every tile sits on CSS forever).
         useMaskFallback={!surfaces.maskUrl}
-        /*
-          Ultra Gold / Scodix / SwSecret: full-card + raw `--foil-etch`.
-          Radiant: invert etch → mask + paint.
-        */
         foilPlateUrl={surfaces.foilPlateUrl}
         // Plates are engravings of a specific print — when the pack supplies
         // the art, its plates must ride along (not another card's).
@@ -738,6 +731,7 @@ function MaterialTile({
           needsSecondVarnishMask ? (own?.secondVarnishColor ?? null) : null
         }
         cardGlow={packArt?.cardGlow ?? null}
+        cssSheet={packArt ? (packArt.sheet ?? null) : (own?.sheet ?? null)}
         faceQuarterTurns={faceQuarterTurns}
         backend={backend}
         tilt={tilt}
@@ -816,30 +810,31 @@ function SimeyIsoCompareRow({
   samples: readonly PlayroomSample[];
   art: PlayroomArt | null;
 }) {
-  const target = simeyIsoForLeaf(leaf);
-  const demoUrl = target ? simeyDemoUrl(target) : null;
+  const sheet = art?.sheet ?? null;
+  const demoUrl = art?.demoUrl ?? null;
+  const rarity = sheet?.attributes["data-rarity"];
   return (
     <div className="flex flex-col gap-3">
-      {target ? (
-        <p className="mx-auto max-w-3xl text-center text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{target.stem}.css</span>
-          {" · "}
-          {target.demoPick}
-          {" · "}
-          {target.check}
-        </p>
-      ) : (
-        <p className="text-center text-xs text-muted-foreground">
-          {fr
-            ? "Pas de cible Simey pour ce leaf."
-            : "No Simey ISO target for this leaf."}
-        </p>
-      )}
+      <p className="mx-auto max-w-3xl text-center text-xs text-muted-foreground">
+        {rarity ? (
+          <>
+            <span className="font-medium text-foreground">{rarity}</span>
+            {sheet?.nearest
+              ? fr
+                ? " · style le plus proche, Simey n’a pas cette rareté"
+                : " · nearest style, Simey does not have this rarity"
+              : null}
+          </>
+        ) : fr ? (
+          "Pas de style Simey pour cette carte."
+        ) : (
+          "No Simey style for this card."
+        )}
+      </p>
       <div className="grid shrink-0 grid-cols-2 gap-4">
         <div className="flex flex-col items-center gap-1.5">
           <span className="shrink-0 rounded-full border border-border/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
             Placarr CSS
-            {target ? ` · ${target.cssId}` : ""}
           </span>
           <div className="flex w-full items-center justify-center">
             <MaterialTile
@@ -856,12 +851,12 @@ function SimeyIsoCompareRow({
         </div>
         <div className="flex flex-col items-center gap-1.5">
           <span className="shrink-0 rounded-full border border-border/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-            Simey · {target?.tree ?? "—"}
+            Simey
           </span>
           {demoUrl ? (
             <div className="flex w-full flex-col items-center gap-2">
               <iframe
-                title={`Simey ${target!.stem}`}
+                title="Simey"
                 src={demoUrl}
                 className="h-[min(70vh,640px)] w-full max-w-[420px] rounded-md border border-border/60 bg-background"
               />
@@ -871,7 +866,7 @@ function SimeyIsoCompareRow({
                 rel="noreferrer"
                 className="text-xs text-primary underline-offset-2 hover:underline"
               >
-                {fr ? "Ouvrir Simey ↗" : "Open Simey ↗"} — {target!.demoSearch}
+                {fr ? "Ouvrir Simey ↗" : "Open Simey ↗"}
               </a>
               <p className="max-w-sm text-center text-[11px] text-muted-foreground">
                 {fr

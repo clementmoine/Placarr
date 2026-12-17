@@ -115,6 +115,7 @@ function SealedPrintThumb({
                     finish={view.finish}
                     varnishType={view.varnishType}
                     cssFinishShaderId={view.shader?.id ?? null}
+                    cssSheet={view.sheet}
                     cssVarnishShaderId={view.varnish?.id ?? null}
                     lenticularGrid={view.lenticularGrid}
                     lenticularCropProfile={view.lenticularCropProfile}

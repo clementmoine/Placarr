@@ -1,3 +1,5 @@
+import type { FoilSheetStyle } from "@/core/render/foil/types";
+import { simeyStyleForBundle } from "@/effects/pokemon/simeyStyle";
 import { type TcgdexSearchRow } from "./indexStore";
 import { tcgdexCatalog } from "./catalog";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
@@ -318,6 +320,7 @@ function buildFacts(card: TcgdexCard): MetadataFact[] {
 export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
   const finishShaders: Record<string, string> = {};
   const finishFoilMaskUrls: Record<string, string> = {};
+  const finishSheets: Record<string, FoilSheetStyle> = {};
   const variantImageUrls: Record<string, string> = {};
   let foilMaskUrl: string | null = null;
   let varnishMaskUrl: string | null = null;
@@ -354,6 +357,13 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
     if (!joined) continue;
     const { resolution } = joined;
     finishShaders[finish] = resolution.shader;
+    const sheet = simeyStyleForBundle({
+      bundleId: resolution.bundle,
+      variant: resolution.variant,
+      effect: resolution.shader,
+      category: card.category,
+    });
+    if (sheet) finishSheets[finish] = sheet;
     liveBundle ??= resolution.bundle;
     const art = paperArtUrl(resolution.bundle, resolution.cardTex);
     if (art) variantImageUrls[finish] = art;
@@ -411,6 +421,8 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
     plainFinishes: finishes.filter((finish) => finish === PLAIN_FINISH),
     finishShaders:
       Object.keys(finishShaders).length > 0 ? finishShaders : undefined,
+    finishSheets:
+      Object.keys(finishSheets).length > 0 ? finishSheets : undefined,
     variantImageUrls:
       Object.keys(variantImageUrls).length > 0 ? variantImageUrls : undefined,
     finishFoilMaskUrls:

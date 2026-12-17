@@ -1,3 +1,4 @@
+import type { FoilSheetStyle } from "@/core/render/foil/types";
 import type { CataloguePackInfo } from "@/types/cataloguePack";
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 import type { AttachmentType } from "@/generated/prisma/browser";
@@ -352,6 +353,11 @@ export type PrintCandidate = {
    * foil — never to no effect at all.
    */
   finishShaders?: Record<string, string>;
+  /**
+   * Style CSS servi par la feuille d'une source, par finition. Joint par le
+   * catalogue, qui connaît la rareté ; le navigateur n'a pas l'index.
+   */
+  finishSheets?: Record<string, FoilSheetStyle>;
   /** Effect pack id from `src/effects/<id>` — never a Unity material name. */
   effectPack?: string | null;
   /**

@@ -6,7 +6,7 @@ Architecture et sources de vérité : [`docs/foil_effects.md`](../../docs/foil_e
 | Pack       | CSS                           | WebGL                                |
 | ---------- | ----------------------------- | ------------------------------------ |
 | `lorcana/` | Site Lorcana (`data/…/web`)   | App TCG Unity (`manifest` + `.frag`) |
-| `pokemon/` | Simey vendored → `HoloShader` | TCG Live HoloFoil (`.frag` + sheets) |
+| `pokemon/` | Feuilles de Simey, par rareté | TCG Live HoloFoil (`.frag` + sheets) |
 
 Nouveau finish upstream → admin foil-status (`computeFoilGaps`) +
 [`docs/foil_new_finish.md`](../../docs/foil_new_finish.md).

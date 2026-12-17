@@ -137,6 +137,27 @@ export type FoilMaterial = {
   stencilThreshold?: number;
 };
 
+/**
+ * Style servi par la feuille d'une source : la carte n'en porte que la classe et
+ * les attributs, le navigateur fait la cascade. Rien n'en est recopié.
+ */
+export type FoilSheetStyle = {
+  /** Adresse de la feuille. */
+  href: string;
+  /** Classe qui isole la feuille du reste de la page. */
+  scope: string;
+  /** Couches brillantes, du fond vers le dessus. */
+  layers: readonly string[];
+  /** Attributs que lisent ses sélecteurs. */
+  attributes: Readonly<Record<string, string>>;
+  /** Comment la feuille lit ses masques. */
+  maskMode: "alpha" | "luminance";
+  /** Gravure attendue : traits clairs sur noir, ou celle du client telle quelle. */
+  engraving: "lightOnDark" | "asIs";
+  /** La source n'a pas cette carte : c'est le style le plus proche. */
+  nearest?: boolean;
+};
+
 export type FoilCssRecipe = {
   finishShaderId: string | null;
   varnishShaderId: string | null;
@@ -294,6 +315,7 @@ export type EffectPackModule = {
     /** Quarters of a turn when the seed sits on its side (BREAK → 1). */
     faceQuarterTurns?: 0 | 1 | 2 | 3;
     cardGlow?: string | null;
+    sheet?: FoilSheetStyle | null;
   } | null;
   /**
    * Several Live faces for one material (seed + other sets). Focus/compare
@@ -312,5 +334,6 @@ export type EffectPackModule = {
     label?: string | null;
     faceQuarterTurns?: 0 | 1 | 2 | 3;
     cardGlow?: string | null;
+    sheet?: FoilSheetStyle | null;
   }>;
 };

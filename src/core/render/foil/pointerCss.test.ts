@@ -42,6 +42,20 @@ describe("foilPointerVars", () => {
     expect(v.pointerFromCenter).toBe(1);
   });
 
+  it("éloigne du centre comme Simey : 1 dès le milieu d'un bord", () => {
+    const at = (lightX: number, mode?: "idle") =>
+      foilPointerVars(
+        { tiltX: 0, tiltY: 0, lightX, lightY: 50 },
+        0.4,
+        undefined,
+        mode,
+      );
+    expect(at(75).pointerFromCenter).toBe(0.5);
+    expect(at(100).pointerFromCenter).toBe(1);
+    expect(at(75).cardOpacity).toBe(1);
+    expect(at(75, "idle").cardOpacity).toBe(0.8);
+  });
+
   it("honours an idle --combined that is not lightX+lightY", () => {
     const v = foilPointerVars(
       { tiltX: 0, tiltY: 0, lightX: 50, lightY: 50 },

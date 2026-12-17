@@ -1,5 +1,6 @@
 "use client";
 
+import type { FoilSheetStyle } from "@/core/render/foil/types";
 import {
   useCallback,
   useEffect,
@@ -116,6 +117,8 @@ type FoilCardImageProps = {
    */
   cssFinishShaderId?: string | null;
   cssVarnishShaderId?: string | null;
+  /** Style servi par la feuille de sa source, quand le catalogue en joint un. */
+  cssSheet?: FoilSheetStyle | null;
   /** Kayou HR/BP sprite crop — from print lookup or playroom resolveCss. */
   lenticularGrid?: { cols: number; rows: number } | null;
   /** Kayou fixed lenticular crop profile — skips auto pixel detection. */
@@ -199,6 +202,7 @@ function CssFoilFace({
   varnishColor,
   finishShaderId,
   varnishShaderId,
+  sheet,
   lenticularGrid,
   lenticularCropProfile,
   scanCrop,
@@ -223,6 +227,7 @@ function CssFoilFace({
   varnishColor?: string | null;
   finishShaderId: string | null;
   varnishShaderId: string | null;
+  sheet: FoilSheetStyle | null;
   lenticularGrid?: { cols: number; rows: number } | null;
   lenticularCropProfile?: string | null;
   scanCrop?: {
@@ -255,6 +260,7 @@ function CssFoilFace({
       fit={fit}
       shader={holoShader(finishShaderId)}
       varnishShader={varnishShaderFor(varnishShaderId)}
+      sheet={sheet}
       lenticularGrid={lenticularGrid}
       lenticularCropProfile={lenticularCropProfile}
       scanCrop={scanCrop}
@@ -315,6 +321,7 @@ export function FoilCardImage({
   varnishColor,
   cssFinishShaderId,
   cssVarnishShaderId,
+  cssSheet,
   lenticularGrid: lenticularGridProp,
   lenticularCropProfile: lenticularCropProfileProp,
   scanCrop: scanCropProp,
@@ -726,6 +733,7 @@ export function FoilCardImage({
       varnishColor={varnishColor}
       finishShaderId={cssRecipe.finishShaderId}
       varnishShaderId={cssRecipe.varnishShaderId}
+      sheet={cssRecipe.finishShaderId ? (cssSheet ?? null) : null}
       lenticularGrid={cssRecipe.lenticularGrid}
       lenticularCropProfile={cssRecipe.lenticularCropProfile}
       scanCrop={scanCropProp}

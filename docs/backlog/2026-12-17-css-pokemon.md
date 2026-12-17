@@ -4,6 +4,10 @@
 de Simey puis de la communauté, récupéré au Sync et non recopié ; et vérifier
 qu'aucun site officiel ne publie mieux. Aucun code n'est modifié ici.
 
+> **Fait le 2026-12-17** (plan du §6, points 1 à 5) : voir
+> [foil_css_sources.md](../foil_css_sources.md) et l'ADR-055. Les §1 et §2
+> décrivent l'état d'avant.
+
 ## 1. Conclusion
 
 - **Le problème est chez nous, pas dans les sources.** Les styles de Simey

@@ -12,6 +12,7 @@ import {
   requestPrintVariant,
   subscribeToPrintVariants,
 } from "@/lib/client/printVariantStore";
+import type { FoilSheetStyle } from "@/core/render/foil/types";
 import { isHoloShaderId } from "@/core/render/holoShaderIds";
 import { isPrintRoleAssetUrl } from "@/lib/packAssetUrls";
 // Packs load via `ensureEffects()` / FoilCardImage — not eagerly here.
@@ -27,6 +28,8 @@ export type PrintVariantInfo = {
   effectPack?: string | null;
   /** Finish -> shader id. See `PrintCandidate.finishShaders`. */
   finishShaders?: Record<string, string>;
+  /** Style de feuille par finition. Voir `PrintCandidate.finishSheets`. */
+  finishSheets?: Record<string, FoilSheetStyle>;
   /** Foil mask per catalogue finish. See `PrintCandidate.finishFoilMaskUrls`. */
   finishFoilMaskUrls?: Record<string, string>;
   /** Varnish name -> shader id, and which varnish this print carries. */
@@ -121,6 +124,8 @@ export type VariantRendering = {
   shader: { id: string } | null;
   /** Varnish coat look id, same contract as {@link shader}. */
   varnish: { id: string } | null;
+  /** Style servi par la feuille de sa source ; prioritaire sur `shader`. */
+  sheet: FoilSheetStyle | null;
   /** Kayou HR sprite sheet — one panel at a time. */
   lenticularGrid: { cols: number; rows: number } | null;
   /** Kayou fixed lenticular crop profile — skips auto pixel detection. */
@@ -224,6 +229,7 @@ export function variantRendering(
     varnishMaskUrl: null,
     shader: null,
     varnish: null,
+    sheet: null,
     lenticularGrid: null,
     lenticularCropProfile: null,
     scanCrop: null,
@@ -321,6 +327,7 @@ export function variantRendering(
     varnishMaskUrl: info.varnishMaskUrl ?? null,
     shader: effectiveFinishShaderId ? { id: effectiveFinishShaderId } : null,
     varnish: varnishShaderId ? { id: varnishShaderId } : null,
+    sheet: info.finishSheets?.[resolved] ?? null,
     lenticularGrid,
     lenticularCropProfile: info.lenticularCropProfile ?? null,
     scanCrop,

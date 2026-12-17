@@ -43,6 +43,8 @@ export type FoilPointerCssVars = {
   backgroundY: number;
   combined: number;
   opacity: number;
+  /** Présence des couches d'une feuille amont (`--card-opacity`). */
+  cardOpacity: number;
   rotateX: number;
   rotateY: number;
   pointerFromCenter: number;
@@ -51,9 +53,14 @@ export type FoilPointerCssVars = {
 };
 
 /**
+ * Au repos, la présence que Simey donne à sa carte de démonstration, qui tourne
+ * seule (`Card.svelte`, `springGlare` `o: 0.8`) ; 1 sous le pointeur.
+ */
+const IDLE_CARD_OPACITY = 0.8;
+
+/**
  * `pointer` / `idle` share the same mapping: lean drives spotlight + motif,
  * caller sets glare dose (idle soft band ≈0.12–0.30, pointer ≈0.66).
- * The mode flag stays for call-site clarity; behaviour no longer forks.
  */
 export type FoilPointerCssMode = "pointer" | "idle";
 
@@ -65,7 +72,7 @@ export function foilPointerVars(
   lean: Lean,
   glare: number,
   combined?: number,
-  _mode: FoilPointerCssMode = "pointer",
+  mode: FoilPointerCssMode = "pointer",
 ): FoilPointerCssVars {
   const motifX = lean.lightX;
   const motifY = lean.lightY;
@@ -73,7 +80,7 @@ export function foilPointerVars(
   const glareY = motifY;
   const dx = (glareX - 50) / 50;
   const dy = (glareY - 50) / 50;
-  const fromCenter = Math.min(1, Math.hypot(dx, dy) / Math.SQRT2);
+  const fromCenter = Math.min(1, Math.hypot(dx, dy));
   return {
     colorX: glareX,
     colorY: glareY,
@@ -81,6 +88,7 @@ export function foilPointerVars(
     backgroundY: compressBackgroundY(motifY),
     combined: combined ?? motifX + motifY,
     opacity: glare,
+    cardOpacity: mode === "idle" ? IDLE_CARD_OPACITY : 1,
     // CSS vars are crossed to match the transform
     // `rotateX(var(--rotateY)) rotateY(var(--rotateX))` — same as place().
     rotateX: lean.tiltY,
@@ -110,11 +118,10 @@ export function applyFoilPointerCss(
   frame.style.setProperty("--combined", `${v.combined}%`);
   frame.style.setProperty("--rotateX", `${v.rotateX}deg`);
   frame.style.setProperty("--rotateY", `${v.rotateY}deg`);
+  frame.style.setProperty("--rotate-x", `${v.rotateX}deg`);
+  frame.style.setProperty("--rotate-y", `${v.rotateY}deg`);
   frame.style.setProperty("--opacity", `${v.opacity}`);
-  // Radiant spotlight falloff (simey `base.css` default — not a hot gold).
-  if (!frame.style.getPropertyValue("--card-glow")) {
-    frame.style.setProperty("--card-glow", "hsl(175, 100%, 90%)");
-  }
+  frame.style.setProperty("--card-opacity", `${v.cardOpacity}`);
   frame.style.setProperty(
     "--pointer-from-center",
     `${v.pointerFromCenter.toFixed(4)}`,

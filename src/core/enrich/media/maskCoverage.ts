@@ -18,7 +18,8 @@ export function normalMapCoverage(r: number, g: number, b: number): number {
   return Math.max(0, x + y + z) * 255;
 }
 
-export type MaskKind = "foil" | "varnish";
+/** `coverage` : blanc partout, la couverture dans l'alpha ; lu pareil en alpha et en luminance. */
+export type MaskKind = "foil" | "varnish" | "coverage";
 
 /** Write coverage into alpha; keep RGB for Unity `.xyz` sampling. */
 export function applyMaskCoverage(
@@ -29,7 +30,12 @@ export function applyMaskCoverage(
     const r = pixels[i]!;
     const g = pixels[i + 1]!;
     const b = pixels[i + 2]!;
-    if (kind === "foil") {
+    if (kind === "coverage") {
+      pixels[i + 3] = Math.round(Math.min(255, Math.max(0, lumaOf(r, g, b))));
+      pixels[i] = 255;
+      pixels[i + 1] = 255;
+      pixels[i + 2] = 255;
+    } else if (kind === "foil") {
       const coverage = Math.round(Math.min(255, Math.max(0, lumaOf(r, g, b))));
       pixels[i] = coverage;
       pixels[i + 1] = coverage;

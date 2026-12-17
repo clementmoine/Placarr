@@ -18,6 +18,12 @@ describe("maskCoverage", () => {
     expect(normalMapCoverage(0, 0, 0)).toBe(0);
   });
 
+  it("lit pareil en alpha et en luminance une couverture pour feuille", () => {
+    const pixels = new Uint8ClampedArray([200, 200, 200, 255, 0, 0, 0, 255]);
+    applyMaskCoverage(pixels, "coverage");
+    expect([...pixels]).toEqual([255, 255, 255, 200, 255, 255, 255, 0]);
+  });
+
   it("bakes foil coverage into alpha (anti-wash JPEG)", () => {
     const pixels = new Uint8ClampedArray([
       200,

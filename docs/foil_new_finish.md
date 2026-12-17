@@ -38,13 +38,13 @@ Les `.frag` sont découverts sur disque — plus de liste `POKEMON_FOIL_NAMES`.
 
 ---
 
-## 2. Pokémon CSS ← Live
+## 2. Pokémon CSS ← Simey
 
-| Étape | Action                                                                                                |
-| ----- | ----------------------------------------------------------------------------------------------------- |
-| 1     | Gaps → « CSS fallback only »                                                                          |
-| 2     | Si convention `Leaf`→`leaf` rate : alias B dans `cssRecipes.ts` **ou** porter un nouveau `HoloShader` |
-| 3     | `pnpm test` — `cssGuard`                                                                              |
+| Étape | Action                                                                                          |
+| ----- | ----------------------------------------------------------------------------------------------- |
+| 1     | Gaps → `pokemon-css-rarity` : rareté Live sans style ; `simey-unused` : style Simey sans emploi |
+| 2     | Ajouter la ligne dans `src/effects/pokemon/simeyStyle.ts` (même rareté, ou la plus proche)      |
+| 3     | `pnpm test`, puis banc **Comparer → CSS \| Simey**                                              |
 
 ---
 

@@ -3,7 +3,7 @@
   "entry": [
     "scripts/**/*.{ts,mjs}",
     "src/providers/pokemon/live/extract/audit_*.ts",
-    "src/providers/pokemon/live/foil/{auditLiveVsCss,inventoryFoilFaces,syncSimeyCss}.ts",
+    "src/providers/pokemon/live/foil/{inventoryFoilFaces,syncSimeyCss}.ts",
     "src/providers/dragonball/dbsjcc/{audit,scripts}/*.ts",
     "src/providers/launchbox/benchFts.ts",
     "src/providers/naruto/narutodatacarddass/pipeline/probe*.ts",

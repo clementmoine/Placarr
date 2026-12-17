@@ -7,6 +7,7 @@
  * Mask = scraped `_w` from the same dump (or pack fallback).
  */
 
+import type { FoilSheetStyle } from "@/core/render/foil/types";
 import { pokemonCardTextureUrl } from "@/lib/packAssetUrls";
 import { bundlesForShader, variantsForBundle } from "./cardFoilLookups";
 import {
@@ -25,7 +26,7 @@ import {
   formatPlayroomFaceCaption,
   pickLiveCardDisplayName,
 } from "./liveSetDisplay";
-import { simeyAnchorForLeaf } from "./simeyDemoAnchors";
+import { simeyDemoUrl, simeyStyleForBundle } from "./simeyStyle";
 
 const LANG = "fr";
 
@@ -258,6 +259,10 @@ export type PlayroomArt = {
   faceQuarterTurns?: 0 | 1 | 2 | 3;
   /** Simey `--card-glow` for Radiant (type colour). */
   cardGlow?: string | null;
+  /** Style CSS de la rareté de cette carte. */
+  sheet?: FoilSheetStyle | null;
+  /** Démonstration de l'auteur du style, ouverte sur cette carte. */
+  demoUrl?: string | null;
 };
 
 const DUMPED_BUNDLE_LIST_CACHE = new Map<string, BundlePick[]>();
@@ -503,6 +508,13 @@ function artFromDump(
   const imageUrl = useSeedArt
     ? seedArt
     : (liveUrl ?? (isSeedBundle ? seedArt : ""));
+  const sheet = dumped
+    ? simeyStyleForBundle({
+        bundleId: dumped.bundleId,
+        variant: dumped.variant,
+        effect: shader,
+      })
+    : null;
   return {
     imageUrl,
     // Skip broken /assets mask URLs for unharvested stems (black plate kills WebGL foil).
@@ -517,6 +529,8 @@ function artFromDump(
       }) ??
       liveRow?.foilMask ??
       null,
+    sheet,
+    demoUrl: sheet ? simeyDemoUrl(sheet, liveRow?.nameEn) : null,
     bundleId: dumped?.bundleId ?? null,
     variant: dumped?.variant ?? null,
     label,
@@ -526,56 +540,7 @@ function artFromDump(
 }
 
 /**
- * Any dumped variant for a bundle — ignores Live shader match.
- * Used for Simey demo anchors whose Unity leaf may differ from our CSS leaf.
- */
-function pickAnyVariantForBundle(bundleId: string): BundlePick | null {
-  const variants = variantsForBundle(bundleId);
-  if (variants.length === 0) return null;
-  const ranked = [...variants].sort((a, b) => {
-    const score = (v: (typeof variants)[number]) => {
-      let s = 0;
-      if (v.variant === "std") s += 2;
-      if (v.etchTex) s += 1;
-      if (v.maskTex) s += 1;
-      return -s;
-    };
-    return score(a) - score(b);
-  });
-  const v = ranked[0]!;
-  return {
-    bundleId,
-    variant: v.variant,
-    maskTex: v.maskTex,
-    cardTex: v.cardTex,
-    etchTex: v.etchTex,
-    coldFoilTex: v.coldFoilTex,
-  };
-}
-
-function artFromSimeyAnchor(
-  shader: PokemonPaperFoilName,
-  materialName: string,
-): PlayroomArt | null {
-  const anchor = simeyAnchorForLeaf(materialName) ?? simeyAnchorForLeaf(shader);
-  if (!anchor) return null;
-  const dumped = pickAnyVariantForBundle(anchor.bundleId);
-  if (!dumped) return null;
-  const art = artFromDump(shader, dumped);
-  return {
-    ...art,
-    label: `${anchor.name} · Simey ${anchor.stem} (${anchor.rarity})`,
-    // Keep glow only when the seed for this leaf is the same print.
-    cardGlow:
-      seedFor(shader).bundleId === anchor.bundleId
-        ? seedFor(shader).cardGlow
-        : null,
-  };
-}
-
-/**
- * Several Live faces for one material — seed first, then **Simey demo print**
- * (same art as poke-holo / poke-151), then other sets.
+ * Several Live faces for one material — seed first, then other sets.
  */
 export function listPlayroomArtsForMaterial(
   name: string,
@@ -597,31 +562,6 @@ export function listPlayroomArtsForMaterial(
     }
   }
   if (arts.length === 0) arts.push(artFromDump(shader, null));
-
-  const simeyArt = artFromSimeyAnchor(shader, name);
-  if (
-    simeyArt?.bundleId &&
-    simeyArt.imageUrl &&
-    limit >= 2 &&
-    arts.length > 0
-  ) {
-    const hero = arts[0]!;
-    const rest = arts
-      .slice(1)
-      .filter((a) => a.bundleId && a.bundleId !== simeyArt.bundleId);
-    if (hero.bundleId === simeyArt.bundleId) {
-      // Simey exemplar already the hero — keep order, retag label for QA.
-      arts.length = 0;
-      arts.push({ ...hero, label: simeyArt.label }, ...rest);
-    } else {
-      arts.length = 0;
-      arts.push(
-        hero,
-        simeyArt,
-        ...rest.filter((a) => a.bundleId !== hero.bundleId),
-      );
-    }
-  }
 
   return arts.filter((a) => Boolean(a.imageUrl)).slice(0, limit);
 }

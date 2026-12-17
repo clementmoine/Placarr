@@ -21,6 +21,7 @@ import {
 } from "@/core/render/holoShaders";
 import { leanFromPointer, type Lean } from "@/core/render/deviceTilt";
 import { applyFoilPointerCss } from "@/core/render/foil/pointerCss";
+import type { FoilSheetStyle } from "@/core/render/foil/types";
 import {
   lenticularArtAspectRatio,
   lenticularIdlePanelIndex,
@@ -34,6 +35,7 @@ import {
   LenticularStripArt,
   type LenticularStripArtHandle,
 } from "@/components/LenticularStripArt";
+import { FoilSheetLayers } from "@/components/FoilSheetLayers";
 import { KayouScanArt } from "@/components/KayouScanArt";
 import { useDeviceTilt } from "@/lib/client/hooks/useDeviceTilt";
 import { useFoilIdleLean } from "@/lib/client/hooks/useFoilIdleLean";
@@ -85,6 +87,11 @@ type HoloCardImageProps = {
   fit?: "cover" | "contain";
   /** Which look to draw. Null when the pack has no CSS recipe for this finish. */
   shader?: HoloShader | null;
+  /**
+   * Style servi par la feuille de sa source. Prioritaire sur {@link shader} :
+   * la feuille dessine toutes les couches, halo compris.
+   */
+  sheet?: FoilSheetStyle | null;
   /** How to draw the varnish coat. Null when the pack has no CSS varnish recipe. */
   varnishShader?: HoloShader | null;
   /**
@@ -173,8 +180,9 @@ export function HoloCardImage({
   secondVarnishMaskUrl,
   secondVarnishColor,
   fit = "contain",
-  shader = null,
-  varnishShader = null,
+  shader: ownShader = null,
+  sheet = null,
+  varnishShader: ownVarnishShader = null,
   varnishColor,
   tuning,
   tilt = true,
@@ -189,6 +197,8 @@ export function HoloCardImage({
   className,
   children,
 }: HoloCardImageProps) {
+  const shader = sheet ? null : ownShader;
+  const varnishShader = sheet ? null : ownVarnishShader;
   const frameRef = useRef<HTMLDivElement | null>(null);
   const lenticularRef = useRef<LenticularStripArtHandle>(null);
   const [isActive, setIsActive] = useState(false);
@@ -225,61 +235,11 @@ export function HoloCardImage({
    * with it; that component also owns the iOS prompt, and the sensor itself is
    * shared, so a tap there starts the readings this reads.
    */
-  const isRadiantCss = shader?.id === "radiantHolo";
-  const isUltraGoldCss =
-    shader?.id === "ultraGoldRainbow" || shader?.id === "ultraScodix";
-  const isSwSecretCss = shader?.id === "swSecret";
-  /** Catalogue leftover — same full-card / raw-etch rules as SwSecret. */
-  const isSecretRareCss = shader?.id === "secretRare";
-  const isLiveGoldCss = isUltraGoldCss || isSwSecretCss || isSecretRareCss;
   /** Kayou HR — lenticular strip + full-card laminate sheen, no white-plate mask. */
   const isKayouLenticularCss = shader?.id === "kayouLenticular";
-  /**
-   * Radiant CSS = Live etch invert + lattice unmasked.
-   *
-   * Ultra Gold / Scodix / SwSecret: **full-card**. Live white-plate greys the
-   * figure as a CSS mask. Etch paint = raw Live plate (not Radiant invert).
-   */
-  const liveWpMaskUrl = isRadiantCss || isLiveGoldCss ? null : maskUrl;
-
-  /**
-   * Live `_CardEtch` → light-on-black RGB for Radiant.
-   * Ultra Gold / secret paints the raw plate (see polarity note above).
-   */
-  const foilEtchPaint = useInvertedPaintBlob(
-    isRadiantCss ? varnishMaskUrl : null,
-  );
-  /** Ultra Gold etch fingerprint — same-origin Live etch URL (no invert). */
-  const goldEtchPaint = isLiveGoldCss && varnishMaskUrl ? varnishMaskUrl : null;
-  /**
-   * AngledPillars / ex-full-art: Live `_CardEtch` as Simey `--foil` (same
-   * locale as the face). Raw plate — not Radiant invert.
-   */
-  const exFaEtchPaint =
-    shader?.id === "exFullArt" && varnishMaskUrl ? varnishMaskUrl : null;
-  const etchCssPaint = isLiveGoldCss
-    ? goldEtchPaint
-    : (foilEtchPaint ?? exFaEtchPaint);
-  /** Bare ex-full-art = no Live mask and no etch → Simey `:not(.masked)`. */
-  const isExFaBare =
-    shader?.id === "exFullArt" && !liveWpMaskUrl && !etchCssPaint;
-  /**
-   * Inverted etch as Safari foil mask: `useMaskBlob` writes luma→alpha on the
-   * already-inverted plate, so etch lines (now bright) become coverage.
-   */
-  const radiantEtchMask = useMaskBlob(
-    isRadiantCss ? foilEtchPaint : null,
-    "foil",
-  );
-
   const deviceLean = useDeviceTilt(
     MAX_TILT,
-    trackPointer &&
-      Boolean(
-        liveWpMaskUrl ||
-        ((isRadiantCss || isLiveGoldCss) && varnishMaskUrl) ||
-        (!isRadiantCss && !isLiveGoldCss && maskUrl),
-      ),
+    trackPointer && Boolean(maskUrl),
   ).lean;
 
   /*
@@ -291,15 +251,19 @@ export function HoloCardImage({
    * unresolved mask is not a faint layer, it is an unmasked one over the whole
    * card. See `maskBlobStore`.
    */
-  const foilMask = useMaskBlob(liveWpMaskUrl, "foil");
-  const foilPlate = useMaskBlob(
-    isRadiantCss || isLiveGoldCss ? null : foilPlateUrl,
-    "foil",
+  const foilMask = useMaskBlob(maskUrl, sheet ? "coverage" : "foil");
+  const foilPlate = useMaskBlob(sheet ? null : foilPlateUrl, "foil");
+  const varnishMask = useMaskBlob(sheet ? null : varnishMaskUrl, "varnish");
+  const secondVarnishMask = useMaskBlob(
+    sheet ? null : secondVarnishMaskUrl,
+    "varnish",
   );
-  const varnishMask = useMaskBlob(varnishMaskUrl, "varnish");
-  const secondVarnishMask = useMaskBlob(secondVarnishMaskUrl, "varnish");
-  /** Radiant: invert(etch). Ultra Gold: none (full-card). Else: white-plate. */
-  const shineMask = isRadiantCss ? radiantEtchMask : foilMask;
+  /** Gravure du tirage, dans la polarité que la feuille attend. */
+  const invertedEngraving = useInvertedPaintBlob(
+    sheet?.engraving === "lightOnDark" ? varnishMaskUrl : null,
+  );
+  const engraving =
+    sheet?.engraving === "asIs" ? (varnishMaskUrl ?? null) : invertedEngraving;
 
   /**
    * Parent frames paint the pack/set card back behind us. Until art + every
@@ -307,12 +271,7 @@ export function HoloCardImage({
    * pop in one by one (plain art → foil → varnish).
    */
   const wantsFoil = Boolean(
-    (shader || varnishShader) &&
-    (isLiveGoldCss ||
-      isKayouLenticularCss ||
-      liveWpMaskUrl ||
-      (isRadiantCss && varnishMaskUrl) ||
-      (!isRadiantCss && !isKayouLenticularCss && maskUrl)),
+    (sheet || shader || varnishShader) && (isKayouLenticularCss || maskUrl),
   );
   const useLenticularArt = Boolean(
     lenticularGrid && lenticularGrid.cols * lenticularGrid.rows > 1,
@@ -322,12 +281,11 @@ export function HoloCardImage({
   const faceReady = foilFaceReady({
     artReady,
     wantsFoil,
-    maskUrl: isRadiantCss ? foilEtchPaint : liveWpMaskUrl,
-    foilMask: shineMask,
-    // Ultra Gold paints etch via `--foil-etch`, not the house varnish layer.
-    varnishMaskUrl: isRadiantCss || isLiveGoldCss ? null : varnishMaskUrl,
+    maskUrl,
+    foilMask,
+    varnishMaskUrl: sheet ? null : varnishMaskUrl,
     varnishMask,
-    secondVarnishMaskUrl,
+    secondVarnishMaskUrl: sheet ? null : secondVarnishMaskUrl,
     secondVarnishMask,
   });
   const faceReadyForPaint = faceReady;
@@ -426,10 +384,10 @@ export function HoloCardImage({
     idle &&
     !lightFromParent &&
     holoCssIdleEnabled({
-      hasFinish: Boolean(shader || varnishShader),
+      hasFinish: Boolean(sheet || shader || varnishShader),
       isDriven,
-      fullCardFinish: isLiveGoldCss || isKayouLenticularCss,
-      shineMask,
+      fullCardFinish: isKayouLenticularCss,
+      shineMask: foilMask,
     });
   const { noteLean } = useFoilIdleLean(
     isDriven || !idleEnabled || lightFromParent,
@@ -667,44 +625,6 @@ export function HoloCardImage({
           "--topcolor": varnishColor ?? NEUTRAL_VARNISH_COLOR,
           "--topcolor2": secondVarnishColor ?? NEUTRAL_VARNISH_COLOR,
           ...(cardGlow ? { "--card-glow": cardGlow } : {}),
-          /*
-            Per-print Live `_CardEtch` as simey's `--foil` paint (same locale as
-            the face — FR/DE/…, never an EN-only Simey scan). Invert polarity
-            once so the coat can keep upstream's stack: foil on top of the
-            pastel rainbow, `hard-light`, one `color-dodge`.
-          */
-          ...(etchCssPaint
-            ? {
-                "--foil-etch": `url("${etchCssPaint}")`,
-              }
-            : {}),
-          /*
-            AngledPillars / ex-full-art sizing.
-            Real Live etch → cover (Simey masked `--foil` / `--imgsize: cover`).
-            Illusion fallback → always 33% tiled (Simey bare default). Covering
-            the foil window with one huge illusion plate reads as nested
-            diamonds — not sunpillar ribs.
-            Bare (no Live mask, no etch) also gets Simey `:not(.masked)` filters.
-          */
-          ...(shader?.id === "exFullArt"
-            ? etchCssPaint
-              ? {
-                  "--foil-imgsize": "cover",
-                  "--foil-repeat": "no-repeat",
-                }
-              : {
-                  "--foil-imgsize": "33%",
-                  "--foil-repeat": "repeat",
-                  ...(!liveWpMaskUrl
-                    ? {
-                        "--exfa-filter":
-                          "brightness(calc((var(--pointer-from-center, 0) * 0.3) + 0.35)) contrast(2) saturate(1.5)",
-                        "--exfa-filter-coat":
-                          "brightness(calc((var(--pointer-from-center, 0) * 0.5) + 0.8)) contrast(1.6) saturate(1.4)",
-                      }
-                    : {}),
-                }
-            : {}),
         } as React.CSSProperties
       }
       className={cn(
@@ -772,62 +692,25 @@ export function HoloCardImage({
             >
               {artLayer}
 
-              {/*
-                Radiant paint order (Live etch has no lozenge bake):
-                  coat → lattice → sparkle
-                Simey DOM is shine(lattice) → :after(coat) → :before(sparkle),
-                but their mask/foil bake the crosshatch into the coat. Our coat
-                is fingerprint-only; stacking lattice under it color-dodges the
-                diamonds away. Lattice stays unmasked; coat/sparkle use etch.
-              */}
-              {isRadiantCss &&
-                overlayLooks
-                  .filter((look) => look.id === "radiantHoloCoat")
-                  .map((overlayLook) => (
-                    <div
-                      key={overlayLook.id}
-                      aria-hidden
-                      style={{
-                        ...holoLayerStyle(overlayLook, tuning),
-                        ...maskedByStyle([
-                          shineMask,
-                          foilPlate,
-                          overlayLook.carve,
-                          overlayLook.pointerFalloff === false
-                            ? null
-                            : FOIL_POINTER_LIGHT_MASK,
-                        ]),
-                      }}
-                      className={cn(
-                        // inset-px: keep shine inside the print when the ratio
-                        // box rounds a sub-pixel larger than the painted art.
-                        "pointer-events-none absolute inset-px rounded-[inherit]",
-                        overlayLook.layerClassName,
-                      )}
-                    />
-                  ))}
+              {sheet && foilMask ? (
+                <FoilSheetLayers
+                  sheet={sheet}
+                  seed={imageUrl}
+                  mask={foilMask}
+                  engraving={engraving}
+                  glow={cardGlow}
+                />
+              ) : null}
 
               {shader && (
                 <div
                   aria-hidden
                   style={{
                     ...holoLayerStyle(shader, tuning),
-                    // Bare ex-full-art: Simey drops mask soft-light → exclusion.
-                    ...(isExFaBare
-                      ? {
-                          backgroundBlendMode: "exclusion, hue, hard-light",
-                        }
-                      : {}),
-                    // A look's own stencil intersects the print's masks: see
-                    // `HoloShader.carve`. Pointer light falloff (simey) last.
-                    //
-                    // Radiant lattice (±45° lozenges) must NOT wear Live etch as
-                    // a mask: Simey's mask bakes the crosshatch; ours is fingerprint
-                    // waves only — masking the shine wiped the diamonds.
+                    // Pointer light falloff (simey) last.
                     ...maskedByStyle([
-                      isRadiantCss ? null : shineMask,
+                      foilMask,
                       foilPlate,
-                      shader.carve,
                       shader.pointerFalloff === false
                         ? null
                         : FOIL_POINTER_LIGHT_MASK,
@@ -846,97 +729,48 @@ export function HoloCardImage({
 
               {/*
           Extra coats some finishes ship with, drawn above the finish through
-          the same mask. Overlay ids may chain (Radiant: coat → sparkle) so a
-          look can use more than one mix-blend-mode — simey’s shine/:after/:before.
-          Radiant coat is rendered above (under the lattice); only sparkle here.
-          Ultra Gold etch layer is full-card (no white-plate mask).
-          Overlay `carve` (e.g. SunPillar CastAndCure Southern Cross) must apply
-          here — coats carry the stencil, not the base shine.
+          the same mask. Overlay ids may chain so a look can use more than one
+          mix-blend-mode.
         */}
-              {overlayLooks
-                .filter(
-                  (look) => !(isRadiantCss && look.id === "radiantHoloCoat"),
-                )
-                .map((overlayLook) => (
-                  <div
-                    key={overlayLook.id}
-                    aria-hidden
-                    style={{
-                      ...holoLayerStyle(overlayLook, tuning),
-                      ...(isExFaBare && overlayLook.id === "exFullArtCoat"
-                        ? {
-                            backgroundBlendMode: "exclusion, hue, hard-light",
-                          }
-                        : {}),
-                      ...maskedByStyle([
-                        shineMask,
-                        foilPlate,
-                        overlayLook.carve,
-                        overlayLook.pointerFalloff === false
-                          ? null
-                          : FOIL_POINTER_LIGHT_MASK,
-                      ]),
-                    }}
-                    className={cn(
-                      "pointer-events-none absolute inset-px overflow-hidden rounded-[inherit]",
-                      overlayLook.layerClassName,
-                    )}
-                  />
-                ))}
+              {overlayLooks.map((overlayLook) => (
+                <div
+                  key={overlayLook.id}
+                  aria-hidden
+                  style={{
+                    ...holoLayerStyle(overlayLook, tuning),
+                    ...maskedByStyle([
+                      foilMask,
+                      foilPlate,
+                      overlayLook.pointerFalloff === false
+                        ? null
+                        : FOIL_POINTER_LIGHT_MASK,
+                    ]),
+                  }}
+                  className={cn(
+                    "pointer-events-none absolute inset-px overflow-hidden rounded-[inherit]",
+                    overlayLook.layerClassName,
+                  )}
+                />
+              ))}
 
               {varnishShader?.aboveGlare ? null : varnishLayers}
 
               {/*
                 Glare rides on top of everything, unmasked: light falls on the
                 whole card — sauf un vernis que sa source pose au-dessus
-                (`aboveGlare`). Finish-specific overrides match poke-holo
-                (`radiant-holo.css`, `secret-rare.css`); others keep base overlay.
+                (`aboveGlare`).
               */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-px overflow-hidden rounded-[inherit] transition-opacity duration-300"
-                style={
-                  shader?.id === "radiantHolo"
-                    ? {
-                        backgroundImage:
-                          "radial-gradient(farthest-corner circle at var(--pointer-x, var(--colorX, 50%)) var(--pointer-y, var(--colorY, 50%)), hsla(0, 0%, 100%, 0.33) 0%, hsl(0, 0%, 25%) 110%)",
-                        backgroundSize: "cover",
-                        backgroundRepeat: "no-repeat",
-                        mixBlendMode: "hard-light",
-                        filter: "brightness(1) contrast(1.5)",
-                        opacity: "var(--opacity)",
-                      }
-                    : shader?.id === "exFullArt"
-                      ? {
-                          // poke-151 `ex-full-art.css` `.card__glare`
-                          backgroundImage:
-                            "radial-gradient(farthest-corner circle at var(--pointer-x, var(--colorX, 50%)) var(--pointer-y, var(--colorY, 50%)), hsl(0, 0%, 75%) 5%, hsl(200, 5%, 35%) 70%, hsl(320, 40%, 10%) 150%)",
-                          backgroundSize: "120% 150%",
-                          backgroundPosition: "center",
-                          backgroundRepeat: "no-repeat",
-                          mixBlendMode: "hard-light",
-                          filter: "brightness(0.8) contrast(1) saturate(1)",
-                          opacity: "var(--opacity)",
-                        }
-                      : isLiveGoldCss
-                        ? {
-                            // Cooler / dimmer hard-light — Live gold/secret fields
-                            // already warm. Full-card (no white-plate).
-                            backgroundImage:
-                              "radial-gradient(farthest-corner circle at var(--pointer-x, var(--colorX, 50%)) var(--pointer-y, var(--colorY, 50%)), hsla(48, 4%, 62%, 0.2) 0%, hsl(28, 8%, 11%) 180%)",
-                            backgroundSize: "cover",
-                            backgroundRepeat: "no-repeat",
-                            mixBlendMode: "hard-light",
-                            filter: "brightness(1.05) contrast(1.35)",
-                            opacity: "var(--opacity)",
-                          }
-                        : {
-                            ...FOIL_POINTER_GLARE_STYLE,
-                            mixBlendMode: "overlay",
-                            opacity: "var(--opacity)",
-                          }
-                }
-              />
+              {sheet ? null : (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-px overflow-hidden rounded-[inherit] transition-opacity duration-300"
+                  style={{
+                    ...FOIL_POINTER_GLARE_STYLE,
+                    mixBlendMode: "overlay",
+                    opacity: "var(--opacity)",
+                  }}
+                />
+              )}
 
               {varnishShader?.aboveGlare ? varnishLayers : null}
 

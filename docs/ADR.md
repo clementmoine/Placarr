@@ -1832,3 +1832,29 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   `localShelfArt.test.ts`, `shelfArtCatalogue.test.ts`.
 - **Alternatives écartées** : liste d'hôtes dans le cœur ; un paramètre de route
   par source.
+
+## ADR-055 — Le CSS foil d'une source est servi en feuille, pas recopié en styles
+
+- **Date** : 2026-12-17
+- **Statut** : Accepté (demandé par le propriétaire le 2026-12-17)
+- **Contexte** : les styles Pokémon de Simey étaient recopiés à la main en
+  `HoloShader` (2 670 lignes). 39 % des cartes suivaient leur rareté, 36 styles
+  ne servaient plus, et rien ne suivait l'amont. Ses styles dépendent de la
+  cascade, des variables et des pseudo-éléments, qu'un style à plat perd.
+- **Décision** :
+  1. Le Sync assemble les feuilles amont en une feuille isolée sous une classe,
+     servie en `.css`. Seuls changent les adresses d'images et le placement de
+     la carte, qui reste à l'app.
+  2. Le contrat est `FoilSheetStyle` (`core/render/foil/types.ts`) : adresse,
+     classe, couches, attributs, lecture des masques. Le cœur ne nomme ni
+     source, ni jeu.
+  3. Le catalogue joint le style à chaque finition
+     (`PrintCandidate.finishSheets`), parce que lui seul connaît la rareté.
+  4. Une rareté absente de la source prend le style le plus proche, marqué
+     `nearest`.
+- **Conséquences** : une mise à jour amont arrive au Sync suivant, sans code.
+  Une rareté nouvelle chez TCG Live apparaît dans `foil-status`. Lorcana garde
+  `recipes.json` : ses styles sont des règles simples, sans cascade.
+- **Alternatives écartées** : convertir les feuilles en styles en ligne (perd
+  les pseudo-éléments et les variables) ; choisir le style par effet Unity (un
+  effet couvre plusieurs raretés).

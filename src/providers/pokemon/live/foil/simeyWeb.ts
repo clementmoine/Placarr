@@ -4,10 +4,11 @@
  * (`shared/webFoilKit`) : tout en HTTP (`lib/http`), fichiers lus au commit
  * amont figé, provenance par fichier dans `logs/simey-source.json`.
  *
- * - CSS des cartes → `foil/simey/<arbre>/public/css/cards/` (référence de
- *   portage et audit des écarts, non servi).
- * - Textures partagées, indépendantes de la langue → `foil/textures/simey_*.webp`
- *   (servies à l'exécution par les recettes de `holoShadersPokemon`).
+ * - Feuilles de la page → `foil/simey/<arbre>/public/css/` (copie brute, non
+ *   servie), puis assemblées et isolées dans `foil/web/<arbre>.css`
+ *   (`simeySheet.ts`), ce que le rendu sert.
+ * - Textures partagées, indépendantes de la langue → `foil/textures/simey_*.webp`.
+ * - `foil/simey.json` : ce que chaque feuille sait dessiner.
  *
  * Étape `simey` de la Sync Pokémon ; rien n'est retéléchargé tant que le
  * commit amont n'a pas bougé et que tout est sur disque.
@@ -25,8 +26,11 @@ import {
   writeWebFoilSourceLedger,
   type WebFoilAsset,
 } from "@/providers/shared/webFoilKit";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import type { SimeySheetFile } from "@/effects/pokemon/simeyStyle";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
+
+import { cardLayers, pageStylesheets, scopeCardSheets } from "./simeySheet";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -50,6 +54,9 @@ const POKE_HOLO_SHARED: SharedImg[] = [
 
 /** poke-151 `public/img/151/*` — motifs de set / finition. */
 const POKE_151_SHARED: SharedImg[] = [
+  { src: "../grain.webp", destStem: "simey_grain" },
+  { src: "../glitter.png", destStem: "simey_glitter" },
+  { src: "../illusion.png", destStem: "simey_illusion" },
   { src: "noise-base.webp", destStem: "simey_noise-base" },
   { src: "noise-top.webp", destStem: "simey_noise-top" },
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
@@ -71,16 +78,24 @@ export const SIMEY_TREES = [
     repo: "simeydotme/pokemon-cards-css",
     imgDir: "public/img",
     shared: POKE_HOLO_SHARED,
+    // Ses gravures viennent de scans : traits clairs sur noir.
+    engraving: "lightOnDark",
+    demo: "https://poke-holo.simey.me",
   },
   {
     id: "poke-151",
     repo: "simeydotme/pokemon-cards-151",
     imgDir: "public/img/151",
     shared: POKE_151_SHARED,
+    // Ses gravures sont celles de TCG Live, comme les nôtres.
+    engraving: "asIs",
+    demo: "https://poke-151.simey.me",
   },
 ] as const;
 
-const CSS_DIR = "public/css/cards";
+const PUBLIC_DIR = "public";
+const CARD_COMPONENT = "src/lib/components/Card.svelte";
+export const SIMEY_SHEETS_FILE = "simey.json";
 const API = "https://api.github.com/repos";
 const RAW = "https://raw.githubusercontent.com";
 
@@ -137,13 +152,17 @@ export async function syncSimeyWebAssets(
       }>(ledgerPath)
     : {};
   const trees: Record<string, TreeLedger> = { ...(previous.trees ?? {}) };
+  const sheetsPath = path.join(foilDir, SIMEY_SHEETS_FILE);
+  const sheets: SimeySheetFile = existsSync(sheetsPath)
+    ? readJsonFile<SimeySheetFile>(sheetsPath)
+    : { version: 1, trees: {} };
   const refreshed: string[] = [];
   const upToDate: string[] = [];
   const failed: string[] = [];
 
   for (const tree of SIMEY_TREES) {
     const treeDir = path.join(foilDir, "simey", tree.id);
-    const cssDir = path.join(treeDir, ...CSS_DIR.split("/"));
+    const sheetPath = path.join(foilDir, "web", `${tree.id}.css`);
     try {
       const head = (
         (await fetchJson(`${API}/${tree.repo}/commits/HEAD`)) as {
@@ -160,26 +179,38 @@ export async function syncSimeyWebAssets(
       const texturesOk = tree.shared.every((img) =>
         existsSync(path.join(texturesDir, `${img.destStem}.webp`)),
       );
-      if (!opts.force && local === head && existsSync(cssDir) && texturesOk) {
+      if (
+        !opts.force &&
+        local === head &&
+        sheets.trees[tree.id] &&
+        existsSync(sheetPath) &&
+        texturesOk
+      ) {
         upToDate.push(tree.id);
         log(`  simey ${tree.id} : à jour (${head.slice(0, 12)})`);
         continue;
       }
 
       const raw = (file: string) => `${RAW}/${tree.repo}/${head}/${file}`;
-      const listing = (await fetchJson(
-        `${API}/${tree.repo}/contents/${CSS_DIR}?ref=${head}`,
-      )) as Array<{ name?: string; type?: string }>;
-      const cssEntries = (Array.isArray(listing) ? listing : [])
-        .filter((row) => row.type === "file" && row.name?.endsWith(".css"))
-        .map((row) => ({
-          name: row.name!,
-          url: raw(`${CSS_DIR}/${row.name}`),
-        }));
-      const css = await downloadWebFoilAssets(cssEntries, cssDir, {
-        fetchBytes,
-        log,
-      });
+      const text = async (file: string) =>
+        (await fetchBytes(raw(file))).toString("utf8");
+      const layers = cardLayers(await text(CARD_COMPONENT));
+      const hrefs = pageStylesheets(await text("index.html"));
+      if (layers.length === 0 || hrefs.length === 0) {
+        throw new Error(`page ou composant illisible pour ${tree.repo}`);
+      }
+      const cssFiles = hrefs.map((href) => `${PUBLIC_DIR}/${href}`);
+      for (const file of cssFiles) {
+        mkdirSync(path.dirname(path.join(treeDir, file)), { recursive: true });
+      }
+      const css = await downloadWebFoilAssets(
+        cssFiles.map((name) => ({ name, url: raw(name) })),
+        treeDir,
+        { fetchBytes, log },
+      );
+      if (css.failed.length) {
+        throw new Error(`feuilles manquantes : ${css.failed.join(", ")}`);
+      }
       const docs = await downloadWebFoilAssets(
         [
           { name: "LICENSE", url: raw("LICENSE") },
@@ -191,11 +222,34 @@ export async function syncSimeyWebAssets(
       const textures = await downloadWebFoilAssets(
         tree.shared.map((img) => ({
           name: `${img.destStem}.webp`,
-          url: raw(`${tree.imgDir}/${img.src}`),
+          url: raw(path.posix.join(tree.imgDir, img.src)),
         })),
         texturesDir,
         { fetchBytes, transform: toWebp, log },
       );
+      const stems = new Set(tree.shared.map((img) => img.destStem));
+      const sheet = scopeCardSheets(
+        cssFiles.map((file) => readFileSync(path.join(treeDir, file), "utf8")),
+        `sheet-${tree.id}`,
+        (stem) =>
+          stems.has(`simey_${stem}`)
+            ? `/assets/pokemon/textures/simey_${stem}.webp`
+            : null,
+      );
+      if (sheet.missing.length) {
+        log(`  ATTENTION images sans copie : ${sheet.missing.join(", ")}`);
+      }
+      mkdirSync(path.dirname(sheetPath), { recursive: true });
+      writeFileSync(sheetPath, sheet.css);
+      sheets.trees[tree.id] = {
+        href: `/assets/pokemon/web/${tree.id}.css?v=${head.slice(0, 12)}`,
+        scope: `sheet-${tree.id}`,
+        layers,
+        rarities: sheet.rarities,
+        maskMode: sheet.maskMode,
+        engraving: tree.engraving,
+        demo: tree.demo,
+      };
       let license: string | null = null;
       try {
         const meta = (await fetchJson(`${API}/${tree.repo}`)) as {
@@ -228,6 +282,7 @@ export async function syncSimeyWebAssets(
     }
   }
 
+  writeJsonFile(sheetsPath, sheets);
   writeWebFoilSourceLedger(logsDir, "simey-source.json", { trees });
   return { refreshed, upToDate, failed };
 }

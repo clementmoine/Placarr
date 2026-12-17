@@ -176,6 +176,39 @@
 }
 
 /*
+  Couches d'une feuille foil amont (FoilSheetLayers). Spécificité nulle : la
+  feuille décide de tout ce qu'elle écrit, `display` compris.
+*/
+:where(.foil-sheet) {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+:where(.foil-sheet > *) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/*
+  Lumière tant que personne ne l'a placée (animations réduites comprises) :
+  centrée, avec la présence de repos de `pointerCss.ts`.
+*/
+:where([data-holo-face]) {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --background-x: 50%;
+  --background-y: 50%;
+  --pointer-from-center: 0;
+  --pointer-from-top: 0.5;
+  --pointer-from-left: 0.5;
+  --card-opacity: 0.8;
+}
+
+/*
   House `flare` = Pokémon TCG gallery `card__shine` lobe (tcg.pokemon.com),
   motion like every other CSS foil: `--combined` from pointer / idle lean.
   Mouse-out blends through `useFoilIdleLean` — no CSS timer that would restart

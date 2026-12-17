@@ -6,27 +6,24 @@
 
 ## 1. Sources de vérité (fidélité)
 
-| Pack        | Surface | Source                                                                                    | Où ça vit                                                                                             |
-| ----------- | ------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Pokémon** | WebGL   | TCG Live (Unity / HoloFoil GLES3)                                                         | `data/pokemon/foil/shaders` + `effects/pokemon/materials*`                                            |
-| **Pokémon** | CSS     | **Chorégraphie Simey** + **paint multi-locale Live** (faces / masks / FX) ; sinon `flare` | `holoShadersSimey` + ports ; `HoloCardImage` (`--foil-etch`, wp)                                      |
-| **Lorcana** | CSS     | Site officiel `cards.disneylorcana.com`                                                   | `dumpWeb` → textures **+** `recipes.json` ; runtime `holoShader` / `cssRecipes` (pas le radial Simey) |
-| **Lorcana** | WebGL   | App Lorcana TCG (Unity)                                                                   | `data/lorcana/foil/shaders` + `manifest.json`                                                         |
+| Pack        | Surface | Source                                                                                            | Où ça vit                                                                                             |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Pokémon** | WebGL   | TCG Live (Unity / HoloFoil GLES3)                                                                 | `data/pokemon/foil/shaders` + `effects/pokemon/materials*`                                            |
+| **Pokémon** | CSS     | Feuilles de **Simey**, choisies par rareté ; images, masques et gravures TCG Live ; sinon `flare` | `data/pokemon/foil/web/*.css` + `simey.json` ; `effects/pokemon/simeyStyle.ts`, `FoilSheetLayers`     |
+| **Lorcana** | CSS     | Site officiel `cards.disneylorcana.com`                                                           | `dumpWeb` → textures **+** `recipes.json` ; runtime `holoShader` / `cssRecipes` (pas le radial Simey) |
+| **Lorcana** | WebGL   | App Lorcana TCG (Unity)                                                                           | `data/lorcana/foil/shaders` + `manifest.json`                                                         |
 
 **Règles :**
 
 1. Ne pas forcer une bijection entre CSS et WebGL du même pack — ce sont deux
    médias, deux sources. On mappe **par intention visuelle** (finish / leaf).
-2. Ne pas charger les `.css` upstream au runtime : `dumpWeb` extrait les
+2. Lorcana : pas de `.css` upstream au runtime. `dumpWeb` extrait les
    règles `.foil-inner` vers `data/lorcana/foil/web/recipes.json` ; le runtime
    lit ce dump (plus de transcription manuelle des looks).
 3. Assets officiels : faces sous `data/<pack>/cards/`, kit rendu sous `data/<pack>/foil/` → URL `/assets/<pack>/…`.
-4. Trees simey = foil reference `data/pokemon/foil/simey/` (textures = `foil/textures/simey_*`)
-   (Simey CSS sync) — **même rôle** que le dump web Lorcana.
-5. **Pokémon CSS :** (a) **recette** = compositing Simey (staging) ;
-   (b) **données** = faces + masks + textures FX **Live multi-locale**
-   (jamais rasters EN Simey) ; (c) pas d’amont Simey → **`flare`**.
-   WebGL = Live. Voir [foil_css_sources.md](foil_css_sources.md) §0.
+4. Pokémon : les feuilles de Simey sont servies en CSS, isolées sous une classe
+   au Sync (ADR-055). Jamais recopiées dans le code, jamais ses scans anglais.
+   Voir [foil_css_sources.md](foil_css_sources.md).
 
 **Plaques CastAndCure Live (vérifié 2026-11-28) :** le `shadersbundle` actuel
 ne livre plus `FX_T_Northern_Cross`, `TEX_CC_PB` ni `TEX_CC_MB`. Ses plaques
@@ -41,16 +38,11 @@ Sync. Les deux plaques Poké Ball ont déjà leur alpha.
 l'amont, sortis par une Sync en périmètre catalogue.
 
 - Un 28e shader, `DoubleRainbow`, avec son spectre
-  (`FX_T_Spectrum_DoubleRainbow`). Même ossature que `Rainbow` : rendu CSS
-  `rainbowHolo`, par parenté. **Aucune carte ne le porte encore** : à juger à
+  (`FX_T_Spectrum_DoubleRainbow`). **Aucune carte ne le porte encore** : à juger à
   l'œil dans le playroom dès qu'une carte sort.
 - La fiche `PikachuFoil` livre maintenant `_UseCCFoil = 0`, comme
   `SunPillar`. La plaque `TEX_StitchedRings` reste allumée au rendu par le
   `foil_mask` `CastAndCure` : les 60 cartes PikachuFoil du dump le portent.
-
-**Statut Pokémon (2026-09-06) :** WebGL = Live ; CSS = Simey-backed only
-(`LIVE_FINISH_CSS`), sinon `flare`. Pas d’invention CSS pour leaves sans
-amont Simey. Voir [foil_css_sources.md](foil_css_sources.md) §0.
 
 ## 2. Couches (même partout)
 

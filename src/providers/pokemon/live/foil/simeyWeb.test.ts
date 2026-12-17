@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { SIMEY_TREES, syncSimeyWebAssets } from "./simeyWeb";
+import type { SimeySheetFile } from "@/effects/pokemon/simeyStyle";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SHA = "a".repeat(40);
@@ -22,20 +23,24 @@ function fakeNet(log: string[]) {
     fetchJson: async (url: string): Promise<unknown> => {
       log.push(url);
       if (url.includes("/commits/")) return { sha: SHA };
-      if (url.includes("/contents/")) {
-        return [
-          { name: "basic.css", type: "file" },
-          { name: "notes.md", type: "file" },
-        ];
-      }
-      if (url.includes("/repos/") && !url.includes("/contents/")) {
+      if (url.includes("/repos/")) {
         return { license: { spdx_id: "GPL-3.0" } };
       }
       throw new Error(`json inattendu ${url}`);
     },
     fetchBytes: async (url: string): Promise<Buffer> => {
       log.push(url);
-      if (url.endsWith(".css")) return Buffer.from(".card{}");
+      if (url.endsWith("index.html")) {
+        return Buffer.from('<link rel="stylesheet" href="css/cards/a.css">');
+      }
+      if (url.endsWith(".svelte")) {
+        return Buffer.from('<div class="card__shine"></div>');
+      }
+      if (url.endsWith(".css")) {
+        return Buffer.from(
+          '.card[data-rarity="rare holo"] .card__shine { background: url("/img/glitter.png") }',
+        );
+      }
       if (/LICENSE|README/.test(url)) return Buffer.from("text");
       return png();
     },
@@ -68,7 +73,7 @@ describe("syncSimeyWebAssets", () => {
           "public",
           "css",
           "cards",
-          "basic.css",
+          "a.css",
         ),
       ),
     ).toBe(true);
@@ -84,6 +89,25 @@ describe("syncSimeyWebAssets", () => {
         .filter((u) => u.includes("raw.githubusercontent.com"))
         .every((u) => u.includes(`/${SHA}/`)),
     ).toBe(true);
+
+    const sheet = readFileSync(
+      path.join(foilDir, "web", "poke-holo.css"),
+      "utf8",
+    );
+    expect(sheet).toContain(
+      '.sheet-poke-holo.card[data-rarity="rare holo"] .card__shine',
+    );
+    expect(sheet).toContain("/assets/pokemon/textures/simey_glitter.webp");
+    expect(
+      readJsonFile<SimeySheetFile>(path.join(foilDir, "simey.json")).trees[
+        "poke-holo"
+      ],
+    ).toMatchObject({
+      href: `/assets/pokemon/web/poke-holo.css?v=${SHA.slice(0, 12)}`,
+      layers: ["card__shine"],
+      rarities: ["rare holo"],
+      engraving: "lightOnDark",
+    });
 
     const ledger = readJsonFile<{
       trees: Record<

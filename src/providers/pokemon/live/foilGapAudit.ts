@@ -8,17 +8,16 @@ import "@/lib/foilMetaLoad.server";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { POKEMON_HOLO_SHADER_IDS } from "@/core/render/holoShadersPokemon";
-import { SIMEY_HOLO_SHADER_IDS } from "@/core/render/holoShadersSimey";
-import { isCssFinishFallbackOnly } from "@/effects/pokemon/cssRecipes";
 import { listPokemonFoilNames } from "@/effects/pokemon/foilNames";
+import { liveFoilRarityCodes } from "@/effects/pokemon/liveCardsIndex";
 import { sharedMotifStems } from "@/effects/pokemon/materials";
-import { fileMtimeMs as mtimeOrZero } from "@/lib/fs/dirs";
 import {
-  packCardsDir,
-  packShadersDir,
-  pokemonSimeyCssCardsDir,
-} from "@/lib/packPaths";
+  loadSimeySheets,
+  SIMEY_RARITY_CODES,
+  unusedSimeyRarities,
+} from "@/effects/pokemon/simeyStyle";
+import { fileMtimeMs as mtimeOrZero } from "@/lib/fs/dirs";
+import { packCardsDir, packShadersDir } from "@/lib/packPaths";
 import { foilPackDir } from "@/lib/runtimeData";
 import { POKEMON_PACK_ID } from "@/providers/pokemon/paths";
 import type { FoilGapItem, PackFoilGapAudit } from "@/types/cataloguePackHooks";
@@ -26,32 +25,13 @@ import type { FoilGapItem, PackFoilGapAudit } from "@/types/cataloguePackHooks";
 import {
   extraLiveFragStems,
   liveLeavesMissingSharedMotifs,
-  simeyCssGaps,
 } from "./foilGapMaps";
-
-const SIMEY_TREES = [
-  { id: "poke-holo" as const, dir: () => pokemonSimeyCssCardsDir("poke-holo") },
-  { id: "poke-151" as const, dir: () => pokemonSimeyCssCardsDir("poke-151") },
-] as const;
 
 function listFragStems(shadersDir: string): string[] {
   if (!existsSync(shadersDir)) return [];
   return readdirSync(shadersDir)
     .filter((name) => name.endsWith(".frag"))
     .map((name) => name.replace(/\.frag$/i, ""));
-}
-
-function listSimeyCssFiles(): Array<{ tree: string; stem: string }> {
-  const out: Array<{ tree: string; stem: string }> = [];
-  for (const tree of SIMEY_TREES) {
-    const dir = tree.dir();
-    if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir)) {
-      if (!name.endsWith(".css")) continue;
-      out.push({ tree: tree.id, stem: name.replace(/\.css$/i, "") });
-    }
-  }
-  return out;
 }
 
 function apkGatedItems(): FoilGapItem[] {
@@ -82,8 +62,6 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
     [
       mtimeOrZero(packShadersDir(POKEMON_PACK_ID)),
       mtimeOrZero(foilPackDir(POKEMON_PACK_ID)),
-      mtimeOrZero(pokemonSimeyCssCardsDir("poke-holo")),
-      mtimeOrZero(pokemonSimeyCssCardsDir("poke-151")),
     ].join(":"),
   run: () => {
     const dumpFrags = listFragStems(packShadersDir(POKEMON_PACK_ID));
@@ -98,17 +76,13 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
     // when names come from disk. Still report frags with no motif map.
     const extraFrags = extraLiveFragStems(dumpFrags, foilNames);
 
-    const fallbackOnlyLeaves = foilNames
-      .filter((n) => n !== "NonFoil")
-      .filter((n) => isCssFinishFallbackOnly(n));
-
-    const simeyUnported = simeyCssGaps({
-      files: listSimeyCssFiles(),
-      portedIds: new Set<string>([
-        ...SIMEY_HOLO_SHADER_IDS,
-        ...POKEMON_HOLO_SHADER_IDS,
-      ]),
-    });
+    // Rareté nouvelle chez TCG Live : elle porte le style ordinaire en attendant.
+    const unmappedRarities = liveFoilRarityCodes().filter(
+      (code) => !SIMEY_RARITY_CODES.has(code),
+    );
+    // Style nouveau chez Simey : aucune carte ne l'appelle encore.
+    const sheets = loadSimeySheets();
+    const unusedStyles = sheets ? unusedSimeyRarities(sheets) : [];
 
     const items: FoilGapItem[] = [
       ...extraFrags.map((f) => ({
@@ -121,15 +95,15 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
         section: "pokemon-webgl-missing-motifs",
         detail: f,
       })),
-      ...fallbackOnlyLeaves.map((f) => ({
-        id: `css-${f}`,
-        section: "pokemon-css-fallback",
-        detail: `${f} → pack default only — port look or alias`,
+      ...unmappedRarities.map((code) => ({
+        id: `css-${code}`,
+        section: "pokemon-css-rarity",
+        detail: `${code} → rareté sans style choisi (simeyStyle.ts)`,
       })),
-      ...simeyUnported.map((g) => ({
-        id: `simey-${g.tree}-${g.stem}`,
-        section: "simey-unported",
-        detail: `${g.tree}/${g.stem}.css → expect ${g.expectedId}`,
+      ...unusedStyles.map((rarity) => ({
+        id: `simey-${rarity}`,
+        section: "simey-unused",
+        detail: `« ${rarity} » → style qu'aucune rareté n'appelle`,
       })),
       ...apkGatedItems(),
     ];
@@ -142,7 +116,7 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
           extraFrags,
           missingSharedMotifs,
         },
-        css: { fallbackOnlyLeaves, simeyUnported },
+        css: { unmappedRarities, unusedStyles },
       },
     };
   },

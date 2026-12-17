@@ -101,6 +101,18 @@ function mapRow(row: Record<string, unknown> | undefined): LiveCardRow | null {
   };
 }
 
+/** Codes de rareté que portent les cartes brillantes. */
+export function liveFoilRarityCodes(dbPath?: string): string[] {
+  const rows = openDb(dbPath)
+    ?.prepare(
+      `SELECT DISTINCT rarity_code AS code FROM live_cards
+       WHERE foil_effect <> 'NonFoil' AND rarity_code IS NOT NULL
+       ORDER BY code`,
+    )
+    .all() as Array<{ code: string }> | undefined;
+  return (rows ?? []).map(({ code }) => code);
+}
+
 export function lookupByBundle(
   bundleStem: string,
   opts?: { variant?: string; dbPath?: string },

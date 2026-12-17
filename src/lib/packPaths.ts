@@ -100,37 +100,6 @@ export function packApksDir(pack: string): string {
   return path.join(packStagingDir(pack), "apks");
 }
 
-/**
- * Simey CSS trees — `data/<pack>/foil/simey/` (porting reference; not served).
- * Shared FX textures live next door under `foil/textures/simey_*`.
- */
-export type PokemonSimeyTreeId = "poke-holo" | "poke-151";
-
-/** Foil-side Simey CSS dump for a pack (défaut Pokémon). */
-export function packSimeyDir(pack = "pokemon"): string {
-  return path.join(foilPackDir(pack), "simey");
-}
-
-export function packSimeyTreeDir(
-  tree: PokemonSimeyTreeId,
-  pack = "pokemon",
-): string {
-  return path.join(packSimeyDir(pack), tree);
-}
-
-/** CSS cards dir for gap audit — empty / missing when not synced. */
-export function packSimeyCssCardsDir(
-  tree: PokemonSimeyTreeId,
-  pack = "pokemon",
-): string {
-  return path.join(packSimeyTreeDir(tree, pack), "public", "css", "cards");
-}
-
-/** @deprecated Prefer {@link packSimeyCssCardsDir}. */
-export function pokemonSimeyCssCardsDir(tree: PokemonSimeyTreeId): string {
-  return packSimeyCssCardsDir(tree, "pokemon");
-}
-
 export function packLogsDir(pack: string): string {
   return path.join(dataRoot(), canonicalDataPack(pack), "logs");
 }

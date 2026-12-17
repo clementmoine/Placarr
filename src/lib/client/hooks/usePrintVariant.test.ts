@@ -286,21 +286,31 @@ describe("variantRendering", () => {
     );
   });
 
-  it("gives Pokémon Live-leaf CSS + materialName from finishShaders", () => {
+  it("gives Pokémon its catalogue sheet + materialName from finishShaders", () => {
+    const sheet = {
+      href: "/assets/pokemon/web/x.css",
+      scope: "sheet-x",
+      layers: ["card__shine"],
+      attributes: { "data-rarity": "illustration rare" },
+      maskMode: "alpha" as const,
+      engraving: "asIs" as const,
+    };
     const pokemon = {
       finishes: ["holo"],
       plainFinishes: [],
       effectPack: "pokemon",
       finishShaders: { holo: "SunPillar" },
+      finishSheets: { holo: sheet },
       foilMaskUrl: "/uploads/mask.jpg",
       varnishMaskUrl: null,
     };
     const rendering = variantRendering("holo", pokemon, BASE);
     /*
-      Unity leaf in finishShaders → CSS recipe for that leaf (sunPillar) and
-      WebGL materialName. Client cannot open card_foil SQLite.
+      Unity leaf in finishShaders → WebGL materialName ; le style CSS vient du
+      catalogue. Client cannot open card_foil SQLite.
     */
-    expect(rendering.shader?.id).toBe("sunPillar");
+    expect(rendering.sheet).toBe(sheet);
+    expect(rendering.shader?.id).toBe("flare");
     expect(rendering.materialName).toBe("SunPillar");
     expect(JSON.stringify(rendering.shader)).not.toContain("/assets/lorcana/");
     expect(rendering.foilMaskUrl).toBe("/uploads/mask.jpg");
@@ -328,7 +338,6 @@ describe("variantRendering", () => {
       BASE,
     );
     expect(rendering.materialName).toBe("PikachuFoil");
-    expect(rendering.shader?.id).toBe("pikachuFoil");
   });
 
   it("uses house flare when shiny finish has no pack and no CSS finishShaders", () => {

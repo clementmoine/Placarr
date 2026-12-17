@@ -201,7 +201,7 @@ Contrat runtime + sources de vérité (CSS vs WebGL) : [foil_effects.md](foil_ef
 | Pack id   | Label   | CSS                       | WebGL            | Sync produit                       |
 | --------- | ------- | ------------------------- | ---------------- | ---------------------------------- |
 | `lorcana` | Lorcana | Site Lorcana (`foil/web`) | App TCG Unity    | Catalogue Extract (admin / worker) |
-| `pokemon` | Pokémon | Simey → `HoloShader`      | TCG Live CDN/APK | Catalogue Extract (admin / worker) |
+| `pokemon` | Pokémon | Simey → `foil/web/*.css`  | TCG Live CDN/APK | Catalogue Extract (admin / worker) |
 
 URLs are **`/assets/<pack>/…`**; disk render kit is `data/<pack>/foil/…`, catalogue
 faces are `data/<pack>/cards/…`. Unity dumps write **lossless WebP**.

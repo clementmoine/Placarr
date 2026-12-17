@@ -9,8 +9,9 @@ import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { buildFranchiseFact } from "@/core/enrich/facts/franchiseFact";
 import { logHttpFailure } from "@/lib/http/failureLog";
 
-export const WIKIDATA_USER_AGENT =
-  "Placarr/1.0 (+https://github.com/clementmoine/Placarr)";
+import { WIKIDATA_USER_AGENT } from "@/providers/shared/wikimediaUserAgent";
+
+export { WIKIDATA_USER_AGENT };
 export const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 const VIDEO_GAME_QID = "Q7889";
 const BOARD_GAME_QIDS = new Set(["Q131436", "Q3244175"]);
@@ -454,9 +455,11 @@ export function createWikidataResolver(
         "P856",
       ).find((url) => /^https?:\/\//i.test(url));
 
-      const aliases = wikidataLabelEntries(selectedEntity)
-        .map((entry) => entry.text)
-        .filter((alias) => alias && alias !== title);
+      const aliases = [
+        ...wikidataLabelEntries(selectedEntity).map((entry) => entry.text),
+        frWikiTitle,
+        enWikiTitle,
+      ].filter((alias): alias is string => Boolean(alias && alias !== title));
 
       const metadata: MetadataResult = {
         title,

@@ -1789,3 +1789,35 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   - **Corriger les UV par `_ST` des textures de carte** plutôt que de les
     reposer dans leur carré : quatre lectures du client se font sans `_ST`
     (`RGBFoil.frag:218`, `SunPillar.frag:127` et `:304`, `SvUltra.frag:91`).
+
+## ADR-054 — Visuels d'étagère distants, téléchargés depuis les seules adresses déclarées
+
+- **Date** : 2026-12-17
+- **Statut** : Proposée (le point 4 revient sur l'ADR-044, à valider par le
+  propriétaire)
+- **Contexte** : LaunchBox, TMDB, Wikimedia Commons et Albedo proposent des
+  logos d'étagère. Le téléchargement était filtré par une liste d'hôtes écrite
+  dans le cœur, et la route d'import avait un paramètre par source.
+- **Décision** :
+  1. Une source déclare d'où ses visuels se téléchargent
+     (`info.shelfArtOrigins` : préfixe https et délai entre deux requêtes). Le
+     cœur refuse toute autre adresse et ne nomme aucune source
+     (`core/catalog/shelfArtOrigins.ts`). `/api/shelves/art/file?url=` est la
+     seule route d'import.
+  2. Un corpus trop grand pour être copié, ou une recherche en ligne, se
+     parcourt par `openRemoteShelfArtCatalogue` ; rien n'est téléchargé avant
+     le choix.
+  3. Une source qui copie ses logos partage `localLogoCatalogue`
+     (`providers/shared/shelfArtCatalogue.ts`) : Sync, aperçu admin,
+     suggestions au nom exact, sonde de mapping.
+  4. Les « Clear Logo » LaunchBox deviennent des suggestions, alors que
+     l'ADR-044 (point 4) l'excluait tant que licence et transparence n'étaient
+     pas vérifiées. Elles ne le sont toujours pas, ni pour TMDB. Le choix reste
+     manuel et la source est affichée.
+- **Conséquences** : une nouvelle source n'ajoute ni hôte, ni branche dans le
+  cœur. Si le point 4 est refusé, retirer `suggestShelfArt` de
+  `providers/launchbox/shelfArt.ts` suffit : la vue « Logos » reste. Tests :
+  `shelfArtOrigins.test.ts`, `shelfArtFiles.test.ts`,
+  `localShelfArt.test.ts`, `shelfArtCatalogue.test.ts`.
+- **Alternatives écartées** : liste d'hôtes dans le cœur ; un paramètre de route
+  par source.

@@ -22,6 +22,13 @@ vi.mock("@/core/enrich/media/remoteProxy", () => ({
     Referer: `referer-for:${new URL(url).host}`,
   }),
 }));
+// Les adresses permises viennent du registre, elles aussi.
+vi.mock("./shelfArtOrigins", () => ({
+  shelfArtOriginFor: (url: string) =>
+    url.startsWith("https://assets.iisu.network/")
+      ? { url: new URL(url), origin: { prefix: "", minIntervalMs: 250 } }
+      : null,
+}));
 
 describe("syncShelfArtFiles", () => {
   let directory: string;
@@ -66,8 +73,16 @@ describe("syncShelfArtFiles", () => {
       url,
       expect.objectContaining({
         headers: { Referer: "referer-for:assets.iisu.network" },
+        minIntervalMs: 250,
       }),
     );
+  });
+
+  it("ne télécharge rien hors des adresses déclarées par les sources", async () => {
+    await expect(
+      syncShelfArtFiles([{ url: "http://169.254.169.254/latest/meta-data" }]),
+    ).resolves.toBe(1);
+    expect(httpGet).not.toHaveBeenCalled();
   });
 
   it("rejects unsafe file identifiers", () => {

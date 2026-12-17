@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
     // Validée par le cœur contre les sources qui déclarent un corpus.
     source: source && source !== "all" ? source.slice(0, 100) : null,
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+    signal: req.signal,
   });
   return NextResponse.json(result, {
     headers: { "Cache-Control": "no-store" },

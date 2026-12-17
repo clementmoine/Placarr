@@ -173,6 +173,12 @@ export interface ProviderInfo {
    */
   remoteImageUserAgent?: { userAgent: string; hosts: readonly string[] };
   /**
+   * Préfixes d'adresse (https, terminés par `/`) d'où l'app peut télécharger les
+   * visuels d'étagère de cette source. Toute autre adresse est refusée.
+   * `minIntervalMs` : délai entre deux téléchargements, si la source en demande.
+   */
+  shelfArtOrigins?: readonly { prefix: string; minIntervalMs?: number }[];
+  /**
    * When set, FlareSolverr is only attempted once with this timeout (ms) for
    * this provider's cover CDN — no long retry. Omit for the default 60s pass.
    */

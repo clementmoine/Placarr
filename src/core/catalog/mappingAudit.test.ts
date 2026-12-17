@@ -61,6 +61,7 @@ describe("provider mapping probes", () => {
       [
         "abebooks",
         "achatmoinscher",
+        "albedo",
         "archichouette",
         "atariage",
         "babelio",
@@ -164,6 +165,7 @@ describe("provider mapping probes", () => {
         "tokyogamestory",
         "vivlio",
         "wikidata",
+        "wikimedia",
         "yugioh",
         "mtg",
       ].sort(),

@@ -98,6 +98,7 @@ export const iidbModule = defineProvider({
     canonical: false,
     isSecondary: true,
     defaultLanguage: "unknown",
+    shelfArtOrigins: [{ prefix: "https://assets.iisu.network/" }],
     coverUrlHost: "assets.iisu.network",
     remoteImageReferer: `${IIDB_BASE_URL}/`,
     websiteUrl: IIDB_BASE_URL,

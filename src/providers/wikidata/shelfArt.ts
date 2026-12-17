@@ -18,6 +18,11 @@ export const COMMONS_IMAGE_HOSTS = [
   "upload.wikimedia.org",
   "thumb.wikimedia.org",
 ] as const;
+/** Fichiers de Commons, originaux et vignettes ; la source limite le débit. */
+export const COMMONS_SHELF_ART_ORIGINS = [
+  "https://upload.wikimedia.org/wikipedia/commons/",
+  "https://thumb.wikimedia.org/wikipedia/commons/",
+].map((prefix) => ({ prefix, minIntervalMs: 500 }));
 const MAX_SEARCH_HITS = 20;
 const MAX_LOGOS = 12;
 

@@ -19,6 +19,7 @@ function fileNameFor(suggestion: ShelfArtSuggestion, mime: string): string {
   const extension = mime.split("/")[1]?.split("+")[0] || "png";
   const stem =
     suggestion.url
+      .split("?")[0]
       .split("/")
       .pop()
       ?.replace(/\.[a-z0-9]+$/i, "") || "logo";
@@ -67,7 +68,9 @@ export function ShelfArtPicker({
   const pick = async (suggestion: ShelfArtSuggestion) => {
     setPicking(suggestion.url);
     try {
-      const response = await fetch(remoteImageDisplaySrc(suggestion.url));
+      const response = await fetch(
+        suggestion.importUrl ?? remoteImageDisplaySrc(suggestion.url),
+      );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const mime = blob.type || "image/png";

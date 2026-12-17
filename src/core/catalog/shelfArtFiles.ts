@@ -7,6 +7,8 @@ import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import type { ShelfArtSuggestion } from "@/types/providerModule";
+
+import type { shelfArtOriginFor } from "./shelfArtOrigins";
 import { createLog } from "@/lib/log";
 
 const shelfArtLog = createLog("Shelf art");
@@ -34,19 +36,9 @@ export function shelfArtFilePath(
   );
 }
 
-function parseArtworkUrl(rawUrl: string): URL {
-  const url = new URL(rawUrl);
-  const allowed = url.hostname === "assets.iisu.network";
-  if (
-    !allowed ||
-    url.protocol !== "https:" ||
-    url.port ||
-    url.username ||
-    url.password
-  ) {
-    throw new Error("Unexpected shelf artwork URL");
-  }
-  return url;
+/** Adresse interne qui importe une image affichée directement depuis son CDN. */
+export function shelfArtImportUrl(url: string): string {
+  return `/api/shelves/art/file?url=${encodeURIComponent(url)}`;
 }
 
 function thumbnailFor(buffer: Buffer): Promise<Buffer> {
@@ -68,9 +60,12 @@ async function cacheArtwork(
   readCache: (url: string) => Buffer | undefined,
   suppliedFile: string | undefined,
   headersFor: (url: string) => Record<string, string>,
+  originFor: typeof shelfArtOriginFor,
   signal?: AbortSignal,
 ): Promise<void> {
-  const url = parseArtworkUrl(rawUrl);
+  const allowed = originFor(rawUrl);
+  if (!allowed) throw new Error("Unexpected shelf artwork URL");
+  const { url, origin } = allowed;
   const original = shelfArtFilePath(shelfArtFileKey(url.href), "originals")!;
   const needsDownload = !existsSync(original);
   const previews = [...previewUrls]
@@ -88,6 +83,7 @@ async function cacheArtwork(
     try {
       const { data } = await httpGet<ArrayBuffer>(url.href, {
         responseType: "arraybuffer",
+        minIntervalMs: origin.minIntervalMs,
         maxRedirects: 0,
         maxContentLength: 20 * 1024 * 1024,
         challengeFallback: false,
@@ -129,6 +125,7 @@ export async function syncShelfArtFiles(
     await import("@/core/enrich/media/remoteImageDiskCache");
   const { remoteImageRequestHeaders } =
     await import("@/core/enrich/media/remoteProxy");
+  const { shelfArtOriginFor } = await import("./shelfArtOrigins");
   const readCache = (url: string) => {
     const cached = findCachedRemoteImageUpload(url);
     const hash = createHash("md5").update(url).digest("hex");
@@ -158,6 +155,7 @@ export async function syncShelfArtFiles(
             readCache,
             suppliedFiles?.get(url),
             remoteImageRequestHeaders,
+            shelfArtOriginFor,
             signal,
           ),
         ),

@@ -9,6 +9,7 @@ import {
 } from "@/core/enrich/search/searchUtils";
 import { createTMDBResolver } from "./resolver";
 import { getTMDBSuggestions } from "./suggestions";
+import { TMDB_ORIGINALS, tmdbShelfArt } from "./shelfArt";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { defineProvider } from "@/providers/shared/defineProvider";
 
@@ -32,15 +33,18 @@ export const tmdbModule = defineProvider({
       "releaseDate",
       "duration",
       "people",
+      "shelfArt",
     ],
     auth: { kind: "key", env: ["TMDB_API_KEY"], free: true },
     supplyMode: "api_live",
+    shelfArtOrigins: [{ prefix: TMDB_ORIGINALS }],
     canonical: true,
     defaultLanguage: "fr",
     websiteUrl: "https://www.themoviedb.org/",
     apiKeyDashboardUrl: "https://www.themoviedb.org/settings/api",
     notes: "Films + séries (certifications = public conseillé).",
   },
+  ...tmdbShelfArt,
   contributeGameBarcodeEnrichment: () => ({
     fetchMovieByTitle: (title) => fetchFromTMDB(title),
     movieByTitleSlot: "tmdb",

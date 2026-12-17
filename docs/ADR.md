@@ -1293,6 +1293,7 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
 
 - **Date** : 2026-12-06
 - **Statut** : Accepté
+- **Remplacé en partie** : le point 4 l'est par l'ADR-054 (2026-12-17).
 - **Contexte** : le Catalogue admin doit rendre visibles les images de cartes,
   de jeux et les logos sans mélanger leurs modèles ni télécharger des corpus
   volumineux. L’index LaunchBox local contient 1 366 670 images, dont 145 799
@@ -1793,8 +1794,8 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
 ## ADR-054 — Visuels d'étagère distants, téléchargés depuis les seules adresses déclarées
 
 - **Date** : 2026-12-17
-- **Statut** : Proposée (le point 4 revient sur l'ADR-044, à valider par le
-  propriétaire)
+- **Statut** : Accepté (point 4 validé par le propriétaire le 2026-12-17 ; il
+  remplace le point 4 de l'ADR-044)
 - **Contexte** : LaunchBox, TMDB, Wikimedia Commons et Albedo proposent des
   logos d'étagère. Le téléchargement était filtré par une liste d'hôtes écrite
   dans le cœur, et la route d'import avait un paramètre par source.
@@ -1815,8 +1816,9 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
      pas vérifiées. Elles ne le sont toujours pas, ni pour TMDB. Le choix reste
      manuel et la source est affichée.
 - **Conséquences** : une nouvelle source n'ajoute ni hôte, ni branche dans le
-  cœur. Si le point 4 est refusé, retirer `suggestShelfArt` de
-  `providers/launchbox/shelfArt.ts` suffit : la vue « Logos » reste. Tests :
+  cœur. Un logo importé peut avoir un fond opaque. Pour revenir sur le point 4,
+  retirer `suggestShelfArt` de `providers/launchbox/shelfArt.ts` : la vue
+  « Logos » reste. Tests :
   `shelfArtOrigins.test.ts`, `shelfArtFiles.test.ts`,
   `localShelfArt.test.ts`, `shelfArtCatalogue.test.ts`.
 - **Alternatives écartées** : liste d'hôtes dans le cœur ; un paramètre de route

@@ -1751,6 +1751,15 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
     constat). `card-uv-rect.json` reste l'entrée de recadrage de
     l'extraction ; `scene.json` est ce que le rendu lit, écrit du même mesh
     par la même étape.
+  - **Addendum (2026-12-17), la vue du client** : un client pose la carte dans
+    plusieurs vues. Le pack déclare celle que l'app reprend, par le nom de son
+    canevas et de son rectangle, en un seul endroit
+    (`src/effects/<pack>/clientView.ts`) ; l'extraction y lit `pose.rest` et
+    `camera` ensemble. Le choix est une décision de produit, les valeurs restent
+    attestées. Vue absente ou ambiguë : `null`, jamais une autre vue.
+    `camera.distance` et `mesh.size` sont en unités d'objet du mesh et ne
+    s'appliquent qu'ensemble. Pokémon : la fiche de carte de la collection
+    (décision du propriétaire) ; l'autre option attestée est la vue de combat.
 - **Conséquences** :
   - Un nouveau finish arrive sans code de scène ; un nouveau client demande
     une recette de lecture dans son provider, pas du code de rendu.

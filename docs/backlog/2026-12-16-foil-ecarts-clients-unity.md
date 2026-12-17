@@ -198,9 +198,9 @@ principaux :
 
 | Vue (canevas / rectangle)                              | Carte à l'écran | Champ | Distance, en hauteurs de carte | Caméra        |
 | ------------------------------------------------------ | --------------- | ----- | ------------------------------ | ------------- |
-| `OverlayCanvas_BigCard` (carte en grand, menus)        | 85 %            | 60°   | 1,03                           | sans rotation |
+| `OverlayCanvas_BigCard` (achat en boutique)            | 85 %            | 60°   | 1,03                           | sans rotation |
 | `OverlayCanvas_PurchaseCard`                           | 69 %            | 60°   | 1,35                           | sans rotation |
-| `OverlayCanvas_FullCard` (fiche de carte, menus)       | 61 %            | 60°   | 1,43                           | sans rotation |
+| `OverlayCanvas_FullCard` (fiche de la collection)      | 61 %            | 60°   | 1,43                           | sans rotation |
 | `…BattleLandscapeCanvasesHolder / CardParent` (combat) | 58 %            | 20°   | 4,80                           | plonge de 63° |
 | `MatchResultsCanvas / MvpCardMover` (fin de partie)    | 59 %            | 15°   | 6,51                           | sans rotation |
 
@@ -337,7 +337,7 @@ couverture du texte indéterminée tant qu'aucune carte réelle n'existe.
 | P5  | **Fait (`fba35139`, détail sous le tableau).** La lumière tourne avec le pointeur ; dans le client elle est fixe et la carte tourne                                                                                                                                                                                                                                                                     | `CardLightDirectionSetting`, `DragRotator`                                                     | `lightDirection.ts:74-104`, `renderer.ts:1195-1202`                                                                       | 1       |
 | P6  | **Fait (`963fa23c`, détail sous le tableau).** Axe de lumière et limite d'ombre lus dans la fiche, que le client écrase par bloc de propriétés. Les fiches disent `(0,1,0)`, `(0,0,1)`, `(0,0,−1)`, `(5,1,0)` et des limites de 0,3 à 1 ; le client pose `(0,0,−1)` et 0,7 pour toutes, puis coupe l'ombrage pour les cartes vues de face : nous assombrissons des cartes que le client n'assombrit pas | `CardMaterialProperties.Default`                                                               | `lightDirection.ts:107-114` (`restLightFromSheet`), `materialSheets.json`                                                 | 1       |
 | P7  | **Fait (`fba35139`, détail sous le tableau).** `FlatSilver` et `SvUltra` reçoivent les varyings de l'autre convention : leurs tangente, normale et bitangente sont des lignes de matrice mélangées                                                                                                                                                                                                      | `FlatSilver.frag:162-173`                                                                      | `renderer.ts:123-126` ; le commentaire `lightDirection.ts:189-194` décrit le symptôme                                     | 1       |
-| P8  | **En partie (`fba35139`, `98e13e0e`) : le repos penché est supprimé, l'œil est dans l'axe de la carte posée ; restent la distance et la taille.** Caméra, taille de carte, repos penché : réglés à l'œil, justifiés par des noms de finishes                                                                                                                                                            | caméra `CardCamera` : perspective 60°, dans l'axe de la carte                                  | `lightDirection.ts:44-68`, `:181-186` ; `renderer.ts:63-75`                                                               | 2       |
+| P8  | **Fait (`fba35139`, `98e13e0e`, puis `4bf8d2da` pour la distance et la taille, détail sous le tableau).** Caméra, taille de carte, repos penché : réglés à l'œil, justifiés par des noms de finishes                                                                                                                                                                                                    | caméra `CardCamera` : perspective 60°, dans l'axe de la carte                                  | `lightDirection.ts:44-68`, `:181-186` ; `renderer.ts:63-75`                                                               | 2       |
 | P9  | **Tranché (`fba35139`) : l'amplitude sous le pointeur est un choix d'interaction de l'app, déclaré en un seul endroit (`leanPolicy.ts`), pas une valeur du client.** Amplitude d'inclinaison ±18° ; le client borne à 29,1° (valeurs sérialisées ; 39,8° avec celles du constructeur)                                                                                                                   | `DragRotator..ctor`                                                                            | `leanPolicy.ts:9`                                                                                                         | 2       |
 | P10 | **Fait (`a3942696`, `31c603ac`, détail au §3.5).** Laminé choisi par une énumération et trois noms de textures en dur ; le client lit le nom de la plaque dans le manifeste de la carte                                                                                                                                                                                                                 | `ApplyCardMaterialProperties`, champ `_cc`                                                     | `materials.ts:355-382`                                                                                                    | 2       |
 | P11 | **Fait (`31c603ac`, détail au §3.5) : 51 liaisons étaient redondantes, 25 sans effet, une fausse (`SwHolo`), 4 remplissaient un slot que le client laisse vide ; restent 5 échantillonneurs que le shader ne déclare pas, non attestés.** 101 liaisons de textures écrites à la main par finish, dont des échantillonneurs anonymes (`_Sampler5705`) attribués par ressemblance                         | —                                                                                              | `materials.ts:126-314`                                                                                                    | 2       |
@@ -404,8 +404,8 @@ World : inchangés).
   direction), l'échelle en largeur change de 28 %.
 - **Coût** : chaque texture de carte Pokémon est agrandie à son carré
   (environ 40 % de mémoire GPU en plus par texture de carte).
-- **Reste dans le core** : la constante `LIVE_CARD_ASPECT` (géométrie de la
-  face dans le vertex), qui part avec la pose et la caméra (P4, P8).
+- ~~**Reste dans le core** : la constante `LIVE_CARD_ASPECT`~~ : partie avec
+  la caméra (P8, `4bf8d2da`).
 
 **P6, état au 2026-12-16** (`963fa23c`). L'extraction lit le code du client
 et ses scènes sérialisées (`lib/unity/clientShaderState.ts`, sorti du banc) et
@@ -494,7 +494,7 @@ Ce qui est fait :
   écrit celle de la vue où la carte est la plus grande à l'écran
   (`OverlayCanvas_BigCard`, caméra sans rotation), et la preuve dit combien de
   vues la partagent (11 sur 26). **Laquelle est « la » vue du produit reste
-  une décision du propriétaire** (tranche caméra) : en combat la normale monde
+  une décision du propriétaire** (prise le 2026-12-17, voir P8 plus bas) : en combat la normale monde
   vaut `(0 ; 0,89 ; −0,45)` et les fragments ne rendent pas le même foil.
 - **Vertex générique** : il reçoit la base inclinée et émet `TEXCOORD1..3` en
   lignes de matrice ou en vecteurs entiers selon ce que le fragment déclare
@@ -581,6 +581,89 @@ qui a fait retirer l'écart de l'œil dans cette tranche.
   prennent la pose neutre, sans le repos penché d'avant, avec une lumière du
   client qui n'est pas dans leur repère (sans effet, ombrage coupé).
   `foil-status` ne signale pas une pose absente.
+
+**P8, état au 2026-12-17** (`d5f7fec3` banc, `4bf8d2da` moteur). Tranche 4 du
+§8 : la distance de l'œil et la taille de la carte viennent du client.
+
+**Décision du propriétaire (2026-12-17)** : la pose de repos de l'app est la
+vue de menu, carte de face et en grand comme dans l'écran de collection. La vue
+de combat reste l'autre option attestée. Le choix est déclaré en un seul
+endroit, `effects/pokemon/clientView.ts`, que lisent le générateur et le banc.
+
+Ce qui a été relu dans les sources :
+
+| Fait                                                                                                                                                  | Preuve                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| La vue que prenait le générateur est une vue de menu, mais celle de **l'achat en boutique**, pas celle de la collection                               | `level4` : `OverlayCanvas_BigCard` porte `PurchaseableCardOverlayController` ; `BigCardOverlayController.cs` est sous `FrontEnd/Screens/ShopScreen` |
+| La fiche de la collection est `OverlayCanvas_FullCard` : c'est la vue déclarée                                                                        | `level4` : `AddCardOverlayManager` (`UI/DeckEditor/Collection/AddCardOverlayManager.cs`)                                                            |
+| Caméra `UI Overlays`, perspective, champ 60°, sans rotation ; carte à 61 % de la hauteur d'écran, 1,43 hauteur de carte                               | `level4`, deux ancres qui s'accordent. La troisième porte une échelle de 0,65 (animation) : écartée                                                 |
+| La taille du mesh compte, pas seulement le rapport : `RGBFoil` et `AngledPillars` ajoutent un axe unitaire à la position de la caméra en espace objet | `RGBFoil.frag:115-131`, `AngledPillars.frag:71`                                                                                                     |
+| Mesh `Card` : 6,397 × 8,900 unités d'objet                                                                                                            | `sharedassets1.assets` ; `Card3D.cardWidth` vaut 6,4                                                                                                |
+| La position absolue de la caméra est sans effet                                                                                                       | les 12 fragments qui normalisent `_WorldSpaceCameraPos` n'en tirent qu'une constante, effacée par `dFdx` / `dFdy`                                   |
+
+Les deux vues de menu ont la même pose : `pose.rest` ne change pas. La distance
+passe de 8,9 hauteurs (réglée à l'œil) à 1,43, soit 12,58 unités d'objet. Avec
+la vue boutique elle aurait été de 1,03.
+
+Ce qui est fait :
+
+- **`scene.json`** porte `camera.distance` (unités d'objet), `camera.fovDeg` et
+  `mesh.size`. Régénéré depuis le disque, sans Sync ni Extract.
+- **Le core** pose l'œil à cette distance et donne au vertex la taille de la
+  face. Retirés : `POSED_EYE_DISTANCE`, `LIVE_CARD_HALF_HEIGHT`,
+  `LIVE_CARD_ASPECT`. Distance et taille vont ensemble : si l'une manque, le
+  moteur garde les deux valeurs neutres.
+- **Le champ** est écrit avec sa preuve mais ne change rien de plus au rendu :
+  il est déjà compris dans la distance, et la carte n'est pas projetée. La
+  perspective CSS (900 px) reste un choix de l'app.
+- **Vue absente ou ambiguë** : valeurs `null`, aucune autre vue ne la remplace.
+
+Non attesté : la position de la carte à l'affichage (interface rangée hors
+écran : carte centrée) ; l'effet de `CustomCanvasScaler` hors 16:9 ; l'échelle
+du mesh dans le prefab de carte, supposée 1 parce que sa largeur est celle de
+`Card3D.cardWidth` à 0,05 % près ; si c'est `UI Overlays` ou la `CardCamera` de
+la même fiche qui dessine la carte (même champ, même axe, plans à 1247 et 1255
+unités de canevas).
+
+**Mesuré au banc**, vue `OverlayCanvas_FullCard`, écart moyen par canal (0 à 255) entre « Actuel » et « Proposé », images réduites à 64×90. L'horloge de la
+page est pilotée : 24 instants sur une période du balancement, les mêmes avant
+et après. Deux passages rendent les mêmes chiffres, sauf `SvUltra` (jusqu'à
+5 points selon la phase de départ). « Neutre » est le minimum, quand le
+balancement passe par zéro. Pointeur à 85 % / 25 %.
+
+| Finish                              | Neutre, avant → après | Repos moyen, avant → après | Incliné, avant → après |
+| ----------------------------------- | --------------------- | -------------------------- | ---------------------- |
+| `SolidColor`                        | 16,5 → 0,0            | 18,8 → 9,0                 | 16,9 → 19,8            |
+| `SunLava`                           | 9,1 → 0,0             | 9,8 → 6,8                  | 19,1 → 14,3            |
+| `AngledPillars`                     | 7,0 → 0,0             | 7,8 → 3,9                  | 8,8 → 7,5              |
+| `AceFoil`                           | 2,5 → 0,0             | 13,4 → 12,5                | 23,5 → 22,0            |
+| `PikachuFoil`                       | 2,3 → 0,0             | 24,2 → 24,0                | 34,3 → 33,7            |
+| `Celebrations`                      | 2,3 → 0,0             | 11,8 → 11,7                | 13,2 → 13,2            |
+| `RGBFoil`                           | 1,4 → 0,0             | 44,9 → 44,7                | 75,0 → 74,9            |
+| `SwHolo`                            | 1,3 → 0,0             | 2,3 → 1,7                  | 8,7 → 6,4              |
+| `DoubleRainbow`                     | 1,1 → 0,0             | 10,3 → 9,9                 | 20,0 → 20,1            |
+| `FlatSilver`                        | 1,0 → 0,0             | 9,4 → 9,1                  | 22,6 → 22,6            |
+| `SunPillar`                         | 0,9 → 0,0             | 7,2 → 6,9                  | 14,8 → 14,3            |
+| `SvUltra`                           | 0,6 → 0,0 à 0,5       | 10,2 → 7,9 à 10,0          | 14,8 → 10,2 à 14,7     |
+| `CrackedIce`                        | 0,4 → 0,0             | 2,6 → 2,4                  | 12,0 → 11,8            |
+| `RadiantHolo`                       | 0,2 → 0,0             | 5,2 → 5,2                  | 8,9 → 8,8              |
+| `Stamped`                           | 0,1 → 0,0             | 0,2 → 0,1                  | 0,2 → 0,3              |
+| `SwSecret`, `ClassicFoil`, `Cosmos` | 0,0 → 0,0             | inchangé                   | inchangé               |
+
+Carte au repos sans balancement, le moteur rend la même image que le banc. Ce
+qui reste vient de deux choix de l'app : le balancement au repos et l'amplitude
+de 18° contre 29,1°. `SolidColor` recule de 3 points sous le pointeur pour cette
+raison. Un écart nul dit que le moteur suit la scène lue, pas qu'il a été
+comparé à un client en marche.
+
+- **Lorcana et Fusion World** : `CardFoilCalendarWave`, `CardFoilGlitter`,
+  `foil-holo` et `para`, six instants chacun, identiques au pixel près avant et
+  après.
+- **Vu au playroom** (grille Pokémon, WebGL) : une vingtaine de tuiles, dont
+  `DoubleRainbow` sous le pointeur, `SunLava`, `SolidColor` et `RGBFoil`.
+- **Non vu** : la page servie telle quelle. Le serveur garde l'ancien
+  `scene.json` en mémoire ; la vérification a fait lire à la page le fichier du
+  disque. Tant qu'il n'a pas redémarré, Pokémon garde la distance neutre.
 
 ### 3.3 Lorcana
 
@@ -796,13 +879,13 @@ seulement pour recadrer les fichiers).
 
 Codé en dur, avec le nombre de finishes concernés :
 
-| Où                                                     | Quoi                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/render/foil/webgl/renderer.ts`                   | vertex unique pour trois clients ; ratio et demi-hauteur de la carte Pokémon ; ~~réécriture d'UV par nom d'échantillonneur~~ (supprimée, P2) ; replis par rôle ; constante `0.00392156886` ; noms `_Tilt`, `_DeviceRotationDegrees`, ~~`_OverallBrightness`~~ (supprimé, P6), `_HotFoilColor` ; repli `FrostCard.frag` |
-| ~~`core/render/foil/webgl/lightDirection.ts`~~         | supprimé (`fba35139`). Restent dans `core/render/foil/cardPose.ts` : la pose neutre et son œil `(0, 1.7, 1.3)` pour les packs sans pose, et la distance de l'œil d'une carte posée                                                                                                                                     |
-| `core/render/foil/leanPolicy.ts`                       | amplitudes 18° (choix de l'app, déclaré), 0,4, 1 ; pilotage du temps par l'inclinaison pour un shader                                                                                                                                                                                                                  |
-| `effects/pokemon/materials.ts`                         | ~~101 liaisons de textures, 6 textures en plus proche voisin, 3 plaques de laminé, flottants de base~~ (§3.5) ; restent 5 graines de bruit non attestées                                                                                                                                                               |
-| ~~`effects/dbsfw/materialRecipes.ts`, `cardSheet.ts`~~ | supprimés (§3.5)                                                                                                                                                                                                                                                                                                       |
+| Où                                                     | Quoi                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/render/foil/webgl/renderer.ts`                   | vertex unique pour trois clients ; ~~ratio et demi-hauteur de la carte Pokémon~~ (`4bf8d2da`) ; ~~réécriture d'UV par nom d'échantillonneur~~ (supprimée, P2) ; replis par rôle ; constante `0.00392156886` ; noms `_Tilt`, `_DeviceRotationDegrees`, ~~`_OverallBrightness`~~ (supprimé, P6), `_HotFoilColor` ; repli `FrostCard.frag` |
+| ~~`core/render/foil/webgl/lightDirection.ts`~~         | supprimé (`fba35139`). Restent dans `core/render/foil/cardPose.ts` : la pose neutre et son œil `(0, 1.7, 1.3)` pour les packs sans pose, la taille et la distance neutres qui vont avec                                                                                                                                                 |
+| `core/render/foil/leanPolicy.ts`                       | amplitudes 18° (choix de l'app, déclaré), 0,4, 1 ; pilotage du temps par l'inclinaison pour un shader                                                                                                                                                                                                                                   |
+| `effects/pokemon/materials.ts`                         | ~~101 liaisons de textures, 6 textures en plus proche voisin, 3 plaques de laminé, flottants de base~~ (§3.5) ; restent 5 graines de bruit non attestées                                                                                                                                                                                |
+| ~~`effects/dbsfw/materialRecipes.ts`, `cardSheet.ts`~~ | supprimés (§3.5)                                                                                                                                                                                                                                                                                                                        |
 
 Aucun de ces réglages n'est faux par négligence : chacun remplace une
 entrée que le dump ne donnait pas. Mais chacun est une dette par finish, et
@@ -1076,7 +1159,7 @@ Limites du banc, à connaître avant de juger à l'œil :
 - La vue du client se choisit dans une liste (les 26 lues, de la carte la
   plus grande à l'écran à la plus petite) ; elle fixe la distance de la
   caméra, son décalage et la pose monde de la carte. Le banc s'ouvre sur la
-  plus grande.
+  vue que le pack déclare.
 
 ## 6. Non attesté
 
@@ -1087,8 +1170,8 @@ Commun : rien n'a été comparé à un client en marche.
 position à l'affichage des interfaces rangées hors écran ; effet de
 `CustomCanvasScaler` hors 16:9 ; quelle vue du client utilise le seul
 chargeur « à plat » ;
-signe de la tangente du mesh ; laquelle des deux poses (menus, combat) est celle du produit ;
-si `DragRotator` pose une rotation locale ou monde ; la distance de l'œil.
+signe de la tangente du mesh ; échelle du mesh `Card` dans le prefab
+(supposée 1, voir P8) ; si `DragRotator` pose une rotation locale ou monde.
 
 **Lorcana** : plage, signe, axes et lissage de `_Tilt` ; condition de
 bascule entre repos et inclinaison ; sens de `_DeviceRotationDegrees` ; UV
@@ -1112,8 +1195,8 @@ Dans l'ordre du rapport gain sur effort :
    13 pour Fusion World, les mêmes que l'annexe Fusion World §3.12.
 4. **ADR du contrat §4.2** : ADR-053, **acceptée** par le propriétaire le
    2026-12-16. Tranches faites : P2 et P3 (`9009bea4`), P6 et fin de P1
-   (`963fa23c`), P4, P5, P7 et P9 (`fba35139`, `98e13e0e`). Suite, tranche par
-   tranche : §8.
+   (`963fa23c`), P4, P5, P7 et P9 (`fba35139`, `98e13e0e`), P8 (`4bf8d2da`). Suite,
+   tranche par tranche : §8.
 5. ~~**Extractions manquantes**~~ : faites le 2026-12-17 (§3.5), sauf L8 (code
    natif). Reste à relire la série `zsv10-5`.
 6. ~~**L1, L4, L6, L7** : corrections locales Lorcana~~ : faites
@@ -1126,14 +1209,14 @@ commit le réglage du core qu'elle remplace (ADR-053). Ordre proposé, par gain
 sur effort. « Attesté » renvoie au §2.2 et au §5 ; rien n'a été comparé à un
 client en marche.
 
-| #   | Tranche                                                              | Écarts         | Attesté                                                                                     | Non attesté                                                                                                                                                                                   | Ce qu'elle demande                                                                                                                                                                           |
-| --- | -------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | ~~Mesh : rectangle d'UV~~                                            | P2, P3         | fait (`9009bea4`)                                                                           | —                                                                                                                                                                                             | —                                                                                                                                                                                            |
-| 2   | ~~Globaux et bloc de propriétés par défaut~~                         | P6, fin P1     | fait (`963fa23c`)                                                                           | quelle vue utilise le chargeur « à plat » ; `_GlobalReducedMotionSetting` (gardé à 1 pour `SwSecret`, choix du propriétaire) ; la vitesse choisie par le joueur (1 est celle du constructeur) | —                                                                                                                                                                                            |
-| 3   | ~~Pose, inclinaison, matrices, vertex générique à deux conventions~~ | P4, P5, P7, P9 | fait (`fba35139`, `98e13e0e`)                                                               | le vertex lui-même ; signe de la tangente du mesh ; rotation locale ou monde du glisser ; l'amplitude sous le pointeur et le balancement au repos sont des choix de l'app                     | —                                                                                                                                                                                            |
-| 4   | Caméra                                                               | P8             | 26 vues lues (champ, distance en hauteurs de carte, rotation), à 16:9                       | position à l'affichage des interfaces rangées hors écran ; `CustomCanvasScaler` hors 16:9 ; **laquelle des vues est « la » vue du produit** (décision du propriétaire)                        | la distance de l'œil (`POSED_EYE_DISTANCE`), la demi-hauteur 0,12 et `LIVE_CARD_ASPECT` disparaissent ; la vue choisie fixe aussi `pose.rest`, écrite aujourd'hui pour la vue la plus grande |
-| 5   | Scène Fusion World                                                   | F13            | les varyings (vertex lu dans le blob) ; l'espace linéaire                                   | ce qui fait tourner la carte et de combien ; type et pose de la caméra ; maillage : **toute la scène est une déclaration manuelle du pack, `source: null`**                                   | une déclaration dans `src/effects/dbsfw/`, visible « non attestée » au banc                                                                                                                  |
-| 6   | Phase d'inclinaison Lorcana                                          | L2, L5         | la loi au repos (`_TimeFactor × _CosTime.w`) ; `_TimeFactor` absent de la variante inclinée | plage, signe, axes et lissage de `_Tilt` ; sens de `_DeviceRotationDegrees` : déclaration manuelle                                                                                            | les amplitudes de `leanPolicy.ts` deviennent une déclaration du pack                                                                                                                         |
+| #   | Tranche                                                              | Écarts         | Attesté                                                                                                              | Non attesté                                                                                                                                                                                   | Ce qu'elle demande                                                          |
+| --- | -------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 1   | ~~Mesh : rectangle d'UV~~                                            | P2, P3         | fait (`9009bea4`)                                                                                                    | —                                                                                                                                                                                             | —                                                                           |
+| 2   | ~~Globaux et bloc de propriétés par défaut~~                         | P6, fin P1     | fait (`963fa23c`)                                                                                                    | quelle vue utilise le chargeur « à plat » ; `_GlobalReducedMotionSetting` (gardé à 1 pour `SwSecret`, choix du propriétaire) ; la vitesse choisie par le joueur (1 est celle du constructeur) | —                                                                           |
+| 3   | ~~Pose, inclinaison, matrices, vertex générique à deux conventions~~ | P4, P5, P7, P9 | fait (`fba35139`, `98e13e0e`)                                                                                        | le vertex lui-même ; signe de la tangente du mesh ; rotation locale ou monde du glisser ; l'amplitude sous le pointeur et le balancement au repos sont des choix de l'app                     | —                                                                           |
+| 4   | ~~Caméra~~                                                           | P8             | fait (`4bf8d2da`) : vue de menu déclarée (décision du propriétaire, 2026-12-17), distance et champ dans `scene.json` | position de la carte à l'affichage (centrée) ; `CustomCanvasScaler` hors 16:9 ; échelle du mesh dans le prefab                                                                                | —                                                                           |
+| 5   | Scène Fusion World                                                   | F13            | les varyings (vertex lu dans le blob) ; l'espace linéaire                                                            | ce qui fait tourner la carte et de combien ; type et pose de la caméra ; maillage : **toute la scène est une déclaration manuelle du pack, `source: null`**                                   | une déclaration dans `src/effects/dbsfw/`, visible « non attestée » au banc |
+| 6   | Phase d'inclinaison Lorcana                                          | L2, L5         | la loi au repos (`_TimeFactor × _CosTime.w`) ; `_TimeFactor` absent de la variante inclinée                          | plage, signe, axes et lissage de `_Tilt` ; sens de `_DeviceRotationDegrees` : déclaration manuelle                                                                                            | les amplitudes de `leanPolicy.ts` deviennent une déclaration du pack        |
 
 Puis les extractions manquantes (étape 5 du §7), qui ne sont pas de la scène :
 

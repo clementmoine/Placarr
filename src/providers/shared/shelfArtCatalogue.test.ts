@@ -86,6 +86,14 @@ describe("localLogoCatalogue", () => {
     expect(await suggest("Poké")).toEqual([]);
   });
 
+  it("distingue rien à chercher d'une source qui ne répond plus", async () => {
+    const refresh = (found: null | []) =>
+      localLogoCatalogue("demo", async () => found).catalog.refresh();
+    await expect(refresh(null)).resolves.toBeUndefined();
+    await expect(refresh([])).rejects.toThrow("aucun logo trouvé");
+    expect(catalogue.listShelfArtCatalogue()).toHaveLength(31);
+  });
+
   it("la sonde de mapping lit le corpus déclaré", async () => {
     const probe = shelfArtMappingProbe(catalogue, {
       name: "Pokémon",

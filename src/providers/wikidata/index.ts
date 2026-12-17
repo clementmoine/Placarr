@@ -18,17 +18,14 @@ import {
 const fetchBoardGameFromWikidata = createWikidataResolver("boardgames");
 const fetchGameFromWikidata = createWikidataResolver("games");
 
+/** Logos des étagères de la collection : leurs noms disent quoi chercher. */
 const wikidataShelfArt = localLogoCatalogue("wikidata", async (signal) => {
+  // Chargé à l'appel : le registre importe ce module sans base de données.
+  const { listShelfNames } = await import("@/core/catalog/shelfNames");
+  const names = await listShelfNames();
+  if (names.length === 0) return null;
   const catalogue: ShelfArtCatalogueEntry[] = [];
-  for (const name of [
-    "Pokémon",
-    "Mario",
-    "Zelda",
-    "PlayStation",
-    "Catan",
-    "Unlock!",
-    "Exit: The Game",
-  ]) {
+  for (const name of names) {
     signal?.throwIfAborted();
     const logos = await fetchWikidataShelfArt(name, signal);
     catalogue.push(...logos.map((art) => ({ name, art })));

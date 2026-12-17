@@ -725,7 +725,7 @@ Détail et références : annexe Lorcana §3.
 | L5  | **Fait (2026-12-17, transcrit, détail sous le tableau).** `_DeviceRotationDegrees` recevait un cap de boussole ; le client y met une orientation par paliers                                | 2       |
 | L6  | **Fait (`0f99cc23` pour l'extraction, `4d8b2db6` pour le pack, transcrit).** Finish `SatinShatteredGlass` non extrait, puis lu comme un finish alors que c'est une couche du finish `Satin` | 2       |
 | L7  | **Fait (`36f04c3e`, transcrit).** Second vernis : la liste manuelle avait 4 fragments, 5 lisent `_SecondTopLayerMask`. Le manifeste remplace la liste                                       | 2       |
-| L8  | **Bloqué : réglage posé par du code natif (détail au §3.5).** Textures de carte sans mips (fichiers de 1468×2048) : crénelage                                                               | 2       |
+| L8  | **Pas un écart (2026-12-17, lu dans le code natif, annexe §3 B5).** Textures de carte sans mips : le client les charge ainsi, mêmes fichiers et mêmes réglages que nous                     | —       |
 | L9  | **Fait (`7e23f5d5`, `31c603ac`, détail au §3.5).** L'extraction lit `wrapU` et `aniso`, champs qui n'existent pas ; l'anisotropie (8 sur `GlitterPattern`) n'est jamais appliquée           | 3       |
 
 **L2 et L5, état au 2026-12-17.** Le code natif (`libil2cpp.so`) a été
@@ -859,13 +859,13 @@ sont écrites par l'étape `extract`, qui passe avant.
 
 #### Inventaire
 
-| Extraction                    | Source, état au 2026-12-17                                                                             | Résultat                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| Défauts des shaders           | `shadersbundle` (Pokémon), `data.unity3d` (Lorcana), `packdata_assets_shader.bundle` (FW) : sur disque | `shaderProps.json`, trois packs                              |
-| Réglages d'import             | mêmes fichiers                                                                                         | `textureFlags.json` (Pokémon, FW), `manifest.json` (Lorcana) |
-| Matériau entier par carte     | 2 922 bundles Fusion World sur disque                                                                  | `cardMaterials.json` : 707 matériaux distincts, 2 754 cartes |
-| Champ `_cc`                   | bundles de cartes Pokémon sur disque, **sauf la série `zsv10-5`**                                      | `laminates.json` : 822 entrées sur 32 186 manifestes relus   |
-| Textures de carte Lorcana, L8 | réglées par `Lorcana.TextureLoader` (code natif)                                                       | rien à extraire : non attesté                                |
+| Extraction                    | Source, état au 2026-12-17                                                                             | Résultat                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Défauts des shaders           | `shadersbundle` (Pokémon), `data.unity3d` (Lorcana), `packdata_assets_shader.bundle` (FW) : sur disque | `shaderProps.json`, trois packs                                   |
+| Réglages d'import             | mêmes fichiers                                                                                         | `textureFlags.json` (Pokémon, FW), `manifest.json` (Lorcana)      |
+| Matériau entier par carte     | 2 922 bundles Fusion World sur disque                                                                  | `cardMaterials.json` : 707 matériaux distincts, 2 754 cartes      |
+| Champ `_cc`                   | bundles de cartes Pokémon sur disque, **sauf la série `zsv10-5`**                                      | `laminates.json` : 822 entrées sur 32 186 manifestes relus        |
+| Textures de carte Lorcana, L8 | `Lorcana.TextureLoader` et `LorcanaWebRequest.GetTexture` (code natif, lu le 2026-12-17)               | rien à extraire : bilinéaire, clamp, sans mips, déjà nos réglages |
 
 #### Ce que les sources disent, contre ce que nous faisions
 
@@ -1305,8 +1305,7 @@ Dans l'ordre du rapport gain sur effort :
    2026-12-16. Tranches faites : P2 et P3 (`9009bea4`), P6 et fin de P1
    (`963fa23c`), P4, P5, P7 et P9 (`fba35139`, `98e13e0e`), P8 (`4bf8d2da`). Suite,
    tranche par tranche : §8.
-5. ~~**Extractions manquantes**~~ : faites le 2026-12-17 (§3.5), sauf L8 (code
-   natif). Reste à relire la série `zsv10-5`.
+5. ~~**Extractions manquantes**~~ : faites le 2026-12-17 (§3.5). Reste à relire la série `zsv10-5`.
 6. ~~**L1, L4, L6, L7** : corrections locales Lorcana~~ : faites
    (`a1ce3476`, `90c5810a`, `4d8b2db6`, `36f04c3e`) (§3.3).
 
@@ -1328,11 +1327,11 @@ client en marche.
 
 Puis les extractions manquantes (étape 5 du §7), qui ne sont pas de la scène :
 
-| #   | Extraction                                       | Écarts                  | Attesté                                               | Non attesté |
-| --- | ------------------------------------------------ | ----------------------- | ----------------------------------------------------- | ----------- |
-| 7   | ~~Champ `_cc` du manifeste par carte (Pokémon)~~ | P10                     | fait (`a3942696`), sauf la série `zsv10-5`            | voir §3.5   |
-| 8   | ~~Matériau entier par print (Fusion World)~~     | F5, F6, F8, F9          | fait (`ed727f39`)                                     | voir §3.5   |
-| 9   | ~~`textures.json` (réglages par texture)~~       | L3, L8, L9, F11, P12    | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`) ; L8 bloqué | voir §3.5   |
-| 10  | ~~`shaderProps.json` (défauts par shader)~~      | P13, F10, P11 en partie | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`)             | voir §3.5   |
+| #   | Extraction                                       | Écarts                  | Attesté                                                 | Non attesté |
+| --- | ------------------------------------------------ | ----------------------- | ------------------------------------------------------- | ----------- |
+| 7   | ~~Champ `_cc` du manifeste par carte (Pokémon)~~ | P10                     | fait (`a3942696`), sauf la série `zsv10-5`              | voir §3.5   |
+| 8   | ~~Matériau entier par print (Fusion World)~~     | F5, F6, F8, F9          | fait (`ed727f39`)                                       | voir §3.5   |
+| 9   | ~~`textures.json` (réglages par texture)~~       | L3, L8, L9, F11, P12    | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`) ; L8 conforme | voir §3.5   |
+| 10  | ~~`shaderProps.json` (défauts par shader)~~      | P13, F10, P11 en partie | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`)               | voir §3.5   |
 
 F4 (cubemap) est fait, hors contrat de scène (§3.4). F7 et F12 sont faits (§3.5).

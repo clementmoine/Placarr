@@ -83,6 +83,13 @@ dans l'app.
     manettes.
 11. Le reste du backlog, dans l'ordre de ses sections.
 
+## Foils Pokémon en CSS
+
+- **CSS des foils Pokémon** (17 décembre) : étude faite, travail à lancer. Les
+  styles de Simey couvrent 93 % des cartes, nous n'en suivons que 39 % : choisir
+  par rareté et lire ses CSS au Sync, comme Lorcana.
+  [2026-12-17-css-pokemon.md](backlog/2026-12-17-css-pokemon.md).
+
 ## En attente du propriétaire (nuit du 10 au 11 décembre)
 
 Ce que la session ne peut pas faire seule. Le reste des priorités 1 à 8 est

@@ -2,6 +2,9 @@
 
 Contrat commun CSS+WebGL : [foil_effects.md](foil_effects.md).
 
+**Table du §1 périmée** : état réel, sources et plan dans
+[backlog/2026-12-17-css-pokemon.md](backlog/2026-12-17-css-pokemon.md).
+
 Dernière passe 2026-09-06. Depuis le 2026-11-22 : étape Sync Pokémon `simey` (`live/foil/simeyWeb.ts`, kit partagé `shared/webFoilKit` comme le visualiseur Lorcana) — HTTP au commit amont figé, provenance `logs/simey-source.json` (licence amont : GPL-3.0).
 
 **Règle licence.** Placarr = GPL-3.0-or-later. Arbres simey =

@@ -10,10 +10,12 @@
 import {
   FOIL_ACCENT_LAYER,
   type FoilAccent,
+  type FoilAccentLook,
   type FoilSheetStyle,
 } from "@/core/render/foil/types";
 import { readDataJsonSync } from "@/lib/foilMetaLoad";
 
+import accentFit from "./accentFit.json";
 import { lookupByBundle } from "./liveCardsLookups";
 import { sharedMotifStems } from "./materials";
 
@@ -150,14 +152,34 @@ const LIVE_BEAMS: Readonly<Record<string, { angle: string; width: string }>> = {
   SunBeam: { angle: "46.6deg", width: "25%" },
 };
 
+/** Effets que le banc sait mesurer : un motif, ou un reverse. */
+export const MEASURABLE_EFFECTS: readonly string[] = [
+  ...Object.keys(LIVE_MOTIFS),
+  ...Object.keys(LIVE_BEAMS),
+  "Rainbow",
+  "FlatSilver",
+];
+
 const textureUrl = (stem: string) => `/assets/pokemon/textures/${stem}.webp`;
+
+/**
+ * Réglages relevés par `scripts/measureFoilAccent.ts`, qui compare notre CSS au
+ * shader du client. Un effet absent n'a pas d'ajout : pas mesuré, ou l'ajout
+ * n'approche pas du client.
+ */
+const MEASURED: Readonly<Record<string, FoilAccentLook>> = accentFit.effects;
 
 /**
  * Images TCG Live d'un effet, pour les deux styles où Simey n'a qu'un dessin
  * générique : l'arc-en-ciel pour un reverse, le motif quand il y en a un.
  */
-function liveAccent(effect: string, rarity: string): FoilAccent | null {
+function liveAccent(
+  effect: string,
+  rarity: string,
+  look: FoilAccentLook | undefined = MEASURED[effect],
+): FoilAccent | null {
   if (rarity !== REVERSE_HOLO && rarity !== PLAIN_HOLO) return null;
+  if (!look) return null;
   const textures = sharedMotifStems(effect);
   const spectrum = Object.entries(textures).find(
     ([field]) => /spectrum/i.test(field) && !field.startsWith("_CC"),
@@ -170,11 +192,12 @@ function liveAccent(effect: string, rarity: string): FoilAccent | null {
     return {
       spectrum: textureUrl(spectrum),
       motif: { url: textureUrl(motif), size },
+      look,
     };
   }
   if (rarity !== REVERSE_HOLO) return null;
   const beams = LIVE_BEAMS[effect];
-  return { spectrum: textureUrl(spectrum), ...(beams ? { beams } : {}) };
+  return { spectrum: textureUrl(spectrum), look, ...(beams ? { beams } : {}) };
 }
 
 /** Avec un motif officiel, le dessin générique s'efface ; sinon il le porte. */
@@ -208,6 +231,8 @@ export type SimeyCard = {
   variant: string | null | undefined;
   /** Effet TCG Live (`Cosmos`…) : le seul que Simey range à part. */
   effect: string | null | undefined;
+  /** La carte a sa propre gravure. */
+  engraved?: boolean;
   /** Série TCG Live (`sv3-5`). */
   liveSet: string | null | undefined;
   /** Famille de la carte, quand le catalogue la donne. */
@@ -221,8 +246,12 @@ export function simeyRarity(card: SimeyCard): {
 } {
   const code = card.rarityCode ?? "";
   // Le motif imprimé passe avant la rareté : une commune peut être Master Ball.
+  // Gravé, c'est la gravure qui porte le motif : le style reverse la lit, alors
+  // que les petites Balls de Simey sont celles de la série 151.
   const ball = VARIANT_RARITY[card.variant ?? ""];
-  if (ball) return { rarity: ball, nearest: false };
+  if (ball) {
+    return { rarity: card.engraved ? REVERSE_HOLO : ball, nearest: false };
+  }
   if (card.variant === "ph") return { rarity: REVERSE_HOLO, nearest: false };
   if (card.effect === "Cosmos") {
     return { rarity: "rare holo cosmos", nearest: false };
@@ -240,6 +269,8 @@ export function loadSimeySheets(): SimeySheetFile | null {
 export function simeyStyle(
   card: SimeyCard,
   sheets: SimeySheetFile | null = loadSimeySheets(),
+  /** Pour le banc de mesure : réglage imposé à la place du relevé. */
+  look?: FoilAccentLook,
 ): FoilSheetStyle | null {
   if (!sheets) return null;
   const { rarity, nearest } = simeyRarity(card);
@@ -252,7 +283,7 @@ export function simeyStyle(
     .find((entry) => entry?.rarities.includes(rarity));
   if (!tree) return null;
   const trainer = /^(?:trainer|dresseur)/i.test(card.category ?? "");
-  const accent = liveAccent(card.effect ?? "", rarity);
+  const accent = liveAccent(card.effect ?? "", rarity, look);
   return {
     href: tree.href,
     scope: tree.scope,
@@ -271,24 +302,36 @@ export function simeyStyle(
 }
 
 /** Le style d'une carte désignée par son bundle TCG Live (`sv3-5_fr_006`). */
-export function simeyStyleForBundle(card: {
-  bundleId: string;
-  variant: string | null | undefined;
-  effect: string | null | undefined;
-  category?: string | null;
-  /** Plaque blanche liée : elle nomme la vraie variante (`…_wp_mph_…`). */
-  maskTex?: string | null;
-}): FoilSheetStyle | null {
+export function simeyStyleForBundle(
+  card: {
+    bundleId: string;
+    variant: string | null | undefined;
+    effect: string | null | undefined;
+    category?: string | null;
+    /** Plaque blanche liée : elle nomme la vraie variante (`…_wp_mph_…`). */
+    maskTex?: string | null;
+    /** Gravure de cette variante ; vide : elle n'en a pas. */
+    etchTex?: string | null;
+  },
+  look?: FoilAccentLook,
+): FoilSheetStyle | null {
   const plate = /_wp_([sm]ph)_/i.exec(card.maskTex ?? "")?.[1]?.toLowerCase();
   const variant = plate ?? card.variant ?? undefined;
   const row = lookupByBundle(card.bundleId, { variant });
-  return simeyStyle({
-    rarityCode: row?.rarityCode,
-    variant: row?.variant ?? variant,
-    effect: card.effect,
-    liveSet: row?.liveSet ?? card.bundleId,
-    category: card.category,
-  });
+  const style = simeyStyle(
+    {
+      rarityCode: row?.rarityCode,
+      variant: row?.variant ?? variant,
+      effect: card.effect,
+      liveSet: row?.liveSet ?? card.bundleId,
+      engraved: Boolean(card.etchTex),
+      category: card.category,
+    },
+    undefined,
+    look,
+  );
+  if (!style || card.etchTex === undefined || card.etchTex) return style;
+  return { ...style, engraving: "none" };
 }
 
 /** Démonstration de l'auteur, ouverte sur cette carte. */

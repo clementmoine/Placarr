@@ -1854,6 +1854,9 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
      `nearest`.
   5. Là où la source n'a qu'un dessin générique, le pack ajoute les images
      officielles de l'effet (`accent`) : arc-en-ciel, motif, rayons.
+  6. Les réglages de cet ajout sont mesurés face au shader du client
+     (`scripts/measureFoilAccent.ts`), jamais choisis à l'œil. Sans mesure, pas
+     d'ajout.
 - **Conséquences** : une mise à jour amont arrive au Sync suivant, sans code.
   Une rareté nouvelle chez TCG Live apparaît dans `foil-status`. Lorcana garde
   `recipes.json` : ses styles sont des règles simples, sans cascade.

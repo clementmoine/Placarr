@@ -64,7 +64,15 @@ export function FoilSheetLayers({
           "--seedy": y,
           "--cosmosbg": `${Math.floor(x * 734)}px ${Math.floor(y * 1280)}px`,
           "--card-scale": 1,
-          ...(accent ? { "--accent-spectrum": cssUrl(accent.spectrum) } : {}),
+          ...(accent
+            ? {
+                "--accent-spectrum": cssUrl(accent.spectrum),
+                "--accent-blend": accent.look.blend,
+                "--accent-opacity": accent.look.opacity,
+                "--accent-spread": `${accent.look.spread}%`,
+                "--accent-travel": accent.look.travel,
+              }
+            : {}),
           ...(accent?.beams
             ? {
                 "--accent-angle": accent.beams.angle,

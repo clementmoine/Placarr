@@ -14,6 +14,7 @@ import {
   simeyDemoUrl,
   simeyRarity,
   simeyStyle,
+  simeyStyleForBundle,
   unusedSimeyRarities,
   type SimeyCard,
   type SimeySheetFile,
@@ -167,6 +168,28 @@ describe("simeyStyle", () => {
           .map(([x, y]) => `${x} ${y}`);
         expect(scales, effect).toContain(repeat.join(" "));
       }
+    },
+  );
+
+  it("laisse la gravure porter le motif d'une Ball gravée", () => {
+    const rarity = (engraved: boolean) =>
+      simeyRarity(card({ variant: "mph", rarityCode: "C", engraved })).rarity;
+    expect(rarity(true)).toBe("reverse holo");
+    expect(rarity(false)).toBe("masterball holo");
+  });
+
+  it.skipIf(!loadSimeySheets())(
+    "écarte la gravure d'une variante qui n'en a pas",
+    () => {
+      const engraving = (etchTex?: string | null) =>
+        simeyStyleForBundle({
+          bundleId: "sv8-5_fr_001",
+          variant: "ph",
+          effect: "FlatSilver",
+          etchTex,
+        })?.engraving;
+      expect(engraving("sv8-5_etch_sph_fr_001")).toBe("asIs");
+      expect(engraving(null)).toBe("none");
     },
   );
 

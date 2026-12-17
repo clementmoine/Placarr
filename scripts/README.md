@@ -26,6 +26,7 @@ Classement établi le 9 décembre 2026 (lot G de
 | ------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `providerItemAudit.ts`                                        | Audit des sources sur des objets réels de la collection               |
 | `auditCatalogueMissingArt.ts`                                 | Cartes du catalogue sans face locale (admin « sans image »)           |
+| `measureFoilAccent.ts` (+ `…Page.ts`)                         | Règle les ajouts CSS Pokémon sur le shader du client (`CHROME_PATH`)  |
 | `auditFusionWorldFoilDump.ts`                                 | Plaques foil Fusion World présentes sur disque                        |
 | `auditNarutoCatalogueSurfaces.ts`                             | Promos et libellés erronés du catalogue Naruto Carddass               |
 | `auditNarutoFrPhantoms.ts`                                    | Numéros FR Carddass vus seulement sur le site, jamais imprimés        |

@@ -514,6 +514,7 @@ function artFromDump(
         variant: dumped.variant,
         effect: shader,
         maskTex: dumped.maskTex,
+        etchTex: dumped.etchTex,
       })
     : null;
   return {

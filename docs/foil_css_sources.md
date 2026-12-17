@@ -67,18 +67,54 @@ le seul style que rien n'appelle : Simey le réserve à une liste de cartes écr
 ## 4 bis. Images officielles dans les styles génériques
 
 Simey n'a qu'un dessin pour tous les reverses, et un seul pour les holos
-ordinaires. Là, et là seulement, `simeyStyle.ts` ajoute une couche
-(`FoilSheetStyle.accent`) faite des images TCG Live de l'effet :
+ordinaires. Là, et là seulement, `simeyStyle.ts` peut ajouter une couche
+(`FoilSheetStyle.accent`) faite des images TCG Live de l'effet : son arc-en-ciel,
+en rayons pour `SunBeam`, ou découpé par son motif, qui remplace alors les barres
+de Simey.
 
-- **Reverse** : l'arc-en-ciel de l'effet (`Rainbow`, `SunBeam`, `FlatSilver`… ont
-  chacun le leur), en rayons penchés pour `SunBeam`.
-- **Motif officiel** (`CrackedIce`, `Galaxy`, `Tinsel`, `ClassicFoil`,
-  `PikachuFoil`) : il découpe l'arc-en-ciel et remplace les barres de Simey.
+**Rien n'y est réglé à l'œil.** `scripts/measureFoilAccent.ts` dessine la même
+carte avec le shader du client et avec notre CSS, sous sept angles, et garde les
+réglages du plus petit écart de couleur (Lab). Un tiers des cartes sert seulement
+à vérifier. Les valeurs sont dans `src/effects/pokemon/accentFit.json`. Un effet
+absent de ce fichier n'a pas d'ajout.
 
-Les images viennent du matériau de l'effet, donc du Sync. Répétitions et angle
-sont relevés dans le shader ; un test échoue si les répétitions changent. Le
-mélange (`overlay`, `color-dodge`, opacité) est un choix de Placarr, réglé face
-au rendu Unity : il n'est pas attesté.
+| Effet         | Cartes mesurées | Simey seul | Avec l'ajout |
+| ------------- | --------------- | ---------- | ------------ |
+| `ClassicFoil` | 12              | 60,04      | 17,04        |
+| `CrackedIce`  | 4               | 27,8       | 13,13        |
+| `FlatSilver`  | 12              | 8,83       | 8,77         |
+| `Galaxy`      | 12              | 39,27      | 16           |
+| `PikachuFoil` | 12              | 19,96      | 12,51        |
+| `Rainbow`     | 12              | 34,09      | 14,73        |
+| `SunBeam`     | 12              | 42,88      | 13,71        |
+| `Tinsel`      | 12              | 35,37      | 16,1         |
+
+L'écart compare la répartition des couleurs, leur variation avec l'angle et le
+long de la carte. Il ne compare pas point à point : les motifs n'ont pas la même
+phase des deux côtés. Répétitions et angle des motifs viennent du shader.
+
+`FlatSilver` (4 900 reverses) reste à Simey seul : l'ajout n'approche pas du
+client. Le premier réglage, fait à l'œil, l'en éloignait (24,3).
+
+**Poké Ball et Master Ball gravées** (Évolutions Prismatiques) : leur motif est la
+grande Ball de la gravure TCG Live. Elles prennent le style reverse, qui lit la
+gravure (écart 22,6), et pas les petites Balls de la série 151 (50,5).
+
+## 4 ter. Matrice des finitions
+
+| Finition                                                   | CSS                                            |
+| ---------------------------------------------------------- | ---------------------------------------------- |
+| Holo, reverse, Cosmos, V, VMAX, VSTAR, Radiant, Amazing    | Simey, tel quel                                |
+| Rainbow, secrète, chromatique, ex, illustration, hyper     | Simey, tel quel                                |
+| Poké Ball, Master Ball                                     | Simey 151, ou gravure officielle               |
+| Love Ball, Quick Ball, Dusk Ball… (reverses Méga)          | Reverse ; le motif est dans le masque TCG Live |
+| Cracked Ice, Tinsel, Galaxy, 30e anniversaire              | Motif officiel, mesuré                         |
+| EX, GX, BREAK, Prism, HIGH-TECH, Pokémon personnage        | Style le plus proche (`nearest`)               |
+| Mega Hyper Rare, Mega Attack Rare, Black White Rare        | Style le plus proche (`nearest`), 22 cartes    |
+| Séries d'avant Noir & Blanc (Starlight, e-Reader, Gold ★…) | Rien : absentes de TCG Live, donc sans masque  |
+
+TCGdex nomme la finition imprimée (`variants_detailed[].foil`), mais pour 57
+cartes sur 1 006 sondées le 2026-12-17 : trop peu pour choisir un style.
 
 ## 5. Vérifier
 

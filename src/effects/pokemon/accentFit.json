@@ -1,0 +1,90 @@
+{
+  "source": "scripts/measureFoilAccent.ts : écart moyen (Lab) avec le shader TCG Live, sur des cartes non vues au réglage",
+  "measuredAt": "2026-12-17",
+  "effects": {
+    "ClassicFoil": {
+      "blend": "hard-light",
+      "opacity": 0.45,
+      "spread": 200,
+      "travel": 24
+    },
+    "CrackedIce": {
+      "blend": "color-dodge",
+      "opacity": 0.95,
+      "spread": 800,
+      "travel": 16
+    },
+    "Galaxy": {
+      "blend": "screen",
+      "opacity": 0.1,
+      "spread": 400,
+      "travel": 0
+    },
+    "PikachuFoil": {
+      "blend": "normal",
+      "opacity": 0.9,
+      "spread": 300,
+      "travel": 16
+    },
+    "Rainbow": {
+      "blend": "screen",
+      "opacity": 1,
+      "spread": 150,
+      "travel": 12
+    },
+    "SunBeam": {
+      "blend": "overlay",
+      "opacity": 0.8,
+      "spread": 300,
+      "travel": 16
+    },
+    "Tinsel": {
+      "blend": "color-dodge",
+      "opacity": 0.35,
+      "spread": 150,
+      "travel": 6
+    }
+  },
+  "gaps": {
+    "ClassicFoil": {
+      "without": 60.04,
+      "with": 17.04,
+      "cards": 12
+    },
+    "CrackedIce": {
+      "without": 27.8,
+      "with": 13.13,
+      "cards": 4
+    },
+    "FlatSilver": {
+      "without": 8.83,
+      "with": 8.77,
+      "cards": 12
+    },
+    "Galaxy": {
+      "without": 39.27,
+      "with": 16,
+      "cards": 12
+    },
+    "PikachuFoil": {
+      "without": 19.96,
+      "with": 12.51,
+      "cards": 12
+    },
+    "Rainbow": {
+      "without": 34.09,
+      "with": 14.73,
+      "cards": 12
+    },
+    "SunBeam": {
+      "without": 42.88,
+      "with": 13.71,
+      "cards": 12
+    },
+    "Tinsel": {
+      "without": 35.37,
+      "with": 16.1,
+      "cards": 12
+    }
+  }
+}

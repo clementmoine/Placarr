@@ -152,8 +152,12 @@ export type FoilSheetStyle = {
   attributes: Readonly<Record<string, string>>;
   /** Comment la feuille lit ses masques. */
   maskMode: "alpha" | "luminance";
-  /** Gravure attendue : traits clairs sur noir, ou celle du client telle quelle. */
-  engraving: "lightOnDark" | "asIs";
+  /**
+   * Gravure attendue : traits clairs sur noir, celle du client telle quelle, ou
+   * aucune. Un tirage partage sa gravure entre ses finitions : `none` l'écarte de
+   * celles qui ne la portent pas.
+   */
+  engraving: "lightOnDark" | "asIs" | "none";
   /** La brillance entoure l'illustration (reverse) au lieu de la couvrir. */
   aroundArt?: boolean;
   /** La source n'a pas cette carte : c'est le style le plus proche. */
@@ -168,6 +172,17 @@ export type FoilSheetStyle = {
 /** Emplacement de l'accent parmi les couches d'une feuille. */
 export const FOIL_ACCENT_LAYER = "foil-accent";
 
+export type FoilAccentLook = {
+  /** Mode de fusion CSS sur la carte. */
+  blend: string;
+  /** De 0 à 1. */
+  opacity: number;
+  /** Largeur de l'arc-en-ciel, en pour cent de la carte (hors rayons). */
+  spread: number;
+  /** Course des couleurs quand la carte penche. */
+  travel: number;
+};
+
 export type FoilAccent = {
   /** Arc-en-ciel de l'effet, qui défile avec la lumière. */
   spectrum: string;
@@ -175,6 +190,8 @@ export type FoilAccent = {
   motif?: { url: string; size: string };
   /** Rayons : l'arc-en-ciel répété en bandes penchées. */
   beams?: { angle: string; width: string };
+  /** Réglages mesurés face au rendu du client. */
+  look: FoilAccentLook;
 };
 
 export type FoilCssRecipe = {

@@ -181,7 +181,7 @@ describe("extra coats", () => {
   });
 
   it("leaves the finishes that ship alone without one", () => {
-    for (const id of ["silver", "lava", "magma", "glitter"] as const) {
+    for (const id of ["silver", "lava", "magma", "tinsel"] as const) {
       expect(holoShader(id)!.overlay).toBeUndefined();
     }
   });

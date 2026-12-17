@@ -4,14 +4,8 @@
 
 import { loadLorcanaWebRecipes } from "@/lib/foilMetaLoad";
 
-import { isHoloShaderId, type HoloShaderId } from "./holoShaderIds";
+import { isHoloShaderId } from "./holoShaderIds";
 import type { HoloShader } from "./holoShaders";
-
-/** Second coats that sit above a finish (not expressed as one upstream rule). */
-const OVERLAY_BY_FINISH: Readonly<Record<string, HoloShaderId>> = {
-  lore: "loreShine",
-  satin: "satinShine",
-};
 
 export function hasLorcanaWebLook(id: string): boolean {
   return Boolean(loadLorcanaWebRecipes().looks?.[id]);
@@ -50,7 +44,8 @@ export function lorcanaWebHoloShader(id: string): HoloShader | null {
     mixBlendMode: decl.mixBlendMode || "normal",
     ...(decl.opacity != null ? { opacity: decl.opacity } : {}),
     ...(decl.filter ? { filter: spacedCssFilter(decl.filter) } : {}),
-    ...(OVERLAY_BY_FINISH[id] ? { overlay: OVERLAY_BY_FINISH[id] } : {}),
+    ...(isHoloShaderId(decl.overlay) ? { overlay: decl.overlay } : {}),
+    aboveGlare: true,
     pointerFalloff: false,
   };
 }

@@ -16,6 +16,8 @@ export type LorcanaWebLookDecl = {
   mixBlendMode?: string;
   opacity?: number;
   filter?: string;
+  /** Second reflet que le site pose au-dessus de ce finish (id de look). */
+  overlay?: string;
 };
 
 export type LorcanaWebRecipesFile = {
@@ -41,10 +43,27 @@ const LOOK_PROPS = [
 /** Second varnish coat — HoloCardImage clones hotFoil with --topcolor2. */
 const SKIP_SELECTORS = new Set([".foil-top-shine-2 .foil-inner"]);
 
+const DATA_URL_RE = /url\(\s*(?:"data:[^"]*"|'data:[^']*'|data:[^)]*)\s*\)/gi;
+
 /**
  * Rewrite hashed CDN urls + Placarr idle contract (`--combined`).
+ *
+ * Une image écrite dans la feuille (`data:`) n'a pas de fichier : elle reste
+ * telle quelle, octet pour octet.
  */
 export function normalizeRecipeValue(value: string): string {
+  const inlined: string[] = [];
+  const held = value.replace(DATA_URL_RE, (url) => {
+    inlined.push(url);
+    return `@inline${inlined.length - 1}@`;
+  });
+  return normalizeDeclaration(held).replace(
+    /@inline(\d+)@/g,
+    (_m, index: string) => inlined[Number(index)]!,
+  );
+}
+
+function normalizeDeclaration(value: string): string {
   return value
     .replace(
       /url\(\s*['"]?\/assets\/([a-z0-9]+)(?:-[A-Za-z0-9_-]+)?\.((?:jpe?g|png|webp))['"]?\s*\)/gi,
@@ -78,7 +97,7 @@ export function classifyFoilInnerSelector(selector: string): {
   finishes: string[];
   varnish?: string;
 } | null {
-  const sel = selector.replace(/\s+/g, " ").trim();
+  const sel = selector.trim();
   if (SKIP_SELECTORS.has(sel)) return null;
 
   if (sel === ".foil-top-shine.ChromeRainbowHotFoil .foil-inner") {
@@ -96,15 +115,6 @@ export function classifyFoilInnerSelector(selector: string): {
   }
   if (sel === ".satin-shine .foil-inner") {
     return { lookId: "satinShine", finishes: [] };
-  }
-
-  // Shared FreeForm rule
-  if (
-    sel.includes("FreeForm1") &&
-    sel.includes("FreeForm2") &&
-    sel.includes(".foil-inner")
-  ) {
-    return { lookId: "freeForm", finishes: ["FreeForm1", "FreeForm2"] };
   }
 
   const finishMatch = sel.match(
@@ -150,20 +160,45 @@ function declFromProps(
 }
 
 /**
- * Prefer dumped texture files over inlined data: urls when a stem is known
- * (SeaWave's seawavec was historically inlined in the viewer CSS).
+ * Une règle par sélecteur, avec ce que la cascade lui donne : le site écrit
+ * `.foil-top-shine.ChromeRainbowHotFoil .foil-inner` par-dessus la règle de
+ * `.foil-top-shine .foil-inner`, et n'y répète pas le filtre.
  */
-function preferDumpedTextures(
-  lookId: string,
-  decl: LorcanaWebLookDecl,
-): LorcanaWebLookDecl {
-  if (lookId !== "seaWave") return decl;
-  const next = decl.backgroundImage.replace(
-    /url\(\s*data:image\/[^)]+\)/i,
-    `url(${LORCANA_WEB_TEXTURE_BASE}/seawavec.jpg)`,
-  );
-  if (next === decl.backgroundImage) return decl;
-  return { ...decl, backgroundImage: next };
+function cascadedRules(
+  rules: Readonly<Record<string, Record<string, string>>>,
+): [string, Record<string, string>][] {
+  const bySelector = new Map<string, Record<string, string>>();
+  for (const [list, props] of Object.entries(rules)) {
+    for (const part of list.split(",")) {
+      const selector = part.replace(/\s+/g, " ").trim();
+      bySelector.set(selector, { ...bySelector.get(selector), ...props });
+    }
+  }
+  return [...bySelector].map(([selector, props]) => {
+    const general = selector.replace(/^(\.[\w-]+)\.[\w-]+(?= )/, "$1");
+    const inherited = general === selector ? {} : bySelector.get(general);
+    return [selector, { ...inherited, ...props }];
+  });
+}
+
+/**
+ * Finish → second reflet, lu dans le script du site : c'est lui, pas la feuille
+ * de style, qui décide quels finishes reçoivent `.satin-shine` ou `.lore-shine`.
+ */
+export function overlaysFromViewerScripts(
+  scripts: readonly string[],
+): Record<string, string> {
+  const overlays: Record<string, string> = {};
+  const rule =
+    /(?:\[([^\]]+)\]\.includes\([\w$.]+\.foil_type\)|\.foil_type===?([`'"]\w+[`'"]))[^[\]]{0,160}?className:[`'"]([a-z]+)-shine[`'"]/g;
+  for (const script of scripts) {
+    for (const [, list, single, coat] of script.matchAll(rule)) {
+      for (const finish of (list ?? single ?? "").matchAll(/\w+/g)) {
+        overlays[finish[0]] = `${coat}Shine`;
+      }
+    }
+  }
+  return overlays;
 }
 
 /**
@@ -171,18 +206,19 @@ function preferDumpedTextures(
  */
 export function recipesFromSelectorRules(
   rules: Readonly<Record<string, Record<string, string>>>,
+  overlays: Readonly<Record<string, string>> = {},
 ): LorcanaWebRecipesFile {
   const looks: Record<string, LorcanaWebLookDecl> = {};
   const finishMap: Record<string, string> = {};
   const varnishMap: Record<string, string> = {};
 
-  for (const [selector, props] of Object.entries(rules)) {
+  for (const [selector, props] of cascadedRules(rules)) {
     const classified = classifyFoilInnerSelector(selector);
     if (!classified) continue;
     const decl = declFromProps(props);
     if (!decl) continue;
-    const look = preferDumpedTextures(classified.lookId, decl);
-    looks[classified.lookId] = look;
+    const overlay = overlays[classified.finishes[0] ?? ""];
+    looks[classified.lookId] = overlay ? { ...decl, overlay } : decl;
     for (const finish of classified.finishes) {
       finishMap[finish] = classified.lookId;
     }
@@ -322,6 +358,10 @@ export function textureStemsFromRecipes(
 
 export function recipesFromCssSheets(
   sheets: readonly string[],
+  overlays: Readonly<Record<string, string>> = {},
 ): LorcanaWebRecipesFile {
-  return recipesFromSelectorRules(parseFoilInnerRulesFromCssSheets(sheets));
+  return recipesFromSelectorRules(
+    parseFoilInnerRulesFromCssSheets(sheets),
+    overlays,
+  );
 }

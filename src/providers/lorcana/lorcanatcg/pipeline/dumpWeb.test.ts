@@ -4,6 +4,7 @@ import {
   discoverCssPaths,
   dumpLorcanaWeb,
   fetchViewerBytes,
+  missingRecipeTextures,
   parseAllAssetStems,
   parseAssetRefs,
   scrapeViewer,
@@ -82,6 +83,25 @@ describe("dumpWeb", () => {
   it("discoverCssPaths finds routes/index sheets", () => {
     const html = '<link rel="stylesheet" href="/assets/routes-DdJjns6d.css">';
     expect(discoverCssPaths(html)).toEqual(["/assets/routes-DdJjns6d.css"]);
+  });
+});
+
+describe("missingRecipeTextures", () => {
+  it("nomme une texture citée sans fichier, pas une image écrite sur place", () => {
+    const recipes = {
+      version: 1 as const,
+      looks: {
+        a: {
+          backgroundImage:
+            "url(data:image/png;base64,AA), url(/assets/lorcana/web/b.jpg), url(/assets/lorcana/web/c.jpg)",
+        },
+      },
+      finishMap: {},
+      varnishMap: {},
+    };
+    expect(missingRecipeTextures(recipes, new Set(["c.jpg"]))).toEqual([
+      "b.jpg",
+    ]);
   });
 });
 

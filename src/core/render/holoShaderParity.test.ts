@@ -1,8 +1,10 @@
+import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { loadLorcanaWebRecipes } from "@/lib/foilMetaLoad";
+import { missingRecipeTextures } from "@/providers/lorcana/lorcanatcg/pipeline/dumpWeb";
 import {
   recipesFromSelectorRules,
   type LorcanaWebRecipesFile,
@@ -112,8 +114,23 @@ describe("Lorcana recipes dump ↔ holoShader", () => {
     });
   }
 
-  it("keeps lore / satin overlay coats", () => {
+  it("pose les seconds reflets que le site pose", () => {
     expect(shaderOf("lore").overlay).toBe("loreShine");
-    expect(shaderOf("satin").overlay).toBe("satinShine");
+    for (const id of [
+      "satin",
+      "freeForm2",
+      "glitter",
+      "calendarWave",
+      "rainbowPillars",
+    ]) {
+      expect(shaderOf(id).overlay, id).toBe("satinShine");
+    }
+    expect(shaderOf("freeForm1").overlay).toBeUndefined();
+  });
+
+  it("ne cite aucune texture absente du disque", () => {
+    const files = new Set(readdirSync(path.dirname(RECIPES_PATH)));
+    const recipesFile = readJsonFile<LorcanaWebRecipesFile>(RECIPES_PATH);
+    expect(missingRecipeTextures(recipesFile, files)).toEqual([]);
   });
 });

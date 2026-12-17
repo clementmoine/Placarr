@@ -70,6 +70,7 @@ export type LorcanaWebRecipesMeta = {
       mixBlendMode?: string;
       opacity?: number;
       filter?: string;
+      overlay?: string;
     }
   >;
   finishMap?: Record<string, string>;

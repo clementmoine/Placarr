@@ -29,7 +29,6 @@ import {
   sealedBagOuterAspect,
 } from "@/core/render/sealedBag";
 import { listEffectPacks } from "@/effects";
-import { isUnityOnlyVarnish } from "@/effects/lorcana/resolveMaterial";
 import { SegmentedControl } from "@/components/admin/SegmentedControl";
 import type { PlayroomArt } from "@/effects/pokemon/playroomArt";
 import {
@@ -269,6 +268,8 @@ function resolveComparePair(value: string | null): ComparePair {
 type AdaptedPrint = {
   sample: PlayroomSample;
   own: VariantRendering;
+  /** Aucune carte ne porte ce vernis : celle-ci en montre un autre, ou aucun. */
+  borrowed: boolean;
 };
 
 /** Cap how many prints we resolve per material — enough to find a mask, not the whole set. */
@@ -379,13 +380,13 @@ function useAdaptedPrint(
       if (requireVarnishMask && !resolved.varnishMaskUrl) continue;
 
       let score = 1;
+      let borrowed = false;
       if (wantedVarnish) {
         const sampleVarnish = (
           info?.varnishType ?? sample.varnishType
         )?.toLowerCase();
         if (sampleVarnish !== wantedVarnish.toLowerCase()) {
-          // Unity `VarnishFoil` ≠ catalogue varnishType — keep finish match.
-          if (!isUnityOnlyVarnish(wantedVarnish)) continue;
+          borrowed = true;
           score = 2;
         } else {
           score = 3;
@@ -395,7 +396,7 @@ function useAdaptedPrint(
       }
 
       if (!best || score > best.score) {
-        best = { print: { sample, own: resolved }, score };
+        best = { print: { sample, own: resolved, borrowed }, score };
       }
     }
     return best?.print ?? null;
@@ -650,6 +651,12 @@ function MaterialTile({
 
   const own = adapted?.own;
   const sample = adapted?.sample;
+  const borrowedNote =
+    !packArt && adapted?.borrowed
+      ? fr
+        ? " · carte prêtée : aucune ne porte cet effet"
+        : " · borrowed card: none carries this effect"
+      : null;
   const surfaces = playroomSurfaceUrls({
     packArt: packArt ?? null,
     borrowed: own ?? null,
@@ -752,6 +759,7 @@ function MaterialTile({
           <p className={captionClass}>{materialName}</p>
           <p className={subCaptionClass}>
             {packArt?.label ?? sample?.name ?? finish ?? "—"}
+            {borrowedNote}
             <span className="ml-1 text-muted-foreground/70">
               · {fr ? "inspecter" : "inspect"}
             </span>
@@ -762,6 +770,7 @@ function MaterialTile({
           <p className={captionClass}>{materialName}</p>
           <p className={subCaptionClass}>
             {packArt?.label ?? sample?.name ?? finish ?? "—"}
+            {borrowedNote}
           </p>
         </div>
       )}

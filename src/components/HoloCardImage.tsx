@@ -599,6 +599,46 @@ export function HoloCardImage({
 
   const followPointer = trackPointer && !lightFromParent;
 
+  const varnishLayers = (
+    <>
+      {varnishMask && varnishShader && (
+        <div
+          aria-hidden
+          style={{
+            ...holoLayerStyle(varnishShader, tuning),
+            ...maskedByStyle(varnishMask),
+          }}
+          className={cn(
+            "pointer-events-none absolute inset-px overflow-hidden rounded-[inherit]",
+            varnishShader.layerClassName,
+          )}
+        />
+      )}
+
+      {secondVarnishMask && varnishShader && (
+        <div
+          aria-hidden
+          style={{
+            ...holoLayerStyle(varnishShader, tuning),
+            // The second coat sweeps its own hue, which is why the recipes
+            // keep `--topcolor2` apart from `--topcolor`.
+            backgroundImage: holoLayerStyle(
+              varnishShader,
+            ).backgroundImage?.replaceAll(
+              "var(--topcolor)",
+              "var(--topcolor2)",
+            ),
+            ...maskedByStyle(secondVarnishMask),
+          }}
+          className={cn(
+            "pointer-events-none absolute inset-px overflow-hidden rounded-[inherit]",
+            varnishShader.layerClassName,
+          )}
+        />
+      )}
+    </>
+  );
+
   return (
     <div
       ref={frameRef}
@@ -844,45 +884,12 @@ export function HoloCardImage({
                   />
                 ))}
 
-              {varnishMask && varnishShader && (
-                <div
-                  aria-hidden
-                  style={{
-                    ...holoLayerStyle(varnishShader, tuning),
-                    ...maskedByStyle(varnishMask),
-                  }}
-                  className={cn(
-                    "pointer-events-none absolute inset-px overflow-hidden rounded-[inherit]",
-                    varnishShader.layerClassName,
-                  )}
-                />
-              )}
-
-              {secondVarnishMask && varnishShader && (
-                <div
-                  aria-hidden
-                  style={{
-                    ...holoLayerStyle(varnishShader, tuning),
-                    // The second coat sweeps its own hue, which is why the recipes
-                    // keep `--topcolor2` apart from `--topcolor`.
-                    backgroundImage: holoLayerStyle(
-                      varnishShader,
-                    ).backgroundImage?.replaceAll(
-                      "var(--topcolor)",
-                      "var(--topcolor2)",
-                    ),
-                    ...maskedByStyle(secondVarnishMask),
-                  }}
-                  className={cn(
-                    "pointer-events-none absolute inset-px overflow-hidden rounded-[inherit]",
-                    varnishShader.layerClassName,
-                  )}
-                />
-              )}
+              {varnishShader?.aboveGlare ? null : varnishLayers}
 
               {/*
                 Glare rides on top of everything, unmasked: light falls on the
-                whole card. Finish-specific overrides match poke-holo
+                whole card — sauf un vernis que sa source pose au-dessus
+                (`aboveGlare`). Finish-specific overrides match poke-holo
                 (`radiant-holo.css`, `secret-rare.css`); others keep base overlay.
               */}
               <div
@@ -930,6 +937,8 @@ export function HoloCardImage({
                           }
                 }
               />
+
+              {varnishShader?.aboveGlare ? varnishLayers : null}
 
               {/*
                 Second glare (simey `.card__glare2`): white wash through the

@@ -8,7 +8,6 @@ import type {
   FoilPlayroomNeed,
 } from "@/types/providerModule";
 import { withPackCardUrls } from "@/effects/lorcana/packAssets";
-import { isUnityOnlyVarnish } from "@/effects/lorcana/resolveMaterial";
 
 import {
   LORCANA_DEFAULT_LANGUAGE,
@@ -44,16 +43,14 @@ function scoreCard(card: LorcanaCard, need: FoilPlayroomNeed): number {
   }
 
   if (need.varnish) {
-    if (isUnityOnlyVarnish(need.varnish)) {
-      // Prefer a print that already carries a varnish plate; else finish-only.
-      if (card.varnishMaskUrl) return 2;
-      return 1;
-    }
-    if ((card.varnishType ?? "").toLowerCase() !== need.varnish.toLowerCase()) {
-      return -1;
-    }
-    if (!card.varnishMaskUrl) return -1;
-    return 3;
+    const exact =
+      card.varnishType?.toLowerCase() === need.varnish.toLowerCase();
+    if (exact && card.varnishMaskUrl) return 3;
+    // Le client contient des vernis qu'aucune carte ne porte encore : à défaut
+    // d'une vraie carte, une carte prêtée du même finish, avec une plaque de
+    // vernis si possible.
+    if (!need.finish) return -1;
+    return card.varnishMaskUrl ? 2 : 1;
   }
 
   // Varnish-only materials (finish null, varnish null): any varnish mask works.

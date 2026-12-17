@@ -23,11 +23,12 @@ import {
 import { lorcanaWebRecipeTextureStems } from "@/effects/lorcana/cssRecipes";
 import { ensureLorcanaSetLogoIndex } from "@/providers/lorcana/lorcanatcg/sources/setLogos";
 import {
+  overlaysFromViewerScripts,
   recipesFromCssSheets,
   textureStemsFromRecipes,
   type LorcanaWebRecipesFile,
 } from "@/providers/lorcana/lorcanatcg/pipeline/webRecipes";
-import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -80,6 +81,12 @@ export function discoverCssPaths(html: string): string[] {
     }
   }
   return paths;
+}
+
+export function discoverScriptPaths(html: string): string[] {
+  return [
+    ...new Set([...html.matchAll(/\/assets\/[\w.-]+\.js\b/g)].map((m) => m[0])),
+  ];
 }
 
 /**
@@ -142,6 +149,7 @@ export async function scrapeViewer(): Promise<{
   refs: Record<string, string>;
   allStems: Record<string, string>;
   cssSheets: string[];
+  scripts: string[];
 }> {
   const html = (
     await fetchViewerBytes(`${VIEWER_BASE}/${VIEWER_LOCALE}`)
@@ -189,7 +197,19 @@ export async function scrapeViewer(): Promise<{
       `  ATTENTION ${cssFailures.length}/${cssPaths.length} CSS sheet(s) failed after retries — continuing with ${cssSheets.length}`,
     );
   }
-  return { refs: merged, allStems, cssSheets };
+  const scripts: string[] = [];
+  for (const scriptPath of discoverScriptPaths(html)) {
+    try {
+      scripts.push(
+        (await fetchViewerBytes(`${VIEWER_BASE}${scriptPath}`)).toString(
+          "utf8",
+        ),
+      );
+    } catch (err) {
+      rawLog.info(`  ATTENTION script ${scriptPath}: ${err}`);
+    }
+  }
+  return { refs: merged, allStems, cssSheets, scripts };
 }
 
 function writeRecipesJson(dest: string, recipes: LorcanaWebRecipesFile): void {
@@ -207,6 +227,35 @@ function writeRecipesJson(dest: string, recipes: LorcanaWebRecipesFile): void {
     ),
   };
   writeJsonFile(path.join(dest, "recipes.json"), ordered);
+}
+
+/** Reflets déjà connus, quand le script du site ne se laisse plus lire. */
+function knownOverlays(dest: string): Record<string, string> {
+  const file = path.join(dest, "recipes.json");
+  if (!fs.existsSync(file)) return {};
+  const { finishMap, looks } = readJsonFile<LorcanaWebRecipesFile>(file);
+  return Object.fromEntries(
+    Object.entries(finishMap).flatMap(([finish, look]) => {
+      const overlay = looks[look]?.overlay;
+      return overlay ? [[finish, overlay]] : [];
+    }),
+  );
+}
+
+/** Textures qu'une recette nomme et que le disque n'a pas : un effet figé. */
+export function missingRecipeTextures(
+  recipes: LorcanaWebRecipesFile,
+  files: ReadonlySet<string>,
+): string[] {
+  const missing = new Set<string>();
+  for (const { backgroundImage } of Object.values(recipes.looks)) {
+    for (const [, name] of backgroundImage.matchAll(
+      /url\(\/assets\/lorcana\/web\/([\w.-]+)\)/g,
+    )) {
+      if (!files.has(name!)) missing.add(name!);
+    }
+  }
+  return [...missing].sort();
 }
 
 function writeSourceJson(
@@ -253,12 +302,14 @@ export async function dumpLorcanaWeb(
   let refs: Record<string, string> = {};
   let allStems: Record<string, string> = {};
   let cssSheets: string[] = [];
+  let scripts: string[] = [];
   let scrapeError: string | null = null;
   try {
     const scraped = await scrapeViewer();
     refs = scraped.refs;
     allStems = scraped.allStems;
     cssSheets = scraped.cssSheets;
+    scripts = scraped.scripts;
   } catch (err) {
     scrapeError = err instanceof Error ? err.message : String(err);
     rawLog.info(`  Viewer scrape failed after retries: ${scrapeError}`);
@@ -269,7 +320,14 @@ export async function dumpLorcanaWeb(
 
   let recipes: LorcanaWebRecipesFile | null = null;
   if (cssSheets.length > 0) {
-    recipes = recipesFromCssSheets(cssSheets);
+    let overlays = overlaysFromViewerScripts(scripts);
+    if (Object.keys(overlays).length === 0) {
+      rawLog.info(
+        "  ATTENTION reflets non lus dans le script — repris du disque",
+      );
+      overlays = knownOverlays(dest);
+    }
+    recipes = recipesFromCssSheets(cssSheets, overlays);
     writeRecipesJson(dest, recipes);
     rawLog.info(
       `  recipes.json: ${Object.keys(recipes.looks).length} look(s), ${Object.keys(recipes.finishMap).length} finish(es)`,
@@ -331,10 +389,16 @@ export async function dumpLorcanaWeb(
       `  ATTENTION ${missing}/${Object.keys(refs).length} texture(s) failed after retries`,
     );
   }
+  const absent = recipes
+    ? missingRecipeTextures(recipes, new Set(fs.readdirSync(dest)))
+    : [];
+  if (absent.length) {
+    rawLog.info(`  ATTENTION texture(s) sans fichier : ${absent.join(", ")}`);
+  }
   rawLog.info(`Terminé — ${written.length} fichier(s) → ${rel}`);
   return {
     provider: "lorcanaweb",
-    ok: missing === 0,
+    ok: missing === 0 && absent.length === 0,
     files: written.length,
     failed: missing,
     stems: Object.keys(refs).sort(),

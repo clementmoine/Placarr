@@ -97,6 +97,8 @@ export type HoloShader = {
    * shapes, which is what a cast-and-cure or cosmos print actually does.
    */
   carve?: MaskLayer;
+  /** Vernis que sa source dessine au-dessus du halo de lumière. */
+  aboveGlare?: boolean;
   /**
    * When `false`, skip the pointer radial falloff mask.
    * Lorcana web looks always opt out — cards.disneylorcana.com masks only with
@@ -132,7 +134,8 @@ export const HOLO_SHADER_IDS = [
   "verticalWave",
   "seaWave",
   "rainbowPillars",
-  "freeForm",
+  "freeForm1",
+  "freeForm2",
   "tinsel",
   "tempest",
   "calendarWave",

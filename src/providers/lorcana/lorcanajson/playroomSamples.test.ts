@@ -187,4 +187,12 @@ describe("pickLorcanaPlayroomSamples", () => {
     expect(sample?.printKey).toBe("lorcana:1-1-d23");
     expect(sample?.foilMaskUrl).toContain("ff2-mask");
   });
+
+  it("prête une carte du même finish quand aucune ne porte le vernis", () => {
+    const [sample] = pickLorcanaPlayroomSamples(catalog, [
+      { finish: "Satin", varnish: "ShatteredGlass" },
+    ]);
+    expect(sample?.printKey).toBe("lorcana:satin-hg");
+    expect(sample?.varnishType).toBe("HighGloss");
+  });
 });

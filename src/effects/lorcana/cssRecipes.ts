@@ -26,7 +26,7 @@ export const DEFAULT_VARNISH_CSS_ID = "hotFoil";
 const FINISH_CSS_ALIASES: Readonly<Record<string, string>> = {
   VertWave: "verticalWave",
   // Mis-peeled Unity leaf before `VarnishFoil` was a varnish suffix.
-  FreeForm2Varnish: "freeForm",
+  FreeForm2Varnish: "freeForm2",
 };
 
 function toCamelFinish(name: string): string {

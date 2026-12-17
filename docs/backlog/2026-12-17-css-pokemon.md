@@ -83,6 +83,21 @@ fichier. Limites : GitHub seulement, au plus 300 résultats par recherche.
 | [cards-css](https://github.com/kongyo2/cards-css)                         | MIT                                | 14 styles CSS génériques, pas des effets Pokémon                                                    |
 | [poke-tcg](https://github.com/kblauer/poke-tcg)                           | aucune : lecture seule             | Fenêtres d'illustration mesurées pour les cartes 1999-2007                                          |
 
+**Ajout du 2026-12-17, recherche web hors GitHub** (CodePen, npm, blogs) :
+
+- [holofoil](https://github.com/AkshitTiwarii/holofoil) — MIT, créé le
+  2026-12-12, trop récent pour la première recherche. 273 finitions en CSS, dont
+  `cracked-ice`, `shattered`, `confetti-foil`, `sunburst`, `galaxy`. Publié en
+  feuilles (`dist/css/*.css`), accepte un masque. Motifs génériques, pas mesurés
+  sur des cartes Pokémon. Structure simple (motif × spectre × `color-dodge`) : le
+  motif peut être une plaque TCG Live au lieu du sien.
+- [prismo](https://github.com/Tmauc/prismo) : reprend les styles et images de
+  Simey, rien de nouveau. [card-foil](https://github.com/sawyerWeld/card-foil) :
+  quatre palettes génériques.
+- Vus dans les résultats, code non lu :
+  [mintholo](https://github.com/HikariOri/mintholo),
+  [foilsmith](https://github.com/Tryptophan/foilsmith).
+
 Pour les effets absents de Simey, le meilleur appui est foilkit (motif) et notre
 propre shader Live (structure, textures).
 

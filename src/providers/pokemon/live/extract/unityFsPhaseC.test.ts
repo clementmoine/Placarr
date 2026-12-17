@@ -16,6 +16,7 @@ import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
 import { extractShaderFragsFromBytes } from "@/lib/unity/shader";
 import { resolveLiveFoilName } from "@/providers/pokemon/live/foil/liveShaderName";
 import { extractShadersBundle } from "@/providers/pokemon/live/foil/extractShadersBundle";
+import { writeShaderBundleData } from "@/providers/pokemon/live/foil/shaderBundleData";
 import { repoRoot } from "@/providers/shared/foilPaths";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
@@ -115,9 +116,7 @@ describe("unity Shader (Node)", () => {
       expect(Date.now() - t0).toBeLessThan(15_000);
       expect(result.sharedTextures).toBeGreaterThan(50);
       // Texture2D count in shadersbundle (ETC/DXT/ASTC shared plates).
-      expect(Object.keys(result.textureFlags).length).toBeGreaterThanOrEqual(
-        70,
-      );
+      expect(writeShaderBundleData(bundle, dir).textures).toBeGreaterThan(70);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

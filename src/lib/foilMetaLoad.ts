@@ -41,6 +41,12 @@ export const FOIL_META_KEYS = {
   sharedMotifs: "pokemon/foil/shared-motifs.json",
   fragStems: "pokemon/foil/frag-stems.json",
   pokemonScene: "pokemon/foil/scene.json",
+  pokemonShaderProps: "pokemon/foil/shaderProps.json",
+  laminates: "pokemon/foil/laminates.json",
+  lorcanaShaderProps: "lorcana/foil/shaderProps.json",
+  fusionWorldShaderProps: "dragonball/fw/foil/shaderProps.json",
+  fusionWorldTextureFlags: "dragonball/fw/foil/textureFlags.json",
+  fusionWorldMaterials: "dragonball/fw/foil/cardMaterials.json",
   lorcanaManifest: "lorcana/foil/manifest.json",
   lorcanaWebRecipes: "lorcana/foil/web/recipes.json",
   liveFoilMasks: "pokemon/liveFoilMasks.json",
@@ -135,6 +141,36 @@ export function loadFoilScene(pack: string): unknown {
   return readDataJsonSync<unknown>(`${pack}/foil/scene.json`, null);
 }
 
+/**
+ * Défauts des propriétés de shader d'un pack (ADR-053), bruts : le pack les
+ * relit par `parseShaderDefaults`. `null` tant que l'extraction ne les a pas
+ * écrits.
+ */
+export function loadShaderProps(pack: string): unknown {
+  return readDataJsonSync<unknown>(`${pack}/foil/shaderProps.json`, null);
+}
+
+/** Plaque du laminé par carte ; vide tant que l'extraction ne l'a pas écrite. */
+export function loadLaminates() {
+  return readDataJsonSync<{
+    read?: string[];
+    cards?: Record<string, { foil: string; plate: string }>;
+  }>(FOIL_META_KEYS.laminates, {});
+}
+
+/** Matériaux par carte d'un client qui en livre un entier par carte. */
+export function loadFoilCardMaterials<T>(): T | null {
+  return readDataJsonSync<T | null>(FOIL_META_KEYS.fusionWorldMaterials, null);
+}
+
+/** Réglages d'import des textures partagées Fusion World, par fichier. */
+export function loadFusionWorldTextureFlags() {
+  return readDataJsonSync<Record<string, unknown>>(
+    FOIL_META_KEYS.fusionWorldTextureFlags,
+    {},
+  );
+}
+
 export function loadMaterialSheets() {
   return readDataJsonSync<Record<string, unknown>>(
     FOIL_META_KEYS.materialSheets,
@@ -207,6 +243,8 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       { field: "sharedMotifs", key: FOIL_META_KEYS.sharedMotifs },
       { field: "fragStems", key: FOIL_META_KEYS.fragStems, asStems: true },
       { field: "scene", key: FOIL_META_KEYS.pokemonScene },
+      { field: "shaderProps", key: FOIL_META_KEYS.pokemonShaderProps },
+      { field: "laminates", key: FOIL_META_KEYS.laminates },
     ],
     assetFallbacks: [
       {
@@ -228,6 +266,14 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       {
         key: FOIL_META_KEYS.pokemonScene,
         url: "/assets/pokemon/scene.json",
+      },
+      {
+        key: FOIL_META_KEYS.pokemonShaderProps,
+        url: "/assets/pokemon/shaderProps.json",
+      },
+      {
+        key: FOIL_META_KEYS.laminates,
+        url: "/assets/pokemon/laminates.json",
       },
     ],
     afterHydrate: async () => {
@@ -253,6 +299,7 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       { field: "cardsIndex", key: FOIL_META_KEYS.lorcanaCardsIndex },
       { field: "manifest", key: FOIL_META_KEYS.lorcanaManifest },
       { field: "webRecipes", key: FOIL_META_KEYS.lorcanaWebRecipes },
+      { field: "shaderProps", key: FOIL_META_KEYS.lorcanaShaderProps },
     ],
     assetFallbacks: [
       {
@@ -262,6 +309,10 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       {
         key: FOIL_META_KEYS.lorcanaWebRecipes,
         url: "/assets/lorcana/web/recipes.json",
+      },
+      {
+        key: FOIL_META_KEYS.lorcanaShaderProps,
+        url: "/assets/lorcana/shaderProps.json",
       },
     ],
     afterHydrate: async () => {
@@ -274,10 +325,30 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       }
     },
   },
+  {
+    // Pas de route d'admin pour ce pack : les fichiers du kit suffisent.
+    pack: "dragonball/fw",
+    apiFields: [],
+    assetFallbacks: [
+      {
+        key: FOIL_META_KEYS.fusionWorldShaderProps,
+        url: "/assets/dragonball/fw/shaderProps.json",
+      },
+      {
+        key: FOIL_META_KEYS.fusionWorldTextureFlags,
+        url: "/assets/dragonball/fw/textureFlags.json",
+      },
+      {
+        key: FOIL_META_KEYS.fusionWorldMaterials,
+        url: "/assets/dragonball/fw/cardMaterials.json",
+      },
+    ],
+  },
 ];
 
 async function runFoilMetaHydrate(fetchImpl: typeof fetch): Promise<void> {
   for (const entry of FOIL_META_PACK_HYDRATE) {
+    if (entry.apiFields.length === 0) continue;
     try {
       const res = await fetchImpl(
         `/api/admin/foil-meta?pack=${encodeURIComponent(entry.pack)}`,

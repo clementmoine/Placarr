@@ -28,6 +28,9 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
+/** À changer quand les fragments, les textures ou les matériaux s'écrivent autrement. */
+const FOIL_KIT_ID = "client-material-v2";
+
 export type RunDbsFwFoilExtractOpts = {
   force?: boolean;
   limit?: number;
@@ -52,11 +55,13 @@ export type RunDbsFwFoilExtractResult = {
     missing: string[];
     skippedBc7: number;
   };
+  materials?: { materials: number; cards: number; library: number };
   masks?: { written: number; skipped: number; failed: number };
   faces?: { written: number; skipped: number; failed: number };
   kitSkipped?: {
     shaders?: boolean;
     textures?: boolean;
+    materials?: boolean;
     masks?: boolean;
     faces?: boolean;
   };
@@ -83,9 +88,11 @@ function markKit(
   patch: {
     shadersOk?: boolean;
     texturesOk?: boolean;
+    materialsOk?: boolean;
     masksOk?: boolean;
     facesOk?: boolean;
     facesRecipe?: string;
+    kitRecipe?: string;
   },
   source: "cdn" | "override",
 ): void {
@@ -127,11 +134,13 @@ export async function runDbsFwFoilExtract(
   const [
     { extractFusionWorldShaders },
     { extractFusionWorldFoilTextures },
+    { extractFusionWorldCardMaterials },
     { extractFusionWorldCardMasks },
     { extractFusionWorldCardFaces },
   ] = await Promise.all([
     import("@/providers/dragonball/dbsfw/extract/shaders"),
     import("@/providers/dragonball/dbsfw/extract/foilTextures"),
+    import("@/providers/dragonball/dbsfw/extract/cardMaterials"),
     import("@/providers/dragonball/dbsfw/extract/cardMasks"),
     import("@/providers/dragonball/dbsfw/extract/cardFaces"),
   ]);
@@ -147,6 +156,7 @@ export async function runDbsFwFoilExtract(
 
   const kitSkipped: RunDbsFwFoilExtractResult["kitSkipped"] = {};
   const kitOpts = {
+    kitRecipe: FOIL_KIT_ID,
     force,
     limit: opts.limit,
     match: opts.match,
@@ -190,6 +200,26 @@ export async function runDbsFwFoilExtract(
     );
     if (!partial && textures.missing.length === 0) {
       markKit(stamp, { texturesOk: true }, source);
+    }
+  }
+
+  let materials: RunDbsFwFoilExtractResult["materials"];
+  if (foilKitStepFresh(stamp, "materialsOk", kitOpts)) {
+    kitSkipped.materials = true;
+    rawLog.info(
+      "── fw foil : matériaux — skip (kit stamp ok for this version)",
+    );
+  } else {
+    rawLog.info("── fw foil : matériau entier par carte + défauts du shader");
+    materials = extractFusionWorldCardMaterials({
+      bundlesDir,
+      foilDir: packFoil,
+    });
+    rawLog.info(
+      `   matériaux : ${materials.materials} distincts pour ${materials.cards} cartes`,
+    );
+    if (!partial && materials.cards > 0) {
+      markKit(stamp, { materialsOk: true, kitRecipe: FOIL_KIT_ID }, source);
     }
   }
 
@@ -264,6 +294,7 @@ export async function runDbsFwFoilExtract(
     kitVersion: stamp?.version,
     shaders,
     textures,
+    materials,
     masks,
     faces,
     kitSkipped,

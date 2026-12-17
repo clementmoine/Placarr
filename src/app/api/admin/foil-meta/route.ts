@@ -3,15 +3,18 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth/config";
 import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
-import "@/lib/foilMetaLoad.server";
+import { refreshFoilMeta } from "@/lib/foilMetaLoad.server";
 import {
   loadCardsIndexJson,
   loadFoilManifest,
+  loadFoilScene,
   loadFragStems,
+  loadLaminates,
   loadLiveFoilMasks,
   loadLorcanaWebRecipes,
   loadMaterialSheets,
   loadReprintMeta,
+  loadShaderProps,
   loadSharedMotifs,
   loadTextureFlags,
 } from "@/lib/foilMetaLoad";
@@ -31,11 +34,13 @@ export async function GET(req: Request) {
   if (!pack?.hasFoilMeta) {
     return NextResponse.json({ error: "unknown pack" }, { status: 400 });
   }
+  refreshFoilMeta();
   if (pack.id === "lorcana") {
     return NextResponse.json({
       cardsIndex: loadCardsIndexJson("lorcana"),
       manifest: loadFoilManifest("lorcana"),
       webRecipes: loadLorcanaWebRecipes(),
+      shaderProps: loadShaderProps(pack.id),
     });
   }
   return NextResponse.json({
@@ -45,5 +50,8 @@ export async function GET(req: Request) {
     textureFlags: loadTextureFlags(),
     sharedMotifs: loadSharedMotifs(),
     fragStems: loadFragStems(),
+    scene: loadFoilScene(pack.id),
+    shaderProps: loadShaderProps(pack.id),
+    laminates: loadLaminates(),
   });
 }

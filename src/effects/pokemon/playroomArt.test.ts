@@ -195,15 +195,6 @@ describe("listPlayroomArtsForMaterial", () => {
     expect(many.length).toBeGreaterThan(1);
   });
 
-  it("sheet aliases reuse parent-frag Live dumps (Rainbow02 → Rainbow)", () => {
-    const arts = listPlayroomArtsForMaterial("Rainbow02", 2);
-    expect(arts.length).toBeGreaterThan(0);
-    expect(arts[0]?.bundleId).toBeTruthy();
-    expect(arts[0]?.imageUrl).toMatch(/\/assets\/pokemon\/cards\//);
-    // Reverse Rainbow dumps usually have wp mask, rarely etch.
-    expect(arts[0]?.maskUrl || arts[0]?.varnishMaskUrl).toBeTruthy();
-  });
-
   it("FlatSilver stack never pastes FOIL_SEED art onto another dump caption", () => {
     const arts = listPlayroomArtsForMaterial("FlatSilver", 4);
     const seed = playroomSeedHighPng("FlatSilver");

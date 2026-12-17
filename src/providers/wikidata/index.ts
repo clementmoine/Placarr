@@ -3,14 +3,38 @@ import { metadataProbe } from "@/lib/dev/mappingProbe";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { defineProvider } from "@/providers/shared/defineProvider";
+import { localLogoCatalogue } from "@/providers/shared/shelfArtCatalogue";
+import type { ShelfArtCatalogueEntry } from "@/types/providerModule";
 
 import type { MetadataProviderAdapter } from "@/types/providerModule";
 
 import { createWikidataResolver, WIKIDATA_USER_AGENT } from "./resolver";
-import { COMMONS_IMAGE_HOSTS, fetchWikidataShelfArt } from "./shelfArt";
+import {
+  COMMONS_IMAGE_HOSTS,
+  COMMONS_SHELF_ART_ORIGINS,
+  fetchWikidataShelfArt,
+} from "./shelfArt";
 
 const fetchBoardGameFromWikidata = createWikidataResolver("boardgames");
 const fetchGameFromWikidata = createWikidataResolver("games");
+
+const wikidataShelfArt = localLogoCatalogue("wikidata", async (signal) => {
+  const catalogue: ShelfArtCatalogueEntry[] = [];
+  for (const name of [
+    "Pokémon",
+    "Mario",
+    "Zelda",
+    "PlayStation",
+    "Catan",
+    "Unlock!",
+    "Exit: The Game",
+  ]) {
+    signal?.throwIfAborted();
+    const logos = await fetchWikidataShelfArt(name, signal);
+    catalogue.push(...logos.map((art) => ({ name, art })));
+  }
+  return catalogue;
+});
 
 export const wikidataModule = defineProvider({
   info: {
@@ -29,6 +53,7 @@ export const wikidataModule = defineProvider({
     supplyMode: "api_live",
     canonical: true,
     websiteUrl: "https://www.wikidata.org/",
+    shelfArtOrigins: COMMONS_SHELF_ART_ORIGINS,
     coverUrlHost: "commons.wikimedia.org",
     // Politique des robots de Wikimedia : un client qui se nomme, sinon 429.
     remoteImageUserAgent: {
@@ -38,8 +63,11 @@ export const wikidataModule = defineProvider({
     notes:
       "Métadonnées Wikidata/Wikipedia pour jeux vidéo et jeux de société ; logos d'étagère P154 uniquement si le nom correspond exactement, la licence est réutilisable et l'image est transparente.",
   },
-  suggestShelfArt: ({ shelfName, signal }) =>
-    fetchWikidataShelfArt(shelfName, signal),
+  ...wikidataShelfArt,
+  async suggestShelfArt({ shelfName, signal }) {
+    const local = await wikidataShelfArt.suggestShelfArt({ shelfName });
+    return local.length ? local : fetchWikidataShelfArt(shelfName, signal);
+  },
   evidence: {
     label: "Wikidata",
     sourceWeight: 0.36,

@@ -780,6 +780,7 @@ export interface ProviderCatalogHooks {
 /** Visuel d'étagère d'un corpus local, avec l'objet qu'il habille. */
 export type ShelfArtCatalogueEntry = {
   name: string;
+  aliases?: readonly string[];
   art: ShelfArtSuggestion;
 };
 
@@ -791,6 +792,8 @@ export type ShelfArtSuggestion = {
   label?: string;
   /** Vignette légère pour la grille de choix, si la source en sert une. */
   previewUrl?: string | null;
+  /** URL interne pour importer une image affichée directement depuis son CDN. */
+  importUrl?: string;
   /** Logo (mot-symbole, souvent large) ou icône (carrée). */
   kind: "logo" | "icon";
   width?: number | null;
@@ -1017,6 +1020,15 @@ export interface ProviderModule {
    */
   listShelfArtCatalogue?: () =>
     ShelfArtCatalogueEntry[] | Promise<ShelfArtCatalogueEntry[]>;
+  /** Catalogue de visuels distants, issu d’un index ou d’une recherche en ligne. */
+  openRemoteShelfArtCatalogue?: (
+    query: string,
+    options?: { active: boolean; signal?: AbortSignal },
+  ) => Promise<{
+    count: number;
+    total: number;
+    read: (offset: number, limit: number) => ShelfArtCatalogueEntry[];
+  }>;
   createMetadataAdapter?: (
     deps?: Record<string, unknown>,
   ) => MetadataProviderAdapter | null;

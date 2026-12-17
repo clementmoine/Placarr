@@ -21,7 +21,7 @@ import { createLog } from "@/lib/log";
 const rawLog = createLog();
 
 /** Golden parity target for ``data/lorcana/foil/shaders/``. */
-export const LORCANA_SHADER_FRAG_COUNT = 58;
+export const LORCANA_SHADER_FRAG_COUNT = 62;
 
 function nodeShaderExtract(am: AssetManager): {
   maps: LorcanaVariantMaps;

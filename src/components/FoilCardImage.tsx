@@ -565,8 +565,8 @@ export function FoilCardImage({
   // a release blend so leaving the card is not a snap.
   // Sealed CSS faces also lean here (bag + card share one transform); plain
   // CSS foil still idles inside HoloCardImage.
-  // Idle lean (shared cos(t) sweep) keeps Frost EffectsLayers + CSS tip alive
-  // at rest; pause only while pointer/device drives, or when tip/idle are off.
+  // Idle lean (shared cos(t) sweep) keeps the view-dependent foil + CSS tip
+  // alive at rest; pause only while pointer/device drives, or when tip/idle are off.
   const { noteLean } = useFoilIdleLean(
     isDriven || !tilt || !idle || (!useWebgl && !bagged),
     FOIL_MAX_TILT_DEG,

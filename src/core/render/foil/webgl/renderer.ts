@@ -3,9 +3,11 @@ import {
   fetchFragmentSource,
   fetchImageBitmap,
 } from "@/core/render/foil/cache";
+import { neutralCubeTexture, uploadCubeTexture } from "./cubeTexture";
 import { compositeOptionalOverlay } from "./layerComposite";
 import {
   astcFormatConstant,
+  compressedLevelSize,
   foilForceRasterOverride,
   foilFragmentNeedsLinearEncode,
   foilTextureInternalFormat,
@@ -14,8 +16,25 @@ import {
   preferS3tcTextureUpload,
   s3tcFormatConstant,
 } from "@/core/render/foil/capabilities";
+import { squarePlacement } from "@/core/render/unity/cardCrop";
+import { cardFrame, varyingPacking } from "../cardPose";
 import { foilClockSeconds, subscribeFoilFrame } from "../clock";
-import { foilEffectsClockSeconds } from "../leanPolicy";
+import { FOIL_MAX_TILT_DEG } from "../leanPolicy";
+import {
+  cardViewpoint,
+  foilTimeAt,
+  meshUvTransform,
+  propertyBlockValue,
+  restPose,
+  timeGlobals,
+  type FoilTimeLaw,
+} from "../scene";
+import {
+  slotFallback,
+  UNATTESTED_TEXTURE,
+  type BuiltinTexture,
+} from "../shaderDefaults";
+import { baseLevelUniform } from "@/lib/unity/cubeLevels";
 import { packFrostEffectsLayers } from "@/lib/unity/webglAdapt";
 
 import type {
@@ -26,13 +45,6 @@ import type {
   FoilTextureBinding,
   FoilWrap,
 } from "@/core/render/foil/types";
-import { hotFoilStampUniforms } from "@/core/render/foil/backend";
-import {
-  cameraPosFromTilt,
-  lightDirectionFromTilt,
-  meshLeanWithRestBias,
-  restLightFromSheet,
-} from "./lightDirection";
 
 import type {
   WebglFoilRenderer,
@@ -57,73 +69,61 @@ export type { WebglFoilRenderer, WebglFoilSurfaces } from "./webglTypes";
  */
 
 /**
- * Live `Card` mesh width/height (`data/pokemon/foil/card-uv-rect.json`). Portrait
- * UVs are not isometric: equal Δu/Δv map to unequal millimetres.
- */
-export const LIVE_CARD_ASPECT = 0.7187859711391763;
-
-/**
- * Half-height of the Live Card in the same world units as
- * `_WorldSpaceCameraPos` `(0, 1.7, 1.3)`.
+ * Quad plein écran → UV, plus les varyings d'une carte Unity posée et
+ * inclinée. Les fragments à UV seuls lisent `vs_INTERP*` ; les autres lisent
+ * `vs_TEXCOORD*` selon l'une des deux conventions de `varyingPacking`.
  *
- * Absolute view factors (FlatSilver `B·V`, AceFoil etch, …) need a
- * card-sized quad under that camera — unit height exaggerates edge gates.
- * SunLava's spectrum UV, however, `normalize(cross(dFdx,dFdy))`s the
- * worldPos field, so this scale does **not** change its rest chroma; the
- * soft “lean bottom” look is mesh tip + light orbit, not halfH.
- */
-export const LIVE_CARD_HALF_HEIGHT = 0.12;
-
-/**
- * Full-screen quad → UVs, plus Unity card varyings.
- * Lorcana frags read `vs_INTERP*`; TCG Live HoloFoil reads `vs_TEXCOORD*`
- * (TBN rows + world pos.w from the Live VS).
- *
- * `u_CardLean` tips the TBN like Live rotating the Card mesh. Without it,
- * AceFoil's CrossTexture lattice (driven by WorldToObject·N → TBN dots) stays
- * frozen — CSS only spins the canvas; clip-space geometry stayed flat.
+ * La base monde de la carte (`u_CardTangent`, `u_CardBitangent`,
+ * `u_CardNormal`) arrive déjà inclinée : voir `cardFrame`.
  */
 const VERTEX_SRC = `#version 300 es
 layout(location = 0) in vec2 position;
-uniform vec2 u_CardLean;
+uniform vec3 u_CardTangent;
+uniform vec3 u_CardBitangent;
+uniform vec3 u_CardNormal;
+// Normale de la face en espace objet.
+uniform vec3 u_ObjectNormal;
+// Largeur et hauteur de la face, dans l'unité de la caméra.
+uniform vec2 u_CardSize;
+// 1 : le fragment lit tangente, normale et bitangente en vecteurs entiers.
+uniform float u_VectorVaryings;
+// UV du mesh de carte sur sa texture (scène du matériau) : décalage, étendue.
+uniform vec4 u_MeshUv;
 out highp vec4 vs_INTERP0;
 out highp vec4 vs_INTERP2;
 out highp vec2 vs_TEXCOORD0;
 out highp vec4 vs_TEXCOORD1;
 out highp vec4 vs_TEXCOORD2;
 out highp vec4 vs_TEXCOORD3;
-// FlatSilver / SvUltra dumps also read a mesh normal + worldPos channel.
 out highp vec3 vs_NORMAL0;
 out highp vec4 vs_TEXCOORD4;
 void main() {
   vec2 uv = position * 0.5 + 0.5;
-  vs_INTERP0 = vec4(uv, 0.0, 0.0);
+  // Les fragments calculent leurs motifs dans les UV du mesh ; la géométrie
+  // de la face, elle, reste celle du quad.
+  vec2 meshUv = u_MeshUv.xy + uv * u_MeshUv.zw;
+  vs_INTERP0 = vec4(meshUv, 0.0, 0.0);
   vs_INTERP2 = vec4(1.0);
-  vs_TEXCOORD0 = uv;
-  // Unity packing: TEXCOORD<i> = (T.<i>, B.<i>, N.<i>, worldPos.<i>) —
-  // frags read normal as (T1.z, T2.z, T3.z), worldPos as (T1.w, T2.w, T3.w).
-  // Rest lean: T=(1,0,0), B=(0,0,1), N=(0,1,0) — same as MAT _LightDirection.
-  //
-  // worldPos must vary across the card: Live's HoloFoil frags derive a
-  // per-pixel view offset from dFdx/dFdy of it — a constant leaves
-  // inversesqrt(0) = ∞ and NaN shine/spectrum UVs (no gold-rainbow sweep).
-  // Tip local XZ with the same TBN so etch-view + lattice track the lean.
-  vec3 N = normalize(vec3(u_CardLean.x, 1.0, u_CardLean.y));
-  vec3 T = vec3(1.0, 0.0, 0.0) - N * N.x;
-  float tLen = length(T);
-  T = tLen > 1e-4 ? T / tLen : normalize(cross(vec3(0.0, 0.0, 1.0), N));
-  vec3 B = cross(T, N);
-  // Live Card mesh: width=X, height=Y, face=+Z (see cardQuadFromObjText).
-  // Remap face→+Y, height→+Z; uv.y grows toward clip/card top. Scale to
-  // {@link LIVE_CARD_HALF_HEIGHT} so camera (0,1.7,1.3) sees card-sized
-  // parallax (unit height blew out SunLava at rest).
-  float halfH = ${LIVE_CARD_HALF_HEIGHT};
-  vec3 local = vec3((uv.x - 0.5) * ${LIVE_CARD_ASPECT} * 2.0 * halfH, 0.0, (uv.y - 0.5) * 2.0 * halfH);
-  vec3 worldPos = T * local.x + B * local.z;
-  vs_TEXCOORD1 = vec4(T.x, B.x, N.x, worldPos.x);
-  vs_TEXCOORD2 = vec4(T.y, B.y, N.y, worldPos.y);
-  vs_TEXCOORD3 = vec4(T.z, B.z, N.z, worldPos.z);
-  vs_NORMAL0 = N;
+  vs_TEXCOORD0 = meshUv;
+  // La position monde doit varier sur la carte : des fragments en tirent un
+  // décalage de vue par dFdx/dFdy ; une constante donne inversesqrt(0) = ∞.
+  // uv.y croît vers le haut de la carte.
+  vec2 local = (uv - 0.5) * u_CardSize;
+  vec3 T = u_CardTangent;
+  vec3 B = u_CardBitangent;
+  vec3 N = u_CardNormal;
+  vec3 worldPos = T * local.x + B * local.y;
+  if (u_VectorVaryings > 0.5) {
+    vs_TEXCOORD1 = vec4(T, 1.0);
+    vs_TEXCOORD2 = vec4(N, 0.0);
+    vs_TEXCOORD3 = vec4(B, 0.0);
+  } else {
+    // TEXCOORD<i> = (T.<i>, B.<i>, N.<i>, posMonde.<i>).
+    vs_TEXCOORD1 = vec4(T.x, B.x, N.x, worldPos.x);
+    vs_TEXCOORD2 = vec4(T.y, B.y, N.y, worldPos.y);
+    vs_TEXCOORD3 = vec4(T.z, B.z, N.z, worldPos.z);
+  }
+  vs_NORMAL0 = u_ObjectNormal;
   vs_TEXCOORD4 = vec4(worldPos, 1.0);
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
@@ -193,26 +193,11 @@ export function foilSinTime(
 }
 
 /**
- * Unity card fragments finish with α = 1/255 and RGB already multiplied by it —
- * an encoding the app's blit undoes when it composites the render target. The
- * browser paints the canvas as-is, so that α lets the tile behind
- * (`bg-white` / edge gradient) bleed through as washed horizontal bands exactly
- * where the foil mask is dense.
- *
- * Restore a normal opaque colour before link.
+ * Rend visible un fragment qui écrit α = 0 en dur. Un fragment qui calcule sa
+ * couverture la garde : sortie prémultipliée, comme le canvas.
  */
 export function restoreOpaqueFoilOutput(source: string): string {
   let out = source;
-  /*
-    Live HoloFoil dumps often write coverage α then premultiply colour. Our
-    canvas composites over the page (not Unity's opaque RT) — restore opaque.
-  */
-  if (out.includes("0.00392156886")) {
-    out = out.replace(
-      /SV_TARGET0\.xyz = (\w+)\.www \* \1\.xyz;\s*SV_TARGET0\.w = \1\.w;/g,
-      "SV_TARGET0.xyz = $1.xyz;\n    SV_TARGET0.w = 1.0;",
-    );
-  }
   /*
     FlatSilver / SvUltra GLES dumps hardcode `SV_Target0.w = 0.0` (Unity wrote
     colour into an opaque target and ignored α). On WebGL that makes the whole
@@ -230,92 +215,6 @@ export function restoreOpaqueFoilOutput(source: string): string {
 }
 
 /**
- * Square / isotropic motifs (`TEX_SVPokeBall`, `TEX_StitchedRings`, stars, confetti
- * dots, Radiant cross lattice, …) are authored for equal UV scales. Live frags
- * use `vec2(s, s)`, which stretches them tall on the portrait card. CSS tiles
- * in square pixels; scale.x *= aspect so WebGL matches that isotropy.
- *
- * - `_Tex_CC` / `_CCPatternTex` / stars / dots: equal `vs_TEXCOORD0` tilings
- *   near `texture(…)`.
- * - `_CrossTexture` / Squares direction: lattice math sits between scale and
- *   sample — rewrite every equal `vs_TEXCOORD0.xy * vec2(s,s)` in those frags.
- */
-export function aspectCorrectSquareMotifUv(
-  source: string,
-  aspect: number = LIVE_CARD_ASPECT,
-): string {
-  if (!(aspect > 0)) return source;
-  // FlatSilver / PikachuFoil GLES dumps rename MAT `_Tex_CC` → `_CCPatternTex`.
-  const hasCc = source.includes("_Tex_CC") || source.includes("_CCPatternTex");
-  const hasStarDot =
-    source.includes("_StarsTexture") ||
-    source.includes("_TexDots") ||
-    source.includes("_T_noise_dots");
-  const hasCross = source.includes("_CrossTexture");
-  const hasSquareDir = source.includes("_T_Direction_RGB_Random");
-  if (!hasCc && !hasStarDot && !hasCross && !hasSquareDir) return source;
-
-  const motifSampler =
-    "_Tex_CC(?!_)|_CCPatternTex|_StarsTexture|_TexDots|_T_noise_dots";
-
-  // Equal vec2 → earliest texture(motif) within the next 1–3 lines.
-  // Non-greedy so two back-to-back CC samples (SunPillar) each match once.
-  let out = source.replace(
-    new RegExp(
-      String.raw`vs_TEXCOORD0\.xy \* vec2\(([0-9.eE+-]+),\s*\1\)((?:[^\n]*\n){1,3}?[^\n]*texture\((${motifSampler}))`,
-      "g",
-    ),
-    (_match, scale: string, tail: string) => {
-      const s = Number(scale);
-      if (!Number.isFinite(s)) return _match;
-      return `vs_TEXCOORD0.xy * vec2(${s * aspect}, ${s})${tail}`;
-    },
-  );
-
-  // Radiant / Ace cross lattice and Squares grid: scale is followed by rotate /
-  // trunc math, not an immediate texture(). Rewrite every equal TEXCOORD0 pair
-  // (`vec2(s,s)` → unequal args, so a second pass is a no-op).
-  if (hasCross || hasSquareDir) {
-    out = out.replace(
-      /vs_TEXCOORD0\.xy \* vec2\(([0-9.eE+-]+),\s*\1\)/g,
-      (_match, scale: string) => {
-        const s = Number(scale);
-        if (!Number.isFinite(s)) return _match;
-        return `vs_TEXCOORD0.xy * vec2(${s * aspect}, ${s})`;
-      },
-    );
-  }
-
-  if (!hasStarDot && !hasCross) return out;
-
-  // Equal vec4 xyxy — Cosmos / Galaxy star grids; Ace cross quantize.
-  out = out.replace(
-    /vs_TEXCOORD0\.xyxy \* vec4\(([0-9.eE+-]+),\s*\1,\s*\1,\s*\1\)/g,
-    (_match, scale: string) => {
-      const s = Number(scale);
-      if (!Number.isFinite(s)) return _match;
-      return `vs_TEXCOORD0.xyxy * vec4(${s * aspect}, ${s}, ${s * aspect}, ${s})`;
-    },
-  );
-
-  // Paired equals `vec4(sx,sx,sz,sz)` — CrackedIce stars / Ace 192×256 grid.
-  out = out.replace(
-    /vs_TEXCOORD0\.xyxy \* vec4\(([0-9.eE+-]+),\s*\1,\s*([0-9.eE+-]+),\s*\2\)/g,
-    (_match, sx: string, sz: string) => {
-      const a = Number(sx);
-      const b = Number(sz);
-      if (!Number.isFinite(a) || !Number.isFinite(b)) return _match;
-      // Already rewritten all-equal form keeps sx===sz numerically after
-      // aspect on x — skip if this still looks like the all-equal rewrite.
-      if (a === b * aspect || b === a * aspect) return _match;
-      return `vs_TEXCOORD0.xyxy * vec4(${a * aspect}, ${a}, ${b * aspect}, ${b})`;
-    },
-  );
-
-  return out;
-}
-
-/**
  * FlatSilver / SvUltra declare `in highp vec4 vs_TEXCOORD0` while the shared
  * quad VS emits `vec2` (and every other Live dump already expects `vec2`).
  * WebGL2 rejects the type mismatch at link. Those two frags only swizzle
@@ -329,25 +228,23 @@ export function alignFragmentVaryings(source: string): string {
 }
 
 /**
- * Identity columns for a `hlslcc_mtx4x4unity_*` vec4-array uniform.
+ * Colonnes d'une matrice pour un uniforme `hlslcc_mtx4x4unity_*`, tableau de
+ * vec4.
  *
- * GL lists the whole array as one active uniform `name[0]` whose `size` is the
- * element count: a single `uniform4f` write fills only column `first` and
- * leaves the rest at zero — the frags' `normalize(WorldToObject · n)` then
- * hits `inversesqrt(0)` = NaN and takes whole effect stages with it (Live's
- * gold-rainbow spectrum sampled a corner texel through NaN UVs).
+ * GL liste le tableau entier comme un seul uniforme actif `nom[first]` dont
+ * `size` est le nombre d'éléments : une écriture `uniform4f` ne remplit que
+ * la colonne `first` et laisse les autres à zéro ; `normalize(WorldToObject ·
+ * n)` tombe alors sur `inversesqrt(0)` = NaN et emporte des étages entiers.
  */
-export function identityMatrixColumns(first: number, size: number): number[] {
-  const identity = [
-    [1, 0, 0, 0],
-    [0, 1, 0, 0],
-    [0, 0, 1, 0],
-    [0, 0, 0, 1],
-  ] as const;
+export function matrixColumns(
+  matrix: readonly (readonly number[])[],
+  first: number,
+  size: number,
+): number[] {
   const cols = Math.max(size, 1);
   const data: number[] = [];
   for (let c = 0; c < cols; c++) {
-    data.push(...(identity[first + c] ?? [0, 0, 0, 0]));
+    data.push(...(matrix[first + c] ?? [0, 0, 0, 0]));
   }
   return data;
 }
@@ -361,7 +258,9 @@ export function identityMatrixColumns(first: number, size: number): number[] {
  * No-op when the fragment's output declaration is not found.
  */
 export function encodeLinearFoilOutput(source: string): string {
-  const out = /layout\(location = 0\) out \w+ vec4 (\w+);/.exec(source);
+  const out = /^(?:layout\(location = 0\) )?out (?:\w+ )?vec4 (\w+);/m.exec(
+    source,
+  );
   if (!out || !source.includes("void main()")) return source;
   const target = out[1];
   return (
@@ -423,45 +322,6 @@ function magFilter(
   return filter === "point" ? gl.NEAREST : gl.LINEAR;
 }
 
-/**
- * Role defaults when the surface URL is missing.
- *
- * `varnishMask` (`_CardEtch`) must be **white**, not black: Live HoloFoil
- * multiplies foil by `shine*0.35 + etch*etch` (Stamped, AceFoil, …). Unity's
- * unbound etch is the builtin white texture — opaque black crushed gold into
- * a dark green mud (etch term 0 → foil × ~0.35×shine only). Cold-foil /
- * second varnish stays black so a missing plate stays off.
- */
-export const ROLE_TEXTURE_FALLBACK: Record<
-  string,
-  [number, number, number, number]
-> = {
-  art: [128, 128, 128, 255],
-  foilMask: [255, 255, 255, 255],
-  // Unity unbound HoloMask is white (full rainbow), not transparent.
-  holoMask: [255, 255, 255, 255],
-  varnishMask: [255, 255, 255, 255],
-  secondVarnishMask: [0, 0, 0, 255],
-  normals: [128, 128, 255, 255],
-  // Optional card layers. Transparent so a missing file leaves the face.
-  front: [0, 0, 0, 0],
-  middle: [0, 0, 0, 0],
-  frame: [0, 0, 0, 0],
-  ink: [0, 0, 0, 0],
-};
-
-const ROLE_FALLBACK = ROLE_TEXTURE_FALLBACK;
-
-/**
- * Unbound motif / optional slots (Unity pathid 0) must sample as transparent.
- * Opaque black (α=255) falsely arms alpha-gated layers — e.g. FlatSilver keeps
- * `_UseCCFoil=1` and `_Tex_CC_Spectrum=SVHolo2` while `_Tex_CC` is unbound; Live
- * null-textures α≈0 so the CC rainbow stays off, but α=1 lit the whole card.
- */
-export const UNBOUND_TEXTURE_FALLBACK: [number, number, number, number] = [
-  0, 0, 0, 0,
-];
-
 function recoverFoilMaskRgb(
   image: ImageBitmap,
 ): ImageBitmap | Promise<ImageBitmap> {
@@ -505,24 +365,35 @@ function recoverFoilMaskRgb(
 type ProgramBindings = {
   program: WebGLProgram;
   tiltLoc: WebGLUniformLocation | null;
-  /** Tips Live TBN in the VS (AceFoil lattice, etch view, …). */
-  cardLeanLoc: WebGLUniformLocation | null;
-  /** TCG Live HoloFoil: lean as a front-facing light vector. */
-  lightDirLoc: WebGLUniformLocation | null;
-  lightDirSize: 3 | 4;
-  /** View-dependent frags (SolidColor, …) — moved with lean each draw. */
+  /** Base monde de la carte inclinée et normale objet, pour le vertex. */
+  tangentLoc: WebGLUniformLocation | null;
+  bitangentLoc: WebGLUniformLocation | null;
+  normalLoc: WebGLUniformLocation | null;
+  objectNormalLoc: WebGLUniformLocation | null;
+  cardSizeLoc: WebGLUniformLocation | null;
+  /** Matrices objet ↔ monde que le fragment déclare, entières ou en partie. */
+  matrices: {
+    loc: WebGLUniformLocation;
+    which: "objectToWorld" | "worldToObject";
+    first: number;
+    size: number;
+  }[];
   cameraPosLoc: WebGLUniformLocation | null;
   cameraPosSize: 3 | 4;
   cosTimeLoc: WebGLUniformLocation | null;
   sinTimeLoc: WebGLUniformLocation | null;
   timeLoc: WebGLUniformLocation | null;
   deviceRotLoc: WebGLUniformLocation | null;
+  /** Globaux de temps du client, et leur loi (`FoilScene.globals`). */
+  timeGlobals: { loc: WebGLUniformLocation; law: FoilTimeLaw }[];
   samplers: {
     location: WebGLUniformLocation;
     unit: number;
     slot: string;
     /** Frost packs EffectsLayer into `sampler2DArray`. */
-    target: "2d" | "2d_array";
+    target: "2d" | "2d_array" | "cube";
+    /** Premier niveau livré d'un cubemap (`baseLevelUniform`). */
+    baseLevelLoc?: WebGLUniformLocation | null;
   }[];
 };
 
@@ -549,6 +420,7 @@ export function createWebglFoilRenderer(
     throw new Error("WebGL2 indisponible");
   }
 
+  const meshUvRect = material.scene?.mesh.uvRect.value ?? null;
   const shaderBase = `${assetBase}/shaders/`;
   const textureBase = `${assetBase}/textures/`;
 
@@ -573,6 +445,10 @@ export function createWebglFoilRenderer(
    */
   let unsubscribeClock: (() => void) | null = null;
   const texturesBySlot = new Map<string, WebGLTexture>();
+  const cubesBySlot = new Map<
+    string,
+    { texture: WebGLTexture; baseLevel: number }
+  >();
   /** Slots uploaded as `TEXTURE_2D_ARRAY` (Frost EffectsLayer pack). */
   const arraySlots = new Set<string>();
 
@@ -591,13 +467,18 @@ export function createWebglFoilRenderer(
 
   document.addEventListener("visibilitychange", onVisibilityChange);
 
-  function solidTexture(rgba: [number, number, number, number]): WebGLTexture {
+  /** Comme une texture : une couleur sRGB se décode dans un client linéaire. */
+  function solidFormat(srgb: boolean): number {
+    return material.linearOutput && srgb ? gl!.SRGB8_ALPHA8 : gl!.RGBA8;
+  }
+
+  function solidTexture({ rgba, srgb }: BuiltinTexture): WebGLTexture {
     const texture = gl!.createTexture();
     gl!.bindTexture(gl!.TEXTURE_2D, texture);
     gl!.texImage2D(
       gl!.TEXTURE_2D,
       0,
-      gl!.RGBA,
+      solidFormat(srgb),
       1,
       1,
       0,
@@ -613,15 +494,13 @@ export function createWebglFoilRenderer(
   }
 
   /** 1×1×1 array so unbound `sampler2DArray` slots stay complete (Frost EffectsLayer). */
-  function solidArrayTexture(
-    rgba: [number, number, number, number],
-  ): WebGLTexture {
+  function solidArrayTexture({ rgba, srgb }: BuiltinTexture): WebGLTexture {
     const texture = gl!.createTexture();
     gl!.bindTexture(gl!.TEXTURE_2D_ARRAY, texture);
     gl!.texImage3D(
       gl!.TEXTURE_2D_ARRAY,
       0,
-      gl!.RGBA8,
+      solidFormat(srgb),
       1,
       1,
       1,
@@ -645,66 +524,76 @@ export function createWebglFoilRenderer(
     return texture!;
   }
 
+  const anisotropy = gl.getExtension("EXT_texture_filter_anisotropic");
+
+  /**
+   * Réglages de la texture du client. Une texture de carte (liée par rôle)
+   * sans réglage déclaré ne se répète pas et n'a pas de mips.
+   */
   function applySamplerState(
     binding: FoilTextureBinding | undefined,
-    options: { compressed?: boolean; target?: number } = {},
+    options: { levels?: number; target?: number } = {},
   ): void {
     const target = options.target ?? gl!.TEXTURE_2D;
-    const isRole = Boolean(binding?.role);
-    const wrap = isRole ? "clamp" : (binding?.wrap ?? "repeat");
-    // Compressed ASTC dumps are level-0 only — generateMipmap is illegal on
-    // them, and a mip minFilter without a chain samples black.
+    const wrap = binding?.wrap ?? (binding?.role ? "clamp" : "repeat");
+    // Une texture compressée n'a que les niveaux de son fichier : on ne sait
+    // pas en fabriquer, et un filtre de mips sans chaîne lit du noir.
+    const { levels } = options;
     const mipmaps =
-      target === gl!.TEXTURE_2D &&
-      !options.compressed &&
-      !isRole &&
-      Boolean(binding?.mipmaps);
+      levels === undefined ? Boolean(binding?.mipmaps) : levels > 1;
     const filter = binding?.filter ?? "bilinear";
     gl!.texParameteri(target, gl!.TEXTURE_WRAP_S, wrapMode(gl!, wrap));
-    gl!.texParameteri(target, gl!.TEXTURE_WRAP_T, wrapMode(gl!, wrap));
+    gl!.texParameteri(
+      target,
+      gl!.TEXTURE_WRAP_T,
+      wrapMode(gl!, binding?.wrapV ?? wrap),
+    );
     gl!.texParameteri(
       target,
       gl!.TEXTURE_MIN_FILTER,
       minFilter(gl!, filter, mipmaps),
     );
     gl!.texParameteri(target, gl!.TEXTURE_MAG_FILTER, magFilter(gl!, filter));
-    if (mipmaps) gl!.generateMipmap(target);
+    if (levels !== undefined) {
+      gl!.texParameteri(target, gl!.TEXTURE_MAX_LEVEL, levels - 1);
+    } else if (mipmaps) {
+      gl!.generateMipmap(target);
+    }
+    const aniso = binding?.aniso ?? 1;
+    if (anisotropy && aniso > 1) {
+      gl!.texParameterf(
+        target,
+        anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(
+          aniso,
+          gl!.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT),
+        ),
+      );
+    }
   }
 
+  /** Taille des textures chargées, pour les uniformes `<slot>_TexelSize`. */
+  const sizesBySlot = new Map<string, readonly [number, number]>();
+
+  /**
+   * Un tableau de textures, une tranche par liaison. Une tranche que le client
+   * laisse vide prend le défaut de sa propriété (`unity`) ; une tranche dont le
+   * fichier manque reste transparente : sa couche ne dessine rien.
+   */
   async function uploadTextureArray(
+    slot: string,
     layers: readonly FoilTextureBinding[],
   ): Promise<WebGLTexture | null> {
-    if (layers.length === 0) return null;
-    // Per-layer fetch: one missing face motion must not blank the whole stack
-    // (rainbow ef_mask* under cards/en/…). Fallback = prior good layer, else
-    // 1×1 white so motion α gates stay open.
-    const bitmaps: (ImageBitmap | HTMLCanvasElement)[] = [];
-    let width = 0;
-    let height = 0;
-    let firstOk: ImageBitmap | null = null;
-    for (const layer of layers) {
-      const file = layer.file;
-      if (!file) {
-        bitmaps.push(firstOk ?? solidCanvas(1, 1, [255, 255, 255, 255]));
-        continue;
-      }
-      const url = file.startsWith("/") ? file : textureBase + file;
-      try {
-        const bmp = await fetchImageBitmap(url);
-        if (destroyed) return null;
-        if (!firstOk) {
-          firstOk = bmp;
-          width = bmp.width;
-          height = bmp.height;
-        }
-        bitmaps.push(bmp);
-      } catch {
-        bitmaps.push(
-          firstOk ?? solidCanvas(width || 1, height || 1, [255, 255, 255, 255]),
-        );
-      }
-    }
-    if (!firstOk || width <= 0 || height <= 0) return null;
+    const bitmaps = await Promise.all(
+      layers.map((layer) => {
+        const url = bindingUrl(layer);
+        return url ? fetchImageBitmap(url).catch(() => null) : null;
+      }),
+    );
+    if (destroyed) return null;
+    const { width, height } = bitmaps.find(Boolean) ?? { width: 0, height: 0 };
+    if (!width || !height) return null;
+
     const texture = gl!.createTexture();
     gl!.bindTexture(gl!.TEXTURE_2D_ARRAY, texture);
     // Sized formats only — unsized RGBA makes texStorage3D INVALID_ENUM and
@@ -716,30 +605,26 @@ export function createWebglFoilRenderer(
       }) === "srgb8_alpha8"
         ? gl!.SRGB8_ALPHA8
         : gl!.RGBA8;
+    const levels = layers[0]?.mipmaps
+      ? Math.floor(Math.log2(Math.max(width, height))) + 1
+      : 1;
     gl!.texStorage3D(
       gl!.TEXTURE_2D_ARRAY,
-      1,
+      levels,
       internal,
       width,
       height,
-      bitmaps.length,
+      layers.length,
     );
     for (let i = 0; i < bitmaps.length; i++) {
-      const bmp = bitmaps[i]!;
-      let source: TexImageSource = bmp;
-      const bw =
-        "width" in bmp ? (bmp as ImageBitmap | HTMLCanvasElement).width : width;
-      const bh =
-        "height" in bmp
-          ? (bmp as ImageBitmap | HTMLCanvasElement).height
-          : height;
-      if (bw !== width || bh !== height) {
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-        ctx.drawImage(bmp as CanvasImageSource, 0, 0, width, height);
+      const image = bitmaps[i];
+      const { unity } = layers[i]!;
+      const empty = unity ? slotFallback(material, unity) : UNATTESTED_TEXTURE;
+      let source: TexImageSource =
+        image ?? solidCanvas(width, height, empty.rgba);
+      if (image && (image.width !== width || image.height !== height)) {
+        const canvas = solidCanvas(width, height, UNATTESTED_TEXTURE.rgba);
+        canvas.getContext("2d")?.drawImage(image, 0, 0, width, height);
         source = canvas;
       }
       gl!.texSubImage3D(
@@ -757,6 +642,7 @@ export function createWebglFoilRenderer(
       );
     }
     applySamplerState(layers[0], { target: gl!.TEXTURE_2D_ARRAY });
+    sizesBySlot.set(slot, [width, height]);
     return texture!;
   }
 
@@ -776,8 +662,28 @@ export function createWebglFoilRenderer(
     return canvas;
   }
 
+  /**
+   * Une texture de carte (liée par rôle) est recadrée sur disque ; le mesh,
+   * lui, l'indexe dans sa texture d'origine. Avec un rectangle d'UV de mesh,
+   * elle y est reposée pour que les UV du mesh tombent au même endroit.
+   */
+  function restoreMeshLayout(image: ImageBitmap): TexImageSource {
+    if (!meshUvRect) return image;
+    const placed = squarePlacement(meshUvRect, image.width, image.height);
+    const square = document.createElement("canvas");
+    square.width = placed.size;
+    square.height = placed.size;
+    const ctx = square.getContext("2d");
+    if (!ctx) return image;
+    // Fond étiré : le filtrage au bord du rectangle ne tire pas du vide.
+    ctx.drawImage(image, 0, 0, placed.size, placed.size);
+    ctx.clearRect(placed.x, placed.y, placed.width, placed.height);
+    ctx.drawImage(image, placed.x, placed.y, placed.width, placed.height);
+    return square;
+  }
+
   function uploadTexture(
-    image: ImageBitmap,
+    image: TexImageSource,
     binding: FoilTextureBinding | undefined,
   ): WebGLTexture {
     const texture = gl!.createTexture();
@@ -819,20 +725,29 @@ export function createWebglFoilRenderer(
       while (gl!.getError() !== gl!.NO_ERROR) {
         /* drain stale errors */
       }
-      gl!.compressedTexImage2D(
-        gl!.TEXTURE_2D,
-        0,
-        format,
-        compressed.width,
-        compressed.height,
-        0,
-        new Uint8Array(data),
-      );
+      const bytes = new Uint8Array(data);
+      const levels = compressed.levels ?? 1;
+      let offset = 0;
+      for (let level = 0; level < levels; level++) {
+        const width = Math.max(1, compressed.width >> level);
+        const height = Math.max(1, compressed.height >> level);
+        const size = compressedLevelSize(compressed.format, width, height);
+        gl!.compressedTexImage2D(
+          gl!.TEXTURE_2D,
+          level,
+          format,
+          width,
+          height,
+          0,
+          bytes.subarray(offset, offset + size),
+        );
+        offset += size;
+      }
       if (gl!.getError() !== gl!.NO_ERROR) {
         gl!.deleteTexture(texture);
         return null;
       }
-      applySamplerState(binding, { compressed: true });
+      applySamplerState(binding, { levels: compressed.levels ?? 1 });
       return texture;
     } catch {
       gl!.deleteTexture(texture);
@@ -840,8 +755,7 @@ export function createWebglFoilRenderer(
     }
   }
 
-  function textureUrl(slot: string): string | null {
-    const binding = material.textures[slot];
+  function bindingUrl(binding: FoilTextureBinding | undefined): string | null {
     if (!binding) return null;
     if (binding.file) {
       return binding.file.startsWith("/")
@@ -865,6 +779,8 @@ export function createWebglFoilRenderer(
         return surfaces.middleUrl ?? null;
       case "frame":
         return surfaces.frameUrl ?? null;
+      case "frameTop":
+        return surfaces.frameTopUrl ?? null;
       case "ink":
         return surfaces.inkUrl ?? null;
       default:
@@ -872,22 +788,37 @@ export function createWebglFoilRenderer(
     }
   }
 
+  /** Reflet imposé par le shader ; absent du kit, il reste neutre. */
+  async function loadCubeTexture(slot: string): Promise<void> {
+    const cube = material.shaderDefaults?.cubemaps?.[slot];
+    if (!cube) return;
+    const data = await fetchArrayBuffer(textureBase + cube.file).catch(
+      () => null,
+    );
+    if (destroyed || !data) return;
+    const loaded = uploadCubeTexture(
+      gl!,
+      data,
+      foilTextureInternalFormat({
+        linearOutput: material.linearOutput,
+        srgb: cube.srgb,
+      }) === "srgb8_alpha8",
+    );
+    if (loaded) cubesBySlot.set(slot, loaded);
+  }
+
   async function loadSlotTexture(
     slot: string,
     binding: FoilTextureBinding | undefined,
   ): Promise<void> {
     const role = binding?.role;
-    const fallback = (role && ROLE_FALLBACK[role]) ?? UNBOUND_TEXTURE_FALLBACK;
-    texturesBySlot.set(
-      slot,
-      solidTexture(fallback as [number, number, number, number]),
-    );
+    texturesBySlot.set(slot, solidTexture(slotFallback(material, slot)));
     arraySlots.delete(slot);
 
     const layers = binding?.arrayLayers;
     if (layers && layers.length > 0) {
       try {
-        const arrayTex = await uploadTextureArray(layers);
+        const arrayTex = await uploadTextureArray(slot, layers);
         if (destroyed) return;
         if (arrayTex) {
           texturesBySlot.set(slot, arrayTex);
@@ -897,7 +828,7 @@ export function createWebglFoilRenderer(
       } catch {
         // Replace the provisional 2D solid — array samplers need 2D_ARRAY.
       }
-      texturesBySlot.set(slot, solidArrayTexture(UNBOUND_TEXTURE_FALLBACK));
+      texturesBySlot.set(slot, solidArrayTexture(slotFallback(material, slot)));
       arraySlots.add(slot);
       return;
     }
@@ -924,6 +855,7 @@ export function createWebglFoilRenderer(
         );
         if (compressed) {
           texturesBySlot.set(slot, compressed);
+          sizesBySlot.set(slot, [astc.width, astc.height]);
           return;
         }
       } catch {
@@ -954,6 +886,7 @@ export function createWebglFoilRenderer(
         );
         if (compressed) {
           texturesBySlot.set(slot, compressed);
+          sizesBySlot.set(slot, [s3tc.width, s3tc.height]);
           return;
         }
       } catch {
@@ -965,6 +898,7 @@ export function createWebglFoilRenderer(
     // S3TC is available — GPU bilinear matches Unity; cured WebP is fallback.
     if (
       role === "front" &&
+      !meshUvRect &&
       surfaces.frontS3tc &&
       preferS3tcTextureUpload({
         hasS3tcBinding: true,
@@ -987,6 +921,10 @@ export function createWebglFoilRenderer(
         );
         if (compressed) {
           texturesBySlot.set(slot, compressed);
+          sizesBySlot.set(slot, [
+            surfaces.frontS3tc.width,
+            surfaces.frontS3tc.height,
+          ]);
           return;
         }
       } catch {
@@ -994,18 +932,14 @@ export function createWebglFoilRenderer(
       }
     }
 
-    const url = textureUrl(slot);
+    const url = bindingUrl(binding);
     if (!url) return;
 
     let image = await fetchImageBitmap(url);
     if (destroyed) return;
-    // Frame z=2 + cost disc + CostNumber sit above Middle (with ink/text).
+    // Le coût n'est dans aucun matériau : le client le pose à l'exécution. Son
+    // encart du catalogue est posé sur la plaque de texte.
     if (role === "ink") {
-      image = await compositeOptionalOverlay(
-        image,
-        surfaces.frameTopUrl,
-        fetchImageBitmap,
-      );
       image = await compositeOptionalOverlay(
         image,
         surfaces.costRingUrl,
@@ -1021,7 +955,11 @@ export function createWebglFoilRenderer(
     const prepared =
       role === "foilMask" ? await recoverFoilMaskRgb(image) : image;
     if (destroyed) return;
-    texturesBySlot.set(slot, uploadTexture(prepared, binding));
+    sizesBySlot.set(slot, [prepared.width, prepared.height]);
+    texturesBySlot.set(
+      slot,
+      uploadTexture(role ? restoreMeshLayout(prepared) : prepared, binding),
+    );
   }
 
   function bindStaticUniforms(program: WebGLProgram): void {
@@ -1037,15 +975,15 @@ export function createWebglFoilRenderer(
         info.name === "_SinTime" ||
         info.name === "_DeviceRotationDegrees" ||
         info.type === gl!.SAMPLER_2D ||
-        info.type === gl!.SAMPLER_2D_ARRAY
+        info.type === gl!.SAMPLER_2D_ARRAY ||
+        info.type === gl!.SAMPLER_CUBE
       ) {
         continue;
       }
 
-      if (
-        surfaces.hotFoilColor &&
-        hotFoilStampUniforms(material).has(info.name)
-      ) {
+      // La couleur de plaque ne remplace que cette propriété. Un fragment qui
+      // ne la lit pas garde les couleurs de son matériau, vernis compris.
+      if (surfaces.hotFoilColor && info.name === "_HotFoilColor") {
         const c = surfaces.hotFoilColor;
         if (info.type === gl!.FLOAT_VEC3) {
           gl!.uniform3f(location, c[0], c[1], c[2]);
@@ -1064,26 +1002,24 @@ export function createWebglFoilRenderer(
         continue;
       }
 
-      const float = material.floats[info.name];
-      const color = material.colors[info.name];
+      // Comme Unity : le bloc de propriétés du client prime sur la fiche, qui
+      // prime sur le défaut du shader.
+      const block = propertyBlockValue(material.scene, info.name);
+      const defaults = material.shaderDefaults;
+      const float =
+        typeof block === "number"
+          ? block
+          : (material.floats[info.name] ?? defaults?.floats[info.name]);
+      const color = Array.isArray(block)
+        ? block
+        : (material.colors[info.name] ?? defaults?.colors[info.name]);
       if (info.type === gl!.FLOAT) {
-        if (float !== undefined) {
-          gl!.uniform1f(location, float);
-        } else if (info.name === "_OverallBrightness") {
-          // Unity dumps leave brightness in the material sheet; unset → 0
-          // blacks every Live HoloFoil leaf.
-          gl!.uniform1f(location, 1);
-        }
+        if (float !== undefined) gl!.uniform1f(location, float);
       } else if (info.type === gl!.FLOAT_VEC2 && color) {
         gl!.uniform2f(location, color[0], color[1]);
       } else if (info.type === gl!.FLOAT_VEC3) {
         if (color) {
           gl!.uniform3f(location, color[0], color[1], color[2]);
-        } else if (info.name === "_WorldSpaceCameraPos") {
-          // Match `cameraPosFromTilt(0,0)` — +Z bias so FlatSilver flat-etch
-          // shine (world +Z normal) keeps N·V > 0.
-          const cam = cameraPosFromTilt(0, 0);
-          gl!.uniform3f(location, cam[0], cam[1], cam[2]);
         }
       } else if (info.type === gl!.FLOAT_VEC4) {
         if (color) {
@@ -1093,27 +1029,28 @@ export function createWebglFoilRenderer(
           gl!.uniform4f(location, 1, 1, 0, 0);
         } else if (info.name === "_Time" || info.name.startsWith("_Time[")) {
           gl!.uniform4f(location, 0, 0, 0, 0);
-        } else if (info.name === "_WorldSpaceCameraPos") {
-          const cam = cameraPosFromTilt(0, 0);
-          gl!.uniform4f(location, cam[0], cam[1], cam[2], 1);
-        } else {
-          const mtx = info.name.match(
-            /^hlslcc_mtx4x4unity_(?:WorldToObject|ObjectToWorld)\[(\d+)\]$/,
-          );
-          if (mtx) {
-            gl!.uniform4fv(
-              location,
-              identityMatrixColumns(Number(mtx[1]), info.size),
-            );
-          }
         }
+      }
+    }
+  }
+
+  /** Unity `<slot>_TexelSize` : `(1/largeur, 1/hauteur, largeur, hauteur)`. */
+  function bindTexelSizes(program: WebGLProgram): void {
+    gl!.useProgram(program);
+    for (const [slot, [width, height]] of sizesBySlot) {
+      const location = gl!.getUniformLocation(program, `${slot}_TexelSize`);
+      if (location) {
+        gl!.uniform4f(location, 1 / width, 1 / height, width, height);
       }
     }
   }
 
   function collectSamplers(program: WebGLProgram): ProgramBindings["samplers"] {
     const samplers: ProgramBindings["samplers"] = [];
-    const entries: { name: string; target: "2d" | "2d_array" }[] = [];
+    const entries: {
+      name: string;
+      target: ProgramBindings["samplers"][number]["target"];
+    }[] = [];
     const uniformCount = gl!.getProgramParameter(program, gl!.ACTIVE_UNIFORMS);
     for (let i = 0; i < uniformCount; i++) {
       const info = gl!.getActiveUniform(program, i);
@@ -1122,6 +1059,8 @@ export function createWebglFoilRenderer(
         entries.push({ name: info.name, target: "2d" });
       } else if (info.type === gl!.SAMPLER_2D_ARRAY) {
         entries.push({ name: info.name, target: "2d_array" });
+      } else if (info.type === gl!.SAMPLER_CUBE) {
+        entries.push({ name: info.name, target: "cube" });
       }
     }
     entries.sort((a, b) => a.name.localeCompare(b.name));
@@ -1133,6 +1072,14 @@ export function createWebglFoilRenderer(
           unit,
           slot: entry.name,
           target: entry.target,
+          ...(entry.target === "cube"
+            ? {
+                baseLevelLoc: gl!.getUniformLocation(
+                  program,
+                  baseLevelUniform(entry.name),
+                ),
+              }
+            : {}),
         });
       }
     });
@@ -1155,23 +1102,59 @@ export function createWebglFoilRenderer(
     return { loc, size: 3 };
   }
 
-  function buildBindings(program: WebGLProgram): ProgramBindings {
+  /** Les matrices objet ↔ monde parmi les uniformes actifs du programme. */
+  function matrixBindings(program: WebGLProgram): ProgramBindings["matrices"] {
+    const out: ProgramBindings["matrices"] = [];
+    const count = gl!.getProgramParameter(program, gl!.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+      const info = gl!.getActiveUniform(program, i);
+      const match = info?.name.match(
+        /^hlslcc_mtx4x4unity_(WorldToObject|ObjectToWorld)\[(\d+)\]$/,
+      );
+      const loc = match && gl!.getUniformLocation(program, info!.name);
+      if (!match || !loc) continue;
+      out.push({
+        loc,
+        which: match[1] === "WorldToObject" ? "worldToObject" : "objectToWorld",
+        first: Number(match[2]),
+        size: info!.size,
+      });
+    }
+    return out;
+  }
+
+  function buildBindings(
+    program: WebGLProgram,
+    fragmentSrc: string,
+  ): ProgramBindings {
     gl!.useProgram(program);
     bindStaticUniforms(program);
-    const light = vecBinding(program, "_LightDirection");
+    const meshUv = gl!.getUniformLocation(program, "u_MeshUv");
+    if (meshUv) gl!.uniform4f(meshUv, ...meshUvTransform(material.scene));
+    const vectors = gl!.getUniformLocation(program, "u_VectorVaryings");
+    if (vectors) {
+      gl!.uniform1f(vectors, varyingPacking(fragmentSrc) === "vectors" ? 1 : 0);
+    }
     const camera = vecBinding(program, "_WorldSpaceCameraPos");
     return {
       program,
       tiltLoc: gl!.getUniformLocation(program, "_Tilt"),
-      cardLeanLoc: gl!.getUniformLocation(program, "u_CardLean"),
-      lightDirLoc: light.loc,
-      lightDirSize: light.size,
+      tangentLoc: gl!.getUniformLocation(program, "u_CardTangent"),
+      bitangentLoc: gl!.getUniformLocation(program, "u_CardBitangent"),
+      normalLoc: gl!.getUniformLocation(program, "u_CardNormal"),
+      objectNormalLoc: gl!.getUniformLocation(program, "u_ObjectNormal"),
+      cardSizeLoc: gl!.getUniformLocation(program, "u_CardSize"),
+      matrices: matrixBindings(program),
       cameraPosLoc: camera.loc,
       cameraPosSize: camera.size,
       cosTimeLoc: gl!.getUniformLocation(program, "_CosTime"),
       sinTimeLoc: gl!.getUniformLocation(program, "_SinTime"),
       timeLoc: gl!.getUniformLocation(program, "_Time"),
       deviceRotLoc: gl!.getUniformLocation(program, "_DeviceRotationDegrees"),
+      timeGlobals: timeGlobals(material.scene).flatMap(({ name, law }) => {
+        const loc = gl!.getUniformLocation(program, name);
+        return loc ? [{ loc, law }] : [];
+      }),
       samplers: collectSamplers(program),
     };
   }
@@ -1185,55 +1168,82 @@ export function createWebglFoilRenderer(
     gl!.useProgram(active.program);
 
     if (active.tiltLoc) gl!.uniform2f(active.tiltLoc, tilt[0], tilt[1]);
-    // Orbit MAT sheet rest (Stamped +Z, AceFoil +Y) — not a forced +Y.
-    const restLight = restLightFromSheet(material.colors._LightDirection);
-    if (active.cardLeanLoc) {
-      // Mesh tip matches CSS ±18°, plus Z-rest bias (SunLava soft / SunPillar).
-      const mesh = meshLeanWithRestBias(tilt[0], tilt[1], restLight);
-      gl!.uniform2f(active.cardLeanLoc, mesh[0], mesh[1]);
+    // Comme dans le client : la carte pivote, la lumière et la caméra sont des
+    // constantes du monde. L'amplitude est celle de l'app (`FOIL_MAX_TILT_DEG`).
+    const pose = cardFrame(
+      restPose(material.scene),
+      cardViewpoint(material.scene),
+      tilt[0],
+      tilt[1],
+      FOIL_MAX_TILT_DEG,
+    );
+    if (active.tangentLoc) {
+      gl!.uniform3f(active.tangentLoc, ...pose.basis.tangent);
     }
-    if (active.lightDirLoc) {
-      const dir = lightDirectionFromTilt(tilt[0], tilt[1], restLight);
-      if (active.lightDirSize === 4) {
-        gl!.uniform4f(active.lightDirLoc, dir[0], dir[1], dir[2], 0);
-      } else {
-        gl!.uniform3f(active.lightDirLoc, dir[0], dir[1], dir[2]);
-      }
+    if (active.bitangentLoc) {
+      gl!.uniform3f(active.bitangentLoc, ...pose.basis.bitangent);
+    }
+    if (active.normalLoc) gl!.uniform3f(active.normalLoc, ...pose.basis.normal);
+    if (active.objectNormalLoc) {
+      gl!.uniform3f(active.objectNormalLoc, ...pose.objectNormal);
+    }
+    if (active.cardSizeLoc) gl!.uniform2f(active.cardSizeLoc, ...pose.size);
+    for (const { loc, which, first, size } of active.matrices) {
+      gl!.uniform4fv(loc, matrixColumns(pose[which], first, size));
     }
     if (active.cameraPosLoc) {
-      // Live lean contract: world camera stays at rest; mesh tip is u_CardLean.
-      const cam = cameraPosFromTilt(0, 0);
+      const cam = pose.camera;
       if (active.cameraPosSize === 4) {
         gl!.uniform4f(active.cameraPosLoc, cam[0], cam[1], cam[2], 1);
       } else {
         gl!.uniform3f(active.cameraPosLoc, cam[0], cam[1], cam[2]);
       }
     }
-    // Frost EffectsLayers: idle = wall `_Time` scroll; tilt = lean phase on top.
-    const clock = foilEffectsClockSeconds(seconds, tilt, material.floats);
+    // Comme Unity : le temps est le temps. L'inclinaison passe par la pose de
+    // la carte ou par `_Tilt`, jamais par l'horloge.
     if (active.cosTimeLoc) {
-      const cos = foilCosTime(clock);
+      const cos = foilCosTime(seconds);
       gl!.uniform4f(active.cosTimeLoc, cos[0], cos[1], cos[2], cos[3]);
     }
     if (active.sinTimeLoc) {
-      const sin = foilSinTime(clock);
+      const sin = foilSinTime(seconds);
       gl!.uniform4f(active.sinTimeLoc, sin[0], sin[1], sin[2], sin[3]);
     }
     if (active.timeLoc) {
       // Unity `_Time`: (t/20, t, t*2, t*3) — Live frags mostly read `.y`.
-      gl!.uniform4f(active.timeLoc, clock / 20, clock, clock * 2, clock * 3);
+      gl!.uniform4f(
+        active.timeLoc,
+        seconds / 20,
+        seconds,
+        seconds * 2,
+        seconds * 3,
+      );
     }
     if (active.deviceRotLoc) {
       gl!.uniform1f(active.deviceRotLoc, deviceRotation);
+    }
+    for (const { loc, law } of active.timeGlobals) {
+      gl!.uniform1f(loc, foilTimeAt(law, seconds));
     }
 
     for (const sampler of active.samplers) {
       gl!.uniform1i(sampler.location, sampler.unit);
       gl!.activeTexture(gl!.TEXTURE0 + sampler.unit);
+      if (sampler.target === "cube") {
+        let cube = cubesBySlot.get(sampler.slot);
+        if (!cube) {
+          cube = { texture: neutralCubeTexture(gl!), baseLevel: 0 };
+          cubesBySlot.set(sampler.slot, cube);
+        }
+        gl!.bindTexture(gl!.TEXTURE_CUBE_MAP, cube.texture);
+        if (sampler.baseLevelLoc) {
+          gl!.uniform1f(sampler.baseLevelLoc, cube.baseLevel);
+        }
+        continue;
+      }
       /*
-        Always bind — a missing slot (FlatSilver `_CCPatternTex` pathid 0)
-        must not reuse the previous unit's texture. Transparent fallback
-        matches Unity's unbound α≈0 so CC/spectrum gates stay off.
+        Toujours lier : un slot vide ne doit pas reprendre la texture de
+        l'unité précédente. Il prend le défaut du shader (`slotFallback`).
         `sampler2DArray` needs a 2D_ARRAY object — a 2D solid leaves the unit
         incomplete and Frost draws nothing (plain CSS art underneath).
       */
@@ -1242,8 +1252,8 @@ export function createWebglFoilRenderer(
       let texture = texturesBySlot.get(sampler.slot);
       if (!texture || (wantsArray && !arraySlots.has(sampler.slot))) {
         texture = wantsArray
-          ? solidArrayTexture(UNBOUND_TEXTURE_FALLBACK)
-          : solidTexture(UNBOUND_TEXTURE_FALLBACK);
+          ? solidArrayTexture(slotFallback(material, sampler.slot))
+          : solidTexture(slotFallback(material, sampler.slot));
         texturesBySlot.set(sampler.slot, texture);
         if (wantsArray) arraySlots.add(sampler.slot);
       }
@@ -1307,10 +1317,9 @@ export function createWebglFoilRenderer(
         : source;
     const aligned = alignFragmentVaryings(packed);
     const opaque = restoreOpaqueFoilOutput(aligned);
-    const isotropic = aspectCorrectSquareMotifUv(opaque);
     return foilFragmentNeedsLinearEncode(material.linearOutput)
-      ? encodeLinearFoilOutput(isotropic)
-      : isotropic;
+      ? encodeLinearFoilOutput(opaque)
+      : opaque;
   };
 
   async function loadFragmentSource(name: string): Promise<string> {
@@ -1337,10 +1346,10 @@ export function createWebglFoilRenderer(
     if (destroyed) return;
 
     const tiltLinked = linkProgram(gl, tiltSrc);
-    tiltProgram = buildBindings(tiltLinked);
+    tiltProgram = buildBindings(tiltLinked, tiltSrc);
     if (timeSrc) {
       const timeLinked = linkProgram(gl, timeSrc);
-      timeProgram = buildBindings(timeLinked);
+      timeProgram = buildBindings(timeLinked, timeSrc);
     }
 
     const quad = gl.createBuffer();
@@ -1354,11 +1363,15 @@ export function createWebglFoilRenderer(
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const slots = new Set<string>();
+    const cubes = new Set<string>();
     for (const bindings of [tiltProgram, timeProgram]) {
       if (!bindings) continue;
-      for (const sampler of bindings.samplers) slots.add(sampler.slot);
+      for (const sampler of bindings.samplers) {
+        (sampler.target === "cube" ? cubes : slots).add(sampler.slot);
+      }
     }
 
+    const reflections = Promise.all([...cubes].map(loadCubeTexture));
     await Promise.all(
       [...slots].map(async (slot) => {
         try {
@@ -1367,12 +1380,23 @@ export function createWebglFoilRenderer(
           const role = material.textures[slot]?.role;
           // A missing illustration, frame or text plate stays transparent.
           // The face underneath is the card. Any other slot still fails the draw.
-          if (role === "front" || role === "frame" || role === "ink") return;
+          if (
+            role === "front" ||
+            role === "middle" ||
+            role === "frame" ||
+            role === "ink"
+          ) {
+            return;
+          }
           throw err;
         }
       }),
     );
+    await reflections;
     if (destroyed) return;
+    for (const bindings of [tiltProgram, timeProgram]) {
+      if (bindings) bindTexelSizes(bindings.program);
+    }
     activate(scrollMode);
   })();
 
@@ -1411,6 +1435,9 @@ export function createWebglFoilRenderer(
       unsubscribeClock = null;
       document.removeEventListener("visibilitychange", onVisibilityChange);
       if (frame) cancelAnimationFrame(frame);
+      for (const { texture } of cubesBySlot.values()) {
+        gl.deleteTexture(texture);
+      }
       for (const texture of texturesBySlot.values()) {
         gl.deleteTexture(texture);
       }

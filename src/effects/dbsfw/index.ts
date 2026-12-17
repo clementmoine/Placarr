@@ -4,53 +4,57 @@
  *
  * Lorcana model: catalogue aplat `art.client.webp` for shelf/grid (CSS `flare`
  * when a real mask exists); WebGL Frost stacks `layer.*` on detail / playroom.
- * The white `full_foil_mask` is CSS-only — never bind Frost to a solid plate.
  *
- * Illustration, frame and text are separate layers the shader stacks, so the
- * shine sits on the picture and the text stays above it. A missing layer stays
- * transparent. Bandai does not publish a sleeve back; the verso is the Masters
- * 7-ball image (see curated/BACK.md).
+ * Le matériau WebGL est celui que le client livre pour la carte
+ * (`cardMaterials.ts`) : mots-clés, flottants, couleurs et textures. Ce fichier
+ * ne dit que deux choses que le bundle ne donne pas : quels calques le client
+ * pose à l'exécution, et laquelle de ses deux versions montrer.
+ *
+ * Bandai does not publish a sleeve back; the verso is the Masters 7-ball image
+ * (see curated/BACK.md).
  */
+import {
+  parseShaderDefaults,
+  type FoilShaderDefaults,
+} from "@/core/render/foil/shaderDefaults";
 import { defineCatalogueOnlyPack } from "@/effects/defineCatalogueOnlyPack";
 import type {
   FoilMaterial,
   FoilTextureBinding,
 } from "@/core/render/foil/types";
 import type { PlayroomArt } from "@/effects/pokemon/playroomArt";
+import {
+  loadFusionWorldTextureFlags,
+  loadShaderProps,
+} from "@/lib/foilMetaLoad";
 import { frostCardFragmentForKeywords } from "@/lib/unity/frostCardVariants";
 
-import {
-  dbsFwKnownCoverageMaskUrl,
-  dbsFwLayerSurfaces,
-  dbsFwMasksReady,
-} from "@/providers/dragonball/dbsfw/masks";
+import { dbsFwLayerSurfaces } from "@/providers/dragonball/dbsfw/masks";
 
-import { DBS_FW_CARD_COLORS, DBS_FW_CARD_FLOATS } from "./cardSheet";
+import {
+  cardMaterialFor,
+  cardMaterialShader,
+  dbsFwCatalogueFacePath,
+  isLit,
+  libraryMaterial,
+  type CardMaterialRecord,
+  type CardTextureRef,
+} from "./cardMaterials";
 import {
   DBS_FW_CLIENT_RENDERS,
-  dbsFwClientRenderUrl,
-  dbsFwPlayroomFaceFileUrl,
+  dbsFwFaceFileUrl,
   dbsFwPlayroomFaceUrl,
   type DbsFwClientRender,
-  type DbsFwEffectsLayer,
 } from "./clientRenders";
-import { dbsFwMaterialRecipe } from "./materialRecipes";
-import { dbsFwFrostLeafForPrint } from "./frostLeaf";
 import { DBS_FW_S3TC_BY_WEBP } from "./s3tcSidecars.generated";
 
 export const DBS_FW_EFFECT_PACK_ID = "dbs-fw";
 
-const ASSET_BASE = "/assets/dragonball/fw";
+/** Dossier du pack sous `data/`. */
+const PACK_DATA_ID = "dragonball/fw";
+const ASSET_BASE = `/assets/${PACK_DATA_ID}`;
 
 export const DBS_FW_FULL_FOIL_MASK_URL = `${ASSET_BASE}/full_foil_mask.webp`;
-
-/**
- * Solid full-face plate only — per-print `mask.webp` / `mask-*.webp` drive
- * WebGL. Matches Lorcana's `isCssOnlyFoilMask` gate in FoilCardImage.
- */
-export function isDbsFwCssOnlyFoilMask(maskUrl: string): boolean {
-  return maskUrl === DBS_FW_FULL_FOIL_MASK_URL;
-}
 
 const FINISH_SHADER: Record<string, string> = {
   foil: "flare",
@@ -60,266 +64,170 @@ export const DBS_FW_FINISHES = Object.keys(FINISH_SHADER);
 
 const rendersById = new Map(DBS_FW_CLIENT_RENDERS.map((row) => [row.id, row]));
 
-function maskForFace(row: DbsFwClientRender, faceUrl: string): string | null {
-  if (row.cardMask) {
-    if (!dbsFwMasksReady()) return null;
-    const catalogue = dbsFwKnownCoverageMaskUrl(faceUrl, row.cardMask);
-    if (catalogue) return catalogue;
-    // Index ready but this print has no coverage file — last resort for
-    // card-specific leaves that also carry a sparse Unity Holo plate.
-    return row.holoPlate ? dbsFwClientRenderUrl(row.holoPlate) : null;
-  }
-  if (row.mask) return dbsFwClientRenderUrl(row.mask);
-  // Para-style leaves: Holo plate doubles as the playroom mask URL so the
-  // tile never pulls full_foil_mask (white) while waiting on catalogue files.
-  return row.holoPlate ? dbsFwClientRenderUrl(row.holoPlate) : null;
-}
-
 function artsFor(name: string): PlayroomArt[] {
   const row = rendersById.get(name.trim().toLowerCase());
-  if (!row) return [];
-
-  if (!row.shader) return [];
-
-  const face = row.playroomFace;
-  if (!face) return [];
-  const imageUrl = dbsFwPlayroomFaceUrl(face.path);
-  const maskUrl = maskForFace(row, imageUrl);
-  return [
-    {
-      imageUrl,
-      label: face.label,
-      ...(maskUrl ? { maskUrl } : {}),
-    },
-  ];
+  return row
+    ? [
+        {
+          imageUrl: dbsFwPlayroomFaceUrl(row.face),
+          label: `${row.face.toUpperCase().replace("/", "-")} · ${row.label}`,
+        },
+      ]
+    : [];
 }
 
-/** Plate file under `foil/textures/` — attach Mac DXT sidecar when extracted. */
-const PLATE = (file: string): FoilTextureBinding => {
+/** Texture partagée du kit, réglée comme dans le client. */
+function plate(file: string): FoilTextureBinding {
+  const flags = loadFusionWorldTextureFlags() as Record<
+    string,
+    (Partial<FoilTextureBinding> & { source?: string }) | undefined
+  >;
+  const { source: _source, ...settings } = flags[file] ?? {};
   const s3tc = DBS_FW_S3TC_BY_WEBP[file];
-  return s3tc ? { file, s3tc } : { file };
-};
-
-function effectsLayerPlate(
-  layer: DbsFwEffectsLayer,
-  kind: "tex" | "motion",
-  facePath?: string,
-): FoilTextureBinding {
-  if (kind === "tex") return PLATE(layer.tex);
-  if (layer.faceMotion && facePath) {
-    return { file: dbsFwPlayroomFaceFileUrl(facePath, layer.faceMotion) };
-  }
-  return layer.motion ? PLATE(layer.motion) : PLATE(layer.tex);
+  return { file, ...settings, ...(s3tc ? { s3tc } : {}) };
 }
 
-function effectsArrayBinding(
-  layers: readonly DbsFwEffectsLayer[],
-  kind: "tex" | "motion",
-  facePath?: string,
-): FoilTextureBinding | null {
-  if (layers.length === 0) return null;
-  return {
-    arrayLayers: layers.map((layer) =>
-      effectsLayerPlate(layer, kind, facePath),
-    ),
+/** Réglages communs à toutes les textures propres à une carte : sRGB, avec mips. */
+const CARD_PLATE = { srgb: true, mipmaps: true, wrap: "clamp" } as const;
+
+/**
+ * Motif de l'hologramme de championnat : le shader l'impose à tous ses
+ * matériaux (`m_NonModifiableTextures`), aucun ne le lie lui-même.
+ */
+const HOLOGRAM_SLOT =
+  "_Texture2DAsset_32da5d2397d2431ead7d8e1ebfe3641b_Out_0_Texture2D";
+const HOLOGRAM_FILE = "client-cardhologram.webp";
+
+function cardMaterial(
+  record: CardMaterialRecord,
+  face: string,
+): FoilMaterial | null {
+  const shader = cardMaterialShader();
+  const defaults = shader
+    ? parseShaderDefaults(loadShaderProps(PACK_DATA_ID), shader)
+    : null;
+  if (!shader || !defaults) return null;
+
+  const bind = (slot: string, ref: CardTextureRef): FoilTextureBinding => {
+    // Liée dans le client mais pas extraite : le défaut du shader, qui éteint
+    // le foil ou le holo, plutôt qu'une autre plaque.
+    if (!ref) return {};
+    const binding: FoilTextureBinding =
+      "file" in ref
+        ? plate(ref.file)
+        : "card" in ref
+          ? { file: dbsFwFaceFileUrl(face, ref.card), ...CARD_PLATE }
+          : { role: ref.role, ...CARD_PLATE };
+    return { ...binding, ...samplerOf(defaults, slot) };
   };
+
+  const textures: FoilMaterial["textures"] = {};
+  for (const [slot, ref] of Object.entries(record.textures)) {
+    if (!/^_EffectsLayer\d/.test(slot)) textures[slot] = bind(slot, ref);
+  }
+  textures[HOLOGRAM_SLOT] = {
+    ...plate(HOLOGRAM_FILE),
+    ...samplerOf(defaults, HOLOGRAM_SLOT),
+  };
+  // Les calques de la face : le fichier rangé par l'extraction des faces dit
+  // s'il existe, un calque absent reste transparent.
+  textures._FrontTex = { role: "front", ...CARD_PLATE };
+  textures._MiddleTex = { role: "middle", ...CARD_PLATE };
+  textures._Frame2Tex = { role: "ink", ...CARD_PLATE };
+  // Le cadre est un tableau ; le shader en lit les tranches 0 et 2.
+  textures._FrameTex = {
+    arrayLayers: [
+      { role: "frame", ...CARD_PLATE },
+      {},
+      { role: "frameTop", ...CARD_PLATE },
+    ],
+  };
+  Object.assign(textures, effectsArrays(record, defaults, bind));
+
+  return {
+    graph: shader,
+    keywords: [...record.keywords],
+    fragment: frostCardFragmentForKeywords(record.keywords),
+    webgl: true,
+    // Espace linéaire, attesté par les constantes du fragment : l'or du foil
+    // (1 ; 0,6038 ; 0,0999) est la conversion exacte du sRGB (1 ; 0,8 ; 0,35).
+    linearOutput: true,
+    textures,
+    floats: {
+      ...record.floats,
+      // Le matériau d'une carte de base ne lie ni cadre ni texte : le client
+      // les pose à l'exécution. Le calque rangé fait foi, les deux portes
+      // restent ouvertes.
+      _UseFrame: 1,
+      _UseFrame2: 1,
+      // Global du pipeline, non attesté : 0 laisse la carte opaque.
+      _AlphaToMaskAvailable: 0,
+    },
+    colors: { ...record.colors },
+    shaderDefaults: defaults,
+  };
+}
+
+function samplerOf(
+  defaults: FoilShaderDefaults,
+  slot: string,
+): Partial<FoilTextureBinding> {
+  return defaults.samplers?.[slot] ?? {};
 }
 
 /**
- * Bind both packed `sampler2DArray` slots (post-`packFrostEffectsLayers`) and
- * legacy `_EffectsLayerN{Tex,Motion}` 2D names so either shipped frag works.
+ * Les couches d'effets, en deux tableaux (motifs et mouvements) : le fragment
+ * extrait les range ainsi pour tenir dans seize unités de texture.
  */
-function effectsTextureBindings(
-  layers: readonly DbsFwEffectsLayer[],
-  facePath?: string,
-): Record<string, FoilTextureBinding> {
-  if (layers.length === 0) return {};
-  const out: Record<string, FoilTextureBinding> = {};
-  const texArray = effectsArrayBinding(layers, "tex", facePath);
-  const motionArray =
-    effectsArrayBinding(layers, "motion", facePath) ?? texArray;
-  if (texArray) out._EffectsLayersTex = texArray;
-  if (motionArray) out._EffectsLayersMotion = motionArray;
-  layers.forEach((layer, i) => {
-    const n = i + 1;
-    out[`_EffectsLayer${n}Tex`] = effectsLayerPlate(layer, "tex", facePath);
-    out[`_EffectsLayer${n}Motion`] = effectsLayerPlate(
-      layer,
-      "motion",
-      facePath,
-    );
-  });
-  return out;
+function effectsArrays(
+  record: CardMaterialRecord,
+  defaults: FoilShaderDefaults,
+  bind: (slot: string, ref: CardTextureRef) => FoilTextureBinding,
+): FoilMaterial["textures"] {
+  const layers = [1, 2, 3, 4, 5, 6].filter(
+    (n) => `_EffectsLayer${n}Tex` in record.textures,
+  );
+  const count = Math.max(0, ...layers);
+  if (count === 0) return {};
+  const slices = (kind: "Tex" | "Motion"): FoilTextureBinding[] =>
+    Array.from({ length: count }, (_, index) => {
+      const slot = `_EffectsLayer${index + 1}${kind}`;
+      const motif = record.textures[`_EffectsLayer${index + 1}Tex`];
+      // Une couche dont le motif manque ne dessine rien, mouvement compris.
+      if (motif === null) return {};
+      const ref = record.textures[slot];
+      const { mipmaps: _mipmaps, ...binding } =
+        ref === undefined ? { unity: slot } : bind(slot, ref);
+      // Lues au niveau 0 par le shader ; un seul format par tableau.
+      return { ...binding, srgb: true, ...samplerOf(defaults, slot) };
+    });
+  return {
+    _EffectsLayersTex: { arrayLayers: slices("Tex") },
+    _EffectsLayersMotion: { arrayLayers: slices("Motion") },
+  };
 }
 
-type ClientMaterialOpts = {
-  /**
-   * Catalogue product path: bind FoilMask/HoloMask via roles (per-print
-   * URLs from FoilCardImage / layerSurfaces) and keep `_UseMainTex: 0`
-   * like Unity when Front/Frame/Chara are stacked. Playroom keeps seed
-   * plates (ST01 holo, inverted PARA holomask, …).
-   */
-  catalogue?: boolean;
-};
+function materialForRender(row: DbsFwClientRender): FoilMaterial | null {
+  const record = row.library
+    ? libraryMaterial(row.library)
+    : cardMaterialFor(row.face, { effects: row.effects });
+  return record ? cardMaterial(record, row.face) : null;
+}
 
-function clientMaterial(
-  row: DbsFwClientRender,
-  opts?: ClientMaterialOpts,
-): FoilMaterial | null {
-  if (!row.shader) return null;
-  const recipe = dbsFwMaterialRecipe(row.id);
-  const catalogue = Boolean(opts?.catalogue);
-  if (row.shader === "UIHologram.frag") {
-    return {
-      graph: "UIHologram",
-      keywords: [...(recipe?.keywords ?? [])],
-      fragment: row.shader,
-      webgl: true,
-      textures: { _Mask: row.mask ? PLATE(row.mask) : { role: "art" } },
-      floats: {
-        ...DBS_FW_CARD_FLOATS,
-        ...(recipe?.floats ?? { _Speed: 20, _Interval: 1 }),
-      },
-      colors: { ...DBS_FW_CARD_COLORS, _Color: [1, 0.92, 0.55, 1] },
-    };
-  }
-  // A missing mask must not fall back to the photo, or the foil reads the
-  // picture's red channel and washes the whole card. A `map` plate steers
-  // the shine; binding it as coverage lets a near-white pattern replace
-  // the print with the foil colour.
-  // FoilMask stays `role: foilMask` when cardMask is set — the playroom
-  // must pass a sparse catalogue/holo URL (see maskForFace). Binding the
-  // grey holo plate as FoilMask (foil-holo) floods FoilType 2 yellow again.
-  // Catalogue: always role-bind FoilMask when the recipe stamps (FoilType>0)
-  // or the leaf declares cardMask — never a shared ST01 holo plate.
-  const foilType = recipe?.floats._FoilType ?? 0;
-  const mask: FoilTextureBinding | null = catalogue
-    ? foilType > 0 || row.cardMask
-      ? { role: "foilMask" }
-      : row.mask
-        ? PLATE(row.mask)
-        : null
-    : row.cardMask
-      ? { role: "foilMask" }
-      : row.mask
-        ? PLATE(row.mask)
-        : null;
-  // Catalogue HoloMask = per-print mask.webp via layerSurfaces; playroom
-  // keeps dump plates (ST01 para-holo, inverted E-111, …).
-  const holoCoverage: FoilTextureBinding | null = catalogue
-    ? { role: "holoMask" }
-    : row.holoPlate
-      ? PLATE(row.holoPlate)
-      : mask;
-  const holoMode =
-    recipe?.holo ??
-    (mask != null || holoCoverage != null
-      ? row.plate === "map"
-        ? "map"
-        : "covers"
-      : false);
-  const covers = holoMode === "covers";
-  const layers = row.effectsLayers ?? [];
-  const facePath = row.playroomFace?.path;
-  const effectsTextures = effectsTextureBindings(layers, facePath);
-  const keywords = [...(recipe?.keywords ?? ["ARTWORK_ON"])];
-  // Keyword → FrostCard variant (COUNT_ONE/TWO/FIVE). Legacy `row.shader`
-  // stays FrostCard.frag for ZERO; UIHologram is handled above.
-  const fragment =
-    row.shader === "FrostCard.frag"
-      ? frostCardFragmentForKeywords(keywords)
-      : row.shader;
-
-  let holoMap: FoilTextureBinding | undefined;
-  if (holoMode === "covers") {
-    holoMap = recipe?.pakipakiPlate
-      ? PLATE("client-pakipakifoil.webp")
-      : PLATE("client-holomap.webp");
-  } else if (holoMode === "map" && mask) {
-    holoMap = mask;
-  }
-  if (recipe?.championshipPlate) {
-    holoMap = PLATE("client-cardhologram.webp");
-  }
-
-  const coverage =
-    holoCoverage ?? mask ?? (covers ? ({ role: "holoMask" } as const) : null);
-  const holoTextures = holoMap
-    ? {
-        _HoloMap: holoMap,
-        _RainbowTexture: PLATE("client-holorainbow.webp"),
-        ...(covers && coverage
-          ? {
-              // FoilType stamps gold from FoilMask when >0; HoloMask.x gates
-              // rainbow. Para has no FoilMask bind under FoilType 0.
-              ...(mask ? { _FoilMask: mask } : {}),
-              _HoloMask: coverage,
-              _MasksTex: coverage,
-            }
-          : holoMode === "map" && mask
-            ? { _HoloMask: mask, _MasksTex: mask }
-            : holoMode === "map"
-              ? {
-                  // Unity unbound HoloMask is white (full rainbow).
-                  _HoloMask: { role: "holoMask" },
-                  _MasksTex: { role: "holoMask" },
-                }
-              : {}),
-      }
-    : {};
-
-  // Effects demos + catalogue: Main off (Unity Front/Frame/Chara stack).
-  // Other playroom leaves keep Main as a scan fallback when layers missing.
-  const useMainTex =
-    catalogue || recipe?.profile === "effects" || layers.length > 0 ? 0 : 1;
-
-  return {
-    graph: "Frost/Card",
-    keywords,
-    fragment,
-    webgl: true,
-    textures: {
-      _MainTex: { role: "art" },
-      _FrontTex: { role: "front" },
-      // Per-print `layer.middle.webp` via role (catalogue and playroom faces
-      // alike — FS02-15 PARA keeps its character there). Leaves that reuse
-      // Middle for foil plates spread holoTextures / effects after and win.
-      _MiddleTex: { role: "middle" as const },
-      _FrameTex: { role: "frame" },
-      _CharaTex: { role: "ink" },
-      ...holoTextures,
-      ...effectsTextures,
-    },
-    floats: {
-      ...DBS_FW_CARD_FLOATS,
-      ...(recipe?.floats ?? {
-        _HoloFoilEnabled: mask || holoCoverage ? 1 : 0,
-        _FoilType: covers ? DBS_FW_CARD_FLOATS._FoilType! : 0,
-        EFFECTS_LAYER_COUNT: layers.length,
-      }),
-      _UseMainTex: useMainTex,
-      _UseFront: 1,
-      _UseFrame: 1,
-      _UseFrame2: 0,
-      _UseChara: 1,
-      _AlphaToMaskAvailable: 0,
-      // Middle plate is per-print (`layer.middle.webp`, gated by the print's
-      // own `showMiddle`); missing → transparent. The template gate would
-      // hide the character on playroom faces.
-      _ShowMiddleTex: 1,
-    },
-    colors: {
-      ...DBS_FW_CARD_COLORS,
-      ...(recipe?.colors
-        ? Object.fromEntries(
-            Object.entries(recipe.colors).map(([key, value]) => [
-              key,
-              [...value],
-            ]),
-          )
-        : {}),
-    },
-  };
+/**
+ * Matériau d'un tirage foil. Le client livre parfois deux versions d'une carte,
+ * l'une avec des couches d'effets ; laquelle il montre selon la vue n'est pas
+ * attesté. Ici : la version sobre si elle porte déjà un foil ou un holo, sinon
+ * celle à effets. Une carte sans l'un ni l'autre garde le rendu CSS.
+ */
+function materialForPrint(printKey: string | null | undefined) {
+  const face = dbsFwCatalogueFacePath(printKey);
+  if (!face) return null;
+  const still = cardMaterialFor(face);
+  const record = isLit(still)
+    ? still
+    : cardMaterialFor(face, { effects: true });
+  return record && isLit(record) ? cardMaterial(record, face) : null;
 }
 
 export const dbsFwEffectPack = defineCatalogueOnlyPack({
@@ -333,26 +241,14 @@ export const dbsFwEffectPack = defineCatalogueOnlyPack({
   playroomArtForMaterial: (name) => artsFor(name)[0] ?? null,
 });
 
-dbsFwEffectPack.isCssOnlyFoilMask = isDbsFwCssOnlyFoilMask;
-
-/** Frost/Card leaves only — shared plates bind into these, not as tiles. */
-dbsFwEffectPack.listMaterials = () =>
-  DBS_FW_CLIENT_RENDERS.filter((row) => row.shader).map((row) => row.id);
+dbsFwEffectPack.listMaterials = () => DBS_FW_CLIENT_RENDERS.map(({ id }) => id);
 dbsFwEffectPack.playroomArtsForMaterial = artsFor;
 dbsFwEffectPack.material = (name) => {
   const row = rendersById.get(name.trim().toLowerCase());
-  return row ? clientMaterial(row) : null;
+  return row ? materialForRender(row) : null;
 };
 dbsFwEffectPack.layerSurfaces = dbsFwLayerSurfaces;
-const foilRow = rendersById.get("foil-holo");
-dbsFwEffectPack.resolveMaterial = (finish) =>
-  (finish ?? "").trim().toLowerCase() === "foil" && foilRow
-    ? clientMaterial(foilRow)
+dbsFwEffectPack.resolveMaterialForPrint = (finish, _varnish, opts) =>
+  (finish ?? "").trim().toLowerCase() === "foil"
+    ? materialForPrint(opts?.printKey)
     : null;
-dbsFwEffectPack.resolveMaterialForPrint = (finish, _varnish, opts) => {
-  if ((finish ?? "").trim().toLowerCase() !== "foil") return null;
-  const leaf = dbsFwFrostLeafForPrint(opts?.printKey ?? null);
-  const row = rendersById.get(leaf) ?? foilRow;
-  // Per-print FoilMask/HoloMask roles + MainTex off (Unity stack).
-  return row ? clientMaterial(row, { catalogue: true }) : null;
-};

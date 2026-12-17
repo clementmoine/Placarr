@@ -94,6 +94,41 @@ data/<pack>/cards/  →  /assets/<pack>/cards/…   (faces + back.webp)
 data/<pack>/foil/   →  /assets/<pack>/…          (shaders, textures FX, web, …)
 ```
 
+Défauts et réglages du client (ADR-053) : `shaderProps.json` donne ce que vaut
+une propriété que la fiche n'écrit pas, texture vide comprise ; `textureFlags.json`
+(Lorcana : `manifest.json`) le wrap, le filtre, les mips et l'anisotropie de chaque
+texture partagée. `shaderProps.json` nomme aussi les cubemaps qu'un shader impose
+(`cubemaps`, fichiers `.cube` du kit). Le pack les attache (`FoilMaterial.shaderDefaults`, réglages de
+la liaison), le moteur les applique sans nom de jeu. Pokémon ajoute
+`laminates.json` (plaque du laminé par carte, champ `_cc`), Fusion World
+`cardMaterials.json` (matériau entier par carte).
+
+Fragments Pokémon : `foil/shader-versions/<version>/` garde ceux de chaque version
+du client ; `foil/shaders/`, ce qui est servi, reprend la version courante, sauf
+pour un fragment qui multiplie deux temps et accélérerait sans fin : il vient alors
+de la version la plus récente sans ce défaut (`shaderVersions.ts`). Les facteurs de
+vitesse qu'il lit sont dans `scene.json` (`speedFactors`).
+
+Scène du client (ADR-053) : `data/<pack>/foil/scene.json`, écrit
+par l'extraction, chaque valeur avec sa preuve. Le pack l'attache à ses
+matériaux (`FoilMaterial.scene`), le moteur l'applique sans nom de jeu.
+Branché aujourd'hui (Pokémon) : `mesh.uvRect` ; `pose.rest`, la base monde de la
+carte au repos `{ tangent, bitangent, normal }`, dans le repère de la lumière du
+client ; `camera.distance` (avec `mesh.size`, en unités d'objet du mesh) et
+`camera.fovDeg`, lus dans la vue que le pack déclare
+(`effects/pokemon/clientView.ts`) ; `propertyBlock`, les valeurs que le client pose sur toute carte, par nom
+d'uniforme, qui priment sur la fiche ; `globals`, la loi `{ speed, wrap }` d'un
+global de temps. Le serveur Next garde ce fichier en mémoire : après un Extract,
+il faut le redémarrer.
+
+Pose (`core/render/foil/cardPose.ts`) : la carte pivote, la lumière et la caméra
+sont fixes. Le vertex reçoit la base inclinée et les matrices objet ↔ monde la
+suivent. Sans `pose.rest`, le moteur garde sa pose neutre (face vers +Y,
+matrices à l'identité) ; sans caméra ou sans taille de mesh, sa distance et sa
+taille neutres, ensemble. L'inclinaison sous le pointeur (`FOIL_MAX_TILT_DEG`,
+`leanPolicy.ts`) et le balancement au repos (`idleLean.ts`) sont des choix
+d'interaction de l'app, pas des valeurs d'un client.
+
 Sync produit : Catalogue Extract (admin / worker in-process) ·
 `/admin?tab=catalogue` (backends **Auto | WebGL | CSS**).
 

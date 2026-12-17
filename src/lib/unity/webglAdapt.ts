@@ -3,12 +3,59 @@
  * quad. The quad already writes `vs_INTERP0` (uv), `vs_NORMAL0` and
  * `vs_TEXCOORD4` (world position). Unity's buffer structs become plain
  * uniforms so the renderer can drive `_Time` and `_WorldSpaceCameraPos`.
+ *
+ * Le rang d'un interpolateur change d'un shader à l'autre (une couleur de
+ * sommet décale les suivants) : leur contenu vient du vertex du client, via
+ * `interpolatorRoles`.
  */
 import { escapeRegExp } from "@/lib/text/regex";
+
+import {
+  baseLevelUniform,
+  declaredCubes,
+  offsetCubeLevels,
+} from "./cubeLevels";
+import { rewriteCalls } from "./glslCalls";
 
 const STRUCT_RE = /struct\s+(\w+)\s*\{([^}]*)\}\s*;?/g;
 
 type Field = { type: string; name: string; array: string };
+
+/**
+ * La traduction de Metal perd la tranche et le niveau des lectures de
+ * tableaux de textures (`t.sample(s, uv, round(z), level(l))` devient
+ * `texture(t, uv)`). On les remet depuis la source Metal, appel par appel.
+ */
+export function restoreArraySamples(glsl: string, metal: string): string {
+  let out = glsl;
+  for (const declared of metal.matchAll(
+    /texture2d_array<[^>]*>\s*(\w+)\s*\[\[/g,
+  )) {
+    const name = declared[1]!;
+    const samples = [
+      ...metal.matchAll(
+        new RegExp(
+          `${name}\\.sample\\([^,]+,\\s*([^,]+),\\s*round\\(([^)]+)\\)(?:,\\s*level\\(([^)]+)\\))?\\)`,
+          "g",
+        ),
+      ),
+    ];
+    let index = 0;
+    out = rewriteCalls(
+      out,
+      new RegExp(`texture\\(\\s*${name}\\s*,`, "g"),
+      (args) => {
+        const sample = samples[index++];
+        if (!sample) return `texture(${name},${args})`;
+        const coordinate = `vec3(${args.trim()}, round(${sample[2]}))`;
+        return sample[3]
+          ? `textureLod(${name}, ${coordinate}, ${sample[3]})`
+          : `texture(${name}, ${coordinate})`;
+      },
+    );
+  }
+  return out;
+}
 
 function structFields(body: string): Field[] {
   const fields: Field[] = [];
@@ -82,11 +129,14 @@ const SAMPLER_DROP = [
   "_LeaderIconMask",
 ];
 
+/** Motif de l'hologramme de championnat, que le shader impose (`CardHologram`). */
+const HOLOGRAM_ASSET = /^_Texture2DAsset_32da5d23/;
+
 function shouldDropSampler(name: string): boolean {
   return (
     SAMPLER_DROP.includes(name) ||
     /cubemap/i.test(name) ||
-    /Texture2DAsset_/i.test(name)
+    (/Texture2DAsset_/i.test(name) && !HOLOGRAM_ASSET.test(name))
   );
 }
 
@@ -192,7 +242,10 @@ function capSamplers(src: string, max = 16): string {
   const decls = [...src.matchAll(/^uniform sampler2D (\w+);/gm)].map(
     (m) => m[1]!,
   );
-  const budget = Math.max(0, max - arrayDecls.length);
+  const budget = Math.max(
+    0,
+    max - arrayDecls.length - declaredCubes(src).length,
+  );
   const forceDrop = new Set(decls.filter((name) => shouldDropSampler(name)));
   const keep = new Set(
     SAMPLER_KEEP.filter(
@@ -208,6 +261,7 @@ function capSamplers(src: string, max = 16): string {
   let out = src;
   for (const name of drop) {
     out = out.replace(new RegExp(`^uniform sampler2D ${name};\\n`, "m"), "");
+    out = out.replaceAll(mipLevels(name), "1u");
     out = replaceSamplerCalls(out, name);
   }
   return out;
@@ -236,10 +290,21 @@ function replaceSamplerCalls(src: string, name: string): string {
   return out + src.slice(last);
 }
 
+/**
+ * `get_num_mip_levels()` de Metal, que GLSL ES n'a pas. Les textures du client
+ * ont une chaîne complète ou un seul niveau ; dans ce dernier cas un niveau
+ * demandé au-delà se lit au niveau 0.
+ */
+function mipLevels(sampler: string): string {
+  return `uint(1.0 + floor(log2(float(max(textureSize(${sampler}, 0).x, textureSize(${sampler}, 0).y)))))`;
+}
+
 export function repairClientGlsl(src: string): string {
   let out = src.replaceAll("mtl_FragCoord", "gl_FragCoord");
   out = out.replace(/uniform\s+vec4\s+gl_FragCoord\s*;\s*/g, "");
-  out = out.replace(/[\w.]+\.get_num_mip_levels\(\)/g, "1u");
+  out = out.replace(/(\w+)\.get_num_mip_levels\(\)/g, (_all, name: string) =>
+    mipLevels(name),
+  );
   out = vectorCompare(out);
   out = out.replace(/\((\w+)\s*>=\s*\(-\1\)\)/g, "greaterThanEqual($1, -$1)");
   out = out.replace(
@@ -319,11 +384,46 @@ function rewriteDemotedSamples(src: string, demoted: Set<string>): string {
   return out + src.slice(last);
 }
 
+export type InterpolatorRole = "worldPosition" | "worldNormal";
+export type InterpolatorRoles = Readonly<Record<string, InterpolatorRole>>;
+
 /**
+ * Ce que le vertex Metal du client met dans chaque interpolateur `float3` :
+ * on suit, d'affectation en affectation, l'attribut de sommet d'origine.
+ */
+export function interpolatorRoles(vertexMetal: string): InterpolatorRoles {
+  const origins = new Map<string, Set<string>>();
+  const roles: Record<string, InterpolatorRole> = {};
+  for (const [, target, value] of vertexMetal.matchAll(
+    /^\s*([\w.]+)\s*=\s*([^;]+);/gm,
+  )) {
+    const from = new Set<string>();
+    for (const [, attribute] of value!.matchAll(/\binput\.([A-Z]+)\d/g)) {
+      from.add(attribute!);
+    }
+    for (const [temp] of value!.matchAll(/\bu_xlat\w*/g)) {
+      for (const attribute of origins.get(temp) ?? []) from.add(attribute);
+    }
+    const interpolator = /^output\.(\w+)\.xyz$/.exec(target!)?.[1];
+    if (!interpolator) {
+      origins.set(target!.split(".")[0]!, from);
+    } else if (from.size === 1) {
+      if (from.has("POSITION")) roles[interpolator] = "worldPosition";
+      if (from.has("NORMAL")) roles[interpolator] = "worldNormal";
+    }
+  }
+  return roles;
+}
+
+/**
+ * @param roles contenu des interpolateurs, lu par {@link interpolatorRoles}.
  * @returns GLSL that declares only the shared quad varyings plus locals for
  * the Metal interpolators the vertex stage does not emit.
  */
-export function adaptClientFragment(source: string): string {
+export function adaptClientFragment(
+  source: string,
+  roles: InterpolatorRoles,
+): string {
   const structs = new Map<string, Field[]>();
   let src = source.replace(STRUCT_RE, (_all, name: string, body: string) => {
     structs.set(name, structFields(body));
@@ -338,12 +438,12 @@ export function adaptClientFragment(source: string): string {
     const instance = found[1]!;
     const lines: string[] = [];
     for (const field of fields) {
-      let name = field.name;
-      if (name === "_TimeParameters") name = "_Time";
+      // Le moteur ne pilote que `_Time` : `_TimeParameters` en est déduit.
+      const name = field.name === "_TimeParameters" ? "_Time" : field.name;
+      src = src.replaceAll(`${instance}.${field.name}`, field.name);
       if (emitted.has(name)) continue;
       emitted.add(name);
       lines.push(`uniform ${field.type} ${name}${field.array};`);
-      src = src.replaceAll(`${instance}.${field.name}`, name);
     }
     src = src.replace(found[0], lines.join("\n"));
   }
@@ -361,6 +461,12 @@ export function adaptClientFragment(source: string): string {
   let needsUv = false;
   let needsNormal = false;
   let needsWorld = false;
+  if (src.includes("_TimeParameters")) {
+    // URP : (t, sin t, cos t, 0), `t` en secondes, soit `_Time.y` du moteur.
+    locals.push(
+      "vec4 _TimeParameters = vec4(_Time.y, sin(_Time.y), cos(_Time.y), 0.0);",
+    );
+  }
   for (const input of inputs) {
     if (input.name === "INTERP0") {
       needsUv = true;
@@ -371,19 +477,14 @@ export function adaptClientFragment(source: string): string {
       locals.push("vec4 INTERP1 = vec4(1.0);");
       continue;
     }
-    if (input.name === "INTERP1" && input.type === "vec3") {
-      needsNormal = true;
-      locals.push("vec3 INTERP1 = vs_NORMAL0;");
-      continue;
-    }
-    if (input.name === "INTERP2" && input.type === "vec3") {
+    if (input.type === "vec3" && roles[input.name] === "worldPosition") {
       needsWorld = true;
-      locals.push("vec3 INTERP2 = vs_TEXCOORD4.xyz;");
+      locals.push(`vec3 ${input.name} = vs_TEXCOORD4.xyz;`);
       continue;
     }
-    if (input.name === "INTERP3" && input.type === "vec3") {
+    if (input.type === "vec3" && roles[input.name] === "worldNormal") {
       needsNormal = true;
-      locals.push("vec3 INTERP3 = vs_NORMAL0;");
+      locals.push(`vec3 ${input.name} = vs_NORMAL0;`);
       continue;
     }
     locals.push(`${input.type} ${input.name} = ${zeroOf(input.type)};`);
@@ -400,18 +501,31 @@ export function adaptClientFragment(source: string): string {
     `${varyings.join("\n")}\nvoid main() {\n${locals.join("\n")}`,
   );
 
-  // Pack Frost EffectsLayer1…6 into two array units before demoting other
-  // arrays (FrameTex) / cubemaps — those still become sampler2D plates.
+  // Pack Frost EffectsLayer1…6 into two array units. Un cubemap et un tableau
+  // du client restent ce qu'ils sont.
   src = packFrostEffectsLayers(src);
+  if (
+    /\buniform\s+sampler2DArray\b/.test(src) &&
+    !/precision\s+\w+\s+sampler2DArray\s*;/.test(src)
+  ) {
+    src = insertAfterGlslPreamble(src, "precision highp sampler2DArray;");
+  }
 
-  const keepArray = new Set(["_EffectsLayersTex", "_EffectsLayersMotion"]);
+  const cubes = declaredCubes(src);
+  if (cubes.length > 0) {
+    src = insertAfterGlslPreamble(
+      offsetCubeLevels(src),
+      [
+        "precision highp samplerCube;",
+        ...cubes.map((name) => `uniform float ${baseLevelUniform(name)};`),
+      ].join("\n"),
+    );
+  }
+
   const demoted = new Set<string>();
   src = src.replace(
-    /uniform\s+(sampler2DArray|samplerCube|sampler2DShadow)\s+(\w+)\s*;/g,
-    (_all, type: string, name: string) => {
-      if (type === "sampler2DArray" && keepArray.has(name)) {
-        return `uniform sampler2DArray ${name};`;
-      }
+    /uniform\s+(?:sampler2DShadow)\s+(\w+)\s*;/g,
+    (_all, name: string) => {
       demoted.add(name);
       return `uniform sampler2D ${name};`;
     },

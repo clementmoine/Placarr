@@ -48,7 +48,6 @@ export type ExtractShadersBundleResult = {
   foilNames: string[];
   fragStems: string[];
   sharedTextures: number;
-  textureFlags: Record<string, { srgb: boolean }>;
 };
 
 function texturePath(directory: string, name: string): string {
@@ -151,7 +150,6 @@ export async function extractShadersBundle(
   }
 
   const loaded = loadUnityFs(bytes);
-  const textureFlags: Record<string, { srgb: boolean }> = {};
   let texN = 0;
 
   if (!opts.skipSharedTextures) {
@@ -162,7 +160,6 @@ export async function extractShadersBundle(
         (typeof tree.name === "string" && tree.name) ||
         "";
       if (!name) continue;
-      textureFlags[name] = { srgb: Number(tree.m_ColorSpace ?? 0) === 1 };
       trees.push({ name, tree });
     }
     const texTotal = trees.length;
@@ -258,6 +255,5 @@ export async function extractShadersBundle(
     foilNames: [...new Set(foilNames)].sort(),
     fragStems: stems,
     sharedTextures: texN,
-    textureFlags,
   };
 }

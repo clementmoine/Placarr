@@ -24,6 +24,8 @@ export type MaterialManifestRow = {
   _cf: string | null;
   /** Etch texture. */
   _e: string | null;
+  /** Plaque du laminé (« cast and cure »), texture du bundle de shaders. */
+  _cc: string | null;
 };
 
 function strField(tree: UnityTypeTree, key: string): string | null {
@@ -50,6 +52,7 @@ export function materialManifestsFromTypeTrees(
       _p: strField(tree, "_p"),
       _cf: strField(tree, "_cf"),
       _e: strField(tree, "_e"),
+      _cc: strField(tree, "_cc"),
     });
   }
   return out;

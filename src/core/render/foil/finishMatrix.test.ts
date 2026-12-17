@@ -20,10 +20,7 @@ import {
   resolveCssRecipe as resolvePokemonCss,
   resolveLiveFinishCssId,
 } from "@/effects/pokemon/cssRecipes";
-import {
-  POKEMON_MAT_ALIASES,
-  POKEMON_MATERIAL_NAMES,
-} from "@/effects/pokemon/materials";
+import { POKEMON_MATERIAL_NAMES } from "@/effects/pokemon/materials";
 import { packShadersDir } from "@/lib/packPaths";
 
 const CSS_LOOK_IDS = new Set<string>([
@@ -60,17 +57,12 @@ describe("finish → CSS matrix (Pokémon Live)", () => {
   });
 
   it.skipIf(!existsSync(POKEMON_SHADERS))(
-    "every pack material leaf has a dumped .frag (alias-aware)",
+    "every pack material leaf has a dumped .frag",
     () => {
       const stems = listFragStems(POKEMON_SHADERS);
       expect(stems.size).toBeGreaterThan(0);
       for (const name of POKEMON_MATERIAL_NAMES) {
-        const fragStem =
-          POKEMON_MAT_ALIASES[name as keyof typeof POKEMON_MAT_ALIASES] ?? name;
-        expect(
-          stems.has(fragStem),
-          `missing frag ${fragStem} for ${name}`,
-        ).toBe(true);
+        expect(stems.has(name), `missing frag ${name}`).toBe(true);
       }
     },
   );
@@ -83,11 +75,8 @@ describe("finish → CSS matrix (Pokémon Live)", () => {
         POKEMON_MATERIAL_NAMES as readonly string[],
       );
       for (const leaf of Object.keys(LIVE_FINISH_CSS)) {
-        if (leaf === "25thConfetti") continue; // deprecated dump alias
         if (!materialSet.has(leaf)) continue;
-        const fragStem =
-          POKEMON_MAT_ALIASES[leaf as keyof typeof POKEMON_MAT_ALIASES] ?? leaf;
-        expect(stems.has(fragStem), `${leaf} → ${fragStem}.frag`).toBe(true);
+        expect(stems.has(leaf), `${leaf}.frag`).toBe(true);
       }
     },
   );

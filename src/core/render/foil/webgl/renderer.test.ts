@@ -1,56 +1,16 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
   alignFragmentVaryings,
-  aspectCorrectSquareMotifUv,
   encodeLinearFoilOutput,
   foilCosTime,
   foilSinTime,
-  identityMatrixColumns,
-  LIVE_CARD_ASPECT,
+  matrixColumns,
   restoreOpaqueFoilOutput,
-  ROLE_TEXTURE_FALLBACK,
-  UNBOUND_TEXTURE_FALLBACK,
 } from "./renderer";
-
-describe("UNBOUND_TEXTURE_FALLBACK", () => {
-  it("reste transparent (α=0) — pas noir opaque qui arme les couches CC", () => {
-    expect(UNBOUND_TEXTURE_FALLBACK).toEqual([0, 0, 0, 0]);
-  });
-});
-
-describe("ROLE_TEXTURE_FALLBACK", () => {
-  it("CardEtch / varnishMask unbound is Unity white (foil multiply identity)", () => {
-    /*
-      Every Live HoloFoil frag samples `_CardEtch` and multiplies foil by
-      something like `shine*0.35 + etch*etch`. Unity's unbound etch is the
-      builtin white texture. Opaque black zeroed the etch term → foil ×
-      ~0.35×shine only (Stamped gold went dark green; same crush on AceFoil,
-      Rainbow, SunPillar, …).
-    */
-    expect(ROLE_TEXTURE_FALLBACK.varnishMask).toEqual([255, 255, 255, 255]);
-  });
-
-  it("second varnish / cold-foil unbound stays off (opaque black)", () => {
-    expect(ROLE_TEXTURE_FALLBACK.secondVarnishMask).toEqual([0, 0, 0, 255]);
-  });
-
-  it("foilMask unbound stays white (full plate) — never transparent", () => {
-    // Transparent would drop foil; white is the honest "mask unknown → full".
-    expect(ROLE_TEXTURE_FALLBACK.foilMask).toEqual([255, 255, 255, 255]);
-  });
-
-  it("holoMask unbound stays white (Unity null = full rainbow)", () => {
-    expect(ROLE_TEXTURE_FALLBACK.holoMask).toEqual([255, 255, 255, 255]);
-  });
-
-  it("illustration, frame and text stay transparent when the file is missing", () => {
-    expect(ROLE_TEXTURE_FALLBACK.front).toEqual([0, 0, 0, 0]);
-    expect(ROLE_TEXTURE_FALLBACK.middle).toEqual([0, 0, 0, 0]);
-    expect(ROLE_TEXTURE_FALLBACK.frame).toEqual([0, 0, 0, 0]);
-    expect(ROLE_TEXTURE_FALLBACK.ink).toEqual([0, 0, 0, 0]);
-  });
-});
 
 describe("foilCosTime", () => {
   it("suit la formule Unity (cos t/8, t/4, t/2, t)", () => {
@@ -107,8 +67,11 @@ u_xlat0.xy = vs_TEXCOORD0.xy;`;
 });
 
 describe("restoreOpaqueFoilOutput", () => {
-  it("remet une couleur opaque à la place de l'encodage α=1/255 Unity", () => {
+  it("garde la couverture prémultipliée qu'un fragment calcule", () => {
+    // α = couverture × 255 (arrondi d'UI) × 1/255 : la silhouette de la carte,
+    // pas un encodage à défaire.
     const source = `
+    u_xlat1.w = u_xlat16_1.y * u_xlat1.x;
     u_xlat0.w = 0.00392156886;
     u_xlat1.xyz = vs_INTERP2.xyz;
     u_xlat0 = u_xlat0 * u_xlat1;
@@ -116,13 +79,10 @@ describe("restoreOpaqueFoilOutput", () => {
     SV_TARGET0.w = u_xlat0.w;
     return;
 }`;
-    const patched = restoreOpaqueFoilOutput(source);
-    expect(patched).toContain("SV_TARGET0.xyz = u_xlat0.xyz;");
-    expect(patched).toContain("SV_TARGET0.w = 1.0;");
-    expect(patched).not.toContain("u_xlat0.www * u_xlat0.xyz");
+    expect(restoreOpaqueFoilOutput(source)).toBe(source);
   });
 
-  it("laisse intact un fragment sans cet encodage", () => {
+  it("laisse intact un fragment déjà opaque", () => {
     const source = "SV_TARGET0 = vec4(1.0);";
     expect(restoreOpaqueFoilOutput(source)).toBe(source);
   });
@@ -139,130 +99,24 @@ describe("restoreOpaqueFoilOutput", () => {
   });
 });
 
-describe("aspectCorrectSquareMotifUv", () => {
-  it("corrige le tiling égal FlatSilver (_Tex_CC Poké Ball)", () => {
-    const source = `
-    u_xlat6.xy = vs_TEXCOORD0.xy * vec2(1.25, 1.25) + u_xlat6.xy;
-    u_xlat16_6 = texture(_Tex_CC, u_xlat6.xy);
-    u_xlat32.xy = vs_TEXCOORD0.xy * vec2(0.699999988, 0.699999988);
-    u_xlat16_9.xyz = texture(_Tex_CC_Glitter, u_xlat32.xy).xyz;
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${1.25 * LIVE_CARD_ASPECT}, 1.25)`,
-    );
-    // Glitter stays Live-equal — noise, not a circle plate.
-    expect(patched).toContain(
-      "vs_TEXCOORD0.xy * vec2(0.699999988, 0.699999988)",
-    );
+describe("UV du mesh", () => {
+  const source = readFileSync(
+    path.join(process.cwd(), "src/core/render/foil/webgl/renderer.ts"),
+    "utf8",
+  );
+
+  it("le vertex émet les UV du mesh déclarés par la scène du matériau", () => {
+    expect(source).toContain("uniform vec4 u_MeshUv;");
+    expect(source).toContain("u_MeshUv.xy + uv * u_MeshUv.zw");
+    expect(source).toContain("meshUvTransform(material.scene)");
   });
 
-  it("corrige les deux samples SunPillar Southern Cross", () => {
-    const source = `
-    u_xlat1.xy = vs_TEXCOORD0.xy * vec2(3.0, 3.0) + u_xlat1.xy;
-    u_xlat16_1.x = texture(_CCPatternTex, u_xlat1.xy).x;
-    u_xlat13.xz = vs_TEXCOORD0.xy * vec2(3.0, 3.0) + u_xlat13.xz;
-    u_xlat16_13.x = texture(_CCPatternTex, u_xlat13.xz).y;
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    const needle = `vs_TEXCOORD0.xy * vec2(${3.0 * LIVE_CARD_ASPECT}, 3)`;
-    expect(patched.split(needle)).toHaveLength(3);
-  });
-
-  it("no-op sans _Tex_CC / _CCPatternTex", () => {
-    const source = "vs_TEXCOORD0.xy * vec2(1.25, 1.25);";
-    expect(aspectCorrectSquareMotifUv(source)).toBe(source);
-  });
-
-  it("corrige PikachuFoil / FlatSilver _CCPatternTex (StitchedRings, Poké Ball)", () => {
-    const source = `
-    u_xlat21.xy = vs_TEXCOORD0.xy * vec2(1.5, 1.5) + u_xlat21.xy;
-    u_xlat16_2.xyz = texture(_CCPatternTex, u_xlat21.xy).xyz;
-    u_xlat3.xy = vs_TEXCOORD0.xy * vec2(6.0, 6.0) + vec2(u_xlat31);
-    u_xlat16_3.xyz = texture(_TexDots, u_xlat3.xy).xyz;
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${1.5 * LIVE_CARD_ASPECT}, 1.5)`,
-    );
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${6.0 * LIVE_CARD_ASPECT}, 6)`,
-    );
-  });
-
-  it("corrige les étoiles Galaxy (vec2 + vec4)", () => {
-    const source = `
-    u_xlat0.xy = vs_TEXCOORD0.xy * vec2(0.5, 0.5);
-    u_xlat16_0.xyz = texture(_StarsTexture, u_xlat0.xy).xyz;
-    u_xlat4 = vs_TEXCOORD0.xyxy * vec4(1.5, 1.5, 1.5, 1.5) + vec4(0.1);
-    u_xlat0.xy = vs_TEXCOORD0.xy * vec2(4.0, 4.0) + u_xlat0.xx;
-    u_xlat0.xy = u_xlat0.xy + vec2(-0.5, -0.5);
-    u_xlat16_0.xyz = texture(_T_noise_dots, u_xlat0.xy).xyz;
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${0.5 * LIVE_CARD_ASPECT}, 0.5)`,
-    );
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xyxy * vec4(${1.5 * LIVE_CARD_ASPECT}, 1.5, ${1.5 * LIVE_CARD_ASPECT}, 1.5)`,
-    );
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${4.0 * LIVE_CARD_ASPECT}, 4)`,
-    );
-  });
-
-  it("corrige _TexDots confetti", () => {
-    const source = `
-    u_xlat2.xy = vs_TEXCOORD0.xy * vec2(2.0, 2.0) + u_xlat1.xx;
-    u_xlat16_2.xyz = texture(_TexDots, u_xlat2.xy).xyz;
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${2.0 * LIVE_CARD_ASPECT}, 2)`,
-    );
-  });
-
-  it("corrige RadiantHolo even when CrossTexture is far from the scale", () => {
-    const source = `
-    uniform mediump sampler2D _CrossTexture;
-    void main() {
-      u_xlat0.xy = vs_TEXCOORD0.xy * vec2(2.0, 2.0);
-      u_xlat1.x = dot(u_xlat0.xy, vec2(0.707106769, 0.707106769));
-      u_xlat1.y = dot(u_xlat0.xy, vec2(-0.707106769, 0.707106769));
-      u_xlat0.xy = trunc(u_xlat1.xy * vec2(35.8999977, 35.8999977));
-      u_xlat16_0.xy = texture(_CrossTexture, u_xlat0.xy).xy;
-    }
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${2.0 * LIVE_CARD_ASPECT}, 2)`,
-    );
-    // Post-rotate lattice density stays Live-equal.
-    expect(patched).toContain("vec2(35.8999977, 35.8999977)");
-  });
-
-  it("corrige AceFoil vec4(192,192,256,256) pour CrossTexture", () => {
-    const source = `
-    uniform mediump sampler2D _CrossTexture;
-    u_xlat0 = vs_TEXCOORD0.xyxy * vec4(192.0, 192.0, 256.0, 256.0);
-    u_xlat16_0.xy = texture(_CrossTexture, u_xlat0.xy).xy;
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xyxy * vec4(${192.0 * LIVE_CARD_ASPECT}, 192, ${256.0 * LIVE_CARD_ASPECT}, 256)`,
-    );
-  });
-
-  it("corrige Squares direction grid", () => {
-    const source = `
-    uniform mediump sampler2D _T_Direction_RGB_Random;
-    u_xlat0.xy = vs_TEXCOORD0.xy * vec2(18.0, 18.0);
-    u_xlat16_0.xyz = texture(_T_Direction_RGB_Random, u_xlat0.xy).xyz;
-`;
-    const patched = aspectCorrectSquareMotifUv(source);
-    expect(patched).toContain(
-      `vs_TEXCOORD0.xy * vec2(${18.0 * LIVE_CARD_ASPECT}, 18)`,
-    );
+  it("ne réécrit plus les UV d'un fragment", () => {
+    // ADR-053 : les UV viennent du mesh, pas d'une correction de source par
+    // finish. Le renderer n'a donc plus à citer le varying d'UV d'un fragment
+    // suivi d'un facteur d'échelle.
+    expect(source).not.toMatch(/vs_TEXCOORD0\\?\.xy/);
+    expect(source).not.toContain("aspectCorrect");
   });
 });
 
@@ -295,20 +149,37 @@ void main()
   });
 });
 
-describe("identityMatrixColumns", () => {
+describe("matrixColumns", () => {
+  const identity = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ];
+
   it("remplit les 4 colonnes depuis l'unique uniform actif name[0] (size 4)", () => {
     // GL n'expose qu'une entrée pour tout le tableau vec4[4] : n'écrire que
     // la colonne 0 laissait WorldToObject aux 3/4 nul → normalize(0) → NaN.
-    expect(identityMatrixColumns(0, 4)).toEqual([
+    expect(matrixColumns(identity, 0, 4)).toEqual([
       1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
     ]);
   });
 
   it("couvre un déclarant partiel name[2] (size 2)", () => {
-    expect(identityMatrixColumns(2, 2)).toEqual([0, 0, 1, 0, 0, 0, 0, 1]);
+    expect(matrixColumns(identity, 2, 2)).toEqual([0, 0, 1, 0, 0, 0, 0, 1]);
   });
 
   it("borne les colonnes hors matrice à zéro", () => {
-    expect(identityMatrixColumns(3, 2)).toEqual([0, 0, 0, 1, 0, 0, 0, 0]);
+    expect(matrixColumns(identity, 3, 2)).toEqual([0, 0, 0, 1, 0, 0, 0, 0]);
+  });
+
+  it("écrit la matrice de la pose, pas l'identité", () => {
+    const tipped = [
+      [0, 1, 0, 0],
+      [-1, 0, 0, 0],
+      [0, 0, 1, 0],
+      [0, 0, 0, 1],
+    ];
+    expect(matrixColumns(tipped, 0, 2)).toEqual([0, 1, 0, 0, -1, 0, 0, 0]);
   });
 });

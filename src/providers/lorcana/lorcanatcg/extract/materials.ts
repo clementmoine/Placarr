@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { LorcanaVariantMaps } from "@/lib/unity/lorcanaShader";
+import type { UnityTextureSettings } from "@/lib/unity/shaderProps";
 import { variantKey } from "@/lib/unity/variantKey";
 
 const RUNTIME_ROLES: Record<string, string> = {
@@ -18,13 +19,6 @@ const RUNTIME_ROLES: Record<string, string> = {
 
 const UNIFORM_RE =
   /(?:UNITY_UNIFORM|uniform)\s+(?:mediump\s+|highp\s+|lowp\s+)?(?:vec[234]|float|int|sampler2D)\s+(_\w+)\s*;/g;
-
-type TextureSettings = {
-  wrap: string;
-  filter: string;
-  mipmaps: boolean;
-  aniso: number;
-};
 
 type UnityMaterialLike = {
   name?: string;
@@ -81,7 +75,7 @@ function resolveVariant(
 export function buildLorcanaManifest(
   materials: UnityMaterialLike[],
   texturesByPath: Map<string, string>,
-  textureSettingsByName: Map<string, TextureSettings>,
+  textureSettingsByName: Map<string, UnityTextureSettings>,
   shadersByPath: Map<string, string>,
   maps: LorcanaVariantMaps,
   shadersDir: string,

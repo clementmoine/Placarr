@@ -47,26 +47,6 @@ describe("pokemon CSS foil fallback", () => {
     );
   });
 
-  it("keeps sheet aliases on their own recipe rather than their frag stem", () => {
-    /*
-      `foilManifestToShader` collapses `FlatSilver_CC` onto `FlatSilver` — right
-      for GLES, wrong for CSS: CC → poke-ball-holo, FlatSilver stays silver.
-      Rainbow02 → rainbow-alt; SwSecreT02 → secret-rare.
-    */
-    expect(resolveCssRecipe("FlatSilver_CC", null).finishShaderId).toBe(
-      "pokeBallHolo",
-    );
-    expect(resolveCssRecipe("FlatSilver", null).finishShaderId).toBe(
-      "flatSilver",
-    );
-    expect(resolveCssRecipe("Rainbow02", null).finishShaderId).toBe(
-      "rainbowAlt",
-    );
-    expect(resolveCssRecipe("SwSecreT02", null).finishShaderId).toBe(
-      "secretRare",
-    );
-  });
-
   it("remaps Live foil_mask the same way WebGL toggles CC / laminate", () => {
     expect(resolveCssRecipe("SunPillar", null).finishShaderId).toBe(
       "sunPillar",
@@ -82,11 +62,6 @@ describe("pokemon CSS foil fallback", () => {
     ).toBe("flatSilverCc");
     expect(
       resolveCssRecipe("FlatSilver", null, {
-        foilMask: "ReverseLaminateMasterBall",
-      }).finishShaderId,
-    ).toBe("flatSilverCcMb");
-    expect(
-      resolveCssRecipe("FlatSilver_CC", null, {
         foilMask: "ReverseLaminateMasterBall",
       }).finishShaderId,
     ).toBe("flatSilverCcMb");
@@ -283,7 +258,7 @@ describe("pokemon textured recipes", () => {
 
   it("carves with the stencil plates instead of painting them", () => {
     /*
-      The bug the FlatSilver_CC comparison exposed, and the one measurement
+      The bug the Poké Ball laminate exposed, and the one measurement
       catches where the eye does not. Five plates in the extract are stencils:
       the shape lives in alpha and the RGB is near-black everywhere.
 
@@ -734,7 +709,7 @@ describe("pokemon CSS opacity dose", () => {
       MAT binds `_Tex_CC_Spectrum=SVHolo2` with `_Tex_CC` unbound. The frag
       samples both, but mixes CC through `_Tex_CC.a × _UseCCFoil`. Painting
       SVHolo2 on flatSilver / flatSilverCoat made Reshiram reverse read as a
-      rainbow wash; FlatSilver_CC / ReverseLaminate* still need it.
+      rainbow wash; ReverseLaminate* still need it.
     */
     for (const id of ["flatSilver", "flatSilverCoat"] as const) {
       expect(pokemonHoloShader(id).backgroundImage, id).not.toContain(

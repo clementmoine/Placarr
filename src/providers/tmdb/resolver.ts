@@ -56,7 +56,7 @@ type TMDBImages = {
   logos?: TMDBImage[];
 };
 
-type TMDBSearchResult = {
+export type TMDBSearchResult = {
   id: number;
   title?: string;
   name?: string;
@@ -66,7 +66,34 @@ type TMDBSearchResult = {
   backdrop_path?: string | null;
 };
 
-type TMDBImage = { file_path: string; iso_639_1?: string | null };
+type TMDBImage = {
+  file_path: string;
+  iso_639_1?: string | null;
+  width?: number;
+  height?: number;
+  vote_average?: number;
+};
+
+export async function fetchTMDBImages(
+  kind: "movie" | "tv",
+  id: number,
+  options: {
+    signal?: AbortSignal;
+    includeLanguages?: string;
+    cacheTtlMs?: number;
+  } = {},
+): Promise<TMDBImages> {
+  const { signal, includeLanguages, cacheTtlMs } = options;
+  const params = new URLSearchParams({
+    api_key: readEnv("TMDB_API_KEY") || "",
+  });
+  if (includeLanguages) params.set("include_image_language", includeLanguages);
+  const { data } = await httpGet<TMDBImages>(
+    `https://api.themoviedb.org/3/${kind}/${id}/images?${params}`,
+    { signal, cacheTtlMs },
+  );
+  return data;
+}
 
 type TMDBAlternativeTitle = {
   title?: string;
@@ -472,10 +499,9 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
     try {
       // include_image_language ensures French + textless artwork is returned
       // (the default endpoint already returns every language, but be explicit).
-      const imagesRes = await httpGet<TMDBImages>(
-        `https://api.themoviedb.org/3/movie/${bestMatch.id}/images?api_key=${readEnv("TMDB_API_KEY")}&include_image_language=fr,en,null`,
-      );
-      imagesData = imagesRes.data;
+      imagesData = await fetchTMDBImages("movie", bestMatch.id, {
+        includeLanguages: "fr,en,null",
+      });
     } catch (err) {
       tmdbLog.error(
         `Failed to fetch images for movie ID ${bestMatch.id}:`,
@@ -600,10 +626,9 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       logos?: TMDBImage[];
     } = {};
     try {
-      const imagesRes = await httpGet<TMDBImages>(
-        `https://api.themoviedb.org/3/tv/${bestMatch.id}/images?api_key=${readEnv("TMDB_API_KEY")}&include_image_language=fr,en,null`,
-      );
-      imagesData = imagesRes.data;
+      imagesData = await fetchTMDBImages("tv", bestMatch.id, {
+        includeLanguages: "fr,en,null",
+      });
     } catch (err) {
       tmdbLog.error(`Failed to fetch images for TV ID ${bestMatch.id}:`, err);
     }

@@ -24,27 +24,6 @@ export function installPokemonShaderStemScanner(scan: ShaderStemScanner): void {
   g.__PLACARR_POKEMON_SHADER_SCAN__ = scan;
 }
 
-/**
- * MAT sheet aliases → dumped `.frag` stem. Matched before prefix rules so
- * `FlatSilver_CC` resolves as FlatSilver (shader) while `paperMaterial` can
- * still load the CC sheet by exact leaf name.
- */
-const FOIL_SHEET_ALIAS_FRAG: Record<string, string> = {
-  flatsilver_cc: "FlatSilver",
-  flatsilvercc: "FlatSilver",
-  rainbow02: "Rainbow",
-  swsecret02: "SwSecret",
-  /** Legacy dump stem — CDN now ships `Celebrations.frag`. */
-  "25thconfetti": "Celebrations",
-  "25thconfetti_j": "Celebrations",
-  "25thconfettij": "Celebrations",
-  /** Pre-me5-5 dump aliases — real leaves now in shadersbundle. */
-  pikachufoil: "PikachuFoil",
-  classicfoil: "ClassicFoil",
-  rgbfoil: "RGBFoil",
-  celebrations: "Celebrations",
-};
-
 function scanShaderStems(): string[] {
   return g.__PLACARR_POKEMON_SHADER_SCAN__?.() ?? [];
 }
@@ -88,17 +67,12 @@ export function invalidatePokemonFoilNamesCache(): void {
 export const POKEMON_FOIL_NAMES: readonly string[] =
   lazyLiveList(listPokemonFoilNames);
 
-/** Exact MAT / playroom leaf name when it is a sheet alias (not a .frag stem). */
-export function foilSheetAliasName(foil: string): string | null {
-  const key = foil.trim().toLowerCase().replace(/_/g, "");
-  const compactAliases: Record<string, string> = {
-    flatsilvercc: "FlatSilver_CC",
-    rainbow02: "Rainbow02",
-    swsecret02: "SwSecreT02",
-  };
-  return compactAliases[key] ?? null;
-}
-
+/**
+ * Nom du manifeste d'une carte → fragment du client. Aucune table : les noms
+ * viennent des fragments extraits, et l'ancienne écriture (`HoloFoil_SWHolo_J`,
+ * `…_Amplify_J`) s'y ramène comme dans le client
+ * (`LegacyJSuffixedCardAssetConversionSanitizer`).
+ */
 export function foilManifestToShader(
   foil: string,
 ): PokemonPaperFoilName | null {
@@ -113,21 +87,6 @@ export function foilManifestToShader(
 
   const nLower = n.toLowerCase();
   const nCompact = nLower.replace(/_/g, "");
-  // Aliases before exact match so deprecated dump stems (25thConfetti_J) and
-  // MAT sheet names (FlatSilver_CC) land on the live .frag leaf.
-  const aliasFrag =
-    FOIL_SHEET_ALIAS_FRAG[nLower] ??
-    FOIL_SHEET_ALIAS_FRAG[nCompact] ??
-    (() => {
-      for (const [alias, frag] of Object.entries(FOIL_SHEET_ALIAS_FRAG)) {
-        if (nLower.startsWith(`${alias}_`) || nCompact.startsWith(alias)) {
-          return frag;
-        }
-      }
-      return undefined;
-    })();
-  if (aliasFrag) return aliasFrag;
-
   if (foilSet.has(raw)) return raw;
   if (foilSet.has(n)) return n;
 

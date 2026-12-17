@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ProviderModule } from "@/types/providerModule";
 import { listLocalShelfArt } from "./localShelfArt";
@@ -61,6 +61,33 @@ describe("listLocalShelfArt", () => {
       modules,
     );
     expect(unknown.total).toBe(2);
+  });
+
+  it("affiche les URL distantes et ne lit que les entrées de la page", async () => {
+    const read = vi.fn((offset: number, limit: number) =>
+      Array.from({ length: limit }, (_, index) =>
+        art(`Logo ${offset + index}`, "remote"),
+      ),
+    );
+    const remote = {
+      info: { id: "remote", label: "Remote" },
+      openRemoteShelfArtCatalogue: async () => ({
+        count: 100,
+        total: 100,
+        read,
+      }),
+    } as unknown as ProviderModule;
+    const page = await listLocalShelfArt({ query: "", source: null, page: 2 }, [
+      source("local", () => [art("Local", "local")]),
+      remote,
+    ]);
+    expect(read).toHaveBeenCalledExactlyOnceWith(23, 24);
+    expect(page.total).toBe(101);
+    expect(page.entries[0]).toMatchObject({
+      name: "Logo 23",
+      preview: "https://cdn.example/remote/Logo 23.png",
+      file: null,
+    });
   });
 
   it("marque indisponible une source dont le corpus est illisible", async () => {

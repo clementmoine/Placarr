@@ -34,31 +34,22 @@ describe("resolveFoilCardMaterial", () => {
     ).toBeNull();
   });
 
-  it("DBSFW finish+printKey uses resolveMaterialForPrint leaf (superpara / para)", async () => {
-    const { dbsFwEffectPack } = await import("@/effects/dbsfw");
-    registerEffectPack(dbsFwEffectPack);
-    const mat = resolveFoilCardMaterial({
-      pack: dbsFwEffectPack,
-      finish: "foil",
-      printKey: "dbsfw:fb01-139-superpara",
-    });
-    expect(mat?.fragment).toBe(
-      "FrostCard__ARTWORK_ON__EFFECTS_LAYER_COUNT_TWO.frag",
-    );
-    expect(mat?.floats.EFFECTS_LAYER_COUNT).toBe(2);
-    expect(
-      resolveFoilCardMaterial({
-        pack: dbsFwEffectPack,
-        finish: "foil",
-        printKey: "dbsfw:fb01-001-p1",
-      })?.floats._FoilType,
-    ).toBe(0);
-    expect(
-      resolveFoilCardMaterial({
-        pack: dbsFwEffectPack,
-        finish: "foil",
-      })?.floats.EFFECTS_LAYER_COUNT,
-    ).not.toBe(2);
+  it("passe la printKey au pack, qui rend le matériau de ce tirage", () => {
+    const pack: EffectPackModule = {
+      id: "test",
+      assetBase: "/assets/test",
+      cardBackUrl: "/assets/test/back",
+      resolveMaterial: () => null,
+      resolveMaterialForPrint: (_finish, _varnish, opts) =>
+        opts?.printKey === "test:a-1" ? BASE : null,
+      resolveCss: () => ({ finishShaderId: null, varnishShaderId: null }),
+      listMaterials: () => [],
+      material: () => null,
+    };
+    const of = (printKey: string) =>
+      resolveFoilCardMaterial({ pack, finish: "foil", printKey });
+    expect(of("test:a-1")).toBe(BASE);
+    expect(of("test:a-2")).toBeNull();
   });
 
   it("prefers materialForPrint over bare material", () => {

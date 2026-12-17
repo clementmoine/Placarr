@@ -33,6 +33,26 @@ describe("unity card quad (Node)", () => {
     expect(cardQuadFromObjText(obj)).toBeNull();
   });
 
+  it("donne la taille de la face dans les unités du mesh", () => {
+    const obj = [
+      "v -3.2 -4.45 0",
+      "v 3.2 -4.45 0",
+      "v 3.2 4.45 0",
+      "v -3.2 4.45 0",
+      "vt 0.14 0",
+      "vt 0.86 0",
+      "vt 0.86 1",
+      "vt 0.14 1",
+      "vn 0 0 1",
+      "vn 0 0 1",
+      "vn 0 0 1",
+      "vn 0 0 1",
+    ].join("\n");
+    const size = cardQuadFromObjText(obj)?.size;
+    expect(size?.width).toBeCloseTo(6.4, 6);
+    expect(size?.height).toBeCloseTo(8.9, 6);
+  });
+
   it("cardQuadFromApk_matches_disk_card_uv_rect", async () => {
     const repo = repoRoot();
     const apk = path.join(packStagingDir(repo, "pokemon"), "apks", "base.apk");

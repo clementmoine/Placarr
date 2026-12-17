@@ -11,7 +11,6 @@ import { pokemonCardTextureUrl } from "@/lib/packAssetUrls";
 import { bundlesForShader, variantsForBundle } from "./cardFoilLookups";
 import {
   foilManifestToShader,
-  foilSheetAliasName,
   listPokemonEffectFoilNames,
   listPokemonFoilNames,
   type PokemonPaperFoilName,
@@ -21,7 +20,6 @@ import {
   liveLaminatePreferForBundle,
 } from "./liveFoilMasks";
 import { faceQuarterTurnsForPokemonPrint } from "./liveJoin";
-import { POKEMON_MAT_ALIASES } from "./materials";
 import { lookupByBundle } from "./liveCardsLookups";
 import {
   formatPlayroomFaceCaption,
@@ -137,11 +135,6 @@ const FOIL_SEED_OVERRIDES: Partial<Record<string, Seed>> = {
     label: "Mewtwo VSTAR",
     bundleId: "swsh10-5_fr_079",
   },
-  "25thConfetti": {
-    imageBase: "https://assets.tcgdex.net/fr/swsh/cel25/1",
-    label: "Tortank",
-    bundleId: "swsh7-5r_fr_001",
-  },
   CrackedIce: {
     imageBase: "https://assets.tcgdex.net/fr/bw/bw1/5",
     label: "Serpiroyal",
@@ -244,10 +237,7 @@ function seedFor(shader: string): Seed {
   );
 }
 
-/**
- * Sheet aliases (`Rainbow02`, `FlatSilver_CC`, …) share the parent `.frag`
- * inventory — dumps are keyed as `Rainbow` / `FlatSilver`, not the MAT name.
- */
+/** Les faces sont rangées par fragment, pas par nom de manifeste. */
 function inventoryFragStem(shader: string): string {
   return foilManifestToShader(shader) ?? shader;
 }
@@ -460,11 +450,7 @@ function textureUrlFor(
 }
 
 function resolveShaderName(name: string): PokemonPaperFoilName | null {
-  const alias = foilSheetAliasName(name);
   return (
-    (alias
-      ? POKEMON_MAT_ALIASES[alias as keyof typeof POKEMON_MAT_ALIASES]
-      : null) ??
     foilManifestToShader(name) ??
     (listPokemonFoilNames().includes(name)
       ? (name as PokemonPaperFoilName)

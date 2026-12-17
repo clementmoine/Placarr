@@ -42,17 +42,14 @@ export const LIVE_FINISH_CSS: Readonly<Record<string, CssLookId>> = {
   // poke-holo
   RadiantHolo: "radiantHolo", // Live etch port of radiant-holo
   Rainbow: "rainbowHolo",
-  Rainbow02: "rainbowAlt",
   // Arrivé avec le client cf40df27e3ae (décembre 2026). Même ossature que
   // Rainbow (spectre + reflet + direction), avec son propre spectre ; aucune
   // carte ne le porte encore. À juger à l'œil dès qu'une carte sort.
   DoubleRainbow: "rainbowHolo",
   SwSecret: "secretRare",
-  SwSecreT02: "secretRare",
   Cosmos: "cosmosHolo",
   Galaxy: "galaxyHolo",
   FlatSilver: "flatSilver", // reverse-holo + Live mask routing
-  FlatSilver_CC: "pokeBallHolo",
   SvUltra: "vFullArt",
   SvHolo: "vStar",
   SwHolo: "regularHolo",
@@ -76,8 +73,6 @@ export const LIVE_FINISH_CSS: Readonly<Record<string, CssLookId>> = {
   Tinsel: "shinyRare",
   Squares: "shinyV",
   Stamped: "shinyRare",
-  /** @deprecated dump stem — prefer Celebrations */
-  "25thConfetti": "trainerGalleryHolo",
   SolidColor: "reverseHolo",
 };
 
@@ -137,7 +132,7 @@ export type ResolveCssRecipeOpts = {
 };
 
 /**
- * Mirror WebGL `applyLiveFoilMask`: CastAndCure enables Southern Cross;
+ * Mirror WebGL `applyLaminate`: CastAndCure enables Southern Cross;
  * ReverseLaminate* swaps FlatSilver onto Poké / Master Ball carves.
  */
 export function applyFoilMaskCss(

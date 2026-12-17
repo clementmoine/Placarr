@@ -7,10 +7,11 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { restoreOpaqueFoilOutput } from "@/core/render/foil/webgl/renderer";
 import {
-  restoreOpaqueFoilOutput,
-  ROLE_TEXTURE_FALLBACK,
-} from "@/core/render/foil/webgl/renderer";
+  defaultTexture,
+  slotFallback,
+} from "@/core/render/foil/shaderDefaults";
 import { foilTextureFile } from "@/effects/foilTextureFile";
 import "@/lib/foilMetaLoad.server";
 import { packLiveFoilMasksPath, packMaterialSheetsPath } from "@/lib/packPaths";
@@ -18,7 +19,6 @@ import { packLiveFoilMasksPath, packMaterialSheetsPath } from "@/lib/packPaths";
 import { listPokemonEffectFoilNames } from "./foilNames";
 import { liveFoilMaskForBundle } from "./liveFoilMasks";
 import {
-  POKEMON_MAT_ALIASES,
   POKEMON_MATERIAL_NAMES,
   paperMaterial,
   sharedMotifStems,
@@ -50,34 +50,49 @@ const CARD_SURFACE_SLOTS = new Set([
   "_CardColdFoilMask",
 ]);
 
-/**
- * Intentionally unbound — FlatSilver gates CC on `_UseCCFoil` × pattern α;
- * filling with opaque black arms SVHolo2. FlatSilver_CC / ReverseLaminate*
- * bind a real plate.
- */
-const INTENTIONAL_UNBOUND: Readonly<Record<string, ReadonlySet<string>>> = {
-  FlatSilver: new Set(["_CCPatternTex"]),
-};
-
 const hasDump =
   existsSync(SHADERS_DIR) &&
   existsSync(SHEETS_PATH) &&
+  existsSync(path.join(path.dirname(SHEETS_PATH), "shaderProps.json")) &&
   existsSync(path.join(SHARED_DIR, "TEX_SouthernCross.webp"));
+
+/**
+ * Vrai pour un échantillonneur que le client ne déclare ni ne remplit et que le
+ * fragment ne lit qu'en un point (UV × 5e-8 + constante) : une graine, la même
+ * pour toute la face. Sa texture ne dessine rien ; le repli neutre du moteur
+ * suffit. Son nom est un numéro que chaque version du client change, rien ne
+ * doit donc le citer.
+ */
+function readsOnePointOnly(source: string, slot: string): boolean {
+  const reads = [
+    ...source.matchAll(new RegExp(`texture\\(${slot}, (\\w+)\\.\\w+\\)`, "g")),
+  ];
+  return (
+    reads.length > 0 &&
+    reads.every((read) => {
+      const assigned = source
+        .slice(0, read.index)
+        .match(new RegExp(`\\b${read[1]}(?:\\.\\w+)? = [^;]+;`, "g"))
+        ?.at(-1);
+      const scale = /vs_TEXCOORD0\.\w+ \* vec\d\(([^)]+)\)/.exec(
+        assigned ?? "",
+      )?.[1];
+      return Boolean(
+        scale?.split(",").every((value) => Math.abs(Number(value)) < 1e-6),
+      );
+    })
+  );
+}
 
 describe("pokemon foil layer audit", () => {
   it.skipIf(!hasDump)("every pack material has a dumped frag + sheet", () => {
     const sheets = readJsonFile<Record<string, unknown>>(SHEETS_PATH);
     for (const name of POKEMON_MATERIAL_NAMES) {
-      const fragStem =
-        POKEMON_MAT_ALIASES[name as keyof typeof POKEMON_MAT_ALIASES] ?? name;
       expect(
-        existsSync(path.join(SHADERS_DIR, `${fragStem}.frag`)),
-        `missing frag ${fragStem} for ${name}`,
+        existsSync(path.join(SHADERS_DIR, `${name}.frag`)),
+        `missing frag ${name}`,
       ).toBe(true);
-      expect(
-        sheets[name] ?? sheets[fragStem],
-        `missing sheet ${name}`,
-      ).toBeTruthy();
+      expect(sheets[name], `missing sheet ${name}`).toBeTruthy();
       expect(paperMaterial(name)).toBeTruthy();
     }
   });
@@ -98,23 +113,8 @@ describe("pokemon foil layer audit", () => {
     },
   );
 
-  it.skipIf(!hasDump)("SunPillar / FlatSilver_CC CC layers wired", () => {
-    const sun = paperMaterial("SunPillar")!;
-    expect(sun.textures._CCPatternTex?.file).toContain("TEX_SouthernCross");
-    expect(sun.floats._UseCCFoil).toBe(0);
-    expect(
-      paperMaterial("SunPillar", { foilMask: "CastAndCure" })!.floats
-        ._UseCCFoil,
-    ).toBe(1);
-
-    const cc = paperMaterial("FlatSilver_CC")!;
-    expect(cc.fragment).toBe("FlatSilver.frag");
-    expect(cc.textures._CCPatternTex?.file).toContain("TEX_SVPokeBall");
-    expect(cc.floats._UseCCFoil).toBe(1);
-  });
-
   it.skipIf(!hasDump)(
-    "every frag sampler is bound (except intentional CC gaps)",
+    "tout échantillonneur a une texture liée, un défaut de shader attesté, ou ne sert que de graine",
     () => {
       const samplerRe = /uniform\s+(?:mediump\s+)?sampler2D\s+(\w+)\s*;/g;
       const unbound: string[] = [];
@@ -124,11 +124,12 @@ describe("pokemon foil layer audit", () => {
         const fragPath = path.join(SHADERS_DIR, mat.fragment);
         if (!existsSync(fragPath)) continue;
         const src = readFileSync(fragPath, "utf8");
-        const allow = INTENTIONAL_UNBOUND[name] ?? new Set();
         for (const m of src.matchAll(samplerRe)) {
           const slot = m[1]!;
-          if (CARD_SURFACE_SLOTS.has(slot) || allow.has(slot)) continue;
-          if (!mat.textures[slot]) unbound.push(`${name}.${slot}`);
+          if (CARD_SURFACE_SLOTS.has(slot) || mat.textures[slot]) continue;
+          if (defaultTexture(mat.shaderDefaults, slot)) continue;
+          if (readsOnePointOnly(src, slot)) continue;
+          unbound.push(`${name}.${slot}`);
         }
       }
       expect(unbound, unbound.join("\n")).toEqual([]);
@@ -184,33 +185,21 @@ describe("pokemon foil layer audit", () => {
     },
   );
 
-  it("pack lists every foil leaf + MAT aliases", () => {
+  it("pack lists every foil leaf", () => {
     for (const name of listPokemonEffectFoilNames()) {
       expect(POKEMON_MATERIAL_NAMES).toContain(name);
-    }
-    for (const alias of Object.keys(POKEMON_MAT_ALIASES)) {
-      expect(POKEMON_MATERIAL_NAMES).toContain(alias);
     }
   });
 
   it.skipIf(!hasDump)(
-    "every frag that samples _CardEtch keeps varnishMask → Unity-white unbound",
+    "une plaque de carte absente prend le défaut que son shader déclare",
     () => {
-      /*
-        Systemic lock for the Stamped gold crush: black varnishMask fallback
-        zeroed etch*etch on every HoloFoil leaf. Materials must declare the
-        role; ROLE_TEXTURE_FALLBACK must stay white.
-      */
-      expect(ROLE_TEXTURE_FALLBACK.varnishMask).toEqual([255, 255, 255, 255]);
-      const samplerRe = /uniform\s+(?:mediump\s+)?sampler2D\s+_CardEtch\s*;/;
-      for (const name of POKEMON_MATERIAL_NAMES) {
-        const mat = paperMaterial(name);
-        if (!mat?.fragment || mat.webgl === false) continue;
-        const fragPath = path.join(SHADERS_DIR, mat.fragment);
-        if (!existsSync(fragPath)) continue;
-        if (!samplerRe.test(readFileSync(fragPath, "utf8"))) continue;
-        expect(mat.textures._CardEtch?.role, name).toBe("varnishMask");
-      }
+      const etch = (name: string) =>
+        slotFallback(paperMaterial(name)!, "_CardEtch").rgba.slice(0, 3);
+      // Lu dans `shaderProps.json` : le défaut n'est pas le même partout.
+      expect(etch("Stamped")).toEqual([255, 255, 255]);
+      expect(etch("Cosmos")).toEqual([0, 0, 0]);
+      expect(etch("AceFoil")).toEqual([128, 128, 128]);
     },
   );
 });

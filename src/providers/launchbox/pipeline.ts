@@ -14,6 +14,7 @@ import {
   listLaunchBoxImageCatalogue,
   toProviderCatalogPreviewPage,
 } from "./catalogue";
+import { retryWithWikipediaTitleAlias } from "@/providers/shared/wikipediaTitleAliases";
 import { CATALOGUE_PREVIEW_PAGE_SIZE } from "@/providers/shared/cataloguePreview";
 
 export async function refreshLaunchBoxCatalog(
@@ -36,13 +37,21 @@ export const launchboxCatalog: ProviderCatalogHooks = {
     async list(input) {
       const db = await ensureLaunchBoxIndex();
       if (!db) throw new Error("LaunchBox image index unavailable");
-      const page = listLaunchBoxImageCatalogue(db, {
+      const options = {
         query: input.query,
         type: input.filter,
         page: input.page,
         limit: CATALOGUE_PREVIEW_PAGE_SIZE,
-      });
-      return toProviderCatalogPreviewPage(page);
+      };
+      const page = listLaunchBoxImageCatalogue(db, options);
+      const result = await retryWithWikipediaTitleAlias(
+        input.query,
+        page,
+        (candidate) => candidate.total > 0,
+        ({ english }) =>
+          listLaunchBoxImageCatalogue(db, { ...options, query: english }),
+      );
+      return toProviderCatalogPreviewPage(result);
     },
   },
 };

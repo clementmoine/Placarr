@@ -94,28 +94,28 @@ Placarr (`HoloCardImage`) :
 Tout leaf foiled Live a une entrée dans `LIVE_FINISH_CSS`. On branche la
 recette Simey la plus proche (tels quels quand l’id staging existe).
 
-| Leaf Live                              | CSS Placarr                                                      | Amont Simey                    |
-| -------------------------------------- | ---------------------------------------------------------------- | ------------------------------ |
-| `RadiantHolo`                          | `radiantHolo`                                                    | `radiant-holo`                 |
-| `Rainbow` / `Rainbow02`                | `rainbowHolo` / `rainbowAlt`                                     | `rainbow-holo` / `rainbow-alt` |
-| `SwSecret` / `SwSecreT02`              | `secretRare`                                                     | `secret-rare`                  |
-| `Cosmos`                               | `cosmosHolo`                                                     | `cosmos-holo`                  |
-| `Galaxy`                               | `amazingRare`                                                    | `amazing-rare`                 |
-| `FlatSilver` (+ masks)                 | `flatSilver` (+ Cc / Mb)                                         | `reverse-holo`                 |
-| `FlatSilver_CC`                        | `pokeBallHolo`                                                   | `poke-ball-holo`               |
-| `SvUltra` / `SvHolo` / `SwHolo`        | `vFullArt` / `vStar` / `vRegular`                                | V-family                       |
-| `AceFoil`                              | `vMax`                                                           | `v-max`                        |
-| `AngledPillars`                        | `exFullArt` (stack `ex-full-art.css` : mask/foil/sunpillar/ribs) | `ex-full-art`                  |
-| `SunPillar` (+ CastAndCure)            | `sunPillar` (+ Cc)                                               | `ex-regular`                   |
-| `CrackedIce`                           | `illustrationRare`                                               | `illustration-rare`            |
-| `SvUltraScodix` / `SvUltraGoldRainbow` | `hyperRare`                                                      | `hyper-rare`                   |
-| `SunBeam`                              | `regularHolo`                                                    | `regular-holo`                 |
-| `SunLava` / `Squares`                  | `shinyV`                                                         | `shiny-v`                      |
-| `Tinsel` / `Stamped`                   | `shinyRare`                                                      | `shiny-rare`                   |
-| `Thatch` / `25thConfetti`              | `trainerGalleryHolo`                                             | `trainer-gallery-holo`         |
-| `SolidColor`                           | `reverseHolo`                                                    | `reverse-holo`                 |
-| Catalogue `holo`                       | `regularHolo`                                                    | `regular-holo`                 |
-| Catalogue `reverse`                    | `reverseHolo`                                                    | `reverse-holo`                 |
+| Leaf Live                              | CSS Placarr                                                      | Amont Simey            |
+| -------------------------------------- | ---------------------------------------------------------------- | ---------------------- |
+| `RadiantHolo`                          | `radiantHolo`                                                    | `radiant-holo`         |
+| `Rainbow`                              | `rainbowHolo`                                                    | `rainbow-holo`         |
+| `SwSecret`                             | `secretRare`                                                     | `secret-rare`          |
+| `Cosmos`                               | `cosmosHolo`                                                     | `cosmos-holo`          |
+| `Galaxy`                               | `amazingRare`                                                    | `amazing-rare`         |
+| `FlatSilver` (+ masks)                 | `flatSilver` (+ Cc / Mb)                                         | `reverse-holo`         |
+| laminé Poké Ball (bac `pokeball`)      | `pokeBallHolo`                                                   | `poke-ball-holo`       |
+| `SvUltra` / `SvHolo` / `SwHolo`        | `vFullArt` / `vStar` / `vRegular`                                | V-family               |
+| `AceFoil`                              | `vMax`                                                           | `v-max`                |
+| `AngledPillars`                        | `exFullArt` (stack `ex-full-art.css` : mask/foil/sunpillar/ribs) | `ex-full-art`          |
+| `SunPillar` (+ CastAndCure)            | `sunPillar` (+ Cc)                                               | `ex-regular`           |
+| `CrackedIce`                           | `illustrationRare`                                               | `illustration-rare`    |
+| `SvUltraScodix` / `SvUltraGoldRainbow` | `hyperRare`                                                      | `hyper-rare`           |
+| `SunBeam`                              | `regularHolo`                                                    | `regular-holo`         |
+| `SunLava` / `Squares`                  | `shinyV`                                                         | `shiny-v`              |
+| `Tinsel` / `Stamped`                   | `shinyRare`                                                      | `shiny-rare`           |
+| `Thatch`                               | `trainerGalleryHolo`                                             | `trainer-gallery-holo` |
+| `SolidColor`                           | `reverseHolo`                                                    | `reverse-holo`         |
+| Catalogue `holo`                       | `regularHolo`                                                    | `regular-holo`         |
+| Catalogue `reverse`                    | `reverseHolo`                                                    | `reverse-holo`         |
 
 ### ISO compare (playroom) — **user-gated**
 

@@ -23,7 +23,7 @@ import {
   SHADER_CLASS_ID,
   type ShaderTypeTree,
 } from "@/lib/unity/shader";
-import { adaptClientFragment } from "@/lib/unity/webglAdapt";
+import { adaptClientFragment, interpolatorRoles } from "@/lib/unity/webglAdapt";
 
 export const DBS_FW_SHADER_BUNDLE = "packdata_assets_shader.bundle";
 
@@ -59,6 +59,16 @@ function frostMetalBlob(bundle: Uint8Array): Uint8Array | null {
   return null;
 }
 
+/** Toutes les variantes de fragment du shader de carte, en Metal. */
+export function cardFragmentSource(bundle: Uint8Array): string {
+  const metal = frostMetalBlob(bundle);
+  if (!metal) return "";
+  return metalSourcesFromBlob(metal)
+    .filter((program) => program.stage === "fragment")
+    .map((program) => program.source)
+    .join("\n");
+}
+
 function uiHologramFrag(bundle: Uint8Array): string | null {
   const loaded = loadUnityFs(bundle);
   for (const tree of iterClassTrees(loaded, SHADER_CLASS_ID)) {
@@ -68,15 +78,16 @@ function uiHologramFrag(bundle: Uint8Array): string | null {
       (c) => c.data.length > 0,
     );
     if (!chunk) return null;
-    const frag = metalSourcesFromBlob(chunk.data).find(
-      (p) => p.stage === "fragment",
-    );
-    if (!frag) return null;
+    const programs = metalSourcesFromBlob(chunk.data);
+    const frag = programs.find((p) => p.stage === "fragment");
+    const vertex = programs.find((p) => p.stage === "vertex");
+    if (!frag || !vertex) return null;
     const translated = translateMetalSource(frag.source);
     if (!translated?.glsl || translated.stage !== "fragment") return null;
     const wrapped = `#ifdef FRAGMENT\n${translated.glsl}\n#endif\n`;
     return adaptClientFragment(
       toWebgl2Fragment(wrapped, { stripControlChars: true }),
+      interpolatorRoles(vertex.source),
     );
   }
   return null;

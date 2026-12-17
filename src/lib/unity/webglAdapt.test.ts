@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { adaptClientFragment } from "@/lib/unity/webglAdapt";
+import { adaptClientFragment, interpolatorRoles } from "@/lib/unity/webglAdapt";
+import { baseLevelUniform, finestCubeLevel } from "./cubeLevels";
 
 const SAMPLE = `#version 300 es
 precision highp float;
@@ -32,7 +33,10 @@ void main() {
 `;
 
 describe("adaptClientFragment", () => {
-  const glsl = adaptClientFragment(SAMPLE);
+  const glsl = adaptClientFragment(SAMPLE, {
+    INTERP2: "worldPosition",
+    INTERP3: "worldNormal",
+  });
 
   it("flattens buffer structs onto names the foil renderer already drives", () => {
     expect(glsl).not.toContain("struct ");
@@ -41,7 +45,6 @@ describe("adaptClientFragment", () => {
     expect(glsl).toContain("uniform vec4 _Time;");
     expect(glsl).toContain("uniform vec3 _WorldSpaceCameraPos;");
     expect(glsl).toContain("uniform vec4 _Color;");
-    expect(glsl).toContain("_Time.x");
   });
 
   it("reads the shared quad varyings and keeps a white vertex colour", () => {
@@ -55,14 +58,40 @@ describe("adaptClientFragment", () => {
     expect(glsl).not.toContain("in vec4 INTERP0");
   });
 
-  it("samples a demoted array as a 2D plate", () => {
-    expect(glsl).toContain("uniform sampler2D _FrameTex;");
-    expect(glsl).not.toContain("sampler2DArray");
-    expect(glsl).toContain("texture(_FrameTex, (vec3(vs_INTERP0.xy, 0.0)).xy)");
+  it("donne au fragment les secondes que le client lit dans _TimeParameters", () => {
+    // Moteur : _Time = (t/20, t, 2t, 3t). URP : _TimeParameters = (t, sin t, cos t, 0).
+    expect(glsl).toContain(
+      "vec4 _TimeParameters = vec4(_Time.y, sin(_Time.y), cos(_Time.y), 0.0);",
+    );
+    expect(glsl).toContain("_Color.xyz * _TimeParameters.x;");
+    expect(glsl).not.toContain("uniform vec4 _TimeParameters");
+    expect(glsl).not.toContain("_Time.x");
+  });
+
+  it("place position et normale selon le vertex, pas selon le rang", () => {
+    const adapted = adaptClientFragment(
+      `#version 300 es
+in vec4 INTERP0;
+in vec3 INTERP1;
+in vec3 INTERP2;
+void main() {
+}
+`,
+      { INTERP1: "worldPosition", INTERP2: "worldNormal" },
+    );
+    expect(adapted).toContain("vec3 INTERP1 = vs_TEXCOORD4.xyz;");
+    expect(adapted).toContain("vec3 INTERP2 = vs_NORMAL0;");
+  });
+
+  it("garde un tableau de textures et la tranche que le client lit", () => {
+    expect(glsl).toContain("precision highp sampler2DArray;");
+    expect(glsl).toContain("uniform sampler2DArray _FrameTex;");
+    expect(glsl).toContain("texture(_FrameTex, vec3(vs_INTERP0.xy, 0.0))");
   });
 
   it("turns Metal vector compares into GLSL equal and component or", () => {
-    const repaired = adaptClientFragment(`#version 300 es
+    const repaired = adaptClientFragment(
+      `#version 300 es
 precision highp float;
 out vec4 fragColor;
 void main() {
@@ -75,7 +104,9 @@ void main() {
   u_xlatu71 = _FrontTex.get_num_mip_levels();
   fragColor = vec4(0.0);
 }
-`);
+`,
+      {},
+    );
     expect(repaired).toContain("gl_FragCoord");
     expect(repaired).not.toContain("mtl_FragCoord");
     expect(repaired).toContain(
@@ -87,7 +118,8 @@ void main() {
     expect(repaired).toContain(
       "bvec2(u_xlatb5.y||u_xlatb5.x, u_xlatb5.y||u_xlatb5.z)",
     );
-    expect(repaired).toContain("1u");
+    // GLSL ES n'a pas l'appel : le nombre de niveaux vient de la taille.
+    expect(repaired).toContain("textureSize(_FrontTex, 0)");
     expect(repaired).not.toContain("get_num_mip_levels");
   });
 
@@ -123,7 +155,7 @@ void main() {
   fragColor += textureLod(_DistortionTexture, vec2(0.5), 0.0);
 }
 `;
-    const adapted = adaptClientFragment(many);
+    const adapted = adaptClientFragment(many, {});
     expect(adapted).toContain("uniform sampler2DArray _EffectsLayersTex;");
     expect(adapted).toContain("uniform sampler2DArray _EffectsLayersMotion;");
     // `#version` must stay first — prepending array uniforms breaks compile.
@@ -144,5 +176,72 @@ void main() {
     // Dropped cubemap samples must stub white — black zeros crush Frost holo.
     expect(adapted).toContain("fragColor += vec4(1.0);");
     expect(adapted).toContain("fragColor += vec4(0.0);");
+  });
+});
+
+describe("cubemap du client", () => {
+  const source = `#version 300 es
+precision highp float;
+uniform samplerCube _Env;
+uniform sampler2D _MainTex;
+out vec4 fragColor;
+void main() {
+  fragColor = textureLod(_Env, vec3(0.0, 1.0, 0.0), 4.0);
+  fragColor += textureLod(_Env, normalize(vec3(0.5, 1.0, 0.0)), 5.0);
+  fragColor += texture(_MainTex, vec2(0.5));
+}
+`;
+
+  it("reste un cubemap, lu depuis le premier niveau livré", () => {
+    const adapted = adaptClientFragment(source, {});
+    expect(adapted).toContain("uniform samplerCube _Env;");
+    expect(adapted).toContain("precision highp samplerCube;");
+    expect(adapted).toContain(`uniform float ${baseLevelUniform("_Env")};`);
+    expect(adapted).toContain(
+      `textureLod(_Env, normalize(vec3(0.5, 1.0, 0.0)), (5.0) - ${baseLevelUniform("_Env")})`,
+    );
+    expect(adapted).not.toContain("vec4(1.0)");
+    expect(adapted.trimStart().startsWith("#version")).toBe(true);
+    expect(finestCubeLevel(adapted, "_Env")).toBe(4);
+  });
+
+  it("compte dans les seize unités de texture", () => {
+    const many = source.replace(
+      "uniform sampler2D _MainTex;",
+      [
+        "uniform sampler2D _MainTex;",
+        ...Array.from({ length: 20 }, (_, i) => `uniform sampler2D _T${i};`),
+      ].join("\n"),
+    );
+    const samplers = adaptClientFragment(many, {}).match(
+      /^uniform sampler\w+ /gm,
+    );
+    expect(samplers).toHaveLength(16);
+  });
+});
+
+describe("interpolatorRoles", () => {
+  // Forme des vertex du client : le temporaire est réutilisé entre les deux.
+  const vertex = (position: string, normal: string) => `
+    output.INTERP0 = input.TEXCOORD0;
+    u_xlat0.xyz = input.POSITION0.yyy * UnityPerDraw.hlslcc_mtx4x4unity_ObjectToWorld[1].xyz;
+    u_xlat0.xyz = u_xlat0.xyz + UnityPerDraw.hlslcc_mtx4x4unity_ObjectToWorld[3].xyz;
+    output.${position}.xyz = u_xlat0.xyz;
+    u_xlat0.x = dot(input.NORMAL0.xyz, UnityPerDraw.hlslcc_mtx4x4unity_WorldToObject[0].xyz);
+    u_xlat0.y = dot(input.NORMAL0.xyz, UnityPerDraw.hlslcc_mtx4x4unity_WorldToObject[1].xyz);
+    u_xlat6 = dot(u_xlat0.xyz, u_xlat0.xyz);
+    u_xlat6 = rsqrt(u_xlat6);
+    output.${normal}.xyz = float3(u_xlat6) * u_xlat0.xyz;
+`;
+
+  it("suit chaque interpolateur jusqu'à l'attribut de sommet", () => {
+    expect(interpolatorRoles(vertex("INTERP1", "INTERP2"))).toEqual({
+      INTERP1: "worldPosition",
+      INTERP2: "worldNormal",
+    });
+    expect(interpolatorRoles(vertex("INTERP2", "INTERP3"))).toEqual({
+      INTERP2: "worldPosition",
+      INTERP3: "worldNormal",
+    });
   });
 });

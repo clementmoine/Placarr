@@ -12,10 +12,19 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { parseFoilScene, timeGlobals } from "@/core/render/foil/scene";
 import { toWebgl2Fragment } from "@/core/render/unity/webglFragment";
 import { extractShaderFragsFromBytes } from "@/lib/unity/shader";
+import { loadBundleLedger } from "@/providers/pokemon/live/extract/bundleLedger";
+import {
+  clientVersionOf,
+  keptVersionsBefore,
+  multipliesTwoTimes,
+  readShaderKit,
+} from "@/providers/pokemon/live/foil/shaderVersions";
 import { resolveLiveFoilName } from "@/providers/pokemon/live/foil/liveShaderName";
 import { extractShadersBundle } from "@/providers/pokemon/live/foil/extractShadersBundle";
+import { writeShaderBundleData } from "@/providers/pokemon/live/foil/shaderBundleData";
 import { repoRoot } from "@/providers/shared/foilPaths";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
@@ -50,13 +59,33 @@ describe("unity Shader (Node)", () => {
     const extracted = extractShaderFragsFromBytes(readFileSync(bundle), {
       resolveName: resolveLiveFoilName,
     });
+    const times = timeGlobals(
+      parseFoilScene(
+        readJsonFile(path.join(repo, "data/pokemon/foil/scene.json")),
+      ),
+    ).map(({ name }) => name);
+    const version = clientVersionOf(
+      loadBundleLedger(path.join(repo, "data/pokemon")).contentBase,
+    );
+    const foilDir = path.dirname(diskDir);
+    const earlier = version
+      ? keptVersionsBefore(foilDir, version).map((v) =>
+          readShaderKit(foilDir, v),
+        )
+      : [];
     // CDN 1.42+ ships me5-5 leaves (PikachuFoil, ClassicFoil, RGBFoil, …).
     expect(extracted.length).toBeGreaterThanOrEqual(24);
 
     for (const { foil, frag } of extracted) {
       const diskPath = path.join(diskDir, `${foil}.frag`);
       expect(existsSync(diskPath), `missing disk frag ${foil}`).toBe(true);
-      expect(readFileSync(diskPath, "utf8")).toBe(frag);
+      const disk = readFileSync(diskPath, "utf8");
+      // Un fragment qui multiplie deux temps cède la place à celui d'une version
+      // antérieure, lui aussi servi tel quel (`shaderVersions.ts`).
+      const allowed = multipliesTwoTimes(frag, times)
+        ? [frag, ...earlier.flatMap((kit) => kit.get(foil) ?? [])]
+        : [frag];
+      expect(allowed.includes(disk), foil).toBe(true);
     }
   });
 
@@ -115,9 +144,7 @@ describe("unity Shader (Node)", () => {
       expect(Date.now() - t0).toBeLessThan(15_000);
       expect(result.sharedTextures).toBeGreaterThan(50);
       // Texture2D count in shadersbundle (ETC/DXT/ASTC shared plates).
-      expect(Object.keys(result.textureFlags).length).toBeGreaterThanOrEqual(
-        70,
-      );
+      expect(writeShaderBundleData(bundle, dir).textures).toBeGreaterThan(70);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -22,7 +22,8 @@ import type {
   LaunchBoxGameRecord,
   LaunchBoxImageRecord,
 } from "./parse";
-import { foldDiacritics } from "@/lib/text/fold";
+import { foldDiacritics, textMatchKey } from "@/lib/text/fold";
+import { retryWithWikipediaTitleAlias } from "@/providers/shared/wikipediaTitleAliases";
 import { createLog } from "@/lib/log";
 
 const launchBoxLog = createLog("LaunchBox");
@@ -573,6 +574,7 @@ export async function fetchFromLaunchBoxWithLookupQueries(
   name: string,
   platform?: string | null,
   lookupQueries: string[] = [],
+  signal?: AbortSignal,
 ): Promise<MetadataResult | null> {
   const seen = new Set<string>();
   for (const query of [name, ...lookupQueries]) {
@@ -586,5 +588,29 @@ export async function fetchFromLaunchBoxWithLookupQueries(
     const metadata = await fetchFromLaunchBox(cleanQuery, platform);
     if (metadata) return metadata;
   }
-  return null;
+  return retryWithWikipediaTitleAlias<MetadataResult | null>(
+    name,
+    null,
+    (result) => result !== null,
+    async ({ english, original }) => {
+      if (seen.has(english.toLowerCase())) return null;
+      const metadata = await fetchFromLaunchBox(english, platform);
+      if (!metadata) return null;
+
+      // A linked title establishes identity only if LaunchBox returns that title or alias.
+      const englishKey = textMatchKey(english);
+      if (
+        ![metadata.title, ...(metadata.aliases ?? [])].some(
+          (title) => textMatchKey(title) === englishKey,
+        )
+      )
+        return null;
+
+      return {
+        ...metadata,
+        aliases: [...new Set([...(metadata.aliases ?? []), original])],
+      };
+    },
+    { exact: true, signal },
+  );
 }

@@ -18,6 +18,7 @@ import {
   type MaterialManifestRow,
   type TextureMode,
 } from "@/providers/pokemon/live/extract/extractCardTextures";
+import { withLaminates } from "@/providers/pokemon/live/extract/cardLaminates";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -100,16 +101,21 @@ export async function extractCardsNode(
     });
     if (upToDate) {
       skipped++;
-      if (sidecar?.rows?.length) rows.push(...sidecar.rows);
+      const completed = sidecar
+        ? withLaminates(sidecar.rows, bundlePath)
+        : null;
+      const known = completed ?? sidecar?.rows ?? [];
+      rows.push(...known);
       // Backfill CDN hash on legacy sidecars so a later re-download of the
       // same bytes does not force another Unity decode.
       // Same for the crop stamp: a fresh legacy face was cut with this rect.
       if (
         sidecar?.rows?.length &&
-        ((bundleHash && sidecar.bundleHash !== bundleHash) ||
+        (completed ||
+          (bundleHash && sidecar.bundleHash !== bundleHash) ||
           sidecar.cropRect === undefined)
       ) {
-        writeExtractSidecar(faceDir, mtime, textureMode, sidecar.rows, {
+        writeExtractSidecar(faceDir, mtime, textureMode, known, {
           bundleHash: bundleHash ?? sidecar.bundleHash,
           bundleSize,
           cropRect,

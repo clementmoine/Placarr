@@ -1,10 +1,17 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { packMaterialSheetsPath } from "@/lib/packPaths";
+import { timeGlobals } from "@/core/render/foil/scene";
+import { unsetFragmentUniforms } from "@/core/render/foil/unsetUniforms";
+import { packMaterialSheetsPath, packShadersDir } from "@/lib/packPaths";
 
-import { paperMaterial, sharedMotifStems } from "./materials";
+import {
+  listPokemonMaterialNames,
+  paperMaterial,
+  sharedMotifStems,
+} from "./materials";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SHARED_MOTIFS_PATH = path.join(
@@ -81,5 +88,54 @@ describe("Pokémon foil motif audit", () => {
     // Dead override slots must stay unbound.
     expect(m.textures._FoilShineTexture).toBeUndefined();
     expect(m.textures._speccyspect).toBeUndefined();
+  });
+
+  it("aucun fragment du dump ne lit le temps du foil sans le recevoir", () => {
+    const readers: string[] = [];
+    for (const name of listPokemonMaterialNames()) {
+      const material = paperMaterial(name)!;
+      const source = readFileSync(
+        path.join(packShadersDir("pokemon"), material.fragment!),
+        "utf8",
+      );
+      if (!source.includes("_GlobalHolofoilAnimTime")) continue;
+      readers.push(name);
+      expect(unsetFragmentUniforms(source, material), name).toEqual([]);
+    }
+    expect(readers.length).toBeGreaterThan(0);
+  });
+
+  it("aucun finish servi ne multiplie deux temps (il accélérerait sans fin)", () => {
+    const faulty: string[] = [];
+    for (const name of listPokemonMaterialNames()) {
+      const material = paperMaterial(name)!;
+      const source = readFileSync(
+        path.join(packShadersDir("pokemon"), material.fragment!),
+        "utf8",
+      );
+      const times = timeGlobals(material.scene).map((global) => global.name);
+      if (
+        times.some((time) =>
+          new RegExp(`_Time\\.\\w+ \\* ${time}\\b`).test(source),
+        )
+      ) {
+        faulty.push(name);
+      }
+    }
+    // Né dans la version qui a le défaut : aucune version à vitesse constante.
+    // Aucune carte ne le porte.
+    expect(faulty.filter((name) => name !== "DoubleRainbow")).toEqual([]);
+  });
+
+  it("aucun finish servi ne lit le facteur de vitesse sans le recevoir", () => {
+    for (const name of listPokemonMaterialNames()) {
+      const material = paperMaterial(name)!;
+      const source = readFileSync(
+        path.join(packShadersDir("pokemon"), material.fragment!),
+        "utf8",
+      );
+      if (!source.includes("_GlobalReducedMotionSetting")) continue;
+      expect(unsetFragmentUniforms(source, material), name).toEqual([]);
+    }
   });
 });

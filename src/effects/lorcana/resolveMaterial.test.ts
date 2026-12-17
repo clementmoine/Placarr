@@ -33,6 +33,10 @@ describe("parseMaterialName", () => {
       "CardTinselChromeRainbowHotFoilMaterial",
       { finish: "Tinsel", varnish: "ChromeRainbowHotFoil" },
     ],
+    [
+      "CardSatinShatteredGlassFoil",
+      { finish: "Satin", varnish: "ShatteredGlass" },
+    ],
   ] as const)("%s → finish/varnish", (name, expected) => {
     expect(parseMaterialName(name)).toEqual(expected);
   });
@@ -47,6 +51,9 @@ describe("resolveMaterialName", () => {
     ["SeaWave", "HighGloss", "CardFoilSeaWaveHighGloss"],
     ["Lore", "MetallicHotFoil", "CardLoreMetallicHotFoil"],
     ["FreeForm2", "RainbowHotFoil", "CardFreeForm2RainbowHotFoil"],
+    ["Satin", "ShatteredGlass", "CardSatinShatteredGlassFoil"],
+    ["Satin", "HighGloss", "CardFoilSatinHighGloss"],
+    ["Satin", null, "CardFoilSatin"],
     ["None", null, null],
   ] as const)("finish=%s varnish=%s → %s", (finish, varnish, expected) => {
     expect(resolveMaterialName(finish, varnish)).toBe(expected);

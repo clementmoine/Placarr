@@ -17,6 +17,7 @@ describe("lorcanaUnityArtifactsFresh", () => {
     mkdirSync(apks, { recursive: true });
     writeFileSync(path.join(apks, "base.apk"), "apk");
     writeFileSync(path.join(foil, "manifest.json"), "{}");
+    writeFileSync(path.join(foil, "shaderProps.json"), "{}");
     writeFileSync(path.join(foil, "shaders", "tilt.frag"), "frag");
     writeFileSync(path.join(foil, "textures", "noise.webp"), "tex");
     writeFileSync(path.join(cards, "back.webp"), "back");

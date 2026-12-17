@@ -1,9 +1,7 @@
+import { parseShaderDefaults } from "@/core/render/foil/shaderDefaults";
 import type { FoilMaterial } from "@/core/render/foil/types";
-import { hotFoilStampUniforms } from "@/core/render/foil/backend";
 import { lazyLiveList } from "@/effects/lazyLiveList";
-import { loadFoilManifest } from "@/lib/foilMetaLoad";
-
-export { hotFoilStampUniforms };
+import { loadFoilManifest, loadShaderProps } from "@/lib/foilMetaLoad";
 
 /**
  * Lorcana card-effect materials, verbatim from the mobile app bundle.
@@ -43,28 +41,25 @@ function withoutPhantomSecondTopLayer(material: FoilMaterial): FoilMaterial {
   return { ...material, textures };
 }
 
+/** Même objet rendu pour le même relevé : une identité neuve remonte le WebGL. */
+const RESOLVED = new WeakMap<FoilMaterial, FoilMaterial>();
+
 export function lorcanaMaterial(name: string): FoilMaterial | null {
   const material = materials()[name];
-  return material ? withoutPhantomSecondTopLayer(material) : null;
+  if (!material) return null;
+  const known = RESOLVED.get(material);
+  if (known?.shaderDefaults) return known;
+  const resolved: FoilMaterial = {
+    ...withoutPhantomSecondTopLayer(material),
+    // Le graphe du matériau est le nom du shader dans le client.
+    shaderDefaults: parseShaderDefaults(
+      loadShaderProps("lorcana"),
+      material.graph,
+    ),
+  };
+  RESOLVED.set(material, resolved);
+  return resolved;
 }
-
-/**
- * Fragments that actually sample `_SecondTopLayerMask`.
- *
- * The dump also has `USESECONDTOPLAYER` + `VARNISHTYPE_NONE` / `HIGHGLOSS`
- * filenames where the second sampler is compiled out (`Xhlslcc_UnusedX_*`) —
- * those do not draw a second coat. Only HotFoil siblings keep the sampler.
- */
-const ACTIVE_SECOND_TOP_LAYER_FRAGMENTS = new Set([
-  "CardFoilLore___FOILOFFSETSRAINBOW___HOTFOILSURFACE_COLORRAINBOW___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL.frag",
-  "CardFoilLore___FOILOFFSETSRAINBOW___HOTFOILSURFACE_COLORRAINBOW___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL___SCROLLMODE_TIME.frag",
-  "CardFoilLore___FOILOFFSETSRAINBOW___HOTFOILSURFACE_METALLIC___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL.frag",
-  "CardFoilLore___FOILOFFSETSRAINBOW___HOTFOILSURFACE_METALLIC___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL___SCROLLMODE_TIME.frag",
-  "CardFoilLore___FOILOFFSETSRAINBOW___HOTFOILSURFACE_SNOW___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL.frag",
-  "CardFoilLore___FOILOFFSETSRAINBOW___HOTFOILSURFACE_SNOW___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL___SCROLLMODE_TIME.frag",
-  "CardFoilLore___HOTFOILSURFACE_METALLIC___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL.frag",
-  "CardFoilLore___HOTFOILSURFACE_METALLIC___USESECONDTOPLAYER___VARNISHTYPE_HOTFOIL___SCROLLMODE_TIME.frag",
-]);
 
 /**
  * Second CalculateVarnishLayers DistortionTex — only live in USESECONDTOPLAYER
@@ -77,19 +72,22 @@ const SECOND_VARNISH_DISTORTION_TEX =
 const VARNISH_DISTORTION_TEX_RE = /^_CalculateVarnishLayers_.*_DistortionTex_/;
 
 /**
- * The HotFoil sibling that enables the second stamp, or `null` when this
- * material has no such compiled variant (Silver, Glitter, varnish-none…).
+ * Le frère `USESECONDTOPLAYER` d'un matériau, ou `null` s'il ne dessine pas de
+ * second vernis. Le manifeste le dit : l'Extract n'y garde `_SecondTopLayerMask`
+ * que si un fragment du matériau, frère compris, lit ce masque.
  */
-export function secondTopLayerFragment(fragment: string): string | null {
-  if (fragment.includes("USESECONDTOPLAYER")) {
-    return ACTIVE_SECOND_TOP_LAYER_FRAGMENTS.has(fragment) ? fragment : null;
-  }
-  if (!fragment.includes("___VARNISHTYPE_")) return null;
-  const sibling = fragment.replace(
+export function secondTopLayerFragment(
+  name: string,
+  kind: "fragment" | "fragmentTime" = "fragment",
+): string | null {
+  const material = materials()[name];
+  const fragment = material?.[kind];
+  if (!fragment || !material.textures._SecondTopLayerMask) return null;
+  if (fragment.includes("USESECONDTOPLAYER")) return fragment;
+  return fragment.replace(
     "___VARNISHTYPE_",
     "___USESECONDTOPLAYER___VARNISHTYPE_",
   );
-  return ACTIVE_SECOND_TOP_LAYER_FRAGMENTS.has(sibling) ? sibling : null;
 }
 
 /**
@@ -126,12 +124,10 @@ export function lorcanaMaterialForPrint(
   if (!base) return null;
   if (!options.secondVarnishMaskUrl) return base;
 
-  const sibling = secondTopLayerFragment(base.fragment);
+  const sibling = secondTopLayerFragment(name);
   if (!sibling || sibling === base.fragment) return base;
 
-  const siblingTime = base.fragmentTime
-    ? secondTopLayerFragment(base.fragmentTime)
-    : null;
+  const siblingTime = secondTopLayerFragment(name, "fragmentTime");
 
   return {
     ...base,

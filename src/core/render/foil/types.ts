@@ -1,3 +1,6 @@
+import type { FoilScene } from "./scene";
+import type { FoilShaderDefaults } from "./shaderDefaults";
+
 export type FoilBackend = "webgl" | "css";
 export type FoilBackendPreference = "auto" | "webgl" | "css";
 
@@ -15,6 +18,8 @@ export type FoilTextureRole =
   | "middle"
   /** Chrome around the illustration. Missing → transparent. */
   | "frame"
+  /** Part of the chrome painted above the middle plate. Missing → transparent. */
+  | "frameTop"
   /** Text and UI painted above the shine. Missing → transparent. */
   | "ink";
 
@@ -27,6 +32,8 @@ export type FoilAstcBinding = {
   height: number;
   /** GL compressed format constant name, e.g. "COMPRESSED_RGBA_ASTC_4x4_KHR" */
   format: string;
+  /** Niveaux de mip rangés dans le fichier, du plus grand au plus petit (1 par défaut). */
+  levels?: number;
 };
 
 /** Desktop Unity DXT1/DXT5 dump for `compressedTexImage2D` (S3TC). */
@@ -39,12 +46,16 @@ export type FoilS3tcBinding = {
    * `COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT` or `COMPRESSED_RGBA_S3TC_DXT5_EXT`.
    */
   format: string;
+  /** Niveaux de mip rangés dans le fichier, du plus grand au plus petit (1 par défaut). */
+  levels?: number;
 };
 
 export type FoilTextureBinding = {
   file?: string;
   role?: FoilTextureRole;
   wrap?: FoilWrap;
+  /** Axe vertical, seulement quand il diffère de `wrap`. */
+  wrapV?: FoilWrap;
   filter?: FoilFilter;
   mipmaps?: boolean;
   aniso?: number;
@@ -101,8 +112,18 @@ export type FoilMaterial = {
   textures: Record<string, FoilTextureBinding>;
   floats: Record<string, number>;
   colors: Record<string, number[]>;
-  /** Pocket: Unity time-driven float property names. */
-  timeFloats?: string[];
+  /**
+   * Scène du client (ADR-053), lue par le pack dans son `scene.json`. Absente :
+   * le renderer garde son comportement neutre (UV du mesh `0..1`, fiche du
+   * matériau telle quelle, globaux du client à 0).
+   */
+  scene?: FoilScene | null;
+  /**
+   * Défauts des propriétés du shader (ADR-053), lus par le pack dans son
+   * `shaderProps.json` : ce que vaut une propriété que ni le bloc, ni la fiche
+   * ne donnent, textures comprises. Absents : 0, et une texture transparente.
+   */
+  shaderDefaults?: FoilShaderDefaults | null;
   /** Pocket: property list for UBO rebound. */
   unityProps?: FoilUnityProps;
   /**
@@ -162,7 +183,7 @@ export type EffectPackModule = {
     inkUrl?: string | null;
     /** Frost `_MiddleTex` plate when the print uses `_ShowMiddleTex`. */
     middleUrl?: string | null;
-    /** FrameTex array z=2 (footer over Middle) — folded into ink for WebGL. */
+    /** FrameTex array z=2 (footer over Middle). */
     frameTopUrl?: string | null;
     /**
      * Cost disc plate — WebGL composites onto `inkUrl` (above Middle).

@@ -1,3 +1,5 @@
+import { albedoModule } from "@/providers/albedo";
+import { wikimediaModule } from "@/providers/wikimedia";
 /**
  * Provider manifest — the **only** file to edit when adding a provider.
  *
@@ -116,6 +118,8 @@ import type { ProviderModule } from "@/types/providerModule";
 export const PROVIDER_MODULES: ProviderModule[] = [
   screenscraperModule,
   thegamesdbModule,
+  albedoModule,
+  wikimediaModule,
   launchboxModule,
   nointroModule,
   gametdbModule,

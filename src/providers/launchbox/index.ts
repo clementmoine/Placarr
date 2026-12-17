@@ -11,6 +11,7 @@ import {
   fetchFromLaunchBoxWithLookupQueries,
 } from "./resolver";
 import { launchboxCatalog } from "./pipeline";
+import { launchBoxShelfArt } from "./shelfArt";
 
 export const launchboxModule = defineProvider({
   info: {
@@ -28,8 +29,10 @@ export const launchboxModule = defineProvider({
       "players",
       "cover",
       "screenshots",
+      "shelfArt",
     ],
     auth: { kind: "none" },
+    shelfArtOrigins: [{ prefix: "https://images.launchbox-app.com/" }],
     supplyMode: "local_catalog",
     catalogLifecycle: "living",
     canonical: true,
@@ -42,23 +45,25 @@ export const launchboxModule = defineProvider({
     notes:
       "Base communautaire LaunchBox (Metadata.zip). Index SQLite local (admin Local indexes / worker catalog) — pas de download au scan. Jeux, joueurs max, titres régionaux, images. Enrichissement par titre — pas de barcode GTIN. Tourne en pass API pour ne pas être sauté quand ScreenScraper/IGDB ont déjà titre+cover.",
   },
+  ...launchBoxShelfArt,
   catalog: launchboxCatalog,
   createMetadataAdapter: () => ({
     id: "launchbox",
-    async resolve({ name, platform, lookupQueries }) {
+    async resolve({ name, platform, lookupQueries, signal }) {
       return (await fetchFromLaunchBoxWithLookupQueries(
         name,
         platform,
         lookupQueries,
+        signal,
       )) as MetadataResult | null;
     },
   }),
-  metadataSearch: (query) => fetchFromLaunchBox(query),
+  metadataSearch: (query) => fetchFromLaunchBoxWithLookupQueries(query),
   buildTeardownMetadataTasks(ctx) {
     return teardownMetadataWhen(
       ctx,
       "LaunchBox",
-      () => fetchFromLaunchBox(ctx.name, ctx.platform),
+      () => fetchFromLaunchBoxWithLookupQueries(ctx.name, ctx.platform),
       "games",
     );
   },

@@ -35,6 +35,10 @@ export type MaterialManifestRow = {
   matPath: string;
   coldFoil: string;
   etch: string;
+  /** Nom de l'objet manifeste (`MaterialManifest_sph`…). Absent des anciens relevés. */
+  manifest?: string;
+  /** Plaque du laminé de la carte (`_cc`), vide sans laminé. Absente des anciens relevés. */
+  laminate?: string;
 };
 
 const BUNDLE_STEM_RE = /^([a-z0-9.-]+)_([a-z]{2,4})_(\d{3})(?:_[a-z]+)?$/i;
@@ -134,6 +138,8 @@ export async function extractCardBundleTextures(
     matPath: m._p ?? "",
     coldFoil: m._cf ?? "",
     etch: m._e ?? "",
+    manifest: m.name,
+    laminate: m._cc ?? "",
   }));
 
   const textures = decodeTexturesFromUnityFs(data);

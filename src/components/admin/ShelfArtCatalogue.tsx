@@ -46,7 +46,8 @@ export function ShelfArtCatalogue({ locale }: { locale: string }) {
   });
   // Sources déclarées par le serveur (providers à corpus de visuels).
   const sources = data?.sources ?? [];
-  const idleSources = sources
+  const syncableSources = sources.filter(({ syncable }) => syncable !== false);
+  const idleSources = syncableSources
     .filter(
       ({ label }) =>
         !background?.jobs.some(
@@ -57,7 +58,7 @@ export function ShelfArtCatalogue({ locale }: { locale: string }) {
         ),
     )
     .map(({ id }) => id);
-  const syncing = sources.length > 0 && idleSources.length === 0;
+  const syncing = syncableSources.length > 0 && idleSources.length === 0;
   const sync = useMutation({
     mutationFn: () =>
       Promise.all(
@@ -93,9 +94,11 @@ export function ShelfArtCatalogue({ locale }: { locale: string }) {
               }}
             >
               {filter.label ?? (fr ? "Toutes les sources" : "All sources")}
-              {"count" in filter && (
+              {"count" in filter && !filter.live && (
                 <span className="opacity-80">
-                  {filter.downloaded} / {filter.count}
+                  {filter.remote
+                    ? filter.count
+                    : `${filter.downloaded} / ${filter.count}`}
                 </span>
               )}
             </Button>
@@ -156,9 +159,7 @@ export function ShelfArtCatalogue({ locale }: { locale: string }) {
       )}
       {sources.some(({ unavailable }) => unavailable) && (
         <p role="status" className="text-sm text-muted-foreground">
-          {fr
-            ? "Données locales illisibles pour"
-            : "Could not read local data for"}{" "}
+          {fr ? "Catalogue indisponible pour" : "Catalogue unavailable for"}{" "}
           {sources
             .filter(({ unavailable }) => unavailable)
             .map(({ label }) => label)

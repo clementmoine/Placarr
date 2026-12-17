@@ -3,12 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   dbsFwCatalogueMaskUrl,
   dbsFwCoverageMaskFile,
-  dbsFwKnownCoverageMaskUrl,
   dbsFwLayerSurfaces,
   fusionWorldCardBundle,
   fusionWorldMaskTexture,
   fusionWorldMaterialsParaPrint,
-  setDbsFwMaskUrls,
 } from "./masks";
 
 describe("fusionWorldCardBundle", () => {
@@ -125,24 +123,6 @@ describe("catalogue mask urls", () => {
       "mask-ef-01.webp",
     );
     expect(dbsFwCoverageMaskFile(() => false)).toBeNull();
-    setDbsFwMaskUrls([
-      "/assets/dragonball/fw/cards/en/e/111-p1/mask.webp",
-      "/assets/dragonball/fw/cards/en/st01/004-p1/mask-foil.webp",
-      "/assets/dragonball/fw/cards/en/st01/004-p1/mask.webp",
-    ]);
-    expect(
-      dbsFwKnownCoverageMaskUrl(
-        "/assets/dragonball/fw/cards/en/e/111-p1/art.client.webp",
-        "mask-foil.webp",
-      ),
-    ).toBe("/assets/dragonball/fw/cards/en/e/111-p1/mask.webp");
-    expect(
-      dbsFwKnownCoverageMaskUrl(
-        "/assets/dragonball/fw/cards/en/st01/004-p1/art.client.webp",
-        "mask-foil.webp",
-      ),
-    ).toBe("/assets/dragonball/fw/cards/en/st01/004-p1/mask-foil.webp");
-    setDbsFwMaskUrls([]);
     expect(
       dbsFwLayerSurfaces(
         "/assets/dragonball/fw/cards/en/fb01/001/art.client.webp",

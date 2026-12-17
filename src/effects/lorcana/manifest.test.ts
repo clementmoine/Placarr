@@ -1,13 +1,14 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { compressedLevelSize } from "@/core/render/foil/capabilities";
 
 import {
   LORCANA_MATERIAL_NAMES,
   lorcanaMaterial,
   lorcanaMaterialForPrint,
-  hotFoilStampUniforms,
   secondTopLayerFragment,
 } from "./manifest";
 
@@ -132,6 +133,21 @@ describe("manifest lorcana", () => {
             expect(binding.wrap).toBeTruthy();
             expect(binding.filter).toBeTruthy();
             expect(typeof binding.mipmaps).toBe("boolean");
+            // La chaîne de mips du client est dans le fichier compressé.
+            const { astc } = binding;
+            if (astc) {
+              expect((astc.levels ?? 1) > 1, astc.file).toBe(binding.mipmaps);
+              const bytes = Array.from({ length: astc.levels ?? 1 }, (_, i) =>
+                compressedLevelSize(
+                  astc.format,
+                  Math.max(1, astc.width >> i),
+                  Math.max(1, astc.height >> i),
+                ),
+              ).reduce((sum, size) => sum + size, 0);
+              expect(statSync(path.join(TEXTURES_DIR, astc.file)).size).toBe(
+                bytes,
+              );
+            }
           } else {
             expect(KNOWN_ROLES.has(binding.role!), String(binding.role)).toBe(
               true,
@@ -145,7 +161,7 @@ describe("manifest lorcana", () => {
         // que `lorcanaMaterialForPrint` bascule dès qu'une carte a un second
         // vernis, et `_SecondHotFoilColor` est la couleur que le matériau Unity
         // porte pour lui — pas une valeur orpheline.
-        const sibling = secondTopLayerFragment(material.fragment);
+        const sibling = secondTopLayerFragment(name);
         const declared = new Set<string>();
         for (const source of [
           readFileSync(fragmentPath, "utf8"),
@@ -223,6 +239,35 @@ describe("USESECONDTOPLAYER", () => {
     },
   );
 
+  it.skipIf(!hasDump)(
+    "bascule exactement les matériaux dont le frère lit le 2e masque",
+    () => {
+      const sampling = LORCANA_MATERIAL_NAMES.filter((name) => {
+        const sibling = lorcanaMaterial(name)!.fragment.replace(
+          "___VARNISHTYPE_",
+          "___USESECONDTOPLAYER___VARNISHTYPE_",
+        );
+        const file = path.join(SHADERS_DIR, sibling);
+        return (
+          sibling.includes("USESECONDTOPLAYER") &&
+          existsSync(file) &&
+          readFileSync(file, "utf8").includes("texture(_SecondTopLayerMask")
+        );
+      });
+      const upgraded = LORCANA_MATERIAL_NAMES.filter((name) => {
+        const print = lorcanaMaterialForPrint(name, {
+          secondVarnishMaskUrl: "/uploads/second.png",
+        })!;
+        return (
+          print.fragment.includes("USESECONDTOPLAYER") &&
+          Boolean(print.fragmentTime?.includes("USESECONDTOPLAYER"))
+        );
+      });
+      expect(upgraded).toEqual(sampling);
+      expect(upgraded).toContain("CardTinselChromeRainbowHotFoilMaterial");
+    },
+  );
+
   it.skipIf(!hasDump)("ne change rien sans second masque", () => {
     const base = lorcanaMaterial("CardMagmaMetallicHotFoil")!;
     const same = lorcanaMaterialForPrint("CardMagmaMetallicHotFoil", {});
@@ -252,7 +297,7 @@ describe("USESECONDTOPLAYER", () => {
   );
 
   it("ne invente pas de sibling pour Silver (pas de variante HotFoil)", () => {
-    expect(secondTopLayerFragment("CardFoilSilver.frag")).toBeNull();
+    expect(secondTopLayerFragment("CardFoilSilver")).toBeNull();
     if (!hasDump) return;
     const same = lorcanaMaterialForPrint("CardFoilSilver", {
       secondVarnishMaskUrl: "/uploads/second.png",
@@ -268,16 +313,13 @@ describe("CardMagmaSnowHotFoil APK fidelity", () => {
     "garde les reglages Snow de l'APK (pas de HotFoilColor)",
     () => {
       const material = lorcanaMaterial("CardMagmaSnowHotFoil")!;
-      // Snow compiles _HotFoilColor out — stamp rides on VarnishLightColor.
+      // Snow ne lit pas _HotFoilColor : sa plaque garde la teinte du matériau.
       expect(material.colors._HotFoilColor).toBeUndefined();
       expect(material.colors._VarnishLightColor).toEqual([
         0.858824, 0.937255, 0.952941, 1.0,
       ]);
       expect(material.keywords).toContain("_HOTFOILSURFACE_SNOW");
       expect(material.fragment).toContain("HOTFOILSURFACE_SNOW");
-      expect(hotFoilStampUniforms(material)).toEqual(
-        new Set(["_VarnishLightColor"]),
-      );
     },
   );
 
@@ -287,9 +329,6 @@ describe("CardMagmaSnowHotFoil APK fidelity", () => {
       const material = lorcanaMaterial("CardMagmaMetallicHotFoil")!;
       expect(material.colors._HotFoilColor).toBeDefined();
       expect(material.colors._VarnishLightColor).toBeDefined();
-      expect(hotFoilStampUniforms(material)).toEqual(
-        new Set(["_HotFoilColor"]),
-      );
     },
   );
 
@@ -302,6 +341,21 @@ describe("CardMagmaSnowHotFoil APK fidelity", () => {
         (sampler) => !material.textures[sampler],
       );
       expect(unbound, frag).toEqual([]);
+    }
+  });
+
+  it.skipIf(!hasDump)("garde l'anisotropie réglée dans le client", () => {
+    const pattern = Object.values(
+      lorcanaMaterial("CardFoilGlitter")!.textures,
+    ).find((binding) => binding.file === "glitterpattern.webp");
+    expect(pattern).toMatchObject({ wrap: "repeat", aniso: 8 });
+  });
+
+  it.skipIf(!hasDump)("chaque matériau porte les défauts de son graphe", () => {
+    for (const name of LORCANA_MATERIAL_NAMES) {
+      const material = lorcanaMaterial(name)!;
+      expect(material.shaderDefaults?.source, name).toContain(material.graph);
+      expect(lorcanaMaterial(name)).toBe(material);
     }
   });
 });

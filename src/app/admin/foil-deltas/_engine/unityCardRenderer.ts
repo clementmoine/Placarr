@@ -32,9 +32,12 @@ import {
   foilCosTime,
   foilSinTime,
   restoreOpaqueFoilOutput,
-  ROLE_TEXTURE_FALLBACK,
-  UNBOUND_TEXTURE_FALLBACK,
 } from "@/core/render/foil/webgl/renderer";
+import {
+  slotFallback,
+  UNATTESTED_TEXTURE,
+  type BuiltinTexture,
+} from "@/core/render/foil/shaderDefaults";
 import type { WebglFoilSurfaces } from "@/core/render/foil/webgl/webglTypes";
 
 import { squarePlacement } from "@/core/render/unity/cardCrop";
@@ -84,11 +87,6 @@ export type UnityCardRendererOptions = {
   scriptedColors?: Readonly<
     Record<string, "hotFoilColor" | "secondHotFoilColor">
   >;
-  /**
-   * Couleur de la texture par défaut des propriétés du shader (0..255), pour
-   * une texture de carte absente ou une propriété non liée.
-   */
-  unboundTexture?: readonly [number, number, number, number];
   /** Adresse d'un fragment retraduit du client, à la place du fichier extrait. */
   fragmentUrl?: (fragment: string) => string | null;
   /**
@@ -305,7 +303,7 @@ export function createUnityCardRenderer(
   };
 
   function solid(
-    rgba: readonly number[],
+    { rgba, srgb }: BuiltinTexture,
     kind: SamplerKind,
   ): { texture: WebGLTexture; target: number } {
     const texture = gl.createTexture()!;
@@ -348,7 +346,7 @@ export function createUnityCardRenderer(
       gl.texImage2D(
         target,
         0,
-        gl.RGBA,
+        internalFormat({ srgb }),
         1,
         1,
         0,
@@ -558,13 +556,12 @@ export function createUnityCardRenderer(
 
   async function loadSlot(slot: string, kind: SamplerKind): Promise<void> {
     const binding = material.textures[slot];
-    const fallback =
-      options.unboundTexture ??
-      (binding?.role && ROLE_TEXTURE_FALLBACK[binding.role]) ??
-      UNBOUND_TEXTURE_FALLBACK;
     textures.set(
       slot,
-      solid(kind === "2d" ? fallback : UNBOUND_TEXTURE_FALLBACK, kind),
+      solid(
+        kind === "2d" ? slotFallback(material, slot) : UNATTESTED_TEXTURE,
+        kind,
+      ),
     );
 
     if (kind === "cube") {
@@ -786,8 +783,14 @@ export function createUnityCardRenderer(
       if (blockFloat !== undefined || blockVector !== undefined) {
         report.fromScene.push(name);
       }
-      const float = blockFloat ?? material.floats[name];
-      const vector = blockVector ?? material.colors[name];
+      const float =
+        blockFloat ??
+        material.floats[name] ??
+        material.shaderDefaults?.floats[name];
+      const vector =
+        blockVector ??
+        material.colors[name] ??
+        material.shaderDefaults?.colors[name];
       if (info.type === gl.FLOAT) {
         if (float !== undefined) gl.uniform1f(location, float);
         else report.unset.push(name);

@@ -1,6 +1,7 @@
+import { parseShaderDefaults } from "@/core/render/foil/shaderDefaults";
 import type { FoilMaterial } from "@/core/render/foil/types";
 import { lazyLiveList } from "@/effects/lazyLiveList";
-import { loadFoilManifest } from "@/lib/foilMetaLoad";
+import { loadFoilManifest, loadShaderProps } from "@/lib/foilMetaLoad";
 
 /**
  * Lorcana card-effect materials, verbatim from the mobile app bundle.
@@ -40,9 +41,24 @@ function withoutPhantomSecondTopLayer(material: FoilMaterial): FoilMaterial {
   return { ...material, textures };
 }
 
+/** Même objet rendu pour le même relevé : une identité neuve remonte le WebGL. */
+const RESOLVED = new WeakMap<FoilMaterial, FoilMaterial>();
+
 export function lorcanaMaterial(name: string): FoilMaterial | null {
   const material = materials()[name];
-  return material ? withoutPhantomSecondTopLayer(material) : null;
+  if (!material) return null;
+  const known = RESOLVED.get(material);
+  if (known?.shaderDefaults) return known;
+  const resolved: FoilMaterial = {
+    ...withoutPhantomSecondTopLayer(material),
+    // Le graphe du matériau est le nom du shader dans le client.
+    shaderDefaults: parseShaderDefaults(
+      loadShaderProps("lorcana"),
+      material.graph,
+    ),
+  };
+  RESOLVED.set(material, resolved);
+  return resolved;
 }
 
 /**

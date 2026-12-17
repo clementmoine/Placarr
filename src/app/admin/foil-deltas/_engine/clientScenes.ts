@@ -31,7 +31,7 @@ import type { CardContext } from "@/lib/unity/serializedInstances";
 
 import { fusionWorldCardBundle } from "@/providers/dragonball/dbsfw/masks";
 
-import type { ClientMaterial } from "./clientMaterials";
+import type { ClientMaterial } from "@/lib/unity/clientMaterials";
 import type { VaryingRole } from "./faithfulFragment";
 import {
   DBS_FW_EFFECT_PACK_ID,
@@ -86,7 +86,6 @@ export type ClientSceneRecipe = {
   };
   arraySlices?: UnityCardRendererOptions["arraySlices"];
   scriptedColors?: UnityCardRendererOptions["scriptedColors"];
-  unboundTexture?: UnityCardRendererOptions["unboundTexture"];
   /** Le matériau tel que le client le lie, quand le pack le lie autrement. */
   patchMaterial?: (material: FoilMaterial) => FoilMaterial;
   /**
@@ -360,7 +359,6 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
       _HotFoilColor: "hotFoilColor",
       _SecondHotFoilColor: "secondHotFoilColor",
     },
-    unboundTexture: [255, 255, 255, 255],
     adaptations: [
       {
         label: "Alpha de sortie",
@@ -383,8 +381,8 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
       },
       {
         label: "Texture par défaut",
-        value: "blanche, pour une propriété non liée ou un masque absent",
-        proof: "propriétés du shader : texture par défaut « white » partout",
+        value: "celle que le shader déclare, pour un slot non lié",
+        proof: "shaderProps.json (m_ParsedForm.m_PropInfo)",
       },
       {
         label: "Phase sous le pointeur",

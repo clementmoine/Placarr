@@ -7,10 +7,11 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { restoreOpaqueFoilOutput } from "@/core/render/foil/webgl/renderer";
 import {
-  restoreOpaqueFoilOutput,
-  ROLE_TEXTURE_FALLBACK,
-} from "@/core/render/foil/webgl/renderer";
+  defaultTexture,
+  slotFallback,
+} from "@/core/render/foil/shaderDefaults";
 import { foilTextureFile } from "@/effects/foilTextureFile";
 import "@/lib/foilMetaLoad.server";
 import { packLiveFoilMasksPath, packMaterialSheetsPath } from "@/lib/packPaths";
@@ -50,18 +51,10 @@ const CARD_SURFACE_SLOTS = new Set([
   "_CardColdFoilMask",
 ]);
 
-/**
- * Intentionally unbound — FlatSilver gates CC on `_UseCCFoil` × pattern α;
- * filling with opaque black arms SVHolo2. FlatSilver_CC / ReverseLaminate*
- * bind a real plate.
- */
-const INTENTIONAL_UNBOUND: Readonly<Record<string, ReadonlySet<string>>> = {
-  FlatSilver: new Set(["_CCPatternTex"]),
-};
-
 const hasDump =
   existsSync(SHADERS_DIR) &&
   existsSync(SHEETS_PATH) &&
+  existsSync(path.join(path.dirname(SHEETS_PATH), "shaderProps.json")) &&
   existsSync(path.join(SHARED_DIR, "TEX_SouthernCross.webp"));
 
 describe("pokemon foil layer audit", () => {
@@ -98,23 +91,8 @@ describe("pokemon foil layer audit", () => {
     },
   );
 
-  it.skipIf(!hasDump)("SunPillar / FlatSilver_CC CC layers wired", () => {
-    const sun = paperMaterial("SunPillar")!;
-    expect(sun.textures._CCPatternTex?.file).toContain("TEX_SouthernCross");
-    expect(sun.floats._UseCCFoil).toBe(0);
-    expect(
-      paperMaterial("SunPillar", { foilMask: "CastAndCure" })!.floats
-        ._UseCCFoil,
-    ).toBe(1);
-
-    const cc = paperMaterial("FlatSilver_CC")!;
-    expect(cc.fragment).toBe("FlatSilver.frag");
-    expect(cc.textures._CCPatternTex?.file).toContain("TEX_SVPokeBall");
-    expect(cc.floats._UseCCFoil).toBe(1);
-  });
-
   it.skipIf(!hasDump)(
-    "every frag sampler is bound (except intentional CC gaps)",
+    "tout échantillonneur a une texture liée ou un défaut de shader attesté",
     () => {
       const samplerRe = /uniform\s+(?:mediump\s+)?sampler2D\s+(\w+)\s*;/g;
       const unbound: string[] = [];
@@ -124,11 +102,12 @@ describe("pokemon foil layer audit", () => {
         const fragPath = path.join(SHADERS_DIR, mat.fragment);
         if (!existsSync(fragPath)) continue;
         const src = readFileSync(fragPath, "utf8");
-        const allow = INTENTIONAL_UNBOUND[name] ?? new Set();
         for (const m of src.matchAll(samplerRe)) {
           const slot = m[1]!;
-          if (CARD_SURFACE_SLOTS.has(slot) || allow.has(slot)) continue;
-          if (!mat.textures[slot]) unbound.push(`${name}.${slot}`);
+          if (CARD_SURFACE_SLOTS.has(slot) || mat.textures[slot]) continue;
+          if (!defaultTexture(mat.shaderDefaults, slot)) {
+            unbound.push(`${name}.${slot}`);
+          }
         }
       }
       expect(unbound, unbound.join("\n")).toEqual([]);
@@ -194,23 +173,14 @@ describe("pokemon foil layer audit", () => {
   });
 
   it.skipIf(!hasDump)(
-    "every frag that samples _CardEtch keeps varnishMask → Unity-white unbound",
+    "une plaque de carte absente prend le défaut que son shader déclare",
     () => {
-      /*
-        Systemic lock for the Stamped gold crush: black varnishMask fallback
-        zeroed etch*etch on every HoloFoil leaf. Materials must declare the
-        role; ROLE_TEXTURE_FALLBACK must stay white.
-      */
-      expect(ROLE_TEXTURE_FALLBACK.varnishMask).toEqual([255, 255, 255, 255]);
-      const samplerRe = /uniform\s+(?:mediump\s+)?sampler2D\s+_CardEtch\s*;/;
-      for (const name of POKEMON_MATERIAL_NAMES) {
-        const mat = paperMaterial(name);
-        if (!mat?.fragment || mat.webgl === false) continue;
-        const fragPath = path.join(SHADERS_DIR, mat.fragment);
-        if (!existsSync(fragPath)) continue;
-        if (!samplerRe.test(readFileSync(fragPath, "utf8"))) continue;
-        expect(mat.textures._CardEtch?.role, name).toBe("varnishMask");
-      }
+      const etch = (name: string) =>
+        slotFallback(paperMaterial(name)!, "_CardEtch").rgba.slice(0, 3);
+      // Lu dans `shaderProps.json` : le défaut n'est pas le même partout.
+      expect(etch("Stamped")).toEqual([255, 255, 255]);
+      expect(etch("Cosmos")).toEqual([0, 0, 0]);
+      expect(etch("AceFoil")).toEqual([128, 128, 128]);
     },
   );
 });

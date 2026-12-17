@@ -137,7 +137,7 @@ export type ResolveCssRecipeOpts = {
 };
 
 /**
- * Mirror WebGL `applyLiveFoilMask`: CastAndCure enables Southern Cross;
+ * Mirror WebGL `applyLaminate`: CastAndCure enables Southern Cross;
  * ReverseLaminate* swaps FlatSilver onto Poké / Master Ball carves.
  */
 export function applyFoilMaskCss(

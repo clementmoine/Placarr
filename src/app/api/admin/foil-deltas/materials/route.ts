@@ -8,7 +8,7 @@ import {
   readClientMaterials,
   type ClientMaterial,
   type SharedBundles,
-} from "@/app/admin/foil-deltas/_engine/clientMaterials";
+} from "@/lib/unity/clientMaterials";
 import { clientSceneRecipe } from "@/app/admin/foil-deltas/_engine/clientScenes";
 import { findFile } from "@/app/admin/foil-deltas/_engine/stagingFiles";
 import { listEffectPacks } from "@/effects";

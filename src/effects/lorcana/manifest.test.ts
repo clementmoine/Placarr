@@ -1,7 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { compressedLevelSize } from "@/core/render/foil/capabilities";
 
 import {
   LORCANA_MATERIAL_NAMES,
@@ -131,6 +133,21 @@ describe("manifest lorcana", () => {
             expect(binding.wrap).toBeTruthy();
             expect(binding.filter).toBeTruthy();
             expect(typeof binding.mipmaps).toBe("boolean");
+            // La chaîne de mips du client est dans le fichier compressé.
+            const { astc } = binding;
+            if (astc) {
+              expect((astc.levels ?? 1) > 1, astc.file).toBe(binding.mipmaps);
+              const bytes = Array.from({ length: astc.levels ?? 1 }, (_, i) =>
+                compressedLevelSize(
+                  astc.format,
+                  Math.max(1, astc.width >> i),
+                  Math.max(1, astc.height >> i),
+                ),
+              ).reduce((sum, size) => sum + size, 0);
+              expect(statSync(path.join(TEXTURES_DIR, astc.file)).size).toBe(
+                bytes,
+              );
+            }
           } else {
             expect(KNOWN_ROLES.has(binding.role!), String(binding.role)).toBe(
               true,
@@ -324,6 +341,21 @@ describe("CardMagmaSnowHotFoil APK fidelity", () => {
         (sampler) => !material.textures[sampler],
       );
       expect(unbound, frag).toEqual([]);
+    }
+  });
+
+  it.skipIf(!hasDump)("garde l'anisotropie réglée dans le client", () => {
+    const pattern = Object.values(
+      lorcanaMaterial("CardFoilGlitter")!.textures,
+    ).find((binding) => binding.file === "glitterpattern.webp");
+    expect(pattern).toMatchObject({ wrap: "repeat", aniso: 8 });
+  });
+
+  it.skipIf(!hasDump)("chaque matériau porte les défauts de son graphe", () => {
+    for (const name of LORCANA_MATERIAL_NAMES) {
+      const material = lorcanaMaterial(name)!;
+      expect(material.shaderDefaults?.source, name).toContain(material.graph);
+      expect(lorcanaMaterial(name)).toBe(material);
     }
   });
 });

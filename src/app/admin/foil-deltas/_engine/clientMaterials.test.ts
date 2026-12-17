@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { ClientMaterial, ClientTextureRef } from "./clientMaterials";
+import type {
+  ClientMaterial,
+  ClientTextureRef,
+} from "@/lib/unity/clientMaterials";
 import {
   clientSceneRecipe,
   foilMaterialFromClient,

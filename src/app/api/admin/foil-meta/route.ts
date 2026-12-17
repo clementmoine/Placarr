@@ -9,10 +9,12 @@ import {
   loadFoilManifest,
   loadFoilScene,
   loadFragStems,
+  loadLaminates,
   loadLiveFoilMasks,
   loadLorcanaWebRecipes,
   loadMaterialSheets,
   loadReprintMeta,
+  loadShaderProps,
   loadSharedMotifs,
   loadTextureFlags,
 } from "@/lib/foilMetaLoad";
@@ -37,6 +39,7 @@ export async function GET(req: Request) {
       cardsIndex: loadCardsIndexJson("lorcana"),
       manifest: loadFoilManifest("lorcana"),
       webRecipes: loadLorcanaWebRecipes(),
+      shaderProps: loadShaderProps(pack.id),
     });
   }
   return NextResponse.json({
@@ -47,5 +50,7 @@ export async function GET(req: Request) {
     sharedMotifs: loadSharedMotifs(),
     fragStems: loadFragStems(),
     scene: loadFoilScene(pack.id),
+    shaderProps: loadShaderProps(pack.id),
+    laminates: loadLaminates(),
   });
 }

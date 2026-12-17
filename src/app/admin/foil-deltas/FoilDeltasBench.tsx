@@ -23,7 +23,7 @@ import {
   type ClientSceneRecipe,
   type SceneDump,
 } from "./_engine/clientScenes";
-import type { ClientMaterial } from "./_engine/clientMaterials";
+import type { ClientMaterial } from "@/lib/unity/clientMaterials";
 import {
   cssAnglesFromPointer,
   type UnityCardScene,
@@ -150,7 +150,6 @@ function ProposedCard({
           tiltPhase: recipe.tiltPhase,
           arraySlices: recipe.arraySlices,
           scriptedColors: recipe.scriptedColors,
-          unboundTexture: recipe.unboundTexture,
           ...(recipe.fragmentSource
             ? {
                 inlineUnbound: true,

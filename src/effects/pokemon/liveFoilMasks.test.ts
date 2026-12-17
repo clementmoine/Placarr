@@ -7,7 +7,6 @@ import {
   liveLaminatePreferFromMap,
   resolveLiveFoilMaskOverride,
 } from "./liveFoilMasks";
-import { paperMaterial } from "./materials";
 
 /*
   Fixtures, not local data: these tests pin the lookup rules. The real map
@@ -74,13 +73,6 @@ describe("liveFoilMaskFromMap", () => {
       liveFoilMaskFromMap(CHARKOS, "bw10_fr_001", { variant: "ph" }),
     ).toBeNull();
     expect(liveFoilMaskFromMap(CHARKOS, null)).toBeNull();
-  });
-
-  it("allume UseCCFoil sur le material SunPillar de Charkos", () => {
-    const mask = liveFoilMaskFromMap(CHARKOS, "me5_fr_045", { variant: "std" });
-    expect(
-      paperMaterial("SunPillar", { foilMask: mask })!.floats._UseCCFoil,
-    ).toBe(1);
   });
 
   it("isLiveFoilMaskOverride", () => {

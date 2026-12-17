@@ -17,9 +17,9 @@ const ENGINE_UNIFORMS = new Set([
   "_WorldSpaceCameraPos",
 ]);
 
-/** Matrices objet ↔ monde et `*_ST` : identité par défaut. */
+/** Matrices objet ↔ monde et `*_ST` (identité par défaut), `*_TexelSize`. */
 const ENGINE_UNIFORM_PATTERN =
-  /^hlslcc_mtx4x4unity_(?:WorldToObject|ObjectToWorld)$|_ST$/;
+  /^hlslcc_mtx4x4unity_(?:WorldToObject|ObjectToWorld)$|_ST$|_TexelSize$/;
 
 const UNIFORM_DECLARATION =
   /\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(?:float|vec[234])\s+(\w+)/g;
@@ -30,12 +30,17 @@ const UNIFORM_DECLARATION =
  */
 export function unsetFragmentUniforms(
   fragmentSource: string,
-  material: Pick<FoilMaterial, "floats" | "colors" | "scene">,
+  material: Pick<
+    FoilMaterial,
+    "floats" | "colors" | "scene" | "shaderDefaults"
+  >,
 ): string[] {
   const provided = new Set([
     ...ENGINE_UNIFORMS,
     ...Object.keys(material.floats),
     ...Object.keys(material.colors),
+    ...Object.keys(material.shaderDefaults?.floats ?? {}),
+    ...Object.keys(material.shaderDefaults?.colors ?? {}),
     ...timeGlobals(material.scene).map(({ name }) => name),
   ]);
   return [...fragmentSource.matchAll(UNIFORM_DECLARATION)]

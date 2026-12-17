@@ -22,7 +22,9 @@ import {
   paperMaterial,
   parsePaperMaterialName,
   listPokemonMaterialNames,
+  type PaperMaterialOptions,
 } from "./materials";
+import { laminateAttested, laminateForPrint } from "./laminates";
 import {
   playroomArtForMaterial,
   listPlayroomArtsForMaterial,
@@ -57,19 +59,44 @@ function foilMaskForPrint(opts: {
   return isLiveFoilMaskOverride(mask) ? mask : null;
 }
 
+/**
+ * Laminé du matériau WebGL : celui du manifeste de la carte, comme le client.
+ * Un appelant qui impose un état (`None`, `CastAndCure`…) est suivi. Une série
+ * dont les manifestes n'ont pas été relus garde l'état du catalogue Live, avec
+ * la plaque que portent les autres cartes du même finish.
+ */
+function laminateOptions(
+  foilMask: string | null | undefined,
+  card: { bundle: string; variant: string; maskTex?: string | null },
+): PaperMaterialOptions {
+  if ((foilMask ?? "").trim()) return { foilMask };
+  if (!laminateAttested(card.bundle)) {
+    return {
+      foilMask: foilMaskForPrint({
+        bundleId: card.bundle,
+        variant: card.variant,
+        maskTex: card.maskTex,
+      }),
+    };
+  }
+  return {
+    laminate: laminateForPrint({
+      bundleId: card.bundle,
+      variant: card.variant,
+      maskTex: card.maskTex,
+    }),
+  };
+}
+
 function materialFromName(name: string, opts?: { foilMask?: string | null }) {
   const direct = paperMaterial(name, opts);
   if (direct) return direct;
   const resolved = resolveEffectForPaperCard({ bundleId: name });
   if (!resolved) return null;
-  const foilMask =
-    opts?.foilMask ??
-    foilMaskForPrint({
-      bundleId: resolved.bundle,
-      variant: resolved.variant,
-      maskTex: resolved.maskTex,
-    });
-  return paperMaterial(resolved.shader, { foilMask });
+  return paperMaterial(
+    resolved.shader,
+    laminateOptions(opts?.foilMask, resolved),
+  );
 }
 
 export const pokemonPaperEffectPack: EffectPackModule = {
@@ -91,13 +118,10 @@ export const pokemonPaperEffectPack: EffectPackModule = {
         opts.title,
       );
       if (resolved) {
-        const foilMask = foilMaskForPrint({
-          foilMask: opts.foilMask,
-          bundleId: resolved.bundle,
-          variant: resolved.variant,
-          maskTex: resolved.maskTex,
-        });
-        return paperMaterial(resolved.shader, { foilMask });
+        return paperMaterial(
+          resolved.shader,
+          laminateOptions(opts.foilMask, resolved),
+        );
       }
     }
     return materialFromName(finish, { foilMask: opts?.foilMask });
@@ -133,25 +157,18 @@ export const pokemonPaperEffectPack: EffectPackModule = {
   listMaterials: () => listPokemonMaterialNames(),
   material: (name) => paperMaterial(name),
   materialForPrint: (name, opts) => {
-    // Product passes materialName (Live leaf) without liveFoilMask — still need
-    // CastAndCure / ReverseLaminate* from the print join, or CC stays MAT-off.
-    let foilMask = opts?.foilMask ?? null;
-    if (!(foilMask ?? "").trim() && opts?.printKey) {
+    // Product passes materialName (Live leaf) without liveFoilMask — le laminé
+    // vient alors du manifeste de la carte que le tirage désigne.
+    if (!(opts?.foilMask ?? "").trim() && opts?.printKey) {
       const resolved = resolveEffectForPrintKey(
         opts.printKey,
         opts.finish,
         "fr",
         opts.title,
       );
-      if (resolved) {
-        foilMask = foilMaskForPrint({
-          bundleId: resolved.bundle,
-          variant: resolved.variant,
-          maskTex: resolved.maskTex,
-        });
-      }
+      if (resolved) return paperMaterial(name, laminateOptions(null, resolved));
     }
-    return paperMaterial(name, { foilMask });
+    return paperMaterial(name, { foilMask: opts?.foilMask });
   },
   parseMaterialName: parsePaperMaterialName,
   playroomArtForMaterial,

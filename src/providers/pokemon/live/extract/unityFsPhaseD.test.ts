@@ -53,6 +53,30 @@ describe("unity card quad (Node)", () => {
     expect(size?.height).toBeCloseTo(8.9, 6);
   });
 
+  it("rend le sens de la face dans le repère d'Unity, que l'OBJ inverse en X", () => {
+    const obj = (u: [number, number]) =>
+      [
+        "v -3.2 -4.45 0",
+        "v 3.2 -4.45 0",
+        "v 3.2 4.45 0",
+        "v -3.2 4.45 0",
+        `vt ${u[0]} 0`,
+        `vt ${u[1]} 0`,
+        `vt ${u[1]} 1`,
+        `vt ${u[0]} 1`,
+        ...Array<string>(4).fill("vn 0 0 1"),
+      ].join("\n");
+    const face = cardQuadFromObjText(obj([0.14, 0.86]))?.face;
+    expect(face).toEqual({
+      tangent: [-1, 0, 0],
+      bitangent: [0, 1, 0],
+      normal: [0, 0, 1],
+    });
+    expect(cardQuadFromObjText(obj([0.86, 0.14]))?.face?.tangent).toEqual([
+      1, 0, 0,
+    ]);
+  });
+
   it("cardQuadFromApk_matches_disk_card_uv_rect", async () => {
     const repo = repoRoot();
     const apk = path.join(packStagingDir(repo, "pokemon"), "apks", "base.apk");

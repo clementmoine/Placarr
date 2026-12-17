@@ -59,8 +59,8 @@ export type ClientSceneRecipe = {
   /** Fichier du dump qui porte le rectangle d'UV du mesh, sous le kit foil. */
   uvRectFile: string | null;
   /**
-   * Scène que l'extraction a écrite, sous le kit foil, pour un client dont le
-   * banc ne relit pas les vues lui-même.
+   * Scène que l'extraction a écrite, sous le kit foil : le sens de la face du
+   * mesh, et tout ce que le banc ne relit pas lui-même dans le client.
    */
   sceneFile?: string;
   /** Champs du client qui bornent le glisser : déport maximal et profondeur. */
@@ -235,6 +235,7 @@ function frostClientBindings(material: FoilMaterial): FoilMaterial {
 const RECIPES: Record<string, ClientSceneRecipe> = {
   [POKEMON_EFFECT_PACK_ID]: {
     uvRectFile: "card-uv-rect.json",
+    sceneFile: "scene.json",
     tiltFields: { limit: "dragLimit", depth: "dragResolution" },
     cardRects: {
       baseClass: "CardRectTransformMover",

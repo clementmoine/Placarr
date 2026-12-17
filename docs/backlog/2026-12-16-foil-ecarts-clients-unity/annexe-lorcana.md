@@ -432,7 +432,18 @@ sur le CSS.
 soit le frère de `CardTinselChromeRainbowHotFoilMaterial` : une carte Tinsel à second masque reste sur la variante
 à un seul vernis (`secondTopLayerFragment`, `manifest.ts:83-93`).
 
-**B5 — Textures de rôle : pas de mips, wrap forcé. Bloqué : `Lorcana.TextureLoader` est natif, ses réglages restent non attestés.** `R:653-661` : `clamp` et pas de mip pour `art`, `foilMask`,
+**B5 — Textures de rôle : pas de mips, wrap forcé. Pas un écart (2026-12-17) : le client fait de même.**
+Lu dans `libil2cpp.so` (app 2026.5) :
+
+- `LorcanaWebRequest.GetTexture` (`0x1581224`) part des options par défaut d'Unity, puis appelle
+  `DownloadedTextureParams.set_mipmapChain(false)` : un seul niveau, demandé explicitement.
+- `TextureLoader.ConfigureTexture` (`0x1496240`) : `filterMode = Bilinear`, `wrapMode = Clamp`. Aucun appel à
+  `anisoLevel` ni `mipMapBias` dans le code du client.
+- Le téléchargement et la relecture du cache disque passent tous deux par ces deux méthodes.
+- Le catalogue ne donne qu'une image par variante (`detail_image_url`, sans choix de taille), 1468×2048 comme nos
+  fichiers.
+
+Ajouter des mips adoucirait l'image au-delà du client. Constat d'avant la lecture : `R:653-661` : `clamp` et pas de mip pour `art`, `foilMask`,
 `varnishMask`, `secondVarnishMask`. Les fichiers servis font 1468×2048 (§ 1.5) et sont affichés bien plus petits :
 minification en `LINEAR` sans mip, donc crénelage de l'illustration, du masque et surtout de la carte de normales
 du vernis. Côté client les réglages des textures téléchargées (`Lorcana.TextureLoader`, `TexturePool`) sont **non
@@ -535,7 +546,7 @@ au repos dans le client : **non attesté** (`TiltAnimationContainer`, `TILT_ANIM
 Les points 1 à 4 (`_Tilt`, mode, `_DeviceRotationDegrees`) sont lus depuis le 2026-12-17 : § 2.6.
 
 5. UV0 du Graphic (0..1 sur la carte) et couleur de sommet (blanc opaque).
-6. Réglages des textures de carte téléchargées à l'exécution (wrap, mips, filtre, taille).
+6. ~~Réglages des textures de carte téléchargées~~ : lus le 2026-12-17 (§3, B5).
 7. `QualitySettings.anisotropicFiltering`.
 8. Comportement de la carte au repos dans le client (animation d'inclinaison).
 9. Nom du champ à l'offset 0x104 de PlayerSettings (`m_ActiveColorSpace = 0`) : identifié par position et

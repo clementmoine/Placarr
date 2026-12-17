@@ -77,7 +77,9 @@ export function lorcanaUnityArtifactsFresh(repo: string): boolean {
   const back = path.join(packCardsDir(repo, "lorcana"), "back.webp");
   const shaders = listRegularFiles(path.join(foilDir, "shaders"));
   const textures = listRegularFiles(path.join(foilDir, "textures"));
-  if (!existsSync(manifest) || !existsSync(back)) return false;
+  // Une installation d'avant les défauts de shader relit le bundle.
+  const props = path.join(foilDir, "shaderProps.json");
+  if (![manifest, back, props].every((file) => existsSync(file))) return false;
   if (!shaders.length || !textures.length) return false;
   const apks = listApkFiles(path.join(repo, "data/lorcana/staging/apks"));
   if (!apks.length) return false;
@@ -85,6 +87,7 @@ export function lorcanaUnityArtifactsFresh(repo: string): boolean {
   const oldestOut = Math.min(
     statSync(manifest).mtimeMs,
     statSync(back).mtimeMs,
+    statSync(props).mtimeMs,
     ...shaders.map((file) => statSync(file).mtimeMs),
     ...textures.map((file) => statSync(file).mtimeMs),
   );

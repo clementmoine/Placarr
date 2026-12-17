@@ -29,6 +29,12 @@ import {
 } from "@/providers/lorcana/lorcanatcg/extract/unityApk";
 import { foilPackDir, packCardsDir } from "@/providers/shared/foilPaths";
 import { createLog } from "@/lib/log";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
+import {
+  buildShaderPropsFile,
+  readTextureSettings,
+  type UnityTextureSettings,
+} from "@/lib/unity/shaderProps";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -73,40 +79,22 @@ function indexObjects(
   shadersByPath: Map<string, string>,
 ): {
   texturesByPath: Map<string, string>;
-  textureSettingsByName: Map<string, Record<string, unknown>>;
+  textureSettingsByName: Map<string, UnityTextureSettings>;
   shadersByPath: Map<string, string>;
   materials: Array<{ object?: unknown }>;
 } {
   const texturesByPath = new Map<string, string>();
-  const textureSettingsByName = new Map<string, Record<string, unknown>>();
+  const textureSettingsByName = new Map<string, UnityTextureSettings>();
   const materials: Array<{ object?: unknown }> = [];
 
   for (const info of am.getObjectInfosByClass("Texture2D")) {
     try {
-      const tex = info.object as {
-        name?: string;
-        textureSettings?: {
-          wrapU?: number;
-          filterMode?: number;
-          aniso?: number;
-        };
-        mipCount?: number;
-      };
+      const tex = info.object as { name?: string };
       const name = String(tex.name ?? info.name ?? "");
       if (!name) continue;
       texturesByPath.set(String(info.pathID), name);
-      textureSettingsByName.set(name, {
-        wrap:
-          ["repeat", "clamp", "mirror", "mirrorOnce"][
-            tex.textureSettings?.wrapU ?? 0
-          ] ?? "repeat",
-        filter:
-          ["point", "bilinear", "trilinear"][
-            tex.textureSettings?.filterMode ?? 1
-          ] ?? "bilinear",
-        mipmaps: (tex.mipCount ?? 1) > 1,
-        aniso: tex.textureSettings?.aniso ?? 1,
-      });
+      const settings = readTextureSettings(tex);
+      if (settings) textureSettingsByName.set(name, settings);
     } catch {
       /* skip */
     }
@@ -158,12 +146,19 @@ export async function extractUnityNode(
     );
   }
 
+  const props = buildShaderPropsFile(
+    unity.am.getObjectInfosByClass("Shader").map((info) => info.object),
+    path.basename(bundlePath),
+    (name) => name in maps.tilt,
+  );
+  writeJsonFile(path.join(foilDir, "shaderProps.json"), props);
+
   rawLog.info("Phase 2 — materials");
   const indexed = indexObjects(unity.am, shadersByPath);
   const { manifest, bundleTextures } = buildLorcanaManifest(
     indexed.materials.map((m) => m.object) as never[],
     indexed.texturesByPath,
-    indexed.textureSettingsByName as never,
+    indexed.textureSettingsByName,
     indexed.shadersByPath,
     maps,
     shadersDir,

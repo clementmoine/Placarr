@@ -22,6 +22,7 @@ import {
 } from "@/lib/unity/loadUnityFs";
 import {
   astcBlockSize,
+  mipChain,
   pixelsFromTextureObject,
   rgbaFromTexture2DObject,
   textureFormatId,
@@ -38,6 +39,7 @@ type UnityTexture = Parameters<typeof textureFormatId>[0] & {
   name?: string;
   width?: number;
   height?: number;
+  mipCount?: number;
 };
 
 export async function loadLorcanaUnityBundle(
@@ -57,21 +59,22 @@ async function asBundle(
   return typeof bundle === "string" ? loadLorcanaUnityBundle(bundle) : bundle;
 }
 
-function astcLevel0Bytes(
+function astcChainOf(
   tex: UnityTexture,
   resourceBlobs: ReadonlyMap<string, Uint8Array>,
-): Buffer | null {
+): ReturnType<typeof mipChain> {
   const fmt = textureFormatId(tex);
-  if (fmt == null) return null;
-  const block = astcBlockSize(fmt);
-  if (block == null) return null;
-  const w = tex.width ?? 0;
-  const h = tex.height ?? 0;
+  const block = fmt == null ? null : astcBlockSize(fmt);
+  const width = tex.width ?? 0;
+  const height = tex.height ?? 0;
   const data = pixelsFromTextureObject(tex, resourceBlobs);
-  if (!data?.byteLength || !w || !h) return null;
-  const expected = Math.ceil(w / block) * Math.ceil(h / block) * 16;
-  if (data.byteLength < expected) return null;
-  return Buffer.from(data.subarray(0, expected));
+  if (block == null || !data?.byteLength || !width || !height) return null;
+  return mipChain(data, {
+    width,
+    height,
+    mipCount: Number(tex.mipCount ?? 1),
+    levelSize: (w, h) => Math.ceil(w / block) * Math.ceil(h / block) * 16,
+  });
 }
 
 function textureByPathId(am: AssetManager): Map<string, UnityTexture> {
@@ -174,18 +177,19 @@ export async function dumpLorcanaTextures(
       }
       remaining.delete(name);
 
-      const raw = astcLevel0Bytes(tex, resourceBlobs);
+      const chain = astcChainOf(tex, resourceBlobs);
       const fmt = textureFormatId(tex);
       const webglFmt = fmt != null ? webglAstcFormat(fmt) : null;
-      if (raw && webglFmt) {
+      if (chain && webglFmt) {
         const astcPath = path.join(texturesDir, `${name.toLowerCase()}.astc`);
-        writeFileSync(astcPath, raw);
+        writeFileSync(astcPath, chain.bytes);
         astcFiles++;
         astcByName[name] = {
           file: path.basename(astcPath),
           width: tex.width,
           height: tex.height,
           format: webglFmt,
+          ...(chain.levels > 1 ? { levels: chain.levels } : {}),
         };
       }
     } catch {

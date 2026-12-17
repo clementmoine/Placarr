@@ -25,7 +25,8 @@ import type {
 
 export function localLogoCatalogue(
   provider: string,
-  load: (signal?: AbortSignal) => Promise<ShelfArtCatalogueEntry[]>,
+  /** `null` : rien à chercher (collection vide), ce n'est pas un échec. */
+  load: (signal?: AbortSignal) => Promise<ShelfArtCatalogueEntry[] | null>,
   aliases: Readonly<Record<string, string>> = {},
   options: {
     automatic?: boolean;
@@ -59,6 +60,7 @@ export function localLogoCatalogue(
     async refresh({ auto, signal, limit } = {}) {
       if (auto && !options.automatic) return;
       const entries = await load(signal);
+      if (!entries) return;
       if (!entries.length) throw new Error(`${provider}: aucun logo trouvé`);
       const selected = entries.slice(0, limit ?? entries.length);
       const artwork = selected.map(({ art }) => art);

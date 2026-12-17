@@ -7,14 +7,14 @@ export type FoilBackendPreference = "auto" | "webgl" | "css";
 export type FoilTextureRole =
   | "art"
   | "foilMask"
-  /** Frost `_HoloMask` coverage (may differ from stamped `_FoilMask`). */
+  /** Client `_HoloMask` coverage (may differ from stamped `_FoilMask`). */
   | "holoMask"
   | "varnishMask"
   | "secondVarnishMask"
   | "normals"
   /** Illustration under the shine. Missing → transparent, the face shows through. */
   | "front"
-  /** Frost `_MiddleTex` (character / FX over frame). Missing → transparent. */
+  /** Client `_MiddleTex` (character / FX over frame). Missing → transparent. */
   | "middle"
   /** Chrome around the illustration. Missing → transparent. */
   | "frame"
@@ -71,7 +71,7 @@ export type FoilTextureBinding = {
    */
   srgb?: boolean;
   /**
-   * WebGL2 `TEXTURE_2D_ARRAY` layers (Frost EffectsLayer pack). When set,
+   * WebGL2 `TEXTURE_2D_ARRAY` layers (several client layers in one unit). When set,
    * the renderer uploads each entry as one array slice; `file` / `role` on
    * the parent binding are ignored.
    */
@@ -181,7 +181,7 @@ export type EffectPackModule = {
     frontUrl?: string | null;
     frameUrl?: string | null;
     inkUrl?: string | null;
-    /** Frost `_MiddleTex` plate when the print uses `_ShowMiddleTex`. */
+    /** Client `_MiddleTex` plate when the print uses `_ShowMiddleTex`. */
     middleUrl?: string | null;
     /** FrameTex array z=2 (footer over Middle). */
     frameTopUrl?: string | null;
@@ -193,7 +193,7 @@ export type EffectPackModule = {
      * CostNumber gem — WebGL composites onto `inkUrl` (after Chara / Middle).
      */
     badgeUrl?: string | null;
-    /** Optional denser plate for Frost `_HoloMask` when foil stamp is sparse. */
+    /** Optional denser plate for `_HoloMask` when foil stamp is sparse. */
     holoMaskUrl?: string | null;
     /**
      * Absolute `/assets/…/layer.picture.dxt5` (+ dims/format). Preferred for

@@ -10,7 +10,7 @@ export type WebglFoilSurfaces = {
   frontUrl?: string | null;
   frameUrl?: string | null;
   inkUrl?: string | null;
-  /** Frost `_MiddleTex` when the print uses `_ShowMiddleTex`. */
+  /** Client `_MiddleTex` when the print uses `_ShowMiddleTex`. */
   middleUrl?: string | null;
   /** FrameTex z=2 footer — composited onto ink (above Middle). */
   frameTopUrl?: string | null;

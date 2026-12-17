@@ -178,7 +178,7 @@ export function foilForceRasterOverride(): boolean {
  * fragment path OETF-encodes. Lorcana / Gamma dumps keep raw RGBA8 bytes.
  *
  * Must be sized (`RGBA8` / `SRGB8_ALPHA8`): `texStorage3D` rejects unsized
- * `RGBA` (INVALID_ENUM) and the array then samples as opaque black — Frost
+ * `RGBA` (INVALID_ENUM) and the array then samples as opaque black — the
  * EffectsLayers look like a no-op.
  */
 export function foilTextureInternalFormat(opts: {
@@ -218,9 +218,10 @@ export function foilRenderScale(
   devicePixelRatio: number,
 ): number {
   // Never below 1: sub-sampling a card is visible even in a thumbnail.
-  // Focus/stack cards supersample at least ×2 even when DPR is 1 — Live
-  // HoloFoil frags (SunLava) drive spectrum UVs from dFdx/dFdy; a 280px
-  // buffer turns the lava into thick blobs.
+  // Au moins ×2 pour une carte qu'on regarde, même à DPR 1 : les clients
+  // dessinent la leur sur bien plus de 280 px, et leurs textures de carte n'ont
+  // souvent pas de mips. Mesuré contre ×4 sur onze foils de deux jeux, l'écart
+  // tombe d'environ trois fois entre ×1 et ×2. Aucun finish n'est à part.
   if (cssWidth >= FOIL_SHARP_WIDTH_PX) {
     return Math.max(2, Math.min(devicePixelRatio, 3));
   }

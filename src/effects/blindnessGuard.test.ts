@@ -177,3 +177,20 @@ describe("effect-pack blindness guard", () => {
     expect(differences).toEqual([]);
   });
 });
+
+describe("foil engine blindness", () => {
+  it("ne nomme aucun fichier de shader d'un client", () => {
+    const root = path.join(process.cwd(), "src/core/render/foil");
+    const named = fs
+      .readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.ts$/.test(file) && !/\.test\.ts$/.test(file))
+      .filter((file) =>
+        /["'`/][\w]+\.frag\b/.test(
+          fs
+            .readFileSync(path.join(root, file), "utf8")
+            .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""),
+        ),
+      );
+    expect(named).toEqual([]);
+  });
+});

@@ -1,5 +1,5 @@
 /**
- * Stack an overlay bitmap over a base (same size). Used to restack Frost
+ * Stack an overlay bitmap over a base (same size). Used to restack client
  * cost disc onto Frame and CostNumber onto Chara when those plates are
  * separate catalogue files rather than shader samplers.
  */

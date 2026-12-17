@@ -46,7 +46,6 @@ import {
   type BuiltinTexture,
 } from "../shaderDefaults";
 import { baseLevelUniform } from "@/lib/unity/cubeLevels";
-import { packFrostEffectsLayers } from "@/lib/unity/webglAdapt";
 
 import type {
   FoilAstcBinding,
@@ -190,7 +189,7 @@ export function foilCosTime(
 
 /**
  * Unity's `_SinTime`: `(sin(t/8), sin(t/4), sin(t/2), sin(t))`.
- * Frost/Card reconstructs a holo angle via `1/max(|sin|,|cos|)` on `.yz` —
+ * Some fragments reconstruct a holo angle via `1/max(|sin|,|cos|)` on `.yz` —
  * leaving this at the WebGL zero default makes `1/|cos|` blow up whenever
  * `cos(t/4)` or `cos(t/2)` crosses zero (black card + neon NaN edges).
  */
@@ -403,7 +402,7 @@ type ProgramBindings = {
     location: WebGLUniformLocation;
     unit: number;
     slot: string;
-    /** Frost packs EffectsLayer into `sampler2DArray`. */
+    /** `2d_array` : plusieurs couches du client dans une seule unité. */
     target: "2d" | "2d_array" | "cube";
     /** Premier niveau livré d'un cubemap (`baseLevelUniform`). */
     baseLevelLoc?: WebGLUniformLocation | null;
@@ -473,7 +472,7 @@ export function createWebglFoilRenderer(
     string,
     { texture: WebGLTexture; baseLevel: number }
   >();
-  /** Slots uploaded as `TEXTURE_2D_ARRAY` (Frost EffectsLayer pack). */
+  /** Slots uploaded as `TEXTURE_2D_ARRAY`. */
   const arraySlots = new Set<string>();
 
   function onVisibilityChange() {
@@ -517,7 +516,7 @@ export function createWebglFoilRenderer(
     return texture!;
   }
 
-  /** 1×1×1 array so unbound `sampler2DArray` slots stay complete (Frost EffectsLayer). */
+  /** 1×1×1 array so unbound `sampler2DArray` slots stay complete. */
   function solidArrayTexture({ rgba, srgb }: BuiltinTexture): WebGLTexture {
     const texture = gl!.createTexture();
     gl!.bindTexture(gl!.TEXTURE_2D_ARRAY, texture);
@@ -1273,7 +1272,7 @@ export function createWebglFoilRenderer(
         Toujours lier : un slot vide ne doit pas reprendre la texture de
         l'unité précédente. Il prend le défaut du shader (`slotFallback`).
         `sampler2DArray` needs a 2D_ARRAY object — a 2D solid leaves the unit
-        incomplete and Frost draws nothing (plain CSS art underneath).
+        incomplete and the card draws nothing (plain CSS art underneath).
       */
       const wantsArray =
         sampler.target === "2d_array" || arraySlots.has(sampler.slot);
@@ -1372,39 +1371,22 @@ export function createWebglFoilRenderer(
   }
 
   const prepareFragment = (source: string): string => {
-    // Legacy FrostCard kept `_EffectsLayerNTex` 2D samplers; pack into the
-    // array units materials bind as `_EffectsLayersTex` / Motion.
-    const packed =
-      /uniform\s+sampler2D\s+_EffectsLayer[1-6](Tex|Motion)\s*;/.test(source)
-        ? packFrostEffectsLayers(source)
-        : source;
-    const aligned = alignFragmentVaryings(packed);
+    const aligned = alignFragmentVaryings(source);
     const opaque = restoreOpaqueFoilOutput(aligned);
     return foilFragmentNeedsLinearEncode(material.linearOutput)
       ? encodeLinearFoilOutput(opaque)
       : opaque;
   };
 
-  async function loadFragmentSource(name: string): Promise<string> {
-    try {
-      return await fetchFragmentSource(shaderBase + name);
-    } catch (err) {
-      // Keyword variants (COUNT_ONE/FIVE) may not be extracted yet — fall
-      // back to the ZERO/holo leaf so WebGL still initialises.
-      if (name !== "FrostCard.frag" && /FrostCard__/.test(name)) {
-        return fetchFragmentSource(shaderBase + "FrostCard.frag");
-      }
-      throw err;
-    }
-  }
-
   const ready = (async () => {
     const tiltSrc = prepareFragment(
-      await loadFragmentSource(material.fragment),
+      await fetchFragmentSource(shaderBase + material.fragment),
     );
     if (destroyed) return;
     const timeSrc = material.fragmentTime
-      ? prepareFragment(await loadFragmentSource(material.fragmentTime))
+      ? prepareFragment(
+          await fetchFragmentSource(shaderBase + material.fragmentTime),
+        )
       : null;
     if (destroyed) return;
 

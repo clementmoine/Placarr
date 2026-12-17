@@ -99,6 +99,7 @@ describe("scène", () => {
   const scene: UnityCardScene = {
     uvRect: null,
     aspect: 0.72,
+    faceHeight: 1,
     rest: FRONT,
     cameraDistance: 3,
     cameraOffset: [0, 0],

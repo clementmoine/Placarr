@@ -949,7 +949,11 @@ export function createUnityCardRenderer(
       rect.u1 - rect.u0,
       rect.v1 - rect.v0,
     );
-    gl.uniform2f(gl.getUniformLocation(linked, "u_CardSize"), scene.aspect, 1);
+    gl.uniform2f(
+      gl.getUniformLocation(linked, "u_CardSize"),
+      scene.aspect * scene.faceHeight,
+      scene.faceHeight,
+    );
     gl.uniform1f(
       gl.getUniformLocation(linked, "u_Vectors"),
       report.packing === "vectors" ? 1 : 0,

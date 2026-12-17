@@ -139,6 +139,10 @@ export type ClientSceneRecipe = {
 export type SceneDump = {
   uvRect: UnityUvRect | null;
   aspect: number | null;
+  /** Hauteur de la face du mesh, en unités d'objet. */
+  faceHeight: number | null;
+  /** Hauteur de référence d'une carte dans le code du client, même unité. */
+  cardHeight: number | null;
   managed: "read" | "absent";
   block: BlockConstant[];
   globals: GlobalConstant[];
@@ -565,10 +569,17 @@ export function sceneFromDump(
     });
   }
 
+  // Les vues comptent en hauteurs de carte de référence ; la scène, en unités
+  // d'objet du mesh.
+  const faceHeight = dump.faceHeight ?? dump.cardHeight ?? 1;
+  const unit = context ? (dump.cardHeight ?? faceHeight) : faceHeight;
+  const offset = context && !context.view.parked ? context.view.offset : [0, 0];
+
   return {
     scene: {
       uvRect: dump.uvRect,
       aspect: dump.aspect ?? faceAspect,
+      faceHeight,
       // La carte fait face à la caméra de sa vue quand elle est lue.
       rest: context
         ? basisFacingCamera(context.cameraRotation)
@@ -577,9 +588,8 @@ export function sceneFromDump(
               ? (vectors[recipe.restFacesVector] ?? null)
               : null,
           ),
-      cameraDistance: context ? context.view.distance : cameraDistance,
-      cameraOffset:
-        context && !context.view.parked ? context.view.offset : [0, 0],
+      cameraDistance: (context ? context.view.distance : cameraDistance) * unit,
+      cameraOffset: [offset[0]! * unit, offset[1]! * unit],
       maxTiltDeg,
       propertyBlock: { floats, vectors },
       globals,

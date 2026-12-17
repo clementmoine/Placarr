@@ -39,13 +39,19 @@ export type UnityCardScene = {
   uvRect: UnityUvRect | null;
   /** Largeur / hauteur de la face. */
   aspect: number;
+  /**
+   * Hauteur de la face en unités d'objet du mesh. Le monde du banc a cette
+   * unité : des fragments ajoutent un axe unitaire à la position de la caméra
+   * en espace objet. 1 quand la taille du mesh n'est pas lue.
+   */
+  faceHeight: number;
   /** Pose au repos, en axes monde. */
   rest: UnityCardBasis;
-  /** Distance de la caméra, le long de la normale au repos, en hauteurs de carte. */
+  /** Distance de la caméra, le long de la normale au repos, en unités d'objet. */
   cameraDistance: number;
   /**
-   * Décalage du centre de la carte par rapport à l'axe optique, en hauteurs
-   * de carte (vers la droite, vers le haut).
+   * Décalage du centre de la carte par rapport à l'axe optique, en unités
+   * d'objet (vers la droite, vers le haut).
    */
   cameraOffset: readonly [number, number];
   /** Angle au bord du pointeur : la carte pivote, la lumière et la caméra non. */

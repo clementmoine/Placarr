@@ -83,9 +83,11 @@ export async function GET(req: Request) {
   const foilDir = foilPackDir(dataPack);
 
   const quad = recipe.uvRectFile
-    ? readJsonFileIfExists<{ uvRect?: unknown; aspect?: number }>(
-        path.join(foilDir, recipe.uvRectFile),
-      )
+    ? readJsonFileIfExists<{
+        uvRect?: unknown;
+        aspect?: number;
+        size?: { height?: number };
+      }>(path.join(foilDir, recipe.uvRectFile))
     : null;
 
   const managed = managedDirs(packStagingDir(dataPack));
@@ -99,6 +101,8 @@ export async function GET(req: Request) {
   const dump: SceneDump = {
     uvRect: loadUvRectFromJson(quad),
     aspect: typeof quad?.aspect === "number" ? quad.aspect : null,
+    faceHeight: quad?.size?.height ?? null,
+    cardHeight: null,
     managed: "absent",
     block: [],
     globals: [],
@@ -173,6 +177,7 @@ export async function GET(req: Request) {
         }
       }
     }
+    dump.cardHeight ??= cardHeight;
     const scenes = await readClientScenes(
       path.dirname(dir),
       layouts,

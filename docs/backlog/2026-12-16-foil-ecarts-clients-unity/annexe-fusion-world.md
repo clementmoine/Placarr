@@ -498,8 +498,8 @@ Chaque bundle de carte contient un `Material` nommé `Card` complet (`m_ValidKey
 
 1. `PlayerSettings.m_ActiveColorSpace` (Linear seulement par indices).
 2. Format et encodage de la cible de rendu du client ; valeur de `_AlphaToMaskAvailable` et de `_GlobalMipBias` à l'exécution.
-3. Ce qui pilote l'inclinaison de la carte dans le client (script, amplitude, repos), et si la caméra est perspective ou orthographique.
-4. Le maillage de la carte : orientation en espace objet, étendue des UV.
+3. ~~Ce qui pilote l'inclinaison de la carte, et le type de caméra~~ : lus dans le prefab `CardViewer` (F13, constat §3.4).
+4. ~~Le maillage de la carte~~ : `CardPaperMesh`, face vers −Z objet, UV de 0 à 1 (F13, constat §3.4).
 5. Le nom de la texture externe `_Texture2DAsset_461be14e…` (atlas du coût) et le contenu des `_FrameTex` externes.
 6. L'usage réel de `PakipakiFoil` (lu par aucune variante de `Frost/Card`).
 7. L'identité de contenu entre les deux `HoloMap` et les deux `HoloRainbow` (bundle shader et bundle card_materials).

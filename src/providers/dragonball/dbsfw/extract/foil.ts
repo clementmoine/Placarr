@@ -29,7 +29,7 @@ import { createLog } from "@/lib/log";
 const rawLog = createLog();
 
 /** À changer quand les fragments, les textures ou les matériaux s'écrivent autrement. */
-const FOIL_KIT_ID = "client-material-v2";
+const FOIL_KIT_ID = "client-scene-v3";
 
 export type RunDbsFwFoilExtractOpts = {
   force?: boolean;
@@ -135,12 +135,14 @@ export async function runDbsFwFoilExtract(
     { extractFusionWorldShaders },
     { extractFusionWorldFoilTextures },
     { extractFusionWorldCardMaterials },
+    { syncFusionWorldScene },
     { extractFusionWorldCardMasks },
     { extractFusionWorldCardFaces },
   ] = await Promise.all([
     import("@/providers/dragonball/dbsfw/extract/shaders"),
     import("@/providers/dragonball/dbsfw/extract/foilTextures"),
     import("@/providers/dragonball/dbsfw/extract/cardMaterials"),
+    import("@/providers/dragonball/dbsfw/extract/scene"),
     import("@/providers/dragonball/dbsfw/extract/cardMasks"),
     import("@/providers/dragonball/dbsfw/extract/cardFaces"),
   ]);
@@ -217,6 +219,12 @@ export async function runDbsFwFoilExtract(
     });
     rawLog.info(
       `   matériaux : ${materials.materials} distincts pour ${materials.cards} cartes`,
+    );
+    const scene = syncFusionWorldScene({ bundlesDir, foilDir: packFoil });
+    rawLog.info(
+      scene.camera.distance.value === null
+        ? "   scène : vue de carte non lue dans ce client, pose neutre"
+        : `   scène : ${scene.camera.distance.source}`,
     );
     if (!partial && materials.cards > 0) {
       markKit(stamp, { materialsOk: true, kitRecipe: FOIL_KIT_ID }, source);

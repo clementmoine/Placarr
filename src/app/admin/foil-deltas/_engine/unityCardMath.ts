@@ -47,6 +47,8 @@ export type UnityCardScene = {
   faceHeight: number;
   /** Pose au repos, en axes monde. */
   rest: UnityCardBasis;
+  /** Sens de la face en espace objet, quand la scène extraite le donne. */
+  face?: UnityCardBasis;
   /** Distance de la caméra, le long de la normale au repos, en unités d'objet. */
   cameraDistance: number;
   /**

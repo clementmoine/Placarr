@@ -809,10 +809,16 @@ export function createUnityCardRenderer(
     if (dynamic.b) gl.uniform3fv(dynamic.b, [...basis.bitangent]);
     if (dynamic.n) gl.uniform3fv(dynamic.n, [...basis.normal]);
     if (dynamic.worldToObject) {
-      gl.uniform4fv(dynamic.worldToObject, worldToObjectColumns(basis).flat());
+      gl.uniform4fv(
+        dynamic.worldToObject,
+        worldToObjectColumns(basis, scene.face).flat(),
+      );
     }
     if (dynamic.objectToWorld) {
-      gl.uniform4fv(dynamic.objectToWorld, objectToWorldColumns(basis).flat());
+      gl.uniform4fv(
+        dynamic.objectToWorld,
+        objectToWorldColumns(basis, scene.face).flat(),
+      );
     }
     const timeParameters = [seconds, Math.sin(seconds), Math.cos(seconds), 0];
     if (dynamic.time) {

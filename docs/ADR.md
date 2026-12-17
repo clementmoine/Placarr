@@ -1761,6 +1761,9 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
     `camera.distance` et `mesh.size` sont en unités d'objet du mesh et ne
     s'appliquent qu'ensemble. Pokémon : la fiche de carte de la collection
     (décision du propriétaire) ; l'autre option attestée est la vue de combat.
+    Fusion World : la visionneuse `CardViewer`, déclarée par les noms du prefab.
+    `mesh.face` dit le sens de la face en espace objet ; absent, le moteur la
+    suppose tournée vers +Z.
 - **Conséquences** :
   - Un nouveau finish arrive sans code de scène ; un nouveau client demande
     une recette de lecture dans son provider, pas du code de rendu.

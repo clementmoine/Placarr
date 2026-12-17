@@ -144,6 +144,25 @@ export function loadUnityFs(
   };
 }
 
+/** Nom d'archive d'un bundle, celui que citent les références externes. */
+export function archiveName(loaded: LoadedUnityFs): string | null {
+  for (const key of loaded.resourceBlobs.keys()) {
+    const match = /^(CAB-[0-9a-f]+)$/i.exec(key);
+    if (match) return match[1]!.toLowerCase();
+  }
+  return null;
+}
+
+/** Archives citées par un bundle : `m_FileID` vaut le rang, à partir de 1. */
+export function externalArchives(loaded: LoadedUnityFs): (string | null)[] {
+  const file = loaded.assetFiles[0] as
+    { externals?: { path?: string }[] } | undefined;
+  return (file?.externals ?? []).map(
+    (external) =>
+      /(CAB-[0-9a-f]+)$/i.exec(external.path ?? "")?.[1]?.toLowerCase() ?? null,
+  );
+}
+
 export function classNameOf(obj: object): string {
   const o = obj as { getClassName?: () => string; classID?: number };
   if (typeof o.getClassName === "function") return o.getClassName();

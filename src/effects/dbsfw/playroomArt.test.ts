@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { cardViewpoint, meshFace, restPose } from "@/core/render/foil/scene";
 import { slotFallback } from "@/core/render/foil/shaderDefaults";
 import "@/lib/foilMetaLoad.server";
 
@@ -62,6 +63,17 @@ describe("playroom Fusion World", () => {
           : path.join(FOIL_DIR, "textures", file);
         expect(existsSync(disk), file).toBe(true);
       }
+    },
+  );
+
+  it.skipIf(!existsSync(path.join(FOIL_DIR, "scene.json")))(
+    "la carte est posée et vue comme dans la visionneuse du client",
+    () => {
+      const { scene } = dbsFwEffectPack.material(ids[0]!)!;
+      expect(restPose(scene)?.normal).toEqual([0, 0, -1]);
+      expect(meshFace(scene)?.normal).toEqual([0, 0, -1]);
+      expect(cardViewpoint(scene)).not.toBeNull();
+      expect(scene?.camera.distance.source).toContain("CardViewer");
     },
   );
 

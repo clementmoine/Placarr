@@ -23,6 +23,7 @@ import { FOIL_MAX_TILT_DEG } from "../leanPolicy";
 import {
   cardViewpoint,
   foilTimeAt,
+  meshFace,
   meshUvTransform,
   propertyBlockValue,
   restPose,
@@ -96,6 +97,7 @@ out highp vec4 vs_TEXCOORD1;
 out highp vec4 vs_TEXCOORD2;
 out highp vec4 vs_TEXCOORD3;
 out highp vec3 vs_NORMAL0;
+out highp vec3 vs_WORLD_NORMAL;
 out highp vec4 vs_TEXCOORD4;
 void main() {
   vec2 uv = position * 0.5 + 0.5;
@@ -124,6 +126,7 @@ void main() {
     vs_TEXCOORD3 = vec4(T.z, B.z, N.z, worldPos.z);
   }
   vs_NORMAL0 = u_ObjectNormal;
+  vs_WORLD_NORMAL = N;
   vs_TEXCOORD4 = vec4(worldPos, 1.0);
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
@@ -1176,6 +1179,7 @@ export function createWebglFoilRenderer(
       tilt[0],
       tilt[1],
       FOIL_MAX_TILT_DEG,
+      meshFace(material.scene),
     );
     if (active.tangentLoc) {
       gl!.uniform3f(active.tangentLoc, ...pose.basis.tangent);

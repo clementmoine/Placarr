@@ -36,6 +36,11 @@ export type FoilScene = {
     uvRect: FoilAttested<UvRect>;
     /** Taille de la face, en unités d'objet du mesh. */
     size: FoilAttested<{ width: number; height: number }>;
+    /**
+     * Sens de la face en espace objet : u croissant, v croissant, normale.
+     * Absent ou `null` : X, Y et +Z.
+     */
+    face?: FoilAttested<CardBasis>;
   };
   pose: {
     /**
@@ -192,6 +197,7 @@ export function parseFoilScene(raw: unknown): FoilScene | null {
     mesh: {
       uvRect: attested(record(file.mesh)?.uvRect, uvRect),
       size: attested(record(file.mesh)?.size, meshSize),
+      face: attested(record(file.mesh)?.face, cardBasis),
     },
     pose: { rest: attested(record(file.pose)?.rest, cardBasis) },
     camera: {
@@ -209,6 +215,13 @@ export function restPose(
   scene: FoilScene | null | undefined,
 ): CardBasis | null {
   return scene?.pose.rest.value ?? null;
+}
+
+/** Sens de la face en espace objet ; `undefined` : la convention du moteur. */
+export function meshFace(
+  scene: FoilScene | null | undefined,
+): CardBasis | undefined {
+  return scene?.mesh.face?.value ?? undefined;
 }
 
 /**

@@ -23,6 +23,7 @@ import {
   UI_ASPECT_FITTER,
   UI_SCALER,
 } from "@/lib/unity/serializedInstances";
+import { parseFoilScene } from "@/core/render/foil/scene";
 import { loadUvRectFromJson } from "@/core/render/unity/cardCrop";
 import { listEffectPacks } from "@/effects";
 import { findFile } from "@/app/admin/foil-deltas/_engine/stagingFiles";
@@ -90,8 +91,14 @@ export async function GET(req: Request) {
       }>(path.join(foilDir, recipe.uvRectFile))
     : null;
 
+  const extracted = recipe.sceneFile
+    ? parseFoilScene(
+        readJsonFileIfExists<unknown>(path.join(foilDir, recipe.sceneFile)),
+      )
+    : null;
+
   const managed = managedDirs(packStagingDir(dataPack));
-  const cacheKey = `${packId}|${(recipe.linearColorSpace?.textureBundles ?? []).join(",")}|${managed
+  const cacheKey = `${packId}|${JSON.stringify(extracted)}|${(recipe.linearColorSpace?.textureBundles ?? []).join(",")}|${managed
     .map((dir) => sceneFilesStamp(path.dirname(dir)))
     .join("|")}`;
   const cached = sceneCache.get(cacheKey);
@@ -99,6 +106,7 @@ export async function GET(req: Request) {
 
   const uniforms = declaredValueUniforms(path.join(foilDir, "shaders"));
   const dump: SceneDump = {
+    extracted,
     uvRect: loadUvRectFromJson(quad),
     aspect: typeof quad?.aspect === "number" ? quad.aspect : null,
     faceHeight: quad?.size?.height ?? null,

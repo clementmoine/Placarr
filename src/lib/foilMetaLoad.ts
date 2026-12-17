@@ -44,6 +44,7 @@ export const FOIL_META_KEYS = {
   pokemonShaderProps: "pokemon/foil/shaderProps.json",
   laminates: "pokemon/foil/laminates.json",
   lorcanaShaderProps: "lorcana/foil/shaderProps.json",
+  fusionWorldScene: "dragonball/fw/foil/scene.json",
   fusionWorldShaderProps: "dragonball/fw/foil/shaderProps.json",
   fusionWorldTextureFlags: "dragonball/fw/foil/textureFlags.json",
   fusionWorldMaterials: "dragonball/fw/foil/cardMaterials.json",
@@ -337,6 +338,10 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
     pack: "dragonball/fw",
     apiFields: [],
     assetFallbacks: [
+      {
+        key: FOIL_META_KEYS.fusionWorldScene,
+        url: "/assets/dragonball/fw/scene.json",
+      },
       {
         key: FOIL_META_KEYS.fusionWorldShaderProps,
         url: "/assets/dragonball/fw/shaderProps.json",

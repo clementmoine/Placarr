@@ -189,6 +189,15 @@ function layersWith(
   });
 }
 
+/**
+ * Variantes TCG Live dont le motif est imprimé sur la carte, quelle que soit sa
+ * rareté. Toutes les cartes du relevé de laminés le confirment (160 et 144).
+ */
+const VARIANT_RARITY: Readonly<Record<string, string>> = {
+  sph: "pokeball holo",
+  mph: "masterball holo",
+};
+
 /** Le style de la brillance ordinaire, quand la rareté n'en dit pas plus. */
 const PLAIN_HOLO = "rare holo";
 
@@ -211,13 +220,10 @@ export function simeyRarity(card: SimeyCard): {
   nearest: boolean;
 } {
   const code = card.rarityCode ?? "";
-  if (/^(?:Poke|Master)Ball/.test(code)) {
-    return { rarity: SAME[code]!, nearest: false };
-  }
+  // Le motif imprimé passe avant la rareté : une commune peut être Master Ball.
+  const ball = VARIANT_RARITY[card.variant ?? ""];
+  if (ball) return { rarity: ball, nearest: false };
   if (card.variant === "ph") return { rarity: REVERSE_HOLO, nearest: false };
-  if (card.variant && /ph$/.test(card.variant)) {
-    return { rarity: REVERSE_HOLO, nearest: true };
-  }
   if (card.effect === "Cosmos") {
     return { rarity: "rare holo cosmos", nearest: false };
   }
@@ -252,6 +258,7 @@ export function simeyStyle(
     scope: tree.scope,
     layers: layersWith(tree.layers, accent),
     ...(accent ? { accent } : {}),
+    ...(rarity === REVERSE_HOLO ? { aroundArt: true } : {}),
     maskMode: tree.maskMode,
     engraving: tree.engraving,
     attributes: {
@@ -269,13 +276,15 @@ export function simeyStyleForBundle(card: {
   variant: string | null | undefined;
   effect: string | null | undefined;
   category?: string | null;
+  /** Plaque blanche liée : elle nomme la vraie variante (`…_wp_mph_…`). */
+  maskTex?: string | null;
 }): FoilSheetStyle | null {
-  const row = lookupByBundle(card.bundleId, {
-    variant: card.variant ?? undefined,
-  });
+  const plate = /_wp_([sm]ph)_/i.exec(card.maskTex ?? "")?.[1]?.toLowerCase();
+  const variant = plate ?? card.variant ?? undefined;
+  const row = lookupByBundle(card.bundleId, { variant });
   return simeyStyle({
     rarityCode: row?.rarityCode,
-    variant: row?.variant ?? card.variant,
+    variant: row?.variant ?? variant,
     effect: card.effect,
     liveSet: row?.liveSet ?? card.bundleId,
     category: card.category,

@@ -87,6 +87,8 @@ dans l'app.
 
 - ~~**CSS des foils Pokémon**~~ (17 décembre) : fait, ADR-055 et
   [foil_css_sources.md](foil_css_sources.md).
+- **Laminés de `zsv10-5`** : la série manque à `laminates.json`, alors que sa
+  jumelle `rsv10-5` y est. Relire ses manifestes au prochain Sync complet.
 - **`ensureCssStencilAlpha`** (`extractAllNode.ts`) cuisait un alpha pour les
   anciens styles CSS, supprimés. Vérifier que le WebGL n'en dépend pas, puis le
   retirer.

@@ -361,6 +361,7 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
       bundleId: resolution.bundle,
       variant: resolution.variant,
       effect: resolution.shader,
+      maskTex: resolution.maskTex,
       category: card.category,
     });
     if (sheet) finishSheets[finish] = sheet;

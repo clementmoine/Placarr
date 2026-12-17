@@ -513,6 +513,7 @@ function artFromDump(
         bundleId: dumped.bundleId,
         variant: dumped.variant,
         effect: shader,
+        maskTex: dumped.maskTex,
       })
     : null;
   return {

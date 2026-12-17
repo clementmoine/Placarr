@@ -154,6 +154,8 @@ export type FoilSheetStyle = {
   maskMode: "alpha" | "luminance";
   /** Gravure attendue : traits clairs sur noir, ou celle du client telle quelle. */
   engraving: "lightOnDark" | "asIs";
+  /** La brillance entoure l'illustration (reverse) au lieu de la couvrir. */
+  aroundArt?: boolean;
   /** La source n'a pas cette carte : c'est le style le plus proche. */
   nearest?: boolean;
   /**

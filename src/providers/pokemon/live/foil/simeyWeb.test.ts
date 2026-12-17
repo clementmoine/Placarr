@@ -103,7 +103,7 @@ describe("syncSimeyWebAssets", () => {
         "poke-holo"
       ],
     ).toMatchObject({
-      href: `/assets/pokemon/web/poke-holo.css?v=${SHA.slice(0, 12)}`,
+      href: expect.stringContaining(`poke-holo.css?v=${SHA.slice(0, 12)}`),
       layers: ["card__shine"],
       rarities: ["rare holo"],
       engraving: "lightOnDark",

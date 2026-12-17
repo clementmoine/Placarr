@@ -54,6 +54,28 @@ describe("scopeCardSheets", () => {
     expect(css).not.toMatch(/rotator|front|perspective|top: 0/);
   });
 
+  it("remplace les fenêtres fixes par le masque de la carte", () => {
+    const { css } = scopeCardSheets(
+      [
+        `.card .card__shine, .card .card__glare:after { clip-path: var(--clip); opacity: 1 }
+         .card.ball .card__shine { mask: none }
+         .card .card__shine:after { --mask: var(--ball); clip-path: var(--clip-borders-invert) }`,
+      ],
+      "s",
+      assets,
+    );
+    expect(css).not.toContain("clip-path");
+    expect(css).toContain(".s.card .card__shine {\n  opacity: 1;\n}");
+    expect(css).toMatch(
+      /card__glare:after \{[^}]*mask-composite: var\(--window, intersect\)/,
+    );
+    // Le motif Poké Ball reste découpé : sa couche porte le vrai masque.
+    expect(css).toContain(
+      ".s.card.ball .card__shine {\n  mask: var(--card-mask) center / 100% 100%;",
+    );
+    expect(css).toContain("mask-mode: alpha");
+  });
+
   it("garde les requêtes média à leur place", () => {
     const { css } = scopeCardSheets(
       [

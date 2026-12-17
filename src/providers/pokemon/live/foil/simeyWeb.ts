@@ -96,6 +96,8 @@ export const SIMEY_TREES = [
 const PUBLIC_DIR = "public";
 const CARD_COMPONENT = "src/lib/components/Card.svelte";
 export const SIMEY_SHEETS_FILE = "simey.json";
+/** À augmenter quand `simeySheet.ts` assemble autrement. */
+const SHEET_VERSION = 4;
 const API = "https://api.github.com/repos";
 const RAW = "https://raw.githubusercontent.com";
 
@@ -153,9 +155,14 @@ export async function syncSimeyWebAssets(
     : {};
   const trees: Record<string, TreeLedger> = { ...(previous.trees ?? {}) };
   const sheetsPath = path.join(foilDir, SIMEY_SHEETS_FILE);
-  const sheets: SimeySheetFile = existsSync(sheetsPath)
+  const known = existsSync(sheetsPath)
     ? readJsonFile<SimeySheetFile>(sheetsPath)
-    : { version: 1, trees: {} };
+    : null;
+  // Assemblage changé : les feuilles sont refaites, même au même commit.
+  const sheets: SimeySheetFile =
+    known?.version === SHEET_VERSION
+      ? known
+      : { version: SHEET_VERSION, trees: {} };
   const refreshed: string[] = [];
   const upToDate: string[] = [];
   const failed: string[] = [];
@@ -242,7 +249,7 @@ export async function syncSimeyWebAssets(
       mkdirSync(path.dirname(sheetPath), { recursive: true });
       writeFileSync(sheetPath, sheet.css);
       sheets.trees[tree.id] = {
-        href: `/assets/pokemon/web/${tree.id}.css?v=${head.slice(0, 12)}`,
+        href: `/assets/pokemon/web/${tree.id}.css?v=${head.slice(0, 12)}-${SHEET_VERSION}`,
         scope: `sheet-${tree.id}`,
         layers,
         rarities: sheet.rarities,

@@ -57,6 +57,8 @@ export function FoilSheetLayers({
       style={
         {
           "--mask": cssUrl(mask),
+          "--card-mask": cssUrl(mask),
+          ...(sheet.aroundArt ? { "--window": "exclude" } : {}),
           "--foil": cssUrl(engraving ?? mask),
           "--seedx": x,
           "--seedy": y,

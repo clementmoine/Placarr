@@ -44,9 +44,14 @@ Le catalogue joint à chaque finition un `FoilSheetStyle`
 feuille attend et ses attributs ; le navigateur fait la cascade.
 
 - **Reverse** (`ph`) : style reverse, quelle que soit la rareté imprimée. Poké
-  Ball et Master Ball ont le leur. `Cosmos` est le seul effet rangé à part.
+  Ball et Master Ball (variantes `sph` et `mph`, lues aussi dans le nom du
+  masque) ont le leur. `Cosmos` est le seul effet rangé à part.
 - **Époque** : `poke-151` pour les séries `sv*` et `me*`, sinon `poke-holo` ; à
   défaut, la feuille qui connaît la rareté.
+- **Zone brillante** : le masque TCG Live de la carte, le même qu'en WebGL. Les
+  fenêtres fixes de Simey (`clip-path: var(--clip…)`, l'illustration d'un Pokémon
+  de base) sont remplacées au Sync par ce masque, ou par son contraire pour le
+  halo d'un reverse. Sinon un cadre apparaît sur les énergies.
 - **Gravure** : `poke-holo` attend des traits clairs sur noir, la gravure Live est
   donc projetée (`simeyPaintSpace.ts`) ; `poke-151` la prend telle quelle.
 - **Sans masque**, la face reste nue. **Sans feuille** (Sync pas encore passé),
@@ -54,7 +59,7 @@ feuille attend et ses attributs ; le navigateur fait la cascade.
 
 ## 4. Couverture (2026-12-17, cartes brillantes en anglais)
 
-17 369 cartes : 15 817 ont le style de leur rareté, 1 552 le plus proche
+17 369 cartes : 16 120 ont le style de leur rareté, 1 249 le plus proche
 (`nearest`, déclaré comme tel), aucune n'est sans style. `rare rainbow alt` est
 le seul style que rien n'appelle : Simey le réserve à une liste de cartes écrite
 à la main.
@@ -83,4 +88,5 @@ au rendu Unity : il n'est pas attesté.
   démonstration.
 - Fidélité : le 2026-12-17, la même carte a été rendue avec sa feuille brute et
   avec la nôtre, pour chaque rareté (Pokémon et Dresseur). Les styles calculés
-  par le navigateur sont identiques, hors placement.
+  par le navigateur sont identiques, hors placement. Depuis, les fenêtres fixes
+  sont remplacées (§3) : c'est le seul écart voulu.

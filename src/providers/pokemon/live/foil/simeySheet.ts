@@ -11,13 +11,51 @@
  * - ses images deviennent les nôtres, copiées par la même étape du Sync ;
  * - ce qui place la carte à l'écran (échelle, rotation, dos, ombre) est laissé :
  *   c'est l'app qui tient la carte. Restent les couches brillantes et les
- *   variables.
+ *   variables ;
+ * - ses fenêtres d'illustration, des coordonnées fixes, deviennent le masque de
+ *   la carte : elles ne valent ni pour une énergie, ni pour chaque époque.
  */
 
 /** Une couche brillante : `.card__shine`, `.card__glare2:after`… */
 const LAYER = /^\.card__(?:shine|glare\d*|glitter)(?:::?(?:before|after))?$/;
 /** La carte elle-même, et rien dedans : `.card.fire`, `.card[data-rarity="…"]`. */
 const CARD = /^(?::root$|\.card(?![\w-]))/;
+
+/** Découpe à une fenêtre fixe : `clip-path: var(--clip-stage)`. */
+const WINDOW = /^clip-path:\s*var\(--[\w-]*clip[\w-]*\)$/;
+
+/**
+ * Le halo n'a pas de masque chez lui : il prend celui de la carte, ou son
+ * contraire quand la brillance entoure l'illustration (`--window: exclude`).
+ */
+const GLARE_WINDOW = [
+  "mask-image: linear-gradient(#fff 0 0), var(--mask)",
+  "mask-size: 100% 100%",
+  "mask-composite: var(--window, intersect)",
+];
+/**
+ * Un motif posé à la place du masque (Poké Ball) : son dessin est dans l'alpha,
+ * et c'est la couche qui le porte qui garde le masque de la carte.
+ */
+const PATTERN_WINDOW = ["mask-mode: alpha"];
+const NO_MASK = /^mask:\s*none$/;
+const CARD_MASK = "mask: var(--card-mask) center / 100% 100%";
+
+function withCardWindow(selector: string, declarations: string[]) {
+  const own = declarations.some((line) => line.startsWith("--mask:"));
+  // Une brillance sans motif porte déjà le masque de la carte.
+  const window = /\.card__glare/.test(selector)
+    ? GLARE_WINDOW
+    : own
+      ? PATTERN_WINDOW
+      : [];
+  return declarations.flatMap((line) => {
+    if (WINDOW.test(line)) return window;
+    return NO_MASK.test(line) && selector.endsWith(".card__shine")
+      ? [CARD_MASK]
+      : [line];
+  });
+}
 
 type Rule = { selectors: string[]; declarations: string[] };
 type Block = { condition: string | null; rules: Rule[] };
@@ -91,7 +129,12 @@ function scopeRule({ selectors, declarations }: Rule, scope: string): Rule[] {
       : `.${scope}${selector}`;
   };
   return [
-    { selectors: layers.map(prefix), declarations },
+    ...(declarations.some((line) => WINDOW.test(line) || NO_MASK.test(line))
+      ? layers.map((selector) => ({
+          selectors: [prefix(selector)],
+          declarations: withCardWindow(selector, declarations),
+        }))
+      : [{ selectors: layers.map(prefix), declarations }]),
     { selectors: card.map(prefix), declarations: variables },
   ].filter((rule) => rule.selectors.length && rule.declarations.length);
 }

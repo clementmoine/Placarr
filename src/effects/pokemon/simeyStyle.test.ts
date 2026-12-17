@@ -75,6 +75,13 @@ describe("simeyRarity", () => {
     ).toBe("pokeball holo");
   });
 
+  it("suit le motif imprimé sur la carte avant sa rareté", () => {
+    expect(simeyRarity(card({ rarityCode: "C", variant: "mph" }))).toEqual({
+      rarity: "masterball holo",
+      nearest: false,
+    });
+  });
+
   it("dit quand il ne donne que le plus proche", () => {
     expect(simeyRarity(card({ rarityCode: "BreakRare" }))).toEqual({
       rarity: "rare secret",

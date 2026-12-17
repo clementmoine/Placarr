@@ -37,7 +37,8 @@ function fakeGl(activeUniforms: string[] = [], floats: string[] = []) {
           type: floats.includes(activeUniforms[index]!)
             ? "FLOAT"
             : "FLOAT_VEC4",
-          size: 1,
+          // Un tableau de vec4 (matrice) est un seul uniforme actif `nom[0]`.
+          size: activeUniforms[index]!.endsWith("[0]") ? 4 : 1,
         });
       }
       if (key === "getShaderParameter") return () => true;
@@ -110,17 +111,17 @@ it("l'inclinaison ne décale pas le temps d'un fragment à couches mobiles", asy
   const timeAt = (x: number, y: number) => {
     renderer.setTilt(x, y);
     tick();
-    expect(uniforms.u_CardLean).toBeDefined();
+    expect(uniforms.u_CardNormal).toBeDefined();
     return TIME_UNIFORMS.map((name) => [...uniforms[name]!]);
   };
   const rest = timeAt(0, 0);
-  const leanAtRest = uniforms.u_CardLean;
+  const normalAtRest = uniforms.u_CardNormal;
 
   expect(rest[0]).toEqual([0.5, 10, 20, 30]);
   expect(timeAt(1, 1)).toEqual(rest);
   expect(timeAt(-1, -1)).toEqual(rest);
   // L'inclinaison agit toujours : par la géométrie, pas par l'horloge.
-  expect(uniforms.u_CardLean).not.toEqual(leanAtRest);
+  expect(uniforms.u_CardNormal).not.toEqual(normalAtRest);
   renderer.destroy();
 });
 
@@ -224,5 +225,139 @@ it("le global de temps suit la loi du client, repli compris", async () => {
   expect(uniforms._FoilSeconds).toEqual([5]);
   // Le temps d'Unity, lui, n'est pas replié.
   expect(uniforms._Time![1]).toBe(805);
+  renderer.destroy();
+});
+
+const WORLD_TO_OBJECT = "hlslcc_mtx4x4unity_WorldToObject[0]";
+const OBJECT_TO_WORLD = "hlslcc_mtx4x4unity_ObjectToWorld[0]";
+
+/** Matrice (16 flottants, par colonnes) × vecteur. */
+function transform(columns: number[], v: number[]): number[] {
+  return [0, 1, 2].map(
+    (row) =>
+      columns[row]! * v[0]! +
+      columns[4 + row]! * v[1]! +
+      columns[8 + row]! * v[2]!,
+  );
+}
+
+function poseMaterial(scene: unknown): FoilMaterial {
+  return {
+    graph: "Pose",
+    fragment: "pose.frag",
+    keywords: [],
+    floats: {},
+    colors: {},
+    textures: {},
+    scene: scene === undefined ? undefined : parseFoilScene(scene),
+  };
+}
+
+const FACING_POSE = {
+  pose: {
+    rest: {
+      value: { tangent: [1, 0, 0], bitangent: [0, 1, 0], normal: [0, 0, -1] },
+      source: "x",
+    },
+  },
+  propertyBlock: { _LightDirection: { value: [0, 0, -1, 0], source: "x" } },
+};
+
+it("pose déclarée : la carte pivote, les matrices objet ↔ monde suivent, la lumière reste", async () => {
+  const { gl, uniforms } = fakeGl([
+    WORLD_TO_OBJECT,
+    OBJECT_TO_WORLD,
+    "_LightDirection",
+    "_WorldSpaceCameraPos",
+  ]);
+  const renderer = createWebglFoilRenderer(
+    { getContext: () => gl, width: 1, height: 1 } as never,
+    poseMaterial(FACING_POSE),
+    { artUrl: "" } as never,
+    "",
+  );
+  await renderer.ready;
+
+  const frameAt = (x: number, y: number) => {
+    renderer.setTilt(x, y);
+    tick();
+    return {
+      normal: [...uniforms.u_CardNormal!],
+      tangent: [...uniforms.u_CardTangent!],
+      worldToObject: [...(uniforms[WORLD_TO_OBJECT]![0] as never as number[])],
+      objectToWorld: [...(uniforms[OBJECT_TO_WORLD]![0] as never as number[])],
+      objectNormal: [...uniforms.u_ObjectNormal!],
+      camera: [...uniforms._WorldSpaceCameraPos!],
+      light: [...uniforms._LightDirection!],
+    };
+  };
+  const close = (actual: number[], expected: number[]) =>
+    actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i]!, 5));
+
+  const rest = frameAt(0, 0);
+  // Au repos la face regarde la lumière du client : même repère.
+  close(rest.normal, [0, 0, -1]);
+  close(rest.normal, rest.light.slice(0, 3));
+
+  const tipped = frameAt(1, -0.5);
+  expect(tipped.normal).not.toEqual(rest.normal);
+  // Matrices cohérentes avec l'inclinaison : la normale monde revient sur
+  // l'axe Z de l'objet, la tangente sur son axe X.
+  close(transform(tipped.worldToObject, tipped.normal), [0, 0, 1]);
+  close(transform(tipped.worldToObject, tipped.tangent), [1, 0, 0]);
+  close(transform(tipped.objectToWorld, [0, 0, 1]), tipped.normal);
+  close(tipped.objectNormal, [0, 0, 1]);
+  // Lumière et caméra sont des constantes du monde.
+  expect(tipped.light).toEqual(rest.light);
+  expect(tipped.camera).toEqual(rest.camera);
+  renderer.destroy();
+});
+
+it("sans pose déclarée : la pose neutre du moteur, matrices à l'identité", async () => {
+  const { gl, uniforms } = fakeGl([
+    WORLD_TO_OBJECT,
+    OBJECT_TO_WORLD,
+    "_WorldSpaceCameraPos",
+  ]);
+  const renderer = createWebglFoilRenderer(
+    { getContext: () => gl, width: 1, height: 1 } as never,
+    poseMaterial(undefined),
+    { artUrl: "" } as never,
+    "",
+  );
+  await renderer.ready;
+  renderer.setTilt(0, 0);
+  tick();
+  const close = (actual: number[] | undefined, expected: number[]) =>
+    expected.forEach((value, i) => expect(actual![i]).toBeCloseTo(value, 6));
+  close(uniforms.u_CardNormal, [0, 1, 0]);
+  close(uniforms.u_CardTangent, [1, 0, 0]);
+  close(uniforms.u_CardBitangent, [0, 0, 1]);
+  close(uniforms._WorldSpaceCameraPos, [0, 1.7, 1.3]);
+
+  renderer.setTilt(1, 1);
+  tick();
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  expect(uniforms[WORLD_TO_OBJECT]![0]).toEqual(identity);
+  expect(uniforms[OBJECT_TO_WORLD]![0]).toEqual(identity);
+  expect(uniforms.u_CardNormal![0]).toBeGreaterThan(0);
+  expect(uniforms.u_ObjectNormal).toEqual(uniforms.u_CardNormal);
+  renderer.destroy();
+});
+
+it("un axe de lumière dans la fiche ne penche plus la carte au repos", async () => {
+  const { gl, uniforms } = fakeGl(["_LightDirection"]);
+  const renderer = createWebglFoilRenderer(
+    { getContext: () => gl, width: 1, height: 1 } as never,
+    { ...poseMaterial(undefined), colors: { _LightDirection: [0, 0, 1, 0] } },
+    { artUrl: "" } as never,
+    "",
+  );
+  await renderer.ready;
+  renderer.setTilt(0, 0);
+  tick();
+  [0, 1, 0].forEach((value, i) =>
+    expect(uniforms.u_CardNormal![i]).toBeCloseTo(value, 6),
+  );
   renderer.destroy();
 });

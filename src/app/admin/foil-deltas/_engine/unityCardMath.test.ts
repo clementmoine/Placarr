@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  advanceGlobal,
   basisFacingCamera,
+  objectToWorldColumns,
+  varyingPacking,
+  worldToObjectColumns,
+} from "@/core/render/foil/cardPose";
+
+import {
+  advanceGlobal,
   cameraPosition,
   cardBasisFromPointer,
   cssAnglesFromPointer,
   declaredUniforms,
-  objectToWorldColumns,
-  varyingPacking,
-  worldToObjectColumns,
   type UnityCardBasis,
   type UnityCardScene,
   type Vec3,

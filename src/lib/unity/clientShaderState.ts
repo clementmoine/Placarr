@@ -1,10 +1,13 @@
 /**
  * Ce que le code d'un client Unity pose par-dessus la fiche d'un matériau :
  * son bloc de propriétés et ses globaux de shader, chaque valeur avec le
- * fichier et le symbole qui la portent.
+ * fichier et le symbole qui la portent ; et les vues où ses scènes posent une
+ * carte.
  *
  * La recherche part des seuls noms d'uniformes que les fragments extraits
- * déclarent : aucune classe, aucun champ, aucun jeu n'est nommé ici.
+ * déclarent : aucune classe, aucun champ, aucun jeu n'est nommé ici. Les
+ * scripts qui posent une carte dans un rectangle sont nommés par l'appelant
+ * (`CardRectRecipe`).
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -16,6 +19,7 @@ import {
   overridingFields,
   readManagedAssembly,
   resolveBlockConstant,
+  staticInitialiser,
   UNPROVEN,
   type BlockConstant,
   type BlockOverride,
@@ -23,9 +27,29 @@ import {
   type Proven,
   type SerializedField,
 } from "./managedConstants";
-import { readClientScenes } from "./serializedInstances";
+import {
+  readClientScenes,
+  UI_ASPECT_FITTER,
+  UI_SCALER,
+  type CardContext,
+} from "./serializedInstances";
+
+/** Où lire, dans un client, les rectangles qui reçoivent une carte. */
+export type CardRectRecipe = {
+  /** Classe de base des scripts qui posent une carte dans leur rectangle. */
+  baseClass: string;
+  /** Type et champs statiques qui donnent la taille d'une carte. */
+  sizeType: string;
+  width: string;
+  height: string;
+};
 
 export type ClientShaderState = {
+  /**
+   * Vues de carte lues dans les scènes, de la carte la plus grande à l'écran
+   * à la plus petite. Vide sans recette ou quand rien n'est lisible.
+   */
+  cardViews: CardContext[];
   propertyBlock: Record<string, Proven<number | number[]>>;
   /** Temps cumulé : `(Σ dt × speed) % wrap`. */
   globals: Record<string, Proven<{ speed: number; wrap: number }>>;
@@ -55,6 +79,7 @@ export function declaredValueUniforms(shadersDir: string): string[] {
 export async function readClientShaderState(
   dataDir: string,
   shadersDir: string,
+  cardRects: CardRectRecipe | null = null,
 ): Promise<ClientShaderState | null> {
   const managedDir = path.join(dataDir, "Managed");
   const uniforms = declaredValueUniforms(shadersDir);
@@ -65,6 +90,9 @@ export async function readClientShaderState(
   const globals: { file: string; constant: GlobalConstant }[] = [];
   const overrides: BlockOverride[] = [];
   const layouts = new Map<string, readonly SerializedField[]>();
+  const rectClasses = new Set<string>();
+  let cardWidth: number | null = null;
+  let cardHeight: number | null = null;
   for (const file of readdirSync(managedDir)) {
     if (!file.endsWith(".dll")) continue;
     const assembly = readManagedAssembly(
@@ -72,6 +100,20 @@ export async function readClientShaderState(
     );
     if (!assembly) continue;
     read = true;
+    if (cardRects) {
+      // Scripts d'interface d'Unity : échelle du canevas, ajusteur de ratio.
+      for (const helper of [UI_SCALER, UI_ASPECT_FITTER]) {
+        const layout = assembly.serializedLayout(helper);
+        if (layout && !layouts.has(helper)) layouts.set(helper, layout);
+      }
+      for (const name of assembly.typesDerivedFrom(cardRects.baseClass)) {
+        rectClasses.add(name);
+      }
+      const { sizeType, width, height } = cardRects;
+      cardWidth ??= staticInitialiser(assembly, sizeType, width)?.value ?? null;
+      cardHeight ??=
+        staticInitialiser(assembly, sizeType, height)?.value ?? null;
+    }
     const constants = blockConstants(assembly, uniforms);
     if (constants.length > (block?.constants.length ?? 0)) {
       block = { file, constants };
@@ -87,8 +129,20 @@ export async function readClientShaderState(
   }
   if (!read) return null;
 
-  const { serialized } = await readClientScenes(dataDir, layouts, null);
-  const state: ClientShaderState = { propertyBlock: {}, globals: {} };
+  const { serialized, contexts } = await readClientScenes(
+    dataDir,
+    layouts,
+    cardWidth && cardHeight && rectClasses.size > 0
+      ? { classes: rectClasses, cardSize: [cardWidth, cardHeight] }
+      : null,
+  );
+  const state: ClientShaderState = {
+    cardViews: contexts.sort(
+      (a, b) => b.view.screenFraction - a.view.screenFraction,
+    ),
+    propertyBlock: {},
+    globals: {},
+  };
   for (const constant of block?.constants ?? []) {
     const resolved = resolveBlockConstant(constant, overrides, serialized);
     state.propertyBlock[constant.uniform] = resolved.source

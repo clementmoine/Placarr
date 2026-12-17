@@ -39,7 +39,7 @@ import {
   POKEMON_EFFECT_PACK_ID,
 } from "@/effects";
 
-import { basisFacingCamera } from "./unityCardMath";
+import { basisFacingCamera } from "@/core/render/foil/cardPose";
 import type {
   UnityCardBasis,
   UnityCardScene,

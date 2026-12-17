@@ -5,11 +5,13 @@
  *
  * Le pack attache la scène à ses matériaux (`FoilMaterial.scene`) ; le
  * renderer l'applique sans savoir de quel jeu elle vient. Sont branchés le
- * rectangle d'UV du mesh, le bloc de propriétés et les globaux de shader ; les
- * autres notions arrivent tranche par tranche.
+ * rectangle d'UV du mesh, la pose de la carte, le bloc de propriétés et les
+ * globaux de shader ; les autres notions arrivent tranche par tranche.
  */
 
 import type { UvRect } from "@/core/render/unity/cardCrop";
+
+import type { CardBasis, Vec3 } from "./cardPose";
 
 /**
  * Une valeur de scène et sa preuve (fichier et symbole du client).
@@ -32,6 +34,13 @@ export type FoilScene = {
      * calculent leurs motifs dans ces UV, pas dans 0..1.
      */
     uvRect: FoilAttested<UvRect>;
+  };
+  pose: {
+    /**
+     * Base monde de la carte au repos, dans le repère du client : celui de sa
+     * lumière et de ses globaux. La carte pivote autour de cette pose.
+     */
+    rest: FoilAttested<CardBasis>;
   };
   /**
    * Valeurs que le client pose par bloc de propriétés sur toute carte, par nom
@@ -66,6 +75,32 @@ function uvRect(raw: unknown): UvRect | null {
   }
   const rect = { u0, v0, u1, v1 } as UvRect;
   return rect.u1 > rect.u0 && rect.v1 > rect.v0 ? rect : null;
+}
+
+function vec3(raw: unknown): Vec3 | null {
+  return Array.isArray(raw) &&
+    raw.length === 3 &&
+    raw.every((n) => typeof n === "number" && Number.isFinite(n))
+    ? (raw as unknown as Vec3)
+    : null;
+}
+
+/** Trois axes unitaires et perpendiculaires, sinon rien. */
+function cardBasis(raw: unknown): CardBasis | null {
+  const r = record(raw);
+  const tangent = vec3(r?.tangent);
+  const bitangent = vec3(r?.bitangent);
+  const normal = vec3(r?.normal);
+  if (!tangent || !bitangent || !normal) return null;
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const near = (value: number, target: number) =>
+    Math.abs(value - target) < 1e-3;
+  const orthonormal =
+    [tangent, bitangent, normal].every((axis) => near(dot(axis, axis), 1)) &&
+    near(dot(tangent, bitangent), 0) &&
+    near(dot(tangent, normal), 0) &&
+    near(dot(bitangent, normal), 0);
+  return orthonormal ? { tangent, bitangent, normal } : null;
 }
 
 function blockValue(raw: unknown): number | number[] | null {
@@ -119,9 +154,17 @@ export function parseFoilScene(raw: unknown): FoilScene | null {
   if (!file) return null;
   return {
     mesh: { uvRect: attested(record(file.mesh)?.uvRect, uvRect) },
+    pose: { rest: attested(record(file.pose)?.rest, cardBasis) },
     propertyBlock: attestedByName(file.propertyBlock, blockValue),
     globals: attestedByName(file.globals, timeLaw),
   };
+}
+
+/** Pose de la carte au repos ; `null` : non attestée, pose neutre du moteur. */
+export function restPose(
+  scene: FoilScene | null | undefined,
+): CardBasis | null {
+  return scene?.pose.rest.value ?? null;
 }
 
 /** Valeur du bloc de propriétés pour cet uniforme ; `null` : non attestée. */

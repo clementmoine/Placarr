@@ -7,6 +7,9 @@ import { leanFromPointer, type Lean } from "@/core/render/deviceTilt";
 export const IDLE_RELEASE_MS = 420;
 
 /**
+ * Le balancement au repos est un choix d'interaction de l'app, attesté par
+ * aucun client : ses réglages sont tous dans ce fichier.
+ *
  * Idle CSS tip as a fraction of interactive maxTilt.
  * Old `holo-breathe` peaked near ±2.5° / ±5° vs interactive ±18°.
  */
@@ -66,7 +69,7 @@ export function idlePointerFromSeconds(seconds: number): {
  *
  * `leanFromPointer` scales CSS tip degrees by {@link IDLE_LEAN_FACTOR}.
  * `lightX`/`lightY` use {@link IDLE_LIGHT_FACTOR} — Live WebGL maps those
- * through ±1 `u_CardLean` (see `foilLeanAmplitude`). Full
+ * through ±1 onto the card pose (see `foilLeanAmplitude`). Full
  * fake-pointer (±28%) was hover-hot on SunLava; matching tip factor (0.35)
  * made idle foil look frozen. Light stays a bit livelier than the tip.
  */

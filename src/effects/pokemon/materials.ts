@@ -455,8 +455,8 @@ function materialForSheet(
     textures,
     floats: mergeMaterialFloats(sheet?.floats, sheetName),
     // Scène du client (ADR-053) : UV du mesh `Card` (il n'occupe qu'une partie
-    // de sa texture carrée, `*_ST` reste l'identité de la fiche), bloc de
-    // propriétés par-dessus la fiche, temps du foil.
+    // de sa texture carrée, `*_ST` reste l'identité de la fiche), pose de la
+    // carte au repos, bloc de propriétés par-dessus la fiche, temps du foil.
     scene: parseFoilScene(loadFoilScene(PACK_DATA_ID)),
     colors: { ...sheetColorsFrom(sheet) },
   };

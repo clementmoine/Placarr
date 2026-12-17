@@ -5,6 +5,7 @@ import {
   meshUvTransform,
   parseFoilScene,
   propertyBlockValue,
+  restPose,
 } from "./scene";
 
 const RECT = { u0: 0.14, v0: 0, u1: 0.86, v1: 1 };
@@ -48,6 +49,46 @@ describe("parseFoilScene", () => {
   it("rend null pour un fichier absent", () => {
     expect(parseFoilScene(null)).toBeNull();
     expect(parseFoilScene("scene")).toBeNull();
+  });
+});
+
+describe("pose de la carte", () => {
+  const REST = {
+    tangent: [1, 0, 0],
+    bitangent: [0, 1, 0],
+    normal: [0, 0, -1],
+  };
+
+  it("garde la pose au repos et sa preuve", () => {
+    const scene = parseFoilScene({
+      pose: { rest: { value: REST, source: "level4, caméra X" } },
+    });
+    expect(scene?.pose.rest).toEqual({
+      value: REST,
+      source: "level4, caméra X",
+    });
+    expect(restPose(scene)).toEqual(REST);
+  });
+
+  it("laisse à null une pose absente, sans en inventer", () => {
+    const scene = parseFoilScene({ version: 1 });
+    expect(scene?.pose.rest).toEqual({ value: null, source: null });
+    expect(restPose(scene)).toBeNull();
+    expect(restPose(undefined)).toBeNull();
+  });
+
+  it("refuse une base illisible ou non orthonormée plutôt que de la corriger", () => {
+    for (const value of [
+      { tangent: [1, 0, 0], bitangent: [0, 1, 0] },
+      { tangent: [1, 0], bitangent: [0, 1, 0], normal: [0, 0, -1] },
+      { tangent: [2, 0, 0], bitangent: [0, 1, 0], normal: [0, 0, -1] },
+      { tangent: [1, 0, 0], bitangent: [1, 0, 0], normal: [0, 0, -1] },
+    ]) {
+      expect(
+        parseFoilScene({ pose: { rest: { value, source: "x" } } })?.pose.rest
+          .value,
+      ).toBeNull();
+    }
   });
 });
 

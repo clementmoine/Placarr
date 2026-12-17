@@ -20,7 +20,24 @@ describe("readClientShaderState", () => {
   )(
     "lit le client posé sous data/, chaque valeur avec sa preuve",
     async () => {
-      const state = await readClientShaderState(dataDir, shadersDir);
+      const state = await readClientShaderState(dataDir, shadersDir, {
+        baseClass: "CardRectTransformMover",
+        sizeType: "Card3D",
+        width: "cardWidth",
+        height: "cardHeight",
+      });
+      // 26 vues de carte ; la plus grande à l'écran a une caméra sans
+      // rotation, comme 11 d'entre elles (les 15 autres plongent vers la table).
+      const views = state!.cardViews;
+      expect(views).toHaveLength(26);
+      expect(views[0]).toMatchObject({
+        file: "level4",
+        canvas: "OverlayCanvas_BigCard",
+        cameraRotation: [0, 0, 0, 1],
+      });
+      expect(views.filter((view) => view.cameraRotation[3] === 1)).toHaveLength(
+        11,
+      );
       const block = state!.propertyBlock;
       expect(block._OverallBrightness?.value).toBe(1);
       expect(block._ShadowDarknessLimit?.value).toBeCloseTo(0.7, 6);

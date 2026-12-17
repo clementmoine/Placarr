@@ -21,8 +21,7 @@ describe("tiltFromLightPercent", () => {
 });
 
 describe("liveWebglTiltFromLight", () => {
-  it("maps pointer-bottom to +lean.y (N tips toward card top / +Z)", () => {
-    // VS local.z = uv.y - 0.5 → top = +Z; CSS dip at bottom raises top → +N·Z.
+  it("garde le repère du pointeur : bas de carte → +y, droite → +x", () => {
     expect(liveWebglTiltFromLight(50, 100, 1)[0]).toBeCloseTo(0);
     expect(liveWebglTiltFromLight(50, 100, 1)[1]).toBeCloseTo(1);
     expect(liveWebglTiltFromLight(50, 0, 1)[1]).toBeCloseTo(-1);

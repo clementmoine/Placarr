@@ -15,11 +15,14 @@ import {
   s3tcFormatConstant,
 } from "@/core/render/foil/capabilities";
 import { squarePlacement } from "@/core/render/unity/cardCrop";
+import { cardFrame, varyingPacking } from "../cardPose";
 import { foilClockSeconds, subscribeFoilFrame } from "../clock";
+import { FOIL_MAX_TILT_DEG } from "../leanPolicy";
 import {
   foilTimeAt,
   meshUvTransform,
   propertyBlockValue,
+  restPose,
   timeGlobals,
   type FoilTimeLaw,
 } from "../scene";
@@ -33,11 +36,6 @@ import type {
   FoilTextureBinding,
   FoilWrap,
 } from "@/core/render/foil/types";
-import {
-  cameraPosFromTilt,
-  meshLeanWithRestBias,
-  restLightFromSheet,
-} from "./lightDirection";
 
 import type {
   WebglFoilRenderer,
@@ -68,29 +66,29 @@ export type { WebglFoilRenderer, WebglFoilSurfaces } from "./webglTypes";
 const LIVE_CARD_ASPECT = 0.7187859711391763;
 
 /**
- * Half-height of the Live Card in the same world units as
- * `_WorldSpaceCameraPos` `(0, 1.7, 1.3)`.
- *
- * Absolute view factors (FlatSilver `B·V`, AceFoil etch, …) need a
- * card-sized quad under that camera — unit height exaggerates edge gates.
- * SunLava's spectrum UV, however, `normalize(cross(dFdx,dFdy))`s the
- * worldPos field, so this scale does **not** change its rest chroma; the
- * soft “lean bottom” look is mesh tip + light orbit, not halfH.
+ * Demi-hauteur de la carte, dans les unités monde de l'œil du moteur
+ * (`cardFrame`). Réglée à l'œil avec lui : les facteurs de vue absolus
+ * demandent un quad à la taille d'une carte sous cette caméra.
  */
 export const LIVE_CARD_HALF_HEIGHT = 0.12;
 
 /**
- * Full-screen quad → UVs, plus Unity card varyings.
- * Lorcana frags read `vs_INTERP*`; TCG Live HoloFoil reads `vs_TEXCOORD*`
- * (TBN rows + world pos.w from the Live VS).
+ * Quad plein écran → UV, plus les varyings d'une carte Unity posée et
+ * inclinée. Les fragments à UV seuls lisent `vs_INTERP*` ; les autres lisent
+ * `vs_TEXCOORD*` selon l'une des deux conventions de `varyingPacking`.
  *
- * `u_CardLean` tips the TBN like Live rotating the Card mesh. Without it,
- * AceFoil's CrossTexture lattice (driven by WorldToObject·N → TBN dots) stays
- * frozen — CSS only spins the canvas; clip-space geometry stayed flat.
+ * La base monde de la carte (`u_CardTangent`, `u_CardBitangent`,
+ * `u_CardNormal`) arrive déjà inclinée : voir `cardFrame`.
  */
 const VERTEX_SRC = `#version 300 es
 layout(location = 0) in vec2 position;
-uniform vec2 u_CardLean;
+uniform vec3 u_CardTangent;
+uniform vec3 u_CardBitangent;
+uniform vec3 u_CardNormal;
+// Normale de la face en espace objet.
+uniform vec3 u_ObjectNormal;
+// 1 : le fragment lit tangente, normale et bitangente en vecteurs entiers.
+uniform float u_VectorVaryings;
 // UV du mesh de carte sur sa texture (scène du matériau) : décalage, étendue.
 uniform vec4 u_MeshUv;
 out highp vec4 vs_INTERP0;
@@ -99,7 +97,6 @@ out highp vec2 vs_TEXCOORD0;
 out highp vec4 vs_TEXCOORD1;
 out highp vec4 vs_TEXCOORD2;
 out highp vec4 vs_TEXCOORD3;
-// FlatSilver / SvUltra dumps also read a mesh normal + worldPos channel.
 out highp vec3 vs_NORMAL0;
 out highp vec4 vs_TEXCOORD4;
 void main() {
@@ -110,30 +107,26 @@ void main() {
   vs_INTERP0 = vec4(meshUv, 0.0, 0.0);
   vs_INTERP2 = vec4(1.0);
   vs_TEXCOORD0 = meshUv;
-  // Unity packing: TEXCOORD<i> = (T.<i>, B.<i>, N.<i>, worldPos.<i>) —
-  // frags read normal as (T1.z, T2.z, T3.z), worldPos as (T1.w, T2.w, T3.w).
-  // Rest lean: T=(1,0,0), B=(0,0,1), N=(0,1,0) — same as MAT _LightDirection.
-  //
-  // worldPos must vary across the card: Live's HoloFoil frags derive a
-  // per-pixel view offset from dFdx/dFdy of it — a constant leaves
-  // inversesqrt(0) = ∞ and NaN shine/spectrum UVs (no gold-rainbow sweep).
-  // Tip local XZ with the same TBN so etch-view + lattice track the lean.
-  vec3 N = normalize(vec3(u_CardLean.x, 1.0, u_CardLean.y));
-  vec3 T = vec3(1.0, 0.0, 0.0) - N * N.x;
-  float tLen = length(T);
-  T = tLen > 1e-4 ? T / tLen : normalize(cross(vec3(0.0, 0.0, 1.0), N));
-  vec3 B = cross(T, N);
-  // Live Card mesh: width=X, height=Y, face=+Z (see cardQuadFromObjText).
-  // Remap face→+Y, height→+Z; uv.y grows toward clip/card top. Scale to
-  // {@link LIVE_CARD_HALF_HEIGHT} so camera (0,1.7,1.3) sees card-sized
-  // parallax (unit height blew out SunLava at rest).
+  // La position monde doit varier sur la carte : des fragments en tirent un
+  // décalage de vue par dFdx/dFdy ; une constante donne inversesqrt(0) = ∞.
+  // uv.y croît vers le haut de la carte. Taille : {@link LIVE_CARD_HALF_HEIGHT}.
   float halfH = ${LIVE_CARD_HALF_HEIGHT};
-  vec3 local = vec3((uv.x - 0.5) * ${LIVE_CARD_ASPECT} * 2.0 * halfH, 0.0, (uv.y - 0.5) * 2.0 * halfH);
-  vec3 worldPos = T * local.x + B * local.z;
-  vs_TEXCOORD1 = vec4(T.x, B.x, N.x, worldPos.x);
-  vs_TEXCOORD2 = vec4(T.y, B.y, N.y, worldPos.y);
-  vs_TEXCOORD3 = vec4(T.z, B.z, N.z, worldPos.z);
-  vs_NORMAL0 = N;
+  vec2 local = vec2((uv.x - 0.5) * ${LIVE_CARD_ASPECT} * 2.0 * halfH, (uv.y - 0.5) * 2.0 * halfH);
+  vec3 T = u_CardTangent;
+  vec3 B = u_CardBitangent;
+  vec3 N = u_CardNormal;
+  vec3 worldPos = T * local.x + B * local.y;
+  if (u_VectorVaryings > 0.5) {
+    vs_TEXCOORD1 = vec4(T, 1.0);
+    vs_TEXCOORD2 = vec4(N, 0.0);
+    vs_TEXCOORD3 = vec4(B, 0.0);
+  } else {
+    // TEXCOORD<i> = (T.<i>, B.<i>, N.<i>, posMonde.<i>).
+    vs_TEXCOORD1 = vec4(T.x, B.x, N.x, worldPos.x);
+    vs_TEXCOORD2 = vec4(T.y, B.y, N.y, worldPos.y);
+    vs_TEXCOORD3 = vec4(T.z, B.z, N.z, worldPos.z);
+  }
+  vs_NORMAL0 = u_ObjectNormal;
   vs_TEXCOORD4 = vec4(worldPos, 1.0);
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
@@ -238,25 +231,23 @@ export function alignFragmentVaryings(source: string): string {
 }
 
 /**
- * Identity columns for a `hlslcc_mtx4x4unity_*` vec4-array uniform.
+ * Colonnes d'une matrice pour un uniforme `hlslcc_mtx4x4unity_*`, tableau de
+ * vec4.
  *
- * GL lists the whole array as one active uniform `name[0]` whose `size` is the
- * element count: a single `uniform4f` write fills only column `first` and
- * leaves the rest at zero — the frags' `normalize(WorldToObject · n)` then
- * hits `inversesqrt(0)` = NaN and takes whole effect stages with it (Live's
- * gold-rainbow spectrum sampled a corner texel through NaN UVs).
+ * GL liste le tableau entier comme un seul uniforme actif `nom[first]` dont
+ * `size` est le nombre d'éléments : une écriture `uniform4f` ne remplit que
+ * la colonne `first` et laisse les autres à zéro ; `normalize(WorldToObject ·
+ * n)` tombe alors sur `inversesqrt(0)` = NaN et emporte des étages entiers.
  */
-export function identityMatrixColumns(first: number, size: number): number[] {
-  const identity = [
-    [1, 0, 0, 0],
-    [0, 1, 0, 0],
-    [0, 0, 1, 0],
-    [0, 0, 0, 1],
-  ] as const;
+export function matrixColumns(
+  matrix: readonly (readonly number[])[],
+  first: number,
+  size: number,
+): number[] {
   const cols = Math.max(size, 1);
   const data: number[] = [];
   for (let c = 0; c < cols; c++) {
-    data.push(...(identity[first + c] ?? [0, 0, 0, 0]));
+    data.push(...(matrix[first + c] ?? [0, 0, 0, 0]));
   }
   return data;
 }
@@ -414,9 +405,18 @@ function recoverFoilMaskRgb(
 type ProgramBindings = {
   program: WebGLProgram;
   tiltLoc: WebGLUniformLocation | null;
-  /** Tips Live TBN in the VS (AceFoil lattice, etch view, …). */
-  cardLeanLoc: WebGLUniformLocation | null;
-  /** View-dependent frags (SolidColor, …) — moved with lean each draw. */
+  /** Base monde de la carte inclinée et normale objet, pour le vertex. */
+  tangentLoc: WebGLUniformLocation | null;
+  bitangentLoc: WebGLUniformLocation | null;
+  normalLoc: WebGLUniformLocation | null;
+  objectNormalLoc: WebGLUniformLocation | null;
+  /** Matrices objet ↔ monde que le fragment déclare, entières ou en partie. */
+  matrices: {
+    loc: WebGLUniformLocation;
+    which: "objectToWorld" | "worldToObject";
+    first: number;
+    size: number;
+  }[];
   cameraPosLoc: WebGLUniformLocation | null;
   cameraPosSize: 3 | 4;
   cosTimeLoc: WebGLUniformLocation | null;
@@ -1008,11 +1008,6 @@ export function createWebglFoilRenderer(
       } else if (info.type === gl!.FLOAT_VEC3) {
         if (color) {
           gl!.uniform3f(location, color[0], color[1], color[2]);
-        } else if (info.name === "_WorldSpaceCameraPos") {
-          // Match `cameraPosFromTilt(0,0)` — +Z bias so FlatSilver flat-etch
-          // shine (world +Z normal) keeps N·V > 0.
-          const cam = cameraPosFromTilt(0, 0);
-          gl!.uniform3f(location, cam[0], cam[1], cam[2]);
         }
       } else if (info.type === gl!.FLOAT_VEC4) {
         if (color) {
@@ -1022,19 +1017,6 @@ export function createWebglFoilRenderer(
           gl!.uniform4f(location, 1, 1, 0, 0);
         } else if (info.name === "_Time" || info.name.startsWith("_Time[")) {
           gl!.uniform4f(location, 0, 0, 0, 0);
-        } else if (info.name === "_WorldSpaceCameraPos") {
-          const cam = cameraPosFromTilt(0, 0);
-          gl!.uniform4f(location, cam[0], cam[1], cam[2], 1);
-        } else {
-          const mtx = info.name.match(
-            /^hlslcc_mtx4x4unity_(?:WorldToObject|ObjectToWorld)\[(\d+)\]$/,
-          );
-          if (mtx) {
-            gl!.uniform4fv(
-              location,
-              identityMatrixColumns(Number(mtx[1]), info.size),
-            );
-          }
         }
       }
     }
@@ -1084,16 +1066,48 @@ export function createWebglFoilRenderer(
     return { loc, size: 3 };
   }
 
-  function buildBindings(program: WebGLProgram): ProgramBindings {
+  /** Les matrices objet ↔ monde parmi les uniformes actifs du programme. */
+  function matrixBindings(program: WebGLProgram): ProgramBindings["matrices"] {
+    const out: ProgramBindings["matrices"] = [];
+    const count = gl!.getProgramParameter(program, gl!.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+      const info = gl!.getActiveUniform(program, i);
+      const match = info?.name.match(
+        /^hlslcc_mtx4x4unity_(WorldToObject|ObjectToWorld)\[(\d+)\]$/,
+      );
+      const loc = match && gl!.getUniformLocation(program, info!.name);
+      if (!match || !loc) continue;
+      out.push({
+        loc,
+        which: match[1] === "WorldToObject" ? "worldToObject" : "objectToWorld",
+        first: Number(match[2]),
+        size: info!.size,
+      });
+    }
+    return out;
+  }
+
+  function buildBindings(
+    program: WebGLProgram,
+    fragmentSrc: string,
+  ): ProgramBindings {
     gl!.useProgram(program);
     bindStaticUniforms(program);
     const meshUv = gl!.getUniformLocation(program, "u_MeshUv");
     if (meshUv) gl!.uniform4f(meshUv, ...meshUvTransform(material.scene));
+    const vectors = gl!.getUniformLocation(program, "u_VectorVaryings");
+    if (vectors) {
+      gl!.uniform1f(vectors, varyingPacking(fragmentSrc) === "vectors" ? 1 : 0);
+    }
     const camera = vecBinding(program, "_WorldSpaceCameraPos");
     return {
       program,
       tiltLoc: gl!.getUniformLocation(program, "_Tilt"),
-      cardLeanLoc: gl!.getUniformLocation(program, "u_CardLean"),
+      tangentLoc: gl!.getUniformLocation(program, "u_CardTangent"),
+      bitangentLoc: gl!.getUniformLocation(program, "u_CardBitangent"),
+      normalLoc: gl!.getUniformLocation(program, "u_CardNormal"),
+      objectNormalLoc: gl!.getUniformLocation(program, "u_ObjectNormal"),
+      matrices: matrixBindings(program),
       cameraPosLoc: camera.loc,
       cameraPosSize: camera.size,
       cosTimeLoc: gl!.getUniformLocation(program, "_CosTime"),
@@ -1117,24 +1131,37 @@ export function createWebglFoilRenderer(
     gl!.useProgram(active.program);
 
     if (active.tiltLoc) gl!.uniform2f(active.tiltLoc, tilt[0], tilt[1]);
-    if (active.cardLeanLoc) {
-      // Repos penché selon l'axe de la fiche : réglage de pose, pas de lumière.
-      const restLight = restLightFromSheet(material.colors._LightDirection);
-      // Mesh tip matches CSS ±18°, plus Z-rest bias (SunLava soft / SunPillar).
-      const mesh = meshLeanWithRestBias(tilt[0], tilt[1], restLight);
-      gl!.uniform2f(active.cardLeanLoc, mesh[0], mesh[1]);
+    // Comme dans le client : la carte pivote, la lumière et la caméra sont des
+    // constantes du monde. L'amplitude est celle de l'app (`FOIL_MAX_TILT_DEG`).
+    const pose = cardFrame(
+      restPose(material.scene),
+      tilt[0],
+      tilt[1],
+      FOIL_MAX_TILT_DEG,
+    );
+    if (active.tangentLoc) {
+      gl!.uniform3f(active.tangentLoc, ...pose.basis.tangent);
+    }
+    if (active.bitangentLoc) {
+      gl!.uniform3f(active.bitangentLoc, ...pose.basis.bitangent);
+    }
+    if (active.normalLoc) gl!.uniform3f(active.normalLoc, ...pose.basis.normal);
+    if (active.objectNormalLoc) {
+      gl!.uniform3f(active.objectNormalLoc, ...pose.objectNormal);
+    }
+    for (const { loc, which, first, size } of active.matrices) {
+      gl!.uniform4fv(loc, matrixColumns(pose[which], first, size));
     }
     if (active.cameraPosLoc) {
-      // Live lean contract: world camera stays at rest; mesh tip is u_CardLean.
-      const cam = cameraPosFromTilt(0, 0);
+      const cam = pose.camera;
       if (active.cameraPosSize === 4) {
         gl!.uniform4f(active.cameraPosLoc, cam[0], cam[1], cam[2], 1);
       } else {
         gl!.uniform3f(active.cameraPosLoc, cam[0], cam[1], cam[2]);
       }
     }
-    // Comme Unity : le temps est le temps. L'inclinaison passe par la géométrie
-    // (`u_CardLean`) ou par `_Tilt`, jamais par l'horloge.
+    // Comme Unity : le temps est le temps. L'inclinaison passe par la pose de
+    // la carte ou par `_Tilt`, jamais par l'horloge.
     if (active.cosTimeLoc) {
       const cos = foilCosTime(seconds);
       gl!.uniform4f(active.cosTimeLoc, cos[0], cos[1], cos[2], cos[3]);
@@ -1269,10 +1296,10 @@ export function createWebglFoilRenderer(
     if (destroyed) return;
 
     const tiltLinked = linkProgram(gl, tiltSrc);
-    tiltProgram = buildBindings(tiltLinked);
+    tiltProgram = buildBindings(tiltLinked, tiltSrc);
     if (timeSrc) {
       const timeLinked = linkProgram(gl, timeSrc);
-      timeProgram = buildBindings(timeLinked);
+      timeProgram = buildBindings(timeLinked, timeSrc);
     }
 
     const quad = gl.createBuffer();

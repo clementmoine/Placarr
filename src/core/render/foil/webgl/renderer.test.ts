@@ -8,7 +8,7 @@ import {
   encodeLinearFoilOutput,
   foilCosTime,
   foilSinTime,
-  identityMatrixColumns,
+  matrixColumns,
   restoreOpaqueFoilOutput,
   ROLE_TEXTURE_FALLBACK,
   UNBOUND_TEXTURE_FALLBACK,
@@ -190,20 +190,37 @@ void main()
   });
 });
 
-describe("identityMatrixColumns", () => {
+describe("matrixColumns", () => {
+  const identity = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ];
+
   it("remplit les 4 colonnes depuis l'unique uniform actif name[0] (size 4)", () => {
     // GL n'expose qu'une entrée pour tout le tableau vec4[4] : n'écrire que
     // la colonne 0 laissait WorldToObject aux 3/4 nul → normalize(0) → NaN.
-    expect(identityMatrixColumns(0, 4)).toEqual([
+    expect(matrixColumns(identity, 0, 4)).toEqual([
       1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
     ]);
   });
 
   it("couvre un déclarant partiel name[2] (size 2)", () => {
-    expect(identityMatrixColumns(2, 2)).toEqual([0, 0, 1, 0, 0, 0, 0, 1]);
+    expect(matrixColumns(identity, 2, 2)).toEqual([0, 0, 1, 0, 0, 0, 0, 1]);
   });
 
   it("borne les colonnes hors matrice à zéro", () => {
-    expect(identityMatrixColumns(3, 2)).toEqual([0, 0, 0, 1, 0, 0, 0, 0]);
+    expect(matrixColumns(identity, 3, 2)).toEqual([0, 0, 0, 1, 0, 0, 0, 0]);
+  });
+
+  it("écrit la matrice de la pose, pas l'identité", () => {
+    const tipped = [
+      [0, 1, 0, 0],
+      [-1, 0, 0, 0],
+      [0, 0, 1, 0],
+      [0, 0, 0, 1],
+    ];
+    expect(matrixColumns(tipped, 0, 2)).toEqual([0, 1, 0, 0, -1, 0, 0, 0]);
   });
 });

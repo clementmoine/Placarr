@@ -46,12 +46,14 @@ import {
   mipCountUniform,
 } from "./faithfulFragment";
 import {
-  advanceGlobal,
-  cameraPosition,
-  cardBasisFromPointer,
   objectToWorldColumns,
   varyingPacking,
   worldToObjectColumns,
+} from "@/core/render/foil/cardPose";
+import {
+  advanceGlobal,
+  cameraPosition,
+  cardBasisFromPointer,
   type UnityCardScene,
 } from "./unityCardMath";
 

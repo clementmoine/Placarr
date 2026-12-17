@@ -4,7 +4,8 @@
  *
  * First WebGL audits checked textures + light/camera and missed AceFoil-class
  * leaves: MAT `_ShadowDarknessLimit >= 1` kills N·L, so lattice/spectrum is
- * driven by `WorldToObject · N` → TBN dots. Without `u_CardLean` those look frozen.
+ * driven by `WorldToObject · N` → TBN dots. Without a tilted card basis those
+ * look frozen.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -13,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import { packMaterialSheetsPath } from "@/lib/packPaths";
 
-import { aceFoilNormalLatticeOffset } from "./lightDirection";
+import { cardFrame, type Vec3 } from "../cardPose";
 import { alignFragmentVaryings } from "./renderer";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
@@ -158,25 +159,46 @@ describe("Live HoloFoil tilt drivers", () => {
     },
   );
 
-  it("AceFoil-class lattice offset moves when TBN tips with lean", () => {
-    const rest = aceFoilNormalLatticeOffset(0, 0);
-    const tipped = aceFoilNormalLatticeOffset(1, 0);
-    expect(rest).toBeCloseTo(0.5, 5);
-    expect(Math.abs(tipped - rest)).toBeGreaterThan(0.05);
+  it("la normale monde que ces fragments reconstruisent suit l'inclinaison", () => {
+    // `TBN · normalize(WorldToObject · N)`, comme les fragments l'écrivent :
+    // avec des matrices cohérentes, c'est la normale monde de la carte.
+    const rebuilt = (x: number, y: number): Vec3 => {
+      const { basis, worldToObject } = cardFrame(
+        { tangent: [1, 0, 0], bitangent: [0, 1, 0], normal: [0, 0, -1] },
+        x,
+        y,
+        18,
+      );
+      const n = basis.normal;
+      const object = [0, 1, 2].map(
+        (row) =>
+          worldToObject[0]![row]! * n[0] +
+          worldToObject[1]![row]! * n[1] +
+          worldToObject[2]![row]! * n[2],
+      );
+      return [0, 1, 2].map(
+        (i) =>
+          basis.tangent[i]! * object[0]! +
+          basis.bitangent[i]! * object[1]! +
+          basis.normal[i]! * object[2]!,
+      ) as unknown as Vec3;
+    };
+    const rest = rebuilt(0, 0);
+    const tipped = rebuilt(1, 0);
+    expect(rest[2]).toBeCloseTo(-1, 6);
+    expect(Math.abs(tipped[0] - rest[0])).toBeGreaterThan(0.05);
   });
 
-  it("WebGL VS binds u_CardLean (TBN tip) — not only light/camera uniforms", () => {
+  it("le vertex reçoit la base de la carte inclinée, pas une lumière mobile", () => {
     const src = readFileSync(RENDERER_PATH, "utf8");
-    expect(src).toMatch(/uniform vec2 u_CardLean/);
-    expect(src).toMatch(/cardLeanLoc/);
-    expect(src).toMatch(/meshLeanWithRestBias/);
-    expect(src).toMatch(/uniform2f\(active\.cardLeanLoc/);
+    expect(src).toMatch(/uniform vec3 u_CardNormal/);
+    expect(src).toMatch(/cardFrame\(/);
+    expect(src).toMatch(/uniform3f\(active\.normalLoc/);
+    expect(src).not.toMatch(/u_CardLean|meshLeanWithRestBias/);
   });
 
   it("VS card height is +Z toward UV top at Live card scale", () => {
-    // Unity Card: width=X, height=Y, face=+Z. Remap face→+Y, height→+Z with
-    // uv.y - 0.5 (not 0.5 - uv.y). halfH sizes absolute view gates; SunLava
-    // spectrum UV is scale-invariant (normalize of dFdx×dFdy).
+    // La hauteur de la carte suit la bitangente, uv.y - 0.5 (pas 0.5 - uv.y).
     const src = readFileSync(RENDERER_PATH, "utf8");
     expect(src).toMatch(/LIVE_CARD_HALF_HEIGHT/);
     expect(src).toMatch(/\(uv\.y - 0\.5\) \* 2\.0 \* halfH/);

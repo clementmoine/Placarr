@@ -122,7 +122,7 @@ export async function extractAllNode(
     quad: apkResult.cardQuad,
   });
   rawLog.info(
-    `── foil scene → block=${Object.keys(scene.propertyBlock).length} globals=${Object.keys(scene.globals).length}`,
+    `── foil scene → block=${Object.keys(scene.propertyBlock).length} globals=${Object.keys(scene.globals).length} pose=${scene.pose.rest.value ? "lue" : "non lue"}`,
   );
 
   const carved = await ensureCssStencilAlpha(path.join(packDir, "textures"));

@@ -5,7 +5,14 @@
  * clock mode. Pack ids stay out of this file.
  */
 
-/** CSS / mesh tip degrees at full pointer edge. */
+/**
+ * Inclinaison de la carte quand le pointeur est au bord, en degrés : rotation
+ * CSS de la carte et pose que reçoivent les shaders (`cardFrame`).
+ *
+ * Choix d'interaction de l'app, attesté par aucun client, déclaré ici et
+ * nulle part ailleurs. Le balancement au repos (`idleLean.ts`) en est un
+ * autre, exprimé en fraction de celui-ci.
+ */
 export const FOIL_MAX_TILT_DEG = 18;
 
 /**
@@ -16,8 +23,8 @@ export const FOIL_MAX_TILT_DEG = 18;
 export const FOIL_DUAL_FRAG_TIME_FACTOR = 0.4;
 
 /**
- * Live lean: full edge → ±1 (camera and light stay at rest).
- * Mesh TBN (`u_CardLean`) is scaled to {@link FOIL_MAX_TILT_DEG} in the renderer.
+ * Fragment unique : bord de carte → ±1 (caméra et lumière restent fixes).
+ * Le renderer en fait une inclinaison de {@link FOIL_MAX_TILT_DEG}.
  */
 export const FOIL_LIVE_LEAN_AMPLITUDE = 1;
 
@@ -37,10 +44,8 @@ export function tiltFromLightPercent(
 }
 
 /**
- * Pointer light % → Live WebGL `setTilt` XY.
- *
- * Vertical matches CSS dip-under-finger once VS height is +Z toward card top
- * (`local.z = uv.y - 0.5`): pointer-bottom → +lean.y → N tips toward +Z (top).
+ * Position du pointeur (0..100) → `setTilt` XY : x vers la droite, y vers le
+ * bas, comme le pointeur. Le renderer en tire la pose de la carte.
  */
 export function liveWebglTiltFromLight(
   lightX: number,

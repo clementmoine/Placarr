@@ -83,6 +83,30 @@ export function readShaderDefaults(
   return { name, defaults };
 }
 
+/**
+ * Échantillonneurs inline d'un fragment Metal (`SamplerState_Linear_Clamp…`),
+ * par texture lue. Une texture lue avec le sien n'y figure pas.
+ */
+export function readInlineSamplers(
+  metal: string,
+): NonNullable<FoilShaderDefaults["samplers"]> {
+  const samplers: NonNullable<FoilShaderDefaults["samplers"]> = {};
+  for (const [, texture, filter, wrap] of metal.matchAll(
+    /(\w+)\.sample\(\s*\w*SamplerState_(Point|Linear|Trilinear)_(Repeat|Clamp|Mirror)/gi,
+  )) {
+    samplers[texture!] = {
+      wrap: wrap!.toLowerCase() as FoilWrap,
+      filter:
+        filter!.toLowerCase() === "linear"
+          ? "bilinear"
+          : (filter!.toLowerCase() as FoilFilter),
+    };
+  }
+  return Object.fromEntries(
+    Object.entries(samplers).sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+}
+
 /** `shaderProps.json` pour ces shaders, triés par nom. */
 export function buildShaderPropsFile(
   shaders: Iterable<unknown>,

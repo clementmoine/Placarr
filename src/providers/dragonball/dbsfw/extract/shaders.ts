@@ -59,6 +59,16 @@ function frostMetalBlob(bundle: Uint8Array): Uint8Array | null {
   return null;
 }
 
+/** Toutes les variantes de fragment du shader de carte, en Metal. */
+export function cardFragmentSource(bundle: Uint8Array): string {
+  const metal = frostMetalBlob(bundle);
+  if (!metal) return "";
+  return metalSourcesFromBlob(metal)
+    .filter((program) => program.stage === "fragment")
+    .map((program) => program.source)
+    .join("\n");
+}
+
 function uiHologramFrag(bundle: Uint8Array): string | null {
   const loaded = loadUnityFs(bundle);
   for (const tree of iterClassTrees(loaded, SHADER_CLASS_ID)) {

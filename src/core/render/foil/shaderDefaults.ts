@@ -8,7 +8,12 @@
  * applique en dernier, après le bloc de propriétés et la fiche.
  */
 
-import type { FoilMaterial, FoilTextureRole } from "./types";
+import type {
+  FoilFilter,
+  FoilMaterial,
+  FoilTextureRole,
+  FoilWrap,
+} from "./types";
 
 export type FoilShaderDefaults = {
   /** Fichier et objet du client d'où viennent toutes les valeurs. */
@@ -17,6 +22,11 @@ export type FoilShaderDefaults = {
   textures: Record<string, string>;
   floats: Record<string, number>;
   colors: Record<string, number[]>;
+  /**
+   * Échantillonneur que le fragment impose à une texture, à la place des
+   * réglages de celle-ci. Absent : la texture garde les siens.
+   */
+  samplers?: Record<string, { wrap: FoilWrap; filter: FoilFilter }>;
 };
 
 /** Forme de `shaderProps.json` : les défauts, par nom de shader du client. */
@@ -118,10 +128,14 @@ export function parseShaderDefaults(
 ): FoilShaderDefaults | null {
   const entry = record(record(record(raw).shaders)[shader]);
   if (!isText(entry.source)) return null;
+  const samplers = record(entry.samplers) as NonNullable<
+    FoilShaderDefaults["samplers"]
+  >;
   return {
     source: entry.source,
     textures: keep(entry.textures, isText),
     floats: keep(entry.floats, isNumber),
     colors: keep(entry.colors, isVector),
+    ...(Object.keys(samplers).length > 0 ? { samplers } : {}),
   };
 }

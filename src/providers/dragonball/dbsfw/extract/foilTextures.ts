@@ -14,6 +14,7 @@ import {
 import { join } from "node:path";
 
 import type { FoilS3tcBinding } from "@/core/render/foil/types";
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 import { writeLosslessRgbaWebp } from "@/lib/media/losslessWebp";
 import {
   resolveAssetManager,
@@ -22,11 +23,19 @@ import {
 import {
   TextureFormat,
   dxtMipByteSize,
+  mipChain,
   pixelsFromTextureObject,
   rgbaFromTexture2DObject,
   textureFormatId,
   webglS3tcFormat,
 } from "@/lib/unity/texture2d";
+import {
+  readTextureSettings,
+  type TextureFlags,
+} from "@/lib/unity/shaderProps";
+
+/** Réglages d'import des textures partagées, par fichier du kit. */
+export const FW_TEXTURE_FLAGS_FILE = "textureFlags.json";
 
 export type DbsFwFoilTextureTarget = {
   /** Unity Texture2D name in the bundle. */
@@ -65,6 +74,16 @@ export function isSharedFoilPlateName(unityName: string): boolean {
  */
 export const DBS_FW_FOIL_TEXTURE_TARGETS: readonly DbsFwFoilTextureTarget[] = [
   { unityName: "HoloMap", webp: "client-holomap.webp", preferBundle: "shader" },
+  {
+    unityName: "HoloMap",
+    webp: "client-card-materials-holomap.webp",
+    preferBundle: "materials",
+  },
+  {
+    unityName: "HoloRainbow",
+    webp: "client-card-materials-holorainbow.webp",
+    preferBundle: "materials",
+  },
   {
     unityName: "HoloMap_PARA",
     webp: "client-holomap-para.webp",
@@ -207,19 +226,38 @@ export const DBS_FW_FOIL_TEXTURE_TARGETS: readonly DbsFwFoilTextureTarget[] = [
   },
 ];
 
-const BUNDLE_FILES = {
+/** Bundles partagés par les matériaux de toutes les cartes. */
+export const SHARED_PLATE_BUNDLES = {
   shader: "packdata_assets_shader.bundle",
   materials: "packdata_assets_card_materials.bundle",
   premiumtex: "packdata_assets_card_premiumtex.bundle",
 } as const;
+const BUNDLE_FILES = SHARED_PLATE_BUNDLES;
+
+/**
+ * Fichier du kit pour une texture partagée, selon le bundle qui la porte : le
+ * même nom (`HoloMap`, `HoloRainbow`) désigne deux textures dans deux bundles.
+ */
+export function sharedPlateFile(unityName: string, bundle: string): string {
+  const targets = DBS_FW_FOIL_TEXTURE_TARGETS.filter(
+    (target) => target.unityName === unityName,
+  );
+  const exact = targets.find(
+    (target) =>
+      target.preferBundle && BUNDLE_FILES[target.preferBundle] === bundle,
+  );
+  return (exact ?? targets[0])?.webp ?? clientFoilWebpName(unityName);
+}
 
 type TexHit = {
+  /** Fichier du bundle, pour la preuve. */
+  file: string;
   bundleKey: keyof typeof BUNDLE_FILES;
   tex: {
     name?: string;
     width?: number;
     height?: number;
-    m_ColorSpace?: number;
+    colorSpace?: number;
   };
   resourceBlobs: Map<string, Uint8Array>;
 };
@@ -281,6 +319,7 @@ async function loadBundleFile(
     const name = String(info.name ?? tex.name ?? "");
     if (!name) continue;
     byName.set(name, {
+      file: fileName,
       bundleKey: bundleKey === "series" ? "materials" : bundleKey,
       tex,
       resourceBlobs,
@@ -320,10 +359,8 @@ function mergeFoilTargets(
   seeds: readonly DbsFwFoilTextureTarget[],
   bundles: Record<keyof typeof BUNDLE_FILES, { byName: Map<string, TexHit> }>,
 ): { targets: DbsFwFoilTextureTarget[]; discovered: number } {
-  const byUnity = new Map<string, DbsFwFoilTextureTarget>();
-  for (const seed of seeds) {
-    byUnity.set(seed.unityName, seed);
-  }
+  const targets = [...seeds];
+  const byUnity = new Set(seeds.map((seed) => seed.unityName));
   let discovered = 0;
   const discover = (
     key: keyof typeof BUNDLE_FILES,
@@ -331,7 +368,8 @@ function mergeFoilTargets(
   ) => {
     for (const name of bundles[key].byName.keys()) {
       if (!filter(name) || byUnity.has(name)) continue;
-      byUnity.set(name, {
+      byUnity.add(name);
+      targets.push({
         unityName: name,
         webp: clientFoilWebpName(name),
         preferBundle: key,
@@ -343,7 +381,7 @@ function mergeFoilTargets(
   discover("premiumtex", () => true);
   discover("shader", isSharedFoilPlateName);
   discover("materials", isSharedFoilPlateName);
-  return { targets: [...byUnity.values()], discovered };
+  return { targets, discovered };
 }
 
 /**
@@ -381,6 +419,7 @@ export async function extractFusionWorldFoilTextures(opts: {
     missing: [],
   };
   const byWebp: Record<string, FoilS3tcBinding> = {};
+  const flags: Record<string, TextureFlags> = {};
 
   for (const target of targets) {
     const order: (keyof typeof BUNDLE_FILES)[] = target.preferBundle
@@ -421,6 +460,12 @@ export async function extractFusionWorldFoilTextures(opts: {
     const w = Number(hit.tex.width ?? 0);
     const h = Number(hit.tex.height ?? 0);
     const fmt = textureFormatId(hit.tex as never);
+    const srgb = hit.tex.colorSpace === 1;
+    flags[target.webp] = {
+      srgb,
+      ...readTextureSettings(hit.tex),
+      source: `${hit.file}, Texture2D ${target.unityName}`,
+    };
     const webpPath = join(opts.texturesDir, target.webp);
 
     if (opts.force || !existsSync(webpPath)) {
@@ -437,29 +482,6 @@ export async function extractFusionWorldFoilTextures(opts: {
           webpPath,
         );
         stats.webpWritten += 1;
-        // Frost Card does `1.0 - HoloMask.x`. PARA_Holo dumps are sparse white
-        // on black (foil accents); write an inverted sibling for HoloMask bind.
-        if (/_PARA_Holo$/i.test(target.unityName)) {
-          const invPath = join(
-            opts.texturesDir,
-            target.webp.replace(/\.webp$/i, "mask.webp"),
-          );
-          if (opts.force || !existsSync(invPath)) {
-            const inv = Buffer.from(decoded.rgba);
-            for (let i = 0; i < inv.length; i += 4) {
-              inv[i] = 255 - inv[i]!;
-              inv[i + 1] = 255 - inv[i + 1]!;
-              inv[i + 2] = 255 - inv[i + 2]!;
-            }
-            await writeLosslessRgbaWebp(
-              inv,
-              decoded.width,
-              decoded.height,
-              invPath,
-            );
-            stats.webpWritten += 1;
-          }
-        }
       }
     }
 
@@ -468,7 +490,6 @@ export async function extractFusionWorldFoilTextures(opts: {
       continue;
     }
     const ext = fmt != null ? s3tcExt(fmt) : null;
-    const srgb = Number(hit.tex.m_ColorSpace ?? 0) === 1;
     const glFmt = fmt != null ? webglS3tcFormat(fmt, srgb) : null;
     if (!ext || !glFmt || !w || !h) continue;
 
@@ -481,16 +502,30 @@ export async function extractFusionWorldFoilTextures(opts: {
 
     const s3tcFile = target.webp.replace(/\.webp$/i, `.${ext}`);
     const s3tcPath = join(opts.texturesDir, s3tcFile);
-    writeFileSync(s3tcPath, Buffer.from(payload.subarray(0, mip0)));
+    const chain = mipChain(payload, {
+      width: w,
+      height: h,
+      mipCount: Number((hit.tex as { mipCount?: number }).mipCount ?? 1),
+      levelSize: (width, height) => dxtMipByteSize(width, height, fmt!),
+    });
+    if (!chain) continue;
+    writeFileSync(s3tcPath, chain.bytes);
     stats.s3tcWritten += 1;
     byWebp[target.webp] = {
       file: s3tcFile,
       width: w,
       height: h,
       format: glFmt,
+      ...(chain.levels > 1 ? { levels: chain.levels } : {}),
     };
   }
 
   writeFileSync(opts.sidecarModulePath, generateSidecarModule(byWebp), "utf8");
+  writeJsonFile(
+    join(opts.texturesDir, "..", FW_TEXTURE_FLAGS_FILE),
+    Object.fromEntries(
+      Object.entries(flags).sort(([a], [b]) => (a < b ? -1 : 1)),
+    ),
+  );
   return stats;
 }

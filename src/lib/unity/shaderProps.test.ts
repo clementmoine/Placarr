@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { buildShaderPropsFile, readTextureSettings } from "./shaderProps";
+import {
+  buildShaderPropsFile,
+  readInlineSamplers,
+  readTextureSettings,
+} from "./shaderProps";
 
 /** Arbre de types brut, tel qu'un bundle qui le porte le donne. */
 const TREE = {
@@ -129,5 +133,19 @@ describe("readTextureSettings", () => {
     expect(
       readTextureSettings({ mipCount: 1, textureSettings: { wrapU: 0 } }),
     ).toBeNull();
+  });
+});
+
+describe("readInlineSamplers", () => {
+  it("lit l'échantillonneur que le fragment impose, pas celui de la texture", () => {
+    const metal = `
+      a = _FrontTex.sample(SamplerState_Linear_Clamp_Aniso2, uv, level(l));
+      b = _RainbowTexture.sample(SamplerState_Linear_Repeat, uv, level(0.0));
+      c = _HoloMap.sample(sampler_HoloMap, uv, bias(b));
+    `;
+    expect(readInlineSamplers(metal)).toEqual({
+      _FrontTex: { wrap: "clamp", filter: "bilinear" },
+      _RainbowTexture: { wrap: "repeat", filter: "bilinear" },
+    });
   });
 });

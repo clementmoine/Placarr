@@ -34,6 +34,7 @@ const rawLog = createLog();
 export type FwFoilKitStamp = {
   shadersOk?: boolean;
   texturesOk?: boolean;
+  materialsOk?: boolean;
   masksOk?: boolean;
   facesOk?: boolean;
   /**
@@ -42,6 +43,12 @@ export type FwFoilKitStamp = {
    * changement de version du client.
    */
   facesRecipe?: string;
+  /**
+   * Recette du kit partagé (`FOIL_KIT_ID`) quand ses trois étapes ont fini :
+   * fragments, textures, matériaux. Une nouvelle recette les refait depuis le
+   * client déjà posé, sans changement de version.
+   */
+  kitRecipe?: string;
   updatedAt?: string;
 };
 
@@ -122,7 +129,14 @@ export function updateFwClientKit(
   return next;
 }
 
-export type FwFoilKitStep = "shadersOk" | "texturesOk" | "masksOk" | "facesOk";
+export type FwFoilKitStep =
+  "shadersOk" | "texturesOk" | "materialsOk" | "masksOk" | "facesOk";
+
+const SHARED_KIT_STEPS: ReadonlySet<FwFoilKitStep> = new Set([
+  "shadersOk",
+  "texturesOk",
+  "materialsOk",
+]);
 
 /**
  * True when Sync can skip a foil-kit step: same CDN stamp, step already ok,
@@ -137,6 +151,8 @@ export function foilKitStepFresh(
     match?: string;
     /** Recette courante des faces ; différente du tampon ⇒ étape à refaire. */
     facesRecipe?: string;
+    /** Recette courante du kit partagé ; même règle. */
+    kitRecipe?: string;
   } = {},
 ): boolean {
   if (opts.force) return false;
@@ -147,6 +163,13 @@ export function foilKitStepFresh(
     step === "facesOk" &&
     opts.facesRecipe !== undefined &&
     stamp?.kit?.facesRecipe !== opts.facesRecipe
+  ) {
+    return false;
+  }
+  if (
+    SHARED_KIT_STEPS.has(step) &&
+    opts.kitRecipe !== undefined &&
+    stamp?.kit?.kitRecipe !== opts.kitRecipe
   ) {
     return false;
   }

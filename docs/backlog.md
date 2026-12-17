@@ -87,9 +87,6 @@ dans l'app.
 
 - ~~**CSS des foils Pokémon**~~ (17 décembre) : fait, ADR-055 et
   [foil_css_sources.md](foil_css_sources.md).
-- **Reverses identiques en CSS** : Simey n'a qu'un style reverse, alors que
-  `Rainbow`, `SunBeam` et `FlatSilver` ont chacun leur motif sur la vraie carte.
-  Un motif par effet serait notre création ; au propriétaire de décider.
 - **`ensureCssStencilAlpha`** (`extractAllNode.ts`) cuisait un alpha pour les
   anciens styles CSS, supprimés. Vérifier que le WebGL n'en dépend pas, puis le
   retirer.

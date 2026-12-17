@@ -2,7 +2,12 @@
 
 import type { CSSProperties } from "react";
 
-import type { FoilSheetStyle } from "@/core/render/foil/types";
+import {
+  FOIL_ACCENT_LAYER,
+  type FoilSheetStyle,
+} from "@/core/render/foil/types";
+import { useMaskBlob } from "@/lib/client/hooks/useMaskBlob";
+import { useStylesheet } from "@/lib/client/hooks/useStylesheet";
 import { cn } from "@/lib/shared/utils";
 
 /** Deux nombres de 0 à 1, toujours les mêmes pour une carte : ses grains. */
@@ -41,29 +46,54 @@ export function FoilSheetLayers({
   glow?: string | null;
 }) {
   const [x, y] = cardSeed(seed);
+  useStylesheet(sheet.href);
+  const { accent } = sheet;
+  const motif = useMaskBlob(accent?.motif?.url ?? null, "motif");
   return (
-    <>
-      <link rel="stylesheet" href={sheet.href} precedence="foil-sheet" />
-      <div
-        aria-hidden
-        {...sheet.attributes}
-        className={cn("foil-sheet card interactive masked", sheet.scope)}
-        style={
-          {
-            "--mask": cssUrl(mask),
-            "--foil": cssUrl(engraving ?? mask),
-            "--seedx": x,
-            "--seedy": y,
-            "--cosmosbg": `${Math.floor(x * 734)}px ${Math.floor(y * 1280)}px`,
-            "--card-scale": 1,
-            ...(glow ? { "--card-glow": glow } : {}),
-          } as CSSProperties
+    <div
+      aria-hidden
+      {...sheet.attributes}
+      className={cn("foil-sheet card interactive masked", sheet.scope)}
+      style={
+        {
+          "--mask": cssUrl(mask),
+          "--foil": cssUrl(engraving ?? mask),
+          "--seedx": x,
+          "--seedy": y,
+          "--cosmosbg": `${Math.floor(x * 734)}px ${Math.floor(y * 1280)}px`,
+          "--card-scale": 1,
+          ...(accent ? { "--accent-spectrum": cssUrl(accent.spectrum) } : {}),
+          ...(accent?.beams
+            ? {
+                "--accent-angle": accent.beams.angle,
+                "--accent-width": accent.beams.width,
+              }
+            : {}),
+          ...(accent?.motif && motif
+            ? {
+                "--accent-motif": cssUrl(motif),
+                "--accent-size": accent.motif.size,
+              }
+            : {}),
+          ...(glow ? { "--card-glow": glow } : {}),
+        } as CSSProperties
+      }
+    >
+      {sheet.layers.map((layer) => {
+        if (layer !== FOIL_ACCENT_LAYER) {
+          return <div key={layer} className={layer} />;
         }
-      >
-        {sheet.layers.map((layer) => (
-          <div key={layer} className={layer} />
-        ))}
-      </div>
-    </>
+        // Motif pas encore lu : rien, plutôt que la zone entière.
+        if (accent?.motif && !motif) return null;
+        return (
+          <div
+            key={layer}
+            className={layer}
+            data-motif={accent?.motif ? "" : undefined}
+            data-beams={accent?.beams ? "" : undefined}
+          />
+        );
+      })}
+    </div>
   );
 }

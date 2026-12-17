@@ -156,6 +156,23 @@ export type FoilSheetStyle = {
   engraving: "lightOnDark" | "asIs";
   /** La source n'a pas cette carte : c'est le style le plus proche. */
   nearest?: boolean;
+  /**
+   * Images officielles de l'effet, là où la feuille n'a qu'un style générique.
+   * Dessinées à la place de {@link FOIL_ACCENT_LAYER} dans `layers`.
+   */
+  accent?: FoilAccent;
+};
+
+/** Emplacement de l'accent parmi les couches d'une feuille. */
+export const FOIL_ACCENT_LAYER = "foil-accent";
+
+export type FoilAccent = {
+  /** Arc-en-ciel de l'effet, qui défile avec la lumière. */
+  spectrum: string;
+  /** Motif qui le découpe ; sans lui, il couvre toute la zone brillante. */
+  motif?: { url: string; size: string };
+  /** Rayons : l'arc-en-ciel répété en bandes penchées. */
+  beams?: { angle: string; width: string };
 };
 
 export type FoilCssRecipe = {

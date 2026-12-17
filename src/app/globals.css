@@ -194,6 +194,41 @@
   pointer-events: none;
 }
 /*
+  Images officielles d'un effet, posées dans un style générique. L'arc-en-ciel
+  seul teinte la zone ; découpé par un motif, il fait briller ses formes.
+*/
+.foil-accent {
+  mix-blend-mode: overlay;
+  opacity: calc(var(--card-opacity) * 0.7);
+  mask: var(--mask) center / 100% 100%;
+}
+.foil-accent::before {
+  --accent-shift: calc(
+    (50% - var(--background-x)) * 6 + (50% - var(--background-y)) * 6
+  );
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--accent-spectrum);
+  background-size: 300% 100%;
+  background-position: calc(50% + var(--accent-shift)) 50%;
+}
+/* Assez grand pour couvrir la carte une fois penché. */
+.foil-accent[data-beams]::before {
+  inset: -50%;
+  background-size: var(--accent-width) 100%;
+  rotate: var(--accent-angle);
+}
+.foil-accent[data-motif] {
+  mix-blend-mode: color-dodge;
+  opacity: var(--card-opacity);
+  mask:
+    var(--mask) center / 100% 100%,
+    var(--accent-motif) center / var(--accent-size);
+  mask-composite: intersect;
+}
+
+/*
   Lumière tant que personne ne l'a placée (animations réduites comprises) :
   centrée, avec la présence de repos de `pointerCss.ts`.
 */

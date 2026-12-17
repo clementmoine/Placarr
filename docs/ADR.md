@@ -1852,6 +1852,8 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
      (`PrintCandidate.finishSheets`), parce que lui seul connaît la rareté.
   4. Une rareté absente de la source prend le style le plus proche, marqué
      `nearest`.
+  5. Là où la source n'a qu'un dessin générique, le pack ajoute les images
+     officielles de l'effet (`accent`) : arc-en-ciel, motif, rayons.
 - **Conséquences** : une mise à jour amont arrive au Sync suivant, sans code.
   Une rareté nouvelle chez TCG Live apparaît dans `foil-status`. Lorcana garde
   `recipes.json` : ses styles sont des règles simples, sans cascade.

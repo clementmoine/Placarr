@@ -24,6 +24,14 @@ describe("maskCoverage", () => {
     expect([...pixels]).toEqual([255, 255, 255, 200, 255, 255, 255, 0]);
   });
 
+  it("garde chaque forme d'un motif, quel que soit son canal", () => {
+    const pixels = new Uint8ClampedArray([
+      0, 0, 255, 255, 255, 0, 0, 100, 0, 0, 0, 255,
+    ]);
+    applyMaskCoverage(pixels, "motif");
+    expect([pixels[3], pixels[7], pixels[11]]).toEqual([255, 100, 0]);
+  });
+
   it("bakes foil coverage into alpha (anti-wash JPEG)", () => {
     const pixels = new Uint8ClampedArray([
       200,

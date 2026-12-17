@@ -7,10 +7,15 @@
  * viennent de `foil/simey.json`, écrit par le Sync.
  */
 
-import type { FoilSheetStyle } from "@/core/render/foil/types";
+import {
+  FOIL_ACCENT_LAYER,
+  type FoilAccent,
+  type FoilSheetStyle,
+} from "@/core/render/foil/types";
 import { readDataJsonSync } from "@/lib/foilMetaLoad";
 
 import { lookupByBundle } from "./liveCardsLookups";
+import { sharedMotifStems } from "./materials";
 
 export type SimeySheetTree = Pick<
   FoilSheetStyle,
@@ -117,6 +122,73 @@ const NEAREST: Readonly<Record<string, string>> = {
   ClassicCollection: "rare holo",
 };
 
+/** Couche de Simey qui porte le dessin de la brillance. */
+const SHINE_LAYER = "card__shine";
+const REVERSE_HOLO = "reverse holo";
+
+/**
+ * Effets dont TCG Live dessine le motif dans une image. Le champ est celui du
+ * matériau ; les répétitions, écrites dans le code compilé, sont relevées dans
+ * le shader (`vs_TEXCOORD0.xy * vec2(…)` avant la lecture de l'image).
+ */
+export const LIVE_MOTIFS: Readonly<
+  Record<string, { field: string; repeat: readonly [number, number] }>
+> = {
+  CrackedIce: { field: "_StarsTexture", repeat: [1.3, 1.3] },
+  Galaxy: { field: "_StarsTexture", repeat: [1.5, 1.5] },
+  Tinsel: { field: "_TinselBars", repeat: [1.5, 8] },
+  ClassicFoil: { field: "_Tex_Starry", repeat: [2.5, 2.5] },
+  PikachuFoil: { field: "_TexDots", repeat: [6, 6] },
+};
+
+/**
+ * Effets en rayons. L'angle est la rotation écrite dans le shader (`dot` avec
+ * 0.687 et 0.726) ; la largeur, celle d'une des quatre bandes de sa carte de
+ * directions, lue à demi-échelle, rapportée au double de la carte.
+ */
+const LIVE_BEAMS: Readonly<Record<string, { angle: string; width: string }>> = {
+  SunBeam: { angle: "46.6deg", width: "25%" },
+};
+
+const textureUrl = (stem: string) => `/assets/pokemon/textures/${stem}.webp`;
+
+/**
+ * Images TCG Live d'un effet, pour les deux styles où Simey n'a qu'un dessin
+ * générique : l'arc-en-ciel pour un reverse, le motif quand il y en a un.
+ */
+function liveAccent(effect: string, rarity: string): FoilAccent | null {
+  if (rarity !== REVERSE_HOLO && rarity !== PLAIN_HOLO) return null;
+  const textures = sharedMotifStems(effect);
+  const spectrum = Object.entries(textures).find(
+    ([field]) => /spectrum/i.test(field) && !field.startsWith("_CC"),
+  )?.[1];
+  if (!spectrum) return null;
+  const live = LIVE_MOTIFS[effect];
+  const motif = live && textures[live.field];
+  if (motif) {
+    const size = live.repeat.map((n) => `${+(100 / n).toFixed(2)}%`).join(" ");
+    return {
+      spectrum: textureUrl(spectrum),
+      motif: { url: textureUrl(motif), size },
+    };
+  }
+  if (rarity !== REVERSE_HOLO) return null;
+  const beams = LIVE_BEAMS[effect];
+  return { spectrum: textureUrl(spectrum), ...(beams ? { beams } : {}) };
+}
+
+/** Avec un motif officiel, le dessin générique s'efface ; sinon il le porte. */
+function layersWith(
+  layers: readonly string[],
+  accent: FoilAccent | null,
+): string[] {
+  if (!accent) return [...layers];
+  return layers.flatMap((layer) => {
+    if (layer !== SHINE_LAYER) return [layer];
+    return accent.motif ? [FOIL_ACCENT_LAYER] : [layer, FOIL_ACCENT_LAYER];
+  });
+}
+
 /** Le style de la brillance ordinaire, quand la rareté n'en dit pas plus. */
 const PLAIN_HOLO = "rare holo";
 
@@ -142,9 +214,9 @@ export function simeyRarity(card: SimeyCard): {
   if (/^(?:Poke|Master)Ball/.test(code)) {
     return { rarity: SAME[code]!, nearest: false };
   }
-  if (card.variant === "ph") return { rarity: "reverse holo", nearest: false };
+  if (card.variant === "ph") return { rarity: REVERSE_HOLO, nearest: false };
   if (card.variant && /ph$/.test(card.variant)) {
-    return { rarity: "reverse holo", nearest: true };
+    return { rarity: REVERSE_HOLO, nearest: true };
   }
   if (card.effect === "Cosmos") {
     return { rarity: "rare holo cosmos", nearest: false };
@@ -174,10 +246,12 @@ export function simeyStyle(
     .find((entry) => entry?.rarities.includes(rarity));
   if (!tree) return null;
   const trainer = /^(?:trainer|dresseur)/i.test(card.category ?? "");
+  const accent = liveAccent(card.effect ?? "", rarity);
   return {
     href: tree.href,
     scope: tree.scope,
-    layers: tree.layers,
+    layers: layersWith(tree.layers, accent),
+    ...(accent ? { accent } : {}),
     maskMode: tree.maskMode,
     engraving: tree.engraving,
     attributes: {

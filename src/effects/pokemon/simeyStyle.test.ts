@@ -1,8 +1,14 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import "@/lib/foilMetaLoad.server";
+import { packShadersDir } from "@/lib/packPaths";
 
+import { sharedMotifStems } from "./materials";
 import {
+  LIVE_MOTIFS,
   loadSimeySheets,
   SIMEY_RARITY_CODES,
   simeyDemoUrl,
@@ -35,6 +41,13 @@ const SHEETS: SimeySheetFile = {
   trees: {
     "poke-holo": tree("poke-holo", ["rare holo", "rare secret"]),
     "poke-151": tree("poke-151", ["rare holo", "ultra rare"]),
+  },
+};
+
+const REVERSE: SimeySheetFile = {
+  version: 1,
+  trees: {
+    "poke-151": tree("poke-151", ["rare holo", "reverse holo", "ultra rare"]),
   },
 };
 
@@ -105,6 +118,50 @@ describe("simeyStyle", () => {
     ).not.toBeNull();
     expect(simeyStyle(card({ rarityCode: "HyperRare" }), SHEETS)).toBeNull();
   });
+
+  it.skipIf(Object.keys(sharedMotifStems("CrackedIce")).length === 0)(
+    "met les images TCG Live là où Simey est générique",
+    () => {
+      const style = (over: Partial<SimeyCard>) =>
+        simeyStyle(card(over), REVERSE)!;
+      const rainbow = style({ variant: "ph", effect: "Rainbow" });
+      const beam = style({ variant: "ph", effect: "SunBeam" });
+      expect(rainbow.layers).toEqual([
+        "card__shine",
+        "foil-accent",
+        "card__glare",
+      ]);
+      // Deux reverses d'effets différents ne se ressemblent plus.
+      expect(rainbow.accent?.spectrum).not.toBe(beam.accent?.spectrum);
+
+      const ice = style({ effect: "CrackedIce" });
+      expect(ice.layers).toEqual(["foil-accent", "card__glare"]);
+      expect(ice.accent?.motif?.size).toBe("76.92% 76.92%");
+      // Un style propre à la rareté n'est pas touché.
+      expect(
+        style({ rarityCode: "UltraRare", effect: "CrackedIce" }).accent,
+      ).toBeUndefined();
+    },
+  );
+
+  it.skipIf(!existsSync(packShadersDir("pokemon")))(
+    "relève les répétitions de motif encore écrites dans le shader",
+    () => {
+      for (const [effect, { field, repeat }] of Object.entries(LIVE_MOTIFS)) {
+        const frag = readFileSync(
+          path.join(packShadersDir("pokemon"), `${effect}.frag`),
+          "utf8",
+        );
+        expect(frag, effect).toContain(`texture(${field},`);
+        const scales = [
+          ...frag.matchAll(/vs_TEXCOORD0\.xy\w* \* vec\d\(([^)]+)\)/g),
+        ]
+          .map((match) => match[1]!.split(",").map((n) => +(+n).toFixed(3)))
+          .map(([x, y]) => `${x} ${y}`);
+        expect(scales, effect).toContain(repeat.join(" "));
+      }
+    },
+  );
 
   it("ouvre la démonstration de la bonne feuille sur la carte", () => {
     expect(

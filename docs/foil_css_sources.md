@@ -59,9 +59,21 @@ feuille attend et ses attributs ; le navigateur fait la cascade.
 le seul style que rien n'appelle : Simey le réserve à une liste de cartes écrite
 à la main.
 
-**Limite connue** : Simey n'a qu'un style reverse. Des reverses `Rainbow`,
-`SunBeam` et `FlatSilver` se ressemblent donc en CSS ; le WebGL garde leurs
-motifs.
+## 4 bis. Images officielles dans les styles génériques
+
+Simey n'a qu'un dessin pour tous les reverses, et un seul pour les holos
+ordinaires. Là, et là seulement, `simeyStyle.ts` ajoute une couche
+(`FoilSheetStyle.accent`) faite des images TCG Live de l'effet :
+
+- **Reverse** : l'arc-en-ciel de l'effet (`Rainbow`, `SunBeam`, `FlatSilver`… ont
+  chacun le leur), en rayons penchés pour `SunBeam`.
+- **Motif officiel** (`CrackedIce`, `Galaxy`, `Tinsel`, `ClassicFoil`,
+  `PikachuFoil`) : il découpe l'arc-en-ciel et remplace les barres de Simey.
+
+Les images viennent du matériau de l'effet, donc du Sync. Répétitions et angle
+sont relevés dans le shader ; un test échoue si les répétitions changent. Le
+mélange (`overlay`, `color-dodge`, opacité) est un choix de Placarr, réglé face
+au rendu Unity : il n'est pas attesté.
 
 ## 5. Vérifier
 

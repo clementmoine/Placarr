@@ -98,6 +98,20 @@ fichier. Limites : GitHub seulement, au plus 300 résultats par recherche.
   [mintholo](https://github.com/HikariOri/mintholo),
   [foilsmith](https://github.com/Tryptophan/foilsmith).
 
+**Ajout du 2026-12-17, liste d'une autre IA vérifiée dans le code** :
+
+- [hover-tilt](https://github.com/simeydotme/hover-tilt) (Simey, MIT) : effets
+  « simplifiés », dit l'auteur, moins complets que ses deux autres dépôts. Un
+  apport : la Master Ball gravée, avec les images `mph.foil` et `mph.etch` de
+  TCG Live. Nos 167 cartes `sph` / `mph` de `sv8-5` sont marquées gravées
+  (`Etched`), et la feuille 151 ne lit pas leur gravure.
+- [TCGdex](https://github.com/tcgdex/cards-database/blob/master/interfaces.d.ts) :
+  `variants_detailed[].foil` nomme la finition **imprimée** de chaque variante
+  (`tinsel`, `cosmos`, `cracked-ice`, `energy`, `starlight`…). Champ facultatif,
+  pas lu chez nous ; couverture à mesurer.
+- Rien de neuf en CSS : forks JackEngineer et dplaia (styles inchangés).
+  daniel-ilett est un shader Unity. treetcard.com non lu (contrôle anti-robot).
+
 Pour les effets absents de Simey, le meilleur appui est foilkit (motif) et notre
 propre shader Live (structure, textures).
 

@@ -23,11 +23,10 @@ import {
   applyHouseFoilFallback,
   cssFinishResolveKey,
   FOIL_MAX_TILT_DEG,
-  foilLeanAmplitude,
   foilScrollModeForInteraction,
   getEffectPack,
   getFoilCapabilities,
-  liveWebglTiltFromLight,
+  tiltFromLight,
   selectFoilBackend,
   type FoilBackendPreference,
   type FoilCapabilities,
@@ -39,6 +38,7 @@ import {
   foilMaterialHasTimeSibling,
   resolveFoilCardMaterial,
 } from "@/core/render/foil/resolveCardMaterial";
+import { tiltPhaseLawOf } from "@/core/render/foil/scene";
 import {
   leanForFaceQuarterTurns,
   leanFromPointer,
@@ -50,7 +50,10 @@ import {
   type HoloTuning,
 } from "@/core/render/holoShaders";
 import { isSealedFinish } from "@/core/render/sealedBag";
-import { useDeviceTilt } from "@/lib/client/hooks/useDeviceTilt";
+import {
+  useDeviceTilt,
+  type DeviceTilt,
+} from "@/lib/client/hooks/useDeviceTilt";
 import { useFoilIdleLean } from "@/lib/client/hooks/useFoilIdleLean";
 import { cn } from "@/lib/shared/utils";
 
@@ -130,8 +133,6 @@ type FoilCardImageProps = {
   trackPointer?: boolean;
   /** Sheen drift at rest. Leave on in grids; `tilt` only controls the 3D lean. */
   idle?: boolean;
-  /** Ignore compass heading (alpha) to avoid spins on tilt. */
-  disableCompass?: boolean;
   /** Simey `--card-glow` (Radiant type colour). */
   cardGlow?: string | null;
   /**
@@ -152,7 +153,7 @@ type WebglHandle = {
   setTilt: (x: number, y: number) => void;
   setLeanDegrees: (x: number, y: number) => void;
   setScrollMode: (mode: "time" | "tilt") => void;
-  setDeviceRotationDegrees: (degrees: number) => void;
+  setDeviceGravity: (gravity: { x: number; z: number }) => void;
   destroy: () => void;
 };
 
@@ -323,7 +324,6 @@ export function FoilCardImage({
   trackPointer = tilt,
   backend: preference = "auto",
   idle = true,
-  disableCompass = false,
   cardGlow = null,
   faceQuarterTurns = 0,
   onLoad,
@@ -509,32 +509,34 @@ export function FoilCardImage({
     }) === "webgl";
 
   const deviceTilt = useDeviceTilt(FOIL_MAX_TILT_DEG, trackPointer && useWebgl);
-  const deviceLean = deviceTilt.lean;
+  const { lean: deviceLean, turn: deviceTurn, acceleration } = deviceTilt;
   const isDriven = isActive || Boolean(deviceLean);
 
   /** Lorcana dual-frag only — Pokémon keeps one Live frag with `_Time` + light. */
   const hasTimeSibling = foilMaterialHasTimeSibling(material);
-  const leanAmplitude = foilLeanAmplitude({
-    timeFactor: material?.floats._TimeFactor,
-    hasTimeSibling,
-  });
+  const followsTilt =
+    hasTimeSibling && tiltPhaseLawOf(material?.scene) !== null;
 
   const applyLean = useCallback(
-    (lean: Lean, opts?: { engageTiltProgram?: boolean; glare?: number }) => {
+    (
+      lean: Lean,
+      opts?: {
+        engageTiltProgram?: boolean;
+        glare?: number;
+        /** Rotation réelle de l'appareil, quand c'est lui qui mène. */
+        turn?: DeviceTilt["turn"];
+      },
+    ) => {
       // Screen lean → card-local when OrientedMediaRotator spun the face.
       const local = leanForFaceQuarterTurns(lean, faceQuarterTurns);
-      const xy = liveWebglTiltFromLight(
-        local.lightX,
-        local.lightY,
-        leanAmplitude,
-      );
+      const xy = tiltFromLight(local.lightX, local.lightY);
       tiltUniformRef.current = xy;
       const renderer = rendererRef.current;
       if (renderer) {
         // Dual-frag (Lorcana): hover must flip to the tilt sibling immediately.
         // Single-frag Live (Pokémon): stay on the clock — engageTilt would freeze
         // `_Time` and pose the foil under the cursor.
-        if (opts?.engageTiltProgram && hasTimeSibling) {
+        if (opts?.engageTiltProgram && followsTilt) {
           renderer.setScrollMode("tilt");
         }
         renderer.setTilt(xy[0], xy[1]);
@@ -543,8 +545,13 @@ export function FoilCardImage({
       // scroll. `tiltX`/`tiltY` are rotations *about* X and Y, so they land on
       // the Euler components of the same name. Tip sits *inside* the rotator,
       // so use remapped degrees (not screen-space).
-      leanDegreesRef.current = [local.tiltX, local.tiltY];
-      renderer?.setLeanDegrees(local.tiltX, local.tiltY);
+      // L'appareil en main tourne vraiment : le client suit cet angle-là, pas
+      // l'inclinaison que l'app dessine en retour.
+      const turned = opts?.turn
+        ? leanForFaceQuarterTurns({ ...lean, ...opts.turn }, faceQuarterTurns)
+        : local;
+      leanDegreesRef.current = [turned.tiltX, turned.tiltY];
+      renderer?.setLeanDegrees(turned.tiltX, turned.tiltY);
       const frame = frameRef.current;
       if (frame) {
         frame.style.setProperty("--rotateX", `${local.tiltY}deg`);
@@ -558,7 +565,7 @@ export function FoilCardImage({
         }
       }
     },
-    [leanAmplitude, hasTimeSibling, bagged, packagingOnly, faceQuarterTurns],
+    [followsTilt, bagged, packagingOnly, faceQuarterTurns],
   );
 
   // Physical lean follows the same `cos(t)` Time mode uses for the foil, with
@@ -680,8 +687,8 @@ export function FoilCardImage({
   useEffect(() => {
     if (!deviceLean || isActive) return;
     noteLean(deviceLean, 0.4);
-    applyLean(deviceLean, { engageTiltProgram: true });
-  }, [deviceLean, isActive, applyLean, noteLean]);
+    applyLean(deviceLean, { engageTiltProgram: true, turn: deviceTurn });
+  }, [deviceLean, deviceTurn, isActive, applyLean, noteLean]);
 
   useEffect(() => {
     if (!useWebgl || !rendererReady) return;
@@ -692,21 +699,20 @@ export function FoilCardImage({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const mode = foilScrollModeForInteraction({
       isDriven,
-      hasTimeSibling,
+      followsTilt,
       prefersReducedMotion: prefersReduced,
     });
     renderer.setScrollMode(mode);
     if (mode === "tilt" && prefersReduced && !isDriven) {
       renderer.setTilt(0, 0);
+      renderer.setLeanDegrees(0, 0);
     }
-  }, [useWebgl, rendererReady, isDriven, hasTimeSibling]);
+  }, [useWebgl, rendererReady, isDriven, followsTilt]);
 
   useEffect(() => {
-    if (disableCompass) return;
-    if (!useWebgl || !rendererReady) return;
-    if (deviceTilt.alpha == null) return;
-    rendererRef.current?.setDeviceRotationDegrees(deviceTilt.alpha);
-  }, [disableCompass, useWebgl, rendererReady, deviceTilt.alpha]);
+    if (!useWebgl || !rendererReady || !acceleration) return;
+    rendererRef.current?.setDeviceGravity(acceleration);
+  }, [useWebgl, rendererReady, acceleration]);
 
   const cssFace = (
     <CssFoilFace

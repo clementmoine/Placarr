@@ -1793,6 +1793,12 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   - **Corriger les UV par `_ST` des textures de carte** plutôt que de les
     reposer dans leur carré : quatre lectures du client se font sans `_ST`
     (`RGBFoil.frag:218`, `SunPillar.frag:127` et `:304`, `SvUltra.frag:91`).
+- **Complément (2026-12-17, mouvement)** : `motion` porte ce que le client tire
+  du mouvement de l'appareil (phase, orientation par paliers). Pour un client
+  natif, les constantes nommées se lisent dans `global-metadata.dat`
+  (`lib/unity/il2cppMetadata.ts`) à chaque Sync ; un nombre écrit au fil du
+  code compilé est transcrit dans la déclaration du pack, avec sa méthode et la
+  version lue.
 
 ## ADR-054 — Visuels d'étagère distants, téléchargés depuis les seules adresses déclarées
 

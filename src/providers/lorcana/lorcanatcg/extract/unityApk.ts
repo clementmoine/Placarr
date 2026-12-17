@@ -57,6 +57,10 @@ function listApkFiles(apkDir: string): string[] {
     .filter((file) => statSync(file).isFile());
 }
 
+export function lorcanaApksDir(repo: string): string {
+  return path.join(repo, "data/lorcana/staging/apks");
+}
+
 function listRegularFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -77,17 +81,20 @@ export function lorcanaUnityArtifactsFresh(repo: string): boolean {
   const back = path.join(packCardsDir(repo, "lorcana"), "back.webp");
   const shaders = listRegularFiles(path.join(foilDir, "shaders"));
   const textures = listRegularFiles(path.join(foilDir, "textures"));
-  // Une installation d'avant les défauts de shader relit le bundle.
+  // Une installation d'avant les défauts de shader ou la scène relit le client.
   const props = path.join(foilDir, "shaderProps.json");
-  if (![manifest, back, props].every((file) => existsSync(file))) return false;
+  const scene = path.join(foilDir, "scene.json");
+  if (![manifest, back, props, scene].every((file) => existsSync(file)))
+    return false;
   if (!shaders.length || !textures.length) return false;
-  const apks = listApkFiles(path.join(repo, "data/lorcana/staging/apks"));
+  const apks = listApkFiles(lorcanaApksDir(repo));
   if (!apks.length) return false;
   const newestApk = Math.max(...apks.map((file) => statSync(file).mtimeMs));
   const oldestOut = Math.min(
     statSync(manifest).mtimeMs,
     statSync(back).mtimeMs,
     statSync(props).mtimeMs,
+    statSync(scene).mtimeMs,
     ...shaders.map((file) => statSync(file).mtimeMs),
     ...textures.map((file) => statSync(file).mtimeMs),
   );
@@ -200,7 +207,7 @@ export function resolveLorcanaUnityDataDir(opts: {
     return mergeApksToUnityData(inputs, persist);
   }
 
-  const defaultApks = path.join(opts.repo, "data/lorcana/staging/apks");
+  const defaultApks = lorcanaApksDir(opts.repo);
   const hasDefaultApks = existsSync(defaultApks);
   const inputs = hasDefaultApks ? listUnityApks(defaultApks) : [];
   if (inputs.length === 1) {

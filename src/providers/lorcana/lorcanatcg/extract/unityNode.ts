@@ -18,12 +18,14 @@ import {
   applyAstcToManifest,
   buildLorcanaManifest,
 } from "@/providers/lorcana/lorcanatcg/extract/materials";
+import { syncLorcanaScene } from "@/providers/lorcana/lorcanatcg/extract/scene";
 import {
   dumpLorcanaCardBack,
   dumpLorcanaTextures,
   loadLorcanaUnityBundle,
 } from "@/providers/lorcana/lorcanatcg/extract/textures";
 import {
+  lorcanaApksDir,
   primaryUnityBundlePath,
   resolveLorcanaUnityDataDir,
 } from "@/providers/lorcana/lorcanatcg/extract/unityApk";
@@ -152,6 +154,14 @@ export async function extractUnityNode(
     (name) => name in maps.tilt,
   );
   writeJsonFile(path.join(foilDir, "shaderProps.json"), props);
+
+  const { motion } = syncLorcanaScene({
+    apksDir: lorcanaApksDir(opts.repo),
+    foilDir,
+  });
+  if (!motion?.tiltPhase.value || !motion.deviceRotation.value) {
+    rawLog.warn("  ⚠ motion law not read — tilt keeps the time scroll");
+  }
 
   rawLog.info("Phase 2 — materials");
   const indexed = indexObjects(unity.am, shadersByPath);

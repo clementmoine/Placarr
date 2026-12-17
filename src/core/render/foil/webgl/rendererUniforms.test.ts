@@ -361,3 +361,70 @@ it("un axe de lumière dans la fiche ne penche plus la carte au repos", async ()
   );
   renderer.destroy();
 });
+
+it("la phase et l'orientation suivent la loi de la scène, lissées", async () => {
+  const { gl, uniforms } = fakeGl();
+  const material: FoilMaterial = {
+    graph: "Scroll",
+    fragment: "tilt.frag",
+    fragmentTime: "time.frag",
+    keywords: [],
+    floats: { _TimeFactor: 0.4 },
+    colors: {},
+    textures: {},
+    scene: parseFoilScene({
+      motion: {
+        tiltPhase: {
+          value: { rest: [1, 0], perRadian: 0.75, smoothTime: 0.1 },
+          source: "x",
+        },
+        deviceRotation: {
+          value: {
+            uprightLimit: 0.7,
+            smoothTime: 0.5,
+            buckets: [
+              { min: null, max: 0.6, degrees: 0 },
+              { min: 0.4, max: null, degrees: 90 },
+            ],
+          },
+          source: "x",
+        },
+      },
+    }),
+  };
+  const renderer = createWebglFoilRenderer(
+    { getContext: () => gl, width: 1, height: 1 } as never,
+    material,
+    { artUrl: "" } as never,
+    "",
+  );
+  await renderer.ready;
+  const run = (ms: number) => {
+    for (const end = now + ms; now < end;) {
+      tick();
+      now += 16;
+    }
+  };
+
+  renderer.setScrollMode("tilt");
+  renderer.setLeanDegrees(0, 180 / Math.PI);
+  tick();
+  expect(uniforms._Tilt).toEqual([1, 0]);
+  run(100);
+  expect(uniforms._Tilt![0]).toBeGreaterThan(1.2);
+  expect(uniforms._Tilt![0]).toBeLessThan(1.75);
+  run(1500);
+  expect(uniforms._Tilt![0]).toBeCloseTo(1.75, 3);
+  expect(uniforms._Tilt![1]).toBeCloseTo(0);
+  // Arrivée à sa cible, la carte ne redessine plus.
+  expect(frames).toHaveLength(0);
+
+  renderer.setDeviceGravity({ x: 1, z: 0 });
+  run(200);
+  const turning = uniforms._DeviceRotationDegrees![0]!;
+  expect(turning).toBeGreaterThan(0);
+  expect(turning).toBeLessThan(90);
+  run(6000);
+  expect(uniforms._DeviceRotationDegrees![0]).toBeCloseTo(90, 2);
+  renderer.destroy();
+});

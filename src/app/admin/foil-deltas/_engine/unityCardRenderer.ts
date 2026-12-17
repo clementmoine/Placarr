@@ -20,6 +20,7 @@ import {
   fetchImageBitmap,
 } from "@/core/render/foil/cache";
 import { foilTextureInternalFormat } from "@/core/render/foil/capabilities";
+import { tiltPhase } from "@/core/render/foil/clientMotion";
 import { subscribeFoilFrame } from "@/core/render/foil/clock";
 import type {
   FoilMaterial,
@@ -54,6 +55,7 @@ import {
   worldToObjectColumns,
 } from "@/core/render/foil/cardPose";
 import {
+  cssAnglesFromPointer,
   advanceGlobal,
   cameraPosition,
   cardBasisFromPointer,
@@ -77,7 +79,7 @@ export type UnityCardRendererOptions = {
   /**
    * Phase d'inclinaison que le client pose par script sur un vec2. Au repos
    * elle suit `amplitude × cos(t)`, la loi de la variante au repos du même
-   * fragment ; sous le pointeur, le pointeur borné à la même amplitude.
+   * fragment ; sous le pointeur, la loi lue dans le client, sans son lissage.
    */
   tiltPhase?: { uniform: string; amplitudeFloat: string };
   /**
@@ -841,11 +843,16 @@ export function createUnityCardRenderer(
     if (dynamic.cosTime) gl.uniform4fv(dynamic.cosTime, foilCosTime(seconds));
     if (dynamic.tiltPhase && options.tiltPhase) {
       const amplitude = material.floats[options.tiltPhase.amplitudeFloat] ?? 0;
-      if (hovering) {
+      const law = scene.tiltPhaseLaw;
+      if (hovering && law) {
+        const lean = cssAnglesFromPointer(
+          scene.maxTiltDeg,
+          pointer[0],
+          pointer[1],
+        );
         gl.uniform2f(
           dynamic.tiltPhase,
-          (pointer[0] * amplitude) / 2,
-          (pointer[1] * amplitude) / 2,
+          ...tiltPhase(law, lean.rotateXDeg, lean.rotateYDeg),
         );
       } else {
         gl.uniform2f(dynamic.tiltPhase, amplitude * Math.cos(seconds), 0);

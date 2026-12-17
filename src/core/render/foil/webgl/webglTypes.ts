@@ -1,3 +1,4 @@
+import type { FoilGravity } from "@/core/render/foil/clientMotion";
 import type { FoilS3tcBinding } from "@/core/render/foil/types";
 
 export type WebglFoilSurfaces = {
@@ -33,14 +34,16 @@ export type WebglFoilRenderer = {
   ready: Promise<void>;
   setTilt(x: number, y: number): void;
   /**
-   * The same lean as {@link setTilt}, in degrees about the card's X and Y axes.
-   *
-   * Lorcana's fragments scroll a phase and want the normalised amount; Pocket's
-   * dumped fragments take a real Euler rotation (`_Rotation`, multiplied by
-   * π/180 inside the shader) and need the angle the card is actually leaning at.
+   * Rotation de la carte, ou de l'appareil qui la tient, autour de X et de Y :
+   * degrés au sens de CSS. La scène du client dit quelle phase en tirer ; sans
+   * loi attestée, sans effet.
    */
   setLeanDegrees(x: number, y: number): void;
   setScrollMode(mode: WebglFoilScrollMode): void;
-  setDeviceRotationDegrees(degrees: number): void;
+  /**
+   * Gravité lue par l'appareil, dans le repère de l'écran. La scène du client
+   * en tire une orientation par paliers.
+   */
+  setDeviceGravity(gravity: FoilGravity): void;
   destroy(): void;
 };

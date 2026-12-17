@@ -9,6 +9,7 @@
  * et en tire ce qu'un fragment extrait attend. Il ne connaît ni jeu ni finish.
  */
 
+import type { FoilTiltPhaseLaw } from "@/core/render/foil/clientMotion";
 import {
   tiltedBasis,
   type CardBasis,
@@ -49,6 +50,8 @@ export type UnityCardScene = {
   rest: UnityCardBasis;
   /** Sens de la face en espace objet, quand la scène extraite le donne. */
   face?: UnityCardBasis;
+  /** Phase que le client tire de la rotation de la carte. */
+  tiltPhaseLaw?: FoilTiltPhaseLaw | null;
   /** Distance de la caméra, le long de la normale au repos, en unités d'objet. */
   cameraDistance: number;
   /**

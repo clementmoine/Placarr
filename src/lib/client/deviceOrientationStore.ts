@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  accelerationFromOrientation,
+  deviceTurnSince,
   gravityFromOrientation,
   deviceCanProvideOrientationTilt,
   orientationNeedsPermission,
@@ -29,22 +31,25 @@ import {
  */
 const SMOOTHING = 0.18;
 
+const NO_TURN = { tiltX: 0, tiltY: 0 } as const;
+
 export type OrientationSnapshot = {
   /** Smoothed direction of gravity in the device's frame. */
   gravity: GravityVector;
   /** How the phone was held when the first reading arrived. */
   baseline: GravityVector;
-  /**
-   * Compass heading in degrees (`DeviceOrientationEvent.alpha`), or `null`
-   * when the sensor does not report one. Fed to Unity as `_DeviceRotationDegrees`.
-   */
-  alpha: number | null;
+  /** Gravité brute, dans le repère de l'écran. */
+  acceleration: { x: number; z: number };
+  /** Rotation réelle de l'appareil depuis la référence, en degrés CSS. */
+  turn: { tiltX: number; tiltY: number };
 };
 
 let snapshot: OrientationSnapshot | null = null;
 let smoothed: GravityVector | null = null;
 let baseline: GravityVector | null = null;
-let alpha: number | null = null;
+/** Dernière lecture, et celle qui vaut « à plat » : même instant que `baseline`. */
+let latest: OrientationReading | null = null;
+let origin: OrientationReading | null = null;
 let granted = false;
 /**
  * Opt-in. A phone can tilt, but the card stays on its idle sheen until the
@@ -58,9 +63,17 @@ function announce() {
   for (const listener of listeners) listener();
 }
 
-function handleReading(reading: OrientationReading) {
+function screenAngle(): number {
+  return typeof screen === "undefined" ? 0 : (screen.orientation?.angle ?? 0);
+}
+
+function handleReading({ alpha, beta, gamma }: OrientationReading) {
+  // Une copie : l'événement du navigateur ne survit pas à son tour.
+  const reading = { alpha, beta, gamma };
   const gravity = gravityFromOrientation(reading);
   if (!gravity) return;
+  latest = reading;
+  origin ??= reading;
 
   smoothed = smoothGravity(smoothed, gravity, SMOOTHING);
   if (baseline) {
@@ -70,20 +83,22 @@ function handleReading(reading: OrientationReading) {
     const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     // Un vrai saut d'axes (changement d'orientation) donne une distance
     // proche de 2 ; un simple tilt maximal reste sous ~1.5.
-    if (dist > 1.8) baseline = smoothed;
+    if (dist > 1.8) {
+      baseline = smoothed;
+      origin = reading;
+    }
   } else {
     baseline = smoothed;
   }
-  if (reading.alpha != null && Number.isFinite(reading.alpha)) {
-    // Same light smoothing as gravity — raw compass jumps make varnish bevels twitch.
-    alpha =
-      alpha == null
-        ? reading.alpha
-        : alpha + (reading.alpha - alpha) * SMOOTHING;
-  }
   // A fresh object per reading, the same object between them: that identity is
   // what `useSyncExternalStore` uses to decide whether anything happened.
-  snapshot = { gravity: smoothed, baseline, alpha };
+  const angle = screenAngle();
+  snapshot = {
+    gravity: smoothed,
+    baseline,
+    acceleration: accelerationFromOrientation(reading, angle)!,
+    turn: deviceTurnSince(origin, reading, angle) ?? NO_TURN,
+  };
   announce();
 }
 
@@ -117,8 +132,9 @@ export function subscribeToDeviceOrientation(listener: () => void): () => void {
 export function resetOrientationBaseline(): void {
   if (!smoothed) return;
   baseline = smoothed;
+  origin = latest;
   if (snapshot) {
-    snapshot = { ...snapshot, baseline };
+    snapshot = { ...snapshot, baseline, turn: NO_TURN };
     announce();
   }
 }
@@ -197,7 +213,8 @@ export function resetDeviceOrientationStore(): void {
   snapshot = null;
   smoothed = null;
   baseline = null;
-  alpha = null;
+  latest = null;
+  origin = null;
   granted = false;
   motionEnabled = false;
   listeners.clear();

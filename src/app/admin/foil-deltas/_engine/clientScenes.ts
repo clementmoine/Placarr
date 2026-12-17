@@ -45,6 +45,7 @@ import {
   cardViewpoint,
   meshFace,
   restPose,
+  tiltPhaseLawOf,
   type FoilScene,
 } from "@/core/render/foil/scene";
 import type {
@@ -349,6 +350,7 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
     ],
   },
   [LORCANA_EFFECT_PACK_ID]: {
+    sceneFile: "scene.json",
     uvRectFile: null,
     tiltFields: null,
     cardRects: null,
@@ -398,11 +400,6 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
         label: "Texture par défaut",
         value: "celle que le shader déclare, pour un slot non lié",
         proof: "shaderProps.json (m_ParsedForm.m_PropInfo)",
-      },
-      {
-        label: "Phase sous le pointeur",
-        value: "pointeur borné à ± _TimeFactor au total",
-        proof: null,
       },
     ],
   },
@@ -612,6 +609,16 @@ export function sceneFromDump(
       proof: null,
     });
   }
+  const tiltPhaseLaw = tiltPhaseLawOf(extracted);
+  if (recipe.tiltPhase) {
+    facts.push({
+      label: "Phase sous le pointeur",
+      value: tiltPhaseLaw
+        ? `(${tiltPhaseLaw.rest.join(", ")}) + ${tiltPhaseLaw.perRadian} × angle de la carte en radians`
+        : "comme au repos",
+      proof: extracted?.motion?.tiltPhase.source ?? null,
+    });
+  }
   if (dump.managed === "absent") {
     facts.push({
       label: "Constantes du code",
@@ -642,6 +649,7 @@ export function sceneFromDump(
               : null,
           )),
       face: meshFace(extracted),
+      tiltPhaseLaw,
       cameraDistance: context
         ? context.view.distance * unit
         : (viewpoint?.eyeDistance ?? cameraDistance * unit),

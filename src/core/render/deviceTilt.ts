@@ -7,10 +7,7 @@
 
 /** A device orientation reading, in degrees, as the browser reports it. */
 export type OrientationReading = {
-  /**
-   * Compass heading, 0..360. The app feeds this into `_DeviceRotationDegrees`
-   * (foil bevels rotate with how the phone faces the room). Null on desktop.
-   */
+  /** Rotation about the axis out of the screen, 0..360. Null on desktop. */
   alpha?: number | null;
   /** Front-to-back tilt, -180..180. */
   beta: number | null;
@@ -61,6 +58,76 @@ export function gravityFromOrientation(
     x: -Math.cos(b) * Math.sin(g),
     y: -Math.sin(b),
     z: -Math.cos(b) * Math.cos(g),
+  };
+}
+
+/**
+ * Ce que l'accéléromètre lirait au repos, en g, dans le repère de l'écran : x
+ * vers sa droite, z vers l'œil.
+ *
+ * `screenAngle` est `screen.orientation.angle` : quand la page pivote avec
+ * l'appareil, la carte reste droite pour qui la regarde.
+ */
+export function accelerationFromOrientation(
+  reading: OrientationReading,
+  screenAngle: number,
+): { x: number; z: number } | null {
+  const down = gravityFromOrientation(reading);
+  if (!down) return null;
+  const a = screenAngle * DEGREES_TO_RADIANS;
+  // `gravityFromOrientation` a son x vers la gauche de l'appareil.
+  return { x: -down.x * Math.cos(a) - down.y * Math.sin(a), z: down.z };
+}
+
+/** Matrice appareil → monde du W3C : Z(alpha) · X(beta) · Y(gamma). */
+function deviceMatrix(reading: OrientationReading): number[][] | null {
+  const { beta, gamma } = reading;
+  if (beta == null || gamma == null) return null;
+  const angles = [reading.alpha ?? 0, beta, gamma];
+  if (!angles.every(Number.isFinite)) return null;
+  const [a, b, g] = angles.map((deg) => deg * DEGREES_TO_RADIANS);
+  const [ca, sa] = [Math.cos(a!), Math.sin(a!)];
+  const [cb, sb] = [Math.cos(b!), Math.sin(b!)];
+  const [cg, sg] = [Math.cos(g!), Math.sin(g!)];
+  return [
+    [ca * cg - sa * sb * sg, -cb * sa, ca * sg + cg * sa * sb],
+    [sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * cg * sb],
+    [-cb * sg, sb, cb * cg],
+  ];
+}
+
+/**
+ * De combien l'appareil a tourné depuis `from`, autour des axes X et Y de
+ * l'écran : degrés au sens de CSS, comme `tiltX` et `tiltY`.
+ *
+ * C'est l'angle qu'un gyroscope cumule, sans sa dérive. Passer par les matrices
+ * évite la couture des angles d'Euler quand l'appareil est tenu droit.
+ */
+export function deviceTurnSince(
+  from: OrientationReading,
+  to: OrientationReading,
+  screenAngle: number,
+): { tiltX: number; tiltY: number } | null {
+  const before = deviceMatrix(from);
+  const after = deviceMatrix(to);
+  if (!before || !after) return null;
+  // avant⁻¹ · après : la rotation vue de l'appareil.
+  const turn = [0, 1, 2].map((i) =>
+    [0, 1, 2].map((j) =>
+      [0, 1, 2].reduce((sum, k) => sum + before[k]![i]! * after[k]![j]!, 0),
+    ),
+  );
+  const trace = turn[0]![0]! + turn[1]![1]! + turn[2]![2]!;
+  const angle = Math.acos(Math.min(1, Math.max(-1, (trace - 1) / 2)));
+  const sine = Math.sin(angle);
+  const scale = sine < 1e-6 ? 0 : angle / (2 * sine) / DEGREES_TO_RADIANS;
+  const x = (turn[2]![1]! - turn[1]![2]!) * scale;
+  const y = (turn[0]![2]! - turn[2]![0]!) * scale;
+  const a = screenAngle * DEGREES_TO_RADIANS;
+  return {
+    // CSS a son axe Y vers le bas : le sens de X s'inverse.
+    tiltX: -(x * Math.cos(a) - y * Math.sin(a)),
+    tiltY: x * Math.sin(a) + y * Math.cos(a),
   };
 }
 

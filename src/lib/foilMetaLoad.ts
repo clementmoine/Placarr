@@ -43,6 +43,7 @@ export const FOIL_META_KEYS = {
   pokemonScene: "pokemon/foil/scene.json",
   pokemonShaderProps: "pokemon/foil/shaderProps.json",
   laminates: "pokemon/foil/laminates.json",
+  lorcanaScene: "lorcana/foil/scene.json",
   lorcanaShaderProps: "lorcana/foil/shaderProps.json",
   fusionWorldScene: "dragonball/fw/foil/scene.json",
   fusionWorldShaderProps: "dragonball/fw/foil/shaderProps.json",
@@ -307,6 +308,7 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       { field: "cardsIndex", key: FOIL_META_KEYS.lorcanaCardsIndex },
       { field: "manifest", key: FOIL_META_KEYS.lorcanaManifest },
       { field: "webRecipes", key: FOIL_META_KEYS.lorcanaWebRecipes },
+      { field: "scene", key: FOIL_META_KEYS.lorcanaScene },
       { field: "shaderProps", key: FOIL_META_KEYS.lorcanaShaderProps },
     ],
     assetFallbacks: [
@@ -317,6 +319,10 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
       {
         key: FOIL_META_KEYS.lorcanaWebRecipes,
         url: "/assets/lorcana/web/recipes.json",
+      },
+      {
+        key: FOIL_META_KEYS.lorcanaScene,
+        url: "/assets/lorcana/scene.json",
       },
       {
         key: FOIL_META_KEYS.lorcanaShaderProps,

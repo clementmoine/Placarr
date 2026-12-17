@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth/config";
 import { cataloguePackInfo } from "@/lib/admin/cataloguePacks";
-import "@/lib/foilMetaLoad.server";
+import { refreshFoilMeta } from "@/lib/foilMetaLoad.server";
 import {
   loadCardsIndexJson,
   loadFoilManifest,
@@ -34,6 +34,7 @@ export async function GET(req: Request) {
   if (!pack?.hasFoilMeta) {
     return NextResponse.json({ error: "unknown pack" }, { status: 400 });
   }
+  refreshFoilMeta();
   if (pack.id === "lorcana") {
     return NextResponse.json({
       cardsIndex: loadCardsIndexJson("lorcana"),

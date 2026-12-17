@@ -64,18 +64,6 @@ function materialSheets(): Record<
   >;
 }
 
-/**
- * MAT leaves that reuse a dumped `.frag` but ship their own sheet / TexEnvs.
- * Live `foil_effect` never names these; playroom still lists them for parity.
- */
-export const POKEMON_MAT_ALIASES = {
-  FlatSilver_CC: "FlatSilver",
-  Rainbow02: "Rainbow",
-  SwSecreT02: "SwSecret",
-} as const satisfies Record<string, PokemonPaperFoilName>;
-
-export type PokemonMatAliasName = keyof typeof POKEMON_MAT_ALIASES;
-
 /** Shared motif under `/assets/pokemon/textures/`, réglée comme dans le client. */
 function shared(stem: string): FoilTextureBinding {
   const flags = loadTextureFlags() as Record<
@@ -89,63 +77,6 @@ function shared(stem: string): FoilTextureBinding {
     srgb: true,
     ...settings,
   };
-}
-
-/**
- * Échantillonneurs que le shader lit sans les déclarer : HLSLcc a perdu leur
- * nom, aucune fiche ni aucun défaut ne les remplit. Ils servent de graine de
- * bruit ; la plaque de bruit liée ici est **non attestée**, choisie parce que
- * les mêmes finishes s'en servent ailleurs.
- */
-const UNATTESTED_SAMPLERS: Record<string, Record<string, string>> = {
-  CrackedIce: {
-    _Sampler5779: "FX_T_Noise_Dim",
-    _Sampler5781: "FX_T_Noise_Dim",
-    _Sampler5783: "FX_T_Noise_Dim",
-    _Sampler5785: "FX_T_Noise_Dim",
-  },
-  Stamped: { _Sampler5868: "FX_T_Noise_Dim" },
-};
-
-/** Feuille du playroom sans fiche propre : le laminé que portent des cartes. */
-const LAMINATE_LEAVES: Record<string, string> = {
-  FlatSilver_CC: "ReverseLaminatePokeBall",
-};
-
-/**
- * `SwSecret.frag` est le seul fragment du client `cf40df27e3ae` à lire encore
- * cet ancien global (`_Time.y × global`). Rien de lu dans le client ne le
- * pose : 1 (vitesse normale) est non attesté, choisi par le propriétaire pour
- * que le finish défile comme les autres plutôt que de rester figé à 0.
- */
-const LEGACY_MOTION_ON = { _GlobalReducedMotionSetting: 1 };
-
-/** Flottants qu'un finish lit et que rien de lu dans le client ne pose. */
-const SHARED_FLOAT_OVERRIDES: Record<string, Record<string, number>> = {
-  SwSecret: LEGACY_MOTION_ON,
-  SwSecreT02: LEGACY_MOTION_ON,
-};
-
-/**
- * Flottants de la fiche. Live sometimes leaves
- * `_FoilAnimation = 0` while `_FoilScrollingOn = 1` (SolidColor) — the GLES
- * frags only read the former, so a zero freezes the spectrum scroll forever.
- */
-export function mergeMaterialFloats(
-  sheetFloats: Record<string, number> | undefined,
-  sheetName?: string,
-): Record<string, number> {
-  const floats = {
-    ...sheetFloats,
-    ...(sheetName ? (SHARED_FLOAT_OVERRIDES[sheetName] ?? {}) : {}),
-  };
-  if (
-    (floats._FoilScrollingOn ?? 0) > 0 &&
-    (floats._FoilAnimation ?? 0) === 0
-  ) {
-    floats._FoilAnimation = 1;
-  }
-  return floats;
 }
 
 /**
@@ -192,7 +123,6 @@ function motifsForLeaf(
   const generated = loadSharedMotifs();
   return {
     ...(generated[sheetName] ?? generated[fragStem] ?? {}),
-    ...(UNATTESTED_SAMPLERS[fragStem] ?? {}),
   };
 }
 
@@ -226,7 +156,7 @@ function materialForSheet(
     // only re-blit art through Standard lighting (SDL=1 noop) and fake a gap.
     ...(isNonFoil ? { webgl: false as const } : {}),
     textures,
-    floats: mergeMaterialFloats(sheet?.floats, sheetName),
+    floats: { ...sheet?.floats },
     // Scène du client (ADR-053) : UV du mesh `Card` (il n'occupe qu'une partie
     // de sa texture carrée, `*_ST` reste l'identité de la fiche), pose de la
     // carte au repos, bloc de propriétés par-dessus la fiche, temps du foil.
@@ -239,12 +169,9 @@ function materialForSheet(
   };
 }
 
-/** Playroom / admin picker — foiled leaves + sheet aliases; no NonFoil. */
+/** Playroom / admin picker — foiled leaves; no NonFoil. */
 export function listPokemonMaterialNames(): string[] {
-  return [
-    ...listPokemonEffectFoilNames(),
-    ...(Object.keys(POKEMON_MAT_ALIASES) as PokemonMatAliasName[]),
-  ];
+  return listPokemonEffectFoilNames();
 }
 
 /**
@@ -282,13 +209,6 @@ function baseMaterialFor(name: string): FoilMaterial | null {
   const cached = BASE_MATERIALS.get(name);
   if (cached) return cached;
 
-  const aliasFrag = POKEMON_MAT_ALIASES[name as PokemonMatAliasName] ?? null;
-  if (aliasFrag) {
-    const m = materialForSheet(name, aliasFrag);
-    BASE_MATERIALS.set(name, m);
-    return m;
-  }
-
   const names = listPokemonFoilNames();
   if (names.includes(name)) {
     const m = materialForSheet(name, name);
@@ -314,7 +234,7 @@ export function paperMaterial(
   const base = direct ?? (mapped ? baseMaterialFor(mapped) : null);
   if (!base) return null;
   const leaf = direct ? name : (mapped ?? name);
-  const mask = (opts?.foilMask ?? LAMINATE_LEAVES[leaf] ?? "").trim();
+  const mask = (opts?.foilMask ?? "").trim();
   const plate =
     opts?.laminate ??
     (mask && mask !== "None"
@@ -341,13 +261,6 @@ export function paperMaterial(
  *
  * `resolveCssRecipe` reads leaves first and falls back to the catalogue bucket,
  * so a leaf it has no recipe for still lands on the everyday holo.
- *
- * A known leaf answers as *itself*, which is the same precedence `paperMaterial`
- * uses (`direct ?? mapped`) and for the same reason. `foilManifestToShader`
- * collapses sheet aliases onto their `.frag` stem — `FlatSilver_CC` becomes
- * `FlatSilver` — which is right for picking a shader and wrong for naming a
- * finish: the CC leaf binds the Poké Ball laminate that plain FlatSilver has no
- * trace of. Asking first cost the CC prints their own look entirely.
  */
 export function parsePaperMaterialName(name: string): {
   finish: string | null;

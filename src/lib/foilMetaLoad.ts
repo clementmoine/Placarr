@@ -101,6 +101,13 @@ export function resetFoilMetaCache(): void {
   g.__PLACARR_FOIL_META_HYDRATE__ = undefined;
 }
 
+/** Oublie les clés que `isStale` désigne ; la lecture suivante relit le disque. */
+export function dropStaleFoilMeta(isStale: (key: string) => boolean): void {
+  for (const key of Object.keys(cache())) {
+    if (isStale(key)) delete cache()[key];
+  }
+}
+
 /** Pack → cards-index path under `data/` (override when layout differs). */
 const PACK_CARDS_INDEX_KEY: Record<string, string> = {
   lorcana: FOIL_META_KEYS.lorcanaCardsIndex,

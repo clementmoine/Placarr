@@ -19,7 +19,6 @@ import { packLiveFoilMasksPath, packMaterialSheetsPath } from "@/lib/packPaths";
 import { listPokemonEffectFoilNames } from "./foilNames";
 import { liveFoilMaskForBundle } from "./liveFoilMasks";
 import {
-  POKEMON_MAT_ALIASES,
   POKEMON_MATERIAL_NAMES,
   paperMaterial,
   sharedMotifStems,
@@ -57,20 +56,43 @@ const hasDump =
   existsSync(path.join(path.dirname(SHEETS_PATH), "shaderProps.json")) &&
   existsSync(path.join(SHARED_DIR, "TEX_SouthernCross.webp"));
 
+/**
+ * Vrai pour un échantillonneur que le client ne déclare ni ne remplit et que le
+ * fragment ne lit qu'en un point (UV × 5e-8 + constante) : une graine, la même
+ * pour toute la face. Sa texture ne dessine rien ; le repli neutre du moteur
+ * suffit. Son nom est un numéro que chaque version du client change, rien ne
+ * doit donc le citer.
+ */
+function readsOnePointOnly(source: string, slot: string): boolean {
+  const reads = [
+    ...source.matchAll(new RegExp(`texture\\(${slot}, (\\w+)\\.\\w+\\)`, "g")),
+  ];
+  return (
+    reads.length > 0 &&
+    reads.every((read) => {
+      const assigned = source
+        .slice(0, read.index)
+        .match(new RegExp(`\\b${read[1]}(?:\\.\\w+)? = [^;]+;`, "g"))
+        ?.at(-1);
+      const scale = /vs_TEXCOORD0\.\w+ \* vec\d\(([^)]+)\)/.exec(
+        assigned ?? "",
+      )?.[1];
+      return Boolean(
+        scale?.split(",").every((value) => Math.abs(Number(value)) < 1e-6),
+      );
+    })
+  );
+}
+
 describe("pokemon foil layer audit", () => {
   it.skipIf(!hasDump)("every pack material has a dumped frag + sheet", () => {
     const sheets = readJsonFile<Record<string, unknown>>(SHEETS_PATH);
     for (const name of POKEMON_MATERIAL_NAMES) {
-      const fragStem =
-        POKEMON_MAT_ALIASES[name as keyof typeof POKEMON_MAT_ALIASES] ?? name;
       expect(
-        existsSync(path.join(SHADERS_DIR, `${fragStem}.frag`)),
-        `missing frag ${fragStem} for ${name}`,
+        existsSync(path.join(SHADERS_DIR, `${name}.frag`)),
+        `missing frag ${name}`,
       ).toBe(true);
-      expect(
-        sheets[name] ?? sheets[fragStem],
-        `missing sheet ${name}`,
-      ).toBeTruthy();
+      expect(sheets[name], `missing sheet ${name}`).toBeTruthy();
       expect(paperMaterial(name)).toBeTruthy();
     }
   });
@@ -92,7 +114,7 @@ describe("pokemon foil layer audit", () => {
   );
 
   it.skipIf(!hasDump)(
-    "tout échantillonneur a une texture liée ou un défaut de shader attesté",
+    "tout échantillonneur a une texture liée, un défaut de shader attesté, ou ne sert que de graine",
     () => {
       const samplerRe = /uniform\s+(?:mediump\s+)?sampler2D\s+(\w+)\s*;/g;
       const unbound: string[] = [];
@@ -105,9 +127,9 @@ describe("pokemon foil layer audit", () => {
         for (const m of src.matchAll(samplerRe)) {
           const slot = m[1]!;
           if (CARD_SURFACE_SLOTS.has(slot) || mat.textures[slot]) continue;
-          if (!defaultTexture(mat.shaderDefaults, slot)) {
-            unbound.push(`${name}.${slot}`);
-          }
+          if (defaultTexture(mat.shaderDefaults, slot)) continue;
+          if (readsOnePointOnly(src, slot)) continue;
+          unbound.push(`${name}.${slot}`);
         }
       }
       expect(unbound, unbound.join("\n")).toEqual([]);
@@ -163,12 +185,9 @@ describe("pokemon foil layer audit", () => {
     },
   );
 
-  it("pack lists every foil leaf + MAT aliases", () => {
+  it("pack lists every foil leaf", () => {
     for (const name of listPokemonEffectFoilNames()) {
       expect(POKEMON_MATERIAL_NAMES).toContain(name);
-    }
-    for (const alias of Object.keys(POKEMON_MAT_ALIASES)) {
-      expect(POKEMON_MATERIAL_NAMES).toContain(alias);
     }
   });
 

@@ -21,7 +21,6 @@ describe("foilGapMaps", () => {
     expect(
       liveLeavesMissingSharedMotifs({
         foilNames: ["A", "NonFoil"],
-        sheetAliases: [],
         hasShared: (n) => n === "A",
       }),
     ).toEqual([]);
@@ -31,7 +30,6 @@ describe("foilGapMaps", () => {
     expect(
       liveLeavesMissingCssMap({
         foilNames: ["RadiantHolo", "NonFoil"],
-        sheetAliases: [],
         liveFinishCss: { RadiantHolo: "radiantHolo" },
       }),
     ).toEqual([]);

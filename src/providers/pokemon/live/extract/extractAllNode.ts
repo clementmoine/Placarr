@@ -3,10 +3,15 @@
  * ``extract.py``.
  */
 
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { foilPackDir, packStagingDir } from "@/providers/shared/foilPaths";
+import { timeGlobals, type FoilSceneFile } from "@/core/render/foil/scene";
+import {
+  foilPackDir,
+  packDataDir,
+  packStagingDir,
+} from "@/providers/shared/foilPaths";
 import {
   buildKeyedCards,
   writeFoilManifestDump,
@@ -15,11 +20,21 @@ import {
 import { dumpPokemonCardApk } from "@/providers/pokemon/live/extract/dumpCardApk";
 import { extractCardsNode } from "@/providers/pokemon/live/extract/extractCardsNode";
 import { writeCardLaminates } from "@/providers/pokemon/live/extract/cardLaminates";
-import { syncFoilSceneFile } from "@/providers/pokemon/live/extract/foilScene";
+import { loadBundleLedger } from "@/providers/pokemon/live/extract/bundleLedger";
+import {
+  syncFoilSceneFile,
+  writeSceneSpeedFactors,
+} from "@/providers/pokemon/live/extract/foilScene";
 import {
   ensureCssStencilAlpha,
   extractShadersBundle,
 } from "@/providers/pokemon/live/foil/extractShadersBundle";
+import {
+  clientVersionOf,
+  keepShaderKit,
+  kitFromBundle,
+  serveConstantSpeedShaders,
+} from "@/providers/pokemon/live/foil/shaderVersions";
 import { writeMaterialSheets } from "@/providers/pokemon/live/foil/writeMaterialSheets";
 import { writeShaderBundleData } from "@/providers/pokemon/live/foil/shaderBundleData";
 import { pokemonShadersDumpFresh } from "@/providers/pokemon/live/foil/shadersDumpFresh";
@@ -53,6 +68,50 @@ export type ExtractAllNodeReport = {
   cardBackOk: boolean;
   nodeExtract: true;
 };
+
+/**
+ * Garde les fragments de la version courante, puis sert ceux qui défilent à
+ * vitesse constante. Après la scène : elle dit quels globaux sont des temps.
+ */
+export async function serveShaders(
+  repo: string,
+  packDir: string,
+  shadersBundle: string,
+  scene: FoilSceneFile,
+): Promise<void> {
+  const version = clientVersionOf(
+    loadBundleLedger(packDataDir(repo, "pokemon")).contentBase,
+  );
+  if (!version) {
+    rawLog.warn("  version du client inconnue — fragments servis tels quels");
+    return;
+  }
+  if (pathExists(shadersBundle)) {
+    keepShaderKit(packDir, version, kitFromBundle(readFileSync(shadersBundle)));
+  }
+  const served = await serveConstantSpeedShaders({
+    packDir,
+    version,
+    times: timeGlobals(scene).map(({ name, law }) => ({
+      name,
+      law,
+      source: scene.globals[name]?.source ?? name,
+    })),
+  });
+  if (!served) return;
+  writeSceneSpeedFactors(packDir, scene, served.speedFactors);
+  const earlier = Object.entries(served.earlier);
+  if (earlier.length > 0) {
+    rawLog.info(
+      `  vitesse constante → ${earlier.map(([name, from]) => `${name} (${from})`).join(", ")}`,
+    );
+  }
+  if (served.unresolved.length > 0) {
+    rawLog.warn(
+      `  accélèrent dans toutes les versions connues → ${served.unresolved.join(", ")}`,
+    );
+  }
+}
 
 export async function extractAllNode(
   opts: ExtractAllNodeOpts,
@@ -123,6 +182,8 @@ export async function extractAllNode(
   rawLog.info(
     `── foil scene → block=${Object.keys(scene.propertyBlock).length} globals=${Object.keys(scene.globals).length} pose=${scene.pose.rest.value ? "lue" : "non lue"} caméra=${scene.camera.distance.value ? "lue" : "non lue"}`,
   );
+
+  await serveShaders(opts.repo, packDir, shadersBundle, scene);
 
   const carved = await ensureCssStencilAlpha(path.join(packDir, "textures"));
   if (carved.length > 0) {

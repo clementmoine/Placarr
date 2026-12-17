@@ -161,6 +161,8 @@ export function buildFoilScene(
       : (previous?.camera ?? { distance: NOT_FOUND, fovDeg: NOT_FOUND }),
     propertyBlock: client?.propertyBlock ?? previous?.propertyBlock ?? {},
     globals: client?.globals ?? previous?.globals ?? {},
+    // Écrit après la scène, une fois les fragments choisis (`shaderVersions.ts`).
+    speedFactors: previous?.speedFactors ?? {},
   };
 }
 
@@ -198,4 +200,19 @@ export async function syncFoilSceneFile(opts: {
     writeJsonFile(file, next);
   }
   return next;
+}
+
+/** Range les facteurs de vitesse des fragments servis dans `scene.json`. */
+export function writeSceneSpeedFactors(
+  foilDir: string,
+  scene: FoilSceneFile,
+  speedFactors: NonNullable<FoilSceneFile["speedFactors"]>,
+): void {
+  if (JSON.stringify(scene.speedFactors) === JSON.stringify(speedFactors)) {
+    return;
+  }
+  writeJsonFile(path.join(foilDir, FOIL_SCENE_FILE), {
+    ...scene,
+    speedFactors,
+  });
 }

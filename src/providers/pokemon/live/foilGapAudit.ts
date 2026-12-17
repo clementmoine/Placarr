@@ -12,10 +12,7 @@ import { POKEMON_HOLO_SHADER_IDS } from "@/core/render/holoShadersPokemon";
 import { SIMEY_HOLO_SHADER_IDS } from "@/core/render/holoShadersSimey";
 import { isCssFinishFallbackOnly } from "@/effects/pokemon/cssRecipes";
 import { listPokemonFoilNames } from "@/effects/pokemon/foilNames";
-import {
-  POKEMON_MAT_ALIASES,
-  sharedMotifStems,
-} from "@/effects/pokemon/materials";
+import { sharedMotifStems } from "@/effects/pokemon/materials";
 import { fileMtimeMs as mtimeOrZero } from "@/lib/fs/dirs";
 import {
   packCardsDir,
@@ -91,11 +88,9 @@ export const pokemonFoilGapAudit: PackFoilGapAudit = {
   run: () => {
     const dumpFrags = listFragStems(packShadersDir(POKEMON_PACK_ID));
     const foilNames = listPokemonFoilNames();
-    const sheetAliases = Object.keys(POKEMON_MAT_ALIASES);
 
     const missingSharedMotifs = liveLeavesMissingSharedMotifs({
       foilNames,
-      sheetAliases,
       hasShared: (name) => Object.keys(sharedMotifStems(name)).length > 0,
     });
 

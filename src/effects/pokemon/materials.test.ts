@@ -4,14 +4,13 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { foilTextureFile } from "@/effects/foilTextureFile";
+import { loadMaterialSheets } from "@/lib/foilMetaLoad";
 
 import { POKEMON_FOIL_NAMES } from "./foilNames";
 import {
   listPokemonMaterialNames,
-  mergeMaterialFloats,
   paperMaterial,
   parsePaperMaterialName,
-  POKEMON_MAT_ALIASES,
   sharedMotifStems,
 } from "./materials";
 
@@ -233,28 +232,33 @@ describe("pokemon materials shared motifs", () => {
     },
   );
 
-  it("n'invente ni luminosité, ni ombrage, ni limite d'ombre", () => {
-    const floats = mergeMaterialFloats(undefined);
-    expect(floats._OverallBrightness).toBeUndefined();
-    expect(floats._CardLighting_On).toBeUndefined();
-    expect(floats._ShadowDarknessLimit).toBeUndefined();
-  });
-
-  it("ne pose l'ancien global d'animation qu'au finish qui le lit encore", () => {
-    const value = (name: string) =>
-      paperMaterial(name)!.floats._GlobalReducedMotionSetting;
-    expect(value("SvHolo")).toBeUndefined();
-    expect(value("SwSecret")).toBe(1);
-    expect(value("SwSecreT02")).toBe(1);
-  });
-
-  it("FlatSilver_CC / Rainbow02 / SwSecreT02: sheet alias → frag parent", () => {
-    for (const [alias, frag] of Object.entries(POKEMON_MAT_ALIASES)) {
-      const m = paperMaterial(alias)!;
-      expect(m.fragment).toBe(`${frag}.frag`);
+  it("n'ajoute aucun flottant à la fiche du client", () => {
+    const sheets = loadMaterialSheets() as Record<
+      string,
+      { floats?: Record<string, number> } | undefined
+    >;
+    for (const name of listPokemonMaterialNames()) {
+      const material = paperMaterial(name)!;
+      expect(material.floats, name).toEqual(sheets[name]?.floats ?? {});
     }
-    expect(paperMaterial("FlatSilver")!.floats._UseCCFoil).toBe(0);
   });
+
+  it.skipIf(!existsSync(SCENE_FILE))(
+    "le facteur de vitesse vient de la scène, avec sa preuve, pas d'un finish nommé",
+    () => {
+      for (const name of ["SwSecret", "Cosmos", "SvHolo"]) {
+        const material = paperMaterial(name)!;
+        expect(material.floats._GlobalReducedMotionSetting).toBeUndefined();
+        const factor =
+          material.scene!.speedFactors!._GlobalReducedMotionSetting!;
+        // La vitesse que le client donne au temps qui l'a remplacé.
+        expect(factor.value).toBe(
+          material.scene!.globals._GlobalHolofoilAnimTime!.value!.speed,
+        );
+        expect(factor.source).toContain("_GlobalHolofoilAnimTime");
+      }
+    },
+  );
 
   it("ClassicFoil: dump motifs bind without override (me5-5c)", () => {
     expect(sharedMotifStems("ClassicFoil")).toMatchObject({
@@ -271,10 +275,8 @@ describe("pokemon materials shared motifs", () => {
   });
 
   it("Stamped: dump lighting floats + +Z sheet light (no WebGL float hack)", () => {
-    expect(sharedMotifStems("Stamped")._Sampler5868).toBe("FX_T_Noise_Dim");
     const m = paperMaterial("Stamped")!;
     expect(m.fragment).toBe("Stamped.frag");
-    expect(m.textures._Sampler5868?.file).toContain("FX_T_Noise_Dim");
     expect(m.textures._Highlight?.file).toContain("T_Stamped_HighlightPan");
     // MAT dump — UseVertexNomal remaps lit N to +Z; light rest must match.
     expect(m.floats._ShadowDarknessLimit).toBe(0.3);
@@ -308,30 +310,12 @@ describe("pokemon materials shared motifs", () => {
     expect(m.colors._LightDirection?.slice(0, 3)).toEqual([0, 0, 1]);
   });
 
-  it("ne lie à la main que des échantillonneurs que le shader ne déclare pas", () => {
-    expect(paperMaterial("SvHolo")!.textures._Sampler51071).toBeUndefined();
-    const ice = paperMaterial("CrackedIce")!;
-    expect(ice.textures._Sampler5779?.file).toContain("FX_T_Noise_Dim");
-    expect(ice.shaderDefaults?.textures._Sampler5779).toBeUndefined();
-  });
-});
-
-describe("mergeMaterialFloats", () => {
-  it("réveille FoilAnimation quand FoilScrollingOn est allumé", () => {
-    expect(
-      mergeMaterialFloats({
-        _FoilAnimation: 0,
-        _FoilScrollingOn: 1,
-      })._FoilAnimation,
-    ).toBe(1);
-  });
-
-  it("ne touche pas une FoilAnimation déjà non nulle", () => {
-    expect(
-      mergeMaterialFloats({
-        _FoilAnimation: 0.3,
-        _FoilScrollingOn: 1,
-      })._FoilAnimation,
-    ).toBe(0.3);
+  it("ne cite aucun échantillonneur numéroté : leur nom change à chaque version du client", () => {
+    for (const name of listPokemonMaterialNames()) {
+      const numbered = Object.keys(paperMaterial(name)!.textures).filter(
+        (slot) => /^_Sampler\d+$/.test(slot),
+      );
+      expect(numbered, name).toEqual([]);
+    }
   });
 });

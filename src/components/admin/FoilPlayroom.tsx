@@ -1265,7 +1265,8 @@ export function FoilPlayroom({
         <CatalogueSealedBrowser packId={cataloguePackId} locale={locale} />
       ) : !showFoilPlayroom ? (
         <CatalogueBrowser packId={cataloguePackId} locale={locale} />
-      ) : materials.length === 0 ? (
+      ) : materials.length === 0 && !metaReady ? null : materials.length ===
+        0 ? (
         <p className="text-sm text-muted-foreground">
           {fr
             ? "Aucun matériau dumpé pour ce pack."

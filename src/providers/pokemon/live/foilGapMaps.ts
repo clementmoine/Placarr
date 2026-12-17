@@ -65,28 +65,22 @@ export function simeyCssGaps(input: {
 /** Live leaves with a Simey-backed CSS look (others → flare by policy). */
 export function liveLeavesMissingCssMap(input: {
   foilNames: readonly string[];
-  sheetAliases: readonly string[];
   liveFinishCss: Readonly<Record<string, string>>;
   skip?: ReadonlySet<string>;
 }): string[] {
   const skip = input.skip ?? new Set(["NonFoil"]);
-  const need = [...input.foilNames, ...input.sheetAliases].filter(
-    (n) => !skip.has(n),
-  );
+  const need = input.foilNames.filter((n) => !skip.has(n));
   return need.filter((n) => !input.liveFinishCss[n]).sort();
 }
 
 /** Foiled Live leaves that need a `SHARED_BY_FOIL` motif map for WebGL. */
 export function liveLeavesMissingSharedMotifs(input: {
   foilNames: readonly string[];
-  sheetAliases: readonly string[];
   hasShared: (name: string) => boolean;
   skip?: ReadonlySet<string>;
 }): string[] {
   const skip = input.skip ?? new Set(["NonFoil"]);
-  const need = [...input.foilNames, ...input.sheetAliases].filter(
-    (n) => !skip.has(n),
-  );
+  const need = input.foilNames.filter((n) => !skip.has(n));
   return need.filter((n) => !input.hasShared(n)).sort();
 }
 

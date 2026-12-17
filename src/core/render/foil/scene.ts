@@ -61,6 +61,11 @@ export type FoilScene = {
   propertyBlock: Record<string, FoilAttested<number | number[]>>;
   /** Globaux de shader que le client pilote par le temps, par nom. */
   globals: Record<string, FoilAttested<FoilTimeLaw>>;
+  /**
+   * Facteurs de vitesse constants que des fragments multiplient par `_Time`,
+   * par nom d'uniforme.
+   */
+  speedFactors?: Record<string, FoilAttested<number>>;
 };
 
 /** Forme de `scene.json`. */
@@ -139,6 +144,10 @@ function blockValue(raw: unknown): number | number[] | null {
     : null;
 }
 
+function finite(raw: unknown): number | null {
+  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+}
+
 function timeLaw(raw: unknown): FoilTimeLaw | null {
   const law = record(raw);
   const { speed, wrap } = law ?? {};
@@ -191,6 +200,7 @@ export function parseFoilScene(raw: unknown): FoilScene | null {
     },
     propertyBlock: attestedByName(file.propertyBlock, blockValue),
     globals: attestedByName(file.globals, timeLaw),
+    speedFactors: attestedByName(file.speedFactors, finite),
   };
 }
 
@@ -213,12 +223,19 @@ export function cardViewpoint(
   return size && eyeDistance ? { ...size, eyeDistance } : null;
 }
 
-/** Valeur du bloc de propriétés pour cet uniforme ; `null` : non attestée. */
+/**
+ * Valeur constante que la scène donne à cet uniforme (bloc de propriétés, sinon
+ * facteur de vitesse) ; `null` : non attestée.
+ */
 export function propertyBlockValue(
   scene: FoilScene | null | undefined,
   uniform: string,
 ): number | number[] | null {
-  return scene?.propertyBlock[uniform]?.value ?? null;
+  return (
+    scene?.propertyBlock[uniform]?.value ??
+    scene?.speedFactors?.[uniform]?.value ??
+    null
+  );
 }
 
 /** Les globaux de temps dont la loi est attestée. */

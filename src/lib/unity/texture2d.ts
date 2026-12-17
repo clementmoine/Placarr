@@ -511,3 +511,31 @@ export function decodeTexturesFromUnityFs(
 ): DecodedTexture2D[] {
   return listTexture2D(loadUnityFs(data));
 }
+
+/**
+ * Chaîne de mips compressée du client, du plus grand niveau au plus petit,
+ * telle que le bundle la range. Une chaîne tronquée garde ses niveaux entiers.
+ */
+export function mipChain(
+  data: Uint8Array,
+  opts: {
+    width: number;
+    height: number;
+    mipCount: number;
+    levelSize: (width: number, height: number) => number;
+  },
+): { bytes: Buffer; levels: number } | null {
+  let size = 0;
+  let levels = 0;
+  for (; levels < Math.max(1, opts.mipCount); levels++) {
+    const level = opts.levelSize(
+      Math.max(1, opts.width >> levels),
+      Math.max(1, opts.height >> levels),
+    );
+    if (level <= 0 || size + level > data.byteLength) break;
+    size += level;
+  }
+  return levels > 0
+    ? { bytes: Buffer.from(data.subarray(0, size)), levels }
+    : null;
+}

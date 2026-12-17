@@ -11,6 +11,7 @@ import {
   decodeTextureFormat,
   decodeTextureTree,
   dxtMipByteSize,
+  mipChain,
   rawS3tcMip0FromTree,
   rgbaFromTexture2DObject,
   TextureFormat,
@@ -204,5 +205,28 @@ describe("texture2d compressed formats", () => {
       expect(bright).toBeGreaterThan(100);
     }
     expect(hit).toBe(true);
+  });
+});
+
+describe("mipChain", () => {
+  const dxt1 = (w: number, h: number) =>
+    Math.max(1, Math.ceil(w / 4)) * Math.max(1, Math.ceil(h / 4)) * 8;
+
+  it("garde tous les niveaux livrés, du plus grand au plus petit", () => {
+    // 8×8, 4×4, 2×2, 1×1 : 32 + 8 + 8 + 8 octets.
+    const chain = mipChain(new Uint8Array(64), {
+      width: 8,
+      height: 8,
+      mipCount: 4,
+      levelSize: dxt1,
+    });
+    expect(chain?.levels).toBe(4);
+    expect(chain?.bytes.byteLength).toBe(56);
+  });
+
+  it("s'arrête au dernier niveau entier d'une chaîne tronquée", () => {
+    const opts = { width: 8, height: 8, mipCount: 4, levelSize: dxt1 };
+    expect(mipChain(new Uint8Array(41), opts)?.levels).toBe(2);
+    expect(mipChain(new Uint8Array(8), opts)).toBeNull();
   });
 });

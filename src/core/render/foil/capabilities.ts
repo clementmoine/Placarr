@@ -118,6 +118,18 @@ export function preferS3tcDxt5FormatName(opts: {
   return null;
 }
 
+/** Octets d'un niveau de mip compressé, d'après le nom de son format GL. */
+export function compressedLevelSize(
+  formatName: string,
+  width: number,
+  height: number,
+): number {
+  const astc = /ASTC_(\d+)x(\d+)/.exec(formatName);
+  const [bw, bh] = astc ? [Number(astc[1]), Number(astc[2])] : [4, 4];
+  const bytes = /S3TC_DXT1/.test(formatName) ? 8 : 16;
+  return Math.ceil(width / bw) * Math.ceil(height / bh) * bytes;
+}
+
 /**
  * Prefer ASTC dump over raster WebP/PNG when the GPU supports it.
  * `forceRaster` (smoke: `localStorage.placarrForceFoilRaster=1`) always

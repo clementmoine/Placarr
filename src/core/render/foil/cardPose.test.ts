@@ -217,3 +217,36 @@ in highp vec4 vs_TEXCOORD4;`;
     expect(varyingPacking(vectors)).toBe("vectors");
   });
 });
+
+describe("sens de la face dans son mesh", () => {
+  /** Face tournée vers -Z en espace objet. */
+  const face = FACING;
+
+  it("au repos, une carte qui n'est pas tournée garde des matrices identité", () => {
+    const { objectToWorld, worldToObject, objectNormal } = cardFrame(
+      FACING,
+      null,
+      0,
+      0,
+      18,
+      face,
+    );
+    expectVec(apply(objectToWorld, [1, 0, 0]), [1, 0, 0]);
+    expectVec(apply(objectToWorld, [0, 1, 0]), [0, 1, 0]);
+    expectVec(apply(objectToWorld, [0, 0, 1]), [0, 0, 1]);
+    expectVec(apply(worldToObject, [0, 0, 1]), [0, 0, 1]);
+    expectVec(objectNormal, [0, 0, -1]);
+  });
+
+  it("inclinée, amène la normale objet sur la normale monde, et retour", () => {
+    const frame = cardFrame(FACING, null, 0.6, -0.4, 18, face);
+    expectVec(
+      apply(frame.objectToWorld, frame.objectNormal),
+      frame.basis.normal,
+    );
+    expectVec(
+      apply(frame.worldToObject, frame.basis.normal),
+      frame.objectNormal,
+    );
+  });
+});

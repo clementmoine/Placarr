@@ -11,6 +11,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
+  archiveName,
+  externalArchives,
   iterClassTreeEntries,
   loadUnityFs,
   type LoadedUnityFs,
@@ -49,15 +51,6 @@ export type ClientMaterial = {
 type Pointer = { m_FileID?: number; m_PathID?: bigint | number | string };
 
 type TextureIndex = Map<string, ClientTextureRef>;
-
-/** Nom d'archive d'un bundle, celui que citent les références externes. */
-function archiveName(loaded: LoadedUnityFs): string | null {
-  for (const key of loaded.resourceBlobs.keys()) {
-    const match = /^(CAB-[0-9a-f]+)$/i.exec(key);
-    if (match) return match[1]!.toLowerCase();
-  }
-  return null;
-}
 
 function indexTextures(loaded: LoadedUnityFs, bundle: string): TextureIndex {
   const index: TextureIndex = new Map();
@@ -139,13 +132,7 @@ export function readClientMaterials(
 ): ClientMaterial[] {
   const loaded = loadUnityFs(readFileSync(path.join(dir, bundle)));
   const own = indexTextures(loaded, bundle);
-  const externals = (
-    (loaded.assetFiles[0] as { externals?: { path?: string }[] } | undefined)
-      ?.externals ?? []
-  ).map((external) => {
-    const match = /(CAB-[0-9a-f]+)$/i.exec(external.path ?? "");
-    return match ? match[1]!.toLowerCase() : null;
-  });
+  const externals = externalArchives(loaded);
 
   const resolve = (pointer: Pointer | undefined): ClientTextureRef | null => {
     const id = String(pointer?.m_PathID ?? "0");

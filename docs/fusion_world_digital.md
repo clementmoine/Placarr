@@ -269,6 +269,9 @@ Fraîcheur Sync (`version.json` sous `staging/xsolla/`) :
   fichier-par-fichier (`isClientFaceExtractCurrent`, masks déjà présents).
 - **Recette du kit** (`FOIL_KIT_ID`, `extract/foil.ts`) : changée, elle refait
   shaders, textures et matériaux depuis le client posé, sans nouvelle version.
+- **Scène** (`extract/scene.ts`, avec l'étape matériaux) : `scene.json` porte le
+  maillage, la pose et la caméra de la visionneuse `CardViewer`
+  (`effects/dbsfw/clientView.ts`, ADR-053).
 - **Bump de version CDN** : le stamp kit est effacé → shaders / textures /
   masks / faces sont régénérés.
 - `--force` sur l’étape foil force le kit, **pas** le CDN (`forceCdn` seul

@@ -49,12 +49,12 @@ describe("adaptClientFragment", () => {
 
   it("reads the shared quad varyings and keeps a white vertex colour", () => {
     expect(glsl).toContain("in vec4 vs_INTERP0;");
-    expect(glsl).toContain("in vec3 vs_NORMAL0;");
+    expect(glsl).toContain("in highp vec3 vs_WORLD_NORMAL;");
     expect(glsl).toContain("in vec4 vs_TEXCOORD4;");
     expect(glsl).toContain("texture(_Mask, vs_INTERP0.xy, 0.0)");
     expect(glsl).toContain("vec4 INTERP1 = vec4(1.0);");
     expect(glsl).toContain("vec3 INTERP2 = vs_TEXCOORD4.xyz;");
-    expect(glsl).toContain("vec3 INTERP3 = vs_NORMAL0;");
+    expect(glsl).toContain("vec3 INTERP3 = vs_WORLD_NORMAL;");
     expect(glsl).not.toContain("in vec4 INTERP0");
   });
 
@@ -80,7 +80,7 @@ void main() {
       { INTERP1: "worldPosition", INTERP2: "worldNormal" },
     );
     expect(adapted).toContain("vec3 INTERP1 = vs_TEXCOORD4.xyz;");
-    expect(adapted).toContain("vec3 INTERP2 = vs_NORMAL0;");
+    expect(adapted).toContain("vec3 INTERP2 = vs_WORLD_NORMAL;");
   });
 
   it("garde un tableau de textures et la tranche que le client lit", () => {

@@ -61,31 +61,47 @@ export function tiltedBasis(
 }
 
 /**
- * Colonnes de `unity_ObjectToWorld` (rotation seule) : le mesh de carte porte
- * sa largeur sur X, sa hauteur sur Y et la normale de sa face sur Z.
+ * Face d'un mesh dont la scène ne dit pas le sens : largeur sur X, hauteur sur
+ * Y, normale sur +Z.
  */
-export function objectToWorldColumns(basis: CardBasis): number[][] {
-  return [
-    [...basis.tangent, 0],
-    [...basis.bitangent, 0],
-    [...basis.normal, 0],
-    [0, 0, 0, 1],
+const DEFAULT_FACE: CardBasis = {
+  tangent: [1, 0, 0],
+  bitangent: [0, 1, 0],
+  normal: [0, 0, 1],
+};
+
+/**
+ * Colonnes de `unity_ObjectToWorld` (rotation seule) : celle qui amène la face
+ * du mesh, en espace objet, sur sa base monde.
+ */
+export function objectToWorldColumns(
+  basis: CardBasis,
+  face: CardBasis = DEFAULT_FACE,
+): number[][] {
+  const column = (axis: 0 | 1 | 2) => [
+    ...add(
+      scale(basis.tangent, face.tangent[axis]),
+      add(
+        scale(basis.bitangent, face.bitangent[axis]),
+        scale(basis.normal, face.normal[axis]),
+      ),
+    ),
+    0,
   ];
+  return [column(0), column(1), column(2), [0, 0, 0, 1]];
 }
 
 /** Colonnes de `unity_WorldToObject` : la transposée, la base étant orthonormée. */
-export function worldToObjectColumns(basis: CardBasis): number[][] {
-  const { tangent: t, bitangent: b, normal: n } = basis;
-  return [
-    [t[0], b[0], n[0], 0],
-    [t[1], b[1], n[1], 0],
-    [t[2], b[2], n[2], 0],
-    [0, 0, 0, 1],
-  ];
+export function worldToObjectColumns(
+  basis: CardBasis,
+  face: CardBasis = DEFAULT_FACE,
+): number[][] {
+  const columns = objectToWorldColumns(basis, face);
+  return [0, 1, 2, 3].map((row) => columns.map((column) => column[row]!));
 }
 
 /** Rotation d'un vecteur par un quaternion `(x, y, z, w)`. */
-function rotate(q: readonly number[], v: Vec3): Vec3 {
+export function rotateVector(q: readonly number[], v: Vec3): Vec3 {
   const u: Vec3 = [q[0] ?? 0, q[1] ?? 0, q[2] ?? 0];
   const w = q[3] ?? 1;
   const t = scale(cross(u, v), 2);
@@ -99,9 +115,9 @@ function rotate(q: readonly number[], v: Vec3): Vec3 {
  */
 export function basisFacingCamera(rotation: readonly number[]): CardBasis {
   return {
-    tangent: rotate(rotation, [1, 0, 0]),
-    bitangent: rotate(rotation, [0, 1, 0]),
-    normal: rotate(rotation, [0, 0, -1]),
+    tangent: rotateVector(rotation, [1, 0, 0]),
+    bitangent: rotateVector(rotation, [0, 1, 0]),
+    normal: rotateVector(rotation, [0, 0, -1]),
   };
 }
 
@@ -204,6 +220,7 @@ export type CardFrame = {
  * `rest` est la pose déclarée par la scène du matériau. `null` : pose neutre
  * du moteur, sans espace objet (matrices à l'identité). `viewpoint` est la
  * taille et la distance que la même scène atteste ; `null` : les neutres.
+ * `face` est le sens de la face dans l'espace objet de son mesh.
  */
 export function cardFrame(
   rest: CardBasis | null,
@@ -211,6 +228,7 @@ export function cardFrame(
   tiltX: number,
   tiltY: number,
   maxTiltDeg: number,
+  face: CardBasis = DEFAULT_FACE,
 ): CardFrame {
   const reach = Math.tan((maxTiltDeg * Math.PI) / 180);
   if (!rest) {
@@ -231,9 +249,9 @@ export function cardFrame(
   const basis = tiltedBasis(rest, tiltX * reach, -tiltY * reach);
   return {
     basis,
-    objectToWorld: objectToWorldColumns(basis),
-    worldToObject: worldToObjectColumns(basis),
-    objectNormal: [0, 0, 1],
+    objectToWorld: objectToWorldColumns(basis, face),
+    worldToObject: worldToObjectColumns(basis, face),
+    objectNormal: face.normal,
     // La carte fait face à sa caméra : l'œil est sur sa normale de repos.
     camera: scale(rest.normal, eyeDistance),
     size: [width, height],

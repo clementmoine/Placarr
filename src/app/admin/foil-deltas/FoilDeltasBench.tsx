@@ -725,7 +725,7 @@ export function FoilDeltasBench() {
                 ))}
               </select>
             </label>
-          ) : recipe ? (
+          ) : recipe && !dump?.dump.extracted?.camera.distance.value ? (
             <label className="flex max-w-md flex-col gap-1 text-sm">
               <span>
                 Distance de la caméra : {distance.toFixed(1)} hauteurs de carte

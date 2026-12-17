@@ -1,6 +1,6 @@
 /**
  * Make a Metal-translated Fusion World fragment link against the shared foil
- * quad. The quad already writes `vs_INTERP0` (uv), `vs_NORMAL0` and
+ * quad. The quad already writes `vs_INTERP0` (uv), `vs_WORLD_NORMAL` and
  * `vs_TEXCOORD4` (world position). Unity's buffer structs become plain
  * uniforms so the renderer can drive `_Time` and `_WorldSpaceCameraPos`.
  *
@@ -484,7 +484,7 @@ export function adaptClientFragment(
     }
     if (input.type === "vec3" && roles[input.name] === "worldNormal") {
       needsNormal = true;
-      locals.push(`vec3 ${input.name} = vs_NORMAL0;`);
+      locals.push(`vec3 ${input.name} = vs_WORLD_NORMAL;`);
       continue;
     }
     locals.push(`${input.type} ${input.name} = ${zeroOf(input.type)};`);
@@ -492,7 +492,7 @@ export function adaptClientFragment(
 
   const varyings = [
     needsUv ? "in vec4 vs_INTERP0;" : "",
-    needsNormal ? "in vec3 vs_NORMAL0;" : "",
+    needsNormal ? "in highp vec3 vs_WORLD_NORMAL;" : "",
     needsWorld ? "in vec4 vs_TEXCOORD4;" : "",
   ].filter(Boolean);
 

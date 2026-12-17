@@ -41,6 +41,12 @@ import {
 
 import { POKEMON_CLIENT_CARD_VIEW } from "@/effects/pokemon/clientView";
 import { basisFacingCamera } from "@/core/render/foil/cardPose";
+import {
+  cardViewpoint,
+  meshFace,
+  restPose,
+  type FoilScene,
+} from "@/core/render/foil/scene";
 import type {
   UnityCardBasis,
   UnityCardScene,
@@ -52,6 +58,11 @@ import type { UnityCardRendererOptions } from "./unityCardRenderer";
 export type ClientSceneRecipe = {
   /** Fichier du dump qui porte le rectangle d'UV du mesh, sous le kit foil. */
   uvRectFile: string | null;
+  /**
+   * Scène que l'extraction a écrite, sous le kit foil, pour un client dont le
+   * banc ne relit pas les vues lui-même.
+   */
+  sceneFile?: string;
   /** Champs du client qui bornent le glisser : déport maximal et profondeur. */
   tiltFields: { limit: string; depth: string } | null;
   /**
@@ -140,6 +151,8 @@ export type ClientSceneRecipe = {
 
 /** Ce que la route `/api/admin/foil-deltas/scene` relit dans le client. */
 export type SceneDump = {
+  /** Scène écrite par l'extraction (`sceneFile`), relue. */
+  extracted?: FoilScene | null;
   uvRect: UnityUvRect | null;
   aspect: number | null;
   /** Hauteur de la face du mesh, en unités d'objet. */
@@ -237,6 +250,7 @@ const RECIPES: Record<string, ClientSceneRecipe> = {
   },
   [DBS_FW_EFFECT_PACK_ID]: {
     uvRectFile: null,
+    sceneFile: "scene.json",
     tiltFields: null,
     cardRects: null,
     restFacesVector: null,
@@ -541,17 +555,28 @@ export function sceneFromDump(
     value: `${maxTiltDeg.toFixed(1)}°`,
     proof: bounds?.proof ?? null,
   });
+  const extracted = dump.extracted;
+  const viewpoint = cardViewpoint(extracted);
+  const uvRect = dump.uvRect ?? extracted?.mesh.uvRect.value ?? null;
+  const aspect =
+    dump.aspect ?? (viewpoint ? viewpoint.width / viewpoint.height : null);
   facts.push({
     label: "UV du mesh",
-    value: dump.uvRect
-      ? `u de ${dump.uvRect.u0.toFixed(3)} à ${dump.uvRect.u1.toFixed(3)}, v de ${dump.uvRect.v0.toFixed(3)} à ${dump.uvRect.v1.toFixed(3)}`
+    value: uvRect
+      ? `u de ${uvRect.u0.toFixed(3)} à ${uvRect.u1.toFixed(3)}, v de ${uvRect.v0.toFixed(3)} à ${uvRect.v1.toFixed(3)}`
       : "0 à 1",
-    proof: dump.uvRect ? recipe.uvRectFile : null,
+    proof: dump.uvRect
+      ? recipe.uvRectFile
+      : (extracted?.mesh.uvRect.source ?? null),
   });
   facts.push({
     label: "Ratio de la face",
-    value: (dump.aspect ?? faceAspect).toFixed(4),
-    proof: dump.aspect ? recipe.uvRectFile : "dimensions de la face",
+    value: (aspect ?? faceAspect).toFixed(4),
+    proof: dump.aspect
+      ? recipe.uvRectFile
+      : viewpoint
+        ? extracted!.mesh.size.source
+        : "dimensions de la face",
   });
   if (context) {
     facts.push({
@@ -573,6 +598,12 @@ export function sceneFromDump(
         proof: `${context.canvas} / ${context.rect}`,
       });
     }
+  } else if (viewpoint) {
+    facts.push({
+      label: "Distance de la caméra",
+      value: `${(viewpoint.eyeDistance / viewpoint.height).toFixed(2)} hauteurs de carte, champ ${extracted!.camera.fovDeg.value}°`,
+      proof: extracted!.camera.distance.source,
+    });
   } else {
     facts.push({
       label: "Distance de la caméra",
@@ -590,24 +621,29 @@ export function sceneFromDump(
 
   // Les vues comptent en hauteurs de carte de référence ; la scène, en unités
   // d'objet du mesh.
-  const faceHeight = dump.faceHeight ?? dump.cardHeight ?? 1;
+  const faceHeight =
+    dump.faceHeight ?? viewpoint?.height ?? dump.cardHeight ?? 1;
   const unit = context ? (dump.cardHeight ?? faceHeight) : faceHeight;
   const offset = context && !context.view.parked ? context.view.offset : [0, 0];
 
   return {
     scene: {
-      uvRect: dump.uvRect,
-      aspect: dump.aspect ?? faceAspect,
+      uvRect,
+      aspect: aspect ?? faceAspect,
       faceHeight,
       // La carte fait face à la caméra de sa vue quand elle est lue.
       rest: context
         ? basisFacingCamera(context.cameraRotation)
-        : restBasis(
+        : (restPose(extracted) ??
+          restBasis(
             recipe.restFacesVector
               ? (vectors[recipe.restFacesVector] ?? null)
               : null,
-          ),
-      cameraDistance: (context ? context.view.distance : cameraDistance) * unit,
+          )),
+      face: meshFace(extracted),
+      cameraDistance: context
+        ? context.view.distance * unit
+        : (viewpoint?.eyeDistance ?? cameraDistance * unit),
       cameraOffset: [offset[0]! * unit, offset[1]! * unit],
       maxTiltDeg,
       propertyBlock: { floats, vectors },

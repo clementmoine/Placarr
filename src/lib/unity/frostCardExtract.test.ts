@@ -50,6 +50,6 @@ describe("extractFrostCardVariantFiles", () => {
   it("lie position et normale d'après le vertex du même blob", () => {
     const [file] = extractFrostCardVariantFiles(blobOf([FRAGMENT, VERTEX]));
     expect(file?.glsl).toContain("vec3 INTERP1 = vs_TEXCOORD4.xyz;");
-    expect(file?.glsl).toContain("vec3 INTERP2 = vs_NORMAL0;");
+    expect(file?.glsl).toContain("vec3 INTERP2 = vs_WORLD_NORMAL;");
   });
 });

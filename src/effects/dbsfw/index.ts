@@ -17,6 +17,7 @@ import {
   parseShaderDefaults,
   type FoilShaderDefaults,
 } from "@/core/render/foil/shaderDefaults";
+import { parseFoilScene } from "@/core/render/foil/scene";
 import { defineCatalogueOnlyPack } from "@/effects/defineCatalogueOnlyPack";
 import type {
   FoilMaterial,
@@ -24,6 +25,7 @@ import type {
 } from "@/core/render/foil/types";
 import type { PlayroomArt } from "@/effects/pokemon/playroomArt";
 import {
+  loadFoilScene,
   loadFusionWorldTextureFlags,
   loadShaderProps,
 } from "@/lib/foilMetaLoad";
@@ -164,6 +166,8 @@ function cardMaterial(
       _AlphaToMaskAvailable: 0,
     },
     colors: { ...record.colors },
+    // Scène de la visionneuse du client (`clientView.ts`, ADR-053).
+    scene: parseFoilScene(loadFoilScene(PACK_DATA_ID)),
     shaderDefaults: defaults,
   };
 }

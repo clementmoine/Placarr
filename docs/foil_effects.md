@@ -94,6 +94,14 @@ data/<pack>/cards/  →  /assets/<pack>/cards/…   (faces + back.webp)
 data/<pack>/foil/   →  /assets/<pack>/…          (shaders, textures FX, web, …)
 ```
 
+Défauts et réglages du client (ADR-053) : `shaderProps.json` donne ce que vaut
+une propriété que la fiche n'écrit pas, texture vide comprise ; `textureFlags.json`
+(Lorcana : `manifest.json`) le wrap, le filtre, les mips et l'anisotropie de chaque
+texture partagée. Le pack les attache (`FoilMaterial.shaderDefaults`, réglages de
+la liaison), le moteur les applique sans nom de jeu. Pokémon ajoute
+`laminates.json` (plaque du laminé par carte, champ `_cc`), Fusion World
+`cardMaterials.json` (matériau entier par carte).
+
 Scène du client (ADR-053) : `data/<pack>/foil/scene.json`, écrit
 par l'extraction, chaque valeur avec sa preuve. Le pack l'attache à ses
 matériaux (`FoilMaterial.scene`), le moteur l'applique sans nom de jeu.

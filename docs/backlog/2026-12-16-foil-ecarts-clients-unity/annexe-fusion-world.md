@@ -319,6 +319,8 @@ Conséquences : le reflet holo devient la constante `(1^Power − 0.5) * Multipl
 
 #### 3.4 Texte sous le holo, calques recomposés côté CPU
 
+**Fait (`2a4ea276`, `be58564f`, constat §3.5).** Texte dans `_Frame2Tex`, cadre en tableau, tranches 0 et 2 lues par le shader. Le coût reste collé sur la plaque de texte : aucun matériau ne le porte.
+
 - Client : la plaque de texte est dans `_Frame2Tex` avec `_UseFrame2 1`, posée **après** le holo (§2.1 étape 10 ; §1.4, `Card Foil_holo`, `Card Tabac_holo`, `Card Variant Energy_holo`). `_UseChara 0`, `_CharaTex` non lié.
 - Nous : `src/effects/dbsfw/index.ts:289` lie `_CharaTex: { role: "ink" }` et `index.ts:303-304` force `_UseFrame2: 0`, `_UseChara: 1`. Chara est posé **avant** le holo (`FrostCard.frag:437-457` contre `:458-673`). Le holo et les EffectsLayers passent donc par-dessus le texte, alors que le client garde le texte net au-dessus.
 
@@ -332,6 +334,8 @@ Ces trois calques se retrouvent sous le holo au lieu d'au-dessus, et la distorsi
 
 #### 3.5 Espace colorimétrique incohérent avec le client
 
+**Fait (`be58564f`, constat §3.5).** Textures décodées, sortie encodée, y compris sans `layout`. Le drapeau sRGB des fichiers DXT était lu dans un champ absent (`ed727f39`).
+
 - Client : Linear selon les indices de §1.1 (réglage du projet non attesté directement).
 - Nous : `clientMaterial` ne pose pas `linearOutput` (`index.ts:276-322` ; seul `src/effects/pokemon/materials.ts:442` le pose). Donc : textures téléversées en `RGBA8` brut, sans décodage sRGB (`src/core/render/foil/capabilities.ts:172-177`, `renderer.ts:785-791`) ; pas d'encodage en sortie (`capabilities.ts:180-182`, `renderer.ts:1311-1313`).
 
@@ -343,6 +347,8 @@ Remarque : `encodeLinearFoilOutput` cherche `layout(location = 0) out … vec4 �
 ### Gravité 2 — valeurs et textures de matériau qui ne sont pas celles du dump
 
 #### 3.6 Portes de couches forcées
+
+**Fait (`be58564f`, constat §3.5).** Les portes viennent du matériau de la carte, sauf `_UseFrame` et `_UseFrame2`, ouvertes : le client pose cadre et texte d'une carte de base à l'exécution.
 
 `index.ts:300-309` écrase, pour tous les finishes : `_UseFront: 1`, `_UseFrame: 1`, `_UseFrame2: 0`, `_UseChara: 1`, `_ShowMiddleTex: 1`, `_AlphaToMaskAvailable: 0`.
 
@@ -357,6 +363,8 @@ Un calque absent est remplacé par une texture 1×1 transparente (`renderer.ts:4
 
 #### 3.7 Textures holo : une seule paire pour tous les finishes
 
+**Fait (`ed727f39`, `be58564f`, constat §3.5).** Chaque matériau lie ses textures ; les deux `HoloMap` et les deux `HoloRainbow` ont chacune leur fichier. `_ChampionshipHologram` sert bien : 47 matériaux, motif rétabli. `PakipakiFoil` reste sans usage connu ; `_FoilPakipaki` vaut 1 sur 2 matériaux (`fb04/129`).
+
 - `_RainbowTexture` est toujours `client-holorainbow.webp` (`index.ts:250`). Dump : `Rainbow` pour Tabac, `Energy_holo_Texture` pour Energy.
 - `_HoloMap` en mode « covers » est toujours `client-holomap.webp` ou `client-pakipakifoil.webp` (`index.ts:234-237`). Dump : `HoloMap_main2` pour Tabac. Les fichiers `client-holomap-main2.webp`, `client-rainbow.webp`, `client-energy-holo-texture.webp` sont extraits mais jamais liés.
 - `client-holomap.webp` vient du bundle shader (`preferBundle: "shader"`, `src/providers/dragonball/dbsfw/extract/foilTextures.ts:67`), soit la texture 512×512 ; `Card Foil_holo` lie la `HoloMap` 256×256 de card_materials. Que les deux images soient identiques : **non attesté**.
@@ -364,6 +372,8 @@ Un calque absent est remplacé par une texture 1×1 transparente (`renderer.ts:4
 - `_MasksTex` est lié à la plaque de couverture du holo (`index.ts:257, 260, 265`). Dans le dump il n'est jamais lié (blanc par défaut). Sans effet tant que `_FrameColor` vaut `(1,1,1,1)`.
 
 #### 3.8 Masques : plaque inversée, substituts, canaux réécrits
+
+**Fait (`ed727f39`, `be58564f`, constat §3.5).** Plaques brutes de la carte, liées par fichier : ni inversion, ni réécriture de canaux ; défaut du shader (noir pour `_FoilMask`) sans plaque. `mask.webp` est bien la texture `_HoloMask` des matériaux relus.
 
 - `foilTextures.ts:441-452` écrit un frère **inversé** (`255 − rgb`) de chaque `*_PARA_Holo` (`client-*-holomask.webp`) et le playroom lie celui-là comme `_HoloMask` pour E-111 (`src/effects/dbsfw/clientRenders.ts:132-135`). Le client lie la plaque brute ; le shader fait déjà `1 − x`. L'inversion double donc le sens voulu par le dump. Elle n'est pas appliquée à ST01-004 (`clientRenders.ts:91-92`) : deux prints du même modèle sont traités en sens opposé.
 - En catalogue, `_HoloMask` = `mask.webp` du print (`index.ts:209-210`, `src/providers/dragonball/dbsfw/masks.ts:160-161`). Quelle texture Unity devient `mask.webp`, et si c'est bien celle liée à `_HoloMask` dans le matériau du print : **non attesté** (règle `fusionWorldMaskTexture` non lue).
@@ -385,12 +395,16 @@ Le commentaire `webglAdapt.ts:52-55` justifie ces retraits par la limite de 16 u
 
 #### 3.10 Mips et filtrage
 
+**Fait (`2a4ea276`, `ed727f39`, `be58564f`, constat §3.5).** Nombre de niveaux tiré de la taille, `*_TexelSize` fournis, mips générés pour les plaques et lus dans les DXT. L'anisotropie 2 des échantillonneurs inline n'est pas reprise.
+
 - Client : LOD explicite à −1,5 niveau, borné par le nombre réel de mips ; aniso 2 (§2.6).
 - Nous : `webglAdapt.ts:242` remplace `get_num_mip_levels()` par `1u`, donc le LOD calculé vaut toujours 0 (`FrostCard.frag:372-378`). Les `*_TexelSize` ne sont jamais fournis (§3.12). Aucune texture n'a de chaîne de mips : les rôles l'interdisent (`renderer.ts:657-661`), les sidecars DXT ne gardent que le niveau 0 (`foilTextures.ts:479-484`), et aucune liaison du pack ne pose `mipmaps` (`index.ts:98-101`). Pas d'anisotropie.
 
 Résultat : niveau 0 partout. Sur le détail en grand, c'est proche du client (qui biaise déjà vers le net). Sur une carte réduite, le client descend dans les mips et nous non : scintillement et moiré possibles sur le texte et les trames.
 
 #### 3.11 Wrap
+
+**Fait (`ed727f39`, `be58564f`, constat §3.5).** L'échantillonneur que le fragment impose est lu dans la source Metal (`shaderProps.json`, `samplers`).
 
 - Rôles forcés en Clamp (`renderer.ts:653-654`) : conforme, le shader impose Clamp à toutes les plaques de carte.
 - Liaisons par fichier : Repeat par défaut (`renderer.ts:654`). Conforme pour `_RainbowTexture`, `_HoloMap`, `_EffectsLayersTex`.
@@ -489,8 +503,8 @@ Chaque bundle de carte contient un `Material` nommé `Card` complet (`m_ValidKey
 5. Le nom de la texture externe `_Texture2DAsset_461be14e…` (atlas du coût) et le contenu des `_FrameTex` externes.
 6. L'usage réel de `PakipakiFoil` (lu par aucune variante de `Frost/Card`).
 7. L'identité de contenu entre les deux `HoloMap` et les deux `HoloRainbow` (bundle shader et bundle card_materials).
-8. Quelle texture Unity devient `mask.webp`, et sa correspondance avec le `_HoloMask` du matériau du print.
-9. Les matériaux `Card` des 2 922 bundles de cartes : mots-clés réellement utilisés, donc besoin réel des 18 variantes Forward non extraites.
+8. ~~Quelle texture Unity devient `mask.webp`~~ : la texture `_HoloMask` du matériau.
+9. ~~Les matériaux `Card` des 2 922 bundles de cartes~~ : relus, tous en `ARTWORK_ON` + `COUNT_*` + `_ALPHATEST_ON` ; aucune des 18 autres variantes ne sert.
 10. Les valeurs de la recette `effects-uv-rainbow` contre le bundle FB02-036.
 11. Le comportement de prémultiplication de `createImageBitmap` dans les navigateurs visés.
 12. Tout écart en pixels : aucun rendu n'a été produit ni comparé au client.

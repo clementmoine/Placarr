@@ -1742,9 +1742,12 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
     pack (`src/effects/<pack>/`), en un seul endroit par client, avec
     `source: null`. Jamais dans `scene.json`, jamais dans le core. Une valeur
     sans source est « non attestée » partout où elle s'affiche.
-  - **Hors de ce fichier** : les réglages par texture (sRGB, wrap, filtre,
-    mips) et les défauts par shader restent par texture et par shader
-    (`textureFlags.json`, `manifest.json`, puis les extractions du §4.2 du
+  - **Hors de ce fichier** : ce qui dépend d'une texture, d'un shader ou d'une
+    carte a son fichier, à côté, avec la même règle de preuve.
+    `textureFlags.json` (ou `manifest.json`) : sRGB, wrap, filtre, mips,
+    anisotropie. `shaderProps.json` : défauts des propriétés par shader, que le
+    moteur applique après le bloc et la fiche (`FoilMaterial.shaderDefaults`).
+    `laminates.json`, `cardMaterials.json` : ce qu'une carte porte (§3.5 du
     constat). `card-uv-rect.json` reste l'entrée de recadrage de
     l'extraction ; `scene.json` est ce que le rendu lit, écrit du même mesh
     par la même étape.

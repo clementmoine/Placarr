@@ -206,7 +206,7 @@ Ordre produit = **Material `Card`** du bundle (`frostCatalogueComposeOrder`) —
 | costRing | `Cost_0N` + `CostFrame_{Color}`                                                 | Frost centre  | scale×atlas | insert catalogue **au-dessus** du Middle         |
 | badge    | `BattleCard_{Color}_01_cost{n}` (RGBA) posé via layout BC7 `{Color}_0N_cost{n}` | centre layout | diam layout | CostNumber print (pas le BC7 à dorures)          |
 
-**Gates par print, pas par gabarit** : `_ShowMiddleTex` vient du Material `Card` du print (`layers.compose.json` → `material`), jamais du gabarit Unity (`Card Tabac_holo`, `Card Foil_holo`…). WebGL (catalogue **et** playroom) lie toujours `_MiddleTex` en role `middle` avec `_ShowMiddleTex: 1` : le fichier n'existe que si le print l'affiche, absent = transparent. Sans ça, FS02-15 PARA (Vegeta dans `layer.middle`) perdait son perso dans le playroom (2026-11-28).
+**Gates par print, pas par gabarit** : `_ShowMiddleTex` vient du Material `Card` du print (`layers.compose.json` → `material`), jamais du gabarit Unity (`Card Tabac_holo`, `Card Foil_holo`…). Depuis le 2026-12-17 le WebGL prend le matériau entier du print (`foil/cardMaterials.json`, `src/effects/dbsfw/cardMaterials.ts`) ; `_MiddleTex` est lié en role `middle`, un fichier absent reste transparent. Sans ça, FS02-15 PARA (Vegeta dans `layer.middle`) perdait son perso dans le playroom (2026-11-28).
 
 **`_UseFrame` est runtime sur les prints de base** : le dump laisse `_UseFrame: 0` et `_FrameTex` non lié sur les prints de base (`*_Card` = illustration nue, ex. FB01-030, FB01-084, FB07-103), comme `_UseChara` / `_UseCostNumberTex` ; Bandai imprime pourtant le cadre couleur. Les **variantes** (dossier ≠ numéro : `-p1`, `-para-*`, `-superpara`) portent leur encart et leur cartouche dans la plaque texte et déclarent `_UseFrame: 1` + `_FrameTex` quand elles veulent un cadre (FB01-049 PARA BST5, FB04-129 PARA) — un cadre ajouté masque le nom (FB01-049 PARA EVE7). Les full-art Front+Middle gardent leur habillage dans leurs plaques. Règle : `frostUsesFrame(mat, { variantPrint })` = `useFrame || (!variantPrint && !(showMiddle && middleTex))`. Entre le 2026-11-16 (`a259fe28`) et le 2026-11-28, le gate brut a retiré le cadre de ~1 700 aplats de base (EN+JA). `isClientFaceExtractCurrent(…, expectsFrame)` rejette un ordre dont la présence de `frame` ne correspond pas au print, et un `layer.frame*` resté sur un print sans cadre (élagué par `extract/stalePlates.ts`) ; la Sync ne recuit que ces faces. Un cadre attendu absent de `packdata_assets_card_frame` est compté dans `framesMissing` (30 promos `fp` / faces sans facts au 2026-11-28, sans cadre avant comme après). Vérification du 2026-11-28 : simulation sur les 5 411 faces + planches client/Bandai par set et type.
 
@@ -246,8 +246,7 @@ GLSL. Le dialecte hlslcc couvert :
 
 `Frost/Card` a **82** fragments Metal (keywords `ARTWORK_ON` ×
 `EFFECTS_LAYER_COUNT_{ZERO…SIX}` + holo). L’extract historique ne gardait
-que la variante holo (`FrostCard.frag`) — les feuilles `effects-uv-shine`,
-`effects-ef-flash`, `effects-uv-rainbow`, `tabac`, `superpara` ne
+que la variante holo (`FrostCard.frag`) ; les cartes à couches d'effets ne
 rééchantillonnaient pas `_EffectsLayersTex`.
 
 Extract multi-variantes : inclus dans le **Sync catalogue Fusion World**
@@ -264,10 +263,12 @@ Fraîcheur Sync (`version.json` sous `staging/xsolla/`) :
 
 - **CDN** : si `version` + `buildId` GUS inchangés → pas de redownload /
   re-extract 7z (volumes déjà présents).
-- **Kit foil** (`kit.shadersOk` / `texturesOk` / `masksOk` / `facesOk`) :
+- **Kit foil** (`kit.shadersOk` / `texturesOk` / `materialsOk` / `masksOk` / `facesOk`) :
   si le stamp kit est à jour pour cette version → on ne refait pas l’étape
   (faces client `art.client` + layers inclus). Sinon extract avec skip
   fichier-par-fichier (`isClientFaceExtractCurrent`, masks déjà présents).
+- **Recette du kit** (`FOIL_KIT_ID`, `extract/foil.ts`) : changée, elle refait
+  shaders, textures et matériaux depuis le client posé, sans nouvelle version.
 - **Bump de version CDN** : le stamp kit est effacé → shaders / textures /
   masks / faces sont régénérés.
 - `--force` sur l’étape foil force le kit, **pas** le CDN (`forceCdn` seul
@@ -280,7 +281,7 @@ Manuel shaders seuls :
 
 écrit `FrostCard.frag` (ZERO/holo) et
 `FrostCard__ARTWORK_ON__EFFECTS_LAYER_COUNT_{ONE,TWO,FIVE,…}.frag`.
-`clientMaterial` résout le basename via `frostCardFragmentForKeywords`.
+`cardMaterial` (`src/effects/dbsfw/index.ts`) résout le basename via `frostCardFragmentForKeywords`.
 À l’upload WebGL, `packFrostEffectsLayers` regroupe `_EffectsLayerN*` en
 `sampler2DArray` si le frag legacy n’est pas encore packé. Les tests
 `frostCardVariants.test.ts` / `metalToGlsl.test.ts` couvrent la

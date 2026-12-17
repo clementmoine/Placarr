@@ -377,6 +377,8 @@ propriétés : `"white"` (`out/shader_props.json`).
 
 **A3 — Chaînes de mips coupées sur le chemin ASTC, et jamais reprises du client.**
 
+**Fait (`7e23f5d5`, `31c603ac`).** Les six motifs gardent leurs 10 ou 11 niveaux ASTC, téléversés tels quels.
+
 - Moteur : `mipmaps` forcé à faux pour toute texture compressée (`R:655-661`, appel `R:835`) ; l'extraction ne
   garde que le niveau 0 (`src/providers/lorcana/lorcanatcg/extract/textures.ts:60-76`). Sur GPU sans ASTC, la
   chaîne est régénérée par `generateMipmap` depuis le WebP (`R:671`), pas celle du client.
@@ -417,7 +419,7 @@ sur le CSS.
 soit le frère de `CardTinselChromeRainbowHotFoilMaterial` : une carte Tinsel à second masque reste sur la variante
 à un seul vernis (`secondTopLayerFragment`, `manifest.ts:83-93`).
 
-**B5 — Textures de rôle : pas de mips, wrap forcé.** `R:653-661` : `clamp` et pas de mip pour `art`, `foilMask`,
+**B5 — Textures de rôle : pas de mips, wrap forcé. Bloqué : `Lorcana.TextureLoader` est natif, ses réglages restent non attestés.** `R:653-661` : `clamp` et pas de mip pour `art`, `foilMask`,
 `varnishMask`, `secondVarnishMask`. Les fichiers servis font 1468×2048 (§ 1.5) et sont affichés bien plus petits :
 minification en `LINEAR` sans mip, donc crénelage de l'illustration, du masque et surtout de la carte de normales
 du vernis. Côté client les réglages des textures téléchargées (`Lorcana.TextureLoader`, `TexturePool`) sont **non
@@ -426,17 +428,17 @@ est sans conséquence mesurable (lecture en `uv` exact, § 2.7).
 
 ### C. Faible ou conditionnelle
 
-**C1 — Réglages de sampler mal extraits.** `src/providers/lorcana/lorcanatcg/extract/unityNode.ts:99-108` lit
+**C1 — Réglages de sampler mal extraits. Fait (`7e23f5d5`).** `src/providers/lorcana/lorcanatcg/extract/unityNode.ts:99-108` lit
 `textureSettings.wrapU` et `.aniso` ; les champs réels sont `wrapMode`/`wrapV` et `anisotropicFiltering`
 (`node_modules/unityfs-js/unityfs/classes/texture2d/model.js:21-29`). Les deux lectures tombent donc toujours sur
 leur valeur par défaut : `wrap = "repeat"` (juste par coïncidence, tout est en repeat) et `aniso = 1` (faux pour
 `GlitterPattern`, 8 dans le client ; `M` dit `"aniso": 1`). `wrapV` n'est jamais lu.
 
-**C2 — `aniso` jamais appliqué.** Aucune occurrence d'anisotropie dans `src/core/render/foil/`. Seule
+**C2 — `aniso` jamais appliqué. Fait (`31c603ac`) ; `QualitySettings` reste non lu.** Aucune occurrence d'anisotropie dans `src/core/render/foil/`. Seule
 `GlitterPattern` est concernée, et elle n'a qu'un niveau de mip ; l'effet réel dans le client dépend de
 `QualitySettings.anisotropicFiltering` (non lu, **non attesté**).
 
-**C3 — Textures par défaut des rôles.** Unity : `"white"` pour toutes les propriétés. Moteur
+**C3 — Textures par défaut des rôles. Fait (`31c603ac`) : lues dans `shaderProps.json`, blanches partout.** Unity : `"white"` pour toutes les propriétés. Moteur
 (`R:435-451`) : `art` gris 128, `secondVarnishMask` noir, `foilMask` et `varnishMask` blancs. Écart pour `art` et
 `secondVarnishMask`, visible seulement pendant le chargement ou si un fichier manque. Rappel : `_TopLayerMask` est
 une carte de normales + couverture, un blanc y vaut « couverture totale, biseau (1,1) ».

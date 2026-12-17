@@ -109,7 +109,8 @@ function cardMaterial(
   if (!shader || !defaults) return null;
 
   const bind = (slot: string, ref: CardTextureRef): FoilTextureBinding => {
-    // Liée dans le client mais pas extraite : rien, plutôt qu'un substitut.
+    // Liée dans le client mais pas extraite : le défaut du shader, qui éteint
+    // le foil ou le holo, plutôt qu'une autre plaque.
     if (!ref) return {};
     const binding: FoilTextureBinding =
       "file" in ref

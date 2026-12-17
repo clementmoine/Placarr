@@ -80,16 +80,13 @@ la carte d'exemple, pas du rendu (§3.1).
 
 Ce qui manque, par jeu.
 
-**Pokémon.** Le `shadersbundle` est purgé après extraction
-(`src/providers/pokemon/live/extract/liveStagingPurge.ts`). On ne peut donc
-plus relire : le vertex shader, les valeurs par défaut des propriétés du
-shader (dont la texture par défaut d'un slot non lié), les réglages
-d'import des textures partagées (wrap, filtre, mips, anisotropie). Le
-champ `_cc` du manifeste par carte (plaque du laminé) n'est pas extrait
-(`extractCardTextures.ts:133` ne lit que `_w`, `_e`, `_cf`, `_c`). Les
-valeurs sérialisées dans les scènes et prefabs n'ont pas d'arbre de types :
-le spike les lit quand même (§2.2 et §5), sauf la taille de la carte à
-l'écran, que le client calcule à l'exécution.
+**Pokémon.** Le vertex shader n'est pas extrait. Les défauts des propriétés,
+les réglages d'import et le champ `_cc` le sont depuis le 2026-12-17 (§3.5). Le
+`shadersbundle` est purgé à la fin d'un Sync réussi
+(`src/providers/pokemon/live/extract/liveStagingPurge.ts`), après leur
+extraction. Les valeurs sérialisées dans les scènes et prefabs n'ont pas d'arbre
+de types : le spike les lit quand même (§2.2 et §5), sauf la taille de la carte
+à l'écran, que le client calcule à l'exécution.
 
 **Lorcana.** Un finish compilé n'était pas extrait : `Shader
 Graphs/SatinShatteredGlass` (4 variantes), écarté par un filtre de nom,
@@ -97,9 +94,9 @@ retiré depuis (L6, §3.3). Le script qui pose `_Tilt` est natif :
 plage, signe et lissage sont non attestés.
 
 **Fusion World.** La passe de rendu a 25 variantes, 7 sont extraites
-(celles que demandent les 5 matériaux connus). Les matériaux des 2 922
-bundles de cartes ne sont pas persistés : seuls 5 champs passent dans
-`layers.compose.json`. Le cubemap `DogCubemap` n'est pas extrait.
+(celles que demandent tous les matériaux de carte, relus le 2026-12-17). Le
+matériau entier de chaque carte est extrait (§3.5). Le cubemap `DogCubemap` ne
+l'est pas.
 
 ## 2. Modèle du rendu de chaque client
 
@@ -342,11 +339,11 @@ couverture du texte indéterminée tant qu'aucune carte réelle n'existe.
 | P7  | **Fait (`fba35139`, détail sous le tableau).** `FlatSilver` et `SvUltra` reçoivent les varyings de l'autre convention : leurs tangente, normale et bitangente sont des lignes de matrice mélangées                                                                                                                                                                                                      | `FlatSilver.frag:162-173`                                                                      | `renderer.ts:123-126` ; le commentaire `lightDirection.ts:189-194` décrit le symptôme                                     | 1       |
 | P8  | **En partie (`fba35139`, `98e13e0e`) : le repos penché est supprimé, l'œil est dans l'axe de la carte posée ; restent la distance et la taille.** Caméra, taille de carte, repos penché : réglés à l'œil, justifiés par des noms de finishes                                                                                                                                                            | caméra `CardCamera` : perspective 60°, dans l'axe de la carte                                  | `lightDirection.ts:44-68`, `:181-186` ; `renderer.ts:63-75`                                                               | 2       |
 | P9  | **Tranché (`fba35139`) : l'amplitude sous le pointeur est un choix d'interaction de l'app, déclaré en un seul endroit (`leanPolicy.ts`), pas une valeur du client.** Amplitude d'inclinaison ±18° ; le client borne à 29,1° (valeurs sérialisées ; 39,8° avec celles du constructeur)                                                                                                                   | `DragRotator..ctor`                                                                            | `leanPolicy.ts:9`                                                                                                         | 2       |
-| P10 | Laminé choisi par une énumération et trois noms de textures en dur ; le client lit le nom de la plaque dans le manifeste de la carte                                                                                                                                                                                                                                                                    | `ApplyCardMaterialProperties`, champ `_cc`                                                     | `materials.ts:355-382`                                                                                                    | 2       |
-| P11 | 101 liaisons de textures écrites à la main par finish, dont des échantillonneurs anonymes (`_Sampler5705`) attribués par ressemblance                                                                                                                                                                                                                                                                   | —                                                                                              | `materials.ts:126-314`                                                                                                    | 2       |
-| P12 | Réglages de texture : toutes en Repeat, bilinéaire, sans mips ; six textures forcées en plus proche voisin par une liste de noms                                                                                                                                                                                                                                                                        | bundle purgé : non attesté                                                                     | `materials.ts:93-119`                                                                                                     | 2       |
-| P13 | Repli d'un slot non lié choisi par rôle (blanc, noir, gris) ; le client garde la texture par défaut du shader                                                                                                                                                                                                                                                                                           | `MaterialManager.TrySetTexture`                                                                | `renderer.ts:435-463`                                                                                                     | 2       |
-| P14 | `_FoilAnimation` forcé à 1 quand la fiche dit 0                                                                                                                                                                                                                                                                                                                                                         | —                                                                                              | `materials.ts:332-348`                                                                                                    | 3       |
+| P10 | **Fait (`a3942696`, `31c603ac`, détail au §3.5).** Laminé choisi par une énumération et trois noms de textures en dur ; le client lit le nom de la plaque dans le manifeste de la carte                                                                                                                                                                                                                 | `ApplyCardMaterialProperties`, champ `_cc`                                                     | `materials.ts:355-382`                                                                                                    | 2       |
+| P11 | **Fait (`31c603ac`, détail au §3.5) : 51 liaisons étaient redondantes, 25 sans effet, une fausse (`SwHolo`), 4 remplissaient un slot que le client laisse vide ; restent 5 échantillonneurs que le shader ne déclare pas, non attestés.** 101 liaisons de textures écrites à la main par finish, dont des échantillonneurs anonymes (`_Sampler5705`) attribués par ressemblance                         | —                                                                                              | `materials.ts:126-314`                                                                                                    | 2       |
+| P12 | **Fait (`f8ae243c`, `31c603ac`, détail au §3.5) : les six textures de la liste sont bilinéaires dans le client.** Réglages de texture : toutes en Repeat, bilinéaire, sans mips ; six textures forcées en plus proche voisin par une liste de noms                                                                                                                                                      | bundle purgé : non attesté                                                                     | `materials.ts:93-119`                                                                                                     | 2       |
+| P13 | **Fait (`f8ae243c`, `31c603ac`, détail au §3.5).** Repli d'un slot non lié choisi par rôle (blanc, noir, gris) ; le client garde la texture par défaut du shader                                                                                                                                                                                                                                        | `MaterialManager.TrySetTexture`                                                                | `renderer.ts:435-463`                                                                                                     | 2       |
+| P14 | **Sans effet : aucun fragment ne lit `_FoilAnimation`.** `_FoilAnimation` forcé à 1 quand la fiche dit 0                                                                                                                                                                                                                                                                                                | —                                                                                              | `materials.ts:332-348`                                                                                                    | 3       |
 | P15 | Résolution de rendu relevée pour un finish (`SunLava`)                                                                                                                                                                                                                                                                                                                                                  | —                                                                                              | `capabilities.ts:204-216`                                                                                                 | 3       |
 
 **P1, état au 2026-12-16.** La scène du client porte le global et sa loi
@@ -593,13 +590,13 @@ Détail et références : annexe Lorcana §3.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | L1  | **Fait (`a1ce3476`, transcrit).** Couleur de plaque écrite sur `_VarnishLightColor` quand le matériau n'a pas `_HotFoilColor` ; le client n'écrit jamais cet uniforme                       | 1       |
 | L2  | Phase d'inclinaison : ±`_TimeFactor` par axe, soit `s` jusqu'à ±0,8 contre ±0,4 au repos (`leanPolicy.ts:32-37`, `:65-74`). `_TimeFactor` n'entre pas dans la variante inclinée du client   | 1       |
-| L3  | Mips coupés sur le chemin ASTC (`renderer.ts:655-661`) ; le client en a 10 ou 11 sur six textures de motif                                                                                  | 1       |
+| L3  | **Fait (`7e23f5d5`, `31c603ac`, détail au §3.5).** Mips coupés sur le chemin ASTC (`renderer.ts:655-661`) ; le client en a 10 ou 11 sur six textures de motif                               | 1       |
 | L4  | **Fait (`90c5810a`, transcrit).** Alpha de carte supprimé : `restoreOpaqueFoilOutput` partait d'un « alpha = 1/255 » qui n'existe pas. Les coins devenaient opaques                         | 2       |
 | L5  | `_DeviceRotationDegrees` reçoit un cap de boussole ; le client y met une orientation par paliers                                                                                            | 2       |
 | L6  | **Fait (`0f99cc23` pour l'extraction, `4d8b2db6` pour le pack, transcrit).** Finish `SatinShatteredGlass` non extrait, puis lu comme un finish alors que c'est une couche du finish `Satin` | 2       |
 | L7  | **Fait (`36f04c3e`, transcrit).** Second vernis : la liste manuelle avait 4 fragments, 5 lisent `_SecondTopLayerMask`. Le manifeste remplace la liste                                       | 2       |
-| L8  | Textures de carte sans mips (fichiers de 1468×2048) : crénelage                                                                                                                             | 2       |
-| L9  | L'extraction lit `wrapU` et `aniso`, champs qui n'existent pas ; l'anisotropie (8 sur `GlitterPattern`) n'est jamais appliquée                                                              | 3       |
+| L8  | **Bloqué : réglage posé par du code natif (détail au §3.5).** Textures de carte sans mips (fichiers de 1468×2048) : crénelage                                                               | 2       |
+| L9  | **Fait (`7e23f5d5`, `31c603ac`, détail au §3.5).** L'extraction lit `wrapU` et `aniso`, champs qui n'existent pas ; l'anisotropie (8 sur `GlitterPattern`) n'est jamais appliquée           | 3       |
 
 **L1, L4, L6 et L7, ce qui a été vérifié (2026-12-16).** Les quatre
 corrections transcrivent le client, aucune valeur n'est choisie.
@@ -630,22 +627,22 @@ varyings, espace Gamma, wrap et filtre des textures de pack, loi au repos.
 
 Détail et références : annexe Fusion World §3.
 
-| #   | Écart                                                                                                                                                                              | Gravité |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| F1  | **Fait (`556cb933`, détail sous le tableau).** Position et normale permutées (`src/lib/unity/webglAdapt.ts:374-383` contre `FrostCard.frag:325-336`)                               | 1       |
-| F2  | **Fait (`556cb933`, détail sous le tableau).** Temps 20 fois trop lent : `_TimeParameters` renommé `_Time` (`webglAdapt.ts:342`), puis rempli par `t/20` (`renderer.ts:1222-1225`) | 1       |
-| F3  | **Fait (`47ffc3c0`, détail sous le tableau).** Le temps était décalé par l'inclinaison (`leanPolicy.ts`), ce que le client ne fait pas, et cela déplaçait aussi l'angle du holo    | 1       |
-| F4  | Cubemap d'environnement remplacé par du blanc (`webglAdapt.ts:85-91`) : plus de reflet dans le holo ni dans le foil doré                                                           | 1       |
-| F5  | La plaque de texte est liée à `_CharaTex`, avant le holo ; le client la met dans `_Frame2Tex`, après (`effects/dbsfw/index.ts:289`, `:303-304`) : le holo passe sur le texte       | 1       |
-| F6  | Trois calques recollés sur cette plaque côté CPU (`renderer.ts:1002-1019`) au lieu d'être des entrées du shader                                                                    | 1       |
-| F7  | Espace colorimétrique : `linearOutput` non posé, et l'encodage ne s'appliquerait pas à ce fragment (sortie sans `layout`)                                                          | 1       |
-| F8  | Portes forcées pour tous les finishes (`_ShowMiddleTex`, `_UseFrame`, `_UseFrame2`, `_UseChara`, `_UseMainTex`)                                                                    | 2       |
-| F9  | Une seule paire de textures holo pour tous ; le dump en lie d'autres pour deux matériaux                                                                                           | 2       |
-| F10 | Masques : plaque inversée à l'extraction alors que le shader inverse déjà ; repli blanc quand Unity donne noir                                                                     | 2       |
-| F11 | Mips : nombre de niveaux remplacé par 1, biais de −1,5 niveau du client perdu                                                                                                      | 2       |
-| F12 | Un calque `middle` absent fait échouer tout le rendu WebGL, qui retombe en CSS (`renderer.ts:1362-1372` ne tolère que `front`, `frame`, `ink`). Vu sur le banc avec `ST01-020`     | 2       |
-| F13 | Scène (plan, caméra, matrices) reprise d'un autre jeu                                                                                                                              | 2       |
-| F14 | Noms de ce shader dans le core (`renderer.ts:19`, `:1301-1307`, `:1322-1323`)                                                                                                      | 3       |
+| #   | Écart                                                                                                                                                                                                                                                                                   | Gravité |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| F1  | **Fait (`556cb933`, détail sous le tableau).** Position et normale permutées (`src/lib/unity/webglAdapt.ts:374-383` contre `FrostCard.frag:325-336`)                                                                                                                                    | 1       |
+| F2  | **Fait (`556cb933`, détail sous le tableau).** Temps 20 fois trop lent : `_TimeParameters` renommé `_Time` (`webglAdapt.ts:342`), puis rempli par `t/20` (`renderer.ts:1222-1225`)                                                                                                      | 1       |
+| F3  | **Fait (`47ffc3c0`, détail sous le tableau).** Le temps était décalé par l'inclinaison (`leanPolicy.ts`), ce que le client ne fait pas, et cela déplaçait aussi l'angle du holo                                                                                                         | 1       |
+| F4  | Cubemap d'environnement remplacé par du blanc (`webglAdapt.ts:85-91`) : plus de reflet dans le holo ni dans le foil doré                                                                                                                                                                | 1       |
+| F5  | **Fait (`be58564f`, détail au §3.5).** La plaque de texte est liée à `_CharaTex`, avant le holo ; le client la met dans `_Frame2Tex`, après (`effects/dbsfw/index.ts:289`, `:303-304`) : le holo passe sur le texte                                                                     | 1       |
+| F6  | **Fait pour le cadre (`2a4ea276`, `be58564f`, détail au §3.5) ; le coût reste un encart du catalogue : le client le pose à l'exécution, il n'est dans aucun matériau.** Trois calques recollés sur cette plaque côté CPU (`renderer.ts:1002-1019`) au lieu d'être des entrées du shader | 1       |
+| F7  | **Fait (`be58564f`, détail au §3.5).** Espace colorimétrique : `linearOutput` non posé, et l'encodage ne s'appliquerait pas à ce fragment (sortie sans `layout`)                                                                                                                        | 1       |
+| F8  | **Fait (`ed727f39`, `be58564f`, détail au §3.5) ; `_UseFrame` et `_UseFrame2` restent ouverts, déclaration du pack.** Portes forcées pour tous les finishes (`_ShowMiddleTex`, `_UseFrame`, `_UseFrame2`, `_UseChara`, `_UseMainTex`)                                                   | 2       |
+| F9  | **Fait (`ed727f39`, `be58564f`, détail au §3.5).** Une seule paire de textures holo pour tous ; le dump en lie d'autres pour deux matériaux                                                                                                                                             | 2       |
+| F10 | **Fait (`ed727f39`, `be58564f`, détail au §3.5).** Masques : plaque inversée à l'extraction alors que le shader inverse déjà ; repli blanc quand Unity donne noir                                                                                                                       | 2       |
+| F11 | **Fait (`2a4ea276`, `ed727f39`, `be58564f`, détail au §3.5).** Mips : nombre de niveaux remplacé par 1, biais de −1,5 niveau du client perdu                                                                                                                                            | 2       |
+| F12 | **Fait au passage (`31c603ac`) : un calque `middle` absent reste transparent.** Un calque `middle` absent fait échouer tout le rendu WebGL, qui retombe en CSS (`renderer.ts:1362-1372` ne tolère que `front`, `frame`, `ink`). Vu sur le banc avec `ST01-020`                          | 2       |
+| F13 | Scène (plan, caméra, matrices) reprise d'un autre jeu                                                                                                                                                                                                                                   | 2       |
+| F14 | Noms de ce shader dans le core (`renderer.ts:19`, `:1301-1307`, `:1322-1323`)                                                                                                                                                                                                           | 3       |
 
 **F1 et F2, faits (`556cb933`).** L'adaptation lit dans le vertex du client ce que
 porte chaque interpolateur, et déduit `_TimeParameters` de l'horloge du moteur
@@ -660,6 +657,134 @@ reçoivent l'horloge, quelle que soit l'inclinaison. Aucune ré-extraction
 nécessaire. Ce qui fait tourner la carte dans le client, et de combien, reste
 non attesté. Détail et mesures : annexe §3.2.
 
+### 3.5 Extractions faites le 2026-12-17
+
+Tout a été lu sur disque, sans Sync ni Extract. **Le constat disait le
+`shadersbundle` Pokémon purgé : il était là**, posé par un Sync du 2026-12-16
+interrompu avant sa purge, avec 19 660 bundles de cartes. Un Sync Pokémon
+tournait pendant la tranche ; sa purge n'efface plus rien d'utile, les valeurs
+sont écrites par l'étape `extract`, qui passe avant.
+
+#### Inventaire
+
+| Extraction                    | Source, état au 2026-12-17                                                                             | Résultat                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Défauts des shaders           | `shadersbundle` (Pokémon), `data.unity3d` (Lorcana), `packdata_assets_shader.bundle` (FW) : sur disque | `shaderProps.json`, trois packs                              |
+| Réglages d'import             | mêmes fichiers                                                                                         | `textureFlags.json` (Pokémon, FW), `manifest.json` (Lorcana) |
+| Matériau entier par carte     | 2 922 bundles Fusion World sur disque                                                                  | `cardMaterials.json` : 707 matériaux distincts, 2 754 cartes |
+| Champ `_cc`                   | bundles de cartes Pokémon sur disque, **sauf la série `zsv10-5`**                                      | `laminates.json` : 822 entrées sur 32 186 manifestes relus   |
+| Textures de carte Lorcana, L8 | réglées par `Lorcana.TextureLoader` (code natif)                                                       | rien à extraire : non attesté                                |
+
+#### Ce que les sources disent, contre ce que nous faisions
+
+- **Défaut d'une plaque de gravure absente (P13).** Il dépend du shader : blanc
+  pour 17 finishes, **noir** pour `Cosmos`, `CrackedIce`, `Galaxy`,
+  `RadiantHolo`, `RGBFoil` et `Squares`, **gris** pour `FlatSilver`, `Rainbow` et
+  `AceFoil`. Le moteur mettait du blanc partout. Les 5 342 cartes `FlatSilver`
+  lues n'ont presque jamais de plaque (aucune sur 221 ouvertes).
+- **Couleurs des textures intégrées** (`white`, `black`, `gray`…) : documentation
+  ShaderLab d'Unity, pas un fichier du client.
+- **Filtre (P12).** Les six textures forcées en plus proche voisin sont
+  bilinéaires. D'autres, que nous lisions en bilinéaire, sont `point` :
+  `T_Noise_Random`, `T_Direction_RG_Thatch`, `TEX_StitchedRings`,
+  `FX_T_Tinsel_Bars`… Tout est en repeat, anisotropie 1 ; deux textures ont des
+  mips (`T_Stamped_HighlightPan`, `FX_T_BlueHighlight`).
+- **Laminé (P10).** L'état `CastAndCure` du catalogue Live n'est pas la plaque :
+  28 cartes (`me5`, `sv8-5`) le portent sans que leur manifeste nomme une
+  plaque. Elles n'ont plus de laminé. La série `zsv10-5`, non relue, garde l'état
+  du catalogue avec la plaque que portent les autres cartes du même finish.
+- **Matériaux Fusion World (F8, F9).** Les recettes étaient loin du client :
+  `fs02/15-para-1an` est un foil type 3 sans holo, pas un « Tabac » ;
+  `fb02/086-para-1anv` n'est pas « pakipaki ». Sur 2 754 cartes, 585 ont un foil
+  ou un holo dans leur version sobre, 400 seulement dans leur version à effets,
+  1 769 n'en ont pas.
+- **sRGB Fusion World.** L'extraction lisait `m_ColorSpace` sur un objet qui
+  nomme ce champ `colorSpace` : toutes les textures compressées étaient écrites
+  linéaires.
+- **Masques non résolus** : 11 matériaux Fusion World lient un masque rangé dans un
+  bundle ni de la carte ni partagé. Ils prennent le défaut du shader, donc ni foil
+  ni holo.
+- **Textures de carte Fusion World** : sRGB et avec mips dans les 2 922 bundles,
+  sans exception. Le pack le dit une fois, pas par carte.
+
+#### Ce que le moteur applique
+
+Dans l'ordre : bloc de propriétés, fiche, défaut du shader. Niveaux de mip des
+fichiers compressés, anisotropie, wrap par axe et `<slot>_TexelSize` sont des
+notions Unity, sans nom de jeu. Retirés du moteur : les replis par rôle ; du
+pack Pokémon : la liste en plus proche voisin, les flottants de base, les trois
+plaques de laminé ; du pack Fusion World : douze recettes, la fiche recopiée, le
+finish déduit du nom de dossier, la plaque de holo inversée.
+
+Restent déclarés par un pack, **non attestés** :
+
+- cinq graines de bruit que le shader ne déclare pas (`CrackedIce`, `Stamped`) ;
+- Fusion World : le cadre et le texte d'une carte de base, que le client pose à
+  l'exécution (le calque rangé fait foi) ; **laquelle de ses deux versions d'une
+  carte montrer**. Aujourd'hui la sobre si elle porte un foil, sinon celle à
+  effets. Décision du propriétaire.
+
+#### Mesures
+
+Même méthode que §3.2 : écart moyen par canal (0 à 255) entre « Actuel » et
+« Proposé », images de 64×90, 16 prises sur une période. La dernière colonne
+compare le moteur à lui-même, avant et après.
+
+| Pokémon       | Avant (min) | Après (min) | Moteur avant → après |
+| ------------- | ----------- | ----------- | -------------------- |
+| `FlatSilver`  | 1,9 (1,6)   | 11,8 (2,0)  | 20,4                 |
+| `Rainbow`     | 8,8 (2,5)   | 14,9 (6,2)  | 16,0                 |
+| `SolidColor`  | 35,4 (16,8) | 22,5 (20,7) | 31,0                 |
+| `RGBFoil`     | 34,2 (21,8) | 45,4 (19,3) | 81,0                 |
+| `AceFoil`     | 21,9 (4,8)  | 15,2 (6,1)  | 4,2                  |
+| `PikachuFoil` | 25,0 (16,6) | 25,9 (15,5) | 5,0                  |
+| `CrackedIce`  | 0,7 (0,5)   | 3,4 (0,8)   | 4,0                  |
+| `ClassicFoil` | 11,4 (5,0)  | 11,3 (0,8)  | 3,2                  |
+| `SunPillar`   | 11,8 (2,6)  | 7,8 (1,8)   | 1,4                  |
+| `SunLava`     | 19,5 (15,2) | 15,7 (14,5) | 0,2                  |
+| `Cosmos`      | 0,5 (0,1)   | 0,9 (0,1)   | 1,1                  |
+
+L'écart au banc ne juge pas ces extractions : les deux colonnes lisent les mêmes
+liaisons, seule la dernière colonne dit ce qui change. Les 17 autres finishes
+mesurés bougent de 0 à 4 points ; les alias suivent leur parent.
+
+| Fusion World  | Avant (min) | Après (min) |
+| ------------- | ----------- | ----------- |
+| `foil-holo`   | 22,8 (19,8) | 13,6 (5,6)  |
+| `para`        | 30,8 (27,1) | 4,0 (4,0)   |
+| `tabac-holo`  | 24,9 (23,0) | 13,0 (11,2) |
+| `energy-holo` | 29,9 (28,3) | 1,0 (1,0)   |
+| `pakipaki`    | 35,7 (34,3) | 15,8 (14,8) |
+
+Les trois dernières lignes ont changé de carte d'exemple : elles ne se comparent
+qu'en ordre de grandeur. Lorcana : `CardFoilGlitter` et `CardMagmaFoil` 0,1 → 0,1,
+`CardFoilSatin` 1,0 → 0,8.
+
+- **Vu** : au banc `RGBFoil`, `foil-holo`, `foil-1`, `effects-uv-rainbow`,
+  `card-hologram`, `CardFoilSeaWave` ; au playroom les 12 rendus Fusion World et
+  les 12 premières tuiles Pokémon. Le losange de championnat s'affiche.
+- **`RGBFoil` au banc n'est pas une carte du client** : son exemple est une face
+  TCGdex sans aucune plaque, alors que les six cartes du client les ont toutes.
+  Son fort changement ne dit rien d'une vraie carte.
+- **Deux limites du banc** : il compare `effects-uv-rainbow` au matériau du verso
+  (écart 92,7 sans signification) et dépasse 16 textures pour `card-hologram`.
+- **Non vu** : un client en marche ; une carte `_cc` au produit ; l'anisotropie à
+  l'œil ; `SvUltraGoldRainbow`, vide au banc avant comme après ; la capture
+  « avant » de `CardFoilSeaWave` (vide) ; la page servie telle quelle par le
+  serveur, qui garde l'ancien `textureFlags.json` Pokémon en mémoire.
+
+#### Ce qu'il reste à relancer
+
+| Quoi                                | Comment                                                       | Ce que cela débloque                                                    |
+| ----------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Plaques `_cc` de la série `zsv10-5` | Sync Pokémon, étapes `scrape` puis `extract`                  | 314 tirages attestés au lieu de déduits                                 |
+| Une autre machine, Pokémon          | Sync Pokémon **si** le `shadersbundle` est encore téléchargé  | `shaderProps.json` et réglages ; sans eux, un slot vide est transparent |
+| Une autre machine, Lorcana et FW    | Extract, étape `mobile` ou `foil`, depuis le client déjà posé | tout ; les étapes se savent périmées d'elles-mêmes                      |
+
+Le cas Pokémon a un trou : le ledger tient un bundle purgé pour acquis et ne le
+retélécharge pas tant que son empreinte ne change pas. Proposition, **non faite** :
+ne marquer le `shadersbundle` vérifié que si `shaderProps.json` existe.
+
 ## 4. Piloté par les données ou codé en dur
 
 ### 4.1 État actuel
@@ -671,13 +796,13 @@ seulement pour recadrer les fichiers).
 
 Codé en dur, avec le nombre de finishes concernés :
 
-| Où                                                 | Quoi                                                                                                                                                                                                                                                                                                                   |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/render/foil/webgl/renderer.ts`               | vertex unique pour trois clients ; ratio et demi-hauteur de la carte Pokémon ; ~~réécriture d'UV par nom d'échantillonneur~~ (supprimée, P2) ; replis par rôle ; constante `0.00392156886` ; noms `_Tilt`, `_DeviceRotationDegrees`, ~~`_OverallBrightness`~~ (supprimé, P6), `_HotFoilColor` ; repli `FrostCard.frag` |
-| ~~`core/render/foil/webgl/lightDirection.ts`~~     | supprimé (`fba35139`). Restent dans `core/render/foil/cardPose.ts` : la pose neutre et son œil `(0, 1.7, 1.3)` pour les packs sans pose, et la distance de l'œil d'une carte posée                                                                                                                                     |
-| `core/render/foil/leanPolicy.ts`                   | amplitudes 18° (choix de l'app, déclaré), 0,4, 1 ; pilotage du temps par l'inclinaison pour un shader                                                                                                                                                                                                                  |
-| `effects/pokemon/materials.ts`                     | 101 liaisons de textures, 6 textures en plus proche voisin, 3 plaques de laminé, flottants de base                                                                                                                                                                                                                     |
-| `effects/dbsfw/materialRecipes.ts`, `cardSheet.ts` | 12 recettes littérales, une fiche recopiée servant de socle                                                                                                                                                                                                                                                            |
+| Où                                                     | Quoi                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/render/foil/webgl/renderer.ts`                   | vertex unique pour trois clients ; ratio et demi-hauteur de la carte Pokémon ; ~~réécriture d'UV par nom d'échantillonneur~~ (supprimée, P2) ; replis par rôle ; constante `0.00392156886` ; noms `_Tilt`, `_DeviceRotationDegrees`, ~~`_OverallBrightness`~~ (supprimé, P6), `_HotFoilColor` ; repli `FrostCard.frag` |
+| ~~`core/render/foil/webgl/lightDirection.ts`~~         | supprimé (`fba35139`). Restent dans `core/render/foil/cardPose.ts` : la pose neutre et son œil `(0, 1.7, 1.3)` pour les packs sans pose, et la distance de l'œil d'une carte posée                                                                                                                                     |
+| `core/render/foil/leanPolicy.ts`                       | amplitudes 18° (choix de l'app, déclaré), 0,4, 1 ; pilotage du temps par l'inclinaison pour un shader                                                                                                                                                                                                                  |
+| `effects/pokemon/materials.ts`                         | ~~101 liaisons de textures, 6 textures en plus proche voisin, 3 plaques de laminé, flottants de base~~ (§3.5) ; restent 5 graines de bruit non attestées                                                                                                                                                               |
+| ~~`effects/dbsfw/materialRecipes.ts`, `cardSheet.ts`~~ | supprimés (§3.5)                                                                                                                                                                                                                                                                                                       |
 
 Aucun de ces réglages n'est faux par négligence : chacun remplace une
 entrée que le dump ne donnait pas. Mais chacun est une dette par finish, et
@@ -789,7 +914,7 @@ Ce que le rendu proposé corrige, et sur quoi :
 
 | Client       | Corrigé                                                                                  | Non corrigé sur le banc                                                                                                    |
 | ------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Pokémon      | P1 à P9                                                                                  | P10 à P13 (demandent des extractions qui n'existent pas)                                                                   |
+| Pokémon      | P1 à P9                                                                                  | rien d'autre : P10 à P13 sont dans le produit (§3.5)                                                                       |
 | Fusion World | F1 à F12                                                                                 | F13 (scène non attestée) ; le coût reste un encart du catalogue                                                            |
 | Lorcana      | L1, L3, L4, L6 (sur carte empruntée), et L2 en bornant la phase à ce que balaie le repos | L5 (sens non attesté), L7 (aucune carte d'exemple à second masque), L8, L9 ; la plage réelle de `_Tilt` reste non attestée |
 
@@ -957,13 +1082,12 @@ Limites du banc, à connaître avant de juger à l'œil :
 
 Commun : rien n'a été comparé à un client en marche.
 
-**Pokémon** : vertex shader ; texture par défaut d'un slot non lié ; wrap,
-filtre, mips des textures partagées ; espace colorimétrique du projet ;
+**Pokémon** : vertex shader ; espace colorimétrique du projet ; ce que lit un
+échantillonneur que le shader ne déclare pas ;
 position à l'affichage des interfaces rangées hors écran ; effet de
 `CustomCanvasScaler` hors 16:9 ; quelle vue du client utilise le seul
 chargeur « à plat » ;
-signe de la tangente du mesh ; justesse des 101 liaisons de textures écrites
-à la main ; laquelle des deux poses (menus, combat) est celle du produit ;
+signe de la tangente du mesh ; laquelle des deux poses (menus, combat) est celle du produit ;
 si `DragRotator` pose une rotation locale ou monde ; la distance de l'œil.
 
 **Lorcana** : plage, signe, axes et lissage de `_Tilt` ; condition de
@@ -972,8 +1096,7 @@ et couleur de sommet du Graphic ; quelles cartes portent
 `SatinShatteredGlass`.
 
 **Fusion World** : ce qui fait tourner la carte, et de combien ; type et
-pose de la caméra ; maillage ; orientation des faces du cubemap ; texture
-par défaut d'un slot non lié (le banc met du transparent) ; lequel des
+pose de la caméra ; maillage ; orientation des faces du cubemap ; lequel des
 matériaux d'une carte le client affiche selon la vue (avec ou sans couches
 d'effets) ; ce que le script du coût écrit à l'exécution.
 
@@ -991,8 +1114,8 @@ Dans l'ordre du rapport gain sur effort :
    2026-12-16. Tranches faites : P2 et P3 (`9009bea4`), P6 et fin de P1
    (`963fa23c`), P4, P5, P7 et P9 (`fba35139`, `98e13e0e`). Suite, tranche par
    tranche : §8.
-5. **Extractions manquantes** : `shaderProps.json`, `textures.json`,
-   matériau entier par print, champ `_cc` : P10 à P13, F5 à F11, L3, L8, L9.
+5. ~~**Extractions manquantes**~~ : faites le 2026-12-17 (§3.5), sauf L8 (code
+   natif). Reste à relire la série `zsv10-5`.
 6. ~~**L1, L4, L6, L7** : corrections locales Lorcana~~ : faites
    (`a1ce3476`, `90c5810a`, `4d8b2db6`, `36f04c3e`) (§3.3).
 
@@ -1014,12 +1137,12 @@ client en marche.
 
 Puis les extractions manquantes (étape 5 du §7), qui ne sont pas de la scène :
 
-| #   | Extraction                                   | Écarts                  | Attesté                                                                   | Non attesté                                                                                      |
-| --- | -------------------------------------------- | ----------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 7   | Champ `_cc` du manifeste par carte (Pokémon) | P10                     | le client lit la plaque dans le manifeste (`ApplyCardMaterialProperties`) | rien : donnée présente dans les bundles de cartes                                                |
-| 8   | Matériau entier par print (Fusion World)     | F5, F6, F8, F9          | lu en entier par le banc (`clientMaterials.ts`) sur les cartes d'exemple  | lequel des matériaux d'une carte le client affiche selon la vue ; ce que le script du coût écrit |
-| 9   | `textures.json` (réglages par texture)       | L3, L8, L9, F11, P12    | Lorcana et Fusion World : lisibles dans les bundles                       | Pokémon : bundle de shaders purgé, il faut le retélécharger (Sync réseau) avant de savoir        |
-| 10  | `shaderProps.json` (défauts par shader)      | P13, F10, P11 en partie | Lorcana : propriétés déclarées blanches (banc)                            | Pokémon : même bundle purgé ; Fusion World : texture par défaut d'un slot non lié                |
+| #   | Extraction                                       | Écarts                  | Attesté                                               | Non attesté |
+| --- | ------------------------------------------------ | ----------------------- | ----------------------------------------------------- | ----------- |
+| 7   | ~~Champ `_cc` du manifeste par carte (Pokémon)~~ | P10                     | fait (`a3942696`), sauf la série `zsv10-5`            | voir §3.5   |
+| 8   | ~~Matériau entier par print (Fusion World)~~     | F5, F6, F8, F9          | fait (`ed727f39`)                                     | voir §3.5   |
+| 9   | ~~`textures.json` (réglages par texture)~~       | L3, L8, L9, F11, P12    | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`) ; L8 bloqué | voir §3.5   |
+| 10  | ~~`shaderProps.json` (défauts par shader)~~      | P13, F10, P11 en partie | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`)             | voir §3.5   |
 
-F4 (cubemap), F7 (espace colorimétrique) et F12 (calque `middle` absent)
-sont des corrections locales du pack Fusion World, hors contrat de scène.
+F4 (cubemap) reste une correction locale du pack Fusion World, hors contrat de
+scène. F7 et F12 sont faits (§3.5).

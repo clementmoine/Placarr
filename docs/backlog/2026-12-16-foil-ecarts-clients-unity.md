@@ -95,8 +95,8 @@ plage, signe et lissage sont non attestés.
 
 **Fusion World.** La passe de rendu a 25 variantes, 7 sont extraites
 (celles que demandent tous les matériaux de carte, relus le 2026-12-17). Le
-matériau entier de chaque carte est extrait (§3.5). Le cubemap `DogCubemap` ne
-l'est pas.
+matériau entier de chaque carte est extrait (§3.5). Le cubemap `DogCubemap`
+l'est aussi, depuis le 2026-12-17.
 
 ## 2. Modèle du rendu de chaque client
 
@@ -226,7 +226,7 @@ vitesse suit l'option d'accessibilité « animation du foil » ; l'instance
 sérialisée donne `OFF = 0`, `Reduced = 0,5`, `Standard = 1`, et 1 au
 départ.
 26 fragments le lisent ; 8 d'entre eux le multiplient encore par `_Time.y`
-(`DoubleRainbow.frag:109`).
+(`DoubleRainbow.frag:109`), ce qui les fait accélérer sans fin (P1, §3.2).
 
 **Textures par carte.** `MaterialManager.DefaultPreparation`
 (`TPCICardShaders.dll`) lie quatre textures nommées par le manifeste de la
@@ -343,7 +343,7 @@ couverture du texte indéterminée tant qu'aucune carte réelle n'existe.
 | P11 | **Fait (`31c603ac`, détail au §3.5) : 51 liaisons étaient redondantes, 25 sans effet, une fausse (`SwHolo`), 4 remplissaient un slot que le client laisse vide ; restent 5 échantillonneurs que le shader ne déclare pas, non attestés.** 101 liaisons de textures écrites à la main par finish, dont des échantillonneurs anonymes (`_Sampler5705`) attribués par ressemblance                         | —                                                                                              | `materials.ts:126-314`                                                                                                    | 2       |
 | P12 | **Fait (`f8ae243c`, `31c603ac`, détail au §3.5) : les six textures de la liste sont bilinéaires dans le client.** Réglages de texture : toutes en Repeat, bilinéaire, sans mips ; six textures forcées en plus proche voisin par une liste de noms                                                                                                                                                      | bundle purgé : non attesté                                                                     | `materials.ts:93-119`                                                                                                     | 2       |
 | P13 | **Fait (`f8ae243c`, `31c603ac`, détail au §3.5).** Repli d'un slot non lié choisi par rôle (blanc, noir, gris) ; le client garde la texture par défaut du shader                                                                                                                                                                                                                                        | `MaterialManager.TrySetTexture`                                                                | `renderer.ts:435-463`                                                                                                     | 2       |
-| P14 | **Sans effet : aucun fragment ne lit `_FoilAnimation`.** `_FoilAnimation` forcé à 1 quand la fiche dit 0                                                                                                                                                                                                                                                                                                | —                                                                                              | `materials.ts:332-348`                                                                                                    | 3       |
+| P14 | **Fait (2026-12-17) : forçage supprimé, la fiche est servie telle quelle ; aucun fragment ne lit `_FoilAnimation`.** `_FoilAnimation` forcé à 1 quand la fiche dit 0                                                                                                                                                                                                                                    | —                                                                                              | `materials.ts:332-348`                                                                                                    | 3       |
 | P15 | Résolution de rendu relevée pour un finish (`SunLava`)                                                                                                                                                                                                                                                                                                                                                  | —                                                                                              | `capabilities.ts:204-216`                                                                                                 | 3       |
 
 **P1, état au 2026-12-16.** La scène du client porte le global et sa loi
@@ -354,13 +354,58 @@ dans le navigateur, moteur actuel, sans pointeur : deux images séparées de
 pour 28 matériaux sur 30 au banc, et pour les 8 cartes actives du playroom.
 Pas comparé à un client en marche. Restent :
 
-- **`SwSecret` et `SwSecreT02` défilent par choix, pas par preuve.** Leur
-  fragment lit `_Time.y × _GlobalReducedMotionSetting`
-  (`SwSecret.frag:111`). Ce nom n'apparaît dans aucun fichier du client
-  gardé sous `data/pokemon/staging/desktop-client`, code managé compris :
-  rien de lu ne le pose, ce finish est donc peut-être immobile dans le
-  client. Le propriétaire a choisi de le faire défiler (2026-12-16) : le
-  pack pose 1 pour ce seul finish, valeur **non attestée**.
+- ~~**`SwSecret` et `SwSecreT02` défilent par choix**~~ : leur fragment lit
+  `_Time.y × _GlobalReducedMotionSetting` (`SwSecret.frag:111`), un nom absent
+  du client 1.45.1. Le 1 posé à la main est remplacé par `speedFactors` (point
+  suivant). Dans le client, ce finish est peut-être immobile.
+- **8 fragments accéléraient sans fin, corrigé (2026-12-17).** Le client
+  1.44.0 calcule `_Time.y × _GlobalReducedMotionSetting` (un facteur de
+  vitesse). La 1.45.1 remplace ce facteur par `_GlobalHolofoilAnimTime`, un
+  temps cumulé, et réduit les coefficients (`AngledPillars` 0,0075 → 0,0005 ;
+  `SunBeam` 0,01 → 0,00025). 18 fragments lisent le global seul ; les 8 autres
+  gardent `_Time.y` et multiplient deux temps. C'est un défaut du client, pas de
+  l'extraction : le GLSL brut du `shadersbundle` le porte, dans toutes ses
+  variantes, et rien dans le code du client ne remet ces temps à zéro.
+  - **Vérifié dans tout le client macOS 1.45.1** (2026-12-17) : ses shaders Metal
+    (`shadersbundle` StandaloneOSX) portent le même produit dans les mêmes 8
+    fragments. Seul `HolofoilAnimManager` appelle `SetGlobalFloat` ; aucun
+    matériau ni bloc de propriétés ne redéfinit ce global ; `Time.timeScale`
+    n'est changé que par des outils de debug et de capture. `_Time` repart de
+    zéro au chargement du menu ou d'un match (chargements simples ; doc Unity),
+    le menu entier étant une seule scène : l'accélération y est bornée par la
+    durée de la scène, pas absente. L'instance
+    (`level1`, objet `GameManager`, active, gardée entre les scènes) porte
+    `0 → 0`, `1 → 0,5`, `2 → 1` et une vitesse de 1 au départ. Non vu : un client en marche, l'APK.
+  - **Règle, sans nom ni valeur en dur**
+    (`src/providers/pokemon/live/foil/shaderVersions.ts`) : chaque Extract garde
+    les fragments de sa version dans `data/pokemon/foil/shader-versions/`. Un
+    fragment qui multiplie `_Time` par un global de temps (lu dans `scene.json`)
+    cède la place à celui de la version la plus récente sans ce défaut, au
+    besoin reprise sur le CDN. Si le client corrige, son fragment est servi dès
+    l'Extract suivant.
+  - **Facteur de vitesse** : `scene.json` / `speedFactors`. C'est le flottant que
+    le temps a remplacé d'une version à l'autre ; il vaut la vitesse du client
+    pour ce temps (1, constructeur de `HolofoilAnimManager`). `SwSecret`, qui le
+    lit encore, le reçoit par le même chemin : le choix à la main (`c360938a`)
+    est supprimé. Attesté : la vitesse et la substitution. Déduit : que
+    l'ancien facteur avait la même valeur (client 1.44.0 plus téléchargeable).
+  - **Échantillonneurs numérotés** (`_Sampler5779`…) : leur nom change à chaque
+    version du client, qui ne leur donne ni propriété, ni texture. Plus aucun
+    n'est cité ni lié dans le pack : le fragment n'en lit qu'un point (une
+    graine), le repli neutre du moteur suffit. Un test échoue si une version
+    future les lit sur toute la face.
+  - **Version sans réédition des shaders** : le bundle n'est alors pas
+    retéléchargé ; les fragments servis restent ceux de la dernière version
+    gardée.
+  - Reste : `DoubleRainbow`, absent de la 1.44.0, accélère encore (aucune carte
+    ne le porte). Un reflet de `CrackedIce` est quadratique dans la 1.44.0
+    aussi, 12 fois plus faible (`6,25e-5 × t²`).
+- **Noms de finishes sans table (2026-12-17).** `FlatSilver_CC`, `Rainbow02` et
+  `SwSecreT02` (matériaux) et `25thConfetti` (fragment) ne sont dans aucun bundle,
+  1.44.0 ou 1.45.1, ni sur aucune carte : correspondances, fiches de playroom et
+  recettes CSS de ces noms supprimées. Les 37 noms portés par les cartes mènent à
+  un matériau du client par la règle générale de `foilManifestToShader` ; un test
+  le vérifie sur `cards.json`.
 - ~~**Repli sur 800 s**~~ : repris (`963fa23c`), avec la vitesse du client
   (1), lus ensemble dans `HolofoilAnimManager::Update` et son constructeur.
   Vérifié par test seulement : rien ne change avant 13 minutes d'affichage.
@@ -455,7 +500,8 @@ du matériau, sans nom de jeu dans le core.
   banc : rien de changé à l'œil, moyennes identiques à moins d'un point.
 - **Non vu** : un client en marche ; le repli à 800 s à l'écran ; la page
   servie telle quelle après l'écriture du fichier (voir le point suivant).
-- **Cache du serveur.** Le serveur Next garde `scene.json` en mémoire
+- **Cache du serveur** (corrigé le 2026-12-17 : `/api/admin/foil-meta` relit un
+  fichier réécrit, `refreshFoilMeta`). Le serveur Next gardait `scene.json` en mémoire
   (`foilMetaLoad.ts`) : tant qu'il n'a pas redémarré, il sert l'ancienne scène,
   sans global, et les foils Pokémon sont **figés**. La vérification a fait lire
   à la page le fichier du disque. Même effet pour une installation dont
@@ -715,7 +761,7 @@ Détail et références : annexe Fusion World §3.
 | F1  | **Fait (`556cb933`, détail sous le tableau).** Position et normale permutées (`src/lib/unity/webglAdapt.ts:374-383` contre `FrostCard.frag:325-336`)                                                                                                                                    | 1       |
 | F2  | **Fait (`556cb933`, détail sous le tableau).** Temps 20 fois trop lent : `_TimeParameters` renommé `_Time` (`webglAdapt.ts:342`), puis rempli par `t/20` (`renderer.ts:1222-1225`)                                                                                                      | 1       |
 | F3  | **Fait (`47ffc3c0`, détail sous le tableau).** Le temps était décalé par l'inclinaison (`leanPolicy.ts`), ce que le client ne fait pas, et cela déplaçait aussi l'angle du holo                                                                                                         | 1       |
-| F4  | Cubemap d'environnement remplacé par du blanc (`webglAdapt.ts:85-91`) : plus de reflet dans le holo ni dans le foil doré                                                                                                                                                                | 1       |
+| F4  | **Fait (2026-12-17, détail sous le tableau).** Cubemap d'environnement remplacé par du blanc (`webglAdapt.ts:85-91`) : plus de reflet dans le holo ni dans le foil doré                                                                                                                 | 1       |
 | F5  | **Fait (`be58564f`, détail au §3.5).** La plaque de texte est liée à `_CharaTex`, avant le holo ; le client la met dans `_Frame2Tex`, après (`effects/dbsfw/index.ts:289`, `:303-304`) : le holo passe sur le texte                                                                     | 1       |
 | F6  | **Fait pour le cadre (`2a4ea276`, `be58564f`, détail au §3.5) ; le coût reste un encart du catalogue : le client le pose à l'exécution, il n'est dans aucun matériau.** Trois calques recollés sur cette plaque côté CPU (`renderer.ts:1002-1019`) au lieu d'être des entrées du shader | 1       |
 | F7  | **Fait (`be58564f`, détail au §3.5).** Espace colorimétrique : `linearOutput` non posé, et l'encodage ne s'appliquerait pas à ce fragment (sortie sans `layout`)                                                                                                                        | 1       |
@@ -726,6 +772,23 @@ Détail et références : annexe Fusion World §3.
 | F12 | **Fait au passage (`31c603ac`) : un calque `middle` absent reste transparent.** Un calque `middle` absent fait échouer tout le rendu WebGL, qui retombe en CSS (`renderer.ts:1362-1372` ne tolère que `front`, `frame`, `ink`). Vu sur le banc avec `ST01-020`                          | 2       |
 | F13 | Scène (plan, caméra, matrices) reprise d'un autre jeu                                                                                                                                                                                                                                   | 2       |
 | F14 | Noms de ce shader dans le core (`renderer.ts:19`, `:1301-1307`, `:1322-1323`)                                                                                                                                                                                                           | 3       |
+
+**F4, état au 2026-12-17.** Le shader `Frost/Card` impose un cubemap à tous ses
+matériaux (`m_NonModifiableTextures` → `DogCubemap`). L'extraction des fragments
+le garde (`samplerCube`), et celle des matériaux l'écrit dans le kit :
+`textures/client-dogcubemap.cube`, à partir du niveau le plus fin que les
+fragments lisent (4 sur 11, soit 131 Ko), et son lien dans `shaderProps.json`
+(`cubemaps`). Aucun nom n'est écrit dans le code : échantillonneur, cubemap,
+niveau et espace colorimétrique sont lus dans le client. Le moteur le lie sans
+nom de jeu ; un kit plus ancien garde un reflet blanc, neutre.
+
+- **Le reflet du client est presque blanc et uniforme** : les six faces du
+  cubemap sont le même fichier à l'octet près (moyenne sRGB 236, 229, 228). Leur
+  orientation n'a donc pas d'effet d'une face à l'autre ; le blanc d'avant
+  rendait surtout le holo trop clair.
+- **Seize unités de texture au plus**, reflet compris : aucun autre calque n'a
+  été retiré pour lui faire place.
+- Non attesté : la direction de vue, qui vient de la scène de Fusion World (F13).
 
 **F1 et F2, faits (`556cb933`).** L'adaptation lit dans le vertex du client ce que
 porte chaque interpolateur, et déduit `_TimeParameters` de l'horloge du moteur
@@ -1138,9 +1201,8 @@ Limites du banc, à connaître avant de juger à l'œil :
 - Le banc prend le réglage sérialisé le plus fréquent (15 chargeurs sur 16 :
   de face, sans ombrage). L'autre contexte (à plat, ombrage allumé) n'est
   pas proposé.
-- 8 fragments Pokémon multiplient le temps du foil par `_Time.y` : leur
-  défilement accélère avec le temps écoulé. C'est ce que le shader écrit, à
-  la vitesse `Standard` lue dans le client.
+- ~~8 fragments Pokémon multiplient le temps du foil par `_Time.y` et
+  accélèrent~~ : corrigé le 2026-12-17, sauf `DoubleRainbow` (P1, §3.2).
 - La vitesse du foil est lue par un script d'analyse, pas encore par la
   route : le premier champ du script est un dictionnaire dont le lecteur ne
   connaît pas la forme.
@@ -1227,5 +1289,4 @@ Puis les extractions manquantes (étape 5 du §7), qui ne sont pas de la scène 
 | 9   | ~~`textures.json` (réglages par texture)~~       | L3, L8, L9, F11, P12    | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`) ; L8 bloqué | voir §3.5   |
 | 10  | ~~`shaderProps.json` (défauts par shader)~~      | P13, F10, P11 en partie | fait (`f8ae243c`, `7e23f5d5`, `ed727f39`)             | voir §3.5   |
 
-F4 (cubemap) reste une correction locale du pack Fusion World, hors contrat de
-scène. F7 et F12 sont faits (§3.5).
+F4 (cubemap) est fait, hors contrat de scène (§3.4). F7 et F12 sont faits (§3.5).

@@ -97,10 +97,17 @@ data/<pack>/foil/   →  /assets/<pack>/…          (shaders, textures FX, web,
 Défauts et réglages du client (ADR-053) : `shaderProps.json` donne ce que vaut
 une propriété que la fiche n'écrit pas, texture vide comprise ; `textureFlags.json`
 (Lorcana : `manifest.json`) le wrap, le filtre, les mips et l'anisotropie de chaque
-texture partagée. Le pack les attache (`FoilMaterial.shaderDefaults`, réglages de
+texture partagée. `shaderProps.json` nomme aussi les cubemaps qu'un shader impose
+(`cubemaps`, fichiers `.cube` du kit). Le pack les attache (`FoilMaterial.shaderDefaults`, réglages de
 la liaison), le moteur les applique sans nom de jeu. Pokémon ajoute
 `laminates.json` (plaque du laminé par carte, champ `_cc`), Fusion World
 `cardMaterials.json` (matériau entier par carte).
+
+Fragments Pokémon : `foil/shader-versions/<version>/` garde ceux de chaque version
+du client ; `foil/shaders/`, ce qui est servi, reprend la version courante, sauf
+pour un fragment qui multiplie deux temps et accélérerait sans fin : il vient alors
+de la version la plus récente sans ce défaut (`shaderVersions.ts`). Les facteurs de
+vitesse qu'il lit sont dans `scene.json` (`speedFactors`).
 
 Scène du client (ADR-053) : `data/<pack>/foil/scene.json`, écrit
 par l'extraction, chaque valeur avec sa preuve. Le pack l'attache à ses

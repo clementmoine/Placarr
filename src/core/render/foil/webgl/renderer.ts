@@ -18,15 +18,25 @@ import {
 } from "@/core/render/foil/capabilities";
 import { squarePlacement } from "@/core/render/unity/cardCrop";
 import { cardFrame, varyingPacking } from "../cardPose";
+import {
+  deviceRotationBucket,
+  isSettled,
+  smoothDamp,
+  tiltPhase,
+  type Damped,
+  type FoilGravity,
+} from "../clientMotion";
 import { foilClockSeconds, subscribeFoilFrame } from "../clock";
 import { FOIL_MAX_TILT_DEG } from "../leanPolicy";
 import {
   cardViewpoint,
+  deviceRotationLawOf,
   foilTimeAt,
   meshFace,
   meshUvTransform,
   propertyBlockValue,
   restPose,
+  tiltPhaseLawOf,
   timeGlobals,
   type FoilTimeLaw,
 } from "../scene";
@@ -439,7 +449,18 @@ export function createWebglFoilRenderer(
   let frame = 0;
   let paused = document.visibilityState === "hidden";
   let tilt: readonly [number, number] = [0, 0];
-  let deviceRotation = material.floats._DeviceRotationDegrees ?? 0;
+  const phaseLaw = tiltPhaseLawOf(material.scene);
+  const rotationLaw = deviceRotationLawOf(material.scene);
+  const restPhase = phaseLaw?.rest ?? [0, 0];
+  let phaseTarget: readonly [number, number] = restPhase;
+  let phase = restPhase.map((value): Damped => ({ value, velocity: 0 }));
+  let rotationBucket: number | null = null;
+  let rotation: Damped = {
+    value: material.floats._DeviceRotationDegrees ?? 0,
+    velocity: 0,
+  };
+  /** Horloge du dernier pas de lissage ; `null` : rien n'était en mouvement. */
+  let motionAt: number | null = null;
   /**
    * Unsubscribe from the shared clock, when this renderer is animating.
    *
@@ -1170,7 +1191,10 @@ export function createWebglFoilRenderer(
     gl!.clear(gl!.COLOR_BUFFER_BIT);
     gl!.useProgram(active.program);
 
-    if (active.tiltLoc) gl!.uniform2f(active.tiltLoc, tilt[0], tilt[1]);
+    const moving = stepMotion(seconds);
+    if (active.tiltLoc) {
+      gl!.uniform2f(active.tiltLoc, phase[0]!.value, phase[1]!.value);
+    }
     // Comme dans le client : la carte pivote, la lumière et la caméra sont des
     // constantes du monde. L'amplitude est celle de l'app (`FOIL_MAX_TILT_DEG`).
     const pose = cardFrame(
@@ -1224,7 +1248,7 @@ export function createWebglFoilRenderer(
       );
     }
     if (active.deviceRotLoc) {
-      gl!.uniform1f(active.deviceRotLoc, deviceRotation);
+      gl!.uniform1f(active.deviceRotLoc, rotation.value);
     }
     for (const { loc, law } of active.timeGlobals) {
       gl!.uniform1f(loc, foilTimeAt(law, seconds));
@@ -1266,6 +1290,36 @@ export function createWebglFoilRenderer(
     }
 
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+    if (moving) scheduleDraw();
+  }
+
+  /**
+   * Avance la phase et l'orientation vers leur cible, avec le lissage du
+   * client. Vrai tant que l'une d'elles est en chemin.
+   */
+  function stepMotion(seconds: number): boolean {
+    const degrees =
+      rotationLaw && rotationBucket !== null
+        ? rotationLaw.buckets[rotationBucket]!.degrees
+        : rotation.value;
+    const settled = () =>
+      phase.every((axis, i) => isSettled(axis, phaseTarget[i]!)) &&
+      isSettled(rotation, degrees);
+    if (settled()) {
+      motionAt = null;
+      return false;
+    }
+    const delta = motionAt === null ? 0 : Math.max(0, seconds - motionAt);
+    motionAt = seconds;
+    if (phaseLaw) {
+      phase = phase.map((axis, i) =>
+        smoothDamp(axis, phaseTarget[i]!, phaseLaw.smoothTime, delta),
+      );
+    }
+    if (rotationLaw) {
+      rotation = smoothDamp(rotation, degrees, rotationLaw.smoothTime, delta);
+    }
+    return !settled();
   }
 
   /** Follow the shared clock while animating; stop the moment we are not. */
@@ -1294,6 +1348,11 @@ export function createWebglFoilRenderer(
   }
 
   function activate(mode: WebglFoilScrollMode) {
+    if (mode === "tilt" && scrollMode !== "tilt") {
+      // Le client recentre à l'ouverture de la carte : la phase part du repos.
+      phaseTarget = restPhase;
+      phase = restPhase.map((value) => ({ value, velocity: 0 }));
+    }
     const next =
       mode === "time"
         ? (timeProgram ?? tiltProgram)
@@ -1404,21 +1463,28 @@ export function createWebglFoilRenderer(
     activate(scrollMode);
   })();
 
+  /**
+   * Always redraw — even in `time` mode. Pointer hover used to land while the
+   * idle clock was still driving, and `scheduleDraw` bails in that mode, so the
+   * uniform change stayed invisible until the next tick (or forever, for
+   * fragments that only read `_Tilt` in the tilt program).
+   */
+  function redraw() {
+    if (paused || destroyed) return;
+    syncClock();
+    if (!frame) frame = requestAnimationFrame(() => draw());
+  }
+
   return {
     ready,
     setTilt(x: number, y: number) {
       tilt = [x, y];
-      // Always redraw — even in `time` mode. Pointer hover used to land while
-      // the idle clock was still driving, and `scheduleDraw` bails in that
-      // mode, so the uniform change stayed invisible until the next tick (or
-      // forever, for fragments that only read `_Tilt` in the tilt program).
-      if (paused || destroyed) return;
-      syncClock();
-      if (!frame) frame = requestAnimationFrame(() => draw());
+      redraw();
     },
-    setLeanDegrees() {
-      // Lorcana's fragments scroll a phase from the normalised lean (`setTilt`);
-      // none of them takes an angle.
+    setLeanDegrees(x: number, y: number) {
+      if (!phaseLaw) return;
+      phaseTarget = tiltPhase(phaseLaw, x, y);
+      redraw();
     },
     setScrollMode(mode: WebglFoilScrollMode) {
       if (mode === scrollMode && active) {
@@ -1427,8 +1493,13 @@ export function createWebglFoilRenderer(
       }
       activate(mode);
     },
-    setDeviceRotationDegrees(degrees: number) {
-      deviceRotation = degrees;
+    setDeviceGravity(gravity: FoilGravity) {
+      if (!rotationLaw) return;
+      rotationBucket = deviceRotationBucket(
+        rotationLaw,
+        gravity,
+        rotationBucket,
+      );
       scheduleDraw();
     },
     destroy() {

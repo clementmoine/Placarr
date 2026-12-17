@@ -12,6 +12,7 @@
 import type { UvRect } from "@/core/render/unity/cardCrop";
 
 import type { CardBasis, CardViewpoint, Vec3 } from "./cardPose";
+import type { FoilDeviceRotationLaw, FoilTiltPhaseLaw } from "./clientMotion";
 
 /**
  * Une valeur de scène et sa preuve (fichier et symbole du client).
@@ -71,6 +72,13 @@ export type FoilScene = {
    * par nom d'uniforme.
    */
   speedFactors?: Record<string, FoilAttested<number>>;
+  /** Ce que le client tire du mouvement de l'appareil, quand il en tire. */
+  motion?: {
+    /** Phase de défilement (`_Tilt`). */
+    tiltPhase: FoilAttested<FoilTiltPhaseLaw>;
+    /** Orientation par paliers (`_DeviceRotationDegrees`). */
+    deviceRotation: FoilAttested<FoilDeviceRotationLaw>;
+  };
 };
 
 /** Forme de `scene.json`. */
@@ -165,6 +173,36 @@ function timeLaw(raw: unknown): FoilTimeLaw | null {
     : null;
 }
 
+function tiltPhaseLaw(raw: unknown): FoilTiltPhaseLaw | null {
+  const law = record(raw);
+  const rest = blockValue(law?.rest);
+  const perRadian = finite(law?.perRadian);
+  const smoothTime = positive(law?.smoothTime);
+  return Array.isArray(rest) &&
+    rest.length === 2 &&
+    perRadian !== null &&
+    smoothTime !== null
+    ? { rest: [rest[0]!, rest[1]!], perRadian, smoothTime }
+    : null;
+}
+
+function deviceRotationLaw(raw: unknown): FoilDeviceRotationLaw | null {
+  const law = record(raw);
+  const uprightLimit = positive(law?.uprightLimit);
+  const smoothTime = positive(law?.smoothTime);
+  const listed = Array.isArray(law?.buckets) ? law.buckets : [];
+  const buckets = listed.flatMap((entry: unknown) => {
+    const bucket = record(entry);
+    const degrees = finite(bucket?.degrees);
+    return degrees === null
+      ? []
+      : [{ min: finite(bucket?.min), max: finite(bucket?.max), degrees }];
+  });
+  return uprightLimit !== null && smoothTime !== null && buckets.length > 0
+    ? { uprightLimit, smoothTime, buckets }
+    : null;
+}
+
 /** Une entrée `{ value, source }` ; illisible, elle vaut « non trouvée ». */
 function attested<T>(
   raw: unknown,
@@ -207,6 +245,13 @@ export function parseFoilScene(raw: unknown): FoilScene | null {
     propertyBlock: attestedByName(file.propertyBlock, blockValue),
     globals: attestedByName(file.globals, timeLaw),
     speedFactors: attestedByName(file.speedFactors, finite),
+    motion: {
+      tiltPhase: attested(record(file.motion)?.tiltPhase, tiltPhaseLaw),
+      deviceRotation: attested(
+        record(file.motion)?.deviceRotation,
+        deviceRotationLaw,
+      ),
+    },
   };
 }
 
@@ -249,6 +294,20 @@ export function propertyBlockValue(
     scene?.speedFactors?.[uniform]?.value ??
     null
   );
+}
+
+/** Phase que le client tire de la rotation ; `null` : non attestée. */
+export function tiltPhaseLawOf(
+  scene: FoilScene | null | undefined,
+): FoilTiltPhaseLaw | null {
+  return scene?.motion?.tiltPhase.value ?? null;
+}
+
+/** Orientation par paliers du client ; `null` : non attestée. */
+export function deviceRotationLawOf(
+  scene: FoilScene | null | undefined,
+): FoilDeviceRotationLaw | null {
+  return scene?.motion?.deviceRotation.value ?? null;
 }
 
 /** Les globaux de temps dont la loi est attestée. */

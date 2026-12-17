@@ -40,6 +40,7 @@ export async function GET(req: Request) {
       cardsIndex: loadCardsIndexJson("lorcana"),
       manifest: loadFoilManifest("lorcana"),
       webRecipes: loadLorcanaWebRecipes(),
+      scene: loadFoilScene(pack.id),
       shaderProps: loadShaderProps(pack.id),
     });
   }

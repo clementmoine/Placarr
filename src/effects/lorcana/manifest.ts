@@ -1,7 +1,12 @@
+import { parseFoilScene } from "@/core/render/foil/scene";
 import { parseShaderDefaults } from "@/core/render/foil/shaderDefaults";
 import type { FoilMaterial } from "@/core/render/foil/types";
 import { lazyLiveList } from "@/effects/lazyLiveList";
-import { loadFoilManifest, loadShaderProps } from "@/lib/foilMetaLoad";
+import {
+  loadFoilManifest,
+  loadFoilScene,
+  loadShaderProps,
+} from "@/lib/foilMetaLoad";
 
 /**
  * Lorcana card-effect materials, verbatim from the mobile app bundle.
@@ -48,7 +53,9 @@ export function lorcanaMaterial(name: string): FoilMaterial | null {
   const material = materials()[name];
   if (!material) return null;
   const known = RESOLVED.get(material);
-  if (known?.shaderDefaults) return known;
+  const scene = loadFoilScene("lorcana");
+  // La scène peut arriver après le relevé (hydratation, Sync) : on la rattache.
+  if (known?.shaderDefaults && (known.scene || !scene)) return known;
   const resolved: FoilMaterial = {
     ...withoutPhantomSecondTopLayer(material),
     // Le graphe du matériau est le nom du shader dans le client.
@@ -56,6 +63,7 @@ export function lorcanaMaterial(name: string): FoilMaterial | null {
       loadShaderProps("lorcana"),
       material.graph,
     ),
+    scene: parseFoilScene(scene),
   };
   RESOLVED.set(material, resolved);
   return resolved;

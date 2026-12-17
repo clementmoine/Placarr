@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  accelerationFromOrientation,
+  deviceTurnSince,
   gravityFromOrientation,
   leanForFaceQuarterTurns,
   leanFromPointer,
@@ -252,5 +254,62 @@ describe("leanForFaceQuarterTurns", () => {
     const right = leanForFaceQuarterTurns(leanFromPointer(100, 50, 18), 2);
     expect(right.lightX).toBeCloseTo(0, 6);
     expect(right.lightY).toBeCloseTo(50, 6);
+  });
+});
+
+describe("accelerationFromOrientation", () => {
+  it("lit la gravité comme un accéléromètre : x vers la droite de l'écran", () => {
+    const right = accelerationFromOrientation({ beta: 0, gamma: 60 }, 0)!;
+    expect(right.x).toBeCloseTo(Math.sin(Math.PI / 3));
+    expect(right.z).toBeCloseTo(-0.5);
+    const upright = accelerationFromOrientation({ beta: 90, gamma: 0 }, 0)!;
+    expect(upright.x).toBeCloseTo(0);
+    expect(upright.z).toBeCloseTo(0);
+  });
+
+  it("reste droite quand la page a pivoté avec l'appareil", () => {
+    // Côté gauche en bas : la page tourne de 90°.
+    const turned = { beta: 0, gamma: -90 };
+    expect(accelerationFromOrientation(turned, 0)!.x).toBeCloseTo(-1);
+    expect(accelerationFromOrientation(turned, 90)!.x).toBeCloseTo(0);
+    expect(
+      accelerationFromOrientation({ beta: 0, gamma: 90 }, 270)!.x,
+    ).toBeCloseTo(0);
+  });
+});
+
+describe("deviceTurnSince", () => {
+  const held = { alpha: 30, beta: 70, gamma: 5 };
+
+  it("est nulle sans mouvement", () => {
+    const turn = deviceTurnSince(held, held, 0)!;
+    expect(turn.tiltX).toBeCloseTo(0);
+    expect(turn.tiltY).toBeCloseTo(0);
+  });
+
+  it("lit les deux axes au sens de CSS", () => {
+    const flat = { alpha: 0, beta: 0, gamma: 0 };
+    // Haut de l'appareil vers l'œil : rotateX négatif.
+    const raised = deviceTurnSince(flat, { ...flat, beta: 20 }, 0)!;
+    expect(raised.tiltX).toBeCloseTo(-20);
+    expect(raised.tiltY).toBeCloseTo(0);
+    // Bord droit qui recule : rotateY positif.
+    const rolled = deviceTurnSince(flat, { ...flat, gamma: 20 }, 0)!;
+    expect(rolled.tiltY).toBeCloseTo(20);
+    expect(rolled.tiltX).toBeCloseTo(0);
+  });
+
+  it("suit un appareil tenu droit qu'on fait pivoter sur lui-même", () => {
+    const upright = { alpha: 0, beta: 90, gamma: 0 };
+    const turn = deviceTurnSince(upright, { ...upright, alpha: 15 }, 0)!;
+    expect(Math.abs(turn.tiltY)).toBeCloseTo(15);
+    expect(turn.tiltX).toBeCloseTo(0);
+  });
+
+  it("compte dans le repère de l'écran quand la page a pivoté", () => {
+    const flat = { alpha: 0, beta: 0, gamma: 0 };
+    const turn = deviceTurnSince(flat, { ...flat, gamma: 20 }, 90)!;
+    expect(turn.tiltY).toBeCloseTo(0);
+    expect(Math.abs(turn.tiltX)).toBeCloseTo(20);
   });
 });

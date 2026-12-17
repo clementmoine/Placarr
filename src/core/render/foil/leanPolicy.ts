@@ -1,8 +1,8 @@
 /**
  * Foil lean / scroll interaction policy — shared by WebGL + CSS backends.
  *
- * Material traits (`_TimeFactor`, dual-frag sibling) decide amplitude and
- * clock mode. Pack ids stay out of this file.
+ * Material traits (dual-frag sibling, client tilt law) decide the clock mode.
+ * Pack ids stay out of this file.
  */
 
 /**
@@ -16,66 +16,15 @@
 export const FOIL_MAX_TILT_DEG = 18;
 
 /**
- * Dual-frag / `_CosTime` scroll amplitude when the sheet omits `_TimeFactor`.
- * Live HoloFoil (single-frag) does not use this path — see
- * {@link FOIL_LIVE_LEAN_AMPLITUDE}.
+ * Position du pointeur (0..100, 50 au centre) → `setTilt` XY, de -1 à 1 : x
+ * vers la droite, y vers le bas. Le renderer en tire la pose de la carte, une
+ * inclinaison de {@link FOIL_MAX_TILT_DEG} au bord.
  */
-export const FOIL_DUAL_FRAG_TIME_FACTOR = 0.4;
-
-/**
- * Fragment unique : bord de carte → ±1 (caméra et lumière restent fixes).
- * Le renderer en fait une inclinaison de {@link FOIL_MAX_TILT_DEG}.
- */
-export const FOIL_LIVE_LEAN_AMPLITUDE = 1;
-
-/**
- * Map a light position (0..100, 50 at rest) to one lean component for
- * `setTilt` / light+TBN (or dual-frag `_Tilt` phase).
- *
- * Dual-frag Time-scroll uses `_CosTime.w * _TimeFactor` (±timeFactor). Live
- * single-frag maps the same 0..100 pointer onto ±{@amplitude} so a full
- * card-edge sweep matches the Mac client's visible spectrum / sheen travel.
- */
-export function tiltFromLightPercent(
-  lightPercent: number,
-  amplitude: number = FOIL_DUAL_FRAG_TIME_FACTOR,
-): number {
-  return ((lightPercent - 50) / 50) * amplitude;
-}
-
-/**
- * Position du pointeur (0..100) → `setTilt` XY : x vers la droite, y vers le
- * bas, comme le pointeur. Le renderer en tire la pose de la carte.
- */
-export function liveWebglTiltFromLight(
+export function tiltFromLight(
   lightX: number,
   lightY: number,
-  amplitude: number,
 ): readonly [number, number] {
-  return [
-    tiltFromLightPercent(lightX, amplitude),
-    tiltFromLightPercent(lightY, amplitude),
-  ];
-}
-
-/**
- * How far `setTilt` should travel at the card edge.
- *
- * - Sheets with `_TimeFactor` (dual-frag CosTime / tilt-frag phase) use it.
- * - Dual-frag without an explicit factor falls back to
- *   {@link FOIL_DUAL_FRAG_TIME_FACTOR}.
- * - Single-frag Live sheets omit `_TimeFactor` — use full ±1 so
- *   the mesh tip swings (a ±0.4 cap starved the sheen vs TCG Live).
- */
-export function foilLeanAmplitude(opts: {
-  timeFactor?: number | null;
-  hasTimeSibling?: boolean;
-}): number {
-  if (opts.timeFactor != null && Number.isFinite(opts.timeFactor)) {
-    return opts.timeFactor;
-  }
-  if (opts.hasTimeSibling) return FOIL_DUAL_FRAG_TIME_FACTOR;
-  return FOIL_LIVE_LEAN_AMPLITUDE;
+  return [(lightX - 50) / 50, (lightY - 50) / 50];
 }
 
 /**
@@ -86,14 +35,17 @@ export function foilLeanAmplitude(opts: {
  * the shared clock — `_Time` froze and the foil looked "posed" under the
  * cursor while Live keeps shimmering. Dual-frag sheets alone ship a sibling
  * (`fragmentTime` / tilt); only then may hover swap programs.
+ *
+ * Et seulement si la scène dit quelle phase le client tire de l'inclinaison :
+ * sans elle, la carte garde l'horloge, comme le client sans gyroscope.
  */
 export function foilScrollModeForInteraction(opts: {
   isDriven: boolean;
-  /** True when the material has a separate SCROLLMODE_TIME fragment. */
-  hasTimeSibling: boolean;
+  /** A separate tilt fragment, and a known law for its phase. */
+  followsTilt: boolean;
   prefersReducedMotion?: boolean;
 }): "time" | "tilt" {
   if (opts.prefersReducedMotion && !opts.isDriven) return "tilt";
-  if (opts.hasTimeSibling && opts.isDriven) return "tilt";
+  if (opts.followsTilt && opts.isDriven) return "tilt";
   return "time";
 }

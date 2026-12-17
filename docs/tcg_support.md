@@ -533,7 +533,8 @@ Sorties :
   préfère le dos d'étagère.
 
 Côté runtime, `core/render/foil/webgl/renderer.ts` compile les deux programmes,
-pilote `_Tilt` / `_CosTime` / `_DeviceRotationDegrees` (compas `alpha`), et
+pilote `_Tilt` / `_CosTime` / `_DeviceRotationDegrees` (lois du
+client dans `foil/scene.json`), et
 applique le sampler state dumpé (Repeat + Bilinear sur les foils APK, mips
 là où `m_MipCount > 1`). Il ne connaît aucun shader par son nom — tout passe
 par la réflexion du programme (`getActiveUniform`). En produit, `FoilCardImage`

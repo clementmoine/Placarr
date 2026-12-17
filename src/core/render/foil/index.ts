@@ -30,7 +30,6 @@ export {
 
 export {
   FOIL_MAX_TILT_DEG,
-  foilLeanAmplitude,
   foilScrollModeForInteraction,
-  liveWebglTiltFromLight,
+  tiltFromLight,
 } from "./leanPolicy";

@@ -182,7 +182,6 @@ export function ItemZoomDialog({
                        only the light on this surface follows the phone. */
                     tilt: false,
                     trackPointer: true,
-                    disableCompass: true,
                     /* The mirrored masks were cut for the hero's framing. They
                        only fit here if this is the same file — zooming the
                        uncropped original of a cropped cover is not. */

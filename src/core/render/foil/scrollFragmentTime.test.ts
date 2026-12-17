@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { foilLeanAmplitude, foilScrollModeForInteraction } from "./leanPolicy";
+import { foilScrollModeForInteraction } from "./leanPolicy";
 import { foilMaterialHasTimeSibling } from "./resolveCardMaterial";
 import type { FoilMaterial } from "./types";
 
@@ -18,46 +18,37 @@ describe("scroll mode + fragmentTime", () => {
     expect(
       foilScrollModeForInteraction({
         isDriven: true,
-        hasTimeSibling,
+        followsTilt: hasTimeSibling,
       }),
     ).toBe("time");
-    // engageTiltProgram would be ignored for Live (hasTimeSibling false).
-    expect(foilLeanAmplitude({ hasTimeSibling })).toBe(1);
   });
 
-  it("dual-frag swaps to tilt while driven and uses TimeFactor amplitude", () => {
+  it("dual-frag swaps to tilt while driven", () => {
     const material = {
       fragment: "CardFoilLore___SCROLLMODE_TILT.frag",
       fragmentTime: "CardFoilLore___SCROLLMODE_TIME.frag",
-      floats: { _TimeFactor: 0.33 },
     };
     const hasTimeSibling = foilMaterialHasTimeSibling(material);
     expect(hasTimeSibling).toBe(true);
     expect(
       foilScrollModeForInteraction({
         isDriven: true,
-        hasTimeSibling,
+        followsTilt: hasTimeSibling,
       }),
     ).toBe("tilt");
     expect(
       foilScrollModeForInteraction({
         isDriven: false,
-        hasTimeSibling,
+        followsTilt: hasTimeSibling,
       }),
     ).toBe("time");
-    expect(
-      foilLeanAmplitude({
-        timeFactor: material.floats._TimeFactor,
-        hasTimeSibling,
-      }),
-    ).toBe(0.33);
   });
 
   it("reduced-motion idle freezes on tilt even for single-frag", () => {
     expect(
       foilScrollModeForInteraction({
         isDriven: false,
-        hasTimeSibling: false,
+        followsTilt: false,
         prefersReducedMotion: true,
       }),
     ).toBe("tilt");

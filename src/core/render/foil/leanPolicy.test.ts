@@ -1,50 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  foilLeanAmplitude,
-  foilScrollModeForInteraction,
-  liveWebglTiltFromLight,
-  tiltFromLightPercent,
-} from "./leanPolicy";
+import { foilScrollModeForInteraction, tiltFromLight } from "./leanPolicy";
 
-describe("tiltFromLightPercent", () => {
-  it("reste à 0 au centre", () => {
-    expect(tiltFromLightPercent(50, 0.4)).toBe(0);
-  });
-
-  it("atteint ±amplitude aux bords", () => {
-    expect(tiltFromLightPercent(0, 0.4)).toBeCloseTo(-0.4);
-    expect(tiltFromLightPercent(100, 0.4)).toBeCloseTo(0.4);
-    expect(tiltFromLightPercent(0, 0.33)).toBeCloseTo(-0.33);
-    expect(tiltFromLightPercent(100, 1)).toBeCloseTo(1);
-  });
-});
-
-describe("liveWebglTiltFromLight", () => {
-  it("garde le repère du pointeur : bas de carte → +y, droite → +x", () => {
-    expect(liveWebglTiltFromLight(50, 100, 1)[0]).toBeCloseTo(0);
-    expect(liveWebglTiltFromLight(50, 100, 1)[1]).toBeCloseTo(1);
-    expect(liveWebglTiltFromLight(50, 0, 1)[1]).toBeCloseTo(-1);
-    expect(liveWebglTiltFromLight(50, 50, 1)[1]).toBeCloseTo(0);
-    expect(liveWebglTiltFromLight(100, 50, 1)[0]).toBeCloseTo(1);
-  });
-});
-
-describe("foilLeanAmplitude", () => {
-  it("uses sheet _TimeFactor for dual-frag CosTime", () => {
-    expect(foilLeanAmplitude({ timeFactor: 0.4, hasTimeSibling: true })).toBe(
-      0.4,
-    );
-    expect(foilLeanAmplitude({ timeFactor: 0.33 })).toBe(0.33);
-  });
-
-  it("uses full ±1 for Live HoloFoil (no _TimeFactor) so light/camera move", () => {
-    expect(foilLeanAmplitude({ hasTimeSibling: false })).toBe(1);
-    expect(foilLeanAmplitude({})).toBe(1);
-  });
-
-  it("falls back to 0.4 when dual-frag has no explicit factor", () => {
-    expect(foilLeanAmplitude({ hasTimeSibling: true })).toBe(0.4);
+describe("tiltFromLight", () => {
+  it("garde le repère du pointeur : droite → +x, bas de carte → +y", () => {
+    expect(tiltFromLight(50, 50)).toEqual([0, 0]);
+    expect(tiltFromLight(100, 50)).toEqual([1, 0]);
+    expect(tiltFromLight(50, 100)).toEqual([0, 1]);
+    expect(tiltFromLight(0, 0)).toEqual([-1, -1]);
   });
 });
 
@@ -53,13 +16,13 @@ describe("foilScrollModeForInteraction", () => {
     expect(
       foilScrollModeForInteraction({
         isDriven: true,
-        hasTimeSibling: false,
+        followsTilt: false,
       }),
     ).toBe("time");
     expect(
       foilScrollModeForInteraction({
         isDriven: false,
-        hasTimeSibling: false,
+        followsTilt: false,
       }),
     ).toBe("time");
   });
@@ -68,13 +31,13 @@ describe("foilScrollModeForInteraction", () => {
     expect(
       foilScrollModeForInteraction({
         isDriven: true,
-        hasTimeSibling: true,
+        followsTilt: true,
       }),
     ).toBe("tilt");
     expect(
       foilScrollModeForInteraction({
         isDriven: false,
-        hasTimeSibling: true,
+        followsTilt: true,
       }),
     ).toBe("time");
   });
@@ -83,7 +46,7 @@ describe("foilScrollModeForInteraction", () => {
     expect(
       foilScrollModeForInteraction({
         isDriven: false,
-        hasTimeSibling: false,
+        followsTilt: false,
         prefersReducedMotion: true,
       }),
     ).toBe("tilt");

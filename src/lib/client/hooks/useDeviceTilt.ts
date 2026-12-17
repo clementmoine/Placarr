@@ -4,6 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { leanFromGravity, type Lean } from "@/core/render/deviceTilt";
 import {
+  type OrientationSnapshot,
   getOrientationSnapshot,
   isOrientationMotionEnabled,
   orientationPermissionPending,
@@ -16,11 +17,9 @@ import {
 export type DeviceTilt = {
   /** Latest lean, or `null` while motion is off or the sensor has nothing yet. */
   lean: Lean | null;
-  /**
-   * Compass heading in degrees for `_DeviceRotationDegrees`, or `null` when
-   * the sensor has not reported one yet.
-   */
-  alpha: number | null;
+  /** Ce que l'appareil fait vraiment, hors de l'inclinaison de l'app. */
+  turn: OrientationSnapshot["turn"] | null;
+  acceleration: OrientationSnapshot["acceleration"] | null;
   /** This handset can tilt a card. Desktop stays false. */
   available: boolean;
   /** The viewer has motion switched on. */
@@ -93,7 +92,8 @@ export function useDeviceTilt(maxTilt: number, enabled = true): DeviceTilt {
 
   return {
     lean,
-    alpha: enabled && active ? (snapshot?.alpha ?? null) : null,
+    turn: (enabled && active && snapshot?.turn) || null,
+    acceleration: (enabled && active && snapshot?.acceleration) || null,
     available: enabled && available,
     active: enabled && active,
     needsPermission: enabled && gated,

@@ -193,19 +193,11 @@ function frostVariant(
 }
 
 /**
- * Les liaisons du client : la plaque de texte est dans `_Frame2Tex` (après
- * le holo), et chaque EffectsLayer a sa propre texture (le pack les regroupe
- * en tableaux pour le fragment simplifié).
+ * Chaque couche d'effets a sa propre texture dans le client ; le pack les
+ * regroupe en tableaux pour le fragment extrait.
  */
 function frostClientBindings(material: FoilMaterial): FoilMaterial {
   const textures = { ...material.textures };
-  const floats = { ...material.floats };
-  if (textures._CharaTex?.role === "ink") {
-    textures._Frame2Tex = textures._CharaTex;
-    delete textures._CharaTex;
-    floats._UseChara = 0;
-    floats._UseFrame2 = 1;
-  }
   for (const [packed, single] of [
     ["_EffectsLayersTex", "Tex"],
     ["_EffectsLayersMotion", "Motion"],
@@ -217,7 +209,7 @@ function frostClientBindings(material: FoilMaterial): FoilMaterial {
     });
     delete textures[packed];
   }
-  return { ...material, textures, floats };
+  return { ...material, textures };
 }
 
 const RECIPES: Record<string, ClientSceneRecipe> = {

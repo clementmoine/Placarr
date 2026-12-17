@@ -578,8 +578,9 @@ export function createWebglFoilRenderer(
   const sizesBySlot = new Map<string, readonly [number, number]>();
 
   /**
-   * Un tableau de textures, une tranche par liaison. Une tranche sans fichier,
-   * ou dont le fichier manque, reste transparente : sa couche ne dessine rien.
+   * Un tableau de textures, une tranche par liaison. Une tranche que le client
+   * laisse vide prend le défaut de sa propriété (`unity`) ; une tranche dont le
+   * fichier manque reste transparente : sa couche ne dessine rien.
    */
   async function uploadTextureArray(
     slot: string,
@@ -619,8 +620,10 @@ export function createWebglFoilRenderer(
     );
     for (let i = 0; i < bitmaps.length; i++) {
       const image = bitmaps[i];
+      const { unity } = layers[i]!;
+      const empty = unity ? slotFallback(material, unity) : UNATTESTED_TEXTURE;
       let source: TexImageSource =
-        image ?? solidCanvas(width, height, UNATTESTED_TEXTURE.rgba);
+        image ?? solidCanvas(width, height, empty.rgba);
       if (image && (image.width !== width || image.height !== height)) {
         const canvas = solidCanvas(width, height, UNATTESTED_TEXTURE.rgba);
         canvas.getContext("2d")?.drawImage(image, 0, 0, width, height);

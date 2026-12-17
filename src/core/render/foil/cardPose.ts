@@ -159,11 +159,21 @@ function neutralTiltedBasis(leanX: number, leanY: number): CardBasis {
 }
 
 /**
- * Œil du moteur, dans le repère de la carte au repos : le long de sa normale
- * et de sa bitangente. Réglé à l'œil, attesté par aucun client ; il part avec
- * la tranche caméra du contrat de scène.
+ * Œil de la pose neutre, dans le repère de la carte au repos : le long de sa
+ * normale et de sa bitangente. Réglé à l'œil, attesté par aucun client.
  */
-const REST_EYE = { alongNormal: 1.7, alongBitangent: 1.3 } as const;
+const NEUTRAL_EYE = { alongNormal: 1.7, alongBitangent: 1.3 } as const;
+
+/**
+ * Distance de l'œil à une carte posée, dans les unités de la pose neutre.
+ * Une carte posée fait face à sa caméra : l'œil est sur sa normale de repos.
+ * La distance, elle, n'est attestée par rien ici ; elle garde celle de l'œil
+ * neutre et part avec la tranche caméra du contrat de scène.
+ */
+const POSED_EYE_DISTANCE = Math.hypot(
+  NEUTRAL_EYE.alongNormal,
+  NEUTRAL_EYE.alongBitangent,
+);
 
 /** Ce qu'un fragment attend de la pose de la carte, pour une image. */
 export type CardFrame = {
@@ -193,11 +203,6 @@ export function cardFrame(
   maxTiltDeg: number,
 ): CardFrame {
   const reach = Math.tan((maxTiltDeg * Math.PI) / 180);
-  const origin = rest ?? NEUTRAL_REST;
-  const camera = add(
-    scale(origin.normal, REST_EYE.alongNormal),
-    scale(origin.bitangent, REST_EYE.alongBitangent),
-  );
   if (!rest) {
     const basis = neutralTiltedBasis(tiltX * reach, tiltY * reach);
     return {
@@ -205,7 +210,10 @@ export function cardFrame(
       objectToWorld: IDENTITY,
       worldToObject: IDENTITY,
       objectNormal: basis.normal,
-      camera,
+      camera: add(
+        scale(NEUTRAL_REST.normal, NEUTRAL_EYE.alongNormal),
+        scale(NEUTRAL_REST.bitangent, NEUTRAL_EYE.alongBitangent),
+      ),
     };
   }
   const basis = tiltedBasis(rest, tiltX * reach, -tiltY * reach);
@@ -214,6 +222,6 @@ export function cardFrame(
     objectToWorld: objectToWorldColumns(basis),
     worldToObject: worldToObjectColumns(basis),
     objectNormal: [0, 0, 1],
-    camera,
+    camera: scale(rest.normal, POSED_EYE_DISTANCE),
   };
 }

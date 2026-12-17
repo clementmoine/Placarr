@@ -140,19 +140,15 @@ describe("cardFrame", () => {
     );
   });
 
-  it("la caméra est fixe, placée par rapport à la pose de repos", () => {
+  it("pose déclarée : la caméra est fixe, dans l'axe de la face au repos", () => {
     const rest = cardFrame(FACING, 0, 0, MAX);
     expectVec(cardFrame(FACING, 1, -1, MAX).camera, rest.camera);
-    // Devant la face, du côté de sa normale.
-    expect(dot(rest.camera, FACING.normal)).toBeGreaterThan(0);
-    // Même œil que la pose neutre, exprimé dans le repère de la carte.
-    const neutral = cardFrame(null, 0, 0, MAX);
-    expect(dot(rest.camera, FACING.normal)).toBeCloseTo(
-      dot(neutral.camera, neutral.basis.normal),
-      6,
-    );
-    expect(dot(rest.camera, FACING.bitangent)).toBeCloseTo(
-      dot(neutral.camera, neutral.basis.bitangent),
+    // La carte fait face à sa caméra : vue de face, N·V = 1 au centre.
+    const distance = Math.hypot(...rest.camera);
+    expect(dot(rest.camera, FACING.normal)).toBeCloseTo(distance, 6);
+    // Même distance que l'œil de la pose neutre.
+    expect(distance).toBeCloseTo(
+      Math.hypot(...cardFrame(null, 0, 0, MAX).camera),
       6,
     );
   });

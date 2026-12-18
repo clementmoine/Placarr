@@ -205,7 +205,8 @@ source, sous les tests existants.
    **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com**,
    **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
-   **iCollect** et les **tuiles Coleka**. Méthode retenue :
+   **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile** et
+   **Gibert**. Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -286,6 +287,24 @@ source, sous les tests existants.
      ils lisent maintenant les deux gabarits par le lecteur partagé, avec
      des cartes et des rejets identiques sur leurs propres pages. Pas dans
      la recherche par code-barres : pas de nouvelle version du cache ;
+   - OGDB, 8 recherches et 24 fiches : le système est lu dans sa cellule
+     (la regex avalait la ligne d'en-tête « Allgemeine Informationen » dans
+     le premier libellé, « System » retombait sur la balise <title> coupée
+     au « / » : « Nintendo Super Famicom/SNES » donne enfin `snes`) ; un
+     développeur par ligne (« Nintendo Co., Ltd. » n'est plus coupé).
+     `BARCODE_CACHE_VERSION` → v96 ;
+   - BDphile, 4 pages d'index, 11 listes de numéros, 23 fiches : index et
+     listes identiques ; l'éditeur, dans un lien, est enfin lu (15 fiches),
+     les descriptions perdent leurs retours chariot Windows. Reste ouvert :
+     un hors-série (« Numéro HS2 ») ou un numéro sans libellé donne le
+     titre « (A suivre) n°NaN » (composition du titre, pas la lecture) ;
+   - Gibert, 8 recherches et 16 fiches : **fiches sans JSON-LD**, le titre
+     était celui du référencement (« … livre pas cher - Rene Goscinny -
+     bd classiques »), sans auteur, résumé ni jaquette. Lus maintenant :
+     `<h1>`, contributeurs sans traducteur, résumé, `og:image` (sans
+     `no_image`), attributs par `data-th`. Prix inchangés (option cochée
+     du bloc d'achat, avant les offres d'occasion des microdonnées).
+     `coverUrlHost` → `media.gibert.com`. `BARCODE_CACHE_VERSION` → v97 ;
 
    Pièges vus en route :
 

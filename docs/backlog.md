@@ -12,9 +12,9 @@ les nouvelles fonctions ensuite.
    tests. Le plus gros gain : une correction profite à toutes les sources.
    Reste le HTML par Cheerio : DVDFr, MobyGames, PriceCharting,
    AchatMoinsCher, LDDb, Redump, Blu-ray.com, PrestaShop, Babelio,
-   Philibert, Planète BD, Freakxy, Games Database, iCollect et les tuiles
-   Coleka (lecteur partagé, Leclerc et Bleach compris) faits le
-   18 décembre, 52 fichiers à suivre (méthode, pièges et liste dans
+   Philibert, Planète BD, Freakxy, Games Database, iCollect, les tuiles
+   Coleka (lecteur partagé, Leclerc et Bleach compris), OGDB, BDphile et
+   Gibert (réparé) faits le 18 décembre, 49 fichiers à suivre (méthode, pièges et liste dans
    l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
    reportés, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre

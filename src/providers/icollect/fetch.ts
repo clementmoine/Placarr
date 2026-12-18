@@ -21,10 +21,16 @@ import {
 import type { ICollectMetadata } from "./types";
 
 import { icollectCoverRegionFromAgeRating } from "./imageLabels";
-import { parseJsonLdBlocks, schemaTypes } from "@/providers/shared/jsonLdHtml";
+import * as cheerio from "cheerio";
+import type { CheerioAPI } from "cheerio";
+
+import {
+  elementLine,
+  parseJsonLdBlocks,
+  schemaTypes,
+} from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
-import { escapeRegExp } from "@/lib/text/regex";
 import { hasEnv, readEnv } from "@/lib/env";
 import { createTtlCache } from "@/lib/cache";
 
@@ -248,73 +254,50 @@ export function parseVideoGameSitemapUrls(masterXml: string): string[] {
   ].map((match) => match[1]);
 }
 
-function parseMainImages(html: string): Array<{ url: string; label?: string }> {
+function parseMainImages(
+  $: CheerioAPI,
+): Array<{ url: string; label?: string }> {
   const images: Array<{ url: string; label?: string }> = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(
-    /<img[^>]+class=["']mainimages["'][^>]*>/gi,
-  )) {
-    const tag = match[0];
-    const src = tag.match(/\bsrc=["']([^"']+)["']/i)?.[1];
-    if (!src || seen.has(src)) continue;
+  $("img.mainimages[src]").each((_, element) => {
+    const src = $(element).attr("src")!;
+    if (seen.has(src)) return;
     seen.add(src);
-    const alt = cleanText(tag.match(/\balt=["']([^"']*)["']/i)?.[1]);
+    const alt = cleanText($(element).attr("alt"));
     images.push({ url: src, ...(alt ? { label: alt } : {}) });
-  }
+  });
   return images;
 }
 
-function extractHtmlFieldBlock(
-  html: string,
-  fieldKey: string,
-): string | undefined {
-  const start = html.search(
-    new RegExp(
-      `<div class="field-entry" data-field-key="${escapeRegExp(fieldKey)}"`,
-      "i",
-    ),
-  );
-  if (start < 0) return undefined;
-  const slice = html.slice(start);
-  const next = slice
-    .slice(1)
-    .search(/<div class="field-entry" data-field-key="/i);
-  return next < 0 ? slice : slice.slice(0, next + 1);
-}
+/** Valeurs d'un champ `div.field-entry[data-field-key]` (liste ou valeur seule). */
+function parseHtmlFieldList($: CheerioAPI, fieldKey: string): string[] {
+  const block = $("div.field-entry")
+    .filter((_, el) => $(el).attr("data-field-key") === fieldKey)
+    .first();
+  if (!block.length) return [];
 
-function parseHtmlFieldList(html: string, fieldKey: string): string[] {
-  const block = extractHtmlFieldBlock(html, fieldKey);
-  if (!block) return [];
-
-  const multi = [
-    ...block.matchAll(/<div class="one_value">([\s\S]*?)<\/div>/gi),
-  ]
-    .map((match) => cleanText(match[1]))
+  const multi = block
+    .find(".one_value")
+    .toArray()
+    .map((el) => elementLine($(el)))
     .filter((value): value is string => Boolean(value));
   if (multi.length > 0) return multi;
 
-  const single = cleanText(
-    block.match(/<div class="value">([\s\S]*?)<\/div>/i)?.[1],
-  );
+  const single = elementLine(block.find(".value").first());
   return single ? [single] : [];
 }
 
 function parseHtmlFieldScalar(
-  html: string,
+  $: CheerioAPI,
   fieldKey: string,
 ): string | undefined {
-  const values = parseHtmlFieldList(html, fieldKey);
+  const values = parseHtmlFieldList($, fieldKey);
   return values.length > 0 ? values.join(", ") : undefined;
-}
-
-/** @deprecated use parseHtmlFieldScalar */
-function parseHtmlField(html: string, fieldKey: string): string | undefined {
-  return parseHtmlFieldScalar(html, fieldKey);
 }
 
 function readScalarField(
   properties: unknown,
-  html: string,
+  $: CheerioAPI,
   jsonLdNames: string[],
   htmlKey: string,
 ): string | undefined {
@@ -322,13 +305,13 @@ function readScalarField(
     const value = readAdditionalProperty(properties, name);
     if (value) return value;
   }
-  return parseHtmlFieldScalar(html, htmlKey);
+  return parseHtmlFieldScalar($, htmlKey);
 }
 
-function parseGenres(properties: unknown, html: string): string[] {
+function parseGenres(properties: unknown, $: CheerioAPI): string[] {
   const values = [
-    ...parseHtmlFieldList(html, "genre"),
-    ...parseHtmlFieldList(html, "sub_genre"),
+    ...parseHtmlFieldList($, "genre"),
+    ...parseHtmlFieldList($, "sub_genre"),
     readAdditionalProperty(properties, "Genre"),
     readAdditionalProperty(properties, "Sub-Genre"),
   ]
@@ -344,7 +327,8 @@ export function parseICollectVideoGameItemPage(
   const itemId = itemUrl.match(/\/videogame\/(\d+)\/?$/i)?.[1];
   if (!itemId) return null;
 
-  const blocks = parseJsonLdBlocks(html);
+  const $ = cheerio.load(html);
+  const blocks = parseJsonLdBlocks($);
   const thing = blocks.find((block) =>
     schemaTypes(block?.["@type"]).includes("Thing"),
   );
@@ -352,10 +336,10 @@ export function parseICollectVideoGameItemPage(
 
   const title =
     cleanText(typeof thing?.name === "string" ? thing.name : undefined) ||
-    cleanText(html.match(/<h1 class="important_value">([^<]+)<\/h1>/i)?.[1]);
+    cleanText($("h1.important_value").first().text());
   if (!title) return null;
 
-  const images = parseMainImages(html);
+  const images = parseMainImages($);
   const coverUrl =
     cleanText(
       typeof thing?.image === "string"
@@ -367,99 +351,91 @@ export function parseICollectVideoGameItemPage(
 
   const barcode =
     cleanText(typeof thing?.gtin13 === "string" ? thing.gtin13 : undefined) ||
-    parseHtmlField(html, "barcode") ||
+    parseHtmlFieldScalar($, "barcode") ||
     title.match(/\[Barcode\s+([0-9]+)\]/i)?.[1];
 
   const estimatedValueRaw =
     readScalarField(
       properties,
-      html,
+      $,
       ["Automatic Estimated Value"],
       "automatic_estimated_value",
     ) || undefined;
 
-  const inputDevices = parseHtmlFieldList(html, "input_device");
+  const inputDevices = parseHtmlFieldList($, "input_device");
 
   return {
     itemId,
     itemUrl,
     title,
     barcode: barcode || null,
-    platform:
-      readScalarField(properties, html, ["Platform"], "platform") || null,
+    platform: readScalarField(properties, $, ["Platform"], "platform") || null,
     publisher:
       sanitizeICollectPublisher(
-        readScalarField(properties, html, ["Publisher"], "publisher") || null,
+        readScalarField(properties, $, ["Publisher"], "publisher") || null,
         barcode,
       ) || null,
     developer:
       readScalarField(
         properties,
-        html,
+        $,
         ["Developers", "Developer"],
         "developer",
       ) || null,
     description:
-      readScalarField(properties, html, ["Game Summary"], "game_summary") ||
-      null,
+      readScalarField(properties, $, ["Game Summary"], "game_summary") || null,
     releaseDate:
       sanitizeICollectReleaseDate(
-        readScalarField(properties, html, ["Release Date"], "release_date") ||
+        readScalarField(properties, $, ["Release Date"], "release_date") ||
           null,
       ) || null,
     coverUrl: coverUrl || null,
     images,
     players:
       sanitizeICollectPlayers(
-        readScalarField(properties, html, ["Players"], "players") || null,
+        readScalarField(properties, $, ["Players"], "players") || null,
       ) || null,
     ageRating:
       sanitizeICollectAgeRating(
-        readScalarField(properties, html, ["Rating"], "rating") || null,
+        readScalarField(properties, $, ["Rating"], "rating") || null,
       ) || null,
     estimatedValueCents: parseEstimatedValueCents(estimatedValueRaw),
     estimatedValueDate:
       readScalarField(
         properties,
-        html,
+        $,
         ["Automatic Estimated Date"],
         "automatic_estimated_date",
       ) || null,
-    series: readScalarField(properties, html, ["Series"], "series") || null,
+    series: readScalarField(properties, $, ["Series"], "series") || null,
     ignScore:
-      readScalarField(properties, html, ["IGN Score"], "ign_score") || null,
+      readScalarField(properties, $, ["IGN Score"], "ign_score") || null,
     countryOfPurchase:
       sanitizeICollectCountry(
-        readScalarField(properties, html, ["Country of Purchase"], "country") ||
+        readScalarField(properties, $, ["Country of Purchase"], "country") ||
           null,
       ) || null,
-    genres: parseGenres(properties, html),
+    genres: parseGenres(properties, $),
     gameMode:
-      readScalarField(properties, html, ["Game Mode"], "game_mode") || null,
+      readScalarField(properties, $, ["Game Mode"], "game_mode") || null,
     mediaType:
-      readScalarField(properties, html, ["Media Type"], "media_type") || null,
+      readScalarField(properties, $, ["Media Type"], "media_type") || null,
     packaging:
-      readScalarField(properties, html, ["Packaging"], "packaging") || null,
+      readScalarField(properties, $, ["Packaging"], "packaging") || null,
     discCount:
-      readScalarField(properties, html, ["Discs", "Disc"], "discs") || null,
-    graphics:
-      readScalarField(properties, html, ["Graphics"], "graphics") || null,
+      readScalarField(properties, $, ["Discs", "Disc"], "discs") || null,
+    graphics: readScalarField(properties, $, ["Graphics"], "graphics") || null,
     inputDevices: inputDevices.length > 0 ? inputDevices : undefined,
-    in3d: readScalarField(properties, html, ["In 3D", "3D"], "in_3d") || null,
-    vr: readScalarField(properties, html, ["VR"], "vr") || null,
+    in3d: readScalarField(properties, $, ["In 3D", "3D"], "in_3d") || null,
+    vr: readScalarField(properties, $, ["VR"], "vr") || null,
     specialEdition:
-      readScalarField(
-        properties,
-        html,
-        ["Special Edition"],
-        "special_edition",
-      ) || null,
-    seriesOrder:
-      readScalarField(properties, html, ["Series Order"], "series_order") ||
+      readScalarField(properties, $, ["Special Edition"], "special_edition") ||
       null,
+    seriesOrder:
+      readScalarField(properties, $, ["Series Order"], "series_order") || null,
     dateAdded:
       sanitizeICollectReleaseDate(
-        readScalarField(properties, html, ["Date Added"], "date_added") || null,
+        readScalarField(properties, $, ["Date Added"], "date_added") || null,
       ) || null,
   };
 }

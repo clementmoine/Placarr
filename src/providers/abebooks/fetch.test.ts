@@ -8,6 +8,7 @@ import {
   fetchAbeBooksProduct,
   isbnFromAbeBooksCoverUrl,
   parseAbeBooksCoverUrl,
+  parseAbeBooksProductAuthor,
   parseAbeBooksProductName,
   parseAbeBooksProductOffers,
   parseAbeBooksSeriesId,
@@ -181,6 +182,35 @@ describe("abebooks fetch", () => {
     expect(mapAbeBooksMetadata(product)?.imageUrl).toBe(
       "https://pictures.abebooks.com/isbn/9782803624560-fr.jpg",
     );
+  });
+
+  it("préfère le nom et l'auteur du JSON-LD Book au <title> (auteur sans « tome »)", () => {
+    const html = `
+      <title>Germinal - Emile Zola: 9782253004226 - AbeBooks</title>
+      <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"L&#39;Assommoir · Germinal","author":{"@type":"Person","name":"Emile Zola"}}</script>
+    `;
+    expect(parseAbeBooksProductName(html)).toBe("L'Assommoir · Germinal");
+    expect(parseAbeBooksProductAuthor(html)).toBe("Emile Zola");
+    expect(
+      parseAbeBooksProductName(
+        "<title>Germinal - Emile Zola: 9782253004226 - AbeBooks</title>",
+      ),
+    ).toBe("Germinal - Emile Zola");
+  });
+
+  it("décode la fiche servie en ISO-8859-1 (accents du titre et de l'auteur)", async () => {
+    const latin1 = Buffer.from(
+      productHtml({
+        title:
+          "Astérix - Astérix le gaulois - n°1 - Goscinny, René; Uderzo, Albert: 9782012101333 - AbeBooks",
+      }),
+      "latin1",
+    );
+    mockedGet.mockResolvedValue({ status: 200, data: latin1 });
+
+    const product = await fetchAbeBooksProduct("9782012101333");
+    expect(product?.productName).toBe("Astérix - Astérix le gaulois - n°1");
+    expect(product?.author).toBe("Goscinny, René; Uderzo, Albert");
   });
 
   it("retourne null sur 404, page vide ou barcode invalide", async () => {

@@ -10,6 +10,8 @@ les nouvelles fonctions ensuite.
 1. **Audit global, lot D** : une seule façon d'écrire une source (entités
    HTML, similarité de titres, HTML par Cheerio), source par source sous les
    tests. Le plus gros gain : une correction profite à toutes les sources.
+   Reste le HTML par Cheerio : DVDFr et MobyGames faits le 18 décembre,
+   68 fichiers à suivre (méthode et liste dans l'audit, lot D, point 6).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre
    (vocabulaire `imageRole`, verrou ESLint, `pnpm images:audit`, étape du
    skill `add-provider` : `docs/image_roles.md`). Reste : les images déjà

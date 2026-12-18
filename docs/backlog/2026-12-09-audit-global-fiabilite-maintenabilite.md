@@ -198,6 +198,27 @@ source, sous les tests existants.
 6. **HTML par Cheerio.** Les 53 fichiers qui lisent le HTML par regex migrent
    quand on y touche, avec une fixture avant / après (méthode de l'audit du
    7 décembre sur AtariAge, Geedie et Bédéthèque).
+   **18 décembre** : relevé refait, 70 fichiers de `src/providers` lisent
+   encore des balises par regex (en tête : MobyGames, PriceCharting, DVDFr,
+   Coleka, Naruto Data Carddass, AchatMoinsCher, Chasse aux livres).
+   Faits : **DVDFr** et **MobyGames**. Méthode retenue :
+   - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
+     on récupère en lecture seule 20 à 40 vraies pages par source ;
+   - un script lance les lecteurs sur chaque page avant et après, puis
+     compare les sorties champ par champ. Un écart est soit corrigé, soit
+     voulu, expliqué dans le commit et figé par un test ;
+   - pas de nouvelle version du cache des codes-barres quand rien ne change
+     sur les vraies pages de recherche par code-barres.
+     `elementLine` (`shared/jsonLdHtml.ts`) donne le texte d'un élément Cheerio
+     sur une ligne, une balise valant une espace comme `cleanHtmlText` (`.text()`
+     colle les mots). `schemaOfType` accepte un document déjà chargé.
+     Les sites derrière Cloudflare (DVDFr, MobyGames, PriceCharting,
+     Nautiljon…) se lisent par Trawl : `TRAWL_URL` n'est pas lancé en local
+     (port 8191), seule l'instance de Micromania (8192) tournait le
+     18 décembre.
+     Résultats : DVDFr, aucun écart sur 46 pages, sauf les « autres éditions »
+     des recherches par titre, maintenant lues avec leur propre format ;
+     MobyGames, aucun écart sur 27 pages (218 résultats).
 7. **Shopify côté TCG — vérifié le 9 décembre.** Le constat de départ était
    faux : seule la moisson Chitoroshop (Naruto Data Carddass, Dragon Ball
    dbsjcc) lit `products.json`, par une fonction déjà commune ; Mythos et

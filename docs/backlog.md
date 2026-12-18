@@ -11,8 +11,8 @@ les nouvelles fonctions ensuite.
    HTML, similarité de titres, HTML par Cheerio), source par source sous les
    tests. Le plus gros gain : une correction profite à toutes les sources.
    Reste le HTML par Cheerio : DVDFr, MobyGames, PriceCharting,
-   AchatMoinsCher, LDDb, Redump, Blu-ray.com et PrestaShop faits le
-   18 décembre, 62 fichiers à suivre (méthode, pièges et liste dans
+   AchatMoinsCher, LDDb, Redump, Blu-ray.com, PrestaShop, Babelio et
+   Philibert faits le 18 décembre, 60 fichiers à suivre (méthode, pièges et liste dans
    l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
    reportés, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre

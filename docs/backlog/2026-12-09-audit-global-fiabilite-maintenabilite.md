@@ -202,8 +202,9 @@ source, sous les tests existants.
    encore des balises par regex (en tête : MobyGames, PriceCharting, DVDFr,
    Coleka, Naruto Data Carddass, AchatMoinsCher, Chasse aux livres).
    Faits : **DVDFr**, **MobyGames**, **PriceCharting**,
-   **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com** et
-   **PrestaShop** (lecteur partagé des 12 boutiques). Méthode retenue :
+   **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com**,
+   **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio** et
+   **Philibert**. Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -247,6 +248,15 @@ source, sous les tests existants.
      sur 16) ; le prix des vignettes IQIT est décodé. La stratégie `iqit`
      reste gardée (décision prise au retrait de ChipWeld), aucune boutique
      ne l'emploie aujourd'hui.
+   - Babelio, 20 vraies pages : **source cassée par la refonte du site**
+     (fiches sans auteur, éditeur, ISBN, pages, date, série ni note ;
+     recherche HTML vide). Lecteur réparé sur la mise en page actuelle
+     (JSON-LD `Book`, `biblio-table`, grille `.lv-item`), l'ancienne gardée
+     en repli. `BARCODE_CACHE_VERSION` → v93 ;
+   - Philibert, 34 vraies pages : recherches et avis identiques ;
+     descriptions complètes (l'ancien lecteur coupait au premier `</div>`)
+     sans le titre ni les téléchargements, note du bloc d'avis lue (au-delà
+     de la fenêtre de 5 000 caractères de l'ancienne regex).
 
    Pièges vus en route :
 

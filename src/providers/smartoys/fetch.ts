@@ -1,4 +1,7 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 import {
   isNameOnlyRetailerTitleMatch,
@@ -9,6 +12,7 @@ import { smartoysSearchEvidence } from "./durableEvidence";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
 import {
   absoluteUrlFromBase,
+  elementLine,
   schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
 import { createLog } from "@/lib/log";
@@ -71,7 +75,9 @@ function normalizeBarcode(value: string): string {
   return value.replace(/[^\d]/g, "").replace(/^0+/, "");
 }
 
-function extractProductJsonLd(html: string): SmartoysJsonLdProduct | null {
+function extractProductJsonLd(
+  html: string | CheerioAPI,
+): SmartoysJsonLdProduct | null {
   return (schemaOfType(html, ["product"]) as SmartoysJsonLdProduct) ?? null;
 }
 
@@ -108,16 +114,18 @@ function productBarcodes(product: SmartoysJsonLdProduct): string[] {
     .filter(Boolean);
 }
 
-function usedPriceCentsFromHtml(html: string): number | undefined {
-  const amounts = [
-    ...html.matchAll(
-      /<td[^>]*width="20%"[^>]*>\s*(\d{1,4}(?:[.,]\d{2}))\s*(?:&nbsp;|\s)*&euro;/gi,
-    ),
-  ]
-    .map((match) => Number(match[1].replace(",", ".")))
-    .filter((value) => Number.isFinite(value) && value > 0);
-  if (amounts.length === 0) return undefined;
-  return Math.round(Math.min(...amounts) * 100);
+/**
+ * Tableau « Disponibilité en magasin » : la colonne « Prix min. » donne, par
+ * magasin, le prix d'occasion le plus bas (« 40.00 € », « - » sans stock).
+ */
+function usedPriceCentsFromHtml($: CheerioAPI): number | undefined {
+  const amounts = $('td[width="20%"]')
+    .toArray()
+    .map((cell) => elementLine($(cell)) ?? "")
+    .filter((text) => /^\d{1,4}[.,]\d{2}\s*€$/.test(text))
+    .map((text) => parseEuroPriceCents(text))
+    .filter((cents): cents is number => cents !== undefined);
+  return amounts.length > 0 ? Math.min(...amounts) : undefined;
 }
 
 function firstImage(image?: string | string[]): string | null {
@@ -125,16 +133,17 @@ function firstImage(image?: string | string[]): string | null {
   return Array.isArray(image) ? image[0] || null : image;
 }
 
-function parseSmartoysPricesFromHtml(
-  html: string,
+export function parseSmartoysPricesFromHtml(
+  html: string | CheerioAPI,
   finalUrl: string,
 ): SmartoysPrices | null {
-  const product = extractProductJsonLd(html);
+  const $ = typeof html === "string" ? load(html) : html;
+  const product = extractProductJsonLd($);
   if (!product) return null;
 
   const priceNew = offerPriceCentsFromJsonLd(product, /New/i);
   const priceUsed =
-    offerPriceCentsFromJsonLd(product, /Used/i) ?? usedPriceCentsFromHtml(html);
+    offerPriceCentsFromJsonLd(product, /Used/i) ?? usedPriceCentsFromHtml($);
   if (priceNew === undefined && priceUsed === undefined) return null;
 
   // L'URL canonique de la fiche (une lecture par code-barres passe par
@@ -184,6 +193,7 @@ async function fetchSmartoysProductPage(
 
   const html = typeof res.data === "string" ? res.data : "";
   if (!html) return null;
+  const $ = load(html);
 
   const finalUrl = productUrl;
 
@@ -191,7 +201,7 @@ async function fetchSmartoysProductPage(
     // Un id inconnu peut rediriger vers une autre fiche : elle doit porter le
     // code demandé (URL demandée ou ce que la fiche revendique).
     const wanted = normalizeBarcode(options.requireBarcode);
-    const product = extractProductJsonLd(html);
+    const product = extractProductJsonLd($);
     const claimed = [
       finalUrl.match(/-p-(\d+)\.html/i)?.[1],
       ...(product ? productBarcodes(product) : []),
@@ -201,7 +211,7 @@ async function fetchSmartoysProductPage(
     if (!wanted || !claimed.includes(wanted)) return null;
   }
 
-  const parsed = parseSmartoysPricesFromHtml(html, finalUrl);
+  const parsed = parseSmartoysPricesFromHtml($, finalUrl);
   if (!parsed) return null;
   if (
     !titleMatchesExpected(parsed.productName, expectedNames, {
@@ -223,18 +233,19 @@ function titleFromSmartoysProductUrl(url: string): string {
 }
 
 /** SearchYield: product URLs + listing titles (anchor text, else slug). */
+const PRODUCT_HREF =
+  /^((?:https:\/\/www\.smartoys\.be)?\/catalog\/[^?#]*-p-\d+\.html)(?:[?#].*)?$/i;
+
 export function parseSmartoysSearchHits(html: string): SmartoysSearchHit[] {
+  const $ = load(html);
   const byUrl = new Map<string, SmartoysSearchHit>();
   // Liens absolus ou relatifs ; l'image et le titre d'une carte pointent vers
   // la même fiche (l'un avec une query) : une fiche, le texte du lien gagne.
-  for (const match of html.matchAll(
-    /href="((?:https:\/\/www\.smartoys\.be)?\/catalog\/[^"?#]*-p-\d+\.html)(?:[?#][^"]*)?"[^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const url = new URL(match[1], SMARTOYS_BASE).toString();
-    const anchorTitle = match[2]
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+  for (const anchor of $("a[href]").toArray()) {
+    const href = $(anchor).attr("href")?.trim().match(PRODUCT_HREF)?.[1];
+    if (!href) continue;
+    const url = new URL(href, SMARTOYS_BASE).toString();
+    const anchorTitle = elementLine($(anchor)) ?? "";
     const existing = byUrl.get(url);
     if (existing) {
       if (anchorTitle && existing.title === titleFromSmartoysProductUrl(url)) {

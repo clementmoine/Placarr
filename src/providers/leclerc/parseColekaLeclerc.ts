@@ -9,7 +9,6 @@ import {
   colekaListingItems,
   colekaListingPageUrls,
 } from "@/providers/shared/coleka/listingItems";
-import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 import { foldCompatMarks } from "@/lib/text/fold";
 
 export const COLEKA_LECLERC_ORIGIN = "https://www.coleka.com";
@@ -350,38 +349,12 @@ type ListingTile = {
   refRaw: string | null;
 };
 
-/** Dumps navigateur / gabarit historique : `<li class="col-md-4">`. */
-function legacyListingTiles(html: string): ListingTile[] {
-  const tiles: ListingTile[] = [];
-  for (const m of html.matchAll(
-    /<li class="[^"]*\bcol-md-4\b[^"]*"[\s\S]*?<\/li>/gi,
-  )) {
-    const block = m[0] ?? "";
-    // Allow browser-injected attrs (`data-cursor-ref`) on title nodes.
-    const titleMatch = block.match(
-      /<h3 class="product-title"[^>]*>([^<]+)<\/h3>/i,
-    );
-    const imgMatch = block.match(
-      /src="(https:\/\/thumbs\.coleka\.com\/media\/item\/[^"]+)"/i,
-    );
-    const hrefMatch = block.match(/href="([^"]+_i\d+)"/i);
-    if (!titleMatch || !imgMatch) continue;
-    const refMatch = block.match(/class="ref">\s*Ref\.\s*([^<]+?)\s*</i);
-    tiles.push({
-      name: decodeEntities(titleMatch[1] ?? ""),
-      thumbUrl: imgMatch[1] ?? "",
-      href: hrefMatch?.[1] ?? "",
-      refRaw: refMatch?.[1]?.trim() ?? null,
-    });
-  }
-  return tiles;
-}
-
 /**
- * Gabarit « k5 » servi en direct depuis 2026-11 (`Ref. 001 · 2020`) — lu par
- * le parseur de tuiles partagé ; l'année après « · » n'est pas la référence.
+ * Tuiles du lecteur partagé, gabarit historique (dumps navigateur compris) ou
+ * k5 (`Ref. 001 · 2020`, servi depuis 2026-11) ; l'année après « · » n'est
+ * pas la référence.
  */
-function k5ListingTiles(html: string): ListingTile[] {
+function listingTiles(html: string): ListingTile[] {
   return colekaListingItems(html)
     .filter((item) => item.thumbUrl?.includes("/media/item/"))
     .map((item) => ({
@@ -406,9 +379,7 @@ export function parseColekaLeclercListing(
   const seen = new Set<string>();
   const lookup = opts.fixeezLookup;
 
-  const legacy = legacyListingTiles(html);
-  const tiles = legacy.length ? legacy : k5ListingTiles(html);
-  for (const { name, thumbUrl, href, refRaw } of tiles) {
+  for (const { name, thumbUrl, href, refRaw } of listingTiles(html)) {
     if (!name || !thumbUrl) continue;
     if (SKIP_TITLE.test(name)) {
       rejected.push({ name, reason: "non-card" });

@@ -28,6 +28,27 @@ describe("parse OGDB", () => {
     );
   });
 
+  it("lit le système de sa cellule et un développeur par ligne", () => {
+    // Fiche 40883 / 86614 réduites : l'en-tête « Allgemeine Informationen »
+    // est une cellule `tboldc` seule, et les développeurs gardent leurs
+    // virgules (« Co., Ltd. », rôle « [Musik, Sound] »).
+    const html = `<html><head><title>OGDB - Super Mario Kart [Nintendo Super Famicom/SNES/Australien] (1993)</title></head><body>
+<table><tr><td class="tboldc" width="100%">&nbsp;Allgemeine Informationen:</td></tr></table>
+<table>
+<tr><td class="tboldc">&nbsp; System:</td><td class="tnormg">&nbsp;Nintendo Super Famicom/SNES</td></tr>
+<tr><td class="tboldc">&nbsp; Region:</td><td class="tnorm">&nbsp;Australien</td></tr>
+<tr><td class="tboldc">&nbsp;
+Entwickler:
+</td><td class="tnorm">* <span id="ta2"><a href="index.php?section=company&companyid=1"><b>Intelligent Systems Co., Ltd.</b></a></span><br />* <span id="ta2"><a href="index.php?section=company&companyid=11484"><b>Nintendo EAD Sound Group</b></a></span> <i>[Musik, Sound]</i></td></tr>
+</table></body></html>`;
+    expect(parseOgdbGamePage(html, "86614")).toMatchObject({
+      title: "Super Mario Kart",
+      system: "Nintendo Super Famicom/SNES",
+      region: "Australien",
+      developers: ["Intelligent Systems Co., Ltd.", "Nintendo EAD Sound Group"],
+    });
+  });
+
   it("lit la fiche d'une version : code-barres, numéros de série, langues", () => {
     const release = parseOgdbGamePage(fixture("game-8640.html"), "8640");
     expect(release).toMatchObject({

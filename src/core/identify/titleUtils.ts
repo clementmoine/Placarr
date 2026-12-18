@@ -717,7 +717,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   par JSON-LD Book) : recherche vide, ISBN et auteurs perdus depuis.
 // v95: Freakxy ne prend plus le badge de remise (« - 6% ») pour un prix de
 //   6 € sur les articles dématérialisés sans prix affiché.
-export const BARCODE_CACHE_VERSION = "canonical-v95";
+// v96: OGDB lit le système dans sa cellule (« Nintendo Super Famicom/SNES »,
+//   la balise <title> coupait au « / » : pas de plateforme) et un développeur
+//   par ligne (« Nintendo Co., Ltd. » n'est plus coupé en deux).
+export const BARCODE_CACHE_VERSION = "canonical-v96";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

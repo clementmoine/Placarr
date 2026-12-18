@@ -206,7 +206,8 @@ source, sous les tests existants.
    **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
    **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
-   **Esprit Jeu** et **BDfugue**. Méthode retenue :
+   **Esprit Jeu**, **BDfugue**, **Fullset** et **HDJV**. Méthode
+   retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -326,6 +327,17 @@ source, sous les tests existants.
      Gagnés : éditeur sur 25 fiches, genre, pages et parution sur 26.
      `schemaOfType` accepte un `@type` en URL schema.org.
      `BARCODE_CACHE_VERSION` → v99 ;
+   - Fullset, 6 recherches (326 cartes) et 24 fiches : sortie identique.
+     La fiche donne parfois une « Référence » (code produit, `NES-AL-FRA`,
+     `PCSB-00190`) que le lecteur ne prend pas encore ;
+   - HDJV, 21 fiches et 21 galeries : **source cassée**. Derrière Anubis,
+     le solveur rend les pages tantôt brutes, tantôt sérialisées par le
+     navigateur, liens en `&amp;code=` : la regex (`&code=`) perdait le
+     code du jeu (14 fiches jetées sur 21) et le nombre de pages de
+     galerie (recto seul, 9 galeries). Cheerio décode les attributs ; une
+     fiche sans galerie reprend le code de la recherche ; « n/c » vaut
+     valeur vide (il passait comme code-barres et faisait rejeter la
+     bonne fiche). `BARCODE_CACHE_VERSION` → v100 ;
 
    Pièges vus en route :
 
@@ -343,6 +355,10 @@ source, sous les tests existants.
      (`responseType` à `"arraybuffer"`) arrive décodée en UTF-8 : les
      accents écrits en clair (hors entités) deviennent `�`. Lire les
      octets et passer par `responseBodyText` en `"windows-1252"`.
+   - une page servie par le solveur peut être la sérialisation du
+     navigateur (balises en minuscules, `tbody` ajouté, `&amp;` dans les
+     `href`) : une regex écrite sur le source brut la manque, Cheerio
+     lit les deux.
 
    **AchatMoinsCher, décidé le 18 décembre** : les images différées
    (`data-src`) d'une fiche sont des produits suggérés ou des logos de

@@ -109,7 +109,9 @@ export function schemaOfType(
   const wanted = types.map((type) => type.toLowerCase());
   return parseJsonLdBlocks(html).find((schema) =>
     schemaTypes(schema?.["@type"]).some((type) =>
-      wanted.includes(type.toLowerCase()),
+      wanted.includes(
+        type.toLowerCase().replace(/^https?:\/\/schema\.org\/?/, ""),
+      ),
     ),
   );
 }

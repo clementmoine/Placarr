@@ -46,6 +46,11 @@ describe("JSON-LD", () => {
     expect(schemaOfType(html)?.["@type"]).toEqual(["Book"]);
   });
 
+  it("reconnaît un type écrit en URL schema.org", () => {
+    const markup = `<script type="application/ld+json">{"@type":"https://schema.org/Product","name":"P"}</script>`;
+    expect(schemaOfType(markup, ["Product"])?.name).toBe("P");
+  });
+
   it("lit les noms distincts quelle que soit la clé", () => {
     expect(schemaNames(schemaOfType(html)?.author)).toEqual(["A", "B"]);
     expect(firstSchemaStringValue({ value: "x" })).toBe("x");

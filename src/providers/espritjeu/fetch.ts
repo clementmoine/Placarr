@@ -1,3 +1,6 @@
+import { load, type CheerioAPI } from "cheerio";
+
+import { responseBodyText } from "@/lib/http/bodyText";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import {
@@ -5,8 +8,15 @@ import {
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
 import { espritJeuSearchEvidence } from "./durableEvidence";
-import { metaContent as parseMetaContent } from "@/providers/shared/jsonLdHtml";
-import { htmlToLine as stripHtml } from "@/lib/text/html";
+import {
+  absoluteUrlFromBase,
+  elementLine,
+  firstSchemaStringValue,
+  type JsonLdSchema,
+  metaContent as parseMetaContent,
+  schemaOfType,
+} from "@/providers/shared/jsonLdHtml";
+import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { SITE_URL as BASE_URL } from "./site";
 import { logHttpFailure } from "@/lib/http/failureLog";
@@ -32,14 +42,14 @@ export interface EspritJeuProduct {
   listingTitles?: string[];
 }
 
-function parseFrenchPrice(html: string): number | undefined {
-  const match = html.match(
-    /class="bp_prix"[\s\S]{0,400}?([0-9]+(?:[.,][0-9]{1,2})?)\s*(?:&euro;|€)/i,
-  );
-  if (!match) return undefined;
-  const amount = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(amount)) return undefined;
-  return Math.round(amount * 100);
+/** Tuiles de produits suggérés : leurs prix et images ne sont pas la fiche. */
+const SUGGESTED_TILE = ".product_box";
+
+function ownPriceCents($: CheerioAPI): number | undefined {
+  const box = $(".bp_prix")
+    .toArray()
+    .find((node) => !$(node).closest(SUGGESTED_TILE).length);
+  return box ? parseEuroPriceCents(elementLine($(box))) : undefined;
 }
 
 function cleanEspritJeuTitle(raw: string | undefined): string | undefined {
@@ -52,14 +62,22 @@ function cleanEspritJeuTitle(raw: string | undefined): string | undefined {
   );
 }
 
-export function parseEspritJeuProductImages(html: string): string[] {
+const GALLERY_IMAGE =
+  /^https:\/\/www\.espritjeu\.com\/upload\/image\/[^"'\s]+-grande\.(?:jpe?g|png)(?:\?\S*)?$/i;
+
+/** Galerie de la fiche : liens vers les images « -grande », hors suggestions. */
+export function parseEspritJeuProductImages(
+  html: string | CheerioAPI,
+): string[] {
+  const $ = typeof html === "string" ? load(html) : html;
   const seen = new Set<string>();
   const images: string[] = [];
 
-  for (const match of html.matchAll(
-    /https:\/\/www\.espritjeu\.com\/upload\/image\/[^"'\s]+-grande\.jpg(?:\?[^"'\s]*)?/gi,
-  )) {
-    const url = match[0];
+  for (const node of $("a[href]").toArray()) {
+    const link = $(node);
+    if (link.closest(SUGGESTED_TILE).length) continue;
+    const url = link.attr("href") ?? "";
+    if (!GALLERY_IMAGE.test(url)) continue;
     if (/offre-|happy-weeks|banner|promo/i.test(url)) continue;
     const key = url.split("?")[0]?.toLowerCase();
     if (!key || seen.has(key)) continue;
@@ -74,69 +92,93 @@ export function parseEspritJeuSearchHits(
   html: string,
   limit = 8,
 ): EspritJeuSearchHit[] {
+  const $ = load(html);
   const seen = new Set<string>();
   const hits: EspritJeuSearchHit[] = [];
 
-  for (const match of html.matchAll(
-    /href="(https:\/\/www\.espritjeu\.com\/jeu-de-societe\/[^"]+\.html)"/gi,
-  )) {
-    const url = match[1];
+  for (const node of $(".bp_designation a[href]").toArray()) {
+    const link = $(node);
+    const url = absoluteUrlFromBase(BASE_URL, link.attr("href"));
+    if (!url || !/\.html(?:$|[?#])/.test(url)) continue;
     const key = url.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-
-    const blockStart = Math.max(0, (match.index ?? 0) - 200);
-    const blockEnd = Math.min(html.length, (match.index ?? 0) + 1200);
-    const block = html.slice(blockStart, blockEnd);
-    const titleMatch = block.match(
-      /class="bp_designation"[\s\S]*?<a[^>]*>\s*([\s\S]*?)\s*<\/a>/i,
-    );
-    const title = titleMatch ? stripHtml(titleMatch[1]) : undefined;
-
-    hits.push({ url, title: title || undefined });
+    hits.push({ url, title: elementLine(link) });
     if (hits.length >= limit) break;
   }
 
   return hits;
 }
 
+function schemaImages(product?: JsonLdSchema): string[] {
+  const raw = product?.image;
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return list
+    .map((entry) => firstSchemaStringValue(entry))
+    .filter((url): url is string => Boolean(url));
+}
+
+function schemaOffer(product?: JsonLdSchema): JsonLdSchema | undefined {
+  const offers = product?.offers;
+  const first = Array.isArray(offers) ? offers[0] : offers;
+  return first && typeof first === "object"
+    ? (first as JsonLdSchema)
+    : undefined;
+}
+
 export function parseEspritJeuProductHtml(
   html: string,
   url: string,
 ): EspritJeuProduct {
-  const ogTitle = parseMetaContent(html, "og:title");
-  const hiddenName = html.match(
-    /<span itemprop="name"[^>]*>\s*([^<]+?)\s*<\/span>/i,
-  )?.[1];
-  const images = parseEspritJeuProductImages(html);
-  const gtinMatch = html.match(
-    /<meta[^>]+itemprop=["']gtin13["'][^>]+content=["']([^"']+)["']/i,
-  );
-  const gtinAltMatch = html.match(
-    /itemprop=["']gtin13["'][^>]+content=["']([^"']+)["']/i,
-  );
-  const barcodeRaw = gtinMatch?.[1] ?? gtinAltMatch?.[1];
+  const $ = load(html);
+  // Fiche simple : `Product` ; fiche à déclinaisons (puzzles) : `ProductGroup`.
+  const product = schemaOfType($, ["Product", "ProductGroup"]);
+  const schemaImageList = schemaImages(product);
+  const images = schemaImageList.length
+    ? schemaImageList
+    : parseEspritJeuProductImages($);
 
   const title =
-    cleanEspritJeuTitle(hiddenName ? stripHtml(hiddenName) : undefined) ||
-    cleanEspritJeuTitle(ogTitle) ||
+    firstSchemaStringValue(product?.name) ||
+    cleanEspritJeuTitle(elementLine($('span[itemprop="name"]').first())) ||
+    cleanEspritJeuTitle(parseMetaContent(html, "og:title")) ||
     undefined;
 
-  const ogImage = parseMetaContent(html, "og:image");
-  const imageUrl = images[0] || ogImage;
+  const barcodeRaw =
+    firstSchemaStringValue(product?.gtin13) ||
+    $('[itemprop="gtin13"]').first().attr("content");
+
+  // Prix de l'offre, puis celui que la page déclare, puis son propre bloc :
+  // jamais le premier `bp_prix` venu, qui est souvent une suggestion.
+  const priceCents =
+    parseEuroPriceCents(schemaOffer(product)?.price) ??
+    parseEuroPriceCents(parseMetaContent(html, "product:price:amount")) ??
+    ownPriceCents($);
 
   return {
     title,
     description:
+      firstSchemaStringValue(product?.description) ||
       parseMetaContent(html, "og:description") ||
       parseMetaContent(html, "description"),
-    imageUrl,
+    imageUrl: images[0] || parseMetaContent(html, "og:image"),
     images: images.length > 0 ? images : undefined,
-    barcode: barcodeRaw?.replace(/[^\d]/g, ""),
-    priceCents: parseFrenchPrice(html),
+    barcode: barcodeRaw?.replace(/[^\d]/g, "") || undefined,
+    priceCents,
     productUrl: url,
     listingTitles: title ? [title] : undefined,
   };
+}
+
+/** Pages servies en ISO-8859-1 : décodées en Windows-1252, pas en UTF-8. */
+async function fetchEspritJeuHtml(url: string): Promise<string> {
+  const response = await fetchGetWithFlareFallback(url, {
+    headers: HEADERS,
+    responseType: "arraybuffer",
+    transformResponse: [(data) => data],
+    timeout: 10_000,
+  });
+  return responseBodyText(response.data, "windows-1252");
 }
 
 export async function searchEspritJeuHits(
@@ -155,11 +197,10 @@ export async function searchEspritJeuHits(
     espritJeuLog,
     async () => {
       try {
-        const response = await fetchGetWithFlareFallback(searchUrl, {
-          headers: HEADERS,
-          timeout: 10_000,
-        });
-        return parseEspritJeuSearchHits(response.data as string, limit);
+        return parseEspritJeuSearchHits(
+          await fetchEspritJeuHtml(searchUrl),
+          limit,
+        );
       } catch (error) {
         logHttpFailure("[Esprit Jeu] Search failed", error);
         return [];
@@ -172,11 +213,7 @@ export async function searchEspritJeuHits(
 export async function fetchEspritJeuProduct(
   url: string,
 ): Promise<EspritJeuProduct> {
-  const response = await fetchGetWithFlareFallback(url, {
-    headers: HEADERS,
-    timeout: 10_000,
-  });
-  return parseEspritJeuProductHtml(response.data as string, url);
+  return parseEspritJeuProductHtml(await fetchEspritJeuHtml(url), url);
 }
 
 export type EspritJeuBarcodeHit = {

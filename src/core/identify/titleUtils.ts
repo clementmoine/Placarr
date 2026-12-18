@@ -723,7 +723,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v97: Gibert lit sa fiche sans JSON-LD : titre du <h1> (et non le titre de
 //   référencement « … livre pas cher - … »), contributeurs sans traducteur,
 //   résumé, jaquette (sans l'image « no_image »).
-export const BARCODE_CACHE_VERSION = "canonical-v97";
+// v98: Esprit Jeu lit son Product JSON-LD : recherche réparée (fiches hors
+//   /jeu-de-societe/), GTIN enfin lu, prix de l'offre (et non le premier
+//   `bp_prix`, souvent une suggestion), pages décodées en Windows-1252.
+export const BARCODE_CACHE_VERSION = "canonical-v98";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

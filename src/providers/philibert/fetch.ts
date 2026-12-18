@@ -2,7 +2,10 @@ import { httpGet } from "@/lib/http/httpClient";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import sharp from "sharp";
-import { decodeHtmlEntities, htmlToLine as stripHtml } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
+
+import { decodeHtmlEntities } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 import {
   barcodesEquivalent,
@@ -73,16 +76,26 @@ function parseFrenchPrice(value: string): number | undefined {
   return Math.round(amount * 100);
 }
 
-export function parsePhilibertTopFeatures(html: string): {
+type Node = ReturnType<CheerioAPI>;
+
+function toDocument(html: string | CheerioAPI): CheerioAPI {
+  return typeof html === "string" ? load(html) : html;
+}
+
+function nodeLine(node: Node): string {
+  return elementLine(node) ?? "";
+}
+
+export function parsePhilibertTopFeatures(html: string | CheerioAPI): {
   players?: string;
   playtime?: string;
   ageRating?: string;
   language?: string;
 } {
-  const labels = Array.from(
-    html.matchAll(/product-top-features__item-label[^>]*>([\s\S]*?)<\/span>/gi),
-  )
-    .map((match) => stripHtml(match[1]))
+  const $ = toDocument(html);
+  const labels = $('[class*="product-top-features__item-label"]')
+    .toArray()
+    .map((label) => nodeLine($(label)))
     .filter(Boolean);
 
   const result: {
@@ -123,23 +136,22 @@ export function parsePhilibertTopFeatures(html: string): {
 }
 
 export function parsePhilibertFeatureRows(
-  html: string,
+  html: string | CheerioAPI,
 ): Record<string, string[]> {
+  const $ = toDocument(html);
   const rows: Record<string, string[]> = {};
 
-  for (const match of html.matchAll(
-    /<li class="product-features__item[^"]*"[\s\S]*?<\/li>/gi,
-  )) {
-    const item = match[0];
-    const name = stripHtml(
-      item.match(/product-features__name[^>]*>([\s\S]*?)<\/span>/i)?.[1] || "",
+  for (const element of $('li[class^="product-features__item"]')) {
+    const item = $(element);
+    const name = nodeLine(
+      item.find('[class*="product-features__name"]').first(),
     );
     if (!name) continue;
 
-    const values = Array.from(
-      item.matchAll(/product-features__value[^>]*>([\s\S]*?)<\/(?:a|span)>/gi),
-    )
-      .map((valueMatch) => stripHtml(valueMatch[1]))
+    const values = item
+      .find(".product-features__value")
+      .toArray()
+      .map((value) => nodeLine($(value)))
       .filter(Boolean);
 
     if (values.length === 0) continue;
@@ -238,16 +250,29 @@ export async function resolvePhilibertBackgroundUrl(
   return best?.url;
 }
 
-export function parsePhilibertReviewSummary(html: string): {
+/** Note « 4,6 / 5 » du premier `.note-value` sous `scope`. */
+function noteValue($: CheerioAPI, scope: Node): string | undefined {
+  for (const element of scope.find(
+    '[class$="note-value"], [class*="note-value "]',
+  )) {
+    const value = /^\s*([0-9]+(?:[.,][0-9]+)?)\s*\/\s*5/.exec(
+      $(element).text(),
+    )?.[1];
+    if (value) return value;
+  }
+  return undefined;
+}
+
+export function parsePhilibertReviewSummary(html: string | CheerioAPI): {
   rating?: string;
   reviewCount?: number;
 } {
-  const reviewBlock =
-    html.match(/class="product-reviews[\s\S]{0,5000}/i)?.[0] || html;
-  const rating = reviewBlock.match(
-    /note-value">([0-9]+(?:[.,][0-9]+)?)\s*\/\s*5/i,
-  )?.[1];
-  const reviewCountMatch = html.match(/Voir les (\d+) avis/i);
+  const $ = toDocument(html);
+  const reviewBlock = $('[class^="product-reviews"]').first();
+  const rating = noteValue($, reviewBlock.length ? reviewBlock : $.root());
+  const reviewCountMatch = $.root()
+    .text()
+    .match(/Voir les (\d+) avis/i);
 
   return {
     rating: rating?.replace(",", "."),
@@ -258,30 +283,21 @@ export function parsePhilibertReviewSummary(html: string): {
 }
 
 export function parsePhilibertReviewsHtml(html: string): PhilibertReview[] {
+  const $ = load(html);
   const reviews: PhilibertReview[] = [];
 
-  for (const match of html.matchAll(
-    /class="review-content__reviews-item shadow-light[\s\S]*?(?=class="review-content__reviews-item shadow-light|$)/gi,
-  )) {
-    const item = match[0];
-    const authorRaw = stripHtml(
-      item.match(
-        /review-content__reviews-item-header-content-name[^>]*>([\s\S]*?)<\//i,
-      )?.[1] || "",
+  for (const element of $(".review-content__reviews-item.shadow-light")) {
+    const item = $(element);
+    const authorRaw = nodeLine(
+      item
+        .find('[class*="review-content__reviews-item-header-content-name"]')
+        .first(),
     );
     const author =
       authorRaw.replace(/^L['’]avis de\s+/i, "").trim() || undefined;
-    const rating = item
-      .match(/note-value">([0-9]+(?:[.,][0-9]+)?)\s*\/\s*5/i)?.[1]
-      ?.replace(",", ".");
-    const text = stripHtml(
-      item.match(
-        /review-content__reviews-item-content[^>]*>([\s\S]*?)<\/div>/i,
-      )?.[1] ||
-        item.match(
-          /review-content__reviews-item-content-short[^>]*>([\s\S]*?)<\//i,
-        )?.[1] ||
-        "",
+    const rating = noteValue($, item)?.replace(",", ".");
+    const text = nodeLine(
+      item.find('[class*="review-content__reviews-item-content"]').first(),
     ).slice(0, 280);
 
     if (!author && !rating && !text) continue;
@@ -324,20 +340,25 @@ export function parsePhilibertProductHtml(
   html: string,
   url: string,
 ): PhilibertProduct {
-  const title =
-    stripHtml(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "") || undefined;
+  const $ = load(html);
+  const title = nodeLine($("h1").first()) || undefined;
 
+  // Colonne de texte du bloc « Description », sans son titre ni la colonne
+  // « Téléchargements » (règles du jeu).
+  const descriptionBlock = $("#product-description").first();
   const description =
-    stripHtml(
-      html.match(
-        /id="product-description"[\s\S]*?<div class="product-description[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
-      )?.[1] ||
-        html.match(
-          /id="product-description"[^>]*>([\s\S]*?)<\/section>/i,
-        )?.[1] ||
-        html.match(/id="product-description"[^>]*>([\s\S]*?)<\/div>/i)?.[1] ||
-        "",
-    ) || undefined;
+    nodeLine(
+      descriptionBlock
+        .find(".product-description__content")
+        .first()
+        .children("div")
+        .first(),
+    ) ||
+    nodeLine(
+      descriptionBlock.find('div[class^="product-description"]').first(),
+    ) ||
+    nodeLine(descriptionBlock) ||
+    undefined;
 
   const imageCandidates = [
     ...html.matchAll(/https:\/\/cdn1\.philibertnet\.com\/[^"' ]+\.jpg/gi),
@@ -357,9 +378,9 @@ export function parsePhilibertProductHtml(
       )
       .find(Boolean) || imageCandidates[0];
 
-  const featureRows = parsePhilibertFeatureRows(html);
-  const topFeatures = parsePhilibertTopFeatures(html);
-  const reviewSummary = parsePhilibertReviewSummary(html);
+  const featureRows = parsePhilibertFeatureRows($);
+  const topFeatures = parsePhilibertTopFeatures($);
+  const reviewSummary = parsePhilibertReviewSummary($);
 
   const barcodeFromUrl = url.match(/-(\d{8,14})\.html$/)?.[1];
   const barcode =
@@ -369,10 +390,11 @@ export function parsePhilibertProductHtml(
     undefined;
 
   const priceText =
-    html.match(
-      /<p class="price[^"]*"[^>]*>[\s\S]*?([0-9]+(?:[.,][0-9]{1,2})?)€/i,
-    )?.[1] ||
-    html.match(/itemprop="price"[^>]*content="([0-9.]+)"/i)?.[1] ||
+    $('p[class^="price"]')
+      .first()
+      .text()
+      .match(/([0-9]+(?:[.,][0-9]{1,2})?)\s*€/)?.[1] ||
+    $('[itemprop="price"][content]').first().attr("content") ||
     html.match(/"price_amount"\s*:\s*([0-9.]+)/i)?.[1];
 
   const priceCents = priceText ? parseFrenchPrice(`${priceText}€`) : undefined;
@@ -410,10 +432,10 @@ function parseProductLinks(
   const hits: PhilibertSearchHit[] = [];
   const seen = new Set<string>();
 
-  for (const match of html.matchAll(
-    /href="(\/fr\/[^"]+\/\d+-[^"]+\.html)"/gi,
-  )) {
-    const path = match[1];
+  const $ = load(html);
+  for (const element of $("[href]")) {
+    const path = $(element).attr("href") ?? "";
+    if (!/^\/fr\/[^"]+\/\d+-[^"]+\.html$/i.test(path)) continue;
     if (seen.has(path)) continue;
     seen.add(path);
 
@@ -449,6 +471,14 @@ function parseProductLinks(
   }
 
   return hits;
+}
+
+/** @internal exported for unit tests */
+export function parsePhilibertProductLinksForTests(
+  html: string,
+  preferredBarcode?: string,
+): PhilibertSearchHit[] {
+  return parseProductLinks(html, preferredBarcode);
 }
 
 export async function searchPhilibertHits(

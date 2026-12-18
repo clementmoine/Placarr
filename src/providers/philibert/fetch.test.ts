@@ -19,6 +19,7 @@ import axios from "axios";
 import {
   parsePhilibertFeatureRows,
   parsePhilibertGalleryImages,
+  parsePhilibertProductHtml,
   parsePhilibertProductId,
   parsePhilibertReviewSummary,
   parsePhilibertReviewsHtml,
@@ -35,6 +36,40 @@ beforeEach(() => {
   promotePhilibertSearchEvidence.mockReset();
   readPhilibertSearchEvidence.mockResolvedValue(null);
   promotePhilibertSearchEvidence.mockResolvedValue(undefined);
+});
+
+describe("fiche Philibert, mise en page relevée le 2026-12-18", () => {
+  // Balisage réduit d'une vraie fiche (Dixit Odyssey) : note du bloc d'avis
+  // loin du début du bloc (icônes SVG), valeurs dans `.product-features__values`,
+  // description en colonnes à côté des téléchargements.
+  const svg = `<svg viewBox="0 0 19 19"><path d="${"m4.31 11.723-.054.008 ".repeat(400)}"/></svg>`;
+  const html = `<html><body><h1>Dixit Odyssey</h1>
+<ul><li class="product-features__item position-relative d-flex">
+  <span class="product-features__name d-block">Thème(s)</span>
+  <div class="product-features__values d-flex">
+    <a class="product-features__value d-block link" href="/fr/recherche?fv=1"><span>Onirique</span></a>,&nbsp;
+    <a class="product-features__value d-block link" href="/fr/recherche?fv=2"><span>Vie quotidienne</span></a>
+  </div></li></ul>
+<div class="product-reviews d-flex"><div class="product-reviews__main">${svg}<div class="note-value">4.7/5</div></div></div>
+<section id="product-description"><div class="product-description pb-md-8"><div class="container">
+  <div class="row justify-content-start product-description__content">
+    <h2 class="product__description-title">Description</h2>
+    <div class="col-12 col-md-7"><p>Replongez dans l’univers fantastique de Dixit !</p><p>Dixit Odyssey est la 2e extension.</p></div>
+    <div class="col-12 col-md-5">Téléchargements Dixit Odyssey - Règles EN</div>
+  </div></div></div></section>
+</body></html>`;
+
+  it("lit les valeurs, la note du bloc d'avis et la seule colonne de texte", () => {
+    const product = parsePhilibertProductHtml(
+      html,
+      "https://www.philibertnet.com/fr/libellud/13680-dixit-odyssey-9782370990846.html",
+    );
+    expect(product.themes).toEqual(["Onirique", "Vie quotidienne"]);
+    expect(product.rating).toBe("4.7");
+    expect(product.description).toBe(
+      "Replongez dans l’univers fantastique de Dixit ! Dixit Odyssey est la 2e extension.",
+    );
+  });
 });
 
 describe("parsePhilibertTopFeatures", () => {

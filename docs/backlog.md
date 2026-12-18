@@ -89,9 +89,13 @@ dans l'app.
   [foil_css_sources.md](foil_css_sources.md).
 - **Laminés de `zsv10-5`** : la série manque à `laminates.json`, alors que sa
   jumelle `rsv10-5` y est. Relire ses manifestes au prochain Sync complet.
-- **`ensureCssStencilAlpha`** (`extractAllNode.ts`) cuisait un alpha pour les
-  anciens styles CSS, supprimés. Vérifier que le WebGL n'en dépend pas, puis le
-  retirer.
+- ~~**`ensureCssStencilAlpha`**~~ — retiré le 18 décembre. Plus aucun lecteur
+  CSS (les plaques CSS viennent des masques de chaque carte). En WebGL,
+  `TEX_SouthernCross` ne sert qu'à `SunPillar`, qui n'en lit que `.x` ; le
+  client l'a opaque. **Reste** : la copie sur disque garde l'alpha cuit (une
+  texture déjà présente n'est pas réécrite) ; supprimer
+  `data/pokemon/foil/textures/TEX_SouthernCross.webp` juste avant la
+  prochaine extraction Pokémon pour retrouver la plaque d'origine.
 
 ## En attente du propriétaire (nuit du 10 au 11 décembre)
 

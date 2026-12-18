@@ -16,10 +16,7 @@ import { dumpPokemonCardApk } from "@/providers/pokemon/live/extract/dumpCardApk
 import { extractCardsNode } from "@/providers/pokemon/live/extract/extractCardsNode";
 import { writeCardLaminates } from "@/providers/pokemon/live/extract/cardLaminates";
 import { syncFoilSceneFile } from "@/providers/pokemon/live/extract/foilScene";
-import {
-  ensureCssStencilAlpha,
-  extractShadersBundle,
-} from "@/providers/pokemon/live/foil/extractShadersBundle";
+import { extractShadersBundle } from "@/providers/pokemon/live/foil/extractShadersBundle";
 import { writeMaterialSheets } from "@/providers/pokemon/live/foil/writeMaterialSheets";
 import { writeShaderBundleData } from "@/providers/pokemon/live/foil/shaderBundleData";
 import { pokemonShadersDumpFresh } from "@/providers/pokemon/live/foil/shadersDumpFresh";
@@ -123,11 +120,6 @@ export async function extractAllNode(
   rawLog.info(
     `── foil scene → block=${Object.keys(scene.propertyBlock).length} globals=${Object.keys(scene.globals).length} pose=${scene.pose.rest.value ? "lue" : "non lue"} caméra=${scene.camera.distance.value ? "lue" : "non lue"}`,
   );
-
-  const carved = await ensureCssStencilAlpha(path.join(packDir, "textures"));
-  if (carved.length > 0) {
-    rawLog.info(`  stencils CSS → alpha : ${carved.join(", ")}`);
-  }
 
   rawLog.info(`── extract card textures (Node, ADR-021 B) mode=${textureMode}`);
   const cardsResult = await extractCardsNode({

@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { comparisonKeySimilarity } from "@/core/enrich/titles/keySimilarity";
 
 import { isAxiosError } from "@/lib/http/httpClient";
@@ -60,6 +62,7 @@ import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
 import { createQuotaBlock } from "@/lib/http/quotaBlock";
 import { decodeHtmlEntities } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 const priceChartingLog = createLog("PriceCharting");
 const priceChartingMetadataLog = createLog("PriceCharting Metadata");
@@ -306,14 +309,14 @@ function isRateLimitedError(error: unknown): boolean {
 
 /** Prefer a verified `/game/…` URL from HTML (canonical) or the final request URL. */
 export function resolvePriceChartingGamePageUrl(
-  html: string,
+  html: string | CheerioAPI,
   finalUrl?: string | null,
 ): string | undefined {
+  const $ = typeof html === "string" ? load(html) : html;
   const candidates = [
     finalUrl,
-    html.match(/rel=["']canonical["'][^>]*href=["']([^"']+)["']/i)?.[1],
-    html.match(/href=["']([^"']+)["'][^>]*rel=["']canonical["']/i)?.[1],
-    html.match(/property=["']og:url["'][^>]*content=["']([^"']+)["']/i)?.[1],
+    $('link[rel="canonical"]').first().attr("href"),
+    $('meta[property="og:url"]').first().attr("content"),
   ];
 
   for (const raw of candidates) {
@@ -1210,53 +1213,64 @@ export function pickBestPriceChartingSearchRowForTests(
   );
 }
 
+/** Texte déjà décodé par Cheerio (`.text()`) : espaces regroupés. */
+function spacesCollapsed(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** Texte d'un élément après son premier `<br>` (« Titre<br>Plateforme »). */
+function textAfterBreak(
+  $: CheerioAPI,
+  element: ReturnType<CheerioAPI>,
+): string {
+  let afterBreak = false;
+  const parts: string[] = [];
+  for (const node of element.contents()) {
+    if (afterBreak) parts.push($(node).text());
+    else if ("tagName" in node && node.tagName === "br") afterBreak = true;
+  }
+  return parts.join(" ");
+}
+
 function parseSearchRows(
   html: string,
 ): { id: string; gamePath: string; title: string; platform: string }[] {
+  const $ = load(html);
   const rows: {
     id: string;
     gamePath: string;
     title: string;
     platform: string;
   }[] = [];
-  // Legacy: <tr class="offer" id="product-N">…</tr>
-  // Current: <tr id="product-N" data-product="N">…</tr>
-  const rowRegex =
-    /<tr\b[^>]*\bid=["']product-(\d+)["'][^>]*>([\s\S]*?)<\/tr>/gi;
-  let rMatch;
-  while ((rMatch = rowRegex.exec(html)) !== null) {
-    const id = rMatch[1];
-    const content = rMatch[2];
+  // Legacy: <tr class="offer" id="product-N"> … <h2 class="product_name">
+  //   <a>Titre</a><br>Plateforme</h2> (plateforme après le `<br>` d'un `<h2>`) …
+  // Current: <tr id="product-N" data-product="N"> … <td class="title"><a> …
+  for (const element of $('tr[id^="product-"]')) {
+    const row = $(element);
+    const id = /^product-(\d+)$/.exec(row.attr("id") ?? "")?.[1];
+    if (!id) continue;
 
-    const legacyTitleMatch = content.match(
-      /class=["']product_name["'][\s\S]*?<a[^>]*href=["']([^"']+)["'][^>]*>\s*([\s\S]*?)\s*<\/a>/i,
-    );
-    const modernTitleMatch = content.match(
-      /<td\b[^>]*class=["'][^"']*\btitle\b[^"']*["'][^>]*>[\s\S]*?<a[^>]*href=["']([^"']*\/game\/[^"']+)["'][^>]*>\s*([\s\S]*?)\s*<\/a>/i,
-    );
-    const titleMatch = legacyTitleMatch ?? modernTitleMatch;
-    const title = titleMatch?.[2]
-      ? decodePriceChartingHtmlEntities(titleMatch[2])
-          .replace(/\s+/g, " ")
-          .trim()
-      : "";
+    const legacyName = row.find(".product_name").first();
+    const legacyLink = legacyName.find("a[href]").first();
+    const titleLink = legacyLink.length
+      ? legacyLink
+      : row.find('td.title a[href*="/game/"]').first();
+    const title = elementLine(titleLink) ?? "";
     if (!title) continue;
 
-    const legacyPlatformMatch = content.match(/<br>\s*([\s\S]*?)\s*<\/h2>/i);
-    const modernPlatformMatch =
-      content.match(
-        /class=["']console-in-title["'][\s\S]*?<a[^>]*>\s*([\s\S]*?)\s*<\/a>/i,
-      ) ||
-      content.match(
-        /<td\b[^>]*class=["'][^"']*\bconsole\b[^"']*["'][^>]*>[\s\S]*?<a[^>]*>\s*([\s\S]*?)\s*<\/a>/i,
-      );
-    const platformRaw =
-      legacyPlatformMatch?.[1] ?? modernPlatformMatch?.[1] ?? "";
-    const platform = decodePriceChartingHtmlEntities(platformRaw)
-      .replace(/\s+/g, " ")
-      .trim();
+    const platformHeading = row
+      .find("h2")
+      .filter((_, heading) => $(heading).find("br").length > 0)
+      .first();
+    const legacyPlatform = platformHeading.length
+      ? textAfterBreak($, platformHeading)
+      : "";
+    const modernPlatform =
+      row.find(".console-in-title a").first().text() ||
+      row.find("td.console a").first().text();
+    const platform = spacesCollapsed(legacyPlatform || modernPlatform);
 
-    const href = titleMatch?.[1]?.trim();
+    const href = titleLink.attr("href")?.trim();
     rows.push({
       id,
       gamePath: href || `/game/${id}`,
@@ -1985,29 +1999,26 @@ export function upgradePriceChartingImageUrl(url: string): string {
   return url;
 }
 
+const PRICECHARTING_IMAGE_HOST =
+  "https://storage.googleapis.com/images.pricecharting.com/";
+
 /** Parse full-resolution product photos from the #images gallery section. */
 export function parsePriceChartingGalleryImages(
-  html: string,
+  html: string | CheerioAPI,
 ): Array<{ url: string; label?: string }> {
-  const section = html.match(
-    /<div id="extra-images">([\s\S]*?)<div id="full-prices">/i,
-  )?.[1];
-  if (!section) return [];
-
+  const $ = typeof html === "string" ? load(html) : html;
   const images: Array<{ url: string; label?: string }> = [];
   const seen = new Set<string>();
-  const extraRegex = /<div class="extra">([\s\S]*?)<\/div>\s*<p>([^<]*)<\/p>/gi;
 
-  for (const match of section.matchAll(extraRegex)) {
-    const block = match[1];
-    const label = decodePriceChartingHtmlEntities(
-      match[2]?.replace(/\s+/g, " ").trim() || "",
-    );
-    const hrefMatch = block.match(
-      /href="(https:\/\/storage\.googleapis\.com\/images\.pricecharting\.com\/[^"]+)"/i,
-    );
-    if (!hrefMatch) continue;
-    const url = upgradePriceChartingImageUrl(hrefMatch[1]);
+  for (const element of $("#extra-images div.extra")) {
+    const extra = $(element);
+    const href = extra
+      .find(`a[href^="${PRICECHARTING_IMAGE_HOST}"]`)
+      .first()
+      .attr("href");
+    if (!href) continue;
+    const label = spacesCollapsed(extra.children("p").first().text());
+    const url = upgradePriceChartingImageUrl(href);
     if (seen.has(url)) continue;
     seen.add(url);
     images.push({ url, label: label || undefined });
@@ -2016,28 +2027,41 @@ export function parsePriceChartingGalleryImages(
   return images;
 }
 
-function parsePriceChartingCoverUrl(html: string): string | undefined {
-  const gallery = parsePriceChartingGalleryImages(html);
+function parsePriceChartingCoverUrl($: CheerioAPI): string | undefined {
+  const gallery = parsePriceChartingGalleryImages($);
   const primary = pickPriceChartingPrimaryCoverUrl(gallery);
   if (primary) return primary;
 
-  const dialogMatch = html.match(
-    /<div id="js-dialog-large-image"[^>]*>[\s\S]*?<img[^>]+src=['"]([^'"]+)['"]/i,
-  );
-  if (dialogMatch?.[1]) {
-    return upgradePriceChartingImageUrl(dialogMatch[1]);
+  const source =
+    $("#js-dialog-large-image img[src]").first().attr("src") ||
+    $("div.cover img[src]").first().attr("src");
+  return source ? upgradePriceChartingImageUrl(source) : undefined;
+}
+
+/**
+ * Titre et plateforme du `<h1>` d'une fiche : « Titre <a>Plateforme</a> » ;
+ * le titre s'arrête au premier lien ou `<span>`.
+ */
+function priceChartingH1(
+  $: CheerioAPI,
+): { title: string; platform?: string } | null {
+  const h1 = $("h1").first();
+  if (!h1.length) return null;
+  const parts: string[] = [];
+  for (const node of h1.contents()) {
+    if (
+      "tagName" in node &&
+      (node.tagName === "a" || node.tagName === "span")
+    ) {
+      break;
+    }
+    parts.push($(node).text());
   }
-
-  const coverDivMatch = html.match(
-    /<div[^>]*class="cover"[^>]*>([\s\S]*?)<\/div>/i,
-  );
-  if (!coverDivMatch) return undefined;
-
-  const imgMatch =
-    coverDivMatch[1].match(/src='([^']*)'/i) ||
-    coverDivMatch[1].match(/src="([^"]*)"/i);
-  if (!imgMatch?.[1]) return undefined;
-  return upgradePriceChartingImageUrl(imgMatch[1]);
+  const link = h1.find("a").first();
+  return {
+    title: stripPriceChartingH1TitleChrome(parts.join("")),
+    platform: link.length ? spacesCollapsed(link.text()) : undefined,
+  };
 }
 
 function stripPriceChartingH1TitleChrome(title: string): string {
@@ -2065,30 +2089,19 @@ export function parsePriceChartingDetailHtml(
     return null;
   }
 
-  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  if (!h1Match) return null;
+  const $ = load(html);
+  const heading = priceChartingH1($);
+  if (!heading) return null;
 
-  const h1Content = h1Match[1];
-  const titleMatch = h1Content.match(/^([\s\S]*?)(?:<a|<span|$)/i);
-  const rawTitle = titleMatch
-    ? stripPriceChartingH1TitleChrome(titleMatch[1])
-    : "";
-  const title = decodePriceChartingHtmlEntities(
-    preferSpecificFallbackTitle(rawTitle, fallbackName),
-  );
+  const title = preferSpecificFallbackTitle(heading.title, fallbackName);
   if (!title || /^items\s+matching\s+your\s+search/i.test(title)) {
     return null;
   }
 
-  const platformMatch = h1Content.match(/<a[^>]*>([\s\S]*?)<\/a>/i);
-  const platform = platformMatch
-    ? decodePriceChartingHtmlEntities(
-        platformMatch[1].replace(/\s+/g, " ").trim(),
-      )
-    : undefined;
+  const platform = heading.platform;
 
-  const images = parsePriceChartingGalleryImages(html);
-  const coverUrl = parsePriceChartingCoverUrl(html);
+  const images = parsePriceChartingGalleryImages($);
+  const coverUrl = parsePriceChartingCoverUrl($);
 
   const ageRatingMatch = html.match(
     /\b(PEGI|ESRB|USK|CERO)\b[^<\n\r]{0,40}?(?:\b(\d{1,2})\+?\b|\b(E|E10\+|T|M|AO|RP)\b|\b([A-DZ])\b)/i,
@@ -2102,7 +2115,7 @@ export function parsePriceChartingDetailHtml(
         .join(" ")
     : undefined;
 
-  const barcode = parsePriceChartingBarcode(html);
+  const barcode = parsePriceChartingBarcode($);
 
   return {
     title,
@@ -2136,14 +2149,14 @@ export function parsePriceChartingPricesFromHtml(
     }
   }
 
+  const $ = load(html);
   const parsePrice = (id: string): number | undefined => {
-    const regex = new RegExp(
-      `id="${id}"[^>]*>[\\s\\S]*?class="price js-price"[^>]*>([\\s\\S]*?)<\/span>`,
-      "i",
-    );
-    const match = html.match(regex);
-    if (match) {
-      const priceStr = match[1].replace(/[^0-9.]/g, "").trim();
+    const cell = $(`[id="${id}"]`).first().find("span.price.js-price").first();
+    if (cell.length) {
+      const priceStr = cell
+        .text()
+        .replace(/[^0-9.]/g, "")
+        .trim();
       const priceUSD = parseFloat(priceStr);
       if (!isNaN(priceUSD)) {
         return Math.round(priceUSD * eurRate * 100);
@@ -2164,17 +2177,10 @@ export function parsePriceChartingPricesFromHtml(
   if (priceNew !== undefined) result.priceNew = priceNew;
 
   if (Object.keys(result).length === 0) return null;
-  const sourceUrl = resolvePriceChartingGamePageUrl(html, finalUrl);
+  const sourceUrl = resolvePriceChartingGamePageUrl($, finalUrl);
   if (sourceUrl) result.sourceUrl = sourceUrl;
 
-  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  const h1Content = h1Match?.[1] ?? "";
-  const titleMatch = h1Content.match(/^([\s\S]*?)(?:<a|<span|$)/i);
-  const rawTitle = titleMatch
-    ? stripPriceChartingH1TitleChrome(
-        decodePriceChartingHtmlEntities(titleMatch[1]),
-      )
-    : "";
+  const rawTitle = priceChartingH1($)?.title ?? "";
   const fromUrl = productNameFromPriceChartingGameUrl(sourceUrl);
   const productName = rawTitle || fromUrl || undefined;
   if (productName) result.productName = productName;

@@ -62,8 +62,10 @@ describe("pickDiscoveredBarcode", () => {
 describe("parsePriceChartingBarcode", () => {
   it("extrait le premier code valide depuis la fiche produit", () => {
     const html = `
+      <table><tr>
       <td class="title">EAN / GTIN:</td>
       <td class="details">045496363956,045496363949</td>
+      </tr></table>
     `;
 
     expect(parsePriceChartingBarcode(html)).toBe("045496363956");

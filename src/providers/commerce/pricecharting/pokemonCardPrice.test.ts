@@ -229,7 +229,9 @@ describe("parsePriceChartingPricesFromHtml ungraded", () => {
       <html><body>
         <h1>Charizard #4 <a>Pokemon Base Set</a></h1>
         <script>VGPC.forex_rates = {"EUR": 0.9}</script>
+        <table><tr>
         <td id="ungraded_price"><span class="price js-price">$100.00</span></td>
+        </tr></table>
       </body></html>
     `;
     const prices = parsePriceChartingPricesFromHtml(
@@ -245,8 +247,10 @@ describe("parsePriceChartingPricesFromHtml ungraded", () => {
       <html><body>
         <h1>Charizard #4 <a>Pokemon Base Set</a></h1>
         <script>VGPC.forex_rates = {"EUR": 1}</script>
+        <table><tr>
         <td id="used_price"><span class="price js-price">$278.19</span></td>
         <td id="ungraded_price"><span class="price js-price">$999.00</span></td>
+        </tr></table>
       </body></html>
     `;
     const prices = parsePriceChartingPricesFromHtml(html);

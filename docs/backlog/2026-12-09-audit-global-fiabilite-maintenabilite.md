@@ -201,7 +201,9 @@ source, sous les tests existants.
    **18 décembre** : relevé refait, 70 fichiers de `src/providers` lisent
    encore des balises par regex (en tête : MobyGames, PriceCharting, DVDFr,
    Coleka, Naruto Data Carddass, AchatMoinsCher, Chasse aux livres).
-   Faits : **DVDFr** et **MobyGames**. Méthode retenue :
+   Faits : **DVDFr**, **MobyGames**, **PriceCharting** et
+   **AchatMoinsCher**. Méthode retenue :
+
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
    - un script lance les lecteurs sur chaque page avant et après, puis
@@ -209,16 +211,45 @@ source, sous les tests existants.
      voulu, expliqué dans le commit et figé par un test ;
    - pas de nouvelle version du cache des codes-barres quand rien ne change
      sur les vraies pages de recherche par code-barres.
-     `elementLine` (`shared/jsonLdHtml.ts`) donne le texte d'un élément Cheerio
-     sur une ligne, une balise valant une espace comme `cleanHtmlText` (`.text()`
-     colle les mots). `schemaOfType` accepte un document déjà chargé.
-     Les sites derrière Cloudflare (DVDFr, MobyGames, PriceCharting,
-     Nautiljon…) se lisent par Trawl : `TRAWL_URL` n'est pas lancé en local
-     (port 8191), seule l'instance de Micromania (8192) tournait le
-     18 décembre.
-     Résultats : DVDFr, aucun écart sur 46 pages, sauf les « autres éditions »
-     des recherches par titre, maintenant lues avec leur propre format ;
-     MobyGames, aucun écart sur 27 pages (218 résultats).
+
+   `elementLine` (`shared/jsonLdHtml.ts`) donne le texte d'un élément Cheerio
+   sur une ligne, une balise valant une espace comme `cleanHtmlText`
+   (`.text()` colle les mots). `schemaOfType` accepte un document déjà
+   chargé. Les sites derrière Cloudflare (DVDFr, MobyGames, PriceCharting,
+   Nautiljon…) se lisent par Trawl : `TRAWL_URL` n'est pas lancé en local
+   (port 8191), seule l'instance de Micromania (8192) tournait le
+   18 décembre.
+
+   Résultats :
+
+   - DVDFr, aucun écart sur 46 pages, sauf les « autres éditions » des
+     recherches par titre, maintenant lues avec leur propre format ;
+   - MobyGames, aucun écart sur 27 pages (218 résultats) ;
+   - PriceCharting, 79 pages (22 vraies, 57 réponses des golden-masters) :
+     liens de recherche décodés (`&#43;` coupait l'URL à son `#`), galerie
+     lue sans dépendre de `#full-prices` ;
+   - AchatMoinsCher, 27 vraies pages : adresses d'images décodées
+     (`&amp;`). `BARCODE_CACHE_VERSION` → v91.
+
+   Pièges vus en route :
+
+   - un `<td>` écrit hors de tout `<table>` disparaît au parseur HTML5
+     (comme dans un navigateur) : les tests écrits à la main doivent l'y
+     mettre ;
+   - `.text()` décode déjà les entités : ne pas redécoder derrière ;
+   - les réponses enregistrées tronquées (`<!-- truncated … -->`) gardent
+     leur dernière ligne ouverte, que Cheerio referme.
+
+   **Reste à décider (AchatMoinsCher)** : les images différées (`data-src`)
+   d'une fiche sont des produits _suggérés_, pas l'objet ; elles restent
+   candidates de jaquette (notées 10, derrière l'image principale), comme
+   avant. Les retirer serait plus sûr, mais change le choix des jaquettes.
+
+   **Chasse aux livres, pas fait** : sa recherche passe par une session
+   (page de recherche → jeton → `rest/search-results` en JSON) ; Trawl seul
+   renvoie un corps vide. Constituer le corpus demande de rejouer ce
+   parcours ; la fixture `search-results-byparr.html` ne suffit pas.
+
 7. **Shopify côté TCG — vérifié le 9 décembre.** Le constat de départ était
    faux : seule la moisson Chitoroshop (Naruto Data Carddass, Dragon Ball
    dbsjcc) lit `products.json`, par une fonction déjà commune ; Mythos et

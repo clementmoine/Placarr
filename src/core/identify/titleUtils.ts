@@ -720,7 +720,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v96: OGDB lit le système dans sa cellule (« Nintendo Super Famicom/SNES »,
 //   la balise <title> coupait au « / » : pas de plateforme) et un développeur
 //   par ligne (« Nintendo Co., Ltd. » n'est plus coupé en deux).
-export const BARCODE_CACHE_VERSION = "canonical-v96";
+// v97: Gibert lit sa fiche sans JSON-LD : titre du <h1> (et non le titre de
+//   référencement « … livre pas cher - … »), contributeurs sans traducteur,
+//   résumé, jaquette (sans l'image « no_image »).
+export const BARCODE_CACHE_VERSION = "canonical-v97";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

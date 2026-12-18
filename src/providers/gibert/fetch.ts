@@ -1,13 +1,18 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { retailerProductBarcodeConfirmed } from "@/core/commerce/retailer/productUrl";
 import { acceptRetailerCatalogCandidate } from "@/core/commerce/retailer/metadataLookup";
 import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
+import { isMissingArtImageUrl } from "@/core/enrich/media/coverPlaceholder";
+import { cleanHtmlParagraphs } from "@/lib/text/html";
 import {
   absoluteUrlFromBase,
-  cleanHtmlText,
+  elementLine,
   firstSchemaStringValue,
+  metaContent,
   type JsonLdSchema,
   parseJsonLdBlocks,
   schemaTypes,
@@ -50,20 +55,27 @@ export function gibertSearchUrl(query: string): string {
   return `${GIBERT_BASE_URL}/catalogsearch/result/?${params.toString()}`;
 }
 
-function attributeValue(html: string, label: string): string | undefined {
-  const re = new RegExp(`${label}\\s*</[^>]+>\\s*<[^>]+>([^<]+)`, "i");
-  return cleanHtmlText(html.match(re)?.[1]);
+/** Valeur d'une ligne du tableau « Plus d'information » (`data-th`). */
+function attributeValue($: CheerioAPI, label: string): string | undefined {
+  const cell = $("td[data-th]")
+    .toArray()
+    .find((node) => $(node).attr("data-th")?.trim() === label);
+  if (cell) return elementLine($(cell));
+  const header = $("th")
+    .toArray()
+    .find((node) => elementLine($(node)) === label);
+  return header ? elementLine($(header).next("td")) : undefined;
 }
 
 export function parseGibertSearchHits(html: string): GibertSearchHit[] {
+  const $ = load(html);
   const hits: GibertSearchHit[] = [];
   const seen = new Set<string>();
 
-  for (const match of html.matchAll(
-    /<a[^>]+class=["'][^"']*product-item-link[^"']*["'][^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const url = absoluteUrlFromBase(GIBERT_BASE_URL, match[1]);
-    const title = cleanHtmlText(match[2]);
+  for (const node of $("a.product-item-link[href]").toArray()) {
+    const link = $(node);
+    const url = absoluteUrlFromBase(GIBERT_BASE_URL, link.attr("href"));
+    const title = elementLine(link);
     if (!url || !title || seen.has(url)) continue;
     seen.add(url);
     const barcode =
@@ -76,11 +88,38 @@ export function parseGibertSearchHits(html: string): GibertSearchHit[] {
   return hits;
 }
 
+/** Rôle écrit après le lien d'un contributeur : « (Traducteur) ». */
+function contributorRole(link: ReturnType<CheerioAPI>): string {
+  const next = link[0]?.nextSibling;
+  const text = next && "data" in next ? String(next.data) : "";
+  return text.match(/^\s*\(([^)]+)\)/)?.[1]?.trim() ?? "";
+}
+
+/**
+ * Contributeurs de la fiche (`p.product-contrib`) : scénariste, illustrateur,
+ * auteur principal… La traduction n'est pas l'œuvre de l'auteur.
+ */
+function contributorNames($: CheerioAPI): string[] {
+  const names = $('p.product-contrib a[href*="/personne/"]')
+    .toArray()
+    .map((node) => $(node))
+    .filter((link) => !/traduct/i.test(contributorRole(link)))
+    .map((link) => elementLine(link))
+    .filter((name): name is string => Boolean(name));
+  return [...new Set(names)];
+}
+
+/** Jaquette de la fiche, sans l'image « no_image » de Magento. */
+function coverCandidate(url?: string): string | undefined {
+  return url && !isMissingArtImageUrl(url) ? url : undefined;
+}
+
 export function parseGibertProductPage(
   html: string,
   productUrl: string,
 ): GibertProduct | null {
-  const blocks = parseJsonLdBlocks(html);
+  const $ = load(html);
+  const blocks = parseJsonLdBlocks($);
   const product =
     blocks.find((block) =>
       schemaTypes(block["@type"]).some((type) => /product|book/i.test(type)),
@@ -88,29 +127,27 @@ export function parseGibertProductPage(
 
   const title =
     firstSchemaStringValue(product?.name) ||
-    cleanHtmlText(
-      html
-        .match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]
-        ?.replace(/\s*[|\-–—]\s*Gibert.*$/i, ""),
-    );
+    elementLine($("h1.page-title").first()) ||
+    elementLine($("title").first())?.replace(/\s*[|\-–—]\s*Gibert.*$/i, "");
   if (!title) return null;
 
   const barcode =
     normalizeProductBarcode(
       firstSchemaStringValue(product?.gtin13 || product?.isbn),
     ) ||
-    normalizeProductBarcode(attributeValue(html, "EAN") || "") ||
-    normalizeProductBarcode(attributeValue(html, "ISBN") || "") ||
+    normalizeProductBarcode(attributeValue($, "EAN") || "") ||
+    normalizeProductBarcode(attributeValue($, "ISBN") || "") ||
     normalizeProductBarcode(productUrl.match(/(\d{13})/)?.[1] || "") ||
     undefined;
 
-  const authors = schemaNames(product?.author);
+  const schemaAuthors = schemaNames(product?.author);
+  const authors = schemaAuthors.length ? schemaAuthors : contributorNames($);
   const publisher =
     firstSchemaStringValue(
       product?.publisher && typeof product.publisher === "object"
         ? (product.publisher as { name?: unknown }).name
         : product?.publisher,
-    ) || attributeValue(html, "Éditeur");
+    ) || attributeValue($, "Éditeur");
 
   const offer =
     product?.offers && typeof product.offers === "object"
@@ -118,10 +155,16 @@ export function parseGibertProductPage(
       : null;
   const priceCents =
     parseEuroPriceCents(offer?.price as string | number | null | undefined) ||
-    parseEuroPriceCents(html.match(/(\d+[.,]\d{2})\s*€/)?.[1]);
+    // Option cochée du bloc d'achat (« Neuf - 10,99 € ») : les offres
+    // d'occasion en microdonnées viennent après.
+    parseEuroPriceCents(
+      elementLine(
+        $("#product-options-wrapper .price, .product-add-form .price").first(),
+      ),
+    );
 
-  const conditionText = cleanHtmlText(
-    String(offer?.itemCondition || attributeValue(html, "État") || ""),
+  const conditionText = String(
+    offer?.itemCondition || attributeValue($, "État") || "",
   );
   const condition = /occasion|used/i.test(conditionText || "")
     ? "used"
@@ -130,7 +173,7 @@ export function parseGibertProductPage(
       : undefined;
 
   const pageCountRaw =
-    attributeValue(html, "Nombre de pages") ||
+    attributeValue($, "Nombre de pages") ||
     firstSchemaStringValue(product?.numberOfPages);
   const pageCount = pageCountRaw
     ? Number.parseInt(pageCountRaw.replace(/\D+/g, ""), 10)
@@ -140,10 +183,16 @@ export function parseGibertProductPage(
     title,
     productUrl: absoluteUrlFromBase(GIBERT_BASE_URL, productUrl) || productUrl,
     barcode,
-    description: firstSchemaStringValue(product?.description),
+    description:
+      firstSchemaStringValue(product?.description) ||
+      cleanHtmlParagraphs(
+        $(".product.attribute.description .value").first().html(),
+      ),
     coverUrl: absoluteUrlFromBase(
       GIBERT_BASE_URL,
-      firstSchemaStringValue(product?.image),
+      coverCandidate(firstSchemaStringValue(product?.image)) ||
+        coverCandidate(metaContent(html, "og:image")) ||
+        coverCandidate($("img.gallery-placeholder__image").first().attr("src")),
     ),
     authors,
     publisher,

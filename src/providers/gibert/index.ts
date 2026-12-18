@@ -143,7 +143,7 @@ export const gibertModule = defineProvider({
     isSecondary: true,
     defaultLanguage: "fr",
     isRealBoxCover: true,
-    coverUrlHost: "www.gibert.com",
+    coverUrlHost: "media.gibert.com",
     remoteImageReferer: "https://www.gibert.com/",
     remoteImageFallback: true,
     bookCoverPriority: "primary",

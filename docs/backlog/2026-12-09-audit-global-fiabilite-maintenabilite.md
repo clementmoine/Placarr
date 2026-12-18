@@ -205,8 +205,8 @@ source, sous les tests existants.
    **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com**,
    **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
-   **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile** et
-   **Gibert**. Méthode retenue :
+   **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**
+   et **Esprit Jeu**. Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -305,6 +305,17 @@ source, sous les tests existants.
      `no_image`), attributs par `data-th`. Prix inchangés (option cochée
      du bloc d'achat, avant les offres d'occasion des microdonnées).
      `coverUrlHost` → `media.gibert.com`. `BARCODE_CACHE_VERSION` → v97 ;
+   - Esprit Jeu, 8 recherches et 18 fiches : **source cassée**. La
+     recherche ne gardait que `/jeu-de-societe/…` (les fiches sont rangées
+     par catégorie : 1 résultat sur 8 recherches), le GTIN n'était plus lu
+     (aucun code-barres, la recherche par code ne confirmait rien) et le
+     prix était le premier `bp_prix` de la page, souvent une suggestion
+     (17 faux sur 18). Lu maintenant dans le `Product` / `ProductGroup`
+     JSON-LD, tuiles `.bp_designation`, repli hors `.product_box`. Pages
+     en ISO-8859-1 décodées en Windows-1252 par `responseBodyText`
+     (`lib/http/bodyText.ts`, jeu `"windows-1252"`), qui remplace aussi
+     les décodeurs de Babelio et de Paninimania. `BARCODE_CACHE_VERSION`
+     → v98 ;
 
    Pièges vus en route :
 
@@ -318,6 +329,10 @@ source, sous les tests existants.
      lignes intérieures depuis la ligne englobante ; partir des cellules ;
    - `\bprice\b` d'une regex matche aussi `banner-special-price` : le
      sélecteur `.price` ne prend que la classe exacte.
+   - une page en ISO-8859-1 lue par axios sans réponse en octets
+     (`responseType` à `"arraybuffer"`) arrive décodée en UTF-8 : les
+     accents écrits en clair (hors entités) deviennent `�`. Lire les
+     octets et passer par `responseBodyText` en `"windows-1252"`.
 
    **AchatMoinsCher, décidé le 18 décembre** : les images différées
    (`data-src`) d'une fiche sont des produits suggérés ou des logos de

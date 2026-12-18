@@ -18,6 +18,7 @@ import axios from "axios";
 
 import { resetAchatMoinsCherResponseCacheForTests } from "./cache";
 import {
+  achatMoinsCherCoverCandidates,
   fetchFromAchatMoinsCher,
   fetchFromAchatMoinsCherByQuery,
   fetchPricesFromAchatMoinsCher,
@@ -69,6 +70,18 @@ beforeEach(() => {
   promoteAchatMoinsCherSearchEvidence.mockResolvedValue(undefined);
   resetAchatMoinsCherResponseCacheForTests();
   delete process.env.FLARESOLVERR_URL;
+});
+
+describe("achatMoinsCherCoverCandidates", () => {
+  it("décode l'adresse d'une image et lit une image différée", () => {
+    const html = `
+      <div class="col-md-12 imgIco"><img src="https://image.darty.com/darty?type=image&amp;width=345" alt="Kart" /></div>
+      <img src="/img/lazy.png" data-src="https://cdn.achatmoinscher.com/v2/400/kart-2.jpg" alt="Autre" class="lazy">`;
+    expect(achatMoinsCherCoverCandidates(html, "Kart")).toEqual([
+      "https://image.darty.com/darty?type=image&width=345",
+      "https://cdn.achatmoinscher.com/v2/400/kart-2.jpg",
+    ]);
+  });
 });
 
 describe("fetchFromAchatMoinsCher", () => {

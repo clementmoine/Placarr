@@ -703,8 +703,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v90: un titre sans numéro de tome ne l'emporte plus sur un titre numéroté du
 //   même code-barres, et deux titres du même tome font un seul candidat ;
 //   Google Books entre dans le consensus des livres.
-// v91: PriceCharting lit son HTML par Cheerio ; le lien d'une ligne de
-//   recherche est décodé (`&#43;` coupait l'URL à son `#`).
+// v91: PriceCharting et AchatMoinsCher lisent leur HTML par Cheerio ; liens
+//   et adresses d'images sont décodés (`&#43;` coupait une URL PriceCharting
+//   à son `#`, `&amp;` restait dans les jaquettes AchatMoinsCher).
 export const BARCODE_CACHE_VERSION = "canonical-v91";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)

@@ -206,7 +206,8 @@ source, sous les tests existants.
    **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
    **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
-   **Esprit Jeu**, **BDfugue**, **Fullset** et **HDJV**. Méthode
+   **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks** et
+   **Smartoys**. Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -338,6 +339,17 @@ source, sous les tests existants.
      fiche sans galerie reprend le code de la recherche ; « n/c » vaut
      valeur vide (il passait comme code-barres et faisait rejeter la
      bonne fiche). `BARCODE_CACHE_VERSION` → v100 ;
+   - AbeBooks, 19 fiches : **source réparée**. Fiches en ISO-8859-1
+     lues en UTF-8 (« Ast�rix », « Herg� », 8 fiches) ; titre pris du
+     seul `<title>`, dont l'auteur n'était retiré qu'après un numéro de
+     tome (« Germinal - Emile Zola »). La notice `Book` du JSON-LD donne
+     nom et auteur séparés, le `<title>` reste le repli. 9 titres et
+     6 auteurs corrigés ; offres, couvertures et séries identiques.
+     `BARCODE_CACHE_VERSION` → v101 ;
+   - Smartoys, 8 recherches et 32 fiches (via le solveur, Cloudflare en
+     direct) : sortie identique. Le prix d'occasion de repli (colonne
+     « Prix min. » des magasins) se lit dans le texte de la cellule,
+     donc aussi en « € » sur une page réécrite par le navigateur ;
 
    Pièges vus en route :
 

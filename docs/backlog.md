@@ -11,8 +11,10 @@ les nouvelles fonctions ensuite.
    HTML, similarité de titres, HTML par Cheerio), source par source sous les
    tests. Le plus gros gain : une correction profite à toutes les sources.
    Reste le HTML par Cheerio : DVDFr, MobyGames, PriceCharting,
-   AchatMoinsCher, LDDb et Redump faits le 18 décembre, 64 fichiers à
-   suivre (méthode, pièges et liste dans l'audit, lot D, point 6).
+   AchatMoinsCher, LDDb, Redump, Blu-ray.com et PrestaShop faits le
+   18 décembre, 62 fichiers à suivre (méthode, pièges et liste dans
+   l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
+   reportés, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre
    (vocabulaire `imageRole`, verrou ESLint, `pnpm images:audit`, étape du
    skill `add-provider` : `docs/image_roles.md`). Reste : les images déjà

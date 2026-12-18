@@ -202,7 +202,8 @@ source, sous les tests existants.
    encore des balises par regex (en tête : MobyGames, PriceCharting, DVDFr,
    Coleka, Naruto Data Carddass, AchatMoinsCher, Chasse aux livres).
    Faits : **DVDFr**, **MobyGames**, **PriceCharting**,
-   **AchatMoinsCher**, **LDDb** et **Redump**. Méthode retenue :
+   **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com** et
+   **PrestaShop** (lecteur partagé des 12 boutiques). Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -237,7 +238,15 @@ source, sous les tests existants.
      seul mot et les titres surlignés ne sont plus perdus (« alien » ne
      trouvait aucun Alien de 1979, il en trouve 25). `BARCODE_CACHE_VERSION`
      → v92 ;
-   - Redump, 28 pages : aucun écart.
+   - Redump, 28 pages : aucun écart ;
+   - Blu-ray.com, 28 pages (12 recherches rapides, 14 fiches) : aucun
+     écart ;
+   - PrestaShop, 27 recherches AJAX de 9 boutiques et 16 fiches : la
+     description longue des pages minifiées de BCD Jeux
+     (`class=product-description` sans guillemets) est enfin lue (4 fiches
+     sur 16) ; le prix des vignettes IQIT est décodé. La stratégie `iqit`
+     reste gardée (décision prise au retrait de ChipWeld), aucune boutique
+     ne l'emploie aujourd'hui.
 
    Pièges vus en route :
 
@@ -258,6 +267,11 @@ source, sous les tests existants.
    (page de recherche → jeton → `rest/search-results` en JSON) ; Trawl seul
    renvoie un corps vide. Constituer le corpus demande de rejouer ce
    parcours ; la fixture `search-results-byparr.html` ne suffit pas.
+
+   **Nautiljon, pas fait** : Trawl est refusé (« Tier 3 failed (http-403) »,
+   il réclame un proxy résidentiel `RESIDENTIAL_PROXY_URL`). Sans vraies
+   pages, pas de migration ; la source elle-même passe-t-elle encore en
+   production ? À vérifier dans l'admin (`recheck`).
 
    **Chocobonplan, pas fait** : la fiche se découpe par commentaires
    (`<!-- START_DESCRIPTION -->` … `<!-- END_DESCRIPTION -->`) et la

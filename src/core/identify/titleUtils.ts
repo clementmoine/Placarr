@@ -710,7 +710,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v92: LDDb lit son HTML par Cheerio ; la ligne d'un résultat est celle de
 //   son lien (année, pays, « Cancelled » des identifiants à zéros), les
 //   titres d'un seul mot et les titres surlignés ne sont plus perdus.
-export const BARCODE_CACHE_VERSION = "canonical-v92";
+// v93: Babelio lit sa mise en page actuelle (JSON-LD Book, tableau
+//   bibliographique, grille de recherche) : fiches et recherche HTML étaient
+//   vides depuis sa refonte.
+export const BARCODE_CACHE_VERSION = "canonical-v93";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

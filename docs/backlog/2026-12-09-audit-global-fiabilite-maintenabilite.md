@@ -201,8 +201,8 @@ source, sous les tests existants.
    **18 décembre** : relevé refait, 70 fichiers de `src/providers` lisent
    encore des balises par regex (en tête : MobyGames, PriceCharting, DVDFr,
    Coleka, Naruto Data Carddass, AchatMoinsCher, Chasse aux livres).
-   Faits : **DVDFr**, **MobyGames**, **PriceCharting** et
-   **AchatMoinsCher**. Méthode retenue :
+   Faits : **DVDFr**, **MobyGames**, **PriceCharting**,
+   **AchatMoinsCher**, **LDDb** et **Redump**. Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -229,7 +229,15 @@ source, sous les tests existants.
      liens de recherche décodés (`&#43;` coupait l'URL à son `#`), galerie
      lue sans dépendre de `#full-prices` ;
    - AchatMoinsCher, 27 vraies pages : adresses d'images décodées
-     (`&amp;`). `BARCODE_CACHE_VERSION` → v91.
+     (`&amp;`). `BARCODE_CACHE_VERSION` → v91 ;
+   - LDDb, 23 vraies pages : fiches identiques (le verso n'est que dans le
+     script qui retourne la pochette, il y est lu) ; recherche corrigée,
+     sans résultat perdu : la ligne d'un résultat est celle de son lien
+     (ses marqueurs n'ont pas les zéros de l'identifiant), les titres d'un
+     seul mot et les titres surlignés ne sont plus perdus (« alien » ne
+     trouvait aucun Alien de 1979, il en trouve 25). `BARCODE_CACHE_VERSION`
+     → v92 ;
+   - Redump, 28 pages : aucun écart.
 
    Pièges vus en route :
 
@@ -250,6 +258,13 @@ source, sous les tests existants.
    (page de recherche → jeton → `rest/search-results` en JSON) ; Trawl seul
    renvoie un corps vide. Constituer le corpus demande de rejouer ce
    parcours ; la fixture `search-results-byparr.html` ne suffit pas.
+
+   **Chocobonplan, pas fait** : la fiche se découpe par commentaires
+   (`<!-- START_DESCRIPTION -->` … `<!-- END_DESCRIPTION -->`) et la
+   « section produit » court du début d'un `<article>` jusqu'à ce
+   commentaire, au milieu de l'article : aucun sous-arbre DOM n'y répond.
+   Il faut d'abord décider, sur de vraies fiches, quels blocs portent les
+   images du produit.
 
 7. **Shopify côté TCG — vérifié le 9 décembre.** Le constat de départ était
    faux : seule la moisson Chitoroshop (Naruto Data Carddass, Dragon Ball

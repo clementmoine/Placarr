@@ -108,4 +108,23 @@ describe("freakxy fetch", () => {
       ],
     );
   });
+
+  it("ne prend pas le badge de remise pour un prix (article dématérialisé)", () => {
+    // Extrait réel du 2026-12-18 : pas de bloc prix, seulement « - 6% ».
+    const html = `<ol><li class="item product product-item"><div class="product-item-info">
+<a href="https://www.freakxy.fr/super-mario-odyssey-switch-demat-1.html" class="product photo product-item-photo"><img class="product-image-photo" src="https://www.freakxy.fr/media/catalog/product/1_5.jpg"/></a>
+<div class="product details product-item-details"><strong class="product name product-item-name"><div class="container-banners">
+<span class="banner banner-special-price"> - 6%</span><span class="banner">Dématérialisé</span></div>
+<a class="product-item-link" href="https://www.freakxy.fr/super-mario-odyssey-switch-demat-1.html"> Super  Mario Odyssey Switch </a></strong></div></div></li></ol>`;
+    expect(parseFreakxySearchHits(html)).toEqual([
+      {
+        name: "Super Mario Odyssey Switch",
+        coverUrl: "https://www.freakxy.fr/media/catalog/product/1_5.jpg",
+        sourceUrl:
+          "https://www.freakxy.fr/super-mario-odyssey-switch-demat-1.html",
+        productUrl:
+          "https://www.freakxy.fr/super-mario-odyssey-switch-demat-1.html",
+      },
+    ]);
+  });
 });

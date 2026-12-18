@@ -715,7 +715,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   vides depuis sa refonte.
 // v94: Planète BD suit sa refonte (recherche `/recherche.html`, fiches lues
 //   par JSON-LD Book) : recherche vide, ISBN et auteurs perdus depuis.
-export const BARCODE_CACHE_VERSION = "canonical-v94";
+// v95: Freakxy ne prend plus le badge de remise (« - 6% ») pour un prix de
+//   6 € sur les articles dématérialisés sans prix affiché.
+export const BARCODE_CACHE_VERSION = "canonical-v95";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

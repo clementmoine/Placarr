@@ -158,3 +158,72 @@ describe("planetebd", () => {
     );
   });
 });
+
+// Mise en page relevée le 2026-12-18 (site refondu en Nuxt) : extraits réels.
+function currentSearchHtml() {
+  return `<section class="search_result">
+<article class="article featured" data-v-fc0cf9c9><div class="image"><a href="/bd/albert-rene/asterix/asterix-t41/58791.html" title="Astérix T41"><img src="https://static.planetebd.com/dynamicImages/album/cover/normal/58/79/album-cover-normal-58791.jpg" alt="Astérix T41"></a></div><div class="text yellow"><div class="cat">Bande dessinée</div><div class="rating-wrap"><span class="rating"><span class="stars" aria-label="Note : 3 sur 4"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span> <span class="mark-information" aria-hidden="true"><span class="mark-row"><span class="mark-label">CHEF D&#39;ŒUVRE</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">TRÈS BON</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BON</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BOF. MOYEN</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BIDE</span><span class="mark-stars"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span></span></span></div><h2><a href="/bd/albert-rene/asterix/asterix-t41/58791.html" title="Astérix T41">Astérix T41</a></h2><h4>Albert René</h4></div></article>
+<article class="article"><div class="image"><a href="/manga/kana/naruto-konoha-shinden/naruto-konoha-shinden-t2/58563.html" title="Naruto Konoha Shinden  T2"><img src="https://static.planetebd.com/dynamicImages/album/cover/normal/58/56/album-cover-normal-58563.jpg"></a></div><div class="text red"><div class="rating-wrap"><span class="rating"><span class="stars" aria-label="Note : 1 sur 4"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span> <span class="mark-information" aria-hidden="true"><span class="mark-row"><span class="mark-label">CHEF D&#39;ŒUVRE</span><span class="mark-stars"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">TRÈS BON</span><span class="mark-stars"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BON</span><span class="mark-stars"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BOF. MOYEN</span><span class="mark-stars"><img src="/images/ui/ico_star_r.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BIDE</span><span class="mark-stars"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span></span></span></div><h2><a href="/manga/kana/naruto-konoha-shinden/naruto-konoha-shinden-t2/58563.html">Naruto Konoha Shinden  T2</a></h2></div></article>
+</section>`;
+}
+
+function currentAlbumHtml() {
+  return `<!DOCTYPE html><html><head>
+<title>Astérix T41: Astérix en Lusitanie - PlaneteBD | PlaneteBD</title>
+<meta property="og:image" content="https://static.planetebd.com/dynamicImages/album/cover/normal/58/79/album-cover-normal-58791.jpg">
+<meta property="og:title" content="Astérix T41: Astérix en Lusitanie - PlaneteBD">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"Astérix en Lusitanie Astérix T41","isbn":"9782017253709","author":[{"@type":"Person","name":"Fabrice Caro"},{"@type":"Person","name":"Didier Conrad"}],"publisher":{"@type":"Organization","name":"Albert René"},"datePublished":"2025-10-23","review":{"@type":"Review","reviewRating":{"@type":"Rating","ratingValue":3,"bestRating":4}}}</script>
+</head><body>
+<ul class="breadcrumb"><li><a href="/recherche/editeur/albert-rene-49">Albert René</a></li><li><a href="/bd/series/asterix/1132.html" class="">Astérix</a></li></ul>
+<div class="album-details"><div class="meta"><span class="label">parution</span> 23 octobre 2025 <span class="label">Mots clés </span><a href="/recherche/genre/humour-2">Humour</a>, <a href="/recherche/genre/historique-3">Historique</a></div>
+<h1>Astérix T41</h1><h2 class="album-title">Astérix en Lusitanie</h2><h3 class="album-summary">Astérix et Obélix tentent de démêler un kompromat.</h3>
+<div class="left-side"><div class="rate"><ul><li><span class="label">Notre note</span><span class="rating"><span class="stars" aria-label="Note : 3 sur 4"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span> <span class="mark-information" aria-hidden="true"><span class="mark-row"><span class="mark-label">CHEF D&#39;ŒUVRE</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">TRÈS BON</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BON</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BOF. MOYEN</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BIDE</span><span class="mark-stars"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span></span></span></li></ul><ul><li><span class="label">Scénario</span><span class="rating"><span class="stars" aria-label="Note : 3 sur 4"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span> <span class="mark-information" aria-hidden="true"><span class="mark-row"><span class="mark-label">CHEF D&#39;ŒUVRE</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">TRÈS BON</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BON</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BOF. MOYEN</span><span class="mark-stars"><img src="/images/ui/ico_star_y.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span><span class="mark-row"><span class="mark-label">BIDE</span><span class="mark-stars"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"><img src="/images/ui/ico_star_g.png" alt="Star" width="13" height="13"></span></span></span></span></li></ul></div></div>
+<div class="meta bottom"><span class="entitled">ISBN</span> <span>9782017253709</span></div></div>
+<div class="acheter">Acheter cet album 16,00 €</div>
+<aside class="sidebar"><div class="widget"><h3>scénariste</h3><div class="author"><h2><a href="/auteur/fabcaro/7339.html">Fabcaro</a></h2></div></div><div class="widget"><h3>dessinateur</h3><div class="author"><h2><a href="/auteur/didier-conrad/820.html">Didier Conrad</a></h2></div></div></aside>
+</body></html>`;
+}
+
+describe("planetebd, mise en page actuelle", () => {
+  it("lit la recherche, BD comme manga, sans compter la légende des notes", () => {
+    const hits = parsePlanetebdSearchHits(currentSearchHtml());
+    expect(hits).toEqual([
+      expect.objectContaining({
+        id: "58791",
+        title: "Astérix T41",
+        url: "https://www.planetebd.com/bd/albert-rene/asterix/asterix-t41/58791.html",
+        ratingStars: 3,
+      }),
+      expect.objectContaining({
+        id: "58563",
+        title: "Naruto Konoha Shinden T2",
+        ratingStars: 1,
+      }),
+    ]);
+  });
+
+  it("lit la fiche : JSON-LD, auteurs affichés, genres et note sur 4", () => {
+    const album = parsePlanetebdAlbumPage(
+      currentAlbumHtml(),
+      "https://www.planetebd.com/bd/albert-rene/asterix/asterix-t41/58791.html",
+    );
+    expect(album).toMatchObject({
+      id: "58791",
+      title: "Astérix T41 : Astérix en Lusitanie",
+      authors: ["Fabcaro", "Didier Conrad"],
+      publisher: "Albert René",
+      seriesName: "Astérix",
+      barcode: "9782017253709",
+      releaseDate: "2025-10-23",
+      genres: ["Humour", "Historique"],
+      description: "Astérix et Obélix tentent de démêler un kompromat.",
+      ratingStars: 3,
+      ratingBest: 4,
+      ratingLabel: "TRÈS BON",
+    });
+    expect(
+      mapPlanetebdMetadata(album)?.facts?.find((f) => f.kind === "rating")
+        ?.value,
+    ).toBe("TRÈS BON (3/4)");
+  });
+});

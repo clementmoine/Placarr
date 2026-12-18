@@ -713,7 +713,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v93: Babelio lit sa mise en page actuelle (JSON-LD Book, tableau
 //   bibliographique, grille de recherche) : fiches et recherche HTML étaient
 //   vides depuis sa refonte.
-export const BARCODE_CACHE_VERSION = "canonical-v93";
+// v94: Planète BD suit sa refonte (recherche `/recherche.html`, fiches lues
+//   par JSON-LD Book) : recherche vide, ISBN et auteurs perdus depuis.
+export const BARCODE_CACHE_VERSION = "canonical-v94";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

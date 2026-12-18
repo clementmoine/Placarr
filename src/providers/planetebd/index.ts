@@ -37,15 +37,20 @@ export function mapPlanetebdMetadata(
     }),
   ];
 
-  if (album.ratingLabel || album.ratingStars) {
+  if (album.ratingLabel || (album.ratingStars && album.ratingBest)) {
     facts.push({
       kind: "rating",
       label: "Planète BD",
-      value: album.ratingLabel
-        ? album.ratingStars
-          ? `${album.ratingLabel} (${album.ratingStars}/5)`
-          : album.ratingLabel
-        : `${album.ratingStars}/5`,
+      // Barème lu sur la page (4 étoiles), jamais supposé.
+      value: [
+        album.ratingLabel,
+        album.ratingStars && album.ratingBest
+          ? `${album.ratingStars}/${album.ratingBest}`
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .replace(/ (\d+\/\d+)$/, " ($1)"),
       source: PROVIDER_KEY,
       confidence: 0.58,
       priority: 48,

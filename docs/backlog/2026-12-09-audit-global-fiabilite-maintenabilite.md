@@ -203,8 +203,9 @@ source, sous les tests existants.
    Coleka, Naruto Data Carddass, AchatMoinsCher, Chasse aux livres).
    Faits : **DVDFr**, **MobyGames**, **PriceCharting**,
    **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com**,
-   **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio** et
-   **Philibert**. Méthode retenue :
+   **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
+   **Philibert**, **Planète BD**, **Freakxy**, **Games Database** et
+   **iCollect**. Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -256,7 +257,26 @@ source, sous les tests existants.
    - Philibert, 34 vraies pages : recherches et avis identiques ;
      descriptions complètes (l'ancien lecteur coupait au premier `</div>`)
      sans le titre ni les téléchargements, note du bloc d'avis lue (au-delà
-     de la fenêtre de 5 000 caractères de l'ancienne regex).
+     de la fenêtre de 5 000 caractères de l'ancienne regex) ;
+   - Planète BD, 8 recherches et 27 fiches : **source cassée par la
+     refonte du site** (Nuxt). `/recherche?mot-clef=` ne rendait plus de
+     résultat, les fiches n'avaient plus ni auteur, ni éditeur, ni ISBN,
+     ni date, ni genre, et la note comptait 46 étoiles (légende comprise).
+     Lecteur réparé : recherche `/recherche.html` (BD et manga), JSON-LD
+     `Book`, note lue sur `aria-label` (« 3 sur 4 »), palier nommé par la
+     légende du site, barème du fait note lu sur la page (il affichait
+     « /5 »). Limite : la carte de recherche ne donne que « Série Tn »,
+     sans le titre d'album ; une recherche par titre d'album seul passe
+     donc moins souvent le filtre d'alignement. `BARCODE_CACHE_VERSION`
+     → v94 ;
+   - Freakxy, 19 recherches (9 par EAN) : 16 prix faux retirés. Le badge
+     de remise (« - 6% », classe `banner-special-price`) devenait 6,00 €
+     sur les articles dématérialisés sans prix affiché.
+     `BARCODE_CACHE_VERSION` → v95 ;
+   - Games Database, 14 recherches et 14 fiches, choisies par le même
+     postback ASP.NET que le provider : aucun écart ;
+   - iCollect, 23 fiches (cookie `ice_human` de la page d'attente, comme
+     `ICE_HEADERS`) : aucun écart. Les sitemaps XML restent lus en flux.
 
    Pièges vus en route :
 
@@ -266,6 +286,10 @@ source, sous les tests existants.
    - `.text()` décode déjà les entités : ne pas redécoder derrière ;
    - les réponses enregistrées tronquées (`<!-- truncated … -->`) gardent
      leur dernière ligne ouverte, que Cheerio referme.
+   - tableaux imbriqués (Games Database) : itérer sur les `tr` reprend les
+     lignes intérieures depuis la ligne englobante ; partir des cellules ;
+   - `\bprice\b` d'une regex matche aussi `banner-special-price` : le
+     sélecteur `.price` ne prend que la classe exacte.
 
    **AchatMoinsCher, décidé le 18 décembre** : les images différées
    (`data-src`) d'une fiche sont des produits suggérés ou des logos de

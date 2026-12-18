@@ -205,8 +205,8 @@ source, sous les tests existants.
    **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com**,
    **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
-   **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**
-   et **Esprit Jeu**. Méthode retenue :
+   **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
+   **Esprit Jeu** et **BDfugue**. Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -316,6 +316,16 @@ source, sous les tests existants.
      (`lib/http/bodyText.ts`, jeu `"windows-1252"`), qui remplace aussi
      les décodeurs de Babelio et de Paninimania. `BARCODE_CACHE_VERSION`
      → v98 ;
+   - BDfugue, 6 recherches et 26 fiches : recherche identique, mais la
+     fiche avait changé de libellés (« Pages : », « Parution : ») et range
+     éditeur et genres dans des liens : ni éditeur, ni genre, ni pages, ni
+     date n'étaient lus, et un résumé en paragraphes était coupé au
+     premier. Lu maintenant par `.product-attribute-value` et son libellé
+     précédent. La cellule « Genre(s) » mêle rayons (`/bd/bd-polar`) et
+     sélections (`/selections/…`, `/noel/…/…`) : seuls les rayons restent.
+     Gagnés : éditeur sur 25 fiches, genre, pages et parution sur 26.
+     `schemaOfType` accepte un `@type` en URL schema.org.
+     `BARCODE_CACHE_VERSION` → v99 ;
 
    Pièges vus en route :
 

@@ -8,6 +8,7 @@ import {
   orderLiveSetCandidates,
   paperBundleId,
   paperMaskUrl,
+  paperPlateUrl,
   pickPaperVariant,
   resolveEffectForPaperCard,
   resolveEffectForPrintKey,
@@ -152,6 +153,14 @@ describe("resolveEffectForPrintKey", () => {
     expect(paperMaskUrl("bwbsp_fr_050", "bwbsp_foil_fr_050")).toBe(
       "/assets/pokemon/cards/fr/bwbsp/050/mask.webp",
     );
+  });
+
+  it("paperPlateUrl names the cold foil plate as the extraction wrote it", () => {
+    // `_cf` n'est ni le masque `_wp_` ni l'art : `extra-<texture>.webp`.
+    expect(paperPlateUrl("me1_fr_187", "me1_foil_fr_187")).toBe(
+      "/assets/pokemon/cards/fr/me1/187/extra-me1_foil_fr_187.webp",
+    );
+    expect(paperPlateUrl("me1_fr_187", "")).toBeNull();
   });
 
   it("resolves 30ᵉ Anniversaire #23 to PikachuFoil (not AceFoil stand-in)", () => {

@@ -135,6 +135,30 @@ describe("playroomArtForMaterial", () => {
     expect(arts.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("RGBFoil → le Mew du 30ᵉ Anniversaire avec ses propres plaques", () => {
+    // Les faces `me5-5m` sont extraites : plus d'art de secours sous la
+    // légende Mew, et le shader reçoit masque, gravure et cold foil du Mew.
+    const art = playroomArtForMaterial("RGBFoil");
+    const dir = `/assets/pokemon/cards/${art?.bundleId?.split("_")[1]}/me5-5m/`;
+    expect(art?.bundleId).toMatch(/^me5-5m_(en|fr)_00[1-3]$/);
+    expect(art?.label).toMatch(/^Mew/);
+    expect(art?.imageUrl).toMatch(new RegExp(`^${dir}00[1-3]/art\\.webp$`));
+    expect(art?.maskUrl).toMatch(/\/mask\.webp$/);
+    expect(art?.varnishMaskUrl).toMatch(/\/etch\.webp$/);
+    expect(art?.secondVarnishMaskUrl).toMatch(
+      /\/extra-me5-5m_foil_(en|fr)_00[1-3]\.webp$/,
+    );
+  });
+
+  it("Ultra Gold Rainbow → la plaque cold foil n'est ni l'art ni le masque", () => {
+    for (const art of listPlayroomArtsForMaterial("SvUltraGoldRainbow", 4)) {
+      if (!art.secondVarnishMaskUrl) continue;
+      expect(art.secondVarnishMaskUrl).toMatch(
+        /\/extra-[^/]+_foil_[^/]+\.webp$/,
+      );
+    }
+  });
+
   it("Squares BREAK seed → faceQuarterTurns 1", () => {
     const dumped = pickDumpedBundleForShader("Squares");
     expect(dumped?.bundleId).toBe("xy10_fr_014");
@@ -240,6 +264,14 @@ describe("listPlayroomArtsForMaterial", () => {
     }
     expect(faces).toBeGreaterThan(10);
     expect(foilNamed).toBeGreaterThan(0);
+  });
+
+  it("RGBFoil, une seule extension → les trois Mew R, G et B", () => {
+    // Une face par extension d'abord ; s'il reste de la place, les autres
+    // cartes des mêmes extensions, jamais la même carte dans une autre langue.
+    const arts = listPlayroomArtsForMaterial("RGBFoil");
+    const nums = arts.map((a) => a.bundleId?.split("_")[2]).sort();
+    expect(nums).toEqual(["001", "002", "003"]);
   });
 
   it("listDumpedBundlesForShader prefers the seed then FR", () => {

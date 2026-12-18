@@ -13,6 +13,7 @@ import type {
 import {
   paperArtUrl,
   paperMaskUrl,
+  paperPlateUrl,
   resolveEffectForPrintKey,
 } from "@/effects/pokemon/resolveEffect";
 import { POKEMON_EFFECT_PACK_ID } from "@/effects/pokemon";
@@ -109,7 +110,7 @@ export function pickTcgdexPlayroomSamples(
         ? paperMaskUrl(resolved.bundle, resolved.etchTex)
         : null,
       secondVarnishMaskUrl: resolved
-        ? paperMaskUrl(resolved.bundle, resolved.coldFoilTex)
+        ? paperPlateUrl(resolved.bundle, resolved.coldFoilTex)
         : null,
       effectPack: POKEMON_EFFECT_PACK_ID,
     });

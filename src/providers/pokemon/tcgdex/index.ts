@@ -36,6 +36,7 @@ import {
   paperArtUrl,
   paperCard,
   paperMaskUrl,
+  paperPlateUrl,
   resolveLiveBundleForPrintKey,
 } from "@/effects/pokemon/resolveEffect";
 import { appendUnreachableLiveFinishes } from "@/effects/pokemon/liveFinishVariants";
@@ -376,7 +377,7 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
     }
     // Live per-card plates (etch / cold foil) ride the varnish surfaces.
     varnishMaskUrl ??= paperMaskUrl(resolution.bundle, resolution.etchTex);
-    secondVarnishMaskUrl ??= paperMaskUrl(
+    secondVarnishMaskUrl ??= paperPlateUrl(
       resolution.bundle,
       resolution.coldFoilTex,
     );

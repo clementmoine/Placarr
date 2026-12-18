@@ -183,7 +183,7 @@ const FOIL_SEED_OVERRIDES: Partial<Record<string, Seed>> = {
     bundleId: "sv5_fr_141",
   },
   PikachuFoil: {
-    // Live stem `me5-5` ↔ TCGdex `30th` (faces not harvested under data/pokemon/cards yet).
+    // Live stem `me5-5` ↔ TCGdex `30th` ; l'image TCGdex ne sert que sans dump.
     imageBase: "https://assets.tcgdex.net/fr/me/30th/023",
     label: "Pikachu",
     bundleId: "me5-5_en_023",
@@ -195,9 +195,9 @@ const FOIL_SEED_OVERRIDES: Partial<Record<string, Seed>> = {
     bundleId: "me5-5c_en_014",
   },
   RGBFoil: {
-    // Live `me5-5m` metal mini — no local harvest / TCGdex set yet; use 30th demo face.
-    imageBase: "https://assets.tcgdex.net/fr/me/30th/026",
-    label: "Pikachu",
+    // Live `me5-5m` n°1 = Mew R/RGB du 30ᵉ Anniversaire (TCGdex `30th/R`).
+    imageBase: "https://assets.tcgdex.net/fr/me/30th/R",
+    label: "Mew",
     bundleId: "me5-5m_en_001",
   },
   Celebrations: {
@@ -307,16 +307,6 @@ function liveMaskUrl(pick: BundlePick | null): string | null {
 }
 
 /**
- * Live 30th celebration stems whose faces are not under
- * `data/pokemon/cards/` yet. A constructed `/assets/…` URL would 404 and
- * shadow the TCGdex seed — playroom would show an empty card.
- * ME05 (`me5_*`) is harvested; keep only me5-5 / classic / metal mini.
- */
-function liveStemLacksLocalFaces(bundleId: string): boolean {
-  return /^(me5-5|me5-5c|me5-5m)_/i.test(bundleId);
-}
-
-/**
  * One named bundle's face for this shader, `ph` before `std`.
  *
  * Used for the two ordered preferences — the Live-owned faces and the seed hero
@@ -378,10 +368,18 @@ function bundleSetStem(bundleId: string): string {
   return m?.[1]?.toLowerCase() ?? bundleId.toLowerCase();
 }
 
+/** Card across languages: `me5-5m_fr_002` → `me5-5m_002`. */
+function bundleCardKey(bundleId: string): string {
+  const m = /^(.+?)_[a-z]{2}_(\d+)$/i.exec(bundleId);
+  return m ? `${m[1]!.toLowerCase()}_${m[2]}` : bundleId.toLowerCase();
+}
+
 /**
  * Up to `limit` dumped prints for a shader — owned Live faces first, then seed,
- * then FR, then other locales. At most one face per set stem so the bench
- * checks the look across eras, not four cards from the same expansion.
+ * then FR, then other locales. One face per set stem first so the bench
+ * checks the look across eras; when fewer sets than slots carry the shader,
+ * the other cards of those sets fill in (RGBFoil : les trois Mew d'une seule
+ * extension), never the same card in another language.
  */
 export function listDumpedBundlesForShader(
   shader: PokemonPaperFoilName,
@@ -397,14 +395,21 @@ export function listDumpedBundlesForShader(
     const out: BundlePick[] = [];
     const seenBundle = new Set<string>();
     const seenSet = new Set<string>();
+    const seenCard = new Set<string>();
+    // Same set already shown: kept aside to fill the slots the sets leave.
+    const sameSet: BundlePick[] = [];
 
     const push = (pick: BundlePick) => {
       if (seenBundle.has(pick.bundleId)) return;
-      const set = bundleSetStem(pick.bundleId);
-      // First face always kept; later faces skip a set already represented.
-      if (seenSet.has(set) && out.length > 0) return;
       seenBundle.add(pick.bundleId);
+      const set = bundleSetStem(pick.bundleId);
+      // First face always kept; later faces wait if their set is represented.
+      if (seenSet.has(set) && out.length > 0) {
+        sameSet.push(pick);
+        return;
+      }
       seenSet.add(set);
+      seenCard.add(bundleCardKey(pick.bundleId));
       out.push(pick);
     };
 
@@ -438,6 +443,13 @@ export function listDumpedBundlesForShader(
       });
     }
 
+    for (const pick of sameSet) {
+      const card = bundleCardKey(pick.bundleId);
+      if (seenCard.has(card)) continue;
+      seenCard.add(card);
+      out.push(pick);
+    }
+
     full = out;
     DUMPED_BUNDLE_LIST_CACHE.set(cacheKey, full);
   }
@@ -448,7 +460,7 @@ export function listDumpedBundlesForShader(
 function textureUrlFor(
   pick: BundlePick | null,
   stem: string | undefined,
-  role: "art" | "mask" = "art",
+  role: "art" | "mask" | "plate" = "art",
 ): string | null {
   if (!pick || !stem) return null;
   return pokemonCardTextureUrl(pick.bundleId, stem, role);
@@ -492,19 +504,17 @@ function artFromDump(
     0;
 
   /*
-    Seed TCGdex art only for the seed print itself (or when there is no dump).
-    Unharvested stems that are *not* the seed return "" so the stack skips
-    them — never paste Énergie Plante under a Tropius caption.
+    Seed TCGdex art only when there is no dump. A dumped face always shows its
+    own Live art and plates: the extraction writes them under
+    `data/pokemon/cards/`, and a seed image under a dumped caption would run
+    the shader on another card without its plates.
   */
-  const lacksLocal = Boolean(
-    dumped?.bundleId && liveStemLacksLocalFaces(dumped.bundleId),
-  );
   const isSeedBundle = Boolean(
     dumped?.bundleId && seed.bundleId && dumped.bundleId === seed.bundleId,
   );
-  const useSeedArt = !dumped?.bundleId || (lacksLocal && isSeedBundle);
+  const useSeedArt = !dumped?.bundleId;
   const seedArt = highPng(seed.imageBase);
-  const liveUrl = useSeedArt || lacksLocal ? null : liveArtUrl(dumped);
+  const liveUrl = useSeedArt ? null : liveArtUrl(dumped);
   const imageUrl = useSeedArt
     ? seedArt
     : (liveUrl ?? (isSeedBundle ? seedArt : ""));
@@ -524,7 +534,7 @@ function artFromDump(
     varnishMaskUrl: useSeedArt ? null : textureUrlFor(dumped, dumped?.etchTex),
     secondVarnishMaskUrl: useSeedArt
       ? null
-      : textureUrlFor(dumped, dumped?.coldFoilTex),
+      : textureUrlFor(dumped, dumped?.coldFoilTex, "plate"),
     foilMask:
       liveFoilMaskForBundle(dumped?.bundleId, {
         variant: dumped?.variant,

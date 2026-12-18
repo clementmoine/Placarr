@@ -212,6 +212,21 @@ describe("pokemonFaceFileFromTex — the role decides, not the spelling", () => 
     );
   });
 
+  it("names a plate that is neither art nor mask as the extraction wrote it", () => {
+    // Cold foil `_cf` (Mew 30ᵉ Anniversaire mini, Méga-Gardevoir-ex or) :
+    // ni `_wp_` ni `_etch_`, l'extraction l'écrit `extra-<texture>.webp`.
+    expect(
+      pokemonFaceFileFromTex("me5-5m_en_001", "me5-5m_foil_en_001", "plate"),
+    ).toBe("extra-me5-5m_foil_en_001.webp");
+    expect(
+      pokemonFaceFileFromTex("me1_fr_187", "me1_foil_fr_187", "plate"),
+    ).toBe("extra-me1_foil_fr_187.webp");
+    // Les familles nommées gardent leur fichier canonique.
+    expect(
+      pokemonFaceFileFromTex("me5-5m_en_001", "me5-5m_etch_en_001", "plate"),
+    ).toBe("etch.webp");
+  });
+
   it("keeps the card's own stem as art whatever the role", () => {
     // A bundle whose texture matches its stem is the face, even when the
     // caller is looking for a mask.

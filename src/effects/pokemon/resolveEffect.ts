@@ -351,6 +351,17 @@ export function paperMaskUrl(
   return pokemonCardTextureUrl(bundle, maskTex, "mask");
 }
 
+/**
+ * Public URL for another per-card plate (cold foil `_cf`), neither art nor
+ * mask: the extraction writes it `extra-<texture>.webp`.
+ */
+export function paperPlateUrl(
+  bundle: string,
+  plateTex: string | null | undefined,
+): string | null {
+  return pokemonCardTextureUrl(bundle, plateTex, "plate");
+}
+
 /** Public URL for a dumped card art texture under `/assets/pokemon/cards/…`. */
 export function paperArtUrl(
   bundle: string,

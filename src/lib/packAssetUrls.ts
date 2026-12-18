@@ -332,13 +332,15 @@ export function pokemonFaceFileFromTex(
    * unrecognised stem resolves to `mask.webp` instead of falling through to
    * `art.webp` — which had 67 cards asking for their own artwork as a foil
    * mask. Mirrors `as_mask` in `unity/extract.py`.
+   *
+   * `plate` : une autre plaque de la carte (cold foil `_cf`), ni l'art ni le
+   * masque ; l'extraction l'écrit `extra-<texture>.webp`
+   * (`canonicalFaceFilename`).
    */
-  role: "art" | "mask" = "art",
+  role: "art" | "mask" | "plate" = "art",
 ): string {
-  const base = texStem
-    .trim()
-    .replace(/\.(webp|png)$/i, "")
-    .toLowerCase();
+  const raw = texStem.trim().replace(/\.(webp|png)$/i, "");
+  const base = raw.toLowerCase();
   const stem = bundleStem.trim().toLowerCase();
   if (!base || base === stem) return "art.webp";
   if (base.includes("_etch_")) return "etch.webp";
@@ -346,6 +348,7 @@ export function pokemonFaceFileFromTex(
   if (base.includes("_wp_sph_")) return "mask-sph.webp";
   if (base.includes("_wp_ph_")) return "mask-ph.webp";
   if (base.includes("_wp_")) return "mask.webp";
+  if (role === "plate") return `extra-${raw}.webp`;
   return role === "mask" ? "mask.webp" : "art.webp";
 }
 
@@ -353,7 +356,7 @@ export function pokemonFaceFileFromTex(
 export function pokemonCardTextureUrl(
   bundleStem: string,
   texStem: string | null | undefined,
-  role: "art" | "mask" = "art",
+  role: "art" | "mask" | "plate" = "art",
 ): string | null {
   const tex = texStem?.trim();
   if (!tex) return null;

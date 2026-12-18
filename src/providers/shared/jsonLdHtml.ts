@@ -103,7 +103,7 @@ export function schemaNames(value: unknown): string[] {
 
 /** Premier bloc JSON-LD dont le `@type` est l'un de ceux demandés. */
 export function schemaOfType(
-  html: string,
+  html: string | CheerioAPI,
   types: readonly string[] = ["book", "product"],
 ): JsonLdSchema | undefined {
   const wanted = types.map((type) => type.toLowerCase());
@@ -148,6 +148,17 @@ export function metaContent(html: string, key: string): string | undefined {
 }
 
 export { cleanHtmlText };
+
+/**
+ * Texte d'un élément Cheerio sur une ligne, nettoyé comme {@link cleanHtmlText} :
+ * une balise compte pour une espace (`<b>A</b><i>B</i>` → « A B »), alors que
+ * `.text()` colle les mots. Élément absent ou vide → `undefined`.
+ */
+export function elementLine(node: {
+  html(): string | null;
+}): string | undefined {
+  return cleanHtmlText(node.html());
+}
 
 export function schemaNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;

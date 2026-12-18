@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  decodePaninimaniaHtml,
   parsePaninimaniaAlbumFacts,
   parsePaninimaniaFinishes,
 } from "./albumPage";
@@ -55,15 +54,5 @@ describe("parsePaninimaniaAlbumFacts", () => {
     expect(facts.albumEur).toBe(1.99);
     expect(facts.packSize).toBe(4);
     expect(facts.finishes).toHaveLength(2);
-  });
-});
-
-describe("decodePaninimaniaHtml", () => {
-  it("décode le Windows-1252 servi (accents, €)", () => {
-    const bytes = Uint8Array.from([
-      0x50, 0x61, 0x69, 0x6c, 0x6c, 0x65, 0x74, 0xe9, 0x65, 0x73, 0x20, 0x33,
-      0x30, 0x80,
-    ]);
-    expect(decodePaninimaniaHtml(bytes)).toBe("Pailletées 30€");
   });
 });

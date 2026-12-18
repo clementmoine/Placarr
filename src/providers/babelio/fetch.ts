@@ -1,3 +1,4 @@
+import { responseBodyText } from "@/lib/http/bodyText";
 import { load, type CheerioAPI } from "cheerio";
 
 import { httpPost } from "@/lib/http/httpClient";
@@ -76,18 +77,6 @@ export type BabelioBook = {
 };
 
 type BabelioAjaxItem = Record<string, unknown>;
-
-function decodeBabelioHtml(data: unknown): string {
-  if (typeof data === "string") return data;
-  if (Buffer.isBuffer(data)) return data.toString("latin1");
-  if (data instanceof ArrayBuffer) return Buffer.from(data).toString("latin1");
-  if (ArrayBuffer.isView(data)) {
-    return Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString(
-      "latin1",
-    );
-  }
-  return String(data || "");
-}
 
 /** Prefer larger Amazon thumbnails; keep Babelio `/couv/` as-is. */
 export function normalizeBabelioCoverUrl(
@@ -503,7 +492,7 @@ async function fetchBabelioHtml(
       flareMaxTimeoutMs: 60_000,
     });
     if (response.status >= 400) return null;
-    const html = decodeBabelioHtml(response.data);
+    const html = responseBodyText(response.data, "windows-1252");
     if (!html.trim()) return null;
     return html;
   } catch (error) {
@@ -540,7 +529,9 @@ async function searchBabelioHtmlHits(
       },
     );
     if (response.status >= 400) return [];
-    return parseBabelioHtmlSearchHits(decodeBabelioHtml(response.data));
+    return parseBabelioHtmlSearchHits(
+      responseBodyText(response.data, "windows-1252"),
+    );
   } catch (error) {
     if (isAbortError(error)) throw error;
     return [];

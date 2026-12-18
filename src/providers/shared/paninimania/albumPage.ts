@@ -6,6 +6,7 @@
  * La page est servie en Windows-1252 : la décoder en UTF-8 abîme les accents
  * et le signe « € ». Un bloc absent rend `null` / `[]` (jamais de devinette).
  */
+import { responseBodyText } from "@/lib/http/bodyText";
 import { httpGet } from "@/lib/http/httpClient";
 
 import { parseFrenchDayMonthRange } from "../frenchDateRange";
@@ -82,11 +83,6 @@ export function parsePaninimaniaAlbumFacts(
   };
 }
 
-/** Octets d'une fiche → texte (Windows-1252, comme le serveur l'annonce). */
-export function decodePaninimaniaHtml(bytes: ArrayBuffer | Uint8Array): string {
-  return new TextDecoder("windows-1252").decode(bytes);
-}
-
 export async function fetchPaninimaniaAlbumHtml(
   url: string,
 ): Promise<string | null> {
@@ -96,7 +92,8 @@ export async function fetchPaninimaniaAlbumHtml(
       timeout: 30_000,
       validateStatus: (s) => s === 200,
     });
-    const html = decodePaninimaniaHtml(res.data);
+    // Windows-1252, comme le serveur l'annonce.
+    const html = responseBodyText(res.data, "windows-1252");
     return html.length > 400 ? html : null;
   } catch {
     return null;

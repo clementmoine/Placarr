@@ -705,7 +705,8 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   Google Books entre dans le consensus des livres.
 // v91: PriceCharting et AchatMoinsCher lisent leur HTML par Cheerio ; liens
 //   et adresses d'images sont décodés (`&#43;` coupait une URL PriceCharting
-//   à son `#`, `&amp;` restait dans les jaquettes AchatMoinsCher).
+//   à son `#`, `&amp;` restait dans les jaquettes AchatMoinsCher) ; les
+//   produits suggérés d'une fiche AchatMoinsCher ne sont plus des jaquettes.
 export const BARCODE_CACHE_VERSION = "canonical-v91";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)

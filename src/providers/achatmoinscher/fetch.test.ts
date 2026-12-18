@@ -73,13 +73,22 @@ beforeEach(() => {
 });
 
 describe("achatMoinsCherCoverCandidates", () => {
-  it("décode l'adresse d'une image et lit une image différée", () => {
+  it("décode l'adresse d'une image", () => {
     const html = `
-      <div class="col-md-12 imgIco"><img src="https://image.darty.com/darty?type=image&amp;width=345" alt="Kart" /></div>
-      <img src="/img/lazy.png" data-src="https://cdn.achatmoinscher.com/v2/400/kart-2.jpg" alt="Autre" class="lazy">`;
+      <div class="col-md-12 imgIco"><img src="https://image.darty.com/darty?type=image&amp;width=345" alt="Kart" /></div>`;
     expect(achatMoinsCherCoverCandidates(html, "Kart")).toEqual([
       "https://image.darty.com/darty?type=image&width=345",
-      "https://cdn.achatmoinscher.com/v2/400/kart-2.jpg",
+    ]);
+  });
+
+  it("n'offre pas en jaquette les produits suggérés (images différées)", () => {
+    // Fiche « Qui a tué Bambi ? » : « Divergente » n'est qu'une suggestion.
+    const html = `
+      <div class="col-md-12 imgIco"><img src="https://images2.medimops.eu/product/a2adfd/M0B000CCG2VW-source.jpg" alt="Qui a tué Bambi?" /></div>
+      <img src="/img/lazy.png" data-src="https://cdn.achatmoinscher.com/v2/400/divergente-la-trilogie-coffret-dvd-1.jpg" alt="Divergente La trilogie Coffret DVD" class="pointeur lazy">
+      <img src="" alt="">`;
+    expect(achatMoinsCherCoverCandidates(html, "Qui a tué Bambi?")).toEqual([
+      "https://images2.medimops.eu/product/a2adfd/M0B000CCG2VW-source.jpg",
     ]);
   });
 });

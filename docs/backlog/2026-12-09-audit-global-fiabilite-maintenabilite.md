@@ -240,10 +240,11 @@ source, sous les tests existants.
    - les réponses enregistrées tronquées (`<!-- truncated … -->`) gardent
      leur dernière ligne ouverte, que Cheerio referme.
 
-   **Reste à décider (AchatMoinsCher)** : les images différées (`data-src`)
-   d'une fiche sont des produits _suggérés_, pas l'objet ; elles restent
-   candidates de jaquette (notées 10, derrière l'image principale), comme
-   avant. Les retirer serait plus sûr, mais change le choix des jaquettes.
+   **AchatMoinsCher, décidé le 18 décembre** : les images différées
+   (`data-src`) d'une fiche sont des produits suggérés ou des logos de
+   marchands, jamais l'objet ; elles ne sont plus candidates de jaquette
+   (32 retirées sur 4 des 20 fiches du corpus, première candidate
+   inchangée partout).
 
    **Chasse aux livres, pas fait** : sa recherche passe par une session
    (page de recherche → jeton → `rest/search-results` en JSON) ; Trawl seul

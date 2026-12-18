@@ -173,11 +173,13 @@ export function achatMoinsCherCoverCandidates(
     candidates.push({ url: achatMoinsCherAbsoluteUrl(ogImage), score: 80 });
   }
 
-  // 3. Toutes les <img> ; une image différée garde sa vraie adresse dans
-  // `data-src` (`src` n'est alors que `/img/lazy.png`).
-  for (const element of $("img[src], img[data-src]")) {
+  // 3. Les autres <img>, sauf les images différées (`data-src`, `src` vaut
+  // alors `/img/lazy.png`) : ce sont des produits suggérés ou des logos de
+  // marchands, jamais l'objet de la fiche, dont l'image principale ne l'est
+  // jamais.
+  for (const element of $("img[src]:not([data-src])")) {
     const img = $(element);
-    const source = img.attr("data-src") || img.attr("src");
+    const source = img.attr("src")?.trim();
     if (!source) continue;
     const url = achatMoinsCherAbsoluteUrl(source);
 

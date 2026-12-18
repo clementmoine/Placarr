@@ -204,8 +204,8 @@ source, sous les tests existants.
    Faits : **DVDFr**, **MobyGames**, **PriceCharting**,
    **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com**,
    **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
-   **Philibert**, **Planète BD**, **Freakxy**, **Games Database** et
-   **iCollect**. Méthode retenue :
+   **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
+   **iCollect** et les **tuiles Coleka**. Méthode retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
      on récupère en lecture seule 20 à 40 vraies pages par source ;
@@ -277,6 +277,15 @@ source, sous les tests existants.
      postback ASP.NET que le provider : aucun écart ;
    - iCollect, 23 fiches (cookie `ice_human` de la page d'attente, comme
      `ICE_HEADERS`) : aucun écart. Les sitemaps XML restent lus en flux.
+   - Coleka, 60 pages de liste déjà en staging (`data/*/staging/coleka*`,
+     42 k5 et 16 historiques) : aucune tuile perdue, 2 749 identiques. Le
+     lecteur partagé (`shared/coleka/listingItems.ts`) prend en plus les
+     tuiles historiques `lib_has_1_lines` (sans « Ref. ») et les dumps
+     navigateur (`data-cursor-ref` sur le titre) : 540 tuiles de plus.
+     Leclerc et Bleach gardaient chacun leur copie de la regex historique ;
+     ils lisent maintenant les deux gabarits par le lecteur partagé, avec
+     des cartes et des rejets identiques sur leurs propres pages. Pas dans
+     la recherche par code-barres : pas de nouvelle version du cache ;
 
    Pièges vus en route :
 

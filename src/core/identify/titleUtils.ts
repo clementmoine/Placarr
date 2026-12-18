@@ -707,7 +707,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   et adresses d'images sont décodés (`&#43;` coupait une URL PriceCharting
 //   à son `#`, `&amp;` restait dans les jaquettes AchatMoinsCher) ; les
 //   produits suggérés d'une fiche AchatMoinsCher ne sont plus des jaquettes.
-export const BARCODE_CACHE_VERSION = "canonical-v91";
+// v92: LDDb lit son HTML par Cheerio ; la ligne d'un résultat est celle de
+//   son lien (année, pays, « Cancelled » des identifiants à zéros), les
+//   titres d'un seul mot et les titres surlignés ne sont plus perdus.
+export const BARCODE_CACHE_VERSION = "canonical-v92";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

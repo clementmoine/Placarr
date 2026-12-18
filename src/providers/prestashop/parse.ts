@@ -5,7 +5,10 @@ import {
 } from "@/core/enrich/boardGame";
 
 import type { PrestashopSearchProduct } from "./types";
+import { load, type CheerioAPI } from "cheerio";
+
 import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 /** Prix PrestaShop : montant numérique s'il est donné, sinon le libellé. */
@@ -142,18 +145,6 @@ export function parsePrestashopShortDescription(html: string): {
   return result;
 }
 
-/** Contenu d'un `<div>` à partir de sa balise ouvrante, divs imbriqués compris. */
-function balancedDivInner(html: string, openTagEnd: number): string {
-  const tag = /<\/?div\b[^>]*>/gi;
-  tag.lastIndex = openTagEnd;
-  let depth = 1;
-  for (let match = tag.exec(html); match; match = tag.exec(html)) {
-    depth += match[0].startsWith("</") ? -1 : 1;
-    if (depth === 0) return html.slice(openTagEnd, match.index);
-  }
-  return html.slice(openTagEnd);
-}
-
 /**
  * Description longue d'une page produit PrestaShop (`div.product-description`,
  * onglet « Description » du thème standard). Beaucoup de boutiques laissent la
@@ -163,12 +154,8 @@ function balancedDivInner(html: string, openTagEnd: number): string {
 export function parsePrestashopProductPageDescription(
   html: string,
 ): string | undefined {
-  const open =
-    /<div\b[^>]*\bclass="(?:[^"]*\s)?product-description(?:\s[^"]*)?"[^>]*>/i.exec(
-      html,
-    );
-  if (!open) return undefined;
-  const text = stripHtml(balancedDivInner(html, open.index + open[0].length));
+  const $ = load(html);
+  const text = elementLine($("div.product-description").first()) ?? "";
   return text.length >= 20 ? text : undefined;
 }
 
@@ -183,53 +170,59 @@ export function parsePrestashopProductPageBarcode(
   return referenceMatch?.[1];
 }
 
-function parseIqitProductId(block: string): number | undefined {
-  const match = block.match(/\bdata-id-product\s*=\s*["'](\d+)["']/i);
-  if (!match) return undefined;
-  const id = Number.parseInt(match[1], 10);
+type Node = ReturnType<CheerioAPI>;
+
+function parseIqitProductId(miniature: Node): number | undefined {
+  const raw = miniature.is("[data-id-product]")
+    ? miniature.attr("data-id-product")
+    : miniature.find("[data-id-product]").first().attr("data-id-product");
+  const id = raw && /^\d+$/.test(raw) ? Number.parseInt(raw, 10) : Number.NaN;
   return Number.isFinite(id) ? id : undefined;
 }
 
-function parseIqitMiniatureBlock(
-  block: string,
+function parseIqitMiniature(
+  $: CheerioAPI,
+  miniature: Node,
 ): PrestashopSearchProduct | null {
-  const id_product = parseIqitProductId(block);
-  const titleLinkMatch =
-    block.match(
-      /<h5 class="product-name">\s*<a href="([^"]+)"[^>]*>([^<]*)</i,
-    ) ||
-    block.match(
-      /<h3[^>]*class="[^"]*product-title[^"]*"[^>]*>\s*<a href="([^"]+)"[^>]*>([^<]*)</i,
-    );
-  const coverLinkMatch = block.match(
-    /<a href="([^"]+)" class="product-cover-link"/i,
-  );
-  const thumbnailLinkMatch = block.match(
-    /<a href="([^"]+)" class="thumbnail product-thumbnail"/i,
-  );
-
+  const id_product = parseIqitProductId(miniature);
+  const titleLink = miniature
+    .find("h5.product-name > a[href], h3.product-title > a[href]")
+    .first();
   const link =
-    titleLinkMatch?.[1]?.trim() ||
-    coverLinkMatch?.[1]?.trim() ||
-    thumbnailLinkMatch?.[1]?.trim();
+    titleLink.attr("href")?.trim() ||
+    miniature.find("a.product-cover-link[href]").first().attr("href")?.trim() ||
+    miniature
+      .find("a.thumbnail.product-thumbnail[href]")
+      .first()
+      .attr("href")
+      ?.trim();
   if (!link) return null;
 
   const name =
-    stripHtml(titleLinkMatch?.[2] || "") ||
-    block.match(/<img[^>]+alt\s*=\s*"([^"]+)"/i)?.[1]?.trim();
+    elementLine(titleLink) ||
+    miniature.find("img[alt]").first().attr("alt")?.trim();
   if (!name) return null;
 
-  const priceLabel = block
-    .match(/<span class="price(?: product-price)?"[^>]*>\s*([^<]+)/i)?.[1]
-    ?.trim();
+  // Libellé décodé, espace insécable comprise (« 19,90 € »).
+  const priceLabel =
+    miniature.find("span.price").first().text().replace(/\s+/g, " ").trim() ||
+    undefined;
   const priceCents = parseFrenchPriceCents(undefined, priceLabel);
 
   const largeImage =
-    block.match(/data-full-size-image-url\s*=\s*"([^"]+)"/i)?.[1] ||
-    block.match(/data-image-large-src="([^"]+)"/i)?.[1];
-  const thumbImage = block.match(
-    /<img[^>]+src\s*=\s*"([^"]+-(?:home|large)_default[^"]+)"/i,
-  )?.[1];
+    miniature
+      .find("[data-full-size-image-url]")
+      .first()
+      .attr("data-full-size-image-url") ||
+    miniature
+      .find("[data-image-large-src]")
+      .first()
+      .attr("data-image-large-src");
+  const thumbImage = miniature
+    .find("img[src]")
+    .toArray()
+    .map((img) => $(img).attr("src") ?? "")
+    .find((src) => /-(?:home|large)_default/.test(src));
 
   const bySize: Record<string, { url?: string }> = {};
   if (largeImage) bySize.large_default = { url: largeImage };
@@ -253,22 +246,22 @@ function parseIqitMiniatureBlock(
 
 /**
  * Parses IQIT / ZOne theme search fragments (`rendered_products` AJAX field).
- * Native PrestaShop exposes structured `products[]`; IQIT embeds miniatures in HTML.
+ * Native PrestaShop exposes structured `products[]`; IQIT embeds miniatures in
+ * HTML (`div` or `article` `.product-miniature`).
  */
 export function parseIqitRenderedProducts(
   renderedHtml: string,
 ): PrestashopSearchProduct[] {
   if (!renderedHtml.trim()) return [];
 
+  const $ = load(renderedHtml);
   const products: PrestashopSearchProduct[] = [];
   const seenLinks = new Set<string>();
 
-  for (const part of renderedHtml.split(
-    /(?=<div class="product-miniature\b)/i,
-  )) {
-    if (!/class="product-miniature/i.test(part)) continue;
-
-    const product = parseIqitMiniatureBlock(part);
+  for (const element of $(".product-miniature")) {
+    const miniature = $(element);
+    if (miniature.parents(".product-miniature").length > 0) continue;
+    const product = parseIqitMiniature($, miniature);
     if (!product?.link || seenLinks.has(product.link)) continue;
     seenLinks.add(product.link);
     products.push(product);

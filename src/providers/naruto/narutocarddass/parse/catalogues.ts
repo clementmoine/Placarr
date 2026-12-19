@@ -23,6 +23,7 @@ import fansetEnTitles from "../curated/sources/fanset-en-titles.json";
 import tcdbLedger from "../curated/sources/tcdb-en-ccg.json";
 import path from "node:path";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import vintageNarutoCcgCurated from "../curated/sources/vintage-naruto-ccg.json";
 import { load, type CheerioAPI } from "cheerio";
 
 import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
@@ -1544,12 +1545,21 @@ export function mergeNarutoCardsNetIntoIndex(input: {
 // ─── parseVintageNarutoCcg ──────────────────────────────────────────────────────────
 
 /**
- * Vintage Naruto browse bundle: Bandai USA CCG faces hosted at
- * api.ccgtrader.co.uk. Display numbers are 1/122 — collector ids come from
- * our checklists (narutocards.ca / Goat / Bandai lists).
+ * Vintage Naruto browse bundle: Bandai USA CCG checklists whose faces are
+ * CCG Trader images. The bundle still cites the Directus 8 asset host, dead
+ * since CCG Trader moved to api2 (2026-12-19): faces come from api2 through
+ * the legacy card id (`ccg-NNNNNN` = CCG Trader `old_id`). Display numbers
+ * are 1/122 — collector ids come from our checklists (narutocards.ca / Goat
+ * / Bandai lists).
  */
 export const VINTAGE_NARUTO_BROWSE_URL = vintageNarutoCcg.urls.browse;
-export const VINTAGE_NARUTO_ASSET_ORIGIN = "https://api.ccgtrader.co.uk";
+/**
+ * Jeu CCG Trader dont Vintage Naruto reprend les cartes. Lu dans le registre
+ * versionné : la copie `data/…/sources/` de ce registre n'est réécrite par
+ * aucune Sync et peut dater d'avant ce champ.
+ */
+export const VINTAGE_NARUTO_CCGTRADER_GAME =
+  vintageNarutoCcgCurated.ccgtraderGame;
 export const VINTAGE_NARUTO_CCG_LANG = "en";
 
 const SKIP = new Set(vintageNarutoCcg.skip);
@@ -1609,16 +1619,37 @@ export type VintageNarutoCcgCard = {
   rarity: string;
   displayNumber: string;
   assetId: string;
-  faceUrl: string;
+  /** Image api2 de la carte ; `null` tant qu'elle n'y est pas reliée. */
+  faceUrl: string | null;
   number: string | null;
 };
 
 const CARD_RE =
-  /\{"id":"(ccg-\d+)","displayNumber":"([^"]+)","name":"([^"]+)","rarity":"([^"]+)","thumbnail":"[^"]+","image":"(https:\/\/api\.ccgtrader\.co\.uk\/_\/assets\/[^"?]+)/g;
+  /\{"id":"(ccg-\d+)","displayNumber":"([^"]+)","name":"([^"]+)","rarity":"([^"]+)","thumbnail":"[^"]+","image":"(https:\/\/api2?\.ccgtrader\.co\.uk\/(?:_\/)?assets\/[^"?]+)/g;
 
-export function vintageNarutoCcgFaceUrl(assetIdOrUrl: string): string {
-  const id = /\/assets\/([a-z0-9]+)/i.exec(assetIdOrUrl)?.[1] ?? assetIdOrUrl;
-  return `${VINTAGE_NARUTO_ASSET_ORIGIN}/_/assets/${id}`;
+const ASSET_ID_RE = /\/assets\/([a-z0-9-]+)/i;
+
+/** Ancien identifiant de carte CCG Trader derrière `ccg-NNNNNN`. */
+export function vintageNarutoOldCardId(vintageId: string): number | null {
+  const hit = /^ccg-(\d+)$/.exec(vintageId);
+  return hit ? Number(hit[1]) : null;
+}
+
+/**
+ * Relie chaque carte à l'image api2 de la même carte CCG Trader (par
+ * `old_id`) ; une carte absente de l'index reste sans face.
+ */
+export function withCcgtraderFaces(
+  cards: readonly VintageNarutoCcgCard[],
+  imageByOldId: ReadonlyMap<number, string>,
+): VintageNarutoCcgCard[] {
+  return cards.map((card) => {
+    const oldId = vintageNarutoOldCardId(card.vintageId);
+    const faceUrl = oldId == null ? null : (imageByOldId.get(oldId) ?? null);
+    if (!faceUrl) return { ...card, faceUrl: null };
+    const assetId = ASSET_ID_RE.exec(faceUrl)?.[1] ?? card.assetId;
+    return { ...card, assetId, faceUrl };
+  });
 }
 
 export function normalizeVintageNarutoName(name: string): string {
@@ -1662,7 +1693,7 @@ export function parseVintageNarutoCcgBundle(
     if (!chunk) continue;
     for (const card of chunk.matchAll(CARD_RE)) {
       const image = card[5]!;
-      const assetId = /\/assets\/([a-z0-9]+)/i.exec(image)?.[1];
+      const assetId = ASSET_ID_RE.exec(image)?.[1];
       if (!assetId) continue;
       out.push({
         vintageId: card[1]!,
@@ -1672,7 +1703,7 @@ export function parseVintageNarutoCcgBundle(
         rarity: card[4]!,
         displayNumber: card[2]!,
         assetId,
-        faceUrl: vintageNarutoCcgFaceUrl(assetId),
+        faceUrl: null,
         number: null,
       });
     }

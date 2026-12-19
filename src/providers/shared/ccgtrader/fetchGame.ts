@@ -1,13 +1,10 @@
 /**
  * Fetch one CCG Trader game (series + sets) from Directus (api2).
  */
-import { httpGet } from "@/lib/http/httpClient";
-
+import { ccgtraderItemsUrl, fetchCcgtraderItems } from "./directus";
 import {
   CCGTRADER_GAME_FIELDS,
-  CCGTRADER_ITEMS_BASE,
   CCGTRADER_SET_FIELDS,
-  CCGTRADER_WWW_ORIGIN,
   ccgtraderGamePageUrl,
 } from "./site";
 
@@ -61,28 +58,24 @@ type DirectusSet = {
   series_id?: DirectusSeries | null;
 };
 
-type DirectusList<T> = { data?: T[] | null };
-
-const UA =
-  "Mozilla/5.0 (compatible; Placarr/0.1; +https://github.com/) CcgtraderGame";
-
-function itemsUrl(
-  collection: string,
-  filter: string,
-  value: string,
-  fields: readonly string[],
-  limit: number,
-): string {
-  const key = `filter%5B${filter}%5D%5B_eq%5D`;
-  return `${CCGTRADER_ITEMS_BASE}/${collection}?${key}=${encodeURIComponent(value)}&fields=${fields.join(",")}&limit=${limit}`;
-}
-
 export function ccgtraderGameApiUrl(urlTitle: string): string {
-  return itemsUrl("game", "slug", urlTitle, CCGTRADER_GAME_FIELDS, 1);
+  return ccgtraderItemsUrl(
+    "game",
+    ["slug"],
+    urlTitle,
+    CCGTRADER_GAME_FIELDS,
+    1,
+  );
 }
 
 export function ccgtraderSetsApiUrl(gameId: string): string {
-  return itemsUrl("set", "game_id", gameId, CCGTRADER_SET_FIELDS, -1);
+  return ccgtraderItemsUrl(
+    "set",
+    ["game_id"],
+    gameId,
+    CCGTRADER_SET_FIELDS,
+    -1,
+  );
 }
 
 const bySort = (a: number | null, b: number | null) =>
@@ -160,34 +153,18 @@ export function parseCcgtraderGame(
   };
 }
 
-async function getItems<T>(url: string, signal?: AbortSignal): Promise<T[]> {
-  const res = await httpGet<DirectusList<T>>(url, {
-    signal,
-    timeout: 45_000,
-    responseType: "json",
-    headers: {
-      "User-Agent": UA,
-      Accept: "application/json",
-      Origin: CCGTRADER_WWW_ORIGIN,
-      Referer: `${CCGTRADER_WWW_ORIGIN}/`,
-    },
-    validateStatus: (status) => status === 200,
-  });
-  return res.data?.data ?? [];
-}
-
 export async function fetchCcgtraderGame(opts: {
   urlTitle: string;
   signal?: AbortSignal;
 }): Promise<CcgtraderGame> {
-  const [row] = await getItems<DirectusGame>(
+  const [row] = await fetchCcgtraderItems<DirectusGame>(
     ccgtraderGameApiUrl(opts.urlTitle),
     opts.signal,
   );
   if (!row?.id) {
     throw new Error(`ccgtrader game: empty for slug=${opts.urlTitle}`);
   }
-  const sets = await getItems<DirectusSet>(
+  const sets = await fetchCcgtraderItems<DirectusSet>(
     ccgtraderSetsApiUrl(String(row.id)),
     opts.signal,
   );

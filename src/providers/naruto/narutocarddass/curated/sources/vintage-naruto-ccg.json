@@ -1,15 +1,19 @@
 {
-  "source": "vintagenaruto.com browse bundle → api.ccgtrader.co.uk assets",
+  "source": "vintagenaruto.com browse bundle → api2.ccgtrader.co.uk assets",
   "observed": "2026-08-17",
+  "rechecked": "2026-12-19",
+  "ccgtraderGame": "naruto-ccg",
   "ingest": "faces",
   "line": "en-ccg",
   "lang": "en",
   "servedPixels": { "width": 750, "height": 1050 },
   "urls": {
     "browse": "https://vintagenaruto.com/browse",
-    "asset": "https://api.ccgtrader.co.uk/_/assets/{id}"
+    "asset": "https://api2.ccgtrader.co.uk/assets/{uuid}",
+    "cardImages": "https://api2.ccgtrader.co.uk/items/card?filter[set_id][series_id][game_id][slug][_eq]=naruto-ccg&fields=old_id,default_variant_id.image_file&limit=-1"
   },
   "note": "Vintage Naruto SPA embeds Bandai USA CCG checklists (s1–s28 + TP/tins/promos) with CCG Trader Directus asset ids. Raw `/_/assets/{id}` is 750×1050; `?key=card-large` 422s. Map names to printed N/J/M/C via narutocards.ca + Goat + Bandai lists — Vintage displayNumber is 1/122, not N-001. Skip shinobis-dream (set 29 custom). French rows on the same site are Panini/Ultra, not Carddass NI/TE/TA. Do not ingest those.",
+  "apiMigration": "2026-12-19 : l'hôte api.ccgtrader.co.uk/_/assets/{id} cité par le bundle répond 404. Chaque carte Vintage `ccg-NNNNNN` est la carte CCG Trader d'old_id NNNNNN ; son image est default_variant_id.image_file sous api2 (4 417 / 4 417 cartes naruto-ccg). Le JPEG brut fait 750×1050 ; ?key=card-large rend un webp réduit.",
   "skip": ["shinobis-dream", "band-of-the-hawk", "french-panini"],
   "not": ["carddass", "it-carddass", "ja-carddass"]
 }

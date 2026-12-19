@@ -55,7 +55,8 @@ import {
   assignVintageNarutoDiskIds,
   normalizeVintageNarutoName,
   parseVintageNarutoCcgBundle,
-  vintageNarutoCcgFaceUrl,
+  vintageNarutoOldCardId,
+  withCcgtraderFaces,
   cleanCollectorsCometProductName,
   collectorsCometEditionSetCode,
   mergeCollectorsCometIntoIndex,
@@ -1300,9 +1301,10 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
         "s1:Naruto Uzumaki - Super Rare",
         "s6:Kunai",
       ]);
-      expect(cards[0]?.faceUrl).toBe(
-        "https://api.ccgtrader.co.uk/_/assets/7le1t5u9evswcck4",
-      );
+      // L'hôte d'assets cité par le bundle est mort : pas de face tant que
+      // la carte n'est pas reliée à son image api2.
+      expect(cards[0]?.faceUrl).toBeNull();
+      expect(cards[0]?.vintageId).toBe("ccg-278401");
     });
 
     it("maps s6 Kunai to J-US, not s1 J-001", () => {
@@ -1324,13 +1326,39 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     });
   });
 
-  describe("vintageNarutoCcgFaceUrl", () => {
-    it("strips the broken card-large transform key", () => {
-      expect(
-        vintageNarutoCcgFaceUrl(
-          "https://api.ccgtrader.co.uk/_/assets/7le1t5u9evswcck4?key=card-large",
+  describe("vintageNarutoOldCardId", () => {
+    it("reads the legacy CCG Trader card id behind ccg-NNNNNN", () => {
+      expect(vintageNarutoOldCardId("ccg-278401")).toBe(278401);
+      expect(vintageNarutoOldCardId("ccg-the-path-to-hokage")).toBeNull();
+    });
+  });
+
+  describe("withCcgtraderFaces", () => {
+    it("takes each face from the api2 image of the same legacy card", () => {
+      const cards = parseVintageNarutoCcgBundle(FIXTURE);
+      const faced = withCcgtraderFaces(
+        cards,
+        new Map([
+          [278401, "https://api2.ccgtrader.co.uk/assets/uuid-kunai"],
+          [900001, "https://api2.ccgtrader.co.uk/assets/uuid-kunai-us"],
+        ]),
+      );
+      expect(faced.map((c) => c.faceUrl)).toEqual([
+        "https://api2.ccgtrader.co.uk/assets/uuid-kunai",
+        null,
+        "https://api2.ccgtrader.co.uk/assets/uuid-kunai-us",
+      ]);
+      expect(faced[0]?.assetId).toBe("uuid-kunai");
+    });
+
+    it("also reads a bundle that already cites api2 assets", () => {
+      const cards = parseVintageNarutoCcgBundle(
+        FIXTURE.replaceAll(
+          "https://api.ccgtrader.co.uk/_/assets/",
+          "https://api2.ccgtrader.co.uk/assets/",
         ),
-      ).toBe("https://api.ccgtrader.co.uk/_/assets/7le1t5u9evswcck4");
+      );
+      expect(cards).toHaveLength(3);
     });
   });
 

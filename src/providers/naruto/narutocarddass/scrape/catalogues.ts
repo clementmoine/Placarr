@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
+import { fetchCcgtraderCardImages } from "@/providers/shared/ccgtrader/cardImages";
+import { CCGTRADER_API_ORIGIN } from "@/providers/shared/ccgtrader/site";
 import { dataRoot } from "@/lib/runtimeData";
 import {
   NARUTO_PACK_ID,
@@ -34,6 +36,8 @@ import {
   assignVintageNarutoDiskIds,
   parseVintageNarutoCcgBundle,
   VINTAGE_NARUTO_BROWSE_URL,
+  VINTAGE_NARUTO_CCGTRADER_GAME,
+  withCcgtraderFaces,
   VINTAGE_NARUTO_CCG_LANG,
   type VintageNarutoCcgCard,
   type VintageNarutoTitleHint,
@@ -504,7 +508,7 @@ function vintageNarutoCcg_writeLedger(
   cards: VintageNarutoCcgCard[],
 ): void {
   writeJsonFile(dest, {
-    source: "vintagenaruto.com + api.ccgtrader.co.uk",
+    source: "vintagenaruto.com + api2.ccgtrader.co.uk",
     generatedAt: new Date().toISOString(),
     ingest: "faces",
     cards,
@@ -549,7 +553,7 @@ async function installFaces(
       return;
     }
     if (delayMs > 0) await sleep(delayMs);
-    const buf = await vintageNarutoCcg_downloadBytes(card.faceUrl);
+    const buf = await vintageNarutoCcg_downloadBytes(card.faceUrl!);
     if (!buf) {
       failed += 1;
       return;
@@ -579,6 +583,33 @@ async function installFaces(
   };
 }
 
+/**
+ * Faces api2 des cartes (par ancien id CCG Trader). Sans réponse de l'API,
+ * les cartes restent sans face : rien n'est téléchargé, rien n'est inventé.
+ */
+async function withLiveCcgtraderFaces(
+  cards: readonly VintageNarutoCcgCard[],
+): Promise<VintageNarutoCcgCard[]> {
+  try {
+    const images = await fetchCcgtraderCardImages({
+      gameSlug: VINTAGE_NARUTO_CCGTRADER_GAME,
+    });
+    const faced = withCcgtraderFaces(cards, images);
+    rawLog.info(
+      `── vintage EN faces : ${faced.filter((c) => c.faceUrl).length} / ${faced.length} reliées à une image CCG Trader`,
+    );
+    return faced;
+  } catch (error) {
+    rawLog.warn(
+      `── vintage EN faces : images CCG Trader indisponibles (${error instanceof Error ? error.message : error})`,
+    );
+    return withCcgtraderFaces(cards, new Map());
+  }
+}
+
+const hasLiveFace = (card: VintageNarutoCcgCard) =>
+  !card.faceUrl || card.faceUrl.startsWith(`${CCGTRADER_API_ORIGIN}/`);
+
 export async function scrapeVintageNarutoCcgFaces(
   opts: ScrapeVintageNarutoOptions = {},
 ): Promise<{ written: number; downloaded: number }> {
@@ -591,9 +622,15 @@ export async function scrapeVintageNarutoCcgFaces(
         cards?: VintageNarutoCcgCard[];
       }>(dest);
       if (Array.isArray(raw.cards) && raw.cards.length > 100) {
-        const faces = await installFaces(raw.cards, opts);
+        let cards = raw.cards;
+        // Registre d'avant la migration api2 : faces sur l'hôte mort.
+        if (!cards.every(hasLiveFace)) {
+          cards = await withLiveCcgtraderFaces(cards);
+          vintageNarutoCcg_writeLedger(dest, cards);
+        }
+        const faces = await installFaces(cards, opts);
         rawLog.info(JSON.stringify({ vintageNarutoFaces: true, ...faces }));
-        return { written: raw.cards.length, downloaded: faces.downloaded };
+        return { written: cards.length, downloaded: faces.downloaded };
       }
     } catch {
       /* scrape fresh */
@@ -608,9 +645,8 @@ export async function scrapeVintageNarutoCcgFaces(
     throw new Error("Vintage Naruto bundle introuvable");
   }
   const parsed = parseVintageNarutoCcgBundle(js);
-  const cards = assignVintageNarutoDiskIds(
-    parsed,
-    vintageNarutoTitleHints(packDir),
+  const cards = await withLiveCcgtraderFaces(
+    assignVintageNarutoDiskIds(parsed, vintageNarutoTitleHints(packDir)),
   );
   vintageNarutoCcg_writeLedger(dest, cards);
   rawLog.info(

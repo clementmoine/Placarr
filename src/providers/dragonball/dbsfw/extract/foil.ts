@@ -7,19 +7,23 @@
  *
  * Freshness:
  * - CDN volumes: reuse when `version.json` matches GUS version/build (no redownload).
- * - Kit steps: skip when stamp.kit.*Ok for that same version (no force / limit / match).
+ * - Kit steps: skip when stamp.kit.*Ok for that same version (no force / limit / match)
+ *   and the files the step wrote are still on disk (count kept in stamp.kit.outputs).
  * - Per-card faces/masks still skip individually when walking is required.
  * - New CDN version clears kit flags and re-runs extract steps.
  */
 import { join } from "node:path";
 
-import { foilPackDir } from "@/lib/packPaths";
+import { foilPackDir, packCardsDir } from "@/lib/packPaths";
 import {
   foilKitStepFresh,
   readStagedFusionWorldClient,
   updateFwClientKit,
   type FwClientStamp,
+  type FwFoilKitStamp,
+  type FwFoilKitStep,
 } from "@/providers/dragonball/dbsfw/cdn/ensureClient";
+import { fwKitOutputCount } from "@/providers/dragonball/dbsfw/extract/kitOutputs";
 import { CLIENT_FACE_BAKE_ID } from "@/providers/dragonball/dbsfw/clientFacePolicy";
 import { DBS_FW_PACK_ID } from "@/providers/dragonball/dbsfw/indexStore";
 import { existsSync } from "node:fs";
@@ -85,15 +89,7 @@ function resolveBundlesDir(opts: RunDbsFwFoilExtractOpts): {
 
 function markKit(
   stamp: FwClientStamp | undefined,
-  patch: {
-    shadersOk?: boolean;
-    texturesOk?: boolean;
-    materialsOk?: boolean;
-    masksOk?: boolean;
-    facesOk?: boolean;
-    facesRecipe?: string;
-    kitRecipe?: string;
-  },
+  patch: Omit<FwFoilKitStamp, "updatedAt">,
   source: "cdn" | "override",
 ): void {
   if (source !== "cdn" || !stamp) return;
@@ -163,9 +159,35 @@ export async function runDbsFwFoilExtract(
     limit: opts.limit,
     match: opts.match,
   };
+  const outputDirs = {
+    foilDir: packFoil,
+    cardsDir: packCardsDir(DBS_FW_PACK_ID),
+  };
+  /** Étape à sauter : tampon à jour et fichiers encore sur disque. */
+  const stepFresh = (
+    step: FwFoilKitStep,
+    extra: { facesRecipe?: string } = {},
+  ): boolean => {
+    const stampOpts = { ...kitOpts, ...extra };
+    if (!foilKitStepFresh(stamp, step, stampOpts)) return false;
+    const onDisk = fwKitOutputCount(step, outputDirs);
+    if (
+      foilKitStepFresh(stamp, step, { ...stampOpts, outputsOnDisk: onDisk })
+    ) {
+      return true;
+    }
+    const recorded = stamp?.kit?.outputs?.[step];
+    rawLog.info(
+      `── fw foil : ${step} — fichiers manquants sur disque (${onDisk}${recorded != null ? `/${recorded}` : ""}), étape rejouée`,
+    );
+    return false;
+  };
+  const outputsOf = (step: FwFoilKitStep) => ({
+    outputs: { [step]: fwKitOutputCount(step, outputDirs) },
+  });
 
   let shaders: RunDbsFwFoilExtractResult["shaders"];
-  if (foilKitStepFresh(stamp, "shadersOk", kitOpts)) {
+  if (stepFresh("shadersOk")) {
     kitSkipped.shaders = true;
     rawLog.info("── fw foil : shaders — skip (kit stamp ok for this version)");
   } else {
@@ -180,12 +202,12 @@ export async function runDbsFwFoilExtract(
         (shaders.uiHologram ? " + UIHologram" : ""),
     );
     if (!partial && shaders.frostVariants > 0) {
-      markKit(stamp, { shadersOk: true }, source);
+      markKit(stamp, { shadersOk: true, ...outputsOf("shadersOk") }, source);
     }
   }
 
   let textures: RunDbsFwFoilExtractResult["textures"];
-  if (foilKitStepFresh(stamp, "texturesOk", kitOpts)) {
+  if (stepFresh("texturesOk")) {
     kitSkipped.textures = true;
     rawLog.info("── fw foil : textures — skip (kit stamp ok for this version)");
   } else {
@@ -201,12 +223,12 @@ export async function runDbsFwFoilExtract(
         `missing=${textures.missing.length} bc7skip=${textures.skippedBc7}`,
     );
     if (!partial && textures.missing.length === 0) {
-      markKit(stamp, { texturesOk: true }, source);
+      markKit(stamp, { texturesOk: true, ...outputsOf("texturesOk") }, source);
     }
   }
 
   let materials: RunDbsFwFoilExtractResult["materials"];
-  if (foilKitStepFresh(stamp, "materialsOk", kitOpts)) {
+  if (stepFresh("materialsOk")) {
     kitSkipped.materials = true;
     rawLog.info(
       "── fw foil : matériaux — skip (kit stamp ok for this version)",
@@ -227,12 +249,20 @@ export async function runDbsFwFoilExtract(
         : `   scène : ${scene.camera.distance.source}`,
     );
     if (!partial && materials.cards > 0) {
-      markKit(stamp, { materialsOk: true, kitRecipe: FOIL_KIT_ID }, source);
+      markKit(
+        stamp,
+        {
+          materialsOk: true,
+          kitRecipe: FOIL_KIT_ID,
+          ...outputsOf("materialsOk"),
+        },
+        source,
+      );
     }
   }
 
   let masks: RunDbsFwFoilExtractResult["masks"];
-  if (foilKitStepFresh(stamp, "masksOk", kitOpts)) {
+  if (stepFresh("masksOk")) {
     kitSkipped.masks = true;
     rawLog.info("── fw foil : masks — skip (kit stamp ok for this version)");
   } else {
@@ -253,17 +283,12 @@ export async function runDbsFwFoilExtract(
       `   masks : written=${masks.written} skipped=${masks.skipped} failed=${masks.failed}`,
     );
     if (!partial && masks.failed === 0 && masks.written + masks.skipped > 0) {
-      markKit(stamp, { masksOk: true }, source);
+      markKit(stamp, { masksOk: true, ...outputsOf("masksOk") }, source);
     }
   }
 
   let faces: RunDbsFwFoilExtractResult["faces"];
-  if (
-    foilKitStepFresh(stamp, "facesOk", {
-      ...kitOpts,
-      facesRecipe: CLIENT_FACE_BAKE_ID,
-    })
-  ) {
+  if (stepFresh("facesOk", { facesRecipe: CLIENT_FACE_BAKE_ID })) {
     kitSkipped.faces = true;
     rawLog.info(
       "── fw foil : client faces — skip (already generated for this version)",
@@ -289,7 +314,11 @@ export async function runDbsFwFoilExtract(
     if (!partial && faces.failed === 0 && faces.written + faces.skipped > 0) {
       markKit(
         stamp,
-        { facesOk: true, facesRecipe: CLIENT_FACE_BAKE_ID },
+        {
+          facesOk: true,
+          facesRecipe: CLIENT_FACE_BAKE_ID,
+          ...outputsOf("facesOk"),
+        },
         source,
       );
     }

@@ -13,7 +13,8 @@ sont supprimés (identification, faces papier Pokémon, index Naruto, kit foil
 Fusion World, scellés, signature APK, cartes sans image, faces
 naruto-card.jp), l'index IDF des titres devient un job lancé depuis
 l'admin (onglet Rafraîchir), et les contrôles des surfaces FR Naruto
-Carddass passent dans le journal de la Sync (étape `index`).
+Carddass passent dans le journal de la Sync (étape `index`) ; la Sync Fusion World
+rejoue d'elle-même une étape du kit foil dont les fichiers ont disparu.
 
 ## Lancés par `package.json`
 
@@ -34,7 +35,6 @@ Carddass passent dans le journal de la Sync (étape `index`).
 | ------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `providerItemAudit.ts`                                        | Audit des sources sur des objets réels de la collection              |
 | `measureFoilAccent.ts` (+ `…Page.ts`)                         | Règle les ajouts CSS Pokémon sur le shader du client (`CHROME_PATH`) |
-| `auditFusionWorldFoilDump.ts`                                 | Plaques foil Fusion World présentes sur disque                       |
 | `pullApkFromDevice.ts`                                        | Récupère les APK installés sur un Android branché (`ADB_PATH`)       |
 | `narutocardjpBrowserFetch.py`                                 | Préchargement navigateur de naruto-card.jp (les Extract installent)  |
 | `facebookNarutoGroupDig.mjs`                                  | Fouille du groupe Facebook « Naruto Collection France »              |

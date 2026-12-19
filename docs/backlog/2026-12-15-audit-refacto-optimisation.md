@@ -427,8 +427,9 @@ sont ceux du fichier ce jour-là.
    pour les noms japonais du scrape (`scrapeCards.ts`) et par le rapport
    de complétude (`pipeline/coverage.ts`). Reste une fonction, pas du code
    mort : montrer les données de jeu japonaises sur les fiches.
-9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
-   liste seule.
+9. ~~**Vue admin des fichiers non référencés de `data/uploads`**~~ — fait
+   le 20 décembre (9a48a8be), liste seule : voir `docs/backlog.md`, P3
+   « Voir les données inutilisées dans data/ ».
 10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; ~~une
     seule route valide son corps par zod~~ (fait le 16 décembre, ADR-052) ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; les quelque 580 cartes Carddass au préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — prennent depuis le 19 décembre la famille que le pack déclare pour leur numéro)
     (les deux tables diffèrent : celle d'`identity.ts` a trois clés

@@ -330,6 +330,16 @@ Mesures, URLs et pièges dans [catalogue_sources_underexploited.md](catalogue_so
 Une vue admin qui liste ce qui, sous `data/`, n'est plus référencé par rien, pour **diagnostiquer** (une image détachée par erreur, un pack qui écrit à côté) et **purger** en connaissance de cause. Aujourd'hui rien ne le fait : retirer une image d'une fiche, réinitialiser une fiche ou recadrer laisse le fichier sur le disque.
 
 - **Mesure de départ** (2026-11-29, lecture seule) : `data/uploads/` = 4 053 fichiers, 3 778 référencés en base (`Attachment.url`, `Item.imageUrl` / `backgroundImageUrl` / `backImageUrl` / `spineImageUrl`, `Metadata.imageUrl` / `heroImageUrl`, `Shelf.imageUrl`) → **~275 orphelins, 27 Mo**. À affiner : sidecars de recadrage (`*.json`) et dérivés `_edited` liés à leur original, références dans les faits / preuves / offres.
+- **Fait le 20 décembre (9a48a8be), `uploads/` en lecture seule** : panneau
+  « Fichiers d'uploads non cités » dans l'onglet de maintenance de l'admin
+  (`UploadsOrphansPanel`, `GET /api/admin/uploads-orphans`,
+  `lib/admin/uploadsOrphans.ts`). Un fichier est cité quand son nom paraît
+  sous `/uploads/` dans n'importe quelle colonne texte ou JSON de la base ;
+  raisons : non cité, recadrage `_edited` abandonné, réglage `.json` d'un
+  recadrage non cité. Relevé du 20 décembre : 16 248 fichiers (3,6 Go),
+  3 639 non cités (927 Mo), dont des fichiers du jour (images candidates
+  téléchargées par l'enrichissement, ou référence pas encore écrite : filtre
+  « plus de 30 jours »). Restent : la purge sur confirmation, et les packs.
 - **Portée** : `uploads/` d'abord, puis les packs (`data/<pack>/` : faces, staging, sqlite) avec leurs propres règles de référence — déclarées par le pack, jamais listées dans le core.
 - **Règles** : liste à blanc (chemin, taille, date, raison « non référencé »), filtres par dossier / âge ; purge seulement sur confirmation explicite, jamais de `rm -rf` d'un dossier (CLAUDE.md, ~120 Go sous `data/`) ; un `pnpm db:backup` récent avant toute purge de fichiers référençables par la base.
 

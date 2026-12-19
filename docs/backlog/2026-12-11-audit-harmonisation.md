@@ -167,19 +167,39 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
 
 **Reste** :
 
-| Famille                      | Fichiers                                                           | Lignes | Piste                                       |
-| ---------------------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------- |
-| Librairies                   | ~~bdfugue, furet, gibert~~ ; decitre (site fermé)                  | —      | fait le 19 décembre (`bookshopMetadata`)    |
-| Boutiques de jeux de société | ~~philibert, okkazeo, espritjeu, playin~~                          | —      | fait le 19 décembre (résolveur commun)      |
-| Plateformes e-commerce       | ~~prestashop ↔ shopify (`resolver`, `fetch`)~~                     | —      | fait le 19 décembre (fabrique)              |
-| Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                           |
-| Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)             |
-| Rendu 3D                     | `Cartridge3D` ↔ `Console3D`                                        | ~50    | boucle de rendu commune du moteur (ADR-048) |
-| Index d'empreintes           | `core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`       | ~50    | un index générique, deux spécialisations    |
-| Pages d'étagères             | `app/shelves/page`, `[shelfId]/page`, `ScannerButton`              | ~50    | composant de barre d'outils partagé         |
-| API objets                   | `api/items/route` ↔ `api/items/batch/route`                        | ~20    | même validation partagée                    |
+| Famille                      | Fichiers                                                           | Lignes | Piste                                      |
+| ---------------------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------ |
+| Librairies                   | ~~bdfugue, furet, gibert~~ ; decitre (site fermé)                  | —      | fait le 19 décembre (`bookshopMetadata`)   |
+| Boutiques de jeux de société | ~~philibert, okkazeo, espritjeu, playin~~                          | —      | fait le 19 décembre (résolveur commun)     |
+| Plateformes e-commerce       | ~~prestashop ↔ shopify (`resolver`, `fetch`)~~                     | —      | fait le 19 décembre (fabrique)             |
+| Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                          |
+| Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)            |
+| Rendu 3D                     | ~~`Cartridge3D` ↔ `Console3D`~~                                    | —      | fait le 19 décembre (couche de mouvements) |
+| Index d'empreintes           | `core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`       | ~50    | un index générique, deux spécialisations   |
+| Pages d'étagères             | ~~`app/shelves/page`, `[shelfId]/page`, `ScannerButton`~~          | —      | fait le 19 décembre (viseur, recherche)    |
+| API objets                   | ~~`api/items/route` ↔ `api/items/batch/route`, declare ↔ open~~    | —      | fait le 19 décembre (droits, relecture)    |
 
 Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
+
+**Fait le 19 décembre, côté app et core** :
+
+- **API objets** : `canWriteOwnedRow` (`lib/auth/collectionOwner.ts`),
+  pendant d'écriture de `canReadOwnedRow`, remplace 20 contrôles
+  « admin ou propriétaire » recopiés dans les routes ;
+  `loadShelfForNewItems` (`lib/collect/shelfForNewItems.ts`) charge
+  l'étagère cible des deux routes de création ; `presentStoredItem`
+  (`lib/collect/presentStoredItem.ts`) relit et présente l'objet dans
+  sept réponses d'écriture (ee47258c, 9151af0e). Le GET des produits
+  scellés d'une étagère garde son contrôle en ligne : c'est une lecture
+  qui refuse les visiteurs (à trancher à part).
+- **Pages d'étagères** : `ScannerViewfinder` (viseur de la caméra, avec
+  ses `@keyframes`, que la page des étagères ne déclarait pas) et
+  `useUrlSearchQuery` (recherche liée à `?q=`) (a5daf553).
+- **Rendu 3D** : `isRotationIdle` et `createIdleSwayClock`
+  (`core/render/physicalMotion.ts`), `useWebglPreviewStage`
+  (`components/webglPreviewStage.ts`) ; `usePhysicalRotation` et ses
+  aides de geste quittent `CaseBox3D` pour
+  `components/physicalRotation.ts` (cce1ed51).
 
 ## Lot 6 — Hygiène du lint — fait le 13 décembre
 

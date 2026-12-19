@@ -112,8 +112,18 @@ de chaque point est dans les sections plus bas.
    deux index d'une future `prisma migrate dev`.
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
    absents du disque.
-8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à
-   profiler.
+8. **Build Docker** : ~~`pnpm build` à profiler~~ — passé le 19 décembre
+   sur le Mac (serveur de dev arrêté) : 4 min 27 s (compilation 2,2 min,
+   TypeScript 62 s, 72 pages), **pic de mémoire 8,1 Go** (`/usr/bin/time
+-l`). Deux avertissements sans effet : `next.config.js` sans type de
+   module (`"type": "module"` dans `package.json` touche tout le dépôt,
+   non fait) et un `createRequire` illisible pour webpack dans
+   `admin/foil-deltas/_engine/scrollShaderClient.ts` (foil, non touché).
+   Reste le `docker build` complet : il tourne dans la machine virtuelle
+   de Docker Desktop (15,6 Go), celle de la vraie base Postgres. À lancer
+   après un redémarrage de Docker Desktop (`docker exec` ne répondait plus
+   le 19 décembre) et de préférence avec plus de mémoire, avec l'accord du
+   propriétaire.
 
 ### Sync automatique des catalogues (constat du 16 décembre)
 
@@ -348,9 +358,12 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 
 ## Non élucidé
 
-- **`pnpm build` à 16 Go de tas** : le graphe source (environ 1 500 modules)
-  ne l'explique pas. Piste : le traçage des 405 Mo d'images et de HTML sous
-  `src/providers` (310 Mo pour Naruto). Demande un build profilé.
+- **`pnpm build` à 16 Go de tas** : mesuré le 19 décembre, le build monte à
+  8,1 Go au plus (tous processus confondus). Les 16 Go de
+  `--max-old-space-size` sont un plafond, pas une consommation ; reste à
+  voir si le plafond par défaut (~4 Go) casse encore, comme l'écrit le
+  Dockerfile, et où passe la mémoire (traçage des images de
+  `src/providers` ?).
 - **Registre chargé partout** : `core/catalog/registry.ts` (103 imports) est
   dans la fermeture d'imports de la majorité des routes. Depuis l'ADR-050 il
   est chargé au démarrage ; le séparer en manifeste de données et en modules à

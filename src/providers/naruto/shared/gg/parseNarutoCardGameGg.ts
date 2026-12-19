@@ -117,8 +117,21 @@ export function ggArchiveIndexUrl(line: GgArchiveLine): string {
   return `https://narutocardgame.gg/archive/${line}/cards`;
 }
 
-export function ggArchivePricesUrl(line: GgArchiveLine): string {
-  return `https://narutocardgame.gg/archive/${line}/prices`;
+/** Slug du jeu dans les tables de prix (`/prices/<jeu>`). */
+const GG_PRICES_GAME: Readonly<Record<GgArchiveLine, string>> = {
+  "classic-ccg": "naruto-ccg",
+  kayou: "kayou",
+  mythos: "mythos",
+};
+
+/**
+ * Table de prix d'une ligne. Depuis décembre 2026 elle vit sous
+ * `/prices/<jeu>` (l'ancienne `/archive/<ligne>/prices` y redirige), par
+ * pages de 100 cartes : `/prices/<jeu>/page/<n>`.
+ */
+export function ggArchivePricesUrl(line: GgArchiveLine, page = 1): string {
+  const base = `https://narutocardgame.gg/prices/${GG_PRICES_GAME[line]}`;
+  return page > 1 ? `${base}/page/${page}` : base;
 }
 
 export function ggClassicImageUrl(card: GgCard): string {

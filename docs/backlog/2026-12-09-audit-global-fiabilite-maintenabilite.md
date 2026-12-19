@@ -600,6 +600,27 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    en direct sur les trois pages `cardbattle` : 50, 42 et 41 cartes,
    comme le relevé du 20 août.
 
+   **Reste au 19 décembre, recompté** (le compteur de `docs/backlog.md`
+   était descendu à 2 en retirant des fichiers sans les recompter) :
+   21 fichiers lisent encore du HTML par regex.
+
+   - part Naruto (8) : `narutocarddass/parse/catalogues.ts` (lecteurs
+     Nikita), `narutodatacarddass/parse/catalogues.ts`,
+     `narutodatacarddass/arcadeGameCards.ts`,
+     `narutodatacarddass/pipeline/probeG8903.ts`,
+     `naruto/shared/gg/ggArchiveHarvest.ts`,
+     `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,
+     `narutoranks/parse/catalogues.ts` ;
+   - autres sources (13) : `lorcana/lorcanatcg/scrape/officialSite.ts`,
+     `shared/collexstash/parseCollection.ts`,
+     `shared/tcgcards/parseCommonBacks.ts`, et une seule regex restante
+     dans `myludo/fetch.ts` (meta), `howlongtobeat/fetch.ts` et
+     `backmarket/fetch.ts` (script JSON), `canalbd/fetch.ts` (h1),
+     `steam/fetch.ts`, `coverproject/search.ts` et `cdandlp/parse.ts`
+     (découpe sur `<br>`), `shared/bookshopStorefront.ts` (title),
+     `dragonball/dbsfw/parse/cardDetail.ts` et
+     `dragonball/dbscg/harvest/mastersFacts.ts` (texte de cellule).
+
    **dbzcollection (Dragon Ball JCC et Lamincards), pas fait (19 décembre)** :
    le site a été refait. Toute page `/2v2/` (listings `cartes.php`, fiches
    AJAX `get_infos_detail_carte.php` / `…_pack.php`) redirige vers le nouveau

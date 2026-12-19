@@ -84,9 +84,7 @@ describe("canWriteOwnedRow", () => {
     expect(canWriteOwnedRow({ id: "a", role: "admin" }, "anyone")).toBe(true);
     expect(canWriteOwnedRow({ id: "u1", role: "user" }, "u1")).toBe(true);
     expect(canWriteOwnedRow({ id: "u1", role: "user" }, "u2")).toBe(false);
-    expect(canWriteOwnedRow({ id: "g", role: "guest" }, "admin-1")).toBe(
-      false,
-    );
+    expect(canWriteOwnedRow({ id: "g", role: "guest" }, "admin-1")).toBe(false);
   });
 
   it("ne confond jamais une session anonyme (id vide) avec un propriétaire", () => {

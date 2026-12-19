@@ -1,12 +1,18 @@
 /**
- * Site marketing officiel Disney Lorcana (`www.disneylorcana.com`).
+ * Site marketing officiel Disney Lorcana (`disneylorcana.com`, WordPress
+ * depuis décembre 2026).
  *
- * Menu `/fr-FR/product/{slug}` + pages produit : logos wordmark sur fond
- * transparent (meilleure qualité que les thumbs API 512×288) et packshots
- * absents de lorcards (Hyperia, Quête Miel, Inkdark, Cosmic Quest, …).
+ * Menu Produits de l'accueil `/<lang>/` + sitemap Jetpack (anciennes
+ * extensions absentes du menu) → fiches `/<lang>/product/<slug>/` : logos
+ * wordmark sur fond transparent (meilleure qualité que les thumbs API
+ * 512×288), packshots absents de lorcards, spoilers et « Contents Include ».
+ * Les images passent par le CDN Jetpack (`i0.wp.com/…?fit=`) ; on garde
+ * l'original `wp-content/uploads/…`. Lecture en Cheerio.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+import { load, type CheerioAPI } from "cheerio";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { packLogsDir, packStagingDir } from "@/lib/packPaths";
@@ -22,10 +28,9 @@ import {
 import { TCG_CARDS_PRODUCTS_MAX_AGE_MS } from "@/providers/shared/tcgcards/productsStagingLifecycle";
 import { decodeHtmlLine as decodeEntities } from "@/lib/text/html";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { escapeRegExp } from "@/lib/text/regex";
 import { sleep } from "@/lib/async";
 
-export const OFFICIAL_SITE_ORIGIN = "https://www.disneylorcana.com";
+export const OFFICIAL_SITE_ORIGIN = "https://disneylorcana.com";
 /** Default locale (legacy FR harvest paths). */
 export const OFFICIAL_SITE_LOCALE = "fr-FR";
 /** Locales whose card catalogues we also want sealed SKUs for. */
@@ -143,15 +148,58 @@ const SLUG_SET_IDS: Record<string, string> = {
   gateway: "gateway1",
 };
 
-export function officialSiteHomeUrl(locale = OFFICIAL_SITE_LOCALE): string {
-  return `${OFFICIAL_SITE_ORIGIN}/${locale}/`;
+/** Segment de langue WordPress (`fr-FR` → `fr`). */
+function officialSitePathLang(locale: string): string {
+  return officialSiteLocaleToLang(locale);
 }
 
+export function officialSiteHomeUrl(locale = OFFICIAL_SITE_LOCALE): string {
+  return `${OFFICIAL_SITE_ORIGIN}/${officialSitePathLang(locale)}/`;
+}
+
+/** Fiche canonique (`/fr/product/<slug>/`) — lien de provenance ouvrable. */
 export function officialSiteProductUrl(
   slug: string,
   locale = OFFICIAL_SITE_LOCALE,
 ): string {
-  return `${OFFICIAL_SITE_ORIGIN}/${locale}/product/${slug}`;
+  return `${OFFICIAL_SITE_ORIGIN}/${officialSitePathLang(locale)}/product/${slug}/`;
+}
+
+/** Index Jetpack : un seul jeu de sitemaps (EN) pour toutes les langues. */
+export function officialSiteSitemapUrl(): string {
+  return `${OFFICIAL_SITE_ORIGIN}/en/sitemap.xml`;
+}
+
+const WP_UPLOADS_RE = /^https:\/\/(?:www\.)?disneylorcana\.com\/wp-content\//i;
+
+/** Image servie par le site officiel (WordPress) ou l'ancien CDN Nuxt. */
+function isOfficialImageHost(url: string): boolean {
+  return WP_UPLOADS_RE.test(url) || /ravensburger\.cloud/i.test(url);
+}
+
+/**
+ * `src` → URL de l'image originale. Jetpack Photon (`iN.wp.com/<host>/<path>
+ * ?fit=W,H`) est ramené au fichier `wp-content/uploads` d'origine, sans
+ * redimensionnement ; l'ancien CDN reste tel quel.
+ */
+export function officialSiteImageUrl(src: string): string | null {
+  const t = src.trim();
+  if (!t || t.startsWith("data:")) return null;
+  let url: URL;
+  try {
+    url = new URL(t.startsWith("//") ? `https:${t}` : t, OFFICIAL_SITE_ORIGIN);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const photon = /^i\d\.wp\.com$/i.test(url.hostname)
+    ? /^\/((?:www\.)?disneylorcana\.com)(\/wp-content\/.+)$/i.exec(url.pathname)
+    : null;
+  if (photon) return `${OFFICIAL_SITE_ORIGIN}${photon[2]}`;
+  if (/^(?:www\.)?disneylorcana\.com$/i.test(url.hostname)) {
+    return `${OFFICIAL_SITE_ORIGIN}${url.pathname}`;
+  }
+  return url.toString();
 }
 
 export function officialSiteStagingDir(packId = "lorcana"): string {
@@ -205,6 +253,13 @@ export function parseOfficialSpoilerTitle(alt: string): string | null {
   title = title
     .replace(/^disney\s+lorcana(?:\s+tcg)?\s*[–—:-]?\s*/i, "")
     .replace(/^lorcana\s*[–—:-]?\s*/i, "")
+    // WordPress : « Carte Disney Lorcana : », « Karte: », « carta di »,
+    // « Image of » devant le titre ; « … card from the … » / « … karte » après.
+    .replace(
+      /^(?:[-–—]\s*|image\s+of\s+|(?:card|carte|karte|carta)\b(?:\s+disney\s+lorcana)?\s*(?:[:：–—-]\s*|(?:de|du|des|von|aus|di)\s+)?)/i,
+      "",
+    )
+    .replace(/\s+(?:card|carte|karte|carta)\b(?:\s+(?:from|for)\b.*)?$/i, "")
     .trim();
   // Refuse chrome / produits / playmats.
   if (
@@ -247,10 +302,14 @@ export function classifyOfficialSpoilerUrl(
   return null;
 }
 
+/** Cartes de rencontre (quêtes) : ni SKU ni spoiler de collection. */
+const ENCOUNTER_CARD_RE =
+  /encounter[-_\s]?cards?|\/encounter-cards\/|cartes?\s+(?:de\s+)?rencontre/i;
+
 export function isOfficialSpoilerImage(alt: string, url: string): boolean {
   if (!/ravensburger\.cloud/i.test(url)) return false;
   if (/\/cards\/|\/glimmers\/|\/vinelings\//i.test(url)) return true;
-  if (/\/encounter-cards\//i.test(url) || /encounter[-_\s]?card/i.test(alt)) {
+  if (ENCOUNTER_CARD_RE.test(url) || ENCOUNTER_CARD_RE.test(alt)) {
     return true;
   }
   /*
@@ -264,10 +323,15 @@ export function isOfficialSpoilerImage(alt: string, url: string): boolean {
   return Boolean(parseOfficialSpoilerTitle(alt));
 }
 
+/**
+ * Écrit le ledger durable. Refuse un payload sans page : une moisson vide ne
+ * remplace jamais un ledger (voir `judgeOfficialSiteHarvest`).
+ */
 export function persistOfficialSitePagesDurable(
-  payload: unknown,
+  payload: { pages?: readonly unknown[] },
   packId = "lorcana",
-): string {
+): string | null {
+  if (!payload.pages?.length) return null;
   const dest = officialSiteDurablePagesPath(packId);
   writeJsonFile(dest, payload);
   return dest;
@@ -309,34 +373,9 @@ export function promoteOfficialSiteAndPurgeStaging(
   return true;
 }
 
-/**
- * Meta `content` — keep the opening quote so `Illumineer's Quest` is not cut
- * at the apostrophe (`([^"']+)` was the old trap).
- */
-export function metaPropertyContent(
-  html: string,
-  property: string,
-): string | null {
-  const esc = escapeRegExp(property);
-  const tag =
-    html.match(
-      new RegExp(`<meta\\b[^>]*\\bproperty=["']${esc}["'][^>]*>`, "i"),
-    )?.[0] ??
-    html.match(
-      new RegExp(
-        `<meta\\b[^>]*\\bcontent=(["']).*?\\1[^>]*\\bproperty=["']${esc}["'][^>]*>`,
-        "i",
-      ),
-    )?.[0];
-  if (!tag) return null;
-  const m = /\bcontent=(["'])([\s\S]*?)\1/i.exec(tag);
-  if (!m) return null;
-  const text = decodeEntities(m[2] ?? "");
-  return text || null;
-}
-
 export function cleanOfficialProductTitle(raw: string | null): string | null {
   if (!raw) return null;
+  // WordPress double-encode l'og:title (`&amp;#8211;`) : une passe de plus.
   const title = decodeEntities(raw)
     .replace(/\s*[|–-]\s*Disney Lorcana.*$/i, "")
     .replace(/\s+by Ravensburger.*$/i, "")
@@ -344,47 +383,69 @@ export function cleanOfficialProductTitle(raw: string | null): string | null {
   return title || null;
 }
 
-function absUrl(src: string): string | null {
-  const t = src.trim();
-  if (!t || t.startsWith("data:")) return null;
-  if (t.startsWith("//")) return `https:${t}`;
-  if (/^https?:\/\//i.test(t)) return t.split(")")[0]!.replace(/[);]+$/, "");
-  if (t.startsWith("/")) return `${OFFICIAL_SITE_ORIGIN}${t}`;
-  return null;
+const PRODUCT_PATH_RE =
+  /^\/(?:fr|en|de|it|fr-FR|en-US|en-GB|de-DE|it-IT)\/product\/([a-z0-9-]+)\/?$/i;
+
+/** Slug d'une fiche produit (une seule profondeur), sinon null. */
+function officialProductSlugFromHref(href: string | undefined): string | null {
+  if (!href) return null;
+  let url: URL;
+  try {
+    url = new URL(href, OFFICIAL_SITE_ORIGIN);
+  } catch {
+    return null;
+  }
+  if (!/^(?:www\.)?disneylorcana\.com$/i.test(url.hostname)) return null;
+  const slug = PRODUCT_PATH_RE.exec(url.pathname)?.[1]?.toLowerCase();
+  if (!slug || SKIP_MENU_SLUGS.has(slug)) return null;
+  return slug;
+}
+
+function collapse(text: string): string {
+  return text
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
- * Entrées du sous-menu Produits (home).
+ * Entrées du sous-menu Produits (accueil) : tout lien vers une fiche
+ * `/<lang>/product/<slug>/`, libellé = texte du lien (localisé).
  */
-const MENU_LOCALE_RE = "(?:fr-FR|en-US|en-GB|de-DE|it-IT)";
-
 export function parseOfficialProductMenu(html: string): OfficialMenuEntry[] {
-  const out: OfficialMenuEntry[] = [];
-  const seen = new Set<string>();
-  const re = new RegExp(
-    `href="(\\/${MENU_LOCALE_RE}\\/product\\/([a-z0-9-]+))"[^>]*>\\s*<h1[^>]*>(.*?)<\\/h1>`,
-    "gis",
-  );
-  for (const match of html.matchAll(re)) {
-    const slug = match[2]!.toLowerCase();
-    if (SKIP_MENU_SLUGS.has(slug) || seen.has(slug)) continue;
-    const title = decodeEntities(match[3]!.replace(/<[^>]+>/g, ""));
-    if (!title) continue;
-    seen.add(slug);
-    out.push({ slug, title });
-  }
-  // Fallback : liens seuls si le markup change.
-  if (out.length === 0) {
-    for (const match of html.matchAll(
-      new RegExp(`\\/${MENU_LOCALE_RE}\\/product\\/([a-z0-9-]+)`, "gi"),
-    )) {
-      const slug = match[1]!.toLowerCase();
-      if (SKIP_MENU_SLUGS.has(slug) || seen.has(slug)) continue;
-      seen.add(slug);
-      out.push({ slug, title: slug });
-    }
-  }
-  return out;
+  const $ = load(html);
+  const bySlug = new Map<string, OfficialMenuEntry>();
+  $("a[href]").each((_, el) => {
+    const slug = officialProductSlugFromHref($(el).attr("href"));
+    if (!slug) return;
+    const title = collapse($(el).text());
+    const prev = bySlug.get(slug);
+    if (!prev) bySlug.set(slug, { slug, title: title || slug });
+    else if (prev.title === slug && title) prev.title = title;
+  });
+  return [...bySlug.values()];
+}
+
+/**
+ * Sitemap Jetpack : index → sitemaps de pages (hors images / news), et fiches
+ * produit listées (anciennes extensions absentes du menu).
+ */
+export function parseOfficialSitemap(xml: string): {
+  childSitemaps: string[];
+  productSlugs: string[];
+} {
+  const $ = load(xml, { xml: true });
+  const childSitemaps: string[] = [];
+  $("sitemap > loc").each((_, el) => {
+    const loc = $(el).text().trim();
+    if (/\/sitemap-\d+\.xml$/i.test(loc)) childSitemaps.push(loc);
+  });
+  const productSlugs: string[] = [];
+  $("url > loc").each((_, el) => {
+    const slug = officialProductSlugFromHref($(el).text().trim());
+    if (slug && !productSlugs.includes(slug)) productSlugs.push(slug);
+  });
+  return { childSitemaps, productSlugs };
 }
 
 /**
@@ -402,14 +463,16 @@ export function isDecorativeHeroImage(alt: string, url: string): boolean {
     return false;
   }
   if (
-    /website\s*header|en-t[eê]te\s*web|key\s*art|banner|spill-photo|pack-rush|double[-_]?teaser/i.test(
+    /website\s*header|en-t[eê]te\s*web|key\s*art|image\s+cl[eé]|banner|spill-photo|pack-rush|double[-_]?teaser/i.test(
       hay,
     )
   ) {
     return true;
   }
   if (
-    /giftbox_headers?|_1920x1080|_1080x1375|_1080x1350|\/headers?\//i.test(url)
+    /giftbox_headers?|_1920x1080|_1080x1920|_1080x1375|_1080x1350|\/headers?\//i.test(
+      url,
+    )
   ) {
     return true;
   }
@@ -425,7 +488,11 @@ export function packshotQuality(alt: string, url: string): number {
   if (isNonCardOfficialAccessory(alt, url)) return -1;
   const hay = `${alt} ${url}`.toLowerCase();
   let score = 1;
-  if (/product[-_]?shot|components|product\s*image|packshot/i.test(hay)) {
+  if (
+    /product[-_]?shot|components|product\s*image|packshot|photo\s+d[ue]\s+produit/i.test(
+      hay,
+    )
+  ) {
     score += 50;
   }
   if (/gift\s*box|coffret|gift[-_]?set/i.test(hay)) score += 20;
@@ -441,8 +508,41 @@ export function packshotQuality(alt: string, url: string): number {
     score -= 40;
   }
   if (/teaser|double[-_]?teaser/i.test(hay)) score -= 40;
-  if (/encounter[-_\s]?card|\/encounter-cards\//i.test(hay)) score -= 50;
+  if (ENCOUNTER_CARD_RE.test(hay)) score -= 50;
   return score;
+}
+
+/** En-têtes de la liste de contenu (EN / FR vérifiés sur le site). */
+const CONTENTS_HEADER_RE =
+  /(?:Contents Include|Gateway Includes|Here'?s what you'?ll find inside|Contenu)\s*:/i;
+const CONTENTS_STOP_RE =
+  /Welcome to the story|Bienvenue dans l'histoire|How To Play|Store Locator/i;
+const BLOCK_TAGS = "p, li, ul, ol, div, section, h1, h2, h3, h4, h5, h6, tr";
+
+/** Texte de page, une ligne par bloc (p / li / br / titres). */
+function pageTextLines($: CheerioAPI): string[] {
+  // `load()` enveloppe toujours le fragment dans html > body.
+  const clone = $("body").clone();
+  clone.find("script, style, noscript, svg, nav, header, footer").remove();
+  clone.find("br").replaceWith("\n");
+  clone.find(BLOCK_TAGS).each((_, el) => {
+    $(el).prepend("\n").append("\n");
+  });
+  return clone
+    .text()
+    .split("\n")
+    .map((line) => collapse(decodeEntities(line)))
+    .filter(Boolean);
+}
+
+/** `(5) Booster packs …` / `✦ 8 Booster packs …` → `5 Booster packs …`. */
+function contentsBullet(line: string): string | null {
+  const t = line
+    .replace(/^[✦•·*-]\s*/, "")
+    .replace(/^\((\d+)\)\s*/, "$1 ")
+    .trim();
+  if (!/^\d+\s+\S/.test(t) || t.length >= 200) return null;
+  return t;
 }
 
 /**
@@ -450,34 +550,37 @@ export function packshotQuality(alt: string, url: string): number {
  * (Elsa FR annonçait Mickey / Tinker Bell / 4 Fabled).
  */
 export function parseOfficialProductContents(
-  html: string,
+  html: string | CheerioAPI,
   opts: { slug: string; title: string | null },
 ): OfficialProductContents | null {
-  const plain = decodeEntities(
-    html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " "),
-  );
-  const section =
-    /(?:Contents Include|Gateway Includes|Here'?s what you'?ll find inside):\s*(.+?)(?=Welcome to the story|Bienvenue dans l'histoire|How To Play|Store Locator|$)/i.exec(
-      plain,
-    )?.[1] ?? null;
+  const $ = typeof html === "string" ? load(html) : html;
+  const lines = pageTextLines($);
+  const plain = lines.join(" ");
+
+  /*
+    La liste suit l'en-tête, sur la même ligne (« … find inside: 2 decks »)
+    ou dans les blocs suivants ; elle s'arrête au premier bloc qui n'est plus
+    une puce, ou à la section suivante de la page.
+  */
   const bullets: string[] = [];
-  if (section) {
-    for (const m of section.matchAll(
-      /(?:^|\s)(?:\((\d+)\)|(\d+))\s+([^0-9].+?)(?=(?:\s+\((\d+)\)|\s+\d+\s+[A-Z«"“])|$)/gi,
-    )) {
-      const n = m[1] || m[2];
-      const text = `${n} ${m[3]!.trim()}`.replace(/\s+/g, " ").trim();
-      if (text.length > 3 && text.length < 200) bullets.push(text);
-    }
-    // Fallback: split on list-ish separators when markup was flat.
-    if (!bullets.length) {
-      for (const part of section.split(/\s{2,}|\s*[•·]\s*/)) {
-        const t = part.trim();
-        if (/^\(?\d+\)?\s+\S/.test(t) && t.length < 200) bullets.push(t);
+  const headerAt = lines.findIndex((line) => CONTENTS_HEADER_RE.test(line));
+  if (headerAt >= 0) {
+    const header = lines[headerAt]!;
+    const tail = header
+      .slice(header.search(CONTENTS_HEADER_RE))
+      .replace(CONTENTS_HEADER_RE, "")
+      .trim();
+    const following = [tail, ...lines.slice(headerAt + 1)].filter(Boolean);
+    for (const line of following) {
+      if (CONTENTS_STOP_RE.test(line)) break;
+      // Liste aplatie sur une ligne : `(1) … (5) …`.
+      const parts = line.split(/(?=\(\d+\)\s)/).filter((p) => p.trim());
+      const items = parts.map(contentsBullet);
+      if (items.some((item) => !item)) {
+        if (bullets.length) break;
+        continue;
       }
+      bullets.push(...(items as string[]));
     }
   }
 
@@ -570,7 +673,7 @@ function isSiteChromeLogo(alt: string, url: string): boolean {
 function isSetWordmark(alt: string, url: string): boolean {
   if (isSiteChromeLogo(alt, url)) return false;
   if (!/\.png(?:\.png)?$/i.test(url) && !/\.webp$/i.test(url)) return false;
-  if (!/ravensburger\.cloud/i.test(url)) return false;
+  if (!isOfficialImageHost(url)) return false;
 
   // Headers décoratifs (souvent « … and a logo that says … » dans l'alt).
   if (
@@ -609,7 +712,12 @@ export function inferOfficialSetId(
 ): string | null {
   const mapped = SLUG_SET_IDS[slug.trim().toLowerCase()];
   if (mapped) return mapped;
-  const blob = urls.join(" ");
+  /*
+    Dossiers `sN-…/` / `iqN-…/` de l'ancien CDN seulement : sous WordPress
+    tout est dans `uploads/AAAA/MM/` et un nom de fichier (`S14-Two-Player_…`)
+    n'atteste pas l'extension d'une fiche.
+  */
+  const blob = urls.filter((u) => /ravensburger\.cloud/i.test(u)).join(" ");
   const set = blob.match(/\/s(\d+)(?:-|\/|_|$)/i);
   if (set) return `set${Number(set[1])}`;
   const quest = blob.match(/\/iq(\d+)(?:-|\/|_)/i);
@@ -687,9 +795,10 @@ export function inferPackshotKind(
   */
   if (setId.startsWith("quest")) {
     if (
-      /key\s*art|hero_|-hero|spill-photo|pack-rush|double[-_]?teaser|background|encounter[-_\s]?card|\/encounter-cards\//i.test(
+      /key\s*art|hero_|-hero|spill-photo|pack-rush|double[-_]?teaser|background/i.test(
         hay,
-      )
+      ) ||
+      ENCOUNTER_CARD_RE.test(hay)
     ) {
       return null;
     }
@@ -707,14 +816,29 @@ export function inferPackshotKind(
   }
   // Quest before trove — CMS packshots often live under …/trove/ for IQ boxes.
   if (
-    /illumineer'?s?\s*quest|qu[eê]te\s+des\s+illumineurs|\/iq\d|\/products\/iq/i.test(
+    /illumineer['’]?s?\s*quest|qu[eê]te\s+des\s+illumineurs|[/_-]iq\d(?:[_/-]|$)|\/products\/iq/i.test(
       hay,
     )
   ) {
     return "quest";
   }
-  if (/trove|tr[eé]sor/.test(hay)) return "trove";
+  // Avant-première : alt seul sur WordPress (EN / FR / DE / IT relevés).
+  if (/pr[eé][-\s]?release|avant[-\s]premi[eè]re|pre[-\s]?rilascio/.test(hay)) {
+    return "prerelease";
+  }
+  if (/trove|tr[eé]sor|schatzkiste/.test(hay)) return "trove";
   if (/gift\s*box|coffret\s*cadeau|gift-set|giftset/.test(hay)) {
+    return "collector_box";
+  }
+  /*
+    Coffret « Collection Starter » : son alt énumère les boosters inclus
+    (« incluant … des boosters », « bustine di espansione ») — avant booster.
+  */
+  if (
+    /collection\s+starter|starter\s*set|starterset|coffret\s+de\s+d[ée]marrage|set\s+introduttivo/.test(
+      hay,
+    )
+  ) {
     return "collector_box";
   }
   /*
@@ -724,12 +848,18 @@ export function inferPackshotKind(
   if (
     /booster\s*display|boosterdisplay|booster[-_ ]?box/.test(hay) ||
     /\bdisplay\s*packs?\b|\bdisplay\b/.test(hay) ||
-    /box\s+of\s+\d*\s*booster|bo[iî]te\s+de\s+\d*\s*boosters?/.test(hay)
+    /box\s+of\s+\d*\s*booster|bo[iî]te\s+de\s+\d*\s*(?:boosters?|paquets?\s+d['’]extension)/.test(
+      hay,
+    ) ||
+    // IT : « bustine e i box » = boosters + display.
+    /bustin[ae]\b.*\bbox\b|\bbox\b.*\bbustin[ae]\b/.test(hay)
   ) {
     return "display";
   }
-  if (/booster|wrap/.test(hay)) return "booster";
-  if (/starter|démarrage|gateway.*box\s*shot|box\s*shot/.test(hay)) {
+  if (/booster|wrap|bustin[ae]\b|paquets?\s+d['’]extension/.test(hay)) {
+    return "booster";
+  }
+  if (/starter|démarrage|gateway.*box\s*(?:shot|photo)|box\s*shot/.test(hay)) {
     return "collector_box";
   }
   if (/\/products\/(?:trove|booster-display|pre-release|iq)/i.test(url)) {
@@ -771,6 +901,53 @@ function pickPreferredLogo(
   return ranked[0] ?? null;
 }
 
+type PageImage = {
+  alt: string;
+  url: string;
+  /** Dimensions déclarées (`width`/`height`, sinon `?fit=W,H` Jetpack). */
+  width: number | null;
+  height: number | null;
+  /** Dans la navigation / l'en-tête / le pied du site. */
+  chrome: boolean;
+};
+
+function positiveInt(value: string | undefined): number | null {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function readPageImages($: CheerioAPI): PageImage[] {
+  const out: PageImage[] = [];
+  $("img").each((_, el) => {
+    const img = $(el);
+    const raw = [img.attr("src"), img.attr("data-src")].find(
+      (src) => src && !src.trim().startsWith("data:"),
+    );
+    const url = raw ? officialSiteImageUrl(raw) : null;
+    if (!url) return;
+    const fit = /[?&]fit=(\d+)(?:%2C|,)(\d+)/i.exec(raw ?? "");
+    out.push({
+      alt: collapse(img.attr("alt") ?? ""),
+      url,
+      width: positiveInt(img.attr("width")) ?? positiveInt(fit?.[1]),
+      height: positiveInt(img.attr("height")) ?? positiveInt(fit?.[2]),
+      chrome: img.closest("nav, header, footer").length > 0,
+    });
+  });
+  return out;
+}
+
+/**
+ * Face de carte : portrait au format carte (537×750, 299×500). Les
+ * illustrations recadrées 400×500 et les teasers carrés n'en sont pas.
+ */
+function hasCardFaceRatio(img: PageImage): boolean {
+  if (!img.width || !img.height) return false;
+  const ratio = img.width / img.height;
+  // 0.58 : les fonds mobiles 1080×1920 (0.5625) restent dehors.
+  return ratio >= 0.58 && ratio <= 0.78;
+}
+
 /**
  * Logos wordmark + packshots utiles d'une page `/product/{slug}`.
  */
@@ -781,15 +958,8 @@ export function parseOfficialProductPage(
 ): OfficialProductPage {
   const locale = opts.locale ?? OFFICIAL_SITE_LOCALE;
   const lang = opts.lang ?? officialSiteLocaleToLang(locale);
-  const imgs: { alt: string; url: string }[] = [];
-  for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
-    const tag = match[0];
-    const src = tag.match(/\bsrc=["']([^"']+)["']/i)?.[1];
-    const alt = decodeEntities(tag.match(/\balt=["']([^"']*)["']/i)?.[1] ?? "");
-    const url = src ? absUrl(src) : null;
-    if (!url) continue;
-    imgs.push({ alt, url });
-  }
+  const $ = load(html);
+  const imgs = readPageImages($).filter((img) => !img.chrome);
 
   const allUrls = imgs.map((i) => i.url);
   const setId = inferOfficialSetId(slug, allUrls);
@@ -804,11 +974,25 @@ export function parseOfficialProductPage(
   for (const img of imgs) {
     if (logo && img.url === logo.url) continue;
     if (isSiteChromeLogo(img.alt, img.url)) continue;
-    if (!/ravensburger\.cloud/i.test(img.url)) continue;
+    if (!isOfficialImageHost(img.url)) continue;
 
-    // Spoilers d'abord : first-look / D23 / PNG carte — jamais des packshots.
-    if (isOfficialSpoilerImage(img.alt, img.url)) {
-      const spoilerKind = classifyOfficialSpoilerUrl(img.url);
+    /*
+      Spoilers d'abord — jamais des packshots. Ancien CDN : chemins
+      first-look / D23 / PNG carte ; WordPress : face au format carte dont
+      l'alt est un titre de carte.
+    */
+    const legacySpoiler = isOfficialSpoilerImage(img.alt, img.url);
+    const wpSpoiler =
+      !legacySpoiler &&
+      WP_UPLOADS_RE.test(img.url) &&
+      hasCardFaceRatio(img) &&
+      !inferPackshotKind(img.alt, img.url, { setId }) &&
+      !isNonCardOfficialAccessory(img.alt, img.url) &&
+      Boolean(parseOfficialSpoilerTitle(img.alt));
+    if (legacySpoiler || wpSpoiler) {
+      const spoilerKind = legacySpoiler
+        ? classifyOfficialSpoilerUrl(img.url)
+        : "reveal";
       const title = parseOfficialSpoilerTitle(img.alt);
       if (spoilerKind && title && !spoilerSeen.has(img.url)) {
         spoilerSeen.add(img.url);
@@ -860,11 +1044,9 @@ export function parseOfficialProductPage(
   // Title: og:title first, but never keep a truncated apostrophe cut
   // (`Illumineer` from `Illumineer's Quest…`). Prefer the longer <title>.
   const ogTitle = cleanOfficialProductTitle(
-    metaPropertyContent(html, "og:title"),
+    $('meta[property="og:title"]').first().attr("content") ?? null,
   );
-  const docTitle = cleanOfficialProductTitle(
-    html.match(/<title[^>]*>([^<]+)/i)?.[1] ?? null,
-  );
+  const docTitle = cleanOfficialProductTitle($("title").first().text() || null);
   let title = ogTitle;
   if (
     docTitle &&
@@ -875,7 +1057,7 @@ export function parseOfficialProductPage(
     title = docTitle;
   }
 
-  const contents = parseOfficialProductContents(html, { slug, title });
+  const contents = parseOfficialProductContents($, { slug, title });
 
   return {
     slug,
@@ -932,10 +1114,107 @@ export type OfficialSiteHarvest = {
   spoilers: number;
   fail: number;
   pagesParsed: OfficialProductPage[];
+  /**
+   * Moisson vide ou partielle : ni le ledger durable ni le staging n'ont été
+   * réécrits, `pagesParsed` est le ledger durable précédent, et l'étape ne
+   * doit pas purger le staging.
+   */
+  rejected?: string;
 };
 
+export type OfficialSiteHarvestVerdict =
+  { accept: true } | { accept: false; reason: string };
+
+function officialSiteAssetCount(pages: readonly OfficialProductPage[]): number {
+  return pages.reduce(
+    (n, page) => n + (page.logoUrl ? 1 : 0) + page.packshots.length,
+    0,
+  );
+}
+
 /**
- * Home + chaque page produit (toutes les locales catalogue) → staging + ledger.
+ * Une moisson ne remplace le ledger durable que si elle est au moins aussi
+ * riche à moitié : sans page, sans aucun logo ni packshot, ou avec moins de
+ * la moitié des pages / images du ledger précédent, elle est refusée (le
+ * passage à WordPress avait réécrit le ledger vide le 17 décembre 2026).
+ */
+export function judgeOfficialSiteHarvest(
+  next: readonly OfficialProductPage[],
+  previous: readonly OfficialProductPage[] | null,
+): OfficialSiteHarvestVerdict {
+  if (!next.length) return { accept: false, reason: "aucune page produit lue" };
+  const nextAssets = officialSiteAssetCount(next);
+  if (!nextAssets) {
+    return {
+      accept: false,
+      reason: `${next.length} pages sans aucun logo ni packshot`,
+    };
+  }
+  if (previous?.length) {
+    if (next.length * 2 < previous.length) {
+      return {
+        accept: false,
+        reason: `moisson partielle : ${next.length} pages contre ${previous.length} au ledger`,
+      };
+    }
+    const previousAssets = officialSiteAssetCount(previous);
+    if (nextAssets * 2 < previousAssets) {
+      return {
+        accept: false,
+        reason: `moisson partielle : ${nextAssets} logos + packshots contre ${previousAssets} au ledger`,
+      };
+    }
+  }
+  return { accept: true };
+}
+
+/** Ledger durable seul (pas le `pages.json` du staging). */
+function readDurableOfficialSitePages(
+  packId: string,
+): OfficialProductPage[] | null {
+  const file = officialSiteDurablePagesPath(packId);
+  if (!existsSync(file)) return null;
+  try {
+    return (
+      readJsonFile<{ pages?: OfficialProductPage[] }>(file).pages ?? []
+    ).map((page) => ({
+      ...page,
+      lang: page.lang ?? "fr",
+      spoilers: page.spoilers ?? [],
+      contents: page.contents ?? null,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/** Fiches listées par le sitemap Jetpack (index → sitemaps de pages). */
+async function fetchOfficialSitemapSlugs(delayMs: number): Promise<string[]> {
+  const root = await fetchText(officialSiteSitemapUrl());
+  if (!root) return [];
+  const parsed = parseOfficialSitemap(root);
+  const slugs = [...parsed.productSlugs];
+  for (const child of parsed.childSitemaps) {
+    if (delayMs > 0) await sleep(delayMs);
+    const xml = await fetchText(child);
+    if (!xml) continue;
+    for (const slug of parseOfficialSitemap(xml).productSlugs) {
+      if (!slugs.includes(slug)) slugs.push(slug);
+    }
+  }
+  return slugs;
+}
+
+function readCachedHtml(file: string | null): string | null {
+  if (!file || !existsSync(file)) return null;
+  return readFileSync(file).byteLength > 1000
+    ? readFileSync(file, "utf8")
+    : null;
+}
+
+/**
+ * Home + sitemap + chaque fiche produit (toutes les locales catalogue) →
+ * staging + ledger, si la moisson passe `judgeOfficialSiteHarvest`.
  */
 export async function harvestOfficialLorcanaSite(
   opts: {
@@ -950,35 +1229,33 @@ export async function harvestOfficialLorcanaSite(
 ): Promise<OfficialSiteHarvest> {
   const packId = opts.packId ?? "lorcana";
   const staging = opts.stagingDir ?? officialSiteStagingDir(packId);
+  const durablePages = readDurableOfficialSitePages(packId);
 
-  if (!opts.force) {
-    const durable = readOfficialSiteLedger(undefined, packId);
-    if (durable?.pages.length) {
-      const contentHash = officialSiteContentHashFromPages(durable.pages);
-      if (
-        // Hash is of our own durable pages.json (self-hash): TTL is what lets
-        // a later Sync re-harvest and discover new SKUs.
-        catalogArtefactIsFreshWithin(
-          readCatalogIngestLedger(packCatalogIngestLedgerPath(packId)),
-          OFFICIAL_SITE_ARTEFACT_ID,
-          contentHash,
-          TCG_CARDS_PRODUCTS_MAX_AGE_MS,
-        )
-      ) {
-        opts.onProgress?.("ledger frais — skip harvest HTTP");
-        return {
-          menu: durable.menu.length,
-          pages: durable.pages.length,
-          logos: 0,
-          packshots: 0,
-          spoilers: durable.pages.reduce(
-            (n, p) => n + (p.spoilers?.length ?? 0),
-            0,
-          ),
-          fail: 0,
-          pagesParsed: durable.pages,
-        };
-      }
+  if (!opts.force && durablePages?.length) {
+    const contentHash = officialSiteContentHashFromPages(durablePages);
+    if (
+      // Hash is of our own durable pages.json (self-hash): TTL is what lets
+      // a later Sync re-harvest and discover new SKUs.
+      catalogArtefactIsFreshWithin(
+        readCatalogIngestLedger(packCatalogIngestLedgerPath(packId)),
+        OFFICIAL_SITE_ARTEFACT_ID,
+        contentHash,
+        TCG_CARDS_PRODUCTS_MAX_AGE_MS,
+      )
+    ) {
+      opts.onProgress?.("ledger frais — skip harvest HTTP");
+      return {
+        menu: readOfficialSiteLedger(undefined, packId)?.menu.length ?? 0,
+        pages: durablePages.length,
+        logos: 0,
+        packshots: 0,
+        spoilers: durablePages.reduce(
+          (n, p) => n + (p.spoilers?.length ?? 0),
+          0,
+        ),
+        fail: 0,
+        pagesParsed: durablePages,
+      };
     }
   }
 
@@ -1001,17 +1278,18 @@ export async function harvestOfficialLorcanaSite(
   let spoilers = 0;
   let fail = 0;
 
+  /*
+    Le menu Produits ne montre que les sorties récentes ; le sitemap (EN, le
+    même pour toutes les langues) liste aussi les anciennes extensions.
+  */
+  const sitemapSlugs = await fetchOfficialSitemapSlugs(delayMs);
+  opts.onProgress?.(`sitemap — ${sitemapSlugs.length} fiches produit`);
+
   for (const locale of locales) {
     const lang = officialSiteLocaleToLang(locale);
     const homePath = path.join(staging, `home.${locale}.html`);
-    let homeHtml: string | null = null;
-    if (
-      !opts.force &&
-      existsSync(homePath) &&
-      readFileSync(homePath).byteLength > 1000
-    ) {
-      homeHtml = readFileSync(homePath, "utf8");
-    } else {
+    let homeHtml = opts.force ? null : readCachedHtml(homePath);
+    if (!homeHtml) {
       homeHtml = await fetchText(officialSiteHomeUrl(locale));
       if (homeHtml) writeFileSync(homePath, homeHtml, "utf8");
       if (delayMs > 0) await sleep(delayMs);
@@ -1019,36 +1297,32 @@ export async function harvestOfficialLorcanaSite(
     if (!homeHtml) {
       fail += 1;
       opts.onProgress?.(`${locale} — home inaccessible`);
-      continue;
     }
 
-    let menu = parseOfficialProductMenu(homeHtml);
+    const localeMenu = homeHtml ? parseOfficialProductMenu(homeHtml) : [];
+    let menu = [...localeMenu];
+    for (const slug of sitemapSlugs) {
+      if (!menu.some((entry) => entry.slug === slug)) {
+        menu.push({ slug, title: slug });
+      }
+    }
     if (opts.limit && opts.limit > 0) menu = menu.slice(0, opts.limit);
     for (const entry of menu) {
       if (!menuBySlug.has(entry.slug)) menuBySlug.set(entry.slug, entry);
     }
-    opts.onProgress?.(`${locale} — ${menu.length} pages produit`);
+    opts.onProgress?.(
+      `${locale} — ${menu.length} pages produit (${localeMenu.length} au menu)`,
+    );
 
     for (const entry of menu) {
       const pageFile = path.join(pagesDir, `${entry.slug}.${locale}.html`);
       // Legacy FR path without locale suffix.
       const legacyFr =
         locale === "fr-FR" ? path.join(pagesDir, `${entry.slug}.html`) : null;
-      let html: string | null = null;
-      if (
-        !opts.force &&
-        existsSync(pageFile) &&
-        readFileSync(pageFile).byteLength > 1000
-      ) {
-        html = readFileSync(pageFile, "utf8");
-      } else if (
-        legacyFr &&
-        !opts.force &&
-        existsSync(legacyFr) &&
-        readFileSync(legacyFr).byteLength > 1000
-      ) {
-        html = readFileSync(legacyFr, "utf8");
-      } else {
+      let html = opts.force
+        ? null
+        : (readCachedHtml(pageFile) ?? readCachedHtml(legacyFr));
+      if (!html) {
         html = await fetchText(officialSiteProductUrl(entry.slug, locale));
         if (html) writeFileSync(pageFile, html, "utf8");
         if (delayMs > 0) await sleep(delayMs);
@@ -1062,13 +1336,19 @@ export async function harvestOfficialLorcanaSite(
         lang,
         sourceUrl: officialSiteProductUrl(entry.slug, locale),
       });
-      // Menu label beats a truncated og:title (`Illumineer`).
-      if (
+      /*
+        WordPress sert l'og:title anglais sur toutes les langues : le libellé
+        du menu de la locale (« Invasion épineuse! ») est le nom localisé.
+        Ailleurs, il ne remplace qu'un og:title tronqué (`Illumineer`).
+      */
+      const menuTitle = entry.title.trim();
+      const localized = Boolean(menuTitle) && menuTitle !== entry.slug;
+      const ogTruncated =
         !parsed.title ||
         parsed.title.length < 12 ||
-        /^illumineer$/i.test(parsed.title)
-      ) {
-        if (entry.title?.trim()) parsed.title = entry.title.trim();
+        /^illumineer$/i.test(parsed.title);
+      if (localized && (lang !== "en" || ogTruncated)) {
+        parsed.title = menuTitle;
       }
       pagesParsed.push(parsed);
 
@@ -1132,6 +1412,23 @@ export async function harvestOfficialLorcanaSite(
   }
 
   const menu = [...menuBySlug.values()];
+  const verdict = judgeOfficialSiteHarvest(pagesParsed, durablePages);
+  if (!verdict.accept) {
+    opts.onProgress?.(
+      `moisson refusée (${verdict.reason}) — ledger durable conservé, staging non purgé`,
+    );
+    return {
+      menu: menu.length,
+      pages: pagesParsed.length,
+      logos,
+      packshots,
+      spoilers,
+      fail,
+      pagesParsed: durablePages ?? [],
+      rejected: verdict.reason,
+    };
+  }
+
   const payload = {
     source: officialSiteHomeUrl(),
     locales,
@@ -1139,8 +1436,7 @@ export async function harvestOfficialLorcanaSite(
     menu,
     pages: pagesParsed,
   };
-  const ledgerPath = path.join(staging, "pages.json");
-  writeJsonFile(ledgerPath, payload);
+  writeJsonFile(path.join(staging, "pages.json"), payload);
   persistOfficialSitePagesDurable(payload, packId);
 
   return {

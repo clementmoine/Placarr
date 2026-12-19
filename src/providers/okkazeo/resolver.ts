@@ -1,16 +1,5 @@
-import {
-  acceptRetailerCatalogCandidate,
-  retailerListingHitWorthOpening,
-  retailerSearchHitLimit,
-} from "@/core/commerce/retailer/metadataLookup";
-import {
-  barcodesEquivalent,
-  normalizeProductBarcode,
-} from "@/core/identify/normalize";
-import {
-  retailerProductBarcodeConfirmed,
-  retailerProductUrlBarcodeConflicts,
-} from "@/core/commerce/retailer/productUrl";
+import { createRetailerCatalogueResolver } from "@/core/commerce/retailer/catalogueResolver";
+import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { normalizeBoardGamePlayerCount } from "@/core/enrich/boardGame";
 import {
   makeObservationUsage,
@@ -22,7 +11,6 @@ import type {
   MetadataFact,
   MetadataResult,
 } from "@/types/metadataProvider";
-import type { MetadataAdapterContext } from "@/types/providerModule";
 import type {
   MetadataObservation,
   ObservationEvidenceSignal,
@@ -34,7 +22,6 @@ import {
   searchOkkazeoHits,
   type OkkazeoGame,
 } from "./fetch";
-import { logHttpFailure } from "@/lib/http/failureLog";
 import { euroFactText } from "@/lib/money/formatEuros";
 import { pageLinkFact } from "@/providers/shared/productPage";
 
@@ -201,115 +188,16 @@ function mapOkkazeoMetadata(game: OkkazeoGame): MetadataResult {
 }
 
 export function createOkkazeoResolver() {
-  return async function fetchFromOkkazeo(
-    ctx: MetadataAdapterContext,
-  ): Promise<MetadataResult | null> {
-    const requestedName = ctx.name.trim();
-    const normalizedBarcode = normalizeProductBarcode(ctx.barcode);
-    const queries =
-      ctx.lookupQueries && ctx.lookupQueries.length > 0
-        ? ctx.lookupQueries
-        : [requestedName].filter(Boolean);
-    if (queries.length === 0 && !normalizedBarcode) return null;
-
-    try {
-      const seenUrls = new Set<string>();
-
-      for (const query of queries) {
-        if (!query && !normalizedBarcode) continue;
-
-        const hitLimit = retailerSearchHitLimit({
-          requestedName,
-          searchQuery: query,
-          shelfName: ctx.shelfName,
-        });
-
-        const hits = await searchOkkazeoHits(
-          query,
-          normalizedBarcode,
-          hitLimit,
-        );
-        for (const hit of hits) {
-          if (seenUrls.has(hit.url)) continue;
-          // Sans code-barres, seul le titre peut faire accepter la fiche : le
-          // slug de l'URL suffit à écarter une ligne sans rapport.
-          if (
-            !normalizedBarcode &&
-            !retailerListingHitWorthOpening({
-              requestedName,
-              searchQuery: query,
-              shelfName: ctx.shelfName,
-              listingLabel: okkazeoGameSlug(hit.url),
-            })
-          ) {
-            continue;
-          }
-          seenUrls.add(hit.url);
-
-          let game: OkkazeoGame;
-          try {
-            game = await fetchOkkazeoGame(hit.url);
-          } catch {
-            continue;
-          }
-          const title = game.title;
-          if (!title) continue;
-
-          const resolvedBarcode = normalizeProductBarcode(game.barcode);
-          const urlBarcodeConfirmed = retailerProductBarcodeConfirmed(
-            hit.url,
-            resolvedBarcode,
-            normalizedBarcode,
-          );
-          const catalogBarcodeConfirmed =
-            (!!normalizedBarcode &&
-              resolvedBarcode &&
-              barcodesEquivalent(resolvedBarcode, normalizedBarcode)) ||
-            urlBarcodeConfirmed;
-          const barcodeContradicted =
-            !!normalizedBarcode &&
-            !!resolvedBarcode &&
-            !barcodesEquivalent(resolvedBarcode, normalizedBarcode);
-
-          if (barcodeContradicted) continue;
-
-          if (
-            normalizedBarcode &&
-            retailerProductUrlBarcodeConflicts(hit.url, normalizedBarcode)
-          ) {
-            continue;
-          }
-
-          if (normalizedBarcode && !catalogBarcodeConfirmed) continue;
-
-          if (
-            !acceptRetailerCatalogCandidate({
-              requestedName,
-              searchQuery: query,
-              shelfName: ctx.shelfName,
-              catalogTitle: title,
-              catalogAliases: game.listingTitles,
-              barcodeConfirmed: catalogBarcodeConfirmed,
-              trustConfirmedProductBarcode: true,
-              itemBarcode: normalizedBarcode,
-            })
-          ) {
-            continue;
-          }
-
-          return mapOkkazeoMetadata({
-            ...game,
-            barcode: game.barcode || normalizedBarcode || undefined,
-          });
-        }
-      }
-
-      return null;
-    } catch (error) {
-      logHttpFailure("[Okkazeo] Metadata lookup failed", error);
-      return null;
-    }
-  };
+  return createRetailerCatalogueResolver<OkkazeoGame>({
+    id: "okkazeo",
+    label: "Okkazeo",
+    search: (query, barcode, limit) => searchOkkazeoHits(query, barcode, limit),
+    fetchProduct: (url) => fetchOkkazeoGame(url),
+    // Sans code-barres, le slug de l'URL suffit à écarter une ligne sans
+    // rapport avant d'ouvrir la fiche.
+    listingLabel: okkazeoGameSlug,
+    map: mapOkkazeoMetadata,
+  });
 }
 
 export { mapOkkazeoMetadata, buildOkkazeoFacts, buildOkkazeoObservations };

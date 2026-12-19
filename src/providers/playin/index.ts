@@ -1,3 +1,4 @@
+import { newPriceOffers } from "@/providers/shared/productPage";
 import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
@@ -119,36 +120,6 @@ function offersFromPlayInCardPage(
   );
 }
 
-async function playInOffersFromPrice(input: {
-  title?: string | null;
-  priceCents: number;
-  productUrl?: string | null;
-  rawValue: unknown;
-  promote?: boolean;
-}) {
-  const offers = pricedOffers(PRICE_SOURCE, [
-    {
-      condition: "new",
-      priceCents: input.priceCents,
-      rawValue: input.rawValue,
-      extra: {
-        productName: input.title ?? undefined,
-        sourceUrl: input.productUrl ?? undefined,
-        totalCents: input.priceCents,
-      },
-    },
-  ]);
-  if (input.promote && input.productUrl) {
-    await promoteRetailPriceEvidence(PLAYIN_PROVIDER_KEY, {
-      priceCents: input.priceCents,
-      condition: "new",
-      productName: input.title ?? undefined,
-      sourceUrl: input.productUrl,
-    });
-  }
-  return offers;
-}
-
 async function refreshPlayInOffers(
   ctx: BarcodePriceRefreshContext,
 ): Promise<ReturnType<typeof pricedOffers>> {
@@ -171,7 +142,7 @@ async function refreshPlayInOffers(
       productUrl,
     );
     if (cached) {
-      return playInOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, PLAYIN_PROVIDER_KEY, {
         title: cached.productName,
         priceCents: cached.priceCents,
         productUrl: cached.sourceUrl || productUrl,
@@ -190,7 +161,7 @@ async function refreshPlayInOffers(
       continue;
     }
     if (product.priceCents != null && product.priceCents > 0) {
-      return playInOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, PLAYIN_PROVIDER_KEY, {
         title: product.title,
         priceCents: product.priceCents,
         productUrl: product.productUrl,
@@ -203,7 +174,7 @@ async function refreshPlayInOffers(
   if (ctx.cleanedBarcode) {
     const hit = await fetchPlayInBarcodeProduct(ctx.cleanedBarcode);
     if (hit?.priceCents != null && hit.priceCents > 0) {
-      return playInOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, PLAYIN_PROVIDER_KEY, {
         title: hit.title,
         priceCents: hit.priceCents,
         productUrl: hit.productUrl,

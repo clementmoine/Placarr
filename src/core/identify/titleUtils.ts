@@ -731,7 +731,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v106: Furet du Nord suit son passage sous ePagine (fiches
 //   `/livre/<EAN>-…/`) : recherche réparée (0 résultat depuis), auteurs un
 //   par un, nombre de pages lu.
-export const BARCODE_CACHE_VERSION = "canonical-v106";
+// v107: Okkazeo et MyLudo passent par le résolveur de catalogue commun :
+//   Okkazeo cherche aussi par le seul code-barres quand l'objet n'a pas de nom.
+export const BARCODE_CACHE_VERSION = "canonical-v107";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

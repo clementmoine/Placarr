@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const fetchShopifyBarcodeProduct = vi.fn();
 const fetchShopifyProductByUrl = vi.fn();
 const searchShopifyProduct = vi.fn();
 const readRetailPriceEvidence = vi.fn();
@@ -11,8 +10,6 @@ vi.mock("@/providers/shopify/fetch", async (importOriginal) => {
     await importOriginal<typeof import("@/providers/shopify/fetch")>();
   return {
     ...actual,
-    fetchShopifyBarcodeProduct: (...args: unknown[]) =>
-      fetchShopifyBarcodeProduct(...args),
     fetchShopifyProductByUrl: (...args: unknown[]) =>
       fetchShopifyProductByUrl(...args),
     searchShopifyProduct: (...args: unknown[]) => searchShopifyProduct(...args),
@@ -27,6 +24,7 @@ vi.mock("@/core/enrich/retailPriceEvidence", () => ({
 }));
 
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
+import { barcodeHitFromSearch } from "@/providers/shared/scrapeCatalogModuleFactory";
 import {
   createEmptyBarcodeLookupPayload,
   type BarcodeLookupPayload,
@@ -144,7 +142,7 @@ describe("scrape catalog factory — Shopify gap-fill refresh", () => {
     );
 
     expect(fetchShopifyProductByUrl).not.toHaveBeenCalled();
-    expect(fetchShopifyBarcodeProduct).not.toHaveBeenCalled();
+    expect(searchShopifyProduct).not.toHaveBeenCalled();
     expect(offers).toHaveLength(1);
     expect(offers[0]?.priceCents).toBe(2490);
   });
@@ -168,9 +166,51 @@ describe("scrape catalog factory — Shopify gap-fill refresh", () => {
     );
 
     expect(fetchShopifyProductByUrl).toHaveBeenCalled();
-    expect(fetchShopifyBarcodeProduct).not.toHaveBeenCalled();
+    expect(searchShopifyProduct).not.toHaveBeenCalled();
     expect(offers).toHaveLength(1);
     expect(offers[0]?.sourceUrl).toContain("latelierdesjeux.fr");
     expect(promoteRetailPriceEvidence).toHaveBeenCalled();
+  });
+});
+
+describe("barcodeHitFromSearch", () => {
+  const config = {
+    id: "boutique",
+    label: "Boutique",
+    baseUrl: "https://boutique.example",
+    types: [],
+  };
+  const EAN = "3421272109517";
+
+  it("rend la fiche trouvée par code-barres quand son code-barres concorde", async () => {
+    const search = vi.fn(async () => ({
+      title: "Mille Sabords",
+      barcode: EAN,
+      priceCents: 2490,
+      productUrl: "https://boutique.example/products/mille-sabords",
+    }));
+    await expect(barcodeHitFromSearch(search, config, EAN)).resolves.toEqual({
+      title: "Mille Sabords",
+      imageUrl: null,
+      productUrl: "https://boutique.example/products/mille-sabords",
+      priceCents: 2490,
+    });
+    expect(search).toHaveBeenCalledWith(config, "", EAN);
+  });
+
+  it("refuse une fiche d'un autre code-barres", async () => {
+    const search = vi.fn(async () => ({
+      title: "Autre jeu",
+      barcode: "3760146642004",
+      productUrl: "https://boutique.example/products/autre",
+    }));
+    await expect(barcodeHitFromSearch(search, config, EAN)).resolves.toBeNull();
+  });
+
+  it("rend null sur une erreur réseau", async () => {
+    const search = vi.fn(async () => {
+      throw new Error("503");
+    });
+    await expect(barcodeHitFromSearch(search, config, EAN)).resolves.toBeNull();
   });
 });

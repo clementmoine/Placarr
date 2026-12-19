@@ -1,9 +1,4 @@
-import {
-  acceptRetailerCatalogCandidate,
-  retailerSearchHitLimit,
-} from "@/core/commerce/retailer/metadataLookup";
-import { normalizeProductBarcode } from "@/core/identify/normalize";
-import { retailerProductUrlBarcodeConflicts } from "@/core/commerce/retailer/productUrl";
+import { createRetailerCatalogueResolver } from "@/core/commerce/retailer/catalogueResolver";
 import { normalizeBoardGamePlayerCount } from "@/core/enrich/boardGame";
 import {
   METADATA_OBSERVATION_SCHEMA_VERSION,
@@ -14,14 +9,12 @@ import type {
   MetadataFact,
   MetadataResult,
 } from "@/types/metadataProvider";
-import type { MetadataAdapterContext } from "@/types/providerModule";
 import type {
   MetadataObservation,
   ObservationEvidenceSignal,
 } from "@/types/metadataObservation";
 
 import { fetchMyLudoGame, searchMyLudoHits, type MyLudoGame } from "./fetch";
-import { logHttpFailure } from "@/lib/http/failureLog";
 import { pageLinkFact } from "@/providers/shared/productPage";
 
 const MYLUDO_REGION = "fr";
@@ -149,85 +142,15 @@ export function mapMyLudoMetadata(game: MyLudoGame): MetadataResult {
 }
 
 export function createMyLudoResolver() {
-  return async function fetchFromMyLudo(
-    ctx: MetadataAdapterContext,
-  ): Promise<MetadataResult | null> {
-    const requestedName = ctx.name.trim();
-    const normalizedBarcode = normalizeProductBarcode(ctx.barcode);
-    const baseQueries =
-      ctx.lookupQueries && ctx.lookupQueries.length > 0
-        ? ctx.lookupQueries
-        : [requestedName].filter(Boolean);
-    const queries =
-      baseQueries.length > 0 ? baseQueries : normalizedBarcode ? [""] : [];
-    if (queries.length === 0 && !normalizedBarcode) return null;
-
-    try {
-      const seenUrls = new Set<string>();
-
-      for (const query of queries) {
-        if (!query && !normalizedBarcode) continue;
-
-        const hitLimit = retailerSearchHitLimit({
-          requestedName,
-          searchQuery: query,
-          shelfName: ctx.shelfName,
-        });
-
-        const hits = await searchMyLudoHits(query, normalizedBarcode, hitLimit);
-        for (const hit of hits) {
-          if (seenUrls.has(hit.url)) continue;
-          seenUrls.add(hit.url);
-
-          let game: MyLudoGame;
-          try {
-            game = await fetchMyLudoGame(hit.url);
-          } catch {
-            continue;
-          }
-          const title = game.title;
-          if (!title) continue;
-
-          const barcodeConfirmed = !!normalizedBarcode;
-          if (
-            normalizedBarcode &&
-            retailerProductUrlBarcodeConflicts(hit.url, normalizedBarcode)
-          ) {
-            continue;
-          }
-
-          const listingTitles = [
-            ...(game.listingTitles ?? []),
-            ...(hit.title ? [hit.title] : []),
-          ];
-
-          if (
-            !acceptRetailerCatalogCandidate({
-              requestedName,
-              searchQuery: query,
-              shelfName: ctx.shelfName,
-              catalogTitle: title,
-              catalogAliases: listingTitles,
-              barcodeConfirmed,
-              trustConfirmedProductBarcode: barcodeConfirmed,
-              itemBarcode: normalizedBarcode,
-            })
-          ) {
-            continue;
-          }
-
-          return mapMyLudoMetadata({
-            ...game,
-            listingTitles:
-              listingTitles.length > 0 ? listingTitles : game.listingTitles,
-          });
-        }
-      }
-
-      return null;
-    } catch (error) {
-      logHttpFailure("[MyLudo] Metadata lookup failed", error);
-      return null;
-    }
-  };
+  return createRetailerCatalogueResolver<MyLudoGame>({
+    id: "myludo",
+    label: "MyLudo",
+    search: (query, barcode, limit) => searchMyLudoHits(query, barcode, limit),
+    fetchProduct: (url) => fetchMyLudoGame(url),
+    useSearchResultTitle: true,
+    // Les fiches n'affichent pas de code-barres ; la recherche par code-barres
+    // de MyLudo ne rend que les jeux de ce code.
+    barcodeSearchConfirms: true,
+    map: mapMyLudoMetadata,
+  });
 }

@@ -13,6 +13,7 @@ import {
   observationsFromMetadataResult,
 } from "@/core/enrich/observations";
 import { pricedOffers } from "@/core/catalog/priceOffers";
+import { promoteRetailPriceEvidence } from "@/core/enrich/retailPriceEvidence";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { euroFactText } from "@/lib/money/formatEuros";
 import type { ObservationEvidenceSignal } from "@/types/metadataObservation";
@@ -77,6 +78,30 @@ export function pageLinkFact(
   };
 }
 
+/**
+ * Lien vers la fiche et prix affiché, libellés au nom de la boutique
+ * (« Prix … ») : plateformes qui servent plusieurs boutiques.
+ */
+export function shopPageFacts(
+  source: string,
+  shopLabel: string,
+  url: string,
+  priceCents: number | null | undefined,
+  weights: { link: FactWeight; price: FactWeight },
+): MetadataFact[] {
+  const facts = [pageLinkFact(source, shopLabel, url, weights.link)];
+  if (priceCents != null && Number.isFinite(priceCents)) {
+    facts.push({
+      kind: "price",
+      label: `Prix ${shopLabel}`,
+      value: euroFactText(priceCents),
+      source,
+      ...weights.price,
+    });
+  }
+  return facts;
+}
+
 /** Prix neuf affiché sur la fiche, en fait ; liste vide sans prix. */
 export function retailerNewPriceFacts(
   source: string,
@@ -117,6 +142,44 @@ export function retailerOffers(
       },
     },
   ]);
+}
+
+/**
+ * Offre neuve tirée du prix d'une fiche ; avec `promote`, ce prix devient une
+ * preuve durable que le prochain rafraîchissement relit sans HTTP.
+ */
+export async function newPriceOffers(
+  priceSource: string,
+  providerKey: string,
+  input: {
+    title?: string | null;
+    priceCents: number;
+    productUrl?: string | null;
+    rawValue: unknown;
+    promote?: boolean;
+  },
+) {
+  const offers = pricedOffers(priceSource, [
+    {
+      condition: "new",
+      priceCents: input.priceCents,
+      rawValue: input.rawValue,
+      extra: {
+        productName: input.title ?? undefined,
+        sourceUrl: input.productUrl ?? undefined,
+        totalCents: input.priceCents,
+      },
+    },
+  ]);
+  if (input.promote && input.productUrl) {
+    await promoteRetailPriceEvidence(providerKey, {
+      priceCents: input.priceCents,
+      condition: "new",
+      productName: input.title ?? undefined,
+      sourceUrl: input.productUrl,
+    });
+  }
+  return offers;
 }
 
 /** EAN normalisé d'un livre à rafraîchir ; `null` hors étagère livres. */

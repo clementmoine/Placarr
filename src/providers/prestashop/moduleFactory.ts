@@ -1,10 +1,6 @@
 import { createScrapeCatalogModule } from "@/providers/shared/scrapeCatalogModuleFactory";
 
-import {
-  PrestashopAccessDeniedError,
-  fetchPrestashopBarcodeProduct,
-  searchPrestashopProduct,
-} from "./fetch";
+import { PrestashopAccessDeniedError, searchPrestashopProduct } from "./fetch";
 import { createPrestashopResolver } from "./resolver";
 import type { PrestashopRetailerConfig } from "./types";
 
@@ -31,5 +27,4 @@ export const createPrestashopModule =
     isAccessDenied: (error) => error instanceof PrestashopAccessDeniedError,
     searchProduct: (config, name, barcode) =>
       searchPrestashopProduct(config, name, barcode),
-    fetchBarcodeProduct: fetchPrestashopBarcodeProduct,
   });

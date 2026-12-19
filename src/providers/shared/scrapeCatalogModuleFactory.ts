@@ -8,7 +8,12 @@ import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import { teardownMetadataWhen } from "@/core/catalog/teardownHelpers";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
-import { retailerProductUrlBarcodeConflicts } from "@/core/commerce/retailer/productUrl";
+import {
+  retailerCatalogBarcodeGate,
+  retailerProductUrlBarcodeConflicts,
+} from "@/core/commerce/retailer/productUrl";
+import { normalizeProductBarcode } from "@/core/identify/normalize";
+import { logHttpFailure } from "@/lib/http/failureLog";
 import {
   promoteRetailPriceEvidence,
   readRetailPriceEvidence,
@@ -99,7 +104,12 @@ export type ScrapeCatalogModuleFactoryDeps<
     name: string,
     barcode: string,
   ) => Promise<ScrapeCatalogProduct | null>;
-  fetchBarcodeProduct: (
+  /**
+   * Recherche par code-barres propre à la plateforme. Absente : la recherche
+   * `searchProduct(config, "", ean)`, gardée par le code-barres de la fiche
+   * ({@link barcodeHitFromSearch}).
+   */
+  fetchBarcodeProduct?: (
     config: T,
     barcode: string,
   ) => Promise<ScrapeCatalogBarcodeHit | null>;
@@ -110,6 +120,43 @@ export type ScrapeCatalogModuleFactoryDeps<
     barcode?: string | null,
   ) => Promise<ScrapeCatalogProduct | null>;
 };
+
+/**
+ * Fiche trouvée par la recherche de la plateforme sur le seul code-barres,
+ * rendue seulement si son code-barres (ou son URL) le confirme.
+ */
+export async function barcodeHitFromSearch<
+  T extends ScrapeCatalogRetailerConfig,
+>(
+  searchProduct: ScrapeCatalogModuleFactoryDeps<T>["searchProduct"],
+  config: T,
+  barcode: string,
+): Promise<ScrapeCatalogBarcodeHit | null> {
+  const normalizedBarcode = normalizeProductBarcode(barcode);
+  if (!normalizedBarcode) return null;
+
+  try {
+    const product = await searchProduct(config, "", normalizedBarcode);
+    if (!product?.title) return null;
+    const gate = retailerCatalogBarcodeGate({
+      productUrl: product.productUrl,
+      productBarcode: product.barcode,
+      itemBarcode: normalizedBarcode,
+    });
+    if (!gate.catalogBarcodeConfirmed || gate.barcodeContradicted) {
+      return null;
+    }
+    return {
+      title: product.title,
+      imageUrl: product.imageUrl || null,
+      productUrl: product.productUrl,
+      priceCents: product.priceCents ?? null,
+    };
+  } catch (error) {
+    logHttpFailure(`[${config.label}] Barcode lookup failed`, error);
+    return null;
+  }
+}
 
 function moduleSupportsShelfType(
   types: readonly string[],
@@ -168,6 +215,10 @@ async function offersFromPricedProductAndPromote(
 export function createScrapeCatalogModule<
   T extends ScrapeCatalogRetailerConfig,
 >(deps: ScrapeCatalogModuleFactoryDeps<T>) {
+  const fetchBarcodeProduct =
+    deps.fetchBarcodeProduct ??
+    ((config: T, barcode: string) =>
+      barcodeHitFromSearch(deps.searchProduct, config, barcode));
   return function buildModule(config: T): ProviderModule {
     const resolver = deps.createResolver(config);
     const barcodeTypes: BarcodeLookupType[] = config.barcodeTypes ?? [
@@ -236,7 +287,7 @@ export function createScrapeCatalogModule<
       }
 
       if (ctx.cleanedBarcode) {
-        const hit = await deps.fetchBarcodeProduct(config, ctx.cleanedBarcode);
+        const hit = await fetchBarcodeProduct(config, ctx.cleanedBarcode);
         return offersFromPricedProductAndPromote(
           config.id,
           config.label,
@@ -308,7 +359,7 @@ export function createScrapeCatalogModule<
           return {} as Record<string, Promise<unknown>>;
         }
         return {
-          [config.id]: deps.fetchBarcodeProduct(config, barcode),
+          [config.id]: fetchBarcodeProduct(config, barcode),
         };
       },
       buildTeardownMetadataTasks(ctx) {
@@ -387,7 +438,7 @@ export function createScrapeCatalogModule<
         );
         let rawSearch: unknown = product;
         try {
-          const barcodeHit = await deps.fetchBarcodeProduct(
+          const barcodeHit = await fetchBarcodeProduct(
             config,
             ctx.barcode || sample.barcode,
           );

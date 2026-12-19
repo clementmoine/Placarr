@@ -26,7 +26,7 @@ import type {
   MetadataObservation,
   ObservationEvidenceSignal,
 } from "@/types/metadataObservation";
-import { createLog } from "@/lib/log";
+import { logHttpFailure } from "@/lib/http/failureLog";
 import { euroFactText } from "@/lib/money/formatEuros";
 
 type RetailerIdentity = { id: string; label: string };
@@ -42,15 +42,24 @@ type RetailerCatalogueProduct = {
   listingTitles?: string[];
 };
 
-type RetailerCatalogueAdapter = RetailerIdentity & {
+type RetailerCatalogueAdapter<
+  P extends RetailerCatalogueProduct = RetailerCatalogueProduct,
+> = RetailerIdentity & {
   search: (
     query: string,
     barcode: string | null,
     limit: number,
   ) => Promise<readonly { url: string; title?: string }[]>;
-  fetchProduct: (url: string) => Promise<RetailerCatalogueProduct>;
+  fetchProduct: (url: string) => Promise<P>;
   listingLabel?: (url: string) => string | null;
   useSearchResultTitle?: boolean;
+  /**
+   * La recherche par code-barres de la source ne rend que des fiches de ce
+   * code : une fiche qui n'affiche pas de code-barres est alors confirmée.
+   */
+  barcodeSearchConfirms?: boolean;
+  /** Fiche → résultat ; défaut : fiche revendeur générique. */
+  map?: (product: P) => MetadataResult;
 };
 
 const CATALOGUE_REGION = "fr";
@@ -173,9 +182,9 @@ export function mapRetailerCatalogueProduct(
   };
 }
 
-export function createRetailerCatalogueResolver(
-  retailer: RetailerCatalogueAdapter,
-) {
+export function createRetailerCatalogueResolver<
+  P extends RetailerCatalogueProduct = RetailerCatalogueProduct,
+>(retailer: RetailerCatalogueAdapter<P>) {
   return async function fetchRetailerCatalogue(
     ctx: MetadataAdapterContext,
   ): Promise<MetadataResult | null> {
@@ -218,7 +227,7 @@ export function createRetailerCatalogueResolver(
           }
           seenUrls.add(hit.url);
 
-          let product: RetailerCatalogueProduct;
+          let product: P;
           try {
             product = await retailer.fetchProduct(hit.url);
           } catch {
@@ -241,7 +250,11 @@ export function createRetailerCatalogueResolver(
             continue;
           }
           const catalogBarcodeConfirmed =
-            matchingProductBarcode || urlBarcodeConfirmed;
+            matchingProductBarcode ||
+            urlBarcodeConfirmed ||
+            (!!normalizedBarcode &&
+              !resolvedBarcode &&
+              !!retailer.barcodeSearchConfirms);
 
           if (
             normalizedBarcode &&
@@ -274,17 +287,20 @@ export function createRetailerCatalogueResolver(
             continue;
           }
 
-          return mapRetailerCatalogueProduct(retailer, {
+          const accepted: P = {
             ...product,
             listingTitles,
             barcode: product.barcode || normalizedBarcode || undefined,
-          });
+          };
+          return retailer.map
+            ? retailer.map(accepted)
+            : mapRetailerCatalogueProduct(retailer, accepted);
         }
       }
 
       return null;
     } catch (error) {
-      createLog(retailer.label).error("Metadata lookup failed:", error);
+      logHttpFailure(`[${retailer.label}] Metadata lookup failed`, error);
       return null;
     }
   };

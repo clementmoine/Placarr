@@ -1,14 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const promoteRetailPriceEvidence = vi.fn();
+vi.mock("@/core/enrich/retailPriceEvidence", () => ({
+  promoteRetailPriceEvidence: (...args: unknown[]) =>
+    promoteRetailPriceEvidence(...args),
+}));
 
 import { METADATA_OBSERVATION_SCHEMA_VERSION } from "@/core/enrich/observations";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 
 import {
   bookshopRefreshBarcode,
+  newPriceOffers,
   retailerEvidence,
   pageLinkFact,
   retailerOffers,
   retailerNewPriceFacts,
+  shopPageFacts,
   withRetailerObservations,
 } from "./productPage";
 
@@ -152,5 +160,73 @@ describe("bookshopRefreshBarcode", () => {
     expect(bookshopRefreshBarcode(ctx({}))).toBe("9782070360024");
     expect(bookshopRefreshBarcode(ctx({ shelfType: "games" }))).toBeNull();
     expect(bookshopRefreshBarcode(ctx({ cleanedBarcode: "" }))).toBeNull();
+  });
+});
+
+describe("shopPageFacts", () => {
+  const weights = {
+    link: { confidence: 0.68, priority: 38 },
+    price: { confidence: 0.66, priority: 52 },
+  };
+
+  it("lie la fiche et donne son prix au nom de la boutique", () => {
+    expect(
+      shopPageFacts("boutique", "La Boutique", PRODUCT_URL, 2490, weights),
+    ).toEqual([
+      {
+        kind: "external-link",
+        label: "La Boutique",
+        value: "Voir la fiche",
+        url: PRODUCT_URL,
+        source: "boutique",
+        confidence: 0.68,
+        priority: 38,
+      },
+      {
+        kind: "price",
+        label: "Prix La Boutique",
+        value: "24,90 €",
+        source: "boutique",
+        confidence: 0.66,
+        priority: 52,
+      },
+    ]);
+  });
+
+  it("ne donne que le lien sans prix", () => {
+    expect(
+      shopPageFacts("boutique", "La Boutique", PRODUCT_URL, undefined, weights),
+    ).toHaveLength(1);
+  });
+});
+
+describe("newPriceOffers", () => {
+  it("rend une offre neuve et promeut le prix quand c'est demandé", async () => {
+    promoteRetailPriceEvidence.mockReset();
+    const offers = await newPriceOffers("La Boutique", "boutique", {
+      title: "Dixit",
+      priceCents: 2990,
+      productUrl: PRODUCT_URL,
+      rawValue: { price: "29,90" },
+      promote: true,
+    });
+    expect(offers).toHaveLength(1);
+    expect(offers[0]).toMatchObject({ condition: "new", priceCents: 2990 });
+    expect(promoteRetailPriceEvidence).toHaveBeenCalledWith("boutique", {
+      priceCents: 2990,
+      condition: "new",
+      productName: "Dixit",
+      sourceUrl: PRODUCT_URL,
+    });
+  });
+
+  it("ne promeut rien sans URL de fiche", async () => {
+    promoteRetailPriceEvidence.mockReset();
+    await newPriceOffers("La Boutique", "boutique", {
+      priceCents: 2990,
+      rawValue: null,
+      promote: true,
+    });
+    expect(promoteRetailPriceEvidence).not.toHaveBeenCalled();
   });
 });

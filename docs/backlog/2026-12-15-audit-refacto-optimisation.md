@@ -75,8 +75,15 @@ de chaque point est dans les sections plus bas.
    d'événement (99212e25). Vérifiés par les tests seulement (choix du
    propriétaire) : à voir dans l'app à la prochaine création et
    modification d'objet.
-6. **Lectures d'étagères** : réconciliations hors de la lecture, tuile
-   allégée, recherche par `pg_trgm`.
+6. **Lectures d'étagères** : ~~image de tuile de la liste~~ — fait le
+   19 décembre (73fc1885) : `withBestItems` lisait 22,7 Mo de faits
+   (4 526 objets) à chaque affichage de la liste ; son choix est gardé
+   sous une signature (nombre d'objets, dernières modifications des
+   objets et des fiches), 0,3 s → 0,02 s. Restent : réconciliations hors
+   de la lecture (la création et la modification passent maintenant par
+   `lib/collect/createItem.ts` et `updateItem.ts`, où garantir la
+   normalisation), tuile allégée du détail, recherche par `pg_trgm`
+   (migration, accord du propriétaire).
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
    absents du disque.
 8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à

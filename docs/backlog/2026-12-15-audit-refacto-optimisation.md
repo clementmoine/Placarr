@@ -87,9 +87,14 @@ de chaque point est dans les sections plus bas.
    chaque image, désormais gardée : route DS 0,64 → 0,37 s. ~~Prix du
    détail~~ — `cleanSearchQuery` gardé (e609d956) : prix DS ~150 →
    ~100 ms, réponse identique, gain de bout en bout dans le bruit du
-   serveur de dev. Restent : la mise en forme des fiches
-   (`formatItemMetadata`, liens de fournisseurs) et la recherche par
-   `pg_trgm` (migration, accord du propriétaire).
+   serveur de dev. **Mise en forme des fiches : on s'arrête là** —
+   profilée le 19 décembre après ces deux caches : 85 ms pour les
+   69 jeux DS (1,2 ms par jeu), sans poste dominant ; le plus lourd,
+   les liens de fournisseurs (`enrichMetadataProviderLinks`, ~27 ms),
+   applique des règles d'enrichissement (contradiction de titre) qu'on
+   ne garde pas en cache sans preuve qu'elles ne dépendent que de leurs
+   entrées. Reste : la recherche par `pg_trgm` (migration, accord du
+   propriétaire).
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
    absents du disque.
 8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à

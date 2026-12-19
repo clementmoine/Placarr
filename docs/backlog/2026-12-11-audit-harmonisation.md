@@ -211,7 +211,9 @@ Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
 Mesure jscpd le 19 décembre au soir : 88 blocs / 1 613 lignes → 60 /
 1 074. Restent au-dessus de 20 lignes : le foil (`foil-deltas` ↔
 `webgl/renderer`, règles foil, hors lot), Dragon Ball (ADR-049) et
-deux paires Naruto côté sources ; les autres paires font moins de
+deux paires Naruto, faites ensuite (a71bb404 : lecture des chemins
+`prints/` commune, Naruto par options ; 7e7f0cfa : recherche, jointure
+et comptage du parcours admin) ; les autres paires font moins de
 20 lignes (`Book3D` ↔ `CaseBox3D` 19, `catalogueProducts` ↔
 `sealedProductsLoad` 17, `useInvertedPaintBlob` ↔ `maskBlobStore` 17…).
 

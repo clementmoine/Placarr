@@ -1097,6 +1097,27 @@
       "missing": "No index yet: identification only compares titles within the current batch.",
       "unavailable": "Index status unavailable."
     },
+    "uploadsOrphans": {
+      "title": "Unreferenced upload files",
+      "description": "Files in data/uploads that the database no longer cites anywhere (items, sheets, galleries, facts, offers). Read-only diagnosis: nothing is deleted from here.",
+      "scan": "Scan",
+      "scanning": "Scanning…",
+      "unavailable": "Scan unavailable.",
+      "summary": "{orphans} unreferenced files ({orphanSize}) out of {files} ({totalSize}).",
+      "none": "No file for this filter.",
+      "truncated": "First {shown} shown out of {total}.",
+      "reason": {
+        "all": "All",
+        "unreferenced": "Unreferenced",
+        "derivedOfReferenced": "Abandoned crop",
+        "sidecarOfUnreferenced": "Settings of an unreferenced crop"
+      },
+      "age": {
+        "all": "Any date",
+        "30": "Older than 30 days",
+        "365": "Older than a year"
+      }
+    },
     "providerAudit": {
       "title": "Source audit on real items",
       "description": "Each candidate source is called alone on two items per shelf, with the pipeline inputs. Slow: hundreds of network calls.",

@@ -1097,6 +1097,27 @@
       "missing": "Pas encore d'index : l'identification compare les titres du lot en cours seulement.",
       "unavailable": "État de l'index indisponible."
     },
+    "uploadsOrphans": {
+      "title": "Fichiers d'uploads non cités",
+      "description": "Fichiers de data/uploads que la base ne cite plus nulle part (objets, fiches, galeries, faits, offres). Diagnostic en lecture seule : rien n'est supprimé d'ici.",
+      "scan": "Analyser",
+      "scanning": "Analyse…",
+      "unavailable": "Analyse indisponible.",
+      "summary": "{orphans} fichiers non cités ({orphanSize}) sur {files} ({totalSize}).",
+      "none": "Aucun fichier pour ce filtre.",
+      "truncated": "{shown} premiers affichés sur {total}.",
+      "reason": {
+        "all": "Tous",
+        "unreferenced": "Non cité",
+        "derivedOfReferenced": "Recadrage abandonné",
+        "sidecarOfUnreferenced": "Réglage d'un recadrage non cité"
+      },
+      "age": {
+        "all": "Toutes dates",
+        "30": "Plus de 30 jours",
+        "365": "Plus d'un an"
+      }
+    },
     "providerAudit": {
       "title": "Audit des sources sur des objets réels",
       "description": "Chaque source candidate est appelée seule sur deux objets par étagère, avec les entrées du pipeline. Long : des centaines d'appels réseau.",

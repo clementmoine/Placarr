@@ -210,7 +210,7 @@ source, sous les tests existants.
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
    les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
    Carddass), les **listes officielles Dragon Ball Masters et Fusion
-   World**, **Booknode** (réparé), **Paninimania**, **galeries TCDB de Leclerc**.
+   World**, **Booknode** (réparé), **Paninimania**, **galeries et checklists TCDB de Leclerc**.
    Méthode
    retenue :
 
@@ -415,6 +415,14 @@ source, sous les tests existants.
      à l'apostrophe du slug, d'où 10 noms coupés (« Bienvenue dans L ») ;
      le nom vient du titre `<h3>` quand la ligne n'en lie pas. Relevé de
      staging et ledger `tcdb-marvel20` à refaire par une Sync Leclerc ;
+   - checklists TCDB de Leclerc (`leclerc/harvestViaFlare.ts`), 8 listes
+     de 4 sets Marvel (432 cartes) : mêmes numéros et liens ; le nom
+     venait du slug (« La Gu pe », « Le Ca d ») et vient de la cellule de
+     description (« La Guêpe », « Le Caïd », « Courage +2 ») : 158 noms
+     corrigés, 11 raretés gagnées (lues aussi après un texte simple). La
+     liste Coleka Disney du même fichier (`parseColekaListingHtml`, appelée
+     seulement par son `main`) ne lit plus rien : plus de
+     `product-title` sur la page ;
 
    Pièges vus en route :
 

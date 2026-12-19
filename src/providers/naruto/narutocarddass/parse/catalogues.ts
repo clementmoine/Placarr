@@ -1030,47 +1030,22 @@ export type NikitaCardFacts = {
   quote: string | null;
 };
 
-const ROW_RE = /<tr>([\s\S]*?)<\/tr>/g;
 /**
  * `nrt` is the 巻ノ game, `nrts` the 疾風伝 one. Both name their files N/J/S —
  * under `nrts` the same `N-037.jpg` is 忍伝-037, not 忍-37. The game segment is
  * captured so nothing can be joined on the letter alone.
  */
 const IMG_RE = /\/img\/card\/(nrts?)\/([A-Z]+-\d+)(?:_\d+)?\.jpg/i;
-const HEAD_RE =
-  /font-size:120%;'>\s*([^\s<]+)\s*<a href='\?name=[^']*'>([^<]+)<\/a>/;
-const CTYPE_RE = /\?ctype=([^']+)'>([^<]+)<\/a>/;
-const EXP_RE = /\?exp=([^']+)'>([^<]+)<\/a>/;
 const COST_RE = /コスト：(\d+)/;
 const COMBAT_RE =
   /戦闘力：(\d+)\s*　?支援力：(\d+)\s*　?負傷戦闘力：(\d+)\s*　?負傷支援力：(\d+)/;
-const BTYPE_RE = /\?btype=([^']+)'>([^<]+)<\/a>/;
-const QUOTE_RE = /font-style:italic;[^>]*>(?:<br \/>)?\s*「([^」]*)」/;
+const QUOTE_RE = /^「([^」]*)」/;
 
-/** Full-width space and tag soup out; the text of one row, line by line. */
-function textLines(row: string): string[] {
-  return row
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .split("\n")
-    .map((line) => line.replace(/[　\s]+/g, " ").trim())
-    .filter(Boolean);
-}
-
-function symbolsOf(row: string): string[] {
-  const line = textLines(row).find((l) => l.startsWith("シンボル："));
+/** Values after `label` on its line, split on `／` up to `stop`. */
+function slashListOf(lines: string[], label: string, stop: string): string[] {
+  const line = lines.find((l) => l.startsWith(label));
   if (!line) return [];
-  const head = line.slice("シンボル：".length).split("コスト")[0] ?? "";
-  return head
-    .split("／")
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-function traitsOf(row: string): string[] {
-  const line = textLines(row).find((l) => l.startsWith("特徴："));
-  if (!line) return [];
-  const head = line.slice("特徴：".length).split("戦闘属性")[0] ?? "";
+  const head = line.slice(label.length).split(stop)[0] ?? "";
   return head
     .split("／")
     .map((s) => s.trim())
@@ -1083,10 +1058,9 @@ function traitsOf(row: string): string[] {
  * a ninja's `《title》` + effect has neither marker and lands in `effect`.
  */
 function rulesOf(
-  row: string,
+  lines: string[],
   cardType: string,
 ): { target: string | null; effect: string | null } {
-  const lines = textLines(row);
   // The type and the set share one line (`忍 巻ノ壱`) — it is not rules text.
   const skip = new RegExp(
     `^(シンボル：|戦闘力：|特徴：|巻ノ|プロモーション|※${
@@ -1118,21 +1092,39 @@ function rulesOf(
 }
 
 export function parseNikitaCardlist(html: string): NikitaCardFacts[] {
+  const $ = load(html);
   const out: NikitaCardFacts[] = [];
-  ROW_RE.lastIndex = 0;
-  for (const match of html.matchAll(ROW_RE)) {
-    const row = match[1] ?? "";
-    const head = HEAD_RE.exec(row);
-    if (!head) continue;
-    const printedRef = head[1]!.replace(/[　\s]/g, "");
-    const name = head[2]!.trim();
-    const combat = COMBAT_RE.exec(row);
-    const exp = EXP_RE.exec(row);
-    const setLabel = exp?.[2]?.trim() ?? null;
-    const cardType = CTYPE_RE.exec(row)?.[2]?.trim() ?? "";
-    const rules = rulesOf(row, cardType);
+  for (const element of $("tr").toArray()) {
+    const row = $(element);
+    const heading = row.find('span[style*="font-size:120%"]').first();
+    const nameLink = heading.find('a[href^="?name="]').first();
+    const printedRef = heading
+      .contents()
+      .first()
+      .text()
+      .replace(/[　\s]/g, "");
+    const name = nameLink.text().trim();
+    if (!nameLink.length || !printedRef || !name) continue;
+    const lines = elementLines(row);
+    const text = lines.join("\n");
+    const linkText = (query: string): string | null =>
+      row.find(`a[href^="?${query}="]`).first().text().trim() || null;
+    const combat = COMBAT_RE.exec(text);
+    const cost = COST_RE.exec(text);
+    const setLabel = linkText("exp");
+    const cardType = linkText("ctype") ?? "";
+    const rules = rulesOf(lines, cardType);
     const folded = foldPrintedRef(printedRef);
-    const img = IMG_RE.exec(row);
+    const img = row
+      .find("img[src]")
+      .toArray()
+      .map((node) => IMG_RE.exec($(node).attr("src") ?? ""))
+      .find(Boolean);
+    const quote = row
+      .find('[style*="font-style:italic"]')
+      .toArray()
+      .map((node) => QUOTE_RE.exec($(node).text().trim())?.[1])
+      .find((value) => value !== undefined);
     out.push({
       game: img?.[1]?.toLowerCase() ?? null,
       nikitaKey: img?.[2]?.toUpperCase() ?? null,
@@ -1142,17 +1134,17 @@ export function parseNikitaCardlist(html: string): NikitaCardFacts[] {
       cardType,
       setLabel,
       setCode: setLabel ? nikitaNrtVolumeSetCode(setLabel) : null,
-      symbols: symbolsOf(row),
-      cost: COST_RE.exec(row) ? Number(COST_RE.exec(row)![1]) : null,
+      symbols: slashListOf(lines, "シンボル：", "コスト"),
+      cost: cost ? Number(cost[1]) : null,
       power: combat ? Number(combat[1]) : null,
       support: combat ? Number(combat[2]) : null,
       woundedPower: combat ? Number(combat[3]) : null,
       woundedSupport: combat ? Number(combat[4]) : null,
-      traits: traitsOf(row),
-      battleAttribute: BTYPE_RE.exec(row)?.[2]?.trim() ?? null,
+      traits: slashListOf(lines, "特徴：", "戦闘属性"),
+      battleAttribute: linkText("btype"),
       target: rules.target,
       effect: rules.effect,
-      quote: QUOTE_RE.exec(row)?.[1]?.trim() ?? null,
+      quote: quote?.trim() ?? null,
     });
   }
   return out;
@@ -1230,25 +1222,35 @@ export function nikitaNrtVolumeSetCode(header: string): string | null {
  * Parse `mode=img` HTML. Prefer the unsuffixed JPEG when `_2` / `_3` exist.
  */
 export function parseNikitaNrtImgList(html: string): NikitaNrtCard[] {
+  const $ = load(html);
   const byNumber = new Map<string, NikitaNrtCard>();
-  const sections = html.split(/(?=<div[^>]*>巻ノ)/);
-  for (const section of sections) {
-    const setCode = nikitaNrtVolumeSetCode(section);
-    for (const path of section.matchAll(/\/img\/card\/nrt\/([^"'>\s]+)/gi)) {
-      const file = path[1]!;
-      const parsed = nikitaNrtFileToDiskId(file);
-      if (!parsed) continue;
-      const imagePath = `/img/card/nrt/${file}`;
-      const prev = byNumber.get(parsed.number);
-      if (prev && prev.variant <= parsed.variant) continue;
-      byNumber.set(parsed.number, {
-        number: parsed.number,
-        nikitaKey: parsed.nikitaKey,
-        setCode,
-        variant: parsed.variant,
-        imagePath,
-      });
+  // A `<div>巻ノ…</div>` header opens a volume; faces below it belong to it.
+  let setCode: string | null = null;
+  for (const element of $("div, img").toArray()) {
+    const node = $(element);
+    if (element.tagName === "div") {
+      const head = node.contents().first();
+      if (head[0]?.type === "text" && head.text().startsWith("巻ノ")) {
+        setCode = nikitaNrtVolumeSetCode(node.text());
+      }
+      continue;
     }
+    const file = /\/img\/card\/nrt\/([^"'>\s]+)/i.exec(
+      node.attr("src") ?? "",
+    )?.[1];
+    if (!file) continue;
+    const parsed = nikitaNrtFileToDiskId(file);
+    if (!parsed) continue;
+    const imagePath = `/img/card/nrt/${file}`;
+    const prev = byNumber.get(parsed.number);
+    if (prev && prev.variant <= parsed.variant) continue;
+    byNumber.set(parsed.number, {
+      number: parsed.number,
+      nikitaKey: parsed.nikitaKey,
+      setCode,
+      variant: parsed.variant,
+      imagePath,
+    });
   }
   return [...byNumber.values()].sort((a, b) =>
     a.number.localeCompare(b.number),

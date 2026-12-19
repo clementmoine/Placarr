@@ -918,6 +918,17 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       expect(rows).toHaveLength(4);
       expect(rows.every((row) => row.number !== null)).toBe(true);
     });
+
+    it("décode les entités du nom, des règles et de la citation", () => {
+      const [row] = parseNikitaCardlist(`<table>
+        <tr><td><img src='/img/card/nrt/J-009.jpg' /></td><td><span style='font-weight:bold;font-size:120%;'>術-9　<a href='?name=x'>手裏剣&amp;クナイ</a></span><br /><a href='?ctype=術'>術</a>　<a href='?exp=巻ノ壱'>巻ノ壱</a><br />シンボル：<a href='?color=雷'>雷</a>　コスト：1<br />【効果】目標は&quot;+1/±0&quot;を得る。<span style='font-style:italic;'><br />「行くぞ&amp;」</span></td></tr>
+      </table>`);
+      expect(row).toMatchObject({
+        name: "手裏剣&クナイ",
+        effect: '目標は"+1/±0"を得る。',
+        quote: "行くぞ&",
+      });
+    });
   });
 }
 

@@ -41,9 +41,12 @@ de chaque point est dans les sections plus bas.
 ### Reste à faire, délégable
 
 1. **Récolte des faces** : fabrique pour les 96 fonctions `harvest*`.
-2. **Copies navigateur des index visuels** :
-   `lib/client/scan/{card,product}EmbeddingIndex.client.ts` et les formes
-   compactes `cardEmbeddingEntry.ts` ↔ `productEmbeddingEntry.ts`.
+2. ~~**Copies navigateur des index visuels**~~ — fait le 19 décembre
+   (91062b89) : `searchEmbeddingShards` (`lib/client/scan/`) porte la
+   recherche des deux index du navigateur, `embeddingEntryCodec`
+   (`core/identify/`) la forme compacte des entrées ; format disque figé
+   par test. Les cartes gardent leur budget mémoire et leur repli par
+   numéro de collection.
 3. **Naruto Carddass** : `scrape/catalogues.ts` et `parse/catalogues.ts`.
    ~~Environ 580 cartes dont la recherche affiche le préfixe de famille
    brut~~ — fait le 19 décembre (008fa56f) : la famille vient de
@@ -52,8 +55,12 @@ de chaque point est dans les sections plus bas.
 4. **Sources hors de `readOrSearch`** (8) et preuves de `shopify` /
    `prestashop` : gardées à part pour une raison de fond, à ne reprendre que
    si le contrat s'étend à la réponse vide certifiée.
-5. **Rapport d'erreur des routes** : une quarantaine de `catch` écrits à la
-   main ; services `createItem` / `updateItem`.
+5. **Rapport d'erreur des routes** : ~~une quarantaine de `catch` écrits à
+   la main~~ — `internalServerError` (`lib/http/routeError.ts`) remplace
+   26 blocs identiques dans 16 routes le 19 décembre (5fdf79b6) ; les
+   erreurs métier (400 / 404), les abandons et l'inscription gardent leur
+   réponse. Reste : services `createItem` / `updateItem` (écritures, à
+   vérifier sur la base de test).
 6. **Lectures d'étagères** : réconciliations hors de la lecture, tuile
    allégée, recherche par `pg_trgm`.
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging

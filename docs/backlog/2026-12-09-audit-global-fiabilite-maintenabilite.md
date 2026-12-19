@@ -209,7 +209,8 @@ source, sous les tests existants.
    **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks**,
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
    les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
-   Carddass), la **liste officielle Dragon Ball Masters**. Méthode
+   Carddass), les **listes officielles Dragon Ball Masters et Fusion
+   World**. Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -392,6 +393,9 @@ source, sous les tests existants.
      13 recherches réelles (8 séries FR, 5 EN : 2 301 cartes, dont 162
      Leaders recto-verso) et les deux index : sortie identique. Le message
      du commit 3d92930e annonce par erreur 2 361 cartes et 177 Leaders ;
+   - liste officielle Fusion World (`dbsfw/parse/cardlist.ts`), 12
+     recherches réelles (6 séries EN, 6 asia-en : 2 132 cartes) et les deux
+     index : sortie identique ;
 
    Pièges vus en route :
 
@@ -460,6 +464,11 @@ source, sous les tests existants.
    Sync Carddass (`hinokunianJaNames`). Ce lecteur est le seul moyen de le
    refaire : à rebrancher dans la Sync ou à figer en `curated/`, décision
    du propriétaire.
+
+   **iCollect (`icollect/indexStore.ts`) et Fusion World
+   (`dbsfw/cdn/gus.ts`), hors du point** : sitemaps XML pour l'un,
+   manifeste de version XML pour l'autre, pas des pages HTML (même raison
+   que GameTDB ci-dessous).
 
    **GameTDB, laissé tel quel (19 décembre)** : ses regex lisent les bases
    XML (`wiitdb.xml`, `dstdb.xml`…, plusieurs dizaines de Mo une fois

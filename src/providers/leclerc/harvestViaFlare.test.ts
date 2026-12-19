@@ -15,24 +15,25 @@ import {
 
 describe("leclerc harvestViaFlare parsers", () => {
   it("parses TCDB checklist rows with rarities", () => {
-    const html = `
+    const html = `<table>
       <tr>
-        <a href="/ViewCard.cfm/sid/454491/cid/1/2022-E-Leclerc-Marvel-Pars-en-Mission-42-Spider-Man">x</a>
-        <a href="/Person.cfm/pid/1/Spider-Man">Spider-Man</a> FOIL
+        <td><a href="/ViewCard.cfm/sid/454491/cid/1/2022-E-Leclerc-Marvel-Pars-en-Mission-42-Spider-Man">x</a></td>
+        <td><a href="/Person.cfm/pid/1/Spider-Man">Spider-Man</a> FOIL</td>
       </tr>
       <tr>
-        <a href="/ViewCard.cfm/sid/454491/cid/2/2022-E-Leclerc-Marvel-Pars-en-Mission-101-Groot">x</a>
-        <a href="/Person.cfm/pid/2/Groot">Groot</a> GOLD
+        <td><a href="/ViewCard.cfm/sid/454491/cid/2/2022-E-Leclerc-Marvel-Pars-en-Mission-101-Groot">x</a></td>
+        <td><a href="/Person.cfm/pid/2/Groot">Groot</a> GOLD</td>
       </tr>
       <tr>
-        <a href="/ViewCard.cfm/sid/454491/cid/3/2022-E-Leclerc-Marvel-Pars-en-Mission-1-Thor">x</a>
-        <a href="/Person.cfm/pid/3/Thor">Thor</a>
+        <td><a href="/ViewCard.cfm/sid/454491/cid/3/2022-E-Leclerc-Marvel-Pars-en-Mission-1-Thor">x</a></td>
+        <td><a href="/Person.cfm/pid/3/Thor">Thor</a></td>
       </tr>
-    `;
+    </table>`;
     const cards = parseTcdbChecklistHtml(html);
     expect(cards.find((c) => c.number === "042")).toEqual({
       number: "042",
-      name: "Spider Man",
+      // Le nom imprimé par TCDB, pas celui recomposé depuis le slug.
+      name: "Spider-Man",
       rarity: "holographique",
       href: "https://www.tcdb.com/ViewCard.cfm/sid/454491/cid/1/2022-E-Leclerc-Marvel-Pars-en-Mission-42-Spider-Man",
     });
@@ -53,7 +54,7 @@ describe("leclerc harvestViaFlare parsers", () => {
 
   it("crawls TCDB pages through the shared HTTP client", async () => {
     const mockedHttpGet = vi.mocked(httpGet);
-    const html = `<tr><a href="/ViewCard.cfm/sid/454652/cid/1/2021-E-Leclerc-Marvel-1-Iron-Man">x</a></tr>`;
+    const html = `<table><tr><td><a href="/ViewCard.cfm/sid/454652/cid/1/2021-E-Leclerc-Marvel-1-Iron-Man">x</a></td></tr></table>`;
     const response: AxiosResponse<string> = {
       data: html,
       status: 200,
@@ -87,5 +88,50 @@ describe("leclerc harvestViaFlare parsers", () => {
       expect.stringContaining("?PageIndex=2"),
       expect.any(Object),
     );
+  });
+});
+
+describe("parseTcdbChecklistHtml — liste du 2026-12-19", () => {
+  const row = (cid: string, slug: string, number: string, cell: string) => `
+    <tr bgcolor="#F7F9F9">
+      <td nowrap="" valign="top" width="25" height="35"><a name="${cid}" id="${cid}"></a><a href="/ViewCard.cfm/sid/454652/cid/${cid}/${slug}?PageIndex=1"><img loading="lazy" class="bshadow" src="/Images/Thumbs/Non-Sport/454652/454652_${cid}Thumb.jpg" alt="Image thumbnail"></a></td>
+      <td nowrap="" valign="top"><a href="/ViewCard.cfm/sid/454652/cid/${cid}/${slug}?PageIndex=1">${number}</a></td>
+      <td valign="top" width="90%" colspan="2">${cell}</td>
+      <td valign="top" width="45%"></td>
+    </tr>`;
+
+  it("lit le nom imprimé (accents, apostrophes, « + ») et la rareté sans lien de personnage", () => {
+    const html = `<table>
+      ${row("25923938", "2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-11-La-Gu-pe", "11", `<a href="/Person.cfm/pid/70479/La-Gu-pe">La Guèpe</a> <br><figcaption class="figure-caption">The Wasp</figcaption>`)}
+      ${row("25923991", "2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-64-Courage-1", "64", `Courage +1 GLIT<br><figcaption class="figure-caption">Ghost-Spider</figcaption>`)}
+      ${row("25924010", "2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-83-T-Challa-Star-Lord", "83", `T'Challa Star-Lord`)}
+      ${row("25923927", "2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-02-Thor", "02", `<a href="/Person.cfm/pid/47419/Thor">Thor</a> FOIL`)}
+    </table>`;
+    expect(parseTcdbChecklistHtml(html)).toEqual([
+      {
+        number: "002",
+        name: "Thor",
+        rarity: "holographique",
+        href: "https://www.tcdb.com/ViewCard.cfm/sid/454652/cid/25923927/2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-02-Thor",
+      },
+      {
+        number: "011",
+        name: "La Guèpe",
+        rarity: undefined,
+        href: "https://www.tcdb.com/ViewCard.cfm/sid/454652/cid/25923938/2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-11-La-Gu-pe",
+      },
+      {
+        number: "064",
+        name: "Courage +1",
+        rarity: "pailletee",
+        href: "https://www.tcdb.com/ViewCard.cfm/sid/454652/cid/25923991/2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-64-Courage-1",
+      },
+      {
+        number: "083",
+        name: "T'Challa Star-Lord",
+        rarity: undefined,
+        href: "https://www.tcdb.com/ViewCard.cfm/sid/454652/cid/25924010/2021-E-Leclerc-Marvel-R-v-le-ton-Pouvoir-83-T-Challa-Star-Lord",
+      },
+    ]);
   });
 });

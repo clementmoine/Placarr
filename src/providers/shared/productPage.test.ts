@@ -10,6 +10,7 @@ import { METADATA_OBSERVATION_SCHEMA_VERSION } from "@/core/enrich/observations"
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 
 import {
+  bookshopMetadata,
   bookshopRefreshBarcode,
   newPriceOffers,
   retailerEvidence,
@@ -228,5 +229,50 @@ describe("newPriceOffers", () => {
       promote: true,
     });
     expect(promoteRetailPriceEvidence).not.toHaveBeenCalled();
+  });
+});
+
+describe("bookshopMetadata", () => {
+  it("met en forme une fiche de livre de librairie", () => {
+    const result = bookshopMetadata(
+      { id: "libraire", label: "Le Libraire" },
+      {
+        title: "L'Étranger",
+        authors: ["Albert Camus"],
+        publisher: "Gallimard",
+        pageCount: 184,
+        releaseDate: "1971-01-01",
+        coverUrl: "https://cdn.example/etranger.jpg",
+        barcode: "9782070360024",
+        productUrl: PRODUCT_URL,
+      },
+      [],
+    );
+    expect(result).toMatchObject({
+      title: "L'Étranger",
+      authors: [{ name: "Albert Camus" }],
+      publishers: [{ name: "Gallimard" }],
+      pageCount: 184,
+      imageUrl: "https://cdn.example/etranger.jpg",
+      barcode: "9782070360024",
+      regionalTitles: [{ region: "fr", text: "L'Étranger" }],
+      externalIds: { libraire: "9782070360024" },
+      observationSchemaVersion: METADATA_OBSERVATION_SCHEMA_VERSION,
+    });
+    expect(result.attachments?.[0]).toMatchObject({
+      url: "https://cdn.example/etranger.jpg",
+      source: "libraire",
+    });
+  });
+
+  it("n'invente ni auteur, ni éditeur, ni identifiant", () => {
+    const result = bookshopMetadata(
+      { id: "libraire", label: "Le Libraire" },
+      { title: "Sans fiche", authors: [], productUrl: PRODUCT_URL },
+      [],
+    );
+    expect(result.authors).toBeUndefined();
+    expect(result.publishers).toBeUndefined();
+    expect(result.externalIds).toBeUndefined();
   });
 });

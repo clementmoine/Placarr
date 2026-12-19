@@ -13,6 +13,7 @@ import {
   observationsFromMetadataResult,
 } from "@/core/enrich/observations";
 import { pricedOffers } from "@/core/catalog/priceOffers";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { promoteRetailPriceEvidence } from "@/core/enrich/retailPriceEvidence";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { euroFactText } from "@/lib/money/formatEuros";
@@ -180,6 +181,56 @@ export async function newPriceOffers(
     });
   }
   return offers;
+}
+
+/**
+ * Fiche de livre d'une librairie française → résultat : titre français,
+ * auteurs, éditeur, couverture, identifiant (l'EAN sous l'id de la source)
+ * et observations de la fiche.
+ */
+export function bookshopMetadata(
+  provider: { id: string; label: string },
+  book: {
+    title: string;
+    authors: readonly string[];
+    publisher?: string;
+    pageCount?: number;
+    description?: string;
+    releaseDate?: string;
+    coverUrl?: string;
+    barcode?: string;
+    productUrl: string;
+  },
+  facts: MetadataFact[],
+): MetadataResult {
+  const metadata: MetadataResult = {
+    title: book.title,
+    authors: book.authors.length
+      ? book.authors.map((name) => ({ name }))
+      : undefined,
+    publishers: book.publisher ? [{ name: book.publisher }] : undefined,
+    pageCount: book.pageCount,
+    description: book.description,
+    releaseDate: book.releaseDate,
+    imageUrl: book.coverUrl,
+    barcode: book.barcode,
+    regionalTitles: [{ region: "fr", text: book.title }],
+    attachments: catalogCoverAttachments(book.coverUrl, {
+      title: book.title,
+      role: "fr",
+      source: provider.id,
+      sourceUrl: book.productUrl,
+    }),
+    facts,
+    externalIds: book.barcode ? { [provider.id]: book.barcode } : undefined,
+  };
+
+  return withRetailerObservations(metadata, {
+    providerId: provider.id,
+    providerLabel: provider.label,
+    sourceUrl: book.productUrl,
+    evidenceSignals: retailerEvidence(Boolean(book.barcode)),
+  });
 }
 
 /** EAN normalisé d'un livre à rafraîchir ; `null` hors étagère livres. */

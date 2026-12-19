@@ -1,5 +1,4 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
-import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
 import { findPricedRetailerProductAtStoredUrls } from "@/core/commerce/retailer/productLookup";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
@@ -23,12 +22,11 @@ import {
   type BdFugueProduct,
 } from "./fetch";
 import {
+  bookshopMetadata,
   bookshopRefreshBarcode,
   pageLinkFact,
-  retailerEvidence,
   retailerNewPriceFacts,
   retailerOffers,
-  withRetailerObservations,
 } from "@/providers/shared/productPage";
 
 const PRICE_SOURCE = "BD Fugue";
@@ -117,35 +115,11 @@ function mapBdFugueMetadata(
     new Set(product.authors.map((credit) => credit.name)),
   );
 
-  const metadata: MetadataResult = {
-    title: product.title,
-    authors:
-      authorNames.length > 0
-        ? authorNames.map((name) => ({ name }))
-        : undefined,
-    publishers: product.publisher ? [{ name: product.publisher }] : undefined,
-    pageCount: product.pageCount,
-    description: product.description,
-    releaseDate: product.releaseDate,
-    imageUrl: product.coverUrl,
-    barcode: product.barcode,
-    regionalTitles: [{ region: "fr", text: product.title }],
-    attachments: catalogCoverAttachments(product.coverUrl, {
-      title: product.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-      sourceUrl: product.productUrl,
-    }),
+  return bookshopMetadata(
+    { id: PROVIDER_KEY, label: "BD Fugue" },
+    { ...product, authors: authorNames },
     facts,
-    externalIds: product.barcode ? { bdfugue: product.barcode } : undefined,
-  };
-
-  return withRetailerObservations(metadata, {
-    providerId: PROVIDER_KEY,
-    providerLabel: "BD Fugue",
-    sourceUrl: product.productUrl,
-    evidenceSignals: retailerEvidence(Boolean(product.barcode)),
-  });
+  );
 }
 
 async function refreshBdFugueOffers(ctx: BarcodePriceRefreshContext) {

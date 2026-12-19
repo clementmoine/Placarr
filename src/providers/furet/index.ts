@@ -1,5 +1,4 @@
 import { bookFacts } from "@/core/enrich/facts/bookFacts";
-import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
 import { findPricedRetailerProductAtStoredUrls } from "@/core/commerce/retailer/productLookup";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
@@ -22,12 +21,11 @@ import {
 } from "./fetch";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 import {
+  bookshopMetadata,
   bookshopRefreshBarcode,
-  retailerEvidence,
   pageLinkFact,
   retailerNewPriceFacts,
   retailerOffers,
-  withRetailerObservations,
 } from "@/providers/shared/productPage";
 
 const PRICE_SOURCE = "Furet";
@@ -61,34 +59,11 @@ export function mapFuretMetadata(
     }),
   );
 
-  const metadata: MetadataResult = {
-    title: product.title,
-    authors: product.authors.length
-      ? product.authors.map((name) => ({ name }))
-      : undefined,
-    publishers: product.publisher ? [{ name: product.publisher }] : undefined,
-    pageCount: product.pageCount,
-    description: product.description,
-    releaseDate: product.releaseDate,
-    imageUrl: product.coverUrl,
-    barcode: product.barcode,
-    regionalTitles: [{ region: "fr", text: product.title }],
-    attachments: catalogCoverAttachments(product.coverUrl, {
-      title: product.title,
-      role: "fr",
-      source: PROVIDER_KEY,
-      sourceUrl: product.productUrl,
-    }),
+  return bookshopMetadata(
+    { id: PROVIDER_KEY, label: "Furet du Nord" },
+    { ...product, authors: product.authors },
     facts,
-    externalIds: product.barcode ? { furet: product.barcode } : undefined,
-  };
-
-  return withRetailerObservations(metadata, {
-    providerId: PROVIDER_KEY,
-    providerLabel: "Furet du Nord",
-    sourceUrl: product.productUrl,
-    evidenceSignals: retailerEvidence(Boolean(product.barcode)),
-  });
+  );
 }
 
 async function refreshFuretOffers(ctx: BarcodePriceRefreshContext) {

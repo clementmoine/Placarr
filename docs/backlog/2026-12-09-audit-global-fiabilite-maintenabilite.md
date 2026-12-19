@@ -662,13 +662,13 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (1 ; `arcadeGameCards.ts`,
+   - part Naruto : aucune. `arcadeGameCards.ts`,
      `narutodatacarddass/parse/catalogues.ts`, `ggArchiveHarvest.ts`,
      `narutoultra/sources/faces.ts`, `narutoranks/parse/catalogues.ts`,
      les lecteurs Nikita de `narutocarddass/parse/catalogues.ts` et
-     `naruto/shared/narutocardjp/parse.ts` faits depuis) :
-     `narutodatacarddass/pipeline/probeG8903.ts` (sonde à usage unique
-     déjà passée, suppression soumise au propriétaire) ;
+     `naruto/shared/narutocardjp/parse.ts` faits depuis ;
+     `narutodatacarddass/pipeline/probeG8903.ts`, sonde à usage unique
+     déjà passée, supprimée avec l'accord du propriétaire (ce1bbac5) ;
    - autres sources : aucune. `canalbd/fetch.ts` (cca34c45) et
      `shared/bookshopStorefront.ts` (050d2030), deux lecteurs entiers et
      pas des restes d'une regex comme écrit d'abord, faits depuis. Faits

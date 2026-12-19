@@ -440,6 +440,9 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      carte ne correspondait plus à son printKey. Elle vient de l'option
      choisie du sélecteur d'édition ; prix lus dans le texte visible
      (2 faux prix « neuf » tirés du JSON retirés) ;
+   - Redump (`redump/parse.ts`), dernière regex de balise (cellule
+     « Barcode » découpée aux `<br>`) : `elementLines` ; 28 fiches, sortie
+     identique ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste

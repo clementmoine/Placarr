@@ -130,3 +130,79 @@ describe("parseCdandlpProductPage", () => {
     });
   });
 });
+
+describe("pages CDandLP du 2026-12-19", () => {
+  const card = (href: string, img: string, alt: string) => `
+    <div class="twelve large-20 columns div_item_listing  bloc_idem_item_1">
+      <div class="one large-3 medium-3 small-4 columns listingImg_responsive">
+        <a class="" href="${href}">
+          <img src="${img}" alt="${alt}" data-src="https://www.cdandlp.com/images/tape-M.png" class="afterloadpictureold" loading="lazy">
+        </a>
+      </div>
+      <div class="listingDescription">
+        <a href="${href}" class="listingTitle">titre en minuscules</a>
+      </div>
+      <a href="https://www.cdandlp.com/en/other-artist/other-album/album/">Compare</a>
+    </div>`;
+
+  it("lit le titre et la photo de chaque carte (apostrophe, alt long, photo vendeur)", () => {
+    const longArtist =
+      "Q PRESENTS : BEST OF 2001 : THE STROKES, THE CHARLATANS, RYAN ADAMS, GORILLAZ, DAFT PUNK ...";
+    const longPath =
+      "q-presents-best-of-2001-the-strokes-the-charlatans-ryan-adams-gorillaz-daft-punk-...";
+    const html = `<html><body>
+      ${card(
+        "https://www.cdandlp.com/en/star-wars/star-wars-l-empire-contre-attaque/others/r1821275346/",
+        "https://content.cdandlp.com/seller/images/empire_01.png",
+        "STAR WARS - Star Wars: L'empire Contre-Attaque - Others",
+      )}
+      ${card(
+        `https://www.cdandlp.com/en/${longPath}/${longPath}/tape/r1821582326/`,
+        "https://content.cdandlp.com/laurencon81/images/015895_01.jpg",
+        `${longArtist} - Q Presents : Best Of 2001 : The Strokes, The Charlatans, Ryan Adams, Gorillaz, Daft Punk ... - Tape`,
+      )}
+    </body></html>`;
+    const hits = parseCdandlpSearchHits(html);
+    expect(hits.map((hit) => [hit.id, hit.title, hit.thumbUrl])).toEqual([
+      [
+        "1821275346",
+        "STAR WARS - Star Wars: L'empire Contre-Attaque - Others",
+        "https://content.cdandlp.com/seller/images/empire_01.png",
+      ],
+      [
+        "1821582326",
+        `${longArtist} - Q Presents : Best Of 2001 : The Strokes, The Charlatans, Ryan Adams, Gorillaz, Daft Punk ... - Tape`,
+        "https://content.cdandlp.com/laurencon81/images/015895_01.jpg",
+      ],
+    ]);
+  });
+
+  const page = (
+    infos: string,
+  ) => `<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" lang="fr">
+    <head>
+      <meta property="og:url" content="https://www.cdandlp.com/daft-punk/get-lucky/maxi/r1819234358/">
+      <script type="application/ld+json">{"@type":"Product","name":"Daft Punk – Get Lucky (Daft Punk Remix) (Maxi x 1)","description":"Maxi Daft Punk Get lucky, vendu par x sur CDandLP","sku":"1819234358","image":[]}</script>
+    </head>
+    <body><ul>${infos}</ul></body></html>`;
+
+  it("lit l'année du champ « Année » de la fiche", () => {
+    const listing = parseCdandlpProductPage(
+      page(
+        `<li><span class="titre_info">Pressage</span><span class="valeur_info"><strong>88883746911 - Europe</strong></span></li>
+         <li><span class="titre_info">Année</span><span class="valeur_info"><strong>2013-07-12</strong></span></li>`,
+      ),
+      "https://www.cdandlp.com/daft-punk/get-lucky/maxi/r1819234358/",
+    );
+    expect(listing?.year).toBe(2013);
+  });
+
+  it("ne prend pas « 1999 » de l'espace de noms XHTML quand la fiche n'a pas d'année", () => {
+    const listing = parseCdandlpProductPage(
+      page(""),
+      "https://www.cdandlp.com/daft-punk/get-lucky/maxi/r1819234358/",
+    );
+    expect(listing?.title).toBeTruthy();
+    expect(listing?.year).toBeUndefined();
+  });
+});

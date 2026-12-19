@@ -17,8 +17,8 @@ les nouvelles fonctions ensuite.
    Gibert, Esprit Jeu, BDfugue, HDJV, AbeBooks, CDandLP et Bédéthèque
    (réparés), Fullset, Smartoys, The Cover Project, tuiles et fiches
    produit \*cards.fr, Goat (Naruto), listes Dragon Ball Masters et Fusion
-   World, Booknode (réparé), Paninimania faits les 18 et 19 décembre (fiche carte sans appelant retirée ;
-   iCollect, GameTDB et le manifeste Fusion World sont du XML), 30
+   World, Booknode (réparé), Paninimania, galeries TCDB de Leclerc faits les 18 et 19 décembre (fiche carte sans appelant retirée ;
+   iCollect, GameTDB et le manifeste Fusion World sont du XML), 29
    fichiers à suivre (méthode, pièges et liste dans
    l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
    reportés, GameTDB (XML, pas du HTML) écarté, avec leur raison).

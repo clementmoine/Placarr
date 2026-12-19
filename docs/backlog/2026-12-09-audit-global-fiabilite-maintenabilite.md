@@ -210,7 +210,8 @@ source, sous les tests existants.
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
    les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
    Carddass), les **listes officielles Dragon Ball Masters et Fusion
-   World**, **Booknode** (réparé), **Paninimania**. Méthode
+   World**, **Booknode** (réparé), **Paninimania**, **galeries TCDB de Leclerc**.
+   Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -409,6 +410,11 @@ source, sous les tests existants.
      par la Sync Leclerc), 20 fiches réelles : sortie identique ; seuls
      les blocs de finitions passent par Cheerio, le texte de page reste
      une conversion HTML → texte ;
+   - galeries TCDB de Leclerc (`leclerc/tcdbFaces.ts`), 22 pages de 11
+     sets : mêmes cartes, numéros et faces ; la regex du lien s'arrêtait
+     à l'apostrophe du slug, d'où 10 noms coupés (« Bienvenue dans L ») ;
+     le nom vient du titre `<h3>` quand la ligne n'en lie pas. Relevé de
+     staging et ledger `tcdb-marvel20` à refaire par une Sync Leclerc ;
 
    Pièges vus en route :
 

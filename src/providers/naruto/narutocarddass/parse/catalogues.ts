@@ -27,7 +27,7 @@ import vintageNarutoCcgCurated from "../curated/sources/vintage-naruto-ccg.json"
 import { load, type CheerioAPI } from "cheerio";
 
 import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
-import { elementLine } from "@/providers/shared/jsonLdHtml";
+import { elementLine, elementLines } from "@/providers/shared/jsonLdHtml";
 import { foldCompatMarks } from "@/lib/text/fold";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
@@ -510,10 +510,9 @@ export function toHalfWidth(value: string): string {
     .replace(/[－ー−]/g, "-");
 }
 
-function cellText(raw: string): string {
-  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, ""))
-    .replace(/[　\s]+/g, " ")
-    .trim();
+/** Texte d'une cellule ou d'un `alt`, espaces (pleine chasse comprise) repliés. */
+function cellText(text: string): string {
+  return text.replace(/[　\s]+/g, " ").trim();
 }
 
 function place(card: HinokunianCard, cell: string): void {
@@ -542,16 +541,18 @@ function place(card: HinokunianCard, cell: string): void {
 
 /** Les lignes de table : `忍-1 | うずまきナルト | R`. */
 export function parseHinokunianTable(html: string): HinokunianCard[] {
+  const $ = load(html);
   const out: HinokunianCard[] = [];
-  for (const row of html.matchAll(/<TR[^>]*>([\s\S]*?)<\/TR>/gi)) {
-    const cells = [
-      ...row[1]!.matchAll(/<T[DH][^>]*>([\s\S]*?)<\/T[DH]>/gi),
-    ].map((m) => cellText(m[1]!));
-    if (!cells.length) continue;
+  $("tr").each((_, tr) => {
+    const cells = $(tr)
+      .children("td, th")
+      .toArray()
+      .map((cell) => cellText($(cell).text()));
+    if (!cells.length) return;
     const refAt = cells.findIndex((c) =>
       hinokunian_REF_RE.test(toHalfWidth(c)),
     );
-    if (refAt < 0) continue;
+    if (refAt < 0) return;
     const card: HinokunianCard = {
       printed: toHalfWidth(cells[refAt]!),
       name: null,
@@ -565,7 +566,7 @@ export function parseHinokunianTable(html: string): HinokunianCard[] {
       place(card, cell);
     }
     out.push(card);
-  }
+  });
   return out;
 }
 
@@ -576,9 +577,12 @@ export function parseHinokunianTable(html: string): HinokunianCard[] {
  *   `DN-001T うずまきナルト -影分身の術-【ノーマル】`
  */
 export function parseHinokunianAlts(html: string): HinokunianCard[] {
+  const $ = load(html);
   const out: HinokunianCard[] = [];
-  for (const match of html.matchAll(/alt="([^"]{4,120})"/gi)) {
-    const text = cellText(match[1]!);
+  for (const el of $("[alt]").toArray()) {
+    const alt = $(el).attr("alt") ?? "";
+    if (alt.length < 4 || alt.length > 120) continue;
+    const text = cellText(alt);
     /*
       Les vignettes des encarts boutique portent la sortie d'origine entre
       crochets pleine chasse : `術-131 千鳥［巻ノ八/ウルトラレア］` sur la page
@@ -2152,14 +2156,7 @@ export function mangaNewsDeckImageUrl(html: string): string | null {
     candidates.push(clean);
   };
 
-  const og =
-    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(
-      html,
-    ) ??
-    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(
-      html,
-    );
-  add(og?.[1]);
+  add(load(html)('meta[property="og:image"]').attr("content"));
   for (const match of html.matchAll(
     /https?:\/\/[^"' ]+\/public\/images\/goodies\/\.?tcg-naruto-deck[^"' ]+/gi,
   )) {
@@ -2169,16 +2166,11 @@ export function mangaNewsDeckImageUrl(html: string): string | null {
   return candidates[0] ?? null;
 }
 
-/** Strip scripts/styles then keep text-ish content for the line parser. */
+/** Texte de la page, une ligne par bloc, sans scripts ni styles. */
 export function htmlToChecklistText(html: string): string {
-  return decodeHtmlEntities(
-    html
-      .replace(/<script[\s\S]*?<\/script>/gi, "\n")
-      .replace(/<style[\s\S]*?<\/style>/gi, "\n")
-      .replace(/<\/(p|div|li|tr|h\d|br)>/gi, "\n")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<[^>]+>/g, " "),
-  );
+  const $ = load(html);
+  $("script, style").remove();
+  return elementLines($.root()).join("\n");
 }
 
 // ─── parseTcdbNaruto ──────────────────────────────────────────────────────────

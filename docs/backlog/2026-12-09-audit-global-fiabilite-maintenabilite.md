@@ -486,6 +486,18 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      résultat ; cartes lues sous `#content`, le reste par Cheerio. 14
      fiches et 6 pages d'offres identiques, 6 recherches sans les 26
      promos ; `BARCODE_CACHE_VERSION` → canonical-v105 ;
+   - librairies (`shared/bookshopStorefront.ts`), **recherche Furet du
+     Nord réparée** : furet.com est passé sous ePagine (fiches
+     `/livre/<EAN>-…/`, attributs `p.libelle` + `p.info`) et la recherche
+     ne trouvait plus rien (0 résultat sur 4 recherches réelles). Le format
+     d'URL se déclare (`productPath`, `searchLinks`, `titleSelector`,
+     `authorSelector`), le reste passe par Cheerio. 24, 1, 24 et 24
+     résultats ; 10 fiches identiques sauf le nombre de pages (lu sur les
+     10) et les auteurs séparés (7 fiches) ; `BARCODE_CACHE_VERSION` →
+     canonical-v106. **decitre.fr a fermé** (« Fermeture du site » sur la
+     recherche et les fiches, renvoi vers furet.com) : le fournisseur
+     `decitre` ne rend plus rien, son retrait est à trancher par le
+     propriétaire ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste
@@ -653,10 +665,10 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
      `narutodatacarddass/pipeline/probeG8903.ts` (sonde à usage unique
      déjà passée, suppression soumise au propriétaire),
      `naruto/shared/narutocardjp/parse.ts` (site en 429) ;
-   - autres sources (1) : `shared/bookshopStorefront.ts` (Furet du
-     Nord…), lecteur entier (recherche, titre, attributs, prix), pas un
-     reste d'une regex comme écrit d'abord ; `canalbd/fetch.ts` fait depuis
-     (cca34c45). Faits depuis (a4494e79) : Myludo,
+   - autres sources : aucune. `canalbd/fetch.ts` (cca34c45) et
+     `shared/bookshopStorefront.ts` (050d2030), deux lecteurs entiers et
+     pas des restes d'une regex comme écrit d'abord, faits depuis. Faits
+     avant (a4494e79) : Myludo,
      HowLongToBeat, Back Market, The Cover Project, CDandLP, fiche carte
      Fusion World. Hors du point : `steam/fetch.ts` (`supported_languages`
      de l'API JSON) et `dragonball/dbscg/harvest/mastersFacts.ts` (texte des

@@ -41,6 +41,7 @@ import {
   type CollectorsCometCard,
   mergeCollectorsCometIntoIndex,
   type HinokunianCard,
+  rememberGoatEnCcgCard,
   cardgameclubItCuratedCards,
   mergeCardgameclubItCardsIntoIndex,
   parseCardgameclubItListing,
@@ -238,12 +239,8 @@ async function scrapeListings(
       let added = 0;
       for (const row of rows) {
         const prev = byNumber.get(row.number);
-        if (!prev) {
-          byNumber.set(row.number, row);
-          added += 1;
-          continue;
-        }
-        if (!prev.faceUrl && row.faceUrl) prev.faceUrl = row.faceUrl;
+        if (!prev) added += 1;
+        rememberGoatEnCcgCard(byNumber, row);
       }
       if (added === 0) empty += 1;
       else empty = 0;

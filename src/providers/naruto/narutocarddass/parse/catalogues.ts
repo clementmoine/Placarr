@@ -236,7 +236,12 @@ function sameVariant(a: GoatEnCcgVariant, b: GoatEnCcgVariant): boolean {
 
 const ALT_RE = /^([^<]{1,80}?)\s*-\s*([NJMC])-(\d{1,4})\s*-/i;
 
-function remember(
+/**
+ * Adds a card to the by-number map, or completes the one already there: face
+ * and rarity when missing, and every variant not held yet. A card the shop
+ * lists on two pages keeps what both pages say.
+ */
+export function rememberGoatEnCcgCard(
   byNumber: Map<string, GoatEnCcgCard>,
   row: GoatEnCcgCard,
 ): void {
@@ -296,7 +301,7 @@ export function parseGoatEnCcgListing(
     const title = ALT_RE.exec(elementLine($(node)) ?? "");
     if (!title) continue;
     const row = cardFromTitle(title[1]!, title[2]!, title[3]!, setCode);
-    if (row) remember(byNumber, row);
+    if (row) rememberGoatEnCcgCard(byNumber, row);
   }
   for (const img of $(
     'img[src^="https://crystalcommerce-assets"][alt]',
@@ -311,7 +316,7 @@ export function parseGoatEnCcgListing(
       setCode,
       goatCdnOriginal(src),
     );
-    if (row) remember(byNumber, row);
+    if (row) rememberGoatEnCcgCard(byNumber, row);
   }
   /*
     The add-to-cart forms carry `name - ref - rarity - edition - finish`, which
@@ -331,7 +336,7 @@ export function parseGoatEnCcgListing(
         ...(product.extra.length ? { extra: product.extra } : {}),
       },
     ];
-    remember(byNumber, row);
+    rememberGoatEnCcgCard(byNumber, row);
   }
   return [...byNumber.values()].sort((a, b) =>
     a.number.localeCompare(b.number),

@@ -19,6 +19,8 @@ import {
   parseGoatProductName,
   mergeGoatEnCcgCardsIntoIndex,
   parseGoatEnCcgListing,
+  rememberGoatEnCcgCard,
+  type GoatEnCcgCard,
   decodeHinokunianHtml,
   hinokunianPageUrl,
   parseHinokunianAlts,
@@ -248,6 +250,43 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
           ],
         },
       ]);
+    });
+  });
+
+  describe("rememberGoatEnCcgCard", () => {
+    it("ajoute rareté, face et variantes d'une carte vue sur une autre page", () => {
+      const byNumber = new Map<string, GoatEnCcgCard>();
+      rememberGoatEnCcgCard(byNumber, {
+        number: "n123",
+        cardType: "n",
+        name: "Kakashi Hatake",
+        setCode: "s10",
+        variants: [{ edition: "1st Edition", finish: null }],
+      });
+      rememberGoatEnCcgCard(byNumber, {
+        number: "n123",
+        cardType: "n",
+        name: "Kakashi Hatake",
+        setCode: "s10",
+        faceUrl: "https://example.test/a.jpg",
+        rarity: "Rare",
+        variants: [
+          { edition: "1st Edition", finish: null },
+          { edition: "Unlimited Edition", finish: "Diamond Foil" },
+        ],
+      });
+      expect(byNumber.get("n123")).toEqual({
+        number: "n123",
+        cardType: "n",
+        name: "Kakashi Hatake",
+        setCode: "s10",
+        faceUrl: "https://example.test/a.jpg",
+        rarity: "Rare",
+        variants: [
+          { edition: "1st Edition", finish: null },
+          { edition: "Unlimited Edition", finish: "Diamond Foil" },
+        ],
+      });
     });
   });
 

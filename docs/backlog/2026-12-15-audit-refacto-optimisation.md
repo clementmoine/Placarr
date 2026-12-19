@@ -41,6 +41,10 @@ de chaque point est dans les sections plus bas.
 ### Reste à faire, délégable
 
 1. **Récolte des faces** : fabrique pour les 96 fonctions `harvest*`.
+   AnimeCollection et Coleka écrits deux fois : faits le 19 décembre
+   (`shared/animecollection/site.ts`, 8461afb1 ; `readColekaListingPages`
+   et `downloadCardFaceBytes`, 33dd8515). La fabrique elle-même reste à
+   faire.
 2. ~~**Copies navigateur des index visuels**~~ — fait le 19 décembre
    (91062b89) : `searchEmbeddingShards` (`lib/client/scan/`) porte la
    recherche des deux index du navigateur, `embeddingEntryCodec`
@@ -232,9 +236,12 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 ## Reste — providers (gain de lignes, risque faible à moyen)
 
 - **Récolte des faces** : 96 fonctions `harvest*` reprennent le même squelette
-  (registre, staging, téléchargement séquentiel, installation). AnimeCollection
-  et Coleka sont écrits deux fois. Piste : une fabrique « source de faces en
-  staging » dans `shared/cardCatalogue`.
+  (registre, staging, téléchargement séquentiel, installation). ~~AnimeCollection
+  et Coleka sont écrits deux fois~~ (fait le 19 décembre : lecture du site
+  AnimeCollection dans `shared/animecollection/site.ts`, pages de listing
+  Coleka par `readColekaListingPages`, images par `downloadCardFaceBytes`).
+  Piste : une fabrique « source de faces en staging » dans
+  `shared/cardCatalogue`.
 - ~~**Librairies** : `furet/fetch.ts` et `decitre/fetch.ts`~~ — fait le
   16 décembre : `shared/bookshopStorefront.ts` porte la lecture commune,
   chaque source ne déclare que son hôte, ses chemins et ses champs en plus.

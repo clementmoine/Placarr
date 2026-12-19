@@ -79,11 +79,14 @@ de chaque point est dans les sections plus bas.
    19 décembre (73fc1885) : `withBestItems` lisait 22,7 Mo de faits
    (4 526 objets) à chaque affichage de la liste ; son choix est gardé
    sous une signature (nombre d'objets, dernières modifications des
-   objets et des fiches), 0,3 s → 0,02 s. Restent : réconciliations hors
-   de la lecture (la création et la modification passent maintenant par
-   `lib/collect/createItem.ts` et `updateItem.ts`, où garantir la
-   normalisation), tuile allégée du détail, recherche par `pg_trgm`
-   (migration, accord du propriétaire).
+   objets et des fiches), 0,3 s → 0,02 s. ~~Détail d'une étagère~~ —
+   fait le 19 décembre (2517d549) : mesuré, les réconciliations ne
+   coûtent que 3 à 6 ms (les sortir de la lecture ne rapporte rien, on
+   les laisse) ; la présentation des objets dominait (455 ms pour les
+   69 jeux DS), et dans elle la détection de plateforme sur le texte de
+   chaque image, désormais gardée : route DS 0,64 → 0,37 s. Restent :
+   les prix du détail (~140 ms sur DS) et la mise en forme des fiches,
+   recherche par `pg_trgm` (migration, accord du propriétaire).
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
    absents du disque.
 8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à

@@ -570,7 +570,7 @@ Ce qui rend le recadrage réversible :
 
 Reste ouvert :
 
-- **Dette liée** : `croppedImageUrl` traverse encore ~30 sites de
+- ~~**Dette liée**~~ (renommé `localCoverUrl` le 19 décembre, 37822e8f) : `croppedImageUrl` traversait ~30 sites de
   `storage.ts` / `croppedCoverSync.ts` / `syncItemAfterMetadataStore.ts` alors
   qu'il ne transporte plus qu'une couverture non recadrée. Renommage à faire
   avec le mode libre, pas avant — c'est une couche peu couverte.

@@ -405,8 +405,8 @@ sont ceux du fichier ce jour-là.
    `core/collect/jobs` n'importe plus aucun provider nommé. Les trois noms
    de sorte, restés dans la file (priorités SQL, libellés du menu), en sont
    sortis le 16 décembre.
-3. **Renommage `croppedImageUrl`** (l. 536) : 43 occurrences dans 6 fichiers
-   de `core/enrich`, couche peu testée.
+3. ~~**Renommage `croppedImageUrl`**~~ — fait le 19 décembre (37822e8f) :
+   `localCoverUrl`, 43 occurrences dans 6 fichiers de `core/enrich`.
 4. ~~**`axios` nu** dans `lib/admin/apkStoreFetch.ts`~~ — fait le 15
    décembre : le téléchargement d'APK passe par `httpGet` en flux (un seul
    essai, pas de solveur de défi), et le garde `sharedClientGuard` couvre
@@ -421,8 +421,12 @@ sont ceux du fichier ce jour-là.
 6. **Recadrage d'étiquette NES décentrée** (l. 234) : commencer par un test
    sur fixture, deux correctifs postérieurs existent.
 7. **Étagère films** (l. 217) : préférer la jaquette de l'édition.
-8. **`facts-ja.json` Naruto** (l. 1075) : écrit par le scrape, lu par
-   personne.
+8. ~~**`facts-ja.json` Naruto** (l. 1075) : écrit par le scrape, lu par
+   personne~~ — entrée périmée, vérifié le 19 décembre : le document vit
+   dans `pack_documents.facts-ja`, et il est lu par `loadNarutoJaFacts`
+   pour les noms japonais du scrape (`scrapeCards.ts`) et par le rapport
+   de complétude (`pipeline/coverage.ts`). Reste une fonction, pas du code
+   mort : montrer les données de jeu japonaises sur les fiches.
 9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
    liste seule.
 10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; ~~une

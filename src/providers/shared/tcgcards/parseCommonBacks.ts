@@ -7,6 +7,8 @@
  * then optionally probe the CDN for type-filter labels that never appear on
  * the default page (DON!!, Stage, …).
  */
+import { load } from "cheerio";
+
 import type { TcgCardsSite } from "./sites";
 import { foldCompatMarks } from "@/lib/text/fold";
 
@@ -24,8 +26,6 @@ const COMMON_BACK_RE =
   /https?:\/\/static\.[^/"'\s]+\/cards\/common\/back-([^/"'?\s]+)\.webp/gi;
 const ORIGINAL_BACK_RE =
   /https?:\/\/static\.[^/"'\s]+\/cards\/original\/back\.webp/gi;
-const TYPE_LABEL_RE =
-  /<label[^>]*\bfor="card_filter_typesData_values_\d+"[^>]*>([^<]+)<\/label>/gi;
 
 /** `https://www.opecards.fr` → `https://static.opecards.fr`. */
 export function tcgCardsStaticOrigin(siteOrigin: string): string {
@@ -72,10 +72,17 @@ export function parseTcgCardsBackUrls(html: string): ObservedTcgCardsBack[] {
 }
 
 export function parseTcgCardsTypeFilterLabels(html: string): string[] {
+  const $ = load(html);
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(TYPE_LABEL_RE)) {
-    const label = (match[1] ?? "").replace(/\s+/g, " ").trim();
+  // Filtre « Type » : un `<label for="card_filter_typesData_values_N">` par type.
+  for (const node of $(
+    'label[for^="card_filter_typesData_values_"]',
+  ).toArray()) {
+    if (!/^card_filter_typesData_values_\d+$/.test($(node).attr("for") ?? "")) {
+      continue;
+    }
+    const label = $(node).text().replace(/\s+/g, " ").trim();
     if (!label || seen.has(label)) continue;
     seen.add(label);
     out.push(label);

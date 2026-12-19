@@ -18,7 +18,6 @@ import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import {
   claimSealedOpening,
   createSealedChildren,
-  itemEventSnapshot,
   loadSealedLifecycleItem,
   loadSealedPrintTitles,
 } from "@/lib/collect/sealedLifecycle";
@@ -27,6 +26,7 @@ import { readJsonBody } from "@/lib/http/requestBody";
 import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
 import { randomUUID } from "node:crypto";
 import { presentStoredItem } from "@/lib/collect/presentStoredItem";
+import { presenceEventRow } from "@/lib/collect/presenceEventRow";
 
 const openBody = z.object({
   createShell: z.boolean().nullish(),
@@ -163,15 +163,7 @@ export async function POST(
       });
 
       const openedRow = await tx.itemPresenceEvent.create({
-        data: {
-          itemId: item.id,
-          at: openedEvent.at,
-          fromPresence: openedEvent.fromPresence,
-          toPresence: openedEvent.toPresence,
-          reason: openedEvent.reason,
-          kind: openedEvent.kind,
-          snapshot: itemEventSnapshot(openedEvent.snapshot),
-        },
+        data: presenceEventRow(item.id, openedEvent),
       });
 
       const childIds = await createSealedChildren(tx, {

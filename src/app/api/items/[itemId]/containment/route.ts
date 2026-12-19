@@ -19,7 +19,7 @@ import {
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { readSession, requireOwner } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
-import { itemEventSnapshot } from "@/lib/collect/sealedLifecycle";
+import { itemEventSnapshot } from "@/lib/collect/presenceEventRow";
 import { prisma } from "@/lib/db/prisma";
 import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";

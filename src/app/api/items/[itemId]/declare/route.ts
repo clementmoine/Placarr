@@ -16,7 +16,6 @@ import { requireOwner } from "@/lib/auth";
 import {
   claimSealedOpening,
   createSealedChildren,
-  itemEventSnapshot,
   loadSealedLifecycleItem,
   loadSealedPrintTitles,
 } from "@/lib/collect/sealedLifecycle";
@@ -24,6 +23,8 @@ import { prisma } from "@/lib/db/prisma";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { randomUUID } from "node:crypto";
 import { presentStoredItem } from "@/lib/collect/presentStoredItem";
+import { presenceEventRow } from "@/lib/collect/presenceEventRow";
+import { itemEventSnapshot } from "@/lib/collect/presenceEventRow";
 
 const declareBody = z.object({
   prints: z
@@ -117,15 +118,7 @@ export async function POST(
         },
       });
       const declaredRow = await tx.itemPresenceEvent.create({
-        data: {
-          itemId: item.id,
-          at: declaredEvent.at,
-          fromPresence: declaredEvent.fromPresence,
-          toPresence: declaredEvent.toPresence,
-          reason: declaredEvent.reason,
-          kind: declaredEvent.kind,
-          snapshot: itemEventSnapshot(declaredEvent.snapshot),
-        },
+        data: presenceEventRow(item.id, declaredEvent),
       });
 
       if (firstOpening) {

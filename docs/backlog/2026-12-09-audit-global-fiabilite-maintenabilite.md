@@ -492,8 +492,8 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      ne trouvait plus rien (0 résultat sur 4 recherches réelles). Le format
      d'URL se déclare (`productPath`, `searchLinks`, `titleSelector`,
      `authorSelector`), le reste passe par Cheerio. 24, 1, 24 et 24
-     résultats ; 10 fiches identiques sauf le nombre de pages (lu sur les
-     10) et les auteurs séparés (7 fiches) ; `BARCODE_CACHE_VERSION` →
+     résultats ; 10 fiches identiques sauf le nombre de pages, lu sur
+     toutes, et les auteurs séparés (7 fiches) ; `BARCODE_CACHE_VERSION` →
      canonical-v106. **decitre.fr a fermé** (« Fermeture du site » sur la
      recherche et les fiches, renvoi vers furet.com) : le fournisseur
      `decitre` ne rend plus rien, son retrait est à trancher par le

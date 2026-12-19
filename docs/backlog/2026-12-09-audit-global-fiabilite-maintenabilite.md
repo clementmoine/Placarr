@@ -614,6 +614,19 @@ Reste, à décider :
   promos et kits). Effet visible après la Sync de chaque pack.
   MTG garde aussi les noms Scryfall (`scryfall-set-labels`), devant CCG
   Trader : 702 des 949 sets s'affichaient en code brut.
+  **19 décembre** : l'API répondait 404 (« sets indisponibles … — registre
+  disque », index figés au 10 novembre). Elle n'a pas fermé, elle a migré :
+  `api.ccgtrader.co.uk/_/…` (Directus 8) → `api2.ccgtrader.co.uk` (Directus
+  récent, `/items/game` filtré par `slug`, `/items/set` par `game_id`, ids
+  UUID, `status` fermé au public). `shared/ccgtrader` suit le nouveau
+  schéma ; slugs de jeux et de sets inchangés (MTG 1112 sets dont les 1103
+  connus, Yu-Gi-Oh! 680, Pokémon 196 dont les 193, Dragon Ball 54). Reste :
+  une Sync de MTG, Yu-Gi-Oh!, Pokémon et Dragon Ball par le propriétaire.
+  Faces du CCG Naruto vintage : même migration, les anciens ids d'image
+  sont morts, mais chaque carte garde son ancien numéro (`old_id` = le
+  `ccg-NNNNNN` de Vintage Naruto) et son image (`default_variant_id.image_file`
+  → `/assets/{uuid}`) : 4 417 / 4 417 cartes `naruto-ccg`. À reprendre
+  dans `narutocarddass/parse/catalogues.ts` une fois ce fichier libéré.
 - ~~**`date-fns`**~~ — retiré le 13 décembre. Les dates lues dans les
   sources passent par un module commun, `lib/text/dates.ts` (testé) : noms
   de mois tirés d'`Intl`, calcul en UTC, date impossible refusée. BD Fugue,

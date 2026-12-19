@@ -1,18 +1,19 @@
 /**
  * CCG Trader (ccgtrader.net) — Directus-backed community CCG database.
  *
- * SPA shells at `/games/{url_title}`; live index via
- * `api.ccgtrader.co.uk/_/items/game`. Card art = Directus assets
- * (`/_/assets/{id}`), same family as Vintage Naruto.
+ * SPA shells at `/games/{slug}`; live data through the Directus REST API at
+ * `api2.ccgtrader.co.uk` (`/items/game`, `/items/set`, `/items/card`). The
+ * former `api.ccgtrader.co.uk/_/…` (Directus 8) answers 404 since the
+ * migration observed 2026-12-19. Card art = Directus assets
+ * (`/assets/{uuid}`), same family as Vintage Naruto.
  *
- * Shared stays provider-blind: call sites pass the site `url_title`.
+ * Shared stays provider-blind: call sites pass the site slug (`urlTitle`).
  */
 
 export const CCGTRADER_WWW_ORIGIN = "https://www.ccgtrader.net";
-export const CCGTRADER_API_ORIGIN = "https://api.ccgtrader.co.uk";
+export const CCGTRADER_API_ORIGIN = "https://api2.ccgtrader.co.uk";
 
-/** Directus REST under `/_/` (bare `/items/…` is 403). */
-export const CCGTRADER_ITEMS_BASE = `${CCGTRADER_API_ORIGIN}/_/items`;
+export const CCGTRADER_ITEMS_BASE = `${CCGTRADER_API_ORIGIN}/items`;
 
 export function ccgtraderGamePageUrl(urlTitle: string): string {
   return `${CCGTRADER_WWW_ORIGIN}/games/${urlTitle}`;
@@ -20,34 +21,35 @@ export function ccgtraderGamePageUrl(urlTitle: string): string {
 
 export function ccgtraderAssetUrl(
   assetId: string,
-  key?: "card-medium" | "card-large" | "directus-medium-contain",
+  key?: "card-medium" | "card-large",
 ): string {
-  const base = `${CCGTRADER_API_ORIGIN}/_/assets/${assetId}`;
+  const base = `${CCGTRADER_API_ORIGIN}/assets/${assetId}`;
   return key ? `${base}?key=${key}` : base;
 }
 
-/** Fields the SPA loads for a game page (series → sets). */
+/** Fields the SPA loads for a game page. */
 export const CCGTRADER_GAME_FIELDS = [
   "id",
   "name",
-  "url_title",
+  "slug",
   "publisher",
   "publication_date",
   "in_print",
-  "languages",
   "website",
   "description",
-  "logo.data.asset_url",
-  "series.id",
-  "series.sort",
-  "series.name",
-  "series.sets.id",
-  "series.sets.status",
-  "series.sets.sort",
-  "series.sets.name",
-  "series.sets.url_title",
-  "series.sets.release_date",
-  "series.sets.svg_icon",
-  "series.sets.logo",
-  "series.sets.logo_url",
+] as const;
+
+/**
+ * Fields the SPA loads for a game's set list. `status` is closed to the
+ * public role on api2: asking for it fails the whole request.
+ */
+export const CCGTRADER_SET_FIELDS = [
+  "id",
+  "name",
+  "slug",
+  "release_date",
+  "sort",
+  "series_id.id",
+  "series_id.name",
+  "series_id.sort",
 ] as const;

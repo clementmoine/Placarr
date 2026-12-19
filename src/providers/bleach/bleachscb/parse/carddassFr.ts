@@ -13,7 +13,8 @@ import {
   bleachScbSyncedSourcePath,
 } from "../pack";
 import { parseBleachScbPrinted } from "../printKey";
-import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { load } from "cheerio";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 function filesIdentical(a: string, b: string): boolean {
@@ -307,6 +308,40 @@ export function applyBleachExclusivePromoFacesFromCurated(): {
   return { applied, unchanged, missing };
 }
 
+export type BleachCarddassFrListeRow = {
+  /** `A001`, `P001`. */
+  code: string;
+  nameFr: string;
+  /** Code en lien vers la face (séries) ; en texte pour les promos. */
+  linked: boolean;
+};
+
+const LISTE_CODE = /^([ACEZP])-(\d{3})$/i;
+
+/**
+ * Lignes de `liste-cartes` : le code dans la première cellule, le nom dans
+ * la cellule `titre` qui suit.
+ */
+export function parseBleachCarddassFrListe(
+  html: string,
+): BleachCarddassFrListeRow[] {
+  const $ = load(html);
+  const rows: BleachCarddassFrListeRow[] = [];
+  $("tr").each((_, tr) => {
+    const cells = $(tr).children("td");
+    const codeCell = cells.eq(0);
+    const nameCell = cells.eq(1);
+    const m = LISTE_CODE.exec(codeCell.text().trim());
+    if (!m || !nameCell.hasClass("titre")) return;
+    rows.push({
+      code: `${m[1]!.toUpperCase()}${m[2]!}`,
+      nameFr: elementLine(nameCell) ?? "",
+      linked: codeCell.find("a").length > 0,
+    });
+  });
+  return rows;
+}
+
 /** Build FR ledger from CDX image paths + optional liste HTML. */
 export function buildBleachFrLedger(): {
   cards: BleachScbCard[];
@@ -375,13 +410,10 @@ export function buildBleachFrLedger(): {
 
   if (existsSync(LISTE_HTML)) {
     const html = readFileSync(LISTE_HTML, "latin1");
-    // A-001 | name cell — titre may wrap the name in <div><a>…</a></div>.
-    for (const m of html.matchAll(
-      />([ACEZP])-(\d{3})<\/a><\/td>\s*<td[^>]*class="titre"[^>]*>([\s\S]*?)<\/td>/gi,
-    )) {
-      const code = `${m[1]!.toUpperCase()}${m[2]!}`;
-      const nameFr = stripHtml(m[3]!);
-      const parsed = parseBleachScbPrinted(code);
+    const liste = parseBleachCarddassFrListe(html);
+    // Séries d'abord (code en lien), puis promos (code en texte).
+    for (const row of liste.filter((r) => r.linked)) {
+      const parsed = parseBleachScbPrinted(row.code);
       if (!parsed) continue;
       const prev = byPrinted.get(parsed.printed);
       if (!prev) {
@@ -389,20 +421,15 @@ export function buildBleachFrLedger(): {
           printed: parsed.printed,
           set: parsed.set,
           number: parsed.number,
-          nameFr: nameFr || undefined,
+          nameFr: row.nameFr || undefined,
           note: "carddass.fr liste-cartes",
         });
-      } else if (nameFr && !prev.nameFr) {
-        prev.nameFr = nameFr;
+      } else if (row.nameFr && !prev.nameFr) {
+        prev.nameFr = row.nameFr;
       }
     }
-    // Promo rows: <td class="titre">P-001</td><td class="titre">…name…</td>
-    for (const m of html.matchAll(
-      /<td class="titre">([ACEZP])-(\d{3})<\/td>\s*<td class="titre">([\s\S]*?)<\/td>/gi,
-    )) {
-      const code = `${m[1]!.toUpperCase()}${m[2]!}`;
-      const nameFr = stripHtml(m[3]!);
-      const parsed = parseBleachScbPrinted(code);
+    for (const row of liste.filter((r) => !r.linked)) {
+      const parsed = parseBleachScbPrinted(row.code);
       if (!parsed) continue;
       const prev = byPrinted.get(parsed.printed);
       if (!prev) {
@@ -411,11 +438,11 @@ export function buildBleachFrLedger(): {
           set: parsed.set,
           number: parsed.number,
           type: parsed.set === "p" ? "promo" : undefined,
-          nameFr: nameFr || undefined,
+          nameFr: row.nameFr || undefined,
           note: "carddass.fr liste-cartes promo",
         });
-      } else if (nameFr && !prev.nameFr) {
-        prev.nameFr = nameFr;
+      } else if (row.nameFr && !prev.nameFr) {
+        prev.nameFr = row.nameFr;
       }
     }
     for (const m of html.matchAll(/\b([ACEZP])-?(\d{3})\b/gi)) {

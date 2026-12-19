@@ -594,6 +594,19 @@ export async function runNarutoPackPipeline(
         const { runDataPackCardIdentifyIndexes } =
           await import("@/providers/shared/cardCatalogue/identifyIndexesStep");
         await runDataPackCardIdentifyIndexes("naruto/carddass");
+        try {
+          const { auditNarutoSurfaces, narutoSurfaceAuditLines } =
+            await import("./pipeline/surfaceAudit");
+          for (const line of narutoSurfaceAuditLines(
+            await auditNarutoSurfaces(),
+          )) {
+            rawLog.info(line);
+          }
+        } catch (err) {
+          rawLog.warn(
+            `── contrôle des surfaces FR — ${err instanceof Error ? err.message : err}`,
+          );
+        }
         break;
       }
       case "products": {

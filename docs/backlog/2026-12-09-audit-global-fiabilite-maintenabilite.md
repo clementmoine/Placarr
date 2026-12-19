@@ -210,7 +210,9 @@ source, sous les tests existants.
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
    les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
    Carddass), les **listes officielles Dragon Ball Masters et Fusion
-   World**, **Booknode** (réparé), **Paninimania**, **galeries et checklists TCDB de Leclerc**.
+   World**, **Booknode** (réparé), **Paninimania**, **galeries et checklists TCDB de Leclerc**,
+   la **liste carddass.fr de Bleach**, **narutotcgcards**, **nindodb**,
+   **narutocardguide** et **Narutopia**.
    Méthode
    retenue :
 
@@ -431,6 +433,18 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
    - feuilles Simey (`pokemon/live/foil/simeySheet.ts`), deux dépôts
      réels : identiques ; `pageStylesheets` (index.html) par Cheerio,
      `cardLayers` reste une lecture du source `Card.svelte` (pas du HTML) ;
+   - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
+carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
+   - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste
+     (47 liens) et 34 fiches ; nindodb, liste (44 liens) et 22 fiches ;
+     narutocardguide, liste de 48 tuiles : sorties identiques ;
+   - check-lists Narutopia (`naruto/shared/narutopia/`, Kayou, Héritage,
+     Mythos), 24 pages, 1 248 entrées : identiques, sauf deux faces
+     corrigées. La face se cherchait dans les 5 000 caractères avant le
+     titre, `data-srcset` d'abord : les cartes NRZ08, qui n'ont qu'un
+     `data-src`, prenaient le srcset d'une carte précédente (NRZ08-HR-001
+     recevait HR-200). Chaque titre prend maintenant la face de la
+     dernière image vue ;
 
    Pièges vus en route :
 
@@ -481,6 +495,20 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
    son test depuis son ajout (15 août) ; supprimé sur décision du
    propriétaire plutôt que migré. Il reste dans l'historique git si une
    lecture des fiches carte devient utile.
+
+   **Suruga-ya (Naruto Carddass, 疾風伝, Data Carddass), pas fait
+   (19 décembre)** : trois lecteurs presque identiques
+   (`narutocarddass/parse/marketplace.ts`, `narutoshippuden/parse/
+suruga.ts`, `narutodatacarddass/parse/catalogues.ts`, plus
+   `naruto/shared/surugaYenPrices.ts`) à réunir en un lecteur partagé.
+   Le site est derrière Cloudflare : Byparr ne tournait pas en local et le
+   défi ne passe pas dans le navigateur intégré. À reprendre avec Byparr
+   (`recheck`).
+
+   **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
+relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
+   `narutocarddass/scrape/scrapeCards.ts` n'ont un « < » que dans des
+   commentaires (`cards/<set>/…`) ; ils sortent de la liste.
 
    **Primegame (Naruto Carddass), pas fait (19 décembre)** : la boutique ne
    liste plus de cartes Naruto (`/ajax/get_singles` répond « 0 result(s) »

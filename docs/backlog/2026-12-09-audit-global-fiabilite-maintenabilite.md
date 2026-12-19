@@ -428,6 +428,9 @@ source, sous les tests existants.
    - index des séries Pokécardex (`pokemon/tcgdex/scrape/pokecardex/
 seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      sortie identique ;
+   - feuilles Simey (`pokemon/live/foil/simeySheet.ts`), deux dépôts
+     réels : identiques ; `pageStylesheets` (index.html) par Cheerio,
+     `cardLayers` reste une lecture du source `Card.svelte` (pas du HTML) ;
 
    Pièges vus en route :
 

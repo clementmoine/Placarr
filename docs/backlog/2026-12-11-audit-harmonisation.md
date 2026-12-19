@@ -154,6 +154,16 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
   `installEbayCardFace`, 168a7803), testées sans réseau. Le reste des deux
   fichiers diffère vraiment (menu de variations en 2025, groupes
   d'articles en 2026).
+- **Naruto** : type d'image lu dans ses premiers octets
+  (`imageExtFromBytes`, `lib/media/imageBytes.ts`, GIF sur demande) et
+  pose d'une face d'hôte (`writeHostArt`, `cardCatalogue/faceFiles.ts`)
+  au lieu de quatre et deux copies (Data Carddass, Shippuden, Carddass,
+  faces Carddass JP ; 23ba5d16). Noms italiens de Cardgameclub fusionnés
+  par `mergeNarutoLedgerTitles` (option `reconcilePrintSet`, 040708bb).
+  Restent à part : TV Tokyo (clé `promo` frappée telle quelle) et
+  narutocards.net (plusieurs clés par numéro), dont la fusion pourrait
+  déplacer des promos ; et les doublons internes à un même fichier du
+  pack Carddass, pack historique qui garde sa chaîne.
 
 **Reste** :
 

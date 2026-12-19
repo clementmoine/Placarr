@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { runWithConcurrency, sleep } from "@/lib/async";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { httpGet } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import {
@@ -45,34 +46,17 @@ export type ScrapeNikitaNrtOptions = {
 };
 
 async function nikitaNrt_fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "*/*",
-        "Accept-Language": "ja,en;q=0.8",
-        Referer: `${NIKITA_NRT_ORIGIN}/explist/nrt/`,
-      },
-      responseType: "text",
-      timeout: 30000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    if (html.length < 400) {
-      rawLog.warn(
-        `── JA nikita : listing trop courte (${html.length} o, http ${res.status})`,
-      );
-      return null;
-    }
-    return html;
-  } catch (error) {
-    const err = error as { message?: string; response?: { status?: number } };
-    rawLog.warn(
-      `── JA nikita : listing HTTP ${err.response?.status ?? "fail"} — ${err.message ?? error}`,
-    );
-    return null;
-  }
+  const html = await fetchHtmlPage(url, {
+    // Le site répond 406 à `Accept: text/html` : seul `*/*` passe.
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "*/*" },
+    acceptLanguage: "ja,en;q=0.8",
+    referer: `${NIKITA_NRT_ORIGIN}/explist/nrt/`,
+    timeoutMs: 30_000,
+    minLength: 400,
+    flare: true,
+  });
+  if (!html) rawLog.warn(`── JA nikita : listing illisible (${url})`);
+  return html;
 }
 
 async function nikitaNrt_downloadBytes(url: string): Promise<Buffer | null> {

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { runWithConcurrency, sleep } from "@/lib/async";
 import { writeJsonFile, readJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { httpGet } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { fetchCcgtraderCardImages } from "@/providers/shared/ccgtrader/cardImages";
@@ -88,27 +89,15 @@ export function vintageNarutoTitleHints(
   return out;
 }
 
-async function fetchText(
-  url: string,
-  referer?: string,
-): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "*/*",
-        ...(referer ? { Referer: referer } : {}),
-      },
-      responseType: "text",
-      timeout: 45000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    return html.length > 200 ? html : null;
-  } catch {
-    return null;
-  }
+/** Page de recherche ou bundle JS du site : texte, ou `null`. */
+function fetchText(url: string, referer?: string): Promise<string | null> {
+  return fetchHtmlPage(url, {
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "*/*" },
+    ...(referer ? { referer } : {}),
+    timeoutMs: 45_000,
+    minLength: 201,
+    flare: true,
+  });
 }
 
 export function vintageNarutoBundleSrc(html: string): string | null {

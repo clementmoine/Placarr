@@ -2,8 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { sleep } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { httpGet } from "@/lib/http/httpClient";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
   extFromMagic,
@@ -138,20 +137,8 @@ export function mergeCardgameclubItIntoIndex(input: {
   });
 }
 
-async function cardgameclubIt_fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
-      responseType: "text",
-      timeout: 45000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    return html.length > 800 ? html : null;
-  } catch {
-    return null;
-  }
+function cardgameclubIt_fetchHtml(url: string): Promise<string | null> {
+  return fetchHtmlPage(url, { timeoutMs: 45_000, minLength: 801, flare: true });
 }
 function listingPath(slug: string, page: number): string {
   const base = `/brand/naruto/carte-singole-it/${slug}.html`;

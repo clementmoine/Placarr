@@ -53,10 +53,20 @@ de chaque point est dans les sections plus bas.
    numéro de collection.
 3. **Naruto Carddass** : ~~`scrape/catalogues.ts` et `parse/catalogues.ts`~~
    — découpés le 19 décembre en un module par site (7297195c,
-   `parse/<site>.ts` + `scrape/<site>.ts`, `scrape/common.ts`). Reste :
-   leurs lectures HTTP écrites à la main (`httpGet` par site) à passer par
-   `lib/http/htmlPage.ts`, site par site avec relecture en vrai (repli
-   anti-robot, nouvelles tentatives).
+   `parse/<site>.ts` + `scrape/<site>.ts`, `scrape/common.ts`).
+   ~~Lectures HTML écrites à la main~~ — faites le 20 décembre : neuf
+   lectures (Nikita ×3, cardgame-club, Vintage Naruto, narutocards.ca, Goat,
+   Fril, Primegame) passent par `fetchHtmlPage` avec repli anti-robot ;
+   relues en vrai, chacune rend une page que son parseur lit (Nikita 4 + 2
+   pages, cardgame-club s1 4 cartes, Vintage 4 362, narutocards.ca s1 127,
+   Goat s1 5, Fril 28, Primegame). Piège : `tcg-db.nikita.jp` répond **406**
+   à `Accept: text/html,application/xhtml+xml` (l'en-tête par défaut de
+   `htmlPage`) ; ses lectures gardent `*/*` ou `text/html,*/*`. Goat garde
+   ses trois essais autour de `fetchHtmlPage`. Restent à part : le POST de
+   Primegame (lecture seule, à passer par `fetchPostTextWithFlareFallback`),
+   le sitemap XML de narutocards.net, le JSON de Collectors Comet et les
+   téléchargements d'images en `httpGet` (vers `downloadCardFaceBytes`, à
+   voir avec la fabrique de récolte, point 1).
    ~~Environ 580 cartes dont la recherche affiche le préfixe de famille
    brut~~ — fait le 19 décembre (008fa56f) : la famille vient de
    `PREFIX_FAMILY`, que le pack déclare d'après le numéro imprimé

@@ -126,28 +126,15 @@ export type ScrapeFrilOptions = {
 };
 
 async function fetchSearch(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "text/html,*/*",
-        "Accept-Language": "ja,en;q=0.8",
-        Referer: FRIL_ORIGIN,
-      },
-      responseType: "text",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    return html.length > 2_000 ? html : null;
-  } catch (error) {
-    const err = error as { message?: string; response?: { status?: number } };
-    rawLog.warn(
-      `── JA fril : recherche HTTP ${err.response?.status ?? "fail"} — ${err.message ?? error}`,
-    );
-    return null;
-  }
+  const html = await fetchHtmlPage(url, {
+    acceptLanguage: "ja,en;q=0.8",
+    referer: FRIL_ORIGIN,
+    timeoutMs: 30_000,
+    minLength: 2_001,
+    flare: true,
+  });
+  if (!html) rawLog.warn(`── JA fril : recherche illisible (${url})`);
+  return html;
 }
 
 async function frilShop_downloadPhoto(url: string): Promise<Buffer | null> {

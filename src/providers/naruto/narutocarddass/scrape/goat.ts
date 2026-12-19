@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { sleep, runWithConcurrency } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { httpGet } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import {
@@ -115,25 +116,11 @@ async function fetchListingPage(
   delayMs: number,
 ): Promise<string | null> {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    try {
-      const res = await httpGet<string>(url, {
-        headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
-        responseType: "text",
-        timeout: 20000,
-        validateStatus: (status) => status === 200,
-      });
-      return typeof res.data === "string" ? res.data : "";
-    } catch (error) {
-      const err = error as { code?: string; message?: string };
-      if (attempt === 3) {
-        rawLog.warn(
-          `   goat HTTP ${err.code ?? "fail"} — ${err.message ?? error}`,
-        );
-        return null;
-      }
-      await sleep(Math.max(delayMs, 500) * attempt * 2);
-    }
+    const html = await fetchHtmlPage(url, { timeoutMs: 20_000, flare: true });
+    if (html !== null) return html;
+    if (attempt < 3) await sleep(Math.max(delayMs, 500) * attempt * 2);
   }
+  rawLog.warn(`   goat : page illisible après 3 essais — ${url}`);
   return null;
 }
 

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { sleep } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { httpGet } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
@@ -102,20 +103,8 @@ export type ScrapePrimegameItOptions = {
   faces?: boolean;
 };
 
-async function primegameIt_fetchHtml(url: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
-      responseType: "text",
-      timeout: 45000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    return html.length > 500 ? html : null;
-  } catch {
-    return null;
-  }
+function primegameIt_fetchHtml(url: string): Promise<string | null> {
+  return fetchHtmlPage(url, { timeoutMs: 45_000, minLength: 501, flare: true });
 }
 
 async function fetchSinglesPage(

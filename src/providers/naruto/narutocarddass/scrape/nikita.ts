@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readJsonFile } from "@/lib/fs/jsonFile";
-import { httpGet } from "@/lib/http/httpClient";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { dataRoot } from "@/lib/runtimeData";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
@@ -178,31 +178,20 @@ export function factsByDiskId(
 }
 
 async function fetchCardlist(): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(
-      `${NIKITA_NRT_ORIGIN}${NIKITA_CARDLIST_PATH}`,
-      {
-        headers: {
-          "User-Agent": SAFARI_USER_AGENT,
-          Accept: "text/html,*/*",
-          "Accept-Language": "ja,en;q=0.8",
-          Referer: `${NIKITA_NRT_ORIGIN}/explist/nrt/`,
-        },
-        responseType: "text",
-        timeout: 30000,
-        validateStatus: (status) => status === 200,
-      },
-    );
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    return html.length > 2000 ? html : null;
-  } catch (error) {
-    const err = error as { message?: string; response?: { status?: number } };
-    rawLog.warn(
-      `── JA nikita cardlist : HTTP ${err.response?.status ?? "fail"} — ${err.message ?? error}`,
-    );
-    return null;
-  }
+  const html = await fetchHtmlPage(
+    `${NIKITA_NRT_ORIGIN}${NIKITA_CARDLIST_PATH}`,
+    {
+      // Le site répond 406 à `Accept: text/html,application/xhtml+xml`.
+      headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html,*/*" },
+      acceptLanguage: "ja,en;q=0.8",
+      referer: `${NIKITA_NRT_ORIGIN}/explist/nrt/`,
+      timeoutMs: 30_000,
+      minLength: 2_001,
+      flare: true,
+    },
+  );
+  if (!html) rawLog.warn("── JA nikita cardlist : page illisible");
+  return html;
 }
 
 export async function scrapeNikitaCardlistFacts(
@@ -242,25 +231,15 @@ export async function scrapeNikitaCardlistFacts(
   return { parsed: rows.length, joined: file.count, file: dbPath };
 }
 
-async function fetchPath(pathname: string): Promise<string | null> {
-  try {
-    const res = await httpGet<string>(`${NIKITA_NRT_ORIGIN}${pathname}`, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "text/html,*/*",
-        "Accept-Language": "ja,en;q=0.8",
-        Referer: `${NIKITA_NRT_ORIGIN}/`,
-      },
-      responseType: "text",
-      timeout: 30000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    return html.length > 1000 ? html : null;
-  } catch {
-    return null;
-  }
+function fetchPath(pathname: string): Promise<string | null> {
+  return fetchHtmlPage(`${NIKITA_NRT_ORIGIN}${pathname}`, {
+    headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html,*/*" },
+    acceptLanguage: "ja,en;q=0.8",
+    referer: `${NIKITA_NRT_ORIGIN}/`,
+    timeoutMs: 30_000,
+    minLength: 1_001,
+    flare: true,
+  });
 }
 
 async function nikitaCardlist_downloadFace(

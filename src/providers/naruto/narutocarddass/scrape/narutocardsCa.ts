@@ -2,8 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { sleep } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { httpGet } from "@/lib/http/httpClient";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { parseEnCcgPrintedRef } from "../parse/bandai";
 import {
@@ -109,19 +108,10 @@ export async function scrapeNarutoCardsCaTitles(
 
   for (const set of sets) {
     const url = `${narutoCardsCa_ORIGIN}/sets/bandai-ccg/${set.slug}`;
-    try {
-      const res = await httpGet<string>(url, {
-        headers: { "User-Agent": SAFARI_USER_AGENT, Accept: "text/html" },
-        responseType: "text",
-        timeout: 25000,
-        validateStatus: (status) => status === 200,
-      });
-      const html = typeof res.data === "string" ? res.data : "";
-      for (const row of parseNarutoCardsCaSetHtml(html, set.setCode)) {
-        if (!byNumber.has(row.number)) byNumber.set(row.number, row);
-      }
-    } catch {
-      // Keep going — one dead set must not drop the rest.
+    // Un set mort ne fait pas tomber les autres : `null`, on continue.
+    const html = await fetchHtmlPage(url, { timeoutMs: 25_000, flare: true });
+    for (const row of parseNarutoCardsCaSetHtml(html ?? "", set.setCode)) {
+      if (!byNumber.has(row.number)) byNumber.set(row.number, row);
     }
     rawLog.info(
       `   narutocards.ca ${set.setCode} → ${[...byNumber.values()].filter((c) => c.setCode === set.setCode).length} titres`,

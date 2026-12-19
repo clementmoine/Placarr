@@ -3,6 +3,7 @@ import axios from "axios";
 import type { Prisma, Item, Condition } from "@/generated/prisma/browser";
 import type { ItemWithMetadata } from "@/types/items";
 import type { MetadataResult } from "@/types/metadataProvider";
+import type { SerializedPriceObservation } from "@/core/commerce/pricing/priceTypes";
 
 export const getItem = (
   id?: Item["id"],
@@ -433,23 +434,7 @@ export interface ItemPrices {
   priceSources?: string[];
   priceSourceDisplayNames?: string[];
   isReferencePriceOnly?: boolean;
-  priceObservations?: Array<{
-    source: string;
-    productName?: string | null;
-    merchantName?: string | null;
-    condition?: string | null;
-    priceCents: number;
-    currency?: string | null;
-    sourceUrl?: string | null;
-    offerCount?: number | null;
-    observedAt?: string | null;
-    isReferencePriceSource?: boolean;
-    sourceDisplayLabel?: string;
-    metadataScoped?: boolean;
-    catalogEstimateMinCents?: number;
-    catalogEstimateMaxCents?: number;
-    catalogEstimateDisplayValue?: string;
-  }>;
+  priceObservations?: SerializedPriceObservation[];
 }
 
 export interface RefreshItemMetadataResponse {

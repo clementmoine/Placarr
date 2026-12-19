@@ -1,17 +1,18 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
   dbzcAbsoluteUrl,
-  dbzcCardInfoUrl,
-  dbzcPackInfoUrl,
-  dbzcSetListingUrl,
+  dbzcCardDetailFromTile,
+  dbzcSerieUrl,
   decodeDbzcEntities,
-  parseDbzcCardDetail,
   parseDbzcollectionListing,
-  parseDbzcPackDetail,
 } from "./dbzcollection";
 import {
   assignCardGroupings,
+  dbzcPinnedGroupings,
   pairDbzcFaceBackPackWrites,
 } from "../scrape/dbzcollection";
 import {
@@ -87,152 +88,99 @@ describe("printKey", () => {
 });
 
 describe("parseDbzcollection", () => {
+  const part10 = readFileSync(
+    path.join(
+      __dirname,
+      "../../shared/dbzcollection/fixtures/serie-jcc-part10.html",
+    ),
+    "utf8",
+  );
+
   it("decodes HTML entities properly", () => {
     expect(decodeDbzcEntities("Cartes &Agrave; Jouer")).toBe("Cartes À Jouer");
-    expect(decodeDbzcEntities("S&eacute;rie")).toBe("Série");
     expect(decodeDbzcEntities("Mal&eacute;fique")).toBe("Maléfique");
-    expect(decodeDbzcEntities("Ka&iuml;o")).toBe("Kaïo");
   });
 
-  it("generates correct URLs", () => {
-    expect(dbzcSetListingUrl("1")).toBe(
-      "http://www.dbzcollection.fr/2v2/cartes.php?idc=1&ids=1",
-    );
-    expect(dbzcCardInfoUrl("51")).toBe(
-      "http://www.dbzcollection.fr/2v2/traitements_ajax/get_infos_detail_carte.php?id=51",
-    );
-    expect(dbzcPackInfoUrl("1188")).toBe(
-      "http://www.dbzcollection.fr/2v2/traitements_ajax/get_infos_detail_pack.php?id=1188",
+  it("generates the new catalogue URLs", () => {
+    expect(dbzcSerieUrl("1")).toBe(
+      "https://www.dbzcollection.fr/catalogue/serie.php?id=1",
     );
     expect(dbzcAbsoluteUrl("cartes/1/1/h100_51_carte.jpg")).toBe(
-      "http://www.dbzcollection.fr/2v2/cartes/1/1/h100_51_carte.jpg",
+      "https://www.dbzcollection.fr/cartes/1/1/h100_51_carte.jpg",
     );
   });
 
-  it("parses cards and packs from listing HTML", () => {
-    const snippet = `
-      <td class="bloc_carte"><a name="c1188"></a>
-      <div class="bc_cadre">
-        <div class="bc_cadre_numero" title="Regular" style="background:transparent url(images/titres_cartes/regular.jpg) repeat-x;"><div class="bc_texte_numero">Booster</div></div>
-        <div class="bc_cadre_carte"><table cellspacing="0" cellpadding="0" width="100%" height="100%" border="0"><tr><td class="bc_zone_carte">
-          <div align="center" class="cadre_carte2">
-            <table cellspacing="0" cellpadding="0" border="0" class="table_carte"><tr><td class="cadre_carte1"><img id="img_pack_1188" onclick="afficher_detail_pack('1188','1/1/h400_1188');" src="packagings/1/1/h100_1188_packaging.jpg" border="0" class="cadre_carte" /></td></tr></table>	
-          </div>
-        </td></tr></table></div>
-      </div>
-      </td>
-      <td class="bloc_carte"><a name="c51"></a>
-      <div class="bc_cadre" style="padding-bottom:1px;">
-        <div class="bc_cadre_numero" title="Commune" style="background:transparent url(images/titres_cartes/orange.jpg) repeat-x;"><div class="bc_texte_numero">D-1</div></div>
-        <div class="bc_cadre_carte"><table cellspacing="0" cellpadding="0" width="100%" height="100%" border="0"><tr><td class="bc_zone_carte">
-          <div align="center" class="cadre_carte2">
-            <table cellspacing="0" cellpadding="0" border="0" class="table_carte"><tr><td class="cadre_carte1"><img id="img_51" onclick="afficher_detail('51','1/1/h400_51');" src="cartes/1/1/h100_51_carte.jpg" border="0" class="cadre_carte" /></td></tr></table>
-          </div>
-        </td></tr></table></div>
-      </div>
-      </td>
-    `;
-    const parsed = parseDbzcollectionListing(snippet);
-    expect(parsed.cards).toHaveLength(1);
-    expect(parsed.cards[0]!.cardId).toBe("51");
-    expect(parsed.cards[0]!.printed).toBe("D-1");
-    expect(parsed.cards[0]!.rarityTile).toBe("Commune");
-    expect(parsed.cards[0]!.thumbPath).toBe("cartes/1/1/h100_51_carte.jpg");
-    expect(parsed.cards[0]!.facePath).toBe("cartes/1/1/h400_51_carte.jpg");
-    expect(parsed.cards[0]!.hdFacePath).toBe("cartes/1/1/h3000_51_carte.jpg");
-
-    expect(parsed.packs).toHaveLength(1);
-    expect(parsed.packs[0]!.packId).toBe("1188");
-    expect(parsed.packs[0]!.label).toBe("Booster");
-    expect(parsed.packs[0]!.thumbPath).toBe(
-      "packagings/1/1/h100_1188_packaging.jpg",
-    );
-    expect(parsed.packs[0]!.facePath).toBe(
-      "packagings/1/1/h400_1188_packaging.jpg",
-    );
+  it("parses cards and packs from a series page", () => {
+    const parsed = parseDbzcollectionListing(part10);
+    expect(
+      parsed.cards.map((c) => [c.cardId, c.printed, c.rarityTile]),
+    ).toEqual([
+      ["26015", "D-129", "Commune"],
+      ["26096", "D-545", "Rare"],
+      ["26097", "D-545", "Rare"],
+    ]);
+    expect(parsed.cards[1]).toMatchObject({
+      name: "Majin buu",
+      otherInfo: "Booster",
+      facePath: "/cartes/1/393/h400_26096_carte.jpg",
+      hdFacePath: "/cartes/1/393/h3000_26096_carte.jpg",
+    });
+    expect(parsed.packs.map((p) => p.label)).toEqual([
+      "Booster",
+      "Booster",
+      "Détecteur",
+      "Starter",
+      "Starter",
+    ]);
   });
 
-  it("parses card details from Ajax table", () => {
-    const ajaxHtml = `
-      <table cellspacing="0" cellpadding="0" border="0" class="apercu_table">
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Collection :</td>
-          <td class="apercu_td_valeur" valign="top">Cartes &Agrave; Jouer Et &Agrave; Collectionner JCC fr</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">S&eacute;rie :</td>
-          <td class="apercu_td_valeur" valign="top">Part 4</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Num&eacute;ro :</td>
-          <td class="apercu_td_valeur" valign="top">D-431</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Raret&eacute; :</td>
-          <td class="apercu_td_valeur" valign="top">Commune</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Nom :</td>
-          <td class="apercu_td_valeur" valign="top">Buu</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Prix d'appel : <br />Energie/Cout : </td>
-          <td class="apercu_td_valeur" valign="top">3</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Caracteristiques :</td>
-          <td class="apercu_td_valeur" valign="top">Homme du mal</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Pouvoir cach&eacute; :</td>
-          <td class="apercu_td_valeur" valign="top">Monde de kaio</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Nature :<br />Couleur : </td>
-          <td class="apercu_td_valeur" valign="top">Mal&eacute;fique</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Autres infos :</td>
-          <td class="apercu_td_valeur" valign="top">Booster</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Version HD :</td>
-          <td class="apercu_td_valeur" valign="top"><a href="cartes/1/14/h3000_499_carte.jpg" target="_blank">Cliquez ici pour t&eacute;l&eacute;charger la version HD de cette carte</a></td>
-        </tr>
-      </table>
-    `;
-    const detail = parseDbzcCardDetail(ajaxHtml, "499");
-    expect(detail.name).toBe("Buu");
-    expect(detail.printed).toBe("D-431");
-    expect(detail.rarity).toBe("Commune");
-    expect(detail.cost).toBe("3");
-    expect(detail.characteristics).toBe("Homme du mal");
-    expect(detail.pouvoirCache).toBe("Monde de kaio");
-    expect(detail.nature).toBe("Maléfique");
-    expect(detail.hdPath).toBe("cartes/1/14/h3000_499_carte.jpg");
-  });
-
-  it("parses packaging details from Ajax table", () => {
-    const packHtml = `
-      <table cellspacing="0" cellpadding="0" border="0" class="apercu_table">
-        <tr>
-          <td class="apercu_td_intitule" valign="top">S&eacute;rie :</td>
-          <td class="apercu_td_valeur" valign="top">Part 1</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Nom :</td>
-          <td class="apercu_td_valeur" valign="top">Booster</td>
-        </tr>
-        <tr>
-          <td class="apercu_td_intitule" valign="top">Version HD :</td>
-          <td class="apercu_td_valeur" valign="top"><a href="packagings/1/1/h3000_1188_packaging.jpg" target="_blank">Cliquez ici pour t&eacute;l&eacute;charger la version HD de ce packaging</a></td>
-        </tr>
-      </table>
-    `;
-    const pack = parseDbzcPackDetail(packHtml, "1188");
-    expect(pack.serie).toBe("Part 1");
-    expect(pack.name).toBe("Booster");
-    expect(pack.hdPath).toBe("packagings/1/1/h3000_1188_packaging.jpg");
+  it("keeps the archived 2v2 stats the new site no longer shows", () => {
+    const tile = parseDbzcollectionListing(part10).cards[1]!;
+    // Fiche AJAX 2v2 de la carte 26096, archivée avant la refonte.
+    const archived = {
+      cardId: "26096",
+      collection: "Cartes À Jouer Et À Collectionner JCC fr",
+      serie: "Part 10",
+      printed: "D-545",
+      rarity: "Rare",
+      name: "Majin buu",
+      cost: "Spécial",
+      characteristics: "Maléfice absolu",
+      powerCost: "Maléfique - Criminel - neutre",
+      power: "Quand ce personnage participe à la bataille…",
+      pouvoirCache: "Monde de Kaïo",
+      nature: "Maléfique",
+      otherInfo: "Booster",
+      hdPath: "cartes/1/393/h3000_26096_carte.jpg",
+    };
+    expect(dbzcCardDetailFromTile(tile, archived)).toEqual({
+      ...archived,
+      hdPath: "/cartes/1/393/h3000_26096_carte.jpg",
+    });
+    // Le site a renommé la rareté Prism en Holo (part10 27147…) : la fiche
+    // archivée garde la main, le grouping `kaioprism` ne bouge pas.
+    expect(
+      dbzcCardDetailFromTile(
+        { ...tile, rarityTile: "Holo" },
+        { ...archived, rarity: "Prism" },
+      ).rarity,
+    ).toBe("Prism");
+    expect(dbzcCardDetailFromTile(tile, null)).toEqual({
+      cardId: "26096",
+      collection: null,
+      serie: null,
+      printed: "D-545",
+      rarity: "Rare",
+      name: "Majin buu",
+      cost: null,
+      characteristics: null,
+      powerCost: null,
+      power: null,
+      pouvoirCache: null,
+      nature: null,
+      otherInfo: "Booster",
+      hdPath: "/cartes/1/393/h3000_26096_carte.jpg",
+    });
   });
 
   it("assigns unique grouping to duplicate card numbers based on power or rarity", () => {
@@ -244,6 +192,8 @@ describe("parseDbzcollection", () => {
         thumbPath: "",
         facePath: "",
         hdFacePath: "",
+        name: null,
+        otherInfo: null,
         detail: {
           cardId: "51",
           collection: null,
@@ -268,6 +218,8 @@ describe("parseDbzcollection", () => {
         thumbPath: "",
         facePath: "",
         hdFacePath: "",
+        name: null,
+        otherInfo: null,
         detail: {
           cardId: "499",
           collection: null,
@@ -292,6 +244,8 @@ describe("parseDbzcollection", () => {
         thumbPath: "",
         facePath: "",
         hdFacePath: "",
+        name: null,
+        otherInfo: null,
         detail: {
           cardId: "500",
           collection: null,
@@ -326,6 +280,8 @@ describe("parseDbzcollection", () => {
         thumbPath: "",
         facePath: "",
         hdFacePath: "",
+        name: null,
+        otherInfo: null,
         detail: {
           cardId: "562",
           collection: null,
@@ -350,6 +306,8 @@ describe("parseDbzcollection", () => {
         thumbPath: "",
         facePath: "",
         hdFacePath: "",
+        name: null,
+        otherInfo: null,
         detail: {
           cardId: "439",
           collection: null,
@@ -371,6 +329,36 @@ describe("parseDbzcollection", () => {
     const groupings = assignCardGroupings(cards);
     expect(groupings.get("562")).toBe("main");
     expect(groupings.get("439")).toBe("kaio");
+  });
+});
+
+describe("pinned dbzcollection groupings", () => {
+  const superSs1 = (cardId: string, printed: string) => ({
+    cardId,
+    printed,
+    rarityTile: "Prism",
+    name: null,
+    otherInfo: null,
+    thumbPath: "",
+    facePath: "",
+    hdFacePath: "",
+    detail: null,
+  });
+
+  it("keeps the Super groupings the 2v2 fiches had fixed", () => {
+    const cards = [
+      superSs1("29879", "DB-184"),
+      superSs1("29884", "DB-189"),
+      superSs1("29885", "DB-189"),
+      superSs1("29890", "DB-189"),
+    ];
+    const groupings = assignCardGroupings(cards, dbzcPinnedGroupings("ss1"));
+    expect(groupings.get("29879")).toBe("main");
+    expect(groupings.get("29884")).toBe("holo");
+    expect(groupings.get("29885")).toBe("holohommesupersaiyan");
+    // Une carte non épinglée du même numéro ne reprend pas un slug épinglé.
+    expect(groupings.get("29890")).toBe("prism");
+    expect(dbzcPinnedGroupings("part1").size).toBe(0);
   });
 });
 

@@ -1,23 +1,20 @@
 /**
- * Harvest dbzcollection « Pouvoir caché » for part4+ listings.
- * Durable ledger — used to stamp singleton groupings (`-kaio` / `-main`…).
+ * Ledger dbzcollection « Pouvoir caché » (part4+). Durable — sert à poser
+ * les groupings des singletons (`-kaio` / `-main`…).
+ *
+ * Le nouveau catalogue ne publie plus le pouvoir caché : on le relit dans
+ * les fiches 2v2 archivées (cache de cette moisson, puis
+ * `harvest/dbzcollectionArchive`), sans requête réseau.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { packStagingDir } from "@/lib/packPaths";
-import {
-  DBZC_DEFAULT_DELAY_MS,
-  dbzcCardInfoUrl,
-  fetchDbzcText,
-} from "@/providers/dragonball/shared/dbzcollection/site";
-
-import { parseDbzcCardDetail } from "../parse/dbzcollection";
+import { readArchivedDbzcDetail } from "./dbzcollectionArchive";
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import { normalizeGrouping, parseDbsjccNumber } from "../printKey";
 import { powerToGroupingSlug } from "../scrape/dbzcollection";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { sleep } from "@/lib/async";
 
 export type DbzcollectionPouvoirRow = {
   setCode: string;
@@ -62,7 +59,6 @@ function loadNames(): Array<{
 }
 
 export async function harvestDbzcollectionPouvoirs(opts?: {
-  delayMs?: number;
   force?: boolean;
   limit?: number;
 }): Promise<{
@@ -70,7 +66,6 @@ export async function harvestDbzcollectionPouvoirs(opts?: {
   withPouvoir: number;
   path: string;
 }> {
-  const delayMs = opts?.delayMs ?? DBZC_DEFAULT_DELAY_MS;
   const outPath = dbsJccDbzcollectionPouvoirsPath();
   mkdirSync(path.dirname(outPath), { recursive: true });
   const staging = path.join(
@@ -99,53 +94,24 @@ export async function harvestDbzcollectionPouvoirs(opts?: {
   for (const name of names) {
     if (!opts?.force && out.has(name.cardId)) continue;
     const detailDest = path.join(staging, `detail_${name.cardId}.json`);
-    let detailHtml: string | null = null;
+    let cached: {
+      cardId?: string;
+      pouvoirCache?: string | null;
+      printed?: string | null;
+    } | null = null;
     if (!opts?.force && existsSync(detailDest)) {
       try {
-        const cached = readJsonFile<{
-          html?: string;
-          pouvoirCache?: string | null;
-          printed?: string | null;
-        }>(detailDest);
-        if (cached.html) detailHtml = cached.html;
-        else if (cached.pouvoirCache != null || "pouvoirCache" in cached) {
-          // Structured cache from a prior run.
-          const number =
-            parseDbsjccNumber(cached.printed ?? name.printed) ?? name.number;
-          const pc = cached.pouvoirCache?.trim() || null;
-          if (!pc) continue;
-          const grouping = normalizeGrouping(powerToGroupingSlug(pc));
-          if (!grouping) continue;
-          out.set(name.cardId, {
-            setCode: name.setCode,
-            cardId: name.cardId,
-            printed: (cached.printed ?? name.printed).trim().toUpperCase(),
-            number,
-            pouvoirCache: pc,
-            grouping,
-          });
-          continue;
-        }
+        cached = readJsonFile(detailDest);
       } catch {
-        detailHtml = null;
+        cached = null;
       }
     }
-    if (!detailHtml) {
-      detailHtml = await fetchDbzcText(dbzcCardInfoUrl(name.cardId), {
-        minLength: 50,
-      });
-      if (delayMs > 0) await sleep(delayMs);
-      if (!detailHtml) continue;
-      writeJsonFile(detailDest, { html: detailHtml });
-    }
-    const detail = parseDbzcCardDetail(detailHtml, name.cardId);
+    const detail =
+      cached && "pouvoirCache" in cached
+        ? { printed: cached.printed ?? null, pouvoirCache: cached.pouvoirCache }
+        : readArchivedDbzcDetail(name.setCode, name.cardId);
+    if (!detail) continue;
     const pc = detail.pouvoirCache?.trim() || null;
-    // Rewrite structured cache for faster resume next time.
-    writeJsonFile(detailDest, {
-      cardId: name.cardId,
-      printed: detail.printed,
-      pouvoirCache: pc,
-    });
     if (!pc) continue;
     const number =
       parseDbsjccNumber(detail.printed ?? name.printed) ?? name.number;

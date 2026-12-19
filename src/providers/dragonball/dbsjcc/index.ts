@@ -65,7 +65,7 @@ const built = createEmptyLocalTcgProvider({
     listRemotePrintSets: async (language) => listDbsjccRemoteSets(language),
     probePrintKey: "dbsjcc:part1-d0001",
     syncHint: "Catalogue Sync (admin)",
-    websiteUrl: "http://www.dbzcollection.fr/2v2/cartes.php?idc=1",
+    websiteUrl: "https://www.dbzcollection.fr/catalogue/collection.php?id=1",
     notes:
       "Bandai Card Game / JCC (2005–2009) → `data/dragonball/jcc/`. Original JA (nikita DBC titres + Chitoroshop faces) + FR (dbzcollection + carddass.fr/dbz). EN : titres Chitoroshop attestés.",
   },

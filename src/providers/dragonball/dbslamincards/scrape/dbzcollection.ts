@@ -1,8 +1,8 @@
 /**
- * Moisson dbzcollection.fr — faces h400 + packshots (FR) et noms AJAX (IT/ES).
+ * Moisson dbzcollection.fr — faces h400 + packshots (FR) et noms (IT/ES).
  *
- * HTTP CMS : `shared/dbzcollection/site`. Ici : FR idc=94 faces + scellés ;
- * IT idc=74 / ES idc=108 `namesOnly` (titres AJAX, faces DBC).
+ * Page série : `shared/dbzcollection/site`. Ici : FR idc=94 faces + scellés ;
+ * IT idc=74 / ES idc=108 `namesOnly` (titres de la page série, faces DBC).
  */
 import {
   copyFileSync,
@@ -17,7 +17,6 @@ import { packCardsDir, packStagingDir } from "@/lib/packPaths";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import {
   downloadDbzcImage,
-  fetchDbzcText,
   loadDbzcListingHtml,
 } from "@/providers/dragonball/shared/dbzcollection/site";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
@@ -29,14 +28,10 @@ import {
 import { DBS_LAMINCARDS_PACK_ID, dbsLamincardsSyncedSourcePath } from "../pack";
 import { dbcCardFolderName } from "../parse/dragonballCenter";
 import {
-  DBZC_COLLECTION_IDC,
   dbzcAbsoluteUrl,
-  dbzcCardInfoUrl,
   dbzcGroupingCandidates,
-  dbzcSetListingUrl,
+  dbzcSerieUrl,
   parseDbzcollectionListing,
-  parseDbzcCardInfo,
-  parseDbzcListingTiles,
   type DbzcCard,
   type DbzcPack,
 } from "../parse/dbzcollection";
@@ -64,7 +59,7 @@ export type DbzcSetSpec = {
   idc?: string;
   /** Défaut : ledger.lang. */
   lang?: string;
-  /** Pas de DL face — titres AJAX seulement (séries IT/ES). */
+  /** Pas de DL face — titres seulement (séries IT/ES). */
   namesOnly?: boolean;
   expectedCards?: number;
   cardsPerBooster?: number;
@@ -80,8 +75,8 @@ export type DbzcLedger = {
   sets: DbzcSetSpec[];
 };
 
-function setIdc(set: DbzcSetSpec, ledger: DbzcLedger): string {
-  return set.idc?.trim() || ledger.collectionIdc?.trim() || DBZC_COLLECTION_IDC;
+function setIdc(set: DbzcSetSpec, ledger: DbzcLedger): string | null {
+  return set.idc?.trim() || ledger.collectionIdc?.trim() || null;
 }
 
 function setLang(set: DbzcSetSpec, ledger: DbzcLedger): string {
@@ -154,8 +149,9 @@ async function harvestSet(
   mkdirSync(staging, { recursive: true });
   const idc = setIdc(set, ledger);
   const lang = setLang(set, ledger);
-  const listingUrl = dbzcSetListingUrl(set.ids, idc);
-  const listingDest = path.join(staging, "listing.html");
+  const listingUrl = dbzcSerieUrl(set.ids);
+  // `listing.html` = capture du site 2v2 : gardée telle quelle.
+  const listingDest = path.join(staging, "serie.html");
   const html = await loadDbzcListingHtml({
     listingUrl,
     dest: listingDest,
@@ -164,11 +160,13 @@ async function harvestSet(
   });
   if (!html) return { cards: 0, packs: 0, ok: 0, skip: 0, fail: 1 };
 
+  const parsed = parseDbzcollectionListing(html);
   if (set.namesOnly) {
-    return harvestNamesOnlySet(set, html, listingUrl, lang, staging, opts);
+    return harvestNamesOnlySet(set, parsed.cards, listingUrl, lang, staging, {
+      force: opts.force,
+    });
   }
 
-  const parsed = parseDbzcollectionListing(html);
   writeJsonFile(path.join(staging, "cards.json"), {
     setCode: set.setCode,
     ids: set.ids,
@@ -228,13 +226,7 @@ async function harvestSet(
       typeof existing?.characterName === "string"
         ? (existing.characterName as string).trim()
         : "";
-    if (opts.force || !characterName) {
-      const infoHtml = await fetchDbzcText(dbzcCardInfoUrl(card.cardId), {
-        minLength: 80,
-      });
-      await sleep(DELAY_MS);
-      characterName = infoHtml ? (parseDbzcCardInfo(infoHtml).name ?? "") : "";
-    }
+    if (opts.force || !characterName) characterName = card.name ?? "";
 
     const title = characterName
       ? characterName
@@ -289,41 +281,39 @@ async function harvestSet(
   };
 }
 
-/** Moisson titres IT/ES : tuiles + AJAX Nom/Numéro, sans faces. */
-async function harvestNamesOnlySet(
+/** Moisson titres IT/ES : numéro, rareté et nom de la page série, sans faces. */
+function harvestNamesOnlySet(
   set: DbzcSetSpec,
-  html: string,
+  cards: readonly DbzcCard[],
   listingUrl: string,
   lang: string,
   staging: string,
   opts: { force?: boolean },
-): Promise<{
+): {
   cards: number;
   packs: number;
   ok: number;
   skip: number;
   fail: number;
-}> {
-  const tiles = parseDbzcListingTiles(html);
+} {
   writeJsonFile(path.join(staging, "cards.json"), {
     setCode: set.setCode,
     ids: set.ids,
     lang,
     namesOnly: true,
     listingUrl,
-    tiles: tiles.map((t) => ({
-      cardId: t.cardId,
-      rarity: t.rarityLabel,
-      grouping: t.grouping,
+    tiles: cards.map((c) => ({
+      cardId: c.cardId,
+      rarity: c.rarityLabel,
+      grouping: c.grouping,
     })),
     harvestedAt: new Date().toISOString(),
   });
 
   let ok = 0;
   let skip = 0;
-  let fail = 0;
 
-  const namedByCardId = new Map<string, string>();
+  const namedByCardId = new Set<string>();
   if (!opts.force) {
     for (const name of readdirSync(staging)) {
       if (!name.endsWith(".json") || name === "cards.json") continue;
@@ -332,53 +322,37 @@ async function harvestNamesOnlySet(
           cardId?: string;
           characterName?: string | null;
         }>(path.join(staging, name));
-        const n = row.characterName?.trim();
-        if (row.cardId && n) namedByCardId.set(row.cardId, n);
+        if (row.cardId && row.characterName?.trim()) {
+          namedByCardId.add(row.cardId);
+        }
       } catch {
         /* skip */
       }
     }
   }
 
-  for (const tile of tiles) {
-    if (!opts.force && namedByCardId.has(tile.cardId)) {
+  for (const card of cards) {
+    if (!opts.force && namedByCardId.has(card.cardId)) {
       skip += 1;
       continue;
     }
-    const infoHtml = await fetchDbzcText(dbzcCardInfoUrl(tile.cardId), {
-      minLength: 80,
-    });
-    await sleep(DELAY_MS);
-    if (!infoHtml) {
-      fail += 1;
-      continue;
-    }
-    const info = parseDbzcCardInfo(infoHtml);
-    const printed = info.printed;
-    if (!printed) {
-      fail += 1;
-      continue;
-    }
-    const grouping = info.grouping ?? tile.grouping;
-    const rarityLabel = info.rarityLabel ?? tile.rarityLabel;
-    const number = printed.padStart(4, "0");
-    const folder = dbcCardFolderName(number, grouping);
-    const characterName = info.name?.trim() || "";
+    const folder = dbcCardFolderName(card.number, card.grouping);
+    const characterName = card.name?.trim() || "";
     const title = characterName
       ? characterName
-      : formatLamincardsReference(set.setCode, printed, rarityLabel);
+      : formatLamincardsReference(set.setCode, card.printed, card.rarityLabel);
 
     writeJsonFile(path.join(staging, `${folder}.json`), {
       setCode: set.setCode,
       lang,
-      printed,
-      number,
-      grouping,
-      rarityLabel,
-      cardId: tile.cardId,
-      thumbPath: tile.thumbPath,
-      facePath: tile.facePath,
-      faceUrl: dbzcAbsoluteUrl(tile.facePath),
+      printed: card.printed,
+      number: card.number,
+      grouping: card.grouping,
+      rarityLabel: card.rarityLabel,
+      cardId: card.cardId,
+      thumbPath: card.thumbPath,
+      facePath: card.facePath,
+      faceUrl: dbzcAbsoluteUrl(card.facePath),
       characterName: characterName || null,
       title,
       namesOnly: true,
@@ -386,7 +360,7 @@ async function harvestNamesOnlySet(
     ok += 1;
   }
 
-  return { cards: tiles.length, packs: 0, ok, skip, fail };
+  return { cards: cards.length, packs: 0, ok, skip, fail: 0 };
 }
 
 export async function harvestDbzcollection(
@@ -687,7 +661,7 @@ export function ingestDbzcollectionSealedProducts(
         releaseDate: set.setCode === "fr2008" ? "2008-11-01" : "2009-11-19",
         declaredCardCount: null,
         cardsPerPack: kind === "booster" ? (set.cardsPerBooster ?? null) : null,
-        path: row.listingUrl || dbzcSetListingUrl(set.ids, setIdc(set, ledger)),
+        path: row.listingUrl || dbzcSerieUrl(set.ids),
         artPath,
       });
     }

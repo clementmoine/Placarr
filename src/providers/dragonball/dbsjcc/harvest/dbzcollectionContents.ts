@@ -2,31 +2,30 @@
  * Moisson « Autres infos » dbzcollection → canal de distribution par carte
  * (Booster / Deck …). Sert à reconstruire les listes starters.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { packDataDir } from "@/lib/packPaths";
-import { fetchDbzcText } from "@/providers/dragonball/shared/dbzcollection/site";
+import { loadDbzcListingHtml } from "@/providers/dragonball/shared/dbzcollection/site";
 
-import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
+import { dbsJccSyncedSourcePath } from "../pack";
 import {
-  dbzcCardInfoUrl,
-  dbzcSetListingUrl,
-  parseDbzcCardDetail,
+  dbzcSerieUrl,
   parseDbzcollectionListing,
 } from "../parse/dbzcollection";
+import {
+  dbsJccDbzcollectionContentsStagingDir,
+  dbzcDetailForTile,
+} from "./dbzcollectionArchive";
 import { dbsjccPrintKey, parseDbsjccNumber } from "../printKey";
 import { readDbzcollectionLedger } from "../scrape/dbzcollection";
 import { foldMarks } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
 const DELAY_MS = 140;
-const SOURCE = "dbzcollection-contents";
 
 export type DbzcContentCard = {
   cardId: string;
@@ -54,10 +53,6 @@ export type DbzcContentsLedger = {
 
 export function dbsJccDbzcollectionContentsPath(): string {
   return dbsJccSyncedSourcePath("dbzcollection-contents.json");
-}
-
-export function dbsJccDbzcollectionContentsStagingDir(): string {
-  return path.join(packDataDir(DBS_JCC_PACK_ID), "staging", SOURCE);
 }
 
 /**
@@ -163,6 +158,30 @@ export function readDbzcollectionContentsLedger(
   }
 }
 
+/**
+ * Lignes du ledger après une moisson : un set relu remplace ses anciennes
+ * lignes, un set non relu (filtre, page en échec) garde les siennes.
+ */
+export function mergeDbzcContentCards(
+  previous: readonly DbzcContentCard[],
+  fresh: readonly DbzcContentCard[],
+): {
+  cards: DbzcContentCard[];
+  otherInfoCounts: Record<string, number>;
+  channelCounts: Record<string, number>;
+} {
+  const reread = new Set(fresh.map((c) => c.setCode));
+  const cards = [...previous.filter((c) => !reread.has(c.setCode)), ...fresh];
+  const otherInfoCounts: Record<string, number> = {};
+  const channelCounts: Record<string, number> = {};
+  for (const card of cards) {
+    const key = card.otherInfo ?? "(empty)";
+    otherInfoCounts[key] = (otherInfoCounts[key] ?? 0) + 1;
+    channelCounts[card.channel] = (channelCounts[card.channel] ?? 0) + 1;
+  }
+  return { cards, otherInfoCounts, channelCounts };
+}
+
 export async function harvestDbzcollectionContents(
   opts: { force?: boolean; argv?: readonly string[]; setCodes?: string[] } = {},
 ): Promise<{ path: string; cards: number }> {
@@ -183,57 +202,33 @@ export async function harvestDbzcollectionContents(
   const staging = dbsJccDbzcollectionContentsStagingDir();
   mkdirSync(staging, { recursive: true });
 
-  const cards: DbzcContentCard[] = [];
-  const otherInfoCounts: Record<string, number> = {};
-  const channelCounts: Record<string, number> = {};
+  const fresh: DbzcContentCard[] = [];
 
   for (const set of sets) {
     const setCode = set.setCode.toLowerCase();
-    const listingUrl = dbzcSetListingUrl(set.ids, ledger.collectionIdc);
-    const listingDest = path.join(staging, `${setCode}.listing.html`);
-    let html: string | null = null;
-    if (!opts.force && existsSync(listingDest)) {
-      html = readFileSync(listingDest, "utf8");
-    } else {
-      html = await fetchDbzcText(listingUrl, { minLength: 200 });
-      await sleep(DELAY_MS);
-      if (html) writeFileSync(listingDest, html, "utf8");
-    }
+    // `<set>.listing.html` = capture du site 2v2 : gardée telle quelle.
+    const html = await loadDbzcListingHtml({
+      listingUrl: dbzcSerieUrl(set.ids),
+      dest: path.join(staging, `${setCode}.serie.html`),
+      force: opts.force,
+      delayMs: DELAY_MS,
+    });
     if (!html) continue;
 
     const parsed = parseDbzcollectionListing(html);
     rawLog.info(`── contents ${setCode} — ${parsed.cards.length} carte(s)`);
 
     for (const tile of parsed.cards) {
-      const detailDest = path.join(staging, `${setCode}_${tile.cardId}.json`);
-      let detail = null as ReturnType<typeof parseDbzcCardDetail> | null;
-      if (!opts.force && existsSync(detailDest)) {
-        try {
-          detail = readJsonFile(detailDest);
-        } catch {
-          detail = null;
-        }
-      }
-      if (!detail) {
-        const ajax = await fetchDbzcText(dbzcCardInfoUrl(tile.cardId), {
-          minLength: 30,
-        });
-        await sleep(DELAY_MS);
-        if (!ajax) continue;
-        detail = parseDbzcCardDetail(ajax, tile.cardId);
-        writeJsonFile(detailDest, detail);
-      }
+      // Page série + fiche 2v2 archivée ; l'archive n'est pas réécrite.
+      const detail = dbzcDetailForTile(setCode, tile, { archiveRoot: staging });
 
       const printed = detail.printed ?? tile.printed ?? null;
       const number = printed ? parseDbsjccNumber(printed) : null;
       const printKey = number != null ? dbsjccPrintKey(setCode, number) : null;
       const otherInfo = detail.otherInfo?.trim() || null;
       const channel = normalizeDbzcDistributionChannel(otherInfo, setCode);
-      const key = otherInfo ?? "(empty)";
-      otherInfoCounts[key] = (otherInfoCounts[key] ?? 0) + 1;
-      channelCounts[channel] = (channelCounts[channel] ?? 0) + 1;
 
-      cards.push({
+      fresh.push({
         cardId: tile.cardId,
         setCode,
         printed,
@@ -247,15 +242,17 @@ export async function harvestDbzcollectionContents(
     }
   }
 
+  const dest = dbsJccDbzcollectionContentsPath();
+  const merged = mergeDbzcContentCards(
+    readDbzcollectionContentsLedger(dest)?.cards ?? [],
+    fresh,
+  );
   const out: DbzcContentsLedger = {
     source: "dbzcollection.fr — Autres infos (canal Booster / Deck)",
     observed: new Date().toISOString().slice(0, 10),
     note: "Canal par carte. Deck partagé = otherInfo « Deck » / « Deck X et Y ». Les listes starters = exclusives du thème + shared du set.",
-    cards,
-    otherInfoCounts,
-    channelCounts,
+    ...merged,
   };
-  const dest = dbsJccDbzcollectionContentsPath();
   writeJsonFile(dest, out);
-  return { path: dest, cards: cards.length };
+  return { path: dest, cards: merged.cards.length };
 }

@@ -17,11 +17,11 @@ les nouvelles fonctions ensuite.
    Gibert, Esprit Jeu, BDfugue, HDJV, AbeBooks, CDandLP et Bédéthèque
    (réparés), Fullset, Smartoys, The Cover Project, tuiles et fiches
    produit \*cards.fr, Goat (Naruto), listes Dragon Ball Masters et Fusion
-   World, Booknode (réparé), Paninimania, galeries et checklists TCDB, article d'annonce de Leclerc, index Pokécardex, feuilles Simey, fiches Lorcana de Play-In (réparées), liste carddass.fr de Bleach, narutotcgcards, nindodb, narutocardguide, Narutopia, Suruga-ya (Naruto), listes Bandai, Avalon, Fril, stop2shop, index Apache, titres Suruga-ya, arcadegamecards, catalogue Data Carddass, prix narutocardgame.gg (réparés), faces Ultra Anime Collection, listing Arcade des Ninja Ranks, cardlists Nikita du Carddass et faces naruto-card.jp (logo écarté) et site officiel Lorcana (réécrit pour WordPress) faits les 18 et 19 décembre (fiche carte sans appelant retirée ;
+   World, Booknode (réparé), Paninimania, galeries et checklists TCDB, article d'annonce de Leclerc, index Pokécardex, feuilles Simey, fiches Lorcana de Play-In (réparées), liste carddass.fr de Bleach, narutotcgcards, nindodb, narutocardguide, Narutopia, Suruga-ya (Naruto), listes Bandai, Avalon, Fril, stop2shop, index Apache, titres Suruga-ya, arcadegamecards, catalogue Data Carddass, prix narutocardgame.gg (réparés), faces Ultra Anime Collection, listing Arcade des Ninja Ranks, cardlists Nikita du Carddass et faces naruto-card.jp (logo écarté), site officiel Lorcana (réécrit pour WordPress) et dbzcollection (réécrit contre le nouveau catalogue) faits les 18 et 19 décembre (fiche carte sans appelant retirée ;
    iCollect, GameTDB et le manifeste Fusion World sont du XML), aucun
    fichier à suivre au 19 décembre (sonde probeG8903 supprimée ; méthode, pièges et liste dans
-   l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres, Chocobonplan,
-   dbzcollection (site refait) reportés, GameTDB (XML, pas du HTML) écarté, avec leur raison).
+   l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
+   reportés, GameTDB (XML, pas du HTML) écarté, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre
    (vocabulaire `imageRole`, verrou ESLint, `pnpm images:audit`, étape du
    skill `add-provider` : `docs/image_roles.md`). Reste : les images déjà

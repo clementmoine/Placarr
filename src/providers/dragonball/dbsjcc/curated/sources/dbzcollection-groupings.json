@@ -1,0 +1,34 @@
+{
+  "source": "dbzcollection.fr — groupings Super JCC fixés par les fiches AJAX 2v2 (pouvoir caché, rareté, caractéristique)",
+  "observed": "2026-12-19",
+  "note": "Le site refait (décembre 2026) ne publie plus les champs qui distinguaient ces cartes, les fiches /2v2/traitements_ajax/get_infos_detail_carte.php renvoient vers l'accueil et la Wayback n'en a aucune capture (CDX vide pour 29879, 29884, 29885). Les JCC part1-10 gardent leur archive (data/dragonball/jcc/staging/dbzcollection-contents), pas Super. Attestation : la face HD actuelle du site est identique octet pour octet (md5) à la face installée dans le dossier du print.",
+  "groupings": [
+    {
+      "setCode": "ss1",
+      "cardId": "29879",
+      "printed": "DB-184",
+      "grouping": "main",
+      "printKey": "dbsjcc:ss1-db0184-main",
+      "faceUrl": "https://www.dbzcollection.fr/cartes/112/431/h3000_29879_carte.jpg",
+      "md5": "0f616332761a4e18c4dad9f1c13434a9"
+    },
+    {
+      "setCode": "ss1",
+      "cardId": "29884",
+      "printed": "DB-189",
+      "grouping": "holo",
+      "printKey": "dbsjcc:ss1-db0189-holo",
+      "faceUrl": "https://www.dbzcollection.fr/cartes/112/431/h3000_29884_carte.jpg",
+      "md5": "cf45d703719b9016e2c02e640a74d119"
+    },
+    {
+      "setCode": "ss1",
+      "cardId": "29885",
+      "printed": "DB-189",
+      "grouping": "holohommesupersaiyan",
+      "printKey": "dbsjcc:ss1-db0189-holohommesupersaiyan",
+      "faceUrl": "https://www.dbzcollection.fr/cartes/112/431/h3000_29885_carte.jpg",
+      "md5": "50e904fd43300dfabfb16f4aae8eb8a3"
+    }
+  ]
+}

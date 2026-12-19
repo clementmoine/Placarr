@@ -699,18 +699,60 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    qui les montre (le Trésor IQ3 sur Invasion épineuse, le coffret
    Collection Starter sur Contrées inconnues), comme sur l'ancien site.
 
-   **dbzcollection (Dragon Ball JCC et Lamincards), pas fait (19 décembre)** :
-   le site a été refait. Toute page `/2v2/` (listings `cartes.php`, fiches
-   AJAX `get_infos_detail_carte.php` / `…_pack.php`) redirige vers le nouveau
-   catalogue (`/catalogue/serie.php?id=…`) ou vers l'accueil. Les deux
-   lecteurs (`dragonball/dbsjcc/parse/dbzcollection.ts`,
-   `dragonball/dbslamincards/parse/dbzcollection.ts`) visent un site qui
-   n'existe plus : les migrer vers Cheerio sur les pages en cache ne
-   servirait à rien. Les ledgers déjà moissonnés restent
-   (`data/dragonball/jcc|lamincards/sources/dbzcollection*.json`), les
-   listings en cache aussi. À réécrire contre le nouveau catalogue (skill
-   `source-research`), un lecteur commun aux deux packs dans
-   `shared/dbzcollection/site.ts`.
+   ~~**dbzcollection (Dragon Ball JCC et Lamincards), pas fait**~~ — fait
+   le 19 décembre, contre le nouveau catalogue. Le site a été refait : toute
+   page `/2v2/` redirige vers `/catalogue/serie.php?id=<ids>` (même `ids`
+   que les ledgers) ou vers l'accueil (fiches AJAX). Les `cardId`, `packId`
+   et chemins d'images (`/cartes/<idc>/<ids>/h400_…`, `h3000_` en HD) n'ont
+   pas bougé. Chaque page série porte toutes ses cartes et packagings dans
+   le JSON `<script id="apercu-donnees">` (numéro, nom, rareté, « Autres
+   infos », images, fiche `/carte/<id>`), lu par Cheerio dans
+   `shared/dbzcollection/site.ts` (`parseDbzcSeriePage`). Les fiches
+   `/carte/<id>` n'en disent pas plus ; on ne les lit pas.
+   Chaque pack garde sa grammaire : `D-1` / `DB-001` côté JCC,
+   Regular/Silver/Gold et `S5` / `G7` côté Lamincards. Les noms IT/ES
+   viennent maintenant de la page série : plus de requête par carte.
+
+   Le nouveau site ne publie plus les stats TCG (prix d'appel, pouvoir,
+   pouvoir caché, nature). Pour les parts 1 à 10, elles restent dans les
+   fiches 2v2 archivées (`data/dragonball/jcc/staging/dbzcollection-contents`,
+   1 398 fiches, 660 avec un pouvoir caché), lues par
+   `dbsjcc/harvest/dbzcollectionArchive.ts` et jamais réécrites. L'archive
+   l'emporte sur le site pour les champs qui fixent les printKeys : le site
+   a renommé Prism → Holo sur trois cartes de la Série 10. Super (ss1–ss6)
+   n'a pas d'archive et la Wayback n'a aucune fiche : les trois groupings
+   ss1 qui venaient de l'AJAX (`db0184-main`, `db0189-holo`,
+   `db0189-holohommesupersaiyan`) sont épinglés dans
+   `dbsjcc/curated/sources/dbzcollection-groupings.json`. Preuve : la face
+   HD actuelle du site est identique (md5) à la face installée. La moisson
+   des pouvoirs ne fait plus de requête. La moisson « Autres infos » ne
+   remplace que les sets qu'elle a relus : un set non relu garde ses lignes.
+   Les anciennes captures (`listing.html`, `listing_<set>.html`,
+   `<set>.listing.html`) restent ; les nouvelles pages sont mises en cache
+   sous `serie*.html`.
+
+   Avant/après, sur les 26 pages série relevées le 19 décembre (lecture
+   seule) :
+   - JCC parts 1–10, promo et SP : 1 398 cartes, comme les listings 2v2 en
+     cache. Mêmes `cardId`. Pour numéro, nom, « Autres infos », canal et
+     grouping : 0 écart avec les ledgers `dbzcollection-names`, `-contents`
+     et `-pouvoirs`.
+   - Super ss1–ss6 : 957 cartes, autant de dossiers que les prints
+     installés. Les lettres d'art `a`/`b`/`c` de ss2–ss5 viennent de la
+     carte canonique posée à l'install, pas de la moisson.
+   - Lamincards : 1 443 cartes lues, contre 1 404 fiches en staging. Aucun
+     dossier perdu, mêmes `cardId`. Seul écart sur les noms : 62 noms
+     moissonnés avec des entités non décodées (`Ka&iuml;o`) sont maintenant
+     propres (`Kaïo`). Nouveau : fror 212 (200), oro 202, smeraldo 225. Les
+     tuiles IT `P`/`R`/`Z` (platino, smeraldo) donnent encore le même
+     numéro que la carte Regular, et la première l'emporte : platino reste
+     à 120 dossiers sur 192 cartes. C'est une grammaire à étendre, pas un
+     défaut de lecture.
+   - Packagings : le site en montre moins sur quelques sets (part6 5→3,
+     part9 6→3, fr2008 4→3, fror 3→2). Les packshots déjà installés
+     restent ; une moisson ne les retire pas.
+
+   Aucune Sync n'a été lancée : elle attend l'accord du propriétaire.
 
    **iCollect (`icollect/indexStore.ts`) et Fusion World
    (`dbsfw/cdn/gus.ts`), hors du point** : sitemaps XML pour l'un,

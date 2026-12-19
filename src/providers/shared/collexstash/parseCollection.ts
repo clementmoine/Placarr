@@ -1,4 +1,6 @@
-import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html"; /**
+import { load } from "cheerio";
+
+/**
  * ColleX (collexstash.com) — page collection publique → visuels d'objets.
  *
  * Source principale : le flux RSC de la page (`self.__next_f`), qui porte
@@ -18,8 +20,8 @@ export type CollexCollectionItem = {
   imageUrl: string;
 };
 
-const IMG_RE =
-  /<img[^>]*\bsrc="(https:\/\/img\.collexstash\.com\/([^/"]+)\/items\/([a-z0-9-]+)\.(?:webp|png|jpe?g)(?:\?[^"#]*)?)"[^>]*>/gi;
+const ITEM_IMAGE =
+  /^https:\/\/img\.collexstash\.com\/([^/"]+)\/items\/([a-z0-9-]+)\.(?:webp|png|jpe?g)(?:\?[^"#]*)?$/i;
 
 /** Mots de fin communs à tous les libellés (le titre de la collection). */
 function commonWordSuffix(labels: readonly string[]): string[] {
@@ -79,17 +81,16 @@ function itemsFromImgTags(html: string): CollexCollectionItem[] {
     alt: string;
   }[] = [];
   const seen = new Set<string>();
-  for (const m of html.matchAll(IMG_RE)) {
-    const [tag, imageUrl, folder, slug] = m as unknown as [
-      string,
-      string,
-      string,
-      string,
-    ];
+  const $ = load(html);
+  for (const img of $('img[src^="https://img.collexstash.com/"]').toArray()) {
+    const imageUrl = $(img).attr("src")!.trim();
+    const match = ITEM_IMAGE.exec(imageUrl);
+    if (!match) continue;
+    const [, folder, slug] = match as unknown as [string, string, string];
     const key = `${folder}/${slug}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const alt = decodeEntities(/\balt="([^"]*)"/i.exec(tag)?.[1] ?? "").trim();
+    const alt = ($(img).attr("alt") ?? "").trim();
     rows.push({ folder, slug, imageUrl, alt });
   }
 

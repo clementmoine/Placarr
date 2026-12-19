@@ -602,7 +602,8 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
 
    **Reste au 19 décembre, recompté** (le compteur de `docs/backlog.md`
    était descendu à 2 en retirant des fichiers sans les recompter) :
-   21 fichiers lisent encore du HTML par regex.
+   21 fichiers lisent encore du HTML par regex (20 après le report du
+   site officiel Lorcana, ci-dessous).
 
    - part Naruto (8) : `narutocarddass/parse/catalogues.ts` (lecteurs
      Nikita), `narutodatacarddass/parse/catalogues.ts`,
@@ -611,8 +612,7 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
      `naruto/shared/gg/ggArchiveHarvest.ts`,
      `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,
      `narutoranks/parse/catalogues.ts` ;
-   - autres sources (13) : `lorcana/lorcanatcg/scrape/officialSite.ts`,
-     `shared/collexstash/parseCollection.ts`,
+   - autres sources (12) : `shared/collexstash/parseCollection.ts`,
      `shared/tcgcards/parseCommonBacks.ts`, et une seule regex restante
      dans `myludo/fetch.ts` (meta), `howlongtobeat/fetch.ts` et
      `backmarket/fetch.ts` (script JSON), `canalbd/fetch.ts` (h1),
@@ -620,6 +620,17 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
      (découpe sur `<br>`), `shared/bookshopStorefront.ts` (title),
      `dragonball/dbsfw/parse/cardDetail.ts` et
      `dragonball/dbscg/harvest/mastersFacts.ts` (texte de cellule).
+
+   **Site officiel Lorcana (`lorcana/lorcanatcg/scrape/officialSite.ts`),
+   pas fait (19 décembre)** : disneylorcana.com est passé sous WordPress. Le
+   menu Produits lie `https://disneylorcana.com/fr/product/<slug>/` (le
+   lecteur attend `href="/fr-FR/product/<slug>"` suivi d'un `<h1>`) : 0
+   produit lu, sur la page du jour comme sur celle en cache du 21 novembre.
+   Les images des fiches sont sur `i0.wp.com/disneylorcana.com/wp-content/…`
+   (le lecteur ne garde que `ravensburger.cloud`) : 0 packshot, 0 logo,
+   0 spoiler sur 11 fiches. Le ledger `data/lorcana/logs/official-site-pages.json`
+   a été réécrit vide le 17 décembre, `staging/official-site/packshots` est
+   vide. À réécrire contre le nouveau site (skill `source-research`).
 
    **dbzcollection (Dragon Ball JCC et Lamincards), pas fait (19 décembre)** :
    le site a été refait. Toute page `/2v2/` (listings `cartes.php`, fiches

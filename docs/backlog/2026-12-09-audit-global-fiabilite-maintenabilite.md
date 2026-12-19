@@ -458,6 +458,8 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      répond 400, `?page=2` ne rend rien ; à rechercher (skill
      `source-research`) avant toute nouvelle Extract Mythos, qui
      réécrirait un ledger partiel ;
+   - cardlists nikita (`shared/nikita/cardlist.ts`, Bleach SCB et Dragon
+     Ball Card Game), quatre listes réelles : sortie identique ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste

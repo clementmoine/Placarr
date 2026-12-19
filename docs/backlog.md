@@ -18,7 +18,7 @@ les nouvelles fonctions ensuite.
    (réparés), Fullset, Smartoys, The Cover Project, tuiles et fiches
    produit \*cards.fr, Goat (Naruto), listes Dragon Ball Masters et Fusion
    World, Booknode (réparé), Paninimania, galeries et checklists TCDB, article d'annonce de Leclerc, index Pokécardex, feuilles Simey, fiches Lorcana de Play-In (réparées), liste carddass.fr de Bleach, narutotcgcards, nindodb, narutocardguide, Narutopia, Suruga-ya (Naruto), listes Bandai, Avalon, Fril et stop2shop faits les 18 et 19 décembre (fiche carte sans appelant retirée ;
-   iCollect, GameTDB et le manifeste Fusion World sont du XML), 10
+   iCollect, GameTDB et le manifeste Fusion World sont du XML), 9
    fichiers à suivre (méthode, pièges et liste dans
    l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
    reportés, GameTDB (XML, pas du HTML) écarté, avec leur raison).

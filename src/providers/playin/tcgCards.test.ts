@@ -104,3 +104,27 @@ describe("parsePlayInCardPageHtml + printKey match", () => {
     expect(playInCardMatchesPrintKey(page, "lorcana:1-1-p1")).toBe(false);
   });
 });
+
+describe("parsePlayInCardPageHtml — fiche du 2026-12-19", () => {
+  it("prend l'édition choisie dans le sélecteur, pas un « Chapitre » ailleurs dans la page", () => {
+    const html = `
+      <script>self.__next_f.push([1,"{\\"title\\":\\"Booster Hyperia City Chapitre 14 - Disney Lorcana FR\\"}"])</script>
+      <h1>Belle - Inventrice Belle - Inventive Engineer</h1>
+      <img src="https://media.play-in.com/images/cartes/lor_fab/156.png" />
+      <select aria-hidden="true" id="select:_r_5_:select">
+        <option value="1296" selected="">Fabuleux Chapitre 9</option>
+        <option value="1156">Premier Chapitre</option>
+      </select>
+      <p><span>N° de carte</span><span>156</span></p>
+      <span>Mint/Nmint</span><span>0,35 €</span>
+    `;
+    const page = parsePlayInCardPageHtml(
+      html,
+      "https://www.play-in.com/fr/carte/51193/belle-inventrice",
+    );
+    expect(page.setLabel).toBe("Fabuleux Chapitre 9");
+    expect(page.setCode).toBe("9");
+    expect(page.cardNumber).toBe("156");
+    expect(playInCardMatchesPrintKey(page, "lorcana:9-156")).toBe(true);
+  });
+});

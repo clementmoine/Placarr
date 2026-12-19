@@ -9,6 +9,8 @@
  * Ce module parse cette structure une fois pour toutes ; l'identité (comment
  * la ref imprimée devient un printKey) reste chez chaque provider.
  */
+import { load } from "cheerio";
+
 import { httpGet } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
@@ -38,14 +40,16 @@ export type NikitaCardlistRow = {
   cardTypeLabel: string | null;
 };
 
-const ROW_RE = /<tr>([\s\S]*?)<\/tr>/g;
 const KEY = "[A-Z]+-?\\d+";
-const EXP_RE = /\?exp=([^']+)'>([^<]+)<\/a>/;
-const CTYPE_RE = /\?ctype=([^']+)'>([^<]+)<\/a>/;
+const REF_RE = new RegExp(`^(${KEY})$`, "i");
 
 /**
  * Parse les lignes d'une cardlist nikita. Dédoublonne par ref imprimée ;
  * ne rend que ce que la page affiche — jamais de titre inventé.
+ *
+ * Une ligne `<tr>` : la face (`<img src='/img/card/{game}/{ref}.jpg'>`), puis
+ * le titre en gras (`<span style='…font-size:120%;'>REF　<a href='?name=…'>`),
+ * l'extension (`?exp=`) et le type (`?ctype=`).
  *
  * Certaines faces n'existent que sous un suffixe de reprint (`B-014_2.jpg`) :
  * on conserve le stem fichier réel pour `faceUrl`, tout en identifiant la
@@ -55,31 +59,37 @@ export function parseNikitaCardlistRows(
   html: string,
   game: string,
 ): NikitaCardlistRow[] {
-  const imgRe = new RegExp(`/img/card/${game}/(${KEY})(_\\d+)?\\.jpg`, "i");
-  const headRe = new RegExp(
-    `font-size:120%;'>\\s*(${KEY})\\s*　<a href='\\?name=[^']*'>([^<]+)</a>`,
-    "i",
-  );
+  const imgRe = new RegExp(`/img/card/${game}/(${KEY})(_\\d+)?\\.jpg$`, "i");
+  const $ = load(html);
   const out: NikitaCardlistRow[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(ROW_RE)) {
-    const row = match[1] ?? "";
-    const img = imgRe.exec(row);
-    const head = headRe.exec(row);
-    const key = (img?.[1] ?? head?.[1] ?? "").toUpperCase();
-    const name = (head?.[2] ?? "").trim();
-    if (!key || !name) continue;
+  for (const element of $("tr").toArray()) {
+    const row = $(element);
+    const img = row
+      .find("img[src]")
+      .toArray()
+      .map((node) => imgRe.exec($(node).attr("src") ?? ""))
+      .find(Boolean);
+    const heading = row.find('span[style*="font-size:120%"]').first();
+    const headRef = heading
+      .contents()
+      .first()
+      .text()
+      .replace(/[\s\u3000]+/g, "")
+      .match(REF_RE)?.[1];
+    const name = heading.find('a[href^="?name="]').first().text().trim();
+    const key = (img?.[1] ?? headRef ?? "").toUpperCase();
+    if (!key || !name || !headRef) continue;
     if (seen.has(key)) continue;
     seen.add(key);
-    const exp = EXP_RE.exec(row);
-    const ctype = CTYPE_RE.exec(row);
     const faceStem = img ? `${img[1]!.toUpperCase()}${img[2] ?? ""}` : key;
     out.push({
       printedRef: key,
       nameJa: name,
       faceUrl: nikitaFaceUrl(game, faceStem),
-      setLabel: exp?.[2]?.trim() || null,
-      cardTypeLabel: ctype?.[2]?.trim() || null,
+      setLabel: row.find('a[href^="?exp="]').first().text().trim() || null,
+      cardTypeLabel:
+        row.find('a[href^="?ctype="]').first().text().trim() || null,
     });
   }
   return out;

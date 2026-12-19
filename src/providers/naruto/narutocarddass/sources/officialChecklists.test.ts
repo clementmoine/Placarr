@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { decodeHtmlEntities } from "@/lib/text/html";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -20,8 +21,9 @@ const EN_ROW = (printed: string, name: string, rarity: string, pad = "") =>
   `<div class="card_col2" title="Card Type">Ninja</div>` +
   `<div class="card_col3" title="Rarity">${rarity}</div></div>`;
 
+// Chaque ligne dans sa <table> : un <tr> isolé disparaît au parseur HTML5.
 const JP_ROW = (mark: string, n: number, name: string, volume: string) =>
-  `<tr><td>${mark}-${n}</td>\n<td><a><font color="#000066">${name}</font></a></td>\n<td>${volume}</td></tr>`;
+  `<table><tr><td>${mark}-${n}</td>\n<td><a><font color="#000066">${name}</font></a></td>\n<td>${volume}</td></tr></table>`;
 
 const enSeed = {
   meta: { line: "en-ccg" },
@@ -169,9 +171,29 @@ describe("régénération depuis le miroir Wayback local", () => {
         pages.bandaicgEn,
       );
       const jp = buildCarddasJpCardlistLedger(seed.carddasJp, pages.carddasJp);
-      const previousEn: Array<{ number: string; rarity: string | null }> =
-        readNarutoCarddassSyncedSource("bandaicg-en-cardlist.json").cards;
-      expect(strip(en.cards)).toEqual(strip(previousEn));
+      const previousEn: Array<{
+        number: string;
+        name: string;
+        setCode: string;
+        rarity: string | null;
+      }> = readNarutoCarddassSyncedSource("bandaicg-en-cardlist.json").cards;
+      // Mêmes cartes. Un nom ne change que s'il était tronqué au `<br>` (le
+      // nouveau le prolonge) ou gardait une entité (`&quot;`) : lecture
+      // Cheerio du 19 décembre, avant la Sync qui réécrit le ledger.
+      const keys = (cards: Array<{ setCode: string; number: string }>) =>
+        cards.map((c) => `${c.setCode}|${c.number}`).sort();
+      expect(keys(en.cards)).toEqual(keys(previousEn));
+      const name = new Map(en.cards.map((c) => [c.number, c.name]));
+      expect(
+        previousEn.filter((c) => {
+          const now = name.get(c.number) ?? "";
+          return (
+            now !== c.name &&
+            !now.startsWith(c.name) &&
+            now !== decodeHtmlEntities(c.name)
+          );
+        }),
+      ).toEqual([]);
       // Rareté : jamais de valeur changée ; un trou de l'ancien ledger peut
       // être comblé (le parseur lit maintenant les lignes longues du set 12).
       const rarity = new Map(en.cards.map((c) => [c.number, c.rarity]));

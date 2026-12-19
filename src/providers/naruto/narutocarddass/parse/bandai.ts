@@ -2,6 +2,9 @@
  * Naruto Carddass bandai parsers.
  */
 
+import { load } from "cheerio";
+
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
 import { buildPrintKey, printCardFolder } from "@/core/identify/printKey";
@@ -150,8 +153,7 @@ export { cardTypeFromCollectorNumber } from "../identity";
  */
 export type BandaicgEnCardlistRow = BandaicgEnCardlistCard;
 
-const bandaicgCardlist_ROW_RE =
-  /card_col1"[^>]*>\s*([A-Z]{1,3}-?(?:US-?)?\d+)\s*<\/div>\s*<div class="card_link">(?:<a\b[^>]*>)?([^<]+)/gi;
+const BANDAICG_PRINTED = /^[A-Z]{1,3}-?(?:US-?)?\d+$/i;
 
 export function bandaicgEnCardlistLedger(): ChecklistLedger<BandaicgEnCardlistRow> | null {
   return generatedChecklist<BandaicgEnCardlistRow>("bandaicg-en-cardlist.json");
@@ -181,24 +183,22 @@ export function parseBandaicgCardlistHtml(
     rarity: string | null;
   }> = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(bandaicgCardlist_ROW_RE)) {
-    const printed = match[1]!.replace(/\s+/g, "").toUpperCase();
+  const $ = load(html);
+  // Une ligne `.card_row` : numéro, nom (lien), type, rareté.
+  $(".card_col1").each((_, cell) => {
+    const link = $(cell).next();
+    if (!link.hasClass("card_link")) return;
+    const printed = $(cell).text().replace(/\s+/g, "").toUpperCase();
+    if (!BANDAICG_PRINTED.test(printed)) return;
     const parsed = parseEnCcgPrintedRef(printed);
-    if (!parsed?.number || parsed.usExclusive) continue;
-    if (seen.has(parsed.number)) continue;
-    const name = match[2]!.replace(/\s+/g, " ").trim();
-    if (!name) continue;
-    // La rareté est dans la même ligne (`card_row`) ; certaines pages (s12)
-    // y glissent un long `onmouseover`, d'où une fenêtre bornée par la ligne
-    // suivante plutôt qu'un nombre fixe de caractères.
-    const rowStart = match.index ?? 0;
-    const nextRow = html.indexOf(
-      'class="card_row"',
-      rowStart + match[0].length,
-    );
-    const rarityMatch = html
-      .slice(rowStart, nextRow === -1 ? undefined : nextRow)
-      .match(/card_col3"[^>]*>\s*([^<]+)\s*</i);
+    if (!parsed?.number || parsed.usExclusive) return;
+    if (seen.has(parsed.number)) return;
+    // Le nom est dans le lien ; le texte d'effet, caché, est à côté. Un
+    // `<br>` coupe certains noms en deux lignes : il vaut une espace.
+    const anchor = link.children("a").first();
+    const name = elementLine(anchor.length ? anchor : link) ?? "";
+    if (!name) return;
+    const rarity = $(cell).parent().find(".card_col3").first().text().trim();
     seen.add(parsed.number);
     out.push({
       number: parsed.number,
@@ -206,9 +206,9 @@ export function parseBandaicgCardlistHtml(
       name,
       setCode,
       printed,
-      rarity: rarityMatch?.[1]?.trim() || null,
+      rarity: rarity || null,
     });
-  }
+  });
   return out;
 }
 
@@ -428,8 +428,7 @@ const VOLUME_SET: Record<string, string> = {
   巻ノ十七: "maki17",
 };
 
-const carddasJpCardlist_ROW_RE =
-  />(忍|術|作|依)[-−]?(\d+)<\/td>\s*<td[^>]*>[\s\S]*?<font color="[^"]+">([^<]+)<\/font>[\s\S]*?<\/td>\s*<td[^>]*>([^<]+)<\/td>/g;
+const CARDDAS_JP_PRINTED = /^(忍|術|作|依)[-−]?(\d+)$/;
 
 export function carddasJpCardlistLedger(): ChecklistLedger<CarddasJpCardlistRow> | null {
   return generatedChecklist<CarddasJpCardlistRow>("carddas-jp-cardlist.json");
@@ -463,24 +462,26 @@ export function parseCarddasJpCardlistHtml(
     volume: string;
   }> = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(carddasJpCardlist_ROW_RE)) {
-    const prefix = PREFIX[match[1]!];
-    if (!prefix) continue;
-    const n = Number.parseInt(match[2]!, 10);
-    if (!Number.isFinite(n) || n < 1) continue;
+  const $ = load(html);
+  // Cellule du numéro, puis nom (en <font>) et volume.
+  $("td").each((_, cell) => {
+    const m = CARDDAS_JP_PRINTED.exec($(cell).text());
+    if (!m) return;
+    const prefix = PREFIX[m[1]!];
+    if (!prefix) return;
+    const n = Number.parseInt(m[2]!, 10);
+    if (!Number.isFinite(n) || n < 1) return;
     const number = `${prefix}${String(n).padStart(4, "0")}`;
-    if (seen.has(number)) continue;
-    const volume = match[4]!.replace(/\s+/g, "");
+    if (seen.has(number)) return;
+    const [nameCell, volumeCell] = $(cell).nextAll("td").toArray();
+    if (!nameCell || !volumeCell) return;
+    const name = $(nameCell).find("font[color]").first().text().trim();
+    const volume = $(volumeCell).text().replace(/\s+/g, "");
+    if (!name || !volume) return;
     const setCode = carddasJpVolumeSetCode(volume) ?? fallbackSet;
     seen.add(number);
-    out.push({
-      printed: `${match[1]}-${n}`,
-      number,
-      name: match[3]!.trim(),
-      setCode,
-      volume,
-    });
-  }
+    out.push({ printed: `${m[1]}-${n}`, number, name, setCode, volume });
+  });
   return out;
 }
 

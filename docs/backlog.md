@@ -14,11 +14,11 @@ les nouvelles fonctions ensuite.
    AchatMoinsCher, LDDb, Redump, Blu-ray.com, PrestaShop, Babelio,
    Philibert, Planète BD, Freakxy, Games Database, iCollect, les tuiles
    Coleka (lecteur partagé, Leclerc et Bleach compris), OGDB, BDphile,
-   Gibert, Esprit Jeu, BDfugue, HDJV, AbeBooks et CDandLP (réparés),
-   Fullset, Smartoys, The Cover Project faits les 18 et 19 décembre,
-   41 fichiers à suivre (méthode, pièges et liste dans
+   Gibert, Esprit Jeu, BDfugue, HDJV, AbeBooks, CDandLP et Bédéthèque
+   (réparés), Fullset, Smartoys, The Cover Project faits les 18 et
+   19 décembre, 39 fichiers à suivre (méthode, pièges et liste dans
    l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
-   reportés, avec leur raison).
+   reportés, GameTDB (XML, pas du HTML) écarté, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre
    (vocabulaire `imageRole`, verrou ESLint, `pnpm images:audit`, étape du
    skill `add-provider` : `docs/image_roles.md`). Reste : les images déjà

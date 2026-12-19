@@ -207,7 +207,8 @@ source, sous les tests existants.
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
    **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
    **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks**,
-   **Smartoys**, **CDandLP** et **The Cover Project**. Méthode
+   **Smartoys**, **CDandLP**, **The Cover Project** et **Bédéthèque**.
+   Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -363,6 +364,18 @@ source, sous les tests existants.
      `BARCODE_CACHE_VERSION` → v102 ;
    - The Cover Project, 8 recherches et 24 pages de jeu : sortie
      identique ;
+   - Bédéthèque, 25 fiches et 5 pages de série : **source cassée**. Le
+     gabarit actuel range les détails dans une fiche `dl.bdt-sheet` par
+     édition, le métier après le lien (`<small>(Scénario)</small>`) et
+     les annonces en `div.bdt-classified` : éditeur, année, dépôt légal,
+     format et auteurs étaient vides sur les 25 fiches. Le code-barres
+     venait du champ caché `EAN` du widget d'achat, souvent celui d'une
+     autre édition (réédition pour une EO sans ISBN, édition voisine,
+     « bdg-22956 ») : il vient du champ « EAN/ISBN » de la fiche de
+     l'album, ISBN-10 converti (`bookIdentifierToEan13`), vide sinon.
+     3 codes-barres faux retirés, 2 corrigés ; « <Collectif> » gardé ;
+     un one-shot ne prend plus « Connexion » pour sous-titre.
+     `BARCODE_CACHE_VERSION` → v103 ;
 
    Pièges vus en route :
 
@@ -407,6 +420,12 @@ source, sous les tests existants.
    commentaire, au milieu de l'article : aucun sous-arbre DOM n'y répond.
    Il faut d'abord décider, sur de vraies fiches, quels blocs portent les
    images du produit.
+
+   **GameTDB, laissé tel quel (19 décembre)** : ses regex lisent les bases
+   XML (`wiitdb.xml`, `dstdb.xml`…, plusieurs dizaines de Mo une fois
+   décompressées) bloc `<game>` par bloc, schéma fixe publié par GameTDB.
+   Ce n'est pas du HTML de page, et charger la base entière dans un DOM
+   coûterait plus que le gain ; il sort du point 6.
 
 7. **Shopify côté TCG — vérifié le 9 décembre.** Le constat de départ était
    faux : seule la moisson Chitoroshop (Naruto Data Carddass, Dragon Ball

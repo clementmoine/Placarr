@@ -2,17 +2,19 @@ import { describe, expect, it, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { NikitaCardFacts } from "../parse/catalogues";
+import type { NikitaCardFacts } from "../parse/nikita";
+import { mergeGgClassicTitlesIntoIndex } from "./narutocardgameGg";
+import { loadNarutoCardsCaLedger } from "./narutocardsCa";
+import { factsByDiskId } from "./nikita";
+import {
+  CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER,
+  cardgameclubItShouldAbortFaceDownloads,
+} from "./cardgameclub";
 import {
   hinokunianPages,
   loadHinokunianFacts,
   scrapeHinokunian,
-  CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER,
-  cardgameclubItShouldAbortFaceDownloads,
-  mergeGgClassicTitlesIntoIndex,
-  loadNarutoCardsCaLedger,
-  factsByDiskId,
-} from "./catalogues";
+} from "./hinokunian";
 
 // —— scrapeHinokunian ——
 {

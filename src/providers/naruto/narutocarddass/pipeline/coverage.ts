@@ -20,7 +20,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { dataRoot } from "@/lib/runtimeData";
 import { NARUTO_PACK_ID, apacheIndexPath } from "../identity";
 import { loadNarutoCardsIndexFromSqlite } from "../indexStore";
-import { loadNarutoJaFacts } from "../scrape/catalogues";
+import { loadNarutoJaFacts } from "../scrape/nikita";
 import {
   MANGA_NEWS_DECKS,
   htmlToChecklistText,
@@ -30,7 +30,7 @@ import {
   uniqueNumbers,
   type MangaNewsChecklistLine,
   type MangaNewsDeckMeta,
-} from "../parse/catalogues";
+} from "../parse/mangaNews";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";

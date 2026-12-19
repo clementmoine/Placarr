@@ -39,20 +39,18 @@ import {
 } from "../parse/bandai";
 import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { parseEnCcgPrintedRef } from "../parse/bandai";
-import { mergeGoatEnCcgIntoIndex } from "../scrape/catalogues";
-import { mergeGgClassicTitlesIntoIndex } from "../scrape/catalogues";
+import { mergeGoatEnCcgIntoIndex } from "../scrape/goat";
+import { mergeGgClassicTitlesIntoIndex } from "../scrape/narutocardgameGg";
 import {
   mergeNarutoCardsCaIntoIndex,
   type NarutoCardsCaCard,
-} from "../parse/catalogues";
-import {
-  mergeCardgameclubItIntoIndex,
-  mergeCollectorsCometLedgerIntoIndex,
-  mergeNarutoCardsCaLedgerIntoIndex,
-  mergeNarutoCardsNetLedgerIntoIndex,
-  mergePrimegameItLedgerIntoIndex,
-} from "../scrape/catalogues";
-import { mergeFansetEnTitlesIntoIndex } from "../parse/catalogues";
+} from "../parse/narutocardsCa";
+import { mergeNarutoCardsNetLedgerIntoIndex } from "../scrape/narutocardsNet";
+import { mergeNarutoCardsCaLedgerIntoIndex } from "../scrape/narutocardsCa";
+import { mergePrimegameItLedgerIntoIndex } from "../scrape/primegame";
+import { mergeCardgameclubItIntoIndex } from "../scrape/cardgameclub";
+import { mergeCollectorsCometLedgerIntoIndex } from "../scrape/collectorsComet";
+import { mergeFansetEnTitlesIntoIndex } from "../parse/fanset";
 import {
   loadColekaCarddassFrLedger,
   mergeColekaS6ItIntoIndex,

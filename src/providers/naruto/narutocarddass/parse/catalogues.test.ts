@@ -12,67 +12,24 @@ import {
 import tcdbEnCcg from "../curated/sources/tcdb-en-ccg.json";
 import { narutoDiskCardId } from "../identity";
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import { goatEnCcgSetsToScrape } from "../scrape/catalogues";
+import { goatEnCcgSetsToScrape } from "../scrape/goat";
 import { pickTitleForNumber, titlesForPrints } from "../sources/titles";
 import {
-  parseGoatCataloguePage,
-  parseGoatProductName,
-  mergeGoatEnCcgCardsIntoIndex,
-  parseGoatEnCcgListing,
-  rememberGoatEnCcgCard,
-  type GoatEnCcgCard,
-  decodeHinokunianHtml,
-  hinokunianPageUrl,
-  parseHinokunianAlts,
-  parseHinokunianPage,
-  parseHinokunianTable,
-  toHalfWidth,
-  cardgameclubItCuratedCards,
-  mergeCardgameclubItCardsIntoIndex,
-  parseCardgameclubItListing,
-  parseCardgameclubItListingFaces,
-  parseCardgameclubItTitle,
-  parsePrimegameExpansions,
-  parsePrimegameSinglesAjax,
-  parsePrimegameSinglesResultCount,
-  primegameExpansionSetCode,
-  parseNikitaCardlist,
-  nikitaNrtFaceUrl,
-  nikitaNrtFileToDiskId,
-  nikitaNrtVolumeSetCode,
-  parseNikitaNrtImgList,
-  mergeNarutoCardsCaIntoIndex,
-  narutoCardsCaHintBelongsOnDisk,
-  narutoCardsCaMayMintPrint,
-  narutoCardsCaSetsToScrape,
-  parseNarutoCardsCaLabel,
-  parseNarutoCardsCaSetHtml,
-  mergeNarutoCardsNetIntoIndex,
-  parseNarutoCardsNetCardUrl,
-  parseNarutoCardsNetSitemap,
-  printedRefFromNarutoCardsNetSuffix,
-  slugToNarutoCardsNetName,
   assignVintageNarutoDiskIds,
   normalizeVintageNarutoName,
   parseVintageNarutoCcgBundle,
   vintageNarutoOldCardId,
   withCcgtraderFaces,
-  cleanCollectorsCometProductName,
-  collectorsCometEditionSetCode,
-  mergeCollectorsCometIntoIndex,
-  parseCollectorsCometProduct,
-  fansetEnTitleCards,
-  mergeFansetEnTitlesIntoIndex,
-  htmlToChecklistText,
-  mangaNewsDeckImageUrl,
-  normalizeCardNumber,
-  parseMangaNewsChecklistText,
-  uniqueNumbers,
+} from "./vintage";
+import { fansetEnTitleCards, mergeFansetEnTitlesIntoIndex } from "./fanset";
+import {
   parseTcdbNarutoRef,
   parseTcdbSidFromUrl,
   tcdbAcronymToSeries,
   tcdbNarutoSidIngestPolicy,
   tcdbNarutoSidKind,
+} from "./tcdb";
+import {
   driveFaceAppearanceSet,
   driveFaceDiskId,
   driveFolderSetCode,
@@ -83,7 +40,71 @@ import {
   parseDriveEmbeddedFolderHtml,
   parseDriveNarutoFaceFilename,
   pickDriveFaceWinner,
-} from "./catalogues";
+} from "./drive";
+import {
+  htmlToChecklistText,
+  mangaNewsDeckImageUrl,
+  normalizeCardNumber,
+  parseMangaNewsChecklistText,
+  uniqueNumbers,
+} from "./mangaNews";
+import {
+  cleanCollectorsCometProductName,
+  collectorsCometEditionSetCode,
+  mergeCollectorsCometIntoIndex,
+  parseCollectorsCometProduct,
+} from "./collectorsComet";
+import {
+  mergeNarutoCardsNetIntoIndex,
+  parseNarutoCardsNetCardUrl,
+  parseNarutoCardsNetSitemap,
+  printedRefFromNarutoCardsNetSuffix,
+  slugToNarutoCardsNetName,
+} from "./narutocardsNet";
+import {
+  mergeNarutoCardsCaIntoIndex,
+  narutoCardsCaHintBelongsOnDisk,
+  narutoCardsCaMayMintPrint,
+  narutoCardsCaSetsToScrape,
+  parseNarutoCardsCaLabel,
+  parseNarutoCardsCaSetHtml,
+} from "./narutocardsCa";
+import {
+  nikitaNrtFaceUrl,
+  nikitaNrtFileToDiskId,
+  nikitaNrtVolumeSetCode,
+  parseNikitaNrtImgList,
+} from "./nikitaNrt";
+import { parseNikitaCardlist } from "./nikita";
+import {
+  parsePrimegameExpansions,
+  parsePrimegameSinglesAjax,
+  parsePrimegameSinglesResultCount,
+  primegameExpansionSetCode,
+} from "./primegame";
+import {
+  cardgameclubItCuratedCards,
+  mergeCardgameclubItCardsIntoIndex,
+  parseCardgameclubItListing,
+  parseCardgameclubItListingFaces,
+  parseCardgameclubItTitle,
+} from "./cardgameclub";
+import {
+  decodeHinokunianHtml,
+  hinokunianPageUrl,
+  parseHinokunianAlts,
+  parseHinokunianPage,
+  parseHinokunianTable,
+  toHalfWidth,
+} from "./hinokunian";
+import {
+  parseGoatCataloguePage,
+  parseGoatProductName,
+  mergeGoatEnCcgCardsIntoIndex,
+  parseGoatEnCcgListing,
+  rememberGoatEnCcgCard,
+  type GoatEnCcgCard,
+} from "./goat";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const vintage = readNarutoCarddassSyncedSource("vintage-naruto-ccg.json");

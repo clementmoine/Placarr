@@ -22,10 +22,7 @@ import {
 import { dataRoot } from "@/lib/runtimeData";
 import type { MetadataFact } from "@/types/metadataProvider";
 import { pickPreferredFaceArtFilename } from "./parse/bandai";
-import {
-  normalizeCardNumber,
-  type MangaNewsCardType,
-} from "./parse/catalogues";
+import { normalizeCardNumber, type MangaNewsCardType } from "./parse/mangaNews";
 import { listNarutoCardDirs } from "./disk";
 import {
   type NarutoPrintRow,

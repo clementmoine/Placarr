@@ -22,13 +22,13 @@ import { packStagingDir } from "@/lib/packPaths";
 import {
   loadHinokunianFacts,
   type HinokunianFactsFile,
-} from "@/providers/naruto/narutocarddass/scrape/catalogues";
+} from "../narutocarddass/scrape/hinokunian";
 
 import {
   dataCarddassChecklistPath,
   readDataCarddassChecklist,
   type DataCarddassChecklistCard,
-} from "./pipeline/ledgers";
+} from "@/providers/naruto/narutodatacarddass/pipeline/ledgers";
 import {
   decodeOfficialCardlistBytes,
   looksLikeMojibakeJa,
@@ -46,18 +46,18 @@ import {
   parseSurugaDataCarddassPrintedFromTitle,
   type NaoYoshiSeesaaRow,
   type OfficialDcdCard,
-} from "./parse/catalogues";
-import { mergeSurugaHtmlIntoListingsTsv } from "./pipeline/surugaPaste";
+} from "@/providers/naruto/narutodatacarddass/parse/catalogues";
+import { mergeSurugaHtmlIntoListingsTsv } from "@/providers/naruto/narutodatacarddass/pipeline/surugaPaste";
 import {
   NARUTO_DATA_CARDDASS_PACK_ID,
   narutoDataCarddassSourcePath,
   narutoDataCarddassSyncedSourcePath,
-} from "./pack";
+} from "@/providers/naruto/narutodatacarddass/pack";
 import {
   formatDataCarddassReference,
   isDataCarddassSetCode,
   parseDataCarddassPrinted,
-} from "./printKey";
+} from "@/providers/naruto/narutodatacarddass/printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
 import {

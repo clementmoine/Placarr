@@ -26,7 +26,7 @@ import {
   narutoCuratedReconstructedProvenancePath,
   narutoDiskCardId,
 } from "../identity";
-import { parseTcdbNarutoRef } from "../parse/catalogues";
+import { parseTcdbNarutoRef } from "../parse/tcdb";
 import { mercariIngestFaces } from "../sources/faces";
 import {
   curatedDestStale,

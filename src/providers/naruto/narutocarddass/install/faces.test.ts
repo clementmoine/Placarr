@@ -12,7 +12,7 @@ import path from "node:path";
 import { NARUTO_STAGING_DRIVE } from "../harvest";
 import { promoteNarutoFace } from "../disk";
 import { narutoDiskCardId } from "../identity";
-import { driveEnhancedFolders } from "../parse/catalogues";
+import { driveEnhancedFolders } from "../parse/drive";
 import {
   installMercariFaces,
   installTvTokyoFaces,

@@ -9,13 +9,15 @@ import {
   narutoDiskCardId,
   parseNarutoCollector,
   canonicalNarutoDiskPrefix,
-  reconcileNarutoFrChecklistSet,
   resolveNarutoLedgerPrintKeys,
   createNarutoLedgerPrintTargets,
 } from "../identity";
 import { goatCdnOriginal } from "../sources/packshots";
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import { narutoLedgerTitleKey } from "../mergeLedgerTitles";
+import {
+  mergeNarutoLedgerTitles,
+  narutoLedgerTitleKey,
+} from "../mergeLedgerTitles";
 import { parseEnCcgPrintedRef, carddasJpVolumeSetCode } from "./bandai";
 import { colekaCarddassPrefixToCollector } from "./coleka";
 import { decodeNarutoHtmlEntities } from "../pipeline";
@@ -756,44 +758,9 @@ export function mergeCardgameclubItCardsIntoIndex(input: {
   addedPrints: string[];
   titled: string[];
 } {
-  const prints = [...input.prints];
-  const targets = createNarutoLedgerPrintTargets(prints);
-  const titles = [...input.titles];
-  const titleKeys = new Set(
-    titles.map((t) => narutoLedgerTitleKey(t.printKey, t.lang)),
-  );
-  const addedPrints: string[] = [];
-  const titled: string[] = [];
-
-  for (const row of input.cards) {
-    const target = targets.resolve(row.number, row.setCode);
-    if (!target) continue;
-    const printKey = target.printKey;
-    const diskId = narutoDiskCardId(row.number) ?? row.number;
-    const parsed = parseNarutoCollector(row.number);
-    if (!target.exists) {
-      const print: NarutoPrintRow = {
-        printKey,
-        setCode: reconcileNarutoFrChecklistSet(row.number, row.setCode),
-        number: diskId,
-        cardType: cardTypeFromCollectorNumber(diskId),
-        family: parsed?.family ?? null,
-      };
-      prints.push(print);
-      targets.add(print);
-      addedPrints.push(printKey);
-    }
-    const titleKey = `${printKey}\0it`;
-    if (titleKeys.has(titleKey)) continue;
-    titles.push({ printKey, lang: "it", fullName: row.name.trim() });
-    titleKeys.add(titleKey);
-    titled.push(printKey);
-  }
-
-  prints.sort((a, b) => a.printKey.localeCompare(b.printKey));
-  addedPrints.sort((a, b) => a.localeCompare(b));
-  titled.sort((a, b) => a.localeCompare(b));
-  return { prints, titles, addedPrints, titled };
+  return mergeNarutoLedgerTitles(input, input.cards, "it", {
+    reconcilePrintSet: true,
+  });
 }
 
 // ─── parsePrimegameIt ──────────────────────────────────────────────────────────

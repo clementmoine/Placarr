@@ -608,6 +608,9 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - faces Ultra Anime Collection (`narutoultra/sources/faces.ts`) :
      100 lignes sur la page set réelle, identiques avant et après et au
      registre installé.
+   - listing Arcade Game Cards des Ninja Ranks
+     (`narutoranks/parse/catalogues.ts`) : 78 cartes et 3 refus sur les
+     trois pages réelles, identiques avant et après.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
@@ -639,13 +642,13 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (4 ; `arcadeGameCards.ts`,
-     `narutodatacarddass/parse/catalogues.ts`, `ggArchiveHarvest.ts` et
-     `narutoultra/sources/faces.ts` faits depuis) :
+   - part Naruto (3 ; `arcadeGameCards.ts`,
+     `narutodatacarddass/parse/catalogues.ts`, `ggArchiveHarvest.ts`,
+     `narutoultra/sources/faces.ts` et `narutoranks/parse/catalogues.ts`
+     faits depuis) :
      `narutocarddass/parse/catalogues.ts` (lecteurs Nikita),
      `narutodatacarddass/pipeline/probeG8903.ts`,
-     `naruto/shared/narutocardjp/parse.ts`,
-     `narutoranks/parse/catalogues.ts` ;
+     `naruto/shared/narutocardjp/parse.ts` ;
    - autres sources (1) : `shared/bookshopStorefront.ts` (Furet du
      Nord…), lecteur entier (recherche, titre, attributs, prix), pas un
      reste d'une regex comme écrit d'abord ; `canalbd/fetch.ts` fait depuis

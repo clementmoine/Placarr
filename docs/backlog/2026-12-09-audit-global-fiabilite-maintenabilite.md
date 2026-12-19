@@ -210,7 +210,7 @@ source, sous les tests existants.
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
    les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
    Carddass), les **listes officielles Dragon Ball Masters et Fusion
-   World**, **Booknode** (réparé). Méthode
+   World**, **Booknode** (réparé), **Paninimania**. Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -405,6 +405,10 @@ source, sous les tests existants.
      (URL absolue) ne lisait aucun prix, 128 lus sur 27 fiches.
      `BARCODE_CACHE_VERSION` → v104. Les lecteurs Markdown (`markdown*`)
      ne reçoivent plus de Markdown : chemin mort à retirer ;
+   - Paninimania (`shared/paninimania/albumPage.ts`, fiches album lues
+     par la Sync Leclerc), 20 fiches réelles : sortie identique ; seuls
+     les blocs de finitions passent par Cheerio, le texte de page reste
+     une conversion HTML → texte ;
 
    Pièges vus en route :
 

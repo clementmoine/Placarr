@@ -140,7 +140,7 @@ describe("POST /api/items/batch", () => {
         { itemId: "i1", lookupQuery: "Naruto Tome 01" },
         { itemId: "i2", lookupQuery: "Naruto Tome 02" },
       ],
-      { type: "books", userId: "u1", name: "Mangas" },
+      { type: "books", name: "Mangas" },
     );
   });
 
@@ -201,7 +201,7 @@ describe("POST /api/items/batch", () => {
     );
     expect(h.scheduleBatchItemMetadataRefresh).toHaveBeenCalledWith(
       [{ itemId: "i1", lookupQuery: "Ariel - Sur une mission" }],
-      { type: "tcg", userId: "u1", name: "Lorcana" },
+      { type: "tcg", name: "Lorcana" },
     );
   });
 

@@ -10,6 +10,7 @@ vi.mock("@/lib/db/prisma", () => ({
 
 import {
   canReadOwnedRow,
+  canWriteOwnedRow,
   collectionUserIdFor,
   getCollectionOwnerId,
 } from "./collectionOwner";
@@ -75,5 +76,20 @@ describe("canReadOwnedRow", () => {
     expect(canReadOwnedRow({ id: "u1", role: "user" }, "u1", "admin-1")).toBe(
       true,
     );
+  });
+});
+
+describe("canWriteOwnedRow", () => {
+  it("laisse écrire l'admin et le propriétaire de la ligne, personne d'autre", () => {
+    expect(canWriteOwnedRow({ id: "a", role: "admin" }, "anyone")).toBe(true);
+    expect(canWriteOwnedRow({ id: "u1", role: "user" }, "u1")).toBe(true);
+    expect(canWriteOwnedRow({ id: "u1", role: "user" }, "u2")).toBe(false);
+    expect(canWriteOwnedRow({ id: "g", role: "guest" }, "admin-1")).toBe(
+      false,
+    );
+  });
+
+  it("ne confond jamais une session anonyme (id vide) avec un propriétaire", () => {
+    expect(canWriteOwnedRow({ id: "", role: "guest" }, "")).toBe(false);
   });
 });

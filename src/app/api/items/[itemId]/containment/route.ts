@@ -25,6 +25,7 @@ import { prisma } from "@/lib/db/prisma";
 import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 
 const attachBody = z.object({ parentId: requiredText("parentId required") });
 
@@ -97,7 +98,7 @@ export async function GET(
     if (!item) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
 
@@ -210,7 +211,7 @@ export async function POST(
     if (!item) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
     if (item.id === parentId) {
@@ -357,7 +358,7 @@ export async function DELETE(
     if (!item) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
 

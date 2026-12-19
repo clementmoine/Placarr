@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db/prisma";
 import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { createLog } from "@/lib/log";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 
 const apiItemFacesLog = createLog("API Item Faces");
 
@@ -69,7 +70,7 @@ export async function PUT(
     if (!item) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
 

@@ -42,6 +42,7 @@ import { reconcileOrphanedMetadataRefreshesForUser } from "@/core/collect/jobs/m
 import type { Locale } from "@/types/i18n";
 import type { ShelfBestItem } from "@/types/shelves";
 import { createLog } from "@/lib/log";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 
 const apiShelvesLog = createLog("API Shelves");
 
@@ -486,7 +487,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Only allow if user is admin or the owner
-    if (auth.user.role !== "admin" && shelf.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, shelf.userId)) {
       return NextResponse.json(
         { error: "You don't have permission to update this shelf" },
         { status: 403 },
@@ -552,7 +553,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     // Only allow if user is admin or the owner
-    if (auth.user.role !== "admin" && shelf.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, shelf.userId)) {
       return NextResponse.json(
         { error: "You don't have permission to delete this shelf" },
         { status: 403 },

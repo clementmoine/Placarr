@@ -87,6 +87,8 @@ import {
   withItemFaceUrls,
   type ItemFaces,
 } from "@/core/collect/itemFaces";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { loadShelfForNewItems } from "@/lib/collect/shelfForNewItems";
 
 const itemsLog = createLog("Items");
 
@@ -416,25 +418,9 @@ export async function POST(req: NextRequest) {
         printKey = resolvedName.trim().toLowerCase();
       }
 
-      const resolvedShelfId = await resolveShelfId(shelfId, auth.user.id);
-
-      // Check if shelf exists and user has permission to add items to it
-      const shelf = await prisma.shelf.findUnique({
-        where: { id: resolvedShelfId },
-        select: { type: true, userId: true, name: true },
-      });
-
-      if (!shelf) {
-        return NextResponse.json({ error: "Shelf not found" }, { status: 404 });
-      }
-
-      // Only allow if user is admin or the shelf owner
-      if (auth.user.role !== "admin" && shelf.userId !== auth.user.id) {
-        return NextResponse.json(
-          { error: "You don't have permission to add items to this shelf" },
-          { status: 403 },
-        );
-      }
+      const shelf = await loadShelfForNewItems(shelfId, auth.user);
+      if (shelf instanceof NextResponse) return shelf;
+      const resolvedShelfId = shelf.id;
 
       // Catalogue title immediately when the body still carries the printKey
       // as a placeholder name (scan tray) — same as batch resolve / PrintPicker.
@@ -836,7 +822,7 @@ export async function PATCH(req: NextRequest) {
       }
 
       // Only allow if user is admin or the item owner
-      if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+      if (!canWriteOwnedRow(auth.user, item.userId)) {
         return NextResponse.json(
           { error: "You don't have permission to update this item" },
           { status: 403 },
@@ -1096,7 +1082,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     // Only allow if user is admin or the item owner
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json(
         { error: "You don't have permission to delete this item" },
         { status: 403 },

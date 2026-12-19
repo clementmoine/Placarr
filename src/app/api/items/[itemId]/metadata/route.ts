@@ -10,6 +10,7 @@ import { resolveItemId } from "@/lib/routing/resolveIds";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
 import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
 import { createLog } from "@/lib/log";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 
 const apiMetadataRefreshLog = createLog("API Metadata Refresh");
 
@@ -52,7 +53,7 @@ export async function POST(
         return NextResponse.json({ error: "Item not found" }, { status: 404 });
       }
 
-      if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+      if (!canWriteOwnedRow(auth.user, item.userId)) {
         return NextResponse.json({ error: "Access denied" }, { status: 403 });
       }
 

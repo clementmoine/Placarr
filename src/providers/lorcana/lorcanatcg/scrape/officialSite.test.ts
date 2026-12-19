@@ -350,7 +350,9 @@ describe("official site locales", () => {
       locale: "en-US",
     });
     expect(page.lang).toBe("en");
-    expect(page.sourceUrl).toContain("/en-US/product/");
+    expect(page.sourceUrl).toBe(
+      "https://disneylorcana.com/en/product/hyperia-city/",
+    );
   });
 
   it("lists catalogue locales for harvest (FR/EN/DE/IT)", () => {

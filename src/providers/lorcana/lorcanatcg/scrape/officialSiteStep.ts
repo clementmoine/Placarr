@@ -74,10 +74,16 @@ export async function runOfficialSiteProductsStep(
     }
   }
 
-  const purged = promoteOfficialSiteAndPurgeStaging({
-    packId: opts.packId,
-    pages: harvested.pagesParsed,
-  });
+  // Moisson refusée : le staging garde les pages brutes pour l'enquête.
+  const purged = harvested.rejected
+    ? false
+    : promoteOfficialSiteAndPurgeStaging({
+        packId: opts.packId,
+        pages: harvested.pagesParsed,
+      });
+  if (harvested.rejected) {
+    log(`── official site — moisson refusée : ${harvested.rejected}`);
+  }
   if (purged) log("── official site — staging purgé (ledger frais)");
 
   return {

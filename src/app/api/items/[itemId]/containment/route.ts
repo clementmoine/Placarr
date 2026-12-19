@@ -8,7 +8,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { buildPresenceEvent, countsAsOwned } from "@/core/collect/itemAbsence";
-import { presentItemFromStorage } from "@/core/collect/present";
 import type { SealedContentsSource } from "@/core/collect/sealedContentsTree";
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
 import {
@@ -26,6 +25,7 @@ import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
 
 const attachBody = z.object({ parentId: requiredText("parentId required") });
 
@@ -322,17 +322,9 @@ export async function POST(
       });
     });
 
-    const fresh = await prisma.item.findUnique({
-      where: { id: item.id },
-      include: {
-        shelf: true,
-        metadata: {
-          include: { attachments: true, authors: true, publishers: true },
-        },
-      },
-    });
+    const fresh = await presentStoredItem(item.id, uiLocale);
     return NextResponse.json({
-      item: fresh ? presentItemFromStorage(fresh, { uiLocale }) : null,
+      item: fresh,
       parentId: parent.id,
     });
   });
@@ -408,17 +400,9 @@ export async function DELETE(
       }
     });
 
-    const fresh = await prisma.item.findUnique({
-      where: { id: item.id },
-      include: {
-        shelf: true,
-        metadata: {
-          include: { attachments: true, authors: true, publishers: true },
-        },
-      },
-    });
+    const fresh = await presentStoredItem(item.id, uiLocale);
     return NextResponse.json({
-      item: fresh ? presentItemFromStorage(fresh, { uiLocale }) : null,
+      item: fresh,
       detachedFrom: link.parentId,
     });
   });

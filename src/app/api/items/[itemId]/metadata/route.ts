@@ -4,13 +4,13 @@ import { prisma } from "@/lib/db/prisma";
 import { requireOwner } from "@/lib/auth";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
-import { presentItemFromStorage } from "@/core/collect/present";
 import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQuery";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
 import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
 
 const apiMetadataRefreshLog = createLog("API Metadata Refresh");
 
@@ -85,27 +85,13 @@ export async function POST(
           discoverAllEligibleProviders: true,
         });
 
-      const refreshedItem = await prisma.item.findUnique({
-        where: { id: item.id },
-        include: {
-          shelf: true,
-          metadata: {
-            include: {
-              attachments: true,
-              authors: true,
-              publishers: true,
-            },
-          },
-        },
-      });
+      const refreshedItem = await presentStoredItem(item.id, uiLocale);
 
       return NextResponse.json(
         {
           accepted: true,
           metadataRefreshStartedAt: metadataRefreshStartedAt.toISOString(),
-          item: refreshedItem
-            ? presentItemFromStorage(refreshedItem, { uiLocale })
-            : null,
+          item: refreshedItem,
         },
         { status: 202 },
       );

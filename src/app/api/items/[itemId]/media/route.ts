@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { removeItemMediaImage } from "@/core/collect/removeItemMediaImage";
-import { presentItemFromStorage } from "@/core/collect/present";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
@@ -10,6 +9,7 @@ import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
 
 const apiItemMediaLog = createLog("API Item Media");
 
@@ -71,25 +71,11 @@ export async function DELETE(
         throw error;
       }
 
-      const refreshed = await prisma.item.findUnique({
-        where: { id: item.id },
-        include: {
-          shelf: true,
-          metadata: {
-            include: {
-              attachments: true,
-              authors: true,
-              publishers: true,
-            },
-          },
-        },
-      });
+      const refreshed = await presentStoredItem(item.id, uiLocale);
 
       return NextResponse.json({
         ...result,
-        item: refreshed
-          ? presentItemFromStorage(refreshed, { uiLocale })
-          : null,
+        item: refreshed,
       });
     } catch (error) {
       apiItemMediaLog.error("Error removing image:", error);

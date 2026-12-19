@@ -195,7 +195,7 @@ export function createOkkazeoResolver() {
     fetchProduct: (url) => fetchOkkazeoGame(url),
     // Sans code-barres, le slug de l'URL suffit à écarter une ligne sans
     // rapport avant d'ouvrir la fiche.
-    listingLabel: okkazeoGameSlug,
+    listingLabel: (url) => okkazeoGameSlug(url),
     map: mapOkkazeoMetadata,
   });
 }

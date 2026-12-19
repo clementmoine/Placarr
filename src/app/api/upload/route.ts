@@ -9,6 +9,7 @@ import { looksLikeImageBuffer } from "@/core/enrich/media/imageBuffer";
 import { consumeRateLimit } from "@/lib/http/rateLimit";
 import { toUploadWebp } from "@/lib/media/losslessWebp";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiUploadLog = createLog("API Upload");
 
@@ -131,10 +132,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: relativePath });
   } catch (error) {
-    apiUploadLog.error("Error in upload POST request:", error);
-    return NextResponse.json(
-      { error: "Internal server error during upload" },
-      { status: 500 },
-    );
+    return internalServerError(apiUploadLog, error, {
+      context: "Error in upload POST request:",
+      message: "Internal server error during upload",
+    });
   }
 }

@@ -31,6 +31,7 @@ import { idListField } from "@/lib/shared/idList";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 import { loadShelfForNewItems } from "@/lib/collect/shelfForNewItems";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiItemsBatchDeleteLog = createLog("API Items Batch Delete");
 const apiItemsBatchLog = createLog("API Items Batch");
@@ -376,11 +377,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ count: createdItems.length });
   } catch (error) {
-    apiItemsBatchLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchLog, error, { context: "Error:" });
   }
 }
 
@@ -520,11 +517,9 @@ export async function PATCH(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    apiItemsBatchMoveLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchMoveLog, error, {
+      context: "Error:",
+    });
   }
 }
 
@@ -568,11 +563,9 @@ export async function DELETE(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    apiItemsBatchDeleteLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchDeleteLog, error, {
+      context: "Error:",
+    });
   }
 }
 
@@ -609,10 +602,8 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ count: items.length });
   } catch (error) {
-    apiItemsBatchRefreshLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchRefreshLog, error, {
+      context: "Error:",
+    });
   }
 }

@@ -11,6 +11,7 @@ import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiItemFacesLog = createLog("API Item Faces");
 
@@ -85,10 +86,9 @@ export async function PUT(
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    apiItemFacesLog.error("Failed to store face fingerprint", error);
-    return NextResponse.json(
-      { error: "Failed to store face fingerprint" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemFacesLog, error, {
+      context: "Failed to store face fingerprint",
+      message: "Failed to store face fingerprint",
+    });
   }
 }

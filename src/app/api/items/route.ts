@@ -89,6 +89,7 @@ import {
 } from "@/core/collect/itemFaces";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 import { loadShelfForNewItems } from "@/lib/collect/shelfForNewItems";
+import { internalServerError } from "@/lib/http/routeError";
 
 const itemsLog = createLog("Items");
 
@@ -674,11 +675,9 @@ export async function POST(req: NextRequest) {
         presentItemFromStorage(itemForResponse ?? item, { uiLocale }),
       );
     } catch (error) {
-      itemsLog.error("Error in POST request:", error);
-      return NextResponse.json(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
+      return internalServerError(itemsLog, error, {
+        context: "Error in POST request:",
+      });
     }
   });
 }
@@ -1036,11 +1035,9 @@ export async function PATCH(req: NextRequest) {
         presentItemFromStorage(updatedItem, { uiLocale }),
       );
     } catch (error) {
-      itemsLog.error("Error in PATCH request:", error);
-      return NextResponse.json(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
+      return internalServerError(itemsLog, error, {
+        context: "Error in PATCH request:",
+      });
     }
   });
 }
@@ -1095,10 +1092,8 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    itemsLog.error("Error in DELETE request:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(itemsLog, error, {
+      context: "Error in DELETE request:",
+    });
   }
 }

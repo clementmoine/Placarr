@@ -10,6 +10,7 @@ import { resolveItemId } from "@/lib/routing/resolveIds";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 import { presentStoredItem } from "@/lib/collect/presentStoredItem";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiItemMediaLog = createLog("API Item Media");
 
@@ -78,11 +79,9 @@ export async function DELETE(
         item: refreshed,
       });
     } catch (error) {
-      apiItemMediaLog.error("Error removing image:", error);
-      return NextResponse.json(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
+      return internalServerError(apiItemMediaLog, error, {
+        context: "Error removing image:",
+      });
     }
   });
 }

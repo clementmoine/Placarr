@@ -43,6 +43,7 @@ import type { Locale } from "@/types/i18n";
 import type { ShelfBestItem } from "@/types/shelves";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiShelvesLog = createLog("API Shelves");
 
@@ -375,11 +376,9 @@ export async function GET(req: NextRequest) {
 
       return NextResponse.json(lite ? shelves : await withBestItems(shelves));
     } catch (error) {
-      apiShelvesLog.error("Error in GET request:", error);
-      return NextResponse.json(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
+      return internalServerError(apiShelvesLog, error, {
+        context: "Error in GET request:",
+      });
     }
   });
 }
@@ -437,11 +436,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(shelf);
   } catch (error) {
-    apiShelvesLog.error("Error in POST request:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiShelvesLog, error, {
+      context: "Error in POST request:",
+    });
   }
 }
 
@@ -511,11 +508,9 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json(updatedShelf);
   } catch (error) {
-    apiShelvesLog.error("Error in PATCH request:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiShelvesLog, error, {
+      context: "Error in PATCH request:",
+    });
   }
 }
 
@@ -578,10 +573,8 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    apiShelvesLog.error("Error in DELETE request:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiShelvesLog, error, {
+      context: "Error in DELETE request:",
+    });
   }
 }

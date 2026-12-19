@@ -11,6 +11,7 @@ import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 import { presentStoredItem } from "@/lib/collect/presentStoredItem";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiMetadataRefreshLog = createLog("API Metadata Refresh");
 
@@ -96,11 +97,9 @@ export async function POST(
         { status: 202 },
       );
     } catch (error) {
-      apiMetadataRefreshLog.error("Error refreshing metadata:", error);
-      return NextResponse.json(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
+      return internalServerError(apiMetadataRefreshLog, error, {
+        context: "Error refreshing metadata:",
+      });
     }
   });
 }

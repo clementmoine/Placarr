@@ -13,6 +13,7 @@ import { existingLocalizedUploadForUrl } from "@/core/enrich/media/imageDownload
 
 import type { MetadataResult } from "@/types/metadataProvider";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiMetadataLog = createLog("API Metadata");
 
@@ -109,10 +110,8 @@ export async function GET(req: NextRequest) {
     if (isAbortError(error)) {
       return NextResponse.json(null);
     }
-    apiMetadataLog.error("Error in GET request:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiMetadataLog, error, {
+      context: "Error in GET request:",
+    });
   }
 }
